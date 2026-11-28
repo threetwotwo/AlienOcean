@@ -38,11 +38,29 @@
   keeps its character (walking elbow 10..50 deg closing past 24, running elbow past 75, hand above the hip and under the
   chest). New cases B80 idle stand, B81 walk > stop > run > stop; B1 and B60 carry rest windows too. Planted fault --fault
   slouch (posture off = main, bit for bit on B2) caught by J30 J31 J32 J33 J34; in run_all.sh. --front films the close
-  camera from three-quarter front. Results: 54/54 at 30, 60 and 120 Hz; J11 worst 6 (B47 at 120 Hz, as on main), slide
+  camera from three-quarter front. Results (with main's rest and ride cases merged in): 94/94 at 30, 60 and 120 Hz; J11 worst 6 (B47 at 120 Hz, as on main), slide
   worst 6 / 11 / 17 mm (as on main).
 - Open: the stand-in torso is a smooth loft, so the S curve reads faintly; walking the trunk stays near plumb (the gait's lean
   is 1.3 deg); J35 has no planted fault of its own; sit / sleep / ride poses do not use NEUTRAL yet (neutral_arm is there
   for them); a real hand mesh will need its roll checked against palm = -z, thumb = -side x.
+## 0.6.0-dev (28 Nov 2026, M34 bubbles 0.1): air bubbles under water, Thalassa's sources with the Unreal bubbles v4 look
+- Gary 28 Nov: "bubbles: port thalassa's bubbles code, improve as you see fit. for the look, use pre-godot ue5 existing
+  work." Sources PORTED from Thalassa v20.19 (style/particles.js, style/runtime.js spawnBubble sites) as a GameRoot plug
+  (adapters/godot/bubbles.gd, GameRoot.bubbles_on): exhale on the breath master clock (PR #153 hook underwater_exhales;
+  the air follows the fall of breathSignal, ~23 bubbles an exhale at rest, more and bigger with exertion, nose 65 % with a
+  down-forward jet, mouth, an onset blurp); kick burst + sprint trail at her feet (35 % when deep); plunge (25-70 dragged
+  down, swimmer on_splash hook) and surfacing; blockout dolphin blowhole streams and humpback bubble blasts;
+  emit()/emit_burst() for later sources (vents, pearling, the sub). Fish and turtles blow none (real).
+- Motion (core/m34_bubbles/bubble_motion.gd, mirrored in the shader): closed-form in age, so it cannot jitter at any
+  frame or tick rate: coated-seawater rise table, exhaled-jet settling (STAND-IN for a missing water-jet flow, logged),
+  riding the shared water drift (motes) + 4 Kolmogorov eddies integrated along the path, wake zigzag/spiral above Re 275,
+  growth with ascent, soft landing under its cap (surface, or a ceiling found by a ray) then a dwell and a pop. Births are
+  spread over their tick (no banding at 30 Hz).
+- Look (look/bubble.gdshader, from bubbles v4 M_SL_Bubble / look_v4 optics.py): per-pixel exact ray through the bubble,
+  Fresnel + total internal reflection (silver rim), two refractions, lit by the water's own light field (w_glow, Snell's
+  window, the sand, the refracted sun); Moore / Wellek flattening, let-go ring, wobble over 2 mm averaged over 1/60 s;
+  NEW: big bubbles are spherical caps (dome over a flatter base); sub-pixel bubbles keep their energy (no twinkle).
+- tests/test_bubbles.gd (tests/run_bubbles.sh): B1-B9 pass at 30/60/120 fps and 30/120 Hz tick; planted hop caught.
 
 ## 0.6.0-dev (28 Nov 2026, M04 breath 0.1): breath as the master clock: the body breathes, strokes and glances keep its time
 - Gary 28 Nov: "Breath is also important. make sure everything syncs to the breath." The brain's breath phase
