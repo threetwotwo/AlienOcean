@@ -307,13 +307,12 @@ func _run(t: float) -> void:
 	rd.compute_list_bind_uniform_set(cl, _set_spec, 0)
 	rd.compute_list_dispatch(cl, g, g, LAYERS)
 	rd.compute_list_add_barrier(cl)
-	var passes := [[1, 0], [16, 0], [1, 1], [16, 1]]
-	for i in passes.size():
+	for ax in 2:   # sea_fft 0.2.0: the whole 256-point FFT of a row (ax 0) or column (ax 1) per workgroup, wa -> wa2 -> wa
 		rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_fft)
-		rd.compute_list_bind_uniform_set(cl, _set_fft[i % 2], 0)
-		var pc := PackedInt32Array([passes[i][0], passes[i][1], 0, 0]).to_byte_array()
+		rd.compute_list_bind_uniform_set(cl, _set_fft[ax], 0)
+		var pc := PackedInt32Array([0, ax, 0, 0]).to_byte_array()
 		rd.compute_list_set_push_constant(cl, pc, pc.size())
-		rd.compute_list_dispatch(cl, g, g, LAYERS)
+		rd.compute_list_dispatch(cl, 1, NS, LAYERS)
 		rd.compute_list_add_barrier(cl)
 	rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_assemble)
 	rd.compute_list_bind_uniform_set(cl, _set_asm, 0)
