@@ -35,6 +35,11 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
   EX8 the eye shells (iris, lens, cornea, both eyes) stay inside their triangle budget: the eye's look is in its maps
+  JW1 (cage stage) the lower jaw is built to the record's width: under the mouth, in front of the joint, the head's half-width on the
+      mandible's lower edge is no wider than the record's (jaw.mandibleLow z) plus the skin, by JW1_TOL at most (a wide oval box under the lips: box step, ball chin)
+      (or than the narrowest convex jaw the traced outline leaves room for, form.JAW_N_MIN: JW1_convex_bound counts those points)
+  JW2 (cage stage) the lower jaw is one convex shell: under the mouth line each section turns back on itself no more than the bare
+      traced loft does plus JW2_TOL (a jaw laid point by point through the record's lines: horseshoe chin, rippled highlights)
   FM3 (cage stage) the snout closes round (no flat front, no knife edge seen from above) and the lower jaw's ridge runs on under the gill cover
   EX9 a lining carries the skin's colour where it meets the skin (lips, gill slits): no pink or black line at a closed opening
   RG1 the head is rigid in the swim clip: no vertex ahead of the head's end (rig.head_end: the gill cover's rear line) moves against
@@ -44,6 +49,7 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
       (RG rows are measured here from the cage, numpy, when the record has a gait and node is installed; the exports write the same rows)
   EX11 the mouth's lining is lit with the mouth open: occlusion falls off into the throat, no flat floor, no dither
   EX10 the wall of the mouth is mucosa: gill red stays in the gill passages (no red streak on the floor of an open mouth)
+  EX12 the gill passages read as shade: their base colour carries the open mouth's visibility (no bright-red sliver under an unshadowed light)
   EX7 LOD chain by the Unreal-era intake rule (creature_meter K2 + export round trip X4): each level 2.5-6 x fewer triangles, switch distances stated
 """
 import json, os, sys, math, copy, hashlib, subprocess
@@ -303,6 +309,72 @@ def plate_fair(form):
                 FM2_pass=worst <= FM2_SLOPE_MAX)
 
 
+JW1_TOL = 0.25    # DEFAULT: share of the record's width (plus skin) the head may stand off it on the jaw's lower edge
+JW1_FRONT = 0.15  # DEFAULT: the first share of the jaw's length (the chin) is left out: the round snout closes it on the midline
+
+
+def jaw_width_check(form):
+    """JW1: the lower jaw is built to the record's width. On the mandible's lower edge (record jaw.mandibleLow, x and y), from
+    JW1_FRONT of the way from the chin to the jaw joint back to the joint, the head's half-width (form.z_on) is the record's z
+    plus form.JAW_SKIN, no more than JW1_TOL wider than it. The traced loft alone was a wide oval box there (trevally: 2.3 x the record's width
+    at the lower edge a third of the way back): the jaw ridge stood on its side, a box step under the lower lip and a ball chin."""
+    from .form import JAW_SKIN
+    lo = (form.rec.get('jaw') or {}).get('low')
+    if not lo or len(lo) < 2: return dict(JW1_pass=True, JW1_worst_share=None)
+    l_ = np.array(sorted(lo, key=lambda p: p[0]), float); xj = float(form.rec['jaw_joint'][0])
+    from .form import JAW_FADE
+    Jw = getattr(form, '_jaw', None)     # as far back as the jaw is built whole (behind that it hands back to the cheek)
+    xe = Jw['xe'] - JAW_FADE * (Jw['xe'] - Jw['x0']) if Jw else min(xj, l_[-1, 0])
+    xs = np.linspace(l_[0, 0] + JW1_FRONT * (xe - l_[0, 0]), xe, 12)
+    ys, zs = np.interp(xs, l_[:, 0], l_[:, 1]), np.interp(xs, l_[:, 0], l_[:, 2]) + JAW_SKIN
+    lifted = 0
+    if getattr(form, '_jaw', None):   # read on the edge the jaw is built to: a record edge drawn above the mouth line (blenny,
+        yl = form._jaw_lines(xs)[3]    # porcupinefish: the trace's lines and its outline disagree) is taken under it by the builder
+        lifted = int(np.sum(ys > yl + 1e-3)); ys = np.minimum(ys, yl)
+    ys = np.maximum(ys, form.BOT(xs) + 1e-4)          # an edge drawn under the outline is read on the outline
+    z = np.array([float(form.z_on(np.array(x), np.array(y))) for x, y in zip(xs, ys)])
+    bound = 0
+    if Jw:      # a jaw no narrower than the narrowest convex one the traced outline leaves room for (form.JAW_N_MIN): a record
+                # lower edge narrower than that, close over the outline's keel under a wide mouth line, would need a dented section (JW2)
+        from .form import JAW_N_MIN
+        floor = form.jaw_round(xs, ys, form.sec(xs), n=JAW_N_MIN)[0]; bound = int(np.sum(floor > zs)); zs = np.maximum(zs, floor)
+    off = np.maximum(z - zs - JAW_SKIN, 0) / zs; k = int(off.argmax())     # within one more skin's thickness is not a step (a 0.1 % SL chin on a tiny jaw)        # wider than the jaw only: the traced top view caps the width (SIL2), so a
+                                                                   # record ramus wider than the traced head is the trace's question, not a box
+    return dict(JW1_worst_share=round(float(off[k]), 3), JW1_worst_at_x=round(float(xs[k]), 3), JW1_edge_lifted=lifted, JW1_convex_bound=bound,
+                JW1_pass=bool(off[k] <= JW1_TOL))
+
+
+JW2_TOL = 3.0     # DEFAULT: most the lower jaw may turn a section back on itself (deg) past what the traced loft already does there
+
+
+def _reverse_turn(P):
+    """largest turn (deg) of a section curve against its own sense: a convex section turns one way all along (0 here); a
+    section that turns in and out again is the size of that dent."""
+    d = np.diff(P, axis=0); a = np.unwrap(np.arctan2(d[:, 1], d[:, 0])); a = a * np.sign(a[-1] - a[0] or 1.0)
+    return float(np.degrees(np.max(np.maximum.accumulate(a) - a)))
+
+
+def jaw_round_check(form, n=12, m=500):
+    """JW2: seen from the front the lower jaw is one convex shell. On sections from the chin to where the jaw hands back to the
+    cheek, the skin under the mouth line turns back on itself (_reverse_turn) by no more than the bare traced loft does there
+    plus JW2_TOL. The jaw laid through the record's lines point by point turned in under the lip and out again over the lower
+    edge (trevally: a horseshoe lump round the chin from the front, rippled highlights from below)."""
+    Jw = getattr(form, '_jaw', None)
+    if not Jw: return dict(JW2_pass=True, JW2_reverse_deg=None)
+    from .form import Form
+
+    class _Bare(Form):
+        def _jaw_profile(self, rec): return None
+    bare = _Bare(form.rec); th = np.linspace(0.02, np.pi - 0.02, m); worst, at, excess = 0.0, None, -1e9
+    for x in np.linspace(Jw['x0'] + JW1_FRONT * (Jw['xe'] - Jw['x0']), Jw['xe'], n):      # (the chin left out as for JW1)
+        ys = float(form._jaw_lines(np.array([x]))[0][0]); r = []
+        for F in (form, bare):
+            P = F.loft_point(np.full(m, x), th)[:, 1:3]; P = P[P[:, 0] < ys - 1e-4]
+            r.append(_reverse_turn(P) if len(P) > 5 else 0.0)
+        if r[0] - r[1] > excess: excess, worst, at = r[0] - r[1], r[0], round(float(x), 4)
+    return dict(JW2_reverse_deg=round(worst, 2), JW2_excess_deg=round(excess, 2), JW2_at_x=at, JW2_pass=bool(excess <= JW2_TOL))
+
+
 FM3_FRONT_MAX = 0.012    # DEFAULT: tallest flat front the snout may end in at x = 0 (SL): the two jaws' least thickness and their
                          # round (form.JAW_MIN + JAW_K each) and a fifth. The trevally's traced front, cut off square, was 4.8 % SL
 FM3_NOSE_SHARE = 0.5     # DEFAULT: least radius of the snout's tip seen from above, as a share of the traced front's half-height (or of
@@ -410,6 +482,33 @@ def lining_light(C, int_ao, margin=0.02):
     if not v: return dict(EX11_pass=False)
     lit = float((np.array(v) > EX11_FLOOR).mean()); speck = float((np.abs(int_ao - median_filter(int_ao, 5)) >= 0.25).mean())
     return dict(EX11_cavity_lit_share=round(lit, 3), EX11_speck_share=round(speck, 4), EX11_pass=lit >= EX11_LIT_MIN and speck <= EX11_SPECK_MAX)
+
+
+EX12_MAX = 0.2      # DEFAULT: brightest a gill passage texel may be in the interior base colour (linear, max channel, 90th percentile, over the passage's
+                    # inner half). The stand-in gill red is 0.42: lit by an unshadowed light it read as a bright-red sliver in the
+                    # open mouth (export r10); carried with the open mouth's visibility (0.15-0.4 down a passage) it is a dark slot
+
+
+def passage_shade(C, int_lin, margin=0.02):
+    """EX12: the gill passages read as shade from the open mouth: the interior base colour inside every gill face of the passage's
+    inner half (all corners in rows from the middle to the hole in the throat wall), at its place in the interior island. The outer
+    half, seen only through the closed slit, keeps its rim's skin colour (EX9). Image: linear RGB, row 0 at the top."""
+    inner = [t in INNER_TAGS for t in C['ftag']]
+    U = np.array([uv for f, i, u in zip(C['faces'], inner, C['uv']) if i for uv in u])
+    if not len(U): return dict(EX12_pass=False)
+    deep = set()      # the passage's inner half, toward its hole in the throat wall: what the open mouth shows (rows[0] is the slit)
+    for rows in C['openings'].get('gill_rows', []):
+        n = len(rows) - 1
+        for r, row in enumerate(rows):
+            if 2 * r >= n: deep |= set(row)
+    lo, hi = U.min(0), U.max(0); H, W = int_lin.shape[:2]; mx = []
+    for t, uv, f in zip(C['ftag'], C['uv'], C['faces']):
+        if t != 'gill' or not set(f) <= deep: continue
+        c_ = np.array(uv, float).mean(0); u_, v_ = margin + (1 - 2 * margin) * (c_ - lo) / (hi - lo)
+        mx.append(float(int_lin[int(np.clip((1 - v_) * H, 0, H - 1)), int(np.clip(u_ * W, 0, W - 1)), :3].max()))
+    if not mx: return dict(EX12_passage_faces=0, EX12_pass=True)
+    p90 = float(np.percentile(mx, 90))
+    return dict(EX12_passage_faces=len(mx), EX12_passage_max_p90=round(p90, 3), EX12_pass=p90 <= EX12_MAX)
 
 
 def _lin(path):
@@ -655,18 +754,21 @@ def cage_checks(C, V, form, rec):
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
     R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V))
-    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
+    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
     return R
 
 
 def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     """GP0 no crossing faces at rest; GP1 gape to the record's real gape and GF1 gill flare 0-20 deg add no crossings or flipped faces and
-    leave the eye rims in place, and the lip tips part by the gape (GP1_opening_share); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
+    leave the eye rims in place, and the lip tips part by the gape (GP1_opening_share); GP2 at the real gape (jaw + throat bar) no skin
+    vertex rides up (the open-mouth balloon: a notch behind the dropped chin); GP3 the open throat's underside outline has no hump or notch
+    the rest outline lacks (pose.NOTCH_MAX); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
     clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py)."""
     from .pose import stress, range_sweep
     S = stress(C, V, rec, jaw_w=jaw_w)
     R = {'GP0_rest_crossings': S['rest_crossings'], 'GP0_pass': S['GP0_pass'], 'GP1_gape': S['gape'], 'GP1_opening_share': S['opening_share'], 'GP1_pass': S['GP1_pass'],
-         'GF1_flare': S['flare'], 'GF1_pass': S['GF1_pass']}
+         'GF1_flare': S['flare'], 'GF1_pass': S['GF1_pass'], 'GP2_throat_rise_pctSL': S['throat_rise_pctSL'], 'GP2_pass': S['GP2_pass'],
+         'GP3_notch_pctSL': S['GP3_notch_pctSL'], 'GP3_at_x': S['GP3_at_x'], 'GP3_pass': S['GP3_pass']}
     if sweep:
         R['SR1_range'] = range_sweep(C, V, rec, jaw_w=jaw_w)
         R['SR1_safe'] = {k: v.get('safe') for k, v in R['SR1_range'].items()}
@@ -675,6 +777,8 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     return R
 
 
+BONES_MAX = 25         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + 2 covers + 2 x 2 paired-fin bones + 3 caudal. Was 24 before the
+                       # throat bar: one bone a fish opens its mouth with. Godot skins any bone count; the draw cost is per vertex (4 weights)
 P6_BACK_MAX = 1e-4      # DEFAULT: share of skin texels that may face into the skin (single rays at the tail pole); a face baked
                         # from the wrong side is hundreds of texels
 P6_Z_P1_MIN = 0.8       # DEFAULT: 1st percentile of the tangent normal's z. Below it more than 1 % of the skin is tilted over 37 deg
@@ -753,7 +857,7 @@ def export_checks(out, st):
     R = {'P1_tris_total': st['tris_total'], 'P1_pass': st['tris_total'] <= 10000}
     lods = st.get('lods', {}); R['P1_lods'] = {k: v['tris'] for k, v in lods.items()}
     R['P1_lod_pass'] = bool(lods) and lods.get('LOD1', {}).get('tris', 1e9) <= 0.6 * st['tris_total'] and lods.get('LOD2', {}).get('tris', 1e9) <= 1000
-    R['P7_bones'] = st['bones']; R['P7_pass'] = st['bones'] <= 24
+    R['P7_bones'] = st['bones']; R['P7_pass'] = st['bones'] <= BONES_MAX
     npath = os.path.join(out, 'body_normal.png')
     if os.path.exists(npath):
         N = np.asarray(Image.open(npath)).astype(float) / 127.5 - 1
@@ -768,7 +872,7 @@ def export_checks(out, st):
     R.update(ex_checks(out, st))
     bp, ip, cp = (os.path.join(out, n) for n in ('body_base.png', 'interior_base.png', 'cage.json'))
     if all(os.path.exists(p_) for p_ in (bp, ip, cp)): R.update(rim_colour(json.load(open(cp)), _lin(bp), _lin(ip)))
-    if all(os.path.exists(p_) for p_ in (ip, cp)): R.update(cavity_wall_colour(json.load(open(cp)), _lin(ip)))
+    if all(os.path.exists(p_) for p_ in (ip, cp)): R.update(cavity_wall_colour(json.load(open(cp)), _lin(ip))); R.update(passage_shade(json.load(open(cp)), _lin(ip)))
     op = os.path.join(out, 'interior_orm.png')
     if all(os.path.exists(p_) for p_ in (op, cp)): R.update(lining_light(json.load(open(cp)), np.asarray(Image.open(op).convert('RGB'), float)[..., 0] / 255))
     return R
@@ -919,6 +1023,9 @@ def planted(C0, V0, VN0, form, rec):
     for v in up[1:C0['openings']['jr'] - 1:2]: w[v] = 1.0       # upper-lip loop vertices wrongly bound to the jaw
     PL['GP1 (upper lip loop bound to the jaw)'] = not pose_checks(C0, V0, rec, jaw_w=w, sweep=False)['GP1_pass']
     ws = 0.5 + (jaw_weights(C0, V0, rec) - 0.5) * 0.6            # the gape smeared over the snout: lip tips at 0.2 and 0.8
+    from .pose import stress as _stress
+    PL['GP2 (no throat bar, the jaw faded round under its joint)'] = not _stress(C0, V0, rec, gape_steps=[], flare_steps=(), jaw_w=jaw_weights(C0, V0, rec, fade_end=170.0), hyoid=False)['GP2_pass']
+    PL['GP3 (no throat bar: the chin drops, the floor behind it stays, a hump and a notch between)'] = not _stress(C0, V0, rec, gape_steps=[], flare_steps=(), hyoid=False)['GP3_pass'] if rec.get('hyoid') else True
     PL['GP1 (jaw weight that opens the mouth by 60 % of the gape)'] = not pose_checks(C0, V0, rec, jaw_w=ws, sweep=False)['GP1_pass']
     from .pose import range_sweep, gape_target
     PL['SR1 (upper lip loop bound to the jaw)'] = range_sweep(C0, V0, rec, jaw_w=w, only=['gape'])['gape']['safe'] < gape_target(rec)
@@ -968,6 +1075,19 @@ def planted(C0, V0, VN0, form, rec):
         _fm.NOSE_CAP = 0.0; PL['FM3 (blunt snout cut off square at x = 0)'] = snout_fair(Form(rb))['FM3_front_height_pctSL'] > 100 * FM3_FRONT_MAX
         _fm.NOSE_CAP, _fm.NOSE_ROUND = _cap, 0.0; PL['FM3 (snout a wedge seen from above: a knife edge down the front)'] = not snout_fair(Form(rb))['FM3_pass']
     finally: _fm.NOSE_CAP, _fm.NOSE_ROUND = _cap, _rnd
+    PL['JW1 planted baseline passes'] = jaw_width_check(form)['JW1_pass']
+    class _NoJaw(Form):
+        def _jaw_profile(self, rec): return None
+    if (rec.get('jaw') or {}).get('low'):        # (on the head traced 1.6 x wider: a trace already slim under the mouth is no box to find)
+        rw = copy.deepcopy(rec); rw['outline']['hw'] = [[x_, 1.6 * w_] for x_, w_ in rw['outline']['hw']]
+        PL['JW1 (head under the mouth left at the traced oval: a box round the lower jaw)'] = not jaw_width_check(_NoJaw(rw))['JW1_pass']
+    else: PL['JW1 (head under the mouth left at the traced oval: a box round the lower jaw)'] = True
+    class _Dented(Form):      # the jaw's round turned in under the lip and out again over the lower edge (the point-by-point jaw)
+        def jaw_round(self, x, y, cab, n=None):
+            z, below = Form.jaw_round(self, x, y, cab, n); t = np.clip((self._jaw_table()['ytop'](np.clip(x, *self._jaw['nX'])) - y) / 0.01, 0, 1)
+            return z * (1 - 0.35 * np.sin(np.pi * t) ** 2), below
+    PL['JW2 planted baseline passes'] = jaw_round_check(form)['JW2_pass']
+    PL['JW2 (lower jaw dented under the lip: a horseshoe round the chin)'] = not jaw_round_check(_Dented(rec))['JW2_pass'] if form._jaw else True
     class _EndsOnJoint(Form): _jaw_ends_on_joint = True
     PL['FM3 (lower jaw ridge ended on the joint: a pit before the gill cover)'] = snout_fair(_EndsOnJoint(rec)).get('FM3_jaw_end_share', 0.0) < FM3_JAW_END_MIN
     sk_ = np.zeros((64, 64, 3)) + [0.45, 0.42, 0.30]
@@ -976,6 +1096,8 @@ def planted(C0, V0, VN0, form, rec):
     PL['EX10 planted baseline passes'] = cavity_wall_colour(C0, np.zeros((64, 64, 3)) + [0.62, 0.42, 0.40])['EX10_pass']
     PL['EX10 (gill red on the wall of the mouth)'] = not cavity_wall_colour(C0, np.zeros((64, 64, 3)) + [0.52, 0.235, 0.225])['EX10_pass']
     _ao = np.tile(np.linspace(1.0, 0.15, 64), (64, 1)); _rs = np.random.RandomState(3)
+    PL['EX12 planted baseline passes'] = passage_shade(C0, np.zeros((64, 64, 3)) + [0.42 * 0.3, 0.05 * 0.3, 0.05 * 0.3])['EX12_pass']
+    PL['EX12 (gill passage in its full stand-in red, lit by any light)'] = not passage_shade(C0, np.zeros((64, 64, 3)) + [0.42, 0.05, 0.05])['EX12_pass']
     PL['EX11 planted baseline passes'] = lining_light(C0, _ao)['EX11_pass']
     PL['EX11 (lining lit with the mouth shut: all floor)'] = not lining_light(C0, np.full((64, 64), 0.15))['EX11_pass']
     PL['EX11 (dither in the lining occlusion)'] = not lining_light(C0, np.where(_rs.rand(64, 64) < 0.05, 0.15, _ao))['EX11_pass']

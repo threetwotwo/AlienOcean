@@ -59,6 +59,20 @@ const FOAM_JTA2_D := [[3.0, 0.008], [5.0, 0.020], [7.0, 0.035], [8.0, 0.038], [1
 const FOAM_SOFT := 0.04
 const FOAM_TAU := 4.0        # s: foam fades with this time constant (Callaghan 2012)
 
+## How long foam lingers at wind U (s). Brumer's W_B counts the active whitecaps (stage A, the 4 s fade above). The whole
+## foam cover seen from above, the streaks and patches left behind (stage B) included, is Monahan & O'Muircheartaigh's
+## W = 3.84e-6 U^3.41 (1980; about 1 % at 10 m/s, 27 % at a force-10 storm, half the sea at force 12, where the Beaufort
+## scale says "the sea is completely white"). Cover = breaking x lifetime, so the foam lasts FOAM_TAU x W / W_B: the
+## same 4 s in a fresh breeze, about 18 s in a storm (Gary 28 Nov: storm foam soft lingering patches; GodotOceanWaves'
+## storm reads white because its foam builds up and lasts).
+static func foam_life(U: float) -> float:
+	var wb := minf(7.38e-4 * pow(maxf(U - 4.23, 0.0), 1.42), 0.1)
+	var wt := minf(3.84e-6 * pow(maxf(U, 0.0), 3.41), 0.6)
+	# both fits hold from a fresh breeze up (Brumer's W_B starts at 4.23 m/s, where the ratio of two tiny covers means
+	# nothing): the longer life comes in over 8-12 m/s, where the ratio is still about 1
+	var t := clampf((U - 8.0) / 4.0, 0.0, 1.0)
+	return FOAM_TAU * maxf(lerpf(1.0, wt / maxf(wb, 1e-4), t * t * (3.0 - 2.0 * t)), 1.0) if wb > 0.0 else FOAM_TAU
+
 static func foam_delta_a(U: float, chop := CHOP, cascades_02 := false) -> float:
 	return _table(FOAM_JTA2_D if cascades_02 else FOAM_JTA_D, U) * maxf(chop, 0.05)
 
@@ -72,10 +86,18 @@ static func foam_consts(d: Dictionary) -> Dictionary:
 	var on := breaking_share(U, TAU / float(d.wp)) > 0.0
 	var a: float = d.wind
 	return {"jt": foam_jt(U) if on else -10.0, "jt2": foam_jt(U, CHOP, true) if on else -10.0,
-		"da": foam_delta_a(U), "da2": foam_delta_a(U, CHOP, true), "soft": FOAM_SOFT, "tau": FOAM_TAU,
+		"da": foam_delta_a(U), "da2": foam_delta_a(U, CHOP, true), "soft": FOAM_SOFT, "tau": foam_life(U),
 		"cbreak": clampf(0.45 * float(d.cp), 2.0, 10.0), "drift": Vector2(cos(a), sin(a)) * 0.03 * U,
 		"wind": Vector2(cos(a), sin(a)), "U": U, "storm": clampf((U - 20.0) / 10.0, 0.0, 1.0), "on": on,
 		"rows": FOAM_ROW_A * U * clampf((U - 6.0) / 6.0, 0.0, 1.0)}
+
+## Storms bring overcast (Gary's style pick, 28 Nov 2026 13:07Z, "From force 7"): the cloud cover a wind of U10 m/s brings,
+## 0 below a near gale (force 7, 15.5 m/s), building to a full deck by a storm (force 10, 26.4 m/s), smoothstep between.
+## WorldRoot takes the larger of this and its own sky_overcast, so the sky follows the sea that is drawn.
+static func storm_overcast(U10: float) -> float:
+	var a: float = BEAUFORT[7][0]; var b: float = BEAUFORT[10][0]
+	var t := clampf((U10 - a) / (b - a), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
 
 static func beaufort(force: int, base: Dictionary = OPEN_OCEAN) -> Dictionary:
 	## the tank's Sea knob: base with the force's wind and fetch (swell, depth, cascades kept)

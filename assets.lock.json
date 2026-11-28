@@ -3,14 +3,14 @@
  "files": [
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/SB_Bommie_0.glb",
-   "md5": "c1da55141c34dbf7f7de97f966a45496",
+   "md5": "aae5adb953dd4be91ff22897c6074d92",
    "bytes": 1381508,
    "store": "project files assets/world/lagoon_keyframe/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/SB_Bommie_0_v18c.glb",
-   "md5": "66bd78b93e4773d053f33144109e1525",
+   "md5": "d488ed773b4f01e2003cc93359f772c8",
    "bytes": 2730804,
    "store": "project files assets/world/lagoon_keyframe/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py"
@@ -24,28 +24,28 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/SB_Bommie_1.glb",
-   "md5": "931832015dc3b3904c78059a1b6349d6",
+   "md5": "694af939c7fa16f9d66de3da7d325f86",
    "bytes": 1015716,
    "store": "project files assets/world/lagoon_keyframe/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/SB_Bommie_2.glb",
-   "md5": "50b2be2af6e05f5013fdc00d0d047b0d",
+   "md5": "b6be36f28a0a82daec6cc482db1e553d",
    "bytes": 1050552,
    "store": "project files assets/world/lagoon_keyframe/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/SB_Bommie_3.glb",
-   "md5": "7cf70a2c91baac1debc74a00cb19bca4",
+   "md5": "5b676cdea16cc55ac8c24ed468e6f296",
    "bytes": 2125960,
    "store": "project files assets/world/lagoon_keyframe/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/SB_Bommie_4.glb",
-   "md5": "a060234f0a38a7233aade4d0066596fc",
+   "md5": "579a2d8498829d39db2777662349d7a2",
    "bytes": 935616,
    "store": "project files assets/world/lagoon_keyframe/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py"

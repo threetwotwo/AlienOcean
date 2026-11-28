@@ -35,10 +35,19 @@ HINGE = 3.0                 # DEFAULT: the corner blends over this many times th
 HINGE_MIN = 0.009           # DEFAULT: and never over less than three lip thicknesses (SL)
 HINGE_LIPS = 0.5            # DEFAULT: nor over more than this share of the mouth's length: the front of each lip is its jaw's
 FAN = 45.0                  # DEFAULT: half-angle of the blend between rictus and joint (deg)
-FADE = (30.0, 170.0)        # DEFAULT: the jaw fades out between these angles about the joint, from the jaw line downward (deg)
+FADE_START = 30.0           # DEFAULT: the jaw's fade below the joint starts no later than this angle from the jaw line (deg)
+FADE_PAST = 35.0            # DEFAULT: and ends this far past the ray its turn carries neither up nor down (deg; that ray leans forward of
+                            # straight down by half the record gape). Behind that ray the jaw's share lifts the skin and the throat bar
+                            # (hyoid_weights), which takes the rest of each vertex, carries it down. Faded out at a fixed 170 deg the jaw
+                            # out-lifted the bar (grouper and lionfish throats rose 0.56 % SL: GP2); 70 past the ray still lifted 0.1-0.4
+                            # on seven fish; ended right on the ray (no bar) the mandible ridge folded (r8mouth/parked) and the stylized
+                            # gape fell short of SR1 (batfish, glassy sweeper, porcupinefish)
+FADE_ROOM = 2.0           # DEFAULT: the fade is at least this many times wider than the narrowest that keeps a ring of throat skin in
+                            # order at the stylized gape: skin at angle psi turns by g w(psi), and a smoothstep over a width D has slope 1.5 / D
+                            # at most, so D > 1.5 g. (1.15 folded the throat at 45 deg of gape on trevally once the fade ended on the ray.)
 
 
-def jaw_weights(C, V, rec):
+def jaw_weights(C, V, rec, fade_end=None):
     """one field in the side view (x, y), the same for the skin and for the lining under it. The jaw turns about an axis
     across the body, so a field that does not change with z moves the skin and the lining under it together: a wall keeps
     its thickness, and a face folds only where the field itself is too steep. Its frame is the lower jaw's own line, from
@@ -54,7 +63,10 @@ def jaw_weights(C, V, rec):
                jaw line through the rictus divides.
       joint    behind and below the joint the jaw fades out by angle about the joint, from the jaw line downward. A fade
                by x squeezed the throat skin far below the joint: how far a point moves grows with its distance from the
-               joint, an angle does not."""
+               joint, an angle does not. A turn about the joint carries down only what lies in front of the ray from the
+               joint that leans forward of straight down by half the turn; what lies behind it rides up. The throat bar
+               (hyoid_weights) takes what the jaw leaves there and carries it down, so the throat never rises (GP2).
+               The fade ends FADE_PAST past that ray; fade_end (deg from the jaw line) overrides it: tests only."""
     O = C['openings']; NT = len(O['mouth_rows'][0]); jr = O['jr']; J = np.array(O['jaw_joint'], float)
     ml = np.array(rec['mouth']['line']); ml = ml[np.argsort(ml[:, 0])]; R = ml[-1]
     e = J - ml[0]; e = e / np.linalg.norm(e); n = np.array([-e[1], e[0]]) * (1 if e[0] > 0 else -1)    # e: back along the jaw; n: skull side
@@ -77,8 +89,11 @@ def jaw_weights(C, V, rec):
     # of the way down with the jaw and the lower lip's only 80 %: a snout that droops and a mouth that hardly opens.
     hinge = min(max(HINGE * np.radians(rec.get('gape_deg', 30.0)) * d, HINGE_MIN), HINGE_LIPS * float(np.linalg.norm(R - ml[0])))
     w = 0.5 + (w - 0.5) * smooth(ra / hinge)
-    psi = np.degrees(np.arctan2(-(b @ n), -(b @ e))); psi = np.where(psi < -90, psi + 360, psi)    # 0 toward the mouth tip, 90 below
-    w = w * smooth((FADE[1] - psi) / (FADE[1] - FADE[0]))
+    ang = lambda q: (lambda p_: np.where(p_ < -90, p_ + 360, p_))(np.degrees(np.arctan2(-(q @ n), -(q @ e))))   # 0 toward the mouth tip, 90 below
+    psi = ang(b); g2 = np.radians(rec.get('gape_deg', 30.0)) / 2
+    end = float(ang(np.array([-np.sin(g2), -np.cos(g2)]))) + FADE_PAST if fade_end is None else float(fade_end)
+    start = max(min(end - FADE_ROOM * 1.5 * gape_target(rec), FADE_START), 0.0)
+    w = w * smooth((end - psi) / (end - start))
     for row in O['cavity_rows'][1:O.get('mouth_lining_rows', 2)]: w[row] = w[O['cavity_rows'][0]]    # a lip's lining goes with its lip
     still = set(v for f, t in zip(C['faces'], C['ftag']) if t in ('eye', 'gill') for v in f)
     w[list(still)] = 0.0
@@ -129,14 +144,97 @@ def cover_weights(C, V, rec):
     for rows in rows_:
         for r, row in enumerate(rows[1:-1], 1):
             for k, v in enumerate(rows[0]): w[row[k]] = w[v] * (1.0 - r / (len(rows) - 1))
-    return w
+    # the throat bar comes before the cover: the floor between the gill V's arms, and the membrane's front end where its rays hang
+    # from the bar, go with the bar. (Held by the cover, the gill V's ventral leg stood still while the floor beside it dropped:
+    # a pinched crease at the apex, or the slit's body lip crossing its own passage.) The flare's fan turns about the line from the
+    # hinge to the apex, so what the bar takes there is what the flare hardly moves anyway
+    if rec.get('hyoid'): w = np.minimum(w, 1.0 - jaw_weights(C, V, rec) - hyoid_weights(C, V, rec))
+    return np.clip(w, 0.0, 1.0)
 
 
-def gape(V, w, joint, deg):
-    a = math.radians(deg); c, s = math.cos(a), math.sin(a); xj, yj = joint
-    dx, dy = V[:, 0] - xj, V[:, 1] - yj
-    R = V.copy(); R[:, 0] = xj + c * dx - s * dy; R[:, 1] = yj + s * dx + c * dy
-    return V + w[:, None] * (R - V)
+def _turn(P, pivot, deg):
+    """points P turned by deg about the axis across the body (+z) through pivot (x, y): positive drops what lies in front of it."""
+    a = math.radians(deg); c, s = math.cos(a), math.sin(a); xj, yj = pivot
+    dx, dy = P[..., 0] - xj, P[..., 1] - yj
+    R = np.array(P, float, copy=True); R[..., 0] = xj + c * dx - s * dy; R[..., 1] = yj + s * dx + c * dy
+    return R
+
+
+def gape(V, w, joint, deg, hy=None):
+    """the mouth opened by deg: the jaw turns about its joint; with hy = (weights, pivot, share) the throat (hyoid) bar turns
+    with it about its own rear end by share x deg (linear blend skinning of both bones, as the export rig does it)."""
+    P = V + w[:, None] * (_turn(V, joint, deg) - V)
+    if hy is not None:
+        wh, pv, k = hy; P = P + wh[:, None] * (_turn(V, pv, k * deg) - V)
+    return P
+
+
+# ---- the throat (hyoid) bone
+# A fish opens its mouth with two bars, not one: the lower jaw turns down about the quadrate, and the hyoid bar, the floor of the
+# mouth from the hypohyal (behind the chin, tied between the jaw's rami) back to the interhyal (inside the cover), turns down about
+# its rear end. With the jaw alone the throat under and behind the jaw joint hung still or rode UP as the jaw dropped (a turn about
+# the joint lifts what lies behind it): a dropped chin with a notch behind it, the open-mouth "balloon" (export r7-r10, trevally:
+# the throat behind the joint rose 0.5-0.8 % SL at the real gape). The hyoid carries that floor down instead.
+HYOID_UP = 1.0      # DEFAULT: the bar's weight fades in below the jaw's divide carried on to the bar's pivot over this share of the
+                    # bar's front-to-joint distance (0 on the divide: the cheek and the skull side never go with the floor)
+HYOID_BACK = 0.35   # DEFAULT: and runs out toward its pivot over this share of the bar's length (0 at the pivot: the turn itself
+                    # carries the floor less and less toward the pivot, drop = angle x distance; a fade centred on the pivot carried the
+                    # floor behind it up into the gill passages, crossings)
+HYOID_FRONT = 0.35  # DEFAULT: the bar's weight runs out over this share of its length in front of the hypohyal (whole at it)
+
+
+def hyoid_frame(rec):
+    H = rec.get('hyoid') or {}; return np.array(H['pivot'], float), np.array(H['front'], float)
+
+
+def hyoid_share(C, rec):
+    """the bar's turn per degree of gape: the hypohyal is tied between the jaw's rami (intermandibular and hyoid ligaments), so at
+    the real gape the bar's front drops exactly as far as the jaw carries that point. Measured from the record's own bones, so a
+    long-jawed fish with a short hyoid turns its bar further than a short-jawed one with a long bar."""
+    pv, fr = hyoid_frame(rec); J = np.array(C['openings']['jaw_joint'], float); g = rec.get('gape_deg', 30.0)
+    want = _turn(fr, J, g)[1]
+    lo, hi = 0.0, 3.0
+    for _ in range(50):
+        m = 0.5 * (lo + hi)
+        if _turn(fr, pv, m * g)[1] > want: lo = m
+        else: hi = m
+    return 0.5 * (lo + hi)
+
+
+def hyoid_weights(C, V, rec, jaw_w=None):
+    """one field in the side view (x, y), the same for skin and lining (as the jaw's, so the floor and the mouth lining over it move
+    together): 0 on the jaw's divide carried on to the bar's pivot, 1 from HYOID_UP below it and over HYOID_BACK toward
+    the pivot and toward its front (the chin in front of the hypohyal is the jaw's); it takes what the jaw leaves of a vertex, and
+    the gill covers take what both leave (cover_weights; rows sum to 1)."""
+    pv, fr = hyoid_frame(rec); J = np.array(C['openings']['jaw_joint'], float)
+    wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w
+    ml = np.array(rec['mouth']['line']); tip = ml[np.argmin(ml[:, 0])]
+    # the skull side is above the jaw's divide (the mouth line to the rictus, rictus to joint, as jaw_weights divides), carried on
+    # from the joint to the bar's pivot: the upper lip and the snout stay with the skull even where they hang below the bar's line
+    R = ml[-1]; kx, ky = np.array([tip[0], R[0], J[0], pv[0]]), np.array([tip[1], R[1], J[1], pv[1]]); o = np.argsort(kx)
+    P = V[:, :2]; below = np.interp(P[:, 0], kx[o], ky[o]) - P[:, 1]
+    up = max(HYOID_UP * float(np.linalg.norm(J - fr)), 1e-4)
+    bar = pv - fr; bl = np.linalg.norm(bar); along = (pv - P) @ (bar / bl)            # distance in front of the pivot along the bar
+    # whole at the hypohyal and run out in front of it over HYOID_FRONT (ahead of it the chin is the jaw's; under the rami the
+    # bar takes what the jaw leaves). Faded to 0 at the hypohyal itself, the bar and the jaw both let go of the throat behind
+    # it (weights summing to 0.73 there): the open throat's outline had a notch where the floor met the jaw (export r11, GP3)
+    w = smooth(below / up) * smooth(along / (HYOID_BACK * bl)) * smooth((bl * (1 + HYOID_FRONT) - along) / (HYOID_FRONT * bl))
+    still = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'eye' for v in f)       # the lips: the jaw holds the lower lip whole, the bar takes only what it leaves
+    w[list(still)] = 0.0
+    used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
+    return np.where(used, np.clip(np.minimum(w, 1.0 - wj), 0.0, 1.0), 0.0)
+
+
+def hyoid_rig(C, V, rec, jaw_w=None, cover_w=None):
+    """(weights, pivot, share) for gape(..., hy=); None for a record with no hyoid frame. (cover_w: unused, the cover yields to the bar)"""
+    if not rec.get('hyoid'): return None
+    return hyoid_weights(C, V, rec, jaw_w), tuple(hyoid_frame(rec)[0]), hyoid_share(C, rec)
+
+
+def gape_pose(C, V, rec, deg, jaw_w=None):
+    """the full open-mouth pose (jaw + throat bar), as the stress tests, the sheets and the export use it."""
+    wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w
+    return gape(V, wj, C['openings']['jaw_joint'], deg, hyoid_rig(C, V, rec, wj))
 
 
 def flare(V, w, hinge, deg, zh, apex=None):
@@ -204,9 +302,32 @@ def self_intersections(V, T):
 
 
 OPEN_MIN = 0.95     # DEFAULT: share of the gape angle by which the two lip tips must part (GP1)
+RISE_MAX = 0.0005   # DEFAULT: most any skin vertex may rise at the real gape (SL, GP2): a tenth of the eye rim's drift limit; the jaw's turn
+                    # carries everything in front of the joint down and the throat bar carries the floor down, so a rise is skin
+                    # behind the joint (or behind the bar's pivot) riding up with an angle
 
 
-def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None):
+NOTCH_MAX = 0.003   # DEFAULT: most the open throat's underside outline may stand up over its neighbours NOTCH_RUN in front and behind
+                    # (SL, GP3) beyond what the rest outline does there: the jaw and the bar letting go of the floor between them
+                    # (weights summing to 0.3-0.7) left a hump with a notch behind it (export r11; trevally 0.61 % SL; with the bar
+                    # whole at its front 0.25)
+NOTCH_RUN = 0.024   # DEFAULT: that span (SL)
+NOTCH_BIN = 0.008   # DEFAULT: the outline is the lowest skin in bins this wide (SL), each reaching one bin either side
+
+
+def outline_bump(Q, x0, x1):
+    """(xs, rise) of the underside outline of points Q (seen from the side, lowest y per bin) over the mean of the outline
+    NOTCH_RUN in front of and behind it, between x0 and x1 (nan where a bin is empty or too near an end)."""
+    xs = np.arange(x0, x1 + 1e-9, NOTCH_BIN); lo = np.full(len(xs), np.nan)
+    for i, u in enumerate(xs):
+        m = np.abs(Q[:, 0] - u) < NOTCH_BIN
+        if m.any(): lo[i] = Q[m, 1].min()
+    k = int(round(NOTCH_RUN / NOTCH_BIN)); b = np.full(len(xs), np.nan)
+    if len(lo) > 2 * k: b[k:-k] = lo[k:-k] - (lo[:-2 * k] + lo[2 * k:]) / 2
+    return xs, b
+
+
+def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoid=True):
     """gape steps run to the record's real gape (jaw.linkage.gape, DEFAULT 30) in 10 deg steps. Returns per step: crossing triangle pairs (new versus rest), flipped faces, eye rim drift; and the pass flags."""
     if gape_steps is None: g = rec.get('gape_deg', 30.0); gape_steps = sorted(set(list(range(0, int(g), 10)) + [g]))
     T = triangles(C['faces']); n0, p0 = self_intersections(V, T); rest = set(map(tuple, p0))
@@ -220,8 +341,9 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None):
     wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w; wc = cover_weights(C, V, rec)
     hx, hy = C['openings']['opercle_hinge']; near = np.argsort(np.hypot(V[:, 0] - hx, V[:, 1] - hy) + 10 * (V[:, 2] < 0))[:3]
     zh = float(np.abs(V[near, 2]).mean())                          # skin z at the hinge
+    hyo = hyoid_rig(C, V, rec, wj, wc) if hyoid else None          # hyoid=False: the jaw alone (planted GP2 fault)
     for deg in gape_steps:
-        P = gape(V, wj, C['openings']['jaw_joint'], deg)
+        P = gape(V, wj, C['openings']['jaw_joint'], deg, hyo)
         out['gape'][deg] = dict(new_crossings=new_pairs(P), flipped=int((((normals(P) * N0).sum(1) < 0) & free).sum()),
                                 eye_rim_drift_pctSL=round(float(np.abs(P[rims] - V[rims]).max()) * 100, 3) if rims else 0.0)
     for deg in flare_steps:
@@ -231,6 +353,17 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None):
     # smears the gape over the whole snout passes every crossing test and opens nothing (trevally after the rictus fix:
     # the tips at 0.8 and 0.2, a drooping snout in the engine)
     lips = C['openings']['mouth_rows'][0]; out['opening_share'] = round(float(wj[lips[len(lips) // 2]] - wj[lips[0]]), 3)
+    # the throat hangs from the jaw and the bar: at the real gape no skin vertex rides up (a jaw weighted round under the joint
+    # lifted the throat 0.40 % SL over its rest, a notch behind a ballooned chin, export r7-r10)
+    sk = np.array(sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth', 'eye', 'cap') for v in f)))
+    Pg = gape(V, wj, C['openings']['jaw_joint'], rec.get('gape_deg', 30.0), hyo); rise = float((Pg[sk, 1] - V[sk, 1]).max())
+    out['throat_rise_pctSL'] = round(rise * 100, 3); out['GP2_pass'] = rise <= RISE_MAX
+    # ... and the open throat's outline, seen from the side, has no hump or notch the rest outline lacks there (GP3)
+    xr = (hyoid_frame(rec)[0] if rec.get('hyoid') else C['openings']['jaw_joint'])[0]
+    sk2 = np.array(sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth') for v in f)))
+    xb, bo = outline_bump(Pg[sk2], 0.0, xr); _, br = outline_bump(V[sk2], 0.0, xr); ex = bo - np.maximum(np.nan_to_num(br, nan=0.0), 0.0)
+    j = int(np.nanargmax(ex)) if np.isfinite(ex).any() else 0; nb = float(ex[j]) if np.isfinite(ex).any() else 0.0
+    out['GP3_notch_pctSL'] = round(nb * 100, 3); out['GP3_at_x'] = round(float(xb[j]), 3); out['GP3_pass'] = nb <= NOTCH_MAX
     out['GP1_pass'] = out['opening_share'] >= OPEN_MIN and all(s['new_crossings'] <= 0 and s['flipped'] == 0 and s['eye_rim_drift_pctSL'] < 0.05 for s in out['gape'].values())
     out['GF1_pass'] = all(s['new_crossings'] <= 0 and s['flipped'] == 0 for s in out['flare'].values())
     out['jaw_weighted_verts'] = int((wj > 0.01).sum()); out['cover_weighted_verts'] = int((wc > 0.01).sum())
@@ -313,16 +446,16 @@ def posers(C, V, rec, jaw_w=None):
     wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w; wc = cover_weights(C, V, rec)
     O = C['openings']; hx, hy = O['opercle_hinge']
     near = np.argsort(np.hypot(V[:, 0] - hx, V[:, 1] - hy) + 10 * (V[:, 2] < 0))[:3]; zh = float(np.abs(V[near, 2]).mean())
-    x0, xend, _, _, yc = body_frame(C, rec); TG = targets(C, rec)
+    x0, xend, _, _, yc = body_frame(C, rec); TG = targets(C, rec); hyo = hyoid_rig(C, V, rec, wj, wc)
     def pose(name, a):
         r = np.radians(a)
-        if name == 'gape': return gape(V, wj, O['jaw_joint'], a)
+        if name == 'gape': return gape(V, wj, O['jaw_joint'], a, hyo)
         if name == 'flare': return flare(V, wc, O['opercle_hinge'], a, zh, flare_apex(C))
         if name == 'bend': return body_pose(V, x0, xend, lambda u: r * u, 'z')
         if name == 'wave': return body_pose(V, x0, xend, lambda u: r * np.sin(2 * np.pi * u), 'z')
         if name == 'arch': return body_pose(V, x0, xend, lambda u: r * u, 'y', yc)
         f = a / 100.0                                                # combo: every pose at once, a fraction of its target
-        P = gape(V, wj, O['jaw_joint'], f * (TG['gape'] or 0)); P = flare(P, wc, O['opercle_hinge'], f * (TG['flare'] or 0), zh, flare_apex(C))
+        P = gape(V, wj, O['jaw_joint'], f * (TG['gape'] or 0), hyo); P = flare(P, wc, O['opercle_hinge'], f * (TG['flare'] or 0), zh, flare_apex(C))
         rw = np.radians(f * (TG['wave'] or 0))
         return body_pose(P, x0, xend, lambda u: rw * np.sin(2 * np.pi * u), 'z')
     return pose, TG

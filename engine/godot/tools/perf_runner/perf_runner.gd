@@ -67,6 +67,7 @@ func _initialize() -> void:
 	if _want_window():
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_RESIZE_DISABLED, true)
 	Engine.max_fps = 0
+	OS.set_environment("AO_UNCAPPED", "1")   # the graphics preset's frame cap stays off: we measure the true cost
 	var main = load("res://scenes/test_level.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred(main)
@@ -288,6 +289,11 @@ static func _add_passes(rd: RenderingDevice, acc: Dictionary) -> void:
 ## The station's teleport: "tp" = one of the level's own teleports, or "pos" = [x, metres below the surface, z] (Godot x z),
 ## added to the level's teleport list once so the move goes through TestLevel.teleport like every other.
 func _tp_index(st: Dictionary) -> int:
+	if st.has("tp_name"):   # by name (glob, e.g. "Reef 0 *: crest"): indexes shift when the reef (only drawn with the lagoon pieces) is missing
+		for i in lvl.teleports.size():
+			if str(lvl.teleports[i].name).match(str(st.tp_name)): return i
+		push_error("perf_runner: no teleport named '%s' (reef teleports need AO_PIECES); using Start" % st.tp_name)
+		return 0
 	if not st.has("pos"): return int(st.get("tp", 0))
 	var nm := "perf: " + str(st.name)
 	for i in lvl.teleports.size():
@@ -299,7 +305,10 @@ func _tp_index(st: Dictionary) -> int:
 
 func _aim(cam, st: Dictionary) -> void:
 	if cam == null: return
-	cam.yaw = float(st.get("yaw", 0.0)); cam.pitch = float(st.get("pitch", -0.1))
+	# a teleport station without its own yaw looks where the teleport faces (the reef's crest out over the drop, the wall)
+	var y0: float = float(lvl.teleports[_tp_index(st)].get("yaw", 0.0)) if not st.has("yaw") else 0.0
+	cam.yaw = float(st.get("yaw", y0)); cam.pitch = float(st.get("pitch", -0.1))
+	if st.has("shot") and "shot" in cam: cam.shot = String(st.shot)   # optional camera shot, e.g. "first_person" for close-ups (texture audit)
 
 ## Brightness numbers of a frame on a 160x90 copy: mean luma (0-1) and the share of pixels brighter than 0.92 with almost
 ## no colour (the white void Gary saw looking down in open water reads as a large share here).

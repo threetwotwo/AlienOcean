@@ -409,6 +409,10 @@
   mode, and runs motor cases inside the gym: 72/72 at 30/60/120 fps and at a 30/120 Hz tick, rates agree to 0.0 cm, planted
   faults (seats 5 cm low, grey mode dropping collision) caught (tests/run_blockout.sh, in run_all.sh).
 
+## 0.6.0-dev (28 Nov 2026, lagoon dressing): rock pieces re-exported with the warm sand film
+- kf_paint's rock-foot sand film now uses the key frame warm sand #f0e1c0 (art bible audit, #213). The six rock pieces
+  (SB_Bommie_0-4, SB_Bommie_0_v18c) re-exported and published; no other piece changed (byte-compared).
+
 ## 0.6.0-dev (28 Nov 2026, lagoon dressing): bank skirt edges under the sand
 - AO thread: CORTAO (default since #149) drew a stair-step line on the sand left of the table coral: the outer edge of the patch
   rock's bank skirt (5 cm grid, 5 mm under a sand that undulates). Past the bank (0 beyond 0.45 m) the bank skirts now ramp down

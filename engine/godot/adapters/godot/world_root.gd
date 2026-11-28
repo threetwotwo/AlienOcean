@@ -91,6 +91,14 @@ static var grade_deep_only := _pg == "2"
 ## 2.0 with the stretch (agx_effect.deep_stretch) matches the picked lifted-blue abyss looking down, top to bottom:
 ## rows 5/82/146, 0/41/88, 0/36/80 vs the pick's 13/80/150, 1/42/98, 0/25/70 (cloud check 28 Nov)
 static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_environment("AO_DEEP_LIFT") != "" else 2.0
+## art levers for the mood options (28 Nov, look thread; Gary picks on the Style choices page): stops of extra night eye under
+## water (moonlight under water sits ~6 stops below the ported night eye's floor, so it reads black), and stops of dimming
+## above water through twilight (the eye opens so far at dusk that sun 4 deg down reads as day)
+static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS.get_environment("AO_NIGHT_UNDER") != "" else 0.0
+static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 0.0
+## stops of dimming under a heavy deck (overcast squared, so a light cloud barely moves): the eye adapts to a storm's light as to
+## noon's, so a storm read bright and airy (mood test 28 Nov); the mood wants heavy
+static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_environment("AO_STORM_DIM") != "" else 0.0
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
@@ -204,7 +212,7 @@ func _init() -> void:
 	declare_globals()
 	light = DirectionalLight3D.new(); light.name = "KeyLight"
 	light.shadow_enabled = true; light.directional_shadow_max_distance = 60.0
-	# shadow levers for benches (project.godot holds the defaults: 8192 map, soft filter high): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
+	# shadow levers for benches (project.godot holds the defaults: 4096 map, soft filter medium since 28 Nov; were 8192 / high): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
 	if OS.get_environment("AO_SHADOW_SIZE") != "": RenderingServer.directional_shadow_atlas_set_size(int(OS.get_environment("AO_SHADOW_SIZE")), true)
 	if OS.get_environment("AO_SHADOW_Q") != "": RenderingServer.directional_soft_shadow_filter_set_quality(int(OS.get_environment("AO_SHADOW_Q")))
 	add_child(light)
@@ -405,11 +413,19 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	_surface = s
 	return s
 
+## The cloud cover drawn: sky_overcast, or the storm's if the drawn sea is rougher (SeaSpectrum.storm_overcast, Gary 28 Nov:
+## storms bring overcast from force 7, full by force 10).
+func effective_overcast() -> float:
+	var oc := sky_overcast
+	if is_instance_valid(_surface) and _surface.visible and _surface.fft:
+		oc = maxf(oc, SeaSpectrum.storm_overcast(float(_surface.fft.params.get("U10", 0.0))))
+	return oc
+
 func apply(cam_y: float) -> Dictionary:
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
-	var st := SkyClock.overcast(SkyClock.sky_state(hours, noon_yaw), sky_overcast)
+	var st := SkyClock.overcast(SkyClock.sky_state(hours, noon_yaw), effective_overcast())
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
@@ -440,7 +456,9 @@ func apply(cam_y: float) -> Dictionary:
 	var bias: float = SkyClock.EXPOSURE_BIAS.get(place, 0.0)
 	bias += nw * (night_key_stops(st.total) + NIGHT_LIFT)
 	bias += _dawn_dim(st.total, noon_total, nw)
-	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw
+	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + night_under_lift * nw
+	if not under: bias -= twilight_dim * 4.0 * nw * (1.0 - nw)   # twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk
+	bias -= storm_dim * float(st.overcast) * float(st.overcast)
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	no_dof(cam_attr)

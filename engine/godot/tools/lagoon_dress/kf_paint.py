@@ -14,7 +14,7 @@ z0); E: (m, 2) edges; vc: the maker's own vertex colour (colony maker pattern), 
 import json, os
 import numpy as np
 
-PAL = dict(rock='#797265', crev='#5f5a50', turf='#7b8164', crust='#a98a8e', sand='#cdcac4', table='#e7985e')
+PAL = dict(rock='#797265', crev='#5f5a50', turf='#7b8164', crust='#a98a8e', sand='#f0e1c0', table='#e7985e')   # sand: key frame warm sand (Gary card 28 Nov; style guide 5.5), was the retired #cdcac4
 CRUST_SAT, CORAL_SAT = 2.2, 1.35
 # Art direction for the Godot water (Fable critique r2, 27 Nov): under Godot's blue water light the kf_family top (olive-gold, sat 1.1)
 # reads lime and the wall sits at the fog's value. Gary 27 Nov: art direction trumps realism. One family, value from light:

@@ -29,6 +29,8 @@ var reader                                # adapters/godot/input_reader.gd
 var targets_fn := Callable()              # () -> Array of picker targets
 var test_tools := Callable()              # () -> void: opens the test level's debug panel (pause menu entry when set)
 var report_fn := Callable()               # () -> void: saves an issue report (pause menu entry when set)
+var graphics_get := Callable()            # () -> String: the graphics preset ("quality" | "performance"); Options entry when set
+var graphics_set := Callable()            # (name: String) -> void
 var on_pause := Callable()                # (on: bool) -> void: the level frees / recaptures the mouse
 var prompt_style := "banner"              # Gary 28 Nov 08:04Z: "banner" (bottom bar, clean main view) | "world" (beside the target) | "glyph"
 var picker = Picker.new()
@@ -297,6 +299,9 @@ func _build_menu() -> void:
 	_opt.invert = _check(opt, "Invert look up / down", func(on): reader.invert_y = on)
 	_opt.vib = _check(opt, "Vibration", func(on): reader.haptics.enabled = on; reader.rumble("menu_confirm"))
 	_opt.vib_k = _slider(opt, "Vibration strength", 0.0, 1.0, 0.05, func(v): reader.haptics.strength = v)
+	_opt.gfx = _button(opt, "Graphics", func():
+		if not graphics_get.is_valid(): return
+		graphics_set.call("performance" if graphics_get.call() == "quality" else "quality"); _sync_options())
 	_button(opt, "Back", _leave_sub)
 	# controls
 	var ctl := VBoxContainer.new(); outer.add_child(ctl); _pages["controls"] = ctl
@@ -336,6 +341,10 @@ func _sync_options() -> void:
 	_opt.invert.set_pressed_no_signal(reader.invert_y)
 	_opt.vib.set_pressed_no_signal(reader.haptics.enabled)
 	_opt.vib_k.set_value_no_signal(reader.haptics.strength)
+	if _opt.has("gfx"):
+		_opt.gfx.visible = graphics_get.is_valid()
+		if graphics_get.is_valid():
+			_opt.gfx.text = "Graphics: Performance (60 fps)" if graphics_get.call() == "performance" else "Graphics: Quality (30 fps, sharpest)"
 
 func _refresh_controls() -> void:
 	if reader == null: return

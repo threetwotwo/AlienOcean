@@ -80,12 +80,57 @@ func _ready() -> void:
 	# the picture keeps the pixel count of a non-Retina screen of the same size. AO_FULL_RES=1 keeps full resolution.
 	if DisplayServer.get_name() != "headless" and DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1":
 		set_toggle("half_res", true)
+	if DisplayServer.get_name() != "headless": set_preset(_load_preset(), false)
 	_render_size_override()
 	ready_done = true
+
+## Graphics presets (Gary 28 Nov 17:06Z; plans/perf/PLAN.md). Minimum spec M1 Pro.
+##   quality      every effect at today's settings, full-screen output, frame rate held at a steady 30
+##   performance  the same effects drawn at 1080 lines (the screen's own shape, so no bars), half scale, held at 60
+## Mac 28 Nov (main ab19fda): 1080-line output at half scale = 18.1 ms key frame / 15.8 floor; native output 34.3 / 31.4.
+## Picked in Options (player UI), saved in user://settings.cfg; AO_PRESET=quality|performance overrides. Benches and the
+## perf runner run uncapped (AO_UNCAPPED=1).
+const PRESETS := ["quality", "performance"]
+const SETTINGS := "user://settings.cfg"
+var preset := "quality"
+
+func _load_preset() -> String:
+	var e := OS.get_environment("AO_PRESET")
+	if e in PRESETS: return e
+	if OS.get_environment("AO_UNCAPPED") == "1" or OS.get_environment("AO_BENCH") == "1": return "quality"   # benches: never a saved pick
+	var cf := ConfigFile.new()
+	if cf.load(SETTINGS) == OK:
+		var v: String = cf.get_value("graphics", "preset", "quality")
+		if v in PRESETS: return v
+	return "quality"
+
+func set_preset(name: String, save := true) -> void:
+	if not name in PRESETS: return
+	preset = name
+	var win := get_window()
+	if name == "performance":
+		var ws := Vector2(win.size)
+		var asp := ws.x / maxf(ws.y, 1.0) if ws.y > 0 else 16.0 / 10.0
+		win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+		win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+		win.content_scale_size = Vector2i(int(round(1080.0 * asp / 2.0)) * 2, 1080)
+	else:
+		win.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
+	if DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1": set_toggle("half_res", true)
+	if OS.get_environment("AO_UNCAPPED") != "1":
+		Engine.max_fps = 60 if name == "performance" else 30
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	print("PRESET %s (render %s, cap %d fps)" % [name, str(win.content_scale_size) if win.content_scale_mode == Window.CONTENT_SCALE_MODE_VIEWPORT else str(win.size), Engine.max_fps])
+	if save:
+		var cf := ConfigFile.new(); cf.load(SETTINGS)
+		cf.set_value("graphics", "preset", name); cf.save(SETTINGS)
 
 ## Output resolution levers for benches (Gary 28 Nov 17:04Z: "how about rendering it in 1440p?", "1080p?"):
 ## AO_RENDER_SIZE=2560x1440 draws the game at that size inside the full-screen window (stretched to fit, aspect kept, so a 16:9
 ## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default 0.5 with half_res).
+## the 3D render scale the half_res switch uses (AO_SCALE, else 0.5)
+var half_scale := clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0) if OS.get_environment("AO_SCALE") != "" else 0.5
+
 func _render_size_override() -> void:
 	var rs := OS.get_environment("AO_RENDER_SIZE")
 	if rs.contains("x"):
@@ -96,12 +141,8 @@ func _render_size_override() -> void:
 			win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 			win.content_scale_size = Vector2i(w, h)
 			print("RENDER SIZE %dx%d (window %s)" % [w, h, str(win.size)])
-	var sc := OS.get_environment("AO_SCALE")
-	if sc != "" and float(sc) > 0.0:
-		get_viewport().scaling_3d_scale = clampf(float(sc), 0.25, 1.0)
-		if get_viewport().scaling_3d_scale < 0.999 and get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR:
-			get_viewport().scaling_3d_mode = upscaler()
-			if needs_taa(upscaler()): get_viewport().use_taa = true
+	if half_scale != 0.5:
+		set_toggle("half_res", true)     # half_res draws at half_scale, also when a bench station switches it on again
 		print("RENDER SCALE %.2f" % get_viewport().scaling_3d_scale)
 
 ## What the girl can act on now: the nearest fish of each school (hold to take a DNA sample). One id per school, so the
@@ -171,11 +212,11 @@ func worst_frame_ms(seconds := 10.0) -> float:
 # ---- switches: every one has a getter and a setter, so the test can prove each one returns to where it was ----
 
 func toggle_names() -> Array:
-	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_4k", "shadow_soft_med"]
+	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high"]
 
 var _gi_half := false
-var _shadow_4k := false
-var _shadow_soft_med := false
+var _shadow_8k := false
+var _shadow_soft_high := false
 
 func get_toggle(n: String) -> bool:
 	var wr := game.world_root
@@ -201,8 +242,8 @@ func get_toggle(n: String) -> bool:
 		"collider": return _show_collider
 		"bubbles": return game.bubbles != null and game.bubbles.visible
 		"gi_half": return _gi_half
-		"shadow_4k": return _shadow_4k
-		"shadow_soft_med": return _shadow_soft_med
+		"shadow_8k": return _shadow_8k
+		"shadow_soft_high": return _shadow_soft_high
 	push_error("TestLevel: unknown toggle " + n); return false
 
 func set_toggle(n: String, on: bool) -> void:
@@ -222,7 +263,7 @@ func set_toggle(n: String, on: bool) -> void:
 			# A spatial upscaler brings TAA with it, so thin edges (grass) stay anti-aliased.
 			var m := upscaler()
 			get_viewport().scaling_3d_mode = m if on else Viewport.SCALING_3D_MODE_BILINEAR
-			get_viewport().scaling_3d_scale = 0.5 if on else 1.0
+			get_viewport().scaling_3d_scale = half_scale if on else 1.0
 			if on and needs_taa(m): get_viewport().use_taa = true
 		"grass_v2": if grass: grass.set_enabled(on)
 		"schools":
@@ -238,10 +279,12 @@ func set_toggle(n: String, on: bool) -> void:
 		# cheaper-setting candidates (perf thread, 28 Nov), all off = today's look; each is timed by the perf runner's ABA and judged
 		# by its picture before it could become a default
 		"gi_half": _gi_half = on; RenderingServer.gi_set_use_half_resolution(on)        # SDFGI's per-pixel gather at half size
-		"shadow_4k": _shadow_4k = on; RenderingServer.directional_shadow_atlas_set_size(4096 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 8192)), true)
-		"shadow_soft_med":   # soft shadow filter medium (3) instead of the project's high (4)
-			_shadow_soft_med = on
-			RenderingServer.directional_soft_shadow_filter_set_quality(3 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 4)))
+		# the old shadow settings, as cost switches (28 Nov: the project default became a 4096 map and soft filter medium; Mac
+		# Vulkan at 1080p: the 8192 map cost 2.4 ms and the high filter 1.3 ms more, no visible difference in the cloud shots)
+		"shadow_8k": _shadow_8k = on; RenderingServer.directional_shadow_atlas_set_size(8192 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096)), true)
+		"shadow_soft_high":
+			_shadow_soft_high = on
+			RenderingServer.directional_soft_shadow_filter_set_quality(4 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 3)))
 		_: push_error("TestLevel: unknown toggle " + n); return
 	_relight()
 
@@ -299,6 +342,7 @@ func set_sea_state(s: String) -> void:
 	sea_state = s
 	var p: Dictionary = SeaSpectrum.LAGOON if s == "lagoon" else SeaSpectrum.beaufort(int(s.substr(1)))
 	if game.sea != null: game.sea.fft.set_params(p)
+	_relight()                           # storms bring overcast from force 7 (WorldRoot.effective_overcast)
 
 func _relight() -> void:
 	game._applied_hours = -INF           # GameRoot re-applies sky, light and water on its next world phase
@@ -473,6 +517,7 @@ func run_bench(settle := 2.0, secs := 4.0) -> String:
 	# mid-run (macOS resized it to the full Retina size once, which made a whole run invalid)
 	var vs0 := DisplayServer.window_get_vsync_mode()
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+	var fps0 := Engine.max_fps; Engine.max_fps = 0    # the preset's frame cap would hide the true cost
 	# full screen (the default) must have taken before the size is read; a full-screen window is never locked or resized (on
 	# macOS that can drop it out of full screen, which left small windows on 28 Nov); only a requested window is locked
 	var tw := Time.get_ticks_msec() + 10000
@@ -538,6 +583,7 @@ func run_bench(settle := 2.0, secs := 4.0) -> String:
 	rows.append({"case": "floor view, lagoon off", "r": fl[1], "saves_ms": snappedf(fl[0].frame_ms - fl[1].frame_ms, 0.01)})
 	apply_state(s0)
 	DisplayServer.window_set_vsync_mode(vs0)
+	Engine.max_fps = fps0
 	if lock_win: DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_RESIZE_DISABLED, false)
 	var P := Performance
 	var out := {"utc": Time.get_datetime_string_from_system(true), "version": IssueReport._version(),
