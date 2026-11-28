@@ -127,17 +127,37 @@ would read 0.87), so the builder (`fins.paired_sheet`) keeps every length on it 
 | Step | Rule | From |
 |---|---|---|
 | fair | the outline loses the trace's jitter, ends and tip held | DEFAULT `EDGE_FAIR_TOL` 0.4 % SL over `EDGE_FAIR_LEN` 5 % SL |
-| grid | columns run as rays: first column the leading edge (first root to the farthest free point), top row the margin, Coons patch then Winslow's equations (`fins.winslow`: no fold behind a swept lobe); a last stretch of outline lying on the root line is not free edge | `EDGE_RAYS` columns, `PAIR_BASE_ROWS` 3 + `PAIR_ROWS` 5 rows |
+| grid | columns run as rays: first column the leading edge (first root to the farthest free point), last column the last ray (where the rear edge stands on the root line, as far as it runs on without turning away, at most `PAIR_LAST` of the rear edge), top row the margin between them. Rays are straight (a Coons patch of the four sides); where they would cross, as little of Winslow's grid (`fins.winslow`) as clears the fold (`fins.quad_grid`); a last stretch of outline lying on the root line is not free edge | `EDGE_RAYS` columns, `PAIR_BASE_ROWS` 3 + `PAIR_ROWS` 5 rows |
 | fold | the fan closes about the first root, base held, until the leading ray stands no further from the base than the record's rest angle (a specimen photo shows the pelvic fin erect); never opened past the photo | record `sweep[0]` (pelvic: deg below the belly line; pectoral: 90 + deg above the body axis) |
-| hinge | the sheet turns about its base line by the record's `out`, the turn spread over the fleshy base so it leaves the skin along the skin; a blade that would pass through the body swings further out until clear (at most `PAIR_OUT_MAX` 85) | record `out`; base depth record `baseBand.w`, DEFAULT `PAIR_BASE` 0.12 of the reach |
+| hinge | the sheet turns about its root row by the record's `out`, but no further than puts its tip `PAIR_STAND` 5.5 % SL off the root's plane (the record `out` is one estimate on 26 of 28 records; the one read, snapper, gives 5.4). On the flank the turn is spread over the fleshy base so the fin leaves the skin along the skin; under the belly it turns at the root (`PAIR_UNDER_TURN`). A blade that would pass through the body swings further out until clear (at most `PAIR_OUT_MAX` 85) | record `out`; base depth record `baseBand.w`, DEFAULT `PAIR_BASE` 0.12 of the reach |
 | seat | root row on the skin at the base line, `ROOT_SINK` 0.4 % SL under it; a base drawn on the underside (skin facing down more than sideways, or the belly line itself) sits `PAIR_GAP` 0.6 % SL to its own side of the midline, the fin moved there as one piece; over its base a flank fin lies `PAIR_LIFT` 0.1 % SL off the skin | DEFAULTS |
 
-The base carries the body's skin colour over the same depth (the fin atlas), and the card is cut away at the root so the rays come out of the skin first (`PAIR_EMERGE` 0.3 of the base depth) and the membrane between them later (0.8): no straight cut edge on the flank. How each fin was placed is written to
-`cage.json` `form_rules.paired_fins` (fold factor, out used, traced and record fan angles). Median fins and the caudal
-use the same Winslow grid between root row and outline. Checks: PF1 each paired fin on its own side of the midline, PF2
-its reach is the trace's within 5 %, PF3 no part turned over (0.2 % of its area at most) and the blade past the base flat
-within 25 deg, PF4 where it lies on the flank it leaves the skin at 20 deg or less, FN1 no median fin or tail card folded
-over in the side view (1.5 % of its area at most).
+The base carries the body's skin colour over the same depth (the fin atlas). A soft fin's free edge runs whole (`SOFT_FRAY` 0: the
+ceiling study's 1.5 % fray read as saw teeth along the tail at the 1024 atlas); where a fray is drawn it dips between ray tips
+by `SOFT_FRAY` of the ray's length at most, and by no more than `FRAY_GAP` 0.05 of the gap between the two tips on the
+card's margin (`fins.fray_depth`): depth by length alone cut V notches as deep where the rays crowd at a lobe's tip as on the
+open margin (saw teeth along the tail). Over spines the edge dips by the record `notch` between two spine tips only: a
+soft fin's single lead spine has no dip (taken under every spine, it cut 22 % of the ray into a falcate lobe's leading edge: two
+prongs at the dorsal tip). Open: the pectoral fin still starts at a square end lying on the
+scales. A fleshy-base mound in the form (a plate ahead of and under the root line) was tried in this round in five shapes and
+read every time as a separate lump in front of the fin, so it is parked (`plans/fish_restart/r7fins/parked/`) for the fin-base
+round (HP-FINBASE-1): the fin has to rise off the body out of the base, not lie on it as a ribbon. How each fin was placed is written to `cage.json` `form_rules.paired_fins` (fold factor, out used, traced and
+record fan angles, share of the fold-free grid).
+
+**Traced median fins and the tail** (`fins.edge_grid`). An end stretch of the outline that stands on the root row
+(`LEAD_STAND` 35 deg or more off it) is the fin's end ray: a lobe's leading edge, a first spine, the tail's two outer
+rays; it runs until the outline turns away (`LEAD_TURN` 45 deg off the line from the root). The margin between the end
+rays is the top row (corners kept), so rays end on the margin, not on a lobe's leading edge, and a lobe's tip is a corner
+of the grid. Before the grid is laid out, what the trace drew under the root row is brought up to it, an end stretch
+along the skin (within `EDGE_FAIR_TOL`) is root and shortens the root row, and a tail's trace in front of its root row is
+stalk. First and last rays run `ATLAS_PAD` texels into the atlas gutter.
+
+Checks: PF1 each paired fin on its own side of the midline, PF2 its reach is the trace's within 5 %, PF3 no part turned
+over (0.2 % of its area at most) and the blade past the base flat within 25 deg, PF4 where it lies on the flank it leaves
+the skin at 20 deg or less, PF5 a last ray where the rear edge stands on the root line, PF6 the tip no further off the
+root's plane than `PAIR_STAND` (unless the body pushes the blade out), PF7 a fin under the belly has no base hanging
+straight down, FN1 no median fin or tail card folded over in the
+side view (1.5 % of its area at most), FN2 the tail's outer rays are its edges (each at least 0.25 of its longest ray).
 
 Cage (no Blender): P2 quad share and corners, P3 manifold, P4 skin on the form, P5 skin UV stretch, folds and overlap (no texel
 under two skin faces), IC1 parts

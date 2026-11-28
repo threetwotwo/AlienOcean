@@ -540,13 +540,18 @@ def test_traced_paired_fins_keep_their_size_their_side_and_a_flat_blade(tmp_path
     from creature_maker.checks import paired_fin_checks, paired_sheets, planted_fins
     from creature_maker.fins import fan_angle
     C, form, rec = _traced_paired(tmp_path); R = paired_fin_checks(paired_sheets(C, rec), form)
-    assert all(R[k] for k in ('PF1_pass', 'PF2_pass', 'PF3_pass', 'PF4_pass')), R
+    assert all(R[k] for k in ('PF1_pass', 'PF2_pass', 'PF3_pass', 'PF4_pass', 'PF5_pass', 'PF6_pass', 'PF7_pass')), R
+    # export r7: the sickle pectoral has a last ray (its lower edge near the root), its tip stands no further off the body
+    # than PAIR_STAND although the record says 30 deg, and the pelvic fin turns out at its root (no curtain under the belly)
+    from creature_maker.fins import PAIR_STAND
+    assert R['PF5_last_ray_share'] > 0.2 and R['PF6_tip_stand_pctSL'] <= 115 * PAIR_STAND and form.PAIRED['pectoral']['out_used'] < rec['fins']['pectoral']['out'], (R, form.PAIRED)
     P = form.PAIRED['pelvic']; assert P['under'] and P['fan_traced'] > P['fan_record'] and abs(P['fold'] - P['fan_record'] / P['fan_traced']) < 1e-3
     V = np.array(C['fins']['pelvic_L']['V']).reshape(-1, 25, 3); tip = V[-1][np.linalg.norm(V[-1] - V[1, 0], axis=1).argmax()] - V[1, 0]; c = V[1, -1] - V[1, 0]
     ang = np.degrees(np.arccos(tip @ c / np.linalg.norm(tip) / np.linalg.norm(c)))        # the leading ray from the root line, in the fin's own plane
     assert ang <= rec['fins']['pelvic']['fan'] + 6 < P['fan_traced'] - 15, (ang, P)     # 6 deg: measured from the first row, the root row is sunk
     assert np.array(C['fins']['pelvic_L']['V'])[:, 2].min() > 0 > np.array(C['fins']['pelvic_R']['V'])[:, 2].max()
     PL = planted_fins(C, form, rec); assert len(PL) >= 5 and all(PL.values()), PL
+    assert {k[:3] for k in PL} >= {'FN1', 'PF1', 'PF2', 'PF3', 'PF5', 'PF6', 'PF7'}, PL
     C0, form0, rec0 = _traced_paired(tmp_path, fault='project'); R0 = paired_fin_checks(paired_sheets(C0, rec0), form0)
     assert not R0['PF2_pass'] and not R0['PF3_pass'], R0
 
@@ -565,6 +570,35 @@ def test_a_swept_fin_lobe_does_not_fold_its_card(tmp_path):
         rec = adapt(rp); rec['fins']['fault'] = mode; fins = build_fins(Form(rec), rec, str(tmp_path))
         got[mode] = fin_fold_check(dict(fins={'dorsal': dict(V=np.asarray(fins['dorsal']['V']), F=fins['dorsal']['F'])}))
     assert not got['relaxed']['FN1_pass'] and got[None]['FN1_pass'], got
+
+
+def test_a_tail_fans_from_its_root_and_a_fin_stops_where_its_outline_meets_the_skin(tmp_path):
+    """export r7, caudal fold and cut-off lobe tips. A forked tail traced from the stalk round both lobes: its two outer rays
+    are the lobes' own leading edges and the rays between end on the fork's margin; what the trace drew in front of the root
+    row is stalk. With every ray ended somewhere on the outline (the rule before) the outer rays have no length (FN2). A
+    dorsal whose trace dips under the skin and runs on along it to the base's end: the dip is brought up to the root row and
+    the run along the skin is root, not free edge; left in, the card crosses its own root row (FN1)."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.fins import build_fins
+    from creature_maker.checks import fin_fold_check, fin_ray_check, FN_OUTER_MIN
+    D = json.load(open(REC)); f0 = Form(adapt(REC)); SL = D['record']['outline']['end']; M = D['record']['skeleton']['median']
+    ty = lambda u: float(f0.TOP(u / SL)) * SL; cu = M['caudal']['proc']['uUp']; c0, ch = (float(v) * SL for v in f0.sec(cu / SL)[:2])
+    M['caudal']['edge'] = [[cu - 14, c0 + ch], [cu, c0 + ch], [cu + 40, c0 + 46], [cu + 78, c0 + 84], [cu + 62, c0 + 40], [cu + 34, c0],
+                           [cu + 62, c0 - 40], [cu + 78, c0 - 84], [cu + 40, c0 - 46], [cu, c0 - ch], [cu - 14, c0 - ch]]
+    M['d']['edge'] = [[135, ty(135)], [146, ty(146) + 34], [160, ty(160) + 30], [170, ty(170) + 12], [176, ty(176) - 5], [184, ty(184) - 4], [191, ty(191) + 1], [198, ty(198)]]
+    rp = str(tmp_path / 'tail.json'); json.dump(D, open(rp, 'w')); got = {}
+    for mode in (None, 'allmargin', 'dip'):
+        rec = adapt(rp); rec['fins']['fault'] = mode; form = Form(rec); fins = build_fins(form, rec, str(tmp_path))
+        C = dict(fins={k: dict(V=np.asarray(v['V']), F=v['F']) for k, v in fins.items()})
+        got[mode] = dict(fin_ray_check(C), dorsal=fin_fold_check(dict(fins={'dorsal': C['fins']['dorsal']}))['FN1_folded_area_share'],
+                         tail=fin_fold_check(dict(fins={'caudal': C['fins']['caudal']}))['FN1_folded_area_share'], x0=float(C['fins']['caudal']['V'][:, 0].min()),
+                         x1=float(C['fins']['dorsal']['V'][:, 0].max()))
+    g = got[None]; assert g['FN2_pass'] and g['FN2_outer_ray_share'] > 0.8 and g['tail'] <= 0.002 and g['dorsal'] <= 0.002, got
+    assert g['x0'] >= rec['fins']['caudal']['x'] - 0.0121, got            # nothing of the tail in front of its root row
+    assert g['x1'] < 180 / SL, got                                        # the dorsal's root row ends where its outline meets the skin
+    assert not got['allmargin']['FN2_pass'] and got['allmargin']['FN2_outer_ray_share'] < 0.5 * FN_OUTER_MIN, got
+    assert got['dip']['dorsal'] > 0.015 and got['dip']['x1'] > 195 / SL, got
 
 
 def test_blockout_follows_the_record_and_catches_planted_faults(tmp_path):
@@ -710,3 +744,15 @@ def test_fin_chains_carry_the_fins_and_trail_the_body(tmp_path):
     nl, m2 = swim_clip.fin_lag(body, C, bl, {b['fin']: 8 for b in fb}, {b['fin']: 0.25 for b in fb}, loop=False)
     i = nl[0].index('fin_caudal_upper'); j = body[0].index(swim_clip.bone_joints(C['bones'])[f"spine_{C['bones'] - 1:02d}"])
     assert np.allclose(nl[3][0, i], body[3][0, j]) and m2['fin_caudal_upper']['flex_peak_deg'] > 1
+
+
+def test_fin_edge_fray_runs_whole_where_rays_crowd(monkeypatch):
+    """export r7 fins: the fray between ray tips was a share of the ray's length everywhere, so at a lobe's tip, where the
+    columns crowd, it cut V notches as deep as on the open margin (prongs). It is held to FRAY_GAP of the tip-to-tip gap."""
+    import creature_maker.fins as FN; monkeypatch.setattr(FN, 'SOFT_FRAY', 0.015)        # the rule, at the ceiling study's fray (the default is 0)
+    from creature_maker.fins import fray_depth, FRAY_GAP; SOFT_FRAY = FN.SOFT_FRAY
+    Mb = 5; base = np.stack([np.arange(Mb) * 0.02, np.zeros(Mb), np.zeros(Mb)], -1)
+    tips = np.stack([[0.0, 0.001, 0.002, 0.04, 0.08], np.full(Mb, 0.2), np.zeros(Mb)], -1)    # three crowded tips, then an open margin
+    fin = dict(V=np.r_[base, tips], lens=np.linalg.norm(tips - base, axis=1))
+    su = np.array([0.1, 0.9]); d = fray_depth(fin, Mb, su)
+    assert d[0] < 0.1 * SOFT_FRAY and abs(d[1] / min(SOFT_FRAY, FRAY_GAP * 0.04 / 0.2) - 1) < 0.02, d      # the open margin: the gap rule
