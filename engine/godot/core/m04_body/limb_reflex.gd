@@ -40,6 +40,7 @@ const REACH_MIN := 0.17      # m: closer than this the arm would fold up against
 const APPROACH := 0.06       # m: the palm comes onto the surface along its normal over the end of the reach
 const W_HL_IN := 0.085       # s: weight half-life, reaching
 const W_HL_OUT := 0.12       # letting go
+const BEND_TURN := 8.0       # rad/s: the most the elbow's bend turns about the arm while a reflex hands it back
 const W_RATE := 5.0          # 1/s: the most a hand weight changes (a 0.2 s ease in from rest at the least)
 const HAND_VMAX := 1.6       # m/s: and no faster than takes the hand this fast between the animation's hand and the reflex's
 const FOOT_W_RATE := 12.0    # 1/s: foot reflexes are quicker
@@ -535,6 +536,23 @@ static func _bend_dir(bend: Vector3, last: Vector3) -> Vector3:
 	var d := last * (1.0 - w) + (bend / l if l > 1e-5 else last) * w
 	return d.normalized() if d.length() > 1e-5 else last
 
+## ROOT (stress B90 at 60 Hz: as a wall touch let go, the elbow swung 20 cm to the other side of the arm in one tick):
+## the elbow went from where the reflex last had it to the animation's along a straight line, and when the two sat on
+## opposite sides of the shoulder-hand line, that line was crossed and the bend flipped. The bend direction turns about
+## the shoulder-hand line instead, from the last elbow towards the animation's as the weight goes, at most BEND_TURN
+## rad/s: it goes round the arm, never through it. (fallback: the direction already chosen, when an elbow is on the line)
+static func _turn_bend(sh: Vector3, hand: Vector3, m_rfx: Vector3, m_anim: Vector3, w: float, fallback: Vector3, max_step: float) -> Vector3:
+	var ax := hand - sh
+	if ax.length() < 1e-4: return fallback
+	ax = ax.normalized()
+	var c := (sh + hand) * 0.5
+	var a := (m_rfx - c) - ax * (m_rfx - c).dot(ax)
+	var b := (m_anim - c) - ax * (m_anim - c).dot(ax)
+	if a.length() < 0.01 or b.length() < 0.01: return fallback
+	a = a.normalized(); b = b.normalized()
+	var ang := atan2(a.cross(b).dot(ax), a.dot(b))
+	return a.rotated(ax, clampf(ang * (1.0 - w), -max_step, max_step))
+
 ## the hand between the animation's place and the reflex's, about the shoulder: the direction turns and the reach
 ## eases (a straight line from a wall beside her to a stroke ahead of her ran past the shoulder; folded to its limit
 ## there the elbow swung 24 cm in one 20 Hz frame)
@@ -573,6 +591,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 		var mref: Vector3 = arm.mid if h.mid_p == null else sh + (h.mid_p as Vector3).lerp((arm.mid as Vector3) - sh, 1.0 - h.w)
 		var own: Vector3 = mref - (sh + hpos) * 0.5     # (that elbow's bend about this frame's shoulder-hand line)
 		var bdir: Vector3 = h.bend_p if (h.mid_p == null or own.length() < 0.02) else own.normalized()
+		if h.mid_p != null: bdir = _turn_bend(sh, hpos, sh + (h.mid_p as Vector3), arm.mid, h.w, bdir, BEND_TURN * _dt)
 		var pole: Vector3 = mref + bdir * 0.3 + h.pole_nudge * h.w
 		var ik: Dictionary = BM.two_bone(sh, hpos, pole, rig.upper_arm_len, rig.forearm_len, 0.999, 0.0, 138.0)
 		h.mid_p = (ik.mid as Vector3) - sh
@@ -610,6 +629,7 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 		var mref_s: Vector3 = la.origin if (h.mid_s == null or not live) else S + (h.mid_s as Vector3).lerp(la.origin - S, 1.0 - h.w)
 		var own_s: Vector3 = mref_s - (S + H) * 0.5
 		var bdir_s: Vector3 = h.bend_s if (h.mid_s == null or not live or own_s.length() < 0.02) else own_s.normalized()
+		if live and h.mid_s != null: bdir_s = _turn_bend(S, H, S + (h.mid_s as Vector3), la.origin, h.w, bdir_s, BEND_TURN * _dt)
 		var pole := mref_s + bdir_s * 0.3 + (h.pole_nudge * h.w if live else Vector3.ZERO)
 		var ik: Dictionary = BM.two_bone(S, H, pole, l1, l2, 0.999, 0.0, 140.0)
 		if live: h.mid_s = (ik.mid as Vector3) - S

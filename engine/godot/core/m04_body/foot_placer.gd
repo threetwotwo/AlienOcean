@@ -76,6 +76,8 @@ var com_y := 0.0
 var _jo_prev := NAN     # (reflex B94) last tick's jump offset, for the arc's own step below
 var _jo_max := 0.0      # (reflex B94) the most she has been above the ground this flight
 var com_vel_y := 0.0
+var land_dip := 0.0     # (soft landing) how far below standing a hard landing is taken up, set as she lands
+var land_acap := INF     # (soft landing) the most upward acceleration the legs give while a hard landing is taken up
 var run_blend := 0.0
 var pelvis_offset_spring = BM.CritSpring3D.new()
 var pelvis_yaw_spring = BM.CritSpring1D.new()
@@ -127,7 +129,7 @@ func reset(lp: Vector3, yaw: float, vessel_id = null) -> void:
 		f.yaw = yaw; f.from_yaw = yaw; f.to_yaw = yaw
 		f.stepping = false; f.t = 1.0; f.toe_pitch = 0.0; f.heel_kick = 0.0
 		f.to_raw = pts[k]; f.down_t = 0.0
-	com_y = 0.0; com_vel_y = 0.0; run_blend = 0.0
+	com_y = 0.0; com_vel_y = 0.0; run_blend = 0.0; land_acap = INF; land_dip = 0.0
 	pelvis_offset_spring.reset(); pelvis_yaw_spring.reset(); pelvis_roll_spring.reset()
 	spine_lean_fwd_spring.reset(); spine_lean_lat_spring.reset(); spine_twist_spring.reset()
 	head_yaw_spring.reset(yaw); com_shift_lat_spring.reset()
@@ -569,6 +571,19 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			last_stepped = "L" if j.leadSide < 0 else "R"
 			support_cooldown = 0.02 if speed > 0.45 else 0.09
 			var abs_scale := lerpf(0.95, 1.42, clampf(j.landImpact * 0.65 + rb * 0.35, 0.0, 1.0))
+			if target_filter != null:
+				# ROOT (reflex B94, a 1.3 m drop taken up in 7 cm): the legs are a critically damped spring (c 24/s), so a
+				# 5 m/s landing was stopped at 120 m/s^2 (12 g) in two ticks, a stiff-legged thud. Landing legs are set
+				# for the fall they meet: the harder the landing, the further they give (CoM descent grows with drop
+				# height: ~4 cm off a step, ~22 cm off 1.3 m, knees to ~100 deg), so the deceleration is capped at what
+				# stops that fall in that depth (5 m/s in about 25 cm: ~50 m/s^2, ~6 bodyweights with gravity, a soft landing).
+				# Below 2.5 m/s (a jump or a step off) the spring already stops her at about that rate: unchanged
+				# (the steady deceleration itself is set on the first tick on the ground, below. The rig sub-steps the
+				# placer and every sub-step of the landing tick says just landed: only the first, at the fall's own speed,
+				# sets the landing; later ones find her already taking it up)
+				var v0 := maxf(0.0, -com_vel_y)
+				if land_acap == INF:
+					land_dip = lerpf(0.045, 0.22, smoothstep(2.5, 5.2, v0)) if v0 > 2.5 else 0.0
 			com_vel_y = minf(com_vel_y, -abs_scale * j.landImpact)
 			spine_lean_fwd_spring.impulse(0.65 * j.landImpact)
 			if on_footstep != null:
@@ -721,6 +736,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	if not is_air: _jo_prev = NAN; _jo_max = 0.0
 	if is_air:
 		run_ref.x = NAN
+		land_acap = INF     # (a landing not yet taken up when she leaves the ground again is over)
 		if target_filter != null:
 			# FIX (reflex B94, a 1.3 m drop): the height state chased the jump offset at 24/s, so falling at 5 m/s it hung
 			# 20 cm above her arc and the landing tick pulled it down at 8 m/s against her eye; it now carries the
@@ -736,14 +752,28 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		else:
 			com_y = lerpf(com_y, jump_offset, BM.expk(24.0, sdt))
 		com_vel_y = jump_vel_y
-	elif grounded_feet > 0 or (rc > 0.0 and j.landRecovery > 0.3):
+	elif grounded_feet > 0 or ((rc > 0.0 or target_filter != null) and j.landRecovery > 0.3):
 		# (running, with both feet up while a jump's landing is still being taken up, that is a shuffle of the feet
 		# under a body the legs are carrying, not a flight: left to fall, she sank to the bottom of the crouch)
+		# ROOT (soft landing, B94 at 20/30 Hz): walking too. Landing off a 1.3 m ledge the feet re-step at once; with
+		# both in the air she fell on through the landing at g and hit the bottom of the crouch (-0.275) at 5 m/s, a
+		# thud held there 0.2 s, while at 60 Hz the same landing was taken up in 7 cm
 		var k_leg := lerpf(102.0, 128.0, rb)
 		var c_leg := lerpf(24.0, 22.0, rb)
 		var grf := (target_com - com_y) * k_leg - com_vel_y * c_leg + g
+		var capped := false
+		if land_dip > 0.0:
+			# (measured from where the height state is: it may still be up to 20 cm above the ground, lagging the fall.
+			# That lag is taken up in the same steady descent, not cut off by the clamp below in one tick)
+			land_acap = com_vel_y * com_vel_y / (2.0 * maxf(0.03, com_y + land_dip)) if com_vel_y < 0.0 else INF
+			land_dip = 0.0
+		if com_vel_y < 0.0 and land_acap < INF:
+			grf = g + land_acap     # (soft landing, see land_acap: the legs give at a steady force until she has stopped)
+			capped = true
+		elif com_vel_y >= 0.0: land_acap = INF     # (once stopped she rises on the spring)
 		var vy := com_vel_y + (grf - g) * sdt
-		var cy := com_y + vy * sdt
+		# (a steady deceleration is stepped exactly, so the depth she sinks to is the same at 20 and 120 Hz)
+		var cy := com_y + (0.5 * (com_vel_y + minf(vy, 0.0)) * minf(1.0, -com_vel_y / maxf(1e-4, vy - com_vel_y)) * sdt if capped else vy * sdt)
 		var dn := INF
 		for key in ["L", "R"]:
 			if not feet[key].stepping: dn = minf(dn, feet[key].down_t)
@@ -770,7 +800,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		else:
 			run_ref.x = NAN
 		com_vel_y = vy
-		com_y = clampf(cy, -0.275, 0.024)
+		com_y = clampf(cy, -0.275, INF if capped else 0.024)
 	else:
 		run_ref.x = NAN
 		com_vel_y -= g * sdt

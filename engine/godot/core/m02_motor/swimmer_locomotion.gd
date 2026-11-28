@@ -19,6 +19,7 @@ extends RefCounted
 
 const LN2 := 0.6931471805599453
 
+const SHORE_RISE_RATE := 6.0    # 1/s: standing up from a swim onto a ledge (the eye follows its standing height at this rate)
 var config := {
 	"radius": 0.55, "cruise_speed": 3.4, "sprint_speed": 5.0, "steer_rate": 4.8, "sprint_steer_rate": 6.0,
 	"reversal_boost": 3.6, "brake_drag": 4.8, "burst_impulse": 1.25, "burst_cooldown": 0.72,
@@ -68,6 +69,7 @@ var shore_accel_xz := Vector2.ZERO
 var shore_desired_vel_xz := Vector2.ZERO
 var climb_scale := 1.0     # speed scale while climbing or descending (stairs, steep ramps)
 var shore_jump_offset := 0.0
+var shore_rise_lag := 0.0     # m: grounding from a swim with the eye below standing height, how far it may still trail (stands up)
 var shore_air_lag := 0.0
 var shore_jump_vel_y := 0.0
 var shore_is_airborne := false
@@ -113,6 +115,7 @@ func set_pose(p: Vector3, y: float, pt: float) -> void:
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
+	shore_rise_lag = 0.0
 	shore_jump_anticip = 0.0; shore_jump_offset = 0.0; shore_jump_vel_y = 0.0; shore_dive_arc_timer = 0.0
 
 func apply_look(yaw_delta: float, pitch_delta: float) -> void:
@@ -195,6 +198,10 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 				shore_jump_offset = above_eye; shore_jump_vel_y = vel.y; shore_is_airborne = true
 			else:
 				shore_jump_offset = 0.0; shore_jump_vel_y = 0.0; shore_is_airborne = false
+				# FIX (test level stress TL13/TL5): swimming flat onto a ledge in knee-deep water her eye was ~0.4 m under
+				# standing height and the step-lag clamp put it there in one tick (the whole body popped up 35-40 cm, the chest
+				# 26 m/s against the pelvis). She now stands up over ~0.4 s.
+				shore_rise_lag = 0.0 if c.thalassa_exact else maxf(0.0, -above_eye)
 			shore_just_landed = false; shore_landing_impact = 0.0; shore_crouch_blend = 0.0; shore_braking_impulse = 0.0
 
 	# 2. automatic walk / wade -> swim release
@@ -205,7 +212,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		var submerge := water_depth > 0.70 and wants_swim_dive and not shore_is_airborne
 		# not has_floor: walked off the end of the world geometry (Thalassa's terrain is an endless height field)
 		if dive_into_water or push_off or walk_too_deep or submerge or not slope_walkable or not has_floor:
-			shore_grounded = false; shore_is_airborne = false; shore_jump_offset = 0.0
+			shore_grounded = false; shore_is_airborne = false; shore_jump_offset = 0.0; shore_rise_lag = 0.0
 			var fwd_release := forward(yaw, pitch)
 			vel.x = shore_vel_xz.x
 			vel.y = minf(-1.6, shore_jump_vel_y) if dive_into_water else (1.45 if push_off else (-1.1 if submerge else vel.y))
@@ -340,14 +347,17 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 		pos.y = maxf(air_min, target_eye_y - shore_air_lag)
 	else:
 		shore_air_lag = 0.0
-		pos.y = lerpf(pos.y, target_eye_y, exp_k(18.0, sdt))
+		if shore_rise_lag > 0.0:
+			shore_rise_lag *= 1.0 - exp_k(SHORE_RISE_RATE, sdt)
+			if shore_rise_lag < 0.005: shore_rise_lag = 0.0
+		pos.y = lerpf(pos.y, target_eye_y, exp_k(SHORE_RISE_RATE if shore_rise_lag > 0.0 else 18.0, sdt))
 	vel = Vector3(shore_vel_xz.x, shore_jump_vel_y if shore_is_airborne else 0.0, shore_vel_xz.y)
 	# slide against rocks and hulls without overriding the standing eye height
 	var saved_y := pos.y
 	_resolve(env, c.radius * 0.72, true)
 	# step_lag: how far the eye may trail the standing height (Thalassa 0.04 m; the Godot adapter raises it so a
 	# 30 cm ledge is climbed over ~0.15 s by the 18/s follow above instead of snapping up in one tick)
-	pos.y = maxf(saved_y, eff_floor + c.eye_height - shore_crouch_blend * c.crouch_eye_drop + shore_jump_offset - c.step_lag)
+	pos.y = maxf(saved_y, eff_floor + c.eye_height - shore_crouch_blend * c.crouch_eye_drop + shore_jump_offset - maxf(c.step_lag, shore_rise_lag))
 	shore_vel_xz = Vector2(vel.x, vel.z)
 	if sdt > 1e-4:
 		var raw_a := ((shore_vel_xz - prev_v) / sdt).clamp(Vector2(-18, -18), Vector2(18, 18))
