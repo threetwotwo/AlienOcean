@@ -21,7 +21,9 @@ var emit_keep := 1.0
 var emit_from := 0.0
 var night_sky := 2.75          # MPC_Sky NightSky
 var bias := 0.0
-var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration)
+var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
+                               # 3 grade only: everything before the tone curve (depth gain, night look, white balance, night sky, sky
+                               # blue), written back in buffer units for Godot's own AgX + glow (the game default since 28 Nov)
 ## Bloom 0.1.0 (bloom thread, 28 Nov): the key frame's veiling glare (look/bloom.glsl). bloom 1 = the key frame, 0 = off.
 var bloom := 1.0
 var bloom_thr := 4.5           # exposed units (0.18 = middle grey): key frame threshold 3.0 before its exposure +0.6 stop
@@ -201,7 +203,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 		rd.compute_list_bind_uniform_set(cl0, UniformSetCacheRD.get_cache(copy_shader, 0, [c0, c1]), 0)
 		rd.compute_list_dispatch(cl0, groups.x, groups.y, 1)
 		rd.compute_list_end()
-		var glare := _bloom(rsb, view, copy, size) if bloom_pipeline.is_valid() else []
+		var glare := _bloom(rsb, view, copy, size) if bloom_pipeline.is_valid() and mode != 3 else []   # grade only: Godot's glow does the halo
 		if dump and glare.size() == 5:
 			dump = false
 			var d := {"src": [rd.texture_get_data(copy, 0), size], "parts": []}

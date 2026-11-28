@@ -157,7 +157,7 @@ func get_toggle(n: String) -> bool:
 		"sdfgi": return wr.sdfgi_wanted
 		"god_rays": return wr.god_rays
 		"caustics": return wr.caustics.enabled
-		"agx": return wr.agx_fx.enabled
+		"agx": return wr.ported_curve()
 		"bloom": return wr.glow_on()
 		"taa": return get_viewport().use_taa
 		"ssao": return wr.env.ssao_enabled

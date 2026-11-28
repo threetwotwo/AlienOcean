@@ -58,8 +58,8 @@ void main() {
 	if (px.x >= sz.x || px.y >= sz.y) return;
 	float mode = P.p4.w;
 	vec3 buf = texelFetch(color_src, px, 0).rgb;
-	if (mode > 1.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, 1.0)); return; }
-	if (mode > 0.5) { imageStore(color_out, px, vec4(buf, 1.0)); return; }
+	if (mode > 1.5 && mode < 2.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, 1.0)); return; }
+	if (mode > 0.5 && mode < 1.5) { imageStore(color_out, px, vec4(buf, 1.0)); return; }
 
 	float Exposure = P.p0.x, Bias = P.p0.y, BufScale = P.p0.z, WhiteNow = P.p0.w;
 	float StopsBelow = P.p1.x, StopsAbove = P.p1.y, Punch = P.p1.z, Saturation = P.p1.w;
@@ -178,6 +178,10 @@ void main() {
 	skyW *= sat(((c.g - c.r) / max(c.b - c.r, 1e-6) - 0.15) / 0.2);
 	skyW *= skym * (1.0 - wn);
 	c = max(skyY + (1.0 + SkyBlue * skyW) * (c - skyY), vec3(0.0));
+
+	// mode 3, grade only (28 Nov): hand the graded scene light back in Godot's buffer units, unclamped; Godot's AgX and glow
+	// make the picture from it (Gary's tone curve pick). A neutral pixel comes back as it came in.
+	if (mode > 2.5) { imageStore(color_out, px, vec4(c * BufScale / max(Exposure * exp2(Bias), 1e-30), 1.0)); return; }
 
 	// AgX: inset, log2 encoding over StopsBelow..StopsAbove around middle grey, sigmoid
 	mat3 INSET = hm(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
