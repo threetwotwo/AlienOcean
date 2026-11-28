@@ -444,6 +444,8 @@ FN_OUTER_MIN = 0.25     # DEFAULT: the tail's two outer rays are at least this s
 PF_LAST_MIN = 0.1       # DEFAULT: where a paired fin's rear edge stands on its root line, its last ray is at least this share of its
                         # longest (it had no length: every ray ended on the rear edge, down to the root, and fanned out of the corner)
 PF_STAND_TOL = 1.15     # DEFAULT: a paired fin's tip may stand off its root line's plane by fins.PAIR_STAND and this much over
+PF_HUG_TOL = 1.25      # DEFAULT: a flank fin's blade stands off the skin under it by at most fins.PAIR_HUG and this much over (a
+                        # flat blade standing off a narrowing flank: seen from below, a needle under the belly)
 PF_HANG_MAX = 0.7       # DEFAULT: under the belly a fin's base cells lie within this share of its out angle of the blade's plane (a base
                         # that hangs straight down before the blade turns out is off by the whole angle)
 
@@ -472,9 +474,9 @@ def paired_fin_checks(sheets, form):
     """PF1 each paired fin stays on its own side of the midline (the pair never meets or crosses). PF2 its reach is the
     traced outline's (true size, not the side view stretched by its out angle). PF3 the sheet is not turned over (at most PF_TURNED_MAX
     of its area, a corner sliver) and its blade is flat (no cup). PF4 where it lies over the body it leaves the skin along the skin (no slab, no wedge)."""
-    from .fins import PAIR_BASE, PAIR_STAND, PAIR_GAP, PAIR_CLEAR, EDGE_FINE, EDGE_FAIR_TOL, resample, side_ray
+    from .fins import PAIR_BASE, PAIR_STAND, PAIR_GAP, PAIR_CLEAR, PAIR_HUG, EDGE_FINE, EDGE_FAIR_TOL, resample, side_ray
     blade_pts = lambda dist, f: dist >= 1.25 * f.get('base_w', PAIR_BASE) * dist.max()
-    R = {}; side, size, flat, turned, root = [], [], [], 0.0, []; last, stand, hang = [], [], []
+    R = {}; side, size, flat, turned, root = [], [], [], 0.0, []; last, stand, hang, hug = [], [], [], []
     for name, (V, f) in sheets.items():
         sg = 1 if name.endswith('_L') else -1; side.append(float((sg * V[..., 2]).min()))
         E, B = np.asarray(f['edge'], float), np.asarray(f['base_line'], float)
@@ -500,6 +502,11 @@ def paired_fin_checks(sheets, form):
         if np.abs(V[0, :, 2]).max() < 2.5 * PAIR_GAP and blade.any():
             base_c = (~blade) & (a > 1e-9); base_c[0] = False
             if base_c.any(): hang.append((float(np.degrees(np.arccos(np.clip(n[base_c] @ mb, -1, 1))).max()), PF_HANG_MAX * float(f['out'])))
+        # PF8: a fin on the flank (root line off the midline) lies along the skin under it: no blade point further off it than
+        # PAIR_HUG (off the side outline, the skin is the outline's edge)
+        if np.abs(V[0, :, 2]).max() >= 2.5 * PAIR_GAP and blade_pts(dist, f).any():
+            Pb = V[blade_pts(dist, f)]; xb = np.clip(Pb[:, 0], 1e-6, form.XEND - 1e-6); yb = np.clip(Pb[:, 1], form.BOT(xb) + 1e-4, form.TOP(xb) - 1e-4)
+            hug.append(float((sg * Pb[:, 2] - np.abs(form.z_on(xb, yb))).max()))
         # the second row of cells (the first dives under the skin to the root row) against the skin under it
         P = 0.5 * (V[1] + V[2]); P = 0.5 * (P[1:] + P[:-1]); x, y = np.clip(P[:, 0], 1e-4, form.XEND - 1e-4), P[:, 1]; e_ = 1e-4
         on = (y > form.BOT(x) + 2 * e_) & (y < form.TOP(x) - 2 * e_) & (np.abs(form.z_on(x, y)) > 0.01)
@@ -517,6 +524,7 @@ def paired_fin_checks(sheets, form):
     over = [s_ for s_, cl in stand if s_ > PF_STAND_TOL * PAIR_STAND and cl > 3 * PAIR_CLEAR]
     R['PF6_tip_stand_pctSL'] = round(max(s_ for s_, _ in stand) * 100, 2); R['PF6_pass'] = not over
     R['PF7_under_root_bend_deg'] = round(max(h_ for h_, _ in hang), 1) if hang else None; R['PF7_pass'] = all(h_ <= m_ for h_, m_ in hang)
+    R['PF8_flank_stand_pctSL'] = round(max(hug) * 100, 2) if hug else None; R['PF8_pass'] = not hug or max(hug) <= PF_HUG_TOL * PAIR_HUG
     return R
 
 
@@ -749,7 +757,7 @@ def planted_fins(C0, form, rec):
         PL['FN2 (every ray of the tail ended somewhere on its outline, lobe edges included: no outer rays)'] = not fin_ray_check(dict(fins=f1))['FN2_pass']
     sh = paired_sheets(C0, rec)
     if sh:
-        from .fins import paired_sheet, PAIR_STAND
+        from .fins import paired_sheet, PAIR_STAND, PAIR_HUG
         fault = lambda kind, only=None: {n: (paired_sheet(form, f, 1 if n.endswith('_L') else -1, kind) if only is None or n.startswith(only) else v, f) for n, (v, f) in sh.items()}
         PL['PF planted baseline passes'] = all(v for k, v in paired_fin_checks(sh, form).items() if k.endswith('_pass'))
         old = paired_fin_checks(fault('project'), form)
@@ -762,6 +770,9 @@ def planted_fins(C0, form, rec):
         if max(f['out'] for _, f in sh.values()) >= 20 and base_['PF6_tip_stand_pctSL'] < 100 * PF_STAND_TOL * PAIR_STAND:
             wing = paired_fin_checks(fault('wing'), form)
             if wing['PF6_tip_stand_pctSL'] > 100 * PF_STAND_TOL * PAIR_STAND: PL['PF6 (the record out angle on a long fin: the tip stands far off the body, a needle from below)'] = not wing['PF6_pass']
+        if base_.get('PF8_flank_stand_pctSL') is not None and base_['PF8_pass']:
+            loose = paired_fin_checks(fault('loose'), form)
+            if loose['PF8_flank_stand_pctSL'] > 100 * PF_HUG_TOL * PAIR_HUG: PL['PF8 (a flat blade standing off a narrowing flank: a needle under the belly)'] = not loose['PF8_pass']
         if base_['PF7_under_root_bend_deg'] is not None: PL['PF7 (a fin under the belly turned out over its base: a curtain hanging from the belly)'] = not paired_fin_checks(fault('curtain'), form)['PF7_pass']
         if paired_fin_checks(sh, form)['PF4_root_to_skin_deg'] is not None and max(f['out'] for _, f in sh.values()) >= PF_ROOT_MAX + 10:
             PL['PF4 (the whole turn on the root line: a slab on the flank)'] = not paired_fin_checks(fault('hard'), form)['PF4_pass']
