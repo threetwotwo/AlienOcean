@@ -67,6 +67,7 @@ func _initialize() -> void:
 	if _want_window():
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_RESIZE_DISABLED, true)
 	Engine.max_fps = 0
+	OS.set_environment("AO_UNCAPPED", "1")   # the graphics preset's frame cap stays off: we measure the true cost
 	var main = load("res://scenes/test_level.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred(main)

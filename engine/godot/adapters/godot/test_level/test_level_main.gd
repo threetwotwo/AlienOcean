@@ -14,3 +14,5 @@ func _ready() -> void:
 	panel.level = lvl; add_child(panel)
 	lvl.ui.test_tools = func(): panel.set_open(true)        # pause menu (Options) -> Test tools opens this panel
 	lvl.ui.report_fn = panel.report
+	lvl.ui.graphics_get = func(): return lvl.preset
+	lvl.ui.graphics_set = func(n): lvl.set_preset(n)
