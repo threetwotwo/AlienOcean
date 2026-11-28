@@ -10,7 +10,8 @@ KEEP = ('GP0_rest_crossings', 'GP1_pass', 'GP1_opening_share', 'GF1_pass', 'SR1_
         'IC1_input_faults', 'IC1_missing', 'P3_pass', 'EY1_pass',
         'EY2_pass', 'EY2_cornea_sag_R', 'EA1_pass', 'EA1_skin_up_deg', 'EA1_target_deg', 'EA1_dev_deg', 'EA1_under_band', 'EA1_bare_skin_up_deg', 'EA1_flat_by_record', 'EA1_filled_by_builder', 'EA2_pass', 'EA2_aim_up_deg', 'EA2_aim_fwd_deg', 'EA2_seat_deg', 'EA2_below_skin_deg',
         'PF1_pass', 'PF1_own_side_min_pctSL', 'PF2_pass', 'PF2_reach_over_trace', 'PF3_pass', 'PF3_turned_area_share', 'PF3_blade_bend_deg', 'PF4_pass', 'PF4_root_to_skin_deg',
-        'FN1_pass', 'FN1_folded_area_share', 'FN1_worst_fin',
+        'PF5_pass', 'PF5_last_ray_share', 'PF6_pass', 'PF6_tip_stand_pctSL', 'PF7_pass', 'PF7_under_root_bend_deg',
+        'FN1_pass', 'FN1_folded_area_share', 'FN1_worst_fin', 'FN2_pass', 'FN2_outer_ray_share',
         'SIL1_pass', 'SIL1_iou', 'SIL1_head_iou', 'SIL1_body_iou', 'SIL1_note',
         'SIL2_pass', 'SIL2_front_iou', 'SIL2_top_iou', 'SIL2_note',
         'RG_pass', 'RG1_pass', 'RG1_head_end_SL', 'RG1_head_bend_pctBL', 'RG2_pass', 'RG2_paired', 'RG3_pass', 'RG3_caudal', 'RG_bones', 'RG_note')
