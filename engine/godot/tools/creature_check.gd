@@ -1,4 +1,4 @@
-## Creature import check 0.1.0: loads a creature the way the game does (editor import of res://assets/creatures/<species>/fish.glb,
+## Creature import check 0.2.0: loads a creature the way the game does (editor import of res://assets/creatures/<species>/fish.glb,
 ## so the importer's name rules run: "-convcolonly" -> collision shapes, "_loop" -> looping clips), reports what arrived, and renders:
 ##   turnaround: 8 views (side L, side R, top, bottom, front, back, three-quarter above and below), rest pose
 ##   jaw: the gape clip at its peak, from the front three-quarter below and the side (the mouth interior must show)
@@ -6,6 +6,10 @@
 ## Run (cloud, after `godot --headless --path . --import`):
 ##   xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/creature_check.gd -- res://assets/creatures/<sp>/fish.glb <out_dir> [size]
 ## Writes <out_dir>/report.json, view_*.png, jaw_*.png, film/*.png.
+## Materials: a material's glTF extras alien_ocean.backlight (the maker's thin fin membranes) turn on backlight with that colour and
+## draw both faces, as the game must (Godot's importer ignores KHR transmission, so a single-sheet fin goes black on its shaded side).
+## Diagnosis env (unset in normal runs): AO_CHECK_ONLY=view_front,jaw_front (render only these, no film);
+##   AO_CHECK_MAT=interior AO_CHECK_ROUGH=1.0 AO_CHECK_SPEC=0.0 (override that material's roughness and/or specular).
 extends SceneTree
 
 const VIEWS := [["side_L", Vector3(0, 0, 1)], ["side_R", Vector3(0, 0, -1)], ["top", Vector3(0, 1, 0.001)], ["bottom", Vector3(0, -1, 0.001)],
@@ -52,7 +56,7 @@ func _setup():
 	var fill := DirectionalLight3D.new(); fill.rotation_degrees = Vector3(40, -150, 0); fill.light_intensity_lux = PI * 1.2 * 0.4; root.add_child(fill)
 	# report
 	var aabb := AABB(); var first := true; var meshes := []; var mats := {}; var tris := 0; var color := false; var bones := []
-	var shapes := 0; var anims := {}; var extras = null; var tinted := {}
+	var shapes := 0; var anims := {}; var extras = null; var tinted := {}; var backlit := {}
 	for n in _all(scene):
 		if n is MeshInstance3D and n.mesh and n.visible:
 			meshes.append(n.name)
@@ -65,6 +69,8 @@ func _setup():
 				if m is BaseMaterial3D:
 					if m.vertex_color_use_as_albedo: tinted[m.resource_name] = true   # reported: the game's importer must switch it off too
 					m.vertex_color_use_as_albedo = false   # COLOR_0 is data (fin thickness), never paint
+					_material_extras(m, backlit)
+					_diagnose(m)
 			var b: AABB = n.global_transform * n.mesh.get_aabb(); aabb = b if first else aabb.merge(b); first = false
 		if n is Skeleton3D:
 			for i in n.get_bone_count(): bones.append(n.get_bone_name(i))
@@ -77,10 +83,12 @@ func _setup():
 	center = aabb.get_center(); radius = aabb.size.length() * 0.5
 	report = {"file": args[0], "meshes": meshes, "materials": mats, "triangles": tris, "vertex_colour": color, "bones": bones,
 		"collision_shapes": shapes, "colour0_tints_albedo_on_import": tinted.keys(), "animations": anims, "size_m": [aabb.size.x, aabb.size.y, aabb.size.z],
+		"backlit_materials": backlit,
 		"swim_extras_arrived": extras != null and typeof(extras) == TYPE_DICTIONARY and extras.has("alien_ocean")}
 	print("IMPORT ", JSON.stringify(report))
 	cam = Camera3D.new(); cam.fov = 26.0; cam.near = radius * 0.01; cam.far = radius * 20.0; root.add_child(cam); cam.current = true
 	for v in VIEWS: jobs.append(["view_" + v[0], "", 0.0, v[1], 0.6, Vector3.ZERO])
+	var only := OS.get_environment("AO_CHECK_ONLY")
 	var head := Vector3(aabb.position.x + aabb.size.x * 0.12, center.y, center.z)       # snout end is -X... set below from bones
 	var jaw_peak := 0.5
 	if ap and ap.has_animation("gape"): jaw_peak = ap.get_animation("gape").length * 0.5
@@ -101,8 +109,26 @@ func _setup():
 			var t: float = fmod(f / fps, L) if A.loop_mode != Animation.LOOP_NONE else min(f / fps, L)
 			jobs.append(["film/%04d" % k, an, t, Vector3(-0.6, 0.45, 0.65) if an != "flare" else Vector3(-0.35, 0.9, 0.25), 0.5 if an == "swim" else 0.34, Vector3.ZERO]); k += 1
 	report["film_frames"] = k
+	if only != "":
+		var keep := only.split(","); jobs = jobs.filter(func(x): return x[0] in keep)
 	process_frame.connect(_tick)
 	_next()
+
+## glTF material extras -> Godot material: alien_ocean.backlight {share, rgb (sRGB), cull} = light through a thin membrane.
+func _material_extras(m: BaseMaterial3D, backlit: Dictionary) -> void:
+	if not m.has_meta("extras"): return
+	var x = m.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or not x.alien_ocean.has("backlight"): return
+	var b: Dictionary = x.alien_ocean.backlight; var c: Array = b.get("rgb", [0.4, 0.4, 0.4])
+	m.backlight_enabled = true; m.backlight = Color(c[0], c[1], c[2])
+	if b.get("cull", "disabled") == "disabled": m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	backlit[m.resource_name] = b
+
+func _diagnose(m: BaseMaterial3D) -> void:
+	if OS.get_environment("AO_CHECK_MAT") != m.resource_name: return
+	if OS.get_environment("AO_CHECK_ROUGH") != "":
+		m.roughness_texture = null; m.roughness = float(OS.get_environment("AO_CHECK_ROUGH"))
+	if OS.get_environment("AO_CHECK_SPEC") != "": m.metallic_specular = float(OS.get_environment("AO_CHECK_SPEC"))
 
 func _head_point() -> Vector3:
 	for n in _all(scene):
