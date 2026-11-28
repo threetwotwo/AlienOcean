@@ -17,7 +17,8 @@
 ##  ground   ramp {angle} . ramp_side {angle=30} . step {h} . stairs {n=8, rise=0.17, tread=0.28} . ledge {h=0.5}
 ##           drop {h=1.0} . gap {w=0.8} . beam {w=0.2} . rough {seed=7, lo=0.05, hi=0.15} . shore {waves}
 ##  walls    wall . wall_corner . overhang {h=1.75} . mantle {h=1.0} . ceiling {size=200} . cave / tube {s, size=200}
-##  water    pool {depth=20, size=200, waves, current} . lagoon_pool (pool, depth 2.4)
+##  water    pool {depth=20, size=200, waves, current} . lagoon_pool (pool, depth 2.4) . swim_wall (pool, rock wall at x = 1)
+##  (reflex) lip {h=0.07, d=0.14}: a low kerb across her path at z = -2, to catch a toe on
 ##  rest     stool {h=0.45} . bench {h=0.45} . bunk {top=0.5, clear=0.9}
 ##  actors   ride {species="" | dolphin | humpback | whale_shark | manta | turtle, scale=1, depth=20, speed=2.5 (generic)}
 ##           . senses
@@ -34,8 +35,8 @@ const GREY_SHADER := preload("res://blockout/blockout_grey.gdshader")
 
 const KINDS := ["ramp", "ramp_side", "step", "stairs", "ledge", "drop", "gap", "beam", "rough", "shore", "wall",
 	"wall_corner", "overhang", "mantle", "ceiling", "cave", "tube", "pool", "lagoon_pool", "stool", "bench", "bunk",
-	"ride", "senses"]
-const WATER_KINDS := ["shore", "pool", "lagoon_pool", "ceiling", "cave", "tube", "ride"]
+	"ride", "senses", "swim_wall", "lip"]
+const WATER_KINDS := ["shore", "pool", "lagoon_pool", "ceiling", "cave", "tube", "ride", "swim_wall"]
 
 static var _grey: ShaderMaterial = null
 ## Planted fault for tests/test_blockout.gd: every seat / mattress is built this much too low (must be caught).
@@ -192,6 +193,19 @@ static func build(world: Node3D, kind: String, p: Dictionary = {}) -> Dictionary
 			box(world, Vector3(s * 0.5 + W * 0.25, -10, -5.0 - th * 0.5), Vector3(W * 0.5, s, th), 0)
 			mark(r, world, "start", Vector3(0, -10, 2))
 			mark(r, world, "mouth", Vector3(0, -10, -5))
+		"swim_wall":   # (reflex) deep pool with a rock wall whose face is the plane x = 1.0, from the floor (y -20) to y -2
+			env.level = 0.0
+			var size: float = float(p.get("size", 200.0))
+			box(world, Vector3(0, -20.25, -size * 0.1), Vector3(size, 0.5, size), 0)
+			box(world, Vector3(2.0, -11.0, 0), Vector3(2.0, 18.0, 60.0), 0)
+			mark(r, world, "start", Vector3(0.4, -8, 6))
+		"lip":   # (reflex) open floor with a low kerb (h high, d deep) right across her path at z = -2
+			var h: float = minf(float(p.get("h", 0.07)), 0.2)     # a kerb, not a step (the kit test builds every kind with h 0.3)
+			var d: float = float(p.get("d", 0.14))
+			floor_slab(world, 40.0)
+			box(world, Vector3(0, h * 0.5, -2.0), Vector3(10.0, h, d))
+			mark(r, world, "start", Vector3(0, 0, 2))
+			mark(r, world, "lip", Vector3(0, h, -2.0 + d * 0.5))
 		"wall":   # open floor with a long wall along x = 1.0 (walk along it, touching it)
 			box(world, Vector3(0, -0.25, 0), Vector3(40, 0.5, 40), 0)
 			box(world, Vector3(1.0 + 0.5, 2.0, 0), Vector3(1.0, 4.0, 40), 0)

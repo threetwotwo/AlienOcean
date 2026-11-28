@@ -1,5 +1,52 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Nov 2026, M04 limb reflexes 0.1): hands and feet that feel the world, under the one brain
+- Gary 28 Nov: "add additional brains to hands and feet so everything moves more coherently and is context aware of the
+  environment". Not more brains: reflexes under the one brain. core/m04_body/limb_reflex.gd: each hand and foot senses
+  near it and answers quickly; character_brain.gd reflex_gate decides which may act, which hand leads, and holds them
+  back. All of it is off when thalassa_exact is set (the rig never builds one): tests/test_golden_body.gd and
+  test_golden_brain.gd output byte-identical to main.
+- Hands: swim_touch (port of Thalassa character-brain.js 5., the tactile hand / glide-brush: probe out, ahead and down,
+  notice -> reach -> rest -> withdraw -> cooldown, one hand with 5 cm hysteresis, none while spinning; the JS stopped
+  8 % short of the surface, here the palm rests on it 5 mm off and stays where it touched); wall_touch at a stop or turn
+  beside a wall; ceiling_brace under a ceiling within a forearm of her head (a guard while walking, the palm on it once
+  she stops); balance (arms out as a drop from higher than a jump speeds up) and catch (arms forward-down on a landing
+  over 4.2 m/s) on a fall; all invented but swim_touch (the JS 'ceiling_touch' brace mode gave the palm frame). Feet:
+  fin_clear is body_rig swim_fold, published, not duplicated; toe_clear lifts a swing foot over a lip found anywhere on
+  its remaining track (shore_leg); stumble when a swinging toe is caught in rock that rises above her stance floor, or
+  she walks off an edge: both arms flick out. Always: the fend, a soft floor 4 mm off any surface beside the palm and
+  fingers, smooth in the clearance.
+- Arbitration: nothing while riding, seated, lying, an interact focus or the light button is held ("act", "interact",
+  "button"), nor through the stroke's pull (hysteresis 0.28 / 0.40) or a spin; one hand leads (the one holding, else the
+  nearer, 5 cm hysteresis), both only to break a fall; a hand at the far end of its reach hands over to the other when
+  that one has the surface 10 cm nearer. Weights are critically damped springs capped at 5 /s and at the rate that keeps
+  the hand under 1.6 m/s, sub-stepped at 120 Hz; a phase that starts between frames keeps its leftover time. The brain
+  publishes reflex_glance_pos / w: the eyes go to what the hand is going for before it moves (eyes, then hand).
+- ROOT (stress J3 at 20 Hz, B90): blending the hand in a straight line from a wall beside her to the stroke ahead ran it
+  past the shoulder and the elbow swung 24 cm in a frame. The hand turns about the shoulder (direction slerped, reach
+  eased) and the elbow is solved from where the reflex last had it, giving way to the animation's with the weight.
+- ROOT (stress J5 at 120 Hz, B44): the first fend pushed at once and kicked the elbow 14 m/s; it is now the soft floor.
+- FIX (B94, walking off a 1.3-1.6 m ledge): ground_follow snapped to a floor more than 1 m away while in the air (meant
+  for a teleport): the pelvis fell 1.5 m in a tick. foot_placer's height chased the jump offset at 24/s, so a long fall
+  hung 20 cm above the arc and the landing pulled it down 12 cm in a tick; on a drop (once 85 cm above the ground) 55 %
+  of the arc's own step is carried (more kicked the knees at 120 Hz; jumps and step-offs are as before: B7, B38, B39).
+- Stress (tests/test_body_stress.gd, header): J50 a touching palm within 2 cm of its surface, nothing of the hand, wrist
+  or elbow inside rock; J51 weights in 0..1, rate-capped, no shake; J52 nothing while suppressed; J53 J11 on the
+  reflexing hand; J54 expected reflexes by their time; J55 no toe or sole 5 mm into a lip; J56 (tests/compare_reflex.py)
+  20 vs 120 Hz: the same reflexes, onsets within 0.15 s, landing within 3 cm. Blockout kit kinds swim_wall and lip. Cases
+  B90 swim along a rock wall and hover by it, B91 seabed close, B92 walk to a wall, stop, turn along it (hand over L -> R),
+  B93 low ceiling, B94 1.3 m ledge drop, B95 6 cm lip, B96 riding, B97 seated and lying under a bunk, B98 a toe catch put
+  in mid-step on the lip. Planted faults --fault reflexpop (weights skip their spring), palm (palm 3 cm into the wall
+  after the fend), leak (suppression ignored) caught; run_all runs B90-B98 at 20 and 120 Hz, J56 and the faults.
+- Results: 110/110 at 30, 60 and 120 Hz; 108/110 at 20 Hz (B15 and B29, as on main); no case that passes on main fails.
+  Palm off its surface while touching at most 6.6-8.4 mm (B90-B93, all rates); J56 worst onset 83 ms, worst landing
+  2.6 cm. Films (close camera): wall-swim touch, wall stop, ceiling brace, hard landing.
+- Open: a real toe catch is rare by design (the clearance lifts over 4-6 cm lips), so B98 puts the catch in; 7 cm and
+  taller kerbs fail J5 / J7 at 30 and 120 Hz without reflexes too (foothold limits; RF_LIPS=1 runs them as B99);
+  underwater the fogged wall gives no cue that the palm is on it; wall_touch reads a little stiff, she stops half a metre
+  off and the arm is nearly straight; landing from 1.3 m the legs take up little; a balance-to-catch change shows the far
+  hand passing the hip for about 0.1 s; J56 takes the nearer of the world and shoulder-relative landing because the walk
+  itself stops up to 3 cm apart between rates.
 ## 0.6.0-dev (28 Nov 2026, M04 swim mix 0.1): flutter and dolphin kick mixed, drifting; ankles, feet and toes work
 - Gary 28 Nov on the swim wave: "swimming: there needs to be a mixture of scissoring knees/ and undulating. need variance
   to sell the look. ankles, feet, toes, need movement too." Before (stress B20, main): whenever she travelled forward the
