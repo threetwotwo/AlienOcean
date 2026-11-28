@@ -58,6 +58,9 @@ class Mouth:
 
 TUBE_MG = 0.005    # the cavity tube stays this far inside (SL): the cage skin is faceted and cuts inside the form
 IN_MG = 0.0015     # interior surfaces stay at least this far inside the body (SL); thin snouts and puffer cheeks broke it
+TUBE_END = 0.6     # DEFAULT: the tube's last ring (the pharynx, before its dome) is this share of the first oval behind the rictus in height
+                   # and width; between them it narrows evenly, so every ring's wall faces the mouth (OP4). The gullet is the
+                   # narrowest part of the cavity; at 1.0 the tube is a straight pipe whose walls are seen edge-on from the mouth
 
 
 def keep_inside(form, P, step, it=40):
@@ -173,7 +176,11 @@ def build_cavity(B):
         c, a_, b_ = form.sec(x); s_ = np.clip((x - x_c0) / (x_back - x_c0), 0, 1); s_ = s_ * s_ * (3 - 2 * s_)
         ym = (1 - s_) * y_l + s_ * (c - 0.12 * a_)          # the pharynx lies low in the head, under the eyes and brain
         hc = 0.32 * a_; top = min(form.TOP(x) - 0.012, eyy - er - 0.008 if abs(x - ex) < er * 1.2 else 9); bot = form.BOT(x) + 0.012
-        return ym, max(min(hc, top - ym, ym - bot), 0.003), max(0.48 * b_, 0.004)
+        hc, wc = min(hc, top - ym, ym - bot), 0.48 * b_
+        if TAPER:        # behind the first oval the throat narrows evenly from it (TUBE_END)
+            k_ = 1 - (1 - TUBE_END) * np.clip((x - TAPER[0]) / (x_back - TAPER[0]), 0, 1); hc, wc = min(hc, k_ * TAPER[1]), min(wc, k_ * TAPER[2])
+        return ym, max(hc, 0.003), max(wc, 0.004)
+    TAPER = []
 
     def cav_ring(x, ps=2 * np.pi * np.arange(NT) / NT):
         ym, hc, wc = oval(x)
@@ -196,6 +203,13 @@ def build_cavity(B):
         lo = list(range(NT // 2, jr - 1, -1) if sg > 0 else range(NT // 2, NT - jr + 1))
         ps[up] = sg * ps_r * frac(up); ps[lo] = sg * (np.pi - (np.pi - ps_r) * frac(lo))
     ps[NT // 2] = np.pi; TR = cav_ring(x_t, ps)
+    # Structure rule: the throat narrows from the mouth. Each ring behind T lies inside the one in front of it, seen along the
+    # body, so its wall faces the mouth: it is seen and lit through the open lips. The oval follows the head's own section,
+    # which grows behind the rictus, and a tube sized by it widened behind T (trevally: half-width 0.019 SL at T, 0.022 at
+    # the joint, 0.032 at the pharynx): T was a waist, the throat behind it was hidden from the open mouth (4 % of its sky,
+    # occlusion at the floor from T back) and its rim stood in the open mouth as the hard edge of a black cut-out, with the
+    # floor's rise to the joint as a box step under it (export r8). Checked by OP4.
+    TAPER[:] = (x_t,) + tuple(oval(x_t)[1:])
 
     def toward_t(P):         # bring lining points inside along their own line to T: the columns keep their order
         P = P.copy()

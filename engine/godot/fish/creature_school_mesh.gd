@@ -101,6 +101,9 @@ static func creature_material(src: Material) -> ShaderMaterial:
 ## The maker's PBR material, with the swim wave from its extras.
 static func _material(src: Material, swim: Dictionary, look: Dictionary) -> ShaderMaterial:
 	var sm := ShaderMaterial.new(); sm.shader = SHADER
+	# school fish: dark back over the maker's one-colour coat (see the shader's countershade note); look can override
+	if not swim.is_empty() and String(src.resource_name if src else "") in ["body", "fins"]:
+		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
 	if src is StandardMaterial3D:
 		var s3: StandardMaterial3D = src
 		sm.set_shader_parameter("albedo", s3.albedo_color)

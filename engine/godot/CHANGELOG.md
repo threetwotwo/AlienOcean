@@ -47,6 +47,47 @@
   off and the arm is nearly straight; landing from 1.3 m the legs take up little; a balance-to-catch change shows the far
   hand passing the hip for about 0.1 s; J56 takes the nearer of the world and shoulder-relative landing because the walk
   itself stops up to 3 cm apart between rates.
+## 0.6.0-dev (28 Nov 2026, M04 swim mix 0.1): flutter and dolphin kick mixed, drifting; ankles, feet and toes work
+- Gary 28 Nov on the swim wave: "swimming: there needs to be a mixture of scissoring knees/ and undulating. need variance
+  to sell the look. ankles, feet, toes, need movement too." Before (stress B20, main): whenever she travelled forward the
+  legs kicked together (the right 0.30 rad behind), the same kick every time (scissor 154..193 mm peak to peak per kick);
+  the ankle worked 23..42 deg off square to the shin (range 19-22, 1.1-1.3 rad after the knee's bend, on a fixed lag) and
+  the toe bones never moved in the water (0 deg). All of the below is off when thalassa_exact is set:
+  tests/test_golden_body.gd MATCH unchanged (worst 0.000051 m).
+- body_rig.gd "swim mix" block. Mixer: swim_flut (0 dolphin: legs together, the whole body one wave .. 1 flutter:
+  alternating, scissoring knees, 55 % of the body wave, the pelvis' roll, twist and sway back) wanders on three
+  incommensurate sines (periods ~6-16 s) and leans with the context: sprint -0.46 (dolphin), slow (under 3 m/s) +0.30,
+  turning +0.40, near the sand +0.30, gliding -0.30 (legs together), the breath +-0.06; soft ends (tanh) and a critically
+  damped spring (half-life 0.8 s) carry it, so neither it nor its rate steps. The right leg's phase runs from 0.30 rad
+  behind the left (each end wandering +-0.12 / +-0.22) to opposite it, eased so the dolphin's end stays nearly together.
+  Flutter legs: thigh 0.30 rad (dolphin 0.36), knee give 0.66 (0.60), 3 cm wider apart. Variance on top: amplitude
+  +-12 %, left / right balance +-7 %, knee give +-18 % per leg, the down-kick quicker than the recovery by 8..32 % of the
+  phase, the kick's beat drifting +-0.30 rad within the breath lock's slack (the lock itself and rig.kick_phase are
+  untouched, so the tempo still follows the stroke and the breath; a true tempo change would break the lock: open).
+- Feet: the ankle is driven by the shin's swing rate (analytic, from the leg's wave): water on the foot points it past
+  its glide angle in the down-kick and eases it on the way up, through the fin spring (softer in the stream, 30 / 7 against
+  42 / 9.2), so the foot trails the shin like a fin. Pointed 0.20 further streaming (+0.26 gliding); the point limit opens
+  from 0.96 to 1.20 rad of plantarflexion. Hovering, the ankles circle slowly (0.20 rad, ~0.26 Hz, each foot its own
+  pace). Toes (skeleton ball bones): bent by the ankle's whip rate (0.16 s per rad/s: pointing fast the water bends them
+  up, easing back they curl), a little curled in the stream, slow curls while she hovers; a critically damped spring
+  (half-life 0.06 s), still within 6 cm of the sand. The B42 slab-edge rays also cover the toe corners of the sole plate
+  (the further-pointed foot put one 12 mm into the slab for a tick at 30 Hz).
+- After (same at 20 / 30 / 60 / 120 Hz to the degree): B100 48 s cruise: flutter share 0.39 +- 0.19 (0.07..0.78), rate at
+  most 0.34 /s; scissor per kick 136..768 mm peak to peak; ankle 18..60 deg (range 39-42), pointing 1.68 rad of kick phase
+  after the knee's bend; toes -23..+10 deg; pelvis wave 69 mm (was 83: the flutter's share), knee 14..49 deg, shin at
+  most 42 deg off her trail. B101: hover ankle 14..40 deg, toes -22..-1; cruise flutter 0.27, sprint 0.12 (ankle 17..60,
+  lags 2.05 rad, toes -25..+16), turn 0.61 (scissor 641..774 mm).
+- Stress J20 reworked: each leg's joints are fitted against that leg's own kick phase (rig.swim_leg_ph); the right leg's
+  hip-to-knee step is not judged (it drifts off the trunk's wave in a flutter); the "legs within 0.8 rad (not scissoring)"
+  rule is gone. New J60 style blend varies (std >= 0.08, range >= 0.25 over a "mix" window) and never steps (rate <= 0.6 /s,
+  its change <= 3 /s2); J61 measured scissor per kick drifts (widest >= 200 mm, narrowest <= 45 % of it); J62 ankle works
+  >= 28 deg and lags the knee 0.3..2.8 rad; J63 toes >= 15 deg; J64 hovering ankle >= 6 and toes >= 5 deg; toe and foot tips
+  pass J11 while swimming. New cases B100 long cruise (48 s), B101 hover > cruise > sprint > turn. Planted fault --fault
+  stiffoot (ankles and toes frozen) caught by J62 J63 J64; run_all.sh runs it and B101 at 20 Hz. --legs films the close
+  camera tight on the legs and feet at 720p. Results: 103/103 at 30, 60 and 120 Hz; 101/103 at 20 Hz, B15 (J6 knee in the
+  60 deg ramp) and B29 (J11 sternum, J6 hand in the 0.8 m cave mouth) failing exactly as on main at 20 Hz.
+- Open: the toe is one bone per foot on the stand-in, so no splay; tempo variance is held to a beat drift by the breath
+  lock; the flutter's leg speeds up no further than the dolphin's (real flutters beat faster); B15 / B29 at 20 Hz (main's).
 
 ## 0.6.0-dev (28 Nov 2026, M04 elbows): no more noodle arms at low frame rates
 - Gary 28 Nov on the Mac: "elbows are noodles now". FIX: a long frame is caught up in several rig steps, but the
