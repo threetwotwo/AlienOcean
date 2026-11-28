@@ -1,4 +1,4 @@
-// Sea foam look 0.2.0 (0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
+// Sea foam look 0.3.0 (0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
 // Unreal open-water tank (openocean_tank v374, the assembled SEA_N_HLSL foam path and SEA_SHADE_HLSL's foam terms).
 // The foam MAP is adapters/godot/fft_sea.gd's (look/sea_foam.glsl, the tank's FOAM_HLSL); this file only draws it.
 //
@@ -57,9 +57,12 @@ const float SF_AGED_OP = 0.4;        // FOAM_AGED_OP
 const float SF_FRESH_TAU = 2.5, SF_FRESH_RISE = 0.4;
 const float SF_ROLL_DE = 4.0;        // ROLL_DE m
 const bool SF_WARP = true;           // FW_HLSL (FOAM_VEILS); the tank ended with it off, see the header
-const bool SF_BREAKUP = false;       // BK_HLSL (FOAM_BREAKUP)
+const bool SF_BREAKUP = true;        // BK_HLSL (FOAM_BREAKUP); 0.3.0 on: the hybrid's marbled sheets (the tank had it off since v325)
 const float SF_SOFT = 1.0;           // 0.2.0 (Gary 28 Nov): soft lingering patches past the near lace; 0 = the tank's far chips
 const float SF_BK_CAP = 0.720;
+const float SF_LANES = 0.25;         // 0.3.0 hybrid (Gary 28 Nov: "the striping is too pronounced. can we have a hybrid system?"): the wind lanes' share, 1 = the tank's
+const float SF_DETAIL = 0.0;         // 0.3.0: 1 = the tank's small waves' squeeze on the foam (it speckled; see w2)
+const float SF_AGE_TWICE = 0.0;      // 0.3.0: 1 = the tank's v350 thinning of old foam on top of the map's own fade
 
 struct SeaFoam {
 	float foam;     // the drawn cover 0-1 (Misc.y)
@@ -153,7 +156,9 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	vec3 fm = textureLod(sea_foam, clamp(fw_u, 0.0, 1.0), 0.0).rgb;
 	float fmr = fm.r;
 	if (SF_WARP) {
-		float e = 0.0004883;
+		// 0.3.0: the tent widens with the pixel's footprint past a texel (0.39 m): longer-lived storm foam kept the map's
+		// texel speckle, which from 30 m out is a pixel's size and read as dotted noise at the patches' edges
+		float e = 0.0004883 * max(1.0, fp / (sea_foam_org.z / 1024.0));
 		fmr = 0.25 * (textureLod(sea_foam, clamp(fw_u + vec2(e, e), 0.0, 1.0), 0.0).r + textureLod(sea_foam, clamp(fw_u + vec2(-e, e), 0.0, 1.0), 0.0).r
 			+ textureLod(sea_foam, clamp(fw_u + vec2(e, -e), 0.0, 1.0), 0.0).r + textureLod(sea_foam, clamp(fw_u - vec2(e, e), 0.0, 1.0), 0.0).r);
 	}
@@ -161,7 +166,11 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	// roller and for the small waves' modulation; and the squeeze of cascades 2-3 while the tank draws them
 	float L2 = sea_patch.z;
 	float lr2 = log2(fp / (2.0 * L2 / 256.0)) - log2(SF_SHARP / 1.7);
-	float w2 = 1.0 - smoothstep(4.0, 5.0, lr2);
+	// 0.3.0: the small waves' squeeze off (SF_DETAIL 0). The fine cascades' Jacobian holds detail right at the pixel's
+	// size, and multiplying the foam by it drew a pixel speckle over every patch (shots storm v8-v9: still there when it
+	// faded out under two pixels a texel; gone with it off). The hybrid's marbling (SF_BREAKUP) gives the patches their
+	// inner form instead. Its mean is about 1, so the cover is the same; and cascades 2-3 are no longer read for it
+	float w2 = SF_DETAIL * (1.0 - smoothstep(4.0, 5.0, lr2));
 	float J0 = 1.0, Jf = 1.0;
 	if (edge < 1.0 || w2 > 0.0) {
 		float jxx = 1.0, jyy = 1.0, jxy = 0.0;
@@ -255,7 +264,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 		streak = 0.5 + (q3 - 0.5) * 0.55 * (1.0 - smoothstep(0.4, 1.6, fp / 1.3)) + (q4 - 0.5) * 0.45 * (1.0 - smoothstep(0.4, 1.6, fp / 3.4));
 	}
 	float aged = clamp(foam - fresh, 0.0, 1.0);
-	float sw = clamp((U - 7.0) / 9.0, 0.0, 1.0);
+	float sw = clamp((U - 7.0) / 9.0, 0.0, 1.0) * SF_LANES;
 	float sk = smoothstep(mix(0.32, mix(0.42, 0.30, SF_SOFT), storm), mix(0.70, mix(0.58, 0.74, SF_SOFT), storm), streak);   // 0.2.0: soft lane edges in a storm
 	foam = clamp(foam - aged + aged * mix(1.0, mix(0.35, 0.1, storm) + mix(1.5, 2.2, storm) * sk, sw), 0.0, 1.0);
 	foam = clamp(foam * (0.45 + 1.1 * rag), 0.0, 1.0);
@@ -263,7 +272,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 		vec2 bq = vec2(xw.x / 2.5, xw.y);
 		vec2 bw = vec2(sf_vs(bq / 30.0 + vec2(5.1, 2.3), 21u), sf_vs(bq / 30.0 + vec2(12.8, -0.8), 22u));
 		float bfb = 0.0, bws = 0.0;
-		float bv1 = 0.0, bv2 = 0.0;
+		float bv1 = 0.0, bv2 = 0.0, bv3 = 0.0;
 		for (int bo = 2; bo < 6; bo++) {
 			float bsc = bo == 2 ? 22.0 : (bo == 3 ? 9.0 : (bo == 4 ? 3.6 : 1.5));
 			float bnv = sf_vs((bq + 10.5 * bw) / bsc + vec2(20.5 + 7.7 * float(bo), 8.4 - 3.1 * float(bo)), uint(bo + 21));
@@ -273,15 +282,23 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 			bws += bwt * ba;
 			if (bo == 3) bv1 = bnv * ba;
 			if (bo == 4) bv2 = bnv * ba;
+			if (bo == 5) bv3 = bnv * ba;
 		}
 		float bP = clamp(0.5 + 1.2 * bfb / max(bws, 1e-4), 0.0, 1.0);
 		float bch = smoothstep(0.82, 0.95, 1.0 - abs(0.7 * bv1 + 0.3 * bv2));
 		float bfc = min(foam, SF_BK_CAP);
-		float bbr = smoothstep(1.0 - bfc - 0.1, 1.0 - bfc + 0.1, bP) * (1.0 - 0.9 * bch);
+		float bbr = smoothstep(1.0 - bfc - 0.16, 1.0 - bfc + 0.16, bP) * (1.0 - 0.9 * bch);
+		// 0.3.0 hybrid: the sheet's inside mottled, thick and thin (GodotOceanWaves' foam is never one flat white), from the
+		// 3.6 m and 1.5 m octaves, each gone where it is under a pixel's size
+		bbr *= clamp(0.78 + 0.5 * (0.6 * bv2 + 0.4 * bv3), 0.45, 1.0);
 		foam = mix(foam, bbr, bws);
 	}
 	float op_y = clamp(1.5 * fresh + 0.5 * (1.0 - clamp(3.0 * aged, 0.0, 1.0)), 0.0, 1.0);   // v350: foam opaque on top
-	foam *= mix(SF_AGED_OP, 1.0, op_y) * mix(0.35 + 0.65 * op_y, 0.7 + 0.3 * op_y, storm);
+	// 0.3.0 (water artifacts thread, 28 Nov; Gary: the storm "not close to GodotOceanWaves"): old foam is no longer thinned
+	// again here. The map's value already fades with the foam's age (exp(-t / tau), look/sea_foam.glsl), so the tank's
+	// extra x0.4 for aged foam (v350) and its storm factor counted the ageing twice: a force-10 sea drew about a fifth of
+	// the cover Monahan measured (SeaSpectrum.foam_life), and read as blue water with flecks. SF_AGE_TWICE 1 = the tank's.
+	foam *= mix(1.0, mix(SF_AGED_OP, 1.0, op_y) * mix(0.35 + 0.65 * op_y, 0.7 + 0.3 * op_y, storm), SF_AGE_TWICE);
 	// the lace (v6): the holes between the bubbles near the eye, v334's wind streaks further out
 	float wl = 1.0 - smoothstep(0.04 * SF_S1, 0.2 * SF_S1, fp);
 	float wl2 = 1.0 - smoothstep(0.16 * SF_S1, 0.8 * SF_S1, fp);
@@ -326,7 +343,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 		// past the near bubble lace the foam is the built-up map's cover itself, softly shaded by the wind lanes
 		// (lacec around 1), not cut into hard chips by a threshold (tank v334's LACE_TC streak chips drew small bright
 		// confetti from 10 m out). SF_SOFT 1 = soft, 0 = the tank's chips.
-		float far_c = mix(smoothstep(tc - lw_c, tc + lw_c, lacec), clamp(foam * (0.55 + 0.45 * lacec), 0.0, 1.0), SF_SOFT);
+		float far_c = mix(smoothstep(tc - lw_c, tc + lw_c, lacec), clamp(foam * (1.0 - 0.45 * SF_LANES + 0.45 * SF_LANES * lacec), 0.0, 1.0), SF_SOFT);
 		float lit = mix(far_c, smoothstep(t - lw_f, t + lw_f, lace), wl);
 		foam = mix(foam, lit, mix(max(wl, 0.85 * wl2), wl, SF_SOFT));
 	}

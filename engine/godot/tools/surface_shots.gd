@@ -111,6 +111,7 @@ func _setup():
 		var pre := float(OS.get_environment("AO_PREROLL")) if OS.get_environment("AO_PREROLL") != "" else 20.0
 		sea.hold = false; sea.preroll(pre); sea.hold = true; sea.step_now()   # the foam's history, then held
 		wr.floor_y = -4000.0                          # open water: no floor under the mirror
+		wr.lagoon_radius = 0.0                        # and no reef ring under the waves (its sand showed through the troughs)
 		wr.water_type = float(OS.get_environment("AO_WATER_TYPE")) if OS.get_environment("AO_WATER_TYPE") != "" else 1.0   # the open ocean's water
 		var hs: float = sea.moments.hs
 		var e := y + 2.0 + 1.0 * hs                    # the eye over the crests
@@ -125,6 +126,9 @@ func _setup():
 			# level and tilted down a little, so the waterline runs across the picture along the real wave
 			["o6_lens_level", Vector3(0, y, 0), Vector3(0, y, 0) + away * 20.0, 75.0],
 			["o7_lens_down", Vector3(0, y + 0.1, 0), Vector3(0, y + 0.1, 0) + away * 20.0 + Vector3(0, -6.0, 0), 75.0],
+			# the spray close (Gary 28 Nov: "room for improvement ... especially for sprays"): low over the crests, across the
+			# wind (the sea's wind blows along Godot x at wind_deg 0), so the spume flies across the picture
+			["o8_spray_cross", Vector3(0, y + 1.5 + 0.6 * hs, 0), Vector3(0, y + 0.5 * hs, -30.0), 70.0],
 		]
 		print("SEA ", sea_env, " ", SeaSpectrum.BEAUFORT[force][2], " Hs ", hs)
 	if OS.get_environment("AO_REFR") != "":         # refraction check (Gary 28 Nov: the body doubled from above): a body

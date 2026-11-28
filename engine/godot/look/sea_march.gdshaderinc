@@ -1,4 +1,4 @@
-// Sea march 0.3.0 (water surface thread, 28 Nov 2026; Gary: "water surface refraction wobble. it should be a root fix,
+// Sea march 0.4.0 (0.4.0: things across the water hide the ray too) (water surface thread, 28 Nov 2026; Gary: "water surface refraction wobble. it should be a root fix,
 // physically correct for all object underwater. not just a patch fix for player model"): the ray bent at the surface,
 // followed through the screen's depth until it meets whatever the screen holds there: sand, rock, grass, a body, a fish,
 // alike. One model for every pixel and every object, from above (look/sea_top, the ray down into the water) and from
@@ -56,7 +56,19 @@ float sea_march(vec3 p0, vec3 dir, float tmax, int n, float jit, mat4 pvm, mat4 
 		float ls = ds > 1e-7 ? sea_lin(ds, ip) : 1e9;
 		// behind: the ray is behind a scene point that is in its own medium (the sky, or anything across the water, is
 		// nothing it can meet: the ray passes it)
-		bool behind = ds > 1e-7 && cp.w >= ls && sea_wet(p0 + dir * t, cp.w, ls, cam, p0.z, side, wet_m);
+		bool past = ds > 1e-7 && cp.w >= ls;                  // behind whatever the screen shows here
+		bool behind = past && sea_wet(p0 + dir * t, cp.w, ls, cam, p0.z, side, wet_m);
+		// 0.4.0: behind something across the water (her head over it, seen through the surface past her): the ray can't
+		// meet it, but the screen can't show what lies behind it either, so it is hidden there just the same. 0.3.0 let
+		// the ray pass and, finding nothing, fell back to the floor without the screen: a flat pale patch past her head
+		// seen from above (Gary 13:41Z, waterline_shots AO_WL_VIEWS=shore)
+		if (past && !behind && !hidden) {
+			vec2 ul0 = (c0.xy + c1.xy * t0) / (c0.w + c1.w * t0) * 0.5 + 0.5;
+			vec2 sp = (u - u0) / px;
+			vec2 back = length(sp) > 1e-4 ? normalize(sp) * 3.0 * px : vec2(0.0);
+			occ = vec3(clamp(ul0 - back, vec2(0.0), vec2(1.0)), max(t0, 1e-3));
+			hidden = true;
+		}
 		if (behind && !behind0) {                            // crossed in (t0, t): a surface, or a silhouette passed behind
 			float lo = t0, hi = t, gh = cp.w - ls;
 			vec2 uh = u, ul = (c0.xy + c1.xy * t0) / (c0.w + c1.w * t0) * 0.5 + 0.5;

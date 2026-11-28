@@ -1,4 +1,4 @@
-// Sky dome for water shaders 0.1.0 (water surface thread): the clear-air dome's radiance in nits along any direction,
+// Sky dome for water shaders 0.2.0 (0.2.0: with the overcast deck) (water surface thread): the clear-air dome's radiance in nits along any direction,
 // for the sky seen through Snell's window from below and the sky mirrored on the sea from above.
 // dome(): look/sky.gdshader includes this file for its dome (one copy) (Godot's PhysicalSkyMaterial shape; WorldRoot.dome() mirrors it on the
 // CPU); WorldRoot pushes the same shape sun and scale the sky uses (water_dome_sun, water_sky_norm), so the sky in
@@ -38,8 +38,12 @@ vec3 sky_dome_shape(vec3 v, vec3 s) {
 	Lin *= mix(vec3(1.0), pow(sun_energy * ratio * extinction, vec3(0.5)), clamp(pow(1.0 - zenith_angle, 5.0), 0.0, 1.0));
 	return sky_horizon_ms(Lin, v.y);
 }
+#include "res://look/sky_overcast.gdshaderinc"
 // nits along v (Godot y-up); below the horizon the dome's horizon value (the sea itself is drawn by the sea)
+// 0.2.0 (water artifacts thread, 28 Nov; Gary: the storm sea "not close to GodotOceanWaves"): the cloud deck too
+// (sky_overcast_air), so the sea mirrors the sky that is drawn overhead. It mirrored the clear blue dome under a grey storm
+// deck, so a force-10 sea read bright blue under a grey sky.
 vec3 sky_dome_nits(vec3 v) {
 	vec3 w = normalize(vec3(v.x, max(v.y, 0.0), v.z));
-	return sky_dome_shape(w, normalize(water_dome_sun)) * water_sky_norm;
+	return sky_overcast_air(sky_dome_shape(w, normalize(water_dome_sun)) * water_sky_norm, w);
 }

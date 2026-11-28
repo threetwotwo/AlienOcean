@@ -5,6 +5,8 @@
 // of two fields with the same ground light keeps that light, so the dome's brightness stays the clock's at any cover.
 // Used by look/sky.gdshader and by any shader that shows the sky (sea reflections, Snell's window): call sky_overcast_air()
 // on the clear dome's nits so every view of the sky sees the same clouds.
+#ifndef SKY_OVERCAST_INC
+#define SKY_OVERCAST_INC
 global uniform float sky_overcast;
 global uniform float sky_oc_zenith;
 vec3 sky_overcast_air(vec3 clear_air, vec3 v) {
@@ -13,3 +15,4 @@ vec3 sky_overcast_air(vec3 clear_air, vec3 v) {
 	float deck = sky_oc_zenith * (1.0 + 2.0 * max(v.y, 0.0)) / 3.0;
 	return mix(clear_air, vec3(deck), n);
 }
+#endif
