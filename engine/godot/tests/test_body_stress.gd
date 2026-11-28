@@ -429,6 +429,7 @@ func _define_cases() -> void:
 			return k, {"wave": [{"name": "paddle", "kind": "report", "t": [4.0, 8.0]}, {"name": "dive", "kind": "stroke", "t": [11.5, 15.0]},
 				{"name": "climb", "kind": "stroke", "t": [18.0, 22.0]}]})
 	_hd_cases()     # (head upgrade)
+	_rf_cases()     # (reflex)
 	for m in monkey_runs:
 		var seed := 2000 + m
 		_case("BM monkey seed %d (%ds)" % [seed, int(monkey_secs)], "shore", {"start": Vector3(0, 1.05, 4), "waves": 0.5 if m % 2 == 1 else 0.0},
@@ -483,6 +484,8 @@ func _start_next() -> bool:
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault == "eyelimit": rig.head_fault = "eyelimit"     # (head upgrade) planted: eyes without their limits
+	if fault in ["reflexpop", "palm", "leak"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
 	wq = WorldQuery.new(world.get_world_3d(), 1)
 	wq.exclude.append(body.get_rid())
@@ -861,6 +864,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	_check_wave(p, dt)
 	_check_head(p, dt)     # (head upgrade)
 	if cur.opts.has("act"): _check_act(p, dt)
+	_rf_check(p, dt)     # (reflex)
 	for side in ["L", "R"]:
 		var arm3: Dictionary = p["arm" + side]
 		for pt in [arm3.mid.lerp(arm3.eff, 0.5), arm3.eff]:
@@ -1124,9 +1128,14 @@ func _film_frame(pose: Dictionary) -> void:
 			var st: Transform3D = body.motor.act.spec.seat
 			var fr: Vector3 = -st.basis.z; fr.y = 0.0
 			br = (fr.normalized() * 0.82 + st.basis.x.normalized() * 0.57).normalized()
-		if cam_side == Vector3.ZERO or frame_i == 0: cam_side = br
-		if cam_side.dot(br) < 0.0 and not act_rest: br = -br     # (keep the same side when she reverses)
-		cam_side = cam_side.slerp(br, 0.06).normalized()
+		var fdir = cur.opts.get("film_dir", null)     # (reflex) a camera fixed in the world, set from her first frame: Vector3(forward, right, up) shares
+		if fdir != null:
+			if frame_i == 0: cam_side = (Vector3.UP.cross(br) * fdir.x + br * fdir.y + Vector3.UP * fdir.z).normalized()
+			if cur.opts.get("film_world", false): cam_side = (fdir as Vector3).normalized()     # (or a world direction)
+		else:
+			if cam_side == Vector3.ZERO or frame_i == 0: cam_side = br
+			if cam_side.dot(br) < 0.0 and not act_rest: br = -br     # (keep the same side when she reverses)
+			cam_side = cam_side.slerp(br, 0.06).normalized()
 		tgt = pel + Vector3(0, 0.08, 0)
 		var cp := tgt + cam_side * 2.6 + Vector3(0, 0.10, 0)
 		if film_front: cp = tgt + (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44) * 2.6 + Vector3(0, 0.10, 0)     # (posture) three-quarter front
@@ -1451,6 +1460,7 @@ func _end_case() -> void:
 	brain_txt += _wave_end()
 	brain_txt += _head_end()     # (head upgrade)
 	if cur.opts.has("act"): brain_txt += _act_end()
+	brain_txt += _rf_end()     # (reflex)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
@@ -1474,7 +1484,7 @@ func _end_case() -> void:
 	if known != "": tag = "XPASS" if ok else "KNOWN"
 	print("%s  %s  [%s]  %s%s" % [tag, cur.name, ",".join(rec.modes), summary,
 		"" if ok else "\n      " + "\n      ".join(fails)])
-	results.append({"name": cur.name, "ok": ok, "known": known, "fail": rec.fail, "counts": rec.count, "modes": rec.modes, "worst": w})
+	results.append({"name": cur.name, "ok": ok, "known": known, "fail": rec.fail, "counts": rec.count, "modes": rec.modes, "worst": w, "reflex": rec.get("reflex", {})})
 	world.queue_free()
 	world = null
 	cur = {}
@@ -2144,3 +2154,193 @@ func _trace_arm(p: Dictionary) -> void:
 		line += " %.4f %.4f %.4f %.2f" % [f.x, f.y, f.z, _flex(S_, E, H)]
 	_trf.store_line(line)
 	_trf.flush()
+
+# ---------------------------------------------------------------- limb reflexes BEGIN (J50-J56, cases B90-B98)
+## core/m04_body/limb_reflex.gd under character_brain.gd reflex_gate (see body_rig "limb reflexes").
+##  J50 contact    while a hand reflex says its palm is on a surface, the palm's centre on the drawn skeleton (hand frame
+##                 (0, 0.045, -0.016), the skin) is within RF_CONTACT (2 cm) of the surface; whenever a hand reflex has
+##                 any weight, no point of the palm or fingers, nor the wrist or elbow, is inside rock
+##  J51 weights    every reflex weight stays in 0..1 and changes no faster than its cap (hands RF_W_RATE, toe / stumble
+##                 RF_FOOT_RATE, the swim fold RF_FOLD_RATE per second): no step, ever; and passes J11 (no shake)
+##  J52 suppressed while the brain holds the reflexes back (seated, lying, riding, an interact focus, the light button,
+##                 the stroke), no hand weight grows, and after RF_SUP_GRACE it is under 0.01; cases "reflex_off": every
+##                 hand weight under 0.01 the whole case
+##  J53 jitter     the drawn hand (position and palm direction) passes J11 while a reflex moves it
+##  J54 outcome    each expected reflex [side, kind, by t] reaches weight 0.5 by then (onsets and contact points are
+##                 written to --out so tests/compare_reflex.py can hold 20 Hz to 120 Hz; a peak is where the hand went:
+##                 a palm where it first lands, in the world and against her shoulder, a balance / catch / stumble hand
+##                 against her shoulder RF_POSE_AT after its onset)
+##  J55 toes       ("toes" cases) walking, no point of either sole plate or the toe's tip is more than RF_TOE_SINK (5 mm)
+##                 inside rock 2 ticks running (a lip's face as much as the ground)
+##  J56 rates      (tests/compare_reflex.py on the --out files) at 20 and 120 Hz the same reflexes, starting within 0.15 s,
+##                 landing within 3 cm
+## Planted faults: --fault reflexpop (weights skip their spring: J51), --fault palm (the palm aimed 3 cm into the surface:
+## J50), --fault leak (the brain's suppression ignored: J52).
+const RF_CONTACT := 0.02
+const RF_POSE_AT := 0.25     # s after a balance / catch / stumble onset its hand's place is taken (J56)
+const RF_W_RATE := 5.3
+const RF_FOOT_RATE := 12.5
+const RF_FOLD_RATE := 40.0
+const RF_SUP_GRACE := 0.6
+const RF_TOE_SINK := 0.005
+const RF_PALM := Vector3(0, 0.045, -0.016)
+const RF_HAND_PTS := [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
+	Vector3(0, 0.0, -0.010), Vector3(0, 0.04, 0.008)]
+
+func _rf_cases() -> void:
+	var swim := Motor.Mode.SWIM
+	_case("B90 reflex: swim slowly along a rock wall, hover by it, swim on", "swim_wall", {"start": Vector3(0.58, -8, 6), "mode": swim}, 14.0,
+		func(tt): return _pk(Vector2(0, 0.35) if (tt < 5.0 or tt >= 9.0) else Vector2.ZERO), {"reflex": {"expect": [["R", "swim_touch", 7.0]]}, "film_dir": Vector3(-0.45, 0.9, 0.9), "film_world": true})
+	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 12.0,
+		func(tt):
+			var k = _pk(Vector2(0, 0.3) if (tt >= 4.0 and tt < 8.0) else Vector2.ZERO, 0.0, -0.3)
+			k.descend = tt < 4.0; k.descend_amount = 0.5
+			return k, {"reflex": {"expect": [["any", "swim_touch", 9.0]]}})
+	_case("B92 reflex: walk up to a wall and stop, turn along it", "wall", {"start": Vector3(-1.2, 0.05, 0)}, 12.0,
+		func(tt): return _pk(Vector2(0, 0.5) if tt < 2.75 else Vector2.ZERO, -PI * 0.5 + (clampf((tt - 6.5) * 0.8, 0.0, 0.9) if tt > 6.5 else 0.0)),
+		{"reflex": {"expect": [["L", "wall_touch", 5.0], ["R", "wall_touch", 8.5]]}, "film_dir": Vector3(-0.35, -1.0, 0.15)})
+	_case("B93 reflex: duck under a low ceiling, stop under it, walk on", "overhang", {"h": 1.50, "start": Vector3(0, 0.05, 4.5)}, 12.0,
+		func(tt): return _pk(Vector2(0, 0.5) if (tt < 3.6 or tt >= 8.0) else Vector2.ZERO), {"reflex": {"expect": [["any", "ceiling_brace", 7.0]]}, "film_dir": Vector3(0.6, -0.8, 0.04)})
+	_case("B94 reflex: walk off a 1.3 m ledge, hard landing", "drop", {"h": 1.3, "start": Vector3(0, 1.35, -0.6)}, 6.0,
+		func(tt): return _pk(Vector2(0, 0.7) if tt < 2.5 else Vector2.ZERO), {"reflex": {"expect": [["both", "balance", 3.5], ["both", "catch", 4.0]]}, "toes": true, "film_dir": Vector3(0.62, 0.78, 0.12)})
+	_case("B95 reflex: walk over a 6 cm lip", "lip", {"h": 0.06, "start": Vector3(0, 0.05, 0.8)}, 6.0,
+		func(_tt): return _pk(Vector2(0, 0.8)), {"reflex": {"expect": [["any", "toe_clear", 4.0]]}, "toes": true})
+	# (the toe clearance lifts the swing foot over the lip, so a real catch is rare by design: the catch is put in as
+	# the trailing foot crosses the lip, and the arms and the swing feet must answer it as smoothly at every rate)
+	_case("B98 reflex: stumble on a lip (a toe catch put in mid-step)", "lip", {"h": 0.06, "start": Vector3(0, 0.05, 0.8)}, 6.0,
+		func(_tt): return _pk(Vector2(0, 0.8)), {"reflex": {"trip": 2.6, "expect": [["both", "stumble", 3.2]]}, "toes": true})
+	if OS.has_environment("RF_LIPS"):
+		for hh in [0.07, 0.12, 0.18]:
+			for run in [false, true]:
+				_case("B99 lip %d cm %s" % [int(hh * 100), "run" if run else "walk"], "lip", {"h": hh, "start": Vector3(0, 0.05, 1.6 if run else 0.8)}, 5.0,
+					func(_tt): var k = _pk(Vector2(0, 1.0 if run else 0.8)); k.thrust = 1.0 if run else 0.0; return k, {"toes": true, "reflex": {}})
+	_act_case("B96 reflex: riding a dolphin, reflexes off", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": swim}, 12.0,
+		[["", 0.15, "ride"], ["ride", 6.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "release", "free"], "reflex": {"off_act": true}})
+	_act_case("B97 reflex: seated and lying under a low upper bunk, reflexes off", "bunk", {"start": Vector3(0, 0.05, 1), "clear": 0.68}, 16.0,
+		[["", 0.3, "sit"], ["lying", 3.0, "stand"]], {"rest": "bunk", "expect": ["seated", "lying", "free"], "reflex": {"off_act": true}})
+
+func _rf_check(p: Dictionary, dt: float) -> void:
+	var o: Dictionary = rig.reflex_out
+	if o.is_empty() or dt <= 0.0: return
+	var spec: Dictionary = cur.opts.get("reflex", {})
+	if not rec.has("rf"):
+		rec.rf = {"onset": {}, "peak": {}, "peak_rel": {}, "prev": {}, "sup_t": 0.0, "d_max": 0.0, "touch_ticks": 0, "pen_run": {}, "toe_run": {}, "max_w": 0.0}
+	var rf: Dictionary = rec.rf
+	if spec.has("trip") and t >= float(spec.trip) and not rf.has("tripped") and rig.reflex != null:
+		rig.reflex.stumble(1.0)
+		rf.tripped = true
+	var sk: Dictionary = p.get("skel", {})
+	var any_w := 0.0
+	for k in ["L", "R"]:
+		var h: Dictionary = o[k]
+		var w: float = h.w
+		any_w = maxf(any_w, w)
+		var sd: String = k.to_lower()
+		if sk.is_empty(): continue
+		var hx: Transform3D = sk["hand_" + sd]
+		# J50: on the surface while touching, never inside it
+		if h.contact:
+			var pc: Vector3 = hx * RF_PALM
+			var hit: Dictionary = wq.nearest_surface(pc, 0.08)
+			var d: float = hit.dist if not hit.is_empty() else INF
+			if wq.point_solid(pc): d = 0.0
+			rf.d_max = maxf(rf.d_max, d); rf.touch_ticks += 1
+			if d > RF_CONTACT: _fail("J50 contact", "%s palm %.0f mm off the surface it touches (%s)" % [k, d * 1000.0, h.kind])
+		if w > 0.01:
+			var inside := ""
+			for q in RF_HAND_PTS:
+				if wq.point_solid(hx * q): inside = "palm/fingers"; break
+			if inside == "" and wq.point_solid((sk["lowerarm_" + sd] as Transform3D).origin): inside = "elbow"
+			rf.pen_run[k] = (int(rf.pen_run.get(k, 0)) + 1) if inside != "" else 0
+			if rf.pen_run[k] >= 2: _fail("J50 inside", "%s %s inside rock (%s, w %.2f)" % [k, inside, h.kind, w])
+			# J53: the drawn hand while a reflex moves it
+			_jitter(prev.jit, "reflex hand" + k, hx.origin, JIT_AMP)
+			_jitter(prev.jit, "reflex palm" + k, hx.basis.z.normalized(), JIT_AMP_DIR)
+		# J54: onsets and where the hand went
+		if w > 0.5 and h.kind != "":
+			var key: String = h.kind + "_" + k
+			if not rf.onset.has(key): rf.onset[key] = t
+			# (where the hand went: a palm where it first lands, in the world and against her shoulder; a pose hand
+			# against her shoulder RF_POSE_AT after its onset)
+			var shp: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+			if h.contact and not rf.peak.has(key):
+				rf.peak[key] = hx * RF_PALM
+				rf.peak_rel[key] = hx * RF_PALM - shp
+			elif not h.contact and h.kind in ["balance", "catch", "stumble"] and not rf.peak.has(key) and t >= rf.onset[key] + RF_POSE_AT:
+				rf.peak[key] = hx.origin - shp
+				rf.peak_rel[key] = hx.origin - shp
+		if OS.has_environment("BS_REFLEX") and (w > 0.001 or h.phase != "idle"):
+			print("    rf t=%.2f %s %s %s w=%.3f c=%s sup=%s lead=%s" % [t, k, h.kind, h.phase, w, h.contact, o.suppressed, o.lead])
+	rf.max_w = maxf(rf.max_w, any_w)
+	for k in ["footL", "footR"]:
+		var f: Dictionary = o[k]
+		if f.w > 0.5 and f.kind != "":
+			var key2: String = f.kind + "_" + k
+			if not rf.onset.has(key2): rf.onset[key2] = t
+	# J51: weights bounded and smooth
+	for k in ["L", "R", "footL", "footR"]:
+		var w2: float = o[k].w
+		var kind: String = o[k].kind
+		if w2 < -1e-6 or w2 > 1.0 + 1e-6: _fail("J51", "%s reflex weight %.3f outside 0..1" % [k, w2])
+		if rf.prev.has(k):
+			var rate: float = absf(w2 - float(rf.prev[k])) / dt
+			var cap := RF_W_RATE if k.length() == 1 else (RF_FOLD_RATE if (kind == "fin_clear" or rf.prev.get(k + "_kind", "") == "fin_clear") else RF_FOOT_RATE)
+			rf["rate_" + k] = maxf(float(rf.get("rate_" + k, 0.0)), rate)
+			if rate > cap: _fail("J51", "%s reflex weight stepped %.2f /s (cap %.1f, %s)" % [k, rate, cap, kind])
+		_jitter(prev.jit, "reflex weight " + k, Vector3(w2, 0, 0), 0.002)
+		rf.prev[k] = w2; rf.prev[k + "_kind"] = kind
+	# J52: held back by the brain
+	var sup: String = o.suppressed
+	if sup != "":
+		rf.sup_t += dt
+		for k in ["L", "R"]:
+			var w3: float = o[k].w
+			if rf.prev.has("s" + k) and w3 > float(rf.prev["s" + k]) + 1e-6: _fail("J52", "%s reflex grew while held back (%s)" % [k, sup])
+			if rf.sup_t > RF_SUP_GRACE and w3 > 0.01: _fail("J52", "%s reflex weight %.2f %.1f s into '%s'" % [k, w3, rf.sup_t, sup])
+	else:
+		rf.sup_t = 0.0
+	for k in ["L", "R"]: rf.prev["s" + k] = o[k].w
+	if spec.get("off_act", false) and body.motor.act.active() and any_w > 0.01:
+		_fail("J52", "a reflex moved a hand (w %.2f) while %s" % [any_w, body.motor.act.kind])
+	# J55: toes over lips and edges
+	if cur.opts.get("toes", false) and p.mode.begins_with("shore"):
+		for side in ["L", "R"]:
+			var fin: Transform3D = p["leg" + side].finMat
+			var pts := _sole_points_full(fin)
+			if p["leg" + side].has("toeMat"):
+				var tm: Transform3D = p["leg" + side].toeMat
+				pts[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); pts[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); pts[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
+				pts.append(tm * Vector3(0, SOLE_TOE - 0.11 + 0.008, 0.012))     # the toe's tip, at its front
+			var bad := false
+			for q in pts:
+				if wq.point_solid(q + Vector3.UP * RF_TOE_SINK):     # (a toe lying on the ground is 1 mm in it: deeper than RF_TOE_SINK counts)
+					bad = true
+					break
+			rf.toe_run[side] = (int(rf.toe_run.get(side, 0)) + 1) if bad else 0
+			if rf.toe_run[side] >= 2: _fail("J55", "foot%s sole or toe inside rock" % side)
+
+func _rf_end() -> String:
+	if not rec.has("rf"):
+		if cur.opts.has("reflex") and not cur.opts.reflex.get("off_act", false): _fail("J54", "no reflex output")
+		return ""
+	var rf: Dictionary = rec.rf
+	var spec: Dictionary = cur.opts.get("reflex", {})
+	for e in spec.get("expect", []):
+		var side: String = e[0]; var kind: String = e[1]; var by: float = e[2]
+		var tl: float = rf.onset.get(kind + "_L", INF); var tr: float = rf.onset.get(kind + "_R", INF)
+		var tf: float = minf(rf.onset.get(kind + "_footL", INF), rf.onset.get(kind + "_footR", INF))
+		var got: float
+		match side:
+			"L": got = tl
+			"R": got = tr
+			"both": got = maxf(tl, tr)
+			_: got = minf(minf(tl, tr), tf)
+		if got > by: _fail("J54", "no %s (%s) by t=%.1f" % [kind, side, by])
+	var on := []
+	for k in rf.onset: on.append("%s %.2f s" % [k, rf.onset[k]])
+	rec.reflex = {"onset": rf.onset, "peak": {}, "peak_rel": {}}
+	for k in rf.peak: rec.reflex.peak[k] = [rf.peak[k].x, rf.peak[k].y, rf.peak[k].z]
+	for k in rf.peak_rel: rec.reflex.peak_rel[k] = [rf.peak_rel[k].x, rf.peak_rel[k].y, rf.peak_rel[k].z]
+	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f" % [
+		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w]
+# ---------------------------------------------------------------- limb reflexes END

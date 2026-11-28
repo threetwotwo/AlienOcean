@@ -127,6 +127,13 @@ var head_yaw_spring_w = BM.CritSpring1D.new(0.0)     # (head upgrade FIX) the wa
 var head_pitch_spring_w = BM.CritSpring1D.new(0.0)
 
 var swim_pose = null
+# (reflex) limb reflexes under the brain (core/m04_body/limb_reflex.gd); off when thalassa_exact
+const LimbReflex := preload("res://core/m04_body/limb_reflex.gd")
+var reflexes := true              # tests may switch them off
+var reflex = null                 # the LimbReflex, built on first use
+var toe_clear := {"L": 0.0, "R": 0.0}     # m the swing floor is raised over a lip ahead (shore_leg, reflex toe clearance)
+var toe_caught := {"L": false, "R": false}     # a swinging toe in rock this step (the stumble)
+var reflex_out := {}              # what each hand and foot reflex is doing (also brain_out.reflex): kind, phase, weight, contact
 var left_wrist_light_pos := Vector3(0, -6.5, 16.5)
 var left_wrist_light_dir := Vector3(0, 0, -1)
 
@@ -420,6 +427,7 @@ func update_swim(dt: float, s, _input, total_time: float, env: Dictionary, sense
 		# ran once with the last step's dt, so its springs (follow-through, soft arms) saw 1/n of the time and read the
 		# shoulder's acceleration n^2 too hard: at 20 fps the forearms whipped (elbow up to 79 deg off the 120 Hz run).
 		# They sub-step inside, so the whole frame goes in.
+		pose = _reflex_step(pose, clampf(frame_dt, 0.0, 0.25), s, env, false)     # (reflex)
 		pose = _skeleton(pose, dt if skel_dt_fault else clampf(frame_dt, 0.0, 0.25), s, env)
 		_breath_hooks(pose, s)     # (breath master clock)
 	return pose
@@ -452,6 +460,7 @@ func _update_act(dt: float, s, total_time: float, env: Dictionary, sense) -> Dic
 	_rest.rig = null
 	_ride.rig = null
 	_hold_w = clampf(pose.get("holdW", 0.0), 0.0, 1.0)
+	pose = _reflex_step(pose, clampf(dt, 0.0, 0.25), s, env, true)     # (reflex) suppressed: any reflex lets go
 	pose = _skeleton(pose, clampf(dt, 0.0, 0.25), s, env)     # (skeleton dt FIX) the whole frame
 	_hold_w = 0.0
 	return pose
@@ -1583,6 +1592,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	_breath_body(skel, dt)     # (breath master clock)
 	_follow_through(skel, dt, s)
 	_soft_arms(skel, dt, s)
+	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	pose["skel"] = skel
 	return pose
@@ -1614,6 +1624,25 @@ const SWIM_WAVE_DIRECT := 0.85                     # share of the wave's ankle p
 var swim_dol := 0.0              # 0 alternating scull .. 1 legs together
 var swim_wave_gain := 1.0        # tests: 0 plants a plank (stress --fault plank)
 # ============================================================== swim wave (END)
+
+# ============================================================== limb reflexes (M04 reflex 0.1, BEGIN)
+## Gary 28 Nov: "add additional brains to hands and feet so everything moves more coherently and is context aware of
+## the environment". Reflexes under the one brain: core/m04_body/limb_reflex.gd senses near each hand and foot and
+## moves them; character_brain.gd reflex_gate says which may act. Once a frame, on the finished pose, before the
+## skeleton pass (which pins a palm that is on a surface). Every line elsewhere in this file is marked "(reflex)".
+func _reflex_on() -> bool:
+	return reflexes and not thalassa_exact
+
+func _reflex_step(pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) -> Dictionary:
+	if not _reflex_on(): return pose
+	if reflex == null: reflex = LimbReflex.new()
+	reflex.fault = reflex_fault
+	pose = reflex.step(self, pose, dt, s, env, act_live)
+	reflex_out = reflex.out
+	brain_out["reflex"] = reflex_out
+	return pose
+var reflex_fault := ""            # tests: planted reflex faults (see limb_reflex.gd fault)
+# ============================================================== limb reflexes (END)
 
 func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary, sense = null, on_stroke_pull = null, on_shore_footstep = null) -> Dictionary:
 	_step_dt = clampf(dt, 0.0001, 0.05)
@@ -1994,7 +2023,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var cur_brace := 0.0
 		var brace_normal = null
 		var brace_mode := "swim_glide"
-		if touch != null and touch.weight > 0.01 and touch.get("targetWorld") != null and bp < 0.05:
+		if touch != null and touch.weight > 0.01 and touch.get("targetWorld") != null and bp < 0.05 and not _reflex_on():     # (reflex) the swim touch is limb_reflex's now
 			var max_soft := (upper_arm_len + forearm_len) * 0.90
 			var soft_t: Vector3 = touch.targetWorld
 			var dtc := sh.distance_to(soft_t)
@@ -2420,7 +2449,10 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# the pelvis climbs a ledge with the eye instead of snapping 30 cm in one tick
 		var lag: float = s.config.get("step_lag", 0.04)
 		var gf_prev := ground_follow
-		if is_nan(ground_follow) or absf(floor_here - ground_follow) > 1.0:
+		# FIX (reflex B94, walking off a 1.6 m ledge): a floor more than 1 m from the smoothed ground snapped it there (meant
+		# for a teleport); in the air that is a drop, and the snap skipped the re-base below: the pelvis fell 1.5 m in a tick
+		var far_air: bool = not thalassa_exact and s.shore_is_airborne and not is_nan(ground_follow)
+		if is_nan(ground_follow) or (absf(floor_here - ground_follow) > 1.0 and not far_air):
 			ground_follow = floor_here
 		else:
 			ground_follow = lerpf(ground_follow, floor_here, BM.expk(18.0, sdt))
@@ -2649,6 +2681,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				# made a foot crossing a ledge edge in the air jump by the ledge height
 				fgy = floor_here
 			var tgt_floor := fgy
+			toe_clear[key] = 0.0     # (reflex)
 			if fst.stepping:
 				var f0: float = get_floor.call(fst.from.x, fst.from.z)
 				var f1: float = get_floor.call(fst.to.x, fst.to.z)
@@ -2674,6 +2707,22 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 								var qz: float = pp.z + ffw.z * off
 								g_h = plane_g + maxf(0.0, g_h - (plane_g - (fn.x * (qx - fx) + fn.z * (qz - fz)) / maxf(0.3, fn.y)))
 							if is_finite(g_h) and g_h - f0 < 0.36: tgt_floor = maxf(tgt_floor, minf(g_h, maxf(f0, f1) + 0.02 * (1.0 - smoothstep(0.5, 1.0, fst.t))))     # stepping down, the tread being left counts too (toe over its edge); capped, not dropped, at the landing height (dropping a sample as it crossed the cap made the swing floor chatter on a ramp)
+					if _reflex_on():
+						# (reflex: toe clearance) the hull above is capped at the landing height, so a lip between take-off and
+						# landing (it rises, then the ground comes back down) was not cleared: the toe ran into its face. The
+						# whole footprint's way over the rest of the swing is swept; ground rising above both ends of the
+						# step (a lip, a kerb, a root) lifts the swing floor over it, 2 cm clear; the swing floor's own
+						# spring takes it up and brings it down to the landing by touch-down
+						var riser := -INF
+						var n_s := int(ceil(left / 0.04))
+						for k2 in n_s + 1:
+							var pp2 := Vector3(fx, 0, fz) + tdir * minf(left, k2 * 0.04)
+							for off2 in [-0.03, 0.07, 0.17, 0.21]:
+								var g2: float = get_floor.call(pp2.x + ffw.x * off2, pp2.z + ffw.z * off2)
+								if is_finite(g2) and g2 - maxf(f0, f1) > 0.02 and g2 - f0 < 0.36: riser = maxf(riser, g2 + 0.02)
+						var tc_base := tgt_floor
+						if is_finite(riser): tgt_floor = maxf(tgt_floor, riser)
+						toe_clear[key] = maxf(0.0, tgt_floor - tc_base)
 			var prev_f: float = swing_floor[key]
 			if not fst.stepping or is_nan(prev_f) or not is_finite(tgt_floor):
 				swing_floor[key] = tgt_floor
@@ -3034,6 +3083,20 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							if sunk.call(tr.finMat) <= 0.001:
 								solved = tr
 								break
+			if _reflex_on():
+				# (reflex: stumble) a swinging toe that is in rock anyway (found too late to clear) catches: the limb
+				# reflexes answer it (arms flick out, limb_reflex.gd stumble)
+				var caught := false
+				if fst.stepping and not s.shore_is_airborne and get_floor != null:
+					# (only rock that rises above her stance floor counts, and only 1 cm deep: a toe brushing the
+					# ground she walks on at toe-off is no stumble)
+					var tref: float = fgy if is_finite(fgy) else floor_here
+					for tp in [Vector3(0, 0.15, -0.035), Vector3(0, 0.11, -0.046)]:
+						var tq: Vector3 = solved.finMat * tp
+						var tg: float = get_floor.call(tq.x, tq.z)
+						if is_finite(tg) and is_finite(tref) and tg - tref > 0.03 and tg - tref < 0.36 and tg - tq.y > 0.01:
+							caught = true
+				toe_caught[foot_k] = caught
 			# FIX (stress J6/J7): a planted foot the leg can no longer reach (the body climbed away from it) was
 			# dragged; step it like a clamped one
 			if not fst.stepping and is_finite(land_drop[foot_k]):
