@@ -80,7 +80,29 @@ func _ready() -> void:
 	# the picture keeps the pixel count of a non-Retina screen of the same size. AO_FULL_RES=1 keeps full resolution.
 	if DisplayServer.get_name() != "headless" and DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1":
 		set_toggle("half_res", true)
+	_render_size_override()
 	ready_done = true
+
+## Output resolution levers for benches (Gary 28 Nov 17:04Z: "how about rendering it in 1440p?", "1080p?"):
+## AO_RENDER_SIZE=2560x1440 draws the game at that size inside the full-screen window (stretched to fit, aspect kept, so a 16:9
+## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default 0.5 with half_res).
+func _render_size_override() -> void:
+	var rs := OS.get_environment("AO_RENDER_SIZE")
+	if rs.contains("x"):
+		var w := int(rs.get_slice("x", 0)); var h := int(rs.get_slice("x", 1))
+		if w > 0 and h > 0:
+			var win := get_window()
+			win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+			win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+			win.content_scale_size = Vector2i(w, h)
+			print("RENDER SIZE %dx%d (window %s)" % [w, h, str(win.size)])
+	var sc := OS.get_environment("AO_SCALE")
+	if sc != "" and float(sc) > 0.0:
+		get_viewport().scaling_3d_scale = clampf(float(sc), 0.25, 1.0)
+		if get_viewport().scaling_3d_scale < 0.999 and get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR:
+			get_viewport().scaling_3d_mode = upscaler()
+			if needs_taa(upscaler()): get_viewport().use_taa = true
+		print("RENDER SCALE %.2f" % get_viewport().scaling_3d_scale)
 
 ## What the girl can act on now: the nearest fish of each school (hold to take a DNA sample). One id per school, so the
 ## prompt stays on the school while the nearest fish changes inside it.
