@@ -424,7 +424,13 @@ func apply(cam_y: float) -> Dictionary:
 	# floor (NIGHT_SHUT), with the dark-adapted key (night_key_stops), the night lift and dawn_dim on the compensation.
 	# Godot has no auto-exposure meter here, so the eye sits at the dark end clamped into Unreal's limits.
 	var noon_total: float = SkyClock.sky_state(12.0)["total"]
-	var dark := ev100(st.total) - (ev100(noon_total) - SkyClock.EV_MAX)
+	# above water the eye meters what faces it, not only level ground (Unreal had a histogram meter; Godot has none here):
+	# a low sun lights upright faces with beam / sin(elev), and that extra joins the meter. At noon it adds nothing;
+	# at dawn it holds sunlit rock from blowing out (28 Nov sky check: dawn rock clipped salmon at ~5x middle grey).
+	# Under water the beam arrives refracted and steep, so the meter stays the level light (key frame unchanged).
+	var meter: float = st.total
+	if not under: meter += maxf(beam_h / maxf(sin(deg_to_rad(float(body.elev))), 0.05) - beam_h, 0.0)
+	var dark := ev100(meter) - (ev100(noon_total) - SkyClock.EV_MAX)
 	var nw := night_weight(st.total)
 	var hi := maxf(dark, NIGHT_FLOOR_EV + NIGHT_SHUT)
 	var lo := minf(maxf(dark - BRIGHTEN_STOPS, NIGHT_FLOOR_EV + NIGHT_SHUT - BRIGHTEN_STOPS), hi)
