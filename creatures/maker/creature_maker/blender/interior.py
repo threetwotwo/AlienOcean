@@ -74,7 +74,11 @@ def tissue(C, nv):
     for rows in C['openings'].get('gill_rows', []):
         n = len(rows) - 1
         for r, row in enumerate(rows):
-            for v in row: t[v] = max(t[v], (r / max(n, 1)) ** 1.5)
+            # Structure rule: the filaments hang in the passage between its two ends; the hole's own rim in the pharynx wall is
+            # the wall's lining (gill rakers, mucosa). Red run right out to that rim made the rim's edge-on faces, seen straight
+            # down the open mouth and lit by the mouth's light, a hard red sliver on the passage opening (export r11)
+            s_ = r / max(n, 1); t_ = (4 * s_ * (1 - s_)) ** 1.5 if s_ > 0.5 else s_ ** 1.5 / 0.5 ** 1.5
+            for v in row: t[v] = max(t[v], t_)
     skin = set(v for f, tg in zip(C['faces'], C['ftag']) if tg not in INNER for v in f)
     for v in skin: t[v] = 0.0                                       # the lip roll and the slit lip are skin-side: lining colour
     return t
@@ -115,6 +119,12 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
     t = tissue(C, len(me.vertices)); col = (1 - t)[:, None] * np.array(MUCOSA) + t[:, None] * np.array(GILL_RED)
     plant = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') == 'lining_pink_at_rim'      # tests only: the fault back, to show EX9 catches it
     rw, rcol, rim = rim_blend(C, np.asarray(V, float), out) if V is not None and not plant else (np.ones(len(col)), col, [])
+    # Structure rule: round the mouth the lining turns from the lip's skin to mucosa at the same depth all the way round (one band
+    # per ring of the cavity). Measured along the lining's edges the depth zigzags from column to column, so the skin-to-mucosa
+    # edge did too, and through the closed lips' gap it showed as broken pale, pink and dark specks along the mouth (export
+    # r9-r11). Each mouth ring takes its mean share.
+    if not plant and V is not None:
+        for r in C['openings']['cavity_rows']: rw[r] = rw[r].mean()
     col = rw[:, None] * col + (1 - rw)[:, None] * rcol
     # Structure rule: the mouth's wall is mucosa all over; gill red belongs to the passage behind the hole in that wall. The
     # tissue is therefore set per face corner: a cavity face is mucosa at every corner, a passage face grades to red. Set per
