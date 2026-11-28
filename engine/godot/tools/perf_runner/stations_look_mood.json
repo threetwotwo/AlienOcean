@@ -1,0 +1,947 @@
+{
+ "_about": "Mood stress test (look thread, 28 Nov): grade C default. 10 conditions x 8 places (name = condition__place), then a 13-frame walk across the reef edge at 3 m (x 600..780, noon) for pops. Default settings; one contact sheet per condition plus the reef-cross strip.",
+ "stations": [
+  {
+   "name": "dawn__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 6.2,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 6.2,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 6.2,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 6.2,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 6.2,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 6.2,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 6.2,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 6.2,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 9.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 9.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 9.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 9.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 9.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 9.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 9.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 9.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 18.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 18.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 18.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 18.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 18.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 18.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 18.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 18.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 19.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 19.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 19.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 19.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 19.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 19.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 19.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 19.3,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "storm_b8__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 14.0,
+   "overcast": 0.85,
+   "sea": "B8"
+  },
+  {
+   "name": "storm_b8__reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 14.0,
+   "overcast": 0.85,
+   "sea": "B8"
+  },
+  {
+   "name": "storm_b8__reef_dropoff_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 14.0,
+   "overcast": 0.85,
+   "sea": "B8"
+  },
+  {
+   "name": "storm_b8__open3m_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 14.0,
+   "overcast": 0.85,
+   "sea": "B8"
+  },
+  {
+   "name": "storm_b8__open20m_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 14.0,
+   "overcast": 0.85,
+   "sea": "B8"
+  },
+  {
+   "name": "storm_b8__abyss_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 14.0,
+   "overcast": 0.85,
+   "sea": "B8"
+  },
+  {
+   "name": "storm_b8__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 14.0,
+   "overcast": 0.85,
+   "sea": "B8"
+  },
+  {
+   "name": "storm_b8__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 14.0,
+   "overcast": 0.85,
+   "sea": "B8"
+  },
+  {
+   "name": "reefcross_00_x600",
+   "pos": [
+    600.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_01_x615",
+   "pos": [
+    615.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_02_x630",
+   "pos": [
+    630.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_03_x645",
+   "pos": [
+    645.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_04_x660",
+   "pos": [
+    660.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_05_x675",
+   "pos": [
+    675.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_06_x690",
+   "pos": [
+    690.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_07_x705",
+   "pos": [
+    705.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_08_x720",
+   "pos": [
+    720.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_09_x735",
+   "pos": [
+    735.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_10_x750",
+   "pos": [
+    750.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_11_x765",
+   "pos": [
+    765.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reefcross_12_x780",
+   "pos": [
+    780.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.15,
+   "hour": 12.0,
+   "sea": "lagoon"
+  }
+ ],
+ "toggle_stations": [],
+ "skip_toggles": []
+}
