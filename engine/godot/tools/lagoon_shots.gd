@@ -170,7 +170,9 @@ func _setup():
 	shots.append(["30_fish_above", fp + Vector3(0.35, 0.85, 0.55), fp, 45.0])
 	shots.append(["08_level_ray", Vector3(0, 2.0, 20), Vector3(0, 2.0, 60), 40.0])
 	# the two moons, wherever the clock puts them
-	var stm := SkyClock.sky_state(wr.hours)
+	# (at AO_HOUR_THEN's hour when set: the clock jumps there before each shot, so the moons are aimed where they will be)
+	var hm := float(OS.get_environment("AO_HOUR_THEN")) if OS.get_environment("AO_HOUR_THEN") != "" else wr.hours
+	var stm := SkyClock.sky_state(hm, wr.noon_yaw)
 	var mp := Vector3(0, WATER_Y + 1.5, 10)
 	shots.append(["06_moon_b", mp, mp + WorldRoot.to_godot(stm.B.dir) * 10.0, 12.0])
 	shots.append(["07_moon_a", mp, mp + WorldRoot.to_godot(stm.A.dir) * 10.0, 12.0])
