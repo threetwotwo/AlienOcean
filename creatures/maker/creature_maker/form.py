@@ -22,6 +22,15 @@ def smax(a, b, k):
 
 JAW_MIN = 0.003    # DEFAULT: least thickness of each jaw at the mouth line (SL): one lip thickness (cage.mouth.TLIP)
 JAW_K = 0.002      # DEFAULT: the outline is carried round the mouth line over this height (SL), no crease
+JAW_SKIN = 0.002   # DEFAULT: skin over the lower jaw's bone (SL): the head below the mouth is this much wider than the record's rami
+JAW_RUN = 0.012    # DEFAULT: behind the jaw joint the head returns to its traced section over this length (SL), a ridge-width
+JAW_BAND = 0.25    # DEFAULT: least depth (share of the head's depth under the mouth line) between the mouth line and the ramus's outer line
+JAW_SOFT = 0.08    # DEFAULT: width of the smooth minimum between the jaw's width and the traced section's (share of the width)
+JAW_FADE = 0.5     # DEFAULT: share of the jaw's length, chin to its built end, over which it hands back to the loft (plus JAW_RUN).
+                   # The back of the ramus lies under the cheek (preopercle, adductor muscle); handed back over JAW_RUN alone, a
+                   # deep jaw narrower than the cheek ended in a ledge on the flank (angelfish: 40 % of the width in 1.2 % SL)
+JAW_K_MIN = 0.2    # DEFAULT: the lower jaw narrows a traced section to no less than this share (a record ramus inside the midline;
+                   # the triggerfish's beak jaw is 0.21 of its traced section: 0.35 left it 44 % too wide, JW1)
 HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced top view can close to a point at the snout
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
@@ -112,6 +121,14 @@ def fair(x, y, tol, length, hold=()):
 def pch_fair(tab, tol, length):
     """pch through the faired knots (ends held: where the table closes it stays closed)."""
     a = np.array(tab, float); return pch(np.c_[a[:, 0], fair(a[:, 0], a[:, 1], tol, length, hold=(0, -1))])
+
+
+def cap_smooth(r, c, k):
+    """r capped at c from below it: r up to c - k, c from c on, and between them the cubic that meets both with value and
+    slope (C1). A smooth maximum of the two (smax) is not c where r = c, so a factor capped at 1 with it jumped where it began."""
+    r = np.asarray(r, float); s = np.clip((r - (c - k)) / k, 0, 1)
+    f = (c - k) + k * (s + s * s - s ** 3)        # value c - k with slope 1 at s = 0, value c with slope 0 at s = 1
+    return np.where(r <= c - k, r, np.where(r >= c, c, f))
 
 
 def smin(a, b, k):
@@ -218,6 +235,7 @@ class Form:
         self.ORBIT_LIFT = float(np.max(_l)); self._swell = (float(_xs[int(np.argmax(_l))]), self.ORBIT_LIFT) if self.ORBIT_LIFT > 1e-5 else None
         _xm = np.linspace(0, self._seam[-1, 0], 60)
         self.JAW_LIFT = float(max(np.max(self.TOP(_xm) - np.maximum(self._top_orbit(_xm), _top(_xm))), np.max(np.minimum(self._BOT0(_xm), _bot(_xm)) - self.BOT(_xm)), 0.0))    # past the record's own outline (the round front lies inside it)
+        self._jaw = self._jaw_profile(rec)
         self._orb = None; self.ORBIT = self._orbit()
         self.rear, self.preop = smooth_curve(CV['rear']), smooth_curve(CV['preop'])
         self.ring_x = float(np.mean([p[0] for p in smooth_curve(CV['edge_all'])]))      # where the slit's ring goes (see record.py)
@@ -465,7 +483,7 @@ class Form:
     def loft_point(self, x, th):
         """exact point of the record loft at body coords (x, theta)."""
         c, a, b = self.sec(x); dy, dz = np.cos(th), np.sin(th) / self._asp(x, a, b)
-        rho = 1 / self._rnorm0(x, dy / a, dz / b)
+        rho = rho0 = 1 / self._rnorm0(x, dy / a, dz / b)
         if self._orb is not None:
             # the swelling round the eye (and the head's turn) change the section's width by a factor that changes with height,
             # so the skin along a ray from the section centre is a root, looked for between the narrowest the turn may make
@@ -484,6 +502,22 @@ class Form:
                 if k.any():
                     xk, uk, vk, cab = xm[k], u[k], v[k], (cm[k], am[k], bm[k]); r_ = rho[m]
                     r_[k] = self._ray_root(lambda t: t * self._rnorm0(xk, uk, vk / self._tissue(xk, t * uk, cab)) - 1, lo[k], hi[k]); rho[m] = r_
+        if self._jaw is not None:
+            # under the mouth in front of the joint the lower jaw narrows the section by a factor that changes with height: the
+            # skin along a downward ray is a root between the narrowest the jaw may make the section and the bare loft
+            x_, rho = np.broadcast_arrays(np.asarray(x, float), rho); rho = rho.copy(); dyb = np.broadcast_to(dy, x_.shape)
+            # (every ray that meets the mouth line's height before the bare loft: not only downward ones, the mouth line can
+            # stand above the section's centre)
+            lo0 = 0.9 * min(JAW_K_MIN, HOLD_K[0]) * np.broadcast_to(rho0, x_.shape); cb = np.broadcast_to(c, x_.shape)
+            m = np.array(x_ < self._jaw['xe'] + JAW_RUN, ndmin=1).reshape(x_.shape)
+            if m.any():
+                r0b = np.broadcast_to(rho0, x_.shape)
+                m = m & ((cb + np.minimum(lo0 * dyb, r0b * dyb)) < self._jaw_lines(x_)[0])
+            if m.any():       # (solved with the whole width factor, eye's included: the head's turn reaches under a low eye)
+                bc = lambda v: np.broadcast_to(v, x_.shape)[m]; r0 = np.broadcast_to(rho0, x_.shape)[m]
+                xm, u, v, cab = x_[m], bc(dy / a), bc(dz / b), (bc(c), bc(a), bc(b))
+                hi_ = r0 * (max(HOLD_K[1], 1.0) if self._orb is not None else 1.0001)
+                rho[m] = self._ray_root(lambda t: t * self._rnorm0(xm, u, v / self._tissue(xm, t * u, cab)) - 1, 0.9 * min(JAW_K_MIN, HOLD_K[0]) * r0, hi_)
         return np.stack([x, c + rho * dy, rho * dz], -1)
 
     @staticmethod
@@ -613,10 +647,26 @@ class Form:
                 # a small misfit is the furrow round the eye; past that the top view is measured and the aim is a rule, so the aim
                 # gives way toward the skin's own facing
                 lo, hi = 0.0, 1.0; u_, f_ = up, fwd
-                for _ in range(12):
-                    lam = 0.5 * (lo + hi); n, t, touch, room = plane(u_ + lam * (I['up_h'] - u_), f_ + lam * (I['fwd_h'] - f_))
-                    lo, hi = (lo, lam) if room + sink >= touch else (lam, hi)
-                lam = hi; up, fwd = u_ + lam * (I['up_h'] - u_), f_ + lam * (I['fwd_h'] - f_); n, t, touch, room = plane(up, fwd)
+                # toward the skin's facing, but inside the scans' range where the record states no aim (EA2's band)
+                uh = I['up_h'] if a.get('up') is not None else float(np.clip(I['up_h'], *AIM_UP))
+                fh = I['fwd_h'] if a.get('fwd') is not None else float(np.clip(I['fwd_h'], *AIM_FWD))
+                at = lambda l: plane(u_ + l * (uh - u_), f_ + l * (fh - f_))
+                miss = lambda l: (lambda p_: p_[2] - p_[3] - sink)(at(l))
+                if miss(1.0) <= 0:
+                    for _ in range(12):
+                        lam = 0.5 * (lo + hi); lo, hi = (lo, lam) if miss(lam) <= 0 else (lam, hi)
+                    lam = hi
+                else:
+                    # no aim on the way fits: give way only as far as the misfit shrinks (golden section). Taken all the way
+                    # to the skin's facing, a misfit of 0.012 eye radii became 0.025 and the aim jumped 7 deg out of the scans'
+                    # band when a narrower lower jaw turned the skin ring 1.5 deg forward (anthias, EA2)
+                    g = 0.5 * (np.sqrt(5) - 1); a_, b_ = 0.0, 1.0
+                    for _ in range(20):
+                        c_, d_ = b_ - g * (b_ - a_), a_ + g * (b_ - a_)
+                        a_, b_ = (a_, d_) if miss(c_) <= miss(d_) else (c_, b_)
+                    lam = 0.5 * (a_ + b_)
+                    if miss(0.0) <= miss(lam): lam = 0.0
+                up, fwd = u_ + lam * (uh - u_), f_ + lam * (fh - f_); n, t, touch, room = plane(up, fwd)
             zd = min(touch + past / n[2], max(room, touch - sink))
             # the swelling's height over the held loft at each point of the rim (under 0: the furrow): it sets each spoke's run
             D = np.r_[zd - t - z1, zd - t[0] - z1[0]]
@@ -660,6 +710,93 @@ class Form:
         n = self._orb['n']; return np.array([n[0], n[1], sg * n[2]])
 
     def _tissue(self, x, u, cab=None):
+        """the section's width factor at (x, u): the eye's (swelling and head turn) times the lower jaw's."""
+        return self._tissue_eye(x, u, cab) * self._jaw_k(x, u, cab)
+
+    # ---- the lower jaw. Structure rule: under the mouth the head is the lower jaw, skin over two rami that meet at the chin.
+    # Seen from the front each ramus is the record's dentary line (outer, its half-width z) over the mandible's lower edge
+    # (its half-width z, smaller: the rami lean in to the chin), and under the lower edges the throat skin closes on the
+    # midline between them. The traced loft knows only the head's widest outline from above, so below the mouth line it
+    # was a wide oval box (trevally: 0.023 SL half-width at the dentary line where the record's ramus is 0.015): the jaw ridge
+    # sat on the box's side, a box step under the lower lip with the mouth open and a ball chin from the front. Each section in
+    # front of the joint is narrowed, below the mouth line, to the rami's own width plus JAW_SKIN (never widened past the
+    # traced top view: SIL2): at the mouth line it is the loft's (the lips meet there), down to the dentary line it turns
+    # onto the ramus, and behind the joint it runs back to the traced section over JAW_RUN. Checked by JW1.
+    def _jaw_profile(self, rec):
+        J = rec.get('jaw') or {}; dn, lo = J.get('dentary'), J.get('low')
+        if not dn or not lo or len(dn) < 2 or len(lo) < 2: return None
+        d_, l_ = np.array(sorted(dn, key=lambda p: p[0]), float), np.array(sorted(lo, key=lambda p: p[0]), float)
+        P = lambda a, k: PchipInterpolator(a[:, 0], a[:, k], extrapolate=False)
+        x1 = float(min(d_[-1, 0], l_[-1, 0])); xj = float(rec['jaw_joint'][0])
+        # the jaw is built only as far back as both its lines are traced (and no further than the joint), then runs out to
+        # the loft over JAW_RUN: held past a dentary traced short of the joint (goby: traced to 0.072, joint 0.102) the lines
+        # stayed while the head deepened behind them, a pocket narrowing to 0.78 that sprang back (FM1 97 deg)
+        return dict(yd=P(d_, 1), zd=P(d_, 2), yl=P(l_, 1), zl=P(l_, 2), xj=xj,
+                    x0=float(max(d_[0, 0], l_[0, 0])), x1=x1, xe=min(xj, x1))
+
+    def _jaw_lines(self, x):
+        Jw = self._jaw; xc = np.clip(x, Jw['x0'], Jw['x1']); ys, _ = self._seam_y(x)
+        bot0 = self.BOT(np.clip(x, 0, self.XEND))
+        # the ramus's outer line is taken at least JAW_BAND of the head's depth under the mouth line: behind the rictus the
+        # dentary and articular run on under the cheek and the maxilla, a hair under the rictus's height, and narrowing the
+        # head to them there was a shelf (the width fell a fifth in 0.2 % SL: FM1 13 deg); the maxilla's own free edge is the
+        # bone plate's, not the loft's
+        yd = np.minimum(Jw['yd'](xc), ys - np.maximum(JAW_BAND * (ys - bot0), 1e-3)); yl = np.minimum(Jw['yl'](xc), yd - 1e-3)
+        bot = np.minimum(bot0, yl - 1e-3)
+        return ys, yd, Jw['zd'](xc) + JAW_SKIN, yl, Jw['zl'](xc) + JAW_SKIN, bot
+
+    def jaw_width(self, x, y, z_seam=None, slope0=None, z_cap=None):
+        """half-width (SL) of the lower jaw's skin at side-view point (x, y) under the mouth line: one smooth (C1) curve down the
+        section through the mouth line (the loft's own width there, or z_seam), the dentary line, the mandible's lower edge
+        and the midline under them (as a round: the curve is laid through the squares of the widths)."""
+        x, y = np.broadcast_arrays(np.asarray(x, float), np.asarray(y, float)); ys, yd, zd, yl, zl, bot = self._jaw_lines(x)
+        if z_cap is not None: zd, zl = np.minimum(zd, z_cap[0]), np.minimum(zl, z_cap[1])
+        if z_seam is None:        # the bare loft's width at the mouth line
+            c_, a_, b_ = self.sec(np.clip(x, 0, self.XEND)); z_seam = np.maximum(b_ * self._wnorm0(x, np.clip((ys - c_) / a_, -U_EDGE, U_EDGE)), 1e-6)
+        t = np.clip((ys - y) / (ys - bot), 0, 1); td, tl = (ys - yd) / (ys - bot), (ys - yl) / (ys - bot)
+        # monotone cubic Hermite through (0, zs^2), (td, zd^2), (tl, zl^2), (1, 0), per point (Fritsch-Carlson slopes)
+        T = np.stack([np.zeros_like(t), td, tl, np.ones_like(t)], -1); Y = np.stack([z_seam ** 2, zd ** 2, zl ** 2, np.zeros_like(t)], -1)
+        h = np.diff(T, axis=-1); dl = np.diff(Y, axis=-1) / np.maximum(h, 1e-9)
+        m = np.zeros_like(Y); m[..., 0], m[..., -1] = dl[..., 0], dl[..., -1]
+        if slope0 is not None: m[..., 0] = slope0       # leaves the mouth line along the loft's own width, so the factor has no corner there
+        for i in (1, 2):
+            same = dl[..., i - 1] * dl[..., i] > 0; w1, w2 = 2 * h[..., i] + h[..., i - 1], h[..., i] + 2 * h[..., i - 1]
+            m[..., i] = np.where(same, (w1 + w2) / (w1 / np.where(same, dl[..., i - 1], 1) + w2 / np.where(same, dl[..., i], 1)), 0.0)
+        k = np.clip(np.sum(t[..., None] >= T[..., 1:3], -1), 0, 2)
+        g = lambda A: np.take_along_axis(A, k[..., None], -1)[..., 0]; g1 = lambda A: np.take_along_axis(A, k[..., None] + 1, -1)[..., 0]
+        hk = g(h); s_ = (t - g(T)) / np.maximum(hk, 1e-9)
+        h00, h10, h01, h11 = (1 + 2 * s_) * (1 - s_) ** 2, s_ * (1 - s_) ** 2, s_ * s_ * (3 - 2 * s_), s_ * s_ * (s_ - 1)
+        T2 = h00 * g(Y) + h10 * hk * g(m) + h01 * g1(Y) + h11 * hk * g1(m)
+        return np.sqrt(np.maximum(T2, 0.0))
+
+    def _jaw_k(self, x, u, cab=None):
+        Jw = self._jaw
+        if Jw is None: return 1.0
+        x, u = np.broadcast_arrays(np.asarray(x, float), np.clip(np.asarray(u, float), -U_EDGE, U_EDGE)); k = np.ones(x.shape)
+        m = x < Jw['xe'] + JAW_RUN      # (not u < 0: where the mouth line stands above the section's centre the jaw starts above
+                                        # it, and a factor cut off at u = 0 was a corner on the flank: goby FM1 95 deg)
+        if not m.any(): return k
+        xm, um = x[m], u[m]; c, a, b = self.sec(xm) if cab is None else (np.broadcast_to(v_, x.shape)[m] for v_ in cab)
+        y = c + a * um; z0 = np.maximum(b * self._wnorm0(xm, um), 1e-9); ys = self._jaw_lines(xm)[0]
+        below = y < ys
+        if not below.any(): return k
+        zs = np.maximum(b * self._wnorm0(xm, np.clip((ys - c) / a, -U_EDGE, U_EDGE)), 1e-6)       # the loft's width at the mouth line: the lips meet there
+        bot = self._jaw_lines(xm)[5]; dt = 1e-3; ye = ys - dt * (ys - bot)
+        ze = np.maximum(b * self._wnorm0(xm, np.clip((ye - c) / a, -U_EDGE, U_EDGE)), 1e-6)
+        # the jaw's lines are taken no wider than the loft at their own heights: a record ramus wider than a low, narrow loft
+        # made the curve cross the loft steeply, and capping it there was a crease (grouper behind the rictus: FM1 16 deg)
+        _, yd_, _, yl_, _, _ = self._jaw_lines(xm)
+        cap = tuple(np.maximum(b * self._wnorm0(xm, np.clip((y_ - c) / a, -U_EDGE, U_EDGE)), 1e-6) for y_ in (yd_, yl_))
+        r = self.jaw_width(xm, y, zs, (ze ** 2 - zs ** 2) / dt, cap) / z0
+        # never wider than the traced section, never narrower than JAW_K_MIN, each joined by a cubic over JAW_SOFT that meets
+        # the limit with its slope and value (no corner where the jaw meets the loft; the limit itself is kept exactly)
+        r = cap_smooth(r, 1.0, JAW_SOFT); r = -cap_smooth(-r, -JAW_K_MIN, JAW_SOFT)
+        kk = np.where(below, r, 1.0)
+        wx = sstep((Jw['xe'] + JAW_RUN - xm) / (JAW_RUN + JAW_FADE * (Jw['xe'] - Jw['x0'])))                                     # back to the traced section behind the joint
+        k[m] = 1 + (kk - 1) * wx
+        return k
+
+    def _tissue_eye(self, x, u, cab=None):
         """how far the head's turn and the swelling round the eye change the section's width at (x, u = normalised
         height): 1 = the bare loft. Inside the rim the skin lies on the eye's plane. From the rim out the swelling keeps the
         height it has at the rim point on the same spoke and runs out by SWELL_REACH eye radii. Under both lies the head's

@@ -19,6 +19,8 @@ Cage checks (no Blender):
   OP3 no fold (> 60 deg between neighbouring faces) outside the designed creases (rolls, junctions, commissures)
   OP4 the throat narrows from the mouth: every cavity ring behind the first oval is no taller and no wider (about its own centre)
       than the ring in front of it, so its wall faces the open mouth (a ring that widens behind a waist hides the throat: a black cut-out)
+  OP5 the pharynx floor is whole: the gill holes lie in the cavity's side walls, every hole vertex at least half of gill.FLOOR_DEG of its
+      ring's perimeter from the floor midline (a septum on the midline between two floor slots read as two black tabs in the open throat)
   FM1 the body loft is fair: no crease round a section and no ripple of the flank along the body (what the normal bake
       would write as stripes and bands)
   FM2 bone plates shape the skin as one surface: no wall anywhere on a plate (what the dense form would turn into a
@@ -33,6 +35,8 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
   EX8 the eye shells (iris, lens, cornea, both eyes) stay inside their triangle budget: the eye's look is in its maps
+  JW1 (cage stage) the lower jaw is built to the record's width: under the mouth, in front of the joint, the head's half-width on the
+      mandible's lower edge is no wider than the record's (jaw.mandibleLow z) plus the skin, by JW1_TOL at most (a wide oval box under the lips: box step, ball chin)
   FM3 (cage stage) the snout closes round (no flat front, no knife edge seen from above) and the lower jaw's ridge runs on under the gill cover
   EX9 a lining carries the skin's colour where it meets the skin (lips, gill slits): no pink or black line at a closed opening
   RG1 the head is rigid in the swim clip: no vertex ahead of the head's end (rig.head_end: the gill cover's rear line) moves against
@@ -301,6 +305,36 @@ def plate_fair(form):
                 FM2_pass=worst <= FM2_SLOPE_MAX)
 
 
+JW1_TOL = 0.25    # DEFAULT: share of the record's width (plus skin) the head may stand off it on the jaw's lower edge
+JW1_FRONT = 0.15  # DEFAULT: the first share of the jaw's length (the chin) is left out: the round snout closes it on the midline
+
+
+def jaw_width_check(form):
+    """JW1: the lower jaw is built to the record's width. On the mandible's lower edge (record jaw.mandibleLow, x and y), from
+    JW1_FRONT of the way from the chin to the jaw joint back to the joint, the head's half-width (form.z_on) is the record's z
+    plus form.JAW_SKIN, no more than JW1_TOL wider than it. The traced loft alone was a wide oval box there (trevally: 2.3 x the record's width
+    at the lower edge a third of the way back): the jaw ridge stood on its side, a box step under the lower lip and a ball chin."""
+    from .form import JAW_SKIN
+    lo = (form.rec.get('jaw') or {}).get('low')
+    if not lo or len(lo) < 2: return dict(JW1_pass=True, JW1_worst_share=None)
+    l_ = np.array(sorted(lo, key=lambda p: p[0]), float); xj = float(form.rec['jaw_joint'][0])
+    from .form import JAW_FADE
+    Jw = getattr(form, '_jaw', None)     # as far back as the jaw is built whole (behind that it hands back to the cheek)
+    xe = Jw['xe'] - JAW_FADE * (Jw['xe'] - Jw['x0']) if Jw else min(xj, l_[-1, 0])
+    xs = np.linspace(l_[0, 0] + JW1_FRONT * (xe - l_[0, 0]), xe, 12)
+    ys, zs = np.interp(xs, l_[:, 0], l_[:, 1]), np.interp(xs, l_[:, 0], l_[:, 2]) + JAW_SKIN
+    lifted = 0
+    if getattr(form, '_jaw', None):   # read on the edge the jaw is built to: a record edge drawn above the mouth line (blenny,
+        yl = form._jaw_lines(xs)[3]    # porcupinefish: the trace's lines and its outline disagree) is taken under it by the builder
+        lifted = int(np.sum(ys > yl + 1e-3)); ys = np.minimum(ys, yl)
+    ys = np.maximum(ys, form.BOT(xs) + 1e-4)          # an edge drawn under the outline is read on the outline
+    z = np.array([float(form.z_on(np.array(x), np.array(y))) for x, y in zip(xs, ys)])
+    off = np.maximum(z - zs - JAW_SKIN, 0) / zs; k = int(off.argmax())     # within one more skin's thickness is not a step (a 0.1 % SL chin on a tiny jaw)        # wider than the jaw only: the traced top view caps the width (SIL2), so a
+                                                                   # record ramus wider than the traced head is the trace's question, not a box
+    return dict(JW1_worst_share=round(float(off[k]), 3), JW1_worst_at_x=round(float(xs[k]), 3), JW1_edge_lifted=lifted,
+                JW1_pass=bool(off[k] <= JW1_TOL))
+
+
 FM3_FRONT_MAX = 0.012    # DEFAULT: tallest flat front the snout may end in at x = 0 (SL): the two jaws' least thickness and their
                          # round (form.JAW_MIN + JAW_K each) and a fifth. The trevally's traced front, cut off square, was 4.8 % SL
 FM3_NOSE_SHARE = 0.5     # DEFAULT: least radius of the snout's tip seen from above, as a share of the traced front's half-height (or of
@@ -547,6 +581,32 @@ def throat_taper(C, V):
     return dict(OP4_grow_max=round(float(g.max()), 3), OP4_grow_at_ring=int(np.argmax(g)) + 1, OP4_pass=float(g.max()) <= OP4_GROW_MAX)
 
 
+OP5_TOL = 0.5     # DEFAULT: share of gill.FLOOR_DEG a hole vertex must keep from the floor midline. Measured along the ring's
+                  # perimeter, not as an angle about its centre: a compressed fish's pharynx is a tall narrow slot, where 40 deg of
+                  # perimeter is under 20 deg about the centre (batfish). The septum fault sits at 0-10 deg.
+
+
+def pharynx_floor(C, V):
+    """OP5: the pharynx floor is whole. Each gill passage's last row is its hole in the cavity wall; every vertex of it lies at
+    least OP5_TOL x gill.FLOOR_DEG of its own cavity ring's perimeter (straight-line distance to the floor midline vertex,
+    x 360 / perimeter) from the floor midline. Holes run down to the floor left a thin septum on the midline whose walls, seen
+    edge-on through the open mouth, were two hard black tabs at the back of the throat (export r8, trevally)."""
+    from .cage.gill import FLOOR_DEG
+    O = C['openings']; rows = O.get('gill_rows') or []
+    if not rows: return dict(OP5_pass=True, OP5_floor_min_deg=None)
+    ring_of = {v: k for k, r in enumerate(O['cavity_rows']) for v in r}
+    worst = 180.0
+    for side in rows:
+        for v in side[-1]:
+            k = ring_of.get(v)
+            if k is None: continue
+            P = V[O['cavity_rows'][k]]; c = P.mean(0)
+            per = float(np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).sum())
+            low = P[P[:, 1] < c[1]]; m = low[np.argmin(np.abs(low[:, 2]))] if len(low) else P[np.argmin(P[:, 1])]
+            worst = min(worst, float(np.linalg.norm(V[v] - m)) / per * 360.0)
+    return dict(OP5_floor_min_deg=round(worst, 1), OP5_pass=worst >= OP5_TOL * FLOOR_DEG)
+
+
 EA3_RISE_MAX = 0.03    # DEFAULT (x eye radius): most the swelling round the eye may stand, going out along a spoke, over its height at the rim
                        # (over the loft where the rim lies in the furrow). The plane carried over the whole run: 0.061 on the trevally
 
@@ -626,8 +686,8 @@ def cage_checks(C, V, form, rec):
     by, dmax = folds(C, V)
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
-    R.update(throat_taper(C, V))
-    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
+    R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V))
+    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
     return R
 
 
@@ -874,6 +934,14 @@ def planted(C0, V0, VN0, form, rec):
     _tr = [r for r in C0['openings']['cavity_rows'][C0['openings'].get('mouth_lining_rows', 3):] if len(r) > 2]
     V = V0.copy(); _r = _tr[min(2, len(_tr) - 1)]; _c = V[_r].mean(0); V[_r] = _c + (V[_r] - _c) * 1.33
     PL['OP4 (a throat ring widened behind the first oval: the throat hidden behind a waist)'] = not throat_taper(C0, V)['OP4_pass']
+    # OP5: the hole vertex nearest the floor moved onto the floor midline (a slot run down to the floor)
+    PL['OP5 planted baseline passes'] = pharynx_floor(C0, V0)['OP5_pass']
+    _gr = C0['openings'].get('gill_rows') or []
+    if _gr:
+        _ring = {v: k for k, r in enumerate(C0['openings']['cavity_rows']) for v in r}; _h = [v for v in _gr[0][-1] if v in _ring]
+        _v = min(_h, key=lambda v: V0[v, 1] - V0[C0['openings']['cavity_rows'][_ring[v]]].mean(0)[1]); _rc = V0[C0['openings']['cavity_rows'][_ring[_v]]].mean(0)
+        V = V0.copy(); _rad = np.linalg.norm(V0[_v, 1:] - _rc[1:]); V[_v, 1], V[_v, 2] = _rc[1] - _rad, _rc[2] + 0.02 * _rad * np.sign(V0[_v, 2] - _rc[2])
+        PL['OP5 (a gill hole run down to the floor midline: a septum seen as black tabs)'] = not pharynx_floor(C0, V)['OP5_pass']
     from .pose import jaw_weights
     from .pose import triangles, self_intersections
     T_ = triangles(C0['faces']); base = self_intersections(V0, T_)[0]
@@ -932,6 +1000,10 @@ def planted(C0, V0, VN0, form, rec):
         _fm.NOSE_CAP = 0.0; PL['FM3 (blunt snout cut off square at x = 0)'] = snout_fair(Form(rb))['FM3_front_height_pctSL'] > 100 * FM3_FRONT_MAX
         _fm.NOSE_CAP, _fm.NOSE_ROUND = _cap, 0.0; PL['FM3 (snout a wedge seen from above: a knife edge down the front)'] = not snout_fair(Form(rb))['FM3_pass']
     finally: _fm.NOSE_CAP, _fm.NOSE_ROUND = _cap, _rnd
+    PL['JW1 planted baseline passes'] = jaw_width_check(form)['JW1_pass']
+    class _NoJaw(Form):
+        def _jaw_profile(self, rec): return None
+    PL['JW1 (head under the mouth left at the traced oval: a box round the lower jaw)'] = not jaw_width_check(_NoJaw(rec))['JW1_pass'] if (rec.get('jaw') or {}).get('low') else True
     class _EndsOnJoint(Form): _jaw_ends_on_joint = True
     PL['FM3 (lower jaw ridge ended on the joint: a pit before the gill cover)'] = snout_fair(_EndsOnJoint(rec)).get('FM3_jaw_end_share', 0.0) < FM3_JAW_END_MIN
     sk_ = np.zeros((64, 64, 3)) + [0.45, 0.42, 0.30]

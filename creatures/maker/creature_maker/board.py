@@ -5,7 +5,7 @@ message) or the check results.
 import glob, json, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
-KEEP = ('GP0_rest_crossings', 'GP1_pass', 'GP1_opening_share', 'GF1_pass', 'SR1_pass', 'SR1_safe', 'SR1_short', 'P2_worst_corner_p1_deg', 'P5_pass', 'P5_stretch_ok_area', 'P5_uv_folded_faces', 'P5_uv_overlap_texels', 'OP1_pass', 'OP2_pass', 'OP3_folds', 'OP3_folds_by_region',
+KEEP = ('GP0_rest_crossings', 'GP1_pass', 'GP1_opening_share', 'GF1_pass', 'SR1_pass', 'SR1_safe', 'SR1_short', 'P2_worst_corner_p1_deg', 'P5_pass', 'P5_stretch_ok_area', 'P5_uv_folded_faces', 'P5_uv_overlap_texels', 'OP1_pass', 'OP2_pass', 'OP3_folds', 'OP3_folds_by_region', 'OP4_pass', 'OP5_pass', 'OP5_floor_min_deg', 'JW1_pass', 'JW1_worst_share',
         'FM1_pass', 'FM1_crease_deg', 'FM1_orbit_crease_deg', 'FM1_ripple_deg', 'FM2_pass', 'FM2_plate_slope_max', 'FM3_pass', 'FM3_front_height_pctSL', 'FM3_nose_radius_pctSL', 'FM3_nose_radius_wanted_pctSL', 'FM3_jaw_end_share',
         'IC1_input_faults', 'IC1_missing', 'P3_pass', 'EY1_pass',
         'EY2_pass', 'EY2_cornea_sag_R', 'EA1_pass', 'EA1_skin_up_deg', 'EA1_target_deg', 'EA1_dev_deg', 'EA1_under_band', 'EA1_bare_skin_up_deg', 'EA1_flat_by_record', 'EA1_filled_by_builder', 'EA2_pass', 'EA2_aim_up_deg', 'EA2_aim_fwd_deg', 'EA2_seat_deg', 'EA2_below_skin_deg',
@@ -44,10 +44,10 @@ def one(rp, outroot, style='', quick=False, tag=''):
     return n, {k: R[k] for k in KEEP if k in R}
 
 
-def run(outroot, record_dirs, names=(), style=''):
+def run(outroot, record_dirs, names=(), style='', quick=False):
     recs = find_records(record_dirs)
     if names: recs = [r for r in recs if os.path.basename(r)[:-5] in names]
-    with ThreadPoolExecutor(4) as ex: res = dict(ex.map(lambda r: one(r, outroot, style), recs))
+    with ThreadPoolExecutor(4) as ex: res = dict(ex.map(lambda r: one(r, outroot, style, quick), recs))
     path = os.path.join(outroot, 'board.json')
     old = json.load(open(path)) if os.path.exists(path) and names else {}
     old.update(res); json.dump(old, open(path, 'w'), indent=1, default=str)
