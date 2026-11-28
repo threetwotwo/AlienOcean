@@ -71,7 +71,7 @@ def bake_body(B, uvr, res, out):
     area = 1 - 0.22 * np.exp(-((fh - 0.9) / 0.12) ** 2) - 0.2 * np.clip((x - 0.8) / 0.15, 0, 1) - 0.18 * np.exp(-((fh - 0.02) / 0.06) ** 2)
     sp = sp0 * area                                         # body-area pass: smaller scales on belly, tail root, back ridge
     a_ = x / sp; b_ = arc / (sp * 0.82)
-    best = np.full(x.shape, 1e9); h = np.zeros(x.shape)
+    best = np.full(x.shape, 1e9); h = np.zeros(x.shape); SID = np.zeros(x.shape)
     for dk in (-1, 0, 1):
         k = np.floor(b_) + dk; off = 0.5 * (np.mod(k, 2))
         for dj in (-1, 0, 1):
@@ -80,21 +80,38 @@ def bake_body(B, uvr, res, out):
             rr = np.sqrt(du ** 2 + dv ** 2); cov = rr < 0.78
             take = cov & (jx < best)                       # the most anterior covering scale lies on top
             best = np.where(take, jx, best); h = np.where(take, np.clip((du + 0.78) / 1.56, 0, 1) ** 1.6, h)
+            SID = np.where(take, jx * 7919.0 + k * 104729.0, SID)
     on_head = (PID > 0) | (x < rec['gill_u'])   # head = in front of the record's gill opening
     if SC['lateral_line'] <= 0: h = np.zeros_like(h)
     h = h * (~on_head) * np.clip((x - rec['gill_u']) / 0.03, 0, 1) * np.clip((0.985 - x / XEND) / 0.03, 0, 1)
     ll = np.exp(-((fh - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1))) / 0.006) ** 2) * (x > 0.3)
+    PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
+    # countershade line (record paint.ground.line, soft; Paint's rule: back weight = smoothstep over line -+ soft / 2 in section height)
+    wb = np.clip((hs - (PA['line'] - PA['soft'] / 2)) / max(PA['soft'], 1e-6), 0, 1); wb = wb * wb * (3 - 2 * wb)
+    # (the reflector's per-scale tilt, Gur et al. 2014, is parked: written as height it stepped at every scale edge and failed P6,
+    # 125 specks and 44 deg at the 1st percentile on the trevally; it needs its own normal term, not the height map)
     H = np.zeros((res, res)); H[M] = h * 0.55 + ll * 0.5
     np.save(os.path.join(out, 'body_height.npy'), H.astype(np.float32))
-    # coat: record ground colours by body-height band (countershading); PLAIN record coat (grown layer not yet ported)
-    PA = rec['paint']; c_back, c_fl, c_bel = (np.array(PA[k]) for k in ('back', 'flank', 'belly'))
-    wb = np.clip(1 - fh / 0.45, 0, 1) ** 1.3; wv = np.clip((fh - 0.55) / 0.4, 0, 1) ** 1.2
-    col = c_back * wb[:, None] + c_fl * (1 - wb - wv)[:, None] + c_bel * wv[:, None]
+    # coat ground: the record's back over its belly through the countershade line (the grown marks layer is not ported yet: STAND-IN, no marks)
+    c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
+    col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
+    IR = PA.get('irid')
+    if IR and IR['share'] > 0:
+        # blue iridophore layer over the back (record paint.ground.irid, "suffused with blue"): each scale's plates catch their own
+        # share of blue, 2 share u with u uniform per scale, whose mean is the record's share of blue back pixels: a wash that
+        # varies scale to scale (all-or-none or long-tailed shares read as stuck-on blue chips on the render). Where no scale is
+        # drawn (head, fin roots) the layer is its mean, share. It fades in above lower_hs over half the countershade soft width.
+        wi = np.clip((hs - IR['lower_hs']) / max(PA['soft'] / 2, 1e-6), 0, 1); wi = wi * wi * (3 - 2 * wi)
+        r3 = np.mod(np.sin(SID * 93.9898 + 47.233) * 15731.743, 1.0)
+        scaled = (h > 0) & (SID != 0)
+        q = np.where(scaled, np.minimum(2 * IR['share'] * r3, 1.0), IR['share'])
+        col = col + (np.array(IR['ic'])[None, :] - col) * (q * wi)[:, None]
     col = col * (0.86 + 0.14 * h[:, None])                  # scale-pocket pigment only
-    mt = PA['metal']; metal = mt['back'] * wb + mt['flank'] * (1 - wb - wv) + mt['belly'] * wv
+    mt = PA['metal']; metal = mt['back'] * wb + mt['belly'] * (1 - wb)
     # skin over bone is duller, by the bone's share of its step: it runs out with the bone, so a buried outline draws no line
-    metal = metal * (0.75 + 0.25 * h) * (1 - 0.2 * PW)
-    rough = PA['rough'] + 0.18 * (1 - h) * (h > 0) + 0.1 * PW
+    metal = metal * (0.75 + 0.25 * h) * (1 - 0.2 * PW) if not PA.get('silvery') else metal * (1 - 0.2 * PW)
+    rough0 = PA['rough'] * wb + (PA.get('rough_mirror', PA['rough']) if PA.get('silvery') else PA['rough']) * (1 - wb)
+    rough = rough0 + 0.18 * (1 - h) * (h > 0) * (wb if PA.get('silvery') else 1) + 0.1 * PW
 
     def img(a, fill):
         o = np.zeros((res, res) + a.shape[1:]) + fill; o[M] = a; return o
