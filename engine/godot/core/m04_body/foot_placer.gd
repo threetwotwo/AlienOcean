@@ -47,6 +47,13 @@ var target_filter = null
 ## Off (null) reproduces Thalassa. Vector3(hip half width, inward reach, outward reach), set by the rig: landing spots
 ## are kept inside the band the leg can reach sideways, so a strafe doesn't plant a foot the rig then has to drag.
 var lat_reach = null
+# (posture BEGIN) standing still she brings her feet home: once idle a moment, a foot more than SETTLE_DIST from its
+# standing spot steps there (before, a foot within 22 cm stayed: she stood on in the stride she stopped in, 24 cm
+# fore and aft, one knee 30 deg bent, the pelvis 6 cm off her ankles). Set by the rig (off for thalassa_exact).
+var settle_idle := false
+var idle_t := 0.0
+const SETTLE_DIST := 0.035
+# (posture END)
 ## ROOT (critique: "the run is a crouched fast walk": both feet down, support knee 80-90 deg, foot landing 36 cm ahead,
 ## 2 cm of bounce). Running is a different gait from walking, not a faster one: each foot is down for a stance time
 ## that shrinks with speed, then leaves the ground whether or not the other has landed, so every step has a flight
@@ -621,6 +628,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var yerr_r := absf(BM.wrap_pi(yaw - feet.R.yaw))
 		var idle := speed < 0.06 and des_speed < 0.06 and absf(yaw_rate) < 0.22
 		var trig := 0.22 if idle else lerpf(config.baseTriggerDist, config.maxTriggerDist, speed_norm)
+		idle_t = idle_t + sdt if idle else 0.0     # (posture)
+		if settle_idle and idle: trig = lerpf(trig, SETTLE_DIST, smoothstep(0.30, 0.80, idle_t))     # (posture) feet come home
 		var emerg := lerpf(config.emergencyTrailDist, 0.48, rb)
 		# the foot further from where it should be goes first (L always won before: the right foot could wait)
 		var f_first := "L" if forced.L >= forced.R else "R"
