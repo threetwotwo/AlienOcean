@@ -1,4 +1,4 @@
-// Sea seen from above 0.10.0 (water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.11.0 (0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -49,6 +49,7 @@ uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 uniform float nq = 32.0;
 uniform float sun_size = 1.0;
 uniform float sea_body_veil = 1.0;     // art lever (0.8.2; 0.9.0: 1 = the true path, Gary asked for physically correct): how much water a body under the surface is seen through, x the true path
+uniform float sea_face_lit = 1.0;      // art lever (0.11.0): the sun on the wave faces (1 = physical, 0 = the level sea's light everywhere, as before)
 uniform float sea_horizon_lift = 1.0;   // art lever: how far up the sky the rough sea's mean mirrored ray comes from (1 = as measured)
 varying vec2 still;
 varying vec3 wi;
@@ -78,6 +79,7 @@ void fragment() {
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
+	vec3 Nw = N;                                           // the drawn wave facet (before the foam's relief and the edge-on lean)
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
 	N = sea_foam_bump(N, fo.foam, still);
@@ -236,7 +238,19 @@ void fragment() {
 		under = mix(under, scene * exp(-c * Lp) + w_glow(sea_gdt(T), 0.0, Lp) * water_exposure, wsc);
 	}
 	float H = mix(Hg, hsc, wsc);
-	float Ed = water_sun_lux * max(water_sun_air.y, 0.0) + PI * water_sky_nits;   // lux on the level sea
+	// 0.11.0 lit faces (Gary's style pick 28 Nov 13:08Z, "Subtle": storm waves read as lit masses with a shaded side): the
+	// sun's beam enters the water through the drawn facet, not through a level sea. A facet turned to the sun takes more of
+	// it per square metre of sea (N.L / L.z) and lets more of it in (1 - Fresnel at its own angle); one turned away takes
+	// less. The water's own light below scales with what entered. On a level sea the ratio is 1 (the calm lagoon is as
+	// it was); it grows with the waves' slopes, so it rises with the sea state by itself. sea_face_lit: art lever, 1 = physical.
+	float lz = max(Ls.z, 0.05);
+	float nl = max(dot(Nw, Ls), 0.0);
+	float face = (nl / lz) * (1.0 - fresnel_air(max(nl, 1e-3))) / max(1.0 - fresnel_air(lz), 1e-3);
+	face = mix(1.0, face, sea_face_lit);
+	// the sky's light on the facet: it sees less of the bright dome as it tilts (uniform-sky view factor (1 + N.z) / 2); under a
+	// storm's overcast, with the beam gone, this is what still shades the faces
+	float skyf = mix(1.0, 0.5 * (1.0 + Nw.z), sea_face_lit);
+	float Ed = water_sun_lux * max(water_sun_air.y, 0.0) * face + PI * water_sky_nits * skyf;   // lux into the water here
 	// 0.7.0: past the reef the water is the open ocean's, not the lagoon's (an atoll's lagoon water is its own; out over
 	// the drop-off the deep's royal blue takes over as the floor falls away: the deep read near-black navy from the air)
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));

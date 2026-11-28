@@ -1,4 +1,4 @@
-// Sea foam look 0.1.0 (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
+// Sea foam look 0.2.0 (0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
 // Unreal open-water tank (openocean_tank v374, the assembled SEA_N_HLSL foam path and SEA_SHADE_HLSL's foam terms).
 // The foam MAP is adapters/godot/fft_sea.gd's (look/sea_foam.glsl, the tank's FOAM_HLSL); this file only draws it.
 //
@@ -58,6 +58,7 @@ const float SF_FRESH_TAU = 2.5, SF_FRESH_RISE = 0.4;
 const float SF_ROLL_DE = 4.0;        // ROLL_DE m
 const bool SF_WARP = true;           // FW_HLSL (FOAM_VEILS); the tank ended with it off, see the header
 const bool SF_BREAKUP = false;       // BK_HLSL (FOAM_BREAKUP)
+const float SF_SOFT = 1.0;           // 0.2.0 (Gary 28 Nov): soft lingering patches past the near lace; 0 = the tank's far chips
 const float SF_BK_CAP = 0.720;
 
 struct SeaFoam {
@@ -255,7 +256,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	}
 	float aged = clamp(foam - fresh, 0.0, 1.0);
 	float sw = clamp((U - 7.0) / 9.0, 0.0, 1.0);
-	float sk = smoothstep(mix(0.32, 0.42, storm), mix(0.70, 0.58, storm), streak);
+	float sk = smoothstep(mix(0.32, mix(0.42, 0.30, SF_SOFT), storm), mix(0.70, mix(0.58, 0.74, SF_SOFT), storm), streak);   // 0.2.0: soft lane edges in a storm
 	foam = clamp(foam - aged + aged * mix(1.0, mix(0.35, 0.1, storm) + mix(1.5, 2.2, storm) * sk, sw), 0.0, 1.0);
 	foam = clamp(foam * (0.45 + 1.1 * rag), 0.0, 1.0);
 	if (SF_BREAKUP && foam > 0.001) {   // BK_HLSL v321: a 1.5-22 m pattern stretched along the wind, with open channels
@@ -321,8 +322,13 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 		float tc = (((0.3261 * c - 2.1570) * c + 2.7425) * c - 1.7248) * c + 1.4166;   // LACE_TC
 		float lw_f = max(0.040, 3.0 * fp / SF_S1);   // v339: at least a pixel's change in the holes
 		float lw_c = max(0.080, 0.2 * fp);           // and in the far streaks
-		float lit = mix(smoothstep(tc - lw_c, tc + lw_c, lacec), smoothstep(t - lw_f, t + lw_f, lace), wl);
-		foam = mix(foam, lit, max(wl, 0.85 * wl2));
+		// 0.2.0 soft storm foam (Gary's style pick 28 Nov 13:07Z: "soft patches that linger, streaks along the wind"):
+		// past the near bubble lace the foam is the built-up map's cover itself, softly shaded by the wind lanes
+		// (lacec around 1), not cut into hard chips by a threshold (tank v334's LACE_TC streak chips drew small bright
+		// confetti from 10 m out). SF_SOFT 1 = soft, 0 = the tank's chips.
+		float far_c = mix(smoothstep(tc - lw_c, tc + lw_c, lacec), clamp(foam * (0.55 + 0.45 * lacec), 0.0, 1.0), SF_SOFT);
+		float lit = mix(far_c, smoothstep(t - lw_f, t + lw_f, lace), wl);
+		foam = mix(foam, lit, mix(max(wl, 0.85 * wl2), wl, SF_SOFT));
 	}
 	o.foam = foam;
 	o.fresh = fresh;

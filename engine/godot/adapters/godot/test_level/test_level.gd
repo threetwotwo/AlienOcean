@@ -265,6 +265,7 @@ func set_sea_state(s: String) -> void:
 	sea_state = s
 	var p: Dictionary = SeaSpectrum.LAGOON if s == "lagoon" else SeaSpectrum.beaufort(int(s.substr(1)))
 	if game.sea != null: game.sea.fft.set_params(p)
+	_relight()                           # storms bring overcast from force 7 (WorldRoot.effective_overcast)
 
 func _relight() -> void:
 	game._applied_hours = -INF           # GameRoot re-applies sky, light and water on its next world phase

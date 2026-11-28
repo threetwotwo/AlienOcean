@@ -77,6 +77,14 @@ static func foam_consts(d: Dictionary) -> Dictionary:
 		"wind": Vector2(cos(a), sin(a)), "U": U, "storm": clampf((U - 20.0) / 10.0, 0.0, 1.0), "on": on,
 		"rows": FOAM_ROW_A * U * clampf((U - 6.0) / 6.0, 0.0, 1.0)}
 
+## Storms bring overcast (Gary's style pick, 28 Nov 2026 13:07Z, "From force 7"): the cloud cover a wind of U10 m/s brings,
+## 0 below a near gale (force 7, 15.5 m/s), building to a full deck by a storm (force 10, 26.4 m/s), smoothstep between.
+## WorldRoot takes the larger of this and its own sky_overcast, so the sky follows the sea that is drawn.
+static func storm_overcast(U10: float) -> float:
+	var a: float = BEAUFORT[7][0]; var b: float = BEAUFORT[10][0]
+	var t := clampf((U10 - a) / (b - a), 0.0, 1.0)
+	return t * t * (3.0 - 2.0 * t)
+
 static func beaufort(force: int, base: Dictionary = OPEN_OCEAN) -> Dictionary:
 	## the tank's Sea knob: base with the force's wind and fetch (swell, depth, cascades kept)
 	var b: Array = BEAUFORT[clampi(force, 0, 12)]

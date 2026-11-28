@@ -292,11 +292,19 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	_surface = s
 	return s
 
+## The cloud cover drawn: sky_overcast, or the storm's if the drawn sea is rougher (SeaSpectrum.storm_overcast, Gary 28 Nov:
+## storms bring overcast from force 7, full by force 10).
+func effective_overcast() -> float:
+	var oc := sky_overcast
+	if is_instance_valid(_surface) and _surface.visible and _surface.fft:
+		oc = maxf(oc, SeaSpectrum.storm_overcast(float(_surface.fft.params.get("U10", 0.0))))
+	return oc
+
 func apply(cam_y: float) -> Dictionary:
 	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.refresh()   # its radiance was lit by the old light
 	if tide_on: water.set_clock(hours)   # the sea level follows the two moons (core/world/tide.gd)
 	var water_y := water.level
-	var st := SkyClock.overcast(SkyClock.sky_state(hours, noon_yaw), sky_overcast)
+	var st := SkyClock.overcast(SkyClock.sky_state(hours, noon_yaw), effective_overcast())
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
