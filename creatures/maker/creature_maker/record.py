@@ -279,6 +279,9 @@ def adapt(path, style=None):
     if silvery:      # the mirror's colour is its plates' (ic) at the belly's measured lightness: the filter cells in a belly block tint a
         # matt coat, and laid over a metal they made a gold mirror (trevally belly X 0.65) where the strobe photo's belly is silver-white
         belly = cells_rgb(dict(I=1.0, ic=G0['belly'].get('ic')), dget(sh, 'belly_L', None, 'paint.ground.shade'))
+    # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
+    # colour all over, with no line read in
+    if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
     out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH,
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
