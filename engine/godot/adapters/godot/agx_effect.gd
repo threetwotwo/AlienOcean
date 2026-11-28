@@ -22,6 +22,7 @@ var emit_from := 0.0
 var night_sky := 2.75          # MPC_Sky NightSky
 var bias := 0.0
 var grade_far := 0.0           # mode 3: distance (m) where the grade is whole (0 = everywhere); from a quarter of it, it fades in
+var deep_lift := 0.0           # mode 3: stops of lift for far under-water darks (the abyss's lifted blue under Godot's AgX)
 var teal_trim := 0.0           # mode 3: share of a blue-green pixel's green moved toward blue (look/agx_post.glsl)
 var grade_floor := 0.0         # mode 3: the grade's least weight anywhere (the eye's depth)
 var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
@@ -228,7 +229,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 			star_keep, night_deep, photo_sky, twilight_soft,
 			emit_keep, emit_from, night_sky, float(mode),
 			float(size.x), float(size.y), grade_far, grade_floor,
-			bloom if glare.size() == 5 else 0.0, bloom_thr, vignette, bloom_max,
+			bloom if glare.size() == 5 else 0.0, deep_lift if mode == 3 else bloom_thr, vignette, bloom_max,
 			bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4], bloom_keep, bloom_iso_floor, bloom_iso_k])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)

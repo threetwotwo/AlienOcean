@@ -85,6 +85,8 @@ var bloom_style := "glare"
 static var pre_grade := OS.get_environment("AO_PRE_GRADE") in ["1", "2"]
 static var grade_deep_only := OS.get_environment("AO_PRE_GRADE") == "2"
 ## teal trim under Godot's curve (Gary 28 Nov 15:47Z, "reduce the teal slightly"); runs in the AgX pass's mode 3
+## deep darks lift under Godot's curve (stops; 0 = off until tuned on the Mac set): far water's darks only (look/agx_post.glsl)
+static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_environment("AO_DEEP_LIFT") != "" else 0.0
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
@@ -256,7 +258,7 @@ func set_agx(on: bool) -> void:
 	## off (the game default since Gary's pick, 28 Nov 14:40Z): Godot's built-in AgX with SOFT_GLOW. With pre_grade the ported
 	## pass runs in grade-only mode (3) ahead of it: depth gain (the open water's lifted blue), white balance and the night look
 	## (grey-blue night sky) hold, but the key frame's sand turns cooler. Off until Gary picks (Style choices page).
-	agx_fx.enabled = on or pre_grade or teal_trim > 0.0
+	agx_fx.enabled = on or pre_grade or teal_trim > 0.0 or deep_lift > 0.0
 	agx_fx.mode = 0 if on else 3
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_AGX
 	env.glow_enabled = not on
@@ -453,7 +455,7 @@ func apply(cam_y: float) -> Dictionary:
 		var uw: Vector3 = under_white if under_white != Vector3.ZERO else UNDER_WHITE.get(place, Vector3.ONE)
 		agx_fx.depth_gain = dg * Vector3.ONE.lerp(uw, kw)
 		agx_fx.grade_far = (GRADE_FAR_M if grade_deep_only else 0.0) if pre_grade else -1.0
-		agx_fx.teal_trim = teal_trim
+		agx_fx.teal_trim = teal_trim; agx_fx.deep_lift = deep_lift
 		agx_fx.grade_floor = smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y) if grade_deep_only else 0.0
 	var op := WaterOptics.optics(cdom, scat_k, water_type)
 	var a: Vector3 = op.a; var b: Vector3 = op.b; var bbv: Vector3 = op.bb
