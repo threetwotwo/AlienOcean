@@ -16,8 +16,12 @@ OUT="playtest_reports/bisect_$(date -u +%Y%m%dT%H%M%SZ)"; mkdir -p "$OUT"
 for c in "$@"; do
   git checkout -q --detach "$c" || { echo "$c: checkout failed" | tee -a "$OUT/summary.txt"; continue; }
   "$GODOT" --headless --path engine/godot --import > "$OUT/$c.import.log" 2>&1
-  for run in 1 2; do AO_BENCH=1 "$GODOT" --path engine/godot res://scenes/test_level.tscn > "$OUT/$c.log" 2>&1; done
-  { echo "== $c $(git log -1 --format=%s "$c" | cut -c1-70)"; grep "^BENCH" "$OUT/$c.log"; } | tee -a "$OUT/summary.txt"
+  for run in 1 2; do AO_BENCH=1 "$GODOT" --path engine/godot res://scenes/test_level.tscn > "$OUT/$c.$run.log" 2>&1; done
+  cp "$OUT/$c.2.log" "$OUT/$c.log"
+  # the kept run is invalid on a Metal GPU hang (fence line) or when the bench flagged it (frozen 7.2 ms rows, flat rows)
+  flag=""; grep -q "timeout waiting for fence" "$OUT/$c.log" && flag=" INVALID: GPU hang (timeout waiting for fence)"
+  grep -qi "BENCH.*invalid" "$OUT/$c.log" && flag=" INVALID: $(grep -i "BENCH.*invalid" "$OUT/$c.log" | head -1 | cut -c1-100)"
+  { echo "== $c $(git log -1 --format=%s "$c" | cut -c1-70)$flag"; grep "^BENCH" "$OUT/$c.log"; } | tee -a "$OUT/summary.txt"
 done
 git checkout -q "$START"
 echo "summary: $OUT/summary.txt"
