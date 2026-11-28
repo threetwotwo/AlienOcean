@@ -2,7 +2,7 @@
 ## case the motor tests cover plus body-specific ones (standing, turning on the spot, jumps, hits, walls, ceilings),
 ## with body invariants checked every tick on every limb.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- [--tick 60] [--monkey 2]
-##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump] [--out /tmp/b.json]
+##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|slouch] [--out /tmp/b.json]
 ## exit 0 = every case passed except the KNOWN open ones below. --fault plants a known body bug and the run must FAIL (run_all.sh checks that).
 ##
 ## Invariants (per tick, per limb; thresholds at the top):
@@ -51,6 +51,24 @@
 ##                   "glance": at least BR_GLANCE_SHARE of the free new looks (not the camera's intent, not a sound)
 ##                   start as the breath turns (the brain lets one wait at most half a breath for it), at least one.
 ##                   Planted fault --fault breathjump: the breath phase jumps 0.35 of a cycle once.
+##  J30..J35 posture (cases with "posture" windows: "rest" standing still and settled, "walk", "run"; measured on the
+##                   skeleton that is drawn, pose.skel, in her own frames; body_rig.gd posture block, NEUTRAL)
+##             J30 elbow   at rest both elbows flexed inside POS_ELBOW (10..22 deg) on every tick
+##             J31 hands   at rest the palm's centre POS_HAND_FWD (0..9 cm) in front of the thigh's axis and POS_HAND_OUT
+##                         (6..13 cm) outside it (by the thigh, not flared, not held forward); the palm faces the thigh
+##                         within POS_PALM (-5..35 deg, + = turned behind), thumb forward
+##             J32 head    at rest and walking the ear within POS_HEAD_FWD (-1.5..3.5 cm) of the shoulder line and the
+##                         head's mean pitch within POS_HEAD_PITCH (6 deg) of the look's
+##             J33 hunch   at rest the shoulders not ahead of the upper spine (<= POS_SH_PROT), not held up (>= POS_SH_DROP
+##                         below the neck's root), the chest carried open (mean thoracic tilt inside POS_THORACIC, never
+##                         forward of plumb) over a pelvis tipped forward inside POS_PELVIS (a gentle S, not a rod)
+##             J34 stance  at rest the knees soft, not crouched (mean inside POS_KNEE), the feet POS_STANCE apart (about hip
+##                         width), the pelvis over the ankles within POS_PELVIS_ANK
+##             J35 swing   the arm swing keeps its character: walking the elbow stays bent inside POS_WALK_ELBOW and
+##                         closes to at least POS_WALK_ELBOW_FRONT in front; running it closes past POS_RUN_ELBOW and the
+##                         hand rises above the hip joint at the front of the swing but stays under the chest
+##                   Planted fault --fault slouch: the rig's posture switched off (the carriage before it: elbows 40 deg,
+##                   hands 13 cm in front of the thighs, head tipped back 22 deg, rod spine, knees 20 deg).
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -112,6 +130,25 @@ const BR_EXERT_GAIN := 1.4
 const BR_LOCK_ERR := 0.12         # turns
 const BR_LAND_RATIO := 0.20       # |cadence / breath - N|
 const BR_GLANCE_SHARE := 0.5
+# posture (J30..J35): deg and cm
+const POS_ELBOW := Vector2(10.0, 22.0)
+const POS_HAND_FWD := Vector2(0.0, 9.0)
+const POS_HAND_OUT := Vector2(6.0, 13.0)
+const POS_PALM := Vector2(-5.0, 35.0)
+const POS_HEAD_FWD := Vector2(-1.5, 3.5)
+const POS_HEAD_PITCH := 6.0
+const POS_SH_PROT := 0.3
+const POS_SH_DROP := 6.0
+const POS_THORACIC := Vector2(-9.0, -2.0)
+const POS_PELVIS := Vector2(2.0, 9.0)
+const POS_KNEE := Vector2(6.0, 18.0)
+const POS_STANCE := Vector2(12.0, 25.0)
+const POS_PELVIS_ANK := 3.0
+const POS_WALK_ELBOW := Vector2(10.0, 50.0)
+const POS_WALK_ELBOW_FRONT := 24.0
+const POS_RUN_ELBOW := 75.0
+const POS_RUN_HAND_HIP := 3.0
+const POS_RUN_HAND_CHEST := -5.0
 
 ## Open cases, listed so the suite still gates everything else: a KNOWN case may fail (reported, not counted against
 ## the exit code); every other case must pass, and a KNOWN case that starts passing is reported so it can come off.
@@ -151,6 +188,7 @@ var film_marks: MeshInstance3D
 var film_snd := []          # [pos, t] of each sound as it rings, drawn 1 s
 var film_close := false     # --close: a near side-on camera that frames the body (Gary: clearer, bigger shots of the body), 30 fps
 var cam_side := Vector3.ZERO
+var film_front := false     # --front: the close camera, three-quarter front (posture: shoulders, chest, hands, stance width)
 var shard := Vector2i(0, 1)
 var mq
 var cam: Camera3D
@@ -171,6 +209,7 @@ func _initialize() -> void:
 			"--film": film = a[i + 1]
 			"--close": film_close = true
 			"--head": film_head = true; film_close = true
+			"--front": film_front = true; film_close = true     # (posture) the close camera from three-quarter front
 			"--shard":
 				var sp: PackedStringArray = a[i + 1].split("/")
 				shard = Vector2i(int(sp[0]), int(sp[1]))
@@ -215,7 +254,7 @@ func _case(name: String, kind: String, p: Dictionary, dur: float, input: Callabl
 
 func _define_cases() -> void:
 	var flat := {"start": Vector3(-3, 0.05, 0)}      # wall world: open floor, wall along x = 1
-	_case("B1 stand still", "wall", flat, 6.0, func(_t): return _pk(), {"stand": true})
+	_case("B1 stand still", "wall", flat, 6.0, func(_t): return _pk(), {"stand": true, "posture": {"rest": [[3.0, 6.0]]}})
 	_case("B2 walk, stop, walk", "wall", flat, 10.0, func(tt): return _pk(Vector2(0, 1) if fmod(tt, 4.0) < 2.5 else Vector2.ZERO))
 	_case("B3 turn on the spot", "wall", flat, 8.0, func(tt): return _pk(Vector2(sin(tt * 2.5), cos(tt * 2.5)) * 0.25, tt * 1.2))
 	_case("B4 sprint, stop dead, reverse", "wall", {"start": Vector3(-3, 0.05, 6)}, 10.0, func(tt):
@@ -311,7 +350,7 @@ func _define_cases() -> void:
 		func(_t): var k = _pk(Vector2(0, 1)); k.thrust = 1.0; k.ascend = true; return k)
 	# breath master clock (J13 windows; see the header)
 	_case("B60 breath: long idle stand, glances on the breath", "wall", {"start": Vector3(-8, 0.05, 0)}, 40.0,
-		func(_t): return _pk(), {"brain": "free", "breath": {"rest": [10.0, 40.0], "glance": true}})
+		func(_t): return _pk(), {"brain": "free", "breath": {"rest": [10.0, 40.0], "glance": true}, "posture": {"rest": [[4.0, 40.0]]}})
 	_case("B61 breath: swim hover, cruise, sprint, rest", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 38.0,
 		func(tt):
 			var k = _pk(Vector2(0, 1) if (tt >= 6.0 and tt < 24.0) else Vector2.ZERO, 0.0)
@@ -322,6 +361,14 @@ func _define_cases() -> void:
 			var k = _pk(Vector2(0, 0.6) if tt < 7.0 else (Vector2(0, 1) if tt < 13.0 else Vector2.ZERO))
 			k.thrust = 1.0 if (tt >= 7.0 and tt < 13.0) else 0.0
 			return k, {"breath": {"exert": [14.0, 19.0], "land_lock": [[4.0, 7.0], [10.0, 13.0]]}})
+	# posture (J30..J35; see the header)
+	_case("B80 posture: idle stand", "wall", {"start": Vector3(-8, 0.05, 0)}, 16.0,
+		func(_t): return _pk(), {"posture": {"rest": [[4.0, 16.0]]}})
+	_case("B81 posture: walk, stop, run, stop", "wall", {"start": Vector3(-8, 0.05, 20)}, 26.0,
+		func(tt):
+			var k = _pk(Vector2(0, 0.6) if tt < 6.0 else (Vector2(0, 1) if (tt >= 12.0 and tt < 18.0) else Vector2.ZERO))
+			k.thrust = 1.0 if (tt >= 12.0 and tt < 18.0) else 0.0
+			return k, {"posture": {"walk": [[2.0, 6.0]], "rest": [[9.0, 12.0], [22.0, 26.0]], "run": [[14.0, 18.0]]}})
 	for m in monkey_runs:
 		var seed := 2000 + m
 		_case("BM monkey seed %d (%ds)" % [seed, int(monkey_secs)], "shore", {"start": Vector3(0, 1.05, 4), "waves": 0.5 if m % 2 == 1 else 0.0},
@@ -371,6 +418,7 @@ func _start_next() -> bool:
 	rig = Rig.new()
 	if film != "":
 		_film_setup()
+	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
 	wq = WorldQuery.new(world.get_world_3d(), 1)
 	wq.exclude.append(body.get_rid())
@@ -738,6 +786,7 @@ func _check(p: Dictionary, dt: float) -> void:
 		if ov > 0.02: _fail("J8", "legs overlap %.0f mm" % (ov * 1000.0))
 	if cur.opts.has("brain"): _check_brain(p, dt)
 	_check_breath(p, dt)
+	_check_posture(p, dt)     # (posture)
 	for side in ["L", "R"]:
 		var arm3: Dictionary = p["arm" + side]
 		for pt in [arm3.mid.lerp(arm3.eff, 0.5), arm3.eff]:
@@ -1000,6 +1049,7 @@ func _film_frame(pose: Dictionary) -> void:
 		cam_side = cam_side.slerp(br, 0.06).normalized()
 		tgt = pel + Vector3(0, 0.08, 0)
 		var cp := tgt + cam_side * 2.6 + Vector3(0, 0.10, 0)
+		if film_front: cp = tgt + (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44) * 2.6 + Vector3(0, 0.10, 0)     # (posture) three-quarter front
 		cam.fov = 38.0
 		cam.global_position = cam.global_position.lerp(cp, 0.35) if frame_i > 0 else cp
 		cam.look_at(tgt)
@@ -1171,6 +1221,7 @@ func _breath_end() -> String:
 func _end_case() -> void:
 	var brain_txt: String = _brain_end() if cur.opts.has("brain") else ""
 	brain_txt += _breath_end()
+	brain_txt += _posture_end()     # (posture)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
@@ -1212,3 +1263,139 @@ func _finish() -> bool:
 		f.store_string(JSON.stringify({"tick": tick, "fault": fault, "results": results}, "  "))
 	quit(0 if gate_ok else 1)
 	return true
+
+# ---------------------------------------------------------------- posture (J30..J35) BEGIN
+## What is measured is the skeleton that is drawn (pose.skel: follow-through, breath and soft arms included), in her
+## own frames: F is the heading (level), the chest's frame for the arms, the pelvis' for the thighs.
+func _tilt(y: Vector3, f: Vector3) -> float:     # deg a bone's long axis leans forward of vertical
+	return rad_to_deg(atan2(y.dot(f), y.dot(Vector3.UP)))
+
+func _posture_measure(p: Dictionary) -> Dictionary:
+	var sk: Dictionary = p.skel
+	var m := {}
+	var R: Vector3 = p.get("bodyRight", Vector3.RIGHT); R.y = 0.0; R = R.normalized()
+	var F := Vector3.UP.cross(R)
+	var ch: Transform3D = sk.spine_03
+	var cr := ch.basis.x.normalized(); cr.y = 0.0; cr = cr.normalized()
+	var cf := Vector3.UP.cross(cr)
+	var pv: Transform3D = sk.pelvis
+	var pr := pv.basis.x.normalized(); pr.y = 0.0; pr = pr.normalized()
+	var pf := Vector3.UP.cross(pr)
+	var sh_mid := ((sk.upperarm_l as Transform3D).origin + (sk.upperarm_r as Transform3D).origin) * 0.5
+	var hd: Transform3D = sk.head
+	var ear: Vector3 = hd * Vector3(0, 0.11, 0.0)                    # the skull's centre (the ear's line)
+	var ank := ((sk.foot_l as Transform3D).origin + (sk.foot_r as Transform3D).origin) * 0.5
+	m.head_fwd = (ear - sh_mid).dot(cf) * 100.0                      # cm: ear ahead of the shoulder line
+	m.head_pitch = rad_to_deg(asin(clampf((-hd.basis.z.normalized()).y, -1.0, 1.0)))
+	m.look_pitch = rad_to_deg(body.motor.swimmer.pitch)
+	m.neck_tilt = _tilt(((sk.head as Transform3D).origin - ch.origin).normalized(), cf)
+	m.sh_prot = (sh_mid - ch.origin).dot(cf) * 100.0                 # cm: shoulders ahead of the upper spine
+	m.sh_drop = ((sk.neck as Transform3D).origin - sh_mid).y * 100.0  # cm: shoulders below the base of the skull's neck joint
+	m.sh_over_pelvis = (sh_mid - pv.origin).dot(F) * 100.0
+	m.pelvis_over_ank = (pv.origin - ank).dot(F) * 100.0
+	m.ear_over_ank = (ear - ank).dot(F) * 100.0
+	m.thoracic = _tilt(ch.basis.y.normalized(), cf)                  # + = the chest tipped forward (flexed)
+	m.lumbar = _tilt(((sk.spine_02 as Transform3D).origin - pv.origin).normalized(), pf)   # the low back's line: - = hollow (lordosis)
+	m.pelvis_tilt = _tilt(pv.basis.y.normalized(), pf)               # + = anterior tilt (top forward)
+	m.stance = absf(((sk.foot_r as Transform3D).origin - (sk.foot_l as Transform3D).origin).dot(pr)) * 100.0
+	m.stagger = absf(((sk.foot_r as Transform3D).origin - (sk.foot_l as Transform3D).origin).dot(pf)) * 100.0
+	for sd in ["l", "r"]:
+		var side := -1.0 if sd == "l" else 1.0
+		var S: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var E: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var hx: Transform3D = sk["hand_" + sd]
+		var H: Vector3 = hx.origin
+		var hc: Vector3 = hx * Vector3(0, 0.045, 0)                    # the palm's centre
+		m["elbow_" + sd] = _flex(S, E, H)
+		m["ua_fwd_" + sd] = rad_to_deg(atan2((E - S).dot(cf), -(E - S).y))
+		m["ua_abd_" + sd] = rad_to_deg(atan2((E - S).dot(cr) * side, -(E - S).y))
+		m["fa_fwd_" + sd] = rad_to_deg(atan2((H - E).dot(cf), -(H - E).y))
+		var hip: Vector3 = (sk["thigh_" + sd] as Transform3D).origin
+		var knee: Vector3 = (sk["calf_" + sd] as Transform3D).origin
+		var u := clampf((hip.y - hc.y) / maxf(0.05, hip.y - knee.y), -0.6, 1.2)
+		var tp := hip.lerp(knee, u)                                   # the thigh's axis at the hand's height
+		m["hand_fwd_" + sd] = (hc - tp).dot(pf) * 100.0               # cm ahead of the thigh line
+		m["hand_out_" + sd] = (hc - tp).dot(pr) * side * 100.0        # cm outside the thigh's axis
+		m["hand_y_" + sd] = (hc.y - hip.y) * 100.0                    # cm above the hip joint
+		m["hand_y_chest_" + sd] = (hc.y - ch.origin.y) * 100.0
+		var palm := -hx.basis.z.normalized()
+		var inward := -cr * side
+		m["palm_" + sd] = rad_to_deg(atan2(-palm.dot(cf), palm.dot(inward)))   # 0 = palm to the thigh, + = turned back (pronated), - = forward
+		m["thumb_fwd_" + sd] = (hx.basis.x.normalized() * -side).dot(cf)       # the thumb's side of the hand (body_skin): 1 = forward
+		m["knee_" + sd] = _flex(hip, knee, (sk["foot_" + sd] as Transform3D).origin)
+	return m
+
+const POSTURE_KEYS_LR := ["elbow", "ua_fwd", "ua_abd", "fa_fwd", "hand_fwd", "hand_out", "hand_y", "palm", "thumb_fwd", "knee"]
+func _check_posture(p: Dictionary, _dt: float) -> void:
+	if not p.has("skel"): return
+	var spec: Dictionary = cur.opts.get("posture", {})
+	if spec.is_empty() and not OS.has_environment("BS_POSTURE"): return
+	var m := _posture_measure(p)
+	if OS.has_environment("BS_POSTURE") and int(rec.ticks) % tick == 0:
+		print("    posture t=%.1f %s" % [t, JSON.stringify(m).replace("\"", "")])
+	if not rec.has("posture"): rec.posture = {}
+	for wname in spec:
+		var inw := false
+		for w in spec[wname]:
+			if _in_win(w): inw = true
+		if not inw: continue
+		var acc: Dictionary = rec.posture.get(wname, {})
+		for k in m:
+			var a: Array = acc.get(k, [0, 0.0, INF, -INF])
+			a[0] += 1; a[1] += float(m[k]); a[2] = minf(a[2], float(m[k])); a[3] = maxf(a[3], float(m[k]))
+			acc[k] = a
+		rec.posture[wname] = acc
+
+func _pstat(wname: String, key: String) -> Vector3:     # (mean, min, max); L and R pooled when key has no side
+	var acc: Dictionary = rec.posture.get(wname, {})
+	var ks := [key] if acc.has(key) else [key + "_l", key + "_r"]
+	var n := 0; var sm := 0.0; var lo := INF; var hi := -INF
+	for k in ks:
+		if not acc.has(k): continue
+		var a: Array = acc[k]
+		n += a[0]; sm += a[1]; lo = minf(lo, a[2]); hi = maxf(hi, a[3])
+	return Vector3(sm / maxf(1.0, n), lo, hi)
+
+func _posture_end() -> String:
+	if not rec.has("posture") or rec.posture.is_empty(): return ""
+	var txt := ""
+	for wname in rec.posture:
+		txt += "\n        posture %s:" % wname
+		for k in ["elbow", "ua_fwd", "ua_abd", "fa_fwd", "hand_fwd", "hand_out", "hand_y", "hand_y_chest", "palm", "thumb_fwd", "knee", "head_fwd", "head_pitch", "look_pitch", "neck_tilt", "sh_prot", "sh_drop",
+				"sh_over_pelvis", "pelvis_over_ank", "ear_over_ank", "thoracic", "lumbar", "pelvis_tilt", "stance", "stagger"]:
+			var v := _pstat(wname, k)
+			txt += " %s %.1f [%.1f..%.1f]" % [k, v.x, v.y, v.z]
+	var band := func(code: String, what: String, v: float, lim: Vector2, unit: String) -> void:
+		if v < lim.x or v > lim.y: _fail(code, "%s %.1f %s (%.1f..%.1f)" % [what, v, unit, lim.x, lim.y])
+	if rec.posture.has("rest"):
+		var e := _pstat("rest", "elbow")
+		band.call("J30", "resting elbow min", e.y, POS_ELBOW, "deg"); band.call("J30", "resting elbow max", e.z, POS_ELBOW, "deg")
+		var hf := _pstat("rest", "hand_fwd"); var ho := _pstat("rest", "hand_out"); var pm := _pstat("rest", "palm")
+		band.call("J31", "resting hand ahead of the thigh, min", hf.y, POS_HAND_FWD, "cm"); band.call("J31", "resting hand ahead of the thigh, max", hf.z, POS_HAND_FWD, "cm")
+		band.call("J31", "resting hand outside the thigh, min", ho.y, POS_HAND_OUT, "cm"); band.call("J31", "resting hand outside the thigh, max", ho.z, POS_HAND_OUT, "cm")
+		band.call("J31", "resting palm from facing the thigh, min", pm.y, POS_PALM, "deg"); band.call("J31", "resting palm from facing the thigh, max", pm.z, POS_PALM, "deg")
+		if _pstat("rest", "thumb_fwd").y < 0.7: _fail("J31", "resting thumb not forward (%.2f)" % _pstat("rest", "thumb_fwd").y)
+		if _pstat("rest", "sh_prot").z > POS_SH_PROT: _fail("J33", "shoulders %.1f cm ahead of the upper spine (max %.1f)" % [_pstat("rest", "sh_prot").z, POS_SH_PROT])
+		if _pstat("rest", "sh_drop").y < POS_SH_DROP: _fail("J33", "shoulders held up: %.1f cm under the neck's root (min %.1f)" % [_pstat("rest", "sh_drop").y, POS_SH_DROP])
+		band.call("J33", "chest tilt (mean)", _pstat("rest", "thoracic").x, POS_THORACIC, "deg")
+		if _pstat("rest", "thoracic").z > 0.0: _fail("J33", "chest tipped %.1f deg forward of plumb at rest" % _pstat("rest", "thoracic").z)
+		band.call("J33", "pelvis tilt (mean)", _pstat("rest", "pelvis_tilt").x, POS_PELVIS, "deg")
+		band.call("J34", "standing knee (mean)", _pstat("rest", "knee").x, POS_KNEE, "deg")
+		band.call("J34", "stance width (mean)", _pstat("rest", "stance").x, POS_STANCE, "cm")
+		if absf(_pstat("rest", "pelvis_over_ank").x) > POS_PELVIS_ANK: _fail("J34", "pelvis %.1f cm off the ankles" % _pstat("rest", "pelvis_over_ank").x)
+	for wname in ["rest", "walk"]:
+		if not rec.posture.has(wname): continue
+		var h := _pstat(wname, "head_fwd")
+		band.call("J32", "%s: ear ahead of the shoulders, min" % wname, h.y, POS_HEAD_FWD, "cm"); band.call("J32", "%s: ear ahead of the shoulders, max" % wname, h.z, POS_HEAD_FWD, "cm")
+		var dp := _pstat(wname, "head_pitch").x - _pstat(wname, "look_pitch").x
+		if absf(dp) > POS_HEAD_PITCH: _fail("J32", "%s: head pitched %.1f deg off the look (mean)" % [wname, dp])
+	if rec.posture.has("walk"):
+		var e2 := _pstat("walk", "elbow")
+		band.call("J35", "walking elbow min", e2.y, POS_WALK_ELBOW, "deg"); band.call("J35", "walking elbow max", e2.z, POS_WALK_ELBOW, "deg")
+		if e2.z < POS_WALK_ELBOW_FRONT: _fail("J35", "walking elbow only closes to %.1f deg (min %.1f)" % [e2.z, POS_WALK_ELBOW_FRONT])
+	if rec.posture.has("run"):
+		if _pstat("run", "elbow").z < POS_RUN_ELBOW: _fail("J35", "running elbow only closes to %.1f deg (min %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW])
+		if _pstat("run", "hand_y").z < POS_RUN_HAND_HIP: _fail("J35", "running hand rises only %.1f cm above the hip" % _pstat("run", "hand_y").z)
+		if _pstat("run", "hand_y_chest").z > POS_RUN_HAND_CHEST: _fail("J35", "running hand %.1f cm from the chest's height (must stay %.1f under)" % [_pstat("run", "hand_y_chest").z, -POS_RUN_HAND_CHEST])
+	return txt
+# ---------------------------------------------------------------- posture (J30..J35) END

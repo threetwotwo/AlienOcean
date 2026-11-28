@@ -187,7 +187,7 @@ func _bind(bones: Dictionary) -> void:
 		var side := -1.0 if sd == "l" else 1.0
 		_blob("hand_" + sd, Vector3(0, 0.040, -0.003), Vector3(0.028, 0.046, 0.013), CERAMIC_LIGHT)
 		_blob("hand_" + sd, Vector3(0, 0.082, -0.004), Vector3(0.022, 0.028, 0.010), CERAMIC_LIGHT)
-		_blob("hand_" + sd, Vector3(side * 0.026, 0.034, -0.010), Vector3(0.010, 0.022, 0.009), CERAMIC_MID, 8, 6)
+		_blob("hand_" + sd, Vector3(-side * 0.026, 0.034, -0.010), Vector3(0.010, 0.022, 0.009), CERAMIC_MID, 8, 6)     # (posture) thumb: with the palm (-z) down and the fingers ahead it lies on the inner side (it was mirrored)
 		var th: Transform3D = B["thigh_" + sd]
 		var cf: Transform3D = B["calf_" + sd]
 		var ft: Transform3D = B["foot_" + sd]

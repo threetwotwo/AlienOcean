@@ -1,5 +1,49 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Nov 2026, M04 posture 0.1): one neutral standing pose; relaxed arms, head over the shoulders, a gentle S spine
+- Gary 28 Nov: "elbow resting angles still awkward/unnatural", "can you improve the posture of the girl?". Measured first, on
+  the skeleton that is drawn (tests/test_body_stress.gd _posture_measure), standing idle on main: elbow 40 deg, forearm 36 deg
+  forward, palm centre 12.7 cm in front of the thigh's axis, palms turned 16 deg forward of the thigh (stand-in thumbs
+  backwards), head pitched 22 deg up with the ear 4.7 cm behind the shoulder line, spine a plumb rod (chest 0, pelvis 0),
+  knees 20 deg; after a walk she stood on in her last stride (feet 24 cm fore and aft, one knee 30 deg, pelvis 6 cm off the
+  ankles). All of the below is off when thalassa_exact is set: tests/test_golden_body.gd MATCH unchanged (worst 0.000051 m),
+  tests/test_golden_brain.gd MATCH (worst 3.89e-6).
+- ROOT (head): the swim pose is solved every step, on land too, and shared the neck's yaw / pitch springs with the land pose;
+  the two targets (prone: look up; standing: level) met half way, so on land the head sat tipped back 22 deg. The land pose
+  has its own neck springs (solve_head lim.land), started from their targets when the land pose comes in.
+- ROOT (elbow): shore_arm's angles (17-29 deg walking) went through a two-bone solve whose reach stops softly at 96 %, which
+  no elbow under ~38 deg can pass; the girdle's re-solve stopped at 98.5 % and the soft arms' straight stop began at 26 deg.
+  On land the arm is forward kinematics all the way (reach 99.95 %, girdle 99.9 %, soft stop at 2 deg easing in over 11);
+  the limits are on the angles. Swimming and wading keep theirs.
+- body_rig.gd posture block, NEUTRAL: the one neutral pose every land pose rests in. Arm: upper arm 1 deg behind plumb and
+  8 deg out, elbow 17 deg, the forearm's bend a little across the body, palm to the thigh turned 17 deg behind. Standing
+  still the arm hangs plumb whatever the trunk's lean (gravity) and takes the neutral's angles; the walk / run swing comes
+  in on top with her speed (0.05-0.6 m/s) about the trunk's axis as before. The soft arms' 15 % pull goes to the same
+  neutral on land (in the water it stays the floating one). Spine: pelvis to waist 4.6 deg forward (pelvis tipped, low back
+  hollow), waist to chest 2.9 deg back, chest to neck root 4 deg back (chest carried open 3.5 deg), the neck set forward on
+  it so the head balances; shoulders 6 mm back and 5 mm down. Knees: standing still the legs may stretch to 99.2 % of their
+  length (was 98.5 %: the pelvis yield held every standing knee at 20 deg), hips 4 mm higher, eased out with speed, crouch
+  and jumps. foot_placer.gd settle_idle: idle for 0.3-0.8 s, a foot more than 3.5 cm from its standing spot steps home (was
+  22 cm). body_skin.gd: the stand-in's thumb was on the mirrored side of the hand.
+- After (B80 idle stand, same at 30/60/120 Hz): elbow 17.1 deg (16.9-17.2), forearm 16 deg forward, palm centre 5.2 cm in
+  front of the thigh's axis (3.7-6.6 with the hip shift) and 9.1 cm outside it, palm 15 deg behind the thigh's normal, thumb
+  forward; ear 1.3 cm ahead of the shoulder line, head pitch 1 deg; shoulders 0.7 cm behind the upper spine, 8.0 cm under
+  the neck's root; chest -3.5 deg, pelvis +4.6 deg; knees 15.6 deg (13.9-17.7 with the breath); feet 17.7 cm apart. After
+  walk > stop the feet are home within 2 s (2-3 cm fore and aft, pelvis over the ankles). Walking: elbow 15-28 deg (was 32-46,
+  the reach stop), hands by the thighs; running: elbow 27-96 deg (was 33-98), hand from 12 cm under the hip to 6 cm above it.
+- Body stress J30..J35 (cases with "posture" windows; header): J30 resting elbow 10..22 deg, J31 hands by the thigh (0..9 cm
+  ahead, 6..13 cm outside, palm -5..35 deg, thumb forward), J32 ear -1.5..3.5 cm from the shoulder line and head pitch within
+  6 deg of the look, J33 no hunch (shoulders not ahead of the spine nor held up, chest open -9..-2 deg and never forward of
+  plumb at rest, pelvis 2..9 deg), J34 knees 6..18 deg, feet 12..25 cm apart, pelvis within 3 cm of the ankles, J35 the swing
+  keeps its character (walking elbow 10..50 deg closing past 24, running elbow past 75, hand above the hip and under the
+  chest). New cases B80 idle stand, B81 walk > stop > run > stop; B1 and B60 carry rest windows too. Planted fault --fault
+  slouch (posture off = main, bit for bit on B2) caught by J30 J31 J32 J33 J34; in run_all.sh. --front films the close
+  camera from three-quarter front. Results: 54/54 at 30, 60 and 120 Hz; J11 worst 6 (B47 at 120 Hz, as on main), slide
+  worst 6 / 11 / 17 mm (as on main).
+- Open: the stand-in torso is a smooth loft, so the S curve reads faintly; walking the trunk stays near plumb (the gait's lean
+  is 1.3 deg); J35 has no planted fault of its own; sit / sleep / ride poses do not use NEUTRAL yet (neutral_arm is there
+  for them); a real hand mesh will need its roll checked against palm = -z, thumb = -side x.
+
 ## 0.6.0-dev (28 Nov 2026, M04 breath 0.1): breath as the master clock: the body breathes, strokes and glances keep its time
 - Gary 28 Nov: "Breath is also important. make sure everything syncs to the breath." The brain's breath phase
   (character_brain.gd) is now the one clock the body's secondary motion locks to. All of it is off when thalassa_exact is
