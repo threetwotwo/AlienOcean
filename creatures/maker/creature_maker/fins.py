@@ -39,6 +39,10 @@ PAIR_STAND = 0.055  # DEFAULT (SL): at rest a paired fin's tip stands no further
                     # angle is one estimate (30 deg) on 26 of 28 records; the one read off a specimen (snapper: 12 deg on a fin 0.262 SL
                     # long) gives 0.054. At 30 deg the trevally's sickle pectoral (0.28 SL) stood 14 % SL out, twice the body's
                     # half-width: seen from below, a needle beside the belly (export r7)
+PAIR_HUG = 0.02     # DEFAULT (SL): at rest a fin on the flank lies along the skin under it: past its base it stands no further off that
+                    # skin than this at the tip, growing with depth into the fin (an adducted fin follows the body). A flat blade at
+                    # its out angle stood 6-8 % SL off the trevally's lower flank where the body narrows to the belly: seen from
+                    # below, the far pectoral's edge read as a needle hanging under the belly (export r8)
 PAIR_UNDER_TURN = 0.004   # DEFAULT (SL): a fin hung under the belly has turned to its out angle this far from its root line (the depth its root is sunk)
 PAIR_GAP = 0.006    # DEFAULT (SL): a fin rooted on the belly line sits this far to its own side of the midline (the untraced card's rule)
 ROOT_SINK = 0.004   # DEFAULT (SL): a fin's root row sits this far under the skin
@@ -243,11 +247,12 @@ def paired_sheet(form, f, sg, fault=None, info=None):
         wedge behind the root; under the belly it turns at the root (PAIR_UNDER_TURN);
       3 seat: the root row lies on the body where the base line is drawn, ROOT_SINK under the skin; a base drawn on the
         underside sits PAIR_GAP to its own side, so the pair never meets or crosses; over its base the fin lies on the skin
-        (PAIR_LIFT off it), past it at least PAIR_CLEAR off the skin under it.
+        (PAIR_LIFT off it), past it at least PAIR_CLEAR off the skin under it;
+      4 hug: on the flank the blade follows the body, no further off the skin under it than PAIR_HUG (at the tip).
     fault: a planted fault for the checks ('project' = the outline kept as the side view and pushed out by tan(out), the
     rule before; 'hard' = no base, the whole turn on the root line; 'nofold' = step 1 left out; 'nolast' = no last ray;
     'wing' = the record's out angle whatever the fin's length; 'curtain' = depth from the chord, the turn over the base
-    under the belly too; 'winslow' = the fold-free grid everywhere)."""
+    under the belly too; 'winslow' = the fold-free grid everywhere; 'loose' = step 4 left out, a flat blade standing off a narrowing flank)."""
     E, BL = np.asarray(f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
     if fault != 'project':                  # the outline without the trace's jitter; its ends and its tip stay
         E = fair_edge(E, (int(np.linalg.norm(E - p0, axis=1).argmax()),))
@@ -310,6 +315,12 @@ def paired_sheet(form, f, sg, fault=None, info=None):
     if under and out_ <= 0.0: out_ = out0     # no angle clears it (a fin laid back along a belly that drops behind it): the rest angle stands
     X, Y, Z, floor = place(np.radians(out_))
     if fault != 'project' and not under: Z = np.maximum(Z, floor)       # over its base a fin on the flank lies on the skin
+    if fault not in ('project', 'wing', 'hard', 'loose') and not under:
+        # 4 hug: past its base the blade follows the flank, no further off the skin under it than PAIR_HUG at its depth;
+        # off the side outline (a tip that reaches the belly) the skin is the outline's own edge
+        Xc = np.clip(X, 1e-6, form.XEND - 1e-6); Yc = np.clip(Y, form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
+        hug = np.abs(form.z_on(Xc, Yc)) + PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.clip(Dp / max(reach, 1e-6), 0, 1)
+        Z = np.minimum(Z, np.maximum(hug, floor))
     if info is not None: info.update(out_used=out_, fold=round(k, 3), under=bool(under), give=give)
     V = np.stack([X, Y, sg * Z], -1)
     if under: V[0, :, 1] += ROOT_SINK * np.sign(cen - V[0, :, 1])       # the root row goes under the skin: up into the belly,
