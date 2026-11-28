@@ -1331,7 +1331,7 @@ const LID_UP_MAX := 0.80
 const LID_HL := 0.022
 const JAW_MAX := 0.13             # rad, mouth breathing at full exertion
 const JAW_HL := 0.16
-var head_fault := ""              # tests: "eyelimit" plants eyes without limits
+var head_fault := ""              # tests: "eyelimit" plants eyes without limits; "eyelag" slow saccades (J41)
 var head_dbg := {}                # last _head_upgrade: eye angles, lids, blink closure, jaw, saccade / blink counters (tests, films)
 var _hd_dt := 0.0                 # the whole frame (update_swim's sub-steps run the skeleton once, with the last step's dt)
 var _hd := {}
@@ -1445,6 +1445,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	if not H.sacc and err > SACC_TRIGGER and H.since_sacc >= SACC_REFRACT:
 		H.sacc = true; H.s_t = 0.0; H.s_from = fix
 		H.s_dur = clampf(0.018 + 0.0011 * rad_to_deg(err), 0.020, 0.055)
+		if head_fault == "eyelag": H.s_dur = 0.40     # planted (J41): slow eyes that arrive after the head
 		H.sacc_n += 1; H.sacc_amp = err
 		H.m_from = H.m; H.m_to = Vector2.ZERO; H.m_t = 0.0      # the micro offset goes with it
 		if err > BLINK_SHIFT and rng.randf() < BLINK_SHIFT_P: blink_now = "shift"

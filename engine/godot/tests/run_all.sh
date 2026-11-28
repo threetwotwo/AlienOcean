@@ -75,6 +75,7 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault noodle --only B81 >/dev/null 2>&1; then echo "M04 PLANTED FAULT noodle NOT CAUGHT"; rc=1; else echo "M04 planted fault noodle caught"; fi
 # J40 head fault: the eyes lose their limits (B63, fast look-around)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelimit --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelimit NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelimit caught"; fi
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelag --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelag NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelag caught"; fi
 # J50..J56 limb reflexes (B90-B98): every case passes at 20 Hz and at 120 Hz, the two agree (compare_reflex.py), and the
 # planted faults fail: reflexpop (weights skip their spring, B92), palm (palm aimed into the wall, B92), leak (the
 # brain's suppression ignored while seated and lying, B97)

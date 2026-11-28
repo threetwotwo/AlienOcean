@@ -533,7 +533,7 @@ func _start_next() -> bool:
 		_film_setup()
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
-	if fault == "eyelimit": rig.head_fault = "eyelimit"     # (head upgrade) planted: eyes without their limits
+	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
 	if fault in ["reflexpop", "palm", "leak"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
@@ -1817,7 +1817,6 @@ func _posture_end() -> String:
 ##              less from the head bone
 const HD_EYE_PAD := 0.01
 const HD_LEAD_MIN := 0.15
-const HD_LEAD_CHEST := 0.05     # rad: the chest turning more than this in the shift's first HD_SACC_WIN: J41 not graded
 const HD_SACC_WIN := 0.10      # s: the eyes' own move (a saccade is 20-55 ms; pinned at a limit they then ride the head)
 const HD_BLINK_DUR := Vector2(0.08, 0.22)
 const HD_BLINK_GAP := Vector2(0.55, 6.3)
@@ -1914,27 +1913,34 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		if clo >= 0.999 and la > rig.LID_CLOSED + 0.01: _fail("J42 lid", "lid_%s shut but its edge at %.2f" % [sd, la])
 	var ew: Vector3 = (-(sk.eye_l as Transform3D).basis.z - (sk.eye_r as Transform3D).basis.z).normalized()
 	# J41: the eyes lead the head. FIX (Mac run_all 28 Nov, monkey seed 2003): measured in the world, the head's "turn" included
-	# her whole body turning with the camera (3.5 rad/s: half of a small shift in 0.05 s, before the neck had moved). A shift
-	# made while the chest itself swings more than HD_LEAD_CHEST in its first HD_SACC_WIN can't say who led: not graded.
-	var cfw: Vector3 = -(sk.spine_03 as Transform3D).basis.orthonormalized().z
+	# her whole body turning with the camera (3.5 rad/s: half of a small shift in 0.05 s, before the neck had moved), and any
+	# head motion counted, whichever way. Now: the eyes have arrived when the saccade is over; the head's turn is the head on the
+	# neck (chest frame) toward where the gaze went. Planted fault "eyelag" (0.4 s saccades) must fail it.
+	var chi: Basis = (sk.spine_03 as Transform3D).basis.orthonormalized().inverse()
+	var h_c: Vector3 = chi * hf
+	var g_c: Vector3 = chi * ew
 	var sn: int = rig.head_dbg.get("sacc_n", 0)
 	if h.sacc_n >= 0 and sn > h.sacc_n and float(rig.head_dbg.get("sacc_amp", 0.0)) > HD_LEAD_MIN:
-		h.pending.append({"t0": t, "e0": ew, "h0": hf, "c0": cfw, "cmax": 0.0, "emax": 0.0, "hmax": 0.0, "et": [], "ht": []})
+		h.pending.append({"t0": t, "h0": h_c, "g0": g_c, "te": INF, "dir": Vector3.ZERO, "hp": []})
 	h.sacc_n = sn
 	var keep := []
 	for q in h.pending:
-		var ea: float = (q.e0 as Vector3).angle_to(ew)
-		var ha: float = (q.h0 as Vector3).angle_to(hf)
-		if t - q.t0 <= HD_SACC_WIN: q.cmax = maxf(q.cmax, (q.c0 as Vector3).angle_to(cfw))
-		if t - q.t0 <= HD_SACC_WIN: q.et.append([t, ea]); q.emax = maxf(q.emax, ea)
-		q.ht.append([t, ha]); q.hmax = maxf(q.hmax, ha)
+		# the eyes have arrived when the rig's saccade is over (the drawn eye is its fixation, inside the eye limits J40 checks):
+		# from then on the eye-in-orbit only counter-rolls against the head (the VOR), which a speed test can't tell from a slow saccade
+		if q.te == INF and not bool(rig.head_dbg.get("sacc", false)):
+			q.te = t
+			q.dir = (g_c - (q.g0 as Vector3))
+		q.hp.append([t, h_c])
 		if t - q.t0 < 1.2: keep.append(q); continue
-		if q.hmax < 0.06 or q.cmax > HD_LEAD_CHEST: continue
-		var te := INF; var th := INF
-		for r in q.et:
-			if r[1] >= 0.8 * q.emax: te = r[0]; break
-		for r in q.ht:
-			if r[1] >= 0.5 * q.hmax: th = r[0]; break
+		if q.te == INF or (q.dir as Vector3).length() < 1e-3: continue
+		var dn: Vector3 = (q.dir as Vector3).normalized()
+		var hmax := 0.0
+		for r in q.hp: hmax = maxf(hmax, ((r[1] as Vector3) - (q.h0 as Vector3)).dot(dn))
+		if hmax < 0.06: continue
+		var th := INF
+		for r in q.hp:
+			if ((r[1] as Vector3) - (q.h0 as Vector3)).dot(dn) >= 0.5 * hmax: th = r[0]; break
+		var te: float = q.te
 		h.leads += 1
 		if te <= th: h.lead_ok += 1
 		else: _fail("J41 lead", "the head made half its turn (%.2f s) before the eyes arrived (%.2f s)" % [th - q.t0, te - q.t0])

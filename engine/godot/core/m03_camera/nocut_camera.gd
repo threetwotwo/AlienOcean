@@ -89,6 +89,7 @@ var hide_self_body := false
 var active_shot := "swim_ots"
 var last_mode := "swim"
 var cut_count := 0
+var _surf_ceil := INF       # eased surface ceiling while keep_under_surface holds (not thalassa_exact)
 
 static func exp_k(rate: float, dt: float) -> float:
 	return 1.0 - exp(-maxf(0.0, rate * dt))
@@ -316,7 +317,18 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	var dyn_dist: float = (prof.dist + spd_n * prof.dist_speed_add + (prof.dist_boost_add if f.is_boosting else 0.0)) * dist_mul - obs.stillness * 0.036
 	var pivot: Vector3 = f.pos - Vector3(0, 0.02, 0)
 	var raw_ots: Vector3 = pivot - fwd_cam * dyn_dist + f.right * (prof.shoulder_x + strafe_shift + breath_x) + f.up * (shoulder_y + breath_y)
-	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, f.surface_ceiling_y)
+	# ROOT (camera monkey seed 2001: diving steeply, her eye crossed 0.35 m under the surface with the lens 1.4 m above the
+	# ceiling): the ceiling came on in one tick, the arm retracted at wall speed and the lens fell 0.55 m a tick through
+	# the surface. The surface is no wall that hides her, so the ceiling starts where the lens is and eases down to the
+	# surface over ~0.1 s (a wall still retracts the arm at once).
+	var ceil_y: float = f.surface_ceiling_y
+	if f.keep_under_surface and not thalassa_exact:
+		if not is_finite(_surf_ceil): _surf_ceil = maxf(ceil_y, pos.y + 0.05)
+		_surf_ceil = lerpf(_surf_ceil, ceil_y, exp_k(7.0, sdt))
+		ceil_y = maxf(ceil_y, _surf_ceil)
+	else:
+		_surf_ceil = INF
+	var pr := _probe_arm(pivot, raw_ots, env, f.keep_under_surface, ceil_y)
 	_step_arm_pull(pr.safe_t, sdt, 0.055, 0.18)
 	enclosure_factor = lerpf(enclosure_factor, pr.enclosure, exp_k(7.5, sdt))
 	var ots_pos := pivot + (raw_ots - pivot) * arm_pull
@@ -324,7 +336,7 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 		var fy: float = env.floor_height.call(ots_pos.x, ots_pos.z)
 		if is_finite(fy): ots_pos.y = soft_min_bound(ots_pos.y, fy + f.floor_margin, 0.16)
 	if f.keep_under_surface:
-		ots_pos.y = soft_max_bound(ots_pos.y, f.surface_ceiling_y, 0.14)
+		ots_pos.y = soft_max_bound(ots_pos.y, ceil_y, 0.14)
 	var la: float = prof.look_ahead
 	var side: Vector3 = f.right * (0.05 + carve_lead)
 	side.y = 0.0                                  # the JS leads sideways in x/z only
