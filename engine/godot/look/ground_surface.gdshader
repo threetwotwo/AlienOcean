@@ -16,19 +16,20 @@ uniform float sand_on = 0.0;
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
 
-uniform sampler2D rBC : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+// colour tiles WITHOUT source_color: the library (WorldSurface.ush) reads textures as stored and applies toLin itself; source_color linearised them twice (shell bits and rock tiles drew dark; sand audit 28 Nov)
+uniform sampler2D rBC : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D rN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D rORM : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D tBC : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D tBC : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D tN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D tORM : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D cBC : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D cBC : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cORM : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D gBC : repeat_enable, filter_linear_mipmap_anisotropic;      // T_Sand_Fine_BC: LINEAR grey multiplier, mean 0.5
 uniform sampler2D gN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D gM : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D dBC : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D dBC : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D dN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D dM : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D fA : filter_linear;
@@ -39,6 +40,14 @@ uniform vec3 cSand; uniform vec3 cSandD; uniform vec3 cRock; uniform vec3 cCrev;
 uniform vec3 cRubA; uniform vec3 cRubB; uniform vec3 cRubMid;
 uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCrust = vec3(0.5); uniform vec3 mGrain = vec3(0.5);
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
+// Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
+// sun straight up) and this material has no specular, so a facet that mirrors the sun could not show. glit = grains per pixel-cell
+// density (recipe start 30 gave ~12 glints per Mpx at +10 L* in the game, under the bar 15-60 and +18 L*: 45 and 2.5), 1.5-8 m from the eye; glint_k = the facet's mirror strength
+// against the sand's diffuse (GGX peak at roughness 0.28, F0 0.04, over albedo/pi: about 1.6). 0 = off.
+uniform float glit = 45.0;
+uniform float glint_k = 2.5;
+global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
+varying float glint_w;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -55,12 +64,14 @@ void fragment() {
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb;
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
-	G.glit = 0.; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); G.sun = vec3(0., 0., 1.);
+	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
+	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = S.alb;
 	ROUGHNESS = S.rough;
+	glint_w = glit > 0.0 ? clamp((0.55 - S.rough) / 0.27, 0.0, 1.0) : 0.0;   // GroundBlend marks a glinting facet by pulling its roughness to 0.28 (sand 0.9, debris 0.55): that pull is the glint weight
 	AO = S.ao;
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
@@ -82,4 +93,5 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
 	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	DIFFUSE_LIGHT += glint_w * glint_k * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)
 }
