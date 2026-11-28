@@ -98,12 +98,22 @@ static func load_species(species: String, look := {}) -> Dictionary:
 static func creature_material(src: Material) -> ShaderMaterial:
 	return _material(src, {}, {"swim_on": 0.0})
 
+## Fin membrane backlight from the export's material extras (alien_ocean.backlight, export thread PR #229; same reading as
+## tools/creature_check.gd _material_extras). No extras: stays off.
+static func _backlight_extras(src: Material, sm: ShaderMaterial) -> void:
+	if src == null or not src.has_meta("extras"): return
+	var x = src.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY or not x.alien_ocean.has("backlight"): return
+	var c: Array = x.alien_ocean.backlight.get("rgb", [0.4, 0.4, 0.4])
+	sm.set_shader_parameter("backlight_rgb", Color(c[0], c[1], c[2]))
+
 ## The maker's PBR material, with the swim wave from its extras.
 static func _material(src: Material, swim: Dictionary, look: Dictionary) -> ShaderMaterial:
 	var sm := ShaderMaterial.new(); sm.shader = SHADER
 	# school fish: dark back over the maker's one-colour coat (see the shader's countershade note); look can override
 	if not swim.is_empty() and String(src.resource_name if src else "") in ["body", "fins"]:
 		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
+	_backlight_extras(src, sm)
 	if src is StandardMaterial3D:
 		var s3: StandardMaterial3D = src
 		sm.set_shader_parameter("albedo", s3.albedo_color)

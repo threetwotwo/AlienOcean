@@ -32,6 +32,11 @@ uniform float back_lo = -0.15;     // object normal.y where the back starts (the
 uniform float back_hi = 0.45;      // faces only ~0.3 up); fully the back colour from here
 uniform vec3 flank_colour : source_color = vec3(0.70, 0.75, 0.78);  // silver flank, cool so it parts from warm sand
 uniform float flank_silver = 0.0;  // how far the rest of the coat leans to the silver flank
+// Fin membrane backlight (export thread, 28 Nov, PR #229): Godot ignores KHR transmission, so a one-sheet fin went black on
+// its shaded side and a mirrored pelvic pair read one dark, one pale. The export's "fins" material extras carry
+// alien_ocean.backlight.rgb (0.45 x the fin's mean base colour): light through the membrane = rgb x the light from behind.
+// Both faces are drawn already (cull_disabled). 0 = off (the coat as before).
+uniform vec3 backlight_rgb : source_color = vec3(0.0);
 varying float cs_back;
 uniform float env_s[16];
 uniform float env_a0[16];
@@ -101,6 +106,7 @@ void vertex() {
 void fragment() {
 	vec4 col = albedo;
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV);
+	BACKLIGHT = backlight_rgb;
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV).b; r *= texture(roughness_tex, UV).g; }
