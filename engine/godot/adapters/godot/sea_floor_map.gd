@@ -45,6 +45,7 @@ func _init() -> void:
 	var attr := CameraAttributesPhysical.new(); attr.auto_exposure_enabled = false
 	attr.exposure_aperture = 22.0; attr.exposure_shutter_speed = 1.0 / (1.2 * 22.0 * 22.0); attr.exposure_sensitivity = 100.0
 	attr.exposure_multiplier = 1.0
+	WorldRoot.no_dof(attr)   # deep focus: no depth-of-field pass in the captures either
 	for k in 2:
 		var vp := SubViewport.new()
 		vp.size = Vector2i(res, res); vp.use_hdr_2d = true; vp.transparent_bg = true
@@ -148,11 +149,22 @@ func _floor_mean() -> void:
 	if not tex.is_valid(): return
 	_mean_pending = true
 	var w := _vp_alb.size.x; var h := _vp_alb.size.y
-	RenderingServer.call_on_render_thread(func():
-		var rd := RenderingServer.get_rendering_device()
-		if rd == null: _mean_pending = false; return
-		var fmt: RDTextureFormat = rd.texture_get_format(tex)
-		rd.texture_get_data_async(tex, 0, func(data: PackedByteArray): _got_mean.call_deferred(data, w, h, fmt.format)))
+	# bound methods, not lambdas (perf thread, 28 Nov): a readback still in flight at quit is answered by the GPU flush that runs
+	# while Godot closes the window, after the scene and the message queue are gone. A lambda ran anyway and its call_deferred
+	# locked the freed queue's mutex: the "quit unexpectedly" abort on every Mac quit (plans/perf/quit_crash). A bound method
+	# of a freed node is skipped.
+	RenderingServer.call_on_render_thread(_mean_request.bind(tex, w, h))
+
+func _mean_request(tex: RID, w: int, h: int) -> void:
+	## render thread: start the read back
+	var rd := RenderingServer.get_rendering_device()
+	if rd == null or not rd.texture_is_valid(tex): _mean_pending = false; return
+	var fmt: RDTextureFormat = rd.texture_get_format(tex)
+	rd.texture_get_data_async(tex, 0, _mean_arrived.bind(w, h, fmt.format))
+
+func _mean_arrived(data: PackedByteArray, w: int, h: int, f: int) -> void:
+	## render thread, when the GPU has the data: hand it to the main thread
+	_got_mean.call_deferred(data, w, h, f)
 
 func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 	_mean_pending = false

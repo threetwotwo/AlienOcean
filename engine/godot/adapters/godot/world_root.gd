@@ -215,7 +215,9 @@ func _init() -> void:
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	agx_fx = AgxEffect.new(); cortao_fx = CortaoEffect.new(); cortao_fx.enabled = true
 	var comp := Compositor.new(); waterline_fx = WaterlineEffect.new()
-	comp.compositor_effects = [cortao_fx, waterline_fx, agx_fx]; we.compositor = comp
+	god_fx = GodRaysEffect.new()
+	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex)
+	comp.compositor_effects = [cortao_fx, god_fx, waterline_fx, agx_fx]; we.compositor = comp
 	set_ao(ao_mode)
 	set_agx(tonemap == "unreal")
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG
@@ -225,6 +227,7 @@ func _init() -> void:
 	if OS.get_environment("AO_VIG") != "": vignette = float(OS.get_environment("AO_VIG"))
 	cam_attr = CameraAttributesPhysical.new(); cam_attr.auto_exposure_enabled = false
 	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = 400.0
+	no_dof(cam_attr)
 
 func set_bloom_style(style: String) -> void:
 	bloom_style = style
@@ -286,21 +289,64 @@ func attach_camera(cam: Camera3D) -> void:
 	var q := MeshInstance3D.new(); q.name = "UnderwaterView"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat
-	under_mat = qmat; qmat.set_shader_parameter("god_k", 1.0 if god_rays else 0.0)
+	under_mat = qmat; under_quad = q; qmat.set_shader_parameter("god_k", 1.0 if god_rays else 0.0)
 	SeaSurface.globals(); _sea_god()
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # a screen pass, not a solid: never in SDFGI / VoxelGI
 	q.extra_cull_margin = 16384.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.layers = 1 << 3   # layer 4: the eye's own quads (the sea floor map's captures skip it)
 	cam.add_child(q)
 	if motes and get_node_or_null("Motes") == null: add_child(Motes.new())   # marine snow around the eye (adapters/godot/motes.gd)
 
+var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
+var _eye_wave := 0.0
+var _sky_rev := 0
+var _sky_time := 0.0
+var _cube_eye := Vector3(1e9, 1e9, 1e9)
+var _sun_w := Vector3.UP
+## god rays at half size (adapters/godot/god_rays_effect.gd, perf thread 28 Nov); AO_GOD_HALF=0 = the old per-pixel march (A/B)
+static var god_half := OS.get_environment("AO_GOD_HALF") != "0"
+var god_fx: GodRaysEffect
+
 func _process(_dt: float) -> void:
 	if waterline_fx: waterline_fx.water_y = water.level
+	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
+	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
+	var vc := get_viewport().get_camera_3d() if get_viewport() else null
+	if vc:
+		var e := vc.global_position
+		RenderingServer.global_shader_parameter_set(&"sky_eye", e)
+		# the cubemap's own eye: moved (and so the cubemap rebuilt) only after 8 m of travel or 0.3 m of height; it only shapes the
+		# far sea under the horizon, which changes slowly with the eye
+		if Vector2(e.x - _cube_eye.x, e.z - _cube_eye.z).length() > 8.0 or absf(e.y - _cube_eye.y) > 0.3:
+			_cube_eye = e; sky_mat.set_shader_parameter("cube_eye", e)
+	## Skip the underwater view's full-screen pass where no pixel can be under the water (perf thread, 28 Nov, Gary: "cut pixels
+	## that do not need to be drawn"). The shader passes every pixel through unchanged when the eye is above the wave AND more
+	## than 2 Hs + 1 m over the still level (its per-pixel waterline band, look/underwater_view near_line), so hiding the quad
+	## there gives the same picture without one full-screen read and write per frame. The same test as the shader, 5 cm margin.
+	if under_quad:
+		var c := get_viewport().get_camera_3d() if get_viewport() else null
+		if c:
+			var cy := c.global_position.y
+			under_quad.visible = not (cy - water.level >= 2.0 * WaterlineEffect.hs + 1.05 and cy - _eye_wave >= water.level + 0.05)
 	## the god rays' start point moves on each frame only where TAA averages it (Unreal: StateFrameIndexMod8 under TSR);
 	## without TAA it holds still, or the shafts would boil. A temporal upscaler (FSR 2, MetalFX temporal) averages frames as TAA does.
 	if under_mat == null: return
 	var vp := get_viewport()
-	under_mat.set_shader_parameter("god_frame", float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0)
+	var f8 := float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
+	under_mat.set_shader_parameter("god_frame", f8)
 	_sea_god()
+	# the half-size god rays: the same eye the underwater view uses for an under-water pixel (over the wave below it, and just
+	# under the surface where the lens dips under while the eye is over the wave)
+	var half_on := god_half and god_rays and under_quad != null and under_quad.visible and vc != null
+	god_fx.active = half_on
+	RenderingServer.global_shader_parameter_set(&"god_half", 1.0 if half_on else 0.0)
+	if half_on:
+		var ce := vc.global_position - Vector3(0.0, _eye_wave, 0.0)
+		ce.y = minf(ce.y, water.level - 0.01)
+		god_fx.cam = ce; god_fx.water_y = water.level; god_fx.sun_w = _sun_w; god_fx.frame8 = f8
+		god_fx.caus_on = caustics.enabled and not caustics.per_pixel
+		god_fx.caus_tex = RenderingServer.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid())
+		var mp = under_mat.get_shader_parameter("max_path")
+		god_fx.max_path = float(mp) if mp != null else 400.0
 
 func _sea_god() -> void:
 	## the same god-ray switch and frame for the sea's underside, which adds the eye's water path itself (look/sea_under 0.4.0)
@@ -311,6 +357,7 @@ func _sea_god() -> void:
 
 func set_eye_wave(h: float) -> void:
 	## the wave's height over the still level at the eye (m): the under-water view treats the surface as there (GameRoot)
+	_eye_wave = h
 	if under_mat: under_mat.set_shader_parameter("eye_wave", h)
 	if under_mat: RenderingServer.global_shader_parameter_set(&"sea_eye_wave", h)
 
@@ -319,10 +366,19 @@ static func temporal(vp: Viewport) -> bool:
 	var m := vp.scaling_3d_mode
 	return vp.use_taa or (vp.scaling_3d_scale < 0.999 and (m == Viewport.SCALING_3D_MODE_FSR2 or m == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL))
 
+static func no_dof(attr: CameraAttributesPhysical) -> void:
+	## Deep focus, as f/22 was meant to give (perf thread, 28 Nov): Godot's physical camera turns its depth-of-field blur on by
+	## itself whenever the near focus limit lies past the near plane (scene/resources/camera_attributes.cpp _update_frustum).
+	## At f/22, focus 10 m and our 2 cm near plane that is always so: a bokeh pass ran every frame to blur only what sits
+	## within ~45 cm of the lens. Switched off on the server after every change that recomputes it (focal length, aperture,
+	## near/far), so the lens keeps its exposure and field of view and loses only the unwanted blur pass.
+	RenderingServer.camera_attributes_set_dof_blur(attr.get_rid(), false, 10.0, -1.0, false, 10.0, -1.0, 0.0)
+
 func set_fov(fov_deg: float) -> void:
 	## CameraAttributesPhysical owns the field of view: Godot takes the vertical FOV from a 24 mm sensor height (12 mm
 	## half), so the focal length for a vertical fov is 12 / tan(fov / 2). (Was 18: every shot was ~1.5x zoomed in.)
 	cam_attr.frustum_focal_length = 12.0 / tan(deg_to_rad(fov_deg) * 0.5)
+	no_dof(cam_attr)
 
 func make_surface(_size_m := 160.0) -> Node3D:
 	## the drawn sea (adapters/godot/sea_surface.gd, water surface thread): the Unreal lagoon's FFT sea on camera-centred
@@ -364,6 +420,7 @@ func apply(cam_y: float) -> Dictionary:
 	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
+	no_dof(cam_attr)
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	cam_attr.exposure_multiplier = pow(2.0, bias)
 	exposure = pow(2.0, bias) / (1.2 * pow(2.0, ev))  # buffer units per nit (Godot's normalisation)
@@ -467,6 +524,7 @@ func apply(cam_y: float) -> Dictionary:
 	if env.sdfgi_enabled and last.has("ev100") and absf(ev - float(last.ev100)) > SDFGI_RESET_STOPS:
 		env.sdfgi_enabled = false; _gi_reset = 2
 		if not RenderingServer.frame_post_draw.is_connected(_gi_reset_tick): RenderingServer.frame_post_draw.connect(_gi_reset_tick)
+	_sky_rev += 1; sky_mat.set_shader_parameter("sky_rev", float(_sky_rev % 1000))   # the light changed: rebuild the sky's cubemap (look/sky.gdshader sky_time)
 	last = {"key": key, "elev": body.elev, "total_lux": st.total, "sky_lux": st.skylux, "beam_h": beam_h,
 		"ev100": ev, "bias": bias, "under": under, "night_w": nw, "overcast": st.overcast, "beam_k": st.oc_beam_k, "oc_zenith": oc_zenith}
 	return last
@@ -505,9 +563,11 @@ static func declare_globals() -> void:
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
-		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
+		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
+		# god rays at half size (adapters/godot/god_rays_effect.gd): its texture and 1 = read it (look/god_rays.gdshaderinc god_rays_auto)
+		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0],
 		# stress-shot switch (look/hot_probe.gdshaderinc): paint pixels over this many exposed units (or non-finite) in their shader's tag colour; 0 = off
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:
@@ -535,6 +595,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_ku", _art_k((a + bbv) / 0.75))
 	rs.global_shader_parameter_set("water_rrs", op.rrs)   # the deep water's own colour (look/sea_top: Rrs x Ed where the floor fades)
 	rs.global_shader_parameter_set("water_sun_w", tr)
+	_sun_w = tr
 	rs.global_shader_parameter_set("water_es0", beam_h_lux * WaterOptics.FRESNEL_SUN)   # horizontal lux of the sun just under
 	rs.global_shader_parameter_set("water_ek0", sky_lux * WaterOptics.FRESNEL_SKY * sky_fill_k)      # horizontal lux of the sky just under
 	rs.global_shader_parameter_set("water_exposure", exposure)

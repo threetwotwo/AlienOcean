@@ -211,11 +211,13 @@ func step_now() -> void:
 func preroll(seconds: float, step := 1.0 / 30.0) -> void:
 	## run the sea (and its foam) for `seconds` at `step` before a shot, so the foam has its history (render thread)
 	if not ready_ok: return
-	RenderingServer.call_on_render_thread(func():
-		var n := int(seconds / step)
-		for i in n:
-			time_s = fmod(time_s + step, SeaSpectrum.T_REPEAT)
-			_run(time_s))
+	RenderingServer.call_on_render_thread(_preroll_rt.bind(seconds, step))   # a bound method: skipped if the sea is freed first
+
+func _preroll_rt(seconds: float, step: float) -> void:
+	var n := int(seconds / step)
+	for i in n:
+		time_s = fmod(time_s + step, SeaSpectrum.T_REPEAT)
+		_run(time_s)
 
 func _foam_prep(t: float) -> void:
 	## the foam step's constants for this run (before the compute list: buffers can't change inside one); dt = the wave

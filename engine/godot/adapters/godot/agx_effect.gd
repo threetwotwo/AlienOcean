@@ -49,6 +49,7 @@ var sun_dir := Vector3.UP
 var under := false
 
 var rd: RenderingDevice
+static var GPU_MARKS := OS.get_environment("AO_GPU_MARKS") == "1"   # GPU timestamp marks for the per-pass table (run_perf.sh DRIVER=vulkan sets it)
 var shader: RID
 var pipeline: RID
 var copy_shader: RID
@@ -186,6 +187,7 @@ static func _pack_mat(m: Projection, out: PackedFloat32Array) -> void:
 
 func _render_callback(_type: int, render_data: RenderData) -> void:
 	if rd == null or not pipeline.is_valid(): return
+	if GPU_MARKS: rd.capture_timestamp("AO AgX + bloom")   # its own row in the perf runner's per-pass GPU table (--gpu-profile)
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD
 	var rsd := render_data.get_render_scene_data()
 	if rsb == null: return

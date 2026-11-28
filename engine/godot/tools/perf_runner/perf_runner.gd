@@ -64,12 +64,18 @@ func _initialize() -> void:
 	# Pin the window: a window the OS or a person enlarges mid-run (seen 28 Nov: 960x540 -> 2704x1696 halfway through a
 	# benchmark) changes the pixel count and makes every later number meaningless. Each station also records its size.
 	# (only for an explicit --resolution window: the test level goes full screen by default, and a locked window can't)
-	if "--resolution" in OS.get_cmdline_args():
+	if _want_window():
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_RESIZE_DISABLED, true)
 	Engine.max_fps = 0
 	var main = load("res://scenes/test_level.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred(main)
+
+## a window was asked for: Godot strips its own flags (--windowed, --resolution) from OS.get_cmdline_args(), so the old test
+## never saw them and every windowed run quit at the full-screen guard. A window is asked for with the user arg --windowed
+## (run_perf.sh passes it for window profiles) or AO_WINDOWED=1, as the test level reads it.
+static func _want_window() -> bool:
+	return "--windowed" in OS.get_cmdline_user_args() or OS.get_environment("AO_WINDOWED") == "1"
 
 func _process(_delta: float) -> bool:
 	if _burn_ms > 0.0:
@@ -87,7 +93,7 @@ func _run(main) -> void:
 		elif c != lvl and c.has_method("set_open"): c.set_open(false); _hide_canvas(c)
 	# full-screen guard (Gary 28 Nov: no small windows): unless a window was asked for, wait up to 10 s for full screen at the
 	# screen's width, else quit at once so a small window never lingers on his screen and no number is taken from it
-	var want_window := "--resolution" in OS.get_cmdline_args() or "--windowed" in OS.get_cmdline_args()
+	var want_window := _want_window()
 	# planted fault "windowed": the check asks for twice the screen width, which no window can meet (macOS ignores a request
 	# to leave full screen, so a real small window can't be forced from inside)
 	var need_w: int = DisplayServer.screen_get_usable_rect().size.x * (2 if fault == "windowed" else 1)
@@ -122,6 +128,8 @@ func _run(main) -> void:
 		var r := await _station(st, true)
 		results.stations.append(r); by_name[st.name] = st
 		print("PERF %-24s mean %6.1f ms  p95 %6.1f  worst %6.1f  gpu %5.1f  tris %8d  draws %4d  white %.2f" % [st.name, r.mean_ms, r.p95_ms, r.worst_ms, r.gpu_ms, r.triangles, r.draw_calls, r.image.white_frac])
+		var pk: Array = r.gpu_passes.keys()
+		for j in mini(pk.size(), 12): print("PASS %-24s %-48s %6.2f ms" % [st.name, pk[j], r.gpu_passes[pk[j]]])
 		_save()
 	if do_toggles:
 		var skip: Array = cfg.get("skip_toggles", [])
@@ -147,6 +155,13 @@ func _run(main) -> void:
 					"cost_ms": (b.mean_ms - r.mean_ms) if was else (r.mean_ms - b.mean_ms),
 					"gpu_cost_ms": (b.gpu_ms - r.gpu_ms) if was else (r.gpu_ms - b.gpu_ms),
 					"base_p95_ms": b.p95_ms, "flipped_p95_ms": r.p95_ms, "flipped_worst_ms": r.worst_ms}
+				# per render step: what the switch costs in each (GPU timestamps, Vulkan runs only): + = it costs that much
+				var pd := {}
+				var pb := _mean_passes(bases); var pf := _mean_passes(flips)
+				for k in pb.keys() + pf.keys():
+					var dv: float = (pb.get(k, 0.0) - pf.get(k, 0.0)) if was else (pf.get(k, 0.0) - pb.get(k, 0.0))
+					if absf(dv) >= 0.05: pd[k] = snappedf(dv, 0.01)
+				row["pass_cost_ms"] = pd
 				results.toggles.append(row)
 				print("TOGGLE %-20s %-9s %s: %6.1f -> %6.1f ms (cost %+.1f ms, gpu %+.1f; base spread %.1f)" % [sn, t, "off" if was else "on", b.mean_ms, r.mean_ms, row.cost_ms, row.gpu_cost_ms, b.spread_ms])
 				_save()
@@ -176,6 +191,13 @@ static func _mean_rows(rows: Array) -> Dictionary:
 	m["spread_ms"] = hi - lo
 	return m
 
+## the mean per-pass GPU ms over several timed runs (empty without GPU timestamps)
+static func _mean_passes(rows: Array) -> Dictionary:
+	var m := {}
+	for r in rows:
+		for k in r.get("gpu_passes", {}): m[k] = m.get(k, 0.0) + float(r.gpu_passes[k]) / rows.size()
+	return m
+
 ## Go to a station, settle, time frames for `secs`, optionally save a screenshot. retp=false keeps the girl where she is
 ## (toggle runs at the same station) and only re-applies the camera angles.
 func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Dictionary:
@@ -194,6 +216,8 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 	var ms := PackedFloat32Array(); var gpu := 0.0; var cpu := 0.0
 	var phase := {}; var tick := 0.0
 	var vp := root.get_viewport_rid()
+	var passes := {}; var pass_frames := 0; var last_pf := -1
+	var rd := RenderingServer.get_rendering_device()
 	var prev := Time.get_ticks_usec()
 	t_end = prev + int(secs * 1e6)
 	while Time.get_ticks_usec() < t_end or ms.size() < 20:
@@ -204,6 +228,9 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 		gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 		cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp) + RenderingServer.get_frame_setup_time_cpu()
 		tick += float(lvl.game.stats.tick_ms)
+		if rd != null and rd.get_captured_timestamps_count() > 1 and rd.get_captured_timestamps_frame() != last_pf:
+			last_pf = rd.get_captured_timestamps_frame(); pass_frames += 1
+			_add_passes(rd, passes)
 		for k in lvl.game.stats.phase_ms: phase[k] = phase.get(k, 0.0) + float(lvl.game.stats.phase_ms[k])
 	var N := float(ms.size())
 	var s := ms.duplicate(); s.sort()
@@ -221,6 +248,14 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 		"resized": root.size != _size0,
 	}
 	for k in phase: r.phase_ms[k] = phase[k] / N
+	# per-pass GPU ms (Godot's own render timestamps; needs --gpu-profile, and a driver with GPU timestamps: Vulkan, which on a
+	# Mac is MoltenVK; Godot's native Metal driver returns zeros, so there this stays empty and gpu_ms reads 0)
+	r["gpu_passes"] = {}
+	r["gpu_pass_frames"] = pass_frames
+	if pass_frames > 0:
+		var keys := passes.keys()
+		keys.sort_custom(func(x, y): return passes[x] > passes[y])
+		for k in keys: r.gpu_passes[k] = snappedf(passes[k] / pass_frames, 0.001)
 	if shot:
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
@@ -237,6 +272,17 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 			root.get_texture().get_image().save_png(out.path_join("%s_f%d.png" % [st.name, k + 1]))
 		r.image = _image_numbers(img)
 	return r
+
+## One frame's captured render timestamps as ms per step (the gap to the next timestamp, as Godot's --gpu-profile print does;
+## "<" / ">" markers only bracket nested steps and are skipped). Summed into acc; "_total" = first to last timestamp.
+static func _add_passes(rd: RenderingDevice, acc: Dictionary) -> void:
+	var n := rd.get_captured_timestamps_count()
+	for i in n - 1:
+		var nm := rd.get_captured_timestamp_name(i)
+		if nm.begins_with("<") or nm.begins_with(">"): continue
+		var dt := float(rd.get_captured_timestamp_gpu_time(i + 1) - rd.get_captured_timestamp_gpu_time(i)) / 1e6   # Godot's GPU timestamps are in ns (its own profile print divides by 1e6)
+		acc[nm] = acc.get(nm, 0.0) + dt
+	acc["_total"] = acc.get("_total", 0.0) + float(rd.get_captured_timestamp_gpu_time(n - 1) - rd.get_captured_timestamp_gpu_time(0)) / 1e6
 
 ## The station's teleport: "tp" = one of the level's own teleports, or "pos" = [x, metres below the surface, z] (Godot x z),
 ## added to the level's teleport list once so the move goes through TestLevel.teleport like every other.
