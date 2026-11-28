@@ -3,7 +3,7 @@
 ## shadow map (PCSS with few taps: banded, noisy penumbrae), and half resolution upscaled by FSR 1, which is spatial (no
 ## anti-aliasing). This holds the fix: the soft-shadow filter at high or better on an 8192 map, and anti-aliasing behind the Retina
 ## half-resolution path (FSR 1 + Godot TAA, Gary's pick, or a temporal upscaler), with per-frame noise (god rays) moving only where frames are averaged.
-## Planted fault --fault: the old settings (filter low, FSR 1 without TAA); it must be caught.
+## IQ5: the tone curve Gary picked, Godot AgX with a tight soft glow (no veil, clarity kept).\n## Planted fault --fault: the old settings (filter low, FSR 1 without TAA, wide strong glow); it must be caught.
 ## Run: godot --headless --path . --script res://tests/test_image_quality.gd [-- --fault]
 extends SceneTree
 
@@ -34,5 +34,14 @@ func _initialize() -> void:
 	var t_fsr1 := WorldRoot.temporal(vp)
 	var iq4 := t_half and not t_fsr1
 	print("IQ4 god rays move per frame only under a temporal filter (%s, FSR 1 %s): %s" % [t_half, t_fsr1, "PASS" if iq4 else "FAIL"]); ok = ok and iq4
+	# IQ5 the tone curve Gary picked (28 Nov 14:40Z, Style choices "Medium"): Godot AgX by default, its glow tight (no wide
+	# levels 4-7: they veiled the whole frame, "too filtered"), on true highlights only (threshold >= 1.5), about half the old 0.3
+	var g: Dictionary = WorldRoot.SOFT_GLOW.duplicate()
+	if fault: g["glow_levels/5"] = 1.0; g["glow_intensity"] = 0.3; g["glow_hdr_threshold"] = 1.0
+	var wide := 0.0
+	for k in [4, 5, 6, 7]: wide += float(g["glow_levels/%d" % k])
+	var iq5 := WorldRoot.tonemap == "godot" and wide == 0.0 and float(g.glow_hdr_threshold) >= 1.5 and float(g.glow_intensity) <= 0.15
+	print("IQ5 default tone curve %s, glow wide levels %.1f, threshold %.2f, intensity %.2f: %s" % [WorldRoot.tonemap, wide,
+		g.glow_hdr_threshold, g.glow_intensity, "PASS" if iq5 else "FAIL"]); ok = ok and iq5
 	print("image quality: ", "PASS" if ok else "FAIL")
 	quit(0 if ok else 1)
