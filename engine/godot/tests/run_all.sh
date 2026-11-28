@@ -75,13 +75,14 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault noodle --only B81 >/dev/null 2>&1; then echo "M04 PLANTED FAULT noodle NOT CAUGHT"; rc=1; else echo "M04 planted fault noodle caught"; fi
 # J40 head fault: the eyes lose their limits (B63, fast look-around)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelimit --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelimit NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelimit caught"; fi
-# other tick rates and random monkey runs: reported, not yet gating (M04_STRICT=1 gates them)
+# other tick rates and random monkey runs: gating since 28 Nov (101/101 at 30 and 120 Hz; M04_STRICT=0 reports only).
+# The summary line is grepped: Godot's exit-time leak warnings come after it, so tail -1 showed those instead.
 for r in 30 120; do
-  "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r > "$OUT/m04_$r.txt" 2>&1 || { [ "${M04_STRICT:-0}" = 1 ] && rc=1; }
-  tail -1 "$OUT/m04_$r.txt"
+  "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r > "$OUT/m04_$r.txt" 2>&1 || { [ "${M04_STRICT:-1}" = 1 ] && rc=1; }
+  grep -E "^(FAIL|XPASS)|M04 body stress tick" "$OUT/m04_$r.txt" || { echo "M04 tick $r: no summary line (crash?)"; rc=1; }
 done
-"$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --monkey "${1:-4}" --monkey-secs 60 --only BM > "$OUT/m04_monkey.txt" 2>&1 || { [ "${M04_STRICT:-0}" = 1 ] && rc=1; }
-echo "monkey: $(tail -1 "$OUT/m04_monkey.txt")"
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --monkey "${1:-4}" --monkey-secs 60 --only BM > "$OUT/m04_monkey.txt" 2>&1 || { [ "${M04_STRICT:-1}" = 1 ] && rc=1; }
+echo "monkey: $(grep -E "^FAIL|M04 body stress tick" "$OUT/m04_monkey.txt" | tr '\n' ' ')"
 echo "== Test level T1 (stand-in floor when the lagoon assets are absent)"
 OUT="$OUT" bash tests/run_test_level.sh 600 | grep -vE "^PASS" || rc=1
 [ "${PIPESTATUS[0]}" = "0" ] || rc=1
@@ -95,5 +96,19 @@ tail -1 "$OUT/grass_jitter.txt"
 tail -1 "$OUT/grass_jitter_fault.txt" | cut -c1-60
 echo "== Blockout kit + blockout stress scene (30/60/120 Hz)"
 OUT="$OUT" bash tests/run_blockout.sh || rc=1
+echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
+for t in test_world_clock test_tide test_cell_streamer test_dress_cell; do
+  "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }
+  grep -E "^FAIL" "$OUT/$t.txt"; echo "$t: $(grep -cE "PASS" "$OUT/$t.txt") PASS lines"
+done
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_surfacing.gd -- --rate 60 > "$OUT/surfacing.txt" 2>&1 || { echo "FAIL surfacing (see $OUT/surfacing.txt)"; rc=1; }
+grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/surfacing.txt") PASS"
+# the module suites with their own scripts: RUN_ALL_MODULES=1 adds them (~25 min). Off by default until their cloud-CPU timing
+# checks (schools S10, game root G10 at 120 fps) stop gating: on 28 Nov they failed by 2-3 % on a shared cloud CPU.
+if [ "${RUN_ALL_MODULES:-0}" = 1 ]; then
+  echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
+  echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
+  echo "== M32 game root"; OUT="$OUT" bash tests/run_game_root.sh 1 60 > "$OUT/game_root.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/game_root.txt"
+fi
 echo "== result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc

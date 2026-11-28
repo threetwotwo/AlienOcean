@@ -65,7 +65,7 @@ func _setup():
 				rock_tops.append([f, bb])
 	wr = WorldRoot.new(); wr.hours = 11.0
 	world.add_child(wr)
-	world.add_child(wr.make_surface())
+	if OS.get_environment("SCHOOL_SEA_OFF") != "1": world.add_child(wr.make_surface())   # SCHOOL_SEA_OFF=1: no sea top (the straight view, checks)
 	cam = Camera3D.new(); world.add_child(cam); cam.current = true
 	wr.attach_camera(cam)
 	for r in rock_tops: print("ROCK ", r[0], " ", r[1])
@@ -122,6 +122,15 @@ func _setup():
 				var wy: float = wr.water.water_y.call(c.x, c.z, 0.0)
 				return [Vector3(c.x - 6.0, wy + 1.6, c.z + 6.0), c]
 			dur = 4.0
+		"low":
+			var s6 := _school("trevally", 0, 5, home + Vector3(0.0, 0.8, 0.0), true, {})
+			# Gary's low view (28 Nov 20:56): the lens just over the water, the school a few metres off under the surface
+			path = func(tt: float) -> Vector3: return home + Vector3(-30.0, 0.0, 0.0)
+			cam_path = func(tt: float) -> Array:
+				var c: Vector3 = s6.sim.metrics().centre_m
+				var wy: float = wr.water.water_y.call(c.x, c.z, 0.0)
+				return [Vector3(c.x - 2.2, wy + 0.6, c.z + 2.2), c + Vector3(0.6, 0.0, -0.6)]
+			dur = float(OS.get_environment("SCHOOL_DUR")) if OS.get_environment("SCHOOL_DUR") != "" else 2.0
 		"circle":
 			var s3 := _school("trevally", 0, 4, home + Vector3(0.0, 0.8, 0.0), true, {"back_colour": Color(0.16, 0.26, 0.30), "flank_colour": Color(0.80, 0.84, 0.86)})
 			# she drifts in slowly and hovers: curious trevally circle her (Thalassa calm-diver behaviour)

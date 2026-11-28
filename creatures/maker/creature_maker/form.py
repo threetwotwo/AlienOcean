@@ -43,6 +43,9 @@ RING_HOLD = 7.0              # DEFAULT (deg): a head whose skin ring lies furthe
 SWELL_SLOPE = 0.75           # DEFAULT: where the swelling stands high (the brow of a high eye) it runs out further, no steeper than this
                              # (rise over run), as far as the scans' band lets the skin ring fill (RING_HOLD) and never past SWELL_MAX
 SWELL_MAX = 3.0              # DEFAULT (x eye radius): HP-HEAD-ORBIT-1 read the scan skin profile to 2.0 R; the ring ends at 2.4
+SWELL_FILLET = 0.1           # DEFAULT (x eye radius): the skin turns from the eye's plane onto the swelling's run-out within about this far
+                             # of the rim (the plane's slope is kept at the rim itself: no crease there). A tenth of the radius is half
+                             # a cell of the eye patch's first ring; the brow it can still raise is under 0.03 eye radii (check EA3)
 HOLD_REACH = 2 * RING_R[1]   # DEFAULT (x eye radius): that turn is whole out to the ring's outer edge and has run out at twice that
 HOLD_K = (0.5, 1.5)          # DEFAULT: the turn narrows or widens a section to no less than half, no more than half again (and never past the half-width)
 ORBIT_SWELL = 1.0            # DEFAULT: half-length of the dorsal outline's swell over an eye that stands above it, x the eye's radius + margin:
@@ -683,9 +686,14 @@ class Form:
         if O['D'] is not None:
             f = (np.arctan2(dy, dx) % (2 * np.pi)) / (2 * np.pi) * self._RIM_N; i = np.minimum(f.astype(int), self._RIM_N - 1); f = f - i
             L = O['L'][i] * (1 - f) + O['L'][i + 1] * f; s_ = np.clip((1 + L - rho) / L, 0, 1); n = O['n']
-            # the skin leaves the eye's plane at the rim with the plane's own slope (no crease at the rim) and has joined
-            # the loft at the end of the spoke's run
-            z = z + s_ * s_ * (3 - 2 * s_) * (O['zd'] - (n[0] * dx + n[1] * dy) / n[2] - z)
+            # the skin leaves the eye's plane at the rim with the plane's own slope (no crease at the rim), turns within
+            # SWELL_FILLET onto a run-out from the rim's own height and has joined the loft at the end of the spoke's run, so
+            # it stands nowhere higher than at the rim. (The plane carried over the whole run stood higher than the rim
+            # wherever the head falls away from the plane faster than the plane itself: above and in front of a high eye
+            # on a round head, a brow bump over each orbit seen from the front, up to 0.33 eye radii against 0.27 at
+            # the rim on the trevally)
+            Dr = O['D'][i] * (1 - f) + O['D'][i + 1] * f; sm = s_ * s_ * (3 - 2 * s_)
+            z = z + sm * Dr + s_ ** (L / SWELL_FILLET) * sm * (O['zd'] - (n[0] * dx + n[1] * dy) / n[2] - z - Dr)
         # the swelling is skull and the skin over it: it ends at the upper jaw (above the maxilla, record mouth.maxilla_h over
         # the mouth line), or the lips and the mouth cavity under them part company (porcupinefish: an eye that reaches the snout)
         ys, _ = self._seam_y(xm); xr = self._seam[-1, 0]
