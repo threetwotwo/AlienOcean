@@ -186,7 +186,10 @@ func _init_rd() -> void:
 	_run.call(time_s)
 	_publish.call_deferred()
 
+static var _published: Object = null   # the sea whose maps the globals hold now
+
 func _publish() -> void:
+	_published = self
 	RenderingServer.global_shader_parameter_set("sea_disp", disp_tex)
 	RenderingServer.global_shader_parameter_set("sea_deriv", deriv_tex)
 	RenderingServer.global_shader_parameter_set("sea_on", 1.0)
@@ -353,5 +356,15 @@ func read_layer(which: String, layer: int) -> PackedFloat32Array:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and rd:
+		# the sea's maps leave the materials first: a global still pointing at a freed texture makes every material that reads
+		# it fail to rebuild its uniform set at quit ("Texture (binding N) is not a valid texture", "us is null"; Metal check 28 Nov)
+		# (only while they are still ours: a sea made to replace this one keeps its own)
+		var rs := RenderingServer
+		if _published == self:
+			_published = null
+			rs.global_shader_parameter_set("sea_on", 0.0)
+			rs.global_shader_parameter_set("sea_disp", PlaceholderTexture2DArray.new())
+			rs.global_shader_parameter_set("sea_deriv", PlaceholderTexture2DArray.new())
+			rs.global_shader_parameter_set("sea_foam", PlaceholderTexture2D.new())
 		for r in _rids:
 			if r.is_valid(): rd.free_rid(r)
