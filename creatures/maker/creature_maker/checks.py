@@ -52,6 +52,8 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
   EX12 the gill passages read as shade: their base colour carries the open mouth's visibility (no bright-red sliver under an unshadowed light)
   EX13 the fin material carries its translucency (material extras alien_ocean.backlight: share, rgb, both faces), so a fin's shaded
        side does not go black in an engine that ignores KHR transmission (r12: mirrored pelvics read one dark, one pale)
+  EX14 the mouth's lining takes no direct light (material extras alien_ocean.lighting: direct false, specular 0): lit by an engine's
+       lamps through the head, the closed lips' gap showed one dark or pink block per face of the throat's far wall (r14 front)
   EX7 LOD chain by the Unreal-era intake rule (creature_meter K2 + export round trip X4): each level 2.5-6 x fewer triangles, switch distances stated
 """
 import json, os, sys, math, copy, hashlib, subprocess
@@ -922,8 +924,9 @@ def ex_checks(out, st):
         js, _ = read(gp)
         sw = next((n['extras']['alien_ocean']['swim'] for n in js.get('nodes', []) if n.get('name') == 'rig' and 'alien_ocean' in n.get('extras', {})), None)
         fx = next((m.get('extras', {}).get('alien_ocean', {}).get('backlight') for m in js.get('materials', []) if m.get('name') == 'fins'), None)
+        lx = next((m.get('extras', {}).get('alien_ocean', {}).get('lighting') for m in js.get('materials', []) if m.get('name') == 'interior'), None)
     else:
-        sw = st.get('swim_extras'); fx = st.get('fin_backlight')
+        sw = st.get('swim_extras'); fx = st.get('fin_backlight'); lx = st.get('lining_lighting')
     R['EX8_eye_shell_tris'] = st.get('eye_shell_tris'); R['EX8_eye_patch_tris'] = st.get('eye_patch_tris')
     R['EX8_pass'] = st.get('eye_shell_tris') is not None and 0 < st['eye_shell_tris'] <= EYE_SHELL_TRIS_MAX
     need = ('wave', 'beat_law', 'clips')
@@ -932,6 +935,8 @@ def ex_checks(out, st):
     R['EX13_fin_backlight'] = fx
     R['EX13_pass'] = bool(fx) and FIN_BACKLIGHT_RANGE[0] <= fx.get('share', -1) <= FIN_BACKLIGHT_RANGE[1] and len(fx.get('rgb') or []) == 3 \
         and all(0 < c < 1 for c in fx['rgb']) and fx.get('cull') == 'disabled'
+    R['EX14_lining_lighting'] = lx
+    R['EX14_pass'] = bool(lx) and lx.get('direct') is False and lx.get('specular', 1) == 0
     # EX7 the LOD chain follows the Unreal-era intake rule (creature_meter K2) and export round trip X4: each level 2.5-6 x fewer
     # triangles than the one before, every level built within 20 % of its count (fin and eye floors), switch distances stated (rising)
     ch = (st.get('lod_chain') or {}).get('levels') or []
@@ -1143,9 +1148,11 @@ def planted(C0, V0, VN0, form, rec):
                 collision=dict(hulls=5, coverage=1.0, hull_over_form_volume=1.2), eye_shell_tris=252,
                 lod_chain=dict(levels=[dict(lod=0, tris=8000, from_m=0.0), dict(lod=1, tris=2000, from_m=5.0, tris_built=1950), dict(lod=2, tris=500, from_m=10.0, tris_built=490)]),
                 swim_extras=dict(wave=dict(amplitude_envelope_BL=[[0, 0.02, 0.0]], lam_BL=1.0, envelopes_by_speed=[{}, {}]), beat_law={}, clips={}),
-                fin_backlight=dict(share=0.45, rgb=[0.3, 0.28, 0.2], cull='disabled'))
+                fin_backlight=dict(share=0.45, rgb=[0.3, 0.28, 0.2], cull='disabled'), lining_lighting=dict(direct=False, specular=0.0))
     ex = lambda **kw: ex_checks('/nonexistent', {**good, **kw})
-    PL['EX planted baseline passes'] = all(ex()[k] for k in ('EX1_pass', 'EX2_pass', 'EX3_pass', 'EX4_pass', 'EX5_pass', 'EX6_pass', 'EX7_pass', 'EX8_pass', 'EX13_pass'))
+    PL['EX planted baseline passes'] = all(ex()[k] for k in ('EX1_pass', 'EX2_pass', 'EX3_pass', 'EX4_pass', 'EX5_pass', 'EX6_pass', 'EX7_pass', 'EX8_pass', 'EX13_pass', 'EX14_pass'))
+    PL['EX14 (mouth lining lit by the lamps through the head: blocks along the closed slit)'] = not ex(lining_lighting=None)['EX14_pass']
+    PL['EX14 (mouth lining reflecting the sky inside the head)'] = not ex(lining_lighting=dict(direct=False, specular=0.5))['EX14_pass']
     PL['EX13 (fin material without translucency: its shaded side goes black)'] = not ex(fin_backlight=None)['EX13_pass']
     PL['EX13 (fins culled on their back face)'] = not ex(fin_backlight=dict(share=0.45, rgb=[0.3, 0.28, 0.2], cull='back'))['EX13_pass']
     PL['EX8 (the old eye shells: two 24 x 5 domes an eye, 864 triangles)'] = not ex(eye_shell_tris=864)['EX8_pass']
