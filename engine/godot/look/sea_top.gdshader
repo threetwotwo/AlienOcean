@@ -1,4 +1,4 @@
-// Sea seen from above 0.11.3 (0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.11.4 (0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -203,17 +203,21 @@ void fragment() {
 		else {
 			// 0.10.0: deterministic steps (no per-frame jitter: TAA can't resolve it on a surface without motion vectors);
 			// hits only on what is under the water (sea_march 0.3.0), within the local wave height of this point's level
-			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
 			// 0.11.1 (fish school thread's find, 28 Nov: fish under the lens vanished): looking down from close, the bent ray
-			// is steeper than the straight one and its landing falls below the screen's edge; with nothing found the static
-			// floor stood in, which holds no fish, no girl, nothing that moves. Then the ray is asked again with less bend
-			// (half, then the straight view, which always lands on the screen): near things lose a little wobble, never vanish
-			for (int rk = 0; rk < 2 && th <= 0.0 && occ.z <= 0.0; rk++) {
-				vec3 Tk = normalize(mix(-V, T, rk == 0 ? 0.5 : 0.0));
-				float tk = clamp((max(Hg, h) + 1.0) / max(-Tk.z, 0.05), 1.0, 40.0);
-				th = sea_march(wi, Tk, tk, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
-				float kz = max(-Tk.z, 0.05) / max(-T.z, 0.05);   // as a distance along T to the same depth (the code below follows T)
-				th *= kz; occ.z *= kz;
+			// is steeper than the straight one and its landing falls below the screen's edge, where the screen holds nothing.
+			// 0.11.4 (look thread 28 Nov: her body under the surface in stacked bands in the low view): 0.11.1 asked again with
+			// two fixed lesser bends (half, then none), so neighbouring pixels cut her into bands, each at another offset, and
+			// easing the bend toward the edge instead drew the sand out into streaks (from a low view nearly every floor ray
+			// lands far below the screen). Now one fallback, the straight view, and only for what the static floor can't
+			// show: a hit on something standing clear of the floor (her, a fish). The floor itself keeps the static floor
+			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
+			if (th <= 0.0 && occ.z <= 0.0) {
+				vec2 uv0 = uvh;
+				float tk = clamp((max(Hg, h) + 1.0) / max(V.z, 0.05), 1.0, 40.0);
+				float t0 = sea_march(wi, -V, tk, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
+				vec3 p0 = wi - V * t0;
+				if (t0 > 0.0 && p0.z - floor_top(p0.xy) > 0.08) th = t0 * max(V.z, 0.05) / max(-T.z, 0.05);   // as a distance along T to the same depth
+				else { th = 0.0; uvh = uv0; occ = vec3(0.0); }
 			}
 		}
 	}
