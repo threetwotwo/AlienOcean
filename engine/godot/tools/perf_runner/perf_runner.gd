@@ -155,6 +155,13 @@ func _run(main) -> void:
 					"cost_ms": (b.mean_ms - r.mean_ms) if was else (r.mean_ms - b.mean_ms),
 					"gpu_cost_ms": (b.gpu_ms - r.gpu_ms) if was else (r.gpu_ms - b.gpu_ms),
 					"base_p95_ms": b.p95_ms, "flipped_p95_ms": r.p95_ms, "flipped_worst_ms": r.worst_ms}
+				# per render step: what the switch costs in each (GPU timestamps, Vulkan runs only): + = it costs that much
+				var pd := {}
+				var pb := _mean_passes(bases); var pf := _mean_passes(flips)
+				for k in pb.keys() + pf.keys():
+					var dv: float = (pb.get(k, 0.0) - pf.get(k, 0.0)) if was else (pf.get(k, 0.0) - pb.get(k, 0.0))
+					if absf(dv) >= 0.05: pd[k] = snappedf(dv, 0.01)
+				row["pass_cost_ms"] = pd
 				results.toggles.append(row)
 				print("TOGGLE %-20s %-9s %s: %6.1f -> %6.1f ms (cost %+.1f ms, gpu %+.1f; base spread %.1f)" % [sn, t, "off" if was else "on", b.mean_ms, r.mean_ms, row.cost_ms, row.gpu_cost_ms, b.spread_ms])
 				_save()
@@ -182,6 +189,13 @@ static func _mean_rows(rows: Array) -> Dictionary:
 		for k in m: m[k] += float(r[k]) / rows.size()
 		lo = minf(lo, r.mean_ms); hi = maxf(hi, r.mean_ms)
 	m["spread_ms"] = hi - lo
+	return m
+
+## the mean per-pass GPU ms over several timed runs (empty without GPU timestamps)
+static func _mean_passes(rows: Array) -> Dictionary:
+	var m := {}
+	for r in rows:
+		for k in r.get("gpu_passes", {}): m[k] = m.get(k, 0.0) + float(r.gpu_passes[k]) / rows.size()
 	return m
 
 ## Go to a station, settle, time frames for `secs`, optionally save a screenshot. retp=false keeps the girl where she is

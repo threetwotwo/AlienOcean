@@ -60,6 +60,13 @@ def md(runs, budget):
                 off = t["flipped_mean_ms"] if t["default_on"] else t["base_mean_ms"]
                 L.append(f"| {t['station']} | {t['toggle']} | {'on' if t['default_on'] else 'off'} | {on:.1f} | {off:.1f} | {t['cost_ms']:+.1f} |")
             L.append("")
+            pc = [t for t in r["toggles"] if t.get("pass_cost_ms")]
+            if pc:
+                L += [f"## Where each switch's cost lands, GPU ms per render step at {label(r)} (+ = it costs that much)", ""]
+                for t in sorted(pc, key=lambda t: -t.get("pass_cost_ms", {}).get("_total", 0.0)):
+                    parts = sorted(t["pass_cost_ms"].items(), key=lambda kv: -abs(kv[1]))
+                    L.append(f"- {t['station']} / {t['toggle']}: " + ", ".join(f"{k} {v:+.2f}" for k, v in parts[:8]))
+                L.append("")
         moved = [s["name"] for s in r["stations"] if s.get("resized")]
         if moved:
             L += ["WINDOW RESIZED during the run (numbers not comparable) at: " + ", ".join(moved), ""]

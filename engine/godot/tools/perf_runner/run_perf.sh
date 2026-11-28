@@ -29,5 +29,5 @@ for p in ${PROFILES:-fullscreen}; do
   if grep -q "SCRIPT ERROR" "$OUT/$p/godot.log"; then echo "SCRIPT ERRORS in $OUT/$p/godot.log"; grep -A3 "SCRIPT ERROR" "$OUT/$p/godot.log" | head -20; fi
   [ -f "$OUT/$p/results.json" ] && dirs+=("$OUT/$p")
 done
-python3 "$(dirname "$0")/summarize.py" "${dirs[@]}" --out "$OUT" > /dev/null && echo "summary: $OUT/summary.md  page: $OUT/report.html"
+python3 tools/perf_runner/summarize.py "${dirs[@]}" --out "$OUT" > /dev/null && echo "summary: $OUT/summary.md  page: $OUT/report.html"
 echo "$OUT"
