@@ -74,7 +74,11 @@ def tissue(C, nv):
     for rows in C['openings'].get('gill_rows', []):
         n = len(rows) - 1
         for r, row in enumerate(rows):
-            for v in row: t[v] = max(t[v], (r / max(n, 1)) ** 1.5)
+            # Structure rule: the filaments hang in the passage between its two ends; the hole's own rim in the pharynx wall is
+            # the wall's lining (gill rakers, mucosa). Red run right out to that rim made the rim's edge-on faces, seen straight
+            # down the open mouth and lit by the mouth's light, a hard red sliver on the passage opening (export r11)
+            s_ = r / max(n, 1); t_ = (4 * s_ * (1 - s_)) ** 1.5 if s_ > 0.5 else s_ ** 1.5 / 0.5 ** 1.5
+            for v in row: t[v] = max(t[v], t_)
     skin = set(v for f, tg in zip(C['faces'], C['ftag']) if tg not in INNER for v in f)
     for v in skin: t[v] = 0.0                                       # the lip roll and the slit lip are skin-side: lining colour
     return t
