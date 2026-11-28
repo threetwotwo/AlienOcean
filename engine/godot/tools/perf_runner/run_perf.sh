@@ -5,8 +5,10 @@
 #   driver has no GPU timestamps, so only Vulkan gives gpu_ms and the per-pass table (gpu_passes). Default: the project's driver.
 #   PROFILES="fullscreen" (default) | "window" | "WxH"     GODOT=/path/to/Godot (default: ../Godot_4.7 beside the repo, then /Applications)
 # Output: <repo>/playtest_reports/perf/<UTC stamp>/ (results.json per profile, PNGs, summary.md, report.html). Prints the folder.
+#   Launch: through godot_open.sh (open -W -n -a Godot.app on the Mac), so the window opens full screen at once, never small.
 set -u
 cd "$(dirname "$0")/../.."                       # engine/godot
+. tools/perf_runner/godot_open.sh
 REPO="$(cd ../.. && pwd)"
 G=${GODOT:-}
 [ -z "$G" ] && [ -x "$REPO/../Godot_4.7/Godot.app/Contents/MacOS/Godot" ] && G="$REPO/../Godot_4.7/Godot.app/Contents/MacOS/Godot"
@@ -14,7 +16,7 @@ G=${GODOT:-}
 [ -z "$G" ] && { echo "Godot not found: set GODOT"; exit 2; }
 STAMP=$(date -u +%Y-%m-%dT%H-%M-%SZ)
 OUT=${OUT:-$REPO/playtest_reports/perf/$STAMP}
-mkdir -p "$OUT"
+mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"   # absolute: the launched Godot starts in /
 dirs=(); bad=0
 for p in ${PROFILES:-fullscreen}; do
   case $p in
@@ -22,14 +24,19 @@ for p in ${PROFILES:-fullscreen}; do
     fullscreen) flags=(--fullscreen) ;;
     *) flags=(--windowed --resolution "$p") ;;
   esac
-  [ -n "${DRIVER:-}" ] && { flags+=(--rendering-driver "$DRIVER" --gpu-profile); export AO_GPU_MARKS=1; }
+  envs=(); [ -n "${DRIVER:-}" ] && { flags+=(--rendering-driver "$DRIVER" --gpu-profile); envs+=(AO_GPU_MARKS=1); }
+  for v in AO_SEA_PROF MTL_SHADER_VALIDATION MTL_DEBUG_LAYER; do [ -n "${!v:-}" ] && envs+=("$v=${!v}"); done   # open passes no env by itself
   mkdir -p "$OUT/$p"
-  "$G" --path . ${flags[@]+"${flags[@]}"} --script res://tools/perf_runner/perf_runner.gd -- --out "$OUT/$p" --label "$p" $([ "$p" != fullscreen ] && echo --windowed) "$@" > "$OUT/$p/godot.log" 2>&1
+  GODOT="$G" ao_godot_open "$OUT/$p/godot.log" ${envs[@]+"${envs[@]}"} -- --path "$PWD" ${flags[@]+"${flags[@]}"} --script res://tools/perf_runner/perf_runner.gd -- --out "$OUT/$p" --label "$p" $([ "$p" != fullscreen ] && echo --windowed) "$@"
   echo "== $p: exit $?"; grep -E "^(PERF|TOGGLE)" "$OUT/$p/godot.log" | cut -c1-150
   if grep -q "SCRIPT ERROR" "$OUT/$p/godot.log"; then echo "SCRIPT ERRORS in $OUT/$p/godot.log"; grep -A3 "SCRIPT ERROR" "$OUT/$p/godot.log" | head -20; fi
   # a Metal GPU hang ("timeout waiting for fence") makes every later frame a flat ~7 ms: the whole profile is invalid
   if grep -q "timeout waiting for fence" "$OUT/$p/godot.log"; then
     echo "INVALID $p: GPU hang (timeout waiting for fence) in godot.log; numbers not kept"; touch "$OUT/$p/INVALID_gpu_hang"; bad=1; continue
+  fi
+  # a GPU that stops drawing without a fence line leaves stations or toggle sides at ~7 ms (the CPU loop alone): invalid too
+  if [ -f "$OUT/$p/results.json" ] && ! python3 tools/perf_runner/frozen_check.py "$OUT/$p/results.json" > "$OUT/$p/frozen_check.txt"; then
+    echo "INVALID $p: frozen GPU frames; numbers not kept"; head -5 "$OUT/$p/frozen_check.txt"; touch "$OUT/$p/INVALID_frozen"; bad=1; continue
   fi
   if [ -f "$OUT/$p/results.json" ]; then dirs+=("$OUT/$p"); else bad=1; fi
 done

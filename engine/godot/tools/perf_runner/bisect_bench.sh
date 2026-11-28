@@ -6,17 +6,19 @@
 # the branch it started on. Output: playtest_reports/bisect_<utc>/<commit>.log and summary.txt.
 set -u
 # run from a copy: checking out an older commit removes or changes this file under a running bash
-if [ -z "${BISECT_COPY:-}" ]; then cp "$0" /tmp/ao_bisect_bench.sh; BISECT_COPY=1 exec bash /tmp/ao_bisect_bench.sh "$@"; fi
+# (the launcher too: older commits don't have godot_open.sh, which opens the bench full screen through LaunchServices)
+if [ -z "${BISECT_COPY:-}" ]; then cp "$0" /tmp/ao_bisect_bench.sh; cp "$(dirname "$0")/godot_open.sh" /tmp/ao_godot_open.sh; BISECT_COPY=1 exec bash /tmp/ao_bisect_bench.sh "$@"; fi
+. /tmp/ao_godot_open.sh
 cd "$(git rev-parse --show-toplevel)"
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "tree not clean: commit or stash first"; exit 1; fi
-GODOT="../Godot_4.7/Godot.app/Contents/MacOS/Godot"
+[ -n "${GODOT:-}" ] || GODOT="$(cd .. && pwd)/Godot_4.7/Godot.app/Contents/MacOS/Godot"
 [ -x "$GODOT" ] || GODOT="/Applications/Godot.app/Contents/MacOS/Godot"
 START=$(git rev-parse --abbrev-ref HEAD); [ "$START" = "HEAD" ] && START=$(git rev-parse HEAD)
-OUT="playtest_reports/bisect_$(date -u +%Y%m%dT%H%M%SZ)"; mkdir -p "$OUT"
+OUT="$PWD/playtest_reports/bisect_$(date -u +%Y%m%dT%H%M%SZ)"; mkdir -p "$OUT"
 for c in "$@"; do
   git checkout -q --detach "$c" || { echo "$c: checkout failed" | tee -a "$OUT/summary.txt"; continue; }
   "$GODOT" --headless --path engine/godot --import > "$OUT/$c.import.log" 2>&1
-  for run in 1 2; do AO_BENCH=1 "$GODOT" --path engine/godot res://scenes/test_level.tscn > "$OUT/$c.$run.log" 2>&1; done
+  for run in 1 2; do ao_godot_open "$OUT/$c.$run.log" AO_BENCH=1 -- --path "$PWD/engine/godot" res://scenes/test_level.tscn; done
   cp "$OUT/$c.2.log" "$OUT/$c.log"
   # the kept run is invalid on a Metal GPU hang (fence line) or when the bench flagged it (frozen 7.2 ms rows, flat rows)
   flag=""; grep -q "timeout waiting for fence" "$OUT/$c.log" && flag=" INVALID: GPU hang (timeout waiting for fence)"

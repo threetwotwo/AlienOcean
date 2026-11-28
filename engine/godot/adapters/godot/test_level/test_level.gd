@@ -161,8 +161,8 @@ func get_toggle(n: String) -> bool:
 		"sdfgi": return wr.sdfgi_wanted
 		"god_rays": return wr.god_rays
 		"caustics": return wr.caustics.enabled
-		"agx": return wr.agx_fx.enabled
-		"bloom": return wr.bloom > 0.0
+		"agx": return wr.ported_curve()
+		"bloom": return wr.glow_on()
 		"taa": return get_viewport().use_taa
 		"ssao": return wr.env.ssao_enabled
 		"cortao": return wr.ao_mode == "cortao"
@@ -190,9 +190,7 @@ func set_toggle(n: String, on: bool) -> void:
 		"god_rays": wr.god_rays = on
 		"caustics": wr.caustics.enabled = on
 		"agx": wr.set_agx(on)
-		"bloom":   # the key frame's veiling glare in the AgX pass (bloom thread 28 Nov)
-			if on: wr.set_bloom_style(wr.bloom_style)
-			else: wr.bloom = 0.0
+		"bloom": wr.set_glow(on)   # the highlight halo: Godot's soft glow, or the key frame glare under the ported AgX ("agx" on)
 		"taa": get_viewport().use_taa = on
 		"ssao", "cortao", "gtao", "vbao": _set_ao_toggle(wr, n, on)
 		"ssil": wr.env.ssil_enabled = on

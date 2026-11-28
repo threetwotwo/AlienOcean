@@ -127,6 +127,13 @@ var head_yaw_spring_w = BM.CritSpring1D.new(0.0)     # (head upgrade FIX) the wa
 var head_pitch_spring_w = BM.CritSpring1D.new(0.0)
 
 var swim_pose = null
+# (reflex) limb reflexes under the brain (core/m04_body/limb_reflex.gd); off when thalassa_exact
+const LimbReflex := preload("res://core/m04_body/limb_reflex.gd")
+var reflexes := true              # tests may switch them off
+var reflex = null                 # the LimbReflex, built on first use
+var toe_clear := {"L": 0.0, "R": 0.0}     # m the swing floor is raised over a lip ahead (shore_leg, reflex toe clearance)
+var toe_caught := {"L": false, "R": false}     # a swinging toe in rock this step (the stumble)
+var reflex_out := {}              # what each hand and foot reflex is doing (also brain_out.reflex): kind, phase, weight, contact
 var left_wrist_light_pos := Vector3(0, -6.5, 16.5)
 var left_wrist_light_dir := Vector3(0, 0, -1)
 
@@ -302,7 +309,9 @@ func solve_noclip_leg(hip: Vector3, raw_ankle: Vector3, side: float, pd: Vector3
 				for _r in 2:
 					var out := Vector3.ZERO
 					var fm: Transform3D = solved.finMat
-					for tip in [solved.ik.eff + solved.finDir * 0.16, fm * Vector3(0, -0.03, -0.05)]:     # toe tip, heel
+					# (swim mix BEGIN/END: the toe corners too; the fin whip points the foot further and a corner of the plate
+					# crossed the slab's edge between the centre ray and the heel's, stress B42 at 30 Hz)
+					for tip in [solved.ik.eff + solved.finDir * 0.16, fm * Vector3(0, -0.03, -0.05), fm * Vector3(0.028, 0.142, -0.046), fm * Vector3(-0.028, 0.142, -0.046)]:     # toe tip, heel, toe corners
 						var th: Dictionary = surf.ray.call(solved.ik.eff, tip)
 						if not th.is_empty():
 							var o: Vector3 = th.normal * ((tip - th.position).dot(-th.normal) + 0.02)
@@ -420,6 +429,7 @@ func update_swim(dt: float, s, _input, total_time: float, env: Dictionary, sense
 		# ran once with the last step's dt, so its springs (follow-through, soft arms) saw 1/n of the time and read the
 		# shoulder's acceleration n^2 too hard: at 20 fps the forearms whipped (elbow up to 79 deg off the 120 Hz run).
 		# They sub-step inside, so the whole frame goes in.
+		pose = _reflex_step(pose, clampf(frame_dt, 0.0, 0.25), s, env, false)     # (reflex)
 		pose = _skeleton(pose, dt if skel_dt_fault else clampf(frame_dt, 0.0, 0.25), s, env)
 		_breath_hooks(pose, s)     # (breath master clock)
 	return pose
@@ -452,6 +462,7 @@ func _update_act(dt: float, s, total_time: float, env: Dictionary, sense) -> Dic
 	_rest.rig = null
 	_ride.rig = null
 	_hold_w = clampf(pose.get("holdW", 0.0), 0.0, 1.0)
+	pose = _reflex_step(pose, clampf(dt, 0.0, 0.25), s, env, true)     # (reflex) suppressed: any reflex lets go
 	pose = _skeleton(pose, clampf(dt, 0.0, 0.25), s, env)     # (skeleton dt FIX) the whole frame
 	_hold_w = 0.0
 	return pose
@@ -1573,7 +1584,22 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 		# bends at once as far as the ground needs (the toes never go into it), relaxes smoothly
 		var k := 1.0 - exp(-dt / 0.06)
 		toe_bend[side] = maxf(want_b, lerpf(toe_bend[side], want_b, k))
-		var tb := fm.basis * Basis(Vector3.RIGHT, toe_bend[side])
+		# ---- swim mix BEGIN (toes): in the water the toes flex with the ankle's whip (pointing fast, the water bends
+		# them back up; easing back, they curl), lie a little curled in the stream and curl slowly while she hovers;
+		# a critically damped spring carries them, and they keep still near the sand
+		var sd_k := -1.0 if side == "L" else 1.0
+		var tw := (1.0 - smoothstep(0.2, 0.6, clampf(s.ground_walk_blend, 0.0, 1.0))) * swim_foot_gain
+		var t_want := 0.0
+		if tw > 0.0:
+			var curl := -0.10 * (1.0 - _smix_idle) - _smix_idle * (0.04 + 0.32 * (0.5 + 0.5 * _smix_n(_smix_time, 1.6, 8.0 + sd_k * 2.1)))
+			t_want = clampf(SMIX_TOE_K * float(_smix_toe_drive[sd_k]) + curl, SMIX_TOE_LIM.x, SMIX_TOE_LIM.y) * tw
+			if get_floor != null:
+				var g_t: float = get_floor.call(ball.x, ball.z)
+				if is_finite(g_t): t_want *= smoothstep(0.012, 0.06, ball.y - g_t - absf(fm.basis.y.y) * TOE_LEN)
+		var tr := BM.Crit.step(swim_toe[side], swim_toe_v[side], t_want, 0.0, 0.06, dt)
+		swim_toe[side] = tr.x; swim_toe_v[side] = tr.y
+		var tb := fm.basis * Basis(Vector3.RIGHT, toe_bend[side] + swim_toe[side])
+		# ---- swim mix END (toes)
 		var toe := Transform3D(tb, ball)
 		lg["toeMat"] = toe
 		skel["thigh_" + side.to_lower()] = seg_xf(lg.ik.root, lg.ik.mid, lg.ik.bendAxis)
@@ -1583,6 +1609,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	_breath_body(skel, dt)     # (breath master clock)
 	_follow_through(skel, dt, s)
 	_soft_arms(skel, dt, s)
+	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	pose["skel"] = skel
 	return pose
@@ -1614,6 +1641,65 @@ const SWIM_WAVE_DIRECT := 0.85                     # share of the wave's ankle p
 var swim_dol := 0.0              # 0 alternating scull .. 1 legs together
 var swim_wave_gain := 1.0        # tests: 0 plants a plank (stress --fault plank)
 # ============================================================== swim wave (END)
+
+# ============================================================== limb reflexes (M04 reflex 0.1, BEGIN)
+## Gary 28 Nov: "add additional brains to hands and feet so everything moves more coherently and is context aware of
+## the environment". Reflexes under the one brain: core/m04_body/limb_reflex.gd senses near each hand and foot and
+## moves them; character_brain.gd reflex_gate says which may act. Once a frame, on the finished pose, before the
+## skeleton pass (which pins a palm that is on a surface). Every line elsewhere in this file is marked "(reflex)".
+func _reflex_on() -> bool:
+	return reflexes and not thalassa_exact
+
+func _reflex_step(pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) -> Dictionary:
+	if not _reflex_on(): return pose
+	if reflex == null: reflex = LimbReflex.new()
+	reflex.fault = reflex_fault
+	pose = reflex.step(self, pose, dt, s, env, act_live)
+	reflex_out = reflex.out
+	brain_out["reflex"] = reflex_out
+	return pose
+var reflex_fault := ""            # tests: planted reflex faults (see limb_reflex.gd fault)
+# ============================================================== limb reflexes (END)
+# ============================================================== swim mix (M04 swim mix 0.1, BEGIN)
+## Gary 28 Nov, on the swim wave: "there needs to be a mixture of scissoring knees / and undulating. need variance to
+## sell the look. ankles, feet, toes, need movement too." Real swimmers drift between a flutter and a dolphin kick and
+## their feet are floppy fins. Off when thalassa_exact. Every line of it elsewhere in this file is marked "(swim mix)".
+##  - mixer: swim_flut (0 dolphin: legs together, the whole body one wave .. 1 flutter: alternating, scissoring knees,
+##    a smaller wave and the pelvis' roll back) wanders on slow incommensurate sines and leans with the context:
+##    sprint -> dolphin, slow or turning -> flutter, near the sand -> flutter, gliding -> legs together, a breath's
+##    nudge. A critically damped spring carries it: no step, no step in its rate.
+##  - the right leg's phase runs from SMIX_SPLIT behind the left (dolphin) to opposite (flutter), both wandering a
+##    little; amplitude, left / right balance and the knee's give wander on their own sines; the down-kick is quicker
+##    than the recovery by a share that wanders too; the whole kick's beat drifts within the breath lock's slack.
+##  - feet: the ankle is driven by the shin's swing (water on the foot: pointed hardest late in the down-kick, eased
+##    on the way up) through the fin spring, so the foot trails the shin like a fin; it points harder in the glide;
+##    hovering, the ankles circle slowly. Toes (skeleton ball bones) flex with the ankle's whip and curl at rest.
+const SMIX_BASE := 0.42                 # flutter share at a plain cruise, before the wander
+const SMIX_WANDER := 0.44               # +- of the slow wander
+const SMIX_HL := 0.8                    # s: the mixer spring's half-life
+const SMIX_FLUT_TORSO := 0.55           # the body wave's share left in a full flutter
+const SMIX_FLUT_THIGH := 0.30           # rad: the flutter's thigh swing (the dolphin's is SWIM_WAVE_THIGH)
+const SMIX_FLUT_KNEE := 0.66            # rad: the flutter knee's give (the dolphin's is SWIM_WAVE_KNEE.y)
+const SMIX_WHIP := 0.40                 # fin spring units (x 0.58 rad of ankle) per rad/s of the shin's swing (eased past 0.85)
+const SMIX_POINT := Vector2(0.20, 0.26) # fin spring units: extra point streaming, and gliding
+const SMIX_CIRCLE := 0.20               # rad: hovering ankle circles
+const SMIX_TOE_K := 0.16                # s: toe bend per rad/s of the ankle's whip
+const SMIX_TOE_LIM := Vector2(-0.50, 0.55)   # rad: toe curl .. toe extension
+var swim_flut := 0.0                    # 0 dolphin .. 1 flutter (tests read it)
+var swim_leg_ph := {-1.0: 0.0, 1.0: 0.0}     # each leg's kick phase, before the timing warp (tests fit against it)
+var swim_foot_gain := 1.0               # tests: 0 freezes the ankles and toes (stress --fault stiffoot)
+var swim_toe := {"L": 0.0, "R": 0.0}    # toe bend added in the water (skeleton), and its rate
+var swim_toe_v := {"L": 0.0, "R": 0.0}
+var _smix_toe_drive := {-1.0: 0.0, 1.0: 0.0}   # the ankle's whip rate (rad/s) per leg, for the toes
+var _smix_idle := 0.0                   # how much she hovers (idle ankles and toes)
+var _smix_spring = BM.CritSpring1D.new(SMIX_BASE)
+var _smix_drift := 0.0
+var _smix_time := 0.0                   # the rig's clock, for the skeleton's toes
+
+## smooth wander in -1..1: three incommensurate sines (rate independent, never steps); f in rad/s, sd a seed
+static func _smix_n(t: float, f: float, sd: float) -> float:
+	return sin(t * f + sd) * 0.5 + sin(t * f * 1.618 + sd * 2.3 + 1.1) * 0.3 + sin(t * f * 2.718 + sd * 3.7 + 2.3) * 0.2
+# ============================================================== swim mix (END)
 
 func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary, sense = null, on_stroke_pull = null, on_shore_footstep = null) -> Dictionary:
 	_step_dt = clampf(dt, 0.0001, 0.05)
@@ -1814,13 +1900,24 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			* (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))     # (wading out, the blend to the walk takes Thalassa's swim pose)
 		swim_dol = lerpf(swim_dol, dol_goal, BM.expk(1.8, dt))
 		wave_g = lerpf(0.22, lerpf(0.60, 1.0, clampf(active_stroke, 0.0, 1.0)), swim_dol) * (1.0 - glide_blend * 0.70) * (1.0 + sprint_blend * 0.18)
-		var wx := kick_phase - SWIM_WAVE_LAG0
-		var wt := wave_g * swim_wave_gain * (1.0 - near_bottom * 0.25)
+		# ---- swim mix BEGIN (mixer): flutter share, wandering and leaning with the context
+		var sm_slow := 1.0 - smoothstep(1.2, 3.0, spd)
+		var sm_turn := smoothstep(0.25, 1.1, absf(yaw_vel))
+		var sm_raw := SMIX_BASE + SMIX_WANDER * _smix_n(total_time, 0.39, 0.0) - 0.46 * sprint_blend + 0.30 * sm_slow \
+			+ 0.40 * sm_turn + 0.30 * near_bottom - 0.30 * glide_blend + 0.06 * _breath_wave()
+		var sm_goal := 0.5 + 0.5 * tanh(2.6 * (sm_raw - 0.5))     # soft ends: it never sits pinned at 0 or 1
+		swim_flut = clampf(_smix_spring.step(sm_goal, SMIX_HL, dt), 0.0, 1.0)
+		_smix_drift = 0.30 * _smix_n(total_time, 0.21, 4.0)     # rad: the kick's beat drifts within the breath lock's slack
+		_smix_idle = clampf(1.0 - stream_mix, 0.0, 1.0) * (1.0 - tread * 0.3) * (1.0 - near_bottom * 0.3)
+		_smix_time = total_time
+		# ---- swim mix END (mixer)
+		var wx := kick_phase + _smix_drift - SWIM_WAVE_LAG0     # (swim mix: + drift)
+		var wt := wave_g * swim_wave_gain * (1.0 - near_bottom * 0.25) * lerpf(1.0, SMIX_FLUT_TORSO, swim_flut * swim_dol)     # (swim mix: the flutter's smaller wave)
 		# each segment's angle off the body axis (the chain below keeps the lengths); Thalassa's drift lean rides on top
 		w_chest = 0.140 * tan(sin(wx - SWIM_WAVE_LAGS.x) * SWIM_WAVE_TORSO.x * wt) + drift_b * 0.25
 		w_waist = 0.175 * tan(sin(wx - SWIM_WAVE_LAGS.y) * SWIM_WAVE_TORSO.y * wt) + drift_b * 0.65
 		w_pelvis = 0.155 * tan(sin(wx - SWIM_WAVE_LAGS.z) * SWIM_WAVE_TORSO.z * wt) + drift_b * 1.15
-		hip_sway *= 1.0 - swim_dol * 0.75     # (the sideways sway belongs to the alternating kick)
+		hip_sway *= 1.0 - swim_dol * 0.75 * (1.0 - 0.7 * swim_flut)     # (the sideways sway belongs to the alternating kick; swim mix: back with the flutter)
 	# ---- swim wave END (torso)
 	var carve_lat := clampf(-yaw_vel * lerpf(0.036, 0.082, stream_mix), -0.115, 0.115) + cur_r * 0.042
 	var chest_pos := (neck_pos + spine_dir * 0.140) + (body_back * w_chest + body_right * (carve_lat * 0.32 - hip_sway * 0.25))
@@ -1843,7 +1940,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var hip_roll := sin(kick_phase) * lerpf(0.024, 0.048, swim_fluid) * (1.0 - glide_blend * 0.15) + clampf(cur_b * 0.018, -0.025, 0.025)
 	var hip_yaw := cos(kick_phase) * lerpf(0.012, 0.026, swim_fluid) * (1.0 - glide_blend * 0.15)
 	if not thalassa_exact:     # (swim wave) legs together: the pelvis tilts with the wave, it hardly rolls
-		hip_roll *= 1.0 - swim_dol * 0.75; hip_yaw *= 1.0 - swim_dol * 0.75
+		hip_roll *= 1.0 - swim_dol * 0.75 * (1.0 - 0.7 * swim_flut); hip_yaw *= 1.0 - swim_dol * 0.75 * (1.0 - 0.7 * swim_flut)     # (swim mix: the flutter rolls)
 	var hip_l := pelvis_pos + (body_right * -hip_half_w + (body_back * hip_roll + body_axis_y * hip_yaw))
 	var hip_r := pelvis_pos + (body_right * hip_half_w + (body_back * -hip_roll + body_axis_y * -hip_yaw))
 	if not thalassa_exact:
@@ -1860,7 +1957,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var chest_mat := BM.basis_xf(chest_pos, chest_x, chest_axis_y, chest_z, breath_scale, 1.0, breath_scale)
 	var pelv_axis_y := BM.nrm(waist_pos - pelvis_pos)
 	var pelv_twist := sin(kick_phase) * lerpf(0.14, 0.29, swim_fluid) * (1.0 - glide_blend * 0.16) + clampf(-yaw_vel * 0.10 + cur_r * 0.06, -0.22, 0.22)
-	if not thalassa_exact: pelv_twist *= 1.0 - swim_dol * 0.75     # (swim wave)
+	if not thalassa_exact: pelv_twist *= 1.0 - swim_dol * 0.75 * (1.0 - 0.7 * swim_flut)     # (swim wave; swim mix: the flutter twists)
 	var pelv_back_r := BM.nrm(body_back * cos(pelv_twist) + body_right * sin(pelv_twist))
 	var pelv_x := BM.nrm(pelv_axis_y.cross(pelv_back_r))
 	var pelv_z := pelv_x.cross(pelv_axis_y)
@@ -1994,7 +2091,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var cur_brace := 0.0
 		var brace_normal = null
 		var brace_mode := "swim_glide"
-		if touch != null and touch.weight > 0.01 and touch.get("targetWorld") != null and bp < 0.05:
+		if touch != null and touch.weight > 0.01 and touch.get("targetWorld") != null and bp < 0.05 and not _reflex_on():     # (reflex) the swim touch is limb_reflex's now
 			var max_soft := (upper_arm_len + forearm_len) * 0.90
 			var soft_t: Vector3 = touch.targetWorld
 			var dtc := sh.distance_to(soft_t)
@@ -2049,8 +2146,13 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var hip := hip_l if side < 0 else hip_r
 		var asym_kick := 0.0 if side < 0 else (PI + 0.24 + sin(total_time * 0.47) * 0.14)
 		if not thalassa_exact and side > 0:     # (swim wave) the right leg's phase runs on from opposite to SWIM_WAVE_SPLIT behind
-			asym_kick = PI + (0.24 + sin(total_time * 0.47) * 0.14) * (1.0 - swim_dol) + swim_dol * (PI - SWIM_WAVE_SPLIT)
+			# (swim mix) from SWIM_WAVE_SPLIT behind (dolphin) to opposite (flutter), both wandering a little
+			# (eased: the legs stay nearly together through the dolphin's end of the mix and come apart through its middle)
+			var sm_split := lerpf(SWIM_WAVE_SPLIT + 0.12 * _smix_n(total_time, 0.53, 7.0), PI + 0.22 * _smix_n(total_time, 0.47, 9.0), smoothstep(0.08, 0.85, swim_flut))
+			asym_kick = PI + (0.24 + sin(total_time * 0.47) * 0.14) * (1.0 - swim_dol) + swim_dol * (PI - sm_split)
 		var ph := kick_phase + asym_kick
+		if not thalassa_exact: swim_leg_ph[side] = ph + _smix_drift     # (swim mix)
+		var sm_whip := 0.0     # (swim mix) the shin's swing rate, for the ankle (rad/s, + toward her back)
 		var side_amp := 0.95 if side < 0 else 1.05
 		var idle_sway := 1.0 - clampf(stream_mix * 0.80, 0.0, 0.80)
 		var base_kick := lerpf(0.22, 0.32, clampf(active_stroke + str_abs * 0.35, 0.0, 1.0)) * (1.0 - glide_blend * 0.34) * (1.0 + sprint_blend * 0.24) * side_amp
@@ -2074,17 +2176,29 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		if not thalassa_exact and swim_dol > 1e-4:
 			# the ankle is placed by the thigh's and shin's angles off the body axis (+ toward her back): the thigh
 			# carries the wave on from the pelvis, the knee gives after it, so the shin lags and swings wider
-			var lx := ph - SWIM_WAVE_LAG0 - SWIM_WAVE_THIGH_LAG
+			# ---- swim mix BEGIN (leg): flutter <-> dolphin swing, wandering amplitude, balance, knee and timing
+			var fl := swim_flut
+			var lx := ph + _smix_drift - SWIM_WAVE_LAG0 - SWIM_WAVE_THIGH_LAG
+			var sm_e := 0.20 + 0.12 * _smix_n(total_time, 0.61, 3.0 + side)     # the down-kick quicker than the recovery
+			var wl := lx - sm_e * sin(lx)     # timing warp (monotonic: sm_e < 1)
+			var wl_d := 1.0 - sm_e * cos(lx)
+			var sm_amp := 1.0 + 0.12 * _smix_n(total_time, 0.83, 1.0) + side * 0.07 * _smix_n(total_time, 0.71, 2.0)
+			var sm_knee := 1.0 + 0.18 * _smix_n(total_time, 1.07, 5.0 + side * 1.3)
+			# ---- swim mix END (leg)
 			var lg_amp := wave_g * side_amp * (1.0 - near_bottom * 0.35)     # (over the sand: a smaller kick, held higher, fins clear of it)
-			var knee_s := 0.5 + 0.5 * sin(lx - SWIM_WAVE_KNEE_LAG)
+			var knee_s := 0.5 + 0.5 * sin(wl - SWIM_WAVE_KNEE_LAG)
 			var knee_g := lg_amp / (1.0 + sprint_blend * 0.18)     # (the sprint swings wider from the hip; the knee gives no more)
-			var knee_w := SWIM_WAVE_KNEE.x + SWIM_WAVE_KNEE.y * knee_g * knee_s
-			var th_bias := -(shin_len * (SWIM_WAVE_KNEE.x + SWIM_WAVE_KNEE.y * knee_g * 0.5)) / (thigh_len + shin_len) + 0.05 + near_bottom * 0.16     # the leg trails along the axis on average
-			var th_a := th_bias + sin(lx) * SWIM_WAVE_THIGH * lg_amp
+			var knee_y := lerpf(SWIM_WAVE_KNEE.y, SMIX_FLUT_KNEE, fl) * sm_knee     # (swim mix)
+			var knee_w := SWIM_WAVE_KNEE.x + knee_y * knee_g * knee_s
+			var th_bias := -(shin_len * (SWIM_WAVE_KNEE.x + knee_y * knee_g * 0.5)) / (thigh_len + shin_len) + 0.05 + near_bottom * 0.16     # the leg trails along the axis on average
+			var th_sw := lerpf(SWIM_WAVE_THIGH, SMIX_FLUT_THIGH, fl) * lg_amp * sm_amp     # (swim mix)
+			var th_a := th_bias + sin(wl) * th_sw
 			var sh_a := th_a + knee_w
+			# (swim mix) the shin's swing rate, analytic: d(shin angle)/d(phase) x the kick's rate
+			sm_whip = wl_d * (cos(wl) * th_sw + 0.5 * knee_y * knee_g * cos(wl - SWIM_WAVE_KNEE_LAG)) * kick_rate
 			var wave_s := thigh_len * cos(th_a) + shin_len * cos(sh_a)
 			var wave_b := -(thigh_len * sin(th_a) + shin_len * sin(sh_a))
-			var wave_r: float = side * 0.012 - strafe_blend * 0.22 - s.roll * 0.16 + carve_tail + org_lat * 0.5
+			var wave_r: float = side * lerpf(0.012, 0.030, fl) - strafe_blend * 0.22 - s.roll * 0.16 + carve_tail + org_lat * 0.5     # (swim mix: the flutter's legs a little apart)
 			wave_s = sqrt(maxf(0.04, wave_s * wave_s - wave_r * wave_r))     # (swung sideways in a turn the leg keeps its reach, so the knee still gives)
 			ls = lerpf(ls, wave_s, swim_dol)
 			lb = lerpf(lb, wave_b, swim_dol)
@@ -2193,18 +2307,40 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				ankle.y = floor_y + sole
 		var active_ph := lerpf(ph, rev_ph, rev_mix)
 		var kick_ankle := -cos(active_ph - 0.42) * lerpf(0.24, 0.40, clampf(effort + stream_mix * 0.30, 0.0, 1.0)) * (1.0 + sprint_blend * 0.20)
-		if not thalassa_exact:     # (swim wave) the foot whips last: pointed hardest late in the down-kick, relaxed on the way up
-			kick_ankle = lerpf(kick_ankle, sin(ph - SWIM_WAVE_LAG0 - SWIM_WAVE_THIGH_LAG - SWIM_WAVE_FOOT_LAG) * 0.42 * wave_g, swim_dol * (1.0 - rev_mix))
+		# (swim wave) the foot whips last: pointed hardest late in the down-kick, relaxed on the way up (swim mix: now
+		# driven by the shin's swing, see the foot block below; SWIM_WAVE_FOOT_LAG was its fixed lag)
 		var foot_roll := sin(active_ph * 0.5 + side * 0.7) * 0.14
 		var plantar := lerpf(0.32, 0.58, clampf(stream_mix * 1.15, 0.0, 1.0)) + rev_mix * 0.10
 		var fin_spring = fin_spring_l if side < 0 else fin_spring_r
-		var sim_foot: float = fin_spring.step(dt, plantar + kick_ankle, 42.0, 7.5, 9.2, -acc_b * 0.12)
+		# ---- swim mix BEGIN (foot): the fin whip, the glide's point, hovering ankle circles
+		var sm_ank_k := 42.0
+		var sm_ank_d := 9.2
+		var sm_pitch_lo := -0.96
+		if not thalassa_exact:
+			var wv := swim_dol * (1.0 - rev_mix)
+			# water on the foot: the shin swinging toward her belly (down-kick) bends the foot past pointed, swinging
+			# back it eases it; through the fin spring (softer here) the foot trails the shin like a fin
+			var whip := 0.85 * tanh(-sm_whip * SMIX_WHIP / 0.85) * swim_foot_gain
+			kick_ankle = lerpf(kick_ankle * swim_foot_gain, whip, wv)
+			plantar += wv * (SMIX_POINT.x + SMIX_POINT.y * glide_blend) * swim_foot_gain
+			# hovering: slow ankle circles, each foot its own pace (a frequency that wanders, never a step)
+			var th_c := TAU * 0.26 * total_time + 1.1 * sin(total_time * 0.23 + side) + side * 1.7     # (slower than the scull's beat, not to cancel it)
+			var c_amp := SMIX_CIRCLE * _smix_idle * (0.7 + 0.3 * _smix_n(total_time, 0.37, 6.0 + side)) * swim_foot_gain
+			kick_ankle += c_amp * cos(th_c) / 0.58
+			foot_roll += c_amp * 0.8 * sin(th_c) * side
+			if swim_foot_gain <= 0.0: kick_ankle = 0.0; foot_roll = 0.0
+			fin_spring.hi = lerpf(0.96, 1.55, wv)     # the pointed foot may go further (the hi soft limit was at 0.72..0.96)
+			sm_ank_k = lerpf(42.0, 30.0, wv); sm_ank_d = lerpf(9.2, 7.0, wv)     # a floppier fin in the stream
+			sm_pitch_lo = lerpf(-0.96, -1.20, wv)
+		var sim_foot: float = fin_spring.step(dt, plantar + kick_ankle, sm_ank_k, 7.5, sm_ank_d, -acc_b * 0.12 * (1.0 if swim_foot_gain > 0.0 else 0.0))
+		if not thalassa_exact: _smix_toe_drive[side] = fin_spring.vel * 0.58 * swim_foot_gain     # rad/s toward pointed
+		# ---- swim mix END (foot)
 		var sfr2 := body_right.cross(floor_n)
 		var sfw := BM.nrm(sfr2) if sfr2.length() > 1e-4 else fwd_horiz
 		var gb := ground_contact * (1.0 - clampf((swim_blend - 0.35) * 1.5, 0.0, 1.0))
 		var opts := {"softReach": 0.985, "softMargin": 0.08, "minFlexDeg": 8.0, "maxFlexDeg": 124.0, "maxHipExtDeg": 18.0,
 			"maxHipFlexDeg": 112.0, "maxAdductionDeg": 6.5, "maxAbductionDeg": 34.0, "kneeOutBias": 0.08,
-			"anklePitchRad": -(0.28 + sim_foot * 0.58), "ankleRollRad": foot_roll * side, "minAnklePitchRad": -0.96,
+			"anklePitchRad": -(0.28 + sim_foot * 0.58), "ankleRollRad": foot_roll * side, "minAnklePitchRad": sm_pitch_lo,
 			"maxAnklePitchRad": 0.44, "groundBlend": gb, "groundFwd": sfw, "groundUp": floor_n}
 		if not thalassa_exact:
 			# (swim wave) the leg may straighten, and the up-kick passes the body line (the limit is against the body axis; the pelvis tilts under it)
@@ -2420,7 +2556,10 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# the pelvis climbs a ledge with the eye instead of snapping 30 cm in one tick
 		var lag: float = s.config.get("step_lag", 0.04)
 		var gf_prev := ground_follow
-		if is_nan(ground_follow) or absf(floor_here - ground_follow) > 1.0:
+		# FIX (reflex B94, walking off a 1.6 m ledge): a floor more than 1 m from the smoothed ground snapped it there (meant
+		# for a teleport); in the air that is a drop, and the snap skipped the re-base below: the pelvis fell 1.5 m in a tick
+		var far_air: bool = not thalassa_exact and s.shore_is_airborne and not is_nan(ground_follow)
+		if is_nan(ground_follow) or (absf(floor_here - ground_follow) > 1.0 and not far_air):
 			ground_follow = floor_here
 		else:
 			ground_follow = lerpf(ground_follow, floor_here, BM.expk(18.0, sdt))
@@ -2649,6 +2788,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				# made a foot crossing a ledge edge in the air jump by the ledge height
 				fgy = floor_here
 			var tgt_floor := fgy
+			toe_clear[key] = 0.0     # (reflex)
 			if fst.stepping:
 				var f0: float = get_floor.call(fst.from.x, fst.from.z)
 				var f1: float = get_floor.call(fst.to.x, fst.to.z)
@@ -2674,6 +2814,22 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 								var qz: float = pp.z + ffw.z * off
 								g_h = plane_g + maxf(0.0, g_h - (plane_g - (fn.x * (qx - fx) + fn.z * (qz - fz)) / maxf(0.3, fn.y)))
 							if is_finite(g_h) and g_h - f0 < 0.36: tgt_floor = maxf(tgt_floor, minf(g_h, maxf(f0, f1) + 0.02 * (1.0 - smoothstep(0.5, 1.0, fst.t))))     # stepping down, the tread being left counts too (toe over its edge); capped, not dropped, at the landing height (dropping a sample as it crossed the cap made the swing floor chatter on a ramp)
+					if _reflex_on():
+						# (reflex: toe clearance) the hull above is capped at the landing height, so a lip between take-off and
+						# landing (it rises, then the ground comes back down) was not cleared: the toe ran into its face. The
+						# whole footprint's way over the rest of the swing is swept; ground rising above both ends of the
+						# step (a lip, a kerb, a root) lifts the swing floor over it, 2 cm clear; the swing floor's own
+						# spring takes it up and brings it down to the landing by touch-down
+						var riser := -INF
+						var n_s := int(ceil(left / 0.04))
+						for k2 in n_s + 1:
+							var pp2 := Vector3(fx, 0, fz) + tdir * minf(left, k2 * 0.04)
+							for off2 in [-0.03, 0.07, 0.17, 0.21]:
+								var g2: float = get_floor.call(pp2.x + ffw.x * off2, pp2.z + ffw.z * off2)
+								if is_finite(g2) and g2 - maxf(f0, f1) > 0.02 and g2 - f0 < 0.36: riser = maxf(riser, g2 + 0.02)
+						var tc_base := tgt_floor
+						if is_finite(riser): tgt_floor = maxf(tgt_floor, riser)
+						toe_clear[key] = maxf(0.0, tgt_floor - tc_base)
 			var prev_f: float = swing_floor[key]
 			if not fst.stepping or is_nan(prev_f) or not is_finite(tgt_floor):
 				swing_floor[key] = tgt_floor
@@ -3034,6 +3190,20 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							if sunk.call(tr.finMat) <= 0.001:
 								solved = tr
 								break
+			if _reflex_on():
+				# (reflex: stumble) a swinging toe that is in rock anyway (found too late to clear) catches: the limb
+				# reflexes answer it (arms flick out, limb_reflex.gd stumble)
+				var caught := false
+				if fst.stepping and not s.shore_is_airborne and get_floor != null:
+					# (only rock that rises above her stance floor counts, and only 1 cm deep: a toe brushing the
+					# ground she walks on at toe-off is no stumble)
+					var tref: float = fgy if is_finite(fgy) else floor_here
+					for tp in [Vector3(0, 0.15, -0.035), Vector3(0, 0.11, -0.046)]:
+						var tq: Vector3 = solved.finMat * tp
+						var tg: float = get_floor.call(tq.x, tq.z)
+						if is_finite(tg) and is_finite(tref) and tg - tref > 0.03 and tg - tref < 0.36 and tg - tq.y > 0.01:
+							caught = true
+				toe_caught[foot_k] = caught
 			# FIX (stress J6/J7): a planted foot the leg can no longer reach (the body climbed away from it) was
 			# dragged; step it like a clamped one
 			if not fst.stepping and is_finite(land_drop[foot_k]):

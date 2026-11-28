@@ -124,6 +124,70 @@ class TouchHand:
 var touch := {"L": TouchHand.new(1.0), "R": TouchHand.new(-1.0)}
 var dominant_touch_hand = null
 
+# ---- limb reflexes BEGIN (M04 reflex 0.1; the rig asks only when not exact, see reflex_gate)
+var reflex_lead := ""              # the hand leading a one-hand reflex: "L", "R", "" (none) or "both" (a fall)
+var reflex_glance_pos = null       # set by the rig's limb reflexes: what a hand is going for (the eyes go there first)
+var reflex_glance_w := 0.0
+var reflex_glance_spring = BM.CritSpring1D.new(0.0)
+var _reflex_glance_last = null
+var _reflex_stroke_sup := false
+var _reflex_spin := 0.0
+const REFLEX_LEAD_HYST := 0.05     # m: the other hand takes the lead only this much nearer (Thalassa's touch dominance)
+const REFLEX_STROKE := Vector2(0.28, 0.40)     # swim blend: suppressed from the upper value, allowed again under the lower
+const REFLEX_GLANCE := 0.45        # share of the look the gaze gives a reflexing hand (the eyes go all the way)
+## The brain owns attention: which limb reflexes may act and which hand leads. ctx (from limb_reflex.gd): act ("" or
+## a body activity: seated, lying, riding), button (light button reach 0..1), stroke (swim blend while swimming), mode
+## ("swim", "land", "blend"), yawRate, urgent (a fall or a stumble: both hands), reachL / reachR (m to what each hand
+## senses, INF none), holdL / holdR (that hand is already going for or on something). Returns
+## {"allow": {"L": 0|1, "R": 0|1}, "lead": "L"|"R"|""|"both", "why": "" or the reason both are held back}.
+const REFLEX_HANDOVER := Vector2(0.74, 0.10)     # (share of the arm's length the held hand is beyond, m nearer the other is)
+func reflex_gate(ctx: Dictionary, dt: float) -> Dictionary:
+	var none := {"allow": {"L": 0.0, "R": 0.0}, "lead": "", "why": ""}
+	var why := ""
+	if str(ctx.get("act", "")) != "": why = "act"                                   # seated, lying, riding
+	elif objective_focus != null and objective_focus.label == "interact": why = "interact"     # attending to the thing she is using
+	elif _f(ctx.get("button")) > 0.05: why = "button"                               # the hand is on the light
+	if why != "":
+		reflex_lead = ""
+		none.why = why
+		return none
+	if _b(ctx.get("urgent")):
+		reflex_lead = "both"
+		return {"allow": {"L": 1.0, "R": 1.0}, "lead": "both", "why": ""}
+	if ctx.get("mode") == "swim":
+		# the stroke owns the arms while she swims (a touch would fight the pull); spinning, no touch (the JS rule)
+		var st := _f(ctx.get("stroke"))
+		_reflex_stroke_sup = st > (REFLEX_STROKE.x if _reflex_stroke_sup else REFLEX_STROKE.y)
+		_reflex_spin = 0.48 if absf(_f(ctx.get("yawRate"))) > 0.32 else maxf(0.0, _reflex_spin - dt)
+		if _reflex_stroke_sup or _reflex_spin > 0.0:
+			if reflex_lead == "both": reflex_lead = ""
+			none.why = "stroke" if _reflex_stroke_sup else "spin"
+			return none
+	else:
+		_reflex_stroke_sup = false; _reflex_spin = 0.0
+	# one hand at a time: the one already going keeps it; else the nearer, the current lead kept within 5 cm
+	var rl := _f(ctx.get("reachL"), INF); var rr := _f(ctx.get("reachR"), INF)
+	var hl := _b(ctx.get("holdL")); var hr := _b(ctx.get("holdR"))
+	if reflex_lead == "both": reflex_lead = ""
+	# a hand at the far end of its reach hands over to the other when that one has the surface much nearer (she
+	# turned along the wall): the held one lets go as the other reaches, so the outcome rests on where she stands
+	# now, not on when the far arm finally ran out of reach
+	var arm := _f(ctx.get("arm"), 0.6)
+	var held_l := _f(ctx.get("heldL"), INF); var held_r := _f(ctx.get("heldR"), INF)
+	if hl and not hr and is_finite(held_l) and held_l > arm * REFLEX_HANDOVER.x and rr < held_l - REFLEX_HANDOVER.y: hl = false
+	elif hr and not hl and is_finite(held_r) and held_r > arm * REFLEX_HANDOVER.x and rl < held_r - REFLEX_HANDOVER.y: hr = false
+	if hl and not hr: reflex_lead = "L"
+	elif hr and not hl: reflex_lead = "R"
+	elif not hl and not hr:
+		if is_finite(rl) or is_finite(rr):
+			var sl := rl - (REFLEX_LEAD_HYST if reflex_lead == "L" else 0.0)
+			var sr := rr - (REFLEX_LEAD_HYST if reflex_lead == "R" else 0.0)
+			reflex_lead = "L" if sl <= sr else "R"
+		else:
+			reflex_lead = ""
+	return {"allow": {"L": 1.0 if reflex_lead == "L" else 0.0, "R": 1.0 if reflex_lead == "R" else 0.0}, "lead": reflex_lead, "why": ""}
+# ---- limb reflexes END
+
 var idle_hip_side := 1
 var _next_shift_cycle := 2
 var _next_glance_cycle := 1
@@ -693,6 +757,20 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 	elif mode == "deck_walk" and objective_post_cooldown <= 0.0 and (absf(idle_glance_yaw) > 0.003 or absf(idle_glance_pitch) > 0.003):
 		raw_gaze = BM.nrm(desired_look + (body_right * idle_glance_yaw + body_up * idle_glance_pitch))
 
+	# (reflex) eyes, then hand: a limb reflex going for a surface draws the look to it while nothing else holds it
+	var rg_dir = null
+	if not exact:
+		var rg_goal := 0.0
+		if reflex_glance_pos != null and not objective_active and gaze_blend < 0.15:
+			rg_goal = clampf(reflex_glance_w, 0.0, 1.0)
+			_reflex_glance_last = reflex_glance_pos
+		var rg: float = reflex_glance_spring.step(rg_goal, 0.20 if rg_goal > reflex_glance_spring.x else 0.35, sdt)
+		if rg > 0.002 and _reflex_glance_last != null:
+			var d := BM.nrm((_reflex_glance_last as Vector3) - head_pos)
+			if mode == "swim": d = _within_reach(d, vis_fwd, vis_right, vis_up, REACH_PITCH_SWIM)
+			else: d = _within_reach(d, body_fwd, body_right, body_up, REACH_PITCH_LAND)
+			raw_gaze = BM.nrm(raw_gaze.lerp(d, rg * REFLEX_GLANCE))
+			if rg_goal > 0.0: rg_dir = d
 	if not gaze_dir_init or gaze_dir_spring.x.dot(raw_gaze) < -0.25:
 		gaze_dir_spring.reset(raw_gaze)
 		gaze_dir_init = true
@@ -725,6 +803,9 @@ func update(dt: float, ctx: Dictionary) -> Dictionary:
 			if mode == "swim": eye_goal = _within_reach(raw_d, vis_fwd, vis_right, vis_up, REACH_PITCH_SWIM, EYE_REACH_EXTRA)
 			else: eye_goal = _within_reach(raw_d, body_fwd, body_right, body_up, REACH_PITCH_LAND, EYE_REACH_EXTRA)
 			if eye_goal.dot(raw_d) > 0.999: eye_goal_pos = gp     # in reach: the eyes converge on the point itself
+		elif rg_dir != null:
+			eye_goal = rg_dir     # (reflex) the eyes go to what the hand is reaching for, the head follows the gaze spring
+			if (rg_dir as Vector3).dot(BM.nrm((_reflex_glance_last as Vector3) - head_pos)) > 0.999: eye_goal_pos = _reflex_glance_last
 	# ---- head upgrade END
 
 	# curiosity head tilt and upper-chest orienting

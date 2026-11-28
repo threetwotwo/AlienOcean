@@ -73,6 +73,8 @@ var last_stepped := "R"
 var step_count := 0
 var support_cooldown := 0.0
 var com_y := 0.0
+var _jo_prev := NAN     # (reflex B94) last tick's jump offset, for the arc's own step below
+var _jo_max := 0.0      # (reflex B94) the most she has been above the ground this flight
 var com_vel_y := 0.0
 var run_blend := 0.0
 var pelvis_offset_spring = BM.CritSpring3D.new()
@@ -716,9 +718,23 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	var walk_vault := (1.0 - rb) * swing_bell * 0.011 * move_w
 	var target_com := jump_offset if is_air else (walk_vault - rb * 0.024 - crouch * 0.225 - braking * 0.014 - anticip_dip - geom_drop)
 	var g: float = config.gravity
+	if not is_air: _jo_prev = NAN; _jo_max = 0.0
 	if is_air:
 		run_ref.x = NAN
-		com_y = lerpf(com_y, jump_offset, BM.expk(24.0, sdt))
+		if target_filter != null:
+			# FIX (reflex B94, a 1.3 m drop): the height state chased the jump offset at 24/s, so falling at 5 m/s it hung
+			# 20 cm above her arc and the landing tick pulled it down at 8 m/s against her eye; it now carries the
+			# arc's own step down and the chase only takes up what is left. Only on a long drop (once she has been
+			# 85 cm above the ground this flight, in full from 1.05 m): jumps and short step-offs keep the lag they were
+			# tuned with (carried there too, the landing kicked the knees 16 m/s at 120 Hz, B7 and B38)
+			var jstep: float = 0.0 if is_nan(_jo_prev) else jump_offset - _jo_prev
+			_jo_max = maxf(_jo_max, jump_offset)
+			var drop_w: float = smoothstep(0.85, 1.05, _jo_max)
+			if jstep < 0.0: com_y += jstep * drop_w * 0.55     # (not quite half: the rest of the lag is the cushion the landing was tuned on; at 0.75 and up the knees kicked at 120 Hz)
+			com_y = lerpf(com_y, jump_offset, BM.expk(24.0, sdt))
+			_jo_prev = jump_offset
+		else:
+			com_y = lerpf(com_y, jump_offset, BM.expk(24.0, sdt))
 		com_vel_y = jump_vel_y
 	elif grounded_feet > 0 or (rc > 0.0 and j.landRecovery > 0.3):
 		# (running, with both feet up while a jump's landing is still being taken up, that is a shuffle of the feet

@@ -78,6 +78,16 @@ func bathymetry() -> Bathymetry:
 ## "glare" = the key frame's camera glare (energy kept, only true highlights: sun, glints); "glow" = the art bible round 6 soft
 ## glow (added on top of bright areas from ~L* 78, mostly wide halo). set_bloom_style() sets threshold, strength and PSF.
 var bloom_style := "glare"
+## Tone curve (Gary 14:40Z, 28 Nov, Style choices page "Medium"): "godot" = Godot's built-in AgX with a tight, subtle soft glow
+## (SOFT_GLOW: halo only on true highlights, no veil, clarity kept), the game default. "unreal" = the ported Unreal AgX pass
+## (look/agx_post.glsl) with the key frame glare above, the default until then; kept as a setting (AO_TONEMAP=unreal, test level "agx").
+static var pre_grade := OS.get_environment("AO_PRE_GRADE") == "1"   # the ported grade ahead of Godot's curve (set_agx)
+static var tonemap := OS.get_environment("AO_TONEMAP") if OS.get_environment("AO_TONEMAP") != "" else "godot"
+## the picked Medium values (look thread renders 28 Nov, key frame shot 09: L* p2/p50/p98 35.6/60.7/87.7, detail 4.46 vs v7c 4.41).
+## Glow levels 2-3 only (level 5, Godot's default wide level, veiled the whole frame), screen blend, about half the old 0.3.
+const SOFT_GLOW := {"glow_levels/1": 0.0, "glow_levels/2": 1.0, "glow_levels/3": 0.6, "glow_levels/4": 0.0, "glow_levels/5": 0.0,
+	"glow_levels/6": 0.0, "glow_levels/7": 0.0, "glow_blend_mode": Environment.GLOW_BLEND_MODE_SCREEN, "glow_hdr_threshold": 2.0,
+	"glow_intensity": 0.12, "tonemap_exposure": 0.76, "adjustment_enabled": true, "adjustment_contrast": 1.07, "adjustment_saturation": 1.02}
 ## vignette: light lost at the frame corners (0.15 = corners keep 85 %), natural falloff in scene light; 0 = off
 @export var vignette := 0.0
 @export var glow_k := 1.0                  # Gary picked "Brighter" (haze 1.0; Unreal GlowK was 2.5)
@@ -196,7 +206,6 @@ func _init() -> void:
 	# under_*), so the fill is occluded by the real shapes (arch, table coral) and the sun's bounce off the sand comes for free.
 	env.sdfgi_enabled = true
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
-	env.glow_enabled = true; env.glow_intensity = 0.3
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	agx_fx = AgxEffect.new(); cortao_fx = CortaoEffect.new(); cortao_fx.enabled = true
 	var comp := Compositor.new(); waterline_fx = WaterlineEffect.new()
@@ -204,7 +213,7 @@ func _init() -> void:
 	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex)
 	comp.compositor_effects = [cortao_fx, god_fx, waterline_fx, agx_fx]; we.compositor = comp
 	set_ao(ao_mode)
-	set_agx(true)
+	set_agx(tonemap == "unreal")
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG
 	if OS.get_environment("AO_BLOOM_STYLE") != "": set_bloom_style(OS.get_environment("AO_BLOOM_STYLE"))
 	if OS.get_environment("AO_BLOOM") != "": bloom = float(OS.get_environment("AO_BLOOM"))
@@ -238,10 +247,31 @@ func set_ao(mode: String) -> void:
 func set_agx(on: bool) -> void:
 	## on: the Unreal AgX tonemapper (look/agx_post.glsl) replaces Godot's; LINEAR leaves only the sRGB encoding and
 	## Godot's glow is off (its glow would land after our tone curve); our bloom (WorldRoot.bloom) runs inside the AgX pass.
-	## off: Godot's built-in AgX with its glow, as before 27 Nov.
-	agx_fx.enabled = on
+	## off (the game default since Gary's pick, 28 Nov 14:40Z): Godot's built-in AgX with SOFT_GLOW. With pre_grade the ported
+	## pass runs in grade-only mode (3) ahead of it: depth gain (the open water's lifted blue), white balance and the night look
+	## (grey-blue night sky) hold, but the key frame's sand turns cooler. Off until Gary picks (Style choices page).
+	agx_fx.enabled = on or pre_grade
+	agx_fx.mode = 0 if on else 3
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_AGX
 	env.glow_enabled = not on
+	if on:
+		env.tonemap_exposure = 1.0; env.adjustment_enabled = false
+	else:
+		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
+
+func ported_curve() -> bool:
+	return agx_fx.enabled and agx_fx.mode == 0
+
+func set_glow(on: bool) -> void:
+	## the highlight halo on or off, whichever tone curve runs (test level "bloom")
+	if ported_curve():
+		if on: set_bloom_style(bloom_style)
+		else: bloom = 0.0
+	else:
+		env.glow_enabled = on
+
+func glow_on() -> bool:
+	return bloom > 0.0 if ported_curve() else env.glow_enabled
 
 func attach_camera(cam: Camera3D) -> void:
 	## physical exposure on the camera, plus the water between the eye and every pixel (look/underwater_view)
