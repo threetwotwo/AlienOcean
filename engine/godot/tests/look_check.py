@@ -8,9 +8,9 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
           LC1: no block's mean delta E over --de-max (3). A deliberate look change re-approves with --update and says so in
           its PR with the before/after. Catches the 28 Nov waterline ghost (the refraction before #186) by 15-19 delta E.
   contrast  fish camouflage (Gary 28 Nov: the trevally school read as sand/water from above).
-          Runs: fish shown / fish hidden (shadows kept) / fish mask (flat magenta), from tools/school_film.gd scene "above".
-          LC2: median CIE76 delta E between each fish pixel and the same pixel without the fish >= --de-min, and
-               >= --visible-min of fish pixels differ from what is behind them by delta E >= 6 (a just-readable step).
+          Runs: fish shown / fish hidden (shadows kept) / fish flat magenta (the mask), from tools/school_film.gd scene "above".
+          LC2: the fish outline's colour contrast with the water around it, median >= --edge-min (10 delta E). Calibrated on
+          today's coat (11.0) and the planted fault SCHOOL_NO_BACK=1 (8.8): a narrow margin, so it is a floor, not a target.
   flash   frame-to-frame flashes (horizon line + flashes, 28 Nov): within one burst of consecutive frames of a still view,
           no 32x32 block may spike in mean luminance by more than --flash-max (0..1) against the mean of the frames either side
           (smooth motion cancels; a one-frame pop does not). --fault plants a 0.3 spike.
@@ -18,7 +18,7 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
 
 Usage:
   look_check.py ref     <new_dir> <ref_dir> [--de-max 3] [--save-map DIR] [--update [--only REGEX]]
-  look_check.py contrast <shown> <hidden> <mask> [--de-min 8] [--visible-min 0.6]
+  look_check.py contrast <shown> <hidden> <mask> [--edge-min 10]
   look_check.py flash   <burst_dir> [--flash-max 0.15] [--fault]
 Prints PASS/FAIL lines and a JSON line; exit 0 = pass.
 """
@@ -97,24 +97,40 @@ def ref(a):
     return ok, rows
 
 
+def _box(x, r):
+    """Sum over a (2r+1) square window (cumulative sums, numpy only)."""
+    pad = ((r + 1, r), (r + 1, r)) + ((0, 0),) * (x.ndim - 2)
+    c = np.cumsum(np.cumsum(np.pad(x, pad), 0), 1)
+    return c[2 * r + 1:, 2 * r + 1:] - c[:-2 * r - 1, 2 * r + 1:] - c[2 * r + 1:, :-2 * r - 1] + c[:-2 * r - 1, :-2 * r - 1]
+
+
 def contrast(a):
+    """LC2 gates on the OUTLINE: camouflage is the fish's edge vanishing into what is around it. At each outline pixel, the mean
+    Lab colour of the fish side of a 9 px window against the mean of the water side; median over the outline and frames.
+    Calibrated 28 Nov on the school from above: today's coat 10.4-11.9 per frame (median 11.0); the planted fault (the maker's
+    one-colour sand coat, before PR #189) 8.4-9.5 (median 8.8). Interior delta E (fish vs the same pixel without fish) is reported."""
     shown, hidden, mask = (sorted(glob.glob(os.path.join(d, "f_*.png"))) for d in (a.shown, a.hidden, a.mask))
     n = min(len(shown), len(hidden), len(mask))
     if n == 0: print("FAIL LC2: no frames"); return False, []
-    des = []; px = 0
+    edges = []; des = []; px = 0
     for k in range(0, n, max(1, n // a.samples)):
-        m = load(mask[k]); fish = (m[..., 0] > 0.9) & (m[..., 1] < 0.15) & (m[..., 2] > 0.9)
-        fish = ~grow(~fish, 1)          # one pixel in from the edge: the mask is drawn without the swim bend
+        hid = load(hidden[k])
+        # the flat magenta fish are seen through the water (tinted, bent by the same deterministic sea as the shown run), so
+        # the mask is where the magenta run's Lab a* rises over the fish-hidden run's
+        fish = (srgb_to_lab(load(mask[k]))[..., 1] - srgb_to_lab(hid)[..., 1]) > a.mask_da
         if fish.sum() < 20: continue
-        de = delta_e(load(shown[k]), load(hidden[k]))[fish]
-        des.append(de); px += fish.sum()
-    if not des: print("FAIL LC2: no fish in the mask frames"); return False, []
-    de = np.concatenate(des)
-    med = float(np.median(de)); vis = float((de >= 6.0).mean())
-    ok = med >= a.de_min and vis >= a.visible_min
-    print("%s LC2 fish vs background: median delta E %.1f (min %.1f), %.0f %% of fish pixels readable (min %.0f %%), %d px" % (
-        "PASS" if ok else "FAIL", med, a.de_min, 100 * vis, 100 * a.visible_min, px))
-    return ok, [{"median_dE": round(med, 2), "visible_share": round(vis, 3), "fish_px": int(px)}]
+        lab = srgb_to_lab(load(shown[k])); fi = fish.astype(np.float32); r = 4
+        nin, nout = _box(fi, r), _box(1.0 - fi, r)
+        sin, sout = _box(lab * fi[..., None], r), _box(lab * (1.0 - fi)[..., None], r)
+        e = (nin > 5) & (nout > 5)
+        edges.append(float(np.median(np.linalg.norm(sin[e] / nin[e][:, None] - sout[e] / nout[e][:, None], axis=1))))
+        des.append(delta_e(load(shown[k]), hid)[fish]); px += int(fish.sum())
+    if not edges: print("FAIL LC2: no fish in the mask frames"); return False, []
+    edge = float(np.median(edges)); de = np.concatenate(des); med = float(np.median(de))
+    ok = edge >= a.edge_min
+    print("%s LC2 fish vs background: outline contrast %.1f delta E (min %.1f; worst frame %.1f), interior delta E %.1f, %d px" % (
+        "PASS" if ok else "FAIL", edge, a.edge_min, min(edges), med, px))
+    return ok, [{"outline_dE": round(edge, 2), "outline_dE_min_frame": round(min(edges), 2), "interior_dE": round(med, 2), "fish_px": px}]
 
 
 def flash(a):
@@ -145,8 +161,8 @@ def main():
     g.add_argument("--de-max", type=float, default=3.0); g.add_argument("--save-map", default="")
     g.add_argument("--update", action="store_true"); g.add_argument("--only", default="")
     c = sp.add_parser("contrast"); [c.add_argument(x) for x in ("shown", "hidden", "mask")]
-    c.add_argument("--de-min", type=float, default=8.0); c.add_argument("--visible-min", type=float, default=0.6)
-    c.add_argument("--samples", type=int, default=12)
+    c.add_argument("--edge-min", type=float, default=10.0)
+    c.add_argument("--samples", type=int, default=12); c.add_argument("--mask-da", type=float, default=12.0)
     f = sp.add_parser("flash"); f.add_argument("burst_dir"); f.add_argument("--flash-max", type=float, default=0.15)   # calibrated 28 Nov: sun glints on the water from above spike 0.09
     f.add_argument("--fault", action="store_true")
     a = ap.parse_args()
