@@ -12,6 +12,7 @@ from ..mesh import relax_rings
 from . import eye as eye_mod, gill
 
 GAP, TLIP = 0.0025, 0.003          # closed-lip gap and lip thickness (SL)
+LIP_MEET = True                    # the upper lip is laid over the lower lip's chords (see plan)
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
 NC, ND = 7, 3                      # cavity rings, dome rings
 NF = 3                             # rings 1..NF belong to the mouth proper: lip roll, a ring between, first oval T
@@ -102,6 +103,20 @@ def plan(B):
         else:
             p = np.array([u, y, sg * float(form.z_on(np.array(u), np.array(y)))]); th = float(form.theta_of(u, y, p[2]))
             LIP3.append(p); LIPT.append(th); LIPF.append(1.0); LIPX.append(u)
+    # the closed lips meet on one line (rule): the lower lip has few columns (those between the rictus and the ventral
+    # midline), so between its points it runs as straight chords that cut inside the seam's curve, while the upper lip's
+    # many points stay on it. The upper lip then overhung the lower between the lower lip's points and the gap opened at
+    # each point: seen from the front the closed slit was a row of dark and pink blocks (export r12-r13, unchanged with
+    # roughness 1 or specular 0). The upper lip's points are therefore laid over the lower lip's chords (same x and |z|,
+    # the gap held in y), so the gap is the same all along the slit.
+    if LIP_MEET:
+        lo = [j for j in range(jr, NT // 2 + 1)]; lx = np.array([LIP3[j][0] for j in lo]); lz = np.array([abs(LIP3[j][2]) for j in lo])
+        o = np.argsort(lx); lx, lz = lx[o], lz[o]
+        for j in list(range(1, jr)) + list(range(NT - jr + 1, NT)):
+            p = LIP3[j]
+            if LIPF[j] < 1.0 or p[0] <= lx[0]: continue
+            z_ = float(np.interp(p[0], lx, lz)); p = np.array([p[0], p[1], np.sign(p[2]) * min(abs(p[2]), z_)])
+            LIP3[j] = p; LIPT[j] = float(form.theta_of(p[0], p[1], p[2]))
     M.LIP3, M.LIPX, M.LIPT, M.LIPF = np.array(LIP3), LIPX, LIPT, LIPF
     # shared head ring (rule): ring iK is both the outer mouth loop and, where the eye is near, the eye patch's front side.
     # In fish the eye often starts in front of the rictus (alfonsino, trevally), so a straight ring would cut through the
