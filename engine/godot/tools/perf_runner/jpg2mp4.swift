@@ -1,6 +1,6 @@
 import AVFoundation; import AppKit
 let a = CommandLine.arguments; let dir = a[1], out = a[2]; let W = Int(a[3])!, H = Int(a[4])!, fps = Int32(a[5])!
-let files = try! FileManager.default.contentsOfDirectory(atPath: dir).filter{$0.hasSuffix(".jpg")}.sorted()
+let files = try! FileManager.default.contentsOfDirectory(atPath: dir).filter{$0.hasSuffix(".jpg") || $0.hasSuffix(".png")}.sorted()
 try? FileManager.default.removeItem(atPath: out)
 let w = try! AVAssetWriter(outputURL: URL(fileURLWithPath: out), fileType: .mp4)
 let inp = AVAssetWriterInput(mediaType: .video, outputSettings: [AVVideoCodecKey: AVVideoCodecType.h264, AVVideoWidthKey: W, AVVideoHeightKey: H, AVVideoCompressionPropertiesKey: [AVVideoAverageBitRateKey: 8_000_000]])
