@@ -301,6 +301,7 @@ func _leg_wall_short(solved: Dictionary, ray, clear: float) -> float:
 		var h: Dictionary = ray.call(a, b + d.normalized() * clear)
 		if h.is_empty(): continue
 		var n: Vector3 = h.normal
+		if n.y > 0.7: continue     # floor-like (sand, a shore's slope): the sand fold's own measure, with its own quick spring
 		# every later point past the face counts (the rest of the chain is behind it too)
 		for j in range(i + 1, 4):
 			short = maxf(short, ((pts[j] as Vector3) - h.position).dot(-n) + clear)
@@ -386,13 +387,7 @@ func solve_noclip_leg(hip: Vector3, raw_ankle: Vector3, side: float, pd: Vector3
 						if out2 == Vector3.ZERO: break
 						noclip_off[side] = noclip_off.get(side, Vector3.ZERO) + out2
 						solved = BM.leg(hip, solved.ik.eff + out2, side, pd, pf, thigh_len, shin_len, lo)
-	if OS.has_environment("NC_DEBUG"):
-		var pe = _nc_dbg.get(side)
-		if pe != null and (solved.ik.eff as Vector3).distance_to(pe) > 0.08:
-			print("NC side %s jump %.3f raw %s at %s off %s eff %s hip %s" % [side, (solved.ik.eff as Vector3).distance_to(pe), raw_ankle.snappedf(0.001), at.snappedf(0.001), noclip_off.get(side, Vector3.ZERO).snappedf(0.001), (solved.ik.eff as Vector3).snappedf(0.001), hip.snappedf(0.001)])
-		_nc_dbg[side] = solved.ik.eff
 	return solved
-var _nc_dbg := {}
 
 func solve_head(dt: float, chest_pos: Vector3, neck_anchor: Vector3, c_right: Vector3, c_up: Vector3, c_fwd: Vector3, look_dir: Vector3, lim: Dictionary) -> Dictionary:
 	var sdt := clampf(dt, 0.0001, 0.05)
@@ -2480,7 +2475,6 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				fs.x += fs.y * h
 			fs.x = clampf(fs.x, 0.0, 1.5)
 			swim_fold[side] = fs
-			if OS.has_environment("FD_DEBUG") and side < 0: print("FD need %.3f fold %.3f v %.2f wall %s hang %s base %s tgt %s" % [fold_need, fs.x, fs.y, near_wall, use_hang, base.snappedf(0.01), tgt.snappedf(0.01)])
 			var fold := fs.x
 			if fold > 1e-4:
 				ankle = _fold_point(hip, base, tgt, fold)

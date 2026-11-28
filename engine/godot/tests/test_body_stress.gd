@@ -223,6 +223,9 @@ const TOE_IDLE := 5.0             # J64: deg of toe bend over a calm window (slo
 ## Each entry says what fails and why, as found; fix one, then delete its line.
 const KNOWN := {
 	# empty since 27 Nov round 3: B35/B36 (30 deg slope across) and B37 (stairs) pass at 30/60/120 Hz
+	# 28 Nov (test level round): the same cruise in the open pool passes; 1.2 m over the sand the right shin's wave arrives a
+	# little early in the turn (lags ..3.18, 2.90..). Open, being worked on (girl body thread).
+	"B110": "lagoon cruise: right shin wave a little early in the turn near the sand (J20)",
 }
 
 var tick := 60

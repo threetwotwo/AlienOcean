@@ -143,7 +143,6 @@ func _resolve(pos: Vector3, vel: Vector3, _r: float, grounded: bool) -> Dictiona
 		impact = maxf(impact, -vel.dot(n))
 		if not ns.any(func(m): return (m as Vector3).dot(n) > 0.999): ns.append(n)
 		rem = _clip(kc.get_remainder(), ns)
-	if OS.has_environment("PB_DEBUG"): print("PB g=%s motion %s ns %s moved %s" % [grounded, motion.snappedf(0.001), ns, (global_position + Vector3(0, _eye_off(), 0) - cur_eye).snappedf(0.001)])
 	velocity = motion / _dt
 	_contacts = ns
 	if grounded:

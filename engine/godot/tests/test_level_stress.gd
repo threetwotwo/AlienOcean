@@ -213,28 +213,9 @@ func _check_camera(g, dt: float) -> void:
 		if sp > rec.cam.allow: _fail("J73", "%.2f m/s, over the %.2f m/s the pad allows" % [sp, rec.cam.allow])
 	if film != "" and int(rec.ticks) % maxi(1, tick / 15) == 0: _level_frame(g)
 
-var _side_vp: SubViewport
-var _side_cam: Camera3D
-## film: the game's own camera (what Gary sees) beside a close side camera on her legs, both in the real level
-func _level_frame(g) -> void:
-	if _side_vp == null or not is_instance_valid(_side_vp):
-		_side_vp = SubViewport.new(); _side_vp.size = Vector2i(640, 450); _side_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		world.add_child(_side_vp)
-		_side_cam = Camera3D.new(); _side_cam.fov = 40.0; _side_cam.current = true; _side_vp.add_child(_side_cam)
-	var pel: Vector3 = g.girl.pose.pelvisPos
-	var v: Vector3 = body.motor.swimmer.vel; v.y = 0.0
-	var fw: Vector3 = v.normalized() if v.length() > 0.3 else -(g.cam.global_transform.basis.z * Vector3(1, 0, 1)).normalized()
-	var side := fw.cross(Vector3.UP).normalized()
-	var tgt := pel - fw * 0.35
-	_side_cam.global_position = tgt + side * 2.6 + Vector3.UP * 0.35
-	_side_cam.look_at(tgt, Vector3.UP)
+## film: the game's own camera, what Gary sees (a SubViewport side camera rendered without the underwater pass: white)
+func _level_frame(_g) -> void:
 	var dir := film.path_join(cur.name.get_slice(" ", 0))
 	DirAccess.make_dir_recursive_absolute(dir)
 	frame_i += 1
-	var a: Image = root.get_texture().get_image()
-	var b: Image = _side_vp.get_texture().get_image()
-	var out := Image.create(a.get_width() + b.get_width(), maxi(a.get_height(), b.get_height()), false, a.get_format())
-	b.convert(a.get_format())
-	out.blit_rect(a, Rect2i(Vector2i.ZERO, a.get_size()), Vector2i.ZERO)
-	out.blit_rect(b, Rect2i(Vector2i.ZERO, b.get_size()), Vector2i(a.get_width(), 0))
-	out.save_jpg(dir.path_join("f%05d.jpg" % frame_i), 0.85)
+	root.get_texture().get_image().save_jpg(dir.path_join("f%05d.jpg" % frame_i), 0.88)

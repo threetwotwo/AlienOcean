@@ -11,6 +11,7 @@ static func floor_h(x: float, _z: float) -> float:
 func _initialize() -> void:
 	var gold: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tests/golden/camera_v20_19.json"))
 	var cam = Cam.new()
+	cam.thalassa_exact = true     # the port as the JS was; the FIXes are graded by tests/test_camera.gd and the level stress
 	var env := {"floor_height": floor_h, "colliders": [{"x": 2.0, "y": -1.0, "z": -6.0, "r": 1.2}, {"x": -3.0, "y": -0.5, "z": -12.0, "r": 0.8}]}
 	var prof := {"dist": 1.38, "dist_speed_add": 0.24, "dist_boost_add": 0.14, "shoulder_x": 0.24, "shoulder_y": 0.11, "look_ahead": 6.2,
 		"ots_fov": 74.0, "ots_fov_speed_add": 3.5, "fp_fov_cap": 82.0, "ots_roll_scale": 0.32, "ots_level_up": 0.85, "carve_lead_scale": 0.16, "head_hide_dist": 0.34}

@@ -39,6 +39,7 @@ class Spring3:
 	func step(goal: Vector3, halflife: float, dt: float) -> Vector3:
 		return Vector3(sx.step(goal.x, halflife, dt), sy.step(goal.y, halflife, dt), sz.step(goal.z, halflife, dt))
 
+var thalassa_exact := false    # true: the JS as it was (golden trace); false: the stress-test fixes (each marked FIX)
 var config := {
 	"offset_halflife": 0.068, "look_offset_halflife": 0.042, "up_halflife": 0.11, "fov_halflife": 0.14,
 	"roll_halflife": 0.11, "transition_offset_halflife": 0.072, "morph_rate": 9.0,
@@ -199,7 +200,7 @@ func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: 
 	var margin := 0.46
 	if has_floor:
 		var fa: float = env.floor_height.call(anchor.x, anchor.z)
-		if is_finite(fa): margin = clampf(anchor.y - fa - 0.04, 0.08, 0.46)
+		if is_finite(fa) and not thalassa_exact: margin = clampf(anchor.y - fa - 0.04, 0.08, 0.46)
 	var blocked := func(t: float) -> bool:
 		var p := anchor + d * t
 		if has_floor:
