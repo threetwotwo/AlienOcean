@@ -96,6 +96,9 @@ static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_envi
 ## above water through twilight (the eye opens so far at dusk that sun 4 deg down reads as day)
 static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS.get_environment("AO_NIGHT_UNDER") != "" else 0.0
 static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 0.0
+## stops of dimming under a heavy deck (overcast squared, so a light cloud barely moves): the eye adapts to a storm's light as to
+## noon's, so a storm read bright and airy (mood test 28 Nov); the mood wants heavy
+static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_environment("AO_STORM_DIM") != "" else 0.0
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
@@ -455,6 +458,7 @@ func apply(cam_y: float) -> Dictionary:
 	bias += _dawn_dim(st.total, noon_total, nw)
 	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + night_under_lift * nw
 	if not under: bias -= twilight_dim * 4.0 * nw * (1.0 - nw)   # twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk
+	bias -= storm_dim * float(st.overcast) * float(st.overcast)
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	no_dof(cam_attr)

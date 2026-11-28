@@ -206,11 +206,13 @@ void main() {
 		if (P.p6.y > 0.0 && P.SunT.w > 0.5) {
 			float ye = dot(g, LUMA) * Exposure * exp2(Bias) / max(BufScale, 1e-30);   // exposed: 0.18 = middle grey
 			// only the deep's own darks (the abyss sits near ye 0.024): the lift fades out by ye 0.12, so open water's brighter
-			// blues and every highlight keep Godot's own curve; the stretch only ever darkens below the pivot
+			// blues and every highlight keep Godot's own curve; the stretch tapers the lift below the pivot
 			float w = (1.0 - smoothstep(0.024, 0.12, ye)) * smoothstep(15.0, 60.0, dist);
 			// a lift with its falloff kept: a gain, and a log stretch below the abyss's own level (p8.y), so the top stays
 			// brighter than the bottom as under the old curve; then part of the green goes (p8.z) toward the picked blue
-			float st = pow(min(max(ye, 1e-5) / 0.024, 1.0), P.p8.y * w);
+			// floored so the net gain never drops below 1: the lift may only ever brighten (the abyss is never pushed to black;
+			// at dusk the stretch alone took every pixel under the pivot to zero, mood test 28 Nov)
+			float st = max(pow(min(max(ye, 1e-5) / 0.024, 1.0), P.p8.y * w), exp2(-P.p6.y * w));
 			g *= exp2(P.p6.y * w) * st;
 			g.g *= 1.0 - P.p8.z * w;
 		}
