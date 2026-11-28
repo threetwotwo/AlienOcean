@@ -9,12 +9,16 @@ var out := ""
 var depth := 1.6
 var lvl = null
 var rows := []
+var half := false          # --half: the Retina default (half resolution, the level's upscaler), for a cloud window
+var views_only := false    # --views: only the treading views (Gary 28 Nov 19:04 low chase and top down), no breach
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	for i in a.size():
 		if a[i] == "--out" and i + 1 < a.size(): out = a[i + 1]
 		if a[i] == "--depth" and i + 1 < a.size(): depth = float(a[i + 1])
+		if a[i] == "--half": half = true
+		if a[i] == "--views": views_only = true
 	if out == "": push_error("surface_shots: --out DIR is required"); quit(2); return
 	DirAccess.make_dir_recursive_absolute(out)
 	var main = load("res://scenes/test_level.tscn").instantiate()
@@ -47,6 +51,10 @@ func _run(main) -> void:
 	var surf: float = lvl.game.world_root.water.level
 	lvl.teleports.append({"name": "surface: under", "feet": Vector3(24.0, surf - depth, 30.0), "yaw": 0.0, "swim": true})
 	lvl.teleport(lvl.teleports.size() - 1)
+	if half: lvl.set_toggle("half_res", true)
+	if views_only:
+		await _views()
+		return
 	await _frames(90, 0.0, -0.1)
 	await _shot("surf_01_under_level")
 	await _frames(30, 0.0, 1.0)
@@ -70,8 +78,24 @@ func _run(main) -> void:
 	Input.action_release("ascend")
 	await _frames(30, 0.0, -0.4)
 	await _shot("surf_07_treading_look_down")
+	await _views(false)
+
+## Gary's two views (28 Nov 19:03-19:04, Mac): treading at the surface, the camera low behind her at the water line, and
+## high over her looking straight down at her, the school and the floor. Three frames in a row each (the upscaler's TAA).
+func _views(rise := true) -> void:
+	if rise:
+		Input.action_press("ascend")
+		await _frames(240, 0.0, 0.05)
+		Input.action_release("ascend")
+	await _frames(60, 0.0, -0.05)
+	for k in 3: await _shot("surf_08_chase_low_%d" % k)
+	await _frames(90, 0.0, -1.3)
+	for k in 3: await _shot("surf_09_top_down_%d" % k)
+	_finish()
+
+func _finish() -> void:
 	var f := FileAccess.open(out.path_join("surface.json"), FileAccess.WRITE)
-	f.store_string(JSON.stringify({"water_level": surf, "breached": air, "peak_feet_y": peak, "shots": rows}, "  "))
+	f.store_string(JSON.stringify({"shots": rows}, "  "))
 	f.close()
-	print("SURF done breached=%s peak feet %.2f m (water %.2f)" % [air, peak, surf])
+	print("SURF done")
 	quit(0)
