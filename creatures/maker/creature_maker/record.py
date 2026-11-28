@@ -41,17 +41,36 @@ def hex_rgb(h):
 
 def srgb_to_lin(c): c = np.asarray(c, float); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
+def lab_to_lin(lab):
+    """CIE Lab (D65) to linear sRGB, clipped to 0..1."""
+    L, a, b = (float(v) for v in lab[:3]); fy = (L + 16) / 116; fx = fy + a / 500; fz = fy - b / 200
+    inv = lambda f: f ** 3 if f > 6 / 29 else 3 * (6 / 29) ** 2 * (f - 4 / 29)
+    X, Y, Z = 0.95047 * inv(fx), inv(fy), 1.08883 * inv(fz)
+    M = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]])
+    return np.clip(M @ np.array([X, Y, Z]), 0, 1).tolist()
+
 def lstar_to_Y(L): return ((L + 16) / 116) ** 3 if L > 8 else L / 903.3
 
+# Cell optics, ported from the Paint thread's parts/paint.js v26 (round 11, its composite "dermis -> melanin -> leucophores ->
+# iridophores -> filters", linear light). Each pigment's colour is the old module's (OPT); the record's cells are densities 0..1.
+CELL_OPT = dict(dermis='#d8c8bc', mel='#20160f', xan='#ffe412', ery='#ff4a26', leu='#f4f2ec')
+REFLECTOR_METAL = 0.85  # DEFAULT: metalness of the silvery flank: a guanine mirror is a broadband specular reflector (koi plates 14-54 % reflectance, Gur 2014)
+REFLECT_ROUGH = 0.18    # DEFAULT: roughness of that mirror (each plate is flat; the per-scale tilt, Gur 2014 koi ~4 deg, is parked: see maps.py)
+IC_DEFAULT = '#c4ccd0'   # DEFAULT: iridophore hue where a cells block names none: guanine plates reflect broadband, a neutral silver
+
+
 def cells_rgb(c, L=None):
-    """STAND-IN pigment mix from the record's chromatophore cells (M melanin, X xanthophore, E erythrophore) to linear RGB,
-    scaled to the record's measured L* when given. Root: the old paint LUT (parts/paint.js) is not ported yet."""
-    rgb = np.ones(3)
-    rgb *= 1 - 0.8 * c.get('M', 0)
-    rgb[2] *= 1 - 0.75 * c.get('X', 0); rgb[1] *= 1 - 0.15 * c.get('X', 0)
-    rgb[1] *= 1 - 0.85 * c.get('E', 0); rgb[2] *= 1 - 0.9 * c.get('E', 0)
+    """linear RGB of a chromatophore population {M melanin, X xanthophore, E erythrophore, I iridophore (hue ic), Lc leucophore},
+    composited as paint.js v26 does, scaled to the record's measured L* when given (the measurement is the truth; the cells set
+    the hue)."""
+    O = {k: srgb_to_lin(hex_rgb(v)) for k, v in CELL_OPT.items()}; ic = srgb_to_lin(hex_rgb(c.get('ic') or IC_DEFAULT))
+    M, X, E, I, Lc = (float(c.get(k, 0) or 0) for k in ('M', 'X', 'E', 'I', 'Lc'))
+    rgb = O['dermis'] + (O['mel'] - O['dermis']) * M
+    rgb = rgb + (O['leu'] - rgb) * Lc * (1 - 0.6 * M)
+    rgb = rgb * (1 - 0.55 * I) + I * ic * (1 - 0.35 * M)
+    rgb = rgb * (1 + (O['xan'] - 1) * X) * (1 + (O['ery'] - 1) * E)
     if L is not None:
-        Y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]; rgb *= lstar_to_Y(L) / max(Y, 1e-6)
+        Y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]; rgb = rgb * lstar_to_Y(L) / max(Y, 1e-6)
     return np.clip(rgb, 0, 1).tolist()
 
 def caudal_outline(rnd):
@@ -241,14 +260,38 @@ def adapt(path, style=None):
     P('scale height (UV)', 'record.scales lateral_line pored_scales (else scales.rows)')
     G0 = R['paint']['ground']; sh = dget(G0, 'shade', {}, 'paint.ground')
     back = cells_rgb(G0['back'], dget(sh, 'back_L', None, 'paint.ground.shade')); belly = cells_rgb(G0['belly'], dget(sh, 'belly_L', None, 'paint.ground.shade'))
+    # a measured colour (paint.ground.<zone>.lab, CIE Lab of white-balanced strobe photos) wins over the cells' hue: the cell mix
+    # only guesses chroma (trevally back X 0.9 composites to b* 55, the photos' brassy back is b* ~10)
+    for z in ('back', 'belly'):
+        lab = G0[z].get('lab') if isinstance(G0[z], dict) else None
+        if lab: c = lab_to_lin(lab); (back if z == 'back' else belly)[:] = c
+
     flank = (np.array(back) * 0.45 + np.array(belly) * 0.55).tolist()
     fin_ic = get(R, 'paint.fins.all.cells.ic', None, need=False)
     fin = srgb_to_lin(hex_rgb(fin_ic)).tolist() if fin_ic else back
-    metal = dict(back=0.25 + 0.5 * dget(G0['back'], 'I', 0.2, 'paint.ground.back'), flank=0.35 + 0.5 * (dget(G0['back'], 'I', 0.2, 'paint.ground.back') + dget(G0['belly'], 'I', 0.5, 'paint.ground.belly')) / 2,
-                 belly=0.35 + 0.5 * dget(G0['belly'], 'I', 0.5, 'paint.ground.belly'))
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, metal=metal, rough=0.32,
-                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
-    P('coat (STAND-IN)', 'record.paint.ground back/belly cells + shade L*; fins.all.cells.ic; grown layer not yet ported')
+    # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
+    # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
+    # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
+    # melanophores over the plates take the mirror's place. Other skin types: plain pigment (metalness from the cells' I).
+    silvery = 'silver' in str(get(R, 'skin.type', '', need=False)).lower()
+    Ib, Iy = float(G0['back'].get('I', 0) or 0), float(G0['belly'].get('I', 0) or 0)
+    metal = dict(back=0.15 + 0.5 * Ib, belly=REFLECTOR_METAL if silvery else 0.15 + 0.5 * Iy)
+    if silvery:      # the mirror's colour is its plates' (ic) at the belly's measured lightness: the filter cells in a belly block tint a
+        # matt coat, and laid over a metal they made a gold mirror (trevally belly X 0.65) where the strobe photo's belly is silver-white
+        belly = cells_rgb(dict(I=1.0, ic=G0['belly'].get('ic')), dget(sh, 'belly_L', None, 'paint.ground.shade'))
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, metal=metal, rough=0.32, silvery=silvery,
+                        rough_mirror=REFLECT_ROUGH,
+                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
+                        fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    # blue iridophores over the back (record paint.ground.irid: "brassy suffused with blue"): ic = their measured hue (Lab of the
+    # blue back pixels), share = the share of back pixels that read blue, lower_hs = the section height where they stop. Absent
+    # in the record = no blue layer (nothing assumed).
+    IR = G0.get('irid') or None
+    if IR and IR.get('ic'):
+        out['paint']['irid'] = dict(ic=srgb_to_lin(hex_rgb(IR['ic'])).tolist(), share=float(IR.get('share', 0) or 0),
+                                    lower_hs=float(IR.get('lower_hs', out['paint']['line'])))
+    P('coat ground', 'record.paint.ground back/belly cells (paint.js v26 cell optics) + shade L*, countershade line + soft; skin.type silvery = '
+      'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer; grown marks layer not yet ported (STAND-IN: no marks)')
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     if style: stylize(out, style, P)
     _u = {}
