@@ -81,7 +81,13 @@ var bloom_style := "glare"
 ## Tone curve (Gary 14:40Z, 28 Nov, Style choices page "Medium"): "godot" = Godot's built-in AgX with a tight, subtle soft glow
 ## (SOFT_GLOW: halo only on true highlights, no veil, clarity kept), the game default. "unreal" = the ported Unreal AgX pass
 ## (look/agx_post.glsl) with the key frame glare above, the default until then; kept as a setting (AO_TONEMAP=unreal, test level "agx").
-static var pre_grade := OS.get_environment("AO_PRE_GRADE") == "1"   # the ported grade ahead of Godot's curve (set_agx)
+## the ported grade ahead of Godot's curve (set_agx): AO_PRE_GRADE=1 everywhere, =2 deep and night only (near sand keeps its warmth)
+static var pre_grade := OS.get_environment("AO_PRE_GRADE") in ["1", "2"]
+static var grade_deep_only := OS.get_environment("AO_PRE_GRADE") == "2"
+## teal trim under Godot's curve (Gary 28 Nov 15:47Z, "reduce the teal slightly"); runs in the AgX pass's mode 3
+static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
+const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
+const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
 static var tonemap := OS.get_environment("AO_TONEMAP") if OS.get_environment("AO_TONEMAP") != "" else "godot"
 ## the picked Medium values (look thread renders 28 Nov, key frame shot 09: L* p2/p50/p98 35.6/60.7/87.7, detail 4.46 vs v7c 4.41).
 ## Glow levels 2-3 only (level 5, Godot's default wide level, veiled the whole frame), screen blend, about half the old 0.3.
@@ -247,7 +253,7 @@ func set_agx(on: bool) -> void:
 	## off (the game default since Gary's pick, 28 Nov 14:40Z): Godot's built-in AgX with SOFT_GLOW. With pre_grade the ported
 	## pass runs in grade-only mode (3) ahead of it: depth gain (the open water's lifted blue), white balance and the night look
 	## (grey-blue night sky) hold, but the key frame's sand turns cooler. Off until Gary picks (Style choices page).
-	agx_fx.enabled = on or pre_grade
+	agx_fx.enabled = on or pre_grade or teal_trim > 0.0
 	agx_fx.mode = 0 if on else 3
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_AGX
 	env.glow_enabled = not on
@@ -255,6 +261,10 @@ func set_agx(on: bool) -> void:
 		env.tonemap_exposure = 1.0; env.adjustment_enabled = false
 	else:
 		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
+
+func night_graded() -> bool:
+	## the AgX pass darkens the night (NightSky, NightDeep), which the sky shader compensates: the ported curve, or its grade
+	return agx_fx.enabled and (agx_fx.mode == 0 or pre_grade)
 
 func ported_curve() -> bool:
 	return agx_fx.enabled and agx_fx.mode == 0
@@ -385,6 +395,9 @@ func apply(cam_y: float) -> Dictionary:
 		var dg: Vector3 = depth_gain(water_y - cam_y, depth_colour_share) if depth_colour else Vector3.ONE
 		var uw: Vector3 = under_white if under_white != Vector3.ZERO else UNDER_WHITE.get(place, Vector3.ONE)
 		agx_fx.depth_gain = dg * Vector3.ONE.lerp(uw, kw)
+		agx_fx.grade_far = (GRADE_FAR_M if grade_deep_only else 0.0) if pre_grade else -1.0
+		agx_fx.teal_trim = teal_trim
+		agx_fx.grade_floor = smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y) if grade_deep_only else 0.0
 	var op := WaterOptics.optics(cdom, scat_k, water_type)
 	var a: Vector3 = op.a; var b: Vector3 = op.b; var bbv: Vector3 = op.bb
 	# the water's light field at z_ref (sky from above, the sand's bounce from below): the lagoon's GI content is under water
@@ -648,5 +661,5 @@ func _push_sky(st: Dictionary) -> void:
 	var key_k: float = st[key].kelvin if key != "" else SkyClock.STAR.kelvin
 	mat.set_shader_parameter("key_kelvin", key_k)
 	# the stars are aimed through AgX's night darkening (NightSky, NightDeep); without that AgX they keep their own light
-	mat.set_shader_parameter("night_sky", agx_fx.night_sky if agx_fx.enabled else 0.0)
-	mat.set_shader_parameter("deep_comp", agx_fx.night_deep if agx_fx.enabled else 0.0)
+	mat.set_shader_parameter("night_sky", agx_fx.night_sky if night_graded() else 0.0)
+	mat.set_shader_parameter("deep_comp", agx_fx.night_deep if night_graded() else 0.0)
