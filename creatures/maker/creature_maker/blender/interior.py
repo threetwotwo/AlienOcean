@@ -28,6 +28,8 @@ INNER = ('cavity', 'gill')
 # of its own, and by RIM_FADE it has gone over to its tissue.
 AO_SAMPLES = 128                # DEFAULT: rays per texel of the linings' occlusion bake
 AO_SMOOTH = 1.5                 # DEFAULT (texels): the occlusion map is smoothed over this radius inside the island
+SLIT_RINGS = (1.0, 1.0, 1.0, 0.5)  # DEFAULT: the mouth's first rings (lips inward) seen through the closed lips' gap take their ring's
+                                # mean occlusion with these weights (see setup)
 RIM_SKIN = 0.006                # DEFAULT (SL): the slit's first passage row lies 0.47-0.52 % SL in from the flap edge and the lip (cage/gill.py):
                                 # what can be seen through the closed lens. A lip's roll is one lip thickness (0.3 % SL)
 AO_FLOOR = 0.15                 # DEFAULT: the darkest the linings' light goes (occlusion map and colour alike; an 8-bit texel darker than this has
@@ -162,6 +164,24 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
         from scipy.ndimage import gaussian_filter
         m_ = (ao4[..., 3] > 0).astype(float); ao = np.where(m_ > 0, gaussian_filter(ao * m_, AO_SMOOTH) / np.maximum(gaussian_filter(m_, AO_SMOOTH), 1e-6), ao)
         ao = np.where(m_ > 0, np.maximum(ao, 1e-4), ao)      # a texel of the island stays one (0 means outside it, below)
+    # Structure rule: the mouth's first rings are what the closed lips' gap shows, and they are lit alike all the way round (one
+    # light per ring, as one tissue per ring above). Baked per texel at the open pose, the light changed from face column to face
+    # column there, and in an engine (which lights the lining as baked, not by the gap) the closed mouth's slit showed flat dark
+    # and pink blocks along its length (export r12 front, unchanged with roughness 1 or specular 0).
+    rows = C['openings'].get('cavity_rows', [])
+    if not at_rest and rows:
+        luv = np.zeros(2 * len(me.loops)); uvl.data.foreach_get('uv', luv); luv = luv.reshape(-1, 2)
+        px = np.clip((luv[:, 0] * W).astype(int), 0, W - 1); py = np.clip((luv[:, 1] * H).astype(int), 0, H - 1)
+        lin = np.zeros(len(me.loops), bool)
+        for p_ in me.polygons: lin[p_.loop_start:p_.loop_start + p_.loop_total] = inner[p_.index]
+        va = np.zeros(len(me.vertices)); vn = np.zeros(len(me.vertices))
+        np.add.at(va, lv[lin], ao[py[lin], px[lin]]); np.add.at(vn, lv[lin], 1.0); va = va / np.maximum(vn, 1)
+        wv = np.zeros(len(me.vertices))
+        for k, r in enumerate(rows[:len(SLIT_RINGS)]):
+            r = np.asarray(r); va[r] = va[r][vn[r] > 0].mean() if (vn[r] > 0).any() else va[r]; wv[r] = SLIT_RINGS[k]
+        ca.data.foreach_set('color', np.c_[va[lv], wv[lv], np.zeros(len(lv)), np.ones(len(lv))].ravel())
+        R2 = bake('EMIT', 'interior_ring', 1); w_ = R2[..., 1]
+        ao = np.where((ao > 0) & (w_ > 0), w_ * np.maximum(R2[..., 0], 1e-4) + (1 - w_) * ao, ao)
     ao = np.where(ao > 0, 1 - own * (1 - ao), ao)      # a rim is lit as the skin it is
     me.color_attributes.remove(me.color_attributes['tissue'])
     # Structure rule: inside the head the only light is what comes in by the mouth. An engine shades the lining with its lights as

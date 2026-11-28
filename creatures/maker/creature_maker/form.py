@@ -102,6 +102,10 @@ SKIN_OVER = 0.0003      # DEFAULT: the skin's outer face is taken this far outsi
                         # spare: without it the lip loops of narrow mouths cross their own lining (8 traced fish: rest crossings
                         # 147 -> 200; moorish idol 34 -> 80, blenny 113 -> 119, pufferfish 0 -> 1). It stays, as a stated number,
                         # until the mouth's own clearances carry it (mouth round 3)
+PLATE_TUCK = 0.5        # DEFAULT: where a plate runs on under another's free margin (the gill cover under the preopercle) it keeps this
+                        # share of the upper plate's step at that margin and runs out one bevel under it: the margin reads as the upper
+                        # bone's step down onto the lower one. Faded to nothing on the margin itself, the skin behind it fell to the
+                        # bare body and rose again: a groove along the preopercle's lower limb, read as a pouch under the jaw (export r12)
 PLATE_P = 4.0           # DEFAULT: where plates overlap their thicknesses join as a p-norm: the thicker one, with a round fillet
 
 
@@ -289,9 +293,12 @@ class Form:
         CV, MO = self.CV, self.MO; xj, yj = rec['jaw_joint']; step = CV['step']; out = []
         side = lambda pts: np.c_[np.clip([p[0] for p in pts], 0, self.XEND), self.th_side([p[0] for p in pts], np.array([p[1] for p in pts]))]
 
-        def plate(name, t0, free, buried, source, ridge=None):
-            """free, buried: lists of (x, theta) polylines that together close the outline, given in order round it."""
-            runs = sorted([(k, 0, np.asarray(a, float)) for k, a in free] + [(k, 1, np.asarray(a, float)) for k, a in buried], key=lambda r: r[0])
+        def plate(name, t0, free, buried, source, ridge=None, under=(), tuck=0.0):
+            """free, buried: lists of (x, theta) polylines that together close the outline, given in order round it. under: buried
+            stretches that run on under another plate's free margin (offset one bevel under it); tuck: the share of this plate's
+            step kept at that margin."""
+            runs = sorted([(k, 0, np.asarray(a, float)) for k, a in free] + [(k, 1, np.asarray(a, float)) for k, a in buried]
+                          + [(k, 2, np.asarray(a, float)) for k, a in under], key=lambda r: r[0])
             poly = np.concatenate([r[2] for r in runs]); P3 = lambda a: self.loft_point(a[:, 0], a[:, 1])
             runs = [(k, b, np.r_[runs[i - 1][2][-1:], a]) for i, (k, b, a) in enumerate(runs)]     # each stretch starts where the one before it ended: no gap in the outline
 
@@ -302,6 +309,7 @@ class Form:
             if len(poly) < 3 or np.ptp(poly[:, 0]) < 0.01: return
             if ridge is not None: t0 = min(t0, ridge * PLATE_SLOPE / 1.5)        # a narrow ridge is a low one: its flanks keep to the same slope
             out.append(dict(name=name, step=float(t0), poly=poly, free=[P3(r[2]) for r in runs if r[1] == 0], buried=[P3(r[2]) for r in runs if r[1] == 1],
+                            under=[P3(r[2]) for r in runs if r[1] == 2], tuck=float(tuck),
                             bevel=max(PLATE_CHAMFER, 1.5 * t0 / PLATE_SLOPE), ridge=ridge, source=source))
 
         # gill V: from the cover's lower corner the free edge runs straight (seen from below) to the isthmus at the apex.
@@ -319,16 +327,22 @@ class Form:
         # the top of the rear edge round the lower corner to the isthmus; it is buried along the preopercle margin, at its
         # top, and under the head along the line from the preopercle's front to the apex
         rear, pre = side(self.rear), side(self.preop)
+        # the cover runs on under the preopercle: its outline there is the preopercle's margin moved one bevel in under it (in the
+        # side view, towards the eye), and it keeps PLATE_TUCK of the preopercle's step at the margin itself
+        bev = max(PLATE_CHAMFER, 1.5 * step / PLATE_SLOPE); pp = np.array(self.preop, float); tg = np.gradient(pp, axis=0)
+        nn = np.c_[-tg[:, 1], tg[:, 0]] / (np.linalg.norm(tg, axis=1, keepdims=True) + 1e-12)
+        nn *= np.sign(((np.array([self.ex, self.eyy]) - pp) * nn).sum(1, keepdims=True) + 1e-12)
+        pre_u = side(pp + bev * nn); tuck = min(1.0, PLATE_TUCK * 0.55)          # the preopercle's step is 0.55 of the cover's
         if self.vedge is not None:
             xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = int(np.argmin([p[0] for p in self.preop]))
             under = lambda x: np.minimum(np.interp(x, *zip(*self.vunder)), self.sec(np.clip(x, 0, self.XEND))[0])
             xu = np.linspace(xa, self.vunder[0][0], 8); U = np.c_[xu, np.minimum(self.th_side(xu, under(xu)), V[-1, 1])]
-            plate('gill cover', step, [(0, rear), (1, V)], [(2, np.r_[U, pre[:k0 + 1][::-1], rear[:1]])],
+            plate('gill cover', step, [(0, rear), (1, V)], [(2, U), (4, rear[:1])],
                   'opercle to branchiostegal membrane, one cover: free margin = record cover.rear, then cover corner to the isthmus at the interopercle front '
-                  '(angles from branchiostegals th0, dth, n); buried along cover.preop; step cover.step')
+                  '(angles from branchiostegals th0, dth, n); runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(3, pre_u[:k0 + 1][::-1])], tuck=tuck)
         else:
-            plate('gill cover', step, [(0, rear)], [(1, np.r_[pre[::-1], rear[:1]])],
-                  'opercle: free margin = record cover.rear; buried along cover.preop; step cover.step')
+            plate('gill cover', step, [(0, rear)], [(2, rear[:1])],
+                  'opercle: free margin = record cover.rear; runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(1, pre_u[::-1])], tuck=tuck)
         strip = side([[p[0] - PLATE_STRIP, p[1]] for p in self.preop])
         plate('preopercle', step * 0.55, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it')
         ml = self._seam; mh = MO['maxilla_h']; lower, upper = side(ml + [0.004, 0.002]), side(ml + [0.0, mh])
@@ -891,9 +905,13 @@ class Form:
             if not len(c): continue
             c = c[poly_sd2(x[c], th[c], poly) < 0]
             if not len(c): continue
-            db = line_d(S[c], p['buried'])
+            db = line_d(S[c], p['buried']) if p['buried'] else np.full(len(c), 1e9)
             if p['free']:
-                df = line_d(S[c], p['free']); t = sstep(df / p['bevel']) * sstep(db / (db + df + 1e-12))
+                df = line_d(S[c], p['free']); share = sstep(db / (db + df + 1e-12))
+                if p['under']:          # runs on under another plate's free margin, one bevel in (PLATE_TUCK)
+                    bv = p['bevel']; du = line_d(S[c], p['under'])
+                    share = np.maximum(share, p['tuck'] * sstep(db / bv) * (1 - sstep((du - bv) / (2 * bv)))) * sstep(du / bv)
+                t = sstep(df / p['bevel']) * share
             else:
                 t = sstep(db / p['ridge'])
             acc[c] += (p['step'] * t) ** PLATE_P
