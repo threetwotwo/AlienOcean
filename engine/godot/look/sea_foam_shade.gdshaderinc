@@ -62,6 +62,7 @@ const float SF_SOFT = 1.0;           // 0.2.0 (Gary 28 Nov): soft lingering patc
 const float SF_BK_CAP = 0.720;
 const float SF_LANES = 0.25;         // 0.3.0 hybrid (Gary 28 Nov: "the striping is too pronounced. can we have a hybrid system?"): the wind lanes' share, 1 = the tank's
 const float SF_DETAIL = 0.0;         // 0.3.0: 1 = the tank's small waves' squeeze on the foam (it speckled; see w2)
+const float SF_AGED_B = 0.75;        // 0.3.0: old foam's opacity against a fresh whitecap's (Koepke 1984: about half; 0.55 greyed the storm, 0.75 kept)
 const float SF_AGE_TWICE = 0.0;      // 0.3.0: 1 = the tank's v350 thinning of old foam on top of the map's own fade
 
 struct SeaFoam {
@@ -286,6 +287,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 		}
 		float bP = clamp(0.5 + 1.2 * bfb / max(bws, 1e-4), 0.0, 1.0);
 		float bch = smoothstep(0.82, 0.95, 1.0 - abs(0.7 * bv1 + 0.3 * bv2));
+		bws *= smoothstep(10.0, 18.0, U);   // 0.3.0: the marbled sheets are a gale's; small whitecaps stay whole (at force 4 they broke into flat chips)
 		float bfc = min(foam, SF_BK_CAP);
 		float bbr = smoothstep(1.0 - bfc - 0.16, 1.0 - bfc + 0.16, bP) * (1.0 - 0.9 * bch);
 		// 0.3.0 hybrid: the sheet's inside mottled, thick and thin (GodotOceanWaves' foam is never one flat white), from the
@@ -298,7 +300,10 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	// again here. The map's value already fades with the foam's age (exp(-t / tau), look/sea_foam.glsl), so the tank's
 	// extra x0.4 for aged foam (v350) and its storm factor counted the ageing twice: a force-10 sea drew about a fifth of
 	// the cover Monahan measured (SeaSpectrum.foam_life), and read as blue water with flecks. SF_AGE_TWICE 1 = the tank's.
-	foam *= mix(1.0, mix(SF_AGED_OP, 1.0, op_y) * mix(0.35 + 0.65 * op_y, 0.7 + 0.3 * op_y, storm), SF_AGE_TWICE);
+	// What does stay: old foam (stage B) is a thinner sheet than a fresh whitecap and reflects about half as much
+	// (Koepke 1984: 22 % effective for whitecaps as a whole, fresh foam about 55 %), so it is drawn at SF_AGED_B of a
+	// fresh one's opacity (at force 4 old foam at full white read as flat chips pasted on the sea)
+	foam *= mix(1.0, mix(SF_AGED_OP, 1.0, op_y) * mix(0.35 + 0.65 * op_y, 0.7 + 0.3 * op_y, storm), SF_AGE_TWICE) * mix(SF_AGED_B, 1.0, op_y);
 	// the lace (v6): the holes between the bubbles near the eye, v334's wind streaks further out
 	float wl = 1.0 - smoothstep(0.04 * SF_S1, 0.2 * SF_S1, fp);
 	float wl2 = 1.0 - smoothstep(0.16 * SF_S1, 0.8 * SF_S1, fp);
