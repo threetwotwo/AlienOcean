@@ -21,6 +21,9 @@ var emit_keep := 1.0
 var emit_from := 0.0
 var night_sky := 2.75          # MPC_Sky NightSky
 var bias := 0.0
+var grade_far := 0.0           # mode 3: distance (m) where the grade is whole (0 = everywhere); from a quarter of it, it fades in
+var teal_trim := 0.0           # mode 3: share of a blue-green pixel's green moved toward blue (look/agx_post.glsl)
+var grade_floor := 0.0         # mode 3: the grade's least weight anywhere (the eye's depth)
 var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
                                # 3 grade only: everything before the tone curve (depth gain, night look, white balance, night sky, sky
                                # blue), written back in buffer units for Godot's own AgX + glow (the game default since 28 Nov)
@@ -216,13 +219,13 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 		var b := rsd.get_cam_transform().basis
 		_pack_mat(Projection(Transform3D(b, Vector3.ZERO)), f)
 		f.append_array([moon_a.x, moon_a.y, moon_a.z, moon_a.w, moon_b.x, moon_b.y, moon_b.z, moon_b.w,
-			depth_gain.x, depth_gain.y, depth_gain.z, 0.0, sun_dir.x, sun_dir.y, sun_dir.z, 1.0 if under else 0.0,
+			depth_gain.x, depth_gain.y, depth_gain.z, teal_trim, sun_dir.x, sun_dir.y, sun_dir.z, 1.0 if under else 0.0,
 			exposure, bias, buf_scale, white_now,
 			stops_below, stops_above, punch, saturation,
 			white_temp, sky_blue, night_look, hue_keep,
 			star_keep, night_deep, photo_sky, twilight_soft,
 			emit_keep, emit_from, night_sky, float(mode),
-			float(size.x), float(size.y), 0.0, 0.0,
+			float(size.x), float(size.y), grade_far, grade_floor,
 			bloom if glare.size() == 5 else 0.0, bloom_thr, vignette, bloom_max,
 			bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4], bloom_keep, bloom_iso_floor, bloom_iso_k])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
