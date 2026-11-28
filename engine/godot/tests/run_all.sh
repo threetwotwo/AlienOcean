@@ -103,9 +103,9 @@ for t in test_world_clock test_tide test_cell_streamer test_dress_cell; do
 done
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_surfacing.gd -- --rate 60 > "$OUT/surfacing.txt" 2>&1 || { echo "FAIL surfacing (see $OUT/surfacing.txt)"; rc=1; }
 grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/surfacing.txt") PASS"
-# the module suites with their own scripts: RUN_ALL_MODULES=1 adds them (~25 min). Off by default until their cloud-CPU timing
-# checks (schools S10, game root G10 at 120 fps) stop gating: on 28 Nov they failed by 2-3 % on a shared cloud CPU.
-if [ "${RUN_ALL_MODULES:-0}" = 1 ]; then
+# the module suites with their own scripts (~25 min; RUN_ALL_MODULES=0 skips them). Their cloud-CPU timing checks (schools S10,
+# game root G10) report only unless AO_TIMING_GATE=1.
+if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
   echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
   echo "== M32 game root"; OUT="$OUT" bash tests/run_game_root.sh 1 60 > "$OUT/game_root.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/game_root.txt"

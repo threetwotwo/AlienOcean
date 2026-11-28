@@ -62,6 +62,11 @@ func _run(main) -> void:
 	await _frames(150, 0.0, 0.0)
 	Input.action_release("ascend")
 	if OS.get_environment("AO_WL_SEA_OFF") == "1": lvl.set_toggle("sea", false)   # the scene under the surface, straight (checks)
+	# AO_WL_HIDE_GIRL=1: her meshes draw only their shadow (she still swims and casts it), so a run with and a run without her
+	# differ only by what her body puts on screen: tests/look_check.py measures that footprint (waterline ghost check)
+	if OS.get_environment("AO_WL_HIDE_GIRL") == "1":
+		for gi in lvl.game.girl.find_children("*", "GeometryInstance3D", true, false):
+			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	var views := OS.get_environment("AO_WL_VIEWS")   # e.g. "low" or "above"; default both
 	if views == "" or "low" in views: await _burst("low_behind", 0.0, -0.06)
 	if views == "" or "above" in views: await _burst("above", 0.0, -1.38)

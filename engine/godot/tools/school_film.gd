@@ -171,6 +171,18 @@ func _process(delta: float):
 	cam.look_at_from_position(cp[0], cp[1], Vector3.UP)
 	if frame == 0: print("LIGHT ", wr.apply(cp[0].y))
 	for s in schools: s.advance(dt)
+	# SCHOOL_HIDE_FISH=1: the fish draw only their shadows, so a run with and a run without them differ only by the fish
+	# themselves: tests/look_check.py measures fish against what is behind them (camouflage check)
+	if OS.get_environment("SCHOOL_HIDE_FISH") == "1":
+		for s in schools:
+			for gi in s.find_children("*", "GeometryInstance3D", true, false):
+				if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: gi.visible = false     # far fish: no shadow either
+				else: gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	# SCHOOL_MASK_FISH=1: the fish drawn flat magenta, unlit (the fish mask for the camouflage check; swim bend not applied)
+	if OS.get_environment("SCHOOL_MASK_FISH") == "1":
+		var mm := StandardMaterial3D.new(); mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mm.albedo_color = Color(1, 0, 1)
+		for s in schools:
+			for gi in s.find_children("*", "GeometryInstance3D", true, false): gi.material_override = mm
 	if frame >= warm:
 		var p := out.path_join("f_%04d.png" % (frame - warm))
 		root.get_texture().get_image().save_png(p)
