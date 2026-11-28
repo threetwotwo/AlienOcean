@@ -1337,7 +1337,7 @@ func _posture_measure(p: Dictionary) -> Dictionary:
 	m.look_pitch = rad_to_deg(body.motor.swimmer.pitch)
 	m.neck_tilt = _tilt(((sk.head as Transform3D).origin - ch.origin).normalized(), cf)
 	m.sh_prot = (sh_mid - ch.origin).dot(cf) * 100.0                 # cm: shoulders ahead of the upper spine
-	m.sh_drop = ((sk.neck as Transform3D).origin - sh_mid).y * 100.0  # cm: shoulders below the base of the skull's neck joint
+	m.sh_drop = ((p.neckPos as Vector3) - sh_mid).y * 100.0  # cm: shoulders below the base of the skull's neck joint
 	m.sh_over_pelvis = (sh_mid - pv.origin).dot(F) * 100.0
 	m.pelvis_over_ank = (pv.origin - ank).dot(F) * 100.0
 	m.ear_over_ank = (ear - ank).dot(F) * 100.0
