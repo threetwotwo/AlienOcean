@@ -13,7 +13,9 @@
 //  - small bubbles (under 1.5 px): the light averaged over the disc (4 golden-angle rays) and spread over a soft footprint
 //    whose total equals the bubble's true area: no twinkle as it shrinks below a pixel (v4's baked disc did the same).
 //  - the water between the eye and the bubble: x exp(-c d) + the glow along it (as underwater_view), so a bubble sits in
-//    the fog exactly as the scene behind it does; alpha = coverage, drawn after the underwater view (render_priority 2).
+//    the fog exactly as the scene behind it does. What passes through both walls is the frame already drawn behind it
+//    (alpha = coverage x (1 - transmitted share)): a bubble shows the sand under it, not a model colour. Drawn after the
+//    underwater view (render_priority 2).
 // Motion: core/m34_bubbles/bubble_motion.gd, mirrored here line for line (base, eddy, wake, grown); per-slot record:
 //   MODEL_MATRIX[3] p0, [0] v0, [1] drift at birth, [2] (t0, a0 m, cap_y); INSTANCE_CUSTOM (t_cap, t_end, w, tau)
 //   COLOR (seed, kind 0 surface / 1 ceiling, -, -). now / drift_now: adapters/godot/bubbles.gd every drawn frame.
@@ -158,8 +160,9 @@ float far_s(mat3 T, vec3 x, vec3 d) {
 // a bubble = two half ellipsoids sharing the equator: the dome Tt above it, the flatter base Tb below (Tb = Tt for small
 // bubbles; big ones are spherical caps, a rounded top over a flat, wobbling base). Returns the light along v from o
 // (both in equatorial radii), rn = the near hit's impact radius (coverage)
-vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out float rn) {
+vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out float rn, out float tr) {
 	float rnt;
+	tr = 0.0;
 	float s = near_s(Tt, o, v, rnt);
 	mat3 T = Tt; rn = rnt;
 	if (dot(o + s * v, ax) < 0.0) { s = near_s(Tb, o, v, rn); T = Tb; }
@@ -176,9 +179,11 @@ vec3 optics(vec3 o, vec3 v, mat3 Tt, mat3 Tb, vec3 ax, float z, float sig, out f
 	if (dot(x1 + s2 * t1, ax) < 0.0) { s2 = far_s(Tb, x1, t1); T2 = Tb; }
 	vec3 N2 = normalize(T2 * (T2 * (x1 + s2 * t1)));
 	float F2 = fresnel(dot(t1, N2), 1.0 / NW);
-	vec3 t2 = refract(t1, -N2, 1.0 / NW);
-	vec3 Lt = bub_env(normalize(t2), z, sig);
-	return F1 * Lr + (1.0 - F1) * (1.0 - F2) * Lt;
+	// what passes through both walls is the world behind the bubble: it is let through from the frame already drawn
+	// (alpha), not re-made from the water's light model, so a bubble over sand shows that sand, caustics and all
+	// (Gary 28 Nov: seen from above, bubbles read as opaque discs of the model's mean floor colour)
+	tr = (1.0 - F1) * (1.0 - F2);
+	return F1 * Lr;
 }
 
 void vertex() {
@@ -280,9 +285,9 @@ void fragment() {
 	mat3 Tt = mat3(v_T0, v_T1, v_T2);
 	mat3 Tb = Tt + v_dchi * outerProduct(v_ax, v_ax);
 	vec3 o = (cam - v_c) / v_A;
-	vec3 L; float cov; float rn;
+	vec3 L; float cov; float rn; float tr;
 	if (v_rpx >= 1.5) {
-		L = optics(o, v, Tt, Tb, v_ax, v_z, v_sig, rn);
+		L = optics(o, v, Tt, Tb, v_ax, v_z, v_sig, rn, tr);
 		cov = clamp((1.0 - rn) * v_rpx + 0.5, 0.0, 1.0);
 		if (cov <= 0.0) discard;
 	} else {
@@ -292,22 +297,26 @@ void fragment() {
 		vec3 oc = (cam - v_c) / v_A;
 		vec3 e1 = normalize(cross(vc, abs(vc.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
 		vec3 e2 = cross(vc, e1);
-		L = vec3(0.0);
+		L = vec3(0.0); tr = 0.0;
 		float sc = 1.0 / max(v_T1.y, 1.0);             // the flattened disc's vertical reach
 		for (int k = 0; k < 4; k++) {
 			float fk = float(k) + 0.5;
 			float rho = 0.95 * sqrt(fk / 4.0);
 			float an = fk * 2.39996;
-			float rk;
-			L += optics(oc + rho * (cos(an) * e1 + sin(an) * e2 * sc), vc, Tt, Tb, v_ax, v_z, v_sig, rk);
+			float rk; float tk;
+			L += optics(oc + rho * (cos(an) * e1 + sin(an) * e2 * sc), vc, Tt, Tb, v_ax, v_z, v_sig, rk, tk);
+			tr += tk;
 		}
-		L *= 0.25;
+		L *= 0.25; tr *= 0.25;
 		vec3 ow = cam + dot(v_c - cam, v) * v - v_c;     // this pixel's ray's miss distance from the centre
 		float rpx = length(ow) / v_A * v_rpx;
 		float sg = 0.7;
 		cov = min(v_rpx * v_rpx / (2.0 * sg * sg) * exp(-rpx * rpx / (2.0 * sg * sg)), 1.0);
 		if (cov < 1e-3) discard;
 	}
-	ALBEDO = max((L * bright_k * v_tr + v_glow) * water_exposure, vec3(0.0));
-	ALPHA = cov * v_alpha;
+	// frame behind = glow in front + v_tr * world behind; over the bubble that becomes glow + v_tr * (reflected + tr *
+	// world behind) = tr * frame + v_tr * reflected + (1 - tr) * glow: a mix blend with alpha (1 - tr) (cov cancels)
+	float op = max(1.0 - tr, 1e-3);
+	ALBEDO = max((L * bright_k * v_tr / op + v_glow) * water_exposure, vec3(0.0));
+	ALPHA = cov * v_alpha * op;
 }

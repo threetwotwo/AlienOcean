@@ -2,7 +2,7 @@
 ## in the blockout gym, through a fixed camera (not the game rig), for the picture page and the look checks.
 ## Run: VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan \
 ##        --script res://tools/bubble_shots.gd -- <out_dir> [w h] [set]
-## set: exhale (default: the girl 3 m down in the 20 m pool, side / close / from below), ceiling (pooled under the -5 m slab),
+## set: exhale (default: the girl 3 m down in the 20 m pool, side / close / from below / from above), ceiling (pooled under the -5 m slab),
 ##      lab (a fixed burst of 1-10 mm bubbles 0.3-1.2 m in front of the lens: the optics close up), film (60 frames, side view)
 extends SceneTree
 
@@ -32,12 +32,14 @@ func _initialize() -> void:
 	g.ready.connect(_on_ready)
 	var side := func(h: Transform3D): return [h.origin + h.basis.x * 1.3 + Vector3(0, -0.15, 0), h.origin + Vector3(0, 0.25, 0), 50.0]
 	var close := func(h: Transform3D): return [h.origin + h.basis.x * 0.45 - h.basis.z * 0.25 + Vector3(0, -0.05, 0), h.origin - h.basis.z * 0.1 + Vector3(0, 0.12, 0), 50.0]
+	var above := func(h: Transform3D): return [h.origin + h.basis.x * 0.35 - h.basis.z * 0.3 + Vector3(0, 1.1, 0), h.origin - h.basis.z * 0.15 + Vector3(0, 0.1, 0), 50.0]
 	var below := func(h: Transform3D): return [h.origin + h.basis.x * 0.5 - h.basis.z * 0.6 + Vector3(0, -0.5, 0), h.origin + Vector3(0, 2.5, 0), 60.0]
 	match set_name:
 		"exhale":
 			for k in 6: shots.append([7.0 + k * 0.6, "side_%d" % k, side])
 			for k in 4: shots.append([10.8 + k * 0.5, "close_%d" % k, close])
 			for k in 4: shots.append([13.0 + k * 0.8, "below_%d" % k, below])
+			for k in 4: shots.append([16.6 + k * 0.6, "above_%d" % k, above])     # looking down on the exhale (sand behind)
 		"ceiling":
 			for k in 4: shots.append([8.0 + k * 2.5, "ceiling_%d" % k, func(h: Transform3D): return [h.origin + h.basis.x * 1.4 + Vector3(0, -0.6, 0), h.origin + Vector3(0, 1.2, 0), 60.0]])
 		"lab":
