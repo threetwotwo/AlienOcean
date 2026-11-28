@@ -15,6 +15,7 @@ GAP, TLIP = 0.0025, 0.003          # closed-lip gap and lip thickness (SL)
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
 NC, ND = 7, 3                      # cavity rings, dome rings
 NF = 3                             # rings 1..NF belong to the mouth proper: lip roll, a ring between, first oval T
+TUBE_ADD_MAX = 8                   # most tube rings added so a ventral gill leg's hole fits behind the jaw joint (see build_cavity)
 
 
 class SnoutChart:
@@ -231,8 +232,23 @@ def build_cavity(B):
     # ones. Where the orbit squeezes the tube (a slender head: less than the tube's own height left under the eye), that
     # ring stands far enough back for the gill holes, two rings on, to open behind the orbit: the passage ran through
     # the eye socket (trumpetfish).
-    n_ = NC - NF - 1; k_g = NC - 2 - NF - 1         # rings from the first tube ring to the back; of those, to the hole ring
+    # Structure rule: enough tube rings behind the jaw joint for the gill hole to lie in the side wall. The hole has one cell
+    # less than its slit has edges; a slit with a ventral leg puts its leg's cells forward along the lower side wall, one tube
+    # band each, and only bands behind the joint can take them (the floor in front moves with the jaw). With the fixed
+    # NC rings (3 bands behind the trevally's joint for a 7-edge leg) the leftover cells went round the ring instead: the
+    # hole took the whole side wall from roof to floor, the two passages filled the pharynx and met on the midline in a thin
+    # septum, seen through the open mouth as two black tabs (export r8). Rings are added until the leg fits (OP5).
+    n_ = NC - NF - 1
     x_4 = x_t + (x_back - x_t) / (n_ + 1); squeezed = (eyy - er - 0.008) - (form.BOT(ex) + 0.012) < 2 * 0.32 * form.sec(ex)[1]
+    g_ = B.gill.info; leg = (g_['ne'] - g_['nj']) if g_ and g_.get('ia') is not None else 0
+    if leg:
+        x_ap = float(B.T.XS[g_['ia']]); xj = float(B.rec['jaw_joint'][0])
+        for n_try in range(n_, n_ + TUBE_ADD_MAX + 1):
+            xs_ = [x_4 + (x_back - x_4) * k / n_try for k in range(n_try + 1)]; xrow_ = [np.nan] * 4 + xs_; cg_ = n_try + 2; fit_ = 0
+            while cg_ - 1 - fit_ >= 2 and xrow_[cg_ - 1 - fit_] >= xj and xrow_[cg_ - fit_] >= x_ap: fit_ += 1
+            n_ = n_try
+            if fit_ >= leg: break
+    k_g = n_ - 2                                    # of the tube rings after the first, the one the hole band starts on
     if squeezed: x_4 = min(max(x_4, (n_ * (ex + 1.2 * er) - k_g * x_back) / (n_ - k_g)), x_back - 0.01 * n_)
     TUBE = [TR, cav_ring(x_4, 0.5 * (ps + ps_even))] + [cav_ring(x_4 + (x_back - x_4) * k / n_) for k in range(1, n_ + 1)]
     if squeezed: BACK = TUBE[1:]; relax_rings(BACK, 20); TUBE = [TR] + BACK      # the first tube ring holds its place
@@ -255,7 +271,7 @@ def build_cavity(B):
         ph_ = k / (ND + 1) * np.pi / 2
         DOME.append([mesh.add_v(cb + (p - cb) * np.cos(ph_) + np.array([db * np.sin(ph_), 0, 0]), np.nan, np.nan) for p in Rb])
     gut = mesh.add_v(cb + np.array([db, 0, 0]), np.nan, np.nan)
-    HOLES = gill.holes(B, [np.nan] + [float(R_[:, 0].mean()) for R_ in CR], NC - 2)     # {side: (cells, loop)}, planned with the slit
+    HOLES = gill.holes(B, [np.nan] + [float(R_[:, 0].mean()) for R_ in CR], n_ + 2)     # {side: (cells, loop)}, planned with the slit
     hole_cells = set(c for cells, _ in HOLES.values() for c in cells)
     for c_ in range(len(CROWS) - 1):
         for j in range(NT):

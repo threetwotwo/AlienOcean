@@ -613,10 +613,26 @@ class Form:
                 # a small misfit is the furrow round the eye; past that the top view is measured and the aim is a rule, so the aim
                 # gives way toward the skin's own facing
                 lo, hi = 0.0, 1.0; u_, f_ = up, fwd
-                for _ in range(12):
-                    lam = 0.5 * (lo + hi); n, t, touch, room = plane(u_ + lam * (I['up_h'] - u_), f_ + lam * (I['fwd_h'] - f_))
-                    lo, hi = (lo, lam) if room + sink >= touch else (lam, hi)
-                lam = hi; up, fwd = u_ + lam * (I['up_h'] - u_), f_ + lam * (I['fwd_h'] - f_); n, t, touch, room = plane(up, fwd)
+                # toward the skin's facing, but inside the scans' range where the record states no aim (EA2's band)
+                uh = I['up_h'] if a.get('up') is not None else float(np.clip(I['up_h'], *AIM_UP))
+                fh = I['fwd_h'] if a.get('fwd') is not None else float(np.clip(I['fwd_h'], *AIM_FWD))
+                at = lambda l: plane(u_ + l * (uh - u_), f_ + l * (fh - f_))
+                miss = lambda l: (lambda p_: p_[2] - p_[3] - sink)(at(l))
+                if miss(1.0) <= 0:
+                    for _ in range(12):
+                        lam = 0.5 * (lo + hi); lo, hi = (lo, lam) if miss(lam) <= 0 else (lam, hi)
+                    lam = hi
+                else:
+                    # no aim on the way fits: give way only as far as the misfit shrinks (golden section). Taken all the way
+                    # to the skin's facing, a misfit of 0.012 eye radii became 0.025 and the aim jumped 7 deg out of the scans'
+                    # band when the skin ring turned 1.5 deg forward (anthias, EA2)
+                    g = 0.5 * (np.sqrt(5) - 1); a_, b_ = 0.0, 1.0
+                    for _ in range(20):
+                        c_, d_ = b_ - g * (b_ - a_), a_ + g * (b_ - a_)
+                        a_, b_ = (a_, d_) if miss(c_) <= miss(d_) else (c_, b_)
+                    lam = 0.5 * (a_ + b_)
+                    if miss(0.0) <= miss(lam): lam = 0.0
+                up, fwd = u_ + lam * (uh - u_), f_ + lam * (fh - f_); n, t, touch, room = plane(up, fwd)
             zd = min(touch + past / n[2], max(room, touch - sink))
             # the swelling's height over the held loft at each point of the rim (under 0: the furrow): it sets each spoke's run
             D = np.r_[zd - t - z1, zd - t[0] - z1[0]]
