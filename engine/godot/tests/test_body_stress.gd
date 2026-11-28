@@ -424,6 +424,10 @@ func _define_cases() -> void:
 	# Mac breach test: holding ascend and forward from the 2.4 m lagoon floor skimmed 20 m through the air
 	_case("B47 lagoon: breach from the floor, ascend held", "lagoon_pool", {"start": Vector3(0, -1.4, 0), "mode": Motor.Mode.SWIM}, 12.0,
 		func(_t): var k = _pk(Vector2(0, 1)); k.thrust = 1.0; k.ascend = true; return k)
+	# (Gary's playtest 28 Nov: the test level is the 2.4 m lagoon, where she swims within a metre of the sand all the time)
+	_case("B110 lagoon: cruise and turn a metre over the sand", "lagoon_pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM}, 12.0,
+		func(tt): var k = _pk(Vector2(0, 1) if tt > 0.5 else Vector2.ZERO, 0.5 * sin(tt * 0.6), -0.05); k.thrust = 1.0 if (tt > 7.0 and tt < 9.5) else 0.0; return k,
+		{"wave": [{"name": "lagoon", "kind": "stroke", "t": [3.0, 7.0]}]})
 	_define_act_cases()
 	# breath master clock (J13 windows; see the header)
 	_case("B60 breath: long idle stand, glances on the breath", "wall", {"start": Vector3(-8, 0.05, 0)}, 40.0,
@@ -538,6 +542,11 @@ func _start_next() -> bool:
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
 	warm = 2
+	_new_rec()
+	return true
+
+## a fresh record for the case in cur (also used by tests/test_level_stress.gd)
+func _new_rec() -> void:
 	prev = {}
 	rec = {"name": cur.name, "jerk": [], "jk_by": {}, "fail": [], "ticks": 0, "modes": [], "pen": {}, "stance": {}, "count": {},
 		"worst": {"bone_mm": 0.0, "span": 0.0, "elbow": 0.0, "knee": 0.0, "knee_back": 0.0, "neck": 0.0, "head_chest": 0.0,
@@ -549,7 +558,6 @@ func _start_next() -> bool:
 	rec.hit_rng = RandomNumberGenerator.new()
 	rec.hit_rng.seed = 77 + ci
 	rec.next_hit = 1.0
-	return true
 
 func _physics_process(dt: float) -> bool:
 	if ci < 0 or cur.is_empty():
@@ -669,7 +677,8 @@ func _check(p: Dictionary, dt: float) -> void:
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
-	if env.level > -999.0 and mode == "swim" and not body.motor.swimmer.shore_grounded:
+	# (test level stress: treading is not a breach; the game floats her eye 8 cm over the waterline, ActorRig tread_eye)
+	if env.level > -999.0 and mode == "swim" and not body.motor.swimmer.shore_grounded and body.motor.swimmer.surface_tread_blend < 0.5:
 		var sw_ = body.motor.swimmer
 		if sw_.pos.y > env.water_y(sw_.pos.x, sw_.pos.z, t) + 0.10: rec.air_t = rec.get("air_t", 0.0) + dt
 		else: rec.air_t = 0.0

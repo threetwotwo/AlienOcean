@@ -54,6 +54,11 @@ func _eye_off() -> float:
 func _ray_floor(x: float, z: float) -> Dictionary:
 	var s = motor.swimmer
 	var top: float = (s.pos.y - 1.24 + step_height + 0.01) if s.shore_grounded else s.pos.y
+	# FIX (test level stress TL13, the arch's shoulder): grounded from a swim onto a ledge at her chest, the eye has not risen
+	# yet, so "feet + a step" started the ray inside the ledge and found the sand 60 cm below: too deep, released, swim, the
+	# ray from the eye found the ledge again, grounded... every other tick, 10-20 cm pushes each time. Grounded, the ray also
+	# starts no lower than a step over the floor she stands on (never above the eye).
+	if s.shore_grounded and is_finite(s.shore_floor_y): top = minf(maxf(top, s.shore_floor_y + step_height + 0.01), s.pos.y)
 	if wq == null:
 		wq = WorldQuery.new(get_world_3d(), collision_mask)
 		wq.exclude.append(get_rid())
@@ -138,6 +143,7 @@ func _resolve(pos: Vector3, vel: Vector3, _r: float, grounded: bool) -> Dictiona
 		impact = maxf(impact, -vel.dot(n))
 		if not ns.any(func(m): return (m as Vector3).dot(n) > 0.999): ns.append(n)
 		rem = _clip(kc.get_remainder(), ns)
+	if OS.has_environment("PB_DEBUG"): print("PB g=%s motion %s ns %s moved %s" % [grounded, motion.snappedf(0.001), ns, (global_position + Vector3(0, _eye_off(), 0) - cur_eye).snappedf(0.001)])
 	velocity = motion / _dt
 	_contacts = ns
 	if grounded:

@@ -192,11 +192,19 @@ func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: 
 	var cols: Array = env.get("colliders", [])
 	var has_surf := env.has("nearest_surface")
 	if not has_floor and cols.is_empty() and not has_surf and not keep_under: return {"safe_t": 1.0, "enclosure": 0.0}
+	# FIX (test level stress TL1, Gary's playtest 28 Nov): swimming low over the sand (her eye under 0.46 m up) the pivot itself
+	# was "blocked", so the arm collapsed to its 14 % minimum in a few ticks: the lens 0.22 m from her eye, her body hidden,
+	# the sand filling the screen. The floor margin is never more than the pivot's own clearance: the arm is cut only by sand
+	# between, and the soft floor bound after the probe lifts the lens over her instead.
+	var margin := 0.46
+	if has_floor:
+		var fa: float = env.floor_height.call(anchor.x, anchor.z)
+		if is_finite(fa): margin = clampf(anchor.y - fa - 0.04, 0.08, 0.46)
 	var blocked := func(t: float) -> bool:
 		var p := anchor + d * t
 		if has_floor:
 			var fy: float = env.floor_height.call(p.x, p.z)
-			if is_finite(fy) and p.y < fy + 0.46: return true
+			if is_finite(fy) and p.y < fy + margin: return true
 		if keep_under and p.y > ceiling_y: return true
 		for c in cols:
 			if p.distance_to(Vector3(c.x, c.y, c.z)) < c.r + 0.50: return true

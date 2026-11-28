@@ -31,6 +31,8 @@ const HARD_MISS := 0.03     # m: a planted foot this far out of reach steps at o
 const MAX_STEP := 1.0 / 55.0     # longest rig step; a longer frame is caught up in sub-steps (30 Hz runs as two 60 Hz steps)
 const SWIM_ANKLE_RATE := 6.0
 var swim_ankle_rel := {}
+var leg_out_prev := {}      # per side: last tick's swimming ankle against the hip (the no-jerk cap)
+var swim_fold_hang := {}    # per side: the fold goes to the hang (legs down under her) instead of the trim (beside rock)
 var swim_fold := {}         # per side: how far each leg is folded toward trim to keep the foot out of the sand
 var swing_floor := {"L": NAN, "R": NAN}
 var swing_floor_v := {"L": 0.0, "R": 0.0}     # the speed the swing floor is rising at
@@ -45,7 +47,11 @@ var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of
 var plant_off := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # where the contact touched down, against where the plant puts it
 var plant_fresh := {"L": true, "R": true}
 var land_age := {"L": 0.0, "R": 0.0}     # seconds each foot has been planted
-const SWIM_SOLE_CLEAR := 0.015   # swimming: sole plate kept this far above the floor
+const SWIM_SOLE_CLEAR := 0.015
+const SWIM_WALL_CLEAR := 0.22    # swimming: the legs start tucking away from a rock face this far off it (foot half-width 3.5 cm,
+                                 # the rest is anticipation: the fold eases in over ~0.2 s while she turns, never snaps)
+const LEG_MAX_REL := 8.0        # m/s: the swimming ankle against the hip, at most (the sprint kick peaks ~6.5)
+const SWIM_FOLD_W_WALL := 13.0   # rad/s: the fold away from a rock face (the sand's 40 follows a sinking body; a wall is foreseen)   # swimming: sole plate kept this far above the floor
 const SWIM_KNEE_CLEAR := 0.07    # and the knee joint centre (the knee cap's radius plus a little)
 const SWIM_FOLD_W_IN := 40.0    # swimming leg fold spring, rad/s: folding away from the sand
 const SWIM_FOLD_W_OUT := 7.0    # and unfolding again
@@ -95,6 +101,12 @@ var pitch_spring = BM.SoftJoint1D.new(1.32, -1.40, 2.28, 0.30, 1.32)
 var roll_spring = BM.SoftJoint1D.new(0.0, -0.56, 0.56, 0.14, 0.0)
 var glide_blend := 0.0
 var seabed_align_spring = BM.CritSpring1D.new(0.0)
+## (test level stress, Gary's playtest 28 Nov "the legs aren't moving"): how much the KICK must shrink for the sand, judged by
+## the room the kick actually needs (her eye 0.55..1.05 m above the floor: the hips 0.25..0.75 m), not by near_bottom, the levelling
+## blend, which already starts 1.95 m up. In the 2.4 m lagoon near_bottom sat at 0.5..0.9 everywhere, so the kick ran at ~60 %, held
+## high, in its small flutter: legs that hardly moved.
+var kick_near := 0.0
+var kick_near_spring = BM.CritSpring1D.new(0.0)
 var support_y_spring = BM.CritSpring1D.new(-20.0)
 var _support_y_init := false
 var swim_lift_spring = BM.CritSpring1D.new(0.0)
@@ -259,6 +271,42 @@ func _leg_floor_short(solved: Dictionary, get_floor, clear: float) -> float:
 	if is_finite(fk) and fk < top: short = maxf(short, fk + SWIM_KNEE_CLEAR - kq.y)
 	return short
 
+## the folded ankle: swung from the hip on an arc from base toward tgt (angle and reach each eased by f; f > 1 carries on
+## past tgt), not along the straight line, which passed by the hip: the leg crumpled and its knee flipped side (TL6)
+static func _fold_point(hip: Vector3, base: Vector3, tgt: Vector3, f: float) -> Vector3:
+	var a := base - hip
+	var b := tgt - hip
+	var la := a.length()
+	var lb := b.length()
+	if la < 1e-4 or lb < 1e-4: return base.lerp(tgt, f)
+	var ax := a.cross(b)
+	var ang := a.angle_to(b)
+	var dir := a / la
+	if ax.length() > 1e-6: dir = dir.rotated(ax.normalized(), ang * f)
+	return hip + dir * maxf(0.05, lerpf(la, lb, f))
+
+## (test level stress TL6/TL12/TL13, Gary's playtest 28 Nov "jerky motions due to limbs colliding"): how far the leg (thigh,
+## shin, foot to the toe tip) reaches past a rock face, plus the clearance wanted: rays along the limb from the hip. Turning in
+## place beside a wall, her trailing legs swept into it and the clearance push (which only moves the ankle target) grew to a metre
+## and flipped the knee in one tick. The fold below takes this as well as the sand: the legs tuck away from the rock, smoothly.
+func _leg_wall_short(solved: Dictionary, ray, clear: float) -> float:
+	var ik: Dictionary = solved.ik
+	var pts: Array = [ik.root, ik.mid, ik.eff, ik.eff + solved.finDir * 0.16]
+	var short := 0.0
+	for i in 3:
+		var a: Vector3 = pts[i]
+		var b: Vector3 = pts[i + 1]
+		var d := b - a
+		if d.length() < 1e-4: continue
+		var h: Dictionary = ray.call(a, b + d.normalized() * clear)
+		if h.is_empty(): continue
+		var n: Vector3 = h.normal
+		# every later point past the face counts (the rest of the chain is behind it too)
+		for j in range(i + 1, 4):
+			short = maxf(short, ((pts[j] as Vector3) - h.position).dot(-n) + clear)
+		break
+	return short
+
 func solve_noclip_leg(hip: Vector3, raw_ankle: Vector3, side: float, pd: Vector3, pf: Vector3, surf, lo := {}) -> Dictionary:
 	var at := raw_ankle
 	if surf != null and not thalassa_exact and surf.has("ray"):
@@ -338,7 +386,13 @@ func solve_noclip_leg(hip: Vector3, raw_ankle: Vector3, side: float, pd: Vector3
 						if out2 == Vector3.ZERO: break
 						noclip_off[side] = noclip_off.get(side, Vector3.ZERO) + out2
 						solved = BM.leg(hip, solved.ik.eff + out2, side, pd, pf, thigh_len, shin_len, lo)
+	if OS.has_environment("NC_DEBUG"):
+		var pe = _nc_dbg.get(side)
+		if pe != null and (solved.ik.eff as Vector3).distance_to(pe) > 0.08:
+			print("NC side %s jump %.3f raw %s at %s off %s eff %s hip %s" % [side, (solved.ik.eff as Vector3).distance_to(pe), raw_ankle.snappedf(0.001), at.snappedf(0.001), noclip_off.get(side, Vector3.ZERO).snappedf(0.001), (solved.ik.eff as Vector3).snappedf(0.001), hip.snappedf(0.001)])
+		_nc_dbg[side] = solved.ik.eff
 	return solved
+var _nc_dbg := {}
 
 func solve_head(dt: float, chest_pos: Vector3, neck_anchor: Vector3, c_right: Vector3, c_up: Vector3, c_fwd: Vector3, look_dir: Vector3, lim: Dictionary) -> Dictionary:
 	var sdt := clampf(dt, 0.0001, 0.05)
@@ -1789,6 +1843,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var raw_near := (1.0 - smoothstep(0.68, 1.95, clear_above)) * (1.0 - tread)
 	var near_bottom := clampf(seabed_align_spring.step(raw_near, 0.28, dt), 0.0, 1.0)
 	seabed_align_blend = near_bottom
+	kick_near = clampf(kick_near_spring.step((1.0 - smoothstep(0.55, 1.05, clear_above)) * (1.0 - tread), 0.28, dt), 0.0, 1.0) if not thalassa_exact else near_bottom
 
 	var brh := BM.right(body_yaw)
 	var sfr := brh.cross(support_n)
@@ -1904,7 +1959,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var sm_slow := 1.0 - smoothstep(1.2, 3.0, spd)
 		var sm_turn := smoothstep(0.25, 1.1, absf(yaw_vel))
 		var sm_raw := SMIX_BASE + SMIX_WANDER * _smix_n(total_time, 0.39, 0.0) - 0.46 * sprint_blend + 0.30 * sm_slow \
-			+ 0.40 * sm_turn + 0.30 * near_bottom - 0.30 * glide_blend + 0.06 * _breath_wave()
+			+ 0.40 * sm_turn + 0.30 * kick_near - 0.30 * glide_blend + 0.06 * _breath_wave()
 		var sm_goal := 0.5 + 0.5 * tanh(2.6 * (sm_raw - 0.5))     # soft ends: it never sits pinned at 0 or 1
 		swim_flut = clampf(_smix_spring.step(sm_goal, SMIX_HL, dt), 0.0, 1.0)
 		_smix_drift = 0.30 * _smix_n(total_time, 0.21, 4.0)     # rad: the kick's beat drifts within the breath lock's slack
@@ -1912,7 +1967,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		_smix_time = total_time
 		# ---- swim mix END (mixer)
 		var wx := kick_phase + _smix_drift - SWIM_WAVE_LAG0     # (swim mix: + drift)
-		var wt := wave_g * swim_wave_gain * (1.0 - near_bottom * 0.25) * lerpf(1.0, SMIX_FLUT_TORSO, swim_flut * swim_dol)     # (swim mix: the flutter's smaller wave)
+		var wt := wave_g * swim_wave_gain * (1.0 - kick_near * 0.25) * lerpf(1.0, SMIX_FLUT_TORSO, swim_flut * swim_dol)     # (swim mix: the flutter's smaller wave)
 		# each segment's angle off the body axis (the chain below keeps the lengths); Thalassa's drift lean rides on top
 		w_chest = 0.140 * tan(sin(wx - SWIM_WAVE_LAGS.x) * SWIM_WAVE_TORSO.x * wt) + drift_b * 0.25
 		w_waist = 0.175 * tan(sin(wx - SWIM_WAVE_LAGS.y) * SWIM_WAVE_TORSO.y * wt) + drift_b * 0.65
@@ -2185,12 +2240,12 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var sm_amp := 1.0 + 0.12 * _smix_n(total_time, 0.83, 1.0) + side * 0.07 * _smix_n(total_time, 0.71, 2.0)
 			var sm_knee := 1.0 + 0.18 * _smix_n(total_time, 1.07, 5.0 + side * 1.3)
 			# ---- swim mix END (leg)
-			var lg_amp := wave_g * side_amp * (1.0 - near_bottom * 0.35)     # (over the sand: a smaller kick, held higher, fins clear of it)
+			var lg_amp := wave_g * side_amp * (1.0 - kick_near * 0.35)     # (over the sand: a smaller kick, held higher, fins clear of it)
 			var knee_s := 0.5 + 0.5 * sin(wl - SWIM_WAVE_KNEE_LAG)
 			var knee_g := lg_amp / (1.0 + sprint_blend * 0.18)     # (the sprint swings wider from the hip; the knee gives no more)
 			var knee_y := lerpf(SWIM_WAVE_KNEE.y, SMIX_FLUT_KNEE, fl) * sm_knee     # (swim mix)
 			var knee_w := SWIM_WAVE_KNEE.x + knee_y * knee_g * knee_s
-			var th_bias := -(shin_len * (SWIM_WAVE_KNEE.x + knee_y * knee_g * 0.5)) / (thigh_len + shin_len) + 0.05 + near_bottom * 0.16     # the leg trails along the axis on average
+			var th_bias := -(shin_len * (SWIM_WAVE_KNEE.x + knee_y * knee_g * 0.5)) / (thigh_len + shin_len) + 0.05 + kick_near * 0.16     # the leg trails along the axis on average
 			var th_sw := lerpf(SWIM_WAVE_THIGH, SMIX_FLUT_THIGH, fl) * lg_amp * sm_amp     # (swim mix)
 			var th_a := th_bias + sin(wl) * th_sw
 			var sh_a := th_a + knee_w
@@ -2355,7 +2410,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			solved = BM.leg(hip, ankle, side, spine_dir, body_belly, thigh_len, shin_len, opts)
 		var fold_live: bool = swim_fold.get(side, Vector2.ZERO).x > 1e-4
 		var near_sand := not is_finite(floor_y) or ankle.y - floor_y < 0.55 or minf(solved.ik.mid.y, hip.y) - floor_y < 0.30
-		if not thalassa_exact and get_floor != null and (near_sand or fold_live):
+		var wall_ray = surf_env.get("ray") if (surf_env != null and not thalassa_exact) else null
+		var raw_leg: Dictionary = BM.leg(hip, ankle, side, spine_dir, body_belly, thigh_len, shin_len, opts) if wall_ray != null else {}
+		var near_wall: bool = wall_ray != null and _leg_wall_short(raw_leg, wall_ray, SWIM_WALL_CLEAR) > 0.0
+		if not thalassa_exact and get_floor != null and (near_sand or fold_live or near_wall):
 			# FIX (Mac playtest, stress B44): settling onto the floor, the pointed feet went 30 cm into the sand. The
 			# seabed lift above only keeps the ANKLE 12 cm up, through a lagging spring, and raising the ankle alone
 			# can't help once the hips are low: the hip can't extend far enough. A diver near the bottom folds instead
@@ -2368,16 +2426,27 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# standing on the bottom the plate rests on the sand; sinking, the fold starts early by what 0.12 s of sinking covers
 			var clear := lerpf(SWIM_SOLE_CLEAR, 0.004, gb) + maxf(0.0, -s.vel.y) * 0.12 * (1.0 - gb)
 			# the search uses the plain leg solve (the rock-clearance passes are costly); the chosen fold gets the full one
+			# (test level stress TL6) beside a rock face the trim pose itself can be in the rock (hovering level, her back to the
+			# wall): there the legs hang down instead, under her. The target is chosen only while the leg is unfolded (no jump).
+			var hang := hip + body_belly * ((thigh_len + shin_len) * 0.86) + body_right * (side * 0.07) - spine_dir * 0.08
+			var fs0: Vector2 = swim_fold.get(side, Vector2.ZERO)
+			var use_hang: bool = swim_fold_hang.get(side, false)
+			var tgt := hang if use_hang else trim
 			var solve_at := func(f: float) -> Dictionary:
-				return BM.leg(hip, base.lerp(trim, f), side, spine_dir, body_belly, thigh_len, shin_len, opts)
-			if _leg_floor_short(solved, get_floor, clear) > 0.0005:
+				return BM.leg(hip, _fold_point(hip, base, tgt, f), side, spine_dir, body_belly, thigh_len, shin_len, opts)
+			# (the sand as before; beside rock the raw leg, unpushed, measured along its length too)
+			var short_at := func(sv: Dictionary) -> float:
+				var sh := _leg_floor_short(sv, get_floor, clear)
+				if wall_ray != null: sh = maxf(sh, _leg_wall_short(sv, wall_ray, SWIM_WALL_CLEAR))
+				return sh
+			if short_at.call(solved if wall_ray == null else raw_leg) > 0.0005:
 				# coarse steps, then halve between the last fold that fails and the first that clears, so the fold
 				# moves continuously (1/8 steps alone made the ankle jump)
 				var lo_f := 0.0
 				var hi_f := -1.0
 				for k in range(1, 13):     # past 1 the fold carries on beyond trim (shins near vertical)
 					var f := float(k) / 8.0
-					if _leg_floor_short(solve_at.call(f), get_floor, clear) <= 0.0005:
+					if short_at.call(solve_at.call(f)) <= 0.0005:
 						hi_f = f; break
 					lo_f = f
 				if hi_f < 0.0:
@@ -2385,13 +2454,25 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				else:
 					for _b in 5:
 						var mf := (lo_f + hi_f) * 0.5
-						if _leg_floor_short(solve_at.call(mf), get_floor, clear) <= 0.0005: hi_f = mf
+						if short_at.call(solve_at.call(mf)) <= 0.0005: hi_f = mf
 						else: lo_f = mf
 					fold_need = hi_f
+				if fs0.x < 0.05 and wall_ray != null:
+					# while unfolded: try the other target, keep the one that needs less fold (the trim on a tie)
+					var other := trim if use_hang else hang
+					var alt_need := 2.0
+					for k in range(1, 13):
+						var f := float(k) / 8.0
+						if short_at.call(BM.leg(hip, _fold_point(hip, base, other, f), side, spine_dir, body_belly, thigh_len, shin_len, opts)) <= 0.0005:
+							alt_need = f; break
+					if alt_need + (0.0 if use_hang else 0.125) < fold_need:
+						use_hang = not use_hang; tgt = other; fold_need = minf(alt_need, 1.5)
+						swim_fold_hang[side] = use_hang
 			# a critically damped spring carries the fold: quick in (the sinking look-ahead in `clear` covers its lag),
 			# slow out, and never a jump in the ankle's speed
 			var fs: Vector2 = swim_fold.get(side, Vector2.ZERO)
-			var w_f := SWIM_FOLD_W_IN if fold_need > fs.x else SWIM_FOLD_W_OUT
+			var w_in := SWIM_FOLD_W_IN if (wall_ray == null or _leg_floor_short(solved, get_floor, clear) > 0.0005) else SWIM_FOLD_W_WALL
+			var w_f := w_in if fold_need > fs.x else SWIM_FOLD_W_OUT
 			var n_sub := maxi(1, ceili(dt / 0.004))
 			for _i in n_sub:
 				var h := dt / n_sub
@@ -2399,14 +2480,30 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				fs.x += fs.y * h
 			fs.x = clampf(fs.x, 0.0, 1.5)
 			swim_fold[side] = fs
+			if OS.has_environment("FD_DEBUG") and side < 0: print("FD need %.3f fold %.3f v %.2f wall %s hang %s base %s tgt %s" % [fold_need, fs.x, fs.y, near_wall, use_hang, base.snappedf(0.01), tgt.snappedf(0.01)])
 			var fold := fs.x
 			if fold > 1e-4:
-				ankle = base.lerp(trim, fold)
+				ankle = _fold_point(hip, base, tgt, fold)
 				if surf_env != null:
 					noclip_off[side] = nc_saved
 					solved = solve_noclip_leg(hip, ankle, side, spine_dir, body_belly, surf_env, opts)
 				else:
 					solved = BM.leg(hip, ankle, side, spine_dir, body_belly, thigh_len, shin_len, opts)
+		if not thalassa_exact and s.ground_walk_blend < 0.15:
+			# NO JERK (Gary 28 Nov, the playtest: "jerky motions due to limbs colliding ... no jerk/jitter"): whatever the sand
+			# fold, the rock fold and the clearance pushes decide, the swimming foot never moves faster than LEG_MAX_REL
+			# against her hip. A push that wants more is spread over the next ticks (a brief graze beats a snap).
+			var rel: Vector3 = (solved.ik.eff as Vector3) - hip
+			var pr = leg_out_prev.get(side)
+			if pr != null and dt > 0.0:
+				var dv: Vector3 = rel - (pr as Vector3)
+				var cap := LEG_MAX_REL * dt
+				if dv.length() > cap:
+					rel = (pr as Vector3) + dv * (cap / dv.length())
+					solved = BM.leg(hip, hip + rel, side, spine_dir, body_belly, thigh_len, shin_len, opts)
+			leg_out_prev[side] = rel
+		else:
+			leg_out_prev.erase(side)
 		solved.ik.softStress = leg_spring.get_stress()
 		solved.ik.groundContact = ground_contact
 		return {"ik": solved.ik, "finMat": solved.finMat, "finDir": solved.finDir, "groundContact": ground_contact, "floorNormal": floor_n}
