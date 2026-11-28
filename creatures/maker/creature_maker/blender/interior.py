@@ -8,6 +8,8 @@ Its maps come from the cage itself, not from paint:
   base colour tissue by tag: mouth lining (buccal mucosa) on the cavity, grading along each gill passage from the lining at the
               slit to gill-filament red where it opens into the cavity (the gill arches sit there)
   ORM         R = AO, G = roughness of wet mucosa, B = 0
+  The base colour carries the AO too (structure rule in setup): the inside of the head is lit only through the mouth, whatever the
+  engine's shadows resolve
 STAND-IN colours (the record has no interior colour field yet; HARD_PROBLEMS row EXP-INT-1): MUCOSA and GILL_RED below, linear RGB.
 """
 import os
@@ -28,6 +30,8 @@ AO_SAMPLES = 128                # DEFAULT: rays per texel of the linings' occlus
 AO_SMOOTH = 1.5                 # DEFAULT (texels): the occlusion map is smoothed over this radius inside the island
 RIM_SKIN = 0.006                # DEFAULT (SL): the slit's first passage row lies 0.47-0.52 % SL in from the flap edge and the lip (cage/gill.py):
                                 # what can be seen through the closed lens. A lip's roll is one lip thickness (0.3 % SL)
+AO_FLOOR = 0.15                 # DEFAULT: the darkest the linings' light goes (occlusion map and colour alike; an 8-bit texel darker than this has
+                                # no hue left to keep, EX10)
 RIM_FADE = 0.014                # DEFAULT (SL): tissue colour from here in (the second passage row)
 
 
@@ -150,10 +154,18 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
         ao = np.where(m_ > 0, np.maximum(ao, 1e-4), ao)      # a texel of the island stays one (0 means outside it, below)
     ao = np.where(ao > 0, 1 - own * (1 - ao), ao)      # a rim is lit as the skin it is
     me.color_attributes.remove(me.color_attributes['tissue'])
+    # Structure rule: inside the head the only light is what comes in by the mouth. An engine shades the lining with its lights as
+    # if the head were glass wherever its shadow map is coarser than the mouth (a 5 cm fish: always), and the occlusion map only
+    # dims ambient light, so a gill passage turned to an unshadowed light lit up as a hard bright-red sliver in the open mouth and
+    # the closed lips' gap showed pink and dark specks (export r9, r10, Godot creature_check fill light). The open mouth's own
+    # visibility (the occlusion baked above, 1 at the rims) is therefore carried in the lining's colour as well: the passages and
+    # the deep throat read as shade under any light, the rims keep their skin colour (EX9), the tissue's hue is kept (EX10)
+    if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') != 'passage_lit_by_any_light':     # tests only: the old colour, to show EX12 catches it
+        base = np.where((ao > 0)[..., None], base * np.clip(ao, AO_FLOOR, 1)[..., None], base)
     from PIL import Image
     srgb = lambda c: np.where(c <= 0.0031308, 12.92 * c, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - 0.055)
     Image.fromarray((srgb(base[::-1]) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(out, 'interior_base.png'))
-    orm = np.dstack([np.clip(ao[::-1], 0.15, 1), np.full_like(ao, ROUGH_WET), np.zeros_like(ao)])
+    orm = np.dstack([np.clip(ao[::-1], AO_FLOOR, 1), np.full_like(ao, ROUGH_WET), np.zeros_like(ao)])
     Image.fromarray((orm * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'interior_orm.png'))
     me.materials[0] = body_m
     return idx, dict(rim_vertices=len(rim),

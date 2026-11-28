@@ -159,6 +159,22 @@ def adapt(path, style=None):
     else:
         out['jaw_joint'] = [float(xr + 0.3 * ml_), float(yr - 0.15 * ml_)]
         DEFAULTS.append(dict(input='skeleton.jawJoint', source='DEFAULT', value='behind and below the rictus (0.3, -0.15 mouth lengths)'))
+    # throat (hyoid) bar: the ceratohyal-epihyal from the hypohyal (front, behind the chin, between the jaw's rami) back to its
+    # rear end, where the interhyal hangs it from the suspensorium inside the cover. It is the floor of the mouth: when the jaw
+    # drops, the bar turns down about its rear end and carries the throat with it (rig.py bone 'hyoid', pose.hyoid_weights)
+    hy = get(G, 'hyoid', None, need=False); hh = get(G, 'hypohyal', None, need=False)
+    if hy:
+        hy_ = [[p[0] * f, p[1] * f] for p in hy]; rear_ = max(hy_, key=lambda p: p[0])
+        front_ = [hh[0] * f, hh[1] * f] if hh else min(hy_, key=lambda p: p[0])
+        out['hyoid'] = dict(pivot=rear_, front=front_)
+        P('throat (hyoid) bone', 'record.skeleton.gills.hyoid (rear end: the interhyal pivot) + hypohyal (front)')
+    else:
+        lo_ = min(preop, key=lambda p: p[1]); jj_ = out['jaw_joint']
+        out['hyoid'] = dict(pivot=[float(lo_[0]), float(lo_[1])], front=[float(jj_[0] - 0.6 * (jj_[0] - seam[0, 0])), float(jj_[1])])
+        DEFAULTS.append(dict(input='skeleton.gills.hyoid', source='DEFAULT', value='pivot at the preopercle lower corner, front 0.6 of the way from jaw joint to mouth tip'))
+    sd = get(R, 'jaw.linkage.hyoid', None, need=False)
+    if sd is not None:      # the bar's peak turn in a suction strike: read for the suction clip (not built yet); gape uses the jaw tie
+        out['hyoid']['suction_deg'] = float(sd); P('hyoid suction turn (reserved: suction clip)', 'record.jaw.linkage.hyoid')
     hg = get(G, 'opercle.hinge', None, need=False)
     if hg is not None: out['opercle_hinge'] = [hg[0] * f, hg[1] * f]; P('opercle hinge', 'record.skeleton.gills.opercle.hinge')
     else:
