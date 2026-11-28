@@ -19,3 +19,9 @@ ok = ok and "SCRIPT ERROR" not in log
 print("PERF RUNNER planted slow fault %s (keyframe_view %.1f ms, arch_gate %.1f ms)" % ("caught" if ok else "NOT CAUGHT", s.get("keyframe_view", {}).get("mean_ms", -1), s.get("arch_gate", {}).get("mean_ms", -1)))
 sys.exit(0 if ok else 1)
 EOF
+# planted fault "windowed": the full-screen guard must refuse to measure (exit 4, no results) within ~20 s
+G=${GODOT:-}; [ -n "$G" ] || exit 0
+D2=$(mktemp -d)
+"$G" --path . --script res://tools/perf_runner/perf_runner.gd -- --out "$D2" --only arch_gate --no-toggles --measure 1 --fault windowed > "$D2/log.txt" 2>&1
+rc=$?
+if [ $rc = 4 ] && [ ! -f "$D2/results.json" ]; then echo "PERF RUNNER planted windowed fault caught (exit 4, nothing measured)"; else echo "PERF RUNNER planted windowed fault NOT CAUGHT (exit $rc)"; exit 1; fi
