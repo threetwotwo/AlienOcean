@@ -1,4 +1,4 @@
-// Underwater view 0.5.0 (0.5.0, water surface thread: the waterline per pixel at the lens, Unreal M_PP_OO_Waterline; 0.4.0, look thread: the open ocean's abyss, Unreal M_OO_Abyss DEEP, where no floor lies under the ray; 0.3.0: the floor plane past the drawn floor; the glow's floor never above the ray) (engine thread): the water between the eye and every pixel, from the ported lagoon
+// Underwater view 0.5.1 (0.5.1: the sea's underside covers a ray only inside the far plane; 0.5.0, water surface thread: the waterline per pixel at the lens, Unreal M_PP_OO_Waterline; 0.4.0, look thread: the open ocean's abyss, Unreal M_OO_Abyss DEEP, where no floor lies under the ray; 0.3.0: the floor plane past the drawn floor; the glow's floor never above the ray) (engine thread): the water between the eye and every pixel, from the ported lagoon
 // physics (under_model.py glow(), lagoonwater PHYS_CODE): scene x exp(-c L) + in-scattered glow, per band.
 // Glow = b ( Es HG(cos) G(c - Kd dz, L) + (Ek G(c - Ku dz, L) Wk + Eu G(c + Ku dz, L) Wd) / pi ) x GlowK.
 // Drawn as a full-screen quad after the opaque pass. Only when the eye is under the water (above: later step).
@@ -61,7 +61,14 @@ void fragment() {
 		// (water surface thread, 28 Nov: the sea's underside draws its own water path since look/sea_under 0.4.0) a ray going
 		// up from an eye under the water ends on the underside, which is drawn over this pixel: skip the haze and god rays
 		// here (they were computed twice). Unless something under the water ends it first (nearer than the surface)
-		bool covered = sea_god.w > 0.5 && eye_in && d.y > 0.02 && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
+		// 0.5.1 (water surface thread, look thread's report 28 Nov: a bright white line at the horizon from 18 m down): only where
+		// the surface along the ray lies inside the camera's far plane (400 m), else the sea is clipped there and nothing draws
+		// over this pixel (the white was the empty screen). From 18 m down that is every ray under 2.6 deg: those get the water.
+		vec4 fv = INV_PROJECTION_MATRIX * vec4(ndc, 0.0, 1.0);     // reversed z: 0 = the far plane
+		float far_d = length(fv.xyz / fv.w);
+		float kc = (1.0 - d.y * d.y) / SEA_CURVE_M;                // the still level along the ray, on the curved sea (sea_waves)
+		float t_surf = 2.0 * max(water_y - cam0.y, 0.0) / (d.y + sqrt(d.y * d.y + 2.0 * max(water_y - cam0.y, 0.0) * kc));
+		bool covered = sea_god.w > 0.5 && eye_in && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
 		if (covered) { ALBEDO = scene; } else {
 		vec3 c = water_a + water_b;
 		float z0 = water_y - cam.y;
