@@ -20,4 +20,5 @@ creatures/maker/out/
 engine/godot/assets/creatures/**/*.png
 # test level: lagoon assets copied in from project files (listed in assets.lock.json), and Gary's playtest reports
 engine/godot/assets/world/
+engine/godot/assets/look_refs/
 playtest_reports/
