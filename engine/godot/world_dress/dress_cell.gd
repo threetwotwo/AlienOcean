@@ -20,6 +20,19 @@ var _seabed: ShaderMaterial
 var _space: PhysicsDirectSpaceState3D = null
 var _excl: Array = []
 var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] (seat() fills it)
+## Baked surfaces (Audit lagoon slice gaps thread, 28 Nov): AO_SURF_BAKE = a folder from tools/lagoon_dress/bake_surfaces.py
+## ("1" = res://assets/world/lagoon_baked). A piece with maps there loads that folder's GLB (it carries the bake's UVs) and draws in
+## look/rock_surface.gdshader (key frame material per texel + near grain); every other piece keeps the seabed material. Off by default.
+const ROCK := "res://look/rock_surface.gdshader"
+const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
+	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
+	"table": ["CoralD_table", 0.15, 0.500, "", 0, 0, 0.6], "staghorn": ["CoralD_staghorn", 0.12, 0.500, "", 0, 0, 0.6],
+	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
+	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
+var baked_dir := ""
+var tex_dir := ""
+var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
+var _tex := {}
 
 static func load_manifest(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -46,17 +59,56 @@ func setup(manifest_path: String, pieces: String) -> void:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
 	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), 0.0, float(a.get("z", 0.0))))
 	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED)
+	var b := OS.get_environment("AO_SURF_BAKE")
+	baked_dir = "res://assets/world/lagoon_baked" if b == "1" else b
+	tex_dir = OS.get_environment("AO_WORLDTEX") if OS.get_environment("AO_WORLDTEX") != "" else "res://assets/world/worldtex"
 
 func _template(p: String) -> Node3D:
 	if cache.has(p): return cache[p]
 	var path := pieces_dir.path_join(p + ".glb")
+	if _baked_material(p) != null: path = baked_dir.path_join(p + ".glb")   # the baked copy carries the bake's UVs
 	var sc := GlbLoader.load_scene(path)    # imported GLBs bring their LODs and shadow meshes
 	if sc == null:
 		stats.missing.append(p); cache[p] = null; return null
 	cache[p] = sc
 	return cache[p]
 
-func _material_for(kind: String) -> Material:
+func _image_tex(path: String, srgb_mips := true) -> Texture2D:
+	if _tex.has(path): return _tex[path]
+	var img := Image.load_from_file(path)
+	if img == null: _tex[path] = null; return null
+	img.generate_mipmaps()
+	_tex[path] = ImageTexture.create_from_image(img)
+	return _tex[path]
+
+## The piece's baked material, or null when baking is off or the piece has no maps.
+func _baked_material(p: String) -> ShaderMaterial:
+	if _baked.has(p): return _baked[p]
+	_baked[p] = null
+	if baked_dir == "" or not FileAccess.file_exists(baked_dir.path_join("T_%s_BC.png" % p)) \
+			or not FileAccess.file_exists(baked_dir.path_join(p + ".glb")): return null
+	var key := "rock" if p.begins_with("SB_Bommie") else ""
+	for k in DETAIL:
+		if k != "rock" and k in p: key = k
+	if key == "": return null
+	var m := ShaderMaterial.new(); m.shader = load(ROCK)
+	for t in [["bake_bc", "BC"], ["bake_n", "N"], ["bake_ao", "AO"], ["bake_r", "R"]]:
+		m.set_shader_parameter(t[0], _image_tex(baked_dir.path_join("T_%s_%s.png" % [p, t[1]])))
+	var dt: Array = DETAIL[key]
+	var b_name: String = dt[3] if dt[3] != "" else dt[0]
+	m.set_shader_parameter("det_a_bc", _image_tex(tex_dir.path_join("T_%s_BC.png" % dt[0])))
+	m.set_shader_parameter("det_a_orm", _image_tex(tex_dir.path_join("T_%s_ORM.png" % dt[0])))
+	m.set_shader_parameter("det_b_bc", _image_tex(tex_dir.path_join("T_%s_BC.png" % b_name)))
+	m.set_shader_parameter("det_b_orm", _image_tex(tex_dir.path_join("T_%s_ORM.png" % b_name)))
+	m.set_shader_parameter("tile_a", dt[1]); m.set_shader_parameter("mean_a", dt[2])
+	m.set_shader_parameter("tile_b", dt[4] if dt[3] != "" else dt[1]); m.set_shader_parameter("mean_b", dt[5] if dt[3] != "" else dt[2])
+	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key == "rock" else 0.0)
+	_baked[p] = m
+	return m
+
+func _material_for(kind: String, p := "") -> Material:
+	var bm := _baked_material(p) if p != "" else null
+	if bm != null: return bm
 	if kind == "skirt":
 		if ground_material: return ground_material
 		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); return m
@@ -92,7 +144,7 @@ func _add(it: Dictionary, p: String) -> void:
 	else:
 		body = StaticBody3D.new()
 	body.name = "Body"; holder.add_child(body)
-	var mat := _material_for(kind)
+	var mat := _material_for(kind, p)
 	for mi in inst.find_children("*", "MeshInstance3D", true, false):
 		var n := String(mi.name)
 		var xf: Transform3D = mi.transform   # pieces are exported flat (one level), mesh at its node transform

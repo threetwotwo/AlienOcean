@@ -1,0 +1,126 @@
+{
+ "_about": "Texture audit (Audit lagoon slice gaps thread, 28 Nov): sand macro / eye / 2 m down / key-frame distance / golden hour, then rock, coral table, arch and brain coral close-ups in first person. Default settings, full screen; keep the PNGs.",
+ "stations": [
+  {
+   "name": "sand_macro_down",
+   "pos": [
+    24.0,
+    1.9,
+    22.0
+   ],
+   "yaw": 0.08,
+   "pitch": -1.4,
+   "shot": "first_person",
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "sand_eye_level",
+   "pos": [
+    24.0,
+    1.9,
+    22.0
+   ],
+   "yaw": 0.08,
+   "pitch": -0.35,
+   "shot": "first_person",
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "sand_eye_against_sun",
+   "pos": [
+    24.0,
+    1.9,
+    22.0
+   ],
+   "yaw": 3.22,
+   "pitch": -0.35,
+   "shot": "first_person",
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "sand_down_2m",
+   "pos": [
+    24.0,
+    0.4,
+    22.0
+   ],
+   "yaw": 0.08,
+   "pitch": -1.4,
+   "shot": "first_person",
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "sand_distance_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "sand_eye_golden",
+   "pos": [
+    24.0,
+    1.9,
+    22.0
+   ],
+   "yaw": 0.08,
+   "pitch": -0.35,
+   "shot": "first_person",
+   "hour": 17.5,
+   "sea": "lagoon"
+  },
+  {
+   "name": "rock_patch_close",
+   "pos": [
+    23.2,
+    1.5,
+    19.0
+   ],
+   "yaw": 0.08,
+   "pitch": -0.15,
+   "shot": "first_person",
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "coral_table_close",
+   "pos": [
+    23.4,
+    1.0,
+    18.4
+   ],
+   "yaw": 0.08,
+   "pitch": -0.7,
+   "shot": "first_person",
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "arch_wall_close",
+   "tp": 2,
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "shot": "first_person",
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "brain_coral_close",
+   "pos": [
+    21.6,
+    1.9,
+    19.6
+   ],
+   "yaw": 0.6,
+   "pitch": -0.5,
+   "shot": "first_person",
+   "hour": 12.0,
+   "sea": "lagoon"
+  }
+ ]
+}
