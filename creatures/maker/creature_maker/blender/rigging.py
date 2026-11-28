@@ -85,10 +85,11 @@ def engine_frames(rig, clip, chain_map, scale_m=1.0):
 
 
 def hinge_pose(rig, specs, deg):
-    """armature-space pose matrices of head bones turned about their pivots (Blender frame): specs = [(bone, pivot, axis)]."""
+    """armature-space pose matrices of head bones turned about their pivots (Blender frame): specs = [(bone, pivot, axis[, share])]."""
     Ps = {}
-    for bone, pv, ax in specs:
-        R = Matrix.Rotation(math.radians(deg), 4, Vector(ax))
+    for sp in specs:
+        bone, pv, ax = sp[:3]; k = sp[3] if len(sp) > 3 else 1.0          # k: the bone's turn per degree (the throat bar follows the jaw)
+        R = Matrix.Rotation(math.radians(k * deg), 4, Vector(ax))
         Ps[bone] = Matrix.Translation(Vector(pv)) @ R @ Matrix.Translation(-Vector(pv)) @ rig.data.bones[bone].matrix_local
     return Ps
 

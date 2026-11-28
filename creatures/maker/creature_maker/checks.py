@@ -44,6 +44,7 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
       (RG rows are measured here from the cage, numpy, when the record has a gait and node is installed; the exports write the same rows)
   EX11 the mouth's lining is lit with the mouth open: occlusion falls off into the throat, no flat floor, no dither
   EX10 the wall of the mouth is mucosa: gill red stays in the gill passages (no red streak on the floor of an open mouth)
+  EX12 the gill passages read as shade: their base colour carries the open mouth's visibility (no bright-red sliver under an unshadowed light)
   EX7 LOD chain by the Unreal-era intake rule (creature_meter K2 + export round trip X4): each level 2.5-6 x fewer triangles, switch distances stated
 """
 import json, os, sys, math, copy, hashlib, subprocess
@@ -412,6 +413,33 @@ def lining_light(C, int_ao, margin=0.02):
     return dict(EX11_cavity_lit_share=round(lit, 3), EX11_speck_share=round(speck, 4), EX11_pass=lit >= EX11_LIT_MIN and speck <= EX11_SPECK_MAX)
 
 
+EX12_MAX = 0.2      # DEFAULT: brightest a gill passage texel may be in the interior base colour (linear, max channel, 90th percentile, over the passage's
+                    # inner half). The stand-in gill red is 0.42: lit by an unshadowed light it read as a bright-red sliver in the
+                    # open mouth (export r10); carried with the open mouth's visibility (0.15-0.4 down a passage) it is a dark slot
+
+
+def passage_shade(C, int_lin, margin=0.02):
+    """EX12: the gill passages read as shade from the open mouth: the interior base colour inside every gill face of the passage's
+    inner half (all corners in rows from the middle to the hole in the throat wall), at its place in the interior island. The outer
+    half, seen only through the closed slit, keeps its rim's skin colour (EX9). Image: linear RGB, row 0 at the top."""
+    inner = [t in INNER_TAGS for t in C['ftag']]
+    U = np.array([uv for f, i, u in zip(C['faces'], inner, C['uv']) if i for uv in u])
+    if not len(U): return dict(EX12_pass=False)
+    deep = set()      # the passage's inner half, toward its hole in the throat wall: what the open mouth shows (rows[0] is the slit)
+    for rows in C['openings'].get('gill_rows', []):
+        n = len(rows) - 1
+        for r, row in enumerate(rows):
+            if 2 * r >= n: deep |= set(row)
+    lo, hi = U.min(0), U.max(0); H, W = int_lin.shape[:2]; mx = []
+    for t, uv, f in zip(C['ftag'], C['uv'], C['faces']):
+        if t != 'gill' or not set(f) <= deep: continue
+        c_ = np.array(uv, float).mean(0); u_, v_ = margin + (1 - 2 * margin) * (c_ - lo) / (hi - lo)
+        mx.append(float(int_lin[int(np.clip((1 - v_) * H, 0, H - 1)), int(np.clip(u_ * W, 0, W - 1)), :3].max()))
+    if not mx: return dict(EX12_passage_faces=0, EX12_pass=True)
+    p90 = float(np.percentile(mx, 90))
+    return dict(EX12_passage_faces=len(mx), EX12_passage_max_p90=round(p90, 3), EX12_pass=p90 <= EX12_MAX)
+
+
 def _lin(path):
     a = np.asarray(Image.open(path).convert('RGB'), float) / 255; return np.where(a <= 0.04045, a / 12.92, ((a + 0.055) / 1.055) ** 2.4)
 
@@ -661,12 +689,13 @@ def cage_checks(C, V, form, rec):
 
 def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     """GP0 no crossing faces at rest; GP1 gape to the record's real gape and GF1 gill flare 0-20 deg add no crossings or flipped faces and
-    leave the eye rims in place, and the lip tips part by the gape (GP1_opening_share); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
+    leave the eye rims in place, and the lip tips part by the gape (GP1_opening_share); GP2 at the real gape (jaw + throat bar) no skin
+    vertex rides up (the open-mouth balloon: a notch behind the dropped chin); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
     clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py)."""
     from .pose import stress, range_sweep
     S = stress(C, V, rec, jaw_w=jaw_w)
     R = {'GP0_rest_crossings': S['rest_crossings'], 'GP0_pass': S['GP0_pass'], 'GP1_gape': S['gape'], 'GP1_opening_share': S['opening_share'], 'GP1_pass': S['GP1_pass'],
-         'GF1_flare': S['flare'], 'GF1_pass': S['GF1_pass']}
+         'GF1_flare': S['flare'], 'GF1_pass': S['GF1_pass'], 'GP2_throat_rise_pctSL': S['throat_rise_pctSL'], 'GP2_pass': S['GP2_pass']}
     if sweep:
         R['SR1_range'] = range_sweep(C, V, rec, jaw_w=jaw_w)
         R['SR1_safe'] = {k: v.get('safe') for k, v in R['SR1_range'].items()}
@@ -675,6 +704,8 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     return R
 
 
+BONES_MAX = 25         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + 2 covers + 2 x 2 paired-fin bones + 3 caudal. Was 24 before the
+                       # throat bar: one bone a fish opens its mouth with. Godot skins any bone count; the draw cost is per vertex (4 weights)
 P6_BACK_MAX = 1e-4      # DEFAULT: share of skin texels that may face into the skin (single rays at the tail pole); a face baked
                         # from the wrong side is hundreds of texels
 P6_Z_P1_MIN = 0.8       # DEFAULT: 1st percentile of the tangent normal's z. Below it more than 1 % of the skin is tilted over 37 deg
@@ -753,7 +784,7 @@ def export_checks(out, st):
     R = {'P1_tris_total': st['tris_total'], 'P1_pass': st['tris_total'] <= 10000}
     lods = st.get('lods', {}); R['P1_lods'] = {k: v['tris'] for k, v in lods.items()}
     R['P1_lod_pass'] = bool(lods) and lods.get('LOD1', {}).get('tris', 1e9) <= 0.6 * st['tris_total'] and lods.get('LOD2', {}).get('tris', 1e9) <= 1000
-    R['P7_bones'] = st['bones']; R['P7_pass'] = st['bones'] <= 24
+    R['P7_bones'] = st['bones']; R['P7_pass'] = st['bones'] <= BONES_MAX
     npath = os.path.join(out, 'body_normal.png')
     if os.path.exists(npath):
         N = np.asarray(Image.open(npath)).astype(float) / 127.5 - 1
@@ -768,7 +799,7 @@ def export_checks(out, st):
     R.update(ex_checks(out, st))
     bp, ip, cp = (os.path.join(out, n) for n in ('body_base.png', 'interior_base.png', 'cage.json'))
     if all(os.path.exists(p_) for p_ in (bp, ip, cp)): R.update(rim_colour(json.load(open(cp)), _lin(bp), _lin(ip)))
-    if all(os.path.exists(p_) for p_ in (ip, cp)): R.update(cavity_wall_colour(json.load(open(cp)), _lin(ip)))
+    if all(os.path.exists(p_) for p_ in (ip, cp)): R.update(cavity_wall_colour(json.load(open(cp)), _lin(ip))); R.update(passage_shade(json.load(open(cp)), _lin(ip)))
     op = os.path.join(out, 'interior_orm.png')
     if all(os.path.exists(p_) for p_ in (op, cp)): R.update(lining_light(json.load(open(cp)), np.asarray(Image.open(op).convert('RGB'), float)[..., 0] / 255))
     return R
@@ -919,6 +950,8 @@ def planted(C0, V0, VN0, form, rec):
     for v in up[1:C0['openings']['jr'] - 1:2]: w[v] = 1.0       # upper-lip loop vertices wrongly bound to the jaw
     PL['GP1 (upper lip loop bound to the jaw)'] = not pose_checks(C0, V0, rec, jaw_w=w, sweep=False)['GP1_pass']
     ws = 0.5 + (jaw_weights(C0, V0, rec) - 0.5) * 0.6            # the gape smeared over the snout: lip tips at 0.2 and 0.8
+    from .pose import stress as _stress
+    PL['GP2 (no throat bar, the jaw faded round under its joint)'] = not _stress(C0, V0, rec, gape_steps=[], flare_steps=(), jaw_w=jaw_weights(C0, V0, rec, fade_end=170.0), hyoid=False)['GP2_pass']
     PL['GP1 (jaw weight that opens the mouth by 60 % of the gape)'] = not pose_checks(C0, V0, rec, jaw_w=ws, sweep=False)['GP1_pass']
     from .pose import range_sweep, gape_target
     PL['SR1 (upper lip loop bound to the jaw)'] = range_sweep(C0, V0, rec, jaw_w=w, only=['gape'])['gape']['safe'] < gape_target(rec)
@@ -976,6 +1009,8 @@ def planted(C0, V0, VN0, form, rec):
     PL['EX10 planted baseline passes'] = cavity_wall_colour(C0, np.zeros((64, 64, 3)) + [0.62, 0.42, 0.40])['EX10_pass']
     PL['EX10 (gill red on the wall of the mouth)'] = not cavity_wall_colour(C0, np.zeros((64, 64, 3)) + [0.52, 0.235, 0.225])['EX10_pass']
     _ao = np.tile(np.linspace(1.0, 0.15, 64), (64, 1)); _rs = np.random.RandomState(3)
+    PL['EX12 planted baseline passes'] = passage_shade(C0, np.zeros((64, 64, 3)) + [0.42 * 0.3, 0.05 * 0.3, 0.05 * 0.3])['EX12_pass']
+    PL['EX12 (gill passage in its full stand-in red, lit by any light)'] = not passage_shade(C0, np.zeros((64, 64, 3)) + [0.42, 0.05, 0.05])['EX12_pass']
     PL['EX11 planted baseline passes'] = lining_light(C0, _ao)['EX11_pass']
     PL['EX11 (lining lit with the mouth shut: all floor)'] = not lining_light(C0, np.full((64, 64), 0.15))['EX11_pass']
     PL['EX11 (dither in the lining occlusion)'] = not lining_light(C0, np.where(_rs.rand(64, 64) < 0.05, 0.15, _ao))['EX11_pass']

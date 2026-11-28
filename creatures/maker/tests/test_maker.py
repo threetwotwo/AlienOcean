@@ -36,11 +36,11 @@ def test_export_rig_is_the_stress_pose(tmp_path):
     C = json.load(open(os.path.join(out, 'cage.json'))); V = np.load(os.path.join(out, 'cage.npz'))['V']; rec = adapt(REC, C.get('style'))
     bl = rig.bones(C, V, rec); W, info = rig.weights(C, V, rec)
     assert np.allclose(sum(W.values()), 1.0)
-    g = rec.get('gape_deg', 30.0)
-    assert np.abs(rig.skin(V, W, bl, {'jaw': g}) - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9
+    g = rec.get('gape_deg', 30.0); gd = {'jaw': g}; gd.update({b['name']: b['share'] * g for b in bl if b['name'] == 'hyoid'})   # the throat bar turns with the jaw
+    assert np.abs(rig.skin(V, W, bl, gd) - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9
     assert np.abs(rig.skin(V, W, bl, {'opercleL': 23, 'opercleR': 23}) - rig.stress_pose(C, V, rec, 'flare', 23)).max() < 1e-9
     bad = [dict(b, pivot=[b['pivot'][0] + 0.02, b['pivot'][1], b['pivot'][2]]) if b['name'] == 'jaw' else b for b in bl]
-    assert np.abs(rig.skin(V, W, bad, {'jaw': g}) - rig.stress_pose(C, V, rec, 'gape', g)).max() > 1e-3
+    assert np.abs(rig.skin(V, W, bad, gd) - rig.stress_pose(C, V, rec, 'gape', g)).max() > 1e-3
 
 
 def test_swim_clip_loops(tmp_path):
@@ -272,7 +272,12 @@ def test_jaw_field_holds_when_the_joint_sits_on_the_rictus(tmp_path):
     behind = V[:, 0] > J[0] + 0.08; above = skin & (V[:, 0] < ml[-1, 0] - 0.01) & (V[:, 1] > np.interp(V[:, 0], ml[:, 0], ml[:, 1]) + 0.01)
     assert w[behind].max() < 0.05 and above.sum() > 10 and w[above].max() < 0.05, (w[behind].max(), above.sum(), w[above].max())
     chin = skin & (V[:, 0] < 0.6 * ml[0, 0] + 0.4 * ml[-1, 0]) & (V[:, 1] < np.interp(V[:, 0], ml[:, 0], ml[:, 1]) - 0.01)
-    assert chin.sum() > 5 and w[chin].min() > 0.95, (chin.sum(), w[chin].min())
+    # the chin goes with the jaw: in the open-mouth pose (jaw + throat bar) it sits where a rigid jaw turn puts it. (Read on the
+    # jaw weight alone, > 0.95, until the throat bar: the jaw's fade now starts earlier on a wide gape and the bar takes the rest,
+    # so the measure is the chin's place, not one bone's share)
+    from creature_maker.pose import gape_pose, gape
+    g = rec['gape_deg']; off = np.linalg.norm(gape_pose(C, V, rec, g)[chin] - gape(V, np.ones(len(V)), rec['jaw_joint'], g)[chin], axis=1)
+    assert chin.sum() > 5 and w[chin].min() > 0.9 and off.max() < 0.0025, (chin.sum(), w[chin].min(), off.max())
 
 
 def test_corner_blend_stops_short_of_the_lip_tips(tmp_path):
@@ -732,7 +737,7 @@ def test_head_is_one_rigid_bone_and_the_bend_starts_behind_the_gill_covers(tmp_p
         bl = rig.bones(c, V, rec) + rig.fin_bones(c); W, _ = rig.weights(c, V, rec); assert np.allclose(sum(W.values()), 1.0)
         return W, swim_clip.rig_checks(C, V, W, bl, swim_clip.clips(c, V, raw, bl))
     W, R = run(C); head = V[:, 0] <= he
-    assert np.allclose((W['spine_00'] + W['jaw'] + W['opercleL'] + W['opercleR'])[head], 1.0) and W['spine_01'][V[:, 0] > he].max() > 0.99
+    assert np.allclose((W['spine_00'] + W['jaw'] + W.get('hyoid', 0) + W['opercleL'] + W['opercleR'])[head], 1.0) and W['spine_01'][V[:, 0] > he].max() > 0.99
     assert R['RG1_pass'] and R['RG1_head_bend_pctBL'] < 1e-6 and R['RG1_head_verts'] > 100, R
     Wf, Rf = run(dict(C, rig_fault='even'))
     assert not Rf['RG1_pass'] and Rf['RG1_head_bend_pctBL'] > 0.1, Rf          # the skull's rear moved by over 0.1 % BL against its front
@@ -818,3 +823,25 @@ def test_gill_holes_keep_the_pharynx_floor(tmp_path, monkeypatch):
     C1, V1, *_ = _cage(json.load(open(TREV)), tmp_path, 'trev_floor')
     monkeypatch.setattr(gill, 'FLOOR_DEG', 40.0)
     assert not pharynx_floor(C1, V1)['OP5_pass']
+
+
+def test_throat_bar_drops_the_floor_with_the_jaw(tmp_path):
+    """the open mouth is two bars: the jaw about its joint and the throat (hyoid) bar about its rear end, its front tied between the
+    jaw's rami. With the jaw alone, faded round under its joint, the throat behind the joint rode up as the jaw dropped (export
+    r7-r10, trevally: 0.40 % SL, a notch behind a ballooned chin; GP2). With the bar: no skin rises, the bar's front drops as far as
+    the jaw carries it, the rig's skinning is the stress pose, and every weight row sums to 1."""
+    from creature_maker import pose, rig
+    C, V, rec, form, B = _cage(json.load(open(TREV)), tmp_path, 'trev_hy'); C = dict(C, bones=rec['bones'], head_end=rig.head_end(rec))
+    assert rec.get('hyoid') and 'hyoid.' not in str(rec['defaults_used'])
+    S = pose.stress(C, V, rec, gape_steps=[rec['gape_deg']], flare_steps=())
+    assert S['GP2_pass'] and S['GP1_pass'], S
+    bad = pose.stress(C, V, rec, gape_steps=[], flare_steps=(), jaw_w=pose.jaw_weights(C, V, rec, fade_end=170.0), hyoid=False)
+    assert not bad['GP2_pass'], bad
+    pv, fr = pose.hyoid_frame(rec); J = C['openings']['jaw_joint']; g = rec['gape_deg']; k = pose.hyoid_share(C, rec)
+    assert 0 < k < 1.5 and abs(pose._turn(fr, pv, k * g)[1] - pose._turn(fr, J, g)[1]) < 1e-6
+    bl = rig.bones(C, V, rec); W, _ = rig.weights(C, V, rec)
+    assert 'hyoid' in W and W['hyoid'].max() > 0.5
+    tot = sum(W.values()); used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
+    assert np.abs(tot[used] - 1).max() < 1e-6
+    P = rig.skin(V, W, bl, {'jaw': g, 'hyoid': k * g})
+    assert np.abs(P - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9

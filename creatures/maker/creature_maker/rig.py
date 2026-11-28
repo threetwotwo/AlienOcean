@@ -10,6 +10,9 @@ Bones
   fin_caudal_root, fin_caudal_upper, fin_caudal_lower   the tail fin past the peduncle and its two lobes
                          The fin chains trail the body in the swim clip (swim_clip.fin_lag: secondary motion; checks RG2, RG3)
   jaw                    lower jaw: pivot = openings.jaw_joint, turns about +z (gape opens the mouth downward), parent = spine bone at the joint
+  hyoid                  throat bar (floor of the mouth): pivot = the bar's rear end (record skeleton.gills.hyoid, the interhyal),
+                         head there, tail at the hypohyal; turns about +z by share x the jaw's angle in the gape (pose.hyoid_share:
+                         its front stays tied between the jaw's rami), so the throat drops with the chin instead of riding up
   opercleL / opercleR    gill covers: pivot = openings.opercle_hinge on each side's skin, turn about the vertical axis (flare swings the
                          cover outward), parent = spine bone at the hinge. Named as the swim engine (motion/swim.js) names them, so its
                          breathing drives them with no mapping.
@@ -21,7 +24,7 @@ pose the stress test passed, to float precision (export check EX1/EX2).
 """
 import math
 import numpy as np
-from .pose import jaw_weights, cover_weights, gape, flare
+from .pose import jaw_weights, cover_weights, gape, flare, gape_pose, hyoid_rig, hyoid_frame, hyoid_share
 
 
 HEAD_FRONT = 0.02    # DEFAULT (SL): the head bone starts this far behind the snout tip (the chain's first station since v0.2)
@@ -139,6 +142,10 @@ def bones(C, V, rec):
     ml = np.array(rec['mouth']['line']); tip = ml[np.argmin(ml[:, 0])]                 # front of the mouth line: the jaw's tip
     out.append(dict(name='jaw', head=[xj, yj, 0], tail=[float(tip[0]), float(tip[1]), 0], parent=f'spine_{spine_index(C, xj):02d}',
                     connect=False, pivot=[xj, yj, 0], axis=[0, 0, 1], pose='gape'))
+    if rec.get('hyoid'):
+        pv, fr = hyoid_frame(rec)
+        out.append(dict(name='hyoid', head=[float(pv[0]), float(pv[1]), 0], tail=[float(fr[0]), float(fr[1]), 0], parent=f'spine_{spine_index(C, pv[0]):02d}',
+                        connect=False, pivot=[float(pv[0]), float(pv[1]), 0], axis=[0, 0, 1], pose='gape', share=float(hyoid_share(C, rec))))
     hx, hy = C['openings']['opercle_hinge']; zh = hinge_z(C, V)
     rear = np.array(rec['cover']['rear']); xr = float(rear[:, 0].max())
     for nm, sg in (('opercleL', 1), ('opercleR', -1)):
@@ -161,6 +168,9 @@ def weights(C, V, rec, jaw_w=None):
     for k in range(len(V)):
         W[f'spine_{i0[k]:02d}'][k] += rest[k] * a0[k]; W[f'spine_{i1[k]:02d}'][k] += rest[k] * a1[k]
     W['jaw'] = wj; W['opercleL'] = wL; W['opercleR'] = wR
+    if rec.get('hyoid'):          # the throat bar takes what jaw and covers leave (pose.hyoid_weights), out of the spine's share
+        wh = hyoid_rig(C, V, rec, wj, wL + wR)[0]; W['hyoid'] = wh; frac = np.where(rest > 1e-12, 1 - wh / np.maximum(rest, 1e-12), 0.0)
+        for i in range(NB): W[f'spine_{i:02d}'] *= frac
     return W, dict(jaw_cover_overlap=int(over.sum()))
 
 
@@ -181,5 +191,5 @@ def skin(V, W, bl, deg):
 def stress_pose(C, V, rec, name, deg):
     """the stress test's own pose, for comparison."""
     O = C['openings']
-    if name == 'gape': return gape(V, jaw_weights(C, V, rec), O['jaw_joint'], deg)
+    if name == 'gape': return gape_pose(C, V, rec, deg)
     return flare(V, cover_weights(C, V, rec), O['opercle_hinge'], deg, hinge_z(C, V))

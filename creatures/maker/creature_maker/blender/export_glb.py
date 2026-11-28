@@ -157,7 +157,7 @@ body.data.materials[0] = body_m
 # the linings are lit as they are seen: with the mouth open to the record's gape (interior.setup)
 from creature_maker import pose as _pose
 _rec0 = adapt(sys.argv[sys.argv.index('--record') + 1], C.get('style'))
-_Vg = _pose.gape(np.asarray(V, float), _pose.jaw_weights(C, np.asarray(V, float), _rec0), C['openings']['jaw_joint'], _rec0.get('gape_deg', 30.0))
+_Vg = _pose.gape_pose(C, np.asarray(V, float), _rec0, _rec0.get('gape_deg', 30.0))     # jaw + throat bar
 INT_IDX, INT_STATS = interior.setup(body, body_m, C, OUT, INT_IDX, INT_SKIP, V=V, open_co=[tuple(B(v)) for v in _Vg])
 int_m = pbr('interior', image('interior_base', 'interior_base.png'), None, image('interior_orm', 'interior_orm.png', True), two_sided=False)
 body.data.materials[INT_IDX] = int_m
@@ -280,8 +280,8 @@ def timed_b(clip, fps):
     return [(k / fps, P) for k, P in enumerate(rigging.engine_frames(rig, clip, cmap_b))]
 bspec = {b['name']: b for b in BL}
 def hinge(name):
-    b = bspec[name]; ax = B(b['axis']) / S; return (name, B(b['pivot']), ax)   # B scales by S: axis back to unit length
-JAW = [hinge('jaw')]; COVERS = [hinge('opercleL'), hinge('opercleR')]
+    b = bspec[name]; ax = B(b['axis']) / S; return (name, B(b['pivot']), ax, float(b.get('share', 1.0)))   # B scales by S: axis back to unit length
+JAW = [hinge('jaw')] + ([hinge('hyoid')] if 'hyoid' in bspec else []); COVERS = [hinge('opercleL'), hinge('opercleR')]
 rigging.key_clip(rig, 'swim_loop', timed(SW['swim'], SW['swim_fps']), FPS)
 rigging.key_clip(rig, 'breathe_loop', timed_b(SW['breathe'], SW['breathe_fps']), FPS)
 rigging.key_clip(rig, 'gape', rigging.hinge_frames(rig, JAW, GAPE_CLIP), FPS)
@@ -291,6 +291,10 @@ SW['extras']['clips']['gape']['peak_rule'] = SW['extras']['clips']['flare']['pea
 SW['extras']['head_bones'] = {n: dict(pivot_m=[round(c, 6) for c in (B(bspec[n]['pivot']).x, B(bspec[n]['pivot']).z, -B(bspec[n]['pivot']).y)],
                                       axis_gltf=[round(c, 6) for c in (hinge(n)[2].x, hinge(n)[2].z, -hinge(n)[2].y)],
                                       opens='positive angle about axis_gltf (armature space, right hand)') for n in ('jaw', 'opercleL', 'opercleR')}
+if 'hyoid' in bspec:      # the throat bar turns with the jaw: share x the jaw's angle, in every clip that opens the mouth
+    n = 'hyoid'; SW['extras']['head_bones'][n] = dict(pivot_m=[round(c, 6) for c in (B(bspec[n]['pivot']).x, B(bspec[n]['pivot']).z, -B(bspec[n]['pivot']).y)],
+                                                     axis_gltf=[round(c, 6) for c in (hinge(n)[2].x, hinge(n)[2].z, -hinge(n)[2].y)],
+                                                     follows='jaw', share=bspec[n]['share'], opens='share x the jaw angle about axis_gltf')
 RG = swim_clip.rig_checks(C, V, W_body, BL, SW); SW['extras']['rig']['checks'] = RG; print('RG', {k: v for k, v in RG.items() if k.endswith('_pass') or k.endswith('pctBL')})
 json.dump(dict(SW['extras']), open(os.path.join(OUT, 'swim.json'), 'w'), indent=1, default=float)
 
