@@ -1,4 +1,4 @@
-## Creature import check 0.2.0: loads a creature the way the game does (editor import of res://assets/creatures/<species>/fish.glb,
+## Creature import check 0.3.0: loads a creature the way the game does (editor import of res://assets/creatures/<species>/fish.glb,
 ## so the importer's name rules run: "-convcolonly" -> collision shapes, "_loop" -> looping clips), reports what arrived, and renders:
 ##   turnaround: 8 views (side L, side R, top, bottom, front, back, three-quarter above and below), rest pose
 ##   jaw: the gape clip at its peak, from the front three-quarter below and the side (the mouth interior must show)
@@ -8,7 +8,8 @@
 ## Writes <out_dir>/report.json, view_*.png, jaw_*.png, film/*.png.
 ## Materials: a material's glTF extras alien_ocean.backlight (the maker's thin fin membranes) turn on backlight with that colour and
 ## draw both faces, as the game must (Godot's importer ignores KHR transmission, so a single-sheet fin goes black on its shaded side).
-## Diagnosis env (unset in normal runs): AO_CHECK_ONLY=view_front,jaw_front (render only these, no film);
+## Reflections come from a plain sky (bright above, dark below) behind the flat grey card, so metals read; AO_CHECK_FLAT_REFLECT=1
+## turns that off (the 0.1 renders). Diagnosis env (unset in normal runs): AO_CHECK_ONLY=view_front,jaw_front (render only these, no film);
 ##   AO_CHECK_MAT=interior AO_CHECK_ROUGH=1.0 AO_CHECK_SPEC=0.0 (override that material's roughness and/or specular).
 extends SceneTree
 
@@ -50,6 +51,13 @@ func _setup():
 	var env := WorldEnvironment.new(); var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR; e.background_color = Color(0.80, 0.85, 0.88); e.background_intensity = 1.2
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color(0.7, 0.75, 0.8); e.ambient_light_energy = 0.5
+	if OS.get_environment("AO_CHECK_FLAT_REFLECT") == "":
+		# metals (the coat's mirror belly) need something to reflect: a plain sky (bright above, the background's grey at the horizon,
+		# darker below, as open water) feeds reflections only; the background stays the flat grey card
+		var sky := Sky.new(); var sm := ProceduralSkyMaterial.new()
+		sm.sky_top_color = Color(0.86, 0.90, 0.94); sm.sky_horizon_color = Color(0.80, 0.85, 0.88)
+		sm.ground_horizon_color = Color(0.55, 0.62, 0.68); sm.ground_bottom_color = Color(0.25, 0.32, 0.38); sm.sun_angle_max = 0.0
+		sky.sky_material = sm; e.sky = sky; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	e.ssao_enabled = true; e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	env.environment = e; root.add_child(env)
 	var key := DirectionalLight3D.new(); key.rotation_degrees = Vector3(-50, 30, 0); key.light_intensity_lux = PI * 1.2 * 1.6; key.shadow_enabled = true; root.add_child(key)
