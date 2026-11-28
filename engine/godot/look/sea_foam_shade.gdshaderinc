@@ -1,4 +1,4 @@
-// Sea foam look 0.3.0 (0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
+// Sea foam look 0.4.0 (0.4.0: the tank's fine lace and streaks back, the small waves' squeeze read at the pixel's mip; 0.3.0: old foam not thinned twice; 0.2.0, water artifacts thread: soft storm foam, Gary's pick) (water surface thread, 28 Nov 2026): how the whitecaps are drawn on the sea, ported from the
 // Unreal open-water tank (openocean_tank v374, the assembled SEA_N_HLSL foam path and SEA_SHADE_HLSL's foam terms).
 // The foam MAP is adapters/godot/fft_sea.gd's (look/sea_foam.glsl, the tank's FOAM_HLSL); this file only draws it.
 //
@@ -57,13 +57,13 @@ const float SF_AGED_OP = 0.4;        // FOAM_AGED_OP
 const float SF_FRESH_TAU = 2.5, SF_FRESH_RISE = 0.4;
 const float SF_ROLL_DE = 4.0;        // ROLL_DE m
 const bool SF_WARP = true;           // FW_HLSL (FOAM_VEILS); the tank ended with it off, see the header
-const bool SF_BREAKUP = true;        // BK_HLSL (FOAM_BREAKUP); 0.3.0 on: the hybrid's marbled sheets (the tank had it off since v325)
-const float SF_SOFT = 1.0;           // 0.2.0 (Gary 28 Nov): soft lingering patches past the near lace; 0 = the tank's far chips
+const bool SF_BREAKUP = false;       // BK_HLSL (FOAM_BREAKUP), off as the tank left it since v325 (on = 0.3.0's marbled sheets; Gary 28 Nov: they lost the fine detail)
+const float SF_SOFT = 0.0;           // 0 = the tank's far lace and streaks (0.4.0, Gary 28 Nov: "the ue5 fine details were much better"); 1 = 0.2.0's soft patches
 const float SF_BK_CAP = 0.720;
-const float SF_LANES = 0.25;         // 0.3.0 hybrid (Gary 28 Nov: "the striping is too pronounced. can we have a hybrid system?"): the wind lanes' share, 1 = the tank's
-const float SF_DETAIL = 0.0;         // 0.3.0: 1 = the tank's small waves' squeeze on the foam (it speckled; see w2)
+const float SF_LANES = 1.0;          // the wind lanes' share, 1 = the tank's (0.3.0 tried 0.25; the stripes' root was the pull, look/sea_foam.glsl 0.3.0)
+const float SF_DETAIL = 1.0;         // the tank's small waves' squeeze on the foam (0.4.0: read at the footprint's mip, so no speckle)
 const float SF_AGED_B = 0.75;        // 0.3.0: old foam's opacity against a fresh whitecap's (Koepke 1984: about half; 0.55 greyed the storm, 0.75 kept)
-const float SF_AGE_TWICE = 0.0;      // 0.3.0: 1 = the tank's v350 thinning of old foam on top of the map's own fade
+const float SF_AGE_TWICE = 1.0;      // the tank's v350 thinning of old foam (0.4.0 back to 1: at 0 the storm drew a sheet of white, the lace lost)
 
 struct SeaFoam {
 	float foam;     // the drawn cover 0-1 (Misc.y)
@@ -157,9 +157,7 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	vec3 fm = textureLod(sea_foam, clamp(fw_u, 0.0, 1.0), 0.0).rgb;
 	float fmr = fm.r;
 	if (SF_WARP) {
-		// 0.3.0: the tent widens with the pixel's footprint past a texel (0.39 m): longer-lived storm foam kept the map's
-		// texel speckle, which from 30 m out is a pixel's size and read as dotted noise at the patches' edges
-		float e = 0.0004883 * max(1.0, fp / (sea_foam_org.z / 1024.0));
+		float e = 0.0004883;
 		fmr = 0.25 * (textureLod(sea_foam, clamp(fw_u + vec2(e, e), 0.0, 1.0), 0.0).r + textureLod(sea_foam, clamp(fw_u + vec2(-e, e), 0.0, 1.0), 0.0).r
 			+ textureLod(sea_foam, clamp(fw_u + vec2(e, -e), 0.0, 1.0), 0.0).r + textureLod(sea_foam, clamp(fw_u - vec2(e, e), 0.0, 1.0), 0.0).r);
 	}
@@ -167,10 +165,8 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 	// roller and for the small waves' modulation; and the squeeze of cascades 2-3 while the tank draws them
 	float L2 = sea_patch.z;
 	float lr2 = log2(fp / (2.0 * L2 / 256.0)) - log2(SF_SHARP / 1.7);
-	// 0.3.0: the small waves' squeeze off (SF_DETAIL 0). The fine cascades' Jacobian holds detail right at the pixel's
-	// size, and multiplying the foam by it drew a pixel speckle over every patch (shots storm v8-v9: still there when it
-	// faded out under two pixels a texel; gone with it off). The hybrid's marbling (SF_BREAKUP) gives the patches their
-	// inner form instead. Its mean is about 1, so the cover is the same; and cascades 2-3 are no longer read for it
+	// 0.3.0 switched the small waves' squeeze off (SF_DETAIL 0) for a pixel speckle; 0.4.0 found its root (the read's mip,
+	// below) and turned it back on: it is much of the foam's fine grain
 	float w2 = SF_DETAIL * (1.0 - smoothstep(4.0, 5.0, lr2));
 	float J0 = 1.0, Jf = 1.0;
 	if (edge < 1.0 || w2 > 0.0) {
@@ -205,7 +201,10 @@ SeaFoam sea_foam_read_j(vec2 Xl, vec3 P, vec3 cam, float nq, float clock, vec3 j
 				float w = (1.0 - smoothstep(4.0, 5.0, lr)) * md;
 				if (w > 0.0) {
 					vec3 uk = vec3(Xl / L, float(c));
-					float lod = clamp(lr, 0.0, 4.0);
+					// 0.4.0 (Gary 28 Nov: the dotted outlines): read at the pixel's own footprint mip, as sea_slope() does. The tank's
+					// lr is 1.8 mips finer than the footprint, so the squeeze was sampled at a third of a pixel and aliased into
+					// pixel dots at every foam edge (on main too). The fade by lr stays.
+					float lod = max(log2(fp * 256.0 / L), 0.0);
 					vec4 g = textureLod(sea_deriv, uk, lod);
 					fxx += w * g.z; fyy += w * g.w; fxy += w * textureLod(sea_disp, uk, lod).w;
 				}

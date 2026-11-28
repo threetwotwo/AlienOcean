@@ -1,4 +1,4 @@
-// Sea seen from above 0.11.1 (0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.11.2 (0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -101,7 +101,11 @@ void fragment() {
 	float ang = sqrt(max(2.0 * (1.0 - dot(Rd0, Ls)), 0.0));
 	float sigs = 0.25 * pow(0.0046514 * sun_size, 2.0);
 	float sig0sq = sigs + 2.0 * max(S.z, 1e-5);
-	float sig2 = max(sig0sq, pow(1.5 * fwidth(ang), 2.0));
+	// 0.11.2 (found chasing Gary's dotted outlines, 28 Nov): the pixel's spread of reflected directions is the change of the
+	// reflected VECTOR across it, not of its angle to the sun: that angle has its minimum at the glint's centre, so
+	// fwidth(ang) went to 0 there, the sharp disc's width with it, and each glint drew as a bright ring with a dark middle
+	float rw = max(length(dFdx(Rd0)), length(dFdy(Rd0)));
+	float sig2 = max(sig0sq, pow(1.5 * rw, 2.0));
 	float up = step(0.0, water_sun_air.y);
 	vec3 sun_c = up * vec3(1.0, 0.97, 0.9) * water_sun_lux;
 	vec3 g_mean = sun_c / (6.2831853 * sig2) * exp(-0.5 * ang * ang / sig2);   // the glitter's average over the facets
@@ -121,7 +125,7 @@ void fragment() {
 	float ms_px = max(ms_fr, 1.0);
 	float ms_far = smoothstep(0.5, 2.0, ms_fr);
 	vec3 g_pts = sun_c / (PI * 6.854e-4) / (ms_px * ms_px) * ms_hit * fresnel_air(clamp(dot(ms_n, V), 1e-3, 1.0)) / max(R, 1e-3);
-	float sig2s = max(sigs, pow(1.5 * fwidth(ang), 2.0));
+	float sig2s = max(sigs, pow(1.5 * rw, 2.0));
 	vec3 g_disc = sun_c / (6.2831853 * sig2s) * exp(-0.5 * ang * ang / sig2s);   // the drawn facets' own sharp sun
 	vec2 tw_jx = dFdx(ms_p), tw_jy = dFdy(ms_p);
 	vec2 tw_l2 = log2(max(max(abs(tw_jx), abs(tw_jy)) * 3.0, vec2(1.0)));

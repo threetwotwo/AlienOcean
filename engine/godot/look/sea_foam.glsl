@@ -107,7 +107,6 @@ void main() {
 	// that now lives longer (SeaSpectrum.foam_life, 18 s at force 10) would be drawn all the way into thin lanes (the
 	// radial stripes of the first try), so the pull scales to keep the tank's gathering per life
 	ffv *= min(1.0, 4.0 * (1.0 + 2.0 * F.A.z) / max(F.K.z, 0.1));
-	ffv *= 0.25;   // 0.3.0 hybrid (Gary 28 Nov): the windrows and storm lines a faint grain, not stripes (look/sea_foam_shade SF_LANES)
 	// v336: the old foam is read where that velocity carried it from, bilinear (the frame's drift is whole texels)
 	float pr = 0.0;
 	vec2 upv = up - ffv * dt / F.Map.z;
