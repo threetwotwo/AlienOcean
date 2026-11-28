@@ -3,7 +3,8 @@
 ## with body invariants checked every tick on every limb.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- [--tick 60] [--monkey 2]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|slouch] [--out /tmp/b.json]
-##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank] [--out /tmp/b.json]
+##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot] [--out /tmp/b.json]
+##        films: --film <dir> [--close | --front | --head | --legs]
 ## exit 0 = every case passed except the KNOWN open ones below. --fault plants a known body bug and the run must FAIL (run_all.sh checks that).
 ##
 ## Invariants (per tick, per limb; thresholds at the top):
@@ -79,10 +80,26 @@
 ##                   the head stays within WAVE_HEAD_MM; the thigh swings >= WAVE_HIP_RANGE about the hip while the knee
 ##                   never bends past WAVE_KNEE_MAX (hip-driven, no bicycle kick); no shin points more than
 ##                   WAVE_SHIN_MAX off straight behind her travel for 0.1 s (no hanging shin); the body lies within
-##                   WAVE_PITCH_MAX of her travel direction on average (no "running in water"); the two legs kick
-##                   within WAVE_LEGS_APART of each other (together, not scissoring). "calm" windows (hover, glide): the
+##                   WAVE_PITCH_MAX of her travel direction on average (no "running in water"). (swim mix) The legs'
+##                   joints are fitted against each leg's own kick phase (rig.swim_leg_ph): the right leg drifts from just
+##                   behind the left (dolphin) to opposite it (flutter), so its hip-to-knee step is not judged, only its
+##                   own knee -> ankle -> toe; the trunk and the left leg carry the travelling wave. (The old "legs within
+##                   0.8 rad of each other" rule is gone: scissoring is now wanted, J61.) "calm" windows (hover, glide): the
 ##                   pelvis waves at most WAVE_CALM_RATIO x the cruise. Reported per window: kick Hz, amplitudes, lags,
 ##                   hip / knee ranges. Planted fault --fault plank: the torso wave switched off (rig.swim_wave_gain 0).
+##  J60-J64 swim mix (wave windows; body_rig "swim mix") per leg the ankle's plantar angle (0 foot square to the shin,
+##                   90 in line with it), the knee's bend and the toe bone's bend against the foot (+ up toward the instep).
+##             J60 style  "mix" windows: the flutter share rig.swim_flut varies (std dev >= MIX_STD, range >= MIX_RANGE)
+##                        and never steps (rate <= MIX_RATE /s, change of rate <= MIX_ACC /s^2)
+##             J61 scissor "mix" windows: measured on the body, the left - right ankle offset toward her back, peak to
+##                        peak per kick: the widest kick >= MIX_SCISSOR and the narrowest <= MIX_SCISSOR_RATIO of it (the
+##                        legs really drift between together and scissoring)
+##             J62 ankle  "stroke" windows: each ankle works >= ANK_RANGE deg and its pointing lags the knee's bend by
+##                        ANK_LAG rad of the leg's phase (fitted): a fin whip, not a foot glued to the shin
+##             J63 toes   "stroke" windows: each toe bone bends through >= TOE_RANGE deg
+##             J64 idle   "calm" windows: each ankle >= ANK_IDLE and each toe >= TOE_IDLE deg (ankle circles, toe curls)
+##                   Swimming, both toe tips and foot tips pass J11 too. The hanging-shin rule stays in J20.
+##                   Planted fault --fault stiffoot: ankles and toes frozen (rig.swim_foot_gain 0), caught by J62 J63 J64.
 ##  J40-J44 head     (every case with the skeleton; head upgrade block at the end of this file) eyes, gaze lead,
 ##                   blinks and lids, jaw, neck segments. Planted fault --fault eyelimit: the eyes lose their limits.
 ##  Rest and ride (cases B48-B55, lettered, opts "act"; core/m02_motor/body_act.gd, core/m04_body/pose_rest.gd, pose_ride.gd):
@@ -188,7 +205,18 @@ const WAVE_KNEE_MAX := 60.0       # deg
 const WAVE_SHIN_MAX := 60.0       # deg off straight behind her travel
 const WAVE_PITCH_MAX := 14.0      # deg: mean body pitch over her travel direction
 const WAVE_CALM_RATIO := 0.5
-const WAVE_LEGS_APART := 0.8      # rad of kick phase between the two ankles
+# swim mix (J60..J64, see the header)
+const MIX_STD := 0.08             # J60: the flutter share's std dev over a "mix" window
+const MIX_RANGE := 0.25           # J60: and its range
+const MIX_RATE := 0.6             # J60: its rate, 1/s, at most
+const MIX_ACC := 3.0              # J60: its rate's change, 1/s^2, at most (no step in the rate)
+const MIX_SCISSOR := 0.20         # J61: m, the widest kick's scissor (left - right ankle toward her back, peak to peak)
+const MIX_SCISSOR_RATIO := 0.45   # J61: the narrowest kick's scissor at most this share of the widest
+const ANK_RANGE := 28.0           # J62: deg of ankle (plantar / dorsiflexion) over a stroke window, each leg
+const ANK_LAG := Vector2(0.3, 2.8)   # J62: rad of kick phase the ankle's pointing lags the knee's bend
+const TOE_RANGE := 15.0           # J63: deg of toe bend over a stroke window
+const ANK_IDLE := 6.0             # J64: deg of ankle over a calm window (hovering: the ankles circle)
+const TOE_IDLE := 5.0             # J64: deg of toe bend over a calm window (slow curls)
 
 ## Open cases, listed so the suite still gates everything else: a KNOWN case may fail (reported, not counted against
 ## the exit code); every other case must pass, and a KNOWN case that starts passing is reported so it can come off.
@@ -231,6 +259,8 @@ var film_snd := []          # [pos, t] of each sound as it rings, drawn 1 s
 var film_close := false     # --close: a near side-on camera that frames the body (Gary: clearer, bigger shots of the body), 30 fps
 var cam_side := Vector3.ZERO
 var film_front := false     # --front: the close camera, three-quarter front (posture: shoulders, chest, hands, stance width)
+var film_legs_tgt := Vector3.ZERO
+var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
 var mq
 var cam: Camera3D
@@ -253,6 +283,7 @@ func _initialize() -> void:
 			"--close": film_close = true
 			"--head": film_head = true; film_close = true
 			"--front": film_front = true; film_close = true     # (posture) the close camera from three-quarter front
+			"--legs": film_legs = true; film_close = true     # (swim mix) tight on the legs and feet
 			"--shard":
 				var sp: PackedStringArray = a[i + 1].split("/")
 				shard = Vector2i(int(sp[0]), int(sp[1]))
@@ -269,7 +300,7 @@ func _initialize() -> void:
 			if idx % shard.y == shard.x and not (film != "" and is_known and only == ""): keep.append(c)     # --only films a KNOWN case too
 		cases = keep
 	if film != "":
-		root.size = Vector2i(1280, 720) if film_head else Vector2i(800, 450)     # (head upgrade: the face close-up at 720p)
+		root.size = Vector2i(1280, 720) if (film_head or film_legs) else Vector2i(800, 450)     # (head upgrade: the face close-up at 720p; swim mix: the legs too)
 		var rock := StandardMaterial3D.new(); rock.albedo_color = Color(0.78, 0.72, 0.6); rock.roughness = 0.95
 		Worlds.visual_material = rock
 		var cl := CanvasLayer.new(); root.add_child(cl)
@@ -428,6 +459,18 @@ func _define_cases() -> void:
 			var k = _pk(Vector2(0, 0.4) if tt < 8.0 else Vector2(0, 1), 0.0, 0.0 if tt < 9.0 else (-0.5 if tt < 15.0 else 0.5))
 			return k, {"wave": [{"name": "paddle", "kind": "report", "t": [4.0, 8.0]}, {"name": "dive", "kind": "stroke", "t": [11.5, 15.0]},
 				{"name": "climb", "kind": "stroke", "t": [18.0, 22.0]}]})
+	# swim mix (J60..J64 windows; see the header)
+	_case("B100 swim mix: long cruise", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 48.0,
+		func(_tt): return _pk(Vector2(0, 1)), {"wave": [{"name": "mix", "kind": "mix", "t": [6.0, 48.0]},
+			{"name": "cruise1", "kind": "stroke", "t": [6.0, 20.0]}, {"name": "cruise2", "kind": "stroke", "t": [20.0, 34.0]},
+			{"name": "cruise3", "kind": "stroke", "t": [34.0, 48.0]}]})
+	_case("B101 swim mix: hover, cruise, sprint, turn", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 40.0,
+		func(tt):
+			var k = _pk(Vector2(0, 1) if tt >= 6.0 else Vector2.ZERO, maxf(0.0, tt - 28.0) * 0.55)
+			k.thrust = 1.0 if (tt >= 17.0 and tt < 27.0) else 0.0
+			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.5, 6.0]}, {"name": "cruise", "kind": "stroke", "t": [9.0, 17.0]},
+				{"name": "sprint", "kind": "stroke", "t": [20.0, 27.0]}, {"name": "turn", "kind": "stroke", "t": [30.0, 40.0]},
+				{"name": "mix", "kind": "mix", "t": [9.0, 40.0]}]})
 	_hd_cases()     # (head upgrade)
 	for m in monkey_runs:
 		var seed := 2000 + m
@@ -488,6 +531,7 @@ func _start_next() -> bool:
 	wq.exclude.append(body.get_rid())
 	renv = wq.as_env()
 	if fault == "plank": rig.swim_wave_gain = 0.0     # planted: the torso does not wave (a plank with kicking legs)
+	if fault == "stiffoot": rig.swim_foot_gain = 0.0     # (swim mix) planted: ankles and toes frozen in the water
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
 	warm = 2
@@ -767,6 +811,11 @@ func _check(p: Dictionary, dt: float) -> void:
 	if cur.opts.has("brain") and rig.brain_out.has("breathSignal"):
 		_jitter(prev.jit, "brain gaze", rig.brain_out.gazeDirWorld, JIT_AMP_DIR)
 		_jitter(prev.jit, "breath signal", Vector3(rig.brain_out.breathSignal, 0, 0), JIT_AMP_BREATH)
+	if mode == "swim":     # (swim mix) the toes and the foot's tip pass J11 too (they whip with the kick)
+		for sd in ["L", "R"]:
+			var lgj: Dictionary = p["leg" + sd]
+			_jitter(prev.jit, "foot tip" + sd, (lgj.finMat as Transform3D) * Vector3(0, SOLE_TOE, -0.046), JIT_AMP)
+			if lgj.has("toeMat"): _jitter(prev.jit, "toe tip" + sd, (lgj.toeMat as Transform3D) * Vector3(0, 0.032, 0), JIT_AMP)
 	prev.eye = body.motor.swimmer.pos
 	# J6 world: spheres along limbs (mannequin radii)
 	var samples := [["head", p.headMat * Vector3(0, 0.10, 0), 0.095], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
@@ -1130,8 +1179,16 @@ func _film_frame(pose: Dictionary) -> void:
 		tgt = pel + Vector3(0, 0.08, 0)
 		var cp := tgt + cam_side * 2.6 + Vector3(0, 0.10, 0)
 		if film_front: cp = tgt + (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44) * 2.6 + Vector3(0, 0.10, 0)     # (posture) three-quarter front
+		if film_legs:     # (swim mix) knees to toes fill the frame: centred between the knees and the feet, 1.25 m out, a little above
+			# (half a leg down her body axis from the pelvis, smoothed: the camera does not ride the kick)
+			var ax: Vector3 = pose.get("bodyAxisY", Vector3.UP)
+			var lgc: Vector3 = pel - ax * 0.50
+			var eye_p: Vector3 = body.motor.swimmer.pos     # smoothed relative to her eye, so it does not trail her travel
+			film_legs_tgt = (lgc - eye_p) if frame_i == 0 else film_legs_tgt.lerp(lgc - eye_p, 0.25)
+			tgt = eye_p + film_legs_tgt
+			cp = tgt + cam_side * 1.3 + Vector3(0, 0.15, 0)
 		cam.fov = 38.0
-		cam.global_position = cam.global_position.lerp(cp, 0.35) if frame_i > 0 else cp
+		cam.global_position = cam.global_position.lerp(cp, 0.35) if (frame_i > 0 and not film_legs) else cp     # (swim mix: the legs camera is placed from its smoothed target)
 		cam.look_at(tgt)
 		var fails0: String = "  ".join(rec.fail.map(func(f): return f.substr(0, f.find(" at t="))))
 		label.text = "%s\nt = %.1f s   %s   %s" % [cur.name, t, pose.mode, "all checks holding" if fails0 == "" else "FAILING: " + fails0]
@@ -1355,6 +1412,7 @@ func _check_wave(p: Dictionary, dt: float) -> void:
 			if not st.y.has(k): st.y[k] = []
 			st.y[k].append((pts[k] as Vector3).dot(back))
 		st.phi.append(rig.kick_phase)
+		_mix_sample(st, p, dt)     # (swim mix)
 		if OS.has_environment("BS_WAVE_DUMP"):     # side-view stick figure in the travel frame (x along travel, y world up), for plots
 			var fw: Vector3 = Vector3(sw.vel.x, 0, sw.vel.z).normalized()
 			var row := [t, rig.kick_phase]
@@ -1387,6 +1445,84 @@ func _wave_fit(phi: Array, y: Array) -> Vector2:
 	var b := (yc * ss - ys * sc) / det
 	return Vector2(sqrt(a * a + b * b), atan2(-b, a))
 
+# ---------------------------------------------------------------- swim mix (J60..J64) BEGIN
+## per tick in a wave window: each leg's phase, ankle and toe angles, knee bend, the flutter share and the scissor
+func _mix_sample(st: Dictionary, p: Dictionary, dt: float) -> void:
+	if not st.has("phiL"):
+		st.phiL = []; st.phiR = []; st.mx = {"flut": [], "fv": [], "acc": 0.0, "rate": 0.0, "kick": -INF, "sep": Vector2(INF, -INF), "scis": []}
+	st.phiL.append(rig.swim_leg_ph[-1.0]); st.phiR.append(rig.swim_leg_ph[1.0])
+	var mx: Dictionary = st.mx
+	var back: Vector3 = p.bodyBack
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		var shin: Vector3 = (lg.ik.eff - lg.ik.mid).normalized()
+		var fin: Transform3D = lg.finMat
+		var fy: Vector3 = fin.basis.y.normalized()
+		var plant := 90.0 - rad_to_deg(acos(clampf(shin.dot(fy), -1.0, 1.0)))     # 0 foot square to the shin, 90 in line (pointed)
+		var kf := _flex(lg.ik.root, lg.ik.mid, lg.ik.eff)
+		var toe := 0.0
+		if lg.has("toeMat"):
+			var ty: Vector3 = (lg.toeMat as Transform3D).basis.y.normalized()
+			toe = rad_to_deg(atan2(ty.dot(fin.basis.z.normalized()), ty.dot(fy)))     # + toes bent up (toward the instep)
+		for kv in [["plant", plant], ["kflex", kf], ["toe", toe]]:
+			var key: String = kv[0] + sd
+			if not mx.has(key): mx[key] = []
+			mx[key].append(kv[1])
+	# the flutter share: its rate and the change in its rate (J60)
+	var f: float = rig.swim_flut
+	if mx.flut.size() > 0 and dt > 0.0:
+		var v: float = (f - mx.flut[-1]) / dt
+		mx.rate = maxf(mx.rate, absf(v))
+		if mx.fv.size() > 0: mx.acc = maxf(mx.acc, absf(v - mx.fv[-1]) / dt)
+		mx.fv.append(v)
+	mx.flut.append(f)
+	# scissor (J61): left - right ankle toward her back, peak to peak over each kick
+	var sep: float = (p.legL.ik.eff - p.legR.ik.eff).dot(back)
+	var kick := floorf(rig.kick_phase / TAU)
+	if kick != mx.kick:
+		if mx.get("nk", 0) >= 2: mx.scis.append(mx.sep.y - mx.sep.x)     # whole kicks only (the window starts mid-kick)
+		mx.nk = mx.get("nk", 0) + 1
+		mx.kick = kick; mx.sep = Vector2(INF, -INF)
+	mx.sep = Vector2(minf(mx.sep.x, sep), maxf(mx.sep.y, sep))
+
+static func _arr_stats(a: Array) -> Vector4:     # mean, std, min, max
+	if a.is_empty(): return Vector4.ZERO
+	var m := 0.0; var lo := INF; var hi := -INF
+	for v in a: m += v; lo = minf(lo, v); hi = maxf(hi, v)
+	m /= a.size()
+	var ss := 0.0
+	for v in a: ss += (v - m) * (v - m)
+	return Vector4(m, sqrt(ss / a.size()), lo, hi)
+
+func _mix_end(name: String, st: Dictionary, _fit: Dictionary) -> String:
+	if not st.has("mx"): return ""
+	var mx: Dictionary = st.mx
+	var fs := _arr_stats(mx.flut)
+	var sc := _arr_stats(mx.scis)
+	var txt := "\n        mix: flutter share %.2f +- %.2f (%.2f..%.2f), rate max %.2f /s, its change max %.1f /s2; scissor per kick %.0f..%.0f mm (%d kicks)" % [
+		fs.x, fs.y, fs.z, fs.w, mx.rate, mx.acc, sc.z * 1000.0, sc.w * 1000.0, mx.scis.size()]
+	var lag := {}
+	for sd in ["L", "R"]:
+		var ph_a: Array = st.get("phi" + sd, st.phi)
+		var pl := _arr_stats(mx["plant" + sd]); var to := _arr_stats(mx["toe" + sd])
+		var fp := _wave_fit(ph_a, mx["plant" + sd]); var fk := _wave_fit(ph_a, mx["kflex" + sd])
+		lag[sd] = wrapf(fp.y - fk.y, -PI, PI)     # + the ankle's pointing comes after the knee's bend
+		txt += "\n        foot %s: ankle %.0f..%.0f deg (range %.0f, fit amp %.0f), lags the knee %.2f rad; toe %.0f..%.0f deg (range %.0f)" % [
+			sd, pl.z, pl.w, pl.w - pl.z, fp.x, lag[sd], to.z, to.w, to.w - to.z]
+		if st.kind == "stroke":
+			if pl.w - pl.z < ANK_RANGE: _fail("J62", "%s: ankle %s works %.0f deg (min %.0f: a stiff foot)" % [name, sd, pl.w - pl.z, ANK_RANGE])
+			if lag[sd] < ANK_LAG.x or lag[sd] > ANK_LAG.y: _fail("J62", "%s: ankle %s lags the knee %.2f rad (%.1f..%.1f: no fin whip)" % [name, sd, lag[sd], ANK_LAG.x, ANK_LAG.y])
+			if to.w - to.z < TOE_RANGE: _fail("J63", "%s: toes %s move %.0f deg (min %.0f)" % [name, sd, to.w - to.z, TOE_RANGE])
+		if st.kind == "calm":
+			if pl.w - pl.z < ANK_IDLE: _fail("J64", "%s: hovering ankle %s still (%.1f deg, min %.0f)" % [name, sd, pl.w - pl.z, ANK_IDLE])
+			if to.w - to.z < TOE_IDLE: _fail("J64", "%s: hovering toes %s still (%.1f deg, min %.0f)" % [name, sd, to.w - to.z, TOE_IDLE])
+	if st.kind == "mix":
+		if fs.y < MIX_STD or fs.w - fs.z < MIX_RANGE: _fail("J60", "%s: the kick style hardly varies (flutter share %.2f +- %.2f, range %.2f; min %.2f, %.2f)" % [name, fs.x, fs.y, fs.w - fs.z, MIX_STD, MIX_RANGE])
+		if mx.rate > MIX_RATE or mx.acc > MIX_ACC: _fail("J60", "%s: the kick style steps (rate %.2f /s, change %.1f /s2; max %.1f, %.1f)" % [name, mx.rate, mx.acc, MIX_RATE, MIX_ACC])
+		if sc.w < MIX_SCISSOR or sc.z > sc.w * MIX_SCISSOR_RATIO: _fail("J61", "%s: the legs do not drift between together and scissoring (scissor %.0f..%.0f mm; widest >= %.0f, narrowest <= %.0f %%)" % [name, sc.z * 1000.0, sc.w * 1000.0, MIX_SCISSOR * 1000.0, MIX_SCISSOR_RATIO * 100.0])
+	return txt
+# ---------------------------------------------------------------- swim mix (J60..J64) END
+
 func _wave_end() -> String:
 	if rec.has("dump"):
 		var f := FileAccess.open(OS.get_environment("BS_WAVE_DUMP"), FileAccess.WRITE)
@@ -1399,7 +1535,13 @@ func _wave_end() -> String:
 	for name in rec.wave:
 		var st: Dictionary = rec.wave[name]
 		var fit := {}
-		for k in st.y: fit[k] = _wave_fit(st.phi, st.y[k])
+		for k in st.y:
+			# (swim mix) a leg's joints against that leg's own kick phase (the right leg runs from just behind the left,
+			# legs together, to opposite, a flutter); the trunk against the kick phase
+			var ph_k: Array = st.phi
+			if k.ends_with("L") and st.has("phiL"): ph_k = st.phiL
+			elif k.ends_with("R") and st.has("phiR"): ph_k = st.phiR
+			fit[k] = _wave_fit(ph_k, st.y[k])
 		var hz: float = (st.phi1 - st.phi0) / maxf(1e-6, st.t1 - st.t0) / TAU
 		var n: float = maxf(1.0, st.n)
 		var a_ch: float = fit.chest.x * 1000.0; var a_pe: float = fit.pelvis.x * 1000.0
@@ -1420,7 +1562,9 @@ func _wave_end() -> String:
 				if i == 0: last = lag
 				else:
 					lag = last + wrapf(lag - last, -PI, PI)
-					if lag - last < WAVE_LAG_MIN: ok_chain = false
+						# (swim mix) the right leg runs from just behind the left (legs together) to opposite it (a flutter):
+					# off the trunk's wave, so its hip-to-knee step is not judged, only its own knee -> ankle -> toe
+					if lag - last < WAVE_LAG_MIN and not (sd == "R" and i == 3): ok_chain = false
 					last = lag
 				lags.append(lag)
 			txt += "\n        lag %s rad (from the chest): %s" % [sd, " ".join(lags.map(func(x): return "%.2f" % (x - lags[0])))]
@@ -1434,10 +1578,9 @@ func _wave_end() -> String:
 			if fit.head.x * 1000.0 > WAVE_HEAD_MM: _fail("J20", "%s: head bobs %.1f mm with the kick (max %.0f)" % [name, fit.head.x * 1000.0, WAVE_HEAD_MM])
 			if st.hip.y - st.hip.x < WAVE_HIP_RANGE: _fail("J20", "%s: hip range %.0f deg under %.0f (the kick is not from the hip)" % [name, st.hip.y - st.hip.x, WAVE_HIP_RANGE])
 			if st.knee.y > WAVE_KNEE_MAX: _fail("J20", "%s: knee bends %.0f deg (max %.0f: a bicycle kick)" % [name, st.knee.y, WAVE_KNEE_MAX])
-			var apart: float = absf(wrapf(fit.ankleR.y - fit.ankleL.y, -PI, PI))
-			if apart > WAVE_LEGS_APART: _fail("J20", "%s: the legs kick %.2f rad apart (max %.1f: scissoring)" % [name, apart, WAVE_LEGS_APART])
 			if st.shin_worst > tick / 10: _fail("J20", "%s: a shin hangs %.0f deg off her trail (max %.0f)" % [name, st.shin, WAVE_SHIN_MAX])
 			if absf(st.pitch / n) > WAVE_PITCH_MAX: _fail("J20", "%s: body pitched %.0f deg off her travel (max %.0f)" % [name, st.pitch / n, WAVE_PITCH_MAX])
+		txt += _mix_end(name, st, fit)     # (swim mix)
 	# the wave goes small when she stops stroking
 	for name in rec.wave:
 		if rec.wave[name].kind == "calm" and amp_by.has("cruise") and amp_by[name] > amp_by.cruise * WAVE_CALM_RATIO:
