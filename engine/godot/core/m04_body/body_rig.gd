@@ -1264,7 +1264,6 @@ const SWIM_WAVE_SPLIT := 0.30                      # rad: the right leg trails t
 const SWIM_WAVE_DIRECT := 0.85                     # share of the wave's ankle path that bypasses the leg spring
 var swim_dol := 0.0              # 0 alternating scull .. 1 legs together
 var swim_wave_gain := 1.0        # tests: 0 plants a plank (stress --fault plank)
-var swim_wave_dbg := {}
 # ============================================================== swim wave (END)
 
 func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary, sense = null, on_stroke_pull = null, on_shore_footstep = null) -> Dictionary:
