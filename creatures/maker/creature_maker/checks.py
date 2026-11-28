@@ -356,6 +356,22 @@ def _reverse_turn(P):
     return float(np.degrees(np.max(np.maximum.accumulate(a) - a)))
 
 
+MO1_OVERHANG_MAX = 0.0005   # DEFAULT (SL): the closed upper lip may stand out over the lower lip (seen from the front) by at most this
+
+
+def lip_meet(C, V):
+    """MO1: the closed lips meet on one line: along the slit the upper lip's edge stands no further out (|z| at the same x) than
+    the lower lip's, so seen from the front the gap is one even line (an overhang between the lower lip's points showed as
+    a row of dark and pink blocks, export r12-r13)."""
+    rows = C['openings'].get('cavity_rows') or []
+    if not rows: return dict(MO1_pass=True, MO1_overhang_pctSL=0.0)
+    P = V[rows[0]]; n = len(P); top = P[: n // 2 + 1]; side = top[top[:, 2] >= -1e-9]
+    k = int(np.argmax(side[:, 0])); up, lo = side[:k + 1], side[k:][::-1]
+    if len(lo) < 2 or len(up) < 3: return dict(MO1_pass=True, MO1_overhang_pctSL=0.0)
+    o = np.argsort(lo[:, 0]); dz = np.abs(up[1:-1, 2]) - np.interp(up[1:-1, 0], lo[o, 0], np.abs(lo[o, 2]))
+    ov = float(max(dz.max(), 0.0)); return dict(MO1_pass=ov <= MO1_OVERHANG_MAX, MO1_overhang_pctSL=round(ov * 100, 3))
+
+
 def jaw_round_check(form, n=12, m=500):
     """JW2: seen from the front the lower jaw is one convex shell. On sections from the chin to where the jaw hands back to the
     cheek, the skin under the mouth line turns back on itself (_reverse_turn) by no more than the bare traced loft does there
@@ -755,7 +771,7 @@ def cage_checks(C, V, form, rec):
     by, dmax = folds(C, V)
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
-    R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V))
+    R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
     return R
 
@@ -1098,6 +1114,11 @@ def planted(C0, V0, VN0, form, rec):
             return z * (1 - 0.35 * np.sin(np.pi * t) ** 2), below
     PL['JW2 planted baseline passes'] = jaw_round_check(form)['JW2_pass']
     PL['JW2 (lower jaw dented under the lip: a horseshoe round the chin)'] = not jaw_round_check(_Dented(rec))['JW2_pass'] if form._jaw else True
+    PL['MO1 planted baseline passes'] = lip_meet(C0, V0)['MO1_pass']
+    V = V0.copy(); r0 = C0['openings'].get('cavity_rows') or [[]]; n_ = len(r0[0])
+    if n_ > 8:       # the upper lip's points pushed out 0.4 % SL from the lower lip's chords (the old sparse-lower-lip slit)
+        up_ = [v for v in r0[0][1:n_ // 4]]; V[up_, 2] += np.sign(V[up_, 2]) * 0.004
+        PL['MO1 (upper lip standing out over the lower: blocks along the closed slit)'] = not lip_meet(C0, V)['MO1_pass']
     class _EndsOnJoint(Form): _jaw_ends_on_joint = True
     PL['FM3 (lower jaw ridge ended on the joint: a pit before the gill cover)'] = snout_fair(_EndsOnJoint(rec)).get('FM3_jaw_end_share', 0.0) < FM3_JAW_END_MIN
     sk_ = np.zeros((64, 64, 3)) + [0.45, 0.42, 0.30]
