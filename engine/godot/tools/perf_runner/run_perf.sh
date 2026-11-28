@@ -21,12 +21,27 @@ for p in ${PROFILES:-fullscreen}; do
     *) flags=(--windowed --resolution "$p") ;;
   esac
   mkdir -p "$OUT/$p"
-  "$G" --path . ${flags[@]+"${flags[@]}"} --script res://tools/perf_runner/perf_runner.gd -- --out "$OUT/$p" --label "$p" "$@" > "$OUT/$p/godot.log" 2>&1
-  echo "== $p: exit $?"; grep -E "^(PERF|TOGGLE)" "$OUT/$p/godot.log" | cut -c1-150
+  # stall watchdog: a frozen GPU can block a screenshot forever (4bab603, 28 Nov: 30+ min). If godot.log and results.json stop
+  # changing for STALL_S seconds (default 240), the run is killed and marked INVALID_stall.
+  "$G" --path . ${flags[@]+"${flags[@]}"} --script res://tools/perf_runner/perf_runner.gd -- --out "$OUT/$p" --label "$p" "$@" > "$OUT/$p/godot.log" 2>&1 &
+  gpid=$!; stalled=0; last=""
+  while kill -0 $gpid 2>/dev/null; do
+    sleep 5
+    now=$(cat "$OUT/$p/godot.log" "$OUT/$p/results.json" 2>/dev/null | cksum)     # portable (macOS and Linux)
+    if [ "$now" != "$last" ]; then last=$now; idle=0; else idle=$((idle + 5)); fi
+    if [ "${idle:-0}" -ge "${STALL_S:-240}" ]; then kill $gpid 2>/dev/null; sleep 2; kill -9 $gpid 2>/dev/null; stalled=1; break; fi
+  done
+  wait $gpid 2>/dev/null; ex=$?
+  echo "== $p: exit $ex"; grep -E "^(PERF|TOGGLE)" "$OUT/$p/godot.log" | cut -c1-150
   if grep -q "SCRIPT ERROR" "$OUT/$p/godot.log"; then echo "SCRIPT ERRORS in $OUT/$p/godot.log"; grep -A3 "SCRIPT ERROR" "$OUT/$p/godot.log" | head -20; fi
   # a Metal GPU hang ("timeout waiting for fence") makes every later frame a flat ~7 ms: the whole profile is invalid
   if grep -q "timeout waiting for fence" "$OUT/$p/godot.log"; then
     echo "INVALID $p: GPU hang (timeout waiting for fence) in godot.log; numbers not kept"; touch "$OUT/$p/INVALID_gpu_hang"; bad=1; continue
+  fi
+  if [ $stalled = 1 ]; then echo "INVALID $p: no progress for ${STALL_S:-240} s (GPU stall), run killed"; touch "$OUT/$p/INVALID_stall"; bad=1; continue; fi
+  # silent freezes (no fence line): flat CPU-loop rows or a huge worst frame (check_frozen.py F1-F3)
+  if [ -f "$OUT/$p/results.json" ] && ! python3 tools/perf_runner/check_frozen.py "$OUT/$p/results.json" > "$OUT/$p/frozen.txt"; then
+    echo "INVALID $p: frozen GPU"; cat "$OUT/$p/frozen.txt"; touch "$OUT/$p/INVALID_frozen"; bad=1; continue
   fi
   if [ -f "$OUT/$p/results.json" ]; then dirs+=("$OUT/$p"); else bad=1; fi
 done
