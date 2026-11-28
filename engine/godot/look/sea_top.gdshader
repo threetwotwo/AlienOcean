@@ -23,6 +23,7 @@ render_mode unshaded, cull_back, world_vertex_coords, fog_disabled, shadows_disa
 #include "res://look/sea_bathy.gdshaderinc"
 #include "res://look/sea_floor_map.gdshaderinc"
 #include "res://look/sea_march.gdshaderinc"
+global uniform float sea_refract_k;     // art lever: the ripples' share of the bend down through the surface (FftSea, AO_REFRACT_K)
 global uniform vec4 sea_god;            // god rays on, frame mod 8, frames averaged (TAA / FSR 2 / MetalFX temporal) 1/0 (WorldRoot)
 #include "res://look/hot_probe.gdshaderinc"
 global uniform vec3 water_sun_air;
@@ -155,7 +156,10 @@ void fragment() {
 	float tw_m = mix(1.0, tw, 0.6);
 	refl += mix(g_disc + g_pts, g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// through the surface: the true bend
-	vec3 T = refract(-V, N, 1.0 / 1.333);                 // down into the water
+	// 0.11.2 art lever (Gary 28 Nov 23:39: "too noisy", fish shattered from above): the view down through the surface bends
+	// by sea_refract_k of the drawn ripples' tilt (1 = the true bend). At the lagoon's 2.5 m/s the true bend breaks a
+	// trevally into fragments; the waves, glints, caustics and the reflection keep the full slope
+	vec3 T = refract(-V, normalize(mix(vec3(0.0, 0.0, 1.0), N, sea_refract_k)), 1.0 / 1.333);   // down into the water
 	float depth = texture(depth_tex, SCREEN_UV).r;
 	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 	vp.xyz /= vp.w;
