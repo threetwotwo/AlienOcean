@@ -1,4 +1,4 @@
-// Sea seen from above 0.9.0 (water surface thread; 0.9.0: the bent ray marched through the screen, every object alike): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.10.0 (water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -72,12 +72,14 @@ float fresnel_air(float ci) {          // unpolarised, air -> water, n 1.333
 }
 
 void fragment() {
+	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.004, 0.02, 0.05) * water_sky_nits * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
-	vec3 S = sea_slope(wi.xy, still, wi, cam, 0.0);
+	vec3 sj0, sj1; vec2 sjl;
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, 0.0, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 V = normalize(cam - wi);                          // toward the eye (island)
 	vec3 N = normalize(vec3(-S.x, -S.y, 1.0));
 	// the whitecaps (tank v374 foam look): the foam map drawn as lace and streaks; its 2 cm relief tilts the normal
-	SeaFoam fo = sea_foam_read(still, wi, cam, nq, TIME);
+	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
 	N = sea_foam_bump(N, fo.foam, still);
 	N = normalize(N + vec3(0.0, 0.0, 2.0 * clamp((0.05 - dot(N, V)) / 0.05, 0.0, 1.0)));   // open water v144
 	float ci = clamp(dot(N, V), 1e-3, 1.0);
@@ -159,7 +161,10 @@ void fragment() {
 	// the landing without the screen: the bent ray marched down through the floor map's heightfield to its top (0.9.0: 5
 	// steps and the crossing; the old damped fixed point collapsed at walls), past it the floor beyond (sea_bathy). `wall`:
 	// the ray entered the heightfield through its side (a rock), not through open floor
-	float tf = (h + 1.0) / max(-T.z, 0.05);
+	// 0.10.0: the search reaches the floor under this point, not the depth of whatever the straight view meets: with her arm
+	// 30 cm down it stopped at 1.3 m, mid-water, and the screen's picture "there" was her body again (the torn second copy
+	// of her arms in the low view)
+	float tf = (max(h, wi.z - floor_top(wi.xy)) + 1.0) / max(-T.z, 0.05);
 	{
 		float tm = min(tf, 40.0), tp = 0.0, gp = wi.z - floor_top(wi.xy);
 		for (int k = 1; k <= 5; k++) {
@@ -180,16 +185,20 @@ void fragment() {
 	vec3 occ = vec3(0.0);
 	float th = 0.0;
 	float tmax = clamp((max(Hg, h) + 1.0) / max(-T.z, 0.05), 1.0, 40.0);
-	if (V.z > 0.03 && depth > 1e-7) {
+	if (V.z > 0.03 && depth > 1e-7 && (sea_prof & 8) == 0) {
 		// steps by the ray's length on the screen (4 px each, 3..12); one that moves under 1.5 px is the straight view
 		vec4 ce = PROJECTION_MATRIX * VIEW_MATRIX * vec4(sea_gdt(wi + T * tmax), 1.0);
 		float span = ce.w > 1e-4 ? length((ce.xy / ce.w * 0.5 + 0.5 - SCREEN_UV) * VIEWPORT_SIZE) : 1e3;
 		if (span < 1.5) th = h / max(-T.z, 0.05);
 		else {
-			float jit = sea_god.z > 0.5 ? sea_ign(FRAGCOORD.xy + 5.588238 * sea_god.y) : 0.5;
-			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), jit, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, uvh, occ);
+			// 0.10.0: deterministic steps (no per-frame jitter: TAA can't resolve it on a surface without motion vectors);
+			// hits only on what is under the water (sea_march 0.3.0), within the local wave height of this point's level
+			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
 		}
 	}
+	// 0.10.0: a ray that went behind something and stayed hidden meets what the screen can't show: the underwater scene a
+	// few pixels back from where it went behind stands in (sea_march's occ), at the floor's depth there
+	if (th <= 0.0 && occ.z > 0.0) { uvh = occ.xy; th = max(tf, occ.z); }
 	float hsc = th * max(-T.z, 0.0);                        // the depth of what the ray meets
 	vec3 ph = wi + T * th;
 	// art lever (sea_body_veil, 1 = the true path): a thing standing clear above the floor map is seen through this much more water
@@ -199,18 +208,11 @@ void fragment() {
 	float wsc = th > 0.0 ? smoothstep(0.03, 0.12, V.z) * smoothstep(0.0, 0.03, edge) : 0.0;
 	vec3 under = vec3(0.0);
 	if (wsc < 1.0) {
-		// where the march found nothing the screen can show. If the ray went behind a static thing (the floor map's march
-		// enters it through a side at about the same distance) it meets that thing's hidden side: the thing's own colour
-		// where the ray went behind it, darker (its unlit side), through the water to there. Otherwise (behind a mover, off
-		// the screen, ran out) the static floor: the screen's own picture of the landing where the eye sees that very spot,
-		// else the floor map's light with the light net, else the floor beyond's sand at that depth
+		// where the march found nothing the screen can show (off the screen, ran out): the static floor: the screen's own
+		// picture of the landing where the eye sees that very spot, else the floor map's light with the light net, else
+		// the floor beyond's sand at that depth
 		vec3 lw = wi + T * tf;
-		float gw = lw.z - floor_top(lw.xy + tl * 0.05);
-		if (occ.z > 0.0 && abs(occ.z - tf) < 0.5 + 0.2 * occ.z && floor_top(lw.xy) > lw.z - 0.05 && gw < -0.1) {
-			vec3 oc = textureLod(screen_tex, occ.xy, 0.0).rgb;
-			float Lo = min(occ.z, 400.0);
-			under = oc * 0.6 * exp(-c * Lo) + w_glow(sea_gdt(T), 0.0, Lo) * water_exposure;
-		} else {
+		{
 			vec4 lc = PROJECTION_MATRIX * VIEW_MATRIX * vec4(sea_gdt(lw), 1.0);
 			vec2 luv = lc.xy / lc.w * 0.5 + 0.5;
 			vec3 fl = vec3(-1.0);
@@ -277,4 +279,5 @@ void fragment() {
 	float melt = sea_horizon_melt * (1.0 - smoothstep(0.0, 0.012, V.z));
 	if (melt > 0.0) ALBEDO = mix(ALBEDO, sky_dome_nits(sea_gdt(normalize(vec3(-V.xy, 0.0015)))) * water_exposure, melt);
 	ALBEDO = hot_probe_paint(ALBEDO, vec3(0.0, 1.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
+	}   // profiling: flat
 }

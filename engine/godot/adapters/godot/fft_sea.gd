@@ -56,6 +56,7 @@ var _rb_pending := 0                                # downloads asked for and no
 var _hb_t := -1.0                                   # the wave clock the bytes were drawn at
 var _hb_mutex := Mutex.new()
 var _frame := 0
+var _prof := int(OS.get_environment("AO_SEA_PROF"))   # profiling switches (sea_prof)
 
 func _init() -> void:
 	name = "FftSea"
@@ -78,6 +79,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_mom_y", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_mom_r", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	rs.global_shader_parameter_add("sea_prof", rs.GLOBAL_VAR_TYPE_INT, int(OS.get_environment("AO_SEA_PROF")))   # profiling switches (look/sea_waves.gdshaderinc; 32 here = the FFT not re-run each frame), 0 in play
 	rs.global_shader_parameter_add("sea_crest_sd", rs.GLOBAL_VAR_TYPE_FLOAT, 0.35)
 	rs.global_shader_parameter_add("sea_sparkle", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_SPARKLE")) if OS.get_environment("AO_SPARKLE") != "" else 1.0)   # look/sea_top 0.5.0
 	rs.global_shader_parameter_add("sea_crest_glow", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_CREST_GLOW")) if OS.get_environment("AO_CREST_GLOW") != "" else 1.0)   # art lever, 1 = the tank
@@ -195,7 +197,8 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam: foam_eye = Vector2(cam.global_position.x, -cam.global_position.z)
 	if ready_ok:
-		RenderingServer.call_on_render_thread(_run.bind(time_s))
+		if _frame < 8 or (_prof & 32) == 0:   # profiling: AO_SEA_PROF 32 = the waves frozen after 8 frames (the FFT's cost)
+			RenderingServer.call_on_render_thread(_run.bind(time_s))
 		if _frame % maxi(readback_frames, 1) == 0 or _hb_t < 0.0:
 			RenderingServer.call_on_render_thread(_readback.bind(time_s))
 
@@ -304,13 +307,12 @@ func _run(t: float) -> void:
 	rd.compute_list_bind_uniform_set(cl, _set_spec, 0)
 	rd.compute_list_dispatch(cl, g, g, LAYERS)
 	rd.compute_list_add_barrier(cl)
-	var passes := [[1, 0], [16, 0], [1, 1], [16, 1]]
-	for i in passes.size():
+	for ax in 2:   # sea_fft 0.2.0: the whole 256-point FFT of a row (ax 0) or column (ax 1) per workgroup, wa -> wa2 -> wa
 		rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_fft)
-		rd.compute_list_bind_uniform_set(cl, _set_fft[i % 2], 0)
-		var pc := PackedInt32Array([passes[i][0], passes[i][1], 0, 0]).to_byte_array()
+		rd.compute_list_bind_uniform_set(cl, _set_fft[ax], 0)
+		var pc := PackedInt32Array([0, ax, 0, 0]).to_byte_array()
 		rd.compute_list_set_push_constant(cl, pc, pc.size())
-		rd.compute_list_dispatch(cl, g, g, LAYERS)
+		rd.compute_list_dispatch(cl, 1, NS, LAYERS)
 		rd.compute_list_add_barrier(cl)
 	rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_assemble)
 	rd.compute_list_bind_uniform_set(cl, _set_asm, 0)

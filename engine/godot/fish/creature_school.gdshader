@@ -21,6 +21,18 @@ uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap;
 uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap;
 uniform float use_mr_tex = 0.0;
 uniform float swim_on = 1.0;
+// Countershading (28 Nov, Gary: school fish "take on the look of the water ... almost invisible/camouflaged"). The maker's
+// trevally coat is one pale sand colour all round (body_base ~ (198-238, 186-227, 134-177)), so seen from above, with the
+// same caustics on fish and sand, the school matched the sand under it. Real pelagic fish are dark-backed and silver-
+// sided: the back darkens from where the body faces up. Object-space normal (before the swim wave), so it rides with the
+// fish. 0 = the coat as exported (the hero path keeps it until the maker's coat has its own back).
+uniform float countershade = 0.0;
+uniform vec3 back_colour : source_color = vec3(0.16, 0.27, 0.32);   // bluefin trevally: dark blue-grey back
+uniform float back_lo = -0.15;     // object normal.y where the back starts (the body is narrow, so the upper flank
+uniform float back_hi = 0.45;      // faces only ~0.3 up); fully the back colour from here
+uniform vec3 flank_colour : source_color = vec3(0.70, 0.75, 0.78);  // silver flank, cool so it parts from warm sand
+uniform float flank_silver = 0.0;  // how far the rest of the coat leans to the silver flank
+varying float cs_back;
 uniform float env_s[16];
 uniform float env_a0[16];
 uniform float env_lag0[16];
@@ -68,6 +80,7 @@ float lateral(float s, float ph, float U, float amp, float bend) {
 }
 
 void vertex() {
+	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -88,7 +101,7 @@ void vertex() {
 void fragment() {
 	vec4 col = albedo;
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV);
-	ALBEDO = col.rgb;
+	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV).b; r *= texture(roughness_tex, UV).g; }
 	METALLIC = m;

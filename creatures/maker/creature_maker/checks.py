@@ -11,10 +11,14 @@ Cage checks (no Blender):
   EA1 the skin round the eye (best plane of the 1.6-2.4 eye radii ring) faces no further up than the scans' line for the eye's height + 8 deg,
       and the builder has not filled the head to more than 8 deg under it
   EA2 the eye's own aim lies in the range real eye discs keep to (up -6..12, forward 4..26 deg), and the eye sits true in its rim
+  EA3 the swelling round the eye stands highest at the rim: going out along any spoke it never rises past the rim's height (or
+      past the loft, where the rim lies in the furrow) by more than 0.03 eye radii (a brow bump over the orbit seen from the front)
   OP1 openings are topology: genus 2 (mouth -> throat -> two gill exits), 2 border loops (eyes), consistent winding,
       and the lips reach each gill slit through interior faces only
   OP2 every interior-only vertex lies inside the body (signed distance < -0.1 % SL)
   OP3 no fold (> 60 deg between neighbouring faces) outside the designed creases (rolls, junctions, commissures)
+  OP4 the throat narrows from the mouth: every cavity ring behind the first oval is no taller and no wider (about its own centre)
+      than the ring in front of it, so its wall faces the open mouth (a ring that widens behind a waist hides the throat: a black cut-out)
   FM1 the body loft is fair: no crease round a section and no ripple of the flank along the body (what the normal bake
       would write as stripes and bands)
   FM2 bone plates shape the skin as one surface: no wall anywhere on a plate (what the dense form would turn into a
@@ -444,6 +448,8 @@ FN_OUTER_MIN = 0.25     # DEFAULT: the tail's two outer rays are at least this s
 PF_LAST_MIN = 0.1       # DEFAULT: where a paired fin's rear edge stands on its root line, its last ray is at least this share of its
                         # longest (it had no length: every ray ended on the rear edge, down to the root, and fanned out of the corner)
 PF_STAND_TOL = 1.15     # DEFAULT: a paired fin's tip may stand off its root line's plane by fins.PAIR_STAND and this much over
+PF_HUG_TOL = 1.25      # DEFAULT: a flank fin's blade stands off the skin under it by at most fins.PAIR_HUG and this much over (a
+                        # flat blade standing off a narrowing flank: seen from below, a needle under the belly)
 PF_HANG_MAX = 0.7       # DEFAULT: under the belly a fin's base cells lie within this share of its out angle of the blade's plane (a base
                         # that hangs straight down before the blade turns out is off by the whole angle)
 
@@ -472,9 +478,9 @@ def paired_fin_checks(sheets, form):
     """PF1 each paired fin stays on its own side of the midline (the pair never meets or crosses). PF2 its reach is the
     traced outline's (true size, not the side view stretched by its out angle). PF3 the sheet is not turned over (at most PF_TURNED_MAX
     of its area, a corner sliver) and its blade is flat (no cup). PF4 where it lies over the body it leaves the skin along the skin (no slab, no wedge)."""
-    from .fins import PAIR_BASE, PAIR_STAND, PAIR_GAP, PAIR_CLEAR, EDGE_FINE, EDGE_FAIR_TOL, resample, side_ray
+    from .fins import PAIR_BASE, PAIR_STAND, PAIR_GAP, PAIR_CLEAR, PAIR_HUG, EDGE_FINE, EDGE_FAIR_TOL, resample, side_ray
     blade_pts = lambda dist, f: dist >= 1.25 * f.get('base_w', PAIR_BASE) * dist.max()
-    R = {}; side, size, flat, turned, root = [], [], [], 0.0, []; last, stand, hang = [], [], []
+    R = {}; side, size, flat, turned, root = [], [], [], 0.0, []; last, stand, hang, hug = [], [], [], []
     for name, (V, f) in sheets.items():
         sg = 1 if name.endswith('_L') else -1; side.append(float((sg * V[..., 2]).min()))
         E, B = np.asarray(f['edge'], float), np.asarray(f['base_line'], float)
@@ -500,6 +506,11 @@ def paired_fin_checks(sheets, form):
         if np.abs(V[0, :, 2]).max() < 2.5 * PAIR_GAP and blade.any():
             base_c = (~blade) & (a > 1e-9); base_c[0] = False
             if base_c.any(): hang.append((float(np.degrees(np.arccos(np.clip(n[base_c] @ mb, -1, 1))).max()), PF_HANG_MAX * float(f['out'])))
+        # PF8: a fin on the flank (root line off the midline) lies along the skin under it: no blade point further off it than
+        # PAIR_HUG (off the side outline, the skin is the outline's edge)
+        if np.abs(V[0, :, 2]).max() >= 2.5 * PAIR_GAP and blade_pts(dist, f).any():
+            Pb = V[blade_pts(dist, f)]; xb = np.clip(Pb[:, 0], 1e-6, form.XEND - 1e-6); yb = np.clip(Pb[:, 1], form.BOT(xb) + 1e-4, form.TOP(xb) - 1e-4)
+            hug.append(float((sg * Pb[:, 2] - np.abs(form.z_on(xb, yb))).max()))
         # the second row of cells (the first dives under the skin to the root row) against the skin under it
         P = 0.5 * (V[1] + V[2]); P = 0.5 * (P[1:] + P[:-1]); x, y = np.clip(P[:, 0], 1e-4, form.XEND - 1e-4), P[:, 1]; e_ = 1e-4
         on = (y > form.BOT(x) + 2 * e_) & (y < form.TOP(x) - 2 * e_) & (np.abs(form.z_on(x, y)) > 0.01)
@@ -517,7 +528,44 @@ def paired_fin_checks(sheets, form):
     over = [s_ for s_, cl in stand if s_ > PF_STAND_TOL * PAIR_STAND and cl > 3 * PAIR_CLEAR]
     R['PF6_tip_stand_pctSL'] = round(max(s_ for s_, _ in stand) * 100, 2); R['PF6_pass'] = not over
     R['PF7_under_root_bend_deg'] = round(max(h_ for h_, _ in hang), 1) if hang else None; R['PF7_pass'] = all(h_ <= m_ for h_, m_ in hang)
+    R['PF8_flank_stand_pctSL'] = round(max(hug) * 100, 2) if hug else None; R['PF8_pass'] = not hug or max(hug) <= PF_HUG_TOL * PAIR_HUG
     return R
+
+
+OP4_GROW_MAX = 0.02    # DEFAULT: most a cavity ring may stand taller or wider than the ring in front of it (share): the relaxation's play
+
+
+def throat_taper(C, V):
+    """OP4: the throat narrows from the mouth. From the first oval behind the rictus (cavity row mouth_lining_rows) to the
+    pharynx's dome, each ring's half-height (about its own centre) and half-width are no larger than the ring's in front of it
+    (within OP4_GROW_MAX): its wall faces the open mouth, where it is seen and lit. A ring that widens behind a waist is
+    hidden from the mouth behind the waist's rim (export r8: a black cut-out in the open mouth with the rim as its edge)."""
+    O = C['openings']; rows = [r for r in O['cavity_rows'][O.get('mouth_lining_rows', 3):] if len(r) > 2]
+    if len(rows) < 2: return dict(OP4_pass=True, OP4_grow_max=0.0)
+    hh = np.array([np.ptp(V[r, 1]) / 2 for r in rows]); hw = np.array([np.abs(V[r, 2]).max() for r in rows])
+    g = np.maximum(hh[1:] / np.maximum(hh[:-1], 1e-9), hw[1:] / np.maximum(hw[:-1], 1e-9)) - 1
+    return dict(OP4_grow_max=round(float(g.max()), 3), OP4_grow_at_ring=int(np.argmax(g)) + 1, OP4_pass=float(g.max()) <= OP4_GROW_MAX)
+
+
+EA3_RISE_MAX = 0.03    # DEFAULT (x eye radius): most the swelling round the eye may stand, going out along a spoke, over its height at the rim
+                       # (over the loft where the rim lies in the furrow). The plane carried over the whole run: 0.061 on the trevally
+
+
+def orbit_brow(form, n_spokes=72, n_steps=41):
+    """EA3: the swelling round the eye stands highest at the rim. Along spokes from the rim out to the swelling's longest run,
+    its height over the record's loft (form.z_on with and without the orbit) never rises more than EA3_RISE_MAX eye radii past
+    its height at the rim (or past zero, where the rim lies in the furrow). Spokes outside the side outline are left out."""
+    O = getattr(form, '_orb', None)
+    if O is None or O.get('D') is None: return dict(EA3_pass=True, EA3_brow_rise_R=0.0)
+    er = form.er; ph = np.linspace(0, 2 * np.pi, n_spokes, endpoint=False); rr = 1 + np.linspace(0, 1, n_steps) * float(O['L'].max())
+    PH, RR = np.meshgrid(ph, rr); qx = form.ex + RR * er * np.cos(PH); qy = form.eyy + RR * er * np.sin(PH)
+    ok = (qy < form.TOP(qx)) & (qy > form.BOT(qx)) & (qx > 0) & (qx < form.XEND)
+    z1 = form.z_on(qx.ravel(), qy.ravel()).reshape(qx.shape)
+    try: form._orb = None; z0 = form.z_on(qx.ravel(), qy.ravel()).reshape(qx.shape)
+    finally: form._orb = O
+    h = np.where(ok, (z1 - z0) / er, -np.inf); rise = np.where(ok[0], h.max(0) - np.maximum(h[0], 0), 0.0)
+    return dict(EA3_brow_rise_R=round(float(rise.max()), 3), EA3_brow_at_deg=round(float(np.degrees(ph[int(np.argmax(rise))])), 1),
+                EA3_pass=float(rise.max()) <= EA3_RISE_MAX)
 
 
 def cage_checks(C, V, form, rec):
@@ -566,7 +614,7 @@ def cage_checks(C, V, form, rec):
     R['IC1_pass'] = not R['IC1_missing'] and not R['IC1_input_faults']
     er = rec['eye']['d'] / 2; built = np.mean([e.get('r_side', e['r']) for e in C['eyes']])
     R['EY1_eye_radius_ratio'] = round(float(built / er), 3); R['EY1_pass'] = abs(built / er - 1) <= 0.05
-    R.update(eye_aim_checks(C, V, form, rec)); R.update(eyeball_checks(C))
+    R.update(eye_aim_checks(C, V, form, rec)); R.update(eyeball_checks(C)); R.update(orbit_brow(form))
     tp = topology(C); ps = passages(C)
     R['OP1_topology'] = tp; R['OP1_lips_reach_each_gill'] = ps
     R['OP1_pass'] = tp['genus'] == 2 and tp['border_loops'] == 2 and tp['nonmanifold'] == 0 and tp['winding_faults'] == 0 and len(ps) == 2 and all(ps)
@@ -578,6 +626,7 @@ def cage_checks(C, V, form, rec):
     by, dmax = folds(C, V)
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
+    R.update(throat_taper(C, V))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
     return R
 
@@ -749,7 +798,7 @@ def planted_fins(C0, form, rec):
         PL['FN2 (every ray of the tail ended somewhere on its outline, lobe edges included: no outer rays)'] = not fin_ray_check(dict(fins=f1))['FN2_pass']
     sh = paired_sheets(C0, rec)
     if sh:
-        from .fins import paired_sheet, PAIR_STAND
+        from .fins import paired_sheet, PAIR_STAND, PAIR_HUG
         fault = lambda kind, only=None: {n: (paired_sheet(form, f, 1 if n.endswith('_L') else -1, kind) if only is None or n.startswith(only) else v, f) for n, (v, f) in sh.items()}
         PL['PF planted baseline passes'] = all(v for k, v in paired_fin_checks(sh, form).items() if k.endswith('_pass'))
         old = paired_fin_checks(fault('project'), form)
@@ -762,6 +811,9 @@ def planted_fins(C0, form, rec):
         if max(f['out'] for _, f in sh.values()) >= 20 and base_['PF6_tip_stand_pctSL'] < 100 * PF_STAND_TOL * PAIR_STAND:
             wing = paired_fin_checks(fault('wing'), form)
             if wing['PF6_tip_stand_pctSL'] > 100 * PF_STAND_TOL * PAIR_STAND: PL['PF6 (the record out angle on a long fin: the tip stands far off the body, a needle from below)'] = not wing['PF6_pass']
+        if base_.get('PF8_flank_stand_pctSL') is not None and base_['PF8_pass']:
+            loose = paired_fin_checks(fault('loose'), form)
+            if loose['PF8_flank_stand_pctSL'] > 100 * PF_HUG_TOL * PAIR_HUG: PL['PF8 (a flat blade standing off a narrowing flank: a needle under the belly)'] = not loose['PF8_pass']
         if base_['PF7_under_root_bend_deg'] is not None: PL['PF7 (a fin under the belly turned out over its base: a curtain hanging from the belly)'] = not paired_fin_checks(fault('curtain'), form)['PF7_pass']
         if paired_fin_checks(sh, form)['PF4_root_to_skin_deg'] is not None and max(f['out'] for _, f in sh.values()) >= PF_ROOT_MAX + 10:
             PL['PF4 (the whole turn on the root line: a slab on the flank)'] = not paired_fin_checks(fault('hard'), form)['PF4_pass']
@@ -802,6 +854,12 @@ def planted(C0, V0, VN0, form, rec):
         return np.where(np.hypot(x - form.ex, c_ + a_ * u - form.eyy) < 1.2 * form.er, t3(x, u), 1.0)
     f3._tissue = cut
     PL['FM1 (the swelling round the eye cut off square)'] = _orbit_crease(f3) > FM1_CREASE_MAX
+    # EA3: the swelling's run-out carrying the eye's plane over its whole length (no fillet): it stands higher than the rim
+    from . import form as _fo
+    PL['EA3 planted baseline passes'] = orbit_brow(form)['EA3_pass']
+    _sf = _fo.SWELL_FILLET
+    try: _fo.SWELL_FILLET = 1e9; PL['EA3 (the eye\'s plane carried over the whole run-out: a brow bump over the orbit)'] = not orbit_brow(_fo.Form(rec))['EA3_pass']
+    finally: _fo.SWELL_FILLET = _sf
     c = copy.deepcopy(C0); c['uv'] = [(np.array(u) * np.array([1, 1.6])).tolist() if i % 3 == 0 else u for i, u in enumerate(c['uv'])]
     PL['P5 (UV stretched 1.6x on 1/3 of faces)'] = not run(c, V0)['P5_pass']
     c = copy.deepcopy(C0); c['uv'][sk] = c['uv'][sk][::-1]; PL['P5 (one UV face folded)'] = run(c, V0)['P5_uv_folded_faces'] > 0
@@ -811,6 +869,11 @@ def planted(C0, V0, VN0, form, rec):
     PL['OP1 (one gill passage deleted)'] = not run(c, V0)['OP1_pass']
     deep = sorted(set(v for f, t in zip(C0['faces'], C0['ftag']) if t == 'cavity' for v in f) - set(v for f, t in zip(C0['faces'], C0['ftag']) if t in SKIN_TAGS for v in f))
     V = V0.copy(); V[deep[len(deep) // 2]] += np.array([0, 0, 0.2]); PL['OP2 (cavity vertex pushed out of the body)'] = not run(C0, V)['OP2_pass']
+    # OP4: one tube ring behind the first oval widened by a third about its centre (a waist in front of it)
+    PL['OP4 planted baseline passes'] = throat_taper(C0, V0)['OP4_pass']
+    _tr = [r for r in C0['openings']['cavity_rows'][C0['openings'].get('mouth_lining_rows', 3):] if len(r) > 2]
+    V = V0.copy(); _r = _tr[min(2, len(_tr) - 1)]; _c = V[_r].mean(0); V[_r] = _c + (V[_r] - _c) * 1.33
+    PL['OP4 (a throat ring widened behind the first oval: the throat hidden behind a waist)'] = not throat_taper(C0, V)['OP4_pass']
     from .pose import jaw_weights
     from .pose import triangles, self_intersections
     T_ = triangles(C0['faces']); base = self_intersections(V0, T_)[0]

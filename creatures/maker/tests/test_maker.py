@@ -306,6 +306,37 @@ def test_gill_slit_opens_as_a_lens(tmp_path):
     assert (w + jaw_weights(C, V, rec)).max() <= 1 + 1e-9                              # the cover takes what the jaw leaves: the rig never scales
 
 
+def test_open_mouth_shows_a_throat_that_narrows(tmp_path, monkeypatch):
+    """the open mouth is seen by its throat (export r8, trevally: a black cut-out in the open mouth with a box step under it).
+    The throat narrows from the mouth: every cavity ring behind the first oval lies inside the ring in front of it (OP4).
+    Sized by the head's own section, which grows behind the rictus, the tube widened behind the first oval and hid the
+    throat behind that waist. The fault planted back must be caught."""
+    from creature_maker.checks import throat_taper
+    from creature_maker.cage import mouth
+    C, V, rec, form, B = _cage(json.load(open(REC)), tmp_path, 'plain')
+    R = throat_taper(C, V); assert R['OP4_pass'], R
+    O = C['openings']; rows = [r for r in O['cavity_rows'][O['mouth_lining_rows']:] if len(r) > 2]
+    hw = [np.abs(V[r, 2]).max() for r in rows]; assert hw[-1] < 0.8 * hw[0], hw                 # the pharynx is narrower than the mouth's first oval
+    monkeypatch.setattr(mouth, 'TUBE_END', 1e9)                                                 # the tube sized by the head's section alone
+    C1, V1, *_ = _cage(json.load(open(REC)), tmp_path, 'untapered')
+    assert not throat_taper(C1, V1)['OP4_pass']
+
+
+def test_swelling_round_the_eye_stands_highest_at_the_rim(monkeypatch):
+    """the skin leaves the eye's plane at the rim with the plane's slope and turns within SWELL_FILLET onto a run-out from the
+    rim's height, so going out along a spoke it never stands higher than at the rim (EA3). Carried over the whole run, the
+    plane stood higher than the rim where the head falls away from it faster than the plane: a brow bump over each orbit seen
+    from the front (export r8). The rim still lies on the eye's plane."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm
+    from creature_maker.checks import orbit_brow, form_fair
+    rec = adapt(REC); F = fm.Form(rec); r = orbit_brow(F)
+    assert r['EA3_pass'] and form_fair(F)['FM1_pass'], r
+    monkeypatch.setattr(fm, 'SWELL_FILLET', 1e9); F0 = fm.Form(rec)
+    bad = orbit_brow(F0); assert not bad['EA3_pass'] and bad['EA3_brow_rise_R'] > r['EA3_brow_rise_R'], (bad, r)
+    assert F.ORBIT['rim_off_plane_R'] == F0.ORBIT['rim_off_plane_R'] and F.ORBIT['aim_up_deg'] == F0.ORBIT['aim_up_deg']   # the rim and the aim stay
+
+
 def test_lower_jaw_plate_has_no_ledge():
     """the plates drawn from below (lower-jaw rami, branchiostegal membrane) end in chamfers. Cut off square in the side
     view, the mandible's upper limit was a ledge along the lower jaw whose face leaned over the skin: a flat shelf with a
@@ -756,3 +787,16 @@ def test_fin_edge_fray_runs_whole_where_rays_crowd(monkeypatch):
     fin = dict(V=np.r_[base, tips], lens=np.linalg.norm(tips - base, axis=1))
     su = np.array([0.1, 0.9]); d = fray_depth(fin, Mb, su)
     assert d[0] < 0.1 * SOFT_FRAY and abs(d[1] / min(SOFT_FRAY, FRAY_GAP * 0.04 / 0.2) - 1) < 0.02, d      # the open margin: the gap rule
+
+
+def test_a_flank_fin_lies_along_the_body(tmp_path):
+    """export r8: a flat pectoral blade at its out angle stood 6-8 % SL off the lower flank where the body narrows to the
+    belly; seen from below the far fin's edge was a needle hanging under the belly. At rest a fin on the flank follows the
+    body, no further off the skin under it than PAIR_HUG (PF8); the old flat blade ('loose') must be caught."""
+    from creature_maker.fins import paired_sheet, PAIR_HUG
+    from creature_maker.checks import paired_fin_checks, PF_HUG_TOL
+    C, form, rec = _traced_paired(tmp_path); f = rec['fins']['pectoral']
+    sh = lambda flt: {f'pectoral_{s}': (paired_sheet(form, f, g, flt), f) for s, g in (('L', 1), ('R', -1))}
+    good, bad = paired_fin_checks(sh(None), form), paired_fin_checks(sh('loose'), form)
+    assert good['PF8_pass'] and good['PF2_pass'] and good['PF3_pass'] and good['PF1_pass'], good
+    assert bad['PF8_flank_stand_pctSL'] > 100 * PF_HUG_TOL * PAIR_HUG and not bad['PF8_pass'], (good, bad)

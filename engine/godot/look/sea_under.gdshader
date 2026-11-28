@@ -56,8 +56,10 @@ void vertex() {
 }
 
 void fragment() {
+	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
-	vec3 S = sea_slope(wi.xy, still, wi, cam, fine3);
+	vec3 sj0, sj1; vec2 sjl;
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
@@ -94,10 +96,10 @@ void fragment() {
 	// is added once, below
 	float obj = 0.0;
 	vec3 obj_c = vec3(0.0);
-	if (cov > 0.02) {
+	if (cov > 0.02 && (sea_prof & 8) == 0) {
 		vec2 ou; vec3 oocc;
-		float jit = sea_god.z > 0.5 ? sea_ign(FRAGCOORD.xy + 5.588238 * sea_god.y) : 0.5;
-		float to = sea_march(wi, Tn, min(4.0 / max(Tn.z, 0.1), 30.0), 8, jit, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, ou, oocc);
+		// 0.5.0: deterministic steps; hits only on what stands above the water (sea_march 0.3.0)
+		float to = sea_march(wi, Tn, min(4.0 / max(Tn.z, 0.1), 30.0), 8, 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, -1.0, 0.05, ou, oocc);
 		if (to > 0.0) { obj = 1.0; obj_c = textureLod(screen_tex, ou, 0.0).rgb / max(water_exposure, 1e-6); }
 	}
 	// art lever (sea_under_ghost, 0 = physical): outside the window what stands just above the water shows faintly
@@ -124,7 +126,7 @@ void fragment() {
 		acc += up * tok * tr * vec3(1.0, 0.97, 0.9) * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * exp(-0.5 * ang_i * ang_i / s2_i);
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
-	SeaFoam fo = sea_foam_read(still, wi, cam, nq, TIME);
+	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
 	acc = sea_foam_under_window(fo, acc);
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the
 	// ray really lands, marched over the floor map (6 steps, then the crossing interpolated), within 30 m and where the
@@ -183,4 +185,5 @@ void fragment() {
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	if (hot_probe <= 0.0) ALBEDO = min(ALBEDO, vec3(30000.0));
+	}   // profiling: flat
 }
