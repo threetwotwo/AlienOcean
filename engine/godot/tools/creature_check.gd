@@ -139,7 +139,6 @@ func _material_extras(m: BaseMaterial3D, backlit: Dictionary) -> void:
 
 const AMBIENT_ONLY := "shader_type spatial;\nrender_mode cull_back;\nuniform sampler2D albedo_tex : source_color, filter_linear_mipmap;\nuniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap;\nuniform float rough = 1.0;\nvoid fragment() { ALBEDO = texture(albedo_tex, UV).rgb; vec3 o = texture(orm_tex, UV).rgb; AO = o.r; ROUGHNESS = rough; SPECULAR = 0.0; METALLIC = 0.0; }\nvoid light() {}\n"
 
-## A material lit by ambient light only: no direct light at all (the empty light()), ambient and its occlusion map kept.
 ## glTF material extras alien_ocean.lighting {direct: false, specular: 0} = a surface inside the body (the mouth's lining): its colour
 ## and occlusion map carry the light that reaches it by the mouth, so the engine's lamps (which would light it through the head) are off.
 func _lit_ambient_only(m: BaseMaterial3D, seen: Dictionary) -> bool:
@@ -151,6 +150,7 @@ func _lit_ambient_only(m: BaseMaterial3D, seen: Dictionary) -> bool:
 	seen[m.resource_name] = l
 	return true
 
+## A material lit by ambient light only: no direct light at all (the empty light()), ambient and its occlusion map kept.
 func _ambient_only(m: BaseMaterial3D) -> ShaderMaterial:
 	var sh := Shader.new(); sh.code = AMBIENT_ONLY
 	var sm := ShaderMaterial.new(); sm.shader = sh; sm.resource_name = m.resource_name
