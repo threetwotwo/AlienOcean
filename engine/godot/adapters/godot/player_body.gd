@@ -27,6 +27,7 @@ var _t := 0.0
 var _dt := 1.0 / 60.0
 var _env_dict := {}
 var wq = null
+var _contacts := []     # wall normals touched last tick (_resolve)
 
 func _init() -> void:
 	SeaFloorMap.mark_mover(self)   # moves: never frozen into the sea floor map (the water drew stale copies, Gary 28 Nov)
@@ -111,26 +112,61 @@ func _resolve(pos: Vector3, vel: Vector3, _r: float, grounded: bool) -> Dictiona
 	var motion := pos - cur_eye
 	if grounded:
 		motion.y = 0.0                  # the core owns standing height (floor + eye); slide only across
-	var want := motion / _dt
-	velocity = want
-	move_and_slide()
+	# ROOT (stress B29 at 20 Hz: wedged in a cave mouth narrower than the swim sphere, the eye shook 5 mm every tick and
+	# the whole skeleton with it): move_and_slide re-slid each contact against the last one only, so in a wedge it spent
+	# its slides bouncing between the two walls and kept a different part of the motion each tick. The slide is done
+	# here, Quake style: every wall touched in this move is kept, and the rest of the motion is clipped against all of
+	# them at once, along their crease where two meet (a body pressed into a corner slides along it)
+	# Walls touched last tick that are still there (within 2 cm) clip the motion before it is tried: pressed against
+	# a wall, a move into it and the push back out of it alternated, a 1 mm shake every tick (B10 at 20 Hz)
+	var ns := []
+	for n0 in _contacts:
+		if test_move(global_transform, -(n0 as Vector3) * 0.02, null, safe_margin): ns.append(n0)
+	var impact := 0.0
+	var rem := _clip(motion, ns)
+	for _i in 6:
+		if rem.length() < 1e-5: break
+		var kc := move_and_collide(rem, false, safe_margin, true)     # (as move_and_slide: its margin, and a push out of a contact counts)
+		if kc == null: break
+		var n := kc.get_normal()
+		if grounded:
+			n.y = 0.0
+			if n.length() < 1e-3:
+				rem = kc.get_remainder(); rem.y = 0.0
+				continue
+			n = n.normalized()
+		impact = maxf(impact, -vel.dot(n))
+		if not ns.any(func(m): return (m as Vector3).dot(n) > 0.999): ns.append(n)
+		rem = _clip(kc.get_remainder(), ns)
+	velocity = motion / _dt
+	_contacts = ns
 	if grounded:
 		global_position.y = pos.y - 1.24
 	# Thalassa resolveCollisions semantics: remove the velocity going into each contact, keep the rest. (Jolt's own
-	# slide velocity can redirect a push against an edge sideways at full speed: fed back, it snowballs.)
-	var out_vel := vel
-	var impact := 0.0
-	for i in get_slide_collision_count():
-		var n := get_slide_collision(i).get_normal()
-		if grounded:
-			n.y = 0.0
-			if n.length() < 1e-3: continue
-			n = n.normalized()
-		var into := out_vel.dot(n)
-		if into < 0.0:
-			impact = maxf(impact, -into)
-			out_vel -= n * into
-	return {"pos": global_position + Vector3(0, _eye_off(), 0), "vel": out_vel, "impact": impact}
+	# slide velocity can redirect a push against an edge sideways at full speed: fed back, it snowballs.) Two contacts
+	# facing each other leave the velocity along their crease (removing one after the other put it back into the first)
+	return {"pos": global_position + Vector3(0, _eye_off(), 0), "vel": _clip(vel, ns), "impact": impact}
+
+## The part of v that does not go into any of the planes (normals ns): Quake's slide clip with creases.
+static func _clip(v: Vector3, ns: Array) -> Vector3:
+	for i in ns.size():
+		var ni: Vector3 = ns[i]
+		if v.dot(ni) >= 0.0: continue
+		var c := v - ni * v.dot(ni)
+		for j in ns.size():
+			if j == i: continue
+			var nj: Vector3 = ns[j]
+			if c.dot(nj) >= 0.0: continue
+			c -= nj * c.dot(nj)
+			if c.dot(ni) >= 0.0: continue
+			var d := ni.cross(nj)
+			if d.length() < 1e-4: return Vector3.ZERO
+			d = d.normalized()
+			c = d * d.dot(v)
+			for k in ns.size():
+				if k != i and k != j and c.dot(ns[k]) < 0.0: return Vector3.ZERO
+		return c
+	return v
 
 func tick(dt: float, inp, env, t: float) -> void:
 	_env_cache = env; _t = t; _dt = dt
