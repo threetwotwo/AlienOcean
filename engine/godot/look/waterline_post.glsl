@@ -45,15 +45,15 @@ float lens_h(vec2 q, vec2 sz) {
 // a pixel). Was 3 x 27 reads per pixel, on every pixel, all the time she swims at the surface (~50x more).
 shared float hg[9];
 
-float quad3(float a, float b, float c, float t) {      // the quadratic through a (t 0), b (0.5), c (1)
+float quad_fit3(float a, float b, float c, float t) {      // the quadratic through a (t 0), b (0.5), c (1)
 	return a * (2.0 * t - 1.0) * (t - 1.0) + b * 4.0 * t * (1.0 - t) + c * t * (2.0 * t - 1.0);
 }
 float lens_q(vec2 q, vec2 sz) {                        // lens_h interpolated from the tile's shared grid
 	vec2 t = (q + 0.5) / sz;
-	float r0 = quad3(hg[0], hg[1], hg[2], t.x);
-	float r1 = quad3(hg[3], hg[4], hg[5], t.x);
-	float r2 = quad3(hg[6], hg[7], hg[8], t.x);
-	return quad3(r0, r1, r2, t.y);
+	float r0 = quad_fit3(hg[0], hg[1], hg[2], t.x);
+	float r1 = quad_fit3(hg[3], hg[4], hg[5], t.x);
+	float r2 = quad_fit3(hg[6], hg[7], hg[8], t.x);
+	return quad_fit3(r0, r1, r2, t.y);
 }
 
 void main() {

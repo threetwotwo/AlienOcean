@@ -3,7 +3,7 @@
 ## Each view saves a burst of consecutive frames (the waves and the swimmer keep running) so temporal faults (smear, boil,
 ## halo) show as differences between frames, not only in one still. Half resolution + TAA by default, as the Mac plays.
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 30 --script res://tools/waterline_shots.gd -- --out DIR [--burst 4] [--full] [--w 1352 --h 878]
-## Env: AO_WL_SCHOOL=1 (her spot = trevally school 0's centre, fish all round), AO_WL_AT=<teleport index> (her spot, default the open lagoon at 24, 30), AO_WL_VIEWS=low|above|shore (one view only; shore = 4 headings looking 49 deg down at the sand's edge), AO_WL_SEA_OFF=1 (sea surface hidden after she has settled: the straight view).
+## Env: AO_WL_U10=<m/s> (the lagoon's breeze), AO_WL_SCHOOL=1 (her spot = trevally school 0's centre, fish all round), AO_WL_AT=<teleport index> (her spot, default the open lagoon at 24, 30), AO_WL_VIEWS=low|above|shore (one view only; shore = 4 headings looking 49 deg down at the sand's edge), AO_WL_SEA_OFF=1 (sea surface hidden after she has settled: the straight view).
 ## Output: DIR/wl_<view>_<k>.png
 extends SceneTree
 
@@ -56,6 +56,9 @@ func _run(main) -> void:
 		lvl.set_toggle("half_res", true)
 		lvl.set_toggle("taa", true)
 	var surf: float = lvl.game.world_root.water.level
+	if OS.get_environment("AO_WL_U10") != "":   # the lagoon's breeze m/s (SeaSpectrum.LAGOON is 2.5): calmer / livelier lagoon comparisons
+		var sp: Dictionary = SeaSpectrum.LAGOON.duplicate(); sp.U10 = float(OS.get_environment("AO_WL_U10"))
+		lvl.game.sea.fft.set_params(sp)
 	var at := OS.get_environment("AO_WL_AT")   # a test-level teleport's index (1 = the key-frame view), at the surface there
 	if OS.get_environment("AO_WL_SCHOOL") == "1":   # Gary 23:39 (UTC+7): from above amid a trevally school (her DNA sampling)
 		await _frames(30, 0.0, 0.0)
