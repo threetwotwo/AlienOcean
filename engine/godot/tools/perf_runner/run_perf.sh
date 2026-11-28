@@ -25,7 +25,7 @@ for p in ${PROFILES:-fullscreen}; do
     *) flags=(--windowed --resolution "$p") ;;
   esac
   envs=(); [ -n "${DRIVER:-}" ] && { flags+=(--rendering-driver "$DRIVER" --gpu-profile); envs+=(AO_GPU_MARKS=1); }
-  for v in AO_SEA_PROF MTL_SHADER_VALIDATION MTL_DEBUG_LAYER; do [ -n "${!v:-}" ] && envs+=("$v=${!v}"); done   # open passes no env by itself
+  for v in AO_SEA_PROF MTL_SHADER_VALIDATION MTL_DEBUG_LAYER AO_RENDER_SIZE AO_SCALE; do [ -n "${!v:-}" ] && envs+=("$v=${!v}"); done   # open passes no env by itself
   mkdir -p "$OUT/$p"
   GODOT="$G" ao_godot_open "$OUT/$p/godot.log" ${envs[@]+"${envs[@]}"} -- --path "$PWD" ${flags[@]+"${flags[@]}"} --script res://tools/perf_runner/perf_runner.gd -- --out "$OUT/$p" --label "$p" $([ "$p" != fullscreen ] && echo --windowed) "$@"
   echo "== $p: exit $?"; grep -E "^(PERF|TOGGLE)" "$OUT/$p/godot.log" | cut -c1-150

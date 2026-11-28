@@ -97,7 +97,7 @@ void fragment() {
 			glow = w_glow(d, z0, L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		}
-		vec3 god = god_k > 0.5 ? god_rays(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);
+		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
 		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));
 		}

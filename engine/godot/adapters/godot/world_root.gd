@@ -81,7 +81,20 @@ var bloom_style := "glare"
 ## Tone curve (Gary 14:40Z, 28 Nov, Style choices page "Medium"): "godot" = Godot's built-in AgX with a tight, subtle soft glow
 ## (SOFT_GLOW: halo only on true highlights, no veil, clarity kept), the game default. "unreal" = the ported Unreal AgX pass
 ## (look/agx_post.glsl) with the key frame glare above, the default until then; kept as a setting (AO_TONEMAP=unreal, test level "agx").
-static var pre_grade := OS.get_environment("AO_PRE_GRADE") == "1"   # the ported grade ahead of Godot's curve (set_agx)
+## the ported grade ahead of Godot's curve (set_agx): AO_PRE_GRADE=1 everywhere, =2 deep and night only (near sand keeps its warmth)
+## Gary picked C (28 Nov 17:20Z, Style choices "Grade under the tone curve"): deep and night only is the default; AO_PRE_GRADE=0 off
+static var _pg := OS.get_environment("AO_PRE_GRADE") if OS.get_environment("AO_PRE_GRADE") != "" else "2"
+static var pre_grade := _pg in ["1", "2"]
+static var grade_deep_only := _pg == "2"
+## teal trim under Godot's curve (Gary 28 Nov 15:47Z, "reduce the teal slightly"); runs in the AgX pass's mode 3
+## deep darks lift under Godot's curve (stops; 0 = off until tuned on the Mac set): far water's darks only (look/agx_post.glsl)
+## 2.0 with the stretch (agx_effect.deep_stretch) matches the picked lifted-blue abyss looking down, top to bottom:
+## rows 5/82/146, 0/41/88, 0/36/80 vs the pick's 13/80/150, 1/42/98, 0/25/70 (cloud check 28 Nov)
+static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_environment("AO_DEEP_LIFT") != "" else 2.0
+static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
+const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
+const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
+const GRADE_SAND_M := Vector2(8.0, 20.0)   # deep-only grade: the floor's depth below where it starts and where it is whole
 static var tonemap := OS.get_environment("AO_TONEMAP") if OS.get_environment("AO_TONEMAP") != "" else "godot"
 ## the picked Medium values (look thread renders 28 Nov, key frame shot 09: L* p2/p50/p98 35.6/60.7/87.7, detail 4.46 vs v7c 4.41).
 ## Glow levels 2-3 only (level 5, Godot's default wide level, veiled the whole frame), screen blend, about half the old 0.3.
@@ -209,7 +222,9 @@ func _init() -> void:
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	agx_fx = AgxEffect.new(); cortao_fx = CortaoEffect.new(); cortao_fx.enabled = true
 	var comp := Compositor.new(); waterline_fx = WaterlineEffect.new()
-	comp.compositor_effects = [cortao_fx, waterline_fx, agx_fx]; we.compositor = comp
+	god_fx = GodRaysEffect.new()
+	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex)
+	comp.compositor_effects = [cortao_fx, god_fx, waterline_fx, agx_fx]; we.compositor = comp
 	set_ao(ao_mode)
 	set_agx(tonemap == "unreal")
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG
@@ -219,6 +234,7 @@ func _init() -> void:
 	if OS.get_environment("AO_VIG") != "": vignette = float(OS.get_environment("AO_VIG"))
 	cam_attr = CameraAttributesPhysical.new(); cam_attr.auto_exposure_enabled = false
 	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = 400.0
+	no_dof(cam_attr)
 
 func set_bloom_style(style: String) -> void:
 	bloom_style = style
@@ -246,8 +262,8 @@ func set_agx(on: bool) -> void:
 	## Godot's glow is off (its glow would land after our tone curve); our bloom (WorldRoot.bloom) runs inside the AgX pass.
 	## off (the game default since Gary's pick, 28 Nov 14:40Z): Godot's built-in AgX with SOFT_GLOW. With pre_grade the ported
 	## pass runs in grade-only mode (3) ahead of it: depth gain (the open water's lifted blue), white balance and the night look
-	## (grey-blue night sky) hold, but the key frame's sand turns cooler. Off until Gary picks (Style choices page).
-	agx_fx.enabled = on or pre_grade
+	## (grey-blue night sky) hold. Default: deep and night only (Gary's pick C), so the lagoon's sand keeps its warmth.
+	agx_fx.enabled = on or pre_grade or teal_trim > 0.0 or deep_lift > 0.0
 	agx_fx.mode = 0 if on else 3
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_AGX
 	env.glow_enabled = not on
@@ -255,6 +271,20 @@ func set_agx(on: bool) -> void:
 		env.tonemap_exposure = 1.0; env.adjustment_enabled = false
 	else:
 		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
+
+var _grade_bt: Bathymetry
+func _grade_floor(water_y: float, cam_y: float) -> float:
+	## the deep/night-only grade's least weight (Gary 28 Nov 17:14Z "keep open waters deep blue"): whole wherever there is no
+	## sand near below the eye (open water, the reef's drop-off: floor deeper than GRADE_SAND_M.y), none over the lagoon's sand;
+	## and with the eye's own depth. The distance fade (look/agx_post.glsl) still brings it in toward far water from the lagoon.
+	if _grade_bt == null: _grade_bt = bathymetry()
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var fd := _grade_bt.depth(cam.global_position.x, cam.global_position.z) if cam else 0.0
+	return maxf(smoothstep(GRADE_SAND_M.x, GRADE_SAND_M.y, fd), smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y))
+
+func night_graded() -> bool:
+	## the AgX pass darkens the night (NightSky, NightDeep), which the sky shader compensates: the ported curve, or its grade
+	return agx_fx.enabled and (agx_fx.mode == 0 or pre_grade)
 
 func ported_curve() -> bool:
 	return agx_fx.enabled and agx_fx.mode == 0
@@ -276,21 +306,64 @@ func attach_camera(cam: Camera3D) -> void:
 	var q := MeshInstance3D.new(); q.name = "UnderwaterView"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat
-	under_mat = qmat; qmat.set_shader_parameter("god_k", 1.0 if god_rays else 0.0)
+	under_mat = qmat; under_quad = q; qmat.set_shader_parameter("god_k", 1.0 if god_rays else 0.0)
 	SeaSurface.globals(); _sea_god()
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # a screen pass, not a solid: never in SDFGI / VoxelGI
 	q.extra_cull_margin = 16384.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.layers = 1 << 3   # layer 4: the eye's own quads (the sea floor map's captures skip it)
 	cam.add_child(q)
 	if motes and get_node_or_null("Motes") == null: add_child(Motes.new())   # marine snow around the eye (adapters/godot/motes.gd)
 
+var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
+var _eye_wave := 0.0
+var _sky_rev := 0
+var _sky_time := 0.0
+var _cube_eye := Vector3(1e9, 1e9, 1e9)
+var _sun_w := Vector3.UP
+## god rays at half size (adapters/godot/god_rays_effect.gd, perf thread 28 Nov); AO_GOD_HALF=0 = the old per-pixel march (A/B)
+static var god_half := OS.get_environment("AO_GOD_HALF") != "0"
+var god_fx: GodRaysEffect
+
 func _process(_dt: float) -> void:
 	if waterline_fx: waterline_fx.water_y = water.level
+	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
+	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
+	var vc := get_viewport().get_camera_3d() if get_viewport() else null
+	if vc:
+		var e := vc.global_position
+		RenderingServer.global_shader_parameter_set(&"sky_eye", e)
+		# the cubemap's own eye: moved (and so the cubemap rebuilt) only after 8 m of travel or 0.3 m of height; it only shapes the
+		# far sea under the horizon, which changes slowly with the eye
+		if Vector2(e.x - _cube_eye.x, e.z - _cube_eye.z).length() > 8.0 or absf(e.y - _cube_eye.y) > 0.3:
+			_cube_eye = e; sky_mat.set_shader_parameter("cube_eye", e)
+	## Skip the underwater view's full-screen pass where no pixel can be under the water (perf thread, 28 Nov, Gary: "cut pixels
+	## that do not need to be drawn"). The shader passes every pixel through unchanged when the eye is above the wave AND more
+	## than 2 Hs + 1 m over the still level (its per-pixel waterline band, look/underwater_view near_line), so hiding the quad
+	## there gives the same picture without one full-screen read and write per frame. The same test as the shader, 5 cm margin.
+	if under_quad:
+		var c := get_viewport().get_camera_3d() if get_viewport() else null
+		if c:
+			var cy := c.global_position.y
+			under_quad.visible = not (cy - water.level >= 2.0 * WaterlineEffect.hs + 1.05 and cy - _eye_wave >= water.level + 0.05)
 	## the god rays' start point moves on each frame only where TAA averages it (Unreal: StateFrameIndexMod8 under TSR);
 	## without TAA it holds still, or the shafts would boil. A temporal upscaler (FSR 2, MetalFX temporal) averages frames as TAA does.
 	if under_mat == null: return
 	var vp := get_viewport()
-	under_mat.set_shader_parameter("god_frame", float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0)
+	var f8 := float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
+	under_mat.set_shader_parameter("god_frame", f8)
 	_sea_god()
+	# the half-size god rays: the same eye the underwater view uses for an under-water pixel (over the wave below it, and just
+	# under the surface where the lens dips under while the eye is over the wave)
+	var half_on := god_half and god_rays and under_quad != null and under_quad.visible and vc != null
+	god_fx.active = half_on
+	RenderingServer.global_shader_parameter_set(&"god_half", 1.0 if half_on else 0.0)
+	if half_on:
+		var ce := vc.global_position - Vector3(0.0, _eye_wave, 0.0)
+		ce.y = minf(ce.y, water.level - 0.01)
+		god_fx.cam = ce; god_fx.water_y = water.level; god_fx.sun_w = _sun_w; god_fx.frame8 = f8
+		god_fx.caus_on = caustics.enabled and not caustics.per_pixel
+		god_fx.caus_tex = RenderingServer.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid())
+		var mp = under_mat.get_shader_parameter("max_path")
+		god_fx.max_path = float(mp) if mp != null else 400.0
 
 func _sea_god() -> void:
 	## the same god-ray switch and frame for the sea's underside, which adds the eye's water path itself (look/sea_under 0.4.0)
@@ -301,6 +374,7 @@ func _sea_god() -> void:
 
 func set_eye_wave(h: float) -> void:
 	## the wave's height over the still level at the eye (m): the under-water view treats the surface as there (GameRoot)
+	_eye_wave = h
 	if under_mat: under_mat.set_shader_parameter("eye_wave", h)
 	if under_mat: RenderingServer.global_shader_parameter_set(&"sea_eye_wave", h)
 
@@ -309,10 +383,19 @@ static func temporal(vp: Viewport) -> bool:
 	var m := vp.scaling_3d_mode
 	return vp.use_taa or (vp.scaling_3d_scale < 0.999 and (m == Viewport.SCALING_3D_MODE_FSR2 or m == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL))
 
+static func no_dof(attr: CameraAttributesPhysical) -> void:
+	## Deep focus, as f/22 was meant to give (perf thread, 28 Nov): Godot's physical camera turns its depth-of-field blur on by
+	## itself whenever the near focus limit lies past the near plane (scene/resources/camera_attributes.cpp _update_frustum).
+	## At f/22, focus 10 m and our 2 cm near plane that is always so: a bokeh pass ran every frame to blur only what sits
+	## within ~45 cm of the lens. Switched off on the server after every change that recomputes it (focal length, aperture,
+	## near/far), so the lens keeps its exposure and field of view and loses only the unwanted blur pass.
+	RenderingServer.camera_attributes_set_dof_blur(attr.get_rid(), false, 10.0, -1.0, false, 10.0, -1.0, 0.0)
+
 func set_fov(fov_deg: float) -> void:
 	## CameraAttributesPhysical owns the field of view: Godot takes the vertical FOV from a 24 mm sensor height (12 mm
 	## half), so the focal length for a vertical fov is 12 / tan(fov / 2). (Was 18: every shot was ~1.5x zoomed in.)
 	cam_attr.frustum_focal_length = 12.0 / tan(deg_to_rad(fov_deg) * 0.5)
+	no_dof(cam_attr)
 
 func make_surface(_size_m := 160.0) -> Node3D:
 	## the drawn sea (adapters/godot/sea_surface.gd, water surface thread): the Unreal lagoon's FFT sea on camera-centred
@@ -341,7 +424,13 @@ func apply(cam_y: float) -> Dictionary:
 	# floor (NIGHT_SHUT), with the dark-adapted key (night_key_stops), the night lift and dawn_dim on the compensation.
 	# Godot has no auto-exposure meter here, so the eye sits at the dark end clamped into Unreal's limits.
 	var noon_total: float = SkyClock.sky_state(12.0)["total"]
-	var dark := ev100(st.total) - (ev100(noon_total) - SkyClock.EV_MAX)
+	# above water the eye meters what faces it, not only level ground (Unreal had a histogram meter; Godot has none here):
+	# a low sun lights upright faces with beam / sin(elev), and that extra joins the meter. At noon it adds nothing;
+	# at dawn it holds sunlit rock from blowing out (28 Nov sky check: dawn rock clipped salmon at ~5x middle grey).
+	# Under water the beam arrives refracted and steep, so the meter stays the level light (key frame unchanged).
+	var meter: float = st.total
+	if not under: meter += maxf(beam_h / maxf(sin(deg_to_rad(float(body.elev))), 0.05) - beam_h, 0.0)
+	var dark := ev100(meter) - (ev100(noon_total) - SkyClock.EV_MAX)
 	var nw := night_weight(st.total)
 	var hi := maxf(dark, NIGHT_FLOOR_EV + NIGHT_SHUT)
 	var lo := minf(maxf(dark - BRIGHTEN_STOPS, NIGHT_FLOOR_EV + NIGHT_SHUT - BRIGHTEN_STOPS), hi)
@@ -354,6 +443,7 @@ func apply(cam_y: float) -> Dictionary:
 	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
+	no_dof(cam_attr)
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
 	cam_attr.exposure_multiplier = pow(2.0, bias)
 	exposure = pow(2.0, bias) / (1.2 * pow(2.0, ev))  # buffer units per nit (Godot's normalisation)
@@ -385,6 +475,9 @@ func apply(cam_y: float) -> Dictionary:
 		var dg: Vector3 = depth_gain(water_y - cam_y, depth_colour_share) if depth_colour else Vector3.ONE
 		var uw: Vector3 = under_white if under_white != Vector3.ZERO else UNDER_WHITE.get(place, Vector3.ONE)
 		agx_fx.depth_gain = dg * Vector3.ONE.lerp(uw, kw)
+		agx_fx.grade_far = (GRADE_FAR_M if grade_deep_only else 0.0) if pre_grade else -1.0
+		agx_fx.teal_trim = teal_trim; agx_fx.deep_lift = deep_lift
+		agx_fx.grade_floor = _grade_floor(water_y, cam_y) if grade_deep_only else 0.0
 	var op := WaterOptics.optics(cdom, scat_k, water_type)
 	var a: Vector3 = op.a; var b: Vector3 = op.b; var bbv: Vector3 = op.bb
 	# the water's light field at z_ref (sky from above, the sand's bounce from below): the lagoon's GI content is under water
@@ -454,6 +547,7 @@ func apply(cam_y: float) -> Dictionary:
 	if env.sdfgi_enabled and last.has("ev100") and absf(ev - float(last.ev100)) > SDFGI_RESET_STOPS:
 		env.sdfgi_enabled = false; _gi_reset = 2
 		if not RenderingServer.frame_post_draw.is_connected(_gi_reset_tick): RenderingServer.frame_post_draw.connect(_gi_reset_tick)
+	_sky_rev += 1; sky_mat.set_shader_parameter("sky_rev", float(_sky_rev % 1000))   # the light changed: rebuild the sky's cubemap (look/sky.gdshader sky_time)
 	last = {"key": key, "elev": body.elev, "total_lux": st.total, "sky_lux": st.skylux, "beam_h": beam_h,
 		"ev100": ev, "bias": bias, "under": under, "night_w": nw, "overcast": st.overcast, "beam_k": st.oc_beam_k, "oc_zenith": oc_zenith}
 	return last
@@ -492,9 +586,11 @@ static func declare_globals() -> void:
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
-		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
+		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
+		# god rays at half size (adapters/godot/god_rays_effect.gd): its texture and 1 = read it (look/god_rays.gdshaderinc god_rays_auto)
+		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0],
 		# stress-shot switch (look/hot_probe.gdshaderinc): paint pixels over this many exposed units (or non-finite) in their shader's tag colour; 0 = off
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:
@@ -522,6 +618,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_ku", _art_k((a + bbv) / 0.75))
 	rs.global_shader_parameter_set("water_rrs", op.rrs)   # the deep water's own colour (look/sea_top: Rrs x Ed where the floor fades)
 	rs.global_shader_parameter_set("water_sun_w", tr)
+	_sun_w = tr
 	rs.global_shader_parameter_set("water_es0", beam_h_lux * WaterOptics.FRESNEL_SUN)   # horizontal lux of the sun just under
 	rs.global_shader_parameter_set("water_ek0", sky_lux * WaterOptics.FRESNEL_SKY * sky_fill_k)      # horizontal lux of the sky just under
 	rs.global_shader_parameter_set("water_exposure", exposure)
@@ -648,5 +745,5 @@ func _push_sky(st: Dictionary) -> void:
 	var key_k: float = st[key].kelvin if key != "" else SkyClock.STAR.kelvin
 	mat.set_shader_parameter("key_kelvin", key_k)
 	# the stars are aimed through AgX's night darkening (NightSky, NightDeep); without that AgX they keep their own light
-	mat.set_shader_parameter("night_sky", agx_fx.night_sky if agx_fx.enabled else 0.0)
-	mat.set_shader_parameter("deep_comp", agx_fx.night_deep if agx_fx.enabled else 0.0)
+	mat.set_shader_parameter("night_sky", agx_fx.night_sky if night_graded() else 0.0)
+	mat.set_shader_parameter("deep_comp", agx_fx.night_deep if night_graded() else 0.0)

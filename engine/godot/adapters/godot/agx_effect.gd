@@ -21,6 +21,12 @@ var emit_keep := 1.0
 var emit_from := 0.0
 var night_sky := 2.75          # MPC_Sky NightSky
 var bias := 0.0
+var grade_far := 0.0           # mode 3: distance (m) where the grade is whole (0 = everywhere); from a quarter of it, it fades in
+var deep_stretch := 3.0        # mode 3: log contrast of the lifted far darks (keeps the abyss's falloff, top bright, bottom navy)
+var deep_hue := 0.2            # mode 3: share of green the lifted far water gives up (the picked royal blue, less petrol)
+var deep_lift := 0.0           # mode 3: stops of lift for far under-water darks (the abyss's lifted blue under Godot's AgX)
+var teal_trim := 0.0           # mode 3: share of a blue-green pixel's green moved toward blue (look/agx_post.glsl)
+var grade_floor := 0.0         # mode 3: the grade's least weight anywhere (the eye's depth)
 var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
                                # 3 grade only: everything before the tone curve (depth gain, night look, white balance, night sky, sky
                                # blue), written back in buffer units for Godot's own AgX + glow (the game default since 28 Nov)
@@ -46,6 +52,7 @@ var sun_dir := Vector3.UP
 var under := false
 
 var rd: RenderingDevice
+static var GPU_MARKS := OS.get_environment("AO_GPU_MARKS") == "1"   # GPU timestamp marks for the per-pass table (run_perf.sh DRIVER=vulkan sets it)
 var shader: RID
 var pipeline: RID
 var copy_shader: RID
@@ -183,6 +190,7 @@ static func _pack_mat(m: Projection, out: PackedFloat32Array) -> void:
 
 func _render_callback(_type: int, render_data: RenderData) -> void:
 	if rd == null or not pipeline.is_valid(): return
+	if GPU_MARKS: rd.capture_timestamp("AO AgX + bloom")   # its own row in the perf runner's per-pass GPU table (--gpu-profile)
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD
 	var rsd := render_data.get_render_scene_data()
 	if rsb == null: return
@@ -216,15 +224,16 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 		var b := rsd.get_cam_transform().basis
 		_pack_mat(Projection(Transform3D(b, Vector3.ZERO)), f)
 		f.append_array([moon_a.x, moon_a.y, moon_a.z, moon_a.w, moon_b.x, moon_b.y, moon_b.z, moon_b.w,
-			depth_gain.x, depth_gain.y, depth_gain.z, 0.0, sun_dir.x, sun_dir.y, sun_dir.z, 1.0 if under else 0.0,
+			depth_gain.x, depth_gain.y, depth_gain.z, teal_trim, sun_dir.x, sun_dir.y, sun_dir.z, 1.0 if under else 0.0,
 			exposure, bias, buf_scale, white_now,
 			stops_below, stops_above, punch, saturation,
 			white_temp, sky_blue, night_look, hue_keep,
 			star_keep, night_deep, photo_sky, twilight_soft,
 			emit_keep, emit_from, night_sky, float(mode),
-			float(size.x), float(size.y), 0.0, 0.0,
-			bloom if glare.size() == 5 else 0.0, bloom_thr, vignette, bloom_max,
-			bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4], bloom_keep, bloom_iso_floor, bloom_iso_k])
+			float(size.x), float(size.y), grade_far, grade_floor,
+			bloom if glare.size() == 5 else 0.0, deep_lift if mode == 3 else bloom_thr, vignette, bloom_max,
+			bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4],
+			deep_stretch if mode == 3 else bloom_keep, deep_hue if mode == 3 else bloom_iso_floor, bloom_iso_k])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)
 		var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(sampler); u1.add_id(copy)

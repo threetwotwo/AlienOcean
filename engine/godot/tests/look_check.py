@@ -9,8 +9,8 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
           its PR with the before/after. Catches the 28 Nov waterline ghost (the refraction before #186) by 15-19 delta E.
   contrast  fish camouflage (Gary 28 Nov: the trevally school read as sand/water from above).
           Runs: fish shown / fish hidden (shadows kept) / fish flat magenta (the mask), from tools/school_film.gd scene "above".
-          LC2: the fish outline's colour contrast with the water around it, median >= --edge-min (10 delta E). Calibrated on
-          today's coat (11.0) and the planted fault SCHOOL_NO_BACK=1 (8.8): a narrow margin, so it is a floor, not a target.
+          LC2: the fish outline's colour contrast with the water around it, median >= --edge-min (11 delta E). Calibrated on
+          today's coat (12.4) and the planted fault SCHOOL_NO_BACK=1 (9.6): a narrow margin, so it is a floor, not a target.
   flash   frame-to-frame flashes (horizon line + flashes, 28 Nov): within one burst of consecutive frames of a still view,
           no 32x32 block may spike in mean luminance by more than --flash-max (0..1) against the mean of the frames either side
           (smooth motion cancels; a one-frame pop does not). --fault plants a 0.3 spike.
@@ -18,7 +18,7 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
 
 Usage:
   look_check.py ref     <new_dir> <ref_dir> [--de-max 3] [--save-map DIR] [--update [--only REGEX]]
-  look_check.py contrast <shown> <hidden> <mask> [--edge-min 10]
+  look_check.py contrast <shown> <hidden> <mask> [--edge-min 11]
   look_check.py flash   <burst_dir> [--flash-max 0.15] [--fault]
 Prints PASS/FAIL lines and a JSON line; exit 0 = pass.
 """
@@ -107,8 +107,9 @@ def _box(x, r):
 def contrast(a):
     """LC2 gates on the OUTLINE: camouflage is the fish's edge vanishing into what is around it. At each outline pixel, the mean
     Lab colour of the fish side of a 9 px window against the mean of the water side; median over the outline and frames.
-    Calibrated 28 Nov on the school from above: today's coat 10.4-11.9 per frame (median 11.0); the planted fault (the maker's
-    one-colour sand coat, before PR #189) 8.4-9.5 (median 8.8). Interior delta E (fish vs the same pixel without fish) is reported."""
+    Calibrated 28 Nov on the school from above with the real lagoon assets: today's coat median 12.4 (worst frame 11.6); the planted
+    fault (the maker's one-colour sand coat, before PR #189) 9.6 (worst 9.2); limit 11 between them. (Without the assets: 11.0 vs
+    8.8.) Interior delta E (fish vs the same pixel without fish) is reported."""
     shown, hidden, mask = (sorted(glob.glob(os.path.join(d, "f_*.png"))) for d in (a.shown, a.hidden, a.mask))
     n = min(len(shown), len(hidden), len(mask))
     if n == 0: print("FAIL LC2: no frames"); return False, []
@@ -161,7 +162,7 @@ def main():
     g.add_argument("--de-max", type=float, default=3.0); g.add_argument("--save-map", default="")
     g.add_argument("--update", action="store_true"); g.add_argument("--only", default="")
     c = sp.add_parser("contrast"); [c.add_argument(x) for x in ("shown", "hidden", "mask")]
-    c.add_argument("--edge-min", type=float, default=10.0)
+    c.add_argument("--edge-min", type=float, default=11.0)
     c.add_argument("--samples", type=int, default=12); c.add_argument("--mask-da", type=float, default=12.0)
     f = sp.add_parser("flash"); f.add_argument("burst_dir"); f.add_argument("--flash-max", type=float, default=0.15)   # calibrated 28 Nov: sun glints on the water from above spike 0.09
     f.add_argument("--fault", action="store_true")

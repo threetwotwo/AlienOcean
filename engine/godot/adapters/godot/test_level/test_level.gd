@@ -80,7 +80,29 @@ func _ready() -> void:
 	# the picture keeps the pixel count of a non-Retina screen of the same size. AO_FULL_RES=1 keeps full resolution.
 	if DisplayServer.get_name() != "headless" and DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1":
 		set_toggle("half_res", true)
+	_render_size_override()
 	ready_done = true
+
+## Output resolution levers for benches (Gary 28 Nov 17:04Z: "how about rendering it in 1440p?", "1080p?"):
+## AO_RENDER_SIZE=2560x1440 draws the game at that size inside the full-screen window (stretched to fit, aspect kept, so a 16:9
+## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default 0.5 with half_res).
+func _render_size_override() -> void:
+	var rs := OS.get_environment("AO_RENDER_SIZE")
+	if rs.contains("x"):
+		var w := int(rs.get_slice("x", 0)); var h := int(rs.get_slice("x", 1))
+		if w > 0 and h > 0:
+			var win := get_window()
+			win.content_scale_mode = Window.CONTENT_SCALE_MODE_VIEWPORT
+			win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
+			win.content_scale_size = Vector2i(w, h)
+			print("RENDER SIZE %dx%d (window %s)" % [w, h, str(win.size)])
+	var sc := OS.get_environment("AO_SCALE")
+	if sc != "" and float(sc) > 0.0:
+		get_viewport().scaling_3d_scale = clampf(float(sc), 0.25, 1.0)
+		if get_viewport().scaling_3d_scale < 0.999 and get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR:
+			get_viewport().scaling_3d_mode = upscaler()
+			if needs_taa(upscaler()): get_viewport().use_taa = true
+		print("RENDER SCALE %.2f" % get_viewport().scaling_3d_scale)
 
 ## What the girl can act on now: the nearest fish of each school (hold to take a DNA sample). One id per school, so the
 ## prompt stays on the school while the nearest fish changes inside it.
@@ -149,7 +171,11 @@ func worst_frame_ms(seconds := 10.0) -> float:
 # ---- switches: every one has a getter and a setter, so the test can prove each one returns to where it was ----
 
 func toggle_names() -> Array:
-	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles"]
+	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_4k", "shadow_soft_med"]
+
+var _gi_half := false
+var _shadow_4k := false
+var _shadow_soft_med := false
 
 func get_toggle(n: String) -> bool:
 	var wr := game.world_root
@@ -174,6 +200,9 @@ func get_toggle(n: String) -> bool:
 		"tide": return wr.tide_on
 		"collider": return _show_collider
 		"bubbles": return game.bubbles != null and game.bubbles.visible
+		"gi_half": return _gi_half
+		"shadow_4k": return _shadow_4k
+		"shadow_soft_med": return _shadow_soft_med
 	push_error("TestLevel: unknown toggle " + n); return false
 
 func set_toggle(n: String, on: bool) -> void:
@@ -206,6 +235,13 @@ func set_toggle(n: String, on: bool) -> void:
 		"tide": wr.tide_on = on; game.tide_on = on
 		"collider": _set_collider(on)
 		"bubbles": if game.bubbles: game.bubbles.visible = on     # the draw (its births cost 0.03 ms CPU and keep running)
+		# cheaper-setting candidates (perf thread, 28 Nov), all off = today's look; each is timed by the perf runner's ABA and judged
+		# by its picture before it could become a default
+		"gi_half": _gi_half = on; RenderingServer.gi_set_use_half_resolution(on)        # SDFGI's per-pixel gather at half size
+		"shadow_4k": _shadow_4k = on; RenderingServer.directional_shadow_atlas_set_size(4096 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 8192)), true)
+		"shadow_soft_med":   # soft shadow filter medium (3) instead of the project's high (4)
+			_shadow_soft_med = on
+			RenderingServer.directional_soft_shadow_filter_set_quality(3 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 4)))
 		_: push_error("TestLevel: unknown toggle " + n); return
 	_relight()
 

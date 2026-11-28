@@ -8,12 +8,14 @@
 ## coral rubble and crust on the reef flat, reef rock on the wall and in the spurs, sand settling in the grooves.
 ## Collision: a coarser copy of the reef zone (every other ring and segment), so the girl meets the wall.
 ## Stand-in for the dressed reef: the lagoon-dressing thread dresses it (corals, rock, rubble) like the key frame.
-## Cost to watch on the Mac: ~150k vertices in one mesh (LOD rings later).
+## Cost to watch on the Mac: ~170k vertices, drawn in ~130 chunks so views and shadow splits cull them (LOD rings later).
 class_name ReefTerrain
 extends Node3D
 
 const ANGLES := 768
 const DIP := 0.4
+const SECTORS := 16                  # chunks round (ANGLES / SECTORS segments each)
+const BAND_RINGS := 28               # rings per chunk outward
 const SAND_D := Vector3(0.768, 0.604, 0.361)     # #e3cca2 linear (world bible sand_d)
 const SAND_C := Vector3(0.871, 0.753, 0.527)     # #f0e1c0 linear (sand)
 const ROCK := Vector3(0.191, 0.168, 0.133)       # #797265 linear (reef rock)
@@ -25,7 +27,7 @@ var surface_y := 4.0                 # the still water's level (world y)
 var keep_under := Rect2(-51.0, -51.0, 102.0, 102.0)   # the drawn floor tiles (x, z)
 var r_in := 44.0
 var r_out := 1600.0
-var mesh_instance: MeshInstance3D
+var chunks: Array[MeshInstance3D] = []   # the drawn seabed, in chunks
 ## style lever (Gary's pick pending): the sand settled in the grooves between the spurs on the fore-reef slope, which reads
 ## as light blue fingers past the wall from the air. 1 keep, 0.5 dim, 0 remove (the slope reads as rock and rubble).
 var groove_sand := 1.0
@@ -54,21 +56,36 @@ func build(b: Bathymetry, water_y: float) -> void:
 			if n.y < 0.0: n = -n
 			nrm[k] = n
 			col[k] = _paint(pos[k], n)
-	var idx := PackedInt32Array()
-	for i in nr - 1:
-		for j in ANGLES:
-			var j1 := (j + 1) % ANGLES
-			var a0 := i * ANGLES + j; var a1 := i * ANGLES + j1; var b0 := (i + 1) * ANGLES + j; var b1 := (i + 1) * ANGLES + j1
-			idx.append_array([a0, b0, a1, a1, b0, b1])
-	var arr := []; arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = pos; arr[Mesh.ARRAY_NORMAL] = nrm; arr[Mesh.ARRAY_COLOR] = col; arr[Mesh.ARRAY_INDEX] = idx
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	mesh_instance = MeshInstance3D.new(); mesh_instance.name = "ReefSeabed"; mesh_instance.mesh = m
+	# drawn in chunks (SECTORS round x BAND_RINGS out), so each view and each shadow split culls what it can't see: as one
+	# 344k-triangle mesh 4.6 km wide it was drawn whole in the main pass, the depth pre-pass and every shadow split (perf
+	# thread, 28 Nov: the key-frame triangle census). Same vertices, normals and paint; edges shared, so no seams.
 	var mat := ShaderMaterial.new(); mat.shader = load("res://look/seabed_surface.gdshader")
-	mesh_instance.material_override = mat
-	add_child(mesh_instance)
+	var per := ANGLES / SECTORS
+	var i0 := 0
+	while i0 < nr - 1:
+		var i1 := mini(i0 + BAND_RINGS, nr - 1)
+		for sct in SECTORS:
+			var j0 := sct * per
+			var cp := PackedVector3Array(); var cn := PackedVector3Array(); var cc := PackedColorArray()
+			for i in range(i0, i1 + 1):
+				for jj in per + 1:
+					var k := i * ANGLES + (j0 + jj) % ANGLES
+					cp.append(pos[k]); cn.append(nrm[k]); cc.append(col[k])
+			var idx := PackedInt32Array()
+			for i in i1 - i0:
+				for jj in per:
+					var a0 := i * (per + 1) + jj; var b0 := a0 + per + 1
+					idx.append_array([a0, b0, a0 + 1, a0 + 1, b0, b0 + 1])
+			var arr := []; arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = cp; arr[Mesh.ARRAY_NORMAL] = cn; arr[Mesh.ARRAY_COLOR] = cc; arr[Mesh.ARRAY_INDEX] = idx
+			var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var mi := MeshInstance3D.new(); mi.name = "ReefSeabed_%d_%d" % [i0, sct]; mi.mesh = m
+			mi.material_override = mat
+			add_child(mi)
+			chunks.append(mi)
+		i0 = i1
 	_collision(pos, radii)
-	print("REEF %d rings x %d, %d vertices, reef flat at %.0f m" % [nr, ANGLES, pos.size(), b.radius])
+	print("REEF %d rings x %d, %d vertices in %d chunks, reef flat at %.0f m" % [nr, ANGLES, pos.size(), chunks.size(), b.radius])
 
 func _radii() -> PackedFloat32Array:
 	var out := PackedFloat32Array()

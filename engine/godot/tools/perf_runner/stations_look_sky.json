@@ -1,0 +1,277 @@
+{
+ "_about": "Look set (look thread, 28 Nov): the sky in every condition, from above the water, looking up from below, and across the floor. overcast = cloud cover 0..1.",
+ "stations": [
+  {
+   "name": "dawn_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 6.2,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 6.2,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dawn_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 6.2,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 9.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 9.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "morning_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 9.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 12.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "noon_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 17.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 17.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 17.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 18.3,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 18.3,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dusk_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 18.3,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 19.3,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 19.3,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "twilight_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 19.3,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 22.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 22.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "night_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 22.0,
+   "overcast": 0.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast60_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "overcast100_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "overcast": 1.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden_overcast60_surface",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 17.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden_overcast60_snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 17.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  },
+  {
+   "name": "golden_overcast60_keyframe",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 17.0,
+   "overcast": 0.6,
+   "sea": "lagoon"
+  }
+ ],
+ "toggle_stations": [],
+ "skip_toggles": []
+}

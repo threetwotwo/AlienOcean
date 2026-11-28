@@ -800,3 +800,21 @@ def test_a_flank_fin_lies_along_the_body(tmp_path):
     good, bad = paired_fin_checks(sh(None), form), paired_fin_checks(sh('loose'), form)
     assert good['PF8_pass'] and good['PF2_pass'] and good['PF3_pass'] and good['PF1_pass'], good
     assert bad['PF8_flank_stand_pctSL'] > 100 * PF_HUG_TOL * PAIR_HUG and not bad['PF8_pass'], (good, bad)
+
+
+TREV = os.path.join(ROOT, '..', 'tracer', 'tests', 'data', 'trevally_record.json')   # a full Species record with jaw lines and a gill V
+
+
+def test_gill_holes_keep_the_pharynx_floor(tmp_path, monkeypatch):
+    """the gill holes lie in the pharynx's side walls and its floor stays whole (OP5). Run down to the floor (export r8, trevally),
+    the two passages met on the midline in a thin septum, seen through the open mouth as two black tabs. Planted back (the floor
+    rule off and no tube rings added for the leg) it must be caught."""
+    from creature_maker.checks import pharynx_floor
+    from creature_maker.cage import gill, mouth
+    C, V, rec, form, B = _cage(json.load(open(TREV)), tmp_path, 'trev')
+    assert B.gill.info and B.gill.info.get('ia') is not None          # this record has a ventral leg
+    R = pharynx_floor(C, V); assert R['OP5_pass'], R
+    monkeypatch.setattr(gill, 'FLOOR_DEG', 0.0); monkeypatch.setattr(mouth, 'TUBE_ADD_MAX', 0)
+    C1, V1, *_ = _cage(json.load(open(TREV)), tmp_path, 'trev_floor')
+    monkeypatch.setattr(gill, 'FLOOR_DEG', 40.0)
+    assert not pharynx_floor(C1, V1)['OP5_pass']

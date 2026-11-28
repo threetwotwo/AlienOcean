@@ -19,6 +19,8 @@ Cage checks (no Blender):
   OP3 no fold (> 60 deg between neighbouring faces) outside the designed creases (rolls, junctions, commissures)
   OP4 the throat narrows from the mouth: every cavity ring behind the first oval is no taller and no wider (about its own centre)
       than the ring in front of it, so its wall faces the open mouth (a ring that widens behind a waist hides the throat: a black cut-out)
+  OP5 the pharynx floor is whole: the gill holes lie in the cavity's side walls, every hole vertex at least half of gill.FLOOR_DEG of its
+      ring's perimeter from the floor midline (a septum on the midline between two floor slots read as two black tabs in the open throat)
   FM1 the body loft is fair: no crease round a section and no ripple of the flank along the body (what the normal bake
       would write as stripes and bands)
   FM2 bone plates shape the skin as one surface: no wall anywhere on a plate (what the dense form would turn into a
@@ -547,6 +549,32 @@ def throat_taper(C, V):
     return dict(OP4_grow_max=round(float(g.max()), 3), OP4_grow_at_ring=int(np.argmax(g)) + 1, OP4_pass=float(g.max()) <= OP4_GROW_MAX)
 
 
+OP5_TOL = 0.5     # DEFAULT: share of gill.FLOOR_DEG a hole vertex must keep from the floor midline. Measured along the ring's
+                  # perimeter, not as an angle about its centre: a compressed fish's pharynx is a tall narrow slot, where 40 deg of
+                  # perimeter is under 20 deg about the centre (batfish). The septum fault sits at 0-10 deg.
+
+
+def pharynx_floor(C, V):
+    """OP5: the pharynx floor is whole. Each gill passage's last row is its hole in the cavity wall; every vertex of it lies at
+    least OP5_TOL x gill.FLOOR_DEG of its own cavity ring's perimeter (straight-line distance to the floor midline vertex,
+    x 360 / perimeter) from the floor midline. Holes run down to the floor left a thin septum on the midline whose walls, seen
+    edge-on through the open mouth, were two hard black tabs at the back of the throat (export r8, trevally)."""
+    from .cage.gill import FLOOR_DEG
+    O = C['openings']; rows = O.get('gill_rows') or []
+    if not rows: return dict(OP5_pass=True, OP5_floor_min_deg=None)
+    ring_of = {v: k for k, r in enumerate(O['cavity_rows']) for v in r}
+    worst = 180.0
+    for side in rows:
+        for v in side[-1]:
+            k = ring_of.get(v)
+            if k is None: continue
+            P = V[O['cavity_rows'][k]]; c = P.mean(0)
+            per = float(np.linalg.norm(np.roll(P, -1, 0) - P, axis=1).sum())
+            low = P[P[:, 1] < c[1]]; m = low[np.argmin(np.abs(low[:, 2]))] if len(low) else P[np.argmin(P[:, 1])]
+            worst = min(worst, float(np.linalg.norm(V[v] - m)) / per * 360.0)
+    return dict(OP5_floor_min_deg=round(worst, 1), OP5_pass=worst >= OP5_TOL * FLOOR_DEG)
+
+
 EA3_RISE_MAX = 0.03    # DEFAULT (x eye radius): most the swelling round the eye may stand, going out along a spoke, over its height at the rim
                        # (over the loft where the rim lies in the furrow). The plane carried over the whole run: 0.061 on the trevally
 
@@ -626,7 +654,7 @@ def cage_checks(C, V, form, rec):
     by, dmax = folds(C, V)
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
-    R.update(throat_taper(C, V))
+    R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
     return R
 
@@ -874,6 +902,14 @@ def planted(C0, V0, VN0, form, rec):
     _tr = [r for r in C0['openings']['cavity_rows'][C0['openings'].get('mouth_lining_rows', 3):] if len(r) > 2]
     V = V0.copy(); _r = _tr[min(2, len(_tr) - 1)]; _c = V[_r].mean(0); V[_r] = _c + (V[_r] - _c) * 1.33
     PL['OP4 (a throat ring widened behind the first oval: the throat hidden behind a waist)'] = not throat_taper(C0, V)['OP4_pass']
+    # OP5: the hole vertex nearest the floor moved onto the floor midline (a slot run down to the floor)
+    PL['OP5 planted baseline passes'] = pharynx_floor(C0, V0)['OP5_pass']
+    _gr = C0['openings'].get('gill_rows') or []
+    if _gr:
+        _ring = {v: k for k, r in enumerate(C0['openings']['cavity_rows']) for v in r}; _h = [v for v in _gr[0][-1] if v in _ring]
+        _v = min(_h, key=lambda v: V0[v, 1] - V0[C0['openings']['cavity_rows'][_ring[v]]].mean(0)[1]); _rc = V0[C0['openings']['cavity_rows'][_ring[_v]]].mean(0)
+        V = V0.copy(); _rad = np.linalg.norm(V0[_v, 1:] - _rc[1:]); V[_v, 1], V[_v, 2] = _rc[1] - _rad, _rc[2] + 0.02 * _rad * np.sign(V0[_v, 2] - _rc[2])
+        PL['OP5 (a gill hole run down to the floor midline: a septum seen as black tabs)'] = not pharynx_floor(C0, V)['OP5_pass']
     from .pose import jaw_weights
     from .pose import triangles, self_intersections
     T_ = triangles(C0['faces']); base = self_intersections(V0, T_)[0]
