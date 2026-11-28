@@ -405,6 +405,7 @@ func update_swim(dt: float, s, _input, total_time: float, env: Dictionary, sense
 	if _act_live(s):
 		return _update_act(dt, s, total_time, env, sense)
 	_act = {}
+	var frame_dt := dt     # (skeleton dt FIX) the skeleton's springs run on the whole frame
 	if not thalassa_exact and dt > MAX_STEP:
 		# FIX (stress B40): a long frame (the rig drawn per frame and the game hitched) was cut to 0.05 s by the step
 		# clamps, so the feet's step clocks lost time the body did not: planted feet dragged 9 cm. Catch up in
@@ -415,7 +416,11 @@ func update_swim(dt: float, s, _input, total_time: float, env: Dictionary, sense
 		dt /= n
 	var pose := _update_swim_step(dt, s, _input, total_time, env, sense, on_stroke_pull, on_shore_footstep)
 	if not thalassa_exact:
-		pose = _skeleton(pose, dt, s, env)
+		# FIX (Gary, Mac 28 Nov: "elbows are noodles"): a long frame is caught up in n rig steps, but the skeleton pass
+		# ran once with the last step's dt, so its springs (follow-through, soft arms) saw 1/n of the time and read the
+		# shoulder's acceleration n^2 too hard: at 20 fps the forearms whipped (elbow up to 79 deg off the 120 Hz run).
+		# They sub-step inside, so the whole frame goes in.
+		pose = _skeleton(pose, dt if skel_dt_fault else clampf(frame_dt, 0.0, 0.25), s, env)
 		_breath_hooks(pose, s)     # (breath master clock)
 	return pose
 
@@ -447,7 +452,7 @@ func _update_act(dt: float, s, total_time: float, env: Dictionary, sense) -> Dic
 	_rest.rig = null
 	_ride.rig = null
 	_hold_w = clampf(pose.get("holdW", 0.0), 0.0, 1.0)
-	pose = _skeleton(pose, dt / n, s, env)
+	pose = _skeleton(pose, clampf(dt, 0.0, 0.25), s, env)     # (skeleton dt FIX) the whole frame
 	_hold_w = 0.0
 	return pose
 
@@ -878,6 +883,7 @@ const NEUTRAL := {
 	"stand_rise": 0.004,    # m: the hips carried this much higher standing still
 }
 var posture := true
+var skel_dt_fault := false     # tests: the skeleton pass on the last sub-step's dt again (stress --fault noodle)
 var _head_land_live := false     # the walk pose was solved last step (its springs start from their targets when it comes in)
 
 func _posture_on() -> bool:
@@ -953,9 +959,9 @@ func _follow_through(skel: Dictionary, dt: float, s) -> void:
 ## The elbow's bend has soft limits: it slows into its stops (straight, and fully bent) instead of hitting them.
 ## A small share of every target is the relaxed pose (in the water: upper arm drifting a little forward, elbow bent
 ## ~40 deg; on land the standing neutral of the posture block, NEUTRAL), so nothing is ever held rigidly.
-const SOFT_W_ELBOW := 10.0        # spring rate, rad/s
-const SOFT_W_HAND := 6.5         # (Gary: elbows looser) the forearm is a loose pendulum on the elbow
-const SOFT_Z := 0.45              # damping ratio: loose, a visible overshoot that settles
+const SOFT_W_ELBOW := 12.0        # spring rate, rad/s
+const SOFT_W_HAND := 9.0         # (Gary: elbows looser, then "noodles") the forearm trails the elbow, no wobble
+const SOFT_Z := 0.80              # damping ratio: a soft trail that settles without swinging back (0.45 wobbled)
 const SOFT_NEUTRAL := 0.15        # share of the relaxed pose in every target
 const SOFT_LIMIT_LO := 0.10       # elbow flexion stops (rad) and the soft zone before them
 const SOFT_LIMIT_HI := 2.45

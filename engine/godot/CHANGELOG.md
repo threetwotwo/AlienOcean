@@ -1,5 +1,17 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Nov 2026, M04 elbows): no more noodle arms at low frame rates
+- Gary 28 Nov on the Mac: "elbows are noodles now". FIX: a long frame is caught up in several rig steps, but the
+  skeleton pass (follow-through, soft arms) ran once with the last step's dt, so at ~20 fps its springs saw a third of
+  the time and read the shoulder's acceleration ~9x too hard: the forearms whipped, the elbow up to 79 deg off the
+  120 Hz run. The skeleton pass gets the whole frame (its springs sub-step inside); B81 elbows at 20 vs 120 Hz now
+  agree to 2.3 deg mean (were 14). The soft forearm is damped (spring 6.5 -> 9 rad/s, damping 0.45 -> 0.80): it trails
+  the swing and settles without swinging back.
+- Stress J36 (posture windows): walking elbow at most 60 deg, running at most 100, the running forearm swings at least
+  30 deg fore-aft (a starved spring lags it to 16). run_all runs B81 at 20 Hz and the planted fault --fault noodle (the
+  old dt) is caught. J35 bars eased for the damped arm: walking elbow closes to 22 deg (was 24), running past 70 (75),
+  hand 2 cm above the hip (3).
+
 ## 0.6.0-dev (28 Nov 2026, M04 posture 0.1): one neutral standing pose; relaxed arms, head over the shoulders, a gentle S spine
 - Gary 28 Nov: "elbow resting angles still awkward/unnatural", "can you improve the posture of the girl?". Measured first, on
   the skeleton that is drawn (tests/test_body_stress.gd _posture_measure), standing idle on main: elbow 40 deg, forearm 36 deg

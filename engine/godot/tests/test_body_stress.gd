@@ -155,9 +155,12 @@ const POS_KNEE := Vector2(6.0, 18.0)
 const POS_STANCE := Vector2(12.0, 25.0)
 const POS_PELVIS_ANK := 3.0
 const POS_WALK_ELBOW := Vector2(10.0, 50.0)
-const POS_WALK_ELBOW_FRONT := 24.0
-const POS_RUN_ELBOW := 75.0
-const POS_RUN_HAND_HIP := 3.0
+const POS_WALK_ELBOW_FRONT := 22.0
+const POS_RUN_ELBOW := 70.0
+const POS_WALK_ELBOW_TOP := 60.0   # J36: the most a walking elbow may close (a whipped forearm, "noodles", goes past)
+const POS_RUN_ELBOW_TOP := 100.0   # J36: running
+const POS_RUN_FA_SWING := 30.0     # J36: running, the forearm's fore-aft swing (deg, max - min): springs starved of time lag it to ~16
+const POS_RUN_HAND_HIP := 2.0
 const POS_RUN_HAND_CHEST := -5.0
 
 ## Open cases, listed so the suite still gates everything else: a KNOWN case may fail (reported, not counted against
@@ -434,6 +437,7 @@ func _start_next() -> bool:
 	rig = Rig.new()
 	if film != "":
 		_film_setup()
+	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault == "eyelimit": rig.head_fault = "eyelimit"     # (head upgrade) planted: eyes without their limits
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
@@ -808,6 +812,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if cur.opts.has("brain"): _check_brain(p, dt)
 	_check_breath(p, dt)
 	_check_posture(p, dt)     # (posture)
+	if OS.has_environment("BS_TRACE") and p.has("skel"): _trace_arm(p)
 	_check_head(p, dt)     # (head upgrade)
 	if cur.opts.has("act"): _check_act(p, dt)
 	for side in ["L", "R"]:
@@ -1439,8 +1444,12 @@ func _posture_end() -> String:
 	if rec.posture.has("walk"):
 		var e2 := _pstat("walk", "elbow")
 		band.call("J35", "walking elbow min", e2.y, POS_WALK_ELBOW, "deg"); band.call("J35", "walking elbow max", e2.z, POS_WALK_ELBOW, "deg")
+		if e2.z > POS_WALK_ELBOW_TOP: _fail("J36", "walking elbow whips to %.1f deg (max %.1f)" % [e2.z, POS_WALK_ELBOW_TOP])
 		if e2.z < POS_WALK_ELBOW_FRONT: _fail("J35", "walking elbow only closes to %.1f deg (min %.1f)" % [e2.z, POS_WALK_ELBOW_FRONT])
 	if rec.posture.has("run"):
+		var fa_r: Vector3 = _pstat("run", "fa_fwd")
+		if fa_r.z - fa_r.y < POS_RUN_FA_SWING: _fail("J36", "running forearm swings only %.1f deg fore-aft (min %.1f): the arm lags" % [fa_r.z - fa_r.y, POS_RUN_FA_SWING])
+		if _pstat("run", "elbow").z > POS_RUN_ELBOW_TOP: _fail("J36", "running elbow whips to %.1f deg (max %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW_TOP])
 		if _pstat("run", "elbow").z < POS_RUN_ELBOW: _fail("J35", "running elbow only closes to %.1f deg (min %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW])
 		if _pstat("run", "hand_y").z < POS_RUN_HAND_HIP: _fail("J35", "running hand rises only %.1f cm above the hip" % _pstat("run", "hand_y").z)
 		if _pstat("run", "hand_y_chest").z > POS_RUN_HAND_CHEST: _fail("J35", "running hand %.1f cm from the chest's height (must stay %.1f under)" % [_pstat("run", "hand_y_chest").z, -POS_RUN_HAND_CHEST])
@@ -1942,3 +1951,18 @@ func _act_end() -> String:
 		if cnt.has("sit") and ra.sits < cnt.sit: _fail("J17", "sat %d times, wanted %d" % [ra.sits, cnt.sit])
 	return ", grip %.0f mm, creature %.0f mm, rest foot drift %.0f mm%s, phases %s" % [maxf(0.0, ra.grip) * 1000.0, maxf(0.0, ra.cre_worst) * 1000.0,
 		ra.drift * 1000.0, (", refused: " + rec.refused) if rec.get("refused", "") != "" else "", ",".join(ra.phases)]
+
+var _trf: FileAccess
+func _trace_arm(p: Dictionary) -> void:
+	if _trf == null: _trf = FileAccess.open(OS.get_environment("BS_TRACE"), FileAccess.WRITE)
+	var sk: Dictionary = p.skel
+	var ch: Basis = (sk.spine_03 as Transform3D).basis.orthonormalized()
+	var line := "%.4f" % t
+	for sd in ["l", "r"]:
+		var E: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var H: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+		var S_: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var f := ch.inverse() * (H - E).normalized()
+		line += " %.4f %.4f %.4f %.2f" % [f.x, f.y, f.z, _flex(S_, E, H)]
+	_trf.store_line(line)
+	_trf.flush()

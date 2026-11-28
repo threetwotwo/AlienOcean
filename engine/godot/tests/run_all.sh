@@ -64,6 +64,10 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault breathjump --only B60 >/dev/null 2>&1; then echo "M04 PLANTED FAULT breathjump NOT CAUGHT"; rc=1; else echo "M04 planted fault breathjump caught"; fi
 # J30..J34 posture fault: the rig's posture switched off, the carriage before it (B80, idle stand)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault slouch --only B80 >/dev/null 2>&1; then echo "M04 PLANTED FAULT slouch NOT CAUGHT"; rc=1; else echo "M04 planted fault slouch caught"; fi
+# J36 elbows at a low frame rate (Gary's Mac, ~20 fps: the forearms whipped): B81 must pass at 20 Hz, and with the
+# skeleton springs back on one sub-step's time (--fault noodle) it must fail
+"$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --only B81 >/dev/null 2>&1 || { echo "M04 B81 at 20 Hz FAILED"; rc=1; }
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault noodle --only B81 >/dev/null 2>&1; then echo "M04 PLANTED FAULT noodle NOT CAUGHT"; rc=1; else echo "M04 planted fault noodle caught"; fi
 # J40 head fault: the eyes lose their limits (B63, fast look-around)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelimit --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelimit NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelimit caught"; fi
 # other tick rates and random monkey runs: reported, not yet gating (M04_STRICT=1 gates them)
