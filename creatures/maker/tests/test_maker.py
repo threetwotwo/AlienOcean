@@ -837,6 +837,8 @@ def test_throat_bar_drops_the_floor_with_the_jaw(tmp_path):
     assert S['GP2_pass'] and S['GP1_pass'], S
     bad = pose.stress(C, V, rec, gape_steps=[], flare_steps=(), jaw_w=pose.jaw_weights(C, V, rec, fade_end=170.0), hyoid=False)
     assert not bad['GP2_pass'], bad
+    nob = pose.stress(C, V, rec, gape_steps=[], flare_steps=(), hyoid=False)      # GP3: the bar shrinks the open throat's notch
+    assert S['GP3_notch_pctSL'] < nob['GP3_notch_pctSL'] and not nob['GP3_pass'], (S['GP3_notch_pctSL'], nob['GP3_notch_pctSL'])
     pv, fr = pose.hyoid_frame(rec); J = C['openings']['jaw_joint']; g = rec['gape_deg']; k = pose.hyoid_share(C, rec)
     assert 0 < k < 1.5 and abs(pose._turn(fr, pv, k * g)[1] - pose._turn(fr, J, g)[1]) < 1e-6
     bl = rig.bones(C, V, rec); W, _ = rig.weights(C, V, rec)
@@ -845,3 +847,19 @@ def test_throat_bar_drops_the_floor_with_the_jaw(tmp_path):
     assert np.abs(tot[used] - 1).max() < 1e-6
     P = rig.skin(V, W, bl, {'jaw': g, 'hyoid': k * g})
     assert np.abs(P - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9
+
+def test_lower_jaw_is_built_to_the_record_width():
+    """under the mouth the head is the lower jaw: on the mandible's lower edge its half-width is the record's (jaw.mandibleLow z)
+    plus the skin (JW1), as one convex shell (JW2), and the loft stays fair doing it (FM1). The traced oval alone (the jaw rule off) is a box round the jaw.
+    This record's trace is already slim under the mouth, so the head is traced 1.6 x wider (the stress trevally's box: 2.3 x)."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.checks import jaw_width_check, form_fair, jaw_round_check
+    rec = adapt(TREV); rec['outline']['hw'] = [[x, 1.6 * w] for x, w in rec['outline']['hw']]; f = Form(rec)
+    R = jaw_width_check(f); assert R['JW1_pass'], R
+    assert form_fair(f)['FM1_pass']
+    R = jaw_round_check(f); assert R['JW2_pass'], R      # one convex shell: no horseshoe round the chin
+
+    class NoJaw(Form):
+        def _jaw_profile(self, rec): return None
+    assert not jaw_width_check(NoJaw(rec))['JW1_pass']

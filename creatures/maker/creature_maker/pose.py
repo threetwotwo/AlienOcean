@@ -177,10 +177,10 @@ def gape(V, w, joint, deg, hy=None):
 # the throat behind the joint rose 0.5-0.8 % SL at the real gape). The hyoid carries that floor down instead.
 HYOID_UP = 1.0      # DEFAULT: the bar's weight fades in below the jaw's divide carried on to the bar's pivot over this share of the
                     # bar's front-to-joint distance (0 on the divide: the cheek and the skull side never go with the floor)
-HYOID_BACK = 0.35   # DEFAULT: and across its pivot over this share of the bar's length, centred on the pivot. The turn itself
-                    # carries the floor less and less toward the pivot (drop = angle x distance), so the floor goes with the bar whole up
-                    # to near the pivot; behind it the turn lifts, so the weight is gone half a fade behind it. (Faded out IN FRONT of
-                    # the pivot, the floor's drop fell from 0.8 % SL to 0 over 3 % SL: a pinched crease at the gill V's apex)
+HYOID_BACK = 0.35   # DEFAULT: and runs out toward its pivot over this share of the bar's length (0 at the pivot: the turn itself
+                    # carries the floor less and less toward the pivot, drop = angle x distance; a fade centred on the pivot carried the
+                    # floor behind it up into the gill passages, crossings)
+HYOID_FRONT = 0.35  # DEFAULT: the bar's weight runs out over this share of its length in front of the hypohyal (whole at it)
 
 
 def hyoid_frame(rec):
@@ -215,7 +215,10 @@ def hyoid_weights(C, V, rec, jaw_w=None):
     P = V[:, :2]; below = np.interp(P[:, 0], kx[o], ky[o]) - P[:, 1]
     up = max(HYOID_UP * float(np.linalg.norm(J - fr)), 1e-4)
     bar = pv - fr; bl = np.linalg.norm(bar); along = (pv - P) @ (bar / bl)            # distance in front of the pivot along the bar
-    w = smooth(below / up) * smooth(along / (HYOID_BACK * bl)) * smooth((bl - along) / (HYOID_BACK * bl))   # 0 at the hypohyal: the chin is the jaw's
+    # whole at the hypohyal and run out in front of it over HYOID_FRONT (ahead of it the chin is the jaw's; under the rami the
+    # bar takes what the jaw leaves). Faded to 0 at the hypohyal itself, the bar and the jaw both let go of the throat behind
+    # it (weights summing to 0.73 there): the open throat's outline had a notch where the floor met the jaw (export r11, GP3)
+    w = smooth(below / up) * smooth(along / (HYOID_BACK * bl)) * smooth((bl * (1 + HYOID_FRONT) - along) / (HYOID_FRONT * bl))
     still = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'eye' for v in f)       # the lips: the jaw holds the lower lip whole, the bar takes only what it leaves
     w[list(still)] = 0.0
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
@@ -304,6 +307,26 @@ RISE_MAX = 0.0005   # DEFAULT: most any skin vertex may rise at the real gape (S
                     # behind the joint (or behind the bar's pivot) riding up with an angle
 
 
+NOTCH_MAX = 0.003   # DEFAULT: most the open throat's underside outline may stand up over its neighbours NOTCH_RUN in front and behind
+                    # (SL, GP3) beyond what the rest outline does there: the jaw and the bar letting go of the floor between them
+                    # (weights summing to 0.3-0.7) left a hump with a notch behind it (export r11; trevally 0.61 % SL; with the bar
+                    # whole at its front 0.25)
+NOTCH_RUN = 0.024   # DEFAULT: that span (SL)
+NOTCH_BIN = 0.008   # DEFAULT: the outline is the lowest skin in bins this wide (SL), each reaching one bin either side
+
+
+def outline_bump(Q, x0, x1):
+    """(xs, rise) of the underside outline of points Q (seen from the side, lowest y per bin) over the mean of the outline
+    NOTCH_RUN in front of and behind it, between x0 and x1 (nan where a bin is empty or too near an end)."""
+    xs = np.arange(x0, x1 + 1e-9, NOTCH_BIN); lo = np.full(len(xs), np.nan)
+    for i, u in enumerate(xs):
+        m = np.abs(Q[:, 0] - u) < NOTCH_BIN
+        if m.any(): lo[i] = Q[m, 1].min()
+    k = int(round(NOTCH_RUN / NOTCH_BIN)); b = np.full(len(xs), np.nan)
+    if len(lo) > 2 * k: b[k:-k] = lo[k:-k] - (lo[:-2 * k] + lo[2 * k:]) / 2
+    return xs, b
+
+
 def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoid=True):
     """gape steps run to the record's real gape (jaw.linkage.gape, DEFAULT 30) in 10 deg steps. Returns per step: crossing triangle pairs (new versus rest), flipped faces, eye rim drift; and the pass flags."""
     if gape_steps is None: g = rec.get('gape_deg', 30.0); gape_steps = sorted(set(list(range(0, int(g), 10)) + [g]))
@@ -335,6 +358,12 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     sk = np.array(sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth', 'eye', 'cap') for v in f)))
     Pg = gape(V, wj, C['openings']['jaw_joint'], rec.get('gape_deg', 30.0), hyo); rise = float((Pg[sk, 1] - V[sk, 1]).max())
     out['throat_rise_pctSL'] = round(rise * 100, 3); out['GP2_pass'] = rise <= RISE_MAX
+    # ... and the open throat's outline, seen from the side, has no hump or notch the rest outline lacks there (GP3)
+    xr = (hyoid_frame(rec)[0] if rec.get('hyoid') else C['openings']['jaw_joint'])[0]
+    sk2 = np.array(sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth') for v in f)))
+    xb, bo = outline_bump(Pg[sk2], 0.0, xr); _, br = outline_bump(V[sk2], 0.0, xr); ex = bo - np.maximum(np.nan_to_num(br, nan=0.0), 0.0)
+    j = int(np.nanargmax(ex)) if np.isfinite(ex).any() else 0; nb = float(ex[j]) if np.isfinite(ex).any() else 0.0
+    out['GP3_notch_pctSL'] = round(nb * 100, 3); out['GP3_at_x'] = round(float(xb[j]), 3); out['GP3_pass'] = nb <= NOTCH_MAX
     out['GP1_pass'] = out['opening_share'] >= OPEN_MIN and all(s['new_crossings'] <= 0 and s['flipped'] == 0 and s['eye_rim_drift_pctSL'] < 0.05 for s in out['gape'].values())
     out['GF1_pass'] = all(s['new_crossings'] <= 0 and s['flipped'] == 0 for s in out['flare'].values())
     out['jaw_weighted_verts'] = int((wj > 0.01).sum()); out['cover_weighted_verts'] = int((wc > 0.01).sum())
