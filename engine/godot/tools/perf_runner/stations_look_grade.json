@@ -4,8 +4,8 @@
   {
    "name": "open_ocean_level",
    "pos": [
-    1150.0,
-    3.0,
+    700.0,
+    6.0,
     0.0
    ],
    "yaw": 0.0,
@@ -16,7 +16,7 @@
   {
    "name": "open_ocean_deep_level",
    "pos": [
-    1150.0,
+    700.0,
     20.0,
     0.0
    ],
@@ -28,7 +28,7 @@
   {
    "name": "open_ocean_deep_look_down",
    "pos": [
-    1150.0,
+    700.0,
     15.0,
     0.0
    ],
@@ -63,17 +63,15 @@
   },
   {
    "name": "reef_edge",
-   "tp": 6,
-   "yaw": 0.6,
-   "pitch": -0.1,
+   "tp_name": "Reef 0 *: crest",
+   "pitch": -0.35,
    "hour": 12.0,
    "sea": "lagoon"
   },
   {
    "name": "reef_edge_look_down",
-   "tp": 6,
-   "yaw": 0.6,
-   "pitch": -1.0,
+   "tp_name": "Reef 0 *: wall at 10 m",
+   "pitch": -0.6,
    "hour": 12.0,
    "sea": "lagoon"
   },
