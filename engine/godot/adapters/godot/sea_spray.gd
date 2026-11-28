@@ -1,5 +1,5 @@
 ## Sea spray 0.2.0 (adapters/godot; water surface thread, 28 Nov 2026): the open sea's wind spray. The sprite mesh
-## is the tank's SM_OO_Sprites (tools/make_sprite_mesh.py), built here instead of imported: 64 x 64 cells x 12 slots
+## is the tank's SM_OO_Sprites (tools/make_sprite_mesh.py), built here instead of imported: 64 x 64 cells x 14 slots
 ## of quads (49,152 quads; the tank had 8 slots), and nothing but where each vertex is says what it is: cell (i, j)
 ## at i, j metres (-32..31), slot s at s x 10 cm up, each corner 1 cm off its point. Nothing is simulated per frame:
 ## the vertex shader (look/sea_spray.gdshader, which says what it keeps from the tank and what 0.2.0 changed so the
@@ -17,7 +17,7 @@ class_name SeaSpray
 extends Node3D
 
 const KIT_CELLS := 64
-const KIT_SLOTS := 12
+const KIT_SLOTS := 14   # 0.3.0: + 2 slots of crest bursts (look/sea_spray.gdshader)
 const SPUME_PATH := "res://assets/sea/T_OO_Spume.png"
 var amount := 1.0                # the tank's Spray.x (SprayAmount): the share of slots in use
 var sprite_size := 1.0           # the tank's Spray.z (SpriteSize)

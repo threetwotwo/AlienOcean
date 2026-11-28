@@ -1,5 +1,5 @@
 #version 450
-// Sea foam step 0.2.0 (water surface thread, 28 Nov 2026): the Unreal open-water tank's whitecaps, one step
+// Sea foam step 0.3.0 (0.3.0, water artifacts thread: the fade from SeaSpectrum.foam_life, so storm foam covers the sea as Monahan measured) (water surface thread, 28 Nov 2026): the Unreal open-water tank's whitecaps, one step
 // (openocean_tank v374 FOAM_HLSL with FOAM_SIM_V320, FOAM_DETILE v340, the v326 deep fold, the v330 seed and v331 spread,
 // the v345 storm streaks and longer storm fade, the v336 windrows and bilinear carry).
 // 0.2.0: 0.1.0 left out the carry's velocity with the foam fluid and read the old foam at one texel, so it never blurred
@@ -30,7 +30,7 @@ layout(set = 0, binding = 4, std140) uniform Foam {
 const float N = 1024.0;
 const float BRK_ON = 0.6, BRK_REFR = 3.0, BRK_CAP = 6.0;    // v330
 const float SPREAD_ON = 0.2, SPREAD_V = 3.0;                // v330
-const float SK_T = 2.0, SK_A = 0.8;                         // v345: storm fade x (1 + SK_T), crosswind pull m/s
+const float SK_T = 0.0, SK_A = 0.8;                         // v345: storm fade x (1 + SK_T) (0: the fade K.z is SeaSpectrum.foam_life, Monahan), crosswind pull m/s
 const float ROW_L = 18.0, ROW_M = 4.0;                      // v336: the windrows' spacing and meander, m
 
 vec4 tap(int c, bool d, vec2 X) {          // cascade c's disp (d false) or deriv at island X, bilinear, wrapped
@@ -103,6 +103,10 @@ void main() {
 			ffv -= pd * (skr * w * SK_A * sin(ph));
 		}
 	}
+	// 0.3.0: the lines gather the foam over its life. The tank set their pull for its lives (4 s, x 3 in a storm); foam
+	// that now lives longer (SeaSpectrum.foam_life, 18 s at force 10) would be drawn all the way into thin lanes (the
+	// radial stripes of the first try), so the pull scales to keep the tank's gathering per life
+	ffv *= min(1.0, 4.0 * (1.0 + 2.0 * F.A.z) / max(F.K.z, 0.1));
 	// v336: the old foam is read where that velocity carried it from, bilinear (the frame's drift is whole texels)
 	float pr = 0.0;
 	vec2 upv = up - ffv * dt / F.Map.z;
