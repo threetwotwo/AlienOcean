@@ -185,10 +185,10 @@ void main() {
 		vec3 g = c * BufScale / max(Exposure * exp2(Bias), 1e-30);
 		// deep and night only (28 Nov, Style choices): near things keep Godot's own colour (the key frame's warm sand); the grade
 		// comes in with distance (far, open water: its lifted blue), with the eye's depth (p5.w) and at night (wn)
+		vec4 vq = P.inv_proj * vec4(uv * 2.0 - 1.0, depth, 1.0);
+		float dist = depth <= 0.0 ? 1e9 : length(vq.xyz / vq.w);
 		if (P.p5.z < 0.0) g = buf;                       // no grade: only the teal trim below
 		else if (P.p5.z > 0.0) {
-			vec4 vq = P.inv_proj * vec4(uv * 2.0 - 1.0, depth, 1.0);
-			float dist = depth <= 0.0 ? 1e9 : length(vq.xyz / vq.w);
 			float w = max(max(P.p5.w, wn), smoothstep(0.25 * P.p5.z, P.p5.z, dist));
 			g = mix(buf, g, w);
 		}
@@ -198,6 +198,14 @@ void main() {
 			float k = sat((min(g.g, g.b) - g.r) / max(max(g.g, g.b), 1e-12));
 			float dgr = P.DG.w * k * g.g;
 			g.g -= dgr; g.b += 0.5 * dgr;
+		}
+		// deep darks lift (28 Nov, look thread): Godot's AgX toe crushes the open water's deep blue toward black (abyss looking
+		// down: half the old curve's lifted blue, the look Gary picked). Under water, far water only (15-60 m: open water, the
+		// abyss, never the near floor), the darks below middle grey are lifted by up to p6.y stops (mode 3 has no bloom).
+		if (P.p6.y > 0.0 && P.SunT.w > 0.5) {
+			float ye = dot(g, LUMA) * Exposure * exp2(Bias) / max(BufScale, 1e-30);   // exposed: 0.18 = middle grey
+			float dk = 1.0 - smoothstep(0.03, 0.18, ye);
+			g *= exp2(P.p6.y * dk * smoothstep(15.0, 60.0, dist));
 		}
 		imageStore(color_out, px, vec4(g, 1.0)); return;
 	}
