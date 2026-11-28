@@ -39,6 +39,19 @@ def md(runs, budget):
             L.append(f"| {s['name']} | {s['fps']:.0f} | {s['mean_ms']:.1f} | {s['p95_ms']:.1f} | {s['worst_ms']:.0f} | "
                      f"{s['triangles']/1e6:.2f} M | {s['draw_calls']} | {wf:.2f}{' VOID' if wf > WHITE_FLAG else ''} | {over} |")
         L.append("")
+        prof = [s for s in r["stations"] if s.get("gpu_passes")]
+        if prof:
+            # per-pass GPU ms (Vulkan run with --gpu-profile): one column per station, rows = Godot's render steps + our marks
+            names = []
+            for s in prof:
+                for k, v in s["gpu_passes"].items():
+                    if k not in names and (v >= 0.1 or k == "_total"): names.append(k)
+            names.sort(key=lambda k: -max(s["gpu_passes"].get(k, 0.0) for s in prof))
+            L += [f"## GPU ms per render step at {label(r)} (Godot timestamps; _total = the whole GPU frame)", "",
+                  "| step | " + " | ".join(s["name"] for s in prof) + " |", "|---|" + "---|" * len(prof)]
+            for k in names:
+                L.append(f"| {k} | " + " | ".join(f"{s['gpu_passes'].get(k, 0.0):.2f}" for s in prof) + " |")
+            L.append("")
         if r["toggles"]:
             L += [f"## What each switch costs at {label(r)} (ms saved when it is off; + = it costs that much)", "",
                   "| station | switch | default | frame ms with | frame ms without | cost ms |", "|---|---|---|---|---|---|"]

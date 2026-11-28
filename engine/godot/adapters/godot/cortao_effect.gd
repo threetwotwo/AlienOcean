@@ -60,6 +60,7 @@ var captured_shape_n: Image       # the prepass's shape normal (n * 0.5 + 0.5, v
 var gpu_ms := 0.0                 # the three passes' GPU time, last frame read back (RD timestamps; 0 until measured)
 
 var rd: RenderingDevice
+static var GPU_MARKS := "--gpu-profile" in OS.get_cmdline_args()   # GPU timestamp marks only while Godot captures them
 var sh_pre: RID
 var sh_main: RID
 var sh_filt: RID
@@ -291,6 +292,7 @@ static func _u(type: int, binding: int, ids: Array) -> RDUniform:
 
 func _render_callback(_type: int, render_data: RenderData) -> void:
 	if not ok: return
+	if GPU_MARKS: rd.capture_timestamp("AO CORTAO")   # its own row in the perf runner's per-pass GPU table (--gpu-profile)
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD
 	var rsd := render_data.get_render_scene_data()
 	if rsb == null or rsd == null: return
