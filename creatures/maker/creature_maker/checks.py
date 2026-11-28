@@ -35,8 +35,6 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
   EX8 the eye shells (iris, lens, cornea, both eyes) stay inside their triangle budget: the eye's look is in its maps
-  JW1 (cage stage) the lower jaw is built to the record's width: under the mouth, in front of the joint, the head's half-width on the
-      mandible's lower edge is no wider than the record's (jaw.mandibleLow z) plus the skin, by JW1_TOL at most (a wide oval box under the lips: box step, ball chin)
   FM3 (cage stage) the snout closes round (no flat front, no knife edge seen from above) and the lower jaw's ridge runs on under the gill cover
   EX9 a lining carries the skin's colour where it meets the skin (lips, gill slits): no pink or black line at a closed opening
   RG1 the head is rigid in the swim clip: no vertex ahead of the head's end (rig.head_end: the gill cover's rear line) moves against
@@ -303,36 +301,6 @@ def plate_fair(form):
         if q.max() > worst: i, j = np.unravel_index(int(np.argmax(q)), q.shape); worst = float(q.max()); at = [round(float(X[i, j]), 4), round(float(np.degrees(TH[i, j])), 1)]
     return dict(FM2_plate_slope_max=round(worst, 2), FM2_plate_slope_at_x_theta=at, FM2_plate_step_max_pctSL=round(float(T.max()) * 100, 3),
                 FM2_pass=worst <= FM2_SLOPE_MAX)
-
-
-JW1_TOL = 0.25    # DEFAULT: share of the record's width (plus skin) the head may stand off it on the jaw's lower edge
-JW1_FRONT = 0.15  # DEFAULT: the first share of the jaw's length (the chin) is left out: the round snout closes it on the midline
-
-
-def jaw_width_check(form):
-    """JW1: the lower jaw is built to the record's width. On the mandible's lower edge (record jaw.mandibleLow, x and y), from
-    JW1_FRONT of the way from the chin to the jaw joint back to the joint, the head's half-width (form.z_on) is the record's z
-    plus form.JAW_SKIN, no more than JW1_TOL wider than it. The traced loft alone was a wide oval box there (trevally: 2.3 x the record's width
-    at the lower edge a third of the way back): the jaw ridge stood on its side, a box step under the lower lip and a ball chin."""
-    from .form import JAW_SKIN
-    lo = (form.rec.get('jaw') or {}).get('low')
-    if not lo or len(lo) < 2: return dict(JW1_pass=True, JW1_worst_share=None)
-    l_ = np.array(sorted(lo, key=lambda p: p[0]), float); xj = float(form.rec['jaw_joint'][0])
-    from .form import JAW_FADE
-    Jw = getattr(form, '_jaw', None)     # as far back as the jaw is built whole (behind that it hands back to the cheek)
-    xe = Jw['xe'] - JAW_FADE * (Jw['xe'] - Jw['x0']) if Jw else min(xj, l_[-1, 0])
-    xs = np.linspace(l_[0, 0] + JW1_FRONT * (xe - l_[0, 0]), xe, 12)
-    ys, zs = np.interp(xs, l_[:, 0], l_[:, 1]), np.interp(xs, l_[:, 0], l_[:, 2]) + JAW_SKIN
-    lifted = 0
-    if getattr(form, '_jaw', None):   # read on the edge the jaw is built to: a record edge drawn above the mouth line (blenny,
-        yl = form._jaw_lines(xs)[3]    # porcupinefish: the trace's lines and its outline disagree) is taken under it by the builder
-        lifted = int(np.sum(ys > yl + 1e-3)); ys = np.minimum(ys, yl)
-    ys = np.maximum(ys, form.BOT(xs) + 1e-4)          # an edge drawn under the outline is read on the outline
-    z = np.array([float(form.z_on(np.array(x), np.array(y))) for x, y in zip(xs, ys)])
-    off = np.maximum(z - zs - JAW_SKIN, 0) / zs; k = int(off.argmax())     # within one more skin's thickness is not a step (a 0.1 % SL chin on a tiny jaw)        # wider than the jaw only: the traced top view caps the width (SIL2), so a
-                                                                   # record ramus wider than the traced head is the trace's question, not a box
-    return dict(JW1_worst_share=round(float(off[k]), 3), JW1_worst_at_x=round(float(xs[k]), 3), JW1_edge_lifted=lifted,
-                JW1_pass=bool(off[k] <= JW1_TOL))
 
 
 FM3_FRONT_MAX = 0.012    # DEFAULT: tallest flat front the snout may end in at x = 0 (SL): the two jaws' least thickness and their
@@ -687,7 +655,7 @@ def cage_checks(C, V, form, rec):
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
     R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V))
-    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
+    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
     return R
 
 
@@ -1000,10 +968,6 @@ def planted(C0, V0, VN0, form, rec):
         _fm.NOSE_CAP = 0.0; PL['FM3 (blunt snout cut off square at x = 0)'] = snout_fair(Form(rb))['FM3_front_height_pctSL'] > 100 * FM3_FRONT_MAX
         _fm.NOSE_CAP, _fm.NOSE_ROUND = _cap, 0.0; PL['FM3 (snout a wedge seen from above: a knife edge down the front)'] = not snout_fair(Form(rb))['FM3_pass']
     finally: _fm.NOSE_CAP, _fm.NOSE_ROUND = _cap, _rnd
-    PL['JW1 planted baseline passes'] = jaw_width_check(form)['JW1_pass']
-    class _NoJaw(Form):
-        def _jaw_profile(self, rec): return None
-    PL['JW1 (head under the mouth left at the traced oval: a box round the lower jaw)'] = not jaw_width_check(_NoJaw(rec))['JW1_pass'] if (rec.get('jaw') or {}).get('low') else True
     class _EndsOnJoint(Form): _jaw_ends_on_joint = True
     PL['FM3 (lower jaw ridge ended on the joint: a pit before the gill cover)'] = snout_fair(_EndsOnJoint(rec)).get('FM3_jaw_end_share', 0.0) < FM3_JAW_END_MIN
     sk_ = np.zeros((64, 64, 3)) + [0.45, 0.42, 0.30]

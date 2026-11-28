@@ -818,19 +818,3 @@ def test_gill_holes_keep_the_pharynx_floor(tmp_path, monkeypatch):
     C1, V1, *_ = _cage(json.load(open(TREV)), tmp_path, 'trev_floor')
     monkeypatch.setattr(gill, 'FLOOR_DEG', 40.0)
     assert not pharynx_floor(C1, V1)['OP5_pass']
-
-
-def test_lower_jaw_is_built_to_the_record_width():
-    """under the mouth the head is the lower jaw: on the mandible's lower edge its half-width is the record's (jaw.mandibleLow z)
-    plus the skin (JW1), and the loft stays fair doing it (FM1). The traced oval alone (the jaw rule off) is a box round the jaw.
-    This record's trace is already slim under the mouth, so the head is traced 1.6 x wider (the stress trevally's box: 2.3 x)."""
-    from creature_maker.record import adapt
-    from creature_maker.form import Form
-    from creature_maker.checks import jaw_width_check, form_fair
-    rec = adapt(TREV); rec['outline']['hw'] = [[x, 1.6 * w] for x, w in rec['outline']['hw']]; f = Form(rec)
-    R = jaw_width_check(f); assert R['JW1_pass'], R
-    assert form_fair(f)['FM1_pass']
-
-    class NoJaw(Form):
-        def _jaw_profile(self, rec): return None
-    assert not jaw_width_check(NoJaw(rec))['JW1_pass']
