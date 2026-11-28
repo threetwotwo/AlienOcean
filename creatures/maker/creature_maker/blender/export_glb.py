@@ -62,7 +62,13 @@ _fb = np.asarray(_PI.open(os.path.join(OUT, 'fin_base.png')).convert('RGBA'), fl
 _fa = _fb[..., 3] > 0.5
 FIN_RGB = [round(float(c), 4) for c in (_fb[..., :3][_fa].mean(0) if _fa.any() else _fb[..., :3].reshape(-1, 3).mean(0))]
 MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[round(FIN_BACKLIGHT * c, 4) for c in FIN_RGB], cull='disabled',
-                                               rule='thin membrane: backlight = share x mean fin base colour (sRGB), both faces drawn'))}}
+                                               rule='thin membrane: backlight = share x mean fin base colour (sRGB), both faces drawn'))},
+         # Structure rule: inside the head the only light is what comes in by the mouth, and the lining's colour and occlusion map
+         # already carry it (blender/interior.py). An engine lights the lining with its lamps as if the head were glass (its shadow
+         # map is coarser than the mouth), so through the closed lips' gap the throat's far wall showed one flat dark or pink block
+         # per face, shaded 4-128 on a texture that is one colour there (export r14 front). The lining is lit by ambient light only.
+         'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
+                                                        rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
 
 def mesh_obj(name, verts, faces, uvs, mat, smooth=True):
     me = bpy.data.meshes.new(name); me.from_pydata([B(v) for v in verts], [], faces); me.update()
