@@ -156,7 +156,8 @@ Checks: PF1 each paired fin on its own side of the midline, PF2 its reach is the
 over (0.2 % of its area at most) and the blade past the base flat within 25 deg, PF4 where it lies on the flank it leaves
 the skin at 20 deg or less, PF5 a last ray where the rear edge stands on the root line, PF6 the tip no further off the
 root's plane than `PAIR_STAND` (unless the body pushes the blade out), PF7 a fin under the belly has no base hanging
-straight down, FN1 no median fin or tail card folded over in the
+straight down, PF8 a fin on the flank lies along the body (past its base no further off the skin under it than `PAIR_HUG`
+2 % SL: a flat blade standing off the narrowing lower flank read from below as a needle under the belly), FN1 no median fin or tail card folded over in the
 side view (1.5 % of its area at most), FN2 the tail's outer rays are its edges (each at least 0.25 of its longest ray).
 
 Cage (no Blender): P2 quad share and corners, P3 manifold, P4 skin on the form, P5 skin UV stretch, folds and overlap (no texel

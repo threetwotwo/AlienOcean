@@ -756,3 +756,16 @@ def test_fin_edge_fray_runs_whole_where_rays_crowd(monkeypatch):
     fin = dict(V=np.r_[base, tips], lens=np.linalg.norm(tips - base, axis=1))
     su = np.array([0.1, 0.9]); d = fray_depth(fin, Mb, su)
     assert d[0] < 0.1 * SOFT_FRAY and abs(d[1] / min(SOFT_FRAY, FRAY_GAP * 0.04 / 0.2) - 1) < 0.02, d      # the open margin: the gap rule
+
+
+def test_a_flank_fin_lies_along_the_body(tmp_path):
+    """export r8: a flat pectoral blade at its out angle stood 6-8 % SL off the lower flank where the body narrows to the
+    belly; seen from below the far fin's edge was a needle hanging under the belly. At rest a fin on the flank follows the
+    body, no further off the skin under it than PAIR_HUG (PF8); the old flat blade ('loose') must be caught."""
+    from creature_maker.fins import paired_sheet, PAIR_HUG
+    from creature_maker.checks import paired_fin_checks, PF_HUG_TOL
+    C, form, rec = _traced_paired(tmp_path); f = rec['fins']['pectoral']
+    sh = lambda flt: {f'pectoral_{s}': (paired_sheet(form, f, g, flt), f) for s, g in (('L', 1), ('R', -1))}
+    good, bad = paired_fin_checks(sh(None), form), paired_fin_checks(sh('loose'), form)
+    assert good['PF8_pass'] and good['PF2_pass'] and good['PF3_pass'] and good['PF1_pass'], good
+    assert bad['PF8_flank_stand_pctSL'] > 100 * PF_HUG_TOL * PAIR_HUG and not bad['PF8_pass'], (good, bad)
