@@ -45,6 +45,7 @@ func _init() -> void:
 	var attr := CameraAttributesPhysical.new(); attr.auto_exposure_enabled = false
 	attr.exposure_aperture = 22.0; attr.exposure_shutter_speed = 1.0 / (1.2 * 22.0 * 22.0); attr.exposure_sensitivity = 100.0
 	attr.exposure_multiplier = 1.0
+	WorldRoot.no_dof(attr)   # deep focus: no depth-of-field pass in the captures either
 	for k in 2:
 		var vp := SubViewport.new()
 		vp.size = Vector2i(res, res); vp.use_hdr_2d = true; vp.transparent_bg = true
