@@ -12,7 +12,8 @@
 ## Run (tools/perf_runner/run_perf.sh does all of it):
 ##   godot --path . --script res://tools/perf_runner/perf_runner.gd -- --out DIR [--stations res://...json] [--settle 1.5]
 ##         [--measure 3.0] [--toggle-measure 2.0] [--only name,name] [--no-toggles] [--fault slow] [--label NAME]
-##         [--toggles name,name] [--ab-rounds 1]
+##         [--toggles name,name] [--ab-rounds 1] [--shots N --shot-gap S]
+## --fault windowed: planted fault, the full-screen check demands twice the screen width; the runner must quit (code 4) within 10 s without measuring.
 ## --fault slow: planted fault, burns 40 ms of CPU per frame at the station "keyframe_view"; the summary must show it as the
 ## worst station (tests/run_perf_runner.sh checks it).
 extends SceneTree
@@ -28,6 +29,8 @@ var only_toggles: Array = []
 var ab_rounds := 1
 var fault := ""
 var run_label := ""
+var shot_count := 1
+var shot_gap := 0.5
 var _burn_ms := 0.0
 var lvl = null
 var results := {}
@@ -48,6 +51,8 @@ func _initialize() -> void:
 			"--only": only = Array(v.split(",")); i += 1
 			"--fault": fault = v; i += 1
 			"--label": run_label = v; i += 1
+			"--shots": shot_count = int(v); i += 1
+			"--shot-gap": shot_gap = float(v); i += 1
 			"--no-toggles": do_toggles = false
 			"--toggles": only_toggles = Array(v.split(",")); i += 1
 			"--ab-rounds": ab_rounds = maxi(1, int(v)); i += 1
@@ -80,6 +85,21 @@ func _run(main) -> void:
 	for c in main.get_children():          # hide the debug panel's HUD: it is not part of what Gary's view costs
 		if c != lvl and c is CanvasItem: c.visible = false
 		elif c != lvl and c.has_method("set_open"): c.set_open(false); _hide_canvas(c)
+	# full-screen guard (Gary 28 Nov: no small windows): unless a window was asked for, wait up to 10 s for full screen at the
+	# screen's width, else quit at once so a small window never lingers on his screen and no number is taken from it
+	var want_window := "--resolution" in OS.get_cmdline_args() or "--windowed" in OS.get_cmdline_args()
+	# planted fault "windowed": the check asks for twice the screen width, which no window can meet (macOS ignores a request
+	# to leave full screen, so a real small window can't be forced from inside)
+	var need_w: int = DisplayServer.screen_get_usable_rect().size.x * (2 if fault == "windowed" else 1)
+	if not want_window:
+		var tfs := Time.get_ticks_msec() + 10000
+		while Time.get_ticks_msec() < tfs and not (DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN and DisplayServer.window_get_size().x >= need_w):
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+			for k in 15: await process_frame
+		if not (DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN and DisplayServer.window_get_size().x >= need_w):
+			push_error("perf_runner: NOT FULL SCREEN (window %s, screen %s): quitting without measuring" % [DisplayServer.window_get_size(), DisplayServer.screen_get_size()])
+			print("PERF NOT_FULLSCREEN")
+			quit(4); return
 	RenderingServer.viewport_set_measure_render_time(root.get_viewport_rid(), true)
 	_size0 = root.size
 	var f := FileAccess.open(stations_path, FileAccess.READ)
@@ -209,6 +229,12 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 		var th := img.duplicate() as Image           # small JPEG for the phone page (report.html embeds these)
 		th.resize(640, int(640.0 * img.get_height() / img.get_width()), Image.INTERPOLATE_BILINEAR)
 		th.save_jpg(out.path_join(st.name + "_thumb.jpg"), 0.8)
+		for k in range(1, shot_count):            # --shots N: more frames of the same view, --shot-gap s apart (flicker checks)
+			var tg := Time.get_ticks_usec() + int(shot_gap * 1e6)
+			while Time.get_ticks_usec() < tg:
+				_aim(cam, st); await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(out.path_join("%s_f%d.png" % [st.name, k + 1]))
 		r.image = _image_numbers(img)
 	return r
 

@@ -29,12 +29,15 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
   EX8 the eye shells (iris, lens, cornea, both eyes) stay inside their triangle budget: the eye's look is in its maps
+  FM3 (cage stage) the snout closes round (no flat front, no knife edge seen from above) and the lower jaw's ridge runs on under the gill cover
   EX9 a lining carries the skin's colour where it meets the skin (lips, gill slits): no pink or black line at a closed opening
   RG1 the head is rigid in the swim clip: no vertex ahead of the head's end (rig.head_end: the gill cover's rear line) moves against
       the head bone (linear blend skinning through every key); the bend starts behind the gill covers
   RG2 every paired fin has a chain of 2+ bones along its blade that carries its edge, and the tip trails its rigid place in the swim clip
   RG3 the caudal fin has a root bone and two lobe bones that carry its edge, and the lobes trail the peduncle
       (RG rows are measured here from the cage, numpy, when the record has a gait and node is installed; the exports write the same rows)
+  EX11 the mouth's lining is lit with the mouth open: occlusion falls off into the throat, no flat floor, no dither
+  EX10 the wall of the mouth is mucosa: gill red stays in the gill passages (no red streak on the floor of an open mouth)
   EX7 LOD chain by the Unreal-era intake rule (creature_meter K2 + export round trip X4): each level 2.5-6 x fewer triangles, switch distances stated
 """
 import json, os, sys, math, copy, hashlib, subprocess
@@ -294,6 +297,43 @@ def plate_fair(form):
                 FM2_pass=worst <= FM2_SLOPE_MAX)
 
 
+FM3_FRONT_MAX = 0.012    # DEFAULT: tallest flat front the snout may end in at x = 0 (SL): the two jaws' least thickness and their
+                         # round (form.JAW_MIN + JAW_K each) and a fifth. The trevally's traced front, cut off square, was 4.8 % SL
+FM3_NOSE_SHARE = 0.5     # DEFAULT: least radius of the snout's tip seen from above, as a share of the traced front's half-height (or of
+                         # the widest round the top view's knots leave room for)
+FM3_NOSE_X = 0.002       # DEFAULT: where that radius is read (SL): one cell of the dense form behind the tip
+FM3_JAW_END_MIN = 0.5    # DEFAULT: least share of the lower jaw ridge still standing at the jaw joint, of its height half a ridge-width in front
+
+
+def snout_fair(form):
+    """FM3: the snout closes and the lower jaw's ridge runs on under the cover. (a) The loft's front at x = 0 is no taller
+    than FM3_FRONT_MAX: a traced blunt snout cut off square there is a flat front with a corner over and under the lips.
+    (b) Seen from above the tip is round: the circle through the tip and the half-width FM3_NOSE_X behind it has at least
+    FM3_NOSE_SHARE of the radius the record asks for (half the traced front's height, or what the top view's knots leave
+    room for); a wedge there is a knife edge down the front of the head. (c) At the jaw joint the mandible ridge still
+    stands at FM3_JAW_END_MIN of its height half a ridge-width in front of it: ended on the joint it leaves a pit between
+    jaw and gill cover."""
+    from .form import pch, HW_MIN
+    O = form.O; h0 = 0.5 * float(pch(O['top'])(0.0) - pch(O['bot'])(0.0)); k = np.array(O['hw'], float); k = k[k[:, 0] > 1e-6]
+    want = max(min(h0, float(np.min((k[:, 1] ** 2 + k[:, 0] ** 2) / (2 * k[:, 0])))), 0.0)
+    front = float(form.TOP(0.0) - form.BOT(0.0)); w = float(form.HW(FM3_NOSE_X)); rad = (w * w + FM3_NOSE_X ** 2) / (2 * FM3_NOSE_X)
+    R = dict(FM3_front_height_pctSL=round(100 * front, 3), FM3_nose_radius_pctSL=round(100 * rad, 3), FM3_nose_radius_wanted_pctSL=round(100 * want, 3))
+    ok = front <= FM3_FRONT_MAX and (want <= 2 * HW_MIN or rad >= FM3_NOSE_SHARE * want)
+    md = [p for p in getattr(form, 'PLATES', []) if p['name'] == 'mandible']
+    if md:
+        # the ridge half a ridge-width in front of the joint against the ridge at the joint, each at its highest round the
+        # underside (a jaw whose two lines close on each other toward the joint has little ridge at either place)
+        xj = float(form.rec['jaw_joint'][0]); th = np.linspace(np.pi / 2, np.pi - 0.01, 240); k_ = 1 + [p['name'] for p in form.PLATES].index('mandible')
+        def top(x):
+            T, ids, _ = form.plates(form.loft_point(np.full(len(th), x), th)); m = ids == k_
+            return (float(T[m].max()), float(th[m][np.argmax(T[m])])) if m.any() else (0.0, None)
+        before, th0 = top(max(xj - 0.5 * md[0]['ridge'], md[0]['poly'][:, 0].min()))
+        if th0 is not None and before > 1e-5:
+            end = float(form.plates(form.loft_point(np.full(len(th), xj), th))[0][np.abs(th - th0) < 0.15].max())
+            R['FM3_jaw_end_share'] = round(end / before, 2); ok = ok and end >= FM3_JAW_END_MIN * before
+    R['FM3_pass'] = bool(ok); return R
+
+
 EX9_DIFF_MAX = 0.06     # DEFAULT: most a lining's texel at a rim may differ from the skin's texel at the same vertex (linear RGB, 95th percentile)
 
 
@@ -315,6 +355,55 @@ def rim_colour(C, body_lin, int_lin, margin=0.02):
     if not len(d): return dict(EX9_rim_vertices=0, EX9_pass=False)
     return dict(EX9_rim_vertices=len(d), EX9_rim_colour_diff_p95=round(float(np.percentile(d, 95)), 3), EX9_rim_colour_diff_max=round(float(d.max()), 3),
                 EX9_pass=float(np.percentile(d, 95)) <= EX9_DIFF_MAX)
+
+
+EX10_RG_MAX = 1.7      # DEFAULT: most a cavity wall texel's red may stand over its green (linear). The stand-in mucosa reads 1.48
+                       # (blender/interior.py MUCOSA), skin near 1.1, gill-filament red 8.4: a wall texel one part in ten gill red reads 1.75
+
+
+def cavity_wall_colour(C, int_lin, margin=0.02):
+    """EX10: the wall of the mouth is mucosa; gill red stays in the gill passages. The interior map is read inside every
+    cavity face (its centre and each corner drawn a third of the way in), at its place in the interior island as
+    blender/interior.py lays it out. Image: linear RGB, row 0 at the top."""
+    inner = [t in INNER_TAGS for t in C['ftag']]
+    U = np.array([uv for f, i, u in zip(C['faces'], inner, C['uv']) if i for uv in u])
+    if not len(U): return dict(EX10_pass=False)
+    lo, hi = U.min(0), U.max(0); H, W = int_lin.shape[:2]; rg = []
+    for t, uv in zip(C['ftag'], C['uv']):
+        if t != 'cavity': continue
+        q = np.array(uv, float); c = q.mean(0)
+        for p in [c] + [c + (k - c) * (2 / 3) for k in q]:
+            u_, v_ = margin + (1 - 2 * margin) * (p - lo) / (hi - lo)
+            px = int_lin[int(np.clip((1 - v_) * H, 0, H - 1)), int(np.clip(u_ * W, 0, W - 1)), :3]; rg.append(px[0] / max(px[1], 1e-3))
+    if not rg: return dict(EX10_pass=False)
+    rg = np.array(rg)
+    return dict(EX10_cavity_red_over_green_max=round(float(rg.max()), 3), EX10_cavity_red_texels=int((rg > EX10_RG_MAX).sum()), EX10_pass=float(rg.max()) <= EX10_RG_MAX)
+
+
+EX11_FLOOR = 0.2            # DEFAULT: an occlusion texel under this is at the floor (blender/interior.py clips at 0.15)
+EX11_LIT_MIN = 0.12         # DEFAULT: least share of the mouth's wall behind the lip faces that the open mouth lights above the floor. Baked
+                            # with the lips shut that wall is all floor but its first row
+EX11_SPECK_MAX = 0.008      # DEFAULT: most of the interior island that may stand 0.25 or more off the median of its 5 x 5 texels: the dither of
+                            # a bake where one ray in many gets out
+
+
+def lining_light(C, int_ao, margin=0.02):
+    """EX11: the mouth's lining is lit as it is seen, with the mouth open: its occlusion falls off into the throat, it is not
+    one flat floor value, and it has no dither. int_ao: R of interior_orm.png (row 0 at the top), 0..1."""
+    from scipy.ndimage import median_filter
+    inner = [t in INNER_TAGS for t in C['ftag']]
+    U = np.array([uv for f, i, u in zip(C['faces'], inner, C['uv']) if i for uv in u])
+    if not len(U): return dict(EX11_pass=False)
+    lo, hi = U.min(0), U.max(0); H, W = int_ao.shape[:2]; v = []
+    rim = set(v_ for f, i in zip(C['faces'], inner) if i for v_ in f) & set(v_ for f, i in zip(C['faces'], inner) if not i for v_ in f)
+    for t, uv, f in zip(C['ftag'], C['uv'], C['faces']):
+        if t != 'cavity' or rim & set(f): continue        # behind the lip's own faces: those are lit as the skin they are
+        q = np.array(uv, float); c = q.mean(0)
+        for p in [c] + [c + (k - c) * (2 / 3) for k in q]:
+            u_, v_ = margin + (1 - 2 * margin) * (p - lo) / (hi - lo); v.append(int_ao[int(np.clip((1 - v_) * H, 0, H - 1)), int(np.clip(u_ * W, 0, W - 1))])
+    if not v: return dict(EX11_pass=False)
+    lit = float((np.array(v) > EX11_FLOOR).mean()); speck = float((np.abs(int_ao - median_filter(int_ao, 5)) >= 0.25).mean())
+    return dict(EX11_cavity_lit_share=round(lit, 3), EX11_speck_share=round(speck, 4), EX11_pass=lit >= EX11_LIT_MIN and speck <= EX11_SPECK_MAX)
 
 
 def _lin(path):
@@ -348,6 +437,27 @@ def fin_fold_check(C):
     return dict(FN1_folded_area_share=round(worst, 4), FN1_worst_fin=at, FN1_pass=worst <= FN_TURNED_MAX)
 
 
+FN_OUTER_MIN = 0.25     # DEFAULT: the tail's two outer rays are at least this share of its longest ray (forked 0.9, truncate 0.9, round
+                        # 0.6-0.8, drawn to a point 0.3). With every ray ended somewhere on the outline, lobe edges included, the outer
+                        # rays had no length (0.00-0.12 on the 27 traced tails): the rays ran into the lobes' leading edges, cells
+                        # folded behind them and the lobe tips were cut off (export r7, trevally)
+PF_LAST_MIN = 0.1       # DEFAULT: where a paired fin's rear edge stands on its root line, its last ray is at least this share of its
+                        # longest (it had no length: every ray ended on the rear edge, down to the root, and fanned out of the corner)
+PF_STAND_TOL = 1.15     # DEFAULT: a paired fin's tip may stand off its root line's plane by fins.PAIR_STAND and this much over
+PF_HUG_TOL = 1.25      # DEFAULT: a flank fin's blade stands off the skin under it by at most fins.PAIR_HUG and this much over (a
+                        # flat blade standing off a narrowing flank: seen from below, a needle under the belly)
+PF_HANG_MAX = 0.7       # DEFAULT: under the belly a fin's base cells lie within this share of its out angle of the blade's plane (a base
+                        # that hangs straight down before the blade turns out is off by the whole angle)
+
+
+def fin_ray_check(C):
+    """FN2: the tail's outer rays are its upper and lower edges (each at least FN_OUTER_MIN of its longest ray)."""
+    f = C['fins'].get('caudal')
+    if f is None: return {}
+    nc = f['F'][0][3] - f['F'][0][0]; G = np.asarray(f['V'], float).reshape(-1, nc, 3); L = np.linalg.norm(np.diff(G, axis=0), axis=-1).sum(0)
+    sh = round(float(min(L[0], L[-1]) / (L.max() + 1e-15)), 3); return dict(FN2_outer_ray_share=sh, FN2_pass=sh >= FN_OUTER_MIN)
+
+
 def paired_sheets(C, rec):
     """the traced paired fins as built, {fin name: (rows + 1, columns, 3)}; the builder's fin record goes with each."""
     from .fins import EDGE_RAYS
@@ -364,8 +474,9 @@ def paired_fin_checks(sheets, form):
     """PF1 each paired fin stays on its own side of the midline (the pair never meets or crosses). PF2 its reach is the
     traced outline's (true size, not the side view stretched by its out angle). PF3 the sheet is not turned over (at most PF_TURNED_MAX
     of its area, a corner sliver) and its blade is flat (no cup). PF4 where it lies over the body it leaves the skin along the skin (no slab, no wedge)."""
-    from .fins import PAIR_BASE
-    R = {}; side, size, flat, turned, root = [], [], [], 0.0, []
+    from .fins import PAIR_BASE, PAIR_STAND, PAIR_GAP, PAIR_CLEAR, PAIR_HUG, EDGE_FINE, EDGE_FAIR_TOL, resample, side_ray
+    blade_pts = lambda dist, f: dist >= 1.25 * f.get('base_w', PAIR_BASE) * dist.max()
+    R = {}; side, size, flat, turned, root = [], [], [], 0.0, []; last, stand, hang, hug = [], [], [], []
     for name, (V, f) in sheets.items():
         sg = 1 if name.endswith('_L') else -1; side.append(float((sg * V[..., 2]).min()))
         E, B = np.asarray(f['edge'], float), np.asarray(f['base_line'], float)
@@ -380,6 +491,22 @@ def paired_fin_checks(sheets, form):
         blade = (dc >= 1.25 * f.get('base_w', PAIR_BASE) * dist.max()) & (a > 1e-9); nb, ab = n[blade], a[blade]
         mb = (nb * ab[..., None]).sum(0); mb /= np.linalg.norm(mb) + 1e-15
         flat.append(float(np.degrees(np.arccos(np.clip(nb @ mb, -1, 1))).max()) if blade.any() else 0.0)
+        # PF5: the last ray, where the traced rear edge stands on the root line
+        Lc = np.linalg.norm(np.diff(V, axis=0), axis=-1).sum(0); O = resample(E, EDGE_FINE)[::-1]
+        if side_ray(O, B[0] - B[-1]) > 0 and np.linalg.norm(O[0] - B[-1]) < EDGE_FAIR_TOL: last.append(float(Lc[-1] / (Lc.max() + 1e-15)))
+        # PF6: how far the sheet stands off the plane of its root line; a blade that lies against the body was pushed out by it
+        clear = float(form.sd_body(V[blade_pts(dist, f)]).min()) if blade_pts(dist, f).any() else 1.0
+        stand.append((float((sg * Q[..., 2]).max()), clear))
+        # PF7: a fin hung under the belly (its root line on the midline side of PAIR_GAP x 2) has turned out at its root: the
+        # cells of its base lie near the blade's plane (PF_HANG_MAX of the out angle), no curtain hanging straight down first
+        if np.abs(V[0, :, 2]).max() < 2.5 * PAIR_GAP and blade.any():
+            base_c = (~blade) & (a > 1e-9); base_c[0] = False
+            if base_c.any(): hang.append((float(np.degrees(np.arccos(np.clip(n[base_c] @ mb, -1, 1))).max()), PF_HANG_MAX * float(f['out'])))
+        # PF8: a fin on the flank (root line off the midline) lies along the skin under it: no blade point further off it than
+        # PAIR_HUG (off the side outline, the skin is the outline's edge)
+        if np.abs(V[0, :, 2]).max() >= 2.5 * PAIR_GAP and blade_pts(dist, f).any():
+            Pb = V[blade_pts(dist, f)]; xb = np.clip(Pb[:, 0], 1e-6, form.XEND - 1e-6); yb = np.clip(Pb[:, 1], form.BOT(xb) + 1e-4, form.TOP(xb) - 1e-4)
+            hug.append(float((sg * Pb[:, 2] - np.abs(form.z_on(xb, yb))).max()))
         # the second row of cells (the first dives under the skin to the root row) against the skin under it
         P = 0.5 * (V[1] + V[2]); P = 0.5 * (P[1:] + P[:-1]); x, y = np.clip(P[:, 0], 1e-4, form.XEND - 1e-4), P[:, 1]; e_ = 1e-4
         on = (y > form.BOT(x) + 2 * e_) & (y < form.TOP(x) - 2 * e_) & (np.abs(form.z_on(x, y)) > 0.01)
@@ -393,6 +520,11 @@ def paired_fin_checks(sheets, form):
     R['PF2_reach_over_trace'] = [round(min(size), 3), round(max(size), 3)]; R['PF2_pass'] = all(abs(v - 1) <= PF_SIZE_TOL for v in size)
     R['PF3_turned_area_share'] = round(turned, 4); R['PF3_blade_bend_deg'] = round(max(flat), 1); R['PF3_pass'] = turned <= PF_TURNED_MAX and max(flat) <= PF_FLAT_MAX
     R['PF4_root_to_skin_deg'] = round(max(root), 1) if root else None; R['PF4_pass'] = not root or max(root) <= PF_ROOT_MAX
+    R['PF5_last_ray_share'] = round(min(last), 3) if last else None; R['PF5_pass'] = not last or min(last) >= PF_LAST_MIN
+    over = [s_ for s_, cl in stand if s_ > PF_STAND_TOL * PAIR_STAND and cl > 3 * PAIR_CLEAR]
+    R['PF6_tip_stand_pctSL'] = round(max(s_ for s_, _ in stand) * 100, 2); R['PF6_pass'] = not over
+    R['PF7_under_root_bend_deg'] = round(max(h_ for h_, _ in hang), 1) if hang else None; R['PF7_pass'] = all(h_ <= m_ for h_, m_ in hang)
+    R['PF8_flank_stand_pctSL'] = round(max(hug) * 100, 2) if hug else None; R['PF8_pass'] = not hug or max(hug) <= PF_HUG_TOL * PAIR_HUG
     return R
 
 
@@ -454,7 +586,7 @@ def cage_checks(C, V, form, rec):
     by, dmax = folds(C, V)
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
-    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C))
+    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
     return R
 
 
@@ -567,6 +699,9 @@ def export_checks(out, st):
     R.update(ex_checks(out, st))
     bp, ip, cp = (os.path.join(out, n) for n in ('body_base.png', 'interior_base.png', 'cage.json'))
     if all(os.path.exists(p_) for p_ in (bp, ip, cp)): R.update(rim_colour(json.load(open(cp)), _lin(bp), _lin(ip)))
+    if all(os.path.exists(p_) for p_ in (ip, cp)): R.update(cavity_wall_colour(json.load(open(cp)), _lin(ip)))
+    op = os.path.join(out, 'interior_orm.png')
+    if all(os.path.exists(p_) for p_ in (op, cp)): R.update(lining_light(json.load(open(cp)), np.asarray(Image.open(op).convert('RGB'), float)[..., 0] / 255))
     return R
 
 
@@ -613,9 +748,16 @@ def planted_fins(C0, form, rec):
     fk = next(k for k in C0['fins'] if not k.startswith(('pectoral', 'pelvic'))); f_ = C0['fins'][fk]; fv = np.array(f_['V'], float); nc = f_['F'][0][3] - f_['F'][0][0]
     rows_ = fv.reshape(-1, nc, 3).copy(); rows_[[1, 2]] = rows_[[2, 1]]        # two rows of a median fin laid over each other
     PL['FN1 (two rows of a fin card swapped: the card folded over itself)'] = not fin_fold_check(dict(fins={fk: dict(f_, V=rows_.reshape(-1, 3))}))['FN1_pass']
+    import copy, tempfile
+    from .fins import build_fins
+    from .form import Form
+    if (rec['fins'].get('caudal') or {}).get('edge') is not None:
+        r1 = copy.deepcopy(rec); r1['fins']['fault'] = 'allmargin'
+        with tempfile.TemporaryDirectory() as td: f1 = build_fins(copy.copy(form), r1, td)
+        PL['FN2 (every ray of the tail ended somewhere on its outline, lobe edges included: no outer rays)'] = not fin_ray_check(dict(fins=f1))['FN2_pass']
     sh = paired_sheets(C0, rec)
     if sh:
-        from .fins import paired_sheet
+        from .fins import paired_sheet, PAIR_STAND, PAIR_HUG
         fault = lambda kind, only=None: {n: (paired_sheet(form, f, 1 if n.endswith('_L') else -1, kind) if only is None or n.startswith(only) else v, f) for n, (v, f) in sh.items()}
         PL['PF planted baseline passes'] = all(v for k, v in paired_fin_checks(sh, form).items() if k.endswith('_pass'))
         old = paired_fin_checks(fault('project'), form)
@@ -623,6 +765,15 @@ def planted_fins(C0, form, rec):
         PL['PF3 (rows relaxed between root and outline, lifted by distance from the root: turned or cupped)'] = not old['PF3_pass']
         n0 = next(iter(sh)); v0, f0 = sh[n0]; v1 = v0.copy(); v1[..., 2] -= (1 if n0.endswith('_L') else -1) * (np.abs(v0[..., 2]).min() + 0.01)
         PL['PF1 (one fin moved 1 % SL across the midline)'] = not paired_fin_checks({**sh, n0: (v1, f0)}, form)['PF1_pass']
+        base_ = paired_fin_checks(sh, form)
+        if base_['PF5_last_ray_share'] is not None: PL['PF5 (no last ray: every ray ended on the rear edge down to the root)'] = not paired_fin_checks(fault('nolast'), form)['PF5_pass']
+        if max(f['out'] for _, f in sh.values()) >= 20 and base_['PF6_tip_stand_pctSL'] < 100 * PF_STAND_TOL * PAIR_STAND:
+            wing = paired_fin_checks(fault('wing'), form)
+            if wing['PF6_tip_stand_pctSL'] > 100 * PF_STAND_TOL * PAIR_STAND: PL['PF6 (the record out angle on a long fin: the tip stands far off the body, a needle from below)'] = not wing['PF6_pass']
+        if base_.get('PF8_flank_stand_pctSL') is not None and base_['PF8_pass']:
+            loose = paired_fin_checks(fault('loose'), form)
+            if loose['PF8_flank_stand_pctSL'] > 100 * PF_HUG_TOL * PAIR_HUG: PL['PF8 (a flat blade standing off a narrowing flank: a needle under the belly)'] = not loose['PF8_pass']
+        if base_['PF7_under_root_bend_deg'] is not None: PL['PF7 (a fin under the belly turned out over its base: a curtain hanging from the belly)'] = not paired_fin_checks(fault('curtain'), form)['PF7_pass']
         if paired_fin_checks(sh, form)['PF4_root_to_skin_deg'] is not None and max(f['out'] for _, f in sh.values()) >= PF_ROOT_MAX + 10:
             PL['PF4 (the whole turn on the root line: a slab on the flank)'] = not paired_fin_checks(fault('hard'), form)['PF4_pass']
     return PL
@@ -719,9 +870,27 @@ def planted(C0, V0, VN0, form, rec):
     f3 = Form(rec)
     for p_ in f3.PLATES: p_['buried'] = [l[:max(2, len(l) // 2)] for l in p_['buried']]      # half of each buried outline has no fade: a wall there
     PL['FM2 (a stretch of outline left out of the fade)'] = plate_fair(f3)['FM2_plate_slope_max'] > FM2_SLOPE_MAX
+    # FM3: the same record with a blunt traced front (2 % SL over and under the mouth tip at x = 0, the top view starting at a point), with and without the rules
+    from . import form as _fm
+    rb = copy.deepcopy(rec); tip_ = min(rb['mouth']['line'], key=lambda q: q[0])[1]
+    rb['outline']['top'][0][1] = max(rb['outline']['top'][0][1], tip_ + 0.02); rb['outline']['bot'][0][1] = min(rb['outline']['bot'][0][1], tip_ - 0.02); rb['outline']['hw'][0][1] = 0.0
+    PL['FM3 planted baseline passes'] = snout_fair(Form(rb))['FM3_pass'] and snout_fair(form)['FM3_pass']
+    _cap, _rnd = _fm.NOSE_CAP, _fm.NOSE_ROUND
+    try:
+        _fm.NOSE_CAP = 0.0; PL['FM3 (blunt snout cut off square at x = 0)'] = snout_fair(Form(rb))['FM3_front_height_pctSL'] > 100 * FM3_FRONT_MAX
+        _fm.NOSE_CAP, _fm.NOSE_ROUND = _cap, 0.0; PL['FM3 (snout a wedge seen from above: a knife edge down the front)'] = not snout_fair(Form(rb))['FM3_pass']
+    finally: _fm.NOSE_CAP, _fm.NOSE_ROUND = _cap, _rnd
+    class _EndsOnJoint(Form): _jaw_ends_on_joint = True
+    PL['FM3 (lower jaw ridge ended on the joint: a pit before the gill cover)'] = snout_fair(_EndsOnJoint(rec)).get('FM3_jaw_end_share', 0.0) < FM3_JAW_END_MIN
     sk_ = np.zeros((64, 64, 3)) + [0.45, 0.42, 0.30]
     PL['EX9 planted baseline passes'] = rim_colour(C0, sk_, sk_.copy())['EX9_pass']
     PL['EX9 (lining mucosa pink right from the rim)'] = not rim_colour(C0, sk_, np.zeros((64, 64, 3)) + [0.62, 0.42, 0.40])['EX9_pass']
+    PL['EX10 planted baseline passes'] = cavity_wall_colour(C0, np.zeros((64, 64, 3)) + [0.62, 0.42, 0.40])['EX10_pass']
+    PL['EX10 (gill red on the wall of the mouth)'] = not cavity_wall_colour(C0, np.zeros((64, 64, 3)) + [0.52, 0.235, 0.225])['EX10_pass']
+    _ao = np.tile(np.linspace(1.0, 0.15, 64), (64, 1)); _rs = np.random.RandomState(3)
+    PL['EX11 planted baseline passes'] = lining_light(C0, _ao)['EX11_pass']
+    PL['EX11 (lining lit with the mouth shut: all floor)'] = not lining_light(C0, np.full((64, 64), 0.15))['EX11_pass']
+    PL['EX11 (dither in the lining occlusion)'] = not lining_light(C0, np.where(_rs.rand(64, 64) < 0.05, 0.15, _ao))['EX11_pass']
     PL['P6 naked trunk (no relief in the height map) may bake flat'] = p6(n2, np.ones((64, 64), bool), Hn)['P6_pass']
     PL['P6 (scaled trunk baked flat)'] = not p6(n2, np.ones((64, 64), bool), Hs)['P6_pass']
     PL['P6 (flat normal map on naked skin all over)'] = not p6(flat, np.ones((64, 64), bool), np.zeros((64, 64)))['P6_pass']
