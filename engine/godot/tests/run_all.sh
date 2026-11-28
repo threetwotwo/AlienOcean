@@ -92,5 +92,7 @@ tail -1 "$OUT/grass_jitter.txt"
 tail -1 "$OUT/grass_jitter_fault.txt" | cut -c1-60
 echo "== Blockout kit + blockout stress scene (30/60/120 Hz)"
 OUT="$OUT" bash tests/run_blockout.sh || rc=1
+echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
+GODOT= bash tests/run_quit.sh || rc=1
 echo "== result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc
