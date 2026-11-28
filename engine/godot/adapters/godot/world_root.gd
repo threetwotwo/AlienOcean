@@ -81,6 +81,7 @@ var bloom_style := "glare"
 ## Tone curve (Gary 14:40Z, 28 Nov, Style choices page "Medium"): "godot" = Godot's built-in AgX with a tight, subtle soft glow
 ## (SOFT_GLOW: halo only on true highlights, no veil, clarity kept), the game default. "unreal" = the ported Unreal AgX pass
 ## (look/agx_post.glsl) with the key frame glare above, the default until then; kept as a setting (AO_TONEMAP=unreal, test level "agx").
+static var pre_grade := OS.get_environment("AO_PRE_GRADE") == "1"   # the ported grade ahead of Godot's curve (set_agx)
 static var tonemap := OS.get_environment("AO_TONEMAP") if OS.get_environment("AO_TONEMAP") != "" else "godot"
 ## the picked Medium values (look thread renders 28 Nov, key frame shot 09: L* p2/p50/p98 35.6/60.7/87.7, detail 4.46 vs v7c 4.41).
 ## Glow levels 2-3 only (level 5, Godot's default wide level, veiled the whole frame), screen blend, about half the old 0.3.
@@ -243,8 +244,11 @@ func set_ao(mode: String) -> void:
 func set_agx(on: bool) -> void:
 	## on: the Unreal AgX tonemapper (look/agx_post.glsl) replaces Godot's; LINEAR leaves only the sRGB encoding and
 	## Godot's glow is off (its glow would land after our tone curve); our bloom (WorldRoot.bloom) runs inside the AgX pass.
-	## off (the game default since Gary's pick, 28 Nov 14:40Z): Godot's built-in AgX with SOFT_GLOW.
-	agx_fx.enabled = on
+	## off (the game default since Gary's pick, 28 Nov 14:40Z): Godot's built-in AgX with SOFT_GLOW. With pre_grade the ported
+	## pass runs in grade-only mode (3) ahead of it: depth gain (the open water's lifted blue), white balance and the night look
+	## (grey-blue night sky) hold, but the key frame's sand turns cooler. Off until Gary picks (Style choices page).
+	agx_fx.enabled = on or pre_grade
+	agx_fx.mode = 0 if on else 3
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_AGX
 	env.glow_enabled = not on
 	if on:
@@ -252,16 +256,19 @@ func set_agx(on: bool) -> void:
 	else:
 		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
 
+func ported_curve() -> bool:
+	return agx_fx.enabled and agx_fx.mode == 0
+
 func set_glow(on: bool) -> void:
 	## the highlight halo on or off, whichever tone curve runs (test level "bloom")
-	if agx_fx.enabled:
+	if ported_curve():
 		if on: set_bloom_style(bloom_style)
 		else: bloom = 0.0
 	else:
 		env.glow_enabled = on
 
 func glow_on() -> bool:
-	return bloom > 0.0 if agx_fx.enabled else env.glow_enabled
+	return bloom > 0.0 if ported_curve() else env.glow_enabled
 
 func attach_camera(cam: Camera3D) -> void:
 	## physical exposure on the camera, plus the water between the eye and every pixel (look/underwater_view)
