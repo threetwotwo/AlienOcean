@@ -102,6 +102,10 @@ SKIN_OVER = 0.0003      # DEFAULT: the skin's outer face is taken this far outsi
                         # spare: without it the lip loops of narrow mouths cross their own lining (8 traced fish: rest crossings
                         # 147 -> 200; moorish idol 34 -> 80, blenny 113 -> 119, pufferfish 0 -> 1). It stays, as a stated number,
                         # until the mouth's own clearances carry it (mouth round 3)
+PLATE_MANDIBLE = 0.0    # DEFAULT: the lower-jaw ridge plate's step, a share of the cover's step (it was 0.6). The rami's shape is the form's
+                        # convex jaw shell (jaw_round, JW1/JW2); a round ridge laid over it doubled the ramus: a band under the closed
+                        # mouth, and between its upper flank, the maxilla and the preopercle the bare cheek lay 0.22 % SL lower (a basin
+                        # read as a pouch under the jaw, export r12-r13; 0.03 % SL without the ridge)
 PLATE_TUCK = 0.5        # DEFAULT: where a plate runs on under another's free margin (the gill cover under the preopercle) it keeps this
                         # share of the upper plate's step at that margin and runs out one bevel under it: the margin reads as the upper
                         # bone's step down onto the lower one. Faded to nothing on the margin itself, the skin behind it fell to the
@@ -357,7 +361,7 @@ class Form:
         if xj > dn[-1][0] + 1e-4: dn = dn + [[xj, yj, max(on(xj, yj), dn[-1][2])]]          # the ramus ends at the jaw joint
         if not lo: lo = [[p[0], 0, 0.5 * p[2] * k / (len(dn) - 1)] for k, p in enumerate(dn)]
         lo = sorted(lo, key=lambda p: p[0]); d_, l_ = np.array(dn, float), np.array(lo, float)
-        if len(dn) >= 2 and dn[-1][0] - dn[0][0] > 0.01:
+        if PLATE_MANDIBLE > 0 and len(dn) >= 2 and dn[-1][0] - dn[0][0] > 0.01:
             # the ramus keeps under the lips (two lip thicknesses below the mouth line), or the first loops round the mouth cross
             lip = lambda x: np.interp(x, self.ml[:, 0], self.ml[:, 1] - 0.006, right=1e9)
             xs = np.linspace(d_[0, 0], d_[-1, 0], 16); up = np.c_[xs, self.th_side(xs, np.minimum(np.interp(xs, d_[:, 0], d_[:, 1]), lip(xs)))]
@@ -372,7 +376,7 @@ class Form:
                 xo = np.minimum(xs[-1] + ridge * np.array([0.5, 1.0]), self.XEND); yo = min(float(d_[-1, 1]), float(lip(xs[-1])))
                 up = np.r_[up, np.c_[xo, self.th_side(xo, np.full(2, yo))]]
                 low = np.r_[low, np.c_[xo, np.maximum(self.th_below(xo, np.full(2, l_[-1, 2])), up[-2:, 1])]]
-            plate('mandible', step * 0.6, [], [(0, np.r_[up, low[::-1], up[:1]])], 'lower jaw rami: record jaw.dentary + jaw.mandibleLow (to the jaw joint, running out one ridge-width behind it), a round ridge between the two lines',
+            plate('mandible', step * PLATE_MANDIBLE, [], [(0, np.r_[up, low[::-1], up[:1]])], 'lower jaw rami: record jaw.dentary + jaw.mandibleLow (to the jaw joint, running out one ridge-width behind it), a round ridge between the two lines',
                   ridge=ridge)
         return out
 

@@ -1125,7 +1125,8 @@ def planted(C0, V0, VN0, form, rec):
         up_ = [v for v in r0[0][1:n_ // 4]]; V[up_, 2] += np.sign(V[up_, 2]) * 0.004
         PL['MO1 (upper lip standing out over the lower: blocks along the closed slit)'] = not lip_meet(C0, V)['MO1_pass']
     class _EndsOnJoint(Form): _jaw_ends_on_joint = True
-    PL['FM3 (lower jaw ridge ended on the joint: a pit before the gill cover)'] = snout_fair(_EndsOnJoint(rec)).get('FM3_jaw_end_share', 0.0) < FM3_JAW_END_MIN
+    has_md = any(p['name'] == 'mandible' for p in getattr(form, 'PLATES', []))     # (no ridge plate: the jaw is the form's shell, nothing to end)
+    PL['FM3 (lower jaw ridge ended on the joint: a pit before the gill cover)'] = snout_fair(_EndsOnJoint(rec)).get('FM3_jaw_end_share', 0.0) < FM3_JAW_END_MIN if has_md else True
     sk_ = np.zeros((64, 64, 3)) + [0.45, 0.42, 0.30]
     PL['EX9 planted baseline passes'] = rim_colour(C0, sk_, sk_.copy())['EX9_pass']
     PL['EX9 (lining mucosa pink right from the rim)'] = not rim_colour(C0, sk_, np.zeros((64, 64, 3)) + [0.62, 0.42, 0.40])['EX9_pass']

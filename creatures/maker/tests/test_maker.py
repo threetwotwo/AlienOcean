@@ -174,7 +174,7 @@ def test_ventral_vs_from_the_record():
     rec = adapt(REC); form = Form(rec)
     assert {'jaw.dentary', 'jaw.mandibleLow'} <= set(rec['defaults_used'])          # the proof record has no jaw bones: listed
     names = [p['name'] for p in form.PLATES]; cover = form.PLATES[names.index('gill cover')]
-    assert 'mandible' in names and len(cover['free']) == 2 and form.vedge['za'] < form.vedge['zc']     # one cover: its free margin is the rear edge, then the V
+    assert 'mandible' not in names and len(cover['free']) == 2 and form.vedge['za'] < form.vedge['zc']     # one cover: its free margin is the rear edge, then the V; the rami are the jaw shell (no ridge plate)
     e = form.vedge; xm = 0.5 * (e['xa'] + e['xc']); te = float(form.vedge_th(xm)[0]); ths = te + np.linspace(-0.5, 0.5, 2001)
     S = form.loft_point(np.full(len(ths), xm), ths); arc = np.linalg.norm(S - form.loft_point(np.array([xm]), np.array([te])), axis=1)
     k_in, k_out = (int(np.argmax(np.where(m, -np.abs(arc - cover['bevel']), -9))) for m in (ths > te, ths < te))      # one bevel width either side of the edge, on the skin
@@ -342,15 +342,17 @@ def test_swelling_round_the_eye_stands_highest_at_the_rim(monkeypatch):
     assert F.ORBIT['rim_off_plane_R'] == F0.ORBIT['rim_off_plane_R'] and F.ORBIT['aim_up_deg'] == F0.ORBIT['aim_up_deg']   # the rim and the aim stay
 
 
-def test_lower_jaw_plate_has_no_ledge():
-    """the plates drawn from below (lower-jaw rami, branchiostegal membrane) end in chamfers. Cut off square in the side
-    view, the mandible's upper limit was a ledge along the lower jaw whose face leaned over the skin: a flat shelf with a
-    jagged edge in the engine, backward texels in the bake. Nowhere on the lower jaw may the form's normal face away from
-    the bare body's."""
+def test_lower_jaw_has_no_ledge_and_the_cheek_no_basin():
+    """the lower jaw is the form's convex shell, with no plate laid over it. (a) Nowhere on the lower jaw may the form's normal
+    face away from the bare body's (a ledge: a flat shelf with a jagged edge in the engine, backward texels in the bake).
+    (b) The plates round the cheek (maxilla, preopercle, gill cover) leave no basin on the bare skin between them: a ridge
+    plate over the rami left the cheek 0.22 % SL below its neighbours, read as a pouch under the jaw (export r12-r13)."""
+    from scipy import ndimage as nd
     from creature_maker.record import adapt
     from creature_maker.form import Form
-    form = Form(adapt(REC)); k = [p['name'] for p in form.PLATES].index('mandible'); poly = form.PLATES[k]['poly']; n = 140
-    X, T = np.meshgrid(np.linspace(poly[:, 0].min(), poly[:, 0].max(), n), np.linspace(np.pi * 0.5, np.pi, n)); X, T = X.ravel(), T.ravel()
+    rec = adapt(REC); form = Form(rec); n = 140; xj = float(rec['jaw_joint'][0])
+    assert 'mandible' not in [p['name'] for p in form.PLATES]
+    X, T = np.meshgrid(np.linspace(0.005, xj, n), np.linspace(np.pi * 0.6, np.pi, n)); X, T = X.ravel(), T.ravel()
     top, bot = form.TOP(X), form.BOT(X); D = np.stack([np.zeros_like(X), np.cos(T), np.sin(T)], 1); O = np.stack([X, (top + bot) / 2, np.zeros_like(X)], 1)
     lo, hi = np.zeros(len(X)), 1.5 * np.maximum(form.HW(X), (top - bot) / 2) + 0.02; f = lambda P: form.sd_full(P, cleft=False)
     for _ in range(30):                                                                # the form's surface along each ray from the axis
@@ -358,8 +360,12 @@ def test_lower_jaw_plate_has_no_ledge():
     P = O + D * hi[:, None]; e = 2e-4
     g = lambda fn: np.stack([fn(P + e * np.eye(3)[i]) - fn(P - e * np.eye(3)[i]) for i in range(3)], 1)
     a, b = g(f), g(form.sd_body); c = (a * b).sum(1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1) + 1e-15)
-    jaw = form.plates(P)[1] == k + 1
-    assert jaw.sum() > 50 and c[jaw].min() > 0, (int(jaw.sum()), float(c[jaw].min()))
+    assert c.min() > 0, float(c.min())
+    xs = np.linspace(0.0, 0.25, 250); ths = np.linspace(0.3, np.pi, 200); XX, TH = np.meshgrid(xs, ths)
+    Tk = form.plates(form.loft_point(XX.ravel(), TH.ravel()))[0].reshape(XX.shape)
+    yy, xx = np.mgrid[-20:21, -20:21]; basin = np.maximum(nd.grey_closing(Tk, footprint=(yy / 20) ** 2 + (xx / 20) ** 2 <= 1, mode='constant', cval=0) - Tk, 0)
+    cheek = (XX < xj) & (TH > 1.9) & (TH < 2.9)
+    assert basin[cheek].max() < 0.001, float(basin[cheek].max())
 
 
 def test_plates_shape_the_skin_as_one_surface():
@@ -418,14 +424,14 @@ def test_snout_closes_round_and_the_jaw_ridge_runs_on_under_the_cover():
     assert R['FM3_pass'] and R['FM3_front_height_pctSL'] < 1.0 and R['FM3_nose_radius_pctSL'] > 0.5 * R['FM3_nose_radius_wanted_pctSL'] > 0.2, R
     xs = np.linspace(0, 0.05, 200); assert (np.diff(F.TOP(xs) - F.BOT(xs))[:40] > 0).all()        # the front opens evenly from the tip: no corner
     assert abs(float(F._TOP0(F.NOSE_L * 1.01)) - float(fm.pch(rec['outline']['top'])(F.NOSE_L * 1.01))) < 1e-9      # behind the round the outline is the record's
-    assert R['FM3_jaw_end_share'] > 0.6, R
+    assert 'FM3_jaw_end_share' not in R or R['FM3_jaw_end_share'] > 0.6, R          # (no ridge plate on the rami: nothing to end)
     cap, rnd = fm.NOSE_CAP, fm.NOSE_ROUND
     try:
         fm.NOSE_CAP = 0.0; bad = checks.snout_fair(fm.Form(rec)); assert not bad['FM3_pass'] and bad['FM3_front_height_pctSL'] > 4.0, bad
         fm.NOSE_CAP, fm.NOSE_ROUND = cap, 0.0; bad = checks.snout_fair(fm.Form(rec)); assert not bad['FM3_pass'] and bad['FM3_nose_radius_pctSL'] < 0.5 * bad['FM3_nose_radius_wanted_pctSL'], bad
     finally: fm.NOSE_CAP, fm.NOSE_ROUND = cap, rnd
     class EndsOnJoint(fm.Form): _jaw_ends_on_joint = True
-    bad = checks.snout_fair(EndsOnJoint(rec)); assert not bad['FM3_pass'] and bad['FM3_jaw_end_share'] < checks.FM3_JAW_END_MIN, bad
+    if fm.PLATE_MANDIBLE > 0: bad = checks.snout_fair(EndsOnJoint(rec)); assert not bad['FM3_pass'] and bad['FM3_jaw_end_share'] < checks.FM3_JAW_END_MIN, bad
     # a snout drawn to a point is left alone
     rp = adapt(REC); rp['outline']['top'][0][1] = tip + 1e-5; rp['outline']['bot'][0][1] = tip - 1e-5; Fp = fm.Form(rp)
     assert Fp.NOSE_L < 1e-4 and abs(float(Fp._TOP0(0.001)) - float(fm.pch(rp['outline']['top'])(0.001))) < 1e-12
