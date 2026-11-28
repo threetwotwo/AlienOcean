@@ -22,7 +22,7 @@ for p in ${PROFILES:-fullscreen}; do
     fullscreen) flags=(--fullscreen) ;;
     *) flags=(--windowed --resolution "$p") ;;
   esac
-  [ -n "${DRIVER:-}" ] && flags+=(--rendering-driver "$DRIVER" --gpu-profile)
+  [ -n "${DRIVER:-}" ] && { flags+=(--rendering-driver "$DRIVER" --gpu-profile); export AO_GPU_MARKS=1; }
   mkdir -p "$OUT/$p"
   "$G" --path . ${flags[@]+"${flags[@]}"} --script res://tools/perf_runner/perf_runner.gd -- --out "$OUT/$p" --label "$p" $([ "$p" != fullscreen ] && echo --windowed) "$@" > "$OUT/$p/godot.log" 2>&1
   echo "== $p: exit $?"; grep -E "^(PERF|TOGGLE)" "$OUT/$p/godot.log" | cut -c1-150

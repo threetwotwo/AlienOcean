@@ -43,6 +43,18 @@ uniform float sky_oc_beam = 1.0;        // the share of the clear sky's direct b
 uniform float under_k = 0.0;            // 1 = the eye is under water
 uniform vec3 under_down = vec3(0.0);    // nits, the upper hemisphere (Ek(z_ref) / pi)
 uniform vec3 under_up = vec3(0.0);      // nits, the lower hemisphere (Eu(z_ref) / pi)
+// (perf thread, 28 Nov) The radiance cubemap is rebuilt only when this material changes, not every frame: Godot re-renders and
+// re-filters a sky that reads the built-in time on every frame (servers/rendering/renderer_rd/environment/sky.cpp: uses_time ->
+// dirty), yet only the stars move with time and they are never drawn into the cubemap (!AT_CUBEMAP_PASS). So the stars' clock
+// is the global sky_time (WorldRoot sets it each frame; a global's change does not dirty the sky), and WorldRoot.apply() bumps
+// sky_rev whenever the light changes, which marks the cubemap for a rebuild even where only global values moved.
+// The same for the eye: Godot's built-in camera position also rebuilds the cubemap every frame the camera moves (uses_position),
+// so the drawn sky reads the global sky_eye (the main camera, WorldRoot, every frame) and the cubemap pass reads cube_eye, a
+// material value WorldRoot moves only when the eye has gone a few metres or changed height (setting it rebuilds the cubemap).
+global uniform float sky_time;
+global uniform vec3 sky_eye;
+uniform vec3 cube_eye = vec3(0.0);
+uniform float sky_rev = 0.0;
 
 const vec3 EXT = vec3(0.0862, 0.1665, 0.2961);
 #include "water_physics.gdshaderinc"   // water_y and the water's optics (the far sea below the horizon); before sky_stars
@@ -113,6 +125,7 @@ vec4 moon(vec3 v, vec3 c, float deg, float real_deg, float albedo, float kelvin,
 	return vec4(col * exp(-EXT * airmass(max(c.y, 0.0))), soft);
 }
 void sky() {
+	vec3 eye_p = AT_CUBEMAP_PASS ? cube_eye : sky_eye;   // the camera (see sky_eye above)
 	vec3 v = EYEDIR;
 	// 0.9.x (horizon line thread, 28 Nov): the sky above the horizon is worked out for EVERY pixel, before the branch on
 	// v.y. It takes screen derivatives (the sun disc's edge, the stars, the planet, the moons' edges); inside the branch,
@@ -147,7 +160,8 @@ void sky() {
 	// B is nearer (18 km) than A (20 km): it covers A
 	col = mix(col, air + ma.rgb * sky_oc_beam, ma.a * (1.0 - mb.a));   // the air in front of a moon still glows
 	col = mix(col, air + mb.rgb * sky_oc_beam, mb.a);
-	if (!AT_CUBEMAP_PASS) col += sky_oc_beam * stars(v, POSITION, TIME, s, normalize(moon_a_dir), normalize(moon_b_dir));
+	if (!AT_CUBEMAP_PASS) col += sky_oc_beam * stars(v, eye_p, sky_time, s, normalize(moon_a_dir), normalize(moon_b_dir));
+	col += vec3(sky_rev * 0.0);   // keeps sky_rev a live uniform, so setting it marks the cubemap dirty
 	if (AT_CUBEMAP_PASS && under_k > 0.5) { COLOR = v.y >= 0.0 ? under_down : under_up; }
 	else if (v.y < 0.0) {     // 28 Nov: was -0.02, so the dome's own below-horizon light showed as a dark line between the drawn sea (to 400 m) and the sky
 		// the far sea, past the camera's far plane (seen from height it is a wide band under the horizon: it read flat grey
@@ -162,9 +176,9 @@ void sky() {
 			// lagoon that goes on (no reef) a dark line sat between the drawn sea and the sky (Gary 28 Nov playtest "still a
 			// slight seaming happening in the horizon")
 			vec3 far_c = sea_deep_nits;
-			float ch = POSITION.y - water_y;
+			float ch = eye_p.y - water_y;
 			if (ch > 0.0) {
-				vec2 xz = POSITION.xz + v.xz * (ch / max(-v.y, 1e-4));
+				vec2 xz = eye_p.xz + v.xz * (ch / max(-v.y, 1e-4));
 				float H = sea_bathy_depth(xz);
 				vec3 Tg = refract(v, vec3(0.0, 1.0, 0.0), 1.0 / 1.333);
 				float Lb = min(min(H, 60.0) / max(-Tg.y, 0.05), 400.0);

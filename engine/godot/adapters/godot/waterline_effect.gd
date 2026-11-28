@@ -13,7 +13,7 @@ var water_y := 0.0                      # the still level (WorldRoot)
 var enabled_line := true
 
 var rd: RenderingDevice
-static var GPU_MARKS := "--gpu-profile" in OS.get_cmdline_args()   # GPU timestamp marks only while Godot captures them
+static var GPU_MARKS := OS.get_environment("AO_GPU_MARKS") == "1"   # GPU timestamp marks for the per-pass table (run_perf.sh DRIVER=vulkan sets it)
 var shader: RID
 var pipeline: RID
 var copy_shader: RID

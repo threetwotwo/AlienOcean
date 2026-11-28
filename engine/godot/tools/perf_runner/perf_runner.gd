@@ -266,9 +266,9 @@ static func _add_passes(rd: RenderingDevice, acc: Dictionary) -> void:
 	for i in n - 1:
 		var nm := rd.get_captured_timestamp_name(i)
 		if nm.begins_with("<") or nm.begins_with(">"): continue
-		var dt := float(rd.get_captured_timestamp_gpu_time(i + 1) - rd.get_captured_timestamp_gpu_time(i)) / 1000.0
+		var dt := float(rd.get_captured_timestamp_gpu_time(i + 1) - rd.get_captured_timestamp_gpu_time(i)) / 1e6   # Godot's GPU timestamps are in ns (its own profile print divides by 1e6)
 		acc[nm] = acc.get(nm, 0.0) + dt
-	acc["_total"] = acc.get("_total", 0.0) + float(rd.get_captured_timestamp_gpu_time(n - 1) - rd.get_captured_timestamp_gpu_time(0)) / 1000.0
+	acc["_total"] = acc.get("_total", 0.0) + float(rd.get_captured_timestamp_gpu_time(n - 1) - rd.get_captured_timestamp_gpu_time(0)) / 1e6
 
 ## The station's teleport: "tp" = one of the level's own teleports, or "pos" = [x, metres below the surface, z] (Godot x z),
 ## added to the level's teleport list once so the move goes through TestLevel.teleport like every other.

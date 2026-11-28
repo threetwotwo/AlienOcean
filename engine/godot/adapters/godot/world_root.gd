@@ -255,9 +255,22 @@ func attach_camera(cam: Camera3D) -> void:
 
 var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
 var _eye_wave := 0.0
+var _sky_rev := 0
+var _sky_time := 0.0
+var _cube_eye := Vector3(1e9, 1e9, 1e9)
 
 func _process(_dt: float) -> void:
 	if waterline_fx: waterline_fx.water_y = water.level
+	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
+	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
+	var vc := get_viewport().get_camera_3d() if get_viewport() else null
+	if vc:
+		var e := vc.global_position
+		RenderingServer.global_shader_parameter_set(&"sky_eye", e)
+		# the cubemap's own eye: moved (and so the cubemap rebuilt) only after 8 m of travel or 0.3 m of height; it only shapes the
+		# far sea under the horizon, which changes slowly with the eye
+		if Vector2(e.x - _cube_eye.x, e.z - _cube_eye.z).length() > 8.0 or absf(e.y - _cube_eye.y) > 0.3:
+			_cube_eye = e; sky_mat.set_shader_parameter("cube_eye", e)
 	## Skip the underwater view's full-screen pass where no pixel can be under the water (perf thread, 28 Nov, Gary: "cut pixels
 	## that do not need to be drawn"). The shader passes every pixel through unchanged when the eye is above the wave AND more
 	## than 2 Hs + 1 m over the still level (its per-pixel waterline band, look/underwater_view near_line), so hiding the quad
@@ -437,6 +450,7 @@ func apply(cam_y: float) -> Dictionary:
 	if env.sdfgi_enabled and last.has("ev100") and absf(ev - float(last.ev100)) > SDFGI_RESET_STOPS:
 		env.sdfgi_enabled = false; _gi_reset = 2
 		if not RenderingServer.frame_post_draw.is_connected(_gi_reset_tick): RenderingServer.frame_post_draw.connect(_gi_reset_tick)
+	_sky_rev += 1; sky_mat.set_shader_parameter("sky_rev", float(_sky_rev % 1000))   # the light changed: rebuild the sky's cubemap (look/sky.gdshader sky_time)
 	last = {"key": key, "elev": body.elev, "total_lux": st.total, "sky_lux": st.skylux, "beam_h": beam_h,
 		"ev100": ev, "bias": bias, "under": under, "night_w": nw, "overcast": st.overcast, "beam_k": st.oc_beam_k, "oc_zenith": oc_zenith}
 	return last
@@ -475,7 +489,7 @@ static func declare_globals() -> void:
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
-		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
+		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
 		# stress-shot switch (look/hot_probe.gdshaderinc): paint pixels over this many exposed units (or non-finite) in their shader's tag colour; 0 = off
