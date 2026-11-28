@@ -115,6 +115,12 @@ def setup(body, body_m, C, out, idx, skip, res=512, V=None, open_co=None):
     t = tissue(C, len(me.vertices)); col = (1 - t)[:, None] * np.array(MUCOSA) + t[:, None] * np.array(GILL_RED)
     plant = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') == 'lining_pink_at_rim'      # tests only: the fault back, to show EX9 catches it
     rw, rcol, rim = rim_blend(C, np.asarray(V, float), out) if V is not None and not plant else (np.ones(len(col)), col, [])
+    # Structure rule: round the mouth the lining turns from the lip's skin to mucosa at the same depth all the way round (one band
+    # per ring of the cavity). Measured along the lining's edges the depth zigzags from column to column, so the skin-to-mucosa
+    # edge did too, and through the closed lips' gap it showed as broken pale, pink and dark specks along the mouth (export
+    # r9-r11). Each mouth ring takes its mean share.
+    if not plant and V is not None:
+        for r in C['openings']['cavity_rows']: rw[r] = rw[r].mean()
     col = rw[:, None] * col + (1 - rw)[:, None] * rcol
     # Structure rule: the mouth's wall is mucosa all over; gill red belongs to the passage behind the hole in that wall. The
     # tissue is therefore set per face corner: a cavity face is mucosa at every corner, a passage face grades to red. Set per
