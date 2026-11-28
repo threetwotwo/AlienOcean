@@ -1079,7 +1079,7 @@ def planted(C0, V0, VN0, form, rec):
     class _NoJaw(Form):
         def _jaw_profile(self, rec): return None
     if (rec.get('jaw') or {}).get('low'):        # (on the head traced 1.6 x wider: a trace already slim under the mouth is no box to find)
-        import copy; rw = copy.deepcopy(rec); rw['outline']['hw'] = [[x_, 1.6 * w_] for x_, w_ in rw['outline']['hw']]
+        rw = copy.deepcopy(rec); rw['outline']['hw'] = [[x_, 1.6 * w_] for x_, w_ in rw['outline']['hw']]
         PL['JW1 (head under the mouth left at the traced oval: a box round the lower jaw)'] = not jaw_width_check(_NoJaw(rw))['JW1_pass']
     else: PL['JW1 (head under the mouth left at the traced oval: a box round the lower jaw)'] = True
     class _Dented(Form):      # the jaw's round turned in under the lip and out again over the lower edge (the point-by-point jaw)
