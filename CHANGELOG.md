@@ -9,7 +9,6 @@ day the milestone was reached.
   page, 28 Nov 14:40Z): glow levels 2-3 only, screen blend, threshold 2.0, intensity 0.12, exposure 0.76, contrast 1.07.
   Darks no longer lifted (key frame L* p2 35.6 vs 42.4), detail matches v7c. The ported Unreal AgX + key frame glare stays
   as a setting (AO_TONEMAP=unreal, test level "agx"). Check IQ5 in tests/test_image_quality.gd.
-  Fallback: tag fallback/look-2026-11-28 marks this look (v7c-matched key frame, FSR 1 + TAA, CORTAO, soft glow).
 - Fish schools in Godot (engine/godot/core/m31_school, adapters/godot/school_node.gd): the Nov 1 paper's numpy rules
   ("Fish Schools at Sixty", school.py "ao") ported step for step and golden-checked; per-species behaviour records
   keyed by the maker's species id; FishSchool node thinks at 30 Hz on a worker thread and draws with MultiMesh LODs;
