@@ -204,6 +204,7 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 	if secs < 0.0: secs = measure_s
 	lvl.set_sea_state(st.get("sea", "lagoon"))
 	for t in st.get("toggles", {}): lvl.set_toggle(t, bool(st.toggles[t]))   # optional per-station switches, e.g. {"sea": false}
+	lvl.game.world_root.sky_overcast = float(st.get("overcast", 0.0))   # cloud cover 0..1 (sky condition sets)
 	lvl.set_hour(float(st.get("hour", 12.0)))
 	if retp: lvl.teleport(_tp_index(st))
 	_burn_ms = 40.0 if (fault == "slow" and st.name == "keyframe_view") else 0.0
