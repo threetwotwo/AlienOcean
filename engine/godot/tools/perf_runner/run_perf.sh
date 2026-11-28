@@ -15,7 +15,7 @@ G=${GODOT:-}
 STAMP=$(date -u +%Y-%m-%dT%H-%M-%SZ)
 OUT=${OUT:-$REPO/playtest_reports/perf/$STAMP}
 mkdir -p "$OUT"
-dirs=()
+dirs=(); bad=0
 for p in ${PROFILES:-fullscreen}; do
   case $p in
     window) flags=(--windowed --resolution 960x540) ;;
@@ -27,7 +27,12 @@ for p in ${PROFILES:-fullscreen}; do
   "$G" --path . ${flags[@]+"${flags[@]}"} --script res://tools/perf_runner/perf_runner.gd -- --out "$OUT/$p" --label "$p" $([ "$p" != fullscreen ] && echo --windowed) "$@" > "$OUT/$p/godot.log" 2>&1
   echo "== $p: exit $?"; grep -E "^(PERF|TOGGLE)" "$OUT/$p/godot.log" | cut -c1-150
   if grep -q "SCRIPT ERROR" "$OUT/$p/godot.log"; then echo "SCRIPT ERRORS in $OUT/$p/godot.log"; grep -A3 "SCRIPT ERROR" "$OUT/$p/godot.log" | head -20; fi
-  [ -f "$OUT/$p/results.json" ] && dirs+=("$OUT/$p")
+  # a Metal GPU hang ("timeout waiting for fence") makes every later frame a flat ~7 ms: the whole profile is invalid
+  if grep -q "timeout waiting for fence" "$OUT/$p/godot.log"; then
+    echo "INVALID $p: GPU hang (timeout waiting for fence) in godot.log; numbers not kept"; touch "$OUT/$p/INVALID_gpu_hang"; bad=1; continue
+  fi
+  if [ -f "$OUT/$p/results.json" ]; then dirs+=("$OUT/$p"); else bad=1; fi
 done
-python3 tools/perf_runner/summarize.py "${dirs[@]}" --out "$OUT" > /dev/null && echo "summary: $OUT/summary.md  page: $OUT/report.html"
+[ ${#dirs[@]} -gt 0 ] && python3 tools/perf_runner/summarize.py "${dirs[@]}" --out "$OUT" > /dev/null && echo "summary: $OUT/summary.md  page: $OUT/report.html"
 echo "$OUT"
+exit $bad

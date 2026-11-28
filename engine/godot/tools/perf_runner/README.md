@@ -52,4 +52,6 @@ start, half way, leaving, then looking back after `--after` s and 4 s later (gra
 - Runs are full screen by default (Gary 28 Nov); `PROFILES=window` or `WxH` only when asked. Stations may carry
   `"toggles": {"sea": false}`.
 - Known: Godot 4.7 on Metal sometimes hangs the GPU ("timeout waiting for fence"); every number after it is a flat ~7 ms.
-  A run whose godot.log has that line is invalid. A second Godot open at the same time makes it likelier.
+  A run whose godot.log has that line is invalid: since 28 Nov run_perf.sh drops that profile from the summary, leaves an
+  INVALID_gpu_hang file beside it and exits 1; bisect_bench.sh marks the commit INVALID (also on the bench's own frozen-row flag).
+  A second Godot open at the same time makes it likelier. run_perf.sh now works from the repo root too (summary path).
