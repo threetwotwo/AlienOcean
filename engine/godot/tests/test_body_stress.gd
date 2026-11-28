@@ -1817,6 +1817,7 @@ func _posture_end() -> String:
 ##              less from the head bone
 const HD_EYE_PAD := 0.01
 const HD_LEAD_MIN := 0.15
+const HD_LEAD_CHEST := 0.05     # rad: the chest turning more than this in the shift's first HD_SACC_WIN: J41 not graded
 const HD_SACC_WIN := 0.10      # s: the eyes' own move (a saccade is 20-55 ms; pinned at a limit they then ride the head)
 const HD_BLINK_DUR := Vector2(0.08, 0.22)
 const HD_BLINK_GAP := Vector2(0.55, 6.3)
@@ -1912,19 +1913,23 @@ func _check_head(p: Dictionary, dt: float) -> void:
 			if la < HD_LID_OPEN_MIN: _fail("J42 lid", "lid_%s down to %.2f rad with the eye open" % [sd, la])
 		if clo >= 0.999 and la > rig.LID_CLOSED + 0.01: _fail("J42 lid", "lid_%s shut but its edge at %.2f" % [sd, la])
 	var ew: Vector3 = (-(sk.eye_l as Transform3D).basis.z - (sk.eye_r as Transform3D).basis.z).normalized()
-	# J41: the eyes lead the head
+	# J41: the eyes lead the head. FIX (Mac run_all 28 Nov, monkey seed 2003): measured in the world, the head's "turn" included
+	# her whole body turning with the camera (3.5 rad/s: half of a small shift in 0.05 s, before the neck had moved). A shift
+	# made while the chest itself swings more than HD_LEAD_CHEST in its first HD_SACC_WIN can't say who led: not graded.
+	var cfw: Vector3 = -(sk.spine_03 as Transform3D).basis.orthonormalized().z
 	var sn: int = rig.head_dbg.get("sacc_n", 0)
 	if h.sacc_n >= 0 and sn > h.sacc_n and float(rig.head_dbg.get("sacc_amp", 0.0)) > HD_LEAD_MIN:
-		h.pending.append({"t0": t, "e0": ew, "h0": hf, "emax": 0.0, "hmax": 0.0, "et": [], "ht": []})
+		h.pending.append({"t0": t, "e0": ew, "h0": hf, "c0": cfw, "cmax": 0.0, "emax": 0.0, "hmax": 0.0, "et": [], "ht": []})
 	h.sacc_n = sn
 	var keep := []
 	for q in h.pending:
 		var ea: float = (q.e0 as Vector3).angle_to(ew)
 		var ha: float = (q.h0 as Vector3).angle_to(hf)
+		if t - q.t0 <= HD_SACC_WIN: q.cmax = maxf(q.cmax, (q.c0 as Vector3).angle_to(cfw))
 		if t - q.t0 <= HD_SACC_WIN: q.et.append([t, ea]); q.emax = maxf(q.emax, ea)
 		q.ht.append([t, ha]); q.hmax = maxf(q.hmax, ha)
 		if t - q.t0 < 1.2: keep.append(q); continue
-		if q.hmax < 0.06: continue
+		if q.hmax < 0.06 or q.cmax > HD_LEAD_CHEST: continue
 		var te := INF; var th := INF
 		for r in q.et:
 			if r[1] >= 0.8 * q.emax: te = r[0]; break
