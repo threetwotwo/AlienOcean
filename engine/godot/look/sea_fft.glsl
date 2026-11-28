@@ -1,38 +1,51 @@
 #version 450
-// Sea FFT pass 0.1.0 (water surface thread): lagoonwater v98 FFT_HLSL (the tank's radix-16 Stockham pass of the
-// inverse FFT), as a Godot compute shader. Four passes make the 256 x 256 inverse FFT: radix 16 twice along x
-// (ns 1, 16), then along y. Each texel carries two complex fields (rgba), both images at once.
-layout(local_size_x = 16, local_size_y = 16, local_size_z = 1) in;
+// Sea FFT pass 0.2.0 (sea speed thread, 28 Nov; 0.1.0 water surface thread = lagoonwater v98 FFT_HLSL, two radix-16
+// Stockham passes per axis): the whole 256-point inverse FFT of one row (axis 0) or one column (axis 1) in one pass,
+// in shared memory. One workgroup per row/column per cascade layer; each of its 128 threads loads two texels, runs the
+// 8 radix-2 Stockham stages on them (natural order out, no bit reversal), and stores two. Same transform as 0.1.0:
+// out[k] = sum_n in[n] exp(+2 pi i n k / 256), unscaled. Each texel carries two complex fields (rgba), both images at
+// once. 0.1.0 read 16 texels from each image and took 16 sin/cos per output in each of its four passes; this reads
+// each texel once per axis and takes one sin/cos per butterfly per stage.
+layout(local_size_x = 128, local_size_y = 1, local_size_z = 1) in;
 layout(rgba32f, set = 0, binding = 0) uniform restrict readonly image2DArray srcA;
 layout(rgba32f, set = 0, binding = 1) uniform restrict readonly image2DArray srcB;
 layout(rgba32f, set = 0, binding = 2) uniform restrict writeonly image2DArray dstA;
 layout(rgba32f, set = 0, binding = 3) uniform restrict writeonly image2DArray dstB;
 layout(push_constant, std430) uniform Pass { int ns; int axis; int pad0; int pad1; } P;
 
+const int N = 256;
+const int H = 128;
+shared vec4 bufA[2][N];
+shared vec4 bufB[2][N];
+
 vec4 cmul2(vec4 v, float cs, float sn) {
 	return vec4(v.x * cs - v.y * sn, v.x * sn + v.y * cs, v.z * cs - v.w * sn, v.z * sn + v.w * cs);
 }
 
 void main() {
-	ivec2 o = ivec2(gl_GlobalInvocationID.xy);
-	int layer = int(gl_GlobalInvocationID.z);
-	if (o.x >= 256 || o.y >= 256) return;
-	int ns = P.ns;
+	int j = int(gl_LocalInvocationID.x);          // 0 .. 127
+	int line = int(gl_WorkGroupID.y);             // the row (axis 0) or column (axis 1)
+	int layer = int(gl_WorkGroupID.z);
 	bool ax = P.axis > 0;
-	int oi = ax ? o.y : o.x;
-	int p = oi % ns;
-	int r = (oi / ns) % 16;
-	int j = (oi / (ns * 16)) * ns + p;
-	float ang = 6.28318530718 * float(p) / float(ns * 16);
-	vec4 accA = vec4(0.0), accB = vec4(0.0);
-	for (int t = 0; t < 16; t++) {
-		int idx = j + 16 * t;
-		ivec3 s = ax ? ivec3(o.x, idx, layer) : ivec3(idx, o.y, layer);
-		float ph = float(t) * ang + 0.392699081699 * float((r * t) & 15);
-		float cs = cos(ph), sn = sin(ph);
-		accA += cmul2(imageLoad(srcA, s), cs, sn);
-		accB += cmul2(imageLoad(srcB, s), cs, sn);
+	ivec3 s0 = ax ? ivec3(line, j, layer) : ivec3(j, line, layer);
+	ivec3 s1 = ax ? ivec3(line, j + H, layer) : ivec3(j + H, line, layer);
+	bufA[0][j] = imageLoad(srcA, s0); bufA[0][j + H] = imageLoad(srcA, s1);
+	bufB[0][j] = imageLoad(srcB, s0); bufB[0][j + H] = imageLoad(srcB, s1);
+	barrier();
+	int src = 0;
+	for (int ns = 1; ns < N; ns <<= 1) {
+		int k = j & (ns - 1);                      // place within the current sub-transform
+		float ang = 6.28318530718 * float(k) / float(2 * ns);
+		float cs = cos(ang), sn = sin(ang);
+		vec4 a0 = bufA[src][j], a1 = cmul2(bufA[src][j + H], cs, sn);
+		vec4 b0 = bufB[src][j], b1 = cmul2(bufB[src][j + H], cs, sn);
+		int d = (j - k) * 2 + k;                   // (j / ns) * 2 ns + k
+		int dst = 1 - src;
+		bufA[dst][d] = a0 + a1; bufA[dst][d + ns] = a0 - a1;
+		bufB[dst][d] = b0 + b1; bufB[dst][d + ns] = b0 - b1;
+		src = dst;
+		barrier();
 	}
-	imageStore(dstA, ivec3(o, layer), accA);
-	imageStore(dstB, ivec3(o, layer), accB);
+	imageStore(dstA, s0, bufA[src][j]); imageStore(dstA, s1, bufA[src][j + H]);
+	imageStore(dstB, s0, bufB[src][j]); imageStore(dstB, s1, bufB[src][j + H]);
 }
