@@ -1,5 +1,5 @@
 #version 450
-// Waterline 0.1.0 (water surface thread, 28 Nov 2026), after the transparent pass (adapters/godot/waterline_effect.gd):
+// Waterline 0.2.0 (water surface thread, 28 Nov 2026), after the transparent pass (adapters/godot/waterline_effect.gd):
 // the Unreal tank's M_PP_OO_Waterline (WATERLINE_HLSL, openocean v374), ported. Gary 28 Nov: "under water to over water
 // transitions ... not great/responsive", "cant you check ue5 open water code?". Each pixel's point on the lens (the near
 // plane) is over or under the wave there: the FFT sea's height with its sideways push undone (three fixed-point steps
@@ -38,13 +38,34 @@ float lens_h(vec2 q, vec2 sz) {
 	return pn.y - (P.p0.x + D.z);
 }
 
+// 0.2.0 (water surface artifacts thread, 28 Nov 2026; Gary: "see if we are already doing proper culling or other methods
+// that cut pixels that do not need to be drawn"): the lens is a few cm across and the waves are metres long, so the water's
+// height over the lens is a smooth quadratic. Each 8x8 tile evaluates it on a 3x3 grid over the whole lens (9 x 27 reads,
+// shared) and every pixel interpolates (exact for a quadratic; the waves' curvature over the lens moves the line well under
+// a pixel). Was 3 x 27 reads per pixel, on every pixel, all the time she swims at the surface (~50x more).
+shared float hg[9];
+
+float quad3(float a, float b, float c, float t) {      // the quadratic through a (t 0), b (0.5), c (1)
+	return a * (2.0 * t - 1.0) * (t - 1.0) + b * 4.0 * t * (1.0 - t) + c * t * (2.0 * t - 1.0);
+}
+float lens_q(vec2 q, vec2 sz) {                        // lens_h interpolated from the tile's shared grid
+	vec2 t = (q + 0.5) / sz;
+	float r0 = quad3(hg[0], hg[1], hg[2], t.x);
+	float r1 = quad3(hg[3], hg[4], hg[5], t.x);
+	float r2 = quad3(hg[6], hg[7], hg[8], t.x);
+	return quad3(r0, r1, r2, t.y);
+}
+
 void main() {
 	vec2 sz = P.p0.zw;
+	uint li = gl_LocalInvocationIndex;
+	if (li < 9u) hg[li] = lens_h(vec2(float(li % 3u), float(li / 3u)) * 0.5 * sz - 0.5, sz);
+	barrier();
 	ivec2 px = ivec2(gl_GlobalInvocationID.xy);
 	if (px.x >= int(sz.x) || px.y >= int(sz.y)) return;
 	vec2 q = vec2(px);
-	float d = lens_h(q, sz);
-	vec2 g = vec2(lens_h(q + vec2(1.0, 0.0), sz) - d, lens_h(q + vec2(0.0, 1.0), sz) - d);
+	float d = lens_q(q, sz);
+	vec2 g = vec2(lens_q(q + vec2(1.0, 0.0), sz) - d, lens_q(q + vec2(0.0, 1.0), sz) - d);
 	float gl = length(g);
 	if (gl < 1e-7) return;
 	float dpx = d / gl;                                   // pixels from the waterline (+ = the dry side)
