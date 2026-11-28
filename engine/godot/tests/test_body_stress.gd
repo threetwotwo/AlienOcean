@@ -223,6 +223,9 @@ const TOE_IDLE := 5.0             # J64: deg of toe bend over a calm window (slo
 ## Each entry says what fails and why, as found; fix one, then delete its line.
 const KNOWN := {
 	# empty since 27 Nov round 3: B35/B36 (30 deg slope across) and B37 (stairs) pass at 30/60/120 Hz
+	# 28 Nov (test level round): the same cruise in the open pool passes; 1.2 m over the sand the right shin's wave arrives a
+	# little early in the turn (lags ..3.18, 2.90..). Open, being worked on (girl body thread).
+	"B110": "lagoon cruise: right shin wave a little early in the turn near the sand (J20)",
 }
 
 var tick := 60
@@ -424,6 +427,10 @@ func _define_cases() -> void:
 	# Mac breach test: holding ascend and forward from the 2.4 m lagoon floor skimmed 20 m through the air
 	_case("B47 lagoon: breach from the floor, ascend held", "lagoon_pool", {"start": Vector3(0, -1.4, 0), "mode": Motor.Mode.SWIM}, 12.0,
 		func(_t): var k = _pk(Vector2(0, 1)); k.thrust = 1.0; k.ascend = true; return k)
+	# (Gary's playtest 28 Nov: the test level is the 2.4 m lagoon, where she swims within a metre of the sand all the time)
+	_case("B110 lagoon: cruise and turn a metre over the sand", "lagoon_pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM}, 12.0,
+		func(tt): var k = _pk(Vector2(0, 1) if tt > 0.5 else Vector2.ZERO, 0.5 * sin(tt * 0.6), -0.05); k.thrust = 1.0 if (tt > 7.0 and tt < 9.5) else 0.0; return k,
+		{"wave": [{"name": "lagoon", "kind": "stroke", "t": [3.0, 7.0]}]})
 	_define_act_cases()
 	# breath master clock (J13 windows; see the header)
 	_case("B60 breath: long idle stand, glances on the breath", "wall", {"start": Vector3(-8, 0.05, 0)}, 40.0,
@@ -526,7 +533,7 @@ func _start_next() -> bool:
 		_film_setup()
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
-	if fault == "eyelimit": rig.head_fault = "eyelimit"     # (head upgrade) planted: eyes without their limits
+	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
 	if fault in ["reflexpop", "palm", "leak"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
@@ -538,6 +545,11 @@ func _start_next() -> bool:
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
 	warm = 2
+	_new_rec()
+	return true
+
+## a fresh record for the case in cur (also used by tests/test_level_stress.gd)
+func _new_rec() -> void:
 	prev = {}
 	rec = {"name": cur.name, "jerk": [], "jk_by": {}, "fail": [], "ticks": 0, "modes": [], "pen": {}, "stance": {}, "count": {},
 		"worst": {"bone_mm": 0.0, "span": 0.0, "elbow": 0.0, "knee": 0.0, "knee_back": 0.0, "neck": 0.0, "head_chest": 0.0,
@@ -549,7 +561,6 @@ func _start_next() -> bool:
 	rec.hit_rng = RandomNumberGenerator.new()
 	rec.hit_rng.seed = 77 + ci
 	rec.next_hit = 1.0
-	return true
 
 func _physics_process(dt: float) -> bool:
 	if ci < 0 or cur.is_empty():
@@ -669,7 +680,8 @@ func _check(p: Dictionary, dt: float) -> void:
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
-	if env.level > -999.0 and mode == "swim" and not body.motor.swimmer.shore_grounded:
+	# (test level stress: treading is not a breach; the game floats her eye 8 cm over the waterline, ActorRig tread_eye)
+	if env.level > -999.0 and mode == "swim" and not body.motor.swimmer.shore_grounded and body.motor.swimmer.surface_tread_blend < 0.5:
 		var sw_ = body.motor.swimmer
 		if sw_.pos.y > env.water_y(sw_.pos.x, sw_.pos.z, t) + 0.10: rec.air_t = rec.get("air_t", 0.0) + dt
 		else: rec.air_t = 0.0
@@ -1900,24 +1912,35 @@ func _check_head(p: Dictionary, dt: float) -> void:
 			if la < HD_LID_OPEN_MIN: _fail("J42 lid", "lid_%s down to %.2f rad with the eye open" % [sd, la])
 		if clo >= 0.999 and la > rig.LID_CLOSED + 0.01: _fail("J42 lid", "lid_%s shut but its edge at %.2f" % [sd, la])
 	var ew: Vector3 = (-(sk.eye_l as Transform3D).basis.z - (sk.eye_r as Transform3D).basis.z).normalized()
-	# J41: the eyes lead the head
+	# J41: the eyes lead the head. FIX (Mac run_all 28 Nov, monkey seed 2003): measured in the world, the head's "turn" included
+	# her whole body turning with the camera (3.5 rad/s: half of a small shift in 0.05 s, before the neck had moved), and any
+	# head motion counted, whichever way. Now: the eyes have arrived when the saccade is over; the head's turn is the head on the
+	# neck (chest frame) toward where the gaze went. Planted fault "eyelag" (0.4 s saccades) must fail it.
+	var chi: Basis = (sk.spine_03 as Transform3D).basis.orthonormalized().inverse()
+	var h_c: Vector3 = chi * hf
+	var g_c: Vector3 = chi * ew
 	var sn: int = rig.head_dbg.get("sacc_n", 0)
 	if h.sacc_n >= 0 and sn > h.sacc_n and float(rig.head_dbg.get("sacc_amp", 0.0)) > HD_LEAD_MIN:
-		h.pending.append({"t0": t, "e0": ew, "h0": hf, "emax": 0.0, "hmax": 0.0, "et": [], "ht": []})
+		h.pending.append({"t0": t, "h0": h_c, "g0": g_c, "te": INF, "dir": Vector3.ZERO, "hp": []})
 	h.sacc_n = sn
 	var keep := []
 	for q in h.pending:
-		var ea: float = (q.e0 as Vector3).angle_to(ew)
-		var ha: float = (q.h0 as Vector3).angle_to(hf)
-		if t - q.t0 <= HD_SACC_WIN: q.et.append([t, ea]); q.emax = maxf(q.emax, ea)
-		q.ht.append([t, ha]); q.hmax = maxf(q.hmax, ha)
+		# the eyes have arrived when the rig's saccade is over (the drawn eye is its fixation, inside the eye limits J40 checks):
+		# from then on the eye-in-orbit only counter-rolls against the head (the VOR), which a speed test can't tell from a slow saccade
+		if q.te == INF and not bool(rig.head_dbg.get("sacc", false)):
+			q.te = t
+			q.dir = (g_c - (q.g0 as Vector3))
+		q.hp.append([t, h_c])
 		if t - q.t0 < 1.2: keep.append(q); continue
-		if q.hmax < 0.06: continue
-		var te := INF; var th := INF
-		for r in q.et:
-			if r[1] >= 0.8 * q.emax: te = r[0]; break
-		for r in q.ht:
-			if r[1] >= 0.5 * q.hmax: th = r[0]; break
+		if q.te == INF or (q.dir as Vector3).length() < 1e-3: continue
+		var dn: Vector3 = (q.dir as Vector3).normalized()
+		var hmax := 0.0
+		for r in q.hp: hmax = maxf(hmax, ((r[1] as Vector3) - (q.h0 as Vector3)).dot(dn))
+		if hmax < 0.06: continue
+		var th := INF
+		for r in q.hp:
+			if ((r[1] as Vector3) - (q.h0 as Vector3)).dot(dn) >= 0.5 * hmax: th = r[0]; break
+		var te: float = q.te
 		h.leads += 1
 		if te <= th: h.lead_ok += 1
 		else: _fail("J41 lead", "the head made half its turn (%.2f s) before the eyes arrived (%.2f s)" % [th - q.t0, te - q.t0])

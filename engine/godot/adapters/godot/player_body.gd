@@ -27,6 +27,8 @@ var _t := 0.0
 var _dt := 1.0 / 60.0
 var _env_dict := {}
 var wq = null
+var _contacts := []     # wall normals touched last tick (_resolve)
+var _lift := 0.0        # m the standing body sits above eye - 1.24 while she stands up from a swim (_stand_feet_y)
 
 func _init() -> void:
 	SeaFloorMap.mark_mover(self)   # moves: never frozen into the sea floor map (the water drew stale copies, Gary 28 Nov)
@@ -50,9 +52,28 @@ func _stand_center() -> float:
 func _eye_off() -> float:
 	return 0.42 if swimming_shape else 1.24
 
+## Standing feet height for an eye at eye_y. ROOT (motor monkey seed 1001, after the stand-up lag of TL13): grounded from a
+## swim with the eye up to 0.8 m under standing height, the eye now rises over ~0.4 s; feet at eye - 1.24 put the standing
+## capsule into the floor (on a slope for 3+ ticks). While the rise lag lasts the feet stand on the floor and she unfolds
+## from it (grounding already checked the standing capsule fits there); with no lag this is eye - 1.24, as before.
+func _stand_feet_y(eye_y: float) -> float:
+	var s = motor.swimmer
+	var fy: float = eye_y - 1.24
+	if s.shore_grounded and not s.shore_is_airborne and s.shore_rise_lag > 0.0 and is_finite(s.shore_floor_y):
+		fy = maxf(fy, s.shore_floor_y)
+	return fy
+
+func _body_eye() -> Vector3:
+	return global_position + Vector3(0, _eye_off() - _lift, 0)
+
 func _ray_floor(x: float, z: float) -> Dictionary:
 	var s = motor.swimmer
 	var top: float = (s.pos.y - 1.24 + step_height + 0.01) if s.shore_grounded else s.pos.y
+	# FIX (test level stress TL13, the arch's shoulder): grounded from a swim onto a ledge at her chest, the eye has not risen
+	# yet, so "feet + a step" started the ray inside the ledge and found the sand 60 cm below: too deep, released, swim, the
+	# ray from the eye found the ledge again, grounded... every other tick, 10-20 cm pushes each time. Grounded, the ray also
+	# starts no lower than a step over the floor she stands on (never above the eye).
+	if s.shore_grounded and is_finite(s.shore_floor_y): top = minf(maxf(top, s.shore_floor_y + step_height + 0.01), s.pos.y)
 	if wq == null:
 		wq = WorldQuery.new(get_world_3d(), collision_mask)
 		wq.exclude.append(get_rid())
@@ -98,8 +119,9 @@ func _stand_blocked(eye: Vector3, floor_y: float) -> bool:
 func _set_swim_shape(on: bool) -> void:
 	if on == swimming_shape:
 		return
-	var eye: Vector3 = global_position + Vector3(0, _eye_off(), 0)
+	var eye: Vector3 = _body_eye()
 	swimming_shape = on
+	_lift = 0.0
 	col.shape = swim_shape if on else stand_shape
 	col.position = Vector3(0, swim_shape.radius, 0) if on else Vector3(0, _stand_center(), 0)
 	global_position = eye - Vector3(0, _eye_off(), 0)
@@ -107,30 +129,68 @@ func _set_swim_shape(on: bool) -> void:
 ## env.resolve_collisions: slide the body from where it is to the eye position the core wants.
 func _resolve(pos: Vector3, vel: Vector3, _r: float, grounded: bool) -> Dictionary:
 	_set_swim_shape(not grounded)
-	var cur_eye: Vector3 = global_position + Vector3(0, _eye_off(), 0)
+	var cur_eye: Vector3 = _body_eye()
 	var motion := pos - cur_eye
 	if grounded:
 		motion.y = 0.0                  # the core owns standing height (floor + eye); slide only across
-	var want := motion / _dt
-	velocity = want
-	move_and_slide()
-	if grounded:
-		global_position.y = pos.y - 1.24
-	# Thalassa resolveCollisions semantics: remove the velocity going into each contact, keep the rest. (Jolt's own
-	# slide velocity can redirect a push against an edge sideways at full speed: fed back, it snowballs.)
-	var out_vel := vel
+	# ROOT (stress B29 at 20 Hz: wedged in a cave mouth narrower than the swim sphere, the eye shook 5 mm every tick and
+	# the whole skeleton with it): move_and_slide re-slid each contact against the last one only, so in a wedge it spent
+	# its slides bouncing between the two walls and kept a different part of the motion each tick. The slide is done
+	# here, Quake style: every wall touched in this move is kept, and the rest of the motion is clipped against all of
+	# them at once, along their crease where two meet (a body pressed into a corner slides along it)
+	# Walls touched last tick that are still there (within 2 cm) clip the motion before it is tried: pressed against
+	# a wall, a move into it and the push back out of it alternated, a 1 mm shake every tick (B10 at 20 Hz)
+	var ns := []
+	for n0 in _contacts:
+		if test_move(global_transform, -(n0 as Vector3) * 0.02, null, safe_margin): ns.append(n0)
 	var impact := 0.0
-	for i in get_slide_collision_count():
-		var n := get_slide_collision(i).get_normal()
+	var rem := _clip(motion, ns)
+	for _i in 6:
+		# the first test runs even with no motion: its recovery pushes a body that starts inside rock out (as move_and_slide
+		# did; test level L3: teleported still into the arch, she stayed in it)
+		if rem.length() < 1e-5 and _i > 0: break
+		var kc := move_and_collide(rem, false, safe_margin, true)     # (as move_and_slide: its margin, and a push out of a contact counts)
+		if kc == null: break
+		var n := kc.get_normal()
 		if grounded:
 			n.y = 0.0
-			if n.length() < 1e-3: continue
+			if n.length() < 1e-3:
+				rem = kc.get_remainder(); rem.y = 0.0
+				continue
 			n = n.normalized()
-		var into := out_vel.dot(n)
-		if into < 0.0:
-			impact = maxf(impact, -into)
-			out_vel -= n * into
-	return {"pos": global_position + Vector3(0, _eye_off(), 0), "vel": out_vel, "impact": impact}
+		impact = maxf(impact, -vel.dot(n))
+		if not ns.any(func(m): return (m as Vector3).dot(n) > 0.999): ns.append(n)
+		rem = _clip(kc.get_remainder(), ns)
+	velocity = motion / _dt
+	_contacts = ns
+	if grounded:
+		global_position.y = _stand_feet_y(pos.y)
+		_lift = global_position.y - (pos.y - 1.24)
+	# Thalassa resolveCollisions semantics: remove the velocity going into each contact, keep the rest. (Jolt's own
+	# slide velocity can redirect a push against an edge sideways at full speed: fed back, it snowballs.) Two contacts
+	# facing each other leave the velocity along their crease (removing one after the other put it back into the first)
+	return {"pos": _body_eye(), "vel": _clip(vel, ns), "impact": impact}
+
+## The part of v that does not go into any of the planes (normals ns): Quake's slide clip with creases.
+static func _clip(v: Vector3, ns: Array) -> Vector3:
+	for i in ns.size():
+		var ni: Vector3 = ns[i]
+		if v.dot(ni) >= 0.0: continue
+		var c := v - ni * v.dot(ni)
+		for j in ns.size():
+			if j == i: continue
+			var nj: Vector3 = ns[j]
+			if c.dot(nj) >= 0.0: continue
+			c -= nj * c.dot(nj)
+			if c.dot(ni) >= 0.0: continue
+			var d := ni.cross(nj)
+			if d.length() < 1e-4: return Vector3.ZERO
+			d = d.normalized()
+			c = d * d.dot(v)
+			for k in ns.size():
+				if k != i and k != j and c.dot(ns[k]) < 0.0: return Vector3.ZERO
+		return c
+	return v
 
 func tick(dt: float, inp, env, t: float) -> void:
 	_env_cache = env; _t = t; _dt = dt
@@ -152,6 +212,9 @@ func tick(dt: float, inp, env, t: float) -> void:
 	# swim branch moved the eye but its collision callback already placed the body; keep them in step
 	_set_swim_shape(not s.shore_grounded)
 	global_position = s.pos - Vector3(0, _eye_off(), 0)
+	if not swimming_shape:
+		global_position.y = _stand_feet_y(s.pos.y)
+	_lift = global_position.y - (s.pos.y - _eye_off())
 	velocity = s.vel
 	var feet := global_position
 	last_sense = {"feet": feet, "on_floor": s.shore_grounded and not s.shore_is_airborne, "floor_normal": s.shore_floor_normal,
