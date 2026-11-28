@@ -55,6 +55,50 @@
 - Open: the stand-in torso is a smooth loft, so the S curve reads faintly; walking the trunk stays near plumb (the gait's lean
   is 1.3 deg); J35 has no planted fault of its own; sit / sleep / ride poses do not use NEUTRAL yet (neutral_arm is there
   for them); a real hand mesh will need its roll checked against palm = -z, thumb = -side x.
+## 0.6.0-dev (28 Nov 2026, M04 swim wave 0.1): swimming is one travelling wave, kicked from the hip
+- Gary 28 Nov, after watching the swim: "swimming might have regressed. check. whole body should undulate, legs, hips
+  should work more." Target: Abzu's diver and free-diver footage. All of it is off when thalassa_exact is set:
+  tests/test_golden_body.gd MATCH unchanged (worst 0.000051 m).
+- Regression check (stress B20, pre-breath 018278c against main, same at 30/60/120 Hz): the breath lock changed the kick's
+  pace only (cruise 0.58 -> 0.66 Hz, sprint 1.05 -> 0.88 Hz: two kicks per stroke, the stroke one per breath); every
+  amplitude, the hip range (51 deg) and the knee range (26..72 deg) were the same to the millimetre. The stiffness was
+  already there: the torso swung +-9 cm at the pelvis but nearly as one piece about the neck, the legs scissored in
+  antiphase with a 72 deg knee (one shin hanging), and the 3.4 m/s cruise sat 26 deg nose-up, because the body levelled
+  in proportion to speed up to 4.7 m/s (B20 commands a level cruise: forward only, pitch 0).
+- Swim wave (body_rig.gd, "swim wave" blocks): each segment's angle off the body axis is a sine of the kick phase, later
+  and larger down the chain: chest 0.08 rad, waist 0.22 (0.85 rad later), pelvis 0.40 (1.70), thigh 0.36 (2.20), the knee
+  giving 0.22..0.82 rad 1.30 rad after the thigh (so the shin lags and swings wider, and the leg straightens through the
+  down-kick), the foot pointing hardest 1.70 rad after the thigh. Angles of fixed-length segments: a bend, never a
+  stretch (J2 unchanged). Amplitude x 0.60..1.0 with the stroke, x 1.18 in the sprint (the knee's give does not grow),
+  x 0.30 gliding, x 0.22 hovering, x 0.65..0.75 near the sand with the legs held 0.16 rad higher.
+- Kick: legs together (a dolphin kick, the right leg 0.30 rad behind the left so it reads as two legs) whenever she
+  travels forward (swim_dol, in from 0.5 to 1.1 m/s); hovering, treading, backing up and wading keep Thalassa's
+  alternating scull. Chosen over a flutter because a flutter's body answer is a roll and a twist, not a wave along the
+  spine: only with the legs together does the pelvis' tilt run on into the thighs, shins and feet as one wave, which is
+  what Abzu's diver and a free-diver read as. The pelvis hardly rolls or twists in it (x 0.25). The wave's ankle path
+  goes 85 % past the leg spring (per-axis, it lagged reach and swing differently at the kick's pace and locked the knee);
+  the spring's soft limits and the leg solver's reach and hip-extension limits open with swim_dol (straight leg, a real
+  up-kick, both legs trailing to the outside of a turn together).
+- Cruise pitch: the body levels as soon as she travels forward (full by 1.6 m/s), not in proportion to speed; not while
+  wading nor in water she can nearly stand in (the walk blend is tuned on Thalassa's pose).
+- Measured (B20 at 60 Hz, before -> after; 30 and 120 Hz agree within 1 %): cruise pitch over her travel 26 -> 5 deg;
+  amplitude toward her back, cruise: chest 13 -> 8 mm, waist 48 -> 41, pelvis 90 -> 83, ankles 192/286 -> 241/259, toes
+  261/352 -> 277/300; sprint: pelvis 126 -> 111, toes 221/463 -> 346/370. Lag from the chest (rad of kick phase), cruise,
+  waist / pelvis / knee / ankle / toe: left 0.51 1.02 2.08 2.93 2.97, right 0.51 1.02 0.23 0.03 -0.06 (the legs
+  opposite, no wave) -> left 0.66 1.26 1.80 2.30 2.47, right 0.66 1.26 2.09 2.61 2.78. Hip against the body axis 1..52 ->
+  -7..30 deg cruise, -11..39 sprint (it extends now); knee 26..72 -> 14..44 cruise, 14..49 sprint; worst shin off her
+  trail 46 -> 39 deg. World jerk p95: B20 601 -> 290 m/s3, B28 (tube) 4917 -> 719, B30 (along the sand) 2999 -> 220.
+- FIX (stress B30): the seabed ankle lift shortened the leg's reach in one tick as the lift passed 2 mm (2-3 cm of
+  ankle with a straighter leg, twice a kick); eased in over 4 cm of lift.
+- Stress: J20 swim wave (fit of every joint's offset against the kick phase; lag must grow at every step chest to toe
+  on both legs, pelvis >= 2 x chest, toes >= 2.5 x pelvis, head <= 15 mm, hip range >= 30 deg, knee <= 60 deg, no shin
+  over 60 deg off her trail for 0.1 s, body within 14 deg of her travel, legs within 0.8 rad of each other; hover and
+  rest <= 0.5 x the cruise), on B20 and new B70 (hover, cruise, sprint, rest, cruise in a turn) and B71 (slow paddle,
+  dive and climb); reported on B21, B28, B30. Planted fault --fault plank (torso wave off) is caught (run_all.sh).
+- Open: the sprint kick is 0.88 Hz (1.05 before the breath lock; the lock offers 0.88 or 1.32); the arms still scull under
+  the chest in the cruise and sprint (Abzu's diver holds them back); the mannequin draws the waist as one straight piece,
+  so the films understate the torso's bend (the skinned body's spine spline shows it); in 2.2 rad/s turns the knee
+  reaches 57 deg and a shin 64 deg off her trail (reported, not gated).
 ## 0.6.0-dev (28 Nov 2026, M04 head 0.1): eyes that lead, blinks, a jaw and a two-bone neck
 - Gary 28 Nov: "Head also needs an upgrade." Skeleton 22 -> 28 bones (body_rig.gd _head_upgrade, skeleton only, built
   after the breath, follow-through and soft arms from the final chest, skull base and head): the neck is neck_lower

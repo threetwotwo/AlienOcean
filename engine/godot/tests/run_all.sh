@@ -60,6 +60,8 @@ for f in len clip flip; do
 done
 # J11 jitter fault: +-2 mm alternating offset on a still hover (B2 walks, where stepping noise would mask the check)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault jitter --only B24 >/dev/null 2>&1; then echo "M04 PLANTED FAULT jitter NOT CAUGHT"; rc=1; else echo "M04 planted fault jitter caught"; fi
+# J20 swim wave fault: the torso wave switched off (B70: hover, cruise, sprint, rest, turn)
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault plank --only B70 >/dev/null 2>&1; then echo "M04 PLANTED FAULT plank NOT CAUGHT"; rc=1; else echo "M04 planted fault plank caught"; fi
 # J13 breath fault: the breath phase skips a third of a cycle once (B60, long idle stand)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault breathjump --only B60 >/dev/null 2>&1; then echo "M04 PLANTED FAULT breathjump NOT CAUGHT"; rc=1; else echo "M04 planted fault breathjump caught"; fi
 # J30..J34 posture fault: the rig's posture switched off, the carriage before it (B80, idle stand)
