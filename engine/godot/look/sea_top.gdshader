@@ -1,4 +1,4 @@
-// Sea seen from above 0.9.0 (water surface thread; 0.9.0: the bent ray marched through the screen, every object alike): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.10.0 (water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -161,7 +161,10 @@ void fragment() {
 	// the landing without the screen: the bent ray marched down through the floor map's heightfield to its top (0.9.0: 5
 	// steps and the crossing; the old damped fixed point collapsed at walls), past it the floor beyond (sea_bathy). `wall`:
 	// the ray entered the heightfield through its side (a rock), not through open floor
-	float tf = (h + 1.0) / max(-T.z, 0.05);
+	// 0.10.0: the search reaches the floor under this point, not the depth of whatever the straight view meets: with her arm
+	// 30 cm down it stopped at 1.3 m, mid-water, and the screen's picture "there" was her body again (the torn second copy
+	// of her arms in the low view)
+	float tf = (max(h, wi.z - floor_top(wi.xy)) + 1.0) / max(-T.z, 0.05);
 	{
 		float tm = min(tf, 40.0), tp = 0.0, gp = wi.z - floor_top(wi.xy);
 		for (int k = 1; k <= 5; k++) {
@@ -188,10 +191,14 @@ void fragment() {
 		float span = ce.w > 1e-4 ? length((ce.xy / ce.w * 0.5 + 0.5 - SCREEN_UV) * VIEWPORT_SIZE) : 1e3;
 		if (span < 1.5) th = h / max(-T.z, 0.05);
 		else {
-			float jit = sea_god.z > 0.5 ? sea_ign(FRAGCOORD.xy + 5.588238 * sea_god.y) : 0.5;
-			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), jit, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, uvh, occ);
+			// 0.10.0: deterministic steps (no per-frame jitter: TAA can't resolve it on a surface without motion vectors);
+			// hits only on what is under the water (sea_march 0.3.0), within the local wave height of this point's level
+			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
 		}
 	}
+	// 0.10.0: a ray that went behind something and stayed hidden meets what the screen can't show: the underwater scene a
+	// few pixels back from where it went behind stands in (sea_march's occ), at the floor's depth there
+	if (th <= 0.0 && occ.z > 0.0) { uvh = occ.xy; th = max(tf, occ.z); }
 	float hsc = th * max(-T.z, 0.0);                        // the depth of what the ray meets
 	vec3 ph = wi + T * th;
 	// art lever (sea_body_veil, 1 = the true path): a thing standing clear above the floor map is seen through this much more water
@@ -201,18 +208,11 @@ void fragment() {
 	float wsc = th > 0.0 ? smoothstep(0.03, 0.12, V.z) * smoothstep(0.0, 0.03, edge) : 0.0;
 	vec3 under = vec3(0.0);
 	if (wsc < 1.0) {
-		// where the march found nothing the screen can show. If the ray went behind a static thing (the floor map's march
-		// enters it through a side at about the same distance) it meets that thing's hidden side: the thing's own colour
-		// where the ray went behind it, darker (its unlit side), through the water to there. Otherwise (behind a mover, off
-		// the screen, ran out) the static floor: the screen's own picture of the landing where the eye sees that very spot,
-		// else the floor map's light with the light net, else the floor beyond's sand at that depth
+		// where the march found nothing the screen can show (off the screen, ran out): the static floor: the screen's own
+		// picture of the landing where the eye sees that very spot, else the floor map's light with the light net, else
+		// the floor beyond's sand at that depth
 		vec3 lw = wi + T * tf;
-		float gw = lw.z - floor_top(lw.xy + tl * 0.05);
-		if (occ.z > 0.0 && abs(occ.z - tf) < 0.5 + 0.2 * occ.z && floor_top(lw.xy) > lw.z - 0.05 && gw < -0.1) {
-			vec3 oc = textureLod(screen_tex, occ.xy, 0.0).rgb;
-			float Lo = min(occ.z, 400.0);
-			under = oc * 0.6 * exp(-c * Lo) + w_glow(sea_gdt(T), 0.0, Lo) * water_exposure;
-		} else {
+		{
 			vec4 lc = PROJECTION_MATRIX * VIEW_MATRIX * vec4(sea_gdt(lw), 1.0);
 			vec2 luv = lc.xy / lc.w * 0.5 + 0.5;
 			vec3 fl = vec3(-1.0);

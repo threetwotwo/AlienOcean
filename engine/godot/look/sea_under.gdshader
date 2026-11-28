@@ -98,8 +98,8 @@ void fragment() {
 	vec3 obj_c = vec3(0.0);
 	if (cov > 0.02 && (sea_prof & 8) == 0) {
 		vec2 ou; vec3 oocc;
-		float jit = sea_god.z > 0.5 ? sea_ign(FRAGCOORD.xy + 5.588238 * sea_god.y) : 0.5;
-		float to = sea_march(wi, Tn, min(4.0 / max(Tn.z, 0.1), 30.0), 8, jit, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, ou, oocc);
+		// 0.5.0: deterministic steps; hits only on what stands above the water (sea_march 0.3.0)
+		float to = sea_march(wi, Tn, min(4.0 / max(Tn.z, 0.1), 30.0), 8, 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, -1.0, 0.05, ou, oocc);
 		if (to > 0.0) { obj = 1.0; obj_c = textureLod(screen_tex, ou, 0.0).rgb / max(water_exposure, 1e-6); }
 	}
 	// art lever (sea_under_ghost, 0 = physical): outside the window what stands just above the water shows faintly
