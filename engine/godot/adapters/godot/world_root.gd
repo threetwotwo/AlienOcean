@@ -200,7 +200,9 @@ func _init() -> void:
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	agx_fx = AgxEffect.new(); cortao_fx = CortaoEffect.new(); cortao_fx.enabled = true
 	var comp := Compositor.new(); waterline_fx = WaterlineEffect.new()
-	comp.compositor_effects = [cortao_fx, waterline_fx, agx_fx]; we.compositor = comp
+	god_fx = GodRaysEffect.new()
+	RenderingServer.global_shader_parameter_set("god_tex", god_fx.tex)
+	comp.compositor_effects = [cortao_fx, god_fx, waterline_fx, agx_fx]; we.compositor = comp
 	set_ao(ao_mode)
 	set_agx(true)
 	# bloom / vignette levers for benches and shots (any runner): AO_BLOOM (1 key frame, 0 off), AO_BLOOM_THR, AO_VIG
@@ -259,6 +261,10 @@ var _eye_wave := 0.0
 var _sky_rev := 0
 var _sky_time := 0.0
 var _cube_eye := Vector3(1e9, 1e9, 1e9)
+var _sun_w := Vector3.UP
+## god rays at half size (adapters/godot/god_rays_effect.gd, perf thread 28 Nov); AO_GOD_HALF=0 = the old per-pixel march (A/B)
+static var god_half := OS.get_environment("AO_GOD_HALF") != "0"
+var god_fx: GodRaysEffect
 
 func _process(_dt: float) -> void:
 	if waterline_fx: waterline_fx.water_y = water.level
@@ -285,8 +291,22 @@ func _process(_dt: float) -> void:
 	## without TAA it holds still, or the shafts would boil. A temporal upscaler (FSR 2, MetalFX temporal) averages frames as TAA does.
 	if under_mat == null: return
 	var vp := get_viewport()
-	under_mat.set_shader_parameter("god_frame", float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0)
+	var f8 := float(Engine.get_frames_drawn() % 8) if vp and temporal(vp) else 0.0
+	under_mat.set_shader_parameter("god_frame", f8)
 	_sea_god()
+	# the half-size god rays: the same eye the underwater view uses for an under-water pixel (over the wave below it, and just
+	# under the surface where the lens dips under while the eye is over the wave)
+	var half_on := god_half and god_rays and under_quad != null and under_quad.visible and vc != null
+	god_fx.active = half_on
+	RenderingServer.global_shader_parameter_set(&"god_half", 1.0 if half_on else 0.0)
+	if half_on:
+		var ce := vc.global_position - Vector3(0.0, _eye_wave, 0.0)
+		ce.y = minf(ce.y, water.level - 0.01)
+		god_fx.cam = ce; god_fx.water_y = water.level; god_fx.sun_w = _sun_w; god_fx.frame8 = f8
+		god_fx.caus_on = caustics.enabled and not caustics.per_pixel
+		god_fx.caus_tex = RenderingServer.texture_get_rd_texture(caustics.map_vp.get_texture().get_rid())
+		var mp = under_mat.get_shader_parameter("max_path")
+		god_fx.max_path = float(mp) if mp != null else 400.0
 
 func _sea_god() -> void:
 	## the same god-ray switch and frame for the sea's underside, which adds the eye's water path itself (look/sea_under 0.4.0)
@@ -503,6 +523,8 @@ static func declare_globals() -> void:
 		"water_dome_sun": [V, Vector3.UP], "water_sky_norm": [F, 0.0], "sky_turbidity": [F, turbidity], "sky_overcast": [F, 0.0], "sky_oc_zenith": [F, 0.0], "sky_rayleigh": [V, rayleigh], "sky_horizon_k": [F, horizon_k], "sky_time": [F, 0.0], "sky_eye": [V, Vector3.ZERO], "water_sun_air": [V, Vector3.UP], "water_sun_lux": [F, 0.0],
 		# CORTAO screen AO (look/screen_ao.gdshaderinc): the result texture and 1 = on
 		"cortao_ao": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "cortao_on": [F, 0.0],
+		# god rays at half size (adapters/godot/god_rays_effect.gd): its texture and 1 = read it (look/god_rays.gdshaderinc god_rays_auto)
+		"god_tex": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "god_half": [F, 0.0],
 		# stress-shot switch (look/hot_probe.gdshaderinc): paint pixels over this many exposed units (or non-finite) in their shader's tag colour; 0 = off
 		"hot_probe": [F, float(OS.get_environment("AO_HOT_PROBE")) if OS.get_environment("AO_HOT_PROBE") != "" else 0.0]}   # set_ao turns it on once the effect runs
 	for k in defs:
@@ -530,6 +552,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_ku", _art_k((a + bbv) / 0.75))
 	rs.global_shader_parameter_set("water_rrs", op.rrs)   # the deep water's own colour (look/sea_top: Rrs x Ed where the floor fades)
 	rs.global_shader_parameter_set("water_sun_w", tr)
+	_sun_w = tr
 	rs.global_shader_parameter_set("water_es0", beam_h_lux * WaterOptics.FRESNEL_SUN)   # horizontal lux of the sun just under
 	rs.global_shader_parameter_set("water_ek0", sky_lux * WaterOptics.FRESNEL_SKY * sky_fill_k)      # horizontal lux of the sky just under
 	rs.global_shader_parameter_set("water_exposure", exposure)

@@ -76,10 +76,8 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 // The shafts in nits (PHYS_CODE: gsun = b x ScatK x the sun at the eye's depth x the phase, per metre; x the sum;
 // gaps floored at -0.9 x the sun's haze on this ray). z0: the eye's depth m; L: the path to the scene.
 // GlowK is not applied, as in Unreal (GlowK scales the glow only).
-vec3 god_rays(vec3 cam, vec3 dir, float L, vec2 frag, float frame8) {
-	if (water_caus_k.x < 0.5) return vec3(0.0);                     // no map (the net's per-pixel check path)
+vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	float z0 = water_y - cam.y;
-	float gx = god_acc(cam, dir, L, frag, frame8);
 	float muw = max(water_sun_w.y, 0.05);                           // as w_glow (Unreal: max(-tr.z, 0.2))
 	vec3 Es = water_es0 * exp(-water_kd * z0) / muw;
 	float ct = dot(dir, water_sun_w);
@@ -90,4 +88,36 @@ vec3 god_rays(vec3 cam, vec3 dir, float L, vec2 frag, float frame8) {
 	if (dir.y < -1e-3) Lp = min(Lp, (bt - z0 + 1.0) / -dir.y);
 	vec3 gsun = water_b * Es * ph;
 	return max(gsun * gx, -GOD_FLOOR * gsun * w_G(water_a + water_b - water_kd * dir.y, Lp));
+}
+vec3 god_rays(vec3 cam, vec3 dir, float L, vec2 frag, float frame8) {
+	if (water_caus_k.x < 0.5) return vec3(0.0);                     // no map (the net's per-pixel check path)
+	return god_rays_gx(cam, dir, L, god_acc(cam, dir, L, frag, frame8));
+}
+
+// 0.2.0 (perf thread, 28 Nov): the same sum read from the half-size texture adapters/godot/god_rays_effect.gd fills after the
+// opaque pass (god_acc there, once per 2 x 2 pixels). Of the 4 half-size texels round this pixel, each is weighted by how near it
+// lies (bilinear) and by how alike its path length is to this pixel's own (a shaft sum changes with the path, so a texel that
+// ran on to the far water beside a near rock's edge must not lend the rock its shaft). god_half 1 = this, 0 = per pixel.
+global uniform sampler2D god_tex : filter_nearest;
+global uniform float god_half;
+float god_acc_half(vec2 frag, float L) {
+	ivec2 hs = textureSize(god_tex, 0);
+	vec2 h = (frag - 1.0) * 0.5;                                   // half-size texel q stands for pixel 2q + 1 (its centre at 2q + 1.5)
+	ivec2 q0 = ivec2(floor(h - 0.25));
+	vec2 f = clamp(h - 0.25 - vec2(q0), 0.0, 1.0);
+	float acc = 0.0, wsum = 0.0;
+	for (int k = 0; k < 4; k++) {
+		ivec2 o = ivec2(k & 1, k >> 1);
+		vec2 t = texelFetch(god_tex, clamp(q0 + o, ivec2(0), hs - 1), 0).rg;
+		float wb = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
+		float wd = 1.0 / (1e-3 + abs(t.y - L) / max(L, 0.5));      // path lengths within a few % count fully
+		float w = wb * wd + 1e-6;
+		acc += t.x * w; wsum += w;
+	}
+	return acc / wsum;
+}
+vec3 god_rays_auto(vec3 cam, vec3 dir, float L, vec2 frag, float frame8) {
+	if (water_caus_k.x < 0.5) return vec3(0.0);
+	if (god_half > 0.5) return god_rays_gx(cam, dir, L, god_acc_half(frag, L));
+	return god_rays(cam, dir, L, frag, frame8);
 }
