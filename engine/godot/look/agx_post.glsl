@@ -189,7 +189,8 @@ void main() {
 		float dist = depth <= 0.0 ? 1e9 : length(vq.xyz / vq.w);
 		if (P.p5.z < 0.0) g = buf;                       // no grade: only the teal trim below
 		else if (P.p5.z > 0.0) {
-			float w = max(max(P.p5.w, wn), smoothstep(0.25 * P.p5.z, P.p5.z, dist));
+			// above water by day the sky and the sea keep Godot's own look (Gary's sky picks): only the night grades there
+			float w = P.SunT.w > 0.5 ? max(max(P.p5.w, wn), smoothstep(0.25 * P.p5.z, P.p5.z, dist)) : wn;
 			g = mix(buf, g, w);
 		}
 		// teal trim (Gary 28 Nov 15:47Z "reduce the teal slightly"): blue-green light gives part of its green to blue, so the
@@ -204,8 +205,14 @@ void main() {
 		// abyss, never the near floor), the darks below middle grey are lifted by up to p6.y stops (mode 3 has no bloom).
 		if (P.p6.y > 0.0 && P.SunT.w > 0.5) {
 			float ye = dot(g, LUMA) * Exposure * exp2(Bias) / max(BufScale, 1e-30);   // exposed: 0.18 = middle grey
-			float dk = 1.0 - smoothstep(0.03, 0.18, ye);
-			g *= exp2(P.p6.y * dk * smoothstep(15.0, 60.0, dist));
+			// only the deep's own darks (the abyss sits near ye 0.024): the lift fades out by ye 0.12, so open water's brighter
+			// blues and every highlight keep Godot's own curve; the stretch only ever darkens below the pivot
+			float w = (1.0 - smoothstep(0.024, 0.12, ye)) * smoothstep(15.0, 60.0, dist);
+			// a lift with its falloff kept: a gain, and a log stretch below the abyss's own level (p8.y), so the top stays
+			// brighter than the bottom as under the old curve; then part of the green goes (p8.z) toward the picked blue
+			float st = pow(min(max(ye, 1e-5) / 0.024, 1.0), P.p8.y * w);
+			g *= exp2(P.p6.y * w) * st;
+			g.g *= 1.0 - P.p8.z * w;
 		}
 		imageStore(color_out, px, vec4(g, 1.0)); return;
 	}

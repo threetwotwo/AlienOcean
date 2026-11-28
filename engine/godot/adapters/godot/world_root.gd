@@ -82,14 +82,19 @@ var bloom_style := "glare"
 ## (SOFT_GLOW: halo only on true highlights, no veil, clarity kept), the game default. "unreal" = the ported Unreal AgX pass
 ## (look/agx_post.glsl) with the key frame glare above, the default until then; kept as a setting (AO_TONEMAP=unreal, test level "agx").
 ## the ported grade ahead of Godot's curve (set_agx): AO_PRE_GRADE=1 everywhere, =2 deep and night only (near sand keeps its warmth)
-static var pre_grade := OS.get_environment("AO_PRE_GRADE") in ["1", "2"]
-static var grade_deep_only := OS.get_environment("AO_PRE_GRADE") == "2"
+## Gary picked C (28 Nov 17:20Z, Style choices "Grade under the tone curve"): deep and night only is the default; AO_PRE_GRADE=0 off
+static var _pg := OS.get_environment("AO_PRE_GRADE") if OS.get_environment("AO_PRE_GRADE") != "" else "2"
+static var pre_grade := _pg in ["1", "2"]
+static var grade_deep_only := _pg == "2"
 ## teal trim under Godot's curve (Gary 28 Nov 15:47Z, "reduce the teal slightly"); runs in the AgX pass's mode 3
 ## deep darks lift under Godot's curve (stops; 0 = off until tuned on the Mac set): far water's darks only (look/agx_post.glsl)
-static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_environment("AO_DEEP_LIFT") != "" else 0.0
+## 2.0 with the stretch (agx_effect.deep_stretch) matches the picked lifted-blue abyss looking down, top to bottom:
+## rows 5/82/146, 0/41/88, 0/36/80 vs the pick's 13/80/150, 1/42/98, 0/25/70 (cloud check 28 Nov)
+static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_environment("AO_DEEP_LIFT") != "" else 2.0
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
+const GRADE_SAND_M := Vector2(8.0, 20.0)   # deep-only grade: the floor's depth below where it starts and where it is whole
 static var tonemap := OS.get_environment("AO_TONEMAP") if OS.get_environment("AO_TONEMAP") != "" else "godot"
 ## the picked Medium values (look thread renders 28 Nov, key frame shot 09: L* p2/p50/p98 35.6/60.7/87.7, detail 4.46 vs v7c 4.41).
 ## Glow levels 2-3 only (level 5, Godot's default wide level, veiled the whole frame), screen blend, about half the old 0.3.
@@ -257,7 +262,7 @@ func set_agx(on: bool) -> void:
 	## Godot's glow is off (its glow would land after our tone curve); our bloom (WorldRoot.bloom) runs inside the AgX pass.
 	## off (the game default since Gary's pick, 28 Nov 14:40Z): Godot's built-in AgX with SOFT_GLOW. With pre_grade the ported
 	## pass runs in grade-only mode (3) ahead of it: depth gain (the open water's lifted blue), white balance and the night look
-	## (grey-blue night sky) hold, but the key frame's sand turns cooler. Off until Gary picks (Style choices page).
+	## (grey-blue night sky) hold. Default: deep and night only (Gary's pick C), so the lagoon's sand keeps its warmth.
 	agx_fx.enabled = on or pre_grade or teal_trim > 0.0 or deep_lift > 0.0
 	agx_fx.mode = 0 if on else 3
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_AGX
@@ -266,6 +271,16 @@ func set_agx(on: bool) -> void:
 		env.tonemap_exposure = 1.0; env.adjustment_enabled = false
 	else:
 		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
+
+var _grade_bt: Bathymetry
+func _grade_floor(water_y: float, cam_y: float) -> float:
+	## the deep/night-only grade's least weight (Gary 28 Nov 17:14Z "keep open waters deep blue"): whole wherever there is no
+	## sand near below the eye (open water, the reef's drop-off: floor deeper than GRADE_SAND_M.y), none over the lagoon's sand;
+	## and with the eye's own depth. The distance fade (look/agx_post.glsl) still brings it in toward far water from the lagoon.
+	if _grade_bt == null: _grade_bt = bathymetry()
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var fd := _grade_bt.depth(cam.global_position.x, cam.global_position.z) if cam else 0.0
+	return maxf(smoothstep(GRADE_SAND_M.x, GRADE_SAND_M.y, fd), smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y))
 
 func night_graded() -> bool:
 	## the AgX pass darkens the night (NightSky, NightDeep), which the sky shader compensates: the ported curve, or its grade
@@ -456,7 +471,7 @@ func apply(cam_y: float) -> Dictionary:
 		agx_fx.depth_gain = dg * Vector3.ONE.lerp(uw, kw)
 		agx_fx.grade_far = (GRADE_FAR_M if grade_deep_only else 0.0) if pre_grade else -1.0
 		agx_fx.teal_trim = teal_trim; agx_fx.deep_lift = deep_lift
-		agx_fx.grade_floor = smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y) if grade_deep_only else 0.0
+		agx_fx.grade_floor = _grade_floor(water_y, cam_y) if grade_deep_only else 0.0
 	var op := WaterOptics.optics(cdom, scat_k, water_type)
 	var a: Vector3 = op.a; var b: Vector3 = op.b; var bbv: Vector3 = op.bb
 	# the water's light field at z_ref (sky from above, the sand's bounce from below): the lagoon's GI content is under water
