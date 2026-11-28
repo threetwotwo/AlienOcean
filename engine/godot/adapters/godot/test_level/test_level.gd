@@ -86,6 +86,9 @@ func _ready() -> void:
 ## Output resolution levers for benches (Gary 28 Nov 17:04Z: "how about rendering it in 1440p?", "1080p?"):
 ## AO_RENDER_SIZE=2560x1440 draws the game at that size inside the full-screen window (stretched to fit, aspect kept, so a 16:9
 ## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default 0.5 with half_res).
+## the 3D render scale the half_res switch uses (AO_SCALE, else 0.5)
+var half_scale := clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0) if OS.get_environment("AO_SCALE") != "" else 0.5
+
 func _render_size_override() -> void:
 	var rs := OS.get_environment("AO_RENDER_SIZE")
 	if rs.contains("x"):
@@ -96,12 +99,8 @@ func _render_size_override() -> void:
 			win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 			win.content_scale_size = Vector2i(w, h)
 			print("RENDER SIZE %dx%d (window %s)" % [w, h, str(win.size)])
-	var sc := OS.get_environment("AO_SCALE")
-	if sc != "" and float(sc) > 0.0:
-		get_viewport().scaling_3d_scale = clampf(float(sc), 0.25, 1.0)
-		if get_viewport().scaling_3d_scale < 0.999 and get_viewport().scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR:
-			get_viewport().scaling_3d_mode = upscaler()
-			if needs_taa(upscaler()): get_viewport().use_taa = true
+	if half_scale != 0.5:
+		set_toggle("half_res", true)     # half_res draws at half_scale, also when a bench station switches it on again
 		print("RENDER SCALE %.2f" % get_viewport().scaling_3d_scale)
 
 ## What the girl can act on now: the nearest fish of each school (hold to take a DNA sample). One id per school, so the
@@ -222,7 +221,7 @@ func set_toggle(n: String, on: bool) -> void:
 			# A spatial upscaler brings TAA with it, so thin edges (grass) stay anti-aliased.
 			var m := upscaler()
 			get_viewport().scaling_3d_mode = m if on else Viewport.SCALING_3D_MODE_BILINEAR
-			get_viewport().scaling_3d_scale = 0.5 if on else 1.0
+			get_viewport().scaling_3d_scale = half_scale if on else 1.0
 			if on and needs_taa(m): get_viewport().use_taa = true
 		"grass_v2": if grass: grass.set_enabled(on)
 		"schools":
