@@ -805,6 +805,55 @@
    "bytes": 8434758,
    "store": "project files plans/engine_godot/shot_assets/worldtex/",
    "built_by": "world textures v12 (shot_assets/worldtex)"
+  },
+  {
+   "path": "engine/godot/assets/look_refs/school_above_f0060.png",
+   "md5": "7ac6cd72fc76254cc88550a600122473",
+   "bytes": 747159,
+   "store": "project files plans/look_refs/",
+   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+  },
+  {
+   "path": "engine/godot/assets/look_refs/wl_above_0.png",
+   "md5": "3bb11c8f460fd98cecd32f6e9ed5d4c0",
+   "bytes": 628239,
+   "store": "project files plans/look_refs/",
+   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+  },
+  {
+   "path": "engine/godot/assets/look_refs/wl_above_1.png",
+   "md5": "1ce88cedca1ebacc1cf9d6f1e0175949",
+   "bytes": 627341,
+   "store": "project files plans/look_refs/",
+   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+  },
+  {
+   "path": "engine/godot/assets/look_refs/wl_above_2.png",
+   "md5": "c9be6d5e446134d6882cae45390b6c35",
+   "bytes": 625040,
+   "store": "project files plans/look_refs/",
+   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+  },
+  {
+   "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
+   "md5": "519d06a2cba25e0d9925dbc3131e8664",
+   "bytes": 515874,
+   "store": "project files plans/look_refs/",
+   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+  },
+  {
+   "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
+   "md5": "2eee9cfadb6b0b4ca64f37a7c972947a",
+   "bytes": 516442,
+   "store": "project files plans/look_refs/",
+   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+  },
+  {
+   "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
+   "md5": "9801663178f27661d109deb6de0a9ad1",
+   "bytes": 517552,
+   "store": "project files plans/look_refs/",
+   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
   }
  ]
 }

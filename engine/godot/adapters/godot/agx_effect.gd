@@ -21,7 +21,12 @@ var emit_keep := 1.0
 var emit_from := 0.0
 var night_sky := 2.75          # MPC_Sky NightSky
 var bias := 0.0
-var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration)
+var grade_far := 0.0           # mode 3: distance (m) where the grade is whole (0 = everywhere); from a quarter of it, it fades in
+var teal_trim := 0.0           # mode 3: share of a blue-green pixel's green moved toward blue (look/agx_post.glsl)
+var grade_floor := 0.0         # mode 3: the grade's least weight anywhere (the eye's depth)
+var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
+                               # 3 grade only: everything before the tone curve (depth gain, night look, white balance, night sky, sky
+                               # blue), written back in buffer units for Godot's own AgX + glow (the game default since 28 Nov)
 ## Bloom 0.1.0 (bloom thread, 28 Nov): the key frame's veiling glare (look/bloom.glsl). bloom 1 = the key frame, 0 = off.
 var bloom := 1.0
 var bloom_thr := 4.5           # exposed units (0.18 = middle grey): key frame threshold 3.0 before its exposure +0.6 stop
@@ -44,6 +49,7 @@ var sun_dir := Vector3.UP
 var under := false
 
 var rd: RenderingDevice
+static var GPU_MARKS := OS.get_environment("AO_GPU_MARKS") == "1"   # GPU timestamp marks for the per-pass table (run_perf.sh DRIVER=vulkan sets it)
 var shader: RID
 var pipeline: RID
 var copy_shader: RID
@@ -181,6 +187,7 @@ static func _pack_mat(m: Projection, out: PackedFloat32Array) -> void:
 
 func _render_callback(_type: int, render_data: RenderData) -> void:
 	if rd == null or not pipeline.is_valid(): return
+	if GPU_MARKS: rd.capture_timestamp("AO AgX + bloom")   # its own row in the perf runner's per-pass GPU table (--gpu-profile)
 	var rsb := render_data.get_render_scene_buffers() as RenderSceneBuffersRD
 	var rsd := render_data.get_render_scene_data()
 	if rsb == null: return
@@ -201,7 +208,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 		rd.compute_list_bind_uniform_set(cl0, UniformSetCacheRD.get_cache(copy_shader, 0, [c0, c1]), 0)
 		rd.compute_list_dispatch(cl0, groups.x, groups.y, 1)
 		rd.compute_list_end()
-		var glare := _bloom(rsb, view, copy, size) if bloom_pipeline.is_valid() else []
+		var glare := _bloom(rsb, view, copy, size) if bloom_pipeline.is_valid() and mode != 3 else []   # grade only: Godot's glow does the halo
 		if dump and glare.size() == 5:
 			dump = false
 			var d := {"src": [rd.texture_get_data(copy, 0), size], "parts": []}
@@ -214,13 +221,13 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 		var b := rsd.get_cam_transform().basis
 		_pack_mat(Projection(Transform3D(b, Vector3.ZERO)), f)
 		f.append_array([moon_a.x, moon_a.y, moon_a.z, moon_a.w, moon_b.x, moon_b.y, moon_b.z, moon_b.w,
-			depth_gain.x, depth_gain.y, depth_gain.z, 0.0, sun_dir.x, sun_dir.y, sun_dir.z, 1.0 if under else 0.0,
+			depth_gain.x, depth_gain.y, depth_gain.z, teal_trim, sun_dir.x, sun_dir.y, sun_dir.z, 1.0 if under else 0.0,
 			exposure, bias, buf_scale, white_now,
 			stops_below, stops_above, punch, saturation,
 			white_temp, sky_blue, night_look, hue_keep,
 			star_keep, night_deep, photo_sky, twilight_soft,
 			emit_keep, emit_from, night_sky, float(mode),
-			float(size.x), float(size.y), 0.0, 0.0,
+			float(size.x), float(size.y), grade_far, grade_floor,
 			bloom if glare.size() == 5 else 0.0, bloom_thr, vignette, bloom_max,
 			bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4], bloom_keep, bloom_iso_floor, bloom_iso_k])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())

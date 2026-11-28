@@ -1,0 +1,628 @@
+## M04 Body, limb reflexes 0.1 (Gary 28 Nov: "add additional brains to hands and feet so everything moves more
+## coherently and is context aware of the environment"). Not more brains: reflexes under the one brain. Each hand and
+## foot senses the world near it and has quick, local responses; the character brain (character_brain.gd reflex_gate)
+## owns attention and decides which may act, which hand leads, and suppresses them. Off when thalassa_exact (the rig
+## never builds one), so the golden traces are untouched.
+##
+## Hands (one leads at a time; both only to break a fall):
+##  swim_touch     swimming slowly beside rock, a wall or over the seabed, the near hand reaches out and rests its palm
+##                 on the surface (port of Thalassa character-brain.js 5. "tactile hand", the swim glide-brush: the probe
+##                 from the shoulder out, ahead and down, notice -> reach -> rest -> withdraw -> cooldown, one hand with
+##                 5 cm dominance hysteresis, no touch while spinning; JS left the hand 8 % short of the surface and moving
+##                 with a spring, here the palm is placed on it, 5 mm off, and stays where it touched)
+##  wall_touch     on land, stopping or turning beside a wall: a light palm on it at chest height (invented)
+##  ceiling_brace  on land under a ceiling within a forearm of her head: the hand goes up, a guard under it while she
+##                 walks, the palm on it once she stops (invented; the JS 'ceiling_touch' brace mode gave the palm frame)
+##  balance        dropping from higher than a jump: both arms out to the sides as the fall speeds up (invented)
+##  catch          a hard landing (faster than a 1 m drop): both arms forward and down, then back (invented)
+## Feet:
+##  fin_clear      swimming over the sand the legs fold away from it: body_rig swim_fold (Mac playtest fix), published here
+##  toe_clear      walking, a swing foot that would catch a lip ahead is lifted over it (see body_rig shore_leg, reflex)
+##  stumble        the toe catches anyway (found late), or she walks off an edge: both arms flick out a moment
+## Always (not a reflex of its own): the fend. Whatever placed a hand, no point of the palm or fingers goes into the
+## surface beside it (a soft floor 4 mm off it, smooth in the clearance).
+## One hand leads (the one already holding; else the nearer, 5 cm hysteresis); a hand at the far end of its reach hands
+## over to the other when that one has the surface 10 cm nearer. A hand far from where the animation has it moves at most
+## HAND_VMAX, about the shoulder (direction turned, reach eased), its elbow solved from where this reflex last had it.
+## Every weight is a critically damped spring with a rate cap (no step, ever); every target goes through a spring as
+## well; contact points are fixed in the world while the palm is on them. All of it sub-steps at 120 Hz, so 20 Hz and
+## 120 Hz frames give the same motion.
+extends RefCounted
+
+const BM := preload("res://core/m04_body/body_math.gd")
+
+const PALM_Z := 0.016        # hand frame: the palm's skin along -z (adapters/godot/body_skin.gd hand blob)
+const PALM_Y := 0.045        # and the palm's centre along the fingers
+const GAP := 0.005           # m: the palm's skin is held this far off the surface
+const REACH_IN := 0.84       # share of the arm's length a contact may start at...
+const REACH_OUT := 0.92      # ...and is let go past (the solve is exact well inside its straight stop)
+const REACH_MIN := 0.17      # m: closer than this the arm would fold up against the chest
+const APPROACH := 0.06       # m: the palm comes onto the surface along its normal over the end of the reach
+const W_HL_IN := 0.085       # s: weight half-life, reaching
+const W_HL_OUT := 0.12       # letting go
+const W_RATE := 5.0          # 1/s: the most a hand weight changes (a 0.2 s ease in from rest at the least)
+const HAND_VMAX := 1.6       # m/s: and no faster than takes the hand this fast between the animation's hand and the reflex's
+const FOOT_W_RATE := 12.0    # 1/s: foot reflexes are quicker
+const CONTACT_W := 0.985     # weight at which the palm is on the surface
+const NOTICE := 0.22         # s the eyes are on a surface before the hand goes (JS 0.30 at a glide; she is slower here)
+const COOLDOWN := 0.55       # s after a touch lets go before the same hand may touch again (JS 0.70)
+const TGT_HL := 0.07         # s: target smoothing (re-aim, guard -> contact, balance -> catch)
+const SUB := 1.0 / 120.0
+const BEHIND := 0.14         # m: a touched point this far behind the shoulder (along her travel) is let go
+const GUARD_GAP := 0.035     # m: walking under a ceiling, the palm is held this far under it
+const SURF := ["swim_touch", "wall_touch", "ceiling_brace"]
+const POSE := ["balance", "catch", "stumble"]
+
+## land gates (m/s, rad/s)
+const WALL_SPEED_IN := 0.35
+const WALL_SPEED_OUT := 0.65
+const WALL_TURN := 0.8
+const CEIL_CLEAR := 0.24     # m of headroom under which the hand braces up
+const CEIL_STOP := 0.28      # m/s: slower than this the guard becomes a touch
+## falls
+const BAL_DROP := Vector2(0.80, 1.30)   # m above the landing ground at the top of the arc (a jump peaks at 0.51)
+const BAL_VY := Vector2(0.6, 2.2)       # m/s falling
+const CATCH_V := Vector2(4.2, 5.0)      # m/s at touch-down (a jump lands at 3.15, a 1 m drop at 4.4, 1.3 m at 5.05)
+const CATCH_T := 0.32                   # s the catch is held before the arms come back
+## swimming
+const SWIM_SPEED_MAX := 1.6
+
+var fault := ""              # tests: "reflexpop" weights skip their spring, "palm" the drawn palm placed 3 cm into the surface (after the fend), "leak" no suppression
+
+class Hand:
+	var kind := ""
+	var phase := "idle"      # idle, noticing, reaching, contact, withdrawing, cooldown
+	var w := 0.0
+	var wv := 0.0
+	var goal := 0.0
+	var t := 0.0             # s in this phase
+	var cool := 0.0
+	var pt := Vector3.ZERO   # surface kinds: the point touched (world); pose kinds: the hand target from the shoulder
+	var n := Vector3.UP
+	var fing := Vector3.FORWARD
+	var guard := false
+	var ts := Vector3.ZERO   # smoothed target (world for surface kinds, from the shoulder for pose kinds)
+	var tv := Vector3.ZERO
+	var ts_init := false
+	var pole := Vector3.ZERO
+	var pole_nudge := Vector3.ZERO
+	var fend_p := Vector3.ZERO     # the fend's push on the pose's hand, and on the drawn one
+	var fend_s := Vector3.ZERO
+	var basis := Basis()     # the target hand frame (palm -z into the surface)
+	var tgt := Vector3.ZERO  # the hand origin aimed at this frame (world)
+	var contact := false
+	var bend_p := Vector3.ZERO    # the last well-defined bend of the arm under the reflex (pose / drawn): an arm the
+	var bend_s := Vector3.ZERO    # animation holds nearly straight has no bend of its own to re-solve around
+	var mid_p = null         # the elbow this reflex last solved, from the shoulder (pose / drawn): the next solve's
+	var mid_s = null         # elbow starts from it, so the animation turning its own elbow fast cannot flip ours
+	var goal_hold := 0.0     # s into this frame before goal applies (a phase that began between two frames)
+	var miss := 0.0          # m the drawn hand fell short of its target last frame (the skeleton's shoulder moved away)
+	var reach := INF
+	var episode_t := 0.0     # s since this touch began (the eyes lead it)
+	var sh_last := Vector3.INF
+var hands := {"L": Hand.new(), "R": Hand.new()}
+var feet := {"L": {"kind": "", "w": 0.0, "wv": 0.0, "st": 99.0}, "R": {"kind": "", "w": 0.0, "wv": 0.0, "st": 99.0}}
+var air := {"on": false, "max_off": 0.0, "vy": 0.0, "catch_t": 99.0, "catch_s": 0.0}
+var stumble_t := 99.0
+var stumble_s := 0.0
+var out := {}
+var _prev_yaw := NAN
+var _yaw_rate := 0.0
+var _speed := 0.0
+
+static func _ss(a: float, b: float, x: float) -> float:
+	if absf(b - a) < 1e-9: return 1.0 if x >= b else 0.0
+	var u := clampf((x - a) / (b - a), 0.0, 1.0)
+	return u * u * (3.0 - 2.0 * u)
+
+static func _proj(v: Vector3, n: Vector3) -> Vector3:
+	return v - n * v.dot(n)
+
+## a hand frame: palm (-z) facing away from zp... z = zp, fingers as near yp as the palm allows
+static func _frame(yp: Vector3, zp: Vector3) -> Basis:
+	var z := zp.normalized()
+	var y := yp - z * yp.dot(z)
+	if y.length() < 1e-4: y = z.cross(Vector3.RIGHT if absf(z.x) < 0.9 else Vector3.FORWARD)
+	y = y.normalized()
+	return Basis(y.cross(z), y, z)
+
+## The palm placed on (pt, n), fingers along fing: the hand frame's origin
+static func hand_origin(pt: Vector3, n: Vector3, fing: Vector3, gap := GAP) -> Vector3:
+	return pt + n * (PALM_Z + gap) - fing * PALM_Y
+
+# ------------------------------------------------------------------ sensing
+## swim: the nearest surface a hand could rest on (wall, rock, seabed, a ceiling over her back)
+func _sense_swim(side: float, sh: Vector3, fr: Dictionary, env: Dictionary, L: float, holding: bool) -> Dictionary:
+	var ns = env.get("nearest_surface")
+	if ns == null: return {}
+	var rt: Vector3 = fr.right; var ax: Vector3 = fr.axis; var bel: Vector3 = fr.belly
+	var probes := [[sh + rt * (side * 0.24) + fr.look * 0.18 + Vector3(0, -0.14, 0), 0.34],     # the JS probe: out, ahead, down
+		[sh + bel * 0.22 + ax * 0.10 + rt * (side * 0.08), 0.32]]                                  # under her chest (seabed)
+	var best := {}
+	for pr in probes:
+		var hit: Dictionary = ns.call(pr[0], pr[1], null)
+		if hit.is_empty() or not hit.has("normal"): continue
+		var c := _candidate(side, sh, hit.point, hit.normal, fr.travel, fr, L, holding, "swim_touch")
+		if not c.is_empty() and (best.is_empty() or c.reach < best.reach): best = c
+	return best
+
+## land: a wall beside or ahead of her shoulder (rays at chest height), the palm at chest height, a little ahead
+func _sense_wall(side: float, sh: Vector3, fr: Dictionary, env: Dictionary, L: float, holding: bool) -> Dictionary:
+	var ray = env.get("ray")
+	if ray == null: return {}
+	var rt: Vector3 = fr.right; var fw: Vector3 = fr.fwd
+	var o := sh - Vector3.UP * 0.10
+	var best := {}
+	for d in [rt * side, (rt * side + fw).normalized(), (rt * side * 0.35 + fw).normalized()]:
+		var hit: Dictionary = ray.call(o, o + d * 0.62)
+		if hit.is_empty() or absf(hit.normal.y) > 0.35: continue
+		var n: Vector3 = hit.normal
+		var want := sh + fw * 0.12 - Vector3.UP * 0.13
+		var q: Vector3 = want - n * (want - hit.position).dot(n)
+		var h2: Dictionary = ray.call(q + n * 0.12, q - n * 0.06)     # the wall is really there under the palm
+		if h2.is_empty() or (h2.normal as Vector3).dot(n) < 0.95: continue
+		var c := _candidate(side, sh, h2.position, h2.normal, fw, fr, L, holding, "wall_touch")
+		if not c.is_empty() and (best.is_empty() or c.reach < best.reach): best = c
+	return best
+
+## land: a ceiling over her head; the palm on it above the shoulder, a little ahead
+func _sense_ceiling(side: float, sh: Vector3, head: Vector3, fr: Dictionary, env: Dictionary, L: float, holding: bool) -> Dictionary:
+	var ray = env.get("ray")
+	if ray == null: return {}
+	var up_hit: Dictionary = ray.call(head, head + Vector3.UP * 0.60)
+	if up_hit.is_empty() or up_hit.normal.y > -0.7: return {}
+	var clear: float = up_hit.position.y - (head.y + 0.23)     # the skull's top (body_skin head loft)
+	if clear > CEIL_CLEAR + (0.04 if holding else 0.0): return {}
+	var x: Vector3 = sh + fr.fwd * 0.16 + fr.right * (side * 0.05)
+	var hit: Dictionary = ray.call(x, x + Vector3.UP * 0.75)
+	if hit.is_empty() or hit.normal.y > -0.7: return {}
+	var c := _candidate(side, sh, hit.position, hit.normal, fr.fwd, fr, L, holding, "ceiling_brace")
+	if not c.is_empty(): c.clear = clear
+	return c
+
+## the palm's frame on a surface, and whether the arm can hold it there
+func _candidate(side: float, sh: Vector3, pt: Vector3, n: Vector3, along: Vector3, fr: Dictionary, L: float, holding: bool, kind: String) -> Dictionary:
+	if (sh - pt).dot(n) < 0.04: return {}                       # the surface faces her
+	var to := pt - sh
+	if to.dot(fr.right) * side < -0.03: return {}               # on her own side
+	if to.dot(along) < -0.08: return {}                         # not behind her
+	var fing := _fingers(kind, side, sh, pt, n, fr)
+	var o := hand_origin(pt, n, fing)
+	var reach := (o - sh).length()
+	if reach < REACH_MIN or reach > L * (REACH_OUT if holding else REACH_IN): return {}
+	return {"kind": kind, "pt": pt, "n": n, "fing": fing, "reach": reach}
+
+## which way the fingers point on the surface: the way she faces, turned towards the line from the shoulder (the
+## wrist does not twist past what a hand on a wall does)
+func _fingers(kind: String, side: float, sh: Vector3, pt: Vector3, n: Vector3, fr: Dictionary) -> Vector3:
+	var pref: Vector3
+	match kind:
+		"wall_touch": pref = Vector3.UP * 0.55 + fr.fwd * 0.45
+		"ceiling_brace": pref = fr.fwd + fr.right * (side * 0.35)
+		_: pref = fr.axis + fr.right * (side * 0.25)
+	var a := _proj(pref, n)
+	var b := _proj(pt - sh, n)
+	var f := a.normalized() * 0.6 + (b.normalized() * 0.4 if b.length() > 1e-3 else Vector3.ZERO)
+	if f.length() < 1e-3: f = _proj(fr.fwd, n)
+	if f.length() < 1e-3: f = n.cross(fr.right)
+	return f.normalized()
+
+# ------------------------------------------------------------------ step
+## Once a frame, after the rig's steps and before its skeleton pass. Returns the pose with the reflexing arms re-solved.
+func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) -> Dictionary:
+	if dt <= 0.0: return pose
+	_env = env; _dt = dt; _act = act_live
+	var gwb: float = clampf(s.ground_walk_blend, 0.0, 1.0)
+	var land := gwb > 0.9 and float(s.wade_blend) < 0.35
+	var swim := gwb < 0.15
+	var airborne: bool = land and s.shore_is_airborne
+	var L: float = rig.upper_arm_len + rig.forearm_len
+	if is_finite(_prev_yaw):
+		var yr := wrapf(float(s.yaw) - _prev_yaw, -PI, PI) / dt
+		_yaw_rate += (yr - _yaw_rate) * (1.0 - exp(-dt / 0.08))
+	_prev_yaw = s.yaw
+	var spd: float = s.get_speed()
+	_speed += (spd - _speed) * (1.0 - exp(-dt / 0.10))
+	# frames
+	var fr := {}
+	if swim and pose.has("bodyBack"):
+		fr = {"right": (pose.bodyRight as Vector3).normalized(), "axis": (pose.bodyAxisY as Vector3).normalized(), "belly": -(pose.bodyBack as Vector3).normalized(),
+			"look": BM.fwd(s.yaw, s.pitch), "fwd": (pose.bodyAxisY as Vector3).normalized(), "up": -(pose.bodyBack as Vector3).normalized()}
+		# which way is "behind her": swimming, along her body; hovering upright, the body's axis is up and a wall
+		# beside her at chest height counted as behind (no touch at all while she hovered by it), so the level
+		# heading takes over as she slows
+		var lh: Vector3 = BM.fwd(s.yaw, 0.0)
+		fr.travel = ((fr.axis as Vector3) * _ss(0.25, 0.7, _speed) + lh * (1.0 - _ss(0.25, 0.7, _speed))).normalized()
+	else:
+		var fw := BM.fwd(s.yaw, 0.0)
+		fr = {"right": BM.right(s.yaw), "fwd": fw, "axis": fw, "belly": -Vector3.UP, "look": fw, "up": Vector3.UP, "travel": fw}
+	# ---- the fall: arms out as a drop speeds up, a catch when it lands hard
+	_step_air(s, land, dt)
+	var bal: float = _ss(BAL_DROP.x, BAL_DROP.y, air.max_off) * _ss(BAL_VY.x, BAL_VY.y, -float(air.vy)) if air.on else 0.0
+	var cat: float = float(air.catch_s) * (1.0 if air.catch_t < CATCH_T else 0.0)
+	stumble_t += dt
+	var stu: float = stumble_s * (1.0 if stumble_t < 0.22 else 0.0)
+	var urgent := maxf(bal, maxf(cat, stu)) > 0.02
+	# ---- what each hand senses
+	var cands := {"L": {}, "R": {}}
+	var head: Vector3 = (pose.headMat as Transform3D).origin
+	for k in ["L", "R"]:
+		var h: Hand = hands[k]
+		var side := -1.0 if k == "L" else 1.0
+		var sh: Vector3 = pose["shoulder" + k]
+		var holding := h.phase in ["reaching", "contact"] and h.kind in SURF
+		var c := {}
+		if swim and _speed < SWIM_SPEED_MAX + (0.3 if holding else 0.0) and not s.sprinting:
+			c = _sense_swim(side, sh, fr, env, L, holding)
+		elif land and not airborne:
+			var cc := _sense_ceiling(side, sh, head, fr, env, L, holding)
+			if not cc.is_empty(): c = cc
+			else:
+				var slow := _speed < (WALL_SPEED_OUT if holding else WALL_SPEED_IN) or (absf(_yaw_rate) > WALL_TURN and _speed < 1.0)
+				if slow: c = _sense_wall(side, sh, fr, env, L, holding)
+		cands[k] = c
+	# ---- the brain: who may act
+	var gate := {"allow": {"L": 1.0, "R": 1.0}, "lead": "", "why": ""}
+	var bctx := {"act": "act" if act_live else "", "button": rig.light_button_depression, "stroke": rig.swim_blend if swim else 0.0,
+		"mode": "swim" if swim else ("land" if land else "blend"), "yawRate": _yaw_rate, "urgent": urgent,
+		"reachL": cands.L.get("reach", INF), "reachR": cands.R.get("reach", INF),
+		"holdL": hands.L.phase in ["noticing", "reaching", "contact"], "holdR": hands.R.phase in ["noticing", "reaching", "contact"],
+		"heldL": _held_reach(hands.L, pose.shoulderL), "heldR": _held_reach(hands.R, pose.shoulderR), "arm": L}
+	if rig.brain.has_method("reflex_gate"): gate = rig.brain.reflex_gate(bctx, dt)
+	elif act_live: gate = {"allow": {"L": 0.0, "R": 0.0}, "lead": "", "why": "act"}
+	if fault == "leak": gate = {"allow": {"L": 1.0, "R": 1.0}, "lead": gate.lead if gate.lead != "" else "R", "why": ""}
+	var sup: String = gate.why
+	# ---- each hand's state
+	var glance = null
+	var glance_w := 0.0
+	for k in ["L", "R"]:
+		var h: Hand = hands[k]
+		var side := -1.0 if k == "L" else 1.0
+		var sh: Vector3 = pose["shoulder" + k]
+		var allow: float = float(gate.allow[k])
+		var c: Dictionary = cands[k] if (allow > 0.5 and (gate.lead == k or gate.lead == "both")) else {}
+		h.cool = maxf(0.0, h.cool - dt)
+		h.t += dt
+		h.episode_t += dt
+		if h.kind in SURF:
+			if urgent and allow > 0.5 and h.phase != "withdrawing":
+				h.phase = "withdrawing"; h.t = 0.0; h.goal = 0.0
+			_surface_state(h, {} if urgent else c, allow, sh, L, fr.travel)
+		elif urgent and allow > 0.5:
+			var want := "catch" if cat > 0.02 else ("stumble" if stu > 0.02 else "balance")
+			if h.kind != want:
+				var was_pose := h.kind in POSE
+				_begin(h, want, "reaching")
+				if not was_pose: h.ts_init = false
+			h.goal = cat if want == "catch" else (stu if want == "stumble" else bal)
+			_pose_target(h, side, sh, fr, want)
+		elif h.kind in POSE:
+			h.goal = 0.0
+			if h.phase != "withdrawing": h.phase = "withdrawing"; h.t = 0.0
+			_pose_target(h, side, sh, fr, h.kind)
+			if h.w < 0.02: _begin(h, "", "idle")
+		else:
+			_surface_state(h, c, allow, sh, L, fr.travel)
+		if h.phase == "withdrawing" and h.kind in SURF and h.sh_last != Vector3.INF:
+			h.pt += sh - h.sh_last     # letting go, the hand is carried with her (it never stays behind, stretched)
+		h.sh_last = sh
+		# the target frame for surface kinds (locked point, smoothed)
+		if h.kind in SURF:
+			var gap := GUARD_GAP if h.guard else GAP
+			h.tgt = hand_origin(h.pt, h.n, h.fing, gap) + h.n * (APPROACH * (1.0 - clampf(h.w / CONTACT_W, 0.0, 1.0)))
+			if not h.ts_init: h.ts = h.tgt; h.tv = Vector3.ZERO; h.ts_init = true
+			h.basis = _frame(h.fing, h.n)
+			# the elbow keeps the bend the arm already has (no flip); a nudge to where it hangs for this kind
+			var side_v: Vector3 = fr.right * side
+			match h.kind:
+				"wall_touch": h.pole_nudge = -Vector3.UP * 0.20 + side_v * 0.08
+				"ceiling_brace": h.pole_nudge = side_v * 0.25 + fr.fwd * 0.06
+				_: h.pole_nudge = -fr.axis * 0.15 + side_v * 0.10
+			if h.phase in ["noticing", "reaching"] or (h.phase == "contact" and h.episode_t < 0.9):
+				glance = h.pt; glance_w = 1.0     # the eyes go to what the hand is going for, before it goes
+		h.reach = (h.tgt - sh).length() if h.kind != "" else INF
+		# weight: critically damped, rate capped, sub-stepped (a hand far from where the animation has it moves
+		# no faster than HAND_VMAX: let go of a wall as the stroke starts, it swung 2.8 m/s and the elbow's plane
+		# turned 110 deg in one 20 Hz frame)
+		var n_sub := maxi(1, ceili(dt / SUB - 1e-6))
+		var hs := dt / n_sub
+		var gap_d: float = (_target_world(h, sh) - (pose["arm" + k].eff as Vector3)).length() if h.kind != "" else 0.0
+		var w_rate: float = minf(W_RATE, HAND_VMAX / maxf(gap_d, 1e-3))
+		var tgt_rel := h.kind in POSE
+		for _i in n_sub:
+			var g := h.goal if (_i + 0.5) * hs >= h.goal_hold else 0.0
+			if fault == "reflexpop":
+				h.w = h.goal; h.wv = 0.0
+			else:
+				var r := BM.Crit.step(h.w, h.wv, g, 0.0, W_HL_IN if g > h.w else W_HL_OUT, hs)
+				var nw := clampf(r.x, h.w - w_rate * hs, h.w + w_rate * hs)
+				h.wv = (nw - h.w) / hs if absf(nw - r.x) > 1e-9 else r.y
+				h.w = clampf(nw, 0.0, 1.0)
+			# the target, smoothed (pose kinds: from the shoulder, so a falling body does not leave it behind)
+			var goal_t: Vector3 = (h.tgt - sh) if tgt_rel else h.tgt
+			for ax in 3:
+				var rr := BM.Crit.step(h.ts[ax], h.tv[ax], goal_t[ax], 0.0, TGT_HL, hs)
+				h.ts[ax] = rr.x; h.tv[ax] = rr.y
+		h.goal_hold = 0.0
+		if h.phase == "reaching" and h.kind in SURF and h.w >= CONTACT_W and not h.guard:
+			h.phase = "contact"; h.t = 0.0
+		h.contact = h.phase == "contact" and h.w >= CONTACT_W and not h.guard and h.ts.distance_to(h.tgt) < 0.003
+	# feet: the swim fold (body_rig swim_fold), toe clearance and the stumble (body_rig shore_leg)
+	for k in ["L", "R"]:
+		var f: Dictionary = feet[k]
+		f.st = float(f.get("st", 99.0)) + dt
+		if swim:
+			var fold: float = clampf((rig.swim_fold.get(k, Vector2.ZERO) as Vector2).x, 0.0, 1.0)
+			f.kind = "fin_clear" if fold > 0.01 else ""
+			f.w = fold; f.wv = 0.0
+			continue
+		if f.kind == "fin_clear": f.kind = ""; f.w = 0.0
+		if land and bool(rig.toe_caught.get(k, false)) and not act_live:
+			stumble(0.7)
+			if f.st > 0.6: f.st = 0.0
+		var goal := 0.0
+		var kind := ""
+		if f.st < 0.22: goal = 1.0; kind = "stumble"
+		elif land and not act_live:
+			goal = clampf(float(rig.toe_clear.get(k, 0.0)) / 0.05, 0.0, 1.0)
+			if goal > 0.0: kind = "toe_clear"
+		if kind != "" and (f.kind == "" or f.w < 0.05 or kind == "stumble"): f.kind = kind
+		var n_s := maxi(1, ceili(dt / SUB - 1e-6))
+		var hs := dt / n_s
+		for _i in n_s:
+			var r := BM.Crit.step(f.w, f.wv, goal, 0.0, 0.05, hs)
+			var nw := clampf(r.x, f.w - FOOT_W_RATE * hs, f.w + FOOT_W_RATE * hs)
+			f.wv = (nw - f.w) / hs if absf(nw - r.x) > 1e-9 else r.y
+			f.w = clampf(nw, 0.0, 1.0)
+		if f.w < 0.01 and goal == 0.0: f.kind = ""
+	rig.brain.set("reflex_glance_pos", glance)
+	rig.brain.set("reflex_glance_w", glance_w)
+	var o := {"lead": gate.lead, "suppressed": sup, "glance": glance, "urgent": urgent}
+	for k in ["L", "R"]:
+		var h: Hand = hands[k]
+		o[k] = {"kind": h.kind, "phase": h.phase, "w": h.w, "contact": h.contact, "point": h.pt if h.kind in SURF else null,
+			"normal": h.n, "guard": h.guard, "target": h.tgt}
+		o["foot" + k] = {"kind": feet[k].kind, "w": feet[k].w}
+	out = o
+	return apply(rig, pose, fr)
+
+func _begin(h: Hand, kind: String, phase: String) -> void:
+	h.kind = kind; h.phase = phase; h.t = 0.0; h.episode_t = 0.0
+	if kind == "": h.goal = 0.0; h.guard = false; h.ts_init = false
+
+## how far the arm reaches to the point a surface hand holds (m; INF when it holds none)
+func _held_reach(h: Hand, sh: Vector3) -> float:
+	if not (h.phase in ["reaching", "contact"] and h.kind in SURF): return INF
+	return (hand_origin(h.pt, h.n, h.fing) - sh).length()
+
+## surface kinds: idle -> noticing (the eyes) -> reaching -> contact -> withdrawing -> cooldown
+func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float, along: Vector3) -> void:
+	match h.phase:
+		"idle", "cooldown":
+			h.goal = 0.0
+			if h.phase == "cooldown" and h.cool <= 0.0 and h.w < 0.02: h.phase = "idle"
+			if h.phase == "idle":
+				if h.w < 0.02 and h.kind != "": _begin(h, "", "idle")
+				if not c.is_empty():
+					_begin(h, c.kind, "noticing"); _lock(h, c); h.ts_init = false
+		"noticing":
+			h.goal = 0.0
+			if c.is_empty() or c.kind != h.kind: _begin(h, "", "idle")
+			else:
+				_lock(h, c)
+				if h.t >= NOTICE:
+					# (the reach starts NOTICE after the first sight, not at the next frame: what is left of this frame
+					# is the reach's, so 20 Hz does not start it up to a frame late)
+					h.phase = "reaching"; h.t -= NOTICE
+					h.goal = 1.0; h.goal_hold = maxf(0.0, _dt - h.t)
+		"reaching", "contact":
+			h.goal = 1.0
+			# a palm on a surface stays where it touched (the point is in the world) until the arm can no longer hold
+			# it there, the point falls behind her, or the brain takes the hand back
+			var lost: bool = allow < 0.5
+			if h.kind == "ceiling_brace":
+				if c.is_empty() or c.kind != h.kind: lost = true     # she walked out from under it
+				elif not lost:
+					h.guard = _speed > CEIL_STOP
+					if h.guard or h.phase == "reaching": _lock(h, c)
+			elif not lost and h.phase == "reaching" and h.t < 0.12 and not c.is_empty() and c.kind == h.kind:
+				_lock(h, c)     # the first moment of the reach still aims at the freshest point
+			var o := hand_origin(h.pt, h.n, h.fing)
+			var d := (o - sh).length()
+			if d > L * REACH_OUT or d < REACH_MIN * 0.8 or (h.pt - sh).dot(along) < -BEHIND: lost = true
+			if h.miss > 0.008 and h.w > 0.9: lost = true     # the drawn arm cannot hold it there (follow-through moved the shoulder)
+			if lost:
+				h.phase = "withdrawing"; h.t = 0.0; h.goal = 0.0
+		"withdrawing":
+			h.goal = 0.0
+			if h.w < 0.02:
+				h.phase = "cooldown"; h.cool = COOLDOWN; h.t = 0.0
+				h.kind = ""; h.guard = false; h.ts_init = false
+				h.goal = 0.0
+
+func _lock(h: Hand, c: Dictionary) -> void:
+	h.pt = c.pt; h.n = c.n; h.fing = c.fing
+
+## balance / catch / stumble: arm directions from the shoulder in her frame
+func _pose_target(h: Hand, side: float, sh: Vector3, fr: Dictionary, kind: String) -> void:
+	var rt: Vector3 = fr.right * side; var fw: Vector3 = fr.fwd; var up := Vector3.UP
+	var d: Vector3
+	var reach := 0.40
+	match kind:
+		"catch":     # forward and down, palms toward the ground she is about to meet, the elbows soft and behind
+			# (at 40 cm with the elbows out it read as a hand on the hip)
+			d = (fw * 0.70 - up * 0.64 + rt * 0.24).normalized()
+			h.basis = _frame((fw * 0.7 - up * 0.5 + rt * 0.1), (up * 0.65 - fw * 0.55))
+			h.pole_nudge = rt * 0.08 - fw * 0.22
+			reach = 0.48
+		"stumble":   # a flick out and forward, low
+			d = (rt * 0.55 + fw * 0.60 - up * 0.45).normalized()
+			h.basis = _frame(d, up)
+			h.pole_nudge = -fw * 0.15 - up * 0.20
+			reach = 0.44
+		_:           # balance: out to the sides, a touch forward, nearly level, the elbows soft and pointing back
+			# (at 40 cm and 30 % forward the bent forearms read from the side as arms held out in front: a zombie)
+			d = (rt * 0.94 + fw * 0.18 - up * 0.14).normalized()
+			h.basis = _frame(d, up)
+			h.pole_nudge = -fw * 0.20 - up * 0.10
+			reach = 0.49
+	h.tgt = sh + d * reach
+	if not h.ts_init: h.ts = h.tgt - sh; h.tv = Vector3.ZERO; h.ts_init = true
+
+func _step_air(s, land: bool, dt: float) -> void:
+	air.catch_t += dt
+	var on: bool = land and s.shore_is_airborne
+	if on:
+		if not air.on:
+			air.max_off = 0.0
+			# the ground dropped away under her (walked off an edge, not a jump): the arms flick out
+			if absf(float(s.shore_jump_vel_y)) < 0.05 and float(s.shore_jump_offset) > 0.30: stumble(_ss(0.30, 0.80, float(s.shore_jump_offset)))
+		air.max_off = maxf(air.max_off, float(s.shore_jump_offset))
+		air.vy = float(s.shore_jump_vel_y)
+	elif air.on:
+		var imp := -float(air.vy)
+		var k := _ss(CATCH_V.x, CATCH_V.y, imp)
+		if k > 0.02: air.catch_t = 0.0; air.catch_s = k
+		air.max_off = 0.0
+	air.on = on
+
+## the toe caught a lip (body_rig): the foot snaps up, the arms flick out a moment
+func stumble(strength: float) -> void:
+	if stumble_t < 0.6: return
+	stumble_t = 0.0
+	stumble_s = clampf(strength, 0.3, 1.0)
+
+# ------------------------------------------------------------------ apply
+func _target_world(h: Hand, sh: Vector3) -> Vector3:
+	return sh + h.ts if h.kind in POSE else h.ts
+
+## fend: whatever placed the hand (the animation, a reflex easing in or out), no point of the palm or fingers goes
+## into the surface beside it. The hand is pushed out along the surface's normal by a soft floor: with c the clearance
+## of its lowest point, the push is FEND_SOFT * ln(1 + exp(-(c - FEND_CLEAR) / FEND_SOFT)), so a hand well clear is left
+## alone, a hand driven into the surface stops FEND_CLEAR off it, and the push in between is smooth in c (no step in
+## the hand's speed when the animation first brushes the surface: an at-once push kicked the elbow 14 m/s at 120 Hz,
+## B44). Under a surface reflex the floor hardens with its weight (the reflex already holds the palm GAP off).
+## Off while seated, lying or riding (the hands rest on things there).
+const FEND_CLEAR := 0.004
+const FEND_SOFT := 0.012
+const FEND_PTS := [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
+	Vector3(0, 0.0, -0.010), Vector3(0, 0.04, 0.008), Vector3(0, 0.106, 0.004), Vector3(0.026, 0.09, -0.004), Vector3(-0.026, 0.09, -0.004)]
+var _env := {}
+var _dt := 0.0
+var _act := false
+func _fend(xf: Transform3D, _off: Vector3, h: Hand = null) -> Vector3:
+	var ns = _env.get("nearest_surface")
+	if ns == null or _act: return Vector3.ZERO
+	var hit: Dictionary = ns.call(xf * Vector3(0, 0.05, -0.004), 0.10, null)
+	if hit.is_empty() or not hit.has("normal"): return Vector3.ZERO
+	var n: Vector3 = hit.normal
+	var pt: Vector3 = hit.point
+	var c := INF
+	for q in FEND_PTS:
+		c = minf(c, (xf * q - pt).dot(n))
+	var soft := FEND_SOFT
+	if h != null and h.kind in SURF: soft *= 1.0 - 0.85 * clampf(h.w, 0.0, 1.0)
+	var x := (c - FEND_CLEAR) / soft
+	if x > 12.0: return Vector3.ZERO
+	return n * (soft * (-x if x < -30.0 else log(1.0 + exp(-x))))
+
+## the arm's bend direction, held from the last frame while the arm is nearly straight (under 3 cm of bend its
+## direction is noise, and following it flipped the elbow in one tick as a stroke straightened the arm, B90 at 20 Hz)
+static func _bend_dir(bend: Vector3, last: Vector3) -> Vector3:
+	var l := bend.length()
+	if last == Vector3.ZERO: return bend / l if l > 1e-5 else Vector3.ZERO
+	var w := clampf(l / 0.03, 0.0, 1.0)
+	var d := last * (1.0 - w) + (bend / l if l > 1e-5 else last) * w
+	return d.normalized() if d.length() > 1e-5 else last
+
+## the hand between the animation's place and the reflex's, about the shoulder: the direction turns and the reach
+## eases (a straight line from a wall beside her to a stroke ahead of her ran past the shoulder; folded to its limit
+## there the elbow swung 24 cm in one 20 Hz frame)
+static func _blend_hand(sh: Vector3, a: Vector3, b: Vector3, w: float) -> Vector3:
+	var da := a - sh; var db := b - sh
+	var la := da.length(); var lb := db.length()
+	if la < 1e-4 or lb < 1e-4: return a.lerp(b, w)
+	var ua := da / la; var ub := db / lb
+	if ua.dot(ub) < -0.98: return a.lerp(b, w)     # (opposite: no one way round)
+	var u := ua.slerp(ub, w)
+	return sh + u * lerpf(la, lb, w)
+
+func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
+	for k in ["L", "R"]:
+		var h: Hand = hands[k]
+		var live := h.w >= 1e-4 and h.kind != ""
+		var arm: Dictionary = pose["arm" + k]
+		var sh: Vector3 = pose["shoulder" + k]
+		var hm: Transform3D = pose["hand" + k + "Mat"]
+		var hpos: Vector3 = arm.eff
+		var hb := hm.basis.orthonormalized()
+		if live:
+			hpos = _blend_hand(sh, hpos, _target_world(h, sh), h.w)
+			hb = Basis(Quaternion(hb).slerp(Quaternion(h.basis.orthonormalized()), _ss(0.0, 0.6, h.w)))     # flat before it arrives
+		# (the pose is fended only under a reflex; a free hand is fended where it is drawn (pin_skeleton): the base swim
+		# stroke can dip the pose hand 20 cm into the seabed in a tick, which the skeleton pass smooths, and fending
+		# the raw pose there kicked the elbow 22 m/s)
+		h.fend_p = _fend(Transform3D(hb, hpos), h.fend_p, h) if live else Vector3.ZERO
+		if not live:
+			h.mid_p = null
+			continue
+		hpos += h.fend_p * _ss(0.0, 0.35, h.w)     # (fades with the reflex: the pose goes back to the animation's own hand without a step)
+		h.bend_p = _bend_dir(((arm.mid as Vector3) - ((arm.root as Vector3) + (arm.eff as Vector3)) * 0.5), h.bend_p)
+		# (the elbow from where this reflex last had it, giving way to the animation's as the weight goes: the stroke
+		# swings its own elbow a quarter metre in a 20 Hz frame, and following it at once flipped ours, B90)
+		var mref: Vector3 = arm.mid if h.mid_p == null else sh + (h.mid_p as Vector3).lerp((arm.mid as Vector3) - sh, 1.0 - h.w)
+		var own: Vector3 = mref - (sh + hpos) * 0.5     # (that elbow's bend about this frame's shoulder-hand line)
+		var bdir: Vector3 = h.bend_p if (h.mid_p == null or own.length() < 0.02) else own.normalized()
+		var pole: Vector3 = mref + bdir * 0.3 + h.pole_nudge * h.w
+		var ik: Dictionary = BM.two_bone(sh, hpos, pole, rig.upper_arm_len, rig.forearm_len, 0.999, 0.0, 138.0)
+		h.mid_p = (ik.mid as Vector3) - sh
+		for key in arm:
+			if not ik.has(key): ik[key] = arm[key]
+		pose["arm" + k] = ik
+		pose["hand" + k + "Mat"] = Transform3D(hb, ik.eff)
+	return pose
+
+## The skeleton pass (follow-through, breath, soft arms) moves the drawn arms after the pose; a palm on a surface stays
+## on it: the drawn arm is re-solved from its own shoulder to the reflex's target, by the reflex's weight (and fended).
+func pin_skeleton(rig, skel: Dictionary) -> void:
+	for k in ["L", "R"]:
+		var h: Hand = hands[k]
+		var live := h.w >= 1e-4 and h.kind != ""
+		var sd: String = k.to_lower()
+		var ua: Transform3D = skel["upperarm_" + sd]
+		var la: Transform3D = skel["lowerarm_" + sd]
+		var hx: Transform3D = skel["hand_" + sd]
+		var S := ua.origin
+		var H := hx.origin
+		var hb0 := hx.basis.orthonormalized()
+		var hb := hb0
+		if live:
+			H = _blend_hand(S, H, _target_world(h, S), h.w)
+			hb = Basis(Quaternion(hb0).slerp(Quaternion(h.basis.orthonormalized()), _ss(0.0, 0.6, h.w)))
+		h.fend_s = _fend(Transform3D(hb, H), h.fend_s, h)
+		if not live: h.mid_s = null
+		if not live and h.fend_s == Vector3.ZERO: continue
+		H += h.fend_s
+		if fault == "palm" and live and h.kind in SURF: H -= h.n * 0.03 * h.w
+		var l1 := S.distance_to(la.origin)
+		var l2 := la.origin.distance_to(hx.origin)
+		h.bend_s = _bend_dir(la.origin - (S + hx.origin) * 0.5, h.bend_s)
+		var mref_s: Vector3 = la.origin if (h.mid_s == null or not live) else S + (h.mid_s as Vector3).lerp(la.origin - S, 1.0 - h.w)
+		var own_s: Vector3 = mref_s - (S + H) * 0.5
+		var bdir_s: Vector3 = h.bend_s if (h.mid_s == null or not live or own_s.length() < 0.02) else own_s.normalized()
+		var pole := mref_s + bdir_s * 0.3 + (h.pole_nudge * h.w if live else Vector3.ZERO)
+		var ik: Dictionary = BM.two_bone(S, H, pole, l1, l2, 0.999, 0.0, 140.0)
+		if live: h.mid_s = (ik.mid as Vector3) - S
+		var u0 := (la.origin - S).normalized(); var u1 := (ik.mid - S as Vector3).normalized()
+		var q1 := Quaternion(u0, u1) if u0.dot(u1) > -0.999 else Quaternion()
+		var f0 := Basis(q1) * (hx.origin - la.origin).normalized()
+		var f1 := ((ik.eff as Vector3) - (ik.mid as Vector3)).normalized()
+		var q2 := Quaternion(f0.normalized(), f1) if f0.normalized().dot(f1) > -0.999 else Quaternion()
+		skel["upperarm_" + sd] = Transform3D(Basis(q1) * ua.basis, S)
+		skel["lowerarm_" + sd] = Transform3D(Basis(q2) * Basis(q1) * la.basis, ik.mid)
+		skel["hand_" + sd] = Transform3D(hb, ik.eff)
+		h.miss = (ik.eff as Vector3).distance_to(H) if live else 0.0
+		if h.contact and (h.miss > 0.006 or h.fend_s.length() > 0.004):
+			h.contact = false
+			var ro: Dictionary = rig.reflex_out.get(k, {})
+			if not ro.is_empty(): ro.contact = false

@@ -3,7 +3,7 @@
   build RECORD.json OUT [--res 2048] [--no-form] [--debug] [--style eye=1.4,mouth=1.2,girth=0.8]
                                                               record -> cage, UVs, maps, fins (numpy, no Blender)
   check OUT RECORD.json [--planted] [--quick]                 cage + export checks -> OUT/checks.json (--quick: no SR1 sweep)
-  board OUTROOT RECORD_DIR_OR_FILE... [--only a,b] [--style eye=1.4]   every record through build + cage checks -> board.json
+  board OUTROOT RECORD_DIR_OR_FILE... [--only a,b] [--style eye=1.4] [--quick]   every record through build + cage checks -> board.json (--quick: no SR1 sweep)
   deviate OUTROOT RECORD_DIR_OR_FILE... [--only a,b]         bigger/smaller eyes, mouth, girth on every record -> deviate.json
   silboard OUTROOT RECORD_DIR_OR_FILE... [--only a,b]        SIL1 silhouettes only, fast: overlays + sheet.png worst first
   sheet OUT RECORD.json                                       turnarounds: 8 angles x rest, real size, stylized (needs bpy)
@@ -39,7 +39,7 @@ def main(argv):
         only = args[args.index('--only') + 1].split(',') if '--only' in args else ()
         style = args[args.index('--style') + 1] if '--style' in args else ''
         srcs = [a for i, a in enumerate(args[1:], 1) if not a.startswith('--') and args[i - 1] not in ('--only', '--style')]
-        res = run(args[0], srcs, only, style)
+        res = run(args[0], srcs, only, style, quick='--quick' in args)
         for n, v in sorted(res.items()): print(n, v)
         return 0
     if cmd == 'deviate':

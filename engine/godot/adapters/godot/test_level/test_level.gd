@@ -149,7 +149,11 @@ func worst_frame_ms(seconds := 10.0) -> float:
 # ---- switches: every one has a getter and a setter, so the test can prove each one returns to where it was ----
 
 func toggle_names() -> Array:
-	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles"]
+	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_4k", "shadow_soft_med"]
+
+var _gi_half := false
+var _shadow_4k := false
+var _shadow_soft_med := false
 
 func get_toggle(n: String) -> bool:
 	var wr := game.world_root
@@ -157,8 +161,8 @@ func get_toggle(n: String) -> bool:
 		"sdfgi": return wr.sdfgi_wanted
 		"god_rays": return wr.god_rays
 		"caustics": return wr.caustics.enabled
-		"agx": return wr.agx_fx.enabled
-		"bloom": return wr.bloom > 0.0
+		"agx": return wr.ported_curve()
+		"bloom": return wr.glow_on()
 		"taa": return get_viewport().use_taa
 		"ssao": return wr.env.ssao_enabled
 		"cortao": return wr.ao_mode == "cortao"
@@ -174,6 +178,9 @@ func get_toggle(n: String) -> bool:
 		"tide": return wr.tide_on
 		"collider": return _show_collider
 		"bubbles": return game.bubbles != null and game.bubbles.visible
+		"gi_half": return _gi_half
+		"shadow_4k": return _shadow_4k
+		"shadow_soft_med": return _shadow_soft_med
 	push_error("TestLevel: unknown toggle " + n); return false
 
 func set_toggle(n: String, on: bool) -> void:
@@ -183,9 +190,7 @@ func set_toggle(n: String, on: bool) -> void:
 		"god_rays": wr.god_rays = on
 		"caustics": wr.caustics.enabled = on
 		"agx": wr.set_agx(on)
-		"bloom":   # the key frame's veiling glare in the AgX pass (bloom thread 28 Nov)
-			if on: wr.set_bloom_style(wr.bloom_style)
-			else: wr.bloom = 0.0
+		"bloom": wr.set_glow(on)   # the highlight halo: Godot's soft glow, or the key frame glare under the ported AgX ("agx" on)
 		"taa": get_viewport().use_taa = on
 		"ssao", "cortao", "gtao", "vbao": _set_ao_toggle(wr, n, on)
 		"ssil": wr.env.ssil_enabled = on
@@ -208,6 +213,13 @@ func set_toggle(n: String, on: bool) -> void:
 		"tide": wr.tide_on = on; game.tide_on = on
 		"collider": _set_collider(on)
 		"bubbles": if game.bubbles: game.bubbles.visible = on     # the draw (its births cost 0.03 ms CPU and keep running)
+		# cheaper-setting candidates (perf thread, 28 Nov), all off = today's look; each is timed by the perf runner's ABA and judged
+		# by its picture before it could become a default
+		"gi_half": _gi_half = on; RenderingServer.gi_set_use_half_resolution(on)        # SDFGI's per-pixel gather at half size
+		"shadow_4k": _shadow_4k = on; RenderingServer.directional_shadow_atlas_set_size(4096 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 8192)), true)
+		"shadow_soft_med":   # soft shadow filter medium (3) instead of the project's high (4)
+			_shadow_soft_med = on
+			RenderingServer.directional_soft_shadow_filter_set_quality(3 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 4)))
 		_: push_error("TestLevel: unknown toggle " + n); return
 	_relight()
 

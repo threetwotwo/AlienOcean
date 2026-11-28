@@ -1,0 +1,91 @@
+{
+ "_about": "Look set (look thread, 28 Nov): open water, abyss and reef drop-off for the grade pick. Run once per option: AO_PRE_GRADE unset (A, Medium as merged), AO_PRE_GRADE=1 (B, full grade), AO_PRE_GRADE=2 (C, deep and night only). Teal trim 0.2 is the default (AO_TEAL). pos = [x, metres below the surface, z].",
+ "stations": [
+  {
+   "name": "open_ocean_level",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "open_ocean_deep_level",
+   "pos": [
+    1150.0,
+    20.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "open_ocean_deep_look_down",
+   "pos": [
+    1150.0,
+    15.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "abyss_past_reef",
+   "pos": [
+    760.0,
+    8.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.6,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "fore_reef_look_down",
+   "pos": [
+    700.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reef_edge",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "reef_edge_look_down",
+   "tp": 6,
+   "yaw": 0.6,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "keyframe_view",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 12.0,
+   "sea": "lagoon"
+  }
+ ],
+ "toggle_stations": [],
+ "skip_toggles": []
+}

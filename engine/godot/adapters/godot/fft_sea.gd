@@ -211,11 +211,13 @@ func step_now() -> void:
 func preroll(seconds: float, step := 1.0 / 30.0) -> void:
 	## run the sea (and its foam) for `seconds` at `step` before a shot, so the foam has its history (render thread)
 	if not ready_ok: return
-	RenderingServer.call_on_render_thread(func():
-		var n := int(seconds / step)
-		for i in n:
-			time_s = fmod(time_s + step, SeaSpectrum.T_REPEAT)
-			_run(time_s))
+	RenderingServer.call_on_render_thread(_preroll_rt.bind(seconds, step))   # a bound method: skipped if the sea is freed first
+
+func _preroll_rt(seconds: float, step: float) -> void:
+	var n := int(seconds / step)
+	for i in n:
+		time_s = fmod(time_s + step, SeaSpectrum.T_REPEAT)
+		_run(time_s)
 
 func _foam_prep(t: float) -> void:
 	## the foam step's constants for this run (before the compute list: buffers can't change inside one); dt = the wave
@@ -307,13 +309,12 @@ func _run(t: float) -> void:
 	rd.compute_list_bind_uniform_set(cl, _set_spec, 0)
 	rd.compute_list_dispatch(cl, g, g, LAYERS)
 	rd.compute_list_add_barrier(cl)
-	var passes := [[1, 0], [16, 0], [1, 1], [16, 1]]
-	for i in passes.size():
+	for ax in 2:   # sea_fft 0.2.0: the whole 256-point FFT of a row (ax 0) or column (ax 1) per workgroup, wa -> wa2 -> wa
 		rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_fft)
-		rd.compute_list_bind_uniform_set(cl, _set_fft[i % 2], 0)
-		var pc := PackedInt32Array([passes[i][0], passes[i][1], 0, 0]).to_byte_array()
+		rd.compute_list_bind_uniform_set(cl, _set_fft[ax], 0)
+		var pc := PackedInt32Array([0, ax, 0, 0]).to_byte_array()
 		rd.compute_list_set_push_constant(cl, pc, pc.size())
-		rd.compute_list_dispatch(cl, g, g, LAYERS)
+		rd.compute_list_dispatch(cl, 1, NS, LAYERS)
 		rd.compute_list_add_barrier(cl)
 	rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_assemble)
 	rd.compute_list_bind_uniform_set(cl, _set_asm, 0)

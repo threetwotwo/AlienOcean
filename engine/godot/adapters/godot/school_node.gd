@@ -25,6 +25,10 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 @export var threaded := true
 @export var body_m := -1.0              # metres; <= 0: the record's stand-in until the maker's glb gives it
 @export var lod_dist := Vector2(12.0, 25.0)   # metres to the camera: LOD0 within x, LOD1 within y, LOD2 beyond (no shadow past 25 m, schoollab v47)
+## LOD by the fish's length on screen in rendered pixels (perf thread, 28 Nov): LOD0 above x, LOD1 above y, LOD2 below, and never
+## finer than lod_dist allows. A 52 cm trevally 12 m away is ~25 px long at fullscreen half-res, yet drew its 7.3k-triangle
+## LOD0 (the key-frame school: 1.17 M triangles in the main pass and the pre-pass). Coarser LODs only past 10 % more (no flicker).
+@export var lod_px := Vector2(120.0, 40.0)
 @export var look := {}                  # shader overrides (back_colour, stripe, ...)
 @export var collision_mask := 1
 @export var bank_gain := 1.0            # art multiplier on Thalassa's roll law (wildlife-ecosystem.js: 0.22 x yaw rate, cap 0.40 rad)
@@ -42,6 +46,7 @@ var wq
 var seg_fn: Callable = segment_hit     # the swept guard's ray (tests may swap it)
 var _acc := 0.0
 var _shadow: MultiMeshInstance3D      # shadow-only LOD2 copy of the near fish
+var _lod := PackedByteArray()          # each fish's LOD last frame (hysteresis)
 var _task := -1
 var _prev := PackedVector3Array()
 var _cur := PackedVector3Array()
@@ -300,6 +305,12 @@ func _draw(alpha: float) -> void:
 	_frame_consts(dt)
 	var has_asset := not asset.is_empty()
 	var lx: float = lod_dist.x * lod_dist.x; var ly: float = lod_dist.y * lod_dist.y
+	# rendered pixels per metre at 1 m: the viewport's height at the 3D scale over the view's height at 1 m
+	var vp := get_viewport() if is_inside_tree() else null
+	var kpx := 1e9
+	if cam and vp and cam.projection == Camera3D.PROJECTION_PERSPECTIVE:
+		kpx = vp.get_visible_rect().size.y * vp.scaling_3d_scale / (2.0 * tan(deg_to_rad(cam.fov) * 0.5))
+	if _lod.size() != n: _lod.resize(n); _lod.fill(0)
 	var mms: Array = [_mm[0].multimesh, _mm[1].multimesh, _mm[2].multimesh]
 	var blo := [Vector3.INF, Vector3.INF, Vector3.INF]; var bhi := [-Vector3.INF, -Vector3.INF, -Vector3.INF]; var rmax := 0.0
 	var ns := 0; var slo := Vector3.INF; var shi := -Vector3.INF
@@ -314,7 +325,12 @@ func _draw(alpha: float) -> void:
 			if (pl as Plane).distance_to(pos) > r: inside = false; break
 		if not inside: continue
 		var d2 := pos.distance_squared_to(cp)
-		var lod := 0 if d2 < lx else (1 if d2 < ly else 2)
+		var lod_d := 0 if d2 < lx else (1 if d2 < ly else 2)
+		var px := r * kpx / maxf(sqrt(d2), 1e-3)                 # the fish's length on screen, rendered px
+		var hy0 := 1.1 if _lod[i] == 0 else 1.0; var hy1 := 1.1 if _lod[i] <= 1 else 1.0
+		var lod_s := 0 if px * hy0 > lod_px.x else (1 if px * hy1 > lod_px.y else 2)
+		var lod := maxi(lod_d, lod_s)
+		_lod[i] = lod
 		var mm: MultiMesh = mms[lod]
 		var k: int = counts[lod]
 		var xf := Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), pos)
@@ -323,7 +339,7 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_custom_data(k, cd)
 		counts[lod] = k + 1
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
-		if lod < 2 and sm != null:
+		if lod_d < 2 and sm != null:
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	for lod in 3:

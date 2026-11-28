@@ -15,14 +15,14 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	mat4 cam_basis;
 	vec4 MA;          // moon A: direction (world, y-up), angular radius (rad); w 0 = none
 	vec4 MB;
-	vec4 DG;          // depth gain rgb (under-water white point)
+	vec4 DG;          // depth gain rgb (under-water white point), w: teal trim (mode 3)
 	vec4 SunT;        // sun direction xyz (y-up), w 1 = the eye is under water
 	vec4 p0;          // Exposure (exposed units per nit), Bias, BufScale (buffer units per nit), WhiteNow (K)
 	vec4 p1;          // StopsBelow, StopsAbove, Punch, Saturation
 	vec4 p2;          // WhiteTemp, SkyBlue, NightLook, HueKeep
 	vec4 p3;          // StarKeep, NightDeep, PhotoSky, TwilightSoft
 	vec4 p4;          // EmitKeep, EmitFrom, NightSky, Mode (0 AgX, 1 identity, 2 constant 0.5)
-	vec4 p5;          // width, height
+	vec4 p5;          // width, height, grade far (m; 0 = grade everywhere), grade floor (0..1: camera depth weight)
 	vec4 p6;          // Bloom (0 off, 1 key frame), BloomThr (exposed units), Vignette (corner light lost), BloomMax (excess cap)
 	vec4 p7;          // PSF weights 0-3
 	vec4 p8;          // PSF weight 4, Keep (1 energy kept, 0 added glow), IsoFloor, IsoK (look/bloom.glsl lone-texel rule)
@@ -58,8 +58,8 @@ void main() {
 	if (px.x >= sz.x || px.y >= sz.y) return;
 	float mode = P.p4.w;
 	vec3 buf = texelFetch(color_src, px, 0).rgb;
-	if (mode > 1.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, 1.0)); return; }
-	if (mode > 0.5) { imageStore(color_out, px, vec4(buf, 1.0)); return; }
+	if (mode > 1.5 && mode < 2.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, 1.0)); return; }
+	if (mode > 0.5 && mode < 1.5) { imageStore(color_out, px, vec4(buf, 1.0)); return; }
 
 	float Exposure = P.p0.x, Bias = P.p0.y, BufScale = P.p0.z, WhiteNow = P.p0.w;
 	float StopsBelow = P.p1.x, StopsAbove = P.p1.y, Punch = P.p1.z, Saturation = P.p1.w;
@@ -178,6 +178,29 @@ void main() {
 	skyW *= sat(((c.g - c.r) / max(c.b - c.r, 1e-6) - 0.15) / 0.2);
 	skyW *= skym * (1.0 - wn);
 	c = max(skyY + (1.0 + SkyBlue * skyW) * (c - skyY), vec3(0.0));
+
+	// mode 3, grade only (28 Nov): hand the graded scene light back in Godot's buffer units, unclamped; Godot's AgX and glow
+	// make the picture from it (Gary's tone curve pick). A neutral pixel comes back as it came in.
+	if (mode > 2.5) {
+		vec3 g = c * BufScale / max(Exposure * exp2(Bias), 1e-30);
+		// deep and night only (28 Nov, Style choices): near things keep Godot's own colour (the key frame's warm sand); the grade
+		// comes in with distance (far, open water: its lifted blue), with the eye's depth (p5.w) and at night (wn)
+		if (P.p5.z < 0.0) g = buf;                       // no grade: only the teal trim below
+		else if (P.p5.z > 0.0) {
+			vec4 vq = P.inv_proj * vec4(uv * 2.0 - 1.0, depth, 1.0);
+			float dist = depth <= 0.0 ? 1e9 : length(vq.xyz / vq.w);
+			float w = max(max(P.p5.w, wn), smoothstep(0.25 * P.p5.z, P.p5.z, dist));
+			g = mix(buf, g, w);
+		}
+		// teal trim (Gary 28 Nov 15:47Z "reduce the teal slightly"): blue-green light gives part of its green to blue, so the
+		// water leans blue; neutral, warm and plain blue light are untouched (k = 0 where red >= green or blue)
+		if (P.DG.w > 0.0) {
+			float k = sat((min(g.g, g.b) - g.r) / max(max(g.g, g.b), 1e-12));
+			float dgr = P.DG.w * k * g.g;
+			g.g -= dgr; g.b += 0.5 * dgr;
+		}
+		imageStore(color_out, px, vec4(g, 1.0)); return;
+	}
 
 	// AgX: inset, log2 encoding over StopsBelow..StopsAbove around middle grey, sigmoid
 	mat3 INSET = hm(0.842479062253094, 0.0423282422610123, 0.0423756549057051,

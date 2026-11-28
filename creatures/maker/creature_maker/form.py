@@ -43,6 +43,9 @@ RING_HOLD = 7.0              # DEFAULT (deg): a head whose skin ring lies furthe
 SWELL_SLOPE = 0.75           # DEFAULT: where the swelling stands high (the brow of a high eye) it runs out further, no steeper than this
                              # (rise over run), as far as the scans' band lets the skin ring fill (RING_HOLD) and never past SWELL_MAX
 SWELL_MAX = 3.0              # DEFAULT (x eye radius): HP-HEAD-ORBIT-1 read the scan skin profile to 2.0 R; the ring ends at 2.4
+SWELL_FILLET = 0.1           # DEFAULT (x eye radius): the skin turns from the eye's plane onto the swelling's run-out within about this far
+                             # of the rim (the plane's slope is kept at the rim itself: no crease there). A tenth of the radius is half
+                             # a cell of the eye patch's first ring; the brow it can still raise is under 0.03 eye radii (check EA3)
 HOLD_REACH = 2 * RING_R[1]   # DEFAULT (x eye radius): that turn is whole out to the ring's outer edge and has run out at twice that
 HOLD_K = (0.5, 1.5)          # DEFAULT: the turn narrows or widens a section to no less than half, no more than half again (and never past the half-width)
 ORBIT_SWELL = 1.0            # DEFAULT: half-length of the dorsal outline's swell over an eye that stands above it, x the eye's radius + margin:
@@ -610,10 +613,26 @@ class Form:
                 # a small misfit is the furrow round the eye; past that the top view is measured and the aim is a rule, so the aim
                 # gives way toward the skin's own facing
                 lo, hi = 0.0, 1.0; u_, f_ = up, fwd
-                for _ in range(12):
-                    lam = 0.5 * (lo + hi); n, t, touch, room = plane(u_ + lam * (I['up_h'] - u_), f_ + lam * (I['fwd_h'] - f_))
-                    lo, hi = (lo, lam) if room + sink >= touch else (lam, hi)
-                lam = hi; up, fwd = u_ + lam * (I['up_h'] - u_), f_ + lam * (I['fwd_h'] - f_); n, t, touch, room = plane(up, fwd)
+                # toward the skin's facing, but inside the scans' range where the record states no aim (EA2's band)
+                uh = I['up_h'] if a.get('up') is not None else float(np.clip(I['up_h'], *AIM_UP))
+                fh = I['fwd_h'] if a.get('fwd') is not None else float(np.clip(I['fwd_h'], *AIM_FWD))
+                at = lambda l: plane(u_ + l * (uh - u_), f_ + l * (fh - f_))
+                miss = lambda l: (lambda p_: p_[2] - p_[3] - sink)(at(l))
+                if miss(1.0) <= 0:
+                    for _ in range(12):
+                        lam = 0.5 * (lo + hi); lo, hi = (lo, lam) if miss(lam) <= 0 else (lam, hi)
+                    lam = hi
+                else:
+                    # no aim on the way fits: give way only as far as the misfit shrinks (golden section). Taken all the way
+                    # to the skin's facing, a misfit of 0.012 eye radii became 0.025 and the aim jumped 7 deg out of the scans'
+                    # band when the skin ring turned 1.5 deg forward (anthias, EA2)
+                    g = 0.5 * (np.sqrt(5) - 1); a_, b_ = 0.0, 1.0
+                    for _ in range(20):
+                        c_, d_ = b_ - g * (b_ - a_), a_ + g * (b_ - a_)
+                        a_, b_ = (a_, d_) if miss(c_) <= miss(d_) else (c_, b_)
+                    lam = 0.5 * (a_ + b_)
+                    if miss(0.0) <= miss(lam): lam = 0.0
+                up, fwd = u_ + lam * (uh - u_), f_ + lam * (fh - f_); n, t, touch, room = plane(up, fwd)
             zd = min(touch + past / n[2], max(room, touch - sink))
             # the swelling's height over the held loft at each point of the rim (under 0: the furrow): it sets each spoke's run
             D = np.r_[zd - t - z1, zd - t[0] - z1[0]]
@@ -683,9 +702,14 @@ class Form:
         if O['D'] is not None:
             f = (np.arctan2(dy, dx) % (2 * np.pi)) / (2 * np.pi) * self._RIM_N; i = np.minimum(f.astype(int), self._RIM_N - 1); f = f - i
             L = O['L'][i] * (1 - f) + O['L'][i + 1] * f; s_ = np.clip((1 + L - rho) / L, 0, 1); n = O['n']
-            # the skin leaves the eye's plane at the rim with the plane's own slope (no crease at the rim) and has joined
-            # the loft at the end of the spoke's run
-            z = z + s_ * s_ * (3 - 2 * s_) * (O['zd'] - (n[0] * dx + n[1] * dy) / n[2] - z)
+            # the skin leaves the eye's plane at the rim with the plane's own slope (no crease at the rim), turns within
+            # SWELL_FILLET onto a run-out from the rim's own height and has joined the loft at the end of the spoke's run, so
+            # it stands nowhere higher than at the rim. (The plane carried over the whole run stood higher than the rim
+            # wherever the head falls away from the plane faster than the plane itself: above and in front of a high eye
+            # on a round head, a brow bump over each orbit seen from the front, up to 0.33 eye radii against 0.27 at
+            # the rim on the trevally)
+            Dr = O['D'][i] * (1 - f) + O['D'][i + 1] * f; sm = s_ * s_ * (3 - 2 * s_)
+            z = z + sm * Dr + s_ ** (L / SWELL_FILLET) * sm * (O['zd'] - (n[0] * dx + n[1] * dy) / n[2] - z - Dr)
         # the swelling is skull and the skin over it: it ends at the upper jaw (above the maxilla, record mouth.maxilla_h over
         # the mouth line), or the lips and the mouth cavity under them part company (porcupinefish: an eye that reaches the snout)
         ys, _ = self._seam_y(xm); xr = self._seam[-1, 0]
