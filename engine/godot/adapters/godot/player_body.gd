@@ -146,7 +146,9 @@ func _resolve(pos: Vector3, vel: Vector3, _r: float, grounded: bool) -> Dictiona
 	var impact := 0.0
 	var rem := _clip(motion, ns)
 	for _i in 6:
-		if rem.length() < 1e-5: break
+		# the first test runs even with no motion: its recovery pushes a body that starts inside rock out (as move_and_slide
+		# did; test level L3: teleported still into the arch, she stayed in it)
+		if rem.length() < 1e-5 and _i > 0: break
 		var kc := move_and_collide(rem, false, safe_margin, true)     # (as move_and_slide: its margin, and a push out of a contact counts)
 		if kc == null: break
 		var n := kc.get_normal()
