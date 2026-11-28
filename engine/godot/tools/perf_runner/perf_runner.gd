@@ -300,6 +300,7 @@ func _tp_index(st: Dictionary) -> int:
 func _aim(cam, st: Dictionary) -> void:
 	if cam == null: return
 	cam.yaw = float(st.get("yaw", 0.0)); cam.pitch = float(st.get("pitch", -0.1))
+	if st.has("shot") and "shot" in cam: cam.shot = String(st.shot)   # optional camera shot, e.g. "first_person" for close-ups (texture audit)
 
 ## Brightness numbers of a frame on a 160x90 copy: mean luma (0-1) and the share of pixels brighter than 0.92 with almost
 ## no colour (the white void Gary saw looking down in open water reads as a large share here).
