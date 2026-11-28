@@ -25,6 +25,9 @@ vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec
 	if (cl_debug > 2.5) return vec3(water_y / 8.0, cl_wpos.y / 8.0, 0.0);
 	return alb;
 }
+#ifdef CL_AMBIENT_ONLY
+void light() {}   // a surface inside the body (mouth lining, export extras alien_ocean.lighting direct false): ambient only
+#else
 void light() {
 	vec3 k = vec3(1.0);
 	if (LIGHT_IS_DIRECTIONAL && cl_wpos.y < water_y)
@@ -50,3 +53,4 @@ void light() {
 	}
 }
 }
+#endif

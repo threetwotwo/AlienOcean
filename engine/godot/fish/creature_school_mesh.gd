@@ -107,9 +107,32 @@ static func _backlight_extras(src: Material, sm: ShaderMaterial) -> void:
 	var c: Array = x.alien_ocean.backlight.get("rgb", [0.4, 0.4, 0.4])
 	sm.set_shader_parameter("backlight_rgb", Color(c[0], c[1], c[2]))
 
+## Inside surfaces: alien_ocean.lighting {direct: false} (export thread PR #235; same reading as tools/creature_check.gd
+## _lit_ambient_only). Drawn with the school shader plus an empty light(): ambient only, specular and metal off.
+static var _ambient_shader: Shader
+static func _lighting_extras(src: Material) -> Dictionary:
+	if src == null or not src.has_meta("extras"): return {}
+	var x = src.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY or not x.alien_ocean.has("lighting"): return {}
+	var l = x.alien_ocean.lighting
+	return l if typeof(l) == TYPE_DICTIONARY and not l.get("direct", true) else {}
+
+static func ambient_shader() -> Shader:
+	if _ambient_shader == null:
+		var lines := SHADER.code.split("\n")   # the define after shader_type (look/creature_light.gdshaderinc swaps in an empty light())
+		var at := 0
+		for k in lines.size():
+			if lines[k].begins_with("shader_type"): at = k + 1; break
+		lines.insert(at, "#define CL_AMBIENT_ONLY")
+		_ambient_shader = Shader.new(); _ambient_shader.code = "\n".join(lines)
+	return _ambient_shader
+
 ## The maker's PBR material, with the swim wave from its extras.
 static func _material(src: Material, swim: Dictionary, look: Dictionary) -> ShaderMaterial:
 	var sm := ShaderMaterial.new(); sm.shader = SHADER
+	var inside := _lighting_extras(src)
+	if not inside.is_empty():
+		sm.shader = ambient_shader(); sm.set_shader_parameter("specular_amt", float(inside.get("specular", 0.0)))
 	# school fish: dark back over the maker's one-colour coat (see the shader's countershade note); look can override
 	if not swim.is_empty() and String(src.resource_name if src else "") in ["body", "fins"]:
 		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
@@ -125,6 +148,10 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 		sm.set_shader_parameter("roughness", s3.roughness)
 		if s3.metallic_texture: sm.set_shader_parameter("metallic_tex", s3.metallic_texture); sm.set_shader_parameter("use_mr_tex", 1.0)
 		if s3.roughness_texture: sm.set_shader_parameter("roughness_tex", s3.roughness_texture); sm.set_shader_parameter("use_mr_tex", 1.0)
+		if not inside.is_empty():
+			sm.set_shader_parameter("metallic", 0.0); sm.set_shader_parameter("use_mr_tex", 0.0)
+			var ao_t: Texture2D = s3.ao_texture if s3.ao_texture else s3.roughness_texture   # ORM: red = occlusion
+			if ao_t: sm.set_shader_parameter("ao_tex", ao_t); sm.set_shader_parameter("use_ao_tex", 1.0)
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []

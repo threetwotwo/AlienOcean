@@ -37,6 +37,12 @@ uniform float flank_silver = 0.0;  // how far the rest of the coat leans to the 
 // alien_ocean.backlight.rgb (0.45 x the fin's mean base colour): light through the membrane = rgb x the light from behind.
 // Both faces are drawn already (cull_disabled). 0 = off (the coat as before).
 uniform vec3 backlight_rgb : source_color = vec3(0.0);
+// Inside surfaces (export thread PR #235, alien_ocean.lighting {direct: false, specular: 0} on "interior", the mouth lining):
+// FishSchool draws these with this same shader plus an empty light() (ambient only), so the sun can't light the throat through
+// the head; their colour and occlusion map carry the light that comes in by the mouth.
+uniform float specular_amt = 0.5;
+uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
+uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
 uniform float env_a0[16];
@@ -112,6 +118,8 @@ void fragment() {
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV).b; r *= texture(roughness_tex, UV).g; }
 	METALLIC = m;
 	ROUGHNESS = r;
+	SPECULAR = specular_amt;
+	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
 	if (use_normal_tex > 0.5) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
 	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 	ALBEDO *= cl_fill;
