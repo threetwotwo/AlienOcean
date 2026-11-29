@@ -917,3 +917,15 @@ def test_coat_marks_grow_on_the_skin_and_placed_marks_are_not_drawn(tmp_path):
     assert 0.03 < dark < 0.6, dark                        # spots grew, and they do not flood the skin
     assert float((np.abs(d) < 2).mean()) > 0.3            # between the spots the ground is the same as without marks
     assert (d > -3).all()                                 # dark spots only darken
+
+
+def test_fin_rays_are_darker_than_the_membrane_in_the_colour(tmp_path):
+    """the rays carry in the fin's base colour (darker than the membrane between them), not only in the normal map: a sunlit fin
+    face showed no rays and a fin pair read as one striped and one pale blade (export interim r16)."""
+    from PIL import Image
+    from creature_maker import fins as fm
+    out = str(tmp_path / 'beryx'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    A = np.asarray(Image.open(os.path.join(out, 'fin_base.png'))).astype(float)
+    on = A[..., 3] > 0; L = A[..., :3].mean(-1)
+    row = int(np.argmax(on.sum(1))); r = L[row][on[row]]
+    assert (r.max() - r.min()) / r.max() > 0.5 * fm.RAY_DARK, (r.min(), r.max())
