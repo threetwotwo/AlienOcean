@@ -21,7 +21,15 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK:
 varying vec3 wpos;
 varying vec3 wnorm;
 
+// Instanced pieces that stream in (shell beds, adapters/godot/shell_bed_view.gd): within fade_r of the eye they stand full size, over the
+// last 20 % they sink into the sand about their own base (the mesh origin rests on the floor), so a tile coming in never pops. 0 = off.
+uniform float fade_r = 0.0;
+
 void vertex() {
+	if (fade_r > 0.0) {
+		float d = distance(MODEL_MATRIX[3].xyz, INV_VIEW_MATRIX[3].xyz);
+		VERTEX *= 1.0 - smoothstep(0.8 * fade_r, fade_r, d);
+	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
