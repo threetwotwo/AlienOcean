@@ -1,4 +1,4 @@
-// Sea seen from above 0.11.5 (0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.11.6 (0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -236,14 +236,19 @@ void fragment() {
 	if (th <= 0.0 && occ.z > 0.0) {
 		vec4 lq = PROJECTION_MATRIX * VIEW_MATRIX * vec4(sea_gdt(wi + T * tf), 1.0);
 		vec2 lu = lq.w > 1e-4 ? lq.xy / lq.w * 0.5 + 0.5 : occ.xy;
-		uvh = clamp(2.0 * occ.xy - lu, vec2(0.0), vec2(1.0));
-		th = max(tf, occ.z);
+		th = 0.0;
 		// only the floor stands in for the floor: a mirrored point on something standing clear of it (the next fish, her)
-		// would be a ghost copy, so there the floor without the screen draws instead (th 0)
-		float dm = textureLod(depth_tex, uvh, 0.0).r;
-		vec4 vm = INV_PROJECTION_MATRIX * vec4(uvh * 2.0 - 1.0, dm, 1.0);
-		vec3 sm = sea_isl((INV_VIEW_MATRIX * vec4(vm.xyz / vm.w, 1.0)).xyz);
-		if (dm <= 1e-7 || sm.z - floor_top(sm.xy) > 0.25) th = 0.0;
+		// would be a ghost copy. 0.11.6 (360 proof, 29 Nov: a pale ghost of her arms on the grass from overhead): the
+		// floor's cover counts as floor (seagrass stands ~0.5 m: the old 0.25 m test threw it out and drew bare sand
+		// there), and a point on her or a fish is looked past, twice and three times as far back, before the floor
+		// without the screen draws (th 0)
+		for (int mk = 1; mk <= 3 && th <= 0.0; mk++) {
+			vec2 um = clamp(occ.xy + (occ.xy - lu) * float(mk), vec2(0.0), vec2(1.0));
+			float dm = textureLod(depth_tex, um, 0.0).r;
+			vec4 vm = INV_PROJECTION_MATRIX * vec4(um * 2.0 - 1.0, dm, 1.0);
+			vec3 sm = sea_isl((INV_VIEW_MATRIX * vec4(vm.xyz / vm.w, 1.0)).xyz);
+			if (dm > 1e-7 && sm.z - floor_top(sm.xy) <= 0.7) { uvh = um; th = max(tf, occ.z); }
+		}
 	}
 	float hsc = th * max(-T.z, 0.0);                        // the depth of what the ray meets
 	vec3 ph = wi + T * th;
