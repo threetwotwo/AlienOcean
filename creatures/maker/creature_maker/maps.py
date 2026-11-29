@@ -10,6 +10,7 @@ import os
 import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
+from .coat import grown as grown_coat
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
 
@@ -106,6 +107,15 @@ def bake_body(B, uvr, res, out):
         scaled = (h > 0) & (SID != 0)
         q = np.where(scaled, np.minimum(2 * IR['share'] * r3, 1.0), IR['share'])
         col = col + (np.array(IR['ic'])[None, :] - col) * (q * wi)[:, None]
+    # coat marks grown on the skin (record paint.marks kind grown; Paint round 11's solver, coat/grown.py): solved on the skin mesh, read at
+    # every texel, laid over the ground by their coverage
+    if PA.get('grown'):
+        from .record import cells_rgb
+        T3 = []
+        for k in sk:
+            f = mesh.faces[k]; T3 += [[f[0], f[i], f[i + 1]] for i in range(1, len(f) - 1)]
+        G = grown_coat.grow(PA['grown'], V, np.array(T3), P, form, chart, rec, cache=os.environ.get('GRD_CACHE') or os.path.join(out, 'grown_cache'))
+        col = grown_coat.paint(col, G, cells_rgb)
     col = col * (0.86 + 0.14 * h[:, None])                  # scale-pocket pigment only
     mt = PA['metal']; metal = mt['back'] * wb + mt['belly'] * (1 - wb)
     # skin over bone is duller, by the bone's share of its step: it runs out with the bone, so a buried outline draws no line

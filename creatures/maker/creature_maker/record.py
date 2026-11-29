@@ -293,8 +293,16 @@ def adapt(path, style=None):
     if IR and IR.get('ic'):
         out['paint']['irid'] = dict(ic=srgb_to_lin(hex_rgb(IR['ic'])).tolist(), share=float(IR.get('share', 0) or 0),
                                     lower_hs=float(IR.get('lower_hs', out['paint']['line'])))
+    # grown coat marks (Paint round 11, ported: coat/grown.py): the record's paint.marks of kind "grown" grow on the skin; placed kinds
+    # (bar, stripe, spot, zone, mottle...) are not drawn (GROWN ONLY, gate GP1) and are listed so the record can be moved to grown layers
+    from .coat import grown as _grown
+    PM = get(R, 'paint.marks', [], need=False) or []
+    out['paint']['grown'] = _grown.grown_layers(PM)
+    placed = sorted({str(m.get('kind')) for m in PM if isinstance(m, dict) and m.get('kind') != 'grown'})
+    if placed: DEFAULTS.append(dict(input='paint.marks', source='SKIPPED', value='placed mark kinds not drawn (grown only): ' + ', '.join(placed)))
+    if out['paint']['grown']: P('coat marks (grown)', 'record.paint.marks kind grown: Paint r11 grow_rd.js (Gray-Scott on the skin), coat/grown.py')
     P('coat ground', 'record.paint.ground back/belly cells (paint.js v26 cell optics) + shade L*, countershade line + soft; skin.type silvery = '
-      'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer; grown marks layer not yet ported (STAND-IN: no marks)')
+      'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer')
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     if style: stylize(out, style, P)
     _u = {}

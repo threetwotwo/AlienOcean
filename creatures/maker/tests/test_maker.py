@@ -890,3 +890,30 @@ def test_lower_jaw_is_built_to_the_record_width():
     class NoJaw(Form):
         def _jaw_profile(self, rec): return None
     assert not jaw_width_check(NoJaw(rec))['JW1_pass']
+
+
+def test_coat_marks_grow_on_the_skin_and_placed_marks_are_not_drawn(tmp_path):
+    """Paint round 11's grown coat (coat/grow_rd.js, ported unchanged) grows dark spots on the proof record's skin: the spots darken
+    a share of the trunk texels near the layer's asked cover, the ground elsewhere is untouched, and a placed mark in the same record
+    is not drawn but listed (GROWN ONLY)."""
+    import shutil, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from PIL import Image
+    D = json.load(open(REC))
+    sp = dict(kind='grown', express='soft', **{'class': 'spots'}, spacing_SL=0.06, size_SL=0.022, soft=0.3,
+              cells=dict(M=0.95), zone=dict(s=[0.0, 1.0], region='whole'))
+    D['record'].setdefault('paint', {})['marks'] = [sp, dict(kind='bar', s=0.5, w=0.05)]
+    rp = str(tmp_path / 'rec.json'); json.dump(D, open(rp, 'w'))
+    D0 = json.load(open(REC)); rp0 = str(tmp_path / 'rec0.json'); json.dump(D0, open(rp0, 'w'))
+    out, out0 = str(tmp_path / 'grown'), str(tmp_path / 'plain')
+    build(rp, out, res=128, dense_form=False, log=lambda *a: None); build(rp0, out0, res=128, dense_form=False, log=lambda *a: None)
+    C = json.load(open(os.path.join(out, 'cage.json')))
+    assert any(d.get('source') == 'SKIPPED' and 'grown only' in str(d.get('value')) and 'bar' in str(d.get('value')) for d in C['inputs'] if isinstance(d, dict))
+    A = np.asarray(Image.open(os.path.join(out, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    B = np.asarray(Image.open(os.path.join(out0, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    M = np.load(os.path.join(out, 'body_mask.npy'))[::-1] > 0
+    d = (B - A)[M]
+    dark = float((d > 20).mean())
+    assert 0.03 < dark < 0.6, dark                        # spots grew, and they do not flood the skin
+    assert float((np.abs(d) < 2).mean()) > 0.3            # between the spots the ground is the same as without marks
+    assert (d > -3).all()                                 # dark spots only darken
