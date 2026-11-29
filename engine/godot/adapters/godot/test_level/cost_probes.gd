@@ -14,7 +14,7 @@ const NAMES := ["plain_ground", "plain_rock", "plain_seabed", "plain_standin", "
 	"ground_nonet", "ground_noblend"]
 
 static var _on := {}
-static var _plain: StandardMaterial3D
+static var _plain: ShaderMaterial
 static var _variants := {}          # probe -> Shader
 
 static func is_on(n: String) -> bool: return _on.get(n, false)
@@ -40,7 +40,9 @@ static func _variant_shader(n: String, src: Shader) -> Shader:
 static func _stand_in(n: String, m: Material) -> Material:
 	if PLAIN.has(n):
 		if _plain == null:
-			_plain = StandardMaterial3D.new(); _plain.albedo_color = Color(0.5, 0.5, 0.5); _plain.roughness = 0.8
+			var sh := Shader.new()   # plain grey, lit, with the screen AO like every game surface (tests/test_screen_ao_gate.gd G1/G2)
+			sh.code = "shader_type spatial;\n#include \"res://look/screen_ao.gdshaderinc\"\nvoid fragment() { ALBEDO = vec3(0.5); ROUGHNESS = 0.8; AO = screen_ao(SCREEN_UV); }\n"
+			_plain = ShaderMaterial.new(); _plain.shader = sh
 		return _plain
 	var sm := (m as ShaderMaterial).duplicate() as ShaderMaterial
 	sm.shader = _variant_shader(n, (m as ShaderMaterial).shader)
