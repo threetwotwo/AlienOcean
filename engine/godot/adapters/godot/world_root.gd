@@ -95,7 +95,7 @@ static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_envi
 ## water (moonlight under water sits ~6 stops below the ported night eye's floor, so it reads black), and stops of dimming
 ## above water through twilight (the eye opens so far at dusk that sun 4 deg down reads as day)
 static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS.get_environment("AO_NIGHT_UNDER") != "" else 0.0
-static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 0.0
+static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 1.5   # Gary picked dusk dimmed 1.5 stops (29 Nov 00:45Z)
 ## stops of dimming under a heavy deck (overcast squared, so a light cloud barely moves): the eye adapts to a storm's light as to
 ## noon's, so a storm read bright and airy (mood test 28 Nov); the mood wants heavy
 static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_environment("AO_STORM_DIM") != "" else 0.0
