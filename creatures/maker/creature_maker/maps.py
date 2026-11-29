@@ -93,7 +93,7 @@ def bake_body(B, uvr, res, out):
     # 125 specks and 44 deg at the 1st percentile on the trevally; it needs its own normal term, not the height map)
     H = np.zeros((res, res)); H[M] = h * 0.55 + ll * 0.5
     np.save(os.path.join(out, 'body_height.npy'), H.astype(np.float32))
-    # coat ground: the record's back over its belly through the countershade line (the grown marks layer is not ported yet: STAND-IN, no marks)
+    # coat ground: the record's back over its belly through the countershade line (grown marks are laid over it below)
     c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
     col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
     IR = PA.get('irid')

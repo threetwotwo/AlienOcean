@@ -426,6 +426,14 @@ def build_fins(form, rec, out):
                 dirs = np.stack([np.cos(a) * np.cos(out_), -np.sin(a) * np.cos(out_) - 0.2, sg * np.sin(out_) * np.ones(Mb)], -1)
             dirs = dirs / np.linalg.norm(dirs, axis=1, keepdims=True)
             card(base, dirs, f['len'] * prof, 4, f'{name}_{"L" if sg > 0 else "R"}', f['rays'])
+    # a paired fin's faces turn away from the body: both twins were built with one face list, and the mirror (z -> -z) flips
+    # a winding, so one fin of each pair faced into the body (trevally r15 from below: one pelvic ray-lit, its twin a pale flat
+    # blade). Each sheet's faces are wound so its mean normal points to its own side
+    for nm, fd in fins.items():
+        if not (nm.endswith('_L') or nm.endswith('_R')): continue
+        V_ = np.asarray(fd['V'], float); s_ = 1.0 if nm.endswith('_L') else -1.0
+        n_ = sum(np.cross(V_[q[1]] - V_[q[0]], V_[q[2]] - V_[q[0]]) for q in fd['F'])
+        if n_[2] * s_ < 0: fd['F'] = [q[::-1] for q in fd['F']]
     # fin atlas: one rectangle per fin, shared between left/right paired fins
     keys = ['caudal'] + [m['name'] for m in F['median']] + [n for n in ('pectoral', 'pelvic') if n in F]
     RECTS = {}
