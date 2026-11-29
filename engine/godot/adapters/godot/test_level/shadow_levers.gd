@@ -1,0 +1,65 @@
+## Shadow and GI levers 0.1.0 (perf thread, 29 Nov 2026; Gary: "use the data to start cleaning up frame rate"): measurement
+## switches for the perf runner, to find which shadow casters and which sun/GI settings carry the 5.6 ms of shadows and the
+## 2 ms of SDFGI before any default changes. Off (the default) = today's game, untouched.
+##   reef_shadow_copy  (default on) the reef seabed's sun shadow from its half-resolution copy; off = full chunks cast
+##   grass_tiers       (default on) the seagrass's distance sets; off = every blade to thin_end, then one in 8
+##   nocast_reef / nocast_floor / nocast_dress  that lagoon part casts no sun shadow (it still receives them)
+##   proxy_cast     every lagoon caster draws its shadow from a coarser LOD of its own mesh (a shadows-only twin, lod_bias 0.25)
+##   sun_2split     the sun's shadow in 2 cascades instead of 4
+##   sun_40m        the sun's shadow reaches 40 m instead of 60 m
+##   sdfgi_3casc    SDFGI with 3 cascades instead of 4
+extends RefCounted
+
+const NAMES := ["reef_shadow_copy", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc"]
+static var _on := {}
+
+static func is_on(n: String) -> bool: return _on.get(n, n in ["reef_shadow_copy", "grass_tiers"])   # these two are today's defaults
+
+static func _part_nodes(lvl, part: String) -> Array:
+	var out := []
+	for c in lvl._lagoon_parts(part): out.append_array(_geoms(c))
+	return out
+
+static func _geoms(root: Node) -> Array:
+	var out := []
+	if root is GeometryInstance3D: out.append(root)
+	for g in root.find_children("*", "GeometryInstance3D", true, false): out.append(g)
+	return out
+
+static func set_lever(lvl, n: String, on: bool) -> void:
+	if on == is_on(n): return
+	_on[n] = on
+	var wr = lvl.game.world_root
+	match n:
+		"reef_shadow_copy":
+			var reef = lvl.game.lagoon.get_node_or_null("Reef")
+			if reef: reef.set_shadow_copy(on)
+		"grass_tiers":
+			if lvl.grass: lvl.grass.set_tiers(on)
+		"nocast_reef", "nocast_floor", "nocast_dress":
+			var part: String = {"nocast_reef": "lagoon_reef", "nocast_floor": "lagoon_floor", "nocast_dress": "lagoon_dress"}[n]
+			for g: GeometryInstance3D in _part_nodes(lvl, part):
+				if on:
+					g.set_meta("lever_cast", g.cast_shadow); g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				elif g.has_meta("lever_cast"):
+					g.cast_shadow = g.get_meta("lever_cast"); g.remove_meta("lever_cast")
+		"proxy_cast":
+			var all := []
+			for p in ["lagoon_reef", "lagoon_floor", "lagoon_dress"]: all.append_array(_part_nodes(lvl, p))
+			for g in all:
+				if not g is MeshInstance3D: continue
+				var mi := g as MeshInstance3D
+				if on:
+					if mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_ON: continue
+					var tw := MeshInstance3D.new(); tw.name = "ShadowTwin"; tw.mesh = mi.mesh; tw.skeleton = NodePath()
+					tw.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; tw.lod_bias = 0.25
+					mi.add_child(tw); mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; mi.set_meta("lever_twin", tw)
+				elif mi.has_meta("lever_twin"):
+					(mi.get_meta("lever_twin") as Node).queue_free(); mi.remove_meta("lever_twin")
+					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		"sun_2split":
+			wr.light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if on else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		"sun_40m":
+			wr.light.directional_shadow_max_distance = 40.0 if on else 60.0
+		"sdfgi_3casc":
+			wr.env.sdfgi_cascades = 3 if on else 4
