@@ -208,6 +208,7 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 	lvl.game.world_root.sky_overcast = float(st.get("overcast", 0.0))   # cloud cover 0..1 (sky condition sets)
 	lvl.set_hour(float(st.get("hour", 12.0)))
 	if retp: lvl.teleport(_tp_index(st))
+	if retp: _standin_lights()
 	_burn_ms = 40.0 if (fault == "slow" and st.name == "keyframe_view") else 0.0
 	var cam = lvl.game.cam
 	var settle := settle_s if retp else minf(settle_s, 1.0)
@@ -324,3 +325,19 @@ static func _image_numbers(img: Image) -> Dictionary:
 			luma += l
 			if l > 0.92 and maxf(c.r, maxf(c.g, c.b)) - minf(c.r, minf(c.g, c.b)) < 0.08: white += 1
 	return {"white_frac": white / 14400.0, "mean_luma": luma / 14400.0}
+
+## AO_STANDIN_LIGHTS=1: stand-ins for the night's own sources (Gary 29 Nov: night is lit by biolights and ship lights), so the
+## night ambient can be judged against a lit source: a cyan bioluminescent glow on the seabed beside the girl and a warm ship's
+## lamp 12 m above her. Placed fresh at each station.
+var _lights: Array[OmniLight3D] = []
+func _standin_lights() -> void:
+	if OS.get_environment("AO_STANDIN_LIGHTS") != "1" or lvl.game.girl == null: return
+	for l in _lights: l.queue_free()
+	_lights.clear()
+	var p: Vector3 = lvl.game.girl.global_position
+	var bio := OmniLight3D.new(); bio.light_color = Color(0.25, 0.95, 0.85); bio.light_intensity_lumens = 30.0 * _lk(); bio.omni_range = 5.0
+	bio.position = p + Vector3(2.0, -0.8, -2.5)
+	var ship := OmniLight3D.new(); ship.light_color = Color(1.0, 0.8, 0.55); ship.light_intensity_lumens = 3000.0 * _lk(); ship.omni_range = 25.0
+	ship.position = p + Vector3(-3.0, 12.0, -4.0); ship.shadow_enabled = true
+	for l in [bio, ship]: lvl.game.add_child(l); _lights.append(l)
+func _lk() -> float: return float(OS.get_environment("AO_STANDIN_K")) if OS.get_environment("AO_STANDIN_K") != "" else 1.0

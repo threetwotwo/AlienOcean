@@ -15,6 +15,7 @@ uniform float sand_on = 0.0;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
+#include "res://look/sand_jewels.gdshaderinc"
 
 // colour tiles WITHOUT source_color: the library (WorldSurface.ush) reads textures as stored and applies toLin itself; source_color linearised them twice (shell bits and rock tiles drew dark; sand audit 28 Nov)
 uniform sampler2D rBC : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -48,6 +49,10 @@ uniform float glit = 45.0;
 uniform float glint_k = 2.5;
 global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
 varying float glint_w;
+// Close glints (sand audit 29 Nov, Gary "Port them"): the Unreal seabed sand v58's v23 sparkle + v27/v28 jewels (look/sand_jewels.gdshaderinc),
+// inside 1.5 m where the shared glitter above stops. jewel_k = their strength (1 = Unreal's GGX peak), 0 = off.
+uniform float jewel_k = 1.0;
+varying vec3 jewel_spec;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -73,6 +78,16 @@ void fragment() {
 	ROUGHNESS = S.rough;
 	glint_w = glit > 0.0 ? clamp((0.55 - S.rough) / 0.27, 0.0, 1.0) : 0.0;   // GroundBlend marks a glinting facet by pulling its roughness to 0.28 (sand 0.9, debris 0.55): that pull is the glint weight
 	AO = S.ao;
+	jewel_spec = vec3(0.0);
+	vec2 xc = P.xy * 100.0, xdx = dFdx(xc), xdy = dFdy(xc);   // derivatives outside the branch (undefined inside non-uniform flow)
+	if (jewel_k > 0.0 && l < 1.5 && S.rough > 0.8 && water_sun_air.y > 0.0) {   // bare sand only (debris 0.55, glitter 0.28), sun up
+		float caus = caustic_net(wpos, water_y - wpos.y, water_sun_w, max(fp, 1e-4), TIME);
+		float tj = water_caus_k.y >= 0.0 ? water_caus_k.y : TIME;   // held with the net for shots (AO_CAUS_T)
+		vec3 Vi = -vec3(v.x, -v.z, v.y);
+		SandJewel J = sand_close_glints(xc, xdx, xdy, N, normalize(S.n), Vi, G.sun, l * 100.0, caus, tj);
+		jewel_spec = sand_jewel_spec(J) * jewel_k;
+		AO = mix(AO, 1.0, max(J.gm, J.jm));
+	}
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
 	// the water's diffuse light (as seabed_surface): sky from above, sand from below, through the depth
@@ -93,5 +108,7 @@ void light() {
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
 	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
+		DIFFUSE_LIGHT += jewel_spec * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
 	DIFFUSE_LIGHT += glint_w * glint_k * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)
 }

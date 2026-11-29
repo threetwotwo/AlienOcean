@@ -12,7 +12,7 @@ Order (one rule for every species, no species names):
     photo, the trace and the tool version.
 """
 import copy, json, numpy as np
-from . import trace as TR, reseat as RS, size as SZ
+from . import trace as TR, reseat as RS, size as SZ, pectoral as PC
 
 VERSION = '0.1.0'
 ADAPT_TOL = 0.0015  # share of SL: the most a straight run between outline stations may leave the photo edge
@@ -197,6 +197,12 @@ def paired_edges(sk, T, fr, rep=None):
                 if rep is not None: rep['notes'].append(f'skeleton.{key}.edge not written: traced outline stops short of the marked tip')
                 continue
         if (key == 'pectoral' and e[0, 1] < e[-1, 1]) or (key == 'pelvic' and e[0, 0] > e[-1, 0]): e = e[::-1]
+        if key == 'pectoral':                     # a coarse by-eye polygon or an even-width strap is flagged, not written over the record
+            bad = PC.shape_flags(e, fr.k * fr.Lpx)
+            if bad:
+                if rep is not None: rep['notes'].append(f'FLAG skeleton.pectoral.edge not written ({"; ".join(bad)}): re-trace it '
+                                                        f'(species_tracer.pectoral) and patch skeleton.pectoral only')
+                continue
         sk[key]['edge'] = [[r2(a), r2(b)] for a, b in e]
         bl = [e[0]] + ([fr.to_rec([F['base']])[0]] if F.get('base') else []) + [e[-1]]
         sk[key]['base_line'] = [[r2(a), r2(b)] for a, b in bl]
