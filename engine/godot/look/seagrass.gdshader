@@ -22,7 +22,7 @@ uniform vec2 current_dir = vec2(0.8, 0.6);
 uniform float current_lean = 0.07;    // metres of tip lean down the current
 uniform float thin_start = 4.0;       // metres: beyond this, blades thin out
 uniform float thin_end = 20.0;        // metres: at this distance one blade in 8 is kept; GrassField swaps to its far set here
-uniform float set_share = 1.0;        // share of all blades this MultiMesh holds (GrassField's far set: 0.125)
+uniform float set_share = 1.0;        // unused since 29 Nov (each blade's rank in COLOR.a decides; GrassField's tier sets)
 uniform float min_px = 2.5;           // survivors never narrower than this many pixels (thinner lines alias into noise at half res)
 uniform vec3 col_root : source_color = vec3(0.13, 0.27, 0.10);   // key frame v7c meadow: deep green roots
 uniform vec3 col_mid : source_color = vec3(0.22, 0.45, 0.16);    // a calm mid green, not lime
@@ -57,7 +57,7 @@ void vertex() {
 	float dist = length(root - CAMERA_POSITION_WORLD);
 	// distance thinning: keep share k of blades, widen the rest by 1/sqrt(k) (coverage kept), and never below min_px
 	float k = mix(1.0, 0.125, smoothstep(thin_start, thin_end, dist));
-	float keep = step(hash11(INSTANCE_CUSTOM.x * 3.17 + 0.5), k / set_share);
+	float keep = step(COLOR.a, k);    // the blade's rank (GrassField): the same blades survive in every distance set, so a set switch never pops
 	float px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);    // metres per pixel at the blade
 	float w0 = 0.016;   // blade mesh width (m), GrassField.BLADE_W
 	float widen = max(1.0 / sqrt(k), min_px * px / w0);
@@ -76,7 +76,7 @@ void vertex() {
 	fd = length(fd) > 1e-4 ? normalize(fd) : normalize(current_dir);
 	off += fd * L * droop * (0.6 + 0.8 * hash11(INSTANCE_CUSTOM.x * 1.93)) / stiff;
 	vec3 tip = root + vec3(0.0, L, 0.0);
-	if (length(tip - push_bound.xyz) < push_bound.w + L) for (int i = 0; i < PUSHERS; i++) {
+	if (keep > 0.5 && length(tip - push_bound.xyz) < push_bound.w + L) for (int i = 0; i < PUSHERS; i++) {
 		vec4 p = pushers[i];
 		if (p.w <= 0.0) continue;
 		vec3 d = tip - p.xyz;

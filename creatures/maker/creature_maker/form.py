@@ -1,7 +1,8 @@
 """Stage 2, FORM: the creature as a signed-distance solid, built only from the adapted record.
 
 Structure level 0 is the body mass (a loft of record sections). Structure level 1 is bone plates under the skin (opercle,
-preopercle, maxilla; from below the lower-jaw rami and the branchiostegal membrane), the orbit ring and the mouth cleft. The form is never shipped: it is the bake source and the surface the
+preopercle, maxilla; from below the lower-jaw rami and the branchiostegal membrane) and the mouth cleft (the orbit's rim is the
+swelling round the eye, Form._tissue_eye, part of the loft). The form is never shipped: it is the bake source and the surface the
 cage snaps to. Input: the adapted record (record.adapt). Output: a Form object (and, optionally, a dense mesh for the bake).
 """
 import numpy as np
@@ -916,7 +917,7 @@ class Form:
         kk[near] = np.maximum(z, HOLD_K[0] * z0) / z0; k[m] = kk
         return k
 
-    # ---- level 1: bone plates, orbit ring, mouth cleft
+    # ---- level 1: bone plates, mouth cleft
     def plates(self, P, d0=None):
         """bone over the bare body at P: (thickness (SL), plate number (1-based, 0 = none), share of that plate's step 0..1).
         A function of where P's foot lies on the skin (x, theta) only, so the solid has one surface over every point."""
@@ -947,15 +948,14 @@ class Form:
         return T.reshape(sh), ids.reshape(sh), W.reshape(sh)
 
     def sd_full(self, P, parts=False, cleft=True):
-        XEND, HW, EY = self.XEND, self.HW, self.EY
         d0 = self.sd_body(P); T, ids, _ = self.plates(P, d0); d = d0 - T - SKIN_OVER
         x, y, z = P[..., 0], P[..., 1], P[..., 2]
-        # orbit: circumorbital ring (bone) around the eye opening, a low torus in the side plane
-        ex, eyy, er = self.ex, self.eyy, self.er
-        ring = np.abs(np.sqrt((x - ex) ** 2 + (y - eyy) ** 2) - max(EY['orbit'], er * 1.08)) - 0.25 * (EY['orbit'] - er * 0.8 + 0.01)
-        side = np.clip((np.abs(z) - 0.3 * HW(np.clip(x, 0, XEND))) / 0.02, 0, 1)
-        orb = np.maximum(np.maximum(d0 - 0.0025, -d0 - 0.004), ring + (1 - side) * 0.05)
-        d = smin(d, orb, 0.003)
+        # no circumorbital ring here: the orbit's rim is the swelling round the eye (_tissue_eye), which is part of the loft and
+        # held inside the half-width + record eye.bulge. A ring laid on top of it (an annulus 0.98-1.46 eye radii, cut square
+        # in the side plane, standing 0.25 % SL proud of the swollen skin and switched off where |z| < 0.3 x the half-width)
+        # was a second rim on the first: a plateau 0.13 eye radii high with walls the dense form's 0.2 % SL cells cannot hold
+        # (a crumpled crease in the bake), cut short over a high eye where the head narrows (trevally: 1.25 instead of 1.46
+        # radii above and in front of the eye), and the top view's hump twice the record's bulge (0.24 eye radii, bulge 0.12)
         # mouth cleft: the gape between the jaws is a real gap in the solid (groove cut by the lips meeting)
         ml = self.ml
         cl = np.abs(poly_sd2(x, y, [list(p) for p in ml] + [list(p - [0, 0.0012]) for p in ml[::-1]]))
@@ -964,7 +964,6 @@ class Form:
 
     def provenance(self):
         return [dict(region=p['name'], source=p['source'] + f"; free margin bevelled over {p['bevel'] * 100:.2f} % SL" if p['free'] else p['source']) for p in self.PLATES] + [
-            dict(region='orbit ring', source='circumorbital bone ring: record skeleton.eye.orbitR'),
             dict(region='mouth cleft', source='gape between jaws: record mouth.line'),
             dict(region='eye aim', source=f"{self.ORBIT['aim_source']}: {self.ORBIT['aim_up_deg']} deg up, {self.ORBIT['aim_fwd_deg']} deg forward "
                                           f"(bare loft skin ring {self.ORBIT['bare_skin_up_deg']} up, {self.ORBIT['bare_skin_fwd_deg']} forward)"),

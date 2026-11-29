@@ -18,6 +18,8 @@ const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "
 const DAY_SPEEDS := {"hold": 0.0, "24 min day": 24.0 / (24.0 * 60.0), "2 min day": 24.0 / 120.0}
 const FRAME_HISTORY := 600
 
+const CostProbes := preload("res://adapters/godot/test_level/cost_probes.gd")   # measurement-only switches (perf thread)
+const ShadowLevers := preload("res://adapters/godot/test_level/shadow_levers.gd")   # measurement-only shadow/GI levers (perf thread)
 var game: GameRoot
 var grass: GrassField
 var ready_done := false
@@ -117,6 +119,8 @@ func set_preset(name: String, save := true) -> void:
 	else:
 		win.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	if DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1": set_toggle("half_res", true)
+	if OS.get_environment("AO_SHADOW_SIZE") == "" and OS.get_environment("AO_SHADOW_Q") == "":   # bench levers win
+		set_toggle("shadow_8k", name == "quality"); set_toggle("shadow_soft_high", name == "quality")
 	if OS.get_environment("AO_UNCAPPED") != "1":
 		Engine.max_fps = 60 if name == "performance" else 30
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
@@ -144,6 +148,22 @@ func _render_size_override() -> void:
 	if half_scale != 0.5:
 		set_toggle("half_res", true)     # half_res draws at half_scale, also when a bench station switches it on again
 		print("RENDER SCALE %.2f" % get_viewport().scaling_3d_scale)
+
+## The lagoon's children by part: floor = the drawn floor tiles (LG_floor_*), reef = the reef seabed (Reef), dress = the rest
+## (the key-frame dressing, boulders, corals).
+func _lagoon_parts(n: String) -> Array:
+	var lag: Node = game.get_node_or_null("Lagoon")
+	if lag == null: return []
+	var out := []
+	for c in lag.get_children():
+		if not c is Node3D: continue
+		var part := "lagoon_floor" if String(c.name).begins_with("LG_floor") else ("lagoon_reef" if c.name == "Reef" else "lagoon_dress")
+		if part == n: out.append(c)
+	return out
+
+func _lagoon_part_visible(n: String) -> bool:
+	var ps := _lagoon_parts(n)
+	return ps.is_empty() or (ps[0] as Node3D).visible
 
 ## What the girl can act on now: the nearest fish of each school (hold to take a DNA sample). One id per school, so the
 ## prompt stays on the school while the nearest fish changes inside it.
@@ -212,11 +232,11 @@ func worst_frame_ms(seconds := 10.0) -> float:
 # ---- switches: every one has a getter and a setter, so the test can prove each one returns to where it was ----
 
 func toggle_names() -> Array:
-	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high"]
+	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef", "grass"] + CostProbes.NAMES + ShadowLevers.NAMES
 
 var _gi_half := false
-var _shadow_8k := false
-var _shadow_soft_high := false
+var _shadow_8k := true          # project default (Quality); the Performance preset turns these off
+var _shadow_soft_high := true
 
 func get_toggle(n: String) -> bool:
 	var wr := game.world_root
@@ -242,6 +262,10 @@ func get_toggle(n: String) -> bool:
 		"collider": return _show_collider
 		"bubbles": return game.bubbles != null and game.bubbles.visible
 		"gi_half": return _gi_half
+		"lagoon_floor", "lagoon_dress", "lagoon_reef": return _lagoon_part_visible(n)
+		"grass": return grass != null and grass.visible
+		_ when n in CostProbes.NAMES: return CostProbes.is_on(n)
+		_ when n in ShadowLevers.NAMES: return ShadowLevers.is_on(n)
 		"shadow_8k": return _shadow_8k
 		"shadow_soft_high": return _shadow_soft_high
 	push_error("TestLevel: unknown toggle " + n); return false
@@ -274,17 +298,24 @@ func set_toggle(n: String, on: bool) -> void:
 			game.mounts.set_mount("lagoon", on)
 			if grass: grass.visible = on
 		"tide": wr.tide_on = on; game.tide_on = on
+		# parts of the lagoon, to split its cost (perf thread, 29 Nov; Mac 1080p: the whole lagoon +9.8 ms)
+		"lagoon_floor", "lagoon_dress", "lagoon_reef":
+			for c in _lagoon_parts(n): (c as Node3D).visible = on
+		"grass": if grass: grass.visible = on        # the seagrass field drawn at all (grass_v2 swaps old tiles for it)
+		_ when n in ShadowLevers.NAMES: ShadowLevers.set_lever(self, n, on)
+		_ when n in CostProbes.NAMES: CostProbes.set_probe(self, n, on)   # measurement only (adapters/godot/test_level/cost_probes.gd)
 		"collider": _set_collider(on)
 		"bubbles": if game.bubbles: game.bubbles.visible = on     # the draw (its births cost 0.03 ms CPU and keep running)
 		# cheaper-setting candidates (perf thread, 28 Nov), all off = today's look; each is timed by the perf runner's ABA and judged
 		# by its picture before it could become a default
 		"gi_half": _gi_half = on; RenderingServer.gi_set_use_half_resolution(on)        # SDFGI's per-pixel gather at half size
-		# the old shadow settings, as cost switches (28 Nov: the project default became a 4096 map and soft filter medium; Mac
-		# Vulkan at 1080p: the 8192 map cost 2.4 ms and the high filter 1.3 ms more, no visible difference in the cloud shots)
-		"shadow_8k": _shadow_8k = on; RenderingServer.directional_shadow_atlas_set_size(8192 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096)), true)
+		# the sun shadow's map and filter (29 Nov): the Quality preset (project default) keeps the look thread's image-quality fix
+		# (8192 map, high filter: no banded penumbrae, tests/test_image_quality.gd); the Performance preset turns both off (4096,
+		# medium; Mac Vulkan at 1080p: 2.4 ms and 1.3 ms saved, at half the pixels the map's texel size matters less)
+		"shadow_8k": _shadow_8k = on; RenderingServer.directional_shadow_atlas_set_size(8192 if on else 4096, true)
 		"shadow_soft_high":
 			_shadow_soft_high = on
-			RenderingServer.directional_soft_shadow_filter_set_quality(4 if on else int(ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 3)))
+			RenderingServer.directional_soft_shadow_filter_set_quality(4 if on else 3)
 		_: push_error("TestLevel: unknown toggle " + n); return
 	_relight()
 

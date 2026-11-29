@@ -18,6 +18,9 @@ FRAY_GAP = 0.05     # DEFAULT: and no deeper than this share of the gap between 
 SPINE_W = 0.12      # DEFAULT: half-width of a spine's free tip, share of the spacing between spines
 RAY_RELIEF = 0.10   # DEFAULT: ray ridge relief in the fin normal map (rays read in the texture, not as a pleated card). 0.06
                     # (fins step 1) left the paired fins reading as flat boards (export r5 pixel check, item 9)
+RAY_DARK = 0.35    # DEFAULT: a ray is this much darker than the membrane between rays in the fin's base colour (rays are bone, denser and
+                   # more pigmented than the thin membrane). Carried in the colour, not only the normal map: on a sunlit fin face the
+                   # normal-map rays wash out, and a pair of fins read as one striped and one pale flat blade (export interim r16, from below)
 SHEATH = 0.12       # DEFAULT: body skin colour carries onto the base of the median fins and caudal over this share of the ray length
 
 
@@ -426,6 +429,14 @@ def build_fins(form, rec, out):
                 dirs = np.stack([np.cos(a) * np.cos(out_), -np.sin(a) * np.cos(out_) - 0.2, sg * np.sin(out_) * np.ones(Mb)], -1)
             dirs = dirs / np.linalg.norm(dirs, axis=1, keepdims=True)
             card(base, dirs, f['len'] * prof, 4, f'{name}_{"L" if sg > 0 else "R"}', f['rays'])
+    # a paired fin's faces turn away from the body: both twins were built with one face list, and the mirror (z -> -z) flips
+    # a winding, so one fin of each pair faced into the body (trevally r15 from below: one pelvic ray-lit, its twin a pale flat
+    # blade). Each sheet's faces are wound so its mean normal points to its own side
+    for nm, fd in fins.items():
+        if not (nm.endswith('_L') or nm.endswith('_R')): continue
+        V_ = np.asarray(fd['V'], float); s_ = 1.0 if nm.endswith('_L') else -1.0
+        n_ = sum(np.cross(V_[q[1]] - V_[q[0]], V_[q[2]] - V_[q[0]]) for q in fd['F'])
+        if n_[2] * s_ < 0: fd['F'] = [q[::-1] for q in fd['F']]
     # fin atlas: one rectangle per fin, shared between left/right paired fins
     keys = ['caudal'] + [m['name'] for m in F['median']] + [n for n in ('pectoral', 'pelvic') if n in F]
     RECTS = {}
@@ -453,8 +464,8 @@ def build_fins(form, rec, out):
         edge = np.where(spine, np.maximum(membrane, tip), 1 - fray_depth(fins[fname], nr, su) * d ** 2)
         alpha = (tv < edge).astype(float)
         hgt = ray * (1 - 0.25 * seg * tv)
-        fin_c = np.array(rec['paint']['fin']); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
-        col = fin_c * (0.85 + 0.15 * ray[..., None]) * (1 - 0.2 * tv[..., None])
+        fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
+        col = fin_c * (1 - RAY_DARK * ray[..., None]) * (1 - 0.2 * tv[..., None])
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh

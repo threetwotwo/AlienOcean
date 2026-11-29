@@ -917,3 +917,43 @@ def test_coat_marks_grow_on_the_skin_and_placed_marks_are_not_drawn(tmp_path):
     assert 0.03 < dark < 0.6, dark                        # spots grew, and they do not flood the skin
     assert float((np.abs(d) < 2).mean()) > 0.3            # between the spots the ground is the same as without marks
     assert (d > -3).all()                                 # dark spots only darken
+
+
+def test_fin_rays_are_darker_than_the_membrane_in_the_colour(tmp_path):
+    """the rays carry in the fin's base colour (darker than the membrane between them), not only in the normal map: a sunlit fin
+    face showed no rays and a fin pair read as one striped and one pale blade (export interim r16)."""
+    from PIL import Image
+    from creature_maker import fins as fm
+    out = str(tmp_path / 'beryx'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    A = np.asarray(Image.open(os.path.join(out, 'fin_base.png'))).astype(float)
+    on = A[..., 3] > 0; L = A[..., :3].mean(-1)
+    row = int(np.argmax(on.sum(1))); r = L[row][on[row]]
+    assert (r.max() - r.min()) / r.max() > 0.5 * fm.RAY_DARK, (r.min(), r.max())
+
+
+def test_the_orbit_has_one_rim_the_swelling(tmp_path):
+    """round the eye the solid is the loft with its swelling (Form._tissue_eye) and the bone plates, nothing laid on top: an old
+    circumorbital ring over the swelling made a second rim, a plateau with square walls that baked as a crumpled lid crease from
+    above (trevally r15) and doubled the top view's hump over the record's bulge."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm
+    F = fm.Form(adapt(REC))
+    a = np.linspace(0, 2 * np.pi, 48, endpoint=False); rho = np.linspace(0.95, 1.6, 8)
+    A, Rr = np.meshgrid(a, rho); x = F.ex + F.er * Rr * np.cos(A); y = F.eyy + F.er * Rr * np.sin(A)
+    z = np.abs(F.z_on(x.ravel(), y.ravel())).reshape(x.shape)
+    P = np.stack([x, y, z], -1)
+    for dz in (-0.004, 0.0, 0.003):
+        Q = P + [0, 0, dz]; d0 = F.sd_body(Q); T, _, _ = F.plates(Q, d0)
+        assert np.allclose(F.sd_full(Q, cleft=False), d0 - T - fm.SKIN_OVER, atol=1e-9)
+
+
+def test_a_fin_takes_its_own_measured_colour(tmp_path):
+    """record paint.fins.<fin>.lab (measured) colours that fin alone: one colour for every fin left the trevally's dark pectoral as
+    pale as its back (value board 29 Nov). The generic fin cells blocks in the records do not count as a measurement."""
+    from creature_maker.record import adapt
+    D = json.load(open(REC)); D['record'].setdefault('paint', {}).setdefault('fins', {})['pectoral'] = dict(lab=[25.0, 2.0, 4.0])
+    rp = str(tmp_path / 'rec.json'); json.dump(D, open(rp, 'w'))
+    P = adapt(rp)['paint']; assert set(P['fins']) == {'pectoral'}
+    assert sum(P['fins']['pectoral']) < 0.5 * sum(P['fin'])
+    D['record']['paint']['fins']['pectoral'] = dict(cells=dict(M=0.9)); json.dump(D, open(rp, 'w'))
+    assert 'pectoral' not in adapt(rp)['paint']['fins']

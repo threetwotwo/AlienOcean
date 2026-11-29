@@ -604,6 +604,18 @@ def paired_sheets(C, rec):
     return out
 
 
+def paired_face_check(C):
+    """PF9: each paired fin's faces turn away from the body, to its own side (L to +z, R to -z): twins built with one face list
+    and mirrored left one fin of each pair facing into the body (trevally r15 from below: a ray-lit pelvic beside a pale flat blade)."""
+    bad = []
+    for k, f in C['fins'].items():
+        if not (k.endswith('_L') or k.endswith('_R')): continue
+        V = np.asarray(f['V'], float); s_ = 1.0 if k.endswith('_L') else -1.0
+        n_ = sum(np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]]) for q in f['F'])
+        if n_[2] * s_ <= 0: bad.append(k)
+    return dict(PF9_facing_in=bad, PF9_pass=not bad) if any(k.endswith(('_L', '_R')) for k in C['fins']) else {}
+
+
 def paired_fin_checks(sheets, form):
     """PF1 each paired fin stays on its own side of the midline (the pair never meets or crosses). PF2 its reach is the
     traced outline's (true size, not the side view stretched by its out angle). PF3 the sheet is not turned over (at most PF_TURNED_MAX
@@ -783,7 +795,7 @@ def cage_checks(C, V, form, rec):
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
     R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
-    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
+    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
     return R
 
 
@@ -961,6 +973,9 @@ def planted_fins(C0, form, rec):
     fk = next(k for k in C0['fins'] if not k.startswith(('pectoral', 'pelvic'))); f_ = C0['fins'][fk]; fv = np.array(f_['V'], float); nc = f_['F'][0][3] - f_['F'][0][0]
     rows_ = fv.reshape(-1, nc, 3).copy(); rows_[[1, 2]] = rows_[[2, 1]]        # two rows of a median fin laid over each other
     PL['FN1 (two rows of a fin card swapped: the card folded over itself)'] = not fin_fold_check(dict(fins={fk: dict(f_, V=rows_.reshape(-1, 3))}))['FN1_pass']
+    pk = next((k for k in C0['fins'] if k.endswith('_R')), None)
+    if pk:      # PF9 planted: one twin wound the other way, facing into the body
+        PL['PF9 (one paired fin wound the other way: facing into the body)'] = not paired_face_check(dict(fins={**C0['fins'], pk: dict(C0['fins'][pk], F=[q[::-1] for q in C0['fins'][pk]['F']])}))['PF9_pass']
     import copy, tempfile
     from .fins import build_fins
     from .form import Form

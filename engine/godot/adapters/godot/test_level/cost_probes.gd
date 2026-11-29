@@ -1,0 +1,85 @@
+## Cost probes 0.1.0 (perf thread, 29 Nov 2026; Gary: "more granular breakdown is needed"): measurement-only switches for the
+## perf runner. Each one swaps every material of one shader for a cheaper stand-in, so the runner's per-pass deltas show what
+## that material's shading costs. Off (the default) = today's materials, untouched. Never a look option.
+##   plain_<shader>  the material drawn as a plain lit StandardMaterial3D (grey, roughness 0.8): its custom shading cost
+##   ground_nonet    the ground keeps everything but the light net in its light() (sun_k = 1): the caustic net's cost on sand
+##   ground_noblend  the ground keeps its lighting but skips GroundBlend (flat sand colour, the mesh normal): the texture
+##                   blend's cost (sand, rock, turf, crust, grain, debris reads)
+
+extends RefCounted
+
+const PLAIN := {"plain_ground": "ground_surface", "plain_rock": "rock_surface", "plain_seabed": "seabed_surface",
+	"plain_standin": "standin_lit", "plain_grass": "seagrass", "plain_fish": "creature_school", "plain_body": "body_surface"}
+const NAMES := ["plain_ground", "plain_rock", "plain_seabed", "plain_standin", "plain_grass", "plain_fish", "plain_body",
+	"ground_nonet", "ground_noblend"]
+
+static var _on := {}
+static var _plain: StandardMaterial3D
+static var _variants := {}          # probe -> Shader
+
+static func is_on(n: String) -> bool: return _on.get(n, false)
+
+static func _target(n: String) -> String:
+	if PLAIN.has(n): return PLAIN[n]
+	return "ground_surface"
+
+static func _variant_shader(n: String, src: Shader) -> Shader:
+	if _variants.has(n): return _variants[n]
+	var code := src.code
+	var re := RegEx.new()
+	if n == "ground_nonet":
+		re.compile("vec3 sun_k = sun_under\\([^;]*;")
+		code = re.sub(code, "vec3 sun_k = vec3(1.0);")
+	elif n == "ground_noblend":
+		re.compile("WsSurf S = GroundBlend\\([^;]*;")
+		code = re.sub(code, "WsSurf S; S.alb = cSand; S.rough = 0.9; S.ao = 1.0; S.n = N;")
+	var sh := Shader.new(); sh.code = code
+	_variants[n] = sh
+	return sh
+
+static func _stand_in(n: String, m: Material) -> Material:
+	if PLAIN.has(n):
+		if _plain == null:
+			_plain = StandardMaterial3D.new(); _plain.albedo_color = Color(0.5, 0.5, 0.5); _plain.roughness = 0.8
+		return _plain
+	var sm := (m as ShaderMaterial).duplicate() as ShaderMaterial
+	sm.shader = _variant_shader(n, (m as ShaderMaterial).shader)
+	return sm
+
+static func _matches(m: Material, target: String) -> bool:
+	return m is ShaderMaterial and (m as ShaderMaterial).shader != null and (m as ShaderMaterial).shader.resource_path.get_file().get_basename() == target
+
+## Flip probe n under root. Restores the exact materials it replaced.
+static func set_probe(root: Node, n: String, on: bool) -> void:
+	if on == is_on(n): return
+	_on[n] = on
+	var target := _target(n)
+	var key := "cost_probe_" + n
+	var st: Array = [root]
+	while not st.is_empty():
+		var x: Node = st.pop_back()
+		st.append_array(x.get_children())
+		if not x is GeometryInstance3D: continue
+		var g := x as GeometryInstance3D
+		if on:
+			var saved := {}
+			if _matches(g.material_override, target):
+				saved["override"] = g.material_override; g.material_override = _stand_in(n, g.material_override)
+			if g is MeshInstance3D and (g as MeshInstance3D).mesh:
+				var mi := g as MeshInstance3D
+				for s in mi.mesh.get_surface_count():
+					var cur := mi.get_surface_override_material(s)
+					var m := cur if cur else mi.mesh.surface_get_material(s)
+					if _matches(m, target):
+						saved[s] = cur; mi.set_surface_override_material(s, _stand_in(n, m))
+			if g is MultiMeshInstance3D and not saved.has("override") and (g as MultiMeshInstance3D).multimesh and (g as MultiMeshInstance3D).multimesh.mesh:
+				var mm := (g as MultiMeshInstance3D).multimesh.mesh
+				if mm.get_surface_count() > 0 and _matches(mm.surface_get_material(0), target):
+					saved["override"] = g.material_override; g.material_override = _stand_in(n, mm.surface_get_material(0))
+			if not saved.is_empty(): g.set_meta(key, saved)
+		elif g.has_meta(key):
+			var saved: Dictionary = g.get_meta(key)
+			for k in saved:
+				if k is String: g.material_override = saved[k]
+				else: (g as MeshInstance3D).set_surface_override_material(k, saved[k])
+			g.remove_meta(key)
