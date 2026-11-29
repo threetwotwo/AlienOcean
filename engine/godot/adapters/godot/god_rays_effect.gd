@@ -13,6 +13,7 @@ var water_y := 0.0
 var sun_w := Vector3.UP        # water_sun_w: the refracted sun's direction under water (toward the sun)
 var max_path := 400.0
 var frame8 := 0.0
+var vis_m := 15.0              # the haze visibility weighting the sum (WorldRoot: 15 m lagoon .. 45 m over deep water)
 var caus_on := true            # the light net's map is on (CausticsMap: water_caus_k.x)
 var active := false            # WorldRoot: the underwater view is drawn and the god rays are on
 var caus_tex := RID()          # the map's RD texture (WorldRoot: RenderingServer.texture_get_rd_texture of CausticsMap's map)
@@ -70,7 +71,7 @@ func _init_compute() -> void:
 	sc.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; sc.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	sc.repeat_u = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT; sc.repeat_v = RenderingDevice.SAMPLER_REPEAT_MODE_REPEAT
 	caus_sampler = rd.sampler_create(sc)
-	ubo = rd.uniform_buffer_create(11 * 16)
+	ubo = rd.uniform_buffer_create(12 * 16)
 
 static func _pack_mat(m: Projection, out: PackedFloat32Array) -> void:
 	for c in 4:
@@ -102,7 +103,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 	var f := PackedFloat32Array()
 	_pack_mat(rsd.get_view_projection(0).inverse(), f)
 	_pack_mat(Projection(rsd.get_cam_transform()), f)
-	f.append_array([cam.x, cam.y, cam.z, frame8, water_y, sun_w.x, sun_w.y, sun_w.z, max_path, float(full.x), float(full.y), 1.0 if caus_on else 0.0])
+	f.append_array([cam.x, cam.y, cam.z, frame8, water_y, sun_w.x, sun_w.y, sun_w.z, max_path, float(full.x), float(full.y), 1.0 if caus_on else 0.0, vis_m, 0.0, 0.0, 0.0])
 	rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 	var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u0.binding = 0; u0.add_id(depth_sampler); u0.add_id(rsb.get_depth_layer(0))
 	var u1 := RDUniform.new(); u1.uniform_type = RenderingDevice.UNIFORM_TYPE_SAMPLER_WITH_TEXTURE; u1.binding = 1; u1.add_id(caus_sampler); u1.add_id(caus_tex)

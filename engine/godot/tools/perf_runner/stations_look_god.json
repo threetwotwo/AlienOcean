@@ -1,0 +1,135 @@
+{
+ "_about": "God rays looking down (look thread, 29 Nov; Gary: rays should also appear looking down, especially into the abyss). Each view with the rays on and off.",
+ "stations": [
+  {
+   "name": "god_am__lagoon_down",
+   "hour": 10.0,
+   "tp": 1,
+   "pitch": -0.9,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__lagoon_down__off",
+   "hour": 10.0,
+   "tp": 1,
+   "pitch": -0.9,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__wall_down",
+   "hour": 10.0,
+   "tp_name": "Reef 0 *: wall at 10 m",
+   "pitch": -0.9,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__wall_down__off",
+   "hour": 10.0,
+   "tp_name": "Reef 0 *: wall at 10 m",
+   "pitch": -0.9,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__abyss_down45",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.8,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__abyss_down45__off",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.8,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__abyss_down45_b",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "yaw": 3.1416,
+   "pitch": -0.8,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__abyss_down45_b__off",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "yaw": 3.1416,
+   "pitch": -0.8,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__abyss_down80",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__abyss_down80__off",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   }
+  }
+ ]
+}

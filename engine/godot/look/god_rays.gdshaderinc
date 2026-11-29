@@ -16,22 +16,33 @@
 // Not Unreal: the per-pixel check path of the net (water_caus_k.x 0) has no map, so the rays are off there.
 // Needs look/water_physics.gdshaderinc and look/caustics.gdshaderinc included first.
 
+// 0.3.0: the haze that weights the shafts' sum (Unreal's Visibility, 15 m: the lagoon look) opens to clear ocean water over deep
+// water (OPEN_VIS_M, from the seabed under the eye), so the shafts reach down into the abyss instead of fading in 5 m.
+// The half-size pass (god_rays_post.glsl) gets the same number from GodRaysEffect.vis_m.
+global uniform float water_eye_floor;   // m: the seabed under the eye (WorldRoot, from core/world/bathymetry.gd); 0 = the lagoon floor
+const float OPEN_VIS_M = 45.0;     // clear tropical ocean: ~3 / (beam attenuation 0.07 /m)
+float god_vis_m() { return mix(15.0, OPEN_VIS_M, smoothstep(8.0, 20.0, water_eye_floor)); }   // 15 = GOD_VIS below
+
 const float GOD_VIS = 15.0;        // MPC_Ocean Visibility, m (lw/lagoonwater/colour/calm_lagoon_colour_check_2026-11-06.md:65)
 const int GOD_STEPS = 20;          // MPC_Ocean ShaftSteps (v98 note 457: "a 20-step ray"; v30's note 1107 said 12), clamp 4..48
 const float GOD_FLOOR = 0.9;       // PHYS_CODE 2539: dark gaps never below -0.9 of the sun's in-scatter
+const float GOD_DEEP_K = 24.0;     // 0.3.0: how much wider the deep shafts' pattern is than the map's (a 61 m tile: ~4 m beams)
 
 // the caustic sum along the ray, metres (the god-ray node's return with GodPhys 1, GodUnits 1).
 // cam, dir: Godot world; len_m: the path to the scene; frag: the pixel; frame8: the frame count mod 8 (0 without TAA)
 float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 	if (cam.y >= water_y) return 0.0;                              // above water: nothing to add
-	float a = 3.0 / max(GOD_VIS, 0.1);                              // haze per metre: 95% after Visibility metres
+	float a = 3.0 / max(god_vis_m(), 0.1);                              // haze per metre: 95% after Visibility metres
 	float Lm = min(len_m, 5.0 / a);                                 // beyond that, under 1% of the haze is left to add
+	// 0.3.0: over deep water (a = 3 / 45 m) 5 / a is 75 m: 20 steps 3.75 m apart drew grain; 3.5 / a (97%) with 24 steps
+	float wopen = clamp((god_vis_m() - 15.0) / 30.0, 0.0, 1.0);    // 0 lagoon .. 1 open water (the compute pass has no globals)
+	Lm = min(Lm, mix(5.0, 3.5, wopen) / a);
 	// sun down: no shafts (Unreal: sunD.z < 0.02, the sun in air; here from the refracted sun, n 1.333)
 	float sw = clamp(water_sun_w.y, 0.0, 1.0);
 	if (1.0 - 1.333 * 1.333 * (1.0 - sw * sw) < 0.02 * 0.02 || water_sun_w.y <= 0.0) return 0.0;
 	// a different start point per pixel (interleaved gradient noise), moved on by the golden ratio each frame
 	float j = fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715))) + frame8 * 0.618034);
-	int N = clamp(GOD_STEPS, 4, 48);
+	int N = clamp(GOD_STEPS + int(4.0 * wopen + 0.5), 4, 48);
 	float ds = Lm / float(N);
 	float seg = 1.0 - exp(-a * ds);
 	float acc = 0.0;
@@ -67,6 +78,18 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 		vec3 cs = vec3(1.0) + W * (textureLod(water_caus_map, pp / CAUS_TILE, 0.0).rgb - 1.0);
 		cs = max(cs, vec3(0.0));
 		float c = (u < 1.0) ? mix(cs.r, cs.g, u) : mix(cs.g, cs.b, u - 1.0);
+		// 0.3.0: below the map's last depth (5 m) its 2.56 m tile is far finer than a step (up to 3.75 m in open water), so
+		// the steps read unrelated cells: grain, tile stripes, and a flat sum. Deeper, the shafts read the deepest layer
+		// spread GOD_DEEP_K times wider (the small waves' foci have blurred out; the long waves' broad beams are left), the
+		// same entry point all down a beam, so a beam stays one straight shaft.
+		float wdp = smoothstep(5.0, 12.0, d);
+		if (wdp > 0.0) {
+			// zero-mean by build: the beam's cell minus an unrelated cell (the map's mean is not 1 at 5 m: 0.91 measured,
+			// and moves with the sea; a biased sum x the deep gain turned into a grey veil), x 1/sqrt2 to keep the contrast
+			vec2 pd = pp / (CAUS_TILE * GOD_DEEP_K);
+			float cdp = 1.0 + W * 0.7071 * (textureLod(water_caus_map, pd, 0.0).b - textureLod(water_caus_map, pd + vec2(0.37, 0.61), 0.0).b);
+			c = mix(c, cdp, wdp);
+		}
 		c = mix(1.0, c, clamp(d / CAUS_D0, 0.0, 1.0) * clamp(1.5 - s * 0.02, 0.0, 1.0));
 		acc += exp(-a * s) * seg * (c - 1.0);                       // v3: the map's average is 1; form = 1 (NEW_FORM)
 	}
@@ -76,18 +99,39 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 // The shafts in nits (PHYS_CODE: gsun = b x ScatK x the sun at the eye's depth x the phase, per metre; x the sum;
 // gaps floored at -0.9 x the sun's haze on this ray). z0: the eye's depth m; L: the path to the scene.
 // GlowK is not applied, as in Unreal (GlowK scales the glow only).
+// 0.3.0 (look thread, 29 Nov; Gary: "god rays should also appear when looking down, especially into the abyss"): the shafts'
+// phase had only the particles' forward lobe (HG g 0.9: 0.002 /sr looking straight away from the sun), so looking down the
+// sum was there (radial shafts to the anti-sun point, +-0.6 m) but scattered next to nothing toward the eye. Water's own
+// molecules scatter nearly evenly (Rayleigh-like, 3/16pi (1 + cos^2)), and in clear open water they carry a good share of the
+// back-scatter: god_back = that share of b on the shafts (WorldRoot.god_back, AO_GOD_BACK). Toward the sun it adds ~nothing.
+global uniform float god_back;
+// 0.3.0 art direction (realism gives ~1/8 of what reads on screen over the abyss; Abzu's down shafts are the target):
+// god_deep = the shafts' gain over deep water (WorldRoot.god_deep, AO_GOD_DEEP), faded in by the seabed under the eye.
+global uniform float god_deep;
+const float GOD_GAP = 0.35;
 vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	float z0 = water_y - cam.y;
 	float muw = max(water_sun_w.y, 0.05);                           // as w_glow (Unreal: max(-tr.z, 0.2))
 	vec3 Es = water_es0 * exp(-water_kd * z0) / muw;
 	float ct = dot(dir, water_sun_w);
 	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(max(1.0 + W_G * W_G - 2.0 * W_G * ct, 1e-4), 1.5));
-	float bt = max(water_y - water_floor_y, z0);
+	ph += god_back * 3.0 / (16.0 * PI) * (1.0 + ct * ct);
+	float bt = max(water_eye_floor > 0.0 ? water_eye_floor : water_y - water_floor_y, z0);
 	float Lp = L;
 	if (dir.y > 1e-3) Lp = min(Lp, z0 / dir.y);
 	if (dir.y < -1e-3) Lp = min(Lp, (bt - z0 + 1.0) / -dir.y);
-	vec3 gsun = water_b * Es * ph;
-	return max(gsun * gx, -GOD_FLOOR * gsun * w_G(water_a + water_b - water_kd * dir.y, Lp));
+	vec3 gsun = water_b * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
+	// 0.3.0: the shafts' light also crosses the water between the shaft and the eye, and down-rays meet it deeper (the
+	// sun's Kd on the way down): tint by that path's colour at the sum's mean distance (the haze weights' centre, 1 / a). The lagoon's
+	// short rays barely change; the open-water shafts turn from lilac (the eye-depth sun) to the water's blue.
+	float Lmean = min(Lp, god_vis_m() / 3.0);
+	// colour only: the loss itself is already in the sum's haze weights, so the tint is taken relative to blue
+	vec3 kt = max(water_a + water_b - water_kd * dir.y, vec3(0.0));
+	gsun *= exp(-max(kt - kt.b, vec3(0.0)) * Lmean);
+	// 0.3.0 art direction: bright beams on the blue, not black gaps (over the reef wall the gaps crushed to black):
+	// the dark side of the sum counts GOD_GAP of itself
+	float gxe = gx > 0.0 ? gx : GOD_GAP * gx;
+	return max(gsun * gxe, -GOD_FLOOR * gsun * w_G(water_a + water_b - water_kd * dir.y, Lp));
 }
 vec3 god_rays(vec3 cam, vec3 dir, float L, vec2 frag, float frame8) {
 	if (water_caus_k.x < 0.5) return vec3(0.0);                     // no map (the net's per-pixel check path)
@@ -103,13 +147,16 @@ global uniform float god_half;
 float god_acc_half(vec2 frag, float L) {
 	ivec2 hs = textureSize(god_tex, 0);
 	vec2 h = (frag - 1.0) * 0.5;                                   // half-size texel q stands for pixel 2q + 1 (its centre at 2q + 1.5)
-	ivec2 q0 = ivec2(floor(h - 0.25));
-	vec2 f = clamp(h - 0.25 - vec2(q0), 0.0, 1.0);
+	// 0.3.0: 4 x 4 texels with a tent 2 texels wide (was the 2 x 2 bilinear): the march's per-pixel jitter left a hatch at
+	// half size that 8 TAA frames did not clear; the shafts are metres wide, so a 2-texel blur takes the hatch, not the shafts
+	vec2 hc = h - 0.25;
+	ivec2 q0 = ivec2(floor(hc)) - ivec2(1);
 	float acc = 0.0, wsum = 0.0;
-	for (int k = 0; k < 4; k++) {
-		ivec2 o = ivec2(k & 1, k >> 1);
+	for (int k = 0; k < 16; k++) {
+		ivec2 o = ivec2(k & 3, k >> 2);
 		vec2 t = texelFetch(god_tex, clamp(q0 + o, ivec2(0), hs - 1), 0).rg;
-		float wb = (o.x == 1 ? f.x : 1.0 - f.x) * (o.y == 1 ? f.y : 1.0 - f.y);
+		vec2 dd = abs(vec2(q0 + o) - hc);
+		float wb = max(2.0 - dd.x, 0.0) * max(2.0 - dd.y, 0.0);
 		float wd = 1.0 / (1e-3 + abs(t.y - L) / max(L, 0.5));      // path lengths within a few % count fully
 		float w = wb * wd + 1e-6;
 		acc += t.x * w; wsum += w;
