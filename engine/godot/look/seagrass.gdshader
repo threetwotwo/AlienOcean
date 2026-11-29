@@ -43,6 +43,7 @@ varying float age;
 varying vec3 tile_col;
 varying float edge_u;
 
+float blade_rank(float phase) { return fract(phase * (61.8034 / 6.28318530718)); }   // GrassField.rank (same sum)
 float hash11(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 
 void vertex() {
@@ -57,7 +58,7 @@ void vertex() {
 	float dist = length(root - CAMERA_POSITION_WORLD);
 	// distance thinning: keep share k of blades, widen the rest by 1/sqrt(k) (coverage kept), and never below min_px
 	float k = mix(1.0, 0.125, smoothstep(thin_start, thin_end, dist));
-	float keep = step(COLOR.a, k);    // the blade's rank (GrassField): the same blades survive in every distance set, so a set switch never pops
+	float keep = step(blade_rank(INSTANCE_CUSTOM.x), k);   // GrassField.rank: the same blades survive in every distance set, so a set switch never pops
 	float px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);    // metres per pixel at the blade
 	float w0 = 0.016;   // blade mesh width (m), GrassField.BLADE_W
 	float widen = max(1.0 / sqrt(k), min_px * px / w0);

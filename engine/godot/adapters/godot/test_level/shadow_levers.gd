@@ -17,6 +17,11 @@ static var _on := {}
 static var _terrain: Node3D = null
 const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
 
+## The switches this build can flip: terrain_floor only when the Terrain3D addon is installed (it is not in the repo), so a
+## switch that cannot change anything is never listed (tests/test_test_level.gd L4).
+static func names() -> Array:
+	return NAMES.filter(func(n): return n != "terrain_floor" or ClassDB.class_exists("Terrain3D"))
+
 static func is_on(n: String) -> bool: return _on.get(n, n in ["reef_shadow_copy", "grass_tiers"])   # these two are today's defaults
 
 static func _part_nodes(lvl, part: String) -> Array:

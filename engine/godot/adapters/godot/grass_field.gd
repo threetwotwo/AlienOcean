@@ -33,7 +33,6 @@ var _trail: Array = []              # [{p: Vector3, t: float}]
 var _t := 0.0
 var _last_sample := -1.0
 var _rng := RandomNumberGenerator.new()
-var _rank_rng := RandomNumberGenerator.new()   # each blade's survival rank (instance colour alpha); its own stream so the layout is unchanged
 var _cap_prev := []; var _cap_cur := []        # girl capsule at the last two game ticks (drawn frames interpolate between them)
 var frac_fn: Callable = func(): return Engine.get_physics_interpolation_fraction()   # where this frame sits between ticks
 var jitter := {"frames": 0, "max_jerk_mm": 0.0, "p99_jerk_mm": 0.0}   # no-jitter check (see _measure_jitter)
@@ -57,6 +56,16 @@ func thin_dist(share: float) -> float:
 		else: hi = m
 	return a + (b - a) * hi
 
+## A blade's survival rank 0..1 from its phase (INSTANCE_CUSTOM.x), the same sum look/seagrass.gdshader does (blade_rank):
+## the shader keeps a blade while rank < k(dist), and each distance set holds the blades with rank < its share, so every set
+## keeps the same blades. 29 Nov: the rank first rode in the instance colour's alpha, which never reached the shader's COLOR
+## (it read 0, so every blade was kept and widened at any distance: a dark green carpet in the waterline look check).
+static func rank(phase: float) -> float:
+	return fposmod(phase * (61.8034 / TAU), 1.0)
+
+static func _f32(x: float) -> float:   # the value as the MultiMesh stores it (float32), so CPU and GPU rank the same number
+	return PackedFloat32Array([x])[0]
+
 static func blade_mesh(segments := 6) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
 	## UV.y = 0 root .. 1 tip (the shader's height share); UV.x = 0 / 1 on the two edges (pale leaf margins).
@@ -77,7 +86,6 @@ static func blade_mesh(segments := 6) -> ArrayMesh:
 
 func _ready() -> void:
 	_rng.seed = 2811
-	_rank_rng.seed = 2911
 
 ## Swap every seagrass tile under root for instanced blades.
 func adopt(root: Node) -> void:
@@ -105,7 +113,7 @@ func adopt(root: Node) -> void:
 				var L := L0 * (1.0 - 0.15 * absf(side)) * _rng.randf_range(0.9, 1.1)
 				var b := Basis(Vector3.UP, yaw0 + side * 0.18 + _rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, _rng.randf_range(0.04, 0.16))
 				var tc: Color = r[2]
-				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * 0.006), Color(tc.r, tc.g, tc.b, _rank_rng.randf()), Color(_rng.randf() * TAU, _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
+				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * 0.006), tc, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
 		var lo := Vector3.INF; var hi := -Vector3.INF
 		for l in leaves:
 			var o: Vector3 = (l[0] as Transform3D).origin
@@ -120,7 +128,7 @@ func adopt(root: Node) -> void:
 			var share: float = TIERS[ti]
 			var idx := PackedInt32Array()
 			for i in leaves.size():
-				if (leaves[i][1] as Color).a < share: idx.append(i)
+				if rank((leaves[i][2] as Color).r) < share: idx.append(i)
 			var sub := []
 			for i in idx: sub.append(leaves[i])
 			var m := _mmi(String(mi.name) + ("_blades" if ti == 0 else "_blades_t%d" % ti), sub, blade, material, box)
