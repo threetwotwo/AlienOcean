@@ -18,6 +18,7 @@ const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "
 const DAY_SPEEDS := {"hold": 0.0, "24 min day": 24.0 / (24.0 * 60.0), "2 min day": 24.0 / 120.0}
 const FRAME_HISTORY := 600
 
+const CostProbes := preload("res://adapters/godot/test_level/cost_probes.gd")   # measurement-only switches (perf thread)
 var game: GameRoot
 var grass: GrassField
 var ready_done := false
@@ -228,7 +229,7 @@ func worst_frame_ms(seconds := 10.0) -> float:
 # ---- switches: every one has a getter and a setter, so the test can prove each one returns to where it was ----
 
 func toggle_names() -> Array:
-	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef"]
+	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef", "grass"] + CostProbes.NAMES
 
 var _gi_half := false
 var _shadow_8k := false
@@ -259,6 +260,8 @@ func get_toggle(n: String) -> bool:
 		"bubbles": return game.bubbles != null and game.bubbles.visible
 		"gi_half": return _gi_half
 		"lagoon_floor", "lagoon_dress", "lagoon_reef": return _lagoon_part_visible(n)
+		"grass": return grass != null and grass.visible
+		_ when n in CostProbes.NAMES: return CostProbes.is_on(n)
 		"shadow_8k": return _shadow_8k
 		"shadow_soft_high": return _shadow_soft_high
 	push_error("TestLevel: unknown toggle " + n); return false
@@ -294,6 +297,8 @@ func set_toggle(n: String, on: bool) -> void:
 		# parts of the lagoon, to split its cost (perf thread, 29 Nov; Mac 1080p: the whole lagoon +9.8 ms)
 		"lagoon_floor", "lagoon_dress", "lagoon_reef":
 			for c in _lagoon_parts(n): (c as Node3D).visible = on
+		"grass": if grass: grass.visible = on        # the seagrass field drawn at all (grass_v2 swaps old tiles for it)
+		_ when n in CostProbes.NAMES: CostProbes.set_probe(self, n, on)   # measurement only (adapters/godot/test_level/cost_probes.gd)
 		"collider": _set_collider(on)
 		"bubbles": if game.bubbles: game.bubbles.visible = on     # the draw (its births cost 0.03 ms CPU and keep running)
 		# cheaper-setting candidates (perf thread, 28 Nov), all off = today's look; each is timed by the perf runner's ABA and judged
