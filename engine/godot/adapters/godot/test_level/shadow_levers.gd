@@ -8,10 +8,14 @@
 ##   sun_2split     the sun's shadow in 2 cascades instead of 4
 ##   sun_40m        the sun's shadow reaches 40 m instead of 60 m
 ##   sdfgi_3casc    SDFGI with 3 cascades instead of 4
+##   terrain_floor  trial: the sand floor tiles drawn by Terrain3D's clipmap instead (adapters/godot/terrain_floor.gd; Terrain3D's
+##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc"]
+const NAMES := ["reef_shadow_copy", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 static var _on := {}
+static var _terrain: Node3D = null
+const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
 
 static func is_on(n: String) -> bool: return _on.get(n, n in ["reef_shadow_copy", "grass_tiers"])   # these two are today's defaults
 
@@ -61,5 +65,17 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 			wr.light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if on else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		"sun_40m":
 			wr.light.directional_shadow_max_distance = 40.0 if on else 60.0
+		"terrain_floor":
+			_terrain_set.call_deferred(lvl, on)   # on the main thread (the runner flips switches from a frame callback)
 		"sdfgi_3casc":
 			wr.env.sdfgi_cascades = 3 if on else 4
+
+static func _terrain_set(lvl, on: bool) -> void:
+	var tiles := _part_nodes(lvl, "lagoon_floor").filter(func(g): return g is MeshInstance3D)
+	if on and _terrain == null:
+		_terrain = TerrainFloorS.make(lvl.game, lvl.get_viewport().get_camera_3d())
+		if _terrain == null: push_error("terrain_floor: Terrain3D not installed"); _on["terrain_floor"] = false; return
+		await lvl.get_tree().process_frame
+		print("TERRAIN FLOOR ", TerrainFloorS.fill(_terrain, tiles))
+	if _terrain: _terrain.visible = on
+	for g in tiles: g.visible = not on

@@ -224,6 +224,7 @@ func _init() -> void:
 	# shadow levers for benches (project.godot holds the Quality defaults, 8192 map and soft filter high; the Performance preset sets 4096 / medium): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
 	if OS.get_environment("AO_SHADOW_SIZE") != "": RenderingServer.directional_shadow_atlas_set_size(int(OS.get_environment("AO_SHADOW_SIZE")), true)
 	if OS.get_environment("AO_SHADOW_Q") != "": RenderingServer.directional_soft_shadow_filter_set_quality(int(OS.get_environment("AO_SHADOW_Q")))
+	if OS.get_environment("AO_SHADOW_SPLITS") == "2": light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS   # bench lever (perf thread)
 	add_child(light)
 	caustics = CausticsMap.new(); add_child(caustics)
 	env = Environment.new()

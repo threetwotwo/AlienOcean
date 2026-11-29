@@ -22,3 +22,6 @@ engine/godot/assets/creatures/**/*.png
 engine/godot/assets/world/
 engine/godot/assets/look_refs/
 playtest_reports/
+
+# Terrain3D trial (perf thread 29 Nov): built locally from source, not in git yet
+engine/godot/addons/terrain_3d/
