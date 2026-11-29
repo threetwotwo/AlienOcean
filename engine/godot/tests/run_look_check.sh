@@ -20,8 +20,13 @@ mkdir -p "$OUT"
 rc=0
 python3 ../../tools/fetch_assets.py --check > "$OUT/assets.txt" 2>&1 || { echo "FAIL assets missing: run tools/fetch_assets.py first"; tail -1 "$OUT/assets.txt"; exit 1; }
 REFS=assets/look_refs
+# The sun shadow's soft filter is pinned at medium (AO_SHADOW_Q=3) for the waterline render: on the cloud's CPU renderer
+# (lavapipe) the Quality preset's high filter (#257) costs about 3 GB more (11.9 GB at the sand bake vs 8.8 GB, same build;
+# Godot bakes the filter's sample counts into every scene shader, so llvmpipe's JIT keeps a far longer shadow loop for each
+# pipeline), and the full render passed the 12.5 GB limit (nightly 29 Nov). The approved frames were made at medium (#240, #248).
+# Cloud peaks: 5ccb6f3 (before #257) 11.9 GB; main c5e6abe with this pin 12.46 GB (completes, but little headroom).
 render_wl() {
-  AO_LC=1 $X "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tools/waterline_shots.gd -- --out "$OUT/wl" --burst 3 --w 960 --h 624 > "$OUT/wl.log" 2>&1 || { echo "FAIL waterline render"; rc=1; }
+  AO_LC=1 AO_SHADOW_Q=3 $X "$G" --path . --rendering-driver vulkan --fixed-fps 30 --script res://tools/waterline_shots.gd -- --out "$OUT/wl" --burst 3 --w 960 --h 624 > "$OUT/wl.log" 2>&1 || { echo "FAIL waterline render"; rc=1; }
 }
 render_school() {   # name env...
   local n=$1; shift
