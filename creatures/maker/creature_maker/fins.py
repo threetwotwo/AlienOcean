@@ -464,7 +464,7 @@ def build_fins(form, rec, out):
         edge = np.where(spine, np.maximum(membrane, tip), 1 - fray_depth(fins[fname], nr, su) * d ** 2)
         alpha = (tv < edge).astype(float)
         hgt = ray * (1 - 0.25 * seg * tv)
-        fin_c = np.array(rec['paint']['fin']); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
+        fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
         col = fin_c * (1 - RAY_DARK * ray[..., None]) * (1 - 0.2 * tv[..., None])
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
