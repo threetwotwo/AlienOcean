@@ -321,7 +321,8 @@ func attach_camera(cam: Camera3D) -> void:
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # a screen pass, not a solid: never in SDFGI / VoxelGI
 	q.extra_cull_margin = 16384.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.layers = 1 << 3   # layer 4: the eye's own quads (the sea floor map's captures skip it)
 	cam.add_child(q)
-	if motes and get_node_or_null("Motes") == null: add_child(Motes.new())   # marine snow around the eye (adapters/godot/motes.gd)
+	if motes and get_node_or_null("Motes") == null:
+		var mo := Motes.new(); mo.water = water; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
 
 var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
 var _eye_wave := 0.0

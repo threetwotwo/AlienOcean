@@ -1,3 +1,4 @@
+## Motes 0.3.0 (29 Nov: `water` set = drift from the ported current, LagoonWaterField.current; drift_at stays the fallback)
 ## Motes 0.2.0 (look thread, 28 Nov 2026): marine snow around the eye under water, PORTED from the Unreal lagoon (ocean_v34
 ## MOTES_PP_HLSL, v19 walk, v16 shapes; look/marine_snow.gdshader). One full-screen quad drawn after the underwater view; this
 ## node only moves the cloud: `drift` = where the water has carried it since start, as the Unreal OceanWorld plugin pushed Drift
@@ -16,6 +17,8 @@ const WIND_DEG := 30.0                    # (wind_deg)
 const DEPTH := LagoonWaterField.SURFACE_Y # m, the lagoon's mean depth (sand at y 0)
 
 @export var density := 20.0               # Unreal MoteDensity (v21)
+var water: LagoonWaterField = null        # 0.3.0 (29 Nov): when set, the cloud rides the real current (core/world/lagoon_current.gd)
+var _drift := Vector3.ZERO
 var _t := 0.0
 var _k := 0.0                             # swell wavenumber, rad/m
 
@@ -57,4 +60,8 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	var z := 2.0
 	if cam: z = LagoonWaterField.SURFACE_Y - cam.global_position.y
+	if water and cam:   # the water's own velocity at the eye (mean drift + the waves' orbits + eddies), integrated
+		_drift += water.current(cam.global_position, _t) * dt
+		(material_override as ShaderMaterial).set_shader_parameter("drift", _drift)
+		return
 	(material_override as ShaderMaterial).set_shader_parameter("drift", drift_at(_t, z))
