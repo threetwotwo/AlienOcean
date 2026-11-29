@@ -96,6 +96,17 @@ def bake_body(B, uvr, res, out):
     # coat ground: the record's back over its belly through the countershade line (grown marks are laid over it below)
     c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
     col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
+    # head regions (record paint.ground.regions): 'head' fades in ahead of the gill opening below the countershade line, a plate's name over that bone (by its share
+    # of the bone's step: 0 at the outline, 1 on the plate)
+    for nm, R_ in (PA.get('regions') or {}).items():
+        if nm == 'head':   # the cheek and the throat, under the countershade line: the nape keeps the back's colour (a head colour
+            # laid over the whole head ahead of the gill opening cut the dark back with a vertical seam, trevally 29 Nov)
+            w_ = np.clip((rec['gill_u'] - x) / max(R_['soft'], 1e-6) + 0.5, 0, 1) * (1 - wb)
+        else:
+            ids_ = [i + 1 for i, p_ in enumerate(form.PLATES) if p_['name'].replace(' ', '_') == nm.replace(' ', '_')]
+            if not ids_: continue
+            w_ = np.isin(PID, ids_) * np.clip(PW, 0, 1)
+        w_ = w_ * w_ * (3 - 2 * w_); col = col * (1 - w_[:, None]) + np.array(R_['rgb'])[None, :] * w_[:, None]
     IR = PA.get('irid')
     if IR and IR['share'] > 0:
         # blue iridophore layer over the back (record paint.ground.irid, "suffused with blue"): each scale's plates catch their own

@@ -957,3 +957,17 @@ def test_a_fin_takes_its_own_measured_colour(tmp_path):
     assert sum(P['fins']['pectoral']) < 0.5 * sum(P['fin'])
     D['record']['paint']['fins']['pectoral'] = dict(cells=dict(M=0.9)); json.dump(D, open(rp, 'w'))
     assert 'pectoral' not in adapt(rp)['paint']['fins']
+
+
+def test_head_regions_colour_the_ground_by_anatomy(tmp_path):
+    """record paint.ground.regions: measured head colours by anatomy, part of the ground (Gary 29 Nov, values first): 'head' darkens
+    the skin ahead of the gill opening and leaves the trunk as it was."""
+    from PIL import Image
+    D = json.load(open(REC)); D['record']['paint']['ground']['regions'] = dict(head=dict(lab=[20.0, 3.0, 6.0]))
+    rp = str(tmp_path / 'rec.json'); json.dump(D, open(rp, 'w'))
+    a, b = str(tmp_path / 'r'), str(tmp_path / 'p')
+    build(rp, a, res=64, dense_form=False, log=lambda *a_: None); build(REC, b, res=64, dense_form=False, log=lambda *a_: None)
+    A = np.asarray(Image.open(os.path.join(a, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    B = np.asarray(Image.open(os.path.join(b, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    M = np.load(os.path.join(a, 'body_mask.npy'))[::-1] > 0; d = (B - A)[M]
+    assert (d > 15).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.5, ((d > 15).mean(), (np.abs(d) < 2).mean())
