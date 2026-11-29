@@ -35,9 +35,21 @@ The live one is plans/species_trace/manifest.json in project files.
 | gill.u, opercle margin | gill-cover rear edge on the photo | MEASURED |
 | skeleton.median d1/d2/an/d .u and .edge, caudal .edge | fin edges traced on the photo (maker PR #50 reads .edge) | MEASURED |
 | pectoral / pelvic base | landmarks | MEASURED |
+| skeleton.pectoral.edge / base_line | trace fins.pect.edge, upper root round the tip to lower root; **flagged, not written** when it is coarse (< 20 points), has a short root (< 4 % SL or < 1/4 of the fin's widest width) or is an even-width strap (pectoral.shape_flags); the record then keeps its own pectoral and the report carries a `FLAG` note | MEASURED |
+| skeleton.pelvic.edge / base_line | trace fins.pelvic.silhouette (the segmentation mask's edge, cut out by autotrace) | MEASURED |
 | everything else with an absolute position | keeps its section fraction on the new outline (reseat.py) | ESTIMATE |
 
 Every record gets a `_trace` block listing MEASURED and ESTIMATE fields, the photo, the trace and the tool version.
+
+## Pectoral re-trace (pectoral.py)
+
+A pectoral lying on the flank is inside the body silhouette, so the mask cannot give it (the pelvic outline comes from the mask
+edge). `python -m species_tracer.pectoral SEEDS.json OUT_DIR` takes a seed outline read by eye per photo (photo %, upper root
+-> leading edge -> tip -> margin -> lower root, optional tip) and snaps its free edge to the fin margin: a Fisher discriminant on
+smoothed Lab colour (seed inside vs a ring outside) plus the grey gradient, searched along the normal with a smoothness-weighted
+dynamic programme; root ends and tip held. Output 40 points, base_line and a report (edge strength vs the seed's).
+`overlay.pectoral_overlay` draws the check picture (old red, new green, root thick, tip ring). Re-traced records are patched in
+skeleton.pectoral only (edge, base_line, _origin_edge), never by rerunning the full writer.
 
 ## The check (check.py, SIL2)
 
