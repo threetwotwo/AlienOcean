@@ -2,7 +2,9 @@
 ## case the motor tests cover plus body-specific ones (standing, turning on the spot, jumps, hits, walls, ceilings),
 ## with body invariants checked every tick on every limb.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- [--tick 60] [--monkey 2]
-##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip] [--out /tmp/b.json]
+##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|slouch] [--out /tmp/b.json]
+##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot] [--out /tmp/b.json]
+##        films: --film <dir> [--close | --front | --head | --legs]
 ## exit 0 = every case passed except the KNOWN open ones below. --fault plants a known body bug and the run must FAIL (run_all.sh checks that).
 ##
 ## Invariants (per tick, per limb; thresholds at the top):
@@ -19,6 +21,95 @@
 ##                   ground does not skate (> 0.35 m/s for 6 ticks running) while walking
 ##  J8 self contact  thighs and shins of the two legs never overlap; forearms and hands never sink 3 cm into the
 ##                   torso
+##  J11 jitter       no small fast back-and-forth: for every joint (the J10 set), the head's facing and, in brain cases,
+##                   the brain's gaze and breath signal, a reversal is a tick whose motion turns more than 90 deg from
+##                   the last tick's, counted only when the stretch before it and the stretch after it each move more
+##                   than JIT_AMP (1 mm; 0.2 deg for directions; 0.002 for the breath signal, 0..1) and less than 15x
+##                   that (a step, a stroke or a breath swings centimetres; a shake does not). More than JIT_MAX
+##                   (6) reversals inside any JIT_WIN (0.5 s) is jitter: a body does not reverse at 6 Hz on purpose
+##                   (strokes, steps and breaths reverse at 0.2-3 Hz). Same thresholds at 30, 60 and 120 Hz.
+##  J9 brain         (cases with "brain": the ported character brain fed points of interest and sounds through
+##                   core/m04_body/sense_context.gd, line of sight by real rays)
+##                   gaze   on land the brain's gaze stays inside the neck's reach from the chest (solve_head's yaw / pitch
+##                          limits + 0.10 rad, or no further out than the look itself already is + 0.10); swimming (prone,
+##                          chest to the sand) it turns at most 1.0 rad off the look direction
+##                   head   the head's yaw / pitch against the chest never turn faster than 4 rad/s (a calm head turn is
+##                          1-3 rad/s; a snap is a one-tick jump); the head's angular jerk p95 is reported
+##                   focus  no ping-pong (back to a target within 4 s of leaving it for another), new things looked at
+##                          at least 0.5 s apart (an urgent sound may interrupt at once, by design), sound turns at least
+##                          the 4.6 s refractory apart, no target replaced by another within 0.3 s (flicker); at least
+##                          one look and one sound turn happen
+##                   breath phase only advances, at most 0.6 Hz; signal changes <= 2.5 /s, amplitude <= 1 /s, rate
+##                          <= 1 rad/s^2 (continuous: no jumps); "effort" cases: the breath rate in the sprint is >= 1.3x
+##                          the rate at rest and falls again after it
+##  J13 breath       (every case, the live brain; breath master clock, body_rig _breath_body / _breath_lock) the breath
+##                   clock (cycles + phase) never runs backwards and never faster than BRAIN_MAX_HZ; the stroke and kick
+##                   phases never run backwards nor faster than BR_PHASE_MAX; the skeleton's sternum, shoulders and
+##                   head facing pass J11 too. Cases with "breath": the sternum's breathing offset (mm) in the "rest" and
+##                   "exert" windows lies inside BR_REST_MM / BR_EXERT_MM and exertion breathes >= BR_EXERT_GAIN deeper;
+##                   in "lock" windows the stroke stays within BR_LOCK_ERR turns of its beat on the breath and the kick of
+##                   its beat on the stroke;
+##                   in "land_lock" windows the breath runs within BR_LAND_RATIO of a whole fraction of the step cadence;
+##                   "glance": at least BR_GLANCE_SHARE of the free new looks (not the camera's intent, not a sound)
+##                   start as the breath turns (the brain lets one wait at most half a breath for it), at least one.
+##                   Planted fault --fault breathjump: the breath phase jumps 0.35 of a cycle once.
+##  J30..J35 posture (cases with "posture" windows: "rest" standing still and settled, "walk", "run"; measured on the
+##                   skeleton that is drawn, pose.skel, in her own frames; body_rig.gd posture block, NEUTRAL)
+##             J30 elbow   at rest both elbows flexed inside POS_ELBOW (10..22 deg) on every tick
+##             J31 hands   at rest the palm's centre POS_HAND_FWD (0..9 cm) in front of the thigh's axis and POS_HAND_OUT
+##                         (6..13 cm) outside it (by the thigh, not flared, not held forward); the palm faces the thigh
+##                         within POS_PALM (-5..35 deg, + = turned behind), thumb forward
+##             J32 head    at rest and walking the ear within POS_HEAD_FWD (-1.5..3.5 cm) of the shoulder line and the
+##                         head's mean pitch within POS_HEAD_PITCH (6 deg) of the look's
+##             J33 hunch   at rest the shoulders not ahead of the upper spine (<= POS_SH_PROT), not held up (>= POS_SH_DROP
+##                         below the neck's root), the chest carried open (mean thoracic tilt inside POS_THORACIC, never
+##                         forward of plumb) over a pelvis tipped forward inside POS_PELVIS (a gentle S, not a rod)
+##             J34 stance  at rest the knees soft, not crouched (mean inside POS_KNEE), the feet POS_STANCE apart (about hip
+##                         width), the pelvis over the ankles within POS_PELVIS_ANK
+##             J35 swing   the arm swing keeps its character: walking the elbow stays bent inside POS_WALK_ELBOW and
+##                         closes to at least POS_WALK_ELBOW_FRONT in front; running it closes past POS_RUN_ELBOW and the
+##                         hand rises above the hip joint at the front of the swing but stays under the chest
+##                   Planted fault --fault slouch: the rig's posture switched off (the carriage before it: elbows 40 deg,
+##                   hands 13 cm in front of the thighs, head tipped back 22 deg, rod spine, knees 20 deg).
+##  J20 swim wave    (cases with "wave" windows; body_rig "swim wave") in each window every joint's offset toward her back,
+##                   measured from the camera the rig hangs her from, is fitted with a sine of the kick phase (least
+##                   squares: amplitude and lag). "stroke" windows (steady cruise, sprint, a turn): the lag grows at every
+##                   step chest -> waist -> pelvis -> knee -> ankle -> toe on both legs (>= WAVE_LAG_MIN each, chest to
+##                   toe inside WAVE_LAG_TOTAL): the wave travels tail-ward, it is not a plank on a hinge; the chest moves
+##                   WAVE_CHEST_MM, the pelvis >= WAVE_PELVIS_RATIO x the chest, the toes >= WAVE_TOE_RATIO x the pelvis;
+##                   the head stays within WAVE_HEAD_MM; the thigh swings >= WAVE_HIP_RANGE about the hip while the knee
+##                   never bends past WAVE_KNEE_MAX (hip-driven, no bicycle kick); no shin points more than
+##                   WAVE_SHIN_MAX off straight behind her travel for 0.1 s (no hanging shin); the body lies within
+##                   WAVE_PITCH_MAX of her travel direction on average (no "running in water"). (swim mix) The legs'
+##                   joints are fitted against each leg's own kick phase (rig.swim_leg_ph): the right leg drifts from just
+##                   behind the left (dolphin) to opposite it (flutter), so its hip-to-knee step is not judged, only its
+##                   own knee -> ankle -> toe; the trunk and the left leg carry the travelling wave. (The old "legs within
+##                   0.8 rad of each other" rule is gone: scissoring is now wanted, J61.) "calm" windows (hover, glide): the
+##                   pelvis waves at most WAVE_CALM_RATIO x the cruise. Reported per window: kick Hz, amplitudes, lags,
+##                   hip / knee ranges. Planted fault --fault plank: the torso wave switched off (rig.swim_wave_gain 0).
+##  J60-J64 swim mix (wave windows; body_rig "swim mix") per leg the ankle's plantar angle (0 foot square to the shin,
+##                   90 in line with it), the knee's bend and the toe bone's bend against the foot (+ up toward the instep).
+##             J60 style  "mix" windows: the flutter share rig.swim_flut varies (std dev >= MIX_STD, range >= MIX_RANGE)
+##                        and never steps (rate <= MIX_RATE /s, change of rate <= MIX_ACC /s^2)
+##             J61 scissor "mix" windows: measured on the body, the left - right ankle offset toward her back, peak to
+##                        peak per kick: the widest kick >= MIX_SCISSOR and the narrowest <= MIX_SCISSOR_RATIO of it (the
+##                        legs really drift between together and scissoring)
+##             J62 ankle  "stroke" windows: each ankle works >= ANK_RANGE deg and its pointing lags the knee's bend by
+##                        ANK_LAG rad of the leg's phase (fitted): a fin whip, not a foot glued to the shin
+##             J63 toes   "stroke" windows: each toe bone bends through >= TOE_RANGE deg
+##             J64 idle   "calm" windows: each ankle >= ANK_IDLE and each toe >= TOE_IDLE deg (ankle circles, toe curls)
+##                   Swimming, both toe tips and foot tips pass J11 too. The hanging-shin rule stays in J20.
+##                   Planted fault --fault stiffoot: ankles and toes frozen (rig.swim_foot_gain 0), caught by J62 J63 J64.
+##  J40-J44 head     (every case with the skeleton; head upgrade block at the end of this file) eyes, gaze lead,
+##                   blinks and lids, jaw, neck segments. Planted fault --fault eyelimit: the eyes lose their limits.
+##  Rest and ride (cases B48-B55, lettered, opts "act"; core/m02_motor/body_act.gd, core/m04_body/pose_rest.gd, pose_ride.gd):
+##  J14 grip       riding (latched), each palm centre (hand frame (0, 0.04, 0)) within 2 cm of its grip marker
+##  J15 creature   the J6 spheres (radius less 2 cm) never inside the creature stand-in's body ellipsoids, wings or
+##                 fins (hands and forearms may touch the fin they hold) for 3 ticks running
+##  J16 resting    seated or lying, each ankle stays within 1 cm of where it came to rest (no foot drift)
+##  J17 outcome    the case reaches the phases it expects (sat / lay / rode / stood up and walked off) or is refused
+##                 when it should be (too small, grips too wide, out of reach)
+##  J4 uses Thalassa's seated / lying neck limits (yaw 1.12 / 1.15, pitch -0.62..0.72 / -0.34..0.56) while resting.
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -53,12 +144,88 @@ const HOVER_GAP := 0.03       # a planted foot: lowest sole point at most 3 cm a
 const HOVER_RUN := 6          # ...for more than this many ticks
 const TORSO_R := 0.085
 const TORSO_SINK := 0.03
+const JIT_AMP := 0.001          # m
+const JIT_AMP_DIR := 0.0035      # rad (0.2 deg)
+const JIT_AMP_BREATH := 0.002
+const JIT_WIN := 0.5             # s
+const JIT_MAX := 6               # reversals per JIT_WIN
+const JIT_BIG := 15.0            # x JIT_AMP: a stretch longer than this is deliberate motion, not a shake
+const SenseContext := preload("res://core/m04_body/sense_context.gd")
+const BM := preload("res://core/m04_body/body_math.gd")
+const BRAIN_GAZE_YAW_PAD := 0.10
+const BRAIN_SWIM_OFF_LOOK := 1.0  # rad: the brain's turn from the look while swimming (its reach window 0.92 x blend <= 0.66)
+const BRAIN_HEAD_RATE := 4.0      # rad/s, neck yaw and pitch
+const BRAIN_PINGPONG := 4.0       # s
+const BRAIN_FOCUS_GAP := 0.5      # s between new things looked at (the brain's shortest scan beat after a loss is 0.55)
+const BRAIN_SOUND_GAP := 4.6      # s, the brain's sound refractory
+const BRAIN_FLICKER := 0.3        # s: a target replaced by another sooner than this is a flicker
+const BRAIN_MAX_HZ := 0.6
+const BRAIN_SIG_RATE := 2.5
+const BRAIN_AMP_RATE := 1.0
+const BRAIN_RATE_RATE := 1.0
+const BRAIN_EFFORT_GAIN := 1.3
+const BR_PHASE_MAX := 14.0        # rad/s: stroke / kick phase rate (sprint kick ~6.6, +12 % lock)
+const BR_REST_MM := Vector2(1.5, 6.0)
+const BR_EXERT_MM := Vector2(3.0, 12.0)
+const BR_EXERT_GAIN := 1.4
+const BR_LOCK_ERR := 0.12         # turns
+const BR_LAND_RATIO := 0.20       # |cadence / breath - N|
+const BR_GLANCE_SHARE := 0.5
+# posture (J30..J35): deg and cm
+const POS_ELBOW := Vector2(10.0, 22.0)
+const POS_HAND_FWD := Vector2(0.0, 9.0)
+const POS_HAND_OUT := Vector2(6.0, 13.0)
+const POS_PALM := Vector2(-5.0, 35.0)
+const POS_HEAD_FWD := Vector2(-1.5, 3.5)
+const POS_HEAD_PITCH := 6.0
+const POS_SH_PROT := 0.3
+const POS_SH_DROP := 6.0
+const POS_THORACIC := Vector2(-9.0, -2.0)
+const POS_PELVIS := Vector2(2.0, 9.0)
+const POS_KNEE := Vector2(6.0, 18.0)
+const POS_STANCE := Vector2(12.0, 25.0)
+const POS_PELVIS_ANK := 3.0
+const POS_WALK_ELBOW := Vector2(10.0, 50.0)
+const POS_WALK_ELBOW_FRONT := 22.0
+const POS_RUN_ELBOW := 70.0
+const POS_WALK_ELBOW_TOP := 60.0   # J36: the most a walking elbow may close (a whipped forearm, "noodles", goes past)
+const POS_RUN_ELBOW_TOP := 100.0   # J36: running
+const POS_RUN_FA_SWING := 30.0     # J36: running, the forearm's fore-aft swing (deg, max - min): springs starved of time lag it to ~16
+const POS_RUN_HAND_HIP := 2.0
+const POS_RUN_HAND_CHEST := -5.0
+# J20 swim wave (see the header)
+const WAVE_LAG_MIN := 0.05        # rad: each joint down the chain lags the one before by at least this
+const WAVE_LAG_TOTAL := Vector2(1.5, 6.0)   # rad, chest to toe
+const WAVE_CHEST_MM := Vector2(2.0, 25.0)
+const WAVE_PELVIS_RATIO := 2.0
+const WAVE_TOE_RATIO := 2.5
+const WAVE_HEAD_MM := 15.0
+const WAVE_HIP_RANGE := 30.0      # deg, thigh against the body axis, over a kick
+const WAVE_KNEE_MAX := 60.0       # deg
+const WAVE_SHIN_MAX := 60.0       # deg off straight behind her travel
+const WAVE_PITCH_MAX := 14.0      # deg: mean body pitch over her travel direction
+const WAVE_CALM_RATIO := 0.5
+# swim mix (J60..J64, see the header)
+const MIX_STD := 0.08             # J60: the flutter share's std dev over a "mix" window
+const MIX_RANGE := 0.25           # J60: and its range
+const MIX_RATE := 0.6             # J60: its rate, 1/s, at most
+const MIX_ACC := 3.0              # J60: its rate's change, 1/s^2, at most (no step in the rate)
+const MIX_SCISSOR := 0.20         # J61: m, the widest kick's scissor (left - right ankle toward her back, peak to peak)
+const MIX_SCISSOR_RATIO := 0.45   # J61: the narrowest kick's scissor at most this share of the widest
+const ANK_RANGE := 28.0           # J62: deg of ankle (plantar / dorsiflexion) over a stroke window, each leg
+const ANK_LAG := Vector2(0.3, 2.8)   # J62: rad of kick phase the ankle's pointing lags the knee's bend
+const TOE_RANGE := 15.0           # J63: deg of toe bend over a stroke window
+const ANK_IDLE := 6.0             # J64: deg of ankle over a calm window (hovering: the ankles circle)
+const TOE_IDLE := 5.0             # J64: deg of toe bend over a calm window (slow curls)
 
 ## Open cases, listed so the suite still gates everything else: a KNOWN case may fail (reported, not counted against
 ## the exit code); every other case must pass, and a KNOWN case that starts passing is reported so it can come off.
 ## Each entry says what fails and why, as found; fix one, then delete its line.
 const KNOWN := {
 	# empty since 27 Nov round 3: B35/B36 (30 deg slope across) and B37 (stairs) pass at 30/60/120 Hz
+	# 28 Nov (test level round): the same cruise in the open pool passes; 1.2 m over the sand the right shin's wave arrives a
+	# little early in the turn (lags ..3.18, 2.90..). Open, being worked on (girl body thread).
+	"B110": "lagoon cruise: right shin wave a little early in the turn near the sand (J20)",
 }
 
 var tick := 60
@@ -82,17 +249,28 @@ var warm := 0
 var prev := {}
 var ref_spans := {}
 var results: Array = []
+var kit := {}
 # --film <dir>: render every case that is not KNOWN (needs a renderer: xvfb-run ... --rendering-driver vulkan
 # --fixed-fps 15), one PNG per frame into <dir>/<case>/, with the case name and live checks written on screen.
 # --shard i/n runs every n-th case starting at i (to film in parallel).
 const Mannequin := preload("res://adapters/godot/mannequin.gd")
 var film := ""
+var film_head := false      # --head: a near three-quarter front camera on her head and chest, gaze ray and things she senses drawn (brain films)
+var film_marks: MeshInstance3D
+var film_fill: DirectionalLight3D     # (head upgrade) face fill light in --head films
+var film_snd := []          # [pos, t] of each sound as it rings, drawn 1 s
+var film_close := false     # --close: a near side-on camera that frames the body (Gary: clearer, bigger shots of the body), 30 fps
+var cam_side := Vector3.ZERO
+var film_front := false     # --front: the close camera, three-quarter front (posture: shoulders, chest, hands, stance width)
+var film_legs_tgt := Vector3.ZERO
+var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
 var mq
 var cam: Camera3D
 var label: Label
 var frame_i := 0
 var film_case_dir := ""
+var rig_t := 0.0      # the time the rig was last stepped with (J20 measures against the camera of that moment)
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -105,6 +283,10 @@ func _initialize() -> void:
 			"--fault": fault = a[i + 1]
 			"--out": out_path = a[i + 1]
 			"--film": film = a[i + 1]
+			"--close": film_close = true
+			"--head": film_head = true; film_close = true
+			"--front": film_front = true; film_close = true     # (posture) the close camera from three-quarter front
+			"--legs": film_legs = true; film_close = true     # (swim mix) tight on the legs and feet
 			"--shard":
 				var sp: PackedStringArray = a[i + 1].split("/")
 				shard = Vector2i(int(sp[0]), int(sp[1]))
@@ -121,7 +303,7 @@ func _initialize() -> void:
 			if idx % shard.y == shard.x and not (film != "" and is_known and only == ""): keep.append(c)     # --only films a KNOWN case too
 		cases = keep
 	if film != "":
-		root.size = Vector2i(800, 450)
+		root.size = Vector2i(1280, 720) if (film_head or film_legs) else Vector2i(800, 450)     # (head upgrade: the face close-up at 720p; swim mix: the legs too)
 		var rock := StandardMaterial3D.new(); rock.albedo_color = Color(0.78, 0.72, 0.6); rock.roughness = 0.95
 		Worlds.visual_material = rock
 		var cl := CanvasLayer.new(); root.add_child(cl)
@@ -149,7 +331,7 @@ func _case(name: String, kind: String, p: Dictionary, dur: float, input: Callabl
 
 func _define_cases() -> void:
 	var flat := {"start": Vector3(-3, 0.05, 0)}      # wall world: open floor, wall along x = 1
-	_case("B1 stand still", "wall", flat, 6.0, func(_t): return _pk(), {"stand": true})
+	_case("B1 stand still", "wall", flat, 6.0, func(_t): return _pk(), {"stand": true, "posture": {"rest": [[3.0, 6.0]]}})
 	_case("B2 walk, stop, walk", "wall", flat, 10.0, func(tt): return _pk(Vector2(0, 1) if fmod(tt, 4.0) < 2.5 else Vector2.ZERO))
 	_case("B3 turn on the spot", "wall", flat, 8.0, func(tt): return _pk(Vector2(sin(tt * 2.5), cos(tt * 2.5)) * 0.25, tt * 1.2))
 	_case("B4 sprint, stop dead, reverse", "wall", {"start": Vector3(-3, 0.05, 6)}, 10.0, func(tt):
@@ -183,9 +365,11 @@ func _define_cases() -> void:
 		func(tt): return _pk(Vector2(0, 1) if tt < 3.4 else Vector2.ZERO))
 	var swim := {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}
 	_case("B20 swim cruise then sprint", "pool", swim, 12.0, func(tt):
-		var k = _pk(Vector2(0, 1)); k.thrust = 1.0 if tt > 6.0 else 0.0; return k)
+		var k = _pk(Vector2(0, 1)); k.thrust = 1.0 if tt > 6.0 else 0.0; return k,
+		{"wave": [{"name": "cruise", "kind": "stroke", "t": [2.5, 6.0]}, {"name": "sprint", "kind": "stroke", "t": [8.5, 12.0]}]})
 	_case("B21 swim tight turns", "pool", swim, 12.0, func(tt):
-		var k = _pk(Vector2(0, 1), tt * 2.2); k.thrust = 1.0 if fmod(tt, 4.0) < 2.0 else 0.0; return k)
+		var k = _pk(Vector2(0, 1), tt * 2.2); k.thrust = 1.0 if fmod(tt, 4.0) < 2.0 else 0.0; return k,
+		{"wave": [{"name": "turns", "kind": "report", "t": [2.0, 12.0]}]})
 	_case("B22 swim straight up and down", "pool", swim, 12.0, func(tt):
 		var k = _pk(Vector2(0, 1), 0.0, 1.3 if fmod(tt, 6.0) < 3.0 else -1.3); return k)
 	_case("B23 swim backwards and sideways", "pool", swim, 10.0, func(tt):
@@ -200,11 +384,11 @@ func _define_cases() -> void:
 	_case("B27 breach chain at the surface", "pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM}, 14.0, func(_t):
 		var k = _pk(Vector2(0, 1)); k.thrust = 1.0; k.ascend = true; return k)
 	_case("B28 cave 1.0 m: through the tube", "cave", {"s": 1.0, "start": Vector3(0, -10.42, 2), "mode": Motor.Mode.SWIM}, 14.0,
-		func(_t): return _pk(Vector2(0, 1)), {"tight": true})
+		func(_t): return _pk(Vector2(0, 1)), {"tight": true, "wave": [{"name": "tube", "kind": "report", "t": [3.0, 9.0]}]})
 	_case("B29 cave 0.8 m: face against the mouth", "cave", {"s": 0.8, "start": Vector3(0, -10.42, 2), "mode": Motor.Mode.SWIM}, 10.0,
 		func(tt): return _pk(Vector2(0, 1), 0.3 * sin(tt), 0.2 * sin(tt * 1.3)), {"tight": true})
 	_case("B30 sea floor: swim along the bottom", "pool", {"start": Vector3(0, -9.3, 0), "mode": Motor.Mode.SWIM}, 10.0,
-		func(_t): var k = _pk(Vector2(0, 1), 0.0, -0.5); k.descend = true; k.descend_amount = 1.0; return k)
+		func(_t): var k = _pk(Vector2(0, 1), 0.0, -0.5); k.descend = true; k.descend_amount = 1.0; return k, {"wave": [{"name": "floor", "kind": "report", "t": [4.0, 10.0]}]})
 	_case("B31 against a 3 m/s current", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM, "current": Vector3(0, 0, 3.0)}, 10.0,
 		func(_t): var k = _pk(Vector2(0, 1)); k.thrust = 1.0; return k)
 	# hits: random bumps / bursts / splashes every 0.6 s, walking and swimming
@@ -229,6 +413,73 @@ func _define_cases() -> void:
 		func(tt): var k = _pk(Vector2(0, 0.3), 0.0, 1.2); k.ascend = true; k.thrust = 1.0 if tt > 5.0 else 0.0; return k)
 	_case("B43 sprint-swim into a wall", "cave", {"s": 1.0, "start": Vector3(6, -10, 2), "mode": Motor.Mode.SWIM}, 8.0,
 		func(_t): var k = _pk(Vector2(0, 1)); k.thrust = 1.0; return k, {"tight": true})
+	# Mac playtest: a foot poked into the sand while she hovered and drifted slowly just above the floor (pool floor y=-20)
+	_case("B44 hover low over the sand", "pool", {"start": Vector3(0, -17.5, 0), "mode": Motor.Mode.SWIM}, 12.0,
+		func(tt): var k = _pk(Vector2(0, 0.35) if fmod(tt, 4.0) < 2.0 else Vector2.ZERO, tt * 0.3); k.descend = true; k.descend_amount = 0.4 if fmod(tt, 3.0) < 1.5 else 1.0; return k)
+	# the brain (J9): points of interest around her (one moving, one behind, one hidden behind a rock) and loud sounds
+	_case("B45 brain: swim among things, a loud sound behind, sprint and recover", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 22.0,
+		func(tt):
+			var k = _pk(Vector2(0, 0.3) if tt < 6.0 else (Vector2(0, 1) if tt < 11.0 else Vector2.ZERO), 0.35 * sin(tt * 0.4))
+			k.thrust = 1.0 if (tt >= 6.0 and tt < 11.0) else 0.0
+			return k, {"brain": "swim", "effort": [[2.0, 5.5], [9.0, 11.0], [20.0, 22.0]]})
+	_case("B46 brain: stand idle on land, then walk, things to look at and sounds", "senses", {"start": Vector3(0, 0.05, 0)}, 20.0,
+		func(tt): return _pk(Vector2(0, 0.7) if (tt >= 12.0 and tt < 16.0) else Vector2.ZERO, 0.2 * sin(tt * 0.25)), {"brain": "walk"})
+	# Mac breach test: holding ascend and forward from the 2.4 m lagoon floor skimmed 20 m through the air
+	_case("B47 lagoon: breach from the floor, ascend held", "lagoon_pool", {"start": Vector3(0, -1.4, 0), "mode": Motor.Mode.SWIM}, 12.0,
+		func(_t): var k = _pk(Vector2(0, 1)); k.thrust = 1.0; k.ascend = true; return k)
+	# (Gary's playtest 28 Nov: the test level is the 2.4 m lagoon, where she swims within a metre of the sand all the time)
+	_case("B110 lagoon: cruise and turn a metre over the sand", "lagoon_pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM}, 12.0,
+		func(tt): var k = _pk(Vector2(0, 1) if tt > 0.5 else Vector2.ZERO, 0.5 * sin(tt * 0.6), -0.05); k.thrust = 1.0 if (tt > 7.0 and tt < 9.5) else 0.0; return k,
+		{"wave": [{"name": "lagoon", "kind": "stroke", "t": [3.0, 7.0]}]})
+	_define_act_cases()
+	# breath master clock (J13 windows; see the header)
+	_case("B60 breath: long idle stand, glances on the breath", "wall", {"start": Vector3(-8, 0.05, 0)}, 40.0,
+		func(_t): return _pk(), {"brain": "free", "breath": {"rest": [10.0, 40.0], "glance": true}, "posture": {"rest": [[4.0, 40.0]]}})
+	_case("B61 breath: swim hover, cruise, sprint, rest", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 38.0,
+		func(tt):
+			var k = _pk(Vector2(0, 1) if (tt >= 6.0 and tt < 24.0) else Vector2.ZERO, 0.0)
+			k.thrust = 1.0 if (tt >= 15.0 and tt < 24.0) else 0.0
+			return k, {"breath": {"rest": [2.0, 6.0], "exert": [24.0, 28.0], "lock": [[11.0, 15.0], [20.0, 24.0], [32.0, 38.0]]}})
+	_case("B62 breath: walk, run, stop", "wall", {"start": Vector3(-8, 0.05, 18)}, 30.0,
+		func(tt):
+			var k = _pk(Vector2(0, 0.6) if tt < 7.0 else (Vector2(0, 1) if tt < 13.0 else Vector2.ZERO))
+			k.thrust = 1.0 if (tt >= 7.0 and tt < 13.0) else 0.0
+			return k, {"breath": {"exert": [14.0, 19.0], "land_lock": [[4.0, 7.0], [10.0, 13.0]]}})
+	# posture (J30..J35; see the header)
+	_case("B80 posture: idle stand", "wall", {"start": Vector3(-8, 0.05, 0)}, 16.0,
+		func(_t): return _pk(), {"posture": {"rest": [[4.0, 16.0]]}})
+	_case("B81 posture: walk, stop, run, stop", "wall", {"start": Vector3(-8, 0.05, 20)}, 26.0,
+		func(tt):
+			var k = _pk(Vector2(0, 0.6) if tt < 6.0 else (Vector2(0, 1) if (tt >= 12.0 and tt < 18.0) else Vector2.ZERO))
+			k.thrust = 1.0 if (tt >= 12.0 and tt < 18.0) else 0.0
+			return k, {"posture": {"walk": [[2.0, 6.0]], "rest": [[9.0, 12.0], [22.0, 26.0]], "run": [[14.0, 18.0]]}})
+	# swim wave (J20 windows; see the header)
+	_case("B70 swim wave: hover, cruise, sprint, rest, cruise in a turn", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 32.0,
+		func(tt):
+			var k = _pk(Vector2(0, 1) if ((tt >= 4.0 and tt < 17.0) or tt >= 23.0) else Vector2.ZERO, maxf(0.0, tt - 24.0) * 0.45)
+			k.thrust = 1.0 if (tt >= 11.0 and tt < 17.0) else 0.0
+			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.0, 4.0]}, {"name": "cruise", "kind": "stroke", "t": [7.0, 11.0]},
+				{"name": "sprint", "kind": "stroke", "t": [13.5, 17.0]}, {"name": "rest", "kind": "calm", "t": [20.0, 23.0]},
+				{"name": "turn", "kind": "stroke", "t": [27.0, 32.0]}]})
+	_case("B71 swim wave: slow paddle, then dive and climb at cruise", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 22.0,
+		func(tt):
+			var k = _pk(Vector2(0, 0.4) if tt < 8.0 else Vector2(0, 1), 0.0, 0.0 if tt < 9.0 else (-0.5 if tt < 15.0 else 0.5))
+			return k, {"wave": [{"name": "paddle", "kind": "report", "t": [4.0, 8.0]}, {"name": "dive", "kind": "stroke", "t": [11.5, 15.0]},
+				{"name": "climb", "kind": "stroke", "t": [18.0, 22.0]}]})
+	# swim mix (J60..J64 windows; see the header)
+	_case("B100 swim mix: long cruise", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 48.0,
+		func(_tt): return _pk(Vector2(0, 1)), {"wave": [{"name": "mix", "kind": "mix", "t": [6.0, 48.0]},
+			{"name": "cruise1", "kind": "stroke", "t": [6.0, 20.0]}, {"name": "cruise2", "kind": "stroke", "t": [20.0, 34.0]},
+			{"name": "cruise3", "kind": "stroke", "t": [34.0, 48.0]}]})
+	_case("B101 swim mix: hover, cruise, sprint, turn", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 40.0,
+		func(tt):
+			var k = _pk(Vector2(0, 1) if tt >= 6.0 else Vector2.ZERO, maxf(0.0, tt - 28.0) * 0.55)
+			k.thrust = 1.0 if (tt >= 17.0 and tt < 27.0) else 0.0
+			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.5, 6.0]}, {"name": "cruise", "kind": "stroke", "t": [9.0, 17.0]},
+				{"name": "sprint", "kind": "stroke", "t": [20.0, 27.0]}, {"name": "turn", "kind": "stroke", "t": [30.0, 40.0]},
+				{"name": "mix", "kind": "mix", "t": [9.0, 40.0]}]})
+	_hd_cases()     # (head upgrade)
+	_rf_cases()     # (reflex)
 	for m in monkey_runs:
 		var seed := 2000 + m
 		_case("BM monkey seed %d (%ds)" % [seed, int(monkey_secs)], "shore", {"start": Vector3(0, 1.05, 4), "waves": 0.5 if m % 2 == 1 else 0.0},
@@ -271,6 +522,8 @@ func _start_next() -> bool:
 	world = Node3D.new()
 	root.add_child(world)
 	env = Worlds.build(world, cur.kind, cur.p)
+	kit = Worlds.last
+	if cur.opts.has("ride"): _ride_place()
 	body = Body.new()
 	world.add_child(body)
 	body.global_position = cur.p.start
@@ -278,22 +531,36 @@ func _start_next() -> bool:
 	rig = Rig.new()
 	if film != "":
 		_film_setup()
+	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
+	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
+	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
+	if fault in ["reflexpop", "palm", "leak"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
 	wq = WorldQuery.new(world.get_world_3d(), 1)
 	wq.exclude.append(body.get_rid())
 	renv = wq.as_env()
+	if fault == "plank": rig.swim_wave_gain = 0.0     # planted: the torso does not wave (a plank with kicking legs)
+	if fault == "stiffoot": rig.swim_foot_gain = 0.0     # (swim mix) planted: ankles and toes frozen in the water
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
 	warm = 2
+	_new_rec()
+	return true
+
+## a fresh record for the case in cur (also used by tests/test_level_stress.gd)
+func _new_rec() -> void:
 	prev = {}
-	rec = {"name": cur.name, "fail": [], "ticks": 0, "modes": [], "pen": {}, "stance": {}, "count": {},
+	rec = {"name": cur.name, "jerk": [], "jk_by": {}, "fail": [], "ticks": 0, "modes": [], "pen": {}, "stance": {}, "count": {},
 		"worst": {"bone_mm": 0.0, "span": 0.0, "elbow": 0.0, "knee": 0.0, "knee_back": 0.0, "neck": 0.0, "head_chest": 0.0,
 			"pop": 0.0, "pelvis_jump": 0.0, "pen_run": 0, "sole_under": 0.0, "stand_gap": 0.0, "skate": 0.0, "leg_overlap": 0.0,
 			"torso_sink": 0.0, "flips": 0}}
+	if cur.opts.has("brain"): _brain_setup()
+	# BS_QUIET=1: run every case on the quiet brain (to tell a brain-caused failure from a body one)
+	if OS.has_environment("BS_QUIET"): rig.brain = preload("res://core/m04_body/quiet_brain.gd").new()
 	rec.hit_rng = RandomNumberGenerator.new()
 	rec.hit_rng.seed = 77 + ci
 	rec.next_hit = 1.0
-	return true
 
 func _physics_process(dt: float) -> bool:
 	if ci < 0 or cur.is_empty():
@@ -331,13 +598,19 @@ func _physics_process(dt: float) -> bool:
 			return false
 		rdt = rec.hitch_acc
 		rec.hitch_acc = 0.0
-	var pose: Dictionary = rig.update_swim(rdt, s, null, t, renv)
+	if fault == "breathjump" and rec.ticks == tick * 5 and rig.brain.get("breath_phase") != null:
+		rig.brain.breath_phase = fposmod(rig.brain.breath_phase + 0.35, 1.0)     # planted: the breath skips a third of a cycle
+	rig_t = t
+	if cur.opts.has("look"): rig.brain.engage_objective_focus("look", cur.opts.look.call(t))     # (head upgrade)
+	var pose: Dictionary = rig.update_swim(rdt, s, null, t, renv, _brain_sense(s) if cur.opts.has("brain") else null)
+	if fault == "jitter":
+		_shift_pose(pose, Vector3(0.002 if int(rec.ticks) % 2 == 0 else -0.002, 0, 0))   # planted: the whole body shaking +-2 mm
 	if fault == "flip" and rec.ticks == 120:
 		var a: Dictionary = pose.armL
 		a.mid = a.root + (a.root - a.mid)             # planted: elbow mirrored through the shoulder for one tick
 	t += dt
 	_check(pose, rdt)
-	if film != "" and int(rec.ticks) % maxi(1, tick / 15) == 0:
+	if film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
 		_film_frame(pose)
 	if t >= cur.dur - 1e-6:
 		_end_case()
@@ -389,6 +662,8 @@ func _sole_points(fin: Transform3D) -> Array:
 ## What J7 tests: the four corners and the toe and heel ends of the mannequin's sole plate (adapters/godot/mannequin.gd:
 ## box centre (0, 0.058, -0.046), size 0.056 x 0.168), not just the centreline points the rig's toe lift uses (the review's
 ## point: a fix must not be graded only on its own samples). z -0.046 is 6 mm above the plate's underside.
+const BREACH_AIR_MAX := 1.4    # s: a 5.8 m/s launch is ~0.9 s out of the water
+const SWIM_SOLE_SINK := 0.010   # quality ceiling: sole sink <= 1 cm
 const SOLE_X := 0.028
 const SOLE_HEEL := -0.026
 const SOLE_TOE := 0.142
@@ -403,6 +678,14 @@ func _check(p: Dictionary, dt: float) -> void:
 	rec.ticks += 1
 	var mode: String = p.mode
 	if not rec.modes.has(mode): rec.modes.append(mode)
+	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
+	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
+	# (test level stress: treading is not a breach; the game floats her eye 8 cm over the waterline, ActorRig tread_eye)
+	if env.level > -999.0 and mode == "swim" and not body.motor.swimmer.shore_grounded and body.motor.swimmer.surface_tread_blend < 0.5:
+		var sw_ = body.motor.swimmer
+		if sw_.pos.y > env.water_y(sw_.pos.x, sw_.pos.z, t) + 0.10: rec.air_t = rec.get("air_t", 0.0) + dt
+		else: rec.air_t = 0.0
+		if rec.air_t > BREACH_AIR_MAX: _fail("J12", "out of the water %.1f s in one breach" % rec.air_t)
 	var J := _joints(p)
 	if OS.has_environment("BS_DEBUG"):
 		var w0 := float(OS.get_environment("BS_T0")); var w1 := float(OS.get_environment("BS_T1"))
@@ -486,7 +769,10 @@ func _check(p: Dictionary, dt: float) -> void:
 	# J4 neck
 	var hm: Dictionary = p.headMotion
 	var max_yaw := 1.04
-	var nerr: float = maxf(absf(hm.neckYaw) - max_yaw, maxf(-0.58 - hm.neckPitch, hm.neckPitch - 1.08))
+	var nlim := Vector2(-0.58, 1.08)
+	if mode.begins_with("rest_lie"): max_yaw = 1.15; nlim = Vector2(-0.34, 0.56)
+	elif mode.begins_with("rest"): max_yaw = 1.12; nlim = Vector2(-0.62, 1.08)
+	var nerr: float = maxf(absf(hm.neckYaw) - max_yaw, maxf(nlim.x - hm.neckPitch, hm.neckPitch - nlim.y))
 	_w("neck", maxf(0.0, nerr))
 	if nerr > NECK_TOL: _fail("J4", "neck yaw %.2f pitch %.2f past limits" % [hm.neckYaw, hm.neckPitch])
 	var chest_fwd: Vector3 = -p.chestMat.basis.z.normalized()
@@ -507,7 +793,44 @@ func _check(p: Dictionary, dt: float) -> void:
 			var v: float = ((J[k] - pj[k]) - dpel).length() / dt
 			_w("pop", v)
 			if v > POP_REL: _fail("J5", "%s moved %.1f m/s against the pelvis" % [k, v])
+	# J10 smoothness (report): world jerk of every joint, the third difference of its path. Buttery motion keeps it low;
+	# a pop, a snap or a step change in a speed shows as a spike. p95 over the case's ticks (the worst joint each tick)
+	if prev.has("J") and prev.has("Jv"):
+		var jmax := 0.0
+		var jv := {}
+		var ja := {}
+		for k in J:
+			var v3: Vector3 = (J[k] - prev.J[k]) / dt
+			jv[k] = v3
+			var a3: Vector3 = (v3 - prev.Jv[k]) / dt
+			ja[k] = a3
+			if prev.has("Ja"):
+				var jj: float = ((a3 - prev.Ja[k]) / dt).length()
+				jmax = maxf(jmax, jj)
+				if OS.has_environment("BS_JERK"): rec.jk_by[k] = rec.jk_by.get(k, 0.0) + jj * jj
+				if OS.has_environment("BS_JERKT") and k == "ankleL" and jj > float(OS.get_environment("BS_JERKT")):
+					var fpl = rig.world_foot_placer.feet["L"]
+					print("    jk t=%.3f ankleL %.0f step=%s ft=%.2f dur=%.3f v=%s a=%s" % [t, jj, fpl.stepping, fpl.t, fpl.dur, v3.snappedf(0.01), a3.snappedf(0.1)])
+		prev.Jv = jv
+		if prev.has("Ja"): rec.jerk.append(jmax)
+		prev.Ja = ja
+	elif prev.has("J"):
+		var jv0 := {}
+		for k in J: jv0[k] = (J[k] - prev.J[k]) / dt
+		prev.Jv = jv0
 	prev.J = J
+	# J11 jitter
+	if not prev.has("jit"): prev.jit = {}
+	for k in J: _jitter(prev.jit, k, J[k], JIT_AMP)
+	_jitter(prev.jit, "head facing", (p.headMotion.fwd as Vector3).normalized(), JIT_AMP_DIR)
+	if cur.opts.has("brain") and rig.brain_out.has("breathSignal"):
+		_jitter(prev.jit, "brain gaze", rig.brain_out.gazeDirWorld, JIT_AMP_DIR)
+		_jitter(prev.jit, "breath signal", Vector3(rig.brain_out.breathSignal, 0, 0), JIT_AMP_BREATH)
+	if mode == "swim":     # (swim mix) the toes and the foot's tip pass J11 too (they whip with the kick)
+		for sd in ["L", "R"]:
+			var lgj: Dictionary = p["leg" + sd]
+			_jitter(prev.jit, "foot tip" + sd, (lgj.finMat as Transform3D) * Vector3(0, SOLE_TOE, -0.046), JIT_AMP)
+			if lgj.has("toeMat"): _jitter(prev.jit, "toe tip" + sd, (lgj.toeMat as Transform3D) * Vector3(0, 0.032, 0), JIT_AMP)
 	prev.eye = body.motor.swimmer.pos
 	# J6 world: spheres along limbs (mannequin radii)
 	var samples := [["head", p.headMat * Vector3(0, 0.10, 0), 0.095], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
@@ -535,12 +858,22 @@ func _check(p: Dictionary, dt: float) -> void:
 	for side in ["L", "R"]:
 		var fin: Transform3D = p["leg" + side].finMat
 		var soles := _sole_points_full(fin)
+		if p["leg" + side].has("toeMat"):
+			# with a toe joint the toe end of the plate follows the toe bone (bent at the ball, toe frame origin = ball on the sole line)
+			var tm: Transform3D = p["leg" + side].toeMat
+			soles[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); soles[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); soles[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
 		var lowest_gap := INF
 		for sp_ in soles:
 			var h: Dictionary = wq.ray_down(sp_.x, sp_.z, sp_.y + 0.6, 2.0)
 			if h.is_empty(): continue
 			var gap: float = sp_.y - h.position.y
 			lowest_gap = minf(lowest_gap, gap)
+			if not walking and gap < -SWIM_SOLE_SINK and h.normal.y > 0.5 and not wq.point_solid(sp_ + Vector3(0, 0.6, 0)):   # a floor, not a ceiling the ray started in
+				# swimming (Mac playtest): settling onto the bottom put the feet into the sand. The point itself must be in
+				# rock (a sole just under a thin slab's underside measures the slab's top as its floor)
+				if wq.point_solid(sp_):
+					_w("sole_under", -gap)
+					_fail("J7", "swimming sole%s %.0f mm into the floor" % [side, -gap * 1000.0])
 			if walking and gap < 0.0:
 				# a sole point counts as sunk only if the point SOLE_UNDER above it is still inside rock
 				var pq := PhysicsPointQueryParameters3D.new()
@@ -585,6 +918,14 @@ func _check(p: Dictionary, dt: float) -> void:
 		var ov: float = pr[4] - _seg_dist(pr[0], pr[1], pr[2], pr[3])
 		_w("leg_overlap", ov)
 		if ov > 0.02: _fail("J8", "legs overlap %.0f mm" % (ov * 1000.0))
+	if cur.opts.has("brain"): _check_brain(p, dt)
+	_check_breath(p, dt)
+	_check_posture(p, dt)     # (posture)
+	if OS.has_environment("BS_TRACE") and p.has("skel"): _trace_arm(p)
+	_check_wave(p, dt)
+	_check_head(p, dt)     # (head upgrade)
+	if cur.opts.has("act"): _check_act(p, dt)
+	_rf_check(p, dt)     # (reflex)
 	for side in ["L", "R"]:
 		var arm3: Dictionary = p["arm" + side]
 		for pt in [arm3.mid.lerp(arm3.eff, 0.5), arm3.eff]:
@@ -592,6 +933,212 @@ func _check(p: Dictionary, dt: float) -> void:
 			var sink: float = TORSO_R + 0.025 - pt.distance_to(cp)
 			_w("torso_sink", sink)
 			if sink > TORSO_SINK: _fail("J8", "arm%s %.0f mm into the torso" % [side, sink * 1000.0])
+
+## J11: one signal's reversal counter (see the header). st holds per-signal state across ticks.
+func _jitter(st: Dictionary, key: String, x: Vector3, amp: float) -> void:
+	var j: Dictionary = st.get(key, {})
+	if j.is_empty():
+		st[key] = {"x": x, "d": Vector3.ZERO, "len": 0.0, "last": 0.0, "rev": []}
+		return
+	var dx: Vector3 = x - j.x
+	j.x = x
+	var L := dx.length()
+	if L < 1e-9: return
+	var turned: bool = j.d != Vector3.ZERO and dx.dot(j.d) < 0.0
+	j.d = dx / L
+	if not turned:
+		j.len += L
+		return
+	# a turn back: the reversal between the last two stretches counts when both were small but real (amp..JIT_BIG x amp):
+	# a step, a stroke or a breath swings far more than that, a shake does not
+	var big := amp * JIT_BIG
+	var counts: bool = j.last >= amp and j.last <= big and j.len >= amp and j.len <= big
+	j.last = j.len
+	j.len = L
+	if counts:
+		var rv: Array = j.rev
+		rv.append(t)
+		while rv.size() > 0 and rv[0] < t - JIT_WIN: rv.pop_front()
+		rec.worst.jitter = maxi(rec.worst.get("jitter", 0), rv.size())
+		if OS.has_environment("BS_JITBY"): rec.jit_by = rec.get("jit_by", {}); rec.jit_by[key] = maxi(rec.jit_by.get(key, 0), rv.size())
+		if rv.size() > JIT_MAX: _fail("J11", "%s jitters: %d reversals in %.1f s" % [key, rv.size(), JIT_WIN])
+
+## planted fault: move every point of the pose by off (bones keep their lengths)
+func _shift_pose(p: Dictionary, off: Vector3) -> void:
+	for k in ["chestPos", "pelvisPos", "neckPos", "waistPos", "shoulderL", "shoulderR", "hipL", "hipR", "clavicleL", "clavicleR"]:
+		if p.has(k): p[k] += off
+	for k in ["headMat", "chestMat", "pelvisMat", "handLMat", "handRMat", "torchMat"]:
+		if p.has(k): p[k] = Transform3D(p[k].basis, p[k].origin + off)
+	for k in ["armL", "armR"]:
+		for q in ["root", "mid", "eff"]: p[k][q] += off
+	for k in ["legL", "legR"]:
+		for q in ["root", "mid", "eff"]: p[k].ik[q] += off
+		for m in ["finMat", "toeMat"]:
+			if p[k].has(m): p[k][m] = Transform3D(p[k][m].basis, p[k][m].origin + off)
+	p.headMotion.pos += off
+
+# ---------------------------------------------------------------- brain cases (J9)
+func _brain_setup() -> void:
+	var st: Vector3 = cur.p.start
+	var sc = SenseContext.new()
+	sc.world = wq
+	var reg := ActorRegistry.new()
+	sc.registry = reg; sc.self_id = "girl"
+	var swim: bool = cur.opts.brain == "swim"
+	if swim:
+		Worlds.box(world, st + Vector3(2.2, 0, -6), Vector3(2, 3, 2), 0)      # a rock between her and the vent
+		sc.landmarks = [
+			{"id": "arch", "kind": "arch", "label": "Arch", "pos": st + Vector3(-4, 1, -10), "priority": 0.8, "selfRadius": 2.0, "maxRange": 54.0},
+			{"id": "vent", "kind": "vent", "label": "Vent (behind the rock)", "pos": st + Vector3(5, -1, -15), "priority": 0.8, "selfRadius": 1.0, "maxRange": 54.0}]
+		reg.add("fish", "fish", 0.3, {"label": "Fish", "priority": 0.87})
+		reg.add("buoy", "vessel", 0.6, {"label": "Buoy behind", "priority": 0.8, "moving": false, "pos": st + Vector3(0, 0.5, 6)})
+		rec.brain_sounds = [[4.0, "impact", Vector3(3, 0, 4), 0.95], [13.0, "ping", Vector3(6, 0, -2), 0.6], [16.0, "crack", Vector3(-4, 1, 3), 0.9]]
+	elif cur.opts.brain == "free":
+		# (B60 breath) still things off the camera's centre, so her looks are her own (no camera intent), one sound
+		sc.landmarks = []
+		var i := 0
+		for o in [Vector3(-1.4, 1.2, -3), Vector3(1.6, 1.0, -3.4), Vector3(-1.2, 0.5, -4), Vector3(1.5, 1.8, -4.2), Vector3(0.3, 2.4, -3)]:
+			sc.landmarks.append({"id": "thing%d" % i, "kind": "console", "label": "thing %d" % i, "pos": st + o, "priority": 0.78,
+				"moving": false, "selfRadius": 0.3, "maxRange": 32.0})
+			i += 1
+		rec.brain_sounds = [[22.0, "impact", Vector3(3, 0.5, -2), 0.9]]
+	else:
+		# the blockout kit's "senses" world (blockout/blockout_kit.gd): an object ahead, a creature circling, an object
+		# behind her, a knock that sounds 0.5 s every 3 s; read each tick through BlockoutKit.pois
+		rec.brain_sounds = []
+	rec.brain = {"sc": sc, "reg": reg, "swim": swim, "free": cur.opts.brain == "free", "focus": "", "focus_t": -99.0, "left": {}, "last_new": -99.0, "last_snd": -99.0,
+		"looks": 0, "sounds": 0, "prev": {}, "rates": [], "head_rate": 0.0, "gaze_yaw": 0.0, "hjerk": []}
+
+func _brain_sense(s) -> Dictionary:
+	var b: Dictionary = rec.brain
+	var st: Vector3 = cur.p.start
+	var reg: ActorRegistry = b.reg
+	var eye: Vector3 = s.pos
+	reg.begin()
+	if b.swim:     # a fish circling her at 3 m, bobbing: in and out of view
+		var fp := eye + Vector3(3.0 * cos(t * 0.6), 0.6 * sin(t * 0.9), 3.0 * sin(t * 0.6))
+		reg.move("fish", fp, Vector3.ZERO)
+		# the player UI's interact target, engaged every tick as the game does (it circles behind her in this window)
+		if t >= 7.0 and t < 9.5: rig.brain.engage_objective_focus("interact", fp)
+	elif b.free: pass
+	else:
+		var lm := []
+		for q in BlockoutKit.pois(world):
+			if q.kind == "sound":
+				if q.alive and not b.get("snd_" + q.name, false):     # each knock as it starts
+					rig.brain.register_sound_event(q.name, q.pos, 0.9, 1.8); film_snd.append([q.pos, t])
+				b["snd_" + q.name] = q.alive
+			else:
+				var cr: bool = q.kind == "creature"
+				# interact target engaged every tick: the object behind her (out of the neck's reach), then the one ahead
+				if (q.name == "behind" and t >= 5.0 and t < 7.0) or (q.name == "ahead" and t >= 9.0 and t < 10.5):
+					rig.brain.engage_objective_focus("interact", q.pos)
+				lm.append({"id": q.name, "kind": "fauna" if cr else "console", "label": q.name, "pos": q.pos,
+					"priority": 0.9 if cr else 0.78, "moving": cr, "selfRadius": 0.3, "maxRange": 32.0})
+		b.sc.landmarks = lm
+	reg.commit(int(rec.ticks))
+	for snd in rec.brain_sounds:     # sounds placed around where she is when they ring
+		if t >= snd[0] and t - 1.0 / tick < snd[0]:
+			rig.brain.register_sound_event(snd[1], eye + snd[2], snd[3], 1.8); film_snd.append([eye + snd[2], t])
+	return b.sc.build(s.pos, BM.fwd(s.yaw, s.pitch), [])
+
+func _check_brain(p: Dictionary, dt: float) -> void:
+	var b: Dictionary = rec.brain
+	var o: Dictionary = rig.brain_out
+	if o.is_empty() or not o.has("gazeDirWorld"): return
+	# gaze inside the neck's reach from the chest, beyond what the look itself already asks (swimming prone the chest
+	# faces the sand and the look ahead is already past the neck's pitch; the brain must not add to it)
+	var cm: Basis = p.chestMat.basis
+	var cf: Vector3 = -cm.z.normalized(); var cx: Vector3 = cm.x.normalized(); var cy: Vector3 = cm.y.normalized()
+	var g: Vector3 = o.gazeDirWorld
+	var sw = body.motor.swimmer
+	var lk := BM.fwd(sw.yaw, sw.pitch)
+	var gyaw := atan2(g.dot(cx), g.dot(cf)); var lyaw := atan2(lk.dot(cx), lk.dot(cf))
+	var gpitch := asin(clampf(g.dot(cy), -1.0, 1.0)); var lpitch := asin(clampf(lk.dot(cy), -1.0, 1.0))
+	var off_look := acos(clampf(g.dot(lk), -1.0, 1.0))
+	b.gaze_yaw = maxf(b.gaze_yaw, off_look)
+	if p.mode == "swim":
+		# prone, the chest faces the sand: yaw / pitch in its frame are ill-conditioned round the look ahead, so the
+		# brain's own turn is checked: at most BRAIN_SWIM_OFF_LOOK from where she looks (solve_head takes it from there)
+		if off_look > BRAIN_SWIM_OFF_LOOK: _fail("J9 gaze", "brain gaze %.2f rad off the look" % off_look)
+	else:
+		var ylim := maxf(0.96 + BRAIN_GAZE_YAW_PAD, absf(lyaw) + BRAIN_GAZE_YAW_PAD)
+		var plo := minf(-0.54 - BRAIN_GAZE_YAW_PAD, lpitch - BRAIN_GAZE_YAW_PAD)
+		var phi := maxf(0.60 + BRAIN_GAZE_YAW_PAD, lpitch + BRAIN_GAZE_YAW_PAD)
+		if absf(gyaw) > ylim: _fail("J9 gaze", "brain gaze yaw %.2f rad from the chest (neck reach %.2f, look %.2f)" % [gyaw, ylim, lyaw])
+		if gpitch < plo or gpitch > phi: _fail("J9 gaze", "brain gaze pitch %.2f rad from the chest (look %.2f)" % [gpitch, lpitch])
+	# head: no snaps (the head's yaw and pitch in the chest frame: the swim / walk blend pose reports no neck angles)
+	var hm: Dictionary = p.headMotion
+	var hf: Vector3 = (hm.fwd as Vector3).normalized()
+	var hy := atan2(hf.dot(cx), hf.dot(cf))
+	var hp := asin(clampf(hf.dot(cy), -1.0, 1.0))
+	var pv: Dictionary = b.prev
+	var hl := Vector3(hf.dot(cx), hf.dot(cy), hf.dot(cf))      # the head's forward in the chest frame
+	if pv.has("ny"):
+		# ROOT (B45 interact window): yaw / pitch deltas blow up where the head's forward nears the chest's up (swimming
+		# prone, looking ahead), so a smooth turn read 4.7 rad/s; the rate is the angle the head swept in the chest frame
+		var rate: float = (pv.hl as Vector3).angle_to(hl) / dt
+		b.head_rate = maxf(b.head_rate, rate)
+		if rate > BRAIN_HEAD_RATE: _fail("J9 head", "head turned %.1f rad/s against the chest" % rate)
+		var w := Vector2(wrapf(hy - pv.ny, -PI, PI), hp - pv.np) / dt
+		if pv.has("w"):
+			var a: Vector2 = (w - pv.w) / dt
+			if pv.has("a"): b.hjerk.append(((a - pv.a) / dt).length())
+			pv.a = a
+		pv.w = w
+	pv.ny = hy; pv.np = hp; pv.hl = hl
+	# focus: dwell, cooldowns, no ping-pong
+	var fid = o.get("focusId")
+	var fs: String = fid if fid != null else ""
+	if fs != b.focus:
+		if b.focus != "":
+			b.left[b.focus] = t
+			if t - b.focus_t < BRAIN_FLICKER and fs != "" and not o.get("focusIsSound", false): _fail("J9 focus", "%s held only %.2f s before %s took over" % [b.focus, t - b.focus_t, fs])
+		b.focus_t = t
+		if fs != "":
+			# ping-pong: A, then another thing looked at, then A again within 4 s (turning to a sound and back is not)
+			var vis_prev: String = b.get("vis_prev", "")
+			if not o.get("focusIsSound", false) and vis_prev != "" and vis_prev != fs and b.left.has(fs) and t - b.left[fs] < BRAIN_PINGPONG \
+					and b.left.get(vis_prev, -99.0) > b.left[fs]:
+				_fail("J9 focus", "ping-pong back to %s after %.1f s" % [fs, t - b.left[fs]])
+			if not o.get("focusIsSound", false): b.vis_prev = fs
+			if o.get("focusIsSound", false):
+				if t - b.last_snd < BRAIN_SOUND_GAP - 1e-6: _fail("J9 focus", "sound turn %.1f s after the last" % (t - b.last_snd))
+				b.last_snd = t; b.sounds += 1
+			else:
+				if t - b.last_new < BRAIN_FOCUS_GAP: _fail("J9 focus", "new target %s %.2f s after the last" % [fs, t - b.last_new])
+				b.last_new = t
+				b.looks += 1
+		b.focus = fs
+	# breath: continuous, paced by effort
+	if pv.has("bp"):
+		var dph := fposmod(float(o.breathPhase) - pv.bp, 1.0)
+		if dph > BRAIN_MAX_HZ * dt * 1.001: _fail("J9 breath", "breath phase jumped %.3f in a tick" % dph)
+		if absf(o.breathSignal - pv.bs) / dt > BRAIN_SIG_RATE: _fail("J9 breath", "breath signal %.1f /s" % (absf(o.breathSignal - pv.bs) / dt))
+		if absf(o.breathAmp - pv.ba) / dt > BRAIN_AMP_RATE: _fail("J9 breath", "breath amplitude %.2f /s" % (absf(o.breathAmp - pv.ba) / dt))
+		if absf(o.breathRate - pv.br) / dt > BRAIN_RATE_RATE: _fail("J9 breath", "breath rate changing %.2f rad/s^2" % (absf(o.breathRate - pv.br) / dt))
+	pv.bp = o.breathPhase; pv.bs = o.breathSignal; pv.ba = o.breathAmp; pv.br = o.breathRate
+	b.rates.append([t, o.breathRate])
+
+func _brain_end() -> String:
+	var b: Dictionary = rec.brain
+	if b.looks == 0: _fail("J9 focus", "she never looked at anything")
+	if b.sounds == 0: _fail("J9 focus", "she never turned to a sound")
+	var win := func(a: float, z: float) -> float:
+		var sm := 0.0; var n := 0
+		for r in b.rates:
+			if r[0] >= a and r[0] < z: sm += r[1]; n += 1
+		return sm / maxf(1.0, n)
+	var eff_txt := ""
+	if cur.opts.has("effort"):
+		var e: Array = cur.opts.effort
+		var rest: float = win.call(e[0][0], e[0][1]); var peak: float = win.call(e[1][0], e[1][1]); var after: float = win.call(e[2][0], e[2][1])
+		eff_txt = ", breath %.2f -> %.2f -> %.2f rad/s" % [rest, peak, after]
+		if peak < rest * BRAIN_EFFORT_GAIN: _fail("J9 breath", "sprint breath %.2f rad/s not above rest %.2f x %.1f" % [peak, rest, BRAIN_EFFORT_GAIN])
+		if after >= peak: _fail("J9 breath", "breath did not settle after the sprint (%.2f -> %.2f)" % [peak, after])
+	var hj: Array = b.hjerk.duplicate(); hj.sort()
+	return "; brain: %d looks, %d sound turns, gaze off look max %.2f rad, head rate max %.2f rad/s, head ang. jerk p95 %.0f rad/s3%s" % [
+		b.looks, b.sounds, b.gaze_yaw, b.head_rate, hj[int(hj.size() * 0.95)] if hj.size() > 0 else 0.0, eff_txt]
 
 func _film_setup() -> void:
 	var rock := Worlds.visual_material as StandardMaterial3D
@@ -618,6 +1165,7 @@ func _film_setup() -> void:
 	film_case_dir = "%s/%s" % [film, cur.name.split(" ")[0] + ("_" + cur.name.split(" ")[2] if cur.name.begins_with("B12") or cur.name.begins_with("B14") else "")]
 	DirAccess.make_dir_recursive_absolute(film_case_dir)
 	frame_i = 0
+	film_snd = []
 
 func _film_frame(pose: Dictionary) -> void:
 	mq.apply(pose, true)
@@ -626,6 +1174,48 @@ func _film_frame(pose: Dictionary) -> void:
 	var side := Vector3(-3.2, 0.9, 1.6) if cur.kind in ["wall", "ramp", "step", "stairs", "overhang", "shore"] else Vector3(3.6, 0.8, 1.2)
 	if cur.kind == "cave": side = Vector3(4.5, 1.2, 0.5)
 	var tgt := p + Vector3(0, 0.75, 0)
+	if film_head:
+		_film_head(pose)
+		return
+	if film_close:
+		# side-on to her heading, 2.3 m out, framing her from feet to head; the side follows her slowly so turns stay readable
+		var pel: Vector3 = pose.pelvisPos
+		var br: Vector3 = pose.get("bodyRight", Vector3.RIGHT)
+		br.y = 0.0
+		if br.length() < 0.1: br = Vector3.RIGHT
+		br = br.normalized()
+		var act_rest: bool = cur.opts.has("rest") and body.motor.act.kind == "rest" and body.motor.act.holding()
+		if act_rest:     # seated / lying: out in the room in front of the seat, a little to one side (her right may be a wall)
+			var st: Transform3D = body.motor.act.spec.seat
+			var fr: Vector3 = -st.basis.z; fr.y = 0.0
+			br = (fr.normalized() * 0.82 + st.basis.x.normalized() * 0.57).normalized()
+		var fdir = cur.opts.get("film_dir", null)     # (reflex) a camera fixed in the world, set from her first frame: Vector3(forward, right, up) shares
+		if fdir != null:
+			if frame_i == 0: cam_side = (Vector3.UP.cross(br) * fdir.x + br * fdir.y + Vector3.UP * fdir.z).normalized()
+			if cur.opts.get("film_world", false): cam_side = (fdir as Vector3).normalized()     # (or a world direction)
+		else:
+			if cam_side == Vector3.ZERO or frame_i == 0: cam_side = br
+			if cam_side.dot(br) < 0.0 and not act_rest: br = -br     # (keep the same side when she reverses)
+			cam_side = cam_side.slerp(br, 0.06).normalized()
+		tgt = pel + Vector3(0, 0.08, 0)
+		var cp := tgt + cam_side * 2.6 + Vector3(0, 0.10, 0)
+		if film_front: cp = tgt + (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44) * 2.6 + Vector3(0, 0.10, 0)     # (posture) three-quarter front
+		if film_legs:     # (swim mix) knees to toes fill the frame: centred between the knees and the feet, 1.25 m out, a little above
+			# (half a leg down her body axis from the pelvis, smoothed: the camera does not ride the kick)
+			var ax: Vector3 = pose.get("bodyAxisY", Vector3.UP)
+			var lgc: Vector3 = pel - ax * 0.50
+			var eye_p: Vector3 = body.motor.swimmer.pos     # smoothed relative to her eye, so it does not trail her travel
+			film_legs_tgt = (lgc - eye_p) if frame_i == 0 else film_legs_tgt.lerp(lgc - eye_p, 0.25)
+			tgt = eye_p + film_legs_tgt
+			cp = tgt + cam_side * 1.3 + Vector3(0, 0.15, 0)
+		cam.fov = 38.0
+		cam.global_position = cam.global_position.lerp(cp, 0.35) if (frame_i > 0 and not film_legs) else cp     # (swim mix: the legs camera is placed from its smoothed target)
+		cam.look_at(tgt)
+		var fails0: String = "  ".join(rec.fail.map(func(f): return f.substr(0, f.find(" at t="))))
+		label.text = "%s\nt = %.1f s   %s   %s" % [cur.name, t, pose.mode, "all checks holding" if fails0 == "" else "FAILING: " + fails0]
+		RenderingServer.frame_post_draw.connect(_film_save.bind("%s/f%05d.png" % [film_case_dir, frame_i]), CONNECT_ONE_SHOT)
+		frame_i += 1
+		return
 	cam.global_position = cam.global_position.lerp(p + side, 0.15) if frame_i > 0 else p + side
 	cam.look_at(tgt)
 	var fails: String = "  ".join(rec.fail.map(func(f): return f.substr(0, f.find(" at t="))))
@@ -633,15 +1223,414 @@ func _film_frame(pose: Dictionary) -> void:
 	RenderingServer.frame_post_draw.connect(_film_save.bind("%s/f%05d.png" % [film_case_dir, frame_i]), CONNECT_ONE_SHOT)
 	frame_i += 1
 
+func _film_head(pose: Dictionary) -> void:
+	# (head upgrade: tighter) near front of her face, 0.8 m out, the face filling the frame so the eyes, lids and jaw
+	# read; follows her heading slowly
+	var head: Vector3 = pose.headMat.origin
+	var fw: Vector3 = -pose.chestBasis.z if pose.has("chestBasis") else Vector3.FORWARD
+	if pose.has("bodyRight"):
+		var br: Vector3 = pose.bodyRight
+		fw = Vector3.UP.cross(br)
+	fw.y = 0.0
+	if fw.length() < 0.1: fw = Vector3.FORWARD
+	fw = fw.normalized()
+	if cam_side == Vector3.ZERO or frame_i == 0: cam_side = fw
+	cam_side = cam_side.slerp(fw, 0.04).normalized()
+	var sv := cam_side.cross(Vector3.UP).normalized()
+	var tgt := head + (pose.headMat.basis.y as Vector3).normalized() * 0.06 + Vector3(0, -0.03, 0)
+	var cp := tgt + (cam_side * 1.6 + sv * 0.55).normalized() * 0.78 + Vector3(0, 0.06, 0)
+	cam.fov = 30.0
+	cam.global_position = cam.global_position.lerp(cp, 0.3) if frame_i > 0 else cp
+	cam.look_at(tgt)
+	if film_fill == null or not is_instance_valid(film_fill):     # a soft fill from the camera's side: the face is not in shade
+		film_fill = DirectionalLight3D.new(); film_fill.light_energy = 0.7; film_fill.light_intensity_lux = PI * 0.6; world.add_child(film_fill)
+	film_fill.global_transform = Transform3D(cam.global_transform.basis.rotated(Vector3.UP, 0.4), cam.global_position)
+	# marks: gaze ray (yellow), the circling fish (orange), sounds (red, 1 s)
+	if film_marks == null or not is_instance_valid(film_marks):
+		film_marks = MeshInstance3D.new()
+		film_marks.mesh = ImmediateMesh.new()
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.vertex_color_use_as_albedo = true
+		m.no_depth_test = true
+		film_marks.material_override = m
+		world.add_child(film_marks)
+	var im: ImmediateMesh = film_marks.mesh
+	im.clear_surfaces()
+	im.surface_begin(Mesh.PRIMITIVE_LINES)
+	var o: Dictionary = rig.brain_out
+	if o.has("gazeDirWorld"):
+		im.surface_set_color(Color(1, 0.9, 0.2))
+		var eye: Vector3 = head + (pose.headMat.basis.y as Vector3).normalized() * 0.1
+		var gd: Vector3 = (o.gazeDirWorld as Vector3).normalized()
+		for q in [Vector3.ZERO, Vector3(0.002, 0, 0), Vector3(0, 0.002, 0)]:
+			im.surface_add_vertex(eye + q + gd * 0.25)
+			im.surface_add_vertex(eye + q + gd * 1.6)
+	if pose.has("skel") and pose.skel.has("eye_l"):     # (head upgrade) where each eye looks (cyan): the eyes lead
+		im.surface_set_color(Color(0.3, 0.95, 1.0))
+		for sd in ["eye_l", "eye_r"]:
+			var ex: Transform3D = pose.skel[sd]
+			im.surface_add_vertex(ex.origin - ex.basis.z.normalized() * 0.03)
+			im.surface_add_vertex(ex.origin - ex.basis.z.normalized() * 0.6)
+	var marks := []
+	if rec.has("brain") and rec.brain.swim:
+		marks.append([head + Vector3(3.0 * cos(t * 0.6), 0.6 * sin(t * 0.9), 3.0 * sin(t * 0.6)) - Vector3(0, 0, 0), Color(1, 0.55, 0.1), 0.18])
+	for sd in film_snd:
+		if t - sd[1] < 1.0: marks.append([sd[0], Color(1, 0.15, 0.15), 0.12 + 0.25 * (t - sd[1])])
+	for mk in marks:
+		var c: Vector3 = mk[0]
+		var r: float = mk[2]
+		im.surface_set_color(mk[1])
+		for k in 24:
+			var a0 := TAU * k / 24.0
+			var a1 := TAU * (k + 1) / 24.0
+			for ax in [[Vector3.RIGHT, Vector3.UP], [Vector3.RIGHT, Vector3.BACK], [Vector3.UP, Vector3.BACK]]:
+				im.surface_add_vertex(c + (ax[0] * cos(a0) + ax[1] * sin(a0)) * r)
+				im.surface_add_vertex(c + (ax[0] * cos(a1) + ax[1] * sin(a1)) * r)
+	im.surface_end()
+	var fid = o.get("focusId")
+	var bs: float = o.get("breathSignal", 0.0)
+	var bar := "#".repeat(int(round((bs * 0.5 + 0.5) * 12.0)))
+	var fails0: String = "  ".join(rec.fail.map(func(f): return f.substr(0, f.find(" at t="))))
+	var hdg: Dictionary = rig.head_dbg
+	var eye_txt := ""
+	if not hdg.is_empty():
+		eye_txt = "   eyes %+.0f / %+.0f deg  lids %s  jaw %.0f deg" % [rad_to_deg((hdg.eye_l.x + hdg.eye_r.x) * 0.5), rad_to_deg((hdg.eye_l.y + hdg.eye_r.y) * 0.5),
+			"BLINK" if hdg.closure > 0.05 else "open", rad_to_deg(hdg.jaw)]
+	label.text = "%s\nt = %.1f s   looking at: %s   breath %s%s\n%s" % [cur.name, t, fid if fid != null else "-", bar, eye_txt, "all checks holding" if fails0 == "" else "FAILING: " + fails0]
+	RenderingServer.frame_post_draw.connect(_film_save.bind("%s/f%05d.png" % [film_case_dir, frame_i]), CONNECT_ONE_SHOT)
+	frame_i += 1
+
 func _film_save(path: String) -> void:
 	root.get_texture().get_image().save_png(path)
 
+# ---------------------------------------------------------------- breath master clock (J13)
+func _in_win(w) -> bool:
+	return w is Array and w.size() == 2 and t >= float(w[0]) and t < float(w[1])
+
+func _check_breath(p: Dictionary, dt: float) -> void:
+	var o: Dictionary = rig.brain_out
+	if not o.has("breathCycle") or dt <= 0.0: return
+	if not rec.has("br"):
+		rec.br = {"rest": 0.0, "exert": 0.0, "lock_arm": 0.0, "lock_kick": 0.0, "land": 0.0, "land_n": 0, "glances": 0, "on_breath": 0,
+			"bt_rate": 0.0, "arm_rate": 0.0, "focus": null, "exhales": 0, "uw": 0}
+	var br: Dictionary = rec.br
+	var bt := float(o.breathCycle) + float(o.breathPhase)
+	if br.has("bt"):
+		var d := (bt - float(br.bt)) / dt
+		br.bt_rate = maxf(br.bt_rate, d)
+		if d < -1e-9: _fail("J13 breath", "breath clock ran backwards %.3f cycles" % (bt - float(br.bt)))
+		elif d > BRAIN_MAX_HZ * 1.001: _fail("J13 breath", "breath clock jumped %.3f cycles in a tick (%.2f Hz)" % [bt - float(br.bt), d])
+		for k in [["arm", rig.arm_phase], ["kick", rig.kick_phase]]:
+			var dp: float = (float(k[1]) - float(br[k[0]])) / dt
+			br.arm_rate = maxf(br.arm_rate, dp)
+			if dp < -1e-9 or dp > BR_PHASE_MAX: _fail("J13 phase", "%s phase rate %.2f rad/s" % [k[0], dp])
+	br.bt = bt; br.arm = rig.arm_phase; br.kick = rig.kick_phase
+	br.exhales = int(o.get("exhaleCount", 0)); br.uw = rig.underwater_exhales
+	# the skeleton's breathing bones pass J11 like the joints
+	if p.has("skel"):
+		var sk: Dictionary = p.skel
+		var sc: Vector3 = sk.get("breath_scale", {}).get("spine_03", Vector3.ONE)
+		_jitter(prev.jit, "skel sternum", (sk.spine_03 as Transform3D) * (Vector3(0, 0.032, -0.080) * sc), JIT_AMP)
+		_jitter(prev.jit, "skel shoulderL", (sk.upperarm_l as Transform3D).origin, JIT_AMP)
+		_jitter(prev.jit, "skel shoulderR", (sk.upperarm_r as Transform3D).origin, JIT_AMP)
+		_jitter(prev.jit, "skel head facing", (sk.head as Transform3D).basis.z.normalized(), JIT_AMP_DIR)
+	var spec: Dictionary = cur.opts.get("breath", {})
+	if spec.is_empty(): return
+	var mm: float = (rig.breath_dbg.get("sternum", Vector3.ZERO) as Vector3).length() * 1000.0
+	if _in_win(spec.get("rest")): br.rest = maxf(br.rest, mm)
+	if _in_win(spec.get("exert")): br.exert = maxf(br.exert, mm)
+	for w in spec.get("lock", []):
+		if _in_win(w):
+			br.lock_arm = maxf(br.lock_arm, absf(rig.breath_lock.arm.err))
+			br.lock_kick = maxf(br.lock_kick, absf(rig.breath_lock.kick.err))
+	var lw: Array = spec.get("land_lock", [])
+	for i in lw.size():
+		if _in_win(lw[i]) and rig._br_cad > 0.0 and int(o.get("breathLockN", 0)) > 0:
+			# over the window: mean step cadence against the mean breath (a step interval is noisy, the lock is not)
+			var acc: Array = br.get("land_acc", [])
+			while acc.size() <= i: acc.append([0.0, 0.0, 0])
+			acc[i][0] += rig._br_cad; acc[i][1] += float(o.breathRate) / TAU; acc[i][2] = int(o.breathLockN)
+			br.land_acc = acc
+	if spec.get("glance", false):
+		var fid = o.get("focusId")
+		# looks nobody asked for (not the camera's intent, not a sound): they wait for the breath to turn
+		var sk: String = o.get("focusStartKind", "")
+		if fid != null and fid != br.focus and not o.get("focusIsSound", false):
+			br.all_looks = int(br.get("all_looks", 0)) + 1
+			if sk == "breath" or sk == "waited":
+				br.glances += 1
+				var ph := float(o.breathPhase)
+				if (ph > 0.33 and ph < 0.47) or ph > 0.94 or ph < 0.05: br.on_breath += 1
+		br.focus = fid
+
+func _breath_end() -> String:
+	if not rec.has("br"): return ""
+	var br: Dictionary = rec.br
+	var txt := "; breath clock max %.2f Hz, %d exhales (%d under water)" % [br.bt_rate, br.exhales, br.uw]
+	var spec: Dictionary = cur.opts.get("breath", {})
+	if spec.is_empty(): return txt
+	if spec.has("rest"):
+		txt += ", sternum rest %.1f mm" % br.rest
+		if br.rest < BR_REST_MM.x or br.rest > BR_REST_MM.y: _fail("J13 depth", "resting breath moves the sternum %.1f mm (%.1f..%.1f)" % [br.rest, BR_REST_MM.x, BR_REST_MM.y])
+	if spec.has("exert"):
+		txt += ", sternum exertion %.1f mm" % br.exert
+		if br.exert < BR_EXERT_MM.x or br.exert > BR_EXERT_MM.y: _fail("J13 depth", "breath after effort moves the sternum %.1f mm (%.1f..%.1f)" % [br.exert, BR_EXERT_MM.x, BR_EXERT_MM.y])
+		if spec.has("rest") and br.exert < br.rest * BR_EXERT_GAIN: _fail("J13 depth", "effort breath %.1f mm not %.1fx the resting %.1f" % [br.exert, BR_EXERT_GAIN, br.rest])
+	if spec.has("lock"):
+		txt += ", lock err arm %.3f kick %.3f turns" % [br.lock_arm, br.lock_kick]
+		if br.lock_arm > BR_LOCK_ERR or br.lock_kick > BR_LOCK_ERR: _fail("J13 lock", "stroke %.3f turns off the breath / kick %.3f off the stroke (max %.2f)" % [br.lock_arm, br.lock_kick, BR_LOCK_ERR])
+	if spec.has("land_lock"):
+		for a in br.get("land_acc", []):
+			var off := absf(float(a[0]) / maxf(1e-6, float(a[1])) - float(a[2]))
+			if off >= br.land: br.land = off; br.land_n = int(a[2])
+			txt += ", steps/breath %.2f (N=%d)" % [float(a[0]) / maxf(1e-6, float(a[1])), int(a[2])]
+		if br.land > BR_LAND_RATIO or br.land_n == 0: _fail("J13 lock", "breath %.2f off a whole fraction (N=%d) of the step cadence" % [br.land, br.land_n])
+	if spec.get("glance", false):
+		txt += ", free looks on the breath %d/%d (%d looks in all)" % [br.on_breath, br.glances, br.get("all_looks", 0)]
+		if br.glances == 0 or float(br.on_breath) < BR_GLANCE_SHARE * br.glances: _fail("J13 glance", "only %d of %d new looks began as the breath turned" % [br.on_breath, br.glances])
+	return txt
+
+# ---------------------------------------------------------------- swim wave (J20)
+const WAVE_CHAIN := ["chest", "waist", "pelvis", "knee", "ankle", "toe"]
+func _check_wave(p: Dictionary, dt: float) -> void:
+	var spec: Array = cur.opts.get("wave", [])
+	if spec.is_empty() or dt <= 0.0 or p.mode != "swim" or not p.has("bodyBack"): return
+	for w in spec:
+		if t < float(w.t[0]) or t >= float(w.t[1]): continue
+		if not rec.has("wave"): rec.wave = {}
+		if not rec.wave.has(w.name):
+			rec.wave[w.name] = {"kind": w.kind, "phi": [], "y": {}, "hip": Vector2(INF, -INF), "knee": Vector2(INF, -INF), "pelv": Vector2(INF, -INF),
+				"shin": 0.0, "shin_run": 0, "shin_worst": 0, "pitch": 0.0, "spd": 0.0, "n": 0, "phi0": rig.kick_phase, "t0": t, "phi1": rig.kick_phase, "t1": t}
+		var st: Dictionary = rec.wave[w.name]
+		var sw = body.motor.swimmer
+		var back: Vector3 = p.bodyBack
+		var axis: Vector3 = p.bodyAxisY
+		var neck: Vector3 = sw.get_camera_transform(rig_t, false).pos     # the camera: the steady point the rig hangs her from
+		var pts := {"head": p.headMat.origin - neck, "neck": p.neckPos - neck, "chest": p.chestPos - neck, "waist": p.waistPos - neck, "pelvis": p.pelvisPos - neck}
+		for sd in ["L", "R"]:
+			var lg: Dictionary = p["leg" + sd].ik
+			pts["knee" + sd] = lg.mid - neck
+			pts["ankle" + sd] = lg.eff - neck
+			pts["toe" + sd] = (p["leg" + sd].finMat as Transform3D) * Vector3(0, SOLE_TOE, -0.046) - neck
+			var th: Vector3 = lg.mid - lg.root
+			var hipf := rad_to_deg(atan2(-th.dot(back), -th.dot(axis)))     # thigh from the body axis, + toward the belly (flexion)
+			st.hip = Vector2(minf(st.hip.x, hipf), maxf(st.hip.y, hipf))
+			var kf := _flex(lg.root, lg.mid, lg.eff)
+			st.knee = Vector2(minf(st.knee.x, kf), maxf(st.knee.y, kf))
+			# hanging shin: the shin's angle from straight behind her travel
+			if sw.vel.length() > 0.8:
+				var sh: Vector3 = (lg.eff - lg.mid).normalized()
+				var ang := rad_to_deg(acos(clampf(sh.dot(-sw.vel.normalized()), -1.0, 1.0)))
+				st.shin = maxf(st.shin, ang)
+				var key: String = "run" + sd
+				st[key] = (int(st.get(key, 0)) + 1) if ang > WAVE_SHIN_MAX else 0
+				st.shin_worst = maxi(st.shin_worst, int(st[key]))
+		var pv: Vector3 = p.pelvisPos - p.waistPos
+		var ptilt := rad_to_deg(atan2(-pv.dot(back), -pv.dot(axis)))
+		st.pelv = Vector2(minf(st.pelv.x, ptilt), maxf(st.pelv.y, ptilt))
+		for k in pts:
+			if not st.y.has(k): st.y[k] = []
+			st.y[k].append((pts[k] as Vector3).dot(back))
+		st.phi.append(rig.kick_phase)
+		_mix_sample(st, p, dt)     # (swim mix)
+		if OS.has_environment("BS_WAVE_DUMP"):     # side-view stick figure in the travel frame (x along travel, y world up), for plots
+			var fw: Vector3 = Vector3(sw.vel.x, 0, sw.vel.z).normalized()
+			var row := [t, rig.kick_phase]
+			for q in [p.headMat.origin, p.neckPos, p.chestPos, p.waistPos, p.pelvisPos, p.legL.ik.root, p.legL.ik.mid, p.legL.ik.eff, (p.legL.finMat as Transform3D) * Vector3(0, SOLE_TOE, -0.046),
+					p.legR.ik.root, p.legR.ik.mid, p.legR.ik.eff, (p.legR.finMat as Transform3D) * Vector3(0, SOLE_TOE, -0.046), p.armL.root, p.armL.mid, p.armL.eff, p.armR.root, p.armR.mid, p.armR.eff]:
+				row.append(snappedf((q - neck).dot(fw), 0.0001)); row.append(snappedf(q.y - neck.y, 0.0001))
+			if not rec.has("dump"): rec.dump = []
+			rec.dump.append(row)
+		st.phi1 = rig.kick_phase; st.t1 = t
+		var vp := asin(clampf(sw.vel.y / maxf(0.05, sw.vel.length()), -1.0, 1.0))
+		st.pitch += rad_to_deg(rig.body_pitch - vp); st.spd += sw.vel.length(); st.n += 1
+
+## least squares y = m + a sin(phi) + b cos(phi): returns [amplitude, lag] with y = m + A sin(phi - lag)
+func _wave_fit(phi: Array, y: Array) -> Vector2:
+	var n := phi.size()
+	if n < 8: return Vector2.ZERO
+	var m := 0.0
+	for v in y: m += v
+	m /= n
+	var ss := 0.0; var cc := 0.0; var sc := 0.0; var ys := 0.0; var yc := 0.0; var sm := 0.0; var cm := 0.0
+	for i in n:
+		sm += sin(phi[i]); cm += cos(phi[i])
+	sm /= n; cm /= n
+	for i in n:
+		var s_ := sin(phi[i]) - sm; var c_ := cos(phi[i]) - cm; var v: float = y[i] - m
+		ss += s_ * s_; cc += c_ * c_; sc += s_ * c_; ys += v * s_; yc += v * c_
+	var det := ss * cc - sc * sc
+	if absf(det) < 1e-9: return Vector2.ZERO
+	var a := (ys * cc - yc * sc) / det
+	var b := (yc * ss - ys * sc) / det
+	return Vector2(sqrt(a * a + b * b), atan2(-b, a))
+
+# ---------------------------------------------------------------- swim mix (J60..J64) BEGIN
+## per tick in a wave window: each leg's phase, ankle and toe angles, knee bend, the flutter share and the scissor
+func _mix_sample(st: Dictionary, p: Dictionary, dt: float) -> void:
+	if not st.has("phiL"):
+		st.phiL = []; st.phiR = []; st.mx = {"flut": [], "fv": [], "acc": 0.0, "rate": 0.0, "kick": -INF, "sep": Vector2(INF, -INF), "scis": []}
+	st.phiL.append(rig.swim_leg_ph[-1.0]); st.phiR.append(rig.swim_leg_ph[1.0])
+	var mx: Dictionary = st.mx
+	var back: Vector3 = p.bodyBack
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		var shin: Vector3 = (lg.ik.eff - lg.ik.mid).normalized()
+		var fin: Transform3D = lg.finMat
+		var fy: Vector3 = fin.basis.y.normalized()
+		var plant := 90.0 - rad_to_deg(acos(clampf(shin.dot(fy), -1.0, 1.0)))     # 0 foot square to the shin, 90 in line (pointed)
+		var kf := _flex(lg.ik.root, lg.ik.mid, lg.ik.eff)
+		var toe := 0.0
+		if lg.has("toeMat"):
+			var ty: Vector3 = (lg.toeMat as Transform3D).basis.y.normalized()
+			toe = rad_to_deg(atan2(ty.dot(fin.basis.z.normalized()), ty.dot(fy)))     # + toes bent up (toward the instep)
+		for kv in [["plant", plant], ["kflex", kf], ["toe", toe]]:
+			var key: String = kv[0] + sd
+			if not mx.has(key): mx[key] = []
+			mx[key].append(kv[1])
+	# the flutter share: its rate and the change in its rate (J60)
+	var f: float = rig.swim_flut
+	if mx.flut.size() > 0 and dt > 0.0:
+		var v: float = (f - mx.flut[-1]) / dt
+		mx.rate = maxf(mx.rate, absf(v))
+		if mx.fv.size() > 0: mx.acc = maxf(mx.acc, absf(v - mx.fv[-1]) / dt)
+		mx.fv.append(v)
+	mx.flut.append(f)
+	# scissor (J61): left - right ankle toward her back, peak to peak over each kick
+	var sep: float = (p.legL.ik.eff - p.legR.ik.eff).dot(back)
+	var kick := floorf(rig.kick_phase / TAU)
+	if kick != mx.kick:
+		if mx.get("nk", 0) >= 2: mx.scis.append(mx.sep.y - mx.sep.x)     # whole kicks only (the window starts mid-kick)
+		mx.nk = mx.get("nk", 0) + 1
+		mx.kick = kick; mx.sep = Vector2(INF, -INF)
+	mx.sep = Vector2(minf(mx.sep.x, sep), maxf(mx.sep.y, sep))
+
+static func _arr_stats(a: Array) -> Vector4:     # mean, std, min, max
+	if a.is_empty(): return Vector4.ZERO
+	var m := 0.0; var lo := INF; var hi := -INF
+	for v in a: m += v; lo = minf(lo, v); hi = maxf(hi, v)
+	m /= a.size()
+	var ss := 0.0
+	for v in a: ss += (v - m) * (v - m)
+	return Vector4(m, sqrt(ss / a.size()), lo, hi)
+
+func _mix_end(name: String, st: Dictionary, _fit: Dictionary) -> String:
+	if not st.has("mx"): return ""
+	var mx: Dictionary = st.mx
+	var fs := _arr_stats(mx.flut)
+	var sc := _arr_stats(mx.scis)
+	var txt := "\n        mix: flutter share %.2f +- %.2f (%.2f..%.2f), rate max %.2f /s, its change max %.1f /s2; scissor per kick %.0f..%.0f mm (%d kicks)" % [
+		fs.x, fs.y, fs.z, fs.w, mx.rate, mx.acc, sc.z * 1000.0, sc.w * 1000.0, mx.scis.size()]
+	var lag := {}
+	for sd in ["L", "R"]:
+		var ph_a: Array = st.get("phi" + sd, st.phi)
+		var pl := _arr_stats(mx["plant" + sd]); var to := _arr_stats(mx["toe" + sd])
+		var fp := _wave_fit(ph_a, mx["plant" + sd]); var fk := _wave_fit(ph_a, mx["kflex" + sd])
+		lag[sd] = wrapf(fp.y - fk.y, -PI, PI)     # + the ankle's pointing comes after the knee's bend
+		txt += "\n        foot %s: ankle %.0f..%.0f deg (range %.0f, fit amp %.0f), lags the knee %.2f rad; toe %.0f..%.0f deg (range %.0f)" % [
+			sd, pl.z, pl.w, pl.w - pl.z, fp.x, lag[sd], to.z, to.w, to.w - to.z]
+		if st.kind == "stroke":
+			if pl.w - pl.z < ANK_RANGE: _fail("J62", "%s: ankle %s works %.0f deg (min %.0f: a stiff foot)" % [name, sd, pl.w - pl.z, ANK_RANGE])
+			if lag[sd] < ANK_LAG.x or lag[sd] > ANK_LAG.y: _fail("J62", "%s: ankle %s lags the knee %.2f rad (%.1f..%.1f: no fin whip)" % [name, sd, lag[sd], ANK_LAG.x, ANK_LAG.y])
+			if to.w - to.z < TOE_RANGE: _fail("J63", "%s: toes %s move %.0f deg (min %.0f)" % [name, sd, to.w - to.z, TOE_RANGE])
+		if st.kind == "calm":
+			if pl.w - pl.z < ANK_IDLE: _fail("J64", "%s: hovering ankle %s still (%.1f deg, min %.0f)" % [name, sd, pl.w - pl.z, ANK_IDLE])
+			if to.w - to.z < TOE_IDLE: _fail("J64", "%s: hovering toes %s still (%.1f deg, min %.0f)" % [name, sd, to.w - to.z, TOE_IDLE])
+	if st.kind == "mix":
+		if fs.y < MIX_STD or fs.w - fs.z < MIX_RANGE: _fail("J60", "%s: the kick style hardly varies (flutter share %.2f +- %.2f, range %.2f; min %.2f, %.2f)" % [name, fs.x, fs.y, fs.w - fs.z, MIX_STD, MIX_RANGE])
+		if mx.rate > MIX_RATE or mx.acc > MIX_ACC: _fail("J60", "%s: the kick style steps (rate %.2f /s, change %.1f /s2; max %.1f, %.1f)" % [name, mx.rate, mx.acc, MIX_RATE, MIX_ACC])
+		if sc.w < MIX_SCISSOR or sc.z > sc.w * MIX_SCISSOR_RATIO: _fail("J61", "%s: the legs do not drift between together and scissoring (scissor %.0f..%.0f mm; widest >= %.0f, narrowest <= %.0f %%)" % [name, sc.z * 1000.0, sc.w * 1000.0, MIX_SCISSOR * 1000.0, MIX_SCISSOR_RATIO * 100.0])
+	return txt
+# ---------------------------------------------------------------- swim mix (J60..J64) END
+
+func _wave_end() -> String:
+	if rec.has("dump"):
+		var f := FileAccess.open(OS.get_environment("BS_WAVE_DUMP"), FileAccess.WRITE)
+		f.store_string(JSON.stringify(rec.dump)); f.close()
+	if not rec.has("wave"):
+		if not (cur.opts.get("wave", []) as Array).is_empty(): _fail("J20", "no swim wave window was reached")
+		return ""
+	var txt := ""
+	var amp_by := {}
+	for name in rec.wave:
+		var st: Dictionary = rec.wave[name]
+		var fit := {}
+		for k in st.y:
+			# (swim mix) a leg's joints against that leg's own kick phase (the right leg runs from just behind the left,
+			# legs together, to opposite, a flutter); the trunk against the kick phase
+			var ph_k: Array = st.phi
+			if k.ends_with("L") and st.has("phiL"): ph_k = st.phiL
+			elif k.ends_with("R") and st.has("phiR"): ph_k = st.phiR
+			fit[k] = _wave_fit(ph_k, st.y[k])
+		var hz: float = (st.phi1 - st.phi0) / maxf(1e-6, st.t1 - st.t0) / TAU
+		var n: float = maxf(1.0, st.n)
+		var a_ch: float = fit.chest.x * 1000.0; var a_pe: float = fit.pelvis.x * 1000.0
+		var a_toe: float = maxf(fit.toeL.x, fit.toeR.x) * 1000.0
+		amp_by[name] = a_pe
+		txt += "\n      wave %s: kick %.2f Hz, speed %.2f m/s, pitch over travel %.0f deg; amp mm head %.1f chest %.1f waist %.1f pelvis %.1f knee %.0f/%.0f ankle %.0f/%.0f toe %.0f/%.0f; hip %.0f..%.0f deg (range %.0f), pelvis tilt range %.0f, knee %.0f..%.0f deg, shin worst %.0f deg off trail" % [
+			name, hz, st.spd / n, st.pitch / n, fit.head.x * 1000.0, a_ch, fit.waist.x * 1000.0, a_pe, fit.kneeL.x * 1000.0, fit.kneeR.x * 1000.0,
+			fit.ankleL.x * 1000.0, fit.ankleR.x * 1000.0, fit.toeL.x * 1000.0, fit.toeR.x * 1000.0, st.hip.x, st.hip.y, st.hip.y - st.hip.x,
+			st.pelv.y - st.pelv.x, st.knee.x, st.knee.y, st.shin]
+		# lags down the chain, unwrapped tail-ward from the chest (each within half a turn of the one before)
+		for sd in ["L", "R"]:
+			var lags := []
+			var last := 0.0
+			var ok_chain := true
+			for i in WAVE_CHAIN.size():
+				var k: String = WAVE_CHAIN[i] + (sd if i >= 3 else "")
+				var lag: float = fit[k].y
+				if i == 0: last = lag
+				else:
+					lag = last + wrapf(lag - last, -PI, PI)
+						# (swim mix) the right leg runs from just behind the left (legs together) to opposite it (a flutter):
+					# off the trunk's wave, so its hip-to-knee step is not judged, only its own knee -> ankle -> toe
+					if lag - last < WAVE_LAG_MIN and not (sd == "R" and i == 3): ok_chain = false
+					last = lag
+				lags.append(lag)
+			txt += "\n        lag %s rad (from the chest): %s" % [sd, " ".join(lags.map(func(x): return "%.2f" % (x - lags[0])))]
+			if st.kind == "stroke":
+				if not ok_chain: _fail("J20", "%s: the wave does not travel tail-ward on leg %s (lags %s)" % [name, sd, lags.map(func(x): return snappedf(x - lags[0], 0.01))])
+				if lags[5] - lags[0] < WAVE_LAG_TOTAL.x or lags[5] - lags[0] > WAVE_LAG_TOTAL.y: _fail("J20", "%s: chest to toe lag %.2f rad outside %.1f..%.1f" % [name, lags[5] - lags[0], WAVE_LAG_TOTAL.x, WAVE_LAG_TOTAL.y])
+		if st.kind == "stroke":
+			if a_ch < WAVE_CHEST_MM.x or a_ch > WAVE_CHEST_MM.y: _fail("J20", "%s: chest amplitude %.1f mm outside %.0f..%.0f (a plank, or a flailing chest)" % [name, a_ch, WAVE_CHEST_MM.x, WAVE_CHEST_MM.y])
+			if a_pe < a_ch * WAVE_PELVIS_RATIO: _fail("J20", "%s: pelvis amplitude %.1f mm not %.1fx the chest's %.1f" % [name, a_pe, WAVE_PELVIS_RATIO, a_ch])
+			if a_toe < a_pe * WAVE_TOE_RATIO: _fail("J20", "%s: toe amplitude %.0f mm not %.1fx the pelvis' %.0f" % [name, a_toe, WAVE_TOE_RATIO, a_pe])
+			if fit.head.x * 1000.0 > WAVE_HEAD_MM: _fail("J20", "%s: head bobs %.1f mm with the kick (max %.0f)" % [name, fit.head.x * 1000.0, WAVE_HEAD_MM])
+			if st.hip.y - st.hip.x < WAVE_HIP_RANGE: _fail("J20", "%s: hip range %.0f deg under %.0f (the kick is not from the hip)" % [name, st.hip.y - st.hip.x, WAVE_HIP_RANGE])
+			if st.knee.y > WAVE_KNEE_MAX: _fail("J20", "%s: knee bends %.0f deg (max %.0f: a bicycle kick)" % [name, st.knee.y, WAVE_KNEE_MAX])
+			if st.shin_worst > tick / 10: _fail("J20", "%s: a shin hangs %.0f deg off her trail (max %.0f)" % [name, st.shin, WAVE_SHIN_MAX])
+			if absf(st.pitch / n) > WAVE_PITCH_MAX: _fail("J20", "%s: body pitched %.0f deg off her travel (max %.0f)" % [name, st.pitch / n, WAVE_PITCH_MAX])
+		txt += _mix_end(name, st, fit)     # (swim mix)
+	# the wave goes small when she stops stroking
+	for name in rec.wave:
+		if rec.wave[name].kind == "calm" and amp_by.has("cruise") and amp_by[name] > amp_by.cruise * WAVE_CALM_RATIO:
+			_fail("J20", "%s: pelvis still waves %.1f mm (cruise %.1f; max %.2fx)" % [name, amp_by[name], amp_by.cruise, WAVE_CALM_RATIO])
+	return txt
+
 func _end_case() -> void:
+	var brain_txt: String = _brain_end() if cur.opts.has("brain") else ""
+	brain_txt += _breath_end()
+	brain_txt += _posture_end()     # (posture)
+	brain_txt += _wave_end()
+	brain_txt += _head_end()     # (head upgrade)
+	if cur.opts.has("act"): brain_txt += _act_end()
+	brain_txt += _rf_end()     # (reflex)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
 		w.bone_mm, w.span * 100.0, w.elbow, w.knee, w.knee_back * 1000.0, w.neck, w.head_chest, w.pop, w.pelvis_jump, w.pen_run,
 		w.sole_under * 1000.0, w.stand_gap * 1000.0, w.skate * 1000.0, w.leg_overlap * 1000.0, w.torso_sink * 1000.0]
+	var jk: Array = rec.jerk.duplicate()
+	jk.sort()
+	var jerk_p95: float = jk[int(jk.size() * 0.95)] if jk.size() > 0 else 0.0
+	var jerk_p50: float = jk[int(jk.size() * 0.50)] if jk.size() > 0 else 0.0
+	w["jerk_p95"] = jerk_p95
+	w["jerk_p50"] = jerk_p50
+	summary += ", jerk p50 %.0f p95 %.0f m/s3, jitter %d rev/%.1fs" % [jerk_p50, jerk_p95, w.get("jitter", 0), JIT_WIN] + brain_txt
+	if OS.has_environment("BS_JITBY"): summary += "\n        jitter by signal %s" % str(rec.get("jit_by", {}))
+	if OS.has_environment("BS_JERK"):
+		for k in rec.jk_by: summary += "\n        jerk %s rms %.0f" % [k, sqrt(rec.jk_by[k] / maxf(1.0, rec.jerk.size()))]
 	var fails: Array = rec.fail.map(func(f): return "%s  (%d ticks)" % [f, rec.count.get(f.substr(0, f.find(" ")), 1)])
 	var known := ""
 	for k in KNOWN:
@@ -650,7 +1639,7 @@ func _end_case() -> void:
 	if known != "": tag = "XPASS" if ok else "KNOWN"
 	print("%s  %s  [%s]  %s%s" % [tag, cur.name, ",".join(rec.modes), summary,
 		"" if ok else "\n      " + "\n      ".join(fails)])
-	results.append({"name": cur.name, "ok": ok, "known": known, "fail": rec.fail, "counts": rec.count, "modes": rec.modes, "worst": w})
+	results.append({"name": cur.name, "ok": ok, "known": known, "fail": rec.fail, "counts": rec.count, "modes": rec.modes, "worst": w, "reflex": rec.get("reflex", {})})
 	world.queue_free()
 	world = null
 	cur = {}
@@ -669,3 +1658,855 @@ func _finish() -> bool:
 		f.store_string(JSON.stringify({"tick": tick, "fault": fault, "results": results}, "  "))
 	quit(0 if gate_ok else 1)
 	return true
+
+# ---------------------------------------------------------------- posture (J30..J35) BEGIN
+## What is measured is the skeleton that is drawn (pose.skel: follow-through, breath and soft arms included), in her
+## own frames: F is the heading (level), the chest's frame for the arms, the pelvis' for the thighs.
+func _tilt(y: Vector3, f: Vector3) -> float:     # deg a bone's long axis leans forward of vertical
+	return rad_to_deg(atan2(y.dot(f), y.dot(Vector3.UP)))
+
+func _posture_measure(p: Dictionary) -> Dictionary:
+	var sk: Dictionary = p.skel
+	var m := {}
+	var R: Vector3 = p.get("bodyRight", Vector3.RIGHT); R.y = 0.0; R = R.normalized()
+	var F := Vector3.UP.cross(R)
+	var ch: Transform3D = sk.spine_03
+	var cr := ch.basis.x.normalized(); cr.y = 0.0; cr = cr.normalized()
+	var cf := Vector3.UP.cross(cr)
+	var pv: Transform3D = sk.pelvis
+	var pr := pv.basis.x.normalized(); pr.y = 0.0; pr = pr.normalized()
+	var pf := Vector3.UP.cross(pr)
+	var sh_mid := ((sk.upperarm_l as Transform3D).origin + (sk.upperarm_r as Transform3D).origin) * 0.5
+	var hd: Transform3D = sk.head
+	var ear: Vector3 = hd * Vector3(0, 0.11, 0.0)                    # the skull's centre (the ear's line)
+	var ank := ((sk.foot_l as Transform3D).origin + (sk.foot_r as Transform3D).origin) * 0.5
+	m.head_fwd = (ear - sh_mid).dot(cf) * 100.0                      # cm: ear ahead of the shoulder line
+	m.head_pitch = rad_to_deg(asin(clampf((-hd.basis.z.normalized()).y, -1.0, 1.0)))
+	m.look_pitch = rad_to_deg(body.motor.swimmer.pitch)
+	m.neck_tilt = _tilt(((sk.head as Transform3D).origin - ch.origin).normalized(), cf)
+	m.sh_prot = (sh_mid - ch.origin).dot(cf) * 100.0                 # cm: shoulders ahead of the upper spine
+	m.sh_drop = ((p.neckPos as Vector3) - sh_mid).y * 100.0  # cm: shoulders below the base of the skull's neck joint
+	m.sh_over_pelvis = (sh_mid - pv.origin).dot(F) * 100.0
+	m.pelvis_over_ank = (pv.origin - ank).dot(F) * 100.0
+	m.ear_over_ank = (ear - ank).dot(F) * 100.0
+	m.thoracic = _tilt(ch.basis.y.normalized(), cf)                  # + = the chest tipped forward (flexed)
+	m.lumbar = _tilt(((sk.spine_02 as Transform3D).origin - pv.origin).normalized(), pf)   # the low back's line: - = hollow (lordosis)
+	m.pelvis_tilt = _tilt(pv.basis.y.normalized(), pf)               # + = anterior tilt (top forward)
+	m.stance = absf(((sk.foot_r as Transform3D).origin - (sk.foot_l as Transform3D).origin).dot(pr)) * 100.0
+	m.stagger = absf(((sk.foot_r as Transform3D).origin - (sk.foot_l as Transform3D).origin).dot(pf)) * 100.0
+	for sd in ["l", "r"]:
+		var side := -1.0 if sd == "l" else 1.0
+		var S: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var E: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var hx: Transform3D = sk["hand_" + sd]
+		var H: Vector3 = hx.origin
+		var hc: Vector3 = hx * Vector3(0, 0.045, 0)                    # the palm's centre
+		m["elbow_" + sd] = _flex(S, E, H)
+		m["ua_fwd_" + sd] = rad_to_deg(atan2((E - S).dot(cf), -(E - S).y))
+		m["ua_abd_" + sd] = rad_to_deg(atan2((E - S).dot(cr) * side, -(E - S).y))
+		m["fa_fwd_" + sd] = rad_to_deg(atan2((H - E).dot(cf), -(H - E).y))
+		var hip: Vector3 = (sk["thigh_" + sd] as Transform3D).origin
+		var knee: Vector3 = (sk["calf_" + sd] as Transform3D).origin
+		var u := clampf((hip.y - hc.y) / maxf(0.05, hip.y - knee.y), -0.6, 1.2)
+		var tp := hip.lerp(knee, u)                                   # the thigh's axis at the hand's height
+		m["hand_fwd_" + sd] = (hc - tp).dot(pf) * 100.0               # cm ahead of the thigh line
+		m["hand_out_" + sd] = (hc - tp).dot(pr) * side * 100.0        # cm outside the thigh's axis
+		m["hand_y_" + sd] = (hc.y - hip.y) * 100.0                    # cm above the hip joint
+		m["hand_y_chest_" + sd] = (hc.y - ch.origin.y) * 100.0
+		var palm := -hx.basis.z.normalized()
+		var inward := -cr * side
+		m["palm_" + sd] = rad_to_deg(atan2(-palm.dot(cf), palm.dot(inward)))   # 0 = palm to the thigh, + = turned back (pronated), - = forward
+		m["thumb_fwd_" + sd] = (hx.basis.x.normalized() * -side).dot(cf)       # the thumb's side of the hand (body_skin): 1 = forward
+		m["knee_" + sd] = _flex(hip, knee, (sk["foot_" + sd] as Transform3D).origin)
+	return m
+
+const POSTURE_KEYS_LR := ["elbow", "ua_fwd", "ua_abd", "fa_fwd", "hand_fwd", "hand_out", "hand_y", "palm", "thumb_fwd", "knee"]
+func _check_posture(p: Dictionary, _dt: float) -> void:
+	if not p.has("skel"): return
+	var spec: Dictionary = cur.opts.get("posture", {})
+	if spec.is_empty() and not OS.has_environment("BS_POSTURE"): return
+	var m := _posture_measure(p)
+	if OS.has_environment("BS_POSTURE") and int(rec.ticks) % tick == 0:
+		print("    posture t=%.1f %s" % [t, JSON.stringify(m).replace("\"", "")])
+	if not rec.has("posture"): rec.posture = {}
+	for wname in spec:
+		var inw := false
+		for w in spec[wname]:
+			if _in_win(w): inw = true
+		if not inw: continue
+		var acc: Dictionary = rec.posture.get(wname, {})
+		for k in m:
+			var a: Array = acc.get(k, [0, 0.0, INF, -INF])
+			a[0] += 1; a[1] += float(m[k]); a[2] = minf(a[2], float(m[k])); a[3] = maxf(a[3], float(m[k]))
+			acc[k] = a
+		rec.posture[wname] = acc
+
+func _pstat(wname: String, key: String) -> Vector3:     # (mean, min, max); L and R pooled when key has no side
+	var acc: Dictionary = rec.posture.get(wname, {})
+	var ks := [key] if acc.has(key) else [key + "_l", key + "_r"]
+	var n := 0; var sm := 0.0; var lo := INF; var hi := -INF
+	for k in ks:
+		if not acc.has(k): continue
+		var a: Array = acc[k]
+		n += a[0]; sm += a[1]; lo = minf(lo, a[2]); hi = maxf(hi, a[3])
+	return Vector3(sm / maxf(1.0, n), lo, hi)
+
+func _posture_end() -> String:
+	if not rec.has("posture") or rec.posture.is_empty(): return ""
+	var txt := ""
+	for wname in rec.posture:
+		txt += "\n        posture %s:" % wname
+		for k in ["elbow", "ua_fwd", "ua_abd", "fa_fwd", "hand_fwd", "hand_out", "hand_y", "hand_y_chest", "palm", "thumb_fwd", "knee", "head_fwd", "head_pitch", "look_pitch", "neck_tilt", "sh_prot", "sh_drop",
+				"sh_over_pelvis", "pelvis_over_ank", "ear_over_ank", "thoracic", "lumbar", "pelvis_tilt", "stance", "stagger"]:
+			var v := _pstat(wname, k)
+			txt += " %s %.1f [%.1f..%.1f]" % [k, v.x, v.y, v.z]
+	var band := func(code: String, what: String, v: float, lim: Vector2, unit: String) -> void:
+		if v < lim.x or v > lim.y: _fail(code, "%s %.1f %s (%.1f..%.1f)" % [what, v, unit, lim.x, lim.y])
+	if rec.posture.has("rest"):
+		var e := _pstat("rest", "elbow")
+		band.call("J30", "resting elbow min", e.y, POS_ELBOW, "deg"); band.call("J30", "resting elbow max", e.z, POS_ELBOW, "deg")
+		var hf := _pstat("rest", "hand_fwd"); var ho := _pstat("rest", "hand_out"); var pm := _pstat("rest", "palm")
+		band.call("J31", "resting hand ahead of the thigh, min", hf.y, POS_HAND_FWD, "cm"); band.call("J31", "resting hand ahead of the thigh, max", hf.z, POS_HAND_FWD, "cm")
+		band.call("J31", "resting hand outside the thigh, min", ho.y, POS_HAND_OUT, "cm"); band.call("J31", "resting hand outside the thigh, max", ho.z, POS_HAND_OUT, "cm")
+		band.call("J31", "resting palm from facing the thigh, min", pm.y, POS_PALM, "deg"); band.call("J31", "resting palm from facing the thigh, max", pm.z, POS_PALM, "deg")
+		if _pstat("rest", "thumb_fwd").y < 0.7: _fail("J31", "resting thumb not forward (%.2f)" % _pstat("rest", "thumb_fwd").y)
+		if _pstat("rest", "sh_prot").z > POS_SH_PROT: _fail("J33", "shoulders %.1f cm ahead of the upper spine (max %.1f)" % [_pstat("rest", "sh_prot").z, POS_SH_PROT])
+		if _pstat("rest", "sh_drop").y < POS_SH_DROP: _fail("J33", "shoulders held up: %.1f cm under the neck's root (min %.1f)" % [_pstat("rest", "sh_drop").y, POS_SH_DROP])
+		band.call("J33", "chest tilt (mean)", _pstat("rest", "thoracic").x, POS_THORACIC, "deg")
+		if _pstat("rest", "thoracic").z > 0.0: _fail("J33", "chest tipped %.1f deg forward of plumb at rest" % _pstat("rest", "thoracic").z)
+		band.call("J33", "pelvis tilt (mean)", _pstat("rest", "pelvis_tilt").x, POS_PELVIS, "deg")
+		band.call("J34", "standing knee (mean)", _pstat("rest", "knee").x, POS_KNEE, "deg")
+		band.call("J34", "stance width (mean)", _pstat("rest", "stance").x, POS_STANCE, "cm")
+		if absf(_pstat("rest", "pelvis_over_ank").x) > POS_PELVIS_ANK: _fail("J34", "pelvis %.1f cm off the ankles" % _pstat("rest", "pelvis_over_ank").x)
+	for wname in ["rest", "walk"]:
+		if not rec.posture.has(wname): continue
+		var h := _pstat(wname, "head_fwd")
+		band.call("J32", "%s: ear ahead of the shoulders, min" % wname, h.y, POS_HEAD_FWD, "cm"); band.call("J32", "%s: ear ahead of the shoulders, max" % wname, h.z, POS_HEAD_FWD, "cm")
+		var dp := _pstat(wname, "head_pitch").x - _pstat(wname, "look_pitch").x
+		if absf(dp) > POS_HEAD_PITCH: _fail("J32", "%s: head pitched %.1f deg off the look (mean)" % [wname, dp])
+	if rec.posture.has("walk"):
+		var e2 := _pstat("walk", "elbow")
+		band.call("J35", "walking elbow min", e2.y, POS_WALK_ELBOW, "deg"); band.call("J35", "walking elbow max", e2.z, POS_WALK_ELBOW, "deg")
+		if e2.z > POS_WALK_ELBOW_TOP: _fail("J36", "walking elbow whips to %.1f deg (max %.1f)" % [e2.z, POS_WALK_ELBOW_TOP])
+		if e2.z < POS_WALK_ELBOW_FRONT: _fail("J35", "walking elbow only closes to %.1f deg (min %.1f)" % [e2.z, POS_WALK_ELBOW_FRONT])
+	if rec.posture.has("run"):
+		var fa_r: Vector3 = _pstat("run", "fa_fwd")
+		if fa_r.z - fa_r.y < POS_RUN_FA_SWING: _fail("J36", "running forearm swings only %.1f deg fore-aft (min %.1f): the arm lags" % [fa_r.z - fa_r.y, POS_RUN_FA_SWING])
+		if _pstat("run", "elbow").z > POS_RUN_ELBOW_TOP: _fail("J36", "running elbow whips to %.1f deg (max %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW_TOP])
+		if _pstat("run", "elbow").z < POS_RUN_ELBOW: _fail("J35", "running elbow only closes to %.1f deg (min %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW])
+		if _pstat("run", "hand_y").z < POS_RUN_HAND_HIP: _fail("J35", "running hand rises only %.1f cm above the hip" % _pstat("run", "hand_y").z)
+		if _pstat("run", "hand_y_chest").z > POS_RUN_HAND_CHEST: _fail("J35", "running hand %.1f cm from the chest's height (must stay %.1f under)" % [_pstat("run", "hand_y_chest").z, -POS_RUN_HAND_CHEST])
+	return txt
+# ---------------------------------------------------------------- posture (J30..J35) END
+
+# ---------------------------------------------------------------- head upgrade BEGIN (J40-J44, cases B63-B67)
+## J40 eyes     every eye's yaw / pitch in the head inside +-35 / +-25 deg (+0.6 deg), sitting in its socket (0.5 mm);
+##              each eye's world direction passes J11 (band JIT_AMP_DIR .. 15x: micro-saccades are in it and must stay
+##              rare, intentional saccades over 3 deg are not jitter) while it is free (inside its soft knee; pinned at a
+##              limit it rides the head, whose facing J11 checks)
+## J41 lead     on every saccade over HD_LEAD_MIN the eyes reach 80 % of their move (first HD_SACC_WIN) before the head has made half of its
+##              own (head moving > 0.06 rad in the next 1.2 s); "lead" cases need at least that many such shifts
+## J42 blinks   each blink (lid closure > 0.02) lasts HD_BLINK_DUR; blinks start HD_BLINK_GAP apart (refractory .. the
+##              longest spontaneous interval); the upper lid stays concentric with its eye and between the closed edge
+##              and its open limit, never under HD_LID_OPEN_MIN while the eye is open, at the closed edge when shut;
+##              "blink_rate" cases: blinks come faster in the exertion window than at rest; "shift_blinks": at least
+##              that many blinks with gaze shifts
+## J43 jaw      between 0 and JAW_MAX, turning at most HD_JAW_RATE; closed (< 0.01 rad) after 1 s with the head under
+##              water; "jaw" windows: closed / open (>= HD_JAW_OPEN)
+## J44 neck     28 bones; neck_lower and neck_upper keep NECK_SEG (0.5 mm), neck_upper ends at the skull base 2 cm or
+##              less from the head bone
+const HD_EYE_PAD := 0.01
+const HD_LEAD_MIN := 0.15
+const HD_SACC_WIN := 0.10      # s: the eyes' own move (a saccade is 20-55 ms; pinned at a limit they then ride the head)
+const HD_BLINK_DUR := Vector2(0.08, 0.22)
+const HD_BLINK_GAP := Vector2(0.55, 6.3)
+const HD_LID_OPEN_MIN := -0.40
+const HD_JAW_RATE := 1.2
+const HD_JAW_OPEN := 0.045
+const HD_BONES := 28
+
+## a point at yaw offset / pitch from where she faces, d metres from her eye (the head cases' targets)
+func _hd_around(yaw_off: float, pitch: float, d: float) -> Vector3:
+	var s = body.motor.swimmer
+	return s.pos + BM.fwd(s.yaw + yaw_off, pitch) * d
+
+func _hd_cases() -> void:
+	var hf := {"start": Vector3(-8, 0.05, 0)}
+	var seq := [2.6, -2.6, 0.0, 1.6, -1.6, 0.7, -2.6, 2.6, 0.0]     # rad: +-150 deg and between
+	_case("B63 head: fast look-around, targets at +-150 deg", "wall", hf, 16.0, func(_t): return _pk(),
+		{"look": func(tt):
+			var i := int(tt / 1.6) % seq.size()
+			return _hd_around(seq[i], 0.25 * sin(float(i) * 1.7), 2.2),
+		"head": {"lead": 4, "shift_blinks": 1}})
+	_case("B64 head: near object, the eyes converge", "wall", hf, 14.0, func(_t): return _pk(),
+		{"look": func(tt):
+			if tt >= 4.0 and tt < 10.0: return _hd_around(0.12 * sin(tt * 0.9), -0.12, 0.32)
+			return _hd_around(0.0, -0.05, 4.0),
+		"head": {"verge": [[5.5, 9.5]], "far": [[2.0, 4.0], [12.0, 14.0]]}})
+	_case("B65 head: rest, sprint, rest: blink rate and mouth breathing", "wall", {"start": Vector3(-8, 0.05, 18)}, 34.0,
+		func(tt):
+			var k = _pk(Vector2(0, 1) if (tt >= 12.0 and tt < 18.0) else Vector2.ZERO)
+			k.thrust = 1.0 if (tt >= 12.0 and tt < 18.0) else 0.0
+			return k, {"head": {"blink_rate": {"rest": [0.0, 12.0], "exert": [18.0, 30.0]}, "jaw": {"closed": [2.0, 12.0], "open": [16.0, 26.0]}}})
+	_case("B66 head: swim prone, looking up and forward", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 14.0,
+		func(tt): return _pk(Vector2(0, 0.6), 0.0, 0.9 if tt < 5.0 else (0.0 if tt < 10.0 else -0.6)), {"head": {"jaw": {"closed": [1.5, 14.0]}}})
+	_case("B67 head: idle long stare", "wall", hf, 30.0, func(_t): return _pk(),
+		{"look": func(_tt): return _hd_around(0.15, -0.10, 1.6), "head": {"stare": [3.0, 30.0]}})
+
+func _check_head(p: Dictionary, dt: float) -> void:
+	if not p.has("skel"): return
+	var sk: Dictionary = p.skel
+	if not rec.has("hd"):
+		rec.hd = {"blinks": [], "b_on": -1.0, "closed": false, "leads": 0, "lead_ok": 0, "pending": [], "sacc_n": -1,
+			"jaw_prev": NAN, "under_t": 0.0, "jaw_max": 0.0, "eye_max": 0.0, "verge": {}, "stare_dev": 0.0, "stare_sacc": 0,
+			"micro0": -1, "micro1": 0, "jaw_win": {}, "shift_blinks": 0, "lid_min_open": 9.0}
+	var h: Dictionary = rec.hd
+	if OS.has_environment("HD_DEBUG") and int(rec.ticks) % int(OS.get_environment("HD_DEBUG")) == 0:
+		var d: Dictionary = rig.head_dbg
+		var hb0: Basis = (sk.head as Transform3D).basis.orthonormalized()
+		var g: Vector3 = d.goal
+		print("  t=%.2f eyeL %s eyeR %s goal-in-head %s fix-goal %.3f dist %.2f clo %.2f lid %.2f sacc %d micro %d" % [t, (d.eye_l * 57.3).snappedf(0.1), (d.eye_r * 57.3).snappedf(0.1),
+			Vector3(g.dot(hb0.x), g.dot(hb0.y), g.dot(-hb0.z)).snappedf(0.01), (d.fix as Vector3).angle_to(g), d.dist, d.closure, d.lid_l, d.sacc_n, d.micro_n])
+	# J44
+	var n := 0
+	for k in sk:
+		if sk[k] is Transform3D: n += 1
+	if n != HD_BONES: _fail("J44 neck", "%d bones, not %d" % [n, HD_BONES]); return
+	var hd: Transform3D = sk.head
+	var hb := hd.basis.orthonormalized()
+	var nl: Transform3D = sk.neck_lower
+	var nu: Transform3D = sk.neck_upper
+	var l1 := nl.origin.distance_to(nu.origin)
+	var top: Vector3 = nu.origin + nu.basis.y.normalized() * rig.NECK_SEG
+	if absf(l1 - rig.NECK_SEG) > 0.0005: _fail("J44 neck", "neck_lower %.1f mm (%.0f)" % [l1 * 1000.0, rig.NECK_SEG * 1000.0])
+	if top.distance_to(hd.origin) > 0.02: _fail("J44 neck", "neck_upper ends %.0f mm from the head" % (top.distance_to(hd.origin) * 1000.0))
+	# J40
+	var hx := hb.x; var hy := hb.y; var hf := -hb.z
+	var eyes := {}
+	for sd in ["l", "r"]:
+		var e: Transform3D = sk["eye_" + sd]
+		var f: Vector3 = -e.basis.z.normalized()
+		var yaw := atan2(f.dot(hx), f.dot(hf))
+		var pitch := asin(clampf(f.dot(hy), -1.0, 1.0))
+		eyes[sd] = Vector2(yaw, pitch)
+		h.eye_max = maxf(h.eye_max, maxf(absf(yaw) / rig.EYE_YAW_MAX, absf(pitch) / rig.EYE_PITCH_MAX))
+		if absf(yaw) > rig.EYE_YAW_MAX + HD_EYE_PAD or absf(pitch) > rig.EYE_PITCH_MAX + HD_EYE_PAD:
+			_fail("J40 eyes", "eye_%s at yaw %.0f / pitch %.0f deg in the head" % [sd, rad_to_deg(yaw), rad_to_deg(pitch)])
+		var sock: Vector3 = hd * (rig.EYE_L if sd == "l" else rig.EYE_R)
+		if e.origin.distance_to(sock) > 0.0005: _fail("J40 eyes", "eye_%s %.1f mm out of its socket" % [sd, e.origin.distance_to(sock) * 1000.0])
+		# pinned at its soft limit the eye is carried by the head (J11 checks the head's facing): it counts while it is free
+		if Vector2(yaw / rig.EYE_YAW_MAX, pitch / rig.EYE_PITCH_MAX).length() < rig.EYE_SOFT_KNEE:
+			_jitter(prev.jit, "eye_" + sd + " direction", f, JIT_AMP_DIR)
+		elif prev.jit.has("eye_" + sd + " direction"):
+			var js: Dictionary = prev.jit["eye_" + sd + " direction"]
+			js.x = f; js.d = Vector3.ZERO; js.len = 0.0; js.last = 0.0
+		# J42 lid: concentric, between its stops
+		var lid: Transform3D = sk["lid_" + sd]
+		if lid.origin.distance_to(e.origin) > 0.0001: _fail("J42 lid", "lid_%s off its eye's centre" % sd)
+		var lf: Vector3 = -lid.basis.z.normalized()
+		var la := atan2(lf.dot(hy), lf.dot(hf))
+		if la < rig.LID_CLOSED - 0.01 or la > rig.LID_UP_MAX + 0.01: _fail("J42 lid", "lid_%s edge at %.2f rad (%.2f..%.2f)" % [sd, la, rig.LID_CLOSED, rig.LID_UP_MAX])
+		var clo: float = rig.head_dbg.get("closure", 0.0)
+		if clo <= 0.0:
+			h.lid_min_open = minf(h.lid_min_open, la)
+			if la < HD_LID_OPEN_MIN: _fail("J42 lid", "lid_%s down to %.2f rad with the eye open" % [sd, la])
+		if clo >= 0.999 and la > rig.LID_CLOSED + 0.01: _fail("J42 lid", "lid_%s shut but its edge at %.2f" % [sd, la])
+	var ew: Vector3 = (-(sk.eye_l as Transform3D).basis.z - (sk.eye_r as Transform3D).basis.z).normalized()
+	# J41: the eyes lead the head. FIX (Mac run_all 28 Nov, monkey seed 2003): measured in the world, the head's "turn" included
+	# her whole body turning with the camera (3.5 rad/s: half of a small shift in 0.05 s, before the neck had moved), and any
+	# head motion counted, whichever way. Now: the eyes have arrived when the saccade is over; the head's turn is the head on the
+	# neck (chest frame) toward where the gaze went. Planted fault "eyelag" (0.4 s saccades) must fail it.
+	var chi: Basis = (sk.spine_03 as Transform3D).basis.orthonormalized().inverse()
+	var h_c: Vector3 = chi * hf
+	var g_c: Vector3 = chi * ew
+	var sn: int = rig.head_dbg.get("sacc_n", 0)
+	if h.sacc_n >= 0 and sn > h.sacc_n and float(rig.head_dbg.get("sacc_amp", 0.0)) > HD_LEAD_MIN:
+		h.pending.append({"t0": t, "h0": h_c, "g0": g_c, "te": INF, "dir": Vector3.ZERO, "hp": []})
+	h.sacc_n = sn
+	var keep := []
+	for q in h.pending:
+		# the eyes have arrived when the rig's saccade is over (the drawn eye is its fixation, inside the eye limits J40 checks):
+		# from then on the eye-in-orbit only counter-rolls against the head (the VOR), which a speed test can't tell from a slow saccade
+		if q.te == INF and not bool(rig.head_dbg.get("sacc", false)):
+			q.te = t
+			q.dir = (g_c - (q.g0 as Vector3))
+		q.hp.append([t, h_c])
+		if t - q.t0 < 1.2: keep.append(q); continue
+		if q.te == INF or (q.dir as Vector3).length() < 1e-3: continue
+		var dn: Vector3 = (q.dir as Vector3).normalized()
+		var hmax := 0.0
+		for r in q.hp: hmax = maxf(hmax, ((r[1] as Vector3) - (q.h0 as Vector3)).dot(dn))
+		if hmax < 0.06: continue
+		var th := INF
+		for r in q.hp:
+			if ((r[1] as Vector3) - (q.h0 as Vector3)).dot(dn) >= 0.5 * hmax: th = r[0]; break
+		var te: float = q.te
+		h.leads += 1
+		if te <= th: h.lead_ok += 1
+		else: _fail("J41 lead", "the head made half its turn (%.2f s) before the eyes arrived (%.2f s)" % [th - q.t0, te - q.t0])
+	h.pending = keep
+	# J42 blinks
+	var clo2: float = rig.head_dbg.get("closure", 0.0)
+	if clo2 > 0.02 and h.b_on < 0.0:
+		h.b_on = t; h.b_dt = dt
+		var bl: Array = h.blinks
+		if bl.size() > 0 and t - float(bl[bl.size() - 1][0]) < HD_BLINK_GAP.x: _fail("J42 blink", "blink %.2f s after the last" % (t - float(bl[bl.size() - 1][0])))
+		if rig.head_dbg.get("blink_kind", "") == "shift": h.shift_blinks += 1
+		bl.append([t, 0.0])
+	elif h.b_on >= 0.0 and clo2 > 0.02: h.b_dt = maxf(h.b_dt, dt)
+	elif clo2 <= 0.02 and h.b_on >= 0.0:
+		var dur: float = t - h.b_on
+		h.blinks[h.blinks.size() - 1][1] = dur
+		var slack := maxf(0.0, maxf(h.b_dt, dt) - 1.0 / 30.0)     # measured to the rig's own steps (B40's hitches are long ones)
+		if dur < HD_BLINK_DUR.x - slack or dur > HD_BLINK_DUR.y + slack: _fail("J42 blink", "blink lasted %.0f ms" % (dur * 1000.0))
+		h.b_on = -1.0
+	var last_b: float = float(h.blinks[h.blinks.size() - 1][0]) if h.blinks.size() > 0 else 0.0
+	if t - last_b > HD_BLINK_GAP.y + 2.5 * (1.0 if h.blinks.size() == 0 else 0.0) + 0.1: _fail("J42 blink", "no blink for %.1f s" % (t - last_b))
+	# J43 jaw
+	var jw: Transform3D = sk.jaw
+	var jf: Vector3 = -jw.basis.z.normalized()
+	var jang := -atan2(jf.dot(hy), jf.dot(hf))
+	h.jaw_max = maxf(h.jaw_max, jang)
+	if jang < -0.005 or jang > rig.JAW_MAX + 0.005: _fail("J43 jaw", "jaw at %.3f rad (0..%.2f)" % [jang, rig.JAW_MAX])
+	if is_finite(h.jaw_prev) and absf(jang - h.jaw_prev) / maxf(dt, 1e-4) > HD_JAW_RATE: _fail("J43 jaw", "jaw turned %.2f rad/s" % (absf(jang - h.jaw_prev) / dt))
+	h.jaw_prev = jang
+	h.under_t = h.under_t + dt if rig.head_dbg.get("under", false) else 0.0
+	if h.under_t > 1.0 and jang > 0.01: _fail("J43 jaw", "mouth open %.3f rad under water" % jang)
+	# windows
+	var spec: Dictionary = cur.opts.get("head", {})
+	var jw_spec: Dictionary = spec.get("jaw", {})
+	for kk in jw_spec:
+		if _in_win(jw_spec[kk]): h.jaw_win[kk] = maxf(h.jaw_win.get(kk, 0.0), jang) if kk == "closed" else maxf(h.jaw_win.get(kk, 0.0), jang)
+	var verge: float = eyes.r.x - eyes.l.x     # eyes turned toward each other (right eye left, left eye right) is negative
+	for kk in ["verge", "far"]:
+		for w in spec.get(kk, []):
+			if _in_win(w):
+				var vv: Dictionary = h.verge
+				if kk == "verge": vv.near_min = minf(vv.get("near_min", 9.0), -verge)
+				else: vv.far_max = maxf(vv.get("far_max", 0.0), absf(verge))
+	if _in_win(spec.get("stare")):
+		var g = rig.brain_out.get("gazeGoalPos")
+		if g is Vector3:
+			var cyc: Vector3 = hd * ((rig.EYE_L + rig.EYE_R) * 0.5)
+			h.stare_dev = maxf(h.stare_dev, ew.angle_to(((g as Vector3) - cyc).normalized()))
+		if h.micro0 < 0: h.micro0 = rig.head_dbg.get("micro_n", 0); h.sacc0 = sn
+		h.micro1 = rig.head_dbg.get("micro_n", 0); h.stare_sacc = sn - int(h.get("sacc0", sn))
+
+func _head_end() -> String:
+	if not rec.has("hd"): return ""
+	var h: Dictionary = rec.hd
+	var spec: Dictionary = cur.opts.get("head", {})
+	var durs := []
+	for b in h.blinks:
+		if b[1] > 0.0: durs.append(b[1])
+	durs.sort()
+	var txt := "; head: %d blinks (%s ms), %d gaze shifts led by the eyes of %d, eyes up to %.0f %% of range, lid open min %.2f, jaw max %.3f rad" % [
+		h.blinks.size(), "%.0f..%.0f" % [durs[0] * 1000.0, durs[durs.size() - 1] * 1000.0] if durs.size() > 0 else "-", h.lead_ok, h.leads, h.eye_max * 100.0,
+		h.lid_min_open, h.jaw_max]
+	if spec.has("lead") and h.lead_ok < int(spec.lead): _fail("J41 lead", "only %d gaze shifts led by the eyes (want %d)" % [h.lead_ok, spec.lead])
+	if spec.has("shift_blinks"):
+		txt += ", %d blinks with gaze shifts" % h.shift_blinks
+		if h.shift_blinks < int(spec.shift_blinks): _fail("J42 blink", "%d blinks with gaze shifts (want %d)" % [h.shift_blinks, spec.shift_blinks])
+	if spec.has("blink_rate"):
+		var br_: Dictionary = spec.blink_rate
+		var rate := func(w: Array) -> float:
+			var nb := 0
+			for b in h.blinks:
+				if b[0] >= w[0] and b[0] < w[1]: nb += 1
+			return nb / (w[1] - w[0]) * 60.0
+		var rr: float = rate.call(br_.rest); var re: float = rate.call(br_.exert)
+		txt += ", blinks/min rest %.1f exertion %.1f" % [rr, re]
+		if re <= rr: _fail("J42 blink", "no faster blinking after effort (%.1f vs %.1f /min)" % [re, rr])
+	var jws: Dictionary = spec.get("jaw", {})
+	if jws.has("closed"):
+		txt += ", jaw closed-window max %.3f" % h.jaw_win.get("closed", 0.0)
+		if h.jaw_win.get("closed", 0.0) > 0.01: _fail("J43 jaw", "mouth open %.3f rad where it should be closed" % h.jaw_win.closed)
+	if jws.has("open"):
+		txt += ", jaw open-window max %.3f" % h.jaw_win.get("open", 0.0)
+		if h.jaw_win.get("open", 0.0) < HD_JAW_OPEN: _fail("J43 jaw", "mouth only %.3f rad open after effort (>= %.3f)" % [h.jaw_win.get("open", 0.0), HD_JAW_OPEN])
+	if spec.has("verge"):
+		var nm: float = h.verge.get("near_min", 0.0); var fm: float = h.verge.get("far_max", 0.0)
+		txt += ", vergence near min %.3f far max %.3f rad" % [nm, fm]
+		if nm < 0.10 or fm > 0.03: _fail("J40 eyes", "vergence near %.3f (>= 0.10) far %.3f (<= 0.03) rad" % [nm, fm])
+	if spec.has("stare"):
+		var mn: int = h.micro1 - h.micro0
+		txt += ", stare: %d micro-saccades, %d saccades, off the target max %.3f rad" % [mn, h.stare_sacc, h.stare_dev]
+		if mn < 12 or h.stare_dev > 0.015 or h.stare_sacc > 3: _fail("J40 eyes", "stare: %d micro-saccades (>= 12), %d saccades (<= 3), %.3f rad off (<= 0.015)" % [mn, h.stare_sacc, h.stare_dev])
+	return txt
+# ---------------------------------------------------------------- head upgrade END
+# ---------------------------------------------------------------- rest and ride (B48-B55: stool, bench, bunk, dolphin, manta, turtle, whale shark, humpback)
+## Each case is a sequence of steps [phase, delay, action]: wait until the act is in 'phase' ("" = any, "free" = no
+## activity) for 'delay' seconds, then do 'action' (sit: request the rest, stand / rise / release, ride: latch onto the
+## creature, walk: walk off ahead, look: turn the camera while held). The camera follows her (no snaps when she is let go).
+func _act_case(name: String, kind: String, p: Dictionary, dur: float, steps: Array, opts := {}) -> void:
+	var o := opts.duplicate()
+	o.act = true
+	o.steps = steps
+	_case(name, kind, p, dur, _act_input(steps, o), o)
+
+func _act_input(steps: Array, o: Dictionary) -> Callable:
+	var st := {"i": 0, "since": -1.0, "walk": false, "look": 0.0, "look_t": -1.0}
+	return func(tt):
+		var a = body.motor.act
+		var sw = body.motor.swimmer
+		while st.i < steps.size():
+			var stp: Array = steps[st.i]
+			var ph: String = stp[0]
+			var ok: bool = ph == "" or (ph == "free" and not a.active()) or (a.active() and a.phase == ph)
+			if not ok:
+				st.since = -1.0
+				break
+			if st.since < 0.0: st.since = tt
+			if tt - st.since < float(stp[1]): break
+			var act: String = stp[2]
+			var done := true
+			match act:
+				"sit": done = body.motor.request_rest(_rest_spec(o.rest)) or tt - st.since > float(stp[1]) + 1.0
+				"stand": a.request_stand()
+				"rise": a.request_rise()
+				"release": a.release()
+				"walk": st.walk = true
+				"stop": st.walk = false
+				"look": st.look_t = tt
+				"ride":
+					done = body.motor.request_ride(kit.rider)
+					if not done and (o.get("refuse", false) or tt - st.since > float(stp[1]) + 1.2): done = true     # one try when it must refuse; else gave up (J17 judges)
+					if done and not a.active(): rec.refused = a.refused
+			if not done: break
+			if act == "sit" and not a.active(): rec.refused = a.refused
+			st.i += 1
+			st.since = -1.0
+		var yaw: float = sw.target_yaw
+		var pitch: float = sw.target_pitch
+		if a.active() and a.holding() and a.kind == "rest" and st.look_t >= 0.0:
+			var lt: float = tt - st.look_t
+			yaw = a.seat_yaw + 1.3 * sin(lt * 0.9)
+			pitch = 0.35 * sin(lt * 0.6)
+		var k = _pk(Vector2(0, 0.8) if st.walk else Vector2.ZERO, yaw, pitch)
+		return k
+
+func _rest_spec(which: String) -> Dictionary:
+	var m: Dictionary = kit.markers
+	match which:
+		"stool": return {"kind": "stool", "seat": m.seat, "extent": Vector2(0.2, 0.2)}
+		"bunk": return {"kind": "bunk", "seat": m.sit, "lie": m.lie, "pillow": m.pillow, "extent": Vector2(1.15, 1.15)}
+	# bench seats: the bench runs x -0.8..0.8; her right (marker +X) is world -X
+	var x: float = (m[which] as Transform3D).origin.x
+	return {"kind": "bench", "seat": m[which], "extent": Vector2(0.8 - x, 0.8 + x)}
+
+## Where she waits to latch, in the creature's frame where it will be at the request time: 0.75 of the reach from
+## the grab station she comes at (front: the foremost station, from ahead and above; behind: the rearmost, from
+## behind and above; side: the middle one, from its right flank), raised until her hanging body clears the creature.
+## "far": straight ahead, out of reach. The request comes early (0.15 s) so the creature does not swim through her.
+func _ride_place() -> void:
+	var r: Dictionary = cur.opts.ride
+	var rd = kit.rider
+	var f: Dictionary = rd.frame_at(float(r.get("t_req", 0.15)) + 2.0 / tick)
+	var xf: Transform3D = f.xform
+	var L: float = rd.LENGTH
+	var fr: String = r.get("from", "side")
+	var off := Vector3(0, 0.5, -0.5 * L - 7.0)
+	if fr != "far":
+		var sl: Dictionary = rd.prof.slots
+		var pick := ""
+		for k in sl:
+			var u: float = sl[k].body[0]
+			if pick == "": pick = k
+			var up: float = sl[pick].body[0]
+			match fr:
+				"front": if u < up: pick = k
+				"behind": if u > up: pick = k
+				"side": if absf(u - 0.5) < absf(up - 0.5): pick = k
+		var bd: Array = sl[pick].body
+		var bp := Vector3(bd[1] * L, bd[2] * L, (bd[0] - 0.5) * L)
+		var dir: Vector3 = {"front": Vector3(0, 0.55, -0.83), "behind": Vector3(0, 0.55, 0.83), "side": Vector3(0.94, 0.35, 0)}[fr]
+		if fr == "side" and bp.x < -0.01: dir.x = -dir.x
+		var reach: float = {"manta": 3.6, "turtle": 2.65, "dolphin": 3.25}.get(String(rd.species), 4.0)
+		off = bp + dir * (0.75 * reach)
+		# clear of the body (sections and wings at rest): the eye 1.3 m above anything under it
+		var half: float = 0.5 * L
+		var top := 0.0
+		for i in 9:
+			var zz: float = off.z + (i - 4) * 0.15
+			if absf(zz) < half + 0.3:
+				top = maxf(top, rd.RADIUS * (0.45 if String(rd.prof.mode) == "flap" else 1.0) * 1.2)
+		if String(rd.prof.mode) == "flap" and absf(off.x) < float(rd.prof.span) * 0.5 * rd.scale_k + 0.3: top = maxf(top, 0.25 * L)
+		var over_wing: bool = String(rd.prof.mode) == "flap" and absf(off.x) < float(rd.prof.span) * 0.5 * rd.scale_k + 0.3
+		if fr != "side" or absf(off.x) < rd.RADIUS * 1.6 + 0.4 or over_wing: off.y = maxf(off.y, top + 1.3)
+	cur.p.start = xf * off - Vector3(0, 0.42, 0)     # the body origin (eye - 0.42 swimming)
+
+func _define_act_cases() -> void:
+	var stool := {"start": Vector3(0, 0.05, 2)}
+	var sit_stand := [["", 0.3, "sit"], ["seated", 2.0, "look"], ["seated", 3.0, "stand"], ["free", 0.3, "walk"]]
+	_act_case("B48a stool: walk up, turn, sit, stand, walk off", "stool", stool, 16.0, sit_stand, {"rest": "stool", "expect": ["sit", "seated", "stand", "handoff", "free"]})
+	_act_case("B48b stool: sit and stand three times", "stool", stool, 30.0, [["", 0.3, "sit"], ["seated", 1.0, "stand"], ["free", 0.6, "sit"],
+		["seated", 1.0, "stand"], ["free", 0.6, "sit"], ["seated", 1.0, "stand"]], {"rest": "stool", "expect": ["seated", "handoff", "free"], "count": {"sit": 3}})
+	_act_case("B48c stool: bumped while seated", "stool", stool, 16.0, [["", 0.3, "sit"], ["seated", 6.0, "stand"]], {"rest": "stool", "hits": 0.6, "expect": ["seated", "free"]})
+	_act_case("B48d stool: sit, then walk off at once", "stool", stool, 12.0, [["", 0.3, "sit"], ["seated", 0.0, "stand"], ["free", 0.0, "walk"]], {"rest": "stool", "expect": ["seated", "free"]})
+	_act_case("B48e stool: from behind", "stool", {"start": Vector3(0.3, 0.05, -3.5)}, 18.0, sit_stand, {"rest": "stool", "expect": ["seated", "free"]})
+	_act_case("B48f stool: from the side", "stool", {"start": Vector3(2.5, 0.05, -1.5)}, 18.0, sit_stand, {"rest": "stool", "expect": ["seated", "free"]})
+	var bench := {"start": Vector3(0, 0.05, 2)}
+	var i := 0
+	for sn in ["seat_l", "seat_c", "seat_r"]:
+		_act_case("B49%s bench %s: sit, look round, stand, walk off" % ["abc"[i], sn.substr(5)], "bench", bench, 16.0, sit_stand, {"rest": sn, "expect": ["seated", "free"]})
+		i += 1
+	_act_case("B49d bench from behind, right seat", "bench", {"start": Vector3(0.4, 0.05, -4.0)}, 20.0, sit_stand, {"rest": "seat_r", "expect": ["seated", "free"]})
+	var bunk_seq := [["", 0.3, "sit"], ["lying", 1.5, "look"], ["lying", 5.0, "stand"], ["free", 0.3, "walk"]]
+	_act_case("B50a bunk: sit on the edge, lie down, roll the head, get up, walk off", "bunk", {"start": Vector3(0, 0.05, 1)}, 22.0, bunk_seq,
+		{"rest": "bunk", "expect": ["sit", "seated", "lie", "lying", "rise", "stand", "free"]})
+	_act_case("B50b bunk under a low upper bunk (0.68 m clear)", "bunk", {"start": Vector3(0, 0.05, 1), "clear": 0.68}, 22.0, bunk_seq,
+		{"rest": "bunk", "expect": ["seated", "lying", "free"]})
+	_act_case("B50c bunk: bumped while lying", "bunk", {"start": Vector3(0, 0.05, 1)}, 18.0, [["", 0.3, "sit"], ["lying", 5.0, "stand"]],
+		{"rest": "bunk", "hits": 0.7, "expect": ["lying", "free"]})
+	# riding: the creature stand-ins on their loops (blockout/blockout_rider.gd)
+	var sp_num := {"dolphin": 51, "manta": 52, "turtle": 53, "whale_shark": 54, "humpback": 55}
+	for sp in ["dolphin", "manta", "turtle", "whale_shark", "humpback"]:
+		var n := 0
+		for fr in ["front", "side", "behind"]:
+			_act_case("B%d%s ride %s: latch from the %s, ride, let go" % [sp_num[sp], "abc"[n], sp, fr], "ride", {"species": sp, "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 12.0,
+				[["", 0.15, "ride"], ["ride", 6.0, "release"]], {"ride": {"from": fr}, "expect": ["latch", "ride", "release", "free"]})
+			n += 1
+	_act_case("B51d ride dolphin round the whole loop (dive, turn, climb, turn)", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 32.0,
+		[["", 0.15, "ride"], ["ride", 27.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "release", "free"]})
+	_act_case("B51e ride dolphin: let go at full speed in the dive", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 9.0,
+		[["", 0.15, "ride"], ["ride", 1.8, "release"]], {"ride": {"from": "behind"}, "expect": ["ride", "release", "free"]})
+	_act_case("B51f ride dolphin: latch in the middle of a turn", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 13.5,
+		[["", 8.0, "ride"], ["ride", 2.5, "release"]], {"ride": {"from": "side", "t_req": 8.0}, "expect": ["ride", "free"]})
+	_act_case("B52d ride manta: latch in a banked turn", "ride", {"species": "manta", "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 26.0,
+		[["", 19.0, "ride"], ["ride", 3.5, "release"]], {"ride": {"from": "side", "t_req": 19.0}, "expect": ["ride", "free"]})
+	_act_case("B51g dolphin at 0.35 scale (0.9 m): refused, swims on", "ride", {"species": "dolphin", "scale": 0.35, "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 5.0,
+		[["", 0.15, "ride"]], {"ride": {"from": "side"}, "refuse": true})
+	_act_case("B53d turtle at 0.5 scale (0.55 m): refused", "ride", {"species": "turtle", "scale": 0.5, "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 5.0,
+		[["", 0.15, "ride"]], {"ride": {"from": "side"}, "refuse": true})
+	_act_case("B53e turtle at 2.5 scale: grips too wide, refused", "ride", {"species": "turtle", "scale": 2.5, "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 5.0,
+		[["", 0.15, "ride"]], {"ride": {"from": "side"}, "refuse": true})
+	_act_case("B53f turtle at 2.0 scale: rides", "ride", {"species": "turtle", "scale": 2.0, "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 11.0,
+		[["", 0.15, "ride"], ["ride", 5.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "free"]})
+	_act_case("B54d whale shark at 2.0 scale (20 m): rides", "ride", {"species": "whale_shark", "scale": 2.0, "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 11.0,
+		[["", 0.15, "ride"], ["ride", 5.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "free"]})
+	_act_case("B52e manta at 2.0 scale: held on its broad back, rides", "ride", {"species": "manta", "scale": 2.0, "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 11.0,
+		[["", 0.15, "ride"], ["ride", 5.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "free"]})
+	_act_case("B51h dolphin at 1.6 scale: rides", "ride", {"species": "dolphin", "scale": 1.6, "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 11.0,
+		[["", 0.15, "ride"], ["ride", 5.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "free"]})
+	_act_case("B51i dolphin out of reach: refused, swims on", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": Motor.Mode.SWIM}, 4.0,
+		[["", 0.15, "ride"]], {"ride": {"from": "far"}, "refuse": true})
+
+const HAND_GRIP := 0.02        # m: the project's hand-contact ceiling
+const REST_FOOT_DRIFT := 0.01
+
+func _check_act(p: Dictionary, _dt: float) -> void:
+	var a = body.motor.act
+	if not rec.has("act"): rec.act = {"phases": [], "grip": 0.0, "cre_pen": {}, "foot": {}, "cre_worst": 0.0, "drift": 0.0, "sits": 0}
+	var ra: Dictionary = rec.act
+	var ph: String = a.phase if a.active() else "free"
+	if ra.phases.is_empty() or ra.phases[-1] != ph:
+		ra.phases.append(ph)
+		if ph == "sit": ra.sits += 1
+	# J14 grip
+	if a.active() and a.kind == "ride" and a.phase == "ride":
+		for side in ["L", "R"]:
+			var nm: String = a._mk(a.slot, "hand_l" if side == "L" else "hand_r")
+			var g: Vector3 = a.rider.marker(nm).origin
+			var palm: Vector3 = (p["hand" + side + "Mat"] as Transform3D) * Vector3(0, 0.040, 0)
+			var e := palm.distance_to(g)
+			ra.grip = maxf(ra.grip, e)
+			if e > HAND_GRIP: _fail("J14", "palm%s %.0f mm off its grip" % [side, e * 1000.0])
+	# J15 creature: spheres against the stand-in's real meshes
+	if kit.get("rider") != null:
+		var samples := [["head", p.headMat * Vector3(0, 0.10, 0), 0.095], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
+		for side in ["L", "R"]:
+			var arm2: Dictionary = p["arm" + side]
+			var lg2: Dictionary = p["leg" + side].ik
+			samples.append(["uparm" + side, arm2.root.lerp(arm2.mid, 0.6), 0.032])
+			samples.append(["forearm" + side, arm2.mid.lerp(arm2.eff, 0.5), 0.025])
+			samples.append(["hand" + side, (p["hand" + side + "Mat"] as Transform3D) * Vector3(0, 0.05, 0), 0.03])
+			samples.append(["thigh" + side, lg2.root.lerp(lg2.mid, 0.5), 0.048])
+			samples.append(["knee" + side, lg2.mid, 0.038])
+			samples.append(["shin" + side, lg2.mid.lerp(lg2.eff, 0.5), 0.034])
+			samples.append(["foot" + side, (p["leg" + side].finMat as Transform3D) * Vector3(0, 0.08, -0.02), 0.03])
+		var shapes := _creature_shapes(kit.rider)
+		for smp in samples:
+			var key: String = smp[0]
+			var grip_part: bool = key.begins_with("hand") or key.begins_with("forearm")
+			var depth := _creature_depth(shapes, smp[1], smp[2] - PEN_MARGIN, grip_part)
+			ra.cre_worst = maxf(ra.cre_worst, depth)
+			if depth > 0.0:
+				ra.cre_pen[key] = ra.cre_pen.get(key, 0) + 1
+				if ra.cre_pen[key] == PEN_RUN: _fail("J15", "%s inside the creature (%.0f mm)" % [key, depth * 1000.0])
+			else:
+				ra.cre_pen[key] = 0
+	# J16 resting feet
+	if a.active() and a.phase in ["seated", "lying"]:
+		for side in ["L", "R"]:
+			var ank: Vector3 = p["leg" + side].ik.eff
+			var k2: String = a.phase + side
+			if not ra.foot.has(k2): ra.foot[k2] = ank
+			var d: float = ank.distance_to(ra.foot[k2])
+			ra.drift = maxf(ra.drift, d)
+			if d > REST_FOOT_DRIFT: _fail("J16", "%s foot%s drifted %.0f mm" % [a.phase, side, d * 1000.0])
+	else:
+		ra.foot = {}
+
+## The creature stand-in's visible solids: [kind, inverse transform, transform, size] for its ellipsoids and boxes
+func _creature_shapes(rd) -> Array:
+	var out := []
+	var stack: Array = [rd]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children(): stack.append(c)
+		if n is MeshInstance3D and n.visible:
+			var gt: Transform3D = (n as MeshInstance3D).global_transform
+			if n.mesh is SphereMesh: out.append(["ell", gt.affine_inverse(), gt, (n.mesh as SphereMesh).radius])
+			elif n.mesh is BoxMesh: out.append(["box", gt.affine_inverse(), gt, (n.mesh as BoxMesh).size])
+			elif n.mesh is CapsuleMesh: out.append(["cap", gt.affine_inverse(), gt, Vector2((n.mesh as CapsuleMesh).radius, (n.mesh as CapsuleMesh).height)])
+	return out
+
+## How deep a sphere (c, r) reaches into the stand-in (> 0 overlaps). Boxes are fins / wings / pads: skipped for
+## the parts that hold them.
+func _creature_depth(shapes: Array, c: Vector3, r: float, grip_part: bool) -> float:
+	var best := -INF
+	for sh in shapes:
+		var q: Vector3 = (sh[1] as Transform3D) * c
+		var gt: Transform3D = sh[2]
+		match sh[0]:
+			"ell":
+				var rad: float = sh[3]
+				var L := q.length()
+				var dir := q / L if L > 1e-6 else Vector3.UP
+				var R: float = (gt.basis * (dir * rad)).length()       # the ellipsoid's radius toward the point (world)
+				var dw: float = (gt.basis * q).length()                # the point's distance from the centre (world)
+				best = maxf(best, R + r - dw)
+			"box":
+				if grip_part: continue
+				var hs: Vector3 = sh[3] * 0.5
+				var dq := q.abs() - hs
+				var outside := Vector3(maxf(dq.x, 0), maxf(dq.y, 0), maxf(dq.z, 0)).length()
+				var inside := minf(maxf(dq.x, maxf(dq.y, dq.z)), 0.0)
+				best = maxf(best, r - (outside + inside))
+			"cap":
+				var rr: float = sh[3].x
+				var hh: float = maxf(0.0, sh[3].y * 0.5 - rr)
+				var cc := Vector3(0, clampf(q.y, -hh, hh), 0)
+				best = maxf(best, rr + r - (q - cc).length())
+	return best
+
+func _act_end() -> String:
+	var ra: Dictionary = rec.get("act", {"phases": [], "grip": 0.0, "cre_worst": 0.0, "drift": 0.0, "sits": 0})
+	if cur.opts.get("refuse", false):
+		if ra.phases.has("latch") or ra.phases.has("sit"): _fail("J17", "should have been refused, went %s" % ",".join(ra.phases))
+		elif rec.get("refused", "") == "": _fail("J17", "no refusal recorded")
+	else:
+		var want: Array = cur.opts.get("expect", [])
+		var at := 0
+		for ph in ra.phases:
+			if at < want.size() and ph == want[at]: at += 1
+		if at < want.size(): _fail("J17", "never reached '%s' (went %s)" % [want[at], ",".join(ra.phases)])
+		var cnt: Dictionary = cur.opts.get("count", {})
+		if cnt.has("sit") and ra.sits < cnt.sit: _fail("J17", "sat %d times, wanted %d" % [ra.sits, cnt.sit])
+	return ", grip %.0f mm, creature %.0f mm, rest foot drift %.0f mm%s, phases %s" % [maxf(0.0, ra.grip) * 1000.0, maxf(0.0, ra.cre_worst) * 1000.0,
+		ra.drift * 1000.0, (", refused: " + rec.refused) if rec.get("refused", "") != "" else "", ",".join(ra.phases)]
+
+var _trf: FileAccess
+func _trace_arm(p: Dictionary) -> void:
+	if _trf == null: _trf = FileAccess.open(OS.get_environment("BS_TRACE"), FileAccess.WRITE)
+	var sk: Dictionary = p.skel
+	var ch: Basis = (sk.spine_03 as Transform3D).basis.orthonormalized()
+	var line := "%.4f" % t
+	for sd in ["l", "r"]:
+		var E: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var H: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+		var S_: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var f := ch.inverse() * (H - E).normalized()
+		line += " %.4f %.4f %.4f %.2f" % [f.x, f.y, f.z, _flex(S_, E, H)]
+	_trf.store_line(line)
+	_trf.flush()
+
+# ---------------------------------------------------------------- limb reflexes BEGIN (J50-J56, cases B90-B98)
+## core/m04_body/limb_reflex.gd under character_brain.gd reflex_gate (see body_rig "limb reflexes").
+##  J50 contact    while a hand reflex says its palm is on a surface, the palm's centre on the drawn skeleton (hand frame
+##                 (0, 0.045, -0.016), the skin) is within RF_CONTACT (2 cm) of the surface; whenever a hand reflex has
+##                 any weight, no point of the palm or fingers, nor the wrist or elbow, is inside rock
+##  J51 weights    every reflex weight stays in 0..1 and changes no faster than its cap (hands RF_W_RATE, toe / stumble
+##                 RF_FOOT_RATE, the swim fold RF_FOLD_RATE per second): no step, ever; and passes J11 (no shake)
+##  J52 suppressed while the brain holds the reflexes back (seated, lying, riding, an interact focus, the light button,
+##                 the stroke), no hand weight grows, and after RF_SUP_GRACE it is under 0.01; cases "reflex_off": every
+##                 hand weight under 0.01 the whole case
+##  J53 jitter     the drawn hand (position and palm direction) passes J11 while a reflex moves it
+##  J54 outcome    each expected reflex [side, kind, by t] reaches weight 0.5 by then (onsets and contact points are
+##                 written to --out so tests/compare_reflex.py can hold 20 Hz to 120 Hz; a peak is where the hand went:
+##                 a palm where it first lands, in the world and against her shoulder, a balance / catch / stumble hand
+##                 against her shoulder RF_POSE_AT after its onset)
+##  J55 toes       ("toes" cases) walking, no point of either sole plate or the toe's tip is more than RF_TOE_SINK (5 mm)
+##                 inside rock 2 ticks running (a lip's face as much as the ground)
+##  J56 rates      (tests/compare_reflex.py on the --out files) at 20 and 120 Hz the same reflexes, starting within 0.15 s,
+##                 landing within 3 cm
+## Planted faults: --fault reflexpop (weights skip their spring: J51), --fault palm (the palm aimed 3 cm into the surface:
+## J50), --fault leak (the brain's suppression ignored: J52).
+const RF_CONTACT := 0.02
+const RF_POSE_AT := 0.25     # s after a balance / catch / stumble onset its hand's place is taken (J56)
+const RF_W_RATE := 5.3
+const RF_FOOT_RATE := 12.5
+const RF_FOLD_RATE := 40.0
+const RF_SUP_GRACE := 0.6
+const RF_TOE_SINK := 0.005
+const RF_PALM := Vector3(0, 0.045, -0.016)
+const RF_HAND_PTS := [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
+	Vector3(0, 0.0, -0.010), Vector3(0, 0.04, 0.008)]
+
+func _rf_cases() -> void:
+	var swim := Motor.Mode.SWIM
+	_case("B90 reflex: swim slowly along a rock wall, hover by it, swim on", "swim_wall", {"start": Vector3(0.58, -8, 6), "mode": swim}, 14.0,
+		func(tt): return _pk(Vector2(0, 0.35) if (tt < 5.0 or tt >= 9.0) else Vector2.ZERO), {"reflex": {"expect": [["R", "swim_touch", 7.0]]}, "film_dir": Vector3(-0.45, 0.9, 0.9), "film_world": true})
+	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 12.0,
+		func(tt):
+			var k = _pk(Vector2(0, 0.3) if (tt >= 4.0 and tt < 8.0) else Vector2.ZERO, 0.0, -0.3)
+			k.descend = tt < 4.0; k.descend_amount = 0.5
+			return k, {"reflex": {"expect": [["any", "swim_touch", 9.0]]}})
+	_case("B92 reflex: walk up to a wall and stop, turn along it", "wall", {"start": Vector3(-1.2, 0.05, 0)}, 12.0,
+		func(tt): return _pk(Vector2(0, 0.5) if tt < 2.75 else Vector2.ZERO, -PI * 0.5 + (clampf((tt - 6.5) * 0.8, 0.0, 0.9) if tt > 6.5 else 0.0)),
+		{"reflex": {"expect": [["L", "wall_touch", 5.0], ["R", "wall_touch", 8.5]]}, "film_dir": Vector3(-0.35, -1.0, 0.15)})
+	_case("B93 reflex: duck under a low ceiling, stop under it, walk on", "overhang", {"h": 1.50, "start": Vector3(0, 0.05, 4.5)}, 12.0,
+		func(tt): return _pk(Vector2(0, 0.5) if (tt < 3.6 or tt >= 8.0) else Vector2.ZERO), {"reflex": {"expect": [["any", "ceiling_brace", 7.0]]}, "film_dir": Vector3(0.6, -0.8, 0.04)})
+	_case("B94 reflex: walk off a 1.3 m ledge, hard landing", "drop", {"h": 1.3, "start": Vector3(0, 1.35, -0.6)}, 6.0,
+		func(tt): return _pk(Vector2(0, 0.7) if tt < 2.5 else Vector2.ZERO), {"reflex": {"expect": [["both", "balance", 3.5], ["both", "catch", 4.0]]}, "toes": true, "film_dir": Vector3(0.62, 0.78, 0.12)})
+	_case("B95 reflex: walk over a 6 cm lip", "lip", {"h": 0.06, "start": Vector3(0, 0.05, 0.8)}, 6.0,
+		func(_tt): return _pk(Vector2(0, 0.8)), {"reflex": {"expect": [["any", "toe_clear", 4.0]]}, "toes": true})
+	# (the toe clearance lifts the swing foot over the lip, so a real catch is rare by design: the catch is put in as
+	# the trailing foot crosses the lip, and the arms and the swing feet must answer it as smoothly at every rate)
+	_case("B98 reflex: stumble on a lip (a toe catch put in mid-step)", "lip", {"h": 0.06, "start": Vector3(0, 0.05, 0.8)}, 6.0,
+		func(_tt): return _pk(Vector2(0, 0.8)), {"reflex": {"trip": 2.6, "expect": [["both", "stumble", 3.2]]}, "toes": true})
+	if OS.has_environment("RF_LIPS"):
+		for hh in [0.07, 0.12, 0.18]:
+			for run in [false, true]:
+				_case("B99 lip %d cm %s" % [int(hh * 100), "run" if run else "walk"], "lip", {"h": hh, "start": Vector3(0, 0.05, 1.6 if run else 0.8)}, 5.0,
+					func(_tt): var k = _pk(Vector2(0, 1.0 if run else 0.8)); k.thrust = 1.0 if run else 0.0; return k, {"toes": true, "reflex": {}})
+	_act_case("B96 reflex: riding a dolphin, reflexes off", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": swim}, 12.0,
+		[["", 0.15, "ride"], ["ride", 6.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "release", "free"], "reflex": {"off_act": true}})
+	_act_case("B97 reflex: seated and lying under a low upper bunk, reflexes off", "bunk", {"start": Vector3(0, 0.05, 1), "clear": 0.68}, 16.0,
+		[["", 0.3, "sit"], ["lying", 3.0, "stand"]], {"rest": "bunk", "expect": ["seated", "lying", "free"], "reflex": {"off_act": true}})
+
+func _rf_check(p: Dictionary, dt: float) -> void:
+	var o: Dictionary = rig.reflex_out
+	if o.is_empty() or dt <= 0.0: return
+	var spec: Dictionary = cur.opts.get("reflex", {})
+	if not rec.has("rf"):
+		rec.rf = {"onset": {}, "peak": {}, "peak_rel": {}, "prev": {}, "sup_t": 0.0, "d_max": 0.0, "touch_ticks": 0, "pen_run": {}, "toe_run": {}, "max_w": 0.0}
+	var rf: Dictionary = rec.rf
+	if spec.has("trip") and t >= float(spec.trip) and not rf.has("tripped") and rig.reflex != null:
+		rig.reflex.stumble(1.0)
+		rf.tripped = true
+	var sk: Dictionary = p.get("skel", {})
+	var any_w := 0.0
+	for k in ["L", "R"]:
+		var h: Dictionary = o[k]
+		var w: float = h.w
+		any_w = maxf(any_w, w)
+		var sd: String = k.to_lower()
+		if sk.is_empty(): continue
+		var hx: Transform3D = sk["hand_" + sd]
+		# J50: on the surface while touching, never inside it
+		if h.contact:
+			var pc: Vector3 = hx * RF_PALM
+			var hit: Dictionary = wq.nearest_surface(pc, 0.08)
+			var d: float = hit.dist if not hit.is_empty() else INF
+			if wq.point_solid(pc): d = 0.0
+			rf.d_max = maxf(rf.d_max, d); rf.touch_ticks += 1
+			if d > RF_CONTACT: _fail("J50 contact", "%s palm %.0f mm off the surface it touches (%s)" % [k, d * 1000.0, h.kind])
+		if w > 0.01:
+			var inside := ""
+			for q in RF_HAND_PTS:
+				if wq.point_solid(hx * q): inside = "palm/fingers"; break
+			if inside == "" and wq.point_solid((sk["lowerarm_" + sd] as Transform3D).origin): inside = "elbow"
+			rf.pen_run[k] = (int(rf.pen_run.get(k, 0)) + 1) if inside != "" else 0
+			if rf.pen_run[k] >= 2: _fail("J50 inside", "%s %s inside rock (%s, w %.2f)" % [k, inside, h.kind, w])
+			# J53: the drawn hand while a reflex moves it
+			_jitter(prev.jit, "reflex hand" + k, hx.origin, JIT_AMP)
+			_jitter(prev.jit, "reflex palm" + k, hx.basis.z.normalized(), JIT_AMP_DIR)
+		# J54: onsets and where the hand went
+		if w > 0.5 and h.kind != "":
+			var key: String = h.kind + "_" + k
+			if not rf.onset.has(key): rf.onset[key] = t
+			# (where the hand went: a palm where it first lands, in the world and against her shoulder; a pose hand
+			# against her shoulder RF_POSE_AT after its onset)
+			var shp: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+			if h.contact and not rf.peak.has(key):
+				rf.peak[key] = hx * RF_PALM
+				rf.peak_rel[key] = hx * RF_PALM - shp
+			elif not h.contact and h.kind in ["balance", "catch", "stumble"] and not rf.peak.has(key) and t >= rf.onset[key] + RF_POSE_AT:
+				rf.peak[key] = hx.origin - shp
+				rf.peak_rel[key] = hx.origin - shp
+		if OS.has_environment("BS_REFLEX") and (w > 0.001 or h.phase != "idle"):
+			print("    rf t=%.2f %s %s %s w=%.3f c=%s sup=%s lead=%s" % [t, k, h.kind, h.phase, w, h.contact, o.suppressed, o.lead])
+	rf.max_w = maxf(rf.max_w, any_w)
+	for k in ["footL", "footR"]:
+		var f: Dictionary = o[k]
+		if f.w > 0.5 and f.kind != "":
+			var key2: String = f.kind + "_" + k
+			if not rf.onset.has(key2): rf.onset[key2] = t
+	# J51: weights bounded and smooth
+	for k in ["L", "R", "footL", "footR"]:
+		var w2: float = o[k].w
+		var kind: String = o[k].kind
+		if w2 < -1e-6 or w2 > 1.0 + 1e-6: _fail("J51", "%s reflex weight %.3f outside 0..1" % [k, w2])
+		if rf.prev.has(k):
+			var rate: float = absf(w2 - float(rf.prev[k])) / dt
+			var cap := RF_W_RATE if k.length() == 1 else (RF_FOLD_RATE if (kind == "fin_clear" or rf.prev.get(k + "_kind", "") == "fin_clear") else RF_FOOT_RATE)
+			rf["rate_" + k] = maxf(float(rf.get("rate_" + k, 0.0)), rate)
+			if rate > cap: _fail("J51", "%s reflex weight stepped %.2f /s (cap %.1f, %s)" % [k, rate, cap, kind])
+		_jitter(prev.jit, "reflex weight " + k, Vector3(w2, 0, 0), 0.002)
+		rf.prev[k] = w2; rf.prev[k + "_kind"] = kind
+	# J52: held back by the brain
+	var sup: String = o.suppressed
+	if sup != "":
+		rf.sup_t += dt
+		for k in ["L", "R"]:
+			var w3: float = o[k].w
+			if rf.prev.has("s" + k) and w3 > float(rf.prev["s" + k]) + 1e-6: _fail("J52", "%s reflex grew while held back (%s)" % [k, sup])
+			if rf.sup_t > RF_SUP_GRACE and w3 > 0.01: _fail("J52", "%s reflex weight %.2f %.1f s into '%s'" % [k, w3, rf.sup_t, sup])
+	else:
+		rf.sup_t = 0.0
+	for k in ["L", "R"]: rf.prev["s" + k] = o[k].w
+	if spec.get("off_act", false) and body.motor.act.active() and any_w > 0.01:
+		_fail("J52", "a reflex moved a hand (w %.2f) while %s" % [any_w, body.motor.act.kind])
+	# J55: toes over lips and edges
+	if cur.opts.get("toes", false) and p.mode.begins_with("shore"):
+		for side in ["L", "R"]:
+			var fin: Transform3D = p["leg" + side].finMat
+			var pts := _sole_points_full(fin)
+			if p["leg" + side].has("toeMat"):
+				var tm: Transform3D = p["leg" + side].toeMat
+				pts[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); pts[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); pts[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
+				pts.append(tm * Vector3(0, SOLE_TOE - 0.11 + 0.008, 0.012))     # the toe's tip, at its front
+			var bad := false
+			for q in pts:
+				if wq.point_solid(q + Vector3.UP * RF_TOE_SINK):     # (a toe lying on the ground is 1 mm in it: deeper than RF_TOE_SINK counts)
+					bad = true
+					break
+			rf.toe_run[side] = (int(rf.toe_run.get(side, 0)) + 1) if bad else 0
+			if rf.toe_run[side] >= 2: _fail("J55", "foot%s sole or toe inside rock" % side)
+
+func _rf_end() -> String:
+	if not rec.has("rf"):
+		if cur.opts.has("reflex") and not cur.opts.reflex.get("off_act", false): _fail("J54", "no reflex output")
+		return ""
+	var rf: Dictionary = rec.rf
+	var spec: Dictionary = cur.opts.get("reflex", {})
+	for e in spec.get("expect", []):
+		var side: String = e[0]; var kind: String = e[1]; var by: float = e[2]
+		var tl: float = rf.onset.get(kind + "_L", INF); var tr: float = rf.onset.get(kind + "_R", INF)
+		var tf: float = minf(rf.onset.get(kind + "_footL", INF), rf.onset.get(kind + "_footR", INF))
+		var got: float
+		match side:
+			"L": got = tl
+			"R": got = tr
+			"both": got = maxf(tl, tr)
+			_: got = minf(minf(tl, tr), tf)
+		if got > by: _fail("J54", "no %s (%s) by t=%.1f" % [kind, side, by])
+	var on := []
+	for k in rf.onset: on.append("%s %.2f s" % [k, rf.onset[k]])
+	rec.reflex = {"onset": rf.onset, "peak": {}, "peak_rel": {}}
+	for k in rf.peak: rec.reflex.peak[k] = [rf.peak[k].x, rf.peak[k].y, rf.peak[k].z]
+	for k in rf.peak_rel: rec.reflex.peak_rel[k] = [rf.peak_rel[k].x, rf.peak_rel[k].y, rf.peak_rel[k].z]
+	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f" % [
+		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w]
+# ---------------------------------------------------------------- limb reflexes END

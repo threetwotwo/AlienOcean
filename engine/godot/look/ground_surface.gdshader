@@ -1,26 +1,36 @@
-// Ground surface 0.2.0 (engine thread): the shared world material M_Ground_Blend (WorldSurface.ush GroundBlend, Textures thread,
+// Ground surface 0.3.0 (engine thread; 0.3.0 test level thread 28 Nov: WS_BAKED sand fields): the shared world material M_Ground_Blend (WorldSurface.ush GroundBlend, Textures thread,
 // generated into look/world_surface.gdshaderinc by tools/ws_to_godot.py), lit through the ported lagoon water like the seabed.
 // Locked art bible v1.6 colours come in as uniforms (look/world_textures.gd), tiles colour-free as in Unreal.
 // Frame: the library works in the island frame (x east, y north, z up, metres); Godot (x, y, z) -> island (x, -z, y).
 shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
+// WS_BAKED: the sand's fixed noise fields from textures baked once at load (adapters/godot/sand_bake.gd); sand_on = 0 = all procedural
+#define WS_BAKED
+uniform sampler2D sandA : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D sandB : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform vec4 sand_box = vec4(0.0, 0.0, 1.0, 1.0);   // island xy (m) of the first texel centre, span to the last
+uniform vec2 sand_px = vec2(2.0);
+uniform float sand_on = 0.0;
 #include "res://look/world_surface.gdshaderinc"
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/sun_under.gdshaderinc"
+#include "res://look/sand_jewels.gdshaderinc"
 
-uniform sampler2D rBC : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+// colour tiles WITHOUT source_color: the library (WorldSurface.ush) reads textures as stored and applies toLin itself; source_color linearised them twice (shell bits and rock tiles drew dark; sand audit 28 Nov)
+uniform sampler2D rBC : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D rN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D rORM : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D tBC : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D tBC : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D tN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D tORM : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D cBC : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D cBC : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D cORM : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D gBC : repeat_enable, filter_linear_mipmap_anisotropic;      // T_Sand_Fine_BC: LINEAR grey multiplier, mean 0.5
 uniform sampler2D gN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D gM : repeat_enable, filter_linear_mipmap_anisotropic;
-uniform sampler2D dBC : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D dBC : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D dN : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D dM : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D fA : filter_linear;
@@ -31,6 +41,18 @@ uniform vec3 cSand; uniform vec3 cSandD; uniform vec3 cRock; uniform vec3 cCrev;
 uniform vec3 cRubA; uniform vec3 cRubB; uniform vec3 cRubMid;
 uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCrust = vec3(0.5); uniform vec3 mGrain = vec3(0.5);
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
+// Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
+// sun straight up) and this material has no specular, so a facet that mirrors the sun could not show. glit = grains per pixel-cell
+// density (recipe start 30 gave ~12 glints per Mpx at +10 L* in the game, under the bar 15-60 and +18 L*: 45 and 2.5), 1.5-8 m from the eye; glint_k = the facet's mirror strength
+// against the sand's diffuse (GGX peak at roughness 0.28, F0 0.04, over albedo/pi: about 1.6). 0 = off.
+uniform float glit = 45.0;
+uniform float glint_k = 2.5;
+global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
+varying float glint_w;
+// Close glints (sand audit 29 Nov, Gary "Port them"): the Unreal seabed sand v58's v23 sparkle + v27/v28 jewels (look/sand_jewels.gdshaderinc),
+// inside 1.5 m where the shared glitter above stops. jewel_k = their strength (1 = Unreal's GGX peak), 0 = off.
+uniform float jewel_k = 1.0;
+varying vec3 jewel_spec;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -47,19 +69,32 @@ void fragment() {
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb;
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
-	G.glit = 0.; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); G.sun = vec3(0., 0., 1.);
+	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
+	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = S.alb;
 	ROUGHNESS = S.rough;
+	glint_w = glit > 0.0 ? clamp((0.55 - S.rough) / 0.27, 0.0, 1.0) : 0.0;   // GroundBlend marks a glinting facet by pulling its roughness to 0.28 (sand 0.9, debris 0.55): that pull is the glint weight
 	AO = S.ao;
+	jewel_spec = vec3(0.0);
+	vec2 xc = P.xy * 100.0, xdx = dFdx(xc), xdy = dFdy(xc);   // derivatives outside the branch (undefined inside non-uniform flow)
+	if (jewel_k > 0.0 && l < 1.5 && S.rough > 0.8 && water_sun_air.y > 0.0) {   // bare sand only (debris 0.55, glitter 0.28), sun up
+		float caus = caustic_net(wpos, water_y - wpos.y, water_sun_w, max(fp, 1e-4), TIME);
+		float tj = water_caus_k.y >= 0.0 ? water_caus_k.y : TIME;   // held with the net for shots (AO_CAUS_T)
+		vec3 Vi = -vec3(v.x, -v.z, v.y);
+		SandJewel J = sand_close_glints(xc, xdx, xdy, N, normalize(S.n), Vi, G.sun, l * 100.0, caus, tj);
+		jewel_spec = sand_jewel_spec(J) * jewel_k;
+		AO = mix(AO, 1.0, max(J.gm, J.jm));
+	}
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
 	// the water's diffuse light (as seabed_surface): sky from above, sand from below, through the depth
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * ng.y;
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
+		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
 		ALBEDO *= w_fill_ratio(z, up);
 	} else {
 		EMISSION = ALBEDO * S.ao * w_fill(z, up);   // nits; Godot applies the exposure
@@ -68,11 +103,12 @@ void fragment() {
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = exp(-water_kd * (z - water_zref));
-	// the light net (look/caustics.gdshaderinc, Unreal lagoonwater v98): on the sun's beam only, by depth and the refracted sun
-	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
-	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
+	vec3 sun_k = sun_under(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr;
+	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
+		DIFFUSE_LIGHT += jewel_spec * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
+	DIFFUSE_LIGHT += glint_w * glint_k * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)
 }

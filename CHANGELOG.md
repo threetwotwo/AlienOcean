@@ -5,6 +5,10 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## [Unreleased]
+- Tone curve: Godot's built-in AgX with a tight, subtle soft glow is the game default (Gary's "Medium" pick, Style choices
+  page, 28 Nov 14:40Z): glow levels 2-3 only, screen blend, threshold 2.0, intensity 0.12, exposure 0.76, contrast 1.07.
+  Darks no longer lifted (key frame L* p2 35.6 vs 42.4), detail matches v7c. The ported Unreal AgX + key frame glare stays
+  as a setting (AO_TONEMAP=unreal, test level "agx"). Check IQ5 in tests/test_image_quality.gd.
 - Fish schools in Godot (engine/godot/core/m31_school, adapters/godot/school_node.gd): the Nov 1 paper's numpy rules
   ("Fish Schools at Sixty", school.py "ao") ported step for step and golden-checked; per-species behaviour records
   keyed by the maker's species id; FishSchool node thinks at 30 Hz on a worker thread and draws with MultiMesh LODs;
@@ -21,6 +25,11 @@ day the milestone was reached.
   Fix (28 Nov): trevally school twitched: the body bend followed the sim's raw 30 Hz turn noise (flipping side most
   frames) and fish at the beat/glide threshold flipped mode. Thalassa's zero-twitch drawing ported (smoothed, slew-capped
   heading; eased turn rate, bank, bend and swim speed), beat/glide hysteresis; check S16 measures drawn jitter.
+  No clones (Fable critique 28 Nov): each fish its own drawn size, beat rate, swing and a slowly wandering curl and
+  roll; phrases start at each fish's own point in the beat; per-frame constants and cached swim numbers; check S17.
+  From the parked Unreal school lab (proven, Gary-approved there, missing here): graded alarm (v31, D9: only the
+  first wave hop bursts, further out agitation; check S18), silver flash roll and slow sway (v32), far fish cast no
+  shadow past 25 m (v47).
 - Creature maker moves into the repo as stage modules (creatures/maker/, tool version 0.3.0-dev): record, form, chart,
   cage features (template, eye, mouth, gill, finish), UV, maps, fins, Blender export, checks, board. Output is
   byte-identical to the last fish-restart proof script. Real openings: mouth, throat and both gill passages are topology

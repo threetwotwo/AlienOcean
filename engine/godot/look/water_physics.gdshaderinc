@@ -1,6 +1,12 @@
 // Ported lagoon water physics (under_model.py / lagoonwater PHYS_CODE + UNDER_PHYS). Shared by every water shader.
+#include "res://look/screen_ao.gdshaderinc"   // CORTAO screen AO for every lit material (ao thread 28 Nov)
 global uniform float water_y;
 global uniform float water_floor_y;
+global uniform vec3 water_rrs;      // the deep water's Rrs (/sr, above the surface; WaterOptics.optics)
+global uniform vec3 water_rrs_deep;  // the open ocean's Rrs (WaterOptics.OCEAN), past the reef (sea_top blends by floor depth 20-120 m)
+global uniform float sea_open_gain;  // open water art levers (FftSea adds both: 2, 0.5 = the lifted Abzu blue Gary picked 28 Nov; 1, 0 = physical)
+global uniform float sea_open_teal;
+global uniform float sea_horizon_melt; // art lever (FftSea, AO_HORIZON_MELT): the last ~0.5 deg of sea under the horizon melts into the sky there (look/sea_top, look/sky)
 global uniform vec3 water_a;
 global uniform vec3 water_b;
 global uniform vec3 water_kd;
@@ -10,6 +16,7 @@ global uniform float water_es0;
 global uniform float water_ek0;
 global uniform float water_exposure;
 global uniform float water_glow_k;
+global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)
 global uniform float water_fill_ao;  // 1 = the water's fill goes through Godot's ambient path (SSAO, SSIL, AO occlude it), 0 = emission
@@ -21,8 +28,12 @@ vec3 w_G(vec3 k, float L) {
 }
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
-	vec3 c = water_a + water_b;
-	float H = max(water_y - water_floor_y, z0 + 0.05);
+	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
+	// (the similarity relation), not b J / (a + b) (28 Nov: the far water read navy, the underside's mirror with it)
+	vec3 c = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	// the floor the sand's bounce comes from is never above the ray's deepest point: past the lagoon floor (open water, a drop-off)
+	// a downward ray would otherwise integrate an upwelling that grows exp(+Ku) without end: the white void (test level, 28 Nov)
+	float H = max(water_y - water_floor_y, z0 + max(-d.y, 0.0) * L + 0.05);
 	float muw = max(water_sun_w.y, 0.05);
 	vec3 Es = water_es0 * exp(-water_kd * z0) / muw;
 	vec3 Ek = water_ek0 * exp(-water_ku * z0);
@@ -34,6 +45,42 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	float Wd = clamp(0.5 + pw * (-d.y) / (abs(d.y) + 0.118), 0.0, 1.0);
 	return water_glow_k * water_b * (Es * ph * w_G(c - water_kd * d.y, L)
 		+ (Ek * w_G(c - water_ku * d.y, L) * (1.0 - Wd) + Eu * w_G(c + water_ku * d.y, L) * Wd) / PI);
+}
+// The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
+// (openocean_tank_v374 DEEP, drawn by M_OO_Abyss, the water seen looking down into the abyss). The upwelling radiance just
+// under the surface is 1.8 Rrs Ed (Rrs defined above the water, x n^2 / t), a little brighter toward the horizontal, dimming
+// with depth as Kd; the view fades into it at the beam attenuation c, so the visibility is the real one. Plus the sun's beam
+// scattered toward the eye, as w_glow's (HG, through the haze), so the god rays and the sun's glow carry on over the deep.
+// Rrs = water_rrs (WaterOptics.optics: Gordon / Lee from the water's own a and bb, the ocean's for open water).
+// ocean 0..1: the share of the open ocean's water (sea_top's floor-depth blend, 20-120 m, at the eye), so above and below match
+vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
+	vec3 c = water_a + water_b;
+	float az = 1.0 - abs(d.y);
+	vec3 shape = vec3(1.0 + 2.0 * az * az);
+	vec3 k = max(c - water_kd * d.y, 0.2 * c);
+	vec3 fade = 1.0 - exp(-k * min(L, 1e4));
+	vec3 Ed = water_es0 * exp(-water_kd * z0) + water_ek0 * exp(-water_ku * z0);
+	// the open sea's art levers, as the sea seen from above (sea_top): the same deep water from both sides
+	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
+	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
+	vec3 inf = Ed * 1.8 * rrs * (c + water_kd) / k * shape;
+	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	float muw = max(water_sun_w.y, 0.05);
+	vec3 Es = water_es0 * exp(-water_kd * z0) / muw;
+	float ct = dot(d, water_sun_w);
+	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
+	return water_glow_k * (inf * fade + water_b * Es * ph * w_G(ch - water_kd * d.y, L));
+}
+vec3 w_deep(vec3 d, float z0, float L) { return w_deep_o(d, z0, L, 0.0); }
+// the floor plane seen along a downward ray that meets no geometry (past the drawn floor): the distance to it (m, or -1 when the ray
+// does not go down) and its radiance in nits (sand lit by the water's light at that depth, as the drawn sand is)
+float w_floor_dist(vec3 d, float z0) {
+	float H = max(water_y - water_floor_y, z0 + 0.05);
+	return d.y < -1e-3 ? (H - z0) / (-d.y) : -1.0;
+}
+vec3 w_floor_nits() {
+	float H = max(water_y - water_floor_y, 0.05);
+	return (water_es0 * exp(-water_kd * H) + water_ek0 * exp(-water_ku * H)) * water_sand.rgb / PI;
 }
 // irradiance on the flat sand (lux per band)
 vec3 w_EH() {

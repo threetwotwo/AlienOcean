@@ -41,13 +41,17 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 @export var worldtex_dir := ""                 # the shared ground material's textures (AO_WORLDTEX)
 @export var dress_manifest := ""               # an authored place (world_dress/<name>.json) and its pieces
 @export var dress_pieces := ""
+@export var reef_on := true                    # with the pieces: the reef drop-off round the lagoon (adapters/godot/reef_terrain.gd)
 @export var spawn_feet := Vector3(0, 1.6, 18)  # the girl's feet at start (the lagoon: sand at y 0, surface at 4 m)
 @export var spawn_swim := true
+@export var blockout := false                  # build the blockout gym (blockout/blockout_gym.gd) instead of the lagoon; F6 = next station
+@export var blockout_station := ""             # start at this station (label or kind), "" = the first
 @export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered}]
 @export var school_sense_radius := 24.0        # how far a school looks for actors around its home (m)
 @export var use_camera := true
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
 @export var with_mannequin := true
+@export var bubbles_on := true                 # air bubbles under water (adapters/godot/bubbles.gd, a plug: her exhales, kicks, plunges, creatures)
 @export var cells_dir := "res://test_world/cells"
 @export var apply_every_hours := 1.0 / 120.0   # re-light when the clock moved this far (30 game seconds), or the eye crossed the surface
 
@@ -62,6 +66,7 @@ var cam: Camera3D = null
 var reader = null
 var input_source := Callable()                 # (t) -> InputPacket; set by tests/films, else the InputReader
 var school_nodes: Array = []
+var bubbles: Node = null                       # Bubbles plug (bubbles thread)
 var lagoon: Node3D
 var sea: Node3D = null
 var trace: Array = []                          # phases run this tick, in order (the stress test checks TICK_ORDER)
@@ -98,13 +103,23 @@ func _ready() -> void:
 		world_root.attach_camera(cam)
 	if not input_source.is_valid():
 		reader = InputReaderScript.new(); add_child(reader)
+	grey_toggle = preload("res://blockout/grey_mode_toggle.gd").new(); grey_toggle.roots = [lagoon, streamer]; add_child(grey_toggle)
+	if blockout:
+		var play = preload("res://blockout/blockout_play.gd").new(); play.girl = girl; play.stations = blockout_gym.stations
+		add_child(play)
 	# services
 	services.clock = clock; services.water = world_root.water; services.actors = actors; services.mounts = mounts
 	services.world_root = world_root; services.streamer = streamer
 	services.world = WorldQuery.new(get_world_3d(), 1)
 	for s in schools: add_school(s)
+	# her senses: registry actors, the schools, the authored place's landmarks, the camera (adapters/godot/brain_senses.gd)
+	var bs := ActorRig.BrainSenses.new()
+	bs.actors = actors; bs.schools = school_nodes; bs.camera = cam; bs.dress = _dress
+	girl.senses = bs
 	world_root.apply(spawn_feet.y + 1.0)
 	_applied_hours = clock.hours
+	if bubbles_on and OS.get_environment("AO_BUBBLES") != "0":   # AO_BUBBLES=0: off (speed A/B on the Mac)
+		bubbles = Bubbles.new(); add_child(bubbles); register_plug(bubbles)
 	ready_done = true
 
 ## A fish school (fish school thread's FishSchool, M31) plugged into the registry. Returns the node, or null when the
@@ -203,7 +218,14 @@ func _physics_process(_delta: float) -> void:
 func _world_phase(tp: int) -> void:
 	## sky, light, exposure and water uniforms (WorldRoot), then M12 streaming around the committed viewers
 	if mounts.is_mounted("world"):
-		var eye_y: float = cam.global_position.y if cam != null else girl.eye_point().y
+		var eye: Vector3 = cam.global_position if cam != null else girl.eye_point()
+		# the eye is under water when it is under the wave drawn over it, not under the still level (Gary 28 Nov, force 12:
+		# standing in a trough the eye was metres under the still level but in air, and got the under-water exposure, sky and
+		# haze: the sky blew out to white and a hard line cut the arch). The world's light and the under-water view take the
+		# eye's height above that wave as if the sea were still there.
+		var dh: float = (sea as SeaSurface).fft.height_at(eye.x, eye.z) if sea is SeaSurface and sea.visible else 0.0
+		world_root.set_eye_wave(dh)
+		var eye_y: float = eye.y - dh
 		var under := eye_y < world_root.water.level
 		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under:
 			world_root.hours = clock.hours
@@ -254,11 +276,26 @@ func _viewers() -> Array:
 
 # ---- the lagoon: world pieces, the authored place, collision ----
 
+var blockout_gym := {}                         # BlockoutGym.build() result in blockout mode
+var grey_toggle: Node = null                   # F7 grey mode (blockout/grey_mode_toggle.gd) over the lagoon and streamed cells
+
 func _build_lagoon() -> void:
+	if blockout:
+		blockout_gym = preload("res://blockout/blockout_gym.gd").build(lagoon, LagoonWaterField.SURFACE_Y)
+		var sts: Array = blockout_gym.stations
+		var pick: Dictionary = sts[0]
+		for st in sts:
+			if blockout_station != "" and (st.label == blockout_station or st.kind == blockout_station): pick = st; break
+		spawn_feet = pick.start.origin + Vector3(0, 0.05, 0)
+		spawn_swim = pick.water
+		return
 	if pieces_dir == "" or not DirAccess.dir_exists_absolute(pieces_dir):
 		_flat_floor()
 	else:
 		_load_pieces()
+		if reef_on and world_root.lagoon_radius > 0.0:   # the drawn seabed past the tiles: the reef and its drop-off to the deep
+			var reef := ReefTerrain.new(); reef.name = "Reef"; lagoon.add_child(reef)
+			reef.build(world_root.bathymetry(), LagoonWaterField.SURFACE_Y)   # the mean level (the seabed does not follow the tide)
 	if dress_manifest != "":
 		var dress := DressCell.new(); dress.setup(dress_manifest, dress_pieces)
 		dress.ground_material = _ground
@@ -289,11 +326,11 @@ func _load_pieces() -> void:
 	## the rest in the water-lit seabed material; solid pieces get trimesh collision (grass stays swim-through)
 	var seabed := ShaderMaterial.new(); seabed.shader = load("res://look/seabed_surface.gdshader")
 	if worldtex_dir != "": _ground = WorldTextures.make_material(worldtex_dir)
+	var floors := []
 	for f in DirAccess.get_files_at(pieces_dir):
 		if not f.ends_with(".glb"): continue
-		var doc := GLTFDocument.new(); var st := GLTFState.new()
-		if doc.append_from_file(pieces_dir.path_join(f), st) != OK: continue
-		var sc := doc.generate_scene(st)
+		var sc := GlbLoader.load_scene(pieces_dir.path_join(f))   # imported GLBs bring their LODs and shadow meshes
+		if sc == null: continue
 		lagoon.add_child(sc)
 		var lf := f.to_lower()
 		var mat: Material = seabed
@@ -304,3 +341,19 @@ func _load_pieces() -> void:
 		for mi in sc.find_children("*", "MeshInstance3D", true, false):
 			for s in mi.mesh.get_surface_count(): mi.set_surface_override_material(s, mat)
 			if not "seagrass" in lf: mi.create_trimesh_collision()
+			if mat == _ground and _ground != null: floors.append(mi)
+	if not floors.is_empty() and OS.get_environment("AO_SAND_BAKE") != "0":
+		_bake_sand.call_deferred(SandBake.island_rect(floors))
+
+## The sand's fixed noise fields baked once over the floor tiles (adapters/godot/sand_bake.gd): until it lands (a couple of frames)
+## the ground shader computes them itself, and the picture is the same either way.
+var sand_bake: SandBake = null
+func _bake_sand(rect: Rect2) -> void:
+	var b := SandBake.new()
+	await b.bake(self, rect)
+	sand_bake = b
+	if _ground is ShaderMaterial: b.apply(_ground)
+	print("SAND BAKE %dx%d texels over %.0fx%.0f m, %.1f MB, %.0f ms%s" % [b.px.x, b.px.y, b.box.z, b.box.w, b.bytes() / 1048576.0, b.ms, " (from the disk cache)" if b.cached else ""])
+
+func set_sand_bake(on: bool) -> void:
+	if sand_bake and _ground is ShaderMaterial: _ground.set_shader_parameter("sand_on", 1.0 if on else 0.0)

@@ -47,6 +47,8 @@ def plan(B):
 ECAP = 17          # slit edges per side: the cavity hole has one cell less, and at most 16 fit on one side of a cavity ring
 DTH_UP = 6         # columns above the leg that share its bend
 HW_MIN = 0.03      # DEFAULT: half-width (SL) under which a head has no room for the ventral lens (trumpetfish, needlefish)
+FLOOR_DEG = 40.0   # DEFAULT: the pharynx floor kept whole on each side of the midline (deg round the cavity, 0 = floor midline):
+                   # the basibranchial floor between the lowest gill arches; 40 deg of the cavity oval is about its middle third
 
 
 def plan_leg(B, ring_dx):
@@ -65,10 +67,7 @@ def plan_leg(B, ring_dx):
     g['ia'] = ia; g['ne'] = g['nj'] + i_g - ia
     D = np.zeros(T.NU)
     for i in range(ia, i_g + 1):          # angle where the loft is as wide as the V edge, seen from below
-        x = XS[i] + ring_dx(i, jc); zt = float(form.vedge_z(x)); lo, hi = np.pi / 2, np.pi
-        for _ in range(30):
-            m = 0.5 * (lo + hi); lo, hi = (m, hi) if form.loft_point(np.array(x), np.array(m))[2] > zt else (lo, m)
-        D[i] = min(0.5 * (lo + hi), form.isthmus_th(x)) - TH[jc]
+        D[i] = float(form.vedge_th(XS[i] + ring_dx(i, jc))[0]) - TH[jc]
     for i in range(iK, ia): D[i] = D[ia] * (i - iK) / (ia - iK)                       # fades out to the mouth ring
     for k in (1, 2, 3):
         if i_g + k < T.NU: D[i_g + k] = D[i_g] * 0.5 * (1 + np.cos(np.pi * k / 4))     # and behind the corner
@@ -93,7 +92,17 @@ def holes(B, xrow, c_g):
     x_ap = B.T.XS[g['ia']] if leg else 0.0           # and no further forward than the leg itself runs
     while leg and c_g - 1 - fit >= 2 and xrow[c_g - 1 - fit] >= B.rec['jaw_joint'][0] and xrow[c_g - fit] >= x_ap: fit += 1
     n_col = min(fit, leg); n_ring = g['ne'] - 1 - n_col
-    k0 = NT // 2 - 1 - n_ring if leg else int(np.clip(NT // 4 - n_ring // 2, 1, NT // 2 - 1 - n_ring))
+    # Structure rule: the gill openings into the pharynx lie in its SIDE walls, between the gill arches; the floor between
+    # them is solid (basibranchials and the tongue pad on the hyoid). So the slot stops FLOOR_DEG short of the floor midline
+    # and its forward run lies on the lower side wall. Run down to the floor's edge (as up to r8), the two slots left a
+    # septum two columns wide on the midline whose walls, seen edge-on through the open mouth, were two hard black tabs
+    # hanging at the back of the throat (trevally r8, front view). Checked by OP5.
+    k_floor = min(NT // 2 - 1, int(round((180.0 - FLOOR_DEG) / 360.0 * NT)))
+    if leg and k_floor - n_ring < 1:          # a long slit on a small cavity: give the floor back before the top
+        k_floor = min(NT // 2 - 1, n_ring + 1)
+    if not leg and k_floor - n_ring < 1:      # a tall side slit: the roof margin first, then the floor gives
+        k_floor = min(NT // 2 - 1, n_ring + 1)
+    k0 = k_floor - n_ring if leg else int(np.clip(NT // 4 - n_ring // 2, 1, k_floor - n_ring))   # side only: centred, above the floor
     k1 = k0 + n_ring; c_a = c_g - n_col; assert k0 >= 1, (k0, g)
     cells = [(c_g, k) for k in range(k0, k1)] + [(c, k1 - 1) for c in range(c_a, c_g)]
     loop = [(c_g, k) for k in range(k0, k1)] + [(c, k1 - 1) for c in range(c_g - 1, c_a - 1, -1)] + \

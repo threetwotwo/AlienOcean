@@ -1,4 +1,4 @@
-// Underwater view 0.1.0 (engine thread): the water between the eye and every pixel, from the ported lagoon
+// Underwater view 0.5.1 (0.5.1: the sea's underside covers a ray only inside the far plane; 0.5.0, water surface thread: the waterline per pixel at the lens, Unreal M_PP_OO_Waterline; 0.4.0, look thread: the open ocean's abyss, Unreal M_OO_Abyss DEEP, where no floor lies under the ray; 0.3.0: the floor plane past the drawn floor; the glow's floor never above the ray) (engine thread): the water between the eye and every pixel, from the ported lagoon
 // physics (under_model.py glow(), lagoonwater PHYS_CODE): scene x exp(-c L) + in-scattered glow, per band.
 // Glow = b ( Es HG(cos) G(c - Kd dz, L) + (Ek G(c - Ku dz, L) Wk + Eu G(c + Ku dz, L) Wd) / pi ) x GlowK.
 // Drawn as a full-screen quad after the opaque pass. Only when the eye is under the water (above: later step).
@@ -10,29 +10,103 @@ render_mode unshaded, cull_disabled, depth_draw_never, depth_test_disabled, fog_
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/god_rays.gdshaderinc"
+#include "res://look/sea_bathy.gdshaderinc"
+#include "res://look/sea_waves.gdshaderinc"
+global uniform vec4 sea_god;   // (.., .., .., the sea is drawn 1/0) WorldRoot
 
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
+global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
 uniform float max_path = 400.0;
 uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (WorldRoot.god_rays); 2 = show the sum, 0.5 + 0.25 x metres (checks)
+uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
 uniform float god_frame = 0.0;  // the frame count mod 8 when TAA averages the jitter, else 0 (WorldRoot)
 
 void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
 
 void fragment() {
-	vec3 cam = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 cam = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz - vec3(0.0, eye_wave, 0.0);   // the eye's height over the wave above or below it, as if the sea were still there
 	vec3 scene = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
-	if (cam.y >= water_y) { ALBEDO = scene; }
+	// 0.5.0 (water surface thread; Gary 28 Nov: "under water to over water transitions ... not great/responsive", "cant
+	// you check ue5 open water code?"): the waterline at the lens, per pixel, ported from the Unreal tank's M_PP_OO_Waterline
+	// (WATERLINE_HLSL). Each pixel's own point on the near plane is under or over the wave there (the FFT sea's height with
+	// its sideways push undone, three fixed-point steps), so when the lens is half in a wave the picture splits along the
+	// real wave line instead of the whole screen flipping at once (the film along the line: look/waterline_post.glsl, after
+	// the sea is drawn). Away from the surface (more than 2 Hs + 1 m
+	// from the still level) every pixel is the eye's side, as before.
+	vec2 ndc = SCREEN_UV * 2.0 - 1.0;
+	vec4 nv = INV_PROJECTION_MATRIX * vec4(ndc, 1.0, 1.0);     // reversed z: 1 = the near plane
+	vec3 pn = (INV_VIEW_MATRIX * vec4(nv.xyz / nv.w, 1.0)).xyz;   // this pixel's point on the lens (Godot)
+	vec3 cam0 = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	bool near_line = sea_on > 0.5 && abs(cam0.y - water_y) < 2.0 * sea_mom_r.w + 1.0;
+	float dl = cam.y - water_y;                                  // m above the water at the lens (far from it: the eye's)
+	if (near_line) {
+		vec2 xi = sea_isl(pn).xy;
+		vec2 X = xi;
+		vec3 D = vec3(0.0);
+		for (int it = 0; it < 3; it++) { D = sea_disp_at(X, 0.05); X = xi - D.xy; }
+		dl = pn.y - (water_y + D.z);
+	}
+	bool under_px = near_line ? dl < 0.0 : cam.y < water_y;
+	if (!under_px) { ALBEDO = scene; }
 	else {
+		bool eye_in = cam.y < water_y;                          // the eye itself under the wave (not only this pixel's lens)
+		if (cam.y >= water_y) cam.y = water_y - 0.01;          // the lens is under here though the eye is over the wave
 		float depth = texture(depth_tex, SCREEN_UV).r;
 		vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
 		vp.xyz /= vp.w;
 		float L = min(length(vp.xyz), max_path);
 		vec3 d = normalize((INV_VIEW_MATRIX * vec4(vp.xyz, 0.0)).xyz);
+		// (water surface thread, 28 Nov: the sea's underside draws its own water path since look/sea_under 0.4.0) a ray going
+		// up from an eye under the water ends on the underside, which is drawn over this pixel: skip the haze and god rays
+		// here (they were computed twice). Unless something under the water ends it first (nearer than the surface)
+		// 0.5.1 (water surface thread, look thread's report 28 Nov: a bright white line at the horizon from 18 m down): only where
+		// the surface along the ray lies inside the camera's far plane (400 m), else the sea is clipped there and nothing draws
+		// over this pixel (the white was the empty screen). From 18 m down that is every ray under 2.6 deg: those get the water.
+		vec4 fv = INV_PROJECTION_MATRIX * vec4(ndc, 0.0, 1.0);     // reversed z: 0 = the far plane
+		float far_d = length(fv.xyz / fv.w);
+		float kc = (1.0 - d.y * d.y) / SEA_CURVE_M;                // the still level along the ray, on the curved sea (sea_waves)
+		float t_surf = 2.0 * max(water_y - cam0.y, 0.0) / (d.y + sqrt(d.y * d.y + 2.0 * max(water_y - cam0.y, 0.0) * kc));
+		bool covered = sea_god.w > 0.5 && eye_in && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
+		if (covered) { ALBEDO = scene; } else {
 		vec3 c = water_a + water_b;
-		vec3 glow = w_glow(d, water_y - cam.y, L);
-		vec3 god = god_k > 0.5 ? god_rays(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);
+		float z0 = water_y - cam.y;
+		float ocean = sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz));   // past the reef: the open ocean's water (as sea_top)
+		vec3 glow;
+		// Is there a floor under this ray? Not when the eye is below the lagoon floor (down a reef wall), nor where the floor map
+		// round the eye holds nothing (open water past the drawn floor); outside the map the lagoon's floor plane is assumed, as
+		// the surface's mirror does (sea_under floor_top). Asked for every ray, so a level or upward ray over open water (one that
+		// ends on the surface's underside) lights its water as the abyss beside it does: the horizon seam (Gary 28 Nov 13:56).
+		float fd = w_floor_dist(d, z0);
+		// probed where the ray lands, or for a level or upward ray far off along it; past the map's edge the edge goes on, so
+		// a ray just under the horizon and one just over it read the same water (the old 20 m probe drew a pale strip there)
+		vec2 probe = cam.xz + d.xz * (fd > 0.0 ? fd : 1e5);
+		bool has_floor = z0 < water_y - water_floor_y - 0.05;
+		vec2 fuv = clamp((probe - water_floor_org.xy) / water_floor_org.z + 0.5, vec2(0.002), vec2(0.998));
+		if (has_floor && water_floor_org.w > 0.5)
+			has_floor = textureLod(water_floor_height, fuv, 0.0).a > 0.5;
+		if (depth <= 1e-7) {
+			// no geometry on this ray (depth at the far plane: reversed z 0)
+			if (has_floor && fd > 0.0) {
+				// the lagoon floor goes on past the drawn floor: the ray ends on sand lit as the drawn sand is (the white void fix)
+				L = min(fd, L); scene = w_floor_nits() * water_exposure; glow = w_glow(d, z0, L);
+			} else if (!has_floor) {
+				// the abyss: endless water, its own light field (Unreal M_OO_Abyss DEEP), nothing behind it
+				scene = vec3(0.0); glow = w_deep_o(d, z0, 1e4, ocean);
+			} else glow = w_glow(d, z0, L);
+		} else {
+			// a ray that ends below the lagoon floor (down a reef wall, a fore-reef slope 50-150 m down) sees mostly water column, not
+			// the lagoon's sand bounce: blend to the deep light field over the first 10 m past the floor, so it matches the open-water
+			// ray beside it (water surface thread's drop-off views, 28 Nov: these read near black on w_glow alone)
+			float zend = z0 + max(-d.y, 0.0) * L;
+			float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
+			glow = w_glow(d, z0, L);
+			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
+		}
+		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
 		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));
+		}
 	}
 }

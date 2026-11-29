@@ -14,17 +14,14 @@ A3 = Matrix(((-1, 0, 0), (0, 0, 1), (0, 1, 0)))        # engine frame -> Blender
 A4 = A3.to_4x4(); A4i = A4.inverted()
 
 
-def build_armature(scn, bone_list, fins, B, spine_at):
+def build_armature(scn, bone_list, B):
+    """bone_list: creature_maker.rig bones (spine, jaw, covers) + rig.fin_bones (fin chains), parents before children."""
     arm = bpy.data.armatures.new('rig'); rig = bpy.data.objects.new('rig', arm); scn.collection.objects.link(rig)
     bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); eb = {}
     for b in bone_list:
         e = arm.edit_bones.new(b['name']); e.head = B(b['head']); e.tail = B(b['tail'])
         if b['parent']: e.parent = eb[b['parent']]; e.use_connect = b['connect']
         eb[b['name']] = e
-    for k, f in fins.items():
-        v = np.array(f['V']); root = v[: len(v) // 6].mean(0); tip = v[-len(v) // 6:].mean(0)
-        # bone 'fin_<k>_root', not 'fin_<k>': the fin mesh node has that name and Godot would rename the bone
-        e = arm.edit_bones.new('fin_' + k + '_root'); e.head = B(root); e.tail = B(root + (tip - root) * 0.6); e.parent = eb[spine_at(v[:, 0].mean())]
     bpy.ops.object.mode_set(mode='OBJECT')
     return rig
 
@@ -88,14 +85,19 @@ def engine_frames(rig, clip, chain_map, scale_m=1.0):
 
 
 def hinge_pose(rig, specs, deg):
-    """armature-space pose matrices of head bones turned about their pivots (Blender frame): specs = [(bone, pivot, axis)]."""
+    """armature-space pose matrices of head bones turned about their pivots (Blender frame): specs = [(bone, pivot, axis[, share])]."""
     Ps = {}
-    for bone, pv, ax in specs:
-        R = Matrix.Rotation(math.radians(deg), 4, Vector(ax))
+    for sp in specs:
+        bone, pv, ax = sp[:3]; k = sp[3] if len(sp) > 3 else 1.0          # k: the bone's turn per degree (the throat bar follows the jaw)
+        R = Matrix.Rotation(math.radians(k * deg), 4, Vector(ax))
         Ps[bone] = Matrix.Translation(Vector(pv)) @ R @ Matrix.Translation(-Vector(pv)) @ rig.data.bones[bone].matrix_local
     return Ps
 
 
-def hinge_frames(rig, specs, peak_deg, seconds=1.0, n=24):
-    """head bones opened and closed again: 0 -> peak -> 0 with a smooth ease (sin^2), peak at half time."""
+def hinge_frames(rig, specs, peak_deg, seconds=1.0, n=None):
+    """head bones opened and closed again: 0 -> peak -> 0 with a smooth ease (sin^2), peak at half time. Keyed at swim_clip.KEY_HZ
+    (was 24 keys a second: straight lines between them kink the ease at every key, a shudder at 120 Hz; no jitter, Gary 28 Nov)."""
+    if n is None:
+        from creature_maker.swim_clip import KEY_HZ
+        n = int(math.ceil(KEY_HZ * seconds))
     return [(k / n * seconds, hinge_pose(rig, specs, peak_deg * math.sin(math.pi * k / n) ** 2)) for k in range(n + 1)]

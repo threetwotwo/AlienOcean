@@ -14,11 +14,17 @@
 // Frame: the island's (x east, y north), metres. Godot (x, y, z) -> island (x, -z).
 #include "res://look/caustic_waves.gdshaderinc"
 global uniform sampler2D water_caus_map : repeat_enable, filter_linear;
-global uniform vec4 water_caus_k;      // x: 1 = read the map, 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME
+global uniform vec4 water_caus_k;      // x: 1 = read the map, 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off
 const float CAUS_S = 0.90;             // live Unreal strength: CausticStrength 0.70 + CausticPerStop 0.10 x ExposureBias 2.0
 const float CAUS_HEADROOM = 2.0;       // live Unreal CausticHeadroom: the light function's ceiling, x plain sun
 const float CAUS_MASK_M = 0.30;        // the light function fades in over the first 30 cm under the still surface
 const float CAUS_TB_CELL = 7.0;        // v98 TB_CELL_M: the tile-break patches, m
+// Past the deepest map layer the net is not held at that layer's contrast for ever (a 30 m slope used to get the 5 m net at full
+// strength): the light spread over the sun's disc and the unresolved short waves (key frame v7c's lens spread, p50 1.1 deg) blurs
+// the net's cells (about 25 cm at 5 m) once depth x spread passes their size, so its swing falls as 1 / sqrt(1 + (dz / L)^2),
+// L = cell / spread = 0.25 / 0.0192 = 13 m: 0.7 at 18 m, 0.45 at 30 m, 0.25 at 60 m (Gary 28 Nov: clear in the shallow lagoon,
+// a natural fade toward open water, not noisy).
+const float CAUS_FADE_M = 13.0;
 
 // ---- v98's tile break: three copies of the tile (turned 0, 36.9, 73.7 deg and shifted), weighted by patches of 7 m
 float caus_tb_w(vec2 x, float v) {
@@ -99,7 +105,7 @@ float caus_time(float time_s) { return (water_caus_k.y >= 0.0 ? water_caus_k.y :
 // The net at a lit point (v98 FFT_NET_HLSL): wpos Godot world m, depth m under the still surface, sun_w the refracted
 // sun (toward the sun, Godot frame), pixel_m the pixel's size on the ground. Returns x plain sun, mean ~1.
 float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s) {
-	if (depth <= 0.0) return 1.0;
+	if (depth <= 0.0 || water_caus_k.z > 0.5) return 1.0;
 	vec2 e = wpos.xz + sun_w.xz * (depth / max(sun_w.y, 0.2));   // where this point's sunlight came through the surface
 	vec2 X = vec2(e.x, -e.y);
 	float nw = clamp(log2(max(depth, 1e-3) / CAUS_D0) / CAUS_DSTEP, 0.0, 2.0);
@@ -119,7 +125,8 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 	}
 	s = max(s, vec3(0.0));
 	float c = nw < 1.0 ? mix(s.r, s.g, nw) : mix(s.g, s.b, nw - 1.0);
-	return mix(1.0, c, clamp(depth / CAUS_D0, 0.0, 1.0));
+	float dz = max(depth - CAUS_DEPTHS[2], 0.0) / CAUS_FADE_M;
+	return mix(1.0, c, clamp(depth / CAUS_D0, 0.0, 1.0) * inversesqrt(1.0 + dz * dz));
 }
 // The sun's light function (Unreal M_LW_LF_Caustics): S = (CausticStrength + CausticPerStop x ExposureBias) x NetK,
 // under water only, never over the headroom. net_k 1 = the saved Unreal picture.

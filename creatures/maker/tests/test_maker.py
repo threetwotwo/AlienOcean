@@ -36,11 +36,11 @@ def test_export_rig_is_the_stress_pose(tmp_path):
     C = json.load(open(os.path.join(out, 'cage.json'))); V = np.load(os.path.join(out, 'cage.npz'))['V']; rec = adapt(REC, C.get('style'))
     bl = rig.bones(C, V, rec); W, info = rig.weights(C, V, rec)
     assert np.allclose(sum(W.values()), 1.0)
-    g = rec.get('gape_deg', 30.0)
-    assert np.abs(rig.skin(V, W, bl, {'jaw': g}) - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9
+    g = rec.get('gape_deg', 30.0); gd = {'jaw': g}; gd.update({b['name']: b['share'] * g for b in bl if b['name'] == 'hyoid'})   # the throat bar turns with the jaw
+    assert np.abs(rig.skin(V, W, bl, gd) - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9
     assert np.abs(rig.skin(V, W, bl, {'opercleL': 23, 'opercleR': 23}) - rig.stress_pose(C, V, rec, 'flare', 23)).max() < 1e-9
     bad = [dict(b, pivot=[b['pivot'][0] + 0.02, b['pivot'][1], b['pivot'][2]]) if b['name'] == 'jaw' else b for b in bl]
-    assert np.abs(rig.skin(V, W, bad, {'jaw': g}) - rig.stress_pose(C, V, rec, 'gape', g)).max() > 1e-3
+    assert np.abs(rig.skin(V, W, bad, gd) - rig.stress_pose(C, V, rec, 'gape', g)).max() > 1e-3
 
 
 def test_swim_clip_loops(tmp_path):
@@ -133,10 +133,36 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
         assert p.returncode == 0, p.stderr[-800:]
         N = np.asarray(Image.open(os.path.join(out, 'body_normal.png'))).astype(float)[..., :3] / 127.5 - 1
         return checks.p6(N, np.load(os.path.join(out, 'body_mask.npy'))[::-1])
+    Zc = np.load(os.path.join(out, 'cage.npz'))
+    rim_z = lambda: checks.rim_lean(json.load(open(os.path.join(out, 'cage.json'))), Zc['V'], Zc['VN'], np.asarray(Image.open(os.path.join(out, 'body_normal.png'))).astype(float)[..., :3] / 127.5 - 1)
     good = bake()
-    assert good['P6_pass'], good
+    assert good['P6_pass'] and rim_z()['P6_rim_pass'], (good, rim_z())
     bad = bake(dict(CREATURE_PLANT_BAKE_FAULT='interior_on_skin'))
     assert not bad['P6_pass'] and bad['P6_backward_texels'] > 20 * max(good['P6_backward_texels'], 1), bad
+    # skin turns in round a rim: the lining at the lips and gill slits carries the skin's colour (EX9), and with the lining
+    # mucosa pink right from the rim again the check must see it
+    rim = lambda: checks.rim_colour(json.load(open(os.path.join(out, 'cage.json'))), checks._lin(os.path.join(out, 'body_base.png')), checks._lin(os.path.join(out, 'interior_base.png')))
+    r_good = rim(); assert r_good['EX9_pass'] and r_good['EX9_rim_vertices'] > 40, r_good
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='lining_pink_at_rim')); r_bad = rim()
+    assert not r_bad['EX9_pass'] and r_bad['EX9_rim_colour_diff_p95'] > 3 * checks.EX9_DIFF_MAX, r_bad
+    # the wall of the mouth is mucosa: gill red stays in the passages (EX10); with the tissue set per vertex again the hole's
+    # loop carries its red out over the cavity wall and the check must see it
+    wall = lambda: checks.cavity_wall_colour(json.load(open(os.path.join(out, 'cage.json'))), checks._lin(os.path.join(out, 'interior_base.png')))
+    w_good = wall(); assert w_good['EX10_pass'], w_good
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='gill_red_on_cavity_wall')); w_bad = wall()
+    assert not w_bad['EX10_pass'] and w_bad['EX10_cavity_red_texels'] > 0, w_bad
+    # the lining is lit as it is seen, with the mouth open (EX11); baked with the lips shut again the wall behind the lips is
+    # all floor with a dither where a ray gets out, and the check must see it
+    light = lambda: checks.lining_light(json.load(open(os.path.join(out, 'cage.json'))), np.asarray(Image.open(os.path.join(out, 'interior_orm.png')).convert('RGB'), float)[..., 0] / 255)
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='lining_lit_with_the_mouth_shut')); l_bad = light()
+    bake(); l_good = light()
+    assert l_good['EX11_pass'] and not l_bad['EX11_pass'] and l_bad['EX11_cavity_lit_share'] < 0.6 * l_good['EX11_cavity_lit_share'], (l_good, l_bad)
+    # the skin's shading stops at the lips: with the lip normals averaged into the lining again (the edges between skin and
+    # interior faces left smooth) the map must lean the other way over every skin face at a lip, and P6 sees it
+    # on those faces (the map-wide percentile alone no longer trips its gate here: it did while plate walls used up most of its 1 %)
+    lean = bake(dict(CREATURE_PLANT_BAKE_FAULT='lips_shaded_with_lining'))
+    r_lean = rim_z()
+    assert lean['P6_normal_z_p1'] < good['P6_normal_z_p1'] - 0.03 and not r_lean['P6_rim_pass'], (good, lean, r_lean)
 
 
 def test_ventral_vs_from_the_record():
@@ -147,9 +173,12 @@ def test_ventral_vs_from_the_record():
     from creature_maker.cage import build_cage
     rec = adapt(REC); form = Form(rec)
     assert {'jaw.dentary', 'jaw.mandibleLow'} <= set(rec['defaults_used'])          # the proof record has no jaw bones: listed
-    assert [p[0] for p in form.VPLATES] == ['mandible', 'branchiostegal'] and form.vedge['za'] < form.vedge['zc']
-    e = form.vedge; xm = 0.5 * (e['xa'] + e['xc']); zm = float(form.vedge_z(xm)); y = float(form.BOT(xm)) + 0.004
-    d_in, d_out = (float(form.sd_full(np.array([[xm, y, z]]))[0] - form.sd_body(np.array([[xm, y, z]]))[0]) for z in (zm - 0.004, zm + 0.008))     # outside: past the edge's chamfer (form.PLATE_CHAMFER)
+    names = [p['name'] for p in form.PLATES]; cover = form.PLATES[names.index('gill cover')]
+    assert 'mandible' not in names and len(cover['free']) == 2 and form.vedge['za'] < form.vedge['zc']     # one cover: its free margin is the rear edge, then the V; the rami are the jaw shell (no ridge plate)
+    e = form.vedge; xm = 0.5 * (e['xa'] + e['xc']); te = float(form.vedge_th(xm)[0]); ths = te + np.linspace(-0.5, 0.5, 2001)
+    S = form.loft_point(np.full(len(ths), xm), ths); arc = np.linalg.norm(S - form.loft_point(np.array([xm]), np.array([te])), axis=1)
+    k_in, k_out = (int(np.argmax(np.where(m, -np.abs(arc - cover['bevel']), -9))) for m in (ths > te, ths < te))      # one bevel width either side of the edge, on the skin
+    d_in, d_out = (float(form.sd_full(S[k:k + 1])[0] - form.sd_body(S[k:k + 1])[0]) for k in (k_in, k_out))
     assert d_out < d_in - 1e-4                                                      # the membrane stands proud outside the V edge only
     # the proof record's slit is 14 columns long, so the 17-edge cap leaves no leg that reaches the cavity slot; a cover
     # with a lower top (as most records have) gets the leg
@@ -173,7 +202,8 @@ def test_traced_cross_section_reaches_the_form_and_the_front_gate(tmp_path):
     D['record']['outline']['sections'] = [dict(u=0.4 * SL, w=[[float(a), float(b)] for a, b in zip(s, w)])]
     rp = str(tmp_path / 'sec.json'); json.dump(D, open(rp, 'w'))
     F = Form(adapt(rp)); x = np.full(5, 0.4); ss = np.array([-0.8, -0.3, 0.3, 0.6, 0.9])
-    assert np.allclose(F.wnorm(x, ss), np.interp(ss, s, w) / w.max(), atol=0.02)
+    # the rows are faired by at most SECT_FAIR_TOL (2 %) of the section's half-size, measured from its centre: a little more in w where the side is steep
+    assert np.allclose(F.wnorm(x, ss), np.interp(ss, s, w) / w.max(), atol=0.035) and F.SECT_FAIRED <= 0.02 + 1e-9
     th = np.linspace(0.1, np.pi - 0.1, 9); P = F.loft_point(np.full(9, 0.4), th); c, a, b = F.sec(0.4)
     assert np.allclose(F.rnorm(np.full(9, 0.4), (P[:, 1] - c) / a, P[:, 2] / b), 1, atol=1e-6)
     o1, o2 = str(tmp_path / 'oval'), str(tmp_path / 'sec')
@@ -242,7 +272,12 @@ def test_jaw_field_holds_when_the_joint_sits_on_the_rictus(tmp_path):
     behind = V[:, 0] > J[0] + 0.08; above = skin & (V[:, 0] < ml[-1, 0] - 0.01) & (V[:, 1] > np.interp(V[:, 0], ml[:, 0], ml[:, 1]) + 0.01)
     assert w[behind].max() < 0.05 and above.sum() > 10 and w[above].max() < 0.05, (w[behind].max(), above.sum(), w[above].max())
     chin = skin & (V[:, 0] < 0.6 * ml[0, 0] + 0.4 * ml[-1, 0]) & (V[:, 1] < np.interp(V[:, 0], ml[:, 0], ml[:, 1]) - 0.01)
-    assert chin.sum() > 5 and w[chin].min() > 0.95, (chin.sum(), w[chin].min())
+    # the chin goes with the jaw: in the open-mouth pose (jaw + throat bar) it sits where a rigid jaw turn puts it. (Read on the
+    # jaw weight alone, > 0.95, until the throat bar: the jaw's fade now starts earlier on a wide gape and the bar takes the rest,
+    # so the measure is the chin's place, not one bone's share)
+    from creature_maker.pose import gape_pose, gape
+    g = rec['gape_deg']; off = np.linalg.norm(gape_pose(C, V, rec, g)[chin] - gape(V, np.ones(len(V)), rec['jaw_joint'], g)[chin], axis=1)
+    assert chin.sum() > 5 and w[chin].min() > 0.9 and off.max() < 0.0025, (chin.sum(), w[chin].min(), off.max())
 
 
 def test_corner_blend_stops_short_of_the_lip_tips(tmp_path):
@@ -276,15 +311,48 @@ def test_gill_slit_opens_as_a_lens(tmp_path):
     assert (w + jaw_weights(C, V, rec)).max() <= 1 + 1e-9                              # the cover takes what the jaw leaves: the rig never scales
 
 
-def test_lower_jaw_plate_has_no_ledge():
-    """the plates drawn from below (lower-jaw rami, branchiostegal membrane) end in chamfers. Cut off square in the side
-    view, the mandible's upper limit was a ledge along the lower jaw whose face leaned over the skin: a flat shelf with a
-    jagged edge in the engine, backward texels in the bake. Nowhere on the lower jaw may the form's normal face away from
-    the bare body's."""
+def test_open_mouth_shows_a_throat_that_narrows(tmp_path, monkeypatch):
+    """the open mouth is seen by its throat (export r8, trevally: a black cut-out in the open mouth with a box step under it).
+    The throat narrows from the mouth: every cavity ring behind the first oval lies inside the ring in front of it (OP4).
+    Sized by the head's own section, which grows behind the rictus, the tube widened behind the first oval and hid the
+    throat behind that waist. The fault planted back must be caught."""
+    from creature_maker.checks import throat_taper
+    from creature_maker.cage import mouth
+    C, V, rec, form, B = _cage(json.load(open(REC)), tmp_path, 'plain')
+    R = throat_taper(C, V); assert R['OP4_pass'], R
+    O = C['openings']; rows = [r for r in O['cavity_rows'][O['mouth_lining_rows']:] if len(r) > 2]
+    hw = [np.abs(V[r, 2]).max() for r in rows]; assert hw[-1] < 0.8 * hw[0], hw                 # the pharynx is narrower than the mouth's first oval
+    monkeypatch.setattr(mouth, 'TUBE_END', 1e9)                                                 # the tube sized by the head's section alone
+    C1, V1, *_ = _cage(json.load(open(REC)), tmp_path, 'untapered')
+    assert not throat_taper(C1, V1)['OP4_pass']
+
+
+def test_swelling_round_the_eye_stands_highest_at_the_rim(monkeypatch):
+    """the skin leaves the eye's plane at the rim with the plane's slope and turns within SWELL_FILLET onto a run-out from the
+    rim's height, so going out along a spoke it never stands higher than at the rim (EA3). Carried over the whole run, the
+    plane stood higher than the rim where the head falls away from it faster than the plane: a brow bump over each orbit seen
+    from the front (export r8). The rim still lies on the eye's plane."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm
+    from creature_maker.checks import orbit_brow, form_fair
+    rec = adapt(REC); F = fm.Form(rec); r = orbit_brow(F)
+    assert r['EA3_pass'] and form_fair(F)['FM1_pass'], r
+    monkeypatch.setattr(fm, 'SWELL_FILLET', 1e9); F0 = fm.Form(rec)
+    bad = orbit_brow(F0); assert not bad['EA3_pass'] and bad['EA3_brow_rise_R'] > r['EA3_brow_rise_R'], (bad, r)
+    assert F.ORBIT['rim_off_plane_R'] == F0.ORBIT['rim_off_plane_R'] and F.ORBIT['aim_up_deg'] == F0.ORBIT['aim_up_deg']   # the rim and the aim stay
+
+
+def test_lower_jaw_has_no_ledge_and_the_cheek_no_basin():
+    """the lower jaw is the form's convex shell, with no plate laid over it. (a) Nowhere on the lower jaw may the form's normal
+    face away from the bare body's (a ledge: a flat shelf with a jagged edge in the engine, backward texels in the bake).
+    (b) The plates round the cheek (maxilla, preopercle, gill cover) leave no basin on the bare skin between them: a ridge
+    plate over the rami left the cheek 0.22 % SL below its neighbours, read as a pouch under the jaw (export r12-r13)."""
+    from scipy import ndimage as nd
     from creature_maker.record import adapt
     from creature_maker.form import Form
-    form = Form(adapt(REC)); k = [p[0] for p in form.VPLATES].index('mandible'); poly = np.array(form.VPLATES[k][1]); n = 140
-    X, T = np.meshgrid(np.linspace(poly[:, 0].min(), poly[:, 0].max(), n), np.linspace(np.pi * 0.5, np.pi, n)); X, T = X.ravel(), T.ravel()
+    rec = adapt(REC); form = Form(rec); n = 140; xj = float(rec['jaw_joint'][0])
+    assert 'mandible' not in [p['name'] for p in form.PLATES]
+    X, T = np.meshgrid(np.linspace(0.005, xj, n), np.linspace(np.pi * 0.6, np.pi, n)); X, T = X.ravel(), T.ravel()
     top, bot = form.TOP(X), form.BOT(X); D = np.stack([np.zeros_like(X), np.cos(T), np.sin(T)], 1); O = np.stack([X, (top + bot) / 2, np.zeros_like(X)], 1)
     lo, hi = np.zeros(len(X)), 1.5 * np.maximum(form.HW(X), (top - bot) / 2) + 0.02; f = lambda P: form.sd_full(P, cleft=False)
     for _ in range(30):                                                                # the form's surface along each ray from the axis
@@ -292,9 +360,40 @@ def test_lower_jaw_plate_has_no_ledge():
     P = O + D * hi[:, None]; e = 2e-4
     g = lambda fn: np.stack([fn(P + e * np.eye(3)[i]) - fn(P - e * np.eye(3)[i]) for i in range(3)], 1)
     a, b = g(f), g(form.sd_body); c = (a * b).sum(1) / (np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1) + 1e-15)
-    ids = form.sd_full(P - b / np.linalg.norm(b, axis=1)[:, None] * 5e-4, parts=True)[1]
-    jaw = np.asarray(ids) == len(form.PLATES) + k + 1
-    assert jaw.sum() > 50 and c[jaw].min() > 0, (int(jaw.sum()), float(c[jaw].min()))
+    assert c.min() > 0, float(c.min())
+    xs = np.linspace(0.0, 0.25, 250); ths = np.linspace(0.3, np.pi, 200); XX, TH = np.meshgrid(xs, ths)
+    Tk = form.plates(form.loft_point(XX.ravel(), TH.ravel()))[0].reshape(XX.shape)
+    yy, xx = np.mgrid[-20:21, -20:21]; basin = np.maximum(nd.grey_closing(Tk, footprint=(yy / 20) ** 2 + (xx / 20) ** 2 <= 1, mode='constant', cval=0) - Tk, 0)
+    cheek = (XX < xj) & (TH > 1.9) & (TH < 2.9)
+    assert basin[cheek].max() < 0.001, float(basin[cheek].max())
+
+
+def test_plates_shape_the_skin_as_one_surface():
+    """bone plates are thickness fields on the skin: zero on every outline, a bevel inside a free margin, no wall anywhere
+    (FM2). Slabs cut off square at their outlines came out of the dense form as staircases and baked as saw-toothed
+    plate edges; the opercle and the membrane under it were two slabs with a seam (export r6). The gill cover is one
+    plate whose step holds round its lower corner, and the same fault planted back must be caught."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form, PLATE_SLOPE
+    from creature_maker import checks
+    rec = adapt(REC); form = Form(rec); R = checks.plate_fair(form)
+    assert R['FM2_pass'] and R['FM2_plate_slope_max'] <= PLATE_SLOPE * 1.1, R
+    # on its outline every plate is the bare body
+    for p in form.PLATES:
+        S = form.loft_point(p['poly'][:, 0], p['poly'][:, 1]); T, _, _ = form.plates(S)
+        own = form.PLATES.index(p) + 1; others = form.plates(S)[1]
+        assert T[(others == own) | (others == 0)].max(initial=0) < 0.05 * p['step'], (p['name'], float(T.max()))
+    # the cover's step is there just inside its free margin all the way round the corner: rear edge, corner, V
+    cover = next(p for p in form.PLATES if p['name'] == 'gill cover'); k = form.PLATES.index(cover) + 1
+    xs = np.linspace(0.02, 0.33, 300); X, TH = np.meshgrid(xs, np.linspace(0.05, np.pi - 0.05, 300)); S = form.loft_point(X.ravel(), TH.ravel())
+    T, ids, W = form.plates(S); from creature_maker.form import line_d
+    near = (ids == k) & (line_d(S, cover['free']) < 2.5 * cover['bevel']) & (line_d(S, cover['free']) > 1.2 * cover['bevel']) & (line_d(S, cover['buried']) > 0.06)
+    assert near.sum() > 100 and T[near].min() > 0.5 * cover['step'], (int(near.sum()), float(T[near].min()))
+    from creature_maker.form import SKIN_OVER
+    assert np.median(np.abs(form.sd_full(S, cleft=False)[ids > 0] + T[ids > 0] + SKIN_OVER)) < 1e-5          # the solid is the body less the bone: no union on top
+    bad = Form(rec)
+    for p in bad.PLATES: p['bevel'] = 0.0006
+    assert not checks.plate_fair(bad)['FM2_pass']
 
 
 def test_top_view_closing_to_a_point_at_the_snout_builds(tmp_path):
@@ -307,6 +406,35 @@ def test_top_view_closing_to_a_point_at_the_snout_builds(tmp_path):
     F = Form(adapt(p)); assert abs(float(F.HW(np.array(0.0))) - HW_MIN) < 1e-12
     P = F.loft_point(np.array([0.0, 0.0]), np.array([0.3, 1.5]))
     assert np.isfinite(P).all()
+
+
+def test_snout_closes_round_and_the_jaw_ridge_runs_on_under_the_cover():
+    """a traced side outline starts with height at x = 0 (a blunt snout) over a top view that starts at zero width: built as
+    traced, the head ends in a flat front cut off square with a knife edge down it (a ridge from the snout through both lips
+    into the chin, a box step under the open lower lip: export r7). The front closes on the mouth tip's height and is round
+    seen from above (FM3); a snout that comes to a point keeps it. The lower jaw's ridge runs on under the gill cover's
+    front instead of ending on the joint (a pit across the throat, the jaw's end a ball in front of it). Each fault planted
+    back must be caught."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm, checks
+    rec = adapt(REC); tip = min(rec['mouth']['line'], key=lambda q: q[0])[1]
+    rec['outline']['top'][0][1] = tip + 0.02; rec['outline']['bot'][0][1] = tip - 0.025          # a front 4.5 % SL tall at x = 0
+    rec['outline']['hw'][0][1] = 0.0                                                             # over a top view that starts at a point
+    F = fm.Form(rec); R = checks.snout_fair(F)
+    assert R['FM3_pass'] and R['FM3_front_height_pctSL'] < 1.0 and R['FM3_nose_radius_pctSL'] > 0.5 * R['FM3_nose_radius_wanted_pctSL'] > 0.2, R
+    xs = np.linspace(0, 0.05, 200); assert (np.diff(F.TOP(xs) - F.BOT(xs))[:40] > 0).all()        # the front opens evenly from the tip: no corner
+    assert abs(float(F._TOP0(F.NOSE_L * 1.01)) - float(fm.pch(rec['outline']['top'])(F.NOSE_L * 1.01))) < 1e-9      # behind the round the outline is the record's
+    assert 'FM3_jaw_end_share' not in R or R['FM3_jaw_end_share'] > 0.6, R          # (no ridge plate on the rami: nothing to end)
+    cap, rnd = fm.NOSE_CAP, fm.NOSE_ROUND
+    try:
+        fm.NOSE_CAP = 0.0; bad = checks.snout_fair(fm.Form(rec)); assert not bad['FM3_pass'] and bad['FM3_front_height_pctSL'] > 4.0, bad
+        fm.NOSE_CAP, fm.NOSE_ROUND = cap, 0.0; bad = checks.snout_fair(fm.Form(rec)); assert not bad['FM3_pass'] and bad['FM3_nose_radius_pctSL'] < 0.5 * bad['FM3_nose_radius_wanted_pctSL'], bad
+    finally: fm.NOSE_CAP, fm.NOSE_ROUND = cap, rnd
+    class EndsOnJoint(fm.Form): _jaw_ends_on_joint = True
+    if fm.PLATE_MANDIBLE > 0: bad = checks.snout_fair(EndsOnJoint(rec)); assert not bad['FM3_pass'] and bad['FM3_jaw_end_share'] < checks.FM3_JAW_END_MIN, bad
+    # a snout drawn to a point is left alone
+    rp = adapt(REC); rp['outline']['top'][0][1] = tip + 1e-5; rp['outline']['bot'][0][1] = tip - 1e-5; Fp = fm.Form(rp)
+    assert Fp.NOSE_L < 1e-4 and abs(float(Fp._TOP0(0.001)) - float(fm.pch(rp['outline']['top'])(0.001))) < 1e-12
 
 
 def test_front_reference_marked_body_only_is_gated_without_fins():
@@ -334,3 +462,431 @@ def test_front_reference_marked_as_a_section_is_scored_against_a_slice():
     from creature_maker.silhouette import section_u
     assert section_u({}) is None and section_u({'front_kind': 'projection'}) is None
     assert section_u({'front_kind': 'section', 'front_u': 0.57}) == 0.57
+
+
+def test_eye_aims_down_its_own_axis_from_a_swelling_and_the_head_keeps_the_scan_line(tmp_path):
+    """planted: a record whose eye sits high on a round head (the proof record with its eye moved up to 0.15 eye radii under
+    the dorsal outline). On the bare loft the rim's own plane leans far up there (the old aim); the eye's aim stays in the
+    scan range, the rim is plane and square to it, the swelling round the rim stays inside the top view and has run out by
+    SWELL_MAX eye radii, and the skin ring stays the head's own (inside the scans' band, or where the record's loft put it).
+    A head whose ring lies over the band is turned back to it."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form, AIM_UP, AIM_FWD, SWELL_MAX, RING_HOLD
+    from creature_maker.cage.eye import rim3
+    D = json.load(open(REC)); R = D['record']; E = R['skeleton']['eye']; top = np.array(R['outline']['top'])
+    E['y'] = float(np.interp(E['u'], top[:, 0], top[:, 1])) - 1.15 * E['R']
+    p = str(tmp_path / 'high_eye.json'); json.dump(D, open(p, 'w'))
+    rec = adapt(p); F = Form(rec); O = F.ORBIT
+    ph = np.linspace(0, 2 * np.pi, 360, endpoint=False); rim = rim3(F, 1, ph)
+    keep = F._orb; F._orb = None; bare = rim3(F, 1, ph); F._orb = keep
+    up_of = lambda P: (lambda n: float(np.degrees(np.arcsin(abs(n[1])))))(np.linalg.svd(P - P.mean(0))[2][2])
+    assert up_of(bare) > O['aim_up_deg'] + 5                               # the fault: the bare rim plane looks further up than the eye
+    assert AIM_UP[0] <= O['aim_up_deg'] <= AIM_UP[1] and AIM_FWD[0] <= O['aim_fwd_deg'] <= AIM_FWD[1]
+    from creature_maker.checks import EA2_SEAT_MAX
+    n = F.eye_axis(1); rn = np.linalg.svd(rim - rim.mean(0))[2][2]
+    assert np.degrees(np.arccos(min(abs(float(rn @ n)), 1.0))) < EA2_SEAT_MAX      # the rim's plane is square to the aim: the eye sits true
+    assert (rim[:, 2] >= bare[:, 2] - rec['eye']['groove'] * F.er - 1e-9).all()      # tissue is added; the furrow is the only way in
+    assert (rim[:, 2] <= F.HW(rim[:, 0]) + rec['eye']['bulge'] * F.er + 1e-9).all()  # and stays inside the top view + the bulge
+    assert np.allclose(F.eye_axis(-1), n * [1, 1, -1])
+    # the head is the record's: the ring is not filled past the band's lower edge (or past the record's own loft, if that lies lower)
+    assert O['skin_up_deg'] >= min(O['bare_skin_up_deg'], O['ring_target_deg'] - RING_HOLD) - 0.15, O
+    far = np.stack([F.ex + 1.02 * SWELL_MAX * F.er * np.cos(ph), F.eyy + 1.02 * SWELL_MAX * F.er * np.sin(ph)], -1)
+    far = far[(far[:, 1] < F.TOP(far[:, 0])) & (far[:, 1] > F.BOT(far[:, 0])) & (far[:, 0] > 0)]; z1 = F.z_on(far[:, 0], far[:, 1])
+    F._orb = None; z0 = F.z_on(far[:, 0], far[:, 1]); F._orb = keep
+    assert len(far) > 100 and np.allclose(z1, z0, atol=1e-9)              # past the swelling's longest run the loft is the record's
+    from creature_maker.checks import form_fair, FM1_ORBIT_GATED
+    Rf = form_fair(F); assert FM1_ORBIT_GATED and Rf['FM1_pass'] and Rf['FM1_orbit_crease_deg'] <= 8.0, Rf    # no crease from the swelling
+    # a head that falls away round the eye (its ring 12 deg over the stated facing) is turned back into the band
+    D2 = json.load(open(REC)); D2['record']['skeleton']['eye']['skin_up'] = Form(adapt(REC)).ORBIT['bare_skin_up_deg'] - 12.0
+    p2 = str(tmp_path / 'falls_away.json'); json.dump(D2, open(p2, 'w')); O2 = Form(adapt(p2)).ORBIT
+    assert O2['head_turn'] < 0 and abs(O2['skin_up_deg'] - (O2['ring_target_deg'] + RING_HOLD)) < 0.1, O2
+    out = str(tmp_path / 'b'); build(p, out, res=64, dense_form=False, log=lambda *a: None)
+    Rk = check(out, p, sweep=False)
+    assert Rk['EA2_pass'] and Rk['EY1_pass'] and Rk['EY2_pass'] and Rk['OP1_pass'], {k: Rk[k] for k in Rk if k.startswith(('EA', 'EY'))}
+
+
+def test_a_stated_aim_wins_and_the_eyeball_is_a_flat_window():
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.cage.eye import optics, CORNEA_SAG
+    D = json.load(open(REC)); D['record']['skeleton']['eye']['aim'] = dict(up=8.0, fwd=10.0)
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        p = os.path.join(t, 'r.json'); json.dump(D, open(p, 'w')); rec = adapt(p); F = Form(rec)
+    assert F.ORBIT['aim_source'] == 'record skeleton.eye.aim' and abs(F.ORBIT['aim_up_deg'] - 8) < 1.5
+    assert any(r['input'] == 'eye aim' for r in rec['provenance'])
+    o = optics(rec['eye'], rec['eye']['d'] / 2)
+    assert CORNEA_SAG[0] <= o['cornea_sag_R'] <= CORNEA_SAG[1] and o['lens_under_cornea_R'] > 0
+    assert o['lens_r'] < o['pupil_r'] < rec['eye']['d'] / 2                 # the lens stands in a pupil wider than itself (aphakic gap)
+
+def test_traced_tables_are_faired_and_the_loft_has_no_crease_or_ripple(tmp_path):
+    """a traced top view and a traced section carry the trace's jitter (export r5: vertical bands, stripes along the body,
+    dark rims). The form fairs each table by no more than its named tolerance, the section's boundary and its blend along
+    the body are smooth (C1), and FM1 passes; jitter larger than the tolerance, or a section with a corner, is caught."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form, HW_FAIR_TOL, SECT_FAIR_TOL
+    from creature_maker.checks import form_fair, FM1_RIPPLE_MAX, FM1_CREASE_MAX, _loft_normal
+    D = json.load(open(REC)); O = D['record']['outline']; SL = O['end']; hw = np.array(O['hw']); rng = np.random.default_rng(3)
+    s = np.linspace(-1, 1, 21); w = np.sqrt(np.clip(1 - s ** 2, 0, 1)) ** 0.8; w2 = np.clip(1 - np.abs(s) ** 3, 0, 1)
+
+    def rec(name, jit_hw, jit_w, sections=True):
+        E = json.loads(json.dumps(D)); xk = np.linspace(0, hw[-1, 0], 51); sg = np.where(np.arange(51) % 2, 1, -1) * (np.arange(51) % 50 > 0)
+        E['record']['outline']['hw'] = [[float(a), float(max(b, 0))] for a, b in zip(xk, np.interp(xk, hw[:, 0], hw[:, 1]) + sg * jit_hw * SL)]
+        if sections:
+            E['record']['outline']['sections'] = [dict(u=u * SL, w=[[float(a), float(np.clip(b + jit_w * rng.uniform(-1, 1) * (0 < i < 20), 0, 1))] for i, (a, b) in enumerate(zip(s, w_))])
+                                                  for u, w_ in ((0.35, w), (0.7, w2))]
+        p = str(tmp_path / f'{name}.json'); json.dump(E, open(p, 'w')); return adapt(p)
+    F = Form(rec('jit', 0.9 * HW_FAIR_TOL, 0.5 * SECT_FAIR_TOL)); R = form_fair(F)
+    assert F.HW_FAIRED <= HW_FAIR_TOL + 1e-9 and F.SECT_FAIRED <= SECT_FAIR_TOL + 1e-9
+    assert R['FM1_pass'], R
+    # theta and the loft are inverses in the head (plain angle) and in the trunk (angle round the section's own shape)
+    x = np.array([0.05, 0.2, 0.45, 0.6, 0.9]) * F.XEND; th = np.array([0.2, 1.0, 1.7, 2.6, 3.0]); P = F.loft_point(x, th)
+    assert np.allclose(F.theta_of(P[:, 0], P[:, 1], P[:, 2]), th, atol=1e-9) and np.abs(F.sd_body(P)).max() < 1e-9
+    # C1 along the body at a station: the normal just in front of the station is the normal just behind it
+    for th_ in (0.4, 1.2, 2.5):
+        n = _loft_normal(F, F.loft_point(np.array([0.35 - 2e-4, 0.35 + 2e-4]), np.full(2, th_)), 2e-5)
+        assert np.degrees(np.arccos(np.clip(n[0] @ n[1], -1, 1))) < 0.5
+    # the two sides meet on the midline without a crease: the normal a hair off the dorsal and ventral edge is the edge's own
+    for x_ in (0.35, 0.55, 0.7):
+        n = _loft_normal(F, F.loft_point(np.full(2, x_), np.array([1e-4, np.pi - 1e-4])), 2e-6)
+        assert abs(n[0, 2]) < 0.05 and abs(n[1, 2]) < 0.05, n
+    assert form_fair(Form(rec('ripple', 4 * HW_FAIR_TOL, 0.0, sections=False)))['FM1_ripple_deg'] > FM1_RIPPLE_MAX
+    G = Form(rec('corner', 0.0, 0.0)); ph = G.SECT['phi']; c_, s_ = np.abs(np.cos(ph)), np.sin(ph)     # a rhombus, drawn row to row
+    G.SECT['rho'][:] = 1 / (c_ + s_); G.SECT['drho'][:] = -(np.where(ph < np.pi / 2, -s_, s_) + np.cos(ph)) / (c_ + s_) ** 2
+    assert form_fair(G)['FM1_crease_deg'] > FM1_CREASE_MAX
+
+
+
+def test_side_outline_kinks_at_fin_origins_are_faired(tmp_path, monkeypatch):
+    """a side trace follows the fin bases (a short bump where the dorsal and anal fins meet the body). Through those knots as they
+    stand the back and belly turn at each one and the bake draws hard rings round the body (Gary 29 Nov). The form fairs the side
+    outline as it fairs the top view (no knot moved more than OUT_FAIR_TOL) and FM1 reads the ripple near the back and belly too;
+    with the fairing off the same record fails FM1."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm
+    from creature_maker.checks import form_fair, FM1_RIPPLE_MAX
+    D = json.load(open(REC)); O = D['record']['outline']; SL = O['end']
+
+    def bumped(tab, xs, sgn):
+        a = np.array(tab, float); xk = np.unique(np.r_[a[:, 0], [x * SL + d for x in xs for d in (-0.008 * SL, 0.0, 0.008 * SL)]])
+        y = np.interp(xk, a[:, 0], a[:, 1]); y += sgn * 0.006 * SL * sum(np.exp(-((xk / SL - x) / 0.004) ** 2) for x in xs); return np.c_[xk, y].tolist()
+    O['top'] = bumped(O['top'], (0.45, 0.55), 1); O['bot'] = bumped(O['bot'], (0.5, 0.6), -1)
+    p = str(tmp_path / 'kinks.json'); json.dump(D, open(p, 'w')); R = adapt(p)
+    F = fm.Form(R); F._orb = None; r = form_fair(F)
+    assert F.OUT_FAIRED <= fm.OUT_FAIR_TOL + 1e-9 and r['FM1_pass'], r
+    monkeypatch.setattr(fm, 'OUT_FAIR_TOL', 0.0)
+    G = fm.Form(R); G._orb = None; assert form_fair(G)['FM1_ripple_deg'] > FM1_RIPPLE_MAX
+
+def _traced_paired(tmp_path, fault=None):
+    """the proof record with its paired fins traced: a sickle pectoral laid flat on the flank, a pelvic fin held erect (as a
+    specimen photo shows it), its base on the belly line."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.fins import build_fins
+    D = json.load(open(REC)); S = D['record']['skeleton']; f0 = Form(adapt(REC)); SL = D['record']['outline']['end']
+    S['pectoral'].update(base_line=[[112.5, 5.4], [112.5, 0.0], [113.5, -5.4]],
+                         edge=[[112.5, 5.4], [135, 7], [155, 2], [172, -10], [156, -5], [135, -5], [113.5, -5.4]])
+    by = lambda u: float(f0.BOT(u / SL)) * SL
+    S['pelvic'].update(base_line=[[115, by(115)], [120, by(120)], [127, by(127)]],
+                       edge=[[115, by(115)], [118, by(118) - 18], [124, by(124) - 36], [128, by(128) - 24], [128.5, by(128) - 10], [127, by(127)]])
+    rp = str(tmp_path / 'paired.json'); json.dump(D, open(rp, 'w')); rec = adapt(rp)
+    for n in ('pectoral', 'pelvic'): rec['fins'][n]['fault'] = fault
+    form = Form(rec); fins = build_fins(form, rec, str(tmp_path))
+    return dict(fins={k: dict(V=np.asarray(v['V']).tolist(), F=v['F'], T=v['T']) for k, v in fins.items()}), form, rec
+
+
+def test_traced_paired_fins_keep_their_size_their_side_and_a_flat_blade(tmp_path):
+    """export r6 pixel check, items 1 and 4. A side-view outline is the fin's own shape, so the fin turns about its base line
+    (true length), a pelvic fin traced erect is folded to the record's rest angle, the pair stays apart, the blade is flat
+    and the base leaves the skin along the skin. The rule before (outline kept as the side view and pushed out by tan(out),
+    rows relaxed) fails the size and flatness checks, and each planted fault is caught."""
+    from creature_maker.checks import paired_fin_checks, paired_sheets, planted_fins
+    from creature_maker.fins import fan_angle
+    C, form, rec = _traced_paired(tmp_path); R = paired_fin_checks(paired_sheets(C, rec), form)
+    assert all(R[k] for k in ('PF1_pass', 'PF2_pass', 'PF3_pass', 'PF4_pass', 'PF5_pass', 'PF6_pass', 'PF7_pass')), R
+    # export r7: the sickle pectoral has a last ray (its lower edge near the root), its tip stands no further off the body
+    # than PAIR_STAND although the record says 30 deg, and the pelvic fin turns out at its root (no curtain under the belly)
+    from creature_maker.fins import PAIR_STAND
+    assert R['PF5_last_ray_share'] > 0.2 and R['PF6_tip_stand_pctSL'] <= 115 * PAIR_STAND and form.PAIRED['pectoral']['out_used'] < rec['fins']['pectoral']['out'], (R, form.PAIRED)
+    P = form.PAIRED['pelvic']; assert P['under'] and P['fan_traced'] > P['fan_record'] and abs(P['fold'] - P['fan_record'] / P['fan_traced']) < 1e-3
+    V = np.array(C['fins']['pelvic_L']['V']).reshape(-1, 25, 3); tip = V[-1][np.linalg.norm(V[-1] - V[1, 0], axis=1).argmax()] - V[1, 0]; c = V[1, -1] - V[1, 0]
+    ang = np.degrees(np.arccos(tip @ c / np.linalg.norm(tip) / np.linalg.norm(c)))        # the leading ray from the root line, in the fin's own plane
+    assert ang <= rec['fins']['pelvic']['fan'] + 6 < P['fan_traced'] - 15, (ang, P)     # 6 deg: measured from the first row, the root row is sunk
+    assert np.array(C['fins']['pelvic_L']['V'])[:, 2].min() > 0 > np.array(C['fins']['pelvic_R']['V'])[:, 2].max()
+    PL = planted_fins(C, form, rec); assert len(PL) >= 5 and all(PL.values()), PL
+    assert {k[:3] for k in PL} >= {'FN1', 'PF1', 'PF2', 'PF3', 'PF5', 'PF6', 'PF7'}, PL
+    C0, form0, rec0 = _traced_paired(tmp_path, fault='project'); R0 = paired_fin_checks(paired_sheets(C0, rec0), form0)
+    assert not R0['PF2_pass'] and not R0['PF3_pass'], R0
+
+
+def test_a_swept_fin_lobe_does_not_fold_its_card(tmp_path):
+    """the notch behind the trevally's dorsal lobe (export r6, known item): a traced fin with a lobe swept back over the low
+    fin behind it. Rows relaxed to the mean of their neighbours fold over behind the lobe; the Winslow grid does not."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.fins import build_fins
+    from creature_maker.checks import fin_fold_check
+    D = json.load(open(REC)); f0 = Form(adapt(REC)); SL = D['record']['outline']['end']; ty = lambda u: float(f0.TOP(u / SL)) * SL
+    D['record']['skeleton']['median']['d']['edge'] = [[135, ty(135)], [150, ty(150) + 40], [185, ty(185) + 46], [166, ty(166) + 14], [180, ty(180) + 7], [198, ty(198)]]
+    rp = str(tmp_path / 'lobe.json'); json.dump(D, open(rp, 'w')); got = {}
+    for mode in ('relaxed', None):
+        rec = adapt(rp); rec['fins']['fault'] = mode; fins = build_fins(Form(rec), rec, str(tmp_path))
+        got[mode] = fin_fold_check(dict(fins={'dorsal': dict(V=np.asarray(fins['dorsal']['V']), F=fins['dorsal']['F'])}))
+    assert not got['relaxed']['FN1_pass'] and got[None]['FN1_pass'], got
+
+
+def test_a_tail_fans_from_its_root_and_a_fin_stops_where_its_outline_meets_the_skin(tmp_path):
+    """export r7, caudal fold and cut-off lobe tips. A forked tail traced from the stalk round both lobes: its two outer rays
+    are the lobes' own leading edges and the rays between end on the fork's margin; what the trace drew in front of the root
+    row is stalk. With every ray ended somewhere on the outline (the rule before) the outer rays have no length (FN2). A
+    dorsal whose trace dips under the skin and runs on along it to the base's end: the dip is brought up to the root row and
+    the run along the skin is root, not free edge; left in, the card crosses its own root row (FN1)."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.fins import build_fins
+    from creature_maker.checks import fin_fold_check, fin_ray_check, FN_OUTER_MIN
+    D = json.load(open(REC)); f0 = Form(adapt(REC)); SL = D['record']['outline']['end']; M = D['record']['skeleton']['median']
+    ty = lambda u: float(f0.TOP(u / SL)) * SL; cu = M['caudal']['proc']['uUp']; c0, ch = (float(v) * SL for v in f0.sec(cu / SL)[:2])
+    M['caudal']['edge'] = [[cu - 14, c0 + ch], [cu, c0 + ch], [cu + 40, c0 + 46], [cu + 78, c0 + 84], [cu + 62, c0 + 40], [cu + 34, c0],
+                           [cu + 62, c0 - 40], [cu + 78, c0 - 84], [cu + 40, c0 - 46], [cu, c0 - ch], [cu - 14, c0 - ch]]
+    M['d']['edge'] = [[135, ty(135)], [146, ty(146) + 34], [160, ty(160) + 30], [170, ty(170) + 12], [176, ty(176) - 5], [184, ty(184) - 4], [191, ty(191) + 1], [198, ty(198)]]
+    rp = str(tmp_path / 'tail.json'); json.dump(D, open(rp, 'w')); got = {}
+    for mode in (None, 'allmargin', 'dip'):
+        rec = adapt(rp); rec['fins']['fault'] = mode; form = Form(rec); fins = build_fins(form, rec, str(tmp_path))
+        C = dict(fins={k: dict(V=np.asarray(v['V']), F=v['F']) for k, v in fins.items()})
+        got[mode] = dict(fin_ray_check(C), dorsal=fin_fold_check(dict(fins={'dorsal': C['fins']['dorsal']}))['FN1_folded_area_share'],
+                         tail=fin_fold_check(dict(fins={'caudal': C['fins']['caudal']}))['FN1_folded_area_share'], x0=float(C['fins']['caudal']['V'][:, 0].min()),
+                         x1=float(C['fins']['dorsal']['V'][:, 0].max()))
+    g = got[None]; assert g['FN2_pass'] and g['FN2_outer_ray_share'] > 0.8 and g['tail'] <= 0.002 and g['dorsal'] <= 0.002, got
+    assert g['x0'] >= rec['fins']['caudal']['x'] - 0.0121, got            # nothing of the tail in front of its root row
+    assert g['x1'] < 180 / SL, got                                        # the dorsal's root row ends where its outline meets the skin
+    assert not got['allmargin']['FN2_pass'] and got['allmargin']['FN2_outer_ray_share'] < 0.5 * FN_OUTER_MIN, got
+    assert got['dip']['dorsal'] > 0.015 and got['dip']['x1'] > 195 / SL, got
+
+
+def test_blockout_follows_the_record_and_catches_planted_faults(tmp_path):
+    """the blockout (ellipsoid chain + fin plates) matches the record's side and top outline (BK1, BK2) and its fin plates cover the
+    traced fin outlines (BK3); a body squashed to 70 % height, or a fin plate grown by 1.25, fails."""
+    import copy
+    from creature_maker.blockout import blockout, checks, segments
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.fins import build_fins
+    D = blockout(REC, str(tmp_path / 'bk'), log=lambda *a: None)
+    assert D['checks']['BK1_pass'] and D['checks']['BK2_pass'] and D['checks']['BK3_pass']
+    assert D['tris'] < 16000 and len(D['lods'][2]['F']) < 6000
+    # the blocks follow the rig's stations: every bone has at least 2, none lies across a joint, and the rigid head bone has its own
+    from creature_maker import rig as RIG
+    NB, xs = RIG.spine_stations(dict(bones=D['bones'], xend=D['xend'], head_end=D['head_end'])); per = [sum(q['bone'] == i for q in D['segments']) for i in range(NB)]
+    assert min(per) >= 2 and per[0] > 2 and all(xs[q['bone']] - 0.021 <= q['c'][0] <= xs[q['bone'] + 1] + 0.031 for q in D['segments']), per
+    rec = adapt(REC); form = Form(rec); segs, x_end = segments(form, rec); os.makedirs(tmp_path / 'f'); fins = build_fins(form, rec, str(tmp_path / 'f'))
+    sq = copy.deepcopy(segs)
+    for s in sq: s['r'][1] *= 0.7
+    assert not checks(form, sq, x_end, fins, rec)['BK1_pass']
+    # BK3 on a traced fin: give the record's dorsal fin a traced edge equal to its own card's outline, then grow the plate
+    m = rec['fins']['median'][0]; Mb = len(fins[m['name']]['lens']); m['edge'] = np.asarray(fins[m['name']]['V'])[-Mb:, :2].tolist()
+    ok = checks(form, segs, x_end, fins, rec)['BK3_fin_iou'][m['name']]; assert ok >= 0.85, ok
+    big = copy.deepcopy(fins); V = np.asarray(big[m['name']]['V']); c = V[:, :2].mean(0); V[:, :2] = c + (V[:, :2] - c) * 1.25; big[m['name']]['V'] = V
+    assert checks(form, segs, x_end, big, rec)['BK3_fin_iou'][m['name']] < ok - 0.1
+
+
+def test_blockout_cutters_open_the_mouth_gills_and_eyes_and_catch_planted_faults():
+    """tier 3 (Gary 28 Nov: "blockouts can be used for holes too? mouth anatomy etc."): the jaw block sits in the jaw's cut out of
+    the head (CT1), the gill slits lie under the cover plates (CT2), the eyeballs in their sockets (CT3). A jaw raised into the skull,
+    a cover with no overhang over its slits, an eye pushed out of its socket each fail."""
+    import copy
+    from creature_maker import blockout_cut as CUT
+    from creature_maker.blockout import segments
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    rec = adapt(REC); form = Form(rec); segs, _ = segments(form, rec)
+    kit = CUT.head_kit(rec, segs)
+    R = CUT.cut_checks(kit, segs); assert R['CT_pass'] and R['CT1_pass'] and R['CT2_pass'] and R['CT3_pass'], R
+    assert {'jaw', 'eyeball'} <= {q['kind'] for q in kit['blocks']} and kit['cover_poly']
+    k1 = copy.deepcopy(kit)
+    for q in k1['blocks']:
+        if q['kind'] == 'jaw': q['c'][1] += 0.6 * q['ry_lo']
+    assert not CUT.cut_checks(k1, segs)['CT1_pass']
+    k2 = copy.deepcopy(kit); poly = np.asarray(k2['cover_poly']); poly[:, 0] -= 2 * CUT.SLIT_W; k2['cover_poly'] = poly.tolist()
+    assert not CUT.cut_checks(k2, segs)['CT2_pass']
+    k3 = copy.deepcopy(kit)
+    for q in k3['blocks']:
+        if q['kind'] == 'eyeball': q['c'][2] *= 1.0 + 3 * q['r'][0] / abs(q['c'][2])
+    assert not CUT.cut_checks(k3, segs)['CT3_pass']
+
+
+def test_clean_plate_outline_fills_notches_and_cuts_burrs():
+    """clean pass round 2 (Gary 28 Nov: "spotless"): a traced fin edge's saw-teeth and burrs leave the plate outline; its shape stays."""
+    from creature_maker.blockout import _clean2d, _inside, PLATE_CLOSE, PLATE_OPEN
+    sq = np.array([[0, 0], [0.2, 0], [0.2, 0.2], [0, 0.2]], float)
+    notch = np.array([[0, 0], [0.097, 0], [0.1, 0.05], [0.103, 0], [0.2, 0], [0.2, 0.2], [0, 0.2]], float)       # a slit 0.6 % wide
+    burr = np.array([[0, 0], [0.2, 0], [0.2, 0.1], [0.26, 0.1015], [0.2, 0.103], [0.2, 0.2], [0, 0.2]], float)    # a hair 0.3 % thick
+    for Q in (notch, burr):
+        C = _clean2d(Q)
+        assert _inside(np.array([[0.1, 0.02]]), C)[0]                      # the notch is filled
+        assert not _inside(np.array([[0.23, 0.101]]), C)[0]                # the burr is gone
+        area = 0.5 * abs((C[:, 0] * np.roll(C[:, 1], -1) - np.roll(C[:, 0], -1) * C[:, 1]).sum())
+        assert abs(area - 0.04) < 0.002, area                              # the plate keeps its size
+
+
+def test_clips_have_no_jitter_at_any_tick_rate():
+    """JT1 (Gary 28 Nov: no jitter anywhere): a clip keyed 24 times a beat and played by straight lines between keys kinks at every
+    key (peak acceleration ~3x the smooth curve's at 120 Hz); keyed at KEY_HZ it is smooth at 30/60/120/144 Hz."""
+    from creature_maker.swim_clip import jitter, JT_MAX
+    f = 1.8; t = lambda fps: np.arange(int(round(fps / f)) + 1) / fps
+    clip = lambda fps: np.stack([np.zeros_like(t(fps)), np.zeros_like(t(fps)), np.sin(2 * np.pi * f * t(fps))], -1)[:, None, :]
+    sparse = jitter(clip(24 * f), 24 * f); dense = jitter(clip(67 * f), 67 * f)
+    assert not sparse['pass'] and sparse['120Hz'] > 2, sparse
+    assert dense['pass'] and max(v for k, v in dense.items() if k.endswith('Hz')) <= JT_MAX, dense
+
+
+def _rig_setup(tmp_path):
+    import shutil, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed')
+    from creature_maker.record import adapt
+    out = str(tmp_path / 'beryx'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    C = json.load(open(os.path.join(out, 'cage.json'))); V = np.load(os.path.join(out, 'cage.npz'))['V']; rec = adapt(REC, C.get('style'))
+    raw = json.load(open(REC))            # the proof record has no gait yet: lend it one, as test_swim_clip_loops does
+    raw['body'] = dict(raw.get('body', {}), motion=dict(A=0.1, alpha=3.4, lam=1.0, St=0.3, U=1.5, f=3.0, alphaSlope=0.6, alphaMin=2.8, alphaMax=4.4))
+    return C, V, rec, raw
+
+
+def test_head_is_one_rigid_bone_and_the_bend_starts_behind_the_gill_covers(tmp_path):
+    """RG1 (the reference rigs keep the cranium rigid through a swim and a turn; the first bend starts right behind the gill covers):
+    spine_00 runs from the snout to the head's end (the gill cover's rear line of the record, no further back than the pectoral base),
+    every vertex ahead of it rides the head bone alone, so linear blend skinning through the swim clip moves no head vertex against
+    the head bone. Planted: the old rule (bones evenly from the snout, weights blended between bone centres) bends the skull."""
+    from creature_maker import rig, swim_clip
+    C, V, rec, raw = _rig_setup(tmp_path)
+    he = rig.head_end(rec); assert C['head_end'] == he == min(np.asarray(rec['cover']['rear'])[:, 0].max(), rec['fins']['pectoral']['x'])
+    NB, xs = rig.spine_stations(C); assert xs[1] == he and np.allclose(np.diff(xs[1:]), np.diff(xs[1:])[0]) and xs[1] - xs[0] > 2 * (xs[2] - xs[1])
+    def run(c):
+        bl = rig.bones(c, V, rec) + rig.fin_bones(c); W, _ = rig.weights(c, V, rec); assert np.allclose(sum(W.values()), 1.0)
+        return W, swim_clip.rig_checks(C, V, W, bl, swim_clip.clips(c, V, raw, bl))
+    W, R = run(C); head = V[:, 0] <= he
+    assert np.allclose((W['spine_00'] + W['jaw'] + W.get('hyoid', 0) + W['opercleL'] + W['opercleR'])[head], 1.0) and W['spine_01'][V[:, 0] > he].max() > 0.99
+    assert R['RG1_pass'] and R['RG1_head_bend_pctBL'] < 1e-6 and R['RG1_head_verts'] > 100, R
+    Wf, Rf = run(dict(C, rig_fault='even'))
+    assert not Rf['RG1_pass'] and Rf['RG1_head_bend_pctBL'] > 0.1, Rf          # the skull's rear moved by over 0.1 % BL against its front
+    sw = swim_clip.clips(C, V, raw, rig.bones(C, V, rec) + rig.fin_bones(C))
+    assert abs(sw['extras']['wave']['s_rigid'] - he / C['xend']) < 1e-3 and sw['extras']['jitter']['JT1_pass']    # the wave starts at the head's end
+    with __import__('pytest').raises(KeyError): rig.spine_stations({k: v for k, v in C.items() if k != 'head_end'})
+
+
+def test_fin_chains_carry_the_fins_and_trail_the_body(tmp_path):
+    """RG2, RG3 (the reference rigs: pectorals flex along the blade, caudal lobes lag past the peduncle bend): paired fins have a
+    root -> tip chain, the caudal fin a root and two lobe bones; weights pass along the fin by T; in swim_loop each tip trails its
+    rigid place (a positive phase lag) with a measured flex, the loop still closes and no key kinks (JT1 at 30/60/120/144 Hz).
+    Planted: a fin all on its root bone, chains that do not trail (boards), chains that LEAD the body."""
+    from creature_maker import rig, swim_clip
+    C, V, rec, raw = _rig_setup(tmp_path)
+    fb = rig.fin_bones(C); bl = rig.bones(C, V, rec) + fb; names = [b['name'] for b in bl]
+    assert len(names) == len(set(names)) <= 24                                   # the export's bone budget (P7)
+    assert not {b['name'] for b in fb} & ({'fin_' + k for k in C['fins']} | set(C['fins']))     # no bone named as a fin's mesh node (Godot)
+    assert {'fin_caudal_root', 'fin_caudal_upper', 'fin_caudal_lower'} <= set(names)
+    for k, f in C['fins'].items():
+        g = rig.fin_groups(C, k); T = np.asarray(f['T'], float); assert np.allclose(sum(g.values()), 1.0)
+        own = [n for n in g if n.startswith('fin_')]
+        if k.startswith(rig.PAIRED):
+            assert own == [f'fin_{k}_root', f'fin_{k}_tip'] and g[f'fin_{k}_tip'][T >= 1].min() == 1.0 and g[f'fin_{k}_root'][T >= 1].max() == 0.0
+            assert sum(g[n] for n in own)[T <= 0].max() == 0.0                    # the root row stays welded to the skin's own bones
+        elif k == 'caudal': assert len(own) == 3 and (g['fin_caudal_upper'] + g['fin_caudal_lower'])[T >= 1].min() > 0.999
+        else: assert not own                                                      # median fins follow the trunk
+    W, _ = rig.weights(C, V, rec); SW = swim_clip.clips(C, V, raw, bl); R = swim_clip.rig_checks(C, V, W, bl, SW)
+    assert R['RG2_pass'] and R['RG3_pass'] and R['RG_pass'], R
+    c = R['RG3_caudal']['caudal']; assert swim_clip.RG3_FLEX_MIN <= c['flex_peak_deg'] <= swim_clip.FLEX_MAX_DEG and c['tip_lag_turns'] > swim_clip.RG_LAG_MIN, c
+    assert SW['loop_err'] < 1e-4 and SW['extras']['jitter']['JT1_pass'] and len(SW['swim'][0]) == C['bones'] + 4 + 2 * len(fb), SW['extras']['jitter']   # chain + 2 covers + fin bones and their tips
+    assert set(SW['extras']['rig']['fin_measures']) == {b['name'] for b in fb}
+    # planted
+    Rr = swim_clip.rig_checks(C, V, W, bl, SW, fin_fault='rigid'); assert not Rr['RG2_pass'] and not Rr['RG3_pass'], Rr
+    Rb = swim_clip.rig_checks(C, V, W, bl, swim_clip.clips(C, V, raw, bl, fin_fault='board')); assert not Rb['RG2_pass'] and not Rb['RG3_pass'], Rb
+    nb = C['bones'] + 4; body = tuple(a[:, :nb] if i > 1 else a[:nb] for i, a in enumerate(SW['swim']))
+    lead, m = swim_clip.fin_lag(body, C, bl, {b['fin']: 0.25 for b in fb}, {b['fin']: -0.25 for b in fb})
+    Rl = swim_clip.rig_checks(C, V, W, bl, dict(swim=lead, fin_measures=m)); assert not Rl['RG3_pass'] and Rl['RG3_caudal']['caudal']['tip_lag_turns'] < 0, Rl
+    # a clip that does not loop (a turn, a start): the chain starts from rest and trails what the body does next
+    nl, m2 = swim_clip.fin_lag(body, C, bl, {b['fin']: 8 for b in fb}, {b['fin']: 0.25 for b in fb}, loop=False)
+    i = nl[0].index('fin_caudal_upper'); j = body[0].index(swim_clip.bone_joints(C['bones'])[f"spine_{C['bones'] - 1:02d}"])
+    assert np.allclose(nl[3][0, i], body[3][0, j]) and m2['fin_caudal_upper']['flex_peak_deg'] > 1
+
+
+def test_fin_edge_fray_runs_whole_where_rays_crowd(monkeypatch):
+    """export r7 fins: the fray between ray tips was a share of the ray's length everywhere, so at a lobe's tip, where the
+    columns crowd, it cut V notches as deep as on the open margin (prongs). It is held to FRAY_GAP of the tip-to-tip gap."""
+    import creature_maker.fins as FN; monkeypatch.setattr(FN, 'SOFT_FRAY', 0.015)        # the rule, at the ceiling study's fray (the default is 0)
+    from creature_maker.fins import fray_depth, FRAY_GAP; SOFT_FRAY = FN.SOFT_FRAY
+    Mb = 5; base = np.stack([np.arange(Mb) * 0.02, np.zeros(Mb), np.zeros(Mb)], -1)
+    tips = np.stack([[0.0, 0.001, 0.002, 0.04, 0.08], np.full(Mb, 0.2), np.zeros(Mb)], -1)    # three crowded tips, then an open margin
+    fin = dict(V=np.r_[base, tips], lens=np.linalg.norm(tips - base, axis=1))
+    su = np.array([0.1, 0.9]); d = fray_depth(fin, Mb, su)
+    assert d[0] < 0.1 * SOFT_FRAY and abs(d[1] / min(SOFT_FRAY, FRAY_GAP * 0.04 / 0.2) - 1) < 0.02, d      # the open margin: the gap rule
+
+
+def test_a_flank_fin_lies_along_the_body(tmp_path):
+    """export r8: a flat pectoral blade at its out angle stood 6-8 % SL off the lower flank where the body narrows to the
+    belly; seen from below the far fin's edge was a needle hanging under the belly. At rest a fin on the flank follows the
+    body, no further off the skin under it than PAIR_HUG (PF8); the old flat blade ('loose') must be caught."""
+    from creature_maker.fins import paired_sheet, PAIR_HUG
+    from creature_maker.checks import paired_fin_checks, PF_HUG_TOL
+    C, form, rec = _traced_paired(tmp_path); f = rec['fins']['pectoral']
+    sh = lambda flt: {f'pectoral_{s}': (paired_sheet(form, f, g, flt), f) for s, g in (('L', 1), ('R', -1))}
+    good, bad = paired_fin_checks(sh(None), form), paired_fin_checks(sh('loose'), form)
+    assert good['PF8_pass'] and good['PF2_pass'] and good['PF3_pass'] and good['PF1_pass'], good
+    assert bad['PF8_flank_stand_pctSL'] > 100 * PF_HUG_TOL * PAIR_HUG and not bad['PF8_pass'], (good, bad)
+
+
+TREV = os.path.join(ROOT, '..', 'tracer', 'tests', 'data', 'trevally_record.json')   # a full Species record with jaw lines and a gill V
+
+
+def test_gill_holes_keep_the_pharynx_floor(tmp_path, monkeypatch):
+    """the gill holes lie in the pharynx's side walls and its floor stays whole (OP5). Run down to the floor (export r8, trevally),
+    the two passages met on the midline in a thin septum, seen through the open mouth as two black tabs. Planted back (the floor
+    rule off and no tube rings added for the leg) it must be caught."""
+    from creature_maker.checks import pharynx_floor
+    from creature_maker.cage import gill, mouth
+    C, V, rec, form, B = _cage(json.load(open(TREV)), tmp_path, 'trev')
+    assert B.gill.info and B.gill.info.get('ia') is not None          # this record has a ventral leg
+    R = pharynx_floor(C, V); assert R['OP5_pass'], R
+    monkeypatch.setattr(gill, 'FLOOR_DEG', 0.0); monkeypatch.setattr(mouth, 'TUBE_ADD_MAX', 0)
+    C1, V1, *_ = _cage(json.load(open(TREV)), tmp_path, 'trev_floor')
+    monkeypatch.setattr(gill, 'FLOOR_DEG', 40.0)
+    assert not pharynx_floor(C1, V1)['OP5_pass']
+
+
+def test_throat_bar_drops_the_floor_with_the_jaw(tmp_path):
+    """the open mouth is two bars: the jaw about its joint and the throat (hyoid) bar about its rear end, its front tied between the
+    jaw's rami. With the jaw alone, faded round under its joint, the throat behind the joint rode up as the jaw dropped (export
+    r7-r10, trevally: 0.40 % SL, a notch behind a ballooned chin; GP2). With the bar: no skin rises, the bar's front drops as far as
+    the jaw carries it, the rig's skinning is the stress pose, and every weight row sums to 1."""
+    from creature_maker import pose, rig
+    C, V, rec, form, B = _cage(json.load(open(TREV)), tmp_path, 'trev_hy'); C = dict(C, bones=rec['bones'], head_end=rig.head_end(rec))
+    assert rec.get('hyoid') and 'hyoid.' not in str(rec['defaults_used'])
+    S = pose.stress(C, V, rec, gape_steps=[rec['gape_deg']], flare_steps=())
+    assert S['GP2_pass'] and S['GP1_pass'], S
+    bad = pose.stress(C, V, rec, gape_steps=[], flare_steps=(), jaw_w=pose.jaw_weights(C, V, rec, fade_end=170.0), hyoid=False)
+    assert not bad['GP2_pass'], bad
+    nob = pose.stress(C, V, rec, gape_steps=[], flare_steps=(), hyoid=False)      # GP3: the bar shrinks the open throat's notch
+    assert S['GP3_notch_pctSL'] < nob['GP3_notch_pctSL'] and not nob['GP3_pass'], (S['GP3_notch_pctSL'], nob['GP3_notch_pctSL'])
+    pv, fr = pose.hyoid_frame(rec); J = C['openings']['jaw_joint']; g = rec['gape_deg']; k = pose.hyoid_share(C, rec)
+    assert 0 < k < 1.5 and abs(pose._turn(fr, pv, k * g)[1] - pose._turn(fr, J, g)[1]) < 1e-6
+    bl = rig.bones(C, V, rec); W, _ = rig.weights(C, V, rec)
+    assert 'hyoid' in W and W['hyoid'].max() > 0.5
+    tot = sum(W.values()); used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
+    assert np.abs(tot[used] - 1).max() < 1e-6
+    P = rig.skin(V, W, bl, {'jaw': g, 'hyoid': k * g})
+    assert np.abs(P - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9
+
+def test_lower_jaw_is_built_to_the_record_width():
+    """under the mouth the head is the lower jaw: on the mandible's lower edge its half-width is the record's (jaw.mandibleLow z)
+    plus the skin (JW1), as one convex shell (JW2), and the loft stays fair doing it (FM1). The traced oval alone (the jaw rule off) is a box round the jaw.
+    This record's trace is already slim under the mouth, so the head is traced 1.6 x wider (the stress trevally's box: 2.3 x)."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.checks import jaw_width_check, form_fair, jaw_round_check
+    rec = adapt(TREV); rec['outline']['hw'] = [[x, 1.6 * w] for x, w in rec['outline']['hw']]; f = Form(rec)
+    R = jaw_width_check(f); assert R['JW1_pass'], R
+    assert form_fair(f)['FM1_pass']
+    R = jaw_round_check(f); assert R['JW2_pass'], R      # one convex shell: no horseshoe round the chin
+
+    class NoJaw(Form):
+        def _jaw_profile(self, rec): return None
+    assert not jaw_width_check(NoJaw(rec))['JW1_pass']

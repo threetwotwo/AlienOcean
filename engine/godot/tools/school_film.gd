@@ -65,7 +65,7 @@ func _setup():
 				rock_tops.append([f, bb])
 	wr = WorldRoot.new(); wr.hours = 11.0
 	world.add_child(wr)
-	world.add_child(wr.make_surface())
+	if OS.get_environment("SCHOOL_SEA_OFF") != "1": world.add_child(wr.make_surface())   # SCHOOL_SEA_OFF=1: no sea top (the straight view, checks)
 	cam = Camera3D.new(); world.add_child(cam); cam.current = true
 	wr.attach_camera(cam)
 	for r in rock_tops: print("ROCK ", r[0], " ", r[1])
@@ -113,6 +113,24 @@ func _setup():
 				var k: float = s4.params.bl_m / 0.17       # framed for a 17 cm fish; scaled to the export's body length
 				return [c + Vector3(-0.4, 0.25, 1.6) * k, c]
 			dur = 6.0
+		"above":
+			var s5 := _school("trevally", 0, 5, home + Vector3(0.0, 0.8, 0.0), true, {})
+			# from above the surface, looking down through the water at the school (Gary's 28 Nov view: fish read as water)
+			path = func(tt: float) -> Vector3: return home + Vector3(-30.0, 0.0, 0.0)
+			cam_path = func(tt: float) -> Array:
+				var c: Vector3 = s5.sim.metrics().centre_m
+				var wy: float = wr.water.water_y.call(c.x, c.z, 0.0)
+				return [Vector3(c.x - 6.0, wy + 1.6, c.z + 6.0), c]
+			dur = 4.0
+		"low":
+			var s6 := _school("trevally", 0, 5, home + Vector3(0.0, 0.8, 0.0), true, {})
+			# Gary's low view (28 Nov 20:56): the lens just over the water, the school a few metres off under the surface
+			path = func(tt: float) -> Vector3: return home + Vector3(-30.0, 0.0, 0.0)
+			cam_path = func(tt: float) -> Array:
+				var c: Vector3 = s6.sim.metrics().centre_m
+				var wy: float = wr.water.water_y.call(c.x, c.z, 0.0)
+				return [Vector3(c.x - 2.2, wy + 0.6, c.z + 2.2), c + Vector3(0.6, 0.0, -0.6)]
+			dur = float(OS.get_environment("SCHOOL_DUR")) if OS.get_environment("SCHOOL_DUR") != "" else 2.0
 		"circle":
 			var s3 := _school("trevally", 0, 4, home + Vector3(0.0, 0.8, 0.0), true, {"back_colour": Color(0.16, 0.26, 0.30), "flank_colour": Color(0.80, 0.84, 0.86)})
 			# she drifts in slowly and hovers: curious trevally circle her (Thalassa calm-diver behaviour)
@@ -135,6 +153,8 @@ func _school(id: String, n: int, sd: int, home: Vector3, tether: bool, look: Dic
 	s.species_id = id; s.count = n; s.seed_ = sd; s.home = home; s.tethered = tether; s.look = look
 	s.threaded = true
 	s.smooth_look = OS.get_environment("SCHOOL_RAW") != "1"     # SCHOOL_RAW=1 films the old raw drawing (before/after)
+	s.vary_look = OS.get_environment("SCHOOL_SAME") != "1"     # SCHOOL_SAME=1 films every fish alike (before/after)
+	if OS.get_environment("SCHOOL_NO_BACK") == "1": s.look = s.look.merged({"countershade": 0.0}, true)     # before/after: the coat as exported
 	s.water_y = wr.water.water_y
 	world.add_child(s)
 	s.process_mode = Node.PROCESS_MODE_DISABLED   # stepped by this tool at the film's fixed rate
@@ -151,6 +171,18 @@ func _process(delta: float):
 	cam.look_at_from_position(cp[0], cp[1], Vector3.UP)
 	if frame == 0: print("LIGHT ", wr.apply(cp[0].y))
 	for s in schools: s.advance(dt)
+	# SCHOOL_HIDE_FISH=1: the fish draw only their shadows, so a run with and a run without them differ only by the fish
+	# themselves: tests/look_check.py measures fish against what is behind them (camouflage check)
+	if OS.get_environment("SCHOOL_HIDE_FISH") == "1":
+		for s in schools:
+			for gi in s.find_children("*", "GeometryInstance3D", true, false):
+				if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF: gi.visible = false     # far fish: no shadow either
+				else: gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+	# SCHOOL_MASK_FISH=1: the fish drawn flat magenta, unlit (the fish mask for the camouflage check; swim bend not applied)
+	if OS.get_environment("SCHOOL_MASK_FISH") == "1":
+		var mm := StandardMaterial3D.new(); mm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mm.albedo_color = Color(1, 0, 1)
+		for s in schools:
+			for gi in s.find_children("*", "GeometryInstance3D", true, false): gi.material_override = mm
 	if frame >= warm:
 		var p := out.path_join("f_%04d.png" % (frame - warm))
 		root.get_texture().get_image().save_png(p)

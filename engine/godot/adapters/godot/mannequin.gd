@@ -12,11 +12,16 @@ const JOINT_SLATE := Color(0.42, 0.49, 0.54)
 const SOLE_SLATE := Color(0.34, 0.41, 0.46)
 const FACE_BAND := Color(0.24, 0.30, 0.35)
 
-var mat := StandardMaterial3D.new()
+var mat := ShaderMaterial.new()   # look/standin_lit*.gdshader: vertex colour + roughness + the screen AO (CORTAO)
 var parts := {}
 var joints: Array[MeshInstance3D] = []
 var joint_mesh: ArrayMesh
 var alpha := 1.0
+## one skinned body on the rig's full skeleton (adapters/godot/body_skin.gd) when the pose carries it; the rigid
+## pieces stay for poses without a skeleton (thalassa_exact) and for the first-person view (show_head false)
+var use_skin := true
+var skin_body = null
+const BodySkin := preload("res://adapters/godot/body_skin.gd")
 
 class MB:
 	var st := SurfaceTool.new()
@@ -106,9 +111,8 @@ static func _limb(r_top: float, r_mid: float, r_bot: float) -> ArrayMesh:
 	return m.mesh()
 
 func _ready() -> void:
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.62
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	SeaFloorMap.mark_mover(self)   # moves: never frozen into the sea floor map (the water drew stale copies, Gary 28 Nov)
+	mat.shader = load("res://look/standin_lit_2sided.gdshader"); mat.set_shader_parameter("roughness_v", 0.62)
 	var meshes := {}
 	var jm := MB.new(); jm.sphere(Vector3.ZERO, Vector3.ONE * 0.92, 14, 10, JOINT_SLATE); joint_mesh = jm.mesh()
 	var head := MB.new()
@@ -174,7 +178,39 @@ func _joint(i: int, p: Vector3, r: float) -> void:
 	joints[i].global_transform = Transform3D(Basis().scaled(Vector3.ONE * r), p)
 
 ## drawDiverBody: place every part from the pose. show_head false hides neck and head (lens inside the skull).
+## In the game world the body takes the water-lit material (look/body_surface.gdshader): WorldRoot registers the water_*
+## globals, possibly after this node is ready, so the swap is made on the first apply that finds them. The tests' plain
+## worlds have no water globals and keep the standard material.
+var water_mat_done := false
+func _water_material() -> void:
+	water_mat_done = true
+	# WorldRoot.declare_globals sets this meta once the water_* globals exist (global_shader_parameter_get_list is an
+	# editor-only call that logged a performance warning every frame on the Mac)
+	if not Engine.has_meta("water_globals"):
+		water_mat_done = false
+		return
+	var sm := ShaderMaterial.new(); sm.shader = load("res://look/body_surface.gdshader")
+	var stack: Array = [self]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is MeshInstance3D: (n as MeshInstance3D).material_override = sm
+		stack.append_array(n.get_children())
+
 func apply(pose: Dictionary, show_head := true) -> void:
+	if not water_mat_done and (skin_body == null or skin_body.bound): _water_material()     # (the skin mesh takes it too, once built)
+	var skinned: bool = use_skin and show_head and pose.has("skel")
+	if skinned:
+		if skin_body == null:
+			skin_body = BodySkin.new()
+			add_child(skin_body)
+			water_mat_done = false     # (the skin's mesh takes the water material too)
+		skin_body.visible = true
+		skin_body.apply(pose.skel)
+	elif skin_body != null:
+		skin_body.visible = false
+	for k in parts: parts[k].visible = not skinned
+	for j in joints: j.visible = not skinned
+	if skinned: return
 	parts.chest.global_transform = pose.chestMat
 	parts.pelvis.global_transform = pose.pelvisMat
 	_seg("waist", pose.pelvisPos, pose.chestPos, pose.bodyBack)

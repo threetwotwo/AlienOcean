@@ -1,5 +1,463 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (28 Nov 2026, M04 limb reflexes 0.1): hands and feet that feel the world, under the one brain
+- Gary 28 Nov: "add additional brains to hands and feet so everything moves more coherently and is context aware of the
+  environment". Not more brains: reflexes under the one brain. core/m04_body/limb_reflex.gd: each hand and foot senses
+  near it and answers quickly; character_brain.gd reflex_gate decides which may act, which hand leads, and holds them
+  back. All of it is off when thalassa_exact is set (the rig never builds one): tests/test_golden_body.gd and
+  test_golden_brain.gd output byte-identical to main.
+- Hands: swim_touch (port of Thalassa character-brain.js 5., the tactile hand / glide-brush: probe out, ahead and down,
+  notice -> reach -> rest -> withdraw -> cooldown, one hand with 5 cm hysteresis, none while spinning; the JS stopped
+  8 % short of the surface, here the palm rests on it 5 mm off and stays where it touched); wall_touch at a stop or turn
+  beside a wall; ceiling_brace under a ceiling within a forearm of her head (a guard while walking, the palm on it once
+  she stops); balance (arms out as a drop from higher than a jump speeds up) and catch (arms forward-down on a landing
+  over 4.2 m/s) on a fall; all invented but swim_touch (the JS 'ceiling_touch' brace mode gave the palm frame). Feet:
+  fin_clear is body_rig swim_fold, published, not duplicated; toe_clear lifts a swing foot over a lip found anywhere on
+  its remaining track (shore_leg); stumble when a swinging toe is caught in rock that rises above her stance floor, or
+  she walks off an edge: both arms flick out. Always: the fend, a soft floor 4 mm off any surface beside the palm and
+  fingers, smooth in the clearance.
+- Arbitration: nothing while riding, seated, lying, an interact focus or the light button is held ("act", "interact",
+  "button"), nor through the stroke's pull (hysteresis 0.28 / 0.40) or a spin; one hand leads (the one holding, else the
+  nearer, 5 cm hysteresis), both only to break a fall; a hand at the far end of its reach hands over to the other when
+  that one has the surface 10 cm nearer. Weights are critically damped springs capped at 5 /s and at the rate that keeps
+  the hand under 1.6 m/s, sub-stepped at 120 Hz; a phase that starts between frames keeps its leftover time. The brain
+  publishes reflex_glance_pos / w: the eyes go to what the hand is going for before it moves (eyes, then hand).
+- ROOT (stress J3 at 20 Hz, B90): blending the hand in a straight line from a wall beside her to the stroke ahead ran it
+  past the shoulder and the elbow swung 24 cm in a frame. The hand turns about the shoulder (direction slerped, reach
+  eased) and the elbow is solved from where the reflex last had it, giving way to the animation's with the weight.
+- ROOT (stress J5 at 120 Hz, B44): the first fend pushed at once and kicked the elbow 14 m/s; it is now the soft floor.
+- FIX (B94, walking off a 1.3-1.6 m ledge): ground_follow snapped to a floor more than 1 m away while in the air (meant
+  for a teleport): the pelvis fell 1.5 m in a tick. foot_placer's height chased the jump offset at 24/s, so a long fall
+  hung 20 cm above the arc and the landing pulled it down 12 cm in a tick; on a drop (once 85 cm above the ground) 55 %
+  of the arc's own step is carried (more kicked the knees at 120 Hz; jumps and step-offs are as before: B7, B38, B39).
+- Stress (tests/test_body_stress.gd, header): J50 a touching palm within 2 cm of its surface, nothing of the hand, wrist
+  or elbow inside rock; J51 weights in 0..1, rate-capped, no shake; J52 nothing while suppressed; J53 J11 on the
+  reflexing hand; J54 expected reflexes by their time; J55 no toe or sole 5 mm into a lip; J56 (tests/compare_reflex.py)
+  20 vs 120 Hz: the same reflexes, onsets within 0.15 s, landing within 3 cm. Blockout kit kinds swim_wall and lip. Cases
+  B90 swim along a rock wall and hover by it, B91 seabed close, B92 walk to a wall, stop, turn along it (hand over L -> R),
+  B93 low ceiling, B94 1.3 m ledge drop, B95 6 cm lip, B96 riding, B97 seated and lying under a bunk, B98 a toe catch put
+  in mid-step on the lip. Planted faults --fault reflexpop (weights skip their spring), palm (palm 3 cm into the wall
+  after the fend), leak (suppression ignored) caught; run_all runs B90-B98 at 20 and 120 Hz, J56 and the faults.
+- Results: 110/110 at 30, 60 and 120 Hz; 108/110 at 20 Hz (B15 and B29, as on main); no case that passes on main fails.
+  Palm off its surface while touching at most 6.6-8.4 mm (B90-B93, all rates); J56 worst onset 83 ms, worst landing
+  2.6 cm. Films (close camera): wall-swim touch, wall stop, ceiling brace, hard landing.
+- Open: a real toe catch is rare by design (the clearance lifts over 4-6 cm lips), so B98 puts the catch in; 7 cm and
+  taller kerbs fail J5 / J7 at 30 and 120 Hz without reflexes too (foothold limits; RF_LIPS=1 runs them as B99);
+  underwater the fogged wall gives no cue that the palm is on it; wall_touch reads a little stiff, she stops half a metre
+  off and the arm is nearly straight; landing from 1.3 m the legs take up little; a balance-to-catch change shows the far
+  hand passing the hip for about 0.1 s; J56 takes the nearer of the world and shoulder-relative landing because the walk
+  itself stops up to 3 cm apart between rates.
+## 0.6.0-dev (28 Nov 2026, M04 swim mix 0.1): flutter and dolphin kick mixed, drifting; ankles, feet and toes work
+- Gary 28 Nov on the swim wave: "swimming: there needs to be a mixture of scissoring knees/ and undulating. need variance
+  to sell the look. ankles, feet, toes, need movement too." Before (stress B20, main): whenever she travelled forward the
+  legs kicked together (the right 0.30 rad behind), the same kick every time (scissor 154..193 mm peak to peak per kick);
+  the ankle worked 23..42 deg off square to the shin (range 19-22, 1.1-1.3 rad after the knee's bend, on a fixed lag) and
+  the toe bones never moved in the water (0 deg). All of the below is off when thalassa_exact is set:
+  tests/test_golden_body.gd MATCH unchanged (worst 0.000051 m).
+- body_rig.gd "swim mix" block. Mixer: swim_flut (0 dolphin: legs together, the whole body one wave .. 1 flutter:
+  alternating, scissoring knees, 55 % of the body wave, the pelvis' roll, twist and sway back) wanders on three
+  incommensurate sines (periods ~6-16 s) and leans with the context: sprint -0.46 (dolphin), slow (under 3 m/s) +0.30,
+  turning +0.40, near the sand +0.30, gliding -0.30 (legs together), the breath +-0.06; soft ends (tanh) and a critically
+  damped spring (half-life 0.8 s) carry it, so neither it nor its rate steps. The right leg's phase runs from 0.30 rad
+  behind the left (each end wandering +-0.12 / +-0.22) to opposite it, eased so the dolphin's end stays nearly together.
+  Flutter legs: thigh 0.30 rad (dolphin 0.36), knee give 0.66 (0.60), 3 cm wider apart. Variance on top: amplitude
+  +-12 %, left / right balance +-7 %, knee give +-18 % per leg, the down-kick quicker than the recovery by 8..32 % of the
+  phase, the kick's beat drifting +-0.30 rad within the breath lock's slack (the lock itself and rig.kick_phase are
+  untouched, so the tempo still follows the stroke and the breath; a true tempo change would break the lock: open).
+- Feet: the ankle is driven by the shin's swing rate (analytic, from the leg's wave): water on the foot points it past
+  its glide angle in the down-kick and eases it on the way up, through the fin spring (softer in the stream, 30 / 7 against
+  42 / 9.2), so the foot trails the shin like a fin. Pointed 0.20 further streaming (+0.26 gliding); the point limit opens
+  from 0.96 to 1.20 rad of plantarflexion. Hovering, the ankles circle slowly (0.20 rad, ~0.26 Hz, each foot its own
+  pace). Toes (skeleton ball bones): bent by the ankle's whip rate (0.16 s per rad/s: pointing fast the water bends them
+  up, easing back they curl), a little curled in the stream, slow curls while she hovers; a critically damped spring
+  (half-life 0.06 s), still within 6 cm of the sand. The B42 slab-edge rays also cover the toe corners of the sole plate
+  (the further-pointed foot put one 12 mm into the slab for a tick at 30 Hz).
+- After (same at 20 / 30 / 60 / 120 Hz to the degree): B100 48 s cruise: flutter share 0.39 +- 0.19 (0.07..0.78), rate at
+  most 0.34 /s; scissor per kick 136..768 mm peak to peak; ankle 18..60 deg (range 39-42), pointing 1.68 rad of kick phase
+  after the knee's bend; toes -23..+10 deg; pelvis wave 69 mm (was 83: the flutter's share), knee 14..49 deg, shin at
+  most 42 deg off her trail. B101: hover ankle 14..40 deg, toes -22..-1; cruise flutter 0.27, sprint 0.12 (ankle 17..60,
+  lags 2.05 rad, toes -25..+16), turn 0.61 (scissor 641..774 mm).
+- Stress J20 reworked: each leg's joints are fitted against that leg's own kick phase (rig.swim_leg_ph); the right leg's
+  hip-to-knee step is not judged (it drifts off the trunk's wave in a flutter); the "legs within 0.8 rad (not scissoring)"
+  rule is gone. New J60 style blend varies (std >= 0.08, range >= 0.25 over a "mix" window) and never steps (rate <= 0.6 /s,
+  its change <= 3 /s2); J61 measured scissor per kick drifts (widest >= 200 mm, narrowest <= 45 % of it); J62 ankle works
+  >= 28 deg and lags the knee 0.3..2.8 rad; J63 toes >= 15 deg; J64 hovering ankle >= 6 and toes >= 5 deg; toe and foot tips
+  pass J11 while swimming. New cases B100 long cruise (48 s), B101 hover > cruise > sprint > turn. Planted fault --fault
+  stiffoot (ankles and toes frozen) caught by J62 J63 J64; run_all.sh runs it and B101 at 20 Hz. --legs films the close
+  camera tight on the legs and feet at 720p. Results: 103/103 at 30, 60 and 120 Hz; 101/103 at 20 Hz, B15 (J6 knee in the
+  60 deg ramp) and B29 (J11 sternum, J6 hand in the 0.8 m cave mouth) failing exactly as on main at 20 Hz.
+- Open: the toe is one bone per foot on the stand-in, so no splay; tempo variance is held to a beat drift by the breath
+  lock; the flutter's leg speeds up no further than the dolphin's (real flutters beat faster); B15 / B29 at 20 Hz (main's).
+
+## 0.6.0-dev (28 Nov 2026, M04 elbows): no more noodle arms at low frame rates
+- Gary 28 Nov on the Mac: "elbows are noodles now". FIX: a long frame is caught up in several rig steps, but the
+  skeleton pass (follow-through, soft arms) ran once with the last step's dt, so at ~20 fps its springs saw a third of
+  the time and read the shoulder's acceleration ~9x too hard: the forearms whipped, the elbow up to 79 deg off the
+  120 Hz run. The skeleton pass gets the whole frame (its springs sub-step inside); B81 elbows at 20 vs 120 Hz now
+  agree to 2.3 deg mean (were 14). The soft forearm is damped (spring 6.5 -> 9 rad/s, damping 0.45 -> 0.80): it trails
+  the swing and settles without swinging back.
+- Stress J36 (posture windows): walking elbow at most 60 deg, running at most 100, the running forearm swings at least
+  30 deg fore-aft (a starved spring lags it to 16). run_all runs B81 at 20 Hz and the planted fault --fault noodle (the
+  old dt) is caught. J35 bars eased for the damped arm: walking elbow closes to 22 deg (was 24), running past 70 (75),
+  hand 2 cm above the hip (3).
+
+## 0.6.0-dev (28 Nov 2026, M04 posture 0.1): one neutral standing pose; relaxed arms, head over the shoulders, a gentle S spine
+- Gary 28 Nov: "elbow resting angles still awkward/unnatural", "can you improve the posture of the girl?". Measured first, on
+  the skeleton that is drawn (tests/test_body_stress.gd _posture_measure), standing idle on main: elbow 40 deg, forearm 36 deg
+  forward, palm centre 12.7 cm in front of the thigh's axis, palms turned 16 deg forward of the thigh (stand-in thumbs
+  backwards), head pitched 22 deg up with the ear 4.7 cm behind the shoulder line, spine a plumb rod (chest 0, pelvis 0),
+  knees 20 deg; after a walk she stood on in her last stride (feet 24 cm fore and aft, one knee 30 deg, pelvis 6 cm off the
+  ankles). All of the below is off when thalassa_exact is set: tests/test_golden_body.gd MATCH unchanged (worst 0.000051 m),
+  tests/test_golden_brain.gd MATCH (worst 3.89e-6).
+- ROOT (head): the swim pose is solved every step, on land too, and shared the neck's yaw / pitch springs with the land pose;
+  the two targets (prone: look up; standing: level) met half way, so on land the head sat tipped back 22 deg. The land pose
+  has its own neck springs (solve_head lim.land), started from their targets when the land pose comes in.
+- ROOT (elbow): shore_arm's angles (17-29 deg walking) went through a two-bone solve whose reach stops softly at 96 %, which
+  no elbow under ~38 deg can pass; the girdle's re-solve stopped at 98.5 % and the soft arms' straight stop began at 26 deg.
+  On land the arm is forward kinematics all the way (reach 99.95 %, girdle 99.9 %, soft stop at 2 deg easing in over 11);
+  the limits are on the angles. Swimming and wading keep theirs.
+- body_rig.gd posture block, NEUTRAL: the one neutral pose every land pose rests in. Arm: upper arm 1 deg behind plumb and
+  8 deg out, elbow 17 deg, the forearm's bend a little across the body, palm to the thigh turned 17 deg behind. Standing
+  still the arm hangs plumb whatever the trunk's lean (gravity) and takes the neutral's angles; the walk / run swing comes
+  in on top with her speed (0.05-0.6 m/s) about the trunk's axis as before. The soft arms' 15 % pull goes to the same
+  neutral on land (in the water it stays the floating one). Spine: pelvis to waist 4.6 deg forward (pelvis tipped, low back
+  hollow), waist to chest 2.9 deg back, chest to neck root 4 deg back (chest carried open 3.5 deg), the neck set forward on
+  it so the head balances; shoulders 6 mm back and 5 mm down. Knees: standing still the legs may stretch to 99.2 % of their
+  length (was 98.5 %: the pelvis yield held every standing knee at 20 deg), hips 4 mm higher, eased out with speed, crouch
+  and jumps. foot_placer.gd settle_idle: idle for 0.3-0.8 s, a foot more than 3.5 cm from its standing spot steps home (was
+  22 cm). body_skin.gd: the stand-in's thumb was on the mirrored side of the hand.
+- After (B80 idle stand, same at 30/60/120 Hz): elbow 17.1 deg (16.9-17.2), forearm 16 deg forward, palm centre 5.2 cm in
+  front of the thigh's axis (3.7-6.6 with the hip shift) and 9.1 cm outside it, palm 15 deg behind the thigh's normal, thumb
+  forward; ear 1.3 cm ahead of the shoulder line, head pitch 1 deg; shoulders 0.7 cm behind the upper spine, 8.0 cm under
+  the neck's root; chest -3.5 deg, pelvis +4.6 deg; knees 15.6 deg (13.9-17.7 with the breath); feet 17.7 cm apart. After
+  walk > stop the feet are home within 2 s (2-3 cm fore and aft, pelvis over the ankles). Walking: elbow 15-28 deg (was 32-46,
+  the reach stop), hands by the thighs; running: elbow 27-96 deg (was 33-98), hand from 12 cm under the hip to 6 cm above it.
+- Body stress J30..J35 (cases with "posture" windows; header): J30 resting elbow 10..22 deg, J31 hands by the thigh (0..9 cm
+  ahead, 6..13 cm outside, palm -5..35 deg, thumb forward), J32 ear -1.5..3.5 cm from the shoulder line and head pitch within
+  6 deg of the look, J33 no hunch (shoulders not ahead of the spine nor held up, chest open -9..-2 deg and never forward of
+  plumb at rest, pelvis 2..9 deg), J34 knees 6..18 deg, feet 12..25 cm apart, pelvis within 3 cm of the ankles, J35 the swing
+  keeps its character (walking elbow 10..50 deg closing past 24, running elbow past 75, hand above the hip and under the
+  chest). New cases B80 idle stand, B81 walk > stop > run > stop; B1 and B60 carry rest windows too. Planted fault --fault
+  slouch (posture off = main, bit for bit on B2) caught by J30 J31 J32 J33 J34; in run_all.sh. --front films the close
+  camera from three-quarter front. Results (with main's rest and ride cases merged in): 94/94 at 30, 60 and 120 Hz; J11 worst 6 (B47 at 120 Hz, as on main), slide
+  worst 6 / 11 / 17 mm (as on main).
+- Open: the stand-in torso is a smooth loft, so the S curve reads faintly; walking the trunk stays near plumb (the gait's lean
+  is 1.3 deg); J35 has no planted fault of its own; sit / sleep / ride poses do not use NEUTRAL yet (neutral_arm is there
+  for them); a real hand mesh will need its roll checked against palm = -z, thumb = -side x.
+## 0.6.0-dev (28 Nov 2026, M04 swim wave 0.1): swimming is one travelling wave, kicked from the hip
+- Gary 28 Nov, after watching the swim: "swimming might have regressed. check. whole body should undulate, legs, hips
+  should work more." Target: Abzu's diver and free-diver footage. All of it is off when thalassa_exact is set:
+  tests/test_golden_body.gd MATCH unchanged (worst 0.000051 m).
+- Regression check (stress B20, pre-breath 018278c against main, same at 30/60/120 Hz): the breath lock changed the kick's
+  pace only (cruise 0.58 -> 0.66 Hz, sprint 1.05 -> 0.88 Hz: two kicks per stroke, the stroke one per breath); every
+  amplitude, the hip range (51 deg) and the knee range (26..72 deg) were the same to the millimetre. The stiffness was
+  already there: the torso swung +-9 cm at the pelvis but nearly as one piece about the neck, the legs scissored in
+  antiphase with a 72 deg knee (one shin hanging), and the 3.4 m/s cruise sat 26 deg nose-up, because the body levelled
+  in proportion to speed up to 4.7 m/s (B20 commands a level cruise: forward only, pitch 0).
+- Swim wave (body_rig.gd, "swim wave" blocks): each segment's angle off the body axis is a sine of the kick phase, later
+  and larger down the chain: chest 0.08 rad, waist 0.22 (0.85 rad later), pelvis 0.40 (1.70), thigh 0.36 (2.20), the knee
+  giving 0.22..0.82 rad 1.30 rad after the thigh (so the shin lags and swings wider, and the leg straightens through the
+  down-kick), the foot pointing hardest 1.70 rad after the thigh. Angles of fixed-length segments: a bend, never a
+  stretch (J2 unchanged). Amplitude x 0.60..1.0 with the stroke, x 1.18 in the sprint (the knee's give does not grow),
+  x 0.30 gliding, x 0.22 hovering, x 0.65..0.75 near the sand with the legs held 0.16 rad higher.
+- Kick: legs together (a dolphin kick, the right leg 0.30 rad behind the left so it reads as two legs) whenever she
+  travels forward (swim_dol, in from 0.5 to 1.1 m/s); hovering, treading, backing up and wading keep Thalassa's
+  alternating scull. Chosen over a flutter because a flutter's body answer is a roll and a twist, not a wave along the
+  spine: only with the legs together does the pelvis' tilt run on into the thighs, shins and feet as one wave, which is
+  what Abzu's diver and a free-diver read as. The pelvis hardly rolls or twists in it (x 0.25). The wave's ankle path
+  goes 85 % past the leg spring (per-axis, it lagged reach and swing differently at the kick's pace and locked the knee);
+  the spring's soft limits and the leg solver's reach and hip-extension limits open with swim_dol (straight leg, a real
+  up-kick, both legs trailing to the outside of a turn together).
+- Cruise pitch: the body levels as soon as she travels forward (full by 1.6 m/s), not in proportion to speed; not while
+  wading nor in water she can nearly stand in (the walk blend is tuned on Thalassa's pose).
+- Measured (B20 at 60 Hz, before -> after; 30 and 120 Hz agree within 1 %): cruise pitch over her travel 26 -> 5 deg;
+  amplitude toward her back, cruise: chest 13 -> 8 mm, waist 48 -> 41, pelvis 90 -> 83, ankles 192/286 -> 241/259, toes
+  261/352 -> 277/300; sprint: pelvis 126 -> 111, toes 221/463 -> 346/370. Lag from the chest (rad of kick phase), cruise,
+  waist / pelvis / knee / ankle / toe: left 0.51 1.02 2.08 2.93 2.97, right 0.51 1.02 0.23 0.03 -0.06 (the legs
+  opposite, no wave) -> left 0.66 1.26 1.80 2.30 2.47, right 0.66 1.26 2.09 2.61 2.78. Hip against the body axis 1..52 ->
+  -7..30 deg cruise, -11..39 sprint (it extends now); knee 26..72 -> 14..44 cruise, 14..49 sprint; worst shin off her
+  trail 46 -> 39 deg. World jerk p95: B20 601 -> 290 m/s3, B28 (tube) 4917 -> 719, B30 (along the sand) 2999 -> 220.
+- FIX (stress B30): the seabed ankle lift shortened the leg's reach in one tick as the lift passed 2 mm (2-3 cm of
+  ankle with a straighter leg, twice a kick); eased in over 4 cm of lift.
+- Stress: J20 swim wave (fit of every joint's offset against the kick phase; lag must grow at every step chest to toe
+  on both legs, pelvis >= 2 x chest, toes >= 2.5 x pelvis, head <= 15 mm, hip range >= 30 deg, knee <= 60 deg, no shin
+  over 60 deg off her trail for 0.1 s, body within 14 deg of her travel, legs within 0.8 rad of each other; hover and
+  rest <= 0.5 x the cruise), on B20 and new B70 (hover, cruise, sprint, rest, cruise in a turn) and B71 (slow paddle,
+  dive and climb); reported on B21, B28, B30. Planted fault --fault plank (torso wave off) is caught (run_all.sh).
+- Open: the sprint kick is 0.88 Hz (1.05 before the breath lock; the lock offers 0.88 or 1.32); the arms still scull under
+  the chest in the cruise and sprint (Abzu's diver holds them back); the mannequin draws the waist as one straight piece,
+  so the films understate the torso's bend (the skinned body's spine spline shows it); in 2.2 rad/s turns the knee
+  reaches 57 deg and a shin 64 deg off her trail (reported, not gated).
+## 0.6.0-dev (28 Nov 2026, M04 head 0.1): eyes that lead, blinks, a jaw and a two-bone neck
+- Gary 28 Nov: "Head also needs an upgrade." Skeleton 22 -> 28 bones (body_rig.gd _head_upgrade, skeleton only, built
+  after the breath, follow-through and soft arms from the final chest, skull base and head): the neck is neck_lower
+  (carries the tilt: 50 % of the head's swing, 20 % of its turn) and neck_upper (nod and turn: 85 % / 75 %), two 40 mm
+  segments from 45 mm above spine_03 to the skull base, which stays where it was (head position, feet and contacts
+  unchanged); eye_l / eye_r, lid_l / lid_r (upper lids) and jaw. Thalassa has no eye, blink or jaw code to port; this is
+  new. All of it is off when thalassa_exact is set: tests/test_golden_body.gd MATCH unchanged (worst 0.000051 m),
+  tests/test_golden_brain.gd MATCH (worst 3.89e-6).
+- Gaze chain (eyes, then head, then chest): the brain now reports the eyes' goal (character_brain.gd gazeGoalWorld /
+  gazeGoalPos: where she means to look, before its gaze spring and glance blend, held in the neck's reach + 0.55 rad, and
+  on one side for a thing right behind her). The eyes take it at once with a saccade (min-jerk, 20-55 ms by amplitude,
+  18 ms + 1.1 ms/deg, at least 160 ms apart, triggered 2 deg off), pursue a goal that moves smoothly (its low-passed turn
+  rate up to 2.2 rad/s carried, the rest closed with a 60 ms spring) and hold the fixation in the world against every
+  head bob; soft limits +-35 deg yaw / +-25 deg pitch (linear to 80 %, then saturating); near goals converge the eyes
+  (vergence eased in dioptres, 0.10 s). The head follows the brain's gaze spring (neck half-life 0.1-0.24 s), the chest
+  last (curiosity torso yaw, 0.68 s). Micro-saccades while fixating: every 0.8-2.0 s, 0.26-0.46 deg, 22 ms, each back
+  toward the centre of the last.
+- Blinks: every 2-6 s at rest (x0.5 at full exertion), early on the start of an exhale when one is due within 0.9 s, and
+  with 70 % of the gaze shifts over 17 deg; 50 ms close (eases in), 10 ms shut, 90 ms open (eases out), at least 0.6 s
+  apart. The upper lid's edge rides 85 % of its eye's pitch (follows the eye down) with a 22 ms lag.
+- Jaw: closed under water; above it opens with exertion (mouth breathing from ~30 %, smoothstep to 85 %), wider on the
+  inhale, up to 0.13 rad, through a critically damped spring (0.16 s), never popping.
+- Soft neck limits (solve_head, off exact): the head's yaw / pitch goal saturates smoothly past 75 % of its range
+  (tanh knee) instead of the clamp and the elliptical cut, so the head slows into its limits.
+- FIX (found writing the gaze checks): on land the swim pose is solved every tick before the walk pose and both stepped
+  the same neck springs (as the JS does), so the swim solve's prone look-ahead pulled the walk's: standing still she
+  looked 23 deg up (neck pitch 0.40 with a level gaze). Off exact the walk solve has its own springs; standing she now
+  looks where her gaze is. J9 head rate max: B45 2.58 -> 1.89 rad/s, B46 3.30 -> 2.08.
+- Stand-in (body_skin.gd): two neck bones in the neck loft; eye spheres with the pole at the pupil (sclera, blue-grey
+  iris, dark pupil as clean circles), upper lids as shells round each eye with a lash line, fixed lower lids, the brow band
+  moved above the eyes, a mouth whose lower half rides the jaw and a chin on the jaw. Body stress --head films: the
+  camera is 0.8 m from her face at 720p (was 2.3 m), a fill light from the camera's side, cyan rays where each eye looks
+  beside the yellow brain gaze, eye angles / blink / jaw on the label.
+- Body stress J40 eyes (limits +0.6 deg, socket 0.5 mm, each eye's world direction through J11 while it is free of its
+  limit; pinned it rides the head, whose facing J11 checks), J41 lead (on every saccade over 8.6 deg the eyes make 80 % of
+  their move before the head makes half of its own), J42 blinks and lids (duration 80-220 ms, starts 0.55-6.3 s apart,
+  lid concentric and between its stops, never under -0.40 rad open, at the closed edge when shut), J43 jaw (0..0.13 rad,
+  <= 1.2 rad/s, closed after 1 s under water), J44 neck (28 bones, both segments 40 mm +-0.5, neck_upper ending <= 2 cm
+  from the head). New cases B63 fast look-around with targets at +-150 deg (8/8 shifts led by the eyes, 6 blinks with
+  them), B64 near object (vergence 0.34 rad at 0.32 m, 0.018 far), B65 rest > sprint > rest (blinks 15 -> 20 /min, jaw
+  0.094 rad after the sprint, 0 at rest), B66 swim prone looking up and down (jaw shut under water), B67 30 s stare
+  (20 micro-saccades, no saccade, eyes within 0.007 rad of the target). Planted fault --fault eyelimit (eyes without
+  limits) caught by J40; in run_all.sh. Results (merged with rest and ride): 97/97 at 30, 60 and 120 Hz; J11 worst 5.
+- Open (found, not changed here): _skeleton runs once per update_swim with the last sub-step's dt, so at 30 Hz (two 1/60
+  sub-steps) the follow-through, girdle and soft-arm springs see half the frame's time (and the follow-through twice the
+  pelvis speed); the head's clocks take the whole frame. No lower-lid motion, brows or speech; the eyes are pinned at
+  their limit (riding the head) for targets behind her until the head turns, by design.
+
+## 0.6.0-dev (28 Nov 2026, water surface: the waterline per pixel at the lens, from the Unreal tank)
+- Gary 28 Nov: "under water to over water transitions ... not great/responsive", "cant you check ue5 open water code?".
+  The tank's eye test matched ours (the live wave at the camera); its per-pixel waterline (M_PP_OO_Waterline,
+  WATERLINE_HLSL) was missing. look/underwater_view 0.5.0: each pixel's point on the lens is under or over the wave there
+  (FFT height, sideways push undone), so the water's haze splits along the real wave line (main drew the floor dry under
+  a crest while the eye counted as over). NEW look/waterline_post.glsl + adapters/godot/waterline_effect.gd (compositor,
+  after the transparent pass, before AgX): the film along the line (drag, blur across, wobble, dark foot, pale rim), only
+  within 2 Hs + 1 m of the still level. Stress shots: surface_shots AO_SEA=Bn o6/o7 (the lens half in the waves).
+
+## 0.6.0-dev (28 Nov 2026, water surface: refraction as one bent-ray march; bodies above the water seen from below)
+- Gary 28 Nov: "water surface refraction wobble. it should be a root fix, physically correct for all object underwater.
+  not just a patch fix for player model." look/sea_top 0.9.0: the refracted ray is marched through the screen's depth
+  (NEW look/sea_march.gdshaderinc: affine clip-space ray, jittered steps scaled by screen span, crossing halved, a hit
+  only where the gap closes) to whatever it meets, every object alike. Replaces 0.7.0's straight-depth shift, 0.8.1's
+  nearer-sample refusal and 0.8.2's movers-only wiggle. Misses: the floor map marched as a heightfield (the damped fixed
+  point collapsed at walls), or the hidden side of a static rock. sea_body_veil default 1 (the true path).
+- Gary 28 Nov playtest 3: "from underwater, body turns invisible when breached." look/sea_under 0.4.0 reads the scene
+  behind it: inside Snell's window the same march finds what stands above the water. Now in the transparent pass after
+  the underwater view (render_priority 1), adding the eye's water path + god rays itself (globals sea_eye_wave, sea_god
+  from WorldRoot; keep in step with underwater_view's ray-on-geometry branch). sea_under_ghost art lever, 0 = physical.
+- Stress shots: tools/surface_shots.gd AO_BREACH (b1-b4, bodies breaking the surface from below), AO_SHADE (k1-k5,
+  fish and hull shadows on swimmers under water: they cast).
+
+## 0.6.0-dev (28 Nov 2026, M34 bubbles 0.1): air bubbles under water, Thalassa's sources with the Unreal bubbles v4 look
+- Gary 28 Nov: "bubbles: port thalassa's bubbles code, improve as you see fit. for the look, use pre-godot ue5 existing
+  work." Sources PORTED from Thalassa v20.19 (style/particles.js, style/runtime.js spawnBubble sites) as a GameRoot plug
+  (adapters/godot/bubbles.gd, GameRoot.bubbles_on): exhale on the breath master clock (PR #153 hook underwater_exhales;
+  the air follows the fall of breathSignal, ~23 bubbles an exhale at rest, more and bigger with exertion, nose 65 % with a
+  down-forward jet, mouth, an onset blurp); kick burst + sprint trail at her feet (35 % when deep); plunge (25-70 dragged
+  down, swimmer on_splash hook) and surfacing; blockout dolphin blowhole streams and humpback bubble blasts;
+  emit()/emit_burst() for later sources (vents, pearling, the sub). Fish and turtles blow none (real).
+- Motion (core/m34_bubbles/bubble_motion.gd, mirrored in the shader): closed-form in age, so it cannot jitter at any
+  frame or tick rate: coated-seawater rise table, exhaled-jet settling (STAND-IN for a missing water-jet flow, logged),
+  riding the shared water drift (motes) + 4 Kolmogorov eddies integrated along the path, wake zigzag/spiral above Re 275,
+  growth with ascent, soft landing under its cap (surface, or a ceiling found by a ray) then a dwell and a pop. Births are
+  spread over their tick (no banding at 30 Hz).
+- Look (look/bubble.gdshader, from bubbles v4 M_SL_Bubble / look_v4 optics.py): per-pixel exact ray through the bubble,
+  Fresnel + total internal reflection (silver rim), two refractions, lit by the water's own light field (w_glow, Snell's
+  window, the sand, the refracted sun); Moore / Wellek flattening, let-go ring, wobble over 2 mm averaged over 1/60 s;
+  NEW: big bubbles are spherical caps (dome over a flatter base); sub-pixel bubbles keep their energy (no twinkle).
+- tests/test_bubbles.gd (tests/run_bubbles.sh): B1-B9 pass at 30/60/120 fps and 30/120 Hz tick; planted hop caught.
+
+## 0.6.0-dev (28 Nov 2026, M04 breath 0.1): breath as the master clock: the body breathes, strokes and glances keep its time
+- Gary 28 Nov: "Breath is also important. make sure everything syncs to the breath." The brain's breath phase
+  (character_brain.gd) is now the one clock the body's secondary motion locks to. All of it is off when thalassa_exact is
+  set: tests/test_golden_body.gd MATCH unchanged (worst 0.000051 m), tests/test_golden_brain.gd MATCH (worst 3.89e-6).
+- Breathing body (body_rig.gd _breath_body, skeleton only like the follow-through; body_skin.gd applies the chest bone
+  scale): on the inhale the thoracic spine extends 0.57 deg (prone 0.34) about spine_02 and the chest lifts 2 mm (prone
+  1 mm), the chest opens 1.2 % across / 2.8 % front to back (ribs 0.6 x that), the belly fills 2 %, the clavicles lift the
+  shoulders 3 mm (prone 1.8) with the arms carried, the head counters the chest's tilt and nods 0.23 deg more. Depth
+  follows the brain's breath amplitude (1 at rest to ~2.1 x at full exertion). Sternum: 2.9 mm at rest standing and
+  hovering, 5.0 mm standing after a run, 5.5 mm hovering after a sprint. Swimming, the buoyant body pitch bob (was
+  sin(0.55 t)) rides the breath: the chest rises on the inhale; the chest matrix's breath scale uses the brain's breath
+  (was the rig's own 0.21 Hz clock).
+- Sync: the stroke's pull falls as the exhale begins and the kick's beat on the stroke (_breath_lock): the stroke's rate
+  goes to N x the breath's frequency (N whole, or 1/2 while she pants at rest after a sprint) less 0.35 turn/s per turn
+  of phase error, held within +-60 % idle .. +-20 % at full stroke and eased in at 2/s, so the phase never steps; the
+  kick locks to the stroke the same way (N ~2 at every pace). The time-based tempo wobbles (sin 0.48 t, 0.41 t) give way to
+  it. The brain draws the breath's frequency to a whole fraction of the cadence (stroke frequency swimming, steps on land
+  from the foot placer's step count above 0.35 m/s), within -15 % / +18 % of what effort asks, N picked from where effort is
+  taking the breath with hysteresis; frequency only, through the breath's own spring. The idle swim roll sways one way per
+  breath (two-breath period, four for the drift). A free look (not the camera's intent, not a sound) starts as the breath
+  turns (top of the inhale or its start) and waits at most half a breath (2.5 s cap); intent and sound turns are not held.
+  Land idle weight shift and glances were already on breath inflections (Thalassa).
+- Hooks: brain_out.exhaleStart / inhaleStart (true on the step the phase crosses), exhaleCount (only grows), focusStartKind,
+  breathLockN / breathLockW; body_rig.underwater_exhales and exhale_underwater (head 5 cm under the surface; counts every
+  sub-step) and brain_out.exhaleUnderwater for bubbles.
+- FIX (stress J2, B18 at 60/120 Hz once the stroke followed the breath): blend_swim_walk lerped two rigid spines and
+  shortened pelvis-waist up to 22 %; the waist is re-placed so both segments keep their length (no side flip near straight).
+- FIX (stress B42 at 30 Hz, found once the kick followed the breath): rising past a slab edge at 4 m/s a trailing ankle sat
+  inside the slab, where the toe/heel rays start in rock; rays from the hip to the ankle and sole plate bring it back out.
+- Body stress J13 (every case): breath clock (cycles + phase) never backwards nor over 0.6 Hz, stroke / kick phase rates in
+  0..14 rad/s, the skeleton's sternum, shoulders and head facing pass J11. New cases: B60 long idle stand among still
+  things (rest depth, free looks on the breath 5/5), B61 swim hover > cruise > sprint > rest (depth rest / exertion, stroke
+  within 0.10 turn of its beat on the breath and kick 0.065 of the stroke in the cruise, sprint and rest windows), B62
+  walk > run > stop (steps per breath 10.0 / 8.0 against N 10 / 8, depth after the run). Planted fault --fault breathjump
+  (phase skips 0.35 cycle) caught by J9 and J13; in run_all.sh. Results: 52/52 at 30, 60 and 120 Hz; J11 worst 6 (B15 at
+  120 Hz, as on main), else <= 5.
+- Open: no land gait phase lock (the breath matches the step frequency, not the footfall); bubbles themselves; the brain's
+  ping-pong rule fails a long idle stand in the "senses" world where the camera sweeps (circler > ahead > sound > circler by
+  camera intent), with or without the breath gate (found writing B60, which now uses still things instead).
+
+## 0.6.0-dev (28 Nov 2026, M04 brain port step 1): the character brain and her senses, breath outputs ready
+- Gary 28 Nov: port brain and sense organs from Thalassa, everything synced to the breath. Step 1: the brain and its sense
+  input. core/m04_body/character_brain.gd is a port of Thalassa v20.19 core/character-brain.js: point-of-interest scoring
+  and focus (dwell, cooldowns, glances), sound events with their head turns, intent focus from the camera, curiosity torso
+  yaw, idle hip shift, anticipation lean, swim hand touch (queryNearestSurface) and the breath oscillator (phase, signal,
+  centred, rate, amp, cycle, inflection). Golden trace tests/golden/brain_v20_19.json (brain_trace.mjs, 5 scenes x 25 s):
+  tests/test_golden_brain.gd MATCH, worst 3.9e-6; planted fault caught. Left out (we have none): ship and hull line of sight,
+  deck touch, vessel POIs, KORA's locked target.
+- Upgrades, off when body_rig.thalassa_exact is set (the golden body test keeps the quiet brain there, unchanged):
+  breath follows effort (stroke and sprint while swimming, speed and airborne on land), exertion rising over 2.5 s and
+  settling over 9 s, so breath rate and depth climb with work and ease back; a glance or sound turn only targets what is
+  inside the head's reach (yaw 0.92 rad, pitch by swim or walk frame), so a sound behind her no longer drags the gaze 2.8 rad
+  off and resets the gaze spring; an intent switch cannot cut a sound turn younger than 0.85 s.
+- core/m04_body/sense_context.gd (from style/runtime-senses.js getCharacterSenseContext): registry actors (grid query every
+  12 ticks, nearest 10, live positions each tick), each fish school as its centre plus its closest fish, the place's rock and
+  coral heads as landmarks, nearest 16 kept; line of sight is one ray per POI stopping short of its radius, cached 6 ticks,
+  at most 4 new rays a tick. adapters/godot/brain_senses.gd gathers these in the game (Jolt rays with her body excluded);
+  game_root.gd hands it to the girl. Game root tick means at 60 Hz: R1 3.40, R2 4.16, R3 3.75, R4 3.94 ms (main 3.52 /
+  4.24 / 3.64 / 4.07).
+- body_rig.gd: the brain is stepped once per tick (the swim step reuses the walk step's result while walking), and the rig
+  passes its own line of sight and effort. FIX: the swim-to-walk handover slerps the chest and pelvis bases (was a 0.1 rad
+  chest jump the live brain's gaze exposed). FIX: a stepping foot eases into its reach clamp over the first quarter of the
+  step (B14 at 120 Hz popped 14.6 m/s once the breath hip bob moved the pelvis).
+- Body stress: B45 (pool swim with POIs, a hidden vent, an orbiting fish, sounds, effort bursts) and B46 (blockout "senses"
+  kind, POIs from BlockoutKit.pois) check J9: gaze within 0.10 rad of reach (swim: 1.0 rad off the look), head rate under
+  4 rad/s against the chest, no ping-pong within 4 s, focus gap under 0.5 s and sound gap under 4.6 s, no flicker under
+  0.3 s, breath at most 0.6 Hz with signal under 2.5/s, amp under 1/s, rate under 1 rad/s^2, effort raising breath by 1.3x
+  and settling. New J11 for every case: more than 6 reversals of 1 mm to 15 mm (0.2 deg for the gaze, 2 mm for breath) in
+  0.5 s fails; on main at 30/60/120 Hz no case fails once steps over 15 mm are left to J5. With the brain the worst is B15 at
+  120 Hz, 6 (at the limit: kneeR while she steps in place against the 60 deg ramp; the breath's 4.5 mm hip bob, which the
+  quiet brain never moved, drives it; 2 with BS_QUIET=1), then B4 5. Planted fault --fault jitter (+-2 mm alternating)
+  fails B24; in run_all.sh with the golden brain test and its fault. J9 head rate is now the angle the head sweeps in the
+  chest frame (yaw / pitch deltas blew up swimming prone, where the head's forward nears the chest's up).
+- Interact focus (for the player UI): brain.engage_objective_focus(label, target_pos = null, target_dir = null,
+  hold_sec = 0.55), also ActorRig.engage_objective_focus; quiet brain has a no-op stub. Safe to call every tick: a repeat
+  call for the same label refreshes the target and hold (the JS re-ran the whole engage and snapped the gaze springs to 0
+  each call). Not exact: no spring snap on the first call, the target is held in the neck's reach, and the turn runs at
+  0.30 s half-life with the normal neck (the 0.09 s / fast-neck turn stays for the jump arc and water transition: on a
+  per-tick target 1.5 rad off it swung the head 8-10 rad/s). B45 and B46 engage a target every tick (B45 the circling
+  fish, B46 the object behind her, then the one ahead).
+- Open: no in-game sound sources yet (ActorRig.hear is the entry); the brain reads the registry and camera one tick old
+  (player phase runs before the actors commit, as in Thalassa); breath drives no body motion beyond what Thalassa's rig did
+  (next steps).
+
+## 0.6.0-dev (28 Nov 2026, player UI): gamepad-playable test level: pause menu, interact, rumble, remap
+- Gary 28 Nov 07:27Z: plan the player UI and controls port, gamepad first, test gamepad gameplay soon. Swim and camera on the
+  pad were already ported (M01 input 0.1.0, Thalassa v20.19 input.js); this adds what the slice lacked.
+- Pause menu (adapters/godot/ui/player_ui.gd PlayerUI 0.1.0): Options / Esc pauses the game clock; Resume, Options (look speed,
+  invert Y, vibration on/off + strength), Controls (remap pad buttons; Create/PS refused, duplicates refused, reset), Test tools
+  (opens the debug panel, which no longer sits on Options), Save issue report, Quit. Focus navigation on every pad: D-pad /
+  left stick move, Cross-A confirms, Circle-B backs out (InputReader now adds the pad buttons to ui_accept / ui_cancel, which
+  Godot ships with keys only). Resume waits for the confirm button's release so it never reaches the game as a jump.
+- Interact (core/m33_interact/interact_picker.gd 0.1.0, port of Thalassa getInteractionPrompt + hud-overlay prompt timing):
+  the camera picks the target (distance + view centre), hysteresis so a prompt never flickers (no jitter rule), tap or hold
+  with a fill ring. Test level: hold Square / X / E 0.8 s beside a trevally school to take a DNA sample (toast).
+- Prompt drawn beside the target in the world (Thalassa's bottom banner kept as prompt_style "banner"; a style choice), with
+  Thalassa's button badges (adapters/godot/ui/glyph_badge.gd) for PlayStation, Xbox, Nintendo and keyboard, swapped by the
+  last used device. Anchor follows through a critically damped spring at frame rate.
+- Rumble (core/m01_input/haptics.gd 0.1.0): Thalassa playHaptic events and rules (pad only, 42 ms gap, 20-420 ms) for
+  interact, hold ticks, sample done, flipper-kick burst, breach, splash, controller connected, menu moves; through
+  Input.start_joy_vibration on the last used pad. R3 toggles first / third person.
+- Controller loss pauses with "Controller disconnected. Reconnect it, then choose Resume."
+- Checks: tests/test_player_ui.gd U0-U8 23/23 (in run_all.sh via tests/run_player_ui.sh); planted faults flicker and nolatch
+  caught; test_input 16/16; test level checks unchanged.
+
+## 0.6.0-dev (28 Nov 2026, blockout kit 0.2.0): rideable creature stand-ins that swim like their animal
+- Gary 28 Nov 07:20Z: vary creature sizes and swimming motion for riding stress tests ("a dolphin swims differently from a
+  whale"). blockout/blockout_species.gd: dolphin 2.6 m (up-down body wave, ~1 Hz), humpback 14 m (up-down, 0.24 Hz),
+  whale shark 10 m (side-to-side, 0.24 Hz), manta 6 m span (wing flap, wave out along the span), turtle 1.1 m (flipper
+  strokes), all scalable. Swim waves and grab slots from Thalassa v20.19 (wildlife-ecosystem.js getCreatureGripWorld,
+  GPU modes 1 and 5): dolphin dorsal fin both flanks (palms 1.3 cm off the skin at any size), whale shark dorsal /
+  pectorals / tail lobe, manta dorsal chevron, turtle front shell rim; humpback pectorals and hump. Each slot has
+  hand_l, hand_r and body frames riding the swim wave. Rider 0.2.0 takes species + scale; the gym has a station each.
+- tests/test_blockout.gd Y1: each species at 0.6-1.3x swims in its own plane, beats at its own frequency, holds its speed,
+  every slot within a 1.38 m girl's reach; 81/81 at 30/60/120 Hz, rates agree 0.0 cm.
+
+## 0.6.0-dev (28 Nov 2026, blockout kit): one grey test kit, grey mode in any level, the blockout gym
+- Gary 28 Nov 06:50Z: blockouts are the standard for testing and fast iteration. blockout/blockout_kit.gd 0.1.0 is the one kit
+  (24 kinds in metres: steps, stairs, ramps, slope across, ledge, drop, gaps, beams, grown rough field, walls, corner, low
+  ceiling, mantle, ceiling slab, tubes, pools incl. 2.4 m lagoon depth, shore, stool, bench, bunk, ride, senses). Each kind
+  returns its water env, named marker frames (-Z = facing), points of interest and the rider. tests/harness/test_worlds.gd is
+  now a shim over it (same kinds and params), so the motor, camera and body stress tests run in the kit unchanged.
+- blockout/blockout_rider.gd: a 2.5 m creature stand-in on a scripted loop (straight + dive, banked turn, straight + climb),
+  pose a pure function of time; saddle, hand and foot frames, velocity. blockout/blockout_poi.gd: fixed, circling, behind, sound.
+- Grey mode (blockout/grey_mode.gd, F7 in the game via GameRoot, AO_GREY=1): flat grey with a metre grid on every level mesh,
+  collision untouched (checked shape by shape), particles hidden, originals restored.
+- Blockout gym (blockout/blockout_gym.gd, AO_BLOCKOUT=1 or run_blockout.command; F6 next station): every station in one world,
+  the blockout stress scene. tests/test_blockout.gd measures every kind with physics rays, checks the rider, senses and grey
+  mode, and runs motor cases inside the gym: 72/72 at 30/60/120 fps and at a 30/120 Hz tick, rates agree to 0.0 cm, planted
+  faults (seats 5 cm low, grey mode dropping collision) caught (tests/run_blockout.sh, in run_all.sh).
+
+## 0.6.0-dev (28 Nov 2026, lagoon dressing): rock pieces re-exported with the warm sand film
+- kf_paint's rock-foot sand film now uses the key frame warm sand #f0e1c0 (art bible audit, #213). The six rock pieces
+  (SB_Bommie_0-4, SB_Bommie_0_v18c) re-exported and published; no other piece changed (byte-compared).
+
+## 0.6.0-dev (28 Nov 2026, lagoon dressing): bank skirt edges under the sand
+- AO thread: CORTAO (default since #149) drew a stair-step line on the sand left of the table coral: the outer edge of the patch
+  rock's bank skirt (5 cm grid, 5 mm under a sand that undulates). Past the bank (0 beyond 0.45 m) the bank skirts now ramp down
+  4 cm to their 0.6 m edge (SKIRT_EDGE_DROP), so the drawn sand covers the edge. SB_Skirt_4_bank and SB_Skirt_0_v18c re-exported;
+  the AO/normal buffer at the key camera shows no line.
+
+## 0.6.0-dev (28 Nov 2026, lagoon dressing): lighter coral rubble
+- Test level thread: kf_coral_rubble was 462k tris, 94 MB (flat-shaded, unshared verts) with a full-detail concave copy as its
+  collider (the second mesh seen on the Mac). Now one drawn mesh decimated to 80k tris (RUBBLE_TRIS), smooth by angle 40 deg so
+  verts are shared, and a 6k-tri concave collider (RUBBLE_COL_TRIS): 2.5 MB. Key frame view unchanged by eye. Lagoon 1.82 -> 1.30 M tris.
+
+## 0.6.0-dev (28 Nov 2026, lagoon dressing): the lagoon dressed like key frame v7c
+- Target: key frame v7c (Gary approved 28 Nov 04:35Z, "Approve, keep A brightness"; papers/process/art_bible/style_level/keyframe/
+  key_frame_v7.png, layout_v7.json). world_dress/lagoon_keyframe.json 1.0.0 is its layout: the v18c arch at (-2.9, 10.6) rot 5.18,
+  the kit heads at their v7 places, a patch rock (SB_Bommie_4 s 0.9, sunk 0.5) under the table and boulder corals, five corals on
+  their v7 spots, the meadow tiles, the v7 school volume (40 trevally) and the two swim lanes kept clear.
+- Corals with "seat": "hard" rest on the rock under them, not the sand (v7 seat_z). Fix in DressCell.seat: the physics space still
+  holds a body where it stood until the next physics step, so a coral seated on a rock moved in the same pass landed on the rock's
+  old place (r10: table and boulder 0.18 m high). The move is added back for a vertical ray; test D6 covers it (13/13 pass).
+- Sunk rocks get the v7 rig's sand bank (habitat.bank, h 0.12) as their own skirt piece (SB_Skirt_4_bank, "bank" in the manifest):
+  without it the patch rock's wide foot stood over the sand as a pancake. Habitat outlines now come from each rock as placed
+  (scale, sink), so the meadow cull and rubble see where it meets the sand.
+- Coral rubble aprons: Debris Maker coral_apron.py v2 on coral_rubble_kit_v3, each piece resting on rock, bank or sand
+  (kf_coral_rubble, one concave collision mesh).
+- Lone seagrass tiles are placed, not kept: recentred on their spot as the rig's add_glb did (kf_<tile>_r), culled for their own
+  place. Before, a lone tile stood at its meadow offset from its spot.
+- Gate camera turned 10 deg left to frame the hole. Fable silhouette read on r12: narrow pass, placement within 5 px of v7 for the
+  arch, far rocks, boulder, staghorn and brain coral; r13 then fixed the table foot (cap height, grey dome under it).
+- Open (not in this change): the meadow reads thinner and stiffer than v7 (the rig bends every blade with kf_grass add_sway; the
+  game meadow's sway and shoots belong to grass_field.gd), rubble scatter tighter than v7, the arch's flat plinth base and clean
+  doorway (arch reshape deferred until the lighting work lands, Gary 28 Nov 01:58Z). Pieces: 29, 1.68 M tris, 437 hulls.
+
+## 0.6.0-dev (28 Nov 2026, look thread): the GI forgets the old light after a jump in the hour
+- Surface thread report: after the hour slider jumped noon -> 23:00 the lagoon stayed noon-lit (sand, fish blown-out cyan at
+  night exposure). Reproduced (shot 09, AO_HOUR 12 then 23 six frames before the shot): frame mean 135/205/210; GI off 6/15/21.
+  Cause: SDFGI keeps its probes' light over ~30 frames (light updates every 8). WorldRoot.apply now drops the cache when EV100
+  jumps more than 3 stops: SDFGI off until two frames are drawn without it, then rebuilt from the new light (a toggle inside one
+  frame is never drawn: tried, no effect). After: 6/15/21.
+
+## 0.6.0-dev (28 Nov 2026, look thread): the sun under water is as wide as the waves make it
+- Blind critique item 6 ("shadows razor-hard regardless of height"): the sun light had no angular size. Under water it is now
+  the refracted disc (0.53 / 1.333 deg) widened by the waves' slope, each facet bending the beam by (1 - 1/1.333) x slope:
+  WorldRoot.sea_rms_slope 0.06 (calm lagoon, the key frame rig's) -> 2.1 deg, so a shadow 3 m above the sand gets a ~11 cm
+  penumbra while contact shadows stay crisp (table coral, 0.4 m: ~1.5 cm, no visible change). Above water: 0.53 deg.
+
 ## 0.6.0-dev (28 Nov 2026, look thread): clearer water, distance fades to blue
 - Blind critique (Gemini + Fable, item 8): "fog is one teal colour". Checked with grey cards (tools/lagoon_shots.gd AO_FOG_CARDS=1,
   flat and standing at 3-15 m): the view path already loses each band at its own rate (scene x exp(-c L) + glow), but at

@@ -31,22 +31,46 @@ def dget(d, key, default, where):
     if isinstance(d, dict) and key in d: return d[key]       # a record may hold a bare number where a block is expected (0 = none)
     DEFAULTS.append(dict(input=f'{where}.{key}', source='DEFAULT', value=default)); return default
 
+EYE_BULGE, EYE_GROOVE = 0.12, 0.1     # DEFAULTS: the old builder's periorbital bulge and groove, the values every Species record carries in record.eye
+EYE_AXIAL, EYE_LENS_ED, EYE_PUPIL_ED = 0.704, 0.405, 0.484   # DEFAULTS: medians of Species' 31 scan fills (plans/species_system/gapfill/eye_r2.zip)
+EYE_SILVER = 0.42      # DEFAULT: mirror share of the iris (the argentea), the old iris shine designer's reflect (cage/parts/eye_shine.js, handover/eyes.md)
+GAZE_UNMEASURED = [0.15, 0.1, 0.98]    # the stand-in gaze Species writes where none was measured (gapfill README "Eye aim, round 1": fieldmap _unmeasured)
+
 def hex_rgb(h):
     h = h.lstrip('#'); return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
 
 def srgb_to_lin(c): c = np.asarray(c, float); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
+def lab_to_lin(lab):
+    """CIE Lab (D65) to linear sRGB, clipped to 0..1."""
+    L, a, b = (float(v) for v in lab[:3]); fy = (L + 16) / 116; fx = fy + a / 500; fz = fy - b / 200
+    inv = lambda f: f ** 3 if f > 6 / 29 else 3 * (6 / 29) ** 2 * (f - 4 / 29)
+    X, Y, Z = 0.95047 * inv(fx), inv(fy), 1.08883 * inv(fz)
+    M = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]])
+    return np.clip(M @ np.array([X, Y, Z]), 0, 1).tolist()
+
 def lstar_to_Y(L): return ((L + 16) / 116) ** 3 if L > 8 else L / 903.3
 
+# Cell optics, ported from the Paint thread's parts/paint.js v26 (round 11, its composite "dermis -> melanin -> leucophores ->
+# iridophores -> filters", linear light). Each pigment's colour is the old module's (OPT); the record's cells are densities 0..1.
+CELL_OPT = dict(dermis='#d8c8bc', mel='#20160f', xan='#ffe412', ery='#ff4a26', leu='#f4f2ec')
+REFLECTOR_METAL = 0.85  # DEFAULT: metalness of the silvery flank: a guanine mirror is a broadband specular reflector (koi plates 14-54 % reflectance, Gur 2014)
+REFLECT_ROUGH = 0.18    # DEFAULT: roughness of that mirror (each plate is flat; the per-scale tilt, Gur 2014 koi ~4 deg, is parked: see maps.py)
+IC_DEFAULT = '#c4ccd0'   # DEFAULT: iridophore hue where a cells block names none: guanine plates reflect broadband, a neutral silver
+
+
 def cells_rgb(c, L=None):
-    """STAND-IN pigment mix from the record's chromatophore cells (M melanin, X xanthophore, E erythrophore) to linear RGB,
-    scaled to the record's measured L* when given. Root: the old paint LUT (parts/paint.js) is not ported yet."""
-    rgb = np.ones(3)
-    rgb *= 1 - 0.8 * c.get('M', 0)
-    rgb[2] *= 1 - 0.75 * c.get('X', 0); rgb[1] *= 1 - 0.15 * c.get('X', 0)
-    rgb[1] *= 1 - 0.85 * c.get('E', 0); rgb[2] *= 1 - 0.9 * c.get('E', 0)
+    """linear RGB of a chromatophore population {M melanin, X xanthophore, E erythrophore, I iridophore (hue ic), Lc leucophore},
+    composited as paint.js v26 does, scaled to the record's measured L* when given (the measurement is the truth; the cells set
+    the hue)."""
+    O = {k: srgb_to_lin(hex_rgb(v)) for k, v in CELL_OPT.items()}; ic = srgb_to_lin(hex_rgb(c.get('ic') or IC_DEFAULT))
+    M, X, E, I, Lc = (float(c.get(k, 0) or 0) for k in ('M', 'X', 'E', 'I', 'Lc'))
+    rgb = O['dermis'] + (O['mel'] - O['dermis']) * M
+    rgb = rgb + (O['leu'] - rgb) * Lc * (1 - 0.6 * M)
+    rgb = rgb * (1 - 0.55 * I) + I * ic * (1 - 0.35 * M)
+    rgb = rgb * (1 + (O['xan'] - 1) * X) * (1 + (O['ery'] - 1) * E)
     if L is not None:
-        Y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]; rgb *= lstar_to_Y(L) / max(Y, 1e-6)
+        Y = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]; rgb = rgb * lstar_to_Y(L) / max(Y, 1e-6)
     return np.clip(rgb, 0, 1).tolist()
 
 def caudal_outline(rnd):
@@ -77,8 +101,37 @@ def adapt(path, style=None):
     P('body loft', 'record.outline top/bot/hw/nUp/nLo (/ outline.end)')
     E = R['skeleton']['eye']
     out['eye'] = dict(x=E['u'] * f, y=E['y'] * f, d=2 * E['R'] * f, orbit=dget(E, 'orbitR', E['R'] / 0.8, 'skeleton.eye') * f,
-                      iris=eye_iris(R, E), pupil=get(E, 'pupil', 0.42, need=False, where='skeleton.eye'))
+                      iris=eye_iris(R, E), pupil=get(E, 'pupil', None, need=False))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
     P('eye opening', 'record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); orbit ring from orbitR')
+    # the swelling round the eye (form.Form._orbit): record.eye.bulge = how far it stands the eye's edge proud of the skin,
+    # record.eye.groove = how far the eye's edge may lie under the skin (the furrow between swelling and globe); both read as
+    # shares of the eye radius. (record.eye.over, the brow's height, belonged to PR #109's skull roof and is not read.)
+    PO = R.get('eye') if isinstance(R.get('eye'), dict) else {}
+    for k_, v_ in (('bulge', EYE_BULGE), ('groove', EYE_GROOVE)): out['eye'][k_] = float(dget(PO, k_, v_, 'eye'))
+    P('swelling round the eye', 'record.eye.bulge, record.eye.groove (x eye radius)')
+    # the eye's aim, degrees: skeleton.eye.aim {up, fwd} when a record carries a measured one. Else the elevation of
+    # skeleton.eye.gaze where a record states its own (the stand-in GAZE_UNMEASURED on most records is no measurement, and
+    # the sign of its x is not settled between the old builder and the scans, so only the elevation is read). Else the
+    # form's rule: the skin ring's facing less the scans' offset (form.AIM_BELOW_SKIN).
+    aim = get(E, 'aim', None, need=False); gz = get(E, 'gaze', None, need=False)
+    if isinstance(aim, dict) and (aim.get('up') is not None or aim.get('fwd') is not None):
+        out['eye']['aim'] = dict(up=aim.get('up'), fwd=aim.get('fwd')); out['eye']['aim_source'] = 'record skeleton.eye.aim'
+        P('eye aim', 'record.skeleton.eye.aim (up, fwd; degrees)')
+    elif gz is not None and [round(float(v), 3) for v in gz] != GAZE_UNMEASURED:
+        g = np.array(gz, float); out['eye']['aim'] = dict(up=float(np.degrees(np.arcsin(g[1] / np.linalg.norm(g)))), fwd=None)
+        out['eye']['aim_source'] = 'elevation from record skeleton.eye.gaze; forward angle from the skin ring (DEFAULT)'
+        P('eye aim (elevation)', 'record.skeleton.eye.gaze (a stated gaze, not the unmeasured stand-in)')
+    else: DEFAULTS.append(dict(input='skeleton.eye.aim', source='DEFAULT', value='skin ring facing - 7.5 deg, kept in the scan range (form.AIM_BELOW_SKIN, AIM_UP, AIM_FWD)'))
+    # the globe (cage.eye.optics): axial = axial length / diameter (the front is the flattened side), lens_ED and pupil_ED =
+    # lens and pupil diameter / globe diameter. Species measured them on the scans (gapfill eye_r2: axial 0.61-0.78); a
+    # record without them gets the pooled medians of those 31 fills
+    for k_, v_ in (('axial', EYE_AXIAL), ('lens_ED', EYE_LENS_ED), ('pupil_ED', EYE_PUPIL_ED)): out['eye'][k_] = float(dget(E, k_, v_, 'skeleton.eye'))
+    out['eye']['silver'] = float(get(R, 'paint.eye.silver', EYE_SILVER, need=False, where=''))
+    P('globe, lens, pupil', 'record.skeleton.eye.axial, lens_ED, pupil_ED (x globe diameter = 2 orbitR)'); P('iris shine', 'record.paint.eye.silver (mirror share of the iris)')
+    # the skin ring's own target (checks EA1) may be stated by a record that has a same-genus scan
+    su = get(E, 'skin_up', None, need=False)
+    if su is not None: out['eye']['skin_up'] = float(su); P('skin facing round the eye (EA1 target)', 'record.skeleton.eye.skin_up (degrees)')
+    else: DEFAULTS.append(dict(input='skeleton.eye.skin_up', source='DEFAULT', value='scan line from eye height (checks.EA1_LINE)'))
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)))
     P('mouth cleft + maxilla', 'record.mouth.seam')
@@ -125,6 +178,22 @@ def adapt(path, style=None):
     else:
         out['jaw_joint'] = [float(xr + 0.3 * ml_), float(yr - 0.15 * ml_)]
         DEFAULTS.append(dict(input='skeleton.jawJoint', source='DEFAULT', value='behind and below the rictus (0.3, -0.15 mouth lengths)'))
+    # throat (hyoid) bar: the ceratohyal-epihyal from the hypohyal (front, behind the chin, between the jaw's rami) back to its
+    # rear end, where the interhyal hangs it from the suspensorium inside the cover. It is the floor of the mouth: when the jaw
+    # drops, the bar turns down about its rear end and carries the throat with it (rig.py bone 'hyoid', pose.hyoid_weights)
+    hy = get(G, 'hyoid', None, need=False); hh = get(G, 'hypohyal', None, need=False)
+    if hy:
+        hy_ = [[p[0] * f, p[1] * f] for p in hy]; rear_ = max(hy_, key=lambda p: p[0])
+        front_ = [hh[0] * f, hh[1] * f] if hh else min(hy_, key=lambda p: p[0])
+        out['hyoid'] = dict(pivot=rear_, front=front_)
+        P('throat (hyoid) bone', 'record.skeleton.gills.hyoid (rear end: the interhyal pivot) + hypohyal (front)')
+    else:
+        lo_ = min(preop, key=lambda p: p[1]); jj_ = out['jaw_joint']
+        out['hyoid'] = dict(pivot=[float(lo_[0]), float(lo_[1])], front=[float(jj_[0] - 0.6 * (jj_[0] - seam[0, 0])), float(jj_[1])])
+        DEFAULTS.append(dict(input='skeleton.gills.hyoid', source='DEFAULT', value='pivot at the preopercle lower corner, front 0.6 of the way from jaw joint to mouth tip'))
+    sd = get(R, 'jaw.linkage.hyoid', None, need=False)
+    if sd is not None:      # the bar's peak turn in a suction strike: read for the suction clip (not built yet); gape uses the jaw tie
+        out['hyoid']['suction_deg'] = float(sd); P('hyoid suction turn (reserved: suction clip)', 'record.jaw.linkage.hyoid')
     hg = get(G, 'opercle.hinge', None, need=False)
     if hg is not None: out['opercle_hinge'] = [hg[0] * f, hg[1] * f]; P('opercle hinge', 'record.skeleton.gills.opercle.hinge')
     else:
@@ -159,14 +228,20 @@ def adapt(path, style=None):
     P('caudal fin', 'record.skeleton.median.caudal ' + ('(proc.uUp, edge traced: ray tips upper lobe to lower lobe)' if C.get('edge') else '(proc.uUp, len, spread deg, outline; else outline from caudal.round)'))
     PE = R['skeleton']['pectoral']
     fins['pectoral'] = dict(x=PE['base']['u'] * f, y=PE['base']['y'] * f, len=PE['length'], span=[s * f for s in dget(PE, 'span', [3, -3], 'skeleton.pectoral')],
-                            sweep=dget(PE, 'sweep', [20, -30], 'skeleton.pectoral'), out=dget(PE, 'out', 30, 'skeleton.pectoral'), prof=dget(PE, 'prof', [[0, 1], [1, 0.4]], 'skeleton.pectoral'), rays=dget(PE, 'rays', 14, 'skeleton.pectoral'))
-    P('pectoral fin', 'record.skeleton.pectoral (base, length (SL), span, sweep, out, prof)')
+                            sweep=dget(PE, 'sweep', [20, -30], 'skeleton.pectoral'), out=dget(PE, 'out', 30, 'skeleton.pectoral'), prof=dget(PE, 'prof', [[0, 1], [1, 0.4]], 'skeleton.pectoral'), rays=dget(PE, 'rays', 14, 'skeleton.pectoral'),
+                            edge=fin_edge(PE), base_line=sc(PE['base_line']) if PE.get('edge') and PE.get('base_line') else None)
+    fins['pectoral']['fan'] = 90.0 + fins['pectoral']['sweep'][0]    # rest angle from its base (drawn down the flank) to its first ray (sweep: deg above the body axis)
+    P('pectoral fin', 'record.skeleton.pectoral ' + ('(edge + base_line traced: side-view outline root to root; out)' if fins['pectoral']['edge'] else '(base, length (SL), span, sweep, out, prof)'))
     if 'pelvic' in R['skeleton']:            # puffers, porcupinefish, filefish have no pelvic fins (anatomy, not a gap)
         PV = R['skeleton']['pelvic']
         fins['pelvic'] = dict(x=PV['base']['u'] * f, y=PV['base']['y'] * f, len=PV['length'], sweep=dget(PV, 'sweep', [40, -10], 'skeleton.pelvic'), out=dget(PV, 'out', 30, 'skeleton.pelvic'),
-                              prof=dget(PV, 'prof', [[0, 1], [1, 0.6]], 'skeleton.pelvic'), rays=dget(PV, 'rays', 6, 'skeleton.pelvic') + dget(PV, 'spines', 0, 'skeleton.pelvic'))
-        P('pelvic fin', 'record.skeleton.pelvic (base, length (SL), sweep, out, prof)')
+                              prof=dget(PV, 'prof', [[0, 1], [1, 0.6]], 'skeleton.pelvic'), rays=dget(PV, 'rays', 6, 'skeleton.pelvic') + dget(PV, 'spines', 0, 'skeleton.pelvic'),
+                              edge=fin_edge(PV), base_line=sc(PV['base_line']) if PV.get('edge') and PV.get('base_line') else None)
+        fins['pelvic']['fan'] = float(fins['pelvic']['sweep'][0])   # rest angle from its base (drawn along the belly) to its first ray (sweep: deg below the body axis)
+        P('pelvic fin', 'record.skeleton.pelvic ' + ('(edge + base_line traced: side-view outline root to root; out)' if fins['pelvic']['edge'] else '(base, length (SL), sweep, out, prof)'))
     else: P('pelvic fin', 'absent in record.skeleton (no pelvic fins)')
+    for key, PF in (('pectoral', PE), ('pelvic', R['skeleton'].get('pelvic'))):
+        if key in fins and isinstance(PF.get('baseBand'), dict) and PF['baseBand'].get('w'): fins[key]['base_w'] = float(PF['baseBand']['w'])
     out['fins'] = fins
     S = R.get('scales', {})
     # pored scales: older records hold them at scales.lateral_line, grown ones at scales.grow.lateral_line, as a [lo, hi]
@@ -185,14 +260,41 @@ def adapt(path, style=None):
     P('scale height (UV)', 'record.scales lateral_line pored_scales (else scales.rows)')
     G0 = R['paint']['ground']; sh = dget(G0, 'shade', {}, 'paint.ground')
     back = cells_rgb(G0['back'], dget(sh, 'back_L', None, 'paint.ground.shade')); belly = cells_rgb(G0['belly'], dget(sh, 'belly_L', None, 'paint.ground.shade'))
+    # a measured colour (paint.ground.<zone>.lab, CIE Lab of white-balanced strobe photos) wins over the cells' hue: the cell mix
+    # only guesses chroma (trevally back X 0.9 composites to b* 55, the photos' brassy back is b* ~10)
+    for z in ('back', 'belly'):
+        lab = G0[z].get('lab') if isinstance(G0[z], dict) else None
+        if lab: c = lab_to_lin(lab); (back if z == 'back' else belly)[:] = c
+
     flank = (np.array(back) * 0.45 + np.array(belly) * 0.55).tolist()
     fin_ic = get(R, 'paint.fins.all.cells.ic', None, need=False)
     fin = srgb_to_lin(hex_rgb(fin_ic)).tolist() if fin_ic else back
-    metal = dict(back=0.25 + 0.5 * dget(G0['back'], 'I', 0.2, 'paint.ground.back'), flank=0.35 + 0.5 * (dget(G0['back'], 'I', 0.2, 'paint.ground.back') + dget(G0['belly'], 'I', 0.5, 'paint.ground.belly')) / 2,
-                 belly=0.35 + 0.5 * dget(G0['belly'], 'I', 0.5, 'paint.ground.belly'))
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, metal=metal, rough=0.32,
-                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
-    P('coat (STAND-IN)', 'record.paint.ground back/belly cells + shade L*; fins.all.cells.ic; grown layer not yet ported')
+    # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
+    # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
+    # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
+    # melanophores over the plates take the mirror's place. Other skin types: plain pigment (metalness from the cells' I).
+    silvery = 'silver' in str(get(R, 'skin.type', '', need=False)).lower()
+    Ib, Iy = float(G0['back'].get('I', 0) or 0), float(G0['belly'].get('I', 0) or 0)
+    metal = dict(back=0.15 + 0.5 * Ib, belly=REFLECTOR_METAL if silvery else 0.15 + 0.5 * Iy)
+    if silvery:      # the mirror's colour is its plates' (ic) at the belly's measured lightness: the filter cells in a belly block tint a
+        # matt coat, and laid over a metal they made a gold mirror (trevally belly X 0.65) where the strobe photo's belly is silver-white
+        belly = cells_rgb(dict(I=1.0, ic=G0['belly'].get('ic')), dget(sh, 'belly_L', None, 'paint.ground.shade'))
+    # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
+    # colour all over, with no line read in
+    if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, metal=metal, rough=0.32, silvery=silvery,
+                        rough_mirror=REFLECT_ROUGH,
+                        line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
+                        fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    # blue iridophores over the back (record paint.ground.irid: "brassy suffused with blue"): ic = their measured hue (Lab of the
+    # blue back pixels), share = the share of back pixels that read blue, lower_hs = the section height where they stop. Absent
+    # in the record = no blue layer (nothing assumed).
+    IR = G0.get('irid') or None
+    if IR and IR.get('ic'):
+        out['paint']['irid'] = dict(ic=srgb_to_lin(hex_rgb(IR['ic'])).tolist(), share=float(IR.get('share', 0) or 0),
+                                    lower_hs=float(IR.get('lower_hs', out['paint']['line'])))
+    P('coat ground', 'record.paint.ground back/belly cells (paint.js v26 cell optics) + shade L*, countershade line + soft; skin.type silvery = '
+      'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer; grown marks layer not yet ported (STAND-IN: no marks)')
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     if style: stylize(out, style, P)
     _u = {}

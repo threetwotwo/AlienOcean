@@ -52,9 +52,11 @@ var _fa: RID; var _fb: RID; var _foam_ubo: RID; var _set_foam: RID
 var _foam_c := Vector2(INF, INF); var _foam_acc := Vector2.ZERO
 var _last_t := -1.0
 var _hb := [PackedByteArray(), PackedByteArray()]   # RGBA16F texels, row major (written on the render thread)
+var _rb_pending := 0                                # downloads asked for and not yet returned (render thread)
 var _hb_t := -1.0                                   # the wave clock the bytes were drawn at
 var _hb_mutex := Mutex.new()
 var _frame := 0
+var _prof := int(OS.get_environment("AO_SEA_PROF"))   # profiling switches (sea_prof)
 
 func _init() -> void:
 	name = "FftSea"
@@ -72,10 +74,16 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("sea_ring_hi", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(32, 32, 32, 64))
 	rs.global_shader_parameter_add("sea_open_gain", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_OPEN_GAIN")) if OS.get_environment("AO_OPEN_GAIN") != "" else 2.0)   # look/sea_top: open water art levers (1, 0 = the physical deep sea; 2, 0.5 = the lifted Abzu blue, 28 Nov)
 	rs.global_shader_parameter_add("sea_open_teal", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_OPEN_TEAL")) if OS.get_environment("AO_OPEN_TEAL") != "" else 0.5)
+	rs.global_shader_parameter_add("sea_horizon_melt", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_HORIZON_MELT")) if OS.get_environment("AO_HORIZON_MELT") != "" else 0.8)   # look/sea_top + look/sky: art lever, the last ~0.5 deg of sea melts into the sky's horizon (0 = a hard line)
 	rs.global_shader_parameter_add("sea_mom_x", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_mom_y", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_mom_r", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	rs.global_shader_parameter_add("sea_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	rs.global_shader_parameter_add("sea_prof", rs.GLOBAL_VAR_TYPE_INT, int(OS.get_environment("AO_SEA_PROF")))   # profiling switches (look/sea_waves.gdshaderinc; 32 here = the FFT not re-run each frame), 0 in play
+	rs.global_shader_parameter_add("sea_crest_sd", rs.GLOBAL_VAR_TYPE_FLOAT, 0.35)
+	rs.global_shader_parameter_add("sea_sparkle", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_SPARKLE")) if OS.get_environment("AO_SPARKLE") != "" else 1.0)   # look/sea_top 0.5.0
+	rs.global_shader_parameter_add("sea_refract_k", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_REFRACT_K")) if OS.get_environment("AO_REFRACT_K") != "" else 0.5)   # look/sea_top 0.11.2: art lever, the ripples' share of the bend in the view down through the surface (1 = the true bend)
+	rs.global_shader_parameter_add("sea_crest_glow", rs.GLOBAL_VAR_TYPE_FLOAT, float(OS.get_environment("AO_CREST_GLOW")) if OS.get_environment("AO_CREST_GLOW") != "" else 1.0)   # art lever, 1 = the tank
 	rs.global_shader_parameter_add("sea_foam", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("sea_foam_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, FOAM_SIZE, 0))
 	rs.global_shader_parameter_add("sea_foam_k", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(-10.0, 0.04, 0.0, 1.0))
@@ -91,6 +99,7 @@ func set_params(p: Dictionary) -> void:
 	rs.global_shader_parameter_set("sea_mom_x", moments.mom_x)
 	rs.global_shader_parameter_set("sea_mom_y", moments.mom_y)
 	rs.global_shader_parameter_set("sea_mom_r", moments.mom_r)
+	rs.global_shader_parameter_set("sea_crest_sd", sqrt(moments.per[1].x + moments.per[2].x))   # tank SeaK.x: the crests' height spread, cascades 1-2
 	var c: Array = d.cascades; var r: Array = d.ring_hi
 	patch = Vector4(c[0], c[1], c[2], c[3]); ring_hi = Vector4(r[0], r[1], r[2], r[3])
 	rs.global_shader_parameter_set("sea_patch", patch)
@@ -177,7 +186,10 @@ func _init_rd() -> void:
 	_run.call(time_s)
 	_publish.call_deferred()
 
+static var _published: Object = null   # the sea whose maps the globals hold now
+
 func _publish() -> void:
+	_published = self
 	RenderingServer.global_shader_parameter_set("sea_disp", disp_tex)
 	RenderingServer.global_shader_parameter_set("sea_deriv", deriv_tex)
 	RenderingServer.global_shader_parameter_set("sea_on", 1.0)
@@ -189,7 +201,8 @@ func _process(dt: float) -> void:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if cam: foam_eye = Vector2(cam.global_position.x, -cam.global_position.z)
 	if ready_ok:
-		RenderingServer.call_on_render_thread(_run.bind(time_s))
+		if _frame < 8 or (_prof & 32) == 0:   # profiling: AO_SEA_PROF 32 = the waves frozen after 8 frames (the FFT's cost)
+			RenderingServer.call_on_render_thread(_run.bind(time_s))
 		if _frame % maxi(readback_frames, 1) == 0 or _hb_t < 0.0:
 			RenderingServer.call_on_render_thread(_readback.bind(time_s))
 
@@ -202,11 +215,13 @@ func step_now() -> void:
 func preroll(seconds: float, step := 1.0 / 30.0) -> void:
 	## run the sea (and its foam) for `seconds` at `step` before a shot, so the foam has its history (render thread)
 	if not ready_ok: return
-	RenderingServer.call_on_render_thread(func():
-		var n := int(seconds / step)
-		for i in n:
-			time_s = fmod(time_s + step, SeaSpectrum.T_REPEAT)
-			_run(time_s))
+	RenderingServer.call_on_render_thread(_preroll_rt.bind(seconds, step))   # a bound method: skipped if the sea is freed first
+
+func _preroll_rt(seconds: float, step: float) -> void:
+	var n := int(seconds / step)
+	for i in n:
+		time_s = fmod(time_s + step, SeaSpectrum.T_REPEAT)
+		_run(time_s)
 
 func _foam_prep(t: float) -> void:
 	## the foam step's constants for this run (before the compute list: buffers can't change inside one); dt = the wave
@@ -235,11 +250,18 @@ func _foam_step(cl: int) -> void:
 	rd.compute_list_dispatch(cl, FOAM_N / 8, FOAM_N / 8, 1)
 
 func _readback(t: float) -> void:
+	## FIX (perf runner thread, 28 Nov 2026): one readback in flight at a time. Asking again while earlier downloads were
+	## still pending let them pile up behind a slow frame (a 1.1 s hitch, or ~10 fps full screen) and Godot 4.7 on Metal then
+	## aborted inside texture_get_data_async ("FATAL: Index p_index = 4610 is out of bounds (count = 27)", twice, perf runner
+	## 28 Nov 04:13Z). The CPU heights are a few frames behind by design, so a skipped request costs nothing.
+	if _rb_pending > 0: return
+	_rb_pending = 2
 	for c in 2:
 		rd.texture_get_data_async(_disp, c, _got.bind(c, t))
 
 func _got(data: PackedByteArray, c: int, t: float) -> void:
 	_hb_mutex.lock()
+	_rb_pending = maxi(_rb_pending - 1, 0)
 	_hb[c] = data
 	if c == 1: _hb_t = t
 	_hb_mutex.unlock()
@@ -291,13 +313,12 @@ func _run(t: float) -> void:
 	rd.compute_list_bind_uniform_set(cl, _set_spec, 0)
 	rd.compute_list_dispatch(cl, g, g, LAYERS)
 	rd.compute_list_add_barrier(cl)
-	var passes := [[1, 0], [16, 0], [1, 1], [16, 1]]
-	for i in passes.size():
+	for ax in 2:   # sea_fft 0.2.0: the whole 256-point FFT of a row (ax 0) or column (ax 1) per workgroup, wa -> wa2 -> wa
 		rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_fft)
-		rd.compute_list_bind_uniform_set(cl, _set_fft[i % 2], 0)
-		var pc := PackedInt32Array([passes[i][0], passes[i][1], 0, 0]).to_byte_array()
+		rd.compute_list_bind_uniform_set(cl, _set_fft[ax], 0)
+		var pc := PackedInt32Array([0, ax, 0, 0]).to_byte_array()
 		rd.compute_list_set_push_constant(cl, pc, pc.size())
-		rd.compute_list_dispatch(cl, g, g, LAYERS)
+		rd.compute_list_dispatch(cl, 1, NS, LAYERS)
 		rd.compute_list_add_barrier(cl)
 	rd.compute_list_bind_compute_pipeline(cl, _pipes.sea_assemble)
 	rd.compute_list_bind_uniform_set(cl, _set_asm, 0)
@@ -335,5 +356,15 @@ func read_layer(which: String, layer: int) -> PackedFloat32Array:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_PREDELETE and rd:
+		# the sea's maps leave the materials first: a global still pointing at a freed texture makes every material that reads
+		# it fail to rebuild its uniform set at quit ("Texture (binding N) is not a valid texture", "us is null"; Metal check 28 Nov)
+		# (only while they are still ours: a sea made to replace this one keeps its own)
+		var rs := RenderingServer
+		if _published == self:
+			_published = null
+			rs.global_shader_parameter_set("sea_on", 0.0)
+			rs.global_shader_parameter_set("sea_disp", PlaceholderTexture2DArray.new())
+			rs.global_shader_parameter_set("sea_deriv", PlaceholderTexture2DArray.new())
+			rs.global_shader_parameter_set("sea_foam", PlaceholderTexture2D.new())
 		for r in _rids:
 			if r.is_valid(): rd.free_rid(r)

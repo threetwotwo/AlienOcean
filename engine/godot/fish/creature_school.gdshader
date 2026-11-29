@@ -1,4 +1,4 @@
-// Creature school 0.2.0: a creature maker export drawn in a MultiMesh school (fish/creature_school_mesh.gd). The maker's
+// Creature school 0.3.0 (0.3.0, look thread: lit by look/creature_light.gdshaderinc, caustics on the fish): a creature maker export drawn in a MultiMesh school (fish/creature_school_mesh.gd). The maker's
 // PBR material, and its swim wave from the glTF extras (alien_ocean.swim.wave.amplitude_envelope_BL: per station s, half
 // sideways swing in BL with recoil included, phase lag in turns behind the snout), played back as the extras' rule says:
 // lateral z(s) = A(s) x amp_scale x sin(phase - 2 pi lag(s)), phase advancing at f(U) (beat_law), amp_scale = A_U / A.
@@ -21,6 +21,29 @@ uniform sampler2D metallic_tex : hint_default_white, filter_linear_mipmap;
 uniform sampler2D roughness_tex : hint_default_white, filter_linear_mipmap;
 uniform float use_mr_tex = 0.0;
 uniform float swim_on = 1.0;
+// Countershading (28 Nov, Gary: school fish "take on the look of the water ... almost invisible/camouflaged"). The maker's
+// trevally coat is one pale sand colour all round (body_base ~ (198-238, 186-227, 134-177)), so seen from above, with the
+// same caustics on fish and sand, the school matched the sand under it. Real pelagic fish are dark-backed and silver-
+// sided: the back darkens from where the body faces up. Object-space normal (before the swim wave), so it rides with the
+// fish. 0 = the coat as exported (the hero path keeps it until the maker's coat has its own back).
+uniform float countershade = 0.0;
+uniform vec3 back_colour : source_color = vec3(0.16, 0.27, 0.32);   // bluefin trevally: dark blue-grey back
+uniform float back_lo = -0.15;     // object normal.y where the back starts (the body is narrow, so the upper flank
+uniform float back_hi = 0.45;      // faces only ~0.3 up); fully the back colour from here
+uniform vec3 flank_colour : source_color = vec3(0.70, 0.75, 0.78);  // silver flank, cool so it parts from warm sand
+uniform float flank_silver = 0.0;  // how far the rest of the coat leans to the silver flank
+// Fin membrane backlight (export thread, 28 Nov, PR #229): Godot ignores KHR transmission, so a one-sheet fin went black on
+// its shaded side and a mirrored pelvic pair read one dark, one pale. The export's "fins" material extras carry
+// alien_ocean.backlight.rgb (0.45 x the fin's mean base colour): light through the membrane = rgb x the light from behind.
+// Both faces are drawn already (cull_disabled). 0 = off (the coat as before).
+uniform vec3 backlight_rgb : source_color = vec3(0.0);
+// Inside surfaces (export thread PR #235, alien_ocean.lighting {direct: false, specular: 0} on "interior", the mouth lining):
+// FishSchool draws these with this same shader plus an empty light() (ambient only), so the sun can't light the throat through
+// the head; their colour and occlusion map carry the light that comes in by the mouth.
+uniform float specular_amt = 0.5;
+uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
+uniform float use_ao_tex = 0.0;
+varying float cs_back;
 uniform float env_s[16];
 uniform float env_a0[16];
 uniform float env_lag0[16];
@@ -30,6 +53,8 @@ uniform float env_a2[16];
 uniform float env_lag2[16];
 uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three tables
 uniform int env_n = 0;
+// lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
+#include "res://look/creature_light.gdshaderinc"
 
 // the three tables blended at U: linear between the two nearest speeds, end tables held outside (export r2 rule)
 float row_a(int i, float u01, float u12, bool hi) { return hi ? mix(env_a1[i], env_a2[i], u12) : mix(env_a0[i], env_a1[i], u01); }
@@ -66,6 +91,7 @@ float lateral(float s, float ph, float U, float amp, float bend) {
 }
 
 void vertex() {
+	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -80,15 +106,23 @@ void vertex() {
 	float c = cos(ang), sn = sin(ang);
 	NORMAL = normalize(vec3(NORMAL.x * c - NORMAL.z * sn, NORMAL.y, NORMAL.x * sn + NORMAL.z * c));
 	TANGENT = normalize(vec3(TANGENT.x * c - TANGENT.z * sn, TANGENT.y, TANGENT.x * sn + TANGENT.z * c));
+	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;   // the swum position (look/creature_light.gdshaderinc)
 }
 
 void fragment() {
 	vec4 col = albedo;
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV);
-	ALBEDO = col.rgb;
+	BACKLIGHT = backlight_rgb;
+	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV).b; r *= texture(roughness_tex, UV).g; }
 	METALLIC = m;
 	ROUGHNESS = r;
+	SPECULAR = specular_amt;
+	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
 	if (use_normal_tex > 0.5) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
+	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	ALBEDO *= cl_fill;
+	AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
+	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 }

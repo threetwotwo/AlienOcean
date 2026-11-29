@@ -1,0 +1,43 @@
+# Godot launcher 0.1.0 (Mac test thread, 28 Nov 2026), sourced by run_perf.sh, bisect_bench.sh and run_benchmark.command.
+# Why: a Godot started straight from a script on the Mac is a background app, and macOS leaves its window at 960x540 for
+# 10 to 20 s before full screen takes ("TestLevel: full screen did not take"); Gary saw tests open in a small window.
+# Launched through LaunchServices (open -W -n -a Godot.app) it is a normal foreground app and opens full screen at once.
+# Usage: ao_godot_open LOG [VAR=VALUE ...] -- <godot args>     (paths in the args must be absolute: open starts it in /)
+#   GODOT    the Godot binary (…/Godot.app/Contents/MacOS/Godot); the .app around it is what gets opened
+#   AO_TIMEOUT  seconds before a hung run is killed (default 900); only a Godot whose args name this run's --path is killed
+#   AO_DIRECT_LAUNCH=1, --headless, or not a Mac: runs the binary directly (no window, or no LaunchServices)
+# Returns Godot's own result where it can: 0, 124 on timeout, 134 when a new Godot crash report (.ips) appeared.
+ao_godot_open() {
+  local log=$1; shift
+  local envs=() direct=${AO_DIRECT_LAUNCH:-} a
+  while [ $# -gt 0 ] && [ "$1" != "--" ]; do envs+=("$1"); shift; done
+  [ "${1:-}" = "--" ] && shift
+  for a in "$@"; do [ "$a" = "--headless" ] && direct=1; done
+  [ "$(uname)" = Darwin ] || direct=1
+  case "$GODOT" in *.app/Contents/MacOS/*) ;; *) direct=1 ;; esac
+  if [ -n "$direct" ]; then
+    env ${envs[@]+"${envs[@]}"} "$GODOT" "$@" > "$log" 2>&1
+    return $?
+  fi
+  local app="${GODOT%/Contents/MacOS/*}" oe=() e path="" i=0 args=("$@")
+  for e in ${envs[@]+"${envs[@]}"}; do oe+=(--env "$e"); done
+  while [ $i -lt ${#args[@]} ]; do [ "${args[$i]}" = "--path" ] && path="${args[$((i+1))]}"; i=$((i+1)); done
+  local dr=~/Library/Logs/DiagnosticReports before after t0 rc=0
+  before=$(ls "$dr" 2>/dev/null | grep -c '^Godot')
+  : > "$log"; : > "$log.err"
+  open -W -n -a "$app" ${oe[@]+"${oe[@]}"} --stdout "$log" --stderr "$log.err" --args "$@" &
+  local op=$! t0=$SECONDS
+  while kill -0 $op 2>/dev/null; do
+    if [ $((SECONDS - t0)) -ge "${AO_TIMEOUT:-900}" ]; then
+      echo "AO_GODOT_OPEN: timeout after ${AO_TIMEOUT:-900} s, killing the run" >> "$log.err"
+      ps -axo pid=,args= | awk -v p="$path" 'index($0, ".app/Contents/MacOS/Godot ") && index($0, p) {print $1}' | xargs kill 2>/dev/null
+      sleep 3; kill $op 2>/dev/null; rc=124; break
+    fi
+    sleep 2
+  done
+  wait $op 2>/dev/null
+  cat "$log.err" >> "$log"; rm -f "$log.err"
+  after=$(ls "$dr" 2>/dev/null | grep -c '^Godot')
+  [ "$after" -gt "$before" ] && { echo "AO_GODOT_OPEN: new Godot crash report in $dr" >> "$log"; [ $rc = 0 ] && rc=134; }
+  return $rc
+}

@@ -14,9 +14,27 @@ echo "== Thalassa port checks (golden traces from the v20.19 JS)"
 "$G" --headless --path . --script res://tests/test_golden_swimmer.gd 2>&1 | grep -E "PASS|FAIL|M02"; "$G" --headless --path . --script res://tests/test_golden_swimmer.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_golden_camera.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_golden_camera.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_golden_body.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_golden_body.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_golden_brain.gd 2>&1 | grep -E "FAIL|M04 brain"; "$G" --headless --path . --script res://tests/test_golden_brain.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_golden_brain.gd -- --fault >/dev/null 2>&1 && { echo "BRAIN PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Brain planted fault caught"
 echo "== GI light field (look)"
 "$G" --headless --path . --script res://tests/test_gi_light_field.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_gi_light_field.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_gi_light_field.gd -- --fault >/dev/null 2>&1 && { echo "GI PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "GI planted fault caught"
+echo "== Bathymetry (the reef drop-off's stress-test world)"
+"$G" --headless --path . --script res://tests/test_bathymetry.gd 2>&1 | grep -E "FAIL|BATHYMETRY"; "$G" --headless --path . --script res://tests/test_bathymetry.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_bathymetry.gd -- --fault >/dev/null 2>&1 && { echo "BATHYMETRY PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Bathymetry planted fault caught"
+echo "== Overcast (look)"
+"$G" --headless --path . --script res://tests/test_sky_derivatives.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_sky_derivatives.gd >/dev/null 2>&1 || rc=1
+for f in branch early; do "$G" --headless --path . --script res://tests/test_sky_derivatives.gd -- --fault $f >/dev/null 2>&1 && { echo "SKY DERIVATIVES PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Sky derivatives planted fault $f caught"; done
+"$G" --headless --path . --script res://tests/test_overcast.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_overcast.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_overcast.gd -- --fault >/dev/null 2>&1 && { echo "OVERCAST PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Overcast planted fault caught"
+"$G" --headless --path . --script res://tests/test_storm_overcast.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_storm_overcast.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_foam_life.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_foam_life.gd >/dev/null 2>&1 || rc=1
+echo "== Image quality (look: soft shadows, temporal upscaler)"
+"$G" --headless --path . --script res://tests/test_image_quality.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_image_quality.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_image_quality.gd -- --fault >/dev/null 2>&1 && { echo "IMAGE QUALITY PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Image quality planted fault caught"
+echo "== Marine snow drift"
+"$G" --headless --path . --script res://tests/test_marine_snow.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_marine_snow.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_marine_snow.gd -- --fault >/dev/null 2>&1 && { echo "MARINE SNOW PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Marine snow planted fault caught"
 echo "== M29 buoyancy"
 for r in 30 60 120; do
   "$G" --headless --fixed-fps $r --path . --script res://tests/test_buoyancy.gd -- --rate $r --out "$OUT/m29_$r.json" 2>&1 | grep -E "FAIL|M29" || true
@@ -42,12 +60,71 @@ grep -E "^(FAIL|XPASS)|^ +J[0-9]|M04 body stress tick" "$OUT/m04_60.txt"
 for f in len clip flip; do
   if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $f --only B2 >/dev/null 2>&1; then echo "M04 PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "M04 planted fault $f caught"; fi
 done
-# other tick rates and random monkey runs: reported, not yet gating (M04_STRICT=1 gates them)
-for r in 30 120; do
-  "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r > "$OUT/m04_$r.txt" 2>&1 || { [ "${M04_STRICT:-0}" = 1 ] && rc=1; }
-  tail -1 "$OUT/m04_$r.txt"
+# J11 jitter fault: +-2 mm alternating offset on a still hover (B2 walks, where stepping noise would mask the check)
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault jitter --only B24 >/dev/null 2>&1; then echo "M04 PLANTED FAULT jitter NOT CAUGHT"; rc=1; else echo "M04 planted fault jitter caught"; fi
+# J20 swim wave fault: the torso wave switched off (B70: hover, cruise, sprint, rest, turn)
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault plank --only B70 >/dev/null 2>&1; then echo "M04 PLANTED FAULT plank NOT CAUGHT"; rc=1; else echo "M04 planted fault plank caught"; fi
+# J62..J64 swim mix fault: ankles and toes frozen in the water (B101: hover, cruise, sprint, turn); B101 must pass at 20 Hz
+"$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --only B101 >/dev/null 2>&1 || { echo "M04 B101 at 20 Hz FAILED"; rc=1; }
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault stiffoot --only B101 >/dev/null 2>&1; then echo "M04 PLANTED FAULT stiffoot NOT CAUGHT"; rc=1; else echo "M04 planted fault stiffoot caught"; fi
+# J13 breath fault: the breath phase skips a third of a cycle once (B60, long idle stand)
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault breathjump --only B60 >/dev/null 2>&1; then echo "M04 PLANTED FAULT breathjump NOT CAUGHT"; rc=1; else echo "M04 planted fault breathjump caught"; fi
+# J30..J34 posture fault: the rig's posture switched off, the carriage before it (B80, idle stand)
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault slouch --only B80 >/dev/null 2>&1; then echo "M04 PLANTED FAULT slouch NOT CAUGHT"; rc=1; else echo "M04 planted fault slouch caught"; fi
+# J36 elbows at a low frame rate (Gary's Mac, ~20 fps: the forearms whipped): B81 must pass at 20 Hz, and with the
+# skeleton springs back on one sub-step's time (--fault noodle) it must fail
+"$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --only B81 >/dev/null 2>&1 || { echo "M04 B81 at 20 Hz FAILED"; rc=1; }
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault noodle --only B81 >/dev/null 2>&1; then echo "M04 PLANTED FAULT noodle NOT CAUGHT"; rc=1; else echo "M04 planted fault noodle caught"; fi
+# J40 head fault: the eyes lose their limits (B63, fast look-around)
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelimit --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelimit NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelimit caught"; fi
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelag --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelag NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelag caught"; fi
+# J50..J56 limb reflexes (B90-B98): every case passes at 20 Hz and at 120 Hz, the two agree (compare_reflex.py), and the
+# planted faults fail: reflexpop (weights skip their spring, B92), palm (palm aimed into the wall, B92), leak (the
+# brain's suppression ignored while seated and lying, B97)
+for r in 20 120; do
+  "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B9 --out "$OUT/m04_reflex_$r.json" > "$OUT/m04_reflex_$r.txt" 2>&1 || { echo "M04 reflex cases at $r Hz FAILED"; grep -E "^FAIL|^ +J[0-9]" "$OUT/m04_reflex_$r.txt"; rc=1; }
 done
-"$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --monkey "${1:-4}" --monkey-secs 60 --only BM > "$OUT/m04_monkey.txt" 2>&1 || { [ "${M04_STRICT:-0}" = 1 ] && rc=1; }
-echo "monkey: $(tail -1 "$OUT/m04_monkey.txt")"
+python3 tests/compare_reflex.py "$OUT/m04_reflex_20.json" "$OUT/m04_reflex_120.json" || rc=1
+for fc in "reflexpop B92" "palm B92" "leak B97"; do
+  read -r ff fcase <<< "$fc"
+  if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $ff --only $fcase >/dev/null 2>&1; then echo "M04 PLANTED FAULT $ff NOT CAUGHT"; rc=1; else echo "M04 planted fault $ff caught"; fi
+done
+# other tick rates and random monkey runs: gating since 28 Nov (101/101 at 30 and 120 Hz; M04_STRICT=0 reports only).
+# The summary line is grepped: Godot's exit-time leak warnings come after it, so tail -1 showed those instead.
+for r in 30 120; do
+  "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r > "$OUT/m04_$r.txt" 2>&1 || { [ "${M04_STRICT:-1}" = 1 ] && rc=1; }
+  grep -E "^(FAIL|XPASS)|M04 body stress tick" "$OUT/m04_$r.txt" || { echo "M04 tick $r: no summary line (crash?)"; rc=1; }
+done
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --monkey "${1:-4}" --monkey-secs 60 --only BM > "$OUT/m04_monkey.txt" 2>&1 || { [ "${M04_STRICT:-1}" = 1 ] && rc=1; }
+echo "monkey: $(grep -E "^FAIL|M04 body stress tick" "$OUT/m04_monkey.txt" | tr '\n' ' ')"
+echo "== Test level T1 (stand-in floor when the lagoon assets are absent)"
+OUT="$OUT" bash tests/run_test_level.sh 600 | grep -vE "^PASS" || rc=1
+[ "${PIPESTATUS[0]}" = "0" ] || rc=1
+echo "== Player UI (pause, interact, rumble, remap)"
+OUT="$OUT" bash tests/run_player_ui.sh | grep -vE "^PASS" || rc=1
+[ "${PIPESTATUS[0]}" = "0" ] || rc=1
+echo "== Grass no-jitter (30/60/120/144 Hz against a continuous reference; planted fault: tick stepping)"
+"$G" --headless --path . --script res://tests/test_grass_jitter.gd > "$OUT/grass_jitter.txt" 2>&1 || rc=1
+tail -1 "$OUT/grass_jitter.txt"
+"$G" --headless --path . --script res://tests/test_grass_jitter.gd -- stepped > "$OUT/grass_jitter_fault.txt" 2>&1 || rc=1
+tail -1 "$OUT/grass_jitter_fault.txt" | cut -c1-60
+echo "== Blockout kit + blockout stress scene (30/60/120 Hz)"
+OUT="$OUT" bash tests/run_blockout.sh || rc=1
+echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
+for t in test_world_clock test_tide test_cell_streamer test_dress_cell; do
+  "$G" --headless --path . --script res://tests/$t.gd > "$OUT/$t.txt" 2>&1 || { echo "FAIL $t (see $OUT/$t.txt)"; rc=1; }
+  grep -E "^FAIL" "$OUT/$t.txt"; echo "$t: $(grep -cE "PASS" "$OUT/$t.txt") PASS lines"
+done
+"$G" --headless --fixed-fps 60 --path . --script res://tests/test_surfacing.gd -- --rate 60 > "$OUT/surfacing.txt" 2>&1 || { echo "FAIL surfacing (see $OUT/surfacing.txt)"; rc=1; }
+grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/surfacing.txt") PASS"
+# the module suites with their own scripts (~25 min; RUN_ALL_MODULES=0 skips them). Their cloud-CPU timing checks (schools S10,
+# game root G10) report only unless AO_TIMING_GATE=1.
+if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
+  echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
+  echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
+  echo "== M32 game root"; OUT="$OUT" bash tests/run_game_root.sh 1 60 > "$OUT/game_root.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/game_root.txt"
+fi
+echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
+GODOT= bash tests/run_quit.sh || rc=1
 echo "== result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc

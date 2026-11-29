@@ -3,7 +3,9 @@
 // adapters/godot/agx_effect.gd as a CompositorEffect after the transparent pass. Godot's own tonemapper is set to
 // LINEAR, so this writes display-linear light and Godot only encodes it to sRGB.
 // Unreal's Depth > SkyDepthKm (the sky) is Godot's reverse-Z depth == 0; CamV / SunT are rebuilt in y-up world space.
-// Bloom (BloomMix / BloomLens) is not ported yet: Godot's glow is off while this runs.
+// Bloom 0.1.0 (28 Nov): the key frame's veiling glare (look/bloom.glsl) is added here, right after exposure and before
+// the tone curve, energy kept (light above the threshold leaves its pixel, the PSF puts it back around it). Then the
+// vignette (scene light, before the curve). Godot's glow stays off while this runs.
 layout(local_size_x = 8, local_size_y = 8, local_size_z = 1) in;
 layout(rgba16f, set = 0, binding = 0) uniform image2D color_out;
 layout(set = 0, binding = 1) uniform sampler2D color_src;
@@ -13,15 +15,23 @@ layout(set = 0, binding = 3, std140) uniform Params {
 	mat4 cam_basis;
 	vec4 MA;          // moon A: direction (world, y-up), angular radius (rad); w 0 = none
 	vec4 MB;
-	vec4 DG;          // depth gain rgb (under-water white point)
+	vec4 DG;          // depth gain rgb (under-water white point), w: teal trim (mode 3)
 	vec4 SunT;        // sun direction xyz (y-up), w 1 = the eye is under water
 	vec4 p0;          // Exposure (exposed units per nit), Bias, BufScale (buffer units per nit), WhiteNow (K)
 	vec4 p1;          // StopsBelow, StopsAbove, Punch, Saturation
 	vec4 p2;          // WhiteTemp, SkyBlue, NightLook, HueKeep
 	vec4 p3;          // StarKeep, NightDeep, PhotoSky, TwilightSoft
 	vec4 p4;          // EmitKeep, EmitFrom, NightSky, Mode (0 AgX, 1 identity, 2 constant 0.5)
-	vec4 p5;          // width, height
+	vec4 p5;          // width, height, grade far (m; 0 = grade everywhere), grade floor (0..1: camera depth weight)
+	vec4 p6;          // Bloom (0 off, 1 key frame), BloomThr (exposed units), Vignette (corner light lost), BloomMax (excess cap)
+	vec4 p7;          // PSF weights 0-3
+	vec4 p8;          // PSF weight 4, Keep (1 energy kept, 0 added glow), IsoFloor, IsoK (look/bloom.glsl lone-texel rule)
 } P;
+layout(set = 0, binding = 4) uniform sampler2D glare0;
+layout(set = 0, binding = 5) uniform sampler2D glare1;
+layout(set = 0, binding = 6) uniform sampler2D glare2;
+layout(set = 0, binding = 7) uniform sampler2D glare3;
+layout(set = 0, binding = 8) uniform sampler2D glare4;
 
 const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
 float sat(float x) { return clamp(x, 0.0, 1.0); }
@@ -48,8 +58,8 @@ void main() {
 	if (px.x >= sz.x || px.y >= sz.y) return;
 	float mode = P.p4.w;
 	vec3 buf = texelFetch(color_src, px, 0).rgb;
-	if (mode > 1.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, 1.0)); return; }
-	if (mode > 0.5) { imageStore(color_out, px, vec4(buf, 1.0)); return; }
+	if (mode > 1.5 && mode < 2.5) { imageStore(color_out, px, vec4(0.5, 0.5, 0.5, 1.0)); return; }
+	if (mode > 0.5 && mode < 1.5) { imageStore(color_out, px, vec4(buf, 1.0)); return; }
 
 	float Exposure = P.p0.x, Bias = P.p0.y, BufScale = P.p0.z, WhiteNow = P.p0.w;
 	float StopsBelow = P.p1.x, StopsAbove = P.p1.y, Punch = P.p1.z, Saturation = P.p1.w;
@@ -101,6 +111,31 @@ void main() {
 	}
 	c *= Exposure * exp2(Bias);
 
+	// camera veiling glare (bloom): same exposed units as the pyramid's prefilter (look/bloom.glsl)
+	if (P.p6.x > 0.0) {
+		vec3 ex = clamp(c - P.p6.y, vec3(0.0), vec3(P.p6.w));
+		ex = mix(ex, vec3(0.0), bvec3(uvec3(isnan(c)) | uvec3(isinf(c))));   // as the prefilter: a broken texel gives no glare
+		// the same lone-texel rule as the pyramid's prefilter (neighbours in the same exposed units)
+		float kx = Exposure * exp2(Bias) / max(BufScale, 1e-30);
+		vec3 nb = vec3(0.0);
+		for (int q = 0; q < 4; q++) {
+			ivec2 o4 = q == 0 ? ivec2(1, 0) : q == 1 ? ivec2(-1, 0) : q == 2 ? ivec2(0, 1) : ivec2(0, -1);
+			vec3 bn = texelFetch(color_src, clamp(px + o4, ivec2(0), sz - 1), 0).rgb;
+			bn = mix(bn, vec3(0.0), bvec3(uvec3(isnan(bn)) | uvec3(isinf(bn))));
+			nb = max(nb, clamp(bn * kx * max(P.DG.rgb, vec3(0.0)) - P.p6.y, vec3(0.0), vec3(P.p6.w)));
+		}
+		ex = min(ex, max(vec3(P.p8.z), P.p8.w * nb));
+		vec3 g = P.p7.x * texture(glare0, uv).rgb + P.p7.y * texture(glare1, uv).rgb + P.p7.z * texture(glare2, uv).rgb
+		       + P.p7.w * texture(glare3, uv).rgb + P.p8.x * texture(glare4, uv).rgb;
+		c = max(c + P.p6.x * (g - P.p8.y * ex), vec3(0.0));
+	}
+	// natural vignette: corners keep (1 - Vignette) of their light (art bible round 6 post.py)
+	if (P.p6.z > 0.0) {
+		vec2 q = uv * 2.0 - 1.0; float r2 = dot(q, q) * 0.5;
+		float k = inversesqrt(max(1.0 - P.p6.z, 1e-3)) - 1.0;
+		c /= (1.0 + k * r2) * (1.0 + k * r2);
+	}
+
 	// v69 NightDeep
 	float wn = sat((1.477 - log(max(0.18 / max(Exposure, 1e-12), 1e-9)) / log(10.0)) / 3.0);   // 0 by day, 1 at night
 	if (NightDeep > 0.0 && wn > 0.0) {
@@ -143,6 +178,46 @@ void main() {
 	skyW *= sat(((c.g - c.r) / max(c.b - c.r, 1e-6) - 0.15) / 0.2);
 	skyW *= skym * (1.0 - wn);
 	c = max(skyY + (1.0 + SkyBlue * skyW) * (c - skyY), vec3(0.0));
+
+	// mode 3, grade only (28 Nov): hand the graded scene light back in Godot's buffer units, unclamped; Godot's AgX and glow
+	// make the picture from it (Gary's tone curve pick). A neutral pixel comes back as it came in.
+	if (mode > 2.5) {
+		vec3 g = c * BufScale / max(Exposure * exp2(Bias), 1e-30);
+		// deep and night only (28 Nov, Style choices): near things keep Godot's own colour (the key frame's warm sand); the grade
+		// comes in with distance (far, open water: its lifted blue), with the eye's depth (p5.w) and at night (wn)
+		vec4 vq = P.inv_proj * vec4(uv * 2.0 - 1.0, depth, 1.0);
+		float dist = depth <= 0.0 ? 1e9 : length(vq.xyz / vq.w);
+		if (P.p5.z < 0.0) g = buf;                       // no grade: only the teal trim below
+		else if (P.p5.z > 0.0) {
+			// above water by day the sky and the sea keep Godot's own look (Gary's sky picks): only the night grades there
+			float w = P.SunT.w > 0.5 ? max(max(P.p5.w, wn), smoothstep(0.25 * P.p5.z, P.p5.z, dist)) : wn;
+			g = mix(buf, g, w);
+		}
+		// teal trim (Gary 28 Nov 15:47Z "reduce the teal slightly"): blue-green light gives part of its green to blue, so the
+		// water leans blue; neutral, warm and plain blue light are untouched (k = 0 where red >= green or blue)
+		if (P.DG.w > 0.0) {
+			float k = sat((min(g.g, g.b) - g.r) / max(max(g.g, g.b), 1e-12));
+			float dgr = P.DG.w * k * g.g;
+			g.g -= dgr; g.b += 0.5 * dgr;
+		}
+		// deep darks lift (28 Nov, look thread): Godot's AgX toe crushes the open water's deep blue toward black (abyss looking
+		// down: half the old curve's lifted blue, the look Gary picked). Under water, far water only (15-60 m: open water, the
+		// abyss, never the near floor), the darks below middle grey are lifted by up to p6.y stops (mode 3 has no bloom).
+		if (P.p6.y > 0.0 && P.SunT.w > 0.5) {
+			float ye = dot(g, LUMA) * Exposure * exp2(Bias) / max(BufScale, 1e-30);   // exposed: 0.18 = middle grey
+			// only the deep's own darks (the abyss sits near ye 0.024): the lift fades out by ye 0.12, so open water's brighter
+			// blues and every highlight keep Godot's own curve; the stretch tapers the lift below the pivot
+			float w = (1.0 - smoothstep(0.024, 0.12, ye)) * smoothstep(15.0, 60.0, dist);
+			// a lift with its falloff kept: a gain, and a log stretch below the abyss's own level (p8.y), so the top stays
+			// brighter than the bottom as under the old curve; then part of the green goes (p8.z) toward the picked blue
+			// floored so the net gain never drops below 1: the lift may only ever brighten (the abyss is never pushed to black;
+			// at dusk the stretch alone took every pixel under the pivot to zero, mood test 28 Nov)
+			float st = max(pow(min(max(ye, 1e-5) / 0.024, 1.0), P.p8.y * w), exp2(-P.p6.y * w));
+			g *= exp2(P.p6.y * w) * st;
+			g.g *= 1.0 - P.p8.z * w;
+		}
+		imageStore(color_out, px, vec4(g, 1.0)); return;
+	}
 
 	// AgX: inset, log2 encoding over StopsBelow..StopsAbove around middle grey, sigmoid
 	mat3 INSET = hm(0.842479062253094, 0.0423282422610123, 0.0423756549057051,
