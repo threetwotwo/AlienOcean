@@ -37,6 +37,12 @@ uniform sampler2D fA : filter_linear;
 uniform sampler2D fB : filter_linear;
 uniform sampler2D fC : filter_linear;
 uniform sampler2D fD : filter_linear;
+// Terrain's sand flow map T_SandFlow (maps_v19, seabed/unreal_port/sand_flow_map_v2.py from the lagoon floor_v4 flow; Style passed it 14 Nov):
+// R,G = 0.5 + 0.5 c (cos 2t, sin 2t) island frame, B = dune trough, A = dune crest, same layout as the field maps (WS_MAPUV). Unreal's M_Seabed fed
+// it to Ws_SandRipples; the Godot port passed zeros (sand audit 29 Nov, Gary "why wasn't the ue5 sand ported"), so ripples only took the calm
+// families and dune troughs/crests (debris, film, grain sorting, glint weighting) read nothing. flow_on = 1 once WorldTextures loads the map.
+uniform sampler2D sandFlow : filter_linear_mipmap, repeat_disable;
+uniform float flow_on = 0.0;
 uniform vec3 cSand; uniform vec3 cSandD; uniform vec3 cRock; uniform vec3 cCrev; uniform vec3 cTurf; uniform vec3 cCrust;
 uniform vec3 cRubA; uniform vec3 cRubB; uniform vec3 cRubMid;
 uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCrust = vec3(0.5); uniform vec3 mGrain = vec3(0.5);
@@ -47,6 +53,7 @@ uniform float share = 1.0;           // sand share where the mesh carries none (
 // against the sand's diffuse (GGX peak at roughness 0.28, F0 0.04, over albedo/pi: about 1.6). 0 = off.
 uniform float glit = 45.0;
 uniform float glint_k = 2.5;
+uniform float glint_hot = 40.0;   // a hot grain (1 in 8, marked by roughness 0.14: a facet lined up squarely) mirrors this much more (sand audit 29 Nov, Gary 'max value increase'); 1 = off
 global uniform vec3 water_sun_air;   // toward the sun in air (WorldRoot); refracted here for the facets under water
 varying float glint_w;
 // Close glints (sand audit 29 Nov, Gary "Port them"): the Unreal seabed sand v58's v23 sparkle + v27/v28 jewels (look/sand_jewels.gdshaderinc),
@@ -68,6 +75,7 @@ void fragment() {
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb;
+	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
 	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;
@@ -76,7 +84,7 @@ void fragment() {
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = S.alb;
 	ROUGHNESS = S.rough;
-	glint_w = glit > 0.0 ? clamp((0.55 - S.rough) / 0.27, 0.0, 1.0) : 0.0;   // GroundBlend marks a glinting facet by pulling its roughness to 0.28 (sand 0.9, debris 0.55): that pull is the glint weight
+	glint_w = glit > 0.0 ? clamp((0.55 - S.rough) / 0.27, 0.0, 1.0) * mix(1.0, glint_hot, smoothstep(0.24, 0.16, S.rough)) : 0.0;   // GroundBlend marks a glinting facet by pulling its roughness to 0.28 (sand 0.9, debris 0.55): that pull is the glint weight
 	AO = S.ao;
 	jewel_spec = vec3(0.0);
 	vec2 xc = P.xy * 100.0, xdx = dFdx(xc), xdy = dFdy(xc);   // derivatives outside the branch (undefined inside non-uniform flow)

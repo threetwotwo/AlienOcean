@@ -41,6 +41,9 @@ def hex_rgb(h):
 
 def srgb_to_lin(c): c = np.asarray(c, float); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
+REGION_SOFT = 0.02    # DEFAULT (SL): a head region's colour fades in over this width at its edge
+
+
 def lab_to_lin(lab):
     """CIE Lab (D65) to linear sRGB, clipped to 0..1."""
     L, a, b = (float(v) for v in lab[:3]); fy = (L + 16) / 116; fx = fy + a / 500; fz = fy - b / 200
@@ -269,6 +272,18 @@ def adapt(path, style=None):
     flank = (np.array(back) * 0.45 + np.array(belly) * 0.55).tolist()
     fin_ic = get(R, 'paint.fins.all.cells.ic', None, need=False)
     fin = srgb_to_lin(hex_rgb(fin_ic)).tolist() if fin_ic else back
+    # each fin's own colour (record paint.fins.<fin>.lab, a measured white-balanced photo colour, CIE Lab), else fins.all, else the back.
+    # One colour for every fin left a trevally's dark pectoral as pale as its back (value board 29 Nov)
+    FI = get(R, 'paint.fins', {}, need=False) or {}
+    def _fin_rgb(k):
+        f = FI.get(k) if isinstance(FI.get(k), dict) else None
+        # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
+        return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
+    fins_rgb = {}
+    for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
+                   ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
+        c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
+        if c_ is not None: fins_rgb[mk] = c_
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -282,10 +297,17 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH,
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not
+    # marks (Gary 29 Nov, values first: a trevally's head reads dark and coppery against its silver flank). 'head' = in front of the
+    # gill opening; other names = the bone plates under the skin (gill cover, preopercle, maxilla ...). soft = edge width (SL)
+    RG = G0.get('regions') or {}
+    out['paint']['regions'] = {k: dict(rgb=np.asarray(lab_to_lin(v['lab']), float).tolist(), soft=float(v.get('soft', REGION_SOFT)))
+                               for k, v in RG.items() if isinstance(v, dict) and v.get('lab')}
+    if out['paint']['regions']: P('coat head regions', 'record.paint.ground.regions (measured Lab by anatomy): ' + ', '.join(out['paint']['regions']))
     # blue iridophores over the back (record paint.ground.irid: "brassy suffused with blue"): ic = their measured hue (Lab of the
     # blue back pixels), share = the share of back pixels that read blue, lower_hs = the section height where they stop. Absent
     # in the record = no blue layer (nothing assumed).
@@ -293,8 +315,16 @@ def adapt(path, style=None):
     if IR and IR.get('ic'):
         out['paint']['irid'] = dict(ic=srgb_to_lin(hex_rgb(IR['ic'])).tolist(), share=float(IR.get('share', 0) or 0),
                                     lower_hs=float(IR.get('lower_hs', out['paint']['line'])))
+    # grown coat marks (Paint round 11, ported: coat/grown.py): the record's paint.marks of kind "grown" grow on the skin; placed kinds
+    # (bar, stripe, spot, zone, mottle...) are not drawn (GROWN ONLY, gate GP1) and are listed so the record can be moved to grown layers
+    from .coat import grown as _grown
+    PM = get(R, 'paint.marks', [], need=False) or []
+    out['paint']['grown'] = _grown.grown_layers(PM)
+    placed = sorted({str(m.get('kind')) for m in PM if isinstance(m, dict) and m.get('kind') != 'grown'})
+    if placed: DEFAULTS.append(dict(input='paint.marks', source='SKIPPED', value='placed mark kinds not drawn (grown only): ' + ', '.join(placed)))
+    if out['paint']['grown']: P('coat marks (grown)', 'record.paint.marks kind grown: Paint r11 grow_rd.js (Gray-Scott on the skin), coat/grown.py')
     P('coat ground', 'record.paint.ground back/belly cells (paint.js v26 cell optics) + shade L*, countershade line + soft; skin.type silvery = '
-      'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer; grown marks layer not yet ported (STAND-IN: no marks)')
+      'mirror flank; back.lab / belly.lab (measured) win over the cells; irid = blue iridophore layer')
     out['bones'] = int(min(get(D, 'body.motion.bones', 8, need=False), 10)) if get(D, 'body.motion.bones', None, need=False) else 8
     if style: stylize(out, style, P)
     _u = {}

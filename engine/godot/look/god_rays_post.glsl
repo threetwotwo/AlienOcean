@@ -17,9 +17,11 @@ layout(set = 0, binding = 3, std140) uniform P_ {
 	vec4 cam;          // xyz = the eye as the underwater view takes it (over the wave below it, clamped under the surface), w = frame mod 8
 	vec4 water;        // x = still level, yzw = water_sun_w
 	vec4 misc;         // x = max_path, yz = full internal size, w = 1 when the light net map is on
+	vec4 extra;        // x = the haze visibility that weights the sum, m (GodRaysEffect.vis_m)
 } P;
 #define water_y (P.water.x)
 #define water_sun_w (P.water.yzw)
+float god_vis_m() { return P.extra.x; }
 
 //@GOD_ACC
 

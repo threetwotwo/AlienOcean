@@ -94,7 +94,7 @@ static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_envi
 ## art levers for the mood options (28 Nov, look thread; Gary picks on the Style choices page): stops of extra night eye under
 ## water (moonlight under water sits ~6 stops below the ported night eye's floor, so it reads black), and stops of dimming
 ## above water through twilight (the eye opens so far at dusk that sun 4 deg down reads as day)
-static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS.get_environment("AO_NIGHT_UNDER") != "" else 0.0
+static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS.get_environment("AO_NIGHT_UNDER") != "" else 2.0   # Gary picked +2 (29 Nov 02:37Z): night stays dark, lit by its sources
 static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 1.5   # Gary picked dusk dimmed 1.5 stops (29 Nov 00:45Z)
 ## stops of dimming under a heavy deck (overcast squared, so a light cloud barely moves): the eye adapts to a storm's light as to
 ## noon's, so a storm read bright and airy (mood test 28 Nov); the mood wants heavy
@@ -120,10 +120,17 @@ const FAR_SAND := Vector3(0.82, 0.68, 0.44)
 static var glow_ms := float(OS.get_environment("AO_GLOW_MS")) if OS.get_environment("AO_GLOW_MS") != "" else 1.0
 @export var light_neutral := 1.0          # Gary picked "Full" 27 Nov 16:53Z
 ## The god rays under the water (Unreal GodK): the light net's map summed along each view ray. false = off (checks).
+## AO_GOD_K=2: the view shows the shafts' sum itself (0.5 + 0.25 x metres; look/underwater_view god_k), for checks
+## the share of the water's scattering that lights the god rays evenly (molecular, Rayleigh-like) on top of the particles'
+## forward lobe: what makes the shafts show looking down and away from the sun (look/god_rays.gdshaderinc 0.3.0); AO_GOD_BACK
+static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_environment("AO_GOD_BACK") != "" else 1.5
+static var god_deep := float(OS.get_environment("AO_GOD_DEEP")) if OS.get_environment("AO_GOD_DEEP") != "" else 1.0
+static var MOON_SOFT := float(OS.get_environment("AO_MOON_SOFT")) if OS.get_environment("AO_MOON_SOFT") != "" else 1.0
+static var GOD_K_DEBUG := float(OS.get_environment("AO_GOD_K")) if OS.get_environment("AO_GOD_K") != "" else 1.0
 @export var god_rays := true:
 	set(v):
 		god_rays = v
-		if under_mat: under_mat.set_shader_parameter("god_k", 1.0 if v else 0.0)
+		if under_mat: under_mat.set_shader_parameter("god_k", GOD_K_DEBUG if v else 0.0)
 		_sea_god()
 @export var depth_colour_share := DEPTH_WB   # art direction lever (27 Nov: Gary 'art direction trumps'); Unreal 0.25
 const DEPTH_WB := 0.25                # the share given back
@@ -316,7 +323,7 @@ func attach_camera(cam: Camera3D) -> void:
 	var q := MeshInstance3D.new(); q.name = "UnderwaterView"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var qmat := ShaderMaterial.new(); qmat.shader = load("res://look/underwater_view.gdshader"); q.material_override = qmat
-	under_mat = qmat; under_quad = q; qmat.set_shader_parameter("god_k", 1.0 if god_rays else 0.0)
+	under_mat = qmat; under_quad = q; qmat.set_shader_parameter("god_k", GOD_K_DEBUG if god_rays else 0.0)
 	SeaSurface.globals(); _sea_god()
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # a screen pass, not a solid: never in SDFGI / VoxelGI
 	q.extra_cull_margin = 16384.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.layers = 1 << 3   # layer 4: the eye's own quads (the sea floor map's captures skip it)
@@ -432,6 +439,9 @@ func apply(cam_y: float) -> Dictionary:
 	state = st
 	key = SkyClock.pick_key(st, key)
 	var body: Dictionary = st[key]
+	if caustics:   # the moon's net is softened over its drawn disc (caustics_blur 0.2.0); AO_MOON_SOFT scales that (1 = the drawn size)
+		var sz := SkyClock.drawn_sizes()
+		caustics.source_rad_k = 1.0 if key == "sun" else maxf(1.0, 1.0 + (float(sz[key]) / float(sz["sun"]) - 1.0) * MOON_SOFT)
 	var fade := SkyClock.key_fade(st, key)
 	var under := cam_y < water_y
 	var up_air := to_godot(body.dir)
@@ -505,6 +515,14 @@ func apply(cam_y: float) -> Dictionary:
 		agx_fx.grade_far = (GRADE_FAR_M if grade_deep_only else 0.0) if pre_grade else -1.0
 		agx_fx.teal_trim = teal_trim; agx_fx.deep_lift = deep_lift
 		agx_fx.grade_floor = _grade_floor(water_y, cam_y) if grade_deep_only else 0.0
+	# the seabed's depth under the eye (core/world/bathymetry.gd), for the god rays' dark gaps (look/god_rays.gdshaderinc): the
+	# lagoon's floor depth everywhere made them end 1 m under the eye in open water, so the gaps were floored away
+	if _grade_bt == null: _grade_bt = bathymetry()
+	var gcam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	if gcam:
+		var efd := _grade_bt.depth(gcam.global_position.x, gcam.global_position.z)
+		RenderingServer.global_shader_parameter_set("water_eye_floor", efd)
+		if god_fx: god_fx.vis_m = lerpf(15.0, 45.0, smoothstep(8.0, 20.0, efd))   # as god_vis_m() in look/god_rays.gdshaderinc
 	var op := WaterOptics.optics(cdom, scat_k, water_type)
 	var a: Vector3 = op.a; var b: Vector3 = op.b; var bbv: Vector3 = op.bb
 	# the water's light field at z_ref (sky from above, the sand's bounce from below): the lagoon's GI content is under water
@@ -606,7 +624,7 @@ static func declare_globals() -> void:
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO],
 		"water_sun_w": [V, Vector3.UP], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
-		"water_glow_k": [F, 1.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO],
+		"water_glow_k": [F, 1.0], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
 		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()],

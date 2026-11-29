@@ -232,6 +232,10 @@ FM1_STEP = 0.00005      # DEFAULT: arc (SL) over which a crease is looked for: a
 FM1_CREASE_MAX = 8.0    # DEFAULT: most the loft's normal may turn over FM1_STEP (deg). The 28 traced records: <= 3.1; straight
                         # lines between the rows of a traced section: 19 to 42 (export r5, stripes along the body, dark rims)
 FM1_WINDOW = 0.06       # DEFAULT: a ripple is what is left of the flank normal's fore-aft angle after its mean over this length (SL)
+FM1_RIPPLE_LINES = (0.35, 0.7, np.pi / 2, 2.45, 2.8)   # DEFAULT: lines along the body (theta from the dorsal midline) the ripple is read on: the
+                        # back and belly too (behind the record's gill opening; the widest line over the whole body). On the widest line alone the side outline's kinks at the fin origins never showed (trevally
+                        # 0.5 deg there, 3.4 near the belly: hard rings round the body in the bake, Gary 29 Nov)
+FM1_TRUNK_END = 0.85    # DEFAULT: back and belly lines end here (share of XEND): behind it the stalk narrows faster than FM1_WINDOW's mean follows
 FM1_RIPPLE_MAX = 1.5    # DEFAULT: rms of that ripple (deg). The 28 traced records: <= 1.0; a top view's trace jitter carried into
                         # the half-width: 2.9 (export r5, vertical bands)
 
@@ -285,10 +289,15 @@ def _form_fair(form):
     FM1_STEP of arc round a section (15 sections along the body); ripple = rms of the flank normal's fore-aft angle along
     the widest line, less its running mean over FM1_WINDOW. Both are zero on a smooth loft and neither needs a bake."""
     X = form.XEND; crease, at = _section_crease(form, np.linspace(0.08, 0.92, 15) * X)
-    xs = np.arange(0.05 * X, 0.95 * X, 0.001); k = int(FM1_WINDOW / 0.001) | 1
-    ax = np.degrees(np.arcsin(np.clip(_loft_normal(form, form.loft_point(xs, np.full(xs.shape, np.pi / 2)), 1e-4)[:, 0], -1, 1)))
-    hp = ax - np.convolve(np.pad(ax, k // 2, mode='edge'), np.ones(k) / k, 'valid'); ripple = float(np.sqrt((hp ** 2).mean()))
-    return dict(FM1_crease_deg=crease, FM1_crease_at_xy=at, FM1_ripple_deg=round(ripple, 2),
+    xs = np.arange(0.05 * X, 0.95 * X, 0.001); k = int(FM1_WINDOW / 0.001) | 1; ripple, rline = 0.0, None
+    g0 = float(form.rec.get('gill_u', 0.0) or 0.0)
+    for th in FM1_RIPPLE_LINES:
+        ax = np.degrees(np.arcsin(np.clip(_loft_normal(form, form.loft_point(xs, np.full(xs.shape, th)), 1e-4)[:, 0], -1, 1)))
+        hp = ax - np.convolve(np.pad(ax, k // 2, mode='edge'), np.ones(k) / k, 'valid')
+        if th != np.pi / 2: hp = hp[(xs >= g0) & (xs <= FM1_TRUNK_END * X)]   # back and belly lines: the trunk only (the head's nose round and jaw seam, and the stalk's narrowing to the tail root, turn on purpose: a running mean cannot follow them)
+        r = float(np.sqrt((hp ** 2).mean()))
+        if r > ripple: ripple, rline = r, round(float(th), 2)
+    return dict(FM1_crease_deg=crease, FM1_crease_at_xy=at, FM1_ripple_deg=round(ripple, 2), FM1_ripple_line_theta=rline,
                 FM1_pass=crease <= FM1_CREASE_MAX and ripple <= FM1_RIPPLE_MAX)
 
 
@@ -595,6 +604,18 @@ def paired_sheets(C, rec):
     return out
 
 
+def paired_face_check(C):
+    """PF9: each paired fin's faces turn away from the body, to its own side (L to +z, R to -z): twins built with one face list
+    and mirrored left one fin of each pair facing into the body (trevally r15 from below: a ray-lit pelvic beside a pale flat blade)."""
+    bad = []
+    for k, f in C['fins'].items():
+        if not (k.endswith('_L') or k.endswith('_R')): continue
+        V = np.asarray(f['V'], float); s_ = 1.0 if k.endswith('_L') else -1.0
+        n_ = sum(np.cross(V[q[1]] - V[q[0]], V[q[2]] - V[q[0]]) for q in f['F'])
+        if n_[2] * s_ <= 0: bad.append(k)
+    return dict(PF9_facing_in=bad, PF9_pass=not bad) if any(k.endswith(('_L', '_R')) for k in C['fins']) else {}
+
+
 def paired_fin_checks(sheets, form):
     """PF1 each paired fin stays on its own side of the midline (the pair never meets or crosses). PF2 its reach is the
     traced outline's (true size, not the side view stretched by its out angle). PF3 the sheet is not turned over (at most PF_TURNED_MAX
@@ -774,7 +795,7 @@ def cage_checks(C, V, form, rec):
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
     R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
-    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C))
+    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
     return R
 
 
@@ -952,6 +973,9 @@ def planted_fins(C0, form, rec):
     fk = next(k for k in C0['fins'] if not k.startswith(('pectoral', 'pelvic'))); f_ = C0['fins'][fk]; fv = np.array(f_['V'], float); nc = f_['F'][0][3] - f_['F'][0][0]
     rows_ = fv.reshape(-1, nc, 3).copy(); rows_[[1, 2]] = rows_[[2, 1]]        # two rows of a median fin laid over each other
     PL['FN1 (two rows of a fin card swapped: the card folded over itself)'] = not fin_fold_check(dict(fins={fk: dict(f_, V=rows_.reshape(-1, 3))}))['FN1_pass']
+    pk = next((k for k in C0['fins'] if k.endswith('_R')), None)
+    if pk:      # PF9 planted: one twin wound the other way, facing into the body
+        PL['PF9 (one paired fin wound the other way: facing into the body)'] = not paired_face_check(dict(fins={**C0['fins'], pk: dict(C0['fins'][pk], F=[q[::-1] for q in C0['fins'][pk]['F']])}))['PF9_pass']
     import copy, tempfile
     from .fins import build_fins
     from .form import Form

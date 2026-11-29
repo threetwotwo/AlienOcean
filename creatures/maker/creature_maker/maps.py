@@ -10,6 +10,7 @@ import os
 import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
+from .coat import grown as grown_coat
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
 
@@ -92,9 +93,20 @@ def bake_body(B, uvr, res, out):
     # 125 specks and 44 deg at the 1st percentile on the trevally; it needs its own normal term, not the height map)
     H = np.zeros((res, res)); H[M] = h * 0.55 + ll * 0.5
     np.save(os.path.join(out, 'body_height.npy'), H.astype(np.float32))
-    # coat ground: the record's back over its belly through the countershade line (the grown marks layer is not ported yet: STAND-IN, no marks)
+    # coat ground: the record's back over its belly through the countershade line (grown marks are laid over it below)
     c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
     col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
+    # head regions (record paint.ground.regions): 'head' fades in ahead of the gill opening below the countershade line, a plate's name over that bone (by its share
+    # of the bone's step: 0 at the outline, 1 on the plate)
+    for nm, R_ in (PA.get('regions') or {}).items():
+        if nm == 'head':   # the cheek and the throat, under the countershade line: the nape keeps the back's colour (a head colour
+            # laid over the whole head ahead of the gill opening cut the dark back with a vertical seam, trevally 29 Nov)
+            w_ = np.clip((rec['gill_u'] - x) / max(R_['soft'], 1e-6) + 0.5, 0, 1) * (1 - wb)
+        else:
+            ids_ = [i + 1 for i, p_ in enumerate(form.PLATES) if p_['name'].replace(' ', '_') == nm.replace(' ', '_')]
+            if not ids_: continue
+            w_ = np.isin(PID, ids_) * np.clip(PW, 0, 1)
+        w_ = w_ * w_ * (3 - 2 * w_); col = col * (1 - w_[:, None]) + np.array(R_['rgb'])[None, :] * w_[:, None]
     IR = PA.get('irid')
     if IR and IR['share'] > 0:
         # blue iridophore layer over the back (record paint.ground.irid, "suffused with blue"): each scale's plates catch their own
@@ -106,6 +118,15 @@ def bake_body(B, uvr, res, out):
         scaled = (h > 0) & (SID != 0)
         q = np.where(scaled, np.minimum(2 * IR['share'] * r3, 1.0), IR['share'])
         col = col + (np.array(IR['ic'])[None, :] - col) * (q * wi)[:, None]
+    # coat marks grown on the skin (record paint.marks kind grown; Paint round 11's solver, coat/grown.py): solved on the skin mesh, read at
+    # every texel, laid over the ground by their coverage
+    if PA.get('grown'):
+        from .record import cells_rgb
+        T3 = []
+        for k in sk:
+            f = mesh.faces[k]; T3 += [[f[0], f[i], f[i + 1]] for i in range(1, len(f) - 1)]
+        G = grown_coat.grow(PA['grown'], V, np.array(T3), P, form, chart, rec, cache=os.environ.get('GRD_CACHE') or os.path.join(out, 'grown_cache'))
+        col = grown_coat.paint(col, G, cells_rgb)
     col = col * (0.86 + 0.14 * h[:, None])                  # scale-pocket pigment only
     mt = PA['metal']; metal = mt['back'] * wb + mt['belly'] * (1 - wb)
     # skin over bone is duller, by the bone's share of its step: it runs out with the bone, so a buried outline draws no line

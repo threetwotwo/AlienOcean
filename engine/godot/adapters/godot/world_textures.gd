@@ -10,7 +10,8 @@ const SLOTS := {"rBC": "T_Rock_Reef_Base_BC.png", "rN": "T_Rock_Reef_Base_N.png"
 	"cBC": "T_Rock_Reef_Crust_BC.png", "cN": "T_Rock_Reef_Crust_N.png", "cORM": "T_Rock_Reef_Crust_ORM.png",
 	"gBC": "T_Sand_Fine_BC.jpg", "gN": "T_Sand_Fine_N.png", "gM": "T_Sand_Fine_M.png",
 	"dBC": "T_Sand_Debris_BCA.png", "dN": "T_Sand_Debris_N.png", "dM": "T_Sand_Debris_M.png",
-	"fA": "T_SandField_A.png", "fB": "T_SandField_B.png", "fC": "T_SandField_C.png", "fD": "T_SandField_D.png"}
+	"fA": "T_SandField_A.png", "fB": "T_SandField_B.png", "fC": "T_SandField_C.png", "fD": "T_SandField_D.png",
+	"sandFlow": "T_SandFlow.png"}   # Terrain's flow map (M_Seabed's input, maps_v19): near-bed flow, dune trough, crest; was never ported (29 Nov)
 
 static func lin(hex: String) -> Vector3:
 	var c := Color("#" + hex)
@@ -34,6 +35,7 @@ static func make_material(dir: String) -> ShaderMaterial:
 		if not slot.begins_with("f"): img.generate_mipmaps()
 		imgs[slot] = img
 		m.set_shader_parameter(slot, ImageTexture.create_from_image(img))
+	if imgs.has("sandFlow"): m.set_shader_parameter("flow_on", 1.0)
 	for k in [["cSand", "sand"], ["cSandD", "sand_d"], ["cRock", "rock"], ["cCrev", "rock_crev"], ["cTurf", "turf"], ["cCrust", "crust"],
 			["cRubA", "rub_a"], ["cRubB", "rub_b"]]:
 		m.set_shader_parameter(k[0], lin(BIBLE[k[1]]))

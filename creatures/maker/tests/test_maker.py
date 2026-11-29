@@ -556,6 +556,27 @@ def test_traced_tables_are_faired_and_the_loft_has_no_crease_or_ripple(tmp_path)
     assert form_fair(G)['FM1_crease_deg'] > FM1_CREASE_MAX
 
 
+
+def test_side_outline_kinks_at_fin_origins_are_faired(tmp_path, monkeypatch):
+    """a side trace follows the fin bases (a short bump where the dorsal and anal fins meet the body). Through those knots as they
+    stand the back and belly turn at each one and the bake draws hard rings round the body (Gary 29 Nov). The form fairs the side
+    outline as it fairs the top view (no knot moved more than OUT_FAIR_TOL) and FM1 reads the ripple near the back and belly too;
+    with the fairing off the same record fails FM1."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm
+    from creature_maker.checks import form_fair, FM1_RIPPLE_MAX
+    D = json.load(open(REC)); O = D['record']['outline']; SL = O['end']
+
+    def bumped(tab, xs, sgn):
+        a = np.array(tab, float); xk = np.unique(np.r_[a[:, 0], [x * SL + d for x in xs for d in (-0.008 * SL, 0.0, 0.008 * SL)]])
+        y = np.interp(xk, a[:, 0], a[:, 1]); y += sgn * 0.006 * SL * sum(np.exp(-((xk / SL - x) / 0.004) ** 2) for x in xs); return np.c_[xk, y].tolist()
+    O['top'] = bumped(O['top'], (0.45, 0.55), 1); O['bot'] = bumped(O['bot'], (0.5, 0.6), -1)
+    p = str(tmp_path / 'kinks.json'); json.dump(D, open(p, 'w')); R = adapt(p)
+    F = fm.Form(R); F._orb = None; r = form_fair(F)
+    assert F.OUT_FAIRED <= fm.OUT_FAIR_TOL + 1e-9 and r['FM1_pass'], r
+    monkeypatch.setattr(fm, 'OUT_FAIR_TOL', 0.0)
+    G = fm.Form(R); G._orb = None; assert form_fair(G)['FM1_ripple_deg'] > FM1_RIPPLE_MAX
+
 def _traced_paired(tmp_path, fault=None):
     """the proof record with its paired fins traced: a sickle pectoral laid flat on the flank, a pelvic fin held erect (as a
     specimen photo shows it), its base on the belly line."""
@@ -869,3 +890,84 @@ def test_lower_jaw_is_built_to_the_record_width():
     class NoJaw(Form):
         def _jaw_profile(self, rec): return None
     assert not jaw_width_check(NoJaw(rec))['JW1_pass']
+
+
+def test_coat_marks_grow_on_the_skin_and_placed_marks_are_not_drawn(tmp_path):
+    """Paint round 11's grown coat (coat/grow_rd.js, ported unchanged) grows dark spots on the proof record's skin: the spots darken
+    a share of the trunk texels near the layer's asked cover, the ground elsewhere is untouched, and a placed mark in the same record
+    is not drawn but listed (GROWN ONLY)."""
+    import shutil, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from PIL import Image
+    D = json.load(open(REC))
+    sp = dict(kind='grown', express='soft', **{'class': 'spots'}, spacing_SL=0.06, size_SL=0.022, soft=0.3,
+              cells=dict(M=0.95), zone=dict(s=[0.0, 1.0], region='whole'))
+    D['record'].setdefault('paint', {})['marks'] = [sp, dict(kind='bar', s=0.5, w=0.05)]
+    rp = str(tmp_path / 'rec.json'); json.dump(D, open(rp, 'w'))
+    D0 = json.load(open(REC)); rp0 = str(tmp_path / 'rec0.json'); json.dump(D0, open(rp0, 'w'))
+    out, out0 = str(tmp_path / 'grown'), str(tmp_path / 'plain')
+    build(rp, out, res=128, dense_form=False, log=lambda *a: None); build(rp0, out0, res=128, dense_form=False, log=lambda *a: None)
+    C = json.load(open(os.path.join(out, 'cage.json')))
+    assert any(d.get('source') == 'SKIPPED' and 'grown only' in str(d.get('value')) and 'bar' in str(d.get('value')) for d in C['inputs'] if isinstance(d, dict))
+    A = np.asarray(Image.open(os.path.join(out, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    B = np.asarray(Image.open(os.path.join(out0, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    M = np.load(os.path.join(out, 'body_mask.npy'))[::-1] > 0
+    d = (B - A)[M]
+    dark = float((d > 20).mean())
+    assert 0.03 < dark < 0.6, dark                        # spots grew, and they do not flood the skin
+    assert float((np.abs(d) < 2).mean()) > 0.3            # between the spots the ground is the same as without marks
+    assert (d > -3).all()                                 # dark spots only darken
+
+
+def test_fin_rays_are_darker_than_the_membrane_in_the_colour(tmp_path):
+    """the rays carry in the fin's base colour (darker than the membrane between them), not only in the normal map: a sunlit fin
+    face showed no rays and a fin pair read as one striped and one pale blade (export interim r16)."""
+    from PIL import Image
+    from creature_maker import fins as fm
+    out = str(tmp_path / 'beryx'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    A = np.asarray(Image.open(os.path.join(out, 'fin_base.png'))).astype(float)
+    on = A[..., 3] > 0; L = A[..., :3].mean(-1)
+    row = int(np.argmax(on.sum(1))); r = L[row][on[row]]
+    assert (r.max() - r.min()) / r.max() > 0.5 * fm.RAY_DARK, (r.min(), r.max())
+
+
+def test_the_orbit_has_one_rim_the_swelling(tmp_path):
+    """round the eye the solid is the loft with its swelling (Form._tissue_eye) and the bone plates, nothing laid on top: an old
+    circumorbital ring over the swelling made a second rim, a plateau with square walls that baked as a crumpled lid crease from
+    above (trevally r15) and doubled the top view's hump over the record's bulge."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm
+    F = fm.Form(adapt(REC))
+    a = np.linspace(0, 2 * np.pi, 48, endpoint=False); rho = np.linspace(0.95, 1.6, 8)
+    A, Rr = np.meshgrid(a, rho); x = F.ex + F.er * Rr * np.cos(A); y = F.eyy + F.er * Rr * np.sin(A)
+    z = np.abs(F.z_on(x.ravel(), y.ravel())).reshape(x.shape)
+    P = np.stack([x, y, z], -1)
+    for dz in (-0.004, 0.0, 0.003):
+        Q = P + [0, 0, dz]; d0 = F.sd_body(Q); T, _, _ = F.plates(Q, d0)
+        assert np.allclose(F.sd_full(Q, cleft=False), d0 - T - fm.SKIN_OVER, atol=1e-9)
+
+
+def test_a_fin_takes_its_own_measured_colour(tmp_path):
+    """record paint.fins.<fin>.lab (measured) colours that fin alone: one colour for every fin left the trevally's dark pectoral as
+    pale as its back (value board 29 Nov). The generic fin cells blocks in the records do not count as a measurement."""
+    from creature_maker.record import adapt
+    D = json.load(open(REC)); D['record'].setdefault('paint', {}).setdefault('fins', {})['pectoral'] = dict(lab=[25.0, 2.0, 4.0])
+    rp = str(tmp_path / 'rec.json'); json.dump(D, open(rp, 'w'))
+    P = adapt(rp)['paint']; assert set(P['fins']) == {'pectoral'}
+    assert sum(P['fins']['pectoral']) < 0.5 * sum(P['fin'])
+    D['record']['paint']['fins']['pectoral'] = dict(cells=dict(M=0.9)); json.dump(D, open(rp, 'w'))
+    assert 'pectoral' not in adapt(rp)['paint']['fins']
+
+
+def test_head_regions_colour_the_ground_by_anatomy(tmp_path):
+    """record paint.ground.regions: measured head colours by anatomy, part of the ground (Gary 29 Nov, values first): 'head' darkens
+    the skin ahead of the gill opening and leaves the trunk as it was."""
+    from PIL import Image
+    D = json.load(open(REC)); D['record']['paint']['ground']['regions'] = dict(head=dict(lab=[20.0, 3.0, 6.0]))
+    rp = str(tmp_path / 'rec.json'); json.dump(D, open(rp, 'w'))
+    a, b = str(tmp_path / 'r'), str(tmp_path / 'p')
+    build(rp, a, res=64, dense_form=False, log=lambda *a_: None); build(REC, b, res=64, dense_form=False, log=lambda *a_: None)
+    A = np.asarray(Image.open(os.path.join(a, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    B = np.asarray(Image.open(os.path.join(b, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    M = np.load(os.path.join(a, 'body_mask.npy'))[::-1] > 0; d = (B - A)[M]
+    assert (d > 15).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.5, ((d > 15).mean(), (np.abs(d) < 2).mean())
