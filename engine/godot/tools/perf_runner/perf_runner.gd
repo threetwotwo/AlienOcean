@@ -85,9 +85,16 @@ func _process(_delta: float) -> bool:
 	return false
 
 func _run(main) -> void:
+	var waited := 0
 	while lvl == null or not lvl.ready_done:
 		await process_frame
 		if main.get_child_count() > 0: lvl = main.get_child(0)
+		waited += 1
+		# fail fast (29 Nov: a script parse error left the level without its script and this loop waited until the 2 h job
+		# limit): a level whose script did not compile never gets ready_done
+		if waited > 30 and (lvl == null or lvl.get_script() == null or not "ready_done" in lvl):
+			push_error("PERF: the test level's scripts did not compile (see the parse errors above; a new class_name needs --import)")
+			quit(3); return
 	await process_frame
 	for c in main.get_children():          # hide the debug panel's HUD: it is not part of what Gary's view costs
 		if c != lvl and c is CanvasItem: c.visible = false
