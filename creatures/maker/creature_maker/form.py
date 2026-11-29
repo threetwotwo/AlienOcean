@@ -80,6 +80,12 @@ HW_FAIR_TOL = 0.002   # DEFAULT: a half-width knot is faired by at most this (SL
 HW_FAIR_LEN = 0.12    # DEFAULT: width changes shorter than this along the body (SL) are the trace's, longer ones the fish's: six
                       # knots of a 2 % SL trace. Jitter from knot to knot (wavelength 4 % SL) is cut 80 times. Trevally flank
                       # ripple (checks FM1): 2.9 deg as traced, 0.96 at 0.08, 0.54 at 0.12, 0.46 at 0.16
+OUT_FAIR_TOL = 0.008  # DEFAULT: the side outline's knots (top, bot) are faired by at most this (SL). A side trace follows the fin bases
+                      # where a fin meets the body (a bump of up to 1 % SL at the dorsal, pelvic and anal origins), which the body has not:
+                      # at the half-width's 0.002 the back/belly ripple (FM1) stayed 3.5-4.6 deg rms on goatfish and butterflyfish,
+                      # at 0.005 1.0-1.6, at 0.01 <= 1.35 on all six tested (knots moved <= 1.0 % SL)
+FAIR_DEPTH_EASE = 0.1   # DEFAULT (SL): behind the gill opening the faired trunk's depth scale eases in over this length
+OUT_FAIR_LEN = HW_FAIR_LEN  # DEFAULT: over the half-width's length: shorter turns are the trace's, longer ones the fish's
 SECT_FAIR_LEN = 1.2   # DEFAULT: the same round a section, in radians of its polar angle: about eight rows of a 21-row trace (a
                       # section is one closed oval: what is shorter than a third of its half-boundary is the reading)
 SECT_FAIR_TOL = 0.02  # DEFAULT: a traced cross-section row is faired by at most this share of the section's half-size (rows are read
@@ -206,7 +212,24 @@ class Form:
 
     def __init__(self, rec):
         self.rec = rec; O = self.O = rec['outline']
-        _top, _bot, self.NUP, self.NLO = (pch(O[k]) for k in ('top', 'bot', 'nUp', 'nLo'))
+        # the side outline is faired as the top view is (HW_FAIR): a traced outline carries extra knots where a fin meets the body
+        # (trevally top 0.524/0.531/0.572/0.589, bottom 0.335/0.344/0.493/0.523), and through them as they stand the back and belly
+        # turned at each knot: the outline's curvature jumped there, and the bake wrote it as hard rings round the body at the fin
+        # origins (Gary 29 Nov: "a hard groove around the middle"; the old cage fish have none)
+        # the head's profile stays as traced (snout, nape and jaw shapes are the head's; the parrotfish's front silhouette moved when they
+        # were faired): knots in front of the record's gill opening are held, the trunk's are faired
+        _g = float(rec.get('gill_u', 0.0) or 0.0)
+        def _fair(k):
+            a = np.array(O[k], float); hd = list(np.nonzero(a[:, 0] < _g)[0]) + [len(a) - 1]
+            y = fair(a[:, 0], a[:, 1], OUT_FAIR_TOL, OUT_FAIR_LEN, hold=tuple(hd)); y[hd] = a[hd, 1]      # held knots exact, not to 1e-9
+            # the body keeps its traced depth: fairing lowers the deepest point a little, and the front silhouette's height is that point
+            # (SIL2 on the parrotfish fell 0.901 -> 0.889). The faired trunk is scaled back to the traced extreme, the scale easing in
+            # from the gill opening over FAIR_DEPTH_EASE so the head's held knots meet it without a step.
+            j = int(np.argmax(np.abs(a[:, 1]))); r = a[j, 1] / y[j] if abs(y[j]) > 1e-9 else 1.0
+            w = np.clip((a[:, 0] - _g) / FAIR_DEPTH_EASE, 0, 1); w = w * w * (3 - 2 * w)
+            return pch(np.c_[a[:, 0], y * (1 + (r - 1) * w)])
+        _top, _bot = _fair('top'), _fair('bot'); self.NUP, self.NLO = (pch(O[k]) for k in ('nUp', 'nLo'))
+        self.OUT_FAIRED = max(float(np.max(np.abs(f(np.array(O[k], float)[:, 0]) - np.array(O[k], float)[:, 1]))) for f, k in ((_top, 'top'), (_bot, 'bot')))
         # structure rule: the snout closes. A traced side outline has one top and one bottom height per x, so a blunt snout
         # arrives as a front cut off square at x = 0, as tall as the lips (trevally 4.8 % SL): a flat front with a corner
         # above the upper lip and under the lower one, a horn and a box step once the jaw opens (export r7). The real front
