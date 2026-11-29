@@ -232,6 +232,10 @@ FM1_STEP = 0.00005      # DEFAULT: arc (SL) over which a crease is looked for: a
 FM1_CREASE_MAX = 8.0    # DEFAULT: most the loft's normal may turn over FM1_STEP (deg). The 28 traced records: <= 3.1; straight
                         # lines between the rows of a traced section: 19 to 42 (export r5, stripes along the body, dark rims)
 FM1_WINDOW = 0.06       # DEFAULT: a ripple is what is left of the flank normal's fore-aft angle after its mean over this length (SL)
+FM1_RIPPLE_LINES = (0.35, 0.7, np.pi / 2, 2.45, 2.8)   # DEFAULT: lines along the body (theta from the dorsal midline) the ripple is read on: the
+                        # back and belly too (behind the record's gill opening; the widest line over the whole body). On the widest line alone the side outline's kinks at the fin origins never showed (trevally
+                        # 0.5 deg there, 3.4 near the belly: hard rings round the body in the bake, Gary 29 Nov)
+FM1_TRUNK_END = 0.85    # DEFAULT: back and belly lines end here (share of XEND): behind it the stalk narrows faster than FM1_WINDOW's mean follows
 FM1_RIPPLE_MAX = 1.5    # DEFAULT: rms of that ripple (deg). The 28 traced records: <= 1.0; a top view's trace jitter carried into
                         # the half-width: 2.9 (export r5, vertical bands)
 
@@ -285,10 +289,15 @@ def _form_fair(form):
     FM1_STEP of arc round a section (15 sections along the body); ripple = rms of the flank normal's fore-aft angle along
     the widest line, less its running mean over FM1_WINDOW. Both are zero on a smooth loft and neither needs a bake."""
     X = form.XEND; crease, at = _section_crease(form, np.linspace(0.08, 0.92, 15) * X)
-    xs = np.arange(0.05 * X, 0.95 * X, 0.001); k = int(FM1_WINDOW / 0.001) | 1
-    ax = np.degrees(np.arcsin(np.clip(_loft_normal(form, form.loft_point(xs, np.full(xs.shape, np.pi / 2)), 1e-4)[:, 0], -1, 1)))
-    hp = ax - np.convolve(np.pad(ax, k // 2, mode='edge'), np.ones(k) / k, 'valid'); ripple = float(np.sqrt((hp ** 2).mean()))
-    return dict(FM1_crease_deg=crease, FM1_crease_at_xy=at, FM1_ripple_deg=round(ripple, 2),
+    xs = np.arange(0.05 * X, 0.95 * X, 0.001); k = int(FM1_WINDOW / 0.001) | 1; ripple, rline = 0.0, None
+    g0 = float(form.rec.get('gill_u', 0.0) or 0.0)
+    for th in FM1_RIPPLE_LINES:
+        ax = np.degrees(np.arcsin(np.clip(_loft_normal(form, form.loft_point(xs, np.full(xs.shape, th)), 1e-4)[:, 0], -1, 1)))
+        hp = ax - np.convolve(np.pad(ax, k // 2, mode='edge'), np.ones(k) / k, 'valid')
+        if th != np.pi / 2: hp = hp[(xs >= g0) & (xs <= FM1_TRUNK_END * X)]   # back and belly lines: the trunk only (the head's nose round and jaw seam, and the stalk's narrowing to the tail root, turn on purpose: a running mean cannot follow them)
+        r = float(np.sqrt((hp ** 2).mean()))
+        if r > ripple: ripple, rline = r, round(float(th), 2)
+    return dict(FM1_crease_deg=crease, FM1_crease_at_xy=at, FM1_ripple_deg=round(ripple, 2), FM1_ripple_line_theta=rline,
                 FM1_pass=crease <= FM1_CREASE_MAX and ripple <= FM1_RIPPLE_MAX)
 
 

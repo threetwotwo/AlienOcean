@@ -556,6 +556,27 @@ def test_traced_tables_are_faired_and_the_loft_has_no_crease_or_ripple(tmp_path)
     assert form_fair(G)['FM1_crease_deg'] > FM1_CREASE_MAX
 
 
+
+def test_side_outline_kinks_at_fin_origins_are_faired(tmp_path, monkeypatch):
+    """a side trace follows the fin bases (a short bump where the dorsal and anal fins meet the body). Through those knots as they
+    stand the back and belly turn at each one and the bake draws hard rings round the body (Gary 29 Nov). The form fairs the side
+    outline as it fairs the top view (no knot moved more than OUT_FAIR_TOL) and FM1 reads the ripple near the back and belly too;
+    with the fairing off the same record fails FM1."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm
+    from creature_maker.checks import form_fair, FM1_RIPPLE_MAX
+    D = json.load(open(REC)); O = D['record']['outline']; SL = O['end']
+
+    def bumped(tab, xs, sgn):
+        a = np.array(tab, float); xk = np.unique(np.r_[a[:, 0], [x * SL + d for x in xs for d in (-0.008 * SL, 0.0, 0.008 * SL)]])
+        y = np.interp(xk, a[:, 0], a[:, 1]); y += sgn * 0.006 * SL * sum(np.exp(-((xk / SL - x) / 0.004) ** 2) for x in xs); return np.c_[xk, y].tolist()
+    O['top'] = bumped(O['top'], (0.45, 0.55), 1); O['bot'] = bumped(O['bot'], (0.5, 0.6), -1)
+    p = str(tmp_path / 'kinks.json'); json.dump(D, open(p, 'w')); R = adapt(p)
+    F = fm.Form(R); F._orb = None; r = form_fair(F)
+    assert F.OUT_FAIRED <= fm.OUT_FAIR_TOL + 1e-9 and r['FM1_pass'], r
+    monkeypatch.setattr(fm, 'OUT_FAIR_TOL', 0.0)
+    G = fm.Form(R); G._orb = None; assert form_fair(G)['FM1_ripple_deg'] > FM1_RIPPLE_MAX
+
 def _traced_paired(tmp_path, fault=None):
     """the proof record with its paired fins traced: a sickle pectoral laid flat on the flank, a pelvic fin held erect (as a
     specimen photo shows it), its base on the belly line."""
