@@ -56,6 +56,13 @@ func _init() -> void:
 		_mat(focus_vp).set_shader_parameter("s%d" % (i + 1), slope_vps[i].get_texture())
 	_mat(map_vp).set_shader_parameter("src", focus_vp.get_texture())
 
+## the key body's disc in sun radii (WorldRoot: 1 by day, the drawn moon at night): the map's disc blur (caustics_blur.gdshader)
+var source_rad_k := 1.0:
+	set(v):
+		if absf(v - source_rad_k) < 1e-4: return
+		source_rad_k = v
+		if map_vp: _mat(map_vp).set_shader_parameter("rad_k", v)
+
 func _enter_tree() -> void:
 	RenderingServer.global_shader_parameter_set("water_caus_map", map_vp.get_texture().get_rid())
 	_push()

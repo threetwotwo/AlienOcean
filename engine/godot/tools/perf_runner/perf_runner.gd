@@ -208,7 +208,6 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 	lvl.game.world_root.sky_overcast = float(st.get("overcast", 0.0))   # cloud cover 0..1 (sky condition sets)
 	lvl.set_hour(float(st.get("hour", 12.0)))
 	if retp: lvl.teleport(_tp_index(st))
-	if retp: _standin_lights()
 	_burn_ms = 40.0 if (fault == "slow" and st.name == "keyframe_view") else 0.0
 	var cam = lvl.game.cam
 	var settle := settle_s if retp else minf(settle_s, 1.0)
@@ -216,6 +215,7 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 	var n := 0
 	while Time.get_ticks_usec() < t_end or n < 10:
 		_aim(cam, st); await process_frame; n += 1
+	if retp: _standin_lights()   # after the settle: the girl and the camera are where the shot sees them
 	var ms := PackedFloat32Array(); var gpu := 0.0; var cpu := 0.0
 	var phase := {}; var tick := 0.0
 	var vp := root.get_viewport_rid()
@@ -335,9 +335,14 @@ func _standin_lights() -> void:
 	for l in _lights: l.queue_free()
 	_lights.clear()
 	var p: Vector3 = lvl.game.girl.global_position
-	var bio := OmniLight3D.new(); bio.light_color = Color(0.25, 0.95, 0.85); bio.light_intensity_lumens = 30.0 * _lk(); bio.omni_range = 5.0
-	bio.position = p + Vector3(2.0, -0.8, -2.5)
-	var ship := OmniLight3D.new(); ship.light_color = Color(1.0, 0.8, 0.55); ship.light_intensity_lumens = 3000.0 * _lk(); ship.omni_range = 25.0
-	ship.position = p + Vector3(-3.0, 12.0, -4.0); ship.shadow_enabled = true
+	var c: Camera3D = root.get_viewport().get_camera_3d()
+	var fwd: Vector3 = -c.global_transform.basis.z if c else Vector3.FORWARD
+	var surf: float = lvl.game.world_root.water.level
+	# the biolight: a glow 1.5 m past the girl along the view, near her height (a jelly or a glowing frond in the shot)
+	var bio := OmniLight3D.new(); bio.light_color = Color(0.25, 0.95, 0.85); bio.light_intensity_lumens = 30.0 * _lk(); bio.omni_range = 6.0
+	bio.position = p + Vector3(fwd.x, 0.0, fwd.z).normalized() * 1.5 + Vector3(0.6, -0.3, 0.0)
+	# the ship's lamp: in air 6 m over the surface above her (a hull light shining down through the water)
+	var ship := OmniLight3D.new(); ship.light_color = Color(1.0, 0.8, 0.55); ship.light_intensity_lumens = 3000.0 * _lk(); ship.omni_range = 40.0
+	ship.position = Vector3(p.x - 2.0, surf + 6.0, p.z - 2.0); ship.shadow_enabled = true
 	for l in [bio, ship]: lvl.game.add_child(l); _lights.append(l)
 func _lk() -> float: return float(OS.get_environment("AO_STANDIN_K")) if OS.get_environment("AO_STANDIN_K") != "" else 1.0

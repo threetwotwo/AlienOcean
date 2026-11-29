@@ -1,0 +1,53 @@
+{
+ "_about": "Moonlight in the lagoon (look thread, 29 Nov; Gary: the shallow lagoon lit by moonlight in a beautiful way). hour 22 = no moon up (day 0), hour 95 = day 3 23:00, moon B 77 deg up, 0.26 lux.",
+ "stations": [
+  {
+   "name": "moonless__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "moonlit__lagoon_key",
+   "tp": 1,
+   "yaw": 0.08,
+   "pitch": -0.1,
+   "hour": 95.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "moonless__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "moonlit__snell_up",
+   "tp": 5,
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 95.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "moonless__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 22.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "moonlit__surface_above",
+   "tp": 4,
+   "yaw": 0.21,
+   "pitch": 0.25,
+   "hour": 95.0,
+   "sea": "lagoon"
+  }
+ ]
+}
