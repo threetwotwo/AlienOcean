@@ -131,7 +131,7 @@ vec3 bub_env(vec3 d, float z, float sig) {
 		vec3 mir = w_glow(vec3(d.x, -d.y, d.z), 0.02, 400.0);
 		L = w_glow(d, z, s) + exp(-c * s) * mix(mir, sky, win);
 		float muw = max(water_sun_w.y, 0.05);
-		vec3 Es = water_es0 * exp(-water_kd * z) / muw;
+		vec3 Es = water_es0 * w_Td(z) / muw;
 		float ang = acos(clamp(dot(d, water_sun_w), -1.0, 1.0));
 		L += Es * exp(-ang * ang / (2.0 * sig * sig)) / (TAU * sig * sig);
 	} else if (d.y < -1e-3) {

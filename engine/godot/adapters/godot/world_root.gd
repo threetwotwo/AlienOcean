@@ -119,6 +119,13 @@ const SOFT_GLOW := {"glow_levels/1": 0.0, "glow_levels/2": 1.0, "glow_levels/3":
 const FAR_SAND := Vector3(0.82, 0.68, 0.44)
 static var glow_ms := float(OS.get_environment("AO_GLOW_MS")) if OS.get_environment("AO_GLOW_MS") != "" else 1.0
 @export var light_neutral := 1.0          # Gary picked "Full" 27 Nov 16:53Z
+## (fog thread 29 Nov, Gary picked "blue-green below the key frame depth, plus a faint night floor") the neutral light holds
+## down to this depth (m: the key frame's lagoon is 2.4 m, so it is unchanged); below it the water's own colour takes over
+## (look/water_physics w_Td / w_Tu), so a body at 10 m is lit blue-green like the water round it, not white as on dry land
+static var light_neutral_z := float(OS.get_environment("AO_NEUTRAL_Z")) if OS.get_environment("AO_NEUTRAL_Z") != "" else 3.0
+## the faint floor of sky light entering the water at night (lux, art): moonless starlight alone (SkyClock 0.001) read pure
+## black under water; this keeps the floor near her just visible (night stays dark; biolights and ship lights light it)
+static var night_floor_lux := float(OS.get_environment("AO_NIGHT_FLOOR")) if OS.get_environment("AO_NIGHT_FLOOR") != "" else 0.02
 ## The god rays under the water (Unreal GodK): the light net's map summed along each view ray. false = off (checks).
 ## AO_GOD_K=2: the view shows the shafts' sum itself (0.5 + 0.25 x metres; look/underwater_view god_k), for checks
 ## the share of the water's scattering that lights the god rays evenly (molecular, Rayleigh-like) on top of the particles'
@@ -532,11 +539,12 @@ func apply(cam_y: float) -> Dictionary:
 	var kd: Vector3 = _art_k((a + bbv) / tr.y)
 	var att := Color(exp(-kd.x * z_ref), exp(-kd.y * z_ref), exp(-kd.z * z_ref))
 	var ku: Vector3 = _art_k((a + bbv) / 0.75)
-	var ek: Vector3 = Vector3(exp(-ku.x * z_ref), exp(-ku.y * z_ref), exp(-ku.z * z_ref)) * st.skylux * WaterOptics.FRESNEL_SKY * sky_fill_k
+	var sky_in := maxf(float(st.skylux), night_floor_lux)   # the night floor (art), as _push_water
+	var ek: Vector3 = Vector3(exp(-ku.x * z_ref), exp(-ku.y * z_ref), exp(-ku.z * z_ref)) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k
 	# + the sand's bounce from below (Lighting's sand bounce: the lower hemisphere lit by the sand), half the sphere each
 	var H := water_y - floor_y
 	var eh: Vector3 = (Vector3(exp(-kd.x * H), exp(-kd.y * H), exp(-kd.z * H)) * beam_h * WaterOptics.FRESNEL_SUN
-		+ Vector3(exp(-ku.x * H), exp(-ku.y * H), exp(-ku.z * H)) * st.skylux * WaterOptics.FRESNEL_SKY * sky_fill_k)
+		+ Vector3(exp(-ku.x * H), exp(-ku.y * H), exp(-ku.z * H)) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k)
 	var sand := Vector3(WaterOptics.SAND.r, WaterOptics.SAND.g, WaterOptics.SAND.b)
 	var eu: Vector3 = eh * sand * Vector3(exp(-ku.x * (H - z_ref)), exp(-ku.y * (H - z_ref)), exp(-ku.z * (H - z_ref)))
 	sky_mat.set_shader_parameter("under_k", 1.0)
@@ -623,7 +631,7 @@ static func declare_globals() -> void:
 	if Engine.has_meta("water_globals"): return
 	var F := RenderingServer.GLOBAL_VAR_TYPE_FLOAT; var V := RenderingServer.GLOBAL_VAR_TYPE_VEC3
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
-		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO],
+		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
 		"water_sun_w": [V, Vector3.UP], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
 		"water_glow_k": [F, 1.0], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
@@ -662,11 +670,14 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_b", b)
 	rs.global_shader_parameter_set("water_kd", _art_k((a + bbv) / tr.y))
 	rs.global_shader_parameter_set("water_ku", _art_k((a + bbv) / 0.75))
+	rs.global_shader_parameter_set("water_kd_true", (a + bbv) / tr.y)   # the water's own loss, below light_neutral_z
+	rs.global_shader_parameter_set("water_ku_true", (a + bbv) / 0.75)
+	rs.global_shader_parameter_set("water_neutral_z", light_neutral_z)
 	rs.global_shader_parameter_set("water_rrs", op.rrs)   # the deep water's own colour (look/sea_top: Rrs x Ed where the floor fades)
 	rs.global_shader_parameter_set("water_sun_w", tr)
 	_sun_w = tr
 	rs.global_shader_parameter_set("water_es0", beam_h_lux * WaterOptics.FRESNEL_SUN)   # horizontal lux of the sun just under
-	rs.global_shader_parameter_set("water_ek0", sky_lux * WaterOptics.FRESNEL_SKY * sky_fill_k)      # horizontal lux of the sky just under
+	rs.global_shader_parameter_set("water_ek0", maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k)      # horizontal lux of the sky just under
 	rs.global_shader_parameter_set("water_exposure", exposure)
 	rs.global_shader_parameter_set("water_glow_k", glow_k)
 	rs.global_shader_parameter_set("water_glow_ms", glow_ms)

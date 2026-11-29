@@ -8,6 +8,6 @@ float sun_under_pixel_m(vec3 wpos, mat4 inv_view, mat4 proj, vec2 viewport) {
 }
 vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = exp(-water_kd * (z - water_zref));
+	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	return corr * caustic_sun(wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
 }

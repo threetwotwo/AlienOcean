@@ -62,10 +62,10 @@ float sea_bathy_depth(vec2 xz) {        // m under the still surface, the floor 
 // net averages to its mean). Where the floor map has the drawn floor, its mean radiance carried from the lagoon's depth
 // to H, so the drawn floor and the floor beyond meet without a seam; else the sand's albedo / pi.
 vec3 sea_bathy_sand(float H) {
-	vec3 Eh = water_es0 * exp(-water_kd * H) + water_ek0 * exp(-water_ku * H);
+	vec3 Eh = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
 	if (water_floor_mean.w > 0.5) {
 		float H0 = max(water_y - water_floor_y, 0.5);
-		vec3 E0 = water_es0 * exp(-water_kd * H0) + water_ek0 * exp(-water_ku * H0);
+		vec3 E0 = water_es0 * w_Td(H0) + water_ek0 * w_Tu(H0);
 		return water_floor_mean.rgb * Eh / max(E0, vec3(1e-6));
 	}
 	return Eh * water_far_sand / PI;

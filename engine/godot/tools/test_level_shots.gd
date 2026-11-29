@@ -43,12 +43,16 @@ func _run(main) -> void:
 	if OS.get_environment("AO_CORTAO_LIGHT") != "": lvl.game.world_root.cortao_fx.light_weighted = OS.get_environment("AO_CORTAO_LIGHT") == "1"   # occlusion weighted by the water light per direction
 	var pick := OS.get_environment("AO_SHOTS")
 	var feet_cam := Camera3D.new(); root.add_child(feet_cam)
-	for s in SHOTS:
+	# AO_TL_SET: a JSON list of shots in place of SHOTS (same keys, plus "yaw"), e.g. the fog thread's playtest views
+	var shots: Array = SHOTS
+	if OS.get_environment("AO_TL_SET") != "": shots = JSON.parse_string(OS.get_environment("AO_TL_SET"))
+	for s in shots:
 		if pick != "" and not s.name.substr(0, 2) in pick.split(","): continue
-		lvl.set_sea_state(s.sea); lvl.set_hour(s.hour); lvl.teleport(s.tp)
+		lvl.set_sea_state(s.sea); lvl.set_hour(s.hour); lvl.teleport(int(s.tp))
 		panel.set_open(s.get("panel", false))
 		for i in warm:
 			if s.has("pitch") and lvl.game.cam != null: lvl.game.cam.pitch = s.pitch
+			if s.has("yaw") and lvl.game.cam != null: lvl.game.cam.yaw = s.yaw
 			await process_frame
 		if s.has("wave") and lvl.game.sea is SeaSurface and lvl.game.cam != null:   # wait (up to 30 s of frames) for a trough or crest at the eye
 			var want: float = s.wave
@@ -72,6 +76,15 @@ func _run(main) -> void:
 		await RenderingServer.frame_post_draw
 		var img := root.get_texture().get_image()
 		img.save_png(out.path_join(s.name + ".png"))
+		if OS.get_environment("AO_TL_MATS") == "1":   # which shader each of the girl's meshes draws with (fog thread check)
+			var st: Array = [lvl.game.girl]
+			while not st.is_empty():
+				var n: Node = st.pop_back()
+				if n is MeshInstance3D:
+					var m: Material = (n as MeshInstance3D).material_override
+					if m == null and (n as MeshInstance3D).mesh: m = (n as MeshInstance3D).get_active_material(0)
+					print("MAT ", n.name, " ", (m as ShaderMaterial).shader.resource_path if m is ShaderMaterial else str(m), " vis ", (n as MeshInstance3D).is_visible_in_tree())
+				st.append_array(n.get_children())
 		var st := lvl.stats()
 		if s.get("feet", false) and lvl.game.cam != null: lvl.game.cam.current = true
 		print("SHOT %s  frame %.1f ms  tris %d  draws %d" % [s.name, st.frame_ms, st.triangles, st.draw_calls])

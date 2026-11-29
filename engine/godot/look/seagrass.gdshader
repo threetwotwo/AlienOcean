@@ -132,7 +132,7 @@ void fragment() {
 
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 corr = exp(-water_kd * (z - water_zref));
+	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	vec3 fr = vec3(1.0);

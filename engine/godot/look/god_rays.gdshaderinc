@@ -112,7 +112,7 @@ const float GOD_GAP = 0.35;
 vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	float z0 = water_y - cam.y;
 	float muw = max(water_sun_w.y, 0.05);                           // as w_glow (Unreal: max(-tr.z, 0.2))
-	vec3 Es = water_es0 * exp(-water_kd * z0) / muw;
+	vec3 Es = water_es0 * w_Td(z0) / muw;
 	float ct = dot(dir, water_sun_w);
 	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(max(1.0 + W_G * W_G - 2.0 * W_G * ct, 1e-4), 1.5));
 	ph += god_back * 3.0 / (16.0 * PI) * (1.0 + ct * ct);
