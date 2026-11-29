@@ -69,12 +69,23 @@ SandJewel sand_close_glints(vec2 x, vec2 jx, vec2 jy, vec3 VN, vec3 nrm, vec3 vw
 		vec3 gt3 = vec3(sin(gth) * cos(gph), sin(gth) * sin(gph), 0.0) / max(cos(gth), 0.3);
 		vec3 facet = normalize(nrm + gt3);
 		float catch_ = exp(-(1.0 - dot(facet, Hv)) / cn) * step(gh.x, clamp(n, 0.0, 1.0));
-		float disc = max(clamp((0.8 - length(sp)) / 0.2, 0.0, 1.0), ing);
+		// refined (Gary 29 Nov "glints seem to be the same value"): a soft round point (gaussian, radius 0.55-0.95 px by grain) instead of
+		// Unreal's hard 1.6 px disc, which read as square white pixels and shimmers under TAA
+		float rpx = 0.55 + 0.4 * g4.z;
+		float disc = max(exp(-dot(sp, sp) / (2.0 * rpx * rpx)), ing);
 		float pl = catch_ * Glint.y * clamp(1.0 - (glv - 9.0) / 3.0, 0.0, 1.0);
 		float hz = fract(gh.x * 91.37 + gh.y * 47.13 + gh.z * 13.71 + glv * 0.618);
 		float gvis = clamp(area / 0.01, 0.0, 1.0) * clamp(1.25 - 0.4 * caus, 0.0, 1.0);
-		float blink = step(0.55, fract(T * 0.8 + gh.x * 13.7 + gh.z * 5.3));
-		sglit += wl * disc * step(hz, pl * gvis) * blink;
+		// a gentle swell in and out (on ~45 % of a 1.25 s cycle as Unreal, but eased, never a pop: no-jitter rule)
+		float ph = fract(T * 0.8 + gh.x * 13.7 + gh.z * 5.3);
+		float blink = smoothstep(0.55, 0.68, ph) * (1.0 - smoothstep(0.88, 1.0, ph));
+		// each grain its own brightness: a facet's size and how squarely it faces the sun vary, so most glints are faint, a few bright
+		// (power law: brightness = h^3, 1 in 8 above half)
+		float br = 0.08 + 0.92 * pow(fract(gh.z * 71.3 + gh.x * 3.1), 3.0);
+		// and the grain's light is its share of the pixel (a 0.2 mm grain is a few % of a pixel at arm's length): nearer = brighter,
+		// so the field reads in depth instead of one flat value (Unreal skipped this: every glint clipped to white)
+		float cov = clamp(area * 8.0, 0.1, 1.0);
+		sglit += wl * disc * step(hz, pl * gvis) * blink * br * cov;
 	}
 	// 2. v27/v28 jewels
 	float jbest = 0.0, jmet = 0.0; vec3 jtint = vec3(1.0); float jrgh = Glint.z;
@@ -131,7 +142,8 @@ SandJewel sand_close_glints(vec2 x, vec2 jx, vec2 jy, vec3 VN, vec3 nrm, vec3 vw
 			float halo = exp(-2.0 * (r / hr) * (r / hr)) * step(r, lim);
 			float core = clamp((0.9 - r) / 0.25, 0.0, 1.0);
 			float hot = max(core, fl * (0.55 + 0.45 * ft));
-			float gv = jw * st * max(max(hot, arm * 0.95), halo * 0.85);
+			float jbr = 0.35 + 0.65 * bj;                              // refined: jewels vary in brightness too (big ones brightest)
+			float gv = jw * st * jbr * max(max(hot, arm * 0.95), halo * 0.85);
 			if (gv > jbest) {
 				jbest = gv;
 				float rim = fl * max(1.0 - clamp((u1 - 0.2) / 0.12, 0.0, 1.0), 1.0 - clamp((0.55 - u2) / 0.12, 0.0, 1.0));
@@ -147,7 +159,7 @@ SandJewel sand_close_glints(vec2 x, vec2 jx, vec2 jy, vec3 VN, vec3 nrm, vec3 vw
 		}
 	}
 	R.gm = clamp(sglit, 0.0, 1.0) * ghand;
-	R.jm = step(0.05, jbest) * ghand;
+	R.jm = smoothstep(0.02, 0.12, jbest) * ghand * clamp(jbest * 1.6, 0.0, 1.0);   // refined: the star's own falloff carries through (was a hard step)
 	R.jmet = R.jm * jmet;
 	R.tint = jtint;
 	R.rough = jrgh;
