@@ -293,7 +293,13 @@ def adapt(path, style=None):
     metal = dict(back=0.15 + 0.5 * Ib, belly=REFLECTOR_METAL if silvery else 0.15 + 0.5 * Iy)
     if silvery:      # the mirror's colour is its plates' (ic) at the belly's measured lightness: the filter cells in a belly block tint a
         # matt coat, and laid over a metal they made a gold mirror (trevally belly X 0.65) where the strobe photo's belly is silver-white
-        belly = cells_rgb(dict(I=1.0, ic=G0['belly'].get('ic')), dget(sh, 'belly_L', None, 'paint.ground.shade'))
+        # Its lightness is shade.mirror_L: the belly read where the mirror reflects the photo's own flash (strobe/flash photos), i.e.
+        # the mirror's reflectance. belly_L is the median over photos in any light, and a mirror's lightness in a photo is what it
+        # reflects (open water in ambient shots), not a property of the skin: as the mirror's colour it dimmed the trevally's belly
+        # from 90 to 71 and its render to L* 58, below its own flank (value board 29 Nov). No mirror_L = belly_L, as before.
+        mL = sh.get('mirror_L') if isinstance(sh, dict) and sh.get('mirror_L') else dget(sh, 'belly_L', None, 'paint.ground.shade')
+        belly = cells_rgb(dict(I=1.0, ic=G0['belly'].get('ic')), mL)
+        if isinstance(sh, dict) and sh.get('mirror_L'): P('coat mirror lightness', 'record.paint.ground.shade.mirror_L (flash-lit belly, reflectance)')
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)

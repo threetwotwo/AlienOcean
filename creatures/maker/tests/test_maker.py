@@ -971,3 +971,19 @@ def test_head_regions_colour_the_ground_by_anatomy(tmp_path):
     B = np.asarray(Image.open(os.path.join(b, 'body_base.png'))).astype(float)[..., :3].mean(-1)
     M = np.load(os.path.join(a, 'body_mask.npy'))[::-1] > 0; d = (B - A)[M]
     assert (d > 15).mean() > 0.05 and (np.abs(d) < 2).mean() > 0.5, ((d > 15).mean(), (np.abs(d) < 2).mean())
+
+
+def test_silvery_mirror_lightness_from_flash_photo(tmp_path):
+    """record paint.ground.shade.mirror_L: a silvery belly's mirror takes the flash-lit belly lightness (its reflectance), not belly_L, the
+    median over photos in any light (a mirror shows what it faces): the belly brightens, the back is unchanged."""
+    from PIL import Image
+    D = json.load(open(REC)); R = D['record']; R.setdefault('skin', {})['type'] = 'silvery'
+    sh = R['paint']['ground'].setdefault('shade', {}); sh['belly_L'] = 60.0
+    r0 = str(tmp_path / 'r0.json'); json.dump(D, open(r0, 'w'))
+    sh['mirror_L'] = 92.0; r1 = str(tmp_path / 'r1.json'); json.dump(D, open(r1, 'w'))
+    a, b = str(tmp_path / 'a'), str(tmp_path / 'b')
+    build(r0, a, res=64, dense_form=False, log=lambda *a_: None); build(r1, b, res=64, dense_form=False, log=lambda *a_: None)
+    A = np.asarray(Image.open(os.path.join(a, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    B = np.asarray(Image.open(os.path.join(b, 'body_base.png'))).astype(float)[..., :3].mean(-1)
+    M = np.load(os.path.join(a, 'body_mask.npy'))[::-1] > 0; d = (B - A)[M]
+    assert (d > 10).mean() > 0.2 and (d < -2).mean() < 0.01 and (np.abs(d) < 2).mean() > 0.05, ((d > 10).mean(), (d < -2).mean(), (np.abs(d) < 2).mean())
