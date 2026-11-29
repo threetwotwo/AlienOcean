@@ -37,6 +37,12 @@ uniform sampler2D fA : filter_linear;
 uniform sampler2D fB : filter_linear;
 uniform sampler2D fC : filter_linear;
 uniform sampler2D fD : filter_linear;
+// Terrain's sand flow map T_SandFlow (maps_v19, seabed/unreal_port/sand_flow_map_v2.py from the lagoon floor_v4 flow; Style passed it 14 Nov):
+// R,G = 0.5 + 0.5 c (cos 2t, sin 2t) island frame, B = dune trough, A = dune crest, same layout as the field maps (WS_MAPUV). Unreal's M_Seabed fed
+// it to Ws_SandRipples; the Godot port passed zeros (sand audit 29 Nov, Gary "why wasn't the ue5 sand ported"), so ripples only took the calm
+// families and dune troughs/crests (debris, film, grain sorting, glint weighting) read nothing. flow_on = 1 once WorldTextures loads the map.
+uniform sampler2D sandFlow : filter_linear_mipmap, repeat_disable;
+uniform float flow_on = 0.0;
 uniform vec3 cSand; uniform vec3 cSandD; uniform vec3 cRock; uniform vec3 cCrev; uniform vec3 cTurf; uniform vec3 cCrust;
 uniform vec3 cRubA; uniform vec3 cRubB; uniform vec3 cRubMid;
 uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCrust = vec3(0.5); uniform vec3 mGrain = vec3(0.5);
@@ -69,6 +75,7 @@ void fragment() {
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb;
+	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
 	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;

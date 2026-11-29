@@ -758,13 +758,6 @@
    "built_by": "world textures v12 (shot_assets/worldtex)"
   },
   {
-   "path": "engine/godot/assets/world/worldtex/T_SandFlow.png",
-   "md5": "bc364fb60243090d775973ee04284429",
-   "bytes": 1296420,
-   "store": "project files plans/engine_godot/shot_assets/worldtex/",
-   "built_by": "world textures v12 (shot_assets/worldtex)"
-  },
-  {
    "path": "engine/godot/assets/world/worldtex/T_Sand_Debris_BCA.png",
    "md5": "0e7844f29673a3783b896fff5c2d9f42",
    "bytes": 2177711,
@@ -861,6 +854,13 @@
    "bytes": 736651,
    "store": "project files assets/world/shells/",
    "built_by": "engine/godot/tools/shell_beds/extract_shells.py"
+  },
+  {
+   "path": "engine/godot/assets/world/worldtex/T_SandFlow.png",
+   "md5": "157ad3b0c59e93ef6bffd2ce67c2b15d",
+   "bytes": 56971,
+   "store": "project files seabed/unreal_port/maps_v19/",
+   "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
   }
  ]
 }
