@@ -145,6 +145,22 @@ func _render_size_override() -> void:
 		set_toggle("half_res", true)     # half_res draws at half_scale, also when a bench station switches it on again
 		print("RENDER SCALE %.2f" % get_viewport().scaling_3d_scale)
 
+## The lagoon's children by part: floor = the drawn floor tiles (LG_floor_*), reef = the reef seabed (Reef), dress = the rest
+## (the key-frame dressing, boulders, corals).
+func _lagoon_parts(n: String) -> Array:
+	var lag: Node = game.get_node_or_null("Lagoon")
+	if lag == null: return []
+	var out := []
+	for c in lag.get_children():
+		if not c is Node3D: continue
+		var part := "lagoon_floor" if String(c.name).begins_with("LG_floor") else ("lagoon_reef" if c.name == "Reef" else "lagoon_dress")
+		if part == n: out.append(c)
+	return out
+
+func _lagoon_part_visible(n: String) -> bool:
+	var ps := _lagoon_parts(n)
+	return ps.is_empty() or (ps[0] as Node3D).visible
+
 ## What the girl can act on now: the nearest fish of each school (hold to take a DNA sample). One id per school, so the
 ## prompt stays on the school while the nearest fish changes inside it.
 func interact_targets() -> Array:
@@ -212,7 +228,7 @@ func worst_frame_ms(seconds := 10.0) -> float:
 # ---- switches: every one has a getter and a setter, so the test can prove each one returns to where it was ----
 
 func toggle_names() -> Array:
-	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high"]
+	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef"]
 
 var _gi_half := false
 var _shadow_8k := false
@@ -242,6 +258,7 @@ func get_toggle(n: String) -> bool:
 		"collider": return _show_collider
 		"bubbles": return game.bubbles != null and game.bubbles.visible
 		"gi_half": return _gi_half
+		"lagoon_floor", "lagoon_dress", "lagoon_reef": return _lagoon_part_visible(n)
 		"shadow_8k": return _shadow_8k
 		"shadow_soft_high": return _shadow_soft_high
 	push_error("TestLevel: unknown toggle " + n); return false
@@ -274,6 +291,9 @@ func set_toggle(n: String, on: bool) -> void:
 			game.mounts.set_mount("lagoon", on)
 			if grass: grass.visible = on
 		"tide": wr.tide_on = on; game.tide_on = on
+		# parts of the lagoon, to split its cost (perf thread, 29 Nov; Mac 1080p: the whole lagoon +9.8 ms)
+		"lagoon_floor", "lagoon_dress", "lagoon_reef":
+			for c in _lagoon_parts(n): (c as Node3D).visible = on
 		"collider": _set_collider(on)
 		"bubbles": if game.bubbles: game.bubbles.visible = on     # the draw (its births cost 0.03 ms CPU and keep running)
 		# cheaper-setting candidates (perf thread, 28 Nov), all off = today's look; each is timed by the perf runner's ABA and judged
