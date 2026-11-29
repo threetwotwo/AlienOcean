@@ -95,12 +95,12 @@ static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_envi
 ## water (moonlight under water sits ~6 stops below the ported night eye's floor, so it reads black), and stops of dimming
 ## above water through twilight (the eye opens so far at dusk that sun 4 deg down reads as day)
 static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS.get_environment("AO_NIGHT_UNDER") != "" else 0.0
-static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 0.0
+static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 1.5   # Gary picked dusk dimmed 1.5 stops (29 Nov 00:45Z)
 ## stops of dimming under a heavy deck (overcast squared, so a light cloud barely moves): the eye adapts to a storm's light as to
 ## noon's, so a storm read bright and airy (mood test 28 Nov); the mood wants heavy
-static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_environment("AO_STORM_DIM") != "" else 0.0
+static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_environment("AO_STORM_DIM") != "" else 2.5   # Gary picked storm D (29 Nov 00:54Z)
 ## share of colour taken out under a full deck (x overcast^2): a storm's lagoon goes grey-green instead of holiday cyan
-static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.0
+static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.45
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
@@ -321,7 +321,8 @@ func attach_camera(cam: Camera3D) -> void:
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # a screen pass, not a solid: never in SDFGI / VoxelGI
 	q.extra_cull_margin = 16384.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.layers = 1 << 3   # layer 4: the eye's own quads (the sea floor map's captures skip it)
 	cam.add_child(q)
-	if motes and get_node_or_null("Motes") == null: add_child(Motes.new())   # marine snow around the eye (adapters/godot/motes.gd)
+	if motes and get_node_or_null("Motes") == null:
+		var mo := Motes.new(); mo.water = water; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
 
 var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
 var _eye_wave := 0.0
@@ -460,7 +461,11 @@ func apply(cam_y: float) -> Dictionary:
 	bias += _dawn_dim(st.total, noon_total, nw)
 	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + night_under_lift * nw
 	if not under: bias -= twilight_dim * 4.0 * nw * (1.0 - nw)   # twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk
-	bias -= storm_dim * float(st.overcast) * float(st.overcast)
+	# a storm's dim (overcast squared); under water it fades out over open water and with the eye's depth (the deep/night grade's
+	# own weight), so open water keeps its lifted blue above the abyss's "never black" floor (storm D at 20 m went near black)
+	var sdim := storm_dim * float(st.overcast) * float(st.overcast)
+	if under: sdim *= 1.0 - 0.8 * _grade_floor(water_y, cam_y)
+	bias -= sdim
 	if env.adjustment_enabled and storm_desat > 0.0:
 		env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast))
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).

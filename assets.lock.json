@@ -808,52 +808,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "7ac6cd72fc76254cc88550a600122473",
-   "bytes": 747159,
-   "store": "project files plans/look_refs/",
-   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+   "md5": "8befbd8c515da9d405468a310bfb40e1",
+   "bytes": 698308,
+   "store": "project files plans/look_refs/c9cdc85/",
+   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "3bb11c8f460fd98cecd32f6e9ed5d4c0",
-   "bytes": 628239,
-   "store": "project files plans/look_refs/",
-   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+   "md5": "991a24fe87ca99ad5bf4444281ec9474",
+   "bytes": 625809,
+   "store": "project files plans/look_refs/c9cdc85/",
+   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "1ce88cedca1ebacc1cf9d6f1e0175949",
-   "bytes": 627341,
-   "store": "project files plans/look_refs/",
-   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+   "md5": "7f952aa2891c4d01f9f3126629329a11",
+   "bytes": 624160,
+   "store": "project files plans/look_refs/c9cdc85/",
+   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "c9be6d5e446134d6882cae45390b6c35",
-   "bytes": 625040,
-   "store": "project files plans/look_refs/",
-   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+   "md5": "a8f3c5f461f7c26054929a023d7d8a0e",
+   "bytes": 620132,
+   "store": "project files plans/look_refs/c9cdc85/",
+   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "519d06a2cba25e0d9925dbc3131e8664",
-   "bytes": 515874,
-   "store": "project files plans/look_refs/",
-   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+   "md5": "2784d9fc651f6a1d2db03caa8ed71942",
+   "bytes": 516465,
+   "store": "project files plans/look_refs/c9cdc85/",
+   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "2eee9cfadb6b0b4ca64f37a7c972947a",
-   "bytes": 516442,
-   "store": "project files plans/look_refs/",
-   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+   "md5": "ad612d9e1c3ab0b196927e2fe7845524",
+   "bytes": 517468,
+   "store": "project files plans/look_refs/c9cdc85/",
+   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "9801663178f27661d109deb6de0a9ad1",
-   "bytes": 517552,
-   "store": "project files plans/look_refs/",
-   "built_by": "engine/godot/tests/run_look_check.sh (LOOK_REFS_UPDATE=1, main 1d39710, 28 Nov)"
+   "md5": "063ce6ffedc17d6ca568190144197d0e",
+   "bytes": 519968,
+   "store": "project files plans/look_refs/c9cdc85/",
+   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
   }
  ]
 }

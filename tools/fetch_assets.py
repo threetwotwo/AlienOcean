@@ -4,8 +4,11 @@
 Test audit 28 Nov 2026: cloud test runs and shot tools ran without the lagoon pieces, sand textures and fish export (they are
 kept out of git), so the test level fell back to its stand-in floor and pictures showed an empty sea. This puts them in place.
 
-Usage: python3 tools/fetch_assets.py [--root /mnt/project-files] [--check]
+Usage: python3 tools/fetch_assets.py [--root /mnt/project-files] [--check] [--relock PREFIX]
   --check   only report missing or wrong files (exit 1 if any), copy nothing.
+  --relock PREFIX   rewrite md5 and bytes in assets.lock.json for every entry whose path starts with PREFIX from the copy IN
+            THE STORE, then exit. Use it after uploading: the project files store re-encodes PNGs on upload (same pixels,
+            different bytes; 28-29 Nov look refs), so an md5 taken from the local file never matches what fetch reads.
 A store is written like "project files assets/world/lagoon_keyframe/": the part after "project files " is a folder under --root.
 Files already present with the right md5 are left alone. Exit 0 = every file present and matching.
 """
@@ -26,8 +29,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", default="/mnt/project-files")
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--relock", default="")
     a = ap.parse_args()
-    lock = json.load(open(os.path.join(REPO, "assets.lock.json")))
+    lock_path = os.path.join(REPO, "assets.lock.json")
+    lock = json.load(open(lock_path))
+    if a.relock:
+        n = 0
+        for f in lock["files"]:
+            if not f["path"].startswith(a.relock): continue
+            store = f["store"][len("project files "):] if f["store"].startswith("project files ") else f["store"]
+            src = os.path.join(a.root, store, os.path.basename(f["path"]))
+            f["md5"], f["bytes"] = md5(src), os.path.getsize(src); n += 1
+        with open(lock_path, "w") as fh:
+            json.dump(lock, fh, indent=1); fh.write("\n")
+        print("RELOCK %d entries under %s from the store" % (n, a.relock))
+        sys.exit(0)
     copied = ok = bad = 0
     for f in lock["files"]:
         dst = os.path.join(REPO, f["path"])

@@ -1,4 +1,4 @@
-// Sea seen from above 0.11.2 (0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.11.6 (0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -194,6 +194,7 @@ void fragment() {
 	vec2 uvh = SCREEN_UV;
 	vec3 occ = vec3(0.0);
 	float th = 0.0;
+	float fbw = 1.0;                                        // 0.11.5: the share of a fallback hit (1 = the bent march's own)
 	float tmax = clamp((max(Hg, h) + 1.0) / max(-T.z, 0.05), 1.0, 40.0);
 	if (V.z > 0.03 && depth > 1e-7 && (sea_prof & 8) == 0) {
 		// steps by the ray's length on the screen (4 px each, 3..12); one that moves under 1.5 px is the straight view
@@ -203,30 +204,59 @@ void fragment() {
 		else {
 			// 0.10.0: deterministic steps (no per-frame jitter: TAA can't resolve it on a surface without motion vectors);
 			// hits only on what is under the water (sea_march 0.3.0), within the local wave height of this point's level
-			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
 			// 0.11.1 (fish school thread's find, 28 Nov: fish under the lens vanished): looking down from close, the bent ray
-			// is steeper than the straight one and its landing falls below the screen's edge; with nothing found the static
-			// floor stood in, which holds no fish, no girl, nothing that moves. Then the ray is asked again with less bend
-			// (half, then the straight view, which always lands on the screen): near things lose a little wobble, never vanish
-			for (int rk = 0; rk < 2 && th <= 0.0 && occ.z <= 0.0; rk++) {
-				vec3 Tk = normalize(mix(-V, T, rk == 0 ? 0.5 : 0.0));
-				float tk = clamp((max(Hg, h) + 1.0) / max(-Tk.z, 0.05), 1.0, 40.0);
-				th = sea_march(wi, Tk, tk, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
-				float kz = max(-Tk.z, 0.05) / max(-T.z, 0.05);   // as a distance along T to the same depth (the code below follows T)
-				th *= kz; occ.z *= kz;
+			// is steeper than the straight one and its landing falls below the screen's edge, where the screen holds nothing.
+			// 0.11.4 (look thread 28 Nov: her body under the surface in stacked bands in the low view): 0.11.1 asked again with
+			// two fixed lesser bends (half, then none), so neighbouring pixels cut her into bands, each at another offset, and
+			// easing the bend toward the edge instead drew the sand out into streaks (from a low view nearly every floor ray
+			// lands far below the screen). Now one fallback, the straight view, and only for what the static floor can't
+			// show: a hit on something standing clear of the floor (her, a fish). The floor itself keeps the static floor
+			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
+			if (th <= 0.0 && occ.z <= 0.0) {
+				vec2 uv0 = uvh;
+				float tk = clamp((max(Hg, h) + 1.0) / max(V.z, 0.05), 1.0, 40.0);
+				float t0 = sea_march(wi, -V, tk, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
+				vec3 p0 = wi - V * t0;
+				// 0.11.5 (look thread 29 Nov: in the low view her legs then hung on long and clear under the bent torso): the
+				// straight view stands in for the bent ray only looking steeply down, where the two nearly agree (fish under
+				// the lens). From low, what lies under the water truly reads shallower and the screen can't show it there:
+				// the static floor stays, as before 0.11.1. Blended over the view's steepness, so no line across the screen
+				fbw = smoothstep(0.6, 0.85, V.z);
+				if (t0 > 0.0 && p0.z - floor_top(p0.xy) > 0.08 && fbw > 0.0) th = t0 * max(V.z, 0.05) / max(-T.z, 0.05);   // as a distance along T to the same depth
+				else { th = 0.0; uvh = uv0; occ = vec3(0.0); }
 			}
 		}
 	}
 	// 0.10.0: a ray that went behind something and stayed hidden meets what the screen can't show: the underwater scene a
 	// few pixels back from where it went behind stands in (sea_march's occ), at the floor's depth there
-	if (th <= 0.0 && occ.z > 0.0) { uvh = occ.xy; th = max(tf, occ.z); }
+	// 0.11.3 (Mac proof 28 Nov: long stretched streaks of grass and sand among the fish, from above): every pixel whose ray
+	// went behind the same edge took that one stand-in point, so a fish's edge was drawn out into a streak along the rays.
+	// Now each takes its own: the landing it can't see, mirrored back across the edge onto the scene in front of it
+	// (distinct rays, distinct points; the mirror stays on the near side, on the underwater scene the ray left)
+	if (th <= 0.0 && occ.z > 0.0) {
+		vec4 lq = PROJECTION_MATRIX * VIEW_MATRIX * vec4(sea_gdt(wi + T * tf), 1.0);
+		vec2 lu = lq.w > 1e-4 ? lq.xy / lq.w * 0.5 + 0.5 : occ.xy;
+		th = 0.0;
+		// only the floor stands in for the floor: a mirrored point on something standing clear of it (the next fish, her)
+		// would be a ghost copy. 0.11.6 (360 proof, 29 Nov: a pale ghost of her arms on the grass from overhead): the
+		// floor's cover counts as floor (seagrass stands ~0.5 m: the old 0.25 m test threw it out and drew bare sand
+		// there), and a point on her or a fish is looked past, twice and three times as far back, before the floor
+		// without the screen draws (th 0)
+		for (int mk = 1; mk <= 3 && th <= 0.0; mk++) {
+			vec2 um = clamp(occ.xy + (occ.xy - lu) * float(mk), vec2(0.0), vec2(1.0));
+			float dm = textureLod(depth_tex, um, 0.0).r;
+			vec4 vm = INV_PROJECTION_MATRIX * vec4(um * 2.0 - 1.0, dm, 1.0);
+			vec3 sm = sea_isl((INV_VIEW_MATRIX * vec4(vm.xyz / vm.w, 1.0)).xyz);
+			if (dm > 1e-7 && sm.z - floor_top(sm.xy) <= 0.7) { uvh = um; th = max(tf, occ.z); }
+		}
+	}
 	float hsc = th * max(-T.z, 0.0);                        // the depth of what the ray meets
 	vec3 ph = wi + T * th;
 	// art lever (sea_body_veil, 1 = the true path): a thing standing clear above the floor map is seen through this much more water
 	float body = th > 0.0 ? smoothstep(0.08, 0.30, ph.z - floor_top(ph.xy)) : 0.0;
 	vec3 scene = textureLod(screen_tex, uvh, 0.0).rgb;
 	float edge = min(min(uvh.x, 1.0 - uvh.x), min(uvh.y, 1.0 - uvh.y));
-	float wsc = th > 0.0 ? smoothstep(0.03, 0.12, V.z) * smoothstep(0.0, 0.03, edge) : 0.0;
+	float wsc = th > 0.0 ? smoothstep(0.03, 0.12, V.z) * smoothstep(0.0, 0.03, edge) * fbw : 0.0;
 	vec3 under = vec3(0.0);
 	if (wsc < 1.0) {
 		// where the march found nothing the screen can show (off the screen, ran out): the static floor: the screen's own
