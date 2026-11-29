@@ -41,6 +41,9 @@ def hex_rgb(h):
 
 def srgb_to_lin(c): c = np.asarray(c, float); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
+REGION_SOFT = 0.02    # DEFAULT (SL): a head region's colour fades in over this width at its edge
+
+
 def lab_to_lin(lab):
     """CIE Lab (D65) to linear sRGB, clipped to 0..1."""
     L, a, b = (float(v) for v in lab[:3]); fy = (L + 16) / 116; fx = fy + a / 500; fz = fy - b / 200
@@ -298,6 +301,13 @@ def adapt(path, style=None):
                         rough_mirror=REFLECT_ROUGH,
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
+    # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not
+    # marks (Gary 29 Nov, values first: a trevally's head reads dark and coppery against its silver flank). 'head' = in front of the
+    # gill opening; other names = the bone plates under the skin (gill cover, preopercle, maxilla ...). soft = edge width (SL)
+    RG = G0.get('regions') or {}
+    out['paint']['regions'] = {k: dict(rgb=np.asarray(lab_to_lin(v['lab']), float).tolist(), soft=float(v.get('soft', REGION_SOFT)))
+                               for k, v in RG.items() if isinstance(v, dict) and v.get('lab')}
+    if out['paint']['regions']: P('coat head regions', 'record.paint.ground.regions (measured Lab by anatomy): ' + ', '.join(out['paint']['regions']))
     # blue iridophores over the back (record paint.ground.irid: "brassy suffused with blue"): ic = their measured hue (Lab of the
     # blue back pixels), share = the share of back pixels that read blue, lower_hs = the section height where they stop. Absent
     # in the record = no blue layer (nothing assumed).
