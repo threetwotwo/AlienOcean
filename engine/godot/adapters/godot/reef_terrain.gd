@@ -16,6 +16,7 @@ const ANGLES := 768
 const DIP := 0.4
 const SECTORS := 16                  # chunks round (ANGLES / SECTORS segments each)
 const BAND_RINGS := 28               # rings per chunk outward
+static var SHADOW_STRIDE := 1 if OS.get_environment("AO_REEF_SHADOW_FULL") == "1" else 2   # shadow copy resolution (1 = the drawn chunk casts, the old way)
 const SAND_D := Vector3(0.768, 0.604, 0.361)     # #e3cca2 linear (world bible sand_d)
 const SAND_C := Vector3(0.871, 0.753, 0.527)     # #f0e1c0 linear (sand)
 const ROCK := Vector3(0.191, 0.168, 0.133)       # #797265 linear (reef rock)
@@ -83,9 +84,46 @@ func build(b: Bathymetry, water_y: float) -> void:
 			mi.material_override = mat
 			add_child(mi)
 			chunks.append(mi)
+			# its sun shadow from a half-resolution copy (every 2nd ring and angle; perf thread, 29 Nov): the seabed's broad
+			# shapes (the drop-off, the bommie skirts) still shade it, at a quarter of the shadow passes' triangles. The drawn
+			# chunk casts nothing itself; it still receives every shadow.
+			if SHADOW_STRIDE > 1:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				var sh := MeshInstance3D.new(); sh.name = mi.name + "_shadow"; sh.mesh = _coarse(cp, i1 - i0, per, SHADOW_STRIDE)
+				sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; sh.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+				add_child(sh)
 		i0 = i1
 	_collision(pos, radii)
 	print("REEF %d rings x %d, %d vertices in %d chunks, reef flat at %.0f m" % [nr, ANGLES, pos.size(), chunks.size(), b.radius])
+
+## Shadow-only copy of a chunk: its grid (rows+1 x cols+1 vertices) taken every stride-th ring and angle, keeping the chunk's
+## last ring and angle so neighbouring copies still meet edge to edge.
+static func _coarse(cp: PackedVector3Array, rows: int, cols: int, stride: int) -> ArrayMesh:
+	var ri := []; var ci := []
+	for i in range(0, rows + 1, stride): ri.append(i)
+	if ri[-1] != rows: ri.append(rows)
+	for j in range(0, cols + 1, stride): ci.append(j)
+	if ci[-1] != cols: ci.append(cols)
+	var v := PackedVector3Array()
+	for i in ri:
+		for j in ci: v.append(cp[i * (cols + 1) + j])
+	var w := ci.size()
+	var idx := PackedInt32Array()
+	for i in ri.size() - 1:
+		for j in w - 1:
+			var a0 := i * w + j; var b0 := a0 + w
+			idx.append_array([a0, b0, a0 + 1, a0 + 1, b0, b0 + 1])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = v; arr[Mesh.ARRAY_INDEX] = idx
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
+
+## A/B switch for the perf runner ("reef_shadow_copy"): off = each drawn chunk casts its own full shadow again.
+func set_shadow_copy(on: bool) -> void:
+	for c in get_children():
+		if not c is MeshInstance3D: continue
+		if String(c.name).ends_with("_shadow"): c.visible = on
+		else: c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 func _radii() -> PackedFloat32Array:
 	var out := PackedFloat32Array()

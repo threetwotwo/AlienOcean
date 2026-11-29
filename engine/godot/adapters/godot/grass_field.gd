@@ -15,11 +15,12 @@ const TRAIL_TAU := 3.0              # trail fade (s)
 const FISH_N := 10
 const BLADE_W := 0.016              # 16 mm ribbons (Gary 28 Nov: "longer and slightly wider, more velvety, not short hair")
 const LENGTH_GAIN := 1.6            # blades this much longer than the tiles' (Gary 28 Nov: longer, velvety)
-const FAR_SHARE := 0.125            # the far set holds one blade in 8 (the shader's thinning floor at thin_end)
+const TIERS := [1.0, 0.5, 0.25, 0.125]   # blade sets by distance: share of the tile's blades each holds (perf thread, 29 Nov).
+										# The shader keeps share k(dist) of blades, so past the distance where k <= share a set
+										# holding only the blades that could still survive draws the same picture with less vertex work.
 const FISH_R := 12.0                # metres from the camera: only fish this near push grass
 
 var material: ShaderMaterial
-var material_far: ShaderMaterial    # the far set: same look, set_share = FAR_SHARE, no pushers
 var tiles: Array = []               # [{src: MeshInstance3D, mmi: MultiMeshInstance3D, aabb: AABB, blades: int}]
 var stats := {"tiles": 0, "blades": 0, "src_tris": 0, "tris": 0, "build_ms": 0.0}
 var girl_fn = null                  # Callable() -> Vector3 (her centre); null = no girl
@@ -32,6 +33,7 @@ var _trail: Array = []              # [{p: Vector3, t: float}]
 var _t := 0.0
 var _last_sample := -1.0
 var _rng := RandomNumberGenerator.new()
+var _rank_rng := RandomNumberGenerator.new()   # each blade's survival rank (instance colour alpha); its own stream so the layout is unchanged
 var _cap_prev := []; var _cap_cur := []        # girl capsule at the last two game ticks (drawn frames interpolate between them)
 var frac_fn: Callable = func(): return Engine.get_physics_interpolation_fraction()   # where this frame sits between ticks
 var jitter := {"frames": 0, "max_jerk_mm": 0.0, "p99_jerk_mm": 0.0}   # no-jitter check (see _measure_jitter)
@@ -42,6 +44,18 @@ var _probe_o := Vector3.INF          # world-fixed probe grid origin (snapped ne
 var _girl_s := Vector3.ZERO          # her interpolated centre
 var _boxes: Array = []              # tile AABBs grown 0.3 m (fish test)
 var _union := AABB()                # all of them
+
+## Distance at which the shader's kept share k falls to share (look/seagrass.gdshader: k = mix(1, 0.125, smoothstep(thin_start, thin_end, d))).
+func thin_dist(share: float) -> float:
+	var a: float = material.get_shader_parameter("thin_start") if material.get_shader_parameter("thin_start") != null else 4.0
+	var b: float = material.get_shader_parameter("thin_end") if material.get_shader_parameter("thin_end") != null else 20.0
+	var want := clampf((1.0 - share) / 0.875, 0.0, 1.0)
+	var lo := 0.0; var hi := 1.0
+	for i in 30:
+		var m := (lo + hi) * 0.5
+		if m * m * (3.0 - 2.0 * m) < want: lo = m
+		else: hi = m
+	return a + (b - a) * hi
 
 static func blade_mesh(segments := 6) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
@@ -63,6 +77,7 @@ static func blade_mesh(segments := 6) -> ArrayMesh:
 
 func _ready() -> void:
 	_rng.seed = 2811
+	_rank_rng.seed = 2911
 
 ## Swap every seagrass tile under root for instanced blades.
 func adopt(root: Node) -> void:
@@ -89,26 +104,33 @@ func adopt(root: Node) -> void:
 				var side := float(k) - (n - 1) * 0.5
 				var L := L0 * (1.0 - 0.15 * absf(side)) * _rng.randf_range(0.9, 1.1)
 				var b := Basis(Vector3.UP, yaw0 + side * 0.18 + _rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, _rng.randf_range(0.04, 0.16))
-				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * 0.006), r[2], Color(_rng.randf() * TAU, _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
+				var tc: Color = r[2]
+				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * 0.006), Color(tc.r, tc.g, tc.b, _rank_rng.randf()), Color(_rng.randf() * TAU, _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
 		var lo := Vector3.INF; var hi := -Vector3.INF
 		for l in leaves:
 			var o: Vector3 = (l[0] as Transform3D).origin
 			lo = lo.min(o); hi = hi.max(o + Vector3(0, (l[2] as Color).a, 0))
 		var box := AABB(lo - Vector3(0.5, 0.2, 0.5), hi - lo + Vector3(1.0, 0.4, 1.0))
-		# near set (every blade) while any blade can be nearer than thin_end; far set (one in 8, widened by the shader) beyond.
-		# Godot measures visibility range to the box centre, so the switch is pushed out by the box's half diagonal.
-		var thin_end: float = material.get_shader_parameter("thin_end") if material.get_shader_parameter("thin_end") != null else 20.0
+		# one set per tier: tier i holds the blades whose rank < share_i (the ones the shader can still keep once every blade of the
+		# tile is past the distance where k = share_i). Godot measures visibility range to the box centre, so each switch is pushed
+		# out by the box's half diagonal. Every set keeps a blade by the same rank test, so a switch never changes the picture.
 		var r_box := Vector2(box.size.x, box.size.z).length() * 0.5
-		var far_leaves := []
-		for i in leaves.size():
-			if i % int(round(1.0 / FAR_SHARE)) == 0: far_leaves.append(leaves[i])
-		var mmi := _mmi(String(mi.name) + "_blades", leaves, blade, material, box)
-		mmi.visibility_range_end = thin_end + r_box
-		var mmi_far := _mmi(String(mi.name) + "_blades_far", far_leaves, blade, material_far, box)
-		mmi_far.visibility_range_begin = thin_end + r_box
+		var sets := []
+		for ti in TIERS.size():
+			var share: float = TIERS[ti]
+			var idx := PackedInt32Array()
+			for i in leaves.size():
+				if (leaves[i][1] as Color).a < share: idx.append(i)
+			var sub := []
+			for i in idx: sub.append(leaves[i])
+			var m := _mmi(String(mi.name) + ("_blades" if ti == 0 else "_blades_t%d" % ti), sub, blade, material, box)
+			if ti > 0: m.visibility_range_begin = thin_dist(share) + r_box
+			if ti + 1 < TIERS.size(): m.visibility_range_end = thin_dist(TIERS[ti + 1]) + r_box
+			sets.append({"mmi": m, "idx": idx})
+		var mmi: MultiMeshInstance3D = sets[0].mmi
 		mi.visible = false
 		var src_tris: int = mi.mesh.get_faces().size() / 3
-		tiles.append({"src": mi, "mmi": mmi, "far": mmi_far, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false})
+		tiles.append({"src": mi, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false})
 		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * 12
 		var gb := mmi.custom_aabb.grow(1.2)   # wide enough that a fish arriving cannot reach a blade yet (no pop)
 		_union = gb if _boxes.is_empty() else _union.merge(gb)
@@ -231,11 +253,10 @@ func _seat_step() -> void:
 
 func _rebuild(t: Dictionary) -> void:
 	var leaves: Array = t.leaves
-	var mm: MultiMesh = t.mmi.multimesh
-	for i in leaves.size(): mm.set_instance_transform(i, leaves[i][0])
-	var step := int(round(1.0 / FAR_SHARE))
-	var mf: MultiMesh = t.far.multimesh
-	for j in mf.instance_count: mf.set_instance_transform(j, leaves[j * step][0])
+	for st in t.sets:
+		var mm: MultiMesh = st.mmi.multimesh
+		var idx: PackedInt32Array = st.idx
+		for j in idx.size(): mm.set_instance_transform(j, leaves[idx[j]][0])
 
 ## No-jitter check (Gary 28 Nov, a rule for everywhere): the push the shader computes, replayed on the CPU at 9 probe points
 ## around the girl. Smooth motion has a small second difference frame to frame; a step (tick-rate stepping, a pusher popping
@@ -280,12 +301,31 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 			var srt := _jerks.duplicate(); srt.sort()
 			jitter.p99_jerk_mm = snappedf(srt[int(srt.size() * 0.99)], 0.01)
 
+## A/B switch for the perf runner ("grass_tiers"): off = the pre-29-Nov drawing (every blade out to thin_end, then the
+## one-in-8 set), same blades, same shader.
+var tiers_on := true
+func set_tiers(on: bool) -> void:
+	tiers_on = on
+	for t in tiles:
+		var sets: Array = t.sets
+		var r_box := Vector2(t.aabb.size.x, t.aabb.size.z).length() * 0.5
+		for ti in sets.size():
+			var m: MultiMeshInstance3D = sets[ti].mmi
+			if on:
+				m.visible = enabled
+				m.visibility_range_begin = 0.0 if ti == 0 else thin_dist(TIERS[ti]) + r_box
+				m.visibility_range_end = thin_dist(TIERS[ti + 1]) + r_box if ti + 1 < sets.size() else 0.0
+			else:
+				m.visible = enabled and (ti == 0 or ti == sets.size() - 1)
+				m.visibility_range_begin = 0.0 if ti == 0 else thin_dist(TIERS[ti]) + r_box
+				m.visibility_range_end = thin_dist(TIERS[-1]) + r_box if ti == 0 else 0.0
+
 func set_enabled(on: bool) -> void:
 	enabled = on
 	for t in tiles:
-		t.mmi.visible = on
-		t.far.visible = on
+		for st in t.sets: st.mmi.visible = on
 		t.src.visible = not on
+	if on: set_tiers(tiers_on)
 
 func _process(delta: float) -> void:
 	if not enabled or material == null: return
