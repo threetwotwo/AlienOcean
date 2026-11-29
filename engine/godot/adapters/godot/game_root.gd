@@ -296,6 +296,8 @@ func _build_lagoon() -> void:
 		if reef_on and world_root.lagoon_radius > 0.0:   # the drawn seabed past the tiles: the reef and its drop-off to the deep
 			var reef := ReefTerrain.new(); reef.name = "Reef"; lagoon.add_child(reef)
 			reef.build(world_root.bathymetry(), LagoonWaterField.SURFACE_Y)   # the mean level (the seabed does not follow the tide)
+	if pieces_dir != "" and OS.get_environment("AO_SHELLS") != "0":   # the Debris Maker's shell beds on open sand (sand audit 29 Nov); AO_SHELLS=0 = off
+		var shells := ShellBedView.new(); shells.name = "ShellBeds"; lagoon.add_child(shells)
 	if dress_manifest != "":
 		var dress := DressCell.new(); dress.setup(dress_manifest, dress_pieces)
 		dress.ground_material = _ground

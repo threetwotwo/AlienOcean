@@ -854,6 +854,13 @@
    "bytes": 521134,
    "store": "project files plans/look_refs/5700958/",
    "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+  },
+  {
+   "path": "engine/godot/assets/world/shells/shell_meshes.json",
+   "md5": "e6ac26bfc115300f8e26462db1d77122",
+   "bytes": 736651,
+   "store": "project files assets/world/shells/",
+   "built_by": "engine/godot/tools/shell_beds/extract_shells.py"
   }
  ]
 }
