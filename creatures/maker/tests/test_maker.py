@@ -945,3 +945,15 @@ def test_the_orbit_has_one_rim_the_swelling(tmp_path):
     for dz in (-0.004, 0.0, 0.003):
         Q = P + [0, 0, dz]; d0 = F.sd_body(Q); T, _, _ = F.plates(Q, d0)
         assert np.allclose(F.sd_full(Q, cleft=False), d0 - T - fm.SKIN_OVER, atol=1e-9)
+
+
+def test_a_fin_takes_its_own_measured_colour(tmp_path):
+    """record paint.fins.<fin>.lab (measured) colours that fin alone: one colour for every fin left the trevally's dark pectoral as
+    pale as its back (value board 29 Nov). The generic fin cells blocks in the records do not count as a measurement."""
+    from creature_maker.record import adapt
+    D = json.load(open(REC)); D['record'].setdefault('paint', {}).setdefault('fins', {})['pectoral'] = dict(lab=[25.0, 2.0, 4.0])
+    rp = str(tmp_path / 'rec.json'); json.dump(D, open(rp, 'w'))
+    P = adapt(rp)['paint']; assert set(P['fins']) == {'pectoral'}
+    assert sum(P['fins']['pectoral']) < 0.5 * sum(P['fin'])
+    D['record']['paint']['fins']['pectoral'] = dict(cells=dict(M=0.9)); json.dump(D, open(rp, 'w'))
+    assert 'pectoral' not in adapt(rp)['paint']['fins']

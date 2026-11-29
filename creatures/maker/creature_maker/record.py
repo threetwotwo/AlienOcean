@@ -269,6 +269,18 @@ def adapt(path, style=None):
     flank = (np.array(back) * 0.45 + np.array(belly) * 0.55).tolist()
     fin_ic = get(R, 'paint.fins.all.cells.ic', None, need=False)
     fin = srgb_to_lin(hex_rgb(fin_ic)).tolist() if fin_ic else back
+    # each fin's own colour (record paint.fins.<fin>.lab, a measured white-balanced photo colour, CIE Lab), else fins.all, else the back.
+    # One colour for every fin left a trevally's dark pectoral as pale as its back (value board 29 Nov)
+    FI = get(R, 'paint.fins', {}, need=False) or {}
+    def _fin_rgb(k):
+        f = FI.get(k) if isinstance(FI.get(k), dict) else None
+        # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
+        return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
+    fins_rgb = {}
+    for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
+                   ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
+        c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
+        if c_ is not None: fins_rgb[mk] = c_
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -282,7 +294,7 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH,
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
