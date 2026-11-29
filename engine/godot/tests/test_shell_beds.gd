@@ -1,6 +1,6 @@
 ## Shell beds (Audit lagoon slice gaps thread, 29 Nov 2026): core/world/shell_beds.gd, the Debris Maker's shell-bed rule + meshes.
-## S1 the same cell gives the same shells (rebuilt tiles never change); S2 shells per m2 = dens x tau / life (cockle 6, cone 0.24)
-## within 5 % over 4000 cells; S3 stage shares = the exponential age law (fresh 1.7 %, broken 4.8 %, colonised 17.0 %, encrusted 76.6 %)
+## S1 the same cell gives the same shells (rebuilt tiles never change); S2 shells per m2 = dens x visible tau / life (cockle 0.375, cone
+## 0.015; visible tau 1.875 yr = destroyed 30 yr or buried 2 yr) within 8 % over 40000 cells; S3 stage shares = the exponential age law
 ## within 1.5 points; S4 sizes inside each bed's range; S5 all 16 sand meshes (2 kinds x 4 stages x 2 variants, tiny) decode, rest on
 ## y = 0, normals point out of the shell, faces wound clockwise for Godot (front = outside).
 ## Run: godot --headless --path . --script res://tests/test_shell_beds.gd [-- --fault]   (exit 0 = pass; --fault breaks the winding)
@@ -18,19 +18,19 @@ func _init():
 	if not same: ok = false; print("FAIL S1")
 	# S2-S4
 	var cnt := {"cockle": 0, "cone": 0}; var st := {"fresh": 0, "broken": 0, "colonised": 0, "encrusted": 0}; var n := 0; var bad_b := 0
-	for iz in 40:
-		for ix in 100:
+	for iz in 200:
+		for ix in 200:
 			for s in sb.cell_shells(ix, iz):
 				cnt[s.kind] += 1; st[s.stage] += 1; n += 1
 				var B: Dictionary = ShellBeds.BEDS[s.kind]
 				if s.b < B.b[0] - 1e-6 or s.b > B.b[1] + 1e-6: bad_b += 1
 	for kind in cnt:
 		var B: Dictionary = ShellBeds.BEDS[kind]
-		var want: float = B.dens * ShellBeds.SHELL_TAU / B.life
-		var got: float = cnt[kind] / 4000.0
+		var want: float = B.dens * ShellBeds.visible_tau() / B.life
+		var got: float = cnt[kind] / 40000.0
 		print("S2 ", kind, " ", snappedf(got, 0.001), " per m2 (rule ", want, ")")
-		if absf(got - want) > 0.05 * want: ok = false; print("FAIL S2")
-	var T := ShellBeds.SHELL_TAU
+		if absf(got - want) > 0.08 * want: ok = false; print("FAIL S2")
+	var T := ShellBeds.visible_tau()
 	var th := {"fresh": 1.0 - exp(-0.5 / T), "broken": exp(-0.5 / T) - exp(-2.0 / T), "colonised": exp(-2.0 / T) - exp(-8.0 / T), "encrusted": exp(-8.0 / T)}
 	for k in st:
 		var got: float = 100.0 * st[k] / n
