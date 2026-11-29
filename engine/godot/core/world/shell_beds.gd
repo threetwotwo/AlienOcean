@@ -14,6 +14,14 @@ class_name ShellBeds
 extends RefCounted
 
 const SHELL_TAU := 30.0
+## Burial (sand audit 29 Nov, root of the far 'dark pebble' field): debris_world.js lets every shell of the last decades lie on top, but
+## lagoon sand is turned over by burrowers (callianassid shrimp mounds, ripple migration) and a shell on the surface is buried within a
+## couple of years on average (the taphonomically active zone mixes it down; exhumation brings few back). Shells SEEN on the sand =
+## those neither destroyed (30 yr) nor buried (BURY_TAU): the visible lifetime is 1 / (1/30 + 1/2) = 1.9 yr. So far fewer lie on top
+## (cockle 0.38/m2, cone 0.015/m2) and they are young: mostly fresh, broken and colonised (bleached white to grey-filmed), few
+## pink-crusted, as the clean sand of the v7c key frame and lagoon photos. Was: 30 yr of shells exposed, 77 % filmed-and-crusted dark.
+const BURY_TAU := 2.0
+static func visible_tau() -> float: return 1.0 / (1.0 / SHELL_TAU + 1.0 / BURY_TAU)
 const BEDS := {
 	"cockle": {"dens": 0.6, "life": 3.0, "b": [0.025, 0.045]},
 	"cone": {"dens": 0.08, "life": 10.0, "b": [0.025, 0.06]},
@@ -44,14 +52,14 @@ func cell_shells(ix: int, iz: int) -> Array:
 		k += 1
 		var B: Dictionary = BEDS[kind]
 		var rng := RandomNumberGenerator.new(); rng.seed = _h(ix, iz, seed * 31 + k)
-		var lam: float = float(B.dens) * density_k * SHELL_TAU / float(B.life)
+		var lam: float = float(B.dens) * density_k * visible_tau() / float(B.life)
 		var L := exp(-lam); var p := 1.0; var n := 0
 		while true:   # Poisson (Knuth), as debris_world.js
 			p *= rng.randf()
 			if p <= L: break
 			n += 1
 		for t in n:
-			var age := -SHELL_TAU * log(1.0 - rng.randf() * 0.999)
+			var age := -visible_tau() * log(1.0 - rng.randf() * 0.999)   # the ages of the shells still on top
 			var b0: float = B.b[0]; var b1: float = B.b[1]
 			out.append({"kind": kind, "stage": stage_of(age), "variant": rng.randi() % 2,
 				"x": ix + rng.randf(), "z": iz + rng.randf(), "b": b0 * pow(b1 / b0, rng.randf()), "yaw": rng.randf() * TAU,
