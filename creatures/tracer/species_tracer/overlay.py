@@ -43,3 +43,29 @@ def overlay(photo_path, T, before, after, out_path, width=1400):
             for p in fr.to_px(fr0.to_rec(pts)): dr.ellipse([p[0] - w - 1, p[1] - w - 1, p[0] + w + 1, p[1] + w + 1], outline=(255, 230, 0), width=1)
     im.save(out_path, quality=88)
     return out_path
+
+
+def pectoral_overlay(photo_path, old_pc, new_pc, out_path, label='', width=1400):
+    """pectoral check picture: whole photo (top) and a zoom on the fin (bottom); old side outline red, new green, the new root
+    (upper root to lower root) as a thick green line and the new tip as a green ring. Outlines in photo %."""
+    im = Image.open(photo_path).convert('RGB'); W, H = im.size
+    old = np.asarray(old_pc, float) * [W / 100, H / 100]; new = np.asarray(new_pc, float) * [W / 100, H / 100]
+    allp = np.vstack([old, new]); L = max(np.ptp(allp[:, 0]), np.ptp(allp[:, 1]))
+    x0, y0 = np.maximum(allp.min(0) - 0.35 * L, 0); x1, y1 = np.minimum(allp.max(0) + 0.35 * L, [W, H])
+
+    def draw(img, f, off, w):
+        dr = ImageDraw.Draw(img); P = lambda A: [tuple((p - off) * f) for p in A]
+        dr.line(P(np.vstack([old, old[:1]])), fill=(235, 40, 40), width=w)
+        dr.line(P(new), fill=(40, 235, 80), width=w)
+        dr.line(P([new[0], new[-1]]), fill=(40, 235, 80), width=w + 2)
+        mid = (new[0] + new[-1]) / 2; t = new[np.argmax(np.hypot(*(new - mid).T))]; c = (t - off) * f; r = 3 * w
+        dr.ellipse([c[0] - r, c[1] - r, c[0] + r, c[1] + r], outline=(40, 235, 80), width=w)
+
+    f1 = width / W; top = im.resize((width, int(H * f1))); draw(top, f1, np.zeros(2), 2)
+    crop = im.crop((int(x0), int(y0), int(x1), int(y1))); f2 = width / crop.width
+    zoom = crop.resize((width, int(crop.height * f2)), Image.LANCZOS); draw(zoom, f2, np.array([int(x0), int(y0)]), 3)
+    out = Image.new('RGB', (width, top.height + zoom.height + 28), (20, 20, 20)); out.paste(top, (0, 0)); out.paste(zoom, (0, top.height + 28))
+    ImageDraw.Draw(out).text((8, top.height + 6), f'{label}  red = old pectoral edge ({len(old)} pts), green = re-traced ({len(new)} pts); thick green = root, ring = tip',
+                             fill=(255, 255, 255))
+    out.save(out_path, quality=90)
+    return out_path

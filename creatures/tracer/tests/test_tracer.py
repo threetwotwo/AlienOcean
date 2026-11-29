@@ -108,3 +108,51 @@ def test_front_level_finds_roll():
     r = cv2.warpAffine(m, cv2.getRotationMatrix2D((150, 160), 6, 1.0), (300, 300), flags=cv2.INTER_NEAREST) > 0
     a, s0, s1 = views.level(r)
     assert abs(a + 6) < 1.0 and s1 > 0.97 and s1 > s0
+
+
+def _falcate(n=40, L=60.0, root=10.0):
+    """a tapering sickle in record units: upper root (0, root/2) round the tip (L, -L/3) to lower root (0, -root/2)."""
+    t = np.linspace(0, 1, n // 2); bend = lambda s: -L / 3 * s ** 2
+    w = root / 2 * (1 - t) ** 1.3
+    up = np.c_[t * L, bend(t) + w]; lo = np.c_[t * L, bend(t) - w]
+    return np.vstack([up, lo[::-1][1:]])
+
+
+def test_pectoral_shape_flags():
+    from species_tracer import pectoral as PC
+    fr = TR.Frame(T, SL); old = fr.to_rec(T['fins']['pect']['edge'])
+    if old[0, 1] < old[-1, 1]: old = old[::-1]
+    f = PC.shape_flags(old, SL); assert any(s.startswith('coarse') for s in f) and any(s.startswith('short root') for s in f), f
+    assert PC.shape_flags(_falcate(), SL) == []                                       # tapering sickle with a broad root: fine
+    u = np.linspace(0, 80, 20); strap = np.vstack([np.c_[u, 4 + 0 * u], np.c_[u[::-1], -4 + 0 * u]])   # even-width blade
+    assert any(s.startswith('strap') for s in PC.shape_flags(strap, SL))
+    a = np.linspace(np.pi / 2, -np.pi / 2, 30); paddle = np.c_[np.r_[0, 12 + 8 * np.cos(a), 0], np.r_[9, 9 * np.sin(a), -9]]
+    assert not any(s.startswith('strap') for s in PC.shape_flags(paddle, SL))         # a rounded paddle is not a strap
+
+
+def test_writer_flags_coarse_pectoral_instead_of_writing():
+    D2, rep = write.apply(D, T, 'trevally_trace', 'test')
+    assert D2['record']['skeleton']['pectoral'].get('edge') == D['record']['skeleton']['pectoral'].get('edge')   # left as it was
+    assert any(n.startswith('FLAG skeleton.pectoral.edge') for n in rep['notes'])
+    T2 = copy.deepcopy(T); fr = TR.Frame(T, SL)
+    T2['fins']['pect']['edge'] = [[round(float(x), 3), round(float(y), 3)] for x, y in
+                                  (fr.to_px(_falcate() + [0.27 * SL, -0.05 * SL]) / [fr.W / 100, fr.H / 100])]
+    D3, rep3 = write.apply(D, T2, 'trevally_trace', 'test')
+    assert len(D3['record']['skeleton']['pectoral']['edge']) == 39 and 'skeleton.pectoral.edge' in rep3['measured']
+
+
+def test_pectoral_retrace_snaps_seed_to_fin():
+    from species_tracer import pectoral as PC
+    H, W = 300, 500; img = np.full((H, W, 3), (150, 140, 90), np.uint8)
+    true = _falcate(80, 300, 60) + [100, 100]; true[:, 1] = 2 * 100 - true[:, 1]     # pixels, image y down
+    cv2.fillPoly(img, [np.round(true).astype(np.int32)], (70, 60, 40))
+    rng = np.random.default_rng(1); img = np.clip(img + rng.normal(0, 6, img.shape), 0, 255).astype(np.uint8)
+    seed = true[::8].copy(); c = true.mean(0)
+    seed[1:-1] = c + 0.85 * (seed[1:-1] - c) + rng.normal(0, 3, seed[1:-1].shape); seed = np.vstack([seed, true[-1]])   # drawn too small
+    res = PC.retrace(img, seed / [W / 100, H / 100], tip_pc=true[39] / [W / 100, H / 100])
+    E = np.asarray(res['edge']) * [W / 100, H / 100]
+    assert len(E) >= PC.MIN_POINTS and np.allclose(E[0], seed[0], atol=0.6) and np.allclose(E[-1], seed[-1], atol=0.6)
+    C = np.round(true).astype(np.float32).reshape(-1, 1, 2)
+    dist = lambda P: np.abs([cv2.pointPolygonTest(C, (float(x), float(y)), True) for x, y in P])
+    S = PC._resample(seed, len(E))
+    assert np.median(dist(E[1:-1])) < 1.5 and np.median(dist(E[1:-1])) < 0.5 * np.median(dist(S[1:-1])), (dist(E).round(1), dist(S).round(1))
