@@ -808,52 +808,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "8befbd8c515da9d405468a310bfb40e1",
-   "bytes": 698308,
-   "store": "project files plans/look_refs/c9cdc85/",
-   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
+   "md5": "13df871771a09727b80d43a523723a17",
+   "bytes": 704040,
+   "store": "project files plans/look_refs/5700958/",
+   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "991a24fe87ca99ad5bf4444281ec9474",
-   "bytes": 625809,
-   "store": "project files plans/look_refs/c9cdc85/",
-   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
+   "md5": "d7c73a14f98112602a4bc8ea55f2d095",
+   "bytes": 625362,
+   "store": "project files plans/look_refs/5700958/",
+   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "7f952aa2891c4d01f9f3126629329a11",
-   "bytes": 624160,
-   "store": "project files plans/look_refs/c9cdc85/",
-   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
+   "md5": "56d721d7f8d3a96a217586e858055c95",
+   "bytes": 623143,
+   "store": "project files plans/look_refs/5700958/",
+   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "a8f3c5f461f7c26054929a023d7d8a0e",
-   "bytes": 620132,
-   "store": "project files plans/look_refs/c9cdc85/",
-   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
+   "md5": "581c8873d621c905cb5d7a7d2bfe7c7a",
+   "bytes": 621297,
+   "store": "project files plans/look_refs/5700958/",
+   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "2784d9fc651f6a1d2db03caa8ed71942",
-   "bytes": 516465,
-   "store": "project files plans/look_refs/c9cdc85/",
-   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
+   "md5": "26175cdb3a0981a0e5217d9f77edff42",
+   "bytes": 517370,
+   "store": "project files plans/look_refs/5700958/",
+   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "ad612d9e1c3ab0b196927e2fe7845524",
-   "bytes": 517468,
-   "store": "project files plans/look_refs/c9cdc85/",
-   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
+   "md5": "dcc120e31850bec84eff647bd2501b48",
+   "bytes": 518121,
+   "store": "project files plans/look_refs/5700958/",
+   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "063ce6ffedc17d6ca568190144197d0e",
-   "bytes": 519968,
-   "store": "project files plans/look_refs/c9cdc85/",
-   "built_by": "engine/godot/tests/run_look_check.sh LC1 renders (look_check.py ref --update), main c9cdc85, 29 Nov: teal trim, #209 meter, #187 storm sea, #225/#239 refraction, #221 shadows"
+   "md5": "474c7c178816ed150425a23b3819d942",
+   "bytes": 521134,
+   "store": "project files plans/look_refs/5700958/",
+   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
   }
  ]
 }
