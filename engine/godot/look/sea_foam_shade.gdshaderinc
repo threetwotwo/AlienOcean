@@ -409,7 +409,7 @@ vec3 sea_foam_under_window(SeaFoam f, vec3 Lin) {
 // seen from below: Ls = the whole surface (window + mirror, nits); the bubble cloud is a bright haze in front of it
 vec3 sea_foam_under_haze(SeaFoam f, vec3 Ls) {
 	if (f.plume <= 0.0) return Ls;
-	return Ls * (1.0 - 0.6 * f.plume) + sf_daylight() * exp(-water_kd * 0.5) * 0.11 * f.plume;
+	return Ls * (1.0 - 0.6 * f.plume) + sf_daylight() * w_Td(0.5) * 0.11 * f.plume;
 }
 SeaFoam sea_foam_read(vec2 Xl, vec3 P, vec3 cam, float nq, float clock) {
 	return sea_foam_read_j(Xl, P, cam, nq, clock, vec3(0.0), vec3(0.0), vec2(0.0));
