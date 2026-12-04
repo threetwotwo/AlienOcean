@@ -1,0 +1,164 @@
+"""Far LODs (bpy): one mesh, one atlas, mouth closed (EXP-LOD-1).
+
+A far fish was 9-15 meshes on 3-6 materials, each LOD glb re-embedding the full 2048 maps, and LOD2 still carried the mouth's
+lining (EXP-LOD-1, 27 Nov). From LOD1 on a fish is drawn far enough that its mouth, gill passages and eyes are a few pixels:
+- the lining is cut off and every opening it leaves (mouth, gill slits) is closed by a flat-shaded cap on the skin, coloured the
+  passage's shade (the lining's darkest quarter times its occlusion) from a patch of the atlas, so nothing shows through the head
+  at any gape (FL2: the closed skin has no open edge; FL4: the cap is as dark as the full mesh's open mouth);
+- the three eye shells become one flat disc an eye on the rim plane, coloured from the atlas' eye patch (iris round its pupil),
+  over a socket lifted to just under that plane (FL2), so no socket wall shows past the disc;
+- skin and fins share one atlas (base RGBA, normal, ORM) at FAR_TEX, and one mesh with two surfaces: 'body_far' (opaque, back
+  faces culled) and 'fins_far' (alpha mask, both faces, the fin backlight extras): at most two draws a far fish (FL1);
+- both far LOD glbs point at the same atlas files (glbpatch.externalize), so the engine loads one texture set for them (FL3);
+  the files also ride in the far materials' extras (alien_ocean.textures) for loaders that build their own materials.
+"""
+import os
+import numpy as np
+import bpy, bmesh
+from PIL import Image
+
+FAR_TEX = 1024        # DEFAULT: atlas width (px); height FAR_TEX / 2. At LOD1's first distance (reach0, about 3.6 m for a 52 cm
+                      # trevally) the fish is ~135 px long on a 1920 px screen, so the skin's 512 px half is ~4 texels a pixel
+STRIP = 32            # DEFAULT (px): the patch strip under the fins' half: the eye's colour and the closed mouth's shade
+EYE_PATCH = (0, 32)   # columns of the strip (inside the fins' half) for the eye colour
+CAP_PATCH = (64, 96)  # columns of the strip for the closed openings' shade
+FILES = ('fish_far_base.png', 'fish_far_normal.png', 'fish_far_orm.png')
+SOCKET_FLOOR = 0.1    # DEFAULT (x eye radius): a far eye socket is lifted to this depth under the rim plane, so the flat disc on the
+                      # plane covers it with no shared depth (on the plane itself the disc and the socket's cap z-fight: r3 speckle)
+
+
+def _uv_body(u, v):           # the skin's [0,1]^2 -> left half
+    return 0.5 * u, v
+
+
+def _uv_fins(u, v):           # the fins' [0,1]^2 -> right half above the strip
+    h = STRIP / (FAR_TEX / 2)
+    return 0.5 + 0.5 * u, h + (1 - h) * v
+
+
+def _uv_patch(cols, u, v):    # a patch of the strip ([0,1]^2 inside it)
+    W, H = FAR_TEX, FAR_TEX / 2
+    x0, x1 = (W / 2 + cols[0] + 2) / W, (W / 2 + cols[1] - 2) / W
+    y0, y1 = 2 / H, (STRIP - 2) / H
+    return x0 + (x1 - x0) * u, y0 + (y1 - y0) * v
+
+
+def atlas(out):
+    """Write the far atlas maps; returns the closed openings' shade (linear RGB) for the stats."""
+    W, H = FAR_TEX, FAR_TEX // 2; half = W // 2; fh = H - STRIP
+    L = lambda n: Image.open(os.path.join(out, n))
+    # closed openings: the lining as the gap shows it, the mean of the lining's darkest quarter (its deep passage), in the colour map
+    ib = np.asarray(L('interior_base.png').convert('RGB'), float); io = np.asarray(L('interior_orm.png').convert('RGB'), float)[..., 0]
+    used = io > 0; deep = used & (io <= np.quantile(io[used], 0.25)) if used.any() else None
+    lin = lambda c: np.where(c <= 10.31, c / 255 / 12.92, ((c / 255 + 0.055) / 1.055) ** 2.4)
+    srgb = lambda l: 255 * np.where(l <= 0.0031308, 12.92 * l, 1.055 * l ** (1 / 2.4) - 0.055)
+    # the passage's occlusion goes into the colour (linear): the engine's AO darkens ambient light only, and a cap facing the lamps
+    # would show the lining lit where the full mesh shows it in its own shade (EXP-LOD-1 r2: lit brown caps in an open mouth)
+    cap = srgb(lin(ib[deep].mean(0)) * (io[deep].mean() / 255)) if deep is not None else np.array([30, 22, 21.0])
+    eye = np.asarray(L('eye_base.png').convert('RGB').resize((32, 32), Image.LANCZOS))
+    base = Image.new('RGBA', (W, H), (0, 0, 0, 0)); nrm = Image.new('RGB', (W, H), (128, 128, 255)); orm = Image.new('RGB', (W, H), (255, 128, 0))
+    base.paste(L('body_base.png').convert('RGB').resize((half, H), Image.LANCZOS).convert('RGBA'), (0, 0))
+    nrm.paste(L('body_normal.png').convert('RGB').resize((half, H), Image.LANCZOS), (0, 0))
+    orm.paste(L('body_orm.png').convert('RGB').resize((half, H), Image.LANCZOS), (0, 0))
+    base.paste(L('fin_base.png').convert('RGBA').resize((half, fh), Image.LANCZOS), (half, 0))
+    nrm.paste(L('fin_normal.png').convert('RGB').resize((half, fh), Image.LANCZOS), (half, 0))
+    # fins: occlusion 1, roughness 0.5 (the fins material's own constant), no metal
+    orm.paste(Image.new('RGB', (half, fh), (255, 128, 0)), (half, 0))
+    strip = Image.new('RGBA', (half, STRIP), (0, 0, 0, 255))
+    e = Image.fromarray(eye).convert('RGBA'); strip.paste(e, (EYE_PATCH[0], 0))
+    strip.paste(Image.new('RGBA', (CAP_PATCH[1] - CAP_PATCH[0], STRIP), tuple(int(c) for c in cap) + (255,)), (CAP_PATCH[0], 0))
+    base.paste(strip, (half, fh))
+    so = Image.new('RGB', (half, STRIP), (255, 200, 0)); so.paste(Image.new('RGB', (CAP_PATCH[1] - CAP_PATCH[0], STRIP), (255, 255, 0)), (CAP_PATCH[0], 0))
+    orm.paste(so, (half, fh))      # the cap: its occlusion is already in its colour (occlusion 1 here, not counted twice), fully rough
+    base.save(os.path.join(out, FILES[0])); nrm.save(os.path.join(out, FILES[1])); orm.save(os.path.join(out, FILES[2]))
+    return [round(float(c), 1) for c in cap]
+
+
+def _cap(bm, faces, uvl):
+    """Triangulate new cap faces and give them the shade patch. Flat shaded: a smooth cap would bend the rim's skin normals toward
+    itself (the shared vertices average both), a bright line round every closed opening (EXP-LOD-1 r2, the cover's lower edge)."""
+    if faces: faces = bmesh.ops.triangulate(bm, faces=faces, quad_method='BEAUTY', ngon_method='BEAUTY')['faces']
+    # every cap triangle takes the whole shade patch as its own triangle. A cap is one tone; whole UVs keep a valid tangent on its
+    # slivers (a shut mouth's cap is slivers along the lips), and their seams keep the simplifier from folding the cap away
+    for f in faces:
+        f.material_index = 0; f.smooth = False
+        for l, (u, v) in zip(f.loops, ((0.1, 0.1), (0.9, 0.1), (0.5, 0.9))): l[uvl].uv = _uv_patch(CAP_PATCH, u, v)
+    return faces
+
+
+def closed_body(body, int_idx, sockets=()):
+    """A copy of the skin with the lining cut off and its openings capped (no new vertices: the caps' corners are rim vertices, so
+    they keep the rim's skin weights and follow the gape). sockets = [(centre, axis, radius, vertex ids)]: each eye patch's vertices
+    deeper than SOCKET_FLOOR under its rim plane are lifted to that depth, since a far fish has no eyeball to fill the socket and its
+    flat disc lies on the plane (EXP-LOD-1 r2: a simplified socket wall showed past the disc at LOD2). Returns (object, cap face count, open edges left, {old vertex: new vertex})."""
+    me = body.data.copy(); me.name = body.name + '_closed'
+    ob = bpy.data.objects.new(me.name, me); bpy.context.scene.collection.objects.link(ob)
+    for g in body.vertex_groups: ob.vertex_groups.new(name=g.name)
+    for v in body.data.vertices:
+        for ge in v.groups: ob.vertex_groups[body.vertex_groups[ge.group].name].add([v.index], ge.weight, 'REPLACE')
+    for md in body.modifiers:
+        if md.type == 'ARMATURE': m2 = ob.modifiers.new('rig', 'ARMATURE'); m2.object = md.object
+    ob.matrix_world = body.matrix_world.copy()
+    bm = bmesh.new(); bm.from_mesh(me); bm.faces.ensure_lookup_table(); bm.verts.ensure_lookup_table()
+    uvl = bm.loops.layers.uv['UV0']
+    orig = {v: v.index for v in bm.verts}
+    for c, n, r, ids in sockets:
+        c, n = np.asarray(c, float), np.asarray(n, float) / np.linalg.norm(n)
+        for i in ids:
+            co = np.array(bm.verts[i].co); h = float((co - c) @ n)
+            if h < -SOCKET_FLOOR * r and np.linalg.norm(co - c - h * n) <= 1.1 * r: bm.verts[i].co = co - (h + SOCKET_FLOOR * r) * n
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.material_index == int_idx], context='FACES')
+    for f in bm.faces:                         # the skin's own UVs -> the atlas' left half
+        for l in f.loops: l[uvl].uv = _uv_body(*l[uvl].uv)
+    before = set(bm.faces)
+    holes = [e for e in bm.edges if e.is_boundary]
+    bmesh.ops.holes_fill(bm, edges=holes, sides=0)
+    caps = _cap(bm, [f for f in bm.faces if f not in before], uvl)
+    open_edges = sum(1 for e in bm.edges if e.is_boundary)
+    bm.verts.index_update(); remap = {orig[v]: v.index for v in bm.verts}
+    bm.to_mesh(me); bm.free(); me.update()
+    while len(me.materials) > 1: me.materials.pop(index=len(me.materials) - 1)
+    return ob, len(caps), open_edges, remap
+
+
+def close_holes(ob):
+    """Cap any open edge loop the simplifier left (a collapse across the eye patch's seam can open a few edges): same rule as the
+    openings' caps. Returns the open edges found."""
+    me = ob.data; bm = bmesh.new(); bm.from_mesh(me); uvl = bm.loops.layers.uv['UV0']
+    holes = [e for e in bm.edges if e.is_boundary]; n = len(holes)
+    if n:
+        before = set(bm.faces); bmesh.ops.holes_fill(bm, edges=holes, sides=0)
+        _cap(bm, [f for f in bm.faces if f not in before], uvl)
+        bm.to_mesh(me); me.update()
+    bm.free(); return n
+
+
+def eye_discs(discs, lod):
+    """Copies of the far eye discs (one per LOD, since join consumes them), UVs into the atlas' eye patch."""
+    out = []
+    for d in discs:
+        o = d.copy(); o.data = d.data.copy(); o.name = f'{d.name}_LOD{lod}'; bpy.context.scene.collection.objects.link(o)
+        uv = o.data.uv_layers['UV0'].data
+        for li in range(len(uv)): uv[li].uv = _uv_patch(EYE_PATCH, *uv[li].uv)
+        out.append(o)
+    return out
+
+
+def merged(name, body_lo, fin_los, body_mat, fin_mat, extra_body=()):
+    """Join a closed-skin LOD, its fin LODs and the eye discs into one object with surfaces [body_far, fins_far], UVs in the atlas."""
+    for ob in extra_body:
+        ob.data.materials.clear(); ob.data.materials.append(body_mat)
+        for p in ob.data.polygons: p.material_index = 0
+    for ob, is_body in [(body_lo, True)] + [(f, False) for f in fin_los]:
+        if not is_body:                        # the skin's UVs were moved into the atlas by closed_body
+            uv = ob.data.uv_layers['UV0'].data
+            for li in range(len(uv)): uv[li].uv = _uv_fins(*uv[li].uv)
+        ob.data.materials.clear(); ob.data.materials.append(body_mat if is_body else fin_mat)
+        for p in ob.data.polygons: p.material_index = 0
+    for o in bpy.context.scene.objects: o.select_set(False)
+    objs = [body_lo] + list(fin_los) + list(extra_body)
+    for o in objs: o.select_set(True)
+    bpy.context.view_layer.objects.active = body_lo
+    bpy.ops.object.join()
+    body_lo.name = name; body_lo.data.name = name
+    return body_lo
