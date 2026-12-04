@@ -163,6 +163,17 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     lean = bake(dict(CREATURE_PLANT_BAKE_FAULT='lips_shaded_with_lining'))
     r_lean = rim_z()
     assert lean['P6_normal_z_p1'] < good['P6_normal_z_p1'] - 0.03 and not r_lean['P6_rim_pass'], (good, lean, r_lean)
+    # and at the eye rims (skin face / orbit lining): smooth again, the skin round each eye carries the counter-lean
+    # (streaks of highlight at the socket's edge), and P6 sees it on the faces round the rims while the lips stay clean
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='eye_rims_shaded_with_lining')); r_eye = rim_z()
+    assert not r_eye['P6_eye_rim_pass'] and not r_eye['P6_rim_pass'] and r_eye['P6_rim_z_median'] >= checks.P6_RIM_Z_MED_MIN, r_eye
+    # the eye as exported: inside its triangle budget (lighter than the maker's first port), core glTF materials with their extras
+    bake(); st = json.load(open(os.path.join(out, 'glb_stats.json'))); ex = checks.ex_checks(out, st)
+    assert rim_z()['P6_eye_rim_pass'] and ex['EX8_pass'] and ex['EX15_pass'], {k: v for k, v in ex.items() if k.startswith(('EX8', 'EX15'))}
+    assert st['eye_tris_per_eye'] <= checks.EYE_TRIS_MAX < checks.EYE_TRIS_FIRST_PORT and st['eye_tris_per_eye_lod1'] <= checks.EYE_LOD1_TRIS_MAX
+    from creature_maker.glbpatch import read
+    js = read(os.path.join(out, 'fish.glb'))[0]; names = [m['name'] for m in js['meshes']]
+    assert not any('lens' in n for n in names) and sum(n.startswith('eye_') for n in names) == 4, names     # iris + cornea an eye: the lens is in the iris's maps
 
 
 def test_ventral_vs_from_the_record():
@@ -223,7 +234,9 @@ def _cage(rec_dict, tmp_path, name):
     p = str(tmp_path / f'{name}.json'); json.dump(rec_dict, open(p, 'w'))
     rec = adapt(p); form = Form(rec); B = build_cage(form, Chart(form), rec); M, G = B.mouth, B.gill
     C = dict(faces=[list(map(int, f)) for f in B.mesh.faces], ftag=B.mesh.ftag, rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures,
+             sharp=[[int(a), int(b)] for a, b in B.sharp], sink=sorted(int(v) for v in B.sink), plate_rows=B.plates.rows, nostrils=B.nostrils,
              xend=form.XEND, openings=dict(jr=M.jr, mouth_rows=[list(map(int, r)) for r in M.MROWS], mouth_lining_rows=M.NF,
+                                           lip_rows=M.lip_rows, lip_sag=getattr(M, 'lip_sag', None), lip_space=getattr(M, 'lip_space', None),
                                            cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]],
                                            gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits],
                                            jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
@@ -518,6 +531,16 @@ def test_a_stated_aim_wins_and_the_eyeball_is_a_flat_window():
     o = optics(rec['eye'], rec['eye']['d'] / 2)
     assert CORNEA_SAG[0] <= o['cornea_sag_R'] <= CORNEA_SAG[1] and o['lens_under_cornea_R'] > 0
     assert o['lens_r'] < o['pupil_r'] < rec['eye']['d'] / 2                 # the lens stands in a pupil wider than itself (aphakic gap)
+    # the window is the scans' flat one (centre minus rim <= 0.15 eye radii), never the globe's own front: a small lens leaves it
+    # WINDOW_DOME high, a large one sinks the eyeball behind its opening and keeps WINDOW_GAP under the highest window
+    from creature_maker.cage.eye import WINDOW_DOME, WINDOW_GAP
+    from creature_maker import checks
+    assert CORNEA_SAG[1] <= 0.15 + 1e-9
+    r = rec['eye']['d'] / 2; small = optics(dict(rec['eye'], lens_ED=0.2), r); big = optics(dict(rec['eye'], lens_ED=0.5, axial=0.78), r)
+    assert small['globe_sunk_R'] == 0 and abs(small['cornea_sag_R'] - WINDOW_DOME) < 2e-3, small
+    assert big['globe_sunk_R'] > 0.1 and abs(big['cornea_sag_R'] - CORNEA_SAG[1]) < 2e-3 and abs(big['lens_under_cornea_R'] - WINDOW_GAP) < 2e-3, big
+    assert checks.eyeball_checks(dict(eyes=[dict(optics=o)]))['EY2_pass']
+    assert not checks.eyeball_checks(dict(eyes=[dict(optics=dict(o, cornea_sag_R=0.28))]))['EY2_pass']      # 0.7.0 round 1: the globe's front, a bubble
 
 def test_traced_tables_are_faired_and_the_loft_has_no_crease_or_ripple(tmp_path):
     """a traced top view and a traced section carry the trace's jitter (export r5: vertical bands, stripes along the body,
@@ -1043,3 +1066,370 @@ def test_coat_checks_catch_their_planted_faults(tmp_path):
     R = coat_checks(str(tmp_path), rec, raw)
     assert R['CT1_pass'] and R['CT2_pass'] and R['CT3_pass']
     assert all(planted_coat(str(tmp_path), rec, raw).values())
+
+
+def _socket(step0=None, n=14, r=0.02, steep=1.2):
+    """a socket by hand: the record's eye circle in the side view (n rim vertices; step0 = the first step in deg, the rest
+    even) on skin that turns away toward the snout, a patch ring outside it on skin that falls away from the eye (steeply at the
+    front), and a tuck ring. Returns (V, rings as cage.json holds them, the eye's axis)."""
+    a = np.radians(np.r_[0.0, step0 + (360.0 - step0) * np.arange(n - 1) / (n - 1)] if step0 else 360.0 * np.arange(n) / n) + 0.4
+    ax = np.array([-0.45, 0.0, 1.0]); ax /= np.linalg.norm(ax); z = lambda x: 0.05 + 0.45 * (x - 0.1)      # the eye's plane: square to its axis
+    rim = np.stack([0.1 + r * np.cos(a), 0.02 + r * np.sin(a), z(0.1 + r * np.cos(a))], -1)
+    fall = np.where(np.cos(a - np.pi) > 0.75, steep, 0.3) * 0.35 * r
+    out = np.stack([0.1 + 1.35 * r * np.cos(a), 0.02 + 1.35 * r * np.sin(a), z(0.1 + 1.35 * r * np.cos(a))], -1) - fall[:, None] * ax
+    V = np.r_[out, rim, rim - 0.6 * r * ax]; ids = lambda k: list(range(k * n, (k + 1) * n))
+    return V, [ids(0), ids(1), ids(2)], ax
+
+
+def test_eye_shells_close_any_socket_and_stay_light():
+    """the eye's two shells are laid on the rim as built: on an oval rim (the record's circle on a head that turns away) with
+    unevenly spaced vertices they leave no opening beside them, the iris passes under the skin's edge and the cornea over it
+    (also where the skin falls steeply away), the eye is centred on its opening and not on the mean of the rim's vertices, and
+    all of it is rim vertices + 52 triangles, 72 at most. The iris is flat from its root to the lens's foot (the pupil's drawn edge
+    lies on no funnel wall), and the lens's front stands through it as a low round dome inside the drawn pupil, not a cone. The
+    0.6.x eye (round shells of the mean radius about that mean) and the funnel iris are caught."""
+    from creature_maker.record import adapt
+    from creature_maker.cage.eye import eye_row, frame, lens_foot, RING_MAX, IRIS_RING, LENS_RINGS, LENS_FOOT, CORNEA_RING, WINDOW_GAP
+    from creature_maker import checks
+    EY = adapt(REC)['eye']; r = EY['d'] / 2
+
+    def seat(V, rings, ax):
+        e = eye_row(V, rings[1], rings[0], ax, 1, EY)
+        C = dict(eyes=[dict(e, c=e['c'].tolist(), n=e['n'].tolist())], openings=dict(eye_rings=[rings]), eye=EY)
+        return e, C, checks.eye_seat_checks(C, V)
+    V, rings, ax = _socket(r=r)
+    e, C, R = seat(V, rings, ax)
+    assert R['EY3_pass'] and R['EY3_cover'][0] >= 1.02 and R['EY3_iris_under_R'][0] > 0.01 and R['EY3_cornea_over_R'][0] > 0.01, R
+    tris = lambda k: sum(len(m['F']) for m in e[k].values())
+    assert tris('shells') == 14 + 52 <= checks.EYE_TRIS_MAX < checks.EYE_TRIS_FIRST_PORT and 'shells_lod1' not in e
+    assert e['shells']['iris']['rings'] == [14, IRIS_RING] + [k for _, k in LENS_RINGS] and e['shells']['cornea']['rings'] == [CORNEA_RING]
+    # the iris is flat to the lens's foot; the lens's dome: ring heights and radii about the eye's axis, from the foot to the front
+    X = np.array(e['shells']['iris']['V']) - e['c']; h = X @ ax; rho = np.linalg.norm(X - np.outer(h, ax), axis=1); k0 = 14
+    prof = [(rho[k0:k0 + IRIS_RING].mean(), h[k0:k0 + IRIS_RING].mean())]; k0 += IRIS_RING
+    for _, k in LENS_RINGS: prof.append((rho[k0:k0 + k].mean(), h[k0:k0 + k].mean())); k0 += k
+    prof.append((0.0, h[-1])); slope = [np.degrees(np.arctan2(b[1] - a[1], a[0] - b[0])) for a, b in zip(prof[:-1], prof[1:])]
+    assert R['EY3_iris_tilt_deg'][0] <= 1.0 and abs(prof[0][1] - e['optics']['iris_seat']) < 1e-9 and LENS_FOOT[0] < lens_foot(e['optics']) < LENS_FOOT[1], (R, prof)
+    assert all(a > b > 0 for a, b in zip(slope[:-1], slope[1:])) and slope[0] < lens_foot(e['optics']), slope                # a ball's outline: it turns over at every ring, no cone
+    assert R['EY3_pupil_round_from_deg'][0] < 30, R                                                                          # from the front and from above the pupil is its drawn ellipse
+    assert e['optics']['cornea_sag'] - h[-1] >= WINDOW_GAP * e['r'] - 1e-9 and rho[14:].max() < e['optics']['pupil_r']       # under the window, inside the drawn pupil
+    cu = np.array(e['shells']['cornea']['UV']) - 0.5; assert np.hypot(cu[:, 0], cu[:, 1]).max() < 0.5 and e['uv']['edge_in'] > e['uv']['rim'] * 1.1      # the shade ends inside the shell's edges
+    for m in e['shells'].values():                                            # every triangle faces out of the head
+        P = np.array(m['V']); assert all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])
+    assert np.allclose(np.array(e['shells']['iris']['N']), ax) and (np.array(e['shells']['cornea']['N']) @ ax > 0.8).all()
+    # one step of 60 deg: the rim's vertices crowd on the far side, their mean leaves the opening's middle; the shells still close
+    # the socket about the middle, and the straight skin edge itself is reported (EY3_rim_flat_R)
+    V, rings, ax = _socket(step0=60.0, r=r)
+    e, C, R = seat(V, rings, ax)
+    off = np.linalg.norm(V[rings[1]].mean(0) - e['c']) / e['r']
+    assert off > checks.EY3_CENTRE_MAX and R['EY3_centre_off_R'][0] < 0.01 and R['EY3_cover'][0] >= 1.02, (off, R)
+    assert R['EY3_iris_under_R'][0] > 0 and R['EY3_cornea_over_R'][0] > 0 and R['EY3_rim_flat_R'][0] > checks.EY3_FLAT_MAX and not R['EY3_pass'], R
+    PL = checks.planted_eyes(C, V)
+    assert all(v for k, v in PL.items() if k.startswith('EY3 (')), PL
+    # a rim of 40 vertices is covered by rings of RING_MAX: the budget holds on any fish
+    V, rings, ax = _socket(n=40, r=r)
+    e, C, R = seat(V, rings, ax)
+    assert R['EY3_pass'] and tris('shells') == RING_MAX + 52 <= checks.EYE_TRIS_MAX, (R, tris('shells'))
+    # a lens that does not reach the iris's plane stands through nothing: the iris shell is one flat disc (no pit, no funnel)
+    V, rings, ax = _socket(r=r)
+    e = eye_row(V, rings[1], rings[0], ax, 1, dict(EY, lens_ED=0.05))
+    X = np.array(e['shells']['iris']['V']) - e['c']; assert np.ptp((X @ ax)[14:]) < 1e-9 and e['optics']['lens_z'] + e['optics']['lens_r'] < e['optics']['iris_seat']
+
+
+def test_no_rim_step_is_wide_enough_to_flatten_the_eye(tmp_path):
+    """no step between two rim vertices round the record's eye circle is wider than cage.eye.RIM_STEP_MAX, so no straight skin
+    edge cuts into the eye's round outline (EY3_rim_flat_R); with the steps free again (held in the loft's plane only, as up to
+    0.6.x) an eye far forward on a head that turns away gets its long edge back."""
+    from creature_maker.cage import eye as CE
+    from creature_maker.cage.eye import shells
+    from creature_maker import checks
+    D = json.load(open(REC)); E = D['record']['skeleton']['eye']; E['u'] *= 0.72; E['R'] *= 0.6; E['orbitR'] *= 0.6       # a smaller eye, moved toward the snout
+    def flat(tag):
+        C, V, rec, form, B = _cage(D, tmp_path, tag)
+        Ce = dict(eyes=[dict(e, c=e['c'].tolist(), n=e['n'].tolist()) for e in shells(B, V)], openings=dict(eye_rings=B.eye['rings']))
+        return checks.eye_seat_checks(Ce, V)
+    R = flat('even'); assert R['EY3_pass'] and max(R['EY3_rim_flat_R']) <= checks.EY3_FLAT_MAX, R
+    keep = CE.RIM_STEP_MAX; CE.RIM_STEP_MAX = 360.0
+    try: R0 = flat('free')
+    finally: CE.RIM_STEP_MAX = keep
+    assert not R0['EY3_pass'] and max(R0['EY3_rim_flat_R']) > checks.EY3_FLAT_MAX > max(R['EY3_rim_flat_R']) + 0.01, (R, R0)
+
+
+def test_eye_look_is_the_old_iris_designer_in_core_gltf_maps(tmp_path, monkeypatch):
+    """the eye's look is ported, not rebuilt: the old Eyes work's iris designer and shine set run unchanged (same files), a
+    record's own look reaches the map, a record without one is listed as a default, and the maps pass EY4 (an iris: fibres,
+    no even ticks, a ring round the pupil, a dark limbal edge, a black pupil, the record's own colour, a map as fine as the
+    body's) and EY5 (a wet front: a black pupil that mirrors nothing, a clear cornea with one small highlight and no mirror, a
+    dark limbus that ends round on the skin). Without node the plain disc is named and fails EY4. Eye paint that is no
+    measurement of the record's own fish is flagged, not replaced."""
+    import hashlib, shutil, pytest
+    from creature_maker.eye_look import maps as EM
+    from creature_maker.record import adapt, EYE_PAINT_TEMPLATE
+    from creature_maker import checks
+    md5 = lambda f: hashlib.md5(open(os.path.join(os.path.dirname(EM.__file__), f), 'rb').read()).hexdigest()
+    assert md5('iris_designer.js') == '29d327e086d3dbb440a6d7fb019925a2' and md5('eye_shine.js') == 'e0027a2ee0c1b65510475a167241f822'
+    rec = adapt(REC); V, rings, ax = _socket(r=rec['eye']['d'] / 2)
+    from creature_maker.cage.eye import eye_row
+    e = eye_row(V, rings[1], rings[0], ax, 1, rec['eye']); uv = e['uv']; C = dict(eyes=[e]); edges = checks.cornea_edges(C)
+    assert EM.tex_size(64) == 128 and EM.tex_size(1024) == 1024 and EM.tex_size(4096) == 1024 and EM.cornea_size(1024) == 512
+    cr, co, cn = EM.cornea_maps(uv, 128)
+    assert co[..., 1].min() == 1 and co[..., 2].max() == 0 and np.allclose(cn, (0.5, 0.5, 1.0))          # the cornea mirrors no lamp, and faces as its shell does
+    look = lambda b_, n_, o_, i_, EY=None, **kw: checks.eye_look_checks(dict(dict(base=b_, normal=n_, orm=o_, cornea=cr, cornea_orm=co, info=i_), **kw), uv, EY, edges)
+    with monkeypatch.context() as mp:                                          # no node: a plain disc, named, and EY4 fails on it
+        mp.setattr(EM.shutil, 'which', lambda *a: None)
+        b0, n0, o0, i0 = EM.iris_maps(rec['eye'], uv, 128)
+    R0 = look(b0, n0, o0, i0)
+    assert i0['designer'].startswith('SKIPPED') and not R0['EY4_pass'] and R0['EY5_pass'], R0
+    assert R0['EY5_highlights'] == 1 and R0['EY5_highlight_at'][1] > 0 and R0['EY5_pupil_step'] == 0 and R0['EY5_edge_alpha'] == 0, R0
+    if shutil.which('node') is None: pytest.skip('node not installed (iris designer)')
+    b, n, o, i = EM.iris_maps(rec['eye'], uv, 128)
+    R = look(b, n, o, i, rec['eye'], body_px=128)
+    assert R['EY4_pass'] and R['EY5_pass'] and i['shine']['reflect'] > 0.5, R
+    assert not look(b, n, o, i, rec['eye'], body_px=256)['EY4_pass']           # an iris map half the body map's size
+    assert o[..., 2].max() > 0.2                                               # the argentea is metal in the map (a mirror, not paint)
+    x, y, s, a = EM.grid(128); pup = s < 0.9 * uv['pupil']
+    assert o[pup][:, 1].min() == 1 and o[pup][:, 2].min() == 1 and b[pup].max() < 0.01 and np.allclose(n[pup], (0.5, 0.5, 1.0))     # the pupil: one black metal, no lens drawn in it
+    if not isinstance((json.load(open(REC))['record'].get('paint') or {}).get('eye', {}).get('look'), dict):
+        assert 'paint.eye.look' in rec['defaults_used']
+    # colour comes from the record: no colour gain it did not ask for (the designer's full gain turns a khaki iris lemon), and eye
+    # paint that is the record generators' template, with no photos of this fish named, is flagged and used as it stands
+    D = json.load(open(REC)); D['record'].setdefault('paint', {})['eye'] = dict(EYE_PAINT_TEMPLATE, ball='#2a3020', _about=dict(src='Blueprints eye_colours.json'))
+    p = str(tmp_path / 'khaki.json'); json.dump(D, open(p, 'w')); rk = adapt(p)
+    assert rk['eye']['look']['stylise'] == 0 and 'paint.eye.look.stylise' in rk['defaults_used']
+    assert rk['eye']['paint_source'].startswith('UNMEASURED') and 'paint.eye' in rk['defaults_used'] and rk['eye']['look']['iris'] == EYE_PAINT_TEMPLATE['iris']
+    bk, nk, ok_, ik = EM.iris_maps(rk['eye'], uv, 128); Rk = look(bk, nk, ok_, ik, rk['eye'])
+    assert Rk['EY4_pass'] and Rk['EY4_sat_gain'] <= checks.EY4_SAT_GAIN_MAX and Rk['EY4_hue_off_deg'] <= checks.EY4_HUE_MAX, Rk
+    bl, nl, ol, il = EM.iris_maps(dict(rk['eye'], look=dict(rk['eye']['look'], stylise=1.0)), uv, 128); Rl = look(bl, nl, ol, il, rk['eye'])
+    assert not Rl['EY4_pass'] and Rl['EY4_sat_gain'] > checks.EY4_SAT_GAIN_MAX, Rl                 # 0.7.0 round 1's lemon
+    assert look(bl, nl, ol, il, dict(rk['eye'], look=dict(rk['eye']['look'], stylise=1.0)))['EY4_pass']     # a record that asks for the gain gets it
+    D['record']['paint']['eye']['_about']['photos'] = ['inat 1 CC BY a photographer']; json.dump(D, open(p, 'w'))
+    assert adapt(p)['eye']['paint_source'] == 'record' and 'paint.eye' not in adapt(p)['defaults_used']
+    D['record']['paint']['eye'] = dict(iris='#4a3038', pupil='#06080c'); json.dump(D, open(p, 'w'))
+    assert adapt(p)['eye']['paint_source'] == 'record'
+    D = json.load(open(REC)); D['record'].setdefault('paint', {}).setdefault('eye', {})['look'] = dict(iris='#2050c0', iris2='#6080e0', stylise=0)
+    p = str(tmp_path / 'blue.json'); json.dump(D, open(p, 'w')); rb = adapt(p)
+    assert 'paint.eye.look' not in rb['defaults_used']
+    bb = EM.iris_maps(rb['eye'], uv, 128)[0]; x, y, s, a = EM.grid(128); mid = (s > uv['pupil'] * 1.15) & (s < uv['iris_edge'] * 0.9)
+    assert bb[mid][:, 2].mean() > 2 * bb[mid][:, 0].mean() and b[mid][:, 2].mean() < b[mid][:, 0].mean()      # blue where the record says so
+    # the build writes the maps and the checks read them from the build folder
+    out = str(tmp_path / 'b'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    Rk = check(out, REC, sweep=False)
+    assert Rk['EY3_pass'] and Rk['EY4_pass'] and Rk['EY5_pass'], {k: Rk[k] for k in Rk if k.startswith('EY')}
+    assert all(os.path.exists(os.path.join(out, f)) for f in ('eye_base.png', 'eye_normal.png', 'eye_orm.png', 'cornea_base.png', 'cornea_orm.png', 'cornea_normal.png', 'eye_look.json'))
+
+
+# ---- head 0.7.0: plates, lips, nostrils and the tail root as cage geometry (cage/plates.py, cage/small.py, mouth.lip_rows, form tail close)
+_PLAIN = {}
+
+
+def _plain(tmp_path):
+    """the proof record's cage, built once for the tests that only read it."""
+    if not _PLAIN: _PLAIN['c'] = _cage(json.load(open(REC)), tmp_path, 'plain_shared')
+    return _PLAIN['c']
+
+
+def test_plate_margins_lie_on_rows_of_the_cage(tmp_path, monkeypatch):
+    """bone plates are geometry (PL1): the gill cover's free margin has a bevel row beside it on the plate's step (a lens that
+    leaves the margin and comes back to it), the orbit's ring a gap row under the skin, and all of them are sharp edges, on
+    both sides. Planted: the bevel row laid on the margin itself (the 0.6.x cage: the cover's edge one soft swell, the head a
+    smooth hull without the normal map), the rows shaded smooth, no rows on the gill cover."""
+    from creature_maker.checks import plate_rows_check, PL1_GAP_MIN
+    from creature_maker.cage import plates
+    C, V, rec, form, B = _plain(tmp_path); R = plate_rows_check(C, V, form)
+    assert R['PL1_pass'] and R['PL1_bevel_share_min'] >= 0.7 and R['PL1_gap_min_pctSL'] >= PL1_GAP_MIN * 100, R
+    assert sorted((p['name'], p['side']) for p in C['plate_rows']) == [('gill cover', -1), ('gill cover', 1), ('orbit ring', -1), ('orbit ring', 1)]
+    sharp = set(frozenset(e) for e in C['sharp'])
+    for p in C['plate_rows']:
+        if p['name'] == 'gill cover':
+            b, m = p['bevel'], p['margin']; assert b[0] == m[0] and b[-1] == m[-1] and len(b) == len(m) and not set(b[1:-1]) & set(m)
+            assert all(frozenset(e) in sharp for e in zip(b[:-1], b[1:]))
+        else: assert set(p['gap']) <= set(C['sink']) and all(frozenset(e) in sharp for e in zip(p['gap'], p['gap'][1:] + p['gap'][:1]))
+    assert not plate_rows_check(dict(C, sharp=[]), V, form)['PL1_pass']
+    assert not plate_rows_check(dict(C, plate_rows=[p for p in C['plate_rows'] if p['name'] != 'gill cover']), V, form)['PL1_pass']
+    monkeypatch.setattr(plates, 'BEVEL_REACH', 0.05)
+    C2, V2, _, form2, _ = _cage(json.load(open(REC)), tmp_path, 'bevel_on_margin'); R2 = plate_rows_check(C2, V2, form2)
+    assert not R2['PL1_pass'] and any('bevel row' in f for f in R2['PL1_faults']), R2
+
+
+def test_preopercle_limb_is_carried_by_a_bent_ring(tmp_path, monkeypatch):
+    """the preopercle's upright limb lies on one template ring bent onto it, with a bevel row in front (on the plate) and a gap
+    row behind, sunk under the skin (no opening behind this margin: the thin dark line between two plates). A limb close behind
+    a large eye is carried by the rear side of the eye patch's frame: margin and gap its whole height, the bevel row only where
+    the band in front is whole. Planted: a limb further from every ring than a ring can be bent is left to the bake, not forced."""
+    from creature_maker.checks import plate_rows_check
+    from creature_maker.cage import plates
+
+    def shifted(dx, name):
+        raw = json.load(open(REC)); G = raw['record']['skeleton']['gills']; G['preopercle'] = [[p[0] + dx, p[1]] for p in G['preopercle']]
+        return _cage(raw, tmp_path, name)
+    C, V, rec, form, B = shifted(11.8, 'preop_on_a_ring'); rows = [r for r in C['plate_rows'] if r['name'] == 'preopercle']
+    assert B.plates.preop is not None and len(rows) == 2 and plate_rows_check(C, V, form)['PL1_pass']
+    limb = plates.upright(form.preop); o = np.argsort(limb[:, 1])
+    for r in rows:
+        m = np.array(r['margin'][1:-1]); off = V[m, 0] - np.interp(V[m, 1], limb[o, 1], limb[o, 0])
+        assert np.abs(off).max() < 0.004, off                                              # the ring lies on the limb (a ring spacing is 1.8 % SL)
+        assert len(r['bevel']) == len(r['margin']) == len(r['gap'])
+        assert V[r['bevel'][1:-1], 0].mean() < V[m, 0].mean() < V[r['gap'][1:-1], 0].mean()      # the plate in front, the gap behind
+        assert np.median(-form.sd_full(V[r['gap'][1:-1]], cleft=False)) > 0.5 * plates.GAP_D and set(r['gap'][1:-1]) <= set(C['sink'])
+    C, V, rec, form, B = shifted(6.4, 'preop_on_the_eye_frame'); rows = [r for r in C['plate_rows'] if r['name'] == 'preopercle']
+    assert B.plates.preop is not None and B.plates.preop['i'] == max(b[1] for b in B.blk) and len(rows) == 2 and plate_rows_check(C, V, form)['PL1_pass']
+    for r in rows: assert len(r['gap']) == len(r['margin']) and (r['bevel'] is None or len(r['bevel']) < len(r['margin']))
+    monkeypatch.setattr(plates, 'BEND_MAX', 0.05)
+    C, V, rec, form, B = shifted(11.8, 'preop_too_far')
+    assert B.plates.preop is None and not any(r['name'] == 'preopercle' for r in C['plate_rows']) and plate_rows_check(C, V, form)['PL1_pass']
+
+
+def test_a_gap_keeps_clear_of_what_lies_under_it(tmp_path):
+    """a row sunk under the skin (a plate's gap, a nostril's floor) goes at most half-way to the first surface under it, a row
+    left with no gap worth the name is not laid, and an orbit ring's gap is sunk down its socket's own axis (sunk along the
+    skin's normal it went through the orbit's lining beside a high-set eye: sand diver, 94 crossing faces). A gap row moves with
+    its margin when the gill cover flares. Planted: a lining 0.1 % SL under a gap; an orbit ring whose gap has no room."""
+    from types import SimpleNamespace as NS
+    from creature_maker.cage import finish, plates
+    from creature_maker import pose
+    V = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, -0.001], [1, 0, -0.001], [1, 1, -0.001], [0, 1, -0.001], [0.5, 0.5, 0.0]], float)
+    faces = [[0, 1, 8], [1, 2, 8], [2, 3, 8], [3, 0, 8], [4, 5, 6, 7]]; down = np.array([0.0, 0.0, -1.0])
+    assert np.allclose(finish.room_under(V, {8: down}, faces, [8]), [0.001]) and np.isinf(finish.room_under(V, {8: -down}, faces, [8])[0])
+    assert finish.SINK_SHARE * 0.001 < plates.GAP_MIN                                   # that lining leaves no room for a gap
+    row = lambda bevel: dict(name='orbit ring', side=1, bevel=bevel, margin=[0, 1, 2, 3], gap=[8, 8, 8, 8])
+    for bevel, left in (([4, 5, 6, 7], 1), (None, 0)):
+        B = NS(plates=NS(rows=[row(bevel)]), sink={8: finish.SINK_SHARE * 0.001}, sharp=[(0, 1), (1, 2), (0, 8), (8, 8), (4, 5)])
+        plates.settle(B, dict(B.sink)); assert len(B.plates.rows) == left and not B.sink and (8, 8) not in B.sharp and (4, 5) in B.sharp
+        assert ((0, 1) in B.sharp) == bool(left) and (not left or B.plates.rows[0]['gap'] is None)       # with a bevel the margin stays a line
+    B = NS(plates=NS(rows=[row(None)]), sink={8: plates.GAP_D}, sharp=[(0, 1)]); plates.settle(B, dict(B.sink)); assert len(B.plates.rows) == 1 and B.sink
+    C, V, rec, form, B = _plain(tmp_path); rings = [r for r in C['plate_rows'] if r['name'] == 'orbit ring']; assert len(rings) == 2
+    for r in rings:
+        ax = np.asarray(form.eye_axis(r['side']), float)
+        for v in r['gap']: assert np.allclose(B.sink_dir[v], -ax) and 0 < B.sink[v] <= plates.GAP_D
+    assert not any(v in B.sink_dir for r in C['plate_rows'] if r['name'] != 'orbit ring' for v in (r.get('gap') or []))
+    w = pose.cover_weights(C, V, rec)
+    for r in C['plate_rows']:
+        if r.get('gap') and len(r['gap']) == len(r['margin']): assert np.allclose(w[r['gap']], w[r['margin']])
+
+
+def test_tail_wedge_and_cover_step_fit_the_fish(tmp_path):
+    """two measures given in SL are held to the fish's own width: the tail root's wedge is no steeper than TAIL_SLOPE (a stalk
+    9 % SL wide each side, closed over 3.4 % SL, was a chisel with a 72 deg shoulder: pufferfish, 20 folds), and the gill
+    cover's default step is at most COVER_STEP_HW of the head's half-width at the cover (0.6 % SL on a needlefish's 2.9 % stood
+    6 % outside the traced outlines once the cage carried it: SIL2). A record that gives the step keeps it."""
+    from creature_maker.form import Form, TAIL_CLOSE, TAIL_TIP, TAIL_SLOPE, HW_MIN
+    from creature_maker.record import adapt, COVER_STEP_HW
+    raw = json.load(open(REC)); O = raw['record']['outline']; end = O['end']
+
+    def rec_of(name, r):
+        p = tmp_path / (name + '.json'); p.write_text(json.dumps(r)); return adapt(str(p), None)
+    base = rec_of('base', raw); hw = np.array(base['outline']['hw']); hw_c = float(np.interp(np.mean([q[0] for q in base['cover']['rear']]), hw[:, 0], hw[:, 1]))
+    bare = json.loads(json.dumps(raw)); given_step = bare['record']['skeleton']['gills'].pop('step')
+    assert abs(rec_of('bare', bare)['cover']['step'] - min(0.006, COVER_STEP_HW * hw_c)) < 1e-9
+    thin = json.loads(json.dumps(bare)); thin['record']['outline']['hw'] = [[a, b * 0.03 / hw_c] for a, b in O['hw']]
+    assert abs(rec_of('thin', thin)['cover']['step'] - COVER_STEP_HW * 0.03) < 1e-6
+    given = json.loads(json.dumps(thin)); given['record']['skeleton']['gills']['step'] = given_step
+    assert abs(rec_of('given', given)['cover']['step'] - given_step / end) < 1e-9 and given_step / end > COVER_STEP_HW * 0.03
+    fat = json.loads(json.dumps(raw)); fat['record']['outline']['hw'] = [[a, max(b, 0.09 * end) if a > 0.9 * end else b] for a, b in O['hw']]
+    form = Form(rec_of('fat', fat)); tc = form.tail_close
+    assert tc > 1.3 * TAIL_CLOSE, tc                                                   # a wide stalk starts closing further forward
+    x = np.linspace(form.XEND - tc, form.XEND - TAIL_TIP, 60); slope = float((-np.diff(form.HW(x)) / np.diff(x)).max())
+    assert TAIL_SLOPE * 0.9 < slope < float(np.tan(np.radians(58))), slope                # under the fold limit (60 deg)
+    assert float(form.HW(form.XEND)) <= HW_MIN + 1e-9 and Form(base).tail_close == TAIL_CLOSE
+
+
+def test_upright_limb_ends_where_the_margin_turns_forward_or_up():
+    """the limb a ring can follow is the margin's upright part: it ends at the corner where the margin runs more forward than down
+    (an L), or turns up again (a hook at its lower end: the grouper's preopercle, whose whole curve no ring could reach)."""
+    from creature_maker.cage.plates import upright
+    L = [[0.25, 0.10], [0.25, 0.05], [0.25, 0.0], [0.24, -0.04], [0.20, -0.05], [0.15, -0.055]]
+    assert upright(L).tolist() == L[:4] and upright(L[::-1]).tolist() == L[:4]
+    assert upright([[0.25, 0.10], [0.25, 0.0], [0.26, -0.05], [0.27, -0.03]]).tolist() == [[0.25, 0.10], [0.25, 0.0], [0.26, -0.05]]
+
+
+def test_lips_are_a_fold_on_the_mouth_loops(tmp_path):
+    """lips are geometry where the cage can carry them (LP1): the first loop round the mouth is each lip's crest, the second the
+    fold behind it (sharp, under the line from the crest to the row behind), and where a plate lies behind the fold (maxilla) the
+    third stands on its bevel. The form's lips never stand outside the traced outline (they are cut in behind the crest). A
+    mouth whose lip loop leaves the mouth line by more than LIP_SAG lip heights lays plain loops: reported, not failed.
+    Planted: the fold flattened (lips a painted band)."""
+    from creature_maker.checks import lip_rows_check, plate_rows_check
+    from creature_maker.cage.mouth import LIP_SAG, LIP_SPACE
+    from creature_maker.form import LIP_CREST
+    raw = json.load(open(REC)); R = raw['record']; R['mouth']['seam'] = [[0.0, 0.0], [9.0, -1.0], [18.0, -2.5]]; R['lips'] = dict(thick=dict(up=[4.5, 3.2], lo=[4.5, 3.2]))
+    C, V, rec, form, B = _cage(raw, tmp_path, 'lips'); M = B.mouth; L = lip_rows_check(C, V, form)
+    assert M.lip_rows and M.lip_sag <= LIP_SAG and M.lip_space >= LIP_SPACE and L['LP1_pass'] and L['MO2_pass'] and L['LP1_fold_sharp'], L
+    MR = C['openings']['mouth_rows']; NT = len(MR[0]); jr = C['openings']['jr']; cols = [j for j in range(2, NT - 1) if abs(j - jr) > 1 and abs(j - (NT - jr)) > 1 and j != NT // 2]
+    at = lambda k: form.lip_at(V[[MR[k][j] for j in cols]] * np.array([1.0, 1.0, 0.0]) + np.abs(V[[MR[k][j] for j in cols]]) * np.array([0.0, 0.0, 1.0]))      # lip_at reads the left flank
+    d1, H1, _ = at(1); d2, H2, _ = at(2)
+    assert abs(np.median(d1 / H1) - LIP_CREST) < 0.15 and abs(np.median(d2 / H2) - 1.0) < 0.2, (np.median(d1 / H1), np.median(d2 / H2))
+    skin = sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('mouth', 'body') for v in f))
+    assert form.lips(V[skin]).max() <= 1e-9                                               # flush: nothing added outside the outline
+    assert 'maxilla' in plate_rows_check(C, V, form)['PL1_rows']
+    V2 = V.copy(); V2[MR[2]] = 0.5 * (V[MR[1]] + V[MR[3]]); assert not lip_rows_check(C, V2, form)['LP1_pass']
+    C0, V0, rec0, form0, B0 = _plain(tmp_path); L0 = lip_rows_check(C0, V0, form0)
+    assert not B0.mouth.lip_rows and B0.mouth.lip_sag > LIP_SAG and L0['LP1_pass'] and L0['LP1_lip_rows'] is False
+
+
+def test_snout_chart_turns_a_hooked_mouth_line(tmp_path):
+    """the snout chart's angle is the loft's theta, turned for a hooked mouth line so that its angle runs one way from the tip to
+    the corner. A steep line in a deep head is a hook there (its theta runs back as the head deepens under it): unturned, the
+    loops blended from the lip loop to the head ring crossed it and the first loop lay across the slit (damsel: the torn mouth
+    corner, MO2). A line the loops clear is charted as it lies (a line that only wavers keeps its loops: porcupinefish); the turn
+    is undone exactly on the way back to the skin. Planted: a first loop point across the mouth line."""
+    from creature_maker.cage.mouth import SnoutChart, loops_cross, SEAM_CROSS
+    from creature_maker.checks import lip_rows_check
+    C, V, rec, form, B = _plain(tmp_path); S0 = B.mouth.snout; ml = np.array(rec['mouth']['line'])
+    assert S0.seam_turn == 0.0 and S0._wx is None and not S0.turned
+    S = SnoutChart(form, B.chart, S0.y_m0); S.set_seam(np.array([[ml[0, 0], ml[0, 1]], [0.012, ml[0, 1] - 0.045], [0.06, ml[0, 1] - 0.05]]))
+    assert S.seam_turn > 0.1 and S._wx is None, S.seam_turn                                       # a hook, charted as it lies until the loops cross it
+    S.turn(); assert S.turned
+    a = S._turn(S._wx, S._wt); assert np.all(np.diff(a) * np.sign(a[-1] - a[0]) >= -1e-9)          # charted, the line runs one way
+    assert np.allclose(S._turn(S._wx, a, inv=True), S._wt, atol=1e-9)
+    xs = np.array([0.01, 0.03, 0.05, 0.02]); th = np.array([0.6, 1.5, 2.6, 4.4]); _, x2, th2 = S.az_inv(S.az(xs, th))
+    assert np.allclose(x2, xs, atol=1e-6) and np.allclose(th2, th, atol=1e-6), (x2, th2)
+    S.turn(False); assert not S.turned and S._wx is None
+    # the loops cross a lip's line when they reach SEAM_CROSS into that lip: four columns each side of a corner (column 2 of 0 .. 4)
+    lip = np.array([[0.0, 0.0], [0.01, 0.0], [0.02, 0.0], [0.01, 0.0], [0.0, 0.0]]); out = np.array([[0.0, 0.02], [0.012, 0.02], [0.035, 0.0], [0.012, -0.02], [0.0, -0.02]])
+    rows = lambda mid: [np.r_[lip, lip[-2:0:-1]], np.r_[mid, mid[-2:0:-1]], np.r_[out, out[-2:0:-1]]]
+    mid = 0.5 * (lip + out); assert not loops_cross(rows(mid), 2, 8)
+    graze = mid.copy(); graze[1] = [0.015, -0.3 * SEAM_CROSS]; assert not loops_cross(rows(graze), 2, 8)      # the two lips' chords graze
+    hook = mid.copy(); hook[1] = [0.015, -3 * SEAM_CROSS]; assert loops_cross(rows(hook), 2, 8)              # an upper loop point in the lower lip
+    L = lip_rows_check(C, V, form); assert L['MO2_pass'] and L['MO2_over_pctSL'] < 0.05, L
+    MR = C['openings']['mouth_rows']; v = MR[1][max(C['openings']['jr'] // 2, 1)]; ml = np.array(form.ml, float)
+    assert ml[0, 0] + 0.002 < V[v, 0] < ml[-1, 0]
+    V2 = V.copy(); V2[v, 1] = float(np.interp(V[v, 0], ml[:, 0], ml[:, 1])) - 0.004; assert not lip_rows_check(C, V2, form)['MO2_pass']
+
+
+def test_tail_root_closes_onto_the_fin(tmp_path):
+    """the body's end closes onto the caudal fin's plane (TL1): over the last TAIL_CLOSE its half-width runs down as a wedge to
+    the least a section can have, so the cap's rim is a blade and its upper and lower edge are designed creases. Planted: the
+    end left at four times that width (the traced width: a blunt disc round a fin with no thickness, an open cup at its root)."""
+    from creature_maker.checks import tail_close_check, folds, TL1_MAX
+    from creature_maker.form import TAIL_CLOSE
+    C, V, rec, form, B = _plain(tmp_path); T = tail_close_check(C, V)
+    assert T['TL1_pass'] and float(form.HW(form.XEND)) <= TL1_MAX, T
+    assert form.tail_close >= TAIL_CLOSE
+    x = np.linspace(form.XEND - form.tail_close, form.XEND, 12); assert np.all(np.diff(form.HW(x)) <= 1e-12)
+    assert float(form.HW(form.XEND - form.tail_close - 0.005)) > 3 * float(form.HW(form.XEND))             # in front of the wedge the traced width stands
+    assert 'cap-cap' not in folds(C, V)[0]
+    cap = sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t == 'cap' for v in f)); V2 = V.copy(); V2[cap, 2] *= 4.0
+    assert not tail_close_check(C, V2)['TL1_pass']
+
+
+def test_nostrils_are_pits_in_the_cage(tmp_path):
+    """the record's nostrils are pits of the cage's own (NO1): a round rim on the skin where the record puts it, a floor under
+    the skin by the record's depth, both rings sharp, the same on both sides, with no crease or crossing but the designed ones.
+    A nostril whose cell carries another feature's rows (here: on the lips) is left out and reported, not failed.
+    Planted: a pit filled (a flat dot), nostrils on one side only."""
+    from creature_maker.checks import nostril_check, folds
+    from creature_maker.pose import self_intersections, triangles
+    raw = json.load(open(REC)); raw['record'].update(nostrilA=dict(u=18.0, y=15.0, r=0.9, depth=0.7), nostrilP=dict(u=23.0, y=19.0, r=0.9, depth=0.5))
+    C, V, rec, form, B = _cage(raw, tmp_path, 'nostrils'); R = nostril_check(C, V, form, rec)
+    assert R['NO1_pass'] and R['NO1_laid'] == 4 and R['NO1_left_out'] == 0, R
+    for n in C['nostrils']:
+        c = V[n['rim']].mean(0); assert np.hypot(c[0] - n['x'], c[1] - n['y']) < 1.5 * n['r'] and c[2] * n['side'] > 0
+        assert abs(float(np.median(-form.sd_full(V[n['floor']], cleft=False))) / n['depth'] - 1) < 0.3
+    C0, V0 = _plain(tmp_path)[:2]
+    assert folds(C, V)[0] == folds(C0, V0)[0]
+    assert self_intersections(V, triangles(C['faces']))[0] == self_intersections(V0, triangles(C0['faces']))[0]
+    raw['record']['nostrilA'] = dict(u=1.0, y=1.5, r=0.9, depth=0.7)
+    C, V, rec, form, B = _cage(raw, tmp_path, 'nostril_on_the_lip'); R = nostril_check(C, V, form, rec)
+    assert R['NO1_pass'] and R['NO1_laid'] == 2 and R['NO1_left_out'] == 2, R
+    n = next(n for n in C['nostrils'] if n['laid']); V2 = V.copy(); V2[n['floor']] += n['depth'] * B.VN[n['floor']]
+    assert not nostril_check(C, V2, form, rec)['NO1_pass']
+    assert not nostril_check(dict(C, nostrils=[dict(m, laid=m['laid'] and m['side'] > 0) for m in C['nostrils']]), V, form, rec)['NO1_pass']
