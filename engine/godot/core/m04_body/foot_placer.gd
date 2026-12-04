@@ -68,7 +68,8 @@ const RUN_SWING_H := 0.29       # m: heel recovery, the swing ankle comes up tow
 const RUN_KNEE_BEND := 0.017    # m the pelvis rides below standing at touch-down and take-off (knee about 20 deg)
 const RUN_TRACK := 40.0         # rad/s: how fast the pelvis is brought back onto the stance bounce when something threw it off
 var run_w := 0.0
-var run_ref := Vector2(NAN, 0.0)     # the stance bounce's height and speed last tick (NAN: not on it)
+var run_ref := Vector2(NAN, 0.0)
+var com_drop_last := 0.0     # (motion hybrid lever 2) last tick's pelvis drop below standing (geom_drop), for rocker_pk     # the stance bounce's height and speed last tick (NAN: not on it)
 var last_stepped := "R"
 var step_count := 0
 var support_cooldown := 0.0
@@ -95,6 +96,30 @@ var arm_swing_spring_r = BM.CritSpring3D.new()
 ## opposite leg, 5-10 deg first harmonic). The spring now gets the target's own velocity (feed-forward): it tracks the
 ## gait swing with no lag and only carries what disturbs it (landings, hits, stops). Non-Thalassa rig only (target_filter).
 const ARM_FF_VMAX := 2.5     # m/s: the most the arm swing target moves (a sprint's swing is ~2 m/s); past it is a jump, not a swing
+## (motion hybrid lever 2) ROOT of "short quick steps, flat pelvis, no push-off" (mocap compare): walking, a planted foot
+## was a point under a flat sole. Behind her, only a crouch (geom_drop) let a straight leg reach it, and the stance ended
+## as soon as the leg ran out of reach: steps 0.93 leg lengths at 2.6 steps/s (people 1.05-1.55 at ~1.8), foot pitch range
+## 17 deg (people 67-97), bob a third of people's. A real foot is a rocker: the ankle can bend up only so far (about
+## 10 deg past square); once the shank leans further over a planted foot, the heel comes up and the foot rolls over the
+## ball, which lifts the ankle and carries it forward. The heel rises by that rule (rocker_pk), the pelvis height and the
+## leg's reach follow from the rolled foot (the run already did this with its own formula; one rule now for both).
+const ROCKER_DORSI := 0.17      # rad: the most the ankle bends up before the heel must rise
+const ROCKER_MAX := 0.80        # rad: the most the foot rolls up onto the ball
+const ROCKER_BALL := Vector2(0.11, 0.052)     # m: ball ahead of / sole below the ankle (foot frame)
+var rocker_gain := 1.0         # tests: 0 plants the flat foot (stress --fault flatfoot)
+var rocker_level := 1.0        # level walking ground under and around her (the rig eases it in): the roll was measured
+                               # on level walks; stairs, steps and kerbs keep the flat foot they were tuned with
+func rocker_w() -> float:
+	return rocker_gain * rocker_level
+const WALK_TRIG_REACH := 1.8    # walking on: the distance rule's reach is this much longer (the leg's reach decides first)
+static func rocker_pk(behind: float, hip_h: float) -> float:
+	## heel lift (rad) of a planted foot `behind` m behind the hip (along her travel) under a hip `hip_h` above the ankle:
+	## the shank's lean over the foot (straight-leg estimate) past the ankle's bend-up limit
+	if behind <= 0.0: return 0.0
+	return clampf(atan2(behind, maxf(0.2, hip_h)) - ROCKER_DORSI, 0.0, ROCKER_MAX)
+static func rocker_ankle(pk: float) -> Vector2:
+	## how far the ankle moves (forward, up) when the foot rolls `pk` up about its ball
+	return Vector2(ROCKER_BALL.x * (1.0 - cos(pk)) + ROCKER_BALL.y * sin(pk), ROCKER_BALL.x * sin(pk) - ROCKER_BALL.y * (1.0 - cos(pk)))
 var arm_ff_gain := 1.0       # tests: 0 plants the old lag (stress --fault armlag)
 var _arm_tgt_prev := [null, null]
 var _arm_air_prev := false
@@ -285,6 +310,10 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var trail_fwd := (f.planted.x - lp.x) * fwd_x + (f.planted.z - lp.z) * fwd_z
 			var late_peel := clampf((trail_fwd + 0.09) * 0.90, -0.26, 0.0) if (speed > 0.18 and trail_fwd < -0.09) else 0.0
 			var peel_k := 11.0
+			if target_filter != null:     # (motion hybrid lever 2) the heel rises by the ankle's limit (rocker_pk)
+				var hip_h: float = config.hipHeightStand - config.ankleHeight - com_drop_last
+				late_peel = -rocker_pk(-trail_fwd, hip_h) * rocker_w() * smoothstep(0.05, 0.25, speed)
+				peel_k = 16.0
 			if rc > 0.0 and speed > 0.18 and trail_fwd < -0.03:
 				# running, she pushes off the ball of the foot: the heel comes right up behind her (that is what lets a
 				# straight leg reach a foot 35 cm back without the pelvis sinking to it)
@@ -688,7 +717,16 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var ny := yerr_l if nk == "L" else yerr_r
 			var oe := err_l if ok == "L" else err_r
 			var oy := yerr_l if ok == "L" else yerr_r
-			if ne / trig + ny / config.turnTriggerRad >= 1.0:
+			# (motion hybrid lever 2) ROOT of the walk's short quick steps: the trailing foot lifted as soon as it was
+			# trig (19-30 cm) from where a fresh step would put it, 15 ms after the other landed, so a step lasted one swing
+			# (2.6 steps/s). People push off when the trailing leg has rolled the foot onto its ball and can hold it no
+			# longer: walking on, the trailing foot now lifts when its leg (rolled foot included, body_rig ttl) is about to
+			# run out of reach; the distance rule stays for starting, turning and side steps, with WALK_TRIG_REACH more room
+			var tw: float = trig
+			if target_filter != null and rb < 0.28 and speed > 0.30 and ttl[nk] < 9.0 and rocker_level > 0.05:
+				tw = trig * lerpf(1.0, WALK_TRIG_REACH, rocker_level)     # level walking only (stairs/steps keep their tuned steps)
+				if ttl[nk] <= 2.0 * sdt + 0.015: tw = 0.0
+			if ne / maxf(tw, 1e-4) + ny / config.turnTriggerRad >= 1.0:
 				trigger.call(nk, false)
 			elif oe / (trig * 1.25) + oy / config.turnTriggerRad >= 1.0:
 				trigger.call(ok, false)
@@ -740,7 +778,22 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			need = maxf(need, base_hip - rise - sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - minf(d, 0.45) * minf(d, 0.45))))
 		# (the run's own knee bend, RUN_KNEE_BEND, already covers that much of it, and replaces the 2.4 cm below)
 		geom_drop = lerpf(geom_drop, maxf(RUN_KNEE_BEND, need) - rb * 0.024, rc)
-	var walk_vault := (1.0 - rb) * swing_bell * 0.011 * move_w
+	if target_filter != null and rc < 1.0:
+		# (motion hybrid lever 2) walking too, only feet on the ground hold the pelvis down, and a trailing foot holds
+		# it from its rolled ankle (rocker_pk): the pelvis rides high over a planted leg and dips where both legs reach
+		# apart (double support). That dip is the walk's bob; the placed bell (walk_vault) it replaces is gone.
+		var need_w := 0.0
+		for key in ["L", "R"]:
+			var f: Foot = feet[key]
+			if f.stepping: continue
+			var pk_w := clampf(-f.toe_pitch, 0.0, ROCKER_MAX)
+			var ra := rocker_ankle(pk_w)
+			var d_w := maxf(0.0, (trail_l if key == "L" else trail_r) - ra.x)
+			need_w = maxf(need_w, base_hip - ra.y - sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - minf(d_w, 0.45) * minf(d_w, 0.45))))
+		# (level walking only, like the roll: on stairs, steps and kerbs the swinging foot still holds the crouch)
+		geom_drop = lerpf(geom_drop, maxf(0.0, need_w), (1.0 - rc) * rocker_level)
+	com_drop_last = geom_drop
+	var walk_vault := (1.0 - rb) * swing_bell * 0.011 * move_w * ((1.0 - rocker_level) if target_filter != null else 1.0)
 	var target_com := jump_offset if is_air else (walk_vault - rb * 0.024 - crouch * 0.225 - braking * 0.014 - anticip_dip - geom_drop)
 	var g: float = config.gravity
 	if not is_air: _jo_prev = NAN; _jo_max = 0.0
