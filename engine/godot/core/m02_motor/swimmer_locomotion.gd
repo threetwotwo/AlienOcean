@@ -240,6 +240,9 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var c := config
 	var in_fwd: float = _in(inp, "forward"); var in_right: float = _in(inp, "right"); var in_up: float = _in(inp, "up")
 	var in_boost: bool = _in(inp, "boost", false); var jump_held: bool = _in(inp, "jump_held", false)
+	# ROOT (stress B37 turn on the top tread): the yaw rate is measured over the whole step, the look turn included.
+	# It was taken after the look update, so a turn read as ~0 rad/s and the foot placer planned turns as straight walks.
+	var prev_yaw_step := yaw
 	apply_look(_in(inp, "yaw_delta"), _in(inp, "pitch_delta"))
 	var smoothing: float = _in(inp, "smoothing", 0.35)
 	if smoothing <= 0.01:
@@ -249,7 +252,6 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		yaw += (target_yaw - yaw) * lk
 		pitch += (target_pitch - pitch) * lk
 
-	var prev_yaw_step := yaw
 	surface_clock += sdt
 	sprint_burst_cd = maxf(0.0, sprint_burst_cd - sdt)
 	slipstream_timer = maxf(0.0, slipstream_timer - sdt)
