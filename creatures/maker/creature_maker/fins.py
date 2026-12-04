@@ -18,11 +18,11 @@ FRAY_GAP = 0.05     # DEFAULT: and no deeper than this share of the gap between 
 SPINE_W = 0.12      # DEFAULT: half-width of a spine's free tip, share of the spacing between spines
 RAY_RELIEF = 0.10   # DEFAULT: ray ridge relief in the fin normal map (rays read in the texture, not as a pleated card). 0.06
                     # (fins step 1) left the paired fins reading as flat boards (export r5 pixel check, item 9)
-RAY_DARK = 0.35    # DEFAULT: a ray is this much darker than the membrane between rays in the fin's base colour (rays are bone, denser and
+RAY_DARK = 0.2     # DEFAULT: a ray is this much darker than the membrane between rays in the fin's base colour (rays are bone, denser and
                    # more pigmented than the thin membrane). Carried in the colour, not only the normal map: on a sunlit fin face the
                    # normal-map rays wash out, and a pair of fins read as one striped and one pale flat blade (export interim r16, from below)
 RAY_JOINT = 0.45    # DEFAULT: a soft ray's joints are this much darker than the ray between them
-FIN_SEE = 0.5       # DEFAULT: share of the light the membrane between the rays lets through (fin atlas alpha, exported as a blended
+FIN_SEE = 0.4       # DEFAULT: share of the light the membrane between the rays lets through (fin atlas alpha, exported as a blended
                     # material): a fin is a thin film on bone rays, not a board. At the margin 1 x, at the root 0.75 x
 SHEATH = 0.12       # DEFAULT: body skin colour carries onto the base of the median fins and caudal over this share of the ray length
 
@@ -429,12 +429,12 @@ def blade_bend(V, bw):
     return float(np.degrees(np.arccos(np.clip(n[blade] @ m, -1, 1))).max())
 
 
-RAY_W = 0.09        # DEFAULT: a fin ray's half-width in the membrane's plane, share of the spacing between two rays there (a lepidotrich
+RAY_W = 0.11        # DEFAULT: a fin ray's half-width in the membrane's plane, share of the spacing between two rays there (a lepidotrich
                     # is about a fifth of the gap at its base). Rays are their own geometry, not ridges painted on a card (rescore 4 Dec:
                     # "opaque flat cards with ray ridges painted on", fins 43)
-RAY_H = 0.07        # DEFAULT: and how far it stands proud of each face, share of the same spacing
+RAY_H = 0.09        # DEFAULT: and how far it stands proud of each face, share of the same spacing
 RAY_TAPER = 0.6     # DEFAULT: a ray thins by this share from its root to its tip (the segments narrow toward the margin)
-RAY_TIP = 0.015     # DEFAULT: a soft ray's tip runs on past the membrane by this share of its length: the margin is led by the rays
+RAY_TIP = 0.008     # DEFAULT: a soft ray's tip runs on past the membrane by this share of its length: the margin is led by the rays
 RAY_BRANCH = 0.55   # DEFAULT: a soft ray forks this share of the way along it (lepidotrichia branch dichotomously toward the margin)
 RAY_FORK = 0.22     # DEFAULT: its two branches part to this share of the spacing between rays at the margin
 RAY_BRANCH_THIN = 0.7   # DEFAULT: a branch is this thick against the stem
