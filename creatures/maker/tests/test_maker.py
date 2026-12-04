@@ -1056,6 +1056,36 @@ def test_silvery_mirror_lightness_from_flash_photo(tmp_path):
     assert (d > 10).mean() > 0.2 and (d < -2).mean() < 0.01 and (np.abs(d) < 2).mean() > 0.05, ((d > 10).mean(), (d < -2).mean(), (np.abs(d) < 2).mean())
 
 
+def test_fins_have_ray_tubes_and_a_see_through_membrane(tmp_path):
+    """every fin's rays are their own geometry (one tube per record ray, cage.json fins.<k>.R), and the membrane between them lets
+    light through (fin atlas alpha under 1 between rays, 1 on them): opaque cards with painted ridges scored fins 43 (rescore 4 Dec)."""
+    from PIL import Image
+    from creature_maker import fins as fm
+    out = str(tmp_path / 'beryx'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    C = json.load(open(os.path.join(out, 'cage.json')))
+    for k, f in C['fins'].items():
+        assert f['R'] and len(f['R']['F']) > 0 and len(f['R']['V']) == len(f['R']['T']) == len(f['R']['UV']), k
+    A = np.asarray(Image.open(os.path.join(out, 'fin_base.png'))).astype(float)[..., 3] / 255.0
+    on = A > 0.02
+    assert (A[on] < 0.9).mean() > 0.3 and (A[on] > 0.97).mean() > 0.05
+
+
+def test_near_touching_median_fins_join_with_a_notch():
+    """two traced median fins on one edge nearer than MEDIAN_JOIN share a ray in the gap's middle (one membrane, no box-shaped gap
+    between two standing end rays: grouper dorsal, rescore 4 Dec); fins further apart stay two fins."""
+    from creature_maker import fins as fm
+    class Fm:
+        XEND = 1.0
+        TOP = staticmethod(lambda x: 0.1 + 0 * np.asarray(x, float)); BOT = staticmethod(lambda x: -0.1 + 0 * np.asarray(x, float))
+    a = dict(name='d1', top=True, base=[0.3, 0.5], edge=[[0.3, 0.12], [0.4, 0.15], [0.5, 0.12]])
+    b = dict(name='d2', top=True, base=[0.51, 0.8], edge=[[0.51, 0.13], [0.6, 0.14], [0.8, 0.1]])
+    j = fm.join_median([a, b], Fm())
+    assert j[0]['base'][1] == j[1]['base'][0] == 0.505 and j[0]['edge'][-1] == j[1]['edge'][0]
+    assert abs(j[0]['edge'][-1][1] - (0.1 + fm.MEDIAN_NOTCH * 0.02)) < 1e-9 and a['base'] == [0.3, 0.5]
+    far = dict(b, base=[0.6, 0.8], edge=[[0.6, 0.13], [0.8, 0.1]])
+    assert fm.join_median([a, far], Fm())[0]['base'] == [0.3, 0.5]
+
+
 def test_budget_neutral_marks_keep_the_regions_value():
     """r11b budget: marks clumped at the squint scale do not change a region's mean luminance; gaps keep their hue."""
     import numpy as np
