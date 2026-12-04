@@ -68,6 +68,16 @@ class CritSpring1D:
 		var r := Crit.step(x, v, target, vgoal, halflife, dt)
 		x = r.x; v = r.y
 		return x
+	## (motion hybrid lever 3) follow a goal moving at vgoal without lag (CritSpring3D.track, one axis)
+	func track(target: float, vgoal: float, halflife: float, dt: float) -> float:
+		var y := 4.0 * 0.6931471805599453 / maxf(1e-4, halflife)
+		var e := exp(-y * dt)
+		var j0: float = x - (target - vgoal * dt)
+		var ev: float = v - vgoal
+		var j1 := ev + j0 * y
+		x = target + e * (j0 + j1 * dt)
+		v = vgoal + e * (ev - j1 * y * dt)
+		return x
 
 class CritSpring3D:
 	var x := Vector3.ZERO

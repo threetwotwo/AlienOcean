@@ -94,6 +94,20 @@ var spine_twist_spring = BM.CritSpring1D.new()
 var head_yaw_spring = BM.CritSpring1D.new()
 var com_shift_lat_spring = BM.CritSpring1D.new()
 var arm_swing_spring_l = BM.CritSpring3D.new()
+## (motion hybrid lever 3) key poses of real people. ROOT of the pelvis list half a cycle off (her swing-side hip rose:
+## a hip hike; people's drops, held by the stance hip) and the chest twist a third of a cycle late and twice too big
+## (tools/mocap/harmonics.py vs CMU): list, pelvis yaw and chest yaw were each a hand-tuned gain on a FOOT signal
+## (stance sign x swing bell, stride_diff) that a spring then chased. They are now people's own curves over the gait
+## cycle (gait_key_poses.gd, first harmonics, blended walk to run by the run blend), read at an observer phase that
+## the feet's contacts keep in step (Overgrowth's way: poses keyed to the gait cycle), followed by the same springs
+## with the curve's velocity fed forward so they arrive on time.
+const GKP := preload("res://core/m04_body/gait_key_poses.gd")
+var gait_p := 0.0         # observer phase: share of the LEFT cycle since left foot contact
+var gait_T := 1.1         # s, one cycle (left contact to left contact), measured
+var gait_corr := 0.0      # phase error still to take up (spread over ~0.15 s, so the poses never jump)
+var gait_clock := 0.0
+var gait_last := {"L": -1.0, "R": -1.0}
+var gait_w := 0.0         # how much the key poses own the pose: walking or running in step, eased
 var arm_swing_spring_r = BM.CritSpring3D.new()
 ## (motion hybrid lever 1) ROOT of "arms nearly still and a third of a cycle late" (mocap compare, tools/mocap): the arm
 ## swing target follows the legs (stride_diff), but the critically damped spring (half-life 0.20 s) was asked
@@ -117,6 +131,7 @@ var rocker_level := 1.0        # level walking ground under and around her (the 
                                # on level walks; stairs, steps and kerbs keep the flat foot they were tuned with
 func rocker_w() -> float:
 	return rocker_gain * rocker_level
+const WALK_LAND_AHEAD := 0.37  # share of the stance's travel the foot lands ahead of the hip (CMU walks: 0.17-0.28 leg ahead at contact, 0.29-0.42 behind at toe-off, share 0.34-0.40)
 const WALK_PRESWING_S := 0.12   # s: people's double support while walking (CMU: 0.21-0.29 of a ~1.1 s cycle, two of them)
 const WALK_HEEL_STRIKE := 0.42  # rad: toe up at heel contact, level walking (CMU walks: 24-26 deg above flat)
 const WALK_SWING_FR := 1.62    # walking swing time in units of sqrt(leg / g) (CMU walks, tools/mocap gait bands)
@@ -160,6 +175,35 @@ static func trajectory(pos: Vector2, v: Vector2, dv: Vector2, halflife := 0.14, 
 		out.append({"t": t, "pos": p, "vel": vt})
 	return out
 
+## (motion hybrid lever 3) a foot met the ground: left contact is phase 0, right contact phase 1/2. The cycle time is
+## measured contact to contact of the same foot; the phase error is taken up over the next ~0.15 s, not at once
+func _gait_contact(key: String) -> void:
+	var last: float = gait_last[key]
+	if last >= 0.0:
+		var T := gait_clock - last
+		if T > 0.35 and T < 2.5: gait_T = lerpf(gait_T, T, 0.5)
+	gait_last[key] = gait_clock
+	var mark := 0.0 if key == "L" else 0.5
+	gait_corr = wrapf(mark - gait_p, -0.5, 0.5)
+
+func _gait_tick(sdt: float) -> void:
+	gait_clock += sdt
+	var dc := gait_corr * (1.0 - exp(-sdt / 0.05))
+	gait_corr -= dc
+	gait_p = fposmod(gait_p + sdt / gait_T + dc, 1.0)
+
+## (motion hybrid lever 3) people's key-pose curve for a channel at phase p, blended walk -> run by the run blend:
+## Vector2(value, d value / d p), degrees
+static func gait_key(ch: String, p: float, rb: float) -> Vector2:
+	var a: Array = GKP.KEYS.walk[ch]
+	var b: Array = GKP.KEYS.run[ch]
+	var c: Array = []
+	for i in 5: c.append(lerpf(a[i], b[i], rb))
+	var w := TAU * p
+	var v: float = c[0] + c[1] * cos(w) + c[2] * sin(w) + c[3] * cos(2.0 * w) + c[4] * sin(2.0 * w)
+	var dv: float = TAU * (-c[1] * sin(w) + c[2] * cos(w)) + 2.0 * TAU * (-c[3] * sin(2.0 * w) + c[4] * cos(2.0 * w))
+	return Vector2(v, dv)
+
 func reset(lp: Vector3, yaw: float, vessel_id = null) -> void:
 	forced = {"L": 0.0, "R": 0.0}
 	var rx := cos(yaw); var rz := -sin(yaw)
@@ -178,6 +222,7 @@ func reset(lp: Vector3, yaw: float, vessel_id = null) -> void:
 	spine_lean_fwd_spring.reset(); spine_lean_lat_spring.reset(); spine_twist_spring.reset()
 	head_yaw_spring.reset(yaw); com_shift_lat_spring.reset()
 	arm_swing_spring_l.reset(); arm_swing_spring_r.reset()
+	gait_p = 0.0; gait_corr = 0.0; gait_w = 0.0; gait_last = {"L": -1.0, "R": -1.0}
 	_arm_tgt_prev = [null, null]
 	support_cooldown = 0.0; stumble_energy = 0.0
 	jump.wasAirborne = false; jump.airTime = 0.0; jump.landRecovery = 0.0; jump.landImpact = 0.0
@@ -294,9 +339,11 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var evz := lerpf(vz, dvz, 0.35)
 		var ppx := lp.x + evx * rem
 		var ppz := lp.z + evz * rem
-		# (motion hybrid lever 2) level walking: the foot lands half a stance of travel ahead (the neutral point), the
-		# stance being the swing plus two double supports, so it leaves as far behind as it landed ahead
-		var ahead_t: float = lerpf(planned * 0.51, (planned + 2.0 * WALK_PRESWING_S) * 0.5, walk_lvl)
+		# (motion hybrid lever 2) level walking: the foot lands a share WALK_LAND_AHEAD of a stance's travel ahead, the
+		# stance being the swing plus two double supports. (lever 3) ROOT of her thigh never passing behind vertical (min
+		# 0 deg, people -12) and the knee and heel rising a fifth of a cycle early: the foot landed at the neutral point
+		# (half ahead, 0.38 leg), and people land closer and leave it farther behind
+		var ahead_t: float = lerpf(planned * 0.51, (planned + 2.0 * WALK_PRESWING_S) * WALK_LAND_AHEAD, walk_lvl)
 		var lx := evx * ahead_t + rgt_x * (-ship_roll * 0.06) + fwd_x * (ship_pitch * 0.04)
 		var lz := evz * ahead_t + rgt_z * (-ship_roll * 0.06) + fwd_z * (ship_pitch * 0.04)
 		var ll := Vector2(lx, lz).length()
@@ -456,6 +503,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			f.down_t = 0.0
 			last_stepped = key
 			step_count += 1
+			_gait_contact(key)
 			support_cooldown = lerpf(config.doubleSupportGap, 0.0, clampf(rb * 1.4, 0.0, 1.0))
 			var land_vel := -lerpf(0.10, 0.36, rb) * clampf(speed / 1.2, 0.25, 1.05) * (1.0 - crouch * 0.45)
 			com_vel_y = minf(com_vel_y, land_vel)
@@ -793,6 +841,14 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				trigger.call("R", false)
 
 	var move_w := clampf(speed / 0.45, 0.0, 1.0)
+	# (motion hybrid lever 3) the observer phase, and how far the key poses own the pose: on the ground, moving, with a
+	# contact within the last cycle and a half (standing, jumping or shuffling the old pose returns)
+	_gait_tick(sdt)
+	var recent: float = gait_clock - maxf(gait_last.L, gait_last.R)
+	var gw_goal := 0.0
+	if target_filter != null and not is_air and gait_last.L >= 0.0 and gait_last.R >= 0.0 and recent < 0.75 * gait_T + 0.25:
+		gw_goal = smoothstep(0.25, 0.60, speed)
+	gait_w = move_toward(gait_w, gw_goal, 3.0 * sdt)
 	var either: bool = feet.L.stepping or feet.R.stepping
 	var grounded_feet := (0 if feet.L.stepping else 1) + (0 if feet.R.stepping else 1)
 	var leg_total := 0.680
@@ -930,7 +986,10 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	var pelvis_off: Vector3 = pelvis_offset_spring.step(Vector3(com_lat, com_y, 0.0), 0.055 if is_air else lerpf(0.095, 0.028, rc * (1.0 - clampf(j.landRecovery, 0.0, 1.0))), sdt)
 	var air_proll := clampf(j.leadSide * (0.048 * air_apex + 0.025 * air_launch) + j.varTwist * 0.018 * air_apex, -0.09, 0.09) if is_air else 0.0
 	var list_goal := air_proll if is_air else (-stance * lerpf(0.040, 0.052, rb) * move_w * swing_bell)
-	var pelvis_roll: float = pelvis_roll_spring.step(list_goal, 0.14 if is_air else 0.19, sdt)
+	var kp_rate := gait_w / gait_T
+	var kp_list := gait_key("list", gait_p, rb)
+	list_goal = lerpf(list_goal, deg_to_rad(kp_list.x), gait_w)     # (lever 3) right hip up +, as pelvisRoll
+	var pelvis_roll: float = pelvis_roll_spring.track(list_goal, deg_to_rad(kp_list.y) * kp_rate, 0.14 if is_air else 0.19, sdt)
 
 	var land_rec: float = j.landRecovery
 	var land_env := sin(clampf(land_rec, 0.0, 1.0) * PI * 0.75)
@@ -964,10 +1023,15 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	# (critique: the run's shoulder counter-rotation didn't read) the chest turns further against the hips when running
 	if target_filter != null:     # (the non-Thalassa rig sets it)
 		tgt_twist = clampf(-stride_diff * lerpf(0.26, 0.46, rb) + air_twist + yaw_rate * 0.038, -0.30, 0.30)
-	var pelvis_yaw: float = pelvis_yaw_spring.step(tgt_pyaw, 0.14 if is_air else 0.19, sdt)
+	# (lever 3) people's pelvis and chest yaw: right hip / shoulder back + is a turn to her right (yaw -)
+	var kp_pyaw := gait_key("pyaw", gait_p, rb)
+	var kp_cyaw := gait_key("cyaw", gait_p, rb)
+	tgt_pyaw = lerpf(tgt_pyaw, -deg_to_rad(kp_pyaw.x), gait_w)
+	tgt_twist = lerpf(tgt_twist, -deg_to_rad(kp_cyaw.x) + yaw_rate * 0.038, gait_w)
+	var pelvis_yaw: float = pelvis_yaw_spring.track(tgt_pyaw, -deg_to_rad(kp_pyaw.y) * kp_rate, 0.14 if is_air else 0.19, sdt)
 	var spine_lean_fwd: float = spine_lean_fwd_spring.step(tgt_lean_fwd, 0.13 if is_air else 0.20, sdt)
 	var spine_lean_lat: float = spine_lean_lat_spring.step(tgt_lean_lat, 0.15 if is_air else 0.20, sdt)
-	var spine_twist: float = spine_twist_spring.step(tgt_twist, 0.14 if is_air else 0.19, sdt)
+	var spine_twist: float = spine_twist_spring.track(tgt_twist, -deg_to_rad(kp_cyaw.y) * kp_rate, 0.14 if is_air else 0.19, sdt)
 
 	var swing_mag := lerpf(0.29 * (0.16 + 0.84 * move_w), 0.48, rb)
 	var arm_fwd_l := clampf(-stride_diff * swing_mag - a_fwd * 0.003, -0.23, 0.27)
@@ -1066,6 +1130,9 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		"pelvisOffset": pelvis_off, "pelvisYaw": pelvis_yaw, "pelvisRoll": pelvis_roll,
 		"spineLeanFwd": spine_lean_fwd, "spineLeanLat": spine_lean_lat, "spineTwist": spine_twist,
 		"armSwingL": arm_swing_l, "armSwingR": arm_swing_r,
+		"gaitKey": {"w": gait_w, "p": gait_p,
+			"elbow": Vector2(deg_to_rad(gait_key("elbowL", gait_p, rb).x), deg_to_rad(gait_key("elbowL", fposmod(gait_p + 0.5, 1.0), rb).x)),
+			"shoulder": Vector2(deg_to_rad(gait_key("shoulderL", gait_p, rb).x), deg_to_rad(gait_key("shoulderL", fposmod(gait_p + 0.5, 1.0), rb).x))},     # (motion hybrid lever 3)
 		"armDrive": {"diff": stride_diff, "mag": swing_mag, "gas": gas, "fwd": Vector3(fwd_x, 0.0, fwd_z), "gw": smoothstep(0.15, 0.45, speed)},     # (motion hybrid lever 1)
 		"comY": com_y, "comVelY": com_vel_y,
 		"stepCount": step_count, "stumbleEnergy": stumble_energy,

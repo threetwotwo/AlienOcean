@@ -189,10 +189,10 @@ const POS_WALK_ELBOW := Vector2(10.0, 50.0)
 const POS_WALK_ELBOW_FRONT := 22.0
 const POS_RUN_ELBOW := 70.0
 const POS_WALK_ELBOW_TOP := 60.0   # J36: the most a walking elbow may close (a whipped forearm, "noodles", goes past)
-const POS_RUN_ELBOW_TOP := 100.0   # J36: running
+const POS_RUN_ELBOW_TOP := 130.0   # J36: running (motion hybrid lever 3: people hold ~109 deg, cycle peaks 113-129 in CMU runs; was 100 for the old 0.75-1.50 rad bend)
 const POS_RUN_FA_SWING := 30.0     # J36: running, the forearm's fore-aft swing (deg, max - min): springs starved of time lag it to ~16
 const POS_RUN_HAND_HIP := 2.0
-const POS_RUN_HAND_CHEST := -5.0
+const POS_RUN_HAND_CHEST := 0.0     # J35: (motion hybrid lever 3) people's running hands reach the chest's height at their highest (CMU runs: wrist max -0.016..+0.008 leg from Spine1), not above; was -5 cm for the old arm
 # J20 swim wave (see the header)
 const WAVE_LAG_MIN := 0.05        # rad: each joint down the chain lags the one before by at least this
 const WAVE_LAG_TOTAL := Vector2(1.5, 6.0)   # rad, chest to toe
@@ -1855,7 +1855,7 @@ func _posture_end() -> String:
 ## J42 blinks   each blink (lid closure > 0.02) lasts HD_BLINK_DUR; blinks start HD_BLINK_GAP apart (refractory .. the
 ##              longest spontaneous interval); the upper lid stays concentric with its eye and between the closed edge
 ##              and its open limit, never under HD_LID_OPEN_MIN while the eye is open, at the closed edge when shut;
-##              "blink_rate" cases: blinks come faster in the exertion window than at rest; "shift_blinks": at least
+##              "blink_rate" cases: blinks come faster in the exertion window than at rest (the drawn intervals' scale); "shift_blinks": at least
 ##              that many blinks with gaze shifts
 ## J43 jaw      between 0 and JAW_MAX, turning at most HD_JAW_RATE; closed (< 0.01 rad) after 1 s with the head under
 ##              water; "jaw" windows: closed / open (>= HD_JAW_OPEN)
@@ -1998,7 +1998,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		var bl: Array = h.blinks
 		if bl.size() > 0 and t - float(bl[bl.size() - 1][0]) < HD_BLINK_GAP.x: _fail("J42 blink", "blink %.2f s after the last" % (t - float(bl[bl.size() - 1][0])))
 		if rig.head_dbg.get("blink_kind", "") == "shift": h.shift_blinks += 1
-		bl.append([t, 0.0])
+		bl.append([t, 0.0, float(rig.head_dbg.get("blink_scale", 1.0))])
 	elif h.b_on >= 0.0 and clo2 > 0.02: h.b_dt = maxf(h.b_dt, dt)
 	elif clo2 <= 0.02 and h.b_on >= 0.0:
 		var dur: float = t - h.b_on
@@ -2061,8 +2061,16 @@ func _head_end() -> String:
 				if b[0] >= w[0] and b[0] < w[1]: nb += 1
 			return nb / (w[1] - w[0]) * 60.0
 		var rr: float = rate.call(br_.rest); var re: float = rate.call(br_.exert)
-		txt += ", blinks/min rest %.1f exertion %.1f" % [rr, re]
-		if re <= rr: _fail("J42 blink", "no faster blinking after effort (%.1f vs %.1f /min)" % [re, rr])
+		# (motion hybrid lever 3) judged on the intervals the rig draws (the mean scale exertion put on them), not on the
+		# count: 3 random blinks against 3 passed or failed with the breath's timing alone
+		var scl := func(w: Array) -> float:
+			var sm := 0.0; var nb := 0
+			for b in h.blinks:
+				if b[0] >= w[0] and b[0] < w[1]: sm += float(b[2]); nb += 1
+			return sm / nb if nb > 0 else 1.0
+		var sr: float = scl.call(br_.rest); var se: float = scl.call(br_.exert)
+		txt += ", blinks/min rest %.1f exertion %.1f (interval scale %.2f / %.2f)" % [rr, re, sr, se]
+		if se >= sr - 0.05: _fail("J42 blink", "no faster blinking after effort (interval scale %.2f vs %.2f at rest; %.1f vs %.1f /min)" % [se, sr, re, rr])
 	var jws: Dictionary = spec.get("jaw", {})
 	if jws.has("closed"):
 		txt += ", jaw closed-window max %.3f" % h.jaw_win.get("closed", 0.0)
