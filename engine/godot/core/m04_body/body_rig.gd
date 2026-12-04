@@ -64,6 +64,10 @@ const SWIM_FOLD_W_WALL := 13.0   # rad/s: the fold away from a rock face (the sa
 const SWIM_KNEE_CLEAR := 0.07    # and the knee joint centre (the knee cap's radius plus a little)
 const SWIM_FOLD_W_IN := 40.0    # swimming leg fold spring, rad/s: folding away from the sand
 const SWIM_FOLD_W_OUT := 7.0    # and unfolding again
+## rad: how far the pelvis turns from a planted foot's heading, towards it (the hip's internal rotation, 0.20) and away
+## (external, 0.48), each with the 0.08 rad the ankle takes: the pelvis hold (pelv_yaw_off) and the placer's landing plan
+const PELV_YAW_INT := 0.20 + 0.08
+const PELV_YAW_EXT := 0.48 + 0.08
 const FOOT_R := 0.035       # foot half-width used for wall clearance
 ## The sole plate's heel, ball-centre and toe ends plus its four corners in the foot frame (the mannequin's sole box:
 ## centre (0, 0.058, -0.046), 0.056 x 0.168), 4 mm above its underside: what the toe lift keeps out of the ground.
@@ -2792,25 +2796,39 @@ func _hip_serves(spot: Vector3, hip_td, stance, floor_here: float, get_floor) ->
 	return minf(g1, gs) + rise + sqrt(maxf(0.0, reach * reach - d * d)) >= maxf(g1, gs) + _leg_fold()
 
 ## a footprint across a step edge moves onto the nearer tread; null when there is no ground
+## ROOT (stress B37, turning round at the top of the stairs): the footprint is as wide as the sole. The edge was looked
+## for along the foot's centre line only, and the foot moved along its own axis until that line was clear: a foot at
+## an angle to the edge (she is turning) still had a heel or toe corner across it, the foothold check (_foot_fits,
+## which tests the corners) refused it, and so it refused every spot along the track, each moved to the same line by
+## this rule. With no foothold the foot stepped on the spot while her hip went on (B37 at 60 Hz, start + 0.63 m: 24
+## candidates, none fit, the right foot 22 cm behind its hip at touch-down). The edge is looked for along the sole's
+## two sides as well, and the foot moves until all three lines are clear
 func _tread_snap(spot: Vector3, ff: Vector3, get_floor, get_normal):
-	var heel_p := spot - ff * 0.03
-	var toe_p := spot + ff * 0.15
-	var gh: float = get_floor.call(heel_p.x, heel_p.z)
-	var gt: float = get_floor.call(toe_p.x, toe_p.z)
-	if not (is_finite(gh) and is_finite(gt)): return null
-	# what the heel's slope predicts at the toe; a step is a jump beyond that (a 15-30 deg ramp is not)
-	var nh: Vector3 = get_normal.call(heel_p.x, heel_p.z) if get_normal != null else Vector3.UP
-	var slope_k := -(nh.x * ff.x + nh.z * ff.z) / maxf(0.3, nh.y)
-	if absf(gt - (gh + slope_k * 0.18)) <= 0.03: return spot
-	var a := 0.0
-	var b := 0.18
-	for _k in 6:     # find the edge along the foot
-		var m := (a + b) * 0.5
-		var pm := heel_p + ff * m
-		if absf(get_floor.call(pm.x, pm.z) - (gh + slope_k * m)) < 0.02: a = m
-		else: b = m
-	var fwd_shift := b + 0.02           # heel just past the edge
-	var back_shift := 0.18 - a + 0.02   # toe just short of it
+	var fr := Vector3(-ff.z, 0, ff.x)
+	var fwd_shift := 0.0
+	var back_shift := 0.0
+	for w in [0.0, FOOT_R, -FOOT_R]:
+		var heel_p: Vector3 = spot - ff * 0.03 + fr * w
+		var toe_p: Vector3 = spot + ff * 0.15 + fr * w
+		var gh: float = get_floor.call(heel_p.x, heel_p.z)
+		var gt: float = get_floor.call(toe_p.x, toe_p.z)
+		if not (is_finite(gh) and is_finite(gt)):
+			if w == 0.0: return null
+			continue
+		# what the heel's slope predicts at the toe; a step is a jump beyond that (a 15-30 deg ramp is not)
+		var nh: Vector3 = get_normal.call(heel_p.x, heel_p.z) if get_normal != null else Vector3.UP
+		var slope_k := -(nh.x * ff.x + nh.z * ff.z) / maxf(0.3, nh.y)
+		if absf(gt - (gh + slope_k * 0.18)) <= 0.03: continue
+		var a := 0.0
+		var b := 0.18
+		for _k in 6:     # find the edge along the foot
+			var m := (a + b) * 0.5
+			var pm := heel_p + ff * m
+			if absf(get_floor.call(pm.x, pm.z) - (gh + slope_k * m)) < 0.02: a = m
+			else: b = m
+		fwd_shift = maxf(fwd_shift, b + 0.02)           # heel just past the edge
+		back_shift = maxf(back_shift, 0.18 - a + 0.02)   # toe just short of it
+	if fwd_shift == 0.0: return spot
 	return spot + ff * fwd_shift if fwd_shift <= back_shift else spot - ff * back_shift
 
 ## the whole footprint (heel, toe, both edges) stands on one walkable plane within a step of the take-off ground, and
@@ -2933,6 +2951,8 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			on_footstep.call(e2)
 	# FIX (stress J7): landing spots stay inside the leg's sideways reach (the clamp below is -0.048..0.22 from the hip)
 	world_foot_placer.lat_reach = null if thalassa_exact else Vector3(hip_half_w, 0.03, 0.19)
+	# (the pelvis hold's range below, pelv_yaw_off: the hip's rotation over a planted foot and the 0.08 rad it leaves the ankle)
+	world_foot_placer.yaw_reach = null if thalassa_exact else Vector2(PELV_YAW_INT, PELV_YAW_EXT)
 	world_foot_placer.settle_idle = _posture_on()     # (posture) standing still the feet come home
 	world_foot_placer.target_filter = null
 	if thalassa_exact:
@@ -3010,8 +3030,8 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				var fo: Dictionary = loco.footR if sd < 0.0 else loco.footL
 				if fq.stepping or not fo.stepping: continue     # with both feet down the foot steps (rotation request)
 				var d := BM.wrap_pi(pelv_yaw - fq.yaw)     # pelvis yaw from the foot; trn = side * d
-				var r_lo := (-0.48 - 0.08) if sd < 0.0 else (-0.20 - 0.08)
-				var r_hi := (0.20 + 0.08) if sd < 0.0 else (0.48 + 0.08)
+				var r_lo := -PELV_YAW_EXT if sd < 0.0 else -PELV_YAW_INT
+				var r_hi := PELV_YAW_INT if sd < 0.0 else PELV_YAW_EXT
 				lo = maxf(lo, r_lo - d); hi = minf(hi, r_hi - d)
 			var want := off
 			if lo <= hi: want = clampf(off, lo, hi)
@@ -3263,10 +3283,15 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var trn := -side * rel_yaw
 			if trn > 0.48 * 0.8 or trn < -0.20 * 0.8:
 				var fk3 := "L" if side < 0 else "R"
-				# past the full range the leg twists the planted foot on the ground: that can't wait for the other foot
-				# (above the placer's walking wait threshold, 0.08), as a reach request can
-				var past: bool = (trn > 0.48 or trn < -0.20) and absf(s.shore_yaw_rate) > 1.5     # a fast turn
-				world_foot_placer.forced[fk3] = maxf(world_foot_placer.forced[fk3], 0.09 if past else 0.026)
+				# ROOT (stress B37/B35 and the seats, once the yaw rate was measured, swimmer_locomotion prev_yaw_step): the
+				# request waits for the other foot, as a reach request does. In a fast turn (> 1.5 rad/s) a foot past the
+				# full range used to ask above the placer's walking wait threshold, to go at once. That rule never ran (the
+				# rate read ~0), and it is not this foot's to ask: with the other foot in the air the pelvis is held inside
+				# this foot's range (pelv_yaw_off above, which leaves 0.08 rad to the ankle, so "past the range" is where a
+				# fast turn always holds it), and walking has no flight. Run, it lifted each foot the tick after it landed,
+				# the other a fifth into its swing: both feet in the air for the whole turn at the top of the stairs and
+				# the pelvis fell 27 cm (B37 at 60 Hz: hip 0.45 m over the tread from t = 5.5 to 5.9)
+				world_foot_placer.forced[fk3] = maxf(world_foot_placer.forced[fk3], 0.026)
 		var fwf := Vector3(-sin(fst.yaw), 0, -cos(fst.yaw))
 		var spj := fwf - fn * fwf.dot(fn)
 		var sfw := BM.nrm(spj) if spj.length() > 1e-4 else fwf
@@ -3341,7 +3366,6 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			"groundBlend": jmp.groundFootBlend, "groundFwd": boot_fwd, "groundUp": fn}
 		var foot_k := "L" if side < 0 else "R"
 		var swing_adj := Vector3.ZERO     # (SWING PLAN) the sole lift below, for the reach report
-		var dbg_shift := Vector3.ZERO
 		var solved := BM.leg(hip, ft, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
 		if not thalassa_exact:
 			var fk5 := "L" if side < 0 else "R"
@@ -3464,7 +3488,6 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				shift = Vector3.ZERO
 				solved = BM.leg(hip, ft, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
 			ft += shift
-			dbg_shift = shift
 			var same_ground := true
 			if get_floor != null:
 				var g_a: float = get_floor.call(fst.pos.x, fst.pos.z)
@@ -3611,9 +3634,6 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var drawn_ok: bool = fst.stepping and not s.shore_is_airborne
 			world_foot_placer.swing_gap[foot_k] = maxf(0.0, solved.ik.eff.y - (ft.y + swing_adj.y)) if drawn_ok else 0.0
 			if not fst.stepping and not s.shore_is_airborne: knee_lead0[foot_k] = _knee_lead((solved.ik.eff - hip).length(), thigh_len, shin_len)
-		if OS.has_environment("SWDBG") and absf(total_time - float(OS.get_environment("SWDBG"))) < 0.6:
-			var pfd: Variant = world_foot_placer.feet[foot_k]
-			print("SW %.3f %s st=%d t=%.2f w=%.2f cur.y=%.3f g0=%.3f g1=%.3f hull=%.3f yoff=%.3f ft.y=%.3f eff.y=%.3f gnd=%.3f hip.y=%.3f fh=%.3f air=%d yld=%.3f d_to=%.3f sdg=%.3f eff=(%.3f,%.3f) ftxz=(%.3f,%.3f) cur=(%.3f,%.3f) hipz=%.3f to=(%.3f,%.3f) dur=%.2f frc=%.3f ttl=%.2f knee=(%.3f,%.3f) tolf=(%.3f,%.3f) ftlf=(%.3f,%.3f) yaw=%.2f fyaw=%.2f shift=(%.3f,%.3f,%.3f) adj=(%.3f,%.3f,%.3f)" % [total_time, foot_k, int(fst.stepping), fst.t, pfd.wait, fst.pos.y, pfd.g0, pfd.g1, pfd.hull, pfd.y_off, ft.y, solved.ik.eff.y, get_floor.call(solved.ik.eff.x, solved.ik.eff.z), hip.y, floor_here, int(s.shore_is_airborne), pelvis_yield, Vector2(solved.ik.eff.x - fst.to.x, solved.ik.eff.z - fst.to.z).length(), support_dg, solved.ik.eff.x, solved.ik.eff.z, ft.x, ft.z, fst.pos.x, fst.pos.z, hip.z, fst.to.x, fst.to.z, pfd.dur, world_foot_placer.forced[foot_k], minf(9.99, world_foot_placer.ttl[foot_k]), solved.ik.mid.y, solved.ik.mid.z, (fst.to - hip).dot(pelv_right_base) * side, (fst.to - hip).dot(pelv_fwd), (ft - hip).dot(pelv_right_base) * side, (ft - hip).dot(pelv_fwd), pelv_yaw, fst.yaw, dbg_shift.x, dbg_shift.y, dbg_shift.z, swing_adj.x, swing_adj.y, swing_adj.z])
 		last_ank[foot_k] = solved.ik.eff.y
 		last_stepping[foot_k] = fst.stepping
 		return {"ik": solved.ik, "finMat": solved.finMat, "finDir": solved.finDir}
