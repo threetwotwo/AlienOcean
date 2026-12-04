@@ -1267,6 +1267,11 @@ def planted(C0, V0, VN0, form, rec):
     gaps_ = [p for p in C0.get('plate_rows') or [] if p.get('gap')]
     if gaps_:
         V = V0.copy(); g_ = gaps_[0]['gap']; V[g_] += 0.004 * VN0[g_]; PL["PL1 (the gap under a plate's edge filled)"] = not plate_rows_check(C0, V, form)['PL1_pass']
+    orb_ = next((p for p in gaps_ if p['name'] == 'orbit ring'), None)
+    if orb_:    # the orbit ring's gap sunk into the socket's wall, half-way down the lining and just inside it (cage.finish.SINK_SHARE, eye.py: down the socket's axis)
+        R_ = next(r for r in C0['openings']['eye_rings'] if r[3] == orb_['margin']); mid_ = 0.5 * (V0[R_[-2]] + V0[R_[-1]])
+        V = V0.copy(); V[orb_['gap']] = mid_.mean(0) + 0.9 * (mid_ - mid_.mean(0))
+        PL["GP0 (an orbit ring's gap sunk through the orbit's lining)"] = self_intersections(V, T_)[0] > base
     lr = lip_rows_check(C0, V0, form); PL['LP1 planted baseline passes'] = lr['LP1_pass']; PL['MO2 planted baseline passes'] = lr['MO2_pass']
     MR_ = C0['openings'].get('mouth_rows') or []
     if lr['LP1_lip_rows']:

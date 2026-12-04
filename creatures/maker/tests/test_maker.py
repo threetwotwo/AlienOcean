@@ -1052,6 +1052,60 @@ def test_preopercle_limb_is_carried_by_a_bent_ring(tmp_path, monkeypatch):
     assert B.plates.preop is None and not any(r['name'] == 'preopercle' for r in C['plate_rows']) and plate_rows_check(C, V, form)['PL1_pass']
 
 
+def test_a_gap_keeps_clear_of_what_lies_under_it(tmp_path):
+    """a row sunk under the skin (a plate's gap, a nostril's floor) goes at most half-way to the first surface under it, a row
+    left with no gap worth the name is not laid, and an orbit ring's gap is sunk down its socket's own axis (sunk along the
+    skin's normal it went through the orbit's lining beside a high-set eye: sand diver, 94 crossing faces). A gap row moves with
+    its margin when the gill cover flares. Planted: a lining 0.1 % SL under a gap; an orbit ring whose gap has no room."""
+    from types import SimpleNamespace as NS
+    from creature_maker.cage import finish, plates
+    from creature_maker import pose
+    V = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0], [0, 0, -0.001], [1, 0, -0.001], [1, 1, -0.001], [0, 1, -0.001], [0.5, 0.5, 0.0]], float)
+    faces = [[0, 1, 8], [1, 2, 8], [2, 3, 8], [3, 0, 8], [4, 5, 6, 7]]; down = np.array([0.0, 0.0, -1.0])
+    assert np.allclose(finish.room_under(V, {8: down}, faces, [8]), [0.001]) and np.isinf(finish.room_under(V, {8: -down}, faces, [8])[0])
+    assert finish.SINK_SHARE * 0.001 < plates.GAP_MIN                                   # that lining leaves no room for a gap
+    row = lambda bevel: dict(name='orbit ring', side=1, bevel=bevel, margin=[0, 1, 2, 3], gap=[8, 8, 8, 8])
+    for bevel, left in (([4, 5, 6, 7], 1), (None, 0)):
+        B = NS(plates=NS(rows=[row(bevel)]), sink={8: finish.SINK_SHARE * 0.001}, sharp=[(0, 1), (1, 2), (0, 8), (8, 8), (4, 5)])
+        plates.settle(B, dict(B.sink)); assert len(B.plates.rows) == left and not B.sink and (8, 8) not in B.sharp and (4, 5) in B.sharp
+        assert ((0, 1) in B.sharp) == bool(left) and (not left or B.plates.rows[0]['gap'] is None)       # with a bevel the margin stays a line
+    B = NS(plates=NS(rows=[row(None)]), sink={8: plates.GAP_D}, sharp=[(0, 1)]); plates.settle(B, dict(B.sink)); assert len(B.plates.rows) == 1 and B.sink
+    C, V, rec, form, B = _plain(tmp_path); rings = [r for r in C['plate_rows'] if r['name'] == 'orbit ring']; assert len(rings) == 2
+    for r in rings:
+        ax = np.asarray(form.eye_axis(r['side']), float)
+        for v in r['gap']: assert np.allclose(B.sink_dir[v], -ax) and 0 < B.sink[v] <= plates.GAP_D
+    assert not any(v in B.sink_dir for r in C['plate_rows'] if r['name'] != 'orbit ring' for v in (r.get('gap') or []))
+    w = pose.cover_weights(C, V, rec)
+    for r in C['plate_rows']:
+        if r.get('gap') and len(r['gap']) == len(r['margin']): assert np.allclose(w[r['gap']], w[r['margin']])
+
+
+def test_tail_wedge_and_cover_step_fit_the_fish(tmp_path):
+    """two measures given in SL are held to the fish's own width: the tail root's wedge is no steeper than TAIL_SLOPE (a stalk
+    9 % SL wide each side, closed over 3.4 % SL, was a chisel with a 72 deg shoulder: pufferfish, 20 folds), and the gill
+    cover's default step is at most COVER_STEP_HW of the head's half-width at the cover (0.6 % SL on a needlefish's 2.9 % stood
+    6 % outside the traced outlines once the cage carried it: SIL2). A record that gives the step keeps it."""
+    from creature_maker.form import Form, TAIL_CLOSE, TAIL_TIP, TAIL_SLOPE, HW_MIN
+    from creature_maker.record import adapt, COVER_STEP_HW
+    raw = json.load(open(REC)); O = raw['record']['outline']; end = O['end']
+
+    def rec_of(name, r):
+        p = tmp_path / (name + '.json'); p.write_text(json.dumps(r)); return adapt(str(p), None)
+    base = rec_of('base', raw); hw = np.array(base['outline']['hw']); hw_c = float(np.interp(np.mean([q[0] for q in base['cover']['rear']]), hw[:, 0], hw[:, 1]))
+    bare = json.loads(json.dumps(raw)); given_step = bare['record']['skeleton']['gills'].pop('step')
+    assert abs(rec_of('bare', bare)['cover']['step'] - min(0.006, COVER_STEP_HW * hw_c)) < 1e-9
+    thin = json.loads(json.dumps(bare)); thin['record']['outline']['hw'] = [[a, b * 0.03 / hw_c] for a, b in O['hw']]
+    assert abs(rec_of('thin', thin)['cover']['step'] - COVER_STEP_HW * 0.03) < 1e-6
+    given = json.loads(json.dumps(thin)); given['record']['skeleton']['gills']['step'] = given_step
+    assert abs(rec_of('given', given)['cover']['step'] - given_step / end) < 1e-9 and given_step / end > COVER_STEP_HW * 0.03
+    fat = json.loads(json.dumps(raw)); fat['record']['outline']['hw'] = [[a, max(b, 0.09 * end) if a > 0.9 * end else b] for a, b in O['hw']]
+    form = Form(rec_of('fat', fat)); tc = form.tail_close
+    assert tc > 1.3 * TAIL_CLOSE, tc                                                   # a wide stalk starts closing further forward
+    x = np.linspace(form.XEND - tc, form.XEND - TAIL_TIP, 60); slope = float((-np.diff(form.HW(x)) / np.diff(x)).max())
+    assert TAIL_SLOPE * 0.9 < slope < float(np.tan(np.radians(58))), slope                # under the fold limit (60 deg)
+    assert float(form.HW(form.XEND)) <= HW_MIN + 1e-9 and Form(base).tail_close == TAIL_CLOSE
+
+
 def test_upright_limb_ends_where_the_margin_turns_forward_or_up():
     """the limb a ring can follow is the margin's upright part: it ends at the corner where the margin runs more forward than down
     (an L), or turns up again (a hook at its lower end: the grouper's preopercle, whose whole curve no ring could reach)."""
@@ -1086,21 +1140,29 @@ def test_lips_are_a_fold_on_the_mouth_loops(tmp_path):
 
 
 def test_snout_chart_turns_a_hooked_mouth_line(tmp_path):
-    """the snout chart's angle is the loft's theta, turned so that the mouth line's angle runs one way from the tip to the corner.
-    A steep line in a deep head is a hook there (its theta runs back as the head deepens under it): unturned, the loops blended
-    from the lip loop to the head ring crossed it and the first loop lay across the slit (damsel: the torn mouth corner, MO2).
-    A line that already runs one way is charted as it lies; the turn is undone exactly on the way back to the skin.
-    Planted: a first loop point across the mouth line."""
-    from creature_maker.cage.mouth import SnoutChart
+    """the snout chart's angle is the loft's theta, turned for a hooked mouth line so that its angle runs one way from the tip to
+    the corner. A steep line in a deep head is a hook there (its theta runs back as the head deepens under it): unturned, the
+    loops blended from the lip loop to the head ring crossed it and the first loop lay across the slit (damsel: the torn mouth
+    corner, MO2). A line the loops clear is charted as it lies (a line that only wavers keeps its loops: porcupinefish); the turn
+    is undone exactly on the way back to the skin. Planted: a first loop point across the mouth line."""
+    from creature_maker.cage.mouth import SnoutChart, loops_cross, SEAM_CROSS
     from creature_maker.checks import lip_rows_check
     C, V, rec, form, B = _plain(tmp_path); S0 = B.mouth.snout; ml = np.array(rec['mouth']['line'])
-    assert S0.seam_turn == 0.0 and S0._wx is None
+    assert S0.seam_turn == 0.0 and S0._wx is None and not S0.turned
     S = SnoutChart(form, B.chart, S0.y_m0); S.set_seam(np.array([[ml[0, 0], ml[0, 1]], [0.012, ml[0, 1] - 0.045], [0.06, ml[0, 1] - 0.05]]))
-    assert S.seam_turn > 0.1, S.seam_turn
+    assert S.seam_turn > 0.1 and S._wx is None, S.seam_turn                                       # a hook, charted as it lies until the loops cross it
+    S.turn(); assert S.turned
     a = S._turn(S._wx, S._wt); assert np.all(np.diff(a) * np.sign(a[-1] - a[0]) >= -1e-9)          # charted, the line runs one way
     assert np.allclose(S._turn(S._wx, a, inv=True), S._wt, atol=1e-9)
     xs = np.array([0.01, 0.03, 0.05, 0.02]); th = np.array([0.6, 1.5, 2.6, 4.4]); _, x2, th2 = S.az_inv(S.az(xs, th))
     assert np.allclose(x2, xs, atol=1e-6) and np.allclose(th2, th, atol=1e-6), (x2, th2)
+    S.turn(False); assert not S.turned and S._wx is None
+    # the loops cross a lip's line when they reach SEAM_CROSS into that lip: four columns each side of a corner (column 2 of 0 .. 4)
+    lip = np.array([[0.0, 0.0], [0.01, 0.0], [0.02, 0.0], [0.01, 0.0], [0.0, 0.0]]); out = np.array([[0.0, 0.02], [0.012, 0.02], [0.035, 0.0], [0.012, -0.02], [0.0, -0.02]])
+    rows = lambda mid: [np.r_[lip, lip[-2:0:-1]], np.r_[mid, mid[-2:0:-1]], np.r_[out, out[-2:0:-1]]]
+    mid = 0.5 * (lip + out); assert not loops_cross(rows(mid), 2, 8)
+    graze = mid.copy(); graze[1] = [0.015, -0.3 * SEAM_CROSS]; assert not loops_cross(rows(graze), 2, 8)      # the two lips' chords graze
+    hook = mid.copy(); hook[1] = [0.015, -3 * SEAM_CROSS]; assert loops_cross(rows(hook), 2, 8)              # an upper loop point in the lower lip
     L = lip_rows_check(C, V, form); assert L['MO2_pass'] and L['MO2_over_pctSL'] < 0.05, L
     MR = C['openings']['mouth_rows']; v = MR[1][max(C['openings']['jr'] // 2, 1)]; ml = np.array(form.ml, float)
     assert ml[0, 0] + 0.002 < V[v, 0] < ml[-1, 0]
@@ -1115,8 +1177,9 @@ def test_tail_root_closes_onto_the_fin(tmp_path):
     from creature_maker.form import TAIL_CLOSE
     C, V, rec, form, B = _plain(tmp_path); T = tail_close_check(C, V)
     assert T['TL1_pass'] and float(form.HW(form.XEND)) <= TL1_MAX, T
-    x = np.linspace(form.XEND - TAIL_CLOSE, form.XEND, 12); assert np.all(np.diff(form.HW(x)) <= 1e-12)
-    assert float(form.HW(form.XEND - TAIL_CLOSE - 0.005)) > 3 * float(form.HW(form.XEND))             # in front of the wedge the traced width stands
+    assert form.tail_close >= TAIL_CLOSE
+    x = np.linspace(form.XEND - form.tail_close, form.XEND, 12); assert np.all(np.diff(form.HW(x)) <= 1e-12)
+    assert float(form.HW(form.XEND - form.tail_close - 0.005)) > 3 * float(form.HW(form.XEND))             # in front of the wedge the traced width stands
     assert 'cap-cap' not in folds(C, V)[0]
     cap = sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t == 'cap' for v in f)); V2 = V.copy(); V2[cap, 2] *= 4.0
     assert not tail_close_check(C, V2)['TL1_pass']

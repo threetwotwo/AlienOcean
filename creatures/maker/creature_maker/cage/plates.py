@@ -21,6 +21,7 @@ GAP_D = 0.0025         # DEFAULT (SL): and this deep under the skin behind it: a
 BEND_MAX = 0.8         # DEFAULT: a ring is bent onto a margin by at most this share of the ring spacing; a margin further from every ring is left to the bake
 LIMB_MIN_COLS = 3      # DEFAULT: least columns a margin must cross to be carried (two edges)
 BEND_RINGS = 3         # DEFAULT: rings each side over which a bend runs out
+GAP_MIN = 0.001        # DEFAULT (SL): a gap left shallower than this (median of its row) by what lies under it is not laid (checks.PL1_GAP_MIN 0.08 % SL)
 
 
 class Plates:
@@ -38,10 +39,11 @@ def upright(curve):
 
 def plan(B):
     """choose the ring that carries the preopercle's upright limb and its bend. Reads B.blk, B.mouth.iK, B.gill.info/ring_dx.
-    Writes B.plates (ring_dx, preop) and the empty registers B.sharp (edges shaded sharp), B.sink."""
+    Writes B.plates (ring_dx, preop) and the empty registers B.sharp (edges shaded sharp), B.sink (vertex: how far it is sunk
+    after the snap) and B.sink_dir (vertex: the way it is sunk, where that is not straight under the skin)."""
     T, form = B.T, B.form; NT, XS, TH = T.NT, T.XS, T.TH
     PL = B.plates = Plates(); PL.preop = None; PL.ring_dx = lambda i, j: 0.0; PL.rows = []
-    B.sharp, B.sink = [], {}
+    B.sharp, B.sink, B.sink_dir = [], {}, {}
     g = B.gill.info
     pre = next((p for p in form.PLATES if p['name'] == 'preopercle'), None)
     if g is None or pre is None: return
@@ -138,3 +140,22 @@ def build(B):
             if q:
                 B.sharp += chain(q[0])
                 for v in q[0][1:-1]: B.sink[int(v)] = GAP_D
+
+
+def settle(B, under):
+    """after the gaps' depths are known (finish.snap_to_form: under = vertex: how far under the skin it goes, limited by what
+    lies under it): a row whose gap is left shallower than GAP_MIN is laid without it, and a row with neither gap nor bevel (an
+    orbit's ring over its own lining) is not laid: its edges are shaded smooth again."""
+    keep = []
+    for p in B.plates.rows:
+        g = p.get('gap')
+        if g:
+            sunk = sorted(set(v for v in g if v in B.sink))
+            if sunk and np.median([under[v] for v in sunk]) < GAP_MIN:
+                drop = set(g) if p.get('bevel') else set(g) | set(p['margin'])
+                for v in sunk: del B.sink[v]
+                B.sharp[:] = [e for e in B.sharp if not (e[0] in drop and e[1] in drop)]
+                if not p.get('bevel'): continue
+                p['gap'] = None
+        keep.append(p)
+    B.plates.rows[:] = keep

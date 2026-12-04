@@ -58,7 +58,6 @@ def build_tail_cap(B):
     B.tail_ring = [int(T.grid[T.NU - 1, j]) for j in range(T.NT)]
     # the tail root closes onto the fin's plane as a blade (form.TAIL_CLOSE): its upper and lower edge, from where the wedge
     # starts to the pole, are the keels the fin's first rays stand on, sharp by design
-    from ..form import TAIL_CLOSE
     for j in (0, T.NT // 2):
-        k = [int(T.grid[i, j]) for i in range(T.NU) if T.XS[i] >= form.XEND - TAIL_CLOSE and T.grid[i, j] >= 0] + [int(tail)]
+        k = [int(T.grid[i, j]) for i in range(T.NU) if T.XS[i] >= form.XEND - form.tail_close and T.grid[i, j] >= 0] + [int(tail)]
         B.sharp += list(zip(k[:-1], k[1:]))

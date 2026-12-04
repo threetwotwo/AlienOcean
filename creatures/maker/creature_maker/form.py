@@ -40,6 +40,7 @@ JAW_K_MIN = 0.2    # DEFAULT: the lower jaw narrows a traced section to no less 
 TAIL_CLOSE = 0.034 # DEFAULT (SL): the stretch in front of the body's end over which its half-width closes onto the caudal fin's plane (from about where
                   # the stalk is lowest, trevally 3.1 % SL; the cage's last ring spacing + TAIL_TIP)
 TAIL_TIP = 0.004  # DEFAULT (SL): ... and is closed over the last of it (the cage's tail cap, template.X1)
+TAIL_SLOPE = 1.2  # DEFAULT: ... and no steeper than this (half-width over length; 50 deg to the fin's plane: a shoulder under checks' fold limit of 60)
 HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced top view can close to a point at the snout
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
@@ -276,10 +277,16 @@ class Form:
         # traced width to its end the stalk was a blunt disc (trevally 1.2 % SL wide, damsel 8.8) round a fin with no thickness,
         # and where the side outline flares into the fin's base the disc's rim stood round the fin as an open cup (rubric round
         # of 4 Dec, every build). The wedge is straight (the cage's last two rings carry it without a chord), eased in over its
-        # first fifth
+        # first fifth, and no steeper than TAIL_SLOPE to the fin's plane: a stalk wider than that leaves room for starts closing
+        # further forward (pufferfish, 9.4 % SL each side: closed over 3.4 % SL its end was a chisel with a shoulder of 72 deg
+        # all round, 20 folds)
         _hwt = self.HW; _xe = self.XEND
+        _tc = TAIL_CLOSE
+        for _ in range(4):                 # the widest the stalk is over the stretch that closes (it can flare into the fin's base)
+            _tc = max(TAIL_CLOSE, TAIL_TIP + (float(np.max(_hwt(np.linspace(_xe - _tc, _xe, 24)))) - HW_MIN) / TAIL_SLOPE)
+        self.tail_close = _tc
         def _hw_closed(x):
-            h = _hwt(x); t = np.clip((np.asarray(x, float) - (_xe - TAIL_CLOSE)) / (TAIL_CLOSE - TAIL_TIP), 0, 1)
+            h = _hwt(x); t = np.clip((np.asarray(x, float) - (_xe - _tc)) / (_tc - TAIL_TIP), 0, 1)
             c = np.where(t < 0.2, t * t / 0.4, t - 0.1) / 0.9; return h + (np.minimum(h, HW_MIN) - h) * c
         self.HW = _hw_closed
         self.SECT = self._sections(O.get('sections'))
@@ -405,7 +412,10 @@ class Form:
             # under the orbit's ring. (With its edge on the mouth line, as before the lips, lip and plate stood on each other.)
             hu, _ = self.LIPS['up']; t_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ml, axis=0), axis=1))]; t_ = t_ / max(t_[-1], 1e-9)
             lo_y = hu[0] + (hu[1] - hu[0]) * t_ + LIP_FOLD_W; bv = max(PLATE_CHAMFER, 1.5 * step * 0.6 / PLATE_SLOPE)
+            # (raised, not lowered: the record's own height stands. Held under the orbit's ring too, a maxilla that the record runs up
+            # past the eye left the skin in front of the eye 0.3 % SL lower and the eye's rim 1.5 deg further off its aim: barracuda, EA2)
             top = np.minimum(ml[:, 1] + np.maximum(mh, lo_y + 3 * bv), np.where(np.abs(ml[:, 0] - self.ex) < 1.6 * self.er, self.eyy - 1.6 * self.er, 9.0))
+            top = np.maximum(top, ml[:, 1] + mh)
             mh = np.maximum(top - ml[:, 1], lo_y + 1e-3); mx_src = 'maxilla bone: record mouth.line + mouth.maxilla_h, above the upper lip (record lips.thick.up); free along its lower edge and rear end'
         lower, upper = side(ml + np.c_[np.full(len(ml), 0.004), lo_y]), side(ml + np.c_[np.zeros(len(ml)), np.broadcast_to(mh, (len(ml),))])
         plate('maxilla', step * 0.6, [(0, np.r_[lower, upper[-1:]])], [(1, np.r_[upper[::-1], lower[:1]])], mx_src)

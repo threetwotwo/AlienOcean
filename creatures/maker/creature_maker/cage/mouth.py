@@ -21,26 +21,32 @@ TUBE_ADD_MAX = 8                   # most tube rings added so a ventral gill leg
 
 class SnoutChart:
     """polar chart centred on the mouth tip M0 on the front disc: radius = disc radius + surface length along the body,
-    angle = loft theta, turned at each x so that the mouth line's angle runs one way from the tip to the corner (set_seam).
-    Front-disc points have x < 0, meaning -(1 - f) * disc radius (the UV map uses it).
-    Without the turn a steep mouth line in a deep head is a hook on the chart (damsel: the line's theta runs 170 -> 75 -> 110
-    deg from the tip to the corner as the head deepens under it), loops blended straight from the lip loop to the head ring
-    crossed it, and the first loop lay across the slit at the mouth corner (GP0: 14 crossing faces, the torn corner). A line
-    whose theta already runs one way is charted as it lies (no turn: every other record's loops stay where they were)."""
+    angle = loft theta. Front-disc points have x < 0, meaning -(1 - f) * disc radius (the UV map uses it).
+    A steep mouth line in a deep head is a hook on this chart (damsel: the line's theta runs 170 -> 75 -> 110 deg from the tip
+    to the corner as the head deepens under it): loops blended straight from the lip loop to the head ring crossed it, and the
+    first loop lay across the slit at the mouth corner (GP0: 14 crossing faces, the torn corner). For such a line the chart's
+    angle is turned at each x so that the line's angle runs one way from the tip to the corner (set_seam, turn).
+    Only for such a line: a line the loops clear is charted as it lies and every other record's loops stay where they were
+    (build_loops; turned whenever its theta ran back at all, a line that wavers by a few degrees moved the loops under the chin
+    by 0.2-0.5 % SL: porcupinefish, 24 more crossing faces at the mouth's floor)."""
 
     def __init__(self, form, chart, y_m0):
         self.form, self.chart, self.y_m0 = form, chart, y_m0; self.M0 = np.array([0.0, y_m0, 0.0])
         thb = np.linspace(0, 2 * np.pi, 721); pb = form.loft_point(np.zeros(thb.shape), thb)
-        self._thb = thb; self._angb = np.unwrap(np.arctan2(pb[:, 2], pb[:, 1] - y_m0)); self._wx = None
+        self._thb = thb; self._angb = np.unwrap(np.arctan2(pb[:, 2], pb[:, 1] - y_m0)); self._wx = None; self.turned = False
 
     def set_seam(self, ML):
-        """the mouth line [(x, y)], tip to corner. Its theta along x, and the angle it is charted at: the same, but never running
-        back towards the tip's side of the corner's (the running extreme from the corner forward). Behind the corner: no turn."""
+        """the mouth line [(x, y)], tip to corner. Its theta along x, and the angle it is charted at when the chart is turned: the
+        same, but never running back towards the tip's side of the corner's (the running extreme from the corner forward).
+        Behind the corner: no turn. seam_turn: the most the line's theta runs back (rad)."""
         f = self.form; x = np.linspace(max(ML[0, 0], 1e-4), ML[-1, 0], 48); y = np.interp(x, ML[:, 0], ML[:, 1])
         th = np.clip([float(f.theta_of(a, b, f.z_on(a, b))) for a, b in zip(x, y)], SEAM_TH_MIN, np.pi - SEAM_TH_MIN)
         run = np.maximum.accumulate if th[0] >= th[-1] else np.minimum.accumulate; tb = run(th[::-1])[::-1]
-        self.seam_turn = float(np.abs(tb - th).max())
-        if self.seam_turn > 1e-9: self._wx, self._wt, self._wb = x, th, tb
+        self.seam_turn = float(np.abs(tb - th).max()); self._seam = (x, th, tb)
+
+    def turn(self, on=True):
+        """chart the mouth line turned (or as it lies)."""
+        self.turned = bool(on and self.seam_turn > 1e-9); self._wx, self._wt, self._wb = self._seam if self.turned else (None, None, None)
 
     def _turn(self, x, th, inv=False):
         if self._wx is None: return th
@@ -82,6 +88,34 @@ class SnoutChart:
         return np.where(on[:, None], P, D), np.where(on, x, -(1 - f) * r0), th
 
 
+def loops_cross(QM, jr, NT):
+    """do the loops laid on the chart (rows of chart points from the lip loop out; the left flank: columns 0 .. NT / 2) cross the
+    mouth line? The line as the cage has it: the lip loop, its upper half the upper lip (columns 0 .. jr), its lower half the
+    lower. The loops over the upper lip (their own segments, and their columns' from loop to loop) must stay clear of the lower
+    lip's line and the loops under the lower lip of the upper's, each taken SEAM_CROSS inside its own lip: the two lips are two
+    rows of chords along one line and graze each other by less (porcupinefish 0.05 % SL; the damsel's hook 0.12-0.18).
+    A lip point can itself lie across the other lip's chords (a sparse lower lip cuts a bend of the line; the lips are made to
+    meet there, LIP_MEET): its column starts inside and crosses the line once on its way out, which is no hook."""
+    d = lambda a, b, c: (b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (b[..., 1] - a[..., 1]) * (c[..., 0] - a[..., 0])
+    def inside(C):                   # a lip's line (upper: tip to corner, lower: corner to tip) moved into its own lip: to the left of its run
+        e = np.diff(C, axis=0); n = np.stack([-e[:, 1], e[:, 0]], -1); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12
+        m = np.r_[n[:1], n[:-1] + n[1:], n[-1:]]; return C + SEAM_CROSS * m / (np.linalg.norm(m, axis=1)[:, None] + 1e-12)
+    def cuts(p, q, C):               # how often each segment p - q crosses the line C
+        p, q = p.reshape(-1, 1, 2), q.reshape(-1, 1, 2); r, t = C[None, :-1], C[None, 1:]
+        return ((d(p, q, r) * d(p, q, t) < 0) & (d(r, t, p) * d(r, t, q) < 0)).sum(1)
+    def within(p, C):                # is each point to the left of the line C (of its nearest stretch): inside that lip
+        r, t = C[None, :-1], C[None, 1:]; e = t - r; pp = p[:, None]
+        u = np.clip(((pp - r) * e).sum(-1) / np.maximum((e * e).sum(-1), 1e-18), 0, 1); k = np.linalg.norm(pp - (r + u[..., None] * e), axis=-1).argmin(1)
+        return d(C[k], C[k + 1], p) > 0
+    P = np.array([r[:NT // 2 + 1] for r in QM])
+    for cols, C in ((slice(0, jr), inside(P[0, jr:])), (slice(jr + 1, NT // 2 + 1), inside(P[0, :jr + 1]))):
+        seg = slice(cols.start, cols.stop) if cols.start == 0 else slice(jr, NT // 2)
+        if cuts(P[1:-1, seg], P[1:-1, seg.start + 1:seg.stop + 1], C).any() or cuts(P[1:-1, cols], P[2:, cols], C).any(): return True
+        if (cuts(P[0, cols], P[1, cols], C) > within(P[0, cols], C)).any(): return True
+    return False
+
+
+SEAM_CROSS = GAP / 3   # DEFAULT (SL): how far a loop must reach across a lip's line to count as crossing it: a third of the closed lips' gap
 SEAM_TH_MIN = 0.09   # DEFAULT (rad, 5 deg): the mouth line's theta is taken no nearer than this to the dorsal or ventral midline (the turn divides by it)
 
 
@@ -178,31 +212,36 @@ def build_loops(B):
     """concentric loops from the lip loop out to ring iK on the snout chart. Writes M.LIPV, M.MROWS."""
     T, mesh, M = B.T, B.mesh, B.mouth; NT, TH, grid = T.NT, T.TH, T.grid; S, iK, jr = M.snout, M.iK, M.jr
     M.LIPV = LIPV = [mesh.add_v(p, x, t) for p, x, t in zip(M.LIP3, M.LIPX, M.LIPT)]
-    QM = [S.az(np.array(M.LIPX), np.array(M.LIPT), np.array(M.LIPF))]
-    KM = max(iK, 3)
-    RK = S.az(np.array([mesh.vuv[grid[iK, j]][0] for j in range(NT)]), TH)
-    QM += [(1 - k / KM) * QM[0] + (k / KM) * RK for k in range(1, KM)] + [RK]
-    # corner fan (HP-LIPS lesson): at each rictus the loops step straight back from the corner along a pinned spoke, so
-    # the first loops go round the corner instead of sliding across the slit towards the sparse lower lip
-    # the spoke leaves the corner along the slit's outward bisector (a quadratic curve to ring iK), so the first loops
-    # wrap round the corner instead of lying over the lip strip (alfonsino: loops crossed the upper lip at the rictus)
-    # The spoke is laid twice. First along the slit's own bisector; then, once the loops have relaxed, along the bisector
-    # of the first loop's two neighbours of the corner. Upper and lower lip rarely have the same column spacing, so the
-    # slit bisector can lie on the chord from the corner to one of those neighbours: a corner triangle with no area, and
-    # the lip roll behind it came through the skin at the first degrees of gape (alfonsino: 1.6 deg of margin, now 14)
-    jc_ = [jr, NT - jr]
-    for aim in (0, 1):
-        for jc in jc_:
-            Q0, R_ = QM[0][jc], RK[jc]; d0 = Q0 - 0.5 * (QM[0][(jc - 1) % NT] + QM[0][(jc + 1) % NT])
-            d0 = d0 / (np.linalg.norm(d0) + 1e-12)
-            if aim:
-                a, b = QM[1][(jc - 1) % NT] - Q0, QM[1][(jc + 1) % NT] - Q0
-                s_ = a / (np.linalg.norm(a) + 1e-12) + b / (np.linalg.norm(b) + 1e-12)
-                if np.linalg.norm(s_) > 0.2: d0 = s_ / np.linalg.norm(s_) * np.sign(s_ @ d0 or 1.0)
-            Cc = Q0 + d0 * 0.5 * np.linalg.norm(R_ - Q0)
-            for k in range(1, KM):
-                t = k / KM; QM[k][jc] = (1 - t) ** 2 * Q0 + 2 * t * (1 - t) * Cc + t * t * R_
-        relax_rings(QM, 60, pin=jc_)
+    KM = max(iK, 3); jc_ = [jr, NT - jr]
+
+    def lay():
+        QM = [S.az(np.array(M.LIPX), np.array(M.LIPT), np.array(M.LIPF))]
+        RK = S.az(np.array([mesh.vuv[grid[iK, j]][0] for j in range(NT)]), TH)
+        QM += [(1 - k / KM) * QM[0] + (k / KM) * RK for k in range(1, KM)] + [RK]
+        # corner fan (HP-LIPS lesson): at each rictus the loops step straight back from the corner along a pinned spoke, so
+        # the first loops go round the corner instead of sliding across the slit towards the sparse lower lip
+        # the spoke leaves the corner along the slit's outward bisector (a quadratic curve to ring iK), so the first loops
+        # wrap round the corner instead of lying over the lip strip (alfonsino: loops crossed the upper lip at the rictus)
+        # The spoke is laid twice. First along the slit's own bisector; then, once the loops have relaxed, along the bisector
+        # of the first loop's two neighbours of the corner. Upper and lower lip rarely have the same column spacing, so the
+        # slit bisector can lie on the chord from the corner to one of those neighbours: a corner triangle with no area, and
+        # the lip roll behind it came through the skin at the first degrees of gape (alfonsino: 1.6 deg of margin, now 14)
+        for aim in (0, 1):
+            for jc in jc_:
+                Q0, R_ = QM[0][jc], RK[jc]; d0 = Q0 - 0.5 * (QM[0][(jc - 1) % NT] + QM[0][(jc + 1) % NT])
+                d0 = d0 / (np.linalg.norm(d0) + 1e-12)
+                if aim:
+                    a, b = QM[1][(jc - 1) % NT] - Q0, QM[1][(jc + 1) % NT] - Q0
+                    s_ = a / (np.linalg.norm(a) + 1e-12) + b / (np.linalg.norm(b) + 1e-12)
+                    if np.linalg.norm(s_) > 0.2: d0 = s_ / np.linalg.norm(s_) * np.sign(s_ @ d0 or 1.0)
+                Cc = Q0 + d0 * 0.5 * np.linalg.norm(R_ - Q0)
+                for k in range(1, KM):
+                    t = k / KM; QM[k][jc] = (1 - t) ** 2 * Q0 + 2 * t * (1 - t) * Cc + t * t * R_
+            relax_rings(QM, 60, pin=jc_)
+        return QM
+    # the chart is turned for a mouth line that hooks across the loops, and only for one (SnoutChart)
+    QM = lay()
+    if S.seam_turn > 1e-9 and loops_cross(QM, jr, NT): S.turn(); QM = lay()
     QM, on = lip_rows(B, QM); M.lip_rows = on is not None
     B.debug('mouth', QM=np.array(QM))
     MROWS = [LIPV]; KM = len(QM) - 1

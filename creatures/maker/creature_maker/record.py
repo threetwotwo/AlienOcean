@@ -20,6 +20,9 @@ def get(d, path, default=None, need=True, where=''):
 LIP_H = 0.12         # DEFAULT: lip height off the mouth line as a share of the mouth's length, when the record has neither lips.thick nor lips.lipR
 LIP_TAPER = 0.7      # DEFAULT: a lip's height at the mouth corner as a share of its height at the tip (old cage LIPS_TAPER), when the record gives one height
 LIP_OUT = 0.18       # DEFAULT: how far a lip rolls out (form: the depth of the fold behind it / LIP_FOLD), as a share of its height, when the record has no lips.upRoll / lowRoll
+COVER_STEP_HW = 0.1  # DEFAULT: the gill cover's step, when the record gives none, is at most this share of the head's half-width at the cover's rear edge (0.6 % SL
+                     # is a tenth of a 6 % SL half-width; on a needlefish's 2.9 % it was a fifth, and the cage's rows on the cover's edge stood 6 % outside
+                     # the traced top and front outlines: SIL2 front 0.912 -> 0.898)
 LL_FRAC = 0.27       # DEFAULT: lateral line height as a share of depth when the record has none
 SPINE_NOTCH = 0.22   # DEFAULT: membrane dip between spine tips, share of the spine length (seabream/snapper-like; deep-notched fins say so in the record)
 
@@ -171,7 +174,10 @@ def adapt(path, style=None):
     k = next((m for m in range(1, len(sub) - 1) if sub[m + 1][0] - sub[m][0] < -abs(sub[m + 1][1] - sub[m][1])), len(sub) - 1)
     rear = sorted(margin + [p for p in sub[:k + 1] if p[1] < margin[-1][1]], key=lambda p: -p[1])
     preop = [[p[0] * f, p[1] * f] for p in G['preopercle']]
-    out['cover'] = dict(rear=rear, preop=preop, step=float(get(R, 'skeleton.gills.step', 0.006 * SL, need=False)) * f)
+    # the cover's step when the record gives none: 0.6 % SL, and no more than COVER_STEP_HW of the head's half-width at the cover's
+    # rear edge (a bone plate is thin against the head it lies on)
+    hw_c = float(np.interp(np.mean([p[0] for p in rear]), *zip(*out['outline']['hw'])))
+    out['cover'] = dict(rear=rear, preop=preop, step=float(get(R, 'skeleton.gills.step', min(0.006, COVER_STEP_HW * hw_c) / f, need=False)) * f)
     # the slit's ring is taken from the whole free edge, ventral margin too: from the side part alone it fell one ring
     # further back on deep bodies, where the flap crossed the body skin
     out['cover']['edge_all'] = sorted(margin + [p for p in sub if p[1] < margin[-1][1]], key=lambda p: -p[1])
