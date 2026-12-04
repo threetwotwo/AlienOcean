@@ -861,6 +861,27 @@
    "bytes": 56971,
    "store": "project files seabed/unreal_port/maps_v19/",
    "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
+  },
+  {
+   "path": "engine/godot/assets/world/island/island.json",
+   "md5": "0afbd4f10cf25746ae5f2f8e5cdd1388",
+   "bytes": 608,
+   "store": "project files assets/world/island/",
+   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+  },
+  {
+   "path": "engine/godot/assets/world/island/island_1m_cm.i16",
+   "md5": "3fb07929199a9bd7d311702c35efc965",
+   "bytes": 720000,
+   "store": "project files assets/world/island/",
+   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+  },
+  {
+   "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
+   "md5": "2658aa4fb962745fd08f42d57156c430",
+   "bytes": 320000,
+   "store": "project files assets/world/island/",
+   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
   }
  ]
 }

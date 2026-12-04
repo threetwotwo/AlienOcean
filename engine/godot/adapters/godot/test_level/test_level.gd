@@ -46,6 +46,7 @@ func _ready() -> void:
 	var dp := _asset_dir(e.call("AO_DRESS_PIECES", DEFAULT_DRESS_PIECES))
 	if dp != "": game.dress_manifest = e.call("AO_DRESS", DEFAULT_DRESS); game.dress_pieces = dp
 	game.start_hour = float(e.call("AO_HOUR", "12"))
+	game.world = e.call("AO_WORLD")                  # AO_WORLD=island: the streamed 4 x 4 km open world (milestone 0.12.0)
 	game.spawn_feet = Vector3(24.0, 1.2, 22.0)      # just behind the key-frame camera (anchor 24, 20), swimming
 	for i in 2:
 		game.schools.append({"species": "trevally", "home": [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)][i], "seed": i + 1})
@@ -410,10 +411,20 @@ func _make_teleports() -> void:
 		{"name": "Reef edge", "feet": kf.call([6.0, 18.0], 2.5), "yaw": 0.6, "swim": true},
 	]
 	_add_reef_teleports(surf)
+	_add_world_teleports(surf)
 
 ## The reef drop-off's stress sectors (core/world/bathymetry.gd, water surface thread's spots): per sector one view from the crest
 ## out over the drop, and one hanging in the water at 10 m facing the wall; plus the sand pass at 3 m. Only with the reef drawn.
+## The streamed open world (AO_WORLD=island): out to 1 km, 2 km and the 2.8 km corner, at 3 m under the surface, facing home,
+## so streaming, the far tiers and position precision can be felt there.
+func _add_world_teleports(surf: float) -> void:
+	if game.world != "island": return
+	for spot in [["World: 1 km east", Vector2(1000, 20)], ["World: 2 km north", Vector2(20, -2000)], ["World: corner 2.8 km", Vector2(-1990, 1990)]]:
+		var p: Vector2 = spot[1]
+		teleports.append({"name": spot[0], "feet": Vector3(p.x, surf - 3.0, p.y), "yaw": atan2(p.x, p.y), "swim": true})
+
 func _add_reef_teleports(surf: float) -> void:
+	if game.world == "island": return
 	if not game.reef_on or game.world_root.lagoon_radius <= 0.0 or game.pieces_dir == "": return
 	var b: Bathymetry = game.world_root.bathymetry()
 	var face := func(d: Vector2) -> float: return atan2(-d.x, -d.y)   # yaw that looks along d (forward = (-sin yaw, -cos yaw))
