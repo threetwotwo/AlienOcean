@@ -550,6 +550,12 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 	fov = lerpf(fov, target_fov, exp_k(7.5, sdt))
 
 ## Thalassa getCameraTransform: first-person eye with heave, surge, stroke bob, plunge dip and walk bob.
+## The camera's kick bob (m, up): Thalassa's view bob on the motor's own clock (swim_phase: 0.99 Hz, 1.69 Hz in a
+## sprint), as get_camera_transform adds it. The body rig takes it off its anchor (M04 swim calib): her head heaves
+## with her own kick, not with a second clock (the two beat against each other: 1.69 Hz against a 1.8 Hz kick).
+func get_kick_bob() -> float:
+	return sin(swim_phase) * clampf(get_speed() / 12.0, 0.0, 1.0) * (0.095 if sprinting else 0.065) * config.sway_scale * (1.0 - clampf(ground_walk_blend, 0.0, 1.0))
+
 func get_camera_transform(total_time: float = 0.0, idle_menu: bool = false) -> Dictionary:
 	var p := pos
 	var y := yaw
@@ -571,7 +577,7 @@ func get_camera_transform(total_time: float = 0.0, idle_menu: bool = false) -> D
 		var surge_f := cos(total_time * 0.52 + 2.1) * 0.026 * idle_n * amp
 		var rt := right_of(y)
 		var fw := forward(y, 0.0)
-		var bob := sin(swim_phase) * spd_n * (0.095 if sprinting else 0.065) * sw
+		var bob := sin(swim_phase) * spd_n * (0.095 if sprinting else 0.065) * sw     # (get_kick_bob returns this term x uw: keep the two in step)
 		var gwb := clampf(ground_walk_blend, 0.0, 1.0)
 		var uw := 1.0 - gwb
 		var walk_bob_y := (sin(shore_bob_phase * 2.0) * 0.015 * clampf(shore_prev_speed / 2.6, 0.0, 1.0) if shore_prev_speed > 0.2 else 0.0) - shore_landing_impact * 0.055

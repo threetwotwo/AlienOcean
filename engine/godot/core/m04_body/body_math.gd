@@ -133,8 +133,11 @@ class SoftJoint1D:
 	func _init(initial: float, mn: float, mx: float, mg: float, nt: float) -> void:
 		val = initial; lo = mn; hi = mx; margin = mg; neutral = nt
 	func add_impulse(dv: float) -> void: vel += dv
-	func step(dt: float, target: float, k_anim: float, k_equil: float, damping: float, ext := 0.0) -> float:
+	## max_h > 0 (M04 swim calib): sub-steps no longer than this. The explicit step's answer depends on the step once
+	## the spring is stiff (k_anim ~270 in a sprint's fin: the toes swept 6 % less at 120 Hz than at 60).
+	func step(dt: float, target: float, k_anim: float, k_equil: float, damping: float, ext := 0.0, max_h := 0.0) -> float:
 		var steps := 2 if dt > 0.022 else 1
+		if max_h > 0.0: steps = maxi(steps, ceili(dt / max_h - 1e-6))
 		var h := dt / steps
 		for _s in steps:
 			var acc := (target - val) * k_anim + (neutral - val) * k_equil - vel * damping + ext

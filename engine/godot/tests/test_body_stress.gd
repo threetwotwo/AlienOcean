@@ -3,7 +3,7 @@
 ## with body invariants checked every tick on every limb.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- [--tick 60] [--monkey 2]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|slouch] [--out /tmp/b.json]
-##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot] [--out /tmp/b.json]
+##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot|swimcalib] [--out /tmp/b.json]
 ##        films: --film <dir> [--close | --front | --head | --legs]
 ## exit 0 = every case passed except the KNOWN open ones below. --fault plants a known body bug and the run must FAIL (run_all.sh checks that).
 ##
@@ -77,7 +77,7 @@
 ##                   step chest -> waist -> pelvis -> knee -> ankle -> toe on both legs (>= WAVE_LAG_MIN each, chest to
 ##                   toe inside WAVE_LAG_TOTAL): the wave travels tail-ward, it is not a plank on a hinge; the chest moves
 ##                   WAVE_CHEST_MM, the pelvis >= WAVE_PELVIS_RATIO x the chest, the toes >= WAVE_TOE_RATIO x the pelvis;
-##                   the head stays within WAVE_HEAD_MM; the thigh swings >= WAVE_HIP_RANGE about the hip while the knee
+##                   the trunk bends >= WAVE_BEND_MIN (pelvis segment against chest segment); the head stays within WAVE_HEAD_MM; the thigh swings >= WAVE_HIP_RANGE about the hip while the knee
 ##                   never bends past WAVE_KNEE_MAX (hip-driven, no bicycle kick); no shin points more than
 ##                   WAVE_SHIN_MAX off straight behind her travel for 0.1 s (no hanging shin); the body lies within
 ##                   WAVE_PITCH_MAX of her travel direction on average (no "running in water"). (swim mix) The legs'
@@ -100,6 +100,12 @@
 ##             J64 idle   "calm" windows: each ankle >= ANK_IDLE and each toe >= TOE_IDLE deg (ankle circles, toe curls)
 ##                   Swimming, both toe tips and foot tips pass J11 too. The hanging-shin rule stays in J20.
 ##                   Planted fault --fault stiffoot: ankles and toes frozen (rig.swim_foot_gain 0), caught by J62 J63 J64.
+##  J71 swim calib   (motion hybrid lever 4; outside this file: tests/check_swim_calib.py on the BS_STICK_DUMP of B101, and
+##                   B70 for the glide line) the swim measured like the swimming papers measure people's underwater
+##                   kick (tools/mocap/swim.py): kick frequency, toe sweep per body height, the wave's lag from head to
+##                   toe, knee and hip ranges, the down-kick's share, head and centre-of-mass heave, hands held back,
+##                   the speed's surge within a kick. Planted fault --fault swimcalib (rig.sc_gain 0: no recoil, no
+##                   surge, arms not held).
 ##  J40-J44 head     (every case with the skeleton; head upgrade block at the end of this file) eyes, gaze lead,
 ##                   blinks and lids, jaw, neck segments. Planted fault --fault eyelimit: the eyes lose their limits.
 ##  Rest and ride (cases B48-B55, lettered, opts "act"; core/m02_motor/body_act.gd, core/m04_body/pose_rest.gd, pose_ride.gd):
@@ -164,7 +170,7 @@ const BRAIN_SIG_RATE := 2.5
 const BRAIN_AMP_RATE := 1.0
 const BRAIN_RATE_RATE := 1.0
 const BRAIN_EFFORT_GAIN := 1.3
-const BR_PHASE_MAX := 14.0        # rad/s: stroke / kick phase rate (sprint kick ~6.6, +12 % lock)
+const BR_PHASE_MAX := 16.5        # rad/s: stroke / kick phase rate (swim calib: people kick up to 2.5 Hz flat out; the sprint here is 1.95 Hz + the lock)
 const BR_REST_MM := Vector2(1.5, 6.0)
 const BR_EXERT_MM := Vector2(3.0, 12.0)
 const BR_EXERT_GAIN := 1.4
@@ -199,12 +205,13 @@ const WAVE_LAG_TOTAL := Vector2(1.5, 6.0)   # rad, chest to toe
 const WAVE_CHEST_MM := Vector2(2.0, 25.0)
 const WAVE_PELVIS_RATIO := 2.0
 const WAVE_TOE_RATIO := 2.5
-const WAVE_HEAD_MM := 15.0
+const WAVE_HEAD_MM := 40.0       # (swim calib) people: head and shoulders heave 0.07-0.11 m peak to peak (1.75 m adults), 27-43 mm each way at her size; it was 15 while the wave hung from a fixed neck
 const WAVE_HIP_RANGE := 30.0      # deg, thigh against the body axis, over a kick
-const WAVE_KNEE_MAX := 60.0       # deg
+const WAVE_KNEE_MAX := 72.0       # deg (swim calib: people peak 59-64 +- 7 in the dolphin kick; it was 60 for the old 46 deg sine)
 const WAVE_SHIN_MAX := 60.0       # deg off straight behind her travel
 const WAVE_PITCH_MAX := 14.0      # deg: mean body pitch over her travel direction
 const WAVE_CALM_RATIO := 0.5
+const WAVE_BEND_MIN := 12.0       # deg (swim calib): the pelvis segment against the chest segment, over a stroke window (people's lower trunk swings 27, the upper 12)
 # swim mix (J60..J64, see the header)
 const MIX_STD := 0.08             # J60: the flutter share's std dev over a "mix" window
 const MIX_RANGE := 0.25           # J60: and its range
@@ -223,9 +230,8 @@ const TOE_IDLE := 5.0             # J64: deg of toe bend over a calm window (slo
 ## Each entry says what fails and why, as found; fix one, then delete its line.
 const KNOWN := {
 	# empty since 27 Nov round 3: B35/B36 (30 deg slope across) and B37 (stairs) pass at 30/60/120 Hz
-	# 28 Nov (test level round): the same cruise in the open pool passes; 1.2 m over the sand the right shin's wave arrives a
-	# little early in the turn (lags ..3.18, 2.90..). Open, being worked on (girl body thread).
-	"B110": "lagoon cruise: right shin wave a little early in the turn near the sand (J20)",
+	# 4 Dec (swim calib): B110 (lagoon cruise, the right shin's wave a little early in the turn near the sand) passes at
+	# 20 / 30 / 60 / 120 Hz since the legs' wave runs 2.75 rad behind the chest's: off the list.
 }
 
 var tick := 60
@@ -547,6 +553,7 @@ func _start_next() -> bool:
 	if fault == "plank": rig.swim_wave_gain = 0.0     # planted: the torso does not wave (a plank with kicking legs)
 	if fault == "armlag":     # (motion hybrid lever 1) planted: the arm springs chase the swing as if it stood still (the old lag)
 		rig.world_foot_placer.arm_ff_gain = 0.0; rig.soft_ff = 0.0
+	if fault == "swimcalib": rig.sc_gain = 0.0     # (swim calib) planted: no recoil, no surge, arms not held back (J71, tests/check_swim_calib.py)
 	if fault == "stiffoot": rig.swim_foot_gain = 0.0     # (swim mix) planted: ankles and toes frozen in the water
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
@@ -1427,7 +1434,10 @@ func _check_wave(p: Dictionary, dt: float) -> void:
 		var sw = body.motor.swimmer
 		var back: Vector3 = p.bodyBack
 		var axis: Vector3 = p.bodyAxisY
+		# (swim calib) a free body's recoil tips the body's frame with the kick: the wave is measured in her mean frame
+		if rig.swim_back0 != Vector3.ZERO: back = rig.swim_back0; axis = rig.swim_axis0
 		var neck: Vector3 = sw.get_camera_transform(rig_t, false).pos     # the camera: the steady point the rig hangs her from
+		neck.y -= sw.get_kick_bob()     # (swim calib) less the view's own bob, which the body no longer rides
 		var pts := {"head": p.headMat.origin - neck, "neck": p.neckPos - neck, "chest": p.chestPos - neck, "waist": p.waistPos - neck, "pelvis": p.pelvisPos - neck}
 		for sd in ["L", "R"]:
 			var lg: Dictionary = p["leg" + sd].ik
@@ -1450,6 +1460,12 @@ func _check_wave(p: Dictionary, dt: float) -> void:
 		var pv: Vector3 = p.pelvisPos - p.waistPos
 		var ptilt := rad_to_deg(atan2(-pv.dot(back), -pv.dot(axis)))
 		st.pelv = Vector2(minf(st.pelv.x, ptilt), maxf(st.pelv.y, ptilt))
+		# (swim calib) the trunk's bend: the pelvis segment against the chest segment (a free body's recoil tips a rigid
+		# trunk too, so a plank is told by its not bending, not by its standing still)
+		var cv: Vector3 = p.waistPos - p.chestPos
+		var bend := ptilt - rad_to_deg(atan2(-cv.dot(back), -cv.dot(axis)))
+		var bd: Vector2 = st.get("bend", Vector2(INF, -INF))
+		st.bend = Vector2(minf(bd.x, bend), maxf(bd.y, bend))
 		for k in pts:
 			if not st.y.has(k): st.y[k] = []
 			st.y[k].append((pts[k] as Vector3).dot(back))
@@ -1589,10 +1605,10 @@ func _wave_end() -> String:
 		var a_ch: float = fit.chest.x * 1000.0; var a_pe: float = fit.pelvis.x * 1000.0
 		var a_toe: float = maxf(fit.toeL.x, fit.toeR.x) * 1000.0
 		amp_by[name] = a_pe
-		txt += "\n      wave %s: kick %.2f Hz, speed %.2f m/s, pitch over travel %.0f deg; amp mm head %.1f chest %.1f waist %.1f pelvis %.1f knee %.0f/%.0f ankle %.0f/%.0f toe %.0f/%.0f; hip %.0f..%.0f deg (range %.0f), pelvis tilt range %.0f, knee %.0f..%.0f deg, shin worst %.0f deg off trail" % [
+		txt += "\n      wave %s: kick %.2f Hz, speed %.2f m/s, pitch over travel %.0f deg; amp mm head %.1f chest %.1f waist %.1f pelvis %.1f knee %.0f/%.0f ankle %.0f/%.0f toe %.0f/%.0f; hip %.0f..%.0f deg (range %.0f), pelvis tilt range %.0f, trunk bend range %.0f, knee %.0f..%.0f deg, shin worst %.0f deg off trail" % [
 			name, hz, st.spd / n, st.pitch / n, fit.head.x * 1000.0, a_ch, fit.waist.x * 1000.0, a_pe, fit.kneeL.x * 1000.0, fit.kneeR.x * 1000.0,
 			fit.ankleL.x * 1000.0, fit.ankleR.x * 1000.0, fit.toeL.x * 1000.0, fit.toeR.x * 1000.0, st.hip.x, st.hip.y, st.hip.y - st.hip.x,
-			st.pelv.y - st.pelv.x, st.knee.x, st.knee.y, st.shin]
+			st.pelv.y - st.pelv.x, st.bend.y - st.bend.x, st.knee.x, st.knee.y, st.shin]
 		# lags down the chain, unwrapped tail-ward from the chest (each within half a turn of the one before)
 		for sd in ["L", "R"]:
 			var lags := []
@@ -1614,6 +1630,7 @@ func _wave_end() -> String:
 				if not ok_chain: _fail("J20", "%s: the wave does not travel tail-ward on leg %s (lags %s)" % [name, sd, lags.map(func(x): return snappedf(x - lags[0], 0.01))])
 				if lags[5] - lags[0] < WAVE_LAG_TOTAL.x or lags[5] - lags[0] > WAVE_LAG_TOTAL.y: _fail("J20", "%s: chest to toe lag %.2f rad outside %.1f..%.1f" % [name, lags[5] - lags[0], WAVE_LAG_TOTAL.x, WAVE_LAG_TOTAL.y])
 		if st.kind == "stroke":
+			if st.bend.y - st.bend.x < WAVE_BEND_MIN: _fail("J20", "%s: the trunk bends %.0f deg (min %.0f: a plank that only tips)" % [name, st.bend.y - st.bend.x, WAVE_BEND_MIN])
 			if a_ch < WAVE_CHEST_MM.x or a_ch > WAVE_CHEST_MM.y: _fail("J20", "%s: chest amplitude %.1f mm outside %.0f..%.0f (a plank, or a flailing chest)" % [name, a_ch, WAVE_CHEST_MM.x, WAVE_CHEST_MM.y])
 			if a_pe < a_ch * WAVE_PELVIS_RATIO: _fail("J20", "%s: pelvis amplitude %.1f mm not %.1fx the chest's %.1f" % [name, a_pe, WAVE_PELVIS_RATIO, a_ch])
 			if a_toe < a_pe * WAVE_TOE_RATIO: _fail("J20", "%s: toe amplitude %.0f mm not %.1fx the pelvis' %.0f" % [name, a_toe, WAVE_TOE_RATIO, a_pe])
