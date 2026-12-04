@@ -31,6 +31,7 @@ Cage checks (no Blender):
       (LP1_lip_rows False: lip loop off the mouth line or columns crowded at the corner; the lips are then the bake's only)
   MO2 every loop round the mouth keeps to its own lip's side of the mouth line (a first loop across the slit: the torn mouth corner)
   TL1 the tail root closes onto the caudal fin's plane: the body's last ring is no wider than 0.3 % SL each side (an open cup round the fin's root)
+  NO1 the record's nostrils are pits in the cage on both sides: a round rim on the skin where the record puts it, the floor under the skin by the record's depth
 Export checks (after Blender): P1 triangle budget + LODs, P6 the normal map carries the form, faces out, is the same on
 both sides and is clean (1st percentile of normal z >= 0.8, at most 2 specks), P7 bones, P8 Khronos
 validator, P11 silhouette against the ceiling frame (info), and the export stage's own rows:
