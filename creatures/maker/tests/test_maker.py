@@ -528,7 +528,10 @@ def test_a_stated_aim_wins_and_the_eyeball_is_a_flat_window():
     assert any(r['input'] == 'eye aim' for r in rec['provenance'])
     o = optics(rec['eye'], rec['eye']['d'] / 2)
     assert CORNEA_SAG[0] <= o['cornea_sag_R'] <= CORNEA_SAG[1] and o['lens_under_cornea_R'] > 0
-    assert o['lens_r'] < o['pupil_r'] < rec['eye']['d'] / 2                 # the lens stands in a pupil wider than itself (aphakic gap)
+    # the record's own pupil (0.42 of the visible eye) is the pupil built: narrower than the DEFAULT lens, the iris lies on it; a record
+    # that states none gets the globe's pupil_ED, wider than the lens (the aphakic gap)
+    assert rec['eye']['pupil'] == 0.42 and abs(o['pupil_r'] / (rec['eye']['d'] / 2) - 0.42) < 1e-9 and o['pupil_r'] < o['lens_r']
+    o0 = optics(dict(rec['eye'], pupil=None), rec['eye']['d'] / 2); assert o0['lens_r'] < o0['pupil_r'] < rec['eye']['d'] / 2
     # the window is the scans' flat one (centre minus rim <= 0.15 eye radii), never the globe's own front: a small lens leaves it
     # WINDOW_DOME high, a large one sinks the eyeball behind its opening and keeps WINDOW_GAP under the highest window
     from creature_maker.cage.eye import WINDOW_DOME, WINDOW_GAP
@@ -539,6 +542,24 @@ def test_a_stated_aim_wins_and_the_eyeball_is_a_flat_window():
     assert big['globe_sunk_R'] > 0.1 and abs(big['cornea_sag_R'] - CORNEA_SAG[1]) < 2e-3 and abs(big['lens_under_cornea_R'] - WINDOW_GAP) < 2e-3, big
     assert checks.eyeball_checks(dict(eyes=[dict(optics=o)]))['EY2_pass']
     assert not checks.eyeball_checks(dict(eyes=[dict(optics=dict(o, cornea_sag_R=0.28))]))['EY2_pass']      # 0.7.0 round 1: the globe's front, a bubble
+    # a pupil the record states (skeleton.eye.pupil: read on photos, a share of the visible eye) is the pupil built, as a number or
+    # as the block the photo reads write, and it is listed with its source; it is not widened to hold a DEFAULT lens (0.47 was built
+    # 0.52 up to 0.7.0 round 2), only where the lens itself stands through the iris's plane wider than it
+    assert any(row['input'] == 'pupil size' for row in rec['provenance'])
+    D2 = json.load(open(REC)); del D2['record']['skeleton']['eye']['pupil']
+    with tempfile.TemporaryDirectory() as t:
+        p = os.path.join(t, 'r.json'); json.dump(D2, open(p, 'w')); r2 = adapt(p)
+    assert r2['eye']['pupil'] is None and not any(row['input'] == 'pupil size' for row in r2['provenance'])
+    for stated in (0.47, dict(value=0.47, range=[0.44, 0.5], n=6, _origin='photo reads')):
+        D2 = json.load(open(REC)); D2['record']['skeleton']['eye']['pupil'] = stated
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, 'r.json'); json.dump(D2, open(p, 'w')); r2 = adapt(p)
+        assert r2['eye']['pupil'] == 0.47 and [row['source'] for row in r2['provenance'] if row['input'] == 'pupil size'][0].startswith('record.skeleton.eye.pupil')
+        o2 = optics(r2['eye'], r); C2 = dict(eyes=[dict(optics=o2, r=r)], eye=r2['eye']); R2 = checks.eyeball_checks(C2)
+        assert abs(o2['pupil_r'] / r - 0.47) < 1e-9 and o2['pupil_r'] < o2['lens_r'] and R2['EY2_pass'] and R2['EY2_pupil_R'] == [0.47] and R2['EY2_pupil_held'] == [False], (o2, R2)
+        assert not checks.eyeball_checks(dict(C2, eyes=[dict(optics=dict(o2, pupil_r=1.02 * o2['lens_r']), r=r)]))['EY2_pass']       # round 2's hold
+    o3 = optics(dict(rec['eye'], pupil=0.1), r); R3 = checks.eyeball_checks(dict(eyes=[dict(optics=o3, r=r)], eye=dict(rec['eye'], pupil=0.1)))
+    assert o3['pupil_r'] > 0.25 * r and R3['EY2_pupil_held'] == [True] and R3['EY2_pass'], (o3, R3)       # a pupil narrower than the lens stands through: held by the lens
 
 def test_traced_tables_are_faired_and_the_loft_has_no_crease_or_ripple(tmp_path):
     """a traced top view and a traced section carry the trace's jitter (export r5: vertical bands, stripes along the body,
@@ -1053,15 +1074,17 @@ def test_eye_shells_close_any_socket_and_stay_light():
     """the eye's two shells are laid on the rim as built: on an oval rim (the record's circle on a head that turns away) with
     unevenly spaced vertices they leave no opening beside them, the iris passes under the skin's edge and the cornea over it
     (also where the skin falls steeply away), the eye is centred on its opening and not on the mean of the rim's vertices, and
-    all of it is rim vertices + 52 triangles, 72 at most. The iris is flat from its root to the lens's foot (the pupil's drawn edge
-    lies on no funnel wall), and the lens's front stands through it as a low round dome inside the drawn pupil, not a cone. The
-    0.6.x eye (round shells of the mean radius about that mean) and the funnel iris are caught."""
+    all of it is 2 x rim vertices + 32 triangles, 72 at most. The iris is flat from its root to the ring round the pupil, the map
+    inside that ring is the eye's own plane (the pupil's drawn edge is a circle on the eye, and lies on no wall), and the lens's
+    front stands in it as a low round dome, not a cone. The iris shell's normals are the eye's wet facing: one low cap, leaned to
+    the front and up (EY6). The 0.6.x eye (round shells of the mean radius about that mean), the funnel iris, round 2's ring
+    inside the pupil and its flat facing are caught."""
     from creature_maker.record import adapt
-    from creature_maker.cage.eye import eye_row, frame, lens_foot, RING_MAX, IRIS_RING, LENS_RINGS, LENS_FOOT, CORNEA_RING, WINDOW_GAP
+    from creature_maker.cage.eye import eye_row, frame, lens_foot, wet_normals, RING_MAX, IRIS_RING, PUPIL_RING, LENS_RINGS, LENS_FOOT, CORNEA_RING, WINDOW_GAP, WET_DOME, WET_LEAN
     from creature_maker import checks
     EY = adapt(REC)['eye']; r = EY['d'] / 2
 
-    def seat(V, rings, ax):
+    def seat(V, rings, ax, EY=EY):
         e = eye_row(V, rings[1], rings[0], ax, 1, EY)
         C = dict(eyes=[dict(e, c=e['c'].tolist(), n=e['n'].tolist())], openings=dict(eye_rings=[rings]), eye=EY)
         return e, C, checks.eye_seat_checks(C, V)
@@ -1069,21 +1092,32 @@ def test_eye_shells_close_any_socket_and_stay_light():
     e, C, R = seat(V, rings, ax)
     assert R['EY3_pass'] and R['EY3_cover'][0] >= 1.02 and R['EY3_iris_under_R'][0] > 0.01 and R['EY3_cornea_over_R'][0] > 0.01, R
     tris = lambda k: sum(len(m['F']) for m in e[k].values())
-    assert tris('shells') == 14 + 52 <= checks.EYE_TRIS_MAX < checks.EYE_TRIS_FIRST_PORT and 'shells_lod1' not in e
-    assert e['shells']['iris']['rings'] == [14, IRIS_RING] + [k for _, k in LENS_RINGS] and e['shells']['cornea']['rings'] == [CORNEA_RING]
-    # the iris is flat to the lens's foot; the lens's dome: ring heights and radii about the eye's axis, from the foot to the front
+    assert tris('shells') == 2 * 14 + 32 <= checks.EYE_TRIS_MAX < checks.EYE_TRIS_FIRST_PORT and 'shells_lod1' not in e
+    assert e['shells']['iris']['rings'] == [14, IRIS_RING] + [k for _, k in LENS_RINGS] and e['shells']['cornea']['rings'] == [14] and CORNEA_RING == RING_MAX
+    # the iris is flat to the ring round the pupil; the lens's front: ring heights and radii about the eye's axis, from that ring to the front
     X = np.array(e['shells']['iris']['V']) - e['c']; h = X @ ax; rho = np.linalg.norm(X - np.outer(h, ax), axis=1); k0 = 14
     prof = [(rho[k0:k0 + IRIS_RING].mean(), h[k0:k0 + IRIS_RING].mean())]; k0 += IRIS_RING
     for _, k in LENS_RINGS: prof.append((rho[k0:k0 + k].mean(), h[k0:k0 + k].mean())); k0 += k
     prof.append((0.0, h[-1])); slope = [np.degrees(np.arctan2(b[1] - a[1], a[0] - b[0])) for a, b in zip(prof[:-1], prof[1:])]
-    assert R['EY3_iris_tilt_deg'][0] <= 1.0 and abs(prof[0][1] - e['optics']['iris_seat']) < 1e-9 and LENS_FOOT[0] < lens_foot(e['optics']) < LENS_FOOT[1], (R, prof)
-    assert all(a > b > 0 for a, b in zip(slope[:-1], slope[1:])) and slope[0] < lens_foot(e['optics']), slope                # a ball's outline: it turns over at every ring, no cone
+    assert R['EY3_iris_drop_R'][0] <= 0.01 and abs(prof[0][1] - e['optics']['iris_seat']) < 1e-9 and LENS_FOOT[0] < lens_foot(e['optics']) < LENS_FOOT[1], (R, prof)
+    assert abs(prof[0][0] - PUPIL_RING * e['optics']['pupil_r']) < 1e-9 and np.ptp(h[14:14 + IRIS_RING]) < 1e-12                 # the ring: round the pupil, in the iris's plane
+    assert R['EY3_pupil_ring'][0] > 1.05 and R['EY3_pupil_off_round'][0] < 1e-6 and 0 < R['EY3_pupil_lift_R'][0] < checks.EY3_LIFT_MAX, R      # the drawn pupil: inside it, a circle on the eye
+    assert all(a > 0 for a in slope) and slope[0] < 20, slope                                                                # a low dome from the ring to the front
     assert R['EY3_pupil_round_from_deg'][0] < 30, R                                                                          # from the front and from above the pupil is its drawn ellipse
-    assert e['optics']['cornea_sag'] - h[-1] >= WINDOW_GAP * e['r'] - 1e-9 and rho[14:].max() < e['optics']['pupil_r']       # under the window, inside the drawn pupil
-    cu = np.array(e['shells']['cornea']['UV']) - 0.5; assert np.hypot(cu[:, 0], cu[:, 1]).max() < 0.5 and e['uv']['edge_in'] > e['uv']['rim'] * 1.1      # the shade ends inside the shell's edges
+    assert e['optics']['cornea_sag'] - h[-1] >= WINDOW_GAP * e['r'] - 1e-9 and rho[14 + IRIS_RING:].max() < e['optics']['pupil_r']       # under the window, inside the drawn pupil
+    cu = np.array(e['shells']['cornea']['UV']) - 0.5; assert np.hypot(cu[:, 0], cu[:, 1]).max() < 0.5 and e['uv']['edge_in'] > e['uv']['rim'] * 1.03      # the shade ends inside the shell's edges
+    # the cornea's edge has a vertex on each rim vertex's spoke: the skin's edge lies on its map as a polygon in the rim's own circle
+    assert abs(e['uv']['rim_out'] - e['uv']['rim']) < 1e-6 and e['uv']['rim'] * 0.9 < e['uv']['rim_in'] < e['uv']['rim'], e['uv']
     for m in e['shells'].values():                                            # every triangle faces out of the head
         P = np.array(m['V']); assert all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])
-    assert np.allclose(np.array(e['shells']['iris']['N']), ax) and (np.array(e['shells']['cornea']['N']) @ ax > 0.8).all()
+    # the wet facing: the iris shell's normals are one low cap, WET_DOME at the rim, leaned WET_LEAN to the front and up
+    e1, e2, n = frame(ax); N = np.array(e['shells']['iris']['N']); assert np.allclose(N, wet_normals(np.array(e['shells']['iris']['V']), e['c'], e1, e2, n, e['r']))
+    assert R['EY6_pass'] and abs(R['EY6_wet_dome_deg'][0] - WET_DOME) < 0.05 and np.allclose(R['EY6_wet_lean_deg'][0], WET_LEAN, atol=0.05) and R['EY6_wet_off'][0] < 1e-6, R
+    assert N[-1] @ e1 > 0.2 and N[-1] @ e2 > 0 and (N @ n > 0.8).all() and (np.array(e['shells']['cornea']['N']) @ ax > 0.8).all()       # the middle faces to the front and up
+    # every planted eye fault is caught on this socket: the cage's (EY3, EY6) and, with node, the maps' (EY4, EY5)
+    import shutil
+    PL = checks.planted_eyes(C, V); assert all(PL.values()) and sum(k.startswith('EY6 (') for k in PL) >= 5 and sum(k.startswith('EY3 (') for k in PL) >= 8, {k: v for k, v in PL.items() if not v}
+    if shutil.which('node'): assert sum(k.startswith('EY5 (') for k in PL) >= 20 and sum(k.startswith('EY4 (') for k in PL) >= 7, PL
     # one step of 60 deg: the rim's vertices crowd on the far side, their mean leaves the opening's middle; the shells still close
     # the socket about the middle, and the straight skin edge itself is reported (EY3_rim_flat_R)
     V, rings, ax = _socket(step0=60.0, r=r)
@@ -1092,16 +1126,19 @@ def test_eye_shells_close_any_socket_and_stay_light():
     assert off > checks.EY3_CENTRE_MAX and R['EY3_centre_off_R'][0] < 0.01 and R['EY3_cover'][0] >= 1.02, (off, R)
     assert R['EY3_iris_under_R'][0] > 0 and R['EY3_cornea_over_R'][0] > 0 and R['EY3_rim_flat_R'][0] > checks.EY3_FLAT_MAX and not R['EY3_pass'], R
     PL = checks.planted_eyes(C, V)
-    assert all(v for k, v in PL.items() if k.startswith('EY3 (')), PL
+    assert all(v for k, v in PL.items() if k.startswith(('EY3 (', 'EY6 ('))), PL
     # a rim of 40 vertices is covered by rings of RING_MAX: the budget holds on any fish
     V, rings, ax = _socket(n=40, r=r)
     e, C, R = seat(V, rings, ax)
-    assert R['EY3_pass'] and tris('shells') == RING_MAX + 52 <= checks.EYE_TRIS_MAX, (R, tris('shells'))
+    assert R['EY3_pass'] and R['EY6_pass'] and tris('shells') == 2 * RING_MAX + 32 == checks.EYE_TRIS_MAX, (R, tris('shells'))
     # a lens that does not reach the iris's plane stands through nothing: the iris shell is one flat disc (no pit, no funnel)
     V, rings, ax = _socket(r=r)
     e = eye_row(V, rings[1], rings[0], ax, 1, dict(EY, lens_ED=0.05))
     X = np.array(e['shells']['iris']['V']) - e['c']; assert np.ptp((X @ ax)[14:]) < 1e-9 and e['optics']['lens_z'] + e['optics']['lens_r'] < e['optics']['iris_seat']
-
+    # a small stated pupil (0.45 of the eye) and a wide one (0.75): the ring follows the pupil, the drawn edge stays inside it and round
+    for pu in (0.45, 0.75):
+        e, C, R = seat(V, rings, ax, dict(EY, pupil=pu))
+        assert R['EY3_pass'] and abs(e['optics']['pupil_r'] / e['r'] - pu) < 1e-9 and R['EY3_pupil_off_round'][0] < 1e-6 and abs(e['uv']['pupil_ring'] / e['uv']['pupil'] - PUPIL_RING) < 1e-9, (pu, R)
 
 def test_no_rim_step_is_wide_enough_to_flatten_the_eye(tmp_path):
     """no step between two rim vertices round the record's eye circle is wider than cage.eye.RIM_STEP_MAX, so no straight skin
@@ -1125,10 +1162,11 @@ def test_no_rim_step_is_wide_enough_to_flatten_the_eye(tmp_path):
 def test_eye_look_is_the_old_iris_designer_in_core_gltf_maps(tmp_path, monkeypatch):
     """the eye's look is ported, not rebuilt: the old Eyes work's iris designer and shine set run unchanged (same files), a
     record's own look reaches the map, a record without one is listed as a default, and the maps pass EY4 (an iris: fibres,
-    no even ticks, a ring round the pupil, a dark limbal edge, a black pupil, the record's own colour, a map as fine as the
-    body's) and EY5 (a wet front: a black pupil that mirrors nothing, a clear cornea with one small highlight and no mirror, a
-    dark limbus that ends round on the skin). Without node the plain disc is named and fails EY4. Eye paint that is no
-    measurement of the record's own fish is flagged, not replaced."""
+    no even ticks, a ring round the pupil, a dark limbal edge, a black pupil with a round edge, the record's own colour, a map as
+    fine as the body's) and EY5 (a wet front: pupil and iris one smooth surface for the lamps' own highlight, the pupil a
+    dielectric with the lens's faint glow and no step, a clear cornea that mirrors nothing and carries one soft faint glow, the
+    limbus a thin crease in shadow, wider at the top, that ends round on the skin). Without node the plain disc is named and
+    fails EY4. Eye paint that is no measurement of the record's own fish is flagged, not replaced."""
     import hashlib, shutil, pytest
     from creature_maker.eye_look import maps as EM
     from creature_maker.record import adapt, EYE_PAINT_TEMPLATE
@@ -1147,15 +1185,29 @@ def test_eye_look_is_the_old_iris_designer_in_core_gltf_maps(tmp_path, monkeypat
         b0, n0, o0, i0 = EM.iris_maps(rec['eye'], uv, 128)
     R0 = look(b0, n0, o0, i0)
     assert i0['designer'].startswith('SKIPPED') and not R0['EY4_pass'] and R0['EY5_pass'], R0
-    assert R0['EY5_highlights'] == 1 and R0['EY5_highlight_at'][1] > 0 and R0['EY5_pupil_step'] == 0 and R0['EY5_edge_alpha'] == 0, R0
+    assert R0['EY5_glows'] == 1 and R0['EY5_glow_at'][1] > 0 and R0['EY5_glow'] <= 0.25 and R0['EY5_pupil_step'] == 0 and R0['EY5_edge_alpha'] == 0, R0
+    # the limbus: over the skin's polygon at nearly full cover, nearly black, thin, and reaching further in at the top (the brow's shadow)
+    assert R0['EY5_limbus_alpha'] > 0.9 and R0['EY5_limbus_lum'] < 0.01 and R0['EY5_limbus_reach'][1] > 2 * R0['EY5_limbus_reach'][0] > 0, R0
+    x, y, s, a = EM.grid(128); assert cr[(s > 0.3 * uv['rim']) & (s < 0.7 * uv['rim']) & (y < 0)][:, 3].max() < 0.004              # the lower window: clear
     if shutil.which('node') is None: pytest.skip('node not installed (iris designer)')
     b, n, o, i = EM.iris_maps(rec['eye'], uv, 128)
     R = look(b, n, o, i, rec['eye'], body_px=128)
     assert R['EY4_pass'] and R['EY5_pass'] and i['shine']['reflect'] > 0.5, R
     assert not look(b, n, o, i, rec['eye'], body_px=256)['EY4_pass']           # an iris map half the body map's size
     assert o[..., 2].max() > 0.2                                               # the argentea is metal in the map (a mirror, not paint)
-    x, y, s, a = EM.grid(128); pup = s < 0.9 * uv['pupil']
-    assert o[pup][:, 1].min() == 1 and o[pup][:, 2].min() == 1 and b[pup].max() < 0.01 and np.allclose(n[pup], (0.5, 0.5, 1.0))     # the pupil: one black metal, no lens drawn in it
+    pup = s < 0.9 * uv['pupil']
+    # one wet surface: the same smooth roughness over pupil and iris; the pupil a dielectric, flat in the normal map, dark, with the lens's glow
+    assert np.ptp(o[..., 1]) < 1e-9 and o[0, 0, 1] == EM.WET_ROUGH and o[pup][:, 2].max() == 0 and np.allclose(n[pup], (0.5, 0.5, 1.0))
+    lum = b @ np.array([0.2126, 0.7152, 0.0722]); assert lum[pup].max() < 0.02 and R['EY5_lens_glow'] >= checks.EY5_LENS_MIN and R['EY5_lens_step'] <= checks.EY5_LENS_STEP_MAX, R
+    th = np.radians(EM.GLOW_AT[1]); away = -(x * np.cos(th) + y * np.sin(th)) / uv['pupil']
+    assert lum[pup & (away > 0.4)].mean() > 1.5 * lum[pup & (away < -0.4)].mean()                     # the glow lies on the side away from the light
+    # the pupil's edge is round at the record's radius: the designer's own (asked 5 % smaller) wobbles by seed inside it
+    assert R['EY4_pupil_round'] <= checks.EY4_PUPIL_ROUND_MAX and abs(i['pupil_out'] / uv['pupil'] - 1) < 0.03 and i['pupil_out'] < uv['pupil_ring'] * np.cos(np.pi / 8), (R, i['pupil_out'], uv)
+    cover, _ = EM.designer(128, dict(rec['eye']['look'], silver=0.42), dict(shape='round', slit=1, pupil=float(uv['pupil'] / uv['iris_edge'])), span=1.0 / uv['iris_edge'])
+    rr = [s[(cover[3] > 0.5) & (np.abs(a - q) < 0.1)].max() for q in np.linspace(-3, 3, 13)]; assert np.ptp(rr) / np.mean(rr) > 2 * checks.EY4_PUPIL_ROUND_MAX, rr      # the designer's own edge
+    # the relief has no cliff at the pupil's edge (a bright line round the pupil)
+    edge = (s > uv['pupil'] - 3 / 128) & (s < uv['pupil'] + 3 / 128); mid = (s > uv['pupil'] * 1.2) & (s < uv['iris_edge'] * 0.9)
+    assert np.abs(n[edge][:, :2] - 0.5).max() <= np.abs(n[mid][:, :2] - 0.5).max() + 1e-9
     if not isinstance((json.load(open(REC))['record'].get('paint') or {}).get('eye', {}).get('look'), dict):
         assert 'paint.eye.look' in rec['defaults_used']
     # colour comes from the record: no colour gain it did not ask for (the designer's full gain turns a khaki iris lemon), and eye
@@ -1181,5 +1233,5 @@ def test_eye_look_is_the_old_iris_designer_in_core_gltf_maps(tmp_path, monkeypat
     # the build writes the maps and the checks read them from the build folder
     out = str(tmp_path / 'b'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
     Rk = check(out, REC, sweep=False)
-    assert Rk['EY3_pass'] and Rk['EY4_pass'] and Rk['EY5_pass'], {k: Rk[k] for k in Rk if k.startswith('EY')}
+    assert Rk['EY3_pass'] and Rk['EY4_pass'] and Rk['EY5_pass'] and Rk['EY6_pass'], {k: Rk[k] for k in Rk if k.startswith('EY')}
     assert all(os.path.exists(os.path.join(out, f)) for f in ('eye_base.png', 'eye_normal.png', 'eye_orm.png', 'cornea_base.png', 'cornea_orm.png', 'cornea_normal.png', 'eye_look.json'))

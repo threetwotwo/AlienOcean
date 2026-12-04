@@ -26,6 +26,12 @@ def eye_iris(R, E):
     if isinstance(h, str) and h.startswith('#'): return hex_rgb(h)
     return get(E, 'iris', [0.92, 0.62, 0.18], need=False, where='skeleton.eye')
 
+def eye_pupil(E):
+    """the pupil's radius as a share of the visible eye's: record skeleton.eye.pupil, a number or a block {value: ...} (as the
+    photo reads write it, with range, n and _origin beside it); None where the record states none (the globe's pupil_ED is used)."""
+    v = get(E, 'pupil', None, need=False); v = v.get('value') if isinstance(v, dict) else v
+    return None if v is None else float(v)
+
 def eye_look(R, iris):
     """the iris designer's look (eye_look/iris_designer.js: pat, fib, gran, fleck, rim, ruff, inner, cap, silver, silverC, iris2, ...):
     record paint.eye.look over the record's measured colours (paint.eye.iris, paint.eye.iris_ring), as the old eye builder read it."""
@@ -136,8 +142,9 @@ def adapt(path, style=None):
     P('body loft', 'record.outline top/bot/hw/nUp/nLo (/ outline.end)')
     E = R['skeleton']['eye']
     out['eye'] = dict(x=E['u'] * f, y=E['y'] * f, d=2 * E['R'] * f, orbit=dget(E, 'orbitR', E['R'] / 0.8, 'skeleton.eye') * f,
-                      iris=eye_iris(R, E), pupil=get(E, 'pupil', None, need=False))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
+                      iris=eye_iris(R, E), pupil=eye_pupil(E))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
     P('eye opening', 'record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); orbit ring from orbitR')
+    if out['eye']['pupil'] is not None: P('pupil size', 'record.skeleton.eye.pupil (pupil radius / visible eye radius, read on photos)')
     # the swelling round the eye (form.Form._orbit): record.eye.bulge = how far it stands the eye's edge proud of the skin,
     # record.eye.groove = how far the eye's edge may lie under the skin (the furrow between swelling and globe); both read as
     # shares of the eye radius. (record.eye.over, the brow's height, belonged to PR #109's skull roof and is not read.)
