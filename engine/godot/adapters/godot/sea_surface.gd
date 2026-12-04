@@ -1,4 +1,5 @@
-## Sea surface 0.2.0 (0.2.0, 28 Nov: the underside in the transparent pass, globals()) (adapters/godot; water surface thread, 27 Nov 2026): the drawn sea. One FFT sea (FftSea, the
+## Sea surface 0.3.0 (0.3.0, 4 Dec, sea speed thread: only the side the eye can see is drawn when the eye is clear of the
+## waves, see _pick_sides; 0.2.0, 28 Nov: the underside in the transparent pass, globals()) (adapters/godot; water surface thread, 27 Nov 2026): the drawn sea. One FFT sea (FftSea, the
 ## Unreal lagoon's) and one mesh of nested square rings that the vertex shader re-centres on the camera every frame
 ## (lagoonwater v98 sea_obj / LW_VS_HLSL: ring 0 a 2nq x 2nq grid of 6.25 cm, ring l the annulus between nq/2 and nq
 ## quads of 6.25 cm x 2^l; 15 rings reach 32 km), so the sea goes wherever the eye goes: open world, no level loads,
@@ -17,6 +18,13 @@ var under_mat: ShaderMaterial
 var top_mat: ShaderMaterial
 var floor_map: SeaFloorMap
 static var _globals_done := false
+## the still level (m, Godot y) the sea is drawn at, set with the water_y global (GameRoot); NAN = not known, both sides drawn
+static var level := NAN
+## the eye's clearance past the highest crest before the far side is dropped: SIDE_HS x Hs + SIDE_PAD (m). A crest rarely
+## reaches 1.25 Hs above the still level (rogue waves); 2 Hs + 1 m also covers the lens and the waterline band
+const SIDE_HS := 2.0
+const SIDE_PAD := 1.0
+var _side := 0                     # 0 both, 1 top side only (eye high above), -1 underside only (eye deep below)
 
 func _init() -> void:
 	name = "SeaSurface"
@@ -43,7 +51,11 @@ func _init() -> void:
 	# the tank's spray and spume off the breaking crests (SeaSpray: the sprite kit; drawn after the sea's top side)
 	add_child(SeaSpray.new())
 
+func _enter_tree() -> void:
+	if not RenderingServer.frame_pre_draw.is_connected(_pick_sides): RenderingServer.frame_pre_draw.connect(_pick_sides)
+
 func _exit_tree() -> void:
+	if RenderingServer.frame_pre_draw.is_connected(_pick_sides): RenderingServer.frame_pre_draw.disconnect(_pick_sides)
 	WaterlineEffect.sea_on = false        # no sea drawn: no waterline, and the underwater view draws every pixel itself
 
 static func globals() -> void:
@@ -62,6 +74,30 @@ func _process(_dt: float) -> void:
 	WaterlineEffect.hs = float(fft.moments.get("mom_r", Vector4.ZERO).w) if fft.moments is Dictionary else 0.0
 	var cam := get_viewport().get_camera_3d()
 	if cam: floor_map.follow(cam.global_position)
+
+func _pick_sides() -> void:
+	## 0.3.0 (60 fps thread's census, 4 Dec: the sea was ~188k triangles at every view, the ring mesh drawn twice): one
+	## mesh, the underside's material with the top side's as its next pass, so both draw every vertex. The top side is
+	## culled from below (cull_back) and the underside from above (cull_front), and the surface is a height field with
+	## sideways chop: from an eye higher than every crest, a ray meets a top-side face first (an underside face behind a
+	## crest is hidden by that crest's near face), and the same from deep below. So past the crests by a margin only one
+	## side is drawn; near the surface, where folds and the waterline band show both, both are. Checked before each frame
+	## is drawn (after every script moved the camera), in the order the passes always had (underside, then top side)
+	var want := 0
+	var vp := get_viewport()
+	var cam := vp.get_camera_3d() if vp else null
+	if cam and is_finite(level) and fft:
+		var hs := float(fft.moments.get("mom_r", Vector4.ZERO).w) if fft.moments is Dictionary else 0.0
+		var clear := SIDE_HS * hs + SIDE_PAD
+		var dy := cam.global_position.y - level
+		if dy > clear: want = 1
+		elif dy < -clear: want = -1
+	if want == _side: return
+	_side = want
+	if want == 1:
+		under_mat.next_pass = null; mesh_instance.material_override = top_mat
+	else:
+		under_mat.next_pass = top_mat if want == 0 else null; mesh_instance.material_override = under_mat
 
 static func ring_mesh(nq: int, levels: int, d0: float) -> ArrayMesh:
 	## v98 sea_obj(): ring 0 = 2nq x 2nq quads of d0; ring l = the annulus nq/2 .. nq quads of d0 2^l.
