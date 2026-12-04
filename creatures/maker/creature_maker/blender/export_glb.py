@@ -414,10 +414,10 @@ if '--views' in sys.argv or '--wire' in sys.argv or '--form' in sys.argv:
     scn.render.resolution_x, scn.render.resolution_y = 900, 560; scn.render.film_transparent = False
     w = bpy.data.worlds.new('w'); scn.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (0.035, 0.05, 0.085, 1); bg.inputs['Strength'].default_value = 2.2
-    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3.2; sun.rotation_euler = (math.radians(35), math.radians(-25), math.radians(20))
+    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3.2; sun.rotation_euler = (0, math.radians(-20), 0)   # from above and a little ahead: both sides lit alike (was from the fish's right, so side_L and q_above showed the shadow side; coat critique 3, 4 Dec)
     scn.collection.objects.link(sun)
     fill = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'SUN')); fill.data.energy = 0.8; fill.data.color = (0.6, 0.75, 1.0)
-    fill.rotation_euler = (math.radians(150), 0, math.radians(-30)); scn.collection.objects.link(fill)
+    fill.rotation_euler = (math.radians(180), 0, 0); scn.collection.objects.link(fill)
     scn.view_settings.view_transform = 'AgX' if 'AgX' in [v for v in ['AgX']] else 'Filmic'
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); scn.collection.objects.link(cam); scn.camera = cam
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = 0.46 * C['SL_mm'] / 300 * 1.0 * 1.0
