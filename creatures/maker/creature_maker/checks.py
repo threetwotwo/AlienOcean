@@ -60,6 +60,7 @@ import json, os, sys, math, copy, hashlib, subprocess
 from collections import Counter, defaultdict, deque
 import numpy as np
 from PIL import Image
+from .uv import area_weight
 from .mesh import SKIN_TAGS, INNER_TAGS
 
 
@@ -765,7 +766,8 @@ def cage_checks(C, V, form, rec):
         f, u, t = faces[k], np.array(C['uv'][k]), tags[k]; P = V[f]
         a3 = sum(np.linalg.norm(np.cross(P[i] - P[0], P[i + 1] - P[0])) for i in range(1, len(f) - 1)) / 2
         a2 = sum(abs(cr(u[i] - u[0], u[i + 1] - u[0])) for i in range(1, len(f) - 1)) / 2
-        if a3 > 1e-12: ratio.append((a2 / a3, a3, float(t != 'eye')))
+        # stretch against the intended density: the head is meant to carry uv.FACE_TEXELS times the trunk's texels per area (uv.area_weight)
+        if a3 > 1e-12: ratio.append((a2 / a3 / float(area_weight(P[:, 0].mean(), rec['gill_u'])), a3, float(t != 'eye')))
         s_ = 1 if V[f, 2].mean() >= 0 else -1
         for tri in ([(0, 1, 2)] + ([(0, 2, 3)] if len(f) == 4 else [])):
             a, b, c_ = u[list(tri)]
@@ -1217,6 +1219,77 @@ def rig_check(C, V, rec, record_path, planted=False):
     return R
 
 
+FACE_CALM = 1.0     # CT2: grown-mark cover within 3 eye radii at most the flank's (Gary 21 Nov: the face is the focal point, the coat calmer
+                    # near it; soft rule: a record that wants a bold face says regions.head.calm 0 and is listed, not failed)
+FIN_SHARE = 0.1     # CT3: a fins-true layer's mean cover on the fins at least this share of its flank cover (r18: an unpainted fin). Low:
+                    # fin marks grow at 0.8 of the body wavelength (r11 fin region), so a fully spotted fin covers less (grouper 0.17); absent = 0
+
+
+def coat_checks(out, rec, raw, stats=None):
+    """CT1 every fin has its own record colour (paint.fins.<fin>.lab; a fallback to fins.all or the back is listed); CT2 face calm;
+    CT3 a layer the record grows onto the fins reaches the fin atlas. stats: coat_stats.json (maps.py) or a planted copy."""
+    R = {}; RR = raw.get('record', raw); FI = (RR.get('paint') or {}).get('fins') or {}
+    keys = ['caudal'] + [m['name'] for m in rec['fins'].get('median', [])] + [k for k in ('pectoral', 'pelvic') if k in rec['fins']]
+    ALIAS = {'dorsal1': ('dorsal1', 'dorsal'), 'dorsal2': ('dorsal2', 'dorsal')}     # record.py fins_rgb reads a single 'dorsal' for both
+    fb = [k for k in keys if not any(isinstance(FI.get(a), dict) and FI[a].get('lab') for a in ALIAS.get(k, (k,)))]
+    # a record that measured no fin falls back on purpose (listed); one that measured some must cover every fin (r18: the spiny dorsal missed)
+    R['CT1_fin_colour_fallback'] = fb; R['CT1_pass'] = not fb or len(fb) == len(keys)
+    if stats is None:
+        sp = os.path.join(out, 'coat_stats.json'); stats = json.load(open(sp)) if os.path.exists(sp) else {'layers': []}
+    calm = (((RR.get('paint') or {}).get('plan') or {}).get('regions') or {}).get('head', {}).get('calm', None)
+    f2, f3 = [], []
+    for i, L in enumerate(stats['layers']):
+        # unoriented classes only: bars and lines are allowed to lead the eye in (the face lead, Gary 21 Nov: "or patterns that lead the eye
+        # to it"); a layer with areas false (record exception, no regions) or regions.head.calm 0 is listed, not failed
+        if L.get('face') is not None and L.get('flank') and L['cls'] not in ('bars', 'lines'):
+            r = L['face'] / max(L['flank'], 1e-6); R[f'CT2_face_over_flank_{i}_{L["cls"]}'] = round(r, 3)
+            if r > FACE_CALM:
+                if calm == 0 or L.get('areas') is False: R.setdefault('CT2_listed', []).append(i)
+                else: f2.append(i)
+        if L.get('fins') and L.get('flank'):
+            r = (L.get('fin') or 0.0) / max(L['flank'], 1e-6); R[f'CT3_fin_over_flank_{i}_{L["cls"]}'] = round(r, 3)
+            if r < FIN_SHARE: f3.append(i)
+    # CT4: where the record measured how the marks share out between head and flank (paint.marks[].head_over_flank [lo, hi], pooled photos),
+    # the built share lands in that range (r18: specks too many on the trevally head; measured 0.30, IQR 0.23-0.61)
+    f4 = []; GL = [m for m in ((RR.get('paint') or {}).get('marks') or []) if isinstance(m, dict) and m.get('kind') == 'grown']
+    for i, L in enumerate(stats['layers']):
+        rng = GL[i].get('head_over_flank') if i < len(GL) else None
+        if rng and L.get('head') is not None and L.get('flank'):
+            r = L['head'] / max(L['flank'], 1e-6); R[f'CT4_head_over_flank_{i}'] = [round(r, 3), rng]
+            if not (rng[0] <= r <= rng[1]): f4.append(i)
+    R['CT2_pass'] = not f2; R['CT3_pass'] = not f3; R['CT4_pass'] = not f4
+    # TX1 (Gary's Ptex idea, 4 Dec): the face gets at least 3/4 of uv.FACE_TEXELS times the flank's texels per SL^2 (median, coat_stats texels)
+    from .uv import FACE_TEXELS
+    TX = stats.get('texels') or {}
+    if TX.get('face') and TX.get('flank'):
+        R['TX1_face_over_flank_texels'] = round(TX['face'] / TX['flank'], 3); R['TX1_pass'] = R['TX1_face_over_flank_texels'] >= 0.75 * FACE_TEXELS
+    return R
+
+
+def planted_coat(out, rec, raw):
+    """CT1-CT3 planted faults: a fin's record colour removed, a face carrying twice the flank's marks, a fins-true layer missing on the fins."""
+    import copy
+    sp = os.path.join(out, 'coat_stats.json'); st = json.load(open(sp)) if os.path.exists(sp) else {'layers': []}
+    PL = {'CT planted baseline passes': all(v for k, v in coat_checks(out, rec, raw, st).items() if k.endswith('_pass'))}
+    r1 = copy.deepcopy(raw); RR = r1.get('record', r1); FI = RR.setdefault('paint', {}).setdefault('fins', {})
+    for k in ['caudal', 'dorsal', 'anal', 'pectoral', 'pelvic'] + [m['name'] for m in rec['fins'].get('median', [])]: FI[k] = dict(lab=[50, 0, 0])
+    FI['caudal'] = {}      # every fin measured but one
+    PL['CT1 (a fin falls back to fins.all)'] = not coat_checks(out, rec, r1, st)['CT1_pass']
+    s2 = copy.deepcopy(st); s2['layers'] = s2['layers'] or [dict(cls='spots', fins=True, face=0.2, head=0.2, flank=0.2, fin=0.2)]
+    for L in s2['layers']: L['face'] = 2 * (L.get('flank') or 0.2); L['flank'] = L.get('flank') or 0.2; L['cls'] = 'spots'; L['areas'] = True   # an unoriented layer with regions
+    PL['CT2 (face twice the flank)'] = not coat_checks(out, rec, raw, s2)['CT2_pass']
+    s3 = copy.deepcopy(s2)
+    for L in s3['layers']: L['fins'] = True; L['fin'] = 0.0
+    PL['CT3 (fins-true layer absent on fins)'] = not coat_checks(out, rec, raw, s3)['CT3_pass']
+    r4 = copy.deepcopy(raw); G4 = [m for m in r4.get('record', r4).setdefault('paint', {}).setdefault('marks', []) if isinstance(m, dict) and m.get('kind') == 'grown']
+    if not G4: r4['record' if 'record' in r4 else 'x'] = r4.get('record', {}); G4 = [dict(kind='grown')]; r4.get('record', r4)['paint']['marks'] = G4
+    G4[0]['head_over_flank'] = [0.23, 0.61]; s4 = copy.deepcopy(s2); s4['layers'][0]['head'] = 1.0 * s4['layers'][0]['flank']
+    s5 = copy.deepcopy(st); s5['texels'] = dict(face=1.0, flank=1.0)
+    PL['TX1 (one texel density: face as the flank)'] = not coat_checks(out, rec, raw, s5).get('TX1_pass', True)
+    PL['CT4 (head as dense as the flank against a measured 0.23-0.61)'] = not coat_checks(out, rec, r4, s4)['CT4_pass']
+    return PL
+
+
 def check(out, record_path, with_planted=False, sweep=True):
     from .record import adapt
     from .form import Form
@@ -1230,6 +1303,7 @@ def check(out, record_path, with_planted=False, sweep=True):
     R['P9_form_cage_s'] = round(C['stats']['build_s'] - C['stats']['bake_s'], 1); R['P9_pass'] = R['P9_form_cage_s'] < 60
     from .silhouette import silhouette_check
     R.update(silhouette_check(C, Z['V'], rec, record_path))      # SIL1: silhouette before detail
+    RAW = json.load(open(record_path)); R.update(coat_checks(out, rec, RAW))      # CT1-CT3: the coat (Paint, 4 Dec)
     if with_planted:
         R['PLANTED_caught'] = planted(C, Z['V'], Z['VN'], form, rec)
         R['PLANTED_caught'].update(rg_pl)
@@ -1237,6 +1311,7 @@ def check(out, record_path, with_planted=False, sweep=True):
         R['PLANTED_caught'].update(planted_sil(C, Z['V'], rec))
         from .silhouette import planted_sil2
         R['PLANTED_caught'].update(planted_sil2(C, Z['V']))
+        R['PLANTED_caught'].update(planted_coat(out, rec, RAW))
     J = lambda o: bool(o) if isinstance(o, np.bool_) else (float(o) if isinstance(o, np.generic) else str(o))
     json.dump(R, open(os.path.join(out, 'checks.json'), 'w'), indent=1, default=J)
     return R

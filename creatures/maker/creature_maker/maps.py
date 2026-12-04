@@ -57,12 +57,44 @@ def save_png(a, path, srgb=True):
     Image.fromarray((a[::-1] * 255 + 0.5).astype(np.uint8)).save(path)
 
 
-def bake_body(B, uvr, res, out):
+def texel_stats(P, TA, TOK, rec, form):
+    """texels per SL^2 (median) by body area: face (3 eye radii), head (ahead of the gill opening), flank, belly (below the section's mid
+    height behind the gill), tail root (x > 0.8)."""
+    E_ = rec['eye']; R_ = E_['d'] / 2; x = P[:, 0]
+    de = np.sqrt((x - E_['x']) ** 2 + (P[:, 1] - E_['y']) ** 2 + (np.abs(P[:, 2]) - abs(E_.get('z', 0.0))) ** 2)
+    c_, a_, _ = form.sec(np.clip(x, 0, form.XEND)); hs = (P[:, 1] - c_) / np.maximum(a_, 1e-9)
+    g = rec['gill_u']; A = dict(face=de < 3 * R_, head=(x < g) & (de >= 3 * R_), flank=(x > g + 0.05) & (x < 0.8) & (hs > -0.3),
+                               belly=(x > g + 0.05) & (x < 0.8) & (hs <= -0.3), tail_root=x >= 0.8)
+    return {k: float(np.median(1.0 / np.maximum(TA[m & TOK], 1e-12))) if (m & TOK).any() else None for k, m in A.items()}
+
+
+def fin_points(fins, out, FR=1024):
+    """fin cards for the grown solve: vertices, triangles and one 3D point per fin-atlas texel inside a card (fins.py FR), paired fins
+    by their left card (left and right share one atlas rectangle). -> (Vf, Ff, Pf, (rows, cols))"""
+    Vs, Fs, P_, R_, C_ = [], [], [], [], []; nv = 0
+    for nm, fd in fins.items():
+        if nm.endswith('_R'): continue
+        V_ = np.asarray(fd['V'], float); UV = np.asarray(fd['UV'], float); Fq = [list(q) for q in fd['F']]
+        Pm, _, _, _ = raster(Fq, [UV[q] for q in Fq], V_, np.tile([0.0, 0.0, 1.0], (len(V_), 1)), FR)
+        m = ~np.isnan(Pm[..., 0]); rr, cc = np.nonzero(m)
+        P_.append(Pm[m]); R_.append(rr); C_.append(cc)
+        for q in Fq: Fs += [[q[0] + nv, q[i] + nv, q[i + 1] + nv] for i in range(1, len(q) - 1)]
+        Vs.append(V_); nv += len(V_)
+    if not P_: return None
+    return np.concatenate(Vs), np.asarray(Fs, int), np.concatenate(P_), (np.concatenate(R_), np.concatenate(C_))
+
+
+def bake_body(B, uvr, res, out, fins=None):
     form, chart, rec, mesh = B.form, B.chart, B.rec, B.mesh; V, VN = B.V, B.VN; XEND = form.XEND
     sk = [k for k, t in enumerate(mesh.ftag) if t in SKIN_TAGS]          # skin faces only (the interior has its own texture)
     Pm, Nm, Tm, Fm = raster([mesh.faces[k] for k in sk], [uvr['face_uv'][k] for k in sk], V, VN, res)
     M = ~np.isnan(Pm[..., 0])
     P = Pm[M]
+    # texel density (Ptex idea, Gary 4 Dec): skin area per texel from the raster's own neighbours, so a check can see whether the face (the focal
+    # point) gets at least the flank's texels per SL^2 (checks.py TX1)
+    du_ = np.gradient(np.nan_to_num(Pm), axis=1); dv_ = np.gradient(np.nan_to_num(Pm), axis=0)
+    ok_ = M & np.roll(M, 1, 0) & np.roll(M, -1, 0) & np.roll(M, 1, 1) & np.roll(M, -1, 1)
+    TA = np.linalg.norm(np.cross(du_, dv_), axis=-1)[M]; TOK = ok_[M]
     _, PID, PW = form.plates(P)          # which bone lies under the skin, and its share of that bone's step (0 at its outline)
     # fine relief = UV-space height (scales by row rule from the record count, lateral line); never in the SDF
     x = P[:, 0]; th = form.theta_of(P[:, 0], P[:, 1], P[:, 2]); arc = chart.arc_of(x, th)
@@ -125,8 +157,29 @@ def bake_body(B, uvr, res, out):
         T3 = []
         for k in sk:
             f = mesh.faces[k]; T3 += [[f[0], f[i], f[i + 1]] for i in range(1, len(f) - 1)]
-        G = grown_coat.grow(PA['grown'], V, np.array(T3), P, form, chart, rec, cache=os.environ.get('GRD_CACHE') or os.path.join(out, 'grown_cache'))
-        col = grown_coat.paint(col, G, cells_rgb)
+        # fin membranes (ported 4 Dec): when a layer's record says fins true, the fin cards join the solve and their atlas texels are painted
+        FP = fin_points(fins, out) if fins and any(L.get('fins') for L in PA['grown']) else None
+        G = grown_coat.grow(PA['grown'], V, np.array(T3), P, form, chart, rec, cache=os.environ.get('GRD_CACHE') or os.path.join(out, 'grown_cache'),
+                            fin=FP[:3] if FP else None)
+        nb = len(P)
+        col = grown_coat.paint(col, [dict(g, core=g['core'][:nb], ring=None if g['ring'] is None else g['ring'][:nb]) for g in G], cells_rgb, P, PA['grown'])
+        # coat stats for the coat checks (checks.py coat_checks: CT2 face calm, CT3 fins carry a fins-true layer)
+        E_ = rec['eye']; R_ = E_['d'] / 2; de = np.sqrt((P[:, 0] - E_['x']) ** 2 + (P[:, 1] - E_['y']) ** 2 + (np.abs(P[:, 2]) - abs(E_.get('z', 0.0))) ** 2)
+        face = de < 3 * R_; head = (P[:, 0] < rec['gill_u']) & ~face; flank = (P[:, 0] > rec['gill_u'] + 0.05) & (P[:, 0] < 0.75)
+        CS = []
+        for L, g in zip(PA['grown'], G):
+            a_ = np.maximum(g['core'][:nb], g['ring'][:nb] if g['ring'] is not None else 0)
+            CS.append(dict(cls=g['cls'], fins=bool(L.get('fins')), areas=L.get('areas', True), face=float(a_[face].mean()) if face.any() else None, head=float(a_[head].mean()) if head.any() else None,
+                           flank=float(a_[flank].mean()) if flank.any() else None, fin=float(np.maximum(g['core'][nb:], 0).mean()) if FP and len(g['core']) > nb else None))
+        import json as _json
+        _json.dump(dict(layers=CS, texels=texel_stats(P, TA, TOK, rec, form)), open(os.path.join(out, 'coat_stats.json'), 'w'), indent=1)
+        if FP:
+            fb = np.asarray(Image.open(os.path.join(out, 'fin_base.png')).convert('RGBA'), float)[::-1] / 255.0
+            lin = np.where(fb[..., :3] <= 0.04045, fb[..., :3] / 12.92, ((fb[..., :3] + 0.055) / 1.055) ** 2.4)
+            yy, xx = FP[3]; fc = lin[yy, xx]
+            fc = grown_coat.paint(fc, [dict(g, core=g['core'][nb:], ring=None if g['ring'] is None else g['ring'][nb:]) for g in G], cells_rgb, FP[2], PA['grown'])
+            lin[yy, xx] = fc; fb[..., :3] = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * np.clip(lin, 0, 1) ** (1 / 2.4) - 0.055)
+            Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
     col = col * (0.86 + 0.14 * h[:, None])                  # scale-pocket pigment only
     mt = PA['metal']; metal = mt['back'] * wb + mt['belly'] * (1 - wb)
     # skin over bone is duller, by the bone's share of its step: it runs out with the bone, so a buried outline draws no line

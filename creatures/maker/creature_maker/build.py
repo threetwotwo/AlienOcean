@@ -27,10 +27,11 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     chart = Chart(form)
     B = build_cage(form, chart, rec, debug_dir=out if debug else None)
     uvr = unwrap(B)
-    t_b = time.time()
-    map_prov = bake_body(B, uvr, res, out)
-    t_bake = time.time() - t_b
+    # fins before the body bake: a grown coat layer with fins true solves body and fin cards together (coat/grown.py), and paints the fin atlas
     fins = build_fins(form, rec, out)
+    t_b = time.time()
+    map_prov = bake_body(B, uvr, res, out, fins=fins)
+    t_bake = time.time() - t_b
     eyes = shells(B, B.V)
     write(B, uvr, fins, eyes, rec, form, map_prov, out, dict(build_s=round(time.time() - T0, 1), bake_s=round(t_bake, 1), res=res))
     faces = B.mesh.faces; nq = sum(len(f) == 4 for f in faces); nt = sum(len(f) == 3 for f in faces)

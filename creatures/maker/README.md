@@ -64,6 +64,23 @@ blocks are sized; as a UV map it folded on all 28 traced records (a midline vert
 belly on the left island only; midline faces of deep heads sheared past their neighbours; mouth loops live on another
 chart), so SLIM, which needs a fold-free start, never ran on them.
 
+Texel density by body area (4 Dec, Gary's Ptex idea): SLIM flattens toward a rest shape whose head, ahead of the gill
+opening, is scaled by sqrt(`FACE_TEXELS`) (2), so the face, the focal point, gets twice the trunk's texels per SL^2, ramped
+over `FACE_RAMP` behind the gill opening. P5 measures stretch against that intended density (`uv.area_weight`); TX1 checks
+the face got it (median texels per SL^2, face over flank, at least 3/4 of `FACE_TEXELS`).
+
+### The coat (`coat/grown.py`, `maps.py`)
+
+The record's `paint.marks` of kind `grown` grow by Gray-Scott on the skin (Paint round 11's `grow_rd.js`, unchanged). A layer
+with `fins: true` solves body and fin cards together and paints the fin atlas (absent = false: the record says which fins
+carry the marks). Soft layers are budget-neutral (r11b): the gaps pay for the marks in luminance, keeping their hue, so a
+region's mean value is its own and a finer tier cannot change the squint (`budget: false` = add-over). A layer's measured
+`lab` (pooled photo read) beats its cell stand-in, as the ground's does; a layer's `regions` (head/belly/fin) override the
+defaults. Checks: CT1 every fin has its own record colour once any is measured (a single `dorsal` covers both dorsals), CT2
+face calm (unoriented classes: mark cover within 3 eye radii at most the flank's; `areas: false` or `regions.head.calm` 0 is
+listed), CT3 a fins-true layer reaches the fins, CT4 the built head/flank mark share lies in the record's measured
+`head_over_flank` range. `coat_stats.json` holds the numbers.
+
 ### The underside of the head
 
 Two Vs show from below, both from the record:
@@ -160,8 +177,8 @@ straight down, PF8 a fin on the flank lies along the body (past its base no furt
 2 % SL: a flat blade standing off the narrowing lower flank read from below as a needle under the belly), FN1 no median fin or tail card folded over in the
 side view (1.5 % of its area at most), FN2 the tail's outer rays are its edges (each at least 0.25 of its longest ray).
 
-Cage (no Blender): P2 quad share and corners, P3 manifold, P4 skin on the form, P5 skin UV stretch, folds and overlap (no texel
-under two skin faces), IC1 parts
+Cage (no Blender): P2 quad share and corners, P3 manifold, P4 skin on the form, P5 skin UV stretch (against the intended density), folds and overlap (no texel
+under two skin faces), CT1-CT4 and TX1 the coat (see The coat), IC1 parts
 from the record, EY1 eye size, EY2 cornea window, EA1 the skin ring round the eye against the scans' line, EA2 the eye's aim, OP1 openings are topology (genus 2, the lips reach both gill slits through interior faces),
 OP2 interior inside the body, OP3 no fold outside designed creases, OP4 the throat narrows from the mouth (each cavity ring behind the first oval no taller or wider than the one in front), OP5 the pharynx floor is whole (every gill-hole vertex at least half of `gill.FLOOR_DEG` 40 deg of its cavity ring's perimeter from the floor midline, measured along the perimeter so a compressed fish's tall narrow pharynx reads the same: holes run down to the floor left a midline septum seen through the open mouth as two black tabs, export r8), JW1 the lower jaw is built to the record's width (on the mandible's lower edge as the builder takes it (under the mouth line), from 15 % of the way back from the chin to where the jaw starts handing back to the cheek, the head is at most 25 % plus one skin wider than record jaw.mandibleLow z + `JAW_SKIN`; edges drawn above the mouth line are counted as JW1_edge_lifted, a trace question: the traced oval alone was a box round the jaw, a box step under the lower lip and a ball chin), JW2 the lower jaw is one convex shell (under the mouth line no section turns back on itself more than the bare traced loft does plus `JW2_TOL` 3 deg; JW1 allows the narrowest convex jaw the traced outline leaves room for, counted as JW1_convex_bound), FM1 the body loft is fair (no crease round a section: its normal turns at most 8 deg over 0.005 % SL of arc; no ripple along the flank: at most 1.5 deg rms about a 6 % SL running mean; traced half-widths and section rows are faired within named tolerances first, form.py `fair`; the swelling round the eye is held to the same crease limit on 13 sections of its own), FM3 the snout closes round and the jaw ridge runs on (flat front at x = 0 at most 1.2 % SL tall; tip radius seen from above at least half the traced front's half-height; the lower jaw's ridge at the joint at least half its height just in front), FM2 bone plates have no wall (thickness of bone over the bare body, sampled on the skin every 0.1 % SL, rises nowhere faster than 1.25: a plate cut off square is sharper than the dense form carries and bakes as saw teeth), GP0 no crossing faces at rest, GP1 gape to the record's real gape
 (`jaw.linkage.gape`, DEFAULT 30; the two lip tips must part by at least 95 % of the gape angle, `GP1_opening_share`: a jaw weight smeared over the snout opens nothing and crosses nothing) and GF1 gill flare 0-20 deg (cover and branchiostegal membrane together, about the hinge-to-apex line when there is a gill V) add no crossings or flipped faces and leave the eye rims in place (`pose.py`), GP2 at the real gape no skin rides up, GP3 the open throat's underside outline seen from the side has no hump or notch the rest outline lacks (at most `pose.NOTCH_MAX` 0.3 % SL over the mean of the outline 2.4 % SL either side; the throat bar is whole at the hypohyal, `HYOID_FRONT`), SR1 stylized range:
