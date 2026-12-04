@@ -13,6 +13,7 @@ var si := -1
 var wait := 0
 var settled := 0
 var before := false
+var above := false                 # "above": in-game drone views over the island, real sea, sky and light (Gary 4 Dec)
 var game_shader := {}
 const MAP := preload("res://tools/stream_map.gdshader")
 
@@ -22,6 +23,7 @@ func _init() -> void:
 	var w := int(a[1]) if a.size() > 2 else 1280
 	var h := int(a[2]) if a.size() > 2 else 720
 	before = a.size() > 3 and a[3] == "before"
+	above = a.size() > 3 and a[3] == "above"
 	DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(w, h)
 	g = GameRoot.new()
@@ -51,6 +53,18 @@ func _setup() -> void:
 			["0_before_threequarter_above", Vector3(24, 1.2, 22), Vector3(420, 260, 420), Vector3(0, -20, 0), false, false]]
 		_next(); return
 	var wh: WorldHeight = g.world_height
+	if OS.get_environment("AO_NODEPTH") == "1": RenderingServer.global_shader_parameter_set("water_depth_rect", Vector4.ZERO)   # A/B: water without the world depth map
+	if above:
+		var sy := wh.surface_y
+		var lag := Vector3(24, sy - 1.0, 22)
+		shots = [
+			["a1_lagoon_30m", lag, Vector3(60, sy + 30, 90), Vector3(0, sy - 3, -40), false, true],
+			["a2_reef_edge_120m", lag, Vector3(-260, sy + 120, -260), Vector3(-120, sy - 10, -120), false, true],
+			["a3_atoll_400m", lag, Vector3(500, sy + 400, 500), Vector3(0, sy - 20, 0), false, true],
+			["a4_straight_down_250m", lag, Vector3(-40, sy + 250, -60), Vector3(-40.5, sy, -60.5), false, true],
+			["a5_atoll_1200m", lag, Vector3(0, sy + 1200, 700), Vector3(0, sy, -50), false, true],
+		]
+		_next(); return
 	var s := wh.surface_y
 	# a reef-wall spot: walk out from the lagoon to where the ground first falls past 18 m deep
 	var wall := Vector3.ZERO
