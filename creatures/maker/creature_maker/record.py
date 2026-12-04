@@ -26,6 +26,18 @@ def eye_iris(R, E):
     if isinstance(h, str) and h.startswith('#'): return hex_rgb(h)
     return get(E, 'iris', [0.92, 0.62, 0.18], need=False, where='skeleton.eye')
 
+def eye_look(R, iris):
+    """the iris designer's look (eye_look/iris_designer.js: pat, fib, gran, fleck, rim, ruff, inner, cap, silver, silverC, iris2, ...):
+    record paint.eye.look over the record's measured colours (paint.eye.iris, paint.eye.iris_ring), as the old eye builder read it."""
+    lk = get(R, 'paint.eye.look', None, need=False)
+    if not isinstance(lk, dict):
+        lk = {}; DEFAULTS.append(dict(input='paint.eye.look', source='DEFAULT', value="the iris designer's own defaults (eye_look/iris_designer.js DEF) on the record's iris colour"))
+    lk = {k: v for k, v in lk.items() if not k.startswith('_')}
+    lk.setdefault('iris', '#%02x%02x%02x' % tuple(int(round(255 * min(max(c, 0.0), 1.0))) for c in iris))
+    ring = get(R, 'paint.eye.iris_ring', None, need=False)
+    if isinstance(ring, str) and ring.startswith('#'): lk.setdefault('iris2', ring)
+    return lk
+
 def dget(d, key, default, where):
     """dict.get that records the default it fell back to."""
     if isinstance(d, dict) and key in d: return d[key]       # a record may hold a bare number where a block is expected (0 = none)
@@ -33,6 +45,7 @@ def dget(d, key, default, where):
 
 EYE_BULGE, EYE_GROOVE = 0.12, 0.1     # DEFAULTS: the old builder's periorbital bulge and groove, the values every Species record carries in record.eye
 EYE_AXIAL, EYE_LENS_ED, EYE_PUPIL_ED = 0.704, 0.405, 0.484   # DEFAULTS: medians of Species' 31 scan fills (plans/species_system/gapfill/eye_r2.zip)
+EYE_BALL = '#2b2a26'   # DEFAULT: the eyeball past the iris's edge (the old eye builder's BALL_HEX), where a record has no paint.eye.ball
 EYE_SILVER = 0.42      # DEFAULT: mirror share of the iris (the argentea), the old iris shine designer's reflect (cage/parts/eye_shine.js, handover/eyes.md)
 GAZE_UNMEASURED = [0.15, 0.1, 0.98]    # the stand-in gaze Species writes where none was measured (gapfill README "Eye aim, round 1": fieldmap _unmeasured)
 
@@ -130,6 +143,8 @@ def adapt(path, style=None):
     # record without them gets the pooled medians of those 31 fills
     for k_, v_ in (('axial', EYE_AXIAL), ('lens_ED', EYE_LENS_ED), ('pupil_ED', EYE_PUPIL_ED)): out['eye'][k_] = float(dget(E, k_, v_, 'skeleton.eye'))
     out['eye']['silver'] = float(get(R, 'paint.eye.silver', EYE_SILVER, need=False, where=''))
+    out['eye']['look'] = eye_look(R, out['eye']['iris']); out['eye']['ball'] = hex_rgb(get(R, 'paint.eye.ball', EYE_BALL, need=False, where=''))
+    P('iris and pupil look', 'record.paint.eye.look (iris designer fields) over paint.eye.iris, iris_ring, ball')
     P('globe, lens, pupil', 'record.skeleton.eye.axial, lens_ED, pupil_ED (x globe diameter = 2 orbitR)'); P('iris shine', 'record.paint.eye.silver (mirror share of the iris)')
     # the skin ring's own target (checks EA1) may be stated by a record that has a same-genus scan
     su = get(E, 'skin_up', None, need=False)
