@@ -628,8 +628,10 @@ def cavity_wall_colour(C, int_lin, margin=0.02):
 
 
 EX11_FLOOR = 0.2            # DEFAULT: an occlusion texel under this is at the floor (blender/interior.py clips at 0.15)
-EX11_LIT_MIN = 0.12         # DEFAULT: least share of the mouth's wall behind the lip faces that the open mouth lights above the floor. Baked
-                            # with the lips shut that wall is all floor but its first row
+EX11_LIT_MIN = 0.07         # DEFAULT: least share of the mouth's wall behind the lip faces that the open mouth lights above the floor. Baked
+                            # with the lips shut that wall is all floor but its first row (stress trevally 0.044). Open, the share depends on
+                            # the aperture: 0.133 with the jaw alone, 0.096 once the upper jaw protrudes and the maxillae close the mouth's
+                            # corners (yz area of the lip margin 21 % smaller, 1.2 % SL further forward: a longer, rounder tube, EXP-HEAD-1)
 EX11_SPECK_MAX = 0.008      # DEFAULT: most of the interior island that may stand 0.25 or more off the median of its 5 x 5 texels: the dither of
                             # a bake where one ray in many gets out
 
