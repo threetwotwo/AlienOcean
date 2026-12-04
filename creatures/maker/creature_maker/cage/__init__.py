@@ -5,17 +5,20 @@ Order (each step names what it reads and writes on the builder):
   eye.blocks eye holes in the template                            -> B.blk
   mouth.plan lip loop, shared head ring iK (clamps the eye blocks) -> B.mouth
   gill.plan  slit ring and its bend onto the cover edge; ventral leg and its column bend onto the gill V -> B.gill
+  plates.plan the ring bent onto the preopercle's upright limb     -> B.plates, B.sharp, B.sink
   grid       template vertices and body quads                     -> mesh
+  plates     bevel rows beside the plate margins the cage follows  -> B.plates.rows
   eye        eye patches + orbit tucks                            -> B.eye
   mouth      loops round the lips, cavity, pharynx dome, gill holes (gill.holes) -> B.mouth
   gill       slits + passages to the cavity holes                 -> B.gill.slits
   cap        tail-root pole                                       -> B.tail
+  small      nostril pits in the skin cells under the record's nostrils -> B.nostrils
   finish     winding, snap onto the full form                     -> V, VN
 """
 import os
 import numpy as np
 from ..mesh import CageMesh
-from . import template, eye, mouth, gill, finish
+from . import template, eye, mouth, gill, plates, small, finish
 
 
 class CageBuilder:
@@ -30,13 +33,16 @@ class CageBuilder:
         self.blk = eye.blocks(self)
         mouth.plan(self)
         gill.plan(self)
+        plates.plan(self)
         template.build_grid(self)
+        plates.build(self)
         eye.build_patches(self)
         mouth.build_loops(self)
         mouth.build_cavity(self)
         gill.build_slits(self)
         self.commissures = commissures(self)
         template.build_tail_cap(self)
+        small.build_nostrils(self)
         V = np.array(self.mesh.verts, float)
         finish.orient(self, V)
         self.V, self.VN = finish.snap_to_form(self, V)

@@ -49,7 +49,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
 def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
     M, G, mesh = B.mouth, B.gill, B.mesh
     np.savez(os.path.join(out, 'cage.npz'), V=B.V, VN=B.VN, XT=uvr['XT'])
-    openings = dict(jr=M.jr, iK=M.iK, gill=G.info, xk=M.XK.round(5).tolist(), eye_margin_short_cols=sorted(set(M.XK_EYE_SHORT)),
+    openings = dict(jr=M.jr, iK=M.iK, lip_rows=bool(M.lip_rows), lip_sag=round(float(getattr(M, 'lip_sag', 0.0)), 3), lip_space=round(float(getattr(M, 'lip_space', 0.0)), 3), gill=G.info, xk=M.XK.round(5).tolist(), eye_margin_short_cols=sorted(set(M.XK_EYE_SHORT)),
                     mouth_rows=[list(map(int, r)) for r in M.MROWS], eye_rings=B.eye['rings'],
                     cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]], mouth_lining_rows=M.NF,
                     gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits], jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
@@ -57,6 +57,7 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
     json.dump(dict(faces=[list(map(int, f)) for f in mesh.faces], ftag=mesh.ftag, uv=[u.tolist() for u in uvr['face_uv']],
                    fins={k: dict(V=v['V'].tolist(), F=v['F'], UV=v['UV'].tolist(), T=v['T']) for k, v in fins.items()},
                    s_uv=float(uvr['s_uv']), rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures, openings=openings,
+                   sharp=[[int(a), int(b)] for a, b in B.sharp], sink=sorted(int(v) for v in B.sink), plate_rows=B.plates.rows, nostrils=B.nostrils,
                    eyes=[dict(c=e['c'].tolist(), n=e['n'].tolist(), r=e['r'], r_side=e['r_side'], side=e['side'], optics=e['optics'], shells=e['shells'], uv=e['uv']) for e in eyes],
                    eye=form.EY, SL_mm=rec['SL_mm'], xend=form.XEND, bones=rec['bones'], head_end=RIG.head_end(rec), species=rec['species'], style=rec.get('style', {}), hamp=HAMP,
                    input_faults=rec['input_faults'], inputs=rec['provenance'], defaults_used=rec['defaults_used'],

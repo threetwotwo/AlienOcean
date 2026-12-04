@@ -18,6 +18,10 @@ RIM_STEP_MAX = 36.0          # DEFAULT (deg): widest step between two rim vertic
                              # is shortened and the others share the difference: a rim already round stays as its patch laid it (holding
                              # every rim to 0.65..1.35 of an even step added 6 folds to a patch squeezed between eye and mouth, barracuda)
 MG_K = 0.6   # skin margin kept between the eye rim and the patch border / shared head ring (x eye radius)
+ORBIT_RING = 0.22      # DEFAULT (x eye radius): width of the ring of skin over the orbit's bony margin, when the record gives no orbit: the Species
+                       # records' own eye rule (R = 0.8 orbitR: the bony orbit stands 0.25 eye radii outside the visible eye), a little inside it
+ORBIT_SLIDE = 0.5      # DEFAULT: the ring's gap moves at most this share of the way to the loop outside it
+ORBIT_FIT = 0.45       # DEFAULT: the ring and its gap take at most this share of a spoke (rim to patch border); the loop behind keeps the rest
 
 
 def margin(form): return float(np.clip(MG_K * form.er, 0.003, 0.02))
@@ -117,9 +121,24 @@ def build_patches(B):
         S3 = lift(Pb[:, None] + ts[None, :, None] * (Rb - Pb)[:, None])[0]       # (L, samples, 3) spokes on the skin
         # ring k sits at k/KR of the spoke's length on the skin
         cl = np.concatenate([np.zeros((L, 1)), np.cumsum(np.linalg.norm(np.diff(S3, axis=1), axis=-1), axis=1)], 1)
+        # the orbit ring (bone plates as geometry, plates.py): the skin over the orbit's bony margin is a ring round the eye with an
+        # edge of its own. The loop next to the rim lies on that edge (the record's orbit radius outside the eye's), the loop
+        # behind it in a thin gap under the edge (plates.GAP_W out, GAP_D deep: B.sink), and the first loop half-way from the
+        # patch border to the gap. Both are sharp edges. (Spaced evenly, as up to 0.6.x, the patch was one smooth funnel.)
+        from . import plates as _pl
+        wr = max(float(form.EY.get('orbit', 0.0)) - er, 0.0) or ORBIT_RING * er; ring = hasattr(B, 'sink')
+        dk = {}
+        if ring:
+            fit = np.minimum(1.0, ORBIT_FIT * cl[:, -1] / (wr + _pl.GAP_W))            # a short spoke (the eye near the mouth ring) scales both
+            # a ring squeezed narrower than the gap beside it is no ring (an eye hard against the mouth's head ring: barracuda, a
+            # sixth of its width left on two spokes, the rim's seat pulled 1.5 deg off the aim by the rows crowded there, EA2):
+            # that eye keeps its even loops
+            ring = float((wr * fit).min()) >= _pl.GAP_W
+        if ring:
+            dk[3] = cl[:, -1] - wr * fit; dk[2] = cl[:, -1] - (wr + _pl.GAP_W) * fit; dk[1] = 0.5 * dk[2]
         rings = [bidx]; QS = [Pb]
         for k in range(1, KR + 1):
-            tk = np.array([np.interp(k / KR * cl[m, -1], cl[m], ts) for m in range(L)]) if k < KR else np.ones(L)
+            tk = np.array([np.interp(dk[k][m] if ring else k / KR * cl[m, -1], cl[m], ts) for m in range(L)]) if k < KR else np.ones(L)
             Q2 = Pb + tk[:, None] * (Rb - Pb); P3, qx, qt = lift(Q2)
             if k == KR: P3 = Rb3
             QS.append(Q2); rings.append([mesh.add_v(p, x_, t_) for p, x_, t_ in zip(P3, qx, qt)])
@@ -136,6 +155,17 @@ def build_patches(B):
             qx, qy = p[0] + (ex - p[0]) * 0.18, p[1] + (eyy - p[1]) * 0.18      # lining gets its own UV strip inside the rim
             vuv.append((qx, form.theta_of(qx, qy, sg * 0.5 * abs(p[2]) + sg * 1e-4)))
         rings.append(tuck); tucks.append((rings[-2], tuck))
+        if ring:
+            for r_ in (rings[3], rings[2]): B.sharp += [(int(a), int(b)) for a, b in zip(r_, r_[1:] + r_[:1])]
+            # the gap is sunk down the socket's own axis, as the orbit's lining runs, so it keeps its distance from the lining all
+            # the way down. Sunk along the skin's normal it went through the lining wherever the skin beside the eye is steep to
+            # the socket (an eye set high on a slender head, a thin snout in front of a large eye: sand diver, needlefish,
+            # moorish idol: 94, 66 and 40 crossing faces). Where the skin is that steep the row slides under it instead of
+            # sinking, and by no more than ORBIT_SLIDE of its distance to the loop outside it
+            P1, P2 = (np.array([verts[v] for v in r_]) for r_ in (rings[1], rings[2]))
+            for v, d_ in zip(rings[2], np.minimum(_pl.GAP_D, ORBIT_SLIDE * np.linalg.norm(P1 - P2, axis=1))):
+                B.sink[int(v)] = float(d_); B.sink_dir[int(v)] = -np.asarray(ax, float)
+            B.plates.rows.append(dict(name='orbit ring', side=sg, bevel=None, margin=list(map(int, rings[3])), gap=list(map(int, rings[2]))))
         for a, b in zip(rings[:-1], rings[1:]):
             for m in range(L):
                 q = [a[m], b[m], b[(m + 1) % L], a[(m + 1) % L]]
