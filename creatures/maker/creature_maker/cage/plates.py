@@ -47,7 +47,10 @@ def plan(B):
     if g is None or pre is None: return
     limb = upright(form.preop)
     if len(limb) < 2 or np.ptp(limb[:, 1]) < 0.01: return
-    i_lo = max([b[1] for b in B.blk] + [B.mouth.iK + 1]) + 1; i_hi = g['i'] - 2      # behind the eye block, clear of the slit's ring
+    # behind the eye, clear of the slit's ring. The ring may be the rear side of the eye patch's frame (a limb close behind a
+    # large eye: damsel): the margin and its gap then run the limb's whole height, the bevel row where the band in front is
+    # whole, under the patch (build)
+    i_lo = max([b[1] for b in B.blk] + [B.mouth.iK + 2]); i_hi = g['i'] - 2
     if i_hi < i_lo: return
     xm = float(np.mean(limb[:, 0])); gdx = B.gill.ring_dx
     i_p = min(range(i_lo, i_hi + 1), key=lambda i: abs(XS[i] - xm))
@@ -96,6 +99,18 @@ def insert_row(B, i_m, i_o, cols, sg, reach):
     return [int(v) for v in [M[cols[0]]] + [X[j] for j in cols[1:-1]] + [M[cols[-1]]]], [int(M[j]) for j in cols]
 
 
+def whole_run(B, i_m, i_o, cols, sg):
+    """the longest run of the columns cols of side sg over which the band of quads between rings i_m and i_o is whole (beside
+    an eye the patch takes the band's place)."""
+    T, mesh = B.T, B.mesh; NT, grid = T.NT, T.grid; col = (lambda j: j) if sg > 0 else (lambda j: NT - j)
+    fid = set(frozenset(f) for f in mesh.faces); cols = list(cols); best, run = [], []
+    for a, b in zip(cols[:-1], cols[1:]):
+        q = (grid[i_m, col(a)], grid[i_o, col(a)], grid[i_o, col(b)], grid[i_m, col(b)])
+        run = (run or [a]) + [b] if min(q) >= 0 and frozenset(q) in fid else []
+        if len(run) > len(best): best = run
+    return best
+
+
 def build(B):
     """insert the bevel and gap rows (after the template grid, before the slits are cut: the gill cover's flap then takes its
     bevel row with it). Writes B.plates.rows = [dict(name, side, bevel, margin, gap)], B.sharp, B.sink."""
@@ -111,12 +126,15 @@ def build(B):
     if PL.preop is not None:
         p = PL.preop
         for sg in (1, -1):
-            r = insert_row(B, p['i'], p['i'] - 1, p['cols'], sg, BEVEL_REACH * p['bevel'])
-            if r is None: continue
+            cb = whole_run(B, p['i'], p['i'] - 1, p['cols'], sg)          # the bevel row: where the band in front is whole
+            r = insert_row(B, p['i'], p['i'] - 1, cb, sg, BEVEL_REACH * p['bevel']) if len(cb) >= LIMB_MIN_COLS else None
             # no opening behind this margin: the gap under the plate's edge is a row of its own, GAP_W behind the margin and
             # GAP_D under the skin there, closing on the margin at both ends
             q = insert_row(B, p['i'], p['i'] + 1, p['cols'], sg, GAP_W)
-            PL.rows.append(dict(name='preopercle', side=sg, bevel=r[0], margin=r[1], gap=q[0] if q else None)); B.sharp += chain(r[0]) + chain(r[1])
+            if q is None and (r is None or len(cb) < len(p['cols'])): continue      # a margin is a line its whole height, or left to the bake
+            m = q[1] if q else r[1]
+            PL.rows.append(dict(name='preopercle', side=sg, bevel=r[0] if r else None, margin=m, gap=q[0] if q else None))
+            B.sharp += chain(m) + (chain(r[0]) if r else [])
             if q:
                 B.sharp += chain(q[0])
                 for v in q[0][1:-1]: B.sink[int(v)] = GAP_D

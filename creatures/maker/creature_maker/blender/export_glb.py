@@ -129,14 +129,22 @@ scn.cycles.samples = 32; AO = bake('AO', ima)[..., 0]
 bake_s = round(_t.time() - t0, 1)
 for k in LINING: body.data.polygons[k].material_index = 0
 for k in _inner: body.data.polygons[k].material_index = INT_IDX
-if LINING:
+# the cage's sunk rows (C['sink']: the gap under a plate's edge, a nostril's floor) are forms of the cage's own that the dense
+# form does not have: a bake of the form over them would shade them shut. Their faces keep a flat tangent normal (the cage's
+# own shading) and stand in the shade of their depth (SINK_AO)
+SINK_AO = 0.55    # DEFAULT: occlusion in a sunk row's faces, as a share of the baked one (a gap 0.25 % SL deep under an edge: the thin dark line)
+_snk = set(C.get('sink', [])); SUNK = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _snk & set(f)]
+if LINING or SUNK:
     from scipy.ndimage import distance_transform_edt
     from creature_maker.maps import raster
-    _sk = [k for k, t in enumerate(C['ftag']) if t in ('body', 'eye', 'mouth', 'cap')]; _ln = set(LINING)
+    _sk = [k for k, t in enumerate(C['ftag']) if t in ('body', 'eye', 'mouth', 'cap')]; _ln = set(LINING); _sn = set(SUNK) - _ln
     _F = raster([C['faces'][k] for k in _sk], [np.array(C['uv'][k]) for k in _sk], V, Z['VN'], RES)[3]     # face per texel, Blender's row order
     _lin = np.isin(_F, [i for i, k in enumerate(_sk) if k in _ln]); _src = (_F >= 0) & ~_lin
-    _iy, _ix = distance_transform_edt(~_src, return_distances=False, return_indices=True)
-    NB_[_lin] = (0.0, 0.0, 1.0); AO[_lin] = AO[_iy[_lin], _ix[_lin]]
+    if LINING:
+        _iy, _ix = distance_transform_edt(~_src, return_distances=False, return_indices=True)
+        NB_[_lin] = (0.0, 0.0, 1.0); AO[_lin] = AO[_iy[_lin], _ix[_lin]]
+    _sun = np.isin(_F, [i for i, k in enumerate(_sk) if k in _sn])
+    NB_[_sun] = (0.0, 0.0, 1.0); AO[_sun] = AO[_sun] * SINK_AO
 # fine relief: UV-space height -> tangent normal, combined with the baked form normal (reoriented normal mapping)
 H = np.load(os.path.join(OUT, 'body_height.npy')); Mk = np.load(os.path.join(OUT, 'body_mask.npy'))
 if H.shape[0] != RES:

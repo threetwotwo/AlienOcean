@@ -451,6 +451,32 @@ def tail_close_check(C, V):
     w = float(np.abs(V[rim, 2]).max()); return dict(TL1_rim_half_width_pctSL=round(w * 100, 3), TL1_pass=w <= TL1_MAX)
 
 
+NO1_DEPTH_MIN = 0.5    # DEFAULT: a nostril's floor lies at least this share of the record's depth under the skin
+NO1_OFF_MAX = 1.5      # DEFAULT: its rim's centre within this many record radii of the record's point (side view)
+NO1_ROUND = 0.25       # DEFAULT: its rim's radius within this share of the laid radius all round
+
+
+def nostril_check(C, V, form, rec):
+    """NO1: the nostrils the record gives are pits in the cage (cage/small.py), the same on both sides: a round rim on the skin
+    where the record puts it, a floor under the skin by the record's depth, both rings sharp. A nostril the cage left out (its cell
+    carries another feature's rows, or is too small) is reported (NO1_left_out); the check fails when the record gives nostrils
+    and a side has none, or a laid pit is flat, off its place or not round."""
+    want = rec.get('nostrils') or []; N = C.get('nostrils')
+    if not want: return dict(NO1_pass=True, NO1_laid=0, NO1_note='no nostrils in the record')
+    if N is None: return dict(NO1_pass=False, NO1_laid=0, NO1_note='no nostrils in this cage')
+    sharp = set(frozenset(e) for e in C.get('sharp', [])); bad = []; depth = []; laid = [n for n in N if n.get('laid')]
+    for sg in (1, -1):
+        if not any(n['side'] == sg for n in laid): bad.append(f'side {sg:+d}: no nostril laid')
+    for n in laid:
+        R_, F_ = n['rim'], n['floor']; c = V[R_].mean(0); rr = np.linalg.norm(V[R_] - c, axis=1); r0 = n.get('r_laid', n['r']); tag = f"({n['x']:.3f}, {n['y']:.3f}) {n['side']:+d}"
+        d = float(np.median(-form.sd_full(V[F_], cleft=False))) / n['depth']; depth.append(d)
+        if d < NO1_DEPTH_MIN: bad.append(f'{tag}: floor not under the skin')
+        if np.hypot(c[0] - n['x'], c[1] - n['y']) > NO1_OFF_MAX * n['r']: bad.append(f'{tag}: off the record point')
+        if np.abs(rr / r0 - 1).max() > NO1_ROUND: bad.append(f'{tag}: rim not round')
+        if not all(frozenset((a, b)) in sharp for ring in (R_, F_) for a, b in zip(ring, ring[1:] + ring[:1])): bad.append(f'{tag}: rings not sharp')
+    return dict(NO1_pass=not bad, NO1_laid=len(laid), NO1_left_out=len(N) - len(laid), NO1_faults=bad, NO1_floor_depth_min_share=round(min(depth), 2) if depth else None)
+
+
 MO1_OVERHANG_MAX = 0.0005   # DEFAULT (SL): the closed upper lip may stand out over the lower lip (seen from the front) by at most this
 
 
@@ -879,7 +905,7 @@ def cage_checks(C, V, form, rec):
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
     R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
-    R.update(plate_rows_check(C, V, form)); R.update(lip_rows_check(C, V, form)); R.update(tail_close_check(C, V))
+    R.update(plate_rows_check(C, V, form)); R.update(lip_rows_check(C, V, form)); R.update(tail_close_check(C, V)); R.update(nostril_check(C, V, form, rec))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
     return R
 
@@ -1251,6 +1277,12 @@ def planted(C0, V0, VN0, form, rec):
     PL['TL1 planted baseline passes'] = tail_close_check(C0, V0)['TL1_pass']
     cap_ = sorted(set(v for f, t in zip(C0['faces'], C0['ftag']) if t == 'cap' for v in f)); V = V0.copy(); V[cap_, 2] *= 4.0
     PL['TL1 (the tail root left at the traced width: an open cup round the fin)'] = not tail_close_check(C0, V)['TL1_pass']
+    if any(n.get('laid') for n in C0.get('nostrils') or []):
+        PL['NO1 planted baseline passes'] = nostril_check(C0, V0, form, rec)['NO1_pass']; n_ = next(n for n in C0['nostrils'] if n['laid'])
+        V = V0.copy(); V[n_['floor']] += n_['depth'] * VN0[n_['floor']]; PL['NO1 (a nostril pit filled: a flat dot)'] = not nostril_check(C0, V, form, rec)['NO1_pass']
+        c = copy.deepcopy(C0); c['nostrils'] = [dict(n, laid=False) if n['side'] < 0 else n for n in c['nostrils']]
+        PL['NO1 (nostrils on one side only)'] = not nostril_check(c, V0, form, rec)['NO1_pass']
+        V = V0.copy(); V[n_['rim'] + n_['floor'], 0] += 2.0 * n_['r']; PL['NO1 (a nostril two radii off the record point)'] = not nostril_check(C0, V, form, rec)['NO1_pass']
     PL['MO1 planted baseline passes'] = lip_meet(C0, V0)['MO1_pass']
     V = V0.copy(); r0 = C0['openings'].get('cavity_rows') or [[]]; n_ = len(r0[0])
     if n_ > 8:       # the upper lip's points pushed out 0.4 % SL from the lower lip's chords (the old sparse-lower-lip slit)

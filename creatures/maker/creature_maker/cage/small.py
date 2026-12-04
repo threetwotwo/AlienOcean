@@ -1,0 +1,104 @@
+"""Small anatomy as geometry: the nostrils are pits of the cage's own.
+
+A nostril is 0.5 to 0.8 % SL across (record nostrilA / nostrilP: u, y, r, depth in the side view), a third of a cage cell, and
+up to 0.6.x it was in no map at all: the snout between lip and eye was bare (ceiling rubric H-f, small anatomy: 0).
+
+Rule: the cell of skin under each nostril takes a pit. A rim ring of NOSTRIL_N vertices lies on the skin at the record's
+radius, a floor ring inside it is sunk by the record's depth (B.sink), and both rings are sharp edges (B.sharp): a dark
+round hole with a crisp rim, not a dimple. The rim keeps clear of its cell's edges (the cell's own corners do not move), so
+a nostril is laid where the record puts it to within its own radius; a cell too small for it, or one that carries rows of
+another feature (a plate's margin, the lips, an orbit), leaves it out and says so (B.nostrils: laid False).
+"""
+import numpy as np
+from ..mesh import SKIN_TAGS
+
+NOSTRIL_N = 8          # DEFAULT: rim vertices (walls 45 deg apart: no crease between two walls)
+NOSTRIL_FLOOR = 0.55   # DEFAULT: the floor ring's radius as a share of the rim's (walls of about 60 deg at the record depths)
+NOSTRIL_ROOM = 1.35    # DEFAULT: the rim's centre keeps this many radii off its cell's edges
+NOSTRIL_FIT = 0.7      # DEFAULT: a cell too small for the record's rim takes one of at least this share of its radius, else none
+NOSTRIL_NEAR = 0.012   # DEFAULT (SL): the cell under a nostril is looked for within this distance of the record's point
+
+
+def _bil(Q, s, t):
+    return (1 - s) * (1 - t) * Q[0] + s * (1 - t) * Q[1] + s * t * Q[2] + (1 - s) * t * Q[3]
+
+
+def _locate(Q, p):
+    """(s, t, miss) of point p on the bilinear patch of the quad Q (4 x 3): Gauss-Newton from the middle."""
+    s = t = 0.5
+    for _ in range(12):
+        r = _bil(Q, s, t) - p
+        Js = (1 - t) * (Q[1] - Q[0]) + t * (Q[2] - Q[3]); Jt = (1 - s) * (Q[3] - Q[0]) + s * (Q[2] - Q[1])
+        A = np.array([[Js @ Js, Js @ Jt], [Js @ Jt, Jt @ Jt]]); b = -np.array([Js @ r, Jt @ r])
+        if abs(np.linalg.det(A)) < 1e-18: break
+        ds, dt = np.linalg.solve(A, b); s, t = float(np.clip(s + ds, -0.5, 1.5)), float(np.clip(t + dt, -0.5, 1.5))
+    return s, t, float(np.linalg.norm(_bil(Q, s, t) - p))
+
+
+def _seg_dist(p, a, b):
+    d = b - a; u = float(np.clip((p - a) @ d / max(d @ d, 1e-18), 0, 1)); return float(np.linalg.norm(p - a - u * d))
+
+
+def build_nostrils(B):
+    """cut a pit into the skin cell under each record nostril, both sides. Writes B.nostrils = [dict(side, x, y, r, depth, laid,
+    rim, floor)], B.sharp, B.sink. Reads B.rec['nostrils'], the registers of the features built before it."""
+    form, mesh = B.form, B.mesh; B.nostrils = []
+    NS = B.rec.get('nostrils') or []
+    if not NS: return
+    busy = set(v for e in B.sharp for v in e) | set(B.sink) | set(v for r in B.rolls() + B.junctions() + list(B.commissures) for v in r)
+    busy |= set(v for _, r in B.eye['rims'] for v in r) | set(v for _, r in B.eye['tucks'] for v in r) | set(int(v) for r in B.mouth.MROWS[:2] for v in r)
+    N = NOSTRIL_N; ang = (np.arange(N) + 0.5) * 2 * np.pi / N
+    for n in NS:
+        for sg in (1, -1):
+            V = np.array(mesh.verts, float); p0 = np.array([n['x'], n['y'], sg * float(form.z_on(n['x'], n['y']))])
+            ent = dict(side=sg, x=n['x'], y=n['y'], r=n['r'], depth=n['depth'], laid=False, rim=None, floor=None); B.nostrils.append(ent)
+            cand = [k for k, (f, t) in enumerate(zip(mesh.faces, mesh.ftag)) if len(f) == 4 and t in SKIN_TAGS and not busy & set(f)
+                    and np.linalg.norm(V[f].mean(0) - p0) < NOSTRIL_NEAR + 0.03]
+            best = None
+            for k in cand:
+                s, t, miss = _locate(V[mesh.faces[k]], p0)
+                if -1e-6 <= s <= 1 + 1e-6 and -1e-6 <= t <= 1 + 1e-6 and miss < NOSTRIL_NEAR and (best is None or miss < best[3]): best = (k, s, t, miss)
+            if best is None: continue
+            k, s, t, _ = best; f = list(mesh.faces[k]); Q = V[f]; tag = mesh.ftag[k]
+            # the pit keeps NOSTRIL_ROOM radii clear of the cell's four edges (measured on the skin, so a wedge of a cell near
+            # the mouth counts by its narrow side): its centre moves toward the cell's middle until it does, and a cell with
+            # no such place takes a smaller rim or none
+            room = lambda ss, tt: min(_seg_dist(_bil(Q, ss, tt), Q[i], Q[(i + 1) % 4]) for i in range(4))
+            for lam in np.linspace(0, 1, 21):
+                s1, t1 = s + lam * (0.5 - s), t + lam * (0.5 - t)
+                if room(s1, t1) >= NOSTRIL_ROOM * n['r']: break
+            s, t = float(s1), float(t1); r = min(n['r'], room(s, t) / NOSTRIL_ROOM)
+            if r < NOSTRIL_FIT * n['r']: continue
+            U = np.array([mesh.vuv[v] for v in f], float); U[:, 1] = U[0, 1] + (U[:, 1] - U[0, 1] + np.pi) % (2 * np.pi) - np.pi
+
+            # a round rim: a circle in the skin's own plane at the pit's centre, its first direction along the cell's rows
+            c0 = _bil(Q, s, t); e1 = (1 - t) * (Q[1] - Q[0]) + t * (Q[2] - Q[3]); e1 /= np.linalg.norm(e1)
+            e2 = (1 - s) * (Q[3] - Q[0]) + s * (Q[2] - Q[1]); e2 -= (e2 @ e1) * e1; e2 /= np.linalg.norm(e2)
+
+            def ring(share):
+                out = []
+                for a in ang:
+                    ss, tt, _ = _locate(Q, c0 + share * r * (np.cos(a) * e1 + np.sin(a) * e2)); u = _bil(U, ss, tt)
+                    out.append(mesh.add_v(_bil(Q, ss, tt), u[0], u[1] % (2 * np.pi)))
+                return out
+            # the cell's own four edges stay. Each edge takes a triangle to the rim vertex that faces it (the one nearest the
+            # foot of the centre on that edge), each corner a fan over the rim vertices between its two edges' own: every
+            # spoke then leaves the rim outwards, whatever the cell's shape. (Joined by a fixed pattern, rim vertex k to edge
+            # k / 2, the strip crossed the pit in a cell near the mouth, which is a wedge or a rhomb.)
+            m = []
+            for i in range(4):
+                a_, b_ = Q[i], Q[(i + 1) % 4]; ft = a_ + float(np.clip((c0 - a_) @ (b_ - a_) / ((b_ - a_) @ (b_ - a_)), 0, 1)) * (b_ - a_) - c0
+                m.append(int(np.argmin(np.abs((ang - np.arctan2(ft @ e2, ft @ e1) + np.pi) % (2 * np.pi) - np.pi))))
+            if sum((m[(i + 1) % 4] - m[i]) % N for i in range(4)) != N: continue      # a cell the centre does not see all round
+            R, F = ring(1.0), ring(NOSTRIL_FLOOR); strip = []
+            for i in range(4):
+                strip.append([f[i], f[(i + 1) % 4], R[m[i]]]); j = m[i]
+                while j != m[(i + 1) % 4]: strip.append([f[(i + 1) % 4], R[(j + 1) % N], R[j]]); j = (j + 1) % N
+            mesh.faces[k] = strip[0]
+            for q in strip[1:]: mesh.add_face(q, tag)
+            for i in range(N): mesh.add_face([R[i], R[(i + 1) % N], F[(i + 1) % N], F[i]], tag)                 # walls
+            for q in ([F[0], F[1], F[2], F[3]], [F[0], F[3], F[4], F[7]], [F[7], F[4], F[5], F[6]]): mesh.add_face(q, tag)   # floor
+            for ring_ in (R, F): B.sharp += [(int(ring_[i]), int(ring_[(i + 1) % N])) for i in range(N)]
+            for v in F: B.sink[int(v)] = float(n['depth'] * r / n['r'])
+            busy |= set(R) | set(F)      # the cell's own corners stay free: the next cell can take the other nostril
+            ent.update(laid=True, rim=[int(v) for v in R], floor=[int(v) for v in F], r_laid=float(r))
