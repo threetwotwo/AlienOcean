@@ -1362,8 +1362,16 @@ func _check_breath(p: Dictionary, dt: float) -> void:
 		if _in_win(lw[i]) and rig._br_cad > 0.0 and int(o.get("breathLockN", 0)) > 0:
 			# over the window: mean step cadence against the mean breath (a step interval is noisy, the lock is not)
 			var acc: Array = br.get("land_acc", [])
-			while acc.size() <= i: acc.append([0.0, 0.0, 0])
-			acc[i][0] += rig._br_cad; acc[i][1] += float(o.breathRate) / TAU; acc[i][2] = int(o.breathLockN)
+			while acc.size() <= i: acc.append([0.0, 0.0, 0, {}])
+			acc[i][0] += rig._br_cad; acc[i][1] += float(o.breathRate) / TAU
+			# (the N held over most of the window, not the last tick's: a lock that moved 8 -> 7 on the window's last
+			# tick was judged 0.83 off 7 while it ran 0.17 off 8)
+			var nc: Dictionary = acc[i][3]
+			nc[int(o.breathLockN)] = int(nc.get(int(o.breathLockN), 0)) + 1
+			var best := 0
+			for nn in nc:
+				if best == 0 or int(nc[nn]) > int(nc[best]): best = nn
+			acc[i][2] = best
 			br.land_acc = acc
 	if spec.get("glance", false):
 		var fid = o.get("focusId")
