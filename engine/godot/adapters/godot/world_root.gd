@@ -95,6 +95,11 @@ static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_envi
 ## water (moonlight under water sits ~6 stops below the ported night eye's floor, so it reads black), and stops of dimming
 ## above water through twilight (the eye opens so far at dusk that sun 4 deg down reads as day)
 static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS.get_environment("AO_NIGHT_UNDER") != "" else 2.0   # Gary picked +2 (29 Nov 02:37Z): night stays dark, lit by its sources
+## moonlit nights (Gary 4 Dec: the moonlit first night "looks off"; critique: day-for-night, too saturated): the under-water
+## night lift with a moon up (AO_NIGHT_UNDER_MOON; unset = night_under_lift), blended in by the moons' light at the surface
+## (0.02 .. 0.1 lux), and the scotopic colour loss at night (AO_NIGHT_DESAT: saturation x (1 - k x night weight))
+static var night_under_moon := float(OS.get_environment("AO_NIGHT_UNDER_MOON")) if OS.get_environment("AO_NIGHT_UNDER_MOON") != "" else 1.0   # moon up: +1 (4 Dec cloud options; +2 read as day-for-night)
+static var night_desat := float(OS.get_environment("AO_NIGHT_DESAT")) if OS.get_environment("AO_NIGHT_DESAT") != "" else 0.5   # half the colour at night (scotopic; 4 Dec options)
 static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 1.5   # Gary picked dusk dimmed 1.5 stops (29 Nov 00:45Z)
 ## stops of dimming under a heavy deck (overcast squared, so a light cloud barely moves): the eye adapts to a storm's light as to
 ## noon's, so a storm read bright and airy (mood test 28 Nov); the mood wants heavy
@@ -486,15 +491,17 @@ func apply(cam_y: float) -> Dictionary:
 	var bias: float = SkyClock.EXPOSURE_BIAS.get(place, 0.0)
 	bias += nw * (night_key_stops(st.total) + NIGHT_LIFT)
 	bias += _dawn_dim(st.total, noon_total, nw)
-	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + night_under_lift * nw
+	var moon_lux: float = float(st.A.horiz) + float(st.B.horiz)
+	var nul := night_under_lift if night_under_moon < -50.0 else lerpf(night_under_lift, night_under_moon, smoothstep(0.02, 0.1, moon_lux))
+	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + nul * nw
 	if not under: bias -= twilight_dim * 4.0 * nw * (1.0 - nw)   # twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk
 	# a storm's dim (overcast squared); under water it fades out over open water and with the eye's depth (the deep/night grade's
 	# own weight), so open water keeps its lifted blue above the abyss's "never black" floor (storm D at 20 m went near black)
 	var sdim := storm_dim * float(st.overcast) * float(st.overcast)
 	if under: sdim *= 1.0 - 0.8 * _grade_floor(water_y, cam_y)
 	bias -= sdim
-	if env.adjustment_enabled and storm_desat > 0.0:
-		env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast))
+	if env.adjustment_enabled and (storm_desat > 0.0 or night_desat > 0.0):
+		env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	no_dof(cam_attr)
