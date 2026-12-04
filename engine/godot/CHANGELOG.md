@@ -1,5 +1,19 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
+- J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
+  swimming papers measure the dolphin kick (sources and bands: plans/girl_body/motion_hybrid/lever4/swim.md). Before: 14
+  checks failed at every rate. After: all pass at 20 / 30 / 60 / 120 Hz. Planted fault swimcalib in run_all.
+- body_rig "swim calib" block (off for thalassa_exact, goldens unchanged): people's beat (0.68 / 1.01 -> 1.34 / 2.02 Hz),
+  the knee a pulse peaking 56-60 deg (was a 46 deg sine), a free body's recoil (the wave no longer hangs from a fixed
+  neck: centre of mass heave 0.077 -> 0.023 body heights, the lag grows from the head), the ankle spring fed forward
+  (SWIM_WAVE_DIRECT deleted), the fin by the beat, arms held back along the body while she travels (hands were under the
+  chest all the time), a speed surge per kick (stand-in: it belongs in the motor).
+- Fixed on the way: the breath lock never changed n from 3 kicks a stroke up; the body rode the motor's view bob, which
+  runs on its own clock (new SwimmerLocomotion.get_kick_bob); the plank fault was caught by 0.2 mm (J20 trunk bend added).
+- B110 off the KNOWN list. Open (swim.md 4): Strouhal and glide are the motor's (3.4 / 5.0 m/s, linear drag); knee range
+  46-50 deg against people's 71-76 (no hyperextension); no film watched yet.
+
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 1): arms on time, measured against real people (CMU mocap)
 - Gary 4 Dec: keep the procedural girl, add game-licensed mocap (approved hybrid); swimming must match land; judge the
   Overgrowth key-pose method. Plan + Fable critique: /mnt/project-files/plans/girl_body/motion_hybrid/PLAN.md.
