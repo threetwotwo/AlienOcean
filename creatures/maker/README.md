@@ -37,7 +37,7 @@ as a comment that says why.
 | 5 | UV | `uv.py` | cage | two skin islands (left above, right below at the same place: twins) at one texel density, each flattened from the built half skin: Tutte's map, then SLIM with a free border; interior island for its own texture |
 | 6 | Maps | `maps.py` | cage, UV, Form | `body_base.png`, `body_orm_pre.png`, `body_height.npy`, `body_mask.npy` |
 | 7 | Fins | `fins.py` | Form, record | fin cards + `fin_base.png`, `fin_normal.png` |
-| 8 | Export | `blender/export_glb.py` (+ `rig.py`, `swim_clip.py`, `collision.py`, `blender/interior.py`, `rigging.py`, `lods.py`, `glbpatch.py`) | everything above + `form_mc.npz` + the record | normal/AO bake, interior slot, rig, clips, swim extras, LODs, collision, `fish.glb`, `fish_LOD1.glb`, `fish_LOD2.glb`, `glb_stats.json`, `swim.json` |
+| 8 | Export | `blender/export_glb.py` (+ `rig.py`, `swim_clip.py`, `collision.py`, `blender/interior.py`, `rigging.py`, `lods.py`, `glbpatch.py`) | everything above + `form_mc.npz` + the record | normal/AO bake, interior slot, rig, clips, swim extras, LODs, collision, `fish.glb`, `fish_LOD1.glb`, `fish_LOD2.glb`, `fish_far_*.png`, `glb_stats.json`, `swim.json` |
 | 9 | Checks | `checks.py`, `pose.py` | build folder + record | `checks.json` |
 
 `build.py` runs stages 1 to 7 and writes `cage.npz` + `cage.json`; `board.py` runs it over many records.
@@ -63,6 +63,23 @@ one scale, the right island exactly half a texture below the left. The unrolled 
 blocks are sized; as a UV map it folded on all 28 traced records (a midline vertex written as theta 2 pi went to the
 belly on the left island only; midline faces of deep heads sheared past their neighbours; mouth loops live on another
 chart), so SLIM, which needs a fold-free start, never ran on them.
+
+Texel density by body area (4 Dec, Gary's Ptex idea): SLIM flattens toward a rest shape whose head, ahead of the gill
+opening, is scaled by sqrt(`FACE_TEXELS`) (2), so the face, the focal point, gets twice the trunk's texels per SL^2, ramped
+over `FACE_RAMP` behind the gill opening. P5 measures stretch against that intended density (`uv.area_weight`); TX1 checks
+the face got it (median texels per SL^2, face over flank, at least 3/4 of `FACE_TEXELS`).
+
+### The coat (`coat/grown.py`, `maps.py`)
+
+The record's `paint.marks` of kind `grown` grow by Gray-Scott on the skin (Paint round 11's `grow_rd.js`, unchanged). A layer
+with `fins: true` solves body and fin cards together and paints the fin atlas (absent = false: the record says which fins
+carry the marks). Soft layers are budget-neutral (r11b): the gaps pay for the marks in luminance, keeping their hue, so a
+region's mean value is its own and a finer tier cannot change the squint (`budget: false` = add-over). A layer's measured
+`lab` (pooled photo read) beats its cell stand-in, as the ground's does; a layer's `regions` (head/belly/fin) override the
+defaults. Checks: CT1 every fin has its own record colour once any is measured (a single `dorsal` covers both dorsals), CT2
+face calm (unoriented classes: mark cover within 3 eye radii at most the flank's; `areas: false` or `regions.head.calm` 0 is
+listed), CT3 a fins-true layer reaches the fins, CT4 the built head/flank mark share lies in the record's measured
+`head_over_flank` range. `coat_stats.json` holds the numbers.
 
 ### The underside of the head
 
@@ -164,8 +181,8 @@ straight down, PF8 a fin on the flank lies along the body (past its base no furt
 2 % SL: a flat blade standing off the narrowing lower flank read from below as a needle under the belly), FN1 no median fin or tail card folded over in the
 side view (1.5 % of its area at most), FN2 the tail's outer rays are its edges (each at least 0.25 of its longest ray).
 
-Cage (no Blender): P2 quad share and corners, P3 manifold, P4 skin on the form, P5 skin UV stretch, folds and overlap (no texel
-under two skin faces), IC1 parts
+Cage (no Blender): P2 quad share and corners, P3 manifold, P4 skin on the form, P5 skin UV stretch (against the intended density), folds and overlap (no texel
+under two skin faces), CT1-CT4 and TX1 the coat (see The coat), IC1 parts
 from the record, EY1 eye size, EY2 cornea window, EA1 the skin ring round the eye against the scans' line, EA2 the eye's aim, OP1 openings are topology (genus 2, the lips reach both gill slits through interior faces),
 OP2 interior inside the body, OP3 no fold outside designed creases, OP4 the throat narrows from the mouth (each cavity ring behind the first oval no taller or wider than the one in front), OP5 the pharynx floor is whole (every gill-hole vertex at least half of `gill.FLOOR_DEG` 40 deg of its cavity ring's perimeter from the floor midline, measured along the perimeter so a compressed fish's tall narrow pharynx reads the same: holes run down to the floor left a midline septum seen through the open mouth as two black tabs, export r8), JW1 the lower jaw is built to the record's width (on the mandible's lower edge as the builder takes it (under the mouth line), from 15 % of the way back from the chin to where the jaw starts handing back to the cheek, the head is at most 25 % plus one skin wider than record jaw.mandibleLow z + `JAW_SKIN`; edges drawn above the mouth line are counted as JW1_edge_lifted, a trace question: the traced oval alone was a box round the jaw, a box step under the lower lip and a ball chin), JW2 the lower jaw is one convex shell (under the mouth line no section turns back on itself more than the bare traced loft does plus `JW2_TOL` 3 deg; JW1 allows the narrowest convex jaw the traced outline leaves room for, counted as JW1_convex_bound), FM1 the body loft is fair (no crease round a section: its normal turns at most 8 deg over 0.005 % SL of arc; no ripple along the flank: at most 1.5 deg rms about a 6 % SL running mean; traced half-widths and section rows are faired within named tolerances first, form.py `fair`; the swelling round the eye is held to the same crease limit on 13 sections of its own), FM3 the snout closes round and the jaw ridge runs on (flat front at x = 0 at most 1.2 % SL tall; tip radius seen from above at least half the traced front's half-height; the lower jaw's ridge at the joint at least half its height just in front), FM2 bone plates have no wall (thickness of bone over the bare body, sampled on the skin every 0.1 % SL, rises nowhere faster than 1.25: a plate cut off square is sharper than the dense form carries and bakes as saw teeth), GP0 no crossing faces at rest, GP1 gape to the record's real gape
 (`jaw.linkage.gape`, DEFAULT 30; the two lip tips must part by at least 95 % of the gape angle, `GP1_opening_share`: a jaw weight smeared over the snout opens nothing and crosses nothing) and GF1 gill flare 0-20 deg (cover and branchiostegal membrane together, about the hinge-to-apex line when there is a gill V) add no crossings or flipped faces and leave the eye rims in place (`pose.py`), GP2 at the real gape no skin rides up, GP3 the open throat's underside outline seen from the side has no hump or notch the rest outline lacks (at most `pose.NOTCH_MAX` 0.3 % SL over the mean of the outline 2.4 % SL either side; the throat bar is whole at the hypohyal, `HYOID_FRONT`), SR1 stylized range:
@@ -182,7 +199,7 @@ neighbour averaging over the skin, with the body lips, eyes, mouth and the throa
 takes the weight of the cover skin it ends, the slit's two ends go with the skin round them, and every passage vertex
 follows its own slit vertex, fading to the fixed hole in the cavity wall). Export: P1 triangle budget and LODs, P6 normal map
 carries the form (tilt in every third that has scale relief), does not carry the cage's shape (1st percentile of normal z >= 0.8), has at most 2 specks, does not lean on the skin faces at a rim (lips, gill slit lips: their middle texel within 10 deg of flat), faces out of the skin everywhere and is the same on both sides (twin texels of the two islands), P7 bones, P8 Khronos glTF validator, EX1/EX2 the exported jaw and gill covers skin into exactly the stress
-test's gape and flare (within 0.01 % SL), EX3 interior slot on every LOD, EX4 clips and a closed swim loop, EX5 collision
+test's gape and flare (within 0.01 % SL), EX3 interior slot at LOD0, FL1-FL4 the far LODs (`blender/far_lod.py`): one mesh with two surfaces (body_far, fins_far), closed (no lining, no open edge, eye sockets under the flat disc), one shared atlas beside the GLBs (`fish_far_*.png`), caps in the passage's shade, EX4 clips and a closed swim loop, EX5 collision
 covers the body, EX6 swim settings in the glTF, EX9 a lining has the skin's colour where it meets the skin (lips, gill slits: interior map against skin map at every shared vertex, within 0.06 linear RGB), EX10 the wall of the mouth is mucosa (no cavity texel redder than 1.7 x its green: gill red stays in the passages), EX11 the mouth's lining is lit with the mouth open (at least 12 % of the wall behind the lip faces above the occlusion floor, no dither). Each check has a planted fault in `checks.planted`.
 
 ## Art direction
@@ -201,7 +218,7 @@ interior inside, a manifold skin, the eye on its circle and no extra rest crossi
 | Interior slot | `blender/interior.py` | every `cavity` and `gill` face on material `interior` with its own 512 maps: base colour by tissue, set per face corner (cavity faces are mouth lining all over; passage faces grade to gill red toward the cavity: set per vertex, the red of the passage's hole ran out over the floor of the mouth in streaks; colours are STAND-INs, HARD_PROBLEMS EXP-INT-1), except within 0.6 % SL of a rim, where the lining is skin (its rim's skin colour, no occlusion of its own; tissue from 1.4 % SL in): a closed mouth or gill slit shows no pink or black line, AO baked from the mouth's own walls with the jaw at the record's gape (lips shut, the cavity is a sealed tube: one flat floor value and a dither at the rim) and smoothed over 1.5 texels, wet roughness |
 | Clips | `swim_clip.py`, `motion/` | `swim_loop`: one tail beat at the record's cruise speed from the project swim engine (`motion/swim.js` v18, ported verbatim from project files motion/swim/v18: record body wave, Lighthill recoil, Bainbridge beat law); `breathe_loop`: one breath at rest (opercles); `gape`, `flare`: 0 -> real size -> 0 in 1 s. Godot's importer strips `_loop` and loops those clips |
 | Swim extras | `swim_clip.py`, `glbpatch.py` | rig node `extras.alien_ocean.swim`: measured amplitude envelope (BL), wavelength, beat law f(U), amplitude and alpha laws, playback rule, head bone pivots and axes, SR1 safe limits (when `checks.json` exists); copy in `swim.json` |
-| LODs | `blender/lods.py` | meshoptimizer on a seam-split copy, vertex normals as an attribute, designed creases (cage `rolls`) locked, so LOD1 (40 %) and LOD2 (14 %) keep their lips, gill slits and eye rims; slivers dropped. LODs share LOD0's vertices and weights |
+| LODs | `blender/lods.py`, `blender/far_lod.py` | meshoptimizer on a seam-split copy, vertex normals as an attribute, designed creases (cage `rolls`) locked, so LOD1 (40 %) and LOD2 (14 %) keep their lips, gill slits and eye rims; slivers dropped. LODs share LOD0's vertices and weights. Far LODs: the skin with its lining cut off and every opening capped (flat, the passage's shade), a flat eye disc an eye, skin and fins on one 1024 x 512 atlas shared by both far GLBs: two draws a far fish |
 | Collision | `collision.py` | convex hulls of the form cut into runs of 2 spine bones (overlapping 1 % SL), at most 64 points each, each hull on its middle bone, named `-convcolonly` for Godot's importer. Not CoACD: it cut the bending trunk into one hull |
 
 ## Output for the engine

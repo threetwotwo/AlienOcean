@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "13df871771a09727b80d43a523723a17",
-   "bytes": 704040,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "2b894a02916096fab41392864aed39c9",
+   "bytes": 703575,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "d7c73a14f98112602a4bc8ea55f2d095",
-   "bytes": 625362,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "f9cf916a2071091be0955e78aedbb2dc",
+   "bytes": 630967,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "56d721d7f8d3a96a217586e858055c95",
-   "bytes": 623143,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "6336ca836f6b229c87cecd817b44a117",
+   "bytes": 629161,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "581c8873d621c905cb5d7a7d2bfe7c7a",
-   "bytes": 621297,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "6398b2fcda691bdcfa1f8aa3d9f16d97",
+   "bytes": 626859,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "26175cdb3a0981a0e5217d9f77edff42",
-   "bytes": 517370,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "024ad4bca1d20e8daeb858f8e5cafa57",
+   "bytes": 510311,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "dcc120e31850bec84eff647bd2501b48",
-   "bytes": 518121,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "bc3e59329192a196888b20b77cea6c08",
+   "bytes": 511433,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "474c7c178816ed150425a23b3819d942",
-   "bytes": 521134,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "041f1f9e4fa929c6c086d7ed5bf14b40",
+   "bytes": 512903,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

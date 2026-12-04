@@ -28,17 +28,18 @@ def simplify_attr(idx, P, A, weights, lock, target, error):
     return dst[:n]
 
 
-def simplify(ob, ratio, name, error=0.02, lock=()):
+def simplify(ob, ratio, name, error=0.02, lock=(), closed=False):
     me = ob.data; me.calc_loop_triangles()
     uvl = me.uv_layers['UV0'].data; nt = len(me.loop_triangles)
-    keys = {}; split_pos = []; split_src = []; split_uv = []; split_mat = []; idx = np.empty(nt * 3, np.uint32)
-    V = np.array([v.co[:] for v in me.vertices], np.float32)
+    keys = {}; split_pos = []; split_src = []; split_uv = []; split_mat = []; split_sm = []; idx = np.empty(nt * 3, np.uint32)
+    V = np.array([v.co[:] for v in me.vertices], np.float32); SM = [p.use_smooth for p in me.polygons]
     for k, lt in enumerate(me.loop_triangles):
+        sm = SM[lt.polygon_index]   # flat faces stay flat (far LODs' caps: blender/far_lod.py)
         for c in range(3):
-            li = lt.loops[c]; vi = lt.vertices[c]; uv = tuple(np.round(uvl[li].uv[:], 6)); key = (vi, uv, lt.material_index)
+            li = lt.loops[c]; vi = lt.vertices[c]; uv = tuple(np.round(uvl[li].uv[:], 6)); key = (vi, uv, lt.material_index, sm)
             j = keys.get(key)
             if j is None:
-                j = keys[key] = len(split_src); split_src.append(vi); split_uv.append(uv); split_mat.append(lt.material_index); split_pos.append(V[vi])
+                j = keys[key] = len(split_src); split_src.append(vi); split_uv.append(uv); split_mat.append(lt.material_index); split_sm.append(sm); split_pos.append(V[vi])
             idx[3 * k + c] = j
     P = np.array(split_pos, np.float32)
     # the vertex normal rides as an attribute, so a collapse that would fold the surface (lip roll, gill slit lip) costs error;
@@ -53,12 +54,16 @@ def simplify(ob, ratio, name, error=0.02, lock=()):
     # in UV, is dropped: it has no normal or no tangent (validator ACCESSOR_VECTOR3_NON_UNIT on TANGENT) and draws nothing
     S3 = src[T]; Vs = V[S3]; area = np.linalg.norm(np.cross(Vs[:, 1] - Vs[:, 0], Vs[:, 2] - Vs[:, 0]), axis=1)
     U3 = np.array(split_uv)[T]; e1, e2 = U3[:, 1] - U3[:, 0], U3[:, 2] - U3[:, 0]; uva = np.abs(e1[:, 0] * e2[:, 1] - e1[:, 1] * e2[:, 0])
-    ok = (S3[:, 0] != S3[:, 1]) & (S3[:, 1] != S3[:, 2]) & (S3[:, 0] != S3[:, 2]) & (area > 1e-3 * np.median(area)) & (uva > 1e-3 * np.median(uva)); T = T[ok]   # slivers under 0.1 % of the median have no stable tangent
+    ok = (S3[:, 0] != S3[:, 1]) & (S3[:, 1] != S3[:, 2]) & (S3[:, 0] != S3[:, 2]) & (uva > 1e-3 * np.median(uva))
+    # a closed skin (far LODs: the openings capped) keeps its slivers in space: a cap across a shut mouth is slivers along the lips,
+    # and dropping them opens the head at the gape. Their UVs are whole (one patch triangle each), so the tangent stays valid
+    if not closed: ok &= area > 1e-3 * np.median(area)
+    T = T[ok]   # slivers under 0.1 % of the median have no stable tangent
     faces = src[T].tolist()
     lm = bpy.data.meshes.new(name); lm.from_pydata([v.co[:] for v in me.vertices], [], faces); lm.update()
     lu = lm.uv_layers.new(name='UV0')
     for p, tri in zip(lm.polygons, T):
-        p.use_smooth = True; p.material_index = int(mats[tri[0]])
+        p.use_smooth = bool(split_sm[tri[0]]); p.material_index = int(mats[tri[0]])
         for li, j in zip(p.loop_indices, tri): lu.data[li].uv = uvs[j]
     for m in me.materials: lm.materials.append(m)
     if 'Col' in me.color_attributes:

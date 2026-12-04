@@ -4,7 +4,7 @@ size, the project-files store they are kept in and the tool that built them, so 
 import hashlib, json, os, shutil
 
 STORE = 'project files assets/creatures/'
-FILES = ('fish.glb', 'fish_LOD1.glb', 'fish_LOD2.glb')
+FILES = ('fish.glb', 'fish_LOD1.glb', 'fish_LOD2.glb', 'fish_far_base.png', 'fish_far_normal.png', 'fish_far_orm.png')   # far LODs share the atlas files
 
 
 def repo_root(p):

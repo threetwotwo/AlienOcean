@@ -1017,3 +1017,29 @@ def test_near_touching_median_fins_join_with_a_notch():
     assert abs(j[0]['edge'][-1][1] - (0.1 + fm.MEDIAN_NOTCH * 0.02)) < 1e-9 and a['base'] == [0.3, 0.5]
     far = dict(b, base=[0.6, 0.8], edge=[[0.6, 0.13], [0.8, 0.1]])
     assert fm.join_median([a, far], Fm())[0]['base'] == [0.3, 0.5]
+
+
+def test_budget_neutral_marks_keep_the_regions_value():
+    """r11b budget: marks clumped at the squint scale do not change a region's mean luminance; gaps keep their hue."""
+    import numpy as np
+    from creature_maker.coat.grown import budget, LUM
+    rng = np.random.default_rng(1); P = rng.random((20000, 3)) * [0.6, 0.2, 0.02]
+    a = ((np.sin(P[:, 0] / 0.02) > 0.6) & (P[:, 1] > 0.1)).astype(float)       # clumps: marks only on the upper half
+    g = np.tile([0.30, 0.25, 0.10], (len(P), 1)); m = np.array([0.02, 0.02, 0.03])
+    gb = budget(g, a, m, P)
+    comp = lambda gg: (gg * (1 - a[:, None]) + m * a[:, None]) @ LUM
+    up = P[:, 1] > 0.1; ref = float(g[0] @ LUM) * (1 - a[up].mean()) + float(m @ LUM) * a[up].mean()
+    assert abs(comp(gb)[up].mean() - ref) / ref < 0.08
+    hue = gb[a == 0] / gb[a == 0].sum(1, keepdims=True)
+    assert np.allclose(hue, g[0] / g[0].sum(), atol=0.02)
+
+
+def test_coat_checks_catch_their_planted_faults(tmp_path):
+    import json
+    from creature_maker.checks import coat_checks, planted_coat
+    rec = dict(fins=dict(median=[dict(name='dorsal1'), dict(name='anal')], pectoral={}, pelvic={}))
+    raw = dict(record=dict(paint=dict(fins={k: dict(lab=[50, 0, 0]) for k in ('caudal', 'dorsal', 'anal', 'pectoral', 'pelvic')})))
+    json.dump(dict(layers=[dict(cls='spots', fins=True, areas=True, face=0.01, head=0.02, flank=0.03, fin=0.02)]), open(tmp_path / 'coat_stats.json', 'w'))
+    R = coat_checks(str(tmp_path), rec, raw)
+    assert R['CT1_pass'] and R['CT2_pass'] and R['CT3_pass']
+    assert all(planted_coat(str(tmp_path), rec, raw).values())

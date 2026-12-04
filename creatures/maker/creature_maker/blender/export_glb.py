@@ -284,7 +284,14 @@ for k, ob in fin_obs.items():
     # every fin vertex follows the spine at its own x, so median fins bend with the body; paired fins and the caudal fin hand over to
     # their own bone chains from root (T = 0) to edge (T = 1) (rig.fin_groups); median fins have no bones (they follow the trunk)
     rigging.bind_groups(ob, rig, RIG.fin_groups(CM, k))   # (the card and its rays; the bones come from the card alone)
-for ob in eye_obs:   # a rigid shell: the skin weights at the eye centre, for every shell vertex (eyes ride with the skin round them)
+# far LODs' eyes: one flat disc an eye on the rim plane (16 triangles), coloured from the atlas' eye patch, in place of the three shells
+eye_discs = []
+for e in C['eyes']:
+    sd = 'L' if e['side'] > 0 else 'R'
+    d_ = lathe(e['c'], e['n'], [(IRIS_OVER * e['r'], 0.0), (0, 0.0)], 16, 'eye_disc_' + sd, body_m, IRIS_OVER * e['r'])
+    for p in d_.data.polygons: p.flip()
+    d_.hide_render = True; eye_discs.append(d_)
+for ob in eye_obs + eye_discs:   # a rigid shell: the skin weights at the eye centre, for every shell vertex (eyes ride with the skin round them)
     e = C['eyes'][0 if ob.name.endswith('L') == (C['eyes'][0]['side'] > 0) else 1]
     g = {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([e['c'][0]])).items()}
     rigging.bind_groups(ob, rig, g)
@@ -394,26 +401,62 @@ PPM = 960.0; A0 = area_of(LOD0); REACH0 = math.sqrt(A0 / (0.433 * T0)) * PPM / 2
 CHAIN = [dict(lod=0, tris=T0, from_m=0.0)]; _tc, _dc = T0, REACH0
 while _tc / 4.0 >= 300 and len(CHAIN) < 3:
     _tc = int(_tc / 4.0); CHAIN.append(dict(lod=len(CHAIN), tris=_tc, from_m=round(_dc, 3))); _dc *= 2.0
+# far LODs (blender/far_lod.py, EXP-LOD-1): the skin with its lining cut off and its openings capped, the fins, one mesh, one atlas
+# shared by every far level (two surfaces: body_far, fins_far), no eye shells
+from creature_maker.blender import far_lod as FL
+FAR = dict(cap_rgb=FL.atlas(OUT), levels={})
+_fb, _fn, _fo = image('far_base', FL.FILES[0]), image('far_normal', FL.FILES[1], True), image('far_orm', FL.FILES[2], True)
+far_b = pbr('body_far', _fb, _fn, _fo); far_f = pbr('fins_far', _fb, _fn, _fo, alpha=True, two_sided=True)
+for m_ in (far_b, far_f):
+    try: m_.node_tree.nodes['Principled BSDF'].inputs['IOR'].default_value = 1.33
+    except Exception: pass
+# the shared atlas files ride in the far materials' extras too: Godot's importer, on a first import, copies an external image into
+# each GLB's own texture (fish_LOD1_fish_far_base.png, fish_LOD2_...), so an engine loader that wants one texture set loads these files
+_tx = dict(textures=dict(base=FL.FILES[0], normal=FL.FILES[1], orm=FL.FILES[2], rule='far LODs share these files beside the GLB'))
+MAT_X['fins_far'] = {'alien_ocean': dict(MAT_X['fins']['alien_ocean'], **_tx)}; MAT_X['body_far'] = {'alien_ocean': dict(_tx)}
+_bn = lambda n: (n[0], -n[2], n[1])   # a direction, record -> Blender axes (B without the scale)
+_sockets = [(tuple(B(e['c'])), _bn(e['n']), e['r'] * S, sorted(set(v for ring in rings for v in ring))) for e, rings in zip(C['eyes'], C['openings']['eye_rings'])]
+CLOSED, FAR['caps'], FAR['open_edges_closed'], _remap = FL.closed_body(body, INT_IDX, _sockets)
+CLOSED.hide_render = True; CREASES_C = set(_remap[v] for v in CREASES if v in _remap)
+def _socket_depth(ob):   # deepest eye-patch vertex under its rim plane (x eye radius): FL.SOCKET_FLOOR once the far sockets are lifted
+    W = np.array([v.co[:] for v in ob.data.vertices]); d = 0.0
+    for c, n, r, ids in _sockets:
+        n = np.asarray(n, float) / np.linalg.norm(n); P = W[[_remap[i] for i in ids if i in _remap]] - np.asarray(c, float)
+        h = P @ n; rad = np.linalg.norm(P - h[:, None] * n, axis=1); sel = rad <= 1.1 * r
+        if not sel.any(): raise SystemExit('far LOD: no eye-patch vertex round an eye axis (frame mismatch)')
+        d = max(d, float(-h[sel].min()) / r)
+    return round(d, 3)
+FAR['socket_depth_closed'] = _socket_depth(CLOSED)
+def _open_edges(ob):
+    bm_ = bmesh.new(); bm_.from_mesh(ob.data); n = sum(1 for e in bm_.edges if e.is_boundary); bm_.free(); return n
 for lod, ratio, budget in [(c['lod'], 0.4 if c['lod'] == 1 else 0.14, c['tris']) for c in CHAIN[1:]]:
     for attempt in range(6):
         obs = []
-        for o in [body] + list(fin_obs.values()):
-            lo, nt = LODS.simplify(o, ratio if o is body else max(ratio * 1.6, 0.3 * min(1.0, ratio / 0.14)), f'{o.name}_LOD{lod}', error=0.02 * 2 ** (lod - 1), lock=CREASES if (o is body and lod == 1) else ()); lo.hide_render = True; obs.append(lo)
-        got = tris_of(obs + (eye_obs if lod == 1 else []))
+        for o in [CLOSED] + list(fin_obs.values()):
+            lo, nt = LODS.simplify(o, ratio if o is CLOSED else max(ratio * 1.6, 0.3 * min(1.0, ratio / 0.14)), f'{o.name}_LOD{lod}', error=0.02 * 2 ** (lod - 1), lock=CREASES_C if (o is CLOSED and lod == 1) else (), closed=o is CLOSED); lo.hide_render = True; obs.append(lo)
+        got = tris_of(obs)
         if got <= budget or attempt == 5: break
         for lo in obs: bpy.data.objects.remove(lo, do_unlink=True)
         ratio *= 0.97 * budget / got
     CHAIN[lod]['tris_built'] = got
-    keep = obs + [rig] + (eye_obs if lod == 1 else [])
+    open_e = FL.close_holes(obs[0]); open_after = _open_edges(obs[0]); sock = _socket_depth(obs[0])
+    discs = FL.eye_discs(eye_discs, lod)
+    far = FL.merged(f'fish_LOD{lod}', obs[0], obs[1:], far_b, far_f, extra_body=discs); far.hide_render = True
+    keep = [far, rig]
     pth = os.path.join(OUT, f'fish_LOD{lod}.glb'); _exp(pth, keep); finish(pth, lod)
-    lint = sum(1 for p in obs[0].data.polygons if p.material_index == INT_IDX)
-    lods[f'LOD{lod}'] = dict(tris=tris_of(keep), kb=round(os.path.getsize(pth) / 1024), interior_tris=lint); lod_obs[lod] = obs
+    lods[f'LOD{lod}'] = dict(tris=tris_of(keep), kb=round(os.path.getsize(pth) / 1024), interior_tris=0, meshes=1, surfaces=len(far.data.materials), open_edges_simplified=open_e, open_edges=open_after, socket_depth=sock)
+    lod_obs[lod] = [far]
 SW['extras']['lod_chain'] = dict(levels=CHAIN, reach0_m=round(REACH0, 3), area_m2=round(A0, 5),
     rule='Unreal-era intake rule (tools/optimise/creature_meter.py K2): level 0 is needed inside reach0 (2 px edges at 1920 px, 90 deg); each level 4 x fewer triangles from twice the distance; from_m = first distance to draw that level')
 for _p, _l in [(glb, 0)] + [(os.path.join(OUT, f'fish_LOD{c["lod"]}.glb'), c['lod']) for c in CHAIN[1:]]: finish(_p, _l)
+for c in CHAIN[1:]:   # the far levels share one atlas: files beside the GLBs (fish_far_*.png), not embedded in each (EXP-LOD-1)
+    _p = os.path.join(OUT, f'fish_LOD{c["lod"]}.glb'); _mv = glbpatch.externalize(_p, {os.path.splitext(f)[0]: f for f in FL.FILES})   # the exporter names an image by its file
+    if len(_mv) != len(FL.FILES): raise SystemExit(f'far LOD{c["lod"]}: atlas not externalized ({_mv}): each far GLB would embed its own copy')
+    FAR['levels'][c['lod']] = dict(kb=round(os.path.getsize(_p) / 1024)); lods[f'LOD{c["lod"]}']['kb'] = FAR['levels'][c['lod']]['kb']
+    FAR.setdefault('shared', {})[f'LOD{c["lod"]}'] = sorted(i.get('uri', '<embedded>') for i in glbpatch.read(_p)[0].get('images', []))
 json.dump(dict(SW['extras']), open(os.path.join(OUT, 'swim.json'), 'w'), indent=1, default=float)
 stats = dict(glb_kb=round(os.path.getsize(glb) / 1024), objects=len([o for o in LOD0 if o.type == 'MESH' and not o.name.startswith('col_')]))
-stats['tris_total'] = tris_of(LOD0); stats['normal_specks_fixed'] = SPECKS_FIXED; stats['bones'] = len(rig.data.bones); stats['lods'] = lods; stats['lod_chain'] = SW['extras']['lod_chain']; stats['blender_bake_s'] = bake_s
+stats['far'] = FAR; stats['tris_total'] = tris_of(LOD0); stats['normal_specks_fixed'] = SPECKS_FIXED; stats['bones'] = len(rig.data.bones); stats['lods'] = lods; stats['lod_chain'] = SW['extras']['lod_chain']; stats['blender_bake_s'] = bake_s
 stats.update(INT_STATS); stats.update(RIG_INFO); stats.update(EXS); stats.update(RG)
 stats['eye_shell_tris'] = tris_of(eye_obs); stats['eye_patch_tris'] = sum(len(f) - 2 for f, t in zip(C['faces'], C['ftag']) if t == 'eye')
 stats['clips'] = {n: dict(loop=v['loop']) for n, v in anim_x.items()}; stats['swim_loop_closure_BL'] = SW['loop_err']
@@ -430,10 +473,10 @@ if '--views' in sys.argv or '--wire' in sys.argv or '--form' in sys.argv:
     scn.render.resolution_x, scn.render.resolution_y = 900, 560; scn.render.film_transparent = False
     w = bpy.data.worlds.new('w'); scn.world = w; w.use_nodes = True
     bg = w.node_tree.nodes['Background']; bg.inputs['Color'].default_value = (0.035, 0.05, 0.085, 1); bg.inputs['Strength'].default_value = 2.2
-    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3.2; sun.rotation_euler = (math.radians(35), math.radians(-25), math.radians(20))
+    sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3.2; sun.rotation_euler = (0, math.radians(-20), 0)   # from above and a little ahead: both sides lit alike (was from the fish's right, so side_L and q_above showed the shadow side; coat critique 3, 4 Dec)
     scn.collection.objects.link(sun)
     fill = bpy.data.objects.new('fill', bpy.data.lights.new('fill', 'SUN')); fill.data.energy = 0.8; fill.data.color = (0.6, 0.75, 1.0)
-    fill.rotation_euler = (math.radians(150), 0, math.radians(-30)); scn.collection.objects.link(fill)
+    fill.rotation_euler = (math.radians(180), 0, 0); scn.collection.objects.link(fill)
     scn.view_settings.view_transform = 'AgX' if 'AgX' in [v for v in ['AgX']] else 'Filmic'
     cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); scn.collection.objects.link(cam); scn.camera = cam
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = 0.46 * C['SL_mm'] / 300 * 1.0 * 1.0
@@ -450,6 +493,8 @@ if '--views' in sys.argv or '--wire' in sys.argv or '--form' in sys.argv:
             if abs(d.z) < 0.9: cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
             else: cam.rotation_euler = (0, 0, 0) if d.z > 0 else (math.pi, 0, 0)
             cam.data.ortho_scale = (0.30 if vn in ('front', 'back') else 0.46) * S / 0.3 * 1.05
+            # key light rides with the camera, raised ~50 deg: every view shows its lit side, and vertical fins get light (top-only light left them near-black)
+            kd = (d + Vector((0, 0, 1.2))).normalized(); sun.rotation_euler = (-kd).to_track_quat('-Z', 'Y').to_euler()
             scn.render.filepath = os.path.join(OUT, f'{tag}_{vn}.png'); bpy.ops.render.render(write_still=True)
     if '--views' in sys.argv:
         shoot('view')

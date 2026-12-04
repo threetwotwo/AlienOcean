@@ -1,4 +1,4 @@
-## Creature import check 0.4.0: loads a creature the way the game does (editor import of res://assets/creatures/<species>/fish.glb,
+## Creature import check 0.5.0: loads a creature the way the game does (editor import of res://assets/creatures/<species>/fish.glb,
 ## so the importer's name rules run: "-convcolonly" -> collision shapes, "_loop" -> looping clips), reports what arrived, and renders:
 ##   turnaround: 8 views (side L, side R, top, bottom, front, back, three-quarter above and below), rest pose
 ##   jaw: the gape clip at its peak, from the front three-quarter below and the side (the mouth interior must show)
@@ -10,6 +10,7 @@
 ## draw both faces, as the game must (Godot's importer ignores KHR transmission, so a single-sheet fin goes black on its shaded side).
 ## alien_ocean.lighting {direct: false} (the mouth lining) swaps the material for one lit by ambient light only (no lamps, no
 ## specular), as the game must: lamps light it through the head, and the closed lips' gap shows blocks (export r14).
+## alien_ocean.textures {base, normal, orm} (the far LODs' shared atlas) loads those files from beside the GLB, as the game must.
 ## Reflections come from a plain sky (bright above, dark below) behind the flat grey card, so metals read; AO_CHECK_FLAT_REFLECT=1
 ## turns that off (the 0.1 renders). Diagnosis env (unset in normal runs): AO_CHECK_ONLY=view_front,jaw_front (render only these, no film);
 ##   AO_CHECK_LAMPS_INSIDE=1 lights the mouth lining with the lamps again (the 0.3 renders);
@@ -68,7 +69,7 @@ func _setup():
 	var fill := DirectionalLight3D.new(); fill.rotation_degrees = Vector3(40, -150, 0); fill.light_intensity_lux = PI * 1.2 * 0.4; root.add_child(fill)
 	# report
 	var aabb := AABB(); var first := true; var meshes := []; var mats := {}; var tris := 0; var color := false; var bones := []
-	var shapes := 0; var anims := {}; var extras = null; var tinted := {}; var backlit := {}; var ambient_only := {}
+	var shapes := 0; var anims := {}; var extras = null; var tinted := {}; var backlit := {}; var ambient_only := {}; var shared := {}
 	for n in _all(scene):
 		if n is MeshInstance3D and n.mesh and n.visible:
 			meshes.append(n.name)
@@ -82,6 +83,7 @@ func _setup():
 					if m.vertex_color_use_as_albedo: tinted[m.resource_name] = true   # reported: the game's importer must switch it off too
 					m.vertex_color_use_as_albedo = false   # COLOR_0 is data (fin thickness), never paint
 					_material_extras(m, backlit)
+					_shared_textures(m, args[0].get_base_dir(), shared)
 					_diagnose(m)
 					if _lit_ambient_only(m, ambient_only): n.set_surface_override_material(s, _ambient_only(m))
 			var b: AABB = n.global_transform * n.mesh.get_aabb(); aabb = b if first else aabb.merge(b); first = false
@@ -96,7 +98,7 @@ func _setup():
 	center = aabb.get_center(); radius = aabb.size.length() * 0.5
 	report = {"file": args[0], "meshes": meshes, "materials": mats, "triangles": tris, "vertex_colour": color, "bones": bones,
 		"collision_shapes": shapes, "colour0_tints_albedo_on_import": tinted.keys(), "animations": anims, "size_m": [aabb.size.x, aabb.size.y, aabb.size.z],
-		"backlit_materials": backlit, "ambient_only_materials": ambient_only,
+		"backlit_materials": backlit, "ambient_only_materials": ambient_only, "shared_textures": shared,
 		"swim_extras_arrived": extras != null and typeof(extras) == TYPE_DICTIONARY and extras.has("alien_ocean")}
 	print("IMPORT ", JSON.stringify(report))
 	cam = Camera3D.new(); cam.fov = 26.0; cam.near = radius * 0.01; cam.far = radius * 20.0; root.add_child(cam); cam.current = true
@@ -156,6 +158,25 @@ func _ambient_only(m: BaseMaterial3D) -> ShaderMaterial:
 	var sm := ShaderMaterial.new(); sm.shader = sh; sm.resource_name = m.resource_name
 	sm.set_shader_parameter("albedo_tex", m.albedo_texture); sm.set_shader_parameter("orm_tex", m.ao_texture if m.ao_texture else m.roughness_texture)
 	return sm
+
+## glTF material extras alien_ocean.textures {base, normal, orm} = files beside the GLB that several GLBs share (the far LODs' atlas):
+## loaded from there, so every far level draws from one texture set (Godot's importer copies an external image per GLB on a first import).
+func _shared_textures(m: BaseMaterial3D, dir: String, seen: Dictionary) -> void:
+	if not m.has_meta("extras"): return
+	var x = m.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or not x.alien_ocean.has("textures"): return
+	var t: Dictionary = x.alien_ocean.textures
+	var got := []
+	for k in ["base", "normal", "orm"]:
+		var p := dir.path_join(String(t.get(k, "")))
+		if not ResourceLoader.exists(p): continue
+		var tex: Texture2D = load(p); got.append(p)
+		if k == "base": m.albedo_texture = tex
+		elif k == "normal": m.normal_texture = tex
+		else:
+			m.roughness_texture = tex; m.metallic_texture = tex
+			if m.ao_enabled: m.ao_texture = tex
+	seen[m.resource_name] = got
 
 func _diagnose(m: BaseMaterial3D) -> void:
 	if OS.get_environment("AO_CHECK_MAT") != m.resource_name: return

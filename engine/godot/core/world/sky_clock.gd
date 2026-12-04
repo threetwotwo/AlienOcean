@@ -16,6 +16,10 @@ const MOONS := [
 	{"name": "B", "disc_deg": 0.43, "albedo": 0.20, "kelvin": 6500.0, "drawn_deg": 2.25},
 ]
 const MONTHS := [29.5, 8.0]           # game days per lunar month, A and B
+## the game's first day on this clock (Gary 4 Dec 14:23Z: "moonlit first night"): day 3, so the first night has
+## moon B nearly full (phase 0.49), up from dusk and overhead at midnight (~1 lux at the surface; day 0's night is
+## moonless: both moons by the sun). GameRoot adds it to a start hour of the day (AO_HOUR 0..24).
+const START_DAY := 3
 const ORBITS := {"A": {"tilt_deg": 0.0, "node_days": 0.0, "node_deg": 0.0},
 		"B": {"tilt_deg": 0.0, "node_days": 0.0, "node_deg": 0.0}}
 const STUDY_ORBIT_B := {"tilt_deg": 13.0, "node_days": 352.0, "node_deg": 0.0}   # Atlas's tilted orbit for B (study)

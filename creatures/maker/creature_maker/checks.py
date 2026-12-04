@@ -30,7 +30,13 @@ both sides and is clean (1st percentile of normal z >= 0.8, at most 2 specks), P
 validator, P11 silhouette against the ceiling frame (info), and the export stage's own rows:
   EX1 Blender's skinning at the real gape equals the stress test's gape pose (pose.gape) within 0.01 % SL, and the jaw moves
   EX2 the same for the gill covers at the real flare (pose.flare)
-  EX3 every cavity and gill face is on the 'interior' material, and every LOD keeps interior faces (the mouth never turns see-through)
+  EX3 every cavity and gill face is on the 'interior' material at LOD0 (the far LODs carry no lining: FL2 closes them instead)
+  FL1 a far LOD (blender/far_lod.py, EXP-LOD-1) is one mesh with at most two surfaces (body_far, fins_far): two draws a far fish
+  FL2 a far LOD is closed: no interior triangles, no open edge (every opening capped, the mouth never turns see-through at any gape),
+      and its eye sockets lifted to FL_SOCKET_MAX under the rim plane, so no socket wall shows past the flat eye disc
+  FL3 the far LODs share one atlas: each far GLB's images are the same files beside it (fish_far_*.png), none embedded
+  FL4 the caps carry the passage's shade (the lining's darkest quarter times its occlusion, in the colour): a cap lit by the lamps
+      showed a brown plane in an open mouth where the full mesh is dark (EXP-LOD-1 r2)
   EX4 clips swim_loop, breathe_loop, gape, flare exist; swim_loop closes (last frame = first within 1e-4 BL)
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
@@ -60,6 +66,7 @@ import json, os, sys, math, copy, hashlib, subprocess
 from collections import Counter, defaultdict, deque
 import numpy as np
 from PIL import Image
+from .uv import area_weight
 from .mesh import SKIN_TAGS, INNER_TAGS
 
 
@@ -765,7 +772,8 @@ def cage_checks(C, V, form, rec):
         f, u, t = faces[k], np.array(C['uv'][k]), tags[k]; P = V[f]
         a3 = sum(np.linalg.norm(np.cross(P[i] - P[0], P[i + 1] - P[0])) for i in range(1, len(f) - 1)) / 2
         a2 = sum(abs(cr(u[i] - u[0], u[i + 1] - u[0])) for i in range(1, len(f) - 1)) / 2
-        if a3 > 1e-12: ratio.append((a2 / a3, a3, float(t != 'eye')))
+        # stretch against the intended density: the head is meant to carry uv.FACE_TEXELS times the trunk's texels per area (uv.area_weight)
+        if a3 > 1e-12: ratio.append((a2 / a3 / float(area_weight(P[:, 0].mean(), rec['gill_u'])), a3, float(t != 'eye')))
         s_ = 1 if V[f, 2].mean() >= 0 else -1
         for tri in ([(0, 1, 2)] + ([(0, 2, 3)] if len(f) == 4 else [])):
             a, b, c_ = u[list(tri)]
@@ -919,7 +927,35 @@ def export_checks(out, st):
     return R
 
 
+FL_SOCKET_MAX = 0.12      # DEFAULT (x eye radius): far_lod.SOCKET_FLOOR (0.1) plus the simplifier's slack
+FL_CAP_MAX = 48           # DEFAULT (sRGB, brightest channel): the trevally's passage shade is 30; its lit lining (the r2 fault) 84
+FL_FILES = ('fish_far_base.png', 'fish_far_normal.png', 'fish_far_orm.png')   # far_lod.FILES
 FIN_BACKLIGHT_RANGE = (0.3, 0.7)   # DEFAULT: light through a fin membrane, share of its base colour (0 = black shaded side, 1 = no shading)
+
+
+def far_checks(out, st):
+    """FL1-FL4: the far LODs (EXP-LOD-1) from glb_stats.json and the written fish_LOD*.glb."""
+    R = {}; lods = st.get('lods') or {}; far = st.get('far') or {}
+    R['FL1_levels'] = {k: (v.get('meshes'), v.get('surfaces')) for k, v in lods.items()}
+    R['FL1_pass'] = bool(lods) and all(v.get('meshes') == 1 and 1 <= (v.get('surfaces') or 0) <= 2 for v in lods.values())
+    R['FL2_levels'] = {k: dict(interior_tris=v.get('interior_tris'), open_edges=v.get('open_edges'), socket_depth=v.get('socket_depth')) for k, v in lods.items()}
+    R['FL2_pass'] = bool(lods) and all(v.get('interior_tris') == 0 and v.get('open_edges') == 0 and v.get('socket_depth') is not None
+                                       and v['socket_depth'] <= FL_SOCKET_MAX for v in lods.values())
+    shared = {}
+    for k in lods:
+        gp = os.path.join(out, f'fish_{k}.glb')
+        if os.path.exists(gp):
+            from .glbpatch import read
+            js, _ = read(gp); ims = js.get('images', [])
+            shared[k] = sorted(i.get('uri', '<embedded>') for i in ims) if all('uri' in i and 'bufferView' not in i for i in ims) else ['<embedded>']
+        else:
+            shared[k] = sorted((far.get('shared') or {}).get(k, ['<embedded>']))
+    R['FL3_images'] = shared
+    R['FL3_pass'] = bool(shared) and all(v == sorted(FL_FILES) for v in shared.values()) and \
+        all(os.path.exists(os.path.join(out, f)) for f in FL_FILES) if os.path.isdir(out) else bool(shared) and all(v == sorted(FL_FILES) for v in shared.values())
+    cap = far.get('cap_rgb')
+    R['FL4_cap_rgb'] = cap; R['FL4_pass'] = bool(cap) and max(cap) <= FL_CAP_MAX
+    return R
 
 
 def ex_checks(out, st):
@@ -932,7 +968,8 @@ def ex_checks(out, st):
     if os.path.exists(cp): want = sum(1 for t in json.load(open(cp))['ftag'] if t in INNER_TAGS)
     lods = st.get('lods', {})
     R['EX3_interior_faces'] = st.get('interior_faces'); R['EX3_lod_interior_tris'] = {k: v.get('interior_tris') for k, v in lods.items()}
-    R['EX3_pass'] = bool(st.get('interior_faces')) and (want is None or st['interior_faces'] == want) and all((v.get('interior_tris') or 0) > 0 for v in lods.values())
+    R['EX3_pass'] = bool(st.get('interior_faces')) and (want is None or st['interior_faces'] == want)
+    R.update(far_checks(out, st))
     clips = st.get('clips', {})
     R['EX4_clips'] = sorted(clips); R['EX4_swim_loop_closure_BL'] = st.get('swim_loop_closure_BL')
     R['EX4_pass'] = {'swim_loop', 'breathe_loop', 'gape', 'flare'} <= set(clips) and (st.get('swim_loop_closure_BL') if st.get('swim_loop_closure_BL') is not None else 1) < 1e-4
@@ -1167,14 +1204,24 @@ def planted(C0, V0, VN0, form, rec):
     PL['P6 (flat normal map on naked skin all over)'] = not p6(flat, np.ones((64, 64), bool), np.zeros((64, 64)))['P6_pass']
     PL['P1 (40k tris)'] = not export_checks('/nonexistent', dict(tris_total=40000, bones=10))['P1_pass']
     good = dict(EX1_gape_max_err_pctSL=0.001, EX1_gape_moved_pctSL=6.0, EX2_flare_max_err_pctSL=0.001, EX2_flare_moved_pctSL=2.0,
-                interior_faces=10, lods=dict(LOD1=dict(tris=1, interior_tris=5), LOD2=dict(tris=1, interior_tris=2)),
+                interior_faces=10, lods=dict(LOD1=dict(tris=1, interior_tris=0, meshes=1, surfaces=2, open_edges=0, socket_depth=0.1),
+                                             LOD2=dict(tris=1, interior_tris=0, meshes=1, surfaces=2, open_edges=0, socket_depth=0.1)),
+                far=dict(cap_rgb=[30.3, 22.0, 21.2], shared=dict(LOD1=list(FL_FILES), LOD2=list(FL_FILES))),
                 clips=dict(swim_loop={}, breathe_loop={}, gape={}, flare={}), swim_loop_closure_BL=0.0,
                 collision=dict(hulls=5, coverage=1.0, hull_over_form_volume=1.2), eye_shell_tris=252,
                 lod_chain=dict(levels=[dict(lod=0, tris=8000, from_m=0.0), dict(lod=1, tris=2000, from_m=5.0, tris_built=1950), dict(lod=2, tris=500, from_m=10.0, tris_built=490)]),
                 swim_extras=dict(wave=dict(amplitude_envelope_BL=[[0, 0.02, 0.0]], lam_BL=1.0, envelopes_by_speed=[{}, {}]), beat_law={}, clips={}),
                 fin_backlight=dict(share=0.45, rgb=[0.3, 0.28, 0.2], cull='disabled'), lining_lighting=dict(direct=False, specular=0.0))
     ex = lambda **kw: ex_checks('/nonexistent', {**good, **kw})
-    PL['EX planted baseline passes'] = all(ex()[k] for k in ('EX1_pass', 'EX2_pass', 'EX3_pass', 'EX4_pass', 'EX5_pass', 'EX6_pass', 'EX7_pass', 'EX8_pass', 'EX13_pass', 'EX14_pass'))
+    PL['EX planted baseline passes'] = all(ex()[k] for k in ('EX1_pass', 'EX2_pass', 'EX3_pass', 'EX4_pass', 'EX5_pass', 'EX6_pass', 'EX7_pass', 'EX8_pass', 'EX13_pass', 'EX14_pass',
+                                                             'FL1_pass', 'FL2_pass', 'FL3_pass', 'FL4_pass'))
+    _lv = lambda **kw: dict(LOD1=dict(good['lods']['LOD1'], **kw), LOD2=good['lods']['LOD2'])
+    PL['FL1 (a far LOD of 9 meshes on 4 materials, the pre-EXP-LOD-1 export)'] = not ex(lods=_lv(meshes=9, surfaces=4))['FL1_pass']
+    PL['FL2 (a far LOD keeping the mouth lining)'] = not ex(lods=_lv(interior_tris=120))['FL2_pass']
+    PL['FL2 (an opening left uncapped: the head see-through at the gape)'] = not ex(lods=_lv(open_edges=13))['FL2_pass']
+    PL['FL2 (the eye socket left deep under the flat disc: a dark wall beside it)'] = not ex(lods=_lv(socket_depth=0.57))['FL2_pass']
+    PL['FL3 (each far GLB embedding its own maps)'] = not ex(far=dict(good['far'], shared=dict(LOD1=['<embedded>'], LOD2=list(FL_FILES))))['FL3_pass']
+    PL['FL4 (caps the lit lining colour: brown planes in an open mouth)'] = not ex(far=dict(good['far'], cap_rgb=[84.1, 65.5, 63.8]))['FL4_pass']
     PL['EX14 (mouth lining lit by the lamps through the head: blocks along the closed slit)'] = not ex(lining_lighting=None)['EX14_pass']
     PL['EX14 (mouth lining reflecting the sky inside the head)'] = not ex(lining_lighting=dict(direct=False, specular=0.5))['EX14_pass']
     PL['EX13 (fin material without translucency: its shaded side goes black)'] = not ex(fin_backlight=None)['EX13_pass']
@@ -1185,7 +1232,7 @@ def planted(C0, V0, VN0, form, rec):
     PL['EY2 (cornea a dome 0.7 eye radii high: goggles)'] = not eyeball_checks(c)['EY2_pass']
     PL['EX1 (jaw skinned off the stress pose by 0.5 % SL)'] = not ex(EX1_gape_max_err_pctSL=0.5)['EX1_pass']
     PL['EX2 (covers never move)'] = not ex(EX2_flare_moved_pctSL=0.0)['EX2_pass']
-    PL['EX3 (LOD2 lost the mouth interior)'] = not ex(lods=dict(LOD1=dict(tris=1, interior_tris=5), LOD2=dict(tris=1, interior_tris=0)))['EX3_pass']
+    PL['EX3 (the mouth interior lost at LOD0)'] = not ex(interior_faces=0)['EX3_pass']
     PL['EX4 (swim loop does not close)'] = not ex(swim_loop_closure_BL=0.01)['EX4_pass']
     PL['EX5 (one rigid hull for a bending body)'] = not ex(collision=dict(hulls=1, coverage=1.0, hull_over_form_volume=1.1))['EX5_pass']
     PL['EX6 (no swim settings in the glTF)'] = not ex(swim_extras=None)['EX6_pass']
@@ -1217,6 +1264,87 @@ def rig_check(C, V, rec, record_path, planted=False):
     return R
 
 
+FACE_CALM = 0.8     # CT2: grown-mark cover within 3 eye radii at most 0.8 of the flank's (calmer, not equal: critique 4 Dec) (Gary 21 Nov: the face is the focal point, the coat calmer
+                    # near it; soft rule: a record that wants a bold face says regions.head.calm 0 and is listed, not failed)
+FIN_SHARE = 0.1     # CT3: a fins-true layer's mean cover on the fins at least this share of its flank cover (r18: an unpainted fin). Low:
+                    # fin marks grow at 0.8 of the body wavelength (r11 fin region), so a fully spotted fin covers less (grouper 0.17); absent = 0
+
+
+def coat_checks(out, rec, raw, stats=None):
+    """CT1 every fin has its own record colour (paint.fins.<fin>.lab; a fallback to fins.all or the back is listed); CT2 face calm;
+    CT3 a layer the record grows onto the fins reaches the fin atlas. stats: coat_stats.json (maps.py) or a planted copy."""
+    R = {}; RR = raw.get('record', raw); FI = (RR.get('paint') or {}).get('fins') or {}
+    keys = ['caudal'] + [m['name'] for m in rec['fins'].get('median', [])] + [k for k in ('pectoral', 'pelvic') if k in rec['fins']]
+    ALIAS = {'dorsal1': ('dorsal1', 'dorsal'), 'dorsal2': ('dorsal2', 'dorsal')}     # record.py fins_rgb reads a single 'dorsal' for both
+    fb = [k for k in keys if not any(isinstance(FI.get(a), dict) and FI[a].get('lab') for a in ALIAS.get(k, (k,)))]
+    # a record that measured no fin falls back on purpose (listed); one that measured some must cover every fin (r18: the spiny dorsal missed)
+    R['CT1_fin_colour_fallback'] = fb; R['CT1_pass'] = not fb or len(fb) == len(keys)
+    if stats is None:
+        sp = os.path.join(out, 'coat_stats.json'); stats = json.load(open(sp)) if os.path.exists(sp) else {'layers': []}
+    calm = (((RR.get('paint') or {}).get('plan') or {}).get('regions') or {}).get('head', {}).get('calm', None)
+    f2, f3 = [], []
+    for i, L in enumerate(stats['layers']):
+        # unoriented classes only: bars and lines are allowed to lead the eye in (the face lead, Gary 21 Nov: "or patterns that lead the eye
+        # to it"); a layer with areas false (record exception, no regions) or regions.head.calm 0 is listed, not failed
+        if L.get('face') is not None and L.get('flank') and L['cls'] not in ('bars', 'lines'):
+            r = L['face'] / max(L['flank'], 1e-6); R[f'CT2_face_over_flank_{i}_{L["cls"]}'] = round(r, 3)
+            if r > FACE_CALM:
+                if calm == 0 or L.get('areas') is False: R.setdefault('CT2_listed', []).append(i)
+                else: f2.append(i)
+        if L.get('fins') and L.get('flank'):
+            r = (L.get('fin') or 0.0) / max(L['flank'], 1e-6); R[f'CT3_fin_over_flank_{i}_{L["cls"]}'] = round(r, 3)
+            if r < FIN_SHARE: f3.append(i)
+    # CT4: where the record measured how the marks share out between head and flank (paint.marks[].head_over_flank [lo, hi], pooled photos),
+    # the built share lands in that range (r18: specks too many on the trevally head; measured 0.30, IQR 0.23-0.61)
+    f4 = []; GL = [m for m in ((RR.get('paint') or {}).get('marks') or []) if isinstance(m, dict) and m.get('kind') == 'grown']
+    for i, L in enumerate(stats['layers']):
+        rng = GL[i].get('head_over_flank') if i < len(GL) else None
+        if rng and L.get('head') is not None and L.get('flank'):
+            r = L['head'] / max(L['flank'], 1e-6); R[f'CT4_head_over_flank_{i}'] = [round(r, 3), rng]
+            if not (rng[0] <= r <= rng[1]): f4.append(i)
+    # CT5: built spot diameter (median, coat_stats) within 30 % of the record's size_SL (export r18: specks drawn ~1.6x the measured size)
+    f5 = []
+    for i, L in enumerate(stats['layers']):
+        sz = GL[i].get('size_SL') if i < len(GL) else None
+        if sz and L.get('diameter_SL'):
+            r = L['diameter_SL'] / float(sz); R[f'CT5_diameter_over_record_{i}'] = round(r, 3)
+            if not (0.7 <= r <= 1.3): f5.append(i)
+    R['CT5_pass'] = not f5
+    R['CT2_pass'] = not f2; R['CT3_pass'] = not f3; R['CT4_pass'] = not f4
+    # TX1 (Gary's Ptex idea, 4 Dec): the face gets at least 3/4 of uv.FACE_TEXELS times the flank's texels per SL^2 (median, coat_stats texels)
+    from .uv import FACE_TEXELS
+    TX = stats.get('texels') or {}
+    if TX.get('face') and TX.get('flank'):
+        R['TX1_face_over_flank_texels'] = round(TX['face'] / TX['flank'], 3); R['TX1_pass'] = R['TX1_face_over_flank_texels'] >= 0.75 * FACE_TEXELS
+    return R
+
+
+def planted_coat(out, rec, raw):
+    """CT1-CT3 planted faults: a fin's record colour removed, a face carrying twice the flank's marks, a fins-true layer missing on the fins."""
+    import copy
+    sp = os.path.join(out, 'coat_stats.json'); st = json.load(open(sp)) if os.path.exists(sp) else {'layers': []}
+    PL = {'CT planted baseline passes': all(v for k, v in coat_checks(out, rec, raw, st).items() if k.endswith('_pass'))}
+    r1 = copy.deepcopy(raw); RR = r1.get('record', r1); FI = RR.setdefault('paint', {}).setdefault('fins', {})
+    for k in ['caudal', 'dorsal', 'anal', 'pectoral', 'pelvic'] + [m['name'] for m in rec['fins'].get('median', [])]: FI[k] = dict(lab=[50, 0, 0])
+    FI['caudal'] = {}      # every fin measured but one
+    PL['CT1 (a fin falls back to fins.all)'] = not coat_checks(out, rec, r1, st)['CT1_pass']
+    s2 = copy.deepcopy(st); s2['layers'] = s2['layers'] or [dict(cls='spots', fins=True, face=0.2, head=0.2, flank=0.2, fin=0.2)]
+    for L in s2['layers']: L['face'] = 2 * (L.get('flank') or 0.2); L['flank'] = L.get('flank') or 0.2; L['cls'] = 'spots'; L['areas'] = True   # an unoriented layer with regions
+    PL['CT2 (face twice the flank)'] = not coat_checks(out, rec, raw, s2)['CT2_pass']
+    s3 = copy.deepcopy(s2)
+    for L in s3['layers']: L['fins'] = True; L['fin'] = 0.0
+    PL['CT3 (fins-true layer absent on fins)'] = not coat_checks(out, rec, raw, s3)['CT3_pass']
+    r4 = copy.deepcopy(raw); G4 = [m for m in r4.get('record', r4).setdefault('paint', {}).setdefault('marks', []) if isinstance(m, dict) and m.get('kind') == 'grown']
+    if not G4: r4['record' if 'record' in r4 else 'x'] = r4.get('record', {}); G4 = [dict(kind='grown')]; r4.get('record', r4)['paint']['marks'] = G4
+    G4[0]['head_over_flank'] = [0.23, 0.61]; s4 = copy.deepcopy(s2); s4['layers'][0]['head'] = 1.0 * s4['layers'][0]['flank']
+    s5 = copy.deepcopy(st); s5['texels'] = dict(face=1.0, flank=1.0)
+    PL['TX1 (one texel density: face as the flank)'] = not coat_checks(out, rec, raw, s5).get('TX1_pass', True)
+    s6 = copy.deepcopy(s4); s6['layers'][0]['diameter_SL'] = 0.01; G4[0]['size_SL'] = 0.005
+    PL['CT5 (spots drawn twice the record size)'] = not coat_checks(out, rec, r4, s6)['CT5_pass']
+    PL['CT4 (head as dense as the flank against a measured 0.23-0.61)'] = not coat_checks(out, rec, r4, s4)['CT4_pass']
+    return PL
+
+
 def check(out, record_path, with_planted=False, sweep=True):
     from .record import adapt
     from .form import Form
@@ -1230,6 +1358,7 @@ def check(out, record_path, with_planted=False, sweep=True):
     R['P9_form_cage_s'] = round(C['stats']['build_s'] - C['stats']['bake_s'], 1); R['P9_pass'] = R['P9_form_cage_s'] < 60
     from .silhouette import silhouette_check
     R.update(silhouette_check(C, Z['V'], rec, record_path))      # SIL1: silhouette before detail
+    RAW = json.load(open(record_path)); R.update(coat_checks(out, rec, RAW))      # CT1-CT3: the coat (Paint, 4 Dec)
     if with_planted:
         R['PLANTED_caught'] = planted(C, Z['V'], Z['VN'], form, rec)
         R['PLANTED_caught'].update(rg_pl)
@@ -1237,6 +1366,7 @@ def check(out, record_path, with_planted=False, sweep=True):
         R['PLANTED_caught'].update(planted_sil(C, Z['V'], rec))
         from .silhouette import planted_sil2
         R['PLANTED_caught'].update(planted_sil2(C, Z['V']))
+        R['PLANTED_caught'].update(planted_coat(out, rec, RAW))
     J = lambda o: bool(o) if isinstance(o, np.bool_) else (float(o) if isinstance(o, np.generic) else str(o))
     json.dump(R, open(os.path.join(out, 'checks.json'), 'w'), indent=1, default=J)
     return R

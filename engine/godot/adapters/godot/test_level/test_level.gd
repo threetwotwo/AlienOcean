@@ -121,6 +121,9 @@ func set_preset(name: String, save := true) -> void:
 	if DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1": set_toggle("half_res", true)
 	if OS.get_environment("AO_SHADOW_SIZE") == "" and OS.get_environment("AO_SHADOW_Q") == "":   # bench levers win
 		set_toggle("shadow_8k", name == "quality"); set_toggle("shadow_soft_high", name == "quality")
+	# sun shadow cascades: Performance 2, Quality 4 (Gary's pick, 4 Dec: same-camera pictures matched, plans/perf/cascades/)
+	if OS.get_environment("AO_SHADOW_SPLITS") == "" and not ShadowLevers.is_on("sun_2split"):
+		game.world_root.light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if name == "performance" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	if OS.get_environment("AO_UNCAPPED") != "1":
 		Engine.max_fps = 60 if name == "performance" else 30
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
