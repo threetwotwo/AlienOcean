@@ -6,7 +6,7 @@ up to 0.6.x it was in no map at all: the snout between lip and eye was bare (cei
 Rule: the cell of skin under each nostril takes a pit. A rim ring of NOSTRIL_N vertices lies on the skin at the record's
 radius, a floor ring inside it is sunk by the record's depth (B.sink), and both rings are sharp edges (B.sharp): a dark
 round hole with a crisp rim, not a dimple. The rim keeps clear of its cell's edges (the cell's own corners do not move), so
-a nostril is laid where the record puts it to within its own radius; a cell too small for it, or one that carries rows of
+a nostril is laid within NOSTRIL_MOVE radii of where the record puts it; a cell too small for it, or one that carries rows of
 another feature (a plate's margin, the lips, an orbit), leaves it out and says so (B.nostrils: laid False).
 """
 import numpy as np
@@ -15,6 +15,7 @@ from ..mesh import SKIN_TAGS
 NOSTRIL_N = 8          # DEFAULT: rim vertices (walls 45 deg apart: no crease between two walls)
 NOSTRIL_FLOOR = 0.55   # DEFAULT: the floor ring's radius as a share of the rim's (walls of about 60 deg at the record depths)
 NOSTRIL_ROOM = 1.35    # DEFAULT: the rim's centre keeps this many radii off its cell's edges
+NOSTRIL_MOVE = 1.25    # DEFAULT: the centre moves at most this many record radii off the record's point to find that room (checks.NO1_OFF_MAX 1.5 allows for the snap)
 NOSTRIL_FIT = 0.7      # DEFAULT: a cell too small for the record's rim takes one of at least this share of its radius, else none
 NOSTRIL_NEAR = 0.012   # DEFAULT (SL): the cell under a nostril is looked for within this distance of the record's point
 
@@ -64,8 +65,12 @@ def build_nostrils(B):
             # the mouth counts by its narrow side): its centre moves toward the cell's middle until it does, and a cell with
             # no such place takes a smaller rim or none
             room = lambda ss, tt: min(_seg_dist(_bil(Q, ss, tt), Q[i], Q[(i + 1) % 4]) for i in range(4))
+            # ... but by no more than NOSTRIL_MOVE radii: a nostril is laid where the record puts it, or left out
+            p_rec = _bil(Q, s, t); s1, t1 = s, t
             for lam in np.linspace(0, 1, 21):
-                s1, t1 = s + lam * (0.5 - s), t + lam * (0.5 - t)
+                sa, ta = s + lam * (0.5 - s), t + lam * (0.5 - t)
+                if np.linalg.norm(_bil(Q, sa, ta) - p_rec) > NOSTRIL_MOVE * n['r']: break
+                s1, t1 = sa, ta
                 if room(s1, t1) >= NOSTRIL_ROOM * n['r']: break
             s, t = float(s1), float(t1); r = min(n['r'], room(s, t) / NOSTRIL_ROOM)
             if r < NOSTRIL_FIT * n['r']: continue
