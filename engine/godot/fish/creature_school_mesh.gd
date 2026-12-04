@@ -134,7 +134,8 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 	if not inside.is_empty():
 		sm.shader = ambient_shader(); sm.set_shader_parameter("specular_amt", float(inside.get("specular", 0.0)))
 	# school fish: dark back over the maker's one-colour coat (see the shader's countershade note); look can override
-	if not swim.is_empty() and String(src.resource_name if src else "") in ["body", "fins"]:
+	# the far LODs' one-atlas surfaces (body_far, fins_far: maker EXP-LOD-1) take it too, or the back pales at the LOD switch
+	if not swim.is_empty() and String(src.resource_name if src else "") in ["body", "fins", "body_far", "fins_far"]:
 		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
 	_backlight_extras(src, sm)
 	if src is StandardMaterial3D:
