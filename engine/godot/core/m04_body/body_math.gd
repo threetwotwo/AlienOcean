@@ -80,6 +80,20 @@ class CritSpring3D:
 			var r := Crit.step(x[i], v[i], target[i], 0.0, halflife, dt)
 			x[i] = r.x; v[i] = r.y
 		return x
+	## (motion hybrid) follow a goal that moves at vgoal over the step (exact for a goal moving in a straight line):
+	## the spring acts on the error in the goal's moving frame, so a swing is followed without lag and the spring only
+	## carries what knocks it off. Crit.step's vgoal only eases the velocity toward vgoal (gain ~0.86, lag ~30 deg on a
+	## walk's arm swing); this tracks it (gain ~1.1, lag ~11 deg at 8.3 rad/s, the same at 20 and 120 Hz).
+	func track(target: Vector3, vgoal: Vector3, halflife: float, dt: float) -> Vector3:
+		var y := 4.0 * 0.6931471805599453 / maxf(1e-4, halflife)
+		var e := exp(-y * dt)
+		for i in 3:
+			var j0: float = x[i] - (target[i] - vgoal[i] * dt)
+			var ev: float = v[i] - vgoal[i]
+			var j1 := ev + j0 * y
+			x[i] = target[i] + e * (j0 + j1 * dt)
+			v[i] = vgoal[i] + e * (ev - j1 * y * dt)
+		return x
 
 class Inertializer3D:
 	var halflife := 0.09

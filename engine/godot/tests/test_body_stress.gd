@@ -541,6 +541,8 @@ func _start_next() -> bool:
 	wq.exclude.append(body.get_rid())
 	renv = wq.as_env()
 	if fault == "plank": rig.swim_wave_gain = 0.0     # planted: the torso does not wave (a plank with kicking legs)
+	if fault == "armlag":     # (motion hybrid lever 1) planted: the arm springs chase the swing as if it stood still (the old lag)
+		rig.world_foot_placer.arm_ff_gain = 0.0; rig.soft_ff = 0.0
 	if fault == "stiffoot": rig.swim_foot_gain = 0.0     # (swim mix) planted: ankles and toes frozen in the water
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
@@ -610,6 +612,7 @@ func _physics_process(dt: float) -> bool:
 		a.mid = a.root + (a.root - a.mid)             # planted: elbow mirrored through the shoulder for one tick
 	t += dt
 	_check(pose, rdt)
+	if OS.has_environment("BS_STICK_DUMP"): _stick_row(pose)     # (motion hybrid) landmarks for tools/mocap/gait.py
 	if film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
 		_film_frame(pose)
 	if t >= cur.dur - 1e-6:
@@ -1608,7 +1611,32 @@ func _wave_end() -> String:
 			_fail("J20", "%s: pelvis still waves %.1f mm (cruise %.1f; max %.2fx)" % [name, amp_by[name], amp_by.cruise, WAVE_CALM_RATIO])
 	return txt
 
+# ---------------------------------------------------------------- motion hybrid: stick dump (tools/mocap/gait.py)
+## BS_STICK_DUMP=<dir>: each case writes <dir>/<id>.json = {"dt", "names", "rows": [[t, x,y,z per landmark]]}, the drawn
+## skeleton's joints, so the same gait metrics run on our rig and on mocap (tools/mocap/compare.py).
+const STICK_BONES := {"pelvis": "pelvis", "chest": "spine_03", "neck": "neck_lower", "head": "head",
+	"hipL": "thigh_l", "hipR": "thigh_r", "kneeL": "calf_l", "kneeR": "calf_r", "ankleL": "foot_l", "ankleR": "foot_r",
+	"toeL": "ball_l", "toeR": "ball_r", "shoulderL": "upperarm_l", "shoulderR": "upperarm_r",
+	"elbowL": "lowerarm_l", "elbowR": "lowerarm_r", "wristL": "hand_l", "wristR": "hand_r"}
+func _stick_row(pose: Dictionary) -> void:
+	if not pose.has("skel"): return
+	var sk: Dictionary = pose.skel
+	var row := [snappedf(t, 0.0001)]
+	for k in STICK_BONES:
+		var o: Vector3 = (sk[STICK_BONES[k]] as Transform3D).origin
+		row.append(snappedf(o.x, 0.0001)); row.append(snappedf(o.y, 0.0001)); row.append(snappedf(o.z, 0.0001))
+	if not rec.has("stick"): rec.stick = []
+	rec.stick.append(row)
+
+func _stick_write() -> void:
+	if not rec.has("stick"): return
+	var d := OS.get_environment("BS_STICK_DUMP")
+	DirAccess.make_dir_recursive_absolute(d)
+	var f := FileAccess.open("%s/%s_%d.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys(), "rows": rec.stick})); f.close()
+
 func _end_case() -> void:
+	_stick_write()
 	var brain_txt: String = _brain_end() if cur.opts.has("brain") else ""
 	brain_txt += _breath_end()
 	brain_txt += _posture_end()     # (posture)

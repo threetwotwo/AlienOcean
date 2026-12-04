@@ -1,5 +1,26 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 1): arms on time, measured against real people (CMU mocap)
+- Gary 4 Dec: keep the procedural girl, add game-licensed mocap (approved hybrid); swimming must match land; judge the
+  Overgrowth key-pose method. Plan + Fable critique: /mnt/project-files/plans/girl_body/motion_hybrid/PLAN.md.
+- tools/mocap (new, portable): BVH reader, gait metrics (heel/toe contact, Froude-scaled speed and cadence, first-harmonic
+  arm phase), compare table, CMU fetch, bands builder, self-test with planted faults. CMU data is free for commercial use.
+- J70 gait calibration (tests/check_gait_calib.py + tests/data/gait_bands.json from 11 CMU walks and runs): B81's walk and
+  run measured the same way as the mocap. Gated now: arm phase and arm swing size; the rest prints as INFO (next levers).
+  Planted fault armlag in run_all.
+- Before: the arm swung a third of a cycle late (walk lag 0.35, run 0.36; people ~0) and the walk swing was 3 deg (people
+  5-10). Three roots, all fixed where they start: (1) the placer's arm swing spring chased a moving target as if it stood
+  still: new BM.CritSpring3D.track (exact moving-goal spring, same result at 20 and 120 Hz) with the target's velocity fed
+  forward; (2) _soft_arms pulled to the animated arm with no feed-forward (~65 deg late): the animated arm's velocity and
+  acceleration now feed forward, the spring carries only jolts; (3) the swing was driven by the feet, and a swinging foot
+  trails its thigh by 0.07 of a cycle (rig and CMU alike): the arm now swings against the solved thighs. Run arm
+  amplitudes 0.65/0.85 rad were compensation for the lag: now 0.36/0.46 (CMU first harmonic 9-29 deg).
+- After: walk lag -0.004, swing 7.7 deg; run lag 0.02, swing 20 deg; at 20/30/60/120 Hz. Body stress 112/113 at every
+  rate (B110 known). Goldens unchanged (all of it off for thalassa_exact). Feed-forward only on a travelling gait (B15
+  pushing on a steep ramp jittered the hands otherwise).
+- Still out of the people bands (INFO): walk cadence/stride (short quick steps), foot pitch (no heel strike/push-off),
+  pelvis bob and list, run elbows too open. Next lever: the foot rocker and real double support.
+
 ## 0.6.0-dev (28 Nov 2026, M04 limb reflexes 0.1): hands and feet that feel the world, under the one brain
 - Gary 28 Nov: "add additional brains to hands and feet so everything moves more coherently and is context aware of the
   environment". Not more brains: reflexes under the one brain. core/m04_body/limb_reflex.gd: each hand and foot senses

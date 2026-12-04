@@ -1023,6 +1023,9 @@ const SOFT_W_ELBOW := 12.0        # spring rate, rad/s
 const SOFT_W_HAND := 9.0         # (Gary: elbows looser, then "noodles") the forearm trails the elbow, no wobble
 const SOFT_Z := 0.80              # damping ratio: a soft trail that settles without swinging back (0.45 wobbled)
 const SOFT_NEUTRAL := 0.15        # share of the relaxed pose in every target
+const SOFT_FF_VMAX := 4.0         # m/s: (motion hybrid) the animated arm's own speed fed forward; faster is a jump, not a swing
+var soft_ff := 1.0                # tests: 0 plants the old lag (stress --fault armlag)
+var arm_thigh_drive := 1.0        # (motion hybrid lever 1) 1: the arm swings against the thigh; 0: against the foot (old)
 const SOFT_LIMIT_LO := 0.10       # elbow flexion stops (rad) and the soft zone before them
 const SOFT_LIMIT_HI := 2.45
 const SOFT_ZONE := 0.35
@@ -1058,20 +1061,31 @@ func _soft_arms(skel: Dictionary, dt: float, s) -> void:
 		var th := (hx.origin - sh).lerp(n_h - sh, SOFT_NEUTRAL)
 		var st: Dictionary = soft.get(sd, {})
 		if st.is_empty() or sh.distance_to(st.sh) > 0.5:
-			st = {"sh": sh, "shv": Vector3.ZERO, "e": te, "ev": Vector3.ZERO, "h": th, "hv": Vector3.ZERO}
+			st = {"sh": sh, "shv": Vector3.ZERO, "e": te, "ev": Vector3.ZERO, "h": th, "hv": Vector3.ZERO,
+				"te": te, "tev": Vector3.ZERO, "th": th, "thv": Vector3.ZERO}
 			soft[sd] = st
 			continue
 		var shv: Vector3 = (sh - (st.sh as Vector3)) / dt
 		var sha: Vector3 = (shv - (st.shv as Vector3)) / dt
 		st.sh = sh; st.shv = shv
 		sha = sha.limit_length(60.0)     # (a teleport-sized jolt is not a force)
+		# (motion hybrid lever 1) ROOT of the late arm (mocap compare: the walk's arm a fifth of a cycle behind the
+		# opposite leg after the swing spring's fix): this spring pulled the arm to the animated target as if the target
+		# stood still (rate 12 rad/s, damping 0.8: ~65 deg late on an 8 rad/s walk swing). The animated swing is the
+		# shoulder muscles' work, so it is followed exactly (the target's own velocity and acceleration feed forward);
+		# the spring now only carries what the body does to the arm: the shoulder's jolts (sha), landings, hits.
+		var tev: Vector3 = ((te - (st.te as Vector3)) / dt).limit_length(SOFT_FF_VMAX) * soft_ff
+		var thv: Vector3 = ((th - (st.th as Vector3)) / dt).limit_length(SOFT_FF_VMAX) * soft_ff
+		var tea: Vector3 = ((tev - (st.tev as Vector3)) / dt).limit_length(60.0)
+		var tha: Vector3 = ((thv - (st.thv as Vector3)) / dt).limit_length(60.0)
+		st.te = te; st.tev = tev; st.th = th; st.thv = thv
 		var n := maxi(1, ceili(dt / (1.0 / 120.0)))
 		var h := dt / n
 		var e: Vector3 = st.e; var ev: Vector3 = st.ev
 		var hp: Vector3 = st.h; var hv: Vector3 = st.hv
 		for _i in n:
-			ev += (-(SOFT_W_ELBOW * SOFT_W_ELBOW) * (e - te) - 2.0 * SOFT_Z * SOFT_W_ELBOW * ev - sha) * h
-			hv += (-(SOFT_W_HAND * SOFT_W_HAND) * (hp - th) - 2.0 * SOFT_Z * SOFT_W_HAND * hv - sha) * h
+			ev += (-(SOFT_W_ELBOW * SOFT_W_ELBOW) * (e - te) - 2.0 * SOFT_Z * SOFT_W_ELBOW * (ev - tev) + tea - sha) * h
+			hv += (-(SOFT_W_HAND * SOFT_W_HAND) * (hp - th) - 2.0 * SOFT_Z * SOFT_W_HAND * (hv - thv) + tha - sha) * h
 			e += ev * h
 			hp += hv * h
 			# rigid bones: the elbow on its sphere round the shoulder, the hand on its sphere round the elbow
@@ -3336,11 +3350,26 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# arm pendulums fore and aft, the elbow bends more at the front of the swing than at the back, and the
 			# forearm points forward and a little across the body. The hand target comes from those angles (forward
 			# kinematics), so the two-bone solve returns exactly that arm. Wading keeps its pose.
-			var ph := clampf(sw.z / 0.25, -1.0, 1.0)                                          # swing: +1 front, -1 back
+			# (motion hybrid lever 1) ROOT of the run's arm a tenth of a cycle late (after the springs' fix): the swing
+			# was driven by where the FEET are (stride_diff), and a swinging foot trails its thigh (the knee folds and
+			# throws the shin forward last: 0.07 of a cycle in the run, the same in CMU runs). People swing the arm
+			# against the opposite THIGH. The placer's foot-driven part of the swing is swapped for the same quantity
+			# measured on the thighs just solved (ankle reach along each thigh), so the springs' own perturbations stay.
+			var swz: float = sw.z
+			var drv = loco.get("armDrive")
+			if drv != null and drv.mag > 0.0:
+				var fw: Vector3 = drv.fwd
+				var reach := thigh_len + shin_len
+				var th_d: float = ((leg_l.ik.mid - leg_l.ik.root).dot(fw) - (leg_r.ik.mid - leg_r.ik.root).dot(fw)) * reach / thigh_len
+				th_d = clampf(th_d, -0.64, 0.64)
+				swz += side * (th_d - float(drv.diff)) * float(drv.mag) * float(drv.gas) * float(drv.gw) * arm_thigh_drive
+			var ph := clampf(swz / 0.25, -1.0, 1.0)                                          # swing: +1 front, -1 back
 			# (critique round 2: the arm must swing through neutral and clearly behind the trunk, in the sagittal
 			# plane, mirrored; it swings about the trunk's own axis, not world vertical, or the run's lean puts every
 			# position in front)
-			var fl := ph * (lerpf(0.32, 0.65, rb) if ph > 0.0 else lerpf(0.40, 0.85, rb))       # shoulder flexion (rad)
+			# (motion hybrid lever 1) run amplitudes from CMU runs (arm first harmonic 9-29 deg, mean ~21) now that the swing
+			# arrives whole and on time: 0.65 / 0.85 had been sized to make up for the lagging springs
+			var fl := ph * (lerpf(0.32, 0.36, rb) if ph > 0.0 else lerpf(0.40, 0.46, rb))       # shoulder flexion (rad)
 			var abd := lerpf(0.06, 0.10, rb)                                                      # out from the side
 			var elb := lerpf(lerpf(0.30, 0.50, ph * 0.5 + 0.5), lerpf(0.75, 1.50, ph * 0.5 + 0.5), rb)  # elbow flexion (rad): closes in front, opens well behind (Gary: looser)
 			# (posture) the swing rests in the neutral arm: standing still the angles are the neutral's, and the swing

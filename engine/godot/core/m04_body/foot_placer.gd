@@ -89,6 +89,15 @@ var head_yaw_spring = BM.CritSpring1D.new()
 var com_shift_lat_spring = BM.CritSpring1D.new()
 var arm_swing_spring_l = BM.CritSpring3D.new()
 var arm_swing_spring_r = BM.CritSpring3D.new()
+## (motion hybrid lever 1) ROOT of "arms nearly still and a third of a cycle late" (mocap compare, tools/mocap): the arm
+## swing target follows the legs (stride_diff), but the critically damped spring (half-life 0.20 s) was asked
+## to follow a ~8 rad/s gait signal as if it stood still: gain ~0.7, lag ~60 deg of the spring alone (CMU walks: in phase with the
+## opposite leg, 5-10 deg first harmonic). The spring now gets the target's own velocity (feed-forward): it tracks the
+## gait swing with no lag and only carries what disturbs it (landings, hits, stops). Non-Thalassa rig only (target_filter).
+const ARM_FF_VMAX := 2.5     # m/s: the most the arm swing target moves (a sprint's swing is ~2 m/s); past it is a jump, not a swing
+var arm_ff_gain := 1.0       # tests: 0 plants the old lag (stress --fault armlag)
+var _arm_tgt_prev := [null, null]
+var _arm_air_prev := false
 var last_gait_mode := "idle"
 var stumble_energy := 0.0
 var jump := {
@@ -134,6 +143,7 @@ func reset(lp: Vector3, yaw: float, vessel_id = null) -> void:
 	spine_lean_fwd_spring.reset(); spine_lean_lat_spring.reset(); spine_twist_spring.reset()
 	head_yaw_spring.reset(yaw); com_shift_lat_spring.reset()
 	arm_swing_spring_l.reset(); arm_swing_spring_r.reset()
+	_arm_tgt_prev = [null, null]
 	support_cooldown = 0.0; stumble_energy = 0.0
 	jump.wasAirborne = false; jump.airTime = 0.0; jump.landRecovery = 0.0; jump.landImpact = 0.0
 	jump.airBlend = 0.0; jump.groundFootBlend = 1.0; jump.elbowFlare = 0.0
@@ -909,8 +919,21 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	var tgt_l := Vector3(-0.010 + cross_l * gas - absf(spine_lean_lat) * 0.04 + off_l.x, lerpf(lw_l, lr_l, rb) * gas + off_l.y, arm_fwd_l * gas + off_l.z)
 	var tgt_r := Vector3(0.010 + cross_r * gas + absf(spine_lean_lat) * 0.04 + off_r.x, lerpf(lw_r, lr_r, rb) * gas + off_r.y, arm_fwd_r * gas + off_r.z)
 	var arm_hl := 0.115 if is_air else (0.065 if jump_anticip > 0.05 else (0.11 if land_rec > 0.1 else lerpf(0.20, 0.13, rb)))
-	var arm_swing_l: Vector3 = arm_swing_spring_l.step(tgt_l, arm_hl, sdt)
-	var arm_swing_r: Vector3 = arm_swing_spring_r.step(tgt_r, arm_hl, sdt)
+	var ff_l := Vector3.ZERO
+	var ff_r := Vector3.ZERO
+	if target_filter != null:     # (motion hybrid lever 1) feed-forward the swing's own velocity
+		if _arm_tgt_prev[0] != null and is_air == _arm_air_prev:
+			# only a travelling gait's swing is fed forward: shuffling in place (pushing on a wall, settling) makes the
+			# feet twitch, and the arms are not meant to copy that (stress B15: hand jitter)
+			var gw := smoothstep(0.15, 0.45, speed) * arm_ff_gain
+			ff_l = (tgt_l - _arm_tgt_prev[0]) / sdt * gw
+			ff_r = (tgt_r - _arm_tgt_prev[1]) / sdt * gw
+			if ff_l.length() > ARM_FF_VMAX: ff_l = Vector3.ZERO
+			if ff_r.length() > ARM_FF_VMAX: ff_r = Vector3.ZERO
+		_arm_tgt_prev = [tgt_l, tgt_r]
+		_arm_air_prev = is_air
+	var arm_swing_l: Vector3 = arm_swing_spring_l.track(tgt_l, ff_l, arm_hl, sdt) if target_filter != null else arm_swing_spring_l.step(tgt_l, arm_hl, sdt)
+	var arm_swing_r: Vector3 = arm_swing_spring_r.track(tgt_r, ff_r, arm_hl, sdt) if target_filter != null else arm_swing_spring_r.step(tgt_r, arm_hl, sdt)
 	var tgt_flare: float = clampf(0.18 + air_apex * 0.14 + air_desc * 0.16, 0.0, 0.45) if is_air else land_env * j.landImpact * 0.16
 	var tgt_wl: float
 	var tgt_wr: float
@@ -939,7 +962,9 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		"footR": {"pos": fr_.cur, "yaw": fr_.yaw, "stepping": fr_.stepping, "t": fr_.t, "toePitch": fr_.toe_pitch, "heelKick": fr_.heel_kick, "from": fr_.from, "to": fr_.to, "dur": fr_.dur},
 		"pelvisOffset": pelvis_off, "pelvisYaw": pelvis_yaw, "pelvisRoll": pelvis_roll,
 		"spineLeanFwd": spine_lean_fwd, "spineLeanLat": spine_lean_lat, "spineTwist": spine_twist,
-		"armSwingL": arm_swing_l, "armSwingR": arm_swing_r, "comY": com_y, "comVelY": com_vel_y,
+		"armSwingL": arm_swing_l, "armSwingR": arm_swing_r,
+		"armDrive": {"diff": stride_diff, "mag": swing_mag, "gas": gas, "fwd": Vector3(fwd_x, 0.0, fwd_z), "gw": smoothstep(0.15, 0.45, speed)},     # (motion hybrid lever 1)
+		"comY": com_y, "comVelY": com_vel_y,
 		"stepCount": step_count, "stumbleEnergy": stumble_energy,
 		"jump": {"isAirborne": is_air, "style": j.style, "leadSide": j.leadSide, "airTime": _r3(j.airTime),
 			"airBlend": _r3(j.airBlend), "groundFootBlend": _r3(j.groundFootBlend), "landRecovery": _r3(j.landRecovery),
