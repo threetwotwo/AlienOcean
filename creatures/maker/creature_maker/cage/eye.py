@@ -11,6 +11,9 @@ KR = 4   # rings from block boundary to the eye rim
 TUCK_MAX, TUCK_K = 0.012, 0.6   # orbit lining depth: at most 1.2 % SL, and 0.6 eye radii on small eyes
 GAP_LO, GAP_HI = 0.25, 2.0   # spoke angle step round the rim, as a multiple of an even step
 MG_K = 0.6   # skin margin kept between the eye rim and the patch border / shared head ring (x eye radius)
+ORBIT_RING = 0.22      # DEFAULT (x eye radius): width of the ring of skin over the orbit's bony margin, when the record gives no orbit: the Species
+                       # records' own eye rule (R = 0.8 orbitR: the bony orbit stands 0.25 eye radii outside the visible eye), a little inside it
+ORBIT_FIT = 0.45       # DEFAULT: the ring and its gap take at most this share of a spoke (rim to patch border); the loop behind keeps the rest
 
 
 def margin(form): return float(np.clip(MG_K * form.er, 0.003, 0.02))
@@ -103,9 +106,19 @@ def build_patches(B):
         S3 = lift(Pb[:, None] + ts[None, :, None] * (Rb - Pb)[:, None])[0]       # (L, samples, 3) spokes on the skin
         # ring k sits at k/KR of the spoke's length on the skin
         cl = np.concatenate([np.zeros((L, 1)), np.cumsum(np.linalg.norm(np.diff(S3, axis=1), axis=-1), axis=1)], 1)
+        # the orbit ring (bone plates as geometry, plates.py): the skin over the orbit's bony margin is a ring round the eye with an
+        # edge of its own. The loop next to the rim lies on that edge (the record's orbit radius outside the eye's), the loop
+        # behind it in a thin gap under the edge (plates.GAP_W out, GAP_D deep: B.sink), and the first loop half-way from the
+        # patch border to the gap. Both are sharp edges. (Spaced evenly, as up to 0.6.x, the patch was one smooth funnel.)
+        from . import plates as _pl
+        wr = max(float(form.EY.get('orbit', 0.0)) - er, 0.0) or ORBIT_RING * er; ring = hasattr(B, 'sink')
+        dk = {}
+        if ring:
+            fit = np.minimum(1.0, ORBIT_FIT * cl[:, -1] / (wr + _pl.GAP_W))            # a short spoke (the eye near the mouth ring) scales both
+            dk[3] = cl[:, -1] - wr * fit; dk[2] = cl[:, -1] - (wr + _pl.GAP_W) * fit; dk[1] = 0.5 * dk[2]
         rings = [bidx]; QS = [Pb]
         for k in range(1, KR + 1):
-            tk = np.array([np.interp(k / KR * cl[m, -1], cl[m], ts) for m in range(L)]) if k < KR else np.ones(L)
+            tk = np.array([np.interp(dk[k][m] if ring else k / KR * cl[m, -1], cl[m], ts) for m in range(L)]) if k < KR else np.ones(L)
             Q2 = Pb + tk[:, None] * (Rb - Pb); P3, qx, qt = lift(Q2)
             if k == KR: P3 = Rb3
             QS.append(Q2); rings.append([mesh.add_v(p, x_, t_) for p, x_, t_ in zip(P3, qx, qt)])
@@ -122,6 +135,10 @@ def build_patches(B):
             qx, qy = p[0] + (ex - p[0]) * 0.18, p[1] + (eyy - p[1]) * 0.18      # lining gets its own UV strip inside the rim
             vuv.append((qx, form.theta_of(qx, qy, sg * 0.5 * abs(p[2]) + sg * 1e-4)))
         rings.append(tuck); tucks.append((rings[-2], tuck))
+        if ring:
+            for r_ in (rings[3], rings[2]): B.sharp += [(int(a), int(b)) for a, b in zip(r_, r_[1:] + r_[:1])]
+            for v in rings[2]: B.sink[int(v)] = _pl.GAP_D
+            B.plates.rows.append(dict(name='orbit ring', side=sg, bevel=None, margin=list(map(int, rings[3])), gap=list(map(int, rings[2]))))
         for a, b in zip(rings[:-1], rings[1:]):
             for m in range(L):
                 q = [a[m], b[m], b[(m + 1) % L], a[(m + 1) % L]]

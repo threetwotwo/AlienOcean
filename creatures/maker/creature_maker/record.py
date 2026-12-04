@@ -17,6 +17,9 @@ def get(d, path, default=None, need=True, where=''):
             if default is not None: DEFAULTS.append(dict(input=(where + '.' if where else '') + path, source='DEFAULT', value=default if not isinstance(default, np.ndarray) else default.tolist()))
             return default
     return cur
+LIP_H = 0.12         # DEFAULT: lip height off the mouth line as a share of the mouth's length, when the record has neither lips.thick nor lips.lipR
+LIP_TAPER = 0.7      # DEFAULT: a lip's height at the mouth corner as a share of its height at the tip (old cage LIPS_TAPER), when the record gives one height
+LIP_OUT = 0.18       # DEFAULT: how far a lip rolls out (form: the depth of the fold behind it / LIP_FOLD), as a share of its height, when the record has no lips.upRoll / lowRoll
 LL_FRAC = 0.27       # DEFAULT: lateral line height as a share of depth when the record has none
 SPINE_NOTCH = 0.22   # DEFAULT: membrane dip between spine tips, share of the spine length (seabream/snapper-like; deep-notched fins say so in the record)
 
@@ -138,6 +141,25 @@ def adapt(path, style=None):
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)))
     P('mouth cleft + maxilla', 'record.mouth.seam')
+    # lips (old cage MOUTH_LIPS, "lips by form"): a band of skin along the mouth line is the two lips. Its height off the mouth line,
+    # [at the tip, at the corner], is record lips.thick.up / lo; how far the lip's crest stands out of the skin is lips.upRoll.out / lowRoll.out
+    LP = R.get('lips') or {}; TH = LP.get('thick') or {}; mlen = float(np.linalg.norm(seam[-1] - seam[0]))
+    def lip_h(k):
+        a = TH.get(k)
+        if isinstance(a, (list, tuple)) and len(a) == 2: return [float(a[0]) * f, float(a[1]) * f]
+        v = 2.5 * float(LP['lipR']) * f if LP.get('lipR') else LIP_H * mlen
+        DEFAULTS.append(dict(input=f'lips.thick.{k}', source='DEFAULT', value='2.5 x lips.lipR' if LP.get('lipR') else f'{LIP_H} x mouth length')); return [v, LIP_TAPER * v]
+    def lip_out(k, h):
+        v = (LP.get(k) or {}).get('out')
+        if v is not None: return float(v) * f
+        DEFAULTS.append(dict(input=f'lips.{k}.out', source='DEFAULT', value=f'{LIP_OUT} x lip height')); return LIP_OUT * h[0]
+    up, lo = lip_h('up'), lip_h('lo')
+    out['lips'] = dict(up=up, lo=lo, out_up=lip_out('upRoll', up), out_lo=lip_out('lowRoll', lo))
+    P('lips', 'record.lips.thick up/lo (height off the mouth line, tip and corner), lips.upRoll.out / lowRoll.out (crest)')
+    # nostrils: record nostrilA / nostrilP {u, y, r, depth, rim} in the side view (the anterior and posterior opening of each side)
+    out['nostrils'] = [dict(x=float(n_['u']) * f, y=float(n_['y']) * f, r=float(n_['r']) * f, depth=float(n_.get('depth', n_['r'])) * f, rim=float(n_.get('rim', 0.0)) * f)
+                       for n_ in (R.get('nostrilA'), R.get('nostrilP')) if isinstance(n_, dict) and n_.get('r')]
+    if out['nostrils']: P('nostrils', 'record.nostrilA / nostrilP u, y, r, depth, rim')
     G = R['skeleton']['gills']
     margin = [[a * f, b * f] for a, b in G['opercle']['margin']]
     sub = [[p[0] * f, p[1] * f] for p in dget(G, 'subopercle', [], 'skeleton.gills')]
@@ -358,6 +380,8 @@ def stylize(out, style, P):
     k = float(style.get('mouth', 1.0))
     ml = np.array(out['mouth']['line']); tip = ml[np.argmin(ml[:, 0])]
     out['mouth']['line'] = (tip + k * (ml - tip)).tolist(); out['mouth']['maxilla_h'] *= k
+    for key in ('up', 'lo'): out['lips'][key] = [v * k for v in out['lips'][key]]
+    for key in ('out_up', 'out_lo'): out['lips'][key] *= k
     out['jaw_joint'] = (tip + k * (np.array(out['jaw_joint']) - tip)).tolist()
     for key in ('dentary', 'low'):                        # the rami follow the mouth
         if out['jaw'][key]: out['jaw'][key] = [list(tip + k * (np.array(p[:2]) - tip)) + [p[2]] for p in out['jaw'][key]]

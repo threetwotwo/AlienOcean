@@ -87,15 +87,18 @@ def snap_to_form(B, V):
     inner = set(v for f, t in zip(faces, ftag) if t in INNER_TAGS for v in f)          # cavity, passages, lips, slit lips
     feat[list(inner)] = False
     for _, t_ in E['tucks']: feat[t_] = False     # the orbit lining lies inside the socket (v0.2.0 had 21 folds from snapping it)
-    feat[M.MROWS[1]] = False                      # first loop round the lips: the closed-lip groove would pull it into a fold
+    lipped = getattr(M, 'lip_rows', False)        # with lips the first loop is the lip's crest and snaps onto it (form.lips; the snap ignores the cleft)
+    if not lipped: feat[M.MROWS[1]] = False       # first loop round the lips: the closed-lip groove would pull it into a fold
     for _, r in E['rims']: feat[r] = False
     free = np.zeros(len(V), bool)
     for _, t_ in E['tucks']: free[t_] = True
     for _, r in E['rims']: free[r] = True
-    free[M.MROWS[1]] = True
+    if not lipped: free[M.MROWS[1]] = True
     # the skin snaps onto the form without its mouth cleft: the cage has its own lips there, and a loop vertex that lay on
-    # the mouth line was pulled to the bottom of the cleft, through the lip lining (damsel, barracuda at the rictus)
-    D = np.zeros_like(V); D[feat] = snap(V[feat], VN[feat], lambda P: B.form.sd_full(P, cleft=False)) - V[feat]
+    # the mouth line was pulled to the bottom of the cleft, through the lip lining (damsel, barracuda at the rictus).
+    # And onto the form's lips only where the cage's rows follow them (mouth.lip_rows): loops that do not were pulled into
+    # the folds wherever they happened to cross them (snapper: 15 -> 42 crossing faces at the corner); there the lips are the bake's
+    D = np.zeros_like(V); D[feat] = snap(V[feat], VN[feat], lambda P: B.form.sd_full(P, cleft=False, lips=lipped)) - V[feat]
     nb = [[] for _ in range(len(V))]
     for f in faces:
         for a, b in zip(f, f[1:] + f[:1]): nb[a].append(b); nb[b].append(a)
@@ -103,4 +106,7 @@ def snap_to_form(B, V):
     for _ in range(30):
         D[fi] = np.array([D[nb[v]].mean(0) for v in fi])
     V = V + D
+    # the gap under a plate's edge (plates.GAP_D) and other designed furrows: sunk after the snap, along the skin's own normal,
+    # so a gap is the same depth on every plate
+    for v, depth in getattr(B, 'sink', {}).items(): V[v] = V[v] - depth * VN[v]
     return V, vnormals(V, faces)

@@ -24,9 +24,10 @@ class Template:
 
 
 def build_grid(B):
-    """template vertices and body quads outside the feature holes. Reads B.blk, B.mouth.iK, B.mouth.XK, B.gill.ring_dx, B.gill.col_dth."""
+    """template vertices and body quads outside the feature holes. Reads B.blk, B.mouth.iK, B.mouth.XK, B.gill.ring_dx, B.gill.col_dth, B.plates.ring_dx."""
     T, form, mesh = B.T, B.form, B.mesh; NU, NT, XS, TH, grid = T.NU, T.NT, T.XS, T.TH, T.grid
-    blk, iK, XK, ring_dx, col_dth = B.blk, B.mouth.iK, B.mouth.XK, B.gill.ring_dx, B.gill.col_dth
+    blk, iK, XK, col_dth = B.blk, B.mouth.iK, B.mouth.XK, B.gill.col_dth
+    ring_dx = lambda i, j: B.gill.ring_dx(i, j) + B.plates.ring_dx(i, j)      # the slit's ring on the cover edge, a ring on the preopercle's limb
 
     def in_block(i, j):
         for (i0, i1, j0, j1, sg) in blk:

@@ -94,6 +94,11 @@ for _p in body.data.polygons:
 SHARP = sum(1 for _e in body.data.edges if len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2)
 if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') != 'lips_shaded_with_lining':   # tests only: the lean back, to show P6 catches it
     for _e in body.data.edges: _e.use_edge_sharp = len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2
+# ... and at the cage's own sharp edges: the rows on a bone plate's free margin, its bevel and the gap under it, the fold behind
+# the lips (cage/plates.py: three planes with two crisp lines between them; shaded smooth the planes were one soft swell)
+_sh = set(tuple(sorted(_e)) for _e in C.get('sharp', []))
+for _e in body.data.edges:
+    if tuple(sorted(_e.vertices)) in _sh: _e.use_edge_sharp = True
 # orbit linings (the tuck ring of each eye patch) turn into the socket and lie inside the form by design, up to 1.6 % SL deep,
 # further than the bake cage reaches out: their rays start inside the solid and hit the form's far side from behind. They do not
 # sample the form: they wait on the throwaway slot too, and take a flat tangent normal (the cage's own shading) and the rim's AO.
