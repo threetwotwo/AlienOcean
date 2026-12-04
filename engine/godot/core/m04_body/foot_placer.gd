@@ -52,6 +52,7 @@ class Foot:
 	var sole := 0.0          # the plan's sole height (world y), last solve
 	var legn := -INF         # what the leg (hip to ankle) asks the sole to be above, last solve
 	var landed := false      # last solve: the sole is on its landing and the leg has reached it
+	var short := INF         # how far (xz) the leg held the ankle from its landing, last solve
 	var replan := false      # a new swing was begun from where the foot was held in the air (this tick)
 	var replanned := false   # this swing is such a one
 
@@ -426,14 +427,22 @@ func swing_solve(key: String, sdt: float, hip: Vector3, hold: Callable) -> Vecto
 	var gap := maxf(0.0, held.y - (f.sole + ank))
 	f.cur = Vector3(held.x, held.y - ank, held.z)
 	var short := Vector2(held.x - f.to.x, held.z - f.to.z).length()
+	var reached := false
+	var g_land := g1n     # the ground of its landing
 	if u >= 1.0 and short > LAND_XZ and target_filter != null:
 		# its time is up and the leg cannot bring it to its landing (she turned, or went another way than the plan
 		# foresaw): it comes down where the leg holds it, when the foot can stand there
-		var cand: Vector3 = target_filter.call(f.from, Vector3(held.x, f.to.y, held.z), f.yaw)
+		var o: Foot = feet["R" if key == "L" else "L"]
+		var cand: Vector3 = target_filter.call(f.from, Vector3(held.x, f.to.y, held.z), f.yaw, hip, null if (o.stepping or run_w > 0.5) else o.planted)
 		var off_c := Vector2(cand.x - held.x, cand.z - held.z).length()
 		if off_c <= LAND_XZ:
 			f.to.x = held.x; f.to.z = held.z; f.to_yaw = f.yaw
 			short = 0.0
+			# (its ground there is the plan's from the next solve on: where that is another ground than the landing it had,
+			# the sole is not on it yet. It was called landed on the old one's height, 17 cm over the tread below the one
+			# it was going to, and stood on it in one tick: knee 18 m/s, B37 at 120 Hz)
+			var gh: float = ground_at.call(held.x, held.z, INF)
+			if is_finite(gh): g_land = gh
 		elif off_c < short - LAND_XZ and Vector2(cand.x - f.from.x, cand.z - f.from.z).length() > LAND_XZ:
 			# it cannot stand where it is held either (across a tread's edge): a new swing from where it is, to the
 			# nearest foothold there. (the sole's height carries on from where it is: replan)
@@ -446,7 +455,16 @@ func swing_solve(key: String, sdt: float, hip: Vector3, hold: Callable) -> Vecto
 			f.h_lead = 0.0; f.h_up = 0.0
 			f.toe0 = f.toe_pitch
 			f.replan = true; f.replanned = true
-	f.landed = f.sole - f.g1 <= LAND_TOL and gap <= 0.02 and short <= LAND_XZ
+		elif short >= f.short:
+			# ROOT (stress B37, turning round at the top of the stairs): its landing is the nearest place it can stand
+			# and the leg is not bringing it there (her hip is not coming: she turned away). A swing waits for a hip that
+			# is on its way, not for one that is leaving: it waited 0.15-0.25 s, 3 then 11 cm short at the hip's sideways
+			# limit, with the other foot already lifted for its own step (this one's clock said it was nearly down), and
+			# with no foot on the ground the pelvis fell 35 cm. It is put down on its landing, as a planted foot her hip
+			# turns away from stands (the rig asks for its next step: forced)
+			reached = true
+	f.short = short
+	f.landed = f.sole - g_land <= LAND_TOL and gap <= 0.02 and (short <= LAND_XZ or reached)
 	return f.cur
 
 func update(dt: float, s: Dictionary) -> Dictionary:
@@ -573,6 +591,16 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			ox += rgt_x * sg * (cl - lat); oz += rgt_z * sg * (cl - lat)
 		return Vector3(ppx + ox, lp.y, ppz + oz)
 
+	# (for the foothold check: where this leg's hip is when its foot lands `rem` s from now, and the foot she stands on)
+	var hip_at := func(side: String, rem: float) -> Vector3:
+		var sg := -1.0 if side == "L" else 1.0
+		return Vector3(lp.x + lerpf(vx, dvx, 0.35) * rem + rgt_x * sg * config.stanceHalfWidth, lp.y, lp.z + lerpf(vz, dvz, 0.35) * rem + rgt_z * sg * config.stanceHalfWidth)
+	var stance_of := func(side: String, rem: float):
+		var o: Foot = feet["R" if side == "L" else "L"]
+		if is_air or run_cyc: return null     # (in the air, or running: the other foot is up when this one lands)
+		if not o.stepping: return o.planted
+		# the other foot is in the air too: she stands on it then if it lands first
+		return Vector3(o.to.x, lp.y, o.to.z) if (1.0 - o.t) * o.dur < rem else null
 	var ideal_l: Vector3 = target_at.call("L", 0.0)
 	var ideal_r: Vector3 = target_at.call("R", 0.0)
 
@@ -632,7 +660,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# foot across the edge), and jumps to a new one only while the old became unusable early in the swing
 				var to_prev := f.to_raw
 				f.to_raw = Vector3(lerpf(f.to_raw.x, tg.x, rk), lp.y, lerpf(f.to_raw.z, tg.z, rk))
-				var cand: Vector3 = target_filter.call(f.from, f.to_raw, f.to_yaw)
+				var cand: Vector3 = target_filter.call(f.from, f.to_raw, f.to_yaw, hip_at.call(key, rem_t), stance_of.call(key, rem_t))
 				var dxz := Vector2(cand.x - f.to.x, cand.z - f.to.z).length()
 				if dxz < 0.05 or (rc > 0.0 and Vector2(cand.x - f.to_raw.x, cand.z - f.to_raw.z).length() < 0.001 and Vector2(f.to.x - to_prev.x, f.to.z - to_prev.z).length() < 0.001):
 					# (running, on open ground: the foothold is the planner's spot and was last tick too, so it is followed
@@ -648,12 +676,19 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				else:
 					# early in the swing (the foot has covered < 10 % of its way, so the jump moves it < 3 cm) or when the
 					# committed spot is no longer a foothold
+					# (whether her hip can serve it was judged when it was chosen, for the hip foreseen then: the committed
+					# spot is dropped only for what the ground under it says)
 					var chk: Vector3 = target_filter.call(f.from, f.to, f.to_yaw)
 					if f.t < 0.35 or Vector2(chk.x - f.to.x, chk.z - f.to.z).length() > 0.005:
+						# ROOT (stress B37, turning round on the stairs): past the early part, a committed spot the ground no
+						# longer allows (her turn swung the footprint across the tread's edge) goes to the foothold nearest IT
+						# (chk: 2 cm back on the same tread), not to wherever the planner's spot has drifted to since (cand:
+						# the next tread, 27 cm on, with 0.05 s of the swing left: ankle 17 m/s)
+						var nt: Vector3 = cand if f.t < 0.35 else chk
 						var carried: Vector3 = f.off * ((1.0 - f.uh_last) / maxf(1e-3, 1.0 - f.off_uh))
-						f.off = carried - Vector3(cand.x - f.to.x, 0, cand.z - f.to.z) * f.uh_last
+						f.off = carried - Vector3(nt.x - f.to.x, 0, nt.z - f.to.z) * f.uh_last
 						f.off_uh = minf(f.uh_last, 0.98)
-						f.to.x = cand.x; f.to.z = cand.z
+						f.to.x = nt.x; f.to.z = nt.z
 			f.to.y = lp.y
 			f.to_yaw = BM.wrap_pi(f.to_yaw + BM.wrap_pi(yaw - f.to_yaw) * rk)
 		else:
@@ -984,7 +1019,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			f.dur = clampf(minf(ttl[ok2], maxf(0.0, st_run - feet[ok2].down_t)) + fl_run if run_cyc else ttl[ok2] - (2.0 * sdt + 0.015) - pre_wait * walk_lvl, DUR_MIN, f.dur)
 		f.to = target_at.call(key, f.dur)
 		f.to_raw = f.to
-		if target_filter != null: f.to = target_filter.call(f.from, f.to, yaw)
+		if target_filter != null: f.to = target_filter.call(f.from, f.to, yaw, hip_at.call(key, f.dur), stance_of.call(key, f.dur))
 		f.from_yaw = f.yaw
 		f.to_yaw = yaw
 		f.stepping = true
@@ -995,7 +1030,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var g1: float = ground_at.call(f.to.x, f.to.z, INF)
 			f.g1 = g1 if is_finite(g1) else f.g0
 			f.hull = -INF; f.legn = -INF; f.y_off = 0.0; f.y_vel = 0.0; f.wait = 0.0
-			f.sole = f.g0; f.landed = false; f.replan = false; f.replanned = false; f.raw = f.cur; f.lift = 0.0
+			f.sole = f.g0; f.landed = false; f.replan = false; f.replanned = false; f.raw = f.cur; f.lift = 0.0; f.short = INF
 			f.h_lead = SWING_LOWER_SHARE * clampf((f.g0 - f.g1 - 0.03) / 0.27, 0.0, 1.0)
 			f.h_up = SWING_RISE_SHARE * clampf((f.g1 - f.g0 - 0.03) / 0.27, 0.0, 1.0)
 			f.cur.y = f.g0

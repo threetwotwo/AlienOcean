@@ -2596,7 +2596,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 
 ## ikSolveWorldWalkWadePose
 ## Foothold search (see solve_walk_wade). Returns the landing spot (xz; y untouched).
-func _foothold(from: Vector3, to: Vector3, fyaw: float, floor_here: float, get_floor, get_normal, _ray) -> Vector3:
+func _foothold(from: Vector3, to: Vector3, fyaw: float, floor_here: float, get_floor, get_normal, _ray, hip_td = null, stance = null) -> Vector3:
 	var ff := Vector3(-sin(fyaw), 0, -cos(fyaw))
 	var fr := Vector3(cos(fyaw), 0, -sin(fyaw))
 	var g_from: float = get_floor.call(from.x, from.z)
@@ -2612,9 +2612,34 @@ func _foothold(from: Vector3, to: Vector3, fyaw: float, floor_here: float, get_f
 	for o in offs:
 		var c: Vector3 = to + dir * o
 		var c2 = _tread_snap(c, ff, get_floor, get_normal)
-		if c2 != null and _foot_fits(c2, ff, fr, from, g_from, get_floor, get_normal, _ray):
+		if c2 != null and _foot_fits(c2, ff, fr, from, g_from, get_floor, get_normal, _ray) and _hip_serves(c2, hip_td, stance, floor_here, get_floor):
 			return c2
 	return Vector3(from.x, to.y, from.z)
+
+## how short a leg folds, hip to ankle (the knee at its limit): the pelvis is no lower than this over a foot
+func _leg_fold() -> float:
+	return sqrt(thigh_len * thigh_len + shin_len * shin_len - 2.0 * thigh_len * shin_len * cos(deg_to_rad(180.0 - 132.0))) + 0.03
+
+## ROOT (stress B37, the first step down a flight of stairs): a foothold is one her hip can serve together with the
+## foot she stands on. `hip_td` is where the placer has this leg's hip (xz) at touch-down, `stance` the other foot's
+## spot (null: it is in the air). The pelvis is no lower over the higher of the two feet than that leg folds (the
+## pelvis plan's hip_floor), and from there the other leg has to reach the lower foot. Without it the foothold nearest
+## the stride's spot won, whatever its height: walking off the top of the stairs at 1.1 m/s that was the second tread
+## down (34 cm below the foot she stood on, 28 cm ahead of her hip), the pelvis could not come down to it over the
+## stance leg, and the foot hung in the air 10 cm over its landing until the stance foot was pulled off the ground too
+func _hip_serves(spot: Vector3, hip_td, stance, floor_here: float, get_floor) -> bool:
+	if hip_td == null or stance == null: return true
+	var g1: float = get_floor.call(spot.x, spot.z)
+	var gs: float = get_floor.call(stance.x, stance.z)
+	if not is_finite(g1) or not is_finite(gs) or absf(gs - floor_here) > 0.36: return true
+	if g1 == gs: return true     # (one level: the stride's own reach rules, foot_placer)
+	# the lower foot: how far its leg's hip can be above it, at that hip's distance (a stance foot behind her is up on
+	# its ball: 7 cm, as the pelvis plan counts it)
+	var low: Vector3 = spot if g1 < gs else stance
+	var reach := (thigh_len + shin_len) * 0.985
+	var d := Vector2(hip_td.x - low.x, hip_td.z - low.z).length()
+	var rise := 0.0 if g1 < gs else 0.07
+	return minf(g1, gs) + rise + sqrt(maxf(0.0, reach * reach - d * d)) >= maxf(g1, gs) + _leg_fold()
 
 ## a footprint across a step edge moves onto the nearer tread; null when there is no ground
 func _tread_snap(spot: Vector3, ff: Vector3, get_floor, get_normal):
@@ -2769,8 +2794,8 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# centreline); the first one whose whole footprint lies on one walkable plane, within a step of the ground it
 		# leaves from, with no wall between, wins. A footprint across a tread edge moves onto the nearer tread.
 		var fh_floor := floor_here
-		world_foot_placer.target_filter = func(from: Vector3, to: Vector3, fyaw: float) -> Vector3:
-			return _foothold(from, to, fyaw, fh_floor, get_floor, get_normal, _ray)
+		world_foot_placer.target_filter = func(from: Vector3, to: Vector3, fyaw: float, hip_td = null, stance = null) -> Vector3:
+			return _foothold(from, to, fyaw, fh_floor, get_floor, get_normal, _ray, hip_td, stance)
 	world_foot_placer.ground_at = null
 	world_foot_placer.normal_at = null
 	if not thalassa_exact and get_floor != null:
@@ -2930,7 +2955,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# that ankle and the sole 3 cm in the tread
 		var hip_floor := -INF
 		if not s.shore_is_airborne:
-			var fold: float = sqrt(thigh_len * thigh_len + shin_len * shin_len - 2.0 * thigh_len * shin_len * cos(deg_to_rad(180.0 - 132.0))) + 0.03
+			var fold: float = _leg_fold()
 			for fst4 in [loco.footL, loco.footR]:
 				var g4: float = fst4.pos.y     # (a swinging foot: where its plan has it)
 				if not fst4.stepping:
