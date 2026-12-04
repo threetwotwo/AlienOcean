@@ -20,6 +20,13 @@ global uniform vec3 water_ku_true;
 global uniform float water_neutral_z;
 vec3 w_Td(float z) { return exp(-water_kd * min(z, water_neutral_z) - water_kd_true * max(z - water_neutral_z, 0.0)); }
 vec3 w_Tu(float z) { return exp(-water_ku * min(z, water_neutral_z) - water_ku_true * max(z - water_neutral_z, 0.0)); }
+// w_Tu(z1) / w_Tu(z0) as one exponent: past ~200 m both underflow to 0 in fp32 and the plain ratio is 0/0 = NaN, which Godot's
+// glow spreads over the whole frame (the flat cyan screen 250-400 m down, streaming thread 4 Dec)
+vec3 w_Tu_ratio(float z1, float z0) {
+	vec3 t1 = water_ku * min(z1, water_neutral_z) + water_ku_true * max(z1 - water_neutral_z, 0.0);
+	vec3 t0 = water_ku * min(z0, water_neutral_z) + water_ku_true * max(z0 - water_neutral_z, 0.0);
+	return exp(-(t1 - t0));
+}
 global uniform vec3 water_sun_w;
 global uniform float water_es0;
 global uniform float water_ek0;
@@ -50,7 +57,7 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	vec3 Es = water_es0 * w_Td(z0) / muw;
 	vec3 Ek = water_ek0 * w_Tu(z0);
 	vec3 EH = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
-	vec3 Eu = EH * water_sand.rgb * (w_Tu(H) / w_Tu(z0));
+	vec3 Eu = EH * water_sand.rgb * w_Tu_ratio(H, z0);
 	float ct = dot(d, water_sun_w);
 	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
 	float pw = 0.548 * W_G / 0.9;
@@ -107,7 +114,7 @@ vec3 w_fill(float z, float up) {
 	float H = max(water_y - water_floor_y, 0.05);
 	vec3 ek = water_ek0 * w_Tu(z);
 	vec3 eh = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
-	vec3 eu = eh * water_sand.rgb * (w_Tu(max(H, z)) / w_Tu(z));
+	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	return (ek * up + eu * (1.0 - up)) / PI;
 }
 // Godot's ambient is one colour (water_amb_ref), so the fill's own colour and depth ride in the albedo as a ratio; the direct light

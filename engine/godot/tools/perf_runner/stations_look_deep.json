@@ -1,0 +1,180 @@
+{
+ "_about": "Deep open-water views (look thread, 4 Dec; streaming thread saw a flat cyan screen at ~400 m): pos [x, depth, z] over the abyss at x 700.",
+ "stations": [
+  {
+   "name": "deep100__level",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "deep400__level",
+   "pos": [
+    700,
+    400,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "deep400__down",
+   "pos": [
+    700,
+    400,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.2,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "deep400__up",
+   "pos": [
+    700,
+    400,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "deep150__level",
+   "pos": [
+    700,
+    150,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "deep250__level",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "deep330__level",
+   "pos": [
+    700,
+    330,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "deep250__nobloom",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "bloom": false
+   }
+  },
+  {
+   "name": "deep250__noagx",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "bloom": false,
+    "agx": false
+   }
+  },
+  {
+   "name": "deep250__nogod",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "god_rays": false
+   }
+  },
+  {
+   "name": "deep250__nosea",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "sea": false
+   }
+  },
+  {
+   "name": "deep250__nocaus",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "caustics": false
+   }
+  },
+  {
+   "name": "deep250__nosdfgi",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "sdfgi": false
+   }
+  }
+ ]
+}
