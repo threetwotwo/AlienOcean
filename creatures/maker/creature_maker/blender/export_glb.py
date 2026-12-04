@@ -197,11 +197,11 @@ for k, f in C['fins'].items():
     fin_obs[k] = mesh_obj('fin_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m)
     colour0(fin_obs[k], 1 - 0.85 * np.array(f['T']))   # COLOR_0 R = fin thickness (FUNDAMENTALS: fish exports), root 1 -> edge 0.15
 
-# eyes: two small shells an eye, made with the cage (cage/eye.py shell_meshes: the iris with its pupil, the cornea), laid on
-# the rim as built. The look is in the maps (eye_look/maps.py, written by the build): iris pigment from the old iris designer, the
-# argentea as metal, the lens as a ball in the normal map, the cornea a clear film that turns into the skin at its edge. Core glTF
+# eyes: two small shells an eye, made with the cage (cage/eye.py shell_meshes: the iris with its pupil and the lens's dome, the
+# cornea), laid on the rim as built. The look is in the maps (eye_look/maps.py, written by the build): iris pigment from the old iris
+# designer, the argentea as metal, a black pupil, and on the clear cornea one drawn highlight and the limbus's shade. Core glTF
 # only (alpha blend, metallic-roughness, normal): Godot's importer reads no clear coat, transmission, ior or iridescence extension.
-# The shells carry the normals their maps were drawn against (iris: the eye's axis; cornea: its cap's sphere).
+# The shells carry the normals their maps were drawn against (iris: the eye's axis; cornea: its flat cap's sphere).
 # Triangle budget: checks EX8.
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
@@ -232,10 +232,10 @@ def lathe(c, n, prof, seg, name, mat, uv_r):
     return mesh_obj(name, vs, [f[::-1] for f in fs], [[uvs[i] for i in f[::-1]] for f in fs], mat)
 # what a shader of its own could add rides as data (the old iris shine's one parameter set, eye_look/eye_shine.js params(look)); the
 # cornea names what it stands for, so an engine with screen refraction can swap its own clear material in
-MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('shine'), lens_rough=EYE_INFO['lens_rough'],
-                                               rule='base = pigment only; metal = mirror share x reflect; hue drift and glints are not in the maps'))}
-MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', film=EYE_INFO['film'], film_rough=EYE_INFO['film_rough'], film_ball=EYE_INFO['film_ball'], ior=1.376, ior_medium=1.333,
-                                                  rule='alpha = share of the light the clear film mirrors (white, metal 1); at the rim the limbus (skin colour, metal 0)'))}
+MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('shine'), pupil=EYE_INFO.get('pupil'), paint=EYE_INFO.get('paint'),
+                                               rule='base = pigment only; metal = mirror share x reflect; the pupil a black metal; hue drift and glints are not in the maps'))}
+MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', catch=EYE_INFO.get('catch'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
+                                                  rule='clear (alpha 0) but for one drawn highlight (white, lit as paint) and the shade at the rim; it mirrors no lamp'))}
 
 # ---------------------------------------------------------------- rig: spine chain, jaw, gill covers (creature_maker.rig), fin bones
 REC_PATH = sys.argv[sys.argv.index('--record') + 1] if '--record' in sys.argv else None

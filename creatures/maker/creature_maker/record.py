@@ -36,7 +36,19 @@ def eye_look(R, iris):
     lk.setdefault('iris', '#%02x%02x%02x' % tuple(int(round(255 * min(max(c, 0.0), 1.0))) for c in iris))
     ring = get(R, 'paint.eye.iris_ring', None, need=False)
     if isinstance(ring, str) and ring.startswith('#'): lk.setdefault('iris2', ring)
+    if lk.get('stylise') is None:
+        lk['stylise'] = EYE_STYLISE; DEFAULTS.append(dict(input='paint.eye.look.stylise', source='DEFAULT', value=EYE_STYLISE))
     return lk
+
+def eye_paint_source(R):
+    """whose eye the record's eye paint is: 'record' (its own), or why it is no measurement of this fish. An unmeasured paint is
+    FLAGGED (a provenance row, eye_look.json 'paint', check row EY4_paint) and used as the record carries it: the maker invents none."""
+    pe = get(R, 'paint.eye', None, need=False)
+    if not isinstance(pe, dict) or not isinstance(pe.get('iris'), str): return 'UNMEASURED: the record has no paint.eye.iris read from photos (skeleton.eye.iris or the DEFAULT colour is used)'
+    ab = pe.get('_about') if isinstance(pe.get('_about'), dict) else {}
+    if not ab.get('photos') and all(pe.get(k) == v for k, v in EYE_PAINT_TEMPLATE.items()):
+        return "UNMEASURED: paint.eye is the record generators' template (one other fish's photo medians) and names no photos of this fish (paint.eye._about.photos)"
+    return 'record'
 
 def dget(d, key, default, where):
     """dict.get that records the default it fell back to."""
@@ -45,6 +57,13 @@ def dget(d, key, default, where):
 
 EYE_BULGE, EYE_GROOVE = 0.12, 0.1     # DEFAULTS: the old builder's periorbital bulge and groove, the values every Species record carries in record.eye
 EYE_AXIAL, EYE_LENS_ED, EYE_PUPIL_ED = 0.704, 0.405, 0.484   # DEFAULTS: medians of Species' 31 scan fills (plans/species_system/gapfill/eye_r2.zip)
+EYE_STYLISE = 0.0      # DEFAULT: the iris designer's colour gain (look.stylise: "colour gain by need, 0 for eyes already as strong as the hero yellow",
+                       # Slice look 12 Nov) where a record states no need: the iris keeps the colour the record carries. Up to 0.7.0 round 1 a
+                       # record without it got the full gain: every khaki iris a saturated lemon (ceiling read 4 Dec)
+EYE_PUPIL = '#05080c'  # DEFAULT: the pupil's colour where a record has no paint.eye.pupil (the measured ones: #02101e .. #12141a)
+EYE_PAINT_TEMPLATE = dict(iris='#b0a65f', pupil='#0a121a', pupil_r=0.7)   # the eye paint Species' record generators write into every record (records/
+                       # make_stress.py, make_grouper.py): ONE fish's photo medians (plans/blueprints/macro_refs/eye_colours.json holds four
+                       # measured fish), so on any other fish it is a stand-in, as GAZE_UNMEASURED is for the aim
 EYE_BALL = '#2b2a26'   # DEFAULT: the eyeball past the iris's edge (the old eye builder's BALL_HEX), where a record has no paint.eye.ball
 EYE_SILVER = 0.42      # DEFAULT: mirror share of the iris (the argentea), the old iris shine designer's reflect (cage/parts/eye_shine.js, handover/eyes.md)
 GAZE_UNMEASURED = [0.15, 0.1, 0.98]    # the stand-in gaze Species writes where none was measured (gapfill README "Eye aim, round 1": fieldmap _unmeasured)
@@ -144,6 +163,9 @@ def adapt(path, style=None):
     for k_, v_ in (('axial', EYE_AXIAL), ('lens_ED', EYE_LENS_ED), ('pupil_ED', EYE_PUPIL_ED)): out['eye'][k_] = float(dget(E, k_, v_, 'skeleton.eye'))
     out['eye']['silver'] = float(get(R, 'paint.eye.silver', EYE_SILVER, need=False, where=''))
     out['eye']['look'] = eye_look(R, out['eye']['iris']); out['eye']['ball'] = hex_rgb(get(R, 'paint.eye.ball', EYE_BALL, need=False, where=''))
+    out['eye']['pupil_rgb'] = hex_rgb(get(R, 'paint.eye.pupil', EYE_PUPIL, need=False, where=''))
+    out['eye']['paint_source'] = eye_paint_source(R)
+    if out['eye']['paint_source'] != 'record': DEFAULTS.append(dict(input='paint.eye', source='UNMEASURED', value=out['eye']['paint_source']))
     P('iris and pupil look', 'record.paint.eye.look (iris designer fields) over paint.eye.iris, iris_ring, ball')
     P('globe, lens, pupil', 'record.skeleton.eye.axial, lens_ED, pupil_ED (x globe diameter = 2 orbitR)'); P('iris shine', 'record.paint.eye.silver (mirror share of the iris)')
     # the skin ring's own target (checks EA1) may be stated by a record that has a same-genus scan
