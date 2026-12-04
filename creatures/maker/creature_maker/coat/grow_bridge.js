@@ -24,7 +24,7 @@ const bufs = [];
 for (const L of J.layers) {
   const t0 = Date.now();
   const r = GR.layer(L, { m: { V, F }, faceLab: f => J.lab[f], solveLab: lb => lb, PV, sampleLab: i => J.plab[i], extAt, arcAt, SL: J.SL, llF, notes,
-    lm: nm => J.lm[nm], eye: J.eye, plan: null, planRegions: J.regions !== undefined ? J.regions : undefined });
+    lm: nm => J.lm[nm], eye: J.eye, plan: null, planRegions: L.regions !== undefined ? L.regions : (J.regions !== undefined ? J.regions : undefined) });
   const core = Float32Array.from(r.core), ring = r.ring ? Float32Array.from(r.ring) : new Float32Array(ns);
   bufs.push(Buffer.from(core.buffer), Buffer.from(ring.buffer));
   meta.push({ cls: L.class || "spots", cells: r.cells || null, ringCells: r.ringCells || null, ring: !!r.ring, ms: Date.now() - t0, info: r.info || null });

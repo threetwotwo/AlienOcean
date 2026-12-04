@@ -7,8 +7,9 @@ maker's skin mesh and texel points through node. No mark is placed: the record g
 cover, zone, cells, prepattern seeds) and the pattern grows from it.
 
 Prior work: Paint round 11 (plans/handover/paint.md NOW, critique 9 PASS WITH CONDITIONS); Turing prototype paint/proposals/turing_v1.
-Not ported yet: plan masses (r11b turned them off), budget-neutral expression in cell space (here the marks blend over the ground
-in linear RGB by their core), fin membranes (the maker's fins are separate meshes), scale-seated marks (seat "scale").
+Ported 4 Dec: fin membranes (the fin cards join the solve as part 2, so a layer with fins true grows one pattern across body and fins,
+where the record says so), budget-neutral expression (r11b, in linear-light luminance: the gaps pay for the marks so a region's
+mean value is its own, not its marks'). Not ported: plan masses (r11b turned them off), scale-seated marks (seat "scale").
 """
 import json
 import os
@@ -26,8 +27,10 @@ def grown_layers(paint_marks):
     return [m for m in (paint_marks or []) if isinstance(m, dict) and m.get('kind') == 'grown']
 
 
-def grow(layers, V, F, P, form, chart, rec, cache=None, log=None):
+def grow(layers, V, F, P, form, chart, rec, cache=None, log=None, fin=None):
     """layers: record grown entries; V (n,3), F (m,3) skin triangles; P (ns,3) skin texel points, all in SL.
+    fin: optional (Vf, Ff, Pf): fin card vertices, triangles and atlas texel points (SL), solved as part 2 (grow_rd's fin region) on
+    layers whose record says fins true; their results follow the body's in core/ring (ns + len(Pf)).
     Returns a list per layer of dict(core, ring, cells, ringCells) with core/ring (ns,) in 0..1."""
     if not layers: return []
     node = shutil.which('node')
@@ -45,8 +48,14 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None):
         iw = int(np.argmax(np.abs(Q[:, 2]))); al = al - al[iw]       # 0 at the widest point; + toward the back
         o = np.argsort(hq); arcH.append((-np.interp(HG, hq[o], al[o]) * SLU).round(5).tolist())
     E = rec['eye']
-    job = dict(SL=SLU, V=(np.asarray(V) * SLU).ravel().round(5).tolist(), F=np.asarray(F, int).ravel().tolist(), lab=[1] * len(F),
-               PV=(np.asarray(P) * SLU).ravel().round(5).tolist(), plab=[1] * len(P),
+    V = np.asarray(V, float); F = np.asarray(F, int); P = np.asarray(P, float); lab, plab = [1] * len(F), [1] * len(P)
+    if fin is not None and len(fin[2]):
+        # fin cards join the solve as part 2 (grow_rd.js: a fin triangle grows marks only on a layer with fins true, record paint.marks[].fins;
+        # absent = false: bluefin trevally specks stop at the fin bases, the grouper's spots run onto its fins, both record data)
+        Vf, Ff, Pf = (np.asarray(a, float) for a in fin)
+        F = np.r_[F, np.asarray(Ff, int) + len(V)]; V = np.r_[V, Vf]; lab += [2] * len(Ff); plab += [2] * len(Pf); P = np.r_[P, Pf]
+    job = dict(SL=SLU, V=(V * SLU).ravel().round(5).tolist(), F=F.ravel().tolist(), lab=lab,
+               PV=(P * SLU).ravel().round(5).tolist(), plab=plab,
                ext=dict(x=(xs * SLU).tolist(), yc=(c_ * SLU).tolist(), up=(a_ * SLU).tolist(), lo=(a_ * SLU).tolist()),
                arc=dict(x=(xs * SLU).tolist(), h=HG.tolist(), a=arcH),
                eye=dict(u=E['x'] * SLU, y=E['y'] * SLU, z=float(E.get('z', 0.0)) * SLU, R=E['d'] / 2 * SLU),
@@ -69,12 +78,66 @@ def grow(layers, V, F, P, form, chart, rec, cache=None, log=None):
     return out
 
 
-def paint(col, grown, cells_rgb):
-    """lay each grown layer over the ground: ring cells first, then the core cells, by their coverage (soft pigment)."""
+LUM = np.array([0.2126, 0.7152, 0.0722])     # linear-light luminance (Rec. 709)
+
+
+def lowpass(P, val, sig):
+    """Gaussian low-pass of per-point values over the skin points (paint.js r11 lowpassPts): splat to a 3D grid of sig/2 cells, blur
+    sigma 2 cells, read back trilinear, normalised by the splatted weight so only skin points count. P (n,3) SL, sig in SL."""
+    from scipy.ndimage import gaussian_filter, map_coordinates
+    P = np.asarray(P, float); lo = P.min(0); cs = sig / 2; pad = 7
+    g = (P - lo) / cs + pad; shp = tuple(np.ceil(g.max(0)).astype(int) + pad + 2)
+    A = np.zeros(shp); W = np.zeros(shp); i0 = np.floor(g).astype(int); t = g - i0
+    for a in (0, 1):
+        for b in (0, 1):
+            for c in (0, 1):
+                w = (t[:, 0] if a else 1 - t[:, 0]) * (t[:, 1] if b else 1 - t[:, 1]) * (t[:, 2] if c else 1 - t[:, 2])
+                np.add.at(A, (i0[:, 0] + a, i0[:, 1] + b, i0[:, 2] + c), w * val); np.add.at(W, (i0[:, 0] + a, i0[:, 1] + b, i0[:, 2] + c), w)
+    A = gaussian_filter(A, 2, truncate=3); W = gaussian_filter(W, 2, truncate=3)
+    return map_coordinates(A, g.T, order=1) / np.maximum(map_coordinates(W, g.T, order=1), 1e-9)
+
+
+def budget(col, a, cm, P, local_SL=0.03, region_SL=0.12):
+    """r11b budget-neutral expression (Paint 21 Nov, advisor HP-PAINT-3 2.4; critique 9): real chromatophores leave the gaps to form the
+    marks, so a region's mean value is the region's, not its marks'. With local cover c (marks low-passed at the squint scale) and the
+    region's expected cover ce (at the region scale), the gap luminance is (Y(target) - c Ym) / (1 - c), Y(target) = (1 - ce) Yg + ce Ym:
+    clumps at the squint scale are paid for by the gaps, a finer tier cannot change the squint, a region's own cover keeps its tone.
+    Luminance only: the gap keeps its hue (forcing hue put yellow in the angelfish's blue gaps, r11b). Linear RGB in and out."""
+    c = np.minimum(0.97, lowpass(P, a, local_SL)); ce = np.minimum(0.97, lowpass(P, a, region_SL))
+    Yg = col @ LUM; Ym = float(np.asarray(cm) @ LUM)
+    Yt = np.clip(((1 - ce) * Yg + ce * Ym - c * Ym) / (1 - c), 0.003, 0.95)
+    k = np.where((c > 0.005) | (ce > 0.005), Yt / np.maximum(Yg, 1e-6), 1.0)
+    out = col * k[:, None]
+    over = out.max(1) > 1                     # a gap lifted past white: keep the hue's value by mixing toward white instead of clipping
+    if over.any():
+        o = out[over]; m = o.max(1, keepdims=True); y = Yt[over][:, None]; base = o / m; yb = base @ LUM
+        f = np.clip((y[:, 0] - yb) / np.maximum(1 - yb, 1e-6), 0, 1)[:, None]; out[over] = base + (1 - base) * f
+    return out
+
+
+def mark_rgb(L, g, cells_rgb):
+    """the marks' colour: the record's measured Lab (paint.marks[].lab, a pooled white-balanced photo read) beats the cell stand-in, as the
+    ground does (#228); else the layer's cells."""
+    if L.get('lab'):
+        from ..record import lab_to_lin
+        return np.asarray(lab_to_lin(L['lab']), float)
+    return np.asarray(cells_rgb(g['cells']), float)
+
+
+def paint(col, grown, cells_rgb, P=None, layers=None):
+    """lay each grown layer over the ground: ring cells first, then the core cells, by their coverage (soft pigment). With the skin points
+    P, soft layers are budget-neutral first (record budget false = the old add-over)."""
     col = np.array(col, float, copy=True)
-    for g in grown:
+    for li, g in enumerate(grown):
+        L = (layers or [{}] * len(grown))[li]
+        # budget default on for unoriented classes only: a bar or line is itself the big value shape, and paying for it locally lit a pale
+        # halo beside every damsel bar (critique 4 Dec); record budget true/false overrides
+        bud = L.get('budget', g.get('cls') not in ('bars', 'lines'))
+        if P is not None and L.get('express') == 'soft' and bud is not False and (g['cells'] or L.get('lab')):
+            a = np.maximum(g['core'], g['ring'] if g['ring'] is not None else 0)
+            col = budget(col, a, mark_rgb(L, g, cells_rgb), P, float(L.get('budget_SL', 0.03)), float(L.get('budget_region_SL', 0.12)))
         if g['ring'] is not None and g['ringCells']:
             a = np.clip(g['ring'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(cells_rgb(g['ringCells']))[None, :] * a
-        if g['cells']:
-            a = np.clip(g['core'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(cells_rgb(g['cells']))[None, :] * a
+        if g['cells'] or L.get('lab'):
+            a = np.clip(g['core'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(mark_rgb(L, g, cells_rgb))[None, :] * a
     return col
