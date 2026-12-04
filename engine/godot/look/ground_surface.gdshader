@@ -47,6 +47,7 @@ uniform vec3 cSand; uniform vec3 cSandD; uniform vec3 cRock; uniform vec3 cCrev;
 uniform vec3 cRubA; uniform vec3 cRubB; uniform vec3 cRubMid;
 uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCrust = vec3(0.5); uniform vec3 mGrain = vec3(0.5);
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
+uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's alpha (the streamed ground: TerrainPaint's reef zones)
 // Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
 // sun straight up) and this material has no specular, so a facet that mirrors the sun could not show. glit = grains per pixel-cell
 // density (recipe start 30 gave ~12 glints per Mpx at +10 L* in the game, under the bar 15-60 and +18 L*: 45 and 2.5), 1.5-8 m from the eye; glint_k = the facet's mirror strength
@@ -63,8 +64,29 @@ varying vec3 jewel_spec;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
 varying vec3 wpos;
 varying vec3 wnorm;
+// The streamed ground's LIVE tier (adapters/godot/terrain_cells.gd use_ground; all-angles look 5 Dec): the same CDLOD morph as
+// look/seabed_surface.gdshader (vertices in world space slide onto the FAR grid over morph_band from morph_eye), and over the same
+// band this material's detail fades to the vertex paint, which is what the FAR tier draws: the hand-over is seamless in shape and
+// colour. morph_band.y = 0 (every other user: the lagoon floor tiles): off.
+uniform vec2 morph_band = vec2(0.0);
+uniform vec3 morph_eye = vec3(0.0);
+uniform float morph_step = 8.0;
+varying float mfade;
 
 void vertex() {
+	mfade = 0.0;
+	if (morph_band.y > 0.0) {
+		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float m = clamp((length(w0.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);
+		vec2 sxz = floor(w0.xz / morph_step + 0.5) * morph_step;
+		if (m >= 1.0) {
+			VERTEX.xz = sxz; VERTEX.y = CUSTOM0.x; NORMAL = CUSTOM0.yzw; COLOR = CUSTOM1;
+		} else {
+			VERTEX.xz = mix(w0.xz, sxz, m); VERTEX.y = mix(VERTEX.y, CUSTOM0.x, m);
+			NORMAL = normalize(mix(NORMAL, CUSTOM0.yzw, m)); COLOR = mix(COLOR, CUSTOM1, m);
+		}
+		mfade = m;
+	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
@@ -74,7 +96,7 @@ void fragment() {
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
 	WsG Wg = wsNewG();
-	WsGround G; G.kind = 0.; G.share = share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb;
+	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb;
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
@@ -82,7 +104,7 @@ void fragment() {
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
-	ALBEDO = S.alb;
+	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
 	ROUGHNESS = S.rough;
 	glint_w = glit > 0.0 ? clamp((0.55 - S.rough) / 0.27, 0.0, 1.0) * mix(1.0, glint_hot, smoothstep(0.24, 0.16, S.rough)) : 0.0;   // GroundBlend marks a glinting facet by pulling its roughness to 0.28 (sand 0.9, debris 0.55): that pull is the glint weight
 	AO = S.ao;

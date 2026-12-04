@@ -57,7 +57,7 @@ static func build(world: WorldHeight, x0: float, z0: float, size: float, step: f
 				var t := sj * cn + si
 				var k := j * n + i
 				morph[k * 4] = ch[t]; morph[k * 4 + 1] = cnr[t].x; morph[k * 4 + 2] = cnr[t].y; morph[k * 4 + 3] = cnr[t].z
-				mcol[k * 4] = cc[t].r; mcol[k * 4 + 1] = cc[t].g; mcol[k * 4 + 2] = cc[t].b; mcol[k * 4 + 3] = 1.0
+				mcol[k * 4] = cc[t].r; mcol[k * 4 + 1] = cc[t].g; mcol[k * 4 + 2] = cc[t].b; mcol[k * 4 + 3] = cc[t].a
 		out["morph"] = morph; out["morph_col"] = mcol
 	return out
 

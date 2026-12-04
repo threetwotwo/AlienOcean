@@ -284,6 +284,7 @@ func _open_world() -> void:
 	world_height = w
 	terrain = TerrainCells.new(); terrain.name = "Terrain"; streamer.add_child(terrain)
 	streamer.use_terrain(terrain, w)
+	if _ground is ShaderMaterial: terrain.use_ground(_ground)   # the lagoon floor's material on the streamed ground near her
 	terrain.build_horizon()
 	world_root.set_depth_map(w)
 
@@ -376,6 +377,7 @@ func _bake_sand(rect: Rect2) -> void:
 	await b.bake(self, rect)
 	sand_bake = b
 	if _ground is ShaderMaterial: b.apply(_ground)
+	if terrain and terrain.mats.live is ShaderMaterial and terrain.mats.live != _ground and terrain.mats.live.shader == _ground.shader: b.apply(terrain.mats.live)
 	print("SAND BAKE %dx%d texels over %.0fx%.0f m, %.1f MB, %.0f ms%s" % [b.px.x, b.px.y, b.box.z, b.box.w, b.bytes() / 1048576.0, b.ms, " (from the disk cache)" if b.cached else ""])
 
 func set_sand_bake(on: bool) -> void:

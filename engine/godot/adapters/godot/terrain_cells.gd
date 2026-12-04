@@ -59,6 +59,16 @@ func setup(w: WorldHeight, live: CellStreamer, far: CellStreamer) -> void:
 		elif tier == "far": m.set_shader_parameter("morph_band", far_band); m.set_shader_parameter("morph_step", horizon_step)
 		mats[tier] = m
 
+## The LIVE tier in the game's ground material (look/ground_surface.gdshader: sand, reef rock, turf, crust, as the lagoon floor),
+## a copy with this tier's morph; the FAR and HORIZON tiers keep the paint (look/seabed_surface), which the live detail fades to.
+func use_ground(ground: ShaderMaterial) -> void:
+	var m: ShaderMaterial = ground.duplicate()
+	m.set_shader_parameter("morph_band", live_band); m.set_shader_parameter("morph_step", far_step)
+	m.set_shader_parameter("share_vertex", 1.0)
+	m.set_shader_parameter("morph_eye", (mats.live as ShaderMaterial).get_shader_parameter("morph_eye"))
+	mats.live = m
+	# called at game start, before the first cell is drawn (make_node takes mats[kind] as each node is made)
+
 ## The eye the morph is measured from (the camera, or the player): every tier's material, every frame.
 func set_eye(p: Vector3) -> void:
 	for t in mats: mats[t].set_shader_parameter("morph_eye", p)

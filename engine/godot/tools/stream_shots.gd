@@ -30,6 +30,11 @@ func _init() -> void:
 	root.size = Vector2i(w, h)
 	g = GameRoot.new()
 	g.world = "" if before else "island"
+	# the game's own look (as the test level): lagoon pieces, the shared ground material, the authored lagoon dressing
+	var TL := preload("res://adapters/godot/test_level/test_level.gd")
+	if DirAccess.dir_exists_absolute(TL.DEFAULT_PIECES): g.pieces_dir = TL.DEFAULT_PIECES
+	if DirAccess.dir_exists_absolute(TL.DEFAULT_WORLDTEX): g.worldtex_dir = TL.DEFAULT_WORLDTEX
+	if DirAccess.dir_exists_absolute(TL.DEFAULT_DRESS_PIECES): g.dress_manifest = TL.DEFAULT_DRESS; g.dress_pieces = TL.DEFAULT_DRESS_PIECES
 	g.use_camera = false
 	g.bubbles_on = false
 	g.with_mannequin = false
