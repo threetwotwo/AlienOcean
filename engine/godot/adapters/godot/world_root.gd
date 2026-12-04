@@ -132,6 +132,12 @@ static var night_floor_lux := float(OS.get_environment("AO_NIGHT_FLOOR")) if OS.
 ## forward lobe: what makes the shafts show looking down and away from the sun (look/god_rays.gdshaderinc 0.3.0); AO_GOD_BACK
 static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_environment("AO_GOD_BACK") != "" else 1.5
 static var god_deep := float(OS.get_environment("AO_GOD_DEEP")) if OS.get_environment("AO_GOD_DEEP") != "" else 1.0
+## style-choice levers (sky size study, Gary 4 Dec 14:27Z): the DRAWN sun and moon discs x these; the light (shadows,
+## caustics, glitter, the Snell window sun) keeps the real size unless AO_SKY_FOLLOW=1 (the sea's glitter and window disc
+## then follow the drawn size of the key body)
+static var SUN_DRAWN_K := float(OS.get_environment("AO_SUN_DRAWN_K")) if OS.get_environment("AO_SUN_DRAWN_K") != "" else 1.0
+static var MOON_DRAWN_K := float(OS.get_environment("AO_MOON_DRAWN_K")) if OS.get_environment("AO_MOON_DRAWN_K") != "" else 1.0
+static var SKY_FOLLOW := OS.get_environment("AO_SKY_FOLLOW") == "1"
 static var MOON_SOFT := float(OS.get_environment("AO_MOON_SOFT")) if OS.get_environment("AO_MOON_SOFT") != "" else 1.0
 static var GOD_K_DEBUG := float(OS.get_environment("AO_GOD_K")) if OS.get_environment("AO_GOD_K") != "" else 1.0
 @export var god_rays := true:
@@ -450,6 +456,9 @@ func apply(cam_y: float) -> Dictionary:
 	if caustics:   # the moon's net is softened over its drawn disc (caustics_blur 0.2.0); AO_MOON_SOFT scales that (1 = the drawn size)
 		var sz := SkyClock.drawn_sizes()
 		caustics.source_rad_k = 1.0 if key == "sun" else maxf(1.0, 1.0 + (float(sz[key]) / float(sz["sun"]) - 1.0) * MOON_SOFT)
+	if SKY_FOLLOW and _surface:
+		var dk: float = SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K if key == "sun" else float(SkyClock.MOONS[0 if key == "A" else 1].drawn_deg) * MOON_DRAWN_K / SkyClock.STAR.disc_deg
+		_surface.top_mat.set_shader_parameter("sun_size", dk); _surface.under_mat.set_shader_parameter("sun_size", dk)
 	var fade := SkyClock.key_fade(st, key)
 	var under := cam_y < water_y
 	var up_air := to_godot(body.dir)
@@ -514,8 +523,8 @@ func apply(cam_y: float) -> Dictionary:
 		agx_fx.exposure = exposure; agx_fx.buf_scale = exposure   # Godot's buffer arrives already exposed (measured 27 Nov)
 		agx_fx.white_now = SkyClock.white_now(st)
 		agx_fx.sun_dir = to_godot(st.sun.dir); agx_fx.under = under
-		agx_fx.moon_a = _moon_view(st.A.dir, SkyClock.MOONS[0].drawn_deg)
-		agx_fx.moon_b = _moon_view(st.B.dir, SkyClock.MOONS[1].drawn_deg)
+		agx_fx.moon_a = _moon_view(st.A.dir, SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K)
+		agx_fx.moon_b = _moon_view(st.B.dir, SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K)
 		var kw := clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0)
 		var dg: Vector3 = depth_gain(water_y - cam_y, depth_colour_share) if depth_colour else Vector3.ONE
 		var uw: Vector3 = under_white if under_white != Vector3.ZERO else UNDER_WHITE.get(place, Vector3.ONE)
@@ -748,12 +757,12 @@ func _push_sky(st: Dictionary) -> void:
 	var s: Vector3 = to_godot(st.sun.dir)
 	mat.set_shader_parameter("sun_dir", s)
 	mat.set_shader_parameter("sun_toa", st.sun.toa)
-	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW)
+	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K)
 	mat.set_shader_parameter("corona", SkyClock.CORONA)
 	mat.set_shader_parameter("moon_a_dir", to_godot(st.A.dir))
 	mat.set_shader_parameter("moon_b_dir", to_godot(st.B.dir))
-	mat.set_shader_parameter("moon_a_deg", SkyClock.MOONS[0].drawn_deg)
-	mat.set_shader_parameter("moon_b_deg", SkyClock.MOONS[1].drawn_deg)
+	mat.set_shader_parameter("moon_a_deg", SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K)
+	mat.set_shader_parameter("moon_b_deg", SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K)
 	mat.set_shader_parameter("moon_a_albedo", SkyClock.MOON_LOOK.albedo_A)
 	mat.set_shader_parameter("moon_b_albedo", SkyClock.MOON_LOOK.albedo_B)
 	mat.set_shader_parameter("moon_a_kelvin", SkyClock.MOONS[0].kelvin)
@@ -793,7 +802,7 @@ func _push_sky(st: Dictionary) -> void:
 	mat.set_shader_parameter("star_spin", Vector4(north.x, north.y, north.z, turn))
 	var glow: float = st.eclipse.glow
 	mat.set_shader_parameter("stars_on", 1.0 if (float(st.total) < 50.0 or glow > 0.0) else 0.0)   # STARS_BELOW_LUX
-	var ra: float = SkyClock.MOONS[0].drawn_deg; var rb: float = SkyClock.MOONS[1].drawn_deg
+	var ra: float = SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K; var rb: float = SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K
 	mat.set_shader_parameter("moon_a_r", deg_to_rad(ra * 0.5) if float(st.A.elev) > -(ra * 0.5 + 0.5) else 0.0)   # MoonAView.w
 	mat.set_shader_parameter("moon_b_r", deg_to_rad(rb * 0.5) if float(st.B.elev) > -(rb * 0.5 + 0.5) else 0.0)
 	mat.set_shader_parameter("star_expo", exposure)        # Unreal's EyeAdaptation: exposed units per nit
