@@ -1,0 +1,161 @@
+"""Bone plates as geometry: the cage carries a plate's free margin on rows of its own.
+
+The form shapes each plate as a patch of skin with a bevel just inside its free margin (form.Form._plates). Up to 0.6.x
+the cage met those bevels wherever its rings and columns happened to cross them: a bevel half a percent of SL wide under
+cells three times that size is a soft swell, so without the normal map the head was one smooth hull and the gill cover a
+hairline (ceiling rubric round of 4 Dec: "the head plates exist only in the normal map").
+
+Rule: a free margin the cage can follow lies on two rows. The MARGIN row runs along the margin itself (the gill cover's
+rear edge: the slit's ring, gill.plan; the preopercle's upright limb: one template ring bent onto it, here). The BEVEL
+row is inserted beside it on the plate, where the bevel has reached the plate's full step. Both rows are registered as
+sharp edges (B.sharp), so the plate, its bevel and the skin below are three planes with two crisp lines between them,
+and behind a margin that is not a real opening a third row lies in a thin gap (B.sink) under the plate's edge.
+"""
+import numpy as np
+
+BEVEL_REACH = 1.1      # DEFAULT: the bevel row lies this many bevel widths inside the margin: just past the bevel's top (form: full step from 1.0)
+BEVEL_ROOM = 0.6       # DEFAULT: and no further than this share of the way to the next row on the plate (that row keeps cells of its own)
+GAP_W = 0.0015         # DEFAULT (SL): where a margin is no opening (preopercle over gill cover) the gap under the plate's edge is this wide
+GAP_D = 0.0025         # DEFAULT (SL): and this deep under the skin behind it: a wall of about 60 deg under the edge, the thin dark line
+                       # between two plates of the ceiling's heads (the gill cover's own gap is its slit: 0.22 % SL, gill.build_slits)
+BEND_MAX = 0.8         # DEFAULT: a ring is bent onto a margin by at most this share of the ring spacing; a margin further from every ring is left to the bake
+LIMB_MIN_COLS = 3      # DEFAULT: least columns a margin must cross to be carried (two edges)
+BEND_RINGS = 3         # DEFAULT: rings each side over which a bend runs out
+GAP_MIN = 0.001        # DEFAULT (SL): a gap left shallower than this (median of its row) by what lies under it is not laid (checks.PL1_GAP_MIN 0.08 % SL)
+
+
+class Plates:
+    pass
+
+
+def upright(curve):
+    """the upright limb of a margin given top to bottom: its points down to the corner where it turns to run more forward than down
+    (the same corner rule as the gill cover's lower corner, record.adapt), or turns up again (a hook at its lower end: grouper)."""
+    c = np.array(curve, float)
+    if c[0, 1] < c[-1, 1]: c = c[::-1]
+    k = next((m for m in range(1, len(c) - 1) if c[m + 1, 0] - c[m, 0] < -abs(c[m + 1, 1] - c[m, 1]) or c[m + 1, 1] >= c[m, 1]), len(c) - 1)
+    return c[:k + 1]
+
+
+def plan(B):
+    """choose the ring that carries the preopercle's upright limb and its bend. Reads B.blk, B.mouth.iK, B.gill.info/ring_dx.
+    Writes B.plates (ring_dx, preop) and the empty registers B.sharp (edges shaded sharp), B.sink (vertex: how far it is sunk
+    after the snap) and B.sink_dir (vertex: the way it is sunk, where that is not straight under the skin)."""
+    T, form = B.T, B.form; NT, XS, TH = T.NT, T.XS, T.TH
+    PL = B.plates = Plates(); PL.preop = None; PL.ring_dx = lambda i, j: 0.0; PL.rows = []
+    B.sharp, B.sink, B.sink_dir = [], {}, {}
+    g = B.gill.info
+    pre = next((p for p in form.PLATES if p['name'] == 'preopercle'), None)
+    if g is None or pre is None: return
+    limb = upright(form.preop)
+    if len(limb) < 2 or np.ptp(limb[:, 1]) < 0.01: return
+    # behind the eye, clear of the slit's ring. The ring may be the rear side of the eye patch's frame (a limb close behind a
+    # large eye: damsel): the margin and its gap then run the limb's whole height, the bevel row where the band in front is
+    # whole, under the patch (build)
+    i_lo = max([b[1] for b in B.blk] + [B.mouth.iK + 2]); i_hi = g['i'] - 2
+    if i_hi < i_lo: return
+    xm = float(np.mean(limb[:, 0])); gdx = B.gill.ring_dx
+    i_p = min(range(i_lo, i_hi + 1), key=lambda i: abs(XS[i] - xm))
+    yj = form.loft_point(np.full(NT, XS[i_p]), TH)[:, 1]
+    cols = [j for j in range(1, min(NT // 2, g['bot'] - 1)) if limb[:, 1].min() <= yj[j] <= limb[:, 1].max()]
+    if len(cols) < LIMB_MIN_COLS: return
+    cols = list(range(min(cols), max(cols) + 1)); sp = float(min(XS[i_p] - XS[i_p - 1], XS[i_p + 1] - XS[i_p]))
+    o = np.argsort(limb[:, 1]); dx = np.zeros(NT)
+    for j in cols:
+        d = float(np.interp(yj[j], limb[o, 1], limb[o, 0])) - (XS[i_p] + gdx(i_p, j))
+        dx[j] = dx[NT - j] = d
+    if np.abs(dx).max() > BEND_MAX * sp: return
+    for j in (cols[0] - 1, cols[-1] + 1):                      # the ring eases onto the limb over one column at each end
+        if 1 <= j < NT // 2: dx[j] = dx[NT - j] = 0.5 * dx[cols[0] if j < cols[0] else cols[-1]]
+    W = int(min(BEND_RINGS, g['i'] - i_p - 1, i_p - B.mouth.iK - 1))
+
+    def ring_dx(i, j):
+        k = abs(i - i_p)
+        return 0.0 if k > W else dx[j] * 0.5 * (1 + np.cos(np.pi * k / (W + 1)))
+    PL.ring_dx = ring_dx; PL.preop = dict(i=i_p, cols=cols, bevel=float(pre['bevel']), step=float(pre['step']))
+
+
+def insert_row(B, i_m, i_o, cols, sg, reach):
+    """a row inserted beside ring i_m (the margin) toward ring i_o (the next ring in front or behind) over the columns cols of
+    side sg, `reach` (SL) from the margin. The row starts and ends on the margin itself (a lens): between its ends each quad of
+    the band is cut in two along the margin, and the two end quads are cut into a triangle and a quad from the margin's end
+    vertex. Returns (new row, margin row) as vertex ids, ends included, or None where the band is not whole."""
+    T, form, mesh = B.T, B.form, B.mesh; NT, grid = T.NT, T.grid; col = (lambda j: j) if sg > 0 else (lambda j: NT - j)
+    fid = {frozenset(f): k for k, f in enumerate(mesh.faces)}; cols = list(cols)
+    M = {j: grid[i_m, col(j)] for j in cols}; O = {j: grid[i_o, col(j)] for j in cols}
+    band = lambda a, b: fid.get(frozenset((M[a], O[a], O[b], M[b])))
+    if len(cols) < 3 or min(list(M.values()) + list(O.values())) < 0 or any(band(a, b) is None for a, b in zip(cols[:-1], cols[1:])): return None
+    X = {}
+    for j in cols[1:-1]:
+        (xm, thm), (xo, tho) = mesh.vuv[M[j]], mesh.vuv[O[j]]
+        t = min(reach / max(abs(xo - xm), 1e-9), BEVEL_ROOM); x, th = xm + t * (xo - xm), thm + t * (tho - thm)
+        X[j] = mesh.add_v(form.loft_point(np.array(x), np.array(th)), x, th)
+    for a, b in zip(cols[:-1], cols[1:]):
+        k = band(a, b); tag = mesh.ftag[k]
+        if a in X and b in X:
+            mesh.faces[k] = [M[a], X[a], X[b], M[b]]; mesh.add_face([X[a], O[a], O[b], X[b]], tag)
+        elif b in X:          # the row leaves the margin at its first vertex
+            mesh.faces[k] = [M[a], X[b], M[b]]; mesh.add_face([M[a], O[a], O[b], X[b]], tag)
+        else:                 # and comes back to it at its last
+            mesh.faces[k] = [M[a], X[a], M[b]]; mesh.add_face([X[a], O[a], O[b], M[b]], tag)
+    return [int(v) for v in [M[cols[0]]] + [X[j] for j in cols[1:-1]] + [M[cols[-1]]]], [int(M[j]) for j in cols]
+
+
+def whole_run(B, i_m, i_o, cols, sg):
+    """the longest run of the columns cols of side sg over which the band of quads between rings i_m and i_o is whole (beside
+    an eye the patch takes the band's place)."""
+    T, mesh = B.T, B.mesh; NT, grid = T.NT, T.grid; col = (lambda j: j) if sg > 0 else (lambda j: NT - j)
+    fid = set(frozenset(f) for f in mesh.faces); cols = list(cols); best, run = [], []
+    for a, b in zip(cols[:-1], cols[1:]):
+        q = (grid[i_m, col(a)], grid[i_o, col(a)], grid[i_o, col(b)], grid[i_m, col(b)])
+        run = (run or [a]) + [b] if min(q) >= 0 and frozenset(q) in fid else []
+        if len(run) > len(best): best = run
+    return best
+
+
+def build(B):
+    """insert the bevel and gap rows (after the template grid, before the slits are cut: the gill cover's flap then takes its
+    bevel row with it). Writes B.plates.rows = [dict(name, side, bevel, margin, gap)], B.sharp, B.sink."""
+    PL, form = B.plates, B.form; g = B.gill.info
+    chain = lambda r: [(int(a), int(b)) for a, b in zip(r[:-1], r[1:])]
+    if g is not None:
+        cov = next((p for p in form.PLATES if p['name'] == 'gill cover'), None)
+        if cov is not None:
+            for sg in (1, -1):
+                r = insert_row(B, g['i'], g['i'] - 1, range(g['top'], g['bot'] + 1), sg, BEVEL_REACH * cov['bevel'])
+                if r is None: continue
+                PL.rows.append(dict(name='gill cover', side=sg, bevel=r[0], margin=r[1], gap=None)); B.sharp += chain(r[0])
+    if PL.preop is not None:
+        p = PL.preop
+        for sg in (1, -1):
+            cb = whole_run(B, p['i'], p['i'] - 1, p['cols'], sg)          # the bevel row: where the band in front is whole
+            r = insert_row(B, p['i'], p['i'] - 1, cb, sg, BEVEL_REACH * p['bevel']) if len(cb) >= LIMB_MIN_COLS else None
+            # no opening behind this margin: the gap under the plate's edge is a row of its own, GAP_W behind the margin and
+            # GAP_D under the skin there, closing on the margin at both ends
+            q = insert_row(B, p['i'], p['i'] + 1, p['cols'], sg, GAP_W)
+            if q is None and (r is None or len(cb) < len(p['cols'])): continue      # a margin is a line its whole height, or left to the bake
+            m = q[1] if q else r[1]
+            PL.rows.append(dict(name='preopercle', side=sg, bevel=r[0] if r else None, margin=m, gap=q[0] if q else None))
+            B.sharp += chain(m) + (chain(r[0]) if r else [])
+            if q:
+                B.sharp += chain(q[0])
+                for v in q[0][1:-1]: B.sink[int(v)] = GAP_D
+
+
+def settle(B, under):
+    """after the gaps' depths are known (finish.snap_to_form: under = vertex: how far under the skin it goes, limited by what
+    lies under it): a row whose gap is left shallower than GAP_MIN is laid without it, and a row with neither gap nor bevel (an
+    orbit's ring over its own lining) is not laid: its edges are shaded smooth again."""
+    keep = []
+    for p in B.plates.rows:
+        g = p.get('gap')
+        if g:
+            sunk = sorted(set(v for v in g if v in B.sink))
+            if sunk and np.median([under[v] for v in sunk]) < GAP_MIN:
+                drop = set(g) if p.get('bevel') else set(g) | set(p['margin'])
+                for v in sunk: del B.sink[v]
+                B.sharp[:] = [e for e in B.sharp if not (e[0] in drop and e[1] in drop)]
+                if not p.get('bevel'): continue
+                p['gap'] = None
+        keep.append(p)
+    B.plates.rows[:] = keep

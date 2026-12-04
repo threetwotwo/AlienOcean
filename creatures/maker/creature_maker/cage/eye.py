@@ -18,6 +18,10 @@ RIM_STEP_MAX = 36.0          # DEFAULT (deg): widest step between two rim vertic
                              # is shortened and the others share the difference: a rim already round stays as its patch laid it (holding
                              # every rim to 0.65..1.35 of an even step added 6 folds to a patch squeezed between eye and mouth, barracuda)
 MG_K = 0.6   # skin margin kept between the eye rim and the patch border / shared head ring (x eye radius)
+ORBIT_RING = 0.22      # DEFAULT (x eye radius): width of the ring of skin over the orbit's bony margin, when the record gives no orbit: the Species
+                       # records' own eye rule (R = 0.8 orbitR: the bony orbit stands 0.25 eye radii outside the visible eye), a little inside it
+ORBIT_SLIDE = 0.5      # DEFAULT: the ring's gap moves at most this share of the way to the loop outside it
+ORBIT_FIT = 0.45       # DEFAULT: the ring and its gap take at most this share of a spoke (rim to patch border); the loop behind keeps the rest
 
 
 def margin(form): return float(np.clip(MG_K * form.er, 0.003, 0.02))
@@ -117,9 +121,24 @@ def build_patches(B):
         S3 = lift(Pb[:, None] + ts[None, :, None] * (Rb - Pb)[:, None])[0]       # (L, samples, 3) spokes on the skin
         # ring k sits at k/KR of the spoke's length on the skin
         cl = np.concatenate([np.zeros((L, 1)), np.cumsum(np.linalg.norm(np.diff(S3, axis=1), axis=-1), axis=1)], 1)
+        # the orbit ring (bone plates as geometry, plates.py): the skin over the orbit's bony margin is a ring round the eye with an
+        # edge of its own. The loop next to the rim lies on that edge (the record's orbit radius outside the eye's), the loop
+        # behind it in a thin gap under the edge (plates.GAP_W out, GAP_D deep: B.sink), and the first loop half-way from the
+        # patch border to the gap. Both are sharp edges. (Spaced evenly, as up to 0.6.x, the patch was one smooth funnel.)
+        from . import plates as _pl
+        wr = max(float(form.EY.get('orbit', 0.0)) - er, 0.0) or ORBIT_RING * er; ring = hasattr(B, 'sink')
+        dk = {}
+        if ring:
+            fit = np.minimum(1.0, ORBIT_FIT * cl[:, -1] / (wr + _pl.GAP_W))            # a short spoke (the eye near the mouth ring) scales both
+            # a ring squeezed narrower than the gap beside it is no ring (an eye hard against the mouth's head ring: barracuda, a
+            # sixth of its width left on two spokes, the rim's seat pulled 1.5 deg off the aim by the rows crowded there, EA2):
+            # that eye keeps its even loops
+            ring = float((wr * fit).min()) >= _pl.GAP_W
+        if ring:
+            dk[3] = cl[:, -1] - wr * fit; dk[2] = cl[:, -1] - (wr + _pl.GAP_W) * fit; dk[1] = 0.5 * dk[2]
         rings = [bidx]; QS = [Pb]
         for k in range(1, KR + 1):
-            tk = np.array([np.interp(k / KR * cl[m, -1], cl[m], ts) for m in range(L)]) if k < KR else np.ones(L)
+            tk = np.array([np.interp(dk[k][m] if ring else k / KR * cl[m, -1], cl[m], ts) for m in range(L)]) if k < KR else np.ones(L)
             Q2 = Pb + tk[:, None] * (Rb - Pb); P3, qx, qt = lift(Q2)
             if k == KR: P3 = Rb3
             QS.append(Q2); rings.append([mesh.add_v(p, x_, t_) for p, x_, t_ in zip(P3, qx, qt)])
@@ -136,6 +155,17 @@ def build_patches(B):
             qx, qy = p[0] + (ex - p[0]) * 0.18, p[1] + (eyy - p[1]) * 0.18      # lining gets its own UV strip inside the rim
             vuv.append((qx, form.theta_of(qx, qy, sg * 0.5 * abs(p[2]) + sg * 1e-4)))
         rings.append(tuck); tucks.append((rings[-2], tuck))
+        if ring:
+            for r_ in (rings[3], rings[2]): B.sharp += [(int(a), int(b)) for a, b in zip(r_, r_[1:] + r_[:1])]
+            # the gap is sunk down the socket's own axis, as the orbit's lining runs, so it keeps its distance from the lining all
+            # the way down. Sunk along the skin's normal it went through the lining wherever the skin beside the eye is steep to
+            # the socket (an eye set high on a slender head, a thin snout in front of a large eye: sand diver, needlefish,
+            # moorish idol: 94, 66 and 40 crossing faces). Where the skin is that steep the row slides under it instead of
+            # sinking, and by no more than ORBIT_SLIDE of its distance to the loop outside it
+            P1, P2 = (np.array([verts[v] for v in r_]) for r_ in (rings[1], rings[2]))
+            for v, d_ in zip(rings[2], np.minimum(_pl.GAP_D, ORBIT_SLIDE * np.linalg.norm(P1 - P2, axis=1))):
+                B.sink[int(v)] = float(d_); B.sink_dir[int(v)] = -np.asarray(ax, float)
+            B.plates.rows.append(dict(name='orbit ring', side=sg, bevel=None, margin=list(map(int, rings[3])), gap=list(map(int, rings[2]))))
         for a, b in zip(rings[:-1], rings[1:]):
             for m in range(L):
                 q = [a[m], b[m], b[(m + 1) % L], a[(m + 1) % L]]
@@ -146,12 +176,15 @@ def build_patches(B):
 
 EYE_RULE = 0.8         # DEFAULT: visible eye radius / globe radius, the Species records' own eye rule (skeleton.eye._origin: "R = 0.8 orbitR")
 LENS_M = 2.55          # DEFAULT: Matthiessen's ratio, retina to lens centre = 2.55 lens radii (old Eyes work: EYELENSOPT, handover/eyes.md)
-WINDOW_GAP = 0.05      # DEFAULT (x eye radius): the cornea clears the lens front by this (old Eyes work: EYEWINDOME 0.05, the flat window)
+WINDOW_DOME = 0.05     # DEFAULT (x eye radius): the cornea window's least height over its rim (old Eyes v11 EYEWINDOME 0.05, the flat window)
+WINDOW_GAP = 0.05      # DEFAULT (x eye radius): the cornea clears the lens front by this (old eyes.js: cornea thickness EYE_CORT 0.025 + EYE_LENS_GAP 0.02)
 IRIS_SEAT = 0.03       # DEFAULT (x eye radius): the iris root lies this far under the rim's edge. The skin's edge lies on the globe: a
                        # root 0.10 under it (up to 0.6.x, the record's eye.groove) showed that much of the orbit lining as a wall round
                        # the iris, the eye a part set into a cut hole (ceiling scores 4 Dec: "socket is a cut hole")
-CORNEA_SAG = (0.04, 0.40)   # the cornea's height over its rim, x eye radius: scans show a flat window (centre minus rim 0.04-0.15), and
-                            # HP-EYE-PROUD names 0.40 as the limit before the eye reads as goggles (the old builds stood 0.66-0.77)
+CORNEA_SAG = (0.04, 0.15)   # the cornea's height over its rim, x eye radius: a flat window. Scans: centre minus rim 0.04-0.11 on all 8 scanned
+                            # fish, target <= 0.15 (old Eyes v11, handover/eyes.md item 3, scan_eye/builder_vs_scan.txt). Up to 0.7.0 round 1
+                            # the window was as high as the globe's own front (0.25-0.30 on every record): "the globe bulges as a near-full
+                            # hemisphere, a bubble eye" (ceiling read 4 Dec); HP-EYE-PROUD's 0.40 was the goggles limit, not the target
 
 
 def optics(EY, r):
@@ -161,34 +194,46 @@ def optics(EY, r):
       half), and the rim is where that front has the visible eye's radius;
       the lens is a ball of record lens_ED, its centre LENS_M lens radii in front of the retina (focus), so it stands
       through the pupil; the pupil (record pupil_ED) is wider than the lens: the dark gap round it is real (aphakic);
-      the iris runs from under the rim onto the lens; the cornea is a flat window, as high as the globe's front or the
-      lens front plus a gap, whichever is higher."""
+      the iris is a flat disc just under the rim (IRIS_SEAT), the lens's front standing through it; the cornea is a flat window (old Eyes v11: EYEWINDOME, "window apex from
+      the lens sweep"): WINDOW_DOME over its rim, or the lens front plus WINDOW_GAP where that is higher, and never over
+      CORNEA_SAG's scan limit: an eyeball whose lens would stand higher sits that much deeper behind its opening (the rim is
+      the skin's edge as read on a photo, the globe behind it as large as the eye rule makes it)."""
     # the globe is at least the visible eye / EYE_RULE: on traced records the visible eye (measured on the photo) can be
     # as large as the bony orbit (FishBase), and a globe no wider than its own window is a hemisphere: goggles
     Rg = max(EY['orbit'], r / EYE_RULE); ax = float(np.clip(EY['axial'], 0.55, 1.0)); af = Rg * (2 * ax - 1)
     eq = -af * np.sqrt(1 - (r / Rg) ** 2)                                   # the globe's equator, under the rim plane
     rL = EY['lens_ED'] * Rg; zL = eq - Rg + LENS_M * rL                      # lens radius and centre
     rp = float(np.clip(EY['pupil_ED'] * Rg if EY.get('pupil') is None else EY['pupil'] * r, 1.02 * rL, 0.8 * r))
-    sag = max(af + eq, zL + rL + WINDOW_GAP * r)                             # cornea apex over the rim plane
-    seat = -IRIS_SEAT * r
-    zi = min(zL + 0.4 * rL, seat)                                            # the pupil's edge: on the lens, never over the rim
-    return dict(globe_r=float(Rg), lens_r=float(rL), lens_z=float(zL), pupil_r=rp, iris_z=float(zi), iris_seat=float(seat),
+    sink = max(0.0, zL + rL + (WINDOW_GAP - CORNEA_SAG[1]) * r); eq -= sink; zL -= sink     # the lens front stays WINDOW_GAP under the highest window
+    sag = max(WINDOW_DOME * r, zL + rL + WINDOW_GAP * r)                     # cornea apex over the rim plane
+    seat = -IRIS_SEAT * r                                                    # the iris: one flat disc just under the rim
+    return dict(globe_r=float(Rg), lens_r=float(rL), lens_z=float(zL), pupil_r=rp, iris_seat=float(seat), globe_sunk_R=round(float(sink / r), 3),
                 cornea_sag=float(sag), cornea_sag_R=round(float(sag / r), 3), lens_under_cornea_R=round(float((sag - zL - rL) / r), 3))
 
 
 # ---- the eye's parts as meshes: two shells an eye, laid on the rim as built. "Use the eye work from earlier, but make it more
 # lightweight" (Gary, 4 Dec): the old eye (viewer pin eyes_v10_snapper) was 37,440 triangles an eye (ball 14,592, cornea 6,912,
-# lens 4,416, lens core 11,520); the maker's first port 126 (iris 48, lens 30, cornea 48). Here 2 x rim vertices + 32 (trevally 72,
-# grouper 60): what read as mesh is in the maps (eye_look/maps.py): the lens is a ball in the iris normal map, the pupil's edge and
-# the limbus are drawn, the cornea's curve is in its normal map, and no shell edge is ever a silhouette (the cornea's rim is clear,
-# the iris root lies under the skin).
-IRIS_RING = 8          # DEFAULT: vertices round the pupil (drawn round in the map; the ring only carries its depth)
-CORNEA_RING = 8        # DEFAULT: vertices round the cornea's one inner ring (then the apex)
-CORNEA_T = 0.55        # DEFAULT: that ring's radius, share of the rim's (the cap between the rings stays within 0.025 eye radii of the sphere)
-RING_MAX = 24          # DEFAULT: most vertices of a shell's outer ring: a rim with more is covered by an even ring of this many
-LOD1_RING = dict(outer=8, iris=6, cornea=6)     # DEFAULT: the same shells from LOD1's first distance on
+# lens 4,416, lens core 11,520); the maker's first port 126 (iris 48, lens 30, cornea 48). Here rim vertices + 52, 72 at most
+# (trevally 72, grouper 66): what read as mesh is in the maps (eye_look/maps.py): the pupil's edge, the limbus's shade and the one
+# highlight are drawn, and no shell edge is ever a silhouette (the cornea's rim is clear, the iris root lies under the skin). The
+# one part that IS a silhouette is the lens's front standing through the iris, seen from the front and from above: it has the rings.
+IRIS_RING = 12         # DEFAULT: vertices of the ring where the iris meets the lens's ball: the dome's foot, in the iris's own plane and
+                       # inside the pupil's black. The pupil's edge is drawn round in the map on the FLAT iris, so it is an ellipse from any
+                       # side. Up to round 2's first build the iris ran down to the ball as a funnel (17 deg on the trevally) with the
+                       # pupil's edge on its wall: from the front that wall is seen at 6 deg and its few triangles bent the pupil's outline
+LENS_RINGS = ((0.5, 8),)     # DEFAULT: the lens's dome from its foot to its front, on the lens's own ball: (share of the foot's angle round the
+                       # ball, vertices) a ring. One cone of 8 from the pupil's edge to the front (up to 0.7.0 round 1) stood in the views
+                       # from the front and from above as "an angular black diamond or hexagon" (ceiling read 4 Dec)
+LENS_FOOT = (25.0, 80.0)     # (deg) the foot ring lies this far round the ball from its front, at least and at most: a lens that does not
+                       # reach the iris's plane is a flat black disc in it (nothing stands through), one whose middle is over it has no overhang
+RING_MAX = 20          # DEFAULT: most vertices of the iris root ring: a rim with more is covered by an even ring of this many
+CORNEA_RING = 12       # DEFAULT: most vertices of the cornea's edge (an even ring where the rim has more), then its apex: one fan. The
+                       # cornea is clear at its edge and has no outline: the triangles it had (up to round 1: rim + 16) are the lens's
 IRIS_OVER = 1.03       # DEFAULT (x rim radius): the iris root lies under the skin's edge, past the rim: nothing but iris shows inside it
-LIMBUS_OVER = 1.06     # DEFAULT (x rim radius): the cornea runs on over the skin's edge as the limbus (clear there, eye_look/maps.py)
+LIMBUS_OVER = 1.12     # DEFAULT (x rim radius): the cornea runs on over the skin's edge at least this far, so that its own straight edges lie
+                       # outside the limbus's shade, which ends round on the skin (eye_look/maps.py LIMBUS_OUT)
+CORNEA_MAP = 1.3       # DEFAULT (x rim radius): the cornea map's edge. The cornea's edge ring lies inside it wherever the rim is oval
+                       # (an even ring of 12 round a rim 10 % oval reaches 1.28)
 SKIN_CLEAR = 0.012     # DEFAULT (x eye radius): the cornea lies this far over the rim and over the skin under its edge (no z-fight)
 IRIS_SHARE = 0.95      # DEFAULT: the iris's own edge, share of the rim's radius; the dark ball shows past it (old eyes.js IRIS_SHARE 0.95)
 IRIS_UV = IRIS_SHARE / IRIS_OVER     # radius of the iris's own edge on the eye maps (1 = the iris shell's root)
@@ -265,23 +310,31 @@ def outer_ring(loop, over, k=RING_MAX):
     return q, over / np.cos(np.pi / k) * ext(drho, np.max), at(drho), ext(dh, np.min), ext(dh, np.max), at(ds)
 
 
-def shell_meshes(e, loop, lod=0):
-    """the iris (with its pupil) and the cornea of one eye e (eye_row()), as two small meshes: dict(V, F, UV, N, rings) each
-      (rings = vertices in the outer ring, then the inner one; the last vertex is the pole).
+def lens_foot(o):
+    """where the lens's ball stands through the iris's plane: the angle round the ball from its front (deg), within LENS_FOOT."""
+    return float(np.clip(np.degrees(np.arccos(np.clip((o['iris_seat'] - o['lens_z']) / o['lens_r'], -1.0, 1.0))), *LENS_FOOT))
+
+
+def shell_meshes(e, loop):
+    """the iris (with its pupil and the lens's front) and the cornea of one eye e (eye_row()), as two small meshes: dict(V, F, UV, N,
+      rings) each (rings = vertices in each ring, outermost first; the last vertex is the pole).
       The outer rings follow the rim as built (loop = rim_loop()), not a circle of its mean radius: the record's round eye in the
       side view lies on the head as an oval about the eye's own axis (trevally 5 % each way, grouper 13 %). The iris root lies
-      under the skin's edge all round, the cornea runs on over it; toward the pupil and the apex the rings turn round.
-      The pupil is a low cone to the lens's front (the lens stands through the pupil: it shifts against the iris as the view turns).
-      UV = the eye's disc, u toward the snout, v up: radius 1 = `over` x the rim (iris: IRIS_UV = the iris's own edge).
-      N = the normals the maps are drawn against: the eye's axis for the whole iris shell (a flat disc to the light: its relief and
-      the lens's ball are in eye_normal.png), the cap's own sphere for the cornea."""
-    kmax, ki, kc = (RING_MAX, IRIS_RING, CORNEA_RING) if not lod else (LOD1_RING['outer'], LOD1_RING['iris'], LOD1_RING['cornea'])
-    e1, e2, n = frame(e['n']); c = np.asarray(e['c'], float); o = e['optics']; r = e['r']; dph, drho, dh, _ = loop['dense']
-    at = lambda q, v: np.interp(q, dph, v, period=2 * np.pi)
+      under the skin's edge all round, the cornea runs on over it.
+      Iris: root -> flat to where the lens's ball stands through its plane (IRIS_RING, lens_foot()) -> rings on the ball
+      (LENS_RINGS) -> the lens's front: a low black dome inside the black pupil, an outline only where the eye is seen from its edge.
+      Cornea: its edge over the skin (CORNEA_RING) -> the apex, one fan: a clear window whose curve nothing shows (its normals are
+      the cap's).
+      UV = the eye's disc, u toward the snout, v up: iris radius 1 = IRIS_OVER x the rim (IRIS_UV = the iris's own edge), cornea
+      radius 1 = CORNEA_MAP x the rim.
+      N = the normals the maps are drawn against: the eye's axis for the whole iris shell (a flat disc to the light: its relief
+      is in eye_normal.png), the window's own flat cap for the cornea."""
+    kmax, ki, kc = RING_MAX, IRIS_RING, CORNEA_RING
+    e1, e2, n = frame(e['n']); c = np.asarray(e['c'], float); o = e['optics']; r = e['r']
     rad = lambda q: e1 * np.cos(q)[:, None] + e2 * np.sin(q)[:, None]
     P = lambda q, R, z: c + n * np.asarray(z)[:, None] + rad(q) * np.asarray(R)[:, None]
     uv = lambda q, s: np.stack([0.5 + 0.5 * s * np.cos(q), 0.5 + 0.5 * s * np.sin(q)], -1)
-    even = lambda k: -np.pi + 2 * np.pi * (np.arange(k) + 0.5) / k
+    even = lambda k, ph=0.5: -np.pi + 2 * np.pi * (np.arange(k) + ph) / k
     flip = float(np.cross(e1, e2) @ n) < 0                                   # the frame is left-handed on one side of the body
 
     def mesh(rings, pole):
@@ -295,22 +348,23 @@ def shell_meshes(e, loop, lod=0):
         if flip: F = [f[::-1] for f in F]
         return dict(V=np.array(V).tolist(), F=F, UV=np.array(UV).tolist(), N=np.array(N).tolist(), rings=[len(a) for a in ids])
 
-    # iris: root under the skin's edge (it follows the rim where the rim leaves the eye's plane), the pupil's edge on the lens, the lens's front
-    rp, zi = o['pupil_r'], o['iris_z']; q0, R0, rho0, h0, _, _ = outer_ring(loop, IRIS_OVER, kmax); qi = even(ki); ax = lambda q: np.tile(n, (len(q), 1))
-    iris = mesh([(q0, P(q0, R0, o['iris_seat'] + h0), uv(q0, np.minimum(R0 / (IRIS_OVER * rho0), 1.0)), ax(q0)),
-                 (qi, P(qi, np.full(ki, rp), np.full(ki, zi)), uv(qi, rp / (IRIS_OVER * r)), ax(qi))],
-                (c + n * min(o['lens_z'] + o['lens_r'], o['cornea_sag'] - WINDOW_GAP * r), (0.5, 0.5), n))
-    # cornea: its edge on the skin just outside the rim, then a low cap of a sphere over the rim, as high as the optics' window
-    sag = o['cornea_sag']; Rs = (r * r + sag * sag) / (2 * sag); cap = lambda t: np.sqrt(Rs * Rs - (t * r) ** 2) - (Rs - sag); cl = SKIN_CLEAR * r
+    # iris: root under the skin's edge (it follows the rim where the rim leaves the eye's plane), down to the lens's ball, the lens's dome
+    zL, rL, seat = o['lens_z'], o['lens_r'], o['iris_seat']; q0, R0, rho0, h0, _, _ = outer_ring(loop, IRIS_OVER, kmax)
+    ax = lambda q: np.tile(n, (len(q), 1)); k = 1.0 / (IRIS_OVER * r)
+    rings = [(q0, P(q0, R0, seat + h0), uv(q0, np.minimum(R0 / (IRIS_OVER * rho0), 1.0)), ax(q0))]
+    foot = lens_foot(o)
+    for j, (deg, kl) in enumerate(((foot, ki),) + tuple((f * foot, kl) for f, kl in LENS_RINGS)):
+        ql = even(kl, 0.5 * (j % 2)); rl, zl = rL * np.sin(np.radians(deg)), max(zL + rL * np.cos(np.radians(deg)), seat)
+        rings.append((ql, P(ql, np.full(kl, rl), np.full(kl, zl)), uv(ql, rl * k), ax(ql)))
+    iris = mesh(rings, (c + n * max(zL + rL, seat), (0.5, 0.5), n))
+    # cornea: its edge on the skin outside the rim, its apex as high as the optics' window; its normals a low cap of a sphere over the rim
+    sag = o['cornea_sag']; Rs = (r * r + sag * sag) / (2 * sag); cl = SKIN_CLEAR * r
     def capn(q, t): s = np.clip(np.asarray(t) * r / Rs, 0, 0.95); return n * np.sqrt(1 - s * s)[:, None] + rad(q) * s[:, None]
-    q0, R0, rho0, _, h0, sl0 = outer_ring(loop, LIMBUS_OVER, kmax); qc = even(kc); t0 = R0 / rho0
+    q0, R0, rho0, _, h0, sl0 = outer_ring(loop, LIMBUS_OVER, kc); t0 = R0 / rho0
     # the edge lies on the skin, but never so low that the shell would cut under the rim on its way in (skin falling steeply away
-    # from the eye): from the edge to the inner ring it passes the rim at 2 x the clearance or more
-    z_in = cap(CORNEA_T) + CORNEA_T ** 2 * h0 + cl; f = (R0 - rho0) / np.maximum(R0 - CORNEA_T * rho0, 1e-12)
-    z0 = np.maximum(h0 + (R0 - rho0) * sl0 + cl, (h0 + 2 * cl - f * z_in) / (1 - f))
-    cornea = mesh([(q0, P(q0, R0, z0), uv(q0, np.minimum(t0 / LIMBUS_OVER, 1.0)), capn(q0, t0)),
-                   (qc, P(qc, CORNEA_T * at(qc, drho), cap(CORNEA_T) + CORNEA_T ** 2 * at(qc, dh) + cl), uv(qc, CORNEA_T / LIMBUS_OVER), capn(qc, np.full(kc, CORNEA_T)))],
-                  (c + n * (sag + cl), (0.5, 0.5), n))
+    # from the eye): from the edge to the apex it passes the rim at 2 x the clearance or more
+    f = (R0 - rho0) / np.maximum(R0, 1e-12); z0 = np.maximum(h0 + (R0 - rho0) * sl0 + cl, (h0 + 2 * cl - f * (sag + cl)) / (1 - f))
+    cornea = mesh([(q0, P(q0, R0, z0), uv(q0, np.minimum(t0 / CORNEA_MAP, 1.0)), capn(q0, t0))], (c + n * (sag + cl), (0.5, 0.5), n))
     return dict(iris=iris, cornea=cornea)
 
 
@@ -319,11 +373,14 @@ def eye_row(V, rim, outer, n, side, EY):
     c, r, r_side = opening(V, rim, n)
     e = dict(c=c, n=np.asarray(n, float), r=r, r_side=r_side, side=side); e['optics'] = o = optics(EY, r)
     loop = rim_loop(V, rim, outer, c, n)
-    e['shells'] = shell_meshes(e, loop); e['shells_lod1'] = shell_meshes(e, loop, 1)
+    e['shells'] = shell_meshes(e, loop)
     k = 1.0 / (IRIS_OVER * r); sag = o['cornea_sag']                      # eye map radius per SL on the iris shell (its root = 1)
-    e['uv'] = dict(iris_edge=IRIS_UV, pupil=o['pupil_r'] * k, lens_ball=o['lens_r'] * k,          # the lens shows in the pupil's plane as far as it stands through it
-                   lens=float(np.sqrt(max(o['lens_r'] ** 2 - (o['iris_z'] - o['lens_z']) ** 2, 0.0))) * k, rim_iris=1.0 / IRIS_OVER, rim=1.0 / LIMBUS_OVER,
-                   cap=float(2 * sag * r / (r * r + sag * sag)), globe=float(r / o['globe_r']))    # sines of the cornea cap's and the eyeball's tilt at the rim
+    cu = np.array(e['shells']['cornea']['UV'])[:-1] - 0.5; cu = cu[np.argsort(np.arctan2(cu[:, 1], cu[:, 0]))]; d = np.roll(cu, -1, 0) - cu
+    edge_in = float((np.abs(cu[:, 0] * d[:, 1] - cu[:, 1] * d[:, 0]) / np.maximum(np.hypot(d[:, 0], d[:, 1]), 1e-12)).min() * 2)
+    e['uv'] = dict(iris_edge=IRIS_UV, pupil=o['pupil_r'] * k,                                      # the lens shows in the iris's plane as far as it stands through it
+                   lens=float(o['lens_r'] * np.sin(np.radians(lens_foot(o)))) * k, rim_iris=1.0 / IRIS_OVER, rim=1.0 / CORNEA_MAP,
+                   edge_in=edge_in,                                                                # the cornea map's radius that its shell's straight edges leave inside them
+                   cap=float(2 * sag * r / (r * r + sag * sag)))                                   # sine of the cornea cap's tilt at the rim
     return e
 
 
