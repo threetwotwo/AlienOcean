@@ -34,19 +34,14 @@ var swim_ankle_rel := {}
 var leg_out_prev := {}      # per side: last tick's swimming ankle against the hip (the no-jerk cap)
 var swim_fold_hang := {}    # per side: the fold goes to the hang (legs down under her) instead of the trim (beside rock)
 var swim_fold := {}         # per side: how far each leg is folded toward trim to keep the foot out of the sand
-var swing_floor := {"L": NAN, "R": NAN}
-var swing_floor_v := {"L": 0.0, "R": 0.0}     # the speed the swing floor is rising at
 var pelv_yaw_off := 0.0     # pelvis held back by a planted foot's hip rotation range (fast turns)
 var support_dg := 0.0     # pelvis ground from the feet's support minus the floor under her centre (stairs)
 var pelvis_yield := 0.0     # how far the pelvis is lowered so a planted foot stays reachable
+var yield_ground := NAN     # (SWING PLAN) the body's ground when the yield was last set
 var pivot_carry := {"L": Vector3.ZERO, "R": Vector3.ZERO}     # the planted foot's last pivot offset, faded through lift-off
-var land_drop := {"L": -INF, "R": -INF}     # a foot that touched down above where it stands settles, not snaps
 var last_ank := {"L": NAN, "R": NAN}
 var hip_ext_prev := {"L": NAN, "R": NAN}     # the leg's hip-extension limit last tick (rate limited)
 const HIP_EXT_RATE := 150.0     # deg/s
-var held_lift := {"L": 0.0, "R": 0.0}     # a swing held back in the reach box: its lift over the ground under it
-var swing_rel := {"L": null, "R": null}     # the drawn ankle's offset from its swing path last tick
-const SWING_CLEAR_RATE := 4.0     # m/s: how fast a swing's clearance offset may grow or shrink
 var last_stepping := {"L": false, "R": false}
 var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground weight of the walking hip-extension hold
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
@@ -2715,6 +2710,16 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		var fh_floor := floor_here
 		world_foot_placer.target_filter = func(from: Vector3, to: Vector3, fyaw: float) -> Vector3:
 			return _foothold(from, to, fyaw, fh_floor, get_floor, get_normal, _ray)
+	world_foot_placer.ground_at = null
+	world_foot_placer.normal_at = null
+	if not thalassa_exact and get_floor != null:
+		# (SWING PLAN) the ground a foot can stand on, for the placer's swing (a wall or a drop is the body's ground)
+		var gp_floor := floor_here
+		world_foot_placer.ground_at = func(x: float, z: float) -> float:
+			return _foot_ground(get_floor, get_normal, Vector3(x, 0, z), gp_floor)
+		if get_normal != null:
+			world_foot_placer.normal_at = func(x: float, z: float) -> Vector3:
+				return get_normal.call(x, z)
 	var loco: Dictionary = world_foot_placer.update(sdt, {
 		"localPos": ground, "velLocal": s.shore_vel_xz, "accelLocal": s.shore_accel_xz, "desiredVelLocal": s.shore_desired_vel_xz,
 		"localYaw": yaw, "yawRate": s.shore_yaw_rate, "vesselId": "world_shore", "shipRoll": 0.0, "shipPitch": 0.0, "impactShake": 0.0,
@@ -2847,14 +2852,30 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				if fst2.stepping:
 					var n2: Vector3 = get_normal.call(fp2.x, fp2.z) if get_normal != null else Vector3.UP
 					if n2.y < 0.56: continue     # not a foothold (a wall or a slope too steep): nothing to reach down to
-					hip2.y += _foot_ground(get_floor, get_normal, ground + lead2, floor_here) - floor_here
+					# (SWING PLAN) where the hip will be when this foot lands: over the ground under her then, held between
+					# the grounds her feet will stand on (the support rule above, at landing). Judged with the support as it is
+					# now, the reach was asked for twice, once here and again as the support came down: on a 30 cm step
+					# down the pelvis sank 60 cm and the trailing leg could no longer lift its foot off the step
+					var oth3: Dictionary = loco.footR if side < 0 else loco.footL
+					var g_oth := _foot_ground(get_floor, get_normal, oth3.to if oth3.stepping else oth3.pos, floor_here)
+					var g_hip := _foot_ground(get_floor, get_normal, ground + lead2, floor_here)
+					hip2.y += clampf(g_hip, minf(g2, g_oth), maxf(g2, g_oth)) - floor_here - support_dg
 				var dxz := Vector2(hip2.x - fp2.x, hip2.z - fp2.z)
 				var horiz := dxz.length()
 				if horiz >= reach: continue
 				var behind := clampf(-(Vector2(w_fwd.x, w_fwd.z).dot(-dxz)) / 0.2, 0.0, 1.0)
 				var max_y := g2 + 0.052 + 0.07 * behind + sqrt(reach * reach - horiz * horiz)
 				need = maxf(need, (hip2.y - max_y) * w2)
-		need = clampf(need, 0.0, 0.18)
+		# (SWING PLAN: the pelvis is part of the step. A swing lands when its leg has reached the ground; stepping down
+		# a 30 cm step the hip comes down to it, as people's stance knee bends. The 18 cm cap left a 12 cm gap the clock
+		# landed in the air)
+		need = clampf(need, 0.0, 0.34)
+		# (SWING PLAN) the yield is a height the pelvis is held down to: when the ground under her drops (her centre crossed
+		# the edge of the step it was lowered for) the hip has come down with it, and the yield goes by as much. Kept as an
+		# offset it was taken twice: 30 cm for the lead foot's landing, then 30 cm more as the ground dropped, and the
+		# trailing leg could no longer lift its foot off the step
+		if is_finite(yield_ground): pelvis_yield = maxf(0.0, pelvis_yield - maxf(0.0, yield_ground - floor_here))
+		yield_ground = floor_here
 		pelvis_yield = lerpf(pelvis_yield, need, BM.expk(25.0 if need > pelvis_yield else 8.0, sdt))
 		hip_h -= pelvis_yield
 	var slf: float = loco.spineLeanFwd
@@ -2902,84 +2923,26 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			fn = s.shore_floor_normal
 			fgy = floor_here     # FIX (stress J7): ground more than a step above or below her, or too steep to walk (Thalassa's 0.56), is a wall or a drop, not a foothold
 		var plane_g := fgy     # the real ground under the foot (the swing floor below may sit higher), for the sole plane test
+		var swing_lift := maxf(0.0, fst.pos.y - floor_here)
 		if not thalassa_exact and get_floor != null:
-			# FIX (stress J5/J7): the swing foot took the floor height at its own position only, so crossing a step
-			# edge snapped it 30 cm up or down in one tick. Swing from the start floor towards the landing floor
-			# (raised early, never below the ground under the foot), and let it fall smoothly, never jump.
+			# SWING PLAN (motion hybrid lever 2b): a swinging foot's sole height is the placer's plan (foot_placer.gd SWING
+			# PLAN: from the ground it left to the ground it lands on, over all the ground along the rest of its way). This
+			# replaced the swing floor here (a hull of the next 20 cm, re-solved every tick, with rise/fall rates), which
+			# could not know a riser until it was 20 cm off and had to absorb a clock that landed the foot in the air
 			var key := "L" if side < 0 else "R"
 			plane_g = fgy
-			if s.shore_is_airborne:
-				# in the air the placer's foot height is relative to the floor under her body; the floor under the foot
-				# made a foot crossing a ledge edge in the air jump by the ledge height
-				fgy = floor_here
-			var tgt_floor := fgy
 			toe_clear[key] = 0.0     # (reflex)
-			if fst.stepping:
-				var f0: float = get_floor.call(fst.from.x, fst.from.z)
-				var f1: float = get_floor.call(fst.to.x, fst.to.z)
-				if is_finite(f0) and is_finite(f1) and f1 - f0 < 0.36:     # taller than a step is a wall: don't lift onto it
-					var rise := smoothstep(0.05, 0.45, fst.t) if f1 > f0 else smoothstep(0.30, 0.90, fst.t)
-					tgt_floor = maxf(fgy, lerpf(f0, f1, rise))
-					# ROOT (stress B37 toe in the riser): the swing clears the ground the foot is about to travel over,
-					# not only the ground under it now: the upper hull of the ground under the footprint (heel to toe)
-					# over the next 20 cm of its path towards the landing spot
-					var trk := Vector3(fst.to.x - fx, 0, fst.to.z - fz)
-					var left := trk.length()
-					var tdir := trk / left if left > 1e-4 else Vector3.ZERO
-					var ffw := Vector3(-sin(fst.yaw), 0, -cos(fst.yaw))
-					for k in 5:
-						var pp := Vector3(fx, 0, fz) + tdir * minf(left, k * 0.05)
-						for off in [-0.03, 0.07, 0.17]:
-							var g_h: float = get_floor.call(pp.x + ffw.x * off, pp.z + ffw.z * off)
-							if is_finite(g_h) and g_h - f0 < 0.36:
-								# ROOT (smoothness, ramps): the foot lies along its own ground (groundUp = fn). What it must clear is
-								# ground ahead that rises above that plane (a riser, a tread), not the slope it is pitched along:
-								# counted level, 37 cm ahead of a foot on a 30 deg ramp is the whole step up, asked for at lift-off
-								var qx: float = pp.x + ffw.x * off
-								var qz: float = pp.z + ffw.z * off
-								g_h = plane_g + maxf(0.0, g_h - (plane_g - (fn.x * (qx - fx) + fn.z * (qz - fz)) / maxf(0.3, fn.y)))
-							if is_finite(g_h) and g_h - f0 < 0.36: tgt_floor = maxf(tgt_floor, minf(g_h, maxf(f0, f1) + 0.02 * (1.0 - smoothstep(0.5, 1.0, fst.t))))     # stepping down, the tread being left counts too (toe over its edge); capped, not dropped, at the landing height (dropping a sample as it crossed the cap made the swing floor chatter on a ramp)
-					if _reflex_on():
-						# (reflex: toe clearance) the hull above is capped at the landing height, so a lip between take-off and
-						# landing (it rises, then the ground comes back down) was not cleared: the toe ran into its face. The
-						# whole footprint's way over the rest of the swing is swept; ground rising above both ends of the
-						# step (a lip, a kerb, a root) lifts the swing floor over it, 2 cm clear; the swing floor's own
-						# spring takes it up and brings it down to the landing by touch-down
-						var riser := -INF
-						var n_s := int(ceil(left / 0.04))
-						for k2 in n_s + 1:
-							var pp2 := Vector3(fx, 0, fz) + tdir * minf(left, k2 * 0.04)
-							for off2 in [-0.03, 0.07, 0.17, 0.21]:
-								var g2: float = get_floor.call(pp2.x + ffw.x * off2, pp2.z + ffw.z * off2)
-								if is_finite(g2) and g2 - maxf(f0, f1) > 0.02 and g2 - f0 < 0.36: riser = maxf(riser, g2 + 0.02)
-						var tc_base := tgt_floor
-						if is_finite(riser): tgt_floor = maxf(tgt_floor, riser)
-						toe_clear[key] = maxf(0.0, tgt_floor - tc_base)
-			var prev_f: float = swing_floor[key]
-			if not fst.stepping or is_nan(prev_f) or not is_finite(tgt_floor):
-				swing_floor[key] = tgt_floor
-				swing_floor_v[key] = 0.0
-			elif tgt_floor >= prev_f:
-				# rises at most 3 m/s (the hull looks ahead for it)
-				# ROOT (smoothness, 43 000 m/s3 at every lift-off towards higher ground): the rise has a speed of its own,
-				# which builds up at 80 m/s2 and eases into the height it is going to; it went 0 -> 3 m/s in one tick
-				var v_h: float = minf(minf(3.0, swing_floor_v[key] + 80.0 * dt), sqrt(2.0 * 80.0 * (tgt_floor - prev_f)) + 0.2)
-				swing_floor[key] = minf(tgt_floor, prev_f + v_h * dt)
-				swing_floor_v[key] = (swing_floor[key] - prev_f) / dt
-			else:
-				# falls at 1.8 m/s, or faster if that is what reaches the landing ground by touch-down (a swing cut short
-				# by the stance leg's reach landed with the floor still a riser up: 13 cm in one tick, stress B37 at 120 Hz)
-				var rem_s: float = maxf(dt, (1.0 - fst.t) * fst.get("dur", 0.36))
-				# (smoothness) the gap closes as the square of the time left: it reaches the landing ground at touch-down
-				# with no speed left, where a fixed rate met the ground at up to 3 m/s
-				var kq := clampf((rem_s - dt) / rem_s, 0.0, 1.0)
-				# (at most 3 m/s, as fast as it rises: a swing cut short ended with t jumping near 1 and the floor dropped a
-				# whole tread in one tick, knee pop down stairs at 120 Hz, B37. What is left at touch-down the landed foot's
-				# own settle (land_drop, 4 m/s) takes)
-				swing_floor[key] = maxf(maxf(tgt_floor, prev_f - 3.0 * dt), minf(prev_f - 0.3 * dt, tgt_floor + (prev_f - tgt_floor) * kq * kq))
-				swing_floor_v[key] = 0.0
-			fgy = swing_floor[key]
-		var swing_lift := maxf(0.0, fst.pos.y - floor_here)
+			if s.shore_is_airborne:
+				# in the air the placer's foot height is her own (relative to the floor under her body); the floor under the
+				# foot made a foot crossing a ledge edge in the air jump by the ledge height
+				fgy = floor_here
+			elif fst.stepping:
+				fgy = fst.pos.y
+				swing_lift = 0.0
+				var pf: Variant = world_foot_placer.feet[key]
+				var top: float = maxf(pf.g0, pf.g1)
+				if _reflex_on() and is_finite(pf.hull) and pf.hull - top > 0.02:
+					toe_clear[key] = pf.hull + FootPlacer.SWING_CLEAR - top     # (reflex: toe clearance over a lip)
 		var wade_extra: float = sin(PI * fst.t) * wade_b * 0.036 if fst.stepping else 0.0
 		var ankle_y := (fgy if is_finite(fgy) else floor_here) + 0.052 + swing_lift + wade_extra
 		var ft := Vector3(fx, ankle_y, fz)
@@ -3005,26 +2968,6 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# (and lets it go again over its last fifth: dropped at touch-down, a swing held 4 cm back landed in one tick
 			# where it was planted, 7 cm, knee pop down stairs at 120 Hz, B37)
 			ft = ft_raw.lerp(clamped, smoothstep(0.0, 0.25, fst.t) * (1.0 if (thalassa_exact) else 1.0 - smoothstep(0.80, 1.0, fst.t)))
-		var hk_key := "L" if side < 0 else "R"
-		var held_need := 0.0
-		if not thalassa_exact and fst.stepping and not s.shore_is_airborne and get_floor != null \
-				and Vector2(clamped.x - ft_raw.x, clamped.z - ft_raw.z).length() > 0.001:
-			# ROOT (stress B12 step down at 30/120 Hz): a long swing held back inside the reach box sat over the tread
-			# it was leaving while its height came down to the landing below: the sole went 11 cm into the step. Held
-			# back, the foot clears the ground under where it is (heel, middle and toe)
-			var cfw := Vector3(-sin(fst.yaw), 0, -cos(fst.yaw))
-			for o2 in [-0.03 - FOOT_R, 0.07, 0.17]:
-				var gc: float = get_floor.call(ft.x + cfw.x * o2, ft.z + cfw.z * o2)
-				if is_finite(gc) and gc - floor_here < 0.36: held_need = maxf(held_need, gc + 0.052 + 0.01 - ft.y)
-			# (as far as it is held back: the box takes the swing over its first quarter, above; at lift-off, the heel's
-			# sample over the tread behind a foot planted against the riser lifted the ankle 18 cm in one tick, B37)
-			held_need *= smoothstep(0.0, 0.25, float(fst.t))     # (its going is eased below, and the landed foot settles: land_drop)
-		if not thalassa_exact:
-			# (that lift rises at once, as it must clear, and comes down at most 3 m/s: switched off the tick the foot
-			# came back inside the box, the ankle dropped a whole tread, 13 cm, in a tick, knee pop down stairs at
-			# 120 Hz, B37. At touch-down what is left the landed foot's settle, land_drop, takes)
-			held_lift[hk_key] = maxf(held_need, float(held_lift[hk_key]) - 3.0 * dt) if (fst.stepping and not s.shore_is_airborne) else 0.0
-			ft.y += held_lift[hk_key]
 		if not thalassa_exact:
 			# FIX (stress J7): a planted foot outside these reach limits was dragged along the ground (skating up to
 			# 1.6 m/s in turns) until the foot placer's own, wider emergency distance fired. Ask it to step now.
@@ -3126,16 +3069,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			"minAnklePitchRad": -0.82, "maxAnklePitchRad": ank_dorsi, "maxAnkleYawRad": 0.16, "maxAnkleRollRad": 0.20,
 			"groundBlend": jmp.groundFootBlend, "groundFwd": boot_fwd, "groundUp": fn}
 		var foot_k := "L" if side < 0 else "R"
-		if not thalassa_exact:
-			# ROOT (stress B35 knee pop at 120 Hz): a swing cut short by the stance budget touched down with its ankle still
-			# 10 cm up (the swing floor over the slope's uphill side); planted, the ankle dropped in one tick. The landed
-			# foot settles onto its ground at 4 m/s instead (two to three ticks)
-			# (land_drop holds the height the ankle may not go below while it settles; applied after the sole lift, as a
-			# floor, so it does not add to the lift that already holds the foot up)
-			if last_stepping[foot_k] and not fst.stepping and not s.shore_is_airborne and is_finite(last_ank[foot_k]):
-				land_drop[foot_k] = last_ank[foot_k]
-			elif fst.stepping or s.shore_is_airborne:
-				land_drop[foot_k] = -INF
+		var swing_adj := Vector3.ZERO     # (SWING PLAN) the sole lift below, for the reach report
 		var solved := BM.leg(hip, ft, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
 		if not thalassa_exact:
 			var fk5 := "L" if side < 0 else "R"
@@ -3357,38 +3291,6 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				if lift <= 0.001 and hv.length() < 0.001: break
 				adj += Vector3(hv.x, maxf(0.0, lift), hv.y)
 				solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
-			if fst.stepping and not s.shore_is_airborne:
-				# ROOT (stress B12 step down at 120 Hz): the lift above only clears what the leg can deliver. Stepping
-				# off a ledge the pelvis comes down (her centre crossed the edge) while the trailing foot is still over
-				# the tread: the knee folds to its limit (132), the ankle can't rise any more (hip - 25 cm), the shin
-				# lies level and the toe hangs 15 cm under it, through the tread's edge as the hip drags the foot off.
-				# A swing foot that can't be lifted clear goes on ahead, along its way to its landing spot, as far as
-				# clears it (the knee comes forward and up); only if that does clear it
-				var ref_g: float = fgy if is_finite(fgy) else floor_here
-				# (judged on the points the lift above judged: rolling, the toes are bent and the rigid toe end only
-				# counts over rising ground; judged rigid it pushed the foot ahead 1 cm steps every early swing tick)
-				var sunk := func(fm: Transform3D) -> float:
-					var worst := 0.0
-					var gb := INF
-					if not rise_pts.is_empty():
-						var bq: Vector3 = fm * Vector3(0, 0.11, -0.048)
-						gb = get_floor.call(bq.x, bq.z)
-					for sp_ in pts + rise_pts:
-						var q: Vector3 = fm * sp_
-						var gq: float = get_floor.call(q.x, q.z)
-						if sp_ in rise_pts and sp_.y > 0.13 and not _rises(gq, gb, q, plane_g, fn, fx, fz): continue
-						if is_finite(gq) and gq - ref_g < 0.36: worst = maxf(worst, gq - q.y)
-					return worst
-				if sunk.call(solved.finMat) > 0.005:
-					var e0: Vector3 = solved.ik.eff
-					var go := Vector3(fst.to.x - e0.x, 0, fst.to.z - e0.z)
-					if go.length() > 0.01:
-						go = go.normalized()
-						for k in range(1, 9):
-							var tr := BM.leg(hip, e0 + go * (k * 0.01), side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
-							if sunk.call(tr.finMat) <= 0.001:
-								solved = tr
-								break
 			if _reflex_on():
 				# (reflex: stumble) a swinging toe that is in rock anyway (found too late to clear) catches: the limb
 				# reflexes answer it (arms flick out, limb_reflex.gd stumble)
@@ -3405,34 +3307,21 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				toe_caught[foot_k] = caught
 			# FIX (stress J6/J7): a planted foot the leg can no longer reach (the body climbed away from it) was
 			# dragged; step it like a clamped one
-			if not fst.stepping and is_finite(land_drop[foot_k]):
-				# eased: the gap to where the foot rests closes by e^(-40 t), not at a fixed rate
-				var rest_y: float = solved.ik.eff.y
-				var hold: float = minf(rest_y + (land_drop[foot_k] - rest_y) * exp(-40.0 * dt), land_drop[foot_k] - 1.2 * dt)     # (at least 1.2 m/s: planted, it may hover only briefly)
-				land_drop[foot_k] = hold if hold > rest_y + 0.0005 else -INF
-				if hold > rest_y + 0.0005:
-					adj.y += minf(hold - rest_y, 0.15)
-					solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
 			var miss: float = solved.ik.eff.distance_to(ft + adj)
+			swing_adj = adj
 			if not fst.stepping and not s.shore_is_airborne: pivot_carry[foot_k] = adj
 			var fk2 := "L" if side < 0 else "R"
 			if not fst.stepping and miss > 0.03:
 				world_foot_placer.forced[fk2] = maxf(world_foot_placer.forced[fk2], miss * (0.33 if (land_age[fk2] < 0.12 and miss <= HARD_MISS) else 1.0))
 		if not thalassa_exact:
-			# STAND-IN (root: the swing clearance stages above, the toe lift over a tread and the go-ahead search, are
-			# recomputed from scratch every tick, so where a tread nosing first blocks the swing they moved the ankle 9 cm
-			# off its path in one tick: knee pop on stairs at 120 Hz, stress B37). The swinging ankle's offset from its
-			# path changes at most SWING_CLEAR_RATE; the path itself is followed as it is. Owner: girl body. Removal: when
-			# the placer's swing arc plans its clearance ahead of the obstacle (over the ground along its way), drop it.
-			var off_now: Vector3 = solved.ik.eff - ft
-			# (through a take-off too: leaving the ground mid-swing ended the clearance stages, and a swing foot held 9 cm
-			# off its path came back to it in one tick, B39 sprint off a ledge at 120 Hz)
-			if (fst.stepping or s.shore_is_airborne) and swing_rel[foot_k] != null:
-				var dv: Vector3 = off_now - (swing_rel[foot_k] as Vector3)
-				if dv.length() > SWING_CLEAR_RATE * dt:
-					solved = BM.leg(hip, ft + (swing_rel[foot_k] as Vector3) + dv.limit_length(SWING_CLEAR_RATE * dt), side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
-					off_now = solved.ik.eff - ft
-			swing_rel[foot_k] = off_now
+			# (SWING PLAN) the placer is told where the swing ankle is drawn (its plan clears the ground there too) and how
+			# far the leg left it short (a swing touches down only once the leg has reached its landing)
+			var drawn_ok: bool = fst.stepping and not s.shore_is_airborne
+			world_foot_placer.swing_drawn[foot_k] = Vector3(ft.x, ft.y, ft.z) if drawn_ok else Vector3(NAN, 0, 0)
+			world_foot_placer.swing_gap[foot_k] = maxf(0.0, solved.ik.eff.y - (ft.y + swing_adj.y)) if drawn_ok else 0.0
+		if OS.has_environment("SWDBG") and absf(total_time - float(OS.get_environment("SWDBG"))) < 0.6:
+			var pfd: Variant = world_foot_placer.feet[foot_k]
+			print("SW %.3f %s st=%d t=%.2f w=%.2f cur.y=%.3f g0=%.3f g1=%.3f hull=%.3f yoff=%.3f ft.y=%.3f eff.y=%.3f gnd=%.3f hip.y=%.3f fh=%.3f air=%d yld=%.3f d_to=%.3f sdg=%.3f eff=(%.3f,%.3f) ftxz=(%.3f,%.3f) cur=(%.3f,%.3f)" % [total_time, foot_k, int(fst.stepping), fst.t, pfd.wait, fst.pos.y, pfd.g0, pfd.g1, pfd.hull, pfd.y_off, ft.y, solved.ik.eff.y, get_floor.call(solved.ik.eff.x, solved.ik.eff.z), hip.y, floor_here, int(s.shore_is_airborne), pelvis_yield, Vector2(solved.ik.eff.x - fst.to.x, solved.ik.eff.z - fst.to.z).length(), support_dg, solved.ik.eff.x, solved.ik.eff.z, ft.x, ft.z, fst.pos.x, fst.pos.z])
 		last_ank[foot_k] = solved.ik.eff.y
 		last_stepping[foot_k] = fst.stepping
 		return {"ik": solved.ik, "finMat": solved.finMat, "finDir": solved.finDir}

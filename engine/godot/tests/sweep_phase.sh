@@ -10,8 +10,11 @@ tot=0; bad=0
 for c in "$@"; do for r in 20 30 60 120; do
   line="$c @$r:"
   for z in 0.00 0.09 0.18 0.27 0.36 0.45 0.54 0.63; do f=$OUT/${c}_${r}_$z.log
-    n=$(grep -c "^FAIL" $f); tot=$((tot+1)); if [ "$n" != "0" ]; then bad=$((bad+1)); fi
-    if grep -q "M04 body stress tick" $f; then line="$line $n"; else line="$line X"; fi
+    n=$(grep -c "^FAIL" $f); tot=$((tot+1))
+    # a run that compiled nothing or ran no case is not a pass (a parse error printed "0/0 PASS" and counted as clean)
+    if grep -qE "M04 body stress tick [0-9]+: [0-9]+/[1-9]" $f && ! grep -q "SCRIPT ERROR" $f; then
+      line="$line $n"; if [ "$n" != "0" ]; then bad=$((bad+1)); fi
+    else line="$line X"; bad=$((bad+1)); fi
   done; echo "$line"
 done; done
 echo "runs with a failing case: $bad / $tot"
