@@ -237,6 +237,62 @@ def fan_angle(edge, base_line):
     return float(np.degrees(np.arccos(np.clip(c @ t / (np.linalg.norm(c) * np.linalg.norm(t) + 1e-12), -1, 1))))
 
 
+PAIR_CUP = 0.08     # DEFAULT: past its base a flank fin is a shallow scoop: its two end rays stand proud of the membrane between
+                    # them by this share of the fin's width across its rays (old Fins builder FRODPELV CUP 0.08, 21 Nov). Flat,
+                    # it read as a sticker laid on the flank (r16 sheets, 4 Dec). A fin hung under the belly stays flat: cupped,
+                    # its base read as bent off its blade (PF7 over 21 deg on parrotfish, goby, goatfish, hawkfish at 0.05-0.08)
+# Refused on port (4 Dec): F89 step 1, the leading ray lifted off the skin (FPRCLR 0.03 / FPRGROW 0.06 of the reach, or as a
+# 5-8 deg twist across the rays): it stood a narrow sickle tip on its edge (PF3 79 deg), and as a twist it lifted the
+# pufferfish's pectoral off the flank (PF8 2.6 % SL: the needle from below) and its base off the skin (PF4). The hug wins.
+
+
+def shape_blade(V, Dp, reach, Lf, sg):
+    """a flank fin's own form past its base, after it is posed (old Fins builder rule, ported 4 Dec): the cup. The two end
+    rays stand proud of the membrane between them by PAIR_CUP of the width across the rays, measured by the fin's width
+    so a broad fan and a narrow sickle bend by the same few degrees; points move outward along the row's normal, starting
+    at the end of the fleshy base (base and root row stay where the seat put them)."""
+    nr, nc = V.shape[:2]
+    du = np.gradient(V, axis=1); dv = np.gradient(V, axis=0); N = np.cross(du, dv)
+    N *= np.where((N[..., 2] * sg) < 0, -1.0, 1.0)[..., None]          # on the fin's own side (away from the body)
+    # one normal per row, the row's mean, eased along the fin: a point normal off a swept (Winslow) grid turns from cell to
+    # cell, and an offset along it tore the trevally's sickle into a ragged hem (4 Dec)
+    N = N.sum(1, keepdims=True); N = np.repeat(N, nc, 1)
+    for _ in range(3): N[1:-1] = 0.25 * N[:-2] + 0.5 * N[1:-1] + 0.25 * N[2:]
+    N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-12
+    u = np.linspace(0, 1, nc)[None, :]                                  # 0 leading ray .. 1 last ray
+    t = np.clip((Dp - Lf) / max(reach - Lf, 1e-6), 0, 1); on = t * t * (3 - 2 * t)   # 0 over the base, 1 at the tip
+    w = np.linalg.norm(V[:, -1] - V[:, 0], axis=-1)[:, None]            # the fin's width across its rays, row by row
+    rim = PAIR_CUP * w * (1 - 4 * u * (1 - u)) * on                     # end rays proud, the membrane between them the scoop's floor
+    return V + rim[..., None] * N, float(rim.max())
+
+
+PAIR_ROUND_W = 0.18  # DEFAULT: at its root a flank fin's base is this share of its width narrower at each end, flaring to its full
+                    # width at the end of the fleshy base on a quarter ellipse
+
+
+def round_root(V, Dp, Lf):
+    """a fin on the flank leaves the body along a rounded base, not a square one (old Fins builder base rule: the rays
+    emerge from a base, FBASEBAND ends eased; r16 sheets 4 Dec: every pectoral root read as a square end, a strap cut off at
+    the skin). Over the fleshy base each row is drawn in from both ends toward its middle, PAIR_ROUND_W of the row at the
+    root, nothing at the end of the base, on a quarter ellipse: where the sheet leaves the skin it turns round at both ends.
+    The root row itself (sunk under the skin) stays as traced.
+    (Sinking the corners under the skin instead cut a jagged line through the three base rows; sliding the corner roots up
+    their columns shortened the leading ray, PF2 0.94.) Each point moves along its own row; nothing moves past the base."""
+    nr, nc = V.shape[:2]; u = np.linspace(0, 1, nc); W = V.copy()
+    # a short last ray (the rear edge already slants onto the root line) leaves no square corner at that end to round: the
+    # inset there falls with the last ray's length, to nothing where the rear edge runs down to the root (no last ray, PF5)
+    Lc = np.linalg.norm(np.diff(V, axis=0), axis=-1).sum(0); k_last = float(np.clip(Lc[-1] / (0.5 * Lc.max() + 1e-12), 0, 1))
+    for r in range(nr):
+        d = float(np.median(Dp[r]))
+        if d >= Lf: continue
+        e = PAIR_ROUND_W * (1 - np.sqrt(max(0.0, 1 - (1 - d / Lf) ** 2)))   # inset at this depth: PAIR_ROUND_W at the root, 0 at Lf
+        s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(V[r], axis=0), axis=1))]; s /= max(s[-1], 1e-12)
+        el = e if r > 0 else 0.0            # the first root stays where it was traced (the leading ray keeps its length, PF2)
+        un = el + u * (1 - el - e * k_last)
+        W[r] = np.stack([np.interp(un, s, V[r, :, k]) for k in range(3)], -1)
+    return W
+
+
 def paired_sheet(form, f, sg, fault=None, info=None):
     """a traced paired fin as a sheet, (rows + 1, columns, 3). The record's side-view outline (edge, first root round the tip
     to the last root) is the fin's own shape, flat in the photo's plane (measured: trace reach over record length is 1.01
@@ -324,8 +380,18 @@ def paired_sheet(form, f, sg, fault=None, info=None):
         Xc = np.clip(X, 1e-6, form.XEND - 1e-6); Yc = np.clip(Y, form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
         hug = np.abs(form.z_on(Xc, Yc)) + PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.clip(Dp / max(reach, 1e-6), 0, 1)
         Z = np.minimum(Z, np.maximum(hug, floor))
-    if info is not None: info.update(out_used=out_, fold=round(k, 3), under=bool(under), give=give)
     V = np.stack([X, Y, sg * Z], -1)
+    cup = 0.0
+    if fault not in ('project', 'flat') and not under:
+        # a flank fin: cupped past its base, its base rounded at both ends, and the hug still holds (nothing past the base
+        # further off the skin under it than PAIR_HUG at its depth). A fin hung under the belly is left as posed
+        V, cup = shape_blade(V, Dp, reach, Lf, sg)
+        V = round_root(V, Dp, Lf)           # (before the root row's sink)
+        if fault != 'loose':
+            Xc = np.clip(V[..., 0], 1e-6, form.XEND - 1e-6); Yc = np.clip(V[..., 1], form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
+            cap = np.abs(form.z_on(Xc, Yc)) + PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.clip(Dp / max(reach, 1e-6), 0, 1)
+            V[..., 2] = sg * np.minimum(sg * V[..., 2], np.maximum(cap, Z))
+    if info is not None: info.update(out_used=out_, fold=round(k, 3), under=bool(under), give=give, cup=round(cup, 5))
     if under: V[0, :, 1] += ROOT_SINK * np.sign(cen - V[0, :, 1])       # the root row goes under the skin: up into the belly,
     else: V[0, :, 2] -= sg * ROOT_SINK                                   # or in from the flank
     return V
