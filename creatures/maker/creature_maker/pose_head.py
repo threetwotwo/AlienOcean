@@ -26,7 +26,9 @@ LINK_PROT_DIR = 30.0   # DEFAULT (deg): the premaxilla slides this far below the
 LINK_OVER = 1.25       # DEFAULT: past the record's stroke the premaxilla goes on to this share of its travel at most (rig.js)
 LINK_TIE = 1.0         # DEFAULT: the tie bounds the maxilla's turn at this share of the turn that keeps its end on the lower lip
 UJ_END = (0.85, 1.2)   # DEFAULT: the premaxilla hands its lip over to the maxilla from 0.85 to 1.2 of its own length (rig.js)
-UJ_ASC = 0.6           # DEFAULT: the snout skin over the premaxilla stretches over this share of the ascending process' height
+UJ_ASC = 2.0           # DEFAULT: the snout skin over the premaxilla stretches over this share of the ascending process' height (rig.js 0.6:
+                       # the protruded snout's outline kinked where the stretch began, Fable read of the Godot gape 4 Dec; 2.0 moves the
+                       # snout's front with the lip, both trevally cages still clean to 1.3 x the gape)
 CORNER_HOLD = 0.35     # DEFAULT: the premaxilla lets go of the lip over this share of the mouth's length before the corner (the corner's
                        # fold: rig.js UJ_SEAL put it at the bone's end, here a fixed share since the stress trevally's bone runs past the
                        # seam's end; it needs at least 0.2, the tracer trevally's bone ends 0.37 before the corner)
