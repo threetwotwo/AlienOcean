@@ -255,6 +255,7 @@ def eyeball_checks(C):
     return dict(EY2_cornea_sag_R=sag, EY2_lens_under_cornea_R=gap, EY2_pass=bool(all(CORNEA_SAG[0] <= v <= CORNEA_SAG[1] for v in sag) and min(gap) > 0))
 
 
+LOD0_TRIS = 10000           # DEFAULT: P1, the whole fish at LOD0 (body, eyes, fin cards and ray tubes); the build fits the rays inside it
 EYE_TRIS_MAX = 72           # DEFAULT: all eye parts of ONE eye at LOD0 (iris with pupil and lens dome + cornea = rim vertices + 52, rim <= cage.eye.RING_MAX).
                             # "Use eye work from earlier, but make it more lightweight" (Gary, 4 Dec): the old eye was 37,440 an eye
                             # (viewer pin eyes_v10_snapper), the maker's first port 126
@@ -1227,7 +1228,7 @@ def validator(path):
 
 
 def export_checks(out, st):
-    R = {'P1_tris_total': st['tris_total'], 'P1_pass': st['tris_total'] <= 10000}
+    R = {'P1_tris_total': st['tris_total'], 'P1_pass': st['tris_total'] <= LOD0_TRIS}
     lods = st.get('lods', {}); R['P1_lods'] = {k: v['tris'] for k, v in lods.items()}
     R['P1_lod_pass'] = bool(lods) and lods.get('LOD1', {}).get('tris', 1e9) <= 0.6 * st['tris_total'] and lods.get('LOD2', {}).get('tris', 1e9) <= 1000
     R['P7_bones'] = st['bones']; R['P7_pass'] = st['bones'] <= BONES_MAX

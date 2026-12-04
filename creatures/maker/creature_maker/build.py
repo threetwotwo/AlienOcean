@@ -16,7 +16,8 @@ from .cage import build_cage
 from .cage.eye import shells
 from .uv import unwrap
 from .maps import bake_body, HAMP
-from .fins import build_fins, ray_json
+from .fins import build_fins, ray_json, RAYFIT
+from .checks import LOD0_TRIS, EYE_TRIS_MAX
 from . import rig as RIG
 from .eye_look import maps as eye_maps
 
@@ -29,7 +30,9 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     B = build_cage(form, chart, rec, debug_dir=out if debug else None)
     uvr = unwrap(B)
     # fins before the body bake: a grown coat layer with fins true solves body and fin cards together (coat/grown.py), and paints the fin atlas
-    fins = build_fins(form, rec, out)
+    # the fin rays get what LOD0's triangle budget leaves after the body and both eyes (fins.fit_rays)
+    nq0 = sum(len(f) == 4 for f in B.mesh.faces); nt0 = sum(len(f) == 3 for f in B.mesh.faces)
+    fins = build_fins(form, rec, out, tris_left=LOD0_TRIS - (2 * nq0 + nt0) - len(B.eye['rims']) * EYE_TRIS_MAX)
     t_b = time.time()
     map_prov = bake_body(B, uvr, res, out, fins=fins)
     t_bake = time.time() - t_b
@@ -37,7 +40,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     write(B, uvr, fins, eyes, rec, form, map_prov, out, dict(build_s=round(time.time() - T0, 1), bake_s=round(t_bake, 1), res=res))
     eye_maps.bake(out, res)       # stage 7b: the eye's maps (iris designer, pupil, the cornea's highlight and limbus), from what write() just wrote
     faces = B.mesh.faces; nq = sum(len(f) == 4 for f in faces); nt = sum(len(f) == 3 for f in faces)
-    log(f'cage verts {len(B.V)} quads {nq} tris {nt}  -> body tris {2 * nq + nt}; fins {sum(2 * len(v["F"]) for v in fins.values())} tris; '
+    log(f'cage verts {len(B.V)} quads {nq} tris {nt}  -> body tris {2 * nq + nt}; fins {sum(2 * len(v["F"]) for v in fins.values())} tris; rays {RAYFIT.get('tris')} tris (forks {RAYFIT.get('forks')}, budget {RAYFIT.get('budget')}, tubes on {RAYFIT.get('tubes')}); '
         f'build {time.time() - T0:.1f}s bake {t_bake:.1f}s')
     if dense_form:
         vv, ff = form.dense_mesh()
