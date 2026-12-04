@@ -38,7 +38,7 @@ def test_export_rig_is_the_stress_pose(tmp_path):
     assert np.allclose(sum(W.values()), 1.0)
     g = rec.get('gape_deg', 30.0); gd = {'jaw': g}; gd.update({b['name']: b['share'] * g for b in bl if b['name'] == 'hyoid'})   # the throat bar turns with the jaw
     assert np.abs(rig.skin(V, W, bl, gd) - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9
-    assert np.abs(rig.skin(V, W, bl, {'opercleL': 23, 'opercleR': 23}) - rig.stress_pose(C, V, rec, 'flare', 23)).max() < 1e-9
+    assert np.abs(rig.skin(V, W, bl, rig.flare_moves(bl, 23)) - rig.stress_pose(C, V, rec, 'flare', 23)).max() < 1e-9   # covers (+ fans with a gill V)
     bad = [dict(b, pivot=[b['pivot'][0] + 0.02, b['pivot'][1], b['pivot'][2]]) if b['name'] == 'jaw' else b for b in bl]
     assert np.abs(rig.skin(V, W, bad, gd) - rig.stress_pose(C, V, rec, 'gape', g)).max() > 1e-3
 
@@ -764,7 +764,7 @@ def test_head_is_one_rigid_bone_and_the_bend_starts_behind_the_gill_covers(tmp_p
         bl = rig.bones(c, V, rec) + rig.fin_bones(c); W, _ = rig.weights(c, V, rec); assert np.allclose(sum(W.values()), 1.0)
         return W, swim_clip.rig_checks(C, V, W, bl, swim_clip.clips(c, V, raw, bl))
     W, R = run(C); head = V[:, 0] <= he
-    assert np.allclose((W['spine_00'] + W['jaw'] + W.get('hyoid', 0) + W['opercleL'] + W['opercleR'])[head], 1.0) and W['spine_01'][V[:, 0] > he].max() > 0.99
+    assert np.allclose(sum(w for n, w in W.items() if not n.startswith('spine_') or n == 'spine_00')[head], 1.0)   # head bones and the head alone and W['spine_01'][V[:, 0] > he].max() > 0.99
     assert R['RG1_pass'] and R['RG1_head_bend_pctBL'] < 1e-6 and R['RG1_head_verts'] > 100, R
     Wf, Rf = run(dict(C, rig_fault='even'))
     assert not Rf['RG1_pass'] and Rf['RG1_head_bend_pctBL'] > 0.1, Rf          # the skull's rear moved by over 0.1 % BL against its front
@@ -901,6 +901,23 @@ def test_upper_jaw_protrudes_with_the_gape(tmp_path):
     cv = {b['name']: b['curve'] for b in bl if 'curve' in b}
     assert abs(cv['maxilla']['turn_deg'][int(g)] - pose_head.maxilla_turn(L, int(g))) < 1e-5 and 'slide_SL' in cv['premax']
     W0, _ = rig.weights(dict(C, rig_fault='no_upper_jaw'), V, rec); assert 'maxilla' not in W0
+
+
+def test_cover_fan_is_the_stress_flare(tmp_path):
+    """with a gill V the covers flare as a fan closed at the throat (pose.flare blends the lower cover toward a turn about hinge -> apex).
+    The export had one bone a side and shipped the vertical turn alone, 2.5 % SL off the tested flare at the real angle; now the
+    covers have fan bones and the skin is the stress test's flare exactly, with no new crossings to 1.3 x the real angle."""
+    from creature_maker import pose, pose_head, rig
+    C, V, rec, form, B = _cage(json.load(open(TREV)), tmp_path, 'trev_fan'); C = dict(C, bones=rec['bones'], head_end=rig.head_end(rec))
+    F = pose_head.cover_fan(C, V, rec); assert F is not None
+    wc = pose.cover_weights(C, V, rec); assert np.allclose(F[1]['up'] + F[1]['fan'] + F[-1]['up'] + F[-1]['fan'], np.where(V[:, 2] != 0, wc, 0))
+    bl = rig.bones(C, V, rec); W, _ = rig.weights(C, V, rec); assert {'opercleL_fan', 'opercleR_fan'} <= set(W)
+    for d in (10, pose.FLARE_REAL, 1.3 * pose.FLARE_REAL):
+        assert np.abs(rig.skin(V, W, bl, rig.flare_moves(bl, d)) - rig.stress_pose(C, V, rec, 'flare', d)).max() < 1e-9
+    plain = rig.skin(V, W, bl, {'opercleL': pose.FLARE_REAL, 'opercleR': pose.FLARE_REAL})        # the old export: covers without fans
+    assert np.abs(plain - rig.stress_pose(C, V, rec, 'flare', pose.FLARE_REAL)).max() > 1e-3
+    S = pose.stress(C, V, rec, gape_steps=[], flare_steps=(10, 20, round(1.3 * pose.FLARE_REAL)))
+    assert all(s['new_crossings'] == 0 and s['flipped'] == 0 for s in S['flare'].values()), S['flare']
 
 def test_lower_jaw_is_built_to_the_record_width():
     """under the mouth the head is the lower jaw: on the mandible's lower edge its half-width is the record's (jaw.mandibleLow z)

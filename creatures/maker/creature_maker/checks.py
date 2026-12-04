@@ -829,8 +829,8 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     return R
 
 
-BONES_MAX = 27         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + maxilla + premaxilla + 2 covers + 2 x 2 paired-fin bones + 3 caudal.
-                       # Was 24 before the throat bar, 25 before the upper jaw (EXP-HEAD-1): the bones a fish opens its mouth with. Godot
+BONES_MAX = 29         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + maxilla + premaxilla + 2 covers + 2 cover fans + 2 x 2 paired-fin
+                       # bones + 3 caudal. Was 24 before the throat bar, 25 before the upper jaw, 27 before the covers' fans (EXP-HEAD-1). Godot
                        # skins any bone count; the draw cost is per vertex (4 weights)
 P6_BACK_MAX = 1e-4      # DEFAULT: share of skin texels that may face into the skin (single rays at the tail pole); a face baked
                         # from the wrong side is hundreds of texels

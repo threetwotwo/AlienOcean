@@ -215,3 +215,46 @@ def protrusion_check(C, V, rec, deg=None):
     share = got / want if want > 1e-12 else 0.0
     return dict(UJ1_lip_slide_pctSL=round(got * 100, 3), UJ1_slide_pctSL=round(want * 100, 3), UJ1_share=round(share, 3),
                 UJ1_maxilla_turn_deg=round(maxilla_turn(link_of(C, rec, V) or L, g), 2), UJ1_pass=bool(want > 1e-12 and share >= UJ1_MIN))
+
+
+# ---- the gill covers' fan (EXP-HEAD-1, export parity)
+# pose.flare swings each cover outward about the vertical through its hinge and, with a gill V, blends its lower part (share k, by
+# the depth below the hinge) toward a turn about the line from the hinge down to the V's apex, so cover and membrane open as one fan
+# closed at the throat. The export had one bone a side (the vertical turn alone): its flare missed the stress test's by 2.5 % SL at
+# the real angle. Here the same split as two bones a side, up (vertical) and fan (hinge -> apex), so linear blend skinning is the
+# pose. pose.flare also clamps a vertex from swinging in across the throat; that is not a skin and is dropped here: on both trevally
+# cages the clamp never changed a crossing or a flip from 10 to 60 deg.
+
+def _hinge_z(C, V):
+    hx, hy = C['openings']['opercle_hinge']
+    near = np.argsort(np.hypot(V[:, 0] - hx, V[:, 1] - hy) + 10 * (V[:, 2] < 0))[:3]
+    return float(np.abs(V[near, 2]).mean())
+
+
+def cover_fan(C, V, rec, wc=None):
+    """the covers' two bones a side for a cage with a gill V: {sg: dict(H, up, fan, u)} for sg = +1 (left, +z) and -1, or None (no
+    gill V: the vertical turn alone, as before). up + fan = pose.cover_weights on that side."""
+    from .pose import cover_weights, flare_apex, smooth
+    apex = flare_apex(C)
+    if apex is None: return None
+    if wc is None: wc = cover_weights(C, V, rec)
+    hx, hy = C['openings']['opercle_hinge']; zh = _hinge_z(C, V); out = {}
+    for sg in (1, -1):
+        m = V[:, 2] * sg > 0; H = np.array([hx, hy, sg * zh]); u = H - np.array([apex[0], apex[1], sg * abs(apex[2])])
+        k = smooth(-(V[:, 1] - H[1]) / (0.5 * u[1] + 1e-9))
+        out[sg] = dict(H=H, up=np.where(m, wc * (1 - k), 0.0), fan=np.where(m, wc * k, 0.0), u=u / np.linalg.norm(u), len=float(np.linalg.norm(u)))
+    return out
+
+
+def _rodrigues(P, H, u, th):
+    d = P - H; c, s = math.cos(th), math.sin(th)
+    return H + d * c + np.cross(u, d) * s + np.outer(d @ u, u) * (1 - c)
+
+
+def flare_fan(P, F, deg):
+    """the covers flared by deg (pose.flare's turns, as skin): P the points to move (the rest cage, or a posed one in the combo)."""
+    a = math.radians(deg); Q = P.copy()
+    for sg, f in F.items():
+        th = -a * sg                                       # pose.flare: the +z cover turns by -deg about +y (and about u)
+        Q = Q + f['up'][:, None] * (_rodrigues(P, f['H'], np.array([0.0, 1.0, 0.0]), th) - P) + f['fan'][:, None] * (_rodrigues(P, f['H'], f['u'], th) - P)
+    return Q

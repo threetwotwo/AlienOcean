@@ -30,7 +30,7 @@ pose the stress test passed, to float precision (export check EX1/EX2).
 import math
 import numpy as np
 from .pose import jaw_weights, cover_weights, gape, flare, gape_pose, hyoid_rig, hyoid_frame, hyoid_share
-from .pose_head import link_of, moves, upper_jaw_rig
+from .pose_head import link_of, moves, upper_jaw_rig, cover_fan, flare_fan
 
 
 HEAD_FRONT = 0.02    # DEFAULT (SL): the head bone starts this far behind the snout tip (the chain's first station since v0.2)
@@ -166,14 +166,23 @@ def bones(C, V, rec):
         # flare(): the +z cover turns about +y by -deg, the -z cover by +deg (pose.flare), so each cover's opening axis is -sg * y
         out.append(dict(name=nm, head=[hx, hy, sg * zh], tail=[xr, hy, sg * zh], parent=f'spine_{spine_index(C, hx):02d}', connect=False,
                         pivot=[hx, hy, sg * zh], axis=[0, -sg, 0], pose='flare'))
+    F = cover_fan(C, V, rec)
+    for nm, sg in (('opercleL_fan', 1), ('opercleR_fan', -1)):
+        if F is None: break
+        # the cover's lower part (pose_head.cover_fan): the same angle as its cover, about the line from the hinge down to the gill V's
+        # apex (pose_head.flare_fan turns by -sg x deg about u, so the bone's axis is -sg u)
+        H = F[sg]['H']; u = F[sg]['u']
+        out.append(dict(name=nm, head=H.tolist(), tail=(H - 0.5 * F[sg]['len'] * u).tolist(), parent=f'spine_{spine_index(C, hx):02d}',
+                        connect=False, pivot=H.tolist(), axis=(-sg * u).tolist(), pose='flare', follows=nm[:-4]))
     return out
 
 
 def weights(C, V, rec, jaw_w=None):
     """skin weights of the body cage: {bone name: array over V}. Rows sum to 1."""
-    wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w; wc = cover_weights(C, V, rec)
-    wL = np.where(V[:, 2] > 0, wc, 0.0); wR = np.where(V[:, 2] <= 0, wc, 0.0)
-    head = wj + wL + wR; over = head > 1
+    wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w; wc = cover_weights(C, V, rec); F = cover_fan(C, V, rec, wc)
+    if F is None: wL = np.where(V[:, 2] > 0, wc, 0.0); wR = np.where(V[:, 2] <= 0, wc, 0.0)
+    else: wL, wR = F[1]['up'] + F[1]['fan'], F[-1]['up'] + F[-1]['fan']        # split into up and fan below
+    head = wj + wL + wR; over = head > 1; sc = np.where(over, 1 / np.maximum(head, 1e-12), 1.0)
     if over.any():                                   # jaw and cover never share a vertex on the board so far; if they do, scale them down
         wj = np.where(over, wj / head, wj); wL = np.where(over, wL / head, wL); wR = np.where(over, wR / head, wR); head = np.minimum(head, 1)
     rest = 1 - head; NB, _ = spine_stations(C)
@@ -182,6 +191,8 @@ def weights(C, V, rec, jaw_w=None):
     for k in range(len(V)):
         W[f'spine_{i0[k]:02d}'][k] += rest[k] * a0[k]; W[f'spine_{i1[k]:02d}'][k] += rest[k] * a1[k]
     W['jaw'] = wj; W['opercleL'] = wL; W['opercleR'] = wR
+    if F is not None:
+        for nm, sg in (('L', 1), ('R', -1)): W['opercle' + nm] = F[sg]['up'] * sc; W['opercle' + nm + '_fan'] = F[sg]['fan'] * sc
     if rec.get('hyoid'):          # the throat bar takes what jaw and covers leave (pose.hyoid_weights), out of the spine's share
         wh = hyoid_rig(C, V, rec, wj, wL + wR)[0]; W['hyoid'] = wh; frac = np.where(rest > 1e-12, 1 - wh / np.maximum(rest, 1e-12), 0.0)
         for i in range(NB): W[f'spine_{i:02d}'] *= frac
@@ -242,4 +253,11 @@ def stress_pose(C, V, rec, name, deg):
     """the stress test's own pose, for comparison."""
     O = C['openings']
     if name == 'gape': return gape_pose(C, V, rec, deg)
+    F = cover_fan(C, V, rec)
+    if F is not None: return flare_fan(V, F, deg)
     return flare(V, cover_weights(C, V, rec), O['opercle_hinge'], deg, hinge_z(C, V))
+
+
+def flare_moves(bl, deg):
+    """{bone: degrees} for rig.skin at a flare of deg: both covers and, with a gill V, their fans (the same angle)."""
+    return {b['name']: deg for b in bl if b['name'].startswith('opercle')}

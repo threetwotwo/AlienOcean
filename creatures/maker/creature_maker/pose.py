@@ -347,14 +347,15 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     hx, hy = C['openings']['opercle_hinge']; near = np.argsort(np.hypot(V[:, 0] - hx, V[:, 1] - hy) + 10 * (V[:, 2] < 0))[:3]
     zh = float(np.abs(V[near, 2]).mean())                          # skin z at the hinge
     hyo = hyoid_rig(C, V, rec, wj, wc) if hyoid else None          # hyoid=False: the jaw alone (planted GP2 fault)
-    from .pose_head import upper_jaw_rig
+    from .pose_head import upper_jaw_rig, cover_fan, flare_fan
     uj = upper_jaw_rig(C, V, rec, wj)                              # the upper jaw's linkage (EXP-HEAD-1)
+    fan = cover_fan(C, V, rec, wc)                                 # the covers' fan as the export skins it (EXP-HEAD-1)
     for deg in gape_steps:
         P = gape(V, wj, C['openings']['jaw_joint'], deg, hyo, uj)
         out['gape'][deg] = dict(new_crossings=new_pairs(P), flipped=int((((normals(P) * N0).sum(1) < 0) & free).sum()),
                                 eye_rim_drift_pctSL=round(float(np.abs(P[rims] - V[rims]).max()) * 100, 3) if rims else 0.0)
     for deg in flare_steps:
-        P = flare(V, wc, C['openings']['opercle_hinge'], deg, zh, flare_apex(C))
+        P = flare_fan(V, fan, deg) if fan else flare(V, wc, C['openings']['opercle_hinge'], deg, zh, flare_apex(C))
         out['flare'][deg] = dict(new_crossings=new_pairs(P), flipped=int((((normals(P) * N0).sum(1) < 0) & free).sum()))
     # the mouth must really open: the lower lip's tip goes with the jaw and the upper lip's tip stays. A jaw weight that
     # smears the gape over the whole snout passes every crossing test and opens nothing (trevally after the rictus fix:
@@ -454,17 +455,17 @@ def posers(C, V, rec, jaw_w=None):
     O = C['openings']; hx, hy = O['opercle_hinge']
     near = np.argsort(np.hypot(V[:, 0] - hx, V[:, 1] - hy) + 10 * (V[:, 2] < 0))[:3]; zh = float(np.abs(V[near, 2]).mean())
     x0, xend, _, _, yc = body_frame(C, rec); TG = targets(C, rec); hyo = hyoid_rig(C, V, rec, wj, wc)
-    from .pose_head import upper_jaw_rig
-    uj = upper_jaw_rig(C, V, rec, wj)
+    from .pose_head import upper_jaw_rig, cover_fan, flare_fan
+    uj = upper_jaw_rig(C, V, rec, wj); fan = cover_fan(C, V, rec, wc)
     def pose(name, a):
         r = np.radians(a)
         if name == 'gape': return gape(V, wj, O['jaw_joint'], a, hyo, uj)
-        if name == 'flare': return flare(V, wc, O['opercle_hinge'], a, zh, flare_apex(C))
+        if name == 'flare': return flare_fan(V, fan, a) if fan else flare(V, wc, O['opercle_hinge'], a, zh, flare_apex(C))
         if name == 'bend': return body_pose(V, x0, xend, lambda u: r * u, 'z')
         if name == 'wave': return body_pose(V, x0, xend, lambda u: r * np.sin(2 * np.pi * u), 'z')
         if name == 'arch': return body_pose(V, x0, xend, lambda u: r * u, 'y', yc)
         f = a / 100.0                                                # combo: every pose at once, a fraction of its target
-        P = gape(V, wj, O['jaw_joint'], f * (TG['gape'] or 0), hyo, uj); P = flare(P, wc, O['opercle_hinge'], f * (TG['flare'] or 0), zh, flare_apex(C))
+        P = gape(V, wj, O['jaw_joint'], f * (TG['gape'] or 0), hyo, uj); P = flare_fan(P, fan, f * (TG['flare'] or 0)) if fan else flare(P, wc, O['opercle_hinge'], f * (TG['flare'] or 0), zh, flare_apex(C))
         rw = np.radians(f * (TG['wave'] or 0))
         return body_pose(P, x0, xend, lambda u: rw * np.sin(2 * np.pi * u), 'z')
     return pose, TG
