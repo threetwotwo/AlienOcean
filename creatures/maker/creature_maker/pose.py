@@ -160,12 +160,16 @@ def _turn(P, pivot, deg):
     return R
 
 
-def gape(V, w, joint, deg, hy=None):
+def gape(V, w, joint, deg, hy=None, uj=None):
     """the mouth opened by deg: the jaw turns about its joint; with hy = (weights, pivot, share) the throat (hyoid) bar turns
-    with it about its own rear end by share x deg (linear blend skinning of both bones, as the export rig does it)."""
+    with it about its own rear end by share x deg (linear blend skinning of both bones, as the export rig does it); with
+    uj = pose_head.upper_jaw_rig(...) the maxilla turns and the premaxilla slides forward and down (EXP-HEAD-1)."""
     P = V + w[:, None] * (_turn(V, joint, deg) - V)
     if hy is not None:
         wh, pv, k = hy; P = P + wh[:, None] * (_turn(V, pv, k * deg) - V)
+    if uj is not None:
+        from .pose_head import apply as _uj_apply
+        P = P + _uj_apply(V, uj, deg)
     return P
 
 
@@ -234,7 +238,8 @@ def hyoid_rig(C, V, rec, jaw_w=None, cover_w=None):
 def gape_pose(C, V, rec, deg, jaw_w=None):
     """the full open-mouth pose (jaw + throat bar), as the stress tests, the sheets and the export use it."""
     wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w
-    return gape(V, wj, C['openings']['jaw_joint'], deg, hyoid_rig(C, V, rec, wj))
+    from .pose_head import upper_jaw_rig
+    return gape(V, wj, C['openings']['jaw_joint'], deg, hyoid_rig(C, V, rec, wj), upper_jaw_rig(C, V, rec, wj))
 
 
 def flare(V, w, hinge, deg, zh, apex=None):
@@ -342,8 +347,10 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     hx, hy = C['openings']['opercle_hinge']; near = np.argsort(np.hypot(V[:, 0] - hx, V[:, 1] - hy) + 10 * (V[:, 2] < 0))[:3]
     zh = float(np.abs(V[near, 2]).mean())                          # skin z at the hinge
     hyo = hyoid_rig(C, V, rec, wj, wc) if hyoid else None          # hyoid=False: the jaw alone (planted GP2 fault)
+    from .pose_head import upper_jaw_rig
+    uj = upper_jaw_rig(C, V, rec, wj)                              # the upper jaw's linkage (EXP-HEAD-1)
     for deg in gape_steps:
-        P = gape(V, wj, C['openings']['jaw_joint'], deg, hyo)
+        P = gape(V, wj, C['openings']['jaw_joint'], deg, hyo, uj)
         out['gape'][deg] = dict(new_crossings=new_pairs(P), flipped=int((((normals(P) * N0).sum(1) < 0) & free).sum()),
                                 eye_rim_drift_pctSL=round(float(np.abs(P[rims] - V[rims]).max()) * 100, 3) if rims else 0.0)
     for deg in flare_steps:
@@ -356,7 +363,7 @@ def stress(C, V, rec, gape_steps=None, flare_steps=(0, 10, 20), jaw_w=None, hyoi
     # the throat hangs from the jaw and the bar: at the real gape no skin vertex rides up (a jaw weighted round under the joint
     # lifted the throat 0.40 % SL over its rest, a notch behind a ballooned chin, export r7-r10)
     sk = np.array(sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth', 'eye', 'cap') for v in f)))
-    Pg = gape(V, wj, C['openings']['jaw_joint'], rec.get('gape_deg', 30.0), hyo); rise = float((Pg[sk, 1] - V[sk, 1]).max())
+    Pg = gape(V, wj, C['openings']['jaw_joint'], rec.get('gape_deg', 30.0), hyo, uj); rise = float((Pg[sk, 1] - V[sk, 1]).max())
     out['throat_rise_pctSL'] = round(rise * 100, 3); out['GP2_pass'] = rise <= RISE_MAX
     # ... and the open throat's outline, seen from the side, has no hump or notch the rest outline lacks there (GP3)
     xr = (hyoid_frame(rec)[0] if rec.get('hyoid') else C['openings']['jaw_joint'])[0]
@@ -447,15 +454,17 @@ def posers(C, V, rec, jaw_w=None):
     O = C['openings']; hx, hy = O['opercle_hinge']
     near = np.argsort(np.hypot(V[:, 0] - hx, V[:, 1] - hy) + 10 * (V[:, 2] < 0))[:3]; zh = float(np.abs(V[near, 2]).mean())
     x0, xend, _, _, yc = body_frame(C, rec); TG = targets(C, rec); hyo = hyoid_rig(C, V, rec, wj, wc)
+    from .pose_head import upper_jaw_rig
+    uj = upper_jaw_rig(C, V, rec, wj)
     def pose(name, a):
         r = np.radians(a)
-        if name == 'gape': return gape(V, wj, O['jaw_joint'], a, hyo)
+        if name == 'gape': return gape(V, wj, O['jaw_joint'], a, hyo, uj)
         if name == 'flare': return flare(V, wc, O['opercle_hinge'], a, zh, flare_apex(C))
         if name == 'bend': return body_pose(V, x0, xend, lambda u: r * u, 'z')
         if name == 'wave': return body_pose(V, x0, xend, lambda u: r * np.sin(2 * np.pi * u), 'z')
         if name == 'arch': return body_pose(V, x0, xend, lambda u: r * u, 'y', yc)
         f = a / 100.0                                                # combo: every pose at once, a fraction of its target
-        P = gape(V, wj, O['jaw_joint'], f * (TG['gape'] or 0), hyo); P = flare(P, wc, O['opercle_hinge'], f * (TG['flare'] or 0), zh, flare_apex(C))
+        P = gape(V, wj, O['jaw_joint'], f * (TG['gape'] or 0), hyo, uj); P = flare(P, wc, O['opercle_hinge'], f * (TG['flare'] or 0), zh, flare_apex(C))
         rw = np.radians(f * (TG['wave'] or 0))
         return body_pose(P, x0, xend, lambda u: rw * np.sin(2 * np.pi * u), 'z')
     return pose, TG

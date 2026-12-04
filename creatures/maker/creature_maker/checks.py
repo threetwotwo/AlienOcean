@@ -812,12 +812,15 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     leave the eye rims in place, and the lip tips part by the gape (GP1_opening_share); GP2 at the real gape (jaw + throat bar) no skin
     vertex rides up (the open-mouth balloon: a notch behind the dropped chin); GP3 the open throat's underside outline has no hump or notch
     the rest outline lacks (pose.NOTCH_MAX); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
-    clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py)."""
+    clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py);
+    UJ1 the upper jaw's linkage (pose_head.py) brings the upper lip forward and down with the premaxilla at the real gape."""
     from .pose import stress, range_sweep
     S = stress(C, V, rec, jaw_w=jaw_w)
     R = {'GP0_rest_crossings': S['rest_crossings'], 'GP0_pass': S['GP0_pass'], 'GP1_gape': S['gape'], 'GP1_opening_share': S['opening_share'], 'GP1_pass': S['GP1_pass'],
          'GF1_flare': S['flare'], 'GF1_pass': S['GF1_pass'], 'GP2_throat_rise_pctSL': S['throat_rise_pctSL'], 'GP2_pass': S['GP2_pass'],
          'GP3_notch_pctSL': S['GP3_notch_pctSL'], 'GP3_at_x': S['GP3_at_x'], 'GP3_pass': S['GP3_pass']}
+    from .pose_head import protrusion_check
+    R.update(protrusion_check(C, V, rec))                           # UJ1: the upper jaw's linkage delivers the protrusion (EXP-HEAD-1)
     if sweep:
         R['SR1_range'] = range_sweep(C, V, rec, jaw_w=jaw_w)
         R['SR1_safe'] = {k: v.get('safe') for k, v in R['SR1_range'].items()}
@@ -826,8 +829,9 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     return R
 
 
-BONES_MAX = 25         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + 2 covers + 2 x 2 paired-fin bones + 3 caudal. Was 24 before the
-                       # throat bar: one bone a fish opens its mouth with. Godot skins any bone count; the draw cost is per vertex (4 weights)
+BONES_MAX = 27         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + maxilla + premaxilla + 2 covers + 2 x 2 paired-fin bones + 3 caudal.
+                       # Was 24 before the throat bar, 25 before the upper jaw (EXP-HEAD-1): the bones a fish opens its mouth with. Godot
+                       # skins any bone count; the draw cost is per vertex (4 weights)
 P6_BACK_MAX = 1e-4      # DEFAULT: share of skin texels that may face into the skin (single rays at the tail pole); a face baked
                         # from the wrong side is hundreds of texels
 P6_Z_P1_MIN = 0.8       # DEFAULT: 1st percentile of the tangent normal's z. Below it more than 1 % of the skin is tilted over 37 deg
@@ -1118,6 +1122,9 @@ def planted(C0, V0, VN0, form, rec):
     from .pose import stress as _stress
     PL['GP2 (no throat bar, the jaw faded round under its joint)'] = not _stress(C0, V0, rec, gape_steps=[], flare_steps=(), jaw_w=jaw_weights(C0, V0, rec, fade_end=170.0), hyoid=False)['GP2_pass']
     PL['GP3 (no throat bar: the chin drops, the floor behind it stays, a hump and a notch between)'] = not _stress(C0, V0, rec, gape_steps=[], flare_steps=(), hyoid=False)['GP3_pass'] if rec.get('hyoid') else True
+    from .pose_head import protrusion_check
+    PL['UJ1 (no upper jaw: the scissor mouth, the upper lip stays on the skull)'] = not protrusion_check(dict(C0, rig_fault='no_upper_jaw'), V0, rec)['UJ1_pass'] \
+        if (rec.get('head_raw') or {}).get('jaw', {}).get('maxilla') else True
     PL['GP1 (jaw weight that opens the mouth by 60 % of the gape)'] = not pose_checks(C0, V0, rec, jaw_w=ws, sweep=False)['GP1_pass']
     from .pose import range_sweep, gape_target
     PL['SR1 (upper lip loop bound to the jaw)'] = range_sweep(C0, V0, rec, jaw_w=w, only=['gape'])['gape']['safe'] < gape_target(rec)

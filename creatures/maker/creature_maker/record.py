@@ -173,6 +173,10 @@ def adapt(path, style=None):
     if not lo: DEFAULTS.append(dict(input='jaw.mandibleLow', source='DEFAULT', value='half the dentary width, meeting at the chin'))
     if not io: DEFAULTS.append(dict(input='skeleton.gills.interopercle (apex of the gill V)', source='DEFAULT', value='jaw joint x'))
     if dn: P('lower-jaw V (rami)', 'record.jaw.dentary + jaw.mandibleLow')
+    # the upper jaw's linkage (pose_head.py, EXP-HEAD-1): the record's own lines in record units, read there
+    out['head_raw'] = dict(outline=dict(end=SL, top=O['top'], bot=O['bot']), mouth=dict(seam=get(R, 'mouth.seam')), jaw=J, lips=R.get('lips') or {})
+    if J.get('maxilla') and J.get('maxKnob'): P('upper jaw linkage (maxilla, premaxilla)', 'record.jaw.maxilla, maxKnob, premax, premaxAsc, linkage')
+    else: DEFAULTS.append(dict(input='jaw.maxilla, jaw.maxKnob', source='DEFAULT', value='no upper jaw linkage: the upper lip stays with the skull'))
     out['gill_u'] = float(get(R, 'gill.u')) * f
     # jaw joint (quadrate-articular) and opercle hinge: the pivots for the gape and gill-flare poses
     xr, yr = seam[-1]; ml_ = seam[-1, 0] - seam[0, 0]

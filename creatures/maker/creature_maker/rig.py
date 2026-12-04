@@ -13,6 +13,11 @@ Bones
   hyoid                  throat bar (floor of the mouth): pivot = the bar's rear end (record skeleton.gills.hyoid, the interhyal),
                          head there, tail at the hypohyal; turns about +z by share x the jaw's angle in the gape (pose.hyoid_share:
                          its front stays tied between the jaw's rami), so the throat drops with the chin instead of riding up
+  maxilla / premax       the upper jaw (EXP-HEAD-1, pose_head.py): both pivot at the maxilla's head (record jaw.maxKnob) and turn about
+                         -z by pose_head.maxilla_turn(gape) (the maxilla's back end comes down over the mouth's corner); premax also
+                         slides by pose_head.premax_slide(gape) (forward and down: the protrusible upper lip). Both follow the jaw:
+                         their turn and slide are functions of the jaw's angle, tabled per degree in the bone's 'curve' (export extras
+                         head_bones), parent = spine bone at the pivot (not premax -> maxilla: each bone's pose is its own turn about K)
   opercleL / opercleR    gill covers: pivot = openings.opercle_hinge on each side's skin, turn about the vertical axis (flare swings the
                          cover outward), parent = spine bone at the hinge. Named as the swim engine (motion/swim.js) names them, so its
                          breathing drives them with no mapping.
@@ -25,6 +30,7 @@ pose the stress test passed, to float precision (export check EX1/EX2).
 import math
 import numpy as np
 from .pose import jaw_weights, cover_weights, gape, flare, gape_pose, hyoid_rig, hyoid_frame, hyoid_share
+from .pose_head import link_of, moves, upper_jaw_rig
 
 
 HEAD_FRONT = 0.02    # DEFAULT (SL): the head bone starts this far behind the snout tip (the chain's first station since v0.2)
@@ -146,6 +152,14 @@ def bones(C, V, rec):
         pv, fr = hyoid_frame(rec)
         out.append(dict(name='hyoid', head=[float(pv[0]), float(pv[1]), 0], tail=[float(fr[0]), float(fr[1]), 0], parent=f'spine_{spine_index(C, pv[0]):02d}',
                         connect=False, pivot=[float(pv[0]), float(pv[1]), 0], axis=[0, 0, 1], pose='gape', share=float(hyoid_share(C, rec))))
+    L = link_of(C, rec, V)
+    if L is not None:
+        K = [float(L['K'][0]), float(L['K'][1]), 0.0]; par = f'spine_{spine_index(C, K[0]):02d}'
+        for nm, line in (('maxilla', L['ML']), ('premax', L['PL'])):
+            if line is None: continue
+            h = K if nm == 'maxilla' else [float(line[0, 0]), float(line[0, 1]), 0.0]
+            out.append(dict(name=nm, head=h, tail=[float(line[-1, 0]), float(line[-1, 1]), 0.0], parent=par, connect=False, pivot=K,
+                            axis=[0, 0, -1], pose='gape', follows='jaw', curve=link_curve(L, nm == 'premax')))
     hx, hy = C['openings']['opercle_hinge']; zh = hinge_z(C, V)
     rear = np.array(rec['cover']['rear']); xr = float(rear[:, 0].max())
     for nm, sg in (('opercleL', 1), ('opercleR', -1)):
@@ -171,6 +185,15 @@ def weights(C, V, rec, jaw_w=None):
     if rec.get('hyoid'):          # the throat bar takes what jaw and covers leave (pose.hyoid_weights), out of the spine's share
         wh = hyoid_rig(C, V, rec, wj, wL + wR)[0]; W['hyoid'] = wh; frac = np.where(rest > 1e-12, 1 - wh / np.maximum(rest, 1e-12), 0.0)
         for i in range(NB): W[f'spine_{i:02d}'] *= frac
+    uj = upper_jaw_rig(C, V, rec, wj); over_uj = 0
+    if uj is not None:            # the upper jaw takes its shares (pose_head.upper_jaw_rig, as the gape pose uses them) out of the spine's
+        wm, wp, L = uj; take = wm + wp
+        sp = sum(W[f'spine_{i:02d}'] for i in range(NB)); over_uj = int((take > sp + 1e-9).sum())
+        if over_uj: raise ValueError(f'upper jaw shares exceed what jaw, throat bar and covers leave on {over_uj} vertices')
+        frac = np.where(sp > 1e-12, 1 - take / np.maximum(sp, 1e-12), 0.0)
+        for i in range(NB): W[f'spine_{i:02d}'] *= frac
+        W['maxilla'] = wm
+        if L['PL'] is not None: W['premax'] = wp
     return W, dict(jaw_cover_overlap=int(over.sum()))
 
 
@@ -180,12 +203,39 @@ def rot(axis, deg):
 
 
 def skin(V, W, bl, deg):
-    """linear blend skinning of the head bones only (spine at rest): {bone name: degrees} -> posed V. The export check compares this
-    with pose.gape / pose.flare; Blender's evaluated mesh is compared with this."""
+    """linear blend skinning of the head bones only (spine at rest): {bone name: degrees, or (degrees, move (x, y, z))} -> posed V.
+    A move is a translation after the turn (the premaxilla's slide). The export check compares this with pose.gape / pose.flare;
+    Blender's evaluated mesh is compared with this."""
     P = V.copy(); B = {b['name']: b for b in bl}
     for n, d in deg.items():
-        b = B[n]; p = np.array(b['pivot']); R = rot(b['axis'], d); P += W[n][:, None] * ((V - p) @ R.T + p - V)
+        mv = 0.0
+        if isinstance(d, tuple): d, mv = d[0], np.asarray(d[1], float)
+        b = B[n]; p = np.array(b['pivot']); R = rot(b['axis'], d); P += W[n][:, None] * ((V - p) @ R.T + p + mv - V)
     return P
+
+
+LINK_TABLE = 60      # DEFAULT (deg): the upper jaw's curve is tabled per degree of gape up to this (pose.GAPE_MAX is below it)
+
+
+def link_curve(L, slide):
+    """the upper jaw bone's turn (and the premaxilla's slide) per degree of the jaw's angle, 0 .. LINK_TABLE: export extras."""
+    g = list(range(LINK_TABLE + 1)); mv = [moves(L, d) for d in g]
+    c = dict(gape_deg=g, turn_deg=[round(float(t), 6) for t, _ in mv])
+    if slide: c['slide_SL'] = [[round(float(s[0]), 7), round(float(s[1]), 7)] for _, s in mv]
+    return c
+
+
+def gape_moves(C, V, rec, bl, g):
+    """{bone: degrees or (degrees, move)} for rig.skin at a jaw angle of g: the jaw, the throat bar (share x g), and the upper jaw's
+    maxilla turn and premaxilla turn + slide (pose_head.moves, exact, not the table)."""
+    names = {b['name']: b for b in bl}; out = {'jaw': g}
+    if 'hyoid' in names: out['hyoid'] = names['hyoid']['share'] * g
+    L = link_of(C, rec, V) if ('maxilla' in names or 'premax' in names) else None
+    if L is not None:
+        t, s = moves(L, g)
+        if 'maxilla' in names: out['maxilla'] = t
+        if 'premax' in names: out['premax'] = (t, s)
+    return out
 
 
 def stress_pose(C, V, rec, name, deg):

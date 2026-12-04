@@ -872,8 +872,35 @@ def test_throat_bar_drops_the_floor_with_the_jaw(tmp_path):
     assert 'hyoid' in W and W['hyoid'].max() > 0.5
     tot = sum(W.values()); used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
     assert np.abs(tot[used] - 1).max() < 1e-6
-    P = rig.skin(V, W, bl, {'jaw': g, 'hyoid': k * g})
+    assert rig.gape_moves(C, V, rec, bl, g)['hyoid'] == k * g
+    P = rig.skin(V, W, bl, rig.gape_moves(C, V, rec, bl, g))            # jaw, throat bar and (this record has a maxilla) the upper jaw
     assert np.abs(P - rig.stress_pose(C, V, rec, 'gape', g)).max() < 1e-9
+
+
+def test_upper_jaw_protrudes_with_the_gape(tmp_path):
+    """EXP-HEAD-1: a bony fish's mouth is not a scissor. As the jaw drops the maxilla turns about its head (record jaw.maxKnob) and the
+    premaxilla slides forward and down (record jaw.linkage), carrying the upper lip: UJ1 at the real gape. The rig's maxilla and premax
+    bones skin the cage into exactly that pose, their tables are the exact moves, the bone budget holds, the gape steps add no
+    crossings, and the old scissor mouth (planted: no upper jaw) is caught."""
+    from creature_maker import pose, pose_head, rig
+    from creature_maker.checks import BONES_MAX
+    C, V, rec, form, B = _cage(json.load(open(TREV)), tmp_path, 'trev_uj'); C = dict(C, bones=rec['bones'], head_end=rig.head_end(rec))
+    L = pose_head.link_of(C, rec, V); assert L is not None and L['PL'] is not None and 0 < L['tie_w'] <= 1
+    g = rec['gape_deg']; t, s = pose_head.moves(L, g)
+    assert 0 < t < g and s[0] < 0 and s[1] < 0                       # the maxilla turns less than the jaw; the premaxilla goes forward, down
+    R = pose_head.protrusion_check(C, V, rec); assert R['UJ1_pass'], R
+    assert not pose_head.protrusion_check(dict(C, rig_fault='no_upper_jaw'), V, rec)['UJ1_pass']
+    S = pose.stress(C, V, rec, gape_steps=[10, g], flare_steps=())
+    assert all(S['gape'][d]['new_crossings'] == 0 and S['gape'][d]['flipped'] == 0 for d in (10, g)), S['gape']
+    bl = rig.bones(C, V, rec); W, _ = rig.weights(C, V, rec); names = [b['name'] for b in bl]
+    assert {'maxilla', 'premax'} <= set(names) and len(bl) + 2 * rig.FIN_CHAIN + 3 <= BONES_MAX      # + paired chains + caudal (this cage has no fins)
+    used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
+    assert np.abs(sum(W.values())[used] - 1).max() < 1e-6 and min(w.min() for w in W.values()) > -1e-9
+    for d in (10, g, 1.3 * g):
+        assert np.abs(rig.skin(V, W, bl, rig.gape_moves(C, V, rec, bl, d)) - rig.stress_pose(C, V, rec, 'gape', d)).max() < 1e-9
+    cv = {b['name']: b['curve'] for b in bl if 'curve' in b}
+    assert abs(cv['maxilla']['turn_deg'][int(g)] - pose_head.maxilla_turn(L, int(g))) < 1e-5 and 'slide_SL' in cv['premax']
+    W0, _ = rig.weights(dict(C, rig_fault='no_upper_jaw'), V, rec); assert 'maxilla' not in W0
 
 def test_lower_jaw_is_built_to_the_record_width():
     """under the mouth the head is the lower jaw: on the mandible's lower edge its half-width is the record's (jaw.mandibleLow z)

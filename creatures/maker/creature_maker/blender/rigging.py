@@ -85,12 +85,16 @@ def engine_frames(rig, clip, chain_map, scale_m=1.0):
 
 
 def hinge_pose(rig, specs, deg):
-    """armature-space pose matrices of head bones turned about their pivots (Blender frame): specs = [(bone, pivot, axis[, share])]."""
+    """armature-space pose matrices of head bones turned about their pivots (Blender frame): specs = [(bone, pivot, axis[, k])].
+    k: the bone's turn per degree (the throat bar follows the jaw), or a function deg -> (turn degrees, move Vector or None) for a
+    bone whose turn is not linear in the jaw's and that also slides after it (the upper jaw: rig.gape_moves)."""
     Ps = {}
     for sp in specs:
-        bone, pv, ax = sp[:3]; k = sp[3] if len(sp) > 3 else 1.0          # k: the bone's turn per degree (the throat bar follows the jaw)
-        R = Matrix.Rotation(math.radians(k * deg), 4, Vector(ax))
-        Ps[bone] = Matrix.Translation(Vector(pv)) @ R @ Matrix.Translation(-Vector(pv)) @ rig.data.bones[bone].matrix_local
+        bone, pv, ax = sp[:3]; k = sp[3] if len(sp) > 3 else 1.0
+        t, mv = k(deg) if callable(k) else (k * deg, None)
+        M = Matrix.Translation(Vector(pv)) @ Matrix.Rotation(math.radians(t), 4, Vector(ax)) @ Matrix.Translation(-Vector(pv))
+        if mv is not None: M = Matrix.Translation(Vector(mv)) @ M
+        Ps[bone] = M @ rig.data.bones[bone].matrix_local
     return Ps
 
 
