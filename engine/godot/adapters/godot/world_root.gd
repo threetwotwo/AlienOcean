@@ -627,14 +627,19 @@ static func _moon_view(d: Vector3, drawn_deg: float) -> Vector4:
 ## The open world's floor for the water beyond the drawn floor (look/sea_bathy.gdshaderinc): the world height record sampled
 ## every step m over its extent into a depth map (m under the still surface). Game start work (257 x 257 samples at 16 m).
 var depth_map: ImageTexture = null
-func set_depth_map(w: WorldHeight, step := 16.0) -> void:
+func set_depth_map(w: WorldHeight, step := 8.0) -> void:
+	## 5 Dec (all-angles look): seen from above, the sea's colour comes from this map, so at 16 m and in a 32-bit float format
+	## the atoll drew in blocks (R32F is not linearly filterable on every GPU: lavapipe samples it nearest). Now 8 m in half
+	## floats (always filterable; 1 m steps only past 1 km deep), 513 x 513 = 0.5 MB.
 	var e := WorldHeight.EXTENT
 	var n := int(roundf(2.0 * e / step)) + 1
-	var img := Image.create_empty(n, n, false, Image.FORMAT_RF)
+	var t0 := Time.get_ticks_msec()
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RH)
 	for j in n:
 		for i in n:
 			img.set_pixel(i, j, Color(w.surface_y - w.y_at(-e + i * step, -e + j * step), 0, 0))
 	depth_map = ImageTexture.create_from_image(img)
+	print_verbose("water depth map %d x %d in %d ms" % [n, n, Time.get_ticks_msec() - t0])
 	RenderingServer.global_shader_parameter_set("water_depth_map", depth_map.get_rid())
 	RenderingServer.global_shader_parameter_set("water_depth_rect", Vector4(-e, -e, step, n))
 

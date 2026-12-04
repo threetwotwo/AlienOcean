@@ -13,6 +13,7 @@ var si := -1
 var wait := 0
 var settled := 0
 var before := false
+var turn := false                  # "turn": the look turnaround (Gary 5 Dec "looks right from all angles"): 6 above + 10 under
 var above := false                 # "above": in-game drone views over the island, real sea, sky and light (Gary 4 Dec)
 var game_shader := {}
 const MAP := preload("res://tools/stream_map.gdshader")
@@ -24,6 +25,7 @@ func _init() -> void:
 	var h := int(a[2]) if a.size() > 2 else 720
 	before = a.size() > 3 and a[3] == "before"
 	above = a.size() > 3 and a[3] == "above"
+	turn = a.size() > 3 and a[3] == "turn"
 	DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(w, h)
 	g = GameRoot.new()
@@ -54,6 +56,11 @@ func _setup() -> void:
 		_next(); return
 	var wh: WorldHeight = g.world_height
 	if OS.get_environment("AO_NODEPTH") == "1": RenderingServer.global_shader_parameter_set("water_depth_rect", Vector4.ZERO)   # A/B: water without the world depth map
+	if turn:
+		_turn_shots(wh)
+		var only := OS.get_environment("AO_ONLY")         # comma list of shot name prefixes (quick A/B)
+		if only != "": shots = shots.filter(func(sh): return Array(only.split(",")).any(func(o): return sh[0].begins_with(o)))
+		_next(); return
 	if above:
 		var sy := wh.surface_y
 		var lag := Vector3(24, sy - 1.0, 22)
@@ -101,6 +108,53 @@ func _setup() -> void:
 		["9_side_world_tiers", Vector3(1000, s - 1.0, 20), Vector3(2600, 300, 20), Vector3(0, -500, 20), true, false],
 	]
 	_next()
+
+func _turn_shots(wh: WorldHeight) -> void:
+	## fixed cameras, the same every round. The viewer (streaming eye) is put under an above-water camera at the surface, and at
+	## an under-water camera itself.
+	var sy := wh.surface_y
+	var ctr := Vector2(-75, -100)                       # the island frame's centre in Godot x z
+	var names := ["N", "E", "S", "W"]
+	var dirs := [Vector2(0, -1), Vector2(1, 0), Vector2(0, 1), Vector2(-1, 0)]
+	var c3 := Vector3(ctr.x, sy - 10.0, ctr.y)
+	shots = []
+	var top := Vector3(ctr.x, sy + 700.0, ctr.y + 1.0)
+	shots.append(["t01_top_700m", Vector3(ctr.x, sy - 1.0, ctr.y), top, c3, false, true])
+	for k in 4:
+		var d: Vector2 = dirs[k]
+		var cam := Vector3(ctr.x + d.x * 420.0, sy + 180.0, ctr.y + d.y * 420.0)
+		shots.append(["t0%d_above_%s_180m" % [k + 2, names[k]], Vector3(cam.x, sy - 1.0, cam.z), cam, c3, false, true])
+	var low := Vector3(ctr.x + 520.0, sy + 3.0, ctr.y + 300.0)
+	shots.append(["t06_low_skyline_3m", Vector3(low.x, sy - 1.0, low.z), low, Vector3(ctr.x, sy + 2.0, ctr.y), false, true])
+	var n := 7
+	for k in 4:
+		var d: Vector2 = dirs[k]
+		var wall := ctr
+		for r in range(120, 700, 2):
+			var p := ctr + d * r
+			if sy - wh.y_at(p.x, p.y) > 18.0: wall = p; break
+		var cp := wall + d * 10.0
+		var cam := Vector3(cp.x, wh.y_at(cp.x, cp.y) + 4.0, cp.y)
+		var look := Vector3(wall.x - d.x * 14.0, wh.y_at(wall.x - d.x * 14.0, wall.y - d.y * 14.0) + 1.0, wall.y - d.y * 14.0)
+		shots.append(["t%02d_wall_%s" % [n, names[k]], cam, cam, look, false, true]); n += 1
+	for k in [0, 2]:
+		var d: Vector2 = dirs[k]
+		var wall := ctr
+		for r in range(120, 700, 2):
+			var p := ctr + d * r
+			if sy - wh.y_at(p.x, p.y) > 18.0: wall = p; break
+		var cp := wall + d * 24.0
+		var cam := Vector3(cp.x, wh.y_at(cp.x, cp.y) + 2.0, cp.y)
+		shots.append(["t%02d_below_%s" % [n, names[k]], cam, cam, Vector3(wall.x, sy - 1.0, wall.y), false, true]); n += 1
+	var up := Vector3(ctr.x + 60.0, sy - 2.2, ctr.y + 40.0)    # in the lagoon, near the sand, looking up at the surface
+	shots.append(["t%02d_lagoon_up" % n, up, up + Vector3(0, -0.0, 0), up + Vector3(0.3, 6.0, 4.0), false, true]); n += 1
+	var lag := Vector3(ctr.x + 40.0, sy - 1.2, ctr.y + 70.0)  # lagoon eye level, looking along the floor
+	shots.append(["t%02d_lagoon_level" % n, lag, lag, lag + Vector3(30.0, -1.0, 0.0), false, true]); n += 1
+	var e: Vector2 = dirs[1] * 330.0 + ctr                             # mid-water over the fore-reef slope, looking down and out
+	var mw := Vector3(e.x, sy - 25.0, e.y)
+	shots.append(["t%02d_midwater_down_out" % n, mw, mw, mw + Vector3(40.0, -30.0, 0.0), false, true]); n += 1
+	var sw := Vector3(ctr.x - 40.0, sy - 0.5, ctr.y + 30.0)   # just under the surface, looking level across the lagoon
+	shots.append(["t%02d_just_under_level" % n, sw, sw, sw + Vector3(-30.0, -0.5, 30.0), false, true]); n += 1
 
 func _next() -> void:
 	si += 1

@@ -43,9 +43,10 @@ func _tick() -> void:
 				_w2(Vector3(60.0, 0.0, 70.0))
 				var dm: ImageTexture = g.world_root.depth_map
 				var img := dm.get_image() if dm else null
-				var dq := g.world_height.surface_y - g.world_height.y_at(-2048.0 + 130 * 16.0, -2048.0 + 70 * 16.0)
-				log.append("W4 water floor map %s, texel (130, 70) %.2f m deep, record %.2f m" % [dm.get_size() if dm else "none", img.get_pixel(130, 70).r if img else -1.0, dq])
-				if img == null or img.get_width() != 257 or absf(img.get_pixel(130, 70).r - dq) > 0.01: fails.append("W4 water floor map not the record")
+				var st := 4096.0 / (img.get_width() - 1) if img else 16.0
+				var dq := g.world_height.surface_y - g.world_height.y_at(-2048.0 + 260 * st, -2048.0 + 140 * st)
+				log.append("W4 water floor map %s, texel (260, 140) %.2f m deep, record %.2f m" % [dm.get_size() if dm else "none", img.get_pixel(260, 140).r if img else -1.0, dq])
+				if img == null or img.get_width() != 513 or absf(img.get_pixel(260, 140).r - dq) > maxf(0.01, dq / 1024.0): fails.append("W4 water floor map not the record")
 				_go(Vector3(1000.0, 1.0, 20.0))
 			elif ticks > 600: fails.append("W1 no live cell under her after 10 s"); _finish()
 		1, 2:

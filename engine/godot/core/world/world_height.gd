@@ -1,4 +1,4 @@
-## World height 0.1.0 (core/world; open world streaming thread, 4 Dec 2026): the ONE height record of the 4 x 4 km open world.
+## World height 0.1.1 (0.1.1: island-to-flank hand-over inside the island square, no terrace) (core/world; open world streaming thread, 4 Dec 2026): the ONE height record of the 4 x 4 km open world.
 ## The eroded atoll from the World Sketch / erosion work (project files world/erosion/handover/godot: island.json, format
 ## alien-ocean/height-grid/1; island 600 m at 1 m inside its square, the sunken volcano's flank 3.2 km at 8 m round it), and past
 ## the flank's edge (about -420 m) the sea floor keeps falling to the abyss, so the world reaches its full 4.1 x 4.1 km extent.
@@ -9,7 +9,7 @@
 class_name WorldHeight
 extends RefCounted
 
-const EASE_M := 150.0            # within this distance of the island's square the flank is eased onto the island's edge
+const BLEND_M := 80.0            # the island grid hands over to the flank over this band inside its square's edge
 const DIP := 0.4                 # under the drawn lagoon tiles the ground dips this far (as ReefTerrain): tiles stay on top
 const ABYSS_M := -1200.0         # where the fall past the flank's edge levels out (stand-in: no survey of the deep yet)
 const FALL_M := 700.0            # over this distance past the flank's edge (eased, so the flank's last slope carries on)
@@ -64,12 +64,16 @@ static func sample(g: Dictionary, x: float, z: float) -> float:
 func height(x: float, z: float) -> float:
 	## m above sea level at island-frame (x, z): the island inside its square, the flank eased onto it outside, and past the
 	## flank's edge a fall to ABYSS_M (eased out of the flank's edge height, so there is no step at the edge)
-	var cx := clampf(x, _isl_lo.x, _isl_hi.x); var cz := clampf(z, _isl_lo.y, _isl_hi.y)
-	var d := Vector2(x - cx, z - cz).length()
-	if d <= 0.0: return sample(grids[0], x, z)
-	var f := _flank(x, z)
-	var edge := sample(grids[0], cx, cz) - sample(grids[1], cx, cz)
-	return f + edge * (1.0 - smoothstep(0.0, EASE_M, d))
+	## ROOT (all-angles look, 5 Dec): the island's erosion bake ends on its own floor near the edge of its square (it stays at
+	## -48..-79 m over the last ~60 m while the flank, the same seabed measured coarser, carries on down to -83..-105), which
+	## drew a terrace and a square outline round the atoll. The two grids agree to ~1 m from the lagoon out to 80 m inside the
+	## square's edge, so the island is used there and hands over to the flank across that last 80 m (the flank is the seabed
+	## of record outside the island's domain). At the square's edge the height is the flank's, so outside there is no seam.
+	var din := minf(minf(x - _isl_lo.x, _isl_hi.x - x), minf(z - _isl_lo.y, _isl_hi.y - z))
+	if din <= 0.0: return _flank(x, z)
+	var w := smoothstep(0.0, BLEND_M, din)
+	if w >= 1.0: return sample(grids[0], x, z)
+	return lerpf(sample(grids[1], x, z), sample(grids[0], x, z), w)
 
 func _flank(x: float, z: float) -> float:
 	var fx := clampf(x, _fl_lo.x, _fl_hi.x); var fz := clampf(z, _fl_lo.y, _fl_hi.y)
