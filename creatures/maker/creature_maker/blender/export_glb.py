@@ -23,7 +23,7 @@ def image(name, path, non_color=False):
     if non_color: im.colorspace_settings.name = 'Non-Color'
     return im
 
-def pbr(name, base, normal=None, orm=None, alpha=False, two_sided=False):
+def pbr(name, base, normal=None, orm=None, alpha=False, two_sided=False, blend=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
     tb = nt.nodes.new('ShaderNodeTexImage'); tb.image = base; nt.links.new(tb.outputs['Color'], bs.inputs['Base Color'])
     if alpha:
@@ -34,6 +34,10 @@ def pbr(name, base, normal=None, orm=None, alpha=False, two_sided=False):
         m.blend_method = 'CLIP' if hasattr(m, 'blend_method') else None
         try: m.surface_render_method = 'DITHERED'
         except Exception: pass
+    if blend:      # alpha BLEND from the base map's alpha (a clear layer over what lies under it)
+        nt.links.new(tb.outputs['Alpha'], bs.inputs['Alpha'])
+        try: m.surface_render_method = 'BLENDED'
+        except Exception: m.blend_method = 'BLEND'
     if normal:
         tn = nt.nodes.new('ShaderNodeTexImage'); tn.image = normal
         nm = nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(tn.outputs['Color'], nm.inputs['Color']); nt.links.new(nm.outputs['Normal'], bs.inputs['Normal'])
@@ -70,12 +74,14 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[r
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
 
-def mesh_obj(name, verts, faces, uvs, mat, smooth=True):
+def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
     me = bpy.data.meshes.new(name); me.from_pydata([B(v) for v in verts], [], faces); me.update()
     uvl = me.uv_layers.new(name='UV0')
     for poly, fuv in zip(me.polygons, uvs):
         for li, uv in zip(poly.loop_indices, fuv): uvl.data[li].uv = (uv[0], uv[1])
     for p in me.polygons: p.use_smooth = smooth
+    if normals is not None:       # the normals a part's maps were drawn against (eye shells), one a vertex
+        me.normals_split_custom_set_from_vertices([tuple(B(v).normalized()) for v in normals])
     me.materials.append(mat); ob = bpy.data.objects.new(name, me); scn.collection.objects.link(ob); return ob
 
 V = Z['V']
@@ -83,22 +89,23 @@ V = Z['V']
 tmp_m = bpy.data.materials.new('bake_tmp'); tmp_m.use_nodes = True
 body = mesh_obj('body', V, C['faces'], C['uv'], tmp_m)
 INT_IDX, INT_SKIP = interior.slot(body, C)     # interior faces off the skin's bake target before anything is baked
-# the skin's shading stops where the skin does: the edges between a skin face and an interior face (the lip rolls, the gill
-# slits' lips) are sharp, so a lip vertex takes its normal from the skin faces only. Averaged with the lining, which turns
-# inward there, the lip normals leaned up to 90 deg into the opening and the bake wrote the opposite lean over every skin face
-# that touches a lip: one large face at the corner of the gill slit carried most of the map's steepest texels and all but one
-# of its specks (export r5).
-_ek = {}
-for _p in body.data.polygons:
-    for _k in _p.edge_keys: _ek.setdefault(_k, set()).add(C['ftag'][_p.index] in interior.INNER)
-SHARP = sum(1 for _e in body.data.edges if len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2)
-if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') != 'lips_shaded_with_lining':   # tests only: the lean back, to show P6 catches it
-    for _e in body.data.edges: _e.use_edge_sharp = len(_ek.get(tuple(sorted(_e.vertices)), ())) == 2
 # orbit linings (the tuck ring of each eye patch) turn into the socket and lie inside the form by design, up to 1.6 % SL deep,
 # further than the bake cage reaches out: their rays start inside the solid and hit the form's far side from behind. They do not
 # sample the form: they wait on the throwaway slot too, and take a flat tangent normal (the cage's own shading) and the rim's AO.
 _tuck = set(v for rings in C['openings']['eye_rings'] for v in rings[-1])
 LINING = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t == 'eye' and _tuck & set(f)]
+# the skin's shading stops where the skin does: the edges between a skin face and an interior face (the lip rolls, the gill
+# slits' lips) are sharp, so a lip vertex takes its normal from the skin faces only. Averaged with the lining, which turns
+# inward there, the lip normals leaned up to 90 deg into the opening and the bake wrote the opposite lean over every skin face
+# that touches a lip: one large face at the corner of the gill slit carried most of the map's steepest texels and all but one
+# of its specks (export r5). The eye rims are such edges too (skin face / orbit lining): up to 0.6.x they were smooth, and the
+# skin round every eye carried the counter-lean as streaks of highlight at the socket's edge (ceiling scores 4 Dec, E-e).
+_ln = set(LINING); _ek = {}
+for _p in body.data.polygons:
+    for _k in _p.edge_keys: _ek.setdefault(_k, set()).add(1 if C['ftag'][_p.index] in interior.INNER else 2 if _p.index in _ln else 0)
+_plant = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '')
+_soft = dict(lips_shaded_with_lining={0, 1}, eye_rims_shaded_with_lining={0, 2}).get(_plant)     # tests only: the lean back, to show P6 catches it
+for _e in body.data.edges: _e.use_edge_sharp = len(_c := _ek.get(tuple(sorted(_e.vertices)), ())) == 2 and set(_c) != _soft
 for k in LINING: body.data.polygons[k].material_index = INT_IDX
 PLANT = os.environ.get('CREATURE_PLANT_BAKE_FAULT', '')   # tests only: puts the 0.3.0 fault back, to show P6 catches it
 _inner = [k for k, t in enumerate(C['ftag']) if t in interior.INNER]
@@ -190,45 +197,25 @@ for k, f in C['fins'].items():
     fin_obs[k] = mesh_obj('fin_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m)
     colour0(fin_obs[k], 1 - 0.85 * np.array(f['T']))   # COLOR_0 R = fin thickness (FUNDAMENTALS: fish exports), root 1 -> edge 0.15
 
-# eyes: three low shells per eye in the cage's eye opening (iris with its pupil pit, lens, cornea window), placed by the
-# cage's eye optics (cage.eye.optics). The look is in the maps and the materials, not the mesh: iris fibres, collarette and
-# limbal step in a normal map; the argentea (the iris mirror) as metal in the ORM map, broken into platelet cells; the
-# pupil pit and the lens black and glossy; the cornea a clear window. Triangle budget: checks EX7.
-IRIS_SEG, LENS_SEG, CORNEA_SEG = 16, 10, 16      # DEFAULTS: segments round each shell. 126 triangles an eye; at the eye's size on a
-                                                 # 10k fish the rim's own ring (the cage, about 30 sides) is the finer silhouette
-IRIS_OVER = 1.04                                 # DEFAULT: the iris root reaches this far under the rim (x eye radius), no gap at a glancing view
-EYE_TEX = 256                                    # DEFAULT: eye maps, pixels a side (an eye is about 1/40 of the body's length)
-EYE_ROUGH = 0.2                                  # DEFAULT: iris roughness (old iris shine designer: rough 0.2)
-def eye_tex():
-    """iris maps in the disc's own coords (uv radius 1 = the iris root). Base = pigment only (the old Eyes finding: a grey
-    "still share" of the mirror baked into colour washed the iris out; the mirror is a material, here metal in ORM)."""
-    from PIL import Image
-    R = EYE_TEX; yy, xx = np.mgrid[0:R, 0:R] / (R - 1) * 2 - 1; r = np.sqrt(xx ** 2 + yy ** 2); a = np.arctan2(yy, xx)
-    iris = np.array(C['eye']['iris']); o = C['eyes'][0]['optics']; pup = o['pupil_r'] / (IRIS_OVER * C['eyes'][0]['r'])
-    t = np.clip((r - pup) / (1 - pup), 0, 1)                                  # 0 at the pupil's edge, 1 at the root
-    fib = 0.5 + 0.5 * np.cos(a * 37 + 3 * np.sin(a * 5)) * np.cos(a * 11)     # radial fibres
-    coll = np.exp(-((t - 0.22) / 0.10) ** 2)                                  # collarette: the bright ring near the pupil
-    col = iris[None, None] * (0.55 + 0.30 * t ** 0.5 + 0.30 * coll)[..., None] * (0.8 + 0.2 * fib)[..., None]
-    limb = np.clip((r - 0.90) / 0.05, 0, 1)                                   # thin dark limbal line (old look layout: mirror over most of the iris)
-    col = col * (1 - 0.7 * limb)[..., None]; col = np.where((r < pup)[..., None], 0.004, col)
-    Image.fromarray((np.clip(col, 0, 1) ** (1 / 2.2) * 255).astype(np.uint8)).save(os.path.join(OUT, 'eye_base.png'))
-    # height: fibres as furrows, the collarette a ridge, the limbus a step down to the root, the pupil's edge rolled
-    h = 0.5 * fib * t * (1 - limb) + 0.8 * coll - 0.6 * limb + 0.5 * np.exp(-((r - pup) / 0.03) ** 2)
-    gy, gx = np.gradient(h); k_ = R / 24.0; nrm = np.dstack([-gx * k_, -gy * k_, np.ones_like(h)]); nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
-    Image.fromarray(((nrm * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(OUT, 'eye_normal.png'))
-    # ORM: the mirror share (record paint.eye.silver) as metal over the iris, in platelet cells so it glints unevenly
-    rng = np.random.default_rng(7); cell = rng.random((R // 4, R // 4)).repeat(4, 0).repeat(4, 1)
-    metal = C['eye'].get('silver', 0.42) * (0.3 + 1.4 * cell ** 2) * (r > pup) * (1 - limb)      # mean = the mirror share x 0.77; a few cells flash
-    rough = np.where(r < pup, 0.05, EYE_ROUGH * (0.7 + 0.6 * cell))
-    Image.fromarray((np.dstack([np.ones_like(r), np.clip(rough, 0, 1), np.clip(metal, 0, 1)]) * 255).astype(np.uint8)).save(os.path.join(OUT, 'eye_orm.png'))
-eye_tex()
+# eyes: two small shells an eye, made with the cage (cage/eye.py shell_meshes: the iris with its pupil, the cornea), laid on
+# the rim as built. The look is in the maps (eye_look/maps.py, written by the build): iris pigment from the old iris designer, the
+# argentea as metal, the lens as a ball in the normal map, the cornea a clear film that turns into the skin at its edge. Core glTF
+# only (alpha blend, metallic-roughness, normal): Godot's importer reads no clear coat, transmission, ior or iridescence extension.
+# The shells carry the normals their maps were drawn against (iris: the eye's axis; cornea: its cap's sphere).
+# Triangle budget: checks EX8.
+EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
-lens_m = bpy.data.materials.new('eye_lens'); lens_m.use_nodes = True; lb = lens_m.node_tree.nodes['Principled BSDF']
-lb.inputs['Base Color'].default_value = (0.004, 0.004, 0.006, 1); lb.inputs['Roughness'].default_value = 0.05
-cor_m = bpy.data.materials.new('cornea'); cor_m.use_nodes = True; cb = cor_m.node_tree.nodes['Principled BSDF']
-cb.inputs['Roughness'].default_value = 0.02; cb.inputs['Alpha'].default_value = 0.08
-try: cor_m.surface_render_method = 'BLENDED'
-except Exception: pass
+cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
+def eye_shells(key, tag=''):
+    obs = []
+    for e in C['eyes']:
+        for part, mat in (('iris', eye_m), ('cornea', cor_m)):
+            m = e[key][part]
+            obs.append(mesh_obj(f"eye_{part}_{'L' if e['side'] > 0 else 'R'}{tag}", m['V'], m['F'], [[m['UV'][i] for i in f] for f in m['F']], mat, normals=m['N']))
+    for ob in obs: colour0(ob, np.ones(len(ob.data.vertices)))
+    return obs
+eye_obs = eye_shells('shells')
+IRIS_OVER = 1.04                                 # DEFAULT: the far LODs' flat eye disc reaches this far under the rim (x eye radius), no gap at a glancing view
 def lathe(c, n, prof, seg, name, mat, uv_r):
     """a shell of revolution round the eye's axis: prof = [(radius, height over the rim plane)] from the outer edge in; a
     last radius of 0 is a pole. UV = the disc, radius / uv_r."""
@@ -243,17 +230,12 @@ def lathe(c, n, prof, seg, name, mat, uv_r):
         vs.append(c + n * prof[-1][1]); uvs.append((0.5, 0.5))
         fs += [[(len(rings) - 1) * seg + s, (len(rings) - 1) * seg + (s + 1) % seg, len(vs) - 1] for s in range(seg)]
     return mesh_obj(name, vs, [f[::-1] for f in fs], [[uvs[i] for i in f[::-1]] for f in fs], mat)
-eye_obs = []
-cb.inputs['IOR'].default_value = 1.376     # cornea
-for e in C['eyes']:
-    sd = 'L' if e['side'] > 0 else 'R'; o = e['optics']; r = e['r']; rL, zL, sag = o['lens_r'], o['lens_z'], o['cornea_sag']
-    eye_obs.append(lathe(e['c'], e['n'], [(IRIS_OVER * r, o['iris_seat']), (o['pupil_r'], o['iris_z']), (0, o['iris_z'] - 0.3 * rL)], IRIS_SEG, 'eye_iris_' + sd, eye_m, IRIS_OVER * r))
-    eye_obs.append(lathe(e['c'], e['n'], [(rL, zL), (rL * math.cos(math.pi / 4), zL + rL * math.sin(math.pi / 4)), (0, zL + rL)], LENS_SEG, 'eye_lens_' + sd, lens_m, rL))
-    Rs = (r * r + sag * sag) / (2 * sag); mid = r * math.sqrt(0.5)                 # the window: a low cap of a sphere on the rim
-    eye_obs.append(lathe(e['c'], e['n'], [(r, 0.0), (mid, math.sqrt(Rs * Rs - mid * mid) - (Rs - sag)), (0, sag)], CORNEA_SEG, 'eye_cornea_' + sd, cor_m, r))
-for ob in eye_obs:
-    for p in ob.data.polygons: p.flip()
-    colour0(ob, np.ones(len(ob.data.vertices)))
+# what a shader of its own could add rides as data (the old iris shine's one parameter set, eye_look/eye_shine.js params(look)); the
+# cornea names what it stands for, so an engine with screen refraction can swap its own clear material in
+MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('shine'), lens_rough=EYE_INFO['lens_rough'],
+                                               rule='base = pigment only; metal = mirror share x reflect; hue drift and glints are not in the maps'))}
+MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', film=EYE_INFO['film'], film_rough=EYE_INFO['film_rough'], film_ball=EYE_INFO['film_ball'], ior=1.376, ior_medium=1.333,
+                                                  rule='alpha = share of the light the clear film mirrors (white, metal 1); at the rim the limbus (skin colour, metal 0)'))}
 
 # ---------------------------------------------------------------- rig: spine chain, jaw, gill covers (creature_maker.rig), fin bones
 REC_PATH = sys.argv[sys.argv.index('--record') + 1] if '--record' in sys.argv else None
@@ -442,7 +424,10 @@ json.dump(dict(SW['extras']), open(os.path.join(OUT, 'swim.json'), 'w'), indent=
 stats = dict(glb_kb=round(os.path.getsize(glb) / 1024), objects=len([o for o in LOD0 if o.type == 'MESH' and not o.name.startswith('col_')]))
 stats['far'] = FAR; stats['tris_total'] = tris_of(LOD0); stats['normal_specks_fixed'] = SPECKS_FIXED; stats['bones'] = len(rig.data.bones); stats['lods'] = lods; stats['lod_chain'] = SW['extras']['lod_chain']; stats['blender_bake_s'] = bake_s
 stats.update(INT_STATS); stats.update(RIG_INFO); stats.update(EXS); stats.update(RG)
-stats['eye_shell_tris'] = tris_of(eye_obs); stats['eye_patch_tris'] = sum(len(f) - 2 for f, t in zip(C['faces'], C['ftag']) if t == 'eye')
+stats['eye_shell_tris'] = tris_of(eye_obs); stats['eye_tris_per_eye'] = tris_of(eye_obs) // max(len(C['eyes']), 1)
+stats['eye_tris_per_eye_lod1'] = tris_of(eye_discs) // max(len(C['eyes']), 1)   # far LODs draw one flat disc an eye (far_lod.py)
+stats['eye_share_of_lod0'] = round(tris_of(eye_obs) / max(tris_of(LOD0), 1), 4)
+stats['eye_patch_tris'] = sum(len(f) - 2 for f, t in zip(C['faces'], C['ftag']) if t == 'eye')
 stats['clips'] = {n: dict(loop=v['loop']) for n, v in anim_x.items()}; stats['swim_loop_closure_BL'] = SW['loop_err']
 stats['collision'] = dict(hulls=len(HUL), coverage=round(cov, 4), hull_over_form_volume=round(vol, 3), verts=[len(h[0]) for h in HUL], bones=[f'spine_{h[2]:02d}' for h in HUL])
 json.dump(stats, open(os.path.join(OUT, 'glb_stats.json'), 'w'), default=float); print('EXPORT', stats)
