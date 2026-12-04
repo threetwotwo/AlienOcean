@@ -163,6 +163,17 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     lean = bake(dict(CREATURE_PLANT_BAKE_FAULT='lips_shaded_with_lining'))
     r_lean = rim_z()
     assert lean['P6_normal_z_p1'] < good['P6_normal_z_p1'] - 0.03 and not r_lean['P6_rim_pass'], (good, lean, r_lean)
+    # and at the eye rims (skin face / orbit lining): smooth again, the skin round each eye carries the counter-lean
+    # (streaks of highlight at the socket's edge), and P6 sees it on the faces round the rims while the lips stay clean
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='eye_rims_shaded_with_lining')); r_eye = rim_z()
+    assert not r_eye['P6_eye_rim_pass'] and not r_eye['P6_rim_pass'] and r_eye['P6_rim_z_median'] >= checks.P6_RIM_Z_MED_MIN, r_eye
+    # the eye as exported: inside its triangle budget (lighter than the maker's first port), core glTF materials with their extras
+    bake(); st = json.load(open(os.path.join(out, 'glb_stats.json'))); ex = checks.ex_checks(out, st)
+    assert rim_z()['P6_eye_rim_pass'] and ex['EX8_pass'] and ex['EX15_pass'], {k: v for k, v in ex.items() if k.startswith(('EX8', 'EX15'))}
+    assert st['eye_tris_per_eye'] <= checks.EYE_TRIS_MAX < checks.EYE_TRIS_FIRST_PORT and st['eye_tris_per_eye_lod1'] <= checks.EYE_LOD1_TRIS_MAX
+    from creature_maker.glbpatch import read
+    js = read(os.path.join(out, 'fish.glb'))[0]; names = [m['name'] for m in js['meshes']]
+    assert not any('lens' in n for n in names) and sum(n.startswith('eye_') for n in names) == 4, names     # iris + cornea an eye: the lens is in the iris's maps
 
 
 def test_ventral_vs_from_the_record():
@@ -1057,3 +1068,112 @@ def test_coat_checks_catch_their_planted_faults(tmp_path):
     R = coat_checks(str(tmp_path), rec, raw)
     assert R['CT1_pass'] and R['CT2_pass'] and R['CT3_pass']
     assert all(planted_coat(str(tmp_path), rec, raw).values())
+
+
+def _socket(step0=None, n=14, r=0.02, steep=1.2):
+    """a socket by hand: the record's eye circle in the side view (n rim vertices; step0 = the first step in deg, the rest
+    even) on skin that turns away toward the snout, a patch ring outside it on skin that falls away from the eye (steeply at the
+    front), and a tuck ring. Returns (V, rings as cage.json holds them, the eye's axis)."""
+    a = np.radians(np.r_[0.0, step0 + (360.0 - step0) * np.arange(n - 1) / (n - 1)] if step0 else 360.0 * np.arange(n) / n) + 0.4
+    ax = np.array([-0.45, 0.0, 1.0]); ax /= np.linalg.norm(ax); z = lambda x: 0.05 + 0.45 * (x - 0.1)      # the eye's plane: square to its axis
+    rim = np.stack([0.1 + r * np.cos(a), 0.02 + r * np.sin(a), z(0.1 + r * np.cos(a))], -1)
+    fall = np.where(np.cos(a - np.pi) > 0.75, steep, 0.3) * 0.35 * r
+    out = np.stack([0.1 + 1.35 * r * np.cos(a), 0.02 + 1.35 * r * np.sin(a), z(0.1 + 1.35 * r * np.cos(a))], -1) - fall[:, None] * ax
+    V = np.r_[out, rim, rim - 0.6 * r * ax]; ids = lambda k: list(range(k * n, (k + 1) * n))
+    return V, [ids(0), ids(1), ids(2)], ax
+
+
+def test_eye_shells_close_any_socket_and_stay_light():
+    """the eye's two shells are laid on the rim as built: on an oval rim (the record's circle on a head that turns away) with
+    unevenly spaced vertices they leave no opening beside them, the iris passes under the skin's edge and the cornea over it
+    (also where the skin falls steeply away), the eye is centred on its opening and not on the mean of the rim's vertices, and
+    all of it is 2 x rim vertices + 32 triangles. The 0.6.x eye (round shells of the mean radius about that mean) is caught."""
+    from creature_maker.record import adapt
+    from creature_maker.cage.eye import eye_row, RING_MAX
+    from creature_maker import checks
+    EY = adapt(REC)['eye']; r = EY['d'] / 2
+
+    def seat(V, rings, ax):
+        e = eye_row(V, rings[1], rings[0], ax, 1, EY)
+        C = dict(eyes=[dict(e, c=e['c'].tolist(), n=e['n'].tolist())], openings=dict(eye_rings=[rings]), eye=EY)
+        return e, C, checks.eye_seat_checks(C, V)
+    V, rings, ax = _socket(r=r)
+    e, C, R = seat(V, rings, ax)
+    assert R['EY3_pass'] and R['EY3_cover'][0] >= 1.02 and R['EY3_iris_under_R'][0] > 0.01 and R['EY3_cornea_over_R'][0] > 0.01, R
+    tris = lambda k: sum(len(m['F']) for m in e[k].values())
+    assert tris('shells') == 2 * 14 + 32 <= checks.EYE_TRIS_MAX < checks.EYE_TRIS_FIRST_PORT and tris('shells_lod1') <= checks.EYE_LOD1_TRIS_MAX
+    for m in e['shells'].values():                                            # every triangle faces out of the head
+        P = np.array(m['V']); assert all(np.cross(P[f[1]] - P[f[0]], P[f[2]] - P[f[0]]) @ ax > 0 for f in m['F'])
+    assert np.allclose(np.array(e['shells']['iris']['N']), ax) and (np.array(e['shells']['cornea']['N']) @ ax > 0.8).all()
+    # one step of 60 deg: the rim's vertices crowd on the far side, their mean leaves the opening's middle; the shells still close
+    # the socket about the middle, and the straight skin edge itself is reported (EY3_rim_flat_R)
+    V, rings, ax = _socket(step0=60.0, r=r)
+    e, C, R = seat(V, rings, ax)
+    off = np.linalg.norm(V[rings[1]].mean(0) - e['c']) / e['r']
+    assert off > checks.EY3_CENTRE_MAX and R['EY3_centre_off_R'][0] < 0.01 and R['EY3_cover'][0] >= 1.02, (off, R)
+    assert R['EY3_iris_under_R'][0] > 0 and R['EY3_cornea_over_R'][0] > 0 and R['EY3_rim_flat_R'][0] > checks.EY3_FLAT_MAX and not R['EY3_pass'], R
+    PL = checks.planted_eyes(C, V)
+    assert all(v for k, v in PL.items() if k.startswith('EY3 (')), PL
+    # a rim of 40 vertices is covered by rings of RING_MAX: the budget holds on any fish
+    V, rings, ax = _socket(n=40, r=r)
+    e, C, R = seat(V, rings, ax)
+    assert R['EY3_pass'] and tris('shells') == 2 * RING_MAX + 32 <= checks.EYE_TRIS_MAX, (R, tris('shells'))
+
+
+def test_no_rim_step_is_wide_enough_to_flatten_the_eye(tmp_path):
+    """no step between two rim vertices round the record's eye circle is wider than cage.eye.RIM_STEP_MAX, so no straight skin
+    edge cuts into the eye's round outline (EY3_rim_flat_R); with the steps free again (held in the loft's plane only, as up to
+    0.6.x) an eye far forward on a head that turns away gets its long edge back."""
+    from creature_maker.cage import eye as CE
+    from creature_maker.cage.eye import shells
+    from creature_maker import checks
+    D = json.load(open(REC)); E = D['record']['skeleton']['eye']; E['u'] *= 0.72; E['R'] *= 0.6; E['orbitR'] *= 0.6       # a smaller eye, moved toward the snout
+    def flat(tag):
+        C, V, rec, form, B = _cage(D, tmp_path, tag)
+        Ce = dict(eyes=[dict(e, c=e['c'].tolist(), n=e['n'].tolist()) for e in shells(B, V)], openings=dict(eye_rings=B.eye['rings']))
+        return checks.eye_seat_checks(Ce, V)
+    R = flat('even'); assert R['EY3_pass'] and max(R['EY3_rim_flat_R']) <= checks.EY3_FLAT_MAX, R
+    keep = CE.RIM_STEP_MAX; CE.RIM_STEP_MAX = 360.0
+    try: R0 = flat('free')
+    finally: CE.RIM_STEP_MAX = keep
+    assert not R0['EY3_pass'] and max(R0['EY3_rim_flat_R']) > checks.EY3_FLAT_MAX > max(R['EY3_rim_flat_R']) + 0.01, (R, R0)
+
+
+def test_eye_look_is_the_old_iris_designer_in_core_gltf_maps(tmp_path, monkeypatch):
+    """the eye's look is ported, not rebuilt: the old Eyes work's iris designer and shine set run unchanged (same files), a
+    record's own look reaches the map, a record without one is listed as a default, and the maps pass EY4 (an iris: fibres,
+    no even ticks, a ring round the pupil, a dark limbal edge, a black pupil) and EY5 (a wet front: soft patches, a ball of a
+    lens, a clear film, a limbus that ends clear on the skin). Without node the plain disc is named and fails EY4."""
+    import hashlib, shutil, pytest
+    from creature_maker.eye_look import maps as EM
+    from creature_maker.record import adapt
+    from creature_maker import checks
+    md5 = lambda f: hashlib.md5(open(os.path.join(os.path.dirname(EM.__file__), f), 'rb').read()).hexdigest()
+    assert md5('iris_designer.js') == '29d327e086d3dbb440a6d7fb019925a2' and md5('eye_shine.js') == 'e0027a2ee0c1b65510475a167241f822'
+    rec = adapt(REC); V, rings, ax = _socket(r=rec['eye']['d'] / 2)
+    from creature_maker.cage.eye import eye_row
+    uv = eye_row(V, rings[1], rings[0], ax, 1, rec['eye'])['uv']
+    assert EM.tex_size(64) == 128 and EM.tex_size(1024) == 512 and EM.tex_size(4096) == 512
+    cr, co, cn = EM.cornea_maps(uv, 128)
+    with monkeypatch.context() as mp:                                          # no node: a plain disc, named, and EY4 fails on it
+        mp.setattr(EM.shutil, 'which', lambda *a: None)
+        b0, n0, o0, i0 = EM.iris_maps(rec['eye'], uv, 128)
+    R0 = checks.eye_look_checks(dict(base=b0, normal=n0, orm=o0, cornea=cr, cornea_orm=co, info=i0), uv)
+    assert i0['designer'].startswith('SKIPPED') and not R0['EY4_pass'] and R0['EY5_pass'], R0
+    if shutil.which('node') is None: pytest.skip('node not installed (iris designer)')
+    b, n, o, i = EM.iris_maps(rec['eye'], uv, 128)
+    R = checks.eye_look_checks(dict(base=b, normal=n, orm=o, cornea=cr, cornea_orm=co, info=i), uv)
+    assert R['EY4_pass'] and R['EY5_pass'] and i['shine']['reflect'] > 0.5, R
+    assert o[..., 2].max() > 0.2                                               # the argentea is metal in the map (a mirror, not paint)
+    if not isinstance((json.load(open(REC))['record'].get('paint') or {}).get('eye', {}).get('look'), dict):
+        assert 'paint.eye.look' in rec['defaults_used']
+    D = json.load(open(REC)); D['record'].setdefault('paint', {}).setdefault('eye', {})['look'] = dict(iris='#2050c0', iris2='#6080e0', stylise=0)
+    p = str(tmp_path / 'blue.json'); json.dump(D, open(p, 'w')); rb = adapt(p)
+    assert 'paint.eye.look' not in rb['defaults_used']
+    bb = EM.iris_maps(rb['eye'], uv, 128)[0]; x, y, s, a = EM.grid(128); mid = (s > uv['pupil'] * 1.15) & (s < uv['iris_edge'] * 0.9)
+    assert bb[mid][:, 2].mean() > 2 * bb[mid][:, 0].mean() and b[mid][:, 2].mean() < b[mid][:, 0].mean()      # blue where the record says so
+    # the build writes the maps and the checks read them from the build folder
+    out = str(tmp_path / 'b'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    Rk = check(out, REC, sweep=False)
+    assert Rk['EY3_pass'] and Rk['EY4_pass'] and Rk['EY5_pass'], {k: Rk[k] for k in Rk if k.startswith('EY')}
+    assert all(os.path.exists(os.path.join(out, f)) for f in ('eye_base.png', 'eye_normal.png', 'eye_orm.png', 'cornea_base.png', 'cornea_orm.png', 'cornea_normal.png', 'eye_look.json'))

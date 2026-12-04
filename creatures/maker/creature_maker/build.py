@@ -18,6 +18,7 @@ from .uv import unwrap
 from .maps import bake_body, HAMP
 from .fins import build_fins
 from . import rig as RIG
+from .eye_look import maps as eye_maps
 
 
 def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None):
@@ -34,6 +35,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     t_bake = time.time() - t_b
     eyes = shells(B, B.V)
     write(B, uvr, fins, eyes, rec, form, map_prov, out, dict(build_s=round(time.time() - T0, 1), bake_s=round(t_bake, 1), res=res))
+    eye_maps.bake(out, res)       # stage 7b: the eye's maps (iris designer, cornea film and limbus), from what write() just wrote
     faces = B.mesh.faces; nq = sum(len(f) == 4 for f in faces); nt = sum(len(f) == 3 for f in faces)
     log(f'cage verts {len(B.V)} quads {nq} tris {nt}  -> body tris {2 * nq + nt}; fins {sum(2 * len(v["F"]) for v in fins.values())} tris; '
         f'build {time.time() - T0:.1f}s bake {t_bake:.1f}s')
@@ -55,7 +57,7 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
     json.dump(dict(faces=[list(map(int, f)) for f in mesh.faces], ftag=mesh.ftag, uv=[u.tolist() for u in uvr['face_uv']],
                    fins={k: dict(V=v['V'].tolist(), F=v['F'], UV=v['UV'].tolist(), T=v['T']) for k, v in fins.items()},
                    s_uv=float(uvr['s_uv']), rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures, openings=openings,
-                   eyes=[dict(c=e['c'].tolist(), n=e['n'].tolist(), r=e['r'], r_side=e['r_side'], side=e['side'], optics=e['optics']) for e in eyes],
+                   eyes=[dict(c=e['c'].tolist(), n=e['n'].tolist(), r=e['r'], r_side=e['r_side'], side=e['side'], optics=e['optics'], shells=e['shells'], shells_lod1=e['shells_lod1'], uv=e['uv']) for e in eyes],
                    eye=form.EY, SL_mm=rec['SL_mm'], xend=form.XEND, bones=rec['bones'], head_end=RIG.head_end(rec), species=rec['species'], style=rec.get('style', {}), hamp=HAMP,
                    input_faults=rec['input_faults'], inputs=rec['provenance'], defaults_used=rec['defaults_used'],
                    parts=dict(eyes=len(B.eye['rims']), fins=sorted(fins.keys())), form_rules=dict(paired_fins=getattr(form, 'PAIRED', {}), orbit_lift_pctSL=round(form.ORBIT_LIFT * 100, 2), jaw_lift_pctSL=round(form.JAW_LIFT * 100, 2), orbit=form.ORBIT),

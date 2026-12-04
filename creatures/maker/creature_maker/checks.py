@@ -8,6 +8,14 @@ Cage checks (no Blender):
   IC1 every part the record names exists; input faults and defaults listed
   EY1 eye rim radius within 5 % of the record eye
   EY2 the eyeball is no goggle: the cornea window stands 0.04-0.40 eye radii over its rim and clears the lens
+  EY3 the eye sits in its socket: the iris root and the cornea's edge lie outside the rim all round it (nothing but eye inside the
+      skin's edge: no open gap beside a round shell in an oval rim), the eye's centre is the middle of its opening, and no straight
+      rim edge cuts more than 8 % of the eye's radius off its round outline
+  EY4 the iris reads as an iris and the pupil as a hole: the old iris designer ran; fibres round the iris, no even ticks (no one
+      harmonic carries the pattern), a ring of its own colour round the pupil, a darker limbal edge; the pupil black
+  EY5 the eye's front is wet, not CG: the lens front and the cornea film each show a lamp as one soft patch (roughness bands: no
+      point per lamp, no grey veil over the pupil), the lens turns down at its edge as a ball, the pupil round it mirrors nothing
+      (black metal), the film is clear over the window, and the cornea ends clear on the skin (the limbus covers the rim, no decal edge)
   EA1 the skin round the eye (best plane of the 1.6-2.4 eye radii ring) faces no further up than the scans' line for the eye's height + 8 deg,
       and the builder has not filled the head to more than 8 deg under it
   EA2 the eye's own aim lies in the range real eye discs keep to (up -6..12, forward 4..26 deg), and the eye sits true in its rim
@@ -26,7 +34,7 @@ Cage checks (no Blender):
   FM2 bone plates shape the skin as one surface: no wall anywhere on a plate (what the dense form would turn into a
       staircase and the bake into saw-toothed plate edges)
 Export checks (after Blender): P1 triangle budget + LODs, P6 the normal map carries the form, faces out, is the same on
-both sides and is clean (1st percentile of normal z >= 0.8, at most 2 specks), P7 bones, P8 Khronos
+both sides and is clean (1st percentile of normal z >= 0.8, at most 2 specks; no lean at the lips or round the eye rims), P7 bones, P8 Khronos
 validator, P11 silhouette against the ceiling frame (info), and the export stage's own rows:
   EX1 Blender's skinning at the real gape equals the stress test's gape pose (pose.gape) within 0.01 % SL, and the jaw moves
   EX2 the same for the gill covers at the real flare (pose.flare)
@@ -40,7 +48,10 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
   EX4 clips swim_loop, breathe_loop, gape, flare exist; swim_loop closes (last frame = first within 1e-4 BL)
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
-  EX8 the eye shells (iris, lens, cornea, both eyes) stay inside their triangle budget: the eye's look is in its maps
+  EX8 the eye stays inside its triangle budget: all eye parts of one eye <= 80 at LOD0 and <= 40 at LOD1, both eyes <= 3 % of LOD0
+      (the old eye: 37,440 an eye; the maker's first port: 126). The eye's look is in its maps
+  EX15 the eye's materials are core glTF (no KHR material extension: Godot's importer reads none of them), the cornea blends, and
+      both carry what a shader of its own would need (material extras alien_ocean.eye)
   JW1 (cage stage) the lower jaw is built to the record's width: under the mouth, in front of the joint, the head's half-width on the
       mandible's lower edge is no wider than the record's (jaw.mandibleLow z) plus the skin, by JW1_TOL at most (a wide oval box under the lips: box step, ball chin)
       (or than the narrowest convex jaw the traced outline leaves room for, form.JAW_N_MIN: JW1_convex_bound counts those points)
@@ -231,8 +242,130 @@ def eyeball_checks(C):
     return dict(EY2_cornea_sag_R=sag, EY2_lens_under_cornea_R=gap, EY2_pass=bool(all(CORNEA_SAG[0] <= v <= CORNEA_SAG[1] for v in sag) and min(gap) > 0))
 
 
-EYE_SHELL_TRIS_MAX = 300    # DEFAULT: iris + lens + cornea of both eyes. The ceiling fish (the Nestaeric alfonsino) is about 8.8k
-                            # triangles whole with its eyes a separate material; 300 is 3.4 % of that. The shells this replaces took 864
+EYE_TRIS_MAX = 80           # DEFAULT: all eye parts of ONE eye at LOD0 (iris with pupil + cornea = 2 x rim vertices + 32, rim <= cage.eye.RING_MAX).
+                            # "Use eye work from earlier, but make it more lightweight" (Gary, 4 Dec): the old eye was 37,440 an eye
+                            # (viewer pin eyes_v10_snapper), the maker's first port 126
+EYE_LOD1_TRIS_MAX = 40      # DEFAULT: the same at LOD1
+EYE_SHARE_MAX = 0.03        # DEFAULT: both eyes' share of the LOD0 triangles (the ceiling fish, the Nestaeric alfonsino, is about 8.8k whole)
+EYE_TRIS_OLD, EYE_TRIS_FIRST_PORT = 37440, 126     # per eye, for the record (reported beside every build's count)
+
+EY3_COVER = 1.005           # DEFAULT: the shells' outer rings lie at least this far outside the rim, x its radius on the same ray (built: 1.03, 1.06)
+EY3_CENTRE_MAX = 0.05       # DEFAULT (x eye radius): the eye's centre lies this near the middle of its opening (grouper up to 0.6.x: 0.20)
+EY3_FLAT_MAX = 0.08         # DEFAULT (x eye radius, side view): a straight rim edge cuts at most this far inside the round outline (grouper up to 0.6.x: 0.13)
+
+
+def _ray_radius(poly, ph):
+    """radius at which the ray from the origin at angle ph leaves the closed polygon poly (n, 2); nan where it meets no edge."""
+    d = np.array([np.cos(ph), np.sin(ph)]); a = poly; b = np.roll(poly, -1, 0); e = b - a
+    den = d[0] * e[:, 1] - d[1] * e[:, 0]; den = np.where(np.abs(den) < 1e-15, np.nan, den)
+    t = (a[:, 0] * e[:, 1] - a[:, 1] * e[:, 0]) / den; u = (a[:, 0] * d[1] - a[:, 1] * d[0]) / den
+    ok = (t > 0) & (u >= -1e-9) & (u <= 1 + 1e-9)
+    return float(np.nanmax(np.where(ok, t, np.nan))) if ok.any() else float('nan')
+
+
+def _height_at(mesh, to2, hz, pts):
+    """height (along the eye's axis) of a shell's surface over the points pts (n, 2) of the eye's plane; nan where the shell is not over a point."""
+    P = np.array(mesh['V']); X = to2(P); Z = hz(P); out = np.full(len(pts), np.nan)
+    for f in mesh['F']:
+        a, b, c = X[f[0]], X[f[1]], X[f[2]]; T = np.array([b - a, c - a]).T
+        if abs(np.linalg.det(T)) < 1e-18: continue
+        uvw = np.linalg.solve(T, (pts - a).T).T; ins = (uvw[:, 0] >= -1e-9) & (uvw[:, 1] >= -1e-9) & (uvw.sum(1) <= 1 + 1e-9)
+        z = Z[f[0]] + uvw[:, 0] * (Z[f[1]] - Z[f[0]]) + uvw[:, 1] * (Z[f[2]] - Z[f[0]])
+        out = np.where(ins & (np.isnan(out) | (z > out)), z, out)
+    return out
+
+
+def eye_seat_checks(C, V):
+    """EY3, in each eye's own plane (about its axis): every rim vertex and rim edge middle lies inside the iris shell's root ring
+    and inside the cornea's edge ring (EY3_cover = the rings' radius over the rim's on the same ray, the lowest), the iris passes
+    under the rim there and the cornea over it (EY3_iris_under_R, EY3_cornea_over_R: the least clearance, x eye radius); the eye's
+    centre is the middle of the opening's area; and in the side view the rim's straight edges stay within EY3_FLAT_MAX of the
+    round outline."""
+    from .cage.eye import frame, opening, _middle
+    cover, centre, flat, under, over, nrim = [], [], [], [], [], []
+    for e, rings in zip(C['eyes'], C['openings']['eye_rings']):
+        sh = e.get('shells')
+        if not sh: return dict(EY3_pass=False, EY3_note='no eye shells in the cage')
+        e1, e2, n = frame(e['n']); c = np.array(e['c'], float); r = e['r']; rim = V[rings[-2]]
+        p2 = lambda P: np.stack([(np.asarray(P) - c) @ e1, (np.asarray(P) - c) @ e2], -1)
+        hz = lambda P: (np.asarray(P) - c) @ n
+        rm = p2(rim); pts = np.r_[rm, (rm + np.roll(rm, -1, 0)) / 2]; ph = np.arctan2(pts[:, 1], pts[:, 0]); rad = np.hypot(pts[:, 0], pts[:, 1])
+        zr = np.r_[hz(rim), (hz(rim) + np.roll(hz(rim), -1)) / 2]; cv = []
+        for part in ('iris', 'cornea'):
+            k = sh[part]['rings'][0]; ring = p2(np.array(sh[part]['V'])[:k]); ring = ring[np.argsort(np.arctan2(ring[:, 1], ring[:, 0]))]
+            cv.append(np.nanmin([_ray_radius(ring, q) / max(d, 1e-12) for q, d in zip(ph, rad)]))
+        cover.append(float(np.nan_to_num(min(cv), nan=0.0)))
+        under.append(float(np.nan_to_num(np.min(zr - _height_at(sh['iris'], p2, hz, pts)), nan=-1.0) / r))
+        over.append(float(np.nan_to_num(np.min(_height_at(sh['cornea'], p2, hz, pts) - zr), nan=-1.0) / r))
+        centre.append(float(np.linalg.norm(opening(V, rings[-2], e['n'])[0] - c) / r))
+        cx, cy, rs, _ = _middle(rim[:, 0], rim[:, 1]); t = np.linspace(0, 1, 9)[:-1, None, None]
+        D = (rim[None, :, :2] * (1 - t) + np.roll(rim, -1, 0)[None, :, :2] * t).reshape(-1, 2)
+        flat.append(float(1 - np.hypot(D[:, 0] - cx, D[:, 1] - cy).min() / rs)); nrim.append(len(rim))
+    return dict(EY3_cover=[round(v, 3) for v in cover], EY3_iris_under_R=[round(v, 4) for v in under], EY3_cornea_over_R=[round(v, 4) for v in over],
+                EY3_centre_off_R=[round(v, 3) for v in centre], EY3_rim_flat_R=[round(v, 3) for v in flat], EY3_rim_vertices=nrim,
+                EY3_pass=bool(min(cover) >= EY3_COVER and min(under) > 0 and min(over) > 0 and max(centre) <= EY3_CENTRE_MAX and max(flat) <= EY3_FLAT_MAX))
+
+
+EY4_FIBRE_MIN = 0.05        # DEFAULT: the iris's brightness varies round the eye by at least this (std / mean, mid iris). The designer: 0.11-0.2; one flat colour: 0
+EY4_TICK_MAX = 0.30         # DEFAULT: share of that variation one harmonic may carry (4 or more a turn). The designer: under 0.1; even ticks: near 1
+EY4_ZONE_MIN = 0.06         # DEFAULT: the ring round the pupil differs from the outer iris by at least this (colour distance, linear rgb / mean brightness)
+EY4_LIMBAL_MAX = 0.9        # DEFAULT: the iris's outermost edge is darker than its middle: at most this share of its brightness
+EY4_PUPIL_MAX = 0.02        # DEFAULT: the pupil's brightness (linear) outside the lens: black
+EY5_LENS_ROUGH = (0.2, 0.34)  # DEFAULT: the lens front's roughness: one soft patch a lamp. Under: a point per lamp ("CG point highlights", up to 0.6.x: 0.12); over: the whole pupil lit grey
+EY5_LENS_EDGE_DEG = 45.0    # DEFAULT: the lens front has turned this far from the eye's axis at its edge (a ball, not a disc)
+EY5_FILM = (0.05, 0.3)      # DEFAULT: the cornea film's alpha over the window: there, and clear
+EY5_FILM_ROUGH = (0.3, 0.42)  # DEFAULT: the film's roughness: a sheen, not a point (up to 0.6.x: 0.02) and not a grey veil over the whole pupil (0.5)
+EY5_GAP_METAL_MIN = 0.9     # DEFAULT: the pupil round the lens mirrors nothing: black and metal (a black dielectric's 4 % read as a grey ring, lighter than the lens)
+EY5_EDGE_ALPHA_MAX = 0.02   # DEFAULT: the cornea's alpha at its shell's edge: it ends clear on the skin (no decal rim)
+EY5_LIMBUS_MIN = 0.5        # DEFAULT: the limbus's alpha at the rim: skin covers the edge of the eye
+
+
+def eye_maps(out):
+    """the eye's maps in a build folder, as float arrays 0..1 (base linear rgb), with eye_look.json; None when they are not there."""
+    names = ('eye_base.png', 'eye_normal.png', 'eye_orm.png', 'cornea_base.png', 'cornea_orm.png', 'eye_look.json')
+    if not all(os.path.exists(os.path.join(out, f)) for f in names): return None
+    im = lambda f, m: np.asarray(Image.open(os.path.join(out, f)).convert(m)).astype(float) / 255
+    return dict(base=im('eye_base.png', 'RGB') ** 2.2, normal=im('eye_normal.png', 'RGB'), orm=im('eye_orm.png', 'RGB'),
+                cornea=im('cornea_base.png', 'RGBA'), cornea_orm=im('cornea_orm.png', 'RGB'), info=json.load(open(os.path.join(out, 'eye_look.json'))))
+
+
+def _polar(img, s0, s1, ns=12, na=360):
+    """img sampled on the eye's disc (radius 1 = the map's edge): array (ns, na, ...) over radii s0..s1 and angles 0..2 pi."""
+    n = img.shape[0]; s = np.linspace(s0, s1, ns)[:, None]; a = (np.arange(na) / na * 2 * np.pi)[None]
+    col = np.clip(((1 + s * np.cos(a)) / 2 * n).astype(int), 0, n - 1); row = np.clip(((1 - s * np.sin(a)) / 2 * n).astype(int), 0, n - 1)
+    return img[row, col]
+
+
+def eye_look_checks(M, uv):
+    """EY4 and EY5 from the eye's maps (M = eye_maps(out) or the same dict built by a test) and the cage's map radii (eyes[0].uv)."""
+    if M is None: return dict(EY4_pass=False, EY5_pass=False, EY4_note='no eye maps in the build folder')
+    R = {}; lum = M['base'] @ np.array([0.2126, 0.7152, 0.0722]); pu, ed, ln = uv['pupil'], uv['iris_edge'], min(uv['lens'], uv['pupil']); w = ed - pu
+    gap = uv['lens'] < 0.97 * uv['pupil']                                   # the lens stands in a pupil wider than itself: its edge shows
+    band = _polar(lum, pu + 0.35 * w, pu + 0.8 * w).mean(0); F = np.abs(np.fft.rfft(band - band.mean())) ** 2
+    inner, outer, mid, limb = (_polar(M['base'], pu + a_ * w, pu + b_ * w, 6).reshape(-1, 3).mean(0) for a_, b_ in ((0.05, 0.3), (0.55, 0.85), (0.4, 0.7), (0.96, 1.0)))
+    R['EY4_designer'] = (M.get('info') or {}).get('designer')
+    R['EY4_fibre'] = round(float(band.std() / max(band.mean(), 1e-9)), 3)
+    R['EY4_tick_share'] = round(float(F[4:].max() / max(F[1:].sum(), 1e-12)), 3)
+    R['EY4_zone'] = round(float(np.linalg.norm(inner - outer) / max((inner.mean() + outer.mean()) / 2, 1e-9)), 3)
+    R['EY4_limbal'] = round(float(limb.mean() / max(mid.mean(), 1e-9)), 3)
+    R['EY4_pupil_lum'] = round(float(_polar(lum, 0.1 * pu, 0.9 * pu, 8).mean()), 4)
+    R['EY4_pass'] = bool(not str(R['EY4_designer'] or 'SKIPPED').startswith('SKIPPED') and R['EY4_fibre'] >= EY4_FIBRE_MIN and R['EY4_tick_share'] <= EY4_TICK_MAX
+                         and R['EY4_zone'] >= EY4_ZONE_MIN and R['EY4_limbal'] <= EY4_LIMBAL_MAX and R['EY4_pupil_lum'] <= EY4_PUPIL_MAX)
+    nz = lambda s0, s1: _polar(M['normal'], s0, s1, 3)[..., 2].mean() * 2 - 1
+    R['EY5_lens_rough'] = round(float(np.median(_polar(M['orm'], 0.1 * ln, 0.85 * ln, 6)[..., 1])), 3)
+    R['EY5_lens_edge_deg'] = round(float(np.degrees(np.arccos(np.clip(nz(0.93 * ln, 0.96 * ln), -1, 1)))), 1) if gap else None
+    R['EY5_lens_mid_deg'] = round(float(np.degrees(np.arccos(np.clip(nz(0.0, 0.05 * ln), -1, 1)))), 1)
+    R['EY5_gap_metal'] = round(float(np.median(_polar(M['orm'], ln + 0.25 * (pu - ln), ln + 0.75 * (pu - ln), 3)[..., 2])), 3) if gap else None
+    ca, co = M['cornea'][..., 3], M['cornea_orm']; rim = uv['rim']
+    R['EY5_film_alpha'] = round(float(np.median(_polar(ca, 0.05, 0.6 * rim, 6))), 3)
+    R['EY5_film_rough'] = round(float(np.median(_polar(co, 0.05, 0.6 * rim, 6)[..., 1])), 3)
+    q = (np.arange(ca.shape[0]) + 0.5) / ca.shape[0] * 2 - 1; R['EY5_edge_alpha'] = round(float(ca[np.hypot(*np.meshgrid(q, q)) >= 1 - 2.0 / ca.shape[0]].max()), 3)    # the texels the shell's edge reads
+    R['EY5_limbus_alpha'] = round(float(_polar(ca, 0.985 * rim, rim, 2).mean()), 3)
+    R['EY5_pass'] = bool(EY5_LENS_ROUGH[0] <= R['EY5_lens_rough'] <= EY5_LENS_ROUGH[1] and (not gap or R['EY5_lens_edge_deg'] >= EY5_LENS_EDGE_DEG) and R['EY5_lens_mid_deg'] <= 10
+                         and (not gap or R['EY5_gap_metal'] >= EY5_GAP_METAL_MIN)
+                         and EY5_FILM[0] <= R['EY5_film_alpha'] <= EY5_FILM[1] and EY5_FILM_ROUGH[0] <= R['EY5_film_rough'] <= EY5_FILM_ROUGH[1]
+                         and R['EY5_edge_alpha'] <= EY5_EDGE_ALPHA_MAX and R['EY5_limbus_alpha'] >= EY5_LIMBUS_MIN)
+    return R
 
 FM1_STEP = 0.00005      # DEFAULT: arc (SL) over which a crease is looked for: a tenth of a texel of the 2048 body map, so the
                         # rounding of a narrow back or keel (radius >= 0.1 % SL: under 3 deg over this arc) is not a crease
@@ -790,7 +923,7 @@ def cage_checks(C, V, form, rec):
     R['IC1_pass'] = not R['IC1_missing'] and not R['IC1_input_faults']
     er = rec['eye']['d'] / 2; built = np.mean([e.get('r_side', e['r']) for e in C['eyes']])
     R['EY1_eye_radius_ratio'] = round(float(built / er), 3); R['EY1_pass'] = abs(built / er - 1) <= 0.05
-    R.update(eye_aim_checks(C, V, form, rec)); R.update(eyeball_checks(C)); R.update(orbit_brow(form))
+    R.update(eye_aim_checks(C, V, form, rec)); R.update(eyeball_checks(C)); R.update(eye_seat_checks(C, V)); R.update(orbit_brow(form))
     tp = topology(C); ps = passages(C)
     R['OP1_topology'] = tp; R['OP1_lips_reach_each_gill'] = ps
     R['OP1_pass'] = tp['genus'] == 2 and tp['border_loops'] == 2 and tp['nonmanifold'] == 0 and tp['winding_faults'] == 0 and len(ps) == 2 and all(ps)
@@ -882,18 +1015,23 @@ P6_RIM_Z_MED_MIN = 0.985    # DEFAULT: the middle texel of the skin faces at a r
 
 def rim_lean(C, V, VN, N):
     """P6, at the rims: the median tangent-normal z over the texels of skin faces that share a vertex with a lining (lips,
-    gill slit lips; not the orbit linings, which are flat by design). Lip vertices shaded with the lining lean into the
-    opening and the bake writes the opposite lean over all of every such face. The map-wide 1st percentile caught that
-    only while plate walls used up most of its 1 %: with the walls gone the planted fault sat at 0.801 against the 0.8
-    gate on the proof record. N: the normal map as saved (row 0 at the top)."""
+    gill slit lips), and the same for the skin faces round each eye rim (P6_eye_rim_z_median; the orbit linings themselves are
+    flat by design). Rim vertices shaded with the lining lean into the opening and the bake writes the opposite lean over all
+    of every such face. The map-wide 1st percentile caught that only while plate walls used up most of its 1 %: with the walls
+    gone the planted fault sat at 0.801 against the 0.8 gate on the proof record. N: the normal map as saved (row 0 at the top)."""
     from .maps import raster
     sk = [k for k, t in enumerate(C['ftag']) if t in SKIN_TAGS]; iv = set(v for f, t in zip(C['faces'], C['ftag']) if t in INNER_TAGS for v in f)
-    tuck = set(v for rings in C['openings'].get('eye_rings', []) for v in rings[-1])
+    er = C['openings'].get('eye_rings', []); tuck = set(v for rings in er for v in rings[-1]); erim = set(v for rings in er for v in rings[-2])
     F = raster([C['faces'][k] for k in sk], [np.array(C['uv'][k]) for k in sk], V, VN, N.shape[0])[3][::-1]
-    rim = np.isin(F, [i for i, k in enumerate(sk) if iv & set(C['faces'][k]) and not (C['ftag'][k] == 'eye' and tuck & set(C['faces'][k]))])
-    if not rim.any(): return dict(P6_rim_texels=0, P6_rim_z_median=None, P6_rim_pass=False)
-    z = N[..., 2][rim] / (np.linalg.norm(N[rim][:, :3], axis=1) + 1e-9); med = float(np.median(z))
-    return dict(P6_rim_texels=int(rim.sum()), P6_rim_z_median=round(med, 3), P6_rim_pass=med >= P6_RIM_Z_MED_MIN)
+    lining = lambda k: C['ftag'][k] == 'eye' and bool(tuck & set(C['faces'][k]))
+    zmed = lambda m: float(np.median(N[..., 2][m] / (np.linalg.norm(N[m][:, :3], axis=1) + 1e-9)))
+    rim = np.isin(F, [i for i, k in enumerate(sk) if iv & set(C['faces'][k]) and not lining(k)])
+    eye = np.isin(F, [i for i, k in enumerate(sk) if erim & set(C['faces'][k]) and not lining(k)])
+    R = dict(P6_eye_rim_texels=int(eye.sum()), P6_eye_rim_z_median=round(zmed(eye), 3) if eye.any() else None)
+    R['P6_eye_rim_pass'] = bool(not er or (eye.any() and R['P6_eye_rim_z_median'] >= P6_RIM_Z_MED_MIN))
+    if not rim.any(): return dict(R, P6_rim_texels=0, P6_rim_z_median=None, P6_rim_pass=False)
+    med = zmed(rim)
+    return dict(R, P6_rim_texels=int(rim.sum()), P6_rim_z_median=round(med, 3), P6_rim_pass=med >= P6_RIM_Z_MED_MIN and R['P6_eye_rim_pass'])
 
 
 def validator(path):
@@ -987,10 +1125,19 @@ def ex_checks(out, st):
         sw = next((n['extras']['alien_ocean']['swim'] for n in js.get('nodes', []) if n.get('name') == 'rig' and 'alien_ocean' in n.get('extras', {})), None)
         fx = next((m.get('extras', {}).get('alien_ocean', {}).get('backlight') for m in js.get('materials', []) if m.get('name') == 'fins'), None)
         lx = next((m.get('extras', {}).get('alien_ocean', {}).get('lighting') for m in js.get('materials', []) if m.get('name') == 'interior'), None)
+        em = {m['name']: dict(extensions=sorted(m.get('extensions', {})), alphaMode=m.get('alphaMode', 'OPAQUE'), extras=bool(m.get('extras', {}).get('alien_ocean', {}).get('eye')))
+              for m in js.get('materials', []) if m.get('name') in ('eye', 'cornea', 'eye_lens')}
     else:
-        sw = st.get('swim_extras'); fx = st.get('fin_backlight'); lx = st.get('lining_lighting')
-    R['EX8_eye_shell_tris'] = st.get('eye_shell_tris'); R['EX8_eye_patch_tris'] = st.get('eye_patch_tris')
-    R['EX8_pass'] = st.get('eye_shell_tris') is not None and 0 < st['eye_shell_tris'] <= EYE_SHELL_TRIS_MAX
+        sw = st.get('swim_extras'); fx = st.get('fin_backlight'); lx = st.get('lining_lighting'); em = st.get('eye_materials')
+    # EX8 the eye's triangle budget: every eye part of one eye together, at LOD0 and LOD1, and both eyes' share of LOD0
+    pe, p1, shr = st.get('eye_tris_per_eye'), st.get('eye_tris_per_eye_lod1'), st.get('eye_share_of_lod0')
+    R['EX8_eye_tris_per_eye'] = pe; R['EX8_eye_tris_per_eye_lod1'] = p1; R['EX8_eye_share_of_lod0'] = shr; R['EX8_eye_patch_tris'] = st.get('eye_patch_tris')
+    R['EX8_budget'] = dict(per_eye=EYE_TRIS_MAX, per_eye_lod1=EYE_LOD1_TRIS_MAX, share_of_lod0=EYE_SHARE_MAX, old_eye_per_eye=EYE_TRIS_OLD, first_port_per_eye=EYE_TRIS_FIRST_PORT)
+    R['EX8_pass'] = bool(pe is not None and p1 is not None and shr is not None and 0 < pe <= EYE_TRIS_MAX and 0 < p1 <= EYE_LOD1_TRIS_MAX and shr <= EYE_SHARE_MAX)
+    # EX15 the eye's materials: core glTF only, the cornea blended, the shine set and the film's numbers in the extras
+    R['EX15_eye_materials'] = em
+    R['EX15_pass'] = bool(em) and {'eye', 'cornea'} <= set(em) and all(not v.get('extensions') and v.get('extras') for v in em.values()) \
+        and em['cornea'].get('alphaMode') == 'BLEND' and em['eye'].get('alphaMode', 'OPAQUE') == 'OPAQUE'
     need = ('wave', 'beat_law', 'clips')
     R['EX6_pass'] = bool(sw) and all(k in sw for k in need) and bool(sw['wave'].get('amplitude_envelope_BL')) and bool(sw['wave'].get('lam_BL')) \
         and len(sw['wave'].get('envelopes_by_speed') or []) >= 2 and all(len(r) == 3 for r in sw['wave']['amplitude_envelope_BL'])
@@ -1045,6 +1192,68 @@ def planted_fins(C0, form, rec):
         if base_['PF7_under_root_bend_deg'] is not None: PL['PF7 (a fin under the belly turned out over its base: a curtain hanging from the belly)'] = not paired_fin_checks(fault('curtain'), form)['PF7_pass']
         if paired_fin_checks(sh, form)['PF4_root_to_skin_deg'] is not None and max(f['out'] for _, f in sh.values()) >= PF_ROOT_MAX + 10:
             PL['PF4 (the whole turn on the root line: a slab on the flank)'] = not paired_fin_checks(fault('hard'), form)['PF4_pass']
+    return PL
+
+
+def planted_eyes(C0, V0):
+    """the eye checks' planted faults: EY3 on the cage, EY4 and EY5 on maps baked here from the cage's own eye block."""
+    from .cage.eye import frame, IRIS_OVER, LIMBUS_OVER
+    from .eye_look import maps as EM
+    PL = {}; PL['EY3 planted baseline passes'] = eye_seat_checks(C0, V0)['EY3_pass']
+    # the 0.6.x shells: round, of the rim's mean radius, about the mean of the rim's vertices
+    c = copy.deepcopy(C0)
+    for e, rings in zip(c['eyes'], c['openings']['eye_rings']):
+        e1, e2, n = frame(e['n']); P = V0[rings[-2]]; c0 = P.mean(0); r0 = float(np.linalg.norm(P - c0, axis=1).mean())
+        for part in ('iris', 'cornea'):
+            m = e['shells'][part]; k = m['rings'][0]; X = np.array(m['V']); q = 2 * np.pi * np.arange(k) / k
+            hz = ((X[:k] - np.array(e['c'])) @ n)[:, None]
+            X[:k] = c0 + n * hz + r0 * (np.cos(q)[:, None] * e1 + np.sin(q)[:, None] * e2); m['V'] = X.tolist()
+    PL['EY3 (round shells of the mean radius in the rim as built: the 0.6.x eye, open beside the shells)'] = eye_seat_checks(c, V0)['EY3_cover'][0] < EY3_COVER
+    c = copy.deepcopy(C0)
+    for e in c['eyes']: e['c'] = (np.array(e['c']) + 0.2 * e['r'] * frame(e['n'])[0]).tolist()
+    PL["EY3 (eye centred on the mean of the rim's vertices, 0.2 radii off the opening's middle)"] = max(eye_seat_checks(c, V0)['EY3_centre_off_R']) > EY3_CENTRE_MAX
+    V = V0.copy(); rim = C0['openings']['eye_rings'][0][-2]; e = C0['eyes'][0]; e1, e2, n = frame(e['n']); d = V[rim] - np.array(e['c'])
+    ph = np.arctan2(d @ e2, d @ e1); o = np.argsort(ph); lo = hi = len(o) // 2
+    while ph[o[hi]] - ph[o[lo]] < math.radians(60) and (lo > 0 or hi < len(o) - 1): lo, hi = max(lo - 1, 0), min(hi + 1, len(o) - 1)   # the shortest run of rim vertices that spans 60 deg, on any rim
+    run = [rim[i] for i in o[lo:hi + 1]]
+    for i, v in enumerate(run[1:-1], 1): V[v] = V[run[0]] + (V[run[-1]] - V[run[0]]) * i / (len(run) - 1)
+    PL['EY3 (rim vertices 60 deg apart: a straight skin edge across the eye)'] = eye_seat_checks(C0, V)['EY3_rim_flat_R'][0] > EY3_FLAT_MAX
+    c = copy.deepcopy(C0)
+    for e in c['eyes']:
+        m = e['shells']['cornea']; X = np.array(m['V']); X[:m['rings'][0]] -= 0.1 * e['r'] * np.array(e['n']); m['V'] = X.tolist()
+    PL["EY3 (cornea's edge sunk under the skin's edge)"] = min(eye_seat_checks(c, V0)['EY3_cornea_over_R']) <= 0
+    # maps: baked here at the smallest size from the cage's eye block (the iris designer needs node)
+    uv = C0['eyes'][0]['uv']; n = EM.tex_size(0); base, nrm, orm, info = EM.iris_maps(C0['eye'], uv, n); crgba, corm, _ = EM.cornea_maps(uv, n)
+    M0 = dict(base=base, normal=nrm, orm=orm, cornea=crgba, cornea_orm=corm, info=info); look = lambda **kw: eye_look_checks({**M0, **kw}, uv)
+    if str(info['designer']).startswith('SKIPPED'):
+        PL['EY4 (no iris designer: node missing, a plain disc)'] = not look()['EY4_pass']; return PL
+    PL['EY4 EY5 planted baseline passes'] = look()['EY4_pass'] and look()['EY5_pass']
+    x, y, s, a = EM.grid(n); iris = ((s > uv['pupil']) & (s < uv['iris_edge']))[..., None]
+    flat = np.where(iris, base[(s > uv['pupil']) & (s < uv['iris_edge'])].mean(0), base)
+    PL['EY4 (iris one flat colour: a bezel ring)'] = not look(base=flat)['EY4_pass']
+    PL['EY4 (even ticks round the iris, 24 a turn)'] = look(base=np.where(iris, flat * (1 + 0.5 * np.sin(24 * a))[..., None], base))['EY4_tick_share'] > EY4_TICK_MAX
+    PL['EY4 (grey pupil)'] = look(base=np.where((s < uv['pupil'])[..., None], 0.2, base))['EY4_pupil_lum'] > EY4_PUPIL_MAX
+    PL['EY4 (the plain disc drawn when node is missing)'] = not look(info=dict(designer='SKIPPED: node not found'))['EY4_pass']
+    o2 = orm.copy(); o2[..., 1] = np.where(s < min(uv['lens'], uv['pupil']), 0.12, o2[..., 1])
+    PL['EY5 (lens roughness 0.12: a point per lamp)'] = not look(orm=o2)['EY5_pass']
+    o2 = orm.copy(); o2[..., 1] = np.where(s < min(uv['lens'], uv['pupil']), 0.5, o2[..., 1])
+    PL['EY5 (lens roughness 0.5: the pupil a grey ball)'] = not look(orm=o2)['EY5_pass']
+    if uv['lens'] < 0.97 * uv['pupil']:
+        n2 = nrm.copy(); n2[s < uv['lens']] = (0.5, 0.5, 1.0)
+        PL['EY5 (lens a flat disc in the pupil)'] = not look(normal=n2)['EY5_pass']
+    co = corm.copy(); co[..., 1] = 0.02
+    PL['EY5 (cornea film roughness 0.02: CG point highlights)'] = not look(cornea_orm=co)['EY5_pass']
+    co = corm.copy(); co[..., 1] = np.where(co[..., 2] > 0.5, 0.5, co[..., 1])
+    PL['EY5 (cornea film roughness 0.5: a grey veil over the pupil)'] = not look(cornea_orm=co)['EY5_pass']
+    if uv['lens'] < 0.97 * uv['pupil']:
+        o2 = orm.copy(); o2[..., 2] = np.where(s < uv['pupil'], 0.0, o2[..., 2])
+        PL['EY5 (the pupil round the lens a dielectric: a grey ring)'] = not look(orm=o2)['EY5_pass']
+    ca = crgba.copy(); ca[..., 3] = np.where(s > uv['rim'], 0.6, ca[..., 3])
+    PL['EY5 (cornea opaque to its edge: a decal rim on the skin)'] = not look(cornea=ca)['EY5_pass']
+    ca = crgba.copy(); ca[..., 3] = np.minimum(ca[..., 3], 0.18)
+    PL['EY5 (no limbus: the film ends at a bare rim)'] = not look(cornea=ca)['EY5_pass']
+    ca = crgba.copy(); ca[..., 3] = np.where(s < 0.6 * uv['rim'], 0.6, ca[..., 3])
+    PL['EY5 (milky cornea: alpha 0.6 over the window)'] = not look(cornea=ca)['EY5_pass']
     return PL
 
 
@@ -1215,12 +1424,13 @@ def planted(C0, V0, VN0, form, rec):
                                              LOD2=dict(tris=1, interior_tris=0, meshes=1, surfaces=2, open_edges=0, socket_depth=0.1)),
                 far=dict(cap_rgb=[30.3, 22.0, 21.2], shared=dict(LOD1=list(FL_FILES), LOD2=list(FL_FILES))),
                 clips=dict(swim_loop={}, breathe_loop={}, gape={}, flare={}), swim_loop_closure_BL=0.0,
-                collision=dict(hulls=5, coverage=1.0, hull_over_form_volume=1.2), eye_shell_tris=252,
+                collision=dict(hulls=5, coverage=1.0, hull_over_form_volume=1.2), eye_tris_per_eye=72, eye_tris_per_eye_lod1=40, eye_share_of_lod0=0.018,
+                eye_materials=dict(eye=dict(extensions=[], alphaMode='OPAQUE', extras=True), cornea=dict(extensions=[], alphaMode='BLEND', extras=True)),
                 lod_chain=dict(levels=[dict(lod=0, tris=8000, from_m=0.0), dict(lod=1, tris=2000, from_m=5.0, tris_built=1950), dict(lod=2, tris=500, from_m=10.0, tris_built=490)]),
                 swim_extras=dict(wave=dict(amplitude_envelope_BL=[[0, 0.02, 0.0]], lam_BL=1.0, envelopes_by_speed=[{}, {}]), beat_law={}, clips={}),
                 fin_backlight=dict(share=0.45, rgb=[0.3, 0.28, 0.2], cull='disabled'), lining_lighting=dict(direct=False, specular=0.0))
     ex = lambda **kw: ex_checks('/nonexistent', {**good, **kw})
-    PL['EX planted baseline passes'] = all(ex()[k] for k in ('EX1_pass', 'EX2_pass', 'EX3_pass', 'EX4_pass', 'EX5_pass', 'EX6_pass', 'EX7_pass', 'EX8_pass', 'EX13_pass', 'EX14_pass',
+    PL['EX planted baseline passes'] = all(ex()[k] for k in ('EX1_pass', 'EX2_pass', 'EX3_pass', 'EX4_pass', 'EX5_pass', 'EX6_pass', 'EX7_pass', 'EX8_pass', 'EX13_pass', 'EX14_pass', 'EX15_pass',
                                                              'FL1_pass', 'FL2_pass', 'FL3_pass', 'FL4_pass'))
     _lv = lambda **kw: dict(LOD1=dict(good['lods']['LOD1'], **kw), LOD2=good['lods']['LOD2'])
     PL['FL1 (a far LOD of 9 meshes on 4 materials, the pre-EXP-LOD-1 export)'] = not ex(lods=_lv(meshes=9, surfaces=4))['FL1_pass']
@@ -1233,7 +1443,13 @@ def planted(C0, V0, VN0, form, rec):
     PL['EX14 (mouth lining reflecting the sky inside the head)'] = not ex(lining_lighting=dict(direct=False, specular=0.5))['EX14_pass']
     PL['EX13 (fin material without translucency: its shaded side goes black)'] = not ex(fin_backlight=None)['EX13_pass']
     PL['EX13 (fins culled on their back face)'] = not ex(fin_backlight=dict(share=0.45, rgb=[0.3, 0.28, 0.2], cull='back'))['EX13_pass']
-    PL['EX8 (the old eye shells: two 24 x 5 domes an eye, 864 triangles)'] = not ex(eye_shell_tris=864)['EX8_pass']
+    PL["EX8 (the maker's first eye: iris, lens ball and cornea, 126 triangles an eye)"] = not ex(eye_tris_per_eye=EYE_TRIS_FIRST_PORT)['EX8_pass']
+    PL['EX8 (the old eye: 37,440 triangles an eye)'] = not ex(eye_tris_per_eye=EYE_TRIS_OLD, eye_share_of_lod0=0.9)['EX8_pass']
+    PL['EX8 (LOD1 keeps the LOD0 eye)'] = not ex(eye_tris_per_eye_lod1=72)['EX8_pass']
+    PL['EX8 (eyes 5 % of a small fish)'] = not ex(eye_share_of_lod0=0.05)['EX8_pass']
+    PL['EX15 (cornea as KHR transmission: opaque in Godot)'] = not ex(eye_materials=dict(eye=dict(extensions=[], alphaMode='OPAQUE', extras=True), cornea=dict(extensions=['KHR_materials_transmission'], alphaMode='OPAQUE', extras=True)))['EX15_pass']
+    PL['EX15 (eye materials without their extras: the shine set lost)'] = not ex(eye_materials=dict(eye=dict(extensions=[], alphaMode='OPAQUE', extras=False), cornea=dict(extensions=[], alphaMode='BLEND', extras=True)))['EX15_pass']
+    PL.update(planted_eyes(C0, V0))
     c = copy.deepcopy(C0)
     for e in c['eyes']: e['optics'] = dict(e['optics'], cornea_sag_R=0.7)          # the old builds' dome: 0.66-0.77 eye radii on every species
     PL['EY2 (cornea a dome 0.7 eye radii high: goggles)'] = not eyeball_checks(c)['EY2_pass']
@@ -1359,6 +1575,7 @@ def check(out, record_path, with_planted=False, sweep=True):
     rec = adapt(record_path, C.get('style')); form = Form(rec)
     R = cage_checks(C, Z['V'], form, rec)
     R.update(pose_checks(C, Z['V'], rec, sweep=sweep))
+    R.update(eye_look_checks(eye_maps(out), C['eyes'][0].get('uv', {})) if C.get('eyes') else {})
     stp = os.path.join(out, 'glb_stats.json')
     if os.path.exists(stp): R.update(export_checks(out, json.load(open(stp))))
     rg = rig_check(C, Z['V'], rec, record_path, with_planted); rg_pl = rg.pop('RG_planted', {}); R.update(rg)
