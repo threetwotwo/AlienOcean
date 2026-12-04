@@ -527,6 +527,12 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 					# (running, on open ground: the foothold is the planner's spot and was last tick too, so it is followed
 					# however fast it moves. A swing lasts 0.4 s; when she cut the other way the spot moved 9 cm in a tick,
 					# was taken for a different foothold and dropped, and the foot came down half a metre out to the side)
+					# (SWING PLAN, B15 pushing into a 60 deg ramp: the foothold slid back and forth 2-3 cm under a foot that
+					# could not step forward, and the foot followed it in one tick each time, ankle jitter at 120 Hz. Every
+					# change of landing is carried and eased out by touch-down, as the jump to a new foothold below is)
+					var carried_s: Vector3 = f.off * ((1.0 - f.uh_last) / maxf(1e-3, 1.0 - f.off_uh))
+					f.off = carried_s - Vector3(cand.x - f.to.x, 0, cand.z - f.to.z) * f.uh_last
+					f.off_uh = minf(f.uh_last, 0.98)
 					f.to.x = cand.x; f.to.z = cand.z     # (the raw spot is already smoothed; on open ground cand is it)
 				else:
 					# early in the swing (the foot has covered < 10 % of its way, so the jump moves it < 3 cm) or when the

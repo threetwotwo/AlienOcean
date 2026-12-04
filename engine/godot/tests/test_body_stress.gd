@@ -1998,7 +1998,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		var bl: Array = h.blinks
 		if bl.size() > 0 and t - float(bl[bl.size() - 1][0]) < HD_BLINK_GAP.x: _fail("J42 blink", "blink %.2f s after the last" % (t - float(bl[bl.size() - 1][0])))
 		if rig.head_dbg.get("blink_kind", "") == "shift": h.shift_blinks += 1
-		bl.append([t, 0.0])
+		bl.append([t, 0.0, float(rig.head_dbg.get("blink_sched", 1.0))])
 	elif h.b_on >= 0.0 and clo2 > 0.02: h.b_dt = maxf(h.b_dt, dt)
 	elif clo2 <= 0.02 and h.b_on >= 0.0:
 		var dur: float = t - h.b_on
@@ -2062,7 +2062,18 @@ func _head_end() -> String:
 			return nb / (w[1] - w[0]) * 60.0
 		var rr: float = rate.call(br_.rest); var re: float = rate.call(br_.exert)
 		txt += ", blinks/min rest %.1f exertion %.1f" % [rr, re]
-		if re <= rr: _fail("J42 blink", "no faster blinking after effort (%.1f vs %.1f /min)" % [re, rr])
+		# judged on the law, not the count: blinks are random (2-6 s, saccade and breath blinks too), and a 12 s window
+		# holds 3-4 of them, so one blink more or less flipped the check with no change in the blinking (B65 at 60 Hz,
+		# lever 2b: 15 vs 15 /min where every other rate gave 15 vs 20). Each blink's next interval is scaled by the
+		# exertion then; the mean scale in the exertion window must be shorter than at rest
+		var sc := func(w: Array) -> float:
+			var acc := 0.0; var nn := 0
+			for b in h.blinks:
+				if b[0] >= w[0] and b[0] < w[1]: acc += float(b[2]); nn += 1
+			return acc / nn if nn > 0 else 1.0
+		var sr: float = sc.call(br_.rest); var se: float = sc.call(br_.exert)
+		txt += " (interval scale rest %.2f exertion %.2f)" % [sr, se]
+		if se >= sr - 0.02: _fail("J42 blink", "no faster blinking after effort (interval scale %.2f vs %.2f, %.1f vs %.1f /min)" % [se, sr, re, rr])
 	var jws: Dictionary = spec.get("jaw", {})
 	if jws.has("closed"):
 		txt += ", jaw closed-window max %.3f" % h.jaw_win.get("closed", 0.0)

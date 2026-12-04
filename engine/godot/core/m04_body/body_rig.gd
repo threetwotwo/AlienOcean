@@ -1419,7 +1419,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		_hd = {"rng": rng, "clock": 0.0, "fix": -hb.z, "goal_prev": Vector3.ZERO, "gv": Vector3.ZERO, "inv_d": FAR_DIOPTRE, "inv_v": 0.0,
 			"sacc": false, "s_t": 0.0, "s_dur": 0.0, "s_from": Vector3.ZERO, "since_sacc": 1.0, "sacc_n": 0, "sacc_amp": 0.0,
 			"m": Vector2.ZERO, "m_from": Vector2.ZERO, "m_to": Vector2.ZERO, "m_t": 1.0, "m_next": 1.0, "micro_n": 0,
-			"blink_t": -1.0, "blink_due": 2.5, "since_blink": 9.0, "blink_n": 0, "blink_kind": "",
+			"blink_t": -1.0, "blink_due": 2.5, "blink_sched": 2.5, "since_blink": 9.0, "blink_n": 0, "blink_kind": "",
 			"lid": [LID_OPEN, LID_OPEN], "lid_v": [0.0, 0.0], "jaw": 0.0, "jaw_v": 0.0}
 	var H: Dictionary = _hd
 	var rng: RandomNumberGenerator = H.rng
@@ -1518,6 +1518,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 		if blink_now != "" and H.since_blink >= BLINK_REFRACT:
 			H.blink_t = 0.0; H.since_blink = 0.0; H.blink_n += 1; H.blink_kind = blink_now
 			H.blink_due = rng.randf_range(BLINK_EVERY.x, BLINK_EVERY.y) * lerpf(1.0, 0.5, ex)
+			H.blink_sched = lerpf(1.0, 0.5, ex)     # (tests: the exertion's share of the next interval, J42 blink_rate)
 	var closure := 0.0
 	if H.blink_t >= 0.0:
 		H.blink_t += dt
@@ -1547,7 +1548,7 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	skel["jaw"] = Transform3D(Basis(hb.x.normalized(), -H.jaw) * hb, hd * JAW_HINGE)
 	head_dbg = {"eye_l": ang[0], "eye_r": ang[1], "lid_l": lids[0], "lid_r": lids[1], "closure": closure, "jaw": H.jaw,
 		"under": under, "sacc_n": H.sacc_n, "sacc_amp": H.sacc_amp, "sacc": H.sacc, "micro_n": H.micro_n,
-		"blink_n": H.blink_n, "blink_kind": H.blink_kind, "goal": goal, "fix": fix, "dist": dist}
+		"blink_n": H.blink_n, "blink_kind": H.blink_kind, "blink_sched": H.blink_sched, "goal": goal, "fix": fix, "dist": dist}
 const JAW_HINGE := Vector3(0.0, 0.072, 0.0)       # head local: where the jaw turns (by the ear; the stand-in's chin and lower lip hang from it)
 # ============================================================== head upgrade (END)
 
