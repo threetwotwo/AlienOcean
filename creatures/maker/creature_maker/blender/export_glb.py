@@ -434,6 +434,8 @@ if '--views' in sys.argv or '--wire' in sys.argv or '--form' in sys.argv:
             if abs(d.z) < 0.9: cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
             else: cam.rotation_euler = (0, 0, 0) if d.z > 0 else (math.pi, 0, 0)
             cam.data.ortho_scale = (0.30 if vn in ('front', 'back') else 0.46) * S / 0.3 * 1.05
+            # key light rides with the camera, raised ~50 deg: every view shows its lit side, and vertical fins get light (top-only light left them near-black)
+            kd = (d + Vector((0, 0, 1.2))).normalized(); sun.rotation_euler = (-kd).to_track_quat('-Z', 'Y').to_euler()
             scn.render.filepath = os.path.join(OUT, f'{tag}_{vn}.png'); bpy.ops.render.render(write_still=True)
     if '--views' in sys.argv:
         shoot('view')
