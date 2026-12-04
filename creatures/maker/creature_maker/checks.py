@@ -1035,7 +1035,12 @@ def rim_lean(C, V, VN, N):
 
 
 def validator(path):
-    js = ("const v=require('gltf-validator');const fs=require('fs');v.validateBytes(new Uint8Array(fs.readFileSync(process.argv[1])))"
+    # external resources (the far LODs' shared atlas fish_far_*.png, externalized beside the GLBs, #275) load from the GLB's own folder
+    js = ("const v=require('gltf-validator');const fs=require('fs');const path=require('path');const dir=path.dirname(process.argv[1]);"
+          "v.validateBytes(new Uint8Array(fs.readFileSync(process.argv[1])),{uri:path.basename(process.argv[1]),"
+          "externalResourceFunction:u=>new Promise((ok,no)=>{const f=path.join(dir,decodeURIComponent(u));"
+          "if(path.dirname(path.resolve(f))!==path.resolve(dir))return no('outside the GLB folder: '+u);"
+          "fs.readFile(f,(e,d)=>e?no(e.toString()):ok(new Uint8Array(d)))})})"
           ".then(r=>{console.log(JSON.stringify({errors:r.issues.numErrors,warnings:r.issues.numWarnings,infos:r.issues.numInfos,"
           "msgs:r.issues.messages.filter(m=>m.severity<2).slice(0,6).map(m=>m.code+' '+m.message)}))})")
     root = subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip()
