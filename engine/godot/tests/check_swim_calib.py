@@ -1,65 +1,78 @@
-"""J71 swim calibration: the girl's swim measured like the swimming papers measure people's underwater kick
-(tools/mocap/swim.py) against bands from published studies. Every band's source is in
-plans/girl_body/motion_hybrid/lever4/swim.md (short names here). GATED checks fail the run; INFO lines print the
-people's band and whether she is in it (the ones that stay OUT name their root in swim.md).
+"""J71 swim: the girl's swim measured on the stick dump (tools/mocap/swim.py) against the ART DIRECTION: Abzu's diver.
+Lever 4 gated this file on published studies of national sprinters' underwater kick; an independent critique of that
+swim's film scored it 4/10 against the target (a plank that see-saws, a knee that snaps, a metronome with no glide, a
+sleepwalker's hover, welded hands, no lead in a turn). The project's rule is that art direction trumps realism, so the
+gates are the critique's targets now; the people's bands that contradict them are INFO lines (each one's reason in
+plans/girl_body/motion_hybrid/lever4b/swim_abzu.md; the studies' sources in lever4/swim.md).
 python3 tests/check_swim_calib.py <dump_dir> [tick]
-Dumps: test_body_stress.gd with BS_STICK_DUMP=<dump_dir>, case B101 (cruise 9-17 s, sprint 20-27 s); B70 too for the
-glide line (17-19.5 s, INFO). Lengths in body heights (H = 1.38 m), so a girl and the adults of the studies compare."""
+Dumps: test_body_stress.gd with BS_STICK_DUMP=<dump_dir>, case B101 (hover 0-6 s, cruise 6-17, boost 17-27, turn from
+28); B70 too for the stop's glide line (17-19.5 s, INFO). Lengths in body heights (H = 1.38 m)."""
 import json, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools", "mocap"))
 import swim
 
 HEIGHT = 1.38
-WINDOWS = {"cruise": (9.0, 17.0), "sprint": (20.0, 27.0)}     # B101
-# metric -> (min, max, source), per window or for both ("*")
+WINDOWS = {"cruise": (9.0, 17.0), "boost": (18.0, 27.0)}     # B101 (the boost's window starts once its first burst is done)
+HOVER = (1.5, 6.0)
+TRANS = (5.0, 11.0, 1.0)      # the window, and the push's start in it (s)
+TURN = (30.0, 40.0)
+INF = float("inf")
+# metric -> (min, max, what the art direction asks), for both travelling windows ("*") or one
 GATED = {
     "*": {
-        # kick frequency, Hz. Yamakawa 2022 (flume, 8 national men): 1.46 +- 0.18 at 70 % of top speed, 1.75 at 80 %,
-        # 2.11 +- 0.33 at 90 %; Veiga 2022 review: 1.43-2.52; Arellano 2003: 2.14 international, 1.76 age group
-        "kick_hz": (1.10, 2.50, "Yamakawa 2022; Veiga 2022"),
-        # toe excursion, peak to peak / height. Arellano 2003: 0.343 international, 0.366 age group; Yamakawa 2022:
-        # 0.54-0.60 m; Veiga 2022: women 0.48-0.58 m, men 0.41-0.70 m (heights ~1.68 / 1.80 m: 0.23-0.39)
-        "toe_pp_h": (0.27, 0.39, "Arellano 2003; Yamakawa 2022"),
-        # peak knee flexion, deg. Yamakawa 2022: 63.7 +- 6.9 (70 %) .. 58.7 +- 4.8 (90 %)
-        "knee_max": (52.0, 71.0, "Yamakawa 2022"),
-        # share of the kick spent on the down-kick. Yamakawa 2022: 46.1 +- 3.7 % (two SD)
-        "down_share": (0.38, 0.54, "Yamakawa 2022"),
-        # the wave travels from the head down: every landmark later than the one before (head, chest, pelvis, knee,
-        # ankle, toe), rad of the kick
-        "lag_steps_min": (0.05, 3.2, "von Loebbecke 2009 (a travelling wave, 0.6-0.9 body lengths long)"),
-        # head to toe lag, rad. von Loebbecke 2009: wavelength 0.58-0.93 of the streamlined length; head to toe is
-        # ~0.6 of that length: 0.65-1.03 wavelengths
-        "lag_head_toe": (3.5, 6.6, "von Loebbecke 2009"),
-        # hip to toe lag, rad: a hinge at the hip has ~0; the people's band (body wave 2.7-4.6 m/s) is INFO below
-        "lag_pelvis_toe": (1.5, 4.5, "Higgs 2017; Shimojo 2019 (body wave velocity)"),
-        # head heave / height: Arellano 2006 vertex 0.102 m; Veiga 2022 head-shoulders 0.07-0.11 m (1.75 m adults)
-        "head_pp_h": (0.0, 0.075, "Arellano 2006; Veiga 2022"),
-        # centre of mass heave / height: Arellano 2006 0.041 +- m (a body hung from a fixed neck heaves 0.077)
-        "com_pp_h": (0.006, 0.040, "Arellano 2006"),
-        # hands: share of the time a wrist is under the chest (ahead of the waist, on the belly's side, inside the
-        # shoulders); the wrist's mean place along the body from the pelvis (heights; hands by the hips ~0)
-        "under_chest": (0.0, 0.05, "Abzu's diver (design): arms held back at a cruise"),
-        "wrist_along": (-0.20, 0.10, "Abzu's diver (design)"),
+        "torso_pitch_pp": (0.0, 5.0, "the rib cage (chest to neck) pitches at most 5 deg a kick: the upper body nearly still"),
+        "head_heave_h": (0.0, 0.020, "the head heaves at most 0.02 heights a kick"),
+        "bend_pp": (15.0, 60.0, "the pelvis' line against the rib cage's bends 15 deg or more: the wave starts at the pelvis, no plank"),
+        "knee_peak": (0.0, 35.0, "the knee peaks under 35 deg: a diver's near-straight leg, no knee snap"),
+        "lag_step_min_s": (0.010, 1.0, "the wave travels down the body: pelvis, then knee, then ankle, each later"),
+        "hip_rom": (20.0, 60.0, "hip-led: the thigh swings 20 deg or more against the trunk"),
+        "hip_over_knee": (1.5, INF, "hip-led: the hip's range 1.5 x the knee's or more"),
+        "under_chest": (0.0, 0.05, "arms held back: no hand under the chest"),
+        "wrist_along": (-0.20, 0.10, "arms held back: the wrists by the hips"),
+        "wrist_pp": (0.015, 0.20, "the hands are not welded to the hips: they swing 1.5 cm or more a kick"),
     },
-    "sprint": {
-        # legs together (a dolphin kick): the speed's swing within a kick, m/s peak to peak, and where it peaks
-        # (share of the kick from the toes' top: the down-kick ends at 0.46). Higgs 2017: the centre of mass 0.11 +- 0.29
-        # m/s faster over the down-kick than the up-kick; Arellano 2006: "peaks at the end of the downward kick"
-        "surge_pp": (0.05, 0.40, "Higgs 2017"),
-        "surge_peak_phase": (0.25, 0.62, "Arellano 2006"),
-        "kick_hz": (1.60, 2.50, "Yamakawa 2022 (80-100 % of top speed)"),
-        # hip flexion / extension range, deg, legs together. Yamakawa 2022: 36.0 +- 4.7 .. 32.3 +- 6.8; Veiga 2022:
-        # 30-50. (The cruise mixes in an alternating kick, for which no published range was found: INFO there.)
-        "hip_rom": (26.0, 50.0, "Yamakawa 2022; Veiga 2022"),
+    "cruise": {
+        "kick_hz": (0.45, 0.80, "the cruise kicks at most 0.8 times a second"),
+        "stream_share_min": (0.35, 1.0, "in every cycle the legs lie within 5 deg of the body's line 35 % of the time or more"),
+        "wrist_lag_cycle": (0.10, 0.20, "the wrists' swing trails the pelvis' by 0.1-0.2 of a cycle"),
+        "cycle_cv": (0.02, 0.35, "no metronome: the cycles differ (2 % or more)"),
+    },
+    "boost": {
+        "kicks_min": (1, 3, "a boost is one to three kicks ..."),
+        "kicks_max": (1, 3, "a boost is one to three kicks ..."),
+        "glide_s_min": (1.0, 6.0, "... then at least 1 s of glide, the legs on the line"),
+        "burst_gain": (0.20, 3.0, "the speed rises on the burst (the motor carries the kick): m/s"),
+        "glide_loss": (0.10, 2.5, "and coasts down through the glide: m/s"),
+        "speed_peak_after_kick_s": (-0.40, 0.45, "the speed peaks with the burst's last down-kick"),
     },
 }
+GATED_TURN = {
+    "lead_body": (10.0, 60.0, "in a turn the head's yaw leads the body's heading by 10 deg or more"),
+    "lead_travel": (10.0, 70.0, "and leads her travel's heading by 10 deg or more"),
+    "curve_m": (0.008, 0.08, "and the body curves toward the turn: the waist 0.8 cm or more outside the neck-pelvis line"),
+}
+GATED_TRANS = {
+    "takes_s": (1.2, 3.5, "hover to cruise takes 1.2 s or more (not a rigid tip-over)"),
+    "hand_speed_max": (0.0, 1.5, "no hand faster than 1.5 m/s against the trunk on the way"),
+}
+GATED_HOVER = {
+    "sway_min": (0.03, 0.30, "the hover is not static: every hand and foot drifts 3 cm or more against the trunk"),
+    "lean_pp": (2.0, 14.0, "the trunk sways (2-14 deg): gently"),
+    "limb_speed_max": (0.0, 0.35, "gently: no hand or foot faster than 0.35 m/s against the trunk"),
+    "ankle_corr": (0.2, 1.0, "not walking: the two feet move together, not in turn"),
+    "scissor_pp": (0.0, 0.12, "not walking: the feet's scissor under 12 cm"),
+}
+# people's underwater kick (lever 4's gates; sources in lever4/swim.md): INFO now. A diver's slow straight-leg kick and
+# glide is not a sprinter's, and the game's speeds are not people's.
 INFO = {
+    "kick_hz": (1.10, 2.50, "sprinters: Yamakawa 2022; Veiga 2022"),
+    "toe_pp_h": (0.27, 0.39, "Arellano 2003; Yamakawa 2022"),
+    "knee_max": (52.0, 71.0, "Yamakawa 2022"),
+    "down_share": (0.38, 0.54, "Yamakawa 2022"),
+    "head_pp_h": (0.0, 0.075, "Arellano 2006; Veiga 2022"),
+    "com_pp_h": (0.006, 0.040, "Arellano 2006"),
     "pelvis_pp_h": (0.039, 0.074, "Arellano 2006 0.068 m; Veiga 2022 0.13 m"),
-    "shoulder_pp_h": (0.030, 0.063, "Arellano 2006 0.066 m; Veiga 2022 0.07-0.11 m"),
-    "knee_pp_h": (0.078, 0.154, "Arellano 2006 0.136 m; Veiga 2022 0.26-0.27 m"),
-    "ankle_pp_h": (0.137, 0.263, "Arellano 2006 0.239 m; Veiga 2022 0.42-0.46 m"),
-    "lag_pelvis_toe": (2.7, 4.3, "body wave 2.7-4.6 m/s at ~2 Hz over ~1 m of leg (Higgs 2017; Shimojo 2019)"),
     "hip_rom": (26.0, 50.0, "Yamakawa 2022; Veiga 2022 (the dolphin kick)"),
     "knee_rom": (64.0, 84.0, "Yamakawa 2022 71.5-76.2 (with 11 deg of hyperextension)"),
     "ankle_rom": (34.0, 64.0, "Veiga 2022"),
@@ -71,49 +84,72 @@ INFO = {
 GLIDE = (2.4, 3.0, "Naemi 2012 glide factor 4.25-4.98 m at 1.4-1.8 m/s (1.65-1.80 m swimmers)")
 
 
+def _gate(tag, m, checks):
+    ok = True
+    for k, (lo, hi, why) in checks.items():
+        v = m.get(k)
+        good = v is not None and lo <= v <= hi
+        ok &= good
+        print("%s J71 %s %s %s (%s..%s; %s)" % ("PASS" if good else "FAIL", tag, k, "%.3f" % v if v is not None else "nan", "%.3g" % lo, "%.3g" % hi, why))
+    return ok
+
+
 def main(d, tick):
     ok = True
     p = "%s/B101_%s.json" % (d, tick)
     if not os.path.exists(p):
-        print("J71 swim calibration: no dump %s" % p)
+        print("J71 swim: no dump %s" % p)
         return 1
-    ms = {}
     for w, (t0, t1) in WINDOWS.items():
         s, dt = swim.load_rig("%s:%s:%s" % (p, t0, t1))
-        m = swim.metrics(s, dt, HEIGHT)
-        ms[w] = m
+        m = swim.abzu(s, dt, HEIGHT)
         if "error" in m:
             print("FAIL J71 %s: %s" % (w, m["error"]))
             ok = False
             continue
+        m["hip_over_knee"] = round(m["hip_rom"] / max(1e-6, m["knee_rom"]), 2)
+        kb = m.get("kicks_per_burst") or [0]
+        m["kicks_min"] = min(kb); m["kicks_max"] = max(kb)
         checks = dict(GATED["*"]); checks.update(GATED.get(w, {}))
-        for k, (lo, hi, src) in checks.items():
-            v = m.get(k)
-            good = v is not None and lo <= v <= hi
-            ok &= good
-            print("%s J71 %s %s %.3f (people %.3g..%.3g; %s)" % ("PASS" if good else "FAIL", w, k, v if v is not None else float("nan"), lo, hi, src))
-        # amplitude grows down the body (Arellano 2006: vertex 13, shoulder 15, hip 29, knee 59, ankle 99 mm)
-        ch = [m["shoulder_pp_h"], m["pelvis_pp_h"], m["knee_pp_h"], m["ankle_pp_h"], m["toe_pp_h"]]
-        good = all(ch[i + 1] > ch[i] for i in range(4))
-        ok &= good
-        print("%s J71 %s amplitude grows shoulder < hip < knee < ankle < toe: %s" % ("PASS" if good else "FAIL", w, " ".join("%.3f" % x for x in ch)))
-        for k, (lo, hi, src) in INFO.items():
-            v = m.get(k)
-            if v is not None:
-                print("INFO J71 %s %s %.3f (people %.3g..%.3g; %s) %s" % (w, k, v, lo, hi, src, "in" if lo <= v <= hi else "OUT"))
-    if "error" not in ms.get("cruise", {"error": 1}) and "error" not in ms.get("sprint", {"error": 1}):
-        good = ms["sprint"]["kick_hz"] > ms["cruise"]["kick_hz"]
-        ok &= good
-        print("%s J71 the beat rises with the speed: cruise %.2f Hz, sprint %.2f Hz (Yamakawa 2022)" % ("PASS" if good else "FAIL", ms["cruise"]["kick_hz"], ms["sprint"]["kick_hz"]))
+        ok &= _gate(w, m, checks)
+        print("INFO J71 %s: %d bursts of %s kicks, cycle %.2f s (%.2f Hz), speed %.2f m/s, on the line %.0f %% of the time, glide %.2f s; shoulder-hip line pitch %.1f deg a kick; lags from the pelvis s: %s; wrists %.2f s behind the pelvis" % (
+            w, m["bursts"], sorted(set(kb)), m["cycle_s"], m["cycle_hz"], m["speed"], 100 * m["stream_share"], m["glide_s_med"], m["trunk_line_pp"], m["lag_s"], m["wrist_lag_s"]))
+        if w == "cruise":     # people's bands, where the old periodic measures still apply
+            try:
+                pm = swim.metrics(s, dt, HEIGHT)
+            except Exception as e:     # noqa
+                pm = {"error": str(e)}
+            if "error" not in pm:
+                for k, (lo, hi, src) in INFO.items():
+                    v = pm.get(k)
+                    if v is not None:
+                        print("INFO J71 %s people's %s %.3f (%.3g..%.3g; %s) %s" % (w, k, v, lo, hi, src, "in" if lo <= v <= hi else "OUT"))
+    s, dt = swim.load_rig("%s:%s:%s" % (p, HOVER[0], HOVER[1]))
+    ok &= _gate("hover", swim.hover(s, dt), GATED_HOVER)
+    h = swim.hover(s, dt)
+    print("INFO J71 hover: trunk %.0f deg from level, knees %.0f deg, hands %.2f m ahead of and %.2f m above the chest" % (h["lean"], h["knee_mean"], h["hands_ahead"], h["hands_along"]))
+    s, dt = swim.load_rig("%s:%s:%s" % (p, TRANS[0], TRANS[1]))
+    tr = swim.transition(s, dt, TRANS[2], HEIGHT)
+    ok &= _gate("hover-to-cruise", tr, GATED_TRANS)
+    print("INFO J71 hover-to-cruise: levelled in %.2f s (starts %.2f s after the push), hands back in %.2f s" % (tr["level_s"], tr["level_start_s"] or 0.0, tr["hands_s"]))
+    s, dt = swim.load_rig("%s:%s:%s" % (p, HOVER[0], 40.0))
+    hs = swim.hand_speed(s, dt)
+    good = hs <= 1.5
+    ok &= good
+    print("%s J71 whole run hand_speed_max %.3f (0..1.5; no hand faster than 1.5 m/s against the trunk: boost on and off, the turn)" % ("PASS" if good else "FAIL", hs))
+    s, dt = swim.load_rig("%s:%s:%s" % (p, TURN[0], TURN[1]))
+    tn = swim.turn_lead(s, dt)
+    ok &= _gate("turn", tn, GATED_TURN)
+    print("INFO J71 turn: %.0f deg/s" % tn["turn_rate_deg"])
     g = "%s/B70_%s.json" % (d, tick)
     if os.path.exists(g):
         s, dt = swim.load_rig("%s:17.0:19.5" % g)
         r = swim.glide(s, dt, HEIGHT)
         if r:
             v = r.get("glide_factor_h")
-            print("INFO J71 glide (motor, m02): %.1f -> %.1f m/s in %.2f s; glide factor %s heights (people %.1f..%.1f; %s) %s; fit r2 speed-squared drag %.3f, speed drag %.3f" % (
+            print("INFO J71 the stop's glide (motor, m02; stick released): %.1f -> %.1f m/s in %.2f s; glide factor %s heights (people %.1f..%.1f; %s) %s; fit r2 speed-squared drag %.3f, speed drag %.3f" % (
                 r["v0"], r["v1"], r["secs"], "%.2f" % v if v else "nan", GLIDE[0], GLIDE[1], GLIDE[2], "in" if v and GLIDE[0] <= v <= GLIDE[1] else "OUT", r["r2_quadratic"], r["r2_linear"]))
-    print("J71 swim calibration tick %s: %s" % (tick, "PASS" if ok else "FAIL"))
+    print("J71 swim (Abzu's diver) tick %s: %s" % (tick, "PASS" if ok else "FAIL"))
     return 0 if ok else 1
 
 

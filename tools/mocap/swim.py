@@ -247,6 +247,257 @@ def glide(s, dt, height):
             "linear_drag_rate": round(-k_l, 2), "r2_linear": round(r_l, 4)}
 
 
+# ---------------------------------------------------------------- Abzu's diver (motion hybrid lever 4b)
+# The art-direction checks of the lever 4 critique (plans/girl_body/motion_hybrid/lever4b/swim_abzu.md), measured on
+# the same stick figure. Kick-and-glide is not a steady periodic kick, so nothing here assumes one frequency: kicks
+# are found as the legs' down-sweeps, lags as time delays (cross-correlation), cycles from one kick to the next.
+
+def _frame(s, dt, smooth_s):
+    """the body's mean frame: axis (toward the head), right, back; the trunk's undulation averaged over smooth_s"""
+    right = _nrm(_box((s["hipR"] - s["hipL"]) + (s["shoulderR"] - s["shoulderL"]), 0.2 / dt))
+    axis = _nrm(_box(s["neck"] - s["pelvis"], smooth_s / dt))
+    right = _nrm(right - axis * (right * axis).sum(1, keepdims=True))
+    return axis, right, np.cross(right, axis)
+
+
+def _sag(d, axis, back):
+    """a direction's angle in the body's side-on plane, deg: 0 along the axis toward the feet, + toward her back"""
+    return np.degrees(np.arctan2((d * back).sum(1), (d * -axis).sum(1)))
+
+
+def _xlag(a, b, dt, max_s):
+    """seconds b trails a (the cross-correlation's peak within +-max_s, parabolic refinement); + = b later"""
+    a = a - a.mean(); b = b - b.mean()
+    m = int(max_s / dt)
+    best = []
+    for k in range(-m, m + 1):
+        if k >= 0: v = float((a[:len(a) - k] * b[k:]).sum())
+        else: v = float((a[-k:] * b[:len(b) + k]).sum())
+        best.append(v)
+    best = np.array(best)
+    i = int(np.argmax(best))
+    off = 0.0
+    if 0 < i < len(best) - 1:
+        den = best[i - 1] - 2 * best[i] + best[i + 1]
+        if abs(den) > 1e-12: off = 0.5 * (best[i - 1] - best[i + 1]) / den
+    return (i - m + off) * dt
+
+
+def _runs(ok):
+    """[start, end) index pairs of the True runs"""
+    out = []; i = 0; n = len(ok)
+    while i < n:
+        if ok[i]:
+            j = i
+            while j < n and ok[j]: j += 1
+            out.append((i, j)); i = j
+        else: i += 1
+    return out
+
+
+def abzu(s, dt, height, burst_gap=0.9):
+    """a travelling window (cruise or boost): torso, kick, glide and hand numbers"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    n = len(s["pelvis"]); t = np.arange(n) * dt
+    axis, right, back = _frame(s, dt, 2.6)
+    out = {}
+    # the legs against the body's line: hip -> ankle, and the knee (0 = straight)
+    leg = {}; knee = {}
+    for sd in "LR":
+        leg[sd] = _sag(_nrm(s["ankle" + sd] - s["hip" + sd]), axis, back)
+        knee[sd] = 180.0 - _ang(s["hip" + sd], s["knee" + sd], s["ankle" + sd])
+    out["knee_peak"] = round(float(max(np.percentile(knee["L"], 99.5), np.percentile(knee["R"], 99.5))), 1)
+    # streamline: both legs within 5 deg of the body's line (and the knees at their straight-leg rest, under 12 deg)
+    stream = (np.abs(leg["L"]) <= 5.0) & (np.abs(leg["R"]) <= 5.0) & (knee["L"] <= 12.0) & (knee["R"] <= 12.0)
+    out["stream_share"] = round(float(stream.mean()), 3)
+    # kicks: each down-sweep of a leg (toward the belly) of 8 deg or more, at its fastest moment
+    ev = {}
+    for sd in "LR":
+        y = _box(leg[sd], 0.06 / dt); v = np.gradient(y, dt)
+        evs = []
+        i = 1
+        while i < n - 1:
+            if v[i] < -20.0:
+                j = i
+                while j < n - 1 and v[j] < -20.0: j += 1
+                if y[i] - y[min(j, n - 1)] >= 8.0: evs.append(i + int(np.argmin(v[i:j])))
+                i = j
+            else: i += 1
+        ev[sd] = evs
+    out["kicks_L"] = len(ev["L"]); out["kicks_R"] = len(ev["R"])
+    tl = t[ev["L"]]
+    if len(tl) < 2:
+        out["error"] = "fewer than two kicks found"
+        return out
+    # bursts: left-leg kicks closer than burst_gap; the cycle runs from one burst's first kick to the next's
+    bursts = [[ev["L"][0]]]
+    for i in ev["L"][1:]:
+        if (i - bursts[-1][-1]) * dt < burst_gap: bursts[-1].append(i)
+        else: bursts.append([i])
+    starts = [b[0] for b in bursts]
+    if len(bursts) < 3: starts = list(ev["L"])     # one unbroken train of kicks (no glide between bursts): each kick is a cycle
+    cyc = np.diff(t[starts])
+    out["bursts"] = len(bursts)
+    out["kicks_per_burst"] = [len(b) for b in bursts[1:-1]] if len(bursts) > 2 else [len(b) for b in bursts]
+    out["cycle_s"] = round(float(np.median(cyc)), 3) if len(cyc) else None
+    out["kick_hz"] = round(float(1.0 / np.median(np.diff(tl))), 3)     # left-leg kicks a second (a burst's kicks count each)
+    out["cycle_hz"] = round(float(1.0 / np.median(cyc)), 3) if len(cyc) else None
+    # per cycle: the share on the line, the longest unbroken glide
+    sh = []; gl = []
+    for a, b in zip(starts[:-1], starts[1:]):
+        sh.append(float(stream[a:b].mean()))
+        r = _runs(stream[a:b])
+        gl.append(max([(j - i) * dt for i, j in r]) if r else 0.0)
+    out["stream_share_min"] = round(min(sh), 3) if sh else None
+    out["glide_s_min"] = round(min(gl), 3) if gl else None
+    out["glide_s_med"] = round(float(np.median(gl)), 3) if gl else None
+    # torso: the rib cage's pitch (chest -> neck), the pelvis' line (pelvis -> waist), the bend between them; per cycle
+    rib = _sag(_nrm(s["chest"] - s["neck"]), axis, back)
+    pel = _sag(_nrm(s["pelvis"] - s["waist"]), axis, back)
+    line = _sag(_nrm(s["pelvis"] - s["neck"]), axis, back)
+    hv_head = ((s["head"] - _box(s["head"], min(1.4, float(np.median(cyc))) / dt)) * back).sum(1)     # about its mean over one kick (not the water's slow heave)
+    def per_cycle(y, f=np.ptp):
+        return [float(f(y[a:b])) for a, b in zip(starts[:-1], starts[1:])]
+    e = int(1.3 / dt)     # the moving mean's edges
+    inner = [(a, b) for a, b in zip(starts[:-1], starts[1:]) if a >= e and b <= n - e] or list(zip(starts[:-1], starts[1:]))
+    def pc(y):
+        return [float(np.ptp(y[a:b])) for a, b in inner]
+    out["torso_pitch_pp"] = round(max(pc(rib)), 2)
+    out["trunk_line_pp"] = round(max(pc(line)), 2)
+    out["bend_pp"] = round(float(np.median(pc(pel - rib))), 2)
+    out["head_heave_h"] = round(max(pc(hv_head)) / height, 4)
+    # the wave down the body: seconds each landmark's swing (toward her back, against the neck) trails the pelvis'
+    def sw(k):
+        return ((s[k] - s["neck"]) * back).sum(1)
+    mx = 0.45 * float(np.median(np.diff(tl))) if out["kicks_per_burst"] and max(out["kicks_per_burst"]) > 1 else 0.40
+    mx = min(mx, 0.45)
+    lg = {"pelvis": 0.0}
+    lg["knee"] = _xlag(sw("pelvis"), sw("kneeL"), dt, mx)
+    lg["ankle"] = lg["knee"] + _xlag(sw("kneeL"), sw("ankleL"), dt, mx)
+    lg["toe"] = lg["ankle"] + _xlag(sw("ankleL"), sw("toeL"), dt, mx)
+    out["lag_s"] = {k: round(v, 3) for k, v in lg.items()}
+    out["lag_step_min_s"] = round(min(lg["knee"], lg["ankle"] - lg["knee"]), 3)
+    # hip-led: the thigh's swing against the trunk, and the knee's own range
+    th = _sag(_nrm(s["kneeL"] - s["hipL"]), axis, back)
+    out["hip_rom"] = round(float(np.percentile(th, 99) - np.percentile(th, 1)), 1)
+    out["knee_rom"] = round(float(np.percentile(knee["L"], 99) - np.percentile(knee["L"], 1)), 1)
+    # hands: the wrists' swing toward her back trails the pelvis' by a share of the cycle; they are not welded
+    wr = 0.5 * (sw("wristL") + sw("wristR"))
+    wl = _xlag(sw("pelvis"), wr, dt, 0.6)
+    out["wrist_lag_s"] = round(wl, 3)
+    out["wrist_lag_cycle"] = round(wl / float(np.median(cyc)), 3) if len(cyc) else None
+    out["wrist_pp"] = round(float(np.median(pc(wr - _box(wr, 2.6 / dt)))), 4)
+    out["cycle_cv"] = round(float(np.std(cyc) / np.mean(cyc)), 4) if len(cyc) > 1 else 0.0
+    # hands held back along the body (as metrics(): heights from the pelvis; under the chest = ahead of the waist on the belly's side)
+    uc = []; wa = []
+    for sd in "LR":
+        w = s["wrist" + sd] - s["pelvis"]
+        al = (w * axis).sum(1) / height; be = -(w * back).sum(1) / height
+        trunk = np.linalg.norm(s["neck"] - s["pelvis"], axis=1) / height
+        uc.append(float(np.mean((al > trunk / 3.0) & (be > 0.03)))); wa.append(float(np.mean(al)))
+    out["under_chest"] = round(max(uc), 3); out["wrist_along"] = round(max(wa), 3)
+    # the speed along her travel: what a burst gains and a glide loses (the motor carries the kick)
+    cm = com(s)
+    v = np.linalg.norm(np.gradient(_box(cm, 0.12 / dt), dt, axis=0), axis=1)
+    out["speed"] = round(float(v[e:n - e].mean()), 3)
+    gain = []; loss = []; peak_after = []
+    for bi in range(1, len(bursts) - 1 if len(bursts) >= 3 else 0):
+        a = bursts[bi][0]; b2 = bursts[bi][-1]; nx = bursts[bi + 1][0]
+        w0 = max(0, a - int(0.25 / dt)); w1 = min(n - 1, b2 + int(0.45 / dt))
+        ip = w0 + int(np.argmax(v[w0:w1]))
+        gain.append(float(v[ip] - v[w0])); loss.append(float(v[ip] - v[nx - int(0.1 / dt)]))
+        peak_after.append((ip - b2) * dt)
+    if gain:
+        out["burst_gain"] = round(float(np.median(gain)), 3); out["glide_loss"] = round(float(np.median(loss)), 3)
+        out["speed_peak_after_kick_s"] = round(float(np.median(peak_after)), 3)
+    return out
+
+
+def _body_rel(s, k):
+    """a landmark against the chest in the trunk's own (instantaneous) frame: m to her right, toward her head, toward her back"""
+    ax = _nrm(s["neck"] - s["pelvis"]); rt = _nrm(s["shoulderR"] - s["shoulderL"]); rt = _nrm(rt - ax * (rt * ax).sum(1, keepdims=True))
+    bk = np.cross(rt, ax); d = s[k] - s["chest"]
+    return np.stack([(d * rt).sum(1), (d * ax).sum(1), (d * bk).sum(1)], 1)
+
+
+def hand_speed(s, dt):
+    """the fastest either wrist moves against the trunk, m/s (smoothed over 50 ms)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    out = 0.0
+    for sd in "LR":
+        r = _box(_body_rel(s, "wrist" + sd), 0.05 / dt)
+        out = max(out, float(np.linalg.norm(np.gradient(r, dt, axis=0), axis=1).max()))
+    return round(out, 3)
+
+
+def hover(s, dt):
+    """a hover: she sways (not static), gently, and does not walk on the spot"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    out = {}
+    el = np.degrees(np.arcsin(np.clip(_nrm(s["neck"] - s["pelvis"])[:, 1], -1, 1)))     # the trunk's lean from level
+    out["lean"] = round(float(el.mean()), 1); out["lean_pp"] = round(float(np.ptp(_box(el, 0.2 / dt))), 2)
+    sway = []; spd = []
+    for k in ("wristL", "wristR", "ankleL", "ankleR"):
+        r = _box(_body_rel(s, k), 0.1 / dt)
+        sway.append(float(np.linalg.norm(np.ptp(r, 0)))); spd.append(float(np.linalg.norm(np.gradient(r, dt, axis=0), axis=1).max()))
+    out["sway_min"] = round(min(sway), 4); out["sway_max"] = round(max(sway), 4); out["limb_speed_max"] = round(max(spd), 3)
+    a = _body_rel(s, "ankleL")[:, 2]; b = _body_rel(s, "ankleR")[:, 2]
+    a = a - a.mean(); b = b - b.mean()
+    out["ankle_corr"] = round(float((a * b).sum() / max(1e-9, np.sqrt((a * a).sum() * (b * b).sum()))), 3)
+    out["scissor_pp"] = round(float(np.ptp(a - b)), 4)
+    kn = [180.0 - _ang(s["hip" + sd], s["knee" + sd], s["ankle" + sd]) for sd in "LR"]
+    out["knee_mean"] = round(float(0.5 * (kn[0].mean() + kn[1].mean())), 1)
+    wb = 0.5 * (_body_rel(s, "wristL") + _body_rel(s, "wristR")).mean(0)
+    out["hands_ahead"] = round(float(-wb[2]), 3); out["hands_along"] = round(float(wb[1]), 3)     # m toward her belly, toward her head, from the chest
+    return out
+
+
+def transition(s, dt, t_in, height):
+    """hover to cruise: seconds from her first push (t_in s into the window) to levelled with the hands held back, and
+    the fastest hand against the trunk on the way"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    n = len(s["pelvis"]); t = np.arange(n) * dt
+    el = _box(np.degrees(np.arcsin(np.clip(_nrm(s["neck"] - s["chest"])[:, 1], -1, 1))), 0.4 / dt)     # the rib cage's lean from level
+    al = _box(0.5 * (_body_rel(s, "wristL")[:, 1] + _body_rel(s, "wristR")[:, 1]), 0.4 / dt)
+    i0 = int(t_in / dt); e = int(1.5 / dt)
+    out = {}
+    for nm, y in (("level", el), ("hands", al)):
+        y0 = float(y[max(0, i0 - int(0.5 / dt)):i0 + 1].mean()); y1 = float(y[n - e:].mean())
+        prog = (y - y0) / (y1 - y0) if abs(y1 - y0) > 1e-6 else np.ones(n)
+        done = [i for i in range(i0, n) if prog[i] < 0.90]
+        start = [i for i in range(i0, n) if prog[i] > 0.10]
+        out[nm + "_s"] = round((done[-1] + 1 - i0) * dt, 3) if done else 0.0
+        out[nm + "_start_s"] = round((start[0] - i0) * dt, 3) if start else None
+        out[nm + "_from"] = round(y0, 3); out[nm + "_to"] = round(y1, 3)
+    out["takes_s"] = max(out["level_s"], out["hands_s"])
+    out["hand_speed_max"] = hand_speed({k: v[i0:] for k, v in s.items()}, dt)
+    return out
+
+
+def turn_lead(s, dt):
+    """a turn: degrees the head's facing (head -> nose, level) leads the body's heading (pelvis -> neck) and her travel,
+    toward the turn; the trunk's curve toward the turn (m the waist lies outside the neck-pelvis line)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    def hd(v):
+        return np.unwrap(np.arctan2(v[:, 0], v[:, 2]))
+    face = hd(s["nose"] - s["head"]); body = hd(_box(s["neck"] - s["pelvis"], 0.3 / dt))
+    vel = np.gradient(_box(s["pelvis"], 0.5 / dt), dt, axis=0); trav = hd(vel)
+    rate = np.gradient(_box(body, 1.0 / dt), dt)
+    sg = np.sign(np.median(rate))
+    e = int(0.6 / dt); sl = slice(e, len(face) - e)
+    def wrap(a):
+        return (a + np.pi) % (2 * np.pi) - np.pi
+    out = {"turn_rate_deg": round(float(np.degrees(np.median(np.abs(rate[sl])))), 1)}
+    out["lead_body"] = round(float(np.degrees(np.median(wrap(face - body)[sl] * sg))), 1)
+    out["lead_travel"] = round(float(np.degrees(np.median(wrap(face - trav)[sl] * sg))), 1)
+    out["lead_body_min"] = round(float(np.degrees(np.percentile(wrap(face - body)[sl] * sg, 10))), 1)
+    ax = _nrm(s["neck"] - s["pelvis"]); w = s["waist"] - s["pelvis"]
+    off = w - ax * (w * ax).sum(1, keepdims=True)
+    lat = np.cross(np.array([0.0, 1.0, 0.0]), ax)     # level, to her left for a level body
+    out["curve_m"] = round(float(-np.median((off * _nrm(lat)).sum(1)[sl]) * sg), 4)     # + = the waist outside the neck-pelvis line: a C toward the turn
+    return out
+
+
 def load_rig(spec):
     import compare
     return compare.load_rig(spec)[:2]

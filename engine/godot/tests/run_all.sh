@@ -86,8 +86,8 @@ done
 rm -rf "$OUT/m04_stick_fault"
 BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault armlag --only B81 >/dev/null 2>&1
 if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT armlag NOT CAUGHT"; rc=1; else echo "M04 planted fault armlag caught"; fi
-# J71 swim calibration (motion hybrid lever 4): B101's cruise and sprint measured like the swimming papers measure people
-# (tools/mocap/swim.py), at 20 and 120 Hz; planted fault swimcalib (no recoil, no surge, arms not held back) must fail it
+# J71 swim (motion hybrid lever 4b): B101's hover, cruise, boost and turn measured against the art direction, Abzu's diver
+# (tools/mocap/swim.py), at 20 and 120 Hz; planted fault swimcalib (no recoil, no tip, arms not held back) must fail it
 for r in 20 120; do
   rm -rf "$OUT/m04_swim_$r"
   BS_STICK_DUMP="$OUT/m04_swim_$r" "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B101 >/dev/null 2>&1
