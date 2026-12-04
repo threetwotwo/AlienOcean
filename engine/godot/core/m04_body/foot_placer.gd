@@ -31,6 +31,11 @@ class Foot:
 	var heel_kick := 0.0
 	var down_t := 0.0     # s since it touched down (the run's stance clock)
 	var run_swing := 0.0     # how much of the run's swing (heel recovery) this swing has, set at lift-off
+	# (a swing is a point that moves: a change of landing spot never moves it. Fable review 4 Dec: the landing target
+	# jumped 19-47 cm mid-swing on stairs and the stateless lerp(from, to, uh) teleported the foot, 33 m/s)
+	var uh_last := 0.0       # share of the way covered, last tick
+	var off := Vector3.ZERO  # what the change of landing spot would have moved the foot by: carried, gone by touch-down
+	var off_uh := 0.0        # the share of the way at which it was taken
 
 var initialized := false
 var last_vessel_id = null
@@ -104,13 +109,18 @@ const ARM_FF_VMAX := 2.5     # m/s: the most the arm swing target moves (a sprin
 ## ball, which lifts the ankle and carries it forward. The heel rises by that rule (rocker_pk), the pelvis height and the
 ## leg's reach follow from the rolled foot (the run already did this with its own formula; one rule now for both).
 const ROCKER_DORSI := 0.17      # rad: the most the ankle bends up before the heel must rise
-const ROCKER_MAX := 0.80        # rad: the most the foot rolls up onto the ball
+const ROCKER_MAX := 1.10        # rad: the most the foot rolls up onto the ball (people walking: ~62 deg at toe-off, CMU)
 const ROCKER_BALL := Vector2(0.11, 0.052)     # m: ball ahead of / sole below the ankle (foot frame)
+const ROCKER_HEEL := Vector2(0.055, 0.052)    # m: heel behind / sole below the ankle
 var rocker_gain := 1.0         # tests: 0 plants the flat foot (stress --fault flatfoot)
 var rocker_level := 1.0        # level walking ground under and around her (the rig eases it in): the roll was measured
                                # on level walks; stairs, steps and kerbs keep the flat foot they were tuned with
 func rocker_w() -> float:
 	return rocker_gain * rocker_level
+const WALK_PRESWING_S := 0.12   # s: people's double support while walking (CMU: 0.21-0.29 of a ~1.1 s cycle, two of them)
+const WALK_HEEL_STRIKE := 0.42  # rad: toe up at heel contact, level walking (CMU walks: 24-26 deg above flat)
+const WALK_SWING_FR := 1.62    # walking swing time in units of sqrt(leg / g) (CMU walks, tools/mocap gait bands)
+const WALK_TRIG_FAR := 3.0      # level walking: the distance rule only as a far safety
 const WALK_TRIG_REACH := 1.8    # walking on: the distance rule's reach is this much longer (the leg's reach decides first)
 static func rocker_pk(behind: float, hip_h: float) -> float:
 	## heel lift (rad) of a planted foot `behind` m behind the hip (along her travel) under a hip `hip_h` above the ankle:
@@ -258,7 +268,14 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	last_gait_mode = gait
 
 	var walk_dur := lerpf(config.walkStepDur + 0.04, config.walkStepDur - 0.015, clampf(speed / 1.35, 0.0, 1.0))
+	if target_filter != null:
+		# (motion hybrid lever 2) on level walking ground a swing lasts what people's does: WALK_SWING_FR leg-pendulum
+		# units (CMU walks: swing share 0.39 of a 4.1-unit cycle), 0.43 s for her leg
+		var leg_l: float = config.hipHeightStand - config.ankleHeight
+		walk_dur = lerpf(walk_dur, WALK_SWING_FR * sqrt(leg_l / config.gravity), rocker_level)
 	var planned := lerpf(walk_dur, config.runStepDur, rb)
+	# level walking on (the people-measured walk: heel roll, double support, swing time): 0 on stairs, running, standing
+	var walk_lvl: float = (rocker_w() * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
 	if rc > 0.0:
 		# a running swing lasts the other foot's stance and the flight on either side of it
 		planned = lerpf(planned, st_run + 2.0 * fl_run, rc)
@@ -277,8 +294,11 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var evz := lerpf(vz, dvz, 0.35)
 		var ppx := lp.x + evx * rem
 		var ppz := lp.z + evz * rem
-		var lx := evx * (planned * 0.51) + rgt_x * (-ship_roll * 0.06) + fwd_x * (ship_pitch * 0.04)
-		var lz := evz * (planned * 0.51) + rgt_z * (-ship_roll * 0.06) + fwd_z * (ship_pitch * 0.04)
+		# (motion hybrid lever 2) level walking: the foot lands half a stance of travel ahead (the neutral point), the
+		# stance being the swing plus two double supports, so it leaves as far behind as it landed ahead
+		var ahead_t: float = lerpf(planned * 0.51, (planned + 2.0 * WALK_PRESWING_S) * 0.5, walk_lvl)
+		var lx := evx * ahead_t + rgt_x * (-ship_roll * 0.06) + fwd_x * (ship_pitch * 0.04)
+		var lz := evz * ahead_t + rgt_z * (-ship_roll * 0.06) + fwd_z * (ship_pitch * 0.04)
 		var ll := Vector2(lx, lz).length()
 		if ll > max_reach and ll > 1e-4:
 			lx = lx / ll * max_reach; lz = lz / ll * max_reach
@@ -313,6 +333,14 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			if target_filter != null:     # (motion hybrid lever 2) the heel rises by the ankle's limit (rocker_pk)
 				var hip_h: float = config.hipHeightStand - config.ankleHeight - com_drop_last
 				late_peel = -rocker_pk(-trail_fwd, hip_h) * rocker_w() * smoothstep(0.05, 0.25, speed)
+				# pre-swing (people: knee 5 -> 40 deg, foot rolled to ~60 deg while the other foot takes the weight): once
+				# the other foot is down in front, the trailing foot rolls on over its ball (the ball stays put, the knee
+				# bends) over people's double-support time, and leaves the ground at its most rolled
+				var ok_p := "R" if key == "L" else "L"
+				var op: Foot = feet[ok_p]
+				if not op.stepping and last_stepped == ok_p and trail_fwd < 0.0:
+					var wl_p: float = rocker_w() * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)
+					late_peel = minf(late_peel, -ROCKER_MAX * wl_p * smoothstep(0.0, WALK_PRESWING_S, op.down_t))
 				peel_k = 16.0
 			if rc > 0.0 and speed > 0.18 and trail_fwd < -0.03:
 				# running, she pushes off the ball of the foot: the heel comes right up behind her (that is what lets a
@@ -324,7 +352,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var ok_ := "R" if key == "L" else "L"
 		if not feet[ok_].stepping and ttl[ok_] < 9.0:
 			# stance budget: this swing lands before the stance leg runs out of reach
-			var budget: float = maxf(0.0, ttl[ok_] - (2.0 * sdt + 0.015))
+			var budget: float = maxf(0.0, ttl[ok_] - (2.0 * sdt + 0.015) - WALK_PRESWING_S * walk_lvl)     # (walking: lands a double support before the stance leg runs out)
 			# running, the stance leg leaves the ground when its time is up or it runs out of reach: this foot lands a
 			# flight later
 			if run_cyc: budget = minf(ttl[ok_], maxf(0.0, st_run - feet[ok_].down_t)) + fl_run
@@ -355,6 +383,9 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 					# committed spot is no longer a foothold
 					var chk: Vector3 = target_filter.call(f.from, f.to, f.to_yaw)
 					if f.t < 0.35 or Vector2(chk.x - f.to.x, chk.z - f.to.z).length() > 0.005:
+						var carried: Vector3 = f.off * ((1.0 - f.uh_last) / maxf(1e-3, 1.0 - f.off_uh))
+						f.off = carried - Vector3(cand.x - f.to.x, 0, cand.z - f.to.z) * f.uh_last
+						f.off_uh = minf(f.uh_last, 0.98)
 						f.to.x = cand.x; f.to.z = cand.z
 			f.to.y = lp.y
 			f.to_yaw = BM.wrap_pi(f.to_yaw + BM.wrap_pi(yaw - f.to_yaw) * rk)
@@ -392,9 +423,11 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var kick_back := -hk * 0.068 * (1.0 - rs)     # (running, the fold comes from the lift above; pushed back as well, the foot was out of the hip's range)
 		var ss := -1.0 if key == "L" else 1.0
 		var clear_lat := sl * 0.010 * ss
-		f.cur = Vector3(lerpf(f.from.x, f.to.x, uh) + rgt_x * clear_lat + fwd_x * kick_back,
+		var co: Vector3 = f.off * ((1.0 - uh) / maxf(1e-3, 1.0 - f.off_uh))
+		f.uh_last = uh
+		f.cur = Vector3(lerpf(f.from.x, f.to.x, uh) + rgt_x * clear_lat + fwd_x * kick_back + co.x,
 			lerpf(f.from.y, f.to.y, uh) + lift,
-			lerpf(f.from.z, f.to.z, uh) + rgt_z * clear_lat + fwd_z * kick_back)
+			lerpf(f.from.z, f.to.z, uh) + rgt_z * clear_lat + fwd_z * kick_back + co.z)
 		f.yaw = BM.wrap_pi(f.from_yaw + BM.wrap_pi(f.to_yaw - f.from_yaw) * uh)
 		var land_dorsi := lerpf(0.18, 0.08, rb)
 		var swing_ankle: float
@@ -406,7 +439,14 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		if target_filter != null:
 			# ROOT (smoothness: a 1.5 cm hop at every take-off from standing): the swing's push-off pitch (-0.22 rad) was
 			# set in one tick from the planted pitch; it blends in over the first quarter of the swing
-			f.toe_pitch = lerpf(f.toe0, f.toe_pitch, smoothstep(0.0, 0.25, u))
+			# (motion hybrid lever 2) level walking, as people's (CMU walks): the foot leaves the ground at its most rolled
+			# and comes back to flat by mid-swing (blended over 45 % of the swing, not 25 %), and reaches the ground heel
+			# first, toe WALK_HEEL_STRIKE up, then the planted foot lowers about the heel
+			var wl: float = rocker_level * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)
+			if wl > 0.0:
+				var strike: float = WALK_HEEL_STRIKE * smoothstep(0.50, 0.95, u)
+				f.toe_pitch = lerpf(f.toe_pitch, maxf(f.toe_pitch, strike), wl)
+			f.toe_pitch = lerpf(f.toe0, f.toe_pitch, smoothstep(0.0, lerpf(0.25, 0.45, wl), u))
 		if f.t >= 1.0:
 			f.stepping = false
 			f.planted = Vector3(f.to.x, lp.y, f.to.z)
@@ -644,13 +684,14 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		f.dur = clampf(planned * 0.88 if urgent else planned, 0.25, lerpf(0.46, 0.56, rc))
 		var ok2 := "R" if key == "L" else "L"
 		if not feet[ok2].stepping and ttl[ok2] < 9.0:
-			f.dur = clampf(minf(ttl[ok2], maxf(0.0, st_run - feet[ok2].down_t)) + fl_run if run_cyc else ttl[ok2] - (2.0 * sdt + 0.015), DUR_MIN, f.dur)
+			f.dur = clampf(minf(ttl[ok2], maxf(0.0, st_run - feet[ok2].down_t)) + fl_run if run_cyc else ttl[ok2] - (2.0 * sdt + 0.015) - WALK_PRESWING_S * walk_lvl, DUR_MIN, f.dur)
 		f.to = target_at.call(key, f.dur)
 		f.to_raw = f.to
 		if target_filter != null: f.to = target_filter.call(f.from, f.to, yaw)
 		f.from_yaw = f.yaw
 		f.to_yaw = yaw
 		f.stepping = true
+		f.uh_last = 0.0; f.off = Vector3.ZERO; f.off_uh = 0.0
 		f.toe0 = f.toe_pitch
 		f.t = 0.0
 		var sd := Vector2(f.to.x - f.from.x, f.to.z - f.from.z).length()
@@ -725,7 +766,12 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var tw: float = trig
 			if target_filter != null and rb < 0.28 and speed > 0.30 and ttl[nk] < 9.0 and rocker_level > 0.05:
 				tw = trig * lerpf(1.0, WALK_TRIG_REACH, rocker_level)     # level walking only (stairs/steps keep their tuned steps)
+				# walking on level ground the times below decide (the foot lands at the neutral point, 29 cm ahead, so it is
+				# that far from a fresh step's spot at once: the distance rule lifted it two ticks after it took the weight)
+				tw = lerpf(tw, trig * WALK_TRIG_FAR, walk_lvl)
 				if ttl[nk] <= 2.0 * sdt + 0.015: tw = 0.0
+				# and once its pre-swing roll is done (the other foot has had the weight a double support's time)
+				if walk_lvl > 0.5 and last_stepped == ok and feet[ok].down_t >= WALK_PRESWING_S: tw = 0.0
 			if ne / maxf(tw, 1e-4) + ny / config.turnTriggerRad >= 1.0:
 				trigger.call(nk, false)
 			elif oe / (trig * 1.25) + oy / config.turnTriggerRad >= 1.0:
@@ -788,6 +834,10 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			if f.stepping: continue
 			var pk_w := clampf(-f.toe_pitch, 0.0, ROCKER_MAX)
 			var ra := rocker_ankle(pk_w)
+			if f.toe_pitch > 0.0:
+				# the leading foot, toe up after heel strike, stands on its heel: the ankle is up and back about it
+				var ph := minf(f.toe_pitch, WALK_HEEL_STRIKE)
+				ra = Vector2(ROCKER_HEEL.x * (1.0 - cos(ph)) + ROCKER_HEEL.y * sin(ph), ROCKER_HEEL.x * sin(ph) - ROCKER_HEEL.y * (1.0 - cos(ph)))
 			var d_w := maxf(0.0, (trail_l if key == "L" else trail_r) - ra.x)
 			need_w = maxf(need_w, base_hip - ra.y - sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - minf(d_w, 0.45) * minf(d_w, 0.45))))
 		# (level walking only, like the roll: on stairs, steps and kerbs the swinging foot still holds the crouch)

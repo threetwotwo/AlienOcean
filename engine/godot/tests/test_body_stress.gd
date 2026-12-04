@@ -327,6 +327,10 @@ func _turn(tt: float, t0: float) -> float:
 func _case(name: String, kind: String, p: Dictionary, dur: float, input: Callable, opts := {}) -> void:
 	if only != "" and not name.begins_with(only):
 		return
+	if OS.has_environment("BS_ZOFF") and p.has("start"):
+		# phase sweep: the start shifted along z, so the gait meets each edge at another phase (one phase per rate
+		# had hidden step-edge faults; Fable review 4 Dec, tests/sweep_phase.sh)
+		p = p.duplicate(); p.start = p.start + Vector3(0, 0, float(OS.get_environment("BS_ZOFF")))
 	cases.append({"name": name, "kind": kind, "p": p, "dur": dur, "input": input, "opts": opts})
 
 func _define_cases() -> void:
@@ -894,9 +898,15 @@ func _check(p: Dictionary, dt: float) -> void:
 			# slide: from touchdown, how far the heel and the ball have each moved; she slides if both have
 			var heel: Vector3 = fin * Vector3(0, SOLE_HEEL, -0.046)
 			var ball: Vector3 = fin * Vector3(0, 0.11, -0.046)
+			# (a new plant is not a slide: with frames missed (B40 hitches) a whole step can lift and land between two
+			# drawn frames, so the stance restarts whenever the placer's time on the ground went back)
+			var fdt: float = rig.world_foot_placer.feet[side].down_t
+			if rec.stance.has(side) and fdt < float(rec.stance[side].get("down_t", -1.0)):
+				rec.stance.erase(side)
 			if not rec.stance.has(side):
 				rec.stance[side] = {"heel": heel, "ball": ball, "hover": 0}
 			var st: Dictionary = rec.stance[side]
+			st.down_t = fdt
 			var dh := Vector2(heel.x - st.heel.x, heel.z - st.heel.z).length()
 			var db := Vector2(ball.x - st.ball.x, ball.z - st.ball.z).length()
 			var slide := minf(dh, db)
