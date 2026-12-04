@@ -1,5 +1,5 @@
 #!/bin/bash
-# Nightly run (test audit, 28 Nov 2026): every cloud suite on the current checkout, one summary line per suite and a final
+# Nightly run (test audit, 28 Nov 2026; the 1.0.0 soak added 4 Dec): every cloud suite on the current checkout, one summary line per suite and a final
 # NIGHTLY GREEN / NIGHTLY RED line. Cloud only (lavapipe Vulkan + xvfb for the GPU checks). Fetches Godot 4.7 if GODOT is unset.
 # Usage: tests/nightly.sh [out_dir]        exit 0 = green.  Speed checks report only here (AO_TIMING_GATE unset).
 set -u
@@ -31,6 +31,7 @@ suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests
 suite bloom env OUT="$OUT" bash tests/run_bloom.sh
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh
 suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh
+suite soak env OUT="$OUT" bash tests/run_soak.sh
 echo "== NIGHTLY $(git rev-parse --short HEAD) $(git log -1 --format=%s | cut -c1-70)"
 for l in "${lines[@]}"; do echo "$l"; done
 grep -h "^REPORT" "$OUT"/run_all/*.txt "$OUT"/run_all.txt 2>/dev/null | sort -u | head -5
