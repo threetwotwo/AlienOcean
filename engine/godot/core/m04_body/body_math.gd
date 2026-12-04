@@ -68,6 +68,16 @@ class CritSpring1D:
 		var r := Crit.step(x, v, target, vgoal, halflife, dt)
 		x = r.x; v = r.y
 		return x
+	## (motion hybrid lever 3) follow a goal moving at vgoal without lag (CritSpring3D.track, one axis)
+	func track(target: float, vgoal: float, halflife: float, dt: float) -> float:
+		var y := 4.0 * 0.6931471805599453 / maxf(1e-4, halflife)
+		var e := exp(-y * dt)
+		var j0: float = x - (target - vgoal * dt)
+		var ev: float = v - vgoal
+		var j1 := ev + j0 * y
+		x = target + e * (j0 + j1 * dt)
+		v = vgoal + e * (ev - j1 * y * dt)
+		return x
 
 class CritSpring3D:
 	var x := Vector3.ZERO
@@ -282,7 +292,11 @@ static func leg(hip: Vector3, raw_target: Vector3, side: float, pelv_down: Vecto
 	var gb := clampf(o.get("groundBlend", 0.0), 0.0, 1.0)
 	if gb > 0.005:
 		var gf: Vector3 = nrm(o.groundFwd) if o.get("groundFwd") != null else anat
-		if gf.dot(anat) < 0.72: gf = anat
+		# (the guard is on the foot's heading: one turned > 44 deg from the leg's own forward is not followed. Taken on
+		# the whole direction it also dropped a foot PITCHED > 44 deg, so a planted foot rolling up onto its ball went
+		# flat again in one tick on the way to people's ~60 deg at toe-off)
+		var gfh := gf - pd * gf.dot(pd)
+		if gfh.length() < 1e-4 or nrm(gfh).dot(anat) < 0.72: gf = anat
 		var gu: Vector3 = nrm(o.groundUp) if o.get("groundUp") != null else -pd
 		var gff := gf.dot(shin_fwd)
 		var gfd := gf.dot(shin_dir)

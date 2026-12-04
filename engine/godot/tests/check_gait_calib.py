@@ -12,9 +12,11 @@ WINDOWS = {"walk": (2.0, 6.0), "run": (14.0, 18.0)}     # B81: walk at 0.6 stick
 GATED = {
     "arm_lag": (0.05, 0.05),     # lever 1 (arms on time): share of a cycle the arm is behind the opposite leg
     "arm_amp": (1.0, 3.0),       # lever 1: first-harmonic shoulder swing, deg
+    "list_rng": (1.0, 1.0),      # lever 3 (key poses): pelvis list range, deg (her swing hip drops, as people's)
+    "twist_rng": (1.5, 1.5),     # lever 3: chest against pelvis yaw range, deg
+    "elbow_mean": (3.0, 3.0),    # lever 3: elbow flexion, deg (walk ~32, run ~109)
 }
-INFO = ["cadence_fr", "stride", "double", "flight", "knee_loading", "knee_swing_peak", "bob_rng", "footL_rng", "list_rng",
-        "twist_rng", "elbow_mean", "lean_mean"]
+INFO = ["cadence_fr", "stride", "double", "flight", "knee_loading", "knee_swing_peak", "bob_rng", "footL_rng", "lean_mean"]
 
 
 def main(d, tick):
@@ -24,7 +26,7 @@ def main(d, tick):
         s, dt, _ = compare.load_rig("%s/B81_%s.json:%s:%s" % (d, tick, t0, t1))
         m = gait.metrics(s, dt, g)
         r = compare.row(m)
-        r.update({k: m.get(k) for k in GATED})
+        r.update({k: m[k] for k in GATED if k in m})
         for k, (lo, hi) in GATED.items():
             b = bands[g]["band"][k]
             v = r.get(k)
