@@ -1219,7 +1219,7 @@ def rig_check(C, V, rec, record_path, planted=False):
     return R
 
 
-FACE_CALM = 1.0     # CT2: grown-mark cover within 3 eye radii at most the flank's (Gary 21 Nov: the face is the focal point, the coat calmer
+FACE_CALM = 0.8     # CT2: grown-mark cover within 3 eye radii at most 0.8 of the flank's (calmer, not equal: critique 4 Dec) (Gary 21 Nov: the face is the focal point, the coat calmer
                     # near it; soft rule: a record that wants a bold face says regions.head.calm 0 and is listed, not failed)
 FIN_SHARE = 0.1     # CT3: a fins-true layer's mean cover on the fins at least this share of its flank cover (r18: an unpainted fin). Low:
                     # fin marks grow at 0.8 of the body wavelength (r11 fin region), so a fully spotted fin covers less (grouper 0.17); absent = 0
@@ -1257,6 +1257,14 @@ def coat_checks(out, rec, raw, stats=None):
         if rng and L.get('head') is not None and L.get('flank'):
             r = L['head'] / max(L['flank'], 1e-6); R[f'CT4_head_over_flank_{i}'] = [round(r, 3), rng]
             if not (rng[0] <= r <= rng[1]): f4.append(i)
+    # CT5: built spot diameter (median, coat_stats) within 30 % of the record's size_SL (export r18: specks drawn ~1.6x the measured size)
+    f5 = []
+    for i, L in enumerate(stats['layers']):
+        sz = GL[i].get('size_SL') if i < len(GL) else None
+        if sz and L.get('diameter_SL'):
+            r = L['diameter_SL'] / float(sz); R[f'CT5_diameter_over_record_{i}'] = round(r, 3)
+            if not (0.7 <= r <= 1.3): f5.append(i)
+    R['CT5_pass'] = not f5
     R['CT2_pass'] = not f2; R['CT3_pass'] = not f3; R['CT4_pass'] = not f4
     # TX1 (Gary's Ptex idea, 4 Dec): the face gets at least 3/4 of uv.FACE_TEXELS times the flank's texels per SL^2 (median, coat_stats texels)
     from .uv import FACE_TEXELS
@@ -1286,6 +1294,8 @@ def planted_coat(out, rec, raw):
     G4[0]['head_over_flank'] = [0.23, 0.61]; s4 = copy.deepcopy(s2); s4['layers'][0]['head'] = 1.0 * s4['layers'][0]['flank']
     s5 = copy.deepcopy(st); s5['texels'] = dict(face=1.0, flank=1.0)
     PL['TX1 (one texel density: face as the flank)'] = not coat_checks(out, rec, raw, s5).get('TX1_pass', True)
+    s6 = copy.deepcopy(s4); s6['layers'][0]['diameter_SL'] = 0.01; G4[0]['size_SL'] = 0.005
+    PL['CT5 (spots drawn twice the record size)'] = not coat_checks(out, rec, r4, s6)['CT5_pass']
     PL['CT4 (head as dense as the flank against a measured 0.23-0.61)'] = not coat_checks(out, rec, r4, s4)['CT4_pass']
     return PL
 

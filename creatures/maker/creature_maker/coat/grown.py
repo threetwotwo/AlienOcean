@@ -130,7 +130,10 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
     col = np.array(col, float, copy=True)
     for li, g in enumerate(grown):
         L = (layers or [{}] * len(grown))[li]
-        if P is not None and L.get('express') == 'soft' and L.get('budget', True) is not False and (g['cells'] or L.get('lab')):
+        # budget default on for unoriented classes only: a bar or line is itself the big value shape, and paying for it locally lit a pale
+        # halo beside every damsel bar (critique 4 Dec); record budget true/false overrides
+        bud = L.get('budget', g.get('cls') not in ('bars', 'lines'))
+        if P is not None and L.get('express') == 'soft' and bud is not False and (g['cells'] or L.get('lab')):
             a = np.maximum(g['core'], g['ring'] if g['ring'] is not None else 0)
             col = budget(col, a, mark_rgb(L, g, cells_rgb), P, float(L.get('budget_SL', 0.03)), float(L.get('budget_region_SL', 0.12)))
         if g['ring'] is not None and g['ringCells']:

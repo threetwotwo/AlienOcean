@@ -169,7 +169,15 @@ def bake_body(B, uvr, res, out, fins=None):
         CS = []
         for L, g in zip(PA['grown'], G):
             a_ = np.maximum(g['core'][:nb], g['ring'][:nb] if g['ring'] is not None else 0)
-            CS.append(dict(cls=g['cls'], fins=bool(L.get('fins')), areas=L.get('areas', True), face=float(a_[face].mean()) if face.any() else None, head=float(a_[head].mean()) if head.any() else None,
+            dia = None
+            if g['cls'] in ('spots',):     # built mark diameter (CT5): connected marks (core > 0.5) on the atlas, area by the flank's texel density
+                from scipy import ndimage as _nd
+                IMG = np.zeros((res, res), bool); IMG[M] = g['core'][:nb] > 0.5; lb_, n_ = _nd.label(IMG)
+                if n_:
+                    ar = _nd.sum(np.ones((res, res)), lb_, range(1, n_ + 1)); ar = ar[ar >= 3]
+                    tpa = float(np.median(1.0 / np.maximum(TA[TOK & flank], 1e-12)))
+                    if len(ar): dia = float(np.median(2 * np.sqrt(ar / tpa / np.pi)))
+            CS.append(dict(cls=g['cls'], diameter_SL=dia, fins=bool(L.get('fins')), areas=L.get('areas', True), face=float(a_[face].mean()) if face.any() else None, head=float(a_[head].mean()) if head.any() else None,
                            flank=float(a_[flank].mean()) if flank.any() else None, fin=float(np.maximum(g['core'][nb:], 0).mean()) if FP and len(g['core']) > nb else None))
         import json as _json
         _json.dump(dict(layers=CS, texels=texel_stats(P, TA, TOK, rec, form)), open(os.path.join(out, 'coat_stats.json'), 'w'), indent=1)
