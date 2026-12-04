@@ -46,6 +46,7 @@ func _ready() -> void:
 	var dp := _asset_dir(e.call("AO_DRESS_PIECES", DEFAULT_DRESS_PIECES))
 	if dp != "": game.dress_manifest = e.call("AO_DRESS", DEFAULT_DRESS); game.dress_pieces = dp
 	game.start_hour = float(e.call("AO_HOUR", "12"))
+	game.start_day = int(e.call("AO_DAY", str(SkyClock.START_DAY)))   # look checks pin day 0 (their refs' tide)
 	game.spawn_feet = Vector3(24.0, 1.2, 22.0)      # just behind the key-frame camera (anchor 24, 20), swimming
 	for i in 2:
 		game.schools.append({"species": "trevally", "home": [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)][i], "seed": i + 1})

@@ -803,50 +803,50 @@
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
    "md5": "2b894a02916096fab41392864aed39c9",
    "bytes": 703575,
-   "store": "project files plans/look_refs/2555d6d/",
-   "built_by": "LC1 renders, main 2555d6d, 4 Dec: re-approved after #267 (the game starts on clock day 3 for a moonlit first night; the noon tide there is 16 cm vs 30 cm on day 0, so the water through the surface reads slightly darker and greener; light and grade unchanged by day)"
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "d8d89fa80f8f8b73c5ed69fb25276f62",
-   "bytes": 634486,
-   "store": "project files plans/look_refs/2555d6d/",
-   "built_by": "LC1 renders, main 2555d6d, 4 Dec: re-approved after #267 (the game starts on clock day 3 for a moonlit first night; the noon tide there is 16 cm vs 30 cm on day 0, so the water through the surface reads slightly darker and greener; light and grade unchanged by day)"
+   "md5": "f9cf916a2071091be0955e78aedbb2dc",
+   "bytes": 630967,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "d787ed41b0214660030f965630ea1ba5",
-   "bytes": 633039,
-   "store": "project files plans/look_refs/2555d6d/",
-   "built_by": "LC1 renders, main 2555d6d, 4 Dec: re-approved after #267 (the game starts on clock day 3 for a moonlit first night; the noon tide there is 16 cm vs 30 cm on day 0, so the water through the surface reads slightly darker and greener; light and grade unchanged by day)"
+   "md5": "6336ca836f6b229c87cecd817b44a117",
+   "bytes": 629161,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "6607c39cd8e4b602e2e3ff0261e46bce",
-   "bytes": 632066,
-   "store": "project files plans/look_refs/2555d6d/",
-   "built_by": "LC1 renders, main 2555d6d, 4 Dec: re-approved after #267 (the game starts on clock day 3 for a moonlit first night; the noon tide there is 16 cm vs 30 cm on day 0, so the water through the surface reads slightly darker and greener; light and grade unchanged by day)"
+   "md5": "6398b2fcda691bdcfa1f8aa3d9f16d97",
+   "bytes": 626859,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "5a9ae180791cd820d78a0587306cc1bd",
-   "bytes": 512440,
-   "store": "project files plans/look_refs/2555d6d/",
-   "built_by": "LC1 renders, main 2555d6d, 4 Dec: re-approved after #267 (the game starts on clock day 3 for a moonlit first night; the noon tide there is 16 cm vs 30 cm on day 0, so the water through the surface reads slightly darker and greener; light and grade unchanged by day)"
+   "md5": "024ad4bca1d20e8daeb858f8e5cafa57",
+   "bytes": 510311,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "7dfc183508249962c110e0268aa8599a",
-   "bytes": 513829,
-   "store": "project files plans/look_refs/2555d6d/",
-   "built_by": "LC1 renders, main 2555d6d, 4 Dec: re-approved after #267 (the game starts on clock day 3 for a moonlit first night; the noon tide there is 16 cm vs 30 cm on day 0, so the water through the surface reads slightly darker and greener; light and grade unchanged by day)"
+   "md5": "bc3e59329192a196888b20b77cea6c08",
+   "bytes": 511433,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "9c6d00e58f1674cf990effa5a914e27e",
-   "bytes": 513453,
-   "store": "project files plans/look_refs/2555d6d/",
-   "built_by": "LC1 renders, main 2555d6d, 4 Dec: re-approved after #267 (the game starts on clock day 3 for a moonlit first night; the noon tide there is 16 cm vs 30 cm on day 0, so the water through the surface reads slightly darker and greener; light and grade unchanged by day)"
+   "md5": "041f1f9e4fa929c6c086d7ed5bf14b40",
+   "bytes": 512903,
+   "store": "project files plans/look_refs/f3d5b72/",
+   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
