@@ -45,6 +45,13 @@ class Foot:
 	var wait := 0.0          # s its clock has been over while the foot is not yet down on its landing
 	var h_lead := 0.0        # share of the swing left for lowering it onto a lower landing
 	var h_up := 0.0          # share of the swing it rises before it goes on, onto a higher landing
+	var raw := Vector3.ZERO  # where the swing's own path has the ankle this tick (xz), before the leg's reach
+	var lift := 0.0          # the swing arc's lift this tick
+	var sole := 0.0          # the plan's sole height (world y), last solve
+	var legn := -INF         # what the leg (hip to ankle) asks the sole to be above, last solve
+	var landed := false      # last solve: the sole is on its landing and the leg has reached it
+	var replan := false      # a new swing was begun from where the foot was held in the air (this tick)
+	var replanned := false   # this swing is such a one
 
 var initialized := false
 var last_vessel_id = null
@@ -63,13 +70,18 @@ var forced := {"L": 0.0, "R": 0.0}     # set by the rig: how far (m) a planted f
 ## swept to the landing, so what it must clear is known before it gets there and only shrinks as it passes), a change of
 ## plan is carried as an offset that eases out (never a jump), and the foot touches down when it has arrived: on its
 ## landing within LAND_TOL, the leg having reached it. The pelvis is lowered for a landing below (body_rig need).
-## Set by the rig (non-Thalassa): ground_at(x, z) -> world y of the ground a foot can stand on (the body's ground for a
-## wall or drop), normal_at(x, z) -> Vector3.
+## Set by the rig (non-Thalassa): ground_at(x, z, ref) -> world y of the ground a foot can stand on, coming from ground
+## at height ref (NAN for a wall: more than a step above it, or too steep), normal_at(x, z) -> Vector3. A swing's
+## ref is the higher of the ground it left and the ground it lands on (its foothold was chosen from the ground it
+## left): judged from the floor under her body, the tread a foot was stepping up to from the tread below was a wall
+## for as long as her body was still two treads down, and the plan did not know it was there (toe 10 cm into the
+## riser, B37).
 var ground_at = null
 var normal_at = null
-var swing_drawn := {"L": Vector3(NAN, 0, 0), "R": Vector3(NAN, 0, 0)}     # set by the rig: the swing ankle as drawn last tick
 var swing_gap := {"L": 0.0, "R": 0.0}     # set by the rig: how far (m) the leg left the drawn ankle short of its target
 const SWING_CLEAR := 0.03       # m the sole clears ground above its landing
+const LEG_CLEAR := 0.03         # m the line from ankle to hip clears the ground between them (the shin's radius)
+const LAND_XZ := 0.01           # m: the ankle is over its landing when this near it
 const SWING_PLAN_HL := 0.045    # s: half-life over which a change of plan eases out
 const SWING_LOWER_SHARE := 0.35  # share of the swing a 30 cm step down keeps for the lowering
 const SWING_RISE_SHARE := 0.22   # share of the swing a foot rises before it goes on, onto a 30 cm higher landing
@@ -233,23 +245,25 @@ static func _frac(v: float) -> float:
 ## isDiveJump, justLanded, landingImpact, crouchBlend, brakingImpulse, onFootstep (Callable or null), jumpRebase
 ## the height the sole must be at, at ankle spot p (world), for the flat footprint along the landing plane (normal n1)
 ## to clear the ground: heel to toe and both edges
-func _sole_need(p: Vector3, fyaw: float, n1: Vector3) -> float:
+func _sole_need(p: Vector3, fyaw: float, n1: Vector3, ref: float) -> float:
 	var ff := Vector3(-sin(fyaw), 0, -cos(fyaw))
 	var fr := Vector3(cos(fyaw), 0, -sin(fyaw))
 	var need := -INF
-	for o in [Vector2(-0.035, 0.0), Vector2(0.07, 0.0), Vector2(0.203, 0.0), Vector2(0.07, 0.035), Vector2(0.07, -0.035)]:     # (the footprint the rig's foothold check fits: body_rig _foot_fits, FOOT_R)
+	# (the sole plate's corners, heel and toe ends, and the toe's tip with the margin the rig's foothold check gives it:
+	# body_rig SOLE_PTS, _foot_fits. Heel, toe and the two edges only, a foot turned across a tread edge had a corner in the riser)
+	for o in [Vector2(-0.035, 0.0), Vector2(-0.03, 0.03), Vector2(-0.03, -0.03), Vector2(0.07, 0.035), Vector2(0.07, -0.035), Vector2(0.15, 0.03), Vector2(0.15, -0.03), Vector2(0.203, 0.0)]:
 		var q: Vector3 = p + ff * o.x + fr * o.y
-		var g: float = ground_at.call(q.x, q.z)
+		var g: float = ground_at.call(q.x, q.z, ref)
 		if not is_finite(g): continue
 		need = maxf(need, g + (n1.x * (q.x - p.x) + n1.z * (q.z - p.z)) / maxf(0.3, n1.y))
 	return need
 
 ## what the rest of a swing's way asks of the sole: the most _sole_need over the ankle's path from where it is (and
 ## where it is drawn) to its landing, the landing itself excluded (that is g1)
-func _swing_hull(f: Foot, key: String) -> float:
+func _swing_hull(f: Foot, at: Vector3) -> float:
 	var n1: Vector3 = normal_at.call(f.to.x, f.to.z) if normal_at != null else Vector3.UP
 	if n1.y < 0.56: n1 = Vector3.UP
-	var a := Vector3(f.cur.x, 0, f.cur.z)
+	var a := Vector3(at.x, 0, at.z)
 	var trk := Vector3(f.to.x - a.x, 0, f.to.z - a.z)
 	var left := trk.length()
 	var n := int(ceil(left / 0.03))
@@ -257,10 +271,85 @@ func _swing_hull(f: Foot, key: String) -> float:
 	for k in n:
 		var p := a + trk * (float(k) / maxf(1.0, float(n)))
 		var fy: float = BM.wrap_pi(f.yaw + BM.wrap_pi(f.to_yaw - f.yaw) * (float(k) / maxf(1.0, float(n))))
-		h = maxf(h, _sole_need(p, fy, n1))
-	var dr: Vector3 = swing_drawn[key]
-	if is_finite(dr.x): h = maxf(h, _sole_need(Vector3(dr.x, 0, dr.z), f.yaw, n1))
+		h = maxf(h, _sole_need(p, fy, n1, maxf(f.g0, f.g1)))
+	if n == 0: h = _sole_need(a, f.yaw, n1, maxf(f.g0, f.g1))
 	return h
+
+## what the leg asks of the sole at ankle spot p under hip `hip`: the height at which the line from ankle to hip
+## clears the ground between them by LEG_CLEAR (stepping down, the ground behind the foot is the step it left)
+func _leg_need(p: Vector3, hip: Vector3, ref: float) -> float:
+	var d := Vector3(hip.x - p.x, 0, hip.z - p.z)
+	var n := int(ceil(d.length() / 0.03))
+	var need := -INF
+	for k in range(1, n):
+		var sh := float(k) / float(n)
+		if sh > 0.85: break
+		var g: float = ground_at.call(p.x + d.x * sh, p.z + d.z * sh, ref)
+		if not is_finite(g): continue
+		need = maxf(need, (g + LEG_CLEAR - sh * hip.y) / (1.0 - sh))
+	return need - config.ankleHeight
+
+## SWING PLAN, the part that needs this tick's hip (called by the rig for a swinging foot on the ground, once the pelvis
+## is placed). `hold` (ankle: Vector3) -> Vector3 is the leg: the nearest spot to `ankle` it can hold the ankle at (at
+## that height where it can, higher where the leg is too short). The swing's own path (advance: f.raw) is taken to
+## where the leg can hold it, the sole's height is planned THERE (so the plan and the drawn foot are one), and the
+## foot is down when it is over its landing, on it, and the leg has reached it. Returns the sole's spot (world).
+func swing_solve(key: String, sdt: float, hip: Vector3, hold: Callable) -> Vector3:
+	var f: Foot = feet[key]
+	var ank: float = config.ankleHeight
+	var u := f.t
+	var at: Vector3 = hold.call(Vector3(f.raw.x, f.sole + ank, f.raw.z))
+	# the sole's height: the swing's own arc from the ground it left to the ground it lands on, raised over whatever
+	# the rest of its way and the leg behind it ask it to clear; a change of plan since last tick (a riser passed, a
+	# new landing) moves the plan, never the foot: the difference is carried and eased out
+	var g1n: float = ground_at.call(f.to.x, f.to.z, INF)
+	if not is_finite(g1n): g1n = f.g1
+	var hn: float = _swing_hull(f, at)
+	var ln: float = _leg_need(at, hip, maxf(f.g0, f.g1))
+	var rise := smoothstep(0.05, 0.45, u) if g1n > f.g0 else smoothstep(0.30, 0.90, u)
+	var plan := func(g1v: float, hv: float, lv: float) -> float:
+		var b := lerpf(f.g0, g1v, rise) + f.lift
+		var ob := hv - g1v
+		if ob > 0.0: b = maxf(b, hv + SWING_CLEAR * clampf(ob / 0.02, 0.0, 1.0))
+		return maxf(b, lv)
+	var p_new: float = plan.call(g1n, hn, ln)
+	var p_old: float = plan.call(f.g1, f.hull, f.legn) if is_finite(f.hull) else plan.call(f.g1, -INF, -INF)
+	if f.replan:
+		# a new swing begun in the air (below): its plan starts from where the sole is
+		f.replan = false
+		f.y_off = f.sole - p_new
+	else: f.y_off += p_old - p_new
+	f.g1 = g1n; f.hull = hn; f.legn = ln
+	var ry := BM.Crit.step(f.y_off, f.y_vel, 0.0, 0.0, SWING_PLAN_HL, sdt)
+	f.y_off = ry.x; f.y_vel = ry.y
+	f.sole = p_new + f.y_off
+	# the leg holds the ankle there (the height changed what it can hold: a foot lifted behind her comes forward)
+	var held: Vector3 = hold.call(Vector3(at.x, f.sole + ank, at.z))
+	var gap := maxf(0.0, held.y - (f.sole + ank))
+	f.cur = Vector3(held.x, held.y - ank, held.z)
+	var short := Vector2(held.x - f.to.x, held.z - f.to.z).length()
+	if u >= 1.0 and short > LAND_XZ and target_filter != null:
+		# its time is up and the leg cannot bring it to its landing (she turned, or went another way than the plan
+		# foresaw): it comes down where the leg holds it, when the foot can stand there
+		var cand: Vector3 = target_filter.call(f.from, Vector3(held.x, f.to.y, held.z), f.yaw)
+		var off_c := Vector2(cand.x - held.x, cand.z - held.z).length()
+		if off_c <= LAND_XZ:
+			f.to.x = held.x; f.to.z = held.z; f.to_yaw = f.yaw
+			short = 0.0
+		elif off_c < short - LAND_XZ and Vector2(cand.x - f.from.x, cand.z - f.from.z).length() > LAND_XZ:
+			# it cannot stand where it is held either (across a tread's edge): a new swing from where it is, to the
+			# nearest foothold there. (the sole's height carries on from where it is: replan)
+			f.from = Vector3(held.x, f.from.y, held.z)
+			f.from_yaw = f.yaw; f.to_yaw = f.yaw
+			f.to.x = cand.x; f.to.z = cand.z; f.to_raw = f.to
+			f.t = 0.0; f.dur = DUR_MIN; f.wait = 0.0
+			f.uh_last = 0.0; f.off = Vector3.ZERO; f.off_uh = 0.0
+			f.height = minf(f.height, 0.02)
+			f.h_lead = 0.0; f.h_up = 0.0
+			f.toe0 = f.toe_pitch
+			f.replan = true; f.replanned = true
+	f.landed = f.sole - f.g1 <= LAND_TOL and gap <= 0.02 and short <= LAND_XZ
+	return f.cur
 
 func update(dt: float, s: Dictionary) -> Dictionary:
 	var sdt := clampf(dt, 0.0001, 0.05)
@@ -420,7 +509,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			if (1.0 - f.t) * f.dur > budget:
 				f.dur = maxf(DUR_MIN, budget / maxf(1.0 - f.t, 0.05))
 		var rem_t := maxf(0.0, (1.0 - f.t) * f.dur)
-		if f.t < 0.80:
+		if f.t < 0.80 and not f.replanned:     # (a swing begun in the air goes to the foothold it was begun for)
 			var tg: Vector3 = target_at.call(key, rem_t)
 			var rk := BM.expk(16.0, sdt)
 			if target_filter == null:
@@ -518,28 +607,13 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			f.toe_pitch = lerpf(f.toe0, f.toe_pitch, smoothstep(0.0, lerpf(0.25, 0.45, wl), u))
 		var arrived := true
 		if ground_at != null:
-			# SWING PLAN: the sole's height. The plan is the swing's own arc from the ground it left to the ground it
-			# lands on, raised over whatever the rest of its way asks it to clear; a change of plan since last tick (a
-			# riser passed, a new landing) moves the plan, never the foot: the difference is carried and eased out
-			var g1n: float = ground_at.call(f.to.x, f.to.z)
-			if not is_finite(g1n): g1n = f.g1
-			var hn: float = _swing_hull(f, key)
-			var rise := smoothstep(0.05, 0.45, u) if g1n > f.g0 else smoothstep(0.30, 0.90, u)
-			var plan := func(g1v: float, hv: float) -> float:
-				var b := lerpf(f.g0, g1v, rise) + lift
-				var ob := hv - g1v
-				if ob > 0.0: b = maxf(b, hv + SWING_CLEAR * clampf(ob / 0.02, 0.0, 1.0))
-				return b
-			var p_new: float = plan.call(g1n, hn)
-			var p_old: float = plan.call(f.g1, f.hull) if is_finite(f.hull) else plan.call(f.g1, -INF)
-			f.y_off += p_old - p_new
-			f.g1 = g1n; f.hull = hn
-			var ry := BM.Crit.step(f.y_off, f.y_vel, 0.0, 0.0, SWING_PLAN_HL, sdt)
-			f.y_off = ry.x; f.y_vel = ry.y
-			f.cur.y = p_new + f.y_off
+			# SWING PLAN: this is the swing's own path; the rig's leg takes it from here (swing_solve, once the hip is
+			# known). It touches down when it has arrived: over its landing, the sole on it and the leg there with it
+			f.raw = Vector3(f.cur.x, 0, f.cur.z)
+			f.lift = lift
+			f.cur.y = f.sole
 			if f.t >= 1.0 and not is_air:
-				# it touches down when it has arrived: the sole on its landing and the leg there with it
-				arrived = (f.cur.y - f.g1 <= LAND_TOL and float(swing_gap[key]) <= 0.02) or f.wait >= LAND_WAIT_MAX
+				arrived = (f.landed and float(swing_gap[key]) <= 0.02) or f.wait >= LAND_WAIT_MAX
 				if not arrived: f.wait += sdt
 				elif f.wait >= LAND_WAIT_MAX: land_late += 1
 		if f.t >= 1.0 and arrived:
@@ -788,11 +862,12 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		f.stepping = true
 		f.uh_last = 0.0; f.off = Vector3.ZERO; f.off_uh = 0.0
 		if ground_at != null:
-			var g0: float = ground_at.call(f.from.x, f.from.z)
-			f.g0 = g0 if is_finite(g0) else lp.y
-			var g1: float = ground_at.call(f.to.x, f.to.z)
+			var g0: float = ground_at.call(f.from.x, f.from.z, lp.y)
+			f.g0 = g0 if (is_finite(g0) and absf(g0 - lp.y) <= 0.36) else lp.y     # (as the rig stands a planted foot: body_rig shore_leg)
+			var g1: float = ground_at.call(f.to.x, f.to.z, INF)
 			f.g1 = g1 if is_finite(g1) else f.g0
-			f.hull = -INF; f.y_off = 0.0; f.y_vel = 0.0; f.wait = 0.0
+			f.hull = -INF; f.legn = -INF; f.y_off = 0.0; f.y_vel = 0.0; f.wait = 0.0
+			f.sole = f.g0; f.landed = false; f.replan = false; f.replanned = false; f.raw = f.cur; f.lift = 0.0
 			f.h_lead = SWING_LOWER_SHARE * clampf((f.g0 - f.g1 - 0.03) / 0.27, 0.0, 1.0)
 			f.h_up = SWING_RISE_SHARE * clampf((f.g1 - f.g0 - 0.03) / 0.27, 0.0, 1.0)
 			f.cur.y = f.g0
