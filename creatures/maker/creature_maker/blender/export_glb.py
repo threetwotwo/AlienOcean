@@ -26,7 +26,16 @@ def image(name, path, non_color=False):
 def pbr(name, base, normal=None, orm=None, alpha=False, two_sided=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']
     tb = nt.nodes.new('ShaderNodeTexImage'); tb.image = base; nt.links.new(tb.outputs['Color'], bs.inputs['Base Color'])
-    if alpha:
+    if alpha == 'blend':
+        # alpha BLEND: the fin membrane is a thin film between opaque rays (fins.FIN_SEE); the outline is cut by alpha 0. The exporter
+        # writes alphaMode BLEND for the texture's alpha wired straight in with the blended render method
+        nt.links.new(tb.outputs['Alpha'], bs.inputs['Alpha'])
+        try: m.surface_render_method = 'BLENDED'
+        except Exception: pass
+        if hasattr(m, 'blend_method'):
+            try: m.blend_method = 'BLEND'
+            except Exception: pass
+    elif alpha:
         # alpha MASK (clip at 0.5): the exporter writes alphaMode MASK for 1 - (alpha < cutoff); no sorting in schools
         lt = nt.nodes.new('ShaderNodeMath'); lt.operation = 'LESS_THAN'; lt.inputs[1].default_value = 0.5
         sb = nt.nodes.new('ShaderNodeMath'); sb.operation = 'SUBTRACT'; sb.inputs[0].default_value = 1.0
@@ -52,14 +61,14 @@ def pbr(name, base, normal=None, orm=None, alpha=False, two_sided=False):
 
 from PIL import Image as _PI
 RES = int(sys.argv[sys.argv.index('--res') + 1]) if '--res' in sys.argv else _PI.open(os.path.join(OUT, 'body_base.png')).size[0]  # match the cage maps
-fin_m = pbr('fins', image('fin_base', 'fin_base.png'), image('fin_normal', 'fin_normal.png', True), alpha=True, two_sided=True)
+fin_m = pbr('fins', image('fin_base', 'fin_base.png'), image('fin_normal', 'fin_normal.png', True), alpha='blend', two_sided=True)
 fin_m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.5
 # no KHR_materials_transmission on fins: Godot's importer ignores it. A single-sheet fin with no light through it goes black on its
 # shaded side, so a pair of mirrored fins reads as one dark and one pale (r12 pelvics, 28 Nov). The fin material carries its
 # translucency as data instead (material extras alien_ocean.backlight), and every engine-side consumer applies it as backlight.
 FIN_BACKLIGHT = 0.45      # DEFAULT: light through the membrane, share of the fin's own base colour (0.4-0.5 reads as a lit membrane)
 _fb = np.asarray(_PI.open(os.path.join(OUT, 'fin_base.png')).convert('RGBA'), float) / 255.0
-_fa = _fb[..., 3] > 0.5
+_fa = _fb[..., 3] > 0.25
 FIN_RGB = [round(float(c), 4) for c in (_fb[..., :3][_fa].mean(0) if _fa.any() else _fb[..., :3].reshape(-1, 3).mean(0))]
 MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[round(FIN_BACKLIGHT * c, 4) for c in FIN_RGB], cull='disabled',
                                                rule='thin membrane: backlight = share x mean fin base colour (sRGB), both faces drawn'))},
@@ -185,7 +194,14 @@ def colour0(ob, vals):
     ob.data.color_attributes.active_color = ca
 colour0(body, np.ones(len(body.data.vertices)))
 fin_obs = {}
+# each fin's rays are their own tubes (cage.json fins.<k>.R), one mesh with the card: same material, bound by T like the card
+FINS_M = {}
 for k, f in C['fins'].items():
+    R_ = f.get('R') or dict(V=[], F=[], UV=[], T=[]); n0 = len(f['V'])
+    FINS_M[k] = dict(f, V=list(f['V']) + list(R_['V']), F=list(f['F']) + [[i + n0 for i in q] for q in R_['F']],
+                     UV=list(f['UV']) + list(R_['UV']), T=list(f['T']) + list(R_['T']))
+CM = dict(C, fins=FINS_M)
+for k, f in FINS_M.items():
     fv = np.array(f['V']); fuv = np.array(f['UV'])
     fin_obs[k] = mesh_obj('fin_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m)
     colour0(fin_obs[k], 1 - 0.85 * np.array(f['T']))   # COLOR_0 R = fin thickness (FUNDAMENTALS: fish exports), root 1 -> edge 0.15
@@ -267,7 +283,7 @@ spine_groups = lambda xv: RIG.spine_groups(C, xv)
 for k, ob in fin_obs.items():
     # every fin vertex follows the spine at its own x, so median fins bend with the body; paired fins and the caudal fin hand over to
     # their own bone chains from root (T = 0) to edge (T = 1) (rig.fin_groups); median fins have no bones (they follow the trunk)
-    rigging.bind_groups(ob, rig, RIG.fin_groups(C, k))
+    rigging.bind_groups(ob, rig, RIG.fin_groups(CM, k))   # (the card and its rays; the bones come from the card alone)
 for ob in eye_obs:   # a rigid shell: the skin weights at the eye centre, for every shell vertex (eyes ride with the skin round them)
     e = C['eyes'][0 if ob.name.endswith('L') == (C['eyes'][0]['side'] > 0) else 1]
     g = {n: np.full(len(ob.data.vertices), float(w[0])) for n, w in spine_groups(np.array([e['c'][0]])).items()}
