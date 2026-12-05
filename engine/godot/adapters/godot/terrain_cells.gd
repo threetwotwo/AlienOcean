@@ -43,6 +43,7 @@ var _mut := Mutex.new()
 func setup(w: WorldHeight, live: CellStreamer, far: CellStreamer) -> void:
 	world = w
 	painter.surface_y = w.surface_y
+	painter.world = w
 	cell = live.cell_size; far_cell = far.cell_size
 	var b := Rect2(-WorldHeight.EXTENT, -WorldHeight.EXTENT, 2.0 * WorldHeight.EXTENT, 2.0 * WorldHeight.EXTENT)
 	live.bounds = b; far.bounds = b
@@ -65,6 +66,11 @@ func use_ground(ground: ShaderMaterial) -> void:
 	var m: ShaderMaterial = ground.duplicate()
 	m.set_shader_parameter("morph_band", live_band); m.set_shader_parameter("morph_step", far_step)
 	m.set_shader_parameter("share_vertex", 1.0)
+	# ROOT (all-angles look r3, 5 Dec): the sand flow map (T_SandFlow: currents, dune troughs and crests) was grown from the
+	# lagoon floor_v4's own shape, so on the atoll's streamed ground it drew that other floor's trough lines as dark veins over
+	# the fore-reef. The streamed ground shows only where the drawn lagoon tiles are not, so it has no flow record yet: off
+	# here until a flow is grown from the world height record (owner: this thread, PLAN.md Later).
+	m.set_shader_parameter("flow_on", 0.0)
 	m.set_shader_parameter("morph_eye", (mats.live as ShaderMaterial).get_shader_parameter("morph_eye"))
 	mats.live = m
 	# called at game start, before the first cell is drawn (make_node takes mats[kind] as each node is made)

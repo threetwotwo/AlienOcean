@@ -268,14 +268,14 @@ func _drawn_y(tier: String, p: Vector2, dir: Vector2) -> float:
 
 ## Where vertex v of a tier is drawn: (its position along dir, its y)
 func _vertex_moved(tier: String, v: Vector2, step: float, dir: Vector2) -> Vector2:
-	var h := world.y_at(v.x, v.y)
+	var h := world.y_at(v.x, v.y, step)   # each tier draws the record level of its own step
 	if tier == "horizon": return Vector2(v.dot(dir), h)
 	var band: Vector2 = terrain.live_band if tier == "live" else terrain.far_band
 	if band.y <= 0.0: return Vector2(v.dot(dir), h)
 	var cs := terrain.far_step if tier == "live" else terrain.horizon_step
 	var sv := Vector2(floorf(v.x / cs + 0.5) * cs, floorf(v.y / cs + 0.5) * cs)
 	var m := _m(v, _eye(), band)
-	var hc := world.y_at(sv.x, sv.y)
+	var hc := world.y_at(sv.x, sv.y, cs)
 	if m >= 1.0: return Vector2(sv.dot(dir), hc)
 	return Vector2(lerpf(v.dot(dir), sv.dot(dir), m), lerpf(h, hc, m))
 

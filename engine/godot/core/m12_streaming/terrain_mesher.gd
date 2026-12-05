@@ -25,7 +25,7 @@ static func build(world: WorldHeight, x0: float, z0: float, size: float, step: f
 	var hb := PackedFloat32Array(); hb.resize(b * b)          # heights with a one-sample border
 	for j in b:
 		for i in b:
-			hb[j * b + i] = world.y_at(x0 + (i - 1) * step, z0 + (j - 1) * step)
+			hb[j * b + i] = world.y_at(x0 + (i - 1) * step, z0 + (j - 1) * step, step)   # the level of its own step (no aliasing)
 	var verts := PackedVector3Array(); verts.resize(n * n)
 	var nrm := PackedVector3Array(); nrm.resize(n * n)
 	var col := PackedColorArray(); col.resize(n * n)

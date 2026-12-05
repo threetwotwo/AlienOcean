@@ -882,6 +882,13 @@
    "bytes": 320000,
    "store": "project files assets/world/island/",
    "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+  },
+  {
+   "path": "engine/godot/assets/world/island/substrate_1m.rgba",
+   "md5": "38593ae04c47cb9120d292fde26d7a3a",
+   "bytes": 1440000,
+   "store": "project files assets/world/island/",
+   "built_by": "tools/world/export_substrate.js (World Sketch gen.js zones + erosion bake 29 cover: R zone, G loose x2/255 m, B hard /255, A shelter /255; rows +z)"
   }
  ]
 }

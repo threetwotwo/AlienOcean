@@ -160,6 +160,36 @@ func _turn_shots(wh: WorldHeight) -> void:
 	shots.append(["t%02d_midwater_down_out" % n, mw, mw, mw + Vector3(40.0, -30.0, 0.0), false, true]); n += 1
 	var sw := Vector3(ctr.x - 40.0, sy - 0.5, ctr.y + 30.0)   # just under the surface, looking level across the lagoon
 	shots.append(["t%02d_just_under_level" % n, sw, sw, sw + Vector3(-30.0, -0.5, 30.0), false, true]); n += 1
+	_place_shots(wh)
+
+## The World Sketch's named places (world/erosion/places/hero_audit.json; World Sketch frame x east, y north, so island z = -y),
+## which the eroded ground carries: the Wall's drop-off, Coral Canyons' spurs and grooves, the Gate, Deep Kelp, Giant Heads.
+## Each place gets two under-water views: from its deeper side looking in (r + 12 m out, 6 m over the ground there), and
+## along it (the same distance, turned 90 degrees). Names p<k>_<place>_in / _along. (all-angles look r3, 5 Dec)
+const PLACES := [["wall", 250.0, 20.0, 60.0], ["canyons", 200.0, -110.0, 40.0], ["gate", -222.0, 48.0, 14.0],
+		["deep_kelp", -250.0, -150.0, 22.0], ["heads", 40.0, 130.0, 16.0]]
+
+func _place_shots(wh: WorldHeight) -> void:
+	var sy := wh.surface_y
+	var k := 1
+	for pl in PLACES:
+		var c := Vector2(pl[1], -pl[2]) + wh.origin
+		var r: float = pl[3]
+		# the deeper side: the direction (of 16) whose ground r + 12 m out is lowest
+		var best := Vector2(1, 0); var lo := 1e9
+		for i in 16:
+			var d := Vector2(cos(i * TAU / 16.0), sin(i * TAU / 16.0))
+			var q := c + d * (r + 12.0)
+			var y := wh.y_at(q.x, q.y)
+			if y < lo: lo = y; best = d
+		var cy := wh.y_at(c.x, c.y)
+		for j in 2:
+			var d: Vector2 = best if j == 0 else Vector2(-best.y, best.x)
+			var q := c + d * (r + 12.0)
+			var cam := Vector3(q.x, minf(wh.y_at(q.x, q.y) + 6.0, sy - 1.5), q.y)
+			var look := Vector3(c.x, minf(cy + 2.0, sy - 2.0), c.y)
+			shots.append(["p%d_%s_%s" % [k, pl[0], "in" if j == 0 else "along"], cam, cam, look, false, true])
+		k += 1
 
 func _next() -> void:
 	si += 1

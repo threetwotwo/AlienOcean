@@ -1,4 +1,4 @@
-## Terrain paint 0.2.0 (0.2.0: alpha = sand share for the ground material) (open world streaming thread, 4 Dec 2026): the reef paint of the drawn seabed as an object, so the streamed
+## Terrain paint 0.3.0 (0.3.0: the World Sketch zones and erosion cover decide the substrate inside the island square; 0.2.0: alpha = sand share for the ground material) (open world streaming thread, 4 Dec 2026): the reef paint of the drawn seabed as an object, so the streamed
 ## terrain's worker threads and IslandTerrain paint with ONE rule (moved here from IslandTerrain._paint, unchanged): sand on the
 ## flats, rubble and crust at the reef flat's depth, rock on the steep, sediment settling on the deep slope. Pure: reads only
 ## its arguments, surface_y and ReefTerrain's constants, so worker threads may call it at once.
@@ -6,8 +6,41 @@ class_name TerrainPaint
 extends RefCounted
 
 var surface_y := 4.0
+var world: WorldHeight = null      # the ground record with its substrate (null or no substrate: the slope rule alone)
 
+## 0.3.0 (all-angles look r3, 5 Dec): PORT of the World Sketch substrate. The slope rule below guessed reef from depth and slope
+## and called the whole fore reef bare rock (the critique's "dune with veins"). Inside the island square the record now says what
+## the ground is: its generator's zones and the erosion bake's loose cover and shelter (tools/world/export_substrate.js). Sand
+## where the bake left loose cover (over 0.1-0.4 m it buries the rock), in the lagoon, on the back reef, down the passes and on the
+## deep floor; on the fore reef the grooves (shelter, "down a groove or in a spur's lee") fill with sand and the spurs stay reef;
+## the reef flat is rubble pavement with sand in its lows; the wall is rock with sand only on its gentle talus. Outside the square
+## (the flank) and on pinned places the slope rule stands.
 func paint(p: Vector3, n: Vector3) -> Color:
+	var base := _slope_paint(p, n)
+	if world == null: return base
+	var s := world.substrate_at(p.x, p.z)
+	var z: int = s.zone
+	if z < 0 or z == 7 or z == 8: return base
+	var d := surface_y - p.y
+	if d < 0.0: return base
+	var steep := 1.0 - smoothstep(0.55, 0.85, n.y)
+	var sand := Vector3(base.r, base.g, base.b) if base.a > 0.99 else ReefTerrain.SAND_D.lerp(ReefTerrain.SAND_C, 0.5)
+	var reef := ReefTerrain.ROCK.lerp(ReefTerrain.CRUST, 0.35)
+	var rubble := ReefTerrain.CRUST.lerp(ReefTerrain.ROCK, 0.5 + 0.5 * ReefTerrain._hash(floorf(p.x * 0.7), floorf(p.z * 0.7))).lerp(sand, 0.35)
+	var share := 1.0; var c := sand
+	match z:
+		0, 1: share = 1.0 - steep
+		6: share = 0.75 * (1.0 - steep)
+		2: share = 0.3; c = rubble
+		3: share = smoothstep(0.55, 0.9, s.shelter) * (1.0 - steep); c = reef
+		4: share = 0.5 * (1.0 - steep); c = ReefTerrain.ROCK.lerp(ReefTerrain.ROCK_CREV, 0.5 * ReefTerrain._hash(floorf(p.x), floorf(p.z)))
+		5: share = 1.0 - 0.8 * steep; c = ReefTerrain.ROCK
+	share = maxf(share, smoothstep(0.1, 0.4, s.loose) * (1.0 - 0.5 * steep))
+	var col := c.lerp(sand, share)
+	col = col.lerp(col * 0.8, smoothstep(40.0, 120.0, d))
+	return Color(col.x, col.y, col.z, share)
+
+func _slope_paint(p: Vector3, n: Vector3) -> Color:
 	var nz := 0.5 + 0.25 * sin(p.x * 0.37 + 1.3 * sin(p.z * 0.21)) + 0.25 * sin(p.z * 0.29 + 1.1 * sin(p.x * 0.17))
 	var sand := ReefTerrain.SAND_D.lerp(ReefTerrain.SAND_C, clampf(nz, 0.0, 1.0))
 	var steep := 1.0 - smoothstep(0.55, 0.85, n.y)

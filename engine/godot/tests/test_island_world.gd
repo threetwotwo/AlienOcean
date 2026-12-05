@@ -64,7 +64,7 @@ func _w2(at: Vector3) -> void:
 	var space := g.get_world_3d().direct_space_state
 	var q := PhysicsRayQueryParameters3D.create(Vector3(at.x, 50.0, at.z), Vector3(at.x, -2000.0, at.z))
 	var hit := space.intersect_ray(q)
-	var want := g.world_height.y_at(at.x, at.z)
+	var want := g.world_height.y_at(at.x, at.z, 2.0)   # the live tier (and its collider) draws the 2 m level of the record
 	if hit.is_empty():
 		log.append("W2 %s: no live ground there yet (outside the live ring), skipped" % at)
 		return
