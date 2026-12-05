@@ -480,7 +480,10 @@ def turn_lead(s, dt):
     s = {k: np.asarray(v, float) for k, v in s.items()}
     def hd(v):
         return np.unwrap(np.arctan2(v[:, 0], v[:, 2]))
-    face = hd(s["nose"] - s["head"]); body = hd(_box(s["neck"] - s["pelvis"], 0.3 / dt))
+    # (lever 4c) with the head in the body's line the face looks at the sea bed: where the head points is its own
+    # line (head joint -> crown), not the nose
+    face = hd(s["crown"] - s["head"]) if "crown" in s else hd(s["nose"] - s["head"])
+    body = hd(_box(s["neck"] - s["pelvis"], 0.3 / dt))
     vel = np.gradient(_box(s["pelvis"], 0.5 / dt), dt, axis=0); trav = hd(vel)
     rate = np.gradient(_box(body, 1.0 / dt), dt)
     sg = np.sign(np.median(rate))
@@ -496,6 +499,182 @@ def turn_lead(s, dt):
     lat = np.cross(np.array([0.0, 1.0, 0.0]), ax)     # level, to her left for a level body
     out["curve_m"] = round(float(-np.median((off * _nrm(lat)).sum(1)[sl]) * sg), 4)     # + = the waist outside the neck-pelvis line: a C toward the turn
     return out
+
+
+# ---------------------------------------------------------------- flow, wave and line (motion hybrid lever 4c)
+# The second critique's checks (plans/girl_body/motion_hybrid/lever4c/swim_r3.md), on the same stick figure.
+
+def _heave(s, k, back, dt, mean_s):
+    """a landmark's displacement toward her back about its own path (its mean over mean_s seconds), m"""
+    p = 0.5 * (s[k + "L"] + s[k + "R"]) if k + "L" in s else s[k]
+    return ((p - _box(p, mean_s / dt)) * back).sum(1)
+
+
+def _sweeps(leg, dt, n):
+    """the left leg's down-sweeps (as abzu()): sample indices"""
+    y = _box(leg, 0.06 / dt); v = np.gradient(y, dt)
+    evs = []; i = 1
+    while i < n - 1:
+        if v[i] < -20.0:
+            j = i
+            while j < n - 1 and v[j] < -20.0: j += 1
+            if y[i] - y[min(j, n - 1)] >= 8.0: evs.append(i + int(np.argmin(v[i:j])))
+            i = j
+        else: i += 1
+    return evs
+
+
+def flow(s, dt, height, burst_gap=0.9):
+    """a travelling window: the wave's growth down the body, dead holds, the line, the scissor"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    n = len(s["pelvis"]); t = np.arange(n) * dt
+    axis, right, back = _frame(s, dt, 2.6)
+    out = {}
+    leg = {sd: _sag(_nrm(s["ankle" + sd] - s["hip" + sd]), axis, back) for sd in "LR"}
+    knee = {sd: 180.0 - _ang(s["hip" + sd], s["knee" + sd], s["ankle" + sd]) for sd in "LR"}
+    ev = _sweeps(leg["L"], dt, n)
+    if len(ev) < 2:
+        return {"error": "fewer than two kicks found"}
+    bursts = [[ev[0]]]
+    for i in ev[1:]:
+        if (i - bursts[-1][-1]) * dt < burst_gap: bursts[-1].append(i)
+        else: bursts.append([i])
+    starts = [b[0] for b in bursts]
+    if len(bursts) < 3: starts = list(ev)
+    cyc = float(np.median(np.diff(t[starts])))
+    wave_s = float(np.median(np.diff(t[ev]))) if max(len(b) for b in bursts) > 1 else cyc     # one wave of the kick
+    e = int(0.5 * cyc / dt) + 1
+    inner = [(a, b) for a, b in zip(starts[:-1], starts[1:]) if a >= e and b <= n - e] or list(zip(starts[:-1], starts[1:]))
+    # ---- amplitude: each landmark's heave about its own path, peak to peak per cycle (median), growing to the toes
+    chain = ["head", "chest", "pelvis", "knee", "ankle", "toe"]
+    hv = {k: _heave(s, k, back, dt, cyc) for k in chain}
+    hvL = {k: (_heave({k + "L": s[k + "L"], k + "R": s[k + "L"]}, k, back, dt, cyc) if k + "L" in s else hv[k]) for k in chain}
+    pp = {k: float(np.median([np.ptp(hv[k][a:b]) for a, b in inner])) for k in chain}
+    for k in chain: out["pp_" + k + "_h"] = round(pp[k] / height, 4)
+    out["grow_min"] = round(min(pp[b] / max(1e-9, pp[a]) for a, b in zip(["head", "chest", "pelvis", "knee"], ["chest", "pelvis", "knee", "toe"])), 3)
+    out["toe_over_chest"] = round(pp["toe"] / max(1e-9, pp["chest"]), 2)
+    # the phase lag down the body: seconds each landmark's heave trails the one above it (the left leg carries the wave)
+    mx = min(0.45, 0.45 * wave_s)
+    lc = ["head", "chest", "pelvis", "knee", "toe"]
+    steps = [_xlag(hvL[a], hvL[b], dt, mx) for a, b in zip(lc[:-1], lc[1:])]
+    out["lag_steps_s"] = [round(x, 3) for x in steps]
+    out["lag_grow_min_s"] = round(min(steps), 4)
+    # ---- no dead holds: against the root (the neck, in the body's mean frame) at least 4 joints move in every 0.3 s
+    names = ["head", "chest", "waist", "pelvis", "kneeL", "kneeR", "ankleL", "ankleR", "toeL", "toeR", "elbowL", "elbowR", "wristL", "wristR"]
+    sp = []
+    for k in names:
+        d = s[k] - s["neck"]
+        r = _box(np.stack([(d * right).sum(1), (d * axis).sum(1), (d * back).sum(1)], 1), 0.05 / dt)
+        sp.append(_box(np.linalg.norm(np.gradient(r, dt, axis=0), axis=1), 0.3 / dt))     # mean speed over 0.3 s
+    sp = np.array(sp); w = int(0.15 / dt) + 1
+    cnt = (sp[:, w:n - w] > 0.03).sum(0)
+    out["moving_min"] = int(cnt.min()); out["dead_share"] = round(float((cnt < 4).mean()), 3)
+    # joint angles' velocity is continuous at the packets' edges (the legs leaving and regaining the line, +-0.15 s):
+    # the largest angular acceleration there, from the raw second difference at the dump's own rate. A step in the
+    # velocity shows as an acceleration that grows with the frame rate (step / dt); a smooth edge reads the same at
+    # 20, 60 and 120 Hz and stays under the kick's own.
+    stream = (np.abs(leg["L"]) <= 5.0) & (np.abs(leg["R"]) <= 5.0)
+    th = {sd: _sag(_nrm(s["knee" + sd] - s["hip" + sd]), axis, back) for sd in "LR"}
+    pel = _sag(_nrm(s["pelvis"] - s["waist"]), axis, back)
+    elb = {sd: 180.0 - _ang(s["shoulder" + sd], s["elbow" + sd], s["wrist" + sd]) for sd in "LR"}
+    edge = np.zeros(n, bool)
+    for a, b in _runs(stream):
+        for i in (a, b):
+            if w < i < n - w: edge[max(0, i - int(0.15 / dt)):i + int(0.15 / dt) + 1] = True
+    worst_e = 0.0; worst_all = 0.0
+    for y in [th["L"], th["R"], knee["L"], knee["R"], pel]:
+        acc = np.abs(y[2:] - 2.0 * y[1:-1] + y[:-2]) / (dt * dt)
+        ed = edge[1:-1]
+        if ed.any(): worst_e = max(worst_e, float(acc[ed].max()))
+        worst_all = max(worst_all, float(acc.max()))
+    out["edge_acc"] = round(worst_e, 0); out["kick_acc"] = round(worst_all, 0)
+    # ---- the line
+    def mid(k): return 0.5 * (s[k + "L"] + s[k + "R"])
+    # ear (the head joint: the skull's pivot lies under the ear), shoulders, hips, ankles on one line: the three long
+    # lines through the hips (ear-hip, shoulder-hip, hip-ankle) within so many degrees of each other. (The ear and the
+    # shoulder joint are 5 cm apart along the body: a line between those two alone turns 11 deg per cm.)
+    a1 = _sag(_nrm(mid("hip") - s["head"]), axis, back); a2 = _sag(_nrm(mid("hip") - mid("shoulder")), axis, back)
+    a3 = _sag(_nrm(mid("ankle") - mid("hip")), axis, back)
+    brk = np.maximum(np.maximum(np.abs(a2 - a1), np.abs(a3 - a2)), np.abs(a3 - a1))
+    glide = stream & (knee["L"] <= 14.0) & (knee["R"] <= 14.0)
+    out["glide_share"] = round(float(glide.mean()), 3)
+    out["line_break_glide"] = round(float(np.median(brk[glide])), 2) if glide.any() else None
+    out["line_break_mean"] = round(float(brk.mean()), 2)
+    out["line_neck"] = round(float(np.median((a2 - a1)[glide])), 2) if glide.any() else None     # + = the ear on her back's side of the shoulder-hip line
+    out["line_hip"] = round(float(np.median((a3 - a2)[glide])), 2) if glide.any() else None       # + = the ankles on her back's side of it
+    tr = _nrm(s["neck"] - s["pelvis"])
+    # neck extension: how far the head's own line (head joint -> crown) is tipped back off the trunk's (pelvis -> neck)
+    crown = _nrm(s["crown"] - s["head"]) if "crown" in s else None
+    if crown is not None:
+        out["neck_ext"] = round(float(np.median(np.degrees(np.arctan2((crown * back).sum(1), (crown * axis).sum(1))) - np.degrees(np.arctan2((tr * back).sum(1), (tr * axis).sum(1))))), 2)
+    else:     # (dumps before the crown landmark: the nose sits 0.09 up and 0.20 ahead of the head joint, 24.2 deg above the face's line)
+        face = _nrm(s["nose"] - s["head"])
+        out["neck_ext"] = round(float(np.median(np.degrees(np.arcsin(np.clip((face * tr).sum(1), -1, 1))) - 24.23)), 2)
+    vel = np.gradient(_box(s["neck"], 0.6 / dt), dt, axis=0)
+    pt = np.degrees(np.arcsin(np.clip(tr[:, 1], -1, 1))); pv = np.degrees(np.arcsin(np.clip(_nrm(vel)[:, 1], -1, 1)))
+    out["trunk_vs_travel"] = round(float(np.mean((pt - pv)[w:n - w])), 2)     # + = nose-up against her travel
+    wb = []; el = []
+    for sd in "LR":
+        d = s["wrist" + sd] - s["pelvis"]; ax = tr
+        off = d - ax * (d * ax).sum(1, keepdims=True)
+        wb.append(np.abs((off * back).sum(1)))     # side-on: off the trunk's axis toward her belly or back
+        el.append(float(elb[sd].mean()))
+    out["wrist_off_h"] = round(float(max(wb[0].mean(), wb[1].mean())) / height, 4)
+    out["wrist_off_p95_h"] = round(float(max(np.percentile(wb[0], 95), np.percentile(wb[1], 95))) / height, 4)
+    out["elbow_min"] = round(min(el), 1); out["elbow_max"] = round(max(el), 1)
+    out["elbow_lo"] = round(float(min(np.percentile(elb["L"], 2), np.percentile(elb["R"], 2))), 1)
+    out["elbow_hi"] = round(float(max(np.percentile(elb["L"], 98), np.percentile(elb["R"], 98))), 1)
+    # ---- the scissor: the feet's separation side-on, and the quickest reversal of a foot or hand
+    sep = np.abs(((s["ankleL"] - s["ankleR"]) * back).sum(1))
+    out["feet_sep"] = round(float(np.percentile(sep, 99.5)), 4)
+    rev = 9.0
+    for k in ("ankleL", "ankleR", "wristL", "wristR"):
+        y = _box(((s[k] - s["neck"]) * back).sum(1), 0.05 / dt)
+        ext = []     # turning points: each a swing of 1.5 cm or more from the last
+        hi = lo = y[0]; ih = il = 0; d = 0
+        for i in range(1, n):
+            if y[i] > hi: hi = y[i]; ih = i
+            if y[i] < lo: lo = y[i]; il = i
+            if d >= 0 and hi - y[i] > 0.015:     # was rising (or unknown): the top is behind
+                ext.append(ih); d = -1; lo = y[i]; il = i
+            elif d <= 0 and y[i] - lo > 0.015:
+                ext.append(il); d = 1; hi = y[i]; ih = i
+        if len(ext) > 2: rev = min(rev, float(np.min(np.diff(ext[1:]))) * dt)
+    out["reversal_min_s"] = round(rev, 3)
+    return out
+
+
+def hover_drift(s, dt, win=4.0):
+    """a hover: how far each wrist and ankle drifts against the trunk in 'win' seconds, the pelvis' sway under the
+    neck, the knees"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    n = len(s["pelvis"]); m = min(n, int(win / dt))
+    dr = []
+    for k in ("wristL", "wristR", "ankleL", "ankleR"):
+        r = _box(_body_rel(s, k), 0.1 / dt)
+        dr += [float(np.linalg.norm(np.ptp(r[a:a + m], 0))) for a in range(0, max(1, n - m + 1), max(1, int(0.25 / dt)))]
+    pv = _box(s["pelvis"] - s["neck"], 0.1 / dt)
+    ps = [float(np.linalg.norm(np.ptp(pv[a:a + m], 0))) for a in range(0, max(1, n - m + 1), max(1, int(0.25 / dt)))]
+    kn = [180.0 - _ang(s["hip" + sd], s["knee" + sd], s["ankle" + sd]) for sd in "LR"]
+    return {"drift_min": round(min(dr), 4), "drift_max": round(max(dr), 4), "pelvis_sway_min": round(min(ps), 4), "pelvis_sway_max": round(max(ps), 4),
+            "knee_p95": round(float(max(np.percentile(kn[0], 95), np.percentile(kn[1], 95))), 1)}
+
+
+def turn_curve(s, dt):
+    """a turn: degrees the head end of the spine (chest -> head) points into the turn past the pelvis end (pelvis ->
+    waist), level; and the bank (the shoulders' line against level, + = the inside shoulder down)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    def hd(v):
+        return np.unwrap(np.arctan2(v[:, 0], v[:, 2]))
+    def wrap(a):
+        return (a + np.pi) % (2 * np.pi) - np.pi
+    body = hd(_box(s["neck"] - s["pelvis"], 0.3 / dt))
+    sg = np.sign(np.median(np.gradient(_box(body, 1.0 / dt), dt)))
+    e = int(0.6 / dt); sl = slice(e, len(body) - e)
+    top = hd(s["head"] - s["chest"]); low = hd(s["waist"] - s["pelvis"])
+    sh = _nrm(s["shoulderR"] - s["shoulderL"])
+    return {"spine_yaw": round(float(np.degrees(np.median(wrap(top - low)[sl] * sg))), 2),
+            "bank": round(float(np.degrees(np.median(np.arcsin(np.clip(sh[:, 1], -1, 1))[sl])) * sg), 2)}
 
 
 def load_rig(spec):

@@ -1689,6 +1689,9 @@ func _stick_row(pose: Dictionary) -> void:
 	# (swim abzu) the nose: 20 cm ahead of the head joint along the face, for the head's yaw (the names list gets "nose" in _stick_write)
 	var nz: Vector3 = (sk["head"] as Transform3D) * Vector3(0, 0.09, -0.20)
 	row.append(snappedf(nz.x, 0.0001)); row.append(snappedf(nz.y, 0.0001)); row.append(snappedf(nz.z, 0.0001))
+	# (swim flow) the crown: 20 cm up the head's own axis from the head joint (prone, the head's line is where it points; the names list gets "crown")
+	var cz: Vector3 = (sk["head"] as Transform3D) * Vector3(0, 0.20, 0)
+	row.append(snappedf(cz.x, 0.0001)); row.append(snappedf(cz.y, 0.0001)); row.append(snappedf(cz.z, 0.0001))
 	if not rec.has("stick"): rec.stick = []
 	rec.stick.append(row)
 
@@ -1697,7 +1700,7 @@ func _stick_write() -> void:
 	var d := OS.get_environment("BS_STICK_DUMP")
 	DirAccess.make_dir_recursive_absolute(d)
 	var f := FileAccess.open("%s/%s_%d.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
-	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose"], "rows": rec.stick})); f.close()
+	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick})); f.close()
 
 func _end_case() -> void:
 	_stick_write()

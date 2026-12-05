@@ -33,7 +33,7 @@ var config := {
 	# kick and glide (M02 kick clock, off when exact; see "kick clock" below)
 	"kick_drive": true,
 	"glide_c": 34.0,           # m: the glide factor (dv/dt = -v^2 / C): a diver's is ~4 m; hers is the game's, a long glide
-	"kick_wave_s": Vector2(1.02, 0.84), "kick_hold_s": 0.50,     # cruise: one wave (slow paddle .. full stick), then the legs hold the line
+	"kick_wave_s": Vector2(1.02, 0.84), "kick_hold_s": 0.50,     # cruise: one wave (slow paddle .. full stick), then the chest rests while the wave runs out down the legs
 	"boost_wave_s": 0.56, "boost_hold_s": 1.30, "boost_kicks": 2,   # boost: a burst of dolphin kicks, then a long glide
 	"kick_over": Vector2(1.09, 1.17),   # the kick's top speed over the mean it holds (cruise, boost)
 }
@@ -106,7 +106,12 @@ const BREACH_ARM_DEPTH := 0.9
 ##    speed (leaving a hover, after a bump) the old servo still pulls: the controls answer as they did.
 ##  - the body rig draws the wave from kick_t / kick_tau / kick_n / kick_amp (body_rig "swim abzu"); the view's bob
 ##    rides the same wave (get_kick_bob).
-const KICK_LAG_MAX := 0.34      # waves: the last of the body's wave trails the first by this (the rig's foot); a new packet waits for it
+## (kick flow, lever 4c) A new packet used to wait until the last one had left her feet. A wave travels: a packet may
+## now start at the chest while the last is still running down the legs (a boost pressed or let go, a start). The
+## clock keeps the packet before (kick_p*), and whoever draws from it takes the two packets' sum (kick_sum), each on
+## its own time. The cycle's times are unchanged (the cruise's chest still rests kick_hold_s; the body rig fills that
+## rest with the water's swell). Lines marked "(kick flow)".
+const KICK_LAG_MAX := 0.42      # waves: the last of the body's wave trails the first by this (the rig's shin); the packet before is kept until it has passed
 const KICK_THRUST_LAG := 0.20   # waves: the legs' sweep trails the pelvis' (the rig's thigh and shin)
 var kick_t := 1000.0            # s since this cycle began (past kick_T: resting, legs on the line)
 var kick_T := 1.4               # s: this cycle, packet and hold
@@ -117,6 +122,11 @@ var kick_boost := false         # this packet is a boost's
 var kick_count := 0             # packets begun
 var kick_live := false          # she is kicking her way forward this tick
 var kick_bonus := 0.0           # m/s over the top speed this packet may reach (the press' burst)
+var kick_pt := 1000.0           # (kick flow) the packet before this one: s since it began, its wave, waves, size, boost
+var kick_ptau := 0.86
+var kick_pn := 1
+var kick_pamp := 0.0
+var kick_pboost := false
 var _kick_press := false
 
 ## 0..1 at the packet's ends (a quintic ease over 0.3 of a wave: no step in the legs' speed or its rate)
@@ -133,18 +143,43 @@ static func kick_wave_at(w: float, n: float) -> float:
 func kick_wave(lag: float = 0.0, back_s: float = 0.0) -> float:
 	return kick_wave_at((kick_t - back_s) / kick_tau - lag, float(kick_n))
 
+## (kick flow) the wave a part of the body 'lag' waves down the body is on now: this packet's and the one before's,
+## each by its size ('boost_gain' x for a boost's), the leg 'split' rad behind. 'back_s' seconds ago (the rig's sub-steps).
+func kick_sum(lag: float, back_s: float = 0.0, split: float = 0.0, boost_gain: float = 1.0) -> float:
+	var w := (kick_t - back_s) / kick_tau - lag
+	var out := kick_amp * (boost_gain if kick_boost else 1.0) * kick_env(w, float(kick_n)) * sin(TAU * w - split)
+	if kick_pamp > 0.0:
+		var wp := (kick_pt - back_s) / kick_ptau - lag
+		out += kick_pamp * (boost_gain if kick_pboost else 1.0) * kick_env(wp, float(kick_pn)) * sin(TAU * wp - split)
+	return out
+
+## (kick flow) 0..1: how much of a packet is passing a part of the body 'lag' waves down it
+func kick_passing(lag: float, back_s: float = 0.0) -> float:
+	var e := kick_env((kick_t - back_s) / kick_tau - lag, float(kick_n))
+	if kick_pamp > 0.0: e = maxf(e, kick_env((kick_pt - back_s) / kick_ptau - lag, float(kick_pn)))
+	return e
+
+static func _thrust_at(w: float, n: float) -> float:
+	var c := cos(TAU * w)
+	return kick_env(w, n) * c * c * (0.675 - 0.325 * c)
+
 ## 0..1: how hard the legs push now (the down-kick's sweep 1, the up-kick's 0.35, nothing as they turn)
 func kick_thrust() -> float:
-	var w := kick_t / kick_tau - KICK_THRUST_LAG
-	var c := cos(TAU * w)
-	return kick_env(w, float(kick_n)) * c * c * (0.675 - 0.325 * c)
+	var th := _thrust_at(kick_t / kick_tau - KICK_THRUST_LAG, float(kick_n))
+	if kick_pamp > 0.0: th += _thrust_at(kick_pt / kick_ptau - KICK_THRUST_LAG, float(kick_pn))     # (kick flow) the packet before, still at her legs
+	return minf(th, 1.0)
 
-## true while every part of the body is back on the line (the hold): a new packet may begin without a step
+## true while every part of the body is back on the line: both packets have left her feet
 func kick_resting() -> bool:
 	return kick_t >= (float(kick_n) + KICK_LAG_MAX) * kick_tau
 
+## (kick flow) a new packet may start at the chest: this one has left the chest, the one before has left the feet
+func kick_clear() -> bool:
+	return kick_t >= float(kick_n) * kick_tau and kick_pt >= (float(kick_pn) + KICK_LAG_MAX) * kick_ptau
+
 func _kick_begin(boost: bool, press: bool, throttle: float, carry: float) -> void:
 	var c := config
+	kick_pt = kick_t; kick_ptau = kick_tau; kick_pn = kick_n; kick_pamp = kick_amp; kick_pboost = kick_boost     # (kick flow) the packet under way runs on down her legs
 	kick_count += 1
 	var j1 := sin(kick_count * 2.39996); var j2 := sin(kick_count * 1.32471 + 0.7)     # deterministic variety (as the shore jump's)
 	kick_boost = boost
@@ -165,12 +200,14 @@ func _kick_begin(boost: bool, press: bool, throttle: float, carry: float) -> voi
 ## steps the clock; returns the thrust share for this tick (0 unless she kicks her way forward)
 func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: float) -> float:
 	kick_t = minf(kick_t + sdt, 1000.0)
+	kick_pt = minf(kick_pt + sdt, 1000.0)
 	if press and want: _kick_press = true
 	if not want:
 		kick_live = false; _kick_press = false
 		return 0.0
 	# a new packet: at the cycle's end; at once from a rest when she starts off or the boost comes or goes
-	if kick_t >= kick_T or (kick_resting() and (not kick_live or _kick_press or boost != kick_boost)):
+	# (kick flow: it need not wait for the legs, only for the chest)
+	if kick_clear() and (kick_t >= kick_T or not kick_live or _kick_press or boost != kick_boost):
 		_kick_begin(boost, _kick_press and boost, throttle, kick_t - kick_T if (kick_live and kick_t >= kick_T) else 0.0)
 		_kick_press = false
 	kick_live = true
@@ -671,7 +708,7 @@ func get_kick_bob() -> float:
 ## (kick clock) the view's bob rides the body's kick: the packet's wave, a little after the pelvis (exact: swim_phase)
 func _bob_wave(quarter: bool = false) -> float:
 	if config.thalassa_exact or not config.kick_drive: return cos(swim_phase) if quarter else sin(swim_phase)
-	return kick_wave(0.35 if quarter else 0.10) * kick_amp * 0.6
+	return kick_sum(0.35 if quarter else 0.10) * 0.6
 
 func get_camera_transform(total_time: float = 0.0, idle_menu: bool = false) -> Dictionary:
 	var p := pos
