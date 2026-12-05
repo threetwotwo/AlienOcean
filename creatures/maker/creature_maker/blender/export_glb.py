@@ -279,6 +279,14 @@ for k, ob in fin_obs.items():
     # every fin vertex follows the spine at its own x, so median fins bend with the body; paired fins and the caudal fin hand over to
     # their own bone chains from root (T = 0) to edge (T = 1) (rig.fin_groups); median fins have no bones (they follow the trunk)
     rigging.bind_groups(ob, rig, RIG.fin_groups(CM, k))   # (the card and its rays; the bones come from the card alone)
+# the far LODs simplify each fin's card alone: the ray tubes are under a pixel from LOD1's distance on, the atlas draws the rays there,
+# and a tube's faces have no area in UV (one column), so the simplifier's sliver filter dropped them all after counting them: the
+# level came out far under its count (trevally LOD1 2,145 for 3,305 with every fin tubed, EX7 6.2 x, 5 Dec)
+fin_cards = {}
+for k, f in C['fins'].items():
+    fv = np.array(f['V']); fuv = np.array(f['UV'])
+    fin_cards[k] = mesh_obj('fincard_' + k, fv, f['F'], [[fuv[i] for i in q] for q in f['F']], fin_m); fin_cards[k].hide_render = True
+    colour0(fin_cards[k], 1 - 0.85 * np.array(f['T'])); rigging.bind_groups(fin_cards[k], rig, RIG.fin_groups(C, k))
 # far LODs' eyes: one flat disc an eye on the rim plane (16 triangles), coloured from the atlas' eye patch, in place of the three shells
 eye_discs = []
 for e in C['eyes']:
@@ -424,15 +432,22 @@ def _socket_depth(ob):   # deepest eye-patch vertex under its rim plane (x eye r
 FAR['socket_depth_closed'] = _socket_depth(CLOSED)
 def _open_edges(ob):
     bm_ = bmesh.new(); bm_.from_mesh(ob.data); n = sum(1 for e in bm_.edges if e.is_boundary); bm_.free(); return n
+LOD_TRIES = 10     # DEFAULT: simplifier passes a far level may take to land between its floor and its count
+LOD_FLOOR = 0.75   # DEFAULT: a far level built under this share of its triangle count is simplified again, less (4 x / 0.75 = 5.3 x, inside EX7's 6 x)
 for lod, ratio, budget in [(c['lod'], 0.4 if c['lod'] == 1 else 0.14, c['tris']) for c in CHAIN[1:]]:
-    for attempt in range(6):
+    r_lo, r_hi = 0.0, 1.0                         # the ratio bracketed between a level under its floor and one over its count
+    for attempt in range(LOD_TRIES):
         obs = []
-        for o in [CLOSED] + list(fin_obs.values()):
+        for o in [CLOSED] + list(fin_cards.values()):
             lo, nt = LODS.simplify(o, ratio if o is CLOSED else max(ratio * 1.6, 0.3 * min(1.0, ratio / 0.14)), f'{o.name}_LOD{lod}', error=0.02 * 2 ** (lod - 1), lock=CREASES_C if (o is CLOSED and lod == 1) else (), closed=o is CLOSED); lo.hide_render = True; obs.append(lo)
         got = tris_of(obs)
-        if got <= budget or attempt == 5: break
+        # inside its count, and not so far under it that the step from the level before passes EX7's 6 x
+        if (got <= budget and (got >= LOD_FLOOR * budget or ratio >= 1.0)) or attempt == LOD_TRIES - 1: break
         for lo in obs: bpy.data.objects.remove(lo, do_unlink=True)
-        ratio *= 0.97 * budget / got
+        if got > budget: r_hi = ratio
+        else: r_lo = ratio
+        ratio = min(ratio * 0.97 * budget / got, 1.0)
+        if not (r_lo < ratio < r_hi): ratio = 0.5 * (r_lo + r_hi)
     CHAIN[lod]['tris_built'] = got
     open_e = FL.close_holes(obs[0]); open_after = _open_edges(obs[0]); sock = _socket_depth(obs[0])
     discs = FL.eye_discs(eye_discs, lod)

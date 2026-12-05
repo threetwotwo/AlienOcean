@@ -439,6 +439,12 @@ RAY_BRANCH = 0.55   # DEFAULT: a soft ray forks this share of the way along it (
 RAY_FORK = 0.22     # DEFAULT: its two branches part to this share of the spacing between rays at the margin
 RAY_BRANCH_THIN = 0.7   # DEFAULT: a branch is this thick against the stem
 SPINE_THICK = 1.6   # DEFAULT: a spine is this much thicker than a soft ray (solid bone, unsegmented)
+RAY_SLACK = 300     # DEFAULT: triangles of LOD0's budget (checks.LOD0_TRIS) left unspent by the rays, so the export's own seams and caps
+                    # never tip it over
+RAY_TOL = 1.0       # DEFAULT: a ray tube keeps the card rows it needs to stay within this many of its own heights of the membrane
+                    # (rows added where it strays most, all fins at once, while LOD0's budget lasts); a tube on every card row put
+                    # 10,016 ray triangles on the trevally and took LOD0 to 18,740 (P1 10,000 and EX7 failed on main, export thread
+                    # 4 Dec). Forked branches are geometry only when every ray fits as a straight tube with them
 
 
 def ray_json(fd):
@@ -447,15 +453,13 @@ def ray_json(fd):
     return None if r is None else dict(V=np.asarray(r['V']).tolist(), F=r['F'], UV=np.asarray(r['UV']).tolist(), T=list(r['T']))
 
 
-def ray_mesh(fd, nr, spines=0):
-    """a fin's rays as geometry: one four-sided tube per ray along the card at the ray's own column (atlas column k / (nr - 1),
-    where the fin atlas draws it), RAY_W x RAY_H of the local spacing, thinning by RAY_TAPER to the tip. A soft ray between the
-    fin's two edge rays forks in two from RAY_BRANCH of its length, the branches parting to RAY_FORK of the spacing at the
-    margin; a soft ray (each branch) runs on RAY_TIP past the margin. Spines are thicker and do not fork. Returns dict(V, F,
-    UV (0-1 in the fin's rectangle), T) to go with the card (same material, the same bones by T)."""
+def ray_strands(fd, nr, spines=0, forks=True):
+    """a fin's rays as strands along the card at each ray's own column (atlas column k / (nr - 1), where the fin atlas draws
+    it), RAY_W x RAY_H of the local spacing, thinning by RAY_TAPER to the tip, one station a card row. With forks, a soft ray
+    between the fin's two edge rays forks in two from RAY_BRANCH of its length, the branches parting to RAY_FORK of the
+    spacing at the margin; a soft ray (each branch) runs on RAY_TIP past the margin. Spines are thicker and do not fork."""
     L = np.asarray(fd['lens'], float); Mb = len(L); G = np.asarray(fd['V'], float).reshape(-1, Mb, 3); nrow = len(G)
-    Tg = np.asarray(fd['T'], float).reshape(nrow, Mb); nr = max(int(nr), 2)
-    V, F, UV, T = [], [], [], []
+    Tg = np.asarray(fd['T'], float).reshape(nrow, Mb); nr = max(int(nr), 2); out = []
 
     def at(uu):                                   # card point, its T and its span per unit u, at column uu (one per row)
         x = np.clip(uu, 0, 1) * (Mb - 1); i0 = np.minimum(np.floor(x).astype(int), Mb - 2); fr = (x - i0)[:, None]; r = np.arange(nrow)
@@ -468,29 +472,97 @@ def ray_mesh(fd, nr, spines=0):
         w = np.cross(dT, n); w /= np.linalg.norm(w, axis=1, keepdims=True) + 1e-15
         th = scale * np.linalg.norm(dU, axis=1) / (nr - 1) * (1 - RAY_TAPER * np.clip(tv, 0, 1))
         a, h = RAY_W * th, RAY_H * th; sl = slice(j0, j1); P, tv, n, w, a, h = P[sl], tv[sl], n[sl], w[sl], a[sl], h[sl]
+        hm = max(float(h.mean()), 1e-9)
         if tip:                                   # the ray leads the margin: a short tip past the membrane
             d = P[-1] - P[-2]; d /= np.linalg.norm(d) + 1e-15
             P = np.vstack([P, P[-1] + d * RAY_TIP * float(np.linalg.norm(np.diff(at(np.full(nrow, su))[0], axis=0), axis=1).sum())])
             n, w, a, h, tv = np.vstack([n, n[-1]]), np.vstack([w, w[-1]]), np.r_[a, 0.0], np.r_[h, 0.0], np.r_[tv, tv[-1]]
-        o = len(V)
-        for j in range(len(P)):
-            for c in (h[j] * n[j], a[j] * w[j], -h[j] * n[j], -a[j] * w[j]):
-                V.append(P[j] + c); UV.append((su, min(float(tv[j]), 1.0))); T.append(float(tv[j]))
-        for j in range(len(P) - 1):
-            for c in range(4):
-                q0, q1 = o + 4 * j + c, o + 4 * j + (c + 1) % 4
-                F.append([q0, q1, q1 + 4, q0 + 4])
+        out.append(dict(P=P, tv=tv, n=n, w=w, a=a, h=h, hm=hm, su=su))
 
     for k in range(nr):
         su = k / (nr - 1); u0 = np.full(nrow, su); soft = k >= spines
         tv0 = at(u0)[1]; jb = int(np.searchsorted(tv0, RAY_BRANCH))
-        if not soft or k in (0, nr - 1) or jb >= nrow - 1:
+        if not forks or not soft or k in (0, nr - 1) or jb >= nrow - 1:
             strand(u0, su, SPINE_THICK if not soft else 1.0, 0, soft); continue
         strand(u0, su, 1.0, 0, False, jb + 1)                              # the stem to the fork, then two branches to the margin
         s_ = np.clip((tv0 - tv0[jb]) / max(1 - tv0[jb], 1e-6), 0, 1)
         for sgn in (-1, 1):
             strand(su + sgn * RAY_FORK * s_ / (nr - 1), su, RAY_BRANCH_THIN, jb, True)
-    return dict(V=np.array(V), F=F, UV=np.array(UV), T=T)
+    return out
+
+
+def _stray(st, i, j):
+    """the card row between stations i and j where the straight tube strays furthest from the membrane, and how far, in tube heights."""
+    if j - i < 2: return 0.0, None
+    P = st['P']; d = P[j] - P[i]; d /= np.linalg.norm(d) + 1e-15; q = P[i + 1:j] - P[i]
+    e = np.linalg.norm(q - (q @ d)[:, None] * d, axis=1); m = int(np.argmax(e))
+    return float(e[m]) / st['hm'], i + 1 + m
+
+
+def tube_mesh(strands):
+    """four-sided tubes through each strand's kept stations ('keep'). Returns dict(V, F, UV (0-1 in the fin's rectangle), T)
+    to go with the card (same material, the same bones by T)."""
+    V, F, UV, T = [], [], [], []
+    for st in strands:
+        ks = st['keep']; o = len(V)
+        for j in ks:
+            P, n, w, a, h, tv = st['P'][j], st['n'][j], st['w'][j], st['a'][j], st['h'][j], float(st['tv'][j])
+            for c in (h * n, a * w, -h * n, -a * w):
+                V.append(P + c); UV.append((st['su'], min(tv, 1.0))); T.append(tv)
+        for j in range(len(ks) - 1):
+            for c in range(4):
+                q0, q1 = o + 4 * j + c, o + 4 * j + (c + 1) % 4
+                F.append([q0, q1, q1 + 4, q0 + 4])
+    return dict(V=np.array(V).reshape(-1, 3), F=F, UV=np.array(UV).reshape(-1, 2), T=T)
+
+
+def ray_mesh(fd, nr, spines=0):
+    """a fin's rays as tubes, every station kept that RAY_TOL needs (no budget)."""
+    S = ray_strands(fd, nr, spines); fit_strands(S, None)
+    return tube_mesh(S)
+
+
+def fit_strands(S, budget):
+    """keep each strand's root and tip, then add the card row where a tube strays most (all strands at once) until every tube
+    is within RAY_TOL of its own heights of the membrane or the next row would pass budget (8 triangles a row). Returns the
+    worst stray left, in tube heights."""
+    import heapq
+    used = 8 * len(S); hp = []
+    for s_, st in enumerate(S):
+        st['keep'] = [0, len(st['P']) - 1]; e, m = _stray(st, 0, len(st['P']) - 1)
+        if m is not None: heapq.heappush(hp, (-e, s_, 0, len(st['P']) - 1, m))
+    while hp and -hp[0][0] > RAY_TOL and (budget is None or used + 8 <= budget):
+        e, s_, i, j, m = heapq.heappop(hp); st = S[s_]; st['keep'].append(m); used += 8
+        for a, b in ((i, m), (m, j)):
+            e2, m2 = _stray(st, a, b)
+            if m2 is not None: heapq.heappush(hp, (-e2, s_, a, b, m2))
+    for st in S: st['keep'].sort()
+    return -hp[0][0] if hp else 0.0
+
+
+RAYFIT = {}          # the last build's ray fit (forks, fins with tubes, tris, budget), for the build log
+
+
+def fit_rays(fins, budget=None):
+    """every fin's ray tubes inside budget triangles (None: no limit). Each fin's tubes keep the stations RAY_TOL needs
+    (fit_strands); with forked branches when every fin fits with them; otherwise unforked, whole fins (a pair as one) taken
+    cheapest a ray first while the budget lasts. A fin left out keeps its rays in the atlas (colour, joints, relief in the normal
+    map): a tube cut short of its stations would stand off a curved fin (trevally pectoral: 56 mm, 211 tube heights, straight).
+    Returns forks, the fins with tubes, the ray triangles and the budget."""
+    for forks in (True, False):
+        S = {nm: ray_strands(fd, fd['rays'], fd.get('spines', 0), forks) for nm, fd in fins.items()}
+        for v in S.values(): fit_strands(v, None)
+        cost = {nm: sum(8 * (len(st['keep']) - 1) for st in v) for nm, v in S.items()}
+        if budget is None or sum(cost.values()) <= budget: take = set(S); break
+    else:
+        groups = {}
+        for nm in S: groups.setdefault(nm[:-2] if nm[-2:] in ('_L', '_R') else nm, []).append(nm)
+        take, used = set(), 0
+        for g in sorted(groups.values(), key=lambda g: sum(cost[n] for n in g) / max(sum(len(S[n]) for n in g), 1)):
+            c = sum(cost[n] for n in g)
+            if used + c <= budget: take |= set(g); used += c
+    for nm, fd in fins.items(): fd['rays_mesh'] = tube_mesh(S[nm] if nm in take else [])
+    return dict(forks=forks, tubes=sorted(take), tris=sum(cost[n] for n in take), budget=budget)
 
 
 MEDIAN_JOIN = 0.02   # DEFAULT (SL): two traced median fins on the same edge whose bases are nearer than this are one fin with a notch
@@ -517,7 +589,7 @@ def join_median(ms, form):
     return ms
 
 
-def build_fins(form, rec, out):
+def build_fins(form, rec, out, tris_left=None):
     F = rec['fins']; fins = {}; TOP, BOT, sec = form.TOP, form.BOT, form.sec; PAIRED = {}; GIVE = {}
 
     def card(base, dirs, lens, rows, name, nrays):
@@ -623,9 +695,9 @@ def build_fins(form, rec, out):
         V_ = np.asarray(fd['V'], float); s_ = 1.0 if nm.endswith('_L') else -1.0
         n_ = sum(np.cross(V_[q[1]] - V_[q[0]], V_[q[2]] - V_[q[0]]) for q in fd['F'])
         if n_[2] * s_ < 0: fd['F'] = [q[::-1] for q in fd['F']]
-    # rays as geometry, at the atlas's ray columns
-    for nm, fd in fins.items():
-        fd['rays_mesh'] = ray_mesh(fd, fd['rays'], fd.get('spines', 0))
+    # rays as geometry, at the atlas's ray columns, inside what LOD0's budget leaves (tris_left: after the body and eyes)
+    card_tris = sum(2 * len(fd['F']) for fd in fins.values())
+    RAYFIT.clear(); RAYFIT.update(fit_rays(fins, None if tris_left is None else max(tris_left - card_tris - RAY_SLACK, 0)))
     # fin atlas: one rectangle per fin, shared between left/right paired fins
     keys = ['caudal'] + [m['name'] for m in F['median']] + [n for n in ('pectoral', 'pelvic') if n in F]
     RECTS = {}
