@@ -17,6 +17,11 @@ from .mesh import SKIN_TAGS, INNER_TAGS
 ISLAND_W, ISLAND_H = 0.94, 0.46    # DEFAULT: an island's box in the 0-1 texture: 3 % free at each end, and 4 % between the
                                    # two islands, more than the bake's 16 texel margin on each at 512 and up
 U_LEFT, V_TOP = 0.03, {1: 0.985, -1: 0.485}   # DEFAULT: where each island's box starts (left side above, right side below)
+FACE_TEXELS = 2.0     # DEFAULT (Paint 4 Dec, Gary's Ptex idea "more texels where it matters"): texels per SL^2 on the head, ahead of the gill
+                      # opening, over the trunk's. The face is the focal point (Gary 21 Nov) and is what the game camera frames; the SLIM rest
+                      # shape is scaled by sqrt(FACE_TEXELS) there (length remapped, section scaled about its centre), so the flat island
+                      # gives it that much more area. 1 = one density everywhere, as before. Checked by TX1 (checks.py coat_checks).
+FACE_RAMP = (-0.06, 0.10)   # DEFAULT: the density ramps from FACE_TEXELS to 1 over gill_u - 0.06 .. gill_u + 0.10 (a step would draw a seam of stretch)
 SLIM_STEP, SLIM_MAX, SLIM_TOL = 5, 600, 2e-5  # DEFAULT: SLIM runs in steps of 5 until no vertex moves 0.002 % SL per step
                                               # (under a tenth of a texel at 4K). Deep bodies settle in about 100, the
                                               # longest (needlefish) in about 450; 600 stops a mesh that never settles
@@ -54,7 +59,7 @@ def unwrap(B):
         fi = np.where(side_ == sg)[0]; ids = sorted(set(weld.get(v, v) for k in fi for v in faces[k]))
         loc = {v: i for i, v in enumerate(ids)}; loc.update({a: loc[b] for a, b in weld.items() if b in loc})
         halves[sg] = (fi, loc, V[ids], [[loc[v] for v in faces[k]] for k in fi])
-    US, relax = flatten({sg: (h[2], h[3]) for sg, h in halves.items()})
+    US, relax = flatten({sg: (h[2], h[3]) for sg, h in halves.items()}, rest=lambda P: density_rest(P, B))
     flat = {sg: (h[0], h[1], US[sg]) for sg, h in halves.items()}
     # one scale for both islands (one texel density over the whole skin), as large as fits the box
     S_UV = min(min(ISLAND_W / np.ptp(U[:, 0]), ISLAND_H / np.ptp(U[:, 1])) for _, _, U in flat.values())
@@ -86,7 +91,27 @@ def tutte(P, polys, T):
     return U
 
 
-def flatten(halves):
+def area_weight(x, gill_u, k=None):
+    """intended texels per SL^2 relative to the trunk at body length x (FACE_TEXELS on the head, ramping to 1 behind the gill opening)."""
+    k = FACE_TEXELS if k is None else k
+    t = np.clip((np.asarray(x, float) - (gill_u + FACE_RAMP[0])) / (FACE_RAMP[1] - FACE_RAMP[0]), 0, 1); t = t * t * (3 - 2 * t)
+    return (np.sqrt(k) * (1 - t) + t) ** 2
+
+
+def density_rest(P, B, k=None):
+    """the rest shape SLIM flattens toward: the skin with the head scaled by sqrt(FACE_TEXELS) (length remapped by the integral of the
+    scale, the section scaled about its centre), so the flat island spends FACE_TEXELS times the texels per area on the head."""
+    k = FACE_TEXELS if k is None else k
+    if abs(k - 1) < 1e-9: return P
+    g = float(B.rec['gill_u']); xs = np.linspace(min(P[:, 0].min(), 0) - 0.01, P[:, 0].max() + 0.01, 2001)
+    t = np.clip((xs - (g + FACE_RAMP[0])) / (FACE_RAMP[1] - FACE_RAMP[0]), 0, 1); t = t * t * (3 - 2 * t)
+    sc = np.sqrt(k) * (1 - t) + t
+    X = np.r_[0, np.cumsum(0.5 * (sc[1:] + sc[:-1]) * np.diff(xs))]; X = X - np.interp(g + FACE_RAMP[1], xs, X) + (g + FACE_RAMP[1])
+    c_, _, _ = B.form.sec(np.clip(P[:, 0], 0, B.form.XEND)); s_ = np.interp(P[:, 0], xs, sc)
+    return np.stack([np.interp(P[:, 0], xs, X), c_ + (P[:, 1] - c_) * s_, P[:, 2] * s_], -1)
+
+
+def flatten(halves, rest=None):
     """the halves of the skin {side: (vertices P in SL, faces)} -> ({side: flat coordinates in SL, turned to the side view},
     report). Each quad counts through both of its diagonals (and each triangle twice, to weigh the same), and the halves
     are relaxed in step and stop together, so the left and right halves of a mirror-symmetric cage, whose faces are wound
@@ -96,6 +121,7 @@ def flatten(halves):
     st, rep = {}, {}
     for sg, (P, polys) in halves.items():
         T = np.array([[f[a] for a in t] for f in polys for t in ([(0, 1, 2)] * 2 if len(f) == 3 else [(0, 1, 2), (0, 2, 3), (0, 1, 3), (1, 2, 3)])])
+        P0 = P; P = rest(P) if rest is not None else P          # SLIM's rest shape (texel density weights); the side view below turns by P0
         U = tutte(P, polys, np.array([[f[a] for a in t] for f in polys for t in ([(0, 1, 2)] if len(f) == 3 else [(0, 1, 2), (0, 2, 3)])]))
         if signed_areas(U, T).sum() < 0: U[:, 0] = -U[:, 0]          # SLIM works on counter-clockwise triangles
         flips0 = int((signed_areas(U, T) <= 0).sum()); rep[sg] = dict(flips_before=flips0, relaxed=False)
@@ -103,7 +129,7 @@ def flatten(halves):
         if not flips0:          # SLIM needs a fold-free start and keeps it fold-free
             data = igl.slim_precompute(np.asfortranarray(P), np.asfortranarray(T.astype(np.int32)), np.asfortranarray(U),
                                        igl.MappingEnergyType.SYMMETRIC_DIRICHLET, np.zeros(0, np.int32), np.zeros((0, 2)), 0.0)
-        st[sg] = [P, T, U, data]
+        st[sg] = [P0, T, U, data]
     for it in range(SLIM_STEP, SLIM_MAX + 1, SLIM_STEP):
         move = 0.0
         for h in st.values():

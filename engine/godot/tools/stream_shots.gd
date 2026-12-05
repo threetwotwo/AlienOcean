@@ -161,6 +161,13 @@ func _turn_shots(wh: WorldHeight) -> void:
 	var sw := Vector3(ctr.x - 40.0, sy - 0.5, ctr.y + 30.0)   # just under the surface, looking level across the lagoon
 	shots.append(["t%02d_just_under_level" % n, sw, sw, sw + Vector3(-30.0, -0.5, 30.0), false, true]); n += 1
 	_place_shots(wh)
+	# colour match probes (pale square from above, r3 critique): looking straight down at open lagoon sand from 3 m, on the
+	# drawn lagoon tile (c1) and on the streamed ground just outside it (c2); AO_LIVE_PAINT=1 draws the streamed near ground
+	# with the far tiers' paint instead of the ground material (A/B)
+	for c in [["c1_tile_sand_down", Vector2(-30.0, -30.0)], ["c2_world_sand_down", Vector2(75.0, 0.0)], ["c3_tile_sand_down", Vector2(30.0, 30.0)]]:
+		var q: Vector2 = c[1]
+		var cp := Vector3(q.x, g.world_root.water.level - 0.8, q.y)   # both 0.8 m under the tide's surface (water thread: the first probe had c2 above the water)
+		shots.append([c[0], cp, cp, cp + Vector3(0.01, -3.0, 0.0), false, true])
 
 ## The World Sketch's named places (world/erosion/places/hero_audit.json; World Sketch frame x east, y north, so island z = -y),
 ## which the eroded ground carries: the Wall's drop-off, Coral Canyons' spurs and grooves, the Gate, Deep Kelp, Giant Heads.
@@ -189,10 +196,27 @@ func _place_shots(wh: WorldHeight) -> void:
 			var cam := Vector3(q.x, minf(wh.y_at(q.x, q.y) + 6.0, sy - 1.5), q.y)
 			var look := Vector3(c.x, minf(cy + 2.0, sy - 2.0), c.y)
 			shots.append(["p%d_%s_%s" % [k, pl[0], "in" if j == 0 else "along"], cam, cam, look, false, true])
+		# three-quarter from above (turnaround rule): from the deeper side, high over the place, looking down into it, so its
+		# relief (grooves, the Wall's break, the Gate's two masses) reads against the floor instead of only on the skyline
+		var qa := c + best * (r * 0.9 + 8.0)
+		var ca := Vector3(qa.x, minf(cy + r * 0.7 + 6.0, sy - 1.5), qa.y)
+		shots.append(["p%d_%s_above" % [k, pl[0]], ca, ca, Vector3(c.x, cy, c.y), false, true])
 		k += 1
 
 func _next() -> void:
 	si += 1
+	if OS.get_environment("AO_NOSHADOW") == "1" and si == 0:   # probe: every directional light without shadows (is a probe spot in shadow?)
+		for l in g.find_children("*", "DirectionalLight3D", true, false): (l as DirectionalLight3D).shadow_enabled = false
+	if OS.get_environment("AO_PROBE_Y") == "1" and si >= 1:   # probe: the drawn ground (physics ray) against the record under the last shot
+		var ps: Array = shots[si - 1]
+		var q := PhysicsRayQueryParameters3D.create(Vector3(ps[2].x, 30.0, ps[2].z), Vector3(ps[2].x, -100.0, ps[2].z))
+		var hit := g.get_world_3d().direct_space_state.intersect_ray(q)
+		print("PROBEY ", ps[0], " ray ", hit.get("position", Vector3.INF).y, " ", hit.get("collider", null), " y_at ", g.world_height.y_at(ps[2].x, ps[2].z), " y_at2 ", g.world_height.y_at(ps[2].x, ps[2].z, 2.0))
+	if OS.get_environment("AO_DIFF_MATS") == "1" and si == 1 and g.terrain and g._ground:   # probe: lagoon floor material vs the streamed live copy
+		var a: ShaderMaterial = g._ground; var b: ShaderMaterial = g.terrain.mats.live
+		for u in a.shader.get_shader_uniform_list():
+			var va = a.get_shader_parameter(u.name); var vb = b.get_shader_parameter(u.name)
+			if str(va) != str(vb): print("MATDIFF ", u.name, " lagoon=", va, " live=", vb)
 	if si >= shots.size():
 		print("SHOTS done -> ", out); quit(0); return
 	var sh: Array = shots[si]

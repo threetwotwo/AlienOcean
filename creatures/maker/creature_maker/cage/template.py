@@ -24,9 +24,10 @@ class Template:
 
 
 def build_grid(B):
-    """template vertices and body quads outside the feature holes. Reads B.blk, B.mouth.iK, B.mouth.XK, B.gill.ring_dx, B.gill.col_dth."""
+    """template vertices and body quads outside the feature holes. Reads B.blk, B.mouth.iK, B.mouth.XK, B.gill.ring_dx, B.gill.col_dth, B.plates.ring_dx."""
     T, form, mesh = B.T, B.form, B.mesh; NU, NT, XS, TH, grid = T.NU, T.NT, T.XS, T.TH, T.grid
-    blk, iK, XK, ring_dx, col_dth = B.blk, B.mouth.iK, B.mouth.XK, B.gill.ring_dx, B.gill.col_dth
+    blk, iK, XK, col_dth = B.blk, B.mouth.iK, B.mouth.XK, B.gill.col_dth
+    ring_dx = lambda i, j: B.gill.ring_dx(i, j) + B.plates.ring_dx(i, j)      # the slit's ring on the cover edge, a ring on the preopercle's limb
 
     def in_block(i, j):
         for (i0, i1, j0, j1, sg) in blk:
@@ -55,3 +56,8 @@ def build_tail_cap(B):
         mesh.add_face([tail, T.grid[T.NU - 1, T.J(j + 1)], T.grid[T.NU - 1, j]], 'cap')
     B.tail = tail
     B.tail_ring = [int(T.grid[T.NU - 1, j]) for j in range(T.NT)]
+    # the tail root closes onto the fin's plane as a blade (form.TAIL_CLOSE): its upper and lower edge, from where the wedge
+    # starts to the pole, are the keels the fin's first rays stand on, sharp by design
+    for j in (0, T.NT // 2):
+        k = [int(T.grid[i, j]) for i in range(T.NU) if T.XS[i] >= form.XEND - form.tail_close and T.grid[i, j] >= 0] + [int(tail)]
+        B.sharp += list(zip(k[:-1], k[1:]))

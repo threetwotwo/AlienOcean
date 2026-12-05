@@ -95,6 +95,11 @@ static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_envi
 ## water (moonlight under water sits ~6 stops below the ported night eye's floor, so it reads black), and stops of dimming
 ## above water through twilight (the eye opens so far at dusk that sun 4 deg down reads as day)
 static var night_under_lift := float(OS.get_environment("AO_NIGHT_UNDER")) if OS.get_environment("AO_NIGHT_UNDER") != "" else 2.0   # Gary picked +2 (29 Nov 02:37Z): night stays dark, lit by its sources
+## moonlit nights (Gary 4 Dec: the moonlit first night "looks off"; critique: day-for-night, too saturated): the under-water
+## night lift with a moon up (AO_NIGHT_UNDER_MOON; unset = night_under_lift), blended in by the moons' light at the surface
+## (0.02 .. 0.1 lux), and the scotopic colour loss at night (AO_NIGHT_DESAT: saturation x (1 - k x night weight))
+static var night_under_moon := float(OS.get_environment("AO_NIGHT_UNDER_MOON")) if OS.get_environment("AO_NIGHT_UNDER_MOON") != "" else 1.0   # moon up: +1 (4 Dec cloud options; +2 read as day-for-night)
+static var night_desat := float(OS.get_environment("AO_NIGHT_DESAT")) if OS.get_environment("AO_NIGHT_DESAT") != "" else 0.5   # half the colour at night (scotopic; 4 Dec options)
 static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.get_environment("AO_TWILIGHT_DIM") != "" else 1.5   # Gary picked dusk dimmed 1.5 stops (29 Nov 00:45Z)
 ## stops of dimming under a heavy deck (overcast squared, so a light cloud barely moves): the eye adapts to a storm's light as to
 ## noon's, so a storm read bright and airy (mood test 28 Nov); the mood wants heavy
@@ -102,6 +107,7 @@ static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_envi
 ## share of colour taken out under a full deck (x overcast^2): a storm's lagoon goes grey-green instead of holiday cyan
 static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.45
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
+const VIEW_FAR_M := 6000.0      # the camera's far plane, m: past it the sky draws the far sea (look/sky.gdshader)
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
 const GRADE_SAND_M := Vector2(8.0, 20.0)   # deep-only grade: the floor's depth below where it starts and where it is whole
@@ -132,6 +138,12 @@ static var night_floor_lux := float(OS.get_environment("AO_NIGHT_FLOOR")) if OS.
 ## forward lobe: what makes the shafts show looking down and away from the sun (look/god_rays.gdshaderinc 0.3.0); AO_GOD_BACK
 static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_environment("AO_GOD_BACK") != "" else 1.5
 static var god_deep := float(OS.get_environment("AO_GOD_DEEP")) if OS.get_environment("AO_GOD_DEEP") != "" else 1.0
+## style-choice levers (sky size study, Gary 4 Dec 14:27Z): the DRAWN sun and moon discs x these; the light (shadows,
+## caustics, glitter, the Snell window sun) keeps the real size unless AO_SKY_FOLLOW=1 (the sea's glitter and window disc
+## then follow the drawn size of the key body)
+static var SUN_DRAWN_K := float(OS.get_environment("AO_SUN_DRAWN_K")) if OS.get_environment("AO_SUN_DRAWN_K") != "" else 1.0
+static var MOON_DRAWN_K := float(OS.get_environment("AO_MOON_DRAWN_K")) if OS.get_environment("AO_MOON_DRAWN_K") != "" else 1.0
+static var SKY_FOLLOW := OS.get_environment("AO_SKY_FOLLOW") == "1"
 static var MOON_SOFT := float(OS.get_environment("AO_MOON_SOFT")) if OS.get_environment("AO_MOON_SOFT") != "" else 1.0
 static var GOD_K_DEBUG := float(OS.get_environment("AO_GOD_K")) if OS.get_environment("AO_GOD_K") != "" else 1.0
 @export var god_rays := true:
@@ -258,7 +270,11 @@ func _init() -> void:
 	if OS.get_environment("AO_BLOOM_THR") != "": bloom_thr = float(OS.get_environment("AO_BLOOM_THR"))
 	if OS.get_environment("AO_VIG") != "": vignette = float(OS.get_environment("AO_VIG"))
 	cam_attr = CameraAttributesPhysical.new(); cam_attr.auto_exposure_enabled = false
-	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = 400.0
+	# 4 Dec (water thread, the streamed 4 x 4 km island from above and from the skyline): the far plane reaches across the whole
+	# world. At 400 m (the 27 Nov lagoon slice) everything past it was the sky's stand-in sea: from 400 m up no waves and no
+	# glint, from 600 m out on the water the atoll gone, and the streamer's far ground clipped. Reversed-z depth keeps the
+	# precision; at the eye's height on the water the band past 400 m is a few pixels under the horizon, so play pays ~nothing
+	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = VIEW_FAR_M
 	no_dof(cam_attr)
 
 func set_bloom_style(style: String) -> void:
@@ -423,6 +439,10 @@ func set_fov(fov_deg: float) -> void:
 	cam_attr.frustum_focal_length = 12.0 / tan(deg_to_rad(fov_deg) * 0.5)
 	no_dof(cam_attr)
 
+func ground_changed(rect: Rect2) -> void:
+	## the streamer drew or freed ground (StreamLoader.ground_changed): the water's floor map captures again if it holds that square
+	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.touch(rect)
+
 func make_surface(_size_m := 160.0) -> Node3D:
 	## the drawn sea (adapters/godot/sea_surface.gd, water surface thread): the Unreal lagoon's FFT sea on camera-centred
 	## rings, seen from above and below. Its level is water_y (the tide); nothing to place or stream.
@@ -450,6 +470,9 @@ func apply(cam_y: float) -> Dictionary:
 	if caustics:   # the moon's net is softened over its drawn disc (caustics_blur 0.2.0); AO_MOON_SOFT scales that (1 = the drawn size)
 		var sz := SkyClock.drawn_sizes()
 		caustics.source_rad_k = 1.0 if key == "sun" else maxf(1.0, 1.0 + (float(sz[key]) / float(sz["sun"]) - 1.0) * MOON_SOFT)
+	if SKY_FOLLOW and _surface:
+		var dk: float = SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K if key == "sun" else float(SkyClock.MOONS[0 if key == "A" else 1].drawn_deg) * MOON_DRAWN_K / SkyClock.STAR.disc_deg
+		_surface.top_mat.set_shader_parameter("sun_size", dk); _surface.under_mat.set_shader_parameter("sun_size", dk)
 	var fade := SkyClock.key_fade(st, key)
 	var under := cam_y < water_y
 	var up_air := to_godot(body.dir)
@@ -477,15 +500,17 @@ func apply(cam_y: float) -> Dictionary:
 	var bias: float = SkyClock.EXPOSURE_BIAS.get(place, 0.0)
 	bias += nw * (night_key_stops(st.total) + NIGHT_LIFT)
 	bias += _dawn_dim(st.total, noon_total, nw)
-	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + night_under_lift * nw
+	var moon_lux: float = float(st.A.horiz) + float(st.B.horiz)
+	var nul := night_under_lift if night_under_moon < -50.0 else lerpf(night_under_lift, night_under_moon, smoothstep(0.02, 0.1, moon_lux))
+	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + nul * nw
 	if not under: bias -= twilight_dim * 4.0 * nw * (1.0 - nw)   # twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk
 	# a storm's dim (overcast squared); under water it fades out over open water and with the eye's depth (the deep/night grade's
 	# own weight), so open water keeps its lifted blue above the abyss's "never black" floor (storm D at 20 m went near black)
 	var sdim := storm_dim * float(st.overcast) * float(st.overcast)
 	if under: sdim *= 1.0 - 0.8 * _grade_floor(water_y, cam_y)
 	bias -= sdim
-	if env.adjustment_enabled and storm_desat > 0.0:
-		env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast))
+	if env.adjustment_enabled and (storm_desat > 0.0 or night_desat > 0.0):
+		env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	no_dof(cam_attr)
@@ -514,8 +539,8 @@ func apply(cam_y: float) -> Dictionary:
 		agx_fx.exposure = exposure; agx_fx.buf_scale = exposure   # Godot's buffer arrives already exposed (measured 27 Nov)
 		agx_fx.white_now = SkyClock.white_now(st)
 		agx_fx.sun_dir = to_godot(st.sun.dir); agx_fx.under = under
-		agx_fx.moon_a = _moon_view(st.A.dir, SkyClock.MOONS[0].drawn_deg)
-		agx_fx.moon_b = _moon_view(st.B.dir, SkyClock.MOONS[1].drawn_deg)
+		agx_fx.moon_a = _moon_view(st.A.dir, SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K)
+		agx_fx.moon_b = _moon_view(st.B.dir, SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K)
 		var kw := clampf((water_y - cam_y) / UNDER_WHITE_FADE_M, 0.0, 1.0)
 		var dg: Vector3 = depth_gain(water_y - cam_y, depth_colour_share) if depth_colour else Vector3.ONE
 		var uw: Vector3 = under_white if under_white != Vector3.ZERO else UNDER_WHITE.get(place, Vector3.ONE)
@@ -685,6 +710,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	var tr := WaterOptics.refract_sun(sun_up_air)
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("water_y", water_y)
+	SeaSurface.level = water_y   # the sea draws only the side the eye can see when clear of the waves (SeaSurface 0.3.0)
 	rs.global_shader_parameter_set("water_floor_y", floor_y)
 	rs.global_shader_parameter_set("water_a", a)
 	rs.global_shader_parameter_set("water_b", b)
@@ -768,12 +794,12 @@ func _push_sky(st: Dictionary) -> void:
 	var s: Vector3 = to_godot(st.sun.dir)
 	mat.set_shader_parameter("sun_dir", s)
 	mat.set_shader_parameter("sun_toa", st.sun.toa)
-	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW)
+	mat.set_shader_parameter("sun_size", SkyClock.SUN_SIZE_NOW * SUN_DRAWN_K)
 	mat.set_shader_parameter("corona", SkyClock.CORONA)
 	mat.set_shader_parameter("moon_a_dir", to_godot(st.A.dir))
 	mat.set_shader_parameter("moon_b_dir", to_godot(st.B.dir))
-	mat.set_shader_parameter("moon_a_deg", SkyClock.MOONS[0].drawn_deg)
-	mat.set_shader_parameter("moon_b_deg", SkyClock.MOONS[1].drawn_deg)
+	mat.set_shader_parameter("moon_a_deg", SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K)
+	mat.set_shader_parameter("moon_b_deg", SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K)
 	mat.set_shader_parameter("moon_a_albedo", SkyClock.MOON_LOOK.albedo_A)
 	mat.set_shader_parameter("moon_b_albedo", SkyClock.MOON_LOOK.albedo_B)
 	mat.set_shader_parameter("moon_a_kelvin", SkyClock.MOONS[0].kelvin)
@@ -813,7 +839,7 @@ func _push_sky(st: Dictionary) -> void:
 	mat.set_shader_parameter("star_spin", Vector4(north.x, north.y, north.z, turn))
 	var glow: float = st.eclipse.glow
 	mat.set_shader_parameter("stars_on", 1.0 if (float(st.total) < 50.0 or glow > 0.0) else 0.0)   # STARS_BELOW_LUX
-	var ra: float = SkyClock.MOONS[0].drawn_deg; var rb: float = SkyClock.MOONS[1].drawn_deg
+	var ra: float = SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K; var rb: float = SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K
 	mat.set_shader_parameter("moon_a_r", deg_to_rad(ra * 0.5) if float(st.A.elev) > -(ra * 0.5 + 0.5) else 0.0)   # MoonAView.w
 	mat.set_shader_parameter("moon_b_r", deg_to_rad(rb * 0.5) if float(st.B.elev) > -(rb * 0.5 + 0.5) else 0.0)
 	mat.set_shader_parameter("star_expo", exposure)        # Unreal's EyeAdaptation: exposed units per nit
