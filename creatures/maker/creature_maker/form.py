@@ -62,6 +62,12 @@ RING_HOLD = 7.0              # DEFAULT (deg): a head whose skin ring lies furthe
 SWELL_SLOPE = 0.75           # DEFAULT: where the swelling stands high (the brow of a high eye) it runs out further, no steeper than this
                              # (rise over run), as far as the scans' band lets the skin ring fill (RING_HOLD) and never past SWELL_MAX
 SWELL_MAX = 3.0              # DEFAULT (x eye radius): HP-HEAD-ORBIT-1 read the scan skin profile to 2.0 R; the ring ends at 2.4
+ORBIT_TISSUE = 0.05          # DEFAULT (x eye radius): the soft tissue over the orbit's bony margin: a low roll of skin round the eye, this high over
+                             # the swelling, its crest on the margin (the record's orbit radius), run out to nothing at the eye's edge and as far
+                             # outside the margin again. Old Eyes v9-v12 EYE_ORBIT ("the eye stands out of a swelling, not a hole"): the collar
+                             # EYEORBRING 0.12 / EYEORBRINGC 0.18 / EYEORBRINGW 0.13 globe radii = 0.15 eye radii high, 0.225 out, 0.16 wide.
+                             # Place and width are the old collar's; its height is a third of the scan-true window's (cage.eye.CORNEA_SAG <=
+                             # 0.15), so the cornea stands proud of it: at the old height the eye lay level with the roll, in a crater
 SWELL_FILLET = 0.1           # DEFAULT (x eye radius): the skin turns from the eye's plane onto the swelling's run-out within about this far
                              # of the rim (the plane's slope is kept at the rim itself: no crease there). A tenth of the radius is half
                              # a cell of the eye patch's first ring; the brow it can still raise is under 0.03 eye radii (check EA3)
@@ -584,7 +590,7 @@ class Form:
             if m.any():
                 bc = lambda v: np.broadcast_to(v, x_.shape)[m]
                 xm, u, v, cm, am, bm = x_[m], bc(dy / a), bc(dz / b), bc(c), bc(a), bc(b)
-                lo = 0.9 * HOLD_K[0] * rho[m]; hi = np.minimum(1 / np.maximum(np.abs(u), 1e-9), (max(HOLD_K[1], 1) + self._orb['past'] / bm) / np.maximum(np.abs(v), 1e-9))
+                lo = 0.9 * HOLD_K[0] * rho[m]; hi = np.minimum(1 / np.maximum(np.abs(u), 1e-9), (max(HOLD_K[1], 1) + (self._orb['past'] + self._orb.get('roll', 0.0)) / bm) / np.maximum(np.abs(v), 1e-9))
                 hi = np.maximum(hi, lo)
                 # and only rays that pass within the swelling's reach of the eye, between those two ends
                 y0, y1 = cm + lo * u * am, cm + hi * u * am; gap = np.maximum(np.minimum(y0, y1) - self.eyy, self.eyy - np.maximum(y0, y1))
@@ -720,7 +726,7 @@ class Form:
 
         def build(tau, slope=SWELL_SLOPE):
             """the head turned by tau, the eye's plane on it, the swelling to that plane; returns the built skin ring."""
-            self._orb = dict(tau=tau, D=None, past=past, far=HOLD_REACH if tau else 0.0)
+            self._orb = dict(tau=tau, D=None, past=past, roll=ORBIT_TISSUE * er, far=HOLD_REACH if tau else 0.0)
             I['up_h'], I['fwd_h'], _, _ = self.skin_ring()                           # the head as held, before the swelling
             up = a['up'] if a.get('up') is not None else float(np.clip(I['up_h'] - AIM_BELOW_SKIN, *AIM_UP))
             fwd = a['fwd'] if a.get('fwd') is not None else float(np.clip(I['fwd_h'], *AIM_FWD))
@@ -794,6 +800,16 @@ class Form:
                     tissue_max_R=round(float((rim - I['z1']).max()) / er, 2), aim_gave_way=round(I['lam'], 2),
                     rim_off_plane_R=round(float(np.abs(rim - (I['zd'] - I['t'])).max()) / er, 3),
                     aim_source=EY.get('aim_source', 'skin ring - AIM_BELOW_SKIN, kept in AIM_UP / AIM_FWD (DEFAULT)'))
+
+    def orbit_margin(self):
+        """the orbit's bony margin, x eye radius from the eye's middle: the record's orbit radius, never nearer the rim than a tenth
+        of the eye's radius, and no further than half-way to where the swelling has run out (the roll on it ends inside the swelling)."""
+        return float(np.clip(float(self.EY.get('orbit') or 0.0) / self.er, 1.1, 1 + 0.5 * (SWELL_REACH - 1)))
+
+    def orbit_roll(self, rho):
+        """the soft tissue roll's height at rho eye radii from the eye's middle, 0..1: nothing at the rim, 1 on the orbit's margin,
+        nothing again as far outside it, level at all three (no crease)."""
+        t = (np.asarray(rho, float) - 1) / (2 * (self.orbit_margin() - 1)); return np.where((t > 0) & (t < 1), np.sin(np.pi * np.clip(t, 0, 1)) ** 2, 0.0)
 
     def eye_axis(self, sg=1):
         """unit aim of the eye on side sg (+1 left)."""
@@ -954,9 +970,14 @@ class Form:
         # swelling as it is and a high one without a corner)
         z = z0 + s_ * (z - z0)
         d = a * (1 - np.abs(um)) / (er * np.hypot(ROOF_EDGE, np.maximum(rho - 1, 0)))           # depth under the outline, in roof edges
-        e = np.maximum(z - z0, 0) * np.sqrt(1 - (1 - np.minimum(d, 1)) ** 2); r = np.maximum(b + O['past'] - z0, 1e-9)
+        edge = np.sqrt(1 - (1 - np.minimum(d, 1)) ** 2)
+        e = np.maximum(z - z0, 0) * edge; r = np.maximum(b + O['past'] - z0, 1e-9)
         e = e / (1 + (e / r) ** 6) ** (1 / 6)
         z = np.minimum(z, z0) + e
+        # the soft tissue over the orbit's margin (ORBIT_TISSUE): a roll ON the swelling, nothing at the rim (the skin still leaves
+        # the eye's plane there with the plane's own slope), highest on the margin, nothing again as far outside it. It ends with
+        # the swelling at the upper jaw and under the roof's edge, and may show on the bulge in the top view by its own height
+        if O['D'] is not None and O.get('roll'): z = z + O['roll'] * self.orbit_roll(rho) * s_ * edge
         kk[near] = np.maximum(z, HOLD_K[0] * z0) / z0; k[m] = kk
         return k
 

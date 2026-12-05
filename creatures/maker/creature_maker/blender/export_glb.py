@@ -85,6 +85,15 @@ def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
     me.materials.append(mat); ob = bpy.data.objects.new(name, me); scn.collection.objects.link(ob); return ob
 
 V = Z['V']
+if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') == 'eye_patch_kept_out_of_the_bake':
+    # tests only: 0.7.0's first head round put back, to show EY8 catches it. The loop behind the tissue's crest is a plate's gap,
+    # sunk down the socket (a form of the cage's own), it and the crest's loop are sharp, and the bake is kept off every face that
+    # touches the sunk loop (SUNK below): the skin round the eye is shaded as the cage, flat and darker, with the patch's outline
+    from creature_maker.cage import plates as _plt
+    V = V.copy(); C.setdefault('sink', []); C.setdefault('sharp', [])
+    for _e, _rg in zip(C['eyes'], C['openings']['eye_rings']):
+        V[_rg[2]] -= _plt.GAP_D * np.asarray(_e['n'], float); C['sink'] += list(_rg[2])
+        for _r in (_rg[2], _rg[3]): C['sharp'] += [[int(a_), int(b_)] for a_, b_ in zip(_r, _r[1:] + _r[:1])]
 # ---------------------------------------------------------------- BAKE: the professional step, in Blender's own tangent frame
 tmp_m = bpy.data.materials.new('bake_tmp'); tmp_m.use_nodes = True
 body = mesh_obj('body', V, C['faces'], C['uv'], tmp_m)

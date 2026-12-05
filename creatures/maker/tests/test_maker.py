@@ -167,8 +167,15 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     # (streaks of highlight at the socket's edge), and P6 sees it on the faces round the rims while the lips stay clean
     bake(dict(CREATURE_PLANT_BAKE_FAULT='eye_rims_shaded_with_lining')); r_eye = rim_z()
     assert not r_eye['P6_eye_rim_pass'] and not r_eye['P6_rim_pass'] and r_eye['P6_rim_z_median'] >= checks.P6_RIM_Z_MED_MIN, r_eye
+    # the skin round the eye is shaded as the form (EY8): with a ring of the cage's own round the eye again (0.7.0's first head
+    # round: a loop of the eye patch sunk as a plate's gap, sharp loops, every face that touches the sunk loop kept out of the
+    # bake) the patch is lit flat and darker than the head round it, with the patch's own outline, and the check must see it
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='eye_patch_kept_out_of_the_bake')); p_bad = checks.eye_patch_shade(out)
+    assert not p_bad['EY8_pass'] and p_bad['EY8_eye_patch_occlusion'] < checks.EY8_AO_MIN, p_bad
     # the eye as exported: inside its triangle budget (lighter than the maker's first port), core glTF materials with their extras
     bake(); st = json.load(open(os.path.join(out, 'glb_stats.json'))); ex = checks.ex_checks(out, st)
+    p_good = checks.eye_patch_shade(out)
+    assert p_good['EY8_pass'] and p_good['EY8_eye_patch_off_form_deg'][1] < 0.5 * p_bad['EY8_eye_patch_off_form_deg'][1], (p_good, p_bad)
     assert rim_z()['P6_eye_rim_pass'] and ex['EX8_pass'] and ex['EX15_pass'], {k: v for k, v in ex.items() if k.startswith(('EX8', 'EX15'))}
     assert st['eye_tris_per_eye'] <= checks.EYE_TRIS_MAX < checks.EYE_TRIS_FIRST_PORT and st['eye_tris_per_eye_lod1'] <= checks.EYE_LOD1_TRIS_MAX
     from creature_maker.glbpatch import read
@@ -1251,20 +1258,19 @@ def _plain(tmp_path):
 
 def test_plate_margins_lie_on_rows_of_the_cage(tmp_path, monkeypatch):
     """bone plates are geometry (PL1): the gill cover's free margin has a bevel row beside it on the plate's step (a lens that
-    leaves the margin and comes back to it), the orbit's ring a gap row under the skin, and all of them are sharp edges, on
-    both sides. Planted: the bevel row laid on the margin itself (the 0.6.x cage: the cover's edge one soft swell, the head a
-    smooth hull without the normal map), the rows shaded smooth, no rows on the gill cover."""
-    from creature_maker.checks import plate_rows_check, PL1_GAP_MIN
+    leaves the margin and comes back to it), and both rows are sharp edges, on both sides. What stands round the eye is no
+    plate of the cage's (EY7: the form's own soft tissue, test_the_eye_surround_is_the_forms_own_soft_tissue). Planted: the
+    bevel row laid on the margin itself (the 0.6.x cage: the cover's edge one soft swell, the head a smooth hull without the
+    normal map), the rows shaded smooth, no rows on the gill cover."""
+    from creature_maker.checks import plate_rows_check
     from creature_maker.cage import plates
     C, V, rec, form, B = _plain(tmp_path); R = plate_rows_check(C, V, form)
-    assert R['PL1_pass'] and R['PL1_bevel_share_min'] >= 0.7 and R['PL1_gap_min_pctSL'] >= PL1_GAP_MIN * 100, R
-    assert sorted((p['name'], p['side']) for p in C['plate_rows']) == [('gill cover', -1), ('gill cover', 1), ('orbit ring', -1), ('orbit ring', 1)]
+    assert R['PL1_pass'] and R['PL1_bevel_share_min'] >= 0.7, R
+    assert sorted((p['name'], p['side']) for p in C['plate_rows']) == [('gill cover', -1), ('gill cover', 1)]
     sharp = set(frozenset(e) for e in C['sharp'])
     for p in C['plate_rows']:
-        if p['name'] == 'gill cover':
-            b, m = p['bevel'], p['margin']; assert b[0] == m[0] and b[-1] == m[-1] and len(b) == len(m) and not set(b[1:-1]) & set(m)
-            assert all(frozenset(e) in sharp for e in zip(b[:-1], b[1:]))
-        else: assert set(p['gap']) <= set(C['sink']) and all(frozenset(e) in sharp for e in zip(p['gap'], p['gap'][1:] + p['gap'][:1]))
+        b, m = p['bevel'], p['margin']; assert b[0] == m[0] and b[-1] == m[-1] and len(b) == len(m) and not set(b[1:-1]) & set(m)
+        assert all(frozenset(e) in sharp for e in zip(b[:-1], b[1:]))
     assert not plate_rows_check(dict(C, sharp=[]), V, form)['PL1_pass']
     assert not plate_rows_check(dict(C, plate_rows=[p for p in C['plate_rows'] if p['name'] != 'gill cover']), V, form)['PL1_pass']
     monkeypatch.setattr(plates, 'BEVEL_REACH', 0.05)
@@ -1302,9 +1308,9 @@ def test_preopercle_limb_is_carried_by_a_bent_ring(tmp_path, monkeypatch):
 
 def test_a_gap_keeps_clear_of_what_lies_under_it(tmp_path):
     """a row sunk under the skin (a plate's gap, a nostril's floor) goes at most half-way to the first surface under it, a row
-    left with no gap worth the name is not laid, and an orbit ring's gap is sunk down its socket's own axis (sunk along the
-    skin's normal it went through the orbit's lining beside a high-set eye: sand diver, 94 crossing faces). A gap row moves with
-    its margin when the gill cover flares. Planted: a lining 0.1 % SL under a gap; an orbit ring whose gap has no room."""
+    left with no gap worth the name is not laid. Nothing round an eye is sunk (EY7: a gap sunk there went through the orbit's
+    lining beside a high-set eye, sand diver, 94 crossing faces, and kept the eye patch out of the bake). A gap row moves with
+    its margin when the gill cover flares. Planted: a lining 0.1 % SL under a gap; a row whose gap has no room."""
     from types import SimpleNamespace as NS
     from creature_maker.cage import finish, plates
     from creature_maker import pose
@@ -1312,20 +1318,50 @@ def test_a_gap_keeps_clear_of_what_lies_under_it(tmp_path):
     faces = [[0, 1, 8], [1, 2, 8], [2, 3, 8], [3, 0, 8], [4, 5, 6, 7]]; down = np.array([0.0, 0.0, -1.0])
     assert np.allclose(finish.room_under(V, {8: down}, faces, [8]), [0.001]) and np.isinf(finish.room_under(V, {8: -down}, faces, [8])[0])
     assert finish.SINK_SHARE * 0.001 < plates.GAP_MIN                                   # that lining leaves no room for a gap
-    row = lambda bevel: dict(name='orbit ring', side=1, bevel=bevel, margin=[0, 1, 2, 3], gap=[8, 8, 8, 8])
+    row = lambda bevel: dict(name='a plate', side=1, bevel=bevel, margin=[0, 1, 2, 3], gap=[8, 8, 8, 8])
     for bevel, left in (([4, 5, 6, 7], 1), (None, 0)):
         B = NS(plates=NS(rows=[row(bevel)]), sink={8: finish.SINK_SHARE * 0.001}, sharp=[(0, 1), (1, 2), (0, 8), (8, 8), (4, 5)])
         plates.settle(B, dict(B.sink)); assert len(B.plates.rows) == left and not B.sink and (8, 8) not in B.sharp and (4, 5) in B.sharp
         assert ((0, 1) in B.sharp) == bool(left) and (not left or B.plates.rows[0]['gap'] is None)       # with a bevel the margin stays a line
     B = NS(plates=NS(rows=[row(None)]), sink={8: plates.GAP_D}, sharp=[(0, 1)]); plates.settle(B, dict(B.sink)); assert len(B.plates.rows) == 1 and B.sink
-    C, V, rec, form, B = _plain(tmp_path); rings = [r for r in C['plate_rows'] if r['name'] == 'orbit ring']; assert len(rings) == 2
-    for r in rings:
-        ax = np.asarray(form.eye_axis(r['side']), float)
-        for v in r['gap']: assert np.allclose(B.sink_dir[v], -ax) and 0 < B.sink[v] <= plates.GAP_D
-    assert not any(v in B.sink_dir for r in C['plate_rows'] if r['name'] != 'orbit ring' for v in (r.get('gap') or []))
+    C, V, rec, form, B = _plain(tmp_path)
+    assert not set(C['sink']) & set(int(v) for rg in B.eye['rings'] for r in rg for v in r)
     w = pose.cover_weights(C, V, rec)
     for r in C['plate_rows']:
         if r.get('gap') and len(r['gap']) == len(r['margin']): assert np.allclose(w[r['gap']], w[r['margin']])
+
+
+def test_the_eye_surround_is_the_forms_own_soft_tissue(tmp_path, monkeypatch):
+    """what stands round the eye is soft tissue, and it is the form's (EY7): a low roll of skin on the orbit's margin (the
+    record's orbit radius; old Eyes v9-v12 EYE_ORBIT, the collar round the globe), part of the loft, so the bake carries it.
+    The eye patch's loops lie on it (the loop next to the rim on its crest), none of them sunk or shaded sharp, and no plate row
+    is laid round the eye. The roll is nothing at the rim (the rim stays on the eye's plane) and stands well under the cornea.
+    Planted: 0.7.0's first head round (the ring a plate of the cage's own: a sunk gap, sharp loops: "a faceted bezel ring" in a
+    patch kept out of the bake), the old collar's height (the eye in a crater), no tissue, a flat ring with walls (a washer),
+    a lip at the rim."""
+    from creature_maker import checks, form as fm
+    from creature_maker.cage.eye import shells
+    C, V, rec, form, B = _plain(tmp_path)
+    C = dict(C, eyes=[dict(e, c=e['c'].tolist(), n=e['n'].tolist()) for e in shells(B, V)], openings=dict(C['openings'], eye_rings=B.eye['rings']))
+    R = checks.eye_surround_checks(C, V, form)
+    assert R['EY7_pass'] and R['EY7_sunk_vertices'] == 0 and R['EY7_sharp_edges'] == 0 and R['EY7_roll_rim_R'] <= checks.EY7_RIM_MAX, R
+    assert checks.EY7_ROLL[0] <= R['EY7_roll_R'] <= fm.ORBIT_TISSUE + 1e-3 and R['EY7_roll_x_cornea'] <= checks.EY7_PROUD, R
+    assert not any('orbit' in p['name'] for p in C['plate_rows'])
+    O = form._orb; m = form.orbit_margin(); er = form.er
+    assert np.allclose(form.orbit_roll(np.array([0.9, 1.0, m, 2 * m - 1, 2 * m])), [0, 0, 1, 0, 0], atol=1e-9)
+    def roll_at(P):
+        z1 = np.abs(form.z_on(P[:, 0], P[:, 1])); keep = O['roll']
+        try: O['roll'] = 0.0; return (z1 - np.abs(form.z_on(P[:, 0], P[:, 1]))) / er
+        finally: O['roll'] = keep
+    for rg in C['openings']['eye_rings']:          # where a spoke has room, the loop next to the rim lies on the roll's crest and the one behind it down its far side
+        rim, l3, l2 = V[rg[4]], V[rg[3]], V[rg[2]]; room = np.linalg.norm(l2 - rim, axis=1) / er >= 0.9 * 2 * (m - 1)
+        top = np.max([roll_at(rim + t * (l2 - rim)) for t in np.linspace(0, 1, 33)], axis=0); room &= top > 0.5 * fm.ORBIT_TISSUE
+        assert room.sum() >= 4 and (roll_at(l3)[room] >= 0.8 * top[room]).all() and (roll_at(l2)[room] <= 0.5 * top[room]).all(), (room.sum(), roll_at(l3)[room], roll_at(l2)[room], top[room])
+    monkeypatch.setattr(fm, 'ORBIT_TISSUE', 0.0); F0 = fm.Form(rec)                # the rim and the aim are the swelling's, with the roll or without
+    assert F0.ORBIT['rim_off_plane_R'] == form.ORBIT['rim_off_plane_R'] and F0.ORBIT['aim_up_deg'] == form.ORBIT['aim_up_deg']
+    monkeypatch.undo()
+    PL = checks.planted_surround(C, V, form)
+    assert len(PL) >= 6 and all(PL.values()), {k: v for k, v in PL.items() if not v}
 
 
 def test_tail_wedge_and_cover_step_fit_the_fish(tmp_path):

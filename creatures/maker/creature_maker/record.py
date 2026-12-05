@@ -149,7 +149,7 @@ def adapt(path, style=None):
     E = R['skeleton']['eye']
     out['eye'] = dict(x=E['u'] * f, y=E['y'] * f, d=2 * E['R'] * f, orbit=dget(E, 'orbitR', E['R'] / 0.8, 'skeleton.eye') * f,
                       iris=eye_iris(R, E), pupil=eye_pupil(E))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
-    P('eye opening', 'record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); orbit ring from orbitR')
+    P('eye opening', "record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); the soft tissue roll on the orbit's margin from orbitR")
     if out['eye']['pupil'] is not None: P('pupil size', 'record.skeleton.eye.pupil (pupil radius / visible eye radius, read on photos)')
     # the swelling round the eye (form.Form._orbit): record.eye.bulge = how far it stands the eye's edge proud of the skin,
     # record.eye.groove = how far the eye's edge may lie under the skin (the furrow between swelling and globe); both read as
