@@ -324,9 +324,14 @@ where the traced body ends wide (the tail close: pufferfish 0.990 -> 0.969). The
 of the head's half-width at the cover (`record.COVER_STEP_HW`: four slender records; the needlefish's cover stood 6 % outside
 its traced outlines once the cage carried the step). A record's maxilla height stands as given (raised to clear the upper lip's
 fold, never lowered under the orbit).
-Head round 2 limits: MX1 holds where the lips carry rows (trevally, goatfish, wrasse); it fails where the lower lip is two or
-three chords (snapper, grouper, damsel: one face spans half the lip) and where a large eye's frame touches the corner's spoke;
-linings may still cross linings inside the open mouth (trevally 9 pairs: not counted). The fold behind a lip keeps one depth from
+Head round 2 limits (quick board of 35 records, 5 Dec): MX1 passes on 16 (trevally, goatfish, wrasse, soldierfish, anthias,
+flashlightfish of the mouths with lip rows) and fails on 19: a lower lip of two or three chords (snapper, grouper, damsel: one
+face spans half the lip), one to three faces flipped beside the corner on six mouths with lip rows, a large eye's frame on the
+corner's spoke; linings may still cross linings inside the open mouth (trevally 9 pairs: not counted). PL2 fails on 9: a
+preopercle strip narrower than its bevel never reaches its step. LP2 fails on 4 small mouths at the end of a snout (blenny,
+moorish idol, triggerfish, trumpetfish). The fold behind a lip keeps one depth from
 tip to corner (shallowed toward the corner, the old cage's `LIPS_GROOVE_FADE`, a face beside the corner flipped at 20 deg of
 gape: goatfish), and the lips' band keeps `LIP_END` 0.7 of its height round the corner (narrowed to the rictal radius, three
-records lost their lip rows to `LIP_SPACE`). The preopercle's margin still ends free at both ends of its ring's rows.
+records lost their lip rows to `LIP_SPACE`). A mouth with lip rows builds its cage twice (P9: about 20 s more). With the plates'
+edges as walls the bake carries their bevels: the normal map's 1st percentile of z falls (snapper 0.804 -> 0.793, under P6's
+0.80; trevally 0.882 -> 0.852). The preopercle's margin still ends free at both ends of its ring's rows.
