@@ -117,7 +117,11 @@ vec3 w_fill(float z, float up) {
 // is one field for the whole scene, with no water between it and a point deeper or shallower than z_ref.
 global uniform float water_amb_sky;
 global uniform float water_zref;
+// floored at 1e-6 (water thread, 5 Dec: white halo discs on the deep floor, from 400 m up and from 25 m down over the abyss,
+// once the far plane let it draw): the surfaces carry the ratio in ALBEDO and their light() divides it back out (sun / fr).
+// Past ~200 m it underflowed toward 0, the divide blew the sun term past half-float range on a few pixels, and the glow spread
+// them into discs. At 1e-6 of the shallow fill the floor's own ambient is black either way; the sun term stays exact
 vec3 w_fill_ratio(float z, float up) {
-	if (water_amb_sky > 0.5) return w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9));
-	return w_fill(z, up) / max(water_amb_ref, vec3(1e-9));
+	if (water_amb_sky > 0.5) return max(w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(1e-6));
+	return max(w_fill(z, up) / max(water_amb_ref, vec3(1e-9)), vec3(1e-6));
 }

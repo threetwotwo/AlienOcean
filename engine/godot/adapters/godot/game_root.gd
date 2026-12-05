@@ -34,7 +34,7 @@ const StreamLoader := preload("res://adapters/godot/stream_loader.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const Packet := preload("res://core/m01_input/input_packet.gd")
 
-@export var start_hour := 12.0
+@export var start_hour := 12.0                 # hour of the day on the first game day (SkyClock.START_DAY); >= 24 = a clock hour
 @export var hours_per_second := 0.0            # 0 = the time of day holds
 @export var tide_on := true
 @export var pieces_dir := ""                   # lagoon world pieces (GLB, world coordinates); "" = a flat stand-in floor
@@ -85,10 +85,13 @@ func _init() -> void:
 
 func _ready() -> void:
 	WorldRoot.declare_globals()     # before any water shader compiles
-	clock = SimClock.new(start_hour, 1.0 / Engine.physics_ticks_per_second)
+	# a start hour of the day (< 24) lands on the clock's first game day (SkyClock.START_DAY: a moonlit first night);
+	# 24 and up is a clock hour as it is (stills, checks)
+	var h0 := start_hour + (SkyClock.START_DAY * 24.0 if start_hour < 24.0 else 0.0)
+	clock = SimClock.new(h0, 1.0 / Engine.physics_ticks_per_second)
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
-	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.hours = start_hour
+	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.hours = h0
 	add_child(world_root)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	_build_lagoon()
@@ -235,6 +238,7 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under
+	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
 		streamer.step(_viewers(), cam.global_position if cam != null else girl.eye_point())

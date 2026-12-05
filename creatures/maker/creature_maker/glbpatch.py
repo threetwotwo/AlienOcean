@@ -28,3 +28,36 @@ def patch(path, scene_extras=None, node_extras=None, anim_extras=None, material_
     for a in js.get('animations', []):
         if anim_extras and a.get('name') in anim_extras: a.setdefault('extras', {}).update(anim_extras[a['name']])
     write(path, js, rest); return js
+
+
+def externalize(path, uris):
+    """Point images at files beside the GLB instead of embedding them: uris = {image name: file name}. The image's buffer view and
+    its bytes are dropped and the binary chunk is repacked (4-byte aligned), so several GLBs can share one texture set (the engine
+    imports each file once). Returns the names moved."""
+    js, rest = read(path)
+    n1, kind = struct.unpack('<I4s', rest[:8]); assert kind == b'BIN\0'; binb = rest[8:8 + n1]
+    drop = {}; moved = []
+    for im in js.get('images', []):
+        if im.get('name') in uris and 'bufferView' in im:
+            drop[im.pop('bufferView')] = True; im.pop('mimeType', None); im['uri'] = uris[im['name']]; moved.append(im['name'])
+    if not drop: return []
+    views = js['bufferViews']; keep = [i for i in range(len(views)) if i not in drop]; remap = {o: n for n, o in enumerate(keep)}
+    out = bytearray()
+    for i in keep:
+        v = views[i]; a = v.get('byteOffset', 0); chunk = binb[a:a + v['byteLength']]
+        out += b'\0' * (-len(out) % 4); v['byteOffset'] = len(out); out += chunk
+    out += b'\0' * (-len(out) % 4)
+    js['bufferViews'] = [views[i] for i in keep]; js['buffers'][0]['byteLength'] = len(out)
+    def fix(o):
+        if isinstance(o, dict):
+            for k, val in o.items():
+                if k == 'bufferView' and isinstance(val, int): o[k] = remap[val]
+                else: fix(val)
+        elif isinstance(o, list):
+            for x in o: fix(x)
+    for sect in ('accessors', 'images'):
+        fix(js.get(sect, []))
+    for a in js.get('accessors', []):
+        sp = a.get('sparse')
+        if sp: fix(sp)
+    write(path, js, struct.pack('<I', len(out)) + b'BIN\0' + bytes(out)); return moved

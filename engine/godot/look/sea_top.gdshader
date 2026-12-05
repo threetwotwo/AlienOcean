@@ -1,4 +1,4 @@
-// Sea seen from above 0.11.6 (0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.11.7 (0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -195,7 +195,11 @@ void fragment() {
 	vec3 occ = vec3(0.0);
 	float th = 0.0;
 	float fbw = 1.0;                                        // 0.11.5: the share of a fallback hit (1 = the bent march's own)
-	float tmax = clamp((max(Hg, h) + 1.0) / max(-T.z, 0.05), 1.0, 40.0);
+	// 0.11.7 (water thread, 4 Dec, the streamed island from 30 m: dark hard-edged patches across the lagoon): the march reaches
+	// half again past the deeper of the two floor depths it knows (h: the straight view's, at a point up to 3x the depth further
+	// on; Hg: the floor map's, or past it the coarse world depth map). It reached 1 m past: where the sand dips toward the eye
+	// (rolling lagoon floor) the bent ray stopped above it, found nothing and drew the dark floor beyond
+	float tmax = clamp((1.5 * max(Hg, h) + 1.5) / max(-T.z, 0.05), 1.0, 40.0);
 	if (V.z > 0.03 && depth > 1e-7 && (sea_prof & 8) == 0) {
 		// steps by the ray's length on the screen (4 px each, 3..12); one that moves under 1.5 px is the straight view
 		vec4 ce = PROJECTION_MATRIX * VIEW_MATRIX * vec4(sea_gdt(wi + T * tmax), 1.0);
@@ -273,12 +277,22 @@ void fragment() {
 				vec3 sl = sea_isl((INV_VIEW_MATRIX * vec4(vl.xyz / vl.w, 1.0)).xyz);
 				if (dl > 1e-7 && distance(sl, lw) < 0.3 + 0.01 * distance(cam, lw)) fl = textureLod(screen_tex, luv, 0.0).rgb / max(water_exposure, 1e-12);
 			}
+			// 0.11.7 (water thread, 4 Dec: bands down the picture's sides and along its bottom, from above): where the landing is
+			// off the screen (the ray's end falls past the picture's edge), the floor the straight view meets on this very pixel
+			// stands in, lit as the screen lit it, when it is floor (not her, not a fish: those stay out, as 0.11.6). The floor map's
+			// and the floor beyond's light are other estimates of the same sand and read as darker bands beside the screen's own
+			bool fl_scr = false;
+			if (fl.x < 0.0 && depth > 1e-7) {
+				vec2 fu = floor_uv(q.xy);
+				bool inmap = water_floor_org.w > 0.5 && all(greaterThan(fu, vec2(0.0))) && all(lessThan(fu, vec2(1.0)));
+				if (!inmap || q.z - floor_top(q.xy) <= 0.7) { fl = textureLod(screen_tex, SCREEN_UV, 0.0).rgb / max(water_exposure, 1e-12); fl_scr = true; }
+			}
 			if (fl.x < 0.0) {
 				fl = floor_light(lw.xy);
 				if (fl.x >= 0.0) fl *= caustic_sun(sea_gdt(lw), Hg, water_sun_w, 0.05, TIME, 1.0);
 			}
 			if (fl.x < 0.0) fl = sea_bathy_sand(Hg);
-			float Lg = min(min(Hg, 60.0) / max(-T.z, 0.05), 400.0);
+			float Lg = min(min(fl_scr ? h : Hg, 60.0) / max(-T.z, 0.05), 400.0);
 			under = (fl * exp(-c * Lg) + w_glow(sea_gdt(T), 0.0, Lg)) * water_exposure;
 		}
 	}
