@@ -137,6 +137,12 @@ static var night_floor_lux := float(OS.get_environment("AO_NIGHT_FLOOR")) if OS.
 ## the share of the water's scattering that lights the god rays evenly (molecular, Rayleigh-like) on top of the particles'
 ## forward lobe: what makes the shafts show looking down and away from the sun (look/god_rays.gdshaderinc 0.3.0); AO_GOD_BACK
 static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_environment("AO_GOD_BACK") != "" else 1.5
+## UNIFIED WATER TEST (Gary 5 Dec: "a test on the lasting fix"): below the neutral layer every view ray gets ONE water function
+## (look/water_physics w_unified), with only per-eye inputs, so rays at different angles can't land in different pieces (the
+## seams: lagoon glow vs abyss vs floor stand-in vs ocean probe). Blends in per eye over water_neutral_z..+12 m; lagoon exact.
+## AO_WATER_UNIFIED=1 on; AO_FOG_K = the water's own brightness dial (1 = matched to today's horizontal at depth)
+static var WATER_UNIFIED := float(OS.get_environment("AO_WATER_UNIFIED")) if OS.get_environment("AO_WATER_UNIFIED") != "" else 0.0
+static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else 1.0
 static var god_deep := float(OS.get_environment("AO_GOD_DEEP")) if OS.get_environment("AO_GOD_DEEP") != "" else 1.0
 ## style-choice levers (sky size study, Gary 4 Dec 14:27Z): the DRAWN sun and moon discs x these; the light (shadows,
 ## caustics) keeps the real size. Gary's pick 4 Dec 22:40Z: sun x2 + follow, moons x2 + follow (the sea's glitter and the
@@ -687,7 +693,7 @@ static func declare_globals() -> void:
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
 		"water_sun_w": [V, Vector3.UP], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
-		"water_glow_k": [F, 1.0], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
+		"water_glow_k": [F, 1.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
 		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()],

@@ -198,7 +198,15 @@ void fragment() {
 		// the glow round the sun (w_glow / w_deep_o carry that lobe), so the sharp image fades out over a 25-80 m path
 		// instead of showing as hard rings. The lagoon's paths (under 30 m) are unchanged.
 		float sharp = 1.0 - smoothstep(25.0, 80.0, L);
+		float uw = w_unified_w(z0);
+		vec3 colu = col;
 		col = max(col * exp(-(water_a + water_b) * L) * sharp + (glow + god) * water_exposure, vec3(0.0));
+		if (uw > 0.0) {
+			float oce = sea_bathy_ss(20.0, 120.0, max(sea_bathy_depth(eye.xz), z0));
+			vec3 wu = w_unified(d, z0, L, oce);
+			vec3 gu = max(god, -GOD_GAP_GLOW * wu);
+			col = mix(col, max(colu * exp(-(water_a + water_b) * L) * sharp + (wu + gu) * water_exposure, vec3(0.0)), uw);
+		}
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	if (hot_probe <= 0.0) ALBEDO = min(ALBEDO, vec3(30000.0));
