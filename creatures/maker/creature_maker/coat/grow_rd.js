@@ -26,6 +26,7 @@ const CLASS = {
   bars:  { F: 0.029, k: 0.057, LAM0: 25.3, ani: 3 },
 };
 const KOFF = 0.075;
+const LINES_EXPR = [0.02, 0.3];   // lines_only: expression ramps in over this course weight bo (Gaussian over lines_reach x half width: bo 0.37 at the reach, 0.02 at twice it)
 const KBAR = +(typeof process !== "undefined" && process.env.GRD_KBAR || 0.008);   // k lowered along a measured bar (prepattern strength 1); grouper: 0.004 left bar 1 0.024 SL off, 0.008 puts all six within 0.009 SL        // k where no pattern survives (outside a zone the solve eases k to this, so marks shrink and die out at a zone's edge instead of being cut)
 const DENS = 16;           // points per wavelength (blue noise): below ~12 the mitosis regime stops splitting (flat sheet, DENS 8 and 10 never fill)
 const GROW0 = 1.3;         // juvenile wavelength / adult wavelength at the start of the solve (body growth: early spots split and new ones insert)
@@ -723,7 +724,11 @@ function softGrown(L, X, c) {
             if (dir && tg && d < bestD) { bestD = d; const tl = Math.hypot(tg[0], tg[1]) || 1, ry = y - ex.yc, zz = B.P[3 * i + 2], rl = Math.hypot(ry, zz) || 1, ay = -zz / rl, az = ry / rl, tx = tg[0] / tl, ty = tg[1] / tl; dir[3 * i] = -ty; dir[3 * i + 1] = tx * ay; dir[3 * i + 2] = tx * az; }   // the reaction's fast direction runs across the nearest measured course, so the stripe grows along it (a diagonal course does not break into dashes)
             b += Math.exp(-((d / w2) ** 2)); if (d < w2) seed0[i] = 1; bo = Math.max(bo, Math.exp(-((d / (PB.lines_reach ?? 2.5) / w2) ** 2))); });
           // lines_only: the skin is competent only along the measured courses (stripes laid down on positional bands, no free stripes between)
-          if (PB.lines_only) Ki[i] = KOFF + (Ki[i] - KOFF) * bo; Ki[i] -= KBAR * Math.min(1, b); } }
+          if (PB.lines_only) { Ki[i] = KOFF + (Ki[i] - KOFF) * bo; W[i] *= sstep(LINES_EXPR[0], LINES_EXPR[1], bo); } Ki[i] -= KBAR * Math.min(1, b); } }
+      // lines_only also EXPRESSES only along the courses (head thread 5 Dec): k = KOFF does not stop the lines class's reaction (its feed
+      // rate sits in the self-replicating spot regime), so spots budded off the stripes and spread over the whole skin; the zone's weight
+      // hid them outside the zone, and the records kept their zones narrow for it (snapper: 'free spots grow far from the courses').
+      // With the zone opened to fit a curved course, they showed as a row of pale dots along the back
       if (PB && PB.bars_s && ri === K - 1) { seed0 = new Float32Array(n); for (let i = 0; i < n; i++) { const s = B.P[3 * i] / SL; let b = 0; for (let j = 0; j < PB.bars_s.length; j++) { const w2 = (PB.bars_w ? PB.bars_w[j] : 0.03) / 2; b += Math.exp(-(((s - PB.bars_s[j]) / w2) ** 2)); if (Math.abs(s - PB.bars_s[j]) < w2) seed0[i] = 1; } Ki[i] -= KBAR * Math.min(1, b); } }
       const MAT = L.mature !== undefined ? Math.max(0, num(L.mature)) * (C.mature || 0) : undefined;
       const Eg = edges(B, dir, dir ? (baseDir ? (num(L.ani) ?? C.ani ?? 0) : faceAni) : 0, undefined, dirW), r = solve(B, Eg, lam, C, { seed: seed + 2 + 13 * (ri < 0 ? 97 : ri), Ki, seed0, mature: MAT, dmax: duOf(lamB(sc), B.h, C.LAM0), live: (() => { for (let i = 0; i < n; i++) if (Ki[i] < KOFF) live[i] = 1; return live; })() }); v = r.v;

@@ -150,6 +150,9 @@ def bake_body(B, uvr, res, out, fins=None):
             ids_ = [i + 1 for i, p_ in enumerate(form.PLATES) if p_['name'].replace(' ', '_') == nm.replace(' ', '_')]
             if not ids_: continue
             w_ = np.isin(PID, ids_) * np.clip(PW, 0, 1)
+            # the plate's measured colour on its own side of the countershade line (record.region_side): a belly-like median covers
+            # the bone below the line, a back-like one above it, a colour unlike both the whole bone
+            k_ = float(R_.get('side', 0.0)); w_ = w_ * (1 - max(k_, 0) * wb - max(-k_, 0) * (1 - wb))
         w_ = w_ * w_ * (3 - 2 * w_); col = col * (1 - w_[:, None]) + np.array(R_['rgb'])[None, :] * w_[:, None]
     IR = PA.get('irid')
     if IR and IR['share'] > 0:

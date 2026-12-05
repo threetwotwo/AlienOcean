@@ -88,6 +88,21 @@ def srgb_to_lin(c): c = np.asarray(c, float); return np.where(c <= 0.04045, c / 
 REGION_SOFT = 0.02    # DEFAULT (SL): a head region's colour fades in over this width at its edge
 
 
+def region_side(lab, G0):
+    """Which side of the countershade line a measured region colour belongs to: +1 the belly's, -1 the back's, 0 neither (or a fish
+    with one ground colour). A region is measured as the median over a bone (gill cover, preopercle ...) in side photos, and a bone
+    that straddles the countershade line is two-tone (snapper: "blue-striped yellow-olive above, silvery-white cheek; median given",
+    fins_lab.json); its median is the colour of the side that fills more of it. Laid over the whole bone it pasted a pale panel
+    across the yellow back (snapper gill cover, head thread 5 Dec). k = (dE to back - dE to belly) / (sum), CIE76 in Lab: a colour
+    far from both (angelfish's black opercle spot) gets k ~ 0 and covers the whole bone."""
+    try:
+        b, w, r = (np.asarray(x, float) for x in (G0['back']['lab'], G0['belly']['lab'], lab))
+    except (KeyError, TypeError):
+        return 0.0
+    dB, dW = float(np.linalg.norm(r - b)), float(np.linalg.norm(r - w))
+    return 0.0 if dB + dW < 1e-6 else (dB - dW) / (dB + dW)
+
+
 def lab_to_lin(lab):
     """CIE Lab (D65) to linear sRGB, clipped to 0..1."""
     L, a, b = (float(v) for v in lab[:3]); fy = (L + 16) / 116; fx = fy + a / 500; fz = fy - b / 200
@@ -392,7 +407,8 @@ def adapt(path, style=None):
     # marks (Gary 29 Nov, values first: a trevally's head reads dark and coppery against its silver flank). 'head' = in front of the
     # gill opening; other names = the bone plates under the skin (gill cover, preopercle, maxilla ...). soft = edge width (SL)
     RG = G0.get('regions') or {}
-    out['paint']['regions'] = {k: dict(rgb=np.asarray(lab_to_lin(v['lab']), float).tolist(), soft=float(v.get('soft', REGION_SOFT)))
+    out['paint']['regions'] = {k: dict(rgb=np.asarray(lab_to_lin(v['lab']), float).tolist(), soft=float(v.get('soft', REGION_SOFT)),
+                                       side=region_side(v['lab'], G0))
                                for k, v in RG.items() if isinstance(v, dict) and v.get('lab')}
     if out['paint']['regions']: P('coat head regions', 'record.paint.ground.regions (measured Lab by anatomy): ' + ', '.join(out['paint']['regions']))
     # blue iridophores over the back (record paint.ground.irid: "brassy suffused with blue"): ic = their measured hue (Lab of the

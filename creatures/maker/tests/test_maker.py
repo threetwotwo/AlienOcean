@@ -1855,3 +1855,15 @@ def test_ct5_measures_each_mark_by_its_own_skin_area():
     face = 2 * np.sqrt(np.sort(cnt)[-1] * a_fl / np.pi)
     assert face / d > 1.3                                              # the old count measure on a face mark
     assert mark_diameter(np.zeros((8, 8), bool), np.ones((8, 8)), 1.0) is None
+
+
+def test_a_plate_colour_keeps_to_its_side_of_the_countershade_line():
+    # a bone's measured colour is the median of a two-tone patch where the bone straddles the line (snapper gill cover: yellow above,
+    # silvery below; laid over the whole bone it pasted a pale panel across the yellow back, head thread 5 Dec)
+    from creature_maker.record import region_side
+    G = dict(back=dict(lab=[51.2, -2.1, 39.8]), belly=dict(lab=[69.8, 1.1, 1.7]))
+    assert region_side([71.0, -0.2, -0.2], G) > 0.8          # silvery: below the line
+    assert region_side([50.0, -2.0, 38.0], G) < -0.8         # yellow-olive: above it
+    assert abs(region_side([7.0, 3.0, -14.1], dict(back=dict(lab=[45.5, 1.8, -40.8]), belly=dict(lab=[38.1, 1.4, -38.0])))) < 0.15   # a black spot unlike both: the whole bone
+    assert region_side([28.2, -1.6, 11.6], dict(back=dict(lab=[52.9, -2.5, 14.6]), belly=dict(lab=[52.9, -2.5, 14.6]))) == 0.0   # one ground colour
+    assert region_side([60, 0, 0], dict()) == 0.0
