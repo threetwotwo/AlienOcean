@@ -1,0 +1,12 @@
+{
+ "_doc": "Reef life presets (tools/reef/grow_cells.js). One preset = one authored community for an area of the atoll; the colonies inside it are grown by SurfGrow. Values are World Sketch's own runs (world/reefcomp: wall_colonies_v4 source line, tools/pinnacle.js 'wall round 7', tools/canyon_walls.js, engine_import_v8 L25 standoff 1.24 + draw scale 1.17). wall_nz: faces steeper than this are wall (zone 1); top_depth: shallower flat ground is crest/reef top (zone 2), deeper is slope and foot (zone 3).",
+ "wall": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25, "wall_nz": 0.6, "top_depth": 22, "bare_above_m": 1.2, "bare_loose_m": 0.12, "draw_scale": 1.17,
+  "cover_cap": {"1": 0.45, "2": 0.6, "3": 0.35},
+  "run": {"years": 600, "dt": 2, "settle": 0.012, "area": 0.25, "agg": 2.5, "jitter": 0.3, "anchors": 0.6, "E": 0.6, "standoff": 1.24,
+   "kinds": ["crust", "plate", "sponge", "fan", "black_coral", "cup_coral", "wall_whip", "ribbon_fan", "glass_lantern", "whip_forest", "coil_tower", "table", "brain", "boulder", "staghorn"],
+   "weight": {"sponge": 0.15, "black_coral": 0.3, "ribbon_fan": 2, "wall_whip": 1.5, "fan": 1.3, "crust": 1.2, "coil_tower": 1.5, "plate": 0.6, "table": 1.6, "brain": 0.6, "boulder": 0.4, "staghorn": 0.3, "whip_forest": 1, "cup_coral": 1, "glass_lantern": 0.6},
+   "maxR": {"boulder": 1.2, "table": 1.4}}
+ }
+}

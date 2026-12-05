@@ -1,5 +1,21 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.12.0-dev (5 Dec 2026, reef life 0.1.0 pilot): grown reef life on the Wall, streamed with its cell
+- Port, not new rules: World Sketch's SurfGrow (settlement, stands, growth, crowding, death, cover caps; seat on the skin; L25
+  standoff 1.24) now grows on the ground the game DRAWS (tools/reef/reef_skin.gd writes the live 2 m triangles), so no colony
+  stands clear of it. The World Sketch wall sets were grown on rock meshes the game does not load (6 % of the Wall set within
+  1 m of the game's ground), so they are regrown, not copied. Substrate record keeps sand bare (loose cover > 0.12 m).
+- Meshes from the colony maker as it is (v28, Gary's 12 Nov regrown set), kind x tilt band (0/45/90) x 2 variants x its three
+  detail levels (2.5k / 300 / 80-500 tris), grown on a tilted seat (tools/reef/bake_kinds.js).
+- world_dress/reef_cell.gd: MultiMeshes per tier and mesh; a worker picks the instances each tier can show at the eye (size x
+  distance: 6 r / 25 r / 70 r, at most 80 m) so the GPU is given only those; the shader draws each one exactly in its window
+  and rides the ground's CDLOD morph (dy to the coarse ground per instance; TerrainCells.add_morph_material). Collision as data:
+  hard colonies' own hulls, soft ones (fans, whips, black coral) as swim-through spheres, one 8 m chunk a frame.
+- stream_loader 0.2.1: a cell's file part is instanced on a worker; .scn cells. GameRoot cells_dir = assets/world/reef/cells.
+- Pilot cell 2,-2 (crest, face and foot of the Wall): 8,084 colonies, 15 kinds. tests/test_reef_cell.gd R1 seated (0 floating
+  > 2 cm), R2 nothing drawn crosses, R6 worst view 84k drawn / 343k given / 58 calls, R7 0.4 ms to add, 1.7 MB, R8 collision
+  (worst chunk 0.55 ms). Planted faults seat_up, no_standoff, no_pick all caught.
+
 ## 0.12.0-dev (4 Dec 2026, M12 streaming 0.2.0): the 4 x 4 km island world, streamed with no loading
 - AO_WORLD=island: the eroded atoll (World Sketch erosion grids, island 600 m at 1 m + flank 3.2 km at 8 m, falling to the
   abyss past the flank) is one height record, core/world/world_height.gd; IslandTerrain now reads the same record.

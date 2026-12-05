@@ -1,0 +1,217 @@
+## Reef life 0.1.0 (Grow reef life across the atoll thread, 5 Dec 2026): builds the streamed reef cells from grown colonies.
+## In: a reef-cells/1 file (tools/reef/grow_cells.js: colonies grown and seated on the drawn live ground) and the colony mesh library
+## (tools/reef/bake_kinds.js: colony maker v28 meshes, kind x tilt band x variant x 3 detail levels).
+## Out: <out>/<x>_<z>.tscn per cell, the scene the stream loader loads with the live cell (adapters/godot/stream_loader.gd), root =
+## world_dress/reef_cell.gd. Inside: MultiMeshes per (chunk, mesh, detail tier) (tier 0 in 8 m chunks, tier 1 in 32 m, tier 2 per
+## cell), each instance's custom data = (r, dy) so look/seabed_surface.gdshader picks its detail by size and distance and rides the
+## ground's morph; collision: hard colonies (r >= RIGID_R) get their own convex hull on one StaticBody3D, soft ones (fans, whips,
+## black coral trees: swim through, bend) a sphere on one Area3D marked soft, as DressCell does grass.
+## Every colony keeps the transform its growth gave it: tilt band variant nearest its seat normal, turned to face down the seat's slope,
+## tipped onto the exact seat normal, scaled to its grown radius (SurfGrow r = half the drawn width).
+## godot --headless --path . --script res://tools/reef/build_cells.gd -- --grow /tmp/grow.json [--lib res://assets/world/reef/lib]
+##        [--out res://assets/world/reef/cells] [--fault seat_up]
+extends SceneTree
+
+const CHUNK := [16.0, 32.0, 64.0]    # MultiMesh chunk per tier; inside one, ReefCell draws only the instances big enough for the eye's distance
+const K := [6.0, 25.0, 70.0]          # = the tier materials' reef_k (detail end = K x r, clamped to MIN..END): ~1/K of the view
+const MIN := [0.0, 0.0, 0.0]
+const T0_MIN_M := 0.75                # a colony whose full detail would end nearer than this never uses it (a 10 cm lantern starts at 300 tris)
+const END := 80.0                     # the live morph band's far edge: no colony draws past it
+const RIGID_R := 0.25                 # smaller colonies: swim over them (the rock collider holds the ground)
+const DRAW := 1.17
+const FILL_M := 8.0                   # collision is made one chunk this size a frame (ReefCell.fill)
+const SOFT := ["fan", "black_coral", "wall_whip", "ribbon_fan", "whip_forest"]
+const NO_HULL := ["crust"]            # a thin skin on the rock: the rock's own collider holds it
+const TILTS := [0, 45, 90]
+
+var lib := {}
+var meshes := {}      # "name_lk" -> ArrayMesh
+var hulls := {}       # name -> PackedVector3Array (l2 hull points, mesh frame)
+var args := {"grow": "", "lib": "res://assets/world/reef/lib", "out": "res://assets/world/reef/cells", "fault": "", "world": "res://assets/world/island"}
+
+func _init() -> void:
+	var a := OS.get_cmdline_user_args()
+	for i in range(0, a.size() - 1, 2): args[a[i].trim_prefix("--")] = a[i + 1]
+	var t0 := Time.get_ticks_msec()
+	lib = JSON.parse_string(FileAccess.get_file_as_string(String(args.lib).path_join("library.json")))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(String(args.lib).path_join("meshes")))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(args.out))
+	_materials()
+	var g = JSON.parse_string(FileAccess.get_file_as_string(args.grow))
+	var w := WorldHeight.new(); w.surface_y = float(g.surface_y)
+	if not w.load_dir(args.world): push_error("no world record"); quit(1); return
+	var report := {}
+	for key in g.cells:
+		report[key] = _build_cell(String(key), g.cells[key], w)
+	var f := FileAccess.open(String(args.out).path_join("cells_report.json"), FileAccess.WRITE)
+	f.store_string(JSON.stringify({"grow": args.grow, "fault": args.fault, "cells": report}, " ")); f.close()
+	print("REEF_BUILD cells %d in %.1f s" % [report.size(), (Time.get_ticks_msec() - t0) / 1000.0])
+	quit(0)
+
+func _materials() -> void:
+	for t in 3:
+		var p := String(args.lib).path_join("reef_t%d.tres" % t)
+		var m := ShaderMaterial.new(); m.shader = load("res://look/seabed_surface.gdshader")
+		m.set_shader_parameter("reef_tier", t)
+		m.set_shader_parameter("reef_k", Vector4(K[0], K[1], K[2], END))
+		m.set_shader_parameter("reef_min", Vector3(MIN[0], MIN[1], MIN[2]))
+		m.set_shader_parameter("morph_band", Vector2(56.0, 80.0))   # the live band (TerrainCells.add_morph_material sets the real one)
+		ResourceSaver.save(m, p)
+
+func _mesh(name: String, l: int) -> ArrayMesh:
+	var key := "%s_l%d" % [name, l]
+	if meshes.has(key): return meshes[key]
+	var res_path := String(args.lib).path_join("meshes/%s.res" % key)
+	var ent: Dictionary = lib.meshes[name]
+	var glb := ProjectSettings.globalize_path(String(args.lib).path_join(ent.lods[l].file))
+	var doc := GLTFDocument.new(); var st := GLTFState.new()
+	if doc.append_from_file(glb, st) != OK: push_error("glb " + glb); return null
+	var sc := doc.generate_scene(st)
+	var mi := sc.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	var src: Mesh = mi.mesh
+	var am := ArrayMesh.new()
+	for s in src.get_surface_count(): am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, src.surface_get_arrays(s))
+	am.resource_name = key
+	sc.free()
+	ResourceSaver.save(am, res_path)
+	am = load(res_path)          # the saved resource, so the cell scene refers to the file instead of embedding the mesh
+	meshes[key] = am
+	if l == 2: hulls[name] = (am.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+	return am
+
+static func _hash(a: int, b: int) -> float:
+	var h := (2166136261 ^ a) & 0xffffffff
+	h = ((h ^ b) * 16777619) & 0xffffffff
+	h ^= h >> 13; h = (h * 1274126177) & 0xffffffff
+	return float((h ^ (h >> 16)) & 0xffffffff) / 4294967296.0
+
+static func _tilt(nz: float) -> int:
+	var a := rad_to_deg(acos(clampf(nz, -1.0, 1.0)))
+	var best: int = TILTS[0]
+	for t in TILTS:
+		if absf(t - a) < absf(best - a): best = t
+	return best
+
+## y of a TerrainMesher grid's triangle surface at Godot (x, z) (quads split a1-b0, as drawn)
+static func _tri_y(h: PackedFloat32Array, n: int, step: float, x0: float, z0: float, x: float, z: float) -> float:
+	var fx := clampf((x - x0) / step, 0.0, n - 1.0001); var fz := clampf((z - z0) / step, 0.0, n - 1.0001)
+	var i := int(fx); var j := int(fz); var tx := fx - i; var tz := fz - j
+	var a0 := h[j * n + i]; var a1 := h[j * n + i + 1]; var b0 := h[(j + 1) * n + i]; var b1 := h[(j + 1) * n + i + 1]
+	if tx + tz <= 1.0: return a0 + tx * (a1 - a0) + tz * (b0 - a0)
+	return b1 + (1.0 - tx) * (b0 - b1) + (1.0 - tz) * (a1 - b1)
+
+static func _end(t: int, r: float) -> float:
+	return 0.0 if t < 0 else clampf(K[t] * r, MIN[t], END)
+
+func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
+	var c := CellStreamer.coords(key)
+	var x0 := c.x * 64.0; var z0 := c.y * 64.0
+	var live: Dictionary = TerrainMesher.build(w, x0, z0, 64.0, 2.0, 0.0, null)
+	var coarse: Dictionary = TerrainMesher.build(w, x0, z0, 64.0, 8.0, 0.0, null)
+	var sy := w.surface_y
+	var cen_c := Vector3(x0 + 32.0, sy, z0 + 32.0)     # every MultiMesh of the cell sits here; instance rows are relative to it
+	var root := Node3D.new(); root.name = "Reef_%s" % key.replace(",", "_")
+	root.set_script(load("res://world_dress/reef_cell.gd"))
+	var shapes: Array[Shape3D] = []; var shape_of := {}
+	var unit := SphereShape3D.new(); unit.radius = 1.0; shapes.append(unit)
+	var hard_by := {}; var soft_by := {}      # 16 m chunk -> rows (ReefCell fills the chunks nearest the eye first)
+	var groups := {}     # tier|mesh -> {t, name, ids}
+	var pos := PackedVector3Array(); var rads := PackedFloat32Array(); var rows := []   # the cell's colonies: seat, radius, buffer row
+	var nvar := int(lib.variants)
+	var tris := [0, 0, 0]
+	var counts := {"colonies": cols.size(), "rigid": 0, "soft": 0, "tiers": [0, 0, 0], "dy_max": 0.0}
+	for idx in cols.size():
+		var r: Array = cols[idx]
+		var kind := String(r[0]); var rad := float(r[7])
+		var p := Vector3(float(r[1]), float(r[3]) + sy, -float(r[2]))
+		if args.fault == "seat_up": p.y += 0.10          # planted fault: every colony 10 cm off its seat (R1 must catch it)
+		var n_sg := Vector3(float(r[4]), float(r[5]), float(r[6])).normalized()
+		var tilt := _tilt(n_sg.z)
+		var v := int(_hash(int(roundf(p.x * 100.0)), int(roundf(p.z * 100.0)) ^ idx) * nvar) % nvar
+		var name := "%s_t%d_v%d" % [kind, tilt, v]
+		if not lib.meshes.has(name): push_warning("no mesh " + name); continue
+		var ent: Dictionary = lib.meshes[name]
+		# SurfGrow frame (x east, y north, z up): turn the variant (grown with its normal tipped toward +x by the band) to face down
+		# its seat's slope, then tip that normal onto the seat's own
+		var a := deg_to_rad(float(tilt))
+		var yaw := atan2(n_sg.y, n_sg.x) if tilt > 0 else _hash(idx, 77) * TAU
+		var r1 := Basis(Vector3(0, 0, 1), yaw)
+		var b1 := r1 * Vector3(sin(a), 0.0, cos(a))
+		var r2 := Basis.IDENTITY
+		var ax := b1.cross(n_sg)
+		if ax.length() > 1e-5: r2 = Basis(ax.normalized(), b1.angle_to(n_sg))
+		var rs := r2 * r1
+		var s := 2.0 * DRAW * rad / maxf(float(ent.D), 0.01)     # drawn 1.17 x the grown disc, as World Sketch drew (the standoff 1.24 and the seat foot assume it)
+		# to Godot (x, z, -y)
+		var gx := _g(rs * Vector3(1, 0, 0)); var gy := _g(rs * Vector3(0, 0, 1)); var gz := _g(rs * Vector3(0, -1, 0))
+		var basis := Basis(gx, gy, gz).scaled(Vector3.ONE * s)
+		var dy := _tri_y(coarse.heights, coarse.n, 8.0, x0, z0, p.x, p.z) - _tri_y(live.heights, live.n, 2.0, x0, z0, p.x, p.z)
+		counts.dy_max = maxf(counts.dy_max, absf(dy))
+		var ng := _g(n_sg)
+		var me := pos.size()
+		var xf := Transform3D(basis, p - cen_c)
+		pos.append(p); rads.append(rad)
+		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
+			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, rad, dy, ng.x, ng.z]))     # custom: r, morph dy, seat normal x z (y > 0: the ground faces up)
+		var skip0 := _end(0, rad) < T0_MIN_M
+		for t in 3:
+			var e0 := _end(t - 1, rad) if not (t == 1 and skip0) else 0.0
+			var e1 := _end(t, rad)
+			if t == 0 and skip0: continue
+			if e1 <= e0: continue
+			var mname := name if t < 2 else "%s_t%d_v0" % [kind, tilt]     # the far tier keeps one variant (a few px: fewer draw calls)
+			var ck := "%d|%s" % [t, mname]
+			if not groups.has(ck): groups[ck] = {"t": t, "name": mname, "ids": PackedInt32Array()}
+			groups[ck].ids.append(me)
+			counts.tiers[t] += 1
+		# collision from the colony's own form
+		if rad < RIGID_R or kind in NO_HULL: continue
+		if kind in SOFT:
+			var cc := p + _g(n_sg) * float(ent.H) * s * 0.5
+			var sk := Vector2i(floori(p.x / FILL_M), floori(p.z / FILL_M))
+			if not soft_by.has(sk): soft_by[sk] = PackedFloat32Array()
+			soft_by[sk].append_array([cc.x, cc.y, cc.z, maxf(rad * DRAW * 0.8, 0.05), 0.0]); counts.soft += 1
+		else:
+			if not shape_of.has(name):
+				_mesh(name, 2)
+				var cv := ConvexPolygonShape3D.new(); cv.points = hulls[name]; shape_of[name] = shapes.size(); shapes.append(cv)
+			var hk := Vector2i(floori(p.x / FILL_M), floori(p.z / FILL_M))
+			if not hard_by.has(hk): hard_by[hk] = PackedFloat32Array()
+			hard_by[hk].append_array([basis.x.x, basis.x.y, basis.x.z, basis.y.x, basis.y.y, basis.y.z, basis.z.x, basis.z.y, basis.z.z, p.x, p.y, p.z, float(shape_of[name])])
+			counts.rigid += 1
+	var hard_xf := PackedFloat32Array(); var soft_xf := PackedFloat32Array(); var fill_chunks := PackedFloat32Array()
+	var keys := {}
+	for k2 in hard_by: keys[k2] = true
+	for k2 in soft_by: keys[k2] = true
+	for k2 in keys:     # chunk centre x z, then where its hard and soft rows end
+		hard_xf.append_array(hard_by.get(k2, PackedFloat32Array())); soft_xf.append_array(soft_by.get(k2, PackedFloat32Array()))
+		fill_chunks.append_array([(k2.x + 0.5) * FILL_M, (k2.y + 0.5) * FILL_M, hard_xf.size() / 13, soft_xf.size() / 5])
+	var nmmi := 0
+	for ck in groups:
+		var gr: Dictionary = groups[ck]
+		var t: int = gr.t
+		var mesh := _mesh(gr.name, t)
+		var src := PackedFloat32Array()
+		for q in (gr.ids as PackedInt32Array): src.append_array(rows[q])
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh
+		mm.instance_count = 0      # ReefCell sizes it and fills only the instances in range (its worker picks them)
+		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.position = cen_c
+		mmi.name = "T%d_%s" % [t, gr.name]
+		mmi.material_override = load(String(args.lib).path_join("reef_t%d.tres" % t))
+		mmi.set_meta("tier", t); mmi.set_meta("ids", gr.ids); mmi.set_meta("src", src)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if t == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(mmi); nmmi += 1
+		tris[t] += mesh.get_faces().size() / 3 * gr.ids.size()
+	root.set("seat", pos); root.set("radius", rads)
+	root.set("shapes", shapes); root.set("hard_xf", hard_xf); root.set("soft_xf", soft_xf); root.set("fill_chunks", fill_chunks)
+	for nd in root.find_children("*", "", true, false): nd.owner = root
+	var ps := PackedScene.new(); ps.pack(root)
+	var path := String(args.out).path_join("%s.scn" % key.replace(",", "_"))     # binary: the instance buffers in text were 8 MB a cell
+	var err := ResourceSaver.save(ps, path)
+	root.free()
+	counts.mmi = nmmi; counts.tris_if_all_shown = tris; counts.file = path; counts.err = err
+	counts.bytes = FileAccess.get_file_as_bytes(path).size()
+	print("REEF_CELL ", key, " ", JSON.stringify(counts))
+	return counts
+
+static func _g(v: Vector3) -> Vector3: return Vector3(v.x, v.z, -v.y)

@@ -16,6 +16,7 @@
 | blockout/, tests/test_blockout.gd, tests/run_blockout.sh, tools/blockout_shots.gd, run_blockout.command; tests/harness/test_worlds.gd is now its shim | Blockout kit (Build the blockout test kit) |
 | core/m33_interact/, core/m01_input/haptics.gd, adapters/godot/ui/, tests/test_player_ui.gd, tests/run_player_ui.sh, tools/player_ui_shots.gd | Player UI (Port player UI and gamepad controls) |
 | core/m34_bubbles/, adapters/godot/bubbles.gd, look/bubble.gdshader, tests/test_bubbles.gd, tests/run_bubbles.sh, tools/bubble_shots.gd | Bubbles (Port Thalassa's bubbles) |
+| world_dress/reef_cell.gd, tools/reef/ (reef_skin.gd, grow_cells.js, presets.json, bake_kinds.js, build_cells.gd, reef_shots.gd), tests/test_reef_cell.gd; the reef_tier path in look/seabed_surface.gdshader; TerrainCells.add_morph_material | Reef life (Grow reef life across the atoll) |
 | README.md, CHANGELOG.md entries | shared: each owner edits only its own section / appends its own entries |
 
 Rules: re-read a shared file just before editing it (this is a network folder; last write wins). A change that touches the
