@@ -1,9 +1,10 @@
-"""J71 swim: the girl's swim measured on the stick dump (tools/mocap/swim.py) against the ART DIRECTION: Abzu's diver.
-Lever 4 gated this file on published studies of national sprinters' underwater kick; an independent critique of that
-swim's film scored it 4/10 against the target (a plank that see-saws, a knee that snaps, a metronome with no glide, a
-sleepwalker's hover, welded hands, no lead in a turn). The project's rule is that art direction trumps realism, so the
-gates are the critique's targets now; the people's bands that contradict them are INFO lines (each one's reason in
-plans/girl_body/motion_hybrid/lever4b/swim_abzu.md; the studies' sources in lever4/swim.md).
+"""J71 swim: the girl's swim measured on the stick dump (tools/mocap/swim.py) against the ART DIRECTION: Abzu's diver
+(continuous flowing kick, a wave travelling head to toe and growing, no freeze, a relaxed sculling hover, banked
+turns). History: lever 4 gated this file on studies of national sprinters (film 4/10); lever 4b / 4c on the first two
+critiques' targets, burst-and-glide among them; round 3 passed all of those while its film was kick-freeze-kick with a
+see-saw trunk (5.5/10). Lever 4d (swim round 4) re-bases the gates on what the picture shows: see GATED_WAVE,
+GATED_TREAD, GATED_BOOST, GATED_TURN_WAVE below and plans/girl_body/motion_hybrid/lever4d/swim_r4.md. The people's
+bands are INFO lines (sources in lever4/swim.md).
 python3 tests/check_swim_calib.py <dump_dir> [tick]
 Dumps: test_body_stress.gd with BS_STICK_DUMP=<dump_dir>, case B101 (hover 0-6 s, cruise 6-17, boost 17-27, turn from
 28); B70 too for the stop's glide line (17-19.5 s, INFO). Lengths in body heights (H = 1.38 m)."""
@@ -13,68 +14,99 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "..", "tools", "mocap"))
 import swim
 
 HEIGHT = 1.38
-WINDOWS = {"cruise": (9.0, 17.0), "boost": (18.0, 27.0)}     # B101 (the boost's window starts once its first burst is done)
+WINDOWS = {"cruise": (9.0, 17.0), "boost": (18.5, 27.0)}     # B101 (the boost's window starts once the beat has risen)
 HOVER = (1.5, 6.0)
 TRANS = (5.0, 11.0, 1.0)      # the window, and the push's start in it (s)
 TURN = (30.0, 40.0)
 INF = float("inf")
-# metric -> (min, max, what the art direction asks), for both travelling windows ("*") or one
+# metric -> (min, max, what the art direction asks), for both travelling windows ("*") or one.
+# RE-BASED for swim round 4 (lever 4d) on the third critique (plans/girl_body/motion_hybrid/lever4c/critique_r3.md):
+# round 3 passed every gate here while its film showed kick-freeze-kick (30 % and 53 % of frames still) and a see-saw
+# (head to toe 0.13 of a cycle). Gone: the burst-and-glide gates (kicks per burst, glide >= 1 s, legs on the line 35 %
+# of each cycle, burst gain / glide loss), which ASKED for the holds; moving_min (it passed on millimetres of drift);
+# the hover's "feet together, drifts under 8 cm, knees under 20 deg" (it asked for the mannequin). The kick is one
+# continuous wave now, and the checks are the critique's.
 GATED = {
     "*": {
-        "torso_pitch_pp": (0.0, 5.0, "the rib cage (chest to neck) pitches at most 5 deg a kick: the upper body nearly still"),
+        "torso_pitch_pp": (0.0, 9.0, "the rib cage (chest to neck) pitches at most 9 deg a kick: the wave is small at the chest"),
         "head_heave_h": (0.0, 0.020, "the head heaves at most 0.02 heights a kick"),
-        "bend_pp": (15.0, 60.0, "the pelvis' line against the rib cage's bends 15 deg or more: the wave starts at the pelvis, no plank"),
+        "bend_pp": (8.0, 60.0, "the pelvis' line against the rib cage's swings 8 deg or more: the trunk bends, no plank"),
         "knee_peak": (0.0, 35.0, "the knee peaks under 35 deg: a diver's near-straight leg, no knee snap"),
         "lag_step_min_s": (0.010, 1.0, "the wave travels down the body: pelvis, then knee, then ankle, each later"),
         "hip_rom": (20.0, 60.0, "hip-led: the thigh swings 20 deg or more against the trunk"),
-        "hip_over_knee": (1.5, INF, "hip-led: the hip's range 1.5 x the knee's or more"),
+        "hip_over_knee": (1.2, INF, "hip-led: the hip's range 1.2 x the knee's or more"),
         "under_chest": (0.0, 0.05, "arms held back: no hand under the chest"),
         "wrist_along": (-0.20, 0.10, "arms held back: the wrists by the hips"),
         "wrist_pp": (0.015, 0.20, "the hands are not welded to the hips: they swing 1.5 cm or more a kick"),
     },
     "cruise": {
-        "kick_hz": (0.45, 0.80, "the cruise kicks at most 0.8 times a second"),
-        "stream_share_min": (0.35, 1.0, "in every cycle the legs lie within 5 deg of the body's line 35 % of the time or more"),
+        "kick_hz": (0.55, 1.00, "the cruise's beat: a slow, flowing kick"),
         "wrist_lag_cycle": (0.10, 0.20, "the wrists' swing trails the pelvis' by 0.1-0.2 of a cycle"),
         "cycle_cv": (0.02, 0.35, "no metronome: the cycles differ (2 % or more)"),
     },
-    "boost": {
-        "kicks_min": (1, 3, "a boost is one to three kicks ..."),
-        "kicks_max": (1, 3, "a boost is one to three kicks ..."),
-        "glide_s_min": (1.0, 6.0, "... then at least 1 s of glide, the legs on the line"),
-        "burst_gain": (0.20, 3.0, "the speed rises on the burst (the motor carries the kick): m/s"),
-        "glide_loss": (0.10, 2.5, "and coasts down through the glide: m/s"),
-        "speed_peak_after_kick_s": (-0.40, 0.45, "the speed peaks with the burst's last down-kick"),
+    "boost": {},
+}
+# ---- the critique's checks (lever 4d; tools/mocap/swim.py wave4 / still / tread)
+GATED_WAVE = {
+    "*": {
+        "still_share": (0.0, 0.10, "no kick-freeze: under 10 % of frames with every leg joint under 15 % of its peak speed against the pelvis"),
+        "still_longest_s": (0.0, 0.20, "and in any 0.2 s at least one leg joint above that"),
+        "head_toe_lag_cycle": (0.35, 0.90, "a travelling wave, not a see-saw: the heave's lag from head to toe is 0.35 of a cycle or more"),
+        "lag_step_min_cycle": (0.0, 1.0, "and every landmark down the body is later than the one above"),
+        "chest_pelvis_lag_cycle": (0.03, 0.45, "the pelvis' heave trails the chest's (the bend is inside the trunk)"),
+        "trunk_bend_pp": (8.0, 60.0, "chest pitch minus pelvis pitch swings 8 deg or more a kick"),
+        "grow_min": (1.05, INF, "the heave grows down the body: head < chest < pelvis < knee < toe"),
+        "thigh_line_mean": (-5.0, 5.0, "no pike: the thigh's mean line within 5 deg of the shoulder-hip line"),
+        "toe_line_mean": (-0.05, 0.05, "no pike: the toes' mean place within 5 cm of the shoulder-hip line extended"),
+        "surge_share": (0.03, 0.35, "thrust comes from the wave: her speed surges 3 % or more with each kick"),
+        "elbow_dorsal": (-1.0, 0.055, "no elbow wing: the elbow at most 5.5 cm to her back of the shoulder joint (the back's plane)"),
+        "elbow_flex_hi": (0.0, 30.0, "the trailing elbow bends 30 deg at most"),
+        "ankle_sep": (0.0, 0.25, "the ankles 0.25 m apart at most (in the body's frame)"),
     },
+}
+GATED_BOOST = {
+    "hz_over_cruise": (1.2, 2.2, "a boost is a faster beat: 1.2 x the cruise's or more"),
+    "ankle_speed_over_cruise": (0.5, 1.5, "not a harder racing kick: the ankle's peak speed at most 1.5 x the cruise's"),
 }
 GATED_TURN = {
     "lead_body": (10.0, 60.0, "in a turn the head's yaw leads the body's heading by 10 deg or more"),
     "lead_travel": (10.0, 70.0, "and leads her travel's heading by 10 deg or more"),
     "curve_m": (0.008, 0.08, "and the body curves toward the turn: the waist 0.8 cm or more outside the neck-pelvis line"),
 }
+GATED_TURN_WAVE = {
+    "still_share": (0.0, 0.10, "no holds in a turn"),
+    "still_longest_s": (0.0, 0.20, "no holds in a turn"),
+    "elbow_dorsal": (-1.0, 0.055, "no elbow wing in a turn: the elbow at most 5.5 cm to her back of the shoulder joint"),
+    "elbow_flex_hi": (0.0, 30.0, "the trailing elbow bends 30 deg at most in a turn"),
+    "elbow_out": (-1.0, 0.10, "the upper arm stays by the flank: the elbow at most 10 cm outside the shoulder joint"),
+    "ankle_sep": (0.0, 0.25, "the legs do not split in the banked kick: the ankles 0.25 m apart at most"),
+}
 GATED_TRANS = {
     "takes_s": (1.2, 3.5, "hover to cruise takes 1.2 s or more (not a rigid tip-over)"),
     "hand_speed_max": (0.0, 1.5, "no hand faster than 1.5 m/s against the trunk on the way"),
 }
-GATED_HOVER = {
-    "sway_min": (0.03, 0.30, "the hover is not static: every hand and foot drifts 3 cm or more against the trunk"),
-    "lean_pp": (2.0, 14.0, "the trunk sways (2-14 deg): gently"),
-    "limb_speed_max": (0.0, 0.35, "gently: no hand or foot faster than 0.35 m/s against the trunk"),
-    "ankle_corr": (0.2, 1.0, "not walking: the two feet move together, not in turn"),
-    "scissor_pp": (0.0, 0.12, "not walking: the feet's scissor under 12 cm"),
+GATED_TREAD = {
+    "wrist_pp_min": (0.15, 0.45, "the hover is alive: each wrist sculls a path of 0.15 m or more ..."),
+    "scull_hz_lo": (0.30, 0.50, "... at 0.3-0.5 Hz"),
+    "scull_hz_hi": (0.30, 0.50, "... at 0.3-0.5 Hz"),
+    "elbow_lo": (30.0, 70.0, "the elbows bent, 30 deg or more ..."),
+    "elbow_hi": (30.0, 70.0, "... and 70 at most (not straight out, not folded)"),
+    "knee_alt_pp": (15.0, 60.0, "the knees work in turn: one bent 15 deg or more past the other, each way"),
+    "knee_corr": (-1.0, -0.3, "in turn, not together"),
+    "lean_off_plumb": (0.0, 10.0, "the trunk within 10 deg of upright"),
+    "lean_pp": (1.0, 10.0, "with a slow sway (1-10 deg)"),
+    "limb_speed_max": (0.0, 0.45, "relaxed: no hand or foot faster than 0.45 m/s against the trunk"),
+    "ankle_sep": (0.0, 0.40, "the legs under her, not parted: the ankles 0.4 m apart at most"),
 }
-# ---- flow, wave and line (lever 4c: the second critique's checks; plans/girl_body/motion_hybrid/lever4c/swim_r3.md)
+# ---- flow and line (lever 4c's checks that still describe the picture)
 GATED_FLOW = {
     "*": {
-        "grow_min": (1.05, INF, "the heave grows down the body: head < chest < pelvis < knee < toe (the least ratio of one to the one above)"),
         "pp_chest_h": (0.015, 0.05, "the wave runs through the trunk: the chest heaves 0.015 heights or more"),
         "toe_over_chest": (6.0, INF, "and grows: the toes' heave 6 x the chest's or more"),
         "pp_head_h": (0.0, 0.020, "the head nearly still: 0.02 heights at most"),
         "lag_grow_min_s": (0.005, 1.0, "the phase lag grows at every joint down the body: head, chest, pelvis, knee, toe, each later"),
-        "moving_min": (4, 99, "no dead hold: in every 0.3 s at least 4 joints move faster than 0.03 m/s against the neck"),
-        "edge_acc": (0.0, 14000.0, "joint angles' velocity has no step where the legs leave or regain the line (deg/s2 at the dump's rate; a step grows with the rate)"),
-        "line_break_glide": (0.0, 4.0, "gliding, ear, shoulders, hips and ankles lie on one line within 4 deg"),
-        "neck_ext": (-10.0, 10.0, "the neck is not craned: the head's line within 10 deg of the trunk's"),
+        "edge_acc": (0.0, 14000.0, "joint angles' velocity has no step as the legs cross the line (deg/s2 at the dump's rate; a step grows with the rate)"),
+        "neck_ext": (15.0, 25.0, "she looks ahead a little: the head's line 15-25 deg above the trunk's (not face-down, not craned)"),
         "trunk_vs_travel": (-2.0, 2.0, "the trunk's mean pitch within 2 deg of her travel"),
         "wrist_off_h": (0.0, 0.08, "the wrists lie by the trunk's axis (side-on): within 0.08 heights"),
         "elbow_lo": (10.0, 25.0, "the trailing arm's elbow stays soft: 10 deg or more ..."),
@@ -86,11 +118,8 @@ GATED_FLOW = {
     },
 }
 GATED_HOVER_DRIFT = {
-    "drift_min": (0.02, 0.08, "the hover's limbs drift: each wrist and ankle 2 cm or more in every 4 s ..."),
-    "drift_max": (0.02, 0.08, "... and 8 cm at most"),
-    "knee_p95": (0.0, 20.0, "a neutral float: the knees under 20 deg"),
-    "pelvis_sway_min": (0.01, 0.04, "the sway shows: the pelvis moves 1-4 cm under the neck in 4 s"),
-    "pelvis_sway_max": (0.01, 0.04, "the sway shows: the pelvis moves 1-4 cm under the neck in 4 s"),
+    "pelvis_sway_min": (0.005, 0.06, "the sway shows: the pelvis moves 0.5-6 cm under the neck in 4 s"),
+    "pelvis_sway_max": (0.005, 0.06, "the sway shows: the pelvis moves 0.5-6 cm under the neck in 4 s"),
 }
 GATED_TURN_CURVE = {
     "spine_yaw": (8.0, 60.0, "in a turn the spine curves toward it: the head end points 8 deg or more inside the pelvis end"),
@@ -128,6 +157,7 @@ def _gate(tag, m, checks):
 
 def main(d, tick):
     ok = True
+    waves = {}
     p = "%s/B101_%s.json" % (d, tick)
     if not os.path.exists(p):
         print("J71 swim: no dump %s" % p)
@@ -140,20 +170,26 @@ def main(d, tick):
             ok = False
             continue
         m["hip_over_knee"] = round(m["hip_rom"] / max(1e-6, m["knee_rom"]), 2)
-        kb = m.get("kicks_per_burst") or [0]
-        m["kicks_min"] = min(kb); m["kicks_max"] = max(kb)
         checks = dict(GATED["*"]); checks.update(GATED.get(w, {}))
         ok &= _gate(w, m, checks)
-        print("INFO J71 %s: %d bursts of %s kicks, cycle %.2f s (%.2f Hz), speed %.2f m/s, on the line %.0f %% of the time, glide %.2f s; shoulder-hip line pitch %.1f deg a kick; lags from the pelvis s: %s; wrists %.2f s behind the pelvis" % (
-            w, m["bursts"], sorted(set(kb)), m["cycle_s"], m["cycle_hz"], m["speed"], 100 * m["stream_share"], m["glide_s_med"], m["trunk_line_pp"], m["lag_s"], m["wrist_lag_s"]))
+        print("INFO J71 %s: kick %.2f Hz, cycle %.2f s, speed %.2f m/s, legs within 5 deg of the line %.0f %% of the time; shoulder-hip line pitch %.1f deg a kick; lags from the pelvis s: %s; wrists %.2f s behind the pelvis" % (
+            w, m["kick_hz"], m["cycle_s"], m["speed"], 100 * m["stream_share"], m["trunk_line_pp"], {k: float(v) for k, v in m["lag_s"].items()}, m["wrist_lag_s"]))
+        wm = swim.wave4(s, dt, HEIGHT)
+        if "error" in wm:
+            print("FAIL J71 %s wave: %s" % (w, wm["error"])); ok = False
+        else:
+            ok &= _gate(w, wm, GATED_WAVE["*"])
+            waves[w] = wm
+            print("INFO J71 %s wave: lag steps (cycles) head>chest>pelvis>knee>ankle>toe %s; heave pp m %s; ankle peak %.2f m/s against the pelvis; elbow out %.3f m" % (
+                w, [float(x) for x in wm["lag_steps_cycle"]], wm["pp_m"], wm["ankle_speed_peak"], wm["elbow_out"]))
         fm = swim.flow(s, dt, HEIGHT)
         if "error" in fm:
             print("FAIL J71 %s flow: %s" % (w, fm["error"])); ok = False
         else:
             checks = dict(GATED_FLOW["*"]); checks.update(GATED_FLOW.get(w, {}))
             ok &= _gate(w, fm, checks)
-            print("INFO J71 %s flow: heave in heights head %.4f chest %.4f pelvis %.4f knee %.4f ankle %.4f toe %.4f; lag steps s %s; joints moving at least %d; edge %.0f deg/s2; line: ear %.1f, ankles %.1f deg off the shoulder-hip line; elbows %.1f..%.1f (mean %.1f); wrists off the axis p95 %.3f heights; quickest reversal %.2f s" % (
-                w, fm["pp_head_h"], fm["pp_chest_h"], fm["pp_pelvis_h"], fm["pp_knee_h"], fm["pp_ankle_h"], fm["pp_toe_h"], [float(x) for x in fm["lag_steps_s"]], fm["moving_min"], fm["edge_acc"],
+            print("INFO J71 %s flow: heave in heights head %.4f chest %.4f pelvis %.4f knee %.4f ankle %.4f toe %.4f; lag steps s %s; line break as the legs cross the line %.1f deg (lever 4c's glide gate: there is no held glide pose now, INFO), joints moving at least %d (lever 4c's gate, INFO); edge %.0f deg/s2; line: ear %.1f, ankles %.1f deg off the shoulder-hip line; elbows %.1f..%.1f (mean %.1f); wrists off the axis p95 %.3f heights; quickest reversal %.2f s" % (
+                w, fm["pp_head_h"], fm["pp_chest_h"], fm["pp_pelvis_h"], fm["pp_knee_h"], fm["pp_ankle_h"], fm["pp_toe_h"], [float(x) for x in fm["lag_steps_s"]], fm["line_break_glide"] or 0.0, fm["moving_min"], fm["edge_acc"],
                 fm["line_neck"] or 0.0, fm["line_hip"] or 0.0, fm["elbow_lo"], fm["elbow_hi"], 0.5 * (fm["elbow_min"] + fm["elbow_max"]), fm["wrist_off_p95_h"], fm["reversal_min_s"]))
         if w == "cruise":     # people's bands, where the old periodic measures still apply
             try:
@@ -165,11 +201,18 @@ def main(d, tick):
                     v = pm.get(k)
                     if v is not None:
                         print("INFO J71 %s people's %s %.3f (%.3g..%.3g; %s) %s" % (w, k, v, lo, hi, src, "in" if lo <= v <= hi else "OUT"))
+    if "cruise" in waves and "boost" in waves:
+        bm = {"hz_over_cruise": round(waves["boost"]["kick_hz"] / waves["cruise"]["kick_hz"], 3),
+              "ankle_speed_over_cruise": round(waves["boost"]["ankle_speed_peak"] / waves["cruise"]["ankle_speed_peak"], 3)}
+        ok &= _gate("boost", bm, GATED_BOOST)
+    else:
+        ok = False
     s, dt = swim.load_rig("%s:%s:%s" % (p, HOVER[0], HOVER[1]))
-    ok &= _gate("hover", swim.hover(s, dt), GATED_HOVER)
+    ok &= _gate("hover", swim.tread(s, dt), GATED_TREAD)
     h = swim.hover(s, dt)
     ok &= _gate("hover", swim.hover_drift(s, dt), GATED_HOVER_DRIFT)
-    print("INFO J71 hover: trunk %.0f deg from level, knees %.0f deg, hands %.2f m ahead of and %.2f m above the chest" % (h["lean"], h["knee_mean"], h["hands_ahead"], h["hands_along"]))
+    print("INFO J71 hover: trunk %.0f deg from level, knees %.0f deg, hands %.2f m ahead of and %.2f m above the chest; lever 4b/4c's hover numbers: feet together corr %.2f, scissor %.3f m, limb speed %.2f m/s" % (
+        h["lean"], h["knee_mean"], h["hands_ahead"], h["hands_along"], h["ankle_corr"], h["scissor_pp"], h["limb_speed_max"]))
     s, dt = swim.load_rig("%s:%s:%s" % (p, TRANS[0], TRANS[1]))
     tr = swim.transition(s, dt, TRANS[2], HEIGHT)
     ok &= _gate("hover-to-cruise", tr, GATED_TRANS)
@@ -184,6 +227,8 @@ def main(d, tick):
     ok &= _gate("turn", tn, GATED_TURN)
     tc = swim.turn_curve(s, dt)
     ok &= _gate("turn", tc, GATED_TURN_CURVE)
+    tw = swim.still(s, dt); tw.update(swim.arms_legs(s, dt))
+    ok &= _gate("turn", tw, GATED_TURN_WAVE)
     print("INFO J71 turn: %.0f deg/s, bank %.1f deg into the turn" % (tn["turn_rate_deg"], tc["bank"]))
     g = "%s/B70_%s.json" % (d, tick)
     if os.path.exists(g):

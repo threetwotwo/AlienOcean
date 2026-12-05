@@ -71,22 +71,22 @@
 ##                         hand rises above the hip joint at the front of the swing but stays under the chest
 ##                   Planted fault --fault slouch: the rig's posture switched off (the carriage before it: elbows 40 deg,
 ##                   hands 13 cm in front of the thighs, head tipped back 22 deg, rod spine, knees 20 deg).
-##  J20 swim wave    (cases with "wave" windows; body_rig "swim wave" / "swim abzu") in each window every joint's offset
+##  J20 swim wave    (cases with "wave" windows; body_rig "swim wave" / "swim wave4") in each window every joint's offset
 ##                   toward her back, measured from the camera the rig hangs her from, is fitted with a sine (least
-##                   squares: amplitude and lag) of the wave's phase: travelling, the motor's kick packet (rig.
-##                   swim_wave_phi, TAU a wave; only while it runs: through the glide nothing moves), else the scull's
-##                   kick phase. "stroke" windows (steady cruise, boost, a turn), gated on the art direction (Abzu's
-##                   diver; lever 4b): the wave starts at the pelvis and travels tail-ward, pelvis -> knee -> ankle -> toe
-##                   (the left leg >= WAVE_LAG_MIN a step, pelvis to toe inside WAVE_LAG_TOTAL; the right leg, opposite
-##                   in a flutter, only may not run ahead); the rib cage stays nearly still (chest inside WAVE_CHEST_MM,
-##                   head within WAVE_HEAD_MM) while the trunk bends >= WAVE_BEND_MIN (pelvis segment against chest
-##                   segment: no plank); the pelvis moves >= WAVE_PELVIS_RATIO x the chest, the toes >= WAVE_TOE_RATIO x
-##                   the pelvis; the thigh swings >= WAVE_HIP_RANGE about the hip while the knee never bends past
-##                   WAVE_KNEE_MAX (hip-led, near-straight legs); no shin points more than WAVE_SHIN_MAX off straight
-##                   behind her travel for 0.1 s; the body lies within WAVE_PITCH_MAX of her travel on average.
-##                   (swim mix) The legs' joints are fitted against each leg's own place on the packet (rig.swim_leg_ph).
+##                   squares: amplitude and lag) of the wave's phase: travelling, the motor's kick oscillator (rig.
+##                   swim_wave_phi, TAU a cycle), else the scull's kick phase. "stroke" windows (steady cruise, boost,
+##                   a turn), gated on the art direction (Abzu's diver; lever 4d): one wave travels tail-ward, chest ->
+##                   waist -> pelvis -> knee -> ankle -> toe (the left leg >= WAVE_LAG_MIN a step from the pelvis on,
+##                   pelvis to toe inside WAVE_LAG_TOTAL; the right leg, behind in a flutter, only may not run ahead);
+##                   the wave is small at the rib cage (chest inside WAVE_CHEST_MM, head within WAVE_HEAD_MM) while the
+##                   trunk bends >= WAVE_BEND_MIN (pelvis segment against chest segment: no plank); the pelvis moves
+##                   >= WAVE_PELVIS_RATIO x the chest, the toes >= WAVE_TOE_RATIO x the pelvis; the thigh swings >=
+##                   WAVE_HIP_RANGE about the hip while the knee never bends past WAVE_KNEE_MAX (hip-led, near-straight
+##                   legs); no shin points more than WAVE_SHIN_MAX off straight behind her travel for 0.1 s; the body
+##                   lies within WAVE_PITCH_MAX of her travel on average.
+##                   (swim mix) The legs' joints are fitted against each leg's own place on the wave (rig.swim_leg_ph).
 ##                   "calm" windows (hover, glide): the pelvis waves at most WAVE_CALM_RATIO x the cruise. Reported per
-##                   window: kick packets a second, amplitudes, lags, hip / knee ranges. Planted fault --fault plank: the
+##                   window: kicks a second, amplitudes, lags, hip / knee ranges. Planted fault --fault plank: the
 ##                   torso wave switched off (rig.swim_wave_gain 0).
 ##  J60-J64 swim mix (wave windows; body_rig "swim mix") per leg the ankle's plantar angle (0 foot square to the shin,
 ##                   90 in line with it), the knee's bend and the toe bone's bend against the foot (+ up toward the instep).
@@ -101,15 +101,16 @@
 ##             J64 idle   "calm" windows: each ankle >= ANK_IDLE and each toe >= TOE_IDLE deg (ankle circles, toe curls)
 ##                   Swimming, both toe tips and foot tips pass J11 too. The hanging-shin rule stays in J20.
 ##                   Planted fault --fault stiffoot: ankles and toes frozen (rig.swim_foot_gain 0), caught by J62 J63 J64.
-##  J71 swim         (motion hybrid lever 4b; outside this file: tests/check_swim_calib.py on the BS_STICK_DUMP of B101,
-##                   and B70 for the stop's glide line) the swim measured on the drawn skeleton against the art
-##                   direction, Abzu's diver (tools/mocap/swim.py abzu / hover / transition / turn_lead): rib cage
-##                   pitch, head heave and trunk bend a kick; cruise kick rate, knee peak, hip against knee, the
-##                   share of each cycle on the line, the wave's lag pelvis -> knee -> ankle; a boost's kicks a burst,
-##                   its glide and the speed it gains and loses; wrists trailing the pelvis; the head's lead and the
-##                   body's curve in a turn; hover to cruise time and hand speed; the hover's sway. People's bands
-##                   (lever 4's gates) are INFO lines. Planted fault --fault swimcalib (rig.sc_gain 0: no recoil, no
-##                   tip, arms not held).
+##  J71 swim         (motion hybrid lever 4b, re-based lever 4d; outside this file: tests/check_swim_calib.py on the
+##                   BS_STICK_DUMP of B101, and B70 for the stop's glide line) the swim measured on the drawn skeleton
+##                   against the art direction, Abzu's diver (tools/mocap/swim.py abzu / wave4 / still / tread /
+##                   transition / turn_lead): no kick-freeze (the share of frames with every leg joint still, the
+##                   longest such run), the wave's lag head to toe, the trunk's bend, the heave growing to the toes,
+##                   no pike, the speed's surge with each kick; a boost as a faster beat, not a harder kick; wrists
+##                   trailing the pelvis, no elbow wing; the head lifted a little; the head's lead, the body's curve
+##                   and closed legs in a turn; hover to cruise time and hand speed; the hover as a tread (the hands'
+##                   scull, bent elbows, knees in turn, upright). People's bands (lever 4's gates) are INFO lines.
+##                   Planted fault --fault swimcalib (rig.sc_gain 0: arms not held back).
 ##  J40-J44 head     (every case with the skeleton; head upgrade block at the end of this file) eyes, gaze lead,
 ##                   blinks and lids, jaw, neck segments. Planted fault --fault eyelimit: the eyes lose their limits.
 ##  Rest and ride (cases B48-B55, lettered, opts "act"; core/m02_motor/body_act.gd, core/m04_body/pose_rest.gd, pose_ride.gd):
@@ -208,7 +209,7 @@ const POS_RUN_HAND_CHEST := 0.0     # J35: (motion hybrid lever 3) people's runn
 #  plans/girl_body/motion_hybrid/lever4b/swim_abzu.md)
 const WAVE_LAG_MIN := 0.05        # rad of a wave: each joint down the chain from the PELVIS lags the one before by at least this (the rib cage is still: its lag is noise)
 const WAVE_LAG_TOTAL := Vector2(0.6, 4.5)   # rad of a wave, pelvis to toe (was chest to toe 1.5..6.0)
-const WAVE_CHEST_MM := Vector2(0.0, 12.0)   # the rib cage stays nearly still (was 2..25: a plank is told by the trunk's bend now)
+const WAVE_CHEST_MM := Vector2(2.0, 20.0)   # the wave runs through the rib cage, small (swim wave4; lever 4b/4c: 0..12, a still rib cage over a rocking pelvis)
 const WAVE_PELVIS_RATIO := 2.0
 const WAVE_TOE_RATIO := 2.5
 const WAVE_HEAD_MM := 14.0       # the head heaves at most 0.02 body heights peak to peak (was 40, people's sprint heave)
@@ -217,14 +218,14 @@ const WAVE_KNEE_MAX := 35.0       # deg (was 72, a sprinter's knee: freedivers k
 const WAVE_SHIN_MAX := 60.0       # deg off straight behind her travel
 const WAVE_PITCH_MAX := 14.0      # deg: mean body pitch over her travel direction
 const WAVE_CALM_RATIO := 0.5
-const WAVE_BEND_MIN := 15.0       # deg: the pelvis segment against the chest segment, over a stroke window (was 12: the wave starts at the pelvis)
+const WAVE_BEND_MIN := 10.0       # deg: the pelvis segment against the chest segment, over a stroke window (swim wave4: a true travelling wave about 2 m long bends the trunk 12-14 deg; lever 4c's 15 was a pelvis rocking under a still chest)
 # swim mix (J60..J64, see the header)
 const MIX_STD := 0.08             # J60: the flutter share's std dev over a "mix" window
 const MIX_RANGE := 0.25           # J60: and its range
 const MIX_RATE := 0.6             # J60: its rate, 1/s, at most
 const MIX_ACC := 3.0              # J60: its rate's change, 1/s^2, at most (no step in the rate)
-const MIX_SCISSOR := 0.20         # J61: m, the widest kick's scissor (left - right ankle toward her back, peak to peak)
-const MIX_SCISSOR_RATIO := 0.45   # J61: the narrowest kick's scissor at most this share of the widest
+const MIX_SCISSOR := 0.15         # J61: m, the widest kick's scissor (left - right ankle toward her back, peak to peak; swim wave4: was 0.20, the critique asks the feet closer)
+const MIX_SCISSOR_RATIO := 0.60   # J61: the narrowest kick's scissor at most this share of the widest
 const ANK_RANGE := 24.0           # J62: deg of ankle (plantar / dorsiflexion) over a stroke window, each leg (swim abzu: was 28 at twice the beat; the fin's whip goes with the shin's speed)
 const ANK_LAG := Vector2(0.3, 2.8)   # J62: rad of kick phase the ankle's pointing lags the knee's bend
 const TOE_RANGE := 15.0           # J63: deg of toe bend over a stroke window
@@ -275,6 +276,9 @@ var film_close := false     # --close: a near side-on camera that frames the bod
 var cam_side := Vector3.ZERO
 var film_front := false     # --front: the close camera, three-quarter front (posture: shoulders, chest, hands, stance width)
 var film_legs_tgt := Vector3.ZERO
+const FILM_TRACK_S := 0.5       # s: the close camera's target is the pelvis' path low-passed over this long
+var film_track := Vector3.ZERO  # the close camera's low-passed target and its velocity
+var film_track_v := Vector3.ZERO
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
 var mq
@@ -1223,7 +1227,18 @@ func _film_frame(pose: Dictionary) -> void:
 			if cam_side == Vector3.ZERO or frame_i == 0: cam_side = br
 			if cam_side.dot(br) < 0.0 and not act_rest: br = -br     # (keep the same side when she reverses)
 			cam_side = cam_side.slerp(br, 0.06).normalized()
-		tgt = pel + Vector3(0, 0.08, 0)
+		# (swim wave4; critique r3: "the camera is bolted to the pelvis") the camera followed the pelvis itself, so the
+		# pelvis' heave and her speed's surge never showed (the pool's floor bobbed instead) and the heave read as a
+		# head nod. It now follows the pelvis' path low-passed over FILM_TRACK_S: a critically damped tracker that
+		# carries the path's velocity (no trail at a steady speed; at the kick's rate 86 % of the pelvis' own motion
+		# stays on screen; a start or a turn trails by acceleration x FILM_TRACK_S^2).
+		var fdt := 1.0 / 30.0
+		if frame_i == 0: film_track = pel; film_track_v = Vector3.ZERO
+		var ferr: Vector3 = pel - film_track
+		if ferr.length() > 3.0: film_track = pel; film_track_v = Vector3.ZERO; ferr = Vector3.ZERO     # (a teleport between cases' parts)
+		film_track_v += ferr * (fdt / (FILM_TRACK_S * FILM_TRACK_S))
+		film_track += (film_track_v + ferr * (2.0 / FILM_TRACK_S)) * fdt
+		tgt = film_track + Vector3(0, 0.08, 0)
 		var cp := tgt + cam_side * 2.6 + Vector3(0, 0.10, 0)
 		if film_front: cp = tgt + (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44) * 2.6 + Vector3(0, 0.10, 0)     # (posture) three-quarter front
 		if film_legs:     # (swim mix) knees to toes fill the frame: centred between the knees and the feet, 1.25 m out, a little above
@@ -1235,7 +1250,7 @@ func _film_frame(pose: Dictionary) -> void:
 			tgt = eye_p + film_legs_tgt
 			cp = tgt + cam_side * 1.3 + Vector3(0, 0.15, 0)
 		cam.fov = 38.0
-		cam.global_position = cam.global_position.lerp(cp, 0.35) if (frame_i > 0 and not film_legs) else cp     # (swim mix: the legs camera is placed from its smoothed target)
+		cam.global_position = cp     # (swim wave4: placed from the low-passed target; the old per-frame ease toward it trailed her travel and is not needed)
 		cam.look_at(tgt)
 		var fails0: String = "  ".join(rec.fail.map(func(f): return f.substr(0, f.find(" at t="))))
 		label.text = "%s\nt = %.1f s   %s   %s" % [cur.name, t, pose.mode, "all checks holding" if fails0 == "" else "FAILING: " + fails0]
@@ -1436,7 +1451,7 @@ func _check_wave(p: Dictionary, dt: float) -> void:
 		if not rec.wave.has(w.name):
 			rec.wave[w.name] = {"kind": w.kind, "phi": [], "y": {}, "hip": Vector2(INF, -INF), "knee": Vector2(INF, -INF), "pelv": Vector2(INF, -INF),
 				"shin": 0.0, "shin_run": 0, "shin_worst": 0, "pitch": 0.0, "spd": 0.0, "n": 0, "phi0": rig.kick_phase, "t0": t, "phi1": rig.kick_phase, "t1": t,
-				"kc0": body.motor.swimmer.kick_count, "kc1": body.motor.swimmer.kick_count}
+				"kc0": body.motor.swimmer.kick_ph, "kc1": body.motor.swimmer.kick_ph}
 		var st: Dictionary = rec.wave[w.name]
 		var sw = body.motor.swimmer
 		var back: Vector3 = p.bodyBack
@@ -1492,7 +1507,7 @@ func _check_wave(p: Dictionary, dt: float) -> void:
 				row.append(snappedf((q - neck).dot(fw), 0.0001)); row.append(snappedf(q.y - neck.y, 0.0001))
 			if not rec.has("dump"): rec.dump = []
 			rec.dump.append(row)
-		st.phi1 = rig.kick_phase; st.t1 = t; st.kc1 = body.motor.swimmer.kick_count
+		st.phi1 = rig.kick_phase; st.t1 = t; st.kc1 = body.motor.swimmer.kick_ph
 		var vp := asin(clampf(sw.vel.y / maxf(0.05, sw.vel.length()), -1.0, 1.0))
 		st.pitch += rad_to_deg(rig.body_pitch - vp); st.spd += sw.vel.length(); st.n += 1
 
@@ -1551,7 +1566,7 @@ func _mix_sample(st: Dictionary, p: Dictionary, dt: float) -> void:
 	# scissor (J61): left - right ankle toward her back, peak to peak over each kick
 	var sep: float = (p.legL.ik.eff - p.legR.ik.eff).dot(back)
 	var kick := floorf(rig.kick_phase / TAU)
-	if rig.swim_dol > 0.5: kick = float(body.motor.swimmer.kick_count)     # (swim abzu) travelling, a kick is one of the motor's packets
+	if rig.swim_dol > 0.5: kick = float(floori(body.motor.swimmer.kick_ph))     # (swim abzu) travelling, a kick is one of the motor's packets
 	if kick != mx.kick:
 		if mx.get("nk", 0) >= 2: mx.scis.append(mx.sep.y - mx.sep.x)     # whole kicks only (the window starts mid-kick)
 		mx.nk = mx.get("nk", 0) + 1
@@ -1623,7 +1638,7 @@ func _wave_end() -> String:
 			elif k.ends_with("R") and st.has("phiR"): ph_k = st.phiR
 			fit[k] = _wave_fit(_live(ph_k, st.live), _live(st.y[k], st.live))
 		var hz: float = (st.phi1 - st.phi0) / maxf(1e-6, st.t1 - st.t0) / TAU
-		if st.kc1 > st.kc0: hz = float(st.kc1 - st.kc0) / maxf(1e-6, st.t1 - st.t0)     # (swim abzu) travelling: the motor's kick packets a second
+		if rig.swim_dol > 0.5 and st.kind != "calm": hz = float(st.kc1 - st.kc0) / maxf(1e-6, st.t1 - st.t0)     # (swim wave4) travelling: the motor's kick oscillator
 		var n: float = maxf(1.0, st.n)
 		var a_ch: float = fit.chest.x * 1000.0; var a_pe: float = fit.pelvis.x * 1000.0
 		var a_toe: float = maxf(fit.toeL.x, fit.toeR.x) * 1000.0

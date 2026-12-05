@@ -30,12 +30,12 @@ var config := {
 	"step_lag": 0.04, "walk_off_drop": 0.36, "eye_height": 1.24, "crouch_eye_drop": 0.30, "jump_gravity": 9.81, "jump_speed": 3.15,
 	"wade_enter_depth": 1.04, "wade_exit_depth": 1.14,
 	"thalassa_exact": false,   # true: the JS exactly (golden test); false: the FIX lines below run
-	# kick and glide (M02 kick clock, off when exact; see "kick clock" below)
+	# the kick (M02 kick oscillator, off when exact; see "kick oscillator" below)
 	"kick_drive": true,
-	"glide_c": 34.0,           # m: the glide factor (dv/dt = -v^2 / C): a diver's is ~4 m; hers is the game's, a long glide
-	"kick_wave_s": Vector2(1.02, 0.84), "kick_hold_s": 0.50,     # cruise: one wave (slow paddle .. full stick), then the chest rests while the wave runs out down the legs
-	"boost_wave_s": 0.56, "boost_hold_s": 1.30, "boost_kicks": 2,   # boost: a burst of dolphin kicks, then a long glide
-	"kick_over": Vector2(1.09, 1.17),   # the kick's top speed over the mean it holds (cruise, boost)
+	"glide_c": 9.0,            # m: the glide factor while she kicks (dv/dt = -v^2 / C): a diver's is ~4 m. It sets how far her speed falls between down-kicks (the surge)
+	"kick_hz": Vector2(0.62, 0.80), "kick_hz_idle": 0.45,     # Hz: the cruise's beat (slow paddle .. full stick); what the beat runs down to when she stops kicking
+	"boost_hz": 1.12, "boost_amp": 1.0,     # a boost: a faster beat, the wave no bigger
+	"kick_over": Vector2(1.0, 1.0),   # the speed the wave carries her to over the mean she is asked for (cruise, boost)
 }
 
 var pos := Vector3(0, -6.5, 16.5)
@@ -96,123 +96,75 @@ var shore_bob_phase := 0.0
 var last_bump := 0.0
 var breach_armed := true    # a breach launch needs a dive below BREACH_ARM_DEPTH since the last one (see _update_swim)
 const BREACH_ARM_DEPTH := 0.9
-# ---- kick clock (M02 kick and glide, BEGIN). Off when thalassa_exact. Every line elsewhere is marked "(kick clock)".
-## Thalassa's speed is a smooth servo and its legs' beat (the body rig's) knew nothing of it; the view bobbed on a third
-## clock (swim_phase). Art direction (Abzu's diver): she moves by kicks and glides. The motor now owns the kick:
-##  - a cycle = a packet of kick_n waves (kick_tau s each), then a hold with the legs on the line. Planned when it
-##    starts (cruise: one wave; boost: a burst of dolphin kicks and a long glide; each a little different: no metronome).
-##  - thrust comes with the legs' sweep (kick_thrust: the down-kick full, the up-kick a third), drag is water's
-##    (speed squared, config.glide_c), so the speed rises on the kick and coasts through the glide. Far under her top
-##    speed (leaving a hover, after a bump) the old servo still pulls: the controls answer as they did.
-##  - the body rig draws the wave from kick_t / kick_tau / kick_n / kick_amp (body_rig "swim abzu"); the view's bob
-##    rides the same wave (get_kick_bob).
-## (kick flow, lever 4c) A new packet used to wait until the last one had left her feet. A wave travels: a packet may
-## now start at the chest while the last is still running down the legs (a boost pressed or let go, a start). The
-## clock keeps the packet before (kick_p*), and whoever draws from it takes the two packets' sum (kick_sum), each on
-## its own time. The cycle's times are unchanged (the cruise's chest still rests kick_hold_s; the body rig fills that
-## rest with the water's swell). Lines marked "(kick flow)".
-const KICK_LAG_MAX := 0.42      # waves: the last of the body's wave trails the first by this (the rig's shin); the packet before is kept until it has passed
-const KICK_THRUST_LAG := 0.20   # waves: the legs' sweep trails the pelvis' (the rig's thigh and shin)
-var kick_t := 1000.0            # s since this cycle began (past kick_T: resting, legs on the line)
-var kick_T := 1.4               # s: this cycle, packet and hold
-var kick_tau := 0.86            # s: one wave of this packet
-var kick_n := 1                 # waves in this packet
-var kick_amp := 1.0             # this packet's size (the rig's wave)
-var kick_boost := false         # this packet is a boost's
-var kick_count := 0             # packets begun
+# ---- kick oscillator (M02, swim round 4; BEGIN). Off when thalassa_exact. Lines elsewhere are marked "(kick oscillator)".
+## ROOT (swim rounds 2 and 3 both failed on stop-go holds and a see-saw trunk): the motor emitted discrete kick
+## PACKETS (n waves, then a hold) and the body rig replayed a pose curve on each packet. Between packets nothing had
+## any state to move on, so the body froze (round 3 hid it under a drawn "swell"), and a packet's short per-joint lags
+## rocked the trunk about the pelvis instead of carrying a wave. A swimmer's kick is not a train of events: it is an
+## oscillator (a central pattern generator) that never stops while she swims, whose rate and size follow what she
+## asks of it. So the motor owns one continuous phase:
+##  - kick_ph (cycles) advances at kick_hz; kick_amp is the wave's size. Both follow the thrust demand through
+##    critically damped springs (never a step: a boost is a faster beat, hardly a bigger one; letting go, the size
+##    eases out over about a second while the phase keeps running, so the legs run down, they do not stop).
+##  - the body rig draws ONE travelling wave from it, each part of the body 'lag' cycles behind the head (body_rig
+##    "swim wave4"); the feet are KICK_FOOT_LAG behind.
+##  - thrust comes FROM the wave: the feet's sweep (the down-kick full, the up-kick a third), by the square of the
+##    wave's size and rate; drag is the water's (speed squared, config.glide_c). Her speed surges on each down-kick
+##    and eases between: nothing else drives it once she is under way. Far under her top speed (leaving a hover, after
+##    a bump) the old servo still pulls, so the controls answer as they did (STAND-IN, see _update_swim).
+##  - the view's bob rides the same wave (get_kick_bob).
+const KICK_FOOT_LAG := 0.57     # cycles: the feet's sweep trails the head's (the rig's wavelength is set from this: the ankle lies this far down the wave)
+const KICK_SHAPE_MEAN := 0.3375 # the mean over a cycle of c^2 (0.675 - 0.325 c), c = cos: the thrust's shape, so its mean is 1
+var kick_ph := 0.0              # cycles: the oscillator's phase at her head (never wrapped: only its sine is used)
+var kick_hz := 0.45             # Hz now
+var kick_amp := 0.0             # the wave's size now (1 = a full cruise kick)
 var kick_live := false          # she is kicking her way forward this tick
-var kick_bonus := 0.0           # m/s over the top speed this packet may reach (the press' burst)
-var kick_pt := 1000.0           # (kick flow) the packet before this one: s since it began, its wave, waves, size, boost
-var kick_ptau := 0.86
-var kick_pn := 1
-var kick_pamp := 0.0
-var kick_pboost := false
-var _kick_press := false
+var kick_bonus := 0.0           # m/s over the top speed the wave may carry her to (a boost press' burst; eases out)
+var _kick_amp_v := 0.0
+var _kick_hz_v := 0.0
 
-## 0..1 at the packet's ends (a quintic ease over 0.3 of a wave: no step in the legs' speed or its rate)
-static func kick_env(w: float, n: float) -> float:
-	if w <= 0.0 or w >= n: return 0.0
-	var a := clampf(w / 0.3, 0.0, 1.0); var b := clampf((n - w) / 0.3, 0.0, 1.0)
-	return a * a * a * (a * (a * 6.0 - 15.0) + 10.0) * b * b * b * (b * (b * 6.0 - 15.0) + 10.0)
+## a critically damped step of (x, v) toward g, half-life hl (exact for a goal that stands): returns [x, v]
+static func _crit(x: float, v: float, g: float, hl: float, dt: float) -> Vector2:
+	var y := 2.0 * LN2 / maxf(1e-4, hl)
+	var j0 := x - g
+	var j1 := v + j0 * y
+	var e := exp(-y * dt)
+	return Vector2(e * (j0 + j1 * dt) + g, e * (v - j1 * y * dt))
 
-## the packet's wave, -1..1, at w waves into it: up (toward her back) first, then the down-kick, back to the line
-static func kick_wave_at(w: float, n: float) -> float:
-	return kick_env(w, n) * sin(TAU * w)
+## the wave a part of the body 'lag' cycles down it is on now, -1..1 times its size (+ toward her back), 'back_s'
+## seconds ago (the rig's sub-steps), a leg 'split' rad behind
+func kick_wave(lag: float = 0.0, back_s: float = 0.0, split: float = 0.0) -> float:
+	return kick_amp * sin(TAU * (kick_ph - kick_hz * back_s - lag) - split)
 
-## the wave a part of the body 'lag' waves down the body is on now ('back_s' seconds ago: the rig's sub-steps)
-func kick_wave(lag: float = 0.0, back_s: float = 0.0) -> float:
-	return kick_wave_at((kick_t - back_s) / kick_tau - lag, float(kick_n))
+## how hard the feet push now, mean 1 over a cycle at full size (the down-kick's sweep ~3, the up-kick's ~1, nothing
+## as they turn), by the square of the wave's size and rate over what is asked ('amp_ref', 'hz_ref')
+func kick_thrust(amp_ref: float, hz_ref: float) -> float:
+	var c := cos(TAU * (kick_ph - KICK_FOOT_LAG))
+	var q := clampf(kick_amp * kick_hz / maxf(1e-3, amp_ref * hz_ref), 0.0, 1.3)
+	return c * c * (0.675 - 0.325 * c) / KICK_SHAPE_MEAN * q * q
 
-## (kick flow) the wave a part of the body 'lag' waves down the body is on now: this packet's and the one before's,
-## each by its size ('boost_gain' x for a boost's), the leg 'split' rad behind. 'back_s' seconds ago (the rig's sub-steps).
-func kick_sum(lag: float, back_s: float = 0.0, split: float = 0.0, boost_gain: float = 1.0) -> float:
-	var w := (kick_t - back_s) / kick_tau - lag
-	var out := kick_amp * (boost_gain if kick_boost else 1.0) * kick_env(w, float(kick_n)) * sin(TAU * w - split)
-	if kick_pamp > 0.0:
-		var wp := (kick_pt - back_s) / kick_ptau - lag
-		out += kick_pamp * (boost_gain if kick_pboost else 1.0) * kick_env(wp, float(kick_pn)) * sin(TAU * wp - split)
-	return out
-
-## (kick flow) 0..1: how much of a packet is passing a part of the body 'lag' waves down it
-func kick_passing(lag: float, back_s: float = 0.0) -> float:
-	var e := kick_env((kick_t - back_s) / kick_tau - lag, float(kick_n))
-	if kick_pamp > 0.0: e = maxf(e, kick_env((kick_pt - back_s) / kick_ptau - lag, float(kick_pn)))
-	return e
-
-static func _thrust_at(w: float, n: float) -> float:
-	var c := cos(TAU * w)
-	return kick_env(w, n) * c * c * (0.675 - 0.325 * c)
-
-## 0..1: how hard the legs push now (the down-kick's sweep 1, the up-kick's 0.35, nothing as they turn)
-func kick_thrust() -> float:
-	var th := _thrust_at(kick_t / kick_tau - KICK_THRUST_LAG, float(kick_n))
-	if kick_pamp > 0.0: th += _thrust_at(kick_pt / kick_ptau - KICK_THRUST_LAG, float(kick_pn))     # (kick flow) the packet before, still at her legs
-	return minf(th, 1.0)
-
-## true while every part of the body is back on the line: both packets have left her feet
-func kick_resting() -> bool:
-	return kick_t >= (float(kick_n) + KICK_LAG_MAX) * kick_tau
-
-## (kick flow) a new packet may start at the chest: this one has left the chest, the one before has left the feet
-func kick_clear() -> bool:
-	return kick_t >= float(kick_n) * kick_tau and kick_pt >= (float(kick_pn) + KICK_LAG_MAX) * kick_ptau
-
-func _kick_begin(boost: bool, press: bool, throttle: float, carry: float) -> void:
-	var c := config
-	kick_pt = kick_t; kick_ptau = kick_tau; kick_pn = kick_n; kick_pamp = kick_amp; kick_pboost = kick_boost     # (kick flow) the packet under way runs on down her legs
-	kick_count += 1
-	var j1 := sin(kick_count * 2.39996); var j2 := sin(kick_count * 1.32471 + 0.7)     # deterministic variety (as the shore jump's)
-	kick_boost = boost
-	if boost:
-		kick_n = 1 if press else int(c.boost_kicks)
-		kick_tau = float(c.boost_wave_s) * (1.0 + 0.04 * j1)
-		kick_T = kick_n * kick_tau + float(c.boost_hold_s) * (1.0 + 0.10 * j2) * (0.85 if press else 1.0)
-		kick_amp = 1.0
-		kick_bonus = float(c.burst_impulse) * 0.5 if press else 0.0
-	else:
-		kick_n = 1
-		kick_tau = lerpf(c.kick_wave_s.x, c.kick_wave_s.y, smoothstep01(0.35, 0.95, throttle)) * (1.0 + 0.04 * j1)
-		kick_T = kick_tau + float(c.kick_hold_s) * (1.0 + 0.16 * j2)
-		kick_amp = lerpf(0.55, 1.0, smoothstep01(0.2, 0.9, throttle)) * (1.0 + 0.07 * j2)
-		kick_bonus = 0.0
-	kick_t = clampf(carry, 0.0, 0.05)
-
-## steps the clock; returns the thrust share for this tick (0 unless she kicks her way forward)
+## steps the oscillator; returns the thrust share for this tick (0 unless she kicks her way forward)
 func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: float) -> float:
-	kick_t = minf(kick_t + sdt, 1000.0)
-	kick_pt = minf(kick_pt + sdt, 1000.0)
-	if press and want: _kick_press = true
-	if not want:
-		kick_live = false; _kick_press = false
-		return 0.0
-	# a new packet: at the cycle's end; at once from a rest when she starts off or the boost comes or goes
-	# (kick flow: it need not wait for the legs, only for the chest)
-	if kick_clear() and (kick_t >= kick_T or not kick_live or _kick_press or boost != kick_boost):
-		_kick_begin(boost, _kick_press and boost, throttle, kick_t - kick_T if (kick_live and kick_t >= kick_T) else 0.0)
-		_kick_press = false
-	kick_live = true
-	return kick_thrust()
-# ---- kick clock (END)
+	var c := config
+	var amp_goal := 0.0
+	var hz_goal: float = c.kick_hz_idle
+	var amp_ref := 1.0
+	if want:
+		amp_ref = lerpf(0.55, 1.0, smoothstep01(0.2, 0.9, throttle)) * (float(c.boost_amp) if boost else 1.0)
+		hz_goal = float(c.boost_hz) if boost else lerpf(c.kick_hz.x, c.kick_hz.y, smoothstep01(0.35, 0.95, throttle))
+		# no metronome: the beat and the size wander a few per cent, by the phase itself (deterministic, the same at any tick rate)
+		amp_goal = amp_ref * (1.0 + 0.06 * sin(TAU * kick_ph * 0.2291 + 2.1))
+		hz_goal *= 1.0 + 0.05 * sin(TAU * kick_ph * 0.1459 + 0.9)
+		if press and boost: kick_bonus = float(c.burst_impulse) * 0.5
+	var a := _crit(kick_amp, _kick_amp_v, amp_goal, 0.22 if amp_goal > kick_amp else 0.40, sdt)
+	kick_amp = maxf(0.0, a.x); _kick_amp_v = a.y
+	var h := _crit(kick_hz, _kick_hz_v, hz_goal, 0.25, sdt)
+	kick_hz = h.x; _kick_hz_v = h.y
+	kick_ph += kick_hz * sdt
+	kick_bonus *= exp(-LN2 * sdt / 0.6)
+	kick_live = want
+	return kick_thrust(amp_ref, hz_goal) if want else 0.0
+# ---- kick oscillator (END)
 
 var act = null     # the motor's body activity (core/m02_motor/body_act.gd): read by the body rig, never used here
 
@@ -355,6 +307,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 
 	# 3. grounded beach / shoreline walk and wade
 	if shore_grounded:
+		if not c.thalassa_exact: _kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 		_update_shore(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_just_pressed, water_depth, raw_floor_y, surf_y)
 		return
 	_update_swim(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_held, enclosed, surf_y)
@@ -564,7 +517,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			var dir := a / throttle
 			var tv := dir * max_spd * throttle
 			# flipper-kick burst on the sprint press
-			# (kick clock: kicking forward, the press' own packet carries the burst, on its down-kick)
+			# (kick oscillator: kicking forward, the press raises the speed the wave carries her to, kick_bonus)
 			if _in(inp, "boost_just_pressed", false) and c.burst_impulse > 0.05 and sprint_burst_cd <= 0.0 \
 					and (c.thalassa_exact or not c.kick_drive or in_fwd <= 0.1):
 				vel += dir * c.burst_impulse
@@ -579,8 +532,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var perp := vel - dir * v_dot
 				vel = dir * aligned + perp * (1.0 - carve_k * 0.65)
 			var rate: float = (c.sprint_steer_rate if spr else c.steer_rate) + opposing * c.reversal_boost
-			# (kick clock) forward travel is kicks and glides: along her heading the speed rises with the legs' sweep
-			# toward this packet's top and coasts against the water's drag; across it the servo steers as before
+			# (kick oscillator) forward travel is the wave's: along her heading the feet's sweep pushes (by the wave's size
+			# and rate), the water drags by her speed squared; across it the servo steers as before
 			var kicking: bool = not c.thalassa_exact and c.kick_drive and in_fwd > 0.1 and opposing < 0.15 and surface_tread_blend < 0.5
 			var drive: float = _kick_step(sdt, kicking, spr, _in(inp, "boost_just_pressed", false), throttle) if not c.thalassa_exact else 0.0
 			if kicking:
@@ -588,13 +541,18 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var v_par: float = vel.dot(dir)
 				var perp2: Vector3 = vel - dir * v_par
 				perp2 -= perp2 * exp_k(rate, sdt)
-				var v_peak: float = v_top * (c.kick_over.y if kick_boost else c.kick_over.x) + kick_bonus
-				# far under her top speed the old servo pulls (leaving a hover, after a bump): the stick answers as it did
+				var glide_c: float = c.glide_c
+				# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
+				var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
+				v_par += v_goal * v_goal / glide_c * drive * sdt
+				# STAND-IN (the catch-up servo). Root: with the water's drag alone her speed answers the stick in C / 2v
+				# (over a second), and the game's launch out of a hover and its recovery after a bump were tuned on
+				# Thalassa's servo (m02 steer_rate; tests T3, the hover-to-cruise feel). Far under the asked speed (10 %
+				# and more) that servo still pulls. Owner: m02 motor. Removal: give the launch its own push-off (a
+				# gather and a first hard kick drawn by the rig) and retune the starts on the wave's thrust alone.
 				var catch_up: float = smoothstep01(0.10, 0.32, 1.0 - v_par / maxf(0.1, v_top))
-				var v_goal: float = lerpf(v_peak, v_top, catch_up)
-				if v_par < v_goal: v_par += (v_goal - v_par) * exp_k(rate * maxf((1.3 if kick_boost else 2.0) * drive, catch_up), sdt)
-				elif v_par > v_peak: v_par -= (v_par - v_peak) * exp_k(0.55, sdt)     # over the top (the boost let go): eased down, a long glide to the cruise
-				if v_par > 0.0: v_par /= 1.0 + v_par * sdt / float(c.glide_c)     # water's drag, speed squared (exact for this step)
+				if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up, sdt)
+				if v_par > 0.0: v_par /= 1.0 + v_par * sdt / glide_c     # water's drag, speed squared (exact for this step)
 				vel = dir * v_par + perp2
 			else:
 				vel += (tv - vel) * exp_k(rate, sdt)
@@ -609,7 +567,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			var glide_blend := clampf((cur - c.cruise_speed * 0.45) / maxf(0.5, c.sprint_speed * 0.55), 0.0, 1.0)
 			var eff_drag: float = lerpf(c.brake_drag, c.coast_drag, glide_blend * 0.85)
 			glide_ratio = lerpf(glide_ratio, glide_blend, exp_k(6.5, sdt))
-			if not c.thalassa_exact: _kick_step(sdt, false, false, false, 0.0)     # (kick clock) the wave under way runs out
+			if not c.thalassa_exact: _kick_step(sdt, false, false, false, 0.0)     # (kick oscillator) the wave runs down
 			vel *= exp(-eff_drag * sdt)
 			if get_speed() < 0.04: vel = Vector3.ZERO
 		# buoyant treading: holds the head at the waterline with a wave bob
@@ -629,7 +587,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 		if has_input:
 			swim_phase += sdt * (10.6 if spr else 6.2)
 	else:
-		if not c.thalassa_exact: _kick_step(sdt, false, false, false, 0.0)     # (kick clock)
+		if not c.thalassa_exact: _kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 		# above water: buoyant arc, gravity plunge, dolphin breach
 		vel.x += a.x * (4.5 if enclosed else 10.0) * sdt
 		vel.z += a.z * (4.5 if enclosed else 10.0) * sdt
@@ -691,7 +649,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 	turn_rate_smooth = lerpf(turn_rate_smooth, raw_turn, exp_k(6.0, sdt))
 	var turn_roll: float = turn_rate_smooth * lerpf(0.012, 0.032, spd_n) * c.sway_scale
 	var kick_roll: float = cos(swim_phase * 0.5) * spd_n * (0.016 if spr else 0.008) * c.sway_scale
-	if not c.thalassa_exact and c.kick_drive: kick_roll = 0.0     # (kick clock) the body rolls with its own kick (the rig's), not on swim_phase
+	if not c.thalassa_exact and c.kick_drive: kick_roll = 0.0     # (kick oscillator) the body rolls with its own kick (the rig's), not on swim_phase
 	var target_roll: float = clampf(in_right * 0.045 * c.sway_scale + turn_roll + kick_roll + current_roll, -0.15, 0.15)
 	roll = lerpf(roll, target_roll, exp_k(4.8, sdt))
 	var flow_fov := clampf(dive_momentum * 1.4 + (1.8 if slipstream_timer > 0.0 else 0.0), 0.0, 2.8)
@@ -705,10 +663,10 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 func get_kick_bob() -> float:
 	return _bob_wave() * clampf(get_speed() / 12.0, 0.0, 1.0) * (0.095 if sprinting else 0.065) * config.sway_scale * (1.0 - clampf(ground_walk_blend, 0.0, 1.0))
 
-## (kick clock) the view's bob rides the body's kick: the packet's wave, a little after the pelvis (exact: swim_phase)
+## (kick oscillator) the view's bob rides the body's wave, a little down from the head (exact: swim_phase)
 func _bob_wave(quarter: bool = false) -> float:
 	if config.thalassa_exact or not config.kick_drive: return cos(swim_phase) if quarter else sin(swim_phase)
-	return kick_sum(0.35 if quarter else 0.10) * 0.6
+	return kick_wave(0.35 if quarter else 0.10) * 0.6
 
 func get_camera_transform(total_time: float = 0.0, idle_menu: bool = false) -> Dictionary:
 	var p := pos
