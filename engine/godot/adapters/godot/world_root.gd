@@ -141,8 +141,8 @@ static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_enviro
 ## (look/water_physics w_unified), with only per-eye inputs, so rays at different angles can't land in different pieces (the
 ## seams: lagoon glow vs abyss vs floor stand-in vs ocean probe). Blends in per eye over water_neutral_z..+12 m; lagoon exact.
 ## AO_WATER_UNIFIED=1 on; AO_FOG_K = the water's own brightness dial (1 = matched to today's horizontal at depth)
-static var WATER_UNIFIED := float(OS.get_environment("AO_WATER_UNIFIED")) if OS.get_environment("AO_WATER_UNIFIED") != "" else 0.0
-static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else 1.0
+static var WATER_UNIFIED := float(OS.get_environment("AO_WATER_UNIFIED")) if OS.get_environment("AO_WATER_UNIFIED") != "" else 1.0
+static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else 0.5
 static var god_deep := float(OS.get_environment("AO_GOD_DEEP")) if OS.get_environment("AO_GOD_DEEP") != "" else 1.0
 ## style-choice levers (sky size study, Gary 4 Dec 14:27Z): the DRAWN sun and moon discs x these; the light (shadows,
 ## caustics) keeps the real size. Gary's pick 4 Dec 22:40Z: sun x2 + follow, moons x2 + follow (the sea's glitter and the
@@ -344,11 +344,11 @@ func _grade_floor(water_y: float, cam_y: float) -> float:
 
 ## The diver's eye in deep water (Gary 5 Dec: "the scene at those depths need to look right"; the torch beside her read pitch
 ## black at 250 m under the surface eye): below the knee (light_neutral_z, so the lagoon is unchanged) the eye opens
-## DEEP_EYE_K of the stops the daylight has lost at its depth (luminance of exp(-Kd (z - knee)) per band), at most (Gary 5 Dec: "the blue water should get darker with depth": 0.3, max 3)
+## DEEP_EYE_K of the stops the daylight has lost at its depth (luminance of exp(-Kd (z - knee)) per band), at most (Gary 5 Dec: "the blue water should get darker with depth": 0.3, max 3; max 2 since the unified water: at 3 the upper view clipped flat blue and the fade below it read as a hard seam at 100 m)
 ## DEEP_EYE_MAX stops. Deep water still reads darker and bluer the deeper you go, never the surface's brightness, and a torch
 ## reads as a torch. AO_DEEP_EYE_K / AO_DEEP_EYE_MAX levers; 0 = the old steady eye.
 static var DEEP_EYE_K := float(OS.get_environment("AO_DEEP_EYE_K")) if OS.get_environment("AO_DEEP_EYE_K") != "" else 0.3
-static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 3.0
+static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 2.0
 func deep_eye_stops(z: float) -> float:
 	var dz := z - light_neutral_z
 	if dz <= 0.0 or DEEP_EYE_K <= 0.0: return 0.0

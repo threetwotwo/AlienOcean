@@ -144,6 +144,7 @@ vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	if (dir.y > 1e-3) Lp = min(Lp, z0 / dir.y);
 	if (dir.y < -1e-3) Lp = min(Lp, (bt - z0 + 1.0) / -dir.y);
 	vec3 gsun = water_b * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
+	gsun *= w_direct_share(z0);   // only the unscattered beam draws shafts (water_physics w_direct_share)
 	// 0.3.0: the shafts' light also crosses the water between the shaft and the eye, and down-rays meet it deeper (the
 	// sun's Kd on the way down): tint by that path's colour at the sum's mean distance (the haze weights' centre, 1 / a). The lagoon's
 	// short rays barely change; the open-water shafts turn from lilac (the eye-depth sun) to the water's blue.

@@ -77,6 +77,10 @@ vec3 w_sun_phase(float z0, float ct, float muw) {
 	vec3 g2 = g * g;
 	return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * ct, vec3(1.5)));
 }
+// The share of the sun's light at depth z still in its unscattered beam (look thread, Gary 5 Dec stress test: caustics and
+// shaft streaks still sharp on a floor 105 m down): below the neutral layer each metre of slant path scatters b of the beam,
+// smearing it; only the unscattered share can draw the light net's pattern (caustics) and the shafts. 1 in the lagoon.
+float w_direct_share(float z) { return exp(-dot(water_b, vec3(1.0 / 3.0)) * max(z - water_neutral_z, 0.0) / max(water_sun_w.y, 0.2)); }
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))

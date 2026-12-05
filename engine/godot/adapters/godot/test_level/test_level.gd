@@ -226,6 +226,7 @@ func _process(_delta: float) -> void:
 	if frame_ms.size() > FRAME_HISTORY: frame_ms = frame_ms.slice(frame_ms.size() - FRAME_HISTORY)
 	if _collider_mesh != null: _collider_mesh.global_position = game.girl.body.global_position + game.girl.body.col.position
 	_test_lamp_follow()
+	_test_floor_follow()
 
 # ---- the test lamp (Gary 5 Dec: "add a test light around the girl to check for accuracy"): AO_TEST_LAMP=1 ----
 # A neutral white torch (5500 K-ish, TEST_LAMP_LM lumens) 0.8 m from her toward the camera, and a row of reference balls in
@@ -281,6 +282,21 @@ func _test_lamp_follow() -> void:
 				n += 1
 			row += 1
 	RenderingServer.global_shader_parameter_set("water_lamp", Vector4(_lamp.global_position.x, _lamp.global_position.y, _lamp.global_position.z, 1.0 if _lamp.visible else 0.0))
+
+# ---- AO_TEST_FLOOR=<m> (Gary 5 Dec: "stress test for all cases, put stand in floors at different depths"): a flat sand floor
+# that many metres below the eye, 800 m across, following the camera, in the seabed's own material (lit by the water at its depth)
+var _floor: MeshInstance3D
+func _test_floor_follow() -> void:
+	var h := OS.get_environment("AO_TEST_FLOOR")
+	if h == "" or game == null: return
+	var c: Camera3D = get_viewport().get_camera_3d()
+	if c == null: return
+	if _floor == null:
+		_floor = MeshInstance3D.new(); _floor.name = "TestFloor"
+		var pm := PlaneMesh.new(); pm.size = Vector2(800.0, 800.0); pm.subdivide_width = 64; pm.subdivide_depth = 64; _floor.mesh = pm
+		var m := ShaderMaterial.new(); m.shader = load("res://look/seabed_surface.gdshader"); _floor.material_override = m
+		add_child(_floor)
+	_floor.global_position = Vector3(c.global_position.x, c.global_position.y - float(h), c.global_position.z)
 
 func worst_frame_ms(seconds := 10.0) -> float:
 	var acc := 0.0; var worst := 0.0
