@@ -228,34 +228,59 @@ func _process(_delta: float) -> void:
 	_test_lamp_follow()
 
 # ---- the test lamp (Gary 5 Dec: "add a test light around the girl to check for accuracy"): AO_TEST_LAMP=1 ----
-# A neutral white torch (5500 K-ish, TEST_LAMP_LM lumens) 0.8 m from her toward the camera, and two reference balls beside her
-# at her depth: 18 % grey and 90 % white, lit by the same water physics as her body. Close to the lamp the balls must read
+# A neutral white torch (5500 K-ish, TEST_LAMP_LM lumens) 0.8 m from her toward the camera, and a row of reference balls in
+# front of her (7 colours, 90 % white, 18 % grey), lit by the same water physics as her body. Close to the lamp the balls must read
 # neutral (only the short water path tints them); away from it they show the water's own light at that depth. The lamp's
 # position goes to the water_lamp global so the water between it and each lit point dims it (look/water_physics w_lamp_k).
 const TEST_LAMP_LM := 800.0
 var _lamp: OmniLight3D
 var _balls: Array[MeshInstance3D] = []
 func _test_lamp_follow() -> void:
-	if OS.get_environment("AO_TEST_LAMP") != "1" or game == null or game.girl == null: return
+	if (OS.get_environment("AO_TEST_LAMP") != "1" and OS.get_environment("AO_TEST_BALLS") != "1") or game == null or game.girl == null: return
 	var c: Camera3D = get_viewport().get_camera_3d()
 	if c == null: return
 	if _lamp == null:
 		_lamp = OmniLight3D.new(); _lamp.name = "TestLamp"; _lamp.light_color = Color(1.0, 0.97, 0.92)
 		_lamp.light_intensity_lumens = TEST_LAMP_LM * (float(OS.get_environment("AO_TEST_LAMP_K")) if OS.get_environment("AO_TEST_LAMP_K") != "" else 1.0)
 		_lamp.omni_range = 8.0; _lamp.shadow_enabled = true
+		_lamp.visible = OS.get_environment("AO_TEST_LAMP") == "1"   # AO_TEST_BALLS=1 alone: the balls in daylight only
 		add_child(_lamp)
-		for g in [0.18, 0.9]:
-			var mi := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.12; sm.height = 0.24; mi.mesh = sm
-			var mat := ShaderMaterial.new(); mat.shader = load("res://look/body_surface.gdshader"); mat.set_shader_parameter("tint", Vector3(g, g, g))
+		# Gary 5 Dec: coloured balls show the water eating colour with depth (red first, blue last): a row of 9, chart-like
+		# albedos (red, orange, yellow, green, cyan, blue, magenta, then 90 % white and 18 % grey)
+		for col in [Vector3(0.7, 0.08, 0.06), Vector3(0.8, 0.4, 0.05), Vector3(0.8, 0.75, 0.1), Vector3(0.15, 0.6, 0.15), Vector3(0.1, 0.6, 0.7),
+				Vector3(0.1, 0.15, 0.7), Vector3(0.7, 0.12, 0.6), Vector3(0.9, 0.9, 0.9), Vector3(0.18, 0.18, 0.18)]:
+			var mi := MeshInstance3D.new(); var sm := SphereMesh.new(); sm.radius = 0.08; sm.height = 0.16; mi.mesh = sm
+			var mat := ShaderMaterial.new(); mat.shader = load("res://look/body_surface.gdshader"); mat.set_shader_parameter("tint", col)
 			mi.material_override = mat; add_child(mi); _balls.append(mi)
 	var p: Vector3 = game.girl.centre()
 	var to_cam: Vector3 = (c.global_position - p); to_cam.y = 0.0
 	to_cam = to_cam.normalized() if to_cam.length() > 1e-3 else Vector3.BACK
 	var right: Vector3 = Vector3.UP.cross(to_cam).normalized()
 	_lamp.global_position = p + to_cam * 0.8 + Vector3(0.0, 0.4, 0.0)
-	_balls[0].global_position = p + right * 0.55 + to_cam * 0.1
-	_balls[1].global_position = p - right * 0.55 + to_cam * 0.1
-	RenderingServer.global_shader_parameter_set("water_lamp", Vector4(_lamp.global_position.x, _lamp.global_position.y, _lamp.global_position.z, 1.0))
+	for i in 9:   # a row across the view level with her middle, just in front of her, spread past her sides
+		_balls[i].global_position = p + to_cam * 0.25 + right * (float(i) - 4.0) * 0.24 + Vector3(0.0, 0.4, 0.0)
+	# AO_TEST_FAR=1 (Gary 5 Dec: "at shallow depth, also use colored balls to test horizontal absorption"): the same row again
+	# at 2, 4, 8, 16 and 32 m along the view, level with the eye, each scaled with its distance so every row looks the same
+	# size: only the water between changes them. They follow the camera (a teleport moves it after the first frame).
+	if OS.get_environment("AO_TEST_FAR") == "1":
+		if _balls.size() == 9:
+			for dist in [2.0, 4.0, 8.0, 16.0, 32.0]:
+				for i in 9:
+					var src: MeshInstance3D = _balls[i]
+					var mi := MeshInstance3D.new(); mi.mesh = src.mesh; mi.material_override = src.material_override
+					mi.scale = Vector3.ONE * dist / 2.0; add_child(mi); _balls.append(mi)
+		var fwd: Vector3 = -c.global_transform.basis.z; fwd.y = 0.0; fwd = fwd.normalized()
+		var rt: Vector3 = Vector3.UP.cross(-fwd).normalized()
+		var eye: Vector3 = c.global_position
+		var n := 9
+		var row := 0
+		for dist in [2.0, 4.0, 8.0, 16.0, 32.0]:   # one row above the other on screen (same size, so they would hide each other)
+			var k: float = dist / 2.0
+			for i in 9:
+				_balls[n].global_position = eye + fwd * dist + rt * (float(i) - 4.0) * 0.19 * k + Vector3(0.0, (0.36 - 0.18 * float(row)) * k, 0.0)
+				n += 1
+			row += 1
+	RenderingServer.global_shader_parameter_set("water_lamp", Vector4(_lamp.global_position.x, _lamp.global_position.y, _lamp.global_position.z, 1.0 if _lamp.visible else 0.0))
 
 func worst_frame_ms(seconds := 10.0) -> float:
 	var acc := 0.0; var worst := 0.0

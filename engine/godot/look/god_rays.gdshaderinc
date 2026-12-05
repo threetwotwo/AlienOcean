@@ -79,8 +79,26 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 		// v32 / v33 (GodPick 1): one copy a step, picked by its weight, x the weights' sum: the same average
 		float W = tb.x + tb.y + tb.z;
 		float r = fract(j * 3.1123 + float(i) * 0.5698403) * W;
-		vec2 pp = (r < tb.x) ? e : ((r < tb.x + tb.y) ? caus_tb_x1(e) : caus_tb_x2(e));
-		vec3 cs = vec3(1.0) + W * (textureLod(water_caus_map, pp / CAUS_TILE, 0.0).rgb - 1.0);
+		int pick = (r < tb.x) ? 0 : ((r < tb.x + tb.y) ? 1 : 2);
+		vec2 pp = pick == 0 ? e : (pick == 1 ? caus_tb_x1(e) : caus_tb_x2(e));
+		// 0.4.1 (look thread; Gary 5 Dec, "this are supposed to be god rays?": fine scratchy hatching looking down the reef wall): one step
+		// moves the entry point e by de, often far more than the map's cm-fine filaments, so each step read one point of
+		// them and each pixel's jitter picked different points: the sum aliased into hairlines. The map is now averaged over
+		// the step's own stretch of e (a box of 4 taps along de), so the sum no longer depends on where in the step the
+		// jitter fell, and only the shafts' metre-scale shape is left. Short steps (the lagoon's) read one tap as before.
+		vec2 dxz = (dir.xz - water_sun_w.xz / max(water_sun_w.y, 0.2) * dir.y) * ds;
+		vec2 de = vec2(dxz.x, -dxz.y);
+		vec3 tex;
+		if (dot(de, de) > 1e-4) {
+			tex = vec3(0.0);
+			for (int k = 0; k < 4; k++) {
+				vec2 ek = e + de * ((float(k) + 0.5) * 0.25 - 0.5);
+				vec2 pk = pick == 0 ? ek : (pick == 1 ? caus_tb_x1(ek) : caus_tb_x2(ek));
+				tex += textureLod(water_caus_map, pk / CAUS_TILE, 0.0).rgb;
+			}
+			tex *= 0.25;
+		} else tex = textureLod(water_caus_map, pp / CAUS_TILE, 0.0).rgb;
+		vec3 cs = vec3(1.0) + W * (tex - 1.0);
 		cs = max(cs, vec3(0.0));
 		float c = (u < 1.0) ? mix(cs.r, cs.g, u) : mix(cs.g, cs.b, u - 1.0);
 		// 0.3.0: below the map's last depth (5 m) its 2.56 m tile is far finer than a step (up to 3.75 m in open water), so

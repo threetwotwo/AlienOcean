@@ -193,7 +193,12 @@ void fragment() {
 		if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		vec3 god = sea_god.x > 0.5 ? god_rays(eye, d, L, FRAGCOORD.xy, sea_god.y) : vec3(0.0);
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
-		col = max(col * exp(-(water_a + water_b) * L) + (glow + god) * water_exposure, vec3(0.0));
+		// (look thread, Gary 5 Dec "the hard halo when looking up at 250 m"): the window's sharp image (the sun, the window's rim)
+		// is the unscattered share of the light; through tens of metres of water many small forward scatterings smear it into
+		// the glow round the sun (w_glow / w_deep_o carry that lobe), so the sharp image fades out over a 25-80 m path
+		// instead of showing as hard rings. The lagoon's paths (under 30 m) are unchanged.
+		float sharp = 1.0 - smoothstep(25.0, 80.0, L);
+		col = max(col * exp(-(water_a + water_b) * L) * sharp + (glow + god) * water_exposure, vec3(0.0));
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	if (hot_probe <= 0.0) ALBEDO = min(ALBEDO, vec3(30000.0));

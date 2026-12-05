@@ -338,11 +338,11 @@ func _grade_floor(water_y: float, cam_y: float) -> float:
 
 ## The diver's eye in deep water (Gary 5 Dec: "the scene at those depths need to look right"; the torch beside her read pitch
 ## black at 250 m under the surface eye): below the knee (light_neutral_z, so the lagoon is unchanged) the eye opens
-## DEEP_EYE_K of the stops the daylight has lost at its depth (luminance of exp(-Kd (z - knee)) per band), at most
+## DEEP_EYE_K of the stops the daylight has lost at its depth (luminance of exp(-Kd (z - knee)) per band), at most (Gary 5 Dec: "the blue water should get darker with depth": 0.3, max 3)
 ## DEEP_EYE_MAX stops. Deep water still reads darker and bluer the deeper you go, never the surface's brightness, and a torch
 ## reads as a torch. AO_DEEP_EYE_K / AO_DEEP_EYE_MAX levers; 0 = the old steady eye.
-static var DEEP_EYE_K := float(OS.get_environment("AO_DEEP_EYE_K")) if OS.get_environment("AO_DEEP_EYE_K") != "" else 0.6
-static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 7.0
+static var DEEP_EYE_K := float(OS.get_environment("AO_DEEP_EYE_K")) if OS.get_environment("AO_DEEP_EYE_K") != "" else 0.3
+static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 3.0
 func deep_eye_stops(z: float) -> float:
 	var dz := z - light_neutral_z
 	if dz <= 0.0 or DEEP_EYE_K <= 0.0: return 0.0

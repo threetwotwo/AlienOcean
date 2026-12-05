@@ -349,6 +349,277 @@
    "toggles": {
     "god_rays": false
    }
+  },
+  {
+   "name": "dz20__level",
+   "pos": [
+    700,
+    20,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz20__up",
+   "pos": [
+    700,
+    20,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz40__level",
+   "pos": [
+    700,
+    40,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz40__up",
+   "pos": [
+    700,
+    40,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "god__down5",
+   "yaw": 0.0,
+   "pitch": -1.5,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "pos": [
+    700,
+    5,
+    0
+   ]
+  },
+  {
+   "name": "god__down20",
+   "yaw": 0.0,
+   "pitch": -1.5,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "pos": [
+    700,
+    20,
+    0
+   ]
+  },
+  {
+   "name": "god__down5_wall",
+   "yaw": 0.0,
+   "pitch": -1.5,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "tp_name": "Reef 0 *: crest"
+  },
+  {
+   "name": "dz250__up_nobloom",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "bloom": false
+   }
+  },
+  {
+   "name": "dz250__up_nogod",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "god_rays": false
+   }
+  },
+  {
+   "name": "far3",
+   "pos": [
+    700,
+    3,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.08,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "shot": "first_person"
+  },
+  {
+   "name": "far10",
+   "pos": [
+    700,
+    10,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -0.08,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "shot": "first_person"
+  },
+  {
+   "name": "dz10__down",
+   "pos": [
+    700,
+    10,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz20__down",
+   "pos": [
+    700,
+    20,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz40__down",
+   "pos": [
+    700,
+    40,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz100__down",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz250__down",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz250__up_noagx",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "agx": false
+   }
+  },
+  {
+   "name": "dz100__up_nosea",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "sea": false
+   }
+  },
+  {
+   "name": "dz100__up_nogod",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "god_rays": false
+   }
+  },
+  {
+   "name": "dz40__level_nogod",
+   "pos": [
+    700,
+    40,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "god_rays": false
+   }
+  },
+  {
+   "name": "dz40__level_nosea",
+   "pos": [
+    700,
+    40,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "sea": false
+   }
   }
  ]
 }

@@ -207,7 +207,13 @@ void main() {
 			float ye = dot(g, LUMA) * Exposure * exp2(Bias) / max(BufScale, 1e-30);   // exposed: 0.18 = middle grey
 			// only the deep's own darks (the abyss sits near ye 0.024): the lift fades out by ye 0.12, so open water's brighter
 			// blues and every highlight keep Godot's own curve; the stretch tapers the lift below the pivot
-			float w = (1.0 - smoothstep(0.024, 0.12, ye)) * smoothstep(15.0, 60.0, dist);
+			// (5 Dec, Gary's "hard halo" looking up from 100-250 m): the taper was a smoothstep over 0.024-0.12, so a pixel at 0.06
+			// got more stops than it takes to reach 0.12 and came out brighter than one at 0.1: the curve went back down, and the
+			// sun's smooth glow showed as a dark ring past a light one. Now the lift tapers linearly in log over (lift + 1) stops
+			// above the pivot: the output's slope there is 1 - lift / (lift + 1) > 0, never backwards. Same lift at the abyss.
+			float wd = smoothstep(15.0, 60.0, dist);
+			float lst = P.p6.y * wd;
+			float w = wd * (1.0 - clamp(log2(max(ye, 1e-5) / 0.024) / (lst + 1.0), 0.0, 1.0));
 			// a lift with its falloff kept: a gain, and a log stretch below the abyss's own level (p8.y), so the top stays
 			// brighter than the bottom as under the old curve; then part of the green goes (p8.z) toward the picked blue
 			// floored so the net gain never drops below 1: the lift may only ever brighten (the abyss is never pushed to black;
