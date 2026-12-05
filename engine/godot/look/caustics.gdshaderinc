@@ -126,7 +126,7 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 	s = max(s, vec3(0.0));
 	float c = nw < 1.0 ? mix(s.r, s.g, nw) : mix(s.g, s.b, nw - 1.0);
 	float dz = max(depth - CAUS_DEPTHS[2], 0.0) / CAUS_FADE_M;
-	return mix(1.0, c, clamp(depth / CAUS_D0, 0.0, 1.0) * inversesqrt(1.0 + dz * dz));
+	return mix(1.0, c, clamp(depth / CAUS_D0, 0.0, 1.0) * inversesqrt(1.0 + dz * dz) * w_direct_share(depth));
 }
 // The sun's light function (Unreal M_LW_LF_Caustics): S = (CausticStrength + CausticPerStop x ExposureBias) x NetK,
 // under water only, never over the headroom. net_k 1 = the saved Unreal picture.

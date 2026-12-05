@@ -111,6 +111,15 @@ void fragment() {
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
 		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));
+		float uw = w_unified_w(z0);
+		if (uw > 0.0 && god_k < 1.5) {
+			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function
+			float oce = sea_bathy_ss(20.0, 120.0, max(sea_bathy_depth(cam.xz), z0));
+			float Lu = depth <= 1e-7 ? 1e4 : L;
+			vec3 su = depth <= 1e-7 ? vec3(0.0) : scene;
+			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified(d, z0, Lu, oce)) : vec3(0.0);
+			ALBEDO = mix(ALBEDO, max(su * exp(-c * Lu) + (w_unified(d, z0, Lu, oce) + gu) * water_exposure, vec3(0.0)), uw);
+		}
 		}
 	}
 }
