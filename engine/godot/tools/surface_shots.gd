@@ -45,7 +45,7 @@ func _setup():
 		if sea and sea_env.begins_with("B"):
 			sea.set_params(SeaSpectrum.beaufort(int(sea_env.substr(1))))
 			sea.hold = false; sea.preroll(20.0); sea.hold = true; sea.step_now()
-		var D := func(q: Vector2) -> float: return -WorldHeight.lagoon_depth(isl.height(q.x - isl.origin.x, q.y - isl.origin.y))
+		var D := func(q: Vector2) -> float: return -isl.height(q.x - isl.origin.x, q.y - isl.origin.y)
 		# edges: [letter, a point on the platform (Godot x z), outward]; the crest = where the floor passes 6 m going out
 		var edges := [["E", Vector2(120.0, -100.0), Vector2(1, 0)], ["S", Vector2(-75.0, 90.0), Vector2(0, 1)],
 			["W", Vector2(-200.0, -100.0), Vector2(-1, 0)], ["N", Vector2(150.0, -330.0), Vector2(0.7071, -0.7071)]]

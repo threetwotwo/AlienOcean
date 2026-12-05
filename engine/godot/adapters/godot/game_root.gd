@@ -282,6 +282,7 @@ var world_height: WorldHeight = null
 var terrain: TerrainCells = null
 func _open_world() -> void:
 	var w := WorldHeight.new(); w.surface_y = LagoonWaterField.SURFACE_Y
+	w.keep_under = Rect2()                      # no lagoon slice tiles in the open world (two levels): no dip
 	if not w.load_dir(world_dir):
 		push_warning("GameRoot: no world height record in %s, keeping the lagoon world" % world_dir); world = ""
 		if pieces_dir == "" or not DirAccess.dir_exists_absolute(pieces_dir): _flat_floor()
@@ -316,8 +317,15 @@ func _build_lagoon() -> void:
 		spawn_feet = pick.start.origin + Vector3(0, 0.05, 0)
 		spawn_swim = pick.water
 		return
+	if world == "island":
+		# TWO LEVELS (Gary 5 Dec 05:28Z-05:30Z: "two separate levels, one for streaming, one for vertical lagoon slice"; "the lagoon
+		# slice doesn't fit into the world the world sketch came up with"): the streamed open world is the World Sketch atoll alone.
+		# The lagoon slice (pieces, shell beds, authored dressing) is its own level (world ""), so none of it is built here; the
+		# two share the ground material, water, light and settings, so they don't drift apart.
+		if worldtex_dir != "": _ground = WorldTextures.make_material(worldtex_dir)
+		return
 	if pieces_dir == "" or not DirAccess.dir_exists_absolute(pieces_dir):
-		if world != "island": _flat_floor()             # the open world brings its own ground
+		_flat_floor()
 	else:
 		_load_pieces()
 		if reef_on and world_root.lagoon_radius > 0.0 and world != "island":   # the drawn seabed past the tiles: the reef and its drop-off to the deep
