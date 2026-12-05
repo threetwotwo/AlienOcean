@@ -131,12 +131,12 @@ vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	// short rays barely change; the open-water shafts turn from lilac (the eye-depth sun) to the water's blue.
 	float Lmean = min(Lp, god_vis_m() / 3.0);
 	// colour only: the loss itself is already in the sum's haze weights, so the tint is taken relative to blue
-	vec3 kt = max(water_a + water_b - water_kd * dir.y, vec3(0.0));
+	vec3 kt = max(water_a + water_b - w_kd_at(z0) * dir.y, vec3(0.0));
 	gsun *= exp(-max(kt - kt.b, vec3(0.0)) * Lmean);
 	// 0.3.0 art direction: bright beams on the blue, not black gaps (over the reef wall the gaps crushed to black):
 	// the dark side of the sum counts GOD_GAP of itself
 	float gxe = gx > 0.0 ? gx : GOD_GAP * gx;
-	return max(gsun * gxe, -GOD_FLOOR * gsun * w_G(water_a + water_b - water_kd * dir.y, Lp));
+	return max(gsun * gxe, -GOD_FLOOR * gsun * w_G(water_a + water_b - w_kd_at(z0) * dir.y, Lp));
 }
 vec3 god_rays(vec3 cam, vec3 dir, float L, vec2 frag, float frame8) {
 	if (water_caus_k.x < 0.5) return vec3(0.0);                     // no map (the net's per-pixel check path)
