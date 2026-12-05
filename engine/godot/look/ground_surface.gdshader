@@ -62,11 +62,16 @@ uniform float jewel_k = 1.0;
 varying vec3 jewel_spec;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
 varying vec3 wpos;
+// substrate record per vertex (5 Dec, streaming thread): CUSTOM2.x = hard (bare hard rock 0..1), CUSTOM2.y = frame (living reef framework 0..1),
+// from WorldHeight.substrate_at. substrate_on = 0 (the lagoon tiles, no channel): hard 1, frame 0 = the look before.
+uniform float substrate_on = 0.0;
+varying vec2 substrate;
 varying vec3 wnorm;
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	substrate = substrate_on > 0.5 ? clamp(CUSTOM2.xy, 0.0, 1.0) : vec2(1.0, 0.0);
 }
 void fragment() {
 	vec3 P = vec3(wpos.x, -wpos.z, wpos.y);
@@ -74,7 +79,7 @@ void fragment() {
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
 	WsG Wg = wsNewG();
-	WsGround G; G.kind = 0.; G.share = share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb;
+	WsGround G; G.kind = 0.; G.share = share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
