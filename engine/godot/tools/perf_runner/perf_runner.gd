@@ -340,6 +340,15 @@ func _tp_index(st: Dictionary) -> int:
 			if str(lvl.teleports[i].name).match(str(st.tp_name)): return i
 		push_error("perf_runner: no teleport named '%s' (reef teleports need AO_PIECES); using Start" % st.tp_name)
 		return 0
+	if st.has("back"):   # "back": metres the girl starts behind the teleport, along the station's view (a view clear of a rock face)
+		var nmb := "perf: " + str(st.name)
+		for i in lvl.teleports.size():
+			if lvl.teleports[i].name == nmb: return i
+		var src: Dictionary = lvl.teleports[int(st.get("tp", 0))]
+		var yb := float(st.get("yaw", src.get("yaw", 0.0)))
+		var fwd := Vector3(-sin(yb), 0.0, -cos(yb))
+		lvl.teleports.append({"name": nmb, "feet": (src.feet as Vector3) - fwd * float(st.back), "yaw": yb, "swim": true})
+		return lvl.teleports.size() - 1
 	if not st.has("pos"): return int(st.get("tp", 0))
 	var nm := "perf: " + str(st.name)
 	for i in lvl.teleports.size():
