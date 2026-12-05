@@ -13,9 +13,6 @@
 extends SceneTree
 
 const CHUNK := [16.0, 32.0, 64.0]    # MultiMesh chunk per tier; inside one, ReefCell draws only the instances big enough for the eye's distance
-const K := [6.0, 25.0, 70.0]          # = the tier materials' reef_k (detail end = K x r, clamped to MIN..END): ~1/K of the view
-const MIN := [0.0, 0.0, 0.0]
-const T0_MIN_M := 0.75                # a colony whose full detail would end nearer than this never uses it (a 10 cm lantern starts at 300 tris)
 const END := 80.0                     # the live morph band's far edge: no colony draws past it
 const RIGID_R := 0.25                 # smaller colonies: swim over them (the rock collider holds the ground)
 const DRAW := 1.17
@@ -49,12 +46,11 @@ func _init() -> void:
 	quit(0)
 
 func _materials() -> void:
-	for t in 3:
-		var p := String(args.lib).path_join("reef_t%d.tres" % t)
+	for t in 1:
+		var p := String(args.lib).path_join("reef.tres")
 		var m := ShaderMaterial.new(); m.shader = load("res://look/seabed_surface.gdshader")
-		m.set_shader_parameter("reef_tier", t)
-		m.set_shader_parameter("reef_k", Vector4(K[0], K[1], K[2], END))
-		m.set_shader_parameter("reef_min", Vector3(MIN[0], MIN[1], MIN[2]))
+		m.set_shader_parameter("reef_tier", 0)
+		m.set_shader_parameter("reef_end_m", END)
 		m.set_shader_parameter("morph_band", Vector2(56.0, 80.0))   # the live band (TerrainCells.add_morph_material sets the real one)
 		ResourceSaver.save(m, p)
 
@@ -63,7 +59,7 @@ func _mesh(name: String, l: int) -> ArrayMesh:
 	if meshes.has(key): return meshes[key]
 	var res_path := String(args.lib).path_join("meshes/%s.res" % key)
 	var ent: Dictionary = lib.meshes[name]
-	var glb := ProjectSettings.globalize_path(String(args.lib).path_join(ent.lods[l].file))
+	var glb := ProjectSettings.globalize_path(String(args.lib).path_join(ent.chain[l].file))
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
 	if doc.append_from_file(glb, st) != OK: push_error("glb " + glb); return null
 	var sc := doc.generate_scene(st)
@@ -76,7 +72,7 @@ func _mesh(name: String, l: int) -> ArrayMesh:
 	ResourceSaver.save(am, res_path)
 	am = load(res_path)          # the saved resource, so the cell scene refers to the file instead of embedding the mesh
 	meshes[key] = am
-	if l == 2: hulls[name] = (am.create_convex_shape(true, true) as ConvexPolygonShape3D).points
+	if l == ent.chain.size() - 1: hulls[name] = (am.create_convex_shape(true, true) as ConvexPolygonShape3D).points
 	return am
 
 static func _hash(a: int, b: int) -> float:
@@ -100,8 +96,25 @@ static func _tri_y(h: PackedFloat32Array, n: int, step: float, x0: float, z0: fl
 	if tx + tz <= 1.0: return a0 + tx * (a1 - a0) + tz * (b0 - a0)
 	return b1 + (1.0 - tx) * (b0 - b1) + (1.0 - tz) * (a1 - b1)
 
-static func _end(t: int, r: float) -> float:
-	return 0.0 if t < 0 else clampf(K[t] * r, MIN[t], END)
+## The detail windows of a kind and tilt band, per metre of colony radius: level k shows from its chain's from_m to the next
+## level's (the last to cull_m), measured by Horizon LOD on the kind drawn at its median width ref_w (tools/reef/measure_tiers.js). A colony of radius r
+## is drawn 2 DRAW r / D times the baked size and its error scales with it, so a window x r is its distance window.
+## The variants share one chain (measure_tiers.js chose it on the later switch of the two); the last level draws variant 0.
+var _wins := {}
+func _wins_of(kind: String, tilt: int) -> Array:
+	var key := "%s_t%d" % [kind, tilt]
+	if _wins.has(key): return _wins[key]
+	var ent: Dictionary = lib.meshes.get(key + "_v0", {})
+	var out := []
+	if not ent.has("chain"): push_error("no measured chain for %s: run tools/reef/measure_tiers.js" % key)
+	else:
+		var f := 2.0 * DRAW / maxf(float(ent.get("ref_w", ent.D)), 0.01)     # windows were measured on a colony drawn ref_w wide
+		var ch: Array = ent.chain
+		for k in ch.size():
+			var to := float(ent.cull_m) if k == ch.size() - 1 else float(ch[k + 1].from_m)
+			out.append(Vector3(float(ch[k].from_m) * f, to * f, 1.0 if k == ch.size() - 1 else 0.0))
+	_wins[key] = out
+	return out
 
 func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var c := CellStreamer.coords(key)
@@ -118,8 +131,8 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var groups := {}     # tier|mesh -> {t, name, ids}
 	var pos := PackedVector3Array(); var rads := PackedFloat32Array(); var rows := []   # the cell's colonies: seat, radius, buffer row
 	var nvar := int(lib.variants)
-	var tris := [0, 0, 0]
-	var counts := {"colonies": cols.size(), "rigid": 0, "soft": 0, "tiers": [0, 0, 0], "dy_max": 0.0}
+	var tris := [0, 0, 0, 0, 0]
+	var counts := {"colonies": cols.size(), "rigid": 0, "soft": 0, "tiers": [0, 0, 0, 0, 0], "dy_max": 0.0}
 	for idx in cols.size():
 		var r: Array = cols[idx]
 		var kind := String(r[0]); var rad := float(r[7])
@@ -153,15 +166,13 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		pos.append(p); rads.append(rad)
 		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
 			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, rad, dy, ng.x, ng.z]))     # custom: r, morph dy, seat normal x z (y > 0: the ground faces up)
-		var skip0 := _end(0, rad) < T0_MIN_M
-		for t in 3:
-			var e0 := _end(t - 1, rad) if not (t == 1 and skip0) else 0.0
-			var e1 := _end(t, rad)
-			if t == 0 and skip0: continue
-			if e1 <= e0: continue
-			var mname := name if t < 2 else "%s_t%d_v0" % [kind, tilt]     # the far tier keeps one variant (a few px: fewer draw calls)
+		var wins := _wins_of(kind, tilt)
+		for t in wins.size():
+			var wd := ReefCell.window(wins[t], rad)
+			if wd.y <= wd.x: continue
+			var mname := name if t < wins.size() - 1 else "%s_t%d_v0" % [kind, tilt]     # the last level keeps one variant (a few px: fewer draw calls)
 			var ck := "%d|%s" % [t, mname]
-			if not groups.has(ck): groups[ck] = {"t": t, "name": mname, "ids": PackedInt32Array()}
+			if not groups.has(ck): groups[ck] = {"t": t, "name": mname, "ids": PackedInt32Array(), "win": wins[t]}
 			groups[ck].ids.append(me)
 			counts.tiers[t] += 1
 		# collision from the colony's own form
@@ -173,7 +184,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			soft_by[sk].append_array([cc.x, cc.y, cc.z, maxf(rad * DRAW * 0.8, 0.05), 0.0]); counts.soft += 1
 		else:
 			if not shape_of.has(name):
-				_mesh(name, 2)
+				_mesh(name, (lib.meshes[name].chain as Array).size() - 1)
 				var cv := ConvexPolygonShape3D.new(); cv.points = hulls[name]; shape_of[name] = shapes.size(); shapes.append(cv)
 			var hk := Vector2i(floori(p.x / FILL_M), floori(p.z / FILL_M))
 			if not hard_by.has(hk): hard_by[hk] = PackedFloat32Array()
@@ -197,9 +208,10 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		mm.instance_count = 0      # ReefCell sizes it and fills only the instances in range (its worker picks them)
 		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.position = cen_c
 		mmi.name = "T%d_%s" % [t, gr.name]
-		mmi.material_override = load(String(args.lib).path_join("reef_t%d.tres" % t))
-		mmi.set_meta("tier", t); mmi.set_meta("ids", gr.ids); mmi.set_meta("src", src)
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if t == 2 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		mmi.material_override = load(String(args.lib).path_join("reef.tres"))
+		mmi.set_meta("tier", t); mmi.set_meta("ids", gr.ids); mmi.set_meta("src", src); mmi.set_meta("win", gr.win)
+		mmi.set_instance_shader_parameter("reef_win", gr.win)
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if gr.win.z > 0.5 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		root.add_child(mmi); nmmi += 1
 		tris[t] += mesh.get_faces().size() / 3 * gr.ids.size()
 	root.set("seat", pos); root.set("radius", rads)

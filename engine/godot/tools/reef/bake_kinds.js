@@ -13,9 +13,7 @@ const args = process.argv.slice(2), oi = args.indexOf('--out'), out = args[oi + 
 const TILTS = [0, 45, 90], VARIANTS = +(process.env.VARIANTS || 2);
 const MAKER = { plate: 'table', boulder: 'boulder_grown' };
 // a seat typical of where SurfGrow puts the kind (shape responds to light, surge and depth); the colony's own size comes from C.grown
-const SITE = { crust: [6, 0.6, 0.3], plate: [12, 0.45, 0.25], sponge: [20, 0.3, 0.2], fan: [15, 0.4, 0.35], black_coral: [40, 0.05, 0.2], cup_coral: [15, 0.15, 0.3],
-  wall_whip: [25, 0.2, 0.3], ribbon_fan: [30, 0.1, 0.35], glass_lantern: [15, 0.15, 0.1], whip_forest: [12, 0.3, 0.2], coil_tower: [12, 0.4, 0.35], table: [6, 0.7, 0.3],
-  brain: [8, 0.6, 0.2], boulder: [8, 0.6, 0.2], staghorn: [5, 0.8, 0.15], puffball_mat: [8, 0.5, 0.2] };
+const SITE = require("./bake_kinds_site.json");    // [depth m, light, flow] per kind (shared with measure_tiers.js)
 const tiltOf = nz => { const a = Math.acos(Math.max(-1, Math.min(1, nz))) * 180 / Math.PI; return TILTS.reduce((b, t) => Math.abs(t - a) < Math.abs(b - a) ? t : b, TILTS[0]); };
 const need = new Set();
 for (const g of grows) { const J = JSON.parse(fs.readFileSync(g)); for (const k in J.cells) for (const c of J.cells[k]) need.add(c[0] + '|' + tiltOf(c[6])); }

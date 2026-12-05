@@ -34,25 +34,23 @@ uniform float morph_step = 8.0;   // the next coarser tier's vertex spacing (m):
 uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools/stream_shots.gd); 1 = off
 // Reef colonies (world_dress/reef_cell.gd, reef life thread 5 Dec): MultiMesh instances with INSTANCE_CUSTOM = (r = colony radius m,
 // dy = the coarse (morph target) ground's y minus the drawn live ground's y under the colony). reef_tier >= 0 turns it on:
-//  - detail by size: instance shows at tier t only while its distance from morph_eye is in [e(t-1), e(t)), e(t) = clamp(reef_k[t] x r,
-//    reef_min[t], reef_k.w), so detail follows the colony's size on screen (no cross-fade yet; the far tier shrinks onto its seat at its end);
-//  - it rides the ground's CDLOD morph (morph_band, flat distance), so a colony never floats or sinks as its ground turns coarse.
+//  - detail by size: each MultiMesh is one level of its kind's detail chain; an instance shows only while its distance from
+//    morph_eye is in [reef_win.x r, reef_win.y r) (clamped to reef_end_m): the chain's switch distances measured by Horizon LOD
+//    (tools/reef/measure_tiers.js: shape <= 1 px through the game's fog, gate facet row), so detail follows the colony's size on
+//    screen (no cross-fade yet; the last level, reef_win.z = 1, shrinks onto its seat over its last 20 %: no pop);
+//  - CDLOD: inside the live morph band the colony rides the ground's morph by dy (stays on the ground the eye sees).
 uniform int reef_tier = -1;
-uniform vec4 reef_k = vec4(6.0, 25.0, 70.0, 80.0);
-uniform vec3 reef_min = vec3(0.0);
-uniform float reef_t0_min = 0.75;   // a colony whose full detail would end nearer than this starts at tier 1 (build_cells.gd T0_MIN_M)
-
-float reef_end(int t, float r) { return t < 0 ? 0.0 : clamp(reef_k[t] * r, reef_min[t], reef_k.w); }
+uniform float reef_end_m = 80.0;   // the live morph band's far edge: no colony draws past it
+instance uniform vec3 reef_win = vec3(0.0, 1.0e4, 0.0);   // this MultiMesh's window per metre of colony radius, and 1 = last level
 void vertex() {
 	if (reef_tier >= 0) {
 		vec3 o = MODEL_MATRIX[3].xyz;     // the colony's seat (MultiMesh: MODEL_MATRIX is the instance's)
 		float d = distance(o, morph_eye);
 		float r = INSTANCE_CUSTOM.x;
-		float e0 = reef_end(reef_tier - 1, r), e1 = reef_end(reef_tier, r);
-		if (reef_tier == 1 && reef_end(0, r) < reef_t0_min) e0 = 0.0;
+		float e0 = min(reef_win.x * r, reef_end_m), e1 = min(reef_win.y * r, reef_end_m);
 		if (d < e0 || d >= e1) { VERTEX = vec3(0.0); }
 		else {
-			if (reef_tier == 2) VERTEX *= 1.0 - smoothstep(0.8 * e1, e1, d);   // the last of the far tier shrinks onto its seat: no pop
+			if (reef_win.z > 0.5) VERTEX *= 1.0 - smoothstep(0.8 * e1, e1, d);   // the last of the far tier shrinks onto its seat: no pop
 			if (morph_band.y > 0.0) {
 			float m = clamp((length(o.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);
 			VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, m * INSTANCE_CUSTOM.y, 0.0);

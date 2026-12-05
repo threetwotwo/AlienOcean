@@ -48,18 +48,26 @@ func _setup() -> void:
 		if wh.y_at(px, cz, 2.0) - wh.y_at(px + 1.0, cz, 2.0) > wh.y_at(wx, cz, 2.0) - wh.y_at(wx + 1.0, cz, 2.0): wx = px
 	var crest := wh.y_at(wx - 8.0, cz, 2.0)
 	var y := func(x: float, z: float, up: float) -> float: return wh.y_at(x, z, 2.0) + up
+	# the face is not vertical: find where the ground crosses each depth along the row, and frame that (the first round framed
+	# fixed x offsets and looked into open water, 5 Dec)
+	var face := func(depth: float, z: float) -> float:
+		for s in 400:
+			var px := wx - 20.0 + s * 0.5
+			if wh.y_at(px, z, 2.0) < sy - depth: return px
+		return wx
+	var f12: float = face.call(12.0, cz); var f22: float = face.call(22.0, cz); var f30: float = face.call(30.0, cz); var f40: float = face.call(40.0, cz)
 	shots = [
-		["1_front_from_open_water", Vector3(wx + 24, sy - 22, cz), Vector3(wx + 7, sy - 22, cz)],
-		["2_side_along_the_wall", Vector3(wx + 5, sy - 18, cz + 26), Vector3(wx + 1, sy - 26, cz - 10)],
-		["3_back_from_the_crest", Vector3(wx - 14, y.call(wx - 14, cz, 2.5), cz), Vector3(wx + 12, sy - 25, cz)],
-		["4_top_down", Vector3(wx - 4, sy - 1.0, cz + 0.5), Vector3(wx - 4, crest - 10.0, cz)],
-		["5_bottom_up_the_face", Vector3(wx + 9, sy - 62, cz - 4), Vector3(wx, sy - 20, cz)],
-		["6_threequarter_above", Vector3(wx + 16, sy - 6, cz + 18), Vector3(wx, sy - 22, cz - 4)],
-		["7_threequarter_below", Vector3(wx + 18, sy - 50, cz - 18), Vector3(wx, sy - 25, cz)],
+		["1_front_from_open_water", Vector3(f22 + 14, sy - 22, cz), Vector3(f22, sy - 22, cz)],
+		["2_side_along_the_wall", Vector3(f22 + 4, sy - 20, cz + 16), Vector3(face.call(24.0, cz - 8) , sy - 24, cz - 8)],
+		["3_back_from_the_crest", Vector3(wx - 6, y.call(wx - 6, cz, 2.5), cz), Vector3(f22 + 6, sy - 26, cz)],
+		["4_top_down", Vector3(f12 + 2, sy - 1.0, cz + 0.5), Vector3(f12 + 2, sy - 30.0, cz)],
+		["5_bottom_up_the_face", Vector3(f40 + 6, sy - 42, cz - 3), Vector3(f22, sy - 20, cz)],
+		["6_threequarter_above", Vector3(f22 + 10, sy - 12, cz + 10), Vector3(f22, sy - 22, cz - 2)],
+		["7_threequarter_below", Vector3(f30 + 10, sy - 36, cz - 10), Vector3(f22, sy - 24, cz)],
 		["8_close_crest", Vector3(wx - 10, y.call(wx - 10, cz, 1.6), cz - 3), Vector3(wx - 5, y.call(wx - 5, cz, 0.0), cz + 1)],
-		["9_close_face", Vector3(wx + 4.5, sy - 28, cz - 2), Vector3(wx, sy - 30, cz + 2)],
+		["9_close_face", Vector3(f30 + 3.5, sy - 30, cz - 1.5), Vector3(f30, sy - 30.5, cz + 1.5)],
 	]
-	print("REEF_SHOTS wall face x %.1f crest y %.1f" % [wx, crest])
+	print("REEF_SHOTS face x at 12/22/30/40 m: %.1f %.1f %.1f %.1f" % [f12, f22, f30, f40])
 	_next()
 
 func _next() -> void:

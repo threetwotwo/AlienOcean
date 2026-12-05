@@ -9,7 +9,7 @@
 ## R7 streaming: threaded load + instantiate + add on the main thread <= 2 ms (S2), file <= 6 MB
 ## R8 collision: every hard colony r >= 0.2 has a hull on the cell's StaticBody3D, every soft one a sphere on its Area3D; a ray at the
 ##    biggest hard colony hits its hull
-## Planted faults: build_cells.gd --fault seat_up (R1), grow_cells.js FAULT=no_standoff (R2), --fault no_pick here (R6).
+## Planted faults: build_cells.gd --fault seat_up (R1), grow_cells.js FAULT=no_standoff (R2), --fault no_pick here (R6), --fault narrow_cone here (R6 cone loss).
 ## Exit 0 = all pass.
 extends SceneTree
 
@@ -44,7 +44,7 @@ func _run() -> void:
 	while ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS: OS.delay_msec(1)
 	var ps := ResourceLoader.load_threaded_get(path) as PackedScene
 	var t1 := Time.get_ticks_usec()
-	var warm := ps.instantiate() as Node3D     # first reef cell of a session loads the 3 tier materials (game start preloads them)
+	var warm := ps.instantiate() as Node3D     # first reef cell of a session loads the reef material (game start preloads them)
 	var tw := Time.get_ticks_usec(); root.add_child(warm); var tw2 := Time.get_ticks_usec(); warm.free()
 	print("  first cell of a session: add %.2f ms" % ((tw2 - tw) / 1000.0))
 	t1 = Time.get_ticks_usec()
@@ -113,6 +113,7 @@ func _run() -> void:
 	var eyes := {"crest": Vector3(wall.x - 12, 0, cz), "lip": Vector3(wall.x - 1, 0, cz + 10), "face_hi": Vector3(wall.x + 4, -14, cz), "face_mid": Vector3(wall.x + 5, -35, cz - 10),
 		"face_lo": Vector3(wall.x + 6, -55, cz + 12), "foot": Vector3(wall.x + 14, 0, cz), "corner": Vector3(x0 + 2, 0, z0 + 2), "drone": Vector3(cx, 30.0, cz), "far_edge": Vector3(x0 - 40, 0, cz)}
 	var worst := {"sub": 0, "drawn": 0, "calls": 0}
+	var cone_lost := 0
 	var cam := Camera3D.new(); cam.fov = 70.0; cam.far = 200.0; root.add_child(cam)
 	for e in eyes:
 		var p: Vector3 = eyes[e]
@@ -122,29 +123,35 @@ func _run() -> void:
 		var look := Vector3(wall.x, w.y_at(wall.x, cz, 2.0) - 10.0, cz) if e != "drone" else Vector3(cx, w.y_at(cx, cz, 2.0), cz + 0.1)
 		if e == "face_hi" or e == "face_mid" or e == "face_lo": look = Vector3(wall.x - 4.0, p.y - 2.0, p.z + 6.0)
 		cam.look_at_from_position(p, look, Vector3.UP if e != "drone" else Vector3.FORWARD)
-		var sub := 0; var drawn := 0; var calls := 0; var by_t := [0, 0, 0]
-		cell.pick_now(p)
-		for mmi in mmis:
-			var mi := mmi as MultiMeshInstance3D
-			var d := mi.global_position.distance_to(p)
-			if mi.visibility_range_end > 0.0 and (d < mi.visibility_range_begin or d > mi.visibility_range_end): continue
-			if not mi.visible: continue
-			var bb := mi.global_transform * mi.multimesh.custom_aabb
-			if not _aabb_in_frustum(cam, bb): continue   # node culled by the camera (its picked instances' box)
-			var mm := mi.multimesh; var tr := mm.mesh.get_faces().size() / 3; var t := int(mi.get_meta("tier"))
-			if mm.visible_instance_count == 0: continue
-			calls += 1; sub += tr * mm.visible_instance_count; by_t[t] += tr * mm.visible_instance_count
-			for i in (mm.visible_instance_count if args.fault == "" else 0):
-				var o := (mi.global_transform * mm.get_instance_transform(i)).origin
-				var r := mm.get_instance_custom_data(i).r
-				var dd := o.distance_to(p)
-				var lo := 0.0 if (t == 1 and _end(0, r) < 0.75) else _end(t - 1, r)
-				if dd >= lo and dd < _end(t, r) and cam.is_position_in_frustum(o): drawn += tr
+		var drawn_all := 0
+		var sub := 0; var drawn := 0; var calls := 0; var by_t := [0, 0, 0, 0, 0]
+		for pass_i in 2:    # 0: all round the eye, 1: the widened frustum the game uses; it must lose nothing the camera sees
+			sub = 0; drawn = 0; calls = 0; by_t = [0, 0, 0, 0, 0]
+			cell.pick_now(p, (ReefCell.view_of(cam, 0.0, 0.5) if args.fault == "narrow_cone" else ReefCell.view_of(cam, ReefCell.TURN_DEG)) if pass_i == 1 else [])
+			for mmi in mmis:
+				var mi := mmi as MultiMeshInstance3D
+				var d := mi.global_position.distance_to(p)
+				if mi.visibility_range_end > 0.0 and (d < mi.visibility_range_begin or d > mi.visibility_range_end): continue
+				if not mi.visible: continue
+				var bb := mi.global_transform * mi.multimesh.custom_aabb
+				if not _aabb_in_frustum(cam, bb): continue   # node culled by the camera (its picked instances' box)
+				var mm := mi.multimesh; var tr := mm.mesh.get_faces().size() / 3; var t := int(mi.get_meta("tier"))
+				if mm.visible_instance_count == 0: continue
+				calls += 1; sub += tr * mm.visible_instance_count; by_t[t] += tr * mm.visible_instance_count
+				for i in (mm.visible_instance_count if args.fault in ["", "narrow_cone"] else 0):
+					var o := (mi.global_transform * mm.get_instance_transform(i)).origin
+					var r := mm.get_instance_custom_data(i).r
+					var dd := o.distance_to(p)
+					var wd := ReefCell.window(mi.get_meta("win"), r)
+					if dd >= wd.x and dd < wd.y and cam.is_position_in_frustum(o): drawn += tr
+			if pass_i == 0: drawn_all = drawn
+		cone_lost = maxi(cone_lost, drawn_all - drawn)
 		print("  eye %-9s given %7d (by tier %s) drawn %7d calls %4d" % [e, sub, str(by_t), drawn, calls])
 		worst.sub = maxi(worst.sub, sub); worst.drawn = maxi(worst.drawn, drawn); worst.calls = maxi(worst.calls, calls)
 	check("R6 reef triangles given <= 450k", worst.sub <= 450000, str(worst))
 	check("R6 reef triangles drawn <= 250k", worst.drawn <= 250000, str(worst))
 	check("R6 reef draw calls <= 350", worst.calls <= 350, str(worst))
+	check("R6 the view pick loses nothing in view (triangles lost = 0)", cone_lost == 0 or args.fault not in ["", "narrow_cone"], "worst %d" % cone_lost)
 	# R8 collision
 	var st: Dictionary = cell.stats()
 	var rep = JSON.parse_string(FileAccess.get_file_as_string(String(args.cells).path_join("cells_report.json")))
@@ -168,10 +175,6 @@ func _run() -> void:
 	quit(1 if fails else 0)
 
 const CHUNK_R := 24.0
-const K := [6.0, 25.0, 70.0]
-const MIN := [0.0, 0.0, 0.0]
-static func _end(t: int, r: float) -> float:
-	return 0.0 if t < 0 else clampf(K[t] * r, MIN[t], 80.0)
 
 static func _aabb_in_frustum(cam: Camera3D, bb: AABB) -> bool:
 	for pl in cam.get_frustum():
