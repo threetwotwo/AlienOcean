@@ -219,6 +219,7 @@ func _physics_process(_delta: float) -> void:
 	stats.max_tick_ms = maxf(stats.max_tick_ms, stats.tick_ms)
 	ticked.emit(clock.tick)
 
+var _applied_deep := 0
 func _world_phase(tp: int) -> void:
 	## sky, light, exposure and water uniforms (WorldRoot), then M12 streaming around the committed viewers
 	if mounts.is_mounted("world"):
@@ -231,10 +232,12 @@ func _world_phase(tp: int) -> void:
 		world_root.set_eye_wave(dh)
 		var eye_y: float = eye.y - dh
 		var under := eye_y < world_root.water.level
-		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under:
+		# the deep eye (WorldRoot.deep_eye_stops) follows the eye's depth in 1 m steps past the knee
+		var deep_step := floori(maxf(world_root.water.level - eye_y - WorldRoot.light_neutral_z, 0.0))
+		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
-			_applied_hours = clock.hours; _applied_under = under
+			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
 		streamer.step(_viewers())

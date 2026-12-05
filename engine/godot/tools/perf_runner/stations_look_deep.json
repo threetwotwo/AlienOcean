@@ -175,6 +175,180 @@
    "toggles": {
     "sdfgi": false
    }
+  },
+  {
+   "name": "dz10__level",
+   "pos": [
+    700,
+    10,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz10__up",
+   "pos": [
+    700,
+    10,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz30__level",
+   "pos": [
+    700,
+    30,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz30__up",
+   "pos": [
+    700,
+    30,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz60__level",
+   "pos": [
+    700,
+    60,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz60__up",
+   "pos": [
+    700,
+    60,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz100__level",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz100__up",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz250__level",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz250__up",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz400__level",
+   "pos": [
+    700,
+    400,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "dz400__up",
+   "pos": [
+    700,
+    400,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "deep400__up_nosea",
+   "pos": [
+    700,
+    400,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "sea": false
+   }
+  },
+  {
+   "name": "deep400__up_nogod",
+   "pos": [
+    700,
+    400,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.2,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "god_rays": false
+   }
   }
  ]
 }

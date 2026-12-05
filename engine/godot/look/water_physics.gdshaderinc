@@ -20,6 +20,13 @@ global uniform vec3 water_ku_true;
 global uniform float water_neutral_z;
 vec3 w_Td(float z) { return exp(-water_kd * min(z, water_neutral_z) - water_kd_true * max(z - water_neutral_z, 0.0)); }
 vec3 w_Tu(float z) { return exp(-water_ku * min(z, water_neutral_z) - water_ku_true * max(z - water_neutral_z, 0.0)); }
+// The sun's (and the sky's) per-metre loss along a ray from depth z0: the art loss water_kd / water_ku holds only down to
+// water_neutral_z, the water's own below it (the w_Td knee). The glow's and the abyss's integrals took water_kd everywhere,
+// so past the knee a ray going up met a sun that brightened at the luminance-mean rate (0.13 / m) though it dims at the
+// water's blue 0.037 / m: x e^35 over 400 m, the white sky looking up from deep water (5 Dec, Gary's deep shots). Blended
+// over one knee depth past it so the lagoon (all above the knee) is unchanged.
+vec3 w_kd_at(float z0) { return mix(water_kd, water_kd_true, smoothstep(water_neutral_z, 2.0 * water_neutral_z, z0)); }
+vec3 w_ku_at(float z0) { return mix(water_ku, water_ku_true, smoothstep(water_neutral_z, 2.0 * water_neutral_z, z0)); }
 // w_Tu(z1) / w_Tu(z0) as one exponent: past ~200 m both underflow to 0 in fp32 and the plain ratio is 0/0 = NaN, which Godot's
 // glow spreads over the whole frame (the flat cyan screen 250-400 m down, streaming thread 4 Dec)
 vec3 w_Tu_ratio(float z1, float z0) {
@@ -62,8 +69,9 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
 	float pw = 0.548 * W_G / 0.9;
 	float Wd = clamp(0.5 + pw * (-d.y) / (abs(d.y) + 0.118), 0.0, 1.0);
-	return water_glow_k * water_b * (Es * ph * w_G(c - water_kd * d.y, L)
-		+ (Ek * w_G(c - water_ku * d.y, L) * (1.0 - Wd) + Eu * w_G(c + water_ku * d.y, L) * Wd) / PI);
+	vec3 kd = w_kd_at(z0), ku = w_ku_at(z0);
+	return water_glow_k * water_b * (Es * ph * w_G(c - kd * d.y, L)
+		+ (Ek * w_G(c - ku * d.y, L) * (1.0 - Wd) + Eu * w_G(c + ku * d.y, L) * Wd) / PI);
 }
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
 // (openocean_tank_v374 DEEP, drawn by M_OO_Abyss, the water seen looking down into the abyss). The upwelling radiance just
@@ -77,19 +85,20 @@ vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;   // the water ends at the surface (as w_glow, Unreal PHYS_CODE)
 	float az = 1.0 - abs(d.y);
 	vec3 shape = vec3(1.0 + 2.0 * az * az);
-	vec3 k = max(c - water_kd * d.y, 0.2 * c);
+	vec3 kd = w_kd_at(z0);
+	vec3 k = max(c - kd * d.y, 0.2 * c);
 	vec3 fade = 1.0 - exp(-k * min(L, 1e4));
 	vec3 Ed = water_es0 * w_Td(z0) + water_ek0 * w_Tu(z0);
 	// the open sea's art levers, as the sea seen from above (sea_top): the same deep water from both sides
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
-	vec3 inf = Ed * 1.8 * rrs * (c + water_kd) / k * shape;
+	vec3 inf = Ed * 1.8 * rrs * (c + kd) / k * shape;
 	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
 	float muw = max(water_sun_w.y, 0.05);
 	vec3 Es = water_es0 * w_Td(z0) / muw;
 	float ct = dot(d, water_sun_w);
 	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
-	return water_glow_k * (inf * fade + water_b * Es * ph * w_G(ch - water_kd * d.y, L));
+	return water_glow_k * (inf * fade + water_b * Es * ph * w_G(ch - kd * d.y, L));
 }
 vec3 w_deep(vec3 d, float z0, float L) { return w_deep_o(d, z0, L, 0.0); }
 // the floor plane seen along a downward ray that meets no geometry (past the drawn floor): the distance to it (m, or -1 when the ray
@@ -115,6 +124,11 @@ vec3 w_fill(float z, float up) {
 	vec3 ek = water_ek0 * w_Tu(z);
 	vec3 eh = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	// below the lagoon's floor (down a reef wall, open water) there is no sand under the point: what comes up is the deep
+	// water's own upwelling, pi x 1.8 Rrs x Ed (as w_deep_o draws the abyss), over the first 10 m past the floor. Before, the
+	// lagoon's sunlit sand lit her from below at any depth: the girl read lit at 400 m (5 Dec, Gary's deep shots)
+	vec3 eu_deep = (water_es0 * w_Td(z) + water_ek0 * w_Tu(z)) * PI * 1.8 * water_rrs;
+	eu = mix(eu, eu_deep, smoothstep(H, H + 10.0, z));
 	return (ek * up + eu * (1.0 - up)) / PI;
 }
 // Godot's ambient is one colour (water_amb_ref), so the fill's own colour and depth ride in the albedo as a ratio; the direct light
@@ -124,7 +138,20 @@ vec3 w_fill(float z, float up) {
 // is one field for the whole scene, with no water between it and a point deeper or shallower than z_ref.
 global uniform float water_amb_sky;
 global uniform float water_zref;
+// never 0: the direct light divides it back out (ALBEDO carries it), and deep down (past ~200 m the red fill is exactly 0 in
+// fp32) 0 / 0 was NaN on the girl (deep water fix, 5 Dec). Floored at 2e-4, not lower: Godot keeps albedo at half precision
+// on the way to the light sum (smallest normal 6e-5), and a smaller ratio lost a channel (torch-lit balls read cyan deep down);
+// 2e-4 of the 2 m fill is 12 stops under it, black on screen.
 vec3 w_fill_ratio(float z, float up) {
-	if (water_amb_sky > 0.5) return w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9));
-	return w_fill(z, up) / max(water_amb_ref, vec3(1e-9));
+	if (water_amb_sky > 0.5) return max(w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
+	return max(w_fill(z, up) / max(water_amb_ref, vec3(1e-9)), vec3(2e-4));
+}
+// A light under the water that is not the sky's (a torch, the test lamp, later the biolights and ship lights): it is not
+// pre-attenuated to z_ref and has no light net; only the water between it and the point dims it, exp(-c d), the beam
+// attenuation (a + b). Godot's light() gives no light position, so the one lamp WorldRoot tracks (water_lamp: xyz, w 1 =
+// on; the test lamp, AO_TEST_LAMP) sets d; other local lights get no water loss yet (d = 0).
+global uniform vec4 water_lamp;
+vec3 w_lamp_k(vec3 wpos) {
+	if (water_lamp.w < 0.5 || wpos.y >= water_y) return vec3(1.0);
+	return exp(-(water_a + water_b) * length(wpos - water_lamp.xyz));
 }
