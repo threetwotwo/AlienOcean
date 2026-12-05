@@ -71,6 +71,7 @@ func use_ground(ground: ShaderMaterial) -> void:
 	# the fore-reef. The streamed ground shows only where the drawn lagoon tiles are not, so it has no flow record yet: off
 	# here until a flow is grown from the world height record (owner: this thread, PLAN.md Later).
 	m.set_shader_parameter("flow_on", 0.0)
+	m.set_shader_parameter("substrate_on", 1.0)   # CUSTOM2.xy = (hard, frame) from TerrainPaint.reef_cover (surfaces thread's WsGround fields)
 	m.set_shader_parameter("morph_eye", (mats.live as ShaderMaterial).get_shader_parameter("morph_eye"))
 	mats.live = m
 	# called at game start, before the first cell is drawn (make_node takes mats[kind] as each node is made)
@@ -139,6 +140,9 @@ static func _mesh(a: Dictionary, idx: PackedInt32Array) -> ArrayMesh:
 	if a.has("morph"):
 		arr[Mesh.ARRAY_CUSTOM0] = a.morph; arr[Mesh.ARRAY_CUSTOM1] = a.morph_col
 		flags = (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
+	if a.has("substrate"):
+		arr[Mesh.ARRAY_CUSTOM2] = a.substrate
+		flags |= Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT
 	var m := ArrayMesh.new()
 	if idx.size() > 0: m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, flags)
 	return m

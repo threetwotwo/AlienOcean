@@ -41,6 +41,16 @@ static func build(world: WorldHeight, x0: float, z0: float, size: float, step: f
 			nrm[k] = Vector3(-hx, 2.0 * step, -hz).normalized()
 			col[k] = painter.paint(Vector3(x0 + i * step, y, z0 + j * step), nrm[k]) if painter else Color.WHITE
 	var out := {"n": n, "verts": verts, "normals": nrm, "colors": col, "heights": heights, "indices": indices(n, PackedByteArray())}
+	# the near tier's substrate for the ground material (CUSTOM2.xy = bare hard rock, living reef framework; surfaces thread's
+	# WsGround.hard / .frame, all-angles look r3 5 Dec): only where the ground material draws (steps under 4 m)
+	if step < 4.0 and painter and painter.has_method("reef_cover"):
+		var sub := PackedFloat32Array(); sub.resize(n * n * 2)
+		for j in n:
+			for i in n:
+				var k := j * n + i
+				var rc: Vector2 = painter.reef_cover(verts[k], nrm[k])
+				sub[k * 2] = rc.x; sub[k * 2 + 1] = rc.y
+		out["substrate"] = sub
 	if coarse > 0.0:
 		var c := build(world, x0, z0, size, coarse, 0.0, painter)
 		var cn: int = c.n

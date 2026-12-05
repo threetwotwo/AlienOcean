@@ -40,6 +40,23 @@ func paint(p: Vector3, n: Vector3) -> Color:
 	col = col.lerp(col * 0.8, smoothstep(40.0, 120.0, d))
 	return Color(col.x, col.y, col.z, share)
 
+## (hard, frame) for the ground material (surfaces thread, 5 Dec): hard = the erosion bake's bare hard rock 0..1 (its beds and
+## joints draw only there), frame = living reef framework 0..1 (turf and coralline crust over the rock): the reef zones (reef
+## flat, fore reef, wall and talus, pinned places under 1 m deep) less where loose cover buries them. No record (outside the
+## island square): (1, 0), the lagoon floor's own look.
+func reef_cover(p: Vector3, n: Vector3) -> Vector2:
+	if world == null: return Vector2(1.0, 0.0)
+	var s := world.substrate_at(p.x, p.z)
+	var z: int = s.zone
+	if z < 0: return Vector2(1.0, 0.0)
+	var zw := 0.0
+	match z:
+		2, 3: zw = 1.0
+		4: zw = 0.85
+		8: zw = smoothstep(1.0, 2.0, surface_y - p.y)
+	var hard: float = s.hard
+	return Vector2(hard, zw * (1.0 - smoothstep(0.1, 0.4, s.loose)))
+
 func _slope_paint(p: Vector3, n: Vector3) -> Color:
 	var nz := 0.5 + 0.25 * sin(p.x * 0.37 + 1.3 * sin(p.z * 0.21)) + 0.25 * sin(p.z * 0.29 + 1.1 * sin(p.x * 0.17))
 	var sand := ReefTerrain.SAND_D.lerp(ReefTerrain.SAND_C, clampf(nz, 0.0, 1.0))
