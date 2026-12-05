@@ -220,6 +220,7 @@ const POS_WALK_ELBOW_FRONT := 22.0
 const POS_RUN_ELBOW := 70.0
 const POS_WALK_ELBOW_TOP := 60.0   # J36: the most a walking elbow may close (a whipped forearm, "noodles", goes past)
 const POS_RUN_ELBOW_TOP := 130.0   # J36: running (motion hybrid lever 3: people hold ~109 deg, cycle peaks 113-129 in CMU runs; was 100 for the old 0.75-1.50 rad bend)
+const POS_RUN_ELBOW_MEAN := 95.0   # J36: running, the elbow's mean flex (deg). People: CMU runs 102.5-115.2, mean 109.4 (tests/data/gait_bands.json run elbow_mean); 7 deg under their lowest. Springs starved of time (--fault noodle, Mac 28 Nov) no longer whip the run's key-pose arm past the top: they leave it open, mean 79 at 20 Hz
 const POS_RUN_FA_SWING := 30.0     # J36: running, the forearm's fore-aft swing (deg, max - min): springs starved of time lag it to ~16
 const POS_RUN_HAND_HIP := 2.0
 const POS_RUN_HAND_CHEST := 0.0     # J35: (motion hybrid lever 3) people's running hands reach the chest's height at their highest (CMU runs: wrist max -0.016..+0.008 leg from Spine1), not above; was -5 cm for the old arm
@@ -2315,6 +2316,7 @@ func _posture_end() -> String:
 		if fa_r.z - fa_r.y < POS_RUN_FA_SWING: _fail("J36", "running forearm swings only %.1f deg fore-aft (min %.1f): the arm lags" % [fa_r.z - fa_r.y, POS_RUN_FA_SWING])
 		if _pstat("run", "elbow").z > POS_RUN_ELBOW_TOP: _fail("J36", "running elbow whips to %.1f deg (max %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW_TOP])
 		if _pstat("run", "elbow").z < POS_RUN_ELBOW: _fail("J35", "running elbow only closes to %.1f deg (min %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW])
+		if _pstat("run", "elbow").x < POS_RUN_ELBOW_MEAN: _fail("J36", "running elbow held at %.1f deg on average (people %.0f+): the arm lags open" % [_pstat("run", "elbow").x, POS_RUN_ELBOW_MEAN])
 		if _pstat("run", "hand_y").z < POS_RUN_HAND_HIP: _fail("J35", "running hand rises only %.1f cm above the hip" % _pstat("run", "hand_y").z)
 		if _pstat("run", "hand_y_chest").z > POS_RUN_HAND_CHEST: _fail("J35", "running hand %.1f cm from the chest's height (must stay %.1f under)" % [_pstat("run", "hand_y_chest").z, -POS_RUN_HAND_CHEST])
 	return txt
