@@ -82,7 +82,7 @@
 ##                   trunk bends >= WAVE_BEND_MIN (pelvis segment against chest segment: no plank); the pelvis moves
 ##                   >= WAVE_PELVIS_RATIO x the chest, the toes >= WAVE_TOE_RATIO x the pelvis; the thigh swings >=
 ##                   WAVE_HIP_RANGE about the hip while the knee never bends past WAVE_KNEE_MAX (hip-led, near-straight
-##                   legs); no shin points more than WAVE_SHIN_MAX off straight behind her travel for 0.1 s; the body
+##                   legs; a boost's, "sprint" windows, WAVE_KNEE_BOOST_MAX: it kicks harder, swim r7); no shin points more than WAVE_SHIN_MAX off straight behind her travel for 0.1 s; the body
 ##                   lies within WAVE_PITCH_MAX of her travel on average.
 ##                   (swim mix) The legs' joints are fitted against each leg's own place on the wave (rig.swim_leg_ph).
 ##                   "calm" windows (hover, glide): the pelvis waves at most WAVE_CALM_RATIO x the cruise. Reported per
@@ -234,6 +234,7 @@ const WAVE_TOE_RATIO := 2.5
 const WAVE_HEAD_MM := 14.0       # the head heaves at most 0.02 body heights peak to peak (was 40, people's sprint heave)
 const WAVE_HIP_RANGE := 22.0      # deg, thigh against the body axis, over a kick (was 30: a diver's straight-leg kick is smaller, still from the hip)
 const WAVE_KNEE_MAX := 35.0       # deg (was 72, a sprinter's knee: freedivers keep the legs near straight)
+const WAVE_KNEE_BOOST_MAX := 50.0     # deg, a boost's ("sprint" windows) (swim r7; critique r6 fault 6: "the boost is quicker, not bigger", the knee near 25 deg at its down-beat: a boost kicks harder, 35 deg and more at the down-beat, J71)
 const WAVE_SHIN_MAX := 60.0       # deg off straight behind her travel
 const WAVE_PITCH_MAX := 14.0      # deg: mean body pitch over her travel direction
 const WAVE_CALM_RATIO := 0.5
@@ -530,12 +531,14 @@ func _define_cases() -> void:
 	# to under 1 m/s, and the stick comes back IN the glide (31 s: the kick resumes, no push-off); the turn runs from
 	# 35 s; at 47 s the stick is let go in the turn (she drifts on while the view still turns for 1.5 s: the drift's
 	# curve) and she is left to settle into the float (57 s in all)
+	# (swim r7; critique r6 fault 3: drift_c 9 -> 2.7 m, the drift is short now) the first drift runs 1.5 s, the stick
+	# coming back at 28.5 s while she still glides at about 1.1 m/s (by 31 s she would be rising into the float)
 	_case("B101 swim mix: hover, cruise, sprint, turn", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 57.0,
 		func(tt):
-			var k = _pk(Vector2(0, 1) if (tt >= 6.0 and (tt < 27.0 or (tt >= 31.0 and tt < 47.0))) else Vector2.ZERO, clampf(tt - 35.0, 0.0, 13.5) * 0.55)
+			var k = _pk(Vector2(0, 1) if (tt >= 6.0 and (tt < 27.0 or (tt >= 28.5 and tt < 47.0))) else Vector2.ZERO, clampf(tt - 35.0, 0.0, 13.5) * 0.55)
 			k.thrust = 1.0 if (tt >= 17.0 and tt < 27.0) else 0.0
 			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.5, 6.0]}, {"name": "cruise", "kind": "stroke", "t": [9.0, 17.0]},
-				{"name": "sprint", "kind": "stroke", "t": [20.0, 27.0]}, {"name": "drift", "kind": "report", "t": [29.0, 31.0]},
+				{"name": "sprint", "kind": "stroke", "t": [20.0, 27.0]}, {"name": "drift", "kind": "report", "t": [27.3, 28.5]},
 				{"name": "turn", "kind": "stroke", "t": [37.0, 47.0]},
 				{"name": "mix", "kind": "mix", "t": [9.0, 27.0]}]})
 	_hd_cases()     # (head upgrade)
@@ -1408,15 +1411,23 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 			if film_ph[k - 1] <= ph0:
 				kp = (float(film_ph.size() - 1 - k) + (film_ph[k] - ph0) / maxf(1e-9, film_ph[k] - film_ph[k - 1])) * fdt
 				break
-		var fT: float = lerpf(FILM_BOX_MIN_S, clampf(kp, 0.5, 2.4), smoothstep(0.03, 0.25, sw_m.kick_amp))
+		# (swim r7) let go, the box is the short one at once: the after-kick (m02 AFTER_KICK) heaves her a third as much
+		# as a kick, while the drift's drag (m02 drift_c 2.7 m now, critique r6 fault 3) slows her at up to 12 m/s2 the
+		# moment she lets go; round 6 held the kick's box through the after-kick and the frame slid 89 px ahead of her
+		var fT: float = lerpf(FILM_BOX_MIN_S, clampf(kp, 0.5, 2.4), smoothstep(0.03, 0.25, minf(sw_m.kick_amp, sw_m.kick_intent())))
 		if sw_m.launch_t >= 0.0: fT = FILM_BOX_MIN_S     # the push-off is one stroke, no beat to null, and a 6 m/s2 start to keep up with
 		# no longer than her change of speed along her travel lets it be (a turn's pull is across the picture, toward the camera)
-		var f_sk := int(round(film_box_t / fdt))
-		if f_sk >= 1 and film_hist.size() >= 2 * f_sk + 1:
-			var fa := _film_box(film_box_t / fdt)
-			var fb := _film_box(film_box_t / fdt, f_sk)
-			var vm: Vector3 = fa[1]
-			var f_at: float = absf((((fa[1] as Vector3) - (fb[1] as Vector3)) / (float(f_sk) * fdt)).dot(vm.normalized())) if vm.length() > 1e-4 else 0.0
+		# (swim r7; critique r6 fault 8: "the boost-onset framing swings about 100 px") her change of speed is read between
+		# her velocity now and a kick ago (the beat's surge nulls: the same phase), or, not kicking, FILM_BOX_MIN_S ago:
+		# the mean over that window, half a window late. Round 6 read it between two boxes a box apart, a box and a half
+		# late, so the box shortened only after the frame had slid (boost onset 77 px, the re-start 62)
+		var a_w: float = clampf(kp, 0.5, 2.4) if minf(sw_m.kick_amp, sw_m.kick_intent()) > 0.25 else FILM_BOX_MIN_S
+		var a_n := int(round(a_w / fdt))
+		if film_hist.size() >= a_n + 4:
+			var va: Vector3 = _film_box(3.0)[1]
+			var vb: Vector3 = _film_box(3.0, a_n)[1]
+			var vm: Vector3 = _film_box(film_box_t / fdt)[1]
+			var f_at: float = absf(((va - vb) / (float(a_n) * fdt)).dot(vm.normalized())) if vm.length() > 1e-4 else 0.0
 			fT = minf(fT, maxf(FILM_BOX_MIN_S, sqrt(12.0 * FILM_BOX_ERR / maxf(f_at, 1e-6))))
 		film_box_t = minf(fT, film_box_t + FILM_BOX_GROW * fdt) if fT > film_box_t else maxf(fT, film_box_t - 2.0 * fdt)
 		var fm := _film_box(film_box_t / fdt)
@@ -1905,7 +1916,8 @@ func _wave_end() -> String:
 			if a_toe < a_pe * WAVE_TOE_RATIO: _fail("J20", "%s: toe amplitude %.0f mm not %.1fx the pelvis' %.0f" % [name, a_toe, WAVE_TOE_RATIO, a_pe])
 			if fit.head.x * 1000.0 > WAVE_HEAD_MM: _fail("J20", "%s: head bobs %.1f mm with the kick (max %.0f)" % [name, fit.head.x * 1000.0, WAVE_HEAD_MM])
 			if st.hip.y - st.hip.x < WAVE_HIP_RANGE: _fail("J20", "%s: hip range %.0f deg under %.0f (the kick is not from the hip)" % [name, st.hip.y - st.hip.x, WAVE_HIP_RANGE])
-			if st.knee.y > WAVE_KNEE_MAX: _fail("J20", "%s: knee bends %.0f deg (max %.0f: a bicycle kick)" % [name, st.knee.y, WAVE_KNEE_MAX])
+			var knee_max := WAVE_KNEE_BOOST_MAX if name == "sprint" else WAVE_KNEE_MAX
+			if st.knee.y > knee_max: _fail("J20", "%s: knee bends %.0f deg (max %.0f: a bicycle kick)" % [name, st.knee.y, knee_max])
 			if st.shin_worst > tick / 10: _fail("J20", "%s: a shin hangs %.0f deg off her trail (max %.0f)" % [name, st.shin, WAVE_SHIN_MAX])
 			if absf(st.pitch / n) > WAVE_PITCH_MAX: _fail("J20", "%s: body pitched %.0f deg off her travel (max %.0f)" % [name, st.pitch / n, WAVE_PITCH_MAX])
 		txt += _mix_end(name, st, fit)     # (swim mix)

@@ -1040,8 +1040,10 @@ def drift_life(s, dt, t_rel, t_end):
     def sl(a, b): return slice(max(0, int(a / dt)), min(n, int(b / dt)))
     leg = _leg_swing(s, dt)
     before = max(float(np.ptp(leg[sl(t_rel - 1.4, t_rel - 0.1)])), 1e-6)
-    out = {"after_kick": round(float(np.ptp(leg[sl(t_rel + 0.45, t_rel + 1.45)])) / before, 3),
-           "kick_left": round(float(np.ptp(leg[sl(t_rel + 2.2, min(t_end, t_rel + 3.2))])) / before, 3)}
+    def pp(a, b):     # (r7: a window cut short by the drift's end, t_end; None when nothing of it is left)
+        x = leg[sl(a, min(t_end, b))]
+        return round(float(np.ptp(x)) / before, 3) if len(x) > 2 else None
+    out = {"after_kick": pp(t_rel + 0.45, t_rel + 1.45), "kick_left": pp(t_rel + 2.2, t_rel + 3.2)}
     # the arms: each wrist's place out from the flank (across the body), smoothed; its travel over the drift
     ax = _nrm(s["neck"] - s["pelvis"]); rt = _nrm(s["shoulderR"] - s["shoulderL"]); rt = _nrm(rt - ax * (rt * ax).sum(1, keepdims=True))
     fl = []
@@ -1062,19 +1064,25 @@ def drift_life(s, dt, t_rel, t_end):
     out["arm_float_side"] = round(min(sd_), 4)
     tl = _mid(s, "hip") - _mid(s, "shoulder")
     pit = _box(np.degrees(np.arctan2(tl[:, 1], np.hypot(tl[:, 0], tl[:, 2]))), 0.3 / dt)
-    out["line_pitch_pp"] = round(float(np.ptp(pit[sl(t_rel + 1.5, t_end)])), 2)
-    out["line_pitch_rate"] = round(float(np.abs(np.gradient(pit, dt))[sl(t_rel + 1.5, t_end)].max()), 2)
+    lp = sl(t_rel + 1.5, t_end)
+    if lp.stop - lp.start > 2:
+        out["line_pitch_pp"] = round(float(np.ptp(pit[lp])), 2)
+        out["line_pitch_rate"] = round(float(np.abs(np.gradient(pit, dt))[lp].max()), 2)
+    else:
+        out["line_pitch_pp"] = out["line_pitch_rate"] = None
     return out
 
 
-def drift_curve(s, dt, t_rel, t_end):
+def drift_curve(s, dt, t_rel, t_end, v_min=0.0):
     """a drift let go in a turn (t_rel .. t_end s into the window): where her travel points off her body's heading
-    (10 deg or more), degrees the head turns toward the drift and degrees the spine's head end points toward it"""
+    (10 deg or more), degrees the head turns toward the drift and degrees the spine's head end points toward it
+    (r7: v_min, m/s: only while she still drifts that fast; righting into the float about her chest the head's path
+    points anywhere, and round 7's float follows the drift within 1.5 s)"""
     s = {k: np.asarray(v, float) for k, v in s.items()}
     n = len(s["pelvis"]); a = max(0, int(t_rel / dt)); b = min(n, int(t_end / dt))
     trav = _hd(np.gradient(_box(s["head"], 0.3 / dt), dt, axis=0)); body = _hd(_box(s["neck"] - s["pelvis"], 0.3 / dt))
     slip = _wrap(trav - body)[a:b]
-    on = np.abs(slip) > np.radians(10.0)
+    on = (np.abs(slip) > np.radians(10.0)) & (_head_speed(s, dt)[a:b] >= v_min)
     if on.sum() < int(0.5 / dt):
         return {"slip_deg": round(float(np.degrees(np.abs(slip).max())), 1), "head_to_drift": None, "spine_to_drift": None}
     sg = np.sign(slip[on])
@@ -1239,3 +1247,167 @@ if __name__ == "__main__":
             h = float(np.median(np.linalg.norm(s["head"] - s["neck"], axis=1) + np.linalg.norm(s["neck"] - s["pelvis"], axis=1)
                                 + np.linalg.norm(s["hipL"] - s["kneeL"], axis=1) + np.linalg.norm(s["kneeL"] - s["ankleL"], axis=1))) * 1.12
         print(json.dumps(metrics(s, dt, h), indent=1))
+
+
+
+# ---------------------------------------------------------------- the settle into the float, the float itself, the
+# arms let go in a turn, the push-off's turn, the boost's sweep, the cruise's travel per kick (motion hybrid lever 4g,
+# swim round 7). The sixth critique's checks (plans/girl_body/motion_hybrid/lever4f/critique_r6.md): round 6's
+# settle gates passed a constant-rate pivot into a standing pose; nothing gated the rate's shape, the legs' lead, the
+# arrival, the time and distance to the float, the float's posture, the floated arm's elbow or the push-off's speed.
+
+def _hip_flex(s, sd, ax, bk):
+    """deg: the thigh forward (toward her belly) of the trunk's line extended (0 in line)"""
+    d = _nrm(s["knee" + sd] - s["hip" + sd])
+    return np.degrees(np.arctan2(-(d * bk).sum(1), -(d * ax).sum(1)))
+
+
+def _trunk_frame(s):
+    ax = _nrm(s["neck"] - s["pelvis"]); rt = _nrm(s["shoulderR"] - s["shoulderL"]); rt = _nrm(rt - ax * (rt * ax).sum(1, keepdims=True))
+    return ax, rt, np.cross(rt, ax)
+
+
+def _knees(s):
+    return 0.5 * sum(180.0 - _ang(s["hip" + sd], s["knee" + sd], s["ankle" + sd]) for sd in "LR")
+
+
+def settle_shape(s, dt, t_rel):
+    """let go at t_rel s into the window, she settles into the float: the trunk's pitch rate (deg/s, from the trunk's
+    line smoothed over 0.2 s, then over 0.1 s): its peak, how long it rises to it (from under 15 % of the peak) and
+    falls from it (to under 15 %), the longest span within 15 % of it (a plateau); the hips' and knees' bend when the
+    trunk passes 60 deg off plumb (the legs lead); band_share, that span x the peak over the rise's whole sweep
+    (deg; a Gaussian bell 0.45, a flat plateau 1); the arrival: seconds the rate takes from 20 to 5 deg/s after the
+    peak, and how far the trunk goes past its end (deg); the drift's death (seconds from 0.3 to 0.05 m/s); seconds and
+    metres from the release to the float (the trunk within 10 deg of its end, and staying), and her speed when the
+    rise starts (the trunk 5 deg up from where it lay in the glide)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    n = len(s["pelvis"]); i0 = int(t_rel / dt)
+    tip = _tip(s, dt, 0.2)
+    rate = _box(np.gradient(tip, dt), 0.1 / dt)
+    up = np.maximum(0.0, -rate)     # the rise: the trunk's tip from plumb falling
+    j0 = i0 + int(0.3 / dt)
+    ip = j0 + int(np.argmax(up[j0:n - int(0.2 / dt)])); pk = float(up[ip])
+    a = ip
+    while a > j0 and up[a] > 0.15 * pk: a -= 1
+    b = ip
+    while b < n - 1 and up[b] > 0.15 * pk: b += 1
+    on = up[j0:] >= 0.85 * pk; best = run = 0
+    for x in on:
+        run = run + 1 if x else 0; best = max(best, run)
+    # the plateau's share: that span times the peak over the whole rise (deg): a bell (a Gaussian) 0.45, a plateau 1
+    band_share = best * dt * pk / max(1e-6, float(up[j0:].sum() * dt))
+    end = float(tip[n - int(0.5 / dt):].mean())
+    ax, rt, bk = _trunk_frame(s)
+    hip = 0.5 * (_hip_flex(s, "L", ax, bk) + _hip_flex(s, "R", ax, bk)); kn = _knees(s)
+    i60 = next((i for i in range(i0, n) if tip[i] <= 60.0), n - 1)
+    i20 = max([i for i in range(ip, n) if up[i] >= 20.0] or [ip])
+    i5 = next((i for i in range(i20, n) if up[i] <= 5.0), n - 1)
+    v = _head_speed(s, dt)
+    k03 = next((i for i in range(i0, n) if v[i] <= 0.3), n - 1); k005 = next((i for i in range(k03, n) if v[i] <= 0.05), n - 1)
+    far = [i for i in range(i0, n) if abs(tip[i] - end) > 10.0]
+    ifl = (far[-1] + 1) if far else i0
+    # where she lay in the glide: the trunk's lowest (most prone) in the first 1.5 s (let go in a turn, the bank's
+    # unwinding first lays the line down a few degrees)
+    ig = i0 + int(np.argmax(tip[i0:min(n, i0 + int(1.5 / dt))]))
+    tip0 = float(tip[ig])
+    ir = next((i for i in range(ig, n) if tip[i] <= tip0 - 5.0), n - 1)
+    hp = _box(s["head"], 0.25 / dt)
+    return {"rate_peak": round(pk, 1), "rate_rise_s": round((ip - a) * dt, 3), "rate_fall_s": round((b - ip) * dt, 3),
+            "rate_band_s": round(best * dt, 3), "band_share": round(band_share, 3), "hip_at_60": round(float(hip[i60]), 1), "knee_at_60": round(float(kn[i60]), 1),
+            "ease_20_5_s": round((i5 - i20) * dt, 3), "overshoot": round(max(0.0, end - float(tip[i0:].min())), 1),
+            "drift_die_s": round((k005 - k03) * dt, 3), "float_s": round((ifl - i0) * dt, 3),
+            "float_m": round(float(np.linalg.norm(hp[min(ifl, n - 1)] - hp[i0])), 2), "rise_v": round(float(v[ir]), 3),
+            "rise_t": round((ir - i0) * dt, 3), "t_peak": round((ip - i0) * dt, 3), "tip_end": round(end, 1)}
+
+
+def float_pose(s, dt):
+    """a float (the hover, the float she settles into): the trunk's lean forward of plumb (deg, + toward her front),
+    the hips' and knees' bend, the wrists' height over the hips' (m; the lower wrist's 5th percentile) and how far
+    the hands reach out of the body's line from the side (m: a wrist's distance in front of or behind the trunk's line
+    in the body's side-on plane, the farther wrist's largest)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    ax, rt, bk = _trunk_frame(s)
+    fw = -bk.copy(); fw[:, 1] = 0.0; fw = _nrm(fw)
+    lean = np.degrees(np.arctan2((ax * fw).sum(1), ax[:, 1]))
+    hip = 0.5 * (_hip_flex(s, "L", ax, bk) + _hip_flex(s, "R", ax, bk))
+    hy = 0.5 * (s["hipL"][:, 1] + s["hipR"][:, 1])
+    wy = np.minimum(s["wristL"][:, 1], s["wristR"][:, 1]) - hy
+    out = []
+    for sd in "LR":
+        d = s["wrist" + sd] - s["pelvis"]
+        out.append(np.abs((d * bk).sum(1)))     # off the trunk's line, front or back, side-on (the right axis dropped)
+    return {"lean_fwd_mean": round(float(lean.mean()), 1), "lean_fwd_min": round(float(lean.min()), 1), "lean_fwd_max": round(float(lean.max()), 1),
+            "hip_mean": round(float(hip.mean()), 1), "knee_mean": round(float(_knees(s).mean()), 1),
+            "wrist_over_hip": round(float(np.percentile(wy, 5)), 3), "wrist_out_side": round(float(max(o.max() for o in out)), 3)}
+
+
+def arm_float(s, dt, t_rel, t_end):
+    """the arms let go (t_rel s into the window) while she still drifts on her line (until her trunk has risen 20 deg
+    or t_end): each arm off the flank (deg: the shoulder -> wrist line against the trunk's line, down), the elbow's
+    bend whenever an arm is more than 15 deg out, the longest an arm stays more than 20 deg out (s), and the two arms'
+    difference (deg) while the body hardly yaws (under 0.15 rad/s: not steering)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    n = len(s["pelvis"]); i0 = int(t_rel / dt)
+    tip = _tip(s, dt, 0.2); tip0 = float(tip[max(0, i0 - int(0.3 / dt)):i0 + 1].mean())
+    i1 = next((i for i in range(i0, min(n, int(t_end / dt))) if tip[i] <= tip0 - 20.0), min(n, int(t_end / dt)))
+    ax, rt, bk = _trunk_frame(s)
+    off = {}; el = {}
+    for sd in "LR":
+        w = _nrm(s["wrist" + sd] - s["shoulder" + sd])
+        off[sd] = _box(np.degrees(np.arccos(np.clip(-(w * ax).sum(1), -1, 1))), 0.1 / dt)
+        el[sd] = 180.0 - _ang(s["shoulder" + sd], s["elbow" + sd], s["wrist" + sd])
+    sl = slice(i0, max(i0 + 1, i1))
+    out_max = max(float(off[sd][sl].max()) for sd in "LR")
+    els = [float(el[sd][sl][off[sd][sl] > 15.0].min()) for sd in "LR" if (off[sd][sl] > 15.0).any()]
+    hold = 0.0
+    for sd in "LR":
+        run = 0
+        for x in off[sd][sl] > 20.0:
+            run = run + 1 if x else 0; hold = max(hold, run * dt)
+    yaw = _hd(_box(s["chest"] - s["pelvis"], 0.2 / dt)); yr = np.abs(np.gradient(yaw, dt))
+    calm = yr[sl] < 0.15
+    asym = float(np.abs(off["L"][sl] - off["R"][sl])[calm].max()) if calm.any() else 0.0
+    return {"arm_out_max": round(out_max, 1), "arm_elbow_min": round(min(els), 1) if els else None, "arm_out_hold_s": round(hold, 3),
+            "arm_asym": round(asym, 1), "window_s": round((i1 - i0) * dt, 2)}
+
+
+def launch_turn(s, dt, t_in):
+    """the push-off (t_in s into the window): the trunk's fastest pitch on its way from the float to prone (deg/s,
+    smoothed as settle_shape), how long the turn takes (s, 10 % to 90 % of it), and the knees' deepest bend in the
+    first kick after the sweep (deg; 0.4-1.6 s after the trunk is 90 % of the way)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    n = len(s["pelvis"]); i0 = int(t_in / dt)
+    tip = _tip(s, dt, 0.2)
+    rate = _box(np.gradient(tip, dt), 0.1 / dt)
+    a0 = float(tip[max(0, i0 - int(0.3 / dt)):i0 + 1].mean()); a1 = float(tip[min(n - 1, i0 + int(3.5 / dt)):min(n, i0 + int(4.5 / dt))].mean())
+    prog = (tip - a0) / max(1e-6, a1 - a0)
+    i10 = next((i for i in range(i0, n) if prog[i] >= 0.10), n - 1); i90 = next((i for i in range(i10, n) if prog[i] >= 0.90), n - 1)
+    kn = _box(_knees(s), 0.06 / dt)
+    k0 = min(n - 1, i90 + int(0.4 / dt)); k1 = min(n, i90 + int(1.6 / dt))
+    return {"turn_rate_max": round(float(np.abs(rate[i0:min(n, i0 + int(4.0 / dt))]).max()), 1), "turn_s": round((i90 - i10) * dt, 3),
+            "first_kick_knee": round(float(kn[k0:k1].max()), 1) if k1 > k0 else None, "tip_from": round(a0, 1), "tip_to": round(a1, 1)}
+
+
+def sweep_knee(s, dt):
+    """a travelling window: the ankle's sweep (m, its travel about the pelvis' own rise and fall, the median kick, as
+    world_wave's sizes) and the knees' bend at the down-beat (deg: the median over kicks of each kick's deepest bend)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    ev, per = _kick_marks(s, dt)
+    if per is None or len(ev) < 4:
+        return {"error": "fewer than three kicks found"}
+    hv = {k: (_mid(s, k) - _box(_mid(s, k), per / dt))[:, 1] for k in ("ankle", "pelvis")}
+    rel = hv["ankle"] - hv["pelvis"]
+    kn = _knees(s)
+    sizes = [float(np.ptp(rel[a:b])) for a, b in zip(ev[:-1], ev[1:])]
+    knees = [float(kn[a:b].max()) for a, b in zip(ev[:-1], ev[1:])]
+    return {"sweep_m": round(float(np.median(sizes)), 4), "knee_downbeat": round(float(np.median(knees)), 1)}
+
+
+def travel_per_kick(s, dt, body_len=1.38):
+    """a travelling window: how far she travels a kick, in body lengths (the head's mean speed over the kick's beat)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    ev, per = _kick_marks(s, dt)
+    if per is None:
+        return {"error": "fewer than three kicks found"}
+    v = float(_head_speed(s, dt, 0.5).mean())
+    return {"bl_per_kick": round(v * per / body_len, 3), "speed": round(v, 3), "kick_s": round(per, 3)}

@@ -34,13 +34,15 @@ var config := {
 	"kick_drive": true,
 	"glide_c": 9.0,            # m: the glide factor while she kicks (dv/dt = -v^2 / C): a diver's is ~4 m. It sets how far her speed falls between down-kicks (the surge)
 	"kick_hz": Vector2(0.62, 0.80), "kick_hz_idle": 0.45,     # Hz: the cruise's beat (slow paddle .. full stick); what the beat runs down to when she stops kicking
-	"boost_hz": 1.12, "boost_amp": 0.96,     # a boost: a faster beat, the wave no bigger (swim r5: a touch smaller, the ankle's peak speed within 1.5 x the cruise's on the warped wave)
+	"boost_hz": 1.12, "boost_amp": 0.96,     # a boost: a faster beat, the trunk's wave no bigger (swim r5: a touch smaller; swim r7: the legs kick bigger, body_rig SW_Y_LEG_BOOST / SW_BOOST_KNEE, critique r6 fault 6)
 	"kick_over": Vector2(1.03, 1.0),   # the speed the wave carries her to over the mean she is asked for (cruise, boost)
-	# (swim r5 / r6) letting go: she drifts on the water's drag (see "the drift" in _update_swim): speed squared over
-	# drift_c while she lies in the stream; as she slows and her body opens (arms float out, legs sink: the rig draws
-	# it) the drag of the opened body comes in, drift_open /s below drift_open_v.y m/s (all of it by drift_open_v.x);
-	# nearly at rest her sculling hands still her, drift_still /s below drift_still_v.y m/s
-	"drift_c": 9.0, "drift_open": 0.55, "drift_open_v": Vector2(0.9, 2.3), "drift_still": 1.2, "drift_still_v": Vector2(0.10, 0.40),
+	# (swim r5 / r6 / r7) letting go: she drifts on the water's drag (see "the drift" in _update_swim): speed squared over
+	# drift_len(): drift_c while she lies streamlined along her travel, less as her body opens (her legs fold, her body
+	# turns across her travel: the attitude block, DRIFT_FOLD / DRIFT_BROAD); nearly at rest her sculling hands still
+	# her, drift_still /s below drift_still_v.y m/s. (swim r7; critique r6 fault 3: "7.5 s and 8.7 m to the float from a
+	# cruise": drift_c 9 -> 2.7 m, about a child's glide with her arms at her sides, and the opened body's own drag
+	# replaces round 6's drift_open, a linear drag by speed)
+	"drift_c": 2.7, "drift_still": 0.9, "drift_still_v": Vector2(0.10, 0.40),
 	"launch_below": 0.5,       # m/s: (swim r6) only under this speed does kicking begin with a push-off (a gather and one sweep); above it the kick resumes from the glide
 }
 
@@ -124,14 +126,14 @@ const KICK_UP_SLOW := 0.55      # (swim r5) the wave's time warp at the feet: th
 const KICK_SHAPE_MEAN := 0.4521 # the mean over a cycle of v^2 (0.675 - 0.325 v / (1 + KICK_UP_SLOW)), v the feet's warped sweep rate: the thrust's shape, so its mean is 1
 const KICK_PHRASE := 3.0        # cycles: the kick's phrase. Once a phrase one kick is lighter (KICK_LIGHT deep, more or less from phrase to phrase). (swim r6; critique r5 fault 6: one light kick in 5, eased over two, "is easy to miss": one in 3, a single kick, so any 4 s of a cruise shows one.) STAND-IN (critique r5: "a schedule keyed to the phase ... nothing causes it"). Root: the kick's size follows the stick, not the speed she has in hand. Owner: m02 motor. Removal: size each kick by the speed she lacks, so she eases on the kick after a strong surge.
 const KICK_LIGHT := Vector2(0.45, 0.08)        # how much lighter at its lightest: 37-53 % (about a third lighter at the feet), a little different each phrase
-const KICK_LIGHT_AT := Vector2(0.62, 0.25)     # of a phrase: where the light kick lies, and its half width (0.75 of a cycle each way: one kick, its neighbours hardly touched)
+const KICK_LIGHT_AT := Vector2(0.62, 0.20)     # of a phrase: where the light kick lies, and its half width (0.6 of a cycle each way: one kick, its neighbours hardly touched) (swim r7: 0.25 -> 0.20, the light kick measured 15.0-15.5 % under the full ones at its shallowest, one in six at 20 Hz and three at 60: it lies in one kick now, 17-22 %)
 const KICK_LIGHT_SLOW := 0.10   # (swim r6) and its beat this much slower at its lightest
-const KICK_PHRASE_MEAN2 := 0.8038   # the mean over time of the phrase's size squared (the thrust goes by it): the wave's mean thrust is 1 with the phrase on (in phase 1 - 2 a h + (a^2 + b^2 / 2) 0.75 h = 0.8136, a, b = KICK_LIGHT, h = KICK_LIGHT_AT.y; over time 0.8038, the light kick being slower)
-const LAUNCH_GATHER := 0.60     # s: leaving a hover the legs gather first (knees draw up) while her hands sweep back and she tips forward ... (swim r6; critique r5 fault 4: 0.24 s read as a hop, 0.35 or more asked; the trunk leans 25 deg or more by the sweep)
+const KICK_PHRASE_MEAN2 := 0.8422   # the mean over time of the phrase's size squared (the thrust goes by it): the wave's mean thrust is 1 with the phrase on (in phase 1 - 2 a h + (a^2 + b^2 / 2) 0.75 h = 0.8509, a, b = KICK_LIGHT, h = KICK_LIGHT_AT.y; over time 0.8422, the light kick being slower; swim r6 0.8038 for h 0.25)
+const LAUNCH_GATHER := 0.75     # s: leaving a hover the legs gather first (knees draw up) while her hands sweep back and she tips forward ... (swim r6; critique r5 fault 4: 0.24 s read as a hop, 0.35 or more asked; the trunk leans 25 deg or more by the sweep. Swim r7 0.60 -> 0.75: she tips into the push on her own steering now, m02 attitude, and the gather lasts until she leans into it)
 const LAUNCH_PUSH := 0.38       # ... s: then sweep back once, and that sweep is what starts her
 const LAUNCH_SHARE := 0.55      # the share of the asked speed the push-off's sweep gives her
 const LAUNCH_ARM_SHARE := 0.08  # (swim r6) the share her hands' sweep back gives her over the gather (the scull's hands pull back to the trail: the rig's arm hold): she answers the stick at once, the legs' sweep still gives most
-const AFTER_KICK := Vector2(0.43, 1.00)   # (swim r6) letting go: one fading after-kick, its size over a full kick's (the legs swing 22-24 % of a kick 0.45-1.45 s on, J71 after_kick), for this many cycles after the release, on the beat she was kicking at (then the legs run down)
+const AFTER_KICK := Vector2(0.48, 1.00)   # (swim r6) letting go: one fading after-kick, its size over a full kick's (the legs swing 22-27 % of a kick 0.45-1.45 s on, J71 after_kick; swim r7 0.43 -> 0.48: the trunk no longer carries the wave as her legs fold, and the legs' share measured 19-24 %), for this many cycles after the release, on the beat she was kicking at (then the legs run down)
 var kick_ph := 0.0              # cycles: the oscillator's phase at her head (never wrapped: only its sine is used)
 var kick_hz := 0.45             # Hz now
 var kick_amp := 0.0             # the wave's size now (1 = a full cruise kick)
@@ -189,13 +191,6 @@ func kick_thrust(amp_ref: float, hz_ref: float) -> float:
 func kick_intent() -> float:
 	return clampf(_kick_amp_x, 0.0, 1.0) if kick_live else 0.0
 
-## (swim r6) 1/s: what slows a drifting body besides the speed-squared drag of her streamlined line (see "the drift"
-## in _update_swim): the opened body's drag as she slows, her sculling hands when she is nearly at rest
-func drift_rate(v: float) -> float:
-	var c := config
-	return float(c.drift_open) * (1.0 - smoothstep01(c.drift_open_v.x, c.drift_open_v.y, v)) \
-		+ float(c.drift_still) * (1.0 - smoothstep01(c.drift_still_v.x, c.drift_still_v.y, v))
-
 ## steps the oscillator; returns the thrust share for this tick (0 unless she kicks her way forward)
 func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: float) -> float:
 	var c := config
@@ -250,6 +245,128 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 	return kick_thrust(amp_ref, hz_goal) if want else 0.0
 # ---- kick oscillator (END)
 
+# ---- attitude (M02, swim round 7; BEGIN). Off when thalassa_exact. Lines elsewhere are marked "(attitude)".
+## ROOT (critique of swim round 6, section 4: "nothing drives her attitude"): the motor carried her place and speed but
+## no attitude, so every large turn of her body was a rate-limited tween in the rig: SF_SETTLE_RATE pivoted her into the
+## float at a constant 27 deg/s like a hinged plank and stopped her dead; SF_LAUNCH_RATE dived her off the hover at
+## 143 deg/s; SF_POSE_LEAD scheduled the float's pose on that pivot. Her body's pitch is a state of the motor now, with
+## the water acting on it (the rig draws her from it: body_rig att_*):
+##  - inertia: att_rate, damped by the water (ATT_DAMP): more the faster she moves (the flow along a streamlined body
+##    resists its turning) and the more her legs are folded (they swing broadside through the water)
+##  - her legs (att_fold, 0 in the stream's line .. 1 folded into the float): moving head first the flow holds them in
+##    its line, and kicking she holds them there herself; as the flow weakens they sink at her relaxed hips and knees
+##    (FOLD_V: a Hill curve, by the speed along her body; FOLD_HL their swing), ahead of the trunk
+##  - buoyancy's righting couple (ATT_RIGHT): the lungs' lift at the chest against her legs' weight. While the flow
+##    carries her legs in its line it carries their weight too, so the couple comes with the fold: the legs sink first
+##    and their weight then turns her up (the legs lead). It turns her toward the float, where the lift stands over the
+##    mass; folded, her legs' weight sits forward of her hips, so the float leans forward of plumb (ATT_FLOAT_LEAN:
+##    microgravity's neutral body posture, hips and knees bent, trunk a little forward)
+##  - the stream's hold (ATT_HOLD): moving head first the flow on her trailing body lays it along her travel, by her
+##    speed squared (a weathervane): streamlined at speed she stays on her line; slowing, the hold lets go
+##  - the kick (ATT_KICK): kicking her way forward she steers her body into the line she asks for, by how far she has
+##    taken the kick up (the push-off's lean is this torque: she tips into the push with inertia, not on a schedule)
+##  - her push (att_along): her legs push along her body, and a body moving across its own line meets its breadth's
+##    drag, so leaving a hover her speed comes as she tips into her line (round 7's first attitude built the speed
+##    belly first and the stream's hold whipped her prone at 163 deg/s); through the push-off's gather (LAUNCH_GATHER)
+##    her legs hold the float's fold, and sweeping out of it they tip her trunk into her line (ATT_REACT)
+##  - and her drift's drag grows as she opens (DRIFT_BROAD: her body across her travel; DRIFT_FOLD: her legs folded):
+##    rising into the float is what stops her (no brake).
+## Units: per her rotational inertia in the water (rad/s2). Stepped in fine sub-steps (ATT_SUB_DT), the same at every
+## tick rate. Every term is a force of the water or her own; there is no rate limit and no clamp on the pitch.
+const ATT_FLOAT_LEAN := 0.105            # rad: folded into the float, her trunk leans this far forward of plumb (the legs' weight forward of the hips)
+const ATT_RIGHT := 4.4                   # rad/s2: buoyancy's righting couple, folded (x cos of her pitch off the float)
+const ATT_HOLD := 3.3                    # rad/s2 per (m/s)2: the stream's hold on her line (x the flow along her body squared x sin of her pitch off her travel)
+const ATT_DAMP := Vector3(2.6, 3.9, 2.2) # 1/s: the water's damping of her turning: in still water, per m/s of flow along her body, with her legs folded
+const ATT_KICK := 2.12                   # rad/s: kicking, she steers into her line, critically damped at this rate (the water's own damping counted)
+const ATT_REACT := 0.087                 # rad: her legs' swing turns her trunk the other way (their angular momentum): folding into the float tips her trunk up this far, sweeping back into the stream's line tips it down
+const FOLD_V := 1.64                     # m/s: the flow along her body holds her legs in its line ...
+const FOLD_N := 3.0                      # ... by a Hill curve this steep (half folded at FOLD_V)
+const FOLD_HL := 0.21                    # s: the legs' swing to the fold the flow allows (half-life, critically damped)
+const DRIFT_BROAD := 2.8                 # drifting, her drag x (1 + this sin2 of her body off her travel + ...)
+const DRIFT_FOLD := 1.6                  # ... + this x her legs' fold)
+const ATT_SUB_DT := 1.0 / 240.0          # s: the attitude's sub-step
+var att_pitch := PI * 0.5 - ATT_FLOAT_LEAN    # rad: her body's pitch (as body_rig's body_pitch: 0 level along her heading, + head up, PI/2 plumb)
+var att_rate := 0.0                      # rad/s
+var att_fold := 1.0                      # 0 legs in the stream's line .. 1 folded into the float
+var _att_fold_v := 0.0
+var att_live := 0.0                      # 0..1: her attitude is the motor's (open water, swimming: 1; standing on the shore, in the air: 0)
+
+## rad/s: how fast her pitch changes now (her turning and her legs' swing's share, as _att_step moves it): what the
+## rig's pitch spring is fed as its target's speed (body_rig, swim r7)
+func att_pitch_rate() -> float:
+	return att_rate + ATT_REACT * _att_fold_v
+
+## the float's pitch (rad) for a fold f: plumb, leaning forward as the legs fold
+static func att_float_pitch(f: float) -> float:
+	return PI * 0.5 - ATT_FLOAT_LEAN * f
+
+## steps her attitude over sdt (see the block's notes). 'kick' 0..1: how far she has taken up the kick she asks for;
+## 'goal' rad: the pitch of the line she asks for; 'water' false in the air (no buoyancy, no flow: she keeps her turn)
+func _att_step(sdt: float, kick: float, goal: float, water: bool) -> void:
+	var spd := vel.length()
+	var trav := _att_trav()
+	# m/s: the flow along her body, head first. Taken in the upright plane of her travel: the rig draws her heading after
+	# the view's (body_yaw), and a turn of the view is not her body laid across the water; moving backward against her
+	# heading (backing up) the flow is not head first
+	var v_ax := spd * maxf(0.0, cos(att_pitch - trav)) * _att_head_first()
+	var n := maxi(1, ceili(sdt / ATT_SUB_DT - 1e-6))
+	var h := sdt / float(n)
+	# leaving a hover her legs hold their fold through the push-off's gather and sweep back out of it (m02 launch_t:
+	# the sweep is the legs leaving the float's fold, and their swing tips her trunk into her line: ATT_REACT)
+	var gather := 1.0 if (launch_t >= 0.0 and launch_t < LAUNCH_GATHER) else 0.0
+	var f_goal := att_fold
+	if water: f_goal = (1.0 - kick * (1.0 - gather)) / (1.0 + pow(v_ax / FOLD_V, FOLD_N))
+	var c_w := ATT_DAMP.x + ATT_DAMP.y * v_ax
+	for i in n:
+		var fv := _crit(att_fold, _att_fold_v, f_goal, FOLD_HL, h)
+		att_fold = fv.x; _att_fold_v = fv.y
+		var acc := 0.0
+		if water:
+			acc += ATT_RIGHT * att_fold * cos(att_pitch + ATT_FLOAT_LEAN * att_fold)
+			acc -= ATT_HOLD * v_ax * v_ax * sin(att_pitch - trav)
+			var cw := c_w + ATT_DAMP.z * att_fold
+			acc -= cw * att_rate
+			if kick > 0.0:     # (the water's own damping counts toward the steering's: she adds only what it lacks)
+				acc += kick * (ATT_KICK * ATT_KICK * wrapf(goal - att_pitch, -PI, PI) - maxf(0.0, 2.0 * ATT_KICK - cw) * att_rate)
+		else:
+			acc -= ATT_DAMP.x * att_rate     # (in the air no water turns her; the still water's damping keeps a turn from running on)
+		att_rate += acc * h
+		att_pitch += (att_rate + ATT_REACT * _att_fold_v) * h     # (her legs' swing: their angular momentum turns the trunk the other way)
+
+## 0..1: the share of her push that carries her along the line 'dir' she asks for. Her legs push along her body (from
+## an upright float a sweep pushes her up more than forward: the share is the cosine of her body off the line), and a
+## body moving off its own line meets the drag of its breadth (DRIFT_BROAD, as in the drift), so leaving a hover her
+## speed comes as she tips into her line. (Critique r6, check 5; round 7's first motor attitude pitched the push-off at
+## 163 deg/s: the push carried her to 2-4 m/s while her body still stood upright, and the stream then slapped her prone)
+func att_along(dir: Vector3) -> float:
+	var off := att_pitch - asin(clampf(dir.y, -1.0, 1.0))
+	var s2 := sin(off)
+	return maxf(0.0, cos(off)) / (1.0 + DRIFT_BROAD * s2 * s2)
+
+## rad: her travel's pitch (her attitude when she hardly moves)
+func _att_trav() -> float:
+	var spd := vel.length()
+	return asin(clampf(vel.y / spd, -1.0, 1.0)) if spd > 1e-3 else att_pitch
+
+## 0..1: she moves head first (1), not backing up against her heading (0)
+func _att_head_first() -> float:
+	var vh := Vector2(vel.x, vel.z)
+	if vh.length() < 0.05: return 1.0
+	var fh := forward(yaw, 0.0)
+	return smoothstep01(-0.3, 0.3, vh.normalized().dot(Vector2(fh.x, fh.z)))
+
+## 1/s: what slows her drift besides speed squared over drift_c: nearly at rest her sculling hands still her
+func drift_rate(v: float) -> float:
+	var c := config
+	return float(c.drift_still) * (1.0 - smoothstep01(c.drift_still_v.x, c.drift_still_v.y, v))
+
+## drifting, her speed-squared drag's length (m): drift_c streamlined, less as her body turns across her travel and
+## her legs fold (DRIFT_BROAD, DRIFT_FOLD)
+func drift_len() -> float:
+	var s2 := sin(att_pitch - _att_trav())     # her body across her travel, in its upright plane (see _att_step)
+	return float(config.drift_c) / (1.0 + DRIFT_BROAD * s2 * s2 + DRIFT_FOLD * maxf(0.0, att_fold))
+# ---- attitude (END)
+
 var act = null     # the motor's body activity (core/m02_motor/body_act.gd): read by the body rig, never used here
 
 func _init(cfg: Dictionary = {}) -> void:
@@ -273,6 +390,7 @@ static func right_of(y: float) -> Vector3:
 
 func set_pose(p: Vector3, y: float, pt: float) -> void:
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
+	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; _att_fold_v = 0.0; att_live = 1.0     # (attitude) placed, she floats
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
 	shore_rise_lag = 0.0
@@ -391,7 +509,11 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 
 	# 3. grounded beach / shoreline walk and wade
 	if shore_grounded:
-		if not c.thalassa_exact: _kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
+		if not c.thalassa_exact:
+			_kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
+			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
+			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; _att_fold_v = 0.0
+			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
 		_update_shore(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_just_pressed, water_depth, raw_floor_y, surf_y)
 		return
 	_update_swim(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_held, enclosed, surf_y)
@@ -618,7 +740,14 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			var rate: float = (c.sprint_steer_rate if spr else c.steer_rate) + opposing * c.reversal_boost
 			# (kick oscillator) forward travel is the wave's: along her heading the feet's sweep pushes (by the wave's size
 			# and rate), the water drags by her speed squared; across it the servo steers as before
-			var kicking: bool = not c.thalassa_exact and c.kick_drive and in_fwd > 0.1 and opposing < 0.15 and surface_tread_blend < 0.5
+			# (swim r7, stress B31) moving against the stick (opposing) keeps a kick from STARTING (a turn round out of a
+			# glide is the servo's), but does not stop a kick under way: carried back by a current or a knock while she
+			# kicks, she is not turning round. Stopped, the servo snapped her forward in one tick, the next tick began a
+			# new push-off, and the current carried her back through its gather: into a 3 m/s current the push-off
+			# restarted every 0.12 s (at 120 Hz for all 10 s, the sternum shaking at 8 Hz; at 60 Hz for 2.5 s). Round
+			# 7's push-off gives no speed before her body lies in her line (att_along), so the current carries her back
+			# ~2 m through the gather; then she makes way.
+			var kicking: bool = not c.thalassa_exact and c.kick_drive and in_fwd > 0.1 and (opposing < 0.15 or kick_live) and surface_tread_blend < 0.5
 			var was_live := kick_live
 			var amp0 := _kick_amp_x     # (swim r6) the wave's size before this tick's step (the push-off's phase is set from rest)
 			var drive: float = _kick_step(sdt, kicking, spr, _in(inp, "boost_just_pressed", false), throttle) if not c.thalassa_exact else 0.0
@@ -646,11 +775,12 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					launch_t = 0.0
 					if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_GATHER + LAUNCH_PUSH)
 				var servo := 1.0
+				var along: float = att_along(dir) if not c.thalassa_exact else 1.0     # (attitude) her legs push along her body
 				if launch_t >= 0.0:
 					launch_t += sdt
 					var lu := clampf((launch_t - LAUNCH_GATHER) / LAUNCH_PUSH, 0.0, 1.0)
 					launch_tuck = smoothstep01(0.0, LAUNCH_GATHER, launch_t) * (1.0 - smoothstep01(0.0, 1.0, lu))
-					if launch_t > LAUNCH_GATHER: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * sdt
+					if launch_t > LAUNCH_GATHER: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * sdt
 					else:     # (swim r6) the hands' sweep back, over the gather
 						var gu := launch_t / LAUNCH_GATHER
 						v_par += LAUNCH_ARM_SHARE * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_GATHER * sdt
@@ -661,14 +791,14 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var glide_c: float = c.glide_c
 				# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 				var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
-				v_par += v_goal * v_goal / glide_c * drive * sdt
+				v_par += v_goal * v_goal / glide_c * drive * along * sdt
 				# STAND-IN (the catch-up servo). Root: with the water's drag alone her speed answers the stick in C / 2v
 				# (over a second), and the game's launch out of a hover and its recovery after a bump were tuned on
 				# Thalassa's servo (m02 steer_rate; tests T3, the hover-to-cruise feel). Far under the asked speed (10 %
 				# and more) that servo still pulls. Owner: m02 motor. Removal: give the launch its own push-off (a
 				# gather and a first hard kick drawn by the rig) and retune the starts on the wave's thrust alone.
 				var catch_up: float = smoothstep01(0.10, 0.32, 1.0 - v_par / maxf(0.1, v_top)) * smoothstep01(0.15, 0.75, _kick_amp_x / maxf(0.2, _kick_amp_ref))     # (swim r6) ... and only as the legs take the kick up: the speed does not come before the kick
-				if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up * servo, sdt)
+				if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up * servo * along, sdt)     # (attitude: as far as her body lies in her line)
 				if v_par > 0.0: v_par /= 1.0 + v_par * sdt / glide_c     # water's drag, speed squared (exact for this step)
 				vel = dir * v_par + perp2
 			else:
@@ -695,13 +825,13 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# (swim r6) ROOT of the rear-up at the drift's end (critique r5 fault 1: "prone to upright in a second,
 				# before the stick came back"): round 5 kept Thalassa's brake below 2 m/s (brake_drag 4.8 /s), which took
 				# the glide's last 2 m/s away in under a second; the rig's hover pose follows her speed, so it arrived
-				# in that second too. There is no brake now. Below drift_open_v her body opens as she slows (the arms
-				# float out, the legs sink toward the float: the rig draws it by the same speed) and the opened body's
-				# drag comes in, drift_open /s; nearly at rest her sculling hands still her (drift_still /s below
-				# drift_still_v.y: station keeping is her own doing). 1.5 -> 0.3 m/s takes about 2.5 s. Pulling back
-				# still brakes hard (the reversal servo above, unchanged). Speed-squared part exact for the step, the
-				# rest taken at the step's mid speed.
-				var v1: float = cur / (1.0 + cur * sdt / float(c.drift_c))
+				# in that second too. There is no brake now; nearly at rest her sculling hands still her (drift_still /s
+				# below drift_still_v.y: station keeping is her own doing). Pulling back still brakes hard (the reversal
+				# servo above, unchanged). Speed-squared part exact for the step, the rest taken at the step's mid speed.
+				# (swim r7) the speed-squared drag's length is drift_len(): drift_c streamlined, shorter as her legs fold
+				# and her body turns across her travel (the attitude block; round 6's drift_open, a linear drag by speed,
+				# is gone): she slows, her legs sink, she rises, and rising into the float is what stops her
+				var v1: float = cur / (1.0 + cur * sdt / drift_len())
 				var vm: float = 0.5 * (cur + v1 * exp(-drift_rate(v1) * sdt))
 				v1 *= exp(-drift_rate(vm) * sdt)
 				vel *= v1 / cur
@@ -741,6 +871,13 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			hz *= lerpf(hz.length(), air_cap, exp_k(10.0, sdt)) / hz.length()
 			vel.x = hz.x; vel.z = hz.y
 
+	if not c.thalassa_exact:
+		# (attitude) her body's pitch, from the water's forces and her kick (see the attitude block). Kicking her way
+		# forward she steers into the line she asks for (the input's direction), firmly once the kick is taken up at all.
+		var k_att := smoothstep01(0.0, 0.35, _kick_amp_x) if kick_live else 0.0
+		var goal := asin(clampf(a.y / a.length(), -1.0, 1.0)) if a.length() > 1e-3 else att_pitch
+		_att_step(sdt, k_att, goal, underwater)
+		att_live = lerpf(att_live, 1.0 if underwater else 0.0, exp_k(4.0, sdt))
 	pos += vel * sdt
 	if not c.thalassa_exact and (not c.has_surface or pos.y < surf_y - BREACH_ARM_DEPTH):
 		# FIX (Mac breach test at the 2.4 m lagoon): every fall back to 35 cm over the water relaunched her at 5.8 m/s
