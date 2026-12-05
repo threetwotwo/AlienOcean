@@ -4,6 +4,7 @@
 ## (Gary: "refer to earlier work regarding erosion/world sketch stuff ... a simple world is sufficient, but with
 ## rigourous cases for stress testing"). The analytic sectors (core/world/bathymetry.gd) are the clean cases; this is
 ## the messy one: chutes cut through the wall, scree fans, old shorelines at Maldives depths, a blue hole.
+## The height record lives in core/world/world_height.gd (since 4 Dec, shared with the streamed open world).
 ## Reads <dir>/island.json (format alien-ocean/height-grid/1: int16 grids, row = +z, made from the bake by
 ## plans/water_surface/reef_nov28/island_to_godot.py) and draws the island at 2 m and the flank at 16 m. The flank was
 ## eroded deeper than the island's edge (30-80 m at the square's border), so within 150 m of the square it is eased onto
@@ -15,44 +16,25 @@ extends Node3D
 const DIP := 0.4
 const ISLAND_STEP := 2          # draw every 2nd island cell (2 m)
 const FLANK_STEP := 2           # and every 2nd flank cell (16 m)
-const EASE_M := 150.0
 
 var surface_y := 4.0
 var origin := Vector2(-75.0, -100.0)     # the island frame's 0, 0 in Godot x z (puts the drawn tiles on its 4 m platform)
 var keep_under := Rect2(-51.0, -51.0, 102.0, 102.0)
-var grids := []                          # [{nx, nz, cell, x0, z0, h: PackedFloat32Array}]
+var grids := []                          # [{nx, nz, cell, x0, z0, h: PackedFloat32Array}] (the world height record's)
+var world := WorldHeight.new()           # the one height record (core/world/world_height.gd), shared with the streamed world
 
 func load_grids(dir: String) -> bool:
-	var meta = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("island.json")))
-	if meta == null: push_error("IslandTerrain: no island.json in " + dir); return false
-	for g in meta.grids:
-		var buf := FileAccess.get_file_as_bytes(dir.path_join(g.file))
-		var n := int(g.nx) * int(g.nz)
-		if buf.size() != n * 2: push_error("IslandTerrain: %s is %d bytes, want %d" % [g.file, buf.size(), n * 2]); return false
-		var h := PackedFloat32Array(); h.resize(n)
-		for k in n: h[k] = buf.decode_s16(k * 2) * float(g.scale)
-		grids.append({"nx": int(g.nx), "nz": int(g.nz), "cell": float(g.cell), "x0": float(g.x0), "z0": float(g.z0), "h": h})
-	return grids.size() == 2
+	world.origin = origin; world.keep_under = Rect2()     # this view dips under the tiles itself (_under)
+	if not world.load_dir(dir): return false
+	grids = world.grids
+	return true
 
 static func _sample(g: Dictionary, x: float, z: float) -> float:
-	## bilinear height (m, sea level 0) in the island frame, clamped at the grid's edge
-	var fx := clampf((x - g.x0) / g.cell, 0.0, g.nx - 1.001); var fz := clampf((z - g.z0) / g.cell, 0.0, g.nz - 1.001)
-	var i := int(fx); var j := int(fz); var tx := fx - i; var tz := fz - j
-	var h: PackedFloat32Array = g.h
-	var a := lerpf(h[j * g.nx + i], h[j * g.nx + i + 1], tx)
-	var b := lerpf(h[(j + 1) * g.nx + i], h[(j + 1) * g.nx + i + 1], tx)
-	return lerpf(a, b, tz)
+	return WorldHeight.sample(g, x, z)
 
 func height(x: float, z: float) -> float:
 	## m above sea level at island-frame (x, z): the island inside its square, the flank eased onto it outside
-	var isl: Dictionary = grids[0]
-	var lo := Vector2(isl.x0, isl.z0); var hi: Vector2 = lo + Vector2(isl.nx - 1, isl.nz - 1) * isl.cell
-	var cx := clampf(x, lo.x, hi.x); var cz := clampf(z, lo.y, hi.y)
-	var d := Vector2(x - cx, z - cz).length()
-	if d <= 0.0: return _sample(isl, x, z)
-	var f := _sample(grids[1], x, z)
-	var edge := _sample(isl, cx, cz) - _sample(grids[1], cx, cz)
-	return f + edge * (1.0 - smoothstep(0.0, EASE_M, d))
+	return world.height(x, z)
 
 func build(water_y: float) -> void:
 	surface_y = water_y
@@ -106,17 +88,8 @@ func _mesh(nm: String, lo: Vector2, hi: Vector2, step: float, hole: Rect2) -> vo
 	var cs := CollisionShape3D.new(); cs.shape = shape; sb.add_child(cs); add_child(sb)
 
 func _paint(p: Vector3, n: Vector3) -> Color:
-	## ReefTerrain's paint, everywhere a reef: sand on the flats, rubble and crust at the reef flat's depth, rock on the
-	## steep, sediment settling on the deep slope
-	var nz := 0.5 + 0.25 * sin(p.x * 0.37 + 1.3 * sin(p.z * 0.21)) + 0.25 * sin(p.z * 0.29 + 1.1 * sin(p.x * 0.17))
-	var sand := ReefTerrain.SAND_D.lerp(ReefTerrain.SAND_C, clampf(nz, 0.0, 1.0))
-	var steep := 1.0 - smoothstep(0.55, 0.85, n.y)
-	var d := surface_y - p.y
-	var flat := smoothstep(0.0, 1.0, d) * (1.0 - smoothstep(2.2, 3.4, d))
-	var rubble := ReefTerrain.CRUST.lerp(ReefTerrain.ROCK, 0.5 + 0.5 * ReefTerrain._hash(floorf(p.x * 0.7), floorf(p.z * 0.7)))
-	var c := sand
-	c = c.lerp(rubble.lerp(sand, 0.35), flat)
-	c = c.lerp(ReefTerrain.ROCK.lerp(ReefTerrain.ROCK_CREV, ReefTerrain._hash(floorf(p.x), floorf(p.z))), steep)
-	c = c.lerp(sand * 0.8, smoothstep(40.0, 120.0, d) * (1.0 - steep * 0.5))
-	if d < 0.0: c = ReefTerrain.SAND_C                    # dry land: bare sand for now
-	return Color(c.x, c.y, c.z)
+	## the reef paint (adapters/godot/terrain_paint.gd, one rule with the streamed world)
+	_painter.surface_y = surface_y
+	return _painter.paint(p, n)
+
+var _painter := TerrainPaint.new()
