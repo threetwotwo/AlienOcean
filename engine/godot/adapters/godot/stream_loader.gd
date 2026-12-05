@@ -29,6 +29,9 @@ var events: Array = []   # [{t, k, kind, what: "drawn"|"freed"}] since the calle
 var record_events := false   # off in the game: nobody clears the list there, so it would grow for ever (S5 soak, 4 Dec)
 var hidden := []     # terrain mode: ids made but held hidden until the near set is whole (fill after a teleport or spawn)
 var _eye := Vector2(INF, INF)
+## the ground under this square (x, z; m) was drawn or freed: what was captured of it (the water's floor map) is stale
+## (water thread, 4 Dec: the floor map caught a cell's far stand-in, and the sea showed that coarser ground after the live cell came)
+signal ground_changed(rect: Rect2)
 
 class Job:
 	extends RefCounted
@@ -178,6 +181,9 @@ func _poll() -> int:
 
 func _event(e: Dictionary) -> void:
 	if record_events: events.append(e)
+	if terrain:
+		var size := terrain.cell if e.kind == "live" else terrain.far_cell
+		ground_changed.emit(Rect2(terrain.origin_of(e.k, e.kind), Vector2(size, size)))
 
 ## Fill (spawn, teleport, a jump past the rings): a node arriving where the morph is not complete (nearer the eye than its
 ## tier's band end) would meet an undrawn neighbour's coarser ground with a different height: a crack. Such nodes are made

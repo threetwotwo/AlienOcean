@@ -99,6 +99,7 @@ func _ready() -> void:
 		sea = world_root.make_surface(); add_child(sea)
 	streamer = StreamLoader.new(); streamer.name = "Streamer"; streamer.cells_dir = cells_dir; add_child(streamer)
 	world_root.streamer = streamer
+	streamer.ground_changed.connect(world_root.ground_changed)
 	if world == "island": _open_world()
 	# the girl (gameplay + body threads' modules, assembled)
 	girl = ActorRig.new(); girl.with_mannequin = with_mannequin; add_child(girl)
