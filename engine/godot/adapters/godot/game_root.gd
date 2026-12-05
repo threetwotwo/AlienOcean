@@ -293,6 +293,7 @@ func _open_world() -> void:
 	if _ground is ShaderMaterial and OS.get_environment("AO_LIVE_PAINT") != "1": terrain.use_ground(_ground)   # the lagoon floor's material on the streamed ground near her
 	terrain.build_horizon()
 	world_root.set_depth_map(w)
+	world_root.use_world_height(w)   # the eye floor for god rays and the deep grade from the world record (water thread)
 
 func _viewers() -> Array:
 	## M12 viewers: the player (later vessels): {x, z, vx, vz} from the registry, so streaming follows what is committed
