@@ -41,6 +41,9 @@ TAIL_CLOSE = 0.034 # DEFAULT (SL): the stretch in front of the body's end over w
                   # the stalk is lowest, trevally 3.1 % SL; the cage's last ring spacing + TAIL_TIP)
 TAIL_TIP = 0.004  # DEFAULT (SL): ... and is closed over the last of it (the cage's tail cap, template.X1)
 TAIL_SLOPE = 1.2  # DEFAULT: ... and no steeper than this (half-width over length; 50 deg to the fin's plane: a shoulder under checks' fold limit of 60)
+TAIL_ROUND = 1.0  # DEFAULT: the body's end, seen from the side, rounds over this many times the height it gives up (a round corner) ...
+TAIL_END_H = 0.6  # DEFAULT: ... down to this share of the stalk's half-height at its end (the caudal fin's root row stands inside it)
+TAIL_ROUND_MAX = 0.03  # DEFAULT (SL): ... over no more than this length (a deep stalk: damsel, batfish)
 HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced top view can close to a point at the snout
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
@@ -121,7 +124,8 @@ PLATE_CHAMFER = 0.004   # DEFAULT: a plate's free edge rises to its full step ov
 PLATE_SLOPE = 1.0       # DEFAULT: and no steeper than this (rise over run, 45 deg) at its steepest: a bone's edge under skin is a bevel, and
                         # a wall in the normal map is the cage's shape in the map (P6). The crisp line of a gill cover is the cage's
                         # own flap edge at the slit, not this bevel
-PLATE_STRIP = 0.07      # DEFAULT: the preopercle shows as a strip this wide in front of its free margin (SL)
+PLATE_STRIP = 0.07      # DEFAULT: the preopercle shows as a strip this wide in front of its free margin (SL): a level limb PLATE_STRIP - PREOP_LIMB
+                        # wide (about one cage ring: its front edge is the cage's ring in front of the margin, cage/plates.py) and its rise
 PLATE_SHELL = 0.012     # DEFAULT: plates are worked out within this distance of the bare body's surface (SL), twice the thickest
                         # step a record carries (cover.step 0.6 % SL): further out or in, the solid is the bare body's
 SKIN_OVER = 0.0003      # DEFAULT: the skin's outer face is taken this far outside the loft that the mouth and gill linings are laid out in
@@ -139,6 +143,17 @@ PLATE_TUCK = 0.5        # DEFAULT: where a plate runs on under another's free ma
                         # bone's step down onto the lower one. Faded to nothing on the margin itself, the skin behind it fell to the
                         # bare body and rose again: a groove along the preopercle's lower limb, read as a pouch under the jaw (export r12)
 PLATE_P = 4.0           # DEFAULT: where plates overlap their thicknesses join as a p-norm: the thicker one, with a round fillet
+MAXILLA_STEP = 0.6      # DEFAULT: the maxilla's step, a share of the gill cover's (record cover.step; it was the plate call's own 0.6)
+MAXILLA_END_H = 0.6     # DEFAULT: behind the mouth corner the maxilla runs on as a blade this share of its height (mouth.maxilla_h) tall at its end
+                        # (an expanded rear end, the perciform maxilla's: as tall as its shaft or taller; at least three bevels, so it has a top)
+MAXILLA_TAIL_MIN = 0.004  # DEFAULT (SL): a maxilla line that ends less than this behind the mouth corner adds no blade
+MAXILLA_JOINT = 0.01    # DEFAULT (SL): ... and the blade ends at least this far in front of the jaw joint (the lower jaw's hinge stays the jaw's)
+LIMB_ORBIT = 1.6        # DEFAULT (eye radii): inside this of the eye's centre the preopercle's limb stays the wedge (the maxilla's orbit hold, 1.6 radii)
+LIMB_ORBIT_EASE = 0.4   # DEFAULT (eye radii): ... easing to the limb over this much further out
+PREOP_LIMB = 0.05       # DEFAULT (SL): the preopercle rises over this width from the front edge of its strip (PLATE_STRIP) and is a level limb
+                        # behind it to its margin: a raised bar. As a wedge over the whole strip (thick at the margin, nothing at the front) it
+                        # read as a step cut into the cheek, "a crease" (ceiling round 4, 5 Dec, H-b). The rise is as gentle as the wedge's
+                        # front was: a 2.5 % SL rise lifted the skin under a large eye's patch off its loops (beryx EY7 0.024 % SL)
 PREOP_STEP = 0.55       # DEFAULT: the preopercle's step, a share of the gill cover's (record cover.step). It stands on the cover that runs on
                         # under its margin (plates: stand): the cover is a wedge that thickens toward its own rear edge, and where it was
                         # as thick as the preopercle (the lower half of the trevally's limb: 0.42 % SL of cover under a 0.33 % SL plate)
@@ -320,6 +335,24 @@ class Form:
             h = _hwt(x); t = np.clip((np.asarray(x, float) - (_xe - _tc)) / (_tc - TAIL_TIP), 0, 1)
             c = np.where(t < 0.2, t * t / 0.4, t - 0.1) / 0.9; return h + (np.minimum(h, HW_MIN) - h) * c
         self.HW = _hw_closed
+        # ... and seen from the side the body's end is round, not cut off: over the last TAIL_ROUND of the stalk's half-height (as far
+        # forward as down: a round corner) the outline comes in towards the section's middle to TAIL_END_H of the stalk's half-height,
+        # as a quarter ellipse ending on the cage's last ring (TAIL_TIP before the end), and the caudal fin's membrane fills the corners (fins: its root row lies forward of the round). At the
+        # traced height to its end the stalk met the fin on a straight upright line: "box-cut peduncle, a collar face at the tail
+        # root, on all fish" (ceiling round 4, 5 Dec)
+        _t1, _b1 = self._TOP0, self._BOT0; _ah = 0.5 * float(_t1(_xe) - _b1(_xe))
+        self.tail_round = _tr = min(TAIL_ROUND * (1 - TAIL_END_H) * _ah, TAIL_ROUND_MAX)
+        def _rnd(x):
+            u = np.clip((np.asarray(x, float) - (_xe - TAIL_TIP - _tr)) / max(_tr, 1e-9), 0, 1); return 1 - (1 - TAIL_END_H) * (1 - np.sqrt(np.clip(1 - u * u, 0, 1)))
+        def _rounded(own, sgn, x0=_xe - TAIL_TIP - _tr):
+            def f(x):       # the outline itself in front of the round (the trunk's outlines are called often: P9)
+                x = np.asarray(x, float); y = np.array(own(x), float); m = x > x0
+                if not m.any(): return y if x.ndim else y[()]
+                xm = x[m] if x.ndim else x; t, b = _t1(xm), _b1(xm); r = 0.5 * (t + b) + sgn * 0.5 * (t - b) * _rnd(xm)
+                if x.ndim: y[m] = r; return y
+                return np.float64(r)
+            return f
+        if _tr > 1e-4: self._TOP0, self._BOT0 = _rounded(_t1, 1.0), _rounded(_b1, -1.0)
         self.SECT = self._sections(O.get('sections'))
         self.EY = EY = rec['eye']; self.CV = CV = rec['cover']; self.MO = MO = rec['mouth']
         # structure rule: the jaws enclose the mouth. A traced outline can leave the mouth line in the open (an upper lip
@@ -384,7 +417,7 @@ class Form:
         CV, MO = self.CV, self.MO; xj, yj = rec['jaw_joint']; step = CV['step']; out = []
         side = lambda pts: np.c_[np.clip([p[0] for p in pts], 0, self.XEND), self.th_side([p[0] for p in pts], np.array([p[1] for p in pts]))]
 
-        def plate(name, t0, free, buried, source, ridge=None, under=(), tuck=0.0):
+        def plate(name, t0, free, buried, source, ridge=None, under=(), tuck=0.0, limb=None):
             """free, buried: lists of (x, theta) polylines that together close the outline, given in order round it. under: buried
             stretches that run on under another plate's free margin (offset one bevel under it); tuck: the share of this plate's
             step kept at that margin."""
@@ -401,7 +434,7 @@ class Form:
             if ridge is not None: t0 = min(t0, ridge * PLATE_SLOPE / 1.5)        # a narrow ridge is a low one: its flanks keep to the same slope
             out.append(dict(name=name, step=float(t0), poly=poly, free=[P3(r[2]) for r in runs if r[1] == 0], buried=[P3(r[2]) for r in runs if r[1] == 1],
                             under=[P3(r[2]) for r in runs if r[1] == 2], tuck=float(tuck),
-                            bevel=max(PLATE_CHAMFER, 1.5 * t0 / PLATE_SLOPE), ridge=ridge, source=source))
+                            bevel=max(PLATE_CHAMFER, 1.5 * t0 / PLATE_SLOPE), ridge=ridge, source=source, limb=limb))
 
         # gill V: from the cover's lower corner the free edge runs straight (seen from below) to the isthmus at the apex.
         # A cover whose corner stays above the membrane's top ray has no free membrane: a side slit only (puffers).
@@ -435,7 +468,7 @@ class Form:
             plate('gill cover', step, [(0, rear)], [(2, rear[:1])],
                   'opercle: free margin = record cover.rear; runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(1, pre_u[::-1])], tuck=tuck)
         strip = side([[p[0] - PLATE_STRIP, p[1]] for p in self.preop])
-        plate('preopercle', step * PREOP_STEP, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it; it stands on the gill cover under its margin')
+        plate('preopercle', step * PREOP_STEP, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it (a level limb behind a PREOP_LIMB rise); it stands on the gill cover under its margin', limb=PREOP_LIMB)
         if out and out[-1]['name'] == 'preopercle' and out[0]['name'] == 'gill cover':
             # bone on bone: the preopercle's step is over the cover under its margin, not over the bare body. Its thickness is
             # step + what the cover has at the nearest stretch of the margin (stand: the cover's thickness along the margin; plates),
@@ -456,7 +489,26 @@ class Form:
             top = np.maximum(top, ml[:, 1] + mh)
             mh = np.maximum(top - ml[:, 1], lo_y + 1e-3); mx_src = 'maxilla bone: record mouth.line + mouth.maxilla_h, above the upper lip (record lips.thick.up); free along its lower edge and rear end'
         lower, upper = side(ml + np.c_[np.full(len(ml), 0.004), lo_y]), side(ml + np.c_[np.zeros(len(ml)), np.broadcast_to(mh, (len(ml),))])
-        plate('maxilla', step * 0.6, [(0, np.r_[lower, upper[-1:]])], [(1, np.r_[upper[::-1], lower[:1]])], mx_src)
+        # the maxilla's rear end: the bone runs on behind the mouth corner as a blade over the lower jaw's side, to the end of the
+        # record's maxilla line (jaw.maxilla, the line pose.maxilla_swing turns), free along its lower edge and its end. Ended on
+        # the corner, no plate edge showed over the lower jaw behind it, and the corner the rig swings had no bone over it (export
+        # PR #277's Godot read, 5 Dec; PRIOR_WORK: "still in the bake only: maxilla rear end")
+        mx = rec.get('maxilla'); tail_l = tail_u = np.zeros((0, 2))
+        if mx and len(mx.get('line', [])) >= 2:
+            xr = float(ml[-1, 0]); xe, ye = (float(c) for c in mx['line'][-1]); xe = min(xe, xj - MAXILLA_JOINT)
+            if xe > xr + MAXILLA_TAIL_MIN:
+                mh_ = np.broadcast_to(mh, (len(ml),)); lo_ = np.broadcast_to(lo_y, (len(ml),)); bv = max(PLATE_CHAMFER, 1.5 * step * MAXILLA_STEP / PLATE_SLOPE)
+                he = max(MAXILLA_END_H * float(np.mean(mh_)), 3 * bv); s_ = np.linspace(0, 1, 7)[1:]; xs = xr + (xe - xr) * s_
+                ylo = (ml[-1, 1] + lo_[-1]) * (1 - s_) + (ye - 0.5 * he) * s_; yup = (ml[-1, 1] + mh_[-1]) * (1 - s_) + (ye + 0.5 * he) * s_
+                yup = np.minimum(np.maximum(yup, ylo + 3 * bv), np.where(np.abs(xs - self.ex) < 1.6 * self.er, self.eyy - 1.6 * self.er, 9.0))
+                # held under the orbit's ring the blade's lower edge gives way, not the blade: (dropped where the ring left it less
+                # than 2 bevels tall, a low-eyed damsel lost the whole rear end, MX2 0.4 of 4.0 % SL)
+                ylo = np.minimum(ylo, yup - 3 * bv); ok = yup > ylo + 2 * bv
+                if ok.all():
+                    tail_l, tail_u = side(np.c_[xs + 0.004, ylo]), side(np.c_[xs, yup])
+                    mx_src += '; runs on behind the corner to the end of record jaw.maxilla (a blade MAXILLA_END_H of its height at its end)'
+        lo_all = np.r_[lower, tail_l]; up_all = np.r_[upper, tail_u]
+        plate('maxilla', step * MAXILLA_STEP, [(0, np.r_[lo_all, up_all[-1:]])], [(1, np.r_[up_all[::-1], lo_all[:1]])], mx_src)
         # lower jaw: each ramus lies between the dentary line (outer, seen from the side) and the mandible's lower edge
         # (inner, seen from below); the two meet at the chin, so from below they read as a V with the throat skin between
         JW = rec.get('jaw') or {}; dn, lo = JW.get('dentary'), JW.get('low'); tip = self.ml[np.argmin(self.ml[:, 0])]
@@ -1066,7 +1118,15 @@ class Form:
         if not len(c): return c, np.zeros(0)
         db = line_d(S[c], p['buried']) if p['buried'] else np.full(len(c), 1e9)
         if not p['free']: return c, sstep(db / p['ridge'])
-        df = line_d(S[c], p['free']); share = sstep(db / (db + df + 1e-12))
+        df = line_d(S[c], p['free'])
+        # a limb: level behind its rise, and where the strip is narrower than the rise it rises over the whole strip (a preopercle laid
+        # almost along the body, its strip a sliver in x: risen over PREOP_LIMB the needlefish's limb stood 0.025 % SL over its cover, PL2)
+        share = sstep(db / (db + df + 1e-12))
+        if p.get('limb'):
+            # ... and held under the orbit's ring (LIMB_ORBIT eye radii round the eye, as the maxilla is): there it stays the wedge over its
+            # strip. A level bar up to the ring raised the skin under the rim's rear and cocked the rim's plane (barracuda EA2 seat 5.9 -> 6.0 deg)
+            ro = np.hypot(S[c, 0] - self.ex, S[c, 1] - self.eyy) / self.er; w = sstep((ro - LIMB_ORBIT) / LIMB_ORBIT_EASE)
+            share = (1 - w) * share + w * sstep(db / np.minimum(p['limb'], db + df + 1e-12))
         if p['under']:          # runs on under another plate's free margin, one bevel in (PLATE_TUCK)
             bv = p['bevel']; du = line_d(S[c], p['under'])
             share = np.maximum(share, p['tuck'] * sstep(db / bv) * (1 - sstep((du - bv) / (2 * bv)))) * sstep(du / bv)

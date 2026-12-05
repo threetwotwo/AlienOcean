@@ -129,6 +129,15 @@ def close_holes(ob):
     if n:
         before = set(bm.faces); bmesh.ops.holes_fill(bm, edges=holes, sides=0)
         _cap(bm, [f for f in bm.faces if f not in before], uvl)
+        # a lone triangle the simplifier left hanging off an edge (one vertex of its own, both its edges open) is no hole a fill can
+        # close: its loop runs back over an edge with faces on it (grouper, head round 5: 2 open edges at LOD2). It is cut off, and
+        # what opens behind it is filled like any other hole
+        for _ in range(3):
+            flap = [v for v in bm.verts if len(v.link_edges) == 2 and all(e.is_boundary for e in v.link_edges)]
+            if not flap: break
+            bmesh.ops.delete(bm, geom=flap, context='VERTS')
+            before = set(bm.faces); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+            _cap(bm, [f for f in bm.faces if f not in before], uvl)
         bm.to_mesh(me); me.update()
     bm.free(); return n
 

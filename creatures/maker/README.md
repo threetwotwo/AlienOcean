@@ -267,6 +267,38 @@ test's gape and flare (within 0.01 % SL), EX3 interior slot at LOD0, FL1-FL4 the
 covers the body, EX6 swim settings in the glTF, EX8 eye triangle budget (at most 72 an eye at LOD0, the far LODs' flat disc of 16 from LOD1, 3 % of LOD0 for both), EX15 eye materials are core glTF with `extras.alien_ocean.eye`, EX9 a lining has the skin's colour where it meets the skin (lips, gill slits: interior map against skin map at every shared vertex, within 0.06 linear RGB), EX10 the wall of the mouth is mucosa (no cavity texel redder than 1.7 x its green: gill red stays in the passages), EX11 the mouth's lining is lit with the mouth open (at least 12 % of the wall behind the lip faces above the occlusion floor, no dither). Each check has a planted fault in `checks.planted`.
 
 **Head as geometry (0.7.0).** The rubric's grey shots drop the normal map, so what the head is must be in the cage.
+
+Head round 5 (ceiling round 4, 5 Dec: "bony plates read as creases and slabs in grey", H-b 10/25; "box-cut peduncle on all
+fish"; export PR #277: no maxilla edge behind the mouth corner). The gill cover stands to its own edge over its slit: the
+flap's margin row rises to its bevel row's height (`plates.RIM_LIFT` 1.0; at the outline's height the cover sloped down to the
+flap, and where the row eases to its ends that slope was one wide facet: the trevally's "chip" at the opercle's top corner,
+the snapper's square-ended flaps), and the slit's body lip moves back `plates.SLIT_OPEN` 0.5 % SL behind the flap's edge and
+`SLIT_SINK` 0.3 % SL deeper, eased to the slit's ends (`plates.open_slit`): a lens-shaped dark gap between the plate's edge and
+the body, the passage's lining facing forward in it. PL3: the margin at 0.6 of its bevel row's height and the lip 0.25 % SL
+behind it on half the middle pairs. The preopercle is a raised limb: a level bar `PLATE_STRIP - PREOP_LIMB` (2 % SL, about a
+ring) behind a `form.PREOP_LIMB` 5 % SL rise (over the whole strip where the strip is narrower: a preopercle laid almost along the
+body, needlefish PL2), held under the orbit's ring as the maxilla is (`form.LIMB_ORBIT` 1.6 eye radii round the eye, eased over
+`LIMB_ORBIT_EASE` 0.4, it stays the wedge: a bar up to the ring cocked the barracuda's rim, EA2 seat 5.9 -> 6.0 deg) (it was a wedge over the whole 7 % SL strip: "a crease"), and the ring in front of its margin (its front edge) is a sharp shoulder row; PL4: that row at 0.6 of the
+margin's height, sharp. The maxilla runs on behind the mouth corner to the end of the record's `jaw.maxilla` line (the line
+`pose.maxilla_swing` turns), short of the jaw joint by `form.MAXILLA_JOINT`, as a blade `MAXILLA_END_H` 0.6 of its height
+tall at its end, free along its lower edge and end (MX2; a form plate: the bake carries its edge, the cage only snaps onto
+it). Held under the orbit's ring, the blade's lower edge gives way (at least 3 bevels tall), not the blade (a low-eyed damsel
+lost its whole rear end). The cage's snap reaches `finish.SNAP_REACH` 1.2 % SL (`SNAP_SCAN` 24, still 0.05 % SL apart): the
+limb's level bar stands up to ~0.9 % SL, past the old 0.8 % reach, and left beryx eye-patch loops 0.024 % SL off the form (EY7). The body's end is round seen from the side: over `form.tail_round` (= `TAIL_ROUND` x the height given up, at most
+`TAIL_ROUND_MAX` 3 % SL) the outline comes in to `TAIL_END_H` 0.6 of the stalk's half-height as a quarter ellipse ending on
+the cage's last ring, the caudal fin's root row lies `fins.TAIL_ROOT_IN` 0.6 of that round in front of it (its membrane fills
+the corners). (A shallower closing wedge, `TAIL_SLOPE` 0.7, was tried and left at 1.2: on the damsel it started inside the
+trunk's fairness window, FM1 ripple 1.42 -> 2.02 deg.) TL2: the last ring at most 0.8 of the skin's height where the round starts. The lip's roll into the mouth (the skin faces on the cavity lining's rim, whose loop is the lining's and is not snapped) keeps a
+flat tangent normal in the bake, as the walls do: it lies up to 0.5 % SL inside the form, and baked it carried the outer lip's
+normals 20-40 deg off its faces, the lighter upper lip band and the lower lip's glare of export PR #277 (P6_roll: its texels' 10th
+percentile z at least 0.9; P6_rim leaves it out). With the roll and the slit's moved lip flat in the map the lean of a lip normal
+averaged into the lining no longer shows there: P6_lip_normal reads the GLB's own skin normals at every vertex the skin shares with
+a lining (95th percentile within 10 deg of the skin faces' own; shaded with the lining, 48-66 deg). P6_wall takes the plates' walls and
+the slit's lip each on its own (counted together the lip's near-level faces held the walls over the gate with the form's bevel baked
+back). P4 leaves out a face standing in a plate wall (3 of its corners on one): the
+open slit's lip is moved off the form by design. Ported: the maxilla line and knob are the record's
+(already read by `pose.maxilla_swing`). Not ported, again: GILL_B's own shell and the 3c fold strip (an extra closed mesh over
+the cover; the slit and its passage are the opening here).
 PL1: every plate row the cage lays reads as a line (its bevel row on the plate's step over the margin, or its gap row at least
 0.08 % SL under the skin; all rows sharp), and a cage with gill slits has the gill cover's rows on both sides.
 LP1: where lip rows are laid, the fold lies under the line from the crest to the row behind on 70 % of the columns and its loop

@@ -4,7 +4,7 @@
 import os
 import numpy as np
 from PIL import Image
-from .form import fair
+from .form import fair, TAIL_TIP
 
 
 EDGE_RAYS = 25      # DEFAULT: most columns on a traced median fin card (a falcate lobe needs more than 17 to keep its tip)
@@ -24,6 +24,9 @@ RAY_DARK = 0.2     # DEFAULT: a ray is this much darker than the membrane betwee
 RAY_JOINT = 0.45    # DEFAULT: a soft ray's joints are this much darker than the ray between them
 FIN_SEE = 0.4       # DEFAULT: share of the light the membrane between the rays lets through (fin atlas alpha, exported as a blended
                     # material): a fin is a thin film on bone rays, not a board. At the margin 1 x, at the root 0.75 x
+TAIL_ROOT_IN = 0.6   # DEFAULT: the caudal fin's root row lies at least this share of the body end's round (form.tail_round) in front of its end (the
+                     # cage's last ring, form.TAIL_TIP before the body's end),
+                     # where the stalk is still 0.95 of its height: 0.92 of it stays under the skin
 SHEATH = 0.12       # DEFAULT: body skin colour carries onto the base of the median fins and caudal over this share of the ray length
 
 
@@ -649,8 +652,11 @@ def build_fins(form, rec, out, tris_left=None):
         card(base, dirs, hs + ROOT_UNDER, 5, m['name'], m['rays'])
     for m in join_median(F['median'], form):
         median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0))
-    c = F['caudal']; Mb = EDGE_RAYS if c.get('edge') else 17; cx = c['x']; cc = float(sec(cx)[0]); ch = float(sec(cx)[1])
-    ty = np.linspace(-1, 1, Mb); base = np.stack([np.full(Mb, cx - 0.012), cc + ty * ch * 0.92, 0 * ty], -1)
+    c = F['caudal']; Mb = EDGE_RAYS if c.get('edge') else 17; cx = c['x']
+    # the root row lies inside the stalk, forward of the round the body's end makes seen from the side (form.tail_round: the fin's
+    # membrane fills its corners); its height is the body's own there
+    xr = min(cx - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_IN * getattr(form, 'tail_round', 0.0)); cc = float(sec(xr)[0]); ch = float(sec(xr)[1])
+    ty = np.linspace(-1, 1, Mb); base = np.stack([np.full(Mb, xr), cc + ty * ch * 0.92, 0 * ty], -1)
     if c.get('edge'):       # traced outline runs top to bottom; ty runs up
         E = np.asarray(c['edge'], float)[::-1].copy()
         if F.get('fault') not in ('relaxed', 'dip'):      # a tail traced forward along the stalk: what lies in front of the root row is stalk, not fin

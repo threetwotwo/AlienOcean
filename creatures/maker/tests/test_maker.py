@@ -142,6 +142,11 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     assert json.load(open(os.path.join(out, 'cage.json')))['walls']
     bake(dict(CREATURE_PLANT_BAKE_FAULT='plate_walls_baked')); r_wall = rim_z()
     assert not r_wall['P6_wall_pass'] and r_wall['P6_rim_pass'], r_wall
+    # the lip's roll into the mouth is the cage's too (its rim loop is the lining's, not snapped): flat in the map. Baked from the
+    # form again it carries the outer lip's lean (the lighter upper lip band, export PR #277), and P6_roll sees the map tilt there
+    bake(); r_good = rim_z(); assert r_good['P6_roll_pass'] and r_good['P6_roll_texels'] > 0, r_good
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='lip_roll_baked')); r_roll = rim_z()
+    assert r_roll['P6_roll_z_p10'] < r_good['P6_roll_z_p10'] - 0.005, (r_good, r_roll)
     bad = bake(dict(CREATURE_PLANT_BAKE_FAULT='interior_on_skin'))
     assert not bad['P6_pass'] and bad['P6_backward_texels'] > 20 * max(good['P6_backward_texels'], 1), bad
     # skin turns in round a rim: the lining at the lips and gill slits carries the skin's colour (EX9), and with the lining
@@ -165,9 +170,12 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     # the skin's shading stops at the lips: with the lip normals averaged into the lining again (the edges between skin and
     # interior faces left smooth) the map must lean the other way over every skin face at a lip, and P6 sees it
     # on those faces (the map-wide percentile alone no longer trips its gate here: it did while plate walls used up most of its 1 %)
-    lean = bake(dict(CREATURE_PLANT_BAKE_FAULT='lips_shaded_with_lining'))
-    r_lean = rim_z()
-    assert lean['P6_normal_z_p1'] < good['P6_normal_z_p1'] - 0.03 and not r_lean['P6_rim_pass'], (good, lean, r_lean)
+    # (head round 5: the lip's roll and the slit's moved lip keep a flat tangent normal, so the map no longer carries the counter-lean
+    # there; the lean is in the GLB's own normals, lit as it stands, and P6_lip_normal reads them)
+    assert checks.glb_lip_normals(out)['P6_lip_normal_pass'], checks.glb_lip_normals(out)
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='lips_shaded_with_lining'))
+    r_lean = checks.glb_lip_normals(out)
+    assert not r_lean['P6_lip_normal_pass'] and r_lean['P6_lip_normal_p95_deg'] > 3 * checks.P6_LIP_N_MAX_DEG, r_lean
     # and at the eye rims (skin face / orbit lining): smooth again, the skin round each eye carries the counter-lean
     # (streaks of highlight at the socket's edge), and P6 sees it on the faces round the rims while the lips stay clean
     bake(dict(CREATURE_PLANT_BAKE_FAULT='eye_rims_shaded_with_lining')); r_eye = rim_z()
@@ -1355,6 +1363,12 @@ def test_preopercle_limb_is_carried_by_a_bent_ring(tmp_path, monkeypatch):
         assert len(r['bevel']) == len(r['margin']) == len(r['gap'])
         assert V[r['bevel'][1:-1], 0].mean() < V[m, 0].mean() < V[r['gap'][1:-1], 0].mean()      # the plate in front, the gap behind
         assert np.median(-form.sd_full(V[r['gap'][1:-1]], cleft=False)) > 0.5 * plates.GAP_D and set(r['gap'][1:-1]) <= set(C['sink'])
+    # a raised limb (PL4, head round 5): the ring in front of the margin stands on the level limb (form.PREOP_LIMB) and is sharp.
+    # Planted: the limb run out into the cheek (the round-4 wedge: its margin a cut)
+    from creature_maker.checks import limb_check, grad
+    L = limb_check(C, V, form); assert L['PL4_pass'] and L['PL4_limbs'] == 2, L
+    q = np.array(next(r for r in rows if r.get('shoulder'))['shoulder'], int); V2 = V.copy(); V2[q] = V[q] - form.sd_body(V[q])[:, None] * grad(form.sd_body, V[q])
+    assert not limb_check(C, V2, form)['PL4_pass']
     C, V, rec, form, B = shifted(6.4, 'preop_on_the_eye_frame'); rows = [r for r in C['plate_rows'] if r['name'] == 'preopercle']
     assert B.plates.preop is not None and B.plates.preop['i'] == max(b[1] for b in B.blk) and len(rows) == 2 and plate_rows_check(C, V, form)['PL1_pass']
     for r in rows: assert len(r['gap']) == len(r['margin']) and (r['bevel'] is None or len(r['bevel']) < len(r['margin']))
@@ -1592,7 +1606,8 @@ def test_a_plates_edge_is_a_wall_under_its_bevel_row(tmp_path):
         if p['name'] != 'gill cover': continue
         flap = set(next(s for s in B.gill.slits if s['side'] == p['side'])['A']); assert set(p['margin'][1:-1]) <= flap and p['lens']
         b, m = np.array(p['bevel'][E:-E]), np.array(p['margin'][E:-E]); d = V[b] - V[m]; assert len(b) >= 2
-        assert np.all(form.sd_body(V[b]) - form.sd_body(V[m]) > 0.5 * next(q['step'] for q in form.PLATES if q['name'] == 'gill cover'))     # the plate keeps its step to its edge
+        st = next(q['step'] for q in form.PLATES if q['name'] == 'gill cover')
+        assert np.all(form.sd_body(V[b]) > 0.5 * st) and np.all(form.sd_body(V[m]) > 0.5 * st)     # the plate keeps its step to its edge, over its slit (PL3)
         nb = grad(form.sd_body, V[m]); assert np.median(np.linalg.norm(d - (d * nb).sum(1, keepdims=True) * nb, axis=1)) < 1.5 * plates.EDGE_W      # along the skin
         V2 = V.copy(); V2[b] = V[b] + 0.008 * d / np.linalg.norm(d, axis=1, keepdims=True); R2 = plate_rows_check(C, V2, form)
         assert not R2['PL1_pass'] and any('ribbon' in f for f in R2['PL1_faults']), R2
@@ -1727,3 +1742,39 @@ def test_the_maxilla_swings_down_over_the_lower_jaw_with_the_corner(tmp_path):
     H = pose.maxilla_swing(C, V, rec, weights=pose.maxilla_weights(C, V, rec, hold=0.0, soft=0)); assert not H['MX1_pass'], {k: v for k, v in H.items() if k != 'P'}
     R_ = pose_checks(C, V, rec, sweep=False); assert R_['MX1_applicable'] and R_['MX1_pass'] and R_['MX1_turn_deg'] == pose.MX_TURN
     C0, V0, rec0, form0, B0 = _plain(tmp_path); assert pose.maxilla_swing(C0, V0, rec0) == dict(applicable=False, MX1_pass=True)      # no knob in the record: nothing to turn
+
+
+def test_plates_stand_over_a_dark_gap_and_the_body_end_is_round(tmp_path):
+    """head round 5 (ceiling round 4, 5 Dec: "bony plates read as creases and slabs in grey", "box-cut peduncle on all fish").
+    PL3: the gill cover stands to its own edge over its slit (plates.RIM_LIFT), and the slit's body lip lies SLIT_OPEN behind the
+    flap's edge, eased to the slit's ends: a dark gap, with no square end. TL2: seen from the side the body's end is round, and the
+    caudal fin's root row lies inside the round (fins.TAIL_ROOT_IN). MX2: a record's maxilla line that runs on behind the mouth corner
+    gives the maxilla a blade over the lower jaw's side (form.MAXILLA_END_H). Planted: the cover's edge at its outline's height, the
+    slit closed, the body's end cut off square, the maxilla ended on the corner."""
+    from creature_maker import checks
+    from creature_maker.cage import plates
+    from creature_maker.form import Form, TAIL_END_H
+    from creature_maker.record import adapt
+    C, V, rec, form, B = _plain(tmp_path); R = checks.open_margin_check(C, V, form)
+    assert R['PL3_pass'] and R['PL3_rows'] == 2 and R['PL3_open_median_min_pctSL'] >= 100 * checks.PL3_OPEN_MIN, R
+    for p in C['plate_rows']:
+        if not p.get('open'): continue
+        lip = [b for b in p['lip'] if b >= 0]; assert lip and all(B.slit_open[b] > 0 for b in lip)
+        d = [B.slit_open.get(b, 0.0) for b in p['lip']]; assert d[0] < max(d) and d[-1] < max(d)        # eased to the slit's ends: a lens, no square end
+        o_ = p; m_ = np.array(p['margin'][1:-1], int)
+    V2 = V.copy(); V2[m_] = V[m_] - form.sd_body(V[m_])[:, None] * checks.grad(form.sd_body, V[m_]); assert not checks.open_margin_check(C, V2, form)['PL3_pass']
+    l_ = np.array(o_['lip']); V2 = V.copy(); V2[l_[l_ >= 0]] = V[m_[l_ >= 0]] - 0.0012 * B.VN[l_[l_ >= 0]]; assert not checks.open_margin_check(C, V2, form)['PL3_pass']
+    T = checks.tail_round_check(C, V, form); assert T['TL2_pass'] and form.tail_round > 0, T
+    from creature_maker.form import TAIL_TIP
+    x = form.XEND - TAIL_TIP - np.linspace(0, form.tail_round, 5); h = form.TOP(x) - form.BOT(x); assert np.all(np.diff(h) > 0)       # it rounds toward the end
+    assert abs(h[0] / h[-1] - TAIL_END_H) < 0.1
+    cap = sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t == 'cap' for v in f)); V2 = V.copy(); yc = float(V[cap, 1].mean())
+    V2[cap, 1] = yc + (V[cap, 1] - yc) / TAIL_END_H; assert not checks.tail_round_check(C, V2, form)['TL2_pass']
+    raw = json.load(open(REC)); raw['record']['jaw'] = dict(maxKnob=[2.0, -1.0], maxilla=[[4.0, -2.0, 1.0], [12.0, -6.0, 2.0], [20.0, -10.0, 3.0], [28.0, -11.0, 3.0]])
+    pth = str(tmp_path / 'maxilla.json'); json.dump(raw, open(pth, 'w')); rec2 = adapt(pth); f2 = Form(rec2); M = checks.maxilla_reach(f2, rec2)
+    assert M['MX2_pass'] and M['MX2_reach_behind_corner_pctSL'] > 0, M
+    mx = next(q for q in f2.PLATES if q['name'] == 'maxilla'); assert mx['poly'][:, 0].max() > float(np.max(f2.ml[:, 0])) + 0.01
+    from creature_maker import form as fm
+    e = fm.MAXILLA_TAIL_MIN; fm.MAXILLA_TAIL_MIN = 9.0
+    try: assert not checks.maxilla_reach(Form(rec2), rec2)['MX2_pass']
+    finally: fm.MAXILLA_TAIL_MIN = e
