@@ -207,6 +207,11 @@ func _next() -> void:
 	si += 1
 	if OS.get_environment("AO_NOSHADOW") == "1" and si == 0:   # probe: every directional light without shadows (is a probe spot in shadow?)
 		for l in g.find_children("*", "DirectionalLight3D", true, false): (l as DirectionalLight3D).shadow_enabled = false
+	if OS.get_environment("AO_PROBE_Y") == "1" and si >= 1:   # probe: the drawn ground (physics ray) against the record under the last shot
+		var ps: Array = shots[si - 1]
+		var q := PhysicsRayQueryParameters3D.create(Vector3(ps[2].x, 30.0, ps[2].z), Vector3(ps[2].x, -100.0, ps[2].z))
+		var hit := g.get_world_3d().direct_space_state.intersect_ray(q)
+		print("PROBEY ", ps[0], " ray ", hit.get("position", Vector3.INF).y, " ", hit.get("collider", null), " y_at ", g.world_height.y_at(ps[2].x, ps[2].z), " y_at2 ", g.world_height.y_at(ps[2].x, ps[2].z, 2.0))
 	if OS.get_environment("AO_DIFF_MATS") == "1" and si == 1 and g.terrain and g._ground:   # probe: lagoon floor material vs the streamed live copy
 		var a: ShaderMaterial = g._ground; var b: ShaderMaterial = g.terrain.mats.live
 		for u in a.shader.get_shader_uniform_list():
