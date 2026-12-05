@@ -92,6 +92,7 @@ def hinge_pose(rig, specs, deg):
     for sp in specs:
         bone, pv, ax = sp[:3]; k = sp[3] if len(sp) > 3 else 1.0
         t, mv = k(deg) if callable(k) else (k * deg, None)
+        if isinstance(t, Matrix): Ps[bone] = t @ rig.data.bones[bone].matrix_local; continue     # a bone posed by its own map (the rictus)
         M = Matrix.Translation(Vector(pv)) @ Matrix.Rotation(math.radians(t), 4, Vector(ax)) @ Matrix.Translation(-Vector(pv))
         if mv is not None: M = Matrix.Translation(Vector(mv)) @ M
         Ps[bone] = M @ rig.data.bones[bone].matrix_local

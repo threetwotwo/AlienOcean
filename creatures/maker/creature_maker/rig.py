@@ -160,6 +160,9 @@ def bones(C, V, rec):
             h = K if nm == 'maxilla' else [float(line[0, 0]), float(line[0, 1]), 0.0]
             out.append(dict(name=nm, head=h, tail=[float(line[-1, 0]), float(line[-1, 1]), 0.0], parent=par, connect=False, pivot=K,
                             axis=[0, 0, -1], pose='gape', follows='jaw', curve=link_curve(L, nm == 'premax')))
+        if L.get('free'):     # the lip membrane at the corner: the jaw's turn after the maxilla's (pose_head._membrane); posed in armature space
+            out.append(dict(name='rictus', head=K, tail=[float(L['xr']), float(L['seam'][-1, 1]), 0.0], parent=par, connect=False, pivot=K,
+                            axis=[0, 0, -1], pose='gape', follows='jaw', after='maxilla', curve=link_curve(L, False)))
     hx, hy = C['openings']['opercle_hinge']; zh = hinge_z(C, V)
     rear = np.array(rec['cover']['rear']); xr = float(rear[:, 0].max())
     for nm, sg in (('opercleL', 1), ('opercleR', -1)):
@@ -199,6 +202,8 @@ def weights(C, V, rec, jaw_w=None):
     uj = upper_jaw_rig(C, V, rec, wj); over_uj = 0
     if uj is not None:            # the upper jaw takes its shares (pose_head.upper_jaw_rig, as the gape pose uses them) out of the spine's
         wm, wp, L = uj; take = wm + wp
+        if L.get('jaw_take') is not None:     # the rictus share comes out of the jaw's (pose_head._membrane, as pose.gape)
+            W['jaw'] = W['jaw'] - L['jaw_take']; W['rictus'] = L['jaw_take']
         sp = sum(W[f'spine_{i:02d}'] for i in range(NB)); over_uj = int((take > sp + 1e-9).sum())
         if over_uj: raise ValueError(f'upper jaw shares exceed what jaw, throat bar and covers leave on {over_uj} vertices')
         frac = np.where(sp > 1e-12, 1 - take / np.maximum(sp, 1e-12), 0.0)
@@ -221,6 +226,7 @@ def skin(V, W, bl, deg):
     for n, d in deg.items():
         mv = 0.0
         if isinstance(d, tuple): d, mv = d[0], np.asarray(d[1], float)
+        if callable(d): P += W[n][:, None] * (d(V) - V); continue        # a bone posed by its own map (the rictus: jaw after maxilla)
         b = B[n]; p = np.array(b['pivot']); R = rot(b['axis'], d); P += W[n][:, None] * ((V - p) @ R.T + p + mv - V)
     return P
 
@@ -246,6 +252,9 @@ def gape_moves(C, V, rec, bl, g):
         t, s = moves(L, g)
         if 'maxilla' in names: out['maxilla'] = t
         if 'premax' in names: out['premax'] = (t, s)
+        if 'rictus' in names:
+            m, j = names['maxilla'], names['jaw']; Rm, Rj = rot(m['axis'], t), rot(j['axis'], g); pm, pj = np.array(m['pivot']), np.array(j['pivot'])
+            out['rictus'] = lambda Q, Rm=Rm, Rj=Rj, pm=pm, pj=pj: (((Q - pm) @ Rm.T + pm) - pj) @ Rj.T + pj
     return out
 
 

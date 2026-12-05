@@ -175,6 +175,7 @@ def gape(V, w, joint, deg, hy=None, uj=None):
     """the mouth opened by deg: the jaw turns about its joint; with hy = (weights, pivot, share) the throat (hyoid) bar turns
     with it about its own rear end by share x deg (linear blend skinning of both bones, as the export rig does it); with
     uj = pose_head.upper_jaw_rig(...) the maxilla turns and the premaxilla slides forward and down (EXP-HEAD-1)."""
+    if uj is not None and uj[2].get('jaw_take') is not None: w = w - uj[2]['jaw_take']     # the lip membrane's share (pose_head)
     P = V + w[:, None] * (_turn(V, joint, deg) - V)
     if hy is not None:
         wh, pv, k = hy; P = P + wh[:, None] * (_turn(V, pv, k * deg) - V)
@@ -333,7 +334,8 @@ def maxilla_swing(C, V, rec, deg=MX_TURN, gape_deg=None, weights=None, jaw_w=Non
     wm = maxilla_weights(C, V, rec) if weights is None else weights
     if wm is None: return dict(applicable=False, MX1_pass=True)
     g = rec.get('gape_deg', 30.0) if gape_deg is None else gape_deg
-    Pg = gape_pose(C, V, rec, g, jaw_w) if g else V.copy()
+    wj = jaw_weights(C, V, rec) if jaw_w is None else jaw_w        # the jaw and the throat bar alone: the upper jaw's own rig (pose_head) is GP1's
+    Pg = gape(V, wj, C['openings']['jaw_joint'], g, hyoid_rig(C, V, rec, wj)) if g else V.copy()
     P = Pg + wm[:, None] * (_turn(V, rec['maxilla']['knob'], -deg) - V)         # the rear end swings down: a turn the other way to the jaw's
     T = triangles(C['faces']); tag = [t for f, t in zip(C['faces'], C['ftag']) for _ in range(1 if len(f) == 3 else 2)]
     pairs = lambda Q: set(map(tuple, self_intersections(Q, T)[1]))

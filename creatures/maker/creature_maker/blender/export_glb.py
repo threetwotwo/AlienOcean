@@ -344,11 +344,16 @@ def timed_b(clip, fps):
         out.append((k / fps, P))
     return out
 bspec = {b['name']: b for b in BL}
-UJ = [n for n in ('maxilla', 'premax') if n in bspec]          # the upper jaw (EXP-HEAD-1): turn and slide as functions of the jaw's angle
+UJ = [n for n in ('maxilla', 'premax', 'rictus') if n in bspec]          # the upper jaw (EXP-HEAD-1): turn and slide as functions of the jaw's angle
 from creature_maker import pose_head
 _UJL = pose_head.link_of(C, REC, V) if UJ else None              # as rig.gape_moves reads it, once (the tie reads the jaw's weights)
+def _hinge_m(name, deg):
+    b = bspec[name]; pv = B(b['pivot']); ax = B(b['axis']) / S
+    return Matrix.Translation(pv) @ Matrix.Rotation(math.radians(deg), 4, ax) @ Matrix.Translation(-pv)
 def _uj_move(name, deg):
-    t, s_ = pose_head.moves(_UJL, deg); return (t, B(s_)) if name == 'premax' else (t, None)
+    t, s_ = pose_head.moves(_UJL, deg)
+    if name == 'rictus': return (_hinge_m('jaw', deg) @ _hinge_m('maxilla', t), None)     # the jaw's turn after the maxilla's (rig.gape_moves)
+    return (t, B(s_)) if name == 'premax' else (t, None)
 def hinge(name):
     b = bspec[name]; ax = B(b['axis']) / S                                 # B scales by S: axis back to unit length
     return (name, B(b['pivot']), ax, (lambda d, n=name: _uj_move(n, d)) if name in UJ else float(b.get('share', 1.0)))
@@ -375,7 +380,8 @@ for n in UJ:              # the upper jaw follows the jaw too, by table (pose_he
     cv = bspec[n]['curve']; SW['extras']['head_bones'][n] = dict(
         pivot_m=[round(c, 6) for c in (B(bspec[n]['pivot']).x, B(bspec[n]['pivot']).z, -B(bspec[n]['pivot']).y)],
         axis_gltf=[round(c, 6) for c in (hinge(n)[2].x, hinge(n)[2].z, -hinge(n)[2].y)], follows='jaw', gape_deg=cv['gape_deg'], turn_deg=cv['turn_deg'],
-        opens='at jaw angle g: turn by turn_deg(g) about axis_gltf through pivot_m' + (', then move by slide_m(g)' if 'slide_SL' in cv else '') + '; linear between table rows')
+        opens='at jaw angle g: turn by turn_deg(g) about axis_gltf through pivot_m' + (', then move by slide_m(g)' if 'slide_SL' in cv else '') + '; linear between table rows'
+              + ('; then the jaw\'s own turn by g about the jaw\'s axis through its pivot (the lip membrane at the corner)' if n == 'rictus' else ''))
     if 'slide_SL' in cv: SW['extras']['head_bones'][n]['slide_m'] = [[round(sx * S, 7), round(sy * S, 7), 0.0] for sx, sy in cv['slide_SL']]
 RG = swim_clip.rig_checks(C, V, W_body, BL, SW); SW['extras']['rig']['checks'] = RG; print('RG', {k: v for k, v in RG.items() if k.endswith('_pass') or k.endswith('pctBL')})
 json.dump(dict(SW['extras']), open(os.path.join(OUT, 'swim.json'), 'w'), indent=1, default=float)
