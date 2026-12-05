@@ -164,9 +164,9 @@ func _turn_shots(wh: WorldHeight) -> void:
 	# colour match probes (pale square from above, r3 critique): looking straight down at open lagoon sand from 3 m, on the
 	# drawn lagoon tile (c1) and on the streamed ground just outside it (c2); AO_LIVE_PAINT=1 draws the streamed near ground
 	# with the far tiers' paint instead of the ground material (A/B)
-	for c in [["c1_tile_sand_down", Vector2(-30.0, -30.0)], ["c2_world_sand_down", Vector2(75.0, 0.0)]]:
+	for c in [["c1_tile_sand_down", Vector2(-30.0, -30.0)], ["c2_world_sand_down", Vector2(75.0, 0.0)], ["c3_tile_sand_down", Vector2(30.0, 30.0)]]:
 		var q: Vector2 = c[1]
-		var cp := Vector3(q.x, wh.y_at(q.x, q.y) + 3.0, q.y)
+		var cp := Vector3(q.x, g.world_root.water.level - 0.8, q.y)   # both 0.8 m under the tide's surface (water thread: the first probe had c2 above the water)
 		shots.append([c[0], cp, cp, cp + Vector3(0.01, -3.0, 0.0), false, true])
 
 ## The World Sketch's named places (world/erosion/places/hero_audit.json; World Sketch frame x east, y north, so island z = -y),
@@ -205,6 +205,8 @@ func _place_shots(wh: WorldHeight) -> void:
 
 func _next() -> void:
 	si += 1
+	if OS.get_environment("AO_NOSHADOW") == "1" and si == 0:   # probe: every directional light without shadows (is a probe spot in shadow?)
+		for l in g.find_children("*", "DirectionalLight3D", true, false): (l as DirectionalLight3D).shadow_enabled = false
 	if OS.get_environment("AO_DIFF_MATS") == "1" and si == 1 and g.terrain and g._ground:   # probe: lagoon floor material vs the streamed live copy
 		var a: ShaderMaterial = g._ground; var b: ShaderMaterial = g.terrain.mats.live
 		for u in a.shader.get_shader_uniform_list():
