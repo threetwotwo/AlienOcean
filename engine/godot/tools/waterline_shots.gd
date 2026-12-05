@@ -24,6 +24,9 @@ func _initialize() -> void:
 	if out == "": push_error("waterline_shots: --out DIR is required"); quit(2); return
 	DirAccess.make_dir_recursive_absolute(out)
 	root.size = Vector2i(w, h)
+	# the approved-look check (AO_LC) pins its clock: day 0 noon, the day and tide its refs were taken at, so a change of the
+	# game's opening day (SkyClock.START_DAY, a moonlit first night since #267) can't move the frames
+	if OS.get_environment("AO_LC") != "" and OS.get_environment("AO_DAY") == "": OS.set_environment("AO_DAY", "0")
 	var main = load("res://scenes/test_level.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred(main)

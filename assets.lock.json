@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "2b894a02916096fab41392864aed39c9",
-   "bytes": 703575,
-   "store": "project files plans/look_refs/f3d5b72/",
-   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
+   "md5": "6ad3eca73787f8047b11e15b31f681bb",
+   "bytes": 760705,
+   "store": "project files plans/look_refs/14f1218/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "f9cf916a2071091be0955e78aedbb2dc",
-   "bytes": 630967,
-   "store": "project files plans/look_refs/f3d5b72/",
-   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
+   "md5": "ac8c49bb016ba209748e6dfb52dce988",
+   "bytes": 626026,
+   "store": "project files plans/look_refs/14f1218/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "6336ca836f6b229c87cecd817b44a117",
-   "bytes": 629161,
-   "store": "project files plans/look_refs/f3d5b72/",
-   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
+   "md5": "28eef5c8702dc39fbb43e51c3a6dc1d1",
+   "bytes": 624171,
+   "store": "project files plans/look_refs/14f1218/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "6398b2fcda691bdcfa1f8aa3d9f16d97",
-   "bytes": 626859,
-   "store": "project files plans/look_refs/f3d5b72/",
-   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
+   "md5": "7de1fcbf81b3306c73ba2bb8e7321882",
+   "bytes": 622025,
+   "store": "project files plans/look_refs/14f1218/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "024ad4bca1d20e8daeb858f8e5cafa57",
-   "bytes": 510311,
-   "store": "project files plans/look_refs/f3d5b72/",
-   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
+   "md5": "55c27394e1ca615d01380ce4e1fb8481",
+   "bytes": 534561,
+   "store": "project files plans/look_refs/14f1218/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "bc3e59329192a196888b20b77cea6c08",
-   "bytes": 511433,
-   "store": "project files plans/look_refs/f3d5b72/",
-   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
+   "md5": "851c08b88768ab745fe3b0ad9e181a01",
+   "bytes": 537686,
+   "store": "project files plans/look_refs/14f1218/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "041f1f9e4fa929c6c086d7ed5bf14b40",
-   "bytes": 512903,
-   "store": "project files plans/look_refs/f3d5b72/",
-   "built_by": "LC1 renders (look_check.py ref --update), main f3d5b72, 4 Dec: green meadow approved by Gary (far grass sets use the seagrass shader since #257)"
+   "md5": "2d27f595f5403327cb6519eeed375167",
+   "bytes": 535711,
+   "store": "project files plans/look_refs/14f1218/",
+   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

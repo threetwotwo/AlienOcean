@@ -116,6 +116,11 @@ func refresh() -> void:
 	## so capture again on the next follow (28 Nov: at night the mirror still showed the day's floor, bright cyan)
 	_dirty = true
 
+func touch(rect: Rect2) -> void:
+	## the world changed under this square (x, z; m; the streamer drew or freed ground there): capture again if the map holds it
+	if centre.x == INF: return
+	if rect.intersects(Rect2(centre - Vector2.ONE * size_m * 0.5, Vector2.ONE * size_m)): _dirty = true
+
 func follow(eye: Vector3) -> void:
 	## call each frame (or when the eye moves) with the eye
 	if frozen: return
