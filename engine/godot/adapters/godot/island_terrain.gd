@@ -34,7 +34,7 @@ static func _sample(g: Dictionary, x: float, z: float) -> float:
 
 func height(x: float, z: float) -> float:
 	## m above sea level at island-frame (x, z): the island inside its square, the flank eased onto it outside
-	return WorldHeight.lagoon_depth(world.height(x, z))   # the decided lagoon depth, as y_at
+	return world.height(x, z)
 
 func build(water_y: float) -> void:
 	surface_y = water_y

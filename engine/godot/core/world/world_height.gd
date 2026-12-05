@@ -13,15 +13,6 @@ const BLEND_M := 80.0            # the island grid hands over to the flank over 
 const DIP := 0.4                 # under the drawn lagoon tiles the ground dips this far (as ReefTerrain): tiles stay on top
 const ABYSS_M := -1200.0         # where the fall past the flank's edge levels out (stand-in: no survey of the deep yet)
 const FALL_M := 700.0            # over this distance past the flank's edge (eased, so the flank's last slope carries on)
-## The lagoon depth (Gary's decided 2.4 m lagoon, Style choices; card 5 Dec "which lagoon depth should the whole atoll use?"):
-## the World Sketch lagoon floor lies at a median 3.65 m (zone "lagoon", measured on island_1m_cm.i16), so the drawn lagoon slice
-## (built at 2.4 m) sat as a shallower, paler square with a 1-1.5 m step round it. Every depth is mapped through
-## d' = d - (WS_LAGOON_M - LAGOON_M) * smoothstep(KNEE_M, WS_LAGOON_M, d): the reef crest above 1.5 m keeps its shape, the lagoon
-## floor lands on 2.4 m, everything deeper keeps its shape 1.25 m higher (order kept: the slope of d' never falls under 0.13).
-## One rule for the whole world (no zone edges, no seams); LAGOON_M = WS_LAGOON_M turns it off.
-const WS_LAGOON_M := 3.65
-const LAGOON_M := 2.4
-const KNEE_M := 1.5
 const EXTENT := 2048.0           # the streamed world spans -EXTENT..EXTENT in Godot x and z (64 cells of 64 m a side)
 
 var surface_y := 4.0                         # the still water level in Godot y (the lagoon's: sand at 0, surface at 4 m)
@@ -147,14 +138,10 @@ func _flank(x: float, z: float, fl: Dictionary) -> float:
 	var t := clampf(d / FALL_M, 0.0, 1.0)
 	return lerpf(e, minf(ABYSS_M, e), t * (2.0 - t))     # ease-out: steepest at the edge, level at FALL_M
 
-static func lagoon_depth(h: float) -> float:
-	if h >= 0.0: return h
-	return h + (WS_LAGOON_M - LAGOON_M) * smoothstep(KNEE_M, WS_LAGOON_M, -h)
-
 func y_at(gx: float, gz: float, step := 1.0) -> float:
 	## Godot y of the ground at Godot (gx, gz); step: the mesh step it is drawn at (>= 2 m: the pre-filtered level of that step)
 	var lv: Array = _lod.get(int(step), []) if step >= 2.0 else []
-	var y := surface_y + lagoon_depth(height(gx - origin.x, gz - origin.y, lv))
+	var y := surface_y + height(gx - origin.x, gz - origin.y, lv)
 	if keep_under.has_area():
 		var dx := maxf(maxf(keep_under.position.x - gx, gx - keep_under.end.x), 0.0)
 		var dz := maxf(maxf(keep_under.position.y - gz, gz - keep_under.end.y), 0.0)
