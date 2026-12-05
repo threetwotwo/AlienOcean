@@ -39,11 +39,11 @@ def upright(curve):
 
 def plan(B):
     """choose the ring that carries the preopercle's upright limb and its bend. Reads B.blk, B.mouth.iK, B.gill.info/ring_dx.
-    Writes B.plates (ring_dx, preop) and the empty registers B.sharp (edges shaded sharp), B.sink (vertex: how far it is sunk
-    after the snap) and B.sink_dir (vertex: the way it is sunk, where that is not straight under the skin)."""
+    Writes B.plates (ring_dx, preop) and the empty registers B.sharp (edges shaded sharp) and B.sink (vertex: how far it is sunk
+    under the skin after the snap)."""
     T, form = B.T, B.form; NT, XS, TH = T.NT, T.XS, T.TH
     PL = B.plates = Plates(); PL.preop = None; PL.ring_dx = lambda i, j: 0.0; PL.rows = []
-    B.sharp, B.sink, B.sink_dir = [], {}, {}
+    B.sharp, B.sink = [], {}
     g = B.gill.info
     pre = next((p for p in form.PLATES if p['name'] == 'preopercle'), None)
     if g is None or pre is None: return
@@ -144,8 +144,8 @@ def build(B):
 
 def settle(B, under):
     """after the gaps' depths are known (finish.snap_to_form: under = vertex: how far under the skin it goes, limited by what
-    lies under it): a row whose gap is left shallower than GAP_MIN is laid without it, and a row with neither gap nor bevel (an
-    orbit's ring over its own lining) is not laid: its edges are shaded smooth again."""
+    lies under it): a row whose gap is left shallower than GAP_MIN is laid without it, and a row with neither gap nor bevel
+    is not laid: its edges are shaded smooth again."""
     keep = []
     for p in B.plates.rows:
         g = p.get('gap')

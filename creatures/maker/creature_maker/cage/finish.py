@@ -110,10 +110,10 @@ def snap_to_form(B, V):
     # the gap under a plate's edge (plates.GAP_D) and other designed furrows: sunk after the snap, along the skin's own normal,
     # so a gap is the same depth on every plate. And never more than SINK_SHARE of the way to what lies under it: the lining of a
     # mouth, a passage or an orbit can run close under the skin. A row left with no gap worth the name is not laid (plates.settle).
-    # A vertex with a way of its own (B.sink_dir: an orbit ring's gap, down its socket) is sunk that way, the others under the skin
+    # (Nothing round an eye is sunk: what stands there is the form's own soft tissue, checks EY7.)
     sink = getattr(B, 'sink', {})
     if sink:
-        vs = sorted(sink); way = {v: np.asarray(B.sink_dir[v], float) if v in getattr(B, 'sink_dir', {}) else -VN[v] for v in vs}
+        vs = sorted(sink); way = {v: -VN[v] for v in vs}
         for v, r in zip(vs, room_under(V, way, faces, vs)): sink[v] = min(sink[v], SINK_SHARE * float(r))
         plates.settle(B, {v: sink[v] * max(float(way[v] @ -VN[v]), 0.0) for v in vs})
         for v, depth in sink.items(): V[v] = V[v] + depth * way[v]
