@@ -142,6 +142,11 @@ def cover_weights(C, V, rec):
     for p in C.get('plate_rows', []):
         if p.get('gap') and len(p['gap']) == len(p['margin']):
             for g, m in zip(p['gap'], p['margin']): w[g] = w[m]
+        # ... and so does the wall under a plate's edge (plates.edge: the bevel row lies EDGE_W from its margin row). With weights
+        # of their own, read off where each lies, the wall's two rows turned by different angles and it flipped (snapper: 6 faces
+        # at 20 deg of flare, GF1)
+        if p.get('lens') and p.get('bevel') and len(p['bevel']) == len(p['margin']):
+            for b_, m in zip(p['bevel'][1:-1], p['margin'][1:-1]): w[b_] = w[m]      # (its two end vertices are the margin's own: at a slit's end, the body lip)
     # the lower jaw is the jaw's: the cover takes at most what the jaw leaves of a vertex. (The softened cover faded out
     # over the jaw skin in front of the joint, 8 % on vertices the jaw holds at 99 %: more than one whole, which the
     # export rig had to scale down, and the exported gape was no longer the stress pose's.)

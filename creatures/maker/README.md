@@ -255,6 +255,14 @@ LP1: where lip rows are laid, the fold lies under the line from the crest to the
 is sharp; a mouth that lays none is reported, not failed. MO2: every loop round the mouth keeps to its own lip's side of the
 mouth line (the torn mouth corner). TL1: the cap's rim is no wider than 0.3 % SL each side. NO1: the record's nostrils are
 pits on both sides, round, within 1.5 radii of the record point, the floor at least half the record depth under the skin.
+Round 2 (independent grey read of round 1): a plate's edge in the cage is a wall, not the form's bevel. After the snap each
+bevel row keeps its height over its margin row and slides along the skin to `plates.EDGE_W` (0.3 % SL) from it
+(`plates.edge`; the gill cover's margin row is the flap's own edge; a row comes to its wall over `EDGE_END` 3 pairs from each
+end), and a gap row reaches its depth over `EDGE_EASE` of its length from each end. PL1 reads the cage's own
+heights and fails an edge wider than `PL1_EDGE_MAX` 0.4 % SL ("a wide bevelled ribbon"). A nostril's rings lie on their
+own cell after the snap (`small.seat`; NO1: rim within 0.03 % SL of its cell's surface, floor depth read under the rim).
+The fold behind the lips runs out round the mouth corner (`form.lip_at`: nothing straight behind it; LP1: at most 0.6 of
+the lips' median fold on the corner's spoke); a rise row with less than `mouth.RISE_MIN` 0.15 % SL of rise is no plate row.
 Each has planted faults in `checks.planted()` and a test. In the export the faces of sunk rows keep a flat tangent normal
 and `SINK_AO` 0.55 of the baked occlusion: the dense form has no gaps or pits, and a bake of it shaded them shut.
 

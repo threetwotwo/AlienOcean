@@ -1021,7 +1021,12 @@ class Form:
         ys = np.where(far, ml[-1, 1] + (S[:, 0] - ml[-1, 0]) * (ml[-1, 1] - ml[-2, 1]) / max(ml[-1, 0] - ml[-2, 0], 1e-9), ys); side = S[:, 1] - ys
         hu, cu = LT['up']; hl, cl = LT['lo']; end = 1 - (1 - LIP_END) * on ** 2          # an oval end: no step in the band's width beside the corner
         Hu = (hu[0] + (hu[1] - hu[0]) * u) * end; Hl = (hl[0] + (hl[1] - hl[0]) * u) * end
-        w = sstep(0.5 + side / (0.3 * np.minimum(Hu, Hl) + 1e-9)); return best, Hl + (Hu - Hl) * w, (cl + (cu - cl) * w) * end
+        # the fold runs out round the corner: whole along the lip, nothing straight behind the corner. Kept round the end (LIP_END alone)
+        # the two folds met behind the corner as one deep groove round a knob: "the lip roll ends in a hooked blob" (ceiling rubric,
+        # independent grey read of round 1, 4 Dec, trevally gape). (Shallowed along the lip before the corner as well, the rows
+        # beside the corner lay in one line on the skin: a face with no area that flipped at 10 deg of gape, goatfish GP1.)
+        run = 1 - on ** 2
+        w = sstep(0.5 + side / (0.3 * np.minimum(Hu, Hl) + 1e-9)); return best, Hl + (Hu - Hl) * w, (cl + (cu - cl) * w) * end * run
 
     def lips(self, P, d0=None):
         """the lips over the bare body at P (SL; - the fold behind the lip), a function of where P's foot lies on the skin.

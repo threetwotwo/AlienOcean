@@ -272,6 +272,8 @@ LIP_SAG = 0.35     # DEFAULT: the lip loop (its points and the middles of its ch
 LIP_SPACE = 0.5    # DEFAULT: neighbours on a lip row lie at least this share of their distance on the lip line apart (trevally 0.9; damsel 0.15)
 RISE_TOP = 0.9     # DEFAULT: the row behind the fold lies where the skin has risen this share of the way back out of it (onto the plate over the lip: its bevel's top)
 RISE_SPAN = 0.02   # DEFAULT (SL): ... looked for no further than this behind the fold (the fold's far side + a plate's bevel)
+RISE_MIN = 0.0015  # DEFAULT (SL): a rise lower than this behind the fold is no plate's edge, and its row is not registered as one (checks.PL1_STEP_MIN
+                   # 0.12 % SL at RISE_TOP of the rise): round the mouth corner the fold runs out, and a buried strip of a plate behind it has no step
 
 
 def lip_rows(B, QM):
@@ -313,6 +315,7 @@ def lip_rows(B, QM):
         e_f = float(np.interp(a_f, arc, e)); e_t = float(e[i_f:max(i_s, i_f + 1) + 1].max())
         a_r = min(reach(e, e_f + RISE_TOP * (e_t - e_f), min(i_f, len(arc) - 1)), a_f + LIP_FIT * (arc[-1] - a_f)) if e_t > e_f else a_f + (arc[-1] - a_f) / (KM - 1)
         a_r = max(a_r, a_f + 0.1 * (arc[-1] - a_f)); on[j] = int(ids[min(int(np.searchsorted(arc, a_r)), len(arc) - 1)])
+        if e_t - e_f < RISE_MIN: on[j] = 0
         if not on[j]: a_r = a_f + (arc[-1] - a_f) / (KM - 1)      # bare skin behind the fold: no margin to carry, the loops run evenly from the fold
         C.append(dict(path=path, P=P, arc=arc, a=[a_c, a_f, a_r]))
     # next to the corner a column can run along the lip before it turns away from it, and meets the lip's lines where the

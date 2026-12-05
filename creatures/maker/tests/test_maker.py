@@ -1393,7 +1393,8 @@ def test_nostrils_are_pits_in_the_cage(tmp_path):
     assert R['NO1_pass'] and R['NO1_laid'] == 4 and R['NO1_left_out'] == 0, R
     for n in C['nostrils']:
         c = V[n['rim']].mean(0); assert np.hypot(c[0] - n['x'], c[1] - n['y']) < 1.5 * n['r'] and c[2] * n['side'] > 0
-        assert abs(float(np.median(-form.sd_full(V[n['floor']], cleft=False))) / n['depth'] - 1) < 0.3
+        nn = np.linalg.svd(V[n['rim']] - c)[2][2]            # the floor's depth under its own rim: the pit is a hole in the cage's cell (small.seat)
+        assert abs(float(np.median(np.abs((V[n['floor']] - c) @ nn))) / n['depth'] - 1) < 0.3
     C0, V0 = _plain(tmp_path)[:2]
     assert folds(C, V)[0] == folds(C0, V0)[0]
     assert self_intersections(V, triangles(C['faces']))[0] == self_intersections(V0, triangles(C0['faces']))[0]
@@ -1403,3 +1404,74 @@ def test_nostrils_are_pits_in_the_cage(tmp_path):
     n = next(n for n in C['nostrils'] if n['laid']); V2 = V.copy(); V2[n['floor']] += n['depth'] * B.VN[n['floor']]
     assert not nostril_check(C, V2, form, rec)['NO1_pass']
     assert not nostril_check(dict(C, nostrils=[dict(m, laid=m['laid'] and m['side'] > 0) for m in C['nostrils']]), V, form, rec)['NO1_pass']
+
+
+def test_a_plates_edge_is_a_wall_under_its_bevel_row(tmp_path):
+    """the cage's edge of a bone plate is a wall, not the form's bevel (PL1): after the snap each bevel row keeps its height over
+    its margin row and lies EDGE_W from it along the skin; a row comes to that over EDGE_END pairs from each end
+    (a lens from its end vertices); the gill cover's margin row is the flap's own edge; a gap row comes to its depth from its ends.
+    Planted: a bevel row left a bevel's width from its margin (round 1: "a wide, faceted bevelled ribbon")."""
+    from types import SimpleNamespace as NS
+    from creature_maker.cage import plates
+    from creature_maker.checks import plate_rows_check, PL1_EDGE_MAX
+    from creature_maker.form import grad, sstep
+    flat = NS(sd_body=lambda P: np.asarray(P, float)[..., 2]); E = plates.EDGE_END; n = 2 * E + 4
+    wide = lambda k: 0.009 * (1 - sstep(np.minimum(k, n - 1 - k) / E) * (1 - plates.EDGE_W / 0.009))      # a row comes to its wall over EDGE_END pairs from each end
+    M = np.c_[np.linspace(0, 0.01 * (n - 1), n), np.zeros(n), np.zeros(n)]; T = M[1:-1] + [0, -0.009, 0.004]; k = np.arange(1, n - 1)
+    B = NS(form=flat, plates=NS(rows=[dict(name='gill cover', side=1, bevel=[0] + list(range(n, 2 * n - 2)) + [n - 1], margin=list(range(n)), gap=None, lens=True)]))
+    W = plates.edge(B, np.r_[M, T])       # a lens: its two end vertices are the margin's own
+    assert np.allclose(W[n:, 2], 0.004) and np.allclose(-W[n:, 1], wide(k)) and np.allclose(-W[n + E - 1:2 * n - 2 - E + 1, 1], plates.EDGE_W) and np.allclose(W[:n], M)
+    T = M + [0, -0.009, 0.004]; k = np.arange(n)
+    B = NS(form=flat, plates=NS(rows=[dict(name='maxilla', side=1, bevel=list(range(n, 2 * n)), margin=list(range(n)), gap=None)]))
+    W = plates.edge(B, np.r_[M, T]); w = -W[n:, 1]       # a row that runs on past its plate: eased in from its end pairs
+    assert np.isclose(w[0], 0.009) and np.isclose(w[-1], 0.009) and np.allclose(w, wide(k)) and np.allclose(w[E:-E], plates.EDGE_W) and np.all(np.diff(w[:E + 1]) < 0)
+    C, V, rec, form, B = _plain(tmp_path); R = plate_rows_check(C, V, form)
+    assert R['PL1_pass'] and R['PL1_edge_w_max_pctSL'] <= PL1_EDGE_MAX * 100, R
+    for p in C['plate_rows']:
+        if p['name'] != 'gill cover': continue
+        flap = set(next(s for s in B.gill.slits if s['side'] == p['side'])['A']); assert set(p['margin'][1:-1]) <= flap and p['lens']
+        b, m = np.array(p['bevel'][E:-E]), np.array(p['margin'][E:-E]); d = V[b] - V[m]; assert len(b) >= 2
+        assert np.all(form.sd_body(V[b]) - form.sd_body(V[m]) > 0.5 * next(q['step'] for q in form.PLATES if q['name'] == 'gill cover'))     # the plate keeps its step to its edge
+        nb = grad(form.sd_body, V[m]); assert np.median(np.linalg.norm(d - (d * nb).sum(1, keepdims=True) * nb, axis=1)) < 1.5 * plates.EDGE_W      # along the skin
+        V2 = V.copy(); V2[b] = V[b] + 0.008 * d / np.linalg.norm(d, axis=1, keepdims=True); R2 = plate_rows_check(C, V2, form)
+        assert not R2['PL1_pass'] and any('ribbon' in f for f in R2['PL1_faults']), R2
+    from creature_maker import pose
+    wc = pose.cover_weights(C, V, rec)
+    for p in C['plate_rows']:
+        if p.get('lens') and p.get('bevel'): assert np.allclose(wc[p['bevel'][1:-1]], wc[p['margin'][1:-1]])        # the wall turns with its edge when the cover flares
+    raw = json.load(open(TREV)); C, V, rec, form, B = _cage(raw, tmp_path, 'trev_edge')
+    pre = [p for p in C['plate_rows'] if p['name'] == 'preopercle' and p.get('gap')]
+    for p in pre:
+        g = p['gap'][1:-1]; d = [B.sink[v] for v in g]
+        assert max(d) <= plates.GAP_D + 1e-12 and (len(g) < 5 or (d[0] < d[len(g) // 2] and d[-1] < d[len(g) // 2])), d      # the gap fades out at its ends
+
+
+def test_nostril_rings_lie_on_their_cell(tmp_path):
+    """a nostril's rim and floor are a hole in the cage's own cell: after the snap they lie on the bilinear patch of the cell's
+    four corners where they were laid (floor: sunk from there), so no crease runs from the rim to a corner of a cell that the
+    snap bends. Planted: a cell bent after the rings were laid (round 1, snapper's front nostril: "a torn slit tail")."""
+    from creature_maker.cage import small
+    from types import SimpleNamespace as NS
+    raw = json.load(open(REC)); raw['record'].update(nostrilA=dict(u=18.0, y=15.0, r=0.9, depth=0.7), nostrilP=dict(u=23.0, y=19.0, r=0.9, depth=0.5))
+    C, V, rec, form, B = _cage(raw, tmp_path, 'nostril_seat'); laid = [n for n in C['nostrils'] if n['laid']]; assert len(laid) == 4
+    for n in laid:
+        Q = V[n['cell']]; on = np.array([small._bil(Q, s, t) for s, t in n['st']]); k = len(n['rim'])
+        assert np.allclose(V[n['rim']], on[:k], atol=1e-9)
+        nq = np.cross(Q[2] - Q[0], Q[3] - Q[1]); nq /= np.linalg.norm(nq); d = (on[k:] - V[n['floor']]) @ nq
+        assert np.all(np.abs(d) > 0.3 * n['depth']) and len(set(np.sign(d))) == 1       # the floor is sunk from the cell, all one way
+    n = laid[0]; V2 = V.copy(); V2[n['cell'][0]] += 0.004 * B.VN[n['cell'][0]]             # the snap lifts one corner (a plate's edge across the cell)
+    V3 = small.seat(NS(nostrils=[n]), V2.copy()); Q = V3[n['cell']]
+    assert np.allclose(V3[n['rim']], [small._bil(Q, s, t) for s, t in n['st'][:len(n['rim'])]]) and not np.allclose(V3[n['rim']], V2[n['rim']])
+
+
+def test_the_fold_behind_the_lips_runs_out_round_the_mouth_corner(tmp_path):
+    """the fold behind the lips runs out round the mouth corner: whole along the lip, nothing straight behind the corner; kept
+    whole round the end the two folds met as one groove round a knob (round 1: "the lip roll ends in a hooked blob"). LP1
+    reads the cage's own corner spoke (LP1_corner_fold_share)."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    raw = json.load(open(REC)); R = raw['record']; R['mouth']['seam'] = [[0.0, 0.0], [9.0, -1.0], [18.0, -2.5]]; R['lips'] = dict(thick=dict(up=[4.5, 3.2], lo=[4.5, 3.2]))
+    p = str(tmp_path / 'lips_run.json'); json.dump(raw, open(p, 'w')); form = Form(adapt(p))
+    L3 = form.LIPS['L3']; e = L3[-1] - L3[-2]; e /= np.linalg.norm(e); up = np.array([0.0, 1.0, 0.0]); h = 0.5 * form.LIPS['up'][0][1]
+    c_tip = form.lip_at((L3[len(L3) // 4] + h * up)[None])[2][0]; c_cor = form.lip_at((L3[-1] + h * up)[None])[2][0]; c_end = form.lip_at((L3[-1] + h * e)[None])[2][0]
+    assert c_tip > 0 and c_cor > 0.5 * c_tip and c_end < 1e-9, (c_tip, c_cor, c_end)
