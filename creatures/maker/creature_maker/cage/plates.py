@@ -31,6 +31,18 @@ EDGE_END = 3           # DEFAULT: a bevel row comes to its wall over this many p
                        # gill cover's row turned over at 20 deg of flare, where the cover's fan shears its edge: glow goby, GF1)
 EDGE_EASE = 0.3        # DEFAULT: a gap row comes to its full depth over this share of its length from each end (a margin that ends on open
                        # skin fades out; at full depth to its last vertex it read as "a knife-cut, free-ended slit", same read)
+RIM_LIFT = 1.0         # DEFAULT: a free margin over an opening (the gill cover over its slit) stands at this share of its bevel row's height over
+                       # it: the plate is flat to its own edge, and the drop is across the opening. Left at the outline's height (the form's
+                       # thickness is 0 on every outline) the cover sloped from its bevel row down to the flap's edge on the body: "bony plates
+                       # read as creases and slabs in grey" (ceiling round 4, 5 Dec, H-b 10/25), and where the row eases to its ends the slope
+                       # was one wide facet, "a faceted chip at the opercle's top corner" (trevally)
+SLIT_OPEN = 0.005      # DEFAULT (SL): ... and the body's lip under it lies this far behind the flap's edge, along the skin: the opening shows
+                       # between the plate's edge and the body as a thin dark line (the passage's lining, which faces forward there). Closed
+                       # (the flap 0.25 % SL over the lip) the opening was hidden from every view the rubric takes: no shadow gap. The Alfonsino
+                       # ceiling: "cover plate with crisp rear edge and dark gap" (rubric v1 part 2, 100 anchor)
+SLIT_SINK = 0.003      # DEFAULT (SL): ... and lies this much deeper under the skin than the tuck it had (gill.build_slits, 0.12 % SL): the opening
+                       # is a gutter under the plate's edge, and the step from the plate's top down to the body's lip is the plate's own (the
+                       # gill cover's 0.6 % SL) and this
 
 
 class Plates:
@@ -133,7 +145,7 @@ def build(B):
             for sg in (1, -1):
                 r = insert_row(B, g['i'], g['i'] - 1, range(g['top'], g['bot'] + 1), sg, BEVEL_REACH * cov['bevel'])
                 if r is None: continue
-                PL.rows.append(dict(name='gill cover', side=sg, bevel=r[0], margin=r[1], gap=None, lens=True)); B.sharp += chain(r[0])
+                PL.rows.append(dict(name='gill cover', side=sg, bevel=r[0], margin=r[1], gap=None, lens=True, open=True)); B.sharp += chain(r[0])
     if PL.preop is not None:
         p = PL.preop
         for sg in (1, -1):
@@ -144,7 +156,14 @@ def build(B):
             q = insert_row(B, p['i'], p['i'] + 1, p['cols'], sg, GAP_W)
             if q is None and (r is None or len(cb) < len(p['cols'])): continue      # a margin is a line its whole height, or left to the bake
             m = q[1] if q else r[1]
-            PL.rows.append(dict(name='preopercle', side=sg, bevel=r[0] if r else None, margin=m, gap=q[0] if q else None, lens=True))
+            # the limb's front: the preopercle is a level bar from its margin to where it rises off the cheek (form.PREOP_LIMB), and the
+            # ring in front of the margin lies on that edge: sharp, the limb is a plane of its own between two lines. (Smooth, the limb
+            # ran out into the cheek and its margin was a cut: "a crease", ceiling round 4, 5 Dec)
+            col = (lambda j: j) if sg > 0 else (lambda j: B.T.NT - j)
+            sh = [int(B.T.grid[p['i'] - 1, col(j)]) for j in cb] if len(cb) >= LIMB_MIN_COLS else []
+            if min(sh, default=-1) < 0: sh = []
+            PL.rows.append(dict(name='preopercle', side=sg, bevel=r[0] if r else None, margin=m, gap=q[0] if q else None, lens=True, shoulder=sh or None))
+            B.sharp += chain(sh) if sh else []
             B.sharp += chain(m) + (chain(r[0]) if r else [])
             if q:
                 B.sharp += chain(q[0])
@@ -179,7 +198,29 @@ def edge(B, V):
         # there into the gap. (With the margin row at the bevel's foot the edge was two shallow slopes into a V: no wall, "a
         # knife-cut slit with no plate relief either side", ceiling rubric grey read of round 1.) Eased in like the wall's width
         if p.get('gap'): V[vm] = V[vm] + w[:, None] * np.maximum(dn, 0.0) * n; B.walls |= set(int(v) for v in vm[w > 1e-6])
+        # a margin over an opening (open: the gill cover's flap over its slit) stands up too, and the body's lip under it moves back
+        # to SLIT_OPEN behind it: the plate is flat to its edge, and between its edge and the body the opening shows dark
+        if p.get('open'):
+            V[vm] = V[vm] + (RIM_LIFT * w)[:, None] * np.maximum(dn, 0.0) * n; B.walls |= set(int(v) for v in vm[w > 1e-6])
+            p['lip'] = open_slit(B, V, vm, w)
     return V
+
+
+def open_slit(B, V, vm, w):
+    """the body's lip of a slit (gill.build_slits: B under A) moves back along the skin, to SLIT_OPEN behind its flap vertex (the
+    margin vertices vm, eased in by w as the row is). Writes B.slit_open: body lip vertex -> how far it moved (SL). Returns the body
+    lip vertex under each of vm (-1: none)."""
+    lip = {int(a): int(b) for s in getattr(B.gill, 'slits', []) for a, b in zip(s['A'], s['B'])}
+    B.slit_open = getattr(B, 'slit_open', {})
+    for a, wk in zip(vm, w):
+        b = lip.get(int(a))
+        if b is None or wk <= 1e-6: continue
+        n = grad(B.form.sd_body, V[b][None])[0]; t = np.array([1.0, 0, 0]) - n[0] * n; t /= np.linalg.norm(t) + 1e-12   # rearward along the skin
+        d = float(wk) * max(0.0, float((V[a] - V[b]) @ t) + SLIT_OPEN)
+        # a form of the cage's own (the dense form has no gutter under the flap): the faces on it keep the cage's shading in the bake,
+        # as a wall's do (B.walls; baked from the form they leaned 10 deg and more at the slit's rim: grouper P6_rim 0.996 -> 0.984)
+        V[b] = V[b] + d * t - float(wk) * SLIT_SINK * n; B.slit_open[b] = d; B.walls.add(int(b))
+    return [lip.get(int(a), -1) for a in vm]
 
 
 def settle(B, under):

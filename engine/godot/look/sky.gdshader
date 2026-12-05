@@ -86,6 +86,55 @@ float vnoise(vec3 p) {
 	}
 	return m;
 }
+// 0.3.0 (look thread, Gary's pick 4 Dec 22:40Z: moons x2 + follow, with the face upgrade): craters, bright ray craters and a
+// soft halo. The face is now fixed to the disc (its own frame, not world space), so it no longer slides as the moon crosses.
+// Craters: two scales of a 3D cell field on the face sphere, each cell maybe one crater: a darker bowl, a bright raised rim
+// and faint ejecta; the bowl's slope tilts the normal so craters show relief near the terminator. Two young ray craters
+// (as Tycho, Copernicus): bright floors and long thin rays. All albedo only scales by a mean near 1, so the moon's light
+// and MoonCap stay as they were.
+vec3 h33(vec3 q) { return fract(sin(vec3(dot(q, vec3(127.1, 311.7, 74.7)), dot(q, vec3(269.5, 183.3, 246.1)), dot(q, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
+// returns (albedo factor, height gradient along the sphere x, y, z)
+vec4 craters(vec3 nl, float F, float density) {
+	vec3 q = nl * F;
+	vec3 b = floor(q);
+	float af = 1.0; vec3 g = vec3(0.0);
+	for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) for (int k = -1; k <= 1; k++) {
+		vec3 cell = b + vec3(float(i), float(j), float(k));
+		vec3 h = h33(cell);
+		if (h.x > density) continue;
+		vec3 cc = cell + 0.2 + 0.6 * h33(cell + 17.0);
+		float r = 0.18 + 0.32 * h.y * h.y;
+		vec3 dv = q - cc;
+		float d = length(dv) / r;
+		if (d > 1.8) continue;
+		float bowl = 1.0 - smoothstep(0.0, 0.95, d);
+		float rim = exp(-pow((d - 1.0) / 0.13, 2.0));
+		float ej = (1.0 - smoothstep(1.0, 1.8, d)) * step(1.0, d);
+		af *= 1.0 - 0.22 * bowl + 0.28 * rim + 0.06 * ej;
+		// height: a bowl down to -1 at the centre, the rim up at d = 1 (dh/dd)
+		float dh = 2.0 * d * step(d, 1.0) - 2.0 * (d - 1.0) / 0.13 * rim * 0.13 * 3.0;
+		g += dh * dv / max(length(dv), 1e-5) * (0.35 + 0.65 * h.z);   // slope on the face: a crater's depth goes with its size
+	}
+	return vec4(af, g);
+}
+float ray_crater(vec3 nl, vec3 cdir, float seed, out float floor_k) {
+	float ang = acos(clamp(dot(nl, cdir), -1.0, 1.0));
+	vec3 a1 = normalize(cross(cdir, vec3(0.3, 0.9, 0.1)));
+	vec3 a2 = cross(cdir, a1);
+	float phi = atan(dot(nl, a2), dot(nl, a1));
+	floor_k = 1.0 - smoothstep(0.03, 0.06, ang);
+	float rays = 0.0;
+	for (int i = 0; i < 3; i++) {
+		float fi = float(i);
+		float w = sin(phi * (11.0 + 7.0 * fi) + seed * (3.1 + fi)) * sin(phi * (5.0 + 3.0 * fi) + seed * 1.7 + fi);
+		rays += pow(max(w, 0.0), 6.0 + 4.0 * fi);
+	}
+	float reach = exp(-ang / (0.35 + 0.15 * fract(seed * 3.7)));
+	return clamp(rays, 0.0, 1.0) * reach * smoothstep(0.05, 0.09, ang);
+}
+uniform float moon_craters = 1.0;   // 0 = the old plain face (style A/B)
+uniform float moon_halo = 0.08;     // the halo's peak, a share of the lit face's brightness; 0 = off
+uniform float moon_halo_w = 1.6;    // its width in disc radii
 // one moon's face (MOON_HLSL), or -1 outside its disc
 vec4 moon(vec3 v, vec3 c, float deg, float real_deg, float albedo, float kelvin, vec3 night_tint, vec3 s, float pix) {
 	float R = radians(deg * 0.5);
@@ -96,11 +145,27 @@ vec4 moon(vec3 v, vec3 c, float deg, float real_deg, float albedo, float kelvin,
 	vec2 o = vec2(dot(v - c, t1), dot(v - c, t2)) / sin(R);
 	float rr = clamp(length(o), 0.0, 1.0);
 	vec3 n = normalize(-c * sqrt(1.0 - rr * rr) + t1 * o.x + t2 * o.y);   // the face toward us
+	vec3 nl = vec3(o.x, o.y, sqrt(1.0 - rr * rr));                       // the same point in the disc's own frame
+	float m = vnoise(nl * 3.0 + vec3(albedo * 40.0));
+	float alb = albedo * mix(1.0 - maria, 1.0 + 0.5 * maria, smoothstep(0.35, 0.65, m));
+	if (moon_craters > 0.0) {
+		vec4 c1 = craters(nl, 5.0, 0.45);
+		vec4 c2 = craters(nl, 13.0, 0.55);
+		vec4 c3 = craters(nl, 31.0, 0.6);
+		float fk; float fk2;
+		float r1 = ray_crater(nl, normalize(vec3(-0.25, -0.55, 0.8)), 1.3 + albedo * 7.0, fk);
+		float r2 = ray_crater(nl, normalize(vec3(0.35, 0.2, 0.92)), 4.7 + albedo * 3.0, fk2);
+		float af = c1.x * c2.x * mix(1.0, c3.x, 0.7);
+		af *= 1.0 + 0.55 * (r1 + 0.7 * r2) + 0.6 * (fk + fk2);
+		alb *= mix(1.0, af / 1.02, moon_craters);
+		vec3 gl = (c1.yzw + 0.6 * c2.yzw + 0.3 * c3.yzw) * moon_craters;
+		gl -= nl * dot(gl, nl);                                            // along the sphere
+		// the relief fades toward the limb (seen edge-on a tilted facet turned away read as dark specks along the rim)
+		n = normalize(n - 0.2 * nl.z * (t1 * gl.x + t2 * gl.y - c * gl.z));
+	}
 	float mu0 = clamp(dot(n, s), 0.0, 1.0);
 	float mu = clamp(dot(n, -v), 0.0, 1.0);
 	float ls = 2.0 * mu0 / max(mu0 + mu, 1e-4);
-	float m = vnoise(n * 3.0);
-	float alb = albedo * mix(1.0 - maria, 1.0 + 0.5 * maria, smoothstep(0.35, 0.65, m));
 	const vec3 LUM = vec3(0.2126, 0.7152, 0.0722);
 	vec3 tint = s_planck(kelvin) / s_planck(5772.0);
 	tint /= max(dot(tint, LUM), 1e-4);
@@ -124,6 +189,22 @@ vec4 moon(vec3 v, vec3 c, float deg, float real_deg, float albedo, float kelvin,
 	float soft = clamp((1.0 - rr) / max(pix / sin(R) * moon_edge, 1e-5), 0.0, 1.0);
 	return vec4(col * exp(-EXT * airmass(max(c.y, 0.0))), soft);
 }
+// the soft halo round a moon at night (the air's forward scatter near the disc, a little bloom): the lit face's mean
+// brightness x the lit share seen from here, falling off over moon_halo_w disc radii; drawn only past the disc's edge
+vec3 moon_halo_at(vec3 v, vec3 c, float deg, float albedo, float kelvin, vec3 night_tint, vec3 s) {
+	float R = radians(deg * 0.5);
+	float a = acos(clamp(dot(v, c), -1.0, 1.0));
+	if (a <= R || moon_halo <= 0.0) return vec3(0.0);
+	float night = clamp((3.0 - log(max(site_lux, 1e-6)) / log(10.0)) / 3.0, 0.0, 1.0);
+	if (night <= 0.0) return vec3(0.0);
+	float lit = 0.5 * (1.0 - dot(s, c));
+	float high = albedo / PI * sun_toa;
+	float sc = (star_expo > 0.0) ? min(1.0, moon_cap / max(high * star_expo, 1e-9)) : 1.0;
+	vec3 mt = night_tint / max(dot(night_tint, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+	float x = (a - R) / (R * moon_halo_w);
+	return high * sc * mt * lit * moon_halo * night * (exp(-x) * 0.7 + 0.3 * exp(-x * 0.25) * 0.15) * exp(-EXT.g * airmass(max(c.y, 0.0)));
+}
+bool c_up(vec3 a, vec3 b) { return a.y > -0.05 || b.y > -0.05; }
 void sky() {
 	vec3 eye_p = AT_CUBEMAP_PASS ? cube_eye : sky_eye;   // the camera (see sky_eye above)
 	vec3 v = EYEDIR;
@@ -160,6 +241,8 @@ void sky() {
 	// B is nearer (18 km) than A (20 km): it covers A
 	col = mix(col, air + ma.rgb * sky_oc_beam, ma.a * (1.0 - mb.a));   // the air in front of a moon still glows
 	col = mix(col, air + mb.rgb * sky_oc_beam, mb.a);
+	if (!AT_CUBEMAP_PASS && c_up(moon_a_dir, moon_b_dir)) col += sky_oc_beam * mask * (moon_halo_at(v, normalize(moon_a_dir), moon_a_deg, moon_a_albedo, moon_a_kelvin, moon_a_night, s)
+		+ moon_halo_at(v, normalize(moon_b_dir), moon_b_deg, moon_b_albedo, moon_b_kelvin, moon_b_night, s));
 	if (!AT_CUBEMAP_PASS) col += sky_oc_beam * stars(v, eye_p, sky_time, s, normalize(moon_a_dir), normalize(moon_b_dir));
 	col += vec3(sky_rev * 0.0);   // keeps sky_rev a live uniform, so setting it marks the cubemap dirty
 	if (AT_CUBEMAP_PASS && under_k > 0.5) { COLOR = v.y >= 0.0 ? under_down : under_up; }

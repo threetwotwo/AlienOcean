@@ -165,6 +165,12 @@ _snk = set(C.get('sink', [])); SUNK = [k for k, (f, t) in enumerate(zip(C['faces
 # flat tangent normal and their baked occlusion (P6_wall_z_p10)
 _wal = set(C.get('walls', [])) if PLANT != 'plate_walls_baked' else set()       # tests only: the walls baked from the form again
 WALL = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _wal & set(f)]
+# ... and so is the lip's roll into the mouth: the ring of skin faces on the cavity lining's rim. The rim loop is the lining's and is
+# not snapped (finish.snap_to_form), so these faces lie up to 0.5 % SL inside the form, and baked they carried the outer lip's
+# normals tilted 20-40 deg: the upper lip band shading lighter than the snout and the glare on the lower lip (export PR #277's
+# Godot read, 5 Dec; grouper, snapper, damsel). Their faces keep a flat tangent normal (the cage's own roll) and the baked occlusion
+_cav = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'cavity' for v in f) if PLANT != 'lip_roll_baked' else set()   # tests only: baked again
+WALL += [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _cav & set(f)]
 if LINING or SUNK or WALL:
     from scipy.ndimage import distance_transform_edt
     from creature_maker.maps import raster

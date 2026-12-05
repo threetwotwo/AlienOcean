@@ -107,6 +107,7 @@ static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_envi
 ## share of colour taken out under a full deck (x overcast^2): a storm's lagoon goes grey-green instead of holiday cyan
 static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.45
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
+const VIEW_FAR_M := 6000.0      # the camera's far plane, m: past it the sky draws the far sea (look/sky.gdshader)
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
 const GRADE_SAND_M := Vector2(8.0, 20.0)   # deep-only grade: the floor's depth below where it starts and where it is whole
@@ -138,11 +139,14 @@ static var night_floor_lux := float(OS.get_environment("AO_NIGHT_FLOOR")) if OS.
 static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_environment("AO_GOD_BACK") != "" else 1.5
 static var god_deep := float(OS.get_environment("AO_GOD_DEEP")) if OS.get_environment("AO_GOD_DEEP") != "" else 1.0
 ## style-choice levers (sky size study, Gary 4 Dec 14:27Z): the DRAWN sun and moon discs x these; the light (shadows,
-## caustics, glitter, the Snell window sun) keeps the real size unless AO_SKY_FOLLOW=1 (the sea's glitter and window disc
-## then follow the drawn size of the key body)
-static var SUN_DRAWN_K := float(OS.get_environment("AO_SUN_DRAWN_K")) if OS.get_environment("AO_SUN_DRAWN_K") != "" else 1.0
-static var MOON_DRAWN_K := float(OS.get_environment("AO_MOON_DRAWN_K")) if OS.get_environment("AO_MOON_DRAWN_K") != "" else 1.0
-static var SKY_FOLLOW := OS.get_environment("AO_SKY_FOLLOW") == "1"
+## caustics) keeps the real size. Gary's pick 4 Dec 22:40Z: sun x2 + follow, moons x2 + follow (the sea's glitter and the
+## Snell window disc follow the drawn size of the key body; AO_SKY_FOLLOW=0 for the old real-size glitter)
+static var SUN_DRAWN_K := float(OS.get_environment("AO_SUN_DRAWN_K")) if OS.get_environment("AO_SUN_DRAWN_K") != "" else 2.0
+static var MOON_DRAWN_K := float(OS.get_environment("AO_MOON_DRAWN_K")) if OS.get_environment("AO_MOON_DRAWN_K") != "" else 2.0
+static var SKY_FOLLOW := OS.get_environment("AO_SKY_FOLLOW") != "0"
+## the moon face upgrade with the x2 moons (look/sky.gdshader 0.3.0): craters + ray craters, and the night halo; AO_MOON_FACE=0
+## = the old plain face, no halo (before/after)
+static var MOON_FACE := float(OS.get_environment("AO_MOON_FACE")) if OS.get_environment("AO_MOON_FACE") != "" else 1.0
 static var MOON_SOFT := float(OS.get_environment("AO_MOON_SOFT")) if OS.get_environment("AO_MOON_SOFT") != "" else 1.0
 static var GOD_K_DEBUG := float(OS.get_environment("AO_GOD_K")) if OS.get_environment("AO_GOD_K") != "" else 1.0
 @export var god_rays := true:
@@ -269,7 +273,11 @@ func _init() -> void:
 	if OS.get_environment("AO_BLOOM_THR") != "": bloom_thr = float(OS.get_environment("AO_BLOOM_THR"))
 	if OS.get_environment("AO_VIG") != "": vignette = float(OS.get_environment("AO_VIG"))
 	cam_attr = CameraAttributesPhysical.new(); cam_attr.auto_exposure_enabled = false
-	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = 400.0
+	# 4 Dec (water thread, the streamed 4 x 4 km island from above and from the skyline): the far plane reaches across the whole
+	# world. At 400 m (the 27 Nov lagoon slice) everything past it was the sky's stand-in sea: from 400 m up no waves and no
+	# glint, from 600 m out on the water the atoll gone, and the streamer's far ground clipped. Reversed-z depth keeps the
+	# precision; at the eye's height on the water the band past 400 m is a few pixels under the horizon, so play pays ~nothing
+	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = VIEW_FAR_M
 	no_dof(cam_attr)
 
 func set_bloom_style(style: String) -> void:
@@ -309,14 +317,39 @@ func set_agx(on: bool) -> void:
 		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
 
 var _grade_bt: Bathymetry
+var _world_h = null   # the streamed world's height record (core/world/world_height.gd: y_at, surface_y), once it is loaded
+func use_world_height(w) -> void:
+	_world_h = w
+func floor_depth_at(gx: float, gz: float) -> float:
+	## the seabed's depth under the still surface at Godot (gx, gz), m: the streamed world's own record where it is loaded, else the
+	## lagoon's analytic bathymetry. (water thread, 5 Dec, the reef Wall shots: the eye's floor for the god rays and the deep grade
+	## came from the analytic lagoon, so over the island's fore-reef the shafts and the grade behaved as in a 3 m lagoon)
+	if _world_h != null: return maxf(float(_world_h.surface_y) - float(_world_h.y_at(gx, gz, 8.0)), 0.0)
+	if _grade_bt == null: _grade_bt = bathymetry()
+	return _grade_bt.depth(gx, gz)
 func _grade_floor(water_y: float, cam_y: float) -> float:
 	## the deep/night-only grade's least weight (Gary 28 Nov 17:14Z "keep open waters deep blue"): whole wherever there is no
 	## sand near below the eye (open water, the reef's drop-off: floor deeper than GRADE_SAND_M.y), none over the lagoon's sand;
 	## and with the eye's own depth. The distance fade (look/agx_post.glsl) still brings it in toward far water from the lagoon.
 	if _grade_bt == null: _grade_bt = bathymetry()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var fd := _grade_bt.depth(cam.global_position.x, cam.global_position.z) if cam else 0.0
+	var fd := floor_depth_at(cam.global_position.x, cam.global_position.z) if cam else 0.0
 	return maxf(smoothstep(GRADE_SAND_M.x, GRADE_SAND_M.y, fd), smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y))
+
+## The diver's eye in deep water (Gary 5 Dec: "the scene at those depths need to look right"; the torch beside her read pitch
+## black at 250 m under the surface eye): below the knee (light_neutral_z, so the lagoon is unchanged) the eye opens
+## DEEP_EYE_K of the stops the daylight has lost at its depth (luminance of exp(-Kd (z - knee)) per band), at most
+## DEEP_EYE_MAX stops. Deep water still reads darker and bluer the deeper you go, never the surface's brightness, and a torch
+## reads as a torch. AO_DEEP_EYE_K / AO_DEEP_EYE_MAX levers; 0 = the old steady eye.
+static var DEEP_EYE_K := float(OS.get_environment("AO_DEEP_EYE_K")) if OS.get_environment("AO_DEEP_EYE_K") != "" else 0.6
+static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 7.0
+func deep_eye_stops(z: float) -> float:
+	var dz := z - light_neutral_z
+	if dz <= 0.0 or DEEP_EYE_K <= 0.0: return 0.0
+	var op := WaterOptics.optics(cdom, scat_k, water_type)
+	var kd: Vector3 = (op.a + op.bb) / 0.9
+	var lum := 0.2126 * exp(-kd.x * dz) + 0.7152 * exp(-kd.y * dz) + 0.0722 * exp(-kd.z * dz)
+	return minf(DEEP_EYE_K * -log(maxf(lum, 1e-30)) / log(2.0), DEEP_EYE_MAX)
 
 func night_graded() -> bool:
 	## the AgX pass darkens the night (NightSky, NightDeep), which the sky shader compensates: the ported curve, or its grade
@@ -434,6 +467,10 @@ func set_fov(fov_deg: float) -> void:
 	cam_attr.frustum_focal_length = 12.0 / tan(deg_to_rad(fov_deg) * 0.5)
 	no_dof(cam_attr)
 
+func ground_changed(rect: Rect2) -> void:
+	## the streamer drew or freed ground (StreamLoader.ground_changed): the water's floor map captures again if it holds that square
+	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.touch(rect)
+
 func make_surface(_size_m := 160.0) -> Node3D:
 	## the drawn sea (adapters/godot/sea_surface.gd, water surface thread): the Unreal lagoon's FFT sea on camera-centred
 	## rings, seen from above and below. Its level is water_y (the tide); nothing to place or stream.
@@ -494,6 +531,7 @@ func apply(cam_y: float) -> Dictionary:
 	var moon_lux: float = float(st.A.horiz) + float(st.B.horiz)
 	var nul := night_under_lift if night_under_moon < -50.0 else lerpf(night_under_lift, night_under_moon, smoothstep(0.02, 0.1, moon_lux))
 	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + nul * nw
+	if under: bias += deep_eye_stops(water_y - cam_y)
 	if not under: bias -= twilight_dim * 4.0 * nw * (1.0 - nw)   # twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk
 	# a storm's dim (overcast squared); under water it fades out over open water and with the eye's depth (the deep/night grade's
 	# own weight), so open water keeps its lifted blue above the abyss's "never black" floor (storm D at 20 m went near black)
@@ -544,7 +582,7 @@ func apply(cam_y: float) -> Dictionary:
 	if _grade_bt == null: _grade_bt = bathymetry()
 	var gcam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if gcam:
-		var efd := _grade_bt.depth(gcam.global_position.x, gcam.global_position.z)
+		var efd := floor_depth_at(gcam.global_position.x, gcam.global_position.z)
 		RenderingServer.global_shader_parameter_set("water_eye_floor", efd)
 		if god_fx: god_fx.vis_m = lerpf(15.0, 45.0, smoothstep(8.0, 20.0, efd))   # as god_vis_m() in look/god_rays.gdshaderinc
 	var op := WaterOptics.optics(cdom, scat_k, water_type)
@@ -649,7 +687,7 @@ static func declare_globals() -> void:
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
 		"water_sun_w": [V, Vector3.UP], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
-		"water_glow_k": [F, 1.0], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO],
+		"water_glow_k": [F, 1.0], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
 		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()],
@@ -769,6 +807,8 @@ func _push_sky(st: Dictionary) -> void:
 	mat.set_shader_parameter("corona", SkyClock.CORONA)
 	mat.set_shader_parameter("moon_a_dir", to_godot(st.A.dir))
 	mat.set_shader_parameter("moon_b_dir", to_godot(st.B.dir))
+	mat.set_shader_parameter("moon_craters", MOON_FACE)
+	mat.set_shader_parameter("moon_halo", 0.08 * MOON_FACE)
 	mat.set_shader_parameter("moon_a_deg", SkyClock.MOONS[0].drawn_deg * MOON_DRAWN_K)
 	mat.set_shader_parameter("moon_b_deg", SkyClock.MOONS[1].drawn_deg * MOON_DRAWN_K)
 	mat.set_shader_parameter("moon_a_albedo", SkyClock.MOON_LOOK.albedo_A)

@@ -56,18 +56,21 @@ def split_from_corners(B):
         if len(f) == 4 and c and min(c)[1] % 2: faces[k] = f[1:] + f[:1]
 
 
-SNAP_REACH = 0.008      # DEFAULT: a vertex moves at most 0.8 % SL along its normal (the plates are thinner)
-SNAP_SCAN = 16          # DEFAULT: samples per reach when looking for the surface: 0.05 % SL apart, a quarter of the dense
+SNAP_REACH = 0.012      # DEFAULT: a vertex moves at most 1.2 % SL along its normal: the preopercle's level limb
+                        # (step + stand) stands up to ~0.9 % SL, past the old 0.8 % reach, and left beryx eye-patch
+                        # loops 0.024 % SL off the form (EY7)
+SNAP_SCAN = 24          # DEFAULT: samples per reach when looking for the surface: 0.05 % SL apart, a quarter of the dense
                         # form's cell (0.2 % SL), so nothing the bake can see is stepped over
 
 
-def snap(P, N, f, reach=SNAP_REACH, it=22):
+def snap(P, N, f, reach=None, it=22):
     """move each point along its normal onto the zero set of f: the outermost crossing within reach, which is the surface
     the bake's rays meet first. (Plain bisection from the point itself was a coin toss wherever the form has a second
     surface above the body, a bone plate's edge: every template vertex starts exactly on the loft, where
     f is zero to rounding, so the sign of a 1e-18 decided between staying on the body and jumping onto the plate, and it
     fell differently on the two sides of 7 of the 28 traced species: mouth corners up to 0.6 % SL apart.)
     A point with the form above it all the way out goes to +reach, one with none within reach to -reach, as before."""
+    reach = SNAP_REACH if reach is None else reach
     ms = np.linspace(reach, -reach, 2 * SNAP_SCAN + 1)                      # from outside in
     ins = np.stack([f(P + N * m) < 0 for m in ms], 1)                       # (points, samples)
     k = np.where(ins.any(1), ins.argmax(1), len(ms) - 1)                    # first sample inside the form

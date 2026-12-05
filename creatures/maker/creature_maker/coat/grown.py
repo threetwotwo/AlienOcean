@@ -1,9 +1,12 @@
 """Grown coat marks: Paint round 11's grown coat, ported, not rebuilt.
 
 The record's paint.marks entries of kind "grown" (spots, maze, lines, bars, honeycomb; express "soft") grow on the body skin by
-Gray-Scott reaction-diffusion while the body grows. The solver is Paint's grow_rd.js, copied unchanged from
-tools/creature_sculpt/paint/proposals/grown_v1/round11/ (md5 63bee735029ff3b165dce46ea84047d7); grow_bridge.js hands it the
-maker's skin mesh and texel points through node. No mark is placed: the record gives measured biology (class, spacing_SL,
+Gray-Scott reaction-diffusion while the body grows. The solver is Paint's grow_rd.js, ported from
+tools/creature_sculpt/paint/proposals/grown_v1/round11/ (md5 63bee735029ff3b165dce46ea84047d7) with its maths unchanged; grow_bridge.js
+hands it the maker's skin mesh and texel points through node. 5 Dec (CT5/CT6): the draw around the maths is local: the point sample,
+the seeds and the noise come from the record's seed and each triangle's or point's own place, the area per point and the sub-step count
+from constants and record bounds, and seeds fall only on skin the layer can grow on, so a head round no longer re-rolls the flank's
+sample (a pattern still feels changed skin that borders its own zone: the reaction is one field). No mark is placed: the record gives measured biology (class, spacing_SL,
 cover, zone, cells, prepattern seeds) and the pattern grows from it.
 
 Prior work: Paint round 11 (plans/handover/paint.md NOW, critique 9 PASS WITH CONDITIONS); Turing prototype paint/proposals/turing_v1.

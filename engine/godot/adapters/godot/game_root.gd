@@ -34,7 +34,8 @@ const StreamLoader := preload("res://adapters/godot/stream_loader.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const Packet := preload("res://core/m01_input/input_packet.gd")
 
-@export var start_hour := 12.0                 # hour of the day on the first game day (SkyClock.START_DAY); >= 24 = a clock hour
+@export var start_hour := 12.0                 # hour of the day on the first game day (start_day); >= 24 = a clock hour
+@export var start_day := SkyClock.START_DAY     # the clock day the game opens on (checks pin their own: AO_DAY)
 @export var hours_per_second := 0.0            # 0 = the time of day holds
 @export var tide_on := true
 @export var pieces_dir := ""                   # lagoon world pieces (GLB, world coordinates); "" = a flat stand-in floor
@@ -84,7 +85,7 @@ func _ready() -> void:
 	WorldRoot.declare_globals()     # before any water shader compiles
 	# a start hour of the day (< 24) lands on the clock's first game day (SkyClock.START_DAY: a moonlit first night);
 	# 24 and up is a clock hour as it is (stills, checks)
-	var h0 := start_hour + (SkyClock.START_DAY * 24.0 if start_hour < 24.0 else 0.0)
+	var h0 := start_hour + (start_day * 24.0 if start_hour < 24.0 else 0.0)
 	clock = SimClock.new(h0, 1.0 / Engine.physics_ticks_per_second)
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
@@ -218,6 +219,7 @@ func _physics_process(_delta: float) -> void:
 	stats.max_tick_ms = maxf(stats.max_tick_ms, stats.tick_ms)
 	ticked.emit(clock.tick)
 
+var _applied_deep := 0
 func _world_phase(tp: int) -> void:
 	## sky, light, exposure and water uniforms (WorldRoot), then M12 streaming around the committed viewers
 	if mounts.is_mounted("world"):
@@ -230,10 +232,12 @@ func _world_phase(tp: int) -> void:
 		world_root.set_eye_wave(dh)
 		var eye_y: float = eye.y - dh
 		var under := eye_y < world_root.water.level
-		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under:
+		# the deep eye (WorldRoot.deep_eye_stops) follows the eye's depth in 1 m steps past the knee
+		var deep_step := floori(maxf(world_root.water.level - eye_y - WorldRoot.light_neutral_z, 0.0))
+		if absf(clock.hours - _applied_hours) >= apply_every_hours or under != _applied_under or deep_step != _applied_deep:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
-			_applied_hours = clock.hours; _applied_under = under
+			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
