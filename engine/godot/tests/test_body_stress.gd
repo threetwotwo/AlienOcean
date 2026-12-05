@@ -343,7 +343,7 @@ func _initialize() -> void:
 			if idx % shard.y == shard.x and not (film != "" and is_known and only == ""): keep.append(c)     # --only films a KNOWN case too
 		cases = keep
 	if film != "":
-		root.size = Vector2i(1280, 720) if (film_head or film_legs) else Vector2i(800, 450)     # (head upgrade: the face close-up at 720p; swim mix: the legs too)
+		root.size = Vector2i(1280, 720) if film_close else Vector2i(800, 450)     # (close films at 720p: Gary wants big body shots, 1280x720 or larger)
 		var rock := StandardMaterial3D.new(); rock.albedo_color = Color(0.78, 0.72, 0.6); rock.roughness = 0.95
 		Worlds.visual_material = rock
 		var cl := CanvasLayer.new(); root.add_child(cl)
