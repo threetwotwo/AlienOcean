@@ -175,8 +175,9 @@ class SoftJoint3D:
 		z = SoftJoint1D.new(n.z, mn.z, mx.z, mg.z, n.z)
 	func add_impulse(i: Vector3) -> void:
 		x.add_impulse(i.x); y.add_impulse(i.y); z.add_impulse(i.z)
-	func step(dt: float, t: Vector3, ka: float, ke: float, d: float, ext := Vector3.ZERO) -> Vector3:
-		return Vector3(x.step(dt, t.x, ka, ke, d, ext.x), y.step(dt, t.y, ka, ke, d, ext.y), z.step(dt, t.z, ka, ke, d, ext.z))
+	## max_h > 0: sub-steps no longer than this (SoftJoint1D.step)
+	func step(dt: float, t: Vector3, ka: float, ke: float, d: float, ext := Vector3.ZERO, max_h := 0.0) -> Vector3:
+		return Vector3(x.step(dt, t.x, ka, ke, d, ext.x, max_h), y.step(dt, t.y, ka, ke, d, ext.y, max_h), z.step(dt, t.z, ka, ke, d, ext.z, max_h))
 	func get_stress() -> float:
 		return maxf(x.soft_stress, maxf(y.soft_stress, z.soft_stress))
 

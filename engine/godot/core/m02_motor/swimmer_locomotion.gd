@@ -136,11 +136,11 @@ const KICK_LIGHT := Vector2(0.45, 0.08)        # how much lighter at its lightes
 const KICK_LIGHT_AT := Vector2(0.62, 0.20)     # of a phrase: where the light kick lies, and its half width (0.6 of a cycle each way: one kick, its neighbours hardly touched) (swim r7: 0.25 -> 0.20, the light kick measured 15.0-15.5 % under the full ones at its shallowest, one in six at 20 Hz and three at 60: it lies in one kick now, 17-22 %)
 const KICK_LIGHT_SLOW := 0.10   # (swim r6) and its beat this much slower at its lightest
 const KICK_PHRASE_MEAN2 := 0.8422   # the mean over time of the phrase's size squared (the thrust goes by it): the wave's mean thrust is 1 with the phrase on (in phase 1 - 2 a h + (a^2 + b^2 / 2) 0.75 h = 0.8509, a, b = KICK_LIGHT, h = KICK_LIGHT_AT.y; over time 0.8422, the light kick being slower; swim r6 0.8038 for h 0.25)
-const LAUNCH_GATHER := 0.90     # s: leaving a hover the legs gather first (hips open, knees draw up) while her hands sweep back and she tips forward ... (swim r6; critique r5 fault 4: 0.24 s read as a hop, 0.35 or more asked; the trunk leans 25 deg or more by the sweep. Swim r7 0.60 -> 0.75: she tips into the push on her own steering now, m02 attitude, and the gather lasts until she leans into it. Swim r8 0.90: her tip is one planned move, LAUNCH_TIP_S, and the sweep comes as she passes 25-30 deg)
-const LAUNCH_PUSH := 0.38       # ... s: then sweep back once, and that sweep is what starts her
-const LAUNCH_SHARE := 0.75      # the share of the asked speed the push-off's sweep gives her (swim r8 0.55 -> 0.75: the sweep comes with her trunk 30-45 deg off plumb now, her tip planned, so less of it carries her along her line, att_along)
-const LAUNCH_ARM_SHARE := 0.08  # (swim r6) the share her hands' sweep back gives her over the gather (the scull's hands pull back to the trail: the rig's arm hold): she answers the stick at once, the legs' sweep still gives most
-const AFTER_KICK := Vector2(0.48, 1.00)   # (swim r6) letting go: one fading after-kick, its size over a full kick's (the legs swing 22-27 % of a kick 0.45-1.45 s on, J71 after_kick; swim r7 0.43 -> 0.48: the trunk no longer carries the wave as her legs fold, and the legs' share measured 19-24 %), for this many cycles after the release, on the beat she was kicking at (then the legs run down)
+const LAUNCH_SWEEP_AT := 0.45  # s: (swim r9) leaving a hover, her first downbeat from the hip comes this long after the stick, as her arms' stroke has her moving and tipping (round 5-8 gathered the legs first, LAUNCH_GATHER 0.24-0.90 s: hips opened, knees drawn up, a kneel-lean that waited 1.1 s for the body to move, critique r8 fault 1) ...
+const LAUNCH_PUSH := 0.38       # ... s: then the legs sweep into her line once (the downbeat), and with the stroke that starts her
+const LAUNCH_SHARE := 0.50      # the share of the asked speed the push-off's sweep gives her (x att_along: swim r8 0.55 -> 0.75; swim r9 0.50: the sweep's push reaches her now, see the push-off's cross term)
+# (swim r9: LAUNCH_ARM_SHARE, the hands' sweep's share over the gather, is the arms' stroke's now: LAUNCH_STROKE)
+const AFTER_KICK := Vector2(0.51, 1.00)   # (swim r6) letting go: one fading after-kick, its size over a full kick's (the legs swing 22-27 % of a kick 0.45-1.45 s on, J71 after_kick; swim r7 0.43 -> 0.48: the trunk no longer carries the wave as her legs fold, and the legs' share measured 19-24 %; swim r9 finish 0.48 -> 0.51: the stream's hold on the let-go shin, body_rig SW_SHIN_LINE, trims the swing's top, 0.203-0.224 by tick rate (0.52 raised the trunk's rise at 20 Hz a frame sooner, J71 rise_v 2.418 over 2.4): the push-off starts on the first tick at or after the stick, so the beat's phase at a release differs by up to 0.05 cycle between 20 and 120 Hz and the fixed window catches a different part of the fading swing), for this many cycles after the release, on the beat she was kicking at (then the legs run down)
 var kick_ph := 0.0              # cycles: the oscillator's phase at her head (never wrapped: only its sine is used)
 var kick_hz := 0.45             # Hz now
 var kick_amp := 0.0             # the wave's size now (1 = a full cruise kick)
@@ -153,7 +153,7 @@ var _kick_amp_ref := 1.0        # the full size at the throttle she last kicked 
 var _kick_hz_ref := 0.8         # (swim r6) and the beat she last kicked at
 var _after_ph := -1.0           # (swim r6) the phase at which she let go (the after-kick is counted from it; -1: none)
 var launch_t := -1.0            # (swim r5) s into a push-off out of a hover (-1: none)
-var launch_tuck := 0.0          # 0..1: the legs' gather for that push-off (up over LAUNCH_GATHER, out over LAUNCH_PUSH); the rig draws it
+var launch_tuck := 0.0          # 0..1: the legs' gather for that push-off (rounds 5-8; swim r9: none, 0: her hips drive her legs into her line, _leg_goal); the rig draws it
 
 ## (swim r5) the wave's shape in time: the angle 'th' (rad, 0 = on the body's line, rising toward her back) warped so
 ## that the rise is slow and the sweep down quick (critique r4: "the up-kick is visibly slower than the down-kick";
@@ -260,7 +260,7 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 ## 143 deg/s; SF_POSE_LEAD scheduled the float's pose on that pivot. Her body's pitch is a state of the motor now, with
 ## the water acting on it (the rig draws her from it: body_rig att_*):
 ##  - inertia: att_rate, damped by the water (ATT_DAMP): more the faster she moves (the flow along a streamlined body
-##    resists its turning)
+##    resists its turning), and in the float, where her sculling hands catch her balance (swim r9: ATT_DAMP_FLOAT)
 ##  - her legs (swim r8: leg_h / leg_k, her hips' and knees' bend; att_fold is the hips' over the float's). ROOT of the
 ##    knees folding first and lifting her feet into a 2 m/s stream as she let go (critique r7 fault 2): round 7 scheduled
 ##    one fold by her speed (FOLD_V, a Hill curve) and blended the legs to the float's pose on it. They are a damped
@@ -278,9 +278,10 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 ##    speed squared (a weathervane), less as her legs fold out of it (ATT_HOLD_FOLD: they are its tail): streamlined at
 ##    speed she stays on her line; slowing, her legs sink, the hold lets go and the couple turns her up (the legs lead)
 ##  - the kick (ATT_KICK): kicking her way forward she steers her body into the line she asks for, by how far she has
-##    taken the kick up. Leaving a hover (swim r8; critique r7 fault 1: the tip's rate dipped to 37 % of its peak while
-##    her legs knelt and her arms hung) she tips into her line as one planned move (LAUNCH_TIP_S: a smoothstep,
-##    one broad hump; her own torque, tracked critically damped with feed-forward), her hips opening as she gathers
+##    taken the kick up. Leaving a hover (swim r9; critique r8 fault 1: round 8 planned that tip, a smoothstep, over a
+##    drawn kneeling gather) her arms' stroke starts her tip (LAUNCH_STROKE: its couple), her hips drive her legs into
+##    her line, and her kick's steering comes up with her first downbeat, as firmly as she lies in her line
+##    (LAUNCH_STEER)
 ##  - her push (att_along): her legs push along her body, and a body moving across its own line meets its breadth's
 ##    drag, so leaving a hover her speed comes as she tips into her line
 ##  - she turns about her centre of mass (swim r8, ATT_PIVOT: the motor's place is her eye; round 7 turned her about it,
@@ -291,11 +292,12 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 ## sub-steps (ATT_SUB_DT), the same at every tick rate. Every term is a force of the water or her own; there is no rate
 ## limit and no clamp on the pitch (the joints have soft stops: a hip opened 20 deg behind her line, a straight knee).
 const ATT_FLOAT_LEAN := 0.04             # rad: folded into the float, the couple turns her this far forward of plumb (with the hips' hold, ATT_REACT, she floats ~6 deg forward)
-const ATT_BUOY := 3.04                   # rad/s2: buoyancy's righting couple with her legs straight (x cos of her pitch off the float) ...
-const ATT_BUOY_FOLD := 0.85              # ... and its share with them folded into the float
-const ATT_HOLD := 8.0                    # rad/s2 per (m/s)2: the stream's hold on her line (x the flow along her body squared x sin of her pitch off her travel) ...
-const ATT_HOLD_FOLD := 0.655             # ... less this share of it with her legs folded
+const ATT_BUOY := 3.30                   # rad/s2: buoyancy's righting couple with her legs straight (x cos of her pitch off the float) ... (swim r9: 3.04; with the stream's hold eased, below, her rise from a glide starts within 0.2 s of letting go, critique r8 fault 6: 1.65 s)
+const ATT_BUOY_FOLD := 0.90              # ... and its share with them folded into the float (swim r9 finish 0.85 -> 0.90, with ATT_DAMP_FLOAT: the rise's last half quicker, its peak 26 deg/s, J71 rate_peak 30, the arrival still eased; afloat 0.1 s sooner. 0.92 with LEG_K 18 laid her right hand's fingertips into the rock for 2 ticks at 30 Hz as she touched the cave's mouth, stress B29 J50)
+const ATT_HOLD := 4.5                    # rad/s2 per (m/s)2: the stream's hold on her line (x the flow along her body squared x sin of her pitch off her travel) ... (swim r9: 8.0 held her streamlined until she had all but stopped; the flow's damping, ATT_DAMP.y, still keeps the rise slow while she moves fast)
+const ATT_HOLD_FOLD := 0.85              # ... less this share of it with her legs folded (swim r9: 0.655; her legs are its tail)
 const ATT_DAMP := Vector2(2.05, 3.01)    # 1/s: the water's damping of her turning: in still water, and per m/s of flow along her body
+const ATT_DAMP_FLOAT := 1.22            # 1/s: (swim r9; r9 finish 1.1 -> 1.22 with ATT_BUOY_FOLD: the arrival eases from 20 to 5 deg/s over 1.6-1.8 s, J71 st_ease_s 1.5) ... and more as she folds into the float (x her fold squared): her hands come up into their scull and catch her balance, her limbs spread (round 8 arrived at 0.64 of critical, 20 to 5 deg/s in 1.08 s and 3.2 deg past the float, critique r8 fault 6: 1.5 s and 1.5 deg asked). Not pushing off (her hands stroke) nor kicking
 const ATT_KICK := 2.12                   # rad/s: kicking, she steers into her line, critically damped at this rate (the water's own damping counted)
 const ATT_REACT := 0.05                  # her legs' inertia over her body's: her hips' torque on them turns her trunk the other way
 const ATT_PIVOT := 0.45                  # m: her eye ahead of her centre of mass along her body (she turns about the centre)
@@ -306,7 +308,7 @@ const ATT_SUB_DT := 1.0 / 240.0          # s: the attitude's sub-step
 const LEG_LEN := Vector3(0.345, 0.335, 0.10)     # m: her thigh, shin and foot (the flow's levers)
 const LEG_HIP := 0.08                    # m: her hip joints behind her centre of mass along her body
 const LEG_REST := Vector2(1.0, 1.1)      # rad: where her relaxed hips and knees pull (with her legs' weight the float holds them at 44 and 41 deg)
-const LEG_K := Vector2(15.94, 1.5)       # 1/s2 per rad: those relaxed pulls
+const LEG_K := Vector2(18.0, 1.5)        # 1/s2 per rad: those relaxed pulls (swim r9 finish: hips 15.94 -> 18.0: let go, her legs fold a little sooner as the stream lets them go, their drag stops her sooner and she is afloat 4.94-4.97 m from the release by her centre of mass, J71 st_float_m 5; 5.00-5.05 at 15.94)
 const LEG_C := Vector2(3.0, 3.0)         # 1/s: the joints' own damping
 const LEG_WEIGHT := Vector3(31.88, 0.3, 1.5)     # 1/s2 per m: her legs' weight in the water, x this along the thigh, x this along the shin and foot
 const LEG_FLOW := Vector3(100.56, 100.56, 0.5)   # per m2: the flow's push across a leg (crossflow x |flow across|, slender x |flow along|), x this on the shin
@@ -314,10 +316,21 @@ const LEG_SHIN_I := 0.25                 # the shin's inertia about the knee ove
 const LEG_TONE := Vector2(400.0, 40.0)   # 1/s2, 1/s: meaning them somewhere (kicking, pushing off) she holds her legs there (muscle, per rad and rad/s; their relaxed pull gives way to it)
 const LEG_FOLD_H := 0.75                 # rad: the float's hips: att_fold is her hips' bend over this
 const LEG_KICK := Vector2(0.0, 0.05)     # rad: kicking she holds them in her line (the rig draws the wave on it)
-const LAUNCH_TIP_S := 2.6                # s: (swim r8) leaving a hover her tip from the float into her line, planned (a smoothstep: its rate one broad hump, 82 % of its peak or more over the middle 60 % of the turn) ...
-const LAUNCH_TIP_K := 4.0                # rad/s: ... and tracked, critically damped at this rate
-const LAUNCH_HIP := Vector2(-0.10, 0.60) # rad, s: gathering her hips open to this (thighs a little behind her trunk's line) over this ...
-const LAUNCH_KNEE := 1.0                 # rad: ... while her knees draw up to this (a shallow gather); the sweep straightens both into her line
+# (swim r9) ROOT of the push-off's drawn gather and planned tip (critique r8 fault 1 and its next lever: "voluntary
+# motion as forces on the same bodies"): round 8 tipped her along a planned smoothstep (LAUNCH_TIP_S, tracked at
+# LAUNCH_TIP_K) and drew a gather (LAUNCH_HIP opened her hips while LAUNCH_KNEE drew her knees up: a kneel on a ramp).
+# Now her arms' stroke reacts against the water (LAUNCH_STROKE: a forward couple about her centre while her hands pull
+# back, and a push) and starts the tip; her hips drive her legs into her line (LEG_TONE toward it, in over LAUNCH_HIP_S)
+# with her knees given to the chain (LAUNCH_KNEE_SHARE of the hold: they follow the thigh, straightened by its swing
+# and the flow); her kick's steering comes up with her first downbeat and carries her on into her line (ATT_KICK), as
+# firmly as her body lies in it (LAUNCH_STEER); her speed comes as she lies in it (att_along, LAUNCH_SERVO_LINE), so
+# the stream's hold (ATT_HOLD) does not slap her prone. Measured (B101, 60 Hz): 10 -> 80 deg in 1.48 s, peak 55 deg/s,
+# no dip under 75 % of it, her centre at 0.3 m/s 0.47 s after the stick, knees 18 deg at most while she tips
+const LAUNCH_STROKE := Vector3(0.80, 0.90, 0.12)   # her arms' stroke leaving a hover: s it lasts (the rig's pull back, body_rig PO_PULL_S, on the same clock), rad/s of forward turn its couple gives her over it (a hump), and the share of the asked speed its push gives her
+const LAUNCH_HIP_S := 0.30               # s: her hips' drive into her line comes in over this
+const LAUNCH_KNEE_SHARE := 0.45          # her knees' share of her hold while her hips drive (the rest is the chain's: the thigh's swing and the flow straighten them)
+const LAUNCH_STEER := Vector2(0.10, 0.55)   # her kick's steering pushing off: s after the stick it starts to come in (in full as the first downbeat ends), and its share while her body lies across her line (growing to full as she lies in it, att_along: her kick pushes along her body)
+const LAUNCH_SERVO_LINE := 4.0           # pushing off, the catch-up servo (a STAND-IN, below) pulls by her line's share (att_along) to this power: her speed waits on her lying in her line
 var att_pitch := PI * 0.5 - ATT_FLOAT_LEAN    # rad: her body's pitch (as body_rig's body_pitch: 0 level along her heading, + head up, PI/2 plumb)
 var att_rate := 0.0                      # rad/s
 var att_fold := 1.0                      # 0 legs in the stream's line .. 1 folded into the float (leg_h / LEG_FOLD_H)
@@ -327,9 +340,10 @@ var _leg_hv := 0.0
 var _leg_kv := 0.0
 var att_live := 0.0                      # 0..1: her attitude is the motor's (open water, swimming: 1; standing on the shore, in the air: 0)
 var att_pivot_w := 0.0                   # 0..1: she turns about her centre of mass (open water; off the sand and the surface the rig levels her)
-var _tip_t := -1.0                       # s into the push-off's planned tip (-1: none)
+var _tip_t := -1.0                       # s into the push-off's tip (-1: none; swim r9: its clock only, there is no plan)
 var _tip_from := 0.0                     # rad: her pitch when it began
-var _launch_leg0 := Vector2(LEG_FOLD_H, 0.72)    # rad: her legs when the push-off began
+var _tip_goal := 0.0                     # rad: the line she asked for then
+var _leg_knee_w := 1.0                   # (swim r9) her knees' share of her hold on her legs (LAUNCH_KNEE_SHARE while her hips drive)
 var _leg_hold := 0.0                     # 0..1: how firmly she holds her legs in her kicking line (the kick's tone; 0 pushing off)
 
 ## rad/s: how fast her pitch changes now: what the rig's pitch spring is fed as its target's speed (body_rig, swim r7)
@@ -347,18 +361,15 @@ static func _cross2(a: Vector2, b: Vector2) -> float:
 	return a.x * b.y - a.y * b.x
 
 ## where she means her legs (x hip, y knee, rad) and how firmly (z, 0 relaxed .. 1): 'k_att' how far she has taken the
-## kick up. Pushing off (launch_t) she gathers (hips open, knees draw up: LAUNCH_HIP / LAUNCH_KNEE) and sweeps them
-## straight into her line; kicking she holds them in it (LEG_KICK); let go they are relaxed
+## kick up. Pushing off (launch_t) her hips drive them into her line, her knees given to the chain (swim r9:
+## LAUNCH_HIP_S, LAUNCH_KNEE_SHARE); kicking she holds them in it (LEG_KICK); let go they are relaxed
 func _leg_goal(k_att: float) -> Vector3:
+	_leg_knee_w = 1.0
 	if launch_t >= 0.0:
-		if launch_t < LAUNCH_GATHER:
-			var uh := smoothstep01(0.0, LAUNCH_HIP.y, launch_t)
-			var uk := smoothstep01(0.0, LAUNCH_GATHER, launch_t)
-			return Vector3(lerpf(_launch_leg0.x, LAUNCH_HIP.x, uh), lerpf(_launch_leg0.y, LAUNCH_KNEE, uk), maxf(k_att, smoothstep01(0.0, 0.2, launch_t)))
-		# (the sweep: the hips lead, the knees whip straight after them)
-		var lu := clampf((launch_t - LAUNCH_GATHER) / LAUNCH_PUSH, 0.0, 1.0)
-		# (the knees begin to give way at once, slowly: 15 % of their straightening over the sweep; the whip in its last quarter, after the hips)
-		return Vector3(lerpf(LAUNCH_HIP.x, LEG_KICK.x, smoothstep01(0.0, 0.7, lu)), lerpf(LAUNCH_KNEE, LEG_KICK.y, 0.15 * lu + 0.85 * smoothstep01(0.75, 1.0, lu)), 1.0)
+		# (swim r9) her hips drive her legs into her line, in over LAUNCH_HIP_S; her knees follow through the chain
+		var kw := smoothstep01(LAUNCH_SWEEP_AT, LAUNCH_SWEEP_AT + LAUNCH_PUSH, launch_t)
+		_leg_knee_w = lerpf(LAUNCH_KNEE_SHARE, 1.0, kw)
+		return Vector3(LEG_KICK.x, LEG_KICK.y, maxf(k_att, smoothstep01(0.0, LAUNCH_HIP_S, launch_t)))
 	return Vector3(LEG_KICK.x, LEG_KICK.y, k_att)
 
 ## steps her attitude and her legs over sdt (see the block's notes). 'kick' 0..1: how far she has taken up the kick she
@@ -376,19 +387,14 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 	var n := maxi(1, ceili(sdt / ATT_SUB_DT - 1e-6))
 	var h := sdt / float(n)
 	var c_w := ATT_DAMP.x + ATT_DAMP.y * v_ax
-	# (swim r8) the push-off's planned tip: from her pitch when it began to the line she asks for
-	var plan := _tip_t >= 0.0 and water
-	var pg := 0.0
-	var pv := 0.0
-	var pa := 0.0
-	var pw := 0.0     # the plan's share of her steering: it hands over to the kick's over its last quarter
-	if plan:
-		var u := clampf(_tip_t / LAUNCH_TIP_S, 0.0, 1.0)
-		pw = 1.0 - smoothstep01(0.75, 1.0, u)
-		var d := wrapf(goal - _tip_from, -PI, PI)
-		pg = _tip_from + d * u * u * (3.0 - 2.0 * u)
-		pv = d * 6.0 * u * (1.0 - u) / LAUNCH_TIP_S
-		pa = d * 6.0 * (1.0 - 2.0 * u) / (LAUNCH_TIP_S * LAUNCH_TIP_S)
+	# (swim r9) her arms' stroke leaving a hover: its couple about her centre turns her forward (a hump over the stroke,
+	# LAUNCH_STROKE.y rad/s in all), and while she strokes she holds her line against buoyancy's couple herself
+	var stroke := 0.0
+	var stroke_w := 0.0
+	if _tip_t >= 0.0 and water and _tip_t < LAUNCH_STROKE.x:
+		var su := _tip_t / LAUNCH_STROKE.x
+		stroke = LAUNCH_STROKE.y * 6.0 * su * (1.0 - su) / LAUNCH_STROKE.x
+		stroke_w = sin(PI * su)
 	var ls := LEG_LEN.y + LEG_LEN.z
 	for i in n:
 		var acc := 0.0
@@ -441,19 +447,17 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 		if leg_h < -0.35: jh += -400.0 * (leg_h + 0.35) - 30.0 * minf(0.0, _leg_hv)
 		if lg.z > 0.0:
 			jh += lg.z * (LEG_TONE.x * (lg.x - leg_h) - LEG_TONE.y * _leg_hv - wt_h)
-			jk += lg.z * (LEG_TONE.x * (lg.y - leg_k) - LEG_TONE.y * _leg_kv + wt_k)
+			jk += lg.z * _leg_knee_w * (LEG_TONE.x * (lg.y - leg_k) - LEG_TONE.y * _leg_kv + wt_k)
 		# the trunk
 		var fold := clampf(leg_h / LEG_FOLD_H, 0.0, 1.0)
-		acc += ATT_BUOY * (1.0 - (1.0 - ATT_BUOY_FOLD) * fold) * cos(th + ATT_FLOAT_LEAN * fold) * (1.0 - kick)
+		var cw := c_w + (0.0 if _tip_t >= 0.0 else ATT_DAMP_FLOAT * fold * fold * (1.0 - kick))     # (swim r9) her balance in the float
+		acc += ATT_BUOY * (1.0 - (1.0 - ATT_BUOY_FOLD) * fold) * cos(th + ATT_FLOAT_LEAN * fold) * (1.0 - maxf(kick, stroke_w))
 		acc -= ATT_HOLD * (1.0 - ATT_HOLD_FOLD * fold) * v_ax * v_ax * sin(th - trav)
-		acc -= c_w * om
+		acc -= cw * om
 		if kick > 0.0:     # (the water's own damping counts toward the steering's: she adds only what it lacks)
-			acc += kick * (ATT_KICK * ATT_KICK * wrapf(goal - th, -PI, PI) - maxf(0.0, 2.0 * ATT_KICK - c_w) * om)
+			acc += kick * (ATT_KICK * ATT_KICK * wrapf(goal - th, -PI, PI) - maxf(0.0, 2.0 * ATT_KICK - cw) * om)
 		acc -= ATT_REACT * (jh + lg.z * wt_h)     # (carrying her legs' weight is part of holding her line against the couple, above)
-		if plan:
-			# leaving a hover she tips along her plan with her own torque (feed-forward), holding it against the couple,
-			# the stream and her legs' swing, critically damped; over its last quarter the kick's steering takes over
-			acc = lerpf(acc, pa + LAUNCH_TIP_K * LAUNCH_TIP_K * (pg - th) + 2.0 * LAUNCH_TIP_K * (pv - om), pw)
+		acc -= stroke     # (swim r9) her arms' stroke turns her forward
 		# the legs' turning (per the leg's inertia; the trunk's own turning drags only through the joints, and the knee,
 		# moving with the thigh, carries the shin)
 		var phit := tau_h + jh
@@ -466,13 +470,15 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 		leg_k += _leg_kv * h
 	att_fold = clampf(leg_h / LEG_FOLD_H, 0.0, 1.2)
 
-## 0..1: how far through the push-off's planned tip she is (its share of the turn; 1 when there is none)
+## 0..1: how far through the push-off's tip she is (its share of the turn from where she floated to the line she asked
+## for; 1 when there is none). Swim r9: measured, not planned
 func tip_progress() -> float:
 	if _tip_t < 0.0: return 1.0
-	var u := clampf(_tip_t / LAUNCH_TIP_S, 0.0, 1.0)
-	return u * u * (3.0 - 2.0 * u)
+	var d := wrapf(_tip_goal - _tip_from, -PI, PI)
+	if absf(d) < 1e-3: return 1.0
+	return clampf(wrapf(att_pitch - _tip_from, -PI, PI) / d, 0.0, 1.0)
 
-## s into the push-off's planned tip (-1: none): the rig's arms pull back on it and ride the tip (body_rig, swim r8)
+## s into the push-off's tip (-1: none): the rig's arms pull back on it and ride the tip (body_rig, swim r8)
 func tip_time() -> float:
 	return _tip_t
 
@@ -501,7 +507,7 @@ func _att_trav() -> float:
 func _att_head_first() -> float:
 	var vh := Vector2(vel.x, vel.z)
 	if vh.length() < 0.05: return 1.0
-	var fh := forward(yaw, 0.0)
+	var fh := forward(att_yaw, 0.0)     # (swim r9: her body's heading, not the view's)
 	return smoothstep01(-0.3, 0.3, vh.normalized().dot(Vector2(fh.x, fh.z)))
 
 ## 1/s: what slows her drift besides speed squared over drift_c: nearly at rest her sculling hands still her
@@ -522,6 +528,63 @@ func legs_broadside() -> float:
 func drift_len() -> float:
 	var s2 := sin(att_pitch - _att_trav())     # her body across her travel, in its upright plane (see _att_step)
 	return float(config.drift_c) / (1.0 + DRIFT_BROAD * s2 * s2 + DRIFT_LEGS * legs_broadside())
+
+# ---- (swim r9) her heading and her bank (BEGIN). Off when thalassa_exact.
+## ROOT of the turn running on after letting go (critique r8 fault 3: let go mid-turn she held 36 deg of bank and kept
+## carving at 35-38 deg/s for 1.5 s, 66 deg more heading, then rolled level at up to 39 deg/s): her body's heading was
+## the VIEW's (body_rig followed swimmer.yaw, which is the camera's) and her bank the view's turn rate, so a view still
+## turning carried her round with the stick let go. Her heading and her bank are the motor's state now, the water acting
+## on them; steering is her own torque, the input the stick gives, and it is gone when the stick is:
+##  - her heading (att_yaw): steering, she turns her body toward the heading she asks (the view's), critically damped
+##    at ATT_YAW_K with the view's turn fed forward; let go, her turning eases out under the water's damping
+##    (ATT_YAW_DAMP: half her turn's rate gone in 0.2 s. Her pitch's damping, 12 /s at a cruise, stopped a 36 deg/s
+##    turn in 0.1 s, and the body's curve into the turn, which follows the turn's rate, snapped straight with it: a
+##    60 deg/s swing of her line in the first 0.15 s)
+##  - her bank (att_roll): steering, she leans into her own turn (its sideways pull, growing with her speed: ATT_BANK,
+##    round 6's bank in the rig), critically damped at ATT_BANK_K; let go, buoyancy's couple rights her (her lungs over
+##    her spine) against the water's damping of a roll (ATT_ROLL, critically damped at 2.1 rad/s: from 36 deg level in
+##    about 1.5 s, at most 26 deg/s)
+const ATT_YAW_K := 6.0                       # rad/s: steering, her heading follows the view's critically damped (its turn fed forward)
+const ATT_YAW_DAMP := 4.5                    # 1/s: let go, the water's damping of her turning (art-directed: an easing, not a stop; the critique's exit asks the rate halved within 0.5 s and 25 deg at most after letting go; 3.5 halved it in 0.27-0.53 s by the kick's phase as she let go, its wave through the bank)
+const ATT_BANK := Vector3(0.06, 2.10, 0.80)  # rad of bank per rad/s of her turn: at rest .. streaming (by her speed: (v - 0.3) / 4.4); the most
+const ATT_BANK_K := 4.0                      # rad/s: steering, she leans into her turn critically damped at this rate
+const ATT_ROLL := Vector2(4.4, 4.2)          # let go: buoyancy's righting of a bank (1/s2 per rad of sin) and the water's damping of it (1/s)
+var att_yaw := 0.12                          # rad: her body's heading (as yaw: 0 looks down -z)
+var att_yaw_rate := 0.0                      # rad/s
+var att_roll := 0.0                          # rad: her bank (as body_rig's body_roll)
+var att_roll_rate := 0.0                     # rad/s
+var att_roll_acc := 0.0                      # rad/s2: its last change of rate (the rig's roll spring is fed it)
+var att_steer := 0.0                         # 0..1: she steers (the stick held, in the water)
+var _view_rate := 0.0                        # rad/s: the view's turn, eased (what her steering feeds forward)
+var _view_yaw0 := NAN
+
+## steps her heading and bank over sdt: 'steer' 0..1 she steers toward the view's heading 'view_yaw' (turning at
+## 'view_rate'); 'water' false in the air (no buoyancy: her bank keeps only the still water's damping)
+func _att_turn_step(sdt: float, steer: float, view_yaw: float, view_rate: float, water: bool) -> void:
+	var c_w := ATT_YAW_DAMP if water else ATT_DAMP.x
+	var fh := forward(att_yaw, 0.0)
+	var share := clampf((Vector2(vel.x, vel.z).dot(Vector2(fh.x, fh.z)) - 0.30) / 4.4, 0.0, 1.0)
+	var gain := lerpf(ATT_BANK.x, ATT_BANK.y, share)
+	var n := maxi(1, ceili(sdt / ATT_SUB_DT - 1e-6))
+	var h := sdt / float(n)
+	var rr0 := att_roll_rate
+	for i in n:
+		# the view's heading at this sub-step (it moved over the step at view_rate)
+		var vy := view_yaw - view_rate * (sdt - h * float(i + 1))
+		var ay := -c_w * att_yaw_rate * (1.0 - steer)
+		if steer > 0.0:
+			ay += steer * (ATT_YAW_K * ATT_YAW_K * wrapf(vy - att_yaw, -PI, PI) + 2.0 * ATT_YAW_K * (view_rate - att_yaw_rate))
+		att_yaw_rate += ay * h
+		att_yaw += att_yaw_rate * h
+		var goal := clampf(-att_yaw_rate * gain, -ATT_BANK.z, ATT_BANK.z)
+		var ar := (1.0 - steer) * (-(ATT_ROLL.x * sin(att_roll) if water else 0.0) - (ATT_ROLL.y if water else ATT_DAMP.x) * att_roll_rate)
+		if steer > 0.0:
+			ar += steer * (ATT_BANK_K * ATT_BANK_K * (goal - att_roll) - 2.0 * ATT_BANK_K * att_roll_rate)
+		att_roll_rate += ar * h
+		att_roll += att_roll_rate * h
+	att_yaw = wrapf(att_yaw, -PI, PI)
+	att_roll_acc = (att_roll_rate - rr0) / sdt
+# ---- (swim r9) her heading and her bank (END)
 # ---- attitude (END)
 
 var act = null     # the motor's body activity (core/m02_motor/body_act.gd): read by the body rig, never used here
@@ -549,6 +612,7 @@ func set_pose(p: Vector3, y: float, pt: float) -> void:
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
 	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; att_live = 1.0     # (attitude) placed, she floats
 	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; att_pivot_w = 0.0
+	att_yaw = y; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = y; _view_rate = 0.0     # (swim r9)
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
 	shore_rise_lag = 0.0
@@ -671,6 +735,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 			_kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
 			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0
+			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
 		_update_shore(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_just_pressed, water_depth, raw_floor_y, surf_y)
 		return
@@ -918,7 +983,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# cruise) the legs gather first (LAUNCH_GATHER: no thrust), then sweep back once (LAUNCH_PUSH): that
 				# sweep's impulse (LAUNCH_SHARE of the asked speed) is what starts her, and the servo only takes over as
 				# the sweep ends. The oscillator, at rest, is set so the feet top their rise as the sweep ends: the wave's
-				# first down-kick follows on.
+				# first down-kick follows on. (swim r9: no gather; her arms' stroke starts her, LAUNCH_STROKE, and the
+				# sweep, her first downbeat from the hip, follows at LAUNCH_SWEEP_AT)
 				# (swim r6) ROOT of the second push-off on top of the drift's end (critique r5 fault 1): the push-off was
 				# taken under a third of the cruise (1.2 m/s), so a stick coming back in a glide gathered the legs of a
 				# body still lying in the stream. A push-off belongs to a body at rest (launch_below); gliding faster
@@ -931,21 +997,26 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# the beat's mean while it rises, ~0.68 Hz)
 				if launch_t < 0.0 and not was_live and v_par < float(c.launch_below):
 					launch_t = 0.0
-					_tip_t = 0.0; _tip_from = att_pitch; _launch_leg0 = Vector2(leg_h, leg_k)     # (swim r8) her planned tip, from where she floats
-					if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_GATHER + LAUNCH_PUSH)
+					_tip_t = 0.0; _tip_from = att_pitch; _tip_goal = asin(clampf(dir.y, -1.0, 1.0))     # (swim r9) her tip's clock, from where she floats
+					if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_SWEEP_AT + LAUNCH_PUSH)
 				var servo := 1.0
 				var along: float = att_along(dir) if not c.thalassa_exact else 1.0     # (attitude) her legs push along her body
+				# (swim r9) ROOT of a push-off whose own pushes hardly moved her (and by the tick rate): her travel across the
+				# line was taken AFTER the push-off's pushes were added along it, so each tick's push went into the cross
+				# term too, negated, and the steering below took all but exp_k(rate, sdt) of it back out (8 % at 60 Hz,
+				# 21 % at 20 Hz, 4 % at 120 Hz: rounds 5-8's sweep impulse, LAUNCH_SHARE, gave 0.1-0.2 m/s, the catch-up
+				# servo the rest). The cross term is her travel off the line as it stood
+				var perp2: Vector3 = vel - dir * v_par
 				if launch_t >= 0.0:
 					launch_t += sdt
-					var lu := clampf((launch_t - LAUNCH_GATHER) / LAUNCH_PUSH, 0.0, 1.0)
-					launch_tuck = smoothstep01(0.0, LAUNCH_GATHER, launch_t) * (1.0 - smoothstep01(0.0, 1.0, lu))
-					if launch_t > LAUNCH_GATHER: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * sdt
-					else:     # (swim r6) the hands' sweep back, over the gather
-						var gu := launch_t / LAUNCH_GATHER
-						v_par += LAUNCH_ARM_SHARE * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_GATHER * sdt
+					var lu := clampf((launch_t - LAUNCH_SWEEP_AT) / LAUNCH_PUSH, 0.0, 1.0)
+					launch_tuck = 0.0     # (swim r9: no gather)
+					if launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * sdt
+					if launch_t < LAUNCH_STROKE.x:     # (swim r9) her arms' stroke's push (its couple turns her: the attitude)
+						var gu := launch_t / LAUNCH_STROKE.x
+						v_par += LAUNCH_STROKE.z * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * sdt
 					servo = smoothstep01(0.5, 1.0, lu)
 					if lu >= 1.0: launch_t = -1.0; launch_tuck = 0.0
-				var perp2: Vector3 = vel - dir * v_par
 				perp2 -= perp2 * exp_k(rate, sdt)
 				var glide_c: float = c.glide_c
 				# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
@@ -957,7 +1028,12 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# and more) that servo still pulls. Owner: m02 motor. Removal: give the launch its own push-off (a
 				# gather and a first hard kick drawn by the rig) and retune the starts on the wave's thrust alone.
 				var catch_up: float = smoothstep01(0.10, 0.32, 1.0 - v_par / maxf(0.1, v_top)) * smoothstep01(0.15, 0.75, _kick_amp_x / maxf(0.2, _kick_amp_ref))     # (swim r6) ... and only as the legs take the kick up: the speed does not come before the kick
-				if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up * servo * along, sdt)     # (attitude: as far as her body lies in her line)
+				# (swim r9) pushing off, the servo waits on her line twice over (along squared): round 9's push-off starts her
+				# with the arms' stroke and the hips' first sweep, and the servo's pull while her trunk still stood 30-45 deg
+				# off her line brought 3 m/s before she lay in it: the stream's hold (ATT_HOLD) then slapped her prone (a second
+				# hump in the tip, 80 deg/s at 70 deg forward)
+				var al_s: float = pow(along, LAUNCH_SERVO_LINE) if _tip_t >= 0.0 else along
+				if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up * servo * al_s, sdt)     # (attitude: as far as her body lies in her line)
 				if v_par > 0.0: v_par /= 1.0 + v_par * sdt / glide_c     # water's drag, speed squared (exact for this step)
 				vel = dir * v_par + perp2
 			else:
@@ -999,7 +1075,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# flank by it): the water's drag across her heading is a broadside body's (drift_c / (1 + DRIFT_BROAD)),
 				# not the streamlined one's, so the cross-flow dies first and her travel comes round to her line, as a
 				# slender body's does
-				var rh := right_of(yaw)
+				var rh := right_of(att_yaw)     # (swim r9: her body's broadside, not the view's)
 				var v_lat := vel.dot(rh)
 				var v_lat1 := v_lat / (1.0 + cur * sdt * maxf(0.0, (1.0 + DRIFT_BROAD) / float(c.drift_c) - 1.0 / dl))
 				vel += rh * (v_lat1 - v_lat)
@@ -1044,15 +1120,26 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 		# (attitude) her body's pitch, from the water's forces and her kick (see the attitude block). Kicking her way
 		# forward she steers into the line she asks for (the input's direction), firmly once the kick is taken up at all.
 		var k_att := smoothstep01(0.0, 0.35, _kick_amp_x) if kick_live else 0.0
+		# (swim r9) pushing off, her kick's steering comes with her first downbeat: the arms' stroke starts her tip alone
+		# (round 9's first try steered from the stick, the kick's critically damped pull toward her line with the stroke
+		# on top: 75 deg/s 0.6 s in, 10 -> 80 deg in 1.07 s)
+		if launch_t >= 0.0: k_att *= smoothstep01(LAUNCH_STEER.x, LAUNCH_SWEEP_AT + LAUNCH_PUSH, launch_t)
+		if _tip_t >= 0.0 and a.length() > 1e-3: k_att *= lerpf(LAUNCH_STEER.y, 1.0, att_along(a.normalized()))
 		var goal := asin(clampf(a.y / a.length(), -1.0, 1.0)) if a.length() > 1e-3 else att_pitch
 		if _tip_t >= 0.0:
 			_tip_t += sdt
-			if _tip_t >= LAUNCH_TIP_S: _tip_t = -1.0
+			if _tip_t >= 3.5 or (_tip_t > LAUNCH_STROKE.x and absf(wrapf(goal - att_pitch, -PI, PI)) < 0.05): _tip_t = -1.0     # (swim r9) the tip's clock runs until she lies in her line
 		var att0 := att_pitch
 		var lg := _leg_goal(k_att)
 		_leg_hold = lg.z if launch_t < 0.0 else 0.0
 		_att_step(sdt, k_att, goal, underwater, lg)
 		att_live = lerpf(att_live, 1.0 if underwater else 0.0, exp_k(4.0, sdt))
+		# (swim r9) her heading and bank: she steers while the stick is held in the water (see the block)
+		var vr_raw := wrapf(yaw - _view_yaw0, -PI, PI) / sdt if is_finite(_view_yaw0) else 0.0
+		_view_yaw0 = yaw
+		_view_rate = lerpf(_view_rate, clampf(vr_raw, -6.0, 6.0), exp_k(10.0, sdt))
+		att_steer = 1.0 if (has_input and underwater) else 0.0
+		_att_turn_step(sdt, att_steer, yaw, _view_rate, underwater)
 		# (swim r8) she turns about her centre of mass, ATT_PIVOT behind her eye (the motor's place) along her body: in
 		# open water, where the rig draws her pitch from this attitude (off the sand and the surface's tread it levels
 		# her itself, as body_rig near_bottom: the clearance she will have 0.9 s on, sinking)

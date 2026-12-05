@@ -312,13 +312,33 @@ var film_n := 0                 # (swim r6) frames the close camera has followed
 # own velocity, fed forward from the motor's (kick-free while she kicks: the speed's mean over exactly one kick,
 # carried to now by the kick-free change of speed), and is held to the box target (the framing) by a critically damped
 # spring, stiffer while she kicks (the box nulls the kick) than not. No box length is switched at the release.
-const FILM_DOLLY_W := Vector2(3.0, 6.0)       # rad/s: the dolly's spring to the box target, not kicking .. kicking (critically damped)
-const FILM_DOLLY_ACC := 0.35                  # kicking, the spring that much stiffer while her kick-free speed changes at 1-2.5 m/s2 (a boost's onset: the kick's mean, carried to now, still trails it)
-const FILM_KICK_W := 10.0                      # rad/s: how fast the dolly takes her kicking up or lets it go (critically damped)
+# (swim r9 finish) ROOT of the boost onset's framing, 74 px (65 with the box target's trapezoid and the gap below; J71
+# GATED_FILM 60): the fed-forward kick-free speed (the kick's mean carried to now by the change of speed against a
+# kick ago) runs 0.3-0.5 m/s over hers for 0.4 s after a boost's first strokes, as the surge grows kick on kick (a kick
+# ago was a cruise kick: a smaller surge at the same phase), and the 6 rad/s spring let the dolly run that error 9 cm
+# past its box target (a steady velocity error dv leaves a critically damped spring 2 dv / w off), on top of her centre
+# 10-14 cm behind its kick's mean at the slow end of a boost kick: 65 px at 18.3 s. 10 rad/s: 56-59 px at 20-120 Hz.
+# Kicking, the spring is 10 rad/s: the box target holds the dolly (the box nulls the kick, so the stiffer spring passes
+# no beat: the cruise bob 1.46 -> 1.26 cm); FILM_DOLLY_ACC (0.35: stiffer only while the kick-free speed changed at
+# 1-2.5 m/s2, which it reads a kick late) is gone. Letting go, the spring falls to 3 rad/s at once (its weight is the
+# least of the eased kick weight and the kick weight now): as she lets go the box shrinks and its target loses the
+# kick's nulling, so the target is no longer the framing the stiff spring was for, and eased out over 0.3 s (FILM_KICK_W
+# 10-14) the 10 rad/s spring hauled the dolly onto it: a 5.5 m/s2 frame, cam_rel1_acc 3.6-3.7 at 30 Hz (3.43-3.48 at
+# 20-120 Hz with the drop). Only the spring's stiffness steps, so the dolly's place and speed stay smooth (its
+# acceleration takes up her braking over 0.1 s: 1.3-1.5 m/s2 a frame at the boost's release); taking a kick up it
+# stiffens eased
+const FILM_DOLLY_W := Vector2(3.0, 10.0)      # rad/s: the dolly's spring to the box target, not kicking .. kicking (critically damped)
+const FILM_KICK_W := 10.0                      # rad/s: how fast the dolly takes her kicking up (critically damped, stepped exactly); letting go is at once
 const FILM_OFF_W := Vector2(8.0, 3.0)         # rad/s: her body's centre off the motor's point, followed critically damped (not kicking .. kicking: the kick's heave nulled)
 const FILM_LAUNCH_W := 3.0                    # rad/s: through a push-off the dolly rides the body's centre itself (the motor's point stands while she turns about her centre)
 const FILM_FLOOR_GAP := Vector2(0.3, 1.2)     # m: her lower foot over the floor under it: the dolly rides the body's centre from 1.2 m (not kicking) to wholly at 0.3
 const FILM_FLOOR_W := 20.0                    # rad/s: how fast it takes that ride up or lets it go (critically damped)
+# (swim r9) her body's segments for the camera's centre of mass: [from, to, mass share, the segment's centre along it]
+# (tools/mocap/swim.py SEGMENTS: Dempster's, the trunk with the head's from the neck)
+const FILM_SEGMENTS := [["neck", "head", 0.067, 1.0], ["neck", "pelvis", 0.426, 0.45],
+	["shoulderL", "elbowL", 0.026, 0.58], ["shoulderR", "elbowR", 0.026, 0.58], ["elbowL", "wristL", 0.019, 0.60], ["elbowR", "wristR", 0.019, 0.60],
+	["hipL", "kneeL", 0.148, 0.36], ["hipR", "kneeR", 0.148, 0.36], ["kneeL", "ankleL", 0.048, 0.44], ["kneeR", "ankleR", 0.048, 0.44],
+	["ankleL", "toeL", 0.013, 0.50], ["ankleR", "toeR", 0.013, 0.50]]
 var film_cam := Vector3.ZERO     # (swim r8) the dolly: its place and velocity (the close camera's target)
 var film_cam_v := Vector3.ZERO
 var film_dk := Vector2.ZERO      # (swim r8) how far she kicks, and its rate (critically damped)
@@ -329,6 +349,15 @@ var film_off_v := Vector3.ZERO
 var film_vff := Vector3.ZERO     # (swim r8) the dolly's fed-forward velocity last frame
 var film_vbc := Vector3.ZERO     # (swim r8) the body centre's velocity, smoothed 0.05 s
 var film_mv := []                # (swim r8) per film frame, with film_ph: [the motor's level speed, its vertical speed]
+# (swim r9 finish) with the box target's trapezoid (below), ROOT of the rest of cam_rel1_acc, 4.1 m/s2 (J71
+# GATED_R8_CAMERA 3.6), and of cam_rel2_over: kicking, the dolly rides her kick-free velocity, which differs from the
+# motor's by the surge's phase (0.2-0.5 m/s); round 8 lerped the fed-forward velocity from the one to the other by the
+# kick weight, so letting go it stepped by that gap in the weight's 0.3 s, on top of her own braking (2.7 m/s2). The
+# gap is held as she lets go and eases out critically damped at FILM_GAP_W: the dolly brakes with her body, its speed
+# easing onto the motor's (3.5 m/s2 at most)
+const FILM_GAP_W := 4.0                        # rad/s: letting go, her kick-free velocity's gap over the motor's eases out at this rate (critically damped, exact)
+var film_gap := Vector3.ZERO     # (swim r9 finish) her kick-free velocity over the motor's, and its rate: held and eased out as she stops kicking
+var film_gap_v := Vector3.ZERO
 var film_motes: MultiMeshInstance3D = null     # (swim r5) world-fixed motes round the camera: what her speed and heave read against
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
@@ -1411,7 +1440,7 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 	# mean velocity), so a slowing body was placed a T^2 / 12 behind (0.6 m at 1.5 m/s2 over 2.2 s); (c) the body's
 	# offset from the eye was low-passed with no rate carried, so as she rose from the stream line to the float the
 	# frame trailed 2 x 1.2 s x the offset's rate; (d) it framed the pelvis, and upright the feet hang 0.95 m under it,
-	# at the frame's edge. Now one box frames the BODY'S CENTRE (midway from the crown to the feet), carried forward by
+	# at the frame's edge. Now one box frames the BODY'S CENTRE (midway from the crown to the feet; swim r9: her centre of mass), carried forward by
 	# its mean velocity: over exactly one kick while she kicks (the motor's phase a cycle back: it nulls the kick's
 	# heave and surge), FILM_BOX_MIN_S when she does not (nothing to null) or pushes off, and never longer than her
 	# change of speed allows (FILM_BOX_ERR); it lengthens at FILM_BOX_GROW. (Carrying the box's acceleration as well
@@ -1424,6 +1453,7 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 			film_hist.clear(); film_ph.clear(); film_box_t = FILM_BOX_MIN_S
 			film_mv.clear(); film_cam = bc; film_cam_v = sw_m.vel; film_dk = Vector2.ZERO; film_dl = Vector2.ZERO; film_df = Vector2.ZERO
 			film_off = bc - sw_m.pos; film_off_v = Vector3.ZERO; film_vff = sw_m.vel; film_vbc = sw_m.vel
+			film_gap = Vector3.ZERO; film_gap_v = Vector3.ZERO
 		var bv: Vector3 = sw_m.vel if film_hist.is_empty() else (bc - (film_hist[film_hist.size() - 1][0] as Vector3)) / fdt
 		film_hist.append([bc, bv]); film_ph.append(sw_m.kick_ph)
 		film_mv.append(Vector2(Vector2(sw_m.vel.x, sw_m.vel.z).length(), sw_m.vel.y))
@@ -1457,29 +1487,32 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 			fT = minf(fT, maxf(FILM_BOX_MIN_S, sqrt(12.0 * FILM_BOX_ERR / maxf(f_at, 1e-6))))
 		film_box_t = minf(fT, film_box_t + FILM_BOX_GROW * fdt) if fT > film_box_t else maxf(fT, film_box_t - 2.0 * fdt)
 		var fm := _film_box(film_box_t / fdt)
-		var box_tgt: Vector3 = (fm[0] as Vector3) + (fm[1] as Vector3) * (fm[2] * fdt * 0.5)
 		# (swim r8) the dolly. How far she kicks, critically damped (a push-off is no kick: its turn is the body's own)
 		var kw: float = 0.0 if sw_m.launch_t >= 0.0 else smoothstep(0.03, 0.25, minf(sw_m.kick_amp, sw_m.kick_intent()))
-		film_dk.y += (FILM_KICK_W * FILM_KICK_W * (kw - film_dk.x) - 2.0 * FILM_KICK_W * film_dk.y) * fdt
-		film_dk.x += film_dk.y * fdt
+		film_dk = _cd_exact(film_dk, kw, FILM_KICK_W, fdt)
 		var wk := clampf(film_dk.x, 0.0, 1.0)
 		# the motor's kick-free velocity: its level speed's mean over exactly one kick, carried to now by the kick-free
 		# change of speed (now against a kick ago: the surge's own part cancels), on its heading now; the vertical's too
 		var v_kf: Vector3 = sw_m.vel
-		var a_kf := 0.0
 		var nk := kp / fdt
 		if nk >= 1.0 and nk < float(film_mv.size() - 1) and kp < 2.4:
 			var last := film_mv.size() - 1
 			var whole := int(floor(nk))
 			var fr := nk - float(whole)
 			var acc := Vector2.ZERO
+			var sp_lo := INF
+			var sp_hi := -INF
 			for j in range(last - whole + 1, last + 1):
 				acc += film_mv[j]
+				sp_lo = minf(sp_lo, (film_mv[j] as Vector2).x)
+				sp_hi = maxf(sp_hi, (film_mv[j] as Vector2).x)
 			acc += (film_mv[last - whole] as Vector2) * fr
 			acc /= float(whole) + fr
 			var old_sp: float = lerpf((film_mv[last - whole] as Vector2).x, (film_mv[last - whole - 1] as Vector2).x, fr)
-			var sp_k: float = acc.x + ((film_mv[last] as Vector2).x - old_sp) * 0.5
-			a_kf = ((film_mv[last] as Vector2).x - old_sp) / kp
+			# (swim r9 finish) and never outside the speeds she swam over that kick. ROOT of cam_push_body_px 36 (J71
+			# GATED_R9_CAMERA 25) with the other fixes: kicking out of the push-off, a kick ago lies in the push-off's one
+			# stroke, and the change against it carried the mean outside the speeds she swam over the kick
+			var sp_k: float = clampf(acc.x + ((film_mv[last] as Vector2).x - old_sp) * 0.5, sp_lo, sp_hi)
 			# the vertical's mean carried to now the same way: its mean alone ran half a kick late, and swimming straight up
 			# then down (B22) the dolly trailed her 1.0-1.2 m
 			var old_vy: float = lerpf((film_mv[last - whole] as Vector2).y, (film_mv[last - whole - 1] as Vector2).y, fr)
@@ -1491,7 +1524,15 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 		var wo: float = lerpf(FILM_OFF_W.x, FILM_OFF_W.y, wk)
 		film_off_v += (wo * wo * ((bc - sw_m.pos) - film_off) - 2.0 * wo * film_off_v) * fdt
 		film_off += film_off_v * fdt
-		var vff: Vector3 = sw_m.vel.lerp(v_kf, wk) + film_off_v
+		# (swim r9 finish) the gap of her kick-free velocity over the motor's: taken as she kicks, eased out critically
+		# damped (exact at any step) as she lets go
+		var g_ex := exp(-FILM_GAP_W * fdt)
+		var g_k: Vector3 = film_gap_v + film_gap * FILM_GAP_W
+		var g_fade: Vector3 = (film_gap + g_k * fdt) * g_ex
+		var gv_fade: Vector3 = (film_gap_v - g_k * (FILM_GAP_W * fdt)) * g_ex
+		film_gap = g_fade.lerp(v_kf - sw_m.vel, kw)
+		film_gap_v = gv_fade * (1.0 - kw)
+		var vff: Vector3 = sw_m.vel + film_gap + film_off_v
 		# through a push-off the motor's point stands while she turns about her centre, then her sweep throws it: ride the
 		# body's centre itself
 		film_vbc += (bv - film_vbc) * (1.0 - exp(-fdt / 0.05))
@@ -1514,8 +1555,18 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 		vff = vff.lerp(film_vbc, clampf(maxf(film_dl.x, film_df.x), 0.0, 1.0))
 		var aff: Vector3 = (vff - film_vff) / fdt
 		film_vff = vff
-		# the dolly: its own velocity fed forward, held to the box target by a critically damped spring
-		var w: float = lerpf(FILM_DOLLY_W.x, FILM_DOLLY_W.y, wk) * (1.0 + FILM_DOLLY_ACC * wk * smoothstep(1.0, 2.5, absf(a_kf)))
+		# the box target: the box's mean place carried from its middle to now by the mean of its mean velocity and her
+		# velocity now (a trapezoid: exact for a steady change of speed). (swim r9 finish: ROOT of the release's lurch,
+		# cam_rel1_acc 4.5 m/s2 and her head 32 px in 0.2 s, of cam_push_body_px 30 and of 71 px at the boost onset
+		# with the other fixes: round 8 carried it by the box's mean velocity alone, which places a box T long a T^2 / 12
+		# off her under a steady change of speed a: braking out of a boost, 2.7 m/s2 on a 0.86 s box, the target ran
+		# 17 cm ahead of her and the kicking spring hauled the dolly back.) Her vertical velocity now is the box's: the
+		# kick's heave stays nulled (with the motor's own vertical the cruise bob was 2.0 cm)
+		var v_now := Vector3(vff.x, (fm[1] as Vector3).y, vff.z)
+		var box_tgt: Vector3 = (fm[0] as Vector3) + ((fm[1] as Vector3) + v_now) * (fm[2] * fdt * 0.25)
+		# the dolly: its own velocity fed forward, held to the box target by a critically damped spring (stiffening with
+		# her kick taken up, slackened at once as she lets go: FILM_KICK_W)
+		var w: float = lerpf(FILM_DOLLY_W.x, FILM_DOLLY_W.y, minf(wk, kw))
 		film_cam += film_cam_v * fdt
 		film_cam_v += (aff + (vff - film_cam_v) * (2.0 * w) + (box_tgt - film_cam) * (w * w)) * fdt
 		film_track = film_cam
@@ -1546,13 +1597,21 @@ func _cd_exact(st: Vector2, goal: float, w: float, dt: float) -> Vector2:
 	var ex: float = exp(-w * dt)
 	return Vector2(goal + (e + k * dt) * ex, (st.y - w * k * dt) * ex)
 
-## (swim r6) the body's centre the close camera frames: midway from the crown to the feet (the pelvis without a skeleton)
+## (swim r6) the body's centre the close camera frames (the pelvis without a skeleton). Swim r9: her centre of mass
+## (critique r8 fault 7: "ride the CoM, not the crown-to-toe centre": round 6's midway from the crown to the feet swung
+## with her legs, so the dolly backed away and rose as she tipped into a push-off, and bobbed with the kick's feet in
+## cruise), from the skeleton by FILM_SEGMENTS
 func _film_centre(pose: Dictionary) -> Vector3:
 	if not pose.has("skel"): return pose.pelvisPos
 	var sk: Dictionary = pose.skel
-	var crown: Vector3 = (sk["head"] as Transform3D) * Vector3(0, 0.20, 0)
-	var feet: Vector3 = ((sk["ball_l"] as Transform3D).origin + (sk["ball_r"] as Transform3D).origin) * 0.5
-	return (crown + feet) * 0.5
+	var c := Vector3.ZERO
+	var m := 0.0
+	for sg in FILM_SEGMENTS:
+		var a: Vector3 = (sk[STICK_BONES[sg[0]]] as Transform3D).origin
+		var b: Vector3 = (sk[STICK_BONES[sg[1]]] as Transform3D).origin
+		c += (a + (b - a) * (sg[3] as float)) * (sg[2] as float)
+		m += sg[2] as float
+	return c / m
 
 ## (swim r6) the close camera's line of sight (toward the camera), as _film_frame places it
 func _film_axis() -> Vector3:
