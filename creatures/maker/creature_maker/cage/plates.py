@@ -22,6 +22,8 @@ GAP_D = 0.0025         # DEFAULT (SL): and this deep under the skin behind it: a
 BEND_MAX = 0.8         # DEFAULT: a ring is bent onto a margin by at most this share of the ring spacing; a margin further from every ring is left to the bake
 LIMB_MIN_COLS = 3      # DEFAULT: least columns a margin must cross to be carried (two edges)
 BEND_RINGS = 3         # DEFAULT: rings each side over which a bend runs out
+COL_FAN = 3            # DEFAULT: a column bent onto the preopercle's lower limb shares its bend with this many columns each side (fading)
+COL_ROOM = 0.4         # DEFAULT: ... and every column keeps at least this share of the column spacing to the next (else the limb is left to the bake)
 GAP_MIN = 0.001        # DEFAULT (SL): a gap left shallower than this (median of its row) by what lies under it is not laid (checks.PL1_GAP_MIN 0.08 % SL)
 EDGE_W = 0.003         # DEFAULT (SL): the wall under a plate's edge is this wide in the cage (twice GAP_W: at 0.15 % SL a wall that faces the tail
                        # is hidden from the front quarter and the edge read as a hairline). The form's bevel is what the bake can carry
@@ -58,12 +60,24 @@ def upright(curve):
     return c[:k + 1]
 
 
+def lower(curve):
+    """the lower limb of a margin given top to bottom: from the corner where the upright limb ends (upright) its points while they
+    run forward. A margin that turns up and back at its lower end (a hook: grouper's record) has none."""
+    c = np.array(curve, float)
+    if c[0, 1] < c[-1, 1]: c = c[::-1]
+    k = len(upright(c)) - 1; out = [c[k]]
+    for q in c[k + 1:]:
+        if q[0] >= out[-1][0]: break
+        out.append(q)
+    return np.array(out)
+
+
 def plan(B):
     """choose the ring that carries the preopercle's upright limb and its bend. Reads B.blk, B.mouth.iK, B.gill.info/ring_dx.
     Writes B.plates (ring_dx, preop) and the empty registers B.sharp (edges shaded sharp) and B.sink (vertex: how far it is sunk
     under the skin after the snap)."""
     T, form = B.T, B.form; NT, XS, TH = T.NT, T.XS, T.TH
-    PL = B.plates = Plates(); PL.preop = None; PL.ring_dx = lambda i, j: 0.0; PL.rows = []
+    PL = B.plates = Plates(); PL.preop = None; PL.ring_dx = PL.col_dth = lambda i, j: 0.0; PL.rows = []; PL.lower_note = 'no preopercle rows'
     B.sharp, B.sink = [], {}
     g = B.gill.info
     pre = next((p for p in form.PLATES if p['name'] == 'preopercle'), None)
@@ -77,7 +91,8 @@ def plan(B):
     if i_hi < i_lo: return
     xm = float(np.mean(limb[:, 0])); gdx = B.gill.ring_dx
     i_p = min(range(i_lo, i_hi + 1), key=lambda i: abs(XS[i] - xm))
-    yj = form.loft_point(np.full(NT, XS[i_p]), TH)[:, 1]
+    # the columns' heights where they lie: the gill V's bend (gill.plan_leg) moves the lower ones down the flank
+    yj = form.loft_point(np.full(NT, XS[i_p]), TH + np.array([B.gill.col_dth(i_p, j) for j in range(NT)]))[:, 1]
     cols = [j for j in range(1, min(NT // 2, g['bot'] - 1)) if limb[:, 1].min() <= yj[j] <= limb[:, 1].max()]
     if len(cols) < LIMB_MIN_COLS: return
     cols = list(range(min(cols), max(cols) + 1)); sp = float(min(XS[i_p] - XS[i_p - 1], XS[i_p + 1] - XS[i_p]))
@@ -93,7 +108,173 @@ def plan(B):
     def ring_dx(i, j):
         k = abs(i - i_p)
         return 0.0 if k > W else dx[j] * 0.5 * (1 + np.cos(np.pi * k / (W + 1)))
-    PL.ring_dx = ring_dx; PL.preop = dict(i=i_p, cols=cols, bevel=float(pre['bevel']), step=float(pre['step']))
+    PL.ring_dx = ring_dx; PL.preop = dict(i=i_p, cols=cols, bevel=float(pre['bevel']), step=float(pre['step']), lower=None)
+    plan_lower(B, limb, dx, sp, W)
+
+
+def plan_lower(B, limb, dx, sp, W):
+    """the preopercle's lower limb: from the upright's lower end the margin turns the corner and runs forward along one column
+    (jc, the column below the upright's last), as the gill slit's ventral leg does (gill.plan_leg). A ring runs round the section
+    and the lower limb runs along the body: no ring can follow it at any bend, a column can. The ring's vertex on jc lies on the
+    corner (dx[jc], read by ring_dx), and col_dth bends jc onto the limb from the corner to the ring nearest its front end. Writes
+    B.plates.col_dth and preop['lower'] = dict(jc, i_f, rings), or leaves the limb to the bake (B.plates.lower_note says why)."""
+    T, form, PL = B.T, B.form, B.plates; NT, XS, TH = T.NT, T.XS, T.TH; g = B.gill.info; p = PL.preop
+    i_p, cols = p['i'], p['cols']; gdx, gdth = B.gill.ring_dx, B.gill.col_dth; dth = 2 * np.pi / NT
+    lo = lower(form.preop); jc = cols[-1] + 1
+    if len(lo) < 2: PL.lower_note = 'record: no lower limb (the margin does not run forward from its corner)'; return
+    if jc >= g['bot'] or jc >= NT // 2 - 1: PL.lower_note = 'lower limb in the gill membrane: no column above the slit'; return
+    leg = g.get('ia') is not None and jc + 1 == g['bot']
+    rng = lambda i0, i1, j: any(b[4] > 0 and b[2] <= j <= b[3] and b[0] <= i1 and b[1] >= i0 for b in B.blk)   # an eye block's frame or inside
+    # the corner: where the upright ends, or, where that lies further forward than the ring reaches (BEND_MAX), the point up the
+    # margin's rounded corner that the ring reaches: the margin turns there and the column runs on round the rest of the corner
+    x_r = XS[i_p] + gdx(i_p, jc) - BEND_MAX * sp
+    if lo[0, 0] < x_r:
+        c = np.array(form.preop, float); c = c[::-1] if c[0, 1] < c[-1, 1] else c
+        k = len(upright(c)) - 1; m = k
+        while m > 0 and c[m - 1, 0] < x_r: m -= 1
+        if m == 0: PL.lower_note = 'corner further forward than the ring reaches'; return
+        t = (x_r - c[m, 0]) / (c[m - 1, 0] - c[m, 0]); cp = c[m] + t * (c[m - 1] - c[m])
+        lo = np.r_[cp[None], c[m:k], lo]
+    xc, yc = (float(c_) for c_ in lo[0]); x0 = float(lo[-1, 0]); o = np.argsort(lo[:, 0])
+    if yc >= float(form.loft_point(np.array([XS[i_p] + gdx(i_p, cols[-1]) + dx[cols[-1]]]), np.array([TH[cols[-1]] + gdth(i_p, cols[-1])]))[0, 1]):
+        PL.lower_note = 'corner above the upright limb\'s last vertex'; return
+    dx_c = xc - (XS[i_p] + gdx(i_p, jc))
+    dx_old = (float(dx[jc]), float(dx[NT - jc]), float(dx[jc + 1]), float(dx[NT - jc - 1]))
+    dx[jc] = dx[NT - jc] = dx_c                                                 # the ring's vertex on jc: the corner
+    if jc + 1 < g['bot'] or not leg: dx[jc + 1] = dx[NT - jc - 1] = 0.5 * dx_c   # eased over one column below (a ventral leg's column stays on the V)
+    else: dx[jc + 1] = dx[NT - jc - 1] = 0.0
+    rdx = lambda i: gdx(i, jc) + (0.0 if abs(i - i_p) > W else dx[jc] * 0.5 * (1 + np.cos(np.pi * abs(i - i_p) / (W + 1))))
+    # the front end: the ring nearest the limb's front, clear of the mouth's rings and of any eye block on jc and its neighbours
+    i_lo = B.mouth.iK + 2; cand = [i for i in range(i_lo, i_p) if not rng(i, i, jc - 1) and not rng(i, i, jc) and not rng(i, i, jc + 1)]
+    cand = [i for i in cand if all(not rng(k, k, jc) for k in range(i, i_p + 1))]
+    if not cand: PL.lower_note = 'no rings in front of the corner'; return
+    i_f = min(cand, key=lambda i: abs(XS[i] + rdx(i) - x0))
+    if i_p - i_f < 2: PL.lower_note = 'lower limb shorter than two ring spacings'
+    D = np.zeros(T.NU)
+    for i in range(i_f, i_p + 1):
+        x = XS[i] + rdx(i); y = yc if i == i_p else float(np.interp(x, lo[o, 0], lo[o, 1]))
+        D[i] = float(form.th_side(x if i < i_p else xc, y)[0]) - (TH[jc] + gdth(i, jc))
+    if i_p - i_f < 2: dx[jc], dx[NT - jc], dx[jc + 1], dx[NT - jc - 1] = dx_old; return
+    Wf = int(min(BEND_RINGS, i_f - B.mouth.iK - 1)); Wb = int(min(BEND_RINGS, g['i'] - i_p - 1))
+    for k in range(1, Wf + 1): D[i_f - k] = D[i_f] * 0.5 * (1 + np.cos(np.pi * k / (Wf + 1)))      # runs out in front (the mouth ring holds)
+    for k in range(1, Wb + 1): D[i_p + k] = D[i_p] * 0.5 * (1 + np.cos(np.pi * k / (Wb + 1)))      # and behind (the slit's ring holds)
+    i0, i1 = i_f - Wf, i_p + Wb
+    # the bend fans out over COL_FAN columns each side, as the gill V's does (gill.DTH_UP), never into an eye patch's frame, the
+    # ventral leg's column or the midline: a column follows a limb that slopes across the flank, its neighbours make room
+    wj = {jc: 1.0}
+    for sd in (-1, 1):
+        for k in range(1, COL_FAN + 1):
+            j = jc + sd * k
+            if j < 1 or j >= NT // 2 or rng(i0, i1, j) or (g.get('ia') is not None and j >= g['bot']): break
+            wj[j] = 1.0 - k / (COL_FAN + 1)
+
+    def col_dth(i, j):
+        jj = j if j <= NT // 2 else NT - j
+        return D[i] * wj.get(jj, 0.0) * (1 if j <= NT // 2 else -1)
+    # columns stay in order (the slit's own bends included)
+    js = [j for j in range(jc - COL_FAN - 1, jc + COL_FAN + 2) if 0 <= j <= NT // 2]
+    for i in range(i0, i1 + 1):
+        th = np.array([TH[j] + gdth(i, j) + col_dth(i, j) for j in js])
+        if np.diff(th).min() < COL_ROOM * dth:
+            PL.lower_note = f'columns crowd at the lower limb ({np.diff(th).min() / dth:.2f} column spacings; bend {np.abs(D).max() / dth:.2f})'
+            dx[jc], dx[NT - jc], dx[jc + 1], dx[NT - jc - 1] = dx_old; return
+    PL.col_dth = col_dth; p['lower'] = dict(jc=int(jc), i_f=int(i_f), rings=list(range(i_p - 1, i_f - 1, -1)))
+    PL.lower_note = 'margin along both limbs'
+
+
+def _cyc(f, a, b, at):
+    """face f (a vertex list) turned so that a is first and b at position at (1 or len - 1); and whether it was reversed."""
+    f = list(f); k = f.index(a); f = f[k:] + f[:k]
+    if f[at] == b: return f, False
+    r = [f[0]] + f[1:][::-1]
+    if r[at] == b: return r, True
+    raise ValueError('face does not hold the edge')
+
+
+def _put(mesh, faces, k, tag, flip):
+    """face k becomes the first of faces, the rest are added (consecutive repeats dropped: an end of a lens is a triangle)."""
+    out = []
+    for f in faces:
+        f = [v for n, v in enumerate(f) if v != f[n - 1]]
+        if len(f) >= 3: out.append(f[::-1] if flip else f)
+    mesh.faces[k] = out[0]
+    for f in out[1:]: mesh.add_face(f, tag)
+
+
+def offset_row(B, margin, faces, reach):
+    """a row on one side of a margin that runs along cage edges, round corners: margin = vertex ids, faces[k] = the face on that
+    side of margin edge k (None: no face there). The row lies `reach` (SL, at most BEVEL_ROOM of the edge it lies on) from the
+    margin, starts and ends on the margin's end vertices (a lens) over the longest run of edges that have a face. Where the
+    margin runs straight its vertex lies on the edge between the two faces; at a corner turned toward this side (one face holds
+    both margin edges) it lies inside that face, on its diagonal; at a corner turned away (a third face between the two) it goes
+    round the corner on three vertices, the middle one on that face's diagonal. Every face is cut into quads (a triangle at each
+    end of the lens). Returns (row, margin vertex of each row vertex, the margin's run) or None."""
+    mesh, form = B.mesh, B.form; run, best = [], []
+    for k, f in enumerate(faces):
+        run = run + [k] if f is not None else []
+        if len(run) > len(best): best = run
+    if len(best) < 2: return None
+    k0, k1 = best[0], best[-1]; M = list(margin[k0:k1 + 2]); F = [faces[k] for k in range(k0, k1 + 1)]
+    P = lambda v: np.asarray(mesh.verts[v], float)
+    E = lambda f: set(frozenset(e) for e in zip(mesh.faces[f], mesh.faces[f][1:] + mesh.faces[f][:1]))
+    cut = {}
+
+    def new_v(m, t, scale=1.0):
+        key = (m, t, scale)
+        if key not in cut:
+            (xm, thm), (xt, tht) = mesh.vuv[m], mesh.vuv[t]; s = min(scale * reach / max(np.linalg.norm(P(t) - P(m)), 1e-9), BEVEL_ROOM)
+            x, th = xm + s * (xt - xm), thm + s * (tht - thm); cut[key] = mesh.add_v(form.loft_point(np.array(x), np.array(th)), x, th)
+        return cut[key]
+    # classify the inner margin vertices (before any face is cut)
+    kinds = {}
+    for n in range(1, len(M) - 1):
+        m, fa, fb = M[n], F[n - 1], F[n]
+        if fa == fb:
+            f = mesh.faces[fa]; d = [v for v in f if v not in (M[n - 1], m, M[n + 1])]
+            if len(f) != 4 or len(d) != 1: return None
+            kinds[n] = ('in', d[0])
+            continue
+        sh = [e for e in E(fa) & E(fb) if m in e]
+        if sh:
+            kinds[n] = ('on', next(iter(sh[0] - {m})))
+            continue
+        ea = [next(iter(e - {m})) for e in E(fa) if m in e and M[n - 1] not in e]
+        eb = [next(iter(e - {m})) for e in E(fb) if m in e and M[n + 1] not in e]
+        if len(ea) != 1 or len(eb) != 1: return None
+        pa, qb = ea[0], eb[0]
+        dk = [k for k, f in enumerate(mesh.faces) if m in f and pa in f and qb in f and len(f) == 4]
+        if len(dk) != 1: return None
+        h = [v for v in mesh.faces[dk[0]] if v not in (m, pa, qb)][0]
+        kinds[n] = ('out', pa, qb, dk[0], h)
+    row, rm = [M[0]], [M[0]]; A_in, A_out = {0: M[0], len(M) - 1: M[-1]}, {0: M[0], len(M) - 1: M[-1]}
+    for n in range(1, len(M) - 1):
+        kd = kinds[n]; m = M[n]
+        if kd[0] == 'on':
+            x = new_v(m, kd[1]); A_in[n] = A_out[n] = x; row.append(x); rm.append(m)
+        elif kd[0] == 'in':
+            x = new_v(m, kd[1], np.sqrt(2.0)); A_in[n] = A_out[n] = x; row.append(x); rm.append(m)
+        else:
+            _, pa, qb, dk, h = kd; ya, yc, yb = new_v(m, pa), new_v(m, h), new_v(m, qb)
+            A_in[n], A_out[n] = ya, yb; row += [ya, yc, yb]; rm += [m, m, m]
+    row.append(M[-1]); rm.append(M[-1])
+    # cut the faces
+    for n in range(len(M) - 1):
+        k = F[n]; tag = mesh.ftag[k]; a, b = M[n], M[n + 1]
+        if n >= 1 and kinds[n][0] == 'in': continue                        # cut with the edge before it
+        if n + 1 < len(M) - 1 and kinds[n + 1][0] == 'in':                  # a corner face: margin edges n and n + 1
+            c, e = M[n + 2], kinds[n + 1][1]; g, flip = _cyc(mesh.faces[k], a, b, 3)       # g = [a, e, c, b]
+            la, xc, rb = A_out[n], A_in[n + 1], A_in[n + 2]
+            _put(mesh, [[a, la, xc, b], [la, e, rb, xc], [xc, rb, c, b]], k, tag, flip)
+            continue
+        g, flip = _cyc(mesh.faces[k], a, b, 3)                              # g = [a, a', b', b]
+        L, R = A_out[n], A_in[n + 1]
+        _put(mesh, [[a, L, R, b], [L, g[1], g[2], R]], k, tag, flip)
+    for n, kd in kinds.items():                                            # the faces round a corner turned away
+        if kd[0] != 'out': continue
+        _, pa, qb, dk, h = kd; m = M[n]; g, flip = _cyc(mesh.faces[dk], m, pa, 1)        # g = [m, pa, h, qb]
+        ya, yc, yb = cut[(m, pa, 1.0)], cut[(m, h, 1.0)], cut[(m, qb, 1.0)]
+        _put(mesh, [[m, ya, yc, yb], [ya, pa, h, yc], [yc, h, qb, yb]], dk, mesh.ftag[dk], flip)
+    return [int(v) for v in row], [int(v) for v in rm], [int(v) for v in M]
 
 
 def insert_row(B, i_m, i_o, cols, sg, reach):
@@ -147,28 +328,52 @@ def build(B):
                 if r is None: continue
                 PL.rows.append(dict(name='gill cover', side=sg, bevel=r[0], margin=r[1], gap=None, lens=True, open=True)); B.sharp += chain(r[0])
     if PL.preop is not None:
-        p = PL.preop
+        p = PL.preop; T = B.T; NT, grid = T.NT, T.grid; i_p = p['i']; lo = p.get('lower')
         for sg in (1, -1):
-            cb = whole_run(B, p['i'], p['i'] - 1, p['cols'], sg)          # the bevel row: where the band in front is whole
-            r = insert_row(B, p['i'], p['i'] - 1, cb, sg, BEVEL_REACH * p['bevel']) if len(cb) >= LIMB_MIN_COLS else None
-            # no opening behind this margin: the gap under the plate's edge is a row of its own, GAP_W behind the margin and
-            # GAP_D under the skin there, closing on the margin at both ends
-            q = insert_row(B, p['i'], p['i'] + 1, p['cols'], sg, GAP_W)
-            if q is None and (r is None or len(cb) < len(p['cols'])): continue      # a margin is a line its whole height, or left to the bake
-            m = q[1] if q else r[1]
+            col = (lambda j: j) if sg > 0 else (lambda j: NT - j)
+            cb = whole_run(B, i_p, i_p - 1, p['cols'], sg)          # the upright's band in front is whole here (the shoulder row)
+            # the margin: down the upright limb on ring i_p, round the corner and forward along column jc on the lower limb
+            path = [(i_p, j) for j in p['cols']] + ([(i_p, lo['jc'])] + [(i, lo['jc']) for i in lo['rings']] if lo else [])
+            mv = [int(grid[i, col(j)]) for i, j in path]
+            if min(mv) < 0: continue
+            inner = [quad_of(B, path[k], path[k + 1], -1, col) for k in range(len(path) - 1)]
+            outer = [quad_of(B, path[k], path[k + 1], 1, col) for k in range(len(path) - 1)]
+            r = offset_row(B, mv, inner, BEVEL_REACH * p['bevel'])
+            if r is not None and len(r[2]) < LIMB_MIN_COLS: r = None
+            # no opening behind this margin: the gap under the plate's edge is a row of its own, GAP_W behind (below) the margin and
+            # GAP_D under the skin there, closing on the margin at both ends (laid where the margin has faces behind it all along)
+            q = offset_row(B, mv, outer, GAP_W) if all(f is not None for f in outer) else None
+            if q is None and (r is None or len(r[2]) < len(mv)): continue      # a margin is a line its whole length, or left to the bake
+            m = q[2] if q else r[2]
             # the limb's front: the preopercle is a level bar from its margin to where it rises off the cheek (form.PREOP_LIMB), and the
             # ring in front of the margin lies on that edge: sharp, the limb is a plane of its own between two lines. (Smooth, the limb
-            # ran out into the cheek and its margin was a cut: "a crease", ceiling round 4, 5 Dec)
-            col = (lambda j: j) if sg > 0 else (lambda j: B.T.NT - j)
-            sh = [int(B.T.grid[p['i'] - 1, col(j)]) for j in cb] if len(cb) >= LIMB_MIN_COLS else []
+            # ran out into the cheek and its margin was a cut: "a crease", ceiling round 4, 5 Dec.) Along the lower limb the cheek above
+            # is the plate's own level top: no shoulder there
+            sh = [int(grid[i_p - 1, col(j)]) for j in cb] if len(cb) >= LIMB_MIN_COLS else []
             if min(sh, default=-1) < 0: sh = []
-            PL.rows.append(dict(name='preopercle', side=sg, bevel=r[0] if r else None, margin=m, gap=q[0] if q else None, lens=True, shoulder=sh or None))
+            nl = len(lo['rings']) + 1 if lo else 0
+            row = dict(name='preopercle', side=sg, bevel=r[0] if r else None, margin=m, gap=q[0] if q else None, lens=True, shoulder=sh or None,
+                       upright=len(p['cols']), lower=nl)
+            if q: row['gap_m'] = q[1]
+            PL.rows.append(row)
             B.sharp += chain(sh) if sh else []
             B.sharp += chain(m) + (chain(r[0]) if r else [])
             if q:
                 B.sharp += chain(q[0])
                 n_ = len(q[0]) - 1
                 for k_, v in enumerate(q[0][1:-1], 1): B.sink[int(v)] = GAP_D * float(sstep(min(k_, n_ - k_) / max(EDGE_EASE * n_, 1e-9)))
+
+
+def quad_of(B, a, b, s, col):
+    """the face beside the margin edge between grid points a and b (ring, column), on the plate's side (s = -1: in front of a ring,
+    above a column) or behind it (s = 1: behind a ring, below a column); None where there is none (an eye patch's hole)."""
+    grid = B.T.grid; (ia, ja), (ib, jb) = a, b
+    pts = [a, b, (ia + s, ja), (ib + s, jb)] if ia == ib else [a, b, (ia, ja + s), (ib, jb + s)]
+    if any(not (0 <= i < B.T.NU) for i, _ in pts): return None
+    ids = [int(grid[i, col(j)]) for i, j in pts]
+    if min(ids) < 0: return None
+    want = frozenset(ids)
+    return next((k for k, f in enumerate(B.mesh.faces) if len(f) == 4 and frozenset(f) == want), None)
 
 
 def edge(B, V):

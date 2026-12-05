@@ -1441,6 +1441,44 @@ def test_preopercle_limb_is_carried_by_a_bent_ring(tmp_path, monkeypatch):
     assert B.plates.preop is None and not any(r['name'] == 'preopercle' for r in C['plate_rows']) and plate_rows_check(C, V, form)['PL1_pass']
 
 
+def test_preopercle_margin_turns_the_corner_onto_its_lower_limb(tmp_path):
+    """the preopercle is an L-shaped plate (head round 6): its margin runs down the upright limb on a bent ring, turns the corner and
+    runs forward along the lower limb on one column bent onto it (plates.plan_lower: a ring runs round the section, the lower limb
+    along the body), with the bevel row on the plate (in front of the upright, above the lower limb) and the gap row behind and
+    below, round the corner. PL5: the margin rows cover both limbs of the record's outline. Planted: the margin rows down the
+    upright limb alone (head round 5: the lower limb in the bake only, a slit). A limb that slopes across more columns than the
+    cage can bend toward it is left to the bake, with the reason written."""
+    import copy
+    from creature_maker.checks import plate_rows_check, preop_limbs_check, PL5_TOL
+    from creature_maker.cage import plates
+
+    def preop(pts, name):
+        raw = json.load(open(REC)); raw['record']['skeleton']['gills']['preopercle'] = [[p[0] + 11.8, p[1]] for p in pts]
+        return _cage(raw, tmp_path, name)
+    C, V, rec, form, B = preop([[67.5, 33], [73.5, 9], [75, -15], [72, -24], [63, -27], [50, -29]], 'preop_L')
+    lo = B.plates.preop['lower']; rows = [r for r in C['plate_rows'] if r['name'] == 'preopercle']
+    assert lo is not None and B.plates.lower_note == 'margin along both limbs' and len(rows) == 2, B.plates.lower_note
+    limb = plates.lower(form.preop); o = np.argsort(limb[:, 0]); sink = set(C['sink'])
+    for r in rows:
+        assert r['lower'] == len(lo['rings']) + 1 and len(r['bevel']) == len(r['margin']) and len(r['gap']) == len(r['gap_m'])
+        m = np.array(r['margin'][-r['lower'] + 1:], int)                 # the lower limb's margin vertices past the corner
+        assert np.abs(V[m, 1] - np.interp(V[m, 0], limb[o, 0], limb[o, 1])).max() < 0.004
+        k = len(r['margin']) - r['lower'] + 1                            # the plate above the lower limb, the gap below it
+        assert (V[np.array(r['bevel'][k:-1]), 1] > V[m[:-1], 1]).all()
+        gl = [g for g, mm in zip(r['gap'], r['gap_m']) if mm in set(m[:-1].tolist())]
+        assert gl and all(V[g, 1] < V[mm, 1] for g, mm in zip(r['gap'], r['gap_m']) if g in gl) and set(r['gap'][1:-1]) <= sink
+    assert plate_rows_check(C, V, form)['PL1_pass']
+    R = preop_limbs_check(C, V, form); assert R['PL5_pass'] and min(R['PL5_cover'].values()) >= 0.8 and 'lower+1' in R['PL5_cover'], R
+    u = np.asarray(plates.upright(form.preop), float); c = copy.deepcopy(C)
+    for r in c['plate_rows']:
+        if r['name'] == 'preopercle': r['margin'] = [v for v in r['margin'] if np.min(np.linalg.norm(u - V[v, :2], axis=1)) <= 2 * PL5_TOL]
+    R2 = preop_limbs_check(c, V, form); assert not R2['PL5_pass'] and R2['PL5_cover']['upright+1'] >= 0.8 > R2['PL5_cover']['lower+1'], R2
+    # a lower limb that runs down across the flank: the cage's columns cannot make room for it, the limb stays the bake's
+    C, V, rec, form, B = preop([[67.5, 33], [73.5, 9], [75, -15], [67.5, -36], [52.5, -48]], 'preop_steep')
+    assert B.plates.preop is not None and B.plates.preop['lower'] is None and 'crowd' in B.plates.lower_note
+    assert not preop_limbs_check(C, V, form)['PL5_pass'] and plate_rows_check(C, V, form)['PL1_pass']
+
+
 def test_a_gap_keeps_clear_of_what_lies_under_it(tmp_path):
     """a row sunk under the skin (a plate's gap, a nostril's floor) goes at most half-way to the first surface under it, a row
     left with no gap worth the name is not laid. Nothing round an eye is sunk (EY7: a gap sunk there went through the orbit's

@@ -24,9 +24,10 @@ class Template:
 
 
 def build_grid(B):
-    """template vertices and body quads outside the feature holes. Reads B.blk, B.mouth.iK, B.mouth.XK, B.gill.ring_dx, B.gill.col_dth, B.plates.ring_dx."""
+    """template vertices and body quads outside the feature holes. Reads B.blk, B.mouth.iK, B.mouth.XK, B.gill.ring_dx, B.gill.col_dth, B.plates.ring_dx, B.plates.col_dth."""
     T, form, mesh = B.T, B.form, B.mesh; NU, NT, XS, TH, grid = T.NU, T.NT, T.XS, T.TH, T.grid
-    blk, iK, XK, col_dth = B.blk, B.mouth.iK, B.mouth.XK, B.gill.col_dth
+    blk, iK, XK = B.blk, B.mouth.iK, B.mouth.XK
+    col_dth = lambda i, j: B.gill.col_dth(i, j) + B.plates.col_dth(i, j)     # the gill V's ventral column, the preopercle's lower limb's column
     ring_dx = lambda i, j: B.gill.ring_dx(i, j) + B.plates.ring_dx(i, j)      # the slit's ring on the cover edge, a ring on the preopercle's limb
 
     def in_block(i, j):
@@ -38,7 +39,7 @@ def build_grid(B):
         for j, th in enumerate(TH):
             if in_block(i, j): continue
             xx = XK[j] if i == iK else x + ring_dx(i, j)
-            th = th + col_dth(i, j)                 # the gill V bends one ventral column (gill.plan_leg)
+            th = th + col_dth(i, j)                 # the gill V bends one ventral column (gill.plan_leg), the preopercle one more (plates.plan_lower)
             grid[i, j] = len(mesh.verts); mesh.verts.append(form.loft_point(np.array(xx), np.array(th))); mesh.vuv.append((xx, th))
     for i in range(NU - 1):
         for j in range(NT):

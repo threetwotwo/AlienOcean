@@ -61,6 +61,8 @@ Cage checks (no Blender):
   TL2 seen from the side the body's end is round: its last ring is at most 0.8 of the skin's height where the round starts (a box-cut peduncle)
   PL3 a plate over an opening (the gill cover over its slit) stands to its own edge, and the body's lip lies 0.25 % SL behind that edge: a dark gap
   PL4 the preopercle is a raised limb: the ring in front of its margin stands on the limb (0.6 of the margin's height) and is sharp
+  PL5 the preopercle's margin rows follow the record's outline along both limbs: within 0.6 % SL of 80 % of the upright limb and of the
+      lower limb (where it turns forward under the cheek), on both sides (an upright limb alone: the plate read as a slit)
   MX2 the maxilla runs on behind the mouth corner to the end of the record's maxilla line (a blade over the lower jaw's side)
   NO1 the record's nostrils are pits in the cage on both sides: a round rim on the skin where the record puts it, the floor under the skin by the record's depth, none cut into the soft tissue roll round the eye
 Export checks (after Blender): P1 triangle budget (LOD0_TRIS) + LODs (far levels simplify the fin cards alone; a level under LOD_FLOOR of its count is redone), P6 the normal map carries the form, faces out, is the same on
@@ -837,6 +839,49 @@ def limb_check(C, V, form):
     return dict(PL4_pass=not bad, PL4_limbs=len(tops), PL4_faults=bad, PL4_top_share_min=round(min(tops), 2) if tops else None)
 
 
+PL5_COVER = 0.8         # DEFAULT: the preopercle's margin rows cover this share of each limb of the record's outline, on both sides ...
+PL5_TOL = 0.006         # DEFAULT (SL): ... an outline point counted where the margin row passes within this of it in the side view (half a cage
+                        # cell: the row is a chord between vertices on the outline, and across the rounded corner)
+PL5_LIMB_MIN = 0.015    # DEFAULT (SL): a lower limb shorter than this in the record is the corner's own round, not a limb (a margin that turns up
+                        # and back at its lower end has none: plates.lower)
+
+
+def preop_limbs_check(C, V, form):
+    """PL5: the preopercle is an L-shaped plate in the cage. Its margin rows (plate rows named preopercle with a bevel or a gap row) pass
+    within PL5_TOL of PL5_COVER of the record's outline, measured on the upright limb and on the lower limb each (plates.upright,
+    plates.lower), on both sides. (Round 5 laid the upright limb alone, the lower limb was the bake's: in grey a slit, not a plate.)
+    Read where the cage lays the preopercle at all (as PL4 is where it lays a shoulder row)."""
+    from .cage.plates import upright, lower
+    pre = next((p for p in getattr(form, 'PLATES', []) if p['name'] == 'preopercle'), None)
+    if pre is None or not C.get('junctions'): return dict(PL5_pass=True, PL5_note='no preopercle over a gill opening')
+
+    def dense(c):
+        c = np.asarray(c, float)
+        if len(c) < 2: return c[:0], 0.0
+        L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(c, axis=0), axis=1))]; t = np.linspace(0, L[-1], max(2, int(L[-1] / 0.0005) + 1))
+        return np.c_[np.interp(t, L, c[:, 0]), np.interp(t, L, c[:, 1])], float(L[-1])
+    up, lu = dense(upright(form.preop)); lo, ll = dense(lower(form.preop))
+    limbs = {'upright': up} | ({'lower': lo} if ll >= PL5_LIMB_MIN else {})
+
+    def seg_d(P, A, B_):
+        e = B_ - A; t = np.clip(((P[:, None] - A[None]) * e[None]).sum(-1) / np.maximum((e * e).sum(-1), 1e-18)[None], 0, 1)
+        return np.linalg.norm(P[:, None] - (A[None] + t[..., None] * e[None]), axis=-1).min(1)
+    rows = [p for p in C.get('plate_rows') or [] if p['name'] == 'preopercle' and (p.get('bevel') or p.get('gap'))]
+    if not rows and not C.get('preop_rows_expected', False):     # (the upright limb further from every ring than one bends: plates.plan, PL1's to say)
+        return dict(PL5_pass=True, PL5_note='no preopercle rows in this cage: its margin is the bake\'s (plates.plan)')
+    cover = {}; bad = []
+    for sg in (1, -1):
+        mr = [np.asarray(V[np.array(p['margin'], int)][:, :2], float) for p in rows if p['side'] == sg]
+        for name, S in limbs.items():
+            if not mr: c = 0.0
+            else:
+                d = np.min([seg_d(S, m[:-1], m[1:]) for m in mr if len(m) >= 2], axis=0); c = float(np.mean(d <= PL5_TOL))
+            cover[f'{name}{sg:+d}'] = round(c, 2)
+            if c < PL5_COVER: bad.append(f'preopercle {sg:+d}: margin rows on {c:.0%} of its {name} limb')
+    return dict(PL5_pass=not bad, PL5_cover=cover, PL5_faults=bad, PL5_lower_limb_pctSL=round(ll * 100, 2),
+                PL5_note=None if 'lower' in limbs else 'the record\'s preopercle has no lower limb (it does not run forward from its corner)')
+
+
 def tail_round_check(C, V, form):
     """TL2: seen from the side the body's end is round, not cut off: its last ring (the cap's rim) is no taller than TL2_END_H of the
     skin's height one form.TAIL_CLOSE in front of the end. (At the traced height to its end the stalk met the fin on a straight
@@ -1488,7 +1533,7 @@ def cage_checks(C, V, form, rec):
     R['OP3_pass'] = R['OP3_folds'] == 0
     R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
     R.update(plate_rows_check(C, V, form)); R.update(plate_stand(form)); R.update(lip_rows_check(C, V, form)); R.update(lip_face(form)); R.update(tail_close_check(C, V)); R.update(nostril_check(C, V, form, rec))
-    R.update(open_margin_check(C, V, form)); R.update(limb_check(C, V, form)); R.update(tail_round_check(C, V, form)); R.update(maxilla_reach(form, rec))
+    R.update(open_margin_check(C, V, form)); R.update(limb_check(C, V, form)); R.update(preop_limbs_check(C, V, form)); R.update(tail_round_check(C, V, form)); R.update(maxilla_reach(form, rec))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
     return R
 
@@ -2316,6 +2361,19 @@ def planted(C0, V0, VN0, form, rec):
         PL['PL4 planted baseline passes'] = lc_['PL4_pass']; s_ = next(p for p in C0['plate_rows'] if p.get('shoulder'))
         V = V0.copy(); q_ = np.array(s_['shoulder'], int); V[q_] = V0[q_] - form.sd_body(V0[q_])[:, None] * grad(form.sd_body, V0[q_])
         PL["PL4 (the preopercle a wedge run out into the cheek: its margin a cut, not a limb)"] = not limb_check(C0, V, form)['PL4_pass']
+    pc_ = preop_limbs_check(C0, V0, form)
+    if 'PL5_cover' in pc_:
+        PL['PL5 planted baseline passes'] = pc_['PL5_pass']; c = copy.deepcopy(C0); c['preop_rows_expected'] = True
+        if 'lower+1' in pc_['PL5_cover']:       # the lower limb left to the bake: the margin rows down the upright limb alone (head round 5)
+            from .cage.plates import upright as up_
+            u_ = np.asarray(up_(form.preop), float)
+            for p in c['plate_rows']:
+                if p['name'] == 'preopercle':
+                    p['margin'] = [v for v in p['margin'] if np.min(np.linalg.norm(u_ - V0[v, :2], axis=1)) <= 2 * PL5_TOL]
+            PL["PL5 (the preopercle's lower limb in the bake only: margin rows down the upright limb alone, a slit)"] = not preop_limbs_check(c, V0, form)['PL5_pass']
+        else:
+            c['plate_rows'] = [p for p in c['plate_rows'] if p['name'] != 'preopercle']
+            PL['PL5 (no preopercle rows: its margin in the bake only)'] = not preop_limbs_check(c, V0, form)['PL5_pass']
     mr_ = maxilla_reach(form, rec)
     if 'MX2_reach_behind_corner_pctSL' in mr_:
         PL['MX2 planted baseline passes'] = mr_['MX2_pass']

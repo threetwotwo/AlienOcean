@@ -140,8 +140,8 @@ def cover_weights(C, V, rec):
     # an eye patch's frame is held with the eye; its gap row, softened to 0.2 beside it, swung through the strip between them at
     # 20 deg of flare: glow goby, 4 faces flipped, GF1.)
     for p in C.get('plate_rows', []):
-        if p.get('gap') and len(p['gap']) == len(p['margin']):
-            for g, m in zip(p['gap'], p['margin']): w[g] = w[m]
+        if p.get('gap') and (p.get('gap_m') or len(p['gap']) == len(p['margin'])):
+            for g, m in zip(p['gap'], p.get('gap_m') or p['margin']): w[g] = w[m]      # (round a corner turned away a gap row has three vertices to its margin's one: gap_m)
         # ... and so does the wall under a plate's edge (plates.edge: the bevel row lies EDGE_W from its margin row). With weights
         # of their own, read off where each lies, the wall's two rows turned by different angles and it flipped (snapper: 6 faces
         # at 20 deg of flare, GF1)
