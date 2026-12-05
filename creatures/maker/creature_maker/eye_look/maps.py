@@ -61,12 +61,20 @@ LENS_TINT = 0.5        # DEFAULT: the glow's colour: this share the pupil's own 
 LENS_SIDE = (-0.35, 0.75)   # DEFAULT (x lens radius, along the line away from the light): where the glow begins and is full
 # The highlight. Under water a cornea mirrors 0.02 % of the light (paper No. 19 "Glass, Eyes and Fins"): the wet highlight is art
 # direction (rubric v1 E-d; Gary 27 Nov "art direction trumps realism"). The lamps make it (above). Where no lamp stands at its mirror
-# point there is still a soft glow, DRAWN on the cornea and lit as paint: no edge, a fifth of white at its middle: the fallback only.
+# point there is still a soft glow, DRAWN on the cornea and lit as paint: no edge, two fifths of white at its middle: the fallback
+# only. It is also all that a clear window can show of ITSELF in core glTF: a mark on the cornea, which stands 0.15 eye radii over
+# the iris under it (no transmission, no refraction; a blended film's own highlight is cut to its alpha).
 GLOW_AT = (0.42, 105.0)       # DEFAULT: the glow's middle: radius (x eye radius) and angle over the snout's direction (deg): up, at the pupil's
                               # edge, as the old shine's sun stood in its water window (eye_shine.js env.sun), and within a third of
                               # the eye's radius of where a lamp above and in front of the viewer makes its highlight on the wet
                               # facing when the eye is seen from within 10 deg of its axis (cage/eye.py WET_LEAN)
-GLOW = (0.2, 0.2)             # DEFAULT: its cover at the middle, and the radius (x eye radius) at which it is down to 1/e of that
+GLOW = (0.4, 0.17)            # DEFAULT: its cover at the middle, and the radius (x eye radius) at which it is down to 1/e of that. In the
+                              # rubric's grazing shot (E2, 46 deg off the eye's axis) no lamp has its mirror point on the wet facing (they lie
+                              # 33 to 52 deg off the axis; the facing reaches 30, and a window 0.15 eye radii high slopes 17 deg at its rim):
+                              # there the glow is all that shows of the window ("no cornea standing proud in the grazing shot", ceiling read
+                              # 5 Dec on main d6a2e5a). Round 3's (0.2, 0.2) came out there at 52 (trevally) and 55 (grouper) of 255 over a
+                              # pupil at 11 and 13: a matte disc. At 0.4: 92 and 96 (E2 rendered with and without the cornea shells, round
+                              # 4b). Where a lamp does answer (E1) it lies in the lamp's own bloom
 # The limbus is a crease in shadow, not a band: where the skin turns into the eye the light does not reach. A shade on the cornea,
 # nearly black (lit as paint, a mid tone reads as a rubber ring). The skin's edge is a polygon (the rim's vertices): the shade is at
 # full cover exactly where that polygon lies on the map, between its innermost and outermost radius (cage eye uv rim_in..rim_out:

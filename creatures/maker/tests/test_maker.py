@@ -1126,7 +1126,7 @@ def test_eye_shells_close_any_socket_and_stay_light():
     # every planted eye fault is caught on this socket: the cage's (EY3, EY6) and, with node, the maps' (EY4, EY5)
     import shutil
     PL = checks.planted_eyes(C, V); assert all(PL.values()) and sum(k.startswith('EY6 (') for k in PL) >= 5 and sum(k.startswith('EY3 (') for k in PL) >= 8, {k: v for k, v in PL.items() if not v}
-    if shutil.which('node'): assert sum(k.startswith('EY5 (') for k in PL) >= 20 and sum(k.startswith('EY4 (') for k in PL) >= 7, PL
+    if shutil.which('node'): assert sum(k.startswith('EY5 (') for k in PL) >= 21 and any(k.startswith('EY5 (round 3: the glow a fifth') for k in PL) and sum(k.startswith('EY4 (') for k in PL) >= 7, PL
     # one step of 60 deg: the rim's vertices crowd on the far side, their mean leaves the opening's middle; the shells still close
     # the socket about the middle, and the straight skin edge itself is reported (EY3_rim_flat_R)
     V, rings, ax = _socket(step0=60.0, r=r)
@@ -1194,7 +1194,7 @@ def test_eye_look_is_the_old_iris_designer_in_core_gltf_maps(tmp_path, monkeypat
         b0, n0, o0, i0 = EM.iris_maps(rec['eye'], uv, 128)
     R0 = look(b0, n0, o0, i0)
     assert i0['designer'].startswith('SKIPPED') and not R0['EY4_pass'] and R0['EY5_pass'], R0
-    assert R0['EY5_glows'] == 1 and R0['EY5_glow_at'][1] > 0 and R0['EY5_glow'] <= 0.25 and R0['EY5_pupil_step'] == 0 and R0['EY5_edge_alpha'] == 0, R0
+    assert R0['EY5_glows'] == 1 and R0['EY5_glow_at'][1] > 0 and checks.EY5_GLOW[0] <= R0['EY5_glow'] <= checks.EY5_GLOW[1] and R0['EY5_pupil_step'] == 0 and R0['EY5_edge_alpha'] == 0, R0
     # the limbus: over the skin's polygon at nearly full cover, nearly black, thin, and reaching further in at the top (the brow's shadow)
     assert R0['EY5_limbus_alpha'] > 0.9 and R0['EY5_limbus_lum'] < 0.01 and R0['EY5_limbus_reach'][1] > 2 * R0['EY5_limbus_reach'][0] > 0, R0
     x, y, s, a = EM.grid(128); assert cr[(s > 0.3 * uv['rim']) & (s < 0.7 * uv['rim']) & (y < 0)][:, 3].max() < 0.004              # the lower window: clear

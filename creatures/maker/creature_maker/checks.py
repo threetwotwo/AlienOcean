@@ -423,8 +423,10 @@ EY5_LENS_MIN = 0.003        # DEFAULT (linear): the pupil's brightness varies by
 EY5_LENS_STEP_MAX = 0.002   # DEFAULT (linear): and by no more than this between two neighbouring samples (1/40 of its radius): no disc, no edge
 EY5_CLEAR_MAX = 0.06        # DEFAULT: the cornea's alpha over the window (median): clear
 EY5_MIRROR_MAX = 0.1        # DEFAULT: 1 - roughness, and metal, of every cornea texel that shows: it mirrors no lamp
-EY5_GLOW = (0.08, 0.35)     # DEFAULT: the drawn glow's cover at its middle: there (a view with no lamp at its mirror point is not a dead eye), and
-                            # faint (round 2's drawn highlight: 0.95, "a hard-edged flat white capsule")
+EY5_GLOW = (0.3, 0.5)       # DEFAULT: the drawn glow's cover at its middle: it READS where no lamp stands at its mirror point (in the rubric's
+                            # grazing shot round 3's 0.2 came out at 52 to 55 of 255 over a pupil at 11 to 13: a matte disc; 0.4 at 92 to
+                            # 96), and it is soft paint, no highlight of its own (round 2's drawn highlight: 0.95, "a hard-edged flat
+                            # white capsule")
 EY5_GLOW_EDGE_MAX = 3.0     # DEFAULT (cover per eye radius): its steepest slope: soft (a gauss of 0.2 over 0.2 radii: 0.9; a crisp patch: over 30)
 EY5_GLOW_AREA_MAX = 0.35    # DEFAULT: share of the window it covers by 0.05 or more (a cataract: over half)
 EY5_GLOW_AT = (0.2, 0.7)    # DEFAULT (x rim radius): its middle lies this far from the eye's, in the upper half
@@ -1758,6 +1760,10 @@ def planted_eyes(C0, V0):
     PL['EY5 (cornea a mirror film: two or three blobs, one a lamp)'] = not look(cornea=ca, cornea_orm=co)['EY5_pass']
     ca = crgba.copy(); ca[..., 3] = np.where(s < 0.72 * rim, 0.0, ca[..., 3])
     PL['EY5 (no glow: a dead eye wherever no lamp stands at its mirror point)'] = not look(cornea=ca)['EY5_pass']
+    keep = EM.GLOW; EM.GLOW = (0.2, 0.2)
+    try: ca = EM.cornea_maps(uv, n, ball)[0]
+    finally: EM.GLOW = keep
+    PL['EY5 (round 3: the glow a fifth of white: a matte disc in the grazing shot, no lamp at its mirror point)'] = not look(cornea=ca)['EY5_pass']
     gl = (np.hypot(x - 0.24 * rim, y - 0.34 * rim) < 0.11 * rim); ca = crgba.copy(); ca[gl] = (1, 1, 1, 0.95)
     PL['EY5 (round 2: one drawn highlight, a hard-edged flat white patch: a sticker)'] = not look(cornea=ca)['EY5_pass']
     ca = crgba.copy(); glow2 = crgba[::-1, :, 3] * (s < 0.72 * rim); ca[..., 3] = np.maximum(ca[..., 3], glow2); ca[..., :3] = np.where((glow2 > crgba[..., 3])[..., None], 1.0, ca[..., :3])       # the glow again, below
