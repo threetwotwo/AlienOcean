@@ -32,6 +32,7 @@ void light() {
 	vec3 k = vec3(1.0);
 	if (LIGHT_IS_DIRECTIONAL && cl_wpos.y < water_y)
 		k = sun_under(cl_wpos, sun_under_pixel_m(cl_wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
+	else if (!LIGHT_IS_DIRECTIONAL) k = w_lamp_k(cl_wpos);
 	if (cl_debug > 0.5 && cl_debug < 2.5) { DIFFUSE_LIGHT += (cl_debug > 1.5 ? k * 0.04 : fract(cl_wpos * 2.0) * 0.08) * dot(LIGHT_COLOR, vec3(0.333)) / max(ALBEDO, vec3(0.05)); } else {
 	vec3 cl_alb = ALBEDO / max(cl_fill, vec3(1e-6));
 	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);

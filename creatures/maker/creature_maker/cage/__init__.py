@@ -22,8 +22,8 @@ from . import template, eye, mouth, gill, plates, small, finish
 
 
 class CageBuilder:
-    def __init__(self, form, chart, rec, debug_dir=None):
-        self.form, self.chart, self.rec = form, chart, rec
+    def __init__(self, form, chart, rec, debug_dir=None, lip_gap=None):
+        self.form, self.chart, self.rec = form, chart, rec; self.lip_gap = mouth.GAP if lip_gap is None else lip_gap
         self.T = template.Template(form); self.mesh = CageMesh(); self.debug_dir = debug_dir
 
     def debug(self, name, **arrays):
@@ -73,4 +73,18 @@ def commissures(B):
 
 
 def build_cage(form, chart, rec, debug_dir=None):
-    return CageBuilder(form, chart, rec, debug_dir).build()
+    """the cage. Lips that carry rows (mouth.lip_rows) lie as near as they can when closed: the cage is built again with the lips
+    at mouth.GAP_THIN, and that one is kept when it still lays the lip rows and no more faces of the mouth's loops and lining
+    cross each other at rest than at mouth.GAP. A mouth with plain loops keeps mouth.GAP."""
+    B = CageBuilder(form, chart, rec, debug_dir).build()
+    if B.mouth.lip_rows:
+        B2 = CageBuilder(form, chart, rec, debug_dir, lip_gap=mouth.GAP_THIN).build()
+        if B2.mouth.lip_rows and mouth_crossings(B2) <= mouth_crossings(B): B = B2
+    return B
+
+
+def mouth_crossings(B):
+    """crossing triangle pairs among the faces of the mouth's loops and its lining, at rest."""
+    from ..pose import triangles, self_intersections
+    F = [list(map(int, f)) for f, t in zip(B.mesh.faces, B.mesh.ftag) if t in ('mouth', 'cavity')]
+    return int(self_intersections(B.V, triangles(F))[0]) if F else 0

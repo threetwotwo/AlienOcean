@@ -3,16 +3,19 @@ dome, the cornea); what it looks like is written here, in six maps on the eye's 
 
   eye_base.png     iris pigment from the old Eyes work's iris designer, run unchanged through node (iris_designer.js: radial fibres,
                    crypts, collarette band, flecks, pupil ruff, dark limbal rim) on the record's own iris colour; the pupil (record
-                   paint.eye.pupil); past the iris's edge the eyeball (record paint.eye.ball)
-  eye_orm.png      R occlusion under the skin's edge, G roughness (iris: the shine set's platelet spread; pupil: 1), B metal = the
-                   designer's mirror share x the shine set's reflectance (the argentea: a mirror, not paint); pupil: 1 (a black metal
-                   mirrors nothing: a hole)
-  eye_normal.png   the iris's relief from its own pigment (ridges pale, furrows dark); flat in the pupil
-  cornea_base.png  RGBA: clear over the window but for ONE highlight (a crisp white patch in a soft sheen, up and to the front), and at
-                   the rim the limbus's shade (the eyeball's dark colour, soft both ways: the crease where skin turns into eye), which
-                   ends round on the skin inside the shell's own straight edges
-  cornea_orm.png   G roughness 1, B metal 0: the cornea mirrors no lamp (a mirror shows one patch per lamp)
+                   paint.eye.pupil, as paint) with the lens's faint glow in it, its edge round at the record's radius; past the
+                   iris's edge the eyeball (record paint.eye.ball)
+  eye_orm.png      R occlusion under the skin's edge, G roughness: ONE smooth wet surface over pupil and iris (WET_ROUGH), B metal =
+                   the designer's mirror share x the shine set's reflectance (the argentea: a mirror, not paint); the pupil 0
+  eye_normal.png   the iris's relief from its own pigment (ridges pale, furrows dark); flat in the pupil, no cliff at its edge
+  cornea_base.png  RGBA: clear over the window but for a soft faint glow (the fallback where no lamp stands at its mirror point), and
+                   at the rim the limbus's shade (a crease in shadow, nearly black: over the skin's polygon and no wider, reaching
+                   further in at the top), which ends round on the skin inside the shell's own straight edges
+  cornea_orm.png   G roughness 1, B metal 0: the cornea mirrors no lamp (a blended film's highlight is cut to its alpha)
   cornea_normal.png  flat: the shell's own normals (the window's low cap) are the cornea's facing
+
+The highlight is not drawn: the iris shell's normals are the eye's wet facing (cage/eye.py WET_DOME, WET_LEAN), smooth, and the scene's
+own lamps make it there: soft-edged, and it moves with the view.
 
 Everything is core glTF 2.0 (base colour, alpha blend, metallic-roughness, normal, occlusion): Godot's importer reads no clear coat,
 transmission, ior, specular or iridescence extension, and the rubric's viewer has no environment map. What needs a shader of its own
@@ -21,7 +24,7 @@ params(look), written to the materials' extras by the exporter.
 
 Prior work ported: Eyes v11c/v12 (plans/handover/eyes.md; plans/blueprints/merge/leveroff_21nov/S5_eyes/parts/iris_designer.js md5
 29d327e0..., eye_shine.js md5 e0027a2e..., both copied unchanged). Not ported: the viewer's shine shader (water window, glint flakes, hue
-drift), the old 37,440-triangle eye, per-fish iris variation (indiv), eye joints.
+drift), the old 37,440-triangle eye, per-fish iris variation (indiv), eye joints, the designer's per-seed pupil wobble (no jitter).
 """
 import json
 import os
@@ -37,31 +40,53 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 EYE_STYLE = 1.0        # DEFAULT: the designer's stylised layer over a look, 0..1 (old cage/style_pin.json: art bible style 15 = 1; Gary 12 Nov "Full, by need"). Its colour gain is the look's own stylise (record.EYE_STYLISE)
 TAPS = 2               # DEFAULT: designer samples per texel side (the old eye's EYEFINE 2 took 4 taps a vertex)
 FIBRE_DEPTH = 0.004    # DEFAULT (x eye radius): relief of the iris stroma between its palest ridge and darkest furrow, for the normal map
-# the pupil is a hole: black, deep, the same all over. Up to 0.7.0 round 1 the lens's front was a soft mirror in it (roughness 0.28, a
-# ball in the normal map) inside a rough gap: under three lamps "a charcoal-grey ball bearing with a broad metallic sheen", "a hard
-# concentric step: a lens cap" (ceiling read 4 Dec). The lens is there as shape (cage/eye.py: a black dome through the pupil).
-PUPIL_ROUGH = 1.0      # DEFAULT: the pupil's roughness
-PUPIL_METAL = 1.0      # DEFAULT: the pupil is metal: with a base colour near black a metal mirrors nothing (F0 = its base colour), where a
-                       # dielectric still mirrors 4 % of every lamp (at roughness 1 a grey veil, 0.012 linear under the rubric's lamps)
-# the cornea. Under water a cornea mirrors 0.02 % of the light (paper No. 19 "Glass, Eyes and Fins"): no catchlight at all. The wet
-# highlight is art direction (rubric v1 E-d; Gary 27 Nov "art direction trumps realism"; "a dark disc with one crisp catchlight"), so it
-# is named numbers, not physics. It is DRAWN on the cornea, lit as paint (not emissive: it dims with the scene): a mirror, film or lens,
-# shows one patch per lamp, and an 8 bit frame cuts a blended film's patch down to its alpha ("two or three soft blobs, only on the
-# pupil", ceiling read 4 Dec). Where: up and to the front, as the old shine's sun stood in its water window (eye_shine.js env.sun).
-CATCH_AT = (0.42, 55.0)       # DEFAULT: the highlight's middle: radius (x eye radius) and angle over the snout's direction (deg). On the pupil, by its edge
-CATCH_SIZE = (0.15, 0.075)    # DEFAULT (x eye radius): its half length round the eye and half width across: a short bent bar, as a window mirrored on a ball
-CATCH_COVER = 0.95            # DEFAULT: its cover (alpha) of what lies under it
-CATCH_EDGE = 0.012            # DEFAULT (x eye radius): its edge is this soft (never under 1.5 texels): crisp
-SHEEN = (0.16, 0.42)          # DEFAULT: the soft sheen it lies in: cover at its middle, and how far from the highlight's middle it has gone (x eye
-                              # radius): one wet highlight across pupil and iris, not a point on black
-LIMBUS_IN = 0.14       # DEFAULT (x rim radius): how far inside the rim the limbus's shade begins
-LIMBUS_FULL = 0.04     # DEFAULT (x rim radius): from this far inside the rim outward it is at full cover: every straight edge of the skin's rim
-                       # (a step of cage.eye.RIM_STEP_MAX cuts 0.049 inside the round outline) lies under it, so the eye's outline is the
-                       # shade's round one. Up to 0.7.0 round 1 the limbus was skin coloured, 85 % cover to the shell's straight edges: "an
-                       # opaque pale-grey gasket ring with a double edge", "the ring outline is faceted" (ceiling read 4 Dec)
-LIMBUS_OUT = 0.10      # DEFAULT (x rim radius): how far outside the rim, on the skin, the shade has thinned to nothing (never past the shell's
-                       # straight edges): half gone at 0.05, a soft shadow in the crease and no drawn line
-LIMBUS_COVER = 0.94    # DEFAULT: the shade's cover of what lies under it, at the rim
+# The eye is WET: one smooth surface over pupil and iris (the cornea's, carried by the opaque iris shell: cage/eye.py WET_DOME), so the
+# scene's own lamps make the highlight: soft-edged, and it moves with the view. Only an opaque surface can: a blended film's highlight
+# is cut to its alpha in an 8 bit frame (round 1: "two or three soft blobs"), and a drawn one is "a sticker that does not move with the
+# view" (round 2, ceiling reads 4 Dec). The roughness that was the iris's (the shine set's platelet spread, 0.5) laid every lamp over
+# the whole iris as a pale veil: "the outer iris goes milky and fibre contrast drops".
+WET_ROUGH = 0.14       # DEFAULT: roughness of the wet surface, pupil and iris alike. A key lamp (1.9 in the rubric's viewer) whites out over a
+                       # tenth of the eye's radius at its mirror point (a dielectric's 4 %) and falls off softly round it. At 0.22 the fall
+                       # is a halo over half the eye ("a ball bearing"), under 0.08 the lamp is a hard dot (checks.EY5_WET_ROUGH)
+# the pupil: the record's colour, and in it the lens: no disc of its own (round 1: "a charcoal-grey ball bearing", "a lens cap"), but
+# a faint pale glow on the side away from the light, gone at the lens's edge: a clear ball lit from above gathers the light on its
+# far side. Where the pupil is wider than the lens, the gap round the lens stays dark (aphakic).
+PUPIL_PAINT = 0.4      # DEFAULT: the pupil as paint, share of the record's pupil colour. That colour is read on photos, as lit; a pupil is a
+                       # hole and takes no light, but core glTF has only paint for it (a black metal would also swallow the wet highlight):
+                       # under the rubric's lamps (key 1.9, fill 0.55, sky 0.55) paint comes out about 2.5 times its own colour
+PUPIL_FIT = 0.95       # DEFAULT: the designer is asked for a round pupil this share of the record's: its own edge wobbles by up to 5 % (per seed),
+                       # and the pupil is then drawn round at the record's radius over it (pupil_edge)
+LENS_GLOW = 0.02       # DEFAULT (linear, the strongest channel): the glow at its brightest; the pupil's mean stays under checks.EY4_PUPIL_MAX
+LENS_TINT = 0.5        # DEFAULT: the glow's colour: this share the pupil's own hue, the rest white (light through a clear ball)
+LENS_SIDE = (-0.35, 0.75)   # DEFAULT (x lens radius, along the line away from the light): where the glow begins and is full
+# The highlight. Under water a cornea mirrors 0.02 % of the light (paper No. 19 "Glass, Eyes and Fins"): the wet highlight is art
+# direction (rubric v1 E-d; Gary 27 Nov "art direction trumps realism"). The lamps make it (above). Where no lamp stands at its mirror
+# point there is still a soft glow, DRAWN on the cornea and lit as paint: no edge, two fifths of white at its middle: the fallback
+# only. It is also all that a clear window can show of ITSELF in core glTF: a mark on the cornea, which stands 0.15 eye radii over
+# the iris under it (no transmission, no refraction; a blended film's own highlight is cut to its alpha).
+GLOW_AT = (0.42, 105.0)       # DEFAULT: the glow's middle: radius (x eye radius) and angle over the snout's direction (deg): up, at the pupil's
+                              # edge, as the old shine's sun stood in its water window (eye_shine.js env.sun), and within a third of
+                              # the eye's radius of where a lamp above and in front of the viewer makes its highlight on the wet
+                              # facing when the eye is seen from within 10 deg of its axis (cage/eye.py WET_LEAN)
+GLOW = (0.4, 0.17)            # DEFAULT: its cover at the middle, and the radius (x eye radius) at which it is down to 1/e of that. In the
+                              # rubric's grazing shot (E2, 46 deg off the eye's axis) no lamp has its mirror point on the wet facing (they lie
+                              # 33 to 52 deg off the axis; the facing reaches 30, and a window 0.15 eye radii high slopes 17 deg at its rim):
+                              # there the glow is all that shows of the window ("no cornea standing proud in the grazing shot", ceiling read
+                              # 5 Dec on main d6a2e5a). Round 3's (0.2, 0.2) came out there at 52 (trevally) and 55 (grouper) of 255 over a
+                              # pupil at 11 and 13: a matte disc. At 0.4: 92 and 96 (E2 rendered with and without the cornea shells, round
+                              # 4b). Where a lamp does answer (E1) it lies in the lamp's own bloom
+# The limbus is a crease in shadow, not a band: where the skin turns into the eye the light does not reach. A shade on the cornea,
+# nearly black (lit as paint, a mid tone reads as a rubber ring). The skin's edge is a polygon (the rim's vertices): the shade is at
+# full cover exactly where that polygon lies on the map, between its innermost and outermost radius (cage eye uv rim_in..rim_out:
+# as deep as its corners, 3 to 5 % of the radius), so the eye's outline is round both ways; it thins out at once over the skin, and
+# on the eye it is the brow's shadow: it reaches further in at the top than below (light from above). Up to round 2 the limbus was
+# one even band of the eyeball's colour at 94 % cover, 0.14 radii inside the rim to 0.10 outside: "an eyeliner ring, painted on,
+# dark in grey" (ceiling read 4 Dec); round 1's was skin coloured: "a pale gasket ring with a double edge"; with less than full
+# cover over the polygon its corners are the eye's outline ("a faceted ring", round 1).
+LIMBUS_IN = (0.03, 0.15)     # DEFAULT (x rim radius): how far inside the skin's innermost edge the shadow on the eye begins: below, and at the top
+LIMBUS_OUT = 0.04      # DEFAULT (x rim radius): how far outside the skin's outermost edge it has thinned to nothing
+LIMBUS_COVER = 0.95    # DEFAULT: the shade's cover over the skin's edge
+LIMBUS_LUM = 0.006     # DEFAULT (linear): the shade's brightness, in the eyeball's own hue (record paint.eye.ball)
 RIM_SHADE = 0.5        # DEFAULT: occlusion of the iris root under the skin's edge (0 = none)
 BALL_BLEND = (0.99, 1.07)   # the iris turns into the eyeball over these radii, x the iris's edge (old eyes.js paintD)
 
@@ -74,7 +99,7 @@ def tex_size(res):
 
 
 def cornea_size(res):
-    """cornea maps, pixels a side: half the iris maps' (a highlight and a soft ring: nothing fine), 128 at least."""
+    """cornea maps, pixels a side: half the iris maps' (a soft glow and a soft ring: nothing fine), 128 at least."""
     return max(tex_size(res) // 2, 128)
 
 
@@ -116,6 +141,7 @@ def iris_maps(EY, uv, n):
     pup = dict(shape=look.get('shape', 'round'), slit=look.get('slit', 1), pupil=float(uv['pupil'] / uv['iris_edge']))
     for k in ('notch', 'oval'):
         if look.get(k) is not None: pup[k] = look[k]
+    if round_pupil(pup): pup['pupil'] *= PUPIL_FIT
     planes, meta = designer(n, look, pup, span=1.0 / uv['iris_edge'])
     ball = _lin(EY.get('ball', [0.17, 0.16, 0.15])); d = s / uv['iris_edge']
     hole = _lin(EY['pupil_rgb'] if EY.get('pupil_rgb') is not None else hex_rgb(EYE_PUPIL))
@@ -123,49 +149,84 @@ def iris_maps(EY, uv, n):
         pupil = (s < uv['pupil']).astype(float); col = _lin(EY['iris'])[None, None] * (1 - 0.6 * _sst(0.84, 1.0, d))[..., None]
         mirror = np.zeros_like(s); info = dict(designer='SKIPPED: node not found', shine=None, look=look)
     else:
-        col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = planes[3]; mirror = planes[5]
+        col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil']); mirror = planes[5]
         info = dict(designer='eye_look/iris_designer.js (Eyes v11 EYESHINE)', shine=meta['shine'], look=meta['look'])
-    col = col * (1 - pupil[..., None]) + hole[None, None] * pupil[..., None]       # the pupil: one colour, the record's
+    tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
+    dark = PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
+    pig = col @ np.array([0.2126, 0.7152, 0.0722])                            # the iris's own pigment, before pupil and eyeball are laid in
+    col = col * (1 - pupil[..., None]) + dark * pupil[..., None]              # the pupil: the record's colour, and the lens's glow in it
     out = _sst(BALL_BLEND[0], BALL_BLEND[1], d)                               # past the iris's edge: the eyeball
     col = col * (1 - out[..., None]) + ball[None, None] * out[..., None]
     sh = info['shine'] or dict(rough=0.5, reflect=0.85)
-    metal = np.clip(mirror * sh['reflect'], 0, 1) * (1 - pupil) * (1 - out) + PUPIL_METAL * pupil
-    rough = sh['rough'] * (1 - pupil) + PUPIL_ROUGH * pupil
+    metal = np.clip(mirror * sh['reflect'], 0, 1) * (1 - pupil) * (1 - out)   # the argentea's mirror share; the pupil a dielectric (4 %: the wet surface's own)
+    rough = np.full_like(s, WET_ROUGH)                                        # one wet surface over pupil and iris
     ao = 1 - RIM_SHADE * _sst(uv['iris_edge'], 1.0, s)
     # relief: the stroma's own structure (ridges pale, furrows dark) as heights; none in the pupil
-    lum = col @ np.array([0.2126, 0.7152, 0.0722]); iris_w = (1 - pupil) * (1 - out)
-    hgt = np.sqrt(np.clip(lum, 0, None)); hi = max(float(np.percentile(hgt[iris_w > 0.5], 99)) if (iris_w > 0.5).any() else 1.0, 1e-6)
-    hgt = np.clip(hgt / hi, 0, 1) * iris_w
+    iris_w = (1 - pupil) * (1 - out); info['pupil_out'] = round(float(s[pupil > 0.5].max()), 4) if (pupil > 0.5).any() else 0.0     # the drawn pupil's outermost radius on the map
+    hgt = np.sqrt(np.clip(pig, 0, None)); hi = max(float(np.percentile(hgt[iris_w > 0.5], 99)) if (iris_w > 0.5).any() else 1.0, 1e-6)
+    hgt = np.clip(hgt / hi, 0, 1)
     k = FIBRE_DEPTH * n / 2.0                                                # height in eye radii over texels of 2 / n eye radii (to 3 %)
-    gr, gc = np.gradient(hgt); nx, ny = -gc * k * (1 - pupil), gr * k * (1 - pupil)      # d/du = d/dcol, d/dv = -d/drow (glTF normal maps: +y up)
+    # the slopes fade out at the pupil's edge and at the iris's: a height cut off there is a cliff, and a cliff a bright line round the pupil
+    gr, gc = np.gradient(hgt); nx, ny = -gc * k * iris_w, gr * k * iris_w    # d/du = d/dcol, d/dv = -d/drow (glTF normal maps: +y up)
     nrm = np.dstack([nx, ny, np.ones_like(nx)]); nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
     info['iris_rgb'] = [round(float(v), 4) for v in (col * iris_w[..., None]).sum((0, 1)) / max(float(iris_w.sum()), 1e-9)]     # the baked iris's mean colour (linear)
     return col, nrm * 0.5 + 0.5, np.dstack([ao, rough, metal]), info
 
 
-def catchlight(x, y, n):
-    """(cover of the crisp highlight, cover of the sheen it lies in) on the cornea's disc; x, y in eye radii (the rim = 1)."""
-    R, th = CATCH_AT[0], np.radians(CATCH_AT[1]); a = np.arctan2(y, x); rho = np.hypot(x, y)
-    dt = R * ((a - th + np.pi) % (2 * np.pi) - np.pi) / CATCH_SIZE[0]; dr = (rho - R) / CATCH_SIZE[1]
-    q = (np.abs(dt) ** 3 + np.abs(dr) ** 3) ** (1 / 3.0)                      # a bar with round corners, bent round the eye's middle
-    w = max(CATCH_EDGE, 1.5 * 2.0 / n) / min(CATCH_SIZE)
-    core = 1 - _sst(1 - w, 1 + w, q)
-    far = np.hypot(x - R * np.cos(th), y - R * np.sin(th)) / SHEEN[1]
-    return CATCH_COVER * core, SHEEN[0] * (1 - _sst(0.0, 1.0, far)) ** 2
+def pupil_edge(pupil, x, y, pup, n, r0=None):
+    """the pupil's cover with the record's own outline. The designer lays a per-seed wobble on a round pupil's edge (value noise of
+    1 to 3.5 %, a 2.5 % oval by seed): at 0.5 m its flat stretches read as "a faceted edge with a straight chord" (ceiling read 4 Dec),
+    and the builder carries no jitter. A round pupil is drawn round at the record's own radius r0 (the designer is asked for one
+    PUPIL_FIT of it, so its wobble lies inside), or as the smallest outline that holds the designer's where that is larger (and for
+    the record's oval, where it states one); a pupil with a shape of its own (slit, U, W, a stated notch) stays as the designer drew it."""
+    if not round_pupil(pup): return pupil
+    q = float(np.sqrt(pup.get('oval') or 1.0)); rho = np.hypot(x * q, y / q) * min(q, 1 / q); m = pupil > 0.05
+    if not m.any(): return pupil
+    R = float(rho[m].max()); w = 1.5 * 2.0 / n
+    if r0 is not None and q == 1.0: R = max(R, float(r0))
+    return 1 - _sst(R - w, R + w, rho)
+
+
+def round_pupil(pup): return pup.get('shape', 'round') == 'round' and pup.get('notch') is None
+
+
+def lens_glow(x, y, rl):
+    """the lens's glow in the pupil (linear, the strongest channel): a clear ball of map radius rl lit from where the highlight stands
+    gathers the light on its far side; it thins to nothing at the ball's edge (no disc), and there is none on the light's side."""
+    th = np.radians(GLOW_AT[1]); xl, yl = x / rl, y / rl
+    return LENS_GLOW * np.clip(1 - xl * xl - yl * yl, 0, 1) * _sst(LENS_SIDE[0], LENS_SIDE[1], -(xl * np.cos(th) + yl * np.sin(th)))
+
+
+def glow(x, y):
+    """cover of the drawn fallback glow on the cornea's disc; x, y in eye radii (the rim = 1)."""
+    R, th = GLOW_AT[0], np.radians(GLOW_AT[1])
+    return GLOW[0] * np.exp(-(np.hypot(x - R * np.cos(th), y - R * np.sin(th)) / GLOW[1]) ** 2)
+
+
+def shade_colour(ball):
+    """the limbus's shade (linear rgb): the eyeball's hue at LIMBUS_LUM."""
+    ball = np.asarray([0.02, 0.02, 0.018] if ball is None else ball, float)
+    return ball * LIMBUS_LUM / max(float(ball @ np.array([0.2126, 0.7152, 0.0722])), 1e-6)
+
+
+def limbus(s, a, uv, n):
+    """the limbus's cover on the cornea's disc (s = radius, a = angle on the map): LIMBUS_COVER where the skin's edge lies (uv rim_in
+    to rim_out, two texels to spare each way); inside it the shadow on the eye, which begins LIMBUS_IN further in (more at the top)
+    and deepens toward the edge; outside it thinned to nothing over LIMBUS_OUT, before the shell's own straight edges (uv.edge_in)
+    and two texels inside the map's edge."""
+    rim = uv['rim']; r_in, r_out = uv.get('rim_in', rim * 0.96) - 2.0 / n, uv.get('rim_out', rim) + 2.0 / n
+    top = (0.5 + 0.5 * np.sin(a)) ** 2; near = rim * (LIMBUS_IN[0] + (LIMBUS_IN[1] - LIMBUS_IN[0]) * top)
+    far = max(min(rim * LIMBUS_OUT, min(uv.get('edge_in', 1.0), 1.0) - 2.0 / n - r_out), 1.0 / n)
+    return LIMBUS_COVER * np.clip((s - (r_in - near)) / near, 0, 1) ** 2 * (1 - np.clip((s - r_out) / far, 0, 1)) ** 2
 
 
 def cornea_maps(uv, n, ball=None):
-    """(rgba, orm, normal): clear over the window but for the one highlight, the limbus's shade over the rim. ball = the eyeball's
-    colour (linear rgb), the shade's."""
-    x, y, s, a = grid(n); rim = uv['rim']; ball = np.asarray([0.02, 0.02, 0.018] if ball is None else ball, float)
-    core, sheen = catchlight(x / rim, y / rim, n * rim)
-    hi = core + sheen - core * sheen
-    # the limbus's shade: from inside the rim to full cover over every straight edge of the skin, then out on the skin, gone before
-    # the shell's own straight edges (uv.edge_in) and two texels inside the map's edge: its outline is round both ways
-    out = min(rim * (1 + LIMBUS_OUT), uv.get('edge_in', 1.0) - 2.0 / n, 1.0 - 2.0 / n)
-    sh = LIMBUS_COVER * _sst(rim * (1 - LIMBUS_IN), rim * (1 - LIMBUS_FULL), s) * (1 - _sst(rim, max(out, rim + 1.0 / n), s))
-    al = hi + sh - hi * sh; m = np.where(al > 1e-6, hi * (1 - sh) / np.maximum(al, 1e-6), 0.0)     # the highlight lies under the shade (it never reaches the rim)
-    rgb = m[..., None] + ball[None, None] * (1 - m[..., None])
+    """(rgba, orm, normal): clear over the window but for the soft fallback glow; the limbus's shade over the skin's edge. ball = the
+    eyeball's colour (linear rgb): the shade is its hue, nearly black."""
+    x, y, s, a = grid(n); rim = uv['rim']; dark = shade_colour(ball)
+    hi = glow(x / rim, y / rim); sh = limbus(s, a, uv, n)
+    al = hi + sh - hi * sh; m = np.where(al > 1e-6, hi * (1 - sh) / np.maximum(al, 1e-6), 0.0)     # the glow lies under the shade (it never reaches the rim)
+    rgb = m[..., None] + dark[None, None] * (1 - m[..., None])
     return np.dstack([rgb, al]), np.dstack([np.ones_like(s), np.ones_like(s), np.zeros_like(s)]), np.dstack([np.zeros_like(s), np.zeros_like(s), np.ones_like(s)]) * 0.5 + 0.5
 
 
@@ -173,6 +234,7 @@ def bake(out, res, C=None, log=None):
     """write the six eye maps and eye_look.json into the build folder (from cage.json: record eye block, eye shells' map radii)."""
     C = C or json.load(open(os.path.join(out, 'cage.json'))); n = tex_size(res); nc = cornea_size(res)
     uv = dict(C['eyes'][0]['uv'], edge_in=min(e['uv'].get('edge_in', 1.0) for e in C['eyes']))        # one map for both eyes: the smaller shell's edge
+    if all('rim_in' in e['uv'] for e in C['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C['eyes']), rim_out=max(e['uv']['rim_out'] for e in C['eyes']))     # and both skin edges
     base, nrm, orm, info = iris_maps(C['eye'], uv, n)
     crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])))
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
@@ -182,8 +244,8 @@ def bake(out, res, C=None, log=None):
     Image.fromarray(np.dstack([_srgb8(crgba[..., :3]), u8(crgba[..., 3])])).save(os.path.join(out, 'cornea_base.png'))
     Image.fromarray(u8(corm)).save(os.path.join(out, 'cornea_orm.png'))
     Image.fromarray(u8(cnrm)).save(os.path.join(out, 'cornea_normal.png'))
-    info.update(tex=n, cornea_tex=nc, style=EYE_STYLE, catch=dict(at=CATCH_AT, size=CATCH_SIZE, cover=CATCH_COVER, sheen=SHEEN),
-                limbus=dict(inside=LIMBUS_IN, outside=LIMBUS_OUT, cover=LIMBUS_COVER), pupil=dict(rough=PUPIL_ROUGH, metal=PUPIL_METAL), uv=uv,
+    info.update(tex=n, cornea_tex=nc, style=EYE_STYLE, wet=dict(rough=WET_ROUGH), glow=dict(at=GLOW_AT, cover=GLOW[0], radius=GLOW[1]),
+                limbus=dict(inside=LIMBUS_IN, outside=LIMBUS_OUT, cover=LIMBUS_COVER, lum=LIMBUS_LUM), lens=dict(glow=LENS_GLOW, tint=LENS_TINT, pupil_paint=PUPIL_PAINT), uv=uv,
                 paint=C['eye'].get('paint_source'))
     json.dump(info, open(os.path.join(out, 'eye_look.json'), 'w'), indent=1)
     if log is not None and info['designer'].startswith('SKIPPED'): log.append(dict(input='paint.eye.look (iris designer)', source='SKIPPED', value='node not found: plain iris disc'))
