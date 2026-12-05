@@ -49,7 +49,7 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
 def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
     M, G, mesh = B.mouth, B.gill, B.mesh
     np.savez(os.path.join(out, 'cage.npz'), V=B.V, VN=B.VN, XT=uvr['XT'])
-    openings = dict(jr=M.jr, iK=M.iK, lip_rows=bool(M.lip_rows), lip_sag=round(float(getattr(M, 'lip_sag', 0.0)), 3), lip_space=round(float(getattr(M, 'lip_space', 0.0)), 3), gill=G.info, xk=M.XK.round(5).tolist(), eye_margin_short_cols=sorted(set(M.XK_EYE_SHORT)),
+    openings = dict(jr=M.jr, iK=M.iK, lip_rows=bool(M.lip_rows), lip_gap=float(B.lip_gap), rictal=getattr(M, 'rictal', None), lip_sag=round(float(getattr(M, 'lip_sag', 0.0)), 3), lip_space=round(float(getattr(M, 'lip_space', 0.0)), 3), gill=G.info, xk=M.XK.round(5).tolist(), eye_margin_short_cols=sorted(set(M.XK_EYE_SHORT)),
                     mouth_rows=[list(map(int, r)) for r in M.MROWS], eye_rings=B.eye['rings'],
                     cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]], mouth_lining_rows=M.NF,
                     gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits], jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],

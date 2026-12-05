@@ -42,6 +42,9 @@ Cage checks (no Blender):
       sharp edges; a cage with gill slits lays the gill cover's rows (in the normal map only, the head is a smooth hull in grey)
   LP1 lips are geometry where the cage can carry them: the fold behind each lip lies under its crest, on a sharp loop
       (LP1_lip_rows False: lip loop off the mouth line or columns crowded at the corner; the lips are then the bake's only)
+  PL2 a plate that lies on another stands over it: one bevel inside the preopercle's margin the bone is thicker than one bevel outside (on the cover)
+  LP2 the fold behind a lip is cut behind its crest, never out of the lip's own face (the lower lip's front cut back: a beak)
+  MX1 at the real gape the maxilla turned 25 deg about its record knob adds no skin crossing and flips no skin face (pose.maxilla_swing)
   MO2 every loop round the mouth keeps to its own lip's side of the mouth line (a first loop across the slit: the torn mouth corner)
   TL1 the tail root closes onto the caudal fin's plane: the body's last ring is no wider than 0.3 % SL each side (an open cup round the fin's root)
   NO1 the record's nostrils are pits in the cage on both sides: a round rim on the skin where the record puts it, the floor under the skin by the record's depth
@@ -601,6 +604,16 @@ PL1_EDGE_MAX = 0.004    # DEFAULT (SL): a bevel row lies no further than this al
 LP1_DEPTH_MIN = 0.0004  # DEFAULT (SL): the fold behind a lip lies at least this far under the line from the lip's crest to the row behind the fold
 LP1_ROW_MIN = 0.7       # DEFAULT: ... on this share of the columns (at the tips and corners the fold runs out)
 LP1_CORNER_MAX = 0.6    # DEFAULT: the fold on the mouth corner's spoke is at most this share of the lips' median fold depth (form.lip_at: nothing straight behind the corner)
+PL1_TOP = 0.6           # DEFAULT: over a gap row the margin row stands at least this share of its bevel row's height over the bare body: the plate is
+                        # flat to its margin and falls into the gap as a wall (plates.edge). At the bevel's foot the edge was two slopes into a V
+PL2_STAND_MIN = 0.5     # DEFAULT: a plate that stands on another (the preopercle on the gill cover) is at least this share of its own step thicker,
+                        # one bevel inside its free margin, than the bone one bevel outside it ...
+PL2_SHARE = 0.6         # DEFAULT: ... on this share of the margin's points (at its ends the margin runs out)
+LP1_RICTAL_MIN = 0.0003 # DEFAULT (SL): the corner spoke's crest vertex lies at least this far under the chord from the corner to the fold row: the rictal
+                        # fold (cage/mouth.py; a tenth of the lip's thickness, under the least the lining lets it sink)
+LP2_IN = 0.001          # DEFAULT (SL): ... read half a cell of the dense form under the skin
+LP2_CREST = 0.4         # the lip's face reaches this share of its height from the mouth line (form.LIP_CREST, held here so a form built with another is caught)
+LP2_SHARE = 0.15        # DEFAULT: the fold behind a lip cuts no deeper than this share of its own depth into the lip's face in front of its crest
 MO2_TOL = 0.001         # DEFAULT (SL): a loop round the mouth may lie this far over the mouth line on its lip's side
 TL1_MAX = 0.003         # DEFAULT (SL): half-width of the body's last ring: 1.5 x the least a section can have (form.HW_MIN)
 
@@ -612,7 +625,7 @@ def plate_rows_check(C, V, form):
     slits lays the gill cover's rows on both sides. (Only in the normal map, the plates are gone wherever the map is: the rubric's grey shots, a far LOD.)"""
     rows = C.get('plate_rows'); names = [p['name'] for p in getattr(form, 'PLATES', [])]
     if rows is None: return dict(PL1_pass=False, PL1_rows=[], PL1_note='no plate rows in this cage')
-    sharp = set(frozenset(e) for e in C.get('sharp', [])); bad = []; share = []; gap = []; edge = []
+    sharp = set(frozenset(e) for e in C.get('sharp', [])); bad = []; share = []; gap = []; edge = []; top = []
     chain_ok = lambda r: all(frozenset((a, b)) in sharp for a, b in zip(r[:-1], r[1:]))
     for p in rows:
         if p.get('bevel'):
@@ -626,6 +639,12 @@ def plate_rows_check(C, V, form):
                 if len(pr):
                     d = V[b] - V[m]; n = grad(form.sd_body, V[m]); w = np.linalg.norm(d - (d * n).sum(1, keepdims=True) * n, axis=1); edge.append(float(np.quantile(w, PL1_ROW_MIN)))
                     if np.mean(w <= PL1_EDGE_MAX) < PL1_ROW_MIN: bad.append(f"{p['name']} {p['side']:+d}: the plate's edge is a ribbon ({np.quantile(w, PL1_ROW_MIN) * 100:.2f} % SL wide)")
+            if p.get('gap') and len(p['bevel']) == len(p['margin']):      # over its gap the plate is flat to the margin, and falls into the gap as a wall
+                pr = [(vb, vm) for vb, vm in zip(p['bevel'], p['margin']) if vb != vm][PL1_EDGE_END:-PL1_EDGE_END]
+                if pr:
+                    b, m = (np.array(c, int) for c in zip(*pr)); eb, em = form.sd_body(V[b]), form.sd_body(V[m]); on = eb >= PL1_STEP_MIN
+                    tp = float(np.mean(em[on] >= PL1_TOP * eb[on])) if on.any() else 1.0; top.append(tp)
+                    if tp < PL1_ROW_MIN: bad.append(f"{p['name']} {p['side']:+d}: the plate falls away to its margin, no wall over the gap")
             if not chain_ok(p['bevel']): bad.append(f"{p['name']} {p['side']:+d}: bevel row not sharp")
         if p.get('gap'):
             g = p['gap'][1:-1] if len(p['gap']) > 2 and p['gap'][0] != p['gap'][-1] else p['gap']
@@ -635,7 +654,43 @@ def plate_rows_check(C, V, form):
     have = Counter(p['name'] for p in rows)
     if C.get('junctions') and 'gill cover' in names and have['gill cover'] < 2: bad.append('gill cover: no rows on its free margin')
     return dict(PL1_pass=not bad, PL1_rows=sorted(have), PL1_faults=bad, PL1_bevel_share_min=round(min(share), 2) if share else None,
-                PL1_gap_min_pctSL=round(min(gap) * 100, 3) if gap else None, PL1_edge_w_max_pctSL=round(max(edge) * 100, 3) if edge else None)
+                PL1_gap_min_pctSL=round(min(gap) * 100, 3) if gap else None, PL1_edge_w_max_pctSL=round(max(edge) * 100, 3) if edge else None,
+                PL1_margin_top_share_min=round(min(top), 2) if top else None)
+
+
+def plate_stand(form):
+    """PL2: a plate that lies on another stands over it. Along the free margin of each plate that carries a stand (form._plates: the
+    preopercle on the gill cover), the bone one bevel inside the margin is at least PL2_STAND_MIN of the plate's own step thicker than
+    the bone one bevel outside it, on PL2_SHARE of the margin's points. (Laid on the bare body beside a cover that thickens toward its
+    own rear edge, the two were flush along the lower half of the limb: no step at the margin, only the cage's gap.)"""
+    out = dict(PL2_pass=True, PL2_plates=[])
+    for p in getattr(form, 'PLATES', None) or []:
+        if p.get('stand') is None: continue
+        M = np.concatenate(p['free']); t = np.gradient(M, axis=0); t /= np.linalg.norm(t, axis=1, keepdims=True) + 1e-12
+        n = grad(form.sd_body, M); b = np.cross(n, t); b /= np.linalg.norm(b, axis=1, keepdims=True) + 1e-12
+        def th(Q):
+            F = Q - form.sd_body(Q)[:, None] * grad(form.sd_body, Q); T, ids, _ = form.plates(F); return T, ids
+        Ta, ia = th(M + p['bevel'] * b); Tb, ib = th(M - p['bevel'] * b); k = form.PLATES.index(p) + 1
+        ins = np.where((ia == k)[:, None], np.c_[Ta, Tb], np.c_[Tb, Ta]); d = ins[:, 0] - ins[:, 1]; d = d[len(d) // 8: len(d) - len(d) // 8]
+        sh = float(np.mean(d >= PL2_STAND_MIN * p['step'])) if len(d) else 1.0
+        out['PL2_plates'].append(dict(name=p['name'], step_share=round(sh, 2), step_median_pctSL=round(float(np.median(d)) * 100, 3) if len(d) else None))
+        if sh < PL2_SHARE: out['PL2_pass'] = False
+    return out
+
+
+def lip_face(form, foot=True):
+    """LP2: the fold behind a lip is cut behind its crest, not out of the lip's own face. Sampled on the midline profile of the snout
+    (the front of both lips, where the skin stands across the body's axis) and on the flank beside the lips: wherever the foot of a
+    skin point lies in front of the lip's crest (form.lip_at: within form.LIP_CREST of the lip's height from the mouth line) the lips'
+    term LP2_IN under that point is no deeper than LP2_SHARE of the fold's own depth. (With the foot taken in the point's own section the fold's full depth was cut out of the front
+    of the lower lip: the upper lip's tip stood 0.2 % SL in front of it, a pointed beak.)"""
+    if getattr(form, 'LIPS', None) is None: return dict(LP2_pass=True, LP2_cut_pctSL=0.0)
+    L3 = form.LIPS['L3']; x = np.r_[np.linspace(0.0005, 0.004, 8), np.linspace(0.005, float(L3[-1, 0]), 24)]
+    S = np.concatenate([form.loft_point(x, np.full(len(x), th)) for th in np.linspace(0.02, np.pi - 0.02, 240)]); S[:, 2] = np.abs(S[:, 2])
+    d, H, _ = form.lip_at(S); face = d < 0.9 * LP2_CREST * H
+    T = -form.lips(S - LP2_IN * grad(form.sd_body, S), foot=foot)      # under the skin, where the dense form samples the solid
+    cut = float(T[face].max()) if face.any() else 0.0; deep = float(T.max())
+    return dict(LP2_cut_pctSL=round(max(cut, 0.0) * 100, 3), LP2_fold_pctSL=round(deep * 100, 3), LP2_points=int(face.sum()), LP2_pass=cut <= LP2_SHARE * deep)
 
 
 def lip_rows_check(C, V, form):
@@ -670,8 +725,17 @@ def lip_rows_check(C, V, form):
     # the fold runs out round the mouth corner (form.lip_at): on the corner's own spoke it is no deeper than
     # LP1_CORNER_MAX of the lips' median (kept whole round the end the two folds met as one groove round a knob: "a hooked blob")
     end = max(corner) / max(float(np.median(deep)), 1e-9)
+    # the rictal fold (cage/mouth.py): on the corner's spoke the crest vertex lies under the chord from the corner to the fold row,
+    # and the spoke is a sharp line: the two lips end on the corner. (Level with them the lips' ends were one band bent round it.)
+    ric = []
+    for jc in (jr, NT - jr):
+        a, m, b = V[MR[0][jc]], V[MR[1][jc]], V[MR[2][jc]]; e = b - a; q = a + np.clip((m - a) @ e / max(e @ e, 1e-18), 0, 1) * e
+        ric.append(float((q - m) @ grad(form.sd_body, m[None])[0]))
+    spoke = all(frozenset((MR[k][jc], MR[k + 1][jc])) in sharp for jc in (jr, NT - jr) for k in (0, 1))
     return dict(R, LP1_fold_depth_median_pctSL=round(float(np.median(deep)) * 100, 3), LP1_fold_share=round(ok, 2), LP1_fold_sharp=loop_sharp,
-                LP1_corner_fold_share=round(end, 2), LP1_pass=ok >= LP1_ROW_MIN and loop_sharp and end <= LP1_CORNER_MAX)
+                LP1_corner_fold_share=round(end, 2), LP1_rictal_depth_pctSL=round(min(ric) * 100, 3), LP1_rictal_sharp=spoke,
+                LP1_lip_gap_pctSL=round(float(O['lip_gap']) * 100, 3) if O.get('lip_gap') is not None else None,
+                LP1_pass=ok >= LP1_ROW_MIN and loop_sharp and end <= LP1_CORNER_MAX and min(ric) >= LP1_RICTAL_MIN and spoke)
 
 
 def tail_close_check(C, V):
@@ -1145,7 +1209,7 @@ def cage_checks(C, V, form, rec):
     R['OP3_folds_by_region'] = by; R['OP3_folds'] = int(sum(by.values())); R['OP3_designed_crease_max_deg'] = round(dmax)
     R['OP3_pass'] = R['OP3_folds'] == 0
     R.update(throat_taper(C, V)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
-    R.update(plate_rows_check(C, V, form)); R.update(lip_rows_check(C, V, form)); R.update(tail_close_check(C, V)); R.update(nostril_check(C, V, form, rec))
+    R.update(plate_rows_check(C, V, form)); R.update(plate_stand(form)); R.update(lip_rows_check(C, V, form)); R.update(lip_face(form)); R.update(tail_close_check(C, V)); R.update(nostril_check(C, V, form, rec))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
     return R
 
@@ -1155,12 +1219,17 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     leave the eye rims in place, and the lip tips part by the gape (GP1_opening_share); GP2 at the real gape (jaw + throat bar) no skin
     vertex rides up (the open-mouth balloon: a notch behind the dropped chin); GP3 the open throat's underside outline has no hump or notch
     the rest outline lacks (pose.NOTCH_MAX); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
-    clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py)."""
-    from .pose import stress, range_sweep
+    clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py);
+    MX1 at the real gape, the maxilla turned pose.MX_TURN deg about its record knob (jaw.maxKnob) adds no skin crossing and flips no skin
+    face over the open mouth alone: its rear end swings down over the lower jaw with the corner's skin, not through it (pose.maxilla_weights)."""
+    from .pose import stress, range_sweep, maxilla_swing
     S = stress(C, V, rec, jaw_w=jaw_w)
     R = {'GP0_rest_crossings': S['rest_crossings'], 'GP0_pass': S['GP0_pass'], 'GP1_gape': S['gape'], 'GP1_opening_share': S['opening_share'], 'GP1_pass': S['GP1_pass'],
          'GF1_flare': S['flare'], 'GF1_pass': S['GF1_pass'], 'GP2_throat_rise_pctSL': S['throat_rise_pctSL'], 'GP2_pass': S['GP2_pass'],
          'GP3_notch_pctSL': S['GP3_notch_pctSL'], 'GP3_at_x': S['GP3_at_x'], 'GP3_pass': S['GP3_pass']}
+    MS = maxilla_swing(C, V, rec, jaw_w=jaw_w)
+    R.update({'MX1_applicable': MS['applicable'], 'MX1_pass': MS['MX1_pass']})
+    if MS['applicable']: R.update({'MX1_turn_deg': MS['deg'], 'MX1_gape_deg': MS['gape_deg'], 'MX1_new_crossings': MS['new_crossings'], 'MX1_flipped': MS['flipped']})
     if sweep:
         R['SR1_range'] = range_sweep(C, V, rec, jaw_w=jaw_w)
         R['SR1_safe'] = {k: v.get('safe') for k, v in R['SR1_range'].items()}
@@ -1623,6 +1692,16 @@ def planted(C0, V0, VN0, form, rec):
         c = copy.deepcopy(C0); c['sharp'] = []; PL['PL1 (plate rows shaded smooth)'] = not plate_rows_check(c, V0, form)['PL1_pass']
         c = copy.deepcopy(C0); c['plate_rows'] = [p for p in c['plate_rows'] if p['name'] != 'gill cover']
         if C0.get('junctions') and any(p['name'] == 'gill cover' for p in C0['plate_rows']): PL['PL1 (no rows on the gill cover: its edge in the normal map only)'] = not plate_rows_check(c, V0, form)['PL1_pass']
+    wall_ = next((p for p in rows_ if p.get('gap') and len(p['bevel']) == len(p['margin']) and pr.get('PL1_margin_top_share_min') is not None), None)
+    if wall_:
+        V = V0.copy(); m_ = np.array(wall_['margin'], int); V[m_] = V0[m_] - form.sd_body(V0[m_])[:, None] * grad(form.sd_body, V0[m_])
+        PL["PL1 (a plate's margin row left at the bevel's foot over its gap: two slopes into a V, no wall)"] = not plate_rows_check(C0, V, form)['PL1_pass']
+    ps_ = plate_stand(form); PL['PL2 planted baseline passes'] = ps_['PL2_pass']
+    if ps_['PL2_plates']:
+        f3 = Form(rec)
+        for p_ in f3.PLATES:
+            if p_.get('stand') is not None: p_['stand'] = (p_['stand'][0], np.zeros_like(p_['stand'][1]))
+        PL['PL2 (the preopercle laid on the bare body beside the cover: flush with it along its margin)'] = not plate_stand(f3)['PL2_pass']
     gaps_ = [p for p in C0.get('plate_rows') or [] if p.get('gap')]
     if gaps_:
         V = V0.copy(); g_ = gaps_[0]['gap']; V[g_] += 0.004 * VN0[g_]; PL["PL1 (the gap under a plate's edge filled)"] = not plate_rows_check(C0, V, form)['PL1_pass']
@@ -1638,6 +1717,17 @@ def planted(C0, V0, VN0, form, rec):
         V = V0.copy(); j_ = C0['openings']['jr']; a_, f_, b_ = (V0[MR_[k_][j_]] for k_ in (1, 2, 3)); n_ = np.cross(V0[MR_[2][j_ + 1]] - V0[MR_[2][j_ - 1]], b_ - a_)
         n_ = n_ / (np.linalg.norm(n_) + 1e-18) * np.sign(n_ @ VN0[MR_[2][j_]] or 1.0); V[MR_[2][j_]] = 0.5 * (a_ + b_) - 1.5 * lr['LP1_fold_depth_median_pctSL'] / 100 * n_
         PL['LP1 (the fold kept whole round the mouth corner: a groove round a knob)'] = not lip_rows_check(C0, V, form)['LP1_pass']
+        V = V0.copy(); V[MR_[1][j_]] = 0.5 * (V0[MR_[0][j_]] + V0[MR_[2][j_]])
+        PL["LP1 (no rictal fold: the corner spoke level with the lips' ends, one band bent round the corner)"] = not lip_rows_check(C0, V, form)['LP1_pass']
+    if getattr(form, 'LIPS', None) is not None:
+        PL['LP2 planted baseline passes'] = lip_face(form)['LP2_pass']
+        from . import form as form_m_; c_ = form_m_.LIP_CREST; form_m_.LIP_CREST = 0.05
+        try: PL["LP2 (the fold cut from the mouth line on: no lip face in front of it)"] = not lip_face(form)['LP2_pass']
+        finally: form_m_.LIP_CREST = c_
+    if rec.get('maxilla'):
+        from .pose import maxilla_swing, maxilla_weights
+        PL['MX1 planted baseline passes'] = maxilla_swing(C0, V0, rec)['MX1_pass']
+        PL['MX1 (the maxilla band turned whole over a still lower lip: no membrane at the corner)'] = not maxilla_swing(C0, V0, rec, weights=maxilla_weights(C0, V0, rec, hold=0.0, soft=0))['MX1_pass']
     if len(MR_) >= 3:
         jr_ = C0['openings']['jr']; j_ = max(jr_ // 2, 1); V = V0.copy(); ml_ = np.array(form.ml, float)
         V[MR_[1][j_], 1] = float(np.interp(V0[MR_[1][j_], 0], ml_[:, 0], ml_[:, 1])) - 0.004

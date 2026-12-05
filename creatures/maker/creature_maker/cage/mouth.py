@@ -11,7 +11,14 @@ import numpy as np
 from ..mesh import relax_rings
 from . import eye as eye_mod, gill
 
-GAP, TLIP = 0.0025, 0.003          # closed-lip gap and lip thickness (SL)
+GAP, TLIP = 0.0025, 0.003          # DEFAULTS (SL): closed-lip gap at the lip tips (it closes to nothing at the corner) and lip thickness
+GAP_THIN = 0.0010                  # DEFAULT (SL): the gap of closed lips that carry rows, where the mouth's faces then cross no more than at GAP
+                                   # (cage.build_cage). At GAP a mouth with lip rows was "two tubes with a hard channel between them" (ceiling
+                                   # rubric, grey read of head round 1); the old cage's sealed lips kept 0.02 lip heights (LIPS_GAP, LIPS_SEAL).
+                                   # Thin on every fish, a lower lip of few chords went through the upper lip's lining beside the corner
+                                   # (copper sweeper 14 crossing faces at rest, trumpetfish 6), and one mouth lost its lip rows (flashlightfish)
+RICTAL_WALL = 0.35                 # DEFAULT: the rictal fold is sunk at most this share of the lip's thickness: the lining leaves the corner TLIP inside it
+                                   # (sunk by the record's whole radius it went through the lining: sweetlips, 12 crossing faces at rest)
 LIP_MEET = True                    # the upper lip is laid over the lower lip's chords (see plan)
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
 NC, ND = 7, 3                      # cavity rings, dome rings
@@ -160,8 +167,8 @@ def plan(B):
     LIP3, LIPX, LIPT, LIPF = [], [], [], []           # per column j: 3D point, x (or <0 on the disc), theta, disc fraction
     for j in range(NT):
         sg = 1 if j <= NT // 2 else -1; jj = j if sg > 0 else NT - j
-        if jj <= jr: t = jj / jr; off = GAP / 2 * (1 - t ** 2)
-        else: t = (NT // 2 - jj) / (NT // 2 - jr); off = -GAP / 2 * (1 - t ** 2)
+        if jj <= jr: t = jj / jr; off = B.lip_gap / 2 * (1 - t ** 2)
+        else: t = (NT // 2 - jj) / (NT // 2 - jr); off = -B.lip_gap / 2 * (1 - t ** 2)
         u, y = seam_at(t); y = y + off
         if t == 0 or u < 1e-4:    # lip tips sit on the front disc, on the midline
             p = np.array([0.0, y, 0.0]); th = float(S.disc_theta(np.array(y), np.array(0.0))); f = abs(y - y_m0) / float(S.rho0(np.array(th)))
@@ -253,6 +260,12 @@ def build_loops(B):
     if M.lip_rows:
         loop = lambda r: [(int(a), int(b)) for a, b in zip(r, r[1:] + r[:1])]
         B.sharp += loop(MROWS[2])                                # the fold behind the lips: a crisp line
+        # the rictal fold: behind the corner the two lips' ends run together into one short fold, the mouth line carried on (record
+        # mouth.rictalFold.r, form.RICTAL_R). The corner spoke's first vertex, on the lips' crest row, lies in it: sunk by the fold's
+        # radius after the snap (B.sink, never more than finish.SINK_SHARE of the way to the lining under it), the spoke a sharp line
+        for jc in (jr, NT - jr):
+            B.sink[int(MROWS[1][jc])] = min(float(B.form.LIPS['rictal_r']), RICTAL_WALL * TLIP); B.sharp += [(int(MROWS[k][jc]), int(MROWS[k + 1][jc])) for k in (0, 1)]
+        M.rictal = [[int(MROWS[k][jc]) for k in (0, 1, 2)] for jc in (jr, NT - jr)]
         # where the skin behind the fold rises onto a plate (the maxilla over the upper lip), the row on its bevel's top is the
         # plate's free lower margin: sharp, and registered with the other plate rows (cage/plates.py)
         names = [p['name'] for p in B.form.PLATES]

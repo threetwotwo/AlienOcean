@@ -236,7 +236,7 @@ def _cage(rec_dict, tmp_path, name):
     C = dict(faces=[list(map(int, f)) for f in B.mesh.faces], ftag=B.mesh.ftag, rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures,
              sharp=[[int(a), int(b)] for a, b in B.sharp], sink=sorted(int(v) for v in B.sink), plate_rows=B.plates.rows, nostrils=B.nostrils,
              xend=form.XEND, openings=dict(jr=M.jr, mouth_rows=[list(map(int, r)) for r in M.MROWS], mouth_lining_rows=M.NF,
-                                           lip_rows=M.lip_rows, lip_sag=getattr(M, 'lip_sag', None), lip_space=getattr(M, 'lip_space', None),
+                                           lip_rows=M.lip_rows, lip_gap=B.lip_gap, lip_sag=getattr(M, 'lip_sag', None), lip_space=getattr(M, 'lip_space', None),
                                            cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]],
                                            gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits],
                                            jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
@@ -1475,3 +1475,71 @@ def test_the_fold_behind_the_lips_runs_out_round_the_mouth_corner(tmp_path):
     L3 = form.LIPS['L3']; e = L3[-1] - L3[-2]; e /= np.linalg.norm(e); up = np.array([0.0, 1.0, 0.0]); h = 0.5 * form.LIPS['up'][0][1]
     c_tip = form.lip_at((L3[len(L3) // 4] + h * up)[None])[2][0]; c_cor = form.lip_at((L3[-1] + h * up)[None])[2][0]; c_end = form.lip_at((L3[-1] + h * e)[None])[2][0]
     assert c_tip > 0 and c_cor > 0.5 * c_tip and c_end < 1e-9, (c_tip, c_cor, c_end)
+
+
+def test_the_preopercle_stands_on_the_gill_cover(tmp_path):
+    """bone on bone: the preopercle stands on the gill cover that runs on under its margin (PL2: the bone one bevel inside the
+    margin is thicker than the bone one bevel outside it), and in the cage the plate is flat to its margin row and falls into the
+    gap as a wall (PL1: the margin row at its bevel row's height). Planted: the preopercle laid on the bare body beside the
+    cover (flush with it where the cover is as thick: "a knife-cut slit with no plate relief either side", grey read of round
+    1); the margin row left at the bevel's foot (two slopes into a V)."""
+    from creature_maker.checks import plate_rows_check, plate_stand, PL2_SHARE
+    from creature_maker.form import Form, grad
+    raw = json.load(open(REC)); G = raw['record']['skeleton']['gills']; G['preopercle'] = [[p[0] + 11.8, p[1]] for p in G['preopercle']]
+    C, V, rec, form, B = _cage(raw, tmp_path, 'preop_stand'); S = plate_stand(form); P = plate_rows_check(C, V, form)
+    assert S['PL2_pass'] and S['PL2_plates'] and S['PL2_plates'][0]['step_share'] >= PL2_SHARE, S
+    assert P['PL1_pass'] and P['PL1_margin_top_share_min'] is not None and P['PL1_margin_top_share_min'] >= 0.7, P
+    f2 = Form(rec)
+    for p in f2.PLATES:
+        if p.get('stand') is not None: p['stand'] = (p['stand'][0], np.zeros_like(p['stand'][1]))
+    assert not plate_stand(f2)['PL2_pass'], plate_stand(f2)
+    row = next(r for r in C['plate_rows'] if r['name'] == 'preopercle' and r.get('bevel') and len(r['bevel']) == len(r['margin']))
+    m = np.array(row['margin'], int); V2 = V.copy(); V2[m] = V[m] - form.sd_body(V[m])[:, None] * grad(form.sd_body, V[m])
+    assert any('no wall over the gap' in f for f in plate_rows_check(C, V2, form)['PL1_faults'])
+
+
+def test_the_lips_end_on_a_rictal_fold_and_close_as_near_as_they_can(tmp_path, monkeypatch):
+    """the two lips end on the mouth corner: the corner spoke's crest vertex is sunk into the rictal fold (record
+    mouth.rictalFold.r, never more than mouth.RICTAL_WALL of the lip's thickness: the lining lies under it) and the spoke is a
+    sharp line (LP1). Closed lips that carry rows lie mouth.GAP_THIN apart where the mouth's faces then cross no more than at
+    mouth.GAP (cage.build_cage); plain loops keep mouth.GAP. The fold behind a lip is cut behind its crest, not out of the lip's face (LP2).
+    Planted: the spoke level with the lips' ends; a thin gap that crosses; the fold cut by each point's own section (the
+    lower lip's front cut back: "a pointed beak tip", export thread)."""
+    from creature_maker import cage
+    from creature_maker.cage import mouth
+    from creature_maker.checks import lip_rows_check, lip_face, LP1_RICTAL_MIN
+    from creature_maker.chart import Chart
+    raw = json.load(open(REC)); R = raw['record']; R['mouth']['seam'] = [[0.0, 0.0], [9.0, -1.0], [18.0, -2.5]]; R['lips'] = dict(thick=dict(up=[4.5, 3.2], lo=[4.5, 3.2]))
+    R['mouth']['rictalFold'] = dict(r=1.5)
+    C, V, rec, form, B = _cage(raw, tmp_path, 'rictal'); L = lip_rows_check(C, V, form); MR = C['openings']['mouth_rows']; jr = C['openings']['jr']
+    assert abs(rec['lips']['rictal_r'] - 1.5 / 300.0) < 1e-9 and B.mouth.lip_rows
+    assert L['LP1_pass'] and L['LP1_rictal_sharp'] and L['LP1_rictal_depth_pctSL'] >= LP1_RICTAL_MIN * 100, L
+    assert all(B.sink[r[1]] <= mouth.RICTAL_WALL * mouth.TLIP + 1e-12 for r in B.mouth.rictal)
+    V2 = V.copy(); V2[MR[1][jr]] = 0.5 * (V[MR[0][jr]] + V[MR[2][jr]]); assert not lip_rows_check(C, V2, form)['LP1_pass']
+    assert B.lip_gap == mouth.GAP_THIN and cage.mouth_crossings(B) == 0 and L['LP1_lip_gap_pctSL'] == 0.1
+    C0, V0, rec0, form0, B0 = _plain(tmp_path); assert not B0.mouth.lip_rows and B0.lip_gap == mouth.GAP                 # plain loops keep the wide gap
+    monkeypatch.setattr(cage, 'mouth_crossings', lambda b: 1 if b.lip_gap < mouth.GAP else 0)       # planted: the thin gap crosses
+    assert cage.build_cage(form, Chart(form), rec).lip_gap == mouth.GAP
+    F = lip_face(form); assert F['LP2_pass'] and F['LP2_points'] > 100, F
+    assert not lip_face(form, foot=False)['LP2_pass']
+
+
+def test_the_maxilla_swings_down_over_the_lower_jaw_with_the_corner(tmp_path):
+    """MX1: at the record's gape, the maxilla turned pose.MX_TURN deg about its record knob adds no skin crossing and flips no
+    skin face. The cage has one skin from the upper lip over the corner to the lower jaw; the weights carry the lip membrane:
+    the corner column is one piece, the lower lip's rear part follows it, the band's turn runs out behind the corner
+    (pose.maxilla_weights). Planted: the band turned whole over a still lower lip (export thread: crossings from 10 deg)."""
+    from creature_maker import pose
+    from creature_maker.checks import pose_checks
+    raw = json.load(open(REC)); R = raw['record']; R['mouth']['seam'] = [[0.0, 0.0], [7.0, -0.8], [14.0, -2.0]]; R['lips'] = dict(thick=dict(up=[4.5, 3.2], lo=[4.5, 3.2]))
+    R['jaw'] = dict(maxKnob=[3.0, 4.0, 3.0], maxilla=[[3.5, 3.4, 3.0], [8.0, 2.8, 6.0], [13.0, 1.2, 8.0], [17.0, -0.8, 9.0]], linkage=dict(gape=30))
+    C, V, rec, form, B = _cage(raw, tmp_path, 'maxilla')      # (a mouth clear of the proof record's large eye: see README, Known limits)
+    assert np.allclose(rec['maxilla']['knob'], [0.01, 4.0 / 300.0]) and len(rec['maxilla']['line']) == 4 and B.mouth.lip_rows
+    w = pose.maxilla_weights(C, V, rec); O = C['openings']; m0 = O['mouth_rows'][0]; NT = len(m0); jr = O['jr']
+    assert w[m0[1]] > 0.9 and w[m0[NT // 2]] == 0.0 and w[m0[jr]] > 0.5                          # the upper lip goes, the lower lip's tip stays, the corner goes
+    assert all(abs(w[r[jr]] - w[m0[jr]]) < 1e-9 for r in O['mouth_rows'][:4])                     # the lips' corner column is one piece
+    assert 0.0 < w[m0[jr + 1]] <= w[m0[jr]]                                                       # the lower lip's rear part follows the corner
+    S = pose.maxilla_swing(C, V, rec); assert S['applicable'] and S['MX1_pass'] and S['moved_verts'] > 50, {k: v for k, v in S.items() if k != 'P'}
+    H = pose.maxilla_swing(C, V, rec, weights=pose.maxilla_weights(C, V, rec, hold=0.0, soft=0)); assert not H['MX1_pass'], {k: v for k, v in H.items() if k != 'P'}
+    R_ = pose_checks(C, V, rec, sweep=False); assert R_['MX1_applicable'] and R_['MX1_pass'] and R_['MX1_turn_deg'] == pose.MX_TURN
+    C0, V0, rec0, form0, B0 = _plain(tmp_path); assert pose.maxilla_swing(C0, V0, rec0) == dict(applicable=False, MX1_pass=True)      # no knob in the record: nothing to turn

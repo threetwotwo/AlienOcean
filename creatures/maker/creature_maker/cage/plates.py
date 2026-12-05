@@ -172,6 +172,10 @@ def edge(B, V):
         dn = (d * n).sum(1, keepdims=True); dt = d - dn * n; L = np.linalg.norm(dt, axis=1, keepdims=True)
         k = np.arange(len(pairs)) + (1 if p.get('lens') else 0); w = sstep(np.minimum(k, k[0] + k[-1] - k) / EDGE_END)      # (a lens: counted from its end vertices on the margin)
         V[vb] = V[vm] + dn * n + dt * (1 - w[:, None] * (1 - np.minimum(1.0, EDGE_W / np.maximum(L, 1e-12))))
+        # a margin that is no opening has its gap row behind it: the plate is flat to the margin itself and the wall falls from
+        # there into the gap. (With the margin row at the bevel's foot the edge was two shallow slopes into a V: no wall, "a
+        # knife-cut slit with no plate relief either side", ceiling rubric grey read of round 1.) Eased in like the wall's width
+        if p.get('gap'): V[vm] = V[vm] + w[:, None] * np.maximum(dn, 0.0) * n
     return V
 
 
