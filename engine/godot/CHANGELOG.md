@@ -1,5 +1,34 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.12.0-dev (5 Dec 2026, reef life 0.1.0 pilot): grown reef life on the Wall, streamed with its cell
+- Port, not new rules: World Sketch's SurfGrow (settlement, stands, growth, crowding, death, cover caps; seat on the skin; L25
+  standoff 1.24) now grows on the ground the game DRAWS (tools/reef/reef_skin.gd writes the live 2 m triangles), so no colony
+  stands clear of it. The World Sketch wall sets were grown on rock meshes the game does not load (6 % of the Wall set within
+  1 m of the game's ground), so they are regrown, not copied. Substrate record keeps sand bare (loose cover > 0.12 m).
+- Meshes from the colony maker as it is (v28, Gary's 12 Nov regrown set), kind x tilt band (0/45/90) x 2 variants x its three
+  detail levels (2.5k / 300 / 80-500 tris), grown on a tilted seat (tools/reef/bake_kinds.js).
+- world_dress/reef_cell.gd: MultiMeshes per tier and mesh; a worker picks the instances each tier can show at the eye (size x
+  distance: 6 r / 25 r / 70 r, at most 80 m) so the GPU is given only those; the shader draws each one exactly in its window
+  and rides the ground's CDLOD morph (dy to the coarse ground per instance; TerrainCells.add_morph_material). Collision as data:
+  hard colonies' own hulls, soft ones (fans, whips, black coral) as swim-through spheres, one 8 m chunk a frame.
+- stream_loader 0.2.1: a cell's file part is instanced on a worker; .scn cells. GameRoot cells_dir = assets/world/reef/cells.
+- Pilot cell 2,-2 (crest, face and foot of the Wall): 8,084 colonies, 15 kinds. tests/test_reef_cell.gd R1 seated (0 floating
+  > 2 cm), R2 nothing drawn crosses, R6 worst view 84k drawn / 343k given / 58 calls, R7 0.4 ms to add, 1.7 MB, R8 collision
+  (worst chunk 0.55 ms). Planted faults seat_up, no_standoff, no_pick all caught.
+
+## 0.12.0-dev (4 Dec 2026, M12 streaming 0.2.0): the 4 x 4 km island world, streamed with no loading
+- AO_WORLD=island: the eroded atoll (World Sketch erosion grids, island 600 m at 1 m + flank 3.2 km at 8 m, falling to the
+  abyss past the flank) is one height record, core/world/world_height.gd; IslandTerrain now reads the same record.
+- TerrainCells: three CDLOD tiers (live 64 m at 2 m with height-map collision, far 256 m at 8 m, horizon 1 km at 32 m over the
+  whole world), each vertex carrying the coarser tier's height/normal/colour; the seabed shader morphs over a band so tiers
+  meet on identical geometry (no skirts, no cracks). Holes by in-place index writes. Builds on WorkerThreadPool; the main
+  thread adds cells within 0.8 ms. CellStreamer replans only after 2 m of travel (was every frame: 22-30 ms spikes).
+- ROOT (core): a cell could sit in both the live and far sets (801 pops in the old route test). ROOT (seams): live reach +
+  cell diagonal must stay inside the far morph band; far nodes are 256 m and setup refuses numbers that break it.
+- Water reads the world record through a 16 m depth map (water_depth_map global, sea_bathy).
+- Checks (tests/run_streaming.sh): S1 extent, S2 main-thread cost, S3 pop vs fog, S4 seams, S6 precision (no floating origin
+  needed), S7 budget, island world in GameRoot, planted faults; S5 10-minute memory soak.
+
 ## 0.6.0-dev (28 Nov 2026, M04 limb reflexes 0.1): hands and feet that feel the world, under the one brain
 - Gary 28 Nov: "add additional brains to hands and feet so everything moves more coherently and is context aware of the
   environment". Not more brains: reflexes under the one brain. core/m04_body/limb_reflex.gd: each hand and foot senses
