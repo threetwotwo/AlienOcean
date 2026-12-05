@@ -1057,17 +1057,39 @@ def test_silvery_mirror_lightness_from_flash_photo(tmp_path):
 
 
 def test_fins_have_ray_tubes_and_a_see_through_membrane(tmp_path):
-    """every fin's rays are their own geometry (one tube per record ray, cage.json fins.<k>.R), and the membrane between them lets
-    light through (fin atlas alpha under 1 between rays, 1 on them): opaque cards with painted ridges scored fins 43 (rescore 4 Dec)."""
+    """with no triangle budget every fin's rays are their own geometry (tubes, cage-side fins.<k>.R), and the membrane between them
+    lets light through (fin atlas alpha under 1 between rays, 1 on them): opaque cards with painted ridges scored fins 43 (rescore 4 Dec)."""
     from PIL import Image
     from creature_maker import fins as fm
-    out = str(tmp_path / 'beryx'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
-    C = json.load(open(os.path.join(out, 'cage.json')))
-    for k, f in C['fins'].items():
-        assert f['R'] and len(f['R']['F']) > 0 and len(f['R']['V']) == len(f['R']['T']) == len(f['R']['UV']), k
-    A = np.asarray(Image.open(os.path.join(out, 'fin_base.png'))).astype(float)[..., 3] / 255.0
+    from creature_maker.record import adapt; from creature_maker.form import Form
+    rec = adapt(REC); fins = fm.build_fins(Form(rec), rec, str(tmp_path))
+    for k, f in fins.items():
+        r = f['rays_mesh']; assert len(r['F']) > 0 and len(r['V']) == len(r['T']) == len(r['UV']), k
+    A = np.asarray(Image.open(os.path.join(str(tmp_path), 'fin_base.png'))).astype(float)[..., 3] / 255.0
     on = A > 0.02
     assert (A[on] < 0.9).mean() > 0.3 and (A[on] > 0.97).mean() > 0.05
+
+
+def test_ray_tubes_fit_inside_the_lod0_budget(tmp_path):
+    """the build gives the ray tubes only what LOD0's triangle budget (checks.LOD0_TRIS, P1) leaves after the body, eyes and fin
+    cards: a tube on every card row took the trevally to 18,740 (P1 and EX7 failed, export thread 4 Dec). Fins get tubes whole
+    (a pair together), and each tube stays within RAY_TOL of its heights of the card."""
+    from creature_maker import fins as fm
+    from creature_maker.checks import LOD0_TRIS, EYE_TRIS_MAX
+    out = str(tmp_path / 'beryx'); B = build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    C = json.load(open(os.path.join(out, 'cage.json')))
+    body = sum(2 if len(f) == 4 else 1 for f in C['faces']); cards = sum(2 * len(f['F']) for f in C['fins'].values())
+    rays = sum(2 * len(f['R']['F']) for f in C['fins'].values())
+    assert body + len(B.eye['rims']) * EYE_TRIS_MAX + cards + rays <= LOD0_TRIS - fm.RAY_SLACK
+    has = {k: len(f['R']['F']) > 0 for k, f in C['fins'].items()}
+    for k in has:
+        if k.endswith('_L'): assert has[k] == has[k[:-2] + '_R'], k
+    from creature_maker.record import adapt; from creature_maker.form import Form
+    os.makedirs(tmp_path / 'f'); rec = adapt(REC); fins = fm.build_fins(Form(rec), rec, str(tmp_path / 'f'))
+    S = fm.ray_strands(fins['caudal'], fins['caudal']['rays']); fm.fit_strands(S, None)
+    assert all(fm._stray(st, i, j)[0] <= fm.RAY_TOL for st in S for i, j in zip(st['keep'], st['keep'][1:]))
+    small = fm.fit_rays(fins, 200)
+    assert small['tris'] <= 200 and sum(2 * len(f['rays_mesh']['F']) for f in fins.values()) == small['tris']
 
 
 def test_near_touching_median_fins_join_with_a_notch():
