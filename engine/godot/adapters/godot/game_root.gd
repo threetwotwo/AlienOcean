@@ -238,6 +238,7 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step
+	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
 		streamer.step(_viewers())

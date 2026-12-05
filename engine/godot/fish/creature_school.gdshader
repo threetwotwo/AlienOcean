@@ -41,6 +41,11 @@ uniform vec3 backlight_rgb : source_color = vec3(0.0);
 // FishSchool draws these with this same shader plus an empty light() (ambient only), so the sun can't light the throat through
 // the head; their colour and occlusion map carry the light that comes in by the mouth.
 uniform float specular_amt = 0.5;
+// Fin web alpha (export thread, Fins #271): `fins` is glTF BLEND (membrane ~0.66, rays opaque, outline cut at 0), the far
+// `fins_far` MASK at 0.5. A MultiMesh can't sort fish by depth, so blend is drawn as alpha hash (stable object-space
+// dither, opaque pipeline, TAA smooths it) and mask as a hard cut. 0 = opaque (body, older exports).
+uniform int alpha_mode = 0;          // 0 opaque, 1 mask, 2 blend (hashed)
+uniform float alpha_cut = 0.5;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
@@ -112,6 +117,8 @@ void vertex() {
 void fragment() {
 	vec4 col = albedo;
 	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV);
+	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
+	ALPHA_HASH_SCALE = 1.0;
 	BACKLIGHT = backlight_rgb;
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	float m = metallic; float r = roughness;

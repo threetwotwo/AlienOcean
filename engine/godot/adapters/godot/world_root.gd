@@ -700,6 +700,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	var tr := WaterOptics.refract_sun(sun_up_air)
 	var rs := RenderingServer
 	rs.global_shader_parameter_set("water_y", water_y)
+	SeaSurface.level = water_y   # the sea draws only the side the eye can see when clear of the waves (SeaSurface 0.3.0)
 	rs.global_shader_parameter_set("water_floor_y", floor_y)
 	rs.global_shader_parameter_set("water_a", a)
 	rs.global_shader_parameter_set("water_b", b)

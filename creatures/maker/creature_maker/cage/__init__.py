@@ -5,22 +5,25 @@ Order (each step names what it reads and writes on the builder):
   eye.blocks eye holes in the template                            -> B.blk
   mouth.plan lip loop, shared head ring iK (clamps the eye blocks) -> B.mouth
   gill.plan  slit ring and its bend onto the cover edge; ventral leg and its column bend onto the gill V -> B.gill
+  plates.plan the ring bent onto the preopercle's upright limb     -> B.plates, B.sharp, B.sink
   grid       template vertices and body quads                     -> mesh
+  plates     bevel rows beside the plate margins the cage follows  -> B.plates.rows
   eye        eye patches + orbit tucks                            -> B.eye
   mouth      loops round the lips, cavity, pharynx dome, gill holes (gill.holes) -> B.mouth
   gill       slits + passages to the cavity holes                 -> B.gill.slits
   cap        tail-root pole                                       -> B.tail
+  small      nostril pits in the skin cells under the record's nostrils -> B.nostrils
   finish     winding, snap onto the full form                     -> V, VN
 """
 import os
 import numpy as np
 from ..mesh import CageMesh
-from . import template, eye, mouth, gill, finish
+from . import template, eye, mouth, gill, plates, small, finish
 
 
 class CageBuilder:
-    def __init__(self, form, chart, rec, debug_dir=None):
-        self.form, self.chart, self.rec = form, chart, rec
+    def __init__(self, form, chart, rec, debug_dir=None, lip_gap=None):
+        self.form, self.chart, self.rec = form, chart, rec; self.lip_gap = mouth.GAP if lip_gap is None else lip_gap
         self.T = template.Template(form); self.mesh = CageMesh(); self.debug_dir = debug_dir
 
     def debug(self, name, **arrays):
@@ -30,13 +33,16 @@ class CageBuilder:
         self.blk = eye.blocks(self)
         mouth.plan(self)
         gill.plan(self)
+        plates.plan(self)
         template.build_grid(self)
+        plates.build(self)
         eye.build_patches(self)
         mouth.build_loops(self)
         mouth.build_cavity(self)
         gill.build_slits(self)
         self.commissures = commissures(self)
         template.build_tail_cap(self)
+        small.build_nostrils(self)
         V = np.array(self.mesh.verts, float)
         finish.orient(self, V)
         self.V, self.VN = finish.snap_to_form(self, V)
@@ -67,4 +73,18 @@ def commissures(B):
 
 
 def build_cage(form, chart, rec, debug_dir=None):
-    return CageBuilder(form, chart, rec, debug_dir).build()
+    """the cage. Lips that carry rows (mouth.lip_rows) lie as near as they can when closed: the cage is built again with the lips
+    at mouth.GAP_THIN, and that one is kept when it still lays the lip rows and no more faces of the mouth's loops and lining
+    cross each other at rest than at mouth.GAP. A mouth with plain loops keeps mouth.GAP."""
+    B = CageBuilder(form, chart, rec, debug_dir).build()
+    if B.mouth.lip_rows:
+        B2 = CageBuilder(form, chart, rec, debug_dir, lip_gap=mouth.GAP_THIN).build()
+        if B2.mouth.lip_rows and mouth_crossings(B2) <= mouth_crossings(B): B = B2
+    return B
+
+
+def mouth_crossings(B):
+    """crossing triangle pairs among the faces of the mouth's loops and its lining, at rest."""
+    from ..pose import triangles, self_intersections
+    F = [list(map(int, f)) for f, t in zip(B.mesh.faces, B.mesh.ftag) if t in ('mouth', 'cavity')]
+    return int(self_intersections(B.V, triangles(F))[0]) if F else 0
