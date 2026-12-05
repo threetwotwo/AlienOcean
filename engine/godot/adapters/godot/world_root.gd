@@ -314,13 +314,23 @@ func set_agx(on: bool) -> void:
 		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
 
 var _grade_bt: Bathymetry
+var _world_h = null   # the streamed world's height record (core/world/world_height.gd: y_at, surface_y), once it is loaded
+func use_world_height(w) -> void:
+	_world_h = w
+func floor_depth_at(gx: float, gz: float) -> float:
+	## the seabed's depth under the still surface at Godot (gx, gz), m: the streamed world's own record where it is loaded, else the
+	## lagoon's analytic bathymetry. (water thread, 5 Dec, the reef Wall shots: the eye's floor for the god rays and the deep grade
+	## came from the analytic lagoon, so over the island's fore-reef the shafts and the grade behaved as in a 3 m lagoon)
+	if _world_h != null: return maxf(float(_world_h.surface_y) - float(_world_h.y_at(gx, gz, 8.0)), 0.0)
+	if _grade_bt == null: _grade_bt = bathymetry()
+	return _grade_bt.depth(gx, gz)
 func _grade_floor(water_y: float, cam_y: float) -> float:
 	## the deep/night-only grade's least weight (Gary 28 Nov 17:14Z "keep open waters deep blue"): whole wherever there is no
 	## sand near below the eye (open water, the reef's drop-off: floor deeper than GRADE_SAND_M.y), none over the lagoon's sand;
 	## and with the eye's own depth. The distance fade (look/agx_post.glsl) still brings it in toward far water from the lagoon.
 	if _grade_bt == null: _grade_bt = bathymetry()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var fd := _grade_bt.depth(cam.global_position.x, cam.global_position.z) if cam else 0.0
+	var fd := floor_depth_at(cam.global_position.x, cam.global_position.z) if cam else 0.0
 	return maxf(smoothstep(GRADE_SAND_M.x, GRADE_SAND_M.y, fd), smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y))
 
 func night_graded() -> bool:
@@ -553,7 +563,7 @@ func apply(cam_y: float) -> Dictionary:
 	if _grade_bt == null: _grade_bt = bathymetry()
 	var gcam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if gcam:
-		var efd := _grade_bt.depth(gcam.global_position.x, gcam.global_position.z)
+		var efd := floor_depth_at(gcam.global_position.x, gcam.global_position.z)
 		RenderingServer.global_shader_parameter_set("water_eye_floor", efd)
 		if god_fx: god_fx.vis_m = lerpf(15.0, 45.0, smoothstep(8.0, 20.0, efd))   # as god_vis_m() in look/god_rays.gdshaderinc
 	var op := WaterOptics.optics(cdom, scat_k, water_type)
