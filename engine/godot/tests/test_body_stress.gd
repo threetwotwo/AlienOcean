@@ -111,6 +111,17 @@
 ##                   and closed legs in a turn; hover to cruise time and hand speed; the hover as a tread (the hands'
 ##                   scull, bent elbows, knees in turn, upright). People's bands (lever 4's gates) are INFO lines.
 ##                   Planted fault --fault swimcalib (rig.sc_gain 0: arms not held back).
+##  J74-J76 support (every case, walking on land: shore pose, not airborne, not the run gait (placer run_w <= 0.5), not while
+##                   a jump's landing is taken up, SUP_GRACE after any of those; body_rig / foot_placer SUPPORT)
+##             J74 support  walking has no flight: a tick with no foot in contact (both placer feet swinging, or both
+##                          soles' lowest point more than SUP_OFF above the ground) may only be the one tick of a
+##                          hand-over; two running fail. The longest spell and the total are reported.
+##             J75 landing  a swing ends by arriving: at touch-down (the placer's own sub-step) the planned sole is
+##                          within LATE_GAP of its landing ground and the ankle within LATE_XZ of its spot, and no
+##                          swing is put down by a wait cap (placer land_late)
+##             J76 hover    a swinging foot is not held near its landing: once past the furthest point of its swing,
+##                          the ankle within HOVER_NEAR of where it lands makes HOVER_STILL of headway towards it in
+##                          every HOVER_S until it touches down (waiting there, it does not)
 ##  J40-J44 head     (every case with the skeleton; head upgrade block at the end of this file) eyes, gaze lead,
 ##                   blinks and lids, jaw, neck segments. Planted fault --fault eyelimit: the eyes lose their limits.
 ##  Rest and ride (cases B48-B55, lettered, opts "act"; core/m02_motor/body_act.gd, core/m04_body/pose_rest.gd, pose_ride.gd):
@@ -153,6 +164,14 @@ const STAND_GAP := 0.03
 const SLIDE_MAX := 0.03       # a planted foot: heel or ball may drift at most 3 cm over the whole stance (the other rolls)
 const HOVER_GAP := 0.03       # a planted foot: lowest sole point at most 3 cm above the ground...
 const HOVER_RUN := 6          # ...for more than this many ticks
+const SUP_OFF := 0.01         # J74: a sole this far above the ground is not in contact
+const SOLE_REST := 0.006      # the sole points here are 46 mm under the ankle, the rig's ankle stands 52 mm over the ground
+const HOVER_STILL := 0.005    # J76: m: headway towards its landing that counts (a foot waiting over its landing shakes +-3 mm)
+const SUP_GRACE := 0.30       # J74-J76: s after a flight, the run gait or a landing before walking is judged
+const LATE_GAP := 0.02        # J75: m the planned sole may be above its landing ground when the swing is ended
+const LATE_XZ := 0.03         # J75: m the ankle may be from its landing spot then
+const HOVER_NEAR := 0.04      # J76: m
+const HOVER_S := 0.10         # J76: s
 const TORSO_R := 0.085
 const TORSO_SINK := 0.03
 const JIT_AMP := 0.001          # m
@@ -346,7 +365,7 @@ func _turn(tt: float, t0: float) -> float:
 	return PI * clampf((tt - t0) * LOOK_MAX / PI, 0.0, 1.0)
 
 func _case(name: String, kind: String, p: Dictionary, dur: float, input: Callable, opts := {}) -> void:
-	if only != "" and not name.begins_with(only):
+	if only != "" and not Array(only.split("|")).any(func(o): return name.begins_with(o)):     # --only "B12|B37": several prefixes
 		return
 	if OS.has_environment("BS_ZOFF") and p.has("start"):
 		# phase sweep: the start shifted along z, so the gait meets each edge at another phase (one phase per rate
@@ -889,6 +908,7 @@ func _check(p: Dictionary, dt: float) -> void:
 			rec.pen[key2] = 0
 	# J7 feet
 	var walking := mode.begins_with("shore")
+	var sup_gap := {}
 	for side in ["L", "R"]:
 		var fin: Transform3D = p["leg" + side].finMat
 		var soles := _sole_points_full(fin)
@@ -949,6 +969,8 @@ func _check(p: Dictionary, dt: float) -> void:
 		else:
 			rec.stance.erase(side)
 		prev["ankle" + side] = ankle
+		sup_gap[side] = lowest_gap
+	_check_support(p, dt, walking, sup_gap)
 	# J8 self contact
 	var L: Dictionary = p.legL.ik
 	var R: Dictionary = p.legR.ik
@@ -973,6 +995,68 @@ func _check(p: Dictionary, dt: float) -> void:
 			var sink: float = TORSO_R + 0.025 - pt.distance_to(cp)
 			_w("torso_sink", sink)
 			if sink > TORSO_SINK: _fail("J8", "arm%s %.0f mm into the torso" % [side, sink * 1000.0])
+
+## J74-J76 support (see the header)
+func _check_support(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> void:
+	var pl = rig.world_foot_placer
+	var sw = body.motor.swimmer
+	if not rec.has("sup"): rec.sup = {"calm": 0.0, "spell": 0.0, "n": 0, "plan": 0.0, "drawn": 0.0, "longest": 0.0, "total": 0.0, "spells": 0,
+		"near": {"L": 0.0, "R": 0.0}, "step": {"L": false, "R": false}, "late": int(pl.land_late), "td": {"L": int(pl.feet.L.td_n), "R": int(pl.feet.R.td_n)}, "hover": 0.0, "late_n": 0, "late_mm": 0.0}
+	var st: Dictionary = rec.sup
+	var walk_now: bool = walking and not sw.shore_is_airborne and float(pl.run_w) <= 0.5 and float(pl.jump.landRecovery) <= 0.3 and not cur.opts.has("act") and rec.get("teleported", false) == (cur.opts.has("teleport") and t >= cur.opts.get("teleport", INF))
+	st.calm = st.calm + dt if walk_now else 0.0
+	var judged: bool = st.calm > SUP_GRACE
+	var both_step: bool = pl.feet.L.stepping and pl.feet.R.stepping
+	var both_off: bool = float(gaps.get("L", INF)) > SUP_OFF + SOLE_REST and float(gaps.get("R", INF)) > SUP_OFF + SOLE_REST
+	if judged and (both_step or both_off):
+		st.n += 1; st.spell += dt; st.total += dt
+		if both_step: st.plan += dt
+		if both_off: st.drawn += dt
+		if st.n == 2: st.spells += 1
+		if st.n >= 2:
+			st.longest = maxf(st.longest, st.spell)
+			_fail("J74", "walking with no foot in contact (%s)" % ("both feet swinging" if both_step else "both soles off the ground"))
+			if OS.has_environment("BS_SUP"): print("    sup t=%.3f plan=%s drawn=%s gaps %.3f %.3f tL=%.2f tR=%.2f forced=%s ttl=%s" % [t, both_step, both_off, gaps.get("L", 9.0), gaps.get("R", 9.0), pl.feet.L.t, pl.feet.R.t, pl.forced, pl.ttl])
+	else:
+		st.n = 0; st.spell = 0.0
+	for side in ["L", "R"]:
+		var f = pl.feet[side]
+		# J75: touch-downs since the last drawn frame (the placer's own record, made in its sub-step)
+		if int(f.td_n) != int(st.td[side]):
+			st.td[side] = int(f.td_n)
+			if judged and (float(f.td_gap) > LATE_GAP or float(f.td_short) > LATE_XZ):
+				st.late_n += 1; st.late_mm = maxf(st.late_mm, maxf(float(f.td_gap), 0.0) * 1000.0)
+				_fail("J75", "foot%s put down %.0f mm above its landing, %.0f mm from its spot" % [side, float(f.td_gap) * 1000.0, float(f.td_short) * 1000.0])
+				if OS.has_environment("BS_SUP"): print("    late t=%.3f %s gap %.3f short %.3f wait %.2f" % [t, side, f.td_gap, f.td_short, f.td_wait])
+		# J76: held near its landing without touching down
+		var ank: Vector3 = p["leg" + side].ik.eff
+		# (its distance to where the ankle lands: the swing's own way there only shrinks it once it is past its
+		# furthest; the clock runs while it is near and makes no more headway)
+		var d_land: float = ank.distance_to(Vector3(f.to.x, float(f.g1) + 0.052, f.to.z))
+		if not (judged and f.stepping):
+			st.erase("hv" + side); st.near[side] = 0.0
+		else:
+			var hv: Vector2 = st.get("hv" + side, Vector2(-1.0, INF))     # (furthest so far, nearest since)
+			if d_land > hv.x:
+				hv = Vector2(d_land, d_land); st.near[side] = 0.0
+			elif d_land < hv.y - HOVER_STILL:
+				hv.y = d_land; st.near[side] = 0.0
+			elif d_land < HOVER_NEAR: st.near[side] = float(st.near[side]) + dt
+			st["hv" + side] = hv
+		st.hover = maxf(st.hover, float(st.near[side]))
+		if float(st.near[side]) > HOVER_S + 1e-6:
+			_fail("J76", "swinging foot%s held within %.0f mm of its landing %.2f s" % [side, HOVER_NEAR * 1000.0, st.near[side]])
+			if OS.has_environment("BS_SUP"): print("    hover t=%.3f %s near %.2f gap %.3f ft=%.2f wait=%.2f short=%.3f landed=%s" % [t, side, st.near[side], gaps.get(side, 9.0), f.t, f.wait, f.short, f.landed])
+	if int(pl.land_late) != int(st.late):
+		if judged:
+			st.late_n += int(pl.land_late) - int(st.late)
+			_fail("J75", "a swing put down by the wait cap, not arrived")
+		st.late = int(pl.land_late)
+
+func _support_end() -> String:
+	if not rec.has("sup"): return ""
+	var st: Dictionary = rec.sup
+	return ", support: no contact %.2f s in %d spells (longest %.2f; plan %.2f drawn %.2f), late landings %d (%.0f mm), hover %.2f s" % [st.total, st.spells, st.longest, st.plan, st.drawn, st.late_n, st.late_mm, st.hover]
 
 ## J11: one signal's reversal counter (see the header). st holds per-signal state across ticks.
 func _jitter(st: Dictionary, key: String, x: Vector3, amp: float) -> void:
@@ -1801,6 +1885,7 @@ func _end_case() -> void:
 	brain_txt += _head_end()     # (head upgrade)
 	if cur.opts.has("act"): brain_txt += _act_end()
 	brain_txt += _rf_end()     # (reflex)
+	brain_txt += _support_end()
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [

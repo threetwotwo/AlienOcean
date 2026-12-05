@@ -556,13 +556,22 @@ static func _turn_bend(sh: Vector3, hand: Vector3, m_rfx: Vector3, m_anim: Vecto
 ## the hand between the animation's place and the reflex's, about the shoulder: the direction turns and the reach
 ## eases (a straight line from a wall beside her to a stroke ahead of her ran past the shoulder; folded to its limit
 ## there the elbow swung 24 cm in one 20 Hz frame)
-static func _blend_hand(sh: Vector3, a: Vector3, b: Vector3, w: float) -> Vector3:
+static func _blend_hand(sh: Vector3, a: Vector3, b: Vector3, w: float, via := Vector3.ZERO) -> Vector3:
 	var da := a - sh; var db := b - sh
 	var la := da.length(); var lb := db.length()
 	if la < 1e-4 or lb < 1e-4: return a.lerp(b, w)
 	var ua := da / la; var ub := db / lb
-	if ua.dot(ub) < -0.98: return a.lerp(b, w)     # (opposite: no one way round)
-	var u := ua.slerp(ub, w)
+	# ROOT (stress B93 at 120 Hz, hand 24.8 m/s): the direction turns through its midpoint m, two slerps ua -> m -> ub.
+	# Where ua and ub are far apart m is the great circle's own midpoint, so this is the plain slerp; as they come opposite
+	# (no one way round) m leans on `via`, the side the arm swings round (the kind's elbow nudge), continuously. It was a
+	# switch to a straight line through the shoulder at dot -0.98, which pulled the hand 0.2 m in one tick.
+	var mid := ua + ub
+	var ml := mid.length()
+	var vp := via - ua * via.dot(ua)
+	if vp.length() > 1e-4: mid += vp.normalized() * 0.5 * maxf(0.0, 1.0 - ml / 0.5)
+	if mid.length() < 1e-4: return a.lerp(b, w)     # opposite with no side to swing round (a pose kind: no nudge)
+	var m := mid.normalized()
+	var u := ua.slerp(m, w * 2.0) if w < 0.5 else m.slerp(ub, w * 2.0 - 1.0)
 	return sh + u * lerpf(la, lb, w)
 
 func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
@@ -575,7 +584,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 		var hpos: Vector3 = arm.eff
 		var hb := hm.basis.orthonormalized()
 		if live:
-			hpos = _blend_hand(sh, hpos, _target_world(h, sh), h.w)
+			hpos = _blend_hand(sh, hpos, _target_world(h, sh), h.w, h.pole_nudge)
 			hb = Basis(Quaternion(hb).slerp(Quaternion(h.basis.orthonormalized()), _ss(0.0, 0.6, h.w)))     # flat before it arrives
 		# (the pose is fended only under a reflex; a free hand is fended where it is drawn (pin_skeleton): the base swim
 		# stroke can dip the pose hand 20 cm into the seabed in a tick, which the skeleton pass smooths, and fending
@@ -616,7 +625,7 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 		var hb0 := hx.basis.orthonormalized()
 		var hb := hb0
 		if live:
-			H = _blend_hand(S, H, _target_world(h, S), h.w)
+			H = _blend_hand(S, H, _target_world(h, S), h.w, h.pole_nudge)
 			hb = Basis(Quaternion(hb0).slerp(Quaternion(h.basis.orthonormalized()), _ss(0.0, 0.6, h.w)))
 		h.fend_s = _fend(Transform3D(hb, H), h.fend_s, h)
 		if not live: h.mid_s = null
