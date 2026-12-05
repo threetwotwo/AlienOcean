@@ -189,6 +189,11 @@ func _place_shots(wh: WorldHeight) -> void:
 			var cam := Vector3(q.x, minf(wh.y_at(q.x, q.y) + 6.0, sy - 1.5), q.y)
 			var look := Vector3(c.x, minf(cy + 2.0, sy - 2.0), c.y)
 			shots.append(["p%d_%s_%s" % [k, pl[0], "in" if j == 0 else "along"], cam, cam, look, false, true])
+		# three-quarter from above (turnaround rule): from the deeper side, high over the place, looking down into it, so its
+		# relief (grooves, the Wall's break, the Gate's two masses) reads against the floor instead of only on the skyline
+		var qa := c + best * (r * 0.9 + 8.0)
+		var ca := Vector3(qa.x, minf(cy + r * 0.7 + 6.0, sy - 1.5), qa.y)
+		shots.append(["p%d_%s_above" % [k, pl[0]], ca, ca, Vector3(c.x, cy, c.y), false, true])
 		k += 1
 
 func _next() -> void:
