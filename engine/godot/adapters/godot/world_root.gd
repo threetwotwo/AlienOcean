@@ -107,6 +107,7 @@ static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_envi
 ## share of colour taken out under a full deck (x overcast^2): a storm's lagoon goes grey-green instead of holiday cyan
 static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.45
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
+const VIEW_FAR_M := 6000.0      # the camera's far plane, m: past it the sky draws the far sea (look/sky.gdshader)
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
 const GRADE_SAND_M := Vector2(8.0, 20.0)   # deep-only grade: the floor's depth below where it starts and where it is whole
@@ -269,7 +270,11 @@ func _init() -> void:
 	if OS.get_environment("AO_BLOOM_THR") != "": bloom_thr = float(OS.get_environment("AO_BLOOM_THR"))
 	if OS.get_environment("AO_VIG") != "": vignette = float(OS.get_environment("AO_VIG"))
 	cam_attr = CameraAttributesPhysical.new(); cam_attr.auto_exposure_enabled = false
-	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = 400.0
+	# 4 Dec (water thread, the streamed 4 x 4 km island from above and from the skyline): the far plane reaches across the whole
+	# world. At 400 m (the 27 Nov lagoon slice) everything past it was the sky's stand-in sea: from 400 m up no waves and no
+	# glint, from 600 m out on the water the atoll gone, and the streamer's far ground clipped. Reversed-z depth keeps the
+	# precision; at the eye's height on the water the band past 400 m is a few pixels under the horizon, so play pays ~nothing
+	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = VIEW_FAR_M
 	no_dof(cam_attr)
 
 func set_bloom_style(style: String) -> void:
@@ -433,6 +438,10 @@ func set_fov(fov_deg: float) -> void:
 	## half), so the focal length for a vertical fov is 12 / tan(fov / 2). (Was 18: every shot was ~1.5x zoomed in.)
 	cam_attr.frustum_focal_length = 12.0 / tan(deg_to_rad(fov_deg) * 0.5)
 	no_dof(cam_attr)
+
+func ground_changed(rect: Rect2) -> void:
+	## the streamer drew or freed ground (StreamLoader.ground_changed): the water's floor map captures again if it holds that square
+	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.touch(rect)
 
 func make_surface(_size_m := 160.0) -> Node3D:
 	## the drawn sea (adapters/godot/sea_surface.gd, water surface thread): the Unreal lagoon's FFT sea on camera-centred
