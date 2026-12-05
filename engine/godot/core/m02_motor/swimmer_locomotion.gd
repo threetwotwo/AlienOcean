@@ -34,8 +34,11 @@ var config := {
 	"kick_drive": true,
 	"glide_c": 9.0,            # m: the glide factor while she kicks (dv/dt = -v^2 / C): a diver's is ~4 m. It sets how far her speed falls between down-kicks (the surge)
 	"kick_hz": Vector2(0.62, 0.80), "kick_hz_idle": 0.45,     # Hz: the cruise's beat (slow paddle .. full stick); what the beat runs down to when she stops kicking
-	"boost_hz": 1.12, "boost_amp": 1.0,     # a boost: a faster beat, the wave no bigger
-	"kick_over": Vector2(1.0, 1.0),   # the speed the wave carries her to over the mean she is asked for (cruise, boost)
+	"boost_hz": 1.12, "boost_amp": 0.96,     # a boost: a faster beat, the wave no bigger (swim r5: a touch smaller, the ankle's peak speed within 1.5 x the cruise's on the warped wave)
+	"kick_over": Vector2(1.03, 1.0),   # the speed the wave carries her to over the mean she is asked for (cruise, boost)
+	# (swim r5) letting go: she drifts on the water's drag alone (dv/dt = -v^2 / drift_c), and only once she is slow
+	# does she scull herself to a stop (brake_drag comes in from drift_hold.y down to drift_hold.x m/s)
+	"drift_c": 9.0, "drift_hold": Vector2(0.6, 2.0),
 }
 
 var pos := Vector3(0, -6.5, 16.5)
@@ -114,14 +117,41 @@ const BREACH_ARM_DEPTH := 0.9
 ##    a bump) the old servo still pulls, so the controls answer as they did (STAND-IN, see _update_swim).
 ##  - the view's bob rides the same wave (get_kick_bob).
 const KICK_FOOT_LAG := 0.57     # cycles: the feet's sweep trails the head's (the rig's wavelength is set from this: the ankle lies this far down the wave)
-const KICK_SHAPE_MEAN := 0.3375 # the mean over a cycle of c^2 (0.675 - 0.325 c), c = cos: the thrust's shape, so its mean is 1
+const KICK_UP_SLOW := 0.55      # (swim r5) the wave's time warp at the feet: they rise toward her back (the up-kick) over 67 % of the cycle and sweep down over 33 % (the rig warps the trunk less: body_rig SW_WARP)
+const KICK_SHAPE_MEAN := 0.4521 # the mean over a cycle of v^2 (0.675 - 0.325 v / (1 + KICK_UP_SLOW)), v the feet's warped sweep rate: the thrust's shape, so its mean is 1
+const KICK_PHRASE := 5.0        # (swim r5) cycles: the kick's phrase. Once a phrase one kick is lighter (KICK_LIGHT deep, more or less from phrase to phrase)
+const KICK_LIGHT := Vector2(0.36, 0.10)
+const KICK_PHRASE_MEAN2 := 0.8514   # the mean of the phrase's size squared (the thrust goes by it): the wave's mean thrust is 1 with the phrase on
+const LAUNCH_GATHER := 0.24     # (swim r5) s: leaving a hover the legs gather first (knees draw up) ...
+const LAUNCH_PUSH := 0.38       # ... s: then sweep back once, and that sweep is what starts her
+const LAUNCH_SHARE := 0.55      # the share of the asked speed the push-off's sweep gives her
 var kick_ph := 0.0              # cycles: the oscillator's phase at her head (never wrapped: only its sine is used)
 var kick_hz := 0.45             # Hz now
 var kick_amp := 0.0             # the wave's size now (1 = a full cruise kick)
 var kick_live := false          # she is kicking her way forward this tick
 var kick_bonus := 0.0           # m/s over the top speed the wave may carry her to (a boost press' burst; eases out)
+var _kick_amp_x := 0.0          # the size the demand asks for (eased); kick_amp is this by the phrase
 var _kick_amp_v := 0.0
 var _kick_hz_v := 0.0
+var launch_t := -1.0            # (swim r5) s into a push-off out of a hover (-1: none)
+var launch_tuck := 0.0          # 0..1: the legs' gather for that push-off (up over LAUNCH_GATHER, out over LAUNCH_PUSH); the rig draws it
+
+## (swim r5) the wave's shape in time: the angle 'th' (rad, 0 = on the body's line, rising toward her back) warped so
+## that the rise is slow and the sweep down quick (critique r4: "the up-kick is visibly slower than the down-kick";
+## the two halves were 18 frames each)
+static func kick_warp(th: float, e: float = KICK_UP_SLOW) -> float:
+	return th - e * sin(th)
+
+## (swim r5) the kick's phrase, the size's share at phase 'ph' (cycles). ROOT of the metronome (critique r4: "one sine
+## at one size for 30 seconds"; round 4's 5-6 % wander did not show): a swimmer does not kick every kick alike, she
+## phrases: a few full kicks, then a lighter one in which she eases and rides. Structured (one light kick in each
+## phrase of KICK_PHRASE, 26-46 % under at its lightest, the next phrase's a little different), a function of the phase alone, so it
+## is the same at every tick rate.
+static func kick_phrase(ph: float) -> float:
+	var u := ph / KICK_PHRASE
+	var k := floorf(u)
+	var x := clampf((u - k - 0.74) / 0.24, -1.0, 1.0)
+	return 1.0 - (KICK_LIGHT.x + KICK_LIGHT.y * sin(TAU * 0.31 * k + 1.0)) * (0.5 + 0.5 * cos(PI * x))
 
 ## a critically damped step of (x, v) toward g, half-life hl (exact for a goal that stands): returns [x, v]
 static func _crit(x: float, v: float, g: float, hl: float, dt: float) -> Vector2:
@@ -132,16 +162,22 @@ static func _crit(x: float, v: float, g: float, hl: float, dt: float) -> Vector2
 	return Vector2(e * (j0 + j1 * dt) + g, e * (v - j1 * y * dt))
 
 ## the wave a part of the body 'lag' cycles down it is on now, -1..1 times its size (+ toward her back), 'back_s'
-## seconds ago (the rig's sub-steps), a leg 'split' rad behind
-func kick_wave(lag: float = 0.0, back_s: float = 0.0, split: float = 0.0) -> float:
-	return kick_amp * sin(TAU * (kick_ph - kick_hz * back_s - lag) - split)
+## seconds ago (the rig's sub-steps), a leg 'split' rad behind, its rise slowed by 'warp' (kick_warp)
+func kick_wave(lag: float = 0.0, back_s: float = 0.0, split: float = 0.0, warp: float = KICK_UP_SLOW) -> float:
+	return kick_amp * sin(kick_warp(TAU * (kick_ph - kick_hz * back_s - lag) - split, warp))
 
 ## how hard the feet push now, mean 1 over a cycle at full size (the down-kick's sweep ~3, the up-kick's ~1, nothing
 ## as they turn), by the square of the wave's size and rate over what is asked ('amp_ref', 'hz_ref')
 func kick_thrust(amp_ref: float, hz_ref: float) -> float:
-	var c := cos(TAU * (kick_ph - KICK_FOOT_LAG))
+	var th := TAU * (kick_ph - KICK_FOOT_LAG)
+	var v := cos(kick_warp(th)) * (1.0 - KICK_UP_SLOW * cos(th))     # the feet's sweep rate on the warped wave (+ rising toward her back)
 	var q := clampf(kick_amp * kick_hz / maxf(1e-3, amp_ref * hz_ref), 0.0, 1.3)
-	return c * c * (0.675 - 0.325 * c) / KICK_SHAPE_MEAN * q * q
+	return v * v * (0.675 - 0.325 * clampf(v / (1.0 + KICK_UP_SLOW), -1.0, 1.0)) / (KICK_SHAPE_MEAN * KICK_PHRASE_MEAN2) * q * q
+
+## (swim r5) 0..1: how far she has taken up the kick she is asked for (0 when she is not kicking her way forward). The
+## rig tips her over into her travel by this, not by her speed alone: the body goes with the push-off, not after it.
+func kick_intent() -> float:
+	return clampf(_kick_amp_x, 0.0, 1.0) if kick_live else 0.0
 
 ## steps the oscillator; returns the thrust share for this tick (0 unless she kicks her way forward)
 func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: float) -> float:
@@ -156,13 +192,17 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 		amp_goal = amp_ref * (1.0 + 0.06 * sin(TAU * kick_ph * 0.2291 + 2.1))
 		hz_goal *= 1.0 + 0.05 * sin(TAU * kick_ph * 0.1459 + 0.9)
 		if press and boost: kick_bonus = float(c.burst_impulse) * 0.5
-	var a := _crit(kick_amp, _kick_amp_v, amp_goal, 0.22 if amp_goal > kick_amp else 0.40, sdt)
-	kick_amp = maxf(0.0, a.x); _kick_amp_v = a.y
+	var a := _crit(_kick_amp_x, _kick_amp_v, amp_goal, 0.22 if amp_goal > _kick_amp_x else 0.40, sdt)
+	_kick_amp_x = maxf(0.0, a.x); _kick_amp_v = a.y
+	kick_amp = _kick_amp_x * kick_phrase(kick_ph)
 	var h := _crit(kick_hz, _kick_hz_v, hz_goal, 0.25, sdt)
 	kick_hz = h.x; _kick_hz_v = h.y
 	kick_ph += kick_hz * sdt
 	kick_bonus *= exp(-LN2 * sdt / 0.6)
 	kick_live = want
+	if not want:     # (swim r5) a push-off let go of: the gather eases out
+		launch_t = -1.0
+		launch_tuck = maxf(0.0, launch_tuck - sdt / 0.30)
 	return kick_thrust(amp_ref, hz_goal) if want else 0.0
 # ---- kick oscillator (END)
 
@@ -535,10 +575,29 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# (kick oscillator) forward travel is the wave's: along her heading the feet's sweep pushes (by the wave's size
 			# and rate), the water drags by her speed squared; across it the servo steers as before
 			var kicking: bool = not c.thalassa_exact and c.kick_drive and in_fwd > 0.1 and opposing < 0.15 and surface_tread_blend < 0.5
+			var was_live := kick_live
 			var drive: float = _kick_step(sdt, kicking, spr, _in(inp, "boost_just_pressed", false), throttle) if not c.thalassa_exact else 0.0
 			if kicking:
 				var v_top: float = (base_max + dive_bonus + slip_bonus) * throttle
 				var v_par: float = vel.dot(dir)
+				# (swim r5) the push-off. ROOT of the plank tipping out of a hover (critique r4: "no gather, no first kick
+				# causing the move"): from rest the catch-up servo below pulled her to 63 % of her speed in 0.2 s whatever
+				# her legs did, and the body tipped over after it. Leaving a hover (kicking begins, under a third of the
+				# cruise) the legs gather first (LAUNCH_GATHER: no thrust), then sweep back once (LAUNCH_PUSH): that
+				# sweep's impulse (LAUNCH_SHARE of the asked speed) is what starts her, and the servo only takes over as
+				# the sweep ends. The oscillator, at rest, is set so the feet top their rise as the sweep ends: the wave's
+				# first down-kick follows on.
+				if launch_t < 0.0 and not was_live and v_par < 0.35 * float(c.cruise_speed):
+					launch_t = 0.0
+					if _kick_amp_x < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.40
+				var servo := 1.0
+				if launch_t >= 0.0:
+					launch_t += sdt
+					var lu := clampf((launch_t - LAUNCH_GATHER) / LAUNCH_PUSH, 0.0, 1.0)
+					launch_tuck = smoothstep01(0.0, LAUNCH_GATHER, launch_t) * (1.0 - smoothstep01(0.0, 1.0, lu))
+					if launch_t > LAUNCH_GATHER: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * sdt
+					servo = smoothstep01(0.5, 1.0, lu)
+					if lu >= 1.0: launch_t = -1.0; launch_tuck = 0.0
 				var perp2: Vector3 = vel - dir * v_par
 				perp2 -= perp2 * exp_k(rate, sdt)
 				var glide_c: float = c.glide_c
@@ -551,7 +610,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# and more) that servo still pulls. Owner: m02 motor. Removal: give the launch its own push-off (a
 				# gather and a first hard kick drawn by the rig) and retune the starts on the wave's thrust alone.
 				var catch_up: float = smoothstep01(0.10, 0.32, 1.0 - v_par / maxf(0.1, v_top))
-				if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up, sdt)
+				if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up * servo, sdt)
 				if v_par > 0.0: v_par /= 1.0 + v_par * sdt / glide_c     # water's drag, speed squared (exact for this step)
 				vel = dir * v_par + perp2
 			else:
@@ -568,7 +627,18 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			var eff_drag: float = lerpf(c.brake_drag, c.coast_drag, glide_blend * 0.85)
 			glide_ratio = lerpf(glide_ratio, glide_blend, exp_k(6.5, sdt))
 			if not c.thalassa_exact: _kick_step(sdt, false, false, false, 0.0)     # (kick oscillator) the wave runs down
-			vel *= exp(-eff_drag * sdt)
+			if c.thalassa_exact or not c.kick_drive:
+				vel *= exp(-eff_drag * sdt)
+			elif cur > 1e-6:
+				# (swim r5) ROOT of "no glide" (critique r4: letting go braked her 5 -> 0.3 m/s in 0.6 s): Thalassa's
+				# glide-out is a motor rule, an exponential brake of 2.7-4.8 /s (half her speed gone in 0.15-0.25 s),
+				# not the water. Let go, she DRIFTS: the water's drag alone, speed squared over drift_c (her speed
+				# halves in drift_c / v: 1.8 s from a boost, 2.6 s from a cruise), the kick easing out under it.
+				# Only once she is slow (drift_hold) does she scull herself still, as before (brake_drag: station
+				# keeping at a hatch or a dock is her own doing, not drag). Exact for the step.
+				var v1: float = cur / (1.0 + cur * sdt / float(c.drift_c))
+				v1 *= exp(-float(c.brake_drag) * (1.0 - smoothstep01(c.drift_hold.x, c.drift_hold.y, cur)) * sdt)
+				vel *= v1 / cur
 			if get_speed() < 0.04: vel = Vector3.ZERO
 		# buoyant treading: holds the head at the waterline with a wave bob
 		if treading and c.thalassa_exact:

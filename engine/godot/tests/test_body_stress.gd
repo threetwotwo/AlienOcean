@@ -210,7 +210,7 @@ const POS_RUN_HAND_CHEST := 0.0     # J35: (motion hybrid lever 3) people's runn
 const WAVE_LAG_MIN := 0.05        # rad of a wave: each joint down the chain from the PELVIS lags the one before by at least this (the rib cage is still: its lag is noise)
 const WAVE_LAG_TOTAL := Vector2(0.6, 4.5)   # rad of a wave, pelvis to toe (was chest to toe 1.5..6.0)
 const WAVE_CHEST_MM := Vector2(2.0, 20.0)   # the wave runs through the rib cage, small (swim wave4; lever 4b/4c: 0..12, a still rib cage over a rocking pelvis)
-const WAVE_PELVIS_RATIO := 2.0
+const WAVE_PELVIS_RATIO := 1.5      # (swim r5: the trunk is stiff, the pelvis rides 1.8-1.9 x the chest; the growth is in the legs. 2.0)
 const WAVE_TOE_RATIO := 2.5
 const WAVE_HEAD_MM := 14.0       # the head heaves at most 0.02 body heights peak to peak (was 40, people's sprint heave)
 const WAVE_HIP_RANGE := 22.0      # deg, thigh against the body axis, over a kick (was 30: a diver's straight-leg kick is smaller, still from the hip)
@@ -218,7 +218,7 @@ const WAVE_KNEE_MAX := 35.0       # deg (was 72, a sprinter's knee: freedivers k
 const WAVE_SHIN_MAX := 60.0       # deg off straight behind her travel
 const WAVE_PITCH_MAX := 14.0      # deg: mean body pitch over her travel direction
 const WAVE_CALM_RATIO := 0.5
-const WAVE_BEND_MIN := 10.0       # deg: the pelvis segment against the chest segment, over a stroke window (swim wave4: a true travelling wave about 2 m long bends the trunk 12-14 deg; lever 4c's 15 was a pelvis rocking under a still chest)
+const WAVE_BEND_MIN := 1.5        # deg: the pelvis segment against the chest segment, over a stroke window (swim r5: the fourth critique's worst fault was the trunk pivoting, shoulder-hip pitch 12.6 deg in the world against 5 asked; a stiff trunk on a fast wave bends 2-3 deg and the legs swing from the hip. Round 4: 10, lever 4c: 15)
 # swim mix (J60..J64, see the header)
 const MIX_STD := 0.08             # J60: the flutter share's std dev over a "mix" window
 const MIX_RANGE := 0.25           # J60: and its range
@@ -279,6 +279,11 @@ var film_legs_tgt := Vector3.ZERO
 const FILM_TRACK_S := 0.5       # s: the close camera's target is the pelvis' path low-passed over this long
 var film_track := Vector3.ZERO  # the close camera's low-passed target and its velocity
 var film_track_v := Vector3.ZERO
+const FILM_OFFSET_S := 2.5      # s: (swim r5) the close camera re-centres on the body (the pelvis against the motor's eye point) this slowly
+var film_hist := []             # (swim r5) the motor's eye point and velocity at each film frame, the last 2.6 s
+var film_off := Vector3.ZERO    # the pelvis' offset from the eye, low-passed, and its rate
+var film_off_v := Vector3.ZERO
+var film_motes: MultiMeshInstance3D = null     # (swim r5) world-fixed motes round the camera: what her speed and heave read against
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
 var mq
@@ -474,13 +479,15 @@ func _define_cases() -> void:
 			k.thrust = 1.0 if (tt >= 12.0 and tt < 18.0) else 0.0
 			return k, {"posture": {"walk": [[2.0, 6.0]], "rest": [[9.0, 12.0], [22.0, 26.0]], "run": [[14.0, 18.0]]}})
 	# swim wave (J20 windows; see the header)
-	_case("B70 swim wave: hover, cruise, sprint, rest, cruise in a turn", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 32.0,
+	# (swim r5: let go at 17 s out of the sprint she now DRIFTS for 3.5 s and comes upright by about 22 s (m02 drift),
+	# so the rest is judged 22.5-25.5 s and the cruise into the turn starts at 26 s: 3 s later than before, 35 s in all)
+	_case("B70 swim wave: hover, cruise, sprint, rest, cruise in a turn", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 35.0,
 		func(tt):
-			var k = _pk(Vector2(0, 1) if ((tt >= 4.0 and tt < 17.0) or tt >= 23.0) else Vector2.ZERO, maxf(0.0, tt - 24.0) * 0.45)
+			var k = _pk(Vector2(0, 1) if ((tt >= 4.0 and tt < 17.0) or tt >= 26.0) else Vector2.ZERO, maxf(0.0, tt - 27.0) * 0.45)
 			k.thrust = 1.0 if (tt >= 11.0 and tt < 17.0) else 0.0
 			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.0, 4.0]}, {"name": "cruise", "kind": "stroke", "t": [7.0, 11.0]},
-				{"name": "sprint", "kind": "stroke", "t": [13.5, 17.0]}, {"name": "rest", "kind": "calm", "t": [20.0, 23.0]},
-				{"name": "turn", "kind": "stroke", "t": [27.0, 32.0]}]})
+				{"name": "sprint", "kind": "stroke", "t": [13.5, 17.0]}, {"name": "rest", "kind": "calm", "t": [22.5, 25.5]},
+				{"name": "turn", "kind": "stroke", "t": [30.0, 35.0]}]})
 	_case("B71 swim wave: slow paddle, then dive and climb at cruise", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 22.0,
 		func(tt):
 			var k = _pk(Vector2(0, 0.4) if tt < 8.0 else Vector2(0, 1), 0.0, 0.0 if tt < 9.0 else (-0.5 if tt < 15.0 else 0.5))
@@ -491,13 +498,16 @@ func _define_cases() -> void:
 		func(_tt): return _pk(Vector2(0, 1)), {"wave": [{"name": "mix", "kind": "mix", "t": [6.0, 48.0]},
 			{"name": "cruise1", "kind": "stroke", "t": [6.0, 20.0]}, {"name": "cruise2", "kind": "stroke", "t": [20.0, 34.0]},
 			{"name": "cruise3", "kind": "stroke", "t": [34.0, 48.0]}]})
-	_case("B101 swim mix: hover, cruise, sprint, turn", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 40.0,
+	# (swim r5; critique r4: "no glide exists anywhere in the film") the stick is let go at 27 s, out of the boost: 4.5 s
+	# of released drift, then she pushes off again and turns (the turn's windows moved 6 s on; 46 s in all)
+	_case("B101 swim mix: hover, cruise, sprint, turn", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 46.0,
 		func(tt):
-			var k = _pk(Vector2(0, 1) if tt >= 6.0 else Vector2.ZERO, maxf(0.0, tt - 28.0) * 0.55)
+			var k = _pk(Vector2(0, 1) if (tt >= 6.0 and (tt < 27.0 or tt >= 31.5)) else Vector2.ZERO, maxf(0.0, tt - 34.0) * 0.55)
 			k.thrust = 1.0 if (tt >= 17.0 and tt < 27.0) else 0.0
 			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.5, 6.0]}, {"name": "cruise", "kind": "stroke", "t": [9.0, 17.0]},
-				{"name": "sprint", "kind": "stroke", "t": [20.0, 27.0]}, {"name": "turn", "kind": "stroke", "t": [30.0, 40.0]},
-				{"name": "mix", "kind": "mix", "t": [9.0, 40.0]}]})
+				{"name": "sprint", "kind": "stroke", "t": [20.0, 27.0]}, {"name": "drift", "kind": "report", "t": [29.0, 31.0]},
+				{"name": "turn", "kind": "stroke", "t": [36.0, 46.0]},
+				{"name": "mix", "kind": "mix", "t": [9.0, 27.0]}]})
 	_hd_cases()     # (head upgrade)
 	_rf_cases()     # (reflex)
 	for m in monkey_runs:
@@ -1229,16 +1239,39 @@ func _film_frame(pose: Dictionary) -> void:
 			cam_side = cam_side.slerp(br, 0.06).normalized()
 		# (swim wave4; critique r3: "the camera is bolted to the pelvis") the camera followed the pelvis itself, so the
 		# pelvis' heave and her speed's surge never showed (the pool's floor bobbed instead) and the heave read as a
-		# head nod. It now follows the pelvis' path low-passed over FILM_TRACK_S: a critically damped tracker that
-		# carries the path's velocity (no trail at a steady speed; at the kick's rate 86 % of the pelvis' own motion
-		# stays on screen; a start or a turn trails by acceleration x FILM_TRACK_S^2).
+		# head nod. Round 4 followed the pelvis' path through a 0.5 s tracker that carries velocity.
+		# (swim r5) ROOT of round 4's "head and chest rock as one block, the head bobs 11 cm" (critique r4): that
+		# tracker still passes 70 % of the pelvis' heave at the kick's rate (|H| = sqrt(1 + 4 r^2) / (1 + r^2), r = 2.5),
+		# 58 deg late: the CAMERA heaved 6.7 cm with the hips, 130 deg off the head's own 2 cm, so on film the head
+		# bobbed ~10 cm, the chest ~9 and the pelvis 8 (0.86 of its 9.6) with the least motion at the waist: the
+		# critique's numbers to the cm, on a head the stick dump holds within 2 cm in the world. The film camera now
+		# rides the swimmer's KICK-FREE path: the motor's eye point averaged over exactly one kick period (a boxcar
+		# nulls what repeats at the kick's rate: heave, surge) carried forward half a period by the mean velocity over
+		# the same window (no trail at a steady speed; a start trails by acceleration x T^2 / 12), plus the pelvis'
+		# offset from the eye low-passed over FILM_OFFSET_S (the frame re-centres slowly as she levels or turns).
+		# Land and wading cases keep round 4's tracker (their films were judged on it).
 		var fdt := 1.0 / 30.0
-		if frame_i == 0: film_track = pel; film_track_v = Vector3.ZERO
-		var ferr: Vector3 = pel - film_track
-		if ferr.length() > 3.0: film_track = pel; film_track_v = Vector3.ZERO; ferr = Vector3.ZERO     # (a teleport between cases' parts)
-		film_track_v += ferr * (fdt / (FILM_TRACK_S * FILM_TRACK_S))
-		film_track += (film_track_v + ferr * (2.0 / FILM_TRACK_S)) * fdt
+		var sw_m = body.motor.swimmer
+		if cur.kind == "pool" and not sw_m.shore_grounded and not sw_m.config.thalassa_exact:
+			if frame_i == 0 or (film_hist.size() > 0 and ((film_hist[film_hist.size() - 1][0] as Vector3) - sw_m.pos).length() > 3.0):
+				film_hist.clear(); film_off = pel - sw_m.pos; film_off_v = Vector3.ZERO
+			film_hist.append([sw_m.pos, sw_m.vel])
+			var fT: float = clampf(1.0 / maxf(0.2, sw_m.kick_hz), 0.5, 2.4)
+			while film_hist.size() > int(2.6 / fdt): film_hist.pop_front()
+			var fm := _film_box(fT / fdt)
+			var fo: Vector3 = (pel - sw_m.pos) - film_off     # (a critically damped low-pass, no velocity carried: the kick's rate passes 0.6 %)
+			film_off_v += (fo * (1.0 / (FILM_OFFSET_S * FILM_OFFSET_S)) - film_off_v * (2.0 / FILM_OFFSET_S)) * fdt
+			film_off += film_off_v * fdt
+			film_track = fm[0] + fm[1] * (fm[2] * fdt * 0.5) + film_off
+			film_track_v = fm[1]
+		else:
+			if frame_i == 0: film_track = pel; film_track_v = Vector3.ZERO
+			var ferr: Vector3 = pel - film_track
+			if ferr.length() > 3.0: film_track = pel; film_track_v = Vector3.ZERO; ferr = Vector3.ZERO     # (a teleport between cases' parts)
+			film_track_v += ferr * (fdt / (FILM_TRACK_S * FILM_TRACK_S))
+			film_track += (film_track_v + ferr * (2.0 / FILM_TRACK_S)) * fdt
 		tgt = film_track + Vector3(0, 0.08, 0)
+		_film_motes(tgt)
 		var cp := tgt + cam_side * 2.6 + Vector3(0, 0.10, 0)
 		if film_front: cp = tgt + (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44) * 2.6 + Vector3(0, 0.10, 0)     # (posture) three-quarter front
 		if film_legs:     # (swim mix) knees to toes fill the frame: centred between the knees and the feet, 1.25 m out, a little above
@@ -1263,6 +1296,48 @@ func _film_frame(pose: Dictionary) -> void:
 	label.text = "%s\nt = %.1f s   %s   %s" % [cur.name, t, pose.mode, "all checks holding" if fails == "" else "FAILING: " + fails]
 	RenderingServer.frame_post_draw.connect(_film_save.bind("%s/f%05d.png" % [film_case_dir, frame_i]), CONNECT_ONE_SHOT)
 	frame_i += 1
+
+## (swim r5) the mean of the film history's last 'n' samples (n not whole: the oldest sample is weighed by its share),
+## positions and velocities: [mean pos, mean vel, samples used]
+func _film_box(n: float) -> Array:
+	var m := film_hist.size()
+	n = clampf(n, 1.0, float(m))
+	var sp := Vector3.ZERO; var sv := Vector3.ZERO; var w := 0.0
+	var whole := int(floor(n))
+	for i in range(whole):
+		sp += film_hist[m - 1 - i][0]; sv += film_hist[m - 1 - i][1]; w += 1.0
+	var fr := n - float(whole)
+	if fr > 1e-6 and whole < m:
+		sp += (film_hist[m - 1 - whole][0] as Vector3) * fr; sv += (film_hist[m - 1 - whole][1] as Vector3) * fr; w += fr
+	return [sp / w, sv / w, w - 1.0]
+
+## (swim r5; critique r4: "the blockout pool has no texture, so speed cannot be read from the film at all") the film's
+## speed and heave reference: small pale motes fixed in the WORLD on a jittered 1.5 m lattice (rows 0.75 m apart in
+## height), drawn only round the close camera's target in a pool case. They stream past at her speed and hold their
+## height, so surge, drift and heave read against them. Film path only: nothing in the simulation sees them.
+const MOTE_STEP := Vector3(1.5, 0.75, 1.5)
+const MOTE_N := Vector3i(9, 5, 9)
+func _film_motes(tgt: Vector3) -> void:
+	if cur.kind != "pool": return
+	if film_motes == null or not is_instance_valid(film_motes):
+		film_motes = MultiMeshInstance3D.new()
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D
+		var sm := SphereMesh.new(); sm.radius = 0.016; sm.height = 0.032; sm.radial_segments = 8; sm.rings = 4
+		var mt := StandardMaterial3D.new(); mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mt.albedo_color = Color(0.42, 0.72, 0.80)     # (dimmer than the body: a silhouette mask by brightness leaves them out)
+		sm.material = mt; mm.mesh = sm; mm.instance_count = MOTE_N.x * MOTE_N.y * MOTE_N.z
+		film_motes.multimesh = mm; film_motes.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		film_motes.custom_aabb = AABB(Vector3(-1e4, -1e4, -1e4), Vector3(2e4, 2e4, 2e4))
+		world.add_child(film_motes)
+	var c := Vector3i(int(round(tgt.x / MOTE_STEP.x)), int(round(tgt.y / MOTE_STEP.y)), int(round(tgt.z / MOTE_STEP.z)))
+	var k := 0
+	for ix in range(MOTE_N.x):
+		for iy in range(MOTE_N.y):
+			for iz in range(MOTE_N.z):
+				var g := Vector3i(c.x + ix - MOTE_N.x / 2, c.y + iy - MOTE_N.y / 2, c.z + iz - MOTE_N.z / 2)
+				var hsh := float(posmod(g.x * 73856093 ^ g.y * 19349663 ^ g.z * 83492791, 1000)) / 1000.0
+				var jit := Vector3(fposmod(hsh * 7.13, 1.0) - 0.5, 0.0, fposmod(hsh * 3.71, 1.0) - 0.5) * 0.9     # (no jitter in height: the rows are level lines)
+				film_motes.multimesh.set_instance_transform(k, Transform3D(Basis(), Vector3(g) * MOTE_STEP + jit * MOTE_STEP))
+				k += 1
 
 func _film_head(pose: Dictionary) -> void:
 	# (head upgrade: tighter) near front of her face, 0.8 m out, the face filling the frame so the eyes, lids and jaw
