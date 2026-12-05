@@ -503,6 +503,7 @@ func update_swim(dt: float, s, _input, total_time: float, env: Dictionary, sense
 		return _update_act(dt, s, total_time, env, sense)
 	_act = {}
 	var frame_dt := dt     # (skeleton dt FIX) the skeleton's springs run on the whole frame
+	_pd_frame = dt     # (swim r8) and so does the arm in the water
 	if not thalassa_exact and dt > MAX_STEP:
 		# FIX (stress B40): a long frame (the rig drawn per frame and the game hitched) was cut to 0.05 s by the step
 		# clamps, so the feet's step clocks lost time the body did not: planted feet dragged 9 cm. Catch up in
@@ -567,6 +568,7 @@ func _act_step(dt: float, s, t: float, env: Dictionary, sense) -> Dictionary:
 	return _ride_step(dt, a, s, t, env, sense, first)
 
 func _live_base(dt: float, s, t: float, env: Dictionary, sense) -> Dictionary:
+	_pd_frame = dt
 	var p := _update_swim_step(dt, s, null, t, env, sense)
 	_last_raw = p
 	return p
@@ -1117,6 +1119,8 @@ func _soft_arms(skel: Dictionary, dt: float, s) -> void:
 		# (motion hybrid lever 3) people's key poses are already a relaxed arm: no extra pull toward the neutral while they
 		# own the pose (the 15 % share had opened the run's elbow 109 -> 98 deg, the walk's 32 -> 29)
 		var neu := SOFT_NEUTRAL * (1.0 - gait_key_w * g_land) * (1.0 - _sf_line)     # (swim flow) in the stream the water trails the arm: the trailing pose IS the relaxed one (the floating neutral bent it 50 deg at the elbow, forward of the body)
+		var pd_pas: float = _pd_pas.get(side, 0.0) * (1.0 - g_land)     # (swim r8) let go in open water the arm is the water's (_arm_pendulum: its weight, the flow, its relaxed elbow): neither this pull nor the swing in air below
+		neu *= 1.0 - pd_pas
 		var te := (la.origin - sh).lerp(n_el - sh, neu)
 		var th := (hx.origin - sh).lerp(n_h - sh, neu)
 		var st: Dictionary = soft.get(sd, {})
@@ -1134,6 +1138,7 @@ func _soft_arms(skel: Dictionary, dt: float, s) -> void:
 		# shoulder) held the outer arm 4 cm off the flank and pressed the inner one under her. Trailing in the stream
 		# the water holds the arm in line (its drag there dwarfs the arm's inertia): only a fifth of the pull acts.
 		sha *= 1.0 - 0.8 * _sf_line * (1.0 - g_land)
+		sha *= 1.0 - pd_pas
 		# (motion hybrid lever 1) ROOT of the late arm (mocap compare: the walk's arm a fifth of a cycle behind the
 		# opposite leg after the swing spring's fix): this spring pulled the arm to the animated target as if the target
 		# stood still (rate 12 rad/s, damping 0.8: ~65 deg late on an 8 rad/s walk swing). The animated swing is the
@@ -1944,9 +1949,8 @@ const SF_ARM := Vector2(0.105, 0.035)              # rad: the trailing arm out t
 # (swim r7: SF_DRIFT_LINE, SF_SETTLE_RATE, SF_RIGHT_RATE, SF_POSE_LEAD, SF_TIP_HL, SF_LAUNCH_RATE and SF_LV_TRACK_HL, round 6's
 # levelling and its rates, are gone: her pitch and her legs' fold are the motor's attitude, m02 att_*)
 const SF_DRIFT_PITCH := 0.022                      # rad each way: (swim r6) riding a glide, her line noses up on full lungs and down on empty ones (swim r7: while her legs lie in the stream's line, 1 - m02 att_fold: fading with her speed it rode on the settle's rise, +1.5 deg/s on its peak)
-const SF_DRIFT_ARM := Vector3(0.18, 2.6, 0.035)    # (swim r6) riding a glide the trailing arms float out by her slowing: rad at most, the slowing (m/s2) that brings two thirds of it, and rad each way with the breath (swim r7: 0.27 -> 0.18; critique r6 fault 4, a floated arm within 30 deg of the flank)
-const SF_DRIFT_FLEX := 0.18                        # rad: (swim r6) and swing forward toward her belly's side by at most this (the side view's share of the float; swim r7 0.25 -> 0.18)
-const SF_DRIFT_ELBOW := 0.55                       # rad: (swim r7; critique r6 fault 4: "the elbow nearly straight (13 deg)") let go, the trailing elbows soften by this as the kick eases: a relaxed arm in the water bends ~35 deg, the stream holds it nearly straight only while she drives through it
+# (swim r8: SF_DRIFT_ARM, SF_DRIFT_FLEX and SF_DRIFT_ELBOW, round 6-7's drawn float of the loose arms by her slowing and
+# its softened elbow, are gone: the arm in the water is a pendulum now, PD_* below)
 const SF_DRIFT_CURVE := Vector2(0.045, 0.55)        # (swim r6) drifting off her body's line: the spine's curve toward the drift (m of carve per rad of slip) and the head's turn toward it (rad per rad)
 const SF_PITCH_FF := 3.0                           # rad/s: (swim r6) the trunk's pitch spring is fed its target's speed, up to this (clamped, never switched: a target's step is not fed as a motion)
 var _sf_pitch_tgt := NAN                           # the trunk's pitch target last step
@@ -1961,6 +1965,155 @@ const SF_BANK := 2.10                              # rad of roll per rad/s of tu
 var _sf_prate := BM.CritSpring1D.new(0.0)    # rad/s: the trunk's pitch rate, eased
 var _sf_bend := BM.CritSpring1D.new(0.0)     # rad: the head's side bend toward the look, streaming
 var _sf_line := 0.0                          # 0..1: the arms trail in the stream (the soft pass reads it)
+
+
+# ---- (swim r8) the arm in the water (BEGIN)
+# ROOT of the plumb arms in the push-off and the limp ones in the rise (critique r7 faults 1 and 2c; round 7's stand-in:
+# the trail held until she righted, the drawn float of SF_DRIFT_ARM / SF_DRIFT_FLEX and the softened SF_DRIFT_ELBOW): the
+# arms had no dynamics. Each arm is two point masses on its shoulder now, the elbow and the wrist, in the water: the
+# flow's drag across the upper arm, the forearm and the hand (the shoulder's travel carries the motor's speed and her
+# own turning; the current's), a little weight, the joints' damping, a relaxed elbow's give, and the muscles' tone
+# toward the pose the rig draws, its speed fed forward: stiff while she acts (the scull, the strokes, the held trail,
+# the push-off's pull back: the drawn pose as before), nearly slack let go (the drift; the settle until she sculls).
+const PD_SUB := 1.0 / 240.0                    # s: its substep (the same physics at every tick rate)
+const PD_K := Vector2(900.0, 1.5)              # 1/s2: the muscles' tone toward the drawn pose: acting (a held pose: the boost's stream, 5.6 m/s, bends the held trail's elbow 1 deg) .. let go
+const PD_TAKE := Vector2(0.05, 0.60)           # her take-up of a let-go arm: the act that starts it, and s her aim takes from where the arm is to the drawn pose
+const PD_DRAG := Vector3(2.5, 4.0, 0.05)       # 1/m: the flow's drag across the upper arm (on the elbow), across the forearm (on the wrist; 0.3 of it on the elbow), and along either (skin friction: half the streamlined body's, m02 drift_c: she slows, the arms carry on a little)
+const PD_HAND := 1.5                           # 1/m: the hand's own drag (on the wrist, any way)
+const PD_WEIGHT := 0.40                        # m/s2: an arm's weight in the water (a little denser than the water)
+const PD_DAMP := 1.2                           # 1/s: the joints' damping (against the shoulder's travel)
+const PD_ELBOW := Vector2(0.87, 160.0)         # a relaxed elbow: its bend (rad: 50 deg, the neutral body posture's) and its give (1/s2, on the wrist: a 2 m/s stream along the arm opens it to ~35 deg, a 3 m/s one to ~20; 100 opened it to 20 at 2 m/s and the arm floated out of a turn release on a straight elbow, GATED_R7_ARMS)
+const PD_SWIVEL := 20.0                        # 1/s2: the upper arm turns its elbow toward the drawn pose's side (its bend kept)
+const PD_TORSO := Vector4(0.115, 0.145, 0.090, 0.040)   # m: the trunk's half width at the chest and at the hips, its half depth; an arm's radius
+const PD_SCULL := Vector2(0.38, 0.68)          # let go, she takes up the float's scull as her trunk rises: sin of her pitch (m02 att_pitch) from 22 to 43 deg (swim r8: critique r7 check 1, the hands 30 deg in front of the trunk line by the time it passes 45 deg off plumb)
+const PO_PULL_S := 0.55                        # s: leaving the hover her hands pull back past her hips as her tip begins (m02 tip_time) ...
+const PO_ARM := Vector3(0.26, -0.32, -0.10)    # m from the chest: ... to here (out, along the axis, toward the belly: 15 deg behind her line), and ride the tip let go
+var _pd := {}                                  # side -> the arm's state (world: elbow, wrist and their speeds; the shoulder and the drawn pose last step)
+var _pd_pas := {}                              # side -> 0..1: how far the arm is the water's (the soft pass leaves it to the water)
+var _pd_frame := 0.0                           # s: the frame the pendulum steps (update_swim's whole frame: its catch-up sub-steps see the frame's end state)
+var _pd_tk := {}                               # side -> her take-up of the arm: s into it, the arm's elbow and wrist in the chest's frame when it began (null: none)
+var _pd_act := {}                              # side -> her act on the arm last step (0 let go .. 1)
+var _sc_grow := {}                             # side -> 0..1: how far her float's scull has grown since she took the arm up (SW_SCULL_GROW_S)
+
+static func _pd_local(p: Vector3, c: Vector3, r: Vector3, a: Vector3, b: Vector3) -> Vector3:
+	var q := p - c
+	return Vector3(q.dot(r), q.dot(a), q.dot(b))
+
+static func _pd_world(l: Vector3, c: Vector3, r: Vector3, a: Vector3, b: Vector3) -> Vector3:
+	return c + r * l.x + a * l.y + b * l.z
+
+## the arm in the water (swim r8): steps the pendulum by dt toward the drawn wrist tw and elbow te (water forces x on);
+## returns the wrist, the elbow and the solver's pole
+func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vector3, k_tone: float, on: float, dt: float,
+		t_now: float, chest: Vector3, pelvis: Vector3, b_right: Vector3, b_belly: Vector3, water: Vector3, v0: Vector3, aim_cut := false) -> Dictionary:
+	var a_len := upper_arm_len
+	var b_len := forearm_len
+	var st = _pd.get(side)
+	if st == null or absf(t_now - (st.t as float) - dt) > dt * 0.5 + 1e-4 or sh.distance_to(st.sh) > maxf(0.5, 9.0 * dt):
+		st = {"e": te, "w": tw, "ev": v0, "wv": v0, "sh": sh, "tw": tw, "te": te, "t": t_now - dt}
+	var sh0: Vector3 = st.sh
+	var tw0: Vector3 = tw if aim_cut else st.tw
+	var te0: Vector3 = te if aim_cut else st.te
+	var vsh := (sh - sh0) / dt
+	var vtw := (tw - tw0) / dt
+	var vte := (te - te0) / dt
+	var e: Vector3 = st.e
+	var w: Vector3 = st.w
+	var ev: Vector3 = st.ev
+	var wv: Vector3 = st.wv
+	if on <= 0.0:
+		# not in open water (or busy): the drawn arm; the state follows it, to start from it
+		e = te; w = tw; ev = vte; wv = vtw
+	else:
+		var n := maxi(1, ceili(dt / PD_SUB - 1e-6))
+		var h := dt / n
+		var c_rel := chest - sh
+		var p_rel := pelvis - sh
+		var pl_rel := pole - sh
+		var c_t := 2.0 * sqrt(k_tone)
+		var d_rest := sqrt(a_len * a_len + b_len * b_len + 2.0 * a_len * b_len * cos(PD_ELBOW.x))
+		var d_min := sqrt(a_len * a_len + b_len * b_len - 2.0 * a_len * b_len * cos(PI - deg_to_rad(138.0)))
+		for j in n:
+			var f := float(j + 1) / n
+			var s_j := sh0.lerp(sh, f)
+			var ua := (e - s_j).normalized()
+			var fa := (w - e).normalized()
+			# the flow across each segment (its middle's speed through the water)
+			var vu := (vsh + ev) * 0.5 - water
+			var vu_ax := ua * vu.dot(ua)
+			var vu_c := vu - vu_ax
+			var vf := (ev + wv) * 0.5 - water
+			var vf_ax := fa * vf.dot(fa)
+			var vf_c := vf - vf_ax
+			var df := -PD_DRAG.y * vf_c.length() * vf_c - PD_DRAG.z * vf_ax.length() * vf_ax
+			var vw := wv - water
+			var ae := -PD_DRAG.x * vu_c.length() * vu_c - PD_DRAG.z * vu_ax.length() * vu_ax + df * 0.3
+			var aw := df * 0.7 - PD_HAND * vw.length() * vw
+			ae.y -= PD_WEIGHT
+			aw.y -= PD_WEIGHT
+			ae -= (ev - vsh) * PD_DAMP
+			aw -= (wv - vsh) * PD_DAMP
+			# a relaxed elbow's give toward its bend
+			var dsw := w - s_j
+			var dl := maxf(1e-4, dsw.length())
+			var u := dsw / dl
+			aw += u * (PD_ELBOW.y * (d_rest - dl))
+			# the upper arm turns its elbow toward the drawn pose's side
+			var eo := (e - s_j) - u * (e - s_j).dot(u)
+			var po := pl_rel - u * pl_rel.dot(u)
+			if po.length() > 1e-4 and eo.length() > 1e-4:
+				ae += (po.normalized() * eo.length() - eo) * PD_SWIVEL
+			ae *= on
+			aw *= on
+			# the muscles' tone toward the drawn pose (its speed fed forward)
+			ae += (te0.lerp(te, f) - e) * k_tone + (vte - ev) * c_t
+			aw += (tw0.lerp(tw, f) - w) * k_tone + (vtw - wv) * c_t
+			ev += ae * h
+			wv += aw * h
+			var ep := e + ev * h
+			var wp := w + wv * h
+			for _it in 3:
+				ep = s_j + (ep - s_j).normalized() * a_len
+				var fw := wp - ep
+				var corr := fw * (1.0 - b_len / maxf(1e-5, fw.length()))
+				ep += corr * 0.35
+				wp -= corr * 0.65
+				var q := wp - s_j
+				if q.length() < d_min: wp = s_j + q.normalized() * d_min
+				ep = ep.lerp(_pd_torso(ep, s_j + c_rel, s_j + p_rel, b_right, b_belly, side), on)
+				wp = wp.lerp(_pd_torso(wp, s_j + c_rel, s_j + p_rel, b_right, b_belly, side), on)
+			ep = s_j + (ep - s_j).normalized() * a_len
+			ev = (ep - e) / h
+			wv = (wp - w) / h
+			e = ep
+			w = wp
+	st.e = e; st.w = w; st.ev = ev; st.wv = wv; st.sh = sh; st.tw = tw; st.te = te; st.t = t_now
+	_pd[side] = st
+	# the solver's pole from the elbow (the drawn pose's while the arm is all but straight)
+	var u2 := (w - sh).normalized()
+	var off := (e - sh) - u2 * (e - sh).dot(u2)
+	var pole_out := pole
+	if off.length() > 1e-5: pole_out = pole.lerp(e + off.normalized() * 0.30, smoothstep(0.01, 0.04, off.length()))
+	return {"w": w, "e": e, "pole": pole_out}
+
+## (swim r8) a point of the arm pushed out of the trunk (an elliptic section from the chest to the hips, on to the thighs' top)
+func _pd_torso(p: Vector3, chest: Vector3, pelvis: Vector3, b_right: Vector3, b_belly: Vector3, side: float) -> Vector3:
+	var ax := pelvis - chest
+	var l := ax.length()
+	if l < 1e-4: return p
+	var u := ax / l
+	var t := (p - chest).dot(u) / l
+	if t < -0.1: return p
+	var q := p - (chest + u * (l * clampf(t, 0.0, 1.4)))
+	var x := q.dot(b_right)
+	var z := q.dot(b_belly)
+	var a := lerpf(PD_TORSO.x, PD_TORSO.y, clampf(t, 0.0, 1.0)) + PD_TORSO.w
+	var b := PD_TORSO.z + PD_TORSO.w
+	var r := sqrt((x / a) * (x / a) + (z / b) * (z / b))
+	if r >= 1.0: return p
+	if r < 1e-3: return p + b_right * (side * a - x)
+	return p + b_right * (x / r - x) + b_belly * (z / r - z)
+# ---- (swim r8) the arm in the water (END)
 
 # ============================================================== swim flow (END)
 
@@ -2008,6 +2161,8 @@ const SW_LAG := [-0.120, 0.102, 0.134, 0.276]            # cycles behind the osc
 const SW_Y_LEG := Vector2(0.100, 0.135)             # m each way: knee, ankle
 const SW_Y_LEG_BOOST := Vector2(0.114, 0.156)       # (swim r7; critique r6 fault 6: "the boost is quicker, not bigger", its ankle sweep 26 cm against the cruise's 29) the same in a boost: the legs kick bigger, the trunk no more (SW_Y_BOOST)
 var _sw_y_leg := SW_Y_LEG                           # the sizes now (between the two, by the sprint)
+const SW_SAG_KNEE := SC_KNEE_MIN + 0.5 * SA_KNEE_EPS - 0.05     # rad: (swim r8) the wave's rest knee past the motor's kicking line (m02 LEG_KICK.y): let go, the motor's knee shows past it
+const SW_LETGO_WHIP := 0.70                         # (swim r8) let go, this share of the knee's whip leaves the kick that runs down (the stream holds the shin)
 const SW_LEG_LINE := 0.060                          # rad: the legs' mean line off the body axis, toward her back (the glide's line: no pike)
 const SW_WARP := Vector2(0.30, 0.55)                 # (swim r5) the up-kick's slowing (m02 kick_warp): the trunk, the legs (the motor's KICK_UP_SLOW: its thrust is the feet's)
 const SW_BOOST_KNEE := 0.6                          # (swim r7; critique r6 fault 6: the knee stayed near 25 deg at a boost's down-beat, "fluttering faster, not kicking harder") a boost kicks harder: its knee gives (1 + this) x the wave's bend (35 deg and more at the down-beat)
@@ -2020,8 +2175,10 @@ const SW_HAND_Y := 0.070                            # m each way: the trailing h
 # (swim r7; critique r6 fault 2: "the hover and the end float read as standing": trunk reclined 11 deg, hips 19, knees
 # 38, hands at the front of the hips) the float is microgravity's neutral body posture: the trunk plumb to a little
 # forward (the motor's float, m02 ATT_FLOAT_LEAN), hips and knees clearly bent, the arms raised forward and out.
-const SW_HOVER_ARM := Vector3(0.470, -0.200, 0.200)   # m from the chest: the sculling hand's mid place, out to the side, toward the feet, in front (swim r7: raised forward, the elbow ~45 deg: the hands 20 cm or more out of the body's line from the side, critique r6 check 2; round 6 (0.455, -0.240, 0.000) held them at the front of the hips)
-const SW_HOVER_SCULL := Vector3(0.064, 0.025, 0.035)   # m: the scull's sweep out and in (each way), its rise and fall and its reach forward (twice a sweep: a figure of eight)
+const SW_HOVER_ARM := Vector3(0.468, -0.013, 0.177)   # m from the chest: the sculling hand's mid place, out to the side, along the axis, in front (swim r8; critique r7 fault 5: the neutral body posture's arms float up, the hands near the chest, the elbows 60-90 deg: with the relaxed share (_soft_arms SOFT_NEUTRAL 0.15) the wrist lies 0.375 m from the shoulder, the elbow bent 75 deg, the wrists 27 cm over the hip joints; round 7 (0.470, -0.200, 0.200) held them at the waist, elbows 33-36; round 6 (0.455, -0.240, 0.000) at the front of the hips)
+const SW_HOVER_SCULL := Vector3(0.070, 0.025, 0.035)   # m: the scull's sweep out and in (each way, along SW_HOVER_SWEEP), its rise and fall and its reach forward (twice a sweep: a figure of eight)
+const SW_HOVER_SWEEP := Vector2(0.39, -0.92)          # the sweep's way in the chest's level plane (out, forward): round the shoulder, level, through the hand's mid place. The scull and the hands' drifts move the hand ROUND the shoulder (their part toward or away from it is taken out), so the scull is the shoulder's swing and the elbow holds its bend (swim r8; round 7 swept straight out and in: the elbow opened and closed with it, 37-94 deg)
+const SW_SCULL_GROW_S := 1.2                         # s: taking up the float's scull (let go, as her trunk rises: PD_SCULL) she reaches into its mid place and the sweep grows over this; let go, it fades over a quarter of it (swim r8; critique r7 check 1: the hands 30 deg in front of the trunk line by trunk 45 deg; a full sweep from the take-up's first moment carried one hand back behind it, 23 deg)
 const SW_HOVER_KNEE := Vector2(0.80, 0.98)          # rad: the floating knee, from .. to (the two legs in turn, 5 deg each way about 51: swim r7, the neutral body posture; round 6 0.60-0.80, about 40, read as standing under a trunk reclined 11 deg; round 5 0.95-1.13 under a reclined trunk read as seated)
 const SW_HOVER_LEG := 0.050                         # m: the floating ankle's swing forward and back under her
 const SW_HOVER_SEAT := 0.205                        # m: the floating ankle lies this far to her belly's side of the hip: with that knee the thigh ~45 deg forward of the trunk's line (swim r7; critique r6 check 2: hips 35 deg or more; round 6 -0.010, the thigh 18 deg forward, read as standing)
@@ -2345,7 +2502,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var swim_fluid := clampf(maxf(effort, stream_mix * 0.85), 0.0, 1.15)
 	var wave_amp := lerpf(0.022, 0.048, stream_mix) * (1.0 - glide_blend * 0.14) * (1.0 + sprint_blend * 0.22)
 	var drift_b := clampf(cur_b * 0.032 - acc_b * 0.012, -0.045, 0.045)
-	if not thalassa_exact: drift_b = clampf(cur_b * 0.032 - acc_b * 0.005, -0.045, 0.045)     # (swim abzu) the push off a hover threw the whole spine back 13 deg in 0.1 s
+	if not thalassa_exact: drift_b = clampf(cur_b * 0.032 - acc_b * 0.005 * lerpf(1.0, s.tip_progress(), clampf(s.att_live, 0.0, 1.0)), -0.045, 0.045)     # (swim abzu) the push off a hover threw the whole spine back 13 deg in 0.1 s (swim r8: not through the push-off's planned tip, m02 tip_progress: her legs drive it and she turns as one; the bend's 5 cm at the hips came as the sweep surged her and dipped the tip's rate, critique r7 fault 1)
 	var w_chest := sin(kick_phase - 0.55) * wave_amp * 0.38 + drift_b * 0.25
 	var w_waist := sin(kick_phase - 1.30) * wave_amp * 0.90 + drift_b * 0.65
 	var w_pelvis := sin(kick_phase - 2.05) * wave_amp * 1.38 + drift_b * 1.15
@@ -2386,6 +2543,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# after-kick swings the legs (AFTER_KICK), but a folding body carries no travelling wave; round 7's settle rocked
 		# the trunk's line 4-5 deg with it while she rose (+3 deg/s on the bell's peak, a kink 0.3 s before it)
 		wt *= 1.0 - clampf(s.att_fold, 0.0, 1.0) * sf_passive * sf_att
+		# (swim r8) leaving a hover the wave comes into her trunk as she tips into her line (m02 tip_progress): the first
+		# beats' pitch (3-4 deg each way) laid on the tip made its rate dip and surge (critique r7 fault 1: one hump)
+		if sf_att > 0.0: wt *= lerpf(1.0, smoothstep(0.6, 1.0, s.tip_progress()), sf_att)
 		# ---- swim wave4 BEGIN (the travelling wave down the body, arm hold)
 		# (swim wave4) one wave on the motor's kick oscillator: every point of the body s metres down from the neck is
 		# s / lambda of a cycle behind it, and heaves toward her back by its own size (growing to the feet). Thalassa's
@@ -2401,6 +2561,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# little late (levelling out of a hover she bends over head first; not over the sand, where the legs must clear it)
 		var sf_pr: float = _sf_prate.step(pitch_spring.vel, 0.10, dt) * (1.0 - near_bottom) * (1.0 - kick_near) * (1.0 - tread) \
 			* (1.0 - smoothstep(0.0, 0.3, clampf(s.ground_walk_blend, 0.0, 1.0)))
+		# (swim r8) not through the push-off's planned tip (m02 tip_progress): her hips open and her legs sweep there, the
+		# legs lead it and she turns as one; the lag laid on her tip's rate made it dip by the sweep and surge after
+		# (critique r7 fault 1: one hump)
+		if sf_att > 0.0: sf_pr *= lerpf(1.0, s.tip_progress(), sf_att)
 		var sf_pl := Vector3(clampf(sf_pr * SF_PITCH_LAG.x, -0.20, 0.20), clampf(sf_pr * SF_PITCH_LAG.y, -0.28, 0.28), clampf(sf_pr * SF_PITCH_LAG.z, -0.40, 0.40))
 		w_chest = (y_c - y_n) * (0.140 / NECK_LEN) + drift_b * 0.25     # (the chain below takes each offset's direction at the standing lengths)
 		w_waist = (y_w - y_c) * (0.175 / 0.195) + 0.175 * tan(sf_pl.x) + drift_b * 0.65
@@ -2421,6 +2585,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var lg_amp: float = wave_g * swim_wave_gain * side_amp * (1.0 - kick_near * 0.35)     # (over the sand: a smaller kick, held higher, fins clear of it; the wave's size is the motor's)
 			var th_bias := -(shin_len * (SC_KNEE_MIN + 0.5 * SA_KNEE_EPS)) / (thigh_len + shin_len) + SW_LEG_LINE + kick_near * 0.16 + sf_pl.z     # the leg trails along the axis on average
 			var lg_g := lerpf(1.0, 0.86, swim_flut) * lg_amp * sm_amp     # (swim mix: the stagger's smaller swing)
+			# (swim r8; critique r7 fault 2b: the feet rose over the knees in the after-kick at 2 m/s) let go, the kick that
+			# runs down is her hips' swing: the knee is no longer driven to whip, the stream holds the shin (m02 legs)
+			if sf_att > 0.0 and not thalassa_exact: sm_knee *= 1.0 - SW_LETGO_WHIP * sf_att * (1.0 - s._leg_hold) * (0.0 if s.launch_t >= 0.0 else 1.0)
 			var la := _sw_leg(s, _sa_back, split, lg_g, th_bias, sm_knee)
 			var la0 := _sw_leg(s, _sa_back + 0.004, split, lg_g, th_bias, sm_knee)
 			# the shin's swing rate (rad/s, + toward her back), for the fin
@@ -2435,16 +2602,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# arms: held back while she travels forward (the legs' condition); swept back slowly, let go slower still
 		# (not while she sits, lies or rides: her hands are busy, and this pose is only the base those blend from)
 		var hold_goal := 0.0 if _act_live(s) else dol_goal * sc_gain
-		# (swim r7; critique r6 fault 4: "a straight, dangling arm after letting go in the turn") let go, her arms keep the
-		# stream's trail while her body lies along her travel and come round to the float's scull as she rights: the
-		# legs lead into the float (m02 att_fold), the arms follow the trunk (round 7's first float raised them with the
-		# legs' fold, 50 deg off the flank while she still glided prone). With SF_DRIFT_ELBOW, a STAND-IN: root, the
-		# arms have no passive dynamics in the water (their buoyancy, the flow's drag laying them back by her speed
-		# squared, the elbow's give); they are drawn from the motor's state. Owner: m04 rig (arms). Removal: a passive
-		# arm (a damped two-link pendulum under buoyancy and the motor's flow) in place of the trail hold and the drawn
-		# elbow.
-		if sf_att > 0.0 and not _act_live(s):
-			hold_goal = maxf(hold_goal, (1.0 - smoothstep(0.50, 0.95, sin(clampf(s.att_pitch, 0.0, PI * 0.5)))) * sf_att * sf_passive * sc_gain)
+		# (swim r8: round 7 held the trail here until she righted, a stand-in for arms with no dynamics; let go, the arms
+		# are the water's now, _arm_pendulum, and the float's scull comes in as her trunk rises, PD_SCULL)
 		sf_fwd = hold_goal
 		sc_hold.step(hold_goal, 0.62 if hold_goal > sc_hold.x else 0.70, dt)
 		_sf_line = clampf(sc_hold.x, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))
@@ -2543,8 +2702,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	if surf_env != null and not thalassa_exact and env.has("point_solid"): surf_env["point_solid"] = env.point_solid; surf_env["ray"] = env.get("ray")
 	if surf_env != null and get_floor == null and query == null: surf_env = null
 
-	# rad: the trailing arm's soft elbow (swim r7: let go, it softens as the kick eases: SF_DRIFT_ELBOW)
-	var sf_elbow := SF_ELBOW + 0.04 * sa_hand_env + (SF_DRIFT_ELBOW * sf_passive * (1.0 - clampf(sa_hand_env, 0.0, 1.0)) if not thalassa_exact else 0.0)
+	# rad: the trailing arm's soft elbow (swim r8: let go, its give is the arm's own in the water, _arm_pendulum)
+	var sf_elbow := SF_ELBOW + 0.04 * sa_hand_env
 	var solve_arm := func(side: float, override_target = null) -> Dictionary:
 		var asym_amp := 0.94 if side < 0 else 1.06
 		var asym_lead := 0.0 if side < 0 else 0.032
@@ -2566,9 +2725,21 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# scarecrow; lever 4b hung them low; Thalassa's were a sleepwalker's.)
 			var sc_th := kick_phase + side * 0.22
 			var td := _sa_tide(total_time, 0.75 + side * 0.18)
-			idle_r = lerpf(idle_r, side * (SW_HOVER_ARM.x + SW_HOVER_SCULL.x * asym_amp * sin(sc_th)) + wander_r * 0.5, sa_idle)
-			idle_y = lerpf(idle_y, SW_HOVER_ARM.y + SW_HOVER_SCULL.y * sin(2.0 * sc_th + 0.6) + wander_y * 0.5 + SA_TIDE.y * 0.6 * td, sa_idle)
-			idle_b = lerpf(idle_b, SW_HOVER_ARM.z + SW_HOVER_SCULL.z * cos(2.0 * sc_th + 0.6) + wander_b * 0.5 - SA_TIDE.y * td, sa_idle)
+			# (swim r8) round the shoulder: the hand's moves off its mid place lose their part along the shoulder-hand line
+			# (the shoulder from the chest as shoulder_l / shoulder_r below, its x unsigned: the hover is mirrored by side)
+			var sc_g: float = _sc_grow.get(side, 1.0)
+			if _sa_back <= 0.0:     # (one step a frame, as the pendulum's)
+				var sc_to: float = 1.0 - _pd_pas.get(side, 0.0)
+				sc_g = lerpf(sc_g, sc_to, BM.expk(1.0 / (SW_SCULL_GROW_S * (1.0 if sc_to > sc_g else 0.25)), _pd_frame if _pd_frame > 0.0 else dt))
+				_sc_grow[side] = sc_g
+			var sc_sw := SW_HOVER_SCULL.x * asym_amp * sin(sc_th) * sc_g
+			var hv_u := (SW_HOVER_ARM - Vector3(shoulder_half_w, 0.044 + (sh_l_off if side < 0 else sh_r_off), nbp_roll)).normalized()
+			var hv_d := Vector3(SW_HOVER_SWEEP.x * sc_sw + side * wander_r * 0.5, SW_HOVER_SCULL.y * sin(2.0 * sc_th + 0.6) + wander_y * 0.5 + SA_TIDE.y * 0.6 * td,
+				SW_HOVER_SWEEP.y * sc_sw + SW_HOVER_SCULL.z * cos(2.0 * sc_th + 0.6) + wander_b * 0.5 - SA_TIDE.y * td)
+			hv_d -= hv_u * hv_u.dot(hv_d)
+			idle_r = lerpf(idle_r, side * (SW_HOVER_ARM.x + hv_d.x), sa_idle)
+			idle_y = lerpf(idle_y, SW_HOVER_ARM.y + hv_d.y, sa_idle)
+			idle_b = lerpf(idle_b, SW_HOVER_ARM.z + hv_d.z, sa_idle)
 		var ubr := fmod(ubr_base + asym_lead, 1.0)
 		var sp := sprint_blend
 		var br_r: float; var br_y: float; var br_b: float; var pull := 0.0
@@ -2609,13 +2780,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var sf_el := sf_elbow
 			var sf_reach := sqrt(upper_arm_len * upper_arm_len + forearm_len * forearm_len + 2.0 * upper_arm_len * forearm_len * cos(sf_el))
 			var sf_out := SF_ARM.x + 0.11 * (1.0 - sa_hand_env) - 0.04 * sprint_blend     # (swim r5: they float out 5 cm as the kick eases, in a light kick and in a drift; 0.045)
-			# (swim r6) riding a glide the loose arms carry on as she slows and float out from the flank, and the stream
-			# lays them back as the slowing eases; they breathe a little with her (one arm a little after the other)
-			# (and forward, toward her belly's side: the loose arm carries on as she slows and sinks a little, which the side
-			# view shows; round 6's first float was all out to the side, across the picture)
-			var sf_slow := tanh(maxf(0.0, -acc_y) / SF_DRIFT_ARM.y)
-			sf_out += sf_drift * (SF_DRIFT_ARM.x * sf_slow * (1.0 + side * 0.12) + SF_DRIFT_ARM.z * _breath_wave())
-			var sf_fl := SF_ARM.y + sf_drift * SF_DRIFT_FLEX * sf_slow * (1.0 - side * 0.10)
+			# (swim r8: round 6-7 floated the loose arms out here by her slowing, SF_DRIFT_ARM / SF_DRIFT_FLEX; they are the
+			# water's now, _arm_pendulum: they carry on as she slows and the stream lays them back)
+			var sf_fl := SF_ARM.y
 			var sf_sh := Vector3(side * shoulder_half_w, 0.044 + (sh_l_off if side < 0 else sh_r_off), nbp_roll)     # the shoulder from the chest: right, along the axis, toward the belly
 			var sf_h := sf_sh + Vector3(side * sin(sf_out) * cos(sf_fl), -cos(sf_out) * cos(sf_fl), sin(sf_fl)) * sf_reach
 			# (swim wave4) ROOT of the arm off the flank in a turn (critique r3: "the upper arm lifts off the body"): the
@@ -2746,6 +2913,57 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var asm := lerpf(0.10, 0.05, cur_brace)
 		if not thalassa_exact:     # (swim flow) the solver's soft reach stopped the arm at 95 % of its length (36 deg of elbow); trailing, it may all but straighten
 			asr = lerpf(asr, 0.994, hw * (1.0 - cur_brace)); asm = lerpf(asm, 0.012, hw * (1.0 - cur_brace))
+		if not thalassa_exact:
+			# (swim r8) the arm in the water (_arm_pendulum): the drawn pose is the muscles' aim, held stiffly while she
+			# acts and nearly let go when she does not (open water only: on the sand, treading, wading or busy it is drawn)
+			var pd_on := sf_att * (1.0 - near_bottom) * (1.0 - tread) * (0.0 if _act_live(s) else 1.0)
+			# leaving the hover her hands pull back past her hips as her tip begins (its first PO_PULL_S), then ride it let
+			# go: the flow and her own turning lay them back (critique r7 fault 1: they hung plumb as she tipped)
+			var po_w := 0.0
+			var po_act := 0.0
+			var pt: float = s.tip_time()
+			if pd_on > 0.0 and pt >= 0.0:
+				po_w = smoothstep(0.0, PO_PULL_S, pt) * (1.0 - smoothstep(0.84, 1.0, s.tip_progress()))
+				po_act = 1.0 - smoothstep(PO_PULL_S, PO_PULL_S + 0.35, pt)
+				target = target.lerp(chest_pos + (body_right * (side * PO_ARM.x) + (body_axis_y * PO_ARM.y + body_belly * PO_ARM.z)), po_w)
+			# what she does with the arm: the scull (let go, taken up as her trunk rises: PD_SCULL), the strokes and the held
+			# trail (the stick held: let go, a drift across or against her line is no stroke), a brace, the torch
+			var pd_scull := sa_idle * lerpf(1.0, smoothstep(PD_SCULL.x, PD_SCULL.y, sin(clampf(s.att_pitch, 0.0, PI * 0.5))), sf_passive)
+			var pd_stroke := maxf(maxf(sf_br, reverse_blend), maxf(str_abs, pure_vert)) * (1.0 - sf_passive)
+			var act := maxf(maxf(pd_scull, pd_stroke), maxf(bp, cur_brace))
+			act = clampf(maxf(act, maxf(hw * (1.0 - sf_passive) * (1.0 - po_w), po_act)), 0.0, 1.0)
+			var pas := pd_on * (1.0 - act)
+			_pd_pas[side] = pas
+			if _sa_back <= 0.0:     # (update_swim's catch-up sub-steps see the frame's end state: the pendulum steps the whole frame once)
+				var pd_dt := clampf(_pd_frame if _pd_frame > 0.0 else dt, 1e-4, 0.25)
+				var t_ik := BM.two_bone(sh, target, pole, upper_arm_len, forearm_len, asr, asm, 138.0)
+				var aim_w: Vector3 = t_ik.eff
+				var aim_e: Vector3 = t_ik.mid
+				# her take-up: when she starts to act with a let-go arm, her aim starts where the arm is and moves to the
+				# drawn pose over PD_TAKE.y (a paced voluntary move; the tone that comes in with her act then holds the arm
+				# on that path, with no snap toward the pose)
+				var tk = _pd_tk.get(side)
+				var act0: float = _pd_act.get(side, 1.0)
+				_pd_act[side] = act
+				var aim_cut := false     # the aim jumps (its speed is not fed forward this step)
+				if tk == null and act0 < PD_TAKE.x and act >= PD_TAKE.x and pd_on > 0.3 and _pd.has(side):
+					var st0: Dictionary = _pd[side]
+					tk = {"t": 0.0, "e": _pd_local(st0.e, chest_pos, body_right, body_axis_y, body_belly), "w": _pd_local(st0.w, chest_pos, body_right, body_axis_y, body_belly)}
+					aim_cut = true
+				if tk != null and act < PD_TAKE.x * 0.5:
+					tk = null; aim_cut = true     # let go again
+				if tk != null:
+					var tu := smoothstep(0.0, PD_TAKE.y, tk.t)
+					aim_w = _pd_world(tk.w, chest_pos, body_right, body_axis_y, body_belly).lerp(aim_w, tu)
+					aim_e = _pd_world(tk.e, chest_pos, body_right, body_axis_y, body_belly).lerp(aim_e, tu)
+					tk.t += pd_dt
+					if tk.t >= PD_TAKE.y: tk = null
+				_pd_tk[side] = tk
+				var pd := _arm_pendulum(side, sh, aim_w, aim_e, pole, lerpf(PD_K.x, PD_K.y, pas), pd_on, pd_dt,
+					total_time, chest_pos, pelvis_pos, body_right, body_belly, water_cur, s.vel, aim_cut)
+				if pd_on > 0.0:
+					target = pd.w; pole = pd.pole
+					asr = lerpf(asr, 0.999, pd_on); asm = lerpf(asm, 0.0, pd_on)
 		var ik: Dictionary
 		if surf_env != null:
 			ik = solve_noclip_arm(sh, target, pole, surf_env, {"softReach": asr, "softMargin": asm, "maxFlexDeg": 138.0, "wristRadius": hmin, "elbowRadius": 0.050})
@@ -2799,12 +3017,33 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# (swim r7) the ankle's reach along the spine, so that with the ankle sw_b to her belly's side the knee is sw_kn
 			var sw_d2 := thigh_len * thigh_len + shin_len * shin_len + 2.0 * thigh_len * shin_len * cos(sw_kn)
 			idle_s = lerpf(idle_s, sqrt(maxf(0.04, sw_d2 - sw_b * sw_b)), sa_idle * (1.0 - near_bottom))
+			if sf_att > 0.0:
+				# (swim r8) ROOT of the knees folding first into a 2 m/s stream (critique r7 fault 2): round 7 lerped the
+				# ankle from the stream's line to the float's pose by one scheduled fold, so the knee bent with the reach
+				# before the hip did. In open water her legs are the motor's now (m02 leg_h / leg_k, a damped chain the
+				# water, their weight and her muscle act on: they sink from the hips as the flow lets go, the shins
+				# hanging, and hold the neutral body posture in the float), and the hover's paddle swings on them: the
+				# knee's give and the ankle's swing fore and aft (SW_HOVER_KNEE, SW_HOVER_LEG, the tide) as offsets
+				var mh: float = s.leg_h + (sw_b - SW_HOVER_SEAT) / (thigh_len + shin_len) * sa_idle
+				var mk: float = maxf(0.0, s.leg_k + (sw_kn - 0.5 * (SW_HOVER_KNEE.x + SW_HOVER_KNEE.y)) * sa_idle)
+				var mw := sf_att * (1.0 - near_bottom)
+				idle_hover_b = lerpf(idle_hover_b, thigh_len * sin(mh) + shin_len * sin(mh - mk), mw)
+				idle_s = lerpf(idle_s, thigh_len * cos(mh) + shin_len * cos(mh - mk), mw)
 		var idle_b := lerpf(idle_hover_b, 0.14 + tread_kick, tread)
 		var idle_r := lat_trail + tread * (side * 0.045 + cos(total_time * 2.8 + (PI if side > 0 else 0.0)) * 0.042)
 		if not thalassa_exact: idle_r -= side * 0.040 * sa_idle     # (swim wave4) treading, the legs hang under the hips (Thalassa's and lever 4c's stood 0.4 m apart at the ankles)
 		var swim_mix := clampf(maxf(stream_mix * 1.15, near_bottom * 0.88), 0.0, 1.0)
-		var ls := lerpf(idle_s, leg_reach, swim_mix)
-		var lb := lerpf(idle_b, 0.01 + kick_swing, swim_mix)
+		var st_s := leg_reach
+		var st_b := 0.01 + kick_swing
+		if not thalassa_exact and sf_att > 0.0:
+			# (swim r8) in open water the stream's leg is the motor's (m02 legs: her kicking line and its sag), not
+			# Thalassa's bent stream leg (rec_flex: as the wave's share eased out after letting go, its 60 deg knee came
+			# into the mix and the feet rose over the knees at 2 m/s, critique r7 fault 2b)
+			var mwm := sf_att * (1.0 - near_bottom)
+			st_s = lerpf(st_s, thigh_len * cos(s.leg_h) + shin_len * cos(s.leg_h - s.leg_k), mwm)
+			st_b = lerpf(st_b, thigh_len * sin(s.leg_h) + shin_len * sin(s.leg_h - s.leg_k), mwm)
+		var ls := lerpf(idle_s, st_s, swim_mix)
+		var lb := lerpf(idle_b, st_b, swim_mix)
 		var lr := lerpf(idle_r, lat_trail, swim_mix)
 		# ---- swim wave BEGIN (legs)
 		if not thalassa_exact and swim_dol > 1e-4:
@@ -2813,6 +3052,18 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var fl := swim_flut
 			var th_a: float = sc_lw[side].th
 			var sh_a: float = sc_lw[side].sh
+			if sf_att > 0.0:
+				# (swim r8) and the stream's pose carries them too: the motor's legs' sag off her kicking line (m02 leg_sag:
+				# 0 while she kicks; the knee's past the wave's own rest), turning the wave's thigh by the hips' sag and its
+				# shin by the knees' (laid on as a shift of the ankle, the wave's raised shin and the IK's shortened reach
+				# bent the knee 10-25 deg past the sum: the feet rose over the knees at 2 m/s, critique r7 fault 2b)
+				var sag_w: Vector2 = s.leg_sag() * (sf_att * (1.0 - near_bottom))
+				# the wave's knee already rests bent (SC_KNEE_MIN + SA_KNEE_EPS / 2, 9 deg): the knee shows the motor's bend
+				# past that (a smooth max), not that bend twice
+				var kx := sag_w.y - SW_SAG_KNEE
+				sag_w.y = 0.5 * (kx + sqrt(kx * kx + 0.0016))
+				th_a -= sag_w.x
+				sh_a -= sag_w.x - sag_w.y
 			sm_whip = sc_lw[side].whip
 			var wave_s := thigh_len * cos(th_a) + shin_len * cos(sh_a)
 			var wave_b := -(thigh_len * sin(th_a) + shin_len * sin(sh_a))
@@ -2866,7 +3117,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# ankle in half a mm, which near a straight leg is 2 deg of knee, changing with her effort)
 			leg_spring.x.neutral = lerpf(leg_spring.x.neutral, ls, swim_dol)
 			leg_spring.y.neutral = lerpf(0.14, lb, swim_dol); leg_spring.z.neutral = lerpf(side * 0.09, lr, swim_dol)
-			var dl: Vector3 = (tg - (_sc_leg_tgt.get(side, tg) as Vector3)) * swim_dol
+			var dl: Vector3 = (tg - (_sc_leg_tgt.get(side, tg) as Vector3)) * maxf(swim_dol, sf_att * (1.0 - near_bottom))     # (swim r8: and the motor's legs, open water)
 			leg_spring.x.val += dl.x; leg_spring.y.val += dl.y; leg_spring.z.val += dl.z
 			_sc_leg_tgt[side] = tg
 		var sim: Vector3 = leg_spring.step(dt, Vector3(ls, lb, lr), lerpf(22.0, 48.0, clampf(effort, 0.0, 1.0)) * lk * flow,
@@ -2876,7 +3127,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# (swim r5) the push-off's gather: the knees draw up before the first sweep (m02 launch_tuck: up over the
 			# gather, out over the sweep that starts her). Laid over the spring's answer, not through it: the motor's
 			# gather is already eased, and the leg's soft spring trailed it 0.3 s (the sweep came after her speed).
-			sim.x -= SW_TUCK.x * s.launch_tuck; sim.y += SW_TUCK.y * s.launch_tuck
+			# (swim r8: in open water the motor's legs gather themselves, m02 _leg_goal)
+			sim.x -= SW_TUCK.x * s.launch_tuck * (1.0 - sf_att); sim.y += SW_TUCK.y * s.launch_tuck * (1.0 - sf_att)
 		var ankle := hip + (spine_dir * sim.x + (body_belly * sim.y + body_right * sim.z))
 		var sole := 0.12
 		var ground_contact := 0.0
