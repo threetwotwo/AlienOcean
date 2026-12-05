@@ -1,0 +1,198 @@
+{
+ "source": "CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), cgspeed BVH",
+ "gaits": {
+  "walk": {
+   "clips": [
+    "16_15",
+    "16_16",
+    "16_31",
+    "02_01",
+    "105_29",
+    "105_31"
+   ],
+   "band": {
+    "speed_fr": {
+     "min": 0.226,
+     "max": 0.403,
+     "mean": 0.332
+    },
+    "cadence_fr": {
+     "min": 0.426,
+     "max": 0.543,
+     "mean": 0.485
+    },
+    "stride": {
+     "min": 1.048,
+     "max": 1.551,
+     "mean": 1.353
+    },
+    "stanceL": {
+     "min": 0.535,
+     "max": 0.648,
+     "mean": 0.607
+    },
+    "double": {
+     "min": 0.207,
+     "max": 0.29,
+     "mean": 0.25
+    },
+    "flight": {
+     "min": 0.0,
+     "max": 0.0,
+     "mean": 0.0
+    },
+    "arm_amp": {
+     "min": 5.0,
+     "max": 9.6,
+     "mean": 6.95
+    },
+    "arm_lag": {
+     "min": -0.068,
+     "max": 0.047,
+     "mean": -0.003
+    },
+    "knee_loading": {
+     "min": 25.7,
+     "max": 36.9,
+     "mean": 28.633
+    },
+    "knee_swing_peak": {
+     "min": 57.7,
+     "max": 72.8,
+     "mean": 65.417
+    },
+    "bob_rng": {
+     "min": 0.026,
+     "max": 0.046,
+     "mean": 0.034
+    },
+    "footL_rng": {
+     "min": 67.052,
+     "max": 97.013,
+     "mean": 85.325
+    },
+    "shoulderL_rng": {
+     "min": 11.432,
+     "max": 21.308,
+     "mean": 15.253
+    },
+    "list_rng": {
+     "min": 6.665,
+     "max": 10.624,
+     "mean": 8.52
+    },
+    "twist_rng": {
+     "min": 7.505,
+     "max": 14.962,
+     "mean": 12.483
+    },
+    "elbow_mean": {
+     "min": 25.956,
+     "max": 38.805,
+     "mean": 31.475
+    },
+    "lean_mean": {
+     "min": -2.176,
+     "max": 3.351,
+     "mean": 0.395
+    }
+   }
+  },
+  "run": {
+   "clips": [
+    "16_35",
+    "16_36",
+    "02_03",
+    "09_01",
+    "09_02"
+   ],
+   "band": {
+    "speed_fr": {
+     "min": 0.919,
+     "max": 1.244,
+     "mean": 1.057
+    },
+    "cadence_fr": {
+     "min": 0.722,
+     "max": 0.857,
+     "mean": 0.788
+    },
+    "stride": {
+     "min": 2.364,
+     "max": 3.042,
+     "mean": 2.676
+    },
+    "stanceL": {
+     "min": 0.157,
+     "max": 0.289,
+     "mean": 0.224
+    },
+    "double": {
+     "min": 0.0,
+     "max": 0.0,
+     "mean": 0.0
+    },
+    "flight": {
+     "min": 0.433,
+     "max": 0.602,
+     "mean": 0.517
+    },
+    "arm_amp": {
+     "min": 9.0,
+     "max": 28.6,
+     "mean": 21.08
+    },
+    "arm_lag": {
+     "min": -0.055,
+     "max": -0.0,
+     "mean": -0.034
+    },
+    "knee_loading": {
+     "min": 43.6,
+     "max": 48.9,
+     "mean": 45.82
+    },
+    "knee_swing_peak": {
+     "min": 88.6,
+     "max": 116.3,
+     "mean": 106.42
+    },
+    "bob_rng": {
+     "min": 0.097,
+     "max": 0.156,
+     "mean": 0.12
+    },
+    "footL_rng": {
+     "min": 96.518,
+     "max": 123.733,
+     "mean": 108.229
+    },
+    "shoulderL_rng": {
+     "min": 18.8,
+     "max": 55.833,
+     "mean": 41.624
+    },
+    "list_rng": {
+     "min": 10.088,
+     "max": 13.255,
+     "mean": 11.346
+    },
+    "twist_rng": {
+     "min": 16.568,
+     "max": 24.568,
+     "mean": 21.068
+    },
+    "elbow_mean": {
+     "min": 102.469,
+     "max": 115.198,
+     "mean": 109.437
+    },
+    "lean_mean": {
+     "min": 3.937,
+     "max": 14.362,
+     "mean": 9.401
+    }
+   }
+  }
+ }
+}

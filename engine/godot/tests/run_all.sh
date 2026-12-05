@@ -75,6 +75,28 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 # skeleton springs back on one sub-step's time (--fault noodle) it must fail
 "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --only B81 >/dev/null 2>&1 || { echo "M04 B81 at 20 Hz FAILED"; rc=1; }
 if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault noodle --only B81 >/dev/null 2>&1; then echo "M04 PLANTED FAULT noodle NOT CAUGHT"; rc=1; else echo "M04 planted fault noodle caught"; fi
+# J70 gait calibration (motion hybrid): B81's walk and run measured like CMU mocap (tools/mocap) against people's bands,
+# at 20 and 120 Hz; planted fault armlag (the arm springs chase the swing as if it stood still) must fail it
+for r in 20 120; do
+  rm -rf "$OUT/m04_stick_$r"
+  BS_STICK_DUMP="$OUT/m04_stick_$r" "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B81 >/dev/null 2>&1
+  python3 tests/check_gait_calib.py "$OUT/m04_stick_$r" $r | grep -E "^FAIL|J70 gait" || true
+  python3 tests/check_gait_calib.py "$OUT/m04_stick_$r" $r >/dev/null || rc=1
+done
+rm -rf "$OUT/m04_stick_fault"
+BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault armlag --only B81 >/dev/null 2>&1
+if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT armlag NOT CAUGHT"; rc=1; else echo "M04 planted fault armlag caught"; fi
+# J71 swim (motion hybrid lever 4b): B101's hover, cruise, boost and turn measured against the art direction, Abzu's diver
+# (tools/mocap/swim.py), at 20 and 120 Hz; planted fault swimcalib (no recoil, no tip, arms not held back) must fail it
+for r in 20 120; do
+  rm -rf "$OUT/m04_swim_$r"
+  BS_STICK_DUMP="$OUT/m04_swim_$r" "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B101 >/dev/null 2>&1
+  python3 tests/check_swim_calib.py "$OUT/m04_swim_$r" $r | grep -E "^FAIL|J71 swim" || true
+  python3 tests/check_swim_calib.py "$OUT/m04_swim_$r" $r >/dev/null || rc=1
+done
+rm -rf "$OUT/m04_swim_fault"
+BS_STICK_DUMP="$OUT/m04_swim_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swimcalib --only B101 >/dev/null 2>&1
+if python3 tests/check_swim_calib.py "$OUT/m04_swim_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT swimcalib NOT CAUGHT"; rc=1; else echo "M04 planted fault swimcalib caught"; fi
 # J40 head fault: the eyes lose their limits (B63, fast look-around)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelimit --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelimit NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelimit caught"; fi
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelag --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelag NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelag caught"; fi

@@ -206,9 +206,14 @@ func _invariants(dt: float) -> void:
 		if rec.ring.size() > 40: rec.ring.pop_front()
 	if m == "TREAD": rec.tread_ticks += 1
 	rec.min_y = minf(rec.min_y, p.y)
-	for mark in [5.5, 11.5]:
-		if absf(t - mark) < dt * 0.5 + 1e-6:
-			rec.speed_at[mark] = v.length()
+	# (M02 kick clock) she swims by kicks and glides now: her speed is judged as the mean over the seconds before
+	# the mark (the cruise's last 3 s; the sprint's last 4.6 s, two bursts and glides), not at one instant
+	for mk in [[5.5, 3.0], [11.5, 4.6]]:
+		var mark: float = mk[0]
+		if t > mark - mk[1] and t <= mark + dt * 0.5:
+			var acc: Vector2 = rec.get("spd_acc_%s" % mark, Vector2.ZERO) + Vector2(v.length(), 1.0)
+			rec["spd_acc_%s" % mark] = acc
+			rec.speed_at[mark] = acc.x / acc.y
 	# I1 finite
 	if not (p.is_finite() and v.is_finite()):
 		_fail("I1 non-finite at t=%.3f" % t)

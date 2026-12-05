@@ -68,6 +68,16 @@ class CritSpring1D:
 		var r := Crit.step(x, v, target, vgoal, halflife, dt)
 		x = r.x; v = r.y
 		return x
+	## (motion hybrid lever 3) follow a goal moving at vgoal without lag (CritSpring3D.track, one axis)
+	func track(target: float, vgoal: float, halflife: float, dt: float) -> float:
+		var y := 4.0 * 0.6931471805599453 / maxf(1e-4, halflife)
+		var e := exp(-y * dt)
+		var j0: float = x - (target - vgoal * dt)
+		var ev: float = v - vgoal
+		var j1 := ev + j0 * y
+		x = target + e * (j0 + j1 * dt)
+		v = vgoal + e * (ev - j1 * y * dt)
+		return x
 
 class CritSpring3D:
 	var x := Vector3.ZERO
@@ -79,6 +89,20 @@ class CritSpring3D:
 		for i in 3:
 			var r := Crit.step(x[i], v[i], target[i], 0.0, halflife, dt)
 			x[i] = r.x; v[i] = r.y
+		return x
+	## (motion hybrid) follow a goal that moves at vgoal over the step (exact for a goal moving in a straight line):
+	## the spring acts on the error in the goal's moving frame, so a swing is followed without lag and the spring only
+	## carries what knocks it off. Crit.step's vgoal only eases the velocity toward vgoal (gain ~0.86, lag ~30 deg on a
+	## walk's arm swing); this tracks it (gain ~1.1, lag ~11 deg at 8.3 rad/s, the same at 20 and 120 Hz).
+	func track(target: Vector3, vgoal: Vector3, halflife: float, dt: float) -> Vector3:
+		var y := 4.0 * 0.6931471805599453 / maxf(1e-4, halflife)
+		var e := exp(-y * dt)
+		for i in 3:
+			var j0: float = x[i] - (target[i] - vgoal[i] * dt)
+			var ev: float = v[i] - vgoal[i]
+			var j1 := ev + j0 * y
+			x[i] = target[i] + e * (j0 + j1 * dt)
+			v[i] = vgoal[i] + e * (ev - j1 * y * dt)
 		return x
 
 class Inertializer3D:
@@ -109,8 +133,11 @@ class SoftJoint1D:
 	func _init(initial: float, mn: float, mx: float, mg: float, nt: float) -> void:
 		val = initial; lo = mn; hi = mx; margin = mg; neutral = nt
 	func add_impulse(dv: float) -> void: vel += dv
-	func step(dt: float, target: float, k_anim: float, k_equil: float, damping: float, ext := 0.0) -> float:
+	## max_h > 0 (M04 swim calib): sub-steps no longer than this. The explicit step's answer depends on the step once
+	## the spring is stiff (k_anim ~270 in a sprint's fin: the toes swept 6 % less at 120 Hz than at 60).
+	func step(dt: float, target: float, k_anim: float, k_equil: float, damping: float, ext := 0.0, max_h := 0.0) -> float:
 		var steps := 2 if dt > 0.022 else 1
+		if max_h > 0.0: steps = maxi(steps, ceili(dt / max_h - 1e-6))
 		var h := dt / steps
 		for _s in steps:
 			var acc := (target - val) * k_anim + (neutral - val) * k_equil - vel * damping + ext
@@ -268,7 +295,11 @@ static func leg(hip: Vector3, raw_target: Vector3, side: float, pelv_down: Vecto
 	var gb := clampf(o.get("groundBlend", 0.0), 0.0, 1.0)
 	if gb > 0.005:
 		var gf: Vector3 = nrm(o.groundFwd) if o.get("groundFwd") != null else anat
-		if gf.dot(anat) < 0.72: gf = anat
+		# (the guard is on the foot's heading: one turned > 44 deg from the leg's own forward is not followed. Taken on
+		# the whole direction it also dropped a foot PITCHED > 44 deg, so a planted foot rolling up onto its ball went
+		# flat again in one tick on the way to people's ~60 deg at toe-off)
+		var gfh := gf - pd * gf.dot(pd)
+		if gfh.length() < 1e-4 or nrm(gfh).dot(anat) < 0.72: gf = anat
 		var gu: Vector3 = nrm(o.groundUp) if o.get("groundUp") != null else -pd
 		var gff := gf.dot(shin_fwd)
 		var gfd := gf.dot(shin_dir)
