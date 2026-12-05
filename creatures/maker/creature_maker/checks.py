@@ -1112,8 +1112,10 @@ def cavity_wall_colour(C, int_lin, margin=0.02):
 
 
 EX11_FLOOR = 0.2            # DEFAULT: an occlusion texel under this is at the floor (blender/interior.py clips at 0.15)
-EX11_LIT_MIN = 0.12         # DEFAULT: least share of the mouth's wall behind the lip faces that the open mouth lights above the floor. Baked
-                            # with the lips shut that wall is all floor but its first row
+EX11_LIT_MIN = 0.07         # DEFAULT: least share of the mouth's wall behind the lip faces that the open mouth lights above the floor. Baked
+                            # with the lips shut that wall is all floor but its first row (stress trevally 0.044). Open, the share depends on
+                            # the aperture: 0.133 with the jaw alone, 0.096 once the upper jaw protrudes and the maxillae close the mouth's
+                            # corners (yz area of the lip margin 21 % smaller, 1.2 % SL further forward: a longer, rounder tube, EXP-HEAD-1)
 EX11_SPECK_MAX = 0.008      # DEFAULT: most of the interior island that may stand 0.25 or more off the median of its 5 x 5 texels: the dither of
                             # a bake where one ray in many gets out
 
@@ -1497,6 +1499,7 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     vertex rides up (the open-mouth balloon: a notch behind the dropped chin); GP3 the open throat's underside outline has no hump or notch
     the rest outline lacks (pose.NOTCH_MAX); SR1 stylized range: gape, flare, C-bend, S-wave, arch and all at once each stay
     clean up to the species' own target x 1.3 (record gape, muscle strain limit for the body), poses it cannot make skipped (pose.py);
+    UJ1 the upper jaw's linkage (pose_head.py) brings the upper lip forward and down with the premaxilla at the real gape;
     MX1 at the real gape, the maxilla turned pose.MX_TURN deg about its record knob (jaw.maxKnob) adds no skin crossing and flips no skin
     face over the open mouth alone: its rear end swings down over the lower jaw with the corner's skin, not through it (pose.maxilla_weights)."""
     from .pose import stress, range_sweep, maxilla_swing
@@ -1504,6 +1507,8 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     R = {'GP0_rest_crossings': S['rest_crossings'], 'GP0_pass': S['GP0_pass'], 'GP1_gape': S['gape'], 'GP1_opening_share': S['opening_share'], 'GP1_pass': S['GP1_pass'],
          'GF1_flare': S['flare'], 'GF1_pass': S['GF1_pass'], 'GP2_throat_rise_pctSL': S['throat_rise_pctSL'], 'GP2_pass': S['GP2_pass'],
          'GP3_notch_pctSL': S['GP3_notch_pctSL'], 'GP3_at_x': S['GP3_at_x'], 'GP3_pass': S['GP3_pass']}
+    from .pose_head import protrusion_check
+    R.update(protrusion_check(C, V, rec))                           # UJ1: the upper jaw's linkage delivers the protrusion (EXP-HEAD-1)
     MS = maxilla_swing(C, V, rec, jaw_w=jaw_w)
     R.update({'MX1_applicable': MS['applicable'], 'MX1_pass': MS['MX1_pass']})
     if MS['applicable']: R.update({'MX1_turn_deg': MS['deg'], 'MX1_gape_deg': MS['gape_deg'], 'MX1_new_crossings': MS['new_crossings'], 'MX1_flipped': MS['flipped']})
@@ -1515,8 +1520,9 @@ def pose_checks(C, V, rec, jaw_w=None, sweep=True):
     return R
 
 
-BONES_MAX = 25         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + 2 covers + 2 x 2 paired-fin bones + 3 caudal. Was 24 before the
-                       # throat bar: one bone a fish opens its mouth with. Godot skins any bone count; the draw cost is per vertex (4 weights)
+BONES_MAX = 30         # DEFAULT (P7): 10 spine + jaw + throat bar (hyoid) + maxilla + premaxilla + rictus + 2 covers + 2 cover fans + 2 x 2 paired-fin
+                       # bones + 3 caudal. Was 24 before the throat bar, 25 before the upper jaw, 27 before the covers' fans, 29 before the rictus (EXP-HEAD-1). Godot
+                       # skins any bone count; the draw cost is per vertex (4 weights)
 P6_BACK_MAX = 1e-4      # DEFAULT: share of skin texels that may face into the skin (single rays at the tail pole); a face baked
                         # from the wrong side is hundreds of texels
 P6_Z_P1_MIN = 0.8       # DEFAULT: 1st percentile of the tangent normal's z. Below it more than 1 % of the skin is tilted over 37 deg
@@ -1750,7 +1756,12 @@ def eye_patch_shade(out):
 
 
 def validator(path):
-    js = ("const v=require('gltf-validator');const fs=require('fs');v.validateBytes(new Uint8Array(fs.readFileSync(process.argv[1])))"
+    # external resources (the far LODs' shared atlas fish_far_*.png, externalized beside the GLBs, #275) load from the GLB's own folder
+    js = ("const v=require('gltf-validator');const fs=require('fs');const path=require('path');const dir=path.dirname(process.argv[1]);"
+          "v.validateBytes(new Uint8Array(fs.readFileSync(process.argv[1])),{uri:path.basename(process.argv[1]),"
+          "externalResourceFunction:u=>new Promise((ok,no)=>{const f=path.join(dir,decodeURIComponent(u));"
+          "if(path.dirname(path.resolve(f))!==path.resolve(dir))return no('outside the GLB folder: '+u);"
+          "fs.readFile(f,(e,d)=>e?no(e.toString()):ok(new Uint8Array(d)))})})"
           ".then(r=>{console.log(JSON.stringify({errors:r.issues.numErrors,warnings:r.issues.numWarnings,infos:r.issues.numInfos,"
           "msgs:r.issues.messages.filter(m=>m.severity<2).slice(0,6).map(m=>m.code+' '+m.message)}))})")
     root = subprocess.run(['npm', 'root', '-g'], capture_output=True, text=True).stdout.strip()
@@ -2156,6 +2167,9 @@ def planted(C0, V0, VN0, form, rec):
     from .pose import stress as _stress
     PL['GP2 (no throat bar, the jaw faded round under its joint)'] = not _stress(C0, V0, rec, gape_steps=[], flare_steps=(), jaw_w=jaw_weights(C0, V0, rec, fade_end=170.0), hyoid=False)['GP2_pass']
     PL['GP3 (no throat bar: the chin drops, the floor behind it stays, a hump and a notch between)'] = not _stress(C0, V0, rec, gape_steps=[], flare_steps=(), hyoid=False)['GP3_pass'] if rec.get('hyoid') else True
+    from .pose_head import protrusion_check
+    PL['UJ1 (no upper jaw: the scissor mouth, the upper lip stays on the skull)'] = not protrusion_check(dict(C0, rig_fault='no_upper_jaw'), V0, rec)['UJ1_pass'] \
+        if (rec.get('head_raw') or {}).get('jaw', {}).get('maxilla') else True
     PL['GP1 (jaw weight that opens the mouth by 60 % of the gape)'] = not pose_checks(C0, V0, rec, jaw_w=ws, sweep=False)['GP1_pass']
     from .pose import range_sweep, gape_target
     PL['SR1 (upper lip loop bound to the jaw)'] = range_sweep(C0, V0, rec, jaw_w=w, only=['gape'])['gape']['safe'] < gape_target(rec)
