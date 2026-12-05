@@ -49,7 +49,8 @@ Cage checks (no Blender):
   TL1 the tail root closes onto the caudal fin's plane: the body's last ring is no wider than 0.3 % SL each side (an open cup round the fin's root)
   NO1 the record's nostrils are pits in the cage on both sides: a round rim on the skin where the record puts it, the floor under the skin by the record's depth
 Export checks (after Blender): P1 triangle budget + LODs, P6 the normal map carries the form, faces out, is the same on
-both sides and is clean (1st percentile of normal z >= 0.8, at most 2 specks; no lean at the lips or round the eye rims), P7 bones, P8 Khronos
+both sides and is clean (1st percentile of normal z >= 0.8, at most 2 specks; no lean at the lips or round the eye rims; flat over the walls
+under the plates' edges, which the cage carries), P7 bones, P8 Khronos
 validator, P11 silhouette against the ceiling frame (info), and the export stage's own rows:
   EX1 Blender's skinning at the real gape equals the stress test's gape pose (pose.gape) within 0.01 % SL, and the jaw moves
   EX2 the same for the gill covers at the real flare (pose.flare)
@@ -1286,11 +1287,15 @@ def p6(N, Mk, H=None):
 
 P6_RIM_Z_MED_MIN = 0.985    # DEFAULT: the middle texel of the skin faces at a rim tilts at most 10 deg. Baked right: 4.4-6.8 deg (trevally, grouper,
                             # pufferfish, blenny, needlefish at 1024-2048 px, the proof record at 256); lips shaded with the lining: 15.2 deg
+                            # (head round 2: 11.5 deg over the lips' rows; 10.3 deg with the plates' walls, flat by design, left out)
+P6_WALL_Z_P10_MIN = 0.9     # DEFAULT: on the skin faces of a plate's wall (cage.json walls, cage/plates.edge) 90 % of the texels tilt less than 26 deg: the
+                            # cage carries the edge and the map does not carry it again. Baked over the wall from the form's bevel: 0.79-0.83 (snapper,
+                            # trevally, grouper, damsel at 1024 px); the same faces on main d6a2e5a, the bevel row on the bevel's top: 0.94-0.95
 
 
 def rim_lean(C, V, VN, N):
     """P6, at the rims: the median tangent-normal z over the texels of skin faces that share a vertex with a lining (lips,
-    gill slit lips), and the same for the skin faces round each eye rim (P6_eye_rim_z_median; the orbit linings themselves are
+    gill slit lips; a plate wall's faces, flat by design, left out), and the same for the skin faces round each eye rim (P6_eye_rim_z_median; the orbit linings themselves are
     flat by design). Rim vertices shaded with the lining lean into the opening and the bake writes the opposite lean over all
     of every such face. The map-wide 1st percentile caught that only while plate walls used up most of its 1 %: with the walls
     gone the planted fault sat at 0.801 against the 0.8 gate on the proof record. N: the normal map as saved (row 0 at the top)."""
@@ -1300,10 +1305,18 @@ def rim_lean(C, V, VN, N):
     F = raster([C['faces'][k] for k in sk], [np.array(C['uv'][k]) for k in sk], V, VN, N.shape[0])[3][::-1]
     lining = lambda k: C['ftag'][k] == 'eye' and bool(tuck & set(C['faces'][k]))
     zmed = lambda m: float(np.median(N[..., 2][m] / (np.linalg.norm(N[m][:, :3], axis=1) + 1e-9)))
-    rim = np.isin(F, [i for i, k in enumerate(sk) if iv & set(C['faces'][k]) and not lining(k)])
+    wl = set(C.get('walls') or [])
+    # (a wall's faces keep a flat tangent normal by design, as the orbit linings do: the gill cover's ends meet the slit's lips, beryx
+    # 32 of 104 rim faces; counted, their flat texels hid the lean of the rest)
+    rim = np.isin(F, [i for i, k in enumerate(sk) if iv & set(C['faces'][k]) and not lining(k) and not wl & set(C['faces'][k])])
     eye = np.isin(F, [i for i, k in enumerate(sk) if erim & set(C['faces'][k]) and not lining(k)])
     R = dict(P6_eye_rim_texels=int(eye.sum()), P6_eye_rim_z_median=round(zmed(eye), 3) if eye.any() else None)
     R['P6_eye_rim_pass'] = bool(not er or (eye.any() and R['P6_eye_rim_z_median'] >= P6_RIM_Z_MED_MIN))
+    # the walls under the plates' edges (P6_WALL_Z_P10_MIN): the cage stands them up, the map keeps flat over their faces
+    wall = np.isin(F, [i for i, k in enumerate(sk) if wl & set(C['faces'][k])]) if wl else np.zeros(F.shape, bool)
+    zw = N[..., 2][wall] / (np.linalg.norm(N[wall][:, :3], axis=1) + 1e-9)
+    R.update(P6_wall_texels=int(wall.sum()), P6_wall_z_p10=round(float(np.quantile(zw, 0.1)), 3) if wall.any() else None)
+    R['P6_wall_pass'] = bool(not wall.any() or R['P6_wall_z_p10'] >= P6_WALL_Z_P10_MIN)
     if not rim.any(): return dict(R, P6_rim_texels=0, P6_rim_z_median=None, P6_rim_pass=False)
     med = zmed(rim)
     return dict(R, P6_rim_texels=int(rim.sum()), P6_rim_z_median=round(med, 3), P6_rim_pass=med >= P6_RIM_Z_MED_MIN and R['P6_eye_rim_pass'])
@@ -1331,7 +1344,7 @@ def export_checks(out, st):
         R.update(p6(N, np.load(os.path.join(out, 'body_mask.npy'))[::-1], np.load(hp)[::-1] if os.path.exists(hp) else None))
         cj, cz = os.path.join(out, 'cage.json'), os.path.join(out, 'cage.npz')
         if os.path.exists(cj) and os.path.exists(cz):
-            Zc = np.load(cz); R.update(rim_lean(json.load(open(cj)), Zc['V'], Zc['VN'], N[..., :3])); R['P6_pass'] = R['P6_pass'] and R['P6_rim_pass']
+            Zc = np.load(cz); R.update(rim_lean(json.load(open(cj)), Zc['V'], Zc['VN'], N[..., :3])); R['P6_pass'] = R['P6_pass'] and R['P6_rim_pass'] and R['P6_wall_pass']
     for name in ('fish.glb', 'fish_LOD1.glb', 'fish_LOD2.glb'):
         if os.path.exists(os.path.join(out, name)): R[f'P8_validator_{name}'] = validator(os.path.join(out, name))
     R['P8_pass'] = all(v.get('errors', 1) == 0 for k, v in R.items() if k.startswith('P8_validator'))
@@ -1639,6 +1652,10 @@ def planted(C0, V0, VN0, form, rec):
     flat_ = np.dstack([np.zeros((256, 256)), np.zeros((256, 256)), np.ones((256, 256))]); a_ = math.radians(15.2)
     PL['P6 rim planted baseline passes'] = rim_lean(C0, V0, VN0, flat_)['P6_rim_pass']
     PL['P6 (rim faces leaning 15 deg: lips shaded with the lining)'] = not rim_lean(C0, V0, VN0, flat_ * 0 + [math.sin(a_), 0, math.cos(a_)])['P6_rim_pass']
+    if C0.get('walls'):
+        PL['P6 wall planted baseline passes'] = rim_lean(C0, V0, VN0, flat_)['P6_wall_pass']
+        a_ = math.radians(40.0)     # the form's bevel baked over a plate's wall (its faces tilted 35-58 deg at the 5th percentile, snapper)
+        PL["P6 (a plate's wall baked from the form's bevel: the edge in the map a second time)"] = not rim_lean(C0, V0, VN0, flat_ * 0 + [math.sin(a_), 0, math.cos(a_)])['P6_wall_pass']
     from .form import Form
     PL['FM1 planted baseline passes'] = form_fair(form)['FM1_pass']
     r2 = copy.deepcopy(rec); xk = np.arange(0.0, form.XEND + 1e-9, 0.02); hw0 = np.array(rec['outline']['hw'])

@@ -136,7 +136,12 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     Zc = np.load(os.path.join(out, 'cage.npz'))
     rim_z = lambda: checks.rim_lean(json.load(open(os.path.join(out, 'cage.json'))), Zc['V'], Zc['VN'], np.asarray(Image.open(os.path.join(out, 'body_normal.png'))).astype(float)[..., :3] / 127.5 - 1)
     good = bake()
-    assert good['P6_pass'] and rim_z()['P6_rim_pass'], (good, rim_z())
+    assert good['P6_pass'] and rim_z()['P6_rim_pass'] and rim_z()['P6_wall_pass'], (good, rim_z())
+    # the walls under the plates' edges are the cage's (cage/plates.edge): their faces keep flat in the map. Baked from the form's
+    # bevel again, the edge is in the map a second time over the wall and the plate's flat top beside it, and P6 sees it there
+    assert json.load(open(os.path.join(out, 'cage.json')))['walls']
+    bake(dict(CREATURE_PLANT_BAKE_FAULT='plate_walls_baked')); r_wall = rim_z()
+    assert not r_wall['P6_wall_pass'] and r_wall['P6_rim_pass'], r_wall
     bad = bake(dict(CREATURE_PLANT_BAKE_FAULT='interior_on_skin'))
     assert not bad['P6_pass'] and bad['P6_backward_texels'] > 20 * max(good['P6_backward_texels'], 1), bad
     # skin turns in round a rim: the lining at the lips and gill slits carries the skin's colour (EX9), and with the lining
@@ -1421,10 +1426,12 @@ def test_a_plates_edge_is_a_wall_under_its_bevel_row(tmp_path):
     B = NS(form=flat, plates=NS(rows=[dict(name='gill cover', side=1, bevel=[0] + list(range(n, 2 * n - 2)) + [n - 1], margin=list(range(n)), gap=None, lens=True)]))
     W = plates.edge(B, np.r_[M, T])       # a lens: its two end vertices are the margin's own
     assert np.allclose(W[n:, 2], 0.004) and np.allclose(-W[n:, 1], wide(k)) and np.allclose(-W[n + E - 1:2 * n - 2 - E + 1, 1], plates.EDGE_W) and np.allclose(W[:n], M)
+    assert B.walls == set(range(n, 2 * n - 2))      # the wall's vertices, registered: the bake keeps their faces flat (export, P6_wall_z_p10)
     T = M + [0, -0.009, 0.004]; k = np.arange(n)
     B = NS(form=flat, plates=NS(rows=[dict(name='maxilla', side=1, bevel=list(range(n, 2 * n)), margin=list(range(n)), gap=None)]))
     W = plates.edge(B, np.r_[M, T]); w = -W[n:, 1]       # a row that runs on past its plate: eased in from its end pairs
     assert np.isclose(w[0], 0.009) and np.isclose(w[-1], 0.009) and np.allclose(w, wide(k)) and np.allclose(w[E:-E], plates.EDGE_W) and np.all(np.diff(w[:E + 1]) < 0)
+    assert B.walls == set(range(n + 1, 2 * n - 1))  # (its end pairs stay where they were: no wall there)
     C, V, rec, form, B = _plain(tmp_path); R = plate_rows_check(C, V, form)
     assert R['PL1_pass'] and R['PL1_edge_w_max_pctSL'] <= PL1_EDGE_MAX * 100, R
     for p in C['plate_rows']:
@@ -1522,6 +1529,29 @@ def test_the_lips_end_on_a_rictal_fold_and_close_as_near_as_they_can(tmp_path, m
     assert cage.build_cage(form, Chart(form), rec).lip_gap == mouth.GAP
     F = lip_face(form); assert F['LP2_pass'] and F['LP2_points'] > 100, F
     assert not lip_face(form, foot=False)['LP2_pass']
+
+
+def test_the_lips_foot_is_the_nearest_skin_point(tmp_path):
+    """the fold behind a lip is cut by where a point's foot lies on the bare body (form.lips), and the foot is the nearest skin point
+    (Form.foot: a Newton step on the body field with its own gradient, then FOOT_IT rounds on the tangent plane). The body field is
+    a distance along the ray from the section's centre: a step along its unit gradient put the foot of a point under a thin
+    snout's skin up to 0.6 % SL from the nearest skin point, and the fold was cut out of the lip's face (LP2: blenny, moorish idol,
+    triggerfish, trumpetfish). Planted: the unit-gradient step, and the foot in the point's own section."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form, grad
+    from scipy.spatial import cKDTree
+    raw = json.load(open(REC)); raw['record']['lips'] = dict(thick=dict(up=[4.5, 3.2], lo=[4.5, 3.2]))
+    p = str(tmp_path / 'lips.json'); json.dump(raw, open(p, 'w')); form = Form(adapt(p))
+    X = float(form.LIPS['L3'][-1, 0]) + 0.005; rng = np.random.default_rng(1); x = rng.uniform(0.0003, X, 300); th = rng.uniform(0.05, np.pi - 0.05, 300)
+    S = form.loft_point(x, th); S[:, 2] = np.abs(S[:, 2]); Q = S - 0.001 * grad(form.sd_body, S)          # half a dense-form cell under the skin
+    G = np.concatenate([form.loft_point(np.full(600, xv), np.linspace(0.01, np.pi - 0.01, 600)) for xv in np.arange(0, X + 0.004, 0.00005)]); G[:, 2] = np.abs(G[:, 2])
+    near = G[cKDTree(G).query(Q)[1]]                                                                    # brute force: the nearest skin point
+
+    def err(F):
+        x_ = np.clip(F[:, 0], 0, form.XEND); S_ = form.loft_point(x_, form.theta_of(x_, F[:, 1], np.abs(F[:, 2]))); S_[:, 2] = np.abs(S_[:, 2])
+        return float(np.linalg.norm(S_ - near, axis=1).max())
+    assert err(form.foot(Q)) < 0.0005, err(form.foot(Q))
+    assert err(Q - form.sd_body(Q)[:, None] * grad(form.sd_body, Q)) > 0.002 and err(Q) > 0.002      # planted: the unit-gradient step; the own section
 
 
 def test_the_maxilla_swings_down_over_the_lower_jaw_with_the_corner(tmp_path):

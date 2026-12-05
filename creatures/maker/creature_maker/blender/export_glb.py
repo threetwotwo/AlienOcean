@@ -141,7 +141,13 @@ for k in _inner: body.data.polygons[k].material_index = INT_IDX
 # own shading) and stand in the shade of their depth (SINK_AO)
 SINK_AO = 0.55    # DEFAULT: occlusion in a sunk row's faces, as a share of the baked one (a gap 0.25 % SL deep under an edge: the thin dark line)
 _snk = set(C.get('sink', [])); SUNK = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _snk & set(f)]
-if LINING or SUNK:
+# ... and so are the walls under the plates' edges (C['walls'], cage/plates.edge): the cage stands the edge up EDGE_W 0.3 % SL wide,
+# the dense form cannot (its bevel is 0.4 to 1.1 % SL wide, checks FM2). Baked over the wall and the plate's flat top beside it the
+# form's bevel was the cage's shape a second time (tilted up to 58 deg: snapper P6 1st percentile 0.804 -> 0.793). Their faces keep a
+# flat tangent normal and their baked occlusion (P6_wall_z_p10)
+_wal = set(C.get('walls', [])) if PLANT != 'plate_walls_baked' else set()       # tests only: the walls baked from the form again
+WALL = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _wal & set(f)]
+if LINING or SUNK or WALL:
     from scipy.ndimage import distance_transform_edt
     from creature_maker.maps import raster
     _sk = [k for k, t in enumerate(C['ftag']) if t in ('body', 'eye', 'mouth', 'cap')]; _ln = set(LINING); _sn = set(SUNK) - _ln
@@ -152,6 +158,8 @@ if LINING or SUNK:
         NB_[_lin] = (0.0, 0.0, 1.0); AO[_lin] = AO[_iy[_lin], _ix[_lin]]
     _sun = np.isin(_F, [i for i, k in enumerate(_sk) if k in _sn])
     NB_[_sun] = (0.0, 0.0, 1.0); AO[_sun] = AO[_sun] * SINK_AO
+    _wl = set(WALL) - _ln - _sn
+    if _wl: NB_[np.isin(_F, [i for i, k in enumerate(_sk) if k in _wl])] = (0.0, 0.0, 1.0)
 # fine relief: UV-space height -> tangent normal, combined with the baked form normal (reoriented normal mapping)
 H = np.load(os.path.join(OUT, 'body_height.npy')); Mk = np.load(os.path.join(OUT, 'body_mask.npy'))
 if H.shape[0] != RES:

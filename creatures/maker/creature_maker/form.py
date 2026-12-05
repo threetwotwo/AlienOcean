@@ -137,6 +137,12 @@ LIP_FOLD_W = 0.004      # DEFAULT (SL): the fold's far side runs out to the skin
 LIP_H_CAP = 0.45        # DEFAULT: a lip is no taller than this share of the mouth's length (damsel: record lips.thick 3.7 on a mouth 3.2 long)
 LIP_END = 0.7           # DEFAULT: round the mouth corner the lips' band keeps this share of its height (old cage LIPS_TAPER: "the lips' end is round")
 LIP_SLOPE = 1.0         # DEFAULT: a lip's flanks are no steeper than this (rise over run), as PLATE_SLOPE: taller than that the crest is lowered
+FOOT_IT = 2             # DEFAULT: rounds of the foot's correction on the tangent plane (Form.foot). The body field is a distance taken along
+                        # the ray from the section's centre, not along the skin's normal: on a thin snout or a head that widens fast it
+                        # grows up to 4 times as fast as the true distance, and a step along its unit gradient put the foot of a point
+                        # 0.1 % SL under the skin up to 0.6 % SL from its nearest skin point (95th percentile 0.37 % SL, moorish idol; LP2
+                        # failed on the moorish idol, triggerfish, blenny, trumpetfish). Against a brute-force search round the lips: the
+                        # Newton step alone 0.05 % SL at the 95th percentile, one round 0.014-0.027, two 0.010-0.015, three 0.009-0.010
 RICTAL_R = 0.35         # DEFAULT: the rictal fold's radius, as a share of the lower of the two lips at the corner, when the record has no
                         # mouth.rictalFold.r. The cage sinks the corner spoke's crest vertex by it (cage/mouth.py): the two lips end on the
                         # corner and their folds run together into the short fold behind it
@@ -1061,6 +1067,20 @@ class Form:
         run = 1 - on ** 2
         w = sstep(0.5 + side / (0.3 * np.minimum(Hu, Hl) + 1e-9)); return best, Hl + (Hu - Hl) * w, (cl + (cu - cl) * w) * end * run
 
+    def foot(self, P, d0=None, it=FOOT_IT):
+        """the nearest point of the bare body to each point P (n, 3): a Newton step onto the skin along the body field's own gradient
+        (not its unit direction: the field is a distance along the ray from the section's centre, steeper than the true distance
+        where the section is thin or the head widens fast), then `it` rounds of P's foot on the tangent plane there, taken back
+        onto the skin the same way. (A step along the unit gradient alone is LP2's planted fault in the tests.)"""
+        P = np.asarray(P, float); d = self.sd_body(P) if d0 is None else np.asarray(d0, float)
+        grad_u = lambda F: np.stack([(self.sd_body(F + v) - self.sd_body(F - v)) / 8e-4 for v in np.eye(3) * 4e-4], -1)
+        g = grad_u(P); F = P - (d / np.maximum((g * g).sum(1), 1e-12))[:, None] * g
+        for _ in range(it):
+            n = grad_u(F); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+            T = P - ((P - F) * n).sum(1, keepdims=True) * n                                             # P's foot on the tangent plane at F
+            g = grad_u(T); F = T - (self.sd_body(T) / np.maximum((g * g).sum(1), 1e-12))[:, None] * g      # ... back onto the skin
+        return F
+
     def lips(self, P, d0=None, foot=True):
         """the lips over the bare body at P (SL; - the fold behind the lip), a function of where P's foot lies on the skin.
         Across a lip, from the mouth line out: the body's own surface up to the crest (LIP_CREST of the lip's height: the closed lips
@@ -1071,11 +1091,11 @@ class Form:
         d0 = self.sd_body(Q) if d0 is None else np.asarray(d0).reshape(-1); L3 = LT['L3']; R = LT['reach']
         m = np.where((np.abs(d0) < PLATE_SHELL) & (Q[:, 0] < L3[-1, 0] + R) & (Q[:, 1] < L3[:, 1].max() + R) & (Q[:, 1] > L3[:, 1].min() - R))[0]
         if not len(m): return T.reshape(sh)
-        # P's foot is the nearest point of the bare body: P moved back along the body's own gradient. (Taken in P's own section, at
-        # P's x, the foot of a point just inside the snout's front lay on that section's rim, a lip height from the mouth line:
-        # over the front of the snout, where the skin stands across the body's axis, the fold's full depth was cut out of the lip
-        # itself, most out of the lower one. The upper lip's tip stood 0.2 % SL in front of the lower: "a pointed beak tip", export thread)
-        F = Q[m] - d0[m][:, None] * grad(self.sd_body, Q[m]) if foot else Q[m]       # foot=False: the foot in P's own section (planted fault of LP2)
+        # P's foot is the nearest point of the bare body (Form.foot). (Taken in P's own section, at P's x, the foot of a point just
+        # inside the snout's front lay on that section's rim, a lip height from the mouth line: over the front of the snout, where
+        # the skin stands across the body's axis, the fold's full depth was cut out of the lip itself, most out of the lower one.
+        # The upper lip's tip stood 0.2 % SL in front of the lower: "a pointed beak tip", export thread)
+        F = self.foot(Q[m], d0[m]) if foot else Q[m]       # foot=False: the foot in P's own section (planted fault of LP2)
         x = np.clip(F[:, 0], 0, self.XEND); th = self.theta_of(x, F[:, 1], np.abs(F[:, 2])); S = self.loft_point(x, th); S[:, 2] = np.abs(S[:, 2])
         best, H, C = self.lip_at(S); r = best / np.maximum(H, 1e-9); rc = LIP_CREST
         T[m] = -LIP_FOLD * C * np.where(r < 1, sstep((r - rc) / (1 - rc)), 1 - sstep((best - H) / LIP_FOLD_W))

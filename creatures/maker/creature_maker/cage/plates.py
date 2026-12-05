@@ -156,8 +156,11 @@ def edge(B, V):
     """after the snap: a plate's edge is a wall. Each bevel row keeps the height over its margin row that the form gave it on
     the plate's step, and slides along the skin to EDGE_W from the margin: the plate is flat to its edge, the edge a wall over
     the margin (the gill cover's slit, the gap under the preopercle, the fold behind the upper lip under the maxilla), and the
-    form's bevel is left to the bake. The outline does not move: no row is raised. Returns V."""
-    form = B.form
+    form's bevel is not baked over it. The outline does not move: no row is raised. Returns V, and writes B.walls: the vertices
+    moved onto a wall, whose faces take the cage's own shading in the bake (export: the dense form cannot carry a wall EDGE_W
+    wide, its bevel is 0.4 to 1.1 % SL (form.PLATE_SLOPE, checks FM2), and baked over the wall and the flat top beside it that
+    bevel was the cage's shape a second time, tilted up to 58 deg: snapper P6 1st percentile 0.804 -> 0.793)."""
+    form = B.form; B.walls = set()
     for p in B.plates.rows:
         b, m = p.get('bevel'), p.get('margin')
         if not b or len(b) != len(m): continue
@@ -171,11 +174,11 @@ def edge(B, V):
         vb, vm = (np.array(c, int) for c in zip(*pairs)); n = grad(form.sd_body, V[vm]); d = V[vb] - V[vm]
         dn = (d * n).sum(1, keepdims=True); dt = d - dn * n; L = np.linalg.norm(dt, axis=1, keepdims=True)
         k = np.arange(len(pairs)) + (1 if p.get('lens') else 0); w = sstep(np.minimum(k, k[0] + k[-1] - k) / EDGE_END)      # (a lens: counted from its end vertices on the margin)
-        V[vb] = V[vm] + dn * n + dt * (1 - w[:, None] * (1 - np.minimum(1.0, EDGE_W / np.maximum(L, 1e-12))))
+        V[vb] = V[vm] + dn * n + dt * (1 - w[:, None] * (1 - np.minimum(1.0, EDGE_W / np.maximum(L, 1e-12)))); B.walls |= set(int(v) for v in vb[w > 1e-6])
         # a margin that is no opening has its gap row behind it: the plate is flat to the margin itself and the wall falls from
         # there into the gap. (With the margin row at the bevel's foot the edge was two shallow slopes into a V: no wall, "a
         # knife-cut slit with no plate relief either side", ceiling rubric grey read of round 1.) Eased in like the wall's width
-        if p.get('gap'): V[vm] = V[vm] + w[:, None] * np.maximum(dn, 0.0) * n
+        if p.get('gap'): V[vm] = V[vm] + w[:, None] * np.maximum(dn, 0.0) * n; B.walls |= set(int(v) for v in vm[w > 1e-6])
     return V
 
 
