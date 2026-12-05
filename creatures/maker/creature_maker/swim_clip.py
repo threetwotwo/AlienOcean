@@ -68,7 +68,7 @@ def model(C, V, raw_record, bone_list):
     joints = [dict(name=names[i], parent=names[i - 1] if i else None, rest=to([xj[i], 0, 0])) for i in range(NB + 2)]
     ours = bone_joints(NB)
     for b in bone_list:
-        if b['name'].startswith('opercle'): joints.append(dict(name=b['name'], parent=ours[b['parent']], rest=to(b['head'])))
+        if b['name'] in ('opercleL', 'opercleR'): joints.append(dict(name=b['name'], parent=ours[b['parent']], rest=to(b['head'])))
     # stations (make_model.js): s along L; skin depth d and width w, full depth D with fins, all in L units
     skin = sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in SKIN_TAGS for v in f)); P = V[skin] * m
     allP = [P] + [np.array(f['V']) * m for f in C['fins'].values()]; A = np.vstack(allP)
