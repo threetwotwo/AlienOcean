@@ -50,7 +50,7 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
     M, G, mesh = B.mouth, B.gill, B.mesh
     np.savez(os.path.join(out, 'cage.npz'), V=B.V, VN=B.VN, XT=uvr['XT'])
     openings = dict(jr=M.jr, iK=M.iK, lip_rows=bool(M.lip_rows), lip_sag=round(float(getattr(M, 'lip_sag', 0.0)), 3), lip_space=round(float(getattr(M, 'lip_space', 0.0)), 3), gill=G.info, xk=M.XK.round(5).tolist(), eye_margin_short_cols=sorted(set(M.XK_EYE_SHORT)),
-                    mouth_rows=[list(map(int, r)) for r in M.MROWS], eye_rings=B.eye['rings'],
+                    mouth_rows=[list(map(int, r)) for r in M.MROWS], eye_rings=B.eye['rings'], eye_tissue=sorted(B.eye.get('tissue', [])),
                     cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]], mouth_lining_rows=M.NF,
                     gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits], jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
                     gill_v=dict(edge=[[float(x), float(form.vedge_z(x))] for x in np.linspace(form.vedge['xa'], form.vedge['xc'], 16)], under=form.vunder, apex=G.apex) if G.apex else None)   # the built gill V: pose.cover_weights, pose.flare

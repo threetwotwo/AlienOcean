@@ -42,12 +42,18 @@ def _seg_dist(p, a, b):
 
 def build_nostrils(B):
     """cut a pit into the skin cell under each record nostril, both sides. Writes B.nostrils = [dict(side, x, y, r, depth, laid,
-    rim, floor)], B.sharp, B.sink. Reads B.rec['nostrils'], the registers of the features built before it."""
+    rim, floor, cell: the four corners of the skin cell it is cut into)], B.sharp, B.sink. Reads B.rec['nostrils'], the registers of
+    the features built before it."""
     form, mesh = B.form, B.mesh; B.nostrils = []
     NS = B.rec.get('nostrils') or []
     if not NS: return
     busy = set(v for e in B.sharp for v in e) | set(B.sink) | set(v for r in B.rolls() + B.junctions() + list(B.commissures) for v in r)
     busy |= set(v for _, r in B.eye['rims'] for v in r) | set(v for _, r in B.eye['tucks'] for v in r) | set(int(v) for r in B.mouth.MROWS[:2] for v in r)
+    # the loops on the soft tissue round the eye (its crest and its outer foot) carry no pit: the cells between them are a part of
+    # the roll and as narrow as it is. A nostril whose point falls there is laid in the cell outside it, within NOSTRIL_MOVE, or
+    # left out. (While those loops were a plate's sharp rows they were busy as such; smooth and free, the narrow cell on the roll
+    # was the one found under a nostril close to a large eye and was too small for it: flashlightfish, both nostrils left out)
+    busy |= set(B.eye.get('tissue', ()))
     N = NOSTRIL_N; ang = (np.arange(N) + 0.5) * 2 * np.pi / N
     for n in NS:
         for sg in (1, -1):
@@ -106,4 +112,4 @@ def build_nostrils(B):
             for ring_ in (R, F): B.sharp += [(int(ring_[i]), int(ring_[(i + 1) % N])) for i in range(N)]
             for v in F: B.sink[int(v)] = float(n['depth'] * r / n['r'])
             busy |= set(R) | set(F)      # the cell's own corners stay free: the next cell can take the other nostril
-            ent.update(laid=True, rim=[int(v) for v in R], floor=[int(v) for v in F], r_laid=float(r))
+            ent.update(laid=True, rim=[int(v) for v in R], floor=[int(v) for v in F], r_laid=float(r), cell=[int(v) for v in f])

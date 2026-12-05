@@ -18,8 +18,10 @@ RIM_STEP_MAX = 36.0          # DEFAULT (deg): widest step between two rim vertic
                              # is shortened and the others share the difference: a rim already round stays as its patch laid it (holding
                              # every rim to 0.65..1.35 of an even step added 6 folds to a patch squeezed between eye and mouth, barracuda)
 MG_K = 0.6   # skin margin kept between the eye rim and the patch border / shared head ring (x eye radius)
-ORBIT_FIT = 0.45       # DEFAULT: the two loops on the soft tissue round the eye (its crest and its outer foot) take at most this share of a
-                       # spoke (rim to patch border); the loop behind keeps the rest
+ORBIT_FIT = 0.42       # DEFAULT: the two loops on the soft tissue round the eye (its crest and its outer foot) take at most this share of a
+                       # spoke (rim to patch border); the loop behind keeps the rest. On a spoke of 0.7 eye radii the outer loop then
+                       # lies 0.3 out, where the first head round's ring had its own, so the cells outside the tissue keep their width:
+                       # they carry the nostrils of a large-eyed fish (at 0.45 the flashlightfish's were a tenth narrower and took none)
 ORBIT_FIT_MIN = 0.25   # DEFAULT: loops squeezed to under this share of their place are not laid on the tissue: that eye keeps even loops (an
                        # eye hard against the mouth's head ring: barracuda, a sixth of the room on two spokes, the rim's seat pulled 1.5 deg
                        # off the aim by the rows crowded there, EA2)
@@ -79,10 +81,11 @@ def blocks(B):
 
 
 def build_patches(B):
-    """fill each eye block. Writes B.eye = dict(rims=[(side, rim)], tucks=[(rim, tuck)], rings=[...])."""
+    """fill each eye block. Writes B.eye = dict(rims=[(side, rim)], tucks=[(rim, tuck)], rings=[...], tissue=[vertices of the
+    loops laid on the soft tissue round the eye])."""
     T, form, mesh = B.T, B.form, B.mesh; grid, J = T.grid, T.J
     ex, eyy, er = form.ex, form.eyy, form.er; verts, vuv = mesh.verts, mesh.vuv
-    rims, tucks, all_rings = [], [], []
+    rims, tucks, all_rings, tissue = [], [], [], []
     for (i0, i1, j0, j1, sg) in B.blk:
         loop = [(i0, j) for j in range(j0, j1)] + [(i, j1) for i in range(i0, i1)] + \
                [(i1, j) for j in range(j1, j0, -1)] +[(i, j0) for i in range(i1, i0, -1)]
@@ -157,7 +160,8 @@ def build_patches(B):
                 q = [a[m], b[m], b[(m + 1) % L], a[(m + 1) % L]]
                 mesh.add_face(q if order < 0 else q[::-1], 'eye')
         rims.append((sg, rings[-2])); all_rings.append([list(map(int, r)) for r in rings])
-    B.eye = dict(rims=rims, tucks=tucks, rings=all_rings)
+        if ring: tissue += [int(v) for r_ in (rings[2], rings[3]) for v in r_]      # the loops on the roll's outer foot and on its crest
+    B.eye = dict(rims=rims, tucks=tucks, rings=all_rings, tissue=tissue)
 
 
 EYE_RULE = 0.8         # DEFAULT: visible eye radius / globe radius, the Species records' own eye rule (skeleton.eye._origin: "R = 0.8 orbitR")

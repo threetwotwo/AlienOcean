@@ -246,7 +246,7 @@ def _cage(rec_dict, tmp_path, name):
                                            lip_rows=M.lip_rows, lip_sag=getattr(M, 'lip_sag', None), lip_space=getattr(M, 'lip_space', None),
                                            cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]],
                                            gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits],
-                                           jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
+                                           jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'], eye_tissue=sorted(B.eye.get('tissue', [])),
                                            gill_v=dict(edge=[[float(x), float(form.vedge_z(x))] for x in np.linspace(form.vedge['xa'], form.vedge['xc'], 16)], under=form.vunder, apex=G.apex) if G.apex else None))
     return C, B.V, rec, form, B
 
@@ -1360,8 +1360,18 @@ def test_the_eye_surround_is_the_forms_own_soft_tissue(tmp_path, monkeypatch):
     monkeypatch.setattr(fm, 'ORBIT_TISSUE', 0.0); F0 = fm.Form(rec)                # the rim and the aim are the swelling's, with the roll or without
     assert F0.ORBIT['rim_off_plane_R'] == form.ORBIT['rim_off_plane_R'] and F0.ORBIT['aim_up_deg'] == form.ORBIT['aim_up_deg']
     monkeypatch.undo()
+    # the roll is no taller than the loft carries it (form.roll_room): the skin is met once along a ray from a section's centre.
+    # Asked for eight times the tissue, the form builds the room and the loft is whole (FM1); built as asked, the skin turns
+    # back on a ray and the loft jumps there. And the crest keeps ORBIT_NEAR off the eye's middle whatever orbit the record gives
+    assert R['EY7_roll_room_R'] > fm.ORBIT_TISSUE and abs(O['roll'] - fm.ORBIT_TISSUE * er) < 1e-12 and form.ORBIT['roll_R'] == fm.ORBIT_TISSUE, (R, form.ORBIT)
+    monkeypatch.setattr(fm, 'ORBIT_TISSUE', 0.4); F1 = fm.Form(rec); room = F1.roll_room()
+    assert abs(F1._orb['roll'] - room) < 1e-12 and 0 < room < 0.4 * F1.er and checks._orbit_crease(F1) <= checks.FM1_CREASE_MAX, (room / F1.er, F1.ORBIT)
+    F1._orb['roll'] = 0.4 * F1.er; assert checks._orbit_crease(F1) > checks.FM1_CREASE_MAX
+    monkeypatch.undo()
+    F2 = fm.Form(dict(rec, eye=dict(rec['eye'], orbit=1.02 * er))); assert F2.orbit_margin() == fm.ORBIT_NEAR and F2.er == er
+    assert checks.eye_surround_checks(C, V, F2)['EY7_roll_slope'] <= checks.EY7_SLOPE_MAX
     PL = checks.planted_surround(C, V, form)
-    assert len(PL) >= 6 and all(PL.values()), {k: v for k, v in PL.items() if not v}
+    assert len(PL) >= 7 and all(PL.values()), {k: v for k, v in PL.items() if not v}
 
 
 def test_tail_wedge_and_cover_step_fit_the_fish(tmp_path):
@@ -1472,13 +1482,17 @@ def test_tail_root_closes_onto_the_fin(tmp_path):
 def test_nostrils_are_pits_in_the_cage(tmp_path):
     """the record's nostrils are pits of the cage's own (NO1): a round rim on the skin where the record puts it, a floor under
     the skin by the record's depth, both rings sharp, the same on both sides, with no crease or crossing but the designed ones.
-    A nostril whose cell carries another feature's rows (here: on the lips) is left out and reported, not failed.
-    Planted: a pit filled (a flat dot), nostrils on one side only."""
+    A nostril whose cell carries another feature's rows (here: on the lips) is left out and reported, not failed, and none is cut
+    into a cell of the soft tissue roll round the eye.
+    Planted: a pit filled (a flat dot), nostrils on one side only, a pit cut into the roll's cells."""
     from creature_maker.checks import nostril_check, folds
     from creature_maker.pose import self_intersections, triangles
     raw = json.load(open(REC)); raw['record'].update(nostrilA=dict(u=18.0, y=15.0, r=0.9, depth=0.7), nostrilP=dict(u=23.0, y=19.0, r=0.9, depth=0.5))
     C, V, rec, form, B = _cage(raw, tmp_path, 'nostrils'); R = nostril_check(C, V, form, rec)
     assert R['NO1_pass'] and R['NO1_laid'] == 4 and R['NO1_left_out'] == 0, R
+    tissue = set(C['openings']['eye_tissue']); assert tissue and all(len(n['cell']) == 4 and not tissue & set(n['cell']) for n in C['nostrils']), C['nostrils']
+    n = C['nostrils'][0]; c = dict(C, openings=dict(C['openings'], eye_tissue=sorted(tissue | {n['cell'][0]})))
+    assert any('soft tissue' in f for f in nostril_check(c, V, form, rec)['NO1_faults'])
     for n in C['nostrils']:
         c = V[n['rim']].mean(0); assert np.hypot(c[0] - n['x'], c[1] - n['y']) < 1.5 * n['r'] and c[2] * n['side'] > 0
         assert abs(float(np.median(-form.sd_full(V[n['floor']], cleft=False))) / n['depth'] - 1) < 0.3

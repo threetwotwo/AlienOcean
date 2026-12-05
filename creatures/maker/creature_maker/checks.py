@@ -55,7 +55,7 @@ Cage checks (no Blender):
       (LP1_lip_rows False: lip loop off the mouth line or columns crowded at the corner; the lips are then the bake's only)
   MO2 every loop round the mouth keeps to its own lip's side of the mouth line (a first loop across the slit: the torn mouth corner)
   TL1 the tail root closes onto the caudal fin's plane: the body's last ring is no wider than 0.3 % SL each side (an open cup round the fin's root)
-  NO1 the record's nostrils are pits in the cage on both sides: a round rim on the skin where the record puts it, the floor under the skin by the record's depth
+  NO1 the record's nostrils are pits in the cage on both sides: a round rim on the skin where the record puts it, the floor under the skin by the record's depth, none cut into the soft tissue roll round the eye
 Export checks (after Blender): P1 triangle budget + LODs, P6 the normal map carries the form, faces out, is the same on
 both sides and is clean (1st percentile of normal z >= 0.8, at most 2 specks; no lean at the lips or round the eye rims), P7 bones, P8 Khronos
 validator, P11 silhouette against the ceiling frame (info), and the export stage's own rows:
@@ -793,11 +793,14 @@ def nostril_check(C, V, form, rec):
     """NO1: the nostrils the record gives are pits in the cage (cage/small.py), the same on both sides: a round rim on the skin
     where the record puts it, a floor under the skin by the record's depth, both rings sharp. A nostril the cage left out (its cell
     carries another feature's rows, or is too small) is reported (NO1_left_out); the check fails when the record gives nostrils
-    and a side has none, or a laid pit is flat, off its place or not round."""
+    and a side has none, or a laid pit is flat, off its place or not round, or is cut into a cell of the soft tissue roll round the
+    eye (a corner on the loops on its crest or its outer foot, cage.json openings.eye_tissue: those cells are as narrow as the roll,
+    and the one found under a nostril close to a large eye took none, flashlightfish, eyes round 4's first build)."""
     want = rec.get('nostrils') or []; N = C.get('nostrils')
     if not want: return dict(NO1_pass=True, NO1_laid=0, NO1_note='no nostrils in the record')
     if N is None: return dict(NO1_pass=False, NO1_laid=0, NO1_note='no nostrils in this cage')
     sharp = set(frozenset(e) for e in C.get('sharp', [])); bad = []; depth = []; laid = [n for n in N if n.get('laid')]
+    tissue = set(C.get('openings', {}).get('eye_tissue') or [])
     for sg in (1, -1):
         if not any(n['side'] == sg for n in laid): bad.append(f'side {sg:+d}: no nostril laid')
     for n in laid:
@@ -807,6 +810,7 @@ def nostril_check(C, V, form, rec):
         if np.hypot(c[0] - n['x'], c[1] - n['y']) > NO1_OFF_MAX * n['r']: bad.append(f'{tag}: off the record point')
         if np.abs(rr / r0 - 1).max() > NO1_ROUND: bad.append(f'{tag}: rim not round')
         if not all(frozenset((a, b)) in sharp for ring in (R_, F_) for a, b in zip(ring, ring[1:] + ring[:1])): bad.append(f'{tag}: rings not sharp')
+        if tissue & set(n.get('cell') or []): bad.append(f'{tag}: cut into the soft tissue roll round the eye')
     return dict(NO1_pass=not bad, NO1_laid=len(laid), NO1_left_out=len(N) - len(laid), NO1_faults=bad, NO1_floor_depth_min_share=round(min(depth), 2) if depth else None)
 
 
@@ -1183,8 +1187,11 @@ def orbit_brow(form, n_spokes=72, n_steps=41):
 
 
 EY7_OFF_MAX = 0.0002   # DEFAULT (SL): a loop of the eye patch lies this near the form (the snap leaves 1e-6; a plate's gap is sunk 0.25 % SL)
-EY7_ROLL = (0.03, 0.06)  # DEFAULT (x eye radius): the tissue roll's height on the orbit's margin, median round the eye: form.ORBIT_TISSUE
-                       # (0.05) as built, less on a head where it runs out at the upper jaw or under the roof's edge
+EY7_ROLL = (0.03, 0.06)  # DEFAULT (x eye radius): the tissue roll's height on the orbit's margin where it stands tallest round the eye (it
+                       # runs out at the upper jaw and under the roof's edge: barracuda's median round the eye is 0.026): form.ORBIT_TISSUE
+                       # (0.05) as built. A head whose loft carries less (form.roll_room: a thin deep head with a high eye) has the
+                       # roll its room allows, within EY7_ROOM_TOL, and no more
+EY7_ROOM_TOL = 0.1     # DEFAULT: the roll stands within this share of the room the loft's rays leave it, where that is under EY7_ROLL
 EY7_RIM_MAX = 0.002    # DEFAULT (x eye radius): the roll's height at the eye's rim: nothing (the skin leaves the eye's plane with the plane's slope)
 EY7_PROUD = 0.7        # DEFAULT: the roll stands at most this share of the cornea's own height over its rim: the eye stands proud of the
                        # tissue round it (0.34 under the full window, 0.147; 0.63 under the lowest window on the board, 0.079). The old
@@ -1200,8 +1207,9 @@ def eye_surround_checks(C, V, form):
     a gap sunk behind it) is a form the bake does not know, and the bake then has to be kept off every face that touches it
     (0.7.0's first head round: a flat, darker patch of skin round the eye, and "a faceted bezel ring"). The patch's border is
     the head's too: a plate's margin may lie on it (a preopercle close behind a large eye).
-    Form: the tissue roll on the orbit's margin (form.ORBIT_TISSUE) is there (EY7_roll_R, median round the eye), is nothing at
-    the rim, is soft (EY7_roll_slope) and stands well under the cornea's height (EY7_roll_x_cornea)."""
+    Form: the tissue roll on the orbit's margin (form.ORBIT_TISSUE) is there (EY7_roll_R, where it stands tallest round the eye),
+    no taller than the loft's rays carry it (EY7_roll_room_R: form.roll_room, a thin deep head carries less), is nothing at the
+    rim, is soft (EY7_roll_slope) and stands well under the cornea's height (EY7_roll_x_cornea)."""
     sharp = set(frozenset(e) for e in C.get('sharp', [])); sink = set(C.get('sink', [])); off = 0.0; n_sharp = n_sunk = 0
     lipped = bool(C.get('openings', {}).get('lip_rows'))
     for R_ in C.get('openings', {}).get('eye_rings', []):
@@ -1221,12 +1229,14 @@ def eye_surround_checks(C, V, form):
         finally: O['roll'] = roll
         h = (z1 - z0) / er; k = int(np.argmin(np.abs(rr - m)))
         if inside.any():
-            hm = float(np.median(h[k][inside])); rim = float(np.abs(h[0][inside]).max()); slope = float(np.abs(np.diff(h[:, inside], axis=0)).max() / (rr[1] - rr[0]))
-        else: hm, rim, slope = 0.0, 0.0, 0.0
+            hm = float(h[k][inside].max()); med = float(np.median(h[k][inside])); rim = float(np.abs(h[0][inside]).max())
+            slope = float(np.abs(np.diff(h[:, inside], axis=0)).max() / (rr[1] - rr[0]))
+        else: hm, med, rim, slope = 0.0, 0.0, 0.0, 0.0
+        room = float(form.roll_room()) / er; lo, hi = min(EY7_ROLL[0], (1 - EY7_ROOM_TOL) * room), min(EY7_ROLL[1], (1 + EY7_ROOM_TOL) * room)
         sag = min((e['optics']['cornea_sag_R'] for e in C.get('eyes', []) if e.get('optics')), default=None)
-        R.update(EY7_roll_R=round(hm, 3), EY7_roll_at_R=round(float(m), 3), EY7_roll_rim_R=round(rim, 4), EY7_roll_slope=round(slope, 2),
-                 EY7_roll_x_cornea=round(hm / sag, 2) if sag else None)
-        ok = ok and (not inside.any() or (EY7_ROLL[0] <= hm <= EY7_ROLL[1] and rim <= EY7_RIM_MAX and slope <= EY7_SLOPE_MAX
+        R.update(EY7_roll_R=round(hm, 4), EY7_roll_median_R=round(med, 4), EY7_roll_room_R=round(min(room, 9.999), 4), EY7_roll_at_R=round(float(m), 3),
+                 EY7_roll_rim_R=round(rim, 4), EY7_roll_slope=round(slope, 2), EY7_roll_x_cornea=round(hm / sag, 2) if sag else None)
+        ok = ok and (not inside.any() or (lo <= hm <= hi and rim <= EY7_RIM_MAX and slope <= EY7_SLOPE_MAX
                                           and (sag is None or hm <= EY7_PROUD * sag)))
     R['EY7_pass'] = bool(ok)
     return R
@@ -1799,6 +1809,10 @@ def planted_surround(C0, V0, form):
         PL["EY7 (the old collar's height, 0.15 eye radii: level with the window, the eye in a crater)"] = not r_['EY7_pass'] and r_['EY7_roll_x_cornea'] > EY7_PROUD
         r_ = _with_roll(0.0)
         PL["EY7 (no tissue on the orbit's margin: the skin runs bare to the rim, a hole cut in a plate)"] = not r_['EY7_pass'] and r_['EY7_roll_R'] < EY7_ROLL[0]
+        # a thin deep head with a high eye: the loft's rays leave the roll a third of its height, and it is built whole (round 4's
+        # first build on the moorish idol and the surgeonfish: the skin turned back on a ray, FM1's crease 46 and 22 deg)
+        f_ = copy.copy(form); f_._orb = dict(form._orb); f_.roll_room = lambda: form.ORBIT['roll_R'] * form.er / 3; r_ = eye_surround_checks(C0, V0, f_)
+        PL["EY7 (a roll taller than the loft's rays carry: the skin turned back on a ray from the section's centre)"] = not r_['EY7_pass'] and r_['EY7_roll_R'] > (1 + EY7_ROOM_TOL) * r_['EY7_roll_room_R']
         _m = form.orbit_margin()
         r_ = _with_roll(shape=lambda rho: np.where(np.abs(np.asarray(rho, float) - _m) < 0.5 * (_m - 1), 1.0, 0.0))
         PL['EY7 (the tissue a flat ring with walls: a washer)'] = not r_['EY7_pass'] and r_['EY7_roll_slope'] > EY7_SLOPE_MAX
@@ -1973,6 +1987,8 @@ def planted(C0, V0, VN0, form, rec):
         c = copy.deepcopy(C0); c['nostrils'] = [dict(n, laid=False) if n['side'] < 0 else n for n in c['nostrils']]
         PL['NO1 (nostrils on one side only)'] = not nostril_check(c, V0, form, rec)['NO1_pass']
         V = V0.copy(); V[n_['rim'] + n_['floor'], 0] += 2.0 * n_['r']; PL['NO1 (a nostril two radii off the record point)'] = not nostril_check(C0, V, form, rec)['NO1_pass']
+        c = copy.deepcopy(C0); c['openings']['eye_tissue'] = sorted(set(c['openings'].get('eye_tissue') or []) | set(n_.get('cell') or []))
+        PL["NO1 (a nostril cut into the eye's soft tissue roll: its cell's corners on the roll's loops, eyes round 4's first build)"] = not nostril_check(c, V0, form, rec)['NO1_pass']
     PL['MO1 planted baseline passes'] = lip_meet(C0, V0)['MO1_pass']
     V = V0.copy(); r0 = C0['openings'].get('cavity_rows') or [[]]; n_ = len(r0[0])
     if n_ > 8:       # the upper lip's points pushed out 0.4 % SL from the lower lip's chords (the old sparse-lower-lip slit)
