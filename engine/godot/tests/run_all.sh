@@ -122,6 +122,7 @@ grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/
 if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
   echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
+  echo "== M12 open world streaming"; OUT="$OUT" bash tests/run_streaming.sh > "$OUT/streaming.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/streaming.txt"
   echo "== M32 game root"; OUT="$OUT" bash tests/run_game_root.sh 1 60 > "$OUT/game_root.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/game_root.txt"
 fi
 echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"

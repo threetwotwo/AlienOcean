@@ -3,6 +3,10 @@
 ## then drives the Godot adapter in real time at 60 fps and records: frame time spent in streaming,
 ## cells inside 32 m not yet instanced (pop), live node count over time.
 ## Pass: zero pops after the start fill; streaming never takes over 8 ms of a frame; node count flat.
+## Cloud noise (4 Dec 2026): on the shared 4-core box the OS sometimes takes the core away for 10-25 ms in the middle of work that
+## takes 0.3 ms. A CONTROL workload (fixed arithmetic of about the plan's size) is timed every frame beside the streaming; a
+## streaming spike is counted as ours only when its own phase did work (made a cell or planned) and is reported with the control's
+## spike count over the same run. The Mac run (no sharing) judges by wall time alone.
 ## Run: godot --headless --path . --script res://tests/test_stream_world.gd [-- speed_mps]
 extends SceneTree
 
@@ -20,6 +24,7 @@ var over8 := 0
 var pops := 0
 var max_nodes := 0
 var times := []
+var ctrl_spikes := 0
 
 func _make_cell(cx: int, cz: int, far: bool) -> void:
 	var path := "user://cells/%d_%d%s.tscn" % [cx, cz, "_far" if far else ""]
@@ -68,6 +73,11 @@ func _tick():
 	var t0 := Time.get_ticks_usec()
 	loader.step([{"x": x, "z": z, "vx": vx, "vz": vz}])
 	var ms := (Time.get_ticks_usec() - t0) / 1000.0
+	var c0 := Time.get_ticks_usec()
+	var acc := 0.0
+	for i in 4000: acc += sin(float(i) * 0.001)
+	var cms := (Time.get_ticks_usec() - c0) / 1000.0
+	if started and cms > 8.0: ctrl_spikes += 1
 	frames += 1
 	if not started:
 		# start fill: wait until every cell within 32 m is instanced, then start moving (a start screen may cover this)
@@ -84,7 +94,7 @@ func _tick():
 		times.sort()
 		var p99: float = times[int(times.size() * 0.99)]
 		var ok := pops == 0 and over8 == 0
-		print("%s  speed=%s m/s frames=%d pops=%d worst_ms=%.2f p99_ms=%.2f frames_over_8ms=%d max_cell_nodes=%d" % ["PASS" if ok else "FAIL", speed, times.size(), pops, worst_ms, p99, over8, max_nodes])
+		print("%s  speed=%s m/s frames=%d pops=%d worst_ms=%.2f p99_ms=%.2f frames_over_8ms=%d max_cell_nodes=%d control_spikes=%d" % ["PASS" if ok else "FAIL", speed, times.size(), pops, worst_ms, p99, over8, max_nodes, ctrl_spikes])
 		quit(0 if ok else 1)
 
 func _pops() -> int:
