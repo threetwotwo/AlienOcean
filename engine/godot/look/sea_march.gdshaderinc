@@ -1,4 +1,4 @@
-// Sea march 0.4.0 (0.4.0: things across the water hide the ray too) (water surface thread, 28 Nov 2026; Gary: "water surface refraction wobble. it should be a root fix,
+// Sea march 0.5.0 (0.5.0: the last step reaches tmax; 0.4.0: things across the water hide the ray too) (water surface thread, 28 Nov 2026; Gary: "water surface refraction wobble. it should be a root fix,
 // physically correct for all object underwater. not just a patch fix for player model"): the ray bent at the surface,
 // followed through the screen's depth until it meets whatever the screen holds there: sand, rock, grass, a body, a fish,
 // alike. One model for every pixel and every object, from above (look/sea_top, the ray down into the water) and from
@@ -47,7 +47,9 @@ float sea_march(vec3 p0, vec3 dir, float tmax, int n, float jit, mat4 pvm, mat4 
 	bool behind0 = false;                                    // the surface pixel itself is in front of the scene
 	bool hidden = false;
 	for (int i = 1; i <= n; i++) {
-		float t = tmax * pow((float(i) - 1.0 + jit) / float(n), 1.7);
+		// 0.5.0 (water thread, 4 Dec; dark hard-edged patches on the lagoon from 30 m): the last step lands ON tmax. It stopped at
+		// ((n - 0.5) / n)^1.7 of it (0.73 at 3 steps), so a floor a little deeper than the caller's guess was never reached
+		float t = tmax * pow((float(i) - 1.0 + jit) / (float(n) - 1.0 + jit), 1.7);
 		vec4 cp = c0 + c1 * t;
 		if (cp.w <= 1e-4) break;
 		vec2 u = cp.xy / cp.w * 0.5 + 0.5;

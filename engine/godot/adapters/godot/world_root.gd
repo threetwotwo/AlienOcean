@@ -107,6 +107,7 @@ static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_envi
 ## share of colour taken out under a full deck (x overcast^2): a storm's lagoon goes grey-green instead of holiday cyan
 static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.45
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
+const VIEW_FAR_M := 6000.0      # the camera's far plane, m: past it the sky draws the far sea (look/sky.gdshader)
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
 const GRADE_SAND_M := Vector2(8.0, 20.0)   # deep-only grade: the floor's depth below where it starts and where it is whole
@@ -272,7 +273,11 @@ func _init() -> void:
 	if OS.get_environment("AO_BLOOM_THR") != "": bloom_thr = float(OS.get_environment("AO_BLOOM_THR"))
 	if OS.get_environment("AO_VIG") != "": vignette = float(OS.get_environment("AO_VIG"))
 	cam_attr = CameraAttributesPhysical.new(); cam_attr.auto_exposure_enabled = false
-	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = 400.0
+	# 4 Dec (water thread, the streamed 4 x 4 km island from above and from the skyline): the far plane reaches across the whole
+	# world. At 400 m (the 27 Nov lagoon slice) everything past it was the sky's stand-in sea: from 400 m up no waves and no
+	# glint, from 600 m out on the water the atoll gone, and the streamer's far ground clipped. Reversed-z depth keeps the
+	# precision; at the eye's height on the water the band past 400 m is a few pixels under the horizon, so play pays ~nothing
+	cam_attr.frustum_near = 0.02; cam_attr.frustum_far = VIEW_FAR_M
 	no_dof(cam_attr)
 
 func set_bloom_style(style: String) -> void:
@@ -312,13 +317,23 @@ func set_agx(on: bool) -> void:
 		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
 
 var _grade_bt: Bathymetry
+var _world_h = null   # the streamed world's height record (core/world/world_height.gd: y_at, surface_y), once it is loaded
+func use_world_height(w) -> void:
+	_world_h = w
+func floor_depth_at(gx: float, gz: float) -> float:
+	## the seabed's depth under the still surface at Godot (gx, gz), m: the streamed world's own record where it is loaded, else the
+	## lagoon's analytic bathymetry. (water thread, 5 Dec, the reef Wall shots: the eye's floor for the god rays and the deep grade
+	## came from the analytic lagoon, so over the island's fore-reef the shafts and the grade behaved as in a 3 m lagoon)
+	if _world_h != null: return maxf(float(_world_h.surface_y) - float(_world_h.y_at(gx, gz, 8.0)), 0.0)
+	if _grade_bt == null: _grade_bt = bathymetry()
+	return _grade_bt.depth(gx, gz)
 func _grade_floor(water_y: float, cam_y: float) -> float:
 	## the deep/night-only grade's least weight (Gary 28 Nov 17:14Z "keep open waters deep blue"): whole wherever there is no
 	## sand near below the eye (open water, the reef's drop-off: floor deeper than GRADE_SAND_M.y), none over the lagoon's sand;
 	## and with the eye's own depth. The distance fade (look/agx_post.glsl) still brings it in toward far water from the lagoon.
 	if _grade_bt == null: _grade_bt = bathymetry()
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var fd := _grade_bt.depth(cam.global_position.x, cam.global_position.z) if cam else 0.0
+	var fd := floor_depth_at(cam.global_position.x, cam.global_position.z) if cam else 0.0
 	return maxf(smoothstep(GRADE_SAND_M.x, GRADE_SAND_M.y, fd), smoothstep(GRADE_DEEP_M.x, GRADE_DEEP_M.y, water_y - cam_y))
 
 ## The diver's eye in deep water (Gary 5 Dec: "the scene at those depths need to look right"; the torch beside her read pitch
@@ -452,6 +467,10 @@ func set_fov(fov_deg: float) -> void:
 	cam_attr.frustum_focal_length = 12.0 / tan(deg_to_rad(fov_deg) * 0.5)
 	no_dof(cam_attr)
 
+func ground_changed(rect: Rect2) -> void:
+	## the streamer drew or freed ground (StreamLoader.ground_changed): the water's floor map captures again if it holds that square
+	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.touch(rect)
+
 func make_surface(_size_m := 160.0) -> Node3D:
 	## the drawn sea (adapters/godot/sea_surface.gd, water surface thread): the Unreal lagoon's FFT sea on camera-centred
 	## rings, seen from above and below. Its level is water_y (the tide); nothing to place or stream.
@@ -563,7 +582,7 @@ func apply(cam_y: float) -> Dictionary:
 	if _grade_bt == null: _grade_bt = bathymetry()
 	var gcam := get_viewport().get_camera_3d() if is_inside_tree() else null
 	if gcam:
-		var efd := _grade_bt.depth(gcam.global_position.x, gcam.global_position.z)
+		var efd := floor_depth_at(gcam.global_position.x, gcam.global_position.z)
 		RenderingServer.global_shader_parameter_set("water_eye_floor", efd)
 		if god_fx: god_fx.vis_m = lerpf(15.0, 45.0, smoothstep(8.0, 20.0, efd))   # as god_vis_m() in look/god_rays.gdshaderinc
 	var op := WaterOptics.optics(cdom, scat_k, water_type)

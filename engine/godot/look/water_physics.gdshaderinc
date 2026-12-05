@@ -49,6 +49,20 @@ vec3 w_G(vec3 k, float L) {
 	k = mix(k, k + 2e-4, step(abs(k), vec3(1e-4)));
 	return (1.0 - exp(-clamp(k * L, -60.0, 60.0))) / k;
 }
+// The water's light along a ray (water thread, 5 Dec: looking up from 42 m on the reef wall half the screen blew white):
+// the integral over 0..L of T(z0 - dy s) / T(z0) exp(-c s) ds, T(z) = exp(-kA min(z, nz) - kB max(z - nz, 0)), the light profile w_Td /
+// w_Tu use (art direction's neutral kA down to water_neutral_z, the water's own kB below). The glow used to grow along the
+// ray at kA all the way (exp(kA dy s) from the eye's light): from deep, up toward the surface, blue rose at 0.12 /m where the
+// light only rises at 0.04 /m, ~10x too bright at 42 m. Exact for rays that stay above nz (the lagoon: unchanged)
+vec3 w_Ipr(vec3 c, float z0, float dy, float L, vec3 kA, vec3 kB) {
+	// relative to T(z0), with T(z1) / T(z0) taken as one exponent (fp32: both underflow past ~200 m, as w_Tu_ratio)
+	float nz = water_neutral_z;
+	bool deep0 = z0 > nz || (z0 == nz && dy < 0.0);
+	float s1 = (z0 - nz) * dy > 0.0 ? min((z0 - nz) / dy, L) : L;   // where the ray crosses nz (or its end)
+	float z1 = z0 - dy * s1;
+	vec3 e = (kA * min(z1, nz) + kB * max(z1 - nz, 0.0)) - (kA * min(z0, nz) + kB * max(z0 - nz, 0.0));
+	return w_G(c - (deep0 ? kB : kA) * dy, s1) + exp(clamp(-e - c * s1, -60.0, 60.0)) * w_G(c - (deep0 ? kA : kB) * dy, max(L - s1, 0.0));
+}
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
@@ -61,17 +75,15 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	// a downward ray would otherwise integrate an upwelling that grows exp(+Ku) without end: the white void (test level, 28 Nov)
 	float H = max(water_y - water_floor_y, z0 + max(-d.y, 0.0) * L + 0.05);
 	float muw = max(water_sun_w.y, 0.05);
-	vec3 Es = water_es0 * w_Td(z0) / muw;
-	vec3 Ek = water_ek0 * w_Tu(z0);
 	vec3 EH = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
-	vec3 Eu = EH * water_sand.rgb * w_Tu_ratio(H, z0);
 	float ct = dot(d, water_sun_w);
 	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
 	float pw = 0.548 * W_G / 0.9;
 	float Wd = clamp(0.5 + pw * (-d.y) / (abs(d.y) + 0.118), 0.0, 1.0);
-	vec3 kd = w_kd_at(z0), ku = w_ku_at(z0);
-	return water_glow_k * water_b * (Es * ph * w_G(c - kd * d.y, L)
-		+ (Ek * w_G(c - ku * d.y, L) * (1.0 - Wd) + Eu * w_G(c + ku * d.y, L) * Wd) / PI);
+	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
+	return water_glow_k * water_b * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
+		+ (water_ek0 * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
+		+ EH * water_sand.rgb * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
 }
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
 // (openocean_tank_v374 DEEP, drawn by M_OO_Abyss, the water seen looking down into the abyss). The upwelling radiance just
@@ -95,10 +107,10 @@ vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
 	vec3 inf = Ed * 1.8 * rrs * (c + kd) / k * shape;
 	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
 	float muw = max(water_sun_w.y, 0.05);
-	vec3 Es = water_es0 * w_Td(z0) / muw;
 	float ct = dot(d, water_sun_w);
 	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
-	return water_glow_k * (inf * fade + water_b * Es * ph * w_G(ch - kd * d.y, L));
+	// sun by the depth profile along the ray (w_Ipr); the local Kd (w_kd_at) shapes the upwelling's own fade above
+	return water_glow_k * (inf * fade + water_b * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
 }
 vec3 w_deep(vec3 d, float z0, float L) { return w_deep_o(d, z0, L, 0.0); }
 // the floor plane seen along a downward ray that meets no geometry (past the drawn floor): the distance to it (m, or -1 when the ray
