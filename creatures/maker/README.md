@@ -274,8 +274,43 @@ is sharp; a mouth that lays none is reported, not failed. MO2: every loop round 
 mouth line (the torn mouth corner). TL1: the cap's rim is no wider than 0.3 % SL each side. NO1: the record's nostrils are
 pits on both sides, round, within 1.5 radii of the record point, the floor at least half the record depth under the skin,
 none cut into a cell of the soft tissue roll round the eye (a corner on its crest or outer-foot loop, `openings.eye_tissue`).
+Round 2 (independent grey read of round 1): a plate's edge in the cage is a wall, not the form's bevel. After the snap each
+bevel row keeps its height over its margin row and slides along the skin to `plates.EDGE_W` (0.3 % SL) from it
+(`plates.edge`; the gill cover's margin row is the flap's own edge; a row comes to its wall over `EDGE_END` 3 pairs from each
+end), and a gap row reaches its depth over `EDGE_EASE` of its length from each end. PL1 reads the cage's own
+heights and fails an edge wider than `PL1_EDGE_MAX` 0.4 % SL ("a wide bevelled ribbon"). The wall's vertices are registered
+(cage.json `walls`) and the faces that hold them, the wall and the plate's flat top beside it, keep a flat tangent normal in the
+bake, as sunk rows do: the dense form cannot stand a wall 0.3 % SL wide (its bevel is 0.4 to 1.1 % SL, FM2), and baked over the
+wall that bevel was the edge a second time, tilted up to 58 deg (snapper P6 1st percentile 0.804 -> 0.793). P6_wall_z_p10: 90 %
+of those faces' texels within 26 deg of flat (baked from the form: 0.79-0.83). A nostril's rings lie on their
+own cell after the snap (`small.seat`; NO1: rim within 0.03 % SL of its cell's surface, floor depth read under the rim).
+The fold behind the lips runs out round the mouth corner (`form.lip_at`: nothing straight behind it; LP1: at most 0.6 of
+the lips' median fold on the corner's spoke); a rise row with less than `mouth.RISE_MIN` 0.15 % SL of rise is no plate row.
+The preopercle stands on the gill cover that runs on under its margin (`form._plates` `stand`: its thickness is its own step,
+`PREOP_STEP` 0.55 of the cover's, plus the cover's along the margin; laid on the bare body it was flush with the cover's wedge
+along the lower half of the limb: "a knife-cut slit with no plate relief either side"), and over a gap row the cage's margin
+row is on the plate's top, so the edge falls into the gap as a wall (`plates.edge`). PL2: one bevel inside the margin the bone
+is at least half the plate's step thicker than one bevel outside, on 60 % of the margin; PL1: the margin row stands at least
+0.6 of its bevel row's height. The lips: the fold is cut where a point's foot lies on the bare body, not in the point's own
+section (`form.lips`; LP2: in a lip's face in front of its crest the cut is under 0.15 of the fold's depth: the lower lip's front was cut back 0.2 % SL, "a pointed
+beak tip"), and the foot is the nearest skin point (`Form.foot`: a Newton step on the body field with its own gradient, then
+`FOOT_IT` 2 rounds on the tangent plane; the field is a distance along the ray from the section's centre, up to 4 times
+steeper than the true distance on a thin snout, and a step along its unit gradient cut the fold out of the lip's face there:
+moorish idol, triggerfish, trumpetfish, blenny); the two lips end on a rictal fold (record `mouth.rictalFold.r`, DEFAULT `form.RICTAL_R`; the corner spoke's crest
+vertex sunk by it, at most `mouth.RICTAL_WALL` 0.35 of the lip's thickness, the spoke sharp; LP1: at least 0.03 % SL under
+the chord from the corner to the fold row); closed lips that carry rows lie `mouth.GAP_THIN` 0.1 % SL apart where the mouth's faces then cross no more than at
+`mouth.GAP` 0.25 % SL and the rows are still laid (`cage.build_cage` builds both, `LP1_lip_gap_pctSL`; at 0.25 % a mouth with
+lip rows was "two tubes with a hard channel between them"); plain loops keep `mouth.GAP`.
+MX1 (`pose.maxilla_swing`): at the record's gape, the maxilla turned `MX_TURN` 25 deg about its record knob (`jaw.maxKnob`,
+line `jaw.maxilla`; adapted record `maxilla`) adds no skin crossing and flips no skin face over the open mouth alone. The cage
+keeps ONE skin from the upper lip over the corner to the lower jaw (no pocket, no second corner vertex: the layout the export
+reads is unchanged); the swing is carried by the weights (`pose.maxilla_weights`): the corner column of the lip's rows is one
+piece and goes with the band, the lower lip's rear `MX_HOLD` 0.8 of its length follows the corner (the lip membrane), the
+band's turn runs out over `MX_REAR` 1 mouth length behind the corner, softened like the jaw's. With the band turned whole over
+a still lower lip (the planted fault; export thread, exp_head1) the corner's skin crosses or folds from 10 deg.
 Each has planted faults in `checks.planted()` and a test. In the export the faces of sunk rows keep a flat tangent normal
-and `SINK_AO` 0.55 of the baked occlusion: the dense form has no gaps or pits, and a bake of it shaded them shut.
+and `SINK_AO` 0.55 of the baked occlusion: the dense form has no gaps or pits, and a bake of it shaded them shut. The faces
+of a plate's wall keep a flat tangent normal and their baked occlusion.
 
 ## Art direction
 
@@ -316,3 +351,17 @@ where the traced body ends wide (the tail close: pufferfish 0.990 -> 0.969). The
 of the head's half-width at the cover (`record.COVER_STEP_HW`: four slender records; the needlefish's cover stood 6 % outside
 its traced outlines once the cage carried the step). A record's maxilla height stands as given (raised to clear the upper lip's
 fold, never lowered under the orbit).
+Head round 2 limits (quick board of 35 records, 5 Dec). MX1 and PL2 are reported, not gating (as GP3 was): both faults are in
+main's geometry too and need work not built yet. MX1 passes on 16 (trevally, goatfish, wrasse, soldierfish, anthias,
+flashlightfish of the mouths with lip rows) and fails on 19: a lower lip of two or three chords (snapper, grouper, damsel: one
+face spans half the lip), one to three faces flipped beside the corner on six mouths with lip rows, a large eye's frame on the
+corner's spoke; linings may still cross linings inside the open mouth (trevally 9 pairs: not counted). Main's cages (0.7.0) swung
+the same way fail on the same 19, with as many flips or more (cave cardinalfish 7 faces, round 2 1; sweetlips 6, 1; cleaner
+wrasse 18, 12): the fault is the one skin over the corner, and it needs a corner pocket with a corner vertex for each lip. PL2
+fails on 10 of 36 records (main: 35): where the preopercle's margin runs along the body the strip is widened along x only, so it
+has no width across the margin there and never reaches its step; it needs the strip laid as a band along the margin's normal.
+LP2 passes on all 36 records (main fails 27). The fold behind a lip keeps one depth from
+tip to corner (shallowed toward the corner, the old cage's `LIPS_GROOVE_FADE`, a face beside the corner flipped at 20 deg of
+gape: goatfish), and the lips' band keeps `LIP_END` 0.7 of its height round the corner (narrowed to the rictal radius, three
+records lost their lip rows to `LIP_SPACE`). A mouth with lip rows builds its cage twice (P9: about 20 s more). The preopercle's margin
+still ends free at both ends of its ring's rows.

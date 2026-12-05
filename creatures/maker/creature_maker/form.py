@@ -139,6 +139,11 @@ PLATE_TUCK = 0.5        # DEFAULT: where a plate runs on under another's free ma
                         # bone's step down onto the lower one. Faded to nothing on the margin itself, the skin behind it fell to the
                         # bare body and rose again: a groove along the preopercle's lower limb, read as a pouch under the jaw (export r12)
 PLATE_P = 4.0           # DEFAULT: where plates overlap their thicknesses join as a p-norm: the thicker one, with a round fillet
+PREOP_STEP = 0.55       # DEFAULT: the preopercle's step, a share of the gill cover's (record cover.step). It stands on the cover that runs on
+                        # under its margin (plates: stand): the cover is a wedge that thickens toward its own rear edge, and where it was
+                        # as thick as the preopercle (the lower half of the trevally's limb: 0.42 % SL of cover under a 0.33 % SL plate)
+                        # the two were flush and the margin had no step, only the cage's gap: "a knife-cut slit with no plate relief
+                        # either side" (ceiling rubric, independent grey read of head round 1, 4 Dec)
 # ---- lips (old cage MOUTH_LIPS, 11 Nov "clean head base": lips by form, drape, rounded end; never switched on there)
 LIP_CREST = 0.4         # DEFAULT: the lip keeps the body's own surface this share of its height from the mouth line (its crest), then falls into the fold
 LIP_FOLD = 1.6          # DEFAULT: depth of the fold behind the lip (the groove where the lip's skin turns into the snout's or the chin's), as a multiple
@@ -149,6 +154,15 @@ LIP_FOLD_W = 0.004      # DEFAULT (SL): the fold's far side runs out to the skin
 LIP_H_CAP = 0.45        # DEFAULT: a lip is no taller than this share of the mouth's length (damsel: record lips.thick 3.7 on a mouth 3.2 long)
 LIP_END = 0.7           # DEFAULT: round the mouth corner the lips' band keeps this share of its height (old cage LIPS_TAPER: "the lips' end is round")
 LIP_SLOPE = 1.0         # DEFAULT: a lip's flanks are no steeper than this (rise over run), as PLATE_SLOPE: taller than that the crest is lowered
+FOOT_IT = 2             # DEFAULT: rounds of the foot's correction on the tangent plane (Form.foot). The body field is a distance taken along
+                        # the ray from the section's centre, not along the skin's normal: on a thin snout or a head that widens fast it
+                        # grows up to 4 times as fast as the true distance, and a step along its unit gradient put the foot of a point
+                        # 0.1 % SL under the skin up to 0.6 % SL from its nearest skin point (95th percentile 0.37 % SL, moorish idol; LP2
+                        # failed on the moorish idol, triggerfish, blenny, trumpetfish). Against a brute-force search round the lips: the
+                        # Newton step alone 0.05 % SL at the 95th percentile, one round 0.014-0.027, two 0.010-0.015, three 0.009-0.010
+RICTAL_R = 0.35         # DEFAULT: the rictal fold's radius, as a share of the lower of the two lips at the corner, when the record has no
+                        # mouth.rictalFold.r. The cage sinks the corner spoke's crest vertex by it (cage/mouth.py): the two lips end on the
+                        # corner and their folds run together into the short fold behind it
 
 
 def fair(x, y, tol, length, hold=()):
@@ -409,7 +423,7 @@ class Form:
         bev = max(PLATE_CHAMFER, 1.5 * step / PLATE_SLOPE); pp = np.array(self.preop, float); tg = np.gradient(pp, axis=0)
         nn = np.c_[-tg[:, 1], tg[:, 0]] / (np.linalg.norm(tg, axis=1, keepdims=True) + 1e-12)
         nn *= np.sign(((np.array([self.ex, self.eyy]) - pp) * nn).sum(1, keepdims=True) + 1e-12)
-        pre_u = side(pp + bev * nn); tuck = min(1.0, PLATE_TUCK * 0.55)          # the preopercle's step is 0.55 of the cover's
+        pre_u = side(pp + bev * nn); tuck = min(1.0, PLATE_TUCK * PREOP_STEP)          # the preopercle's step is PREOP_STEP of the cover's
         if self.vedge is not None:
             xv = np.linspace(xc, xa, 16)[1:]; V = np.c_[xv, self.vedge_th(xv)]; k0 = int(np.argmin([p[0] for p in self.preop]))
             under = lambda x: np.minimum(np.interp(x, *zip(*self.vunder)), self.sec(np.clip(x, 0, self.XEND))[0])
@@ -421,7 +435,14 @@ class Form:
             plate('gill cover', step, [(0, rear)], [(2, rear[:1])],
                   'opercle: free margin = record cover.rear; runs on under cover.preop (PLATE_TUCK); step cover.step', under=[(1, pre_u[::-1])], tuck=tuck)
         strip = side([[p[0] - PLATE_STRIP, p[1]] for p in self.preop])
-        plate('preopercle', step * 0.55, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it')
+        plate('preopercle', step * PREOP_STEP, [(0, pre)], [(1, np.r_[strip[::-1], pre[:1]])], 'preopercle bone: free margin = record cover.preop, a strip in front of it; it stands on the gill cover under its margin')
+        if out and out[-1]['name'] == 'preopercle' and out[0]['name'] == 'gill cover':
+            # bone on bone: the preopercle's step is over the cover under its margin, not over the bare body. Its thickness is
+            # step + what the cover has at the nearest stretch of the margin (stand: the cover's thickness along the margin; plates),
+            # and its bevel is as wide as that whole rise needs (PLATE_SLOPE)
+            p_ = out[-1]; M_ = np.concatenate(p_['free']); M_ = M_[:: max(1, len(M_) // 48)]
+            x_ = np.clip(M_[:, 0], 0, self.XEND); th_ = self.theta_of(x_, M_[:, 1], np.abs(M_[:, 2]))
+            p_['stand'] = (M_, self._plate_t(out[0], x_, th_, M_)); p_['bevel'] = max(p_['bevel'], 1.5 * (p_['step'] + float(p_['stand'][1].max())) / PLATE_SLOPE)
         ml = self._seam; mh = MO['maxilla_h']; lo_y = np.full(len(ml), 0.002); mx_src = 'maxilla bone: record mouth.line + mouth.maxilla_h; free along its lower edge and rear end'
         if self.LIPS is not None:
             # with lips the maxilla lies above the upper lip: its free lower edge is the far side of the fold behind the lip (the
@@ -1031,23 +1052,38 @@ class Form:
         if not len(m): return T.reshape(sh), ids.reshape(sh), W.reshape(sh)
         x = Q[m, 0]; th = self.theta_of(x, Q[m, 1], np.abs(Q[m, 2])); S = self.loft_point(x, th); acc = np.zeros(len(m)); best = np.zeros(len(m))
         for k, p in enumerate(self.PLATES):
-            poly = p['poly']; c = np.where((x >= poly[:, 0].min()) & (x <= poly[:, 0].max()) & (th >= poly[:, 1].min()) & (th <= poly[:, 1].max()))[0]
+            c, t = self._plate_share(p, x, th, S)
             if not len(c): continue
-            c = c[poly_sd2(x[c], th[c], poly) < 0]
-            if not len(c): continue
-            db = line_d(S[c], p['buried']) if p['buried'] else np.full(len(c), 1e9)
-            if p['free']:
-                df = line_d(S[c], p['free']); share = sstep(db / (db + df + 1e-12))
-                if p['under']:          # runs on under another plate's free margin, one bevel in (PLATE_TUCK)
-                    bv = p['bevel']; du = line_d(S[c], p['under'])
-                    share = np.maximum(share, p['tuck'] * sstep(db / bv) * (1 - sstep((du - bv) / (2 * bv)))) * sstep(du / bv)
-                t = sstep(df / p['bevel']) * share
-            else:
-                t = sstep(db / p['ridge'])
-            acc[c] += (p['step'] * t) ** PLATE_P
+            acc[c] += ((p['step'] + self._stand(p, S[c])) * t) ** PLATE_P
             new = t > best[c]; ids[m[c[new]]] = k + 1; best[c[new]] = t[new]
         T[m] = acc ** (1 / PLATE_P); W[m] = best; ids[W < 1e-3] = 0
         return T.reshape(sh), ids.reshape(sh), W.reshape(sh)
+
+    def _plate_share(self, p, x, th, S):
+        """one plate at the skin points S (their x, theta): (indices of the points inside its outline, share of its step 0..1 there)."""
+        poly = p['poly']; c = np.where((x >= poly[:, 0].min()) & (x <= poly[:, 0].max()) & (th >= poly[:, 1].min()) & (th <= poly[:, 1].max()))[0]
+        if len(c): c = c[poly_sd2(x[c], th[c], poly) < 0]
+        if not len(c): return c, np.zeros(0)
+        db = line_d(S[c], p['buried']) if p['buried'] else np.full(len(c), 1e9)
+        if not p['free']: return c, sstep(db / p['ridge'])
+        df = line_d(S[c], p['free']); share = sstep(db / (db + df + 1e-12))
+        if p['under']:          # runs on under another plate's free margin, one bevel in (PLATE_TUCK)
+            bv = p['bevel']; du = line_d(S[c], p['under'])
+            share = np.maximum(share, p['tuck'] * sstep(db / bv) * (1 - sstep((du - bv) / (2 * bv)))) * sstep(du / bv)
+        return c, sstep(df / p['bevel']) * share
+
+    def _plate_t(self, p, x, th, S):
+        """one plate's own thickness at the skin points S."""
+        T = np.zeros(len(S)); c, t = self._plate_share(p, x, th, S); T[c] = p['step'] * t; return T
+
+    @staticmethod
+    def _stand(p, S):
+        """what a plate stands on at the skin points S, over the bare body: the thickness of the plate that runs on under its free
+        margin, taken along the margin (p['stand'] = (margin points, the lower plate's thickness at each)) and carried over the
+        plate by the inverse fourth power of the distance to each margin point: smooth, and the nearest stretch's value beside it."""
+        if p.get('stand') is None: return 0.0
+        M_, t_ = p['stand']; d2 = ((S[:, None, :] - M_[None]) ** 2).sum(-1) + 1e-10; w = 1.0 / d2 ** 2
+        return (w * t_[None]).sum(1) / w.sum(1)
 
     def _lips(self, rec):
         """the lips' table: the mouth line on the left flank in 3D (tip to corner), its length, and each lip's height and roll-out."""
@@ -1064,7 +1100,8 @@ class Form:
             # the fold is shallower where the lip is too low to carry it: the lip's flank keeps to LIP_SLOPE (1.5: the steepest point of a smooth step)
             c = min(float(LP[o]), LIP_SLOPE / 1.5 * float(h.min()) * LIP_END * (1 - LIP_CREST) / LIP_FOLD)
             k[key] = (h, c)
-        return dict(L3=L3, s=s, up=k['up'], lo=k['lo'], reach=float(max(k['up'][0].max(), k['lo'][0].max())) + LIP_FOLD_W)
+        hc = float(min(k['up'][0][1], k['lo'][0][1])); r_ = LP.get('rictal_r'); r_ = RICTAL_R * hc if r_ is None else float(r_)
+        return dict(L3=L3, s=s, up=k['up'], lo=k['lo'], reach=float(max(k['up'][0].max(), k['lo'][0].max())) + LIP_FOLD_W, rictal_r=r_)
 
     def lip_at(self, S):
         """where the skin points S (left flank, z >= 0) lie on the lips: (distance to the mouth line on the skin, the lip's height
@@ -1078,11 +1115,32 @@ class Form:
         # which lip: above or below the mouth line in the side view (behind the corner: its last stretch run on)
         ml = self._seam; ys = np.interp(S[:, 0], ml[:, 0], ml[:, 1]); far = S[:, 0] > ml[-1, 0]
         ys = np.where(far, ml[-1, 1] + (S[:, 0] - ml[-1, 0]) * (ml[-1, 1] - ml[-2, 1]) / max(ml[-1, 0] - ml[-2, 0], 1e-9), ys); side = S[:, 1] - ys
-        hu, cu = LT['up']; hl, cl = LT['lo']; end = 1 - (1 - LIP_END) * on ** 2          # an oval end: no step in the band's width beside the corner
+        # an oval end: no step in the band's width beside the corner. (Narrowed further, to the rictal fold's radius, the lips' rows
+        # beside the corner closed up on the corner's own and three records lost their lip rows: cage LIP_SPACE.)
+        hu, cu = LT['up']; hl, cl = LT['lo']; end = 1 - (1 - LIP_END) * on ** 2
         Hu = (hu[0] + (hu[1] - hu[0]) * u) * end; Hl = (hl[0] + (hl[1] - hl[0]) * u) * end
-        w = sstep(0.5 + side / (0.3 * np.minimum(Hu, Hl) + 1e-9)); return best, Hl + (Hu - Hl) * w, (cl + (cu - cl) * w) * end
+        # the fold runs out round the corner: whole along the lip, nothing straight behind the corner. Kept round the end (LIP_END alone)
+        # the two folds met behind the corner as one deep groove round a knob: "the lip roll ends in a hooked blob" (ceiling rubric,
+        # independent grey read of round 1, 4 Dec, trevally gape). (Shallowed along the lip before the corner as well, the rows
+        # beside the corner lay in one line on the skin: a face with no area that flipped at 10 deg of gape, goatfish GP1.)
+        run = 1 - on ** 2
+        w = sstep(0.5 + side / (0.3 * np.minimum(Hu, Hl) + 1e-9)); return best, Hl + (Hu - Hl) * w, (cl + (cu - cl) * w) * end * run
 
-    def lips(self, P, d0=None):
+    def foot(self, P, d0=None, it=FOOT_IT):
+        """the nearest point of the bare body to each point P (n, 3): a Newton step onto the skin along the body field's own gradient
+        (not its unit direction: the field is a distance along the ray from the section's centre, steeper than the true distance
+        where the section is thin or the head widens fast), then `it` rounds of P's foot on the tangent plane there, taken back
+        onto the skin the same way. (A step along the unit gradient alone is LP2's planted fault in the tests.)"""
+        P = np.asarray(P, float); d = self.sd_body(P) if d0 is None else np.asarray(d0, float)
+        grad_u = lambda F: np.stack([(self.sd_body(F + v) - self.sd_body(F - v)) / 8e-4 for v in np.eye(3) * 4e-4], -1)
+        g = grad_u(P); F = P - (d / np.maximum((g * g).sum(1), 1e-12))[:, None] * g
+        for _ in range(it):
+            n = grad_u(F); n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
+            T = P - ((P - F) * n).sum(1, keepdims=True) * n                                             # P's foot on the tangent plane at F
+            g = grad_u(T); F = T - (self.sd_body(T) / np.maximum((g * g).sum(1), 1e-12))[:, None] * g      # ... back onto the skin
+        return F
+
+    def lips(self, P, d0=None, foot=True):
         """the lips over the bare body at P (SL; - the fold behind the lip), a function of where P's foot lies on the skin.
         Across a lip, from the mouth line out: the body's own surface up to the crest (LIP_CREST of the lip's height: the closed lips
         meet on the loft and their crest is the traced outline), the fold's bottom at the lip's height, the skin again LIP_FOLD_W
@@ -1092,7 +1150,12 @@ class Form:
         d0 = self.sd_body(Q) if d0 is None else np.asarray(d0).reshape(-1); L3 = LT['L3']; R = LT['reach']
         m = np.where((np.abs(d0) < PLATE_SHELL) & (Q[:, 0] < L3[-1, 0] + R) & (Q[:, 1] < L3[:, 1].max() + R) & (Q[:, 1] > L3[:, 1].min() - R))[0]
         if not len(m): return T.reshape(sh)
-        x = np.clip(Q[m, 0], 0, self.XEND); th = self.theta_of(x, Q[m, 1], np.abs(Q[m, 2])); S = self.loft_point(x, th); S[:, 2] = np.abs(S[:, 2])
+        # P's foot is the nearest point of the bare body (Form.foot). (Taken in P's own section, at P's x, the foot of a point just
+        # inside the snout's front lay on that section's rim, a lip height from the mouth line: over the front of the snout, where
+        # the skin stands across the body's axis, the fold's full depth was cut out of the lip itself, most out of the lower one.
+        # The upper lip's tip stood 0.2 % SL in front of the lower: "a pointed beak tip", export thread)
+        F = self.foot(Q[m], d0[m]) if foot else Q[m]       # foot=False: the foot in P's own section (planted fault of LP2)
+        x = np.clip(F[:, 0], 0, self.XEND); th = self.theta_of(x, F[:, 1], np.abs(F[:, 2])); S = self.loft_point(x, th); S[:, 2] = np.abs(S[:, 2])
         best, H, C = self.lip_at(S); r = best / np.maximum(H, 1e-9); rc = LIP_CREST
         T[m] = -LIP_FOLD * C * np.where(r < 1, sstep((r - rc) / (1 - rc)), 1 - sstep((best - H) / LIP_FOLD_W))
         return T.reshape(sh)

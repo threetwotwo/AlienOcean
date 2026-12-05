@@ -4,7 +4,7 @@ orbit) with displacement continuity for the rings that must not snap themselves.
 from collections import defaultdict, deque
 import numpy as np
 from ..mesh import INNER_TAGS, vnormals
-from . import plates
+from . import plates, small
 
 
 def orient(B, V):
@@ -91,6 +91,8 @@ def snap_to_form(B, V):
     lipped = getattr(M, 'lip_rows', False)        # with lips the first loop is the lip's crest and snaps onto it (form.lips; the snap ignores the cleft)
     if not lipped: feat[M.MROWS[1]] = False       # first loop round the lips: the closed-lip groove would pull it into a fold
     for _, r in E['rims']: feat[r] = False
+    for n_ in getattr(B, 'nostrils', []):       # a pit's rings are seated on their cell after the snap (small.seat)
+        if n_['laid']: feat[n_['rim'] + n_['floor']] = False
     free = np.zeros(len(V), bool)
     for _, t_ in E['tucks']: free[t_] = True
     for _, r in E['rims']: free[r] = True
@@ -106,7 +108,7 @@ def snap_to_form(B, V):
     fi = np.where(free)[0]
     for _ in range(30):
         D[fi] = np.array([D[nb[v]].mean(0) for v in fi])
-    V = V + D
+    V = small.seat(B, plates.edge(B, V + D))     # a plate's edge is a wall under its bevel row (plates.EDGE_W); a nostril's rings lie on their cell
     # the gap under a plate's edge (plates.GAP_D) and other designed furrows: sunk after the snap, along the skin's own normal,
     # so a gap is the same depth on every plate. And never more than SINK_SHARE of the way to what lies under it: the lining of a
     # mouth, a passage or an orbit can run close under the skin. A row left with no gap worth the name is not laid (plates.settle).

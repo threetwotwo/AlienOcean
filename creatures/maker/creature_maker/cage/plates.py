@@ -12,6 +12,7 @@ sharp edges (B.sharp), so the plate, its bevel and the skin below are three plan
 and behind a margin that is not a real opening a third row lies in a thin gap (B.sink) under the plate's edge.
 """
 import numpy as np
+from ..form import grad, sstep
 
 BEVEL_REACH = 1.1      # DEFAULT: the bevel row lies this many bevel widths inside the margin: just past the bevel's top (form: full step from 1.0)
 BEVEL_ROOM = 0.6       # DEFAULT: and no further than this share of the way to the next row on the plate (that row keeps cells of its own)
@@ -22,6 +23,14 @@ BEND_MAX = 0.8         # DEFAULT: a ring is bent onto a margin by at most this s
 LIMB_MIN_COLS = 3      # DEFAULT: least columns a margin must cross to be carried (two edges)
 BEND_RINGS = 3         # DEFAULT: rings each side over which a bend runs out
 GAP_MIN = 0.001        # DEFAULT (SL): a gap left shallower than this (median of its row) by what lies under it is not laid (checks.PL1_GAP_MIN 0.08 % SL)
+EDGE_W = 0.003         # DEFAULT (SL): the wall under a plate's edge is this wide in the cage (twice GAP_W: at 0.15 % SL a wall that faces the tail
+                       # is hidden from the front quarter and the edge read as a hairline). The form's bevel is what the bake can carry
+                       # (form.PLATE_SLOPE: 0.4 to 0.9 % SL wide); with the bevel row on its top the edge was that bevel as two rows of faces:
+                       # "a wide, faceted bevelled ribbon, not a thin shadow gap" (ceiling rubric, independent grey read of round 1, 4 Dec)
+EDGE_END = 3           # DEFAULT: a bevel row comes to its wall over this many pairs from each end (over 2, a wall face by the lower end of a
+                       # gill cover's row turned over at 20 deg of flare, where the cover's fan shears its edge: glow goby, GF1)
+EDGE_EASE = 0.3        # DEFAULT: a gap row comes to its full depth over this share of its length from each end (a margin that ends on open
+                       # skin fades out; at full depth to its last vertex it read as "a knife-cut, free-ended slit", same read)
 
 
 class Plates:
@@ -124,7 +133,7 @@ def build(B):
             for sg in (1, -1):
                 r = insert_row(B, g['i'], g['i'] - 1, range(g['top'], g['bot'] + 1), sg, BEVEL_REACH * cov['bevel'])
                 if r is None: continue
-                PL.rows.append(dict(name='gill cover', side=sg, bevel=r[0], margin=r[1], gap=None)); B.sharp += chain(r[0])
+                PL.rows.append(dict(name='gill cover', side=sg, bevel=r[0], margin=r[1], gap=None, lens=True)); B.sharp += chain(r[0])
     if PL.preop is not None:
         p = PL.preop
         for sg in (1, -1):
@@ -135,11 +144,42 @@ def build(B):
             q = insert_row(B, p['i'], p['i'] + 1, p['cols'], sg, GAP_W)
             if q is None and (r is None or len(cb) < len(p['cols'])): continue      # a margin is a line its whole height, or left to the bake
             m = q[1] if q else r[1]
-            PL.rows.append(dict(name='preopercle', side=sg, bevel=r[0] if r else None, margin=m, gap=q[0] if q else None))
+            PL.rows.append(dict(name='preopercle', side=sg, bevel=r[0] if r else None, margin=m, gap=q[0] if q else None, lens=True))
             B.sharp += chain(m) + (chain(r[0]) if r else [])
             if q:
                 B.sharp += chain(q[0])
-                for v in q[0][1:-1]: B.sink[int(v)] = GAP_D
+                n_ = len(q[0]) - 1
+                for k_, v in enumerate(q[0][1:-1], 1): B.sink[int(v)] = GAP_D * float(sstep(min(k_, n_ - k_) / max(EDGE_EASE * n_, 1e-9)))
+
+
+def edge(B, V):
+    """after the snap: a plate's edge is a wall. Each bevel row keeps the height over its margin row that the form gave it on
+    the plate's step, and slides along the skin to EDGE_W from the margin: the plate is flat to its edge, the edge a wall over
+    the margin (the gill cover's slit, the gap under the preopercle, the fold behind the upper lip under the maxilla), and the
+    form's bevel is not baked over it. The outline does not move: no row is raised. Returns V, and writes B.walls: the vertices
+    moved onto a wall, whose faces take the cage's own shading in the bake (export: the dense form cannot carry a wall EDGE_W
+    wide, its bevel is 0.4 to 1.1 % SL (form.PLATE_SLOPE, checks FM2), and baked over the wall and the flat top beside it that
+    bevel was the cage's shape a second time, tilted up to 58 deg: snapper P6 1st percentile 0.804 -> 0.793)."""
+    form = B.form; B.walls = set()
+    for p in B.plates.rows:
+        b, m = p.get('bevel'), p.get('margin')
+        if not b or len(b) != len(m): continue
+        # the wall comes to its width over EDGE_END pairs from each end of the row: from the end vertices of a row that leaves
+        # its margin and comes back to it (a lens: insert_row; those two are the margin's own), from the end pairs of one that
+        # runs on as a row of the cage past the plate's end (the maxilla's over the upper lip). At full width from its first
+        # pair the wall stood beside a column that has none: a sliver up the snout from the lip's tip, two folds and a crossing
+        # with the slit's lining at the ends of a gill cover's row
+        pairs = list(zip(b, m))[1:-1] if p.get('lens') else [(vb, vm) for vb, vm in zip(b, m) if vb != vm]
+        if not pairs: continue
+        vb, vm = (np.array(c, int) for c in zip(*pairs)); n = grad(form.sd_body, V[vm]); d = V[vb] - V[vm]
+        dn = (d * n).sum(1, keepdims=True); dt = d - dn * n; L = np.linalg.norm(dt, axis=1, keepdims=True)
+        k = np.arange(len(pairs)) + (1 if p.get('lens') else 0); w = sstep(np.minimum(k, k[0] + k[-1] - k) / EDGE_END)      # (a lens: counted from its end vertices on the margin)
+        V[vb] = V[vm] + dn * n + dt * (1 - w[:, None] * (1 - np.minimum(1.0, EDGE_W / np.maximum(L, 1e-12)))); B.walls |= set(int(v) for v in vb[w > 1e-6])
+        # a margin that is no opening has its gap row behind it: the plate is flat to the margin itself and the wall falls from
+        # there into the gap. (With the margin row at the bevel's foot the edge was two shallow slopes into a V: no wall, "a
+        # knife-cut slit with no plate relief either side", ceiling rubric grey read of round 1.) Eased in like the wall's width
+        if p.get('gap'): V[vm] = V[vm] + w[:, None] * np.maximum(dn, 0.0) * n; B.walls |= set(int(v) for v in vm[w > 1e-6])
+    return V
 
 
 def settle(B, under):
