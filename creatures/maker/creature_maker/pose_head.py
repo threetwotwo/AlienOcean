@@ -195,20 +195,26 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     for row in O['cavity_rows'][1:nl]: wm[row] = wm[O['cavity_rows'][0]]; wp[row] = wp[O['cavity_rows'][0]]
     L['jaw_take'] = None
     if L.get('free') and jaw_w is not None:
-        wm, wp, L['jaw_take'] = _membrane(C, V, rec, jaw_w, wm, wp, lipset)
+        wm, wp, L['jaw_take'], L['jaw_out'] = _membrane(C, V, rec, jaw_w, wm, wp, lipset)
     elif jaw_w is not None:              # what the jaw, the throat bar and the covers leave (they meet the upper lip at the corner's floor)
         from .pose import cover_weights, hyoid_weights
         other = jaw_w + cover_weights(C, V, rec) + (hyoid_weights(C, V, rec, jaw_w) if isinstance(rec, dict) and rec.get('hyoid') else 0.0)
         room = np.clip(1 - other, 0, 1); s = wm + wp; k = np.where(s > room, room / np.maximum(s, 1e-12), 1.0); wm, wp = wm * k, wp * k
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
-    if L['jaw_take'] is not None: L['jaw_take'] = np.where(used, L['jaw_take'], 0.0)
+    if L['jaw_take'] is not None: L['jaw_take'] = np.where(used, L['jaw_take'], 0.0); L['jaw_out'] = np.where(used, L['jaw_out'], 0.0)
     return np.where(used, wm, 0.0), np.where(used, wp, 0.0), L
 
 
-RICTUS_CAVITY = 5    # DEFAULT (iterations): the band's share eased into the cavity behind the lining rows (a step there crossed the
-                     # lining behind the corner, stress trevally: 16 pairs at gape 20)
-RICTUS_LIPS = 10     # DEFAULT (iterations): ... and over the lips' own rows and the cavity, nothing pinned: held by its rows the corner
-                     # column sheared against the first lower-lip column past the record's gape (6 pairs from gape 38)
+RICTUS_CAVITY = 1    # DEFAULT (iterations): the band's share eased into the cavity behind the lining rows first (0-3 alike; 5-8 left
+                     # the stretch range at gape 35)
+RICTUS_LIPS = 12     # DEFAULT (iterations): ... then over the lips' own rows and the cavity, nothing pinned: held by its rows the corner
+                     # column sheared against the first lower-lip column and the rictal fold folded past the record's gape (SR1 gape 30-40
+                     # at 6-10 iterations, 50 at 12, stress trevally)
+
+
+RICTUS_JAWSKIN = 3   # DEFAULT: ... the cut there goes as the jaw's share to this power (1: GP3 0.27; 3: 0.19 with SR1 gape 50, stress trevally)
+UPPER_HOLD = 0.5     # DEFAULT: share of the upper lip's columns, from the corner forward, over which its end hands from the rictus to the
+                     # maxilla (0.25 and 1.0 each left one lining face tipped at the real gape)
 
 
 def _membrane(C, V, rec, jaw_w, wm, wp, lipset):
@@ -218,7 +224,7 @@ def _membrane(C, V, rec, jaw_w, wm, wp, lipset):
     overlap goes to the rictus bone: the jaw's turn with the maxilla's on top (a child of the jaw, as rig.skin and Blender pose it).
     The plain trade (the overlap out of the jaw into the maxilla) hung the lower lip's rear from the corner without the jaw's drop
     and the lining behind it crossed the upper lip's from gape 10 (stress trevally: 52 pairs)."""
-    from .pose import maxilla_weights, cover_weights, hyoid_weights, soften
+    from .pose import maxilla_weights, cover_weights, hyoid_weights, soften, smooth
     T = maxilla_weights(C, V, rec); O = C['openings']; nl = O.get('mouth_lining_rows', 2)
     if T is not None:
         # the band is the skin over the bone: off the lips' rows it gives way to the lower jaw's skin (softened over the cheek it reached
@@ -231,12 +237,27 @@ def _membrane(C, V, rec, jaw_w, wm, wp, lipset):
     wm = soften(C, wm, lipset, it=RICTUS_CAVITY, tags=('cavity',)); wp = soften(C, wp, lipset, it=RICTUS_CAVITY, tags=('cavity',))
     tk = soften(C, tk, lipset, it=RICTUS_CAVITY, tags=('cavity',))
     wm = soften(C, wm, set(), it=RICTUS_LIPS, tags=('mouth', 'cavity')); tk = soften(C, tk, set(), it=RICTUS_LIPS, tags=('mouth', 'cavity'))
+    # the lower jaw's own skin past the lips (the mouth-tagged rows behind the lip rows) stays the jaw's: softened over it, the band
+    # and the rictus dropped the jaw's underside behind the chin with the maxilla's turn (GP3 0.51-0.61 % SL at RICTUS_LIPS 12-16)
+    mo = np.zeros(len(V), bool); mo[[v for f, t in zip(C['faces'], C['ftag']) if t == 'mouth' for v in f]] = True; mo[list(lipset)] = False
+    cut = np.where(mo, np.clip(jaw_w, 0, 1), 0.0) ** RICTUS_JAWSKIN; wm = wm * (1 - cut); tk = tk * (1 - cut)
+    for row in O['cavity_rows'][1:nl]: wm[row] = wm[O['cavity_rows'][0]]; wp[row] = wp[O['cavity_rows'][0]]; tk[row] = tk[O['cavity_rows'][0]]
     # what skinning allows: the rictus no more than the jaw or the band has, and the head bones together no more than the vertex
     tk = np.clip(np.maximum(tk, jaw_w + wm + wp + other - 1), 0, np.minimum(jaw_w, wm))
     over = jaw_w + wm + wp - tk + other - 1
     if (over > 1e-9).any():
         f = np.clip(1 - over / np.maximum(wm + wp - tk, 1e-12), 0, 1); wm = tk + (wm - tk) * f; wp = wp * f
-    return wm - tk, wp, tk
+    # the upper lip's end is the maxilla's: pose.jaw_weights gives it up to half the jaw (to blend a corner the upper jaw did not
+    # move), and on the rictus that share dropped the upper lip's last columns by the jaw's turn too, below the corner: a sag whose
+    # lining tipped over at the real gape (stress trevally, c1-c2 j10-11). There the jaw's share goes to the maxilla alone (q = 0),
+    # handing over to the rictus at the corner column (q = 1) over UPPER_HOLD of the upper lip's columns
+    NT = len(O['mouth_rows'][0]); jr = O['jr']; q = np.ones(len(V))
+    for row in O['mouth_rows'][:-1] + O['cavity_rows'][:nl]:
+        for j, v in enumerate(row):
+            jj = j if j <= NT // 2 else NT - j
+            if jj < jr: q[v] = float(smooth(1 - (jr - jj) / (UPPER_HOLD * jr)))
+    jo = q * tk + (1 - q) * jaw_w
+    return wm - q * tk, wp, q * tk, jo
 
 
 def apply(V, uj, deg):

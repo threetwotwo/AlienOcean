@@ -175,7 +175,7 @@ def gape(V, w, joint, deg, hy=None, uj=None):
     """the mouth opened by deg: the jaw turns about its joint; with hy = (weights, pivot, share) the throat (hyoid) bar turns
     with it about its own rear end by share x deg (linear blend skinning of both bones, as the export rig does it); with
     uj = pose_head.upper_jaw_rig(...) the maxilla turns and the premaxilla slides forward and down (EXP-HEAD-1)."""
-    if uj is not None and uj[2].get('jaw_take') is not None: w = w - uj[2]['jaw_take']     # the lip membrane's share (pose_head)
+    if uj is not None and uj[2].get('jaw_out') is not None: w = w - uj[2]['jaw_out']       # what the lip membrane takes from the jaw (pose_head)
     P = V + w[:, None] * (_turn(V, joint, deg) - V)
     if hy is not None:
         wh, pv, k = hy; P = P + wh[:, None] * (_turn(V, pv, k * deg) - V)

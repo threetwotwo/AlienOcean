@@ -248,7 +248,7 @@ def _cage(rec_dict, tmp_path, name):
     C = dict(faces=[list(map(int, f)) for f in B.mesh.faces], ftag=B.mesh.ftag, rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures,
              sharp=[[int(a), int(b)] for a, b in B.sharp], sink=sorted(int(v) for v in B.sink), plate_rows=B.plates.rows, nostrils=B.nostrils,
              xend=form.XEND, openings=dict(jr=M.jr, mouth_rows=[list(map(int, r)) for r in M.MROWS], mouth_lining_rows=M.NF,
-                                           lip_rows=M.lip_rows, lip_gap=B.lip_gap, lip_sag=getattr(M, 'lip_sag', None), lip_space=getattr(M, 'lip_space', None),
+                                           lip_rows=M.lip_rows, lip_gap=B.lip_gap, rictal=getattr(M, 'rictal', None), lip_sag=getattr(M, 'lip_sag', None), lip_space=getattr(M, 'lip_space', None),
                                            cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]],
                                            gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits],
                                            jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'], eye_tissue=sorted(B.eye.get('tissue', [])),
@@ -949,7 +949,7 @@ def test_upper_jaw_protrudes_with_the_gape(tmp_path):
     S = pose.stress(C, V, rec, gape_steps=[10, g], flare_steps=())
     assert all(S['gape'][d]['new_crossings'] == 0 and S['gape'][d]['flipped'] == 0 for d in (10, g)), S['gape']
     bl = rig.bones(C, V, rec); W, _ = rig.weights(C, V, rec); names = [b['name'] for b in bl]
-    assert {'maxilla', 'premax'} <= set(names) and len(bl) + 2 * rig.FIN_CHAIN + 3 <= BONES_MAX      # + paired chains + caudal (this cage has no fins)
+    assert {'maxilla', 'premax'} <= set(names) and 'rictus' not in names and len(bl) + 2 * rig.FIN_CHAIN + 3 <= BONES_MAX      # + paired chains + caudal (this cage has no fins)
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
     assert np.abs(sum(W.values())[used] - 1).max() < 1e-6 and min(w.min() for w in W.values()) > -1e-9
     for d in (10, g, 1.3 * g):
@@ -957,6 +957,26 @@ def test_upper_jaw_protrudes_with_the_gape(tmp_path):
     cv = {b['name']: b['curve'] for b in bl if 'curve' in b}
     assert abs(cv['maxilla']['turn_deg'][int(g)] - pose_head.maxilla_turn(L, int(g))) < 1e-5 and 'slide_SL' in cv['premax']
     W0, _ = rig.weights(dict(C, rig_fault='no_upper_jaw'), V, rec); assert 'maxilla' not in W0
+
+
+def test_lip_membrane_turns_the_maxilla_its_whole_swing(tmp_path):
+    """with the rictal fold (head round 2, openings.rictal) the lip membrane carries the mouth's corner: the maxilla turns the record's
+    whole swing at the record's gape (it was bounded by its tie to a still lower lip, 4.6 of 30 deg on the stress trevally), and the
+    corner and the lower lip's rear ride a rictus bone, the jaw's turn after the maxilla's. The skin stays one linear blend (rows sum
+    to 1, no negative share) that equals the stress pose exactly. The tracer trevally's lips are plain loops (no fold), so the flag is
+    set by hand here: what the swing does to a mouth with a fold is the stress trevally's (board GP1, SR1)."""
+    from creature_maker import pose_head, rig
+    C, V, rec, form, B = _cage(json.load(open(TREV)), tmp_path, 'trev_mx'); C = dict(C, bones=rec['bones'], head_end=rig.head_end(rec))
+    assert not pose_head.link_of(C, rec, V)['free']                 # no fold: the tie bounds the turn
+    C['openings'] = dict(C['openings'], rictal=[[0], [0]]); L = pose_head.link_of(C, rec, V); g = rec['gape_deg']
+    assert L['free'] and abs(pose_head.maxilla_turn(L, L['stroke']) - L['swing'] * L['stroke']) < 1e-9
+    assert pose_head.maxilla_turn(L, 0.3 * g) < 0.3 * pose_head.maxilla_turn(L, g)      # the ligament takes up its slack first (LINK_EASE)
+    bl = rig.bones(C, V, rec); W, _ = rig.weights(C, V, rec); names = [b['name'] for b in bl]
+    assert 'rictus' in names and next(b for b in bl if b['name'] == 'rictus')['after'] == 'maxilla' and (W['rictus'] > 0.01).sum() > 20
+    used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
+    assert np.abs(sum(W.values())[used] - 1).max() < 1e-6 and min(w.min() for w in W.values()) > -1e-9
+    for d in (10, g, 1.3 * g):
+        assert np.abs(rig.skin(V, W, bl, rig.gape_moves(C, V, rec, bl, d)) - rig.stress_pose(C, V, rec, 'gape', d)).max() < 1e-9
 
 
 def test_cover_fan_is_the_stress_flare(tmp_path):

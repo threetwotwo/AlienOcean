@@ -202,8 +202,8 @@ def weights(C, V, rec, jaw_w=None):
     uj = upper_jaw_rig(C, V, rec, wj); over_uj = 0
     if uj is not None:            # the upper jaw takes its shares (pose_head.upper_jaw_rig, as the gape pose uses them) out of the spine's
         wm, wp, L = uj; take = wm + wp
-        if L.get('jaw_take') is not None:     # the rictus share comes out of the jaw's (pose_head._membrane, as pose.gape)
-            W['jaw'] = W['jaw'] - L['jaw_take']; W['rictus'] = L['jaw_take']
+        if L.get('jaw_take') is not None:     # the rictus and the upper lip's end come out of the jaw's (pose_head._membrane, as pose.gape)
+            W['jaw'] = W['jaw'] - L['jaw_out']; W['rictus'] = L['jaw_take']; take = take + L['jaw_take'] - L['jaw_out']
         sp = sum(W[f'spine_{i:02d}'] for i in range(NB)); over_uj = int((take > sp + 1e-9).sum())
         if over_uj: raise ValueError(f'upper jaw shares exceed what jaw, throat bar and covers leave on {over_uj} vertices')
         frac = np.where(sp > 1e-12, 1 - take / np.maximum(sp, 1e-12), 0.0)
