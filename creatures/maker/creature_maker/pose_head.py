@@ -160,6 +160,17 @@ def moves(L, deg):
     return maxilla_turn(L, deg), np.r_[premax_slide(L, deg), 0.0]
 
 
+PM_TURN_FREE = 0.0   # DEFAULT: share of the maxilla's turn the premaxilla takes when the maxilla turns its whole swing (link_of 'free'). The
+                     # premaxilla slides on the skull's rostral cartilage, it does not swing with the maxilla: turned with it 30 deg about the
+                     # knob the upper lip's plate tipped up at the front, a pale duck bill with a notch behind it (independent read, 5 Dec).
+                     # Slid alone the lip tip goes 2.0 % SL forward and 1.15 down (turned: 1.7 and 0.67); every check alike
+
+
+def premax_turn(L, deg):
+    """the premaxilla bone's turn (degrees, about the maxilla's axis through K) at a gape of deg, before its slide."""
+    return maxilla_turn(L, deg) * (PM_TURN_FREE if L.get('free') else 1.0)
+
+
 def upper_jaw_rig(C, V, rec, jaw_w=None):
     """(maxilla share, premaxilla share, linkage) for pose.gape(..., uj=), or None (no maxilla in the record). rec: record.adapt's
     output (its head_raw) or the raw record. The shares take only what the lower jaw leaves of a vertex. No corner membrane here
@@ -265,7 +276,8 @@ def apply(V, uj, deg):
     membrane, the rictus share (L['jaw_take'], taken out of the jaw's by pose.gape) moves by the jaw's turn after the maxilla's."""
     wm, wp, L = uj; ph = -math.radians(maxilla_turn(L, deg))
     Q = V.copy(); Q[:, :2] = _rot2(V[:, :2], L['K'], ph); s = premax_slide(L, deg)
-    D = wm[:, None] * (Q - V) + wp[:, None] * (Q + np.r_[s, 0.0] - V)
+    Qp = V.copy(); Qp[:, :2] = _rot2(V[:, :2], L['K'], -math.radians(premax_turn(L, deg)))
+    D = wm[:, None] * (Q - V) + wp[:, None] * (Qp + np.r_[s, 0.0] - V)
     if L.get('jaw_take') is not None:
         J = Q.copy(); J[:, :2] = _rot2(Q[:, :2], L['joint'], math.radians(deg)); D = D + L['jaw_take'][:, None] * (J - V)
     return D

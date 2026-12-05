@@ -353,7 +353,7 @@ def _hinge_m(name, deg):
 def _uj_move(name, deg):
     t, s_ = pose_head.moves(_UJL, deg)
     if name == 'rictus': return (_hinge_m('jaw', deg) @ _hinge_m('maxilla', t), None)     # the jaw's turn after the maxilla's (rig.gape_moves)
-    return (t, B(s_)) if name == 'premax' else (t, None)
+    return (pose_head.premax_turn(_UJL, deg), B(s_)) if name == 'premax' else (t, None)
 def hinge(name):
     b = bspec[name]; ax = B(b['axis']) / S                                 # B scales by S: axis back to unit length
     return (name, B(b['pivot']), ax, (lambda d, n=name: _uj_move(n, d)) if name in UJ else float(b.get('share', 1.0)))

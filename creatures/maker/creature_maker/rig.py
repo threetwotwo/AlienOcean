@@ -30,7 +30,7 @@ pose the stress test passed, to float precision (export check EX1/EX2).
 import math
 import numpy as np
 from .pose import jaw_weights, cover_weights, gape, flare, gape_pose, hyoid_rig, hyoid_frame, hyoid_share
-from .pose_head import link_of, moves, upper_jaw_rig, cover_fan, flare_fan
+from .pose_head import link_of, moves, premax_turn, upper_jaw_rig, cover_fan, flare_fan
 
 
 HEAD_FRONT = 0.02    # DEFAULT (SL): the head bone starts this far behind the snout tip (the chain's first station since v0.2)
@@ -237,6 +237,7 @@ LINK_TABLE = 60      # DEFAULT (deg): the upper jaw's curve is tabled per degree
 def link_curve(L, slide):
     """the upper jaw bone's turn (and the premaxilla's slide) per degree of the jaw's angle, 0 .. LINK_TABLE: export extras."""
     g = list(range(LINK_TABLE + 1)); mv = [moves(L, d) for d in g]
+    if slide: mv = [(premax_turn(L, d), s) for d, (_, s) in zip(g, mv)]      # the premaxilla's own turn (pose_head.premax_turn)
     c = dict(gape_deg=g, turn_deg=[round(float(t), 6) for t, _ in mv])
     if slide: c['slide_SL'] = [[round(float(s[0]), 7), round(float(s[1]), 7)] for _, s in mv]
     return c
@@ -251,7 +252,7 @@ def gape_moves(C, V, rec, bl, g):
     if L is not None:
         t, s = moves(L, g)
         if 'maxilla' in names: out['maxilla'] = t
-        if 'premax' in names: out['premax'] = (t, s)
+        if 'premax' in names: out['premax'] = (premax_turn(L, g), s)
         if 'rictus' in names:
             m, j = names['maxilla'], names['jaw']; Rm, Rj = rot(m['axis'], t), rot(j['axis'], g); pm, pj = np.array(m['pivot']), np.array(j['pivot'])
             out['rictus'] = lambda Q, Rm=Rm, Rj=Rj, pm=pm, pj=pj: (((Q - pm) @ Rm.T + pm) - pj) @ Rj.T + pj
