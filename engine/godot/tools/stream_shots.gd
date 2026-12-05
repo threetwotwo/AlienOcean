@@ -161,6 +161,13 @@ func _turn_shots(wh: WorldHeight) -> void:
 	var sw := Vector3(ctr.x - 40.0, sy - 0.5, ctr.y + 30.0)   # just under the surface, looking level across the lagoon
 	shots.append(["t%02d_just_under_level" % n, sw, sw, sw + Vector3(-30.0, -0.5, 30.0), false, true]); n += 1
 	_place_shots(wh)
+	# colour match probes (pale square from above, r3 critique): looking straight down at open lagoon sand from 3 m, on the
+	# drawn lagoon tile (c1) and on the streamed ground just outside it (c2); AO_LIVE_PAINT=1 draws the streamed near ground
+	# with the far tiers' paint instead of the ground material (A/B)
+	for c in [["c1_tile_sand_down", Vector2(-30.0, -30.0)], ["c2_world_sand_down", Vector2(75.0, 0.0)]]:
+		var q: Vector2 = c[1]
+		var cp := Vector3(q.x, wh.y_at(q.x, q.y) + 3.0, q.y)
+		shots.append([c[0], cp, cp, cp + Vector3(0.01, -3.0, 0.0), false, true])
 
 ## The World Sketch's named places (world/erosion/places/hero_audit.json; World Sketch frame x east, y north, so island z = -y),
 ## which the eroded ground carries: the Wall's drop-off, Coral Canyons' spurs and grooves, the Gate, Deep Kelp, Giant Heads.
@@ -198,6 +205,11 @@ func _place_shots(wh: WorldHeight) -> void:
 
 func _next() -> void:
 	si += 1
+	if OS.get_environment("AO_DIFF_MATS") == "1" and si == 1 and g.terrain and g._ground:   # probe: lagoon floor material vs the streamed live copy
+		var a: ShaderMaterial = g._ground; var b: ShaderMaterial = g.terrain.mats.live
+		for u in a.shader.get_shader_uniform_list():
+			var va = a.get_shader_parameter(u.name); var vb = b.get_shader_parameter(u.name)
+			if str(va) != str(vb): print("MATDIFF ", u.name, " lagoon=", va, " live=", vb)
 	if si >= shots.size():
 		print("SHOTS done -> ", out); quit(0); return
 	var sh: Array = shots[si]

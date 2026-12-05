@@ -289,7 +289,7 @@ func _open_world() -> void:
 	world_height = w
 	terrain = TerrainCells.new(); terrain.name = "Terrain"; streamer.add_child(terrain)
 	streamer.use_terrain(terrain, w)
-	if _ground is ShaderMaterial: terrain.use_ground(_ground)   # the lagoon floor's material on the streamed ground near her
+	if _ground is ShaderMaterial and OS.get_environment("AO_LIVE_PAINT") != "1": terrain.use_ground(_ground)   # the lagoon floor's material on the streamed ground near her
 	terrain.build_horizon()
 	world_root.set_depth_map(w)
 
