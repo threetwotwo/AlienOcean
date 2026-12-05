@@ -27,8 +27,10 @@ fs.mkdirSync(out, { recursive: true });
 const libPath = path.join(out, 'library.json');
 const lib = { format: 'reef-library/2', maker_version: C.VERSION, tilts: TILTS, draw: DRAW, class_q: CLASS_Q, meshes: {}, classes: {} };
 const t0 = Date.now(); let made = 0; const calAge = {}, CAL_STEPS = +(process.env.CAL_STEPS || 3);
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);     // shard by kind (merge the libraries after)
 for (const key of Object.keys(widths).sort()) {
   const [kind, tilt] = key.split('|'), mk = MAKER[kind] || kind;
+  if (ONLY.length && !ONLY.includes(kind)) continue;
   if (!C.KINDS[mk]) { console.log('NO KIND', kind); continue; }
   const w = widths[key].sort((a, b) => a - b), lo = w[Math.floor(0.02 * (w.length - 1))], hi = Math.max(w[Math.ceil(0.98 * (w.length - 1))], lo * 1.01);
   const nc = Math.max(1, Math.min(MAX_CLASSES, Math.ceil(Math.log(hi / lo) / Math.log(CLASS_Q))));

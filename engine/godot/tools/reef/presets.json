@@ -100,8 +100,9 @@
     "cup_coral": 0.6,
     "glass_lantern": 0.6,
     "crust": 0.5
-   }
+   },
+   "capMax": 1.6
   },
-  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff)"
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)"
  }
 }
