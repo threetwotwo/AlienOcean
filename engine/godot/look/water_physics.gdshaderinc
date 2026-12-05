@@ -63,6 +63,18 @@ vec3 w_Ipr(vec3 c, float z0, float dy, float L, vec3 kA, vec3 kB) {
 	vec3 e = (kA * min(z1, nz) + kB * max(z1 - nz, 0.0)) - (kA * min(z0, nz) + kB * max(z0 - nz, 0.0));
 	return w_G(c - (deep0 ? kB : kA) * dy, s1) + exp(clamp(-e - c * s1, -60.0, 60.0)) * w_G(c - (deep0 ? kA : kB) * dy, max(L - s1, 0.0));
 }
+// The sun's scattering lobe at depth z0 (look thread, Gary 5 Dec "end of tunnel" at 250 m looking up): the HG g = W_G lobe is
+// one scattering of the sun's beam, but past the neutral layer the beam is scattered b x path times on its way down
+// (ocean blue b 0.054 /m: ~14 times by 250 m), and n HG(g) scatterings in a row spread as HG(g^n) (their Legendre moments
+// multiply). So the lobe widens with depth toward the broad asymptotic dome real deep water shows (zenith / horizontal ~20
+// with the path term), and stays the narrow sun glow near the surface. Normalised: the light's total is unchanged. Lagoon
+// (above water_neutral_z) unchanged.
+vec3 w_sun_phase(float z0, float ct, float muw) {
+	vec3 n = 1.0 + water_b * max(z0 - water_neutral_z, 0.0) / muw;
+	vec3 g = pow(vec3(W_G), n);
+	vec3 g2 = g * g;
+	return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * ct, vec3(1.5)));
+}
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
@@ -77,7 +89,7 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	float muw = max(water_sun_w.y, 0.05);
 	vec3 EH = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
 	float ct = dot(d, water_sun_w);
-	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
+	vec3 ph = w_sun_phase(z0, ct, muw);
 	float pw = 0.548 * W_G / 0.9;
 	float Wd = clamp(0.5 + pw * (-d.y) / (abs(d.y) + 0.118), 0.0, 1.0);
 	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
@@ -108,7 +120,7 @@ vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
 	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
 	float muw = max(water_sun_w.y, 0.05);
 	float ct = dot(d, water_sun_w);
-	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
+	vec3 ph = w_sun_phase(z0, ct, muw);
 	// sun by the depth profile along the ray (w_Ipr); the local Kd (w_kd_at) shapes the upwelling's own fade above
 	return water_glow_k * (inf * fade + water_b * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
 }

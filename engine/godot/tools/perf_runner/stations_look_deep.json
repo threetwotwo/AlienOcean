@@ -620,6 +620,36 @@
    "toggles": {
     "sea": false
    }
+  },
+  {
+   "name": "dz100__level_nogod",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "god_rays": false
+   }
+  },
+  {
+   "name": "dz100__level_nosea",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "sea": false
+   }
   }
  ]
 }
