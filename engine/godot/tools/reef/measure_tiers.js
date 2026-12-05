@@ -48,14 +48,18 @@ for (const gk of Object.keys(groups).sort()) {
   const budgets = [null, 1200, 600, C.MID_TRIS[mk] || C.MID_TRIS.default, 150, C.FAR_TRIS[mk] || 80];
   const per = names.map(name => {
     const e = lib.meshes[name], g = C.grown(mk, e.seed_id), a = e.tilt * Math.PI / 180, s = SITE[e.kind] || [10, 0.4, 0.25];
-    const place = Object.assign({ depth: s[0], light: s[1], flow: s[2] }, g.place, { normal: [Math.sin(a), 0, Math.cos(a)] });
-    const W = refW(e.kind) || e.D, k = W / e.D;      // measured at the kind's median drawn width
+    const place = Object.assign({ depth: s[0], light: s[1], flow: s[2] }, g.place, { normal: [Math.sin(a), 0, Math.cos(a)] }, e.age != null ? { age: e.age } : {});
+    // library 2 (size classes): each mesh is grown at its own class's size, so it is measured as it is (W = its own width);
+    // library 1: measured at the kind's median drawn width
+    const W = e.W_cls != null ? e.D : (refW(e.kind) || e.D), k = W / e.D;
+    const measure = e.W_cls == null || /_v0$/.test(name);     // a class's seeds share the chain its first seed measured
     const raw = budgets.map(b => C.build(g.rec, place, b ? { detail: 'sketch', skinOpt: { tris: b } } : { detail: 'sketch' }));
     const lv = raw.map(m => scaled(m, k));
     // density row: how far a level's triangles still pay, at most one visible triangle (half of them) per DENS_PX covered pixels;
     // covered pixels from the mean projected area = surface area / 4 (Cauchy; an upper bound for branching forms)
     const dens = lv.map(m => L.ppm(1) * Math.sqrt((L.area(m) / 4) / (DENS_PX * m.idx.length / 6)));
     const W_ = W;
+    if (!measure) return { name, e, lv: raw, W, dens, sw: null, tris: lv.map(m => m.idx.length / 3) };
     if (RESELECT && e.sw_all && e.ref_w) return { name, e, lv: raw, W, dens, sw: e.sw_all.map(q => q.from_m * W_ / e.ref_w), tris: lv.map(m => m.idx.length / 3) };
     const view = scaled(C.build(g.rec, place, { detail: 'view' }), k);
     const shape = lv.map(m => L.switchDistance(L.deviation(view, m, 8000, 11).p99, 1, 4));
@@ -63,7 +67,8 @@ for (const gk of Object.keys(groups).sort()) {
     return { name, e, lv: raw, W, dens, sw: G.map(q => q.switchM), tris: lv.map(m => m.idx.length / 3) };
   });
   // the chain, chosen once for the kind and tilt (run_lod.js selection), on the later switch of the variants, in metres per metre of D
-  const cand = budgets.map((b, i) => ({ i, k: i === 0 ? 0 : Math.max(...per.map(p => p.sw[i] / p.W)), dk: Math.min(...per.map(p => p.dens[i] / p.W)), tris: Math.max(...per.map(p => p.tris[i])) }))   // level 0 shows from 0 (run_lod.js: LOD0 switchM 0)
+  const meas = per.filter(p => p.sw);
+  const cand = budgets.map((b, i) => ({ i, k: i === 0 ? 0 : Math.max(...meas.map(p => p.sw[i] / p.W)), dk: Math.min(...per.map(p => p.dens[i] / p.W)), tris: Math.max(...per.map(p => p.tris[i])) }))   // level 0 shows from 0 (run_lod.js: LOD0 switchM 0)
     .filter((c, i) => i === 0 || c.tris < per[0].tris[0]);
   if (process.env.DEBUG) console.log(JSON.stringify(cand));
   let chain = [cand[0]];
@@ -84,7 +89,7 @@ for (const gk of Object.keys(groups).sort()) {
       return { file, tris: p.tris[c.i], budget: budgets[c.i], from_m: k === 0 ? 0 : +(c.k * p.W).toFixed(3) }; });
     p.e.ref_w = +p.W.toFixed(4);     // from_m and cull_m are for a colony drawn this wide
     p.e.cull_m = +Math.max(cullOf(p.W), chain[chain.length - 1].k * p.W + 1).toFixed(2);
-    p.e.sw_all = budgets.map((b, i) => ({ budget: b, tris: p.tris[i], from_m: +p.sw[i].toFixed(2) }));
+    if (p.sw) p.e.sw_all = budgets.map((b, i) => ({ budget: b, tris: p.tris[i], from_m: +p.sw[i].toFixed(2) }));
     delete p.e.sw; delete p.e.sw_note; delete p.e.view_sw;
     console.log('CHAIN', p.name, 'D', p.e.D, 'W', p.e.ref_w, p.e.chain.map(c => c.tris + '@' + c.from_m).join(' '), 'cull', p.e.cull_m, ((Date.now() - t0) / 1000).toFixed(0) + 's');
   }

@@ -1,46 +1,59 @@
-// Reef life 0.1.0 (Grow reef life across the atoll thread, 5 Dec 2026): bakes the colony meshes the streamed reef cells instance,
-// from the colony maker AS IT IS (project files life/colony_maker/colony.js, v28: Gary's 12 Nov regrown set), never from the 6 Nov
-// World Sketch library (pre-regrow, no wall kinds). A port of World Sketch's bake: every kind x tilt band x variant is GROWN on its
-// seat (place.normal tilted by the band: tables cantilever off walls, fans and whips turn into the water, crusts follow the rock),
-// each variant with its own seed (C.grown(kind, id)), at the maker's three detail levels:
-//   l0 = DETAIL.sketch (2.5k tris), l1 = MID_TRIS (300), l2 = FAR_TRIS per kind (80-500).
+// Reef life 0.2.0 (Grow reef life across the atoll thread, 5 Dec 2026): the colony library the streamed reef cells instance, from
+// the colony maker AS IT IS (project files life/colony_maker/colony.js, v28: Gary's 12 Nov regrown set).
+// Every kind x tilt band x SIZE CLASS x seed is GROWN on its seat (place.normal tilted by the band) at the AGE that gives the class's
+// drawn width: the maker's own size rule (colony.js patch(): age = (2r / D)^(4/3); scale = age^0.75, old colonies add a branch
+// generation, young ones lose one and stand on shorter stalks), so a big colony is an older colony, not a stretched small one.
+// Round 1 (5 Dec) grew 2 adult forms per kind and stretched them 0.15-8x to every colony: cups and branches changed size with the
+// colony and whole faces repeated one coral (independent critique fault 1; Gary 11 Nov: no two corals alike).
+// Classes: geometric bins of the kind's drawn widths in the grow files, ratio CLASS_Q (each colony drawn within ~0.8-1.25x of its
+// class), at most MAX_CLASSES; seeds per class: 4 (>= 12 colonies), 2 (>= 3), else 1, each with its own seed id.
+// Meshes themselves (the detail chain, GLBs) are cut and measured by measure_tiers.js; this writes library.json entries only:
+//   <kind>_t<tilt>_c<j>_v<n>: { kind, maker_kind, seed_id, tilt, cls, W_cls (class drawn width m), age, D (drawn width of the grown
+//   sketch mesh across its seat plane), H (height off the seat), D_rec, H_rec }
 // SurfGrow 'plate' = a table grown on a wall (its shelf form); 'boulder' = the maker's alias of boulder_grown.
-// node bake_kinds.js <grow.json ...> --out <dir>   -> <dir>/<kind>_t<tilt>_v<n>_l<k>.glb + <dir>/library.json
+// node bake_kinds.js <grow.json ...> --out <dir>
 const fs = require('fs'), path = require('path');
 const PF = process.env.PROJECT_FILES || '/mnt/project-files';
 const C = require(PF + '/life/colony_maker/colony.js');
 const args = process.argv.slice(2), oi = args.indexOf('--out'), out = args[oi + 1], grows = args.filter((a, i) => i !== oi && i !== oi + 1);
-const TILTS = [0, 45, 90], VARIANTS = +(process.env.VARIANTS || 2);
+const AGE_MAX = +(process.env.AGE_MAX || 2.2);     // past this the maker's colonies stop widening (bake 5 Dec: D/W fell to 0.2-0.7 at age 2.8-20)
+const TILTS = [0, 45, 90], DRAW = 1.17, CLASS_Q = +(process.env.CLASS_Q || 1.56), MAX_CLASSES = +(process.env.MAX_CLASSES || 5);
 const MAKER = { plate: 'table', boulder: 'boulder_grown' };
-// a seat typical of where SurfGrow puts the kind (shape responds to light, surge and depth); the colony's own size comes from C.grown
-const SITE = require("./bake_kinds_site.json");    // [depth m, light, flow] per kind (shared with measure_tiers.js)
+const SITE = require('./bake_kinds_site.json');    // [depth m, light, flow] per kind (shared with measure_tiers.js)
 const tiltOf = nz => { const a = Math.acos(Math.max(-1, Math.min(1, nz))) * 180 / Math.PI; return TILTS.reduce((b, t) => Math.abs(t - a) < Math.abs(b - a) ? t : b, TILTS[0]); };
-const need = new Set();
-for (const g of grows) { const J = JSON.parse(fs.readFileSync(g)); for (const k in J.cells) for (const c of J.cells[k]) need.add(c[0] + '|' + tiltOf(c[6])); }
+const widths = {};
+for (const g of grows) { const J = JSON.parse(fs.readFileSync(g)); for (const k in J.cells) for (const c of J.cells[k]) { const key = c[0] + '|' + tiltOf(c[6]); (widths[key] = widths[key] || []).push(2 * DRAW * c[7]); } }
 fs.mkdirSync(out, { recursive: true });
-const libPath = path.join(out, 'library.json'), lib = fs.existsSync(libPath) ? JSON.parse(fs.readFileSync(libPath)) : { format: 'reef-library/1', maker_version: C.VERSION, tilts: TILTS, variants: VARIANTS, meshes: {} };
-if (lib.maker_version !== C.VERSION) { lib.meshes = {}; lib.maker_version = C.VERSION; }     // the maker moved: every mesh is re-grown
+const libPath = path.join(out, 'library.json');
+const lib = { format: 'reef-library/2', maker_version: C.VERSION, tilts: TILTS, draw: DRAW, class_q: CLASS_Q, meshes: {}, classes: {} };
 const t0 = Date.now(); let made = 0;
-for (const key of [...need].sort()) {
+for (const key of Object.keys(widths).sort()) {
   const [kind, tilt] = key.split('|'), mk = MAKER[kind] || kind;
   if (!C.KINDS[mk]) { console.log('NO KIND', kind); continue; }
-  for (let v = 0; v < VARIANTS; v++) {
-    const name = `${kind}_t${tilt}_v${v}`; if (lib.meshes[name]) continue;
-    const g = C.grown(mk, `reef_${kind}_${v}`), a = +tilt * Math.PI / 180, s = SITE[kind] || [10, 0.4, 0.25];
-    const place = Object.assign({ depth: s[0], light: s[1], flow: s[2] }, g.place, { normal: [Math.sin(a), 0, Math.cos(a)] });
-    const ent = { kind, maker_kind: mk, seed_id: `reef_${kind}_${v}`, tilt: +tilt, D_rec: g.rec.size.D, H_rec: g.rec.size.H, lods: [] };
-    const tiers = [{ detail: 'sketch' }, { detail: 'sketch', skinOpt: { tris: C.MID_TRIS[mk] || C.MID_TRIS.default } }, { detail: 'sketch', skinOpt: { tris: C.FAR_TRIS[mk] || 80 } }];
-    tiers.forEach((opt, l) => {
-      const m = C.build(g.rec, place, opt);
-      if (l === 0) {     // drawn width: the colony's spread across its own seat plane (SurfGrow r = half of it), and its height off the seat
-        const n = place.normal; let w = 0, h = 0;
-        for (let i = 0; i < m.pos.length; i += 3) { const x = m.pos[i], y = m.pos[i + 1], z = m.pos[i + 2], d = x * n[0] + y * n[1] + z * n[2]; h = Math.max(h, d); w = Math.max(w, Math.hypot(x - d * n[0], y - d * n[1], z - d * n[2])); }
-        ent.D = +(2 * w).toFixed(4); ent.H = +h.toFixed(4); }
-      const file = `${name}_l${l}.glb`; fs.writeFileSync(path.join(out, file), Buffer.from(C.toGLB(m, { interact: false })));
-      ent.lods.push({ file, tris: m.idx.length / 3, verts: m.pos.length / 3 }); });
-    lib.meshes[name] = ent; made++;
-    fs.writeFileSync(libPath, JSON.stringify(lib, null, 1));
-    console.log('BAKE', name, ent.lods.map(q => q.tris).join('/'), 'D', ent.D, 'H', ent.H, ((Date.now() - t0) / 1000).toFixed(0) + 's');
-  }
+  const w = widths[key].sort((a, b) => a - b), lo = w[Math.floor(0.02 * (w.length - 1))], hi = Math.max(w[Math.ceil(0.98 * (w.length - 1))], lo * 1.01);
+  const nc = Math.max(1, Math.min(MAX_CLASSES, Math.ceil(Math.log(hi / lo) / Math.log(CLASS_Q))));
+  const q = Math.pow(hi / lo, 1 / nc), cls = [];
+  for (let j = 0; j < nc; j++) { const a = lo * Math.pow(q, j), b = a * q, n = w.filter(x => (j === 0 || x >= a) && (j === nc - 1 || x < b)).length; cls.push({ W: Math.sqrt(a * b), n }); }
+  const ck = `${kind}_t${tilt}`;
+  lib.classes[ck] = cls.map(c => ({ W: +c.W.toFixed(4), n: c.n, seeds: c.n >= 12 ? 4 : c.n >= 3 ? 2 : 1 }));
+  cls.forEach((c, j) => {
+    for (let v = 0; v < lib.classes[ck][j].seeds; v++) {
+      const name = `${ck}_c${j}_v${v}`, id = `reef_${kind}_c${j}_${v}`;
+      const g = C.grown(mk, id), a = +tilt * Math.PI / 180, s = SITE[kind] || [10, 0.4, 0.25];
+      // STAND-IN (labelled): a class wider than one maker colony grows (age > AGE_MAX: cup coral stands, the widest tables, fans and
+      // sponges) is drawn by stretching the oldest colony. Root: SurfGrow's clonal 'colony' is a stand of many maker colonies (cup
+      // coral: SurfGrow max r 0.35 m vs maker cup clusters 4-13 cm); the root fix grows the stand (colony maker patch, too slow as
+      // is: 158 s for one 0.5 m cup stand). Logged in HARD_PROBLEMS.md; build_cells reports the stretched share.
+      const age = Math.min(AGE_MAX, Math.max(0.15, Math.pow(c.W / g.rec.size.D, 4 / 3)));
+      const place = Object.assign({ depth: s[0], light: s[1], flow: s[2] }, g.place, { normal: [Math.sin(a), 0, Math.cos(a)], age });
+      const m = C.build(g.rec, place, { detail: 'sketch' });
+      const n = place.normal; let ww = 0, h = 0;
+      for (let i = 0; i < m.pos.length; i += 3) { const x = m.pos[i], y = m.pos[i + 1], z = m.pos[i + 2], d = x * n[0] + y * n[1] + z * n[2]; h = Math.max(h, d); ww = Math.max(ww, Math.hypot(x - d * n[0], y - d * n[1], z - d * n[2])); }
+      lib.meshes[name] = { kind, maker_kind: mk, seed_id: id, tilt: +tilt, cls: j, W_cls: +c.W.toFixed(4), age: +age.toFixed(4), D: +(2 * ww).toFixed(4), H: +h.toFixed(4), D_rec: g.rec.size.D, H_rec: g.rec.size.H };
+      made++;
+      console.log('GROW', name, 'n', c.n, 'W', c.W.toFixed(2), 'age', age.toFixed(2), 'D', (2 * ww).toFixed(2), ((Date.now() - t0) / 1000).toFixed(0) + 's');
+    }
+  });
 }
-console.log('REEF_BAKE made', made, 'library', Object.keys(lib.meshes).length, 'combos needed', need.size);
+fs.writeFileSync(libPath, JSON.stringify(lib, null, 1));
+console.log('REEF_BAKE library', made, 'meshes,', Object.keys(lib.classes).length, 'kind x tilt');

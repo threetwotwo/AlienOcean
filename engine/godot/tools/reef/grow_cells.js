@@ -15,6 +15,7 @@ const [skinPath, presetName, outPath] = process.argv.slice(2);
 const skin = JSON.parse(fs.readFileSync(skinPath));
 const P = JSON.parse(fs.readFileSync(path.join(__dirname, 'presets.json')))[presetName];
 if (!P) throw new Error('no preset ' + presetName);
+if (process.env.RUN_OVERRIDE) { const ov = JSON.parse(process.env.RUN_OVERRIDE); if (ov.cover_cap) { P.cover_cap = ov.cover_cap; delete ov.cover_cap; } Object.assign(P.run, ov); }     // experiments: {"standoff": 1.17, ...} (the preset file stays the record)
 const pos = Float32Array.from(skin.pos), idx = Uint32Array.from(skin.idx), cell = skin.cell, SY = skin.surface_y;
 // substrate (island frame 600 x 600 at 1 m, rows +z; godot = island + (-75, -100); SurfGrow y = -godot z)
 const SUBP = process.env.SUBSTRATE || path.join(__dirname, '../../assets/world/island/substrate_1m.rgba');

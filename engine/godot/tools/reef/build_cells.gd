@@ -20,6 +20,8 @@ const FILL_M := 8.0                   # collision is made one chunk this size a 
 const SOFT := ["fan", "black_coral", "wall_whip", "ribbon_fan", "whip_forest"]
 const NO_HULL := ["crust"]            # a thin skin on the rock: the rock's own collider holds it
 const TILTS := [0, 45, 90]
+const FREE_TURN := ["brain", "boulder", "crust", "sponge", "cup_coral", "glass_lantern", "coil_tower", "staghorn"]
+var counts_stretch := [0, 0]      # colonies, of them drawn outside 0.8-1.25x their grown mesh
 
 var lib := {}
 var meshes := {}      # "name_lk" -> ArrayMesh
@@ -99,10 +101,9 @@ static func _tri_y(h: PackedFloat32Array, n: int, step: float, x0: float, z0: fl
 ## The detail windows of a kind and tilt band, per metre of colony radius: level k shows from its chain's from_m to the next
 ## level's (the last to cull_m), measured by Horizon LOD on the kind drawn at its median width ref_w (tools/reef/measure_tiers.js). A colony of radius r
 ## is drawn 2 DRAW r / D times the baked size and its error scales with it, so a window x r is its distance window.
-## The variants share one chain (measure_tiers.js chose it on the later switch of the two); the last level draws variant 0.
+## A size class's seeds share one chain (measure_tiers.js measured it on the class's first seed); every seed draws at every level.
 var _wins := {}
-func _wins_of(kind: String, tilt: int) -> Array:
-	var key := "%s_t%d" % [kind, tilt]
+func _wins_of(key: String) -> Array:      # key = <kind>_t<tilt>_c<j> (library 2) or <kind>_t<tilt> (library 1)
 	if _wins.has(key): return _wins[key]
 	var ent: Dictionary = lib.meshes.get(key + "_v0", {})
 	var out := []
@@ -130,7 +131,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var hard_by := {}; var soft_by := {}      # 16 m chunk -> rows (ReefCell fills the chunks nearest the eye first)
 	var groups := {}     # tier|mesh -> {t, name, ids}
 	var pos := PackedVector3Array(); var rads := PackedFloat32Array(); var rows := []   # the cell's colonies: seat, radius, buffer row
-	var nvar := int(lib.variants)
+	var lib2: bool = lib.has("classes")
+	var nvar := int(lib.get("variants", 1))
+	counts_stretch = [0, 0]
 	var tris := [0, 0, 0, 0, 0]
 	var counts := {"colonies": cols.size(), "rigid": 0, "soft": 0, "tiers": [0, 0, 0, 0, 0], "dy_max": 0.0}
 	for idx in cols.size():
@@ -140,8 +143,19 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		if args.fault == "seat_up": p.y += 0.10          # planted fault: every colony 10 cm off its seat (R1 must catch it)
 		var n_sg := Vector3(float(r[4]), float(r[5]), float(r[6])).normalized()
 		var tilt := _tilt(n_sg.z)
-		var v := int(_hash(int(roundf(p.x * 100.0)), int(roundf(p.z * 100.0)) ^ idx) * nvar) % nvar
-		var name := "%s_t%d_v%d" % [kind, tilt, v]
+		var hv := _hash(int(roundf(p.x * 100.0)), int(roundf(p.z * 100.0)) ^ idx)
+		var wkey := "%s_t%d" % [kind, tilt]
+		var name := ""
+		if lib2:     # the size class nearest the colony's drawn width, then one of its seeds
+			var cls: Array = lib.classes.get(wkey, [])
+			if cls.is_empty(): push_warning("no classes " + wkey); continue
+			var wdr := 2.0 * DRAW * rad; var bj := 0
+			for j in cls.size():
+				if absf(log(wdr / float(cls[j].W))) < absf(log(wdr / float(cls[bj].W))): bj = j
+			wkey += "_c%d" % bj
+			name = "%s_v%d" % [wkey, int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)]
+		else:
+			name = "%s_v%d" % [wkey, int(hv * nvar) % nvar]
 		if not lib.meshes.has(name): push_warning("no mesh " + name); continue
 		var ent: Dictionary = lib.meshes[name]
 		# SurfGrow frame (x east, y north, z up): turn the variant (grown with its normal tipped toward +x by the band) to face down
@@ -154,7 +168,12 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		var ax := b1.cross(n_sg)
 		if ax.length() > 1e-5: r2 = Basis(ax.normalized(), b1.angle_to(n_sg))
 		var rs := r2 * r1
+		# a colony neither gravity, light nor current orients (heads, crusts, sponges, cups, lanterns) also turns about its own seat
+		# normal by its own seed, so one face is not one heading (critique round 1)
+		if kind in FREE_TURN: rs = Basis(n_sg, _hash(idx, 91) * TAU) * rs
 		var s := 2.0 * DRAW * rad / maxf(float(ent.D), 0.01)     # drawn 1.17 x the grown disc, as World Sketch drew (the standoff 1.24 and the seat foot assume it)
+		counts_stretch[0] += 1
+		if absf(log(s)) > log(1.25): counts_stretch[1] += 1
 		# to Godot (x, z, -y)
 		var gx := _g(rs * Vector3(1, 0, 0)); var gy := _g(rs * Vector3(0, 0, 1)); var gz := _g(rs * Vector3(0, -1, 0))
 		var basis := Basis(gx, gy, gz).scaled(Vector3.ONE * s)
@@ -166,11 +185,11 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		pos.append(p); rads.append(rad)
 		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
 			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, rad, dy, ng.x, ng.z]))     # custom: r, morph dy, seat normal x z (y > 0: the ground faces up)
-		var wins := _wins_of(kind, tilt)
+		var wins := _wins_of(wkey)
 		for t in wins.size():
 			var wd := ReefCell.window(wins[t], rad)
 			if wd.y <= wd.x: continue
-			var mname := name if t < wins.size() - 1 else "%s_t%d_v0" % [kind, tilt]     # the last level keeps one variant (a few px: fewer draw calls)
+			var mname := name if (lib2 or t < wins.size() - 1) else "%s_v0" % wkey     # library 1: the last level kept one variant
 			var ck := "%d|%s" % [t, mname]
 			if not groups.has(ck): groups[ck] = {"t": t, "name": mname, "ids": PackedInt32Array(), "win": wins[t]}
 			groups[ck].ids.append(me)
