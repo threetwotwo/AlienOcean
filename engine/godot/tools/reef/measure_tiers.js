@@ -69,7 +69,7 @@ for (const gk of Object.keys(groups).sort()) {
   // the chain, chosen once for the kind and tilt (run_lod.js selection), on the later switch of the variants, in metres per metre of D
   const meas = per.filter(p => p.sw);
   const cand = budgets.map((b, i) => ({ i, k: i === 0 ? 0 : Math.max(...meas.map(p => p.sw[i] / p.W)), dk: Math.min(...per.map(p => p.dens[i] / p.W)), tris: Math.max(...per.map(p => p.tris[i])) }))   // level 0 shows from 0 (run_lod.js: LOD0 switchM 0)
-    .filter((c, i) => i === 0 || c.tris < per[0].tris[0]);
+    .filter((c, i) => i === 0 || (c.tris < per[0].tris[0] && per.every(p => p.tris[i] >= 4)));     // a cut the maker could not make for every seed (0 triangles: tiny boulders) is no level
   if (process.env.DEBUG) console.log(JSON.stringify(cand));
   let chain = [cand[0]];
   for (const c of cand.slice(1)) {

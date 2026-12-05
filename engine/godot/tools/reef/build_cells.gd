@@ -189,7 +189,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		for t in wins.size():
 			var wd := ReefCell.window(wins[t], rad)
 			if wd.y <= wd.x: continue
-			var mname := name if (lib2 or t < wins.size() - 1) else "%s_v0" % wkey     # library 1: the last level kept one variant
+			# the last two levels (a few px, past the density row) draw the class's first seed: every seed there would be one more draw
+			# call per level and one more node per cell (round 2: 1,528 MultiMeshes = 4 ms to add a cell)
+			var mname := name if t < wins.size() - 2 else "%s_v0" % wkey
 			var ck := "%d|%s" % [t, mname]
 			if not groups.has(ck): groups[ck] = {"t": t, "name": mname, "ids": PackedInt32Array(), "win": wins[t]}
 			groups[ck].ids.append(me)
@@ -202,12 +204,13 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			if not soft_by.has(sk): soft_by[sk] = PackedFloat32Array()
 			soft_by[sk].append_array([cc.x, cc.y, cc.z, maxf(rad * DRAW * 0.8, 0.05), 0.0]); counts.soft += 1
 		else:
-			if not shape_of.has(name):
-				_mesh(name, (lib.meshes[name].chain as Array).size() - 1)
-				var cv := ConvexPolygonShape3D.new(); cv.points = hulls[name]; shape_of[name] = shapes.size(); shapes.append(cv)
+			var hname := "%s_v0" % wkey      # one hull per size class (its first seed's far form): fewer shapes for the physics server to build
+			if not shape_of.has(hname):
+				_mesh(hname, (lib.meshes[hname].chain as Array).size() - 1)
+				var cv := ConvexPolygonShape3D.new(); cv.points = hulls[hname]; shape_of[hname] = shapes.size(); shapes.append(cv)
 			var hk := Vector2i(floori(p.x / FILL_M), floori(p.z / FILL_M))
 			if not hard_by.has(hk): hard_by[hk] = PackedFloat32Array()
-			hard_by[hk].append_array([basis.x.x, basis.x.y, basis.x.z, basis.y.x, basis.y.y, basis.y.z, basis.z.x, basis.z.y, basis.z.z, p.x, p.y, p.z, float(shape_of[name])])
+			hard_by[hk].append_array([basis.x.x, basis.x.y, basis.x.z, basis.y.x, basis.y.y, basis.y.z, basis.z.x, basis.z.y, basis.z.z, p.x, p.y, p.z, float(shape_of[hname])])
 			counts.rigid += 1
 	var hard_xf := PackedFloat32Array(); var soft_xf := PackedFloat32Array(); var fill_chunks := PackedFloat32Array()
 	var keys := {}
@@ -217,6 +220,8 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		hard_xf.append_array(hard_by.get(k2, PackedFloat32Array())); soft_xf.append_array(soft_by.get(k2, PackedFloat32Array()))
 		fill_chunks.append_array([(k2.x + 0.5) * FILL_M, (k2.y + 0.5) * FILL_M, hard_xf.size() / 13, soft_xf.size() / 5])
 	var nmmi := 0
+	var d_mm: Array[MultiMesh] = []; var d_ids: Array[PackedInt32Array] = []; var d_src: Array[PackedFloat32Array] = []
+	var d_win := PackedVector3Array(); var d_tier := PackedInt32Array()
 	for ck in groups:
 		var gr: Dictionary = groups[ck]
 		var t: int = gr.t
@@ -225,15 +230,10 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		for q in (gr.ids as PackedInt32Array): src.append_array(rows[q])
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh
 		mm.instance_count = 0      # ReefCell sizes it and fills only the instances in range (its worker picks them)
-		var mmi := MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.position = cen_c
-		mmi.name = "T%d_%s" % [t, gr.name]
-		mmi.material_override = load(String(args.lib).path_join("reef.tres"))
-		mmi.set_meta("tier", t); mmi.set_meta("ids", gr.ids); mmi.set_meta("src", src); mmi.set_meta("win", gr.win)
-		mmi.set_instance_shader_parameter("reef_win", gr.win)
-		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if gr.win.z > 0.5 else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		root.add_child(mmi); nmmi += 1
+		d_mm.append(mm); d_ids.append(gr.ids); d_src.append(src); d_win.append(gr.win); d_tier.append(t); nmmi += 1
 		tris[t] += mesh.get_faces().size() / 3 * gr.ids.size()
 	root.set("seat", pos); root.set("radius", rads)
+	root.set("draw_mm", d_mm); root.set("draw_ids", d_ids); root.set("draw_src", d_src); root.set("draw_win", d_win); root.set("draw_tier", d_tier); root.set("centre", cen_c)
 	root.set("shapes", shapes); root.set("hard_xf", hard_xf); root.set("soft_xf", soft_xf); root.set("fill_chunks", fill_chunks)
 	for nd in root.find_children("*", "", true, false): nd.owner = root
 	var ps := PackedScene.new(); ps.pack(root)

@@ -18,6 +18,15 @@ const BUDGET_MS := 0.3
 @export var fill_chunks: PackedFloat32Array        # 4 floats an 8 m chunk: centre x z, end of its hard rows, end of its soft rows
 @export var seat: PackedVector3Array               # every colony's seat (world) and radius: the worker picks what each tier draws
 @export var radius: PackedFloat32Array
+# what it draws, as data (no nodes: a node per MultiMesh cost 3 ms to add a cell at 1,104 of them, round 2): one entry per
+# (detail level, mesh) of the whole cell; ReefCell makes their rendering-server instances a few a frame, as it fills collision
+@export var draw_mm: Array[MultiMesh] = []
+@export var draw_ids: Array[PackedInt32Array] = []
+@export var draw_src: Array[PackedFloat32Array] = []
+@export var draw_win: PackedVector3Array             # per entry: its detail window per metre of radius, 1 = last level (= reef_win)
+@export var draw_tier: PackedInt32Array
+@export var centre := Vector3.ZERO                   # every entry's rows are relative to this (cell centre at sea level)
+const DRAW_BUDGET_MS := 0.25
 const END := 80.0
 const PICK_MARGIN := 1.5                           # the worker picks with this slack, so it reruns only every MOVE_M of eye travel
 const MOVE_M := 1.0
@@ -28,7 +37,8 @@ static var _eye_owner := 0
 static var _mats := []
 var _chunk_order := PackedInt32Array()             # fill chunks, nearest the eye first
 var _next := 0                                     # next chunk to fill
-var _mmis := []                                    # [mmi, level, ids, src, win]
+var _mmis := []                                    # [rendering-server instance (RID() until made), level, ids, src, win, multimesh]
+var _made := 0                                     # entries with an instance so far
 var _last_eye := Vector3(1e9, 1e9, 1e9)
 var _last_fwd := Vector3.ZERO
 var _task := -1                                    # the picking job (WorkerThreadPool)
@@ -46,12 +56,8 @@ func _ready() -> void:
 			_registered = true
 	elif _eye_owner == 0:
 		_eye_owner = get_instance_id()     # no streamed ground (a test scene): one cell drives the eye from the camera
-	for c in get_children():
-		if c is MultiMeshInstance3D:
-			var ids: PackedInt32Array = c.get_meta("ids")
-			(c as MultiMeshInstance3D).multimesh.instance_count = ids.size()
-			(c as MultiMeshInstance3D).multimesh.visible_instance_count = 0
-			_mmis.append([c, int(c.get_meta("tier")), ids, c.get_meta("src"), c.get_meta("win")])
+	for i in draw_mm.size():
+		_mmis.append([RID(), draw_tier[i], draw_ids[i], draw_src[i], draw_win[i], draw_mm[i]])
 	_sort(_eye())
 	var v0 := _view()
 	_last_eye = _eye(); _last_fwd = v0[2] if v0.size() == 5 else Vector3.ZERO
@@ -59,6 +65,10 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	for e in _mmis:
+		if (e[0] as RID).is_valid(): RenderingServer.free_rid(e[0])
+		e[0] = RID()
+	_made = 0
 	if _eye_owner == get_instance_id(): _eye_owner = 0
 	for r in _bodies: PhysicsServer3D.free_rid(r)
 	_bodies.clear()
@@ -127,17 +137,53 @@ func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only t
 ## Picks for this eye now (blocking; tests and the first draw use it).
 func pick_now(eye: Vector3, view := []) -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	make_draws(-1.0)
 	_pick(eye, view); _apply(); _last_eye = eye; _last_fwd = view[2] if view.size() == 5 else Vector3.ZERO
 
+## Makes rendering-server instances for up to budget_ms (budget < 0: all now); each takes the latest pick at once.
+func make_draws(budget_ms: float) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var rs := RenderingServer
+	var scen := get_world_3d().scenario
+	var xf := global_transform * Transform3D(Basis.IDENTITY, centre)
+	var mat: Material = _mats[0]
+	while _made < _mmis.size():
+		var e: Array = _mmis[_made]
+		var mm: MultiMesh = e[5]
+		mm.instance_count = (e[2] as PackedInt32Array).size(); mm.visible_instance_count = 0
+		var rid := rs.instance_create2(mm.get_rid(), scen)
+		rs.instance_set_transform(rid, xf)
+		rs.instance_geometry_set_material_override(rid, mat.get_rid())
+		rs.instance_geometry_set_shader_parameter(rid, "reef_win", e[4])
+		rs.instance_geometry_set_cast_shadows_setting(rid, rs.SHADOW_CASTING_SETTING_OFF if (e[4] as Vector3).z > 0.5 else rs.SHADOW_CASTING_SETTING_ON)
+		rs.instance_set_visible(rid, false)
+		e[0] = rid
+		if _picked.size() == _mmis.size(): _apply_one(_made)
+		_made += 1
+		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms: break
+	return _made >= _mmis.size()
+
+func _apply_one(i: int) -> void:
+	var e: Array = _mmis[i]; var res: Array = _picked[i]
+	var mm: MultiMesh = e[5]
+	if not (e[0] as RID).is_valid(): return
+	if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(mm.get_rid(), res[0])
+	mm.visible_instance_count = int(res[1])
+	mm.custom_aabb = res[2]
+	RenderingServer.instance_set_visible(e[0], int(res[1]) > 0)
+
 func _apply() -> void:
-	for i in _mmis.size():
-		var mi: MultiMeshInstance3D = _mmis[i][0]; var res: Array = _picked[i]
-		var mm := mi.multimesh
-		if int(res[1]) > 0: RenderingServer.multimesh_set_buffer(mm.get_rid(), res[0])
-		mm.visible_instance_count = int(res[1])
-		mm.custom_aabb = res[2]
-		mi.visible = int(res[1]) > 0
+	for i in _mmis.size(): _apply_one(i)
 	picks += 1
+
+## What the cell draws now (checks): per entry {mm, tier, win, ids, src, visible, xf}.
+func draws() -> Array:
+	var out := []
+	var xf := global_transform * Transform3D(Basis.IDENTITY, centre)
+	for e in _mmis:
+		var mm: MultiMesh = e[5]
+		out.append({"mm": mm, "tier": e[1], "win": e[4], "ids": e[2], "src": e[3], "visible": (e[0] as RID).is_valid() and mm.visible_instance_count > 0, "xf": xf})
+	return out
 
 func _process(_dt: float) -> void:
 	if _eye_owner == get_instance_id():
@@ -152,6 +198,7 @@ func _process(_dt: float) -> void:
 		if eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < cos(deg_to_rad(TURN_DEG * 0.5)):
 			_last_eye = eye; _last_fwd = f
 			_task = WorkerThreadPool.add_task(_pick.bind(eye, v), false, "reef pick")
+	if _made < _mmis.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
 
 ## Adds collision shapes for up to budget_ms (nearest the eye first); returns true when all are in. budget_ms < 0: all now.
@@ -193,7 +240,7 @@ func _terrain() -> TerrainCells:
 ## Stats for checks.
 func stats() -> Dictionary:
 	var s := {"mmi": 0, "instances": [0, 0, 0, 0, 0], "hard": hard_xf.size() / 13, "soft": soft_xf.size() / 5, "chunks_filled": _next}
-	for mmi in find_children("*", "MultiMeshInstance3D", true, false):
+	for e in _mmis:
 		s.mmi += 1
-		s.instances[int(mmi.get_meta("tier", 0))] += (mmi as MultiMeshInstance3D).multimesh.instance_count
+		s.instances[int(e[1])] += (e[2] as PackedInt32Array).size()
 	return s

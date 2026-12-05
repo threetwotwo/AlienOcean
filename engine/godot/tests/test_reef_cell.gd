@@ -60,9 +60,9 @@ func _run() -> void:
 	# colonies, one each (an instance is in every tier it can show at): seat, normal (scaled basis y), radius
 	var seats: PackedVector3Array = cell.get("seat"); var rads: PackedFloat32Array = cell.get("radius")
 	var nrm := {}
-	var mmis := cell.find_children("*", "MultiMeshInstance3D", true, false)
+	var mmis: Array = cell.draws()
 	for mmi in mmis:
-		var ids: PackedInt32Array = mmi.get_meta("ids"); var src: PackedFloat32Array = mmi.get_meta("src")
+		var ids: PackedInt32Array = mmi.ids; var src: PackedFloat32Array = mmi.src
 		for j in ids.size():
 			if not nrm.has(ids[j]):
 				var nx := src[j * 16 + 14]; var nz := src[j * 16 + 15]
@@ -128,21 +128,19 @@ func _run() -> void:
 		for pass_i in 2:    # 0: all round the eye, 1: the widened frustum the game uses; it must lose nothing the camera sees
 			sub = 0; drawn = 0; calls = 0; by_t = [0, 0, 0, 0, 0]
 			cell.pick_now(p, (ReefCell.view_of(cam, 0.0, 0.5) if args.fault == "narrow_cone" else ReefCell.view_of(cam, ReefCell.TURN_DEG)) if pass_i == 1 else [])
-			for mmi in mmis:
-				var mi := mmi as MultiMeshInstance3D
-				var d := mi.global_position.distance_to(p)
-				if mi.visibility_range_end > 0.0 and (d < mi.visibility_range_begin or d > mi.visibility_range_end): continue
+			for mi in cell.draws():
 				if not mi.visible: continue
-				var bb := mi.global_transform * mi.multimesh.custom_aabb
-				if not _aabb_in_frustum(cam, bb): continue   # node culled by the camera (its picked instances' box)
-				var mm := mi.multimesh; var tr := mm.mesh.get_faces().size() / 3; var t := int(mi.get_meta("tier"))
+				var gxf: Transform3D = mi.xf
+				var bb: AABB = gxf * (mi.mm as MultiMesh).custom_aabb
+				if not _aabb_in_frustum(cam, bb): continue   # instance culled by the camera (its picked instances' box)
+				var mm: MultiMesh = mi.mm; var tr := mm.mesh.get_faces().size() / 3; var t := int(mi.tier)
 				if mm.visible_instance_count == 0: continue
 				calls += 1; sub += tr * mm.visible_instance_count; by_t[t] += tr * mm.visible_instance_count
 				for i in (mm.visible_instance_count if args.fault in ["", "narrow_cone"] else 0):
-					var o := (mi.global_transform * mm.get_instance_transform(i)).origin
+					var o := (gxf * mm.get_instance_transform(i)).origin
 					var r := mm.get_instance_custom_data(i).r
 					var dd := o.distance_to(p)
-					var wd := ReefCell.window(mi.get_meta("win"), r)
+					var wd := ReefCell.window(mi.win, r)
 					if dd >= wd.x and dd < wd.y and cam.is_position_in_frustum(o): drawn += tr
 			if pass_i == 0: drawn_all = drawn
 		cone_lost = maxi(cone_lost, drawn_all - drawn)
