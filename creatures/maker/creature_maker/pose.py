@@ -136,6 +136,12 @@ def cover_weights(C, V, rec):
     # the flap is the cover's own edge and takes the weight of the cover skin it ends (held at 1 it stood proud of a
     # cover that fades toward the throat and the nape, and tore from it in the stylized range)
     w = soften(C, w, lip | eye | inner | mid, tags=('body', 'eye', 'mouth', 'cap'))    # body lip, eye, mouth, midline stay put
+    # the gap under a plate's edge (cage/plates.py) lies a gap's width behind the margin and moves with it. (A preopercle margin on
+    # an eye patch's frame is held with the eye; its gap row, softened to 0.2 beside it, swung through the strip between them at
+    # 20 deg of flare: glow goby, 4 faces flipped, GF1.)
+    for p in C.get('plate_rows', []):
+        if p.get('gap') and len(p['gap']) == len(p['margin']):
+            for g, m in zip(p['gap'], p['margin']): w[g] = w[m]
     # the lower jaw is the jaw's: the cover takes at most what the jaw leaves of a vertex. (The softened cover faded out
     # over the jaw skin in front of the joint, 8 % on vertices the jaw holds at 99 %: more than one whole, which the
     # export rig had to scale down, and the exported gape was no longer the stress pose's.)
