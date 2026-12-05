@@ -1,10 +1,62 @@
 {
- "_about": "Sky size study (look thread, 4 Dec; Gary: bigger moon and maybe sun for the art direction). Drawn size only via AO_MOON_DRAWN_K / AO_SUN_DRAWN_K; AO_SKY_FOLLOW=1 lets the sea's glitter and Snell-window disc follow. hour 92 = the first night (day 3) 20:00: moon B 37 deg up behind (yaw pi), moon A 17 deg ahead; hour 17 = golden hour, sun 15 deg up.",
+ "_about": "Sky size study (look thread, 4 Dec; Gary: bigger moon and maybe sun for the art direction). Drawn size only via AO_MOON_DRAWN_K / AO_SUN_DRAWN_K; AO_SKY_FOLLOW=1 lets the sea's glitter and Snell-window disc follow. hour 92 = the first night (day 3) 20:00: moon B (the key) 37 deg up at yaw pi; hour 17 = golden hour, sun 15 deg up. moon__sky uses the first-person shot (the chase camera dips under the surface when pitched up); moon__glitter looks down at the moon's reflection (37 deg below the horizon).",
  "stations": [
-  {"name": "moon__sky_up", "tp": 4, "yaw": 3.142, "pitch": 0.55, "hour": 92.0, "sea": "lagoon"},
-  {"name": "moon__snell_floor", "tp": 5, "yaw": 3.142, "pitch": 0.93, "hour": 92.0, "sea": "lagoon"},
-  {"name": "moon__sparkle_path", "tp": 4, "yaw": 3.142, "pitch": 0.3, "hour": 92.0, "sea": "lagoon"},
-  {"name": "sun__above", "tp": 4, "yaw": 0.217, "pitch": 0.2, "hour": 17.0, "sea": "lagoon"},
-  {"name": "sun__snell_floor", "tp": 5, "yaw": 0.217, "pitch": 0.76, "hour": 17.0, "sea": "lagoon"}
+  {
+   "name": "moon__sky",
+   "tp": 4,
+   "yaw": 3.142,
+   "pitch": 0.3,
+   "hour": 92.0,
+   "sea": "lagoon",
+   "shot": "first_person"
+  },
+  {
+   "name": "moon__glitter",
+   "tp": 4,
+   "yaw": 3.142,
+   "pitch": -0.45,
+   "hour": 92.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "moon__snell_floor",
+   "tp": 5,
+   "yaw": 3.142,
+   "pitch": 0.93,
+   "hour": 92.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "sun__above",
+   "tp": 4,
+   "yaw": 0.217,
+   "pitch": 0.2,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "sun__snell_floor",
+   "tp": 5,
+   "yaw": 0.217,
+   "pitch": 0.76,
+   "hour": 17.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "moonB__above",
+   "tp": 4,
+   "yaw": 3.142,
+   "pitch": 0.15,
+   "hour": 92.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "moonA__above",
+   "tp": 4,
+   "yaw": 0.0,
+   "pitch": 0.15,
+   "hour": 92.0,
+   "sea": "lagoon"
+  }
  ]
 }
