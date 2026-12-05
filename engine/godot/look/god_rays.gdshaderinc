@@ -25,7 +25,12 @@ float god_vis_m() { return mix(15.0, OPEN_VIS_M, smoothstep(8.0, 20.0, water_eye
 
 const float GOD_VIS = 15.0;        // MPC_Ocean Visibility, m (lw/lagoonwater/colour/calm_lagoon_colour_check_2026-11-06.md:65)
 const int GOD_STEPS = 20;          // MPC_Ocean ShaftSteps (v98 note 457: "a 20-step ray"; v30's note 1107 said 12), clamp 4..48
-const float GOD_FLOOR = 0.9;       // PHYS_CODE 2539: dark gaps never below -0.9 of the sun's in-scatter
+const float GOD_FLOOR = 0.9;
+// 0.4.0 (water thread, 5 Dec, the reef Wall shots: near-black fans across the wall and the abyss): the gaps were floored against
+// the lagoon's in-scatter along the path (w_G), but the eye's water over open water is the deep light field (w_deep_o), far
+// dimmer, so a gap took away more light than the water held and crushed to black. Its callers now floor the shafts against
+// the glow they draw: a gap dims at most this share of it (art: beams on the blue, never black)
+const float GOD_GAP_GLOW = 0.35;       // PHYS_CODE 2539: dark gaps never below -0.9 of the sun's in-scatter
 const float GOD_DEEP_K = 24.0;     // 0.3.0: how much wider the deep shafts' pattern is than the map's (a 61 m tile: ~4 m beams)
 
 // the caustic sum along the ray, metres (the god-ray node's return with GodPhys 1, GodUnits 1).
