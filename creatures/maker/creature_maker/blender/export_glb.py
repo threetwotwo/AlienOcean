@@ -94,6 +94,15 @@ def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
     me.materials.append(mat); ob = bpy.data.objects.new(name, me); scn.collection.objects.link(ob); return ob
 
 V = Z['V']
+if os.environ.get('CREATURE_PLANT_BAKE_FAULT', '') == 'eye_patch_kept_out_of_the_bake':
+    # tests only: 0.7.0's first head round put back, to show EY8 catches it. The loop behind the tissue's crest is a plate's gap,
+    # sunk down the socket (a form of the cage's own), it and the crest's loop are sharp, and the bake is kept off every face that
+    # touches the sunk loop (SUNK below): the skin round the eye is shaded as the cage, flat and darker, with the patch's outline
+    from creature_maker.cage import plates as _plt
+    V = V.copy(); C.setdefault('sink', []); C.setdefault('sharp', [])
+    for _e, _rg in zip(C['eyes'], C['openings']['eye_rings']):
+        V[_rg[2]] -= _plt.GAP_D * np.asarray(_e['n'], float); C['sink'] += list(_rg[2])
+        for _r in (_rg[2], _rg[3]): C['sharp'] += [[int(a_), int(b_)] for a_, b_ in zip(_r, _r[1:] + _r[:1])]
 # ---------------------------------------------------------------- BAKE: the professional step, in Blender's own tangent frame
 tmp_m = bpy.data.materials.new('bake_tmp'); tmp_m.use_nodes = True
 body = mesh_obj('body', V, C['faces'], C['uv'], tmp_m)
@@ -150,7 +159,13 @@ for k in _inner: body.data.polygons[k].material_index = INT_IDX
 # own shading) and stand in the shade of their depth (SINK_AO)
 SINK_AO = 0.55    # DEFAULT: occlusion in a sunk row's faces, as a share of the baked one (a gap 0.25 % SL deep under an edge: the thin dark line)
 _snk = set(C.get('sink', [])); SUNK = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _snk & set(f)]
-if LINING or SUNK:
+# ... and so are the walls under the plates' edges (C['walls'], cage/plates.edge): the cage stands the edge up EDGE_W 0.3 % SL wide,
+# the dense form cannot (its bevel is 0.4 to 1.1 % SL wide, checks FM2). Baked over the wall and the plate's flat top beside it the
+# form's bevel was the cage's shape a second time (tilted up to 58 deg: snapper P6 1st percentile 0.804 -> 0.793). Their faces keep a
+# flat tangent normal and their baked occlusion (P6_wall_z_p10)
+_wal = set(C.get('walls', [])) if PLANT != 'plate_walls_baked' else set()       # tests only: the walls baked from the form again
+WALL = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _wal & set(f)]
+if LINING or SUNK or WALL:
     from scipy.ndimage import distance_transform_edt
     from creature_maker.maps import raster
     _sk = [k for k, t in enumerate(C['ftag']) if t in ('body', 'eye', 'mouth', 'cap')]; _ln = set(LINING); _sn = set(SUNK) - _ln
@@ -161,6 +176,8 @@ if LINING or SUNK:
         NB_[_lin] = (0.0, 0.0, 1.0); AO[_lin] = AO[_iy[_lin], _ix[_lin]]
     _sun = np.isin(_F, [i for i, k in enumerate(_sk) if k in _sn])
     NB_[_sun] = (0.0, 0.0, 1.0); AO[_sun] = AO[_sun] * SINK_AO
+    _wl = set(WALL) - _ln - _sn
+    if _wl: NB_[np.isin(_F, [i for i, k in enumerate(_sk) if k in _wl])] = (0.0, 0.0, 1.0)
 # fine relief: UV-space height -> tangent normal, combined with the baked form normal (reoriented normal mapping)
 H = np.load(os.path.join(OUT, 'body_height.npy')); Mk = np.load(os.path.join(OUT, 'body_mask.npy'))
 if H.shape[0] != RES:
@@ -228,10 +245,11 @@ for k, f in FINS_M.items():
 
 # eyes: two small shells an eye, made with the cage (cage/eye.py shell_meshes: the iris with its pupil and the lens's dome, the
 # cornea), laid on the rim as built. The look is in the maps (eye_look/maps.py, written by the build): iris pigment from the old iris
-# designer, the argentea as metal, a black pupil, and on the clear cornea one drawn highlight and the limbus's shade. Core glTF
-# only (alpha blend, metallic-roughness, normal): Godot's importer reads no clear coat, transmission, ior or iridescence extension.
-# The shells carry the normals their maps were drawn against (iris: the eye's axis; cornea: its flat cap's sphere).
-# Triangle budget: checks EX8.
+# designer, the argentea as metal, the pupil with the lens's glow, pupil and iris one smooth wet surface; on the clear cornea a soft
+# fallback glow and the limbus's shade. Core glTF only (alpha blend, metallic-roughness, normal): Godot's importer reads no clear
+# coat, transmission, ior or iridescence extension.
+# The shells carry the normals their maps were drawn against (iris: the eye's wet facing, a low leaned cap: the lamps' own highlight
+# lies on it; cornea: its flat cap's sphere). Triangle budget: checks EX8.
 EYE_INFO = json.load(open(os.path.join(OUT, 'eye_look.json')))
 eye_m = pbr('eye', image('eye_base', 'eye_base.png'), image('eye_normal', 'eye_normal.png', True), image('eye_orm', 'eye_orm.png', True))
 cor_m = pbr('cornea', image('cornea_base', 'cornea_base.png'), image('cornea_normal', 'cornea_normal.png', True), image('cornea_orm', 'cornea_orm.png', True), blend=True)
@@ -261,10 +279,11 @@ def lathe(c, n, prof, seg, name, mat, uv_r):
     return mesh_obj(name, vs, [f[::-1] for f in fs], [[uvs[i] for i in f[::-1]] for f in fs], mat)
 # what a shader of its own could add rides as data (the old iris shine's one parameter set, eye_look/eye_shine.js params(look)); the
 # cornea names what it stands for, so an engine with screen refraction can swap its own clear material in
-MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('shine'), pupil=EYE_INFO.get('pupil'), paint=EYE_INFO.get('paint'),
-                                               rule='base = pigment only; metal = mirror share x reflect; the pupil a black metal; hue drift and glints are not in the maps'))}
-MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', catch=EYE_INFO.get('catch'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
-                                                  rule='clear (alpha 0) but for one drawn highlight (white, lit as paint) and the shade at the rim; it mirrors no lamp'))}
+MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('shine'), wet=EYE_INFO.get('wet'), lens=EYE_INFO.get('lens'), paint=EYE_INFO.get('paint'),
+                                               rule='base = pigment only; metal = mirror share x reflect; pupil and iris one smooth wet surface (the normals a low leaned cap: '
+                                                    'the highlight is the lamps\' own); the pupil a dielectric with the lens\'s glow; hue drift and glints are not in the maps'))}
+MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', glow=EYE_INFO.get('glow'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
+                                                  rule='clear (alpha 0) but for one soft faint glow (the fallback where no lamp stands at its mirror point) and the shade at the rim; it mirrors no lamp'))}
 
 # ---------------------------------------------------------------- rig: spine chain, jaw, gill covers (creature_maker.rig), fin bones
 REC_PATH = sys.argv[sys.argv.index('--record') + 1] if '--record' in sys.argv else None
