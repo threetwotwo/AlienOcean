@@ -298,10 +298,14 @@ var film_legs_tgt := Vector3.ZERO
 const FILM_TRACK_S := 0.5       # s: the close camera's target is the pelvis' path low-passed over this long
 var film_track := Vector3.ZERO  # the close camera's low-passed target and its velocity
 var film_track_v := Vector3.ZERO
-const FILM_OFFSET_S := 2.5      # s: (swim r5) the close camera re-centres on the body (the pelvis against the motor's eye point) this slowly
-var film_hist := []             # (swim r5) the motor's eye point and velocity at each film frame, the last 2.6 s
-var film_off := Vector3.ZERO    # the pelvis' offset from the eye, low-passed, and its rate
-var film_off_v := Vector3.ZERO
+const FILM_BOX_MIN_S := 0.2     # s: (swim r6) the kick-free box when she does not kick
+const FILM_BOX_GROW := 0.6      # s/s: (swim r6) the box lengthens at most this fast (it shortens at 2 s/s)
+const FILM_BOX_ERR := 0.08      # m: (swim r6) the box no longer than her change of speed lets it be: a box T long trails a steady acceleration a by a T^2 / 12
+var film_ph := []               # (swim r6) the motor's kick phase at each film frame (the box spans exactly one kick)
+var film_box_t := 0.2           # (swim r6) the box's length now, s
+var film_dev := []              # (swim r6) per film frame: Vector2(s, px) the body's centre from its place in the close frame
+var film_hist := []             # (swim r5) the close camera's history, the last 5 s: [the body's centre (r6; r5: the motor's eye point), its velocity] each frame
+var film_n := 0                 # (swim r6) frames the close camera has followed in this case (a film, or a pool case's stick dump)
 var film_motes: MultiMeshInstance3D = null     # (swim r5) world-fixed motes round the camera: what her speed and heave read against
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
@@ -500,13 +504,16 @@ func _define_cases() -> void:
 	# swim wave (J20 windows; see the header)
 	# (swim r5: let go at 17 s out of the sprint she now DRIFTS for 3.5 s and comes upright by about 22 s (m02 drift),
 	# so the rest is judged 22.5-25.5 s and the cruise into the turn starts at 26 s: 3 s later than before, 35 s in all)
-	_case("B70 swim wave: hover, cruise, sprint, rest, cruise in a turn", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 35.0,
+	# (swim r6) let go of a sprint she drifts on speed-squared drag and eases into the float (no brake): from 4.6 m/s
+	# the float is reached ~8.5 s on (was ~4 s), so the rest is judged 26.5-29.5 s (was 22.5-25.5: the settle itself)
+	# and the cruise in a turn comes 4 s later
+	_case("B70 swim wave: hover, cruise, sprint, rest, cruise in a turn", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 39.0,
 		func(tt):
-			var k = _pk(Vector2(0, 1) if ((tt >= 4.0 and tt < 17.0) or tt >= 26.0) else Vector2.ZERO, maxf(0.0, tt - 27.0) * 0.45)
+			var k = _pk(Vector2(0, 1) if ((tt >= 4.0 and tt < 17.0) or tt >= 30.0) else Vector2.ZERO, maxf(0.0, tt - 31.0) * 0.45)
 			k.thrust = 1.0 if (tt >= 11.0 and tt < 17.0) else 0.0
 			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.0, 4.0]}, {"name": "cruise", "kind": "stroke", "t": [7.0, 11.0]},
-				{"name": "sprint", "kind": "stroke", "t": [13.5, 17.0]}, {"name": "rest", "kind": "calm", "t": [22.5, 25.5]},
-				{"name": "turn", "kind": "stroke", "t": [30.0, 35.0]}]})
+				{"name": "sprint", "kind": "stroke", "t": [13.5, 17.0]}, {"name": "rest", "kind": "calm", "t": [26.5, 29.5]},
+				{"name": "turn", "kind": "stroke", "t": [34.0, 39.0]}]})
 	_case("B71 swim wave: slow paddle, then dive and climb at cruise", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 22.0,
 		func(tt):
 			var k = _pk(Vector2(0, 0.4) if tt < 8.0 else Vector2(0, 1), 0.0, 0.0 if tt < 9.0 else (-0.5 if tt < 15.0 else 0.5))
@@ -519,13 +526,17 @@ func _define_cases() -> void:
 			{"name": "cruise3", "kind": "stroke", "t": [34.0, 48.0]}]})
 	# (swim r5; critique r4: "no glide exists anywhere in the film") the stick is let go at 27 s, out of the boost: 4.5 s
 	# of released drift, then she pushes off again and turns (the turn's windows moved 6 s on; 46 s in all)
-	_case("B101 swim mix: hover, cruise, sprint, turn", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 46.0,
+	# (swim r6; critique r5 fault 1: "nothing gates the end of the drift or the re-start") the first drift runs 4 s,
+	# to under 1 m/s, and the stick comes back IN the glide (31 s: the kick resumes, no push-off); the turn runs from
+	# 35 s; at 47 s the stick is let go in the turn (she drifts on while the view still turns for 1.5 s: the drift's
+	# curve) and she is left to settle into the float (57 s in all)
+	_case("B101 swim mix: hover, cruise, sprint, turn", "pool", {"start": Vector3(0, -8, 70), "mode": Motor.Mode.SWIM}, 57.0,
 		func(tt):
-			var k = _pk(Vector2(0, 1) if (tt >= 6.0 and (tt < 27.0 or tt >= 31.5)) else Vector2.ZERO, maxf(0.0, tt - 34.0) * 0.55)
+			var k = _pk(Vector2(0, 1) if (tt >= 6.0 and (tt < 27.0 or (tt >= 31.0 and tt < 47.0))) else Vector2.ZERO, clampf(tt - 35.0, 0.0, 13.5) * 0.55)
 			k.thrust = 1.0 if (tt >= 17.0 and tt < 27.0) else 0.0
 			return k, {"wave": [{"name": "hover", "kind": "calm", "t": [1.5, 6.0]}, {"name": "cruise", "kind": "stroke", "t": [9.0, 17.0]},
 				{"name": "sprint", "kind": "stroke", "t": [20.0, 27.0]}, {"name": "drift", "kind": "report", "t": [29.0, 31.0]},
-				{"name": "turn", "kind": "stroke", "t": [36.0, 46.0]},
+				{"name": "turn", "kind": "stroke", "t": [37.0, 47.0]},
 				{"name": "mix", "kind": "mix", "t": [9.0, 27.0]}]})
 	_hd_cases()     # (head upgrade)
 	_rf_cases()     # (reflex)
@@ -606,7 +617,8 @@ func _new_rec() -> void:
 	rec = {"name": cur.name, "jerk": [], "jk_by": {}, "fail": [], "ticks": 0, "modes": [], "pen": {}, "stance": {}, "count": {},
 		"worst": {"bone_mm": 0.0, "span": 0.0, "elbow": 0.0, "knee": 0.0, "knee_back": 0.0, "neck": 0.0, "head_chest": 0.0,
 			"pop": 0.0, "pelvis_jump": 0.0, "pen_run": 0, "sole_under": 0.0, "stand_gap": 0.0, "skate": 0.0, "leg_overlap": 0.0,
-			"torso_sink": 0.0, "flips": 0}}
+			"torso_sink": 0.0, "flips": 0}, "cam": []}
+	film_n = 0; film_hist = []; film_dev = []; cam_side = Vector3.ZERO     # (swim r6) the close camera starts afresh with each case (film or stick dump)
 	if cur.opts.has("brain"): _brain_setup()
 	# BS_QUIET=1: run every case on the quiet brain (to tell a brain-caused failure from a body one)
 	if OS.has_environment("BS_QUIET"): rig.brain = preload("res://core/m04_body/quiet_brain.gd").new()
@@ -662,6 +674,8 @@ func _physics_process(dt: float) -> bool:
 		a.mid = a.root + (a.root - a.mid)             # planted: elbow mirrored through the shoulder for one tick
 	t += dt
 	_check(pose, rdt)
+	if film == "" and cur.kind == "pool" and OS.has_environment("BS_STICK_DUMP") and int(rec.ticks) % maxi(1, tick / 30) == 0:
+		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))     # (swim r6) the close camera, unrendered, for J71
 	if OS.has_environment("BS_STICK_DUMP"): _stick_row(pose)     # (motion hybrid) landmarks for tools/mocap/gait.py
 	if film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
 		_film_frame(pose)
@@ -1302,58 +1316,8 @@ func _film_frame(pose: Dictionary) -> void:
 		_film_head(pose)
 		return
 	if film_close:
-		# side-on to her heading, 2.3 m out, framing her from feet to head; the side follows her slowly so turns stay readable
 		var pel: Vector3 = pose.pelvisPos
-		var br: Vector3 = pose.get("bodyRight", Vector3.RIGHT)
-		br.y = 0.0
-		if br.length() < 0.1: br = Vector3.RIGHT
-		br = br.normalized()
-		var act_rest: bool = cur.opts.has("rest") and body.motor.act.kind == "rest" and body.motor.act.holding()
-		if act_rest:     # seated / lying: out in the room in front of the seat, a little to one side (her right may be a wall)
-			var st: Transform3D = body.motor.act.spec.seat
-			var fr: Vector3 = -st.basis.z; fr.y = 0.0
-			br = (fr.normalized() * 0.82 + st.basis.x.normalized() * 0.57).normalized()
-		var fdir = cur.opts.get("film_dir", null)     # (reflex) a camera fixed in the world, set from her first frame: Vector3(forward, right, up) shares
-		if fdir != null:
-			if frame_i == 0: cam_side = (Vector3.UP.cross(br) * fdir.x + br * fdir.y + Vector3.UP * fdir.z).normalized()
-			if cur.opts.get("film_world", false): cam_side = (fdir as Vector3).normalized()     # (or a world direction)
-		else:
-			if cam_side == Vector3.ZERO or frame_i == 0: cam_side = br
-			if cam_side.dot(br) < 0.0 and not act_rest: br = -br     # (keep the same side when she reverses)
-			cam_side = cam_side.slerp(br, 0.06).normalized()
-		# (swim wave4; critique r3: "the camera is bolted to the pelvis") the camera followed the pelvis itself, so the
-		# pelvis' heave and her speed's surge never showed (the pool's floor bobbed instead) and the heave read as a
-		# head nod. Round 4 followed the pelvis' path through a 0.5 s tracker that carries velocity.
-		# (swim r5) ROOT of round 4's "head and chest rock as one block, the head bobs 11 cm" (critique r4): that
-		# tracker still passes 70 % of the pelvis' heave at the kick's rate (|H| = sqrt(1 + 4 r^2) / (1 + r^2), r = 2.5),
-		# 58 deg late: the CAMERA heaved 6.7 cm with the hips, 130 deg off the head's own 2 cm, so on film the head
-		# bobbed ~10 cm, the chest ~9 and the pelvis 8 (0.86 of its 9.6) with the least motion at the waist: the
-		# critique's numbers to the cm, on a head the stick dump holds within 2 cm in the world. The film camera now
-		# rides the swimmer's KICK-FREE path: the motor's eye point averaged over exactly one kick period (a boxcar
-		# nulls what repeats at the kick's rate: heave, surge) carried forward half a period by the mean velocity over
-		# the same window (no trail at a steady speed; a start trails by acceleration x T^2 / 12), plus the pelvis'
-		# offset from the eye low-passed over FILM_OFFSET_S (the frame re-centres slowly as she levels or turns).
-		# Land and wading cases keep round 4's tracker (their films were judged on it).
-		var fdt := 1.0 / 30.0
-		var sw_m = body.motor.swimmer
-		if cur.kind == "pool" and not sw_m.shore_grounded and not sw_m.config.thalassa_exact:
-			if frame_i == 0 or (film_hist.size() > 0 and ((film_hist[film_hist.size() - 1][0] as Vector3) - sw_m.pos).length() > 3.0):
-				film_hist.clear(); film_off = pel - sw_m.pos; film_off_v = Vector3.ZERO
-			film_hist.append([sw_m.pos, sw_m.vel])
-			var fT: float = clampf(1.0 / maxf(0.2, sw_m.kick_hz), 0.5, 2.4)
-			while film_hist.size() > int(2.6 / fdt): film_hist.pop_front()
-			var fm := _film_box(fT / fdt)
-			var fo: Vector3 = (pel - sw_m.pos) - film_off     # (a critically damped low-pass, no velocity carried: the kick's rate passes 0.6 %)
-			film_off_v += (fo * (1.0 / (FILM_OFFSET_S * FILM_OFFSET_S)) - film_off_v * (2.0 / FILM_OFFSET_S)) * fdt
-			film_off += film_off_v * fdt
-			film_track = fm[0] + fm[1] * (fm[2] * fdt * 0.5) + film_off
-			film_track_v = fm[1]
-		else:
-			if frame_i == 0: film_track = pel; film_track_v = Vector3.ZERO
-			var ferr: Vector3 = pel - film_track
-			if ferr.length() > 3.0: film_track = pel; film_track_v = Vector3.ZERO; ferr = Vector3.ZERO     # (a teleport between cases' parts)
-			film_track_v += ferr * (fdt / (FILM_TRACK_S * FILM_TRACK_S))
-			film_track += (film_track_v + ferr * (2.0 / FILM_TRACK_S)) * fdt
+		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))
 		tgt = film_track + Vector3(0, 0.08, 0)
 		_film_motes(tgt)
 		var cp := tgt + cam_side * 2.6 + Vector3(0, 0.10, 0)
@@ -1381,10 +1345,115 @@ func _film_frame(pose: Dictionary) -> void:
 	RenderingServer.frame_post_draw.connect(_film_save.bind("%s/f%05d.png" % [film_case_dir, frame_i]), CONNECT_ONE_SHOT)
 	frame_i += 1
 
+## (swim r6) the close camera's side and target, one film frame (fdt s) on. The film runs it each frame; a stick dump
+## of a pool case runs it at the film's 30 frames a second as well and records it (rec.cam), so that J71 checks the
+## framing without rendering (critique r5 fault 7: "body centre stays within 60 px of its place through release and
+## re-start").
+func _film_follow(pose: Dictionary, fdt: float) -> void:
+	# side-on to her heading, 2.3 m out, framing her from feet to head; the side follows her slowly so turns stay readable
+	var pel: Vector3 = pose.pelvisPos
+	var br: Vector3 = pose.get("bodyRight", Vector3.RIGHT)
+	br.y = 0.0
+	if br.length() < 0.1: br = Vector3.RIGHT
+	br = br.normalized()
+	var act_rest: bool = cur.opts.has("rest") and body.motor.act.kind == "rest" and body.motor.act.holding()
+	if act_rest:     # seated / lying: out in the room in front of the seat, a little to one side (her right may be a wall)
+		var st: Transform3D = body.motor.act.spec.seat
+		var fr: Vector3 = -st.basis.z; fr.y = 0.0
+		br = (fr.normalized() * 0.82 + st.basis.x.normalized() * 0.57).normalized()
+	var fdir = cur.opts.get("film_dir", null)     # (reflex) a camera fixed in the world, set from her first frame: Vector3(forward, right, up) shares
+	if fdir != null:
+		if film_n == 0: cam_side = (Vector3.UP.cross(br) * fdir.x + br * fdir.y + Vector3.UP * fdir.z).normalized()
+		if cur.opts.get("film_world", false): cam_side = (fdir as Vector3).normalized()     # (or a world direction)
+	else:
+		if cam_side == Vector3.ZERO or film_n == 0: cam_side = br
+		if cam_side.dot(br) < 0.0 and not act_rest: br = -br     # (keep the same side when she reverses)
+		cam_side = cam_side.slerp(br, 0.06).normalized()
+	# (swim wave4; critique r3: "the camera is bolted to the pelvis") the camera followed the pelvis itself, so the
+	# pelvis' heave and her speed's surge never showed (the pool's floor bobbed instead) and the heave read as a
+	# head nod. Round 4 followed the pelvis' path through a 0.5 s tracker that carries velocity.
+	# (swim r5) ROOT of round 4's "head and chest rock as one block, the head bobs 11 cm" (critique r4): that
+	# tracker still passes 70 % of the pelvis' heave at the kick's rate (|H| = sqrt(1 + 4 r^2) / (1 + r^2), r = 2.5),
+	# 58 deg late: the CAMERA heaved 6.7 cm with the hips, 130 deg off the head's own 2 cm, so on film the head
+	# bobbed ~10 cm, the chest ~9 and the pelvis 8 (0.86 of its 9.6) with the least motion at the waist: the
+	# critique's numbers to the cm, on a head the stick dump holds within 2 cm in the world. Round 5's film camera
+	# rode the swimmer's KICK-FREE path: the motor's eye point averaged over exactly one kick period (a boxcar nulls
+	# what repeats at the kick's rate: heave, surge) carried forward half a period by the mean velocity over the same
+	# window, plus the pelvis' offset from the eye low-passed over 1.2 s.
+	# (swim r6) ROOT of critique r5 fault 7 ("at release the body slides back about 190 px in frame and returns ...
+	# at f956-f970 her legs leave the bottom of the frame"): (a) the box ran over one kick period whether she kicked
+	# or not, and the idle beat it runs down to is 0.45 Hz, a 2.2 s box; (b) its carry forward was first order (the
+	# mean velocity), so a slowing body was placed a T^2 / 12 behind (0.6 m at 1.5 m/s2 over 2.2 s); (c) the body's
+	# offset from the eye was low-passed with no rate carried, so as she rose from the stream line to the float the
+	# frame trailed 2 x 1.2 s x the offset's rate; (d) it framed the pelvis, and upright the feet hang 0.95 m under it,
+	# at the frame's edge. Now one box frames the BODY'S CENTRE (midway from the crown to the feet), carried forward by
+	# its mean velocity: over exactly one kick while she kicks (the motor's phase a cycle back: it nulls the kick's
+	# heave and surge), FILM_BOX_MIN_S when she does not (nothing to null) or pushes off, and never longer than her
+	# change of speed allows (FILM_BOX_ERR); it lengthens at FILM_BOX_GROW. (Carrying the box's acceleration as well
+	# was tried: in a turn the box's lagging acceleration swings the frame along her travel, 64 px.) Land and wading
+	# cases keep round 4's tracker (their films were judged on it).
+	var sw_m = body.motor.swimmer
+	if cur.kind == "pool" and not sw_m.shore_grounded and not sw_m.config.thalassa_exact:
+		var bc := _film_centre(pose)
+		if film_n == 0 or (film_hist.size() > 0 and ((film_hist[film_hist.size() - 1][0] as Vector3) - bc).length() > 3.0):
+			film_hist.clear(); film_ph.clear(); film_box_t = FILM_BOX_MIN_S
+		var bv: Vector3 = sw_m.vel if film_hist.is_empty() else (bc - (film_hist[film_hist.size() - 1][0] as Vector3)) / fdt
+		film_hist.append([bc, bv]); film_ph.append(sw_m.kick_ph)
+		while film_hist.size() > int(5.0 / fdt):
+			film_hist.pop_front(); film_ph.pop_front()
+		# exactly one kick: the time back to where the motor's phase was a cycle ago (the beat wanders, a light kick is slower)
+		var kp := 2.4
+		var ph0: float = film_ph[film_ph.size() - 1] - 1.0
+		for k in range(film_ph.size() - 1, 0, -1):
+			if film_ph[k - 1] <= ph0:
+				kp = (float(film_ph.size() - 1 - k) + (film_ph[k] - ph0) / maxf(1e-9, film_ph[k] - film_ph[k - 1])) * fdt
+				break
+		var fT: float = lerpf(FILM_BOX_MIN_S, clampf(kp, 0.5, 2.4), smoothstep(0.03, 0.25, sw_m.kick_amp))
+		if sw_m.launch_t >= 0.0: fT = FILM_BOX_MIN_S     # the push-off is one stroke, no beat to null, and a 6 m/s2 start to keep up with
+		# no longer than her change of speed along her travel lets it be (a turn's pull is across the picture, toward the camera)
+		var f_sk := int(round(film_box_t / fdt))
+		if f_sk >= 1 and film_hist.size() >= 2 * f_sk + 1:
+			var fa := _film_box(film_box_t / fdt)
+			var fb := _film_box(film_box_t / fdt, f_sk)
+			var vm: Vector3 = fa[1]
+			var f_at: float = absf((((fa[1] as Vector3) - (fb[1] as Vector3)) / (float(f_sk) * fdt)).dot(vm.normalized())) if vm.length() > 1e-4 else 0.0
+			fT = minf(fT, maxf(FILM_BOX_MIN_S, sqrt(12.0 * FILM_BOX_ERR / maxf(f_at, 1e-6))))
+		film_box_t = minf(fT, film_box_t + FILM_BOX_GROW * fdt) if fT > film_box_t else maxf(fT, film_box_t - 2.0 * fdt)
+		var fm := _film_box(film_box_t / fdt)
+		film_track = (fm[0] as Vector3) + (fm[1] as Vector3) * (fm[2] * fdt * 0.5)
+		film_track_v = fm[1]
+		# the film's own check: how far the body's centre stands from its place in the frame (the camera's target), in
+		# the picture's plane, in px at the critique's scale (265 px a metre); reported at the case's end (critique r5: 60 px)
+		var dv: Vector3 = bc - film_track
+		var ax := _film_axis()
+		film_dev.append(Vector2(t, (dv - ax * dv.dot(ax)).length() * 265.0))
+		rec.cam.append([snappedf(t, 0.0001), snappedf(film_track.x, 0.0001), snappedf(film_track.y, 0.0001), snappedf(film_track.z, 0.0001),
+			snappedf(ax.x, 0.0001), snappedf(ax.y, 0.0001), snappedf(ax.z, 0.0001)])
+	else:
+		if film_n == 0: film_track = pel; film_track_v = Vector3.ZERO
+		var ferr: Vector3 = pel - film_track
+		if ferr.length() > 3.0: film_track = pel; film_track_v = Vector3.ZERO; ferr = Vector3.ZERO     # (a teleport between cases' parts)
+		film_track_v += ferr * (fdt / (FILM_TRACK_S * FILM_TRACK_S))
+		film_track += (film_track_v + ferr * (2.0 / FILM_TRACK_S)) * fdt
+	film_n += 1
+
+## (swim r6) the body's centre the close camera frames: midway from the crown to the feet (the pelvis without a skeleton)
+func _film_centre(pose: Dictionary) -> Vector3:
+	if not pose.has("skel"): return pose.pelvisPos
+	var sk: Dictionary = pose.skel
+	var crown: Vector3 = (sk["head"] as Transform3D) * Vector3(0, 0.20, 0)
+	var feet: Vector3 = ((sk["ball_l"] as Transform3D).origin + (sk["ball_r"] as Transform3D).origin) * 0.5
+	return (crown + feet) * 0.5
+
+## (swim r6) the close camera's line of sight (toward the camera), as _film_frame places it
+func _film_axis() -> Vector3:
+	if film_front: return (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44).normalized()
+	return cam_side
+
 ## (swim r5) the mean of the film history's last 'n' samples (n not whole: the oldest sample is weighed by its share),
 ## positions and velocities: [mean pos, mean vel, samples used]
-func _film_box(n: float) -> Array:
-	var m := film_hist.size()
+func _film_box(n: float, skip: int = 0) -> Array:
+	var m := film_hist.size() - skip
 	n = clampf(n, 1.0, float(m))
 	var sp := Vector3.ZERO; var sv := Vector3.ZERO; var w := 0.0
 	var whole := int(floor(n))
@@ -1874,10 +1943,23 @@ func _stick_write() -> void:
 	var d := OS.get_environment("BS_STICK_DUMP")
 	DirAccess.make_dir_recursive_absolute(d)
 	var f := FileAccess.open("%s/%s_%d.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
-	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick})); f.close()
+	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick,
+		"cam": rec.cam})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz]
 
 func _end_case() -> void:
 	_stick_write()
+	if film_dev.size() > 0:
+		# (swim r6; critique r5 fault 7: "body centre within 60 px of its place through release and re-start") the film's
+		# own check, film path only: the worst over the case, and in each 5 s of it
+		var worst := Vector2.ZERO
+		var by5 := {}
+		for d: Vector2 in film_dev:
+			if d.y > worst.y: worst = d
+			var k := int(d.x / 5.0) * 5
+			by5[k] = maxf(by5.get(k, 0.0), d.y)
+		var parts := []
+		for k in by5: parts.append("%d-%d s %.0f" % [k, k + 5, by5[k]])
+		print("FILM camera %s: body centre off its place in the frame, worst %.0f px at t=%.1f s (60 asked); by 5 s: %s" % [cur.name.split(" ")[0], worst.y, worst.x, ", ".join(parts)])
 	var brain_txt: String = _brain_end() if cur.opts.has("brain") else ""
 	brain_txt += _breath_end()
 	brain_txt += _posture_end()     # (posture)
