@@ -68,6 +68,18 @@ def texel_stats(P, TA, TOK, rec, form):
     return {k: float(np.median(1.0 / np.maximum(TA[m & TOK], 1e-12))) if (m & TOK).any() else None for k, m in A.items()}
 
 
+def mark_diameter(IMG, AI, min_area):
+    """CT5's built spot diameter (SL): the median equivalent diameter of the connected marks of IMG (bool atlas), each mark's area the sum
+    of its texels' own skin areas AI (SL^2 per texel). 5 Dec: was the texel count over the flank's texel density, so a mark on the face
+    (TX1: twice the flank's texels per SL^2) read 1.4x its size, and a head round that moved the face's texels moved CT5. Marks under three
+    flank texels (min_area) are noise and skipped."""
+    from scipy import ndimage as _nd
+    lb_, n_ = _nd.label(IMG)
+    if not n_: return None
+    ar = _nd.sum(AI, lb_, range(1, n_ + 1)); ar = ar[ar >= min_area]
+    return float(np.median(2 * np.sqrt(ar / np.pi))) if len(ar) else None
+
+
 def fin_points(fins, out, FR=1024):
     """fin cards for the grown solve: vertices, triangles and one 3D point per fin-atlas texel inside a card (fins.py FR), paired fins
     by their left card (left and right share one atlas rectangle). -> (Vf, Ff, Pf, (rows, cols))"""
@@ -170,13 +182,10 @@ def bake_body(B, uvr, res, out, fins=None):
         for L, g in zip(PA['grown'], G):
             a_ = np.maximum(g['core'][:nb], g['ring'][:nb] if g['ring'] is not None else 0)
             dia = None
-            if g['cls'] in ('spots',):     # built mark diameter (CT5): connected marks (core > 0.5) on the atlas, area by the flank's texel density
-                from scipy import ndimage as _nd
-                IMG = np.zeros((res, res), bool); IMG[M] = g['core'][:nb] > 0.5; lb_, n_ = _nd.label(IMG)
-                if n_:
-                    ar = _nd.sum(np.ones((res, res)), lb_, range(1, n_ + 1)); ar = ar[ar >= 3]
-                    tpa = float(np.median(1.0 / np.maximum(TA[TOK & flank], 1e-12)))
-                    if len(ar): dia = float(np.median(2 * np.sqrt(ar / tpa / np.pi)))
+            if g['cls'] in ('spots',):     # built mark diameter (CT5): connected marks (core > 0.5) on the atlas, each by its own skin area
+                IMG = np.zeros((res, res), bool); IMG[M] = g['core'][:nb] > 0.5
+                a_fl = float(np.median(TA[TOK & flank]))          # skin area of a flank texel (SL^2); texels at the atlas edge take it
+                AI = np.zeros((res, res)); AI[M] = np.where(TOK, TA, a_fl); dia = mark_diameter(IMG, AI, 3 * a_fl)
             CS.append(dict(cls=g['cls'], diameter_SL=dia, fins=bool(L.get('fins')), areas=L.get('areas', True), face=float(a_[face].mean()) if face.any() else None, head=float(a_[head].mean()) if head.any() else None,
                            flank=float(a_[flank].mean()) if flank.any() else None, fin=float(np.maximum(g['core'][nb:], 0).mean()) if FP and len(g['core']) > nb else None))
         import json as _json

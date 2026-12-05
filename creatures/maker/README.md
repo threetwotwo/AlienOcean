@@ -77,7 +77,8 @@ the face got it (median texels per SL^2, face over flank, at least 3/4 of `FACE_
 
 ### The coat (`coat/grown.py`, `maps.py`)
 
-The record's `paint.marks` of kind `grown` grow by Gray-Scott on the skin (Paint round 11's `grow_rd.js`, unchanged). A layer
+The record's `paint.marks` of kind `grown` grow by Gray-Scott on the skin (Paint round 11's `grow_rd.js`, maths unchanged; its draw is local since 5 Dec: the
+sample and seeds come from each triangle's and point's own place, so a head round leaves the flank's sample, CT6). A layer
 with `fins: true` solves body and fin cards together and paints the fin atlas (absent = false: the record says which fins
 carry the marks). Soft layers are budget-neutral (r11b): the gaps pay for the marks in luminance, keeping their hue, so a
 region's mean value is its own and a finer tier cannot change the squint (`budget: false` = add-over). A layer's measured

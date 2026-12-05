@@ -104,7 +104,7 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
        lamps through the head, the closed lips' gap showed one dark or pink block per face of the throat's far wall (r14 front)
   EX7 LOD chain by the Unreal-era intake rule (creature_meter K2 + export round trip X4): each level 2.5-6 x fewer triangles, switch distances stated
 """
-import json, os, sys, math, copy, hashlib, subprocess
+import json, os, sys, math, copy, hashlib, subprocess, shutil, tempfile
 from collections import Counter, defaultdict, deque
 import numpy as np
 from PIL import Image
@@ -2418,6 +2418,8 @@ def rig_check(C, V, rec, record_path, planted=False):
 
 FACE_CALM = 0.8     # CT2: grown-mark cover within 3 eye radii at most 0.8 of the flank's (calmer, not equal: critique 4 Dec) (Gary 21 Nov: the face is the focal point, the coat calmer
                     # near it; soft rule: a record that wants a bold face says regions.head.calm 0 and is listed, not failed)
+CT6_H = 0.0035      # CT6: sample spacing for the locality test (SL): grow_rd.js HMAX_SL, the coarsest soft-layer spacing (locality holds at any spacing)
+CT6_MARGIN = 0.02   # CT6: points this far (SL) behind the head's end must not move when the head does (dart acceptance may cascade a few spacings)
 FIN_SHARE = 0.1     # CT3: a fins-true layer's mean cover on the fins at least this share of its flank cover (r18: an unpainted fin). Low:
                     # fin marks grow at 0.8 of the body wavelength (r11 fin region), so a fully spotted fin covers less (grouper 0.17); absent = 0
 
@@ -2454,7 +2456,8 @@ def coat_checks(out, rec, raw, stats=None):
         if rng and L.get('head') is not None and L.get('flank'):
             r = L['head'] / max(L['flank'], 1e-6); R[f'CT4_head_over_flank_{i}'] = [round(r, 3), rng]
             if not (rng[0] <= r <= rng[1]): f4.append(i)
-    # CT5: built spot diameter (median, coat_stats) within 30 % of the record's size_SL (export r18: specks drawn ~1.6x the measured size)
+    # CT5: built spot diameter (median, coat_stats) within 30 % of the record's size_SL (export r18: specks drawn ~1.6x the measured size).
+    # 5 Dec: each mark by its own skin area (maps.mark_diameter), on a draw that a head round no longer re-rolls (CT6); limit unchanged
     f5 = []
     for i, L in enumerate(stats['layers']):
         sz = GL[i].get('size_SL') if i < len(GL) else None
@@ -2469,6 +2472,31 @@ def coat_checks(out, rec, raw, stats=None):
     if TX.get('face') and TX.get('flank'):
         R['TX1_face_over_flank_texels'] = round(TX['face'] / TX['flank'], 3); R['TX1_pass'] = R['TX1_face_over_flank_texels'] >= 0.75 * FACE_TEXELS
     return R
+
+
+def coat_draw_check(out, rec, raw, fault=None):
+    """CT6 (5 Dec): the grown coat's draw is local. The coat solver (coat/grow_rd.js) samples the skin from the record's seed and each
+    triangle's own place, so a change to one part of the body leaves the rest of the coat as it was. Before, one global draw over the whole
+    skin meant a head-only round re-rolled the trevally's flank pattern and CT5 swung 1.17-1.32 between builds. Measured on the built skin
+    (cage.json faces, cage.npz V, in the solver's units): the sample at the coarsest soft spacing, then again with every vertex ahead of
+    the head's end widened 3 %; every point more than CT6_MARGIN behind the moved skin (the last triangle with a moved corner) must be the same point, in the same order (the
+    solve's summation order), with the same seed. fault 'global' (planted): the old failure, a draw seeded by the whole skin's area."""
+    from .coat import grown as GC
+    from .mesh import SKIN_TAGS
+    RR = raw.get('record', raw); GL = GC.grown_layers((RR.get('paint') or {}).get('marks'))
+    cp = os.path.join(out, 'cage.json')
+    if shutil.which('node') is None or not os.path.exists(cp): return dict(CT6_note='not measured: ' + ('node is not installed' if shutil.which('node') is None else 'no cage.json'))
+    C = json.load(open(cp)); V = np.load(os.path.join(out, 'cage.npz'))['V']
+    T = [[f[0], f[i], f[i + 1]] for f, t in zip(C['faces'], C['ftag']) if t in SKIN_TAGS for i in range(1, len(f) - 1)]
+    he = float(C.get('head_end') or 0.27)
+    job = dict(V=(np.asarray(V, float) * GC.SLU).ravel().round(5).tolist(), F=np.asarray(T, int).ravel().tolist(), h=CT6_H * GC.SLU,
+               seed=int((GL[0].get('seed', 7) if GL else 7)) + 1, x_head=he * GC.SLU, margin=CT6_MARGIN * GC.SLU, fault=fault)
+    td = tempfile.mkdtemp(prefix='ct6_'); jf, of = os.path.join(td, 'job.json'), os.path.join(td, 'out.json')
+    json.dump(job, open(jf, 'w'))
+    r = subprocess.run(['node', os.path.join(os.path.dirname(GC.__file__), 'draw_check.js'), jf, of], capture_output=True, text=True)
+    if r.returncode: shutil.rmtree(td, ignore_errors=True); return dict(CT6_note='not measured: ' + r.stderr[-300:], CT6_pass=False)
+    o = json.load(open(of)); shutil.rmtree(td, ignore_errors=True)
+    return dict(CT6_moved_skin_to_SL=round(o['x_moved'] / GC.SLU, 4), CT6_points_behind=o['behind'][0], CT6_points_redrawn=o['differ'], CT6_pass=bool(o['differ'] == 0 and o['order_same']))
 
 
 def planted_coat(out, rec, raw):
@@ -2494,6 +2522,9 @@ def planted_coat(out, rec, raw):
     s6 = copy.deepcopy(s4); s6['layers'][0]['diameter_SL'] = 0.01; G4[0]['size_SL'] = 0.005
     PL['CT5 (spots drawn twice the record size)'] = not coat_checks(out, rec, r4, s6)['CT5_pass']
     PL['CT4 (head as dense as the flank against a measured 0.23-0.61)'] = not coat_checks(out, rec, r4, s4)['CT4_pass']
+    if os.path.exists(os.path.join(out, 'cage.json')) and shutil.which('node'):
+        PL['CT6 planted baseline passes'] = coat_draw_check(out, rec, raw)['CT6_pass']
+        PL['CT6 (the old global draw: every dart seeded by the whole skin\'s area, a head round re-rolls the flank)'] = not coat_draw_check(out, rec, raw, fault='global')['CT6_pass']
     return PL
 
 
@@ -2512,6 +2543,7 @@ def check(out, record_path, with_planted=False, sweep=True):
     from .silhouette import silhouette_check
     R.update(silhouette_check(C, Z['V'], rec, record_path))      # SIL1: silhouette before detail
     RAW = json.load(open(record_path)); R.update(coat_checks(out, rec, RAW))      # CT1-CT3: the coat (Paint, 4 Dec)
+    R.update(coat_draw_check(out, rec, RAW))      # CT6: the coat's draw is local (a head round leaves the flank's coat)
     if with_planted:
         R['PLANTED_caught'] = planted(C, Z['V'], Z['VN'], form, rec)
         R['PLANTED_caught'].update(rg_pl)

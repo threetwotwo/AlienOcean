@@ -1778,3 +1778,80 @@ def test_plates_stand_over_a_dark_gap_and_the_body_end_is_round(tmp_path):
     e = fm.MAXILLA_TAIL_MIN; fm.MAXILLA_TAIL_MIN = 9.0
     try: assert not checks.maxilla_reach(Form(rec2), rec2)['MX2_pass']
     finally: fm.MAXILLA_TAIL_MIN = e
+
+
+def _strip(bump=0.0, NX=120, NY=24, SLU=100.0):
+    """a curved skin strip 0..0.6 SL long (solver units, SL = 100), quads; vertices ahead of 0.15 SL widened by bump (a head round)."""
+    V = []
+    for i in range(NX + 1):
+        for j in range(NY + 1):
+            x = 0.6 * SLU * i / NX; a = -0.6 + 1.2 * j / NY; w = bump * max(0.0, 0.15 * SLU - x) / (0.15 * SLU)
+            V.append([x, 12 * np.sin(a) * (1 + w), 12 * np.cos(a) * (1 + w)])
+    F = [[i * (NY + 1) + j, (i + 1) * (NY + 1) + j, (i + 1) * (NY + 1) + j + 1, i * (NY + 1) + j + 1] for i in range(NX) for j in range(NY)]
+    return np.round(np.array(V), 5), F
+
+
+def test_the_coat_draw_is_local_and_ct6_catches_the_global_draw(tmp_path):
+    """CT6 (5 Dec): the grown coat's point sample is drawn from each triangle's own place and the record's seed, so widening the head
+    leaves every point behind the moved skin where it was (same coordinates, same order: the solve sums in that order). The old draw ran
+    one RNG stream through the whole skin's area, so a head-only round re-rolled the trevally's flank (CT5 1.27 -> 1.305). Planted: the
+    old failure (every dart seeded by the whole skin's area) moves the flank points and fails CT6."""
+    import shutil, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from creature_maker.checks import coat_draw_check, planted_coat
+    V, F = _strip()
+    json.dump(dict(faces=F, ftag=['body'] * len(F), head_end=0.15), open(tmp_path / 'cage.json', 'w'))
+    np.savez(tmp_path / 'cage.npz', V=V / 100.0)
+    raw = dict(record=dict(paint=dict(marks=[dict(kind='grown', express='soft', seed=7, **{'class': 'spots'})])))
+    R = coat_draw_check(str(tmp_path), {}, raw)
+    assert R['CT6_pass'] and R['CT6_points_behind'] > 1000 and R['CT6_points_redrawn'] == 0, R
+    R = coat_draw_check(str(tmp_path), {}, raw, fault='global')
+    assert not R['CT6_pass'] and R['CT6_points_redrawn'] > 0.5 * R['CT6_points_behind'], R
+    json.dump(dict(layers=[]), open(tmp_path / 'coat_stats.json', 'w'))
+    PL = planted_coat(str(tmp_path), dict(fins=dict(median=[])), raw)
+    assert PL['CT6 planted baseline passes'] and [v for k, v in PL.items() if k.startswith('CT6 (')] == [True]
+
+
+def test_moving_head_vertices_leaves_the_flank_coat(tmp_path):
+    """a head round leaves the flank's grown coat: the same soft spots layer (zone from 0.25 SL, two growth epochs) grown on a skin strip
+    and on the same strip with the skin ahead of 0.15 SL widened 8 % gives the same marks behind 0.3 SL. Every random number of the solve
+    belongs to a place (grow_rd.js pointRand) and its sub-steps come from bounds, not the sample; seeds fall only on competent skin."""
+    import shutil, subprocess, pytest
+    if shutil.which('node') is None: pytest.skip('node not installed (grown coat solver)')
+    from creature_maker.coat import grown as GC
+    js = tmp_path / 'syn.js'
+    js.write_text('''const GR = require(process.argv[2]), J = JSON.parse(require("fs").readFileSync(process.argv[3], "utf8"));
+const L = { kind: "grown", express: "soft", class: "spots", spacing_SL: 0.05, size_SL: 0.012, cover: 0.12, soft: 0.1, seed: 7,
+  zone: [{ s: [0.25, 1.0], region: "whole" }], growth: { span: 2, persist: [1, 0.7] }, areas: false };
+const r = GR.layer(L, { m: { V: J.V, F: J.F }, faceLab: () => 1, solveLab: lb => lb, PV: J.PV, sampleLab: () => 1, extAt: () => ({ yc: 0, up: 12, lo: 12 }),
+  arcAt: null, SL: 100, llF: null, notes: [], lm: () => 0.2, eye: null, plan: null, planRegions: false });
+require("fs").writeFileSync(process.argv[4], JSON.stringify(Array.from(r.core)));''')
+    cores = []
+    for b in (0.0, 0.08):
+        V, F = _strip(b); Vf, _ = _strip(b, NX=360, NY=72)        # texel stand-ins: a finer grid on the same skin
+        jf, of = tmp_path / f'j{b}.json', tmp_path / f'o{b}.json'
+        json.dump(dict(V=V.tolist(), F=F, PV=Vf.tolist()), open(jf, 'w'))
+        subprocess.run(['node', str(js), os.path.join(os.path.dirname(GC.__file__), 'grow_rd.js'), str(jf), str(of)], check=True)
+        cores.append(np.array(json.load(open(of))))
+    x = Vf[:, 0] / 100.0; fl = x > 0.3; d = np.abs(cores[0] - cores[1])[fl]
+    assert (cores[0][fl] > 0.5).mean() > 0.03                       # marks grew on the flank
+    assert d.max() < 0.05 and (d > 0.01).mean() < 0.002, (d.max(), (d > 0.01).mean())
+
+
+def test_ct5_measures_each_mark_by_its_own_skin_area():
+    """CT5's built spot diameter takes each mark's area from its own texels' skin areas (maps.mark_diameter), so the same mark reads the
+    same size on the flank and on the face, which has twice the flank's texels per SL^2 (TX1). Planted: the old measure (texel count over
+    the flank's density) reads the face's marks 1.4x too big, and a head round that re-packed the face's texels moved CT5."""
+    from creature_maker.maps import mark_diameter
+    n = 400; yy, xx = np.mgrid[:n, :n]; a_fl = 1e-6                     # flank texel: 1e-6 SL^2 (1000 texels per SL)
+    AI = np.where(xx < n // 2, a_fl / 2, a_fl)                          # left half: face texels, half the skin each
+    d = 0.012; IMG = np.zeros((n, n), bool)
+    for cy in (60, 200, 340):
+        r_fl = d / 2 / np.sqrt(a_fl); r_fa = r_fl * np.sqrt(2)          # the same skin disc in texels: wider where texels are smaller
+        IMG |= (xx - 300) ** 2 + (yy - cy) ** 2 < r_fl ** 2; IMG |= (xx - 100) ** 2 + (yy - cy) ** 2 < r_fa ** 2
+    assert abs(mark_diameter(IMG, AI, 3 * a_fl) / d - 1) < 0.05
+    from scipy import ndimage as nd
+    lb, k = nd.label(IMG); cnt = nd.sum(IMG, lb, range(1, k + 1))
+    face = 2 * np.sqrt(np.sort(cnt)[-1] * a_fl / np.pi)
+    assert face / d > 1.3                                              # the old count measure on a face mark
+    assert mark_diameter(np.zeros((8, 8), bool), np.ones((8, 8)), 1.0) is None

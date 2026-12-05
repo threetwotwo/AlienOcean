@@ -9,7 +9,7 @@
 // faster along dir, so spots grow elongated ACROSS it by growth: measured mark aspect, e.g. trevally flecks long across the body = dir "around"), prepattern (bars: a weak seed only),
 // cells, ring_cells. The solver turns them into its own numbers (D from the spacing, F/k from the class, thresholds from the sizes);
 // density_SL2, sd_rel and the photo reads are PASS CHECKS (paint/proposals/grown_v1/gp2_measure.py), never inputs.
-// No species names in here (CF2). Deterministic: same record + mesh = same coat.
+// No species names in here (CF2). Deterministic: same record + mesh = same coat; and local (5 Dec, maker CT6): the same skin keeps its points and seeds.
 "use strict";
 
 const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x, sstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -32,35 +32,76 @@ const GROW0 = 1.3;         // juvenile wavelength / adult wavelength at the star
 const ITER = 6000;         // solver steps (each split into stability sub-steps)
 const RCK = +(typeof process !== "undefined" && process.env.GRD_RCK || 3);   // edge cut-off radius in point spacings (kernel weight exp(-9/4) = 0.11 there)
 
-function rng(seed) { let s = (12345 + 7919 * seed) >>> 0; return () => (s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296; }
+
+// stable sampling (CT5, 5 Dec): the coat's point sample and its random seeds are LOCAL to the skin they lie on, so a change to one part of the
+// body (a head round) leaves every other part's points, seeds and grown pattern bit for bit as they were. Before, the sample was one global
+// draw: a single RNG stream picked triangles through the whole skin's area CDF, so any area change anywhere shifted every later draw, the
+// Morton order hung on the snout's place, the solve's seeds and noise were one stream over the point order, and the Laplacian's area per
+// point and the sub-step count came from whole-skin statistics; a head-only edit re-rolled the trevally's flank pattern (CT5 1.27 -> 1.305).
+// Now: every random number is a hash of the record's seed and the place it belongs to (a triangle's own vertex coordinates; a point's own
+// coordinates), and every scale the solve needs is a constant of the sampling or a bound from the record, never a statistic of the sample.
+// The solver's maths (Gray-Scott, kernel, growth, maturation, expression) is unchanged; only the draw is new.
+const F64H = new Float64Array(1), U32H = new Uint32Array(F64H.buffer);
+const fmix = h => { h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return h >>> 0; };
+const hmix = (h, x) => { F64H[0] = x + 0; h = fmix(Math.imul(h ^ U32H[0], 0x01000193) + 0x9e3779b9); return fmix(Math.imul(h ^ U32H[1], 0x01000193) + 0x7f4a7c15); };   // x + 0: -0 hashes as 0
+const mulberry = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+// a point's own uniform number in [0, 1) for (seed, salt): a hash of its coordinates, so it does not depend on which other points exist
+const pointRand = (P, i, seed, salt) => { let h = fmix((seed * 0x27d4eb2d) ^ (salt * 0x165667b1) ^ 0x5bd1e995); h = hmix(h, P[3 * i]); h = hmix(h, P[3 * i + 1]); h = hmix(h, P[3 * i + 2]); return h / 4294967296; };
+// area per point of the dart throwing below (8 tries per h^2, min distance h), in h^2: measured 1.725-1.729 on the trevally skin at four
+// spacings (5 Dec); was At / n of each sample (a whole-skin statistic) in the Laplacian's kernel weight
+const AJ_H2 = 1.726;
 
 // even points on a triangle soup (V flat xyz, T flat ids), spacing h (dart throwing on a hash grid); returns {P: Float64Array, n, tri}
-function bluePoints(V, T, h, seed) {
-  const nT = T.length / 3, cdf = new Float64Array(nT); let At = 0; const rnd = rng(seed);
-  for (let t = 0; t < nT; t++) { const a = 3 * T[3 * t], b = 3 * T[3 * t + 1], c = 3 * T[3 * t + 2], ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2];
-    At += Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2; cdf[t] = At; }
-  const G = new Map(), key = (x, y, z) => (Math.floor(x / h) + 4096) * 67108864 + (Math.floor(y / h) + 4096) * 8192 + (Math.floor(z / h) + 4096), P = [], TR = [];
-  const nTry = Math.ceil(8 * At / (h * h)), h2 = h * h;
-  for (let n = 0; n < nTry; n++) { const r = rnd() * At; let lo = 0, hi = nT - 1; while (lo < hi) { const md = (lo + hi) >> 1; if (cdf[md] < r) lo = md + 1; else hi = md; }
-    let a1 = rnd(), a2 = rnd(); if (a1 + a2 > 1) { a1 = 1 - a1; a2 = 1 - a2; } const a = 3 * T[3 * lo], b = 3 * T[3 * lo + 1], c = 3 * T[3 * lo + 2];
-    const x = V[a] + a1 * (V[b] - V[a]) + a2 * (V[c] - V[a]), y = V[a + 1] + a1 * (V[b + 1] - V[a + 1]) + a2 * (V[c + 1] - V[a + 1]), z = V[a + 2] + a1 * (V[b + 2] - V[a + 2]) + a2 * (V[c + 2] - V[a + 2]);
+// Stable: each triangle throws its own darts (count ~ 8 area / h^2, places and priorities from a generator seeded by the record's seed and
+// the triangle's own vertex coordinates, in a canonical vertex order), and all darts are accepted in priority order (random sequential
+// adsorption, the same law as the old sequential throws). A triangle that has not moved keeps its darts; the accepted set can only change
+// within a few spacings of a triangle that did.
+// fault (planted only, checks.py CT6): "global" seeds every triangle's darts from the whole skin's area as well, the old draw's failure (any
+// area change anywhere re-rolls every point)
+function bluePoints(V, T, h, seed, fault) {
+  const nT = T.length / 3, h2 = h * h, NT = 8 / h2, TK = new Uint32Array(nT), TA = new Float64Array(nT), TO3 = new Int32Array(3 * nT), CN = new Int32Array(nT); let At = 0, N = 0;
+  let AG = 0; if (fault === "global") for (let t = 0; t < nT; t++) { const a = 3 * T[3 * t], b = 3 * T[3 * t + 1], c = 3 * T[3 * t + 2]; AG += Math.hypot((V[b + 1] - V[a + 1]) * (V[c + 2] - V[a + 2]) - (V[b + 2] - V[a + 2]) * (V[c + 1] - V[a + 1]), (V[b + 2] - V[a + 2]) * (V[c] - V[a]) - (V[b] - V[a]) * (V[c + 2] - V[a + 2]), (V[b] - V[a]) * (V[c + 1] - V[a + 1]) - (V[b + 1] - V[a + 1]) * (V[c] - V[a])); }
+  const lt = (a, b) => V[a] !== V[b] ? V[a] < V[b] : V[a + 1] !== V[b + 1] ? V[a + 1] < V[b + 1] : V[a + 2] < V[b + 2];
+  for (let t = 0; t < nT; t++) { let a = 3 * T[3 * t], b = 3 * T[3 * t + 1], c = 3 * T[3 * t + 2], q;
+    if (lt(b, a)) { q = a; a = b; b = q; } if (lt(c, b)) { q = b; b = c; c = q; } if (lt(b, a)) { q = a; a = b; b = q; }   // canonical order: the triangle's darts do not depend on how the mesh lists it
+    const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2], A = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+    At += A; TA[t] = A; TO3[3 * t] = a; TO3[3 * t + 1] = b; TO3[3 * t + 2] = c;
+    let k = fmix((seed * 0x9e3779b1) ^ 0x85ebca77); if (AG) k = hmix(k, AG); for (const o of [a, b, c]) { k = hmix(k, V[o]); k = hmix(k, V[o + 1]); k = hmix(k, V[o + 2]); } TK[t] = k;
+    const r = mulberry(k), e = A * NT, f = Math.floor(e); CN[t] = f + (r() < e - f ? 1 : 0); N += CN[t]; }
+  const CX = new Float64Array(3 * N), PR = new Float64Array(N), CT = new Int32Array(N); let m = 0;
+  for (let t = 0; t < nT; t++) { if (!CN[t]) continue; const r = mulberry(TK[t]); r(); const a = TO3[3 * t], b = TO3[3 * t + 1], c = TO3[3 * t + 2];
+    for (let q = 0; q < CN[t]; q++, m++) { let a1 = r(), a2 = r(); if (a1 + a2 > 1) { a1 = 1 - a1; a2 = 1 - a2; }
+      CX[3 * m] = V[a] + a1 * (V[b] - V[a]) + a2 * (V[c] - V[a]); CX[3 * m + 1] = V[a + 1] + a1 * (V[b + 1] - V[a + 1]) + a2 * (V[c + 1] - V[a + 1]); CX[3 * m + 2] = V[a + 2] + a1 * (V[b + 2] - V[a + 2]) + a2 * (V[c + 2] - V[a + 2]);
+      PR[m] = (Math.floor(r() * 2097152) * 4294967296 + Math.floor(r() * 4294967296)) / 9007199254740992; CT[m] = t; } }
+  const cord = new Int32Array(N); for (let i = 0; i < N; i++) cord[i] = i;
+  cord.sort((p, q) => PR[p] - PR[q] || CX[3 * p] - CX[3 * q] || CX[3 * p + 1] - CX[3 * q + 1] || CX[3 * p + 2] - CX[3 * q + 2]);
+  const G = new Map(), key = (x, y, z) => (Math.floor(x / h) + 4096) * 67108864 + (Math.floor(y / h) + 4096) * 8192 + (Math.floor(z / h) + 4096), P = [], TR = [], PP = [];
+  for (let o = 0; o < N; o++) { const ci = cord[o], x = CX[3 * ci], y = CX[3 * ci + 1], z = CX[3 * ci + 2];
     const cx = Math.floor(x / h), cy = Math.floor(y / h), cz = Math.floor(z / h); let ok = true;
     for (let dx = -1; dx <= 1 && ok; dx++) for (let dy = -1; dy <= 1 && ok; dy++) for (let dz = -1; dz <= 1 && ok; dz++) { const L = G.get((cx + dx + 4096) * 67108864 + (cy + dy + 4096) * 8192 + (cz + dz + 4096)); if (L) for (const q of L) { const qx = P[3 * q] - x, qy = P[3 * q + 1] - y, qz = P[3 * q + 2] - z; if (qx * qx + qy * qy + qz * qz < h2) { ok = false; break; } } }
-    if (!ok) continue; const k = key(x, y, z); if (!G.has(k)) G.set(k, []); G.get(k).push(P.length / 3); P.push(x, y, z); TR.push(lo); }
-  // Morton order (cells of 4h) so neighbours sit near each other in memory: the solve's edge loop is memory-bound on big skins
-  const n0 = P.length / 3; let mx = 1e30, my = 1e30, mz = 1e30; for (let i = 0; i < n0; i++) { mx = Math.min(mx, P[3 * i]); my = Math.min(my, P[3 * i + 1]); mz = Math.min(mz, P[3 * i + 2]); }
+    if (!ok) continue; const k = key(x, y, z); if (!G.has(k)) G.set(k, []); G.get(k).push(P.length / 3); P.push(x, y, z); TR.push(CT[ci]); PP.push(PR[ci]); }
+  // Morton order (cells of 4h) so neighbours sit near each other in memory: the solve's edge loop is memory-bound on big skins. Cells
+  // counted from a fixed origin (not the sample's minimum, which is the snout) and ties by the dart's priority, so the points of an unchanged
+  // part keep their relative order, hence each one's neighbour order and the solve's summation order
+  const n0 = P.length / 3;
   const spread = v => { v &= 1023; v = (v | (v << 16)) & 0x030000FF; v = (v | (v << 8)) & 0x0300F00F; v = (v | (v << 4)) & 0x030C30C3; v = (v | (v << 2)) & 0x09249249; return v; };
-  const mk = new Float64Array(n0), ord = new Int32Array(n0); for (let i = 0; i < n0; i++) { ord[i] = i; mk[i] = spread(Math.floor((P[3 * i] - mx) / (4 * h))) | (spread(Math.floor((P[3 * i + 1] - my) / (4 * h))) << 1) | (spread(Math.floor((P[3 * i + 2] - mz) / (4 * h))) << 2); }
-  ord.sort((a, b) => mk[a] - mk[b] || a - b);
+  const mk = new Float64Array(n0), ord = new Int32Array(n0); for (let i = 0; i < n0; i++) { ord[i] = i; mk[i] = spread(Math.floor(P[3 * i] / (4 * h)) + 512) | (spread(Math.floor(P[3 * i + 1] / (4 * h)) + 512) << 1) | (spread(Math.floor(P[3 * i + 2] / (4 * h)) + 512) << 2); }
+  ord.sort((a, b) => mk[a] - mk[b] || PP[a] - PP[b]);
   const PO = new Float64Array(3 * n0), TO = new Int32Array(n0), G2 = new Map(); for (let j = 0; j < n0; j++) { const i = ord[j]; PO[3 * j] = P[3 * i]; PO[3 * j + 1] = P[3 * i + 1]; PO[3 * j + 2] = P[3 * i + 2]; TO[j] = TR[i];
     const k = key(PO[3 * j], PO[3 * j + 1], PO[3 * j + 2]); if (!G2.has(k)) G2.set(k, []); G2.get(k).push(j); }
   return { P: PO, n: n0, tri: TO, At, grid: G2, h };
 }
 
+// mean row weight sum x h^2 of the kernel below at the sampling's density (1 / (AJ_H2 h^2)), for anisotropy a (metric squeezed along one
+// tangent direction) and cut-off radius R spacings: sqrt(1 + a) / (4 pi) x integral over the disc of exp(-(u^2 / (1 + a) + w^2) / 4)
+const WB_K = 1.4;
+function wsMean(a, R) { let I = 0; const NPH = 720; for (let q = 0; q < NPH; q++) { const ph = (q + 0.5) * 2 * Math.PI / NPH, be = (Math.cos(ph) ** 2 / (1 + a) + Math.sin(ph) ** 2) / 4; I += (1 - Math.exp(-be * R * R)) / (2 * be) * 2 * Math.PI / NPH; }
+  return Math.sqrt(1 + a) * I / (4 * Math.PI); }
+
 // heat-kernel Laplacian edges (Belkin-Niyogi, t = h^2); dirA (per point unit vector or null) + ani: the inhibitor u diffuses (1 + ani)x
 // faster along dirA (stripes form across the fast direction: "around" -> lines along the body, "along" -> bars across it)
 function edges(B, dirA, ani, rcK, dirW) {
-  const { P, n, h, At } = B, tk = h * h, rc = (rcK ?? RCK) * h, rc2 = rc * rc, aj = At / n, kn = aj / (4 * Math.PI * tk * tk), cg = rc, G = new Map();
+  const { P, n, h } = B, tk = h * h, rc = (rcK ?? RCK) * h, rc2 = rc * rc, aj = AJ_H2 * h * h, kn = aj / (4 * Math.PI * tk * tk), cg = rc, G = new Map();
   const kf = (x, y, z) => (Math.floor(x / cg) + 4096) * 67108864 + (Math.floor(y / cg) + 4096) * 8192 + (Math.floor(z / cg) + 4096);
   for (let i = 0; i < n; i++) { const k = kf(P[3 * i], P[3 * i + 1], P[3 * i + 2]); if (!G.has(k)) G.set(k, []); G.get(k).push(i); }
   const EA = [], EB = [], WI = [], WA = [], ws = new Float64Array(n);
@@ -72,7 +113,11 @@ function edges(B, dirA, ani, rcK, dirW) {
           // metric squeezed along the fast direction: d'^2 = c^2 / (1 + ani) + (d^2 - c^2); the weight keeps the kernel's mass (x sqrt(1 + ani))
           const aE = dirW ? ani * 0.5 * (dirW[i] + dirW[j]) : ani, dA = c * c / (1 + aE) + (d2 - c * c); wA = Math.sqrt(1 + aE) * kn * Math.exp(-dA / (4 * tk)); }
         EA.push(i); EB.push(j); WI.push(wI); WA.push(wA); ws[i] += Math.max(wI, wA); ws[j] += Math.max(wI, wA); } } }
-  return { ea: Int32Array.from(EA), eb: Int32Array.from(EB), wi: Float64Array.from(WI), wa: Float64Array.from(WA), ws };
+  // stable bound on a row's weight sum for the sub-step count (was the sample's own max ws, so a head point re-timed the whole solve): the
+  // kernel's mean row sum at the sampling's density (analytic, at the largest anisotropy any edge takes) x WB_K. Trevally skin, 5 Dec:
+  // isotropic row sums median 0.775, max 1.12 / h^2 against the mean 0.895 and the bound 1.25 / h^2
+  let aMax = dirA && ani ? ani : 0; if (dirA && ani && dirW) { let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, dirW[i]); aMax = ani * m; }
+  return { ea: Int32Array.from(EA), eb: Int32Array.from(EB), wi: Float64Array.from(WI), wa: Float64Array.from(WA), ws, wb: WB_K * wsMean(aMax, rcK ?? RCK) / tk };
 }
 
 // v31c: the grown spacing depends on how finely the skin is sampled. The heat-kernel Laplacian on blue-noise points (kernel width h, cut at
@@ -85,17 +130,25 @@ const lamPPW = p => (20.62 + 0.232 * Math.max(10, Math.min(28, p))) / (20.62 + 0
 // Gray-Scott with a per-point wavelength lam (record units) and per-point F/k; the wavelength eases from GROW0 x lam to lam over the first
 // 60 % of the solve (growth). seed0 (optional, 0-1 per point) = a weak prepattern the solve starts from. Returns v (0-1).
 function solve(B, Eg, lam, cls, opt) {
-  const n = B.n, F = cls.F, k = cls.k, LAM0 = cls.LAM0, iters = opt.iters || ITER, rnd = rng(opt.seed || 1), g0 = opt.grow0 ?? (+(typeof process !== "undefined" && process.env.GRD_GROW0) || GROW0), gE = opt.growEnd ?? (+(typeof process !== "undefined" && process.env.GRD_GROWEND) || 0.6);
+  const n = B.n, F = cls.F, k = cls.k, LAM0 = cls.LAM0, iters = opt.iters || ITER, sd = opt.seed || 1, rnd = (i, salt) => pointRand(B.P, i, sd, salt), g0 = opt.grow0 ?? (+(typeof process !== "undefined" && process.env.GRD_GROW0) || GROW0), gE = opt.growEnd ?? (+(typeof process !== "undefined" && process.env.GRD_GROWEND) || 0.6);
   const u = new Float32Array(n).fill(1), v = new Float32Array(n), Du0 = new Float64Array(n);   // float32 state: the edge loop is memory-bound
   for (let i = 0; i < n; i++) Du0[i] = (lam[i] / (LAM0 * lamPPW(lam[i] / B.h))) ** 2;
   // seeds: small patches (0.6 wavelength across, a nascent spot) at random places, about one per wavelength^2 (fills by splitting); or the prepattern
   const S0 = opt.seed0, P = B.P;
-  if (S0) { for (let i = 0; i < n; i++) if (S0[i] > 0 && rnd() < 0.5 * Math.min(1, S0[i])) { u[i] = 0.5; v[i] = 0.25; } }   // prepattern seeds: half the points of every measured bar (seed0 1), faint or strong alike
-  else { const h = B.h; for (let i = 0; i < n; i++) { const r = (opt.seedR ?? 0.3) * lam[i]; if (rnd() < (h * h) / ((opt.seedArea ?? 1) * lam[i] * lam[i])) { const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], R = Math.ceil(r / h) + 1, cx = Math.floor(x / h), cy = Math.floor(y / h), cz = Math.floor(z / h);
-      for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) for (let dz = -R; dz <= R; dz++) { const L = B.grid.get((cx + dx + 4096) * 67108864 + (cy + dy + 4096) * 8192 + (cz + dz + 4096)); if (L) for (const q of L) if ((P[3 * q] - x) ** 2 + (P[3 * q + 1] - y) ** 2 + (P[3 * q + 2] - z) ** 2 < r * r) { u[q] = 0.5; v[q] = 0.25; } } } } }
-  for (let i = 0; i < n; i++) { u[i] += 0.02 * (rnd() - 0.5); v[i] += 0.02 * (rnd() - 0.5); }
+  // seeds and noise only on skin that can grow the pattern (opt.live, 5 Dec): skin with no competence (k at KOFF) rests at (1, 0) from the
+  // start, as it ends anyway, so a change to skin where the layer cannot grow (a head round under a flank-only layer) seeds nothing there;
+  // before, a seed patch centred on that skin reached ~0.3 wavelength into the zone, and every head round re-seeded the zone's edge
+  const LV = opt.live || null;
+  if (S0) { for (let i = 0; i < n; i++) if (S0[i] > 0 && (!LV || LV[i]) && rnd(i, 1) < 0.5 * Math.min(1, S0[i])) { u[i] = 0.5; v[i] = 0.25; } }   // prepattern seeds: half the points of every measured bar (seed0 1), faint or strong alike
+  else { const h = B.h; for (let i = 0; i < n; i++) { const r = (opt.seedR ?? 0.3) * lam[i]; if ((!LV || LV[i]) && rnd(i, 2) < (h * h) / ((opt.seedArea ?? 1) * lam[i] * lam[i])) { const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2], R = Math.ceil(r / h) + 1, cx = Math.floor(x / h), cy = Math.floor(y / h), cz = Math.floor(z / h);
+      for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) for (let dz = -R; dz <= R; dz++) { const L = B.grid.get((cx + dx + 4096) * 67108864 + (cy + dy + 4096) * 8192 + (cz + dz + 4096)); if (L) for (const q of L) if ((!LV || LV[q]) && (P[3 * q] - x) ** 2 + (P[3 * q + 1] - y) ** 2 + (P[3 * q + 2] - z) ** 2 < r * r) { u[q] = 0.5; v[q] = 0.25; } } } } }
+  for (let i = 0; i < n; i++) if (!LV || LV[i]) { u[i] += 0.02 * (rnd(i, 3) - 0.5); v[i] += 0.02 * (rnd(i, 4) - 0.5); }
   const { ea, eb, wi, wa, ws } = Eg, nE = ea.length;
   let wmax = 0, dmax = 0; for (let i = 0; i < n; i++) { wmax = Math.max(wmax, ws[i]); dmax = Math.max(dmax, Du0[i]); }
+  // stable sub-steps (5 Dec): the bounds, not the sample's own maxima, so a change elsewhere on the skin does not re-time the solve. The
+  // sample's maxima take over only past a bound (a wrong dmax bound, or a fold where two skins meet: still stable to ~2.5x the row bound)
+  const wOver = Eg.wb ? wmax > 2.2 * Eg.wb : false, dOver = opt.dmax !== undefined && dmax > opt.dmax * (1 + 1e-9);
+  if (Eg.wb && !wOver) wmax = Eg.wb; if (opt.dmax !== undefined && !dOver) dmax = opt.dmax;
   const subOf = g2 => Math.max(1, Math.ceil(dmax * g2 * wmax * 2 / 0.8)), sub = subOf(Math.max(1, g0 * g0)), Fi = opt.Fi, Ki = opt.Ki;   // explicit diffusion stable while dt Du g^2 sum(w) <= 0.4
   // CSR rows (each point gathers from its neighbours; points are in Morton order, so a row reads nearby memory), edge weights x sqrt(Du_a Du_b)
   const rs = new Int32Array(n + 1); for (let e = 0; e < nE; e++) { rs[ea[e] + 1]++; rs[eb[e] + 1]++; } for (let i = 0; i < n; i++) rs[i + 1] += rs[i];
@@ -110,7 +163,7 @@ function solve(B, Eg, lam, cls, opt) {
       let t = U; U = U2; U2 = t; t = Vv; Vv = V2; V2 = t; } }
   if (U !== u) { u.set(U); v.set(Vv); }
   let mx = 0; for (let i = 0; i < n; i++) mx = Math.max(mx, v[i]); const out = new Float32Array(n); for (let i = 0; i < n; i++) out[i] = mx > 0 ? v[i] / mx : 0;
-  return { v: out, sub };
+  return { v: out, sub, wOver, dOver };
 }
 
 // each mark's own peak: v over the highest v reachable within rad_i (graph hops of the edge set, each up to RCK point spacings), so every
@@ -186,6 +239,13 @@ const CMAP = { mel: "M", xan: "X", ery: "E", irid: "I", leu: "Lc", M: "M", X: "X
 function cellsOf(c) { if (!c) return null; const o = { M: 0, X: 0, E: 0, I: 0, Lc: 0 }; for (const k in c) if (CMAP[k]) o[CMAP[k]] = c[k]; if (c.irid_hue || c.ic) o.ic = c.irid_hue || c.ic; return o; }
 const num = v => (v && typeof v === "object" && "value" in v) ? v.value : v;
 const lerpAt = (g, key, s) => { if (!g || !g.s || !g[key]) return 1; const s0 = g.s[0], s1 = g.s[1], a = g[key][0], b = g[key][1]; return s <= s0 ? a : s >= s1 ? b : a + (b - a) * (s - s0) / (s1 - s0); };
+// stable sub-step bound (5 Dec): the longest wavelength the record allows anywhere on the skin, per unit of the layer's spacing (grade x
+// zone density_rel x fin grade_out; the girth cap and the region scales are applied by the caller), so the solve's sub-steps never hang on
+// where the sample's longest-wavelength point happens to lie
+function lamBound(G, Z) { const gM = G && G.s && G.spacing ? Math.max(G.spacing[0], G.spacing[1]) : 1; let dm = 1;
+  for (const z of Z) { const d0 = num(z.density_rel) ?? 1, go = z.grade_out ? Math.min(...(z.grade_out.density || [1, 1])) : 1; dm = Math.min(dm, (d0 > 0 ? d0 : 1) * go, d0 > 0 ? d0 : 1); }
+  return gM / Math.sqrt(Math.max(0.05, dm)); }
+const duOf = (lam, h, LAM0) => (lam / (LAM0 * lamPPW(lam / h))) ** 2;
 
 // zone weight at a body point (s = fraction of SL, h = -1 belly .. 1 back, hLL = the lateral line's h there or null); soft = edge width in s
 // v31 default zone of prepattern bars (no zone in the record): the skin turns competent within the quarter interbar gap just ahead of the
@@ -312,7 +372,7 @@ function layer(L, X) {
       let hLL = null; const f = X.llF ? X.llF(x) : null; if (f !== null && f !== undefined) { const yL = e.yc + e.up - f * (e.up + e.lo); hLL = (yL - e.yc) / Math.max(1e-6, yL >= e.yc ? e.up : e.lo); }
       let a = 1; for (const z0 of XO) { const wz = zoneW(z0, s, hh, hLL, num(z0.soft) ?? Math.max(0.01, 0.6 * spSL), part, HU(x, dy, e)), on = (num(z0.density_rel) ?? 0) > 0 ? 1 : 0; a = a * (1 - wz) + wz * on; } return a; };
   if (L.express === "soft") return softGrown(L, X, { SL, C, cname, Z, zoneOf, HU, sp0, spSL, G, onFin, FINZ, Vf, T, TP, TLB, gmin, PB, gradeOut, xoF });
-  const key = hashStr(JSON.stringify([C, cname === "bars" ? "v5" + KBAR : "v2", "c2p2k4", onFin ? "zf2" : "", Z.some(z => Array.isArray(z.outline) && !z.express_only) ? "girth34" : "", onFin && X.rayKey ? "ray34" + X.rayKey : "", cname, spSL, L.size_SL === undefined, L.grade, Z.map(z0 => [z0.s, z0.region, z0.density_rel, z0.size_rel, z0.h_top, z0.h_bottom, z0.ring === false, z0.soft].concat(z0.express_only ? [["xo"]] : [], z0.round ? [z0.round] : [], z0.soft_h !== undefined ? [["sh", z0.soft_h]] : [], z0.outline ? [["ol", z0.outline, z0.edge_SL, z0.inset_SL]] : [], z0.grade_out ? [["go", z0.grade_out.o, z0.grade_out.density, z0.grade_out.size]] : [])), FINZ ? (X.finKey || "") : "", L.dir, PB, onFin, L.seed, SL, m.V.length, T.length, Vf[0], Vf[Vf.length - 1], DENS, ITER, GROW0].concat(LLZ ? [["ll", llSig]] : [], L.mature !== undefined ? [["mat", L.mature]] : [], L.ani !== undefined ? [["ani", L.ani]] : [], L.cluster ? [["cl", L.cluster.amp, L.cluster.scale_SL]] : [])));
+  const key = hashStr(JSON.stringify([C, cname === "bars" ? "v5" + KBAR : "v2", "c2p2k4", "local5", onFin ? "zf2" : "", Z.some(z => Array.isArray(z.outline) && !z.express_only) ? "girth34" : "", onFin && X.rayKey ? "ray34" + X.rayKey : "", cname, spSL, L.size_SL === undefined, L.grade, Z.map(z0 => [z0.s, z0.region, z0.density_rel, z0.size_rel, z0.h_top, z0.h_bottom, z0.ring === false, z0.soft].concat(z0.express_only ? [["xo"]] : [], z0.round ? [z0.round] : [], z0.soft_h !== undefined ? [["sh", z0.soft_h]] : [], z0.outline ? [["ol", z0.outline, z0.edge_SL, z0.inset_SL]] : [], z0.grade_out ? [["go", z0.grade_out.o, z0.grade_out.density, z0.grade_out.size]] : [])), FINZ ? (X.finKey || "") : "", L.dir, PB, onFin, L.seed, SL, m.V.length, T.length, Vf[0], Vf[Vf.length - 1], DENS, ITER, GROW0].concat(LLZ ? [["ll", llSig]] : [], L.mature !== undefined ? [["mat", L.mature]] : [], L.ani !== undefined ? [["ani", L.ani]] : [], L.cluster ? [["cl", L.cluster.amp, L.cluster.scale_SL]] : [])));
   let R = CACHE.get(key);
   const CDIR = typeof process !== "undefined" && process.env.GRD_CACHE, fsM = CDIR ? require("fs") : null, cfile = CDIR ? CDIR + "/grown_" + key + ".bin" : null;
   if (!R && cfile && fsM.existsSync(cfile)) { try { const buf = fsM.readFileSync(cfile), hd = JSON.parse(buf.slice(4, buf.readUInt32LE(0) + 4).toString().replace(/\0+$/, "")), f32 = (o, len) => new Float32Array(buf.buffer.slice(buf.byteOffset + o, buf.byteOffset + o + 4 * len));
@@ -346,7 +406,7 @@ function layer(L, X) {
       for (let i = 0; i < n; i++) { const x = B.P[3 * i] / sc, y = B.P[3 * i + 1] / sc, z = B.P[3 * i + 2] / sc; zf[i] = vnoise3(x, y, z, sd) + 0.5 * vnoise3(2.03 * x, 2.03 * y, 2.03 * z, sd + 1); m += zf[i]; m2 += zf[i] * zf[i]; }
       m /= n; const zs = Math.sqrt(Math.max(1e-12, m2 / n - m * m)); for (let i = 0; i < n; i++) { const e = Math.exp(num(CL.amp) * (zf[i] - m) / zs); lam[i] *= e; fC[i] /= e; fR[i] /= e; } }   // the mark keeps its own size; only the spacing varies
     const MAT = L.mature !== undefined ? Math.max(0, num(L.mature)) * (C.mature || 0) : undefined;
-    const Eg = edges(B, dir, dir ? (num(L.ani) ?? C.ani ?? 0) : 0), r = solve(B, Eg, lam, C, { seed: (L.seed ?? 7) + 2, Ki, seed0, mature: MAT }), rad = Float64Array.from(lam, x => 0.6 * x), vn = localNorm(B, Eg, r.v, rad);
+    const Eg = edges(B, dir, dir ? (num(L.ani) ?? C.ani ?? 0) : 0), r = solve(B, Eg, lam, C, { seed: (L.seed ?? 7) + 2, Ki, seed0, mature: MAT, live: Uint8Array.from(Ki, q => q < KOFF ? 1 : 0), dmax: CL ? undefined : duOf(sp0 * lamBound(G, Z), B.h, C.LAM0) }), rad = Float64Array.from(lam, x => 0.6 * x), vn = localNorm(B, Eg, r.v, rad);
     // grown centres (for marks much smaller than their spacing, where the field's peak is too narrow to sample): the top of every grown mark
     // (blobs of vn > 0.8, so a spot caught splitting gives two), its zone weight, and its own grown size against the layer's median
     const par = new Int32Array(n); for (let i = 0; i < n; i++) par[i] = i; const fnd = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
@@ -596,7 +656,7 @@ function softGrown(L, X, c) {
   let vsum = 0; for (let i = 0; i < Vf.length; i += 97) vsum += Vf[i];
   // only the face fields that change the solve enter the key (accent, spread and reach on an unoriented layer act after it)
   const faceK = (() => { if (!dirOn || !L.face || typeof L.face !== "object") return dirOn ? L.face : undefined; const o = Object.assign({}, L.face); delete o.accent; delete o.spread; return Object.keys(o).length ? o : undefined; })();
-  const key = "soft10b_" + hashStr(JSON.stringify([RG, gillS, PLN ? [PLN.key, PMK] : 0, SGIRTH, X.arcAt ? 1 : 0, C, cname, spSL, G, Z, K, cpl, L.dir, L.ani, seed, PB, onFin, faceK, dirOn && X.eye ? [Math.round(X.eye.u), Math.round(X.eye.y)] : 0, X.finKey || "", X.rayKey || "", Vf.length, T.length, Math.round(vsum * 1e4), L.mature]));
+  const key = "soft11_" + hashStr(JSON.stringify([RG, gillS, PLN ? [PLN.key, PMK] : 0, SGIRTH, X.arcAt ? 1 : 0, C, cname, spSL, G, Z, K, cpl, L.dir, L.ani, seed, PB, onFin, faceK, dirOn && X.eye ? [Math.round(X.eye.u), Math.round(X.eye.y)] : 0, X.finKey || "", X.rayKey || "", Vf.length, T.length, Math.round(vsum * 1e4), L.mature]));   // soft11 (5 Dec): the local draw; a cache grown by the old global draw is never reused
   const CDIR = typeof process !== "undefined" && process.env.GRD_CACHE, fsM = CDIR ? require("fs") : null;
   const ext = (x, y) => { const e = X.extAt(x), dy = y - e.yc; return { e, dy, hh: dy / Math.max(1e-6, dy >= 0 ? e.up : e.lo) }; };
   const hLLof = (x, e) => { const f = X.llF ? X.llF(x) : null; if (f === null || f === undefined) return null; const yL = e.yc + e.up - f * (e.up + e.lo); return (yL - e.yc) / Math.max(1e-6, yL >= e.yc ? e.up : e.lo); };
@@ -613,6 +673,12 @@ function softGrown(L, X, c) {
             if (hh < 0) { const bh = RG.belly.h || [-0.05, -0.55]; rb = 1 - (1 - (num(RG.belly.cover) ?? 1)) * (1 - sstep(bh[1], bh[0], hh)); } } }
         if (PLN) { const wm = PLN.at(x, y, z); for (let j = 0; j < wm.length; j++) if (wm[j] > 0) { const mk = PMK[j]; if (mk.cover !== undefined) { rc = rc * (1 - wm[j]) + (num(mk.cover)) * wm[j]; pc = pc * (1 - wm[j]) + num(mk.cover) * wm[j]; } if (mk.scale !== undefined) sc2 *= 1 + (num(mk.scale) - 1) * wm[j]; } }
     return [rc, sc2, rb * pc, rb]; };
+  // the longest wavelength per unit of sp0 x sc anywhere (sub-step bound): grade, zones, and the region and plan-mass scales at their largest
+  // on the body the girth cap (below) holds it under the largest half girth / SGIRTH, on the record's own sections (the arc table)
+  const PMX = PMK ? PMK.reduce((a, mk) => a * Math.max(1, mk.scale !== undefined ? num(mk.scale) : 1), 1) : 1, LB0 = lamBound(G, Z);
+  const LBb = LB0 * (RG ? Math.max(1, num(RG.head.scale) ?? 1) : 1) * PMX, LBf = onFin ? LB0 * (RG ? Math.max(num(RG.fin.scale) ?? 1, 0) : 1) * PMX : 0;
+  let GMX = Infinity; if (SGIRTH > 0 && !ORI && X.arcAt) { GMX = 0; for (let q = 0; q <= 512; q++) { const af = X.arcAt(q / 512 * 1.2 * SL); GMX = Math.max(GMX, (af(1) - af(-1)) / SGIRTH); } }
+  const lamB = sc => Math.max(Math.min(sp0 * sc * LBb, GMX), sp0 * sc * LBf);
   const EP = []; const t0 = Date.now();
   for (let e = 0; e < KT; e++) {
     const ri = e - NB, sc = ri < 0 ? num(BIG.SL) / spSL : Math.pow(2, K - 1 - ri), h = Math.min(sp0 * sc * gmin / DENS, HMAX_SL * SL), cf = CDIR ? `${CDIR}/grown_${key}_e${ri < 0 ? "B" + Math.round(1000 * num(BIG.SL)) : ri}.bin` : null;
@@ -622,7 +688,7 @@ function softGrown(L, X, c) {
         const grid = new Map(); for (let i = 0; i < n; i++) { const k2 = (Math.floor(P[3 * i] / hh) + 4096) * 67108864 + (Math.floor(P[3 * i + 1] / hh) + 4096) * 8192 + (Math.floor(P[3 * i + 2] / hh) + 4096); if (!grid.has(k2)) grid.set(k2, []); grid.get(k2).push(i); }
         B = { P, n, grid, h: hh }; } catch (err) { B = null; } }
     if (!B) {
-      B = bluePoints(Vf, Int32Array.from(T), h, seed + 1 + 13 * (ri < 0 ? 97 : ri)); const n = B.n, lam = new Float64Array(n), Ki = new Float64Array(n); W = new Float32Array(n);
+      B = bluePoints(Vf, Int32Array.from(T), h, seed + 1 + 13 * (ri < 0 ? 97 : ri)); const n = B.n, lam = new Float64Array(n), Ki = new Float64Array(n), live = new Uint8Array(n); W = new Float32Array(n);
       const dir = dirOn ? new Float64Array(3 * n) : null, dirW = dirOn && !baseDir ? new Float64Array(n) : null, prev = EP.filter(q => !q.big || (num(BIG.couple) ?? 0) > 0).map(q => ({ s: sampler(q.B, q.v), t: q.t, sw: q.sw }));
       for (let i = 0; i < n; i++) { const x = B.P[3 * i], y = B.P[3 * i + 1], z = B.P[3 * i + 2], s = x / SL, { e: ex, dy, hh } = ext(x, y), part = TP[B.tri[i]] === 2 ? "fin" : "body", lb = TLB[B.tri[i]];
         const bw = part === "fin" && FINZ && X.finBand ? X.finBand(lb, x, y, z) : 0, [w0, jz] = zoneOf(s, hh, hLLof(x, ex), part, bw, HU(x, dy, ex)), w = part === "fin" && X.finRay ? w0 * X.finRay(lb, x, y, z) : w0;
@@ -636,7 +702,7 @@ function softGrown(L, X, c) {
         // r11b: not for oriented classes (critique 8 trevally: bars broke into blobs at the eye and the peduncle where the girth cap shrank the
         // wavelength; a bar runs round the girth, so the slender-body rule has nothing to fix)
         if (SGIRTH > 0 && !ORI && part === "body" && X.arcAt) { const af = X.arcAt(x), hg = (af(1) - af(-1)); if (hg > 0) lam[i] = Math.min(lam[i], hg / SGIRTH); }
-        W[i] = w; Ki[i] = C.k + (KOFF - C.k) * (1 - sstep(0.15, 0.6, w) * (ORI ? 1 : clamp01(rc)));
+        W[i] = w; Ki[i] = C.k + (KOFF - C.k) * (1 - sstep(0.15, 0.6, w) * (ORI ? 1 : clamp01(rc))); live[i] = Ki[i] < KOFF ? 1 : 0;
         // coupling: inside an earlier generation's marks the skin is already pigmented, so the reaction's competence there is lower
         if (cpl && prev.length) { let m = 0; for (const p of prev) m = Math.max(m, sstep(p.t - p.sw / 2, p.t + p.sw / 2, p.s(x, y, z))); Ki[i] += cpl * (KOFF - C.k) * 0.5 * m; }
         if (dir) { if (!baseDir) { dir[3 * i] = 1; } else if (runAround) dir[3 * i] = 1; else { const ry = y - ex.yc, rl = Math.hypot(ry, z) || 1; dir[3 * i + 1] = -z / rl; dir[3 * i + 2] = ry / rl; }
@@ -660,7 +726,8 @@ function softGrown(L, X, c) {
           if (PB.lines_only) Ki[i] = KOFF + (Ki[i] - KOFF) * bo; Ki[i] -= KBAR * Math.min(1, b); } }
       if (PB && PB.bars_s && ri === K - 1) { seed0 = new Float32Array(n); for (let i = 0; i < n; i++) { const s = B.P[3 * i] / SL; let b = 0; for (let j = 0; j < PB.bars_s.length; j++) { const w2 = (PB.bars_w ? PB.bars_w[j] : 0.03) / 2; b += Math.exp(-(((s - PB.bars_s[j]) / w2) ** 2)); if (Math.abs(s - PB.bars_s[j]) < w2) seed0[i] = 1; } Ki[i] -= KBAR * Math.min(1, b); } }
       const MAT = L.mature !== undefined ? Math.max(0, num(L.mature)) * (C.mature || 0) : undefined;
-      const Eg = edges(B, dir, dir ? (baseDir ? (num(L.ani) ?? C.ani ?? 0) : faceAni) : 0, undefined, dirW), r = solve(B, Eg, lam, C, { seed: seed + 2 + 13 * (ri < 0 ? 97 : ri), Ki, seed0, mature: MAT }); v = r.v;
+      const Eg = edges(B, dir, dir ? (baseDir ? (num(L.ani) ?? C.ani ?? 0) : faceAni) : 0, undefined, dirW), r = solve(B, Eg, lam, C, { seed: seed + 2 + 13 * (ri < 0 ? 97 : ri), Ki, seed0, mature: MAT, dmax: duOf(lamB(sc), B.h, C.LAM0), live: (() => { for (let i = 0; i < n; i++) if (Ki[i] < KOFF) live[i] = 1; return live; })() }); v = r.v;
+      if ((r.wOver || r.dOver) && X.notes) X.notes.push(`paint: grown ${cname} epoch ${ri}: sub-steps from the sample's own maxima (${r.wOver ? 'row weight past 2.2x its bound' : ''}${r.dOver ? ' wavelength past its bound' : ''}), not stable under edits elsewhere`);
       if (cf) { try { const hd = Buffer.alloc(8); hd.writeUInt32LE(n, 0); hd.writeFloatLE(B.h, 4); fsM.writeFileSync(cf, Buffer.concat([hd, Buffer.from(Float32Array.from(B.P).buffer), Buffer.from(Float32Array.from(v).buffer), Buffer.from(Float32Array.from(W).buffer)])); } catch (err) { if (X.notes) X.notes.push("paint: soft cache not written: " + err.message); } }
     }
     // the 16 Nov bake smoothed the point field over ~2 texels before the threshold (the point set's irregular spacing otherwise shows as a
@@ -769,4 +836,4 @@ function planField(PL, X) {
   return { R: RS, at: (x, y, z) => S.map(f => clamp01(f(x, y, z))), masses: MS, info: { n, seeds: MS.length }, key: hashStr(JSON.stringify([MS.map(M => [M.at, M.course, M.size_SL, M.span_h, M.edge_SL, M.s, M.seed]), seed, n])) };   // tone (dL, cells) is not in the solve key
 }
 
-module.exports = { planField, CLASS, KOFF, DENS, GROW0, ITER, RCK, bluePoints, edges, solve, localNorm, blobs, thrFor, sampler, calibrate, sstep, tOf, tOfStripe, cellsOf, zoneW, layer, softGrown };
+module.exports = { planField, CLASS, KOFF, DENS, GROW0, ITER, RCK, bluePoints, pointRand, AJ_H2, wsMean, edges, solve, localNorm, blobs, thrFor, sampler, calibrate, sstep, tOf, tOfStripe, cellsOf, zoneW, layer, softGrown };
