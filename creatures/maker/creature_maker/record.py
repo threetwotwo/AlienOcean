@@ -32,6 +32,12 @@ def eye_iris(R, E):
     if isinstance(h, str) and h.startswith('#'): return hex_rgb(h)
     return get(E, 'iris', [0.92, 0.62, 0.18], need=False, where='skeleton.eye')
 
+def eye_pupil(E):
+    """the pupil's radius as a share of the visible eye's: record skeleton.eye.pupil, a number or a block {value: ...} (as the
+    photo reads write it, with range, n and _origin beside it); None where the record states none (the globe's pupil_ED is used)."""
+    v = get(E, 'pupil', None, need=False); v = v.get('value') if isinstance(v, dict) else v
+    return None if v is None else float(v)
+
 def eye_look(R, iris):
     """the iris designer's look (eye_look/iris_designer.js: pat, fib, gran, fleck, rim, ruff, inner, cap, silver, silverC, iris2, ...):
     record paint.eye.look over the record's measured colours (paint.eye.iris, paint.eye.iris_ring), as the old eye builder read it."""
@@ -142,8 +148,9 @@ def adapt(path, style=None):
     P('body loft', 'record.outline top/bot/hw/nUp/nLo (/ outline.end)')
     E = R['skeleton']['eye']
     out['eye'] = dict(x=E['u'] * f, y=E['y'] * f, d=2 * E['R'] * f, orbit=dget(E, 'orbitR', E['R'] / 0.8, 'skeleton.eye') * f,
-                      iris=eye_iris(R, E), pupil=get(E, 'pupil', None, need=False))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
-    P('eye opening', 'record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); orbit ring from orbitR')
+                      iris=eye_iris(R, E), pupil=eye_pupil(E))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
+    P('eye opening', "record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); the soft tissue roll on the orbit's margin from orbitR")
+    if out['eye']['pupil'] is not None: P('pupil size', 'record.skeleton.eye.pupil (pupil radius / visible eye radius, read on photos)')
     # the swelling round the eye (form.Form._orbit): record.eye.bulge = how far it stands the eye's edge proud of the skin,
     # record.eye.groove = how far the eye's edge may lie under the skin (the furrow between swelling and globe); both read as
     # shares of the eye radius. (record.eye.over, the brow's height, belonged to PR #109's skull roof and is not read.)
@@ -195,6 +202,10 @@ def adapt(path, style=None):
         DEFAULTS.append(dict(input=f'lips.{k}.out', source='DEFAULT', value=f'{LIP_OUT} x lip height')); return LIP_OUT * h[0]
     up, lo = lip_h('up'), lip_h('lo')
     out['lips'] = dict(up=up, lo=lo, out_up=lip_out('upRoll', up), out_lo=lip_out('lowRoll', lo))
+    # the rictal fold behind the mouth corner: its radius (record mouth.rictalFold.r), where the two lips' ends run together
+    rf = (get(R, 'mouth.rictalFold', None, need=False) or {}).get('r')
+    if rf: out['lips']['rictal_r'] = float(rf) * f; P('rictal fold', 'record.mouth.rictalFold.r')
+    else: DEFAULTS.append(dict(input='mouth.rictalFold.r', source='DEFAULT', value='0.35 x the lower lip height at the corner (form.RICTAL_R)'))
     P('lips', 'record.lips.thick up/lo (height off the mouth line, tip and corner), lips.upRoll.out / lowRoll.out (crest)')
     # nostrils: record nostrilA / nostrilP {u, y, r, depth, rim} in the side view (the anterior and posterior opening of each side)
     out['nostrils'] = [dict(x=float(n_['u']) * f, y=float(n_['y']) * f, r=float(n_['r']) * f, depth=float(n_.get('depth', n_['r'])) * f, rim=float(n_.get('rim', 0.0)) * f)
@@ -271,6 +282,11 @@ def adapt(path, style=None):
     else:
         top_ = max(preop, key=lambda p: p[1]); out['opercle_hinge'] = [float(top_[0]), float(top_[1])]
         DEFAULTS.append(dict(input='skeleton.gills.opercle.hinge', source='DEFAULT', value='top of the preopercle margin'))
+    # the maxilla: the knob its head turns about and its line (side view), for the corner's swing test (pose.maxilla_swing)
+    mk, mx = J.get('maxKnob'), J.get('maxilla')
+    if mk and mx:
+        out['maxilla'] = dict(knob=[mk[0] * f, mk[1] * f], line=sorted([p[0] * f, p[1] * f] for p in mx))
+        P('maxilla knob and line (swing over the mouth corner)', 'record.jaw.maxKnob + jaw.maxilla')
     gp = get(R, 'jaw.linkage.gape', None, need=False)
     if gp is not None: out['gape_deg'] = float(gp); P('real gape (deg)', 'record.jaw.linkage.gape')
     else:
@@ -428,8 +444,9 @@ def stylize(out, style, P):
     ml = np.array(out['mouth']['line']); tip = ml[np.argmin(ml[:, 0])]
     out['mouth']['line'] = (tip + k * (ml - tip)).tolist(); out['mouth']['maxilla_h'] *= k
     for key in ('up', 'lo'): out['lips'][key] = [v * k for v in out['lips'][key]]
-    for key in ('out_up', 'out_lo'): out['lips'][key] *= k
+    for key in ('out_up', 'out_lo') + (('rictal_r',) if 'rictal_r' in out['lips'] else ()): out['lips'][key] *= k
     out['jaw_joint'] = (tip + k * (np.array(out['jaw_joint']) - tip)).tolist()
+    if out.get('maxilla'): out['maxilla'] = dict(knob=(tip + k * (np.array(out['maxilla']['knob']) - tip)).tolist(), line=(tip + k * (np.array(out['maxilla']['line']) - tip)).tolist())
     for key in ('dentary', 'low'):                        # the rami follow the mouth
         if out['jaw'][key]: out['jaw'][key] = [list(tip + k * (np.array(p[:2]) - tip)) + [p[2]] for p in out['jaw'][key]]
     if out['cover']['apex_x'] is not None: out['cover']['apex_x'] = max(out['cover']['apex_x'], out['jaw_joint'][0])

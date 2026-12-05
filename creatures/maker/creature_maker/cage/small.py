@@ -40,14 +40,32 @@ def _seg_dist(p, a, b):
     d = b - a; u = float(np.clip((p - a) @ d / max(d @ d, 1e-18), 0, 1)); return float(np.linalg.norm(p - a - u * d))
 
 
+def seat(B, V):
+    """after the snap: a pit is a hole in the cage's own cell. Its rim and floor rings lie on the cell's surface (the bilinear
+    patch of its four snapped corners) where they were laid, not each on the form: a cell that the snap bends over a plate's
+    edge or a swelling had rim vertices on both sides of the bend, and a crease ran from the rim to the cell's corner (snapper's
+    front nostril: spokes turned 48 and 40 deg, "a torn slit tail", ceiling rubric grey read of round 1). Returns V."""
+    for n in getattr(B, 'nostrils', []):
+        if not n['laid']: continue
+        Q = V[n['cell']]
+        for v, (ss, tt) in zip(n['rim'] + n['floor'], n['st']): V[v] = _bil(Q, ss, tt)
+    return V
+
+
 def build_nostrils(B):
     """cut a pit into the skin cell under each record nostril, both sides. Writes B.nostrils = [dict(side, x, y, r, depth, laid,
-    rim, floor)], B.sharp, B.sink. Reads B.rec['nostrils'], the registers of the features built before it."""
+    rim, floor, cell: the four corners of the skin cell it is cut into)], B.sharp, B.sink. Reads B.rec['nostrils'], the registers of
+    the features built before it."""
     form, mesh = B.form, B.mesh; B.nostrils = []
     NS = B.rec.get('nostrils') or []
     if not NS: return
     busy = set(v for e in B.sharp for v in e) | set(B.sink) | set(v for r in B.rolls() + B.junctions() + list(B.commissures) for v in r)
     busy |= set(v for _, r in B.eye['rims'] for v in r) | set(v for _, r in B.eye['tucks'] for v in r) | set(int(v) for r in B.mouth.MROWS[:2] for v in r)
+    # the loops on the soft tissue round the eye (its crest and its outer foot) carry no pit: the cells between them are a part of
+    # the roll and as narrow as it is. A nostril whose point falls there is laid in the cell outside it, within NOSTRIL_MOVE, or
+    # left out. (While those loops were a plate's sharp rows they were busy as such; smooth and free, the narrow cell on the roll
+    # was the one found under a nostril close to a large eye and was too small for it: flashlightfish, both nostrils left out)
+    busy |= set(B.eye.get('tissue', ()))
     N = NOSTRIL_N; ang = (np.arange(N) + 0.5) * 2 * np.pi / N
     for n in NS:
         for sg in (1, -1):
@@ -80,11 +98,13 @@ def build_nostrils(B):
             c0 = _bil(Q, s, t); e1 = (1 - t) * (Q[1] - Q[0]) + t * (Q[2] - Q[3]); e1 /= np.linalg.norm(e1)
             e2 = (1 - s) * (Q[3] - Q[0]) + s * (Q[2] - Q[1]); e2 -= (e2 @ e1) * e1; e2 /= np.linalg.norm(e2)
 
+            st = {}
+
             def ring(share):
                 out = []
                 for a in ang:
                     ss, tt, _ = _locate(Q, c0 + share * r * (np.cos(a) * e1 + np.sin(a) * e2)); u = _bil(U, ss, tt)
-                    out.append(mesh.add_v(_bil(Q, ss, tt), u[0], u[1] % (2 * np.pi)))
+                    out.append(mesh.add_v(_bil(Q, ss, tt), u[0], u[1] % (2 * np.pi))); st[int(out[-1])] = (float(ss), float(tt))
                 return out
             # the cell's own four edges stay. Each edge takes a triangle to the rim vertex that faces it (the one nearest the
             # foot of the centre on that edge), each corner a fan over the rim vertices between its two edges' own: every
@@ -106,4 +126,4 @@ def build_nostrils(B):
             for ring_ in (R, F): B.sharp += [(int(ring_[i]), int(ring_[(i + 1) % N])) for i in range(N)]
             for v in F: B.sink[int(v)] = float(n['depth'] * r / n['r'])
             busy |= set(R) | set(F)      # the cell's own corners stay free: the next cell can take the other nostril
-            ent.update(laid=True, rim=[int(v) for v in R], floor=[int(v) for v in F], r_laid=float(r))
+            ent.update(laid=True, rim=[int(v) for v in R], floor=[int(v) for v in F], r_laid=float(r), cell=[int(v) for v in f], st=[list(st[int(v)]) for v in R + F])
