@@ -55,9 +55,9 @@ const t0 = Date.now(), G = SG.run(pts, o);
 let cols = G.cols;
 // seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
 const S = SG.seat(cols, { pos, idx }, { ds: P.draw_scale });
-cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols, P.run.standoff || 1, [], 0.02);
+cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);     // same-kind fuse holds after seating too (SurfGrow v fuse-under-standoff)
 const out = { format: 'reef-cells/1', preset: presetName, frame: skin.frame, surface_y: SY, cell, swell_from_deg: swell,
-  grower: 'world/reefcomp/surfgrow.js run + seat + standoff', samples: pts.length, grow_ms: Date.now() - t0, cover: G.cover, seat: S.report,
+  grower: 'world/reefcomp/surfgrow.js run + seat + standoff', samples: pts.length, grow_ms: Date.now() - t0, cover: G.cover, seat: S.report, run: P.run, cover_cap: P.cover_cap,     // the run's own options (round 2's preset J was only in a shell line)
   fields: ['k', 'x', 'y', 'z', 'nx', 'ny', 'nz', 'r'], cells: {} };
 for (const c of cores) out.cells[c.key] = [];
 for (const c of cols) { const k = cores.find(q => c.x >= q.x0 && c.x < q.x1 && c.y >= q.y0 && c.y < q.y1); if (k) out.cells[k.key].push([c.k, c.x, c.y, c.z, c.nx, c.ny, c.nz, c.r]); }

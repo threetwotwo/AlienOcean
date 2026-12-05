@@ -45,7 +45,12 @@ for (const name of Object.keys(lib.meshes)) { const k = name.replace(/_v\d+$/, '
 for (const gk of Object.keys(groups).sort()) {
   if (only.length && !only.some(o => gk.startsWith(o))) continue;
   const names = groups[gk].sort(), e0 = lib.meshes[names[0]], mk = e0.maker_kind;
-  const budgets = [null, 1200, 600, C.MID_TRIS[mk] || C.MID_TRIS.default, 150, C.FAR_TRIS[mk] || 80];
+  // round 3 close levels (critique r2: close corals read as pillows at the 2,500-triangle sketch): the maker's 'view' detail cut to CLOSE tris lead the
+  // candidates; level 0 is the first (20k), which meets the maker's CLOSE_MIN (colony.js buildFor: tables' branchlet field melts under 20k). The chain rule
+  // (shape switch vs the full view, density row) then keeps a lower cut only from where it pays.
+  const CLOSE = (process.env.CLOSE || '20000,10000,5000').split(',').filter(Boolean).map(Number);
+  const budgets = [...CLOSE.map(t => 'v' + t), null, 1200, 600, C.MID_TRIS[mk] || C.MID_TRIS.default, 150, C.FAR_TRIS[mk] || 80];
+  const cut = b => typeof b === 'string' ? { detail: 'view', skinOpt: { tris: +b.slice(1) } } : b ? { detail: 'sketch', skinOpt: { tris: b } } : { detail: 'sketch' };
   const per = names.map(name => {
     const e = lib.meshes[name], g = C.grown(mk, e.seed_id), a = e.tilt * Math.PI / 180, s = SITE[e.kind] || [10, 0.4, 0.25];
     const place = Object.assign({ depth: s[0], light: s[1], flow: s[2] }, g.place, { normal: [Math.sin(a), 0, Math.cos(a)] }, e.age != null ? { age: e.age } : {});
@@ -53,7 +58,7 @@ for (const gk of Object.keys(groups).sort()) {
     // library 1: measured at the kind's median drawn width
     const W = e.W_cls != null ? e.D : (refW(e.kind) || e.D), k = W / e.D;
     const measure = e.W_cls == null || /_v0$/.test(name);     // a class's seeds share the chain its first seed measured
-    const raw = budgets.map(b => C.build(g.rec, place, b ? { detail: 'sketch', skinOpt: { tris: b } } : { detail: 'sketch' }));
+    const raw = budgets.map(b => C.build(g.rec, place, cut(b)));
     const lv = raw.map(m => scaled(m, k));
     // density row: how far a level's triangles still pay, at most one visible triangle (half of them) per DENS_PX covered pixels;
     // covered pixels from the mean projected area = surface area / 4 (Cauchy; an upper bound for branching forms)

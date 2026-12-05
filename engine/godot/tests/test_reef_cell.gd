@@ -2,10 +2,11 @@
 ## godot --headless --path . --script res://tests/test_reef_cell.gd -- --cell 2,-2 [--cells res://assets/world/reef/cells]
 ## R1 seated: every colony's base touches the drawn live ground (the live cell's own height-map collider, TerrainCells/TerrainMesher):
 ##    the closest of its centre and a ring at 0.3 r, cast down its seat normal, is within 2 cm (floating = 0)
-## R2 nothing drawn crosses: no two colonies' drawn discs (1.17 r) overlap
+## R2 nothing drawn crosses: no two colonies' drawn discs (1.17 r) overlap, except a clonal stand of one kind by its fuse share (grow run.fuse)
 ## R6 budget: at 9 eye spots round and over the cell (crest, wall face, wall foot, drone), triangles the GPU is given for reef
-##    (MultiMeshes whose node range holds the eye, all instances) <= 450k, and drawn (instances in their own size/distance range)
-##    <= 250k; reef draw calls (visible MultiMeshes) <= 350
+##    (MultiMeshes whose node range holds the eye, all instances) <= 1.5M, and drawn (instances in their own size/distance range)
+##    <= 400k; reef draw calls (visible MultiMeshes) <= 350. Round 3 (5 Dec): was 450k / 250k at the 2,500-triangle sketch top level; the close
+##    levels (maker view 20k, tables' CLOSE_MIN) raise it to the independent critique's round 3 bound (worst view <= 1.5M with near tables at 20k).
 ## R7 streaming: threaded load + instantiate + add on the main thread <= 2 ms (S2), file <= 6 MB
 ## R8 collision: every hard colony r >= 0.2 has a hull on the cell's StaticBody3D, every soft one a sphere on its Area3D; a ray at the
 ##    biggest hard colony hits its hull
@@ -59,6 +60,7 @@ func _run() -> void:
 	var space := root.get_world_3d().direct_space_state
 	# colonies, one each (an instance is in every tier it can show at): seat, normal (scaled basis y), radius
 	var seats: PackedVector3Array = cell.get("seat"); var rads: PackedFloat32Array = cell.get("radius")
+	var kix: PackedInt32Array = cell.get("kind"); var fzs: PackedFloat32Array = cell.get("fuse")
 	var nrm := {}
 	var mmis: Array = cell.draws()
 	for mmi in mmis:
@@ -101,7 +103,8 @@ func _run() -> void:
 				for ddz in range(-1, 2):
 					for j in grid.get(gk + Vector3i(ddx, ddy, ddz), []):
 						if j <= i: continue
-						if o.distance_to(cols[j][0].origin) < 1.17 * (ri + cols[j][1]) - 0.005: cross += 1
+						var fu := fzs[i] * minf(ri, cols[j][1]) if kix.size() == cols.size() and kix[i] == kix[j] else 0.0     # same-kind stand: SurfGrow fuse share
+						if o.distance_to(cols[j][0].origin) < 1.17 * (ri + cols[j][1] - fu) - 0.005: cross += 1
 	check("R2 nothing drawn crosses (overlapping drawn discs = 0)", cross == 0, "pairs %d" % cross)
 	# R6 budget at eye spots
 	var sy := w.surface_y
@@ -146,8 +149,8 @@ func _run() -> void:
 		cone_lost = maxi(cone_lost, drawn_all - drawn)
 		print("  eye %-9s given %7d (by tier %s) drawn %7d calls %4d" % [e, sub, str(by_t), drawn, calls])
 		worst.sub = maxi(worst.sub, sub); worst.drawn = maxi(worst.drawn, drawn); worst.calls = maxi(worst.calls, calls)
-	check("R6 reef triangles given <= 450k", worst.sub <= 450000, str(worst))
-	check("R6 reef triangles drawn <= 250k", worst.drawn <= 250000, str(worst))
+	check("R6 reef triangles given <= 1.5M", worst.sub <= 1500000, str(worst))
+	check("R6 reef triangles drawn <= 400k", worst.drawn <= 400000, str(worst))
 	check("R6 reef draw calls <= 350", worst.calls <= 350, str(worst))
 	check("R6 the view pick loses nothing in view (triangles lost = 0)", cone_lost == 0 or args.fault not in ["", "narrow_cone"], "worst %d" % cone_lost)
 	# R8 collision

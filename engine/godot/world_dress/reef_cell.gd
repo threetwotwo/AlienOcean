@@ -18,6 +18,8 @@ const BUDGET_MS := 0.3
 @export var fill_chunks: PackedFloat32Array        # 4 floats an 8 m chunk: centre x z, end of its hard rows, end of its soft rows
 @export var seat: PackedVector3Array               # every colony's seat (world) and radius: the worker picks what each tier draws
 @export var radius: PackedFloat32Array
+@export var kind: PackedInt32Array                  # per colony: kind index in this cell, and its kind's fuse share (a clonal stand may overlap that much; tests R2)
+@export var fuse: PackedFloat32Array
 # what it draws, as data (no nodes: a node per MultiMesh cost 3 ms to add a cell at 1,104 of them, round 2): one entry per
 # (detail level, mesh) of the whole cell; ReefCell makes their rendering-server instances a few a frame, as it fills collision
 @export var draw_mm: Array[MultiMesh] = []
@@ -28,8 +30,8 @@ const BUDGET_MS := 0.3
 @export var centre := Vector3.ZERO                   # every entry's rows are relative to this (cell centre at sea level)
 const DRAW_BUDGET_MS := 0.25
 const END := 80.0
-const PICK_MARGIN := 1.5                           # the worker picks with this slack, so it reruns only every MOVE_M of eye travel
-const MOVE_M := 1.0
+const PICK_MARGIN := 0.75                          # the worker picks with this slack, so it reruns only every MOVE_M of eye travel (round 3: 1.5/1.0 gave the 20k close level 3x its drawn share)
+const MOVE_M := 0.5
 const TURN_DEG := 12.0                             # ... or every TURN_DEG/2 of view turn: the pick keeps a frustum this much wider than the camera's on every side
 const NEAR_KEEP := 4.0                             # colonies nearer than this are kept whatever the view (a fast turn never shows a hole)
 static var _registered := false

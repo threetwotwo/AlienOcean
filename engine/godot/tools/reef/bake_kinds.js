@@ -26,7 +26,7 @@ for (const g of grows) { const J = JSON.parse(fs.readFileSync(g)); for (const k 
 fs.mkdirSync(out, { recursive: true });
 const libPath = path.join(out, 'library.json');
 const lib = { format: 'reef-library/2', maker_version: C.VERSION, tilts: TILTS, draw: DRAW, class_q: CLASS_Q, meshes: {}, classes: {} };
-const t0 = Date.now(); let made = 0;
+const t0 = Date.now(); let made = 0; const calAge = {}, CAL_STEPS = +(process.env.CAL_STEPS || 3);
 for (const key of Object.keys(widths).sort()) {
   const [kind, tilt] = key.split('|'), mk = MAKER[kind] || kind;
   if (!C.KINDS[mk]) { console.log('NO KIND', kind); continue; }
@@ -44,11 +44,16 @@ for (const key of Object.keys(widths).sort()) {
       // sponges) is drawn by stretching the oldest colony. Root: SurfGrow's clonal 'colony' is a stand of many maker colonies (cup
       // coral: SurfGrow max r 0.35 m vs maker cup clusters 4-13 cm); the root fix grows the stand (colony maker patch, too slow as
       // is: 158 s for one 0.5 m cup stand). Logged in HARD_PROBLEMS.md; build_cells reports the stretched share.
-      const age = Math.min(AGE_MAX, Math.max(0.15, Math.pow(c.W / g.rec.size.D, 4 / 3)));
-      const place = Object.assign({ depth: s[0], light: s[1], flow: s[2] }, g.place, { normal: [Math.sin(a), 0, Math.cos(a)], age });
-      const m = C.build(g.rec, place, { detail: 'sketch' });
-      const n = place.normal; let ww = 0, h = 0;
-      for (let i = 0; i < m.pos.length; i += 3) { const x = m.pos[i], y = m.pos[i + 1], z = m.pos[i + 2], d = x * n[0] + y * n[1] + z * n[2]; h = Math.max(h, d); ww = Math.max(ww, Math.hypot(x - d * n[0], y - d * n[1], z - d * n[2])); }
+      // AGE BY MEASUREMENT (round 3: the law age = (W/D)^(4/3) left grown widths 0.62-1.18 of the class width, wall whips drawn 1.6x): the class's first
+      // seed is grown, its width measured on the seat, and its age corrected by the same law from what it actually grew (CAL_STEPS times); the other seeds
+      // of the class start from that age and take up to 2 corrections of their own (seeds differ by +-20 % at one age).
+      const n = [Math.sin(a), 0, Math.cos(a)];
+      const grow = age => { const place = Object.assign({ depth: s[0], light: s[1], flow: s[2] }, g.place, { normal: n, age }); const m = C.build(g.rec, place, { detail: 'sketch' });
+        let ww = 0, h = 0; for (let i = 0; i < m.pos.length; i += 3) { const x = m.pos[i], y = m.pos[i + 1], z = m.pos[i + 2], d = x * n[0] + y * n[1] + z * n[2]; h = Math.max(h, d); ww = Math.max(ww, Math.hypot(x - d * n[0], y - d * n[1], z - d * n[2])); } return { ww, h }; };
+      let age = v > 0 && calAge[ck + j] != null ? calAge[ck + j] : Math.min(AGE_MAX, Math.max(0.15, Math.pow(c.W / g.rec.size.D, 4 / 3))), gr = grow(age);
+      { for (let it = 0; it < (v === 0 ? CAL_STEPS : 2); it++) { const r = c.W / Math.max(1e-4, 2 * gr.ww); if (Math.abs(Math.log(r)) < Math.log(1.08)) break; const a2 = Math.min(AGE_MAX, Math.max(0.15, age * Math.pow(r, 4 / 3))); if (Math.abs(a2 - age) < 1e-3) break; const g2 = grow(a2);
+        if (Math.abs(Math.log(c.W / (2 * g2.ww))) < Math.abs(Math.log(r))) { age = a2; gr = g2; } else break; } if (v === 0) calAge[ck + j] = age; }
+      const ww = gr.ww, h = gr.h;
       lib.meshes[name] = { kind, maker_kind: mk, seed_id: id, tilt: +tilt, cls: j, W_cls: +c.W.toFixed(4), age: +age.toFixed(4), D: +(2 * ww).toFixed(4), H: +h.toFixed(4), D_rec: g.rec.size.D, H_rec: g.rec.size.H };
       made++;
       console.log('GROW', name, 'n', c.n, 'W', c.W.toFixed(2), 'age', age.toFixed(2), 'D', (2 * ww).toFixed(2), ((Date.now() - t0) / 1000).toFixed(0) + 's');
