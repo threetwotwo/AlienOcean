@@ -11,7 +11,14 @@ import numpy as np
 from ..mesh import relax_rings
 from . import eye as eye_mod, gill
 
-GAP, TLIP = 0.0025, 0.003          # closed-lip gap and lip thickness (SL)
+GAP, TLIP = 0.0025, 0.003          # DEFAULTS (SL): closed-lip gap at the lip tips (it closes to nothing at the corner) and lip thickness
+GAP_THIN = 0.0010                  # DEFAULT (SL): the gap of closed lips that carry rows, where the mouth's faces then cross no more than at GAP
+                                   # (cage.build_cage). At GAP a mouth with lip rows was "two tubes with a hard channel between them" (ceiling
+                                   # rubric, grey read of head round 1); the old cage's sealed lips kept 0.02 lip heights (LIPS_GAP, LIPS_SEAL).
+                                   # Thin on every fish, a lower lip of few chords went through the upper lip's lining beside the corner
+                                   # (copper sweeper 14 crossing faces at rest, trumpetfish 6), and one mouth lost its lip rows (flashlightfish)
+RICTAL_WALL = 0.35                 # DEFAULT: the rictal fold is sunk at most this share of the lip's thickness: the lining leaves the corner TLIP inside it
+                                   # (sunk by the record's whole radius it went through the lining: sweetlips, 12 crossing faces at rest)
 LIP_MEET = True                    # the upper lip is laid over the lower lip's chords (see plan)
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
 NC, ND = 7, 3                      # cavity rings, dome rings
@@ -160,8 +167,8 @@ def plan(B):
     LIP3, LIPX, LIPT, LIPF = [], [], [], []           # per column j: 3D point, x (or <0 on the disc), theta, disc fraction
     for j in range(NT):
         sg = 1 if j <= NT // 2 else -1; jj = j if sg > 0 else NT - j
-        if jj <= jr: t = jj / jr; off = GAP / 2 * (1 - t ** 2)
-        else: t = (NT // 2 - jj) / (NT // 2 - jr); off = -GAP / 2 * (1 - t ** 2)
+        if jj <= jr: t = jj / jr; off = B.lip_gap / 2 * (1 - t ** 2)
+        else: t = (NT // 2 - jj) / (NT // 2 - jr); off = -B.lip_gap / 2 * (1 - t ** 2)
         u, y = seam_at(t); y = y + off
         if t == 0 or u < 1e-4:    # lip tips sit on the front disc, on the midline
             p = np.array([0.0, y, 0.0]); th = float(S.disc_theta(np.array(y), np.array(0.0))); f = abs(y - y_m0) / float(S.rho0(np.array(th)))
@@ -253,6 +260,12 @@ def build_loops(B):
     if M.lip_rows:
         loop = lambda r: [(int(a), int(b)) for a, b in zip(r, r[1:] + r[:1])]
         B.sharp += loop(MROWS[2])                                # the fold behind the lips: a crisp line
+        # the rictal fold: behind the corner the two lips' ends run together into one short fold, the mouth line carried on (record
+        # mouth.rictalFold.r, form.RICTAL_R). The corner spoke's first vertex, on the lips' crest row, lies in it: sunk by the fold's
+        # radius after the snap (B.sink, never more than finish.SINK_SHARE of the way to the lining under it), the spoke a sharp line
+        for jc in (jr, NT - jr):
+            B.sink[int(MROWS[1][jc])] = min(float(B.form.LIPS['rictal_r']), RICTAL_WALL * TLIP); B.sharp += [(int(MROWS[k][jc]), int(MROWS[k + 1][jc])) for k in (0, 1)]
+        M.rictal = [[int(MROWS[k][jc]) for k in (0, 1, 2)] for jc in (jr, NT - jr)]
         # where the skin behind the fold rises onto a plate (the maxilla over the upper lip), the row on its bevel's top is the
         # plate's free lower margin: sharp, and registered with the other plate rows (cage/plates.py)
         names = [p['name'] for p in B.form.PLATES]
@@ -272,6 +285,8 @@ LIP_SAG = 0.35     # DEFAULT: the lip loop (its points and the middles of its ch
 LIP_SPACE = 0.5    # DEFAULT: neighbours on a lip row lie at least this share of their distance on the lip line apart (trevally 0.9; damsel 0.15)
 RISE_TOP = 0.9     # DEFAULT: the row behind the fold lies where the skin has risen this share of the way back out of it (onto the plate over the lip: its bevel's top)
 RISE_SPAN = 0.02   # DEFAULT (SL): ... looked for no further than this behind the fold (the fold's far side + a plate's bevel)
+RISE_MIN = 0.0015  # DEFAULT (SL): a rise lower than this behind the fold is no plate's edge, and its row is not registered as one (checks.PL1_STEP_MIN
+                   # 0.12 % SL at RISE_TOP of the rise): round the mouth corner the fold runs out, and a buried strip of a plate behind it has no step
 
 
 def lip_rows(B, QM):
@@ -313,6 +328,7 @@ def lip_rows(B, QM):
         e_f = float(np.interp(a_f, arc, e)); e_t = float(e[i_f:max(i_s, i_f + 1) + 1].max())
         a_r = min(reach(e, e_f + RISE_TOP * (e_t - e_f), min(i_f, len(arc) - 1)), a_f + LIP_FIT * (arc[-1] - a_f)) if e_t > e_f else a_f + (arc[-1] - a_f) / (KM - 1)
         a_r = max(a_r, a_f + 0.1 * (arc[-1] - a_f)); on[j] = int(ids[min(int(np.searchsorted(arc, a_r)), len(arc) - 1)])
+        if e_t - e_f < RISE_MIN: on[j] = 0
         if not on[j]: a_r = a_f + (arc[-1] - a_f) / (KM - 1)      # bare skin behind the fold: no margin to carry, the loops run evenly from the fold
         C.append(dict(path=path, P=P, arc=arc, a=[a_c, a_f, a_r]))
     # next to the corner a column can run along the lip before it turns away from it, and meets the lip's lines where the
