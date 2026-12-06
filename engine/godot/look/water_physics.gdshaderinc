@@ -141,7 +141,7 @@ vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
 // full beam loss a + b for the scene but a + b (1 - g) for the glow, a floor 30-60 m off lost more than the water gained: a dark
 // band where the floor met the water at the horizon (stress test, floor 5 m under her at 40 m, Gary 5 Dec)
 vec3 w_unified_T(float L) { return exp(-(water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms)) * L); }
-float w_unified_w(float z0) { return water_unified * smoothstep(water_neutral_z, water_neutral_z + 12.0, z0); }
+float w_unified_w(float z0) { return water_unified > 1.5 ? 1.0 : water_unified * smoothstep(water_neutral_z, water_neutral_z + 12.0, z0); }   // 2 = unified at every depth, lagoon too (AO_WATER_UNIFIED=2 test)
 vec3 w_unified(vec3 d, float z0, float L, float ocean) {
 	vec3 c = water_a + water_b;
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;

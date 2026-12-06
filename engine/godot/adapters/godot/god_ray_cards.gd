@@ -1,12 +1,12 @@
 class_name GodRayCards
 extends MultiMeshInstance3D
-## God-ray cards 0.1.0 (look thread, Gary 5 Dec: god rays as cards for quality and speed). One soft card per hashed CELL_M cell
-## round the eye (about KEEP of the cells), world-stable so shafts stay put as she swims; the shader (look/god_ray_cards.gdshader)
-## turns each to face the eye and does the light. WorldRoot adds this when GOD_CARDS is on and switches the marched shafts off.
+## God-ray cards 0.2.0 (look thread, Gary 5 Dec: god rays as cards for quality and speed; 6 Dec: make them from the real-time
+## shafts). One card per CELL_M cell round the eye, the full grid (0.1.0 kept a hashed 45%), world-stable so shafts stay put as she
+## swims; each card stands for the slab of water CELL_M thick round it and is 2 cells wide, so neighbours' tents sum to one. The
+## shader (look/god_ray_cards.gdshader) turns each to face the eye and reads the same light net as the marched shafts. WorldRoot adds this when GOD_CARDS is on and switches the marched shafts off.
 
 const CELL_M := 6.0
 const RADIUS_M := 42.0
-const KEEP := 0.45
 var water_y := 0.0
 var sun_w := Vector3.UP     # the refracted sun, toward it (WorldRoot._push_water)
 
@@ -42,7 +42,7 @@ func _process(_dt: float) -> void:
 	if e.y >= water_y:
 		multimesh.visible_instance_count = 0; return
 	var depth := water_y - e.y
-	var length_m := clampf(depth + 30.0, 12.0, 80.0)
+	var length_m := clampf(depth + 60.0, 12.0, 140.0)   # down past the march's reach below her (3.5 / a: 52 m in open water), so the shafts below converge as the march's do
 	# the cards hang from the surface along the beam: centre the grid on where the eye's own beam came through the surface
 	var su := sun_w.normalized() if sun_w.y > 0.05 else Vector3.UP
 	var c0 := e + su * (depth / su.y)
@@ -52,11 +52,9 @@ func _process(_dt: float) -> void:
 	for dz in range(-r, r + 1):
 		for dx in range(-r, r + 1):
 			var gx := cx + dx; var gz := cz + dz
-			if _h(gx, gz, 0) > KEEP: continue
-			var p := Vector3((float(gx) + _h(gx, gz, 1)) * CELL_M, water_y, (float(gz) + _h(gx, gz, 2)) * CELL_M)
+			var p := Vector3((float(gx) + 0.5) * CELL_M, water_y, (float(gz) + 0.5) * CELL_M)
 			if Vector2(p.x - c0.x, p.z - c0.z).length() > RADIUS_M: continue
 			multimesh.set_instance_transform(i, Transform3D(Basis.IDENTITY, p))
-			var w := lerpf(0.6, 3.0, _h(gx, gz, 3))
-			multimesh.set_instance_custom_data(i, Color(w, length_m * lerpf(0.6, 1.0, _h(gx, gz, 4)), _h(gx, gz, 5), lerpf(0.5, 1.0, _h(gx, gz, 6))))
+			multimesh.set_instance_custom_data(i, Color(2.0 * CELL_M, length_m, CELL_M, 1.0))
 			i += 1
 	multimesh.visible_instance_count = i

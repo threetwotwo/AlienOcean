@@ -147,7 +147,7 @@ static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_enviro
 ## beam (adapters/godot/god_ray_cards.gd, look/god_ray_cards.gdshader) instead of the marched shafts. AO_GOD_CARDS=1 on (the
 ## marched shafts go off); AO_GOD_CARD_K brightness lever.
 static var GOD_CARDS := OS.get_environment("AO_GOD_CARDS") == "1"
-static var GOD_CARD_K := float(OS.get_environment("AO_GOD_CARD_K")) if OS.get_environment("AO_GOD_CARD_K") != "" else 10.0
+static var GOD_CARD_K := float(OS.get_environment("AO_GOD_CARD_K")) if OS.get_environment("AO_GOD_CARD_K") != "" else 1.0
 var god_cards: GodRayCards
 static var god_deep := float(OS.get_environment("AO_GOD_DEEP")) if OS.get_environment("AO_GOD_DEEP") != "" else 1.0
 ## style-choice levers (sky size study, Gary 4 Dec 14:27Z): the DRAWN sun and moon discs x these; the light (shadows,
