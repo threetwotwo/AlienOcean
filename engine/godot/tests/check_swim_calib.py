@@ -554,6 +554,28 @@ GATED_R10_IDLE = {
     "head_pitch_pp": (5.0, INF, "... and the head nods on its own: its pitch off the trunk spreads 5 deg or more (5th-95th percentile; round 9: the chest's)"),
 }
 
+# ---- the tenth critique's checks (lever 4j critique_r10.md, swim round 11; tools/mocap/swim.py round11)
+GATED_R11_PUSHOFF = {
+    "po_feet_split_cm": (0.0, 10.0, "(r11; critique r10 fault 1 (a): the push-off's kick a scissor, the right leg 0.29 s behind the left and the feet 31 cm apart at f212, which the mean of both feet (po_toe_pp) passed) per foot over the tip: the two toes within 10 cm of each other off the trunk's line ..."),
+    "po_feet_lag_abs_s": (0.0, 0.07, "... and the right toe's wave within 0.07 s of the left's (the peak of their correlation)"),
+}
+GATED_R11_TURN_IN = {
+    "bank_at_head10": (12.0, INF, "(r11; critique r10 fault 2: the gentler entry yawed flat before it banked: 6.8 deg of bank when the heading had turned 10) the bank leads the heading: 12 deg or more of bank when the heading has turned 10 ..."),
+    "head_at_bank15": (0.0, 10.0, "... 10 deg of heading or less when the bank reaches 15 (round 10: 19) ..."),
+    "bank50_lag_s": (-INF, 0.30, "... and the bank's half-way point 0.30 s or less after the heading rate's (round 10: 0.65); the roll rate and the 2-25 deg time stay GATED_R10_TURN_IN's"),
+}
+GATED_R11_SETTLE = {
+    "st_fa_down_s": (0.0, 0.2, "(r11; critique r10 fault 5: a forearm within 25 deg of straight down for 0.60 s (left) and 0.30 s (right) as the trunk rose, hanging) no forearm within 25 deg of straight down for over 0.2 s from letting go"),
+}
+# (r11: NOT met, kept in sight, INFO) the rest of the critique's fault 5: the two arms' crossings of plumb on the side film
+# 0.15 s or more apart, or their screen angles 10 deg or more apart around them (st_cross_ok, the larger of gap/0.15 and
+# diff/10, 1 or more). Round 10 0.125-0.15 s and 6-8 deg by this measure (the critique's own: 0.05 s, 9 deg); round 11
+# 0.13-0.17 s. The lead is bound three ways: the near (right) arm swings 57-59 deg/s on the side film through plumb
+# against st_swing_max's 60, its early lead against arm_out_max (30 deg off the flank in the drift), and the far (left)
+# arm's 35 deg in front by the trunk at 45 deg (st_front_45) is met with 0.2-0.6 deg to spare
+INFO_R11_SETTLE = ("st_cross_ok", "st_cross_gap_s", "st_cross_diff")
+
+
 def _gate(tag, m, checks):
     ok = True
     for k, (lo, hi, why) in checks.items():
@@ -713,6 +735,12 @@ def main(d, tick):
         ok &= _gate("film camera", r10, GATED_R10_CAMERA)
         print("INFO J71 film camera, the boost's slide (open, 25 px asked): %s" % ", ".join("%s %s" % (k, r10.get(k)) for k in INFO_R10_CAMERA))
         print("INFO J71 settle arms: their screen angles up to %.1f deg apart over the take-up" % r10["st_swing_diff"])
+    r11 = swim.round11(p)
+    ok &= _gate("push-off", r11, GATED_R11_PUSHOFF)
+    ok &= _gate("turn entry", r11, GATED_R11_TURN_IN)
+    ok &= _gate("settle", r11, GATED_R11_SETTLE)
+    print("INFO J71 round 11: right toe lag %s s" % r11.get("po_feet_lag_s"))
+    print("INFO J71 settle arms unmirrored (open, 1 or more asked): %s" % ", ".join("%s %s" % (k, r11.get(k)) for k in INFO_R11_SETTLE))
     for nm, (a, b) in (("hover", (0.7, 5.85)), ("end float", END_FLOAT)):
         s, dt = swim.load_rig("%s:%s:%s" % (p, a, b))
         nb = swim.nbp_idle(s, dt)

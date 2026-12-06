@@ -113,6 +113,15 @@ var shore_bob_phase := 0.0
 var last_bump := 0.0
 var breach_armed := true    # a breach launch needs a dive below BREACH_ARM_DEPTH since the last one (see _update_swim)
 const BREACH_ARM_DEPTH := 0.9
+const BREACH_BAND := 0.35   # m: a breach launches while her eye is under this height over the water (see _update_swim)
+## (swim r11) ROOT of the entry from a jump (monkey seed 2001, 13.9 s: into the water at 8.4 m/s from the beach): the
+## water did not brake a plunge, only her steering's servo and the swim's speed cap did (let go, nothing: a body upright
+## and plunging feet first is streamlined to her drift, drift_c 12.5 m, 5 m/s2 at 8 m/s), and the swim did not know the
+## floor under her feet. Plunging in faster than she swims (her top speed, max_spd) the water brakes the excess by its
+## square (ENTRY_K: her drag over her mass, a body entering with its arms and legs out), and with a floor under her
+## harder still: the excess is gone before her feet would reach it (ENTRY_FLOOR lengths in her feet's clearance)
+const ENTRY_K := 1.0        # 1/m
+const ENTRY_FLOOR := 3.0
 # ---- kick oscillator (M02, swim round 4; BEGIN). Off when thalassa_exact. Lines elsewhere are marked "(kick oscillator)".
 ## ROOT (swim rounds 2 and 3 both failed on stop-go holds and a see-saw trunk): the motor emitted discrete kick
 ## PACKETS (n waves, then a hold) and the body rig replayed a pose curve on each packet. Between packets nothing had
@@ -147,6 +156,7 @@ var kick_ph := 0.0              # cycles: the oscillator's phase at her head (ne
 var kick_hz := 0.45             # Hz now
 var kick_amp := 0.0             # the wave's size now (1 = a full cruise kick)
 var kick_live := false          # she is kicking her way forward this tick
+var kick_lack := 0.0            # (swim r11) 0..1: kicking her way forward, the share of the asked speed she lacks (0 when not kicking): she drives (the rig keeps her legs together while she does)
 var kick_bonus := 0.0           # m/s over the top speed the wave may carry her to (a boost press' burst; eases out)
 var _kick_amp_x := 0.0          # the size the demand asks for (eased); kick_amp is this by the phrase
 var _kick_amp_v := 0.0
@@ -580,6 +590,18 @@ const ATT_YAW_DAMP := 4.5                    # 1/s: let go, the water's damping 
 const ATT_BANK := Vector3(0.06, 2.10, 0.80)  # rad of bank per rad/s of her turn: at rest .. streaming (by her speed: (v - 0.3) / 4.4); the most
 const ATT_BANK_K := 4.0                      # rad/s: steering, her bank comes out of a lean critically damped at this rate (her turn easing)
 const ATT_BANK_IN := 2.0                     # rad/s: (swim r10) ... and leans into her turn at this one (the critique's entry: 40 deg/s at most, 0 -> 25 deg over 0.7 s or more)
+## (swim r11; critique r10 fault 2: "the heading leads the bank (a flat skid, then the lean)": she turned 19 deg of
+## heading before 15 deg of bank, the bank's half-way point 0.65 s after the heading rate's) ROOT: the bank's goal was
+## her achieved turn (-att_yaw_rate x ATT_BANK), so it could only follow her heading, and her heading followed the view
+## on its own servo, whatever her bank. A swimmer at speed turns by banking: she rolls toward the turn she means and
+## the bank's lift turns her. Steering, she asks for a turn (her intent: the view's turn fed forward, and her closing on
+## the view's heading); her bank goes for the bank that turn needs (ATT_BANK), and her heading turns at that rate only
+## as far as her bank holds it: at speed its authority builds with her bank (ATT_TURN_BANK); near rest she pivots on
+## her hands and hips unbanked, at full authority, as before (ATT_TURN_FREE). Let go, nothing here changes (the water's
+## damping, buoyancy's righting)
+const ATT_TURN_BANK := Vector2(0.20, 0.50)   # her heading's authority at speed: unbanked .. full once her bank is this share of the bank her intended turn needs (x: 0.15-0.20 meet the entry's checks alike; at 0.15 B29's approach to the cave mouth set her right palm's edge 12 mm into the rim at 20 and 30 Hz, J50: the touch reflex's one-plane fit at a rim, limb_reflex.gd, round 10's open fault)
+const ATT_TURN_FREE := 0.45                  # her speed's share (as ATT_BANK's, (v - 0.3) / 4.4) by which her turn is the bank's alone; under it she also pivots unbanked
+const ATT_TURN_CATCH := 0.5                  # rad/s per rad: at speed, how fast she means to close on the view's heading (at rest ATT_YAW_K / 2, the servo's own)
 const ATT_ROLL := Vector2(4.4, 4.2)          # let go: buoyancy's righting of a bank (1/s2 per rad of sin) and the water's damping of it (1/s)
 var att_yaw := 0.12                          # rad: her body's heading (as yaw: 0 looks down -z)
 var att_yaw_rate := 0.0                      # rad/s
@@ -587,6 +609,7 @@ var att_roll := 0.0                          # rad: her bank (as body_rig's body
 var att_roll_rate := 0.0                     # rad/s
 var att_roll_acc := 0.0                      # rad/s2: its last change of rate (the rig's roll spring is fed it)
 var att_steer := 0.0                         # 0..1: she steers (the stick held, in the water)
+var att_turn_auth := 1.0                     # (swim r11) 0..1: how far her bank holds the turn she means (her heading's and her travel's authority to turn; 1 at rest and when not steering)
 var _view_rate := 0.0                        # rad/s: the view's turn, eased (what her steering feeds forward)
 var _view_yaw0 := NAN
 
@@ -600,16 +623,29 @@ func _att_turn_step(sdt: float, steer: float, view_yaw: float, view_rate: float,
 	var n := maxi(1, ceili(sdt / ATT_SUB_DT - 1e-6))
 	var h := sdt / float(n)
 	var rr0 := att_roll_rate
+	# (swim r11) at speed her turn is her bank's (see ATT_TURN_BANK): her unbanked share, and how fast she closes on the view
+	var free := 1.0 - smoothstep01(0.0, ATT_TURN_FREE, share)
+	var kc := lerpf(ATT_TURN_CATCH, 0.5 * ATT_YAW_K, free)
+	att_turn_auth = 1.0
 	for i in n:
 		# the view's heading at this sub-step's end (swim r10: view_yaw is its value at the step's start, and it turns at
 		# view_rate through the step; round 9 took it as the step's end, a tick late, so her heading's goal lagged by a tick)
 		var vy := view_yaw + view_rate * h * float(i + 1)
+		# (swim r11) the turn she means: the view's turn, and her closing on its heading (at rest, the servo's own: this
+		# chased at 2 ATT_YAW_K is round 10's critically damped heading)
+		var intent := view_rate + kc * wrapf(vy - att_yaw, -PI, PI)
+		var goal := clampf(-intent * gain, -ATT_BANK.z, ATT_BANK.z)
 		var ay := -c_w * att_yaw_rate * (1.0 - steer)
 		if steer > 0.0:
-			ay += steer * (ATT_YAW_K * ATT_YAW_K * wrapf(vy - att_yaw, -PI, PI) + 2.0 * ATT_YAW_K * (view_rate - att_yaw_rate))
+			# her heading turns as far as her bank holds the turn: its authority builds with the bank she has toward it
+			# (the share of the bank it needs, ATT_TURN_BANK; a bank the wrong way holds none)
+			var need := maxf(absf(goal), 0.05)
+			var held := clampf((-att_roll * signf(intent) + 0.05) / (need + 0.05), 0.0, 1.0) if absf(goal) > 1e-4 else 1.0
+			var auth := lerpf(ATT_TURN_BANK.x + (1.0 - ATT_TURN_BANK.x) * smoothstep01(0.0, ATT_TURN_BANK.y, held), 1.0, free)
+			ay += steer * 2.0 * ATT_YAW_K * (auth * intent - att_yaw_rate)
+			att_turn_auth = lerpf(1.0, auth, steer)
 		att_yaw_rate += ay * h
 		att_yaw += att_yaw_rate * h
-		var goal := clampf(-att_yaw_rate * gain, -ATT_BANK.z, ATT_BANK.z)
 		var ar := (1.0 - steer) * (-(ATT_ROLL.x * sin(att_roll) if water else 0.0) - (ATT_ROLL.y if water else ATT_DAMP.x) * att_roll_rate)
 		if steer > 0.0:
 			# (swim r10; critique r9 fault 4: "the bank rolls in at up to 64 deg/s", 0 -> 25 deg in 0.4 s) ROOT: one servo
@@ -674,6 +710,12 @@ static func _in(inp: Dictionary, k: String, dflt = 0.0):
 func _floor_y(env: Dictionary, x: float, z: float) -> float:
 	return env.floor_height.call(x, z) if env.has("floor_height") else -INF
 
+## (swim r11) her line's horizontal across-axis (unit; zero when her line is vertical): her bank's authority over her
+## travel's turn (att_turn_auth) is over the part of her cross-flow along it, her yaw; climbing and diving are not the bank's
+static func _yaw_axis(d: Vector3) -> Vector3:
+	var r := Vector3(-d.z, 0.0, d.x)
+	return r / r.length() if r.length() > 1e-3 else Vector3.ZERO
+
 func _splash(env: Dictionary, p: Vector3, impact: float, into: bool) -> void:
 	if env.has("on_splash"):
 		env.on_splash.call(p, impact, into)
@@ -688,6 +730,7 @@ func _resolve(env: Dictionary, r: float, grounded: bool) -> float:
 func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var sdt := clampf(dt, 0.0001, 0.05)
 	var c := config
+	kick_lack = 0.0     # (swim r11) set again below while she kicks her way forward
 	var in_fwd: float = _in(inp, "forward"); var in_right: float = _in(inp, "right"); var in_up: float = _in(inp, "up")
 	var in_boost: bool = _in(inp, "boost", false); var jump_held: bool = _in(inp, "jump_held", false)
 	# ROOT (stress B37 turn on the top tread): the yaw rate is measured over the whole step, the look turn included.
@@ -724,6 +767,13 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 	var wants_swim_dive := (in_up < -0.1 and water_depth > 0.52) or (in_fwd > 0.1 and pitch < -0.34 and water_depth > 0.68)
 	var jump_just_pressed := jump_held and not shore_prev_jump_held
 	shore_prev_jump_held = jump_held
+	# (swim r11) ROOT of the bounce off the water after a jump from the beach (monkey seed 2001, 13.9 s: falling in at
+	# 8.4 m/s with ascend held, she was launched back up at 5.8 m/s 0.3 m over the water, an arc of 1.1 m, and fell in
+	# again): a breach needs her to have come up from BREACH_ARM_DEPTH since the last one (breach_armed), and only a breach
+	# spent that. Out of the water, on her feet or her eye clear of the launch band, she has not come up from below: the
+	# arm is spent there too, so falling into the water is an entry, never a launch
+	if not c.thalassa_exact and (shore_grounded or (c.has_surface and not enclosed and pos.y > surf_y + BREACH_BAND)):
+		breach_armed = false
 
 	# 1. automatic swim -> wade / walk grounding
 	if not enclosed and not shore_grounded and c.has_surface and has_floor and slope_walkable and shore_dive_arc_timer <= 0.0:
@@ -999,6 +1049,18 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 		if n_sub > 1 and i_sub > 0:
 			yaw_i = yaw + _view_rate * h * float(i_sub)
 			a = a0.rotated(Vector3.UP, _view_rate * h * float(i_sub))
+		if not c.thalassa_exact and -vel.y > max_spd and c.has_surface:
+			# (swim r11) the entry's brake (see ENTRY_K), from her feet's entry: on the share of her body in the water (her
+			# feet hang eye_height under her eye along her body, att_pitch; upright, all of it), and harder with a floor in
+			# her feet's clearance
+			var drop_l := float(c.eye_height) * maxf(0.0, sin(att_pitch))
+			var wet := 1.0 if underwater else clampf((surf_y - pos.y + drop_l) / maxf(0.3, drop_l), 0.0, 1.0)
+			if wet > 0.0:
+				var k_e := ENTRY_K
+				if is_finite(fy_pv):
+					k_e = maxf(k_e, ENTRY_FLOOR / maxf(0.15, pos.y - fy_pv - drop_l))
+				var e_x := -vel.y - max_spd
+				vel.y = -(max_spd + e_x / (1.0 + k_e * wet * e_x * h))
 		var vy_in := vel.y
 		if underwater:
 			if c.classic_drag:
@@ -1022,9 +1084,14 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var v_dot := vel.dot(dir)
 				var opposing := clampf(-v_dot / cur_spd, 0.0, 1.0) if cur_spd > 0.2 else 0.0
 				if cur_spd > 0.6 and opposing < 0.15 and c.carve_redirect > 0.01:
-					var carve_k := exp_k(c.carve_redirect * 8.5, h)
-					var aligned := lerpf(maxf(0.0, v_dot), cur_spd, carve_k)
 					var perp := vel - dir * v_dot
+					# (swim r11) at speed her travel turns as her bank does (att_turn_auth: the bank's lift carves her round), on
+					# the yaw's share of her cross-flow
+					var auth_c := 1.0
+					if not c.thalassa_exact and att_turn_auth < 1.0 and perp.length_squared() > 1e-8:
+						auth_c = lerpf(1.0, att_turn_auth, pow(perp.dot(_yaw_axis(dir)), 2.0) / perp.length_squared())
+					var carve_k := exp_k(c.carve_redirect * 8.5 * auth_c, h)
+					var aligned := lerpf(maxf(0.0, v_dot), cur_spd, carve_k)
 					vel = dir * aligned + perp * (1.0 - carve_k * 0.65)
 				var rate: float = (c.sprint_steer_rate if spr else c.steer_rate) + opposing * c.reversal_boost
 				# (kick oscillator) forward travel is the wave's: along her heading the feet's sweep pushes (by the wave's size
@@ -1043,6 +1110,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				if kicking:
 					var v_top: float = (base_max + dive_bonus + slip_bonus) * throttle
 					var v_par: float = vel.dot(dir)
+					kick_lack = clampf(1.0 - v_par / maxf(0.1, v_top), 0.0, 1.0)     # (swim r11) before this sub-step's pushes
 					# (swim r5) the push-off. ROOT of the plank tipping out of a hover (critique r4: "no gather, no first kick
 					# causing the move"): from rest the catch-up servo below pulled her to 63 % of her speed in 0.2 s whatever
 					# her legs did, and the body tipped over after it. Leaving a hover (kicking begins, under a third of the
@@ -1083,7 +1151,10 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 							v_par += LAUNCH_STROKE.z * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * h
 						servo = smoothstep01(0.5, 1.0, lu)
 						if lu >= 1.0: launch_t = -1.0; launch_tuck = 0.0
-					perp2 -= perp2 * exp_k(rate, h)
+					# (swim r11) her travel off her line comes round as her bank holds the turn (its yaw part; climbing and diving
+					# at the steering's own rate)
+					var p_lat := _yaw_axis(dir) * perp2.dot(_yaw_axis(dir))
+					perp2 -= p_lat * exp_k(rate * att_turn_auth, h) + (perp2 - p_lat) * exp_k(rate, h)
 					var glide_c: float = c.glide_c
 					# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 					var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
@@ -1179,7 +1250,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			vel.x += a.x * (4.5 if enclosed else 10.0) * h
 			vel.z += a.z * (4.5 if enclosed else 10.0) * h
 			vel.y -= 15.5 * h
-			if not enclosed and pos.y < surf_y + 0.35 and jump_held and (c.thalassa_exact or breach_armed):
+			if not enclosed and pos.y < surf_y + BREACH_BAND and jump_held and (c.thalassa_exact or breach_armed):
 				vel.y = maxf(vel.y, 5.8)
 				if not c.thalassa_exact and vel.y >= 5.8 - 1e-4: breach_armed = false
 			var air_drag := exp(-0.8 * h)

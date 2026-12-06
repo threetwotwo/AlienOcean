@@ -1643,6 +1643,90 @@ def _po_kick(s, t, dt, t_push):
     out["po_step_t"] = [round(float(t[i]), 2) for i in steps]
     return out
 
+def round11(path, t_push=6.0, t_turn_rel=47.0):
+    """(r11) the tenth critique's checks (lever4j/critique_r10.md sections 3 and 5) on a B101 stick dump.
+    The push-off's legs (fault 1 (a), gated per foot: the mean of both feet passed a 31 cm scissor): each toe's offset
+    off the trunk's line (cm, the trunk's normal in the vertical plane, as the critique's), over the tip, t_push + 0.5 to
+    + 1.8 s: po_feet_split_cm (the two toes' largest difference) and po_feet_lag_s (s the right toe trails the left: the
+    peak of their correlation within 0.5 s; |lag| is gated). The turn's entry (fault 2; the stick steering from 35 s, the
+    window 34.8-37 s): the heading (the trunk's line, neck - pelvis, in the level plane, off its value at 34.8 s) and the
+    bank (the shoulders' line against level): po... bank_at_head10 (deg: the bank when the heading has turned 10 deg),
+    head_at_bank15 (deg: the heading turned when the bank reaches 15), bank50_lag_s (s from the heading rate passing 17
+    deg/s, half its turn's, to the bank passing 18 deg, half its own; both over 0.15 s). The settle's arms (fault 5; let
+    go at t_turn_rel, to the dump's end): st_fa_down_s (s: either forearm's, elbow -> wrist, longest run within 25 deg
+    of straight down), st_cross_gap_s (s between the two arms' crossings of plumb on the side film, the take-up's: as
+    round10's st_plumb_gap_s) and st_cross_diff (deg: the two arms' screen angles' largest difference from 0.25 s before
+    the first crossing to 0.25 s after the second), st_cross_ok (the critique's either: max(gap / 0.15, diff / 10))"""
+    d = json.load(open(path))
+    nm = d["names"]; rows = np.asarray(d["rows"], float); cam = np.asarray(d.get("cam") or [], float)
+    t = rows[:, 0]; dt = float(d["dt"]); n = len(t)
+    at = lambda x: int(np.searchsorted(t, x - 1e-6))
+    s = {k: rows[:, 1 + 3 * i: 4 + 3 * i] for i, k in enumerate(nm)}
+    out = {}
+    # ---- the push-off's feet
+    ax = _nrm(s["pelvis"] - s["neck"]); up = np.array([0.0, 1.0, 0.0])
+    nr = _nrm(np.cross(np.cross(ax, up), ax))
+    toe = {}
+    for sd in "LR":
+        q = s["toe" + sd] - s["pelvis"]; q = q - ax * (q * ax).sum(1, keepdims=True)
+        toe[sd] = 100.0 * (q * nr).sum(1)
+    i0, i1 = at(t_push + 0.5), at(t_push + 1.8)
+    L = toe["L"][i0:i1 + 1]; R = toe["R"][i0:i1 + 1]
+    out["po_feet_split_cm"] = round(float(np.abs(L - R).max()), 1)
+    Lc = L - L.mean(); Rc = R - R.mean(); m = len(Lc)
+    lags = np.arange(-int(0.5 / dt), int(0.5 / dt) + 1)
+    cc = [float(np.corrcoef(Lc[max(0, -k):m - max(0, k)], Rc[max(0, k):m - max(0, -k)])[0, 1]) for k in lags]
+    out["po_feet_lag_s"] = round(float(lags[int(np.argmax(cc))] * dt), 3)
+    out["po_feet_lag_abs_s"] = abs(out["po_feet_lag_s"])
+    # ---- the turn's entry
+    def yaw_deg(v):
+        return np.degrees(np.unwrap(np.arctan2(v[:, 0], v[:, 2])))
+    body = s["neck"] - s["pelvis"]
+    yb = yaw_deg(np.stack([body[:, 0], 0.0 * t, body[:, 2]], 1))
+    sh = s["shoulderL"] - s["shoulderR"]
+    roll = np.abs(np.degrees(np.arctan2(sh[:, 1], np.linalg.norm(sh[:, [0, 2]], axis=1))))
+    mw = max(3, int(round(0.15 / dt))) | 1
+    def sm(x, k):
+        kk = np.ones(k) / k
+        return np.convolve(np.pad(x, k // 2, mode="edge"), kk, "valid")
+    yr = np.abs(sm(np.gradient(sm(yb, mw), t), mw))
+    w = np.where((t >= 34.8) & (t <= 37.0))[0]
+    base = yb[w[0]]
+    first = lambda c: next((int(i) for i in w if c[i]), None)
+    b15 = first(roll > 15.0); b18 = first(roll > 18.0); y10 = first(np.abs(yb - base) > 10.0); h50 = first(yr > 17.0)
+    out["bank_at_head10"] = round(float(roll[y10]), 1) if y10 is not None else None
+    out["head_at_bank15"] = round(float(abs(yb[b15] - base)), 1) if b15 is not None else None
+    out["bank50_lag_s"] = round(float(t[b18] - t[h50]), 3) if (b18 is not None and h50 is not None) else None
+    # ---- the settle's arms
+    r0 = at(t_turn_rel)
+    dn = np.array([0.0, -1.0, 0.0])
+    best = 0.0
+    for sd in "LR":
+        fa = _nrm(s["wrist" + sd] - s["elbow" + sd])
+        down = np.degrees(np.arccos(np.clip((fa * dn).sum(1), -1.0, 1.0))) < 25.0
+        run = 0
+        for x in down[r0:]:
+            run = run + 1 if x else 0; best = max(best, run * dt)
+    out["st_fa_down_s"] = round(best, 3)
+    if cam.ndim == 2 and len(cam):
+        cm = _film_rows(t, cam)
+        S2 = {k: _film_project(s[k], cm) for k in ("head", "nose", "shoulderL", "shoulderR", "wristL", "wristR")}
+        fw = np.sign(_box(S2["nose"][:, 0] - S2["head"][:, 0], 0.3 / dt)); fw[fw == 0] = 1.0
+        arm = {sd: np.degrees(np.arctan2((S2["wrist" + sd] - S2["shoulder" + sd])[:, 0] * fw, (S2["wrist" + sd] - S2["shoulder" + sd])[:, 1])) for sd in "LR"}
+        cross = {}
+        for sd in "LR":
+            j = next((i for i in range(r0 + 1, n) if arm[sd][i - 1] < 0.0 <= arm[sd][i]), None)
+            if j is not None: cross[sd] = j
+        if len(cross) == 2:
+            ja, jb = min(cross.values()), max(cross.values())
+            out["st_cross_gap_s"] = round(float((jb - ja) * dt), 3)
+            a_, b_ = max(r0, ja - int(0.25 / dt)), min(n, jb + int(0.25 / dt) + 1)
+            out["st_cross_diff"] = round(float(np.abs(arm["L"][a_:b_] - arm["R"][a_:b_]).max()), 1)
+            out["st_cross_ok"] = round(max(out["st_cross_gap_s"] / 0.15, out["st_cross_diff"] / 10.0), 3)
+        else:
+            out["st_cross_gap_s"] = None; out["st_cross_diff"] = None; out["st_cross_ok"] = None
+    return out
+
 if __name__ == "__main__":
     a = sys.argv[1:]
     h = float(a[a.index("--height") + 1]) if "--height" in a else None
