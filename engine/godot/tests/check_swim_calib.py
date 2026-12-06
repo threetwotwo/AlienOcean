@@ -8,7 +8,9 @@ GATED_TREAD, GATED_BOOST, GATED_TURN_WAVE below and plans/girl_body/motion_hybri
 bands are INFO lines (sources in lever4/swim.md).
 python3 tests/check_swim_calib.py <dump_dir> [tick]
 python3 tests/check_swim_calib.py --rates <dump_a> <tick_a> <dump_b> <tick_b>     (r10: the same swim at two tick rates)
-python3 tests/check_swim_calib.py --descent <dump_dir> <tick>     (lever 5: B91, the dive onto the sand: GATED_DESCENT)
+python3 tests/check_swim_calib.py --descent <dump_dir> <tick> [<tick> ...]     (lever 5: B91, the dive onto the sand: GATED_DESCENT,
+    and round 2's GATED_DESCENT_R2 / GATED_GLIDE_*: critique_descent faults 1-5 and 7)
+python3 tests/check_swim_calib.py --descent --rates <dir_prefix> 20 30 60 120     (the same, dumps in <dir_prefix><tick>/)
 Dumps: test_body_stress.gd with BS_STICK_DUMP=<dump_dir>, case B101 (hover 0-6 s, cruise 6-17, boost 17-27, the stick
 let go 27-28.5 (the drift: r7, 27-31 in round 6), on again at 28.5 in the glide, turn from 35, let go at 47 in the turn and left to settle, 57 s in all: lever 4f); B70 too for the stop's glide line (17-19.5 s, INFO). Lengths in body heights (H = 1.38 m)."""
 import json, os, sys
@@ -853,10 +855,12 @@ def rates(da, ra, db, rb):
 # hands, knees and toes landing together, and rested propped on her arms) the dive onto the sand on B91's dump: the
 # descend button half pressed 0-4 s (as the game reads L2), the stick at 0.3 4-8 s with the view 17 deg down, let go
 # 8-12 s. tools/mocap/swim.py descent(): heights are her centre of mass's over the sand
+REST_DESCENT = (12.0, 16.0)    # (r2) B91 runs 16 s: let go at 8 s she coasts with her legs long (the fold waits for 0.8 m/s: fault 5) and folds into her trim 2.3-3.5 s on; her arms reach forward into the float arms as she slows. At rest from 4 s on: 12-16 s (the fin flutter's 2-4 s needs the room)
 GATED_DESCENT = {
     "last1m_fwd_over_vert": (1.0, INF, "over the descent's last metre her forward speed is at least her vertical speed: she glides down onto the sand, she does not drop (round 8: 0.15)"),
     "last05_vy_max": (0.0, 0.5, "over its last 0.5 m she comes down at 0.5 m/s or less (round 8: 1.65)"),
-    "lvl_h": (0.30, 0.60, "she levels off 0.3-0.6 m over the sand (round 8: 0.26, lying on it)"),
+    "lvl_h": (0.30, 0.55, "she levels off 0.3-0.55 m over the sand (round 8: 0.26, lying on it; lever 5 round 2, critique_descent fault 7: 0.6 -> 0.55, the heave included, below)"),
+    "lvl_h_max": (0.30, 0.55, "(r2, fault 7) ... and over the second after it, the drawn heave included, her centre stays 0.55 m or less over the sand"),
     "level_contacts": (0, 0, "no hand, knee or toe on the sand from 1 s before the level-off to 1 s after it (one hand coming onto it at 0.3 m/s or less would be allowed; round 8: 2)"),
     "tip_rate_peak": (0.0, 60.0, "head first into the descent smoothly: her trunk's turn peaks at 60 deg/s or less ..."),
     "tip_humps": (1, 1, "... in one bell"),
@@ -870,6 +874,47 @@ GATED_DESCENT = {
     "com_after_min": (0.30, INF, "... and stays hovering: her centre 0.3 m or more over the sand"),
     "jitter_rev": (0, 6, "no shake: at most 6 reversals of any landmark in 0.5 s (the stress test's J11, on the dump)"),
 }
+# (lever 5 round 2; plans/girl_body/motion_hybrid/lever5_descent/critique_descent.md faults 1-5 and 7, "6.5/10": the tip
+# a plank see-sawing about her thighs, the trim a frozen hung doll, the glide towed, the let-go fold heels-up at speed)
+# tools/mocap/swim.py descent_r2(): the body frame is the trunk's (pelvis -> neck), belly b
+GATED_DESCENT_R2 = {
+    # fault 1: swim the tip
+    "tip_v07": (0.30, INF, "(fault 1) she starts to travel with the press: her centre at 0.3 m/s or more within 0.7 s of L2 (round 1: 0.19-0.21)"),
+    "tip_v45": (0.50, INF, "(fault 1) ... 0.5 m/s or more by trunk 45 deg (round 1: 0.29; the main swim's push-off 0.98)"),
+    "tip_sweep45": (0.20, INF, "(fault 1) her first downbeat lands during the turn: a toe sweeps 20 cm or more toward her belly across the body line before trunk 45 (round 1: none, 15 cm at 2.4-3.3 s)"),
+    "tip_knee_range": (15.0, INF, "(fault 1) her knees work through the turn: 15 deg or more of range, trunk 20 -> 80 (round 1: locked at 9-10)"),
+    "tip_toe_rise": (-INF, 0.25, "(fault 1) she curves into the dive, not a see-saw about her thighs: her toes rise 0.25 m or less, L2 -> trunk 80 (round 1: 0.41)"),
+    "tip_head_lead": (10.0, 20.0, "(fault 1) her head leads the turn: 10-20 deg toward the dive off the trunk's line before trunk 30 (round 1: +4-5, in line)"),
+    # fault 2: a living diver's trim
+    "rest_wrist_along_min": (0.30, INF, "(fault 2) her hands under her chest or forward: wrists 0.30 m or more along her body from the pelvis toward her head (round 1: at the pelvis)"),
+    "rest_wrist_under_max": (-INF, 0.15, "(fault 2) ... and 0.15 m or less under the trunk's line"),
+    "rest_elbow_lo": (60.0, 110.0, "(fault 2) her elbows bent 60-110 deg ..."),
+    "rest_elbow_hi": (60.0, 110.0, "(fault 2) ... all through the rest"),
+    "rest_thigh_max": (-INF, 5.0, "(fault 2) her thighs within 5 deg of the trunk's line (round 1: sagging 10-12 under it)"),
+    "scull_pp_lo": (0.08, 0.15, "(fault 2) her hands scull: each wrist's sweep 8-15 cm ..."),
+    "scull_pp_hi": (0.08, 0.15, "(fault 2) ... both of them (round 1: 4-6 cm, frozen)"),
+    "scull_hz_lo": (0.30, 0.70, "(fault 2) ... at 0.3-0.7 Hz ..."),
+    "scull_hz_hi": (0.30, 0.70, "(fault 2) ... both"),
+    "scull_mirror_corr": (-1.0, 0.50, "(fault 2) ... alternating or offset, not a mirror (left mirrored against right: 0.5 or less)"),
+    "flutter_n": (1, INF, "(fault 2) her feet flutter like fins ..."),
+    "flutter_pp_min": (0.03, 0.06, "(fault 2) ... each flick 3-6 cm ..."),
+    "flutter_pp_max": (0.03, 0.06, "(fault 2) ... all of them ..."),
+    "flutter_gap_max": (0.0, 4.0, "(fault 2) ... every 4 s or sooner (the rest window's ends count)"),
+    "rest_asym_min": (5.0, INF, "(fault 2) no mirror: in every 2 s her left and right differ by 5 deg or more at some moment (knees, hips, elbows, upper arms; round 1: 1.6-2.5)"),
+    # fault 5: the fold waits for the coast
+    "fold_shin_fast_max": (-INF, 3.0, "(fault 5) let go, her shins stay level or lower while she moves 0.8 m/s or more (round 1: +20 to +50 deg, heels up mid-glide)"),
+    "fold_lr_offset": (0.10, 0.25, "(fault 5) ... and her two legs fold 0.1-0.25 s apart (round 1: lockstep)"),
+    # fault 7: margins
+    "rest_drift_2s": (0.0, 0.03, "(fault 7) at rest her centre moves 3 cm or less over any 2 s (round 1: 6 cm, the drawn heave)"),
+}
+# (fault 4) the glide: held at 1.0 m/s or more beyond 1.5 s she swims it (a visible kick), or else she coasts
+GATED_GLIDE_HELD = {
+    "glide_toe_pp": (0.12, INF, "(fault 4) held at 1.0 m/s or more beyond 1.5 s, her toes wave 12 cm or more across the body line ..."),
+    "glide_toe_hz": (0.50, INF, "(fault 4) ... at 0.5 Hz or more (round 1: 7 cm at 0.55 Hz, towed on a wire)"),
+}
+GATED_GLIDE_COAST = {
+    "glide_coast_ratio": (0.0, 0.50, "(fault 4) not held, she coasts: half her speed gone within 1.5 s"),
+}
 
 
 def descent(d, tick):
@@ -878,11 +923,18 @@ def descent(d, tick):
         print("J71 descent: no dump %s" % p)
         return 1
     s, dt = swim.load_rig("%s:0:99" % p)
-    m = swim.descent(s, dt)
+    m = swim.descent(s, dt, rest=REST_DESCENT)
     if "error" in m:
         print("FAIL J71 descent: %s" % m["error"])
         return 1
+    m.update(swim.descent_r2(s, dt, rest=REST_DESCENT))
     ok = _gate("descent", m, GATED_DESCENT)
+    ok &= _gate("descent", m, GATED_DESCENT_R2)
+    held = m["glide_held_s"] > 1.5
+    print("INFO J71 descent glide: held at 1.0 m/s or more for %.2f s (%s)" % (m["glide_held_s"], "swum: the wave gated" if held else "coasting gated"))
+    ok &= _gate("descent", m, GATED_GLIDE_HELD if held else GATED_GLIDE_COAST)
+    print("INFO J71 descent r2: tip trunk 80 at %s s, speed at trunk 60 %s m/s, knees' path %s m, head at L2 %s deg; rest thighs mean %s deg; flutters at %s; glide toe wave %s m at %s Hz, coast ratio %s" % (
+        m["tip_t80"], m["tip_v60"], m["tip_knee_path"], m["tip_head_lead0"], m.get("rest_thigh_mean"), m.get("flutter_t"), m["glide_toe_pp"], m["glide_toe_hz"], m["glide_coast_ratio"]))
     print("INFO J71 descent: level-off at %.2f s, %.3f m over the sand (%.3f m over the second after), %.2f m/s forward; the descent at most %.2f m/s down; the tip to %.0f deg from plumb, the flare back at %.0f deg/s at most; touches %s; clearances at the level-off %s; rest: centre %.3f m (moves %.3f), knees %.0f deg" % (
         m["lvl_t"], m["lvl_h"], m["lvl_settle_h"], m["descent_vh_at_lvl"], m["descent_vy_max"], m["tip_max"], m["flare_rate_peak"], m["touches"] or "none", m["contact"], m["rest_com"], m["rest_com_drift"], m["rest_knee_mean"]))
     print("J71 swim descent tick %s: %s" % (tick, "PASS" if ok else "FAIL"))
@@ -892,6 +944,17 @@ def descent(d, tick):
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--rates":     # python3 tests/check_swim_calib.py --rates <dump_a> <tick_a> <dump_b> <tick_b>
         sys.exit(rates(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]))
-    if len(sys.argv) > 1 and sys.argv[1] == "--descent":     # python3 tests/check_swim_calib.py --descent <dump_dir> <tick>   (lever 5: B91)
-        sys.exit(descent(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "60"))
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
+        print(__doc__)
+        sys.exit(0)
+    if len(sys.argv) > 1 and sys.argv[1] == "--descent":     # python3 tests/check_swim_calib.py --descent <dump_dir> <tick> [<tick> ...]   (lever 5: B91)
+        if len(sys.argv) > 2 and sys.argv[2] == "--rates":     # --descent --rates <dir_prefix> 20 30 60 120: dumps in <dir_prefix><tick>/B91_<tick>.json
+            rc = 0
+            for tk in sys.argv[4:]:
+                rc |= descent(sys.argv[3] + tk, tk)
+            sys.exit(rc)
+        rc = 0
+        for tk in (sys.argv[3:] or ["60"]):
+            rc |= descent(sys.argv[2], tk)
+        sys.exit(rc)
     sys.exit(main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "60"))

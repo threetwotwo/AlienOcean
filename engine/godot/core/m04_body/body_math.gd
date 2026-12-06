@@ -267,7 +267,13 @@ static func leg(hip: Vector3, raw_target: Vector3, side: float, pelv_down: Vecto
 		var est := clampf(rlen, absf(thigh - shin) + 0.05, thigh + shin)
 		var ea := acos(clampf((thigh * thigh + est * est - shin * shin) / (2.0 * thigh * est), -1.0, 1.0))
 		var ems := minf(max_flex, 124.0 * PI / 180.0 - ea * 0.85)
-		sag = clampf(atan2(rf, rd), -max_ext, maxf(0.35, ems))
+		# (lever 5 r2) ROOT of the trim's thighs 8-10 deg toward the belly: maxHipExtDeg is a limit of the HIP, but it was
+		# laid on the hip-to-ankle line. With the knee bent the thigh lies forward of that line by the hip's angle in the
+		# leg's triangle (ea), so a diver's fins-up leg (knee 82 deg, ankle 50 deg behind the line of her body, thigh 10
+		# deg) was swung 18 deg forward whole. hipExtOnThigh (0..1, default 0: the land legs as they were) moves the
+		# limit onto the thigh: the line may lie ea further back
+		var ext_line := max_ext + ea * clampf(o.get("hipExtOnThigh", 0.0), 0.0, 1.0)
+		sag = clampf(atan2(rf, rd), -ext_line, maxf(0.35, ems))
 		var cl := cos(lat)
 		ct = hip + (pd * (cl * cos(sag)) + pf * (cl * sin(sag)) + pr * (sin(lat) * side)) * rlen
 	var rel_yaw := wrap_pi(o.get("desiredYawOffsetRad", 0.0))

@@ -2400,6 +2400,7 @@ def descent(s, dt, floor_y=-20.0, t_letgo=8.0, rest=(9.5, 12.0)):
         bad += 1     # (a hand within 8 cm all through the window: it never came onto the sand from over it, it stayed there)
     out["level_contacts"] = bad
     out["lvl_settle_h"] = round(float(h[i_lv:min(n, i_lv + int(1.0 / dt))].mean()), 3)
+    out["lvl_h_max"] = round(float(h[i_lv:min(n, i_lv + int(1.0 / dt))].max()), 3)     # (r2, critique_descent fault 7: the heave included)
     worst = 0
     i0 = int(0.5 / dt)
     win = 0.5
@@ -2424,4 +2425,209 @@ def descent(s, dt, floor_y=-20.0, t_letgo=8.0, rest=(9.5, 12.0)):
                 cur_len += L[i]
             d_prev = d
     out["jitter_rev"] = worst
+    return out
+
+
+def _turning_swings(x, hyst):
+    """the swings of a signal between its turning points (hysteresis 'hyst'): [(i_from, i_to, size)], size signed"""
+    out = []
+    if len(x) < 2:
+        return out
+    i_ext = 0; d = 0
+    for i in range(1, len(x)):
+        if d >= 0:
+            if x[i] > x[i_ext]:
+                i_ext = i
+                if d == 0 and x[i] - x[0] > hyst: d = 1
+            elif x[i_ext] - x[i] > hyst:
+                if d == 1 or (d == 0 and x[i_ext] > x[0]): out.append((0 if not out else out[-1][1], i_ext))
+                d = -1; i_ext = i
+        if d <= 0 and d != 0 or (d == 0 and x[i] < x[0] - hyst):
+            if d == 0: d = -1; i_ext = i
+            if x[i] < x[i_ext]:
+                i_ext = i
+            elif x[i] - x[i_ext] > hyst:
+                out.append((0 if not out else out[-1][1], i_ext))
+                d = 1; i_ext = i
+    out.append((0 if not out else out[-1][1], i_ext if i_ext > (out[-1][1] if out else 0) else len(x) - 1))
+    return [(a, b, float(x[b] - x[a])) for a, b in out if b > a]
+
+
+def descent_r2(s, dt, floor_y=-20.0, t_letgo=8.0, rest=(9.5, 14.0), glide=(3.0, 8.0)):
+    """(lever 5 round 2; critique_descent.md faults 1-5 and 7) B91's descent measured as Abzu's diver against the
+    critique's numbers. Body frame per row: axis a (pelvis -> neck), right r, belly b = a x r (prone: down).
+     - the tip (fault 1), L2 at 0 s to her trunk at 80 deg off plumb: tip_v07 (her centre of mass's speed by 0.7 s, the
+       most, m/s), tip_v45 / tip_v60 (at trunk 45 / 60 deg), tip_sweep45 (m: the largest swing of a toe toward her belly
+       across the body line (from the pelvis, along b) before trunk 45: her first downbeat), tip_knee_range (deg, the
+       larger leg's, trunk 20 -> 80: the float's legs coming into her line are not a kick), tip_knee_path (m, the same),
+       tip_toe_rise (m: the most a toe rises over its lowest before, L2 -> trunk 80), tip_head_lead (deg: the head's
+       line, neck -> head joint, toward her belly off the trunk's, side-on: the most from 0.3 s to trunk 30;
+       tip_head_lead0 the same at L2)
+     - the trim (fault 2), window 'rest': rest_wrist_along_min (m along a from the pelvis, both wrists), rest_wrist_under_max
+       (m toward her belly off the trunk's line), rest_elbow_lo / hi (deg), rest_thigh_max (deg: a thigh off the trunk's line
+       side-on, either way), scull_pp_lo / hi (m: each wrist's path about its shoulder in the body frame along its main
+       axis), scull_hz_lo / hi, scull_mirror_corr (the two wrists' motions, the left mirrored: 1 a mirror, -1 alternating),
+       flutter_n / flutter_pp_max / flutter_pp_min / flutter_gap_max (the feet's flicks: a toe's swing along b, high-passed
+       over 1 s, 3 cm or more inside 0.8 s, events 1 s apart; the gaps include the window's ends), rest_asym_min (deg: in
+       every 2 s, the most left and right differ at some moment, over the knees, hips, elbows and upper arms; the least
+       such window)
+     - the glide (fault 4), window 'glide': glide_held_s (s: the longest stretch at 1.0 m/s or more), glide_toe_pp (m: past
+       its first 1.5 s, each toe's swing along b about its 2.5 s mean over 2 s windows, the median; the lesser toe's:
+       B101's cruise 0.23, round 1's glide 0.077), glide_toe_hz,
+       glide_coast_ratio (her speed 1.5 s into that stretch over its start's: half or less is a coast)
+     - the fold (fault 5), from t_letgo: fold_shin_fast_max (deg: the shins' rise over level, knee -> ankle, while her centre
+       moves 0.8 m/s or more, from 0.25 s after letting go: her last kick's upbeat ends), fold_lr_offset (s: the two knees' half-folds apart)
+     - margins (fault 7): lvl_h_max (m: her centre's most over the sand in the second after the level-off), rest_drift_2s
+       (m: in any 2 s of 'rest', how far her centre's height (0.2 s mean) moves)"""
+    s = {k: np.asarray(v, float) for k, v in s.items()}
+    n = len(s["pelvis"]); t = np.arange(n) * dt
+    out = {}
+    a = _nrm(s["neck"] - s["pelvis"])
+    r0 = s["shoulderR"] - s["shoulderL"]
+    r = _nrm(r0 - a * (r0 * a).sum(1, keepdims=True))
+    b = np.cross(a, r)
+    def bf(p, o):     # body-frame coordinates of p about o: (r, a, b)
+        q = p - o
+        return np.stack([(q * r).sum(1), (q * a).sum(1), (q * b).sum(1)], 1)
+    c = com(s)
+    cs = _box(c, 0.2 / dt)
+    h = cs[:, 1] - floor_y
+    spd = _com_speed(s, dt)
+    tip = _tip(s, dt, 0.1)
+    knee = {sd: 180.0 - _ang(s["hip" + sd], s["knee" + sd], s["ankle" + sd]) for sd in "LR"}
+    def first(cond, frm=0):
+        idx = np.nonzero(cond[frm:])[0]
+        return int(idx[0]) + frm if len(idx) else None
+    # ---- the tip
+    i30 = first(tip >= 30.0); i45 = first(tip >= 45.0); i60 = first(tip >= 60.0); i80 = first(tip >= 80.0)
+    i80 = i80 if i80 is not None else n - 1
+    out["tip_v07"] = round(float(spd[:int(0.7 / dt) + 1].max()), 3)
+    out["tip_v45"] = round(float(spd[i45]), 3) if i45 is not None else None
+    out["tip_v60"] = round(float(spd[i60]), 3) if i60 is not None else None
+    out["tip_t80"] = round(float(t[i80]), 2)
+    sw = 0.0
+    if i45 is not None and i45 > 2:
+        for sd in "LR":
+            x = _box(bf(s["toe" + sd], s["pelvis"])[:i45 + 1, 2], 0.05 / dt)
+            for _, _, z in _turning_swings(x, 0.005):
+                sw = max(sw, z)
+    out["tip_sweep45"] = round(sw, 3)
+    i20 = first(tip >= 20.0)
+    i20 = i20 if (i20 is not None and i20 < i80) else 0
+    out["tip_knee_range"] = round(float(max(np.ptp(knee[sd][i20:i80 + 1]) for sd in "LR")), 1)
+    km = _mid(s, "knee")[i20:i80 + 1]
+    out["tip_knee_path"] = round(float(np.linalg.norm(np.diff(km, axis=0), axis=1).sum()), 3)
+    out["tip_toe_rise"] = round(float(max((s["toe" + sd][:i80 + 1, 1] - np.minimum.accumulate(s["toe" + sd][:i80 + 1, 1])).max() for sd in "LR")), 3)
+    hd = s["head"] - s["neck"]
+    hd = hd - r * (hd * r).sum(1, keepdims=True)
+    lead = np.degrees(np.arctan2((hd * b).sum(1), (hd * a).sum(1)))
+    lead = _box(lead, 0.1 / dt)
+    j0 = int(0.3 / dt)
+    j1 = i30 if (i30 is not None and i30 > j0) else j0 + 1
+    out["tip_head_lead"] = round(float(lead[j0:j1 + 1].max()), 1)
+    out["tip_head_lead0"] = round(float(lead[0]), 1)
+    # ---- the trim at rest
+    r_0, r_1 = int(rest[0] / dt), min(n, int(rest[1] / dt))
+    if r_1 - r_0 > int(2.0 / dt):
+        R = slice(r_0, r_1)
+        wl = {sd: bf(s["wrist" + sd], s["pelvis"])[R] for sd in "LR"}
+        out["rest_wrist_along_min"] = round(float(min(wl[sd][:, 1].min() for sd in "LR")), 3)
+        out["rest_wrist_under_max"] = round(float(max(wl[sd][:, 2].max() for sd in "LR")), 3)
+        el = {sd: (180.0 - _ang(s["shoulder" + sd], s["elbow" + sd], s["wrist" + sd]))[R] for sd in "LR"}
+        out["rest_elbow_lo"] = round(float(min(el[sd].min() for sd in "LR")), 1)
+        out["rest_elbow_hi"] = round(float(max(el[sd].max() for sd in "LR")), 1)
+        th = {}
+        for sd in "LR":
+            q = (s["knee" + sd] - s["hip" + sd])[R]
+            th[sd] = np.degrees(np.arctan2((q * b[R]).sum(1), (q * -a[R]).sum(1)))
+        out["rest_thigh_max"] = round(float(max(np.abs(th[sd]).max() for sd in "LR")), 1)
+        out["rest_thigh_mean"] = round(float(np.mean([th[sd].mean() for sd in "LR"])), 1)
+        # the scull: each wrist about its shoulder in the body frame
+        sc = {}
+        pps = []; hzs = []
+        for sd in "LR":
+            q = bf(s["wrist" + sd], s["shoulder" + sd])[R]
+            if sd == "L": q[:, 0] *= -1.0
+            q = q - q.mean(0)
+            tt = np.arange(len(q)) * dt
+            for k in range(3):
+                q[:, k] -= np.polyval(np.polyfit(tt, q[:, k], 1), tt)
+            sc[sd] = q
+            u, sv, vt = np.linalg.svd(q, full_matrices=False)
+            pc = _box(q @ vt[0], 0.1 / dt)
+            pps.append(float(np.ptp(pc)))
+            hzs.append(_best_hz(pc, dt, 0.15, 1.5)[0])
+        out["scull_pp_lo"] = round(min(pps), 3); out["scull_pp_hi"] = round(max(pps), 3)
+        out["scull_hz_lo"] = round(min(hzs), 2); out["scull_hz_hi"] = round(max(hzs), 2)
+        out["scull_mirror_corr"] = round(float((sc["L"] * sc["R"]).sum() / max(1e-12, np.sqrt((sc["L"] ** 2).sum() * (sc["R"] ** 2).sum()))), 2)
+        # the fin flutter: a toe's flick along b
+        ev = []
+        w8 = int(0.8 / dt)
+        for sd in "LR":
+            x = bf(s["toe" + sd], s["pelvis"])[R, 2]
+            x = x - _box(x, 1.0 / dt)
+            wpp = np.array([np.ptp(x[max(0, i - w8 // 2):i + w8 // 2 + 1]) for i in range(len(x))])
+            for i in range(1, len(x) - 1):
+                if wpp[i] >= 0.03 and wpp[i] >= wpp[i - 1] and wpp[i] >= wpp[i + 1]:
+                    ev.append((float(i * dt), float(wpp[i])))
+        ev.sort()
+        merged = []
+        for e in ev:
+            if merged and e[0] - merged[-1][0] < 1.0:
+                if e[1] > merged[-1][1]: merged[-1] = (merged[-1][0], e[1])
+            else:
+                merged.append(e)
+        out["flutter_n"] = len(merged)
+        out["flutter_pp_max"] = round(max([e[1] for e in merged]), 3) if merged else 0.0
+        out["flutter_pp_min"] = round(min([e[1] for e in merged]), 3) if merged else 0.0
+        span = (r_1 - r_0) * dt
+        ts = [0.0] + [e[0] for e in merged] + [span]
+        out["flutter_gap_max"] = round(float(max(np.diff(ts))), 2)
+        out["flutter_t"] = [round(rest[0] + e[0], 2) for e in merged]
+        # left / right differ
+        def uarm(sd):
+            return _ang(s["elbow" + sd], s["shoulder" + sd], s["shoulder" + sd] - a)
+        def hipa(sd):
+            q = s["knee" + sd] - s["hip" + sd]
+            return np.degrees(np.arctan2((q * b).sum(1), (q * -a).sum(1)))
+        el_all = {sd: 180.0 - _ang(s["shoulder" + sd], s["elbow" + sd], s["wrist" + sd]) for sd in "LR"}
+        diffs = np.max(np.stack([np.abs(knee["L"] - knee["R"]), np.abs(el_all["L"] - el_all["R"]), np.abs(uarm("L") - uarm("R")), np.abs(hipa("L") - hipa("R"))], 1), 1)
+        w2 = int(2.0 / dt)
+        mins = [float(diffs[i:i + w2].max()) for i in range(r_0, r_1 - w2 + 1, max(1, int(0.1 / dt)))]
+        out["rest_asym_min"] = round(min(mins), 1) if mins else None
+        # rest drift
+        hh = h[R]
+        out["rest_drift_2s"] = round(float(max(np.ptp(hh[i:i + w2]) for i in range(0, len(hh) - w2 + 1, max(1, int(0.1 / dt))))), 3)
+    # ---- the glide
+    g0, g1 = int(glide[0] / dt), min(n, int(glide[1] / dt))
+    runs = _runs(spd[g0:g1] >= 1.0)
+    best = max(runs, key=lambda q: q[1] - q[0]) if runs else None
+    out["glide_held_s"] = round((best[1] - best[0]) * dt, 2) if best else 0.0
+    out["glide_toe_pp"] = None; out["glide_toe_hz"] = None; out["glide_coast_ratio"] = None
+    if best:
+        b0, b1 = g0 + best[0], g0 + best[1]
+        i15 = b0 + int(1.5 / dt)
+        out["glide_coast_ratio"] = round(float(spd[min(i15, n - 1)] / max(1e-3, spd[b0])), 2)
+        if b1 - i15 > int(2.0 / dt):
+            xs = {sd: bf(s["toe" + sd], s["pelvis"])[:, 2] for sd in "LR"}
+            xs = {sd: (xs[sd] - _box(xs[sd], 2.5 / dt))[i15:b1] for sd in "LR"}
+            w2 = int(2.0 / dt)
+            pp = [float(np.median([np.ptp(xs[sd][i:i + w2]) for i in range(0, len(xs[sd]) - w2 + 1, max(1, int(0.1 / dt)))])) for sd in "LR"]
+            out["glide_toe_pp"] = round(min(pp), 3)
+            out["glide_toe_hz"] = round(_best_hz(0.5 * (xs["L"] + xs["R"]), dt, 0.2, 2.0)[0], 2)
+    # ---- the let-go fold
+    ig = int(t_letgo / dt)
+    if ig < n - int(2.0 / dt):
+        fast = spd[ig:] >= 0.8
+        fast[:int(0.25 / dt)] = False     # (her last kick's upbeat finishes in the first 0.25 s: that is the kick, not the fold)
+        sh_el = {sd: np.degrees(np.arcsin(np.clip((s["ankle" + sd][ig:, 1] - s["knee" + sd][ig:, 1]) / np.maximum(1e-6, np.linalg.norm(s["ankle" + sd][ig:] - s["knee" + sd][ig:], axis=1)), -1, 1))) for sd in "LR"}
+        out["fold_shin_fast_max"] = round(float(max(sh_el[sd][fast].max() if fast.any() else -90.0 for sd in "LR")), 1)
+        th_ = {}
+        for sd in "LR":
+            k = _box(knee[sd], 0.05 / dt)[ig:]
+            k0 = float(k[0]); k1 = float(k[-int(2.0 / dt):].mean())
+            mid = 0.5 * (k0 + k1)
+            idx = np.nonzero((k - mid) * np.sign(k1 - k0) >= 0)[0]
+            th_[sd] = float(idx[0] * dt) if len(idx) else None
+        out["fold_lr_offset"] = round(abs(th_["L"] - th_["R"]), 3) if (th_["L"] is not None and th_["R"] is not None) else None
     return out

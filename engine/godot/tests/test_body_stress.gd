@@ -111,6 +111,9 @@
 ##                   and closed legs in a turn; hover to cruise time and hand speed; the hover as a tread (the hands'
 ##                   scull, bent elbows, knees in turn, upright). People's bands (lever 4's gates) are INFO lines.
 ##                   Planted fault --fault swimcalib (rig.sc_gain 0: arms not held back).
+##  J72 let go      (lever 5 round 2, cases B91x26/x29/x33: let go of L2 at 2.6, 2.9, 3.3 s) within 2.5 s of letting go her
+##                   trunk is 20 deg or less off plumb (a float) or 80 deg or more (a trim), and never held at 30-70 deg for
+##                   more than 1 s (critique_descent fault 3: the half-trim)
 ##  J74-J76 support (every case, walking on land: shore pose, not airborne, not the run gait (placer run_w <= 0.5), not while
 ##                   a jump's landing is taken up, SUP_GRACE after any of those; body_rig / foot_placer SUPPORT)
 ##             J74 support  walking has no flight: a tick with no foot in contact (both placer feet swinging, or both
@@ -835,6 +838,7 @@ func _sole_points_full(fin: Transform3D) -> Array:
 func _check(p: Dictionary, dt: float) -> void:
 	rec.ticks += 1
 	var mode: String = p.mode
+	if cur.opts.has("letgo"): _letgo_row(p, dt)     # (lever 5 round 2) B91x: the trunk's line after letting go
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -2196,6 +2200,7 @@ func _end_case() -> void:
 	if cur.opts.has("act"): brain_txt += _act_end()
 	brain_txt += _rf_end()     # (reflex)
 	brain_txt += _support_end()
+	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
@@ -2946,7 +2951,7 @@ func _rf_cases() -> void:
 	var swim := Motor.Mode.SWIM
 	_case("B90 reflex: swim slowly along a rock wall, hover by it, swim on", "swim_wall", {"start": Vector3(0.58, -8, 6), "mode": swim}, 14.0,
 		func(tt): return _pk(Vector2(0, 0.35) if (tt < 5.0 or tt >= 9.0) else Vector2.ZERO), {"reflex": {"expect": [["R", "swim_touch", 7.0]]}, "film_dir": Vector3(-0.45, 0.9, 0.9), "film_world": true})
-	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 12.0,
+	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 16.0,     # (lever 5 round 2: 12 -> 16 s: the fold waits for her coast (m02 TRIM_FOLD_V), and the trim's rest 12-16 s needs room for the fin flutter every 2-4 s)
 		func(tt):
 			var k = _pk(Vector2(0, 0.3) if (tt >= 4.0 and tt < 8.0) else Vector2.ZERO, 0.0, -0.3)
 			# (lever 5) L2 half pressed, as the game reads it (adapters/godot/input_reader.gd: descend_amount is the shaped
@@ -2965,6 +2970,16 @@ func _rf_cases() -> void:
 			var k = _pk(Vector2.ZERO, 0.0, -0.3)
 			k.descend_amount = 0.5 if tt < 8.5 else 0.0; k.descend = k.descend_amount > 0.5
 			return k, {"reflex": {"expect": [["any", "swim_touch", 8.0]]}})
+	# (lever 5 round 2; critique_descent fault 3: let go 1.0-1.4 m over the sand she froze in a crooked half-trim, trunk 54-60
+	# deg off plumb with her knees bent, from 5 s to 12 s) let go of L2 at 2.6, 2.9 and 3.3 s, out of the tip and the dive
+	# at the heights players let go at: within LETGO_SETTLE s she is in a clean float (trunk LETGO_FLOAT deg or less off
+	# plumb) or a clean trim (LETGO_TRIM or more), and never held between LETGO_BAND for more than LETGO_HOLD s
+	for tg in [2.6, 2.9, 3.3]:
+		_case("B91x%d reflex: let go of the descend button at %.1f s" % [int(round(tg * 10.0)), tg], "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 9.0,
+			func(tt):
+				var k = _pk(Vector2.ZERO, 0.0, -0.3)
+				k.descend_amount = 0.5 if tt < tg else 0.0; k.descend = false
+				return k, {"reflex": {"expect": []}, "letgo": tg})
 	_case("B92 reflex: walk up to a wall and stop, turn along it", "wall", {"start": Vector3(-1.2, 0.05, 0)}, 12.0,
 		func(tt): return _pk(Vector2(0, 0.5) if tt < 2.75 else Vector2.ZERO, -PI * 0.5 + (clampf((tt - 6.5) * 0.8, 0.0, 0.9) if tt > 6.5 else 0.0)),
 		{"reflex": {"expect": [["L", "wall_touch", 5.0], ["R", "wall_touch", 8.5]]}, "film_dir": Vector3(-0.35, -1.0, 0.15)})
@@ -3113,3 +3128,33 @@ func _rf_end() -> String:
 	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f" % [
 		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w]
 # ---------------------------------------------------------------- limb reflexes END
+
+
+# ---------------------------------------------------------------- (lever 5 round 2) B91x: no half-trim after letting go
+const LETGO_SETTLE := 2.5          # s after letting go: by then she floats or trims
+const LETGO_FLOAT := 20.0          # deg off plumb or less: a float
+const LETGO_TRIM := 80.0           # deg off plumb or more: a trim
+const LETGO_BAND := Vector2(30.0, 70.0)   # deg: the half-trim
+const LETGO_HOLD := 1.0            # s: the most she may stay in it
+func _letgo_row(p: Dictionary, dt: float) -> void:
+	var ax: Vector3 = (p.neckPos - p.pelvisPos).normalized()
+	var deg := rad_to_deg(acos(clampf(ax.y, -1.0, 1.0)))
+	var tg: float = cur.opts.letgo
+	if not rec.has("lg"): rec.lg = {"band": 0.0, "band_max": 0.0, "at_settle": NAN, "lo": INF, "hi": -INF}
+	var lg: Dictionary = rec.lg
+	if t < tg: return
+	if deg >= LETGO_BAND.x and deg <= LETGO_BAND.y:
+		lg.band += dt
+		lg.band_max = maxf(lg.band_max, lg.band)
+	else:
+		lg.band = 0.0
+	if t >= tg + LETGO_SETTLE:
+		if is_nan(lg.at_settle): lg.at_settle = deg
+		lg.lo = minf(lg.lo, deg); lg.hi = maxf(lg.hi, deg)
+		if deg > LETGO_FLOAT and deg < LETGO_TRIM: _fail("J72", "let go at %.1f s, %.1f s on her trunk is %.0f deg off plumb: neither a float (%.0f or less) nor a trim (%.0f or more)" % [tg, t - tg, deg, LETGO_FLOAT, LETGO_TRIM])
+	if lg.band > LETGO_HOLD: _fail("J72", "let go at %.1f s, her trunk held %.0f-%.0f deg off plumb for over %.1f s (a half-trim)" % [tg, LETGO_BAND.x, LETGO_BAND.y, LETGO_HOLD])
+
+func _letgo_end() -> String:
+	if not rec.has("lg"): return ""
+	var lg: Dictionary = rec.lg
+	return "; let go: trunk %.0f deg off plumb %.1f s on, %.0f-%.0f after, longest in %.0f-%.0f deg %.2f s" % [lg.at_settle, LETGO_SETTLE, lg.lo, lg.hi, LETGO_BAND.x, LETGO_BAND.y, lg.band_max]
