@@ -13,7 +13,7 @@
 extends SceneTree
 
 const FROZEN_MS := 9.0
-const GATE := {"performance": {"mean": 16.7, "p99": 20.0}, "quality": {"mean": 33.3, "p99": 40.0}}
+const GATE := {"performance": {"mean": 16.7, "p99": 20.0}, "quality": {"mean": 14.0, "p99": 16.7}}   # Quality: 60 fps with room (Gary 6 Dec, was 33.3 / 40)
 
 var out := ""
 var minutes := 10.0
