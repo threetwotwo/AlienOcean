@@ -89,6 +89,10 @@ void fragment() {
 		vec2 fuv = clamp((probe - water_floor_org.xy) / water_floor_org.z + 0.5, vec2(0.002), vec2(0.998));
 		if (has_floor && water_floor_org.w > 0.5)
 			has_floor = textureLod(water_floor_height, fuv, 0.0).a > 0.5;
+		// (look thread, Mac bench 5 Dec: open ocean at 1.5 m read a flat pale field past a curved edge, the girl unfogged white): past
+		// the floor map the lagoon's floor plane was assumed under every ray, also out over the open ocean, so rays met stand-in sand a
+		// metre down. The world's own depth (sea_bathy, as sea_top) says where the floor really is: deeper than the lagoon's = no floor.
+		if (has_floor && sea_bathy_depth(probe) > water_y - water_floor_y + 1.0) has_floor = false;
 		if (depth <= 1e-7) {
 			// no geometry on this ray (depth at the far plane: reversed z 0)
 			if (has_floor && fd > 0.0) {
@@ -118,7 +122,7 @@ void fragment() {
 			float Lu = depth <= 1e-7 ? 1e4 : L;
 			vec3 su = depth <= 1e-7 ? vec3(0.0) : scene;
 			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified(d, z0, Lu, oce)) : vec3(0.0);
-			ALBEDO = mix(ALBEDO, max(su * exp(-c * Lu) + (w_unified(d, z0, Lu, oce) + gu) * water_exposure, vec3(0.0)), uw);
+			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified(d, z0, Lu, oce) + gu) * water_exposure, vec3(0.0)), uw);
 		}
 		}
 	}

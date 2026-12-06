@@ -19,7 +19,7 @@
 // 0.3.0: the haze that weights the shafts' sum (Unreal's Visibility, 15 m: the lagoon look) opens to clear ocean water over deep
 // water (OPEN_VIS_M, from the seabed under the eye), so the shafts reach down into the abyss instead of fading in 5 m.
 // The half-size pass (god_rays_post.glsl) gets the same number from GodRaysEffect.vis_m.
-global uniform float water_eye_floor;   // m: the seabed under the eye (WorldRoot, from core/world/bathymetry.gd); 0 = the lagoon floor
+// water_eye_floor: declared in look/water_physics.gdshaderinc (w_fill uses it too)
 const float OPEN_VIS_M = 45.0;     // clear tropical ocean: ~3 / (beam attenuation 0.07 /m)
 float god_vis_m() { return mix(15.0, OPEN_VIS_M, smoothstep(8.0, 20.0, water_eye_floor)); }   // 15 = GOD_VIS below
 
@@ -144,7 +144,11 @@ vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	if (dir.y > 1e-3) Lp = min(Lp, z0 / dir.y);
 	if (dir.y < -1e-3) Lp = min(Lp, (bt - z0 + 1.0) / -dir.y);
 	vec3 gsun = water_b * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
-	gsun *= w_direct_share(z0);   // only the unscattered beam draws shafts (water_physics w_direct_share)
+	// only the unscattered beam draws shafts (water_physics w_direct_share), and the net's cells blur with depth as the caustics'
+	// do (CAUS_FADE_M): looking down along the beam at 40 m one dark column of the net ran down to the antisolar point as a hard
+	// black wedge under her (Gary 5 Dec). Shafts stay full in the lagoon and fade out through the twilight.
+	float dzg = max(z0 - CAUS_DEPTHS[2], 0.0) / CAUS_FADE_M;
+	gsun *= w_direct_share(z0) * inversesqrt(1.0 + dzg * dzg);
 	// 0.3.0: the shafts' light also crosses the water between the shaft and the eye, and down-rays meet it deeper (the
 	// sun's Kd on the way down): tint by that path's colour at the sum's mean distance (the haze weights' centre, 1 / a). The lagoon's
 	// short rays barely change; the open-water shafts turn from lilac (the eye-depth sun) to the water's blue.
