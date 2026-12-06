@@ -57,7 +57,7 @@ as a comment that says why.
 | `mouth.lip_rows` | lips as geometry: loop 1 round the mouth is each lip's crest (`form.LIP_CREST` 0.4 lip heights off the mouth line), loop 2 the fold behind it (sharp), loop 3 the bevel top of a plate behind the fold | each column keeps its own relaxed path; laid only where the lip loop follows the mouth line (`LIP_SAG` 0.35 lip heights) and the columns do not crowd at the corner (`LIP_SPACE` 0.5), else plain loops and lips in the bake only (reported: `LP1_lip_rows`). The form's lips are flush with the traced outline: the fold is cut in behind the crest (`form.LIP_FOLD`), nothing is added outside |
 | `mouth.SnoutChart.set_seam`, `turn`, `mouth.loops_cross` | the chart's angle is turned so the mouth line runs one way from tip to corner | only for a line that hooks across the loops (a steep mouth in a deep head: the damsel's torn corner): the loops are laid on the chart as it lies, and it is turned and they are laid again if they reach `SEAM_CROSS` (a third of the closed lips' gap) into the other lip. Every other line is charted as it lies |
 | `small.py` | nostrils: a pit in the skin cell under each record nostril (`nostrilA` / `nostrilP`: u, y, r, depth), both sides | rim of 8 vertices on the skin at the record radius, floor ring sunk by the record depth, both sharp; the rim keeps `NOSTRIL_ROOM` 1.35 radii off its cell's edges (the centre moves toward the cell's middle, by less than 1.5 radii); a cell that carries another feature's rows (or a corner on the eye's soft tissue loops, `openings.eye_tissue`) or is too small leaves the nostril out (reported: `NO1_left_out`) |
-| `template.build_tail_cap` + `form` tail close | the body's end closes onto the caudal fin's plane: over the last `TAIL_CLOSE` 3.4 % SL the half-width runs down as a wedge to `HW_MIN`, from further forward where the stalk is wide (no steeper than `TAIL_SLOPE` 1.2: `form.tail_close`) | ended at the traced width it was a blunt disc round a fin with no thickness (an open cup at the fin's root); the blade's upper and lower edge are sharp by design |
+| `template.build_tail_edge` + `form` tail close | the body's end closes onto the caudal fin's plane: over `form.tail_run` (at least `TAIL_RUN_MIN` 6 % SL, the shortest run whose area steps stay under 0.8 x `TAIL_STEP` 15 % of the window's first section per 0.5 % SL and whose outlines fall no steeper than `TAIL_SLOPE` 1.2) the half-width blends to `HW_MIN` and the half-height to `TAIL_END_H` 0.45 of the traced (smoothstep), on rings no more than `template.TAIL_RING` 1.5 % SL apart (the last band `TAIL_EDGE_RING` 0.5 %); the last ring is a welded trailing edge (no pole cap) and the caudal root lies `fins.TAIL_ROOT_DEPTH` 3 % SL inside it | ended at the traced width it was a blunt disc round a fin with no thickness; closed over one ring band (`TAIL_CLOSE`, 0.7.0) it was a boxy stub with a pole cap (critique r0 fault 2); the trailing edge is sharp by design |
 
 ### The skin UV (`uv.py`)
 
@@ -267,6 +267,35 @@ carries the form (tilt in every third that has scale relief), does not carry the
 test's gape and flare (within 0.01 % SL), EX3 interior slot at LOD0, FL1-FL4 the far LODs (`blender/far_lod.py`): one mesh with two surfaces (body_far, fins_far), closed (no lining, no open edge, eye sockets under the flat disc), one shared atlas beside the GLBs (`fish_far_*.png`), caps in the passage's shade, EX4 clips and a closed swim loop, EX5 collision
 covers the body, EX6 swim settings in the glTF, EX8 eye triangle budget (at most 72 an eye at LOD0, the far LODs' flat disc of 16 from LOD1, 3 % of LOD0 for both), EX15 eye materials are core glTF with `extras.alien_ocean.eye`, EX9 a lining has the skin's colour where it meets the skin (lips, gill slits: interior map against skin map at every shared vertex, within 0.06 linear RGB), EX10 the wall of the mouth is mucosa (no cavity texel redder than 1.7 x its green: gill red stays in the passages), EX11 the mouth's lining is lit with the mouth open (at least 12 % of the wall behind the lip faces above the occlusion floor, no dither). Each check has a planted fault in `checks.planted`.
 
+**Critic loop round 1 (joins).** The gill cover's free edge is a round of its own skin over the slit (`plates.round_edge`, replacing
+`RIM_LIFT` / `open_slit`). Across the edge, the plate's top turns down over a half round. Its radius is half the bevel row's height
+over the bare body, and its rearmost point lies over the margin's foot. The rows on it:
+- the bevel row at 0 deg;
+- a crest row at `ROUND_CREST` 55 deg (`plates.split_lens`, laid between margin and bevel from the margin's second vertex to its last
+  but one, so the lens ends stay whole triangles);
+- the margin at `ROUND_SKIN` 115 deg;
+- the flap's lining tucked under at 180 deg, `LINING_UNDER` 0.15 % SL under the skin.
+
+The body lip lies `SLIT_OPEN` 0.15 % SL behind and `SLIT_SINK` 0.15 % SL under the round, so the opening reads as a dark crease under a
+thick edge. None of these rows is sharp. The round comes in from the slit's ends by sqrt(w), and the opening by w: eased by w, the
+round's ends were the bare plate's knife flap, and unweighted they were needles. Two changes keep the plate rows' lens ends and
+out-corners from becoming needles. Lens ends keep at least edge/`END_ASPECT` 8 off the margin. Out-corner rows lie on the bisector
+measured on the skin (3D lengths; in (x, theta) the bisector crossed its neighbours), at least diagonal/`CORNER_ASPECT` 5 off.
+- GJ1 checks the head join: no triangle over 15:1 on the body's head faces outside the designed row strips, a round of 70-80 deg
+  dihedrals with no sharp edge and at least 0.25 % SL thickness, and no crossings or open edges round the cover's rear.
+- PL3 checks that the crest stands at most 0.6 of the bevel's height over the skin and that the lip is 0.05-0.4 % SL behind the
+  round on half the rows.
+
+The tail closes over `form.tail_run` (see the table: `TAIL_RUN_MIN`, `TAIL_STEP`, `TAIL_SLOPE`, `TAIL_W_SHARE`). Its last ring is a
+welded trailing edge (`template.build_tail_edge`, `B.tail_ring`, `cage.json` `tail_edge`), and the caudal root lies
+`fins.TAIL_ROOT_DEPTH` 3 % SL inside the edge.
+- TL1 checks that the trailing edge is welded and at most 0.3 % SL off the midplane.
+- TJ1 checks the last 6 % SL in 0.5 % slices. Each slice's area may change by at most 15 % of the window's first section. The
+  critique's wording, per previous slice, cannot be met by any end that closes to a blade: the end would keep 0.85^12 = 14 % of the
+  section. TJ1 also needs no face within 30 deg of +x and the caudal root at least 3 % SL inside the outline.
+- A constant-section blade in front of the edge was tried and dropped. It forces the window's area to fall within the other 3 %, which
+  is more than 1/6 of A0 per slice.
+
 **Head as geometry (0.7.0).** The rubric's grey shots drop the normal map, so what the head is must be in the cage.
 
 Head round 5 (ceiling round 4, 5 Dec: "bony plates read as creases and slabs in grey", H-b 10/25; "box-cut peduncle on all
@@ -305,7 +334,7 @@ PL1: every plate row the cage lays reads as a line (its bevel row on the plate's
 0.08 % SL under the skin; all rows sharp), and a cage with gill slits has the gill cover's rows on both sides.
 LP1: where lip rows are laid, the fold lies under the line from the crest to the row behind on 70 % of the columns and its loop
 is sharp; a mouth that lays none is reported, not failed. MO2: every loop round the mouth keeps to its own lip's side of the
-mouth line (the torn mouth corner). TL1: the cap's rim is no wider than 0.3 % SL each side. NO1: the record's nostrils are
+mouth line (the torn mouth corner). TL1: the welded trailing edge lies within 0.3 % SL of the midplane (round 1; it was the cap's rim). NO1: the record's nostrils are
 pits on both sides, round, within 1.5 radii of the record point, the floor at least half the record depth under the skin,
 none cut into a cell of the soft tissue roll round the eye (a corner on its crest or outer-foot loop, `openings.eye_tissue`).
 Round 2 (independent grey read of round 1): a plate's edge in the cage is a wall, not the form's bevel. After the snap each

@@ -24,9 +24,10 @@ RAY_DARK = 0.2     # DEFAULT: a ray is this much darker than the membrane betwee
 RAY_JOINT = 0.45    # DEFAULT: a soft ray's joints are this much darker than the ray between them
 FIN_SEE = 0.4       # DEFAULT: share of the light the membrane between the rays lets through (fin atlas alpha, exported as a blended
                     # material): a fin is a thin film on bone rays, not a board. At the margin 1 x, at the root 0.75 x
-TAIL_ROOT_IN = 0.6   # DEFAULT: the caudal fin's root row lies at least this share of the body end's round (form.tail_round) in front of its end (the
-                     # cage's last ring, form.TAIL_TIP before the body's end),
-                     # where the stalk is still 0.95 of its height: 0.92 of it stays under the skin
+TAIL_ROOT_DEPTH = 0.03   # DEFAULT (SL): the caudal fin's root row lies this far in front of the body's trailing edge (form.TAIL_TIP before its
+                         # end): the rays run forward into the skin, as the real ones run onto the hypural plate under the scaled sheath of the
+                         # fin's base (critique r0 fault 2: "the caudal ray roots sit at least 3 % L inside the body skin"; up to round 0 of the
+                         # critic loop the root lay 0.6 of the side view's round in front of the end, 1.2 % SL on the trevally, at a flat face)
 SHEATH = 0.12       # DEFAULT: body skin colour carries onto the base of the median fins and caudal over this share of the ray length
 
 
@@ -653,9 +654,9 @@ def build_fins(form, rec, out, tris_left=None):
     for m in join_median(F['median'], form):
         median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0))
     c = F['caudal']; Mb = EDGE_RAYS if c.get('edge') else 17; cx = c['x']
-    # the root row lies inside the stalk, forward of the round the body's end makes seen from the side (form.tail_round: the fin's
-    # membrane fills its corners); its height is the body's own there
-    xr = min(cx - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_IN * getattr(form, 'tail_round', 0.0)); cc = float(sec(xr)[0]); ch = float(sec(xr)[1])
+    # the root row lies inside the stalk, TAIL_ROOT_DEPTH in front of the trailing edge (the peduncle closes onto the fin's plane over
+    # form.tail_run: the fin's membrane fills the corners where its outline comes in); its height is the body's own there
+    xr = min(cx - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); cc = float(sec(xr)[0]); ch = float(sec(xr)[1])
     ty = np.linspace(-1, 1, Mb); base = np.stack([np.full(Mb, xr), cc + ty * ch * 0.92, 0 * ty], -1)
     if c.get('edge'):       # traced outline runs top to bottom; ty runs up
         E = np.asarray(c['edge'], float)[::-1].copy()

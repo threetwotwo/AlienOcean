@@ -140,7 +140,9 @@ def build_slits(B):
             Amap[v] = mesh.add_v(p + k * (n * 0.0010 + t * 0.0025), *vuv[v]); order.append(v)
             verts[v] = p - n * 0.0012 * k                                                     # body lip: tucked under
         for p_ in B.plates.rows:      # the cover's margin row is the flap's own edge from here on (plates.edge: the wall under the plate's edge stands on it)
-            if p_['name'] == 'gill cover' and p_['side'] == sg: p_['margin'] = [int(Amap.get(v, v)) for v in p_['margin']]
+            if p_['name'] == 'gill cover' and p_['side'] == sg:
+                p_['margin'] = [int(Amap.get(v, v)) for v in p_['margin']]
+                if p_.get('crest'): p_['crest'] = [int(Amap.get(v, v)) for v in p_['crest']]      # (its second and last but one are the margin's own)
         # faces on the cover side of the cut take the flap copies: those with no vertex behind or below it
         far = {grid[ig + 1, col(jj)] for jj in range(jt - 1, jb + 2)}
         if ia is not None: far |= {grid[i, col(jb + 1)] for i in range(ia - 1, ig + 2)}

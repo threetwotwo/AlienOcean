@@ -37,13 +37,32 @@ JAW_DEEP = (0.15, 0.35)   # DEFAULT: the jaw's round is built where the jaw is a
 JAW_N_RUN = 0.03   # DEFAULT: length (SL) over which the round's exponent is faired along the jaw
 JAW_K_MIN = 0.2    # DEFAULT: the lower jaw narrows a traced section to no less than this share (a record ramus inside the midline;
                    # the triggerfish's beak jaw is 0.21 of its traced section: 0.35 left it 44 % too wide, JW1)
-TAIL_CLOSE = 0.034 # DEFAULT (SL): the stretch in front of the body's end over which its half-width closes onto the caudal fin's plane (from about where
-                  # the stalk is lowest, trevally 3.1 % SL; the cage's last ring spacing + TAIL_TIP)
-TAIL_TIP = 0.004  # DEFAULT (SL): ... and is closed over the last of it (the cage's tail cap, template.X1)
-TAIL_SLOPE = 1.2  # DEFAULT: ... and no steeper than this (half-width over length; 50 deg to the fin's plane: a shoulder under checks' fold limit of 60)
-TAIL_ROUND = 1.0  # DEFAULT: the body's end, seen from the side, rounds over this many times the height it gives up (a round corner) ...
-TAIL_END_H = 0.6  # DEFAULT: ... down to this share of the stalk's half-height at its end (the caudal fin's root row stands inside it)
-TAIL_ROUND_MAX = 0.03  # DEFAULT (SL): ... over no more than this length (a deep stalk: damsel, batfish)
+TAIL_TIP = 0.004  # DEFAULT (SL): the body's trailing edge lies this far in front of its end (the cage's last ring, template.X1, where the two
+                  # flanks meet on the caudal fin's plane)
+TAIL_RUN_MIN = 0.06  # DEFAULT (SL): the peduncle closes onto the caudal fin's plane over at least the body's last 6 % SL (critique r0 fault 2:
+                     # "over the last 6 % of body length the cross-section area falls smoothly"). Closed over the last 3.4 % SL as a wedge
+                     # (TAIL_CLOSE, round 1 of 0.7.0) it was one ring band of the cage: trevally's half-width 1.09 -> 0.19 % SL and its area
+                     # -88 % between two rings 2.9 % SL apart, damsel's 4.4 -> 0.19 % SL: "a flat boxy stub where the caudal is glued on"
+TAIL_STEP = 0.15     # DEFAULT: ... and its area falls by no more than this share of the peduncle's own section (the area TAIL_RUN_MIN in
+                     # front of the trailing edge) per TAIL_SLICE (the critique's measurable check). Read against each slice's own area
+                     # the check forbids a closed end within 6 % SL (the end would keep 0.85^12 = 14 % of the section: damsel's trailing
+                     # ring 2 % SL thick), and the only profile that meets it, a constant rate in log space, stands at 62 deg where a
+                     # wide stalk starts closing: the shoulder the check is there to catch
+TAIL_SLICE = 0.005   # DEFAULT (SL): ... (0.5 % SL slices)
+TAIL_SLOPE = 1.2     # DEFAULT: ... and the half-width and the outline fall no steeper than this along the body over that window (50 deg,
+                     # 0.7.0's wedge limit; the critique's "no body face within 30 deg of facing straight back" is 60)
+TAIL_STEP_FIT = 0.8  # DEFAULT: the run is sized for this share of TAIL_STEP on the form: the cage carries the curve on rings
+                     # template.TAIL_RING apart, and a chord between two rings steps a little more than the curve under it
+TAIL_RUN_MAX = 0.15  # DEFAULT (SL): ... over no more than this
+TAIL_W_SHARE = 1.0  # DEFAULT: the half-width comes in to HW_MIN over this first share of the run, the height over all of it: the
+                     # stalk is a thin blade at the trailing edge, its area still falling to the edge (TAIL_STEP). Both closed at the
+                     # edge itself most of the narrowing in width fell in the run's last 2 %: the last band a 33-43 deg chisel, a flat
+                     # face at the end in the caudal close-up (round 1 grey read). (A blade of constant section in front of the edge
+                     # cannot meet TAIL_STEP: the window's area would have to fall to the blade's in what is left of it)
+TAIL_END_H = 0.45  # DEFAULT: the stalk's half-height comes in to this share of the traced at the trailing edge (the caudal fin's root
+                  # row, fins.TAIL_ROOT_DEPTH in front of the edge, stands inside the skin and its membrane fills the corners). At 0.6
+                  # the side view ended in a vertical edge most of the stalk's height (the "boxy" read, round 1 caudal close-up); at
+                  # 0.45 TJ1's largest step is 0.118-0.134 (limit 0.15) on the four fish, at 0.35 the damsel's form alone is past it
 HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced top view can close to a point at the snout
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
@@ -318,41 +337,52 @@ class Form:
         _nose2 = lambda x: 2 * _R * x * (1 - np.clip(x / max(_R, 1e-9), 0, 1)) ** 3
         self.HW = lambda x: np.maximum(np.sqrt(_hw(x) ** 2 + _nose2(np.clip(np.asarray(x, float), 0, None))) if _R > 2 * HW_MIN else _hw(x), HW_MIN)
         self.XEND = O['top'][-1][0]
-        # the tail root closes onto the caudal fin's plane: over the last TAIL_CLOSE of the body the half-width runs down, as a
-        # wedge, to the least a section can have, and keeps it over the last TAIL_TIP (the fin's root itself). Carried at the
-        # traced width to its end the stalk was a blunt disc (trevally 1.2 % SL wide, damsel 8.8) round a fin with no thickness,
-        # and where the side outline flares into the fin's base the disc's rim stood round the fin as an open cup (rubric round
-        # of 4 Dec, every build). The wedge is straight (the cage's last two rings carry it without a chord), eased in over its
-        # first fifth, and no steeper than TAIL_SLOPE to the fin's plane: a stalk wider than that leaves room for starts closing
-        # further forward (pufferfish, 9.4 % SL each side: closed over 3.4 % SL its end was a chisel with a shoulder of 72 deg
-        # all round, 20 folds)
-        _hwt = self.HW; _xe = self.XEND
-        _tc = TAIL_CLOSE
-        for _ in range(4):                 # the widest the stalk is over the stretch that closes (it can flare into the fin's base)
-            _tc = max(TAIL_CLOSE, TAIL_TIP + (float(np.max(_hwt(np.linspace(_xe - _tc, _xe, 24)))) - HW_MIN) / TAIL_SLOPE)
-        self.tail_close = _tc
-        def _hw_closed(x):
-            h = _hwt(x); t = np.clip((np.asarray(x, float) - (_xe - _tc)) / (_tc - TAIL_TIP), 0, 1)
-            c = np.where(t < 0.2, t * t / 0.4, t - 0.1) / 0.9; return h + (np.minimum(h, HW_MIN) - h) * c
-        self.HW = _hw_closed
-        # ... and seen from the side the body's end is round, not cut off: over the last TAIL_ROUND of the stalk's half-height (as far
-        # forward as down: a round corner) the outline comes in towards the section's middle to TAIL_END_H of the stalk's half-height,
-        # as a quarter ellipse ending on the cage's last ring (TAIL_TIP before the end), and the caudal fin's membrane fills the corners (fins: its root row lies forward of the round). At the
-        # traced height to its end the stalk met the fin on a straight upright line: "box-cut peduncle, a collar face at the tail
-        # root, on all fish" (ceiling round 4, 5 Dec)
-        _t1, _b1 = self._TOP0, self._BOT0; _ah = 0.5 * float(_t1(_xe) - _b1(_xe))
-        self.tail_round = _tr = min(TAIL_ROUND * (1 - TAIL_END_H) * _ah, TAIL_ROUND_MAX)
-        def _rnd(x):
-            u = np.clip((np.asarray(x, float) - (_xe - TAIL_TIP - _tr)) / max(_tr, 1e-9), 0, 1); return 1 - (1 - TAIL_END_H) * (1 - np.sqrt(np.clip(1 - u * u, 0, 1)))
-        def _rounded(own, sgn, x0=_xe - TAIL_TIP - _tr):
-            def f(x):       # the outline itself in front of the round (the trunk's outlines are called often: P9)
+        # the tail root closes onto the caudal fin's plane. Carried at the traced width to its end the stalk was a blunt disc
+        # (trevally 1.2 % SL wide, damsel 8.8) round a fin with no thickness, an open cup at the fin's root (rubric round of 4 Dec);
+        # closed as a wedge over the last 3.4 % SL (0.7.0, TAIL_CLOSE / TAIL_SLOPE) and rounded seen from the side over the last
+        # 3 % (TAIL_ROUND) it was one band of the cage: a flat boxy stub with the caudal glued on (critique r0 fault 2, all four fish)
+        _hwt = self.HW; _xe = self.XEND; _t1, _b1 = self._TOP0, self._BOT0
+        # structure rule: the peduncle narrows into the fin. Over the run in front of the trailing edge (TAIL_TIP before the end)
+        # the section's half-width comes in to HW_MIN (over the run's first TAIL_W_SHARE: a thin blade at the edge) and its
+        # half-height to TAIL_END_H of the traced, smooth blends (_closing). The run is the shortest (never under TAIL_RUN_MIN)
+        # whose area steps stay under TAIL_STEP_FIT x TAIL_STEP of the window's first section per TAIL_SLICE and whose outlines
+        # fall no steeper than TAIL_SLOPE: a wide stalk (damsel, snapper) closes from further forward
+        _xt = _xe - TAIL_TIP
+        def _ease(t):
+            t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+        def _closing(L):
+            # a blend from the traced value to the end value, smooth at both ends: at a share s of the run the trace weighs 1 - s,
+            # so what the trace does in the run's last slices (a top view cut where the fin starts, a side view flaring into the
+            # fin's base) fades out with the trace itself, and the trailing edge meets the fin's plane flat (a sheath, no chisel)
+            hh_end = TAIL_END_H * 0.5 * float(_t1(_xt) - _b1(_xt)); x0 = _xt - L      # the run: x0 .. the trailing edge
+            def fw(x):
+                s_ = _ease((np.asarray(x, float) - x0) / (TAIL_W_SHARE * L)); h = np.maximum(_hwt(x), HW_MIN); return ((1 - s_) * h + s_ * HW_MIN) / h
+            def fh(x):
+                s_ = _ease((np.asarray(x, float) - x0) / L); h = np.maximum(0.5 * (_t1(x) - _b1(x)), 1e-6); return ((1 - s_) * h + s_ * hh_end) / h
+            return fw, fh
+        def _worst(L):
+            xs = np.arange(_xt, _xt - TAIL_RUN_MIN - TAIL_SLICE / 2, -TAIL_SLICE)[::-1]; fw, fh = _closing(L)      # the critique's window: the last TAIL_RUN_MIN
+            A = np.maximum(_hwt(xs) * fw(xs), HW_MIN) * np.maximum(_t1(xs) - _b1(xs), 1e-6) * fh(xs)
+            xf = np.linspace(_xt - max(TAIL_RUN_MIN, L), _xt, 600); hw = _hwt(xf) * fw(xf); c = 0.5 * (_t1(xf) + _b1(xf)); hh = 0.5 * (_t1(xf) - _b1(xf)) * fh(xf)
+            # (the slope over the whole run and blade, the steps over the critique's window)
+            sl = max(np.max(np.abs(np.diff(hw))), np.max(np.abs(np.diff(c + hh))), np.max(np.abs(np.diff(c - hh)))) / (xf[1] - xf[0])
+            return max(float(np.max(np.abs(np.diff(A)))) / float(A[0]) / (TAIL_STEP_FIT * TAIL_STEP), sl / TAIL_SLOPE)
+        _Ls = np.arange(TAIL_RUN_MIN, TAIL_RUN_MAX + 1e-9, TAIL_SLICE); _ws = [_worst(L_) for L_ in _Ls]
+        _ok = [L_ for L_, w_ in zip(_Ls, _ws) if w_ <= 1.0]
+        _Lr = float(_ok[0]) if _ok else float(_Ls[int(np.argmin(_ws))])     # the shortest run that meets both, else the best one
+        self.tail_close = _Lr + TAIL_TIP; self.tail_run = _Lr; self.tail_step = round(_worst(_Lr), 3)     # (_Lr: _L is the nose cap's, read late by _cap)
+        _fw, _fh = _closing(_Lr)
+        self.HW = lambda x: np.maximum(_hwt(x) * _fw(x), HW_MIN)
+        self.tail_round = 0.0
+        def _closed(own, sgn, x0=_xt - _Lr):
+            def f(x):       # the outline itself in front of the run (the trunk's outlines are called often: P9)
                 x = np.asarray(x, float); y = np.array(own(x), float); m = x > x0
                 if not m.any(): return y if x.ndim else y[()]
-                xm = x[m] if x.ndim else x; t, b = _t1(xm), _b1(xm); r = 0.5 * (t + b) + sgn * 0.5 * (t - b) * _rnd(xm)
+                xm = x[m] if x.ndim else x; t, b = _t1(xm), _b1(xm); r = 0.5 * (t + b) + sgn * 0.5 * (t - b) * _fh(xm)
                 if x.ndim: y[m] = r; return y
                 return np.float64(r)
             return f
-        if _tr > 1e-4: self._TOP0, self._BOT0 = _rounded(_t1, 1.0), _rounded(_b1, -1.0)
+        self._TOP0, self._BOT0 = _closed(_t1, 1.0), _closed(_b1, -1.0)
         self.SECT = self._sections(O.get('sections'))
         self.EY = EY = rec['eye']; self.CV = CV = rec['cover']; self.MO = MO = rec['mouth']
         # structure rule: the jaws enclose the mouth. A traced outline can leave the mouth line in the open (an upper lip

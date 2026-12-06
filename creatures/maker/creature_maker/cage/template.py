@@ -6,15 +6,31 @@ patches, so every feature keeps the template's edge flow at its border.
 import numpy as np
 
 NU, NT = 50, 36                 # rings along the body, columns round the section (16 per side + 2 midline columns)
+TAIL_RING = 0.015               # DEFAULT (SL): over the peduncle's close (form.tail_close) rings lie no further apart than this. On the 50
+                                # rings alone the close was one band 2.9 % SL long (the rings thin out toward the tail): the section fell by
+                                # 88 % between two rings, a boxy stub (critique r0 fault 2). Halved, the close's smooth curve lies on 4-5
+                                # chords (checks TJ1 reads the area on 0.5 % SL slices); at 0.8 % SL the 12 rings more (+600 triangles)
+                                # took the pectoral fins' ray tubes out of the LOD0 budget (checks.LOD0_TRIS)
+TAIL_EDGE_RING = 0.005          # DEFAULT (SL): ... and the last band, the one onto the trailing edge, is cut into pieces no longer than this:
+                                # the half-width comes in to HW_MIN flat at the edge (form._closing), and on one chord 1.5 % SL long that
+                                # arrival was a straight 33-43 deg wedge onto the welded edge, a chisel in the caudal close-up (round 1 grey
+                                # read). Two rings more (+144 triangles)
 
 
 class Template:
     def __init__(self, form):
         self.NU, self.NT = NU, NT
         self.X0, self.X1 = 0.004, form.XEND - 0.004
-        s = np.linspace(0, 1, NU); self.XS = self.X0 + (self.X1 - self.X0) * (0.5 * s + 0.5 * s ** 1.9)   # denser at the head
+        s = np.linspace(0, 1, NU); xs = self.X0 + (self.X1 - self.X0) * (0.5 * s + 0.5 * s ** 1.9)   # denser at the head
+        # ... and dense again over the peduncle's close: the template's own rings stay where they are (the head's features keep
+        # their rings), the bands behind the close's start are cut into TAIL_RING pieces
+        x_run = form.XEND - getattr(form, 'tail_close', 0.0); out = [xs[0]]
+        for a, b in zip(xs[:-1], xs[1:]):
+            k = int(np.ceil((b - a) / (TAIL_EDGE_RING if b >= self.X1 - 1e-9 else TAIL_RING))) if b > x_run else 1
+            out += list(a + (b - a) * np.arange(1, k + 1) / k)
+        self.XS = np.array(out); self.NU = len(self.XS)
         self.TH = np.linspace(0, 2 * np.pi, NT, endpoint=False)
-        self.grid = -np.ones((NU, NT), int)
+        self.grid = -np.ones((self.NU, NT), int)
 
     def J(self, j): return j % self.NT
 
@@ -38,9 +54,13 @@ def build_grid(B):
         if i < iK: continue                       # in front of the rictus: replaced by the loops round the mouth
         for j, th in enumerate(TH):
             if in_block(i, j): continue
+            if i == NU - 1 and j > NT // 2:          # the trailing edge: the two flanks meet on the fin's plane (build_tail_edge)
+                grid[i, j] = grid[i, NT - j]; continue
             xx = XK[j] if i == iK else x + ring_dx(i, j)
             th = th + col_dth(i, j)                 # the gill V bends one ventral column (gill.plan_leg), the preopercle one more (plates.plan_lower)
-            grid[i, j] = len(mesh.verts); mesh.verts.append(form.loft_point(np.array(xx), np.array(th))); mesh.vuv.append((xx, th))
+            p = form.loft_point(np.array(xx), np.array(th))
+            if i == NU - 1: p = np.array(p, float); p[2] = 0.0
+            grid[i, j] = len(mesh.verts); mesh.verts.append(p); mesh.vuv.append((xx, th))
     for i in range(NU - 1):
         for j in range(NT):
             q = [grid[i, j], grid[i + 1, j], grid[i + 1, T.J(j + 1)], grid[i, T.J(j + 1)]]
@@ -49,16 +69,13 @@ def build_grid(B):
             mesh.add_face(q, 'body')
 
 
-def build_tail_cap(B):
-    """tail-root end: one pole (valence NT), hidden under the caudal fin root."""
-    T, form, mesh = B.T, B.form, B.mesh
-    tail = mesh.add_v([form.XEND, float(form.sec(form.XEND)[0]), 0.0], form.XEND, 0.0)
-    for j in range(T.NT):
-        mesh.add_face([tail, T.grid[T.NU - 1, T.J(j + 1)], T.grid[T.NU - 1, j]], 'cap')
-    B.tail = tail
-    B.tail_ring = [int(T.grid[T.NU - 1, j]) for j in range(T.NT)]
-    # the tail root closes onto the fin's plane as a blade (form.TAIL_CLOSE): its upper and lower edge, from where the wedge
-    # starts to the pole, are the keels the fin's first rays stand on, sharp by design
-    for j in (0, T.NT // 2):
-        k = [int(T.grid[i, j]) for i in range(T.NU) if T.XS[i] >= form.XEND - form.tail_close and T.grid[i, j] >= 0] + [int(tail)]
-        B.sharp += list(zip(k[:-1], k[1:]))
+def build_tail_edge(B):
+    """the body's end is a trailing edge, not a cap: the last ring's two flanks meet on the caudal fin's plane, column j on column
+    NT - j (build_grid), from the dorsal to the ventral midline. The peduncle has come in to HW_MIN there (form: the close over
+    form.tail_run), and the fin's root row lies fins.TAIL_ROOT_DEPTH inside the skin. Up to the critic loop's round 1 the last
+    ring was closed by a pole (a fan of NT triangles): at the fan's dorsal and ventral ends its faces looked straight back
+    (trevally 19 deg off the body's axis), the flat rear face of a stub. The edge is sharp by design and a designed crease."""
+    T, mesh = B.T, B.mesh; NT = T.NT
+    edge = [int(T.grid[T.NU - 1, j]) for j in range(NT // 2 + 1)]
+    B.tail = None; B.tail_ring = edge
+    B.sharp += list(zip(edge[:-1], edge[1:]))

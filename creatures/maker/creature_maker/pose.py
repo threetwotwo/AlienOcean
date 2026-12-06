@@ -121,6 +121,12 @@ def cover_weights(C, V, rec):
     skin = set(v for f, t in zip(C['faces'], C['ftag']) if t in ('body',) for v in f)
     w = np.where([v in skin or v in flaps for v in range(len(V))], w, 0.0)
     for v in flaps: w[v] = 1.0
+    # the round over the slit (plates.round_edge) is the flap's own edge: its crest row starts as the flap does. (Read off where it
+    # lies, low on the round toward the body, it pulled the softened flap under 0.5: the flap's middle no longer went with the cover)
+    for p in C.get('plate_rows', []):
+        if p.get('open') and p.get('crest'):
+            for k_ in p['crest'][1:-1]:
+                if k_ not in flaps: w[k_] = 1.0
     # the slit opens as a lens: the flap goes with the cover, the body lip under it stays with the body, and the two
     # ends, where flap and lip are one vertex, go as far as the skin round them does. (An end held at 0 beside a flap at 1
     # and cover skin at 0.7 was a step: the lining next to it swung out through the skin at the first degrees of flare.)
@@ -147,6 +153,7 @@ def cover_weights(C, V, rec):
         # at 20 deg of flare, GF1)
         if p.get('lens') and p.get('bevel') and len(p['bevel']) == len(p['margin']):
             for b_, m in zip(p['bevel'][1:-1], p['margin'][1:-1]): w[b_] = w[m]      # (its two end vertices are the margin's own: at a slit's end, the body lip)
+            for k_, m in zip((p.get('crest') or [])[1:-1], p['margin'][1:-1]): w[k_] = w[m]      # ... and the crest row of the round over an opening's edge (plates.round_edge)
     # the lower jaw is the jaw's: the cover takes at most what the jaw leaves of a vertex. (The softened cover faded out
     # over the jaw skin in front of the joint, 8 % on vertices the jaw holds at 99 %: more than one whole, which the
     # export rig had to scale down, and the exported gape was no longer the stress pose's.)

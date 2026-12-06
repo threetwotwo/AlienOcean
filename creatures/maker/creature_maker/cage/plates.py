@@ -33,18 +33,25 @@ EDGE_END = 3           # DEFAULT: a bevel row comes to its wall over this many p
                        # gill cover's row turned over at 20 deg of flare, where the cover's fan shears its edge: glow goby, GF1)
 EDGE_EASE = 0.3        # DEFAULT: a gap row comes to its full depth over this share of its length from each end (a margin that ends on open
                        # skin fades out; at full depth to its last vertex it read as "a knife-cut, free-ended slit", same read)
-RIM_LIFT = 1.0         # DEFAULT: a free margin over an opening (the gill cover over its slit) stands at this share of its bevel row's height over
-                       # it: the plate is flat to its own edge, and the drop is across the opening. Left at the outline's height (the form's
-                       # thickness is 0 on every outline) the cover sloped from its bevel row down to the flap's edge on the body: "bony plates
-                       # read as creases and slabs in grey" (ceiling round 4, 5 Dec, H-b 10/25), and where the row eases to its ends the slope
-                       # was one wide facet, "a faceted chip at the opercle's top corner" (trevally)
-SLIT_OPEN = 0.005      # DEFAULT (SL): ... and the body's lip under it lies this far behind the flap's edge, along the skin: the opening shows
-                       # between the plate's edge and the body as a thin dark line (the passage's lining, which faces forward there). Closed
-                       # (the flap 0.25 % SL over the lip) the opening was hidden from every view the rubric takes: no shadow gap. The Alfonsino
-                       # ceiling: "cover plate with crisp rear edge and dark gap" (rubric v1 part 2, 100 anchor)
-SLIT_SINK = 0.003      # DEFAULT (SL): ... and lies this much deeper under the skin than the tuck it had (gill.build_slits, 0.12 % SL): the opening
-                       # is a gutter under the plate's edge, and the step from the plate's top down to the body's lip is the plate's own (the
-                       # gill cover's 0.6 % SL) and this
+ROUND_CREST = 55.0     # DEFAULT (deg): a free margin over an opening (the gill cover over its slit) is a round over of the plate's own skin, not a
+ROUND_SKIN = 115.0     # wall: in the profile across the edge the plate's top turns down over a half round as thick as the plate's step over the
+                       # body (form: the cover's step), and the rows lie on it at these angles from the top (0: the bevel row, where the round
+                       # starts; ROUND_CREST: the crest row; ROUND_SKIN: the margin, the skin's last row, under the round's rear) and the flap's
+                       # lining turns forward under the round at 180, under the body's skin. Up to round 0 of the critic loop the margin stood
+                       # at its bevel row's height (RIM_LIFT 1.0, head round 5), both rows sharp, the lining turning forward-in under a knife
+                       # corner: "the cover's rear edge reads as a thin blade/shell standing off the body" (critique r0 fault 1, all four fish)
+SLIT_OPEN = 0.0015     # DEFAULT (SL): the body's lip lies this far behind the round's rearmost point, along the skin, and SLIT_SINK under the body's
+SLIT_SINK = 0.0015     # skin: tucked under the round. Seen from the side the opening is a dark crease this wide under the edge, not a slot (critique
+                       # r0: "the designed gill crease may be at most 0.4 % L wide"; at 0.5 % SL behind the flap's edge and 0.42 % SL under the skin,
+                       # head round 5's SLIT_OPEN / SLIT_SINK, it read as "a black slot, not a flap of skin" in grey)
+LINING_UNDER = 0.0015  # DEFAULT (SL): the flap's lining turns forward under the round this far under the body's skin (checks OP2: an inside vertex
+                       # lies 0.1 % SL inside the body)
+CORNER_ASPECT = 5.0    # DEFAULT: round a corner turned away (offset_row) the row's three vertices keep 1/CORNER_ASPECT of the corner face's
+                       # diagonal off the corner: the faces beside the corner face hold two of them on one edge, and at 1/8 that edge was still
+                       # short enough for a 16:1 triangle (trevally); the gap rounds the plate's corner on a radius of about a fifth of a cell
+END_ASPECT = 8.0       # DEFAULT: the first and last vertex of a row laid as a lens beside its margin lie at least 1/END_ASPECT of the margin's
+                       # end edge off it: the lens's end triangle spans that whole edge, and at GAP_W (0.15 % SL) off a 2-4 % SL edge it was a
+                       # needle 17-115 times longer than wide (the preopercle's gap row: trevally, snapper, damsel; critique r0 fault 1)
 
 
 class Plates:
@@ -225,6 +232,16 @@ def offset_row(B, margin, faces, reach):
             (xm, thm), (xt, tht) = mesh.vuv[m], mesh.vuv[t]; s = min(scale * reach / max(np.linalg.norm(P(t) - P(m)), 1e-9), BEVEL_ROOM)
             x, th = xm + s * (xt - xm), thm + s * (tht - thm); cut[key] = mesh.add_v(form.loft_point(np.array(x), np.array(th)), x, th)
         return cut[key]
+    def mid_v(m, ya, yb, scale):
+        """round a corner turned away the middle vertex lies on the bisector of the two outer ones, as far off the corner: on the
+        corner face's diagonal it lay 0.23 % SL from the outer one where that face is skewed (damsel), a needle beside it"""
+        key = (m, 'mid', scale)
+        if key not in cut:
+            c = np.array(mesh.vuv[m], float); a, b = np.array(mesh.vuv[ya], float) - c, np.array(mesh.vuv[yb], float) - c
+            la, lb = np.linalg.norm(P(ya) - P(m)) + 1e-12, np.linalg.norm(P(yb) - P(m)) + 1e-12      # the bisector on the skin, not in (x, theta)
+            k_ = 0.5 * (la + lb) / (np.linalg.norm((P(ya) - P(m)) / la + (P(yb) - P(m)) / lb) + 1e-12)
+            x, th = c + k_ * (a / la + b / lb); cut[key] = mesh.add_v(form.loft_point(np.array(x), np.array(th)), x, th)
+        return cut[key]
     # classify the inner margin vertices (before any face is cut)
     kinds = {}
     for n in range(1, len(M) - 1):
@@ -247,14 +264,20 @@ def offset_row(B, margin, faces, reach):
         h = [v for v in mesh.faces[dk[0]] if v not in (m, pa, qb)][0]
         kinds[n] = ('out', pa, qb, dk[0], h)
     row, rm = [M[0]], [M[0]]; A_in, A_out = {0: M[0], len(M) - 1: M[-1]}, {0: M[0], len(M) - 1: M[-1]}
+    # the lens's end vertices keep 1/END_ASPECT of the end edge off the margin (the end triangle spans that edge)
+    end = {1: np.linalg.norm(P(M[1]) - P(M[0])), len(M) - 2: np.linalg.norm(P(M[-2]) - P(M[-1]))}
+    esc = lambda n: max(1.0, end[n] / (END_ASPECT * reach)) if n in end else 1.0; esc_out = {}
     for n in range(1, len(M) - 1):
-        kd = kinds[n]; m = M[n]
+        kd = kinds[n]; m = M[n]; e_ = esc(n)
         if kd[0] == 'on':
-            x = new_v(m, kd[1]); A_in[n] = A_out[n] = x; row.append(x); rm.append(m)
+            x = new_v(m, kd[1], e_); A_in[n] = A_out[n] = x; row.append(x); rm.append(m)
         elif kd[0] == 'in':
-            x = new_v(m, kd[1], np.sqrt(2.0)); A_in[n] = A_out[n] = x; row.append(x); rm.append(m)
+            x = new_v(m, kd[1], np.sqrt(2.0) * e_); A_in[n] = A_out[n] = x; row.append(x); rm.append(m)
         else:
-            _, pa, qb, dk, h = kd; ya, yc, yb = new_v(m, pa), new_v(m, h), new_v(m, qb)
+            # round a corner turned away the row's three vertices keep 1/CORNER_ASPECT of the corner face's diagonal off the corner: at
+            # GAP_W they lay within 0.2 % SL of each other and each face beside the corner face was a needle (trevally 47:1)
+            _, pa, qb, dk, h = kd; e_ = max(e_, float(np.linalg.norm(P(h) - P(m))) / (CORNER_ASPECT * reach)); esc_out[n] = e_
+            ya, yb = new_v(m, pa, e_), new_v(m, qb, e_); yc = mid_v(m, ya, yb, e_)
             A_in[n], A_out[n] = ya, yb; row += [ya, yc, yb]; rm += [m, m, m]
     row.append(M[-1]); rm.append(M[-1])
     # cut the faces
@@ -272,7 +295,7 @@ def offset_row(B, margin, faces, reach):
     for n, kd in kinds.items():                                            # the faces round a corner turned away
         if kd[0] != 'out': continue
         _, pa, qb, dk, h = kd; m = M[n]; g, flip = _cyc(mesh.faces[dk], m, pa, 1)        # g = [m, pa, h, qb]
-        ya, yc, yb = cut[(m, pa, 1.0)], cut[(m, h, 1.0)], cut[(m, qb, 1.0)]
+        e_ = esc_out[n]; ya, yc, yb = cut[(m, pa, e_)], cut[(m, 'mid', e_)], cut[(m, qb, e_)]
         _put(mesh, [[m, ya, yc, yb], [ya, pa, h, yc], [yc, h, qb, yb]], dk, mesh.ftag[dk], flip)
     return [int(v) for v in row], [int(v) for v in rm], [int(v) for v in M]
 
@@ -287,10 +310,11 @@ def insert_row(B, i_m, i_o, cols, sg, reach):
     M = {j: grid[i_m, col(j)] for j in cols}; O = {j: grid[i_o, col(j)] for j in cols}
     band = lambda a, b: fid.get(frozenset((M[a], O[a], O[b], M[b])))
     if len(cols) < 3 or min(list(M.values()) + list(O.values())) < 0 or any(band(a, b) is None for a, b in zip(cols[:-1], cols[1:])): return None
-    X = {}
+    X = {}; P = lambda v: np.asarray(mesh.verts[v], float)
+    end = {cols[1]: np.linalg.norm(P(M[cols[1]]) - P(M[cols[0]])), cols[-2]: np.linalg.norm(P(M[cols[-2]]) - P(M[cols[-1]]))}
     for j in cols[1:-1]:
-        (xm, thm), (xo, tho) = mesh.vuv[M[j]], mesh.vuv[O[j]]
-        t = min(reach / max(abs(xo - xm), 1e-9), BEVEL_ROOM); x, th = xm + t * (xo - xm), thm + t * (tho - thm)
+        (xm, thm), (xo, tho) = mesh.vuv[M[j]], mesh.vuv[O[j]]; r_ = max(reach, end[j] / END_ASPECT) if j in end else reach   # (offset_row: the lens's ends)
+        t = min(r_ / max(abs(xo - xm), 1e-9), BEVEL_ROOM); x, th = xm + t * (xo - xm), thm + t * (tho - thm)
         X[j] = mesh.add_v(form.loft_point(np.array(x), np.array(th)), x, th)
     for a, b in zip(cols[:-1], cols[1:]):
         k = band(a, b); tag = mesh.ftag[k]
@@ -301,6 +325,25 @@ def insert_row(B, i_m, i_o, cols, sg, reach):
         else:                 # and comes back to it at its last
             mesh.faces[k] = [M[a], X[a], M[b]]; mesh.add_face([X[a], O[a], O[b], M[b]], tag)
     return [int(v) for v in [M[cols[0]]] + [X[j] for j in cols[1:-1]] + [M[cols[-1]]]], [int(M[j]) for j in cols]
+
+
+def split_lens(B, M, X, frac):
+    """a row between a margin M and the row X laid beside it as a lens (insert_row: X starts and ends on M's end vertices), at frac
+    of the way from M to X, from M's second vertex to its last but one: each quad between them is cut in two along the row, and
+    the lens's two end triangles stay whole. (Cut from the margin's end vertex too, the end triangle's two halves were needles
+    where the slit's end edge is long: 5.9 % SL at the snapper's lower corner, 22:1.) Returns the new row as vertex ids, one per
+    margin vertex (M's own at both ends and at the second and last but one), or None for a lens too short to carry it."""
+    mesh, form = B.mesh, B.form; fid = {frozenset(f): k for k, f in enumerate(mesh.faces)}; n = len(M) - 1
+    if n < 4: return None
+    K = {0: M[0], 1: M[1], n - 1: M[n - 1], n: M[n]}
+    for k in range(2, n - 1):
+        (xm, thm), (xb, thb) = mesh.vuv[M[k]], mesh.vuv[X[k]]; x, th = xm + frac * (xb - xm), thm + frac * (thb - thm)
+        K[k] = mesh.add_v(form.loft_point(np.array(x), np.array(th)), x, th)
+    dd = lambda f: [v for i_, v in enumerate(f) if v != f[i_ - 1]]
+    for k in range(1, n - 1):                   # [Mk, Xk, Xk+1, Mk+1] -> [Mk, Kk, Kk+1, Mk+1] + [Kk, Xk, Xk+1, Kk+1]
+        a, b = M[k], M[k + 1]; f = fid[frozenset((a, X[k], X[k + 1], b))]; tg = mesh.ftag[f]
+        mesh.faces[f] = dd([K[k], X[k], X[k + 1], K[k + 1]]); mesh.add_face(dd([a, K[k], K[k + 1], b]), tg)
+    return [int(K[k]) for k in range(n + 1)]
 
 
 def whole_run(B, i_m, i_o, cols, sg):
@@ -326,7 +369,11 @@ def build(B):
             for sg in (1, -1):
                 r = insert_row(B, g['i'], g['i'] - 1, range(g['top'], g['bot'] + 1), sg, BEVEL_REACH * cov['bevel'])
                 if r is None: continue
-                PL.rows.append(dict(name='gill cover', side=sg, bevel=r[0], margin=r[1], gap=None, lens=True, open=True)); B.sharp += chain(r[0])
+                # the cover's free edge is a round over of its own skin (edge: ROUND_CREST, ROUND_SKIN): a crest row between the
+                # margin and the bevel row, and no sharp edge on any of the three
+                k_ = split_lens(B, r[1], r[0], 0.5)
+                PL.rows.append(dict(name='gill cover', side=sg, bevel=r[0], margin=r[1], crest=k_, gap=None, lens=True, open=True))
+                if k_ is None: B.sharp += chain(r[0])     # a slit too short for a round keeps a plain edge
     if PL.preop is not None:
         p = PL.preop; T = B.T; NT, grid = T.NT, T.grid; i_p = p['i']; lo = p.get('lower')
         for sg in (1, -1):
@@ -398,34 +445,54 @@ def edge(B, V):
         vb, vm = (np.array(c, int) for c in zip(*pairs)); n = grad(form.sd_body, V[vm]); d = V[vb] - V[vm]
         dn = (d * n).sum(1, keepdims=True); dt = d - dn * n; L = np.linalg.norm(dt, axis=1, keepdims=True)
         k = np.arange(len(pairs)) + (1 if p.get('lens') else 0); w = sstep(np.minimum(k, k[0] + k[-1] - k) / EDGE_END)      # (a lens: counted from its end vertices on the margin)
+        if p.get('open'):            # a margin over an opening: the plate's edge is a round over its own skin (round_edge)
+            p['lip'] = round_edge(B, V, p, vb, vm, w); continue
         V[vb] = V[vm] + dn * n + dt * (1 - w[:, None] * (1 - np.minimum(1.0, EDGE_W / np.maximum(L, 1e-12)))); B.walls |= set(int(v) for v in vb[w > 1e-6])
         # a margin that is no opening has its gap row behind it: the plate is flat to the margin itself and the wall falls from
         # there into the gap. (With the margin row at the bevel's foot the edge was two shallow slopes into a V: no wall, "a
         # knife-cut slit with no plate relief either side", ceiling rubric grey read of round 1.) Eased in like the wall's width
         if p.get('gap'): V[vm] = V[vm] + w[:, None] * np.maximum(dn, 0.0) * n; B.walls |= set(int(v) for v in vm[w > 1e-6])
-        # a margin over an opening (open: the gill cover's flap over its slit) stands up too, and the body's lip under it moves back
-        # to SLIT_OPEN behind it: the plate is flat to its edge, and between its edge and the body the opening shows dark
-        if p.get('open'):
-            V[vm] = V[vm] + (RIM_LIFT * w)[:, None] * np.maximum(dn, 0.0) * n; B.walls |= set(int(v) for v in vm[w > 1e-6])
-            p['lip'] = open_slit(B, V, vm, w)
     return V
 
 
-def open_slit(B, V, vm, w):
-    """the body's lip of a slit (gill.build_slits: B under A) moves back along the skin, to SLIT_OPEN behind its flap vertex (the
-    margin vertices vm, eased in by w as the row is). Writes B.slit_open: body lip vertex -> how far it moved (SL). Returns the body
-    lip vertex under each of vm (-1: none)."""
-    lip = {int(a): int(b) for s in getattr(B.gill, 'slits', []) for a, b in zip(s['A'], s['B'])}
-    B.slit_open = getattr(B, 'slit_open', {})
-    for a, wk in zip(vm, w):
-        b = lip.get(int(a))
-        if b is None or wk <= 1e-6: continue
-        n = grad(B.form.sd_body, V[b][None])[0]; t = np.array([1.0, 0, 0]) - n[0] * n; t /= np.linalg.norm(t) + 1e-12   # rearward along the skin
-        d = float(wk) * max(0.0, float((V[a] - V[b]) @ t) + SLIT_OPEN)
-        # a form of the cage's own (the dense form has no gutter under the flap): the faces on it keep the cage's shading in the bake,
-        # as a wall's do (B.walls; baked from the form they leaned 10 deg and more at the slit's rim: grouper P6_rim 0.996 -> 0.984)
-        V[b] = V[b] + d * t - float(wk) * SLIT_SINK * n; B.slit_open[b] = d; B.walls.add(int(b))
-    return [lip.get(int(a), -1) for a in vm]
+def round_edge(B, V, p, vb, vm, w):
+    """a free margin over an opening (the gill cover's flap over its slit, gill.build_slits) is a round over of the plate's own skin.
+    In the profile across the edge (n: out of the bare body at the margin's foot Q; t: from the bevel row toward the margin, along
+    the skin) the plate's top turns down over a half round of radius r = half the bevel row's height over the bare body (the
+    plate's step: the edge is as thick as the plate), its rearmost point over Q: the bevel row where the round starts (0 deg),
+    the crest row at ROUND_CREST, the margin (the skin's last row) at ROUND_SKIN under the rear, and the flap's lining turns
+    forward under the round at 180 deg, LINING_UNDER under the body's skin. The body's lip (B under A) lies SLIT_OPEN behind Q and
+    SLIT_SINK under the skin, tucked under the round: from the side the opening is a thin dark crease under a thick edge, the
+    passage's lining facing forward in it. All eased in from the slit's ends by w, as a wall is. Writes B.walls (the round, the
+    lip and the lining under the round keep the cage's own shading in the bake: the dense form has a bevel there, no round) and
+    B.slit_open. Returns the body lip vertex under each margin vertex (-1: none)."""
+    form = B.form; sl = getattr(B.gill, 'slits', [])
+    lip = {int(a): int(b) for s in sl for a, b in zip(s['A'], s['B'])}
+    under = {int(a): int(s['rows'][1][s['loop'].index(a)]) for s in sl for a in s['A']}
+    crest = p.get('crest'); vk = np.array(crest[1:-1], int) if crest and len(crest) == len(p['margin']) else None
+    B.slit_open = getattr(B, 'slit_open', {}); out = []
+    for i, (b_, m_, wk) in enumerate(zip(vb, vm, w)):
+        P0 = V[m_]; n = grad(form.sd_body, P0[None])[0]; Q = P0 - float(form.sd_body(P0[None])[0]) * n
+        d = V[b_] - Q; h = max(float(d @ n), 0.0); dt = d - (d @ n) * n; t = -dt / (np.linalg.norm(dt) + 1e-12)
+        r = 0.5 * h; c = Q + r * n - r * t
+        at = lambda deg: c + r * (np.cos(np.radians(deg)) * n + np.sin(np.radians(deg)) * t)
+        moves = [(b_, at(0.0)), (m_, at(ROUND_SKIN))] + ([(vk[i], at(ROUND_CREST))] if vk is not None and vk[i] != m_ else [])
+        if int(m_) in under: moves.append((under[int(m_)], Q - r * t - LINING_UNDER * n))
+        lb = lip.get(int(m_))
+        if lb is not None:
+            target = Q + SLIT_OPEN * t - SLIT_SINK * n; moves.append((lb, target))
+            B.slit_open[lb] = float(wk) * float(np.linalg.norm(target - V[lb]))
+        # the round is the edge's own shape: whole wherever the row is open, to its last pair, so that the flap's edge reads round
+        # to the slit's ends (eased in by w as the opening is, the round's ends were the bare plate's knife flap, the margin at
+        # the bevel's height: "a knife flap at the slit's ends", round 1 grey read). Only the opening itself (the lip, the
+        # lining under the round) is eased in by w: the slit closes at its ends, the round does not
+        ns = 3 if vk is not None and vk[i] != m_ else 2
+        for k_, (v, q) in enumerate(moves):
+            wv = float(wk) ** 0.5 if k_ < ns else float(wk)
+            V[v] = V[v] + wv * (q - V[v])
+            if wv > 1e-6: B.walls.add(int(v))
+        out.append(lb if lb is not None else -1)
+    return out
 
 
 def settle(B, under):
