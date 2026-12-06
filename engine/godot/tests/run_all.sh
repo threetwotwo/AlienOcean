@@ -120,12 +120,12 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelag --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelag NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelag caught"; fi
 # J50..J56 limb reflexes (B90-B98): every case passes at 20 Hz and at 120 Hz, the two agree (compare_reflex.py), and the
 # planted faults fail: reflexpop (weights skip their spring, B92), palm (palm aimed into the wall, B92), leak (the
-# brain's suppression ignored while seated and lying, B97)
+# brain's suppression ignored while seated and lying, B97), strut (the seabed touch planted under her chest, J57 B91b)
 for r in 20 120; do
   "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B9 --out "$OUT/m04_reflex_$r.json" > "$OUT/m04_reflex_$r.txt" 2>&1 || { echo "M04 reflex cases at $r Hz FAILED"; grep -E "^FAIL|^ +J[0-9]" "$OUT/m04_reflex_$r.txt"; rc=1; }
 done
 python3 tests/compare_reflex.py "$OUT/m04_reflex_20.json" "$OUT/m04_reflex_120.json" || rc=1
-for fc in "reflexpop B92" "palm B92" "leak B97"; do
+for fc in "reflexpop B92" "palm B92" "leak B97" "strut B91b"; do
   read -r ff fcase <<< "$fc"
   if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $ff --only $fcase >/dev/null 2>&1; then echo "M04 PLANTED FAULT $ff NOT CAUGHT"; rc=1; else echo "M04 planted fault $ff caught"; fi
 done

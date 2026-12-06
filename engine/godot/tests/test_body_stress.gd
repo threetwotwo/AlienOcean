@@ -682,7 +682,7 @@ func _start_next() -> bool:
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
-	if fault in ["reflexpop", "palm", "leak"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if fault in ["reflexpop", "palm", "leak", "strut"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
 	wq = WorldQuery.new(world.get_world_3d(), 1)
@@ -2944,6 +2944,18 @@ func _trace_arm(p: Dictionary) -> void:
 ## Planted faults: --fault reflexpop (weights skip their spring: J51), --fault palm (the palm aimed 3 cm into the surface:
 ## J50), --fault leak (the brain's suppression ignored: J52).
 const RF_CONTACT := 0.02
+# J57 (lever 5 critique, fault 6): a swimming hand on the seabed is a brush, not a strut (Abzu: a hand trailing or
+# stroking the sand at a shallow angle, at glide speed). Each touch: the palm comes down at RF_BRUSH_VIN or slower, the
+# shoulder-to-wrist line RF_BRUSH_PLUMB or more off the sand's normal, off again within RF_BRUSH_T, and no other palm
+# touch on the seabed for RF_BRUSH_GAP after it. Measured from the drawn palm, whatever placed it
+const RF_BRUSH_VIN := 0.30
+const RF_BRUSH_PLUMB := 45.0
+const RF_BRUSH_T := 0.50
+const RF_BRUSH_GAP := 3.0
+# and the deliberate settle's palms (critique_settle fault 6c: one stayed planted into the swim-off, to 1.6 m/s): off the
+# sand by RF_SETTLE_V, or RF_SETTLE_STICK after the stick is pushed
+const RF_SETTLE_V := 0.35
+const RF_SETTLE_STICK := 0.20
 const RF_POSE_AT := 0.25     # s after a balance / catch / stumble onset its hand's place is taken (J56)
 const RF_W_RATE := 5.3
 const RF_FOOT_RATE := 12.5
@@ -3074,6 +3086,7 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 		if OS.has_environment("BS_REFLEX") and (w > 0.001 or h.phase != "idle"):
 			print("    rf t=%.2f %s %s %s w=%.3f c=%s sup=%s lead=%s" % [t, k, h.kind, h.phase, w, h.contact, o.suppressed, o.lead])
 	rf.max_w = maxf(rf.max_w, any_w)
+	if not sk.is_empty() and p.mode == "swim": _rf_brush(sk, dt, o.get("settle", false))
 	for k in ["footL", "footR"]:
 		var f: Dictionary = o[k]
 		if f.w > 0.5 and f.kind != "":
@@ -3121,6 +3134,64 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 			rf.toe_run[side] = (int(rf.toe_run.get(side, 0)) + 1) if bad else 0
 			if rf.toe_run[side] >= 2: _fail("J55", "foot%s sole or toe inside rock" % side)
 
+## J57: palm touches on the seabed while she swims (see RF_BRUSH_*)
+func _rf_brush(sk: Dictionary, dt: float, settle: bool) -> void:
+	var rf: Dictionary = rec.rf
+	if not rf.has("br"): rf.br = {"n": 0, "vin": 0.0, "plumb": 180.0, "long": 0.0, "last_end": -INF, "L": {}, "R": {}}
+	var br: Dictionary = rf.br
+	for k in ["L", "R"]:
+		var sd: String = k.to_lower()
+		var hs: Dictionary = br[k]
+		var hx: Transform3D = sk["hand_" + sd]
+		var pc: Vector3 = hx * RF_PALM
+		var hit: Dictionary = wq.nearest_surface(pc, 0.10, func(_q, nn): return nn.y > 0.7)
+		var d: float = INF
+		var n := Vector3.UP
+		if not hit.is_empty():
+			d = hit.dist; n = hit.normal
+			if wq.point_solid(pc): d = 0.0
+		var vin := 0.0
+		if hs.has("pc"): vin = -(pc - (hs.pc as Vector3)).dot(n) / dt
+		hs.pc = pc
+		# (the speed it comes down at: the most over its last 8 cm to the sand)
+		hs.vwin = maxf(float(hs.get("vwin", 0.0)), vin) if d < 0.08 else 0.0
+		var on := d < RF_CONTACT
+		# (a deliberate settle's palms are planted, not brushes: not judged till they have left the sand)
+		if settle and on: hs.skip = true
+		if hs.get("skip", false):
+			if not on: hs.skip = false
+			else:
+				var sw = body.motor.swimmer
+				var spd: float = sw.get_speed()
+				br.stick_t = (float(br.get("stick_t", 0.0)) + dt) if float(sw.input_mag) > 0.1 else 0.0
+				if spd > RF_SETTLE_V and not hs.get("v_failed", false):
+					hs.v_failed = true; _fail("J57 settle", "%s palm still on the sand at %.2f m/s (off by %.2f)" % [k, spd, RF_SETTLE_V])
+				if float(br.stick_t) > RF_SETTLE_STICK + 1e-4 and not hs.get("s_failed", false):
+					hs.s_failed = true; _fail("J57 settle", "%s palm still on the sand %.2f s after the stick (off by %.2f)" % [k, br.stick_t, RF_SETTLE_STICK])
+			hs.on = on
+			continue
+		if on and not hs.get("on", false):
+			br.n += 1; hs.t0 = t
+			br.vin = maxf(br.vin, hs.vwin)
+			if hs.vwin > RF_BRUSH_VIN: _fail("J57 brush", "%s palm came down on the sand at %.2f m/s (most %.2f)" % [k, hs.vwin, RF_BRUSH_VIN])
+			if t - float(br.last_end) < RF_BRUSH_GAP: _fail("J57 brush", "%s palm touched the sand again %.2f s after the last touch (at least %.1f s)" % [k, t - float(br.last_end), RF_BRUSH_GAP])
+		if on:
+			var wr: Vector3 = hx.origin
+			var shp: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+			var ang: float = rad_to_deg(acos(clampf((shp - wr).normalized().dot(n), -1.0, 1.0)))
+			br.plumb = minf(br.plumb, ang)
+			if ang < RF_BRUSH_PLUMB: hs.plumb_run = int(hs.get("plumb_run", 0)) + 1
+			else: hs.plumb_run = 0
+			if int(hs.plumb_run) == 2: _fail("J57 brush", "%s arm %.0f deg off plumb on the sand (a strut; at least %.0f)" % [k, ang, RF_BRUSH_PLUMB])
+			var dur: float = t - float(hs.t0)
+			br.long = maxf(br.long, dur)
+			if dur > RF_BRUSH_T and not hs.get("long_failed", false):
+				hs.long_failed = true
+				_fail("J57 brush", "%s palm on the sand longer than %.1f s" % [k, RF_BRUSH_T])
+		elif hs.get("on", false):
+			br.last_end = t; hs.long_failed = false
+		hs.on = on
+
 func _rf_end() -> String:
 	if not rec.has("rf"):
 		if cur.opts.has("reflex") and not cur.opts.reflex.get("off_act", false): _fail("J54", "no reflex output")
@@ -3143,8 +3214,11 @@ func _rf_end() -> String:
 	rec.reflex = {"onset": rf.onset, "peak": {}, "peak_rel": {}}
 	for k in rf.peak: rec.reflex.peak[k] = [rf.peak[k].x, rf.peak[k].y, rf.peak[k].z]
 	for k in rf.peak_rel: rec.reflex.peak_rel[k] = [rf.peak_rel[k].x, rf.peak_rel[k].y, rf.peak_rel[k].z]
-	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f" % [
-		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w]
+	var brs := ""
+	if rf.has("br") and int(rf.br.n) > 0:
+		brs = ", seabed touches %d (down at %.2f m/s, arm %.0f deg off plumb, longest %.2f s)" % [rf.br.n, rf.br.vin, rf.br.plumb, rf.br.long]
+	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f%s" % [
+		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w, brs]
 # ---------------------------------------------------------------- limb reflexes END
 
 
