@@ -82,6 +82,9 @@ vec3 w_sun_phase(float z0, float ct, float muw) {
 // shaft streaks still sharp on a floor 105 m down): below the neutral layer each metre of slant path scatters b of the beam,
 // smearing it; only the unscattered share can draw the light net's pattern (caustics) and the shafts. 1 in the lagoon.
 float w_direct_share(float z) { return exp(-dot(water_b, vec3(1.0 / 3.0)) * max(z - water_neutral_z, 0.0) / max(water_sun_w.y, 0.2)); }
+// the distance over which a ray's water glow forms (95%: 3 / the haze's own loss, as w_glow): which water lights a ray is the
+// water within this reach of the eye (look thread, 6 Dec: the floor / open-water probe of underwater_view and sea_under)
+float w_glow_reach() { vec3 c = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms); return 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3); }
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))

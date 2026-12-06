@@ -84,7 +84,8 @@ void fragment() {
 		float fd = w_floor_dist(d, z0);
 		// probed where the ray lands, or for a level or upward ray far off along it; past the map's edge the edge goes on, so
 		// a ray just under the horizon and one just over it read the same water (the old 20 m probe drew a pale strip there)
-		vec2 probe = cam.xz + d.xz * (fd > 0.0 ? fd : 1e5);
+		// (look thread, Gary 6 Dec: the line at the horizon) a level or upward ray: probed within the reach its glow forms over (w_glow_reach), as sea_under
+		vec2 probe = cam.xz + d.xz * min(fd > 0.0 ? fd : (d.y > 0.0 ? t_surf : 1e5), w_glow_reach());   // a ray that lands near: where it lands
 		bool has_floor = z0 < water_y - water_floor_y - 0.05;
 		vec2 fuv = clamp((probe - water_floor_org.xy) / water_floor_org.z + 0.5, vec2(0.002), vec2(0.998));
 		if (has_floor && water_floor_org.w > 0.5)
