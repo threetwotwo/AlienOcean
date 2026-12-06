@@ -96,7 +96,7 @@ void fragment() {
 	R = min(R, fresnel_air(ci));
 	vec3 Rd0 = reflect(-V, N);                            // the mirror ray of the drawn facet (the sun's glint)
 	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
-	vec3 refl = sky_dome_nits(sea_gdt(Rd));
+	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_nits(sea_gdt(Rd)) : vec3(water_sky_nits);   // profiling 256: no sky dome
 	// the sun's glint
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	float ang = sqrt(max(2.0 * (1.0 - dot(Rd0, Ls)), 0.0));
@@ -115,6 +115,7 @@ void fragment() {
 	// points (35 cm cells, each its own tilt, within 1.5 deg of the sun), with the drawn waves' own sharp reflection of
 	// the disc; far off, where a pixel holds many cells, the average path broken into twinkling 1 px points, its mean
 	// kept. Was one smooth lobe everywhere: a blurry white sheet under the sun.
+	if ((sea_prof & 64) != 0) refl += g_mean; else {   // profiling 64: no sparkle
 	vec2 ms_p = still / 0.35;
 	vec2 ms_c = floor(ms_p);
 	float ms_h1 = fract(sin(dot(ms_c, vec2(12.9898, 78.233))) * 43758.5453);
@@ -155,6 +156,7 @@ void fragment() {
 	}
 	float tw_m = mix(1.0, tw, 0.6);
 	refl += mix(g_disc + g_pts, g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
+	}
 	// through the surface: the true bend
 	// 0.11.2 art lever (Gary 28 Nov 23:39: "too noisy", fish shattered from above): the view down through the surface bends
 	// by sea_refract_k of the drawn ripples' tilt (1 = the true bend). At the lagoon's 2.5 m/s the true bend breaks a
@@ -175,7 +177,7 @@ void fragment() {
 	// 30 cm down it stopped at 1.3 m, mid-water, and the screen's picture "there" was her body again (the torn second copy
 	// of her arms in the low view)
 	float tf = (max(h, wi.z - floor_top(wi.xy)) + 1.0) / max(-T.z, 0.05);
-	{
+	if ((sea_prof & 2048) == 0) {   // profiling 2048: no floor search
 		float tm = min(tf, 40.0), tp = 0.0, gp = wi.z - floor_top(wi.xy);
 		for (int k = 1; k <= 5; k++) {
 			float t = tm * float(k) / 5.0;
@@ -262,7 +264,8 @@ void fragment() {
 	float edge = min(min(uvh.x, 1.0 - uvh.x), min(uvh.y, 1.0 - uvh.y));
 	float wsc = th > 0.0 ? smoothstep(0.03, 0.12, V.z) * smoothstep(0.0, 0.03, edge) * fbw : 0.0;
 	vec3 under = vec3(0.0);
-	if (wsc < 1.0) {
+	if (wsc < 1.0 && (sea_prof & 128) != 0) under = vec3(0.01) * water_exposure;   // profiling 128: no static floor
+	else if (wsc < 1.0) {
 		// where the march found nothing the screen can show (off the screen, ran out): the static floor: the screen's own
 		// picture of the landing where the eye sees that very spot, else the floor map's light with the light net, else
 		// the floor beyond's sand at that depth
@@ -332,6 +335,7 @@ void fragment() {
 	// it per square metre of sea (N.L / L.z) and lets more of it in (1 - Fresnel at its own angle); one turned away takes
 	// less. The water's own light below scales with what entered. On a level sea the ratio is 1 (the calm lagoon is as
 	// it was); it grows with the waves' slopes, so it rises with the sea state by itself. sea_face_lit: art lever, 1 = physical.
+	if ((sea_prof & 1024) == 0) {   // profiling 1024: no water body light
 	float lz = max(Ls.z, 0.05);
 	float nl = max(dot(Nw, Ls), 0.0);
 	float face = (nl / lz) * (1.0 - fresnel_air(max(nl, 1e-3))) / max(1.0 - fresnel_air(lz), 1e-3);
@@ -345,6 +349,7 @@ void fragment() {
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
 	under += rrs * Ed / 0.98 * (vec3(1.0) - exp(-(water_kd + water_ku) * H)) * water_exposure;
+	}
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
 	// other side"): the sun shines into the back of a wave and comes out through its thin top toward you. hn: height
 	// on the wind waves (cascades 1-2; 0 in the troughs, 1 on the highest crests); th: the light's path through the
@@ -355,7 +360,7 @@ void fragment() {
 	for (int k = 1; k <= 2; k++) crest += texture(sea_disp, vec3(still / sea_c_sel(sea_patch, k), float(k))).z;
 	float hn = clamp(crest / (2.0 * max(sea_crest_sd, 0.005)), 0.0, 1.0);
 	vec3 glow = vec3(0.0);
-	if (hn > 0.0 && water_sun_air.y > 0.0) {
+	if (hn > 0.0 && water_sun_air.y > 0.0 && (sea_prof & 512) == 0) {   // profiling 512: no crest glow
 		float th = mix(2.0, 0.25, hn) * clamp(sea_crest_sd / 0.25, 0.3, 4.0);
 		float vh = length(V.xy), lh = length(Ls.xy);
 		float facing = vh > 1e-4 ? clamp(4.0 * dot(N.xy, V.xy) / vh, 0.0, 1.0) : 0.0;
