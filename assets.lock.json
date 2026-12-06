@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "3cd9fec8d507a53f319bdf1e5e01d57f",
-   "bytes": 767721,
-   "store": "project files plans/look_refs/2922436_fixed_moments/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "7de0416eb942b4c3c59940872d3615a5",
+   "bytes": 761933,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "fb9d9385a42050d64c808c744dfa076f",
-   "bytes": 630675,
-   "store": "project files plans/look_refs/2922436_fixed_moments/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "42f5bd05f4089af14b4c6622a79fe866",
+   "bytes": 625260,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "5c406b5454aa39b368645a9c95922979",
-   "bytes": 637866,
-   "store": "project files plans/look_refs/2922436_fixed_moments/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "767917b71087d543c2a5b53b1f5f5783",
+   "bytes": 631882,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "22eff9bfae522818d9561fadac89863f",
-   "bytes": 633331,
-   "store": "project files plans/look_refs/2922436_fixed_moments/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "310179c213a574729670c5d5c7b5b6ad",
+   "bytes": 626835,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "b786f043b2a1d357a7b58e27f04fb43a",
-   "bytes": 537909,
-   "store": "project files plans/look_refs/2922436_fixed_moments/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "636ed17b10e8be33257f78f503acab54",
+   "bytes": 526941,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "f343161417d0513bb761b238d2642291",
-   "bytes": 540709,
-   "store": "project files plans/look_refs/2922436_fixed_moments/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "b67d9ed93b8fe3cc9b9dc58f9d7684db",
+   "bytes": 529792,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "cd7be583afee68c0bef093cbfa35f435",
-   "bytes": 539440,
-   "store": "project files plans/look_refs/2922436_fixed_moments/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "faaa1d048241514366405e9dfc425677",
+   "bytes": 527673,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
