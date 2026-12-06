@@ -42,16 +42,20 @@ BAKE_SUBS = (
     ("fo3(Wg_, float3(p/2.5, 71.))", "WS_F_CW(p)"),
     ("fo3(Wg_, float3(p/2.2, 83.))", "WS_F_WL(p)"),
     ("warp = 1.2*(fbm2n(Wg_, float3(p/0.8, 3.)) - 0.5)*2. + 1.0*(fbm2n(Wg_, float3(p/0.45, 7.)) - 0.5)*2.;",
-     "warp = WS_F_WARPC(p) + 1.0*(fbm2n(Wg_, float3(p/0.45, 7.)) - 0.5)*2.;"),
+     "warp = WS_F_WARPC(p) + 1.0*(WS_F_WARPF(p) - 0.5)*2.;"),
     ("warp += 24.*mB.r - 12. + 10.*fo3(Wg_, float3(p/2.0, 0.));", "warp += 24.*mB.r - 12.;"),
     ("fbm2v(Wg_, float3(p/1.2, 41.))", "WS_F_PR(p)"),
     ("fo3(Wg_, float3(p/2.1, 29.))", "WS_F_DL(p)"),
 )
-BAKE_BLOCK = r"""// ---------- WS_BAKED hooks v2 (Godot side, tools/ws_to_godot.py): the sand's fixed world-xy noise fields, baked or procedural ----------
+WARP_V2 = "warp = WS_F_WARPC(p) + 1.0*(fbm2n(Wg_, float3(p/0.45, 7.)) - 0.5)*2.;"   # the v2 hooks' fine warp, per pixel
+BAKE_BLOCK = r"""// ---------- WS_BAKED hooks v3 (Godot side, tools/ws_to_godot.py): the sand's fixed world-xy noise fields, baked or procedural ----------
 // v2 (28 Nov, Mac bisect: +5 ms at the low key-frame view only): each texture is read ONCE per pixel (memo in Wg_), with ONE trilinear
 // tap at the level of the footprint's SHORT axis (textureLod). v1 read a texture per field through anisotropic filtering: at grazing
 // views that was up to 6 x 16 taps of half floats per pixel. The fields' finest lattice is 6.5 texels, so the sharp level never aliases
 // where the ripples it feeds are still drawn.
+// v3 (6 Dec, 60 fps thread): the warp's fine term fbm2n p/0.45 (16 hashes, both depth pre-pass and colour pass: it bends the ripple
+// normals) moves into the bake's free channel B.w. Its lattice is 7.5 texels, its second octave 3.7: bilinear holds it within a few
+// hundredths of a radian of phase (tools/sand_bake_ab.gd).
 float wsWarpC(inout WsG Wg_, float2 p){ return 1.2*(fbm2n(Wg_, float3(p/0.8, 3.)) - 0.5)*2. + 10.*fo3(Wg_, float3(p/2.0, 0.)); }
 #ifdef WS_BAKED
 float wsBkK(float2 p){ float2 e = min(p - sand_box.xy, sand_box.xy + sand_box.zw - p); return sand_on * clamp(min(e.x, e.y), 0., 1.); }
@@ -62,9 +66,9 @@ void wsBkFetch(inout WsG Wg_, float2 p){
   float2 uv = ((p - sand_box.xy)*s + 0.5)/sand_px; WS_COUNT_READ WS_COUNT_READ
   Wg_.bkA = textureLod(sandA, uv, lod); Wg_.bkB = textureLod(sandB, uv, lod); Wg_.bkP = p; Wg_.bkOk = 1.; }
 float wsBk1(inout WsG Wg_, float2 p, int c){ float k = wsBkK(p); float b = 0.;
-  if (k > 0.) { wsBkFetch(Wg_, p); float4 v = c < 4 ? Wg_.bkA : Wg_.bkB; b = c == 0 ? v.x : c == 1 ? v.y/7. : c == 2 ? v.z/7. : c == 3 ? v.w/7. : v.x - 8.; }
+  if (k > 0.) { wsBkFetch(Wg_, p); float4 v = c < 4 ? Wg_.bkA : Wg_.bkB; b = c == 0 ? v.x : c == 1 ? v.y/7. : c == 2 ? v.z/7. : c == 3 ? v.w/7. : c == 4 ? v.x - 8. : v.w; }
   if (k >= 1.) return b;
-  float f = c == 0 ? fbm2n(Wg_, float3(p/1.4, 19.)) : c == 1 ? fo3(Wg_, float3(p/2.5, 71.)) : c == 2 ? fo3(Wg_, float3(p/2.2, 83.)) : c == 3 ? fo3(Wg_, float3(p/2.1, 29.)) : wsWarpC(Wg_, p);
+  float f = c == 0 ? fbm2n(Wg_, float3(p/1.4, 19.)) : c == 1 ? fo3(Wg_, float3(p/2.5, 71.)) : c == 2 ? fo3(Wg_, float3(p/2.2, 83.)) : c == 3 ? fo3(Wg_, float3(p/2.1, 29.)) : c == 4 ? wsWarpC(Wg_, p) : fbm2n(Wg_, float3(p/0.45, 7.));
   return lerp(f, b, k); }
 float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0.); if (k > 0.) { wsBkFetch(Wg_, p); b = Wg_.bkB.yz; }
   if (k >= 1.) return b; return lerp(fbm2v(Wg_, float3(p/1.2, 41.)), b, k); }
@@ -73,6 +77,7 @@ float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0
 #define WS_F_WL(p) wsBk1(Wg_, p, 2)
 #define WS_F_DL(p) wsBk1(Wg_, p, 3)
 #define WS_F_WARPC(p) wsBk1(Wg_, p, 4)
+#define WS_F_WARPF(p) wsBk1(Wg_, p, 5)
 #define WS_F_PR(p) wsBkPr(Wg_, p)
 #else
 #define WS_F_RDG(p) fbm2n(Wg_, float3((p)/1.4, 19.))
@@ -80,6 +85,7 @@ float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0
 #define WS_F_WL(p) fo3(Wg_, float3((p)/2.2, 83.))
 #define WS_F_DL(p) fo3(Wg_, float3((p)/2.1, 29.))
 #define WS_F_WARPC(p) wsWarpC(Wg_, p)
+#define WS_F_WARPF(p) fbm2n(Wg_, float3((p)/0.45, 7.))
 #define WS_F_PR(p) fbm2v(Wg_, float3((p)/1.2, 41.))
 #endif
 """
@@ -89,7 +95,11 @@ BAKE_INIT = "  Wg_.bkA = float4(0.);\n  Wg_.bkB = float4(0.);\n  Wg_.bkP = float
 
 def bake_hooks(text):
     """on the WHOLE generated file (struct and init included); also upgrades a file carrying older hooks"""
-    if "WS_BAKED hooks v2" in text: return text
+    if "WS_BAKED hooks v3" in text: return text
+    if "WS_BAKED hooks v2" in text:   # v2 -> v3: swap the block, bake the fine warp
+        a = text.index("// ---------- WS_BAKED hooks v2"); b = text.index("struct WsRipple {")
+        assert text.count(WARP_V2) == 1, "v2 fine warp line changed"
+        return (text[:a] + BAKE_BLOCK + text[b:]).replace(WARP_V2, BAKE_SUBS[3][1])
     if "WS_BAKED hooks (Godot side" in text:   # v1: take its block out, keep its substitutions
         a = text.index("// ---------- WS_BAKED hooks (Godot side"); b = text.index("struct WsRipple {")
         text = text[:a] + text[b:]
