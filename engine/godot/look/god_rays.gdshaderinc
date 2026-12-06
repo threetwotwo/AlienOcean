@@ -26,6 +26,8 @@ float god_vis_m() { return mix(15.0, OPEN_VIS_M, smoothstep(8.0, 20.0, water_eye
 const float GOD_VIS = 15.0;        // MPC_Ocean Visibility, m (lw/lagoonwater/colour/calm_lagoon_colour_check_2026-11-06.md:65)
 const int GOD_STEPS = 20;          // MPC_Ocean ShaftSteps (v98 note 457: "a 20-step ray"; v30's note 1107 said 12), clamp 4..48
 const float GOD_FLOOR = 0.9;
+const float GOD_DRIFT_M = 12.0;   // 0.4.2: depth over which a deep beam's cell of the net drifts to an unrelated one, m
+const float GOD_TAP_M = 1.5;      // 0.4.2: one box tap per this much of a step's stretch of the entry point, m
 // 0.4.0 (water thread, 5 Dec, the reef Wall shots: near-black fans across the wall and the abyss): the gaps were floored against
 // the lagoon's in-scatter along the path (w_G), but the eye's water over open water is the deep light field (w_deep_o), far
 // dimmer, so a gap took away more light than the water held and crushed to black. Its callers now floor the shafts against
@@ -88,15 +90,20 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 		// jitter fell, and only the shafts' metre-scale shape is left. Short steps (the lagoon's) read one tap as before.
 		vec2 dxz = (dir.xz - water_sun_w.xz / max(water_sun_w.y, 0.2) * dir.y) * ds;
 		vec2 de = vec2(dxz.x, -dxz.y);
+		// 0.4.2 (60 fps thread, Mac 6 Dec: 0.4.1 added ~5.3 ms at keyframe_view): the box took 4 taps on every step longer than
+		// 1 cm, so the lagoon's short steps paid 4x too. Now one tap per GOD_TAP_M of the stretch (1..4): the lagoon's ~1.2 m
+		// steps read one tap as before 0.4.1 (half size + TAA clear them), the long open-water steps still get the box.
 		vec3 tex;
-		if (dot(de, de) > 1e-4) {
+		int nt = clamp(int(ceil(length(de) / GOD_TAP_M)), 1, 4);
+		if (nt > 1) {
 			tex = vec3(0.0);
-			for (int k = 0; k < 4; k++) {
-				vec2 ek = e + de * ((float(k) + 0.5) * 0.25 - 0.5);
+			float inv = 1.0 / float(nt);
+			for (int k = 0; k < nt; k++) {
+				vec2 ek = e + de * ((float(k) + 0.5) * inv - 0.5);
 				vec2 pk = pick == 0 ? ek : (pick == 1 ? caus_tb_x1(ek) : caus_tb_x2(ek));
 				tex += textureLod(water_caus_map, pk / CAUS_TILE, 0.0).rgb;
 			}
-			tex *= 0.25;
+			tex *= inv;
 		} else tex = textureLod(water_caus_map, pp / CAUS_TILE, 0.0).rgb;
 		vec3 cs = vec3(1.0) + W * (tex - 1.0);
 		cs = max(cs, vec3(0.0));
@@ -109,8 +116,17 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 		if (wdp > 0.0) {
 			// zero-mean by build: the beam's cell minus an unrelated cell (the map's mean is not 1 at 5 m: 0.91 measured,
 			// and moves with the sea; a biased sum x the deep gain turned into a grey veil), x 1/sqrt2 to keep the contrast
+			// 0.4.2 (Gary 6 Dec, artifacts looking down in the tests): one beam kept one cell of the net all the way down, so
+			// looking along the beam (the antisolar point below her) every pixel read one cell through 50 m of water and the
+			// shafts pinched into a hard X. A real shaft's foci drift with depth: the beam's cell now cross-fades to an
+			// unrelated one every GOD_DRIFT_M of depth, so a beam is straight over its first tens of metres and the view down it
+			// averages several cells into a soft star.
 			vec2 pd = pp / (CAUS_TILE * GOD_DEEP_K);
-			float cdp = 1.0 + W * 0.7071 * (textureLod(water_caus_map, pd, 0.0).b - textureLod(water_caus_map, pd + vec2(0.37, 0.61), 0.0).b);
+			float kz = d / GOD_DRIFT_M; float kf = floor(kz); float kt = smoothstep(0.6, 1.0, kz - kf);   // the cell holds for 60% of each stretch (2 reads), then cross-fades (4)
+			vec2 o0 = fract(vec2(0.618034, 0.381966) * kf) * 7.0, o1 = fract(vec2(0.618034, 0.381966) * (kf + 1.0)) * 7.0;
+			float g0 = textureLod(water_caus_map, pd + o0, 0.0).b - textureLod(water_caus_map, pd + o0 + vec2(0.37, 0.61), 0.0).b;
+			float g1 = kt > 0.0 ? textureLod(water_caus_map, pd + o1, 0.0).b - textureLod(water_caus_map, pd + o1 + vec2(0.37, 0.61), 0.0).b : 0.0;
+			float cdp = 1.0 + W * 0.7071 * mix(g0, g1, kt) * inversesqrt(1.0 - 2.0 * kt * (1.0 - kt));
 			c = mix(c, cdp, wdp);
 		}
 		c = mix(1.0, c, clamp(d / CAUS_D0, 0.0, 1.0) * clamp(1.5 - s * 0.02, 0.0, 1.0));

@@ -50,8 +50,12 @@ float net_c(vec3 q) {
 	float c = (u < 1.0) ? mix(cs.r, cs.g, u) : mix(cs.g, cs.b, u - 1.0);
 	float wdp = smoothstep(5.0, 12.0, d);
 	if (wdp > 0.0) {
-		vec2 pd = e / (CAUS_TILE * GOD_DEEP_K);
-		float cdp = 1.0 + W * 0.7071 * (textureLod(water_caus_map, pd, 0.0).b - textureLod(water_caus_map, pd + vec2(0.37, 0.61), 0.0).b);
+		vec2 pd = e / (CAUS_TILE * GOD_DEEP_K);   // the beam's cell drifts with depth, as god_acc 0.4.2 (GOD_DRIFT_M)
+		float kz = d / GOD_DRIFT_M; float kf = floor(kz); float kt = smoothstep(0.6, 1.0, kz - kf);
+		vec2 o0 = fract(vec2(0.618034, 0.381966) * kf) * 7.0, o1 = fract(vec2(0.618034, 0.381966) * (kf + 1.0)) * 7.0;
+		float g0 = textureLod(water_caus_map, pd + o0, 0.0).b - textureLod(water_caus_map, pd + o0 + vec2(0.37, 0.61), 0.0).b;
+		float g1 = kt > 0.0 ? textureLod(water_caus_map, pd + o1, 0.0).b - textureLod(water_caus_map, pd + o1 + vec2(0.37, 0.61), 0.0).b : 0.0;
+		float cdp = 1.0 + W * 0.7071 * mix(g0, g1, kt) * inversesqrt(1.0 - 2.0 * kt * (1.0 - kt));
 		c = mix(c, cdp, wdp);
 	}
 	return mix(1.0, c, clamp(d / CAUS_D0, 0.0, 1.0));
