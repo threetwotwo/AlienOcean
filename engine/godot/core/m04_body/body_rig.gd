@@ -2423,6 +2423,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# Judge the clearance she will have 0.9 s on, at the speed she is sinking.
 		clear_above += s.vel.y * 0.9
 	var raw_near := (1.0 - smoothstep(0.68, 1.95, clear_above)) * (1.0 - tread)
+	# (lever 5, the descent) near the sand the swimmer sees the floor and trims against it herself (m02 floor_own: while
+	# she kicks, or keeps her trim let go): her pitch and her legs stay the motor's there, and this levelling (a pose
+	# blend on the clearance 0.9 s on, which drew round 8's dive onto the sand as a fall) gives way to it
+	if not thalassa_exact: raw_near *= 1.0 - clampf(s.floor_own, 0.0, 1.0)
 	var near_bottom := clampf(seabed_align_spring.step(raw_near, 0.28, dt), 0.0, 1.0)
 	seabed_align_blend = near_bottom
 	kick_near = clampf(kick_near_spring.step((1.0 - smoothstep(0.55, 1.05, clear_above)) * (1.0 - tread), 0.28, dt), 0.0, 1.0) if not thalassa_exact else near_bottom
@@ -3518,6 +3522,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				# (not eased as her tone is, SW_LETGO_W): at 3 m/s the flow lays a limp shin into its line in about 20 ms
 				# (m02's chain: LEG_SHIN_I over the flow's damping on the shin), within a frame
 				var sl_w: float = sf_att * (1.0 - near_bottom) * (1.0 - s._leg_hold) * (0.0 if s.launch_t >= 0.0 else 1.0) * smoothstep(0.2, 0.6, s.vel.length())
+				sl_w *= 1.0 - clampf(s.floor_trim, 0.0, 1.0)     # (lever 5) keeping her trim over the sand she holds her shins up (m02 TRIM_LEGS): they are not limp
 				if sl_w > 0.0:
 					var sl_over: float = sh_a - (s.att_pitch - s._att_trav() - SW_SHIN_LINE)     # (her travel's line off her body's, toward her back)
 					sh_a -= sl_w * 0.5 * (sl_over + sqrt(sl_over * sl_over + 0.0004))

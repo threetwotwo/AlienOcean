@@ -8,6 +8,7 @@ GATED_TREAD, GATED_BOOST, GATED_TURN_WAVE below and plans/girl_body/motion_hybri
 bands are INFO lines (sources in lever4/swim.md).
 python3 tests/check_swim_calib.py <dump_dir> [tick]
 python3 tests/check_swim_calib.py --rates <dump_a> <tick_a> <dump_b> <tick_b>     (r10: the same swim at two tick rates)
+python3 tests/check_swim_calib.py --descent <dump_dir> <tick>     (lever 5: B91, the dive onto the sand: GATED_DESCENT)
 Dumps: test_body_stress.gd with BS_STICK_DUMP=<dump_dir>, case B101 (hover 0-6 s, cruise 6-17, boost 17-27, the stick
 let go 27-28.5 (the drift: r7, 27-31 in round 6), on again at 28.5 in the glide, turn from 35, let go at 47 in the turn and left to settle, 57 s in all: lever 4f); B70 too for the stop's glide line (17-19.5 s, INFO). Lengths in body heights (H = 1.38 m)."""
 import json, os, sys
@@ -848,7 +849,49 @@ def rates(da, ra, db, rb):
     return 0 if ok else 1
 
 
+# (lever 5, the descent; critique r8's separate case B91, "4/10": she dropped 1.4 m onto the sand at up to 2.6 m/s,
+# hands, knees and toes landing together, and rested propped on her arms) the dive onto the sand on B91's dump: the
+# descend button half pressed 0-4 s (as the game reads L2), the stick at 0.3 4-8 s with the view 17 deg down, let go
+# 8-12 s. tools/mocap/swim.py descent(): heights are her centre of mass's over the sand
+GATED_DESCENT = {
+    "last1m_fwd_over_vert": (1.0, INF, "over the descent's last metre her forward speed is at least her vertical speed: she glides down onto the sand, she does not drop (round 8: 0.15)"),
+    "last05_vy_max": (0.0, 0.5, "over its last 0.5 m she comes down at 0.5 m/s or less (round 8: 1.65)"),
+    "lvl_h": (0.30, 0.60, "she levels off 0.3-0.6 m over the sand (round 8: 0.26, lying on it)"),
+    "level_contacts": (0, 0, "no hand, knee or toe on the sand from 1 s before the level-off to 1 s after it (one hand coming onto it at 0.3 m/s or less would be allowed; round 8: 2)"),
+    "tip_rate_peak": (0.0, 60.0, "head first into the descent smoothly: her trunk's turn peaks at 60 deg/s or less ..."),
+    "tip_humps": (1, 1, "... in one bell"),
+    "rest_trunk_lo": (80.0, 95.0, "let go, she rests hovering in a diver's trim: her trunk 80-95 deg from plumb ..."),
+    "rest_trunk_hi": (80.0, 95.0, "... all through the rest"),
+    "rest_knee_lo": (70.0, 100.0, "... her knees bent 70-100 deg ..."),
+    "rest_knee_hi": (70.0, 100.0, "... all through it (round 8: 52-66, tapping the sand)"),
+    "rest_feet_up": (0.05, INF, "... her feet up (the ankles over the knees)"),
+    "rest_wrist_min": (0.15, INF, "... and her hands 15 cm or more off the sand (round 8: 2 cm, propped on them)"),
+    "wrists_after_min": (0.15, INF, "let go, she does not come back onto her hands (from 1 s after letting go) ..."),
+    "com_after_min": (0.30, INF, "... and stays hovering: her centre 0.3 m or more over the sand"),
+    "jitter_rev": (0, 6, "no shake: at most 6 reversals of any landmark in 0.5 s (the stress test's J11, on the dump)"),
+}
+
+
+def descent(d, tick):
+    p = "%s/B91_%s.json" % (d, tick)
+    if not os.path.exists(p):
+        print("J71 descent: no dump %s" % p)
+        return 1
+    s, dt = swim.load_rig("%s:0:99" % p)
+    m = swim.descent(s, dt)
+    if "error" in m:
+        print("FAIL J71 descent: %s" % m["error"])
+        return 1
+    ok = _gate("descent", m, GATED_DESCENT)
+    print("INFO J71 descent: level-off at %.2f s, %.3f m over the sand (%.3f m over the second after), %.2f m/s forward; the descent at most %.2f m/s down; the tip to %.0f deg from plumb, the flare back at %.0f deg/s at most; touches %s; clearances at the level-off %s; rest: centre %.3f m (moves %.3f), knees %.0f deg" % (
+        m["lvl_t"], m["lvl_h"], m["lvl_settle_h"], m["descent_vh_at_lvl"], m["descent_vy_max"], m["tip_max"], m["flare_rate_peak"], m["touches"] or "none", m["contact"], m["rest_com"], m["rest_com_drift"], m["rest_knee_mean"]))
+    print("J71 swim descent tick %s: %s" % (tick, "PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--rates":     # python3 tests/check_swim_calib.py --rates <dump_a> <tick_a> <dump_b> <tick_b>
         sys.exit(rates(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]))
+    if len(sys.argv) > 1 and sys.argv[1] == "--descent":     # python3 tests/check_swim_calib.py --descent <dump_dir> <tick>   (lever 5: B91)
+        sys.exit(descent(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "60"))
     sys.exit(main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "60"))

@@ -2,7 +2,7 @@
 ## Run (one frame rate per process, uncapped; the simulation tick stays fixed at 60 Hz):
 ##   godot --headless --fixed-fps 30 --path . --script res://tests/test_motor.gd -- --rate 30 --out /tmp/m02_30.json [--tick 60] [--monkey 3] [--fault] [--only T5]
 ## Without --fixed-fps Godot runs in real time (a full run then takes minutes): always pass it (tests/run_motor.sh does).
-## Scripted cases from plans/gameplay_v2/STRESS_MATRIX.md (T1-T6) + monkey runs; invariants I1 I2 I5 I9 I10 every tick.
+## Scripted cases from plans/gameplay_v2/STRESS_MATRIX.md (T1-T6; T7, the seabed's slope, lever 5) + monkey runs; invariants I1 I2 I5 I9 I10 every tick.
 ## --fault plants a known bug (swim sphere too small: radius 0.30 lets the 0.8 m cave through) and the run must FAIL.
 extends SceneTree
 
@@ -124,6 +124,20 @@ func _define_cases() -> void:
 			func(_tt):
 				var k = _pk(Vector2(0, 1)); k.thrust = 1.0; return k,
 			func(r): return [r.end.z < -5.0, "net %.2f m in 10 s" % (-r.end.z)])
+	# T7 (lever 5, the floor she sees) on the shore's 12 deg seabed, her centre over the plane she means (m02 floor_h, its mean
+	# over the case's floor_win): down it pressing descend she closes on the skim (her line's pursuit aimed at the plane
+	# where it will be: unfed by the floor's slope it ran parallel to it, 0.6 m over the skim all the way down), and gliding
+	# up it, let go, she keeps her trim on the plane (unfed she trailed it by 0.3 m and closed over 6 s)
+	_case("T7 seabed 12 deg: down it pressing descend, she closes on the skim", "shore", {"start": Vector3(0, -2.9, -24), "mode": Motor.Mode.SWIM, "floor_win": [4.0, 6.5]}, 7.0,
+		func(_tt):
+			var k = _pk(Vector2(0, 0.3), 0.0, -0.3); k.descend_amount = 0.5; return k,
+		func(r): return [r.floor_h_mean < 0.25, "centre %.3f m over the skim on the slope (mean, 4-6.5 s)" % r.floor_h_mean])
+	_case("T7 seabed 12 deg: up it, let go, she keeps her trim on the plane", "shore", {"start": Vector3(0, -4.6, -38.5), "mode": Motor.Mode.SWIM, "floor_win": [8.0, 12.0]}, 12.0,
+		func(tt):
+			var k = _pk(Vector2(0, 0.3) if (tt >= 4.0 and tt < 7.0) else Vector2.ZERO, PI, -0.3)
+			k.descend_amount = 0.5 if tt < 4.0 else 0.0
+			return k,
+		func(r): return [absf(r.floor_h_mean) < 0.05, "centre %.3f m over the plane (mean, 8-12 s)" % r.floor_h_mean])
 	# monkey runs: random input on the shore world (walk, wade, swim, tread, waves)
 	for m in monkey_runs:
 		var seed := 1000 + m
@@ -206,6 +220,10 @@ func _invariants(dt: float) -> void:
 		if rec.ring.size() > 40: rec.ring.pop_front()
 	if m == "TREAD": rec.tread_ticks += 1
 	rec.min_y = minf(rec.min_y, p.y)
+	# (T7, lever 5) her centre over the plane she means over the seabed, summed over the case's window
+	var fw: Array = cur.p.get("floor_win", [])
+	if fw.size() == 2 and t > fw[0] and t <= fw[1] + dt * 0.5:
+		rec.floor_acc = rec.get("floor_acc", Vector2.ZERO) + Vector2(body.motor.swimmer.floor_h, 1.0)
 	# (M02 kick clock) she swims by kicks and glides now: her speed is judged as the mean over the seconds before
 	# the mark (the cruise's last 3 s; the sprint's last 4.6 s, two bursts and glides), not at one instant
 	for mk in [[5.5, 3.0], [11.5, 4.6]]:
@@ -257,6 +275,8 @@ func _end_case() -> void:
 	r["blocked_stand"] = body.blocked_stand
 	for mark in [5.5, 11.5]:
 		if not r.speed_at.has(mark): r.speed_at[mark] = -1.0
+	var fa: Vector2 = rec.get("floor_acc", Vector2.ZERO)
+	r["floor_h_mean"] = fa.x / fa.y if fa.y > 0.0 else INF
 	var ck: Array = cur.check.call(r)
 	var ok: bool = ck[0] and rec.fail.is_empty()
 	var line := "%s  %s  (%s)%s" % ["PASS" if ok else "FAIL", cur.name, ck[1], "" if rec.fail.is_empty() else "  invariants: " + "; ".join(rec.fail)]

@@ -2290,3 +2290,138 @@ def idle_arms(s, dt):
     low = np.minimum(s["wristL"][:, 1], s["wristR"][:, 1]) - hy
     el = np.concatenate([180.0 - _ang(s["shoulder" + sd], s["elbow" + sd], s["wrist" + sd]) for sd in "LR"])
     return {"wrist_over_hip_max": round(float(low.max()), 3), "elbow_p2": round(float(np.percentile(el, 2)), 1), "elbow_p98": round(float(np.percentile(el, 98)), 1)}
+
+
+def descent(s, dt, floor_y=-20.0, t_letgo=8.0, rest=(9.5, 12.0)):
+    """(lever 5, the descent; critique r8 separate case B91) the dive onto the sand, on the drawn skeleton against the
+    sand's height (the pool's floor, y = -20). Heights are her centre of mass's (com) over the sand.
+     - the level-off: the first time her centre, having come down 0.5 m or more from where it started, stops descending
+       (its vertical speed, smoothed over 0.2 s, at -0.05 m/s or over); lvl_h its height then, lvl_t the time
+     - last1m_fwd_over_vert: over the descent's last metre (centre within 1 m over lvl_h, before the level-off), the
+       least of her forward speed over her vertical speed (1 or more: she glides down, she does not drop)
+     - last05_vy_max: the most vertical speed over the last 0.5 m (m/s)
+     - contact: the least clearance over the sand from 1 s before the level-off to 1 s after it, of the wrists, the knees
+       (the joints) and the toes (the balls); touch_v the wrist's speed (m/s, world) as it came within 8 cm of the sand
+     - the tip into the head-first descent: the trunk's line from plumb (0 upright, 90 level, over 90 head down), its rate
+       (deg/s, from the line smoothed over 0.2 s) up to its most head-down point: tip_rate_peak, tip_humps (rises of the
+       rate over half its peak, apart by a dip under a third of it: 1 is a bell), tip_max (deg); flare_rate_peak the most
+       rate back up from there to the level-off
+     - the rest (hover after letting go at t_letgo, window 'rest'): trunk (deg from plumb) mean and range, knees (deg,
+       mean of both), feet_up (the ankles' height over the knees, m, least), wrist_min (m over the sand), com mean
+     - after letting go: com_drop (m: how far her centre goes under lvl_h), com_after_min (m: her centre's least height
+       over the sand), wrists_after_min (m, from 1 s on), knees / toes_after_min
+     - level_contacts: what touched the sand from 1 s before the level-off to 1 s after it: a knee or a toe within 8 cm
+       counts, and so does a hand, except one hand coming onto it at 0.3 m/s or less (the critique allows one soft touch)
+     - jitter_rev: the most reversals inside any 0.5 s of any landmark from 0.5 s on, counted as the stress test's J11
+       does (a tick whose motion turns back, both stretches 1-15 mm): more than 6 is a shake"""
+    n = len(s["pelvis"])
+    t = np.arange(n) * dt
+    c = com(s)
+    cs = _box(c, 0.2 / dt)
+    v = np.gradient(cs, dt, axis=0)
+    vy = v[:, 1]
+    vh = np.hypot(v[:, 0], v[:, 2])
+    h = cs[:, 1] - floor_y
+    out = {}
+    i_lv = None
+    for i in range(n):
+        if h[0] - h[i] >= 0.5 and vy[i] >= -0.05:
+            i_lv = i
+            break
+    if i_lv is None:
+        return {"error": "no level-off (centre %.2f -> %.2f m over the sand)" % (h[0], h.min())}
+    out["lvl_t"] = round(float(t[i_lv]), 2)
+    out["lvl_h"] = round(float(h[i_lv]), 3)
+    seg = slice(0, i_lv)
+    d1 = (h[seg] - h[i_lv] <= 1.0) & (h[seg] - h[i_lv] > 0.02)
+    ratio = vh[seg][d1] / np.maximum(1e-3, -vy[seg][d1])
+    out["last1m_fwd_over_vert"] = round(float(ratio.min()), 2) if d1.any() else None
+    d05 = h[seg] - h[i_lv] <= 0.5
+    out["last05_vy_max"] = round(float((-vy[seg][d05]).max()), 3) if d05.any() else None
+    out["descent_vy_max"] = round(float((-vy[seg]).max()), 3)
+    out["descent_vh_at_lvl"] = round(float(vh[i_lv]), 3)
+    a0 = max(0, i_lv - int(1.0 / dt)); a1 = min(n, i_lv + int(1.0 / dt))
+    cl = {}
+    for k in ["wristL", "wristR", "kneeL", "kneeR", "toeL", "toeR"]:
+        cl[k] = round(float((s[k][a0:a1, 1] - floor_y).min()), 3)
+    out["contact"] = cl
+    tv = []
+    for k in ["wristL", "wristR"]:
+        y = s[k][:, 1] - floor_y
+        sp = np.linalg.norm(np.gradient(_box(s[k], 0.05 / dt), dt, axis=0), axis=1)
+        for i in range(1, n):
+            if y[i] < 0.08 <= y[i - 1]:
+                tv.append([k, round(float(t[i]), 2), round(float(sp[i]), 2)])
+    out["touches"] = tv
+    tip = _tip(s, dt, 0.2)
+    rate = np.gradient(_box(tip, 0.1 / dt), dt)
+    i_mx = int(np.argmax(tip[:i_lv + int(0.5 / dt)])) if i_lv > 0 else 0
+    out["tip_max"] = round(float(tip[i_mx]), 1)
+    r = rate[:i_mx + 1]
+    pk = float(r.max()) if len(r) else 0.0
+    out["tip_rate_peak"] = round(pk, 1)
+    humps = 0; armed = True
+    for x in r:
+        if armed and x > 0.5 * pk:
+            humps += 1; armed = False
+        elif not armed and x < pk / 3.0:
+            armed = True
+    out["tip_humps"] = humps
+    fr = rate[i_mx:i_lv + 1]
+    out["flare_rate_peak"] = round(float(-fr.min()), 1) if len(fr) else 0.0
+    r0, r1 = int(rest[0] / dt), min(n, int(rest[1] / dt))
+    if r1 > r0:
+        tr = tip[r0:r1]
+        out["rest_trunk_mean"] = round(float(tr.mean()), 1)
+        out["rest_trunk_lo"] = round(float(tr.min()), 1)
+        out["rest_trunk_hi"] = round(float(tr.max()), 1)
+        kn = _knees(s)[r0:r1]
+        out["rest_knee_mean"] = round(float(kn.mean()), 1)
+        out["rest_knee_lo"] = round(float(kn.min()), 1)
+        out["rest_knee_hi"] = round(float(kn.max()), 1)
+        out["rest_feet_up"] = round(float(min((s["ankle" + sd][r0:r1, 1] - s["knee" + sd][r0:r1, 1]).min() for sd in "LR")), 3)
+        out["rest_wrist_min"] = round(float(min((s["wrist" + sd][r0:r1, 1] - floor_y).min() for sd in "LR")), 3)
+        out["rest_com"] = round(float(h[r0:r1].mean()), 3)
+        out["rest_com_drift"] = round(float(h[r0:r1].max() - h[r0:r1].min()), 3)
+    i_g = int(t_letgo / dt)
+    if i_g < n:
+        out["com_drop"] = round(float(max(0.0, h[i_lv] - h[i_g:].min())), 3)
+        i_g1 = min(n, int((t_letgo + 1.0) / dt))
+        out["wrists_after_min"] = round(float(min((s["wrist" + sd][i_g1:, 1] - floor_y).min() for sd in "LR")), 3) if i_g1 < n else None
+        out["knees_after_min"] = round(float(min((s["knee" + sd][i_g:, 1] - floor_y).min() for sd in "LR")), 3)
+        out["toes_after_min"] = round(float(min((s["toe" + sd][i_g:, 1] - floor_y).min() for sd in "LR")), 3)
+        out["com_after_min"] = round(float((c[i_g:, 1] - floor_y).min()), 3)
+    t0, t1 = t[a0], t[min(n - 1, a1)]
+    bad = sum(1 for k in ["kneeL", "kneeR", "toeL", "toeR"] if cl[k] < 0.08)
+    near = [x for x in tv if t0 <= x[1] <= t1]
+    if near:
+        bad += len(near) - 1 + (1 if near[0][2] > 0.3 else 0)
+    elif min(cl["wristL"], cl["wristR"]) < 0.08:
+        bad += 1     # (a hand within 8 cm all through the window: it never came onto the sand from over it, it stayed there)
+    out["level_contacts"] = bad
+    out["lvl_settle_h"] = round(float(h[i_lv:min(n, i_lv + int(1.0 / dt))].mean()), 3)
+    worst = 0
+    i0 = int(0.5 / dt)
+    win = 0.5
+    for k, x in s.items():
+        dx = np.diff(x[i0:], axis=0)
+        L = np.linalg.norm(dx, axis=1)
+        rev_t = []
+        last_len, cur_len, d_prev = 0.0, 0.0, None
+        for i in range(len(dx)):
+            if L[i] < 1e-9:
+                continue
+            d = dx[i] / L[i]
+            if d_prev is not None and float(np.dot(d, d_prev)) < 0.0:
+                if 0.001 <= last_len <= 0.015 and 0.001 <= cur_len <= 0.015:
+                    tt = t[i0 + i + 1]
+                    rev_t.append(tt)
+                    while rev_t and rev_t[0] < tt - win:
+                        rev_t.pop(0)
+                    worst = max(worst, len(rev_t))
+                last_len, cur_len = cur_len, L[i]
+            else:
+                cur_len += L[i]
+            d_prev = d
+    out["jitter_rev"] = worst
+    return out

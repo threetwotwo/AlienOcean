@@ -3,7 +3,7 @@
 ## with body invariants checked every tick on every limb.
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- [--tick 60] [--monkey 2]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|slouch] [--out /tmp/b.json]
-##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot|swimcalib] [--out /tmp/b.json]
+##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot|swimcalib|floorblind] [--out /tmp/b.json]
 ##        films: --film <dir> [--close | --front | --head | --legs]
 ## exit 0 = every case passed except the KNOWN open ones below. --fault plants a known body bug and the run must FAIL (run_all.sh checks that).
 ##
@@ -543,7 +543,10 @@ func _define_cases() -> void:
 		func(_t): var k = _pk(Vector2(0, 1)); k.thrust = 1.0; return k, {"tight": true})
 	# Mac playtest: a foot poked into the sand while she hovered and drifted slowly just above the floor (pool floor y=-20)
 	_case("B44 hover low over the sand", "pool", {"start": Vector3(0, -17.5, 0), "mode": Motor.Mode.SWIM}, 12.0,
-		func(tt): var k = _pk(Vector2(0, 0.35) if fmod(tt, 4.0) < 2.0 else Vector2.ZERO, tt * 0.3); k.descend = true; k.descend_amount = 0.4 if fmod(tt, 3.0) < 1.5 else 1.0; return k)
+		func(tt):
+			# (lever 5) L2 as the game reads it (adapters/godot/input_reader.gd: descend only past half the trigger). The case
+			# set descend = true under its 0.4 as well, which the game never sends: the motor's dive was a full one throughout
+			var k = _pk(Vector2(0, 0.35) if fmod(tt, 4.0) < 2.0 else Vector2.ZERO, tt * 0.3); k.descend_amount = 0.4 if fmod(tt, 3.0) < 1.5 else 1.0; k.descend = k.descend_amount > 0.5; return k)
 	# the brain (J9): points of interest around her (one moving, one behind, one hidden behind a rock) and loud sounds
 	_case("B45 brain: swim among things, a loud sound behind, sprint and recover", "pool", {"start": Vector3(0, -8, 0), "mode": Motor.Mode.SWIM}, 22.0,
 		func(tt):
@@ -686,6 +689,7 @@ func _start_next() -> bool:
 	if fault == "armlag":     # (motion hybrid lever 1) planted: the arm springs chase the swing as if it stood still (the old lag)
 		rig.world_foot_placer.arm_ff_gain = 0.0; rig.soft_ff = 0.0
 	if fault == "swimcalib": rig.sc_gain = 0.0     # (swim calib) planted: no recoil, no surge, arms not held back (J71, tests/check_swim_calib.py)
+	if fault == "floorblind": body.motor.swimmer.floor_plan = false     # (lever 5) planted: she does not see the floor (round 8's dive onto the sand: J71 GATED_DESCENT, check_swim_calib.py --descent)
 	if fault == "stiffoot": rig.swim_foot_gain = 0.0     # (swim mix) planted: ankles and toes frozen in the water
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
@@ -2945,8 +2949,22 @@ func _rf_cases() -> void:
 	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 12.0,
 		func(tt):
 			var k = _pk(Vector2(0, 0.3) if (tt >= 4.0 and tt < 8.0) else Vector2.ZERO, 0.0, -0.3)
-			k.descend = tt < 4.0; k.descend_amount = 0.5
-			return k, {"reflex": {"expect": [["any", "swim_touch", 9.0]]}})
+			# (lever 5) L2 half pressed, as the game reads it (adapters/godot/input_reader.gd: descend_amount is the shaped
+			# trigger and descend is only true past 0.5 of it). The case set descend = true with descend_amount 0.5, which
+			# the game never sends: descend true made the motor's dive a full one (player_motor input_from_packet)
+			k.descend_amount = 0.5 if tt < 4.0 else 0.0; k.descend = k.descend_amount > 0.5
+			# (lever 5) she levels off over the sand and hovers a forearm off it (m02, the floor she sees): no hand, knee or
+			# toe on the sand at the level-off and her hands 15 cm or more off it at rest (the descent's checks, J71
+			# GATED_DESCENT). Round 8 expected a palm on the sand by 9 s: her body had sunk onto it. The seabed's touch is
+			# B91b's (the descend button held over the sand: she skims it)
+			return k, {"reflex": {"expect": []}})
+	# (lever 5) the descend button held over the sand: she dives, levels off and skims it (m02 FLOOR_SKIM), and her near
+	# hand rests on it; let go, she rises a hand's breadth into her hover and the hand comes away
+	_case("B91b reflex: hold descend over the seabed, skim it, let go", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 11.0,
+		func(tt):
+			var k = _pk(Vector2.ZERO, 0.0, -0.3)
+			k.descend_amount = 0.5 if tt < 8.5 else 0.0; k.descend = k.descend_amount > 0.5
+			return k, {"reflex": {"expect": [["any", "swim_touch", 8.0]]}})
 	_case("B92 reflex: walk up to a wall and stop, turn along it", "wall", {"start": Vector3(-1.2, 0.05, 0)}, 12.0,
 		func(tt): return _pk(Vector2(0, 0.5) if tt < 2.75 else Vector2.ZERO, -PI * 0.5 + (clampf((tt - 6.5) * 0.8, 0.0, 0.9) if tt > 6.5 else 0.0)),
 		{"reflex": {"expect": [["L", "wall_touch", 5.0], ["R", "wall_touch", 8.5]]}, "film_dir": Vector3(-0.35, -1.0, 0.15)})

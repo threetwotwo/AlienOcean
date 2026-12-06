@@ -104,6 +104,17 @@ python3 tests/check_swim_calib.py --rates "$OUT/m04_swim_20" 20 "$OUT/m04_swim_1
 rm -rf "$OUT/m04_swim_fault"
 BS_STICK_DUMP="$OUT/m04_swim_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swimcalib --only B101 >/dev/null 2>&1
 if python3 tests/check_swim_calib.py "$OUT/m04_swim_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT swimcalib NOT CAUGHT"; rc=1; else echo "M04 planted fault swimcalib caught"; fi
+# J71 descent (lever 5): B91, the dive onto the sand (glides down, levels off clear of it, hovers in trim), at 20, 30, 60
+# and 120 Hz; planted fault floorblind (the motor does not see the floor: round 8's drop) must fail it
+for r in 20 30 60 120; do
+  rm -rf "$OUT/m04_desc_$r"
+  BS_STICK_DUMP="$OUT/m04_desc_$r" "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B91 >/dev/null 2>&1
+  python3 tests/check_swim_calib.py --descent "$OUT/m04_desc_$r" $r | grep -E "^FAIL|J71 swim descent" || true
+  python3 tests/check_swim_calib.py --descent "$OUT/m04_desc_$r" $r >/dev/null || rc=1
+done
+rm -rf "$OUT/m04_desc_fault"
+BS_STICK_DUMP="$OUT/m04_desc_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault floorblind --only B91 >/dev/null 2>&1
+if python3 tests/check_swim_calib.py --descent "$OUT/m04_desc_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT floorblind NOT CAUGHT"; rc=1; else echo "M04 planted fault floorblind caught"; fi
 # J40 head fault: the eyes lose their limits (B63, fast look-around)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelimit --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelimit NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelimit caught"; fi
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelag --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelag NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelag caught"; fi
