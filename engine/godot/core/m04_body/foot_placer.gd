@@ -72,6 +72,7 @@ const REPLAN_PACE := 1.0      # m/s: the pace a foot held in the air is taken on
 const FOLLOW_PACE := 3.0      # m/s: a committed foothold that moves slower than this is the same foothold, and followed (update)
 const REPLAN_MIN := 0.04      # s: the least such a move lasts
 var walk_sup := false         # walking on the ground: support is a state, a foot lifts only when the other has landed (update)
+const SIDE_SEP := 0.10       # m: a walking landing at least this far to its own side of the stance foot (two half soles, 2 cm), when level with it
 const FORCED_MIN := 0.0
 const FORCED_HARD := 0.03     # any request counts; the rig discounts a just-landed foot so the other goes first
 var ttl := {"L": INF, "R": INF}     # set by the rig: s until her hip, as it moves now, takes a planted foot out of the leg's reach
@@ -584,7 +585,11 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	run_w = rc
 	var run_cyc := rc > 0.5 and not is_air
 	no_stance = is_air or run_cyc
-	walk_sup = target_filter != null and not run_cyc and not is_air
+	# (and not while a landing is being taken up: coming down from a jump at speed is not yet a walk. Both feet land
+	# at the end of their reach and she travels on, so the first steps out are a hop-out, as a run's are. Held to the
+	# walking rule there, the second foot stood through the first one's whole swing and was dragged 6 cm, monkey seed
+	# 2000. Walking is judged from the same point, J74: landRecovery <= 0.3)
+	walk_sup = target_filter != null and not run_cyc and not is_air and float(jump.landRecovery) <= 0.3
 
 	var mfx: float = (feet.L.cur.x + feet.R.cur.x) * 0.5
 	var mfz: float = (feet.L.cur.z + feet.R.cur.z) * 0.5
@@ -726,6 +731,19 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var lat := (ox * prx + oz * prz) * sg - lr.x
 			var cl := clampf(lat, -lr.y, lr.z)
 			ox += prx * sg * (cl - lat); oz += prz * sg * (cl - lat)
+			# and on its own side of the foot she stands on (walking): a side step closes the trailing foot up to the
+			# leading one, it does not land on it. Strafing at 1.8 m/s the lead carried the trailing foot onto the planted
+			# one's spot (1 cm apart, legs through each other, J8, monkey seed 2001). Two feet's half widths apart,
+			# SIDE_SEP, in the pelvis' frame at touch-down; a spot ahead of or behind the stance foot is free
+			var stn = _stance_of(side, rem) if walk_sup else null
+			if stn != null:
+				var hx := -sin(pyw); var hz := -cos(pyw)     # her heading then
+				var dx: float = ppx + ox - stn.x; var dz: float = ppz + oz - stn.z
+				var along: float = dx * hx + dz * hz
+				var side_d: float = (dx * prx + dz * prz) * sg
+				var want: float = SIDE_SEP * (1.0 - smoothstep(0.10, 0.22, absf(along)))
+				if side_d < want:
+					ox += prx * sg * (want - side_d); oz += prz * sg * (want - side_d)
 		return Vector3(ppx + ox, lp.y, ppz + oz)
 
 	# (for the foothold check: where this leg's hip is when its foot lands `rem` s from now, and the foot she stands on)

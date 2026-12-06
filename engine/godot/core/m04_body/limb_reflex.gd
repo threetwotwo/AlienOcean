@@ -177,18 +177,21 @@ func _sense_ceiling(side: float, sh: Vector3, head: Vector3, fr: Dictionary, env
 	var x: Vector3 = sh + fr.fwd * 0.16 + fr.right * (side * 0.05)
 	var hit: Dictionary = ray.call(x, x + Vector3.UP * 0.75)
 	if hit.is_empty() or hit.normal.y > -0.7: return {}
-	var c := _candidate(side, sh, hit.position, hit.normal, fr.fwd, fr, L, holding, "ceiling_brace")
+	# (walking, the palm is a guard GUARD_GAP under the ceiling, not on it: its reach is judged where it will be. Judged
+	# on the surface, the shoulder's dip in her first step off took the held reach 2 mm past REACH_OUT at 120 Hz and the
+	# brace let go, while 20 Hz frames stepped over the dip and kept it, stress J56 B93)
+	var c := _candidate(side, sh, hit.position, hit.normal, fr.fwd, fr, L, holding, "ceiling_brace", GUARD_GAP if _speed > CEIL_STOP else GAP)
 	if not c.is_empty(): c.clear = clear
 	return c
 
 ## the palm's frame on a surface, and whether the arm can hold it there
-func _candidate(side: float, sh: Vector3, pt: Vector3, n: Vector3, along: Vector3, fr: Dictionary, L: float, holding: bool, kind: String) -> Dictionary:
+func _candidate(side: float, sh: Vector3, pt: Vector3, n: Vector3, along: Vector3, fr: Dictionary, L: float, holding: bool, kind: String, gap := GAP) -> Dictionary:
 	if (sh - pt).dot(n) < 0.04: return {}                       # the surface faces her
 	var to := pt - sh
 	if to.dot(fr.right) * side < -0.03: return {}               # on her own side
 	if to.dot(along) < -0.08: return {}                         # not behind her
 	var fing := _fingers(kind, side, sh, pt, n, fr)
-	var o := hand_origin(pt, n, fing)
+	var o := hand_origin(pt, n, fing, gap)
 	var reach := (o - sh).length()
 	if reach < REACH_MIN or reach > L * (REACH_OUT if holding else REACH_IN): return {}
 	return {"kind": kind, "pt": pt, "n": n, "fing": fing, "reach": reach}
@@ -428,7 +431,7 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 					if h.guard or h.phase == "reaching": _lock(h, c)
 			elif not lost and h.phase == "reaching" and h.t < 0.12 and not c.is_empty() and c.kind == h.kind:
 				_lock(h, c)     # the first moment of the reach still aims at the freshest point
-			var o := hand_origin(h.pt, h.n, h.fing)
+			var o := hand_origin(h.pt, h.n, h.fing, GUARD_GAP if h.guard else GAP)     # (where the palm is held)
 			var d := (o - sh).length()
 			if d > L * REACH_OUT or d < REACH_MIN * 0.8 or (h.pt - sh).dot(along) < -BEHIND: lost = true
 			if h.miss > 0.008 and h.w > 0.9: lost = true     # the drawn arm cannot hold it there (follow-through moved the shoulder)
