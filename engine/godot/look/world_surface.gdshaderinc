@@ -278,11 +278,14 @@ float4 Glitter(inout WsG Wg_, float3 P, float3 N, float3 V, float3 L, float4 dP,
     float al = (1. - abs(2.*tw.x - 1.))*(1. - abs(2.*tw.y - 1.));
     m = max(m, disc*step(hh, 1. - exp(-pc*Pm))*smoothstep(0.02, 0.25, al)); }
   return float4(m*fd + 2.*hot*step(1e-4, m*fd), H); }
-// ---------- WS_BAKED hooks v2 (Godot side, tools/ws_to_godot.py): the sand's fixed world-xy noise fields, baked or procedural ----------
+// ---------- WS_BAKED hooks v3 (Godot side, tools/ws_to_godot.py): the sand's fixed world-xy noise fields, baked or procedural ----------
 // v2 (28 Nov, Mac bisect: +5 ms at the low key-frame view only): each texture is read ONCE per pixel (memo in Wg_), with ONE trilinear
 // tap at the level of the footprint's SHORT axis (textureLod). v1 read a texture per field through anisotropic filtering: at grazing
 // views that was up to 6 x 16 taps of half floats per pixel. The fields' finest lattice is 6.5 texels, so the sharp level never aliases
 // where the ripples it feeds are still drawn.
+// v3 (6 Dec, 60 fps thread): the warp's fine term fbm2n p/0.45 (16 hashes, both depth pre-pass and colour pass: it bends the ripple
+// normals) moves into the bake's free channel B.w. Its lattice is 7.5 texels, its second octave 3.7: bilinear holds it within a few
+// hundredths of a radian of phase (tools/sand_bake_ab.gd).
 float wsWarpC(inout WsG Wg_, float2 p){ return 1.2*(fbm2n(Wg_, float3(p/0.8, 3.)) - 0.5)*2. + 10.*fo3(Wg_, float3(p/2.0, 0.)); }
 #ifdef WS_BAKED
 float wsBkK(float2 p){ float2 e = min(p - sand_box.xy, sand_box.xy + sand_box.zw - p); return sand_on * clamp(min(e.x, e.y), 0., 1.); }
@@ -293,9 +296,9 @@ void wsBkFetch(inout WsG Wg_, float2 p){
   float2 uv = ((p - sand_box.xy)*s + 0.5)/sand_px; WS_COUNT_READ WS_COUNT_READ
   Wg_.bkA = textureLod(sandA, uv, lod); Wg_.bkB = textureLod(sandB, uv, lod); Wg_.bkP = p; Wg_.bkOk = 1.; }
 float wsBk1(inout WsG Wg_, float2 p, int c){ float k = wsBkK(p); float b = 0.;
-  if (k > 0.) { wsBkFetch(Wg_, p); float4 v = c < 4 ? Wg_.bkA : Wg_.bkB; b = c == 0 ? v.x : c == 1 ? v.y/7. : c == 2 ? v.z/7. : c == 3 ? v.w/7. : v.x - 8.; }
+  if (k > 0.) { wsBkFetch(Wg_, p); float4 v = c < 4 ? Wg_.bkA : Wg_.bkB; b = c == 0 ? v.x : c == 1 ? v.y/7. : c == 2 ? v.z/7. : c == 3 ? v.w/7. : c == 4 ? v.x - 8. : v.w; }
   if (k >= 1.) return b;
-  float f = c == 0 ? fbm2n(Wg_, float3(p/1.4, 19.)) : c == 1 ? fo3(Wg_, float3(p/2.5, 71.)) : c == 2 ? fo3(Wg_, float3(p/2.2, 83.)) : c == 3 ? fo3(Wg_, float3(p/2.1, 29.)) : wsWarpC(Wg_, p);
+  float f = c == 0 ? fbm2n(Wg_, float3(p/1.4, 19.)) : c == 1 ? fo3(Wg_, float3(p/2.5, 71.)) : c == 2 ? fo3(Wg_, float3(p/2.2, 83.)) : c == 3 ? fo3(Wg_, float3(p/2.1, 29.)) : c == 4 ? wsWarpC(Wg_, p) : fbm2n(Wg_, float3(p/0.45, 7.));
   return lerp(f, b, k); }
 float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0.); if (k > 0.) { wsBkFetch(Wg_, p); b = Wg_.bkB.yz; }
   if (k >= 1.) return b; return lerp(fbm2v(Wg_, float3(p/1.2, 41.)), b, k); }
@@ -304,6 +307,7 @@ float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0
 #define WS_F_WL(p) wsBk1(Wg_, p, 2)
 #define WS_F_DL(p) wsBk1(Wg_, p, 3)
 #define WS_F_WARPC(p) wsBk1(Wg_, p, 4)
+#define WS_F_WARPF(p) wsBk1(Wg_, p, 5)
 #define WS_F_PR(p) wsBkPr(Wg_, p)
 #else
 #define WS_F_RDG(p) fbm2n(Wg_, float3((p)/1.4, 19.))
@@ -311,6 +315,7 @@ float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0
 #define WS_F_WL(p) fo3(Wg_, float3((p)/2.2, 83.))
 #define WS_F_DL(p) fo3(Wg_, float3((p)/2.1, 29.))
 #define WS_F_WARPC(p) wsWarpC(Wg_, p)
+#define WS_F_WARPF(p) fbm2n(Wg_, float3((p)/0.45, 7.))
 #define WS_F_PR(p) fbm2v(Wg_, float3((p)/1.2, 41.))
 #endif
 struct WsRipple { float hr; float fade; float2 slope; float trough; float lee; float3 tone; float sort; };
@@ -340,7 +345,7 @@ WsRipple SandRipples(inout WsG Wg_, float2 p, float3 N, float fp, float2 flow, f
   // lee faces: slope over about 17 to 27 deg and facing along the flow: no ripples, faint grain-flow streaks down the slope instead
   float2 dn = N.xy; float slp = length(dn), lee = cw * smoothstep(0.30, 0.50, slp) * smoothstep(0.1, 0.4, abs(dot(dn/max(slp, 1e-4), rdF)));
   float warp = 0.; float2 pr = p;
-  if (!noRip) { warp = WS_F_WARPC(p) + 1.0*(fbm2n(Wg_, float3(p/0.45, 7.)) - 0.5)*2.;
+  if (!noRip) { warp = WS_F_WARPC(p) + 1.0*(WS_F_WARPF(p) - 0.5)*2.;
     warp += 24.*mB.r - 12.;   // the map holds the warp's two large terms; short kicks pinch and fork the crests (without them a flow-turned field read as corduroy)
     pr = p + 0.25*(WS_F_PR(p) - 0.5); }      // crests turn locally
   float rAmp = (1. - lee)*0.8*smoothstep(0.12, 0.42, nGate)*lerp(0.35, 1.3, smoothstep(0.34, 0.66, nRdg))*smoothstep(0.20, 0.36, nRdg) * smoothstep(0.85, 0.97, up) * (1. - off) * (1. - smoothstep(0.85, 0.98, haze));
