@@ -249,7 +249,7 @@ func _init() -> void:
 	declare_globals()
 	light = DirectionalLight3D.new(); light.name = "KeyLight"
 	light.shadow_enabled = true; light.directional_shadow_max_distance = 60.0
-	# shadow levers for benches (project.godot holds the Quality defaults, 8192 map and soft filter high; the Performance preset sets 4096 / medium): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
+	# shadow levers for benches (project.godot holds 4096 map and sun filter medium for both presets, Gary 6 Dec): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
 	if OS.get_environment("AO_SHADOW_SIZE") != "": RenderingServer.directional_shadow_atlas_set_size(int(OS.get_environment("AO_SHADOW_SIZE")), true)
 	if OS.get_environment("AO_SHADOW_Q") != "": RenderingServer.directional_soft_shadow_filter_set_quality(int(OS.get_environment("AO_SHADOW_Q")))
 	if OS.get_environment("AO_SHADOW_SPLITS") == "2": light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS   # bench lever (perf thread)
