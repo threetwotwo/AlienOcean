@@ -4302,7 +4302,10 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# rising (the toe pivot), so ordinary walking is unchanged.
 		var need := 0.0
 		var swing_now := {}     # each swinging foot's sole as its plan has it this tick
-		if not s.shore_is_airborne:
+		# (only while her legs stand on ground: off a ledge into the water, not airborne and not grounded either, the walk
+		# pose fades to the swim and its feet were set on the floor 1.7 m under her eye; the pelvis was brought down to
+		# reach them at once, 0.17 m against the eye in three ticks, monkey seed 2001. There her legs carry nothing)
+		if not s.shore_is_airborne and s.shore_grounded:
 			for k2 in ["L", "R"]:
 				if (loco.footL if k2 == "L" else loco.footR).stepping: swing_now[k2] = world_foot_placer.swing_preview(k2, sdt)
 			var reach := (thigh_len + shin_len) * lerpf(0.985, NEUTRAL.knee_reach, stand_w)     # (posture)
@@ -4353,7 +4356,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# the hip too low over a foot on a higher tread: turning round at the top of the stairs the hip was 24 cm over
 		# that ankle and the sole 3 cm in the tread
 		var hip_floor := -INF
-		if not s.shore_is_airborne:
+		if not s.shore_is_airborne and s.shore_grounded:     # (as the need above: legs on ground only)
 			var fold: float = _leg_fold()
 			for fst4 in [loco.footL, loco.footR]:
 				var g4: float = fst4.pos.y

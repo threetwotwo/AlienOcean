@@ -57,8 +57,12 @@ python3 tests/compare_rates.py "$OUT" m03 || rc=1
 echo "== M04 body stress (every limb, every frame; KNOWN open cases listed in the test)"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 > "$OUT/m04_60.txt" 2>&1 || rc=1
 grep -E "^(FAIL|XPASS)|^ +J[0-9]|M04 body stress tick" "$OUT/m04_60.txt"
-for f in len clip flip; do
-  if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $f --only B2 >/dev/null 2>&1; then echo "M04 PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "M04 planted fault $f caught"; fi
+# (clip: limbs no longer pushed clear of rock. Walls and caves, B2x, no longer press a limb into rock at all: the leg fold
+# and the foothold rays keep them clear, and B2x passed with it planted. The push is what holds her head off the low
+# upper bunk, B50b: J6 there)
+for fc in "len B2" "clip B50b" "flip B2"; do
+  read -r f fcase <<< "$fc"
+  if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $f --only $fcase >/dev/null 2>&1; then echo "M04 PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "M04 planted fault $f caught"; fi
 done
 # J11 jitter fault: +-2 mm alternating offset on a still hover (B2 walks, where stepping noise would mask the check)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault jitter --only B24 >/dev/null 2>&1; then echo "M04 PLANTED FAULT jitter NOT CAUGHT"; rc=1; else echo "M04 planted fault jitter caught"; fi
