@@ -286,7 +286,10 @@ static func leg(hip: Vector3, raw_target: Vector3, side: float, pelv_down: Vecto
 	var pole_lat := maxf(-0.02, so + kob * tfade)
 	var anti_up: float = maxf(0.0, sin(sag) - 0.25) * 0.50 + o.get("kneeLiftBias", 0.0)
 	var pole_dir := nrm(pf * co + (pr * (side * pole_lat) + pd * -anti_up))
-	var ik := two_bone(hip, ct, hip + pole_dir * 0.70, thigh, shin, soft_reach, soft_margin, max_flex_deg, min_flex_deg)
+	var pole_pt: Vector3 = hip + pole_dir * 0.70
+	if o.has("kneeAt"):     # (lever 5 r3) the knee's own place asked (the seabed rest's kneel: on the sand): the leg's plane through it
+		pole_pt = pole_pt.lerp(o.kneeAt, clampf(o.get("kneeAtW", 1.0), 0.0, 1.0))
+	var ik := two_bone(hip, ct, pole_pt, thigh, shin, soft_reach, soft_margin, max_flex_deg, min_flex_deg)
 	var shin_dir := nrm(ik.eff - ik.mid)
 	var krr: Vector3 = shin_dir.cross(ik.bendAxis)
 	var kr := nrm(krr) if krr.length() > 1e-4 else pr

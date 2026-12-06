@@ -839,6 +839,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	rec.ticks += 1
 	var mode: String = p.mode
 	if cur.opts.has("letgo"): _letgo_row(p, dt)     # (lever 5 round 2) B91x: the trunk's line after letting go
+	if cur.opts.has("seabed"): _seabed_row(p, dt)     # (lever 5 r3) B91c: the seabed rest
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -2169,13 +2170,18 @@ func _stick_row(pose: Dictionary) -> void:
 	row.append(snappedf(cz.x, 0.0001)); row.append(snappedf(cz.y, 0.0001)); row.append(snappedf(cz.z, 0.0001))
 	if not rec.has("stick"): rec.stick = []
 	rec.stick.append(row)
+	# (lever 5 r3) the motor's own state beside the drawn skeleton: [t, eye xyz, att_pitch, seabed_rest, floor_press, floor_trim, body centre y]
+	var sw = body.motor.swimmer
+	if not rec.has("mot"): rec.mot = []
+	rec.mot.append([snappedf(t, 0.0001), snappedf(sw.pos.x, 0.0001), snappedf(sw.pos.y, 0.0001), snappedf(sw.pos.z, 0.0001), snappedf(sw.att_pitch, 0.0001),
+		snappedf(sw.seabed_rest, 0.0001), snappedf(sw.floor_press, 0.0001), snappedf(sw.floor_trim, 0.0001), snappedf(sw.body_centre_y(), 0.0001), 1.0 if sw.kneel_settled() else 0.0])
 
 func _stick_write() -> void:
 	if not rec.has("stick"): return
 	var d := OS.get_environment("BS_STICK_DUMP")
 	DirAccess.make_dir_recursive_absolute(d)
 	var f := FileAccess.open("%s/%s_%d.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
-	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick,
+	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick, "mot": rec.get("mot", []),
 		"cam": rec.cam})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz, ...; (swim r10) column 17: its distance over 2.6 m, FILM_BACK]
 
 func _end_case() -> void:
@@ -2201,6 +2207,7 @@ func _end_case() -> void:
 	brain_txt += _rf_end()     # (reflex)
 	brain_txt += _support_end()
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
+	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (lever 5 r3)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
@@ -2970,6 +2977,17 @@ func _rf_cases() -> void:
 			var k = _pk(Vector2.ZERO, 0.0, -0.3)
 			k.descend_amount = 0.5 if tt < 8.5 else 0.0; k.descend = k.descend_amount > 0.5
 			return k, {"reflex": {"expect": [["any", "swim_touch", 8.0]]}})
+	# (lever 5 r3; Gary 6 Dec 05:49Z: "previous animation of using her hands and knees can be useful too. When she's near
+	# the sea bed and want to be tactile with the surface") the seabed rest, a deliberate settle: a slow approach down
+	# to the sand (the descend button lightly held, B91C_DESC: a slow head-first descent at 0.6 m/s), the stick let go;
+	# she glides onto the skim and slows over the sand, settles onto her knees (m02 seabed_rest), kneels about 3 s, lets
+	# the button go and swims off. J73 (B91C_*): her knees on the sand, still, no jitter, the settle in and out, no
+	# half-trim after it
+	_case("B91c reflex: slow approach, hold descend, settle onto her knees, let go, swim off", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, B91C_END,
+		func(tt):
+			var k = _pk(Vector2(0, 0.6) if tt >= B91C_SWIM else Vector2.ZERO, 0.0, -0.3 if tt < B91C_SWIM else 0.0)
+			k.descend_amount = B91C_DESC if tt < B91C_LETGO else 0.0; k.descend = false
+			return k, {"reflex": {"expect": []}, "seabed": true})
 	# (lever 5 round 2; critique_descent fault 3: let go 1.0-1.4 m over the sand she froze in a crooked half-trim, trunk 54-60
 	# deg off plumb with her knees bent, from 5 s to 12 s) let go of L2 at 2.6, 2.9 and 3.3 s, out of the tip and the dive
 	# at the heights players let go at: within LETGO_SETTLE s she is in a clean float (trunk LETGO_FLOAT deg or less off
@@ -3129,6 +3147,91 @@ func _rf_end() -> String:
 		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w]
 # ---------------------------------------------------------------- limb reflexes END
 
+
+# ---------------------------------------------------------------- (lever 5 r3) B91c: the seabed rest
+const B91C_DESC := 0.2             # the descend button's travel held (the game's shaped trigger, input_reader: descend_amount; descend only past 0.5)
+const B91C_LETGO := 16.5           # s: the button let go
+const B91C_SWIM := 17.5            # s: she swims off
+const B91C_END := 21.0
+
+## J73 seabed rest (lever 5 r3, B91c; Gary 6 Dec 05:49Z: hands-and-knees contact as a deliberate settle near the sand,
+##                 m02 seabed_rest): while she is settled (the settle complete and at the kneel's height, m02
+##                 kneel_settled, until the button is let go) each knee rests on the sand: its surface (the joint less
+##                 the mannequin's knee, B91C_KNEE_R) within B91C_ON over the sand and no deeper than B91C_SINK into it,
+##                 and it slides no more than B91C_SLIDE from where it settled; the settle's state reaches 1 and comes
+##                 back to 0, rising and falling once each (no chatter); after the button is let go her trunk is never
+##                 held at LETGO_BAND off plumb for more than LETGO_HOLD (no half-trim on the way out). Reported: where her
+##                 wrist targets would be (the sand under her shoulders), the knees' and the shoulders' heights
+const B91C_KNEE_R := 0.038         # m: the knee's flesh over its joint (the J6 mannequin's knee)
+const B91C_ON := 0.02              # m: a knee's surface at most this far over the sand while she kneels
+const B91C_SINK := 0.01            # m: ... and at most this far into it
+const B91C_SLIDE := 0.015          # m: a knee's slide over the sand while she kneels
+func _seabed_row(p: Dictionary, dt: float) -> void:
+	var sw = body.motor.swimmer
+	if not rec.has("sb"): rec.sb = {"max": 0.0, "rev": 0, "last_d": 0.0, "prev": 0.0, "settled_t": -1.0, "k0": {}, "on_lo": INF, "on_hi": -INF, "slide": 0.0,
+		"band": 0.0, "band_max": 0.0, "end": 0.0, "t_full": -1.0, "t_zero": -1.0, "sh": [], "wr": {}, "pel": [], "trunk": []}
+	var sb: Dictionary = rec.sb
+	var r: float = sw.seabed_rest
+	sb.max = maxf(sb.max, r)
+	var d := r - float(sb.prev)
+	if absf(d) > 1e-6:
+		if float(sb.last_d) != 0.0 and signf(d) != signf(sb.last_d): sb.rev += 1
+		sb.last_d = d
+	sb.prev = r
+	sb.end = r
+	if r >= 0.999 and sb.t_full < 0.0: sb.t_full = t
+	if t >= B91C_LETGO and r <= 0.0 and sb.t_zero < 0.0: sb.t_zero = t
+	var held: bool = t < B91C_LETGO
+	if held and sw.kneel_settled():
+		if sb.settled_t < 0.0: sb.settled_t = t
+		for sd in ["L", "R"]:
+			var kn: Vector3 = p["leg" + sd].ik.mid
+			var h: Dictionary = wq.ray_down(kn.x, kn.z, kn.y + 0.6, 2.0)
+			if h.is_empty(): continue
+			var gap: float = kn.y - B91C_KNEE_R - (h.position as Vector3).y
+			sb.on_lo = minf(sb.on_lo, gap); sb.on_hi = maxf(sb.on_hi, gap)
+			if gap > B91C_ON: _fail("J73", "knee%s %.1f mm over the sand while she kneels (at most %.0f)" % [sd, gap * 1000.0, B91C_ON * 1000.0])
+			if gap < -B91C_SINK: _fail("J73", "knee%s %.1f mm into the sand while she kneels (at most %.0f)" % [sd, -gap * 1000.0, B91C_SINK * 1000.0])
+			if not sb.k0.has(sd): sb.k0[sd] = kn
+			var sl := Vector2(kn.x - (sb.k0[sd] as Vector3).x, kn.z - (sb.k0[sd] as Vector3).z).length()
+			sb.slide = maxf(sb.slide, sl)
+			if sl > B91C_SLIDE: _fail("J73", "knee%s slid %.1f mm on the sand while she kneels (at most %.0f)" % [sd, sl * 1000.0, B91C_SLIDE * 1000.0])
+		# (reported) her wrist targets: the sand under her shoulders; her shoulders' and pelvis's heights over it
+		for sd in ["L", "R"]:
+			var shp: Vector3 = p["arm" + sd].root
+			var hs: Dictionary = wq.ray_down(shp.x, shp.z, shp.y + 0.2, 2.0)
+			if hs.is_empty(): continue
+			(sb.sh as Array).append(shp.y - (hs.position as Vector3).y)
+			sb.wr[sd] = [hs.position, shp]
+		var hp: Dictionary = wq.ray_down(p.pelvisPos.x, p.pelvisPos.z, p.pelvisPos.y + 0.2, 2.0)
+		if not hp.is_empty(): (sb.pel as Array).append(p.pelvisPos.y - (hp.position as Vector3).y)
+		var ax0: Vector3 = (p.neckPos - p.pelvisPos).normalized()
+		(sb.trunk as Array).append(rad_to_deg(acos(clampf(ax0.y, -1.0, 1.0))))
+	if not held:
+		var ax: Vector3 = (p.neckPos - p.pelvisPos).normalized()
+		var deg := rad_to_deg(acos(clampf(ax.y, -1.0, 1.0)))
+		if deg >= LETGO_BAND.x and deg <= LETGO_BAND.y:
+			sb.band += dt; sb.band_max = maxf(sb.band_max, sb.band)
+		else: sb.band = 0.0
+		if sb.band > LETGO_HOLD: _fail("J73", "after letting go her trunk held %.0f-%.0f deg off plumb for over %.1f s (a half-trim)" % [LETGO_BAND.x, LETGO_BAND.y, LETGO_HOLD])
+
+func _seabed_end() -> String:
+	if not rec.has("sb"): return ""
+	var sb: Dictionary = rec.sb
+	if sb.max < 0.999: _fail("J73", "the seabed rest never reached 1 (most %.3f)" % sb.max)
+	if sb.end > 0.0: _fail("J73", "the seabed rest did not come back to 0 (%.3f at the end)" % sb.end)
+	if sb.rev > 1: _fail("J73", "the seabed rest changed direction %d times (once: in, then out)" % sb.rev)
+	if sb.settled_t < 0.0: _fail("J73", "she never settled onto her knees")
+	var wr := ""
+	for sd in sb.wr:
+		var a: Array = sb.wr[sd]
+		var w: Vector3 = a[0]; var shp: Vector3 = a[1]
+		wr += " %s (%.3f, %.3f, %.3f) under the shoulder at %.3f m" % [sd, w.x, w.y, w.z, shp.y - w.y]
+	var shs: Array = sb.sh; var pls: Array = sb.pel; var trs: Array = sb.trunk
+	return "; seabed rest: full at %.2f s, settled %.2f s, back to 0 at %.2f s, reversals %d; knees' surface %.1f..%.1f mm over the sand, slide %.1f mm; shoulders %.3f-%.3f m, pelvis %.3f-%.3f m, trunk %.0f-%.0f deg off plumb; wrist targets (the sand under the shoulders):%s; after letting go longest in %.0f-%.0f deg %.2f s" % [
+		sb.t_full, sb.settled_t, sb.t_zero, sb.rev, sb.on_lo * 1000.0, sb.on_hi * 1000.0, sb.slide * 1000.0,
+		shs.min() if shs.size() > 0 else NAN, shs.max() if shs.size() > 0 else NAN, pls.min() if pls.size() > 0 else NAN, pls.max() if pls.size() > 0 else NAN,
+		trs.min() if trs.size() > 0 else NAN, trs.max() if trs.size() > 0 else NAN, wr, LETGO_BAND.x, LETGO_BAND.y, sb.band_max]
 
 # ---------------------------------------------------------------- (lever 5 round 2) B91x: no half-trim after letting go
 const LETGO_SETTLE := 2.5          # s after letting go: by then she floats or trims
