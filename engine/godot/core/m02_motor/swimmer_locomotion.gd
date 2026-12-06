@@ -263,7 +263,7 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 	kick_live = want
 	if not want:     # (swim r5) a push-off let go of: the gather eases out
 		launch_t = -1.0
-		_tip_t = -1.0     # (swim r8) and so does its planned tip
+		_tip_t = -1.0; _tip_fin = -1.0     # (swim r8) and so does its planned tip
 		launch_tuck = maxf(0.0, launch_tuck - sdt / 0.30)
 	return kick_thrust(amp_ref, hz_goal) if want else 0.0
 # ---- kick oscillator (END)
@@ -383,6 +383,12 @@ var att_pivot_w := 0.0                   # 0..1: she turns about her centre of m
 var _tip_t := -1.0                       # s into the push-off's tip (-1: none; swim r9: its clock only, there is no plan)
 var _tip_from := 0.0                     # rad: her pitch when it began
 var _tip_goal := 0.0                     # rad: the line she asked for then
+var _tip_fin := -1.0                     # (r3c) s since the tip ended on its own (-1: none): its published progress eases on to 1 over TIP_FIN_T
+var _tip_fin_rem := 0.0                  # rad: (r3c) the turn it had left then, toward its line (signed as its turn)
+var _tip_fin_d := 0.0                    # rad: (r3c) and its whole turn
+const TIP_FIN_T := 0.25                  # s (r3c, B91d: a small tip, kneel 0.12 rad to level, ended on its clock at progress 0.91; the rig's
+                                         # tip_progress readers stepped with it, the left hand 14.8 m/s against the pelvis at 120 Hz.
+                                         # The motor's tip still ends where it did: only what it publishes eases on)
 var _leg_knee_w := 1.0                   # (swim r9) her knees' share of her hold on her legs (LAUNCH_KNEE_SHARE while her hips drive)
 var _k_line := 0.0                       # (swim r10) 0..1: her hold on her line (her kick's steering; let go, it eases out over ATT_LET_S)
 var _pike_k := 0.0                       # (swim r10) 0..1: let go, how firmly she keeps her knees long as her hips fold (SETTLE_KNEE)
@@ -536,11 +542,18 @@ func dive_turn_left() -> float:
 
 ## 0..1: how far through the push-off's tip she is (its share of the turn from where she floated to the line she asked
 ## for; 1 when there is none). Swim r9: measured, not planned
-func tip_progress() -> float:
-	if _tip_t < 0.0: return 1.0
+func tip_progress(min_span := 0.0) -> float:
+	# (r3c) min_span: the share counted over at least this many rad (the turn left over it), so a reader that eases over its
+	# last share does not race through it on a small tip (B91c/d: kneel 0.12 rad to level, the last 16 % in 0.05 s)
+	if _tip_t < 0.0:
+		# (r3c) ended on its own short of 1: eased on to 1 over TIP_FIN_T, so nothing that reads it steps as it ends
+		if _tip_fin < 0.0 or absf(_tip_fin_d) < 1e-3: return 1.0
+		var pe := clampf(1.0 - _tip_fin_rem / maxf(absf(_tip_fin_d), min_span), 0.0, 1.0)
+		return lerpf(pe, 1.0, smoothstep01(0.0, TIP_FIN_T, _tip_fin))
 	var d := wrapf(_tip_goal - _tip_from, -PI, PI)
 	if absf(d) < 1e-3: return 1.0
-	return clampf(wrapf(att_pitch - _tip_from, -PI, PI) / d, 0.0, 1.0)
+	var span := maxf(absf(d), min_span)
+	return clampf(1.0 - wrapf(_tip_goal - att_pitch, -PI, PI) * signf(d) / span, 0.0, 1.0)
 
 ## s into the push-off's tip (-1: none): the rig's arms pull back on it and ride the tip (body_rig, swim r8)
 func tip_time() -> float:
@@ -846,7 +859,7 @@ const REST_V := Vector2(0.25, 0.35)       # m/s: her speed over the sand: under 
 const REST_REACH := Vector2(0.60, 0.75)   # m: the sand within x of her centre (and leaving past y)
 const REST_IN := 1.00                     # s: the settle comes in over this (quintic: half way at 0.5 s, its rate smooth at both ends; r3b: 0.7 -> 1.0, she lowers the last REST_MARGIN onto her knees, contact at 0.09 m/s down, then sinks REST_SINK more over 0.35 s)
 const REST_OUT := 1.10                    # s: ... and eases out over this (r3b: 0.5 -> 1.1: her legs extend behind her as she rises out of it, the toes under 0.8 m/s against her pelvis; at 0.5 s they flicked at 2.5-2.8)
-const KNEEL_PITCH := 0.21                 # rad over the floor's slope: kneeling, her trunk is 78 deg off plumb, inclined forward over her hands
+const KNEEL_PITCH := 0.15                 # rad over the floor's slope: kneeling, her trunk is 82-83 deg off plumb, inclined forward over her hands (r3c: 0.21 -> 0.15: at 0.21 her shoulders were 0.41 m over the sand, out of her arms' reach (limb_reflex REACH_IN x arm, 0.40 m): the settle's palms never went down; now 0.37-0.39 m and both palms plant. Lower still lengthens her legs' arc out of the kneel: at 0.12 the settle-out toe reached J73's 0.8 m/s at 120 Hz)
 const KNEEL_THIGH := 0.12                 # rad: ... her thighs 7 deg off plumb, her knees under her hips (r3b, critique_settle fault 3's 15 deg: 0.70 -> 0.12, her hips 0.38 m over the sand; at 0.70, 40 deg, a crouch, and its plane over the skim's lifted her into it, fault 1)
 ## (r3b; critique_settle fault 1: "the settle goes up, not down": from the skim, 0.265, she rose 5.7 cm at the pelvis and
 ## 8-11 at the shoulders into a kneel whose plane sat over the skim's) ROOT: a kneel's hips stand a thigh over her knees
@@ -1111,7 +1124,7 @@ static func right_of(y: float) -> Vector3:
 func set_pose(p: Vector3, y: float, pt: float) -> void:
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
 	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; att_live = 1.0     # (attitude) placed, she floats
-	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; att_pivot_w = 0.0
+	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0; att_pivot_w = 0.0
 	att_yaw = y; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = y; _view_rate = 0.0     # (swim r9)
 	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0; seabed_rest = 0.0; _rest_u = 0.0; _rest_on = false; rest_ready = 0.0; rest_legs = 0.0; _ready_u = 0.0; _ready_on = false; _rest_off = 0.0; _rest_rate = 0.0; _refold_t = 0.0; _ready_hold = 0.0; _rest_lg_live = false     # (lever 5; r3: the seabed rest; r3b: the readying)
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
@@ -1249,7 +1262,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		if not c.thalassa_exact:
 			_kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
-			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0
+			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
 			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
 			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF; seabed_rest = 0.0; _rest_u = 0.0; _rest_on = false; rest_ready = 0.0; rest_legs = 0.0; _ready_u = 0.0; _ready_on = false; _rest_off = 0.0; _rest_rate = 0.0; _refold_t = 0.0; _ready_hold = 0.0; _rest_lg_live = false     # (lever 5; r3: the seabed rest; r3b: the readying)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
@@ -1575,7 +1588,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					# the beat's mean while it rises, ~0.68 Hz)
 					if launch_t < 0.0 and not was_live and v_par < float(c.launch_below):
 						launch_t = 0.0
-						_tip_t = 0.0; _tip_from = att_pitch; _tip_goal = asin(clampf(dir_line.y, -1.0, 1.0))     # (swim r9) her tip's clock, from where she floats
+						_tip_t = 0.0; _tip_fin = -1.0; _tip_from = att_pitch; _tip_goal = asin(clampf(dir_line.y, -1.0, 1.0))     # (swim r9) her tip's clock, from where she floats
 						if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_SWEEP_AT + LAUNCH_PUSH)
 						# (lever 5 r2) a dive's push-off: her push's line bends with her (_dive_bend), and her phrase starts here
 						_dive_po = dive_kick
@@ -1753,7 +1766,13 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			var goal := asin(clampf(a.y / a.length(), -1.0, 1.0)) if a.length() > 1e-3 else att_pitch
 			if _tip_t >= 0.0:
 				_tip_t += h
-				if _tip_t >= 3.5 or (_tip_t > LAUNCH_STROKE.x and absf(wrapf(goal - att_pitch, -PI, PI)) < 0.05): _tip_t = -1.0     # (swim r9) the tip's clock runs until she lies in her line
+				if _tip_t >= 3.5 or (_tip_t > LAUNCH_STROKE.x and absf(wrapf(goal - att_pitch, -PI, PI)) < 0.05):     # (swim r9) the tip's clock runs until she lies in her line
+					_tip_fin_d = wrapf(_tip_goal - _tip_from, -PI, PI)     # (r3c) where it ended, for its published progress to ease on from
+					_tip_fin_rem = clampf(wrapf(_tip_goal - att_pitch, -PI, PI) * signf(_tip_fin_d), 0.0, absf(_tip_fin_d))
+					_tip_t = -1.0; _tip_fin = 0.0
+			elif _tip_fin >= 0.0:
+				_tip_fin += h
+				if _tip_fin >= TIP_FIN_T: _tip_fin = -1.0
 			var att0 := att_pitch
 			# (lever 5) let go over the sand (FLOOR_ZONE) and lying along it, she keeps her trim: her line's hold goes on, its
 			# goal the floor's level along her heading (as her kick gives way, the hold passes to the trim: no gap for

@@ -2106,6 +2106,7 @@ const PD_REST_K := 2.0                         # 1/s2: (swim r9) the relaxed sho
 # comes a little sooner as she slows, so her arms are up as her trunk arrives in the float instead of after it)
 const PD_SCULL_K := Vector3(30.0, 0.5, 0.52)   # (swim r9) the float's scull: its tone (1/s2, low: the arm floats about the hand's path and the water lags it; her intent, the stick, raises it to PD_K.x), s it grows over as she slows let go, and the speed (m/s) under which she is at rest (it starts 2 m/s over that)
 const PO_PULL_S := 0.80                        # s: leaving the hover her hands pull back past her hips as her tip begins (m02 tip_time; swim r9 0.55 -> 0.80: the motor's stroke, LAUNCH_STROKE.x, one clock; the hands reached 1.8 m/s against the trunk) ...
+const PO_OWN_SPAN := 1.0                       # rad: (r3c) the pull hands her arms back over her tip's last 16 %, counted over at least this much turn (m02 tip_progress min_span): from a kneel (0.12 rad to level, B91c/d) the hands were handed back in 0.05 s, 11-12 m/s against the pelvis at 120 Hz; a float's tip (1.2-1.6 rad) is unchanged
 # (swim r10: PO_ARM, the pull's end 26 cm out at the hip's height, is retired: the pull ends where the arm trails, and she
 # holds it there through the tip; critique r9 fault 1)
 const SF_GLIDE_V := Vector2(0.5, 1.2)          # m/s: (swim r10) let go, the stream holds her arms on the trail from the first speed to the second (critique r9 fault 1 (c): over 1.5 m/s they stay in the stream)
@@ -3264,7 +3265,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var pt: float = s.tip_time()
 			if pd_on > 0.0 and pt >= 0.0:
 				var po_p := smoothstep(0.0, PO_PULL_S, pt)
-				var po_own := 1.0 - smoothstep(0.84, 1.0, s.tip_progress())
+				var po_own := 1.0 - smoothstep(0.84, 1.0, s.tip_progress(PO_OWN_SPAN))     # (r3c: over PO_OWN_SPAN at least)
 				po_w = po_p * po_own
 				po_act = 1.0 - smoothstep(PO_PULL_S, PO_PULL_S + 0.35, pt)
 				# (swim r10; critique r9 fault 1: after the pull both arms stopped with the upper arm out 39-53 deg, the

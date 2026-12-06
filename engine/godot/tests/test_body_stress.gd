@@ -3000,6 +3000,13 @@ func _rf_cases() -> void:
 			var k = _pk(Vector2(0, 0.6) if tt >= B91C_SWIM else Vector2.ZERO, 0.0, -0.3 if tt < B91C_SWIM else 0.0)
 			k.descend_amount = B91C_DESC if tt < B91C_LETGO else 0.0; k.descend = false
 			return k, {"reflex": {"expect": []}, "seabed": true})
+	# (critique_settle fault 6c) the same settle, but she swims off with the stick while still holding the button: her palms
+	# come off the sand by 0.35 m/s or 0.2 s after the stick (J57 settle), not only when the button is let go
+	_case("B91d reflex: settle onto her knees, swim off with the button still held", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, B91C_END,
+		func(tt):
+			var k = _pk(Vector2(0, 0.6) if tt >= B91C_LETGO else Vector2.ZERO, 0.0, -0.3 if tt < B91C_LETGO else 0.0)
+			k.descend_amount = B91C_DESC; k.descend = false
+			return k, {"reflex": {"expect": []}})
 	# (lever 5 round 2; critique_descent fault 3: let go 1.0-1.4 m over the sand she froze in a crooked half-trim, trunk 54-60
 	# deg off plumb with her knees bent, from 5 s to 12 s) let go of L2 at 2.6, 2.9 and 3.3 s, out of the tip and the dive
 	# at the heights players let go at: within LETGO_SETTLE s she is in a clean float (trunk LETGO_FLOAT deg or less off
