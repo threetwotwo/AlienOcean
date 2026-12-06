@@ -23,7 +23,8 @@ global uniform float sea_on;
 // 0.2.0 profiling switches (sea speed thread; FftSea sets it from AO_SEA_PROF, 0 in play): bits strip the sea's work to
 // find where its cost goes on a GPU without timers. 1 = flat colour (no shading at all: what is left is the mesh, its
 // passes and blending), 2 = no wave displacement in the vertex shader, 4 = no per-pixel slope, 8 = no march / landing
-// (sea_top) and no window march (sea_under), 16 = no foam.
+// (sea_top) and no window march (sea_under), 16 = no foam. Sea_top only (6 Dec): 64 no sparkle, 128 no static floor,
+// 256 no sky dome in the mirror, 512 no crest glow, 1024 no water body light (lit faces), 2048 no floor search.
 global uniform int sea_prof;
 const float SEA_D0 = 0.0625;        // v98 GEO: finest ring spacing m
 const float SEA_SNAP = 0.25;        // camera snap m
