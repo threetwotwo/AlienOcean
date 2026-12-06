@@ -263,7 +263,7 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 	kick_live = want
 	if not want:     # (swim r5) a push-off let go of: the gather eases out
 		launch_t = -1.0
-		_tip_t = -1.0     # (swim r8) and so does its planned tip
+		_tip_t = -1.0; _tip_fin = -1.0     # (swim r8) and so does its planned tip
 		launch_tuck = maxf(0.0, launch_tuck - sdt / 0.30)
 	return kick_thrust(amp_ref, hz_goal) if want else 0.0
 # ---- kick oscillator (END)
@@ -383,6 +383,12 @@ var att_pivot_w := 0.0                   # 0..1: she turns about her centre of m
 var _tip_t := -1.0                       # s into the push-off's tip (-1: none; swim r9: its clock only, there is no plan)
 var _tip_from := 0.0                     # rad: her pitch when it began
 var _tip_goal := 0.0                     # rad: the line she asked for then
+var _tip_fin := -1.0                     # (r3c) s since the tip ended on its own (-1: none): its published progress eases on to 1 over TIP_FIN_T
+var _tip_fin_rem := 0.0                  # rad: (r3c) the turn it had left then, toward its line (signed as its turn)
+var _tip_fin_d := 0.0                    # rad: (r3c) and its whole turn
+const TIP_FIN_T := 0.25                  # s (r3c, B91d: a small tip, kneel 0.12 rad to level, ended on its clock at progress 0.91; the rig's
+                                         # tip_progress readers stepped with it, the left hand 14.8 m/s against the pelvis at 120 Hz.
+                                         # The motor's tip still ends where it did: only what it publishes eases on)
 var _leg_knee_w := 1.0                   # (swim r9) her knees' share of her hold on her legs (LAUNCH_KNEE_SHARE while her hips drive)
 var _k_line := 0.0                       # (swim r10) 0..1: her hold on her line (her kick's steering; let go, it eases out over ATT_LET_S)
 var _pike_k := 0.0                       # (swim r10) 0..1: let go, how firmly she keeps her knees long as her hips fold (SETTLE_KNEE)
@@ -423,7 +429,7 @@ func _leg_goal(k_att: float) -> Vector3:
 ## steps her attitude and her legs over sdt (see the block's notes). 'kick' 0..1: how far she has taken up the kick she
 ## asks for; 'goal' rad: the pitch of the line she asks for; 'water' false in the air (no buoyancy, no flow: she keeps
 ## her turn); 'lg' her legs' goal (_leg_goal)
-func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = Vector3.ZERO) -> void:
+func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = Vector3.ZERO, lg_v: Vector2 = Vector2.ZERO) -> void:
 	var spd := vel.length()
 	var trav := _att_trav()
 	# m/s: the flow along her body, head first. Taken in the upright plane of her travel: the rig draws her heading after
@@ -494,8 +500,8 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 		if leg_k < 0.0: jk += -400.0 * leg_k - 30.0 * minf(0.0, _leg_kv)
 		if leg_h < -0.35: jh += -400.0 * (leg_h + 0.35) - 30.0 * minf(0.0, _leg_hv)
 		if lg.z > 0.0:
-			jh += lg.z * (LEG_TONE.x * (lg.x - leg_h) - LEG_TONE.y * _leg_hv - wt_h)
-			jk += lg.z * _leg_knee_w * (LEG_TONE.x * (lg.y - leg_k) - LEG_TONE.y * _leg_kv + wt_k)
+			jh += lg.z * (LEG_TONE.x * (lg.x - leg_h) - LEG_TONE.y * (_leg_hv - lg_v.x) - wt_h)     # (r3b: lg_v, the goal's own planned motion: the settle's)
+			jk += lg.z * _leg_knee_w * (LEG_TONE.x * (lg.y - leg_k) - LEG_TONE.y * (_leg_kv - lg_v.y) + wt_k)
 		if _pike_k > 0.0:     # (swim r10) let go, her knees kept long under her folding hips (SETTLE_KNEE): the hips lead
 			jk += _pike_k * (LEG_TONE.x * (maxf(LEG_KICK.y, leg_h - SETTLE_KNEE.x) - leg_k) - LEG_TONE.y * _leg_kv + wt_k)
 		# the trunk
@@ -507,6 +513,8 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 		acc -= cw * om
 		if kick > 0.0:     # (the water's own damping counts toward the steering's: she adds only what it lacks)
 			acc += kick * (ATT_KICK * ATT_KICK * clampf(wrapf(goal - th, -PI, PI), -ATT_KICK_ERR, ATT_KICK_ERR) - maxf(0.0, 2.0 * ATT_KICK - cw) * om)
+		if rest_ready > 0.0:     # (lever 5 r3) kneeling, her knees on the sand give her a base: she sets her trunk over it by her hips (KNEEL_ATT_W, critically damped; r3b: readying too, so she is at the kneel's pitch before her knees meet the sand)
+			acc += rest_ready * (KNEEL_ATT_W * KNEEL_ATT_W * wrapf(goal - th, -PI, PI) - 2.0 * KNEEL_ATT_W * om)
 		acc -= ATT_REACT * (jh + lg.z * wt_h)     # (carrying her legs' weight is part of holding her line against the couple, above)
 		acc -= stroke     # (swim r9) her arms' stroke turns her forward
 		# the legs' turning (per the leg's inertia; the trunk's own turning drags only through the joints, and the knee,
@@ -534,11 +542,18 @@ func dive_turn_left() -> float:
 
 ## 0..1: how far through the push-off's tip she is (its share of the turn from where she floated to the line she asked
 ## for; 1 when there is none). Swim r9: measured, not planned
-func tip_progress() -> float:
-	if _tip_t < 0.0: return 1.0
+func tip_progress(min_span := 0.0) -> float:
+	# (r3c) min_span: the share counted over at least this many rad (the turn left over it), so a reader that eases over its
+	# last share does not race through it on a small tip (B91c/d: kneel 0.12 rad to level, the last 16 % in 0.05 s)
+	if _tip_t < 0.0:
+		# (r3c) ended on its own short of 1: eased on to 1 over TIP_FIN_T, so nothing that reads it steps as it ends
+		if _tip_fin < 0.0 or absf(_tip_fin_d) < 1e-3: return 1.0
+		var pe := clampf(1.0 - _tip_fin_rem / maxf(absf(_tip_fin_d), min_span), 0.0, 1.0)
+		return lerpf(pe, 1.0, smoothstep01(0.0, TIP_FIN_T, _tip_fin))
 	var d := wrapf(_tip_goal - _tip_from, -PI, PI)
 	if absf(d) < 1e-3: return 1.0
-	return clampf(wrapf(att_pitch - _tip_from, -PI, PI) / d, 0.0, 1.0)
+	var span := maxf(absf(d), min_span)
+	return clampf(1.0 - wrapf(_tip_goal - att_pitch, -PI, PI) * signf(d) / span, 0.0, 1.0)
 
 ## s into the push-off's tip (-1: none): the rig's arms pull back on it and ride the tip (body_rig, swim r8)
 func tip_time() -> float:
@@ -552,6 +567,7 @@ func _trim_fold_step(h: float, w_t: float) -> void:
 		_fold_t = 0.0
 		_fold_lead = -1.0 if sin(TAU * kick_ph) >= 0.0 else 1.0     # (by her kick's phase as she slows: the leg then on its upbeat)
 	elif _fold_t >= 0.0: _fold_t += h
+	if _refold_t > 0.0: _fold_t = -1.0     # (r3b) settling and a while after (REST_REFOLD) her legs are not the trim's fold: risen out of it, they stay long behind her
 	var g := Vector2(
 		1.0 if (_fold_t >= 0.0 and _fold_t >= (0.0 if _fold_lead < 0.0 else TRIM_FOLD_LAG)) else 0.0,
 		1.0 if (_fold_t >= 0.0 and _fold_t >= (0.0 if _fold_lead > 0.0 else TRIM_FOLD_LAG)) else 0.0) * clampf(w_t, 0.0, 1.0)
@@ -574,14 +590,14 @@ func _trim_fold_step(h: float, w_t: float) -> void:
 func leg_knee_side(side: float) -> float:
 	var f := trim_fold.x if side < 0.0 else trim_fold.y
 	var k := (f - _trim_leg_w) * (TRIM_LEGS.y - LEG_KICK.y) * clampf(floor_trim, 0.0, 1.0)
-	return k * (1.0 - _leg_hold)
+	return k * (1.0 - _leg_hold) * (1.0 - rest_legs)     # (lever 5 r3: kneeling, her legs are the kneel's; r3b: readying too)
 
 ## rad: her foot 'side''s fin flick at the ankle (+ toward flexed: lying in trim her foot rests pointed, at its stop), one at a time (FIN_*): her knees bent 80 deg in
 ## trim, her shins stand up behind her and her fins lie back level; a flick of the ankle sweeps the fin up and down
 ## across her line (one of the knee swept the toe along it, 1 cm across)
 func fin_flick(side: float) -> float:
 	if _fin_t < 0.0 or side != _fin_side: return 0.0
-	return FIN_FLICK.x * 0.5 * (1.0 - cos(TAU * _fin_t / FIN_FLICK.y)) * clampf(floor_trim, 0.0, 1.0)
+	return FIN_FLICK.x * 0.5 * (1.0 - cos(TAU * _fin_t / FIN_FLICK.y)) * clampf(floor_trim, 0.0, 1.0) * (1.0 - rest_legs)     # (lever 5 r3: kneeling, her feet lie still behind her; r3b: readying too)
 
 ## rad: her legs' sag off her kicking line (x hips, y knees), as far as she has let them go: kicking, the rig's wave is
 ## her legs (she holds them in her line, LEG_KICK; what the flow still bends them by is not drawn); let go, or pushing
@@ -750,7 +766,7 @@ func _att_turn_step(sdt: float, steer: float, view_yaw: float, view_rate: float,
 ##    righting into the float, and she holds her depth (pressing, she settles onto the skim). Upright there she floats
 ##    as before (TRIM_UP)
 const FLOOR_BODY := Vector2(0.20, 0.40)   # m: her body's centre under her eye: 0.20 down, and 0.40 down her line (the rig hangs her neck 0.22 m under the eye, body_rig raw_neck: B91 upright 0.61 under it, level 0.17)
-const FLOOR_SKIM := 0.32                  # m: her centre over the sand while she presses toward it with the descend button (her shoulders ~0.34: the touch reflex's palm reaches the sand from 0.41, limb_reflex REACH_IN; her bent knees ~0.22, the swim sphere's 0.42 at her eye clear of it)
+const FLOOR_SKIM := 0.265                 # m: her centre over the sand while she presses toward it with the descend button (lever 5 r3: 0.32 -> 0.265, her shoulders 0.25 m off the sand on the drawn body, B91b 0.248-0.264 at 20-120 Hz; her knees' flesh 0.043 and her toes 0.065 clear at the least as her legs sink a little while she runs, the rig's sand fold keeping her feet up, body_rig swim_fold; the swim sphere's 0.42 at her eye 0.065 clear. Lower, the sphere: it meets the sand at her centre 0.21, her shoulders 0.19; and her knees, 4 cm lower, would meet it first)
 const FLOOR_HOVER := 0.50                 # m: ... and otherwise (gliding, hovering: her shoulders 0.48-0.52, out of the touch's reach, 0.41, by more than the view's idle heave the rig draws her with, 0.065; level, her eye 0.70 m up, the swim sphere's 0.42 well clear)
 const FLOOR_PRESS_HL := 0.35              # s: the plane follows her press at this half-life (no step)
 const FLOOR_LOOK := Vector2(2.0, 1.0)     # m, s: her flare aims at the plane this far ahead: at least x, or y seconds of her speed (B91, 1.4 m/s, on the drawn body: 0.44 m/s down at most over the last 0.5 m, forward at least 1.2 x down over the last metre; 1.6 m let it come down at 0.52 and 1.0 x)
@@ -795,6 +811,7 @@ var _floor_zone := 0.0                    # 0..1: within FLOOR_ZONE
 var _floor_slope := 0.0                   # rad: the floor's pitch along her heading (her trim's level)
 var _floor_plane_y := -INF                # m: the plane's height this tick
 var _floor_ceil := INF                    # m: the ceiling she sees (over her eye, here and ahead; INF none)
+var _floor_rate_trav := 0.0               # m/s: (r3b) its share from her travel over the floor's slope (not the settle's own move of the plane)
 var _floor_rate := 0.0                    # m/s, + up: the plane's own vertical speed as she travels over the floor's slope (the floor servos' velocity feed-forward)
 var _trim_leg_w := 0.0                    # 0..1: her legs' take-up of their trim (the mean of trim_fold)
 ## (lever 5 r2, critique_descent fault 5: let go at speed the trim's knees bent at once, heels up mid-glide at 1.3 m/s,
@@ -821,6 +838,140 @@ var _fin_t := -1.0                        # s into the flick (-1: none)
 var _fin_side := -1.0                     # the leg that flicks (alternating)
 var _fin_seed := 7919                     # the gap's draw (an LCG: the same at any frame rate, the motor's sub-steps fixed)
 var _dive_low := false                    # the dive has brought her within FLOOR_FADE of the plane
+## (lever 5 r3; Gary 6 Dec 05:49Z: "previous animation of using her hands and knees can be useful too. When she's near
+## the sea bed and want to be tactile with the surface") the seabed rest: a deliberate settle onto her knees, never a
+## fall (round 8's drop onto all fours is gone, lever 5). Holding the descend button over the sand, slow over it and
+## near it, she lowers her knees onto the sand and kneels: her thighs down, her shins along the sand, her trunk
+## inclined forward over where her hands will rest (limb_reflex plants them there past half of it, another thread).
+## seabed_rest (0..1) is that settle, a published state:
+##  - it comes in over REST_IN while the descend button is held (and the stick is not), her speed over the sand is under
+##    REST_V.x and the sand is within REST_REACH.x of her centre, and she lies along it (her trim); it eases out over
+##    REST_OUT once the button is let go, the stick asks her to swim, or her speed rises over REST_V.y (hysteresis: no
+##    chatter at the edges). A linear clock eased by a quintic: no step in its rate nor in its change of rate
+##  - on it, her plane over the sand goes to the kneel's: her knees KNEE_R over the sand with her thighs KNEEL_THIGH off
+##    plumb (her hips' height, LEG_LEN, LEG_HIP), her line's hold goes to KNEEL_PITCH over the floor's slope, her legs'
+##    goal to the kneel's (KNEEL_LEGS: the chain the rig draws, which plants the knees and lays the shins on the sand,
+##    body_rig KNEEL_*), and her knees' grip on the sand holds her travel over it (REST_GRIP); her fins keep still
+## STAND-IN (the kneel's depth): the kneel's height is a plane her depth hold (FLOOR_HOLD_K, itself a STAND-IN) follows,
+## set from the motor's own model of her legs, not a contact: root, the motor has no limb supports (no knee or hand on
+## the sand bearing her slight weight in the water); with them the plane would be where her knees meet the sand
+const REST_V := Vector2(0.25, 0.35)       # m/s: her speed over the sand: under x she may settle onto her knees, over y she leaves the settle
+const REST_REACH := Vector2(0.60, 0.75)   # m: the sand within x of her centre (and leaving past y)
+const REST_IN := 1.00                     # s: the settle comes in over this (quintic: half way at 0.5 s, its rate smooth at both ends; r3b: 0.7 -> 1.0, she lowers the last REST_MARGIN onto her knees, contact at 0.09 m/s down, then sinks REST_SINK more over 0.35 s)
+const REST_OUT := 1.10                    # s: ... and eases out over this (r3b: 0.5 -> 1.1: her legs extend behind her as she rises out of it, the toes under 0.8 m/s against her pelvis; at 0.5 s they flicked at 2.5-2.8)
+const KNEEL_PITCH := 0.15                 # rad over the floor's slope: kneeling, her trunk is 82-83 deg off plumb, inclined forward over her hands (r3c: 0.21 -> 0.15: at 0.21 her shoulders were 0.41 m over the sand, out of her arms' reach (limb_reflex REACH_IN x arm, 0.40 m): the settle's palms never went down; now 0.37-0.39 m and both palms plant. Lower still lengthens her legs' arc out of the kneel: at 0.12 the settle-out toe reached J73's 0.8 m/s at 120 Hz)
+const KNEEL_THIGH := 0.12                 # rad: ... her thighs 7 deg off plumb, her knees under her hips (r3b, critique_settle fault 3's 15 deg: 0.70 -> 0.12, her hips 0.38 m over the sand; at 0.70, 40 deg, a crouch, and its plane over the skim's lifted her into it, fault 1)
+## (r3b; critique_settle fault 1: "the settle goes up, not down": from the skim, 0.265, she rose 5.7 cm at the pelvis and
+## 8-11 at the shoulders into a kneel whose plane sat over the skim's) ROOT: a kneel's hips stand a thigh over her knees
+## (0.38 m with plumb thighs): no kneel is under the skim, so a settle that starts there can only lift her. A diver who
+## means to land slows over the sand already set for it: her legs come down under her and she holds herself a little
+## over where her knees will meet the sand, then lowers onto them. So, before the settle, she readies (rest_ready, 0..1):
+##  - it comes in over READY_IN while the descend button is held (the stick not), she is in her trim over the sand
+##    within REST_REACH.y and slow over it (under READY_V.x; leaving over READY_V.y); it goes as the settle does
+##  - on it, the press's plane is held no lower than the kneel's plus REST_MARGIN (she comes down onto that from above,
+##    or, skimming as she slows, eases up to it as her legs come under her), her legs' goal goes to the kneel's as far as
+##    she has room over the sand for them (REST_ROOM: rest_legs), and her line's hold to the kneel's pitch
+##  - the settle waits for it (ready, and at its plane) and lowers her by REST_MARGIN + REST_SINK: her knees meet the sand
+##    while she still comes down, and she sinks the last REST_SINK onto them (the rig lays the thighs a little further)
+const READY_V := Vector2(0.75, 0.95)      # m/s: her speed over the sand: under x she readies to settle (over y she leaves it)
+const READY_IN := 1.60                    # s: she readies over this (quintic: her legs swing down under her, the toes under 0.8 m/s against her pelvis)
+const READY_OUT := 1.10                   # s: ... and leaves it over this (with the settle's REST_OUT)
+const REST_MARGIN := 0.05                 # m: ready, her plane is the kneel's plus this (her knees this much over the sand)
+const REST_SINK := 0.005                  # m: the settle's plane is the kneel's less this (she sinks onto her knees: the thighs lay a little further)
+const REST_ROOM := Vector2(-0.11, -0.01)  # m: her centre over the kneel's height: from x (the skim's) to y her legs have room to come down under her
+const REST_RATE_MAX := 0.25               # m/s: the readying's and the settle's plane speed fed forward, at most (the ready plane taken from above comes in at once: no lift from it)
+const REST_LEG_V := 4.0                   # rad/s: that rate fed forward, at most (a goal's jump, a gate's step, is not a motion)
+const REST_REFOLD := 2.0                  # s: risen out of the settle her legs stay long behind her this long before her trim may fold them again
+const KNEEL_SHIN := 0.14                  # rad: ... her shins rise this much from the knee along the sand (her feet pointed, off it)
+const FLOOR_HIP := Vector2(0.22, 0.47)   # m: her hips under her eye as the rig hangs them: her neck 0.22 under it, her pelvis 0.47 down her line (body_rig raw_neck, raw_pelv_y; on B91c's drawn body within 3 mm, level and kneeling)
+const KNEE_R := 0.040                     # m: her knee's joint over the sand when it rests on it (the knee's flesh, the stress test's mannequin 0.038)
+const KNEEL_ATT_W := 3.5                  # rad/s: kneeling, she sets her trunk's pitch over her knees at this rate (critically damped, on her line's hold: 10 deg in about a second)
+const REST_HOLD_T := 0.25                # s: settling onto her knees, her depth hold's time (FLOOR_T otherwise): she is at the kneel's height as the settle completes
+const REST_GRIP := 6.0                    # 1/s: kneeling, her knees on the sand still her travel over it
+var seabed_rest := 0.0                    # 0..1: she settles onto her knees on the sand (published: limb_reflex plants her hands past 0.5)
+var _rest_u := 0.0                        # 0..1: the settle's linear clock
+var _rest_on := false                     # the settle's gate (with its hysteresis)
+var _floor_here := -INF                   # m: the sand under her this tick (under her eye)
+var _rest_rate := 0.0                     # m/s: the settle's and the readying's own move of her plane this tick (fed forward to her depth hold; r3b: was seabed_rest's rate)
+var rest_ready := 0.0                     # 0..1: (r3b) she readies to settle (published)
+var rest_legs := 0.0                      # 0..1: (r3b) her legs' share of the kneel's (the readying as far as she has room, or the settle; published: the rig's kneel)
+var _ready_u := 0.0                       # 0..1: the readying's linear clock
+var _ready_on := false                    # its gate (with its hysteresis)
+var _rest_off := 0.0                      # m: her plane over the floor she sees while she readies or settles (last tick; 0 otherwise)
+var _ready_hold := 0.0                    # 0 or 1: (r3b) she has come onto the ready plane from above since the readying began (until it ends)
+var _rest_lg_prev := Vector2.ZERO         # rad: (r3b) her legs' goal last sub-step (its rate, fed forward while she readies or settles)
+var _rest_lg_live := false
+var _refold_t := 0.0                      # s: (r3b) her trim may fold her legs again once this has run out (REST_REFOLD)
+
+## rad: the kneel's legs (x hips, y knees: + thighs toward her belly, + shins toward her back) for her trunk KNEEL_PITCH
+## over the sand, her thighs KNEEL_THIGH off plumb and her shins KNEEL_SHIN up from the knee
+static func kneel_legs() -> Vector2:
+	var hh := PI * 0.5 - KNEEL_THIGH - KNEEL_PITCH
+	return Vector2(hh, hh + KNEEL_PITCH + KNEEL_SHIN)
+
+## m: her body's centre over the sand, kneeling: her hips KNEEL_THIGH's thighs over her knees on the sand (the motor's
+## model of her legs, LEG_LEN), her hips placed under her eye as the rig hangs them (FLOOR_HIP), her centre as the
+## motor reckons it (FLOOR_BODY)
+func kneel_centre_h() -> float:
+	var sp := sin(att_pitch)
+	return KNEE_R + LEG_LEN.x * cos(KNEEL_THIGH) + (FLOOR_HIP.x + FLOOR_HIP.y * sp) - (FLOOR_BODY.x + FLOOR_BODY.y * sp)
+
+## (lever 5 r3) she has settled onto her knees: the settle complete, at the kneel's height (the rig holds her knees and
+## shins where they lie on the sand from here: body_rig kneel_plant)
+func kneel_settled() -> bool:
+	return seabed_rest >= 0.999 and absf(floor_h) < 0.015
+
+## once a tick: the seabed rest's gate and clock (see REST_*). 'up' the vertical buttons (+ up), 'stick' the stick's
+## size, 'water' she swims under the water
+func _seabed_rest_step(sdt: float, up: float, stick: float, water: bool) -> void:
+	var vh := Vector2(vel.x, vel.z).length()
+	var hc := body_centre_y() - _floor_here if is_finite(_floor_here) else INF
+	var held := water and up < -0.1 and stick < 0.1 and floor_plan
+	# (r3b) she readies first (REST_MARGIN over the kneel's height, her legs under her), then settles from there
+	if _ready_on: _ready_on = held and vh < READY_V.y and hc < REST_REACH.y + REST_MARGIN and (floor_trim > 0.5 or _rest_on)
+	else: _ready_on = held and vh < READY_V.x and hc < REST_REACH.y + REST_MARGIN and floor_trim > 0.5
+	if _rest_on: _rest_on = _ready_on and vh < REST_V.y and hc < REST_REACH.y
+	else: _rest_on = _ready_on and rest_ready >= 0.999 and vh < REST_V.x and hc < REST_REACH.x and floor_trim > 0.5 and absf(floor_h) < 0.03
+	_ready_u = clampf(_ready_u + (sdt / READY_IN if _ready_on else -sdt / READY_OUT), 0.0, 1.0)
+	_rest_u = clampf(_rest_u + (sdt / REST_IN if _rest_on else -sdt / REST_OUT), 0.0, 1.0)
+	# (the ready plane taken from above holds once taken, while she readies: she may dip under it by its depth hold)
+	if not _ready_on: _ready_hold = 0.0
+	elif is_finite(_floor_here) and body_centre_y() - (_floor_here + kneel_centre_h() + REST_MARGIN) > -0.02: _ready_hold = 1.0
+	# (r3b) in, a quintic (no step in its rate nor its change of rate); out, a cubic: her legs' arc back into her line
+	# (the knees' 0.48 m) is the longest of the release, and the cubic's peak rate (1.5 / REST_OUT, the quintic's 1.875)
+	# keeps her toes under 0.8 m/s against her pelvis while her knees still straighten within 0.8 s (her legs' own
+	# dynamics, LEG_TONE, smooth its ends). A re-press half way out steps the ease by at most 0.07
+	var u := _rest_u
+	seabed_rest = u * u * u * (10.0 - 15.0 * u + 6.0 * u * u) if _rest_on else u * u * (3.0 - 2.0 * u)
+	u = _ready_u
+	rest_ready = maxf(u * u * u * (10.0 - 15.0 * u + 6.0 * u * u) if _ready_on else u * u * (3.0 - 2.0 * u), seabed_rest)
+	# her legs: the kneel's as far as she has room for them under her (her centre over the kneel's height), or settled
+	var room := smoothstep01(REST_ROOM.x, REST_ROOM.y, hc - kneel_centre_h()) if is_finite(hc) else 0.0
+	rest_legs = maxf(rest_ready * room, seabed_rest)
+	# risen out of it her legs stay long behind her a while (REST_REFOLD): the trim does not fold them up again at once
+	if seabed_rest > 0.0: _refold_t = REST_REFOLD
+	else: _refold_t = maxf(0.0, _refold_t - sdt)
+	# the plane's own move while she readies or settles (its height over the floor she sees, the press's share in it too:
+	# on the let-go the press's plane rises behind the settle's), fed forward to her depth hold (the next tick's
+	# _floor_sense) as far as either holds her plane; not while she is still over it (coming down onto it from above,
+	# a plane rising under her is no lift)
+	var q := lerpf(FLOOR_HOVER, FLOOR_SKIM, floor_press) + _rest_plane_off()
+	var w := rest_ready * (1.0 - smoothstep01(0.02, 0.06, floor_h)) if is_finite(floor_h) else 0.0
+	_rest_rate = clampf(w * (q - _rest_off) / sdt, -REST_RATE_MAX, REST_RATE_MAX) if (sdt > 1e-6 and (rest_ready > 0.0 or _rest_off != 0.0)) else 0.0
+	_rest_off = q if rest_ready > 0.0 else 0.0
+
+## m: (r3b) the readying's and the settle's move of her plane off the press's (see READY_*, REST_MARGIN, REST_SINK)
+func _rest_plane_off() -> float:
+	if not is_finite(_floor_here) or not is_finite(floor_seen) or (rest_ready <= 0.0 and seabed_rest <= 0.0): return 0.0
+	var pl := floor_seen + lerpf(FLOOR_HOVER, FLOOR_SKIM, floor_press)
+	var kn := _floor_here + kneel_centre_h()
+	# coming down onto it from above, her plane is the ready one at once (eased in by the readying, it rose under her as
+	# she came down: she passed under it and was lifted 9 cm); under it (skimming as she slows) it rises by the readying
+	var over := smoothstep01(-0.02, 0.02, body_centre_y() - (kn + REST_MARGIN)) if _ready_on else 0.0
+	var q := lerpf(pl, maxf(pl, kn + REST_MARGIN), maxf(rest_ready, over * _ready_hold))
+	q = lerpf(q, kn - REST_SINK, seabed_rest)
+	return q - pl
+
 var floor_plan := true                    # she sees the floor (false only as the stress test's planted fault floorblind: J71 GATED_DESCENT must catch round 8's drop)
 
 ## (lever 5 r2) the line a dive's push-off carries her along: the dive 'd' (unit), its pitch leading her body's by at
@@ -840,10 +991,15 @@ func _dive_bend(d: Vector3) -> Vector3:
 func body_centre_y() -> float:
 	return pos.y - FLOOR_BODY.x - FLOOR_BODY.y * sin(att_pitch)
 
+## m: the plane over the floor she sees, before the surface's or a ceiling's cap: her press's skim .. her hover, and
+## (lever 5 r3) kneeling, the kneel's (seabed_rest: her knees on the sand under her)
+func _floor_plane_free() -> float:
+	return floor_seen + lerpf(FLOOR_HOVER, FLOOR_SKIM, floor_press) + _rest_plane_off()     # (r3b: readying, settling, see READY_*)
+
 ## m: the plane she means to level at: the floor she sees, her press's skim .. her hover over it, and never so high that
 ## her eye would be in the tread's band (shallows) or against a ceiling (a cave, a tube)
 func _floor_plane(surf_y: float) -> float:
-	var pl := floor_seen + lerpf(FLOOR_HOVER, FLOOR_SKIM, floor_press)
+	var pl := _floor_plane_free()
 	if config.has_surface:
 		pl = minf(pl, surf_y - FLOOR_TREAD - FLOOR_BODY.x - FLOOR_BODY.y * sin(att_pitch))
 	if is_finite(_floor_ceil):
@@ -876,7 +1032,9 @@ func _floor_line(a_st: Vector3, up: float, fwd_h: Vector3, spd: float, lean_w: f
 		# falls along her way (_floor_rate over her speed: unfed, the aim ran parallel to a falling floor, never closing)
 		var h_aim := floor_h - sin(att_pitch) * _floor_turn() + minf(0.0, floor_centre_vy() - _floor_rate) / float(config.steer_rate)
 		var look := maxf(FLOOR_LOOK.x, FLOOR_LOOK.y * spd)
-		var g_min := atan2(look * _floor_rate / maxf(Vector2(vel.x, vel.z).length(), 1e-3) - maxf(h_aim, 0.0), look)
+		# (r3b: the floor's slope's share of the plane's speed only, _floor_rate_trav: the settle's own rise of it, over her
+		# travel at a standstill, pitched her line 60 deg up as she swam off out of the kneel)
+		var g_min := atan2(look * _floor_rate_trav / maxf(Vector2(vel.x, vel.z).length(), 1e-3) - maxf(h_aim, 0.0), look)
 		if atan2(a.y, hz.length()) < g_min or _dive_low:
 			var hd := hz.normalized() if hz.length() > 1e-4 else Vector2(fwd_h.x, fwd_h.z)
 			var m := minf(a.length(), maxf(a_st.length(), 0.0 if _dive_low else a.length()))
@@ -896,6 +1054,7 @@ func _floor_sense(sdt: float, env: Dictionary, up: float, fy_here: float, n_here
 		# tube's mouth, is the floor she swims onto)
 		fy_ahead = env.floor_under.call(pos.x + fh.x * look, pos.z + fh.z * look, pos.y + FLOOR_RAY_UP)
 	floor_seen = maxf(fy_here, fy_ahead) if is_finite(fy_ahead) else fy_here
+	_floor_here = fy_here
 	_floor_ceil = INF
 	if env.has("ceiling_height"):
 		_floor_ceil = minf(env.ceiling_height.call(pos.x, pos.z), env.ceiling_height.call(pos.x + fh.x * look, pos.z + fh.z * look))
@@ -916,7 +1075,11 @@ func _floor_sense(sdt: float, env: Dictionary, up: float, fy_here: float, n_here
 	var vh := Vector2(vel.x, vel.z)
 	var r_max := vh.length() * tan(0.5)
 	_floor_rate = clampf(-(n.x * vel.x + n.z * vel.z) / maxf(n.y, 0.05), -r_max, r_max)
-	if _floor_plane_y < floor_seen + lerpf(FLOOR_HOVER, FLOOR_SKIM, floor_press) - 1e-4: _floor_rate = 0.0
+	_floor_rate_trav = _floor_rate
+	# (lever 5 r3) the plane moves as she settles onto her knees or rises out of it: its speed is fed forward too (unfed,
+	# her depth trailed the settle by 7 cm and her knees slid on the sand); r3b: and as she readies (_rest_plane_off)
+	_floor_rate += _rest_rate
+	if _floor_plane_y < _floor_plane_free() - 1e-4: _floor_rate = 0.0; _floor_rate_trav = 0.0
 	_floor_zone = 1.0 - smoothstep01(FLOOR_ZONE.x, FLOOR_ZONE.y, body_centre_y() - floor_seen)
 	_floor_slope = clampf(atan2(fy_ahead - fy_here, look), -0.5, 0.5) if (is_finite(fy_ahead) and is_finite(fy_here)) else 0.0
 
@@ -961,9 +1124,9 @@ static func right_of(y: float) -> Vector3:
 func set_pose(p: Vector3, y: float, pt: float) -> void:
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
 	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; att_live = 1.0     # (attitude) placed, she floats
-	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; att_pivot_w = 0.0
+	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0; att_pivot_w = 0.0
 	att_yaw = y; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = y; _view_rate = 0.0     # (swim r9)
-	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0     # (lever 5)
+	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0; seabed_rest = 0.0; _rest_u = 0.0; _rest_on = false; rest_ready = 0.0; rest_legs = 0.0; _ready_u = 0.0; _ready_on = false; _rest_off = 0.0; _rest_rate = 0.0; _refold_t = 0.0; _ready_hold = 0.0; _rest_lg_live = false     # (lever 5; r3: the seabed rest; r3b: the readying)
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
 	shore_rise_lag = 0.0
@@ -1099,9 +1262,9 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		if not c.thalassa_exact:
 			_kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
-			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0
+			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
 			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
-			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
+			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF; seabed_rest = 0.0; _rest_u = 0.0; _rest_on = false; rest_ready = 0.0; rest_legs = 0.0; _ready_u = 0.0; _ready_on = false; _rest_off = 0.0; _rest_rate = 0.0; _refold_t = 0.0; _ready_hold = 0.0; _rest_lg_live = false     # (lever 5; r3: the seabed rest; r3b: the readying)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
 		_update_shore(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_just_pressed, water_depth, raw_floor_y, surf_y)
 		return
@@ -1280,11 +1443,13 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 	if not c.thalassa_exact and underwater and floor_plan:
 		# (lever 5, the descent) the floor she sees, and her line: a dive leaned head first, bent to the plane over the floor
 		# (the floor under her eye: update's, at this tick's place)
+		_seabed_rest_step(sdt, eff_up, Vector2(in_fwd, in_right).length(), underwater)     # (lever 5 r3) the seabed rest (its plane is this tick's)
 		_floor_sense(sdt, env, eff_up, shore_floor_y, shore_floor_normal, surf_y)
 		var fl: Array = _floor_line(a - Vector3(0.0, eff_up, 0.0), eff_up, fwd_h, get_speed(), 1.0 - surface_tread_blend)
 		a = fl[0]; dive_kick = fl[1]
 	elif not c.thalassa_exact:
-		floor_h = INF; _floor_zone = 0.0; floor_press = 0.0; _floor_rate = 0.0
+		floor_h = INF; _floor_zone = 0.0; floor_press = 0.0; _floor_rate = 0.0; _floor_here = -INF
+		_seabed_rest_step(sdt, eff_up, Vector2(in_fwd, in_right).length(), false)     # (lever 5 r3: out of the water, or blind to the floor, no seabed rest)
 	var al := a.length()
 	var has_input := al > 0.05
 	input_mag = lerpf(input_mag, clampf(al, 0.0, 1.0) if has_input else 0.0, exp_k(5.5, sdt))
@@ -1423,7 +1588,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					# the beat's mean while it rises, ~0.68 Hz)
 					if launch_t < 0.0 and not was_live and v_par < float(c.launch_below):
 						launch_t = 0.0
-						_tip_t = 0.0; _tip_from = att_pitch; _tip_goal = asin(clampf(dir_line.y, -1.0, 1.0))     # (swim r9) her tip's clock, from where she floats
+						_tip_t = 0.0; _tip_fin = -1.0; _tip_from = att_pitch; _tip_goal = asin(clampf(dir_line.y, -1.0, 1.0))     # (swim r9) her tip's clock, from where she floats
 						if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_SWEEP_AT + LAUNCH_PUSH)
 						# (lever 5 r2) a dive's push-off: her push's line bends with her (_dive_bend), and her phrase starts here
 						_dive_po = dive_kick
@@ -1525,7 +1690,15 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var v_lat1 := v_lat / (1.0 + cur * h * maxf(0.0, (1.0 + DRIFT_BROAD) / float(c.drift_c) - 1.0 / dl))
 					vel += rh * (v_lat1 - v_lat)
 					vel *= v1 / cur
-				if get_speed() < 0.04: vel = Vector3.ZERO
+				if seabed_rest > 0.0 and not c.thalassa_exact:
+					# (lever 5 r3) kneeling, her knees on the sand still her travel over it (they bear on it as the settle
+					# comes in: its second half)
+					var gk := exp(-REST_GRIP * smoothstep01(0.5, 1.0, seabed_rest) * h)
+					vel.x *= gk; vel.z *= gk
+				if get_speed() < 0.04:
+					# (lever 5 r3: kneeling, her depth hold's slow last centimetres are not snapped away with her travel)
+					if seabed_rest > 0.0 and not c.thalassa_exact: vel.x = 0.0; vel.z = 0.0
+					else: vel = Vector3.ZERO
 			# buoyant treading: holds the head at the waterline with a wave bob
 			if treading and c.thalassa_exact:
 				vel.y += ((tread_y - pos.y) * 16.5 - vel.y * 5.8) * h
@@ -1557,8 +1730,9 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# vertical force from her hands (the rig draws the trim's sculls, body_rig SW_TRIM_SCULL, as a pose) and no
 				# breath-varied buoyancy (m29); with them this servo would be the sculls' lift answering her depth error
 				if floor_trim > 0.0 and not has_input:
-					var vg := (_floor_rate - fh_now / FLOOR_T) * (1.0 if fh_now < 0.0 else floor_press)
-					vel.y += (vg - vel.y) * exp_k(FLOOR_HOLD_K * floor_trim, h)
+					var ft := lerpf(FLOOR_T, REST_HOLD_T, seabed_rest)     # (lever 5 r3: settling onto her knees she is at the kneel's height as the settle completes)
+					var vg := (_floor_rate - fh_now / ft) * (1.0 if fh_now < 0.0 else floor_press)
+					vel.y += (vg - vel.y) * exp_k(FLOOR_HOLD_K * FLOOR_T / ft * floor_trim, h)
 			if has_input:
 				swim_phase += h * (10.6 if spr else 6.2)
 		else:
@@ -1592,7 +1766,13 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			var goal := asin(clampf(a.y / a.length(), -1.0, 1.0)) if a.length() > 1e-3 else att_pitch
 			if _tip_t >= 0.0:
 				_tip_t += h
-				if _tip_t >= 3.5 or (_tip_t > LAUNCH_STROKE.x and absf(wrapf(goal - att_pitch, -PI, PI)) < 0.05): _tip_t = -1.0     # (swim r9) the tip's clock runs until she lies in her line
+				if _tip_t >= 3.5 or (_tip_t > LAUNCH_STROKE.x and absf(wrapf(goal - att_pitch, -PI, PI)) < 0.05):     # (swim r9) the tip's clock runs until she lies in her line
+					_tip_fin_d = wrapf(_tip_goal - _tip_from, -PI, PI)     # (r3c) where it ended, for its published progress to ease on from
+					_tip_fin_rem = clampf(wrapf(_tip_goal - att_pitch, -PI, PI) * signf(_tip_fin_d), 0.0, absf(_tip_fin_d))
+					_tip_t = -1.0; _tip_fin = 0.0
+			elif _tip_fin >= 0.0:
+				_tip_fin += h
+				if _tip_fin >= TIP_FIN_T: _tip_fin = -1.0
 			var att0 := att_pitch
 			# (lever 5) let go over the sand (FLOOR_ZONE) and lying along it, she keeps her trim: her line's hold goes on, its
 			# goal the floor's level along her heading (as her kick gives way, the hold passes to the trim: no gap for
@@ -1602,7 +1782,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				w_t = _floor_zone * (1.0 - smoothstep01(TRIM_UP.x, TRIM_UP.y, att_pitch)) * (1.0 - k_att) * (1.0 - clampf(surface_tread_blend, 0.0, 1.0))
 			floor_trim = w_t
 			var k_hold := k_att + w_t
-			if w_t > 1e-4: goal = (k_att * goal + w_t * _floor_slope) / k_hold
+			if w_t > 1e-4: goal = (k_att * goal + w_t * (_floor_slope + KNEEL_PITCH * rest_ready)) / k_hold     # (lever 5 r3: kneeling, her trunk inclined forward over her hands; r3b: from the readying on)
 			# (swim r10; critique r9 fault 6: an early nod, the righting rate up to 13 deg/s 0.35 s after letting go and back
 			# to 6 by 0.9 s before the main rise) ROOT: letting go dropped her kick's steering in one tick, and buoyancy's
 			# couple, which her steering holds off, came in whole: her trunk sprang up toward the stream's balance and then
@@ -1622,8 +1802,19 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			if w_t > 1e-4:
 				var zt := TRIM_LEGS.z * w_t * lerpf(TRIM_RUN_HOLD, 1.0, _trim_leg_w)     # (lever 5 r2: still running she holds her legs only lightly, long, and they sink a little under her line; she takes them into her trim as she folds them, _trim_fold_step)
 				var kn := lerpf(lg.y, TRIM_LEGS.y, _trim_leg_w)
-				lg = Vector3((lg.z * lg.x + zt * TRIM_LEGS.x) / (lg.z + zt), (lg.z * lg.y + zt * kn) / (lg.z + zt), minf(1.0, lg.z + zt))
-			_att_step(h, _k_line, goal, underwater, lg)
+				var tl := Vector2(TRIM_LEGS.x, kn).lerp(kneel_legs(), rest_legs)     # (lever 5 r3) kneeling, her legs go to the kneel's (r3b: readying, as she has room for them, rest_legs)
+				zt = lerpf(zt, w_t, maxf(rest_legs, _refold_t / REST_REFOLD))     # (r3b: risen out of it she holds her legs long behind her, REST_REFOLD)
+				lg = Vector3((lg.z * lg.x + zt * tl.x) / (lg.z + zt), (lg.z * lg.y + zt * tl.y) / (lg.z + zt), minf(1.0, lg.z + zt))
+			# (r3b) readying, settling and rising out of it her legs follow the kneel's goal as it moves (its rate fed to her
+			# muscle's damping: a motion she means, not a place she is pulled to; unfed they trailed it 0.1-0.15 s, and rising
+			# out of it the knees were still bent 34 deg 0.8 s on)
+			var lg_v := Vector2.ZERO
+			if rest_ready > 0.0 or _rest_lg_live:
+				lg_v = (Vector2(lg.x, lg.y) - _rest_lg_prev) / h if _rest_lg_live else Vector2.ZERO
+				lg_v = lg_v.limit_length(REST_LEG_V)
+			_rest_lg_live = rest_ready > 0.0
+			_rest_lg_prev = Vector2(lg.x, lg.y)
+			_att_step(h, _k_line, goal, underwater, lg, lg_v)
 			att_live = lerpf(att_live, 1.0 if underwater else 0.0, exp_k(4.0, h))
 			# (swim r9) her heading and bank: she steers while the stick is held in the water (see the block; swim r10: the
 			# view's turn and her steering are taken once a tick, before the sub-steps)
