@@ -40,14 +40,39 @@ func _frames(n: int, yaw: float, pitch: float) -> void:
 		lvl.game.cam.yaw = yaw; lvl.game.cam.pitch = pitch
 		await process_frame
 
+## Every view starts at its own fixed frame after she settles (VIEW_FRAMES apart), whatever the burst length or the views asked
+## for, so a view's frames show the same moment of the waves, the schools and her treading in every run (the approved-look
+## check, tests/look_check.py LC1, compares frames of the same moment: with 45 frames after the previous burst instead, the
+## 'above' view moved with --burst, and the schools drifted across it between a 1-frame and a 3-frame run).
+const VIEW_FRAMES := 120
+var _f0 := 0
+var _view_i := 0
 func _burst(name: String, yaw: float, pitch: float) -> void:
-	await _frames(45, yaw, pitch)
+	if burst * 2 + 45 > VIEW_FRAMES: push_error("waterline_shots: --burst %d does not fit VIEW_FRAMES" % burst)
+	var start := _f0 + _view_i * VIEW_FRAMES + 45
+	_view_i += 1
+	while Engine.get_frames_drawn() < start: await _frames(1, yaw, pitch)
 	for k in burst:
 		await _frames(1, yaw, pitch)
 		await process_frame
 		root.get_texture().get_image().save_png(out.path_join("wl_%s_%d.png" % [name, k]))
 	var lens_y: float = lvl.game.cam.global_position.y
 	print("WL %s lens-water %.2f m" % [name, lens_y - lvl.game.world_root.water.level])
+	print("WL %s state %s" % [name, JSON.stringify(_state())])
+
+## what decides the frame besides the code: the game clock, her feet and the schools' centres (reruns must print the same)
+func _state() -> Dictionary:
+	var g = lvl.game
+	var sc := []
+	for sn in g.school_nodes:
+		var m := Vector3.ZERO
+		for q in sn._cur: m += q
+		sc.append(_v(sn.to_global(m / maxf(sn._cur.size(), 1))))
+	return {"tick": g.clock.tick, "frames": Engine.get_frames_drawn(), "hours": snappedf(g.clock.hours, 0.0001),
+		"feet": _v(g.girl.body.global_position), "cam": _v(g.cam.global_position), "schools": sc}
+
+func _v(p: Vector3) -> Array:
+	return [snappedf(p.x, 0.001), snappedf(p.y, 0.001), snappedf(p.z, 0.001)]
 
 func _run(main) -> void:
 	while lvl == null or not lvl.ready_done:
@@ -75,10 +100,12 @@ func _run(main) -> void:
 		lvl.teleports.append({"name": "waterline", "feet": Vector3(f.x, surf - 1.2, f.z), "yaw": 0.0, "swim": true})
 	else:
 		lvl.teleports.append({"name": "waterline", "feet": Vector3(24.0, surf - 1.2, 30.0), "yaw": 0.0, "swim": true})
+	print("WL start state %s" % JSON.stringify(_state()))
 	lvl.teleport(lvl.teleports.size() - 1)
 	Input.action_press("ascend")
 	await _frames(150, 0.0, 0.0)
 	Input.action_release("ascend")
+	_f0 = Engine.get_frames_drawn()
 	if OS.get_environment("AO_WL_SEA_OFF") == "1": lvl.set_toggle("sea", false)   # the scene under the surface, straight (checks)
 	# AO_WL_HIDE_GIRL=1: her meshes draw only their shadow (she still swims and casts it), so a run with and a run without her
 	# differ only by what her body puts on screen: tests/look_check.py measures that footprint (waterline ghost check)
@@ -87,10 +114,13 @@ func _run(main) -> void:
 			gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 	var views := OS.get_environment("AO_WL_VIEWS")   # e.g. "low" or "above"; default both
 	if views == "" or "low" in views: await _burst("low_behind", 0.0, -0.06)
+	_view_i = 1                                        # fixed slots: low 0, above 1, orbit 2-25, shore 26-29
 	if views == "" or "above" in views: await _burst("above", 0.0, -1.38)
+	_view_i = 2
 	if "orbit" in views:   # Gary 29 Nov ("accurate in all angles? 360 degree proof"): 8 headings round her x low, mid, high
 		for pi_ in 3:
 			for k in 8: await _burst("orbit_p%d_y%d" % [pi_, k], k * PI * 0.25, [-0.06, -0.6, -1.2][pi_])
+	_view_i = 26
 	if "shore" in views:   # Gary 13:41Z: the sand's edge seen through the water from above, four headings (finds the shore)
 		for k in 4: await _burst("shore%d" % k, k * PI * 0.5, -0.85)
 	print("WL done")
