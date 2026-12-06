@@ -97,6 +97,10 @@ func _run(main) -> void:
 	var body: Node3D = lvl.game.girl.body
 	var yaw_stick := stick_for_rate(TAU / maxf(turn_s, 1.0))
 	var ms := PackedFloat32Array(); var pos := PackedFloat32Array(); var look := PackedFloat32Array()
+	# physics ticks run inside each frame (6 Dec: frame times alternate in a 2-frame rhythm at both presets; 60 Hz ticks
+	# landing 1 or 2 to a frame would do that): ticks per frame, and the CPU ms of process and physics each frame
+	var ticks := PackedByteArray(); var cpu_ms := PackedFloat32Array(); var tick_n := [0]
+	physics_frame.connect(func(): tick_n[0] += 1)
 	var mem := []
 	var P := Performance
 	var t0 := Time.get_ticks_usec()
@@ -125,6 +129,8 @@ func _run(main) -> void:
 		var f := (now - prev) / 1000.0
 		if fault == "freeze" and t > warmup_s + 3.0 and t < warmup_s + 8.0: f = 2.0   # planted: a frozen GPU's short frames
 		ms.append(f); prev = now
+		ticks.append(mini(tick_n[0], 255)); tick_n[0] = 0
+		cpu_ms.append_array([snappedf(P.get_monitor(P.TIME_PROCESS) * 1000.0, 0.01), snappedf(P.get_monitor(P.TIME_PHYSICS_PROCESS) * 1000.0, 0.01)])
 		var p := body.global_position
 		pos.append_array([snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)])
 		look.append_array([snappedf(float(cam.yaw), 0.001), snappedf(float(cam.pitch), 0.001)])
@@ -147,7 +153,8 @@ func _run(main) -> void:
 		"minutes": minutes, "turn_s": turn_s, "speed": speed, "uncapped": not capped, "fault": fault,
 		"window": [root.size.x, root.size.y], "render_scale": root.scaling_3d_scale,
 		"fullscreen": DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN,
-		"summary": res, "memory": mem, "frame_ms": Array(ms), "pos": Array(pos), "look": Array(look)}
+		"summary": res, "memory": mem, "frame_ms": Array(ms), "pos": Array(pos), "look": Array(look),
+		"ticks": Array(ticks), "cpu_ms": Array(cpu_ms)}
 	var fo := FileAccess.open(out.path_join("free_swim.json"), FileAccess.WRITE)
 	fo.store_string(JSON.stringify(doc)); fo.close()
 	print("FREE_SWIM %s preset=%s frames=%d mean %.2f p99 %.2f worst %.1f ms (gate mean <= %.1f, p99 < %.1f) mem %+.1f %% frozen %d stuck %s -> %s" % [
@@ -161,7 +168,7 @@ func _run(main) -> void:
 ## after warm-up), and the gate verdict for the preset.
 static func summarize(ms: PackedFloat32Array, mem: Array, preset_name: String, warm_s: float) -> Dictionary:
 	var t := 0.0; var k0 := 0
-	while k0 < ms.size() and t < warm_s: t += ms[k0]; k0 += 1
+	while k0 < ms.size() and t < warm_s: t += ms[k0] / 1000.0; k0 += 1   # ms are milliseconds (6 Dec: was summed as seconds, so only 1 frame was skipped)
 	var tw := 0.0
 	for k in k0: tw += ms[k]
 	var body := Array(ms.slice(k0))
