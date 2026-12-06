@@ -49,7 +49,10 @@ PAIR_STAND = 0.055  # DEFAULT (SL): at rest a paired fin's tip stands no further
                     # angle is one estimate (30 deg) on 26 of 28 records; the one read off a specimen (snapper: 12 deg on a fin 0.262 SL
                     # long) gives 0.054. At 30 deg the trevally's sickle pectoral (0.28 SL) stood 14 % SL out, twice the body's
                     # half-width: seen from below, a needle beside the belly (export r7)
-PAIR_HUG = 0.02     # DEFAULT (SL): at rest a fin on the flank lies along the skin under it: past its base it stands no further off that
+PAIR_HUG_R1 = 0.02  # the rule up to round 1 (planted fault 'sticker')
+PAIR_HUG = 0.03     # DEFAULT (SL), critic loop round 2 (was 0.02, linear: the tip lay 0-2 % SL off the flank, a sticker; critique r1 asks
+                    # 2-6 % SL): the blade's tip stands this far off the skin, on a square-root rise from the root (fins.hug_off)
+                    # (r1): at rest a fin on the flank lies along the skin under it: past its base it stands no further off that
                     # skin than this at the tip, growing with depth into the fin (an adducted fin follows the body). A flat blade at
                     # its out angle stood 6-8 % SL off the trevally's lower flank where the body narrows to the belly: seen from
                     # below, the far pectoral's edge read as a needle hanging under the belly (export r8)
@@ -308,6 +311,66 @@ PAIR_ROOT_FADE = 0.06    # DEFAULT: share of a paired fin's rays from the root o
 PAIR_ROOT_DEPTH = 0.2    # DEFAULT: ... over this share of the rays' length from the root (within the rays' convergence, PAIR_FAN)
 
 
+PAIR_REST_OUT = (18.0, 25.0)   # DEFAULT (deg): a flank fin leaves its fleshy base at the record's out angle clamped to this (critique r1
+                    # 5.1: snapper and grouper pectorals folded back 15-40 deg off the flank instead of standing out as ears; the
+                    # trevally and damsel pectorals off the skin instead of lying flat as stickers). The record's out is the default
+                    # estimate 30 on 26 of 28 records; the one read, snapper 12, is a specimen's fin pressed flat on the board.
+                    # 18: the turn over the base and the flank's curve leave 13-14 deg at checks.PB2's exit band from a rest angle of
+                    # 15 (PB2 asks 15); 25: PF4 lets the base leave the skin at 20 deg at most, a rest angle of 30 turns it 21-23
+PAIR_HUG_SOFT = 0.006   # DEFAULT (SL): the blade turns from its rest angle onto the hug over a smooth minimum this wide (no crease)
+
+
+PAIR_EXIT = 2.5     # DEFAULT: at rest a flank fin keeps its rest angle out to this many times its base's depth (checks.PB_EXIT reads it there)
+PAIR_CUP_ROOM = 0.002   # DEFAULT (SL): at rest the cup may lift the end rays this far past the hug
+PAIR_WIDE = 1.3     # DEFAULT: seen from the front a resting flank fin stays within this many times the body's widest half-width (checks.PB1
+                    # allows 1.35: critique r1, the snapper's and grouper's pectorals stood out as ears at 1.4-1.9 x)
+
+
+def max_half_width(form):
+    """the body's widest half-width (SL), from the loft's sections."""
+    x = np.linspace(0.02, form.XEND - 0.02, 200); return float(np.max(form.sec(x)[2]))
+
+
+def rest_offset(Dp, reach, Lf, out, bw):
+    """a resting flank fin's stand-off from the skin at depth Dp into it: over the base the rays turn from the skin to the rest
+    angle out (smoothstep of the angle over the base's depth Lf) and keep it to the exit (PAIR_EXIT x bw of the reach); the
+    target past it rises as the square root of the depth to PAIR_HUG at the tip, never under the exit's own stand-off; the
+    two meet on a smooth minimum (PAIR_HUG_SOFT). Returns (offset like Dp, the stand-off at the exit)."""
+    dd = np.linspace(0, max(reach, 1e-6), 400); a = out * (lambda u: u * u * (3 - 2 * u))(np.clip(dd / max(Lf, 1e-6), 0, 1))
+    free = np.r_[0, np.cumsum(0.5 * (np.sin(a[1:]) + np.sin(a[:-1])) * np.diff(dd))]
+    de = PAIR_EXIT * bw * reach; fe = float(np.interp(de, dd, free)); q = np.clip(Dp / max(reach, 1e-6), 0, 1)
+    tgt = np.maximum(np.interp(np.minimum(Dp, de), dd, free), PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.sqrt(q))
+    return np.maximum(smin(np.interp(Dp, dd, free), tgt, PAIR_HUG_SOFT), PAIR_LIFT * np.clip(Dp / max(Lf, 1e-6), 0, 1)), fe
+
+
+def drape(form, Xf, Yf, off, Lseg, it=4):
+    """the flat sheet's points (Xf, Yf: rows x columns, in the side plane) laid on the skin and stood off it by off along the
+    skin's normal; each ray's flat steps stretched until the draped steps are as long as the sheet's (Lseg). (X, Y, |Z|)."""
+    Xf, Yf = Xf.copy(), Yf.copy()
+    for _ in range(it):
+        S, N = form.skin_point(Xf, Yf, plates=False); P = S + N * off[..., None]
+        d = np.linalg.norm(np.diff(P, axis=0), axis=-1); sc = Lseg / np.maximum(d, 1e-12)
+        dx, dy = np.diff(Xf, axis=0) * sc, np.diff(Yf, axis=0) * sc
+        Xf = np.r_[Xf[:1], Xf[:1] + np.cumsum(dx, axis=0)]; Yf = np.r_[Yf[:1], Yf[:1] + np.cumsum(dy, axis=0)]
+    S, N = form.skin_point(Xf, Yf, plates=False); P = S + N * off[..., None]
+    return P[..., 0], P[..., 1], P[..., 2]
+
+
+def smin(a, b, k):
+    """smooth minimum of a and b, blended over k."""
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
+
+
+def hug_off(Dp, reach, fault=None):
+    """how far off the skin under it a flank fin's blade may stand at depth Dp into the fin: PAIR_LIFT at the root, rising as
+    the square root of the depth to PAIR_HUG at the tip (the rays leave the base at the rest angle, the blade lies back along
+    the body and its tip stands free; critique r1: tips 2-6 % SL off the skin, not stickers). Planted 'sticker': the rule
+    before (r1), linear to PAIR_HUG_R1 at the tip."""
+    q = np.clip(Dp / max(reach, 1e-6), 0, 1)
+    if fault == 'sticker': return PAIR_LIFT + (PAIR_HUG_R1 - PAIR_LIFT) * q
+    return PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.sqrt(q)
+
+
 def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     """a traced paired fin as a sheet, (rows + 1, columns, 3). The record's side-view outline (edge, first root round the tip
     to the last root) is the fin's own shape, flat in the photo's plane (measured: trace reach over record length is 1.01
@@ -327,11 +390,11 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     rule before; 'hard' = no base, the whole turn on the root line; 'nofold' = step 1 left out; 'nolast' = no last ray;
     'wing' = the record's out angle whatever the fin's length; 'curtain' = depth from the chord, the turn over the base
     under the belly too; 'winslow' = the fold-free grid everywhere; 'loose' = step 4 left out, a flat blade standing off a narrowing flank)."""
-    E, BL = np.asarray(f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
+    E, BL = np.asarray(f['edge_open'] if fault == 'erect' and f.get('edge_open') else f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
     if fault != 'project':                  # the outline without the trace's jitter; its ends and its tip stay
         E = fair_edge(E, (int(np.linalg.norm(E - p0, axis=1).argmax()),))
     tip = E[np.linalg.norm(E - p0, axis=1).argmax()]; e = np.array([-c[1], c[0]]); e = e if (tip - p0) @ e > 0 else -e
-    k = 1.0 if fault == 'nofold' else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
+    k = 1.0 if fault in ('nofold', 'erect') else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
     def fold(P):
         v = P - p0; rho = np.linalg.norm(v, axis=1); phi = np.arctan2(v @ e, v @ c) * k
         return p0 + rho[:, None] * (np.cos(phi)[:, None] * c + np.sin(phi)[:, None] * e)
@@ -380,8 +443,12 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
         return X, Y, Z, skin + PAIR_LIFT + (PAIR_CLEAR - PAIR_LIFT) * step(Dp)
     # the blade is stiff: where the record's out angle would put it through the body it swings further out, a degree at a
     # time, until it is clear (a fin laid back beside a deep belly; a fin held close on a flank that still widens)
-    out_ = float(f['out'])
-    if fault not in ('project', 'wing', 'hard'):   # at rest the tip stands no further out than PAIR_STAND: a long fin lies nearer the body
+    out_ = float(f['out']); rest = bool(f.get('rest')) and not under and fault not in ('project', 'wing', 'hard', 'sticker')
+    if rest:
+        # a fin on the flank leaves its fleshy base at its rest angle, PAIR_REST_OUT (the record's out clamped to it; critique r1:
+        # folded 15-40 deg off the flank, not an ear and not a sticker); past the base the hug lays the blade back along the body
+        out_ = float(np.clip(out_, *PAIR_REST_OUT))
+    elif fault not in ('project', 'wing', 'hard'):   # at rest the tip stands no further out than PAIR_STAND: a long fin lies nearer the body
         out_ = min(out_, float(np.degrees(np.arcsin(min(1.0, PAIR_STAND / max(reach, 1e-6))))))
     turn = -1.0 if under else 1.0          # (under the belly the body is above the fin: there it clears by hanging nearer the vertical)
     out0 = out_
@@ -392,33 +459,67 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     if under and out_ <= 0.0: out_ = out0     # no angle clears it (a fin laid back along a belly that drops behind it): the rest angle stands
     X, Y, Z, floor = place(np.radians(out_))
     if fault != 'project' and not under: Z = np.maximum(Z, floor)       # over its base a fin on the flank lies on the skin
-    if fault not in ('project', 'wing', 'hard', 'loose') and not under:
+    if rest and fault != 'loose':
+        # at rest on the flank (critic loop round 2) the fin is draped on the body: every point of the flat sheet is laid on the
+        # bare skin under it (form.skin_point; the fleshy base, a plate of the form, fills the wedge under its base) and stood off it along the
+        # skin's normal by one smooth profile of its depth into the fin (rest_offset): the rays leave the base at the rest angle,
+        # keep it out to PAIR_EXIT x the base's depth, then rise more slowly to PAIR_HUG off the skin at the tip. Laid point by
+        # point with clamps (r1, and this round's first tries) the blade creased where a clamp let go (PF3 30-75 deg). Every ray
+        # keeps its length (each flat step is stretched until its draped step is as long). The rest angle comes down a degree
+        # at a time (not under PAIR_REST_OUT[0]) until the exit stands no further off than the tip will (no blade folding back
+        # on itself) and the fin stays within PAIR_WIDE x the body's widest half-width seen from the front
+        hw = PAIR_WIDE * max_half_width(form); Xf, Yf, _, _ = place(0.0)
+        Gf = np.concatenate([G[..., :2], np.zeros(G.shape[:2] + (1,))], -1) if G.shape[-1] == 2 else G
+        Lseg = np.linalg.norm(np.diff(Gf[..., :2], axis=0), axis=-1)
+        while True:
+            off, exit_off = rest_offset(Dp, reach, Lf, np.radians(out_), bw)
+            X, Y, Z = drape(form, Xf, Yf, off, Lseg)
+            if (np.abs(Z).max() <= hw and exit_off <= PAIR_HUG) or out_ <= PAIR_REST_OUT[0]: break
+            out_ = max(out_ - 1.0, PAIR_REST_OUT[0])
+        floor = Z.copy(); tgt = off
+    elif fault not in ('project', 'wing', 'hard', 'loose') and not under:
         # 4 hug: past its base the blade follows the flank, no further off the skin under it than PAIR_HUG at its depth;
         # off the side outline (a tip that reaches the belly) the skin is the outline's own edge
         Xc = np.clip(X, 1e-6, form.XEND - 1e-6); Yc = np.clip(Y, form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
-        hug = np.abs(form.z_on(Xc, Yc)) + PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.clip(Dp / max(reach, 1e-6), 0, 1)
-        Z = np.minimum(Z, np.maximum(hug, floor))
+        hug = np.abs(form.z_on(Xc, Yc)) + hug_off(Dp, reach, fault)
+        Z = smin(Z, np.maximum(hug, floor), PAIR_HUG_SOFT) if rest else np.minimum(Z, np.maximum(hug, floor))
     V = np.stack([X, Y, sg * Z], -1)
     cup = 0.0
     if fault not in ('project', 'flat') and not under:
         # a flank fin: cupped past its base, and the hug still holds (nothing past the base
         # further off the skin under it than PAIR_HUG at its depth). A fin hung under the belly is left as posed
         V, cup = shape_blade(V, Dp, reach, Lf, sg)
-        if fault != 'loose':
+        if rest and fault != 'loose':        # the cup lifts the end rays off the draped blade by no more than PAIR_CUP_ROOM
+            Zc = sg * V[..., 2]; V[..., 2] = sg * np.clip(Zc, floor - PAIR_CUP_ROOM, floor + PAIR_CUP_ROOM)
+        elif fault != 'loose':
             Xc = np.clip(V[..., 0], 1e-6, form.XEND - 1e-6); Yc = np.clip(V[..., 1], form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
-            cap = np.abs(form.z_on(Xc, Yc)) + PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.clip(Dp / max(reach, 1e-6), 0, 1)
+            cap = np.abs(form.z_on(Xc, Yc)) + hug_off(Dp, reach, fault)
             V[..., 2] = sg * np.minimum(sg * V[..., 2], np.maximum(cap, Z))
-    if info is not None: info.update(out_used=out_, fold=round(k, 3), under=bool(under), give=give, cup=round(cup, 5), insertion=round(ins, 3))
+    if info is not None: info.update(out_used=out_, fold=round(k, 3), rest_fold=f.get('rest_fold', 1.0), under=bool(under), give=give, cup=round(cup, 5), insertion=round(ins, 3))
     if under: V[0, :, 1] += ROOT_SINK * np.sign(cen - V[0, :, 1])       # the root row goes under the skin: up into the belly,
     else: V[0, :, 2] -= sg * ROOT_SINK                                   # or in from the flank
-    if ins < 1.0 and blade_bend(V, bw) > PAIR_STIFF:
+    if ins < 1.0 and blade_crease(V, bw) > PAIR_STIFF:
         # the blade is stiff: where the narrow insertion would crease it (the corner behind the insertion held down by the hug
         # on a flank that narrows under it) the insertion widens, a tenth of the root at a time, until the blade is flat
         return paired_sheet(form, f, sg, fault, info, _floor=min(1.0, ins + 0.1))
     return V
 
 
-PAIR_STIFF = 25.0   # DEFAULT (deg): no blade cell further off the blade's mean plane than this (the PF3 limit, checks.PF_FLAT_MAX)
+PAIR_STIFF = 25.0   # DEFAULT (deg): no blade cell turned further off its neighbour than this (a crease; the PF3 limit, checks.PF_FLAT_MAX).
+                    # Up to round 1 it was read off the blade's mean plane: at rest a flank fin now leaves its base at its rest angle
+                    # and lies back along the body (a smooth bend of 20-40 deg over a third of its reach), which is no crease
+
+
+def blade_crease(V, bw):
+    """the largest angle (deg) between two neighbouring cells (along a ray or across) past a paired fin's base (further
+    from its root row's line than 1.25 x the base is deep)."""
+    n = np.cross(V[1:, 1:] - V[:-1, :-1], V[1:, :-1] - V[:-1, 1:]); a = np.linalg.norm(n, axis=-1); n = n / (a[..., None] + 1e-15)
+    ax = V[0, -1] - V[0, 0]; ax = ax / (np.linalg.norm(ax) + 1e-15); W = V - V[0, 0]; dist = np.linalg.norm(W - (W @ ax)[..., None] * ax, axis=-1)
+    dc = np.minimum(np.minimum(dist[1:, 1:], dist[:-1, :-1]), np.minimum(dist[1:, :-1], dist[:-1, 1:]))
+    blade = (dc >= 1.25 * bw * dist.max()) & (a > 1e-9); worst = 0.0
+    for A, B, m in ((n[1:], n[:-1], blade[1:] & blade[:-1]), (n[:, 1:], n[:, :-1], blade[:, 1:] & blade[:, :-1])):
+        if m.any(): worst = max(worst, float(np.degrees(np.arccos(np.clip((A * B).sum(-1)[m], -1, 1))).max()))
+    return worst
 
 
 def blade_bend(V, bw):

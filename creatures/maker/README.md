@@ -212,6 +212,8 @@ would read 0.87), so the builder (`fins.paired_sheet`) keeps every length on it 
 | grid | columns run as rays: first column the leading edge (first root to the farthest free point), last column the last ray (where the rear edge stands on the root line, as far as it runs on without turning away, at most `PAIR_LAST` of the rear edge), top row the margin between them. Rays are straight (a Coons patch of the four sides); where they would cross, as little of Winslow's grid (`fins.winslow`) as clears the fold (`fins.quad_grid`); a last stretch of outline lying on the root line is not free edge | `EDGE_RAYS` columns, `PAIR_BASE_ROWS` 3 + `PAIR_ROWS` 5 rows |
 | fold | the fan closes about the first root, base held, until the leading ray stands no further from the base than the record's rest angle (a specimen photo shows the pelvic fin erect); never opened past the photo | record `sweep[0]` (pelvic: deg below the belly line; pectoral: 90 + deg above the body axis) |
 | hinge | the sheet turns about its root row by the record's `out`, but no further than puts its tip `PAIR_STAND` 5.5 % SL off the root's plane (the record `out` is one estimate on 26 of 28 records; the one read, snapper, gives 5.4). On the flank the turn is spread over the fleshy base so the fin leaves the skin along the skin; under the belly it turns at the root (`PAIR_UNDER_TURN`). A blade that would pass through the body swings further out until clear (at most `PAIR_OUT_MAX` 85) | record `out`; base depth record `baseBand.w`, DEFAULT `PAIR_BASE` 0.12 of the reach |
+| rest (pectoral; critic loop round 2) | the fin is draped on the body: each point of the flat sheet is laid on the bare skin under it and stood off it along the skin's normal by one smooth profile of its depth (`fins.rest_offset`): over the base the rays turn to the rest angle, keep it out to `PAIR_EXIT` 2.5 x the base's depth, then rise as the square root of the depth to `PAIR_HUG` 3 % SL off the skin at the tip; every ray keeps its length. Rest angle = record `out` clamped to `PAIR_REST_OUT` 18-25 deg, lowered a degree at a time (not under 18) until the exit stands no further off than the tip will and the fin stays within `PAIR_WIDE` 1.3 x the body's widest half-width seen from the front. Laid point by point with clamps (round 1's hug) the fin lay 2-5 deg off the flank (a sticker); clamping a steeper fin creased it 30-75 deg | record `out`; DEFAULTS |
+| untraced pectoral | its outline is drawn from the record (`record.synth_pectoral`: one ray per sample from its root on base + span, at its sweep angle and length x prof) and built by the same sheet builder. The record's sweep is the specimen's erect fan: at rest the rays turn back toward the body axis, each about its own root, one factor for all (the rays below the axis fold on until they clear the belly), until the fin is no taller than `PAIR_TALL` 0.6 x the body's depth (fitted to 0.93 of it) and no tip lies off the side outline. The old guessed card stood the erect fan out at the out angle: ears in the front view (critique r1, snapper and grouper) | record `base`, `span`, `length`, `sweep`, `prof`; DEFAULTS |
 | seat | root row on the skin at the base line, `ROOT_SINK` 0.4 % SL under it; a base drawn on the underside (skin facing down more than sideways, or the belly line itself) sits `PAIR_GAP` 0.6 % SL to its own side of the midline, the fin moved there as one piece; over its base a flank fin lies `PAIR_LIFT` 0.1 % SL off the skin | DEFAULTS |
 | insertion (all traced paired fins) | the rays fan from a short insertion (HP-FINBASE-1): the root row is drawn onto its leading `PAIR_INSERT` 0.4 x the fin's widest width (never under `PAIR_INSERT_MIN` 0.5 of the traced root), each row widening to its traced span by `PAIR_FAN` 0.35 of the ray; depth into the fin is still measured from the traced root row. A stiff blade: where the short insertion would crease it past `PAIR_STIFF` 25 deg (the corner behind it held down by the hug on a narrowing flank), the insertion widens a tenth of the root at a time. In the atlas both root corners are cut round (`PAIR_ROOT_ROUND`, `PAIR_ROOT_DEPTH`) and the base fades in from the skin over `PAIR_ROOT_FADE` 0.06 of the rays. Tried and dropped: a lobe lifted off the skin on the sheet (any visible height stood the second row 25-45 deg off the skin, PF4: a fleshy base belongs in the body form) | DEFAULTS |
 | cup (flank fins) | past the fleshy base the fin is a shallow scoop: its two end rays stand proud of the membrane by `PAIR_CUP` 0.08 of the width across the rays (old Fins builder FRODPELV cup); the hug is applied again after it. A fin hung under the belly stays flat (cupped, its base read as bent off its blade: PF7). Refused: the leading-ray lift of the old F89 (it stood a sickle tip on edge, PF3, and lifted the pufferfish pectoral off the flank, PF8/PF4) | DEFAULTS |
@@ -224,10 +226,17 @@ by `SOFT_FRAY` of the ray's length at most, and by no more than `FRAY_GAP` 0.05 
 card's margin (`fins.fray_depth`): depth by length alone cut V notches as deep where the rays crowd at a lobe's tip as on the
 open margin (saw teeth along the tail). Over spines the edge dips by the record `notch` between two spine tips only: a
 soft fin's single lead spine has no dip (taken under every spine, it cut 22 % of the ray into a falcate lobe's leading edge: two
-prongs at the dorsal tip). Open: the pectoral fin still starts at a square end lying on the
-scales. A fleshy-base mound in the form (a plate ahead of and under the root line) was tried in this round in five shapes and
-read every time as a separate lump in front of the fin, so it is parked (`plans/fish_restart/r7fins/parked/`) for the fin-base
-round (HP-FINBASE-1): the fin has to rise off the body out of the base, not lie on it as a ribbon. How each fin was placed is written to `cage.json` `form_rules.paired_fins` (fold factor, out used, traced and
+prongs at the dorsal tip). The pectoral fin's fleshy base is a plate of the form (critic loop round 2, HP-FINBASE-1; port of the mound parked in
+`plans/fish_restart/r7fins/parked/`): `form.fin_lobe` lays a plate under the fin's own flat footprint (the ray grid on the
+folded outline, out along each ray to the base band (record `baseBand.w`, DEFAULT `LOBE_BASE` 0.12 of the reach) plus the rise,
+never past 0.6 of the ray), the root row moved `LOBE_FRONT` 0.1 of its half-length forward and run `LOBE_OVER` 0.15 past its ends,
+and grows that outline outward by the rise's width. Every edge is buried: it rises as a round over `LOBE_FALL` 0.7 of the base
+band's depth to its step, `LOBE_FULL` 1.2 x what the fin rises over its base at the builder's rest angle (`fins.rest_offset`,
+`LOBE_MIN` 0.3 to `LOBE_MAX` 1 % SL), so the base lies in it with no daylight. The fin is draped on the bare skin and its root
+row lies inside the lobe. The plate is flesh (`flesh=True`), not bone: the coat keeps its scales and sheen over it (maps.py; as
+bone it came out a bare pad outlined by the scales stopping round it, damsel F3). Tried and dropped in round 2: a free rear margin (a boxy pad with a shiny bevel seen through the
+see-through membrane, trevally F3) and a lobe reaching 0.35-0.4 round the root (a glossy dome in front of the fin, the parked
+mound's fault). Parked, it was a round mound in front of a fin that lay flat on the flank and read as a separate lump. How each fin was placed is written to `cage.json` `form_rules.paired_fins` (fold factor, out used, traced and
 record fan angles, share of the fold-free grid).
 
 **Traced median fins and the tail** (`fins.edge_grid`). An end stretch of the outline that stands on the root row
@@ -239,11 +248,21 @@ along the skin (within `EDGE_FAIR_TOL`) is root and shortens the root row, and a
 stalk. First and last rays run `ATLAS_PAD` texels into the atlas gutter.
 
 Checks: PF1 each paired fin on its own side of the midline, PF2 its reach is the trace's within 5 %, PF3 no part turned
-over (0.2 % of its area at most) and the blade past the base flat within 25 deg, PF4 where it lies on the flank it leaves
+over (0.2 % of its area at most) and a flat blade past the base: a fin at rest (record `rest`, the pectoral) has no crease
+(neighbouring cells within 25 deg; its smooth lay-back along the body is 20-40 deg off its mean plane), any other fin no cell
+25 deg off the blade's mean plane (a cup). Planted: the blade folded 40 deg across a row 0.7 of the way out (every fish); the
+side-view outline pushed out by tan(out) on traced fins only (a synthesized outline pushed out stays flat, PF2 catches its size), PF4 where it lies on the flank it leaves
 the skin at 20 deg or less, PF5 a last ray where the rear edge stands on the root line, PF6 the tip no further off the
 root's plane than `PAIR_STAND` (unless the body pushes the blade out), PF7 a fin under the belly has no base hanging
 straight down, PF8 a fin on the flank lies along the body (past its base no further off the skin under it than `PAIR_HUG`
-2 % SL: a flat blade standing off the narrowing lower flank read from below as a needle under the belly), FN1 no median fin or tail card folded over in the
+2 % SL up to round 1, 3 % now, x 1.25: a flat blade standing off the narrowing lower flank read from below as a needle under the
+belly; off the skin is the gap in z or the body's own distance where that is less), PB1-PB5 the pectoral at rest (critic loop
+round 2, `checks.pectoral_pose_checks`, in the picture's frame): PB1 seen from the front the pectorals widen the silhouette by
+1.35 x at most, PB2 where the fin leaves its base (1-2.5 x the base's depth) its plane stands 15-40 deg off the flank under it,
+PB3 its tip stands 2-6 % SL off the skin (to its nearest point), PB4 in the side view it is no taller than 0.6 x the body's depth,
+PB5 a fleshy base: root row under the skin, the base band within 0.3 % SL of it, the form's lobe at least half its step under
+the base; planted: the record's out as a flat blade (PB1, PB3), round 1's rule (PB2), the erect fan kept (PB4), no lobe and the
+fin lifted 1 % SL (PB5), FN1 no median fin or tail card folded over in the
 side view (1.5 % of its area at most), FN2 the tail's outer rays are its edges (each at least 0.25 of its longest ray).
 
 Cage (no Blender): P2 quad share and corners, P3 manifold, P4 skin on the form, P5 skin UV stretch (against the intended density), folds and overlap (no texel
@@ -295,6 +314,15 @@ welded trailing edge (`template.build_tail_edge`, `B.tail_ring`, `cage.json` `ta
   section. TJ1 also needs no face within 30 deg of +x and the caudal root at least 3 % SL inside the outline.
 - A constant-section blade in front of the edge was tried and dropped. It forces the window's area to fall within the other 3 %, which
   is more than 1/6 of A0 per slice.
+
+**Critic loop round 2 (pectoral fins).** The pectoral is built as the real thing: rays rooted in a fleshy base at the shoulder
+girdle, posed at rest. An untraced pectoral (snapper, grouper) went through the old guessed card, its specimen's erect fan turned
+out by the record's out angle: ears 1.4-1.9 x the body's width in the front view, as tall as the body, root off the skin. It now
+gets an outline drawn from its record fields (`record.synth_pectoral`) and the traced fins' sheet builder, folded to rest (rays
+toward the axis about their own roots) until it is no taller than 0.6 body depths. Traced pectorals (trevally, damsel) lay within
+2 % SL of the flank, 3-5 deg off it: stickers. Every pectoral is now draped on the body at rest (see the `rest` row of the paired
+fin table) and rooted in the form's fleshy lobe (`form.fin_lobe`). Gates PB1-PB5 with planted faults; PF3 reads creases cell to
+cell, PF8 the body's own distance near the belly line. The pelvic fins keep round 1's rules.
 
 **Head as geometry (0.7.0).** The rubric's grey shots drop the normal map, so what the head is must be in the cage.
 

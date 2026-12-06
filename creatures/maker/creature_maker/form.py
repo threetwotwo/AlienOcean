@@ -161,6 +161,16 @@ PLATE_TUCK = 0.5        # DEFAULT: where a plate runs on under another's free ma
                         # share of the upper plate's step at that margin and runs out one bevel under it: the margin reads as the upper
                         # bone's step down onto the lower one. Faded to nothing on the margin itself, the skin behind it fell to the
                         # bare body and rose again: a groove along the preopercle's lower limb, read as a pouch under the jaw (export r12)
+LOBE_OVER = 0.15        # DEFAULT: the pectoral's fleshy base reaches this much past the root line's ends (0.35 parked mound, r7fins: with
+                        # LOBE_FRONT 0.4 it stood round the root as a glossy dome in front of the trevally's fin, r2 second build)
+LOBE_FULL = 1.2         # DEFAULT: the lobe stands this much fuller than the fin's rise over its base, so the base lies in it (no daylight)
+LOBE_FALL = 0.7         # DEFAULT: it rises from every edge as a round over this share of the base band's depth (all its edges buried:
+                        # a free rear margin, a bevelled wall under the fin, showed through the membrane as a pad with a shiny rim, trevally r2 first build)
+LOBE_FRONT = 0.1        # DEFAULT: ... and runs out in front of the root line over this share of its half-length (0.8 parked: the mound
+                        # read as a lump in front of the fin; the wedge needs only to start under the fin's root)
+LOBE_BASE = 0.12        # DEFAULT: its depth behind the root line, a share of the fin's reach: the fin's base band (record baseBand.w; fins.PAIR_BASE)
+LOBE_MIN, LOBE_MAX = 0.003, 0.01   # DEFAULTS (SL): its step (what the fin rises over its base at its rest angle: sin(angle) / 2 of the
+                        # base's depth) is kept within these
 PLATE_P = 4.0           # DEFAULT: where plates overlap their thicknesses join as a p-norm: the thicker one, with a round fillet
 MAXILLA_STEP = 0.6      # DEFAULT: the maxilla's step, a share of the gill cover's (record cover.step; it was the plate call's own 0.6)
 MAXILLA_END_H = 0.6     # DEFAULT: behind the mouth corner the maxilla runs on as a blade this share of its height (mouth.maxilla_h) tall at its end
@@ -447,10 +457,11 @@ class Form:
         CV, MO = self.CV, self.MO; xj, yj = rec['jaw_joint']; step = CV['step']; out = []
         side = lambda pts: np.c_[np.clip([p[0] for p in pts], 0, self.XEND), self.th_side([p[0] for p in pts], np.array([p[1] for p in pts]))]
 
-        def plate(name, t0, free, buried, source, ridge=None, under=(), tuck=0.0, limb=None):
+        def plate(name, t0, free, buried, source, ridge=None, under=(), tuck=0.0, limb=None, flesh=False):
             """free, buried: lists of (x, theta) polylines that together close the outline, given in order round it. under: buried
             stretches that run on under another plate's free margin (offset one bevel under it); tuck: the share of this plate's
-            step kept at that margin."""
+            step kept at that margin. flesh: a swelling of the scaled skin, not bone (the pectoral's fleshy base): the coat keeps its
+            scales and its sheen over it (maps.py)."""
             runs = sorted([(k, 0, np.asarray(a, float)) for k, a in free] + [(k, 1, np.asarray(a, float)) for k, a in buried]
                           + [(k, 2, np.asarray(a, float)) for k, a in under], key=lambda r: r[0])
             poly = np.concatenate([r[2] for r in runs]); P3 = lambda a: self.loft_point(a[:, 0], a[:, 1])
@@ -464,7 +475,7 @@ class Form:
             if ridge is not None: t0 = min(t0, ridge * PLATE_SLOPE / 1.5)        # a narrow ridge is a low one: its flanks keep to the same slope
             out.append(dict(name=name, step=float(t0), poly=poly, free=[P3(r[2]) for r in runs if r[1] == 0], buried=[P3(r[2]) for r in runs if r[1] == 1],
                             under=[P3(r[2]) for r in runs if r[1] == 2], tuck=float(tuck),
-                            bevel=max(PLATE_CHAMFER, 1.5 * t0 / PLATE_SLOPE), ridge=ridge, source=source, limb=limb))
+                            bevel=max(PLATE_CHAMFER, 1.5 * t0 / PLATE_SLOPE), ridge=ridge, source=source, limb=limb, flesh=bool(flesh)))
 
         # gill V: from the cover's lower corner the free edge runs straight (seen from below) to the isthmus at the apex.
         # A cover whose corner stays above the membrane's top ray has no free membrane: a side slit only (puffers).
@@ -565,7 +576,65 @@ class Form:
                 low = np.r_[low, np.c_[xo, np.maximum(self.th_below(xo, np.full(2, l_[-1, 2])), up[-2:, 1])]]
             plate('mandible', step * PLATE_MANDIBLE, [], [(0, np.r_[up, low[::-1], up[:1]])], 'lower jaw rami: record jaw.dentary + jaw.mandibleLow (to the jaw joint, running out one ridge-width behind it), a round ridge between the two lines',
                   ridge=ridge)
+        # the pectoral fin's fleshy base (critic loop round 2; HP-FINBASE-1, port of the parked mound plans/fish_restart/r7fins/parked/):
+        # the rays root in the radials and their muscles under the shoulder girdle's skin, a lobe of the body, not of the fin sheet
+        # (a lobe on the sheet was refused by PF4, 4 Dec). It fills the wedge under the fin's base: from nothing in front of the
+        # root line it rises across it to its step at the end of the base band, where the fin leaves it, and falls there over a
+        # free margin's bevel under the fin. The fin's root row lies inside it, and the rays come out of its rear slope. Parked
+        # before as a round mound ahead of a fin that lay flat on the flank, it read as a lump in front of the fin
+        self.LOBE = lobe = self.fin_lobe(rec)
+        if lobe is not None:
+            plate('pectoral base', lobe['step'], [], [(0, side(np.r_[lobe['front'], lobe['rear'][1:]]))],
+                  f"fleshy base of the pectoral fin: record skeleton.pectoral {lobe['source']}; {lobe['step'] * 100:.2f} % SL high under the fin's base band, "
+                  f"from {lobe['fore'] * 100:.1f} % SL in front of the root line to {lobe['over'] * 100:.1f} % SL behind it, a round rise {lobe['ridge'] * 100:.1f} % SL wide "
+                  "(DEFAULTS LOBE_OVER, LOBE_FRONT, LOBE_BASE, LOBE_FALL; step = what the fin rises over its base at its rest angle, fins.PAIR_REST_OUT)",
+                  ridge=lobe['ridge'], flesh=True)
         return out
+
+    def fin_lobe(self, rec):
+        """the pectoral fin's fleshy base in the side view: dict front (top end of the root row round its front to the bottom end),
+        rear (bottom end round the rear to the top: the fin's own base band, LOBE_FALL further along each ray), step, fore / over
+        (how far it reaches in front of the root row and along the rays behind it), ridge, source. The footprint is the fin's own:
+        the builder's flat sheet (fins.ray_grid and fins.insertion on the record's outline, folded as fins.paired_sheet folds it),
+        so the lobe lies under the base band wherever the rays leave it (an outline drawn round the root line alone missed the
+        rays that leave the base upward: the grouper's leading rays stood 0.37 % SL off the skin). None: no pectoral fin, or the
+        planted fault 'nolobe'."""
+        F = rec.get('fins') or {}; f = F.get('pectoral')
+        if not f or not f.get('edge') or not f.get('base_line') or F.get('fault') == 'nolobe': return None
+        from .fins import PAIR_REST_OUT, PAIR_HUG, rest_offset, fair_edge, fan_angle, resample, ray_grid, pair_rows, insertion, EDGE_RAYS   # (fins reads the form)
+        E, BL = np.asarray(f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
+        E = fair_edge(E, (int(np.linalg.norm(E - p0, axis=1).argmax()),)); tip = E[np.linalg.norm(E - p0, axis=1).argmax()]
+        e = np.array([-c[1], c[0]]); e = e if (tip - p0) @ e > 0 else -e
+        k = min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
+        def fold(P):
+            v = P - p0; rho = np.linalg.norm(v, axis=1); phi = np.arctan2(v @ e, v @ c) * k
+            return p0 + rho[:, None] * (np.cos(phi)[:, None] * c + np.sin(phi)[:, None] * e)
+        bw = f.get('base_w', LOBE_BASE); t = pair_rows(bw)
+        G = insertion(ray_grid(resample(fold(BL), EDGE_RAYS), fold(E), t)[0], t)[0][..., :2]
+        reach = float(np.linalg.norm(G - G[0, :1], axis=-1).max()); band = bw * reach; R0 = G[0]
+        if np.linalg.norm(R0[-1] - R0[0]) < 1e-4: return None
+        # the fin's rest angle as the builder sets it (fins.paired_sheet: the record's out clamped, lowered until the exit stands no
+        # further off than the tip will; the front-view width rule, which needs the draped fin, is left to the builder)
+        out_ = float(np.clip(float(f.get('out', 30.0)), *PAIR_REST_OUT))
+        while out_ > PAIR_REST_OUT[0] and rest_offset(np.zeros(1), reach, band, np.radians(out_), bw)[1] > PAIR_HUG: out_ -= 1.0
+        rise = 0.5 * np.sin(np.radians(out_))                         # the fin's rise over its base at its rest angle
+        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, LOBE_MAX)); ridge = LOBE_FALL * band; over = band + ridge
+        # rear: along each ray (grid column) `over` from its root; the ends turn round past the root's two ends
+        rear = []
+        for j in range(G.shape[1]):
+            s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, j], axis=0), axis=1))]; d = min(over, 0.6 * s_[-1])
+            rear.append([np.interp(d, s_, G[:, j, 0]), np.interp(d, s_, G[:, j, 1])])
+        rear = np.array(rear); cr = (R0[-1] - R0[0]) / np.linalg.norm(R0[-1] - R0[0]); n_ = np.array([-cr[1], cr[0]]); n_ = n_ if (rear.mean(0) - R0.mean(0)) @ n_ > 0 else -n_
+        fore = LOBE_FRONT * 0.5 * float(np.linalg.norm(R0[-1] - R0[0])); ext = LOBE_OVER * 0.5 * float(np.linalg.norm(R0[-1] - R0[0]))
+        front = np.r_[[R0[0] - ext * cr], R0 - fore * n_, [R0[-1] + ext * cr]]
+        rear = np.r_[rear[::-1]]
+        # the round rise lies outside the footprint: the outline is the footprint grown by the rise's width (vertex normals), so the
+        # lobe stands whole under the leading and last rays too (drawn on the footprint, those rays lay on its outline: 0 high)
+        P_ = np.r_[front, rear]; nf = len(front); sgn = np.sign(np.sum(P_[:, 0] * np.roll(P_[:, 1], -1) - np.roll(P_[:, 0], -1) * P_[:, 1]))
+        tn = np.roll(P_, -1, 0) - np.roll(P_, 1, 0); nv = np.c_[tn[:, 1], -tn[:, 0]] * sgn; nv /= np.linalg.norm(nv, axis=1, keepdims=True) + 1e-12
+        P_ = P_ + ridge * nv; front, rear = P_[:nf], P_[nf:]
+        return dict(front=front, rear=rear, step=step, over=over, ridge=ridge, fore=fore, root=np.array([R0[0], R0[-1]]),
+                    source='base_line (traced)' if not f.get('synth') else 'base + span (outline drawn from them)')
 
     def isthmus_th(self, x, room=0.012):
         """the angle nearest the ventral midline that still leaves `room` (SL) of skin to it: on a keeled belly a small |z|
@@ -764,6 +833,20 @@ class Form:
     def z_on(self, x, y):
         """flank z of the loft at side-view point (x, y)."""
         c, a_, b_ = self.sec(x); return b_ * self.wnorm(x, (y - c) / a_)
+
+    def skin_z(self, x, y, plates=True):
+        """the skin's z on the left flank at side-view point (x, y): the loft with its plates (the fleshy pectoral base
+        included). Points off the side outline are read on it."""
+        x = np.clip(np.asarray(x, float), 1e-6, self.XEND - 1e-6); y = np.clip(np.asarray(y, float), self.BOT(x) + 1e-5, self.TOP(x) - 1e-5)
+        z = np.abs(self.z_on(x, y)); T = self.plates(np.stack([x, y, z], -1))[0] if plates and self.PLATES else 0.0
+        return z + T
+
+    def skin_point(self, x, y, e=1e-3, plates=True):
+        """the skin point over side-view point (x, y) on the left flank and its outward unit normal (from the skin's height field)."""
+        x, y = np.asarray(x, float), np.asarray(y, float); h = self.skin_z(x, y, plates)
+        hx = (self.skin_z(x + e, y, plates) - self.skin_z(x - e, y, plates)) / (2 * e); hy = (self.skin_z(x, y + e, plates) - self.skin_z(x, y - e, plates)) / (2 * e)
+        N = np.stack([-hx, -hy, np.ones_like(h)], -1); N /= np.linalg.norm(N, axis=-1, keepdims=True)
+        return np.stack([x, y, h], -1), N
 
     def radial(self, p):
         """unit direction from the section centre line to p, in the section plane."""

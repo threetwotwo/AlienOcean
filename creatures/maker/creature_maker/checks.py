@@ -1440,9 +1440,9 @@ def paired_fin_checks(sheets, form):
     """PF1 each paired fin stays on its own side of the midline (the pair never meets or crosses). PF2 its reach is the
     traced outline's (true size, not the side view stretched by its out angle). PF3 the sheet is not turned over (at most PF_TURNED_MAX
     of its area, a corner sliver) and its blade is flat (no cup). PF4 where it lies over the body it leaves the skin along the skin (no slab, no wedge)."""
-    from .fins import PAIR_BASE, PAIR_STAND, PAIR_GAP, PAIR_CLEAR, PAIR_HUG, EDGE_FINE, EDGE_FAIR_TOL, resample, side_ray
+    from .fins import PAIR_BASE, PAIR_STAND, PAIR_GAP, PAIR_CLEAR, PAIR_HUG, EDGE_FINE, EDGE_FAIR_TOL, resample, side_ray, blade_crease
     blade_pts = lambda dist, f: dist >= 1.25 * f.get('base_w', PAIR_BASE) * dist.max()
-    R = {}; side, size, flat, turned, root = [], [], [], 0.0, []; last, stand, hang, hug = [], [], [], []
+    R = {}; side, size, flat, turned, root = [], [], [], 0.0, []; last, stand, hang, hug, crease = [], [], [], [], []
     for name, (V, f) in sheets.items():
         sg = 1 if name.endswith('_L') else -1; side.append(float((sg * V[..., 2]).min()))
         E, B = np.asarray(f['edge'], float), np.asarray(f['base_line'], float)
@@ -1456,7 +1456,7 @@ def paired_fin_checks(sheets, form):
         dc = np.minimum(np.minimum(dist[1:, 1:], dist[:-1, :-1]), np.minimum(dist[1:, :-1], dist[:-1, 1:]))
         blade = (dc >= 1.25 * f.get('base_w', PAIR_BASE) * dist.max()) & (a > 1e-9); nb, ab = n[blade], a[blade]
         mb = (nb * ab[..., None]).sum(0); mb /= np.linalg.norm(mb) + 1e-15
-        flat.append(float(np.degrees(np.arccos(np.clip(nb @ mb, -1, 1))).max()) if blade.any() else 0.0)
+        flat.append(float(np.degrees(np.arccos(np.clip(nb @ mb, -1, 1))).max()) if blade.any() else 0.0); crease.append(blade_crease(V, f.get('base_w', PAIR_BASE)))
         # PF5: the last ray, where the traced rear edge stands on the root line
         Lc = np.linalg.norm(np.diff(V, axis=0), axis=-1).sum(0); O = resample(E, EDGE_FINE)[::-1]
         if side_ray(O, B[0] - B[-1]) > 0 and np.linalg.norm(O[0] - B[-1]) < EDGE_FAIR_TOL: last.append(float(Lc[-1] / (Lc.max() + 1e-15)))
@@ -1471,8 +1471,12 @@ def paired_fin_checks(sheets, form):
         # PF8: a fin on the flank (root line off the midline) lies along the skin under it: no blade point further off it than
         # PAIR_HUG (off the side outline, the skin is the outline's edge)
         if np.abs(V[0, :, 2]).max() >= 2.5 * PAIR_GAP and blade_pts(dist, f).any():
+            # off the skin: the gap in z (off the side outline, to the outline's edge), or the body's own distance where that is less
+            # (critic loop round 2: near the belly line, where the flank turns under, the z gap reads a fin draped along the skin as
+            # standing off it; a flat blade standing off a narrowing flank is far off by both)
             Pb = V[blade_pts(dist, f)]; xb = np.clip(Pb[:, 0], 1e-6, form.XEND - 1e-6); yb = np.clip(Pb[:, 1], form.BOT(xb) + 1e-4, form.TOP(xb) - 1e-4)
-            hug.append(float((sg * Pb[:, 2] - np.abs(form.z_on(xb, yb))).max()))
+            zg = sg * Pb[:, 2] - np.abs(form.z_on(xb, yb)); Pl = Pb * np.array([1, 1, sg])
+            hug.append(float(np.minimum(zg, np.linalg.norm(Pl - form.foot(Pl), axis=1)).max()))
         # the second row of cells (the first dives under the skin to the root row) against the skin under it
         P = 0.5 * (V[1] + V[2]); P = 0.5 * (P[1:] + P[:-1]); x, y = np.clip(P[:, 0], 1e-4, form.XEND - 1e-4), P[:, 1]; e_ = 1e-4
         on = (y > form.BOT(x) + 2 * e_) & (y < form.TOP(x) - 2 * e_) & (np.abs(form.z_on(x, y)) > 0.01)
@@ -1484,13 +1488,86 @@ def paired_fin_checks(sheets, form):
     if not sheets: return R
     R['PF1_own_side_min_pctSL'] = round(min(side) * 100, 3); R['PF1_pass'] = min(side) > 0
     R['PF2_reach_over_trace'] = [round(min(size), 3), round(max(size), 3)]; R['PF2_pass'] = all(abs(v - 1) <= PF_SIZE_TOL for v in size)
-    R['PF3_turned_area_share'] = round(turned, 4); R['PF3_blade_bend_deg'] = round(max(flat), 1); R['PF3_pass'] = turned <= PF_TURNED_MAX and max(flat) <= PF_FLAT_MAX
+    # PF3's flatness is read cell to cell (critic loop round 2): at rest a flank fin leaves its base at its rest angle and lies back
+    # along the body, a smooth bend of 20-40 deg off its mean plane (PF3_blade_bend_deg, reported); a crease is a turn between neighbours
+    R['PF3_turned_area_share'] = round(turned, 4); R['PF3_blade_bend_deg'] = round(max(flat), 1); R['PF3_blade_crease_deg'] = round(max(crease), 1)
+    # a fin at rest (record fins.<name>.rest: the pectoral) is read for creases, any other for its bend off its mean plane (a cup)
+    R['PF3_pass'] = turned <= PF_TURNED_MAX and max(c_ if f_.get('rest') else b_ for c_, b_, (_, f_) in zip(crease, flat, sheets.values())) <= PF_FLAT_MAX
     R['PF4_root_to_skin_deg'] = round(max(root), 1) if root else None; R['PF4_pass'] = not root or max(root) <= PF_ROOT_MAX
     R['PF5_last_ray_share'] = round(min(last), 3) if last else None; R['PF5_pass'] = not last or min(last) >= PF_LAST_MIN
     over = [s_ for s_, cl in stand if s_ > PF_STAND_TOL * PAIR_STAND and cl > 3 * PAIR_CLEAR]
     R['PF6_tip_stand_pctSL'] = round(max(s_ for s_, _ in stand) * 100, 2); R['PF6_pass'] = not over
     R['PF7_under_root_bend_deg'] = round(max(h_ for h_, _ in hang), 1) if hang else None; R['PF7_pass'] = all(h_ <= m_ for h_, m_ in hang)
     R['PF8_flank_stand_pctSL'] = round(max(hug) * 100, 2) if hug else None; R['PF8_pass'] = not hug or max(hug) <= PF_HUG_TOL * PAIR_HUG
+    return R
+
+
+PB_WIDTH_MAX = 1.35       # DEFAULT: seen from the front the pectorals widen the body's silhouette by at most this (critique r1 N1/5.1: the
+                          # snapper's and grouper's pectorals stood out as ears, 1.4-1.9 x; a fin folded back along the flank adds little)
+PB_PLANE = (15.0, 40.0)   # DEFAULT (deg): at rest the fin's plane (where it leaves its base, PB_EXIT) stands this far off the flank
+                          # at its root (critique r1 5.1: folded back 15-40 deg off the flank, not an ear at 60-90 and not a sticker at 0-10)
+PB_EXIT = 2.5             # DEFAULT: the plane is read where the fin leaves its fleshy base: from the base's depth (record baseBand.w, fins.PAIR_BASE)
+                          # out to this many times it (0.12-0.30 of the reach). Past it a long blade lies back along the body (adducted, its tip
+                          # held by PB3): on the widest flank a sickle 0.37 SL long standing 15 deg off over its inner half widens the front view
+                          # 1.6 x (trevally), which PB1 forbids
+PB_TIP = (0.02, 0.06)     # DEFAULT (SL): ... and its tip (the point farthest from the root) stands this far off the skin (critique r1 5.1:
+                          # tips lifted 2-6 % SL, not lying on the flank as a sticker)
+PB_TALL = 0.6             # DEFAULT: in the side view a pectoral is no taller than this share of the body's depth at its root (critique r1 5.1:
+                          # the snapper's stood as tall as the body, its specimen's erect fan)
+PB_GAP = 0.003            # DEFAULT (SL): over its fleshy base the fin lies within this of the skin (no daylight between root and body)
+PB_LOBE_MIN = 0.5         # DEFAULT: the fleshy base is the body's own: the form stands at least this share of its lobe's step (form.LOBE) off the bare
+                          # body somewhere along the root line (a lobe on the fin sheet was refused by PF4, 4 Dec: it goes in the form)
+
+
+def pectoral_grid(fd):
+    """a built paired fin as its grid (rows, columns, 3) (cage.json fins entry)."""
+    V = np.asarray(fd['V'], float); nc = abs(fd['F'][0][3] - fd['F'][0][0]); return V.reshape(-1, nc, 3)
+
+
+def pectoral_pose_checks(C, V, form, rec, fins=None):
+    """PB1-PB5, the pectoral fin at rest, measured in the picture's own frame (world, SL), on the fins as built:
+    PB1 seen from the front the pectorals widen the silhouette by at most PB_WIDTH_MAX (max |z| with them over the body's);
+    PB2 where the fin leaves its fleshy base (PB_EXIT) it stands PB_PLANE off the flank (angle between those cells' mean
+    plane and the bare body's tangent plane under them);
+    PB3 its tip (the point farthest from the root line's middle) stands PB_TIP off the skin (to its nearest point, form.foot);
+    PB4 in the side view it is no taller than PB_TALL x the body's depth at its root;
+    PB5 fleshy base: every root row point is under the skin (form with its plates), the base band lies within PB_GAP of the
+    skin, and the form carries a lobe under the fin's base (at least PB_LOBE_MIN x its step off the bare body there)."""
+    from .fins import PAIR_BASE
+    fins = C['fins'] if fins is None else fins; f = rec['fins'].get('pectoral')
+    keys = [k for k in ('pectoral_L', 'pectoral_R') if k in fins]
+    if not f or not keys: return {}
+    R = {}; Vb = np.asarray(V, float); wb = float(np.abs(Vb[:, 2]).max())
+    wf = max(float(np.abs(pectoral_grid(fins[k])[..., 2]).max()) for k in keys)
+    R['PB1_front_width_ratio'] = round(max(wb, wf) / wb, 3); R['PB1_pass'] = R['PB1_front_width_ratio'] <= PB_WIDTH_MAX
+    bw = f.get('base_w', PAIR_BASE); ang, tip, tall, gap, under, lobe = [], [], [], [], [], []
+    for k in keys:
+        G = pectoral_grid(fins[k]); sg = 1.0 if k.endswith('_L') else -1.0
+        m0 = G[0].mean(0); ax = G[0, -1] - G[0, 0]; ax /= np.linalg.norm(ax) + 1e-15; W = G - G[0, 0]
+        dist = np.linalg.norm(W - (W @ ax)[..., None] * ax, axis=-1); D = dist.max()
+        n = np.cross(G[1:, 1:] - G[:-1, :-1], G[1:, :-1] - G[:-1, 1:]); a = np.linalg.norm(n, axis=-1); n = n / (a[..., None] + 1e-15)
+        dc = 0.25 * (dist[1:, 1:] + dist[:-1, :-1] + dist[1:, :-1] + dist[:-1, 1:])
+        inner = (dc >= bw * D) & (dc <= PB_EXIT * bw * D) & (a > 1e-12)       # where the fin leaves its fleshy base
+        if not inner.any(): inner = (dc <= 0.5 * D) & (a > 1e-12)
+        mn = (n[inner] * a[inner][:, None]).sum(0); mn /= np.linalg.norm(mn) + 1e-15
+        # the bare flank's normal under those cells (their area-weighted middle): the fin's plane is read off the flank it stands on
+        cc = 0.25 * (G[1:, 1:] + G[:-1, :-1] + G[1:, :-1] + G[:-1, 1:]); c0 = (cc[inner] * a[inner][:, None]).sum(0) / a[inner].sum()
+        e = 1e-3; zf = lambda x, y: np.abs(form.z_on(np.clip(x, 1e-6, form.XEND - 1e-6), np.clip(y, form.BOT(np.clip(x, 1e-6, form.XEND)) + 1e-4, form.TOP(np.clip(x, 1e-6, form.XEND)) - 1e-4)))
+        ns = np.array([-(zf(c0[0] + e, c0[1]) - zf(c0[0] - e, c0[1])) / (2 * e), -(zf(c0[0], c0[1] + e) - zf(c0[0], c0[1] - e)) / (2 * e), 1.0]) * np.array([1, 1, sg]); ns /= np.linalg.norm(ns)
+        ang.append(float(np.degrees(np.arccos(np.clip(abs(mn @ ns), 0, 1)))))
+        P = G.reshape(-1, 3); t_ = P[np.linalg.norm(P - m0, axis=1).argmax()]; tip.append(float(np.linalg.norm(t_ - form.foot(t_[None])[0])))   # true distance to the bare body (its nearest point)
+        xm = float(np.clip(m0[0], 0, form.XEND)); tall.append(float(np.ptp(P[:, 1]) / (form.TOP(xm) - form.BOT(xm))))
+        under.append(float(form.sd_full(G[0]).max()))
+        base = G[(dist <= bw * D) & (np.arange(len(G))[:, None] > 0)]
+        if len(base): gap.append(float(form.sd_full(base).max()))
+        Bb = G[dist <= bw * D]; T = form.plates(np.c_[Bb[:, :2], np.abs(form.z_on(np.clip(Bb[:, 0], 0, form.XEND), Bb[:, 1]))])[0]; lobe.append(float(T.max()))
+    R['PB2_plane_off_flank_deg'] = [round(min(ang), 1), round(max(ang), 1)]; R['PB2_pass'] = PB_PLANE[0] <= min(ang) and max(ang) <= PB_PLANE[1]
+    R['PB3_tip_off_skin_pctSL'] = [round(min(tip) * 100, 2), round(max(tip) * 100, 2)]; R['PB3_pass'] = PB_TIP[0] <= min(tip) and max(tip) <= PB_TIP[1]
+    R['PB4_height_over_depth'] = round(max(tall), 3); R['PB4_pass'] = max(tall) <= PB_TALL
+    R['PB5_root_under_skin_max_pctSL'] = round(max(under) * 100, 3); R['PB5_base_gap_pctSL'] = round(max(gap) * 100, 3) if gap else None
+    R['PB5_lobe_pctSL'] = round(min(lobe) * 100, 3)
+    st = (getattr(form, 'LOBE', None) or {}).get('step', 0.0); R['PB5_lobe_step_pctSL'] = round(st * 100, 3)
+    R['PB5_pass'] = max(under) < 0 and (not gap or max(gap) <= PB_GAP) and st > 0 and min(lobe) >= PB_LOBE_MIN * st
     return R
 
 
@@ -1684,6 +1761,7 @@ def cage_checks(C, V, form, rec):
     R.update(plate_rows_check(C, V, form)); R.update(plate_stand(form)); R.update(lip_rows_check(C, V, form)); R.update(lip_face(form)); R.update(tail_close_check(C, V)); R.update(nostril_check(C, V, form, rec))
     R.update(open_margin_check(C, V, form)); R.update(limb_check(C, V, form)); R.update(preop_limbs_check(C, V, form)); R.update(tail_join_check(C, V, form)); R.update(head_join_check(C, V, form, rec)); R.update(maxilla_reach(form, rec))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
+    R.update(pectoral_pose_checks(C, V, form, rec))
     return R
 
 
@@ -2099,9 +2177,17 @@ def planted_fins(C0, form, rec):
         fault = lambda kind, only=None: {n: (paired_sheet(form, f, 1 if n.endswith('_L') else -1, kind) if only is None or n.startswith(only) else v, f) for n, (v, f) in sh.items()}
         PL['PF planted baseline passes'] = all(v for k, v in paired_fin_checks(sh, form).items() if k.endswith('_pass'))
         old = paired_fin_checks(fault('project'), form)
-        PL['PF2 (side-view outline pushed out by tan(out): the fin too long)'] = not old['PF2_pass']
-        PL['PF3 (rows relaxed between root and outline, lifted by distance from the root: turned or cupped)'] = not old['PF3_pass']
-        n0 = next(iter(sh)); v0, f0 = sh[n0]; v1 = v0.copy(); v1[..., 2] -= (1 if n0.endswith('_L') else -1) * (np.abs(v0[..., 2]).min() + 0.01)
+        # (planted where it is a fault: pushed out by tan(out) a fin grows by 1 / cos(out); at the snapper's read 12 deg that is 2 %, inside PF2's 5 %)
+        # (and on traced fins only: it is the traced-outline rule of export r6; a synthesized outline pushed out stays flat, beryx r2)
+        if max([1 / np.cos(np.radians(float(f['out']))) - 1 for _, f in sh.values() if not f.get('synth')] or [0.0]) > PF_SIZE_TOL:
+            PL['PF2 (side-view outline pushed out by tan(out): the fin too long)'] = not old['PF2_pass']
+            PL['PF3 (rows relaxed between root and outline, lifted by distance from the root: turned or cupped)'] = not old['PF3_pass']
+        # a crease: the blade folded 40 deg about a row 0.7 of the way out (past the base band's rows; critic loop round 2: always
+        # planted, whatever the fin's outline)
+        n0 = next(iter(sh)); v0, f0 = sh[n0]; r0 = int(0.7 * v0.shape[0]); o0 = v0[r0, 0]; u0 = v0[r0, -1] - o0; u0 = u0 / np.linalg.norm(u0); t0 = np.radians(40.0)
+        W0 = v0[r0:] - o0; v2 = v0.copy(); v2[r0:] = o0 + W0 * np.cos(t0) + np.cross(u0, W0) * np.sin(t0) + u0 * (W0 @ u0)[..., None] * (1 - np.cos(t0))
+        PL['PF3 (the blade folded 40 deg across a row: a crease)'] = not paired_fin_checks({**sh, n0: (v2, f0)}, form)['PF3_pass']
+        v1 = v0.copy(); v1[..., 2] -= (1 if n0.endswith('_L') else -1) * (np.abs(v0[..., 2]).min() + 0.01)
         PL['PF1 (one fin moved 1 % SL across the midline)'] = not paired_fin_checks({**sh, n0: (v1, f0)}, form)['PF1_pass']
         base_ = paired_fin_checks(sh, form)
         if base_['PF5_last_ray_share'] is not None: PL['PF5 (no last ray: every ray ended on the rear edge down to the root)'] = not paired_fin_checks(fault('nolast'), form)['PF5_pass']
@@ -2114,6 +2200,38 @@ def planted_fins(C0, form, rec):
         if base_['PF7_under_root_bend_deg'] is not None: PL['PF7 (a fin under the belly turned out over its base: a curtain hanging from the belly)'] = not paired_fin_checks(fault('curtain'), form)['PF7_pass']
         if paired_fin_checks(sh, form)['PF4_root_to_skin_deg'] is not None and max(f['out'] for _, f in sh.values()) >= PF_ROOT_MAX + 10:
             PL['PF4 (the whole turn on the root line: a slab on the flank)'] = not paired_fin_checks(fault('hard'), form)['PF4_pass']
+    return PL
+
+
+def planted_pectoral(C0, V0, form, rec):
+    """PB1-PB5's planted faults, each built by the builder's own fault switch: 'wing' (the record's out angle as a flat blade, no
+    rest pose: ears), 'sticker' (round 1's rule: laid on the flank), 'erect' (the specimen's open fan kept at rest; only where the
+    record's fan is taller than PB_TALL), 'nolobe' (the form without its fleshy base) and the fin's base lifted 1 % SL off the skin."""
+    import copy as _c
+    from .fins import paired_sheet
+    f = rec['fins'].get('pectoral'); PL = {}
+    if not f or not f.get('edge') or 'pectoral_L' not in C0['fins']: return PL
+    def built(kind, form_=form):
+        out = {}
+        for s_, sg in (('L', 1), ('R', -1)):
+            V = paired_sheet(form_, f, sg, kind); nr, nc = V.shape[:2]
+            out[f'pectoral_{s_}'] = dict(V=V.reshape(-1, 3), F=[[r * nc + i, r * nc + i + 1, (r + 1) * nc + i + 1, (r + 1) * nc + i] for r in range(nr - 1) for i in range(nc - 1)])
+        return out
+    run = lambda fins, form_=form: pectoral_pose_checks(C0, V0, form_, rec, fins={**C0['fins'], **fins})
+    PL['PB planted baseline passes'] = all(v for k, v in run({}).items() if k.endswith('_pass'))
+    w = run(built('wing')); PL['PB1 (the record out angle as a flat blade: the pectorals stand out as ears)'] = not w['PB1_pass']
+    PL['PB3 (the same: the tip far off the skin)'] = not w['PB3_pass']
+    PL['PB2 (round 1 rule: the fin laid flat on the flank, a sticker)'] = not run(built('sticker'))['PB2_pass']
+    if f.get('edge_open') and np.ptp(np.asarray(f['edge_open'], float)[:, 1]) > np.ptp(np.asarray(f['edge'], float)[:, 1]) * 1.05:
+        PL['PB4 (the specimen\'s erect fan kept at rest: as tall as the body)'] = not run(built('erect'))['PB4_pass']
+    r2 = _c.deepcopy(rec); r2['fins']['fault'] = 'nolobe'
+    from .form import Form
+    PL['PB5 (no fleshy base in the form: the fin starts at a cut on the scales)'] = not run({}, Form(r2))['PB5_pass']
+    lift = {}
+    for k in ('pectoral_L', 'pectoral_R'):
+        G = pectoral_grid(C0['fins'][k]).copy(); G[1:, :, 2] += (1 if k.endswith('_L') else -1) * 0.01
+        lift[k] = dict(C0['fins'][k], V=G.reshape(-1, 3))
+    PL['PB5 (the fin lifted 1 % SL off its base: a gap between root and body)'] = not run(lift)['PB5_pass']
     return PL
 
 
@@ -2537,7 +2655,9 @@ def planted(C0, V0, VN0, form, rec):
         V = V0.copy(); m_ = np.array((o_.get('crest') or o_['margin'])[1:-1], int); V[m_] = V0[m_] - form.sd_body(V0[m_])[:, None] * grad(form.sd_body, V0[m_])
         PL["PL3 (the gill cover's edge left at its outline's height: the plate slopes down to the flap, a crease)"] = not open_margin_check(C0, V, form)['PL3_pass']
         mm_ = np.array(o_['margin'][1:-1], int); lp_ = np.array(o_['lip']); l_ = np.array([v for v in lp_ if v >= 0], int)
-        V = V0.copy(); V[l_] = V0[mm_[lp_ >= 0]] - 0.0012 * VN0[l_]
+        # moved in along the bare body's normal (the frame PL3 reads in): along the cage's vertex normal the lip landed 0.06 % SL behind
+        # the margin where the pectoral's fleshy base (form 'pectoral base') tilts the skin behind the slit (r2 snapper): no closed slit
+        V = V0.copy(); q_ = V0[mm_[lp_ >= 0]]; V[l_] = q_ - 0.0012 * grad(form.sd_body, q_)
         PL['PL3 (the slit closed under the flap: no shadow gap)'] = not open_margin_check(C0, V, form)['PL3_pass']
         V = V0.copy(); V[l_] = V0[l_] + np.array([0.006, 0, 0])
         PL['PL3 (the body\'s lip 0.6 % SL behind the edge: a black slot)'] = not open_margin_check(C0, V, form)['PL3_pass']
@@ -2647,7 +2767,7 @@ def planted(C0, V0, VN0, form, rec):
     PL['EX6 (no swim settings in the glTF)'] = not ex(swim_extras=None)['EX6_pass']
     PL['EX7 (LOD1 only 2 x fewer triangles than LOD0)'] = not ex(lod_chain=dict(levels=[dict(lod=0, tris=8000, from_m=0.0), dict(lod=1, tris=2000, from_m=5.0, tris_built=4000)]))['EX7_pass']
     PL['EX6 (one speed only, no envelopes to blend)'] = not ex(swim_extras=dict(wave=dict(amplitude_envelope_BL=[[0, 0.02, 0.0]], lam_BL=1.0, envelopes_by_speed=[{}]), beat_law={}, clips={}))['EX6_pass']
-    PL.update(planted_fins(C0, form, rec))
+    PL.update(planted_fins(C0, form, rec)); PL.update(planted_pectoral(C0, V0, form, rec))
     return PL
 
 

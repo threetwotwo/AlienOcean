@@ -672,9 +672,11 @@ def test_traced_paired_fins_keep_their_size_their_side_and_a_flat_blade(tmp_path
     C, form, rec = _traced_paired(tmp_path); R = paired_fin_checks(paired_sheets(C, rec), form)
     assert all(R[k] for k in ('PF1_pass', 'PF2_pass', 'PF3_pass', 'PF4_pass', 'PF5_pass', 'PF6_pass', 'PF7_pass')), R
     # export r7: the sickle pectoral has a last ray (its lower edge near the root), its tip stands no further off the body
-    # than PAIR_STAND although the record says 30 deg, and the pelvic fin turns out at its root (no curtain under the belly)
-    from creature_maker.fins import PAIR_STAND
-    assert R['PF5_last_ray_share'] > 0.2 and R['PF6_tip_stand_pctSL'] <= 115 * PAIR_STAND and form.PAIRED['pectoral']['out_used'] < rec['fins']['pectoral']['out'], (R, form.PAIRED)
+    # than PAIR_STAND although the record says 30 deg, and the pelvic fin turns out at its root (no curtain under the belly).
+    # Critic loop round 2: the pectoral at rest lies at the rest angle (the record's out within PAIR_REST_OUT), never further out
+    from creature_maker.fins import PAIR_STAND, PAIR_REST_OUT
+    ou = form.PAIRED['pectoral']['out_used']
+    assert R['PF5_last_ray_share'] > 0.2 and R['PF6_tip_stand_pctSL'] <= 115 * PAIR_STAND and PAIR_REST_OUT[0] <= ou <= min(PAIR_REST_OUT[1], rec['fins']['pectoral']['out']), (R, form.PAIRED)
     P = form.PAIRED['pelvic']; assert P['under'] and P['fan_traced'] > P['fan_record'] and abs(P['fold'] - P['fan_record'] / P['fan_traced']) < 1e-3
     V = np.array(C['fins']['pelvic_L']['V']).reshape(-1, 25, 3); tip = V[-1][np.linalg.norm(V[-1] - V[1, 0], axis=1).argmax()] - V[1, 0]; c = V[1, -1] - V[1, 0]
     ang = np.degrees(np.arccos(tip @ c / np.linalg.norm(tip) / np.linalg.norm(c)))        # the leading ray from the root line, in the fin's own plane
