@@ -3166,6 +3166,36 @@ const B91C_KNEE_R := 0.038         # m: the knee's flesh over its joint (the J6 
 const B91C_ON := 0.02              # m: a knee's surface at most this far over the sand while she kneels
 const B91C_SINK := 0.01            # m: ... and at most this far into it
 const B91C_SLIDE := 0.015          # m: a knee's slide over the sand while she kneels
+## J73, r3b (critique_settle faults 1 and 2, its section 4's must-fix 1 and 2): she lowers onto her knees, she does not
+##   rise into them, and her legs neither whip in nor flick out:
+##   - (fault 1) from the settle's onset (seabed_rest first over 0) to B91C_AFTER after it is full her pelvis and each
+##     shoulder never rise more than B91C_RISE over their heights at the onset; at knee contact (a knee's joint within
+##     B91C_CONTACT of m02 KNEE_R over the sand) her centre (m02 body_centre_y) is still coming down at B91C_VC; after it
+##     she sinks B91C_SINK_M more, 90 % of it no sooner than B91C_SINK_T after the contact; her trunk (pelvis -> neck) is
+##     within B91C_TRUNK of its kneel (its angle at the let-go) from B91C_TRUNK_T after full until the let-go
+##   - (fault 2) in the settle-in (onset .. full + B91C_LEG_TAIL) and the settle-out (let-go .. back to 0 +
+##     B91C_LEG_TAIL, before the stick) no toe or ankle moves faster than B91C_LEG_V against the pelvis, nor steps more
+##     than B91C_LEG_STEP in one tick; on release her feet (ankles, toes) stay B91C_FEET_LOW or lower over the sand until
+##     both knees have left it (the knee's surface over B91C_ON), and both knees are bent under B91C_EXT_KNEE by
+##     B91C_EXT_T after the let-go and stay so until the stick (her legs extend behind her, not folded up to the trim)
+const B91C_RISE := 0.01            # m
+const B91C_AFTER := 2.0            # s
+const B91C_CONTACT := 0.01         # m
+const B91C_VC := Vector2(0.03, 0.15)        # m/s down
+const B91C_SINK_M := Vector2(0.005, 0.02)   # m
+const B91C_SINK_T := 0.3           # s
+const B91C_TRUNK := 2.0            # deg
+const B91C_TRUNK_T := 0.3          # s
+const B91C_LEG_TAIL := 0.5         # s
+const B91C_LEG_V := 0.8            # m/s
+const B91C_LEG_STEP := 0.3         # m/s
+const B91C_FEET_LOW := 0.30        # m
+const B91C_EXT_KNEE := 30.0        # deg
+const B91C_EXT_T := 0.8            # s
+## m: the sand's height under 'q' (NAN where there is none)
+func _sand_y(q: Vector3) -> float:
+	var h: Dictionary = wq.ray_down(q.x, q.z, q.y + 0.6, 3.0)
+	return NAN if h.is_empty() else float((h.position as Vector3).y)
 func _seabed_row(p: Dictionary, dt: float) -> void:
 	var sw = body.motor.swimmer
 	if not rec.has("sb"): rec.sb = {"max": 0.0, "rev": 0, "last_d": 0.0, "prev": 0.0, "settled_t": -1.0, "k0": {}, "on_lo": INF, "on_hi": -INF, "slide": 0.0,
@@ -3214,6 +3244,111 @@ func _seabed_row(p: Dictionary, dt: float) -> void:
 			sb.band += dt; sb.band_max = maxf(sb.band_max, sb.band)
 		else: sb.band = 0.0
 		if sb.band > LETGO_HOLD: _fail("J73", "after letting go her trunk held %.0f-%.0f deg off plumb for over %.1f s (a half-trim)" % [LETGO_BAND.x, LETGO_BAND.y, LETGO_HOLD])
+	# (r3b) the drawn joints each tick from the approach on (judged at the end: the windows hang on full and back to 0)
+	if t >= 6.0 and t < B91C_SWIM + 0.5 and p.has("skel"):
+		var sk: Dictionary = p.skel
+		var jp := func(b: String) -> Vector3: return (sk[b] as Transform3D).origin
+		var pel: Vector3 = jp.call("pelvis")
+		var row := {"t": t, "r": r, "pel": pel, "pel_h": pel.y - _sand_y(pel), "c_h": sw.body_centre_y() - _sand_y(pel),
+			"trunk": rad_to_deg(acos(clampf(((jp.call("neck_lower") as Vector3) - pel).normalized().y, -1.0, 1.0)))}
+		for sd in ["l", "r"]:
+			var sh: Vector3 = jp.call("upperarm_" + sd)
+			var hp: Vector3 = jp.call("thigh_" + sd); var kn: Vector3 = jp.call("calf_" + sd)
+			var an: Vector3 = jp.call("foot_" + sd); var to: Vector3 = jp.call("ball_" + sd)
+			row["sh_" + sd] = sh.y - _sand_y(sh)
+			row["kn_" + sd] = kn.y - _sand_y(kn)
+			row["an_" + sd] = an.y - _sand_y(an); row["to_" + sd] = to.y - _sand_y(to)
+			row["kf_" + sd] = 180.0 - rad_to_deg((hp - kn).angle_to(an - kn))
+			row["ra_" + sd] = an - pel; row["rt_" + sd] = to - pel
+		if not sb.has("rows"): sb.rows = []
+		(sb.rows as Array).append(row)
+
+## (r3b) the settle's and the release's checks over the rows (see B91C_RISE ..); returns the report's text
+func _seabed_r3b(sb: Dictionary) -> String:
+	var rows: Array = sb.get("rows", [])
+	if rows.is_empty(): return ""
+	var dt := 1.0 / float(tick)
+	var i_on := -1
+	for i in rows.size():
+		if float(rows[i].r) > 0.0 and float(rows[i].t) < B91C_LETGO: i_on = i; break
+	if i_on < 0 or sb.t_full < 0.0: return ""
+	var r0: Dictionary = rows[i_on]
+	var t_on: float = r0.t
+	# fault 1: no rise
+	var rise := {"pel": -INF, "sh_l": -INF, "sh_r": -INF}
+	for i in range(i_on, rows.size()):
+		var rw: Dictionary = rows[i]
+		if float(rw.t) > float(sb.t_full) + B91C_AFTER or float(rw.t) >= B91C_LETGO: break
+		rise.pel = maxf(rise.pel, float(rw.pel_h) - float(r0.pel_h))
+		rise.sh_l = maxf(rise.sh_l, float(rw.sh_l) - float(r0.sh_l)); rise.sh_r = maxf(rise.sh_r, float(rw.sh_r) - float(r0.sh_r))
+	for k in rise:
+		if rise[k] > B91C_RISE: _fail("J73", "settling, her %s rose %.1f cm over its height at the onset (at most %.0f): she rises into the kneel" % [{"pel": "pelvis", "sh_l": "left shoulder", "sh_r": "right shoulder"}[k], rise[k] * 100.0, B91C_RISE * 100.0])
+	# knee contact, her centre's speed at it, the sink after it
+	var kr: float = body.motor.swimmer.KNEE_R
+	var i_c := -1
+	for i in range(i_on, rows.size()):
+		if float(rows[i].t) >= B91C_LETGO: break
+		if minf(float(rows[i].kn_l), float(rows[i].kn_r)) <= kr + B91C_CONTACT: i_c = i; break
+	var vc := NAN; var sink := NAN; var t_sink := NAN
+	if i_c < 1: _fail("J73", "settling, no knee came within %.0f cm of resting on the sand" % (B91C_CONTACT * 100.0))
+	else:
+		vc = -(float(rows[i_c].c_h) - float(rows[i_c - 1].c_h)) / dt
+		if vc < B91C_VC.x or vc > B91C_VC.y: _fail("J73", "at knee contact (%.2f s) her centre comes down at %.3f m/s (%.2f-%.2f: still lowering onto them)" % [rows[i_c].t, vc, B91C_VC.x, B91C_VC.y])
+		var c0: float = rows[i_c].c_h
+		var lo := c0
+		for i in range(i_c, rows.size()):
+			if float(rows[i].t) >= B91C_LETGO: break
+			lo = minf(lo, float(rows[i].c_h))
+		sink = c0 - lo
+		for i in range(i_c, rows.size()):
+			if c0 - float(rows[i].c_h) >= 0.9 * sink: t_sink = float(rows[i].t) - float(rows[i_c].t); break
+		if sink < B91C_SINK_M.x or sink > B91C_SINK_M.y: _fail("J73", "after knee contact her centre sinks %.1f cm more (%.1f-%.0f)" % [sink * 100.0, B91C_SINK_M.x * 100.0, B91C_SINK_M.y * 100.0])
+		elif t_sink < B91C_SINK_T: _fail("J73", "after knee contact her centre sinks 90 %% of its last %.1f cm in %.2f s (no sooner than %.1f: she sinks onto them, no stop)" % [sink * 100.0, t_sink, B91C_SINK_T])
+	# her trunk at its kneel soon after full
+	var tr_end := NAN
+	var tr_dev := 0.0
+	for i in range(rows.size() - 1, -1, -1):
+		if float(rows[i].t) < B91C_LETGO: tr_end = rows[i].trunk; break
+	for rw in rows:
+		if float(rw.t) >= float(sb.t_full) + B91C_TRUNK_T and float(rw.t) < B91C_LETGO: tr_dev = maxf(tr_dev, absf(float(rw.trunk) - tr_end))
+	if tr_dev > B91C_TRUNK: _fail("J73", "kneeling, her trunk is %.1f deg off its kneel (%.0f deg off plumb) %.1f s or more after full (at most %.0f: no drift)" % [tr_dev, tr_end, B91C_TRUNK_T, B91C_TRUNK])
+	# fault 2: the legs' speed against the pelvis in the settle-in and the settle-out
+	var t_out1 := minf(B91C_SWIM, (float(sb.t_zero) if float(sb.t_zero) > 0.0 else B91C_SWIM) + B91C_LEG_TAIL)
+	var wins := [["settle-in", t_on, float(sb.t_full) + B91C_LEG_TAIL], ["settle-out", B91C_LETGO, t_out1]]
+	var leg_rep := ""
+	for w in wins:
+		var vmax := 0.0; var smax := 0.0; var vwho := ""; var vt := 0.0
+		var prev := {}
+		for i in range(1, rows.size()):
+			var rw: Dictionary = rows[i]; var rp: Dictionary = rows[i - 1]
+			if float(rw.t) < float(w[1]) or float(rw.t) > float(w[2]): continue
+			for k in ["ra_l", "ra_r", "rt_l", "rt_r"]:
+				var v: float = ((rw[k] as Vector3) - (rp[k] as Vector3)).length() / dt
+				if v > vmax: vmax = v; vwho = k; vt = rw.t
+				if prev.has(k): smax = maxf(smax, absf(v - float(prev[k])))
+				prev[k] = v
+		var nm: String = {"ra_l": "left ankle", "ra_r": "right ankle", "rt_l": "left toe", "rt_r": "right toe", "": "-"}[vwho]
+		if vmax > B91C_LEG_V: _fail("J73", "%s: her %s moves %.2f m/s against her pelvis at %.2f s (at most %.1f: no leg whip)" % [w[0], nm, vmax, vt, B91C_LEG_V])
+		if smax > B91C_LEG_STEP: _fail("J73", "%s: a toe's or ankle's speed against her pelvis steps %.2f m/s in one tick (at most %.1f)" % [w[0], smax, B91C_LEG_STEP])
+		leg_rep += " %s %.2f m/s (%s %.2f s), step %.2f;" % [w[0], vmax, nm, vt, smax]
+	# the release: feet low until the knees are off the sand, then the legs extend
+	var feet_hi := -INF; var t_off := NAN; var kf_late := -INF; var kf_at := NAN
+	for rw in rows:
+		var tt: float = rw.t
+		if tt < B91C_LETGO or tt >= B91C_SWIM: continue
+		var off: bool = minf(float(rw.kn_l), float(rw.kn_r)) - B91C_KNEE_R > B91C_ON
+		if is_nan(t_off):
+			if off: t_off = tt
+			else: feet_hi = maxf(feet_hi, maxf(maxf(float(rw.an_l), float(rw.an_r)), maxf(float(rw.to_l), float(rw.to_r))))
+		if tt >= B91C_LETGO + B91C_EXT_T:
+			if is_nan(kf_at): kf_at = maxf(float(rw.kf_l), float(rw.kf_r))
+			kf_late = maxf(kf_late, maxf(float(rw.kf_l), float(rw.kf_r)))
+	if feet_hi > B91C_FEET_LOW: _fail("J73", "releasing, a foot rose to %.2f m over the sand while her knees were still on it (at most %.2f)" % [feet_hi, B91C_FEET_LOW])
+	if is_nan(t_off): _fail("J73", "releasing, her knees never left the sand before the stick")
+	if kf_late > B91C_EXT_KNEE: _fail("J73", "released, a knee is bent %.0f deg %.1f-%.1f s after the let-go (under %.0f: her legs extend behind her, not folded up)" % [kf_late, B91C_EXT_T, B91C_SWIM - B91C_LETGO, B91C_EXT_KNEE])
+	return "; r3b: onset %.2f s, rise pelvis %+.1f cm shoulders %+.1f/%+.1f cm; knee contact %s s at %.3f m/s down, sinks %.1f cm (90 %% in %.2f s); trunk off its kneel (%.1f deg) by %.1f deg from full + %.1f s; legs vs pelvis:%s release feet %.2f m till knees off at %s s, knees %.0f deg at let-go + %.1f s (most %.0f till the stick)" % [
+		t_on, rise.pel * 100.0, rise.sh_l * 100.0, rise.sh_r * 100.0, ("%.2f" % rows[i_c].t) if i_c >= 1 else "never", vc, sink * 100.0, t_sink, tr_end, tr_dev, B91C_TRUNK_T,
+		leg_rep, feet_hi, ("%.2f" % t_off) if not is_nan(t_off) else "never", kf_at, B91C_EXT_T, kf_late]
 
 func _seabed_end() -> String:
 	if not rec.has("sb"): return ""
@@ -3231,7 +3366,7 @@ func _seabed_end() -> String:
 	return "; seabed rest: full at %.2f s, settled %.2f s, back to 0 at %.2f s, reversals %d; knees' surface %.1f..%.1f mm over the sand, slide %.1f mm; shoulders %.3f-%.3f m, pelvis %.3f-%.3f m, trunk %.0f-%.0f deg off plumb; wrist targets (the sand under the shoulders):%s; after letting go longest in %.0f-%.0f deg %.2f s" % [
 		sb.t_full, sb.settled_t, sb.t_zero, sb.rev, sb.on_lo * 1000.0, sb.on_hi * 1000.0, sb.slide * 1000.0,
 		shs.min() if shs.size() > 0 else NAN, shs.max() if shs.size() > 0 else NAN, pls.min() if pls.size() > 0 else NAN, pls.max() if pls.size() > 0 else NAN,
-		trs.min() if trs.size() > 0 else NAN, trs.max() if trs.size() > 0 else NAN, wr, LETGO_BAND.x, LETGO_BAND.y, sb.band_max]
+		trs.min() if trs.size() > 0 else NAN, trs.max() if trs.size() > 0 else NAN, wr, LETGO_BAND.x, LETGO_BAND.y, sb.band_max] + _seabed_r3b(sb)
 
 # ---------------------------------------------------------------- (lever 5 round 2) B91x: no half-trim after letting go
 const LETGO_SETTLE := 2.5          # s after letting go: by then she floats or trims
