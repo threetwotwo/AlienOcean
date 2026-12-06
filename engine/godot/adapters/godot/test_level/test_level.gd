@@ -121,7 +121,9 @@ func set_preset(name: String, save := true) -> void:
 		win.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	if DisplayServer.screen_get_scale() >= 1.99 and OS.get_environment("AO_FULL_RES") != "1": set_toggle("half_res", true)
 	if OS.get_environment("AO_SHADOW_SIZE") == "" and OS.get_environment("AO_SHADOW_Q") == "":   # bench levers win
-		set_toggle("shadow_8k", name == "quality"); set_toggle("shadow_soft_high", name == "quality")
+		# both presets 4096 map, medium filter (Gary's pick 6 Dec, Style choices "sun shadow quality" D: same-camera crops matched,
+		# plans/perf/shadow_options/; Mac Quality saves about 4-8 ms). The toggles stay as bench levers.
+		set_toggle("shadow_8k", false); set_toggle("shadow_soft_high", false)
 	# sun shadow cascades: Performance 2, Quality 4 (Gary's pick, 4 Dec: same-camera pictures matched, plans/perf/cascades/)
 	if OS.get_environment("AO_SHADOW_SPLITS") == "" and not ShadowLevers.is_on("sun_2split"):
 		game.world_root.light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if name == "performance" else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
@@ -311,8 +313,8 @@ func toggle_names() -> Array:
 	return ["sdfgi", "god_rays", "caustics", "agx", "bloom", "taa", "ssao", "cortao", "gtao", "vbao", "ssil", "shadows", "half_res", "grass_v2", "schools", "sea", "lagoon", "tide", "collider", "bubbles", "gi_half", "shadow_8k", "shadow_soft_high", "lagoon_floor", "lagoon_dress", "lagoon_reef", "grass"] + CostProbes.NAMES + ShadowLevers.names()
 
 var _gi_half := false
-var _shadow_8k := true          # project default (Quality); the Performance preset turns these off
-var _shadow_soft_high := true
+var _shadow_8k := false         # project default 4096 / medium for both presets (Gary 6 Dec); on = 8192 / high, a bench lever
+var _shadow_soft_high := false
 
 func get_toggle(n: String) -> bool:
 	var wr := game.world_root
@@ -385,9 +387,8 @@ func set_toggle(n: String, on: bool) -> void:
 		# cheaper-setting candidates (perf thread, 28 Nov), all off = today's look; each is timed by the perf runner's ABA and judged
 		# by its picture before it could become a default
 		"gi_half": _gi_half = on; RenderingServer.gi_set_use_half_resolution(on)        # SDFGI's per-pixel gather at half size
-		# the sun shadow's map and filter (29 Nov): the Quality preset (project default) keeps the look thread's image-quality fix
-		# (8192 map, high filter: no banded penumbrae, tests/test_image_quality.gd); the Performance preset turns both off (4096,
-		# medium; Mac Vulkan at 1080p: 2.4 ms and 1.3 ms saved, at half the pixels the map's texel size matters less)
+		# the sun shadow's map and filter: on = 8192 map / high filter (the 29 Nov image-quality fix); off = 4096 / medium, both
+		# presets since Gary's pick 6 Dec (same-camera crops matched; Mac Quality about 4-8 ms saved). Bench levers now.
 		"shadow_8k": _shadow_8k = on; RenderingServer.directional_shadow_atlas_set_size(8192 if on else 4096, true)
 		"shadow_soft_high":
 			_shadow_soft_high = on
