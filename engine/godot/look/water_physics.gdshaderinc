@@ -39,6 +39,7 @@ global uniform float water_es0;
 global uniform float water_ek0;
 global uniform float water_exposure;
 global uniform float water_glow_k;
+global uniform float water_eye_floor;   // m: the seabed under the eye (WorldRoot, from core/world/bathymetry.gd); 0 = the lagoon floor
 global uniform float water_unified;  // 1 = the unified water test (WorldRoot.WATER_UNIFIED)
 global uniform float water_fog_k;    // the water's own brightness dial, every depth (1 = today's look; AO_FOG_K)
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
@@ -81,6 +82,9 @@ vec3 w_sun_phase(float z0, float ct, float muw) {
 // shaft streaks still sharp on a floor 105 m down): below the neutral layer each metre of slant path scatters b of the beam,
 // smearing it; only the unscattered share can draw the light net's pattern (caustics) and the shafts. 1 in the lagoon.
 float w_direct_share(float z) { return exp(-dot(water_b, vec3(1.0 / 3.0)) * max(z - water_neutral_z, 0.0) / max(water_sun_w.y, 0.2)); }
+// the distance over which a ray's water glow forms (95%: 3 / the haze's own loss, as w_glow): which water lights a ray is the
+// water within this reach of the eye (look thread, 6 Dec: the floor / open-water probe of underwater_view and sea_under)
+float w_glow_reach() { vec3 c = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms); return 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3); }
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
@@ -135,7 +139,12 @@ vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
 // level (as w_deep_o draws it there), x 4 looking straight up and / 4 looking straight down, smooth in d.y (the asymptotic
 // light field's shape, sun lobe aside); plus the sun's scattered beam (w_sun_phase, widening with depth). The view:
 // scene x T + water x (1 - T), T = exp(-c L). Returns the water's part; the caller adds scene x T.
-float w_unified_w(float z0) { return water_unified * smoothstep(water_neutral_z, water_neutral_z + 12.0, z0); }
+// what of the scene behind reaches the eye through L m (the unified water): the same loss the water's own light builds up with
+// (forward-scattered light stays on the ray, similarity relation), so a floor fades into exactly the water beside it. With the
+// full beam loss a + b for the scene but a + b (1 - g) for the glow, a floor 30-60 m off lost more than the water gained: a dark
+// band where the floor met the water at the horizon (stress test, floor 5 m under her at 40 m, Gary 5 Dec)
+vec3 w_unified_T(float L) { return exp(-(water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms)) * L); }
+float w_unified_w(float z0) { return water_unified > 1.5 ? 1.0 : water_unified * smoothstep(water_neutral_z, water_neutral_z + 12.0, z0); }   // 2 = unified at every depth, lagoon too (AO_WATER_UNIFIED=2 test)
 vec3 w_unified(vec3 d, float z0, float L, float ocean) {
 	vec3 c = water_a + water_b;
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
@@ -144,8 +153,8 @@ vec3 w_unified(vec3 d, float z0, float L, float ocean) {
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
 	vec3 Lh = Ed * 1.8 * rrs * (c + kd) / c * 3.0;
-	vec3 own = Lh * exp2(2.0 * d.y) * (1.0 - exp(-c * min(L, 1e4)));
 	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	vec3 own = Lh * exp2(2.0 * d.y) * (1.0 - exp(-ch * min(L, 1e4)));
 	float muw = max(water_sun_w.y, 0.05);
 	vec3 ph = w_sun_phase(z0, dot(d, water_sun_w), muw);
 	return water_glow_k * water_fog_k * (own + water_b * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
@@ -170,7 +179,9 @@ vec3 w_EH() {
 // the water's diffuse light on a surface at depth z (m under the surface) whose normal points up by `up` (0.5 + 0.5 n.y), in nits per
 // unit albedo: sky from above exp(-Ku z), the sand's bounce from below (as under_model.py); seabed_surface and ground_surface
 vec3 w_fill(float z, float up) {
-	float H = max(water_y - water_floor_y, 0.05);
+	// the floor the bounce comes from: the seabed under the eye where the world knows it (Mac bench 5 Dec: out over the open ocean
+	// she was lit from below by lagoon sand that is not there and read white), else the lagoon's floor
+	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	vec3 ek = water_ek0 * w_Tu(z);
 	vec3 eh = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
