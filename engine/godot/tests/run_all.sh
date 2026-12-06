@@ -94,6 +94,9 @@ for r in 20 120; do
   python3 tests/check_swim_calib.py "$OUT/m04_swim_$r" $r | grep -E "^FAIL|J71 swim" || true
   python3 tests/check_swim_calib.py "$OUT/m04_swim_$r" $r >/dev/null || rc=1
 done
+# (swim r10) the same swim at 20 and 120 Hz: her centre of mass's speed within 0.5 %, the kick's phase within 0.01 cycle
+python3 tests/check_swim_calib.py --rates "$OUT/m04_swim_20" 20 "$OUT/m04_swim_120" 120 | grep -E "^FAIL|J71 swim rates" || true
+python3 tests/check_swim_calib.py --rates "$OUT/m04_swim_20" 20 "$OUT/m04_swim_120" 120 >/dev/null || rc=1
 rm -rf "$OUT/m04_swim_fault"
 BS_STICK_DUMP="$OUT/m04_swim_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swimcalib --only B101 >/dev/null 2>&1
 if python3 tests/check_swim_calib.py "$OUT/m04_swim_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT swimcalib NOT CAUGHT"; rc=1; else echo "M04 planted fault swimcalib caught"; fi

@@ -279,6 +279,7 @@ var rig
 var wq
 var renv := {}
 var t := 0.0
+var t_n := 0     # (swim r10) ticks into the case: t is t_n / tick (see _physics_process)
 var warm := 0
 var prev := {}
 var ref_spans := {}
@@ -331,7 +332,7 @@ var film_n := 0                 # (swim r6) frames the close camera has followed
 const FILM_DOLLY_W := Vector2(3.0, 10.0)      # rad/s: the dolly's spring to the box target, not kicking .. kicking (critically damped)
 const FILM_KICK_W := 10.0                      # rad/s: how fast the dolly takes her kicking up (critically damped, stepped exactly); letting go is at once
 const FILM_OFF_W := Vector2(8.0, 3.0)         # rad/s: her body's centre off the motor's point, followed critically damped (not kicking .. kicking: the kick's heave nulled)
-const FILM_LAUNCH_W := 3.0                    # rad/s: through a push-off the dolly rides the body's centre itself (the motor's point stands while she turns about her centre)
+const FILM_LAUNCH_W := 6.0                    # rad/s: through a push-off the dolly rides the body's centre itself (the motor's point stands while she turns about her centre) (swim r10: 3 -> 6: the rig's kick drawn through the tip moves her body's centre on its beats, and at 3 the frame let it 27 px in 0.2 s, J71 cam_push_body_px 25; at 6 23-24, the camera's acceleration 3.1 m/s2)
 const FILM_FLOOR_GAP := Vector2(0.3, 1.2)     # m: her lower foot over the floor under it: the dolly rides the body's centre from 1.2 m (not kicking) to wholly at 0.3
 const FILM_FLOOR_W := 20.0                    # rad/s: how fast it takes that ride up or lets it go (critically damped)
 # (swim r9) her body's segments for the camera's centre of mass: [from, to, mass share, the segment's centre along it]
@@ -359,6 +360,32 @@ var film_mv := []                # (swim r8) per film frame, with film_ph: [the 
 const FILM_GAP_W := 4.0                        # rad/s: letting go, her kick-free velocity's gap over the motor's eases out at this rate (critically damped, exact)
 var film_gap := Vector3.ZERO     # (swim r9 finish) her kick-free velocity over the motor's, and its rate: held and eased out as she stops kicking
 var film_gap_v := Vector3.ZERO
+# (swim r10; critique r9 fault 7: "the idle bob hidden: the camera target bobs 11.4 cm, so the head moves 7 px on screen
+# against 10.2 cm in the world", and the toes leave the bottom of the frame in the hover and the float) hanging still
+# (not kicking, under FILM_IDLE_V.y m/s, not pushing off) the dolly's height follows her body's centre slowly
+# (FILM_IDLE_W, critically damped, nothing fed forward: a camera operator holding the frame while she bobs, so the bob
+# shows), FILM_IDLE_DROP under it (she sits higher in the frame: her hanging toes inside it); its share comes in and
+# goes critically damped at FILM_IDLE_K
+const FILM_IDLE_V := Vector2(0.25, 0.60)      # m/s: her speed over which the idle's hold gives way to the dolly
+const FILM_IDLE_W := 0.20                     # rad/s: hanging still, the dolly's height follows her this slowly ...
+const FILM_IDLE_W_FAR := 3.0                  # rad/s: ... and this fast once she is FILM_IDLE_BAND.y off its height (a drift, not a bob)
+const FILM_IDLE_BAND := Vector2(0.05, 0.12)   # m
+const FILM_IDLE_DROP := 0.04                 # m: ... this far under her body's centre
+const FILM_IDLE_K := 2.5                      # rad/s: how fast the idle's hold comes in and goes (critically damped)
+var film_idle := Vector2.ZERO                 # the idle hold's share, and its rate
+var film_iy := Vector2.ZERO                   # the idle hold's height and its rate
+# (swim r10; critique r9 fault 7: "the toes stay inside the frame in the hover and float, or the frame widens") upright
+# in the water her body is 1.6 m from the head's top to the toes (0.7 m over her centre of mass, 0.9 under it, legs
+# bent), and at the films' 2.6 m the frame under the y = 58 crop line holds 1.54 m with 40 px of headroom and the toes
+# 4 px inside: it cannot hold her, nor her hover's 30 px bob on top. The frame widens as her body comes upright: the
+# camera stands up to FILM_BACK further off as her pitch off level rises over FILM_BACK_PITCH (rad), critically
+# damped at FILM_BACK_K (rad/s); level, swimming, it is the films' 2.6 m. The film's camera rows carry the factor
+# (column 17) for the checks' projections
+const FILM_BACK := 0.12
+const FILM_BACK_PITCH := Vector2(0.25, 0.75)
+const FILM_BACK_K := 3.0
+var film_bk := Vector2.ZERO                   # the widening's share, and its rate
+var film_back := 1.0                          # the camera's distance now, over its 2.6 m
 var film_motes: MultiMeshInstance3D = null     # (swim r5) world-fixed motes round the camera: what her speed and heave read against
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
@@ -662,6 +689,8 @@ func _start_next() -> bool:
 	if fault == "stiffoot": rig.swim_foot_gain = 0.0     # (swim mix) planted: ankles and toes frozen in the water
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
+	t_n = 0
+	film_back = 1.0
 	warm = 2
 	_new_rec()
 	return true
@@ -712,7 +741,7 @@ func _physics_process(dt: float) -> bool:
 		rec.hitch_acc = float(rec.get("hitch_acc", 0.0)) + dt
 		var ph: int = int(rec.ticks) % 23
 		if ph > 0 and ph <= 1 + (int(rec.ticks) / 23) % 5:
-			t += dt
+			t_n += 1; t = float(t_n) / float(tick)
 			rec.ticks += 1
 			return false
 		rdt = rec.hitch_acc
@@ -727,7 +756,10 @@ func _physics_process(dt: float) -> bool:
 	if fault == "flip" and rec.ticks == 120:
 		var a: Dictionary = pose.armL
 		a.mid = a.root + (a.root - a.mid)             # planted: elbow mirrored through the shoulder for one tick
-	t += dt
+	# (swim r10) the case's clock counts whole ticks: t += dt summed 0.05 120 times to 1e-15 under 6.0, so at 20 Hz an
+	# input switched at 6.0 s was read a tick late (B101's push-off began 0.05 s after the 120 Hz run's, and her kick's
+	# phase and speed trailed it by that tick ever after)
+	t_n += 1; t = float(t_n) / float(tick)
 	_check(pose, rdt)
 	if film == "" and cur.kind == "pool" and OS.has_environment("BS_STICK_DUMP") and int(rec.ticks) % maxi(1, tick / 30) == 0:
 		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))     # (swim r6) the close camera, unrendered, for J71
@@ -1375,8 +1407,8 @@ func _film_frame(pose: Dictionary) -> void:
 		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))
 		tgt = film_track + Vector3(0, 0.08, 0)
 		_film_motes(tgt)
-		var cp := tgt + cam_side * 2.6 + Vector3(0, 0.10, 0)
-		if film_front: cp = tgt + (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44) * 2.6 + Vector3(0, 0.10, 0)     # (posture) three-quarter front
+		var cp := tgt + cam_side * (2.6 * film_back) + Vector3(0, 0.10, 0)
+		if film_front: cp = tgt + (Vector3.UP.cross(cam_side) * 0.90 + cam_side * 0.44) * (2.6 * film_back) + Vector3(0, 0.10, 0)     # (posture) three-quarter front
 		if film_legs:     # (swim mix) knees to toes fill the frame: centred between the knees and the feet, 1.25 m out, a little above
 			# (half a leg down her body axis from the pelvis, smoothed: the camera does not ride the kick)
 			var ax: Vector3 = pose.get("bodyAxisY", Vector3.UP)
@@ -1455,6 +1487,8 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 			film_mv.clear(); film_cam = bc; film_cam_v = sw_m.vel; film_dk = Vector2.ZERO; film_dl = Vector2.ZERO; film_df = Vector2.ZERO
 			film_off = bc - sw_m.pos; film_off_v = Vector3.ZERO; film_vff = sw_m.vel; film_vbc = sw_m.vel
 			film_gap = Vector3.ZERO; film_gap_v = Vector3.ZERO
+			film_idle = Vector2(1.0 if sw_m.vel.length() < FILM_IDLE_V.x and not sw_m.kick_live else 0.0, 0.0); film_iy = Vector2(bc.y - FILM_IDLE_DROP, 0.0)
+			film_bk = Vector2(smoothstep(FILM_BACK_PITCH.x, FILM_BACK_PITCH.y, absf(float(sw_m.att_pitch))), 0.0)
 		var bv: Vector3 = sw_m.vel if film_hist.is_empty() else (bc - (film_hist[film_hist.size() - 1][0] as Vector3)) / fdt
 		film_hist.append([bc, bv]); film_ph.append(sw_m.kick_ph)
 		film_mv.append(Vector2(Vector2(sw_m.vel.x, sw_m.vel.z).length(), sw_m.vel.y))
@@ -1534,6 +1568,13 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 		film_gap = g_fade.lerp(v_kf - sw_m.vel, kw)
 		film_gap_v = gv_fade * (1.0 - kw)
 		var vff: Vector3 = sw_m.vel + film_gap + film_off_v
+		# (swim r10; critique r9 fault 7: "the kick-rate bob: 1.95 cm in cruise, 1.67 in boost and 1.49 in the second
+		# cruise", asked 1 cm or less) ROOT: kicking, the offset's vertical rate was fed forward to the dolly as well as the
+		# box target's height. Her body's centre rises and sinks about the motor's point with her legs' wave, by more in
+		# a full kick than in the phrase's light one, and the offset's spring (3 rad/s) passed that change of a kick's
+		# mean height a kick at a time, which the box target (a kick's mean, carried to now) already holds still. Kicking,
+		# her height is the box target's alone (J71 cam_kbob, the critique's measure: 0.80 / 0.76 / 0.87 cm, round 9 1.95 / 1.67 / 1.56)
+		vff.y -= film_off_v.y * wk
 		# through a push-off the motor's point stands while she turns about her centre, then her sweep throws it: ride the
 		# body's centre itself
 		film_vbc += (bv - film_vbc) * (1.0 - exp(-fdt / 0.05))
@@ -1554,6 +1595,18 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 		var fl_goal: float = (1.0 - smoothstep(FILM_FLOOR_GAP.x, FILM_FLOOR_GAP.y, gap)) * (1.0 - kw) if is_finite(gap) else 0.0
 		film_df = _cd_exact(film_df, fl_goal, FILM_FLOOR_W, fdt)
 		vff = vff.lerp(film_vbc, clampf(maxf(film_dl.x, film_df.x), 0.0, 1.0))
+		# (swim r10) hanging still, the idle hold on the dolly's height (FILM_IDLE_*)
+		var wi_goal: float = (1.0 - kw) * (1.0 - smoothstep(FILM_IDLE_V.x, FILM_IDLE_V.y, sw_m.vel.length())) * (0.0 if sw_m.launch_t >= 0.0 or sw_m.tip_time() >= 0.0 else 1.0) * (1.0 - clampf(film_df.x, 0.0, 1.0))
+		film_idle = _cd_exact(film_idle, wi_goal, FILM_IDLE_K, fdt)
+		if film_idle.x < 0.01 and wi_goal <= 0.0: film_iy = Vector2(film_cam.y, film_cam_v.y)     # (out of the idle the hold rides with the dolly: it takes over from where the dolly is)
+		# (it holds while she bobs about its height, FILM_IDLE_BAND.x each way, and follows her as she drifts past that:
+		# rising into the float after a settle, 15 cm over 3 s, a hold at FILM_IDLE_W let her crown up to 16 px of the crop)
+		var iy_e: float = absf(bc.y - FILM_IDLE_DROP - film_iy.x)
+		film_iy = _cd_exact(film_iy, bc.y - FILM_IDLE_DROP, lerpf(FILM_IDLE_W, FILM_IDLE_W_FAR, smoothstep(FILM_IDLE_BAND.x, FILM_IDLE_BAND.y, iy_e)), fdt)
+		var wi := clampf(film_idle.x, 0.0, 1.0)
+		film_bk = _cd_exact(film_bk, smoothstep(FILM_BACK_PITCH.x, FILM_BACK_PITCH.y, absf(float(sw_m.att_pitch))), FILM_BACK_K, fdt)
+		film_back = 1.0 + FILM_BACK * clampf(film_bk.x, 0.0, 1.0)
+		vff.y = lerpf(vff.y, film_iy.y, wi)
 		var aff: Vector3 = (vff - film_vff) / fdt
 		film_vff = vff
 		# the box target: the box's mean place carried from its middle to now by the mean of its mean velocity and her
@@ -1565,6 +1618,7 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 		# kick's heave stays nulled (with the motor's own vertical the cruise bob was 2.0 cm)
 		var v_now := Vector3(vff.x, (fm[1] as Vector3).y, vff.z)
 		var box_tgt: Vector3 = (fm[0] as Vector3) + ((fm[1] as Vector3) + v_now) * (fm[2] * fdt * 0.25)
+		box_tgt.y = lerpf(box_tgt.y, film_iy.x, wi)
 		# the dolly: its own velocity fed forward, held to the box target by a critically damped spring (stiffening with
 		# her kick taken up, slackened at once as she lets go: FILM_KICK_W)
 		var w: float = lerpf(FILM_DOLLY_W.x, FILM_DOLLY_W.y, minf(wk, kw))
@@ -1581,7 +1635,7 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 			snappedf(ax.x, 0.0001), snappedf(ax.y, 0.0001), snappedf(ax.z, 0.0001),
 			snappedf(sw_m.pos.x, 0.0001), snappedf(sw_m.pos.y, 0.0001), snappedf(sw_m.pos.z, 0.0001),
 			snappedf(sw_m.vel.x, 0.0001), snappedf(sw_m.vel.y, 0.0001), snappedf(sw_m.vel.z, 0.0001),
-			snappedf(sw_m.kick_ph, 0.0001), snappedf(sw_m.kick_amp, 0.0001), snappedf(sw_m.kick_intent(), 0.0001), snappedf(sw_m.launch_t, 0.0001)])
+			snappedf(sw_m.kick_ph, 0.0001), snappedf(sw_m.kick_amp, 0.0001), snappedf(sw_m.kick_intent(), 0.0001), snappedf(sw_m.launch_t, 0.0001), snappedf(film_back, 0.0001)])
 	else:
 		if film_n == 0: film_track = pel; film_track_v = Vector3.ZERO
 		var ferr: Vector3 = pel - film_track
@@ -2114,7 +2168,7 @@ func _stick_write() -> void:
 	DirAccess.make_dir_recursive_absolute(d)
 	var f := FileAccess.open("%s/%s_%d.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
 	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick,
-		"cam": rec.cam})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz]
+		"cam": rec.cam})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz, ...; (swim r10) column 17: its distance over 2.6 m, FILM_BACK]
 
 func _end_case() -> void:
 	_stick_write()

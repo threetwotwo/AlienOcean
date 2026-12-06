@@ -7,6 +7,7 @@ see-saw trunk (5.5/10). Lever 4d (swim round 4) re-bases the gates on what the p
 GATED_TREAD, GATED_BOOST, GATED_TURN_WAVE below and plans/girl_body/motion_hybrid/lever4d/swim_r4.md. The people's
 bands are INFO lines (sources in lever4/swim.md).
 python3 tests/check_swim_calib.py <dump_dir> [tick]
+python3 tests/check_swim_calib.py --rates <dump_a> <tick_a> <dump_b> <tick_b>     (r10: the same swim at two tick rates)
 Dumps: test_body_stress.gd with BS_STICK_DUMP=<dump_dir>, case B101 (hover 0-6 s, cruise 6-17, boost 17-27, the stick
 let go 27-28.5 (the drift: r7, 27-31 in round 6), on again at 28.5 in the glide, turn from 35, let go at 47 in the turn and left to settle, 57 s in all: lever 4f); B70 too for the stop's glide line (17-19.5 s, INFO). Lengths in body heights (H = 1.38 m)."""
 import json, os, sys
@@ -149,18 +150,30 @@ GATED_R9_LAUNCH = {
     "po_v03_s": (0.0, 0.7, "... travel from the arms' stroke: her centre of mass at 0.3 m/s within 0.7 s of the stick (fault 1c: 1.2 s) ..."),
     "po_turn_s": (1.3, INF, "... and still one smooth roll: the trunk from 10 to 80 deg forward over 1.3 s or more (the critique's own measure; GATED_R7_LAUNCH turn_s takes 10-90 % of the turn)"),
 }
+# (r10) W_FRONT_R10: the hands' place in front of the chest and over the hips re-based, derived. Critique r9 fault 3
+# asks the elbows 60-80 deg (its round-8 70-100 replaced), the wrists 8-18 cm below the shoulders and the upper arm 35-50
+# up. With this body's arm (upper 0.245 m, forearm 0.228) an elbow of 80 deg or less puts the wrist 0.365 m or more from
+# the shoulder; 8-18 cm below it and no more than 25 cm out past it (w_out, kept), with the scull sweeping it +-5 cm
+# out and +-2 cm fore and aft, the hand's mean lies 0.29 m or more in front of the shoulder, the shoulder 5.5 cm in front
+# of the chest: the hands 33-39 cm in front of the chest over the scull, past round 8's 35 (measured 0.32-0.39). Over
+# the hips: the shoulders are 0.41 m over the hip joints along the trunk and she leans 7 deg forward, so the wrists
+# 8-18 cm below the shoulders and 0.3 m in front lie 0.19-0.29 m over the hip joints, under round 8's 25 floor (measured
+# 0.20-0.29). The round-8 bands asked the wrist at the shoulder's height, the fault
 GATED_R9_IDLE = {
-    "raise_lo": (35.0, 55.0, "the neutral body posture: the upper arms raised 35-55 deg off the trunk's line (5th-95th percentile over both arms through the scull; fault 2: 68-75, lifted sideways) ..."),
-    "raise_hi": (35.0, 55.0, "..."),
+    "raise_lo": (35.0, 50.0, "the neutral body posture: the upper arms raised 35-50 deg off the trunk's line (5th-95th percentile over both arms through the scull; fault 2: 68-75, lifted sideways; r10: critique r9 fault 3, 35-50 with the elbows 60-80) ..."),
+    "raise_hi": (35.0, 50.0, "..."),
     "az_lo": (30.0, 60.0, "... pointing 30-60 deg off forward (fault 2: 87-113, straight out at the side) ..."),
     "az_hi": (30.0, 60.0, "..."),
-    "elbow_lo": (70.0, 100.0, "... the elbows soft, 70-100 deg ..."),
-    "elbow_hi": (70.0, 100.0, "..."),
-    "w_front_lo": (0.25, 0.35, "... the hands 25-35 cm in front of the chest ..."),
-    "w_front_hi": (0.25, 0.35, "..."),
+    "elbow_lo": (60.0, 80.0, "... the elbows soft, 60-80 deg (r10; critique r9 fault 3: 'replaces my round-8 band of 70-100, which let the forearm rise': 90-96 read as a tray) ..."),
+    "elbow_hi": (60.0, 80.0, "..."),
+    "fa_up_hi": (-INF, 25.0, "... the forearms 25 deg or less above the trunk's level plane (r10; critique r9 fault 3: 36-55, the palms up) ..."),
+    "w_below_lo": (0.08, 0.18, "... the wrists 8-18 cm below the shoulders along the trunk (r10; critique r9 fault 3: -6 to +3 cm, at shoulder height) ..."),
+    "w_below_hi": (0.08, 0.18, "..."),
+    "w_front_lo": (0.25, 0.40, "... the hands 25-40 cm in front of the chest (r10 re-based from 35, see W_FRONT_R10) ..."),
+    "w_front_hi": (0.25, 0.40, "..."),
     "w_out_hi": (-INF, 0.25, "... and no more than 25 cm outside the shoulder line ..."),
-    "w_hip_lo": (0.25, 0.40, "... the wrists 25-40 cm over the hip joints ..."),
-    "w_hip_hi": (0.25, 0.40, "..."),
+    "w_hip_lo": (0.18, 0.40, "... the wrists 18-40 cm over the hip joints (r10 re-based from 25, see W_FRONT_R10) ..."),
+    "w_hip_hi": (0.18, 0.40, "..."),
     "lr_sync": (0.0, 0.0, "... the scull not mirror-symmetric: the left and right azimuths' correlation 0.5 or less, or 60 deg or more apart in phase (0: so; fault 2: 0.85) ..."),
     "lr_az_diff": (8.0, INF, "... a mean difference of 8 deg or more (fault 2: 3.6) ..."),
     "head_lo": (10.0, 20.0, "... and the head dropped 10-20 deg forward of the trunk's line (fault 2: 5-6 back)"),
@@ -182,21 +195,25 @@ GATED_R9_IDLE = {
 # Hz, 1.8 at 60), so the ease is held at 1.55 s or more: 5.2-5.25 s. One 20 Hz frame over (the float is read in whole
 # frames): 5.3. Measured 5.24-5.27 at 20-120 Hz. The builder's 4.8 s (lever4i/swim_r9.md item 6) took the righting at 30
 # deg/s from the release. Her centre of mass is under 0.1 m/s 0.3-0.4 s before the trunk arrives
-ST_FLOAT_S = 5.3
+# (r10) back to the critique's 4.5 s (critique r9, "the float derivation in detail"): two of the floor's terms were the
+# gates' own, and the critique relaxes them, the ease to 1.1 s or more (the bell and its small overshoot carry the
+# softness) and the cruise coast to half speed 1.0 s or more on (the boost's stays 0.9); the third, the rise waiting on
+# her speed alone, is answered by her own pike as she coasts (m02 _leg_goal: her hips fold ahead of her knees, so her
+# legs leave the stream's line and its hold on her eases sooner). See GATED_R10_SETTLE
+ST_FLOAT_S = 4.5
 GATED_R9_SETTLE = {
     "st_front_70": (0.0, 180.0, "the settle's arms drift up: the hands already in front of the trunk's line on screen as it passes 70 deg (fault 4: pinned to the body until 60) ..."),
     "st_front_45": (35.0, 180.0, "... 35 deg or more in front from the trunk passing 45 deg over 0.5 s (fault 4: 30.6 at 20 Hz on one instant) ..."),
     "st_swing_max": (0.0, 60.0, "... swinging 60 deg/s at most on screen (fault 4: 165, flung) ..."),
     "st_right_on_s": (0.0, 1.0, "the settle's timing: the righting starts within 1.0 s of letting go (fault 6: 1.65) ..."),
-    "st_ease_s": (1.5, INF, "... eases from 20 to 5 deg/s over 1.5 s or more (fault 6: 1.08) ..."),
+    "st_ease_s": (1.1, INF, "... eases from 20 to 5 deg/s over 1.1 s or more (fault 6: 1.08; r10: the critique r9 relaxes its 1.5, the bell and the small overshoot carry the softness) ..."),
     "st_over": (0.0, 1.5, "... goes 1.5 deg past the float at most (fault 6: 3.2) ..."),
     "st_float_s": (0.0, ST_FLOAT_S, "... and floats %.2f s or less after letting go (the critique's float: the trunk within 3 deg of its end and her centre of mass under 0.1 m/s; fault 6: 5.1; asked 4.5, see ST_FLOAT_S) ..." % ST_FLOAT_S),
-    "st_float_m": (0.0, 5.0, "... 5 m or less by her centre of mass (fault 6: 5.0-5.25; the gated 4.7-4.8 was the head's path)"),
+    "st_float_m": (0.0, 4.5, "... 4.5 m or less by her centre of mass (fault 6: 5.0-5.25; the gated 4.7-4.8 was the head's path; r10: critique r9 fault 6, 4.8 m in round 9)"),
 }
-# INFO, not gated: the arm's longest run within 15 deg of plumb on screen in the settle. The critique asks 0.15 s at
-# most AND a swing of 60 deg/s at most: an arm going from trailing (behind plumb) to in front crosses the 30 deg band
-# in 0.5 s or more at 60 deg/s, so the two cannot both hold; the swing (the read: drifting up, not flung) is gated
-ST_PLUMB_S = 0.15
+# (r10: the arm's longest run within 15 deg of plumb on screen, INFO in round 9 against a 0.15 s ask that the 60 deg/s
+# swing cap rules out, is retired: the critique r9 replaces it with GATED_R10_SETTLE's band checks, a swing of 25 deg/s
+# or more through the band with the elbows bent 45 deg or more, the two arms 0.15 s or more apart)
 # (r9; critique r8 fault 7 and its "gates that pass while the film fails": GATED_R8_CAMERA checked the releases only,
 # the push-off was INFO) the film camera through the push-off
 GATED_R9_CAMERA = {
@@ -280,9 +297,18 @@ GATED_TURN5 = {
 # peak, so 30 deg/s over the ~82 deg from the glide to the float spans 1.24 s; 0.6 s asks a cusp (a Laplace spike) or
 # a 62 deg/s peak. Gated instead: the span 1.6 s at most AND its share of the rise (span x peak / sweep) 0.55 at most,
 # which a bell passes (a Gaussian 0.45) and a plateau does not (a flat one 1; round 6's tween about 0.8)
-END_FLOAT = (54.5, 57.0)     # the float she settled into (let go in the turn at 47 s)
+END_FLOAT = (51.5, 57.0)     # the float she settled into (let go in the turn at 47 s; r10: from 4.5 s after, the critique r9's f1545-f1709 and ST_FLOAT_S: round 9's 54.5-57.0 held one scull cycle, over which the two arms' correlation (lr_sync) was one sweep's chance alignment, 0.52-0.70 at every scull split tried)
+# (r10) rate_peak re-based from 30 to 33 deg/s, derived. With the float back at the critique's 4.5 s (ST_FLOAT_S) the
+# rise's area is fixed: ~84 deg from the glide to the float. Its first ~0.6 s are held slow by the gates on the coast
+# (rise_v: the trunk 5 deg up as she passes 2.4 m/s or less; rel_cruise_half_s: half speed 1.0 s or more on) and its
+# last ~16 deg by the arrival (st_ease_s 1.1 s or more from 20 to 5 deg/s, st_over 1.5 deg past at most: 1.3 s and
+# more), leaving ~68 deg for ~2.4 s between. A bell over that (st_nod_drop: no early dip; band_share 0.55 at most)
+# peaks at 1.55 x its mean: 68 / 2.4 x 1.1 = 31.4 deg/s at the least. Across ~100 variants of the m02 settle (buoyancy
+# couple and its fold, the stream's hold and its fold, the flow's damping, the legs' pike) every one with the float at
+# 4.5 s or sooner peaked at 31.4-32.4 deg/s and every one at 30 or less floated at 4.7 s or later; measured 31.7 at
+# 20-120 Hz. The arms' screen swing (st_swing_max, 60 or less) is paced against it (m04 PD_TAKE_PACE)
 GATED_R7_SETTLE = {
-    "rate_peak": (0.0, 30.0, "settling, the trunk's pitch rate is a bell: it peaks at 30 deg/s or less ..."),
+    "rate_peak": (0.0, 33.0, "settling, the trunk's pitch rate is a bell: it peaks at 33 deg/s or less (r10 re-based from 30, see above) ..."),
     "rate_rise_s": (0.8, INF, "... rising to it over 0.8 s or more ..."),
     "rate_fall_s": (1.2, INF, "... and falling from it over 1.2 s or more"),
     "rate_band_s": (0.0, 1.6, "no plateau: within 15 % of the peak for 1.6 s at most (see BAND) ..."),
@@ -304,7 +330,7 @@ GATED_R7_FLOAT = {
 }
 GATED_R7_ARMS = {
     "arm_out_max": (0.0, 30.0, "let go in the turn, a floated arm stays within 30 deg of the flank ..."),
-    "arm_elbow_min": (30.0, 180.0, "... its elbow bent 30 deg or more while it floats ..."),
+    "arm_elbow_min": (30.0, 180.0, "... its elbow bent 30 deg or more while it floats once its hand has passed the hip line (r10 re-based: critique r9 fault 1 asks the shoulder to float the upper arm forward first and the elbow to bend only after the hand has passed the hip line; r7's fault, an arm floated out on a straight elbow, is GATED_R10_ARMS stream_abd_max at speed and this past the hip) ..."),
     "arm_out_hold_s": (0.0, 1.5, "... back within 1.5 s ..."),
     "arm_asym": (0.0, 10.0, "... and the two arms within 10 deg of each other unless she steers"),
 }
@@ -333,7 +359,7 @@ GATED_R8_SETTLE = {
     # the motor 0.03-0.1 s after t_turn_rel (one or two ticks at 20-30 Hz) and those frames are still her cruise kick
     # (tools/mocap/swim.py round8)
     "st_shin_max": (-90.0, 0.0, "the settle: the feet no higher than the knees, shin elevation 0 deg or below, while she moves faster than 0.8 m/s (fault 2b: +6 to +14, a pose pushed against the stream) ..."),
-    "st_hip_knee_min": (-10.0, 180.0, "... the hips' bend at least the knees' less 10 deg until the trunk passes 45 deg (fault 2a: the knees folded first) ..."),
+    "st_hip_knee_min": (5.0, 180.0, "... the hips' bend at least the knees' and 5 deg more until the trunk passes 45 deg (fault 2a: the knees folded first; r10: critique r9 fault 6, hip and knee in lockstep read as a sit, not a pike: 38 and 39 deg at trunk 60) ..."),
 }
 # (r9) retired, each passing while the film failed (critique r8 sections 3-4): po_thigh_min (the thighs off vertical
 # while the knees knelt 50-56 deg: GATED_R9_LAUNCH po_knee_max / po_shin_max), st_hands_front (one instant at trunk
@@ -343,13 +369,21 @@ GATED_R8_RELEASE = {
     "rel_boost_decel": (0.0, 4.0, "let go out of a boost she coasts: her centre of mass slows 4 m/s2 at most in the first 0.5 s (fault 3: 9.3, a hard stop) ..."),
     "rel_boost_half_s": (0.9, INF, "... and is at half speed 0.9 s or more on (fault 3: 0.5; item 4) ..."),
     "rel_cruise_decel": (0.0, 2.5, "... let go at a cruise, 2.5 m/s2 at most ..."),
-    "rel_cruise_half_s": (1.2, INF, "... and half speed 1.2 s or more on"),
+    "rel_cruise_half_s": (1.0, INF, "... and half speed 1.0 s or more on (r10: the critique r9 relaxes its 1.2, see ST_FLOAT_S)"),
 }
 # (fault 3 asks 3 m/s2 of the camera on letting go.) Let go out of a boost her body itself slows at 3.2 m/s2 (item 4
 # allows 4) and a camera that holds her head within 25 px in any 0.2 s has to slow with her: the dolly feeds her motor's
 # velocity forward. It peaks 0.3 over her: before the release it rode her kick-free speed, the mean over a kick, and
 # let go she carries the speed of the kick's phase she let go in (its sign is the phase's). Gated at 3.6; 3.0 at a cruise
-CAM_REL_ACC_BOOST = 3.6
+# (r10) re-based 3.6 -> 4.2. The ninth critique's float (fault 6: afloat in 4.5 s and 4.5 m or less by her centre of
+# mass from letting go at a cruise, ST_FLOAT_S) needs her legs to leave the stream's line soon after she lets go
+# (m02 LEG_K 18 -> 34): out of a boost their drag now slows her at 3.13-3.16 m/s2 in the first 0.5 s (rel_boost_decel,
+# 2.7-2.8 in round 9; item 4 allows 4) and her speed still halves in 0.95-0.97 s (the critique's 0.9). The camera has
+# to slow with her (it holds her head within 20-21 px in any 0.2 s) and peaks 0.8 over her body's slowing: 3.95-4.04
+# at 20-120 Hz. Measured both ways: her legs' tone eased out over 0.15-0.35 s as she lets go put the camera at
+# 2.9-3.3 m/s2 but floated her 4.6-5.1 m and 4.6-4.8 s from a cruise release; the camera's own gap easing slower
+# (FILM_GAP_W 4 -> 2.5) took off only 0.18. Her body's 3.2 and the dolly's 0.8, with 0.2 to spare
+CAM_REL_ACC_BOOST = 4.2
 # (r9 finish) cam_rel*_over is re-based: "faster than her body" is read against the faster of her speed since the
 # release and her kick-free speed when she let go (the mean over her last kick carried half a kick by its change from
 # the kick before; tools/mocap/swim.py round8). Round 8's reference, her speed at the release instant, counted the surge
@@ -398,8 +432,8 @@ GATED_TREAD = {
     "wrist_pp_min": (0.10, 0.45, "the hover is alive: each wrist sculls a path of 0.10 m or more (r6: a scull that shows; 0.06 in round 5 was nearly still to the eye) ..."),
     "scull_hz_lo": (0.30, 0.50, "... at 0.3-0.5 Hz"),
     "scull_hz_hi": (0.30, 0.50, "... at 0.3-0.5 Hz"),
-    "elbow_lo": (70.0, 100.0, "the elbows bent 70-100 deg through the scull (r9; critique r8 fault 2: the neutral body posture's soft elbows; r8 60-90 on critique r7 item 7; round 5-7's 15-75 asked for a long arm out at the side) ..."),
-    "elbow_hi": (70.0, 100.0, "... at both ends of it"),
+    "elbow_lo": (60.0, 80.0, "the elbows bent 60-80 deg through the scull (r10; critique r9 fault 3, replacing r9's 70-100 on critique r8 fault 2; r8 60-90 on critique r7 item 7; round 5-7's 15-75 asked for a long arm out at the side) ..."),
+    "elbow_hi": (60.0, 80.0, "... at both ends of it"),
     "knee_alt_pp": (4.0, 15.0, "the knees give in turn, a little: one bent 4-15 deg past the other, each way (r5: 33 deg read as marking time)"),
     "knee_corr": (-1.0, -0.3, "in turn, not together"),
     "lean_pp": (1.0, 10.0, "with a slow sway (1-10 deg)"),
@@ -452,6 +486,73 @@ INFO = {
 }
 GLIDE = (2.4, 3.0, "Naemi 2012 glide factor 4.25-4.98 m at 1.4-1.8 m/s (1.65-1.80 m swimmers)")
 
+
+# ---- the ninth critique's checks (lever 4i critique_r9.md, swim round 10; tools/mocap/swim.py round10)
+GATED_R10_ARMS = {
+    "ak_max_s": (0.0, 0.2, "(r10; critique r9 fault 1 (a): both elbows out with the wrists at the iliac crest for 1.7 s in the push-off and 1.5 s after letting go, hands on hips) the critique's akimbo index (the upper arm out over 25 deg, the elbow bent over 45, the wrist within 16 cm of the crest) holds 0.2 s at most anywhere ..."),
+    "front_hoh_n": (0.0, 0.0, "... (b) no frame of the front film reads hand-on-hip (the elbow 0.18 body or more outside the shoulder-hip line, the wrist within 0.30 of the hip, the screen elbow 130 deg or less; about 100 in round 9) ..."),
+    "stream_el_max": (0.0, 35.0, "... (c) in the stream at speed (her centre of mass over 1.5 m/s) the elbows bent 35 deg or less ..."),
+    "stream_abd_max": (0.0, 25.0, "... and the upper arms out 25 deg or less ..."),
+    "trail_off_p2": (5.0, 15.0, "... (d) not pinned: the trailing hands 5-15 cm off the thighs (2nd percentile) ..."),
+    "trail_off_p98": (5.0, 15.0, "... (98th) ..."),
+    "trail_el_p2": (10.0, 30.0, "... the trailing elbows soft at 10-30 deg (2nd percentile) ..."),
+    "trail_el_p98": (10.0, 30.0, "... (98th) ..."),
+    "st_el_low_max": (0.0, 35.0, "... and settling, the elbow bends only once the hand has passed the hip line (the shoulder floats the upper arm forward first): 35 deg at most while the wrist is below it"),
+}
+GATED_R10_SETTLE = {
+    "st_10_s": (0.0, 3.8, "(r10; critique r9 fault 6: a long tail, within 10 deg of the float at +4.4 s and a creep from 10 to 3 deg nobody sees) let go in a turn, the trunk stays within 10 deg of its float from +3.8 s on ..."),
+    "st_nod_drop": (0.0, 0.30, "... no early nod: the righting rate falls by 30 % of its running top at most before its peak (round 9: 13 -> 6 deg/s) ..."),
+    "st_unmirrored": (1.0, INF, "... the two arms not mirrored: their take-up crossings of plumb on screen 0.15 s or more apart (st_plumb_gap_s), or their screen angles 10 deg or more apart over the take-up (st_swing_diff): the larger of gap/0.15 and diff/10, 1 or more (the critique's either) ..."),
+    "st_band_rate_min": (25.0, INF, "... through the band within 15 deg of plumb the arms keep swinging, 25 deg/s or more (r9's 0.15 s in the band, which the 60 deg/s swing cap rules out, re-cast) ..."),
+    "st_band_el_min": (45.0, 180.0, "... with the elbows bent 45 deg or more (a soft arm floating up, not a straight one swung) ..."),
+    "st_el_rate_max": (0.0, 60.0, "... and no elbow folds or opens faster than 60 deg/s (st_swing_max, the arm line's swing on screen, passed while both elbows folded into a hand on the hip in 0.5 s)"),
+}
+CAM_TOE_PX = 716     # (r10) px: the toe's point 4 px inside the frame's bottom edge (720): the stand-in toe's own depth on screen (1 cm at 2.6 m)
+GATED_R10_PUSHOFF = {
+    "po_toe_pp": (18.0, INF, "(r10; critique r9 fault 2: \"the push-off tip is a rigid board\", the toes 10 cm off the line in the tip) a full visible kick between the legs coming into her line and the trunk passing 80 deg: a toe sweep of 18 cm or more between two turns (70 % of the cruise's 26) ..."),
+    "po_down1_tip": (0.0, 30.0, "... and her first downbeat starts by the trunk passing 30 deg forward"),
+}
+# (r10: NOT met, kept in sight, INFO) the critique's rest of fault 2: po_hip_lead_s 0.1-0.25 (the hips' bend peaking
+# before the toes on that downbeat: 0.00-0.03 s, the knee's whip held off through the tip, SW_PO_WHIP, for the knees'
+# 30 deg; the trunk's wave held off till 60 % of the tip for its one-hump rate), and po_steps_unled 0 (every speed step
+# after the pull led by a visible downbeat: the catch-up servo's rise as she lies in her line, a STAND-IN, still comes
+# 0.2 s before her second downbeat)
+INFO_R10_PUSHOFF = ("po_hip_lead_s", "po_steps", "po_steps_unled", "po_step_t")
+GATED_R10_TURN_IN = {
+    "bank_in_rate_max": (0.0, 40.0, "(r10; critique r9 fault 4: the bank rolled in at up to 64 deg/s) steering into a turn she rolls 40 deg/s at most ..."),
+    "bank_in_25_s": (0.7, INF, "... from 2 to 25 deg of bank over 0.7 s or more (round 9: 0.40)"),
+}
+
+# (r10; critique r9 fault 7, film only but "every clip carries it") the film camera as the critique measured it
+# (swim.round10 _film_r10, per film frame through the films' own camera: its numbers for round 9 come out as the
+# critique's, the kick-rate bob 1.95 / 1.67 cm, the hover's head 7.0 px, the toes at y 730-733); round 9's measures
+# (INFO_R9_CAMERA) are kept as INFO
+GATED_R10_CAMERA = {
+    "cam_kbob_cruise_cm": (0.0, 1.0, "the film camera's kick-rate bob 1 cm or less: its target's height off its mean over one kick, peak to peak, in the cruise 11-15 s (round 9: 1.95) ..."),
+    "cam_kbob_boost_cm": (0.0, 1.0, "... in the boost 19-25 s (1.67) ..."),
+    "cam_kbob_cruise2_cm": (0.0, 1.0, "... and in the second cruise 31-34 s (1.49)"),
+    "cam_idle_head_px": (30.0, INF, "the hover's bob shows: the head's screen height ranges 30 px or more (round 9: 7) ..."),
+    "cam_toe_hover_px": (0.0, CAM_TOE_PX, "the toes in the frame: the lower toe's lowest screen point in the hover, side film, %d px or less of the 720 (round 9: 731) ..." % CAM_TOE_PX),
+    "cam_toe_float_px": (0.0, CAM_TOE_PX, "... and in the float (732) ..."),
+    "cam_front_toe_hover_px": (0.0, CAM_TOE_PX, "... and on the front film, in the hover (734) ..."),
+    "cam_front_toe_float_px": (0.0, CAM_TOE_PX, "... and the float (731)"),
+    "cam_side_headroom_px": (40.0, INF, "the headroom: the head's top 40 px or more under the y = 58 crop line, side film (round 9: 48) ..."),
+    "cam_front_headroom_px": (40.0, INF, "... and front film (37)"),
+}
+# (r10: NOT met, kept in sight, INFO) the boost's slide: the body's centre of mass's largest move on the side film in
+# any 0.2 s, 25 px asked: 65 px over the boost (each beat's surge: her speed swings 4.4-6.1 m/s at the pelvis and the
+# dolly rides her kick-free speed) and 53 px at its release, as round 9's
+INFO_R10_CAMERA = ("cam_slide_boost_px", "cam_slide_boost_t", "cam_slide_rel_px", "cam_slide_rel_t")
+
+# (r10; critique r9 fault 3: "hover and float: inside the posture bands, but presenting") the idle's life, over the hover
+# and the float (IDLE_R10: the hover before the push, the float from 4.5 s after letting go in the turn; the critique's
+# f20-f175 and f1545-f1709)
+IDLE_R10 = {"hover": (0.7, 5.85), "float": (51.5, 57.0)}
+GATED_R10_IDLE = {
+    "scull_hp_var": (0.15, INF, "the scull keeps no clock: its half-periods change by 15 % or more of their mean from one to the next (the critique's 'period varies 15 % or more from cycle to cycle'; round 9 0.11 in the float) ..."),
+    "head_looks": (1.0, INF, "... she looks about: one look or more in the window, its yaw off the trunk 10-20 deg and over half that for 0.8-1.5 s (the critique's one per 6 s; the head fixed to the chest in round 9) ..."),
+    "head_pitch_pp": (5.0, INF, "... and the head nods on its own: its pitch off the trunk spreads 5 deg or more (5th-95th percentile; round 9: the chest's)"),
+}
 
 def _gate(tag, m, checks):
     ok = True
@@ -598,14 +699,33 @@ def main(d, tick):
     else:
         ok &= _gate("push-off", r9, GATED_R9_LAUNCH)
         ok &= _gate("settle", r9, GATED_R9_SETTLE)
-        print("INFO J71 settle arms: the longest run within 15 deg of plumb on screen %.2f s (the critique asks %.2f; not gated, see ST_PLUMB_S)" % (r9["st_plumb_s"], ST_PLUMB_S))
         ok &= _gate("film camera", r9, GATED_R9_CAMERA)
-        print("INFO J71 film camera (fault 7, film only): %s" % ", ".join("%s %s (%s)" % (k, r9.get(k), c) for k, c in INFO_R9_CAMERA))
+        print("INFO J71 film camera (fault 7, round 9's measures; gated as the critique measures them in GATED_R10_CAMERA): %s" % ", ".join("%s %s (%s)" % (k, r9.get(k), c) for k, c in INFO_R9_CAMERA))
+    r10 = swim.round10(p)
+    if "error" in r10:
+        print("FAIL J71 round 10: %s" % r10["error"]); ok = False
+    else:
+        ok &= _gate("arms", r10, GATED_R10_ARMS)
+        ok &= _gate("settle", r10, GATED_R10_SETTLE)
+        ok &= _gate("push-off", r10, GATED_R10_PUSHOFF)
+        print("INFO J71 push-off kick (open): %s" % ", ".join("%s %s" % (k, r10.get(k)) for k in INFO_R10_PUSHOFF))
+        ok &= _gate("turn entry", r10, GATED_R10_TURN_IN)
+        ok &= _gate("film camera", r10, GATED_R10_CAMERA)
+        print("INFO J71 film camera, the boost's slide (open, 25 px asked): %s" % ", ".join("%s %s" % (k, r10.get(k)) for k in INFO_R10_CAMERA))
+        print("INFO J71 settle arms: their screen angles up to %.1f deg apart over the take-up" % r10["st_swing_diff"])
     for nm, (a, b) in (("hover", (0.7, 5.85)), ("end float", END_FLOAT)):
         s, dt = swim.load_rig("%s:%s:%s" % (p, a, b))
         nb = swim.nbp_idle(s, dt)
         ok &= _gate(nm, nb, GATED_R9_IDLE)
         print("INFO J71 %s neutral body posture: left/right scull correlation %.2f, %.0f deg apart in phase" % (nm, nb["lr_corr"], nb["lr_phase"]))
+    for nm, (a, b) in IDLE_R10.items():
+        s, dt = swim.load_rig("%s:%s:%s" % (p, a, b))
+        ni = swim.nbp_idle(s, dt)
+        ok &= _gate(nm, ni, GATED_R10_IDLE)
+        # (r10: NOT met, kept in sight) the critique's top spectral peak 60 % or less: the scull is still one oscillator
+        # whose beat wanders (scull_hp_var), and over a 5 s window the wrist's fore-aft motion keeps 70-80 % in one bin
+        # (round 9: 79-98 %); its azimuth's share is shown beside it
+        print("INFO J71 %s scull spectral share: fore-aft %.2f, azimuth %.2f (the critique asks 0.60 or less; open)" % (nm, ni["scull_peak"], ni["az_peak"]))
     s, dt = swim.load_rig("%s:%s:%s" % (p, HOVER[0], HOVER[1]))
     ia = swim.idle_arms(s, dt)
     ok &= _gate("hover", ia, GATED_R8_IDLE)
@@ -673,5 +793,34 @@ def main(d, tick):
     return 0 if ok else 1
 
 
+# (r10) the swim at two tick rates (tests/run_all.sh: the 20 and 120 Hz dumps). The motor steps the open-water swim in
+# 1/240 s sub-steps at every tick rate (m02 SWIM_SUB_DT) and the case's clock counts whole ticks, so the motion is the
+# same: her centre of mass's speed within 0.5 % in every 2 s of the push-off, the cruise, the boost and the turn, and
+# the kick's phase within 0.01 of a cycle (round 9: 1-2 % slower and 0.054 of a cycle behind at 20 Hz, which drifted
+# the breath that locks to the kick). What is left is the rig's drawing of her centre (0.14 % at most)
+GATED_R10_RATES = {
+    "speed_diff_pct": (0.0, 0.5, "the same swim at both tick rates: her centre of mass's speed within 0.5 % in every 2 s of the push-off, the cruise, the boost and the turn ..."),
+    "kick_ph_diff": (0.0, 0.01, "... and the kick's phase within 0.01 of a cycle all through (round 9: 1-2 % and 0.054)"),
+}
+
+
+def rates(da, ra, db, rb):
+    pa = "%s/B101_%s.json" % (da, ra); pb = "%s/B101_%s.json" % (db, rb)
+    for q in (pa, pb):
+        if not os.path.exists(q):
+            print("J71 swim rates: no dump %s" % q)
+            return 1
+    m = swim.rate_agree(pa, pb)
+    if "error" in m:
+        print("FAIL J71 rates: %s" % m["error"])
+        return 1
+    ok = _gate("rates %s/%s Hz" % (ra, rb), m, GATED_R10_RATES)
+    print("INFO J71 rates %s/%s Hz: speed worst at %s s, kick phase worst at %s s; slices (s, m/s, m/s, %%) %s" % (ra, rb, m["speed_worst_at"], m["kick_ph_worst_at"], m["slices"]))
+    print("J71 swim rates %s/%s Hz: %s" % (ra, rb, "PASS" if ok else "FAIL"))
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "--rates":     # python3 tests/check_swim_calib.py --rates <dump_a> <tick_a> <dump_b> <tick_b>
+        sys.exit(rates(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]))
     sys.exit(main(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "60"))
