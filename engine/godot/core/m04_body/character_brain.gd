@@ -155,6 +155,10 @@ func reflex_gate(ctx: Dictionary, dt: float) -> Dictionary:
 	if _b(ctx.get("urgent")):
 		reflex_lead = "both"
 		return {"allow": {"L": 1.0, "R": 1.0}, "lead": "both", "why": ""}
+	if _b(ctx.get("settle")):
+		# (she chose to settle onto the sand, limb_reflex SETTLE: both palms go down, no stroke to wait for)
+		reflex_lead = "both"
+		return {"allow": {"L": 1.0, "R": 1.0}, "lead": "both", "why": ""}
 	if ctx.get("mode") == "swim":
 		# the stroke owns the arms while she swims (a touch would fight the pull); spinning, no touch (the JS rule)
 		var st := _f(ctx.get("stroke"))
