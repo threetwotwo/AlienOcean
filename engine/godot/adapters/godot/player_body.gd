@@ -6,6 +6,8 @@
 ##   resolve_collisions: CharacterBody3D.move_and_slide with the real shapes (standing capsule 1.38 m, swim sphere
 ##     r 0.42 at the eye). Thalassa's radius 0.55 sphere does not fit the 1.0 m cave a child can swim through (T5).
 ##   stand_blocked: grounding is refused while the standing capsule would not fit (low ceilings over shallows).
+##   floor_under / ceiling_height: Jolt rays down from a given height and up from the eye's (lever 5: the swim's hover
+##     over the floor, under a ceiling).
 ## Body origin = feet (eye - 1.24 standing, eye - 0.42 swimming); eye_point() is the swimmer's eye, continuous.
 extends CharacterBody3D
 
@@ -44,7 +46,8 @@ func _init() -> void:
 	collision_mask = 1
 	motor.swimmer.config.step_lag = 0.37        # stress J5: climb a ledge over ~0.15 s, not one tick (< step_height + 2 cm)
 	_env_dict = {"floor_height": _floor_height, "terrain_normal": _terrain_normal, "local_surface": _local_surface,
-		"water_current": _water_current, "resolve_collisions": _resolve, "stand_blocked": _stand_blocked}
+		"water_current": _water_current, "resolve_collisions": _resolve, "stand_blocked": _stand_blocked,
+		"floor_under": _floor_under, "ceiling_height": _ceiling_height}
 
 func _stand_center() -> float:
 	return step_height + (1.38 - step_height) * 0.5
@@ -74,9 +77,7 @@ func _ray_floor(x: float, z: float) -> Dictionary:
 	# ray from the eye found the ledge again, grounded... every other tick, 10-20 cm pushes each time. Grounded, the ray also
 	# starts no lower than a step over the floor she stands on (never above the eye).
 	if s.shore_grounded and is_finite(s.shore_floor_y): top = minf(maxf(top, s.shore_floor_y + step_height + 0.01), s.pos.y)
-	if wq == null:
-		wq = WorldQuery.new(get_world_3d(), collision_mask)
-		wq.exclude.append(get_rid())
+	_wq_make()
 	return wq.ray_down(x, z, top, 80.0)
 
 ## Standing on dry land, a surface too steep to walk (Thalassa: normal.y < 0.56) is a wall, not a reason to start
@@ -90,6 +91,27 @@ func _floor_height(x: float, z: float) -> float:
 	var h := _ray_floor(x, z)
 	if h.is_empty(): return -INF
 	return (motor.swimmer.pos.y - 1.24) if _steep_wall(h) else h.position.y
+
+## (lever 5, the descent) the swim's own view of the floor and the ceiling (m02, the floor she sees: she holds herself
+## off the floor, and in a cave or a tube under its ceiling). floor_under: the first surface under from_y at (x, z)
+## (-INF: none within 80 m); the swim asks from her swim sphere's top, so a tube's lip a few cm over her eye is its
+## floor (the ray from the eye starts in it and passes through). ceiling_height: the first surface over her eye's height
+## within 3 m (INF: none). floor_height stays the eye's (the shore's grounding and wading go by it)
+func _floor_under(x: float, z: float, from_y: float) -> float:
+	_wq_make()
+	var h: Dictionary = wq.ray_down(x, z, from_y, 80.0)
+	return (h.position as Vector3).y if not h.is_empty() else -INF
+
+func _ceiling_height(x: float, z: float) -> float:
+	_wq_make()
+	var from := Vector3(x, motor.swimmer.pos.y, z)
+	var h: Dictionary = wq.ray(from, from + Vector3.UP * 3.0)
+	return (h.position as Vector3).y if not h.is_empty() else INF
+
+func _wq_make() -> void:
+	if wq == null:
+		wq = WorldQuery.new(get_world_3d(), collision_mask)
+		wq.exclude.append(get_rid())
 
 func _terrain_normal(x: float, z: float) -> Vector3:
 	var h := _ray_floor(x, z)

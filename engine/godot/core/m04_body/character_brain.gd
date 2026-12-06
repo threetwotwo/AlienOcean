@@ -132,6 +132,7 @@ var reflex_glance_spring = BM.CritSpring1D.new(0.0)
 var _reflex_glance_last = null
 var _reflex_stroke_sup := false
 var _reflex_spin := 0.0
+const REFLEX_TIE := 0.01           # m: a near-tie between the hands goes to her lead hand (L), see the lead rule
 const REFLEX_LEAD_HYST := 0.05     # m: the other hand takes the lead only this much nearer (Thalassa's touch dominance)
 const REFLEX_STROKE := Vector2(0.28, 0.40)     # swim blend: suppressed from the upper value, allowed again under the lower
 const REFLEX_GLANCE := 0.45        # share of the look the gaze gives a reflexing hand (the eyes go all the way)
@@ -182,6 +183,9 @@ func reflex_gate(ctx: Dictionary, dt: float) -> Dictionary:
 		if is_finite(rl) or is_finite(rr):
 			var sl := rl - (REFLEX_LEAD_HYST if reflex_lead == "L" else 0.0)
 			var sr := rr - (REFLEX_LEAD_HYST if reflex_lead == "R" else 0.0)
+			# her lead hand on a near-tie: with no hand chosen yet, the left takes a surface within REFLEX_TIE (a wall met
+			# head-on gave reaches 0.1-2 mm apart that fell either way by tick rate, stress B92); Thalassa's order (L on a tie)
+			if reflex_lead == "": sr += REFLEX_TIE
 			reflex_lead = "L" if sl <= sr else "R"
 		else:
 			reflex_lead = ""

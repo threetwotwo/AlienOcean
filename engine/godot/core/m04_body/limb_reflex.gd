@@ -177,18 +177,21 @@ func _sense_ceiling(side: float, sh: Vector3, head: Vector3, fr: Dictionary, env
 	var x: Vector3 = sh + fr.fwd * 0.16 + fr.right * (side * 0.05)
 	var hit: Dictionary = ray.call(x, x + Vector3.UP * 0.75)
 	if hit.is_empty() or hit.normal.y > -0.7: return {}
-	var c := _candidate(side, sh, hit.position, hit.normal, fr.fwd, fr, L, holding, "ceiling_brace")
+	# (walking, the palm is a guard GUARD_GAP under the ceiling, not on it: its reach is judged where it will be. Judged
+	# on the surface, the shoulder's dip in her first step off took the held reach 2 mm past REACH_OUT at 120 Hz and the
+	# brace let go, while 20 Hz frames stepped over the dip and kept it, stress J56 B93)
+	var c := _candidate(side, sh, hit.position, hit.normal, fr.fwd, fr, L, holding, "ceiling_brace", GUARD_GAP if _speed > CEIL_STOP else GAP)
 	if not c.is_empty(): c.clear = clear
 	return c
 
 ## the palm's frame on a surface, and whether the arm can hold it there
-func _candidate(side: float, sh: Vector3, pt: Vector3, n: Vector3, along: Vector3, fr: Dictionary, L: float, holding: bool, kind: String) -> Dictionary:
+func _candidate(side: float, sh: Vector3, pt: Vector3, n: Vector3, along: Vector3, fr: Dictionary, L: float, holding: bool, kind: String, gap := GAP) -> Dictionary:
 	if (sh - pt).dot(n) < 0.04: return {}                       # the surface faces her
 	var to := pt - sh
 	if to.dot(fr.right) * side < -0.03: return {}               # on her own side
 	if to.dot(along) < -0.08: return {}                         # not behind her
 	var fing := _fingers(kind, side, sh, pt, n, fr)
-	var o := hand_origin(pt, n, fing)
+	var o := hand_origin(pt, n, fing, gap)
 	var reach := (o - sh).length()
 	if reach < REACH_MIN or reach > L * (REACH_OUT if holding else REACH_IN): return {}
 	return {"kind": kind, "pt": pt, "n": n, "fing": fing, "reach": reach}
@@ -428,7 +431,7 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 					if h.guard or h.phase == "reaching": _lock(h, c)
 			elif not lost and h.phase == "reaching" and h.t < 0.12 and not c.is_empty() and c.kind == h.kind:
 				_lock(h, c)     # the first moment of the reach still aims at the freshest point
-			var o := hand_origin(h.pt, h.n, h.fing)
+			var o := hand_origin(h.pt, h.n, h.fing, GUARD_GAP if h.guard else GAP)     # (where the palm is held)
 			var d := (o - sh).length()
 			if d > L * REACH_OUT or d < REACH_MIN * 0.8 or (h.pt - sh).dot(along) < -BEHIND: lost = true
 			if h.miss > 0.008 and h.w > 0.9: lost = true     # the drawn arm cannot hold it there (follow-through moved the shoulder)
@@ -556,13 +559,22 @@ static func _turn_bend(sh: Vector3, hand: Vector3, m_rfx: Vector3, m_anim: Vecto
 ## the hand between the animation's place and the reflex's, about the shoulder: the direction turns and the reach
 ## eases (a straight line from a wall beside her to a stroke ahead of her ran past the shoulder; folded to its limit
 ## there the elbow swung 24 cm in one 20 Hz frame)
-static func _blend_hand(sh: Vector3, a: Vector3, b: Vector3, w: float) -> Vector3:
+static func _blend_hand(sh: Vector3, a: Vector3, b: Vector3, w: float, via := Vector3.ZERO) -> Vector3:
 	var da := a - sh; var db := b - sh
 	var la := da.length(); var lb := db.length()
 	if la < 1e-4 or lb < 1e-4: return a.lerp(b, w)
 	var ua := da / la; var ub := db / lb
-	if ua.dot(ub) < -0.98: return a.lerp(b, w)     # (opposite: no one way round)
-	var u := ua.slerp(ub, w)
+	# ROOT (stress B93 at 120 Hz, hand 24.8 m/s): the direction turns through its midpoint m, two slerps ua -> m -> ub.
+	# Where ua and ub are far apart m is the great circle's own midpoint, so this is the plain slerp; as they come opposite
+	# (no one way round) m leans on `via`, the side the arm swings round (the kind's elbow nudge), continuously. It was a
+	# switch to a straight line through the shoulder at dot -0.98, which pulled the hand 0.2 m in one tick.
+	var mid := ua + ub
+	var ml := mid.length()
+	var vp := via - ua * via.dot(ua)
+	if vp.length() > 1e-4: mid += vp.normalized() * 0.5 * maxf(0.0, 1.0 - ml / 0.5)
+	if mid.length() < 1e-4: return a.lerp(b, w)     # opposite with no side to swing round (a pose kind: no nudge)
+	var m := mid.normalized()
+	var u := ua.slerp(m, w * 2.0) if w < 0.5 else m.slerp(ub, w * 2.0 - 1.0)
 	return sh + u * lerpf(la, lb, w)
 
 func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
@@ -575,7 +587,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 		var hpos: Vector3 = arm.eff
 		var hb := hm.basis.orthonormalized()
 		if live:
-			hpos = _blend_hand(sh, hpos, _target_world(h, sh), h.w)
+			hpos = _blend_hand(sh, hpos, _target_world(h, sh), h.w, h.pole_nudge)
 			hb = Basis(Quaternion(hb).slerp(Quaternion(h.basis.orthonormalized()), _ss(0.0, 0.6, h.w)))     # flat before it arrives
 		# (the pose is fended only under a reflex; a free hand is fended where it is drawn (pin_skeleton): the base swim
 		# stroke can dip the pose hand 20 cm into the seabed in a tick, which the skeleton pass smooths, and fending
@@ -616,7 +628,7 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 		var hb0 := hx.basis.orthonormalized()
 		var hb := hb0
 		if live:
-			H = _blend_hand(S, H, _target_world(h, S), h.w)
+			H = _blend_hand(S, H, _target_world(h, S), h.w, h.pole_nudge)
 			hb = Basis(Quaternion(hb0).slerp(Quaternion(h.basis.orthonormalized()), _ss(0.0, 0.6, h.w)))
 		h.fend_s = _fend(Transform3D(hb, H), h.fend_s, h)
 		if not live: h.mid_s = null

@@ -57,8 +57,12 @@ python3 tests/compare_rates.py "$OUT" m03 || rc=1
 echo "== M04 body stress (every limb, every frame; KNOWN open cases listed in the test)"
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 > "$OUT/m04_60.txt" 2>&1 || rc=1
 grep -E "^(FAIL|XPASS)|^ +J[0-9]|M04 body stress tick" "$OUT/m04_60.txt"
-for f in len clip flip; do
-  if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $f --only B2 >/dev/null 2>&1; then echo "M04 PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "M04 planted fault $f caught"; fi
+# (clip: limbs no longer pushed clear of rock. Walls and caves, B2x, no longer press a limb into rock at all: the leg fold
+# and the foothold rays keep them clear, and B2x passed with it planted. The push is what holds her head off the low
+# upper bunk, B50b: J6 there)
+for fc in "len B2" "clip B50b" "flip B2"; do
+  read -r f fcase <<< "$fc"
+  if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $f --only $fcase >/dev/null 2>&1; then echo "M04 PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "M04 planted fault $f caught"; fi
 done
 # J11 jitter fault: +-2 mm alternating offset on a still hover (B2 walks, where stepping noise would mask the check)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault jitter --only B24 >/dev/null 2>&1; then echo "M04 PLANTED FAULT jitter NOT CAUGHT"; rc=1; else echo "M04 planted fault jitter caught"; fi
@@ -75,6 +79,42 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 # skeleton springs back on one sub-step's time (--fault noodle) it must fail
 "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --only B81 >/dev/null 2>&1 || { echo "M04 B81 at 20 Hz FAILED"; rc=1; }
 if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault noodle --only B81 >/dev/null 2>&1; then echo "M04 PLANTED FAULT noodle NOT CAUGHT"; rc=1; else echo "M04 planted fault noodle caught"; fi
+# J70 gait calibration (motion hybrid): B81's walk and run measured like CMU mocap (tools/mocap) against people's bands,
+# at 20 and 120 Hz; planted fault armlag (the arm springs chase the swing as if it stood still) must fail it
+for r in 20 120; do
+  rm -rf "$OUT/m04_stick_$r"
+  BS_STICK_DUMP="$OUT/m04_stick_$r" "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B81 >/dev/null 2>&1
+  python3 tests/check_gait_calib.py "$OUT/m04_stick_$r" $r | grep -E "^FAIL|J70 gait" || true
+  python3 tests/check_gait_calib.py "$OUT/m04_stick_$r" $r >/dev/null || rc=1
+done
+rm -rf "$OUT/m04_stick_fault"
+BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault armlag --only B81 >/dev/null 2>&1
+if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT armlag NOT CAUGHT"; rc=1; else echo "M04 planted fault armlag caught"; fi
+# J71 swim (motion hybrid lever 4b): B101's hover, cruise, boost and turn measured against the art direction, Abzu's diver
+# (tools/mocap/swim.py), at 20 and 120 Hz; planted fault swimcalib (no recoil, no tip, arms not held back) must fail it
+for r in 20 120; do
+  rm -rf "$OUT/m04_swim_$r"
+  BS_STICK_DUMP="$OUT/m04_swim_$r" "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B101 >/dev/null 2>&1
+  python3 tests/check_swim_calib.py "$OUT/m04_swim_$r" $r | grep -E "^FAIL|J71 swim" || true
+  python3 tests/check_swim_calib.py "$OUT/m04_swim_$r" $r >/dev/null || rc=1
+done
+# (swim r10) the same swim at 20 and 120 Hz: her centre of mass's speed within 0.5 %, the kick's phase within 0.01 cycle
+python3 tests/check_swim_calib.py --rates "$OUT/m04_swim_20" 20 "$OUT/m04_swim_120" 120 | grep -E "^FAIL|J71 swim rates" || true
+python3 tests/check_swim_calib.py --rates "$OUT/m04_swim_20" 20 "$OUT/m04_swim_120" 120 >/dev/null || rc=1
+rm -rf "$OUT/m04_swim_fault"
+BS_STICK_DUMP="$OUT/m04_swim_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swimcalib --only B101 >/dev/null 2>&1
+if python3 tests/check_swim_calib.py "$OUT/m04_swim_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT swimcalib NOT CAUGHT"; rc=1; else echo "M04 planted fault swimcalib caught"; fi
+# J71 descent (lever 5): B91, the dive onto the sand (glides down, levels off clear of it, hovers in trim), at 20, 30, 60
+# and 120 Hz; planted fault floorblind (the motor does not see the floor: round 8's drop) must fail it
+for r in 20 30 60 120; do
+  rm -rf "$OUT/m04_desc_$r"
+  BS_STICK_DUMP="$OUT/m04_desc_$r" "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B91 >/dev/null 2>&1
+  python3 tests/check_swim_calib.py --descent "$OUT/m04_desc_$r" $r | grep -E "^FAIL|J71 swim descent" || true
+  python3 tests/check_swim_calib.py --descent "$OUT/m04_desc_$r" $r >/dev/null || rc=1
+done
+rm -rf "$OUT/m04_desc_fault"
+BS_STICK_DUMP="$OUT/m04_desc_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault floorblind --only B91 >/dev/null 2>&1
+if python3 tests/check_swim_calib.py --descent "$OUT/m04_desc_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT floorblind NOT CAUGHT"; rc=1; else echo "M04 planted fault floorblind caught"; fi
 # J40 head fault: the eyes lose their limits (B63, fast look-around)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelimit --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelimit NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelimit caught"; fi
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelag --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelag NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelag caught"; fi
