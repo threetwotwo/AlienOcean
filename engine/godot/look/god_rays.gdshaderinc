@@ -28,6 +28,7 @@ const int GOD_STEPS = 20;          // MPC_Ocean ShaftSteps (v98 note 457: "a 20-
 const float GOD_FLOOR = 0.9;
 const float GOD_DRIFT_M = 12.0;   // 0.4.2: depth over which a deep beam's cell of the net drifts to an unrelated one, m
 const float GOD_TAP_M = 1.5;      // 0.4.2: one box tap per this much of a step's stretch of the entry point, m
+const float GOD_CELL_M = 0.3;     // 0.4.3: the light net's cells (bright lines ~0.3 m apart), m
 // 0.4.0 (water thread, 5 Dec, the reef Wall shots: near-black fans across the wall and the abyss): the gaps were floored against
 // the lagoon's in-scatter along the path (w_G), but the eye's water over open water is the deep light field (w_deep_o), far
 // dimmer, so a gap took away more light than the water held and crushed to black. Its callers now floor the shafts against
@@ -105,7 +106,12 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 			}
 			tex *= inv;
 		} else tex = textureLod(water_caus_map, pp / CAUS_TILE, 0.0).rgb;
-		vec3 cs = vec3(1.0) + W * (tex - 1.0);
+		// 0.4.3 (Gary 6 Dec, reef wall looking down: scratchy hatching): when a step's entry point moves past many of the net's
+		// ~0.3 m cells (|de| per tap > GOD_CELL_M), each step reads unrelated cells and the sum is per-pixel jitter noise that
+		// half size + TAA leave as a diagonal hatch. The true average over the stretch keeps only sqrt(cell / spacing) of one
+		// cell's contrast: scale the read to that, so the sum is the integral's own (smooth) value, not noise. Any location.
+		float de_k = min(1.0, sqrt(GOD_CELL_M * float(nt) / max(length(de), 1e-3)));
+		vec3 cs = vec3(1.0) + W * de_k * (tex - 1.0);
 		cs = max(cs, vec3(0.0));
 		float c = (u < 1.0) ? mix(cs.r, cs.g, u) : mix(cs.g, cs.b, u - 1.0);
 		// 0.3.0: below the map's last depth (5 m) its 2.56 m tile is far finer than a step (up to 3.75 m in open water), so
