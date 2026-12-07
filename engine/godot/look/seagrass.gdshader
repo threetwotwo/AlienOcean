@@ -57,11 +57,18 @@ void vertex() {
 	vec3 root = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;      // world_vertex_coords: MODEL_MATRIX = this blade's transform
 	float dist = length(root - CAMERA_POSITION_WORLD);
 	// distance thinning: keep share k of blades, widen the rest by 1/sqrt(k) (coverage kept), and never below min_px
-	float k = mix(1.0, 0.125, smoothstep(thin_start, thin_end, dist));
+	// (look thread, Gary 6 Dec: the meadow's green spread far too wide in the surface's reflection, and a false meadow from above)
+	// an orthographic camera (the sea floor map's captures from 60 m up, adapters/godot/sea_floor_map.gd) has no distance: the
+	// perspective metres-per-pixel read 60 m x 0.19 = 11 m a pixel there, so every blade was widened to metres and the meadow
+	// printed into the floor map as huge green fans, which the mirror below and the water above then showed. Orthographic: the
+	// blades all kept, each one map pixel wide (its pixel size from the projection alone), so the meadow covers the map where it
+	// grows and nowhere else; the same pixel size for the caustics' filter.
+	bool ortho = PROJECTION_MATRIX[3][3] > 0.5;
+	float k = ortho ? 1.0 : mix(1.0, 0.125, smoothstep(thin_start, thin_end, dist));
 	float keep = step(blade_rank(INSTANCE_CUSTOM.x), k);   // GrassField.rank: the same blades survive in every distance set, so a set switch never pops
-	float px = dist * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);    // metres per pixel at the blade
+	float px = (ortho ? 1.0 : dist) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);    // metres per pixel at the blade
 	float w0 = 0.016;   // blade mesh width (m), GrassField.BLADE_W
-	float widen = max(1.0 / sqrt(k), min_px * px / w0);
+	float widen = ortho ? max(1.0, px / w0) : max(1.0 / sqrt(k), min_px * px / w0);
 	vec3 side = normalize(MODEL_MATRIX[0].xyz);
 	vec3 wp = VERTEX + side * dot(VERTEX - root, side) * (widen - 1.0);        // VERTEX is already world here
 	// tip offset (horizontal), then applied along the blade by height squared, length kept
@@ -134,8 +141,9 @@ void fragment() {
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
-	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }   // a local light (the test lamp): only the water between
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
 	// wrapped diffuse (thin blades take light on both faces) + the backlight path Godot adds from BACKLIGHT

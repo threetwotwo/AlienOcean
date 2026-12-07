@@ -5,7 +5,7 @@
 ##   grass_tiers       (default on) the seagrass's distance sets; off = every blade to thin_end, then one in 8
 ##   nocast_reef / nocast_floor / nocast_dress  that lagoon part casts no sun shadow (it still receives them)
 ##   proxy_cast     every lagoon caster draws its shadow from a coarser LOD of its own mesh (a shadows-only twin, lod_bias 0.25)
-##   sun_2split     the sun's shadow in 2 cascades instead of 4
+##   sun_2split     the sun's shadow in 2 cascades instead of 4 (Performance already uses 2 since 4 Dec)
 ##   sun_40m        the sun's shadow reaches 40 m instead of 60 m
 ##   sdfgi_3casc    SDFGI with 3 cascades instead of 4
 ##   terrain_floor  trial: the sand floor tiles drawn by Terrain3D's clipmap instead (adapters/godot/terrain_floor.gd; Terrain3D's
@@ -67,7 +67,8 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 					(mi.get_meta("lever_twin") as Node).queue_free(); mi.remove_meta("lever_twin")
 					mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		"sun_2split":
-			wr.light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if on else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+			var two: bool = on or lvl.preset == "performance"   # off = back to the preset's own count (Performance 2, Quality 4)
+			wr.light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if two else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 		"sun_40m":
 			wr.light.directional_shadow_max_distance = 40.0 if on else 60.0
 		"terrain_floor":

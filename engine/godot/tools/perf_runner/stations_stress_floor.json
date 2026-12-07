@@ -1,0 +1,149 @@
+{
+ "_about": "Deep open-water views (look thread, 4 Dec; streaming thread saw a flat cyan screen at ~400 m): pos [x, depth, z] over the abyss at x 700.",
+ "stations": [
+  {
+   "name": "s10__up",
+   "pos": [
+    700,
+    10,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s10__level",
+   "pos": [
+    700,
+    10,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s10__down",
+   "pos": [
+    700,
+    10,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s40__up",
+   "pos": [
+    700,
+    40,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s40__level",
+   "pos": [
+    700,
+    40,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s40__down",
+   "pos": [
+    700,
+    40,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s100__up",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s100__level",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s100__down",
+   "pos": [
+    700,
+    100,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s250__up",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s250__level",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": 0.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  },
+  {
+   "name": "s250__down",
+   "pos": [
+    700,
+    250,
+    0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.0,
+   "hour": 12.0,
+   "sea": "lagoon"
+  }
+ ]
+}

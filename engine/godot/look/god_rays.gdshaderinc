@@ -19,13 +19,21 @@
 // 0.3.0: the haze that weights the shafts' sum (Unreal's Visibility, 15 m: the lagoon look) opens to clear ocean water over deep
 // water (OPEN_VIS_M, from the seabed under the eye), so the shafts reach down into the abyss instead of fading in 5 m.
 // The half-size pass (god_rays_post.glsl) gets the same number from GodRaysEffect.vis_m.
-global uniform float water_eye_floor;   // m: the seabed under the eye (WorldRoot, from core/world/bathymetry.gd); 0 = the lagoon floor
+// water_eye_floor: declared in look/water_physics.gdshaderinc (w_fill uses it too)
 const float OPEN_VIS_M = 45.0;     // clear tropical ocean: ~3 / (beam attenuation 0.07 /m)
 float god_vis_m() { return mix(15.0, OPEN_VIS_M, smoothstep(8.0, 20.0, water_eye_floor)); }   // 15 = GOD_VIS below
 
 const float GOD_VIS = 15.0;        // MPC_Ocean Visibility, m (lw/lagoonwater/colour/calm_lagoon_colour_check_2026-11-06.md:65)
 const int GOD_STEPS = 20;          // MPC_Ocean ShaftSteps (v98 note 457: "a 20-step ray"; v30's note 1107 said 12), clamp 4..48
-const float GOD_FLOOR = 0.9;       // PHYS_CODE 2539: dark gaps never below -0.9 of the sun's in-scatter
+const float GOD_FLOOR = 0.9;
+const float GOD_DRIFT_M = 12.0;   // 0.4.2: depth over which a deep beam's cell of the net drifts to an unrelated one, m
+const float GOD_TAP_M = 1.5;      // 0.4.2: one box tap per this much of a step's stretch of the entry point, m
+const float GOD_CELL_M = 0.3;     // 0.4.3: the light net's cells (bright lines ~0.3 m apart), m
+// 0.4.0 (water thread, 5 Dec, the reef Wall shots: near-black fans across the wall and the abyss): the gaps were floored against
+// the lagoon's in-scatter along the path (w_G), but the eye's water over open water is the deep light field (w_deep_o), far
+// dimmer, so a gap took away more light than the water held and crushed to black. Its callers now floor the shafts against
+// the glow they draw: a gap dims at most this share of it (art: beams on the blue, never black)
+const float GOD_GAP_GLOW = 0.35;       // PHYS_CODE 2539: dark gaps never below -0.9 of the sun's in-scatter
 const float GOD_DEEP_K = 24.0;     // 0.3.0: how much wider the deep shafts' pattern is than the map's (a 61 m tile: ~4 m beams)
 
 // the caustic sum along the ray, metres (the god-ray node's return with GodPhys 1, GodUnits 1).
@@ -74,8 +82,36 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 		// v32 / v33 (GodPick 1): one copy a step, picked by its weight, x the weights' sum: the same average
 		float W = tb.x + tb.y + tb.z;
 		float r = fract(j * 3.1123 + float(i) * 0.5698403) * W;
-		vec2 pp = (r < tb.x) ? e : ((r < tb.x + tb.y) ? caus_tb_x1(e) : caus_tb_x2(e));
-		vec3 cs = vec3(1.0) + W * (textureLod(water_caus_map, pp / CAUS_TILE, 0.0).rgb - 1.0);
+		int pick = (r < tb.x) ? 0 : ((r < tb.x + tb.y) ? 1 : 2);
+		vec2 pp = pick == 0 ? e : (pick == 1 ? caus_tb_x1(e) : caus_tb_x2(e));
+		// 0.4.1 (look thread; Gary 5 Dec, "this are supposed to be god rays?": fine scratchy hatching looking down the reef wall): one step
+		// moves the entry point e by de, often far more than the map's cm-fine filaments, so each step read one point of
+		// them and each pixel's jitter picked different points: the sum aliased into hairlines. The map is now averaged over
+		// the step's own stretch of e (a box of 4 taps along de), so the sum no longer depends on where in the step the
+		// jitter fell, and only the shafts' metre-scale shape is left. Short steps (the lagoon's) read one tap as before.
+		vec2 dxz = (dir.xz - water_sun_w.xz / max(water_sun_w.y, 0.2) * dir.y) * ds;
+		vec2 de = vec2(dxz.x, -dxz.y);
+		// 0.4.2 (60 fps thread, Mac 6 Dec: 0.4.1 added ~5.3 ms at keyframe_view): the box took 4 taps on every step longer than
+		// 1 cm, so the lagoon's short steps paid 4x too. Now one tap per GOD_TAP_M of the stretch (1..4): the lagoon's ~1.2 m
+		// steps read one tap as before 0.4.1 (half size + TAA clear them), the long open-water steps still get the box.
+		vec3 tex;
+		int nt = clamp(int(ceil(length(de) / GOD_TAP_M)), 1, 4);
+		if (nt > 1) {
+			tex = vec3(0.0);
+			float inv = 1.0 / float(nt);
+			for (int k = 0; k < nt; k++) {
+				vec2 ek = e + de * ((float(k) + 0.5) * inv - 0.5);
+				vec2 pk = pick == 0 ? ek : (pick == 1 ? caus_tb_x1(ek) : caus_tb_x2(ek));
+				tex += textureLod(water_caus_map, pk / CAUS_TILE, 0.0).rgb;
+			}
+			tex *= inv;
+		} else tex = textureLod(water_caus_map, pp / CAUS_TILE, 0.0).rgb;
+		// 0.4.3 (Gary 6 Dec, reef wall looking down: scratchy hatching): when a step's entry point moves past many of the net's
+		// ~0.3 m cells (|de| per tap > GOD_CELL_M), each step reads unrelated cells and the sum is per-pixel jitter noise that
+		// half size + TAA leave as a diagonal hatch. The true average over the stretch keeps only sqrt(cell / spacing) of one
+		// cell's contrast: scale the read to that, so the sum is the integral's own (smooth) value, not noise. Any location.
+		float de_k = min(1.0, sqrt(GOD_CELL_M * float(nt) / max(length(de), 1e-3)));
+		vec3 cs = vec3(1.0) + W * de_k * (tex - 1.0);
 		cs = max(cs, vec3(0.0));
 		float c = (u < 1.0) ? mix(cs.r, cs.g, u) : mix(cs.g, cs.b, u - 1.0);
 		// 0.3.0: below the map's last depth (5 m) its 2.56 m tile is far finer than a step (up to 3.75 m in open water), so
@@ -86,8 +122,17 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 		if (wdp > 0.0) {
 			// zero-mean by build: the beam's cell minus an unrelated cell (the map's mean is not 1 at 5 m: 0.91 measured,
 			// and moves with the sea; a biased sum x the deep gain turned into a grey veil), x 1/sqrt2 to keep the contrast
+			// 0.4.2 (Gary 6 Dec, artifacts looking down in the tests): one beam kept one cell of the net all the way down, so
+			// looking along the beam (the antisolar point below her) every pixel read one cell through 50 m of water and the
+			// shafts pinched into a hard X. A real shaft's foci drift with depth: the beam's cell now cross-fades to an
+			// unrelated one every GOD_DRIFT_M of depth, so a beam is straight over its first tens of metres and the view down it
+			// averages several cells into a soft star.
 			vec2 pd = pp / (CAUS_TILE * GOD_DEEP_K);
-			float cdp = 1.0 + W * 0.7071 * (textureLod(water_caus_map, pd, 0.0).b - textureLod(water_caus_map, pd + vec2(0.37, 0.61), 0.0).b);
+			float kz = d / GOD_DRIFT_M; float kf = floor(kz); float kt = smoothstep(0.6, 1.0, kz - kf);   // the cell holds for 60% of each stretch (2 reads), then cross-fades (4)
+			vec2 o0 = fract(vec2(0.618034, 0.381966) * kf) * 7.0, o1 = fract(vec2(0.618034, 0.381966) * (kf + 1.0)) * 7.0;
+			float g0 = textureLod(water_caus_map, pd + o0, 0.0).b - textureLod(water_caus_map, pd + o0 + vec2(0.37, 0.61), 0.0).b;
+			float g1 = kt > 0.0 ? textureLod(water_caus_map, pd + o1, 0.0).b - textureLod(water_caus_map, pd + o1 + vec2(0.37, 0.61), 0.0).b : 0.0;
+			float cdp = 1.0 + W * 0.7071 * mix(g0, g1, kt) * inversesqrt(1.0 - 2.0 * kt * (1.0 - kt));
 			c = mix(c, cdp, wdp);
 		}
 		c = mix(1.0, c, clamp(d / CAUS_D0, 0.0, 1.0) * clamp(1.5 - s * 0.02, 0.0, 1.0));
@@ -121,17 +166,22 @@ vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	if (dir.y > 1e-3) Lp = min(Lp, z0 / dir.y);
 	if (dir.y < -1e-3) Lp = min(Lp, (bt - z0 + 1.0) / -dir.y);
 	vec3 gsun = water_b * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
+	// only the unscattered beam draws shafts (water_physics w_direct_share), and the net's cells blur with depth as the caustics'
+	// do (CAUS_FADE_M): looking down along the beam at 40 m one dark column of the net ran down to the antisolar point as a hard
+	// black wedge under her (Gary 5 Dec). Shafts stay full in the lagoon and fade out through the twilight.
+	float dzg = max(z0 - CAUS_DEPTHS[2], 0.0) / CAUS_FADE_M;
+	gsun *= w_direct_share(z0) * inversesqrt(1.0 + dzg * dzg);
 	// 0.3.0: the shafts' light also crosses the water between the shaft and the eye, and down-rays meet it deeper (the
 	// sun's Kd on the way down): tint by that path's colour at the sum's mean distance (the haze weights' centre, 1 / a). The lagoon's
 	// short rays barely change; the open-water shafts turn from lilac (the eye-depth sun) to the water's blue.
 	float Lmean = min(Lp, god_vis_m() / 3.0);
 	// colour only: the loss itself is already in the sum's haze weights, so the tint is taken relative to blue
-	vec3 kt = max(water_a + water_b - water_kd * dir.y, vec3(0.0));
+	vec3 kt = max(water_a + water_b - w_kd_at(z0) * dir.y, vec3(0.0));
 	gsun *= exp(-max(kt - kt.b, vec3(0.0)) * Lmean);
 	// 0.3.0 art direction: bright beams on the blue, not black gaps (over the reef wall the gaps crushed to black):
 	// the dark side of the sum counts GOD_GAP of itself
 	float gxe = gx > 0.0 ? gx : GOD_GAP * gx;
-	return max(gsun * gxe, -GOD_FLOOR * gsun * w_G(water_a + water_b - water_kd * dir.y, Lp));
+	return max(gsun * gxe, -GOD_FLOOR * gsun * w_G(water_a + water_b - w_kd_at(z0) * dir.y, Lp));
 }
 vec3 god_rays(vec3 cam, vec3 dir, float L, vec2 frag, float frame8) {
 	if (water_caus_k.x < 0.5) return vec3(0.0);                     // no map (the net's per-pixel check path)

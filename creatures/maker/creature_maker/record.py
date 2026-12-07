@@ -17,6 +17,12 @@ def get(d, path, default=None, need=True, where=''):
             if default is not None: DEFAULTS.append(dict(input=(where + '.' if where else '') + path, source='DEFAULT', value=default if not isinstance(default, np.ndarray) else default.tolist()))
             return default
     return cur
+LIP_H = 0.12         # DEFAULT: lip height off the mouth line as a share of the mouth's length, when the record has neither lips.thick nor lips.lipR
+LIP_TAPER = 0.7      # DEFAULT: a lip's height at the mouth corner as a share of its height at the tip (old cage LIPS_TAPER), when the record gives one height
+LIP_OUT = 0.18       # DEFAULT: how far a lip rolls out (form: the depth of the fold behind it / LIP_FOLD), as a share of its height, when the record has no lips.upRoll / lowRoll
+COVER_STEP_HW = 0.1  # DEFAULT: the gill cover's step, when the record gives none, is at most this share of the head's half-width at the cover's rear edge (0.6 % SL
+                     # is a tenth of a 6 % SL half-width; on a needlefish's 2.9 % it was a fifth, and the cage's rows on the cover's edge stood 6 % outside
+                     # the traced top and front outlines: SIL2 front 0.912 -> 0.898)
 LL_FRAC = 0.27       # DEFAULT: lateral line height as a share of depth when the record has none
 SPINE_NOTCH = 0.22   # DEFAULT: membrane dip between spine tips, share of the spine length (seabream/snapper-like; deep-notched fins say so in the record)
 
@@ -26,6 +32,36 @@ def eye_iris(R, E):
     if isinstance(h, str) and h.startswith('#'): return hex_rgb(h)
     return get(E, 'iris', [0.92, 0.62, 0.18], need=False, where='skeleton.eye')
 
+def eye_pupil(E):
+    """the pupil's radius as a share of the visible eye's: record skeleton.eye.pupil, a number or a block {value: ...} (as the
+    photo reads write it, with range, n and _origin beside it); None where the record states none (the globe's pupil_ED is used)."""
+    v = get(E, 'pupil', None, need=False); v = v.get('value') if isinstance(v, dict) else v
+    return None if v is None else float(v)
+
+def eye_look(R, iris):
+    """the iris designer's look (eye_look/iris_designer.js: pat, fib, gran, fleck, rim, ruff, inner, cap, silver, silverC, iris2, ...):
+    record paint.eye.look over the record's measured colours (paint.eye.iris, paint.eye.iris_ring), as the old eye builder read it."""
+    lk = get(R, 'paint.eye.look', None, need=False)
+    if not isinstance(lk, dict):
+        lk = {}; DEFAULTS.append(dict(input='paint.eye.look', source='DEFAULT', value="the iris designer's own defaults (eye_look/iris_designer.js DEF) on the record's iris colour"))
+    lk = {k: v for k, v in lk.items() if not k.startswith('_')}
+    lk.setdefault('iris', '#%02x%02x%02x' % tuple(int(round(255 * min(max(c, 0.0), 1.0))) for c in iris))
+    ring = get(R, 'paint.eye.iris_ring', None, need=False)
+    if isinstance(ring, str) and ring.startswith('#'): lk.setdefault('iris2', ring)
+    if lk.get('stylise') is None:
+        lk['stylise'] = EYE_STYLISE; DEFAULTS.append(dict(input='paint.eye.look.stylise', source='DEFAULT', value=EYE_STYLISE))
+    return lk
+
+def eye_paint_source(R):
+    """whose eye the record's eye paint is: 'record' (its own), or why it is no measurement of this fish. An unmeasured paint is
+    FLAGGED (a provenance row, eye_look.json 'paint', check row EY4_paint) and used as the record carries it: the maker invents none."""
+    pe = get(R, 'paint.eye', None, need=False)
+    if not isinstance(pe, dict) or not isinstance(pe.get('iris'), str): return 'UNMEASURED: the record has no paint.eye.iris read from photos (skeleton.eye.iris or the DEFAULT colour is used)'
+    ab = pe.get('_about') if isinstance(pe.get('_about'), dict) else {}
+    if not ab.get('photos') and all(pe.get(k) == v for k, v in EYE_PAINT_TEMPLATE.items()):
+        return "UNMEASURED: paint.eye is the record generators' template (one other fish's photo medians) and names no photos of this fish (paint.eye._about.photos)"
+    return 'record'
+
 def dget(d, key, default, where):
     """dict.get that records the default it fell back to."""
     if isinstance(d, dict) and key in d: return d[key]       # a record may hold a bare number where a block is expected (0 = none)
@@ -33,6 +69,14 @@ def dget(d, key, default, where):
 
 EYE_BULGE, EYE_GROOVE = 0.12, 0.1     # DEFAULTS: the old builder's periorbital bulge and groove, the values every Species record carries in record.eye
 EYE_AXIAL, EYE_LENS_ED, EYE_PUPIL_ED = 0.704, 0.405, 0.484   # DEFAULTS: medians of Species' 31 scan fills (plans/species_system/gapfill/eye_r2.zip)
+EYE_STYLISE = 0.0      # DEFAULT: the iris designer's colour gain (look.stylise: "colour gain by need, 0 for eyes already as strong as the hero yellow",
+                       # Slice look 12 Nov) where a record states no need: the iris keeps the colour the record carries. Up to 0.7.0 round 1 a
+                       # record without it got the full gain: every khaki iris a saturated lemon (ceiling read 4 Dec)
+EYE_PUPIL = '#05080c'  # DEFAULT: the pupil's colour where a record has no paint.eye.pupil (the measured ones: #02101e .. #12141a)
+EYE_PAINT_TEMPLATE = dict(iris='#b0a65f', pupil='#0a121a', pupil_r=0.7)   # the eye paint Species' record generators write into every record (records/
+                       # make_stress.py, make_grouper.py): ONE fish's photo medians (plans/blueprints/macro_refs/eye_colours.json holds four
+                       # measured fish), so on any other fish it is a stand-in, as GAZE_UNMEASURED is for the aim
+EYE_BALL = '#2b2a26'   # DEFAULT: the eyeball past the iris's edge (the old eye builder's BALL_HEX), where a record has no paint.eye.ball
 EYE_SILVER = 0.42      # DEFAULT: mirror share of the iris (the argentea), the old iris shine designer's reflect (cage/parts/eye_shine.js, handover/eyes.md)
 GAZE_UNMEASURED = [0.15, 0.1, 0.98]    # the stand-in gaze Species writes where none was measured (gapfill README "Eye aim, round 1": fieldmap _unmeasured)
 
@@ -42,6 +86,21 @@ def hex_rgb(h):
 def srgb_to_lin(c): c = np.asarray(c, float); return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
 
 REGION_SOFT = 0.02    # DEFAULT (SL): a head region's colour fades in over this width at its edge
+
+
+def region_side(lab, G0):
+    """Which side of the countershade line a measured region colour belongs to: +1 the belly's, -1 the back's, 0 neither (or a fish
+    with one ground colour). A region is measured as the median over a bone (gill cover, preopercle ...) in side photos, and a bone
+    that straddles the countershade line is two-tone (snapper: "blue-striped yellow-olive above, silvery-white cheek; median given",
+    fins_lab.json); its median is the colour of the side that fills more of it. Laid over the whole bone it pasted a pale panel
+    across the yellow back (snapper gill cover, head thread 5 Dec). k = (dE to back - dE to belly) / (sum), CIE76 in Lab: a colour
+    far from both (angelfish's black opercle spot) gets k ~ 0 and covers the whole bone."""
+    try:
+        b, w, r = (np.asarray(x, float) for x in (G0['back']['lab'], G0['belly']['lab'], lab))
+    except (KeyError, TypeError):
+        return 0.0
+    dB, dW = float(np.linalg.norm(r - b)), float(np.linalg.norm(r - w))
+    return 0.0 if dB + dW < 1e-6 else (dB - dW) / (dB + dW)
 
 
 def lab_to_lin(lab):
@@ -104,8 +163,9 @@ def adapt(path, style=None):
     P('body loft', 'record.outline top/bot/hw/nUp/nLo (/ outline.end)')
     E = R['skeleton']['eye']
     out['eye'] = dict(x=E['u'] * f, y=E['y'] * f, d=2 * E['R'] * f, orbit=dget(E, 'orbitR', E['R'] / 0.8, 'skeleton.eye') * f,
-                      iris=eye_iris(R, E), pupil=get(E, 'pupil', None, need=False))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
-    P('eye opening', 'record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); orbit ring from orbitR')
+                      iris=eye_iris(R, E), pupil=eye_pupil(E))     # a pupil stated as a share of the visible eye wins over pupil_ED (cage.eye.optics)
+    P('eye opening', "record.skeleton.eye.u/y/R (R = visible eye, 0.8 orbitR); the soft tissue roll on the orbit's margin from orbitR")
+    if out['eye']['pupil'] is not None: P('pupil size', 'record.skeleton.eye.pupil (pupil radius / visible eye radius, read on photos)')
     # the swelling round the eye (form.Form._orbit): record.eye.bulge = how far it stands the eye's edge proud of the skin,
     # record.eye.groove = how far the eye's edge may lie under the skin (the furrow between swelling and globe); both read as
     # shares of the eye radius. (record.eye.over, the brow's height, belonged to PR #109's skull roof and is not read.)
@@ -130,6 +190,11 @@ def adapt(path, style=None):
     # record without them gets the pooled medians of those 31 fills
     for k_, v_ in (('axial', EYE_AXIAL), ('lens_ED', EYE_LENS_ED), ('pupil_ED', EYE_PUPIL_ED)): out['eye'][k_] = float(dget(E, k_, v_, 'skeleton.eye'))
     out['eye']['silver'] = float(get(R, 'paint.eye.silver', EYE_SILVER, need=False, where=''))
+    out['eye']['look'] = eye_look(R, out['eye']['iris']); out['eye']['ball'] = hex_rgb(get(R, 'paint.eye.ball', EYE_BALL, need=False, where=''))
+    out['eye']['pupil_rgb'] = hex_rgb(get(R, 'paint.eye.pupil', EYE_PUPIL, need=False, where=''))
+    out['eye']['paint_source'] = eye_paint_source(R)
+    if out['eye']['paint_source'] != 'record': DEFAULTS.append(dict(input='paint.eye', source='UNMEASURED', value=out['eye']['paint_source']))
+    P('iris and pupil look', 'record.paint.eye.look (iris designer fields) over paint.eye.iris, iris_ring, ball')
     P('globe, lens, pupil', 'record.skeleton.eye.axial, lens_ED, pupil_ED (x globe diameter = 2 orbitR)'); P('iris shine', 'record.paint.eye.silver (mirror share of the iris)')
     # the skin ring's own target (checks EA1) may be stated by a record that has a same-genus scan
     su = get(E, 'skin_up', None, need=False)
@@ -138,6 +203,29 @@ def adapt(path, style=None):
     seam = np.array(get(R, 'mouth.seam')) * f
     out['mouth'] = dict(line=seam.tolist(), maxilla_h=float(get(R, 'mouth.maxilla_h', 0.18 * (seam[-1, 0] - seam[0, 0]) + 0.012, need=False)))
     P('mouth cleft + maxilla', 'record.mouth.seam')
+    # lips (old cage MOUTH_LIPS, "lips by form"): a band of skin along the mouth line is the two lips. Its height off the mouth line,
+    # [at the tip, at the corner], is record lips.thick.up / lo; how far the lip's crest stands out of the skin is lips.upRoll.out / lowRoll.out
+    LP = R.get('lips') or {}; TH = LP.get('thick') or {}; mlen = float(np.linalg.norm(seam[-1] - seam[0]))
+    def lip_h(k):
+        a = TH.get(k)
+        if isinstance(a, (list, tuple)) and len(a) == 2: return [float(a[0]) * f, float(a[1]) * f]
+        v = 2.5 * float(LP['lipR']) * f if LP.get('lipR') else LIP_H * mlen
+        DEFAULTS.append(dict(input=f'lips.thick.{k}', source='DEFAULT', value='2.5 x lips.lipR' if LP.get('lipR') else f'{LIP_H} x mouth length')); return [v, LIP_TAPER * v]
+    def lip_out(k, h):
+        v = (LP.get(k) or {}).get('out')
+        if v is not None: return float(v) * f
+        DEFAULTS.append(dict(input=f'lips.{k}.out', source='DEFAULT', value=f'{LIP_OUT} x lip height')); return LIP_OUT * h[0]
+    up, lo = lip_h('up'), lip_h('lo')
+    out['lips'] = dict(up=up, lo=lo, out_up=lip_out('upRoll', up), out_lo=lip_out('lowRoll', lo))
+    # the rictal fold behind the mouth corner: its radius (record mouth.rictalFold.r), where the two lips' ends run together
+    rf = (get(R, 'mouth.rictalFold', None, need=False) or {}).get('r')
+    if rf: out['lips']['rictal_r'] = float(rf) * f; P('rictal fold', 'record.mouth.rictalFold.r')
+    else: DEFAULTS.append(dict(input='mouth.rictalFold.r', source='DEFAULT', value='0.35 x the lower lip height at the corner (form.RICTAL_R)'))
+    P('lips', 'record.lips.thick up/lo (height off the mouth line, tip and corner), lips.upRoll.out / lowRoll.out (crest)')
+    # nostrils: record nostrilA / nostrilP {u, y, r, depth, rim} in the side view (the anterior and posterior opening of each side)
+    out['nostrils'] = [dict(x=float(n_['u']) * f, y=float(n_['y']) * f, r=float(n_['r']) * f, depth=float(n_.get('depth', n_['r'])) * f, rim=float(n_.get('rim', 0.0)) * f)
+                       for n_ in (R.get('nostrilA'), R.get('nostrilP')) if isinstance(n_, dict) and n_.get('r')]
+    if out['nostrils']: P('nostrils', 'record.nostrilA / nostrilP u, y, r, depth, rim')
     G = R['skeleton']['gills']
     margin = [[a * f, b * f] for a, b in G['opercle']['margin']]
     sub = [[p[0] * f, p[1] * f] for p in dget(G, 'subopercle', [], 'skeleton.gills')]
@@ -149,7 +237,10 @@ def adapt(path, style=None):
     k = next((m for m in range(1, len(sub) - 1) if sub[m + 1][0] - sub[m][0] < -abs(sub[m + 1][1] - sub[m][1])), len(sub) - 1)
     rear = sorted(margin + [p for p in sub[:k + 1] if p[1] < margin[-1][1]], key=lambda p: -p[1])
     preop = [[p[0] * f, p[1] * f] for p in G['preopercle']]
-    out['cover'] = dict(rear=rear, preop=preop, step=float(get(R, 'skeleton.gills.step', 0.006 * SL, need=False)) * f)
+    # the cover's step when the record gives none: 0.6 % SL, and no more than COVER_STEP_HW of the head's half-width at the cover's
+    # rear edge (a bone plate is thin against the head it lies on)
+    hw_c = float(np.interp(np.mean([p[0] for p in rear]), *zip(*out['outline']['hw'])))
+    out['cover'] = dict(rear=rear, preop=preop, step=float(get(R, 'skeleton.gills.step', min(0.006, COVER_STEP_HW * hw_c) / f, need=False)) * f)
     # the slit's ring is taken from the whole free edge, ventral margin too: from the side part alone it fell one ring
     # further back on deep bodies, where the flap crossed the body skin
     out['cover']['edge_all'] = sorted(margin + [p for p in sub if p[1] < margin[-1][1]], key=lambda p: -p[1])
@@ -173,6 +264,10 @@ def adapt(path, style=None):
     if not lo: DEFAULTS.append(dict(input='jaw.mandibleLow', source='DEFAULT', value='half the dentary width, meeting at the chin'))
     if not io: DEFAULTS.append(dict(input='skeleton.gills.interopercle (apex of the gill V)', source='DEFAULT', value='jaw joint x'))
     if dn: P('lower-jaw V (rami)', 'record.jaw.dentary + jaw.mandibleLow')
+    # the upper jaw's linkage (pose_head.py, EXP-HEAD-1): the record's own lines in record units, read there
+    out['head_raw'] = dict(outline=dict(end=SL, top=O['top'], bot=O['bot']), mouth=dict(seam=get(R, 'mouth.seam')), jaw=J, lips=R.get('lips') or {})
+    if J.get('maxilla') and J.get('maxKnob'): P('upper jaw linkage (maxilla, premaxilla)', 'record.jaw.maxilla, maxKnob, premax, premaxAsc, linkage')
+    else: DEFAULTS.append(dict(input='jaw.maxilla, jaw.maxKnob', source='DEFAULT', value='no upper jaw linkage: the upper lip stays with the skull'))
     out['gill_u'] = float(get(R, 'gill.u')) * f
     # jaw joint (quadrate-articular) and opercle hinge: the pivots for the gape and gill-flare poses
     xr, yr = seam[-1]; ml_ = seam[-1, 0] - seam[0, 0]
@@ -202,6 +297,11 @@ def adapt(path, style=None):
     else:
         top_ = max(preop, key=lambda p: p[1]); out['opercle_hinge'] = [float(top_[0]), float(top_[1])]
         DEFAULTS.append(dict(input='skeleton.gills.opercle.hinge', source='DEFAULT', value='top of the preopercle margin'))
+    # the maxilla: the knob its head turns about and its line (side view), for the corner's swing test (pose.maxilla_swing)
+    mk, mx = J.get('maxKnob'), J.get('maxilla')
+    if mk and mx:
+        out['maxilla'] = dict(knob=[mk[0] * f, mk[1] * f], line=sorted([p[0] * f, p[1] * f] for p in mx))
+        P('maxilla knob and line (swing over the mouth corner)', 'record.jaw.maxKnob + jaw.maxilla')
     gp = get(R, 'jaw.linkage.gape', None, need=False)
     if gp is not None: out['gape_deg'] = float(gp); P('real gape (deg)', 'record.jaw.linkage.gape')
     else:
@@ -311,7 +411,8 @@ def adapt(path, style=None):
     # marks (Gary 29 Nov, values first: a trevally's head reads dark and coppery against its silver flank). 'head' = in front of the
     # gill opening; other names = the bone plates under the skin (gill cover, preopercle, maxilla ...). soft = edge width (SL)
     RG = G0.get('regions') or {}
-    out['paint']['regions'] = {k: dict(rgb=np.asarray(lab_to_lin(v['lab']), float).tolist(), soft=float(v.get('soft', REGION_SOFT)))
+    out['paint']['regions'] = {k: dict(rgb=np.asarray(lab_to_lin(v['lab']), float).tolist(), soft=float(v.get('soft', REGION_SOFT)),
+                                       side=region_side(v['lab'], G0))
                                for k, v in RG.items() if isinstance(v, dict) and v.get('lab')}
     if out['paint']['regions']: P('coat head regions', 'record.paint.ground.regions (measured Lab by anatomy): ' + ', '.join(out['paint']['regions']))
     # blue iridophores over the back (record paint.ground.irid: "brassy suffused with blue"): ic = their measured hue (Lab of the
@@ -358,7 +459,10 @@ def stylize(out, style, P):
     k = float(style.get('mouth', 1.0))
     ml = np.array(out['mouth']['line']); tip = ml[np.argmin(ml[:, 0])]
     out['mouth']['line'] = (tip + k * (ml - tip)).tolist(); out['mouth']['maxilla_h'] *= k
+    for key in ('up', 'lo'): out['lips'][key] = [v * k for v in out['lips'][key]]
+    for key in ('out_up', 'out_lo') + (('rictal_r',) if 'rictal_r' in out['lips'] else ()): out['lips'][key] *= k
     out['jaw_joint'] = (tip + k * (np.array(out['jaw_joint']) - tip)).tolist()
+    if out.get('maxilla'): out['maxilla'] = dict(knob=(tip + k * (np.array(out['maxilla']['knob']) - tip)).tolist(), line=(tip + k * (np.array(out['maxilla']['line']) - tip)).tolist())
     for key in ('dentary', 'low'):                        # the rami follow the mouth
         if out['jaw'][key]: out['jaw'][key] = [list(tip + k * (np.array(p[:2]) - tip)) + [p[2]] for p in out['jaw'][key]]
     if out['cover']['apex_x'] is not None: out['cover']['apex_x'] = max(out['cover']['apex_x'], out['jaw_joint'][0])

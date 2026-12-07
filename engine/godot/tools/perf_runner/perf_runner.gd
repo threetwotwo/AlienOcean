@@ -27,6 +27,7 @@ var only: Array = []
 var do_toggles := true
 var only_toggles: Array = []
 var ab_rounds := 1
+var census: Array = []   # --census a,b: at each station, the triangles and draws each switch's part takes (main view vs sun shadow)
 var fault := ""
 var run_label := ""
 var shot_count := 1
@@ -56,6 +57,7 @@ func _initialize() -> void:
 			"--no-toggles": do_toggles = false
 			"--toggles": only_toggles = Array(v.split(",")); i += 1
 			"--ab-rounds": ab_rounds = maxi(1, int(v)); i += 1
+			"--census": census = Array(v.split(",")); i += 1
 		i += 1
 	if out == "":
 		push_error("perf_runner: --out DIR is required"); quit(2); return
@@ -134,6 +136,7 @@ func _run(main) -> void:
 		if not only.is_empty() and not st.name in only: continue
 		lvl.apply_state(base_state)
 		var r := await _station(st, true)
+		if not census.is_empty(): r["census"] = await _census(st)
 		results.stations.append(r); by_name[st.name] = st
 		print("PERF %-24s mean %6.1f ms  p95 %6.1f  worst %6.1f  gpu %5.1f  tris %8d  draws %4d  white %.2f" % [st.name, r.mean_ms, r.p95_ms, r.worst_ms, r.gpu_ms, r.triangles, r.draw_calls, r.image.white_frac])
 		var pk: Array = r.gpu_passes.keys()
@@ -253,6 +256,7 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 		"worst_ms": s[s.size() - 1], "gpu_ms": gpu / N, "cpu_render_ms": cpu / N, "tick_ms": tick / N,
 		"phase_ms": {}, "draw_calls": int(P.get_monitor(P.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)),
 		"triangles": int(P.get_monitor(P.RENDER_TOTAL_PRIMITIVES_IN_FRAME)), "objects": int(P.get_monitor(P.RENDER_TOTAL_OBJECTS_IN_FRAME)),
+		"geometry": _geometry(vp),
 		"video_mem_mb": P.get_monitor(P.RENDER_VIDEO_MEM_USED) / 1048576.0, "where": lvl.where(), "frame_ms": Array(ms),
 		"image": {"white_frac": 0.0, "mean_luma": 0.0}, "shot": "", "viewport": [root.size.x, root.size.y],
 		"resized": root.size != _size0,
@@ -283,6 +287,40 @@ func _station(st: Dictionary, shot: bool, secs := -1.0, retp := true) -> Diction
 		r.image = _image_numbers(img)
 	return r
 
+## Triangles and draw calls this frame, split as the 0.10.0 milestone counts them (docs/MILESTONES.md: cloud stand-ins
+## <= 1.5 M main triangles, 0.75 M sun shadow triangles, 600 draws): main = the camera's passes (opaque, depth pre-pass,
+## transparent), shadow = every shadow map pass. Deterministic on any driver, so the cloud can gate on them.
+static func _geometry(vp: RID) -> Dictionary:
+	var R := RenderingServer
+	return {"main_tris": R.viewport_get_render_info(vp, R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+		"shadow_tris": R.viewport_get_render_info(vp, R.VIEWPORT_RENDER_INFO_TYPE_SHADOW, R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME),
+		"main_draws": R.viewport_get_render_info(vp, R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE, R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME),
+		"shadow_draws": R.viewport_get_render_info(vp, R.VIEWPORT_RENDER_INFO_TYPE_SHADOW, R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)}
+
+## --census: the station's geometry with all on, then with each listed switch flipped on its own (4 frames each, the camera
+## held): share[part] = what that part adds, per count.
+func _census(st: Dictionary) -> Dictionary:
+	var vp := root.get_viewport_rid()
+	var cam = lvl.game.cam
+	for k in 4:
+		_aim(cam, st); await process_frame
+	var all := _geometry(vp)
+	var parts := {}
+	for t in census:
+		var was: bool = lvl.get_toggle(t)
+		lvl.set_toggle(t, not was)
+		for k in 4:
+			_aim(cam, st); await process_frame
+		var g := _geometry(vp)
+		lvl.set_toggle(t, was)
+		var d := {}
+		for key in all: d[key] = (all[key] - g[key]) if was else (g[key] - all[key])
+		parts[t] = d
+	for k in 4:
+		_aim(cam, st); await process_frame
+	print("CENSUS %-24s all %s parts %s" % [st.name, JSON.stringify(all), JSON.stringify(parts)])
+	return {"all": all, "parts": parts}
+
 ## One frame's captured render timestamps as ms per step (the gap to the next timestamp, as Godot's --gpu-profile print does;
 ## "<" / ">" markers only bracket nested steps and are skipped). Summed into acc; "_total" = first to last timestamp.
 static func _add_passes(rd: RenderingDevice, acc: Dictionary) -> void:
@@ -302,6 +340,15 @@ func _tp_index(st: Dictionary) -> int:
 			if str(lvl.teleports[i].name).match(str(st.tp_name)): return i
 		push_error("perf_runner: no teleport named '%s' (reef teleports need AO_PIECES); using Start" % st.tp_name)
 		return 0
+	if st.has("back"):   # "back": metres the girl starts behind the teleport, along the station's view (a view clear of a rock face)
+		var nmb := "perf: " + str(st.name)
+		for i in lvl.teleports.size():
+			if lvl.teleports[i].name == nmb: return i
+		var src: Dictionary = lvl.teleports[int(st.get("tp", 0))]
+		var yb := float(st.get("yaw", src.get("yaw", 0.0)))
+		var fwd := Vector3(-sin(yb), 0.0, -cos(yb))
+		lvl.teleports.append({"name": nmb, "feet": (src.feet as Vector3) - fwd * float(st.back), "yaw": yb, "swim": true})
+		return lvl.teleports.size() - 1
 	if not st.has("pos"): return int(st.get("tp", 0))
 	var nm := "perf: " + str(st.name)
 	for i in lvl.teleports.size():
@@ -311,12 +358,17 @@ func _tp_index(st: Dictionary) -> int:
 		"yaw": float(st.get("yaw", 0.0)), "swim": true})
 	return lvl.teleports.size() - 1
 
+var _shot0 := ""
 func _aim(cam, st: Dictionary) -> void:
 	if cam == null: return
 	# a teleport station without its own yaw looks where the teleport faces (the reef's crest out over the drop, the wall)
 	var y0: float = float(lvl.teleports[_tp_index(st)].get("yaw", 0.0)) if not st.has("yaw") else 0.0
 	cam.yaw = float(st.get("yaw", y0)); cam.pitch = float(st.get("pitch", -0.1))
-	if st.has("shot") and "shot" in cam: cam.shot = String(st.shot)   # optional camera shot, e.g. "first_person" for close-ups (texture audit)
+	# optional camera shot, e.g. "first_person" for close-ups (texture audit) and Snell's window looking up; a station without one
+	# goes back to the run's first shot (a first_person station used to leave every later station in her head)
+	if "shot" in cam:
+		if _shot0 == "": _shot0 = String(cam.shot)
+		cam.shot = String(st.get("shot", _shot0))
 
 ## Brightness numbers of a frame on a 160x90 copy: mean luma (0-1) and the share of pixels brighter than 0.92 with almost
 ## no colour (the white void Gary saw looking down in open water reads as a large share here).

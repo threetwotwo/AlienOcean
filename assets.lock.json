@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "13df871771a09727b80d43a523723a17",
-   "bytes": 704040,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "eb344f83738024afb3cc43b9b340b6de",
+   "bytes": 767703,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "d7c73a14f98112602a4bc8ea55f2d095",
-   "bytes": 625362,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "bf9ca9eb7d71132aa354b81969c87df8",
+   "bytes": 631030,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "56d721d7f8d3a96a217586e858055c95",
-   "bytes": 623143,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "f0f5b1a3934767ae53f4a55bdd02ae29",
+   "bytes": 637652,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "581c8873d621c905cb5d7a7d2bfe7c7a",
-   "bytes": 621297,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "ce55ef3d13554593e45fb3d6b0635fdd",
+   "bytes": 632605,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "26175cdb3a0981a0e5217d9f77edff42",
-   "bytes": 517370,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "7af354710e5685ef7f0e49e8d25f1df8",
+   "bytes": 532711,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "dcc120e31850bec84eff647bd2501b48",
-   "bytes": 518121,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "0a1e7eee22336c7bf705ad28840a0479",
+   "bytes": 535562,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "474c7c178816ed150425a23b3819d942",
-   "bytes": 521134,
-   "store": "project files plans/look_refs/5700958/",
-   "built_by": "LC1 renders (look_check.py ref --update), main 5700958, 29 Nov: after #244 (no arm ghost on the seagrass)"
+   "md5": "50257c68fc8f37b4aa14897b69e13bac",
+   "bytes": 533443,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
