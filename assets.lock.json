@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "bf9ca9eb7d71132aa354b81969c87df8",
-   "bytes": 631030,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "bda1e47e0c75137148970494e3fcf01f",
+   "bytes": 629758,
+   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "f0f5b1a3934767ae53f4a55bdd02ae29",
-   "bytes": 637652,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "955d6fbf4ac2c79bbd23daa381f560eb",
+   "bytes": 635825,
+   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "ce55ef3d13554593e45fb3d6b0635fdd",
-   "bytes": 632605,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "0964c284af451ae547772cef54957f37",
+   "bytes": 631207,
+   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "7af354710e5685ef7f0e49e8d25f1df8",
-   "bytes": 532711,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "6b3a30621eaeca4e4ec3a0078f62dad3",
+   "bytes": 531696,
+   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "0a1e7eee22336c7bf705ad28840a0479",
-   "bytes": 535562,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "f1103397cf21bf3ca205bdca434c6705",
+   "bytes": 534073,
+   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "50257c68fc8f37b4aa14897b69e13bac",
-   "bytes": 533443,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "d1c93ef1f82c38e4183045c551b04535",
+   "bytes": 533123,
+   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
