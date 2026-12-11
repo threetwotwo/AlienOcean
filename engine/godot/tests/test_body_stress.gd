@@ -121,6 +121,18 @@
 ##                   the trunk's line (pelvis -> neck, backward: no shin standing straight up), both toe tips stay HL_TOE_MIN
 ##                   or more over the sand and the trunk lies level (HL_TRUNK deg off plumb); over the whole case no leg
 ##                   point (J74's flesh spheres, sole points and toe tip) comes within HL_GAP of the sand: only her hands touch
+##  J78 natural touch (natural_critique.md, Gary 11 Dec 14:48Z "as natural as possible, not robotic"; divers steady on
+##                   the bottom with a fingertip on a long soft arm, not two flat palms in a press-up). Every swim case:
+##                   a seabed hand (tactile touch or brush) reaches at most NT_VREACH against its shoulder while she is
+##                   slower than 0.6 m/s. Each tactile touch, measured on the drawn hand: the fingertips land first (the
+##                   palm still NT_TILT_30 or more off flat when its centre is 3 cm over the sand, and flat (under
+##                   NT_FLAT) only NT_ROLL_MIN or more after the fingertips touch); the fingertips come down along an eased
+##                   curve (peak/mean speed NT_EASE or more, over NT_LOWER s); the wrist gives NT_GIVE deg or more in the
+##                   0.3 s after they touch; the resting arm is long and soft (mean elbow bend NT_ELBOW or less, the elbow
+##                   no more than NT_OUT outboard of its wrist, the arm NT_ANG off plumb as it comes to rest); the two hands
+##                   are not on one clock (a second hand notices NT_LAG or more after the first); a tactile palm never
+##                   goes before it is down nor lifts while she is still (under NT_STILL, the stick let go); the head turns
+##                   NT_HEAD deg or more toward the touch between the eyes noticing it and the hand going
 ##  J74-J76 support (every case, walking on land: shore pose, not airborne, not the run gait (placer run_w <= 0.5), not while
 ##                   a jump's landing is taken up, SUP_GRACE after any of those; body_rig / foot_placer SUPPORT)
 ##             J74 support  walking has no flight: a tick with no foot in contact (both placer feet swinging, or both
@@ -689,7 +701,7 @@ func _start_next() -> bool:
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
-	if fault in ["reflexpop", "palm", "leak", "strut"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
 	if OS.has_environment("BS_NOFOLD"): rig.sand_fold = false     # (rethink L3) probe: no sand fold, the sand's contact alone keeps the legs out
 	if OS.has_environment("BS_NOSAND"): rig.sand_contact = false     # (rethink L3) probe: the legs as before lever 3
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
@@ -2979,6 +2991,25 @@ const RF_FOLD_RATE := 40.0
 const RF_SUP_GRACE := 0.6
 const RF_TOE_SINK := 0.005
 const RF_PALM := Vector3(0, 0.045, -0.016)
+# J78 natural touch (see the header)
+const NT_VREACH := 0.9
+const NT_TILT_30 := 10.0
+const NT_FLAT := 3.0
+const NT_ROLL_MIN := 0.15
+const NT_EASE := 1.6
+const NT_LOWER := Vector2(0.25, 0.5)
+const NT_GIVE := 4.0
+const NT_ELBOW := 45.0
+const NT_OUT := 0.03
+const NT_ANG := Vector2(62.0, 78.0)
+const NT_LAG := 0.12
+const NT_STILL := 0.02
+const NT_HEAD := 8.0
+## (the head's turn is reported, not yet gated: hovering, the swim head takes its own look-about (body_rig sa_gaze, lk_w)
+## over the brain's gaze and so over the reflex glance; the motion thread owns that code and turns this on with the fix)
+const NT_HEAD_GATE := false
+const NT_DROP := 0.05
+const NT_TIP := Vector3(0, 0.106, -0.016)     # (the fingertips on the palm's side: 5 mm off the sand flat, as the palm)
 const RF_HAND_PTS := [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
 	Vector3(0, 0.0, -0.010), Vector3(0, 0.04, 0.008)]
 
@@ -3106,7 +3137,9 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 		if OS.has_environment("BS_REFLEX") and (w > 0.001 or h.phase != "idle"):
 			print("    rf t=%.2f %s %s %s w=%.3f c=%s sup=%s lead=%s" % [t, k, h.kind, h.phase, w, h.contact, o.suppressed, o.lead])
 	rf.max_w = maxf(rf.max_w, any_w)
-	if not sk.is_empty() and p.mode == "swim": _rf_brush(sk, dt, o)
+	if not sk.is_empty() and p.mode == "swim":
+		_rf_brush(sk, dt, o)
+		_rf_natural(sk, dt, o)
 	for k in ["footL", "footR"]:
 		var f: Dictionary = o[k]
 		if f.w > 0.5 and f.kind != "":
@@ -3233,6 +3266,144 @@ func _rf_touch(k: String, hs: Dictionary, br: Dictionary, sk: Dictionary, pc: Ve
 	if float(br.stick_t) > RF_TOUCH_STICK + 1e-4 and not hs.f_s:
 		hs.f_s = true; _fail("J57 touch", "%s palm still on the sand %.2f s after the stick (off by %.2f)" % [k, br.stick_t, RF_TOUCH_STICK])
 
+## J78 natural touch (NT_*)
+func _rf_natural(sk: Dictionary, dt: float, o: Dictionary) -> void:
+	var rf: Dictionary = rec.rf
+	if not rf.has("nt"): rf.nt = {"L": {}, "R": {}, "vreach": 0.0, "n": 0, "tilt30": INF, "roll": INF, "ease": INF, "lower": [INF, 0.0],
+		"give": INF, "elbow": 0.0, "out": -INF, "ang": [INF, -INF], "lag": INF, "head": INF, "notice": [], "last_notice": -INF, "last_k": ""}
+	var nt: Dictionary = rf.nt
+	var sw = body.motor.swimmer
+	var bspd: float = sw.get_speed()
+	var stick_on: bool = float(sw.input_mag) > 0.1
+	var shl: Vector3 = (sk["upperarm_l"] as Transform3D).origin; var shr: Vector3 = (sk["upperarm_r"] as Transform3D).origin
+	var hd: Transform3D = sk["head"]
+	var face: Vector3 = (hd.basis * Vector3(0, 0, -1)).normalized()
+	for k in ["L", "R"]:
+		var sd: String = k.to_lower()
+		var side := -1.0 if k == "L" else 1.0
+		var ho: Dictionary = o[k]
+		var hs: Dictionary = nt[k]
+		var hx: Transform3D = sk["hand_" + sd]
+		var sh: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var el: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var wr: Vector3 = hx.origin
+		var phase: String = ho.phase
+		var tact: bool = ho.get("tact", false)
+		var seabed: bool = ho.kind == "swim_touch" and ho.point != null and (ho.normal as Vector3).y > 0.7
+		# reach speed against the shoulder
+		var rel: Vector3 = wr - sh
+		if hs.has("rel") and seabed and phase in ["noticing", "reaching"] and bspd < 0.6:
+			var v: float = (rel - (hs.rel as Vector3)).length() / dt
+			nt.vreach = maxf(nt.vreach, v)
+			if OS.has_environment("BS_NT"): print("    ntv t=%.3f %s %s %.2f w %.2f" % [t, k, phase, v, float(ho.w)])
+			if v > NT_VREACH and not hs.get("f_v", false):
+				hs.f_v = true; _fail("J78 natural", "%s seabed hand reached at %.2f m/s against the shoulder (most %.1f)" % [k, v, NT_VREACH])
+		hs.rel = rel
+		var was: String = hs.get("phase", "idle")
+		hs.phase = phase
+		if not tact:
+			if hs.get("live", false) and was in ["reaching"] and not hs.get("down", false) and bspd < NT_STILL and not stick_on:
+				_fail("J78 natural", "%s tactile hand went back before it was down, she still (%.3f m/s)" % [k, bspd])
+			hs.live = false
+			continue
+		var n: Vector3 = (ho.normal as Vector3)
+		var pt: Vector3 = ho.point
+		var sand_h := func(q: Vector3) -> float: return (q - pt).dot(n)
+		var pc: Vector3 = hx * RF_PALM
+		var tip: Vector3 = hx * NT_TIP
+		var h_pc: float = sand_h.call(pc)
+		var h_tip: float = sand_h.call(tip)
+		var tilt: float = rad_to_deg(acos(clampf(hx.basis.z.normalized().dot(n), -1.0, 1.0)))
+		if OS.has_environment("BS_NT"): print("    nt t=%.3f %s %s pc %.4f tip %.4f tilt %.1f face %s v %.3f" % [t, k, phase, h_pc, h_tip, tilt, str(face), bspd])
+		var fa: Vector3 = (wr - el).normalized()
+		var bend: float = rad_to_deg(acos(clampf(fa.dot(hx.basis.y.normalized()), -1.0, 1.0)))
+		if not hs.get("live", false):
+			# a new tactile touch for this hand
+			hs.live = true; hs.down = false; hs.t_tip = -1.0; hs.flat = false; hs.trace = []; hs.rest = []; hs.t_notice = t
+			hs.face0 = face; hs.headed = false; hs.prev_h = h_pc; hs.give = [bend, bend]; hs.angd = false
+			nt.n += 1
+			var other: String = "R" if k == "L" else "L"
+			if nt.last_k == other and t - float(nt.last_notice) < 1.0:
+				var lag: float = t - float(nt.last_notice)
+				nt.lag = minf(nt.lag, lag)
+				if lag < NT_LAG: _fail("J78 natural", "%s hand noticed the sand %.2f s after the other (at least %.2f: one clock)" % [k, lag, NT_LAG])
+			nt.last_notice = t; nt.last_k = k
+			nt.notice.append(t)
+		# head toward the touch before the hand goes
+		if was == "noticing" and phase != "noticing" and not hs.headed:
+			hs.headed = true
+			var hp: Vector3 = hd.origin
+			var to: Vector3 = (pt - hp).normalized()
+			var turn: float = rad_to_deg(acos(clampf((hs.face0 as Vector3).dot(to), -1.0, 1.0))) - rad_to_deg(acos(clampf(face.dot(to), -1.0, 1.0)))
+			nt.head = minf(nt.head, turn)
+			if turn < NT_HEAD and NT_HEAD_GATE: _fail("J78 natural", "%s head turned %.1f deg toward the touch before the hand went (at least %.0f)" % [k, turn, NT_HEAD])
+		# fingertips first
+		if float(hs.prev_h) > 0.03 and h_pc <= 0.03 and float(hs.t_tip) < 0.0:
+			nt.tilt30 = minf(nt.tilt30, tilt)
+			if tilt < NT_TILT_30: _fail("J78 natural", "%s palm %.1f deg off flat at 3 cm over the sand (at least %.0f: fingertips first)" % [k, tilt, NT_TILT_30])
+		hs.prev_h = h_pc
+		if float(hs.t_tip) < 0.0:
+			(hs.trace as Array).append([t, h_tip])
+			if h_tip < 0.008:
+				hs.t_tip = t; hs.down = true; hs.give = [bend, bend]
+				# the lowering: back from the touch while the fingertips were coming down
+				var tr: Array = hs.trace
+				var i := tr.size() - 1
+				var vmax := 0.0
+				# (its last NT_DROP: the arm's reach brings the hand over its spot, then it lowers; the two run together)
+				while i > 0 and float(tr[i - 1][1]) - h_tip <= NT_DROP:
+					var vd: float = (float(tr[i - 1][1]) - float(tr[i][1])) / maxf(1e-6, float(tr[i][0]) - float(tr[i - 1][0]))
+					if vd < 0.0: break
+					vmax = maxf(vmax, vd); i -= 1
+				var dur: float = t - float(tr[i][0])
+				var mean: float = (float(tr[i][1]) - h_tip) / maxf(dur, 1e-6)
+				var ease: float = vmax / maxf(mean, 1e-6)
+				nt.ease = minf(nt.ease, ease); nt.lower[0] = minf(nt.lower[0], dur); nt.lower[1] = maxf(nt.lower[1], dur)
+				if ease < NT_EASE: _fail("J78 natural", "%s fingertips came down at peak/mean %.2f (at least %.1f: eased)" % [k, ease, NT_EASE])
+				if dur < NT_LOWER.x or dur > NT_LOWER.y: _fail("J78 natural", "%s lowering took %.2f s (%.2f-%.2f)" % [k, dur, NT_LOWER.x, NT_LOWER.y])
+		else:
+			var since: float = t - float(hs.t_tip)
+			if since <= 0.3: hs.give = [minf(hs.give[0], bend), maxf(hs.give[1], bend)]
+			elif not hs.get("gave", false) and since > 0.3:
+				hs.gave = true
+				var g: float = float(hs.give[1]) - float(hs.give[0])
+				nt.give = minf(nt.give, g)
+				if g < NT_GIVE: _fail("J78 natural", "%s wrist gave %.1f deg after the fingertips touched (at least %.0f)" % [k, g, NT_GIVE])
+			if tilt < NT_FLAT and not hs.flat:
+				hs.flat = true
+				nt.roll = minf(nt.roll, since)
+				if since < NT_ROLL_MIN: _fail("J78 natural", "%s palm flat %.2f s after the fingertips touched (at least %.2f: the heel rolls down)" % [k, since, NT_ROLL_MIN])
+			if hs.flat and phase == "contact" and bool(ho.contact):
+				# the resting arm
+				var ua: Vector3 = (el - sh).normalized()
+				var elbow: float = rad_to_deg(acos(clampf(ua.dot((wr - el).normalized()), -1.0, 1.0)))     # (0 straight)
+				var rgt: Vector3 = shr - shl; rgt = (rgt - n * rgt.dot(n)).normalized()
+				var outb: float = (el - wr).dot(rgt * side)
+				var ang: float = rad_to_deg(acos(clampf((sh - wr).normalized().dot(n), -1.0, 1.0)))
+				(hs.rest as Array).append([elbow, outb])
+				if OS.has_environment("BS_NT"): print("    ntr t=%.3f %s elbow %.1f out %.3f ang %.1f reach %.3f" % [t, k, elbow, outb, ang, (wr - sh).length()])
+				if not hs.angd:
+					hs.angd = true
+					nt.ang = [minf(nt.ang[0], ang), maxf(nt.ang[1], ang)]
+					if ang < NT_ANG.x or ang > NT_ANG.y: _fail("J78 natural", "%s arm %.0f deg off plumb as it came to rest (%.0f-%.0f: long and forward)" % [k, ang, NT_ANG.x, NT_ANG.y])
+		# lifting while she is still
+		if was in ["reaching", "contact"] and phase == "withdrawing" and bspd < NT_STILL and not stick_on:
+			_fail("J78 natural", "%s resting palm lifted while she was still (%.3f m/s)" % [k, bspd])
+		if phase == "withdrawing" and not hs.get("rest_done", false):
+			hs.rest_done = true
+			_nt_rest(k, hs, nt)
+	return
+
+func _nt_rest(k: String, hs: Dictionary, nt: Dictionary) -> void:
+	var rs: Array = hs.get("rest", [])
+	if rs.is_empty(): return
+	var se := 0.0; var mo := -INF
+	for r in rs: se += float(r[0]); mo = maxf(mo, float(r[1]))
+	var me: float = se / rs.size()
+	nt.elbow = maxf(nt.elbow, me); nt.out = maxf(nt.out, mo)
+	if me > NT_ELBOW: _fail("J78 natural", "%s resting elbow bent %.0f deg on average (most %.0f: a long soft arm)" % [k, me, NT_ELBOW])
+	if mo > NT_OUT: _fail("J78 natural", "%s resting elbow %.0f mm outboard of its wrist (most %.0f)" % [k, mo * 1000.0, NT_OUT * 1000.0])
+
 func _rf_end() -> String:
 	if not rec.has("rf"):
 		if cur.opts.has("reflex") and not cur.opts.reflex.get("off_act", false): _fail("J54", "no reflex output")
@@ -3260,6 +3431,15 @@ func _rf_end() -> String:
 		brs = ", seabed brushes %d (down at %.2f m/s, arm %.0f deg off plumb, longest %.2f s)" % [rf.br.n, rf.br.vin, rf.br.plumb, rf.br.long]
 	if rf.has("br") and int(rf.br.tn) > 0:
 		brs += ", resting touches %d (slide %.0f mm, arm moving %.0f deg off plumb)" % [rf.br.tn, rf.br.slide * 1000.0, rf.br.tplumb]
+	if rf.has("nt"):
+		var nt: Dictionary = rf.nt
+		for k in ["L", "R"]:
+			if (nt[k] as Dictionary).get("live", false) and not (nt[k] as Dictionary).get("rest_done", false): _nt_rest(k, nt[k], nt)
+		if int(nt.n) > 0:
+			brs += ", natural touch: %d hands (tilt at 3 cm %.0f deg, flat %.2f s after the tips, ease %.2f over %.2f-%.2f s, wrist gives %.0f deg, elbow %.0f deg, out %.0f mm, arm %.0f-%.0f deg, lag %.2f s, head %.1f deg, notices %s)" % [
+				nt.n, nt.tilt30, nt.roll, nt.ease, nt.lower[0], nt.lower[1], nt.give, nt.elbow, nt.out * 1000.0, nt.ang[0], nt.ang[1], nt.lag, nt.head,
+				",".join((nt.notice as Array).map(func(x): return "%.2f" % x))]
+		if float(nt.vreach) > 0.0: brs += ", seabed reach %.2f m/s" % nt.vreach
 	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f%s" % [
 		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w, brs]
 # ---------------------------------------------------------------- limb reflexes END

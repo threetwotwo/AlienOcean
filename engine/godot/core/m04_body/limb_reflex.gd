@@ -66,20 +66,51 @@ const BRUSH_VDOWN := 0.15      # m/s: ...then comes down onto it this fast (J57 
 const BRUSH_VUP := 0.40        # m/s: and letting go it lifts off the sand before the arm hands back
 const BRUSH_COOL := 3.3        # s after a brush lets go before either hand brushes the sand again (J57 3.0)
 ## the tactile touch (rethink lever 2, Gary 11 Dec: contact is sensed, not scripted): slow and near the sand, with the
-## stick let go, her hands come down and rest lightly on it, ahead of her shoulders at TOUCH_PLUMB off plumb, while her
-## body keeps its own hover (the shoulder too high for the arm at that angle: no touch). A resting palm stays where it touched (she
-## drifts slowly: it does not slide); when she drifts so far that the arm would stand under her (TOUCH_PLUMB_HOLD) or
-## run out of reach, it lifts and is put down again ahead, like a hand walking. Off at once past TOUCH_V_OFF or with the
-## stick pushed. Both hands may rest (the brain's "both"). No motor state: only what she senses
+## stick let go, a hand comes down and rests lightly on it, ahead of her shoulder on a long soft arm, while her body keeps
+## its own hover (the shoulder too high for that arm: no touch). A resting palm stays where it touched (she drifts slowly:
+## it does not slide); when she drifts so far that the arm stands TOUCH_HOLD_GIVE steeper than it was put down, or runs out
+## of reach, it lifts and is put down again ahead, like a hand walking. Off at once past TOUCH_V_OFF or with the stick
+## pushed. No motor state: only what she senses.
+## How it moves (natural touch round, critique natural_critique.md, Gary 11 Dec 14:48Z "as natural as possible, not
+## robotic"; divers steady on the bottom with a fingertip on a long soft arm, never two flat palms in a press-up):
+##  - one hand, felt: the brain names the first hand (the nearer, L on a tie); the other follows TOUCH_FOLLOW later, or in
+##    TOUCH_ONE of the touches not at all. The two hands are not on one clock (they had every phase change on one tick)
+##  - each touch is its own: notice time, place (reach share, angle out of straight ahead), lowering and roll times come
+##    from a low-discrepancy sequence on the touch's count and the hand, so no two touches repeat and no two palms mirror,
+##    and every tick rate draws the same ones (stress J56)
+##  - long soft arm: the palm is put where the arm reaches TOUCH_REACH of its length (elbow 33-43 deg, J78 45), so its angle
+##    off plumb follows from how high her shoulder is (TOUCH_ANG), and the elbow hangs up and back, not out
+##  - fingertips first: the hand comes over its spot tilted TOUCH_TILT fingertips down, lowers along a minimum-jerk curve
+##    over TOUCH_DOWN_T (it went down a constant 0.10 m/s, flat from 15 cm up), and once the fingertips touch the heel rolls
+##    down about them over TOUCH_ROLL_T (the wrist gives as it takes the weight); letting go, the heel lifts first
+##  - no phantom lift: the hold is judged against the angle the palm was put down at, and never before it is down, nor
+##    while she is still (under TOUCH_STILL_V)
 const TOUCH_V_ON := 0.18       # m/s: slower than this a hand may come down to rest on the sand...
 const TOUCH_V_OFF := 0.26      # ...and past this both come off (J57 0.35)
 const TOUCH_STICK := 0.10      # the stick pushed past this: she means to swim, the hands come off
-const TOUCH_PLUMB := 0.91      # rad (52 deg): a resting palm ahead of the shoulder (a palm put nearer under it while she
-                               # was still stood as a strut the moment she drifted on, 43 deg, J57)
-const TOUCH_PLUMB_HOLD := 0.86 # rad (49 deg): drifting or rising, a palm whose arm stands steeper than this lifts and steps ahead (J57 45)
+const TOUCH_REACH := Vector2(0.955, 0.975)   # share of the drawn arm the wrist is put at (elbow 39-28 deg with these bones;
+                                             # the skeleton pass settles the shoulder ~1 cm nearer as she rests, +6 deg)
+const TOUCH_REACH_OUT := 0.99  # a resting palm lets go past this share (the arm straight)
+const TOUCH_ANG := Vector2(1.085, 1.40)      # rad (62-80 deg): the angle off plumb that reach gives (J57 45, J78 62-78)
+const TOUCH_OUT := Vector2(0.12, 0.55)       # rad: the palm this far out of straight ahead (7-32 deg), per hand and touch
+const TOUCH_HOVER := 0.05      # m: the palm comes over its spot this far up, fingertips down...
+const TOUCH_DOWN_T := Vector2(0.34, 0.48)    # s: ...lowers onto it along a minimum-jerk curve over this...
+const TOUCH_TILT := 0.26       # rad (15 deg): ...tilted this far fingertips down (J78 10 at 3 cm)...
+const TOUCH_ROLL_T := Vector2(0.26, 0.34)    # s: ...and the heel rolls down about the fingertips over this (J78 0.15)
+const TOUCH_UNROLL_T := 0.15   # s: letting go, the heel lifts first
+const TOUCH_TIP := 0.106       # m: the fingertips along the fingers from the wrist (body_skin hand blob; FEND_PTS)
+const TOUCH_NOTICE := Vector2(0.75, 1.35)    # the eyes' NOTICE scaled by this, per touch (J78 15 % spread)
+const TOUCH_FOLLOW := Vector2(0.15, 0.40)    # s: the second hand notices this long after the first
+const TOUCH_ONE := 0.30        # share of touches the second hand stays off
+const TOUCH_HOLD_GIVE := 0.21  # rad (12 deg): a resting arm this much steeper than it was put down lifts and steps ahead
+const TOUCH_STILL_V := 0.02    # m/s: slower than this no resting palm lifts (she is not going anywhere)
+const TOUCH_POSE_REACH := 0.97   # the pose's own arm reaches at most this share toward a resting palm (apply)
 const TOUCH_COOL := 0.30       # s between a hand lifting and coming down again
 const TOUCH_VUP := 0.80        # m/s: a resting palm lifts this fast when she moves off (still planted as she swam off, the
                                # arm stood at 40 deg for the lift, J57)
+const SEABED_VMAX := 0.50      # m/s: a seabed hand's own reach about the shoulder, along its path (the brush snatched at
+                               # 1.97 m/s in a 0.45 m/s glide; J78 0.9 on the drawn wrist, which adds the swim pose's own
+                               # arm, up to 0.3 m/s as she slows, and the skeleton pass's follow-through)
 const POSE := ["balance", "catch", "stumble"]
 
 ## land gates (m/s, rad/s)
@@ -96,7 +127,7 @@ const CATCH_T := 0.32                   # s the catch is held before the arms co
 ## swimming
 const SWIM_SPEED_MAX := 1.6
 
-var fault := ""              # tests: "strut" the seabed touch planted under her chest (no brush, J57), "reflexpop" weights skip their spring, "palm" the drawn palm placed 3 cm into the surface (after the fend), "leak" no suppression
+var fault := ""              # tests: "robotouch" the tactile touch's hands on one clock, palms flat from the start (J78), "strut" the seabed touch planted under her chest (no brush, J57), "reflexpop" weights skip their spring, "palm" the drawn palm placed 3 cm into the surface (after the fend), "leak" no suppression
 
 class Hand:
 	var kind := ""
@@ -133,6 +164,14 @@ class Hand:
 	var lift := 0.0          # m a seabed hand is held over its spot (BRUSH_HOVER coming down to 0)
 	var on_t := 0.0          # s a seabed brush has been on the sand
 	var rel := false         # a seabed brush: the target is kept against her shoulder (it slides with her), not in the world
+	var notice_t := NOTICE   # s the eyes are on it before this hand goes (a tactile touch: its own)
+	var down_t := 0.4        # tactile: s its lowering takes, s its roll takes, s into each
+	var roll_t := 0.25
+	var low_s := 0.0
+	var roll := 0.0          # 0 fingertips down (TOUCH_TILT) .. 1 the palm flat on the sand
+	var ang0 := 0.0          # rad off plumb the resting palm was put down at
+	var sh_off := Vector3.ZERO    # the drawn shoulder against the pose's (last frame's skeleton pass), and the drawn arm's length:
+	var L_s := 0.0                # a resting palm is placed and held for the arm that is drawn (2.8 cm nearer: elbow 62 not 40)
 var hands := {"L": Hand.new(), "R": Hand.new()}
 var feet := {"L": {"kind": "", "w": 0.0, "wv": 0.0, "st": 99.0}, "R": {"kind": "", "w": 0.0, "wv": 0.0, "st": 99.0}}
 var air := {"on": false, "max_off": 0.0, "vy": 0.0, "catch_t": 99.0, "catch_s": 0.0}
@@ -142,7 +181,13 @@ var out := {}
 var _prev_yaw := NAN
 var _brush_cool := 0.0
 var _tactile := false
+var _tact_ep := 0            # tactile touches so far (each draws its own timing and places)
+var _tact_live := false
+var _tact_first := ""        # the hand the brain sent first in this touch
 var _spd_raw := 0.0
+var _sh_pose := {}
+var _decel := 0.0            # m/s2 her slowing, smoothed
+var _lead := Vector3.ZERO    # m: where her drift will still carry her shoulders (a resting palm is put for where she stops)
 var _yaw_rate := 0.0
 var _speed := 0.0
 
@@ -191,15 +236,55 @@ func _brush_point(side: float, sh: Vector3, hit: Dictionary, fr: Dictionary, ns,
 	if _brush_cool > 0.0 and not holding: return {}
 	return _seabed_point(side, sh, hit, fr, ns, L, holding, BRUSH_PLUMB, fr.travel)
 
-## the tactile touch's palm (TOUCH_*): on the sand ahead of her shoulder and a little out, TOUCH_PLUMB off plumb
-func _sense_tactile(side: float, sh: Vector3, fr: Dictionary, env: Dictionary, L: float, holding: bool) -> Dictionary:
+## the tactile touch's palm (TOUCH_*): on the sand ahead of her shoulder and a little out (this touch's own angle out),
+## where the arm reaches TOUCH_REACH of its length (this touch's own share), so long and soft; none where that arm would
+## stand outside TOUCH_ANG off plumb (her shoulder too high for it, or so low it would lie flat)
+func _sense_tactile(side: float, sh: Vector3, fr: Dictionary, env: Dictionary, L: float, holding: bool, k: String) -> Dictionary:
 	var ns = env.get("nearest_surface")
 	if ns == null: return {}
 	var hit: Dictionary = ns.call(sh + Vector3.DOWN * 0.25, 0.40, func(_q, nn): return nn.y > 0.7)
 	if hit.is_empty() or not hit.has("normal"): return {}
-	var c := _seabed_point(side, sh, hit, fr, ns, L, holding, TOUCH_PLUMB, fr.look)
-	if not c.is_empty(): c.tact = true
+	# (put for where her glide stops: her shoulder _lead on, or as far toward it as the arm reaches from here)
+	for f in [1.0, 0.5, 0.0]:
+		var c := _touch_at(side, sh, sh + _lead * f, hit, fr, ns, L, holding, k)
+		if not c.is_empty(): return c
+	return {}
+
+func _touch_at(side: float, sh: Vector3, shp: Vector3, hit: Dictionary, fr: Dictionary, ns, L: float, holding: bool, k: String) -> Dictionary:
+	var n: Vector3 = hit.normal
+	var v: float = (shp - (hit.point as Vector3)).dot(n) - (PALM_Z + GAP)     # the shoulder over the wrist's plane
+	var r: float = L * lerpf(TOUCH_REACH.x, TOUCH_REACH.y, _tdraw(0, k))
+	if v <= 0.05 or v >= r: return {}
+	var hd := sqrt(r * r - v * v)
+	var a := atan2(hd, v)
+	if a < TOUCH_ANG.x or a > TOUCH_ANG.y: return {}
+	var ahead := _proj(fr.look, n)
+	if ahead.length() < 1e-3: ahead = _proj(fr.axis, n)
+	var out := _proj(fr.right * side, n)
+	if ahead.length() < 1e-3 or out.length() < 1e-3: return {}
+	var a_out: float = lerpf(TOUCH_OUT.x, TOUCH_OUT.y, _tdraw(1, k))
+	var dir := (ahead.normalized() * cos(a_out) + out.normalized() * sin(a_out)).normalized()
+	var foot: Vector3 = shp - n * ((shp - (hit.point as Vector3)).dot(n))
+	var h2: Dictionary = ns.call(foot + dir * (hd + PALM_Y) + n * 0.04, 0.07, null)
+	if h2.is_empty() or not h2.has("normal") or (h2.normal as Vector3).y < 0.7: return {}
+	var c := _candidate(side, sh, h2.point, h2.normal, fr.travel, fr, L, holding, "swim_touch", GAP, L * TOUCH_REACH_OUT)
+	if c.is_empty(): return {}
+	var o := hand_origin(c.pt, c.n, c.fing)
+	c.ang = acos(clampf((shp - o).normalized().dot(c.n), -1.0, 1.0))
+	if c.ang < TOUCH_ANG.x - 0.06: return {}     # (steeper than that: a strut)
+	c.tact = true
 	return c
+
+## a tactile touch's own draw j (0..1) for hand k: a low-discrepancy sequence on the count of touches (each touch its own
+## timing and place, the hands never mirrored), the same at every tick rate
+const _SEQ := [0.6180339887, 0.4142135624, 0.7320508076, 0.2360679775, 0.6457513111, 0.1622776602, 0.3166247904, 0.5825756950]
+func _tdraw(j: int, k: String) -> float:
+	return fposmod(0.37 + float(_tact_ep + 1) * _SEQ[j] + (0.5 if k == "R" else 0.0), 1.0)
+
+## minimum-jerk ease 0..1
+static func _mj(x: float) -> float:
+	x = clampf(x, 0.0, 1.0)
+	return x * x * x * (10.0 + x * (-15.0 + 6.0 * x))
 
 ## a palm's place on the sand: from the shoulder's foot on it, along 'ahead' and a little out, where the shoulder-to-wrist
 ## line is 'ang' off the sand's normal (the sand checked there); none where the arm cannot reach it at that angle
@@ -259,7 +344,7 @@ func _sense_ceiling(side: float, sh: Vector3, head: Vector3, fr: Dictionary, env
 	return c
 
 ## the palm's frame on a surface, and whether the arm can hold it there
-func _candidate(side: float, sh: Vector3, pt: Vector3, n: Vector3, along: Vector3, fr: Dictionary, L: float, holding: bool, kind: String, gap := GAP) -> Dictionary:
+func _candidate(side: float, sh: Vector3, pt: Vector3, n: Vector3, along: Vector3, fr: Dictionary, L: float, holding: bool, kind: String, gap := GAP, reach_max := -1.0) -> Dictionary:
 	if (sh - pt).dot(n) < 0.04: return {}                       # the surface faces her
 	var to := pt - sh
 	if to.dot(fr.right) * side < -0.03: return {}               # on her own side
@@ -267,7 +352,7 @@ func _candidate(side: float, sh: Vector3, pt: Vector3, n: Vector3, along: Vector
 	var fing := _fingers(kind, side, sh, pt, n, fr)
 	var o := hand_origin(pt, n, fing, gap)
 	var reach := (o - sh).length()
-	if reach < REACH_MIN or reach > L * (REACH_OUT if holding else REACH_IN): return {}
+	if reach < REACH_MIN or reach > (reach_max if reach_max > 0.0 else L * (REACH_OUT if holding else REACH_IN)): return {}
 	return {"kind": kind, "pt": pt, "n": n, "fing": fing, "reach": reach}
 
 ## which way the fingers point on the surface: the way she faces, turned towards the line from the shoulder (the
@@ -302,7 +387,15 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 	_prev_yaw = s.yaw
 	_brush_cool = maxf(0.0, _brush_cool - dt)
 	var spd: float = s.get_speed()
+	if dt > 0.0: _decel += (maxf(0.0, (_spd_raw - spd) / dt) - _decel) * (1.0 - exp(-dt / 0.15))
 	_spd_raw = spd
+	# (her glide still to come: a palm put where her shoulder was at the touch was overrun by 10 cm of glide, the arm folded
+	# to 73 deg and stood at 58, J78; with the glide slowing as v/tau, what is left of it is v*tau, tau = v/decel)
+	var vh: Vector3 = s.vel if s.get("vel") != null else Vector3.ZERO
+	vh.y = 0.0
+	var tau: float = clampf(spd / maxf(_decel, 1e-3), 0.0, 1.0) if spd > 0.005 else 0.0
+	_lead = vh * tau
+	if _lead.length() > 0.10: _lead = _lead.normalized() * 0.10
 	var im = s.get("input_mag")
 	var stick: float = float(im) if im != null else 0.0
 	_tactile = swim and not s.sprinting and stick < TOUCH_STICK and spd < (TOUCH_V_OFF if _tactile else TOUCH_V_ON)
@@ -335,9 +428,10 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		var side := -1.0 if k == "L" else 1.0
 		var sh: Vector3 = pose["shoulder" + k]
 		var holding := h.phase in ["reaching", "contact"] and h.kind in SURF
+		_sh_pose[k] = sh
 		var c := {}
 		if swim and _tactile and fault != "strut":
-			c = _sense_tactile(side, sh, fr, env, L, holding)
+			c = _sense_tactile(side, sh + h.sh_off, fr, env, h.L_s if h.L_s > 0.0 else L, holding, k)
 			if c.is_empty(): c = _sense_swim(side, sh, fr, env, L, holding, true)     # (walls and rock beside her still)
 		elif swim and _speed < SWIM_SPEED_MAX + (0.3 if holding else 0.0) and not s.sprinting:
 			c = _sense_swim(side, sh, fr, env, L, holding)
@@ -370,13 +464,21 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		var sh: Vector3 = pose["shoulder" + k]
 		var allow: float = float(gate.allow[k])
 		var c: Dictionary = cands[k] if (allow > 0.5 and (gate.lead == k or gate.lead == "both")) else {}
+		# (one hand felt first: the other notices TOUCH_FOLLOW after the brain's first hand went, or this touch not at all)
+		if c.get("tact", false) and not h.tact and h.phase in ["idle", "cooldown", "noticing"]:
+			var first: String = gate.get("first", "")
+			if first != "" and first != k and fault != "robotouch":
+				var fh: Hand = hands[first]
+				var follow: float = lerpf(TOUCH_FOLLOW.x, TOUCH_FOLLOW.y, _tdraw(5, "L"))
+				if not fh.tact or fh.episode_t < follow or _tdraw(6, "L") < TOUCH_ONE: c = {}
 		h.cool = maxf(0.0, h.cool - dt)
 		h.t += dt
 		h.episode_t += dt
 		if h.kind in SURF:
 			if urgent and allow > 0.5 and h.phase != "withdrawing":
 				h.phase = "withdrawing"; h.t = 0.0; h.goal = 0.0
-			_surface_state(h, {} if urgent else c, allow, sh, L, fr.travel)
+			var tq: bool = h.tact or c.get("tact", false)
+			_surface_state(h, {} if urgent else c, allow, (sh + h.sh_off) if tq else sh, (h.L_s if h.L_s > 0.0 else L) if tq else L, fr.travel)
 		elif urgent and allow > 0.5:
 			var want := "catch" if cat > 0.02 else ("stumble" if stu > 0.02 else "balance")
 			if h.kind != want:
@@ -391,7 +493,8 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 			_pose_target(h, side, sh, fr, h.kind)
 			if h.w < 0.02: _begin(h, "", "idle")
 		else:
-			_surface_state(h, c, allow, sh, L, fr.travel)
+			var tq2: bool = h.tact or c.get("tact", false)
+			_surface_state(h, c, allow, (sh + h.sh_off) if tq2 else sh, (h.L_s if h.L_s > 0.0 else L) if tq2 else L, fr.travel)
 		if h.phase == "withdrawing" and h.kind in SURF and h.sh_last != Vector3.INF:
 			var dsh: Vector3 = sh - h.sh_last
 			# letting go, the hand is carried with her (it never stays behind, stretched); a seabed hand only along the sand:
@@ -402,15 +505,25 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		# the target frame for surface kinds (locked point, smoothed)
 		if h.kind in SURF:
 			var gap := GUARD_GAP if h.guard else GAP
-			h.tgt = hand_origin(h.pt, h.n, h.fing, gap) + h.n * (APPROACH * (1.0 - clampf(h.w / CONTACT_W, 0.0, 1.0)) + h.lift)
+			# (a tactile palm comes over its spot at TOUCH_HOVER and lowers from there on its own curve: the approach's 6 cm
+			# down the normal at the end of the reach ran into the lowering and flattened its ease, J78)
+			h.tgt = hand_origin(h.pt, h.n, h.fing, gap) + h.n * ((0.0 if h.tact else APPROACH * (1.0 - clampf(h.w / CONTACT_W, 0.0, 1.0))) + h.lift)
 			if not h.ts_init: h.ts = (h.tgt - sh) if h.rel else h.tgt; h.tv = Vector3.ZERO; h.ts_init = true
 			h.basis = _frame(h.fing, h.n)
+			if h.tact:
+				# (fingertips first: the hand tilted fingertips down about its fingertips until it has rolled flat)
+				var tilt: float = TOUCH_TILT * (1.0 - _mj(h.roll)) if fault != "robotouch" else 0.0
+				if tilt > 1e-5:
+					var rb := Basis(h.n.cross(h.fing).normalized(), tilt)
+					var tip: Vector3 = h.tgt + h.fing * TOUCH_TIP - h.n * PALM_Z
+					h.tgt = tip + rb * (h.tgt - tip)
+					h.basis = rb * h.basis
 			# the elbow keeps the bend the arm already has (no flip); a nudge to where it hangs for this kind
 			var side_v: Vector3 = fr.right * side
 			match h.kind:
 				"wall_touch": h.pole_nudge = -Vector3.UP * 0.20 + side_v * 0.08
 				"ceiling_brace": h.pole_nudge = side_v * 0.25 + fr.fwd * 0.06
-				_: h.pole_nudge = -fr.axis * 0.15 + side_v * 0.10
+				_: h.pole_nudge = (h.n * 0.22 - fr.axis * 0.08 - side_v * 0.06) if h.tact else (-fr.axis * 0.15 + side_v * 0.10)     # (a resting arm's elbow up and back, not out: natural_critique F1)
 			if h.phase in ["noticing", "reaching"] or (h.phase == "contact" and h.episode_t < 0.9):
 				glance = h.pt; glance_w = 1.0     # the eyes go to what the hand is going for, before it goes
 		h.reach = (h.tgt - sh).length() if h.kind != "" else INF
@@ -420,7 +533,18 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		var n_sub := maxi(1, ceili(dt / SUB - 1e-6))
 		var hs := dt / n_sub
 		var gap_d: float = (_target_world(h, sh) - (pose["arm" + k].eff as Vector3)).length() if h.kind != "" else 0.0
-		var w_rate: float = minf(W_RATE, HAND_VMAX / maxf(gap_d, 1e-3))
+		var vmax := HAND_VMAX
+		var path := gap_d
+		if h.kind in SURF and (h.rel or h.tact):
+			# (a seabed hand: no faster than SEABED_VMAX along the path the hand really takes, _blend_hand's arc, whose two
+			# halves each turn at twice the weight's rate: capped on the chord, the brush still snatched at 1.75 m/s, J78)
+			vmax = SEABED_VMAX
+			var a0: Vector3 = pose["arm" + k].eff
+			var b0 := _target_world(h, sh)
+			var w0 := clampf(h.w, 0.0, 0.98)
+			path = maxf(gap_d, (_blend_hand(sh, a0, b0, w0 + 0.02, h.pole_nudge) - _blend_hand(sh, a0, b0, w0, h.pole_nudge)).length() / 0.02)
+		var w_rate: float = minf(W_RATE, vmax / maxf(path, 1e-3))
+
 		var tgt_rel := h.kind in POSE or h.rel
 		for _i in n_sub:
 			var g := h.goal if (_i + 0.5) * hs >= h.goal_hold else 0.0
@@ -439,7 +563,10 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		h.goal_hold = 0.0
 		if h.phase == "reaching" and h.kind in SURF and h.w >= CONTACT_W and not h.guard:
 			h.phase = "contact"; h.t = 0.0
-		h.contact = h.phase == "contact" and h.w >= CONTACT_W and not h.guard and h.lift <= 0.002 and _target_world(h, sh).distance_to(h.tgt) < 0.003
+		h.contact = h.phase == "contact" and h.w >= CONTACT_W and not h.guard and h.lift <= 0.002 and (h.roll >= 1.0 or not h.tact) and _target_world(h, sh).distance_to(h.tgt) < 0.003
+	var tl: bool = hands.L.tact or hands.R.tact
+	if _tact_live and not tl: _tact_ep += 1     # (that touch is over: the next one draws its own)
+	_tact_live = tl
 	# feet: the swim fold (body_rig swim_fold), toe clearance and the stumble (body_rig shore_leg)
 	for k in ["L", "R"]:
 		var f: Dictionary = feet[k]
@@ -480,7 +607,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 	return apply(rig, pose, fr)
 
 func _begin(h: Hand, kind: String, phase: String) -> void:
-	h.kind = kind; h.phase = phase; h.t = 0.0; h.episode_t = 0.0
+	h.kind = kind; h.phase = phase; h.t = 0.0; h.episode_t = 0.0; h.notice_t = NOTICE
 	if kind == "": h.goal = 0.0; h.guard = false; h.ts_init = false; h.rel = false; h.tact = false
 
 ## how far the arm reaches to the point a surface hand holds (m; INF when it holds none)
@@ -500,16 +627,23 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 					_begin(h, c.kind, "noticing"); _lock(h, c); h.ts_init = false
 					h.tact = c.get("tact", false)
 					h.rel = c.kind == "swim_touch" and (c.n as Vector3).y > 0.7 and fault != "strut" and not h.tact
-					h.lift = BRUSH_HOVER if (h.rel or h.tact) else 0.0; h.on_t = 0.0
+					h.lift = BRUSH_HOVER if h.rel else (TOUCH_HOVER if h.tact else 0.0); h.on_t = 0.0
+					h.low_s = 0.0; h.roll = 0.0
+					if h.tact:
+						var k: String = "L" if h == hands.L else "R"
+						h.notice_t = NOTICE * lerpf(TOUCH_NOTICE.x, TOUCH_NOTICE.y, _tdraw(4, k))
+						h.down_t = lerpf(TOUCH_DOWN_T.x, TOUCH_DOWN_T.y, _tdraw(2, k))
+						h.roll_t = lerpf(TOUCH_ROLL_T.x, TOUCH_ROLL_T.y, _tdraw(3, k))
+						h.ang0 = c.get("ang", TOUCH_ANG.x)
 		"noticing":
 			h.goal = 0.0
 			if c.is_empty() or c.kind != h.kind: _begin(h, "", "idle")
 			else:
 				_lock(h, c)
-				if h.t >= NOTICE:
+				if h.t >= h.notice_t:
 					# (the reach starts NOTICE after the first sight, not at the next frame: what is left of this frame
 					# is the reach's, so 20 Hz does not start it up to a frame late)
-					h.phase = "reaching"; h.t -= NOTICE
+					h.phase = "reaching"; h.t -= h.notice_t
 					h.goal = 1.0; h.goal_hold = maxf(0.0, _dt - h.t)
 		"reaching", "contact":
 			h.goal = 1.0
@@ -523,18 +657,31 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 					if h.guard or h.phase == "reaching": _lock(h, c)
 			# (a resting palm comes down only once it is over its spot: coming down while the arm still eased across, at 20 Hz
 			# it finished that last centimetre on the sand, a 10 mm slide, J57)
-			var over: bool = h.w >= 0.95 if h.rel else (h.w >= 0.99 and _target_world(h, sh).distance_to(h.tgt) < 0.004)
-			if (h.rel or h.tact) and over:
+			# (a tactile palm follows its spot as she glides on until its fingertips are nearly down, then it stays: over it
+			# once the arm is there within 1.5 cm, the lowering's slow start takes the rest)
+			if h.tact and h.low_s < 0.75 and not c.is_empty() and c.get("tact", false):
+				_lock(h, c); h.ang0 = c.ang
+			var over: bool = h.w >= 0.95 if h.rel else ((h.w >= 0.97 and _target_world(h, sh).distance_to(h.tgt) < 0.015) if h.tact else (h.w >= 0.99 and _target_world(h, sh).distance_to(h.tgt) < 0.004))
+			if h.tact and over:
+				# (over its spot: down onto the sand on a minimum-jerk curve, fingertips first, then the heel rolls down)
+				h.low_s = minf(1.0, h.low_s + _dt / h.down_t)
+				h.lift = TOUCH_HOVER * (1.0 - _mj(h.low_s))
+				if h.low_s >= 1.0:
+					h.roll = minf(1.0, h.roll + _dt / h.roll_t)
+					h.on_t += _dt
+			elif h.rel and over:
 				h.lift = maxf(0.0, h.lift - BRUSH_VDOWN * _dt)     # (over its spot: now down onto the sand, slowly)
 				if h.lift <= 0.0: h.on_t += _dt
 			if h.kind == "ceiling_brace": pass
 			elif h.tact:
-				# (the tactile palm rests where it touched; off when she means to move, and stepped ahead when her drift would
-				# stand the arm under her)
+				# (the tactile palm rests where it touched; off when she means to move, and stepped ahead once it is down and
+				# her drift stands the arm TOUCH_HOLD_GIVE steeper than it was put down at: never before it is down, nor while
+				# she is still. Judged against a fixed 49 deg the moment it came down, her drift during the lowering lifted it
+				# 7 mm short of the sand while she was still, natural_critique F6)
 				if not _tactile: lost = true
-				elif h.lift <= 0.0:     # (at any speed: rising slowly after the button, under TOUCH_STILL, stood it at 40 deg)
+				elif h.roll >= 1.0 and _spd_raw >= TOUCH_STILL_V:
 					var o2 := hand_origin(h.pt, h.n, h.fing)
-					if (sh - o2).normalized().dot(h.n) > cos(TOUCH_PLUMB_HOLD): lost = true
+					if acos(clampf((sh - o2).normalized().dot(h.n), -1.0, 1.0)) < h.ang0 - TOUCH_HOLD_GIVE: lost = true
 			elif h.rel:
 				# (the seabed brush: it slides with her on the point the arm meets the sand at its angle, and lifts after
 				# BRUSH_T on it or once there is no such point)
@@ -545,7 +692,7 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				_lock(h, c)     # the first moment of the reach still aims at the freshest point
 			var o := hand_origin(h.pt, h.n, h.fing, GUARD_GAP if h.guard else GAP)     # (where the palm is held)
 			var d := (o - sh).length()
-			if d > L * REACH_OUT or d < REACH_MIN * 0.8 or (h.pt - sh).dot(along) < -BEHIND: lost = true
+			if d > L * (TOUCH_REACH_OUT if h.tact else REACH_OUT) or d < REACH_MIN * 0.8 or (h.pt - sh).dot(along) < -BEHIND: lost = true
 			if h.miss > 0.008 and h.w > 0.9: lost = true     # the drawn arm cannot hold it there (follow-through moved the shoulder)
 			if lost:
 				h.phase = "withdrawing"; h.t = 0.0; h.goal = 0.0
@@ -555,6 +702,7 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				if h.rel or h.tact: h.goal = 1.0
 		"withdrawing":
 			h.goal = 0.0
+			if h.tact: h.roll = maxf(0.0, h.roll - _dt / TOUCH_UNROLL_T)     # (the heel lifts first)
 			if h.rel or h.tact:
 				h.lift = minf(h.lift + (TOUCH_VUP if h.tact else BRUSH_VUP) * _dt, BRUSH_HOVER)     # (off the sand first, then the arm hands back,
 				if h.lift < BRUSH_HOVER * 0.7: h.goal = 1.0                    # still rising as it goes)
@@ -714,7 +862,14 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 		var hpos: Vector3 = arm.eff
 		var hb := hm.basis.orthonormalized()
 		if live:
-			hpos = _blend_hand(sh, hpos, _target_world(h, sh), h.w, h.pole_nudge)
+			var tw := _target_world(h, sh)
+			if h.tact and (tw - sh).length() > (rig.upper_arm_len + rig.forearm_len) * TOUCH_POSE_REACH:
+				# (a resting palm is put for the drawn arm, whose shoulder the skeleton pass carries 2-3 cm nearer the sand
+				# than the pose's (sh_off): the pose's arm, from its own shoulder, would stand dead straight with its bend
+				# plane free, and that flipped in one tick as the palm lifted, J3. It holds short at TOUCH_POSE_REACH; the
+				# drawn arm (pin_skeleton) reaches the palm. Goes when the pose and the skeleton share one shoulder)
+				tw = sh + (tw - sh).normalized() * (rig.upper_arm_len + rig.forearm_len) * TOUCH_POSE_REACH
+			hpos = _blend_hand(sh, hpos, tw, h.w, h.pole_nudge)
 			hb = Basis(Quaternion(hb).slerp(Quaternion(h.basis.orthonormalized()), _ss(0.0, 0.6, h.w)))     # flat before it arrives
 		# (the pose is fended only under a reflex; a free hand is fended where it is drawn (pin_skeleton): the base swim
 		# stroke can dip the pose hand 20 cm into the seabed in a tick, which the skeleton pass smooths, and fending
@@ -755,10 +910,16 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 		var hb0 := hx.basis.orthonormalized()
 		var hb := hb0
 		if live:
-			H = _blend_hand(S, H, _target_world(h, S), h.w, h.pole_nudge)
-			hb = Basis(Quaternion(hb0).slerp(Quaternion(h.basis.orthonormalized()), _ss(0.0, 0.6, h.w)))
+			# (the skeleton was built from the pose this reflex already blended by w: blending it again by w drew the hand at
+			# weight 1-(1-w)^2, twice the pose's speed as a reach began (the brush snatched at 1.6-1.75 m/s, natural_critique
+			# F9, J78). Again by w^3 instead: still the reflex's weight to 0.1 %, and the target held at full weight, so the
+			# follow-through's push is taken back as the palm arrives)
+			var ws := h.w * h.w * h.w
+			H = _blend_hand(S, H, _target_world(h, S), ws, h.pole_nudge)
+			hb = Basis(Quaternion(hb0).slerp(Quaternion(h.basis.orthonormalized()), pow(_ss(0.0, 0.6, h.w), 3.0)))
 		h.fend_s = _fend(Transform3D(hb, H), h.fend_s, h)
 		if not live: h.mid_s = null
+		h.sh_off = S - (_sh_pose.get(k, S) as Vector3); h.L_s = S.distance_to(la.origin) + la.origin.distance_to(hx.origin)
 		if not live and h.fend_s == Vector3.ZERO: continue
 		H += h.fend_s
 		if fault == "palm" and live and h.kind in SURF: H -= h.n * 0.03 * h.w
