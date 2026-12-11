@@ -285,6 +285,7 @@ func _shot_for(mode: String) -> String:
 var world_height: WorldHeight = null
 var terrain: TerrainCells = null
 var rock_pieces: RockPieces = null
+var coral_pieces: CoralPieces = null
 func _open_world() -> void:
 	var w := WorldHeight.new(); w.surface_y = LagoonWaterField.SURFACE_Y
 	w.keep_under = Rect2()                      # no lagoon slice tiles in the open world (two levels): no dip
@@ -302,6 +303,10 @@ func _open_world() -> void:
 	if not w.rock.is_empty():
 		rock_pieces = RockPieces.new(); rock_pieces.name = "Rock"; streamer.add_child(rock_pieces)
 		rock_pieces.build(w, terrain.painter, terrain.mats.live)
+	# World Maker S3 heads (level design R5): the approved Giant Heads coral-tree forest, grown on the drawn ground
+	if not w.heads.is_empty():
+		coral_pieces = CoralPieces.new(); coral_pieces.name = "Heads"; streamer.add_child(coral_pieces)
+		coral_pieces.build(w)
 	world_root.set_depth_map(w)
 	world_root.use_world_height(w)   # the eye floor for god rays and the deep grade from the world record (water thread)
 

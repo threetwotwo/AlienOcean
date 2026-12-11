@@ -1,0 +1,88 @@
+{
+ "schema": "alien-ocean/ageing-record/1",
+ "id": "giant_coral_tree",
+ "for": "coral trees of Giant Heads (dragon's blood form), trunk and old limbs; canopy untouched in round 1",
+ "seed": 7,
+ "amount": 1.0,
+ "current_from": "left",
+ "age": {
+  "note": "wood age 0..1 = how far the wood sits below the growing tips, along the skeleton (older wood grew earlier). The last young_m metres under the tips are the living crown, age 0; the trunk foot is 1. A mound (no skeleton) ages from the foot up.",
+  "young_m": 3.0,
+  "pow": 0.8
+ },
+ "notch": {
+  "z0": -0.3,
+  "z1": 1.1,
+  "depth_current": 0.45,
+  "depth_lee": 0.2,
+  "peak": 0.43,
+  "source": "stylised size. Why it is there: R1 (boring is 14 times stronger in old basal skeleton), R5 (grazing wears the outside)",
+  "note": "depths are for a trunk of ref_trunk_r; other trunks scale (0.5 to 2 times). Round 2: the band starts 0.3 m under the sand line, so the trunk narrows toward the sand (an undercut foot). The plate's band of 0.2 to 1.1 m left a skirt under a belt and read as pinched in 3D. Round 4: every tree draws its own strength (0.1 to 1.6 of the record depth, still capped by max_of_radius), top height (0.6 to 1.5 times z1), peak, side (current side plus or minus 63 degrees), lee share and a two-lobed, tilted edge, so no two feet are alike and some are barely worn.",
+  "max_of_radius": 0.42,
+  "vary": 1
+ },
+ "hollows": {
+  "count": 3,
+  "width": [
+   0.45,
+   0.9
+  ],
+  "height": [
+   0.35,
+   0.7
+  ],
+  "band": [
+   0.3,
+   1.9
+  ],
+  "through": false,
+  "source": "stylised size. Why: R1 (up to 18 boring species in basal plates against 3 in live colonies), R3 (loss grows with time)",
+  "depth_of_width": 0.6,
+  "depth_of_radius": 0.38,
+  "vary": 1
+ },
+ "pits": {
+  "per_m2_oldest": 16,
+  "age_min": 0.3,
+  "diameter": [
+   0.04,
+   0.12
+  ],
+  "clam_share": 0.2,
+  "source": "stylised size (urchin pits and clam burrows; no measured size found this round). How common borers are: R6 boring mussels 7 to 50 per m2 on Porites reefs, R7 in 44 of 45 colonies. Mussel openings themselves are 1 to 2 cm (shells 18 to 87 mm long, R6): too small for a pit, they go to the texture layer."
+ },
+ "stubs": {
+  "count": 1,
+  "chance": 0.2,
+  "min_gap_deg": 110,
+  "hollow_core": true,
+  "source": "R2: dead bases of live Acropora branches are bored 2 to 3 times more than Porites, mostly by sponges; bored bases break",
+  "note": "Round 4 (Gary 11 Nov 15:43Z: the stump looked replicated and phallic; no coral exactly the same). A stump is now a lost limb read from the tree's own fork: it sits in the widest gap between the first limbs (min_gap_deg or more, else none), is limb sized from that tree's own limbs (0.5 to 1.0 of their radius), short (broken: 0.9 to 2.0 radii with an uneven slanted break face; healed: 0.4 to 0.9 radii, the old face grown over into a lopsided shoulder, never a round knob). Most trees have none. In a grove the adapter gives one only to the trees with the widest gap in their own fork, a fifth of the grove at most (chance 0.2), and redraws any that is like another in the grove."
+ },
+ "patina": {
+  "darken": 0.1,
+  "crust": "#a98a8e",
+  "turf": "#7b8164",
+  "sponge": "#cf8a3c",
+  "clam": [
+   "#2f7fd0",
+   "#1fa99a",
+   "#7a5bd0"
+  ],
+  "source": "R5 (coralline algae accretion on old surfaces); project rule: pristine ocean, nothing bleached",
+  "lip": "#cfc9b6",
+  "note": "crust and turf are the environment palette's colours (papers/process/art_bible/palette/env, 'Pink crust on rock', 'Rock top with algal turf'), aligned with Colony Maker's wear pass 11 Nov 15:20Z. Round 1 used #c58f9c and #8f9a78, picked for the plate without checking the palette. On the giant trees Gary wants one pink and no dark patches (14:04Z), so Giant Heads runs with the colour off; these colours matter for other corals."
+ },
+ "refs": {
+  "R1": "Peyrot-Clausade, Hutchings and Richard 1992, Coral Reefs 11:161-166. Massive Porites lobata, Moorea: 3 boring species in live colonies, up to 17 in dead ones, up to 18 in basal plates; volume lost 0.1 cm3 per 100 cm3 in dead colonies, 1.4 in residual basal plates; grazing by urchins and parrotfish adds 5.25 kg per m3 to 14.2 kg per m3 of boring.",
+  "R2": "Risk, Sammarco and Edinger 1995, Coral Reefs 14:79-86. Acropora formosa, Great Barrier Reef: dead basal parts of live branches; 2 to 3 times the bioerosion of Porites lobata; boring sponges (Cliona, Cliothosa) dominate; lower and steadier on the clear outer shelf.",
+  "R3": "Carreiro-Silva and McClanahan 2012, Marine Ecology Progress Series 458:103-122. Dead branching Porites, Kenya: 534 to 1134 g CaCO3 per m2 after 4 years, 837 to 2149 after 6 years; worms, sipunculans, bivalves, sponges.",
+  "R4": "Bonaldo, Krajewski and Bellwood 2011, Marine Ecology Progress Series 423:223-233. Parrotfish scars on massive Porites, Lizard Island: excavator bites about 4.9 mm deep, scraper 3.3 mm, coral tissue 3.5 to 4.5 mm thick; excavators prefer convex surfaces; scraping scars heal 98 % in 2 months, excavating scars stay.",
+  "R5": "Osorno, Peyrot-Clausade and Hutchings 2005, Coral Reefs 24:292-303. Dead Porites blocks across the Great Barrier Reef: outside (grazing) erosion higher offshore; sponges dominate boring inshore, molluscs offshore; coralline algae accrete; net 1.09 to 7.85 kg per m2.",
+  "R6": "Printrakoon, Yeemin and Valentich-Scott 2016, Zoological Studies 55:50. Boring mussel Lithophaga teres on Porites reefs, Thailand: shells 18 to 87 mm (mean 33), 7 to 50 per m2; bores dead coral, dead parts of live coral, and live coral.",
+  "R7": "Fordyce, Ainsworth and Leggat 2020, Integrative Organismal Biology 2:obaa035. Heron Island: boring mussels in 44 of 45 Isopora colonies, median 832 boreholes per m3 of coral, figure-eight openings.",
+  "R8": "Goldberg et al. 2019, Coral Reefs (doi 10.1007/s00338-019-01781-0). Palmyra, a near-pristine atoll: bumphead parrotfish to 1.4 m each eat 4.5 to 5.7 tonnes of coral and coral rock a year. Biting is part of a healthy reef."
+ },
+ "ref_trunk_r": 1.35,
+ "current_deg": 180
+}

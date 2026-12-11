@@ -4,6 +4,7 @@
 #   W2 the atoll_b29 profile reproduces bake 29 byte for byte; W2b the atoll profile (stand-in v18) gives the files the game pins
 #   W3 `check` passes on a fresh export; full build time <= 90 s (T4)
 #   K1/K3-K10 S3 rock (the Wall face): deterministic, seam, roofs, ledges, buttresses, triangle budgets, time (test/rock_checks.js)
+#   H1-H8 S3 heads (the Giant Heads forest, R5): cached build + test/heads_checks.js; RUN_HEADS=1 adds two uncached builds (H1, ~17 min)
 #   Planted faults (each must be caught): stale input pin, changed exported byte, truncated ground grid, unknown root, ground through a notch
 #   G1 (with --godot) the game loads the stamped world and refuses a changed byte (tests/test_world_stamp.gd, T6)
 set -u
@@ -30,13 +31,22 @@ sys.exit(0 if want==got and len(got)>0 else 1)
 PY
 node worldmaker.js check "$T/a" >/dev/null && ok "W3a check on fresh export" || bad "W3a check"
 # S3 rock (R4): two uncached builds with rock -> same bytes (K1); measures held to the pass numbers; build time (K10)
-s3=$(date +%s%N); node worldmaker.js build profiles/atoll/world.json --out "$T/k1a" --no-cache > /dev/null || bad "rock build a"; e3=$(( ($(date +%s%N) - s3) / 1000000 ))
-node worldmaker.js build profiles/atoll/world.json --out "$T/k1b" --no-cache > /dev/null || bad "rock build b"
+s3=$(date +%s%N); node worldmaker.js build profiles/atoll/world.json --out "$T/k1a" --no-cache --no-heads > /dev/null || bad "rock build a"; e3=$(( ($(date +%s%N) - s3) / 1000000 ))
+node worldmaker.js build profiles/atoll/world.json --out "$T/k1b" --no-cache --no-heads > /dev/null || bad "rock build b"
 diff -rq "$T/k1a" "$T/k1b" >/dev/null && ok "K1 rock build deterministic" || bad "K1 rock builds differ"
 [ $e3 -le 90000 ] && ok "K10 build with rock ${e3} ms (<= 90000)" || bad "K10 ${e3} ms"
 node test/rock_checks.js "$T/k1a" || bad "rock checks"
 node worldmaker.js check "$T/k1a" >/dev/null && ok "W3c check with rock" || bad "W3c check with rock"
 [ $e -le 90000 ] && ok "W3b full uncached build ${e} ms (<= 90000)" || bad "W3b build ${e} ms"
+# S3 heads (R5): the forest takes ~8 min uncached, so the default run uses the cache; RUN_HEADS=1 proves determinism uncached
+node worldmaker.js build profiles/atoll/world.json --out "$T/h" > /dev/null || bad "heads build"
+node test/heads_checks.js "$T/h" || bad "heads checks"
+node worldmaker.js check "$T/h" >/dev/null && ok "W3d check with heads" || bad "W3d check with heads"
+cmp -s "$T/h/rock_wall.bin" "$T/k1a/rock_wall.bin" && ok "H5 the heads stage leaves the Wall's bytes alone" || bad "H5 rock_wall.bin changed with heads"
+if [ "${RUN_HEADS:-0}" = 1 ]; then
+  node worldmaker.js build profiles/atoll/world.json --out "$T/h1a" --no-cache > /dev/null; node worldmaker.js build profiles/atoll/world.json --out "$T/h1b" --no-cache > /dev/null
+  cmp -s "$T/h1a/coral_heads.bin" "$T/h1b/coral_heads.bin" && ok "H1 heads build deterministic" || bad "H1 heads builds differ"
+fi
 # planted faults
 sed 's/"md5": "\([0-9a-f]\{31\}\)[0-9a-f]"/"md5": "\10"/' $M > "$T/stale.json"; sed -i 's#"repo": "../../../.."#"repo": "'"$PWD"'/../.."#; s#"pf": #"pf": #' "$T/stale.json"
 node worldmaker.js build "$T/stale.json" --out "$T/s" 2>&1 | grep -q "STALE INPUT" && echo "planted fault stale_input caught" || bad "planted stale_input NOT caught"
@@ -59,8 +69,13 @@ for y in range(14,27):
 open(f,'wb').write(b)
 PY
 node test/rock_checks.js "$T/pk" "$T/v" profiles/atoll/world.json 2>&1 | grep -q "FAIL K3" && echo "planted fault ground_through_notch caught" || bad "planted ground_through_notch NOT caught"
+# planted: one index past its piece's vertex count in the coral file must fail H6
+cp -r "$T/h" "$T/ph"; node -e 'const f=process.argv[1],fs=require("fs"),b=fs.readFileSync(f);b.writeUInt32LE(0x7fffffff,8+20+24*b.readUInt32LE(8+12));fs.writeFileSync(f,b)' "$T/ph/coral_heads.bin"
+node test/heads_checks.js "$T/ph" 2>&1 | grep -q "FAIL H6" && echo "planted fault coral_index caught" || bad "planted coral_index NOT caught"
 if [ "${1:-}" = "--godot" ]; then
   G=$2; (cd ../../engine/godot && "$G" --headless --path . --script res://tests/test_world_stamp.gd 2>&1 | grep -E "^(WS|RESULT)") | tee "$T/g.txt"
   grep -q "RESULT PASS" "$T/g.txt" && ok "G1 game honours the stamp" || bad "G1"
+  (cd ../../engine/godot && "$G" --headless --path . --script res://tests/test_coral_pieces.gd 2>&1 | grep -E "^(CP|RESULT)") | tee "$T/gc.txt"
+  grep -q "RESULT PASS" "$T/gc.txt" && ok "G2 game loads the heads with collision" || bad "G2"
 fi
 echo "== worldmaker result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"; exit $rc

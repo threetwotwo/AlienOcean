@@ -168,6 +168,13 @@ func _turn_shots(wh: WorldHeight) -> void:
 		var ce := Vector3(ve[0] + wh.origin.x, wh.surface_y + ve[2], -ve[1] + wh.origin.y)
 		var cl := Vector3(vl[0] + wh.origin.x, wh.surface_y + vl[2], -vl[1] + wh.origin.y)
 		shots.append(["r%02d_%s" % [rk, v.name], ce, ce, cl, false, true]); rk += 1
+	# World Maker heads views (level design R5): the profile's cameras for the Giant Heads forest (same frame)
+	var hk := 1
+	for v in wh.heads.get("views", []):
+		var he: Array = v.eye; var hl: Array = v.look
+		var ce := Vector3(he[0] + wh.origin.x, wh.surface_y + he[2], -he[1] + wh.origin.y)
+		var cl := Vector3(hl[0] + wh.origin.x, wh.surface_y + hl[2], -hl[1] + wh.origin.y)
+		shots.append(["h%02d_%s" % [hk, v.name], ce, ce, cl, false, true]); hk += 1
 	# colour match probes (pale square from above, r3 critique): looking straight down at open lagoon sand from 3 m, on the
 	# drawn lagoon tile (c1) and on the streamed ground just outside it (c2); AO_LIVE_PAINT=1 draws the streamed near ground
 	# with the far tiers' paint instead of the ground material (A/B)

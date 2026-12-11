@@ -1,4 +1,4 @@
-## World height 0.1.3 (0.1.3: keeps the descriptor's rock block for the rock pieces; 0.1.2: refuses files that do not match the World Maker stamp; 0.1.1: island-to-flank hand-over inside the island square, no terrace) (core/world; open world streaming thread, 4 Dec 2026): the ONE height record of the 4 x 4 km open world.
+## World height 0.1.4 (0.1.4: keeps the descriptor's heads block for the coral pieces; 0.1.3: keeps the descriptor's rock block for the rock pieces; 0.1.2: refuses files that do not match the World Maker stamp; 0.1.1: island-to-flank hand-over inside the island square, no terrace) (core/world; open world streaming thread, 4 Dec 2026): the ONE height record of the 4 x 4 km open world.
 ## The eroded atoll from the World Sketch / erosion work (project files world/erosion/handover/godot: island.json, format
 ## alien-ocean/height-grid/1; island 600 m at 1 m inside its square, the sunken volcano's flank 3.2 km at 8 m round it), and past
 ## the flank's edge (about -420 m) the sea floor keeps falling to the abyss, so the world reaches its full 4.1 x 4.1 km extent.
@@ -34,7 +34,7 @@ func load_dir(dir: String) -> bool:
 	if meta == null: push_error("WorldHeight: no island.json in " + dir); return false
 	if not stamp_ok(dir, meta): return false
 	places = meta.get("places", [])
-	rock = meta.get("rock", {}); source_dir = dir
+	rock = meta.get("rock", {}); heads = meta.get("heads", {}); source_dir = dir
 	grids.clear()
 	for g in meta.grids:
 		var buf := FileAccess.get_file_as_bytes(dir.path_join(g.file))
@@ -58,6 +58,7 @@ func load_dir(dir: String) -> bool:
 ## World Sketch v81 fault), so the world refuses to load rather than draw mismatched ground. Descriptors without a stamp (hand-made
 ## test worlds) load as before.
 var stamp := {}                  # the descriptor's worldmaker block ({} = none); world id in stamp.world
+var heads := {}                  # World Maker 0.3 S3 heads block (format coral-mesh/1; {} = none): adapters/godot/coral_pieces.gd draws it
 var rock := {}                   # World Maker 0.2 S3 rock block (format rock-mesh/1; {} = none): adapters/godot/rock_pieces.gd draws it
 var source_dir := ""             # the directory load_dir() read (the rock file sits beside the grids)
 var places := []                 # the record's named places from the descriptor: [{name, x, y, r}] island frame (x east, y north)
