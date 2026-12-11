@@ -47,9 +47,9 @@ func _initialize() -> void:
 func _check(_tick: int) -> void:
 	if done: return
 	n_ticks += 1
-	var wv: WaterVolume = tank.water
 	for si in g.school_nodes.size():
 		var s = g.school_nodes[si]
+		var wv: WaterVolume = _tank_water(si)   # each school against its own tank (several tanks per gallery)
 		var snap: PackedVector3Array = s._cur     # the guarded state the school draws (sim.x is mid-step on its worker)
 		for i in snap.size():
 			var p: Vector3 = snap[i]
@@ -78,7 +78,7 @@ func _finish() -> void:
 		print("AQ school %d %s: %d fish, mean speed %.3f m/s" % [si, s.species_id, s.sim.N, mean_speed])
 	res.append({"id": "AQ1c", "ok": nan == 0 and slow == 0, "nan": nan, "frozen_schools": slow})
 	var lv := true
-	for s in g.school_nodes: lv = lv and absf(float(s.water_y.call(0.0, 0.0, 0.0)) - tank.water.level) < 1e-4
+	for si in g.school_nodes.size(): lv = lv and absf(float(g.school_nodes[si].water_y.call(0.0, 0.0, 0.0)) - _tank_water(si).level) < 1e-4
 	res.append({"id": "AQ1d", "ok": lv, "tank_level": tank.water.level, "lagoon_level": g.world_root.water.level})
 	var all_ok := true
 	for r in res:
@@ -88,3 +88,10 @@ func _finish() -> void:
 	if out_path != "":
 		var f := FileAccess.open(out_path, FileAccess.WRITE); f.store_string(JSON.stringify({"results": res, "fault": fault})); f.close()
 	quit(0 if all_ok else 1)
+
+## The water of the tank a school lives in (profile schools[i].tank; "" = the first tank).
+func _tank_water(si: int) -> WaterVolume:
+	var id := String(tank.prof.schools[si].get("tank", ""))
+	for t in tank.tanks:
+		if id == "" or String(t.cfg.id) == id: return t.water
+	return tank.water
