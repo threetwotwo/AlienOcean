@@ -20,6 +20,10 @@ const BUDGET_MS := 0.3
 @export var radius: PackedFloat32Array
 @export var kind: PackedInt32Array                  # per colony: kind index in this cell, and its kind's fuse share (a clonal stand may overlap that much; tests R2)
 @export var fuse: PackedFloat32Array
+@export var ol_mesh: PackedInt32Array               # per colony: its mesh (index into ol_names), SurfGrow-frame basis (9 floats) and draw scale: the outline checks (tests R2)
+@export var ol_rs: PackedFloat32Array
+@export var ol_s: PackedFloat32Array
+@export var ol_names: PackedStringArray
 # what it draws, as data (no nodes: a node per MultiMesh cost 3 ms to add a cell at 1,104 of them, round 2): one entry per
 # (detail level, mesh) of the whole cell; ReefCell makes their rendering-server instances a few a frame, as it fills collision
 @export var draw_mm: Array[MultiMesh] = []
@@ -246,3 +250,37 @@ func stats() -> Dictionary:
 		s.mmi += 1
 		s.instances[int(e[1])] += (e[2] as PackedInt32Array).size()
 	return s
+
+## OUTLINES (reef life round 4): a colony's room toward a SurfGrow-frame direction d (unit, about in its seat plane) in height band b, metres.
+## pl = {ent (library entry with outline, D, H, tilt), s (draw scale), rs (Basis, maker frame -> SurfGrow frame), p (Godot), n (SurfGrow normal), rad}
+const OL_NB := 6
+const OL_NA := 12
+static func outline_r(pl: Dictionary, d: Vector3, b: int) -> float:
+	var ol: Array = pl.ent.get("outline", [])
+	var R: float = pl.s * float(pl.ent.D)
+	if ol.is_empty(): return 0.5 * R
+	var a := deg_to_rad(float(pl.ent.tilt))
+	var m: Vector3 = (pl.rs as Basis).inverse() * d       # into the maker frame the mesh was grown in
+	var u := m.x * cos(a) - m.z * sin(a); var w2 := m.y
+	var an := atan2(w2, u) / TAU
+	if an < 0.0: an += 1.0
+	return float(ol[b * OL_NA + mini(OL_NA - 1, int(an * OL_NA))]) * R
+
+## two colonies' distance between axes (in A's seat plane) and the least their outlines allow, band by band where their heights meet; a same-kind
+## clonal pair may overlap by fuse_share x the smaller drawn radius. Vector2(dist, need): they cross when dist < need.
+static func pair_need(A: Dictionary, B: Dictionary, fuse_share: float) -> Vector2:
+	var v: Vector3 = (B.p - A.p); v = Vector3(v.x, -v.z, v.y)     # Godot -> SurfGrow axes
+	var na: Vector3 = A.n
+	var tv := v - na * v.dot(na); var dist := maxf(tv.length(), 1e-4)
+	var dir := tv / dist
+	var ha: float = A.s * float(A.ent.H); var hb: float = B.s * float(B.ent.H); var off := v.dot(na)
+	var need := 0.0
+	for bi in OL_NB:
+		var a0 := ha * bi / OL_NB; var a1 := ha * (bi + 1) / OL_NB
+		var ra := outline_r(A, dir, bi)
+		for bj in OL_NB:
+			var b0 := off + hb * bj / OL_NB; var b1 := off + hb * (bj + 1) / OL_NB
+			if b1 <= a0 or b0 >= a1: continue
+			need = maxf(need, ra + outline_r(B, -dir, bj))
+	need -= fuse_share * minf(A.s * float(A.ent.D), B.s * float(B.ent.D)) * 0.5
+	return Vector2(dist, need)

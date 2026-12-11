@@ -119,6 +119,94 @@ func _wins_of(key: String) -> Array:      # key = <kind>_t<tilt>_c<j> (library 2
 	_wins[key] = out
 	return out
 
+## one colony's mesh and frame (SurfGrow axes), shared by the outline pass and the build: {} = skip (dropped by the outline pass, or no mesh)
+func _place(idx: int, r: Array, sy: float) -> Dictionary:
+	var kind := String(r[0]); var rad := float(r[7])
+	if rad <= 0.0: return {}
+	var p := Vector3(float(r[1]), float(r[3]) + sy, -float(r[2]))
+	if args.fault == "seat_up": p.y += 0.10          # planted fault: every colony 10 cm off its seat (R1 must catch it)
+	var n_sg := Vector3(float(r[4]), float(r[5]), float(r[6])).normalized()
+	var tilt := _tilt(n_sg.z)
+	var hv := _hash(int(roundf(p.x * 100.0)), int(roundf(p.z * 100.0)) ^ idx)
+	var wkey := "%s_t%d" % [kind, tilt]
+	var name := ""
+	if lib.has("classes"):     # the size class nearest the colony's drawn width, then one of its seeds
+		var cls: Array = lib.classes.get(wkey, [])
+		if cls.is_empty(): push_warning("no classes " + wkey); return {}
+		var wdr := 2.0 * DRAW * rad; var bj := 0
+		for j in cls.size():
+			if absf(log(wdr / float(cls[j].W))) < absf(log(wdr / float(cls[bj].W))): bj = j
+		wkey += "_c%d" % bj
+		name = "%s_v%d" % [wkey, int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)]
+	else:
+		var nvar := int(lib.get("variants", 1))
+		name = "%s_v%d" % [wkey, int(hv * nvar) % nvar]
+	if not lib.meshes.has(name): push_warning("no mesh " + name); return {}
+	var ent: Dictionary = lib.meshes[name]
+	# SurfGrow frame (x east, y north, z up): turn the variant (grown with its normal tipped toward +x by the band) to face down
+	# its seat's slope, then tip that normal onto the seat's own
+	var a := deg_to_rad(float(tilt))
+	var yaw := atan2(n_sg.y, n_sg.x) if tilt > 0 else _hash(idx, 77) * TAU
+	var r1 := Basis(Vector3(0, 0, 1), yaw)
+	var b1 := r1 * Vector3(sin(a), 0.0, cos(a))
+	var r2 := Basis.IDENTITY
+	var ax := b1.cross(n_sg)
+	if ax.length() > 1e-5: r2 = Basis(ax.normalized(), b1.angle_to(n_sg))
+	var rs := r2 * r1
+	# a colony neither gravity, light nor current orients (heads, crusts, sponges, cups, lanterns) also turns about its own seat
+	# normal by its own seed, so one face is not one heading (critique round 1)
+	if kind in FREE_TURN: rs = Basis(n_sg, _hash(idx, 91) * TAU) * rs
+	var s := 2.0 * DRAW * rad / maxf(float(ent.D), 0.01)     # drawn 1.17 x the grown disc, as World Sketch drew (the standoff 1.24 and the seat foot assume it)
+	return {"kind": kind, "rad": rad, "p": p, "n": n_sg, "tilt": tilt, "name": name, "wkey": wkey, "ent": ent, "rs": rs, "s": s, "a": a}
+
+var outline_report := {}
+## OUTLINE PASS (round 4, critique r3 fault 1 'the face is a lattice': a disc moat (standoff 1.17) kept every colony a ring of open rock from
+## every other, whatever its shape): two colonies may stand as close as their grown outlines allow, height band by height band (library
+## 'outline', bake_kinds.js); a same-kind clonal pair may overlap by its fuse share. A pair that crosses shrinks (both, by the same share) if it
+## is short by at most 40 %, else the smaller goes, as SurfGrow's standoff pass. cols[i][7] = 0 marks a dropped colony (indices keep their seeds).
+func _outline_pass(cols: Array, sy: float) -> void:
+	var touched := 0; var shrunk := 0; var dropped := 0
+	for it in 6:
+		var P := []
+		for i in cols.size(): P.append(_place(i, cols[i], sy))
+		var grid := {}
+		for i in P.size():
+			if P[i].is_empty(): continue
+			var gk := Vector3i(floori(P[i].p.x / 4.0), floori(P[i].p.y / 4.0), floori(P[i].p.z / 4.0))
+			if not grid.has(gk): grid[gk] = []
+			grid[gk].append(i)
+		var F := PackedFloat32Array(); F.resize(P.size()); F.fill(1.0)
+		var dead := {}; var any := false; touched = 0
+		for i in P.size():
+			var A: Dictionary = P[i]
+			if A.is_empty(): continue
+			var gk := Vector3i(floori(A.p.x / 4.0), floori(A.p.y / 4.0), floori(A.p.z / 4.0))
+			for dx in range(-1, 2):
+				for dy in range(-1, 2):
+					for dz in range(-1, 2):
+						for j in grid.get(gk + Vector3i(dx, dy, dz), []):
+							if j <= i: continue
+							var B: Dictionary = P[j]
+							var fs := float(fuse.get(A.kind, 0.0)) if A.kind == B.kind else 0.0
+							if (A.p as Vector3).distance_to(B.p) > DRAW * (A.rad + B.rad) * 1.6 + 0.5: continue
+							var dn := ReefCell.pair_need(A, B, fs)
+							var dist := dn.x; var need := dn.y
+							if need <= 0.0: continue
+							if dist < need * 1.15: touched += 1
+							if dist >= need: continue
+							any = true
+							var f := dist / need
+							if f < 0.6:
+								dead[i if A.rad < B.rad else j] = true
+							else:
+								F[i] = minf(F[i], f); F[j] = minf(F[j], f)
+		if not any: break
+		for i in P.size():
+			if P[i].is_empty(): continue
+			if dead.has(i): cols[i][7] = 0.0; dropped += 1
+			elif F[i] < 1.0: cols[i][7] = float(cols[i][7]) * F[i] * 0.999; shrunk += 1
+	outline_report = {"touching_pairs": touched, "shrunk": shrunk, "dropped": dropped}
+
 func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var c := CellStreamer.coords(key)
 	var x0 := c.x * 64.0; var z0 := c.y * 64.0
@@ -132,48 +220,19 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var unit := SphereShape3D.new(); unit.radius = 1.0; shapes.append(unit)
 	var hard_by := {}; var soft_by := {}      # 16 m chunk -> rows (ReefCell fills the chunks nearest the eye first)
 	var groups := {}     # tier|mesh -> {t, name, ids}
-	var pos := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var rows := []   # the cell's colonies: seat, radius, buffer row
+	var pos := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var rows := []; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
 	var lib2: bool = lib.has("classes")
 	var nvar := int(lib.get("variants", 1))
 	counts_stretch = [0, 0, 0]
 	var tris := [0, 0, 0, 0, 0]
 	var counts := {"colonies": cols.size(), "rigid": 0, "soft": 0, "tiers": [0, 0, 0, 0, 0], "dy_max": 0.0}
+	if args.get("outline", "1") != "0" and lib.has("classes"): _outline_pass(cols, sy)
 	for idx in cols.size():
 		var r: Array = cols[idx]
-		var kind := String(r[0]); var rad := float(r[7])
-		var p := Vector3(float(r[1]), float(r[3]) + sy, -float(r[2]))
-		if args.fault == "seat_up": p.y += 0.10          # planted fault: every colony 10 cm off its seat (R1 must catch it)
-		var n_sg := Vector3(float(r[4]), float(r[5]), float(r[6])).normalized()
-		var tilt := _tilt(n_sg.z)
-		var hv := _hash(int(roundf(p.x * 100.0)), int(roundf(p.z * 100.0)) ^ idx)
-		var wkey := "%s_t%d" % [kind, tilt]
-		var name := ""
-		if lib2:     # the size class nearest the colony's drawn width, then one of its seeds
-			var cls: Array = lib.classes.get(wkey, [])
-			if cls.is_empty(): push_warning("no classes " + wkey); continue
-			var wdr := 2.0 * DRAW * rad; var bj := 0
-			for j in cls.size():
-				if absf(log(wdr / float(cls[j].W))) < absf(log(wdr / float(cls[bj].W))): bj = j
-			wkey += "_c%d" % bj
-			name = "%s_v%d" % [wkey, int(hv * int(cls[bj].seeds)) % int(cls[bj].seeds)]
-		else:
-			name = "%s_v%d" % [wkey, int(hv * nvar) % nvar]
-		if not lib.meshes.has(name): push_warning("no mesh " + name); continue
-		var ent: Dictionary = lib.meshes[name]
-		# SurfGrow frame (x east, y north, z up): turn the variant (grown with its normal tipped toward +x by the band) to face down
-		# its seat's slope, then tip that normal onto the seat's own
-		var a := deg_to_rad(float(tilt))
-		var yaw := atan2(n_sg.y, n_sg.x) if tilt > 0 else _hash(idx, 77) * TAU
-		var r1 := Basis(Vector3(0, 0, 1), yaw)
-		var b1 := r1 * Vector3(sin(a), 0.0, cos(a))
-		var r2 := Basis.IDENTITY
-		var ax := b1.cross(n_sg)
-		if ax.length() > 1e-5: r2 = Basis(ax.normalized(), b1.angle_to(n_sg))
-		var rs := r2 * r1
-		# a colony neither gravity, light nor current orients (heads, crusts, sponges, cups, lanterns) also turns about its own seat
-		# normal by its own seed, so one face is not one heading (critique round 1)
-		if kind in FREE_TURN: rs = Basis(n_sg, _hash(idx, 91) * TAU) * rs
-		var s := 2.0 * DRAW * rad / maxf(float(ent.D), 0.01)     # drawn 1.17 x the grown disc, as World Sketch drew (the standoff 1.24 and the seat foot assume it)
+		var pl := _place(idx, r, sy)
+		if pl.is_empty(): continue
+		var kind: String = pl.kind; var rad: float = pl.rad; var p: Vector3 = pl.p; var n_sg: Vector3 = pl.n
+		var name: String = pl.name; var wkey: String = pl.wkey; var ent: Dictionary = pl.ent; var rs: Basis = pl.rs; var s: float = pl.s
 		counts_stretch[0] += 1
 		if absf(log(s)) > log(1.25): counts_stretch[1] += 1
 		if s > 1.6: counts_stretch[2] += 1
@@ -188,6 +247,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		pos.append(p); rads.append(rad)
 		if not kind in knames: knames.append(kind)
 		kids.append(knames.find(kind)); fzs.append(float(fuse.get(kind, 0.0)))
+		if not name in ol_names: ol_names.append(name)
+		ol_mesh.append(ol_names.find(name)); ol_s.append(s)
+		for q in [rs.x, rs.y, rs.z]: ol_rs.append_array([q.x, q.y, q.z])
 		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
 			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, rad, dy, ng.x, ng.z]))     # custom: r, morph dy, seat normal x z (y > 0: the ground faces up)
 		var wins := _wins_of(wkey)
@@ -237,7 +299,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		mm.instance_count = 0      # ReefCell sizes it and fills only the instances in range (its worker picks them)
 		d_mm.append(mm); d_ids.append(gr.ids); d_src.append(src); d_win.append(gr.win); d_tier.append(t); nmmi += 1
 		tris[t] += mesh.get_faces().size() / 3 * gr.ids.size()
-	root.set("seat", pos); root.set("radius", rads); root.set("kind", kids); root.set("fuse", fzs)
+	root.set("seat", pos); root.set("radius", rads); root.set("kind", kids); root.set("fuse", fzs); root.set("ol_mesh", ol_mesh); root.set("ol_rs", ol_rs); root.set("ol_s", ol_s); root.set("ol_names", PackedStringArray(ol_names))
 	root.set("draw_mm", d_mm); root.set("draw_ids", d_ids); root.set("draw_src", d_src); root.set("draw_win", d_win); root.set("draw_tier", d_tier); root.set("centre", cen_c)
 	root.set("shapes", shapes); root.set("hard_xf", hard_xf); root.set("soft_xf", soft_xf); root.set("fill_chunks", fill_chunks)
 	for nd in root.find_children("*", "", true, false): nd.owner = root
@@ -246,6 +308,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var err := ResourceSaver.save(ps, path)
 	root.free()
 	counts.mmi = nmmi; counts.tris_if_all_shown = tris; counts.file = path; counts.err = err
+	counts.outline = outline_report; counts.colonies = pos.size()
 	counts.stretch = {"colonies": counts_stretch[0], "outside_0_8_1_25": counts_stretch[1], "over_1_6": counts_stretch[2]}     # critique r2 checks: <= 10 % outside, none over 1.6x
 	counts.bytes = FileAccess.get_file_as_bytes(path).size()
 	print("REEF_CELL ", key, " ", JSON.stringify(counts))

@@ -51,12 +51,19 @@ for (const key of Object.keys(widths).sort()) {
       // of the class start from that age and take up to 2 corrections of their own (seeds differ by +-20 % at one age).
       const n = [Math.sin(a), 0, Math.cos(a)];
       const grow = age => { const place = Object.assign({ depth: s[0], light: s[1], flow: s[2] }, g.place, { normal: n, age }); const m = C.build(g.rec, place, { detail: 'sketch' });
-        let ww = 0, h = 0; for (let i = 0; i < m.pos.length; i += 3) { const x = m.pos[i], y = m.pos[i + 1], z = m.pos[i + 2], d = x * n[0] + y * n[1] + z * n[2]; h = Math.max(h, d); ww = Math.max(ww, Math.hypot(x - d * n[0], y - d * n[1], z - d * n[2])); } return { ww, h }; };
+        let ww = 0, h = 0; for (let i = 0; i < m.pos.length; i += 3) { const x = m.pos[i], y = m.pos[i + 1], z = m.pos[i + 2], d = x * n[0] + y * n[1] + z * n[2]; h = Math.max(h, d); ww = Math.max(ww, Math.hypot(x - d * n[0], y - d * n[1], z - d * n[2])); } return { ww, h, m }; };
       let age = v > 0 && calAge[ck + j] != null ? calAge[ck + j] : Math.min(AGE_MAX, Math.max(0.15, Math.pow(c.W / g.rec.size.D, 4 / 3))), gr = grow(age);
       { for (let it = 0; it < (v === 0 ? CAL_STEPS : 2); it++) { const r = c.W / Math.max(1e-4, 2 * gr.ww); if (Math.abs(Math.log(r)) < Math.log(1.08)) break; const a2 = Math.min(AGE_MAX, Math.max(0.15, age * Math.pow(r, 4 / 3))); if (Math.abs(a2 - age) < 1e-3) break; const g2 = grow(a2);
         if (Math.abs(Math.log(c.W / (2 * g2.ww))) < Math.abs(Math.log(r))) { age = a2; gr = g2; } else break; } if (v === 0) calAge[ck + j] = age; }
       const ww = gr.ww, h = gr.h;
-      lib.meshes[name] = { kind, maker_kind: mk, seed_id: id, tilt: +tilt, cls: j, W_cls: +c.W.toFixed(4), age: +age.toFixed(4), D: +(2 * ww).toFixed(4), H: +h.toFixed(4), D_rec: g.rec.size.D, H_rec: g.rec.size.H };
+      // OUTLINE (round 4, critique r3: 'seat by mesh outline, not a disc moat'): the colony's room, in its seat frame (up = seat normal n, t1 = the
+      // down-slope tangent (cos a, 0, -sin a), t2 = +y): NB height bands x NA directions, each the farthest skin point from the axis / D. build_cells
+      // lets two colonies come as close as their outlines allow band by band, so a fan can stand in a plate's notch and a branching head can nest.
+      const NB = 6, NA = 12, t1 = [Math.cos(a), 0, -Math.sin(a)], OL = new Array(NB * NA).fill(0), P = gr.m.pos;
+      for (let i = 0; i < P.length; i += 3) { const x = P[i], y = P[i + 1], z = P[i + 2], d = x * n[0] + y * n[1] + z * n[2], u = x * t1[0] + z * t1[2], w2 = y; const b = Math.min(NB - 1, Math.max(0, Math.floor(d / Math.max(h, 1e-6) * NB)));
+        let an = Math.atan2(w2, u) / (2 * Math.PI); if (an < 0) an += 1; const k = b * NA + Math.min(NA - 1, Math.floor(an * NA)); OL[k] = Math.max(OL[k], Math.hypot(u, w2)); }
+      const Dm = Math.max(2 * ww, 1e-6), outline = OL.map(v => +(v / Dm).toFixed(3));
+      lib.meshes[name] = { kind, maker_kind: mk, seed_id: id, tilt: +tilt, cls: j, W_cls: +c.W.toFixed(4), age: +age.toFixed(4), D: +(2 * ww).toFixed(4), H: +h.toFixed(4), outline, D_rec: g.rec.size.D, H_rec: g.rec.size.H };
       made++;
       console.log('GROW', name, 'n', c.n, 'W', c.W.toFixed(2), 'age', age.toFixed(2), 'D', (2 * ww).toFixed(2), ((Date.now() - t0) / 1000).toFixed(0) + 's');
     }

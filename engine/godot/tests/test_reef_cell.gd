@@ -2,7 +2,8 @@
 ## godot --headless --path . --script res://tests/test_reef_cell.gd -- --cell 2,-2 [--cells res://assets/world/reef/cells]
 ## R1 seated: every colony's base touches the drawn live ground (the live cell's own height-map collider, TerrainCells/TerrainMesher):
 ##    the closest of its centre and a ring at 0.3 r, cast down its seat normal, is within 2 cm (floating = 0)
-## R2 nothing drawn crosses: no two colonies' drawn discs (1.17 r) overlap, except a clonal stand of one kind by its fuse share (grow run.fuse)
+## R2 nothing drawn crosses: no two colonies' grown outlines cross, band by band (round 4; drawn discs 1.17 r for cells without outlines), except a
+##    clonal stand of one kind by its fuse share (grow run.fuse)
 ## R6 budget: at 9 eye spots round and over the cell (crest, wall face, wall foot, drone), triangles the GPU is given for reef
 ##    (MultiMeshes whose node range holds the eye, all instances) <= 1.5M, and drawn (instances in their own size/distance range)
 ##    <= 400k; reef draw calls (visible MultiMeshes) <= 350. Round 3 (5 Dec): was 450k / 250k at the 2,500-triangle sketch top level; the close
@@ -15,7 +16,7 @@
 extends SceneTree
 
 var fails := 0
-var args := {"fault": "", "cell": "2,-2", "cells": "res://assets/world/reef/cells", "world": "res://assets/world/island"}
+var args := {"fault": "", "cell": "2,-2", "cells": "res://assets/world/reef/cells", "world": "res://assets/world/island", "lib": "res://assets/world/reef/lib"}
 
 func check(name: String, ok: bool, info := "") -> void:
 	print("%s  %s %s" % ["PASS" if ok else "FAIL", name, info]); if not ok: fails += 1
@@ -87,14 +88,24 @@ func _run() -> void:
 		if best > 0.02: floating += 1
 	gaps.sort()
 	check("R1 every colony seated (floating > 2 cm = 0)", floating == 0, "colonies %d floating %d gap p50 %.3f p99 %.3f max %.3f m" % [cols.size(), floating, gaps[gaps.size() / 2], gaps[int(gaps.size() * 0.99)], gaps[-1]])
-	# R2: drawn discs (1.17 r) do not overlap
+	# R2: nothing drawn crosses: by the colonies' own outlines when the cell carries them (round 4), else by drawn discs (1.17 r)
+	var olm: PackedInt32Array = cell.get("ol_mesh"); var olr: PackedFloat32Array = cell.get("ol_rs"); var ols: PackedFloat32Array = cell.get("ol_s"); var oln: PackedStringArray = cell.get("ol_names")
+	var use_ol := olm.size() == cols.size()
+	var libm := {}
+	if use_ol: libm = JSON.parse_string(FileAccess.get_file_as_string(String(args.lib).path_join("library.json"))).meshes
+	var PL := []
+	for i in cols.size():
+		if not use_ol: PL.append({}); continue
+		var bs := Basis(Vector3(olr[i * 9], olr[i * 9 + 1], olr[i * 9 + 2]), Vector3(olr[i * 9 + 3], olr[i * 9 + 4], olr[i * 9 + 5]), Vector3(olr[i * 9 + 6], olr[i * 9 + 7], olr[i * 9 + 8]))
+		var ng: Vector3 = cols[i][2]
+		PL.append({"ent": libm[oln[olm[i]]], "s": ols[i], "rs": bs, "p": cols[i][0].origin, "n": Vector3(ng.x, -ng.z, ng.y).normalized(), "rad": cols[i][1]})
 	var grid := {}
 	for i in cols.size():
 		var o: Vector3 = cols[i][0].origin
 		var gk := Vector3i(floori(o.x / 4.0), floori(o.y / 4.0), floori(o.z / 4.0))
 		if not grid.has(gk): grid[gk] = []
 		grid[gk].append(i)
-	var cross := 0
+	var cross := 0; var touch := 0; var pairs := 0
 	for i in cols.size():
 		var o: Vector3 = cols[i][0].origin; var ri: float = cols[i][1]
 		var gk := Vector3i(floori(o.x / 4.0), floori(o.y / 4.0), floori(o.z / 4.0))
@@ -103,8 +114,18 @@ func _run() -> void:
 				for ddz in range(-1, 2):
 					for j in grid.get(gk + Vector3i(ddx, ddy, ddz), []):
 						if j <= i: continue
-						var fu := fzs[i] * minf(ri, cols[j][1]) if kix.size() == cols.size() and kix[i] == kix[j] else 0.0     # same-kind stand: SurfGrow fuse share
-						if o.distance_to(cols[j][0].origin) < 1.17 * (ri + cols[j][1] - fu) - 0.005: cross += 1
+						var same := kix.size() == cols.size() and kix[i] == kix[j]
+						if use_ol:
+							if o.distance_to(cols[j][0].origin) > 1.17 * (ri + cols[j][1]) * 1.6 + 0.5: continue
+							var dn := ReefCell.pair_need(PL[i], PL[j], fzs[i] if same else 0.0)
+							if dn.y <= 0.0: continue
+							pairs += 1
+							if dn.x < dn.y - 0.005: cross += 1
+							elif dn.x < dn.y * 1.15: touch += 1
+						else:
+							var fu := fzs[i] * minf(ri, cols[j][1]) if same else 0.0     # same-kind stand: SurfGrow fuse share
+							if o.distance_to(cols[j][0].origin) < 1.17 * (ri + cols[j][1] - fu) - 0.005: cross += 1
+	if use_ol: print("  R2 outlines: neighbour pairs %d, touching (within 15 %%) %d = %.2f" % [pairs, touch, float(touch) / maxf(1.0, pairs)])
 	check("R2 nothing drawn crosses (overlapping drawn discs = 0)", cross == 0, "pairs %d" % cross)
 	# R6 budget at eye spots
 	var sy := w.surface_y

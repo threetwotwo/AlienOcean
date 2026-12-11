@@ -55,7 +55,7 @@ func _setup() -> void:
 			var px := wx - 20.0 + s * 0.5
 			if wh.y_at(px, z, 2.0) < sy - depth: return px
 		return wx
-	var f12: float = face.call(12.0, cz); var f22: float = face.call(22.0, cz); var f30: float = face.call(30.0, cz); var f40: float = face.call(40.0, cz)
+	var f12: float = face.call(12.0, cz); var f22: float = face.call(22.0, cz); var f30: float = face.call(30.0, cz); var f40: float = face.call(40.0, cz); var f50: float = face.call(50.0, cz)
 	shots = [
 		["1_front_from_open_water", Vector3(f22 + 14, sy - 22, cz), Vector3(f22, sy - 22, cz)],
 		["2_side_along_the_wall", Vector3(f22 + 4, sy - 20, cz + 16), Vector3(face.call(24.0, cz - 8) , sy - 24, cz - 8)],
@@ -66,6 +66,7 @@ func _setup() -> void:
 		["7_threequarter_below", Vector3(f30 + 10, sy - 36, cz - 10), Vector3(f22, sy - 24, cz)],
 		["8_close_crest", Vector3(wx - 10, y.call(wx - 10, cz, 1.6), cz - 3), Vector3(wx - 5, y.call(wx - 5, cz, 0.0), cz + 1)],
 		["9_close_face", Vector3(f30 + 3.5, sy - 30, cz - 1.5), Vector3(f30, sy - 30.5, cz + 1.5)],
+		["10_deep_face_50m", Vector3(f50 + 5, sy - 49, cz - 3), Vector3(f50, sy - 51, cz + 2)],     # round 4 (critique r3): black coral lives below 42 m, no view reached it
 	]
 	print("REEF_SHOTS face x at 12/22/30/40 m: %.1f %.1f %.1f %.1f" % [f12, f22, f30, f40])
 	_next()
