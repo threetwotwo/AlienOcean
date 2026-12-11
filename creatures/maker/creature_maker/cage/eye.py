@@ -85,7 +85,7 @@ def build_patches(B):
     loops laid on the soft tissue round the eye])."""
     T, form, mesh = B.T, B.form, B.mesh; grid, J = T.grid, T.J
     ex, eyy, er = form.ex, form.eyy, form.er; verts, vuv = mesh.verts, mesh.vuv
-    rims, tucks, all_rings, tissue = [], [], [], []
+    rims, tucks, all_rings, tissue, fits = [], [], [], [], []
     for (i0, i1, j0, j1, sg) in B.blk:
         loop = [(i0, j) for j in range(j0, j1)] + [(i, j1) for i in range(i0, i1)] + \
                [(i1, j) for j in range(j1, j0, -1)] +[(i, j0) for i in range(i1, i0, -1)]
@@ -159,9 +159,9 @@ def build_patches(B):
             for m in range(L):
                 q = [a[m], b[m], b[(m + 1) % L], a[(m + 1) % L]]
                 mesh.add_face(q if order < 0 else q[::-1], 'eye')
-        rims.append((sg, rings[-2])); all_rings.append([list(map(int, r)) for r in rings])
+        rims.append((sg, rings[-2])); all_rings.append([list(map(int, r)) for r in rings]); fits.append([round(float(f_), 4) for f_ in fit])
         if ring: tissue += [int(v) for r_ in (rings[2], rings[3]) for v in r_]      # the loops on the roll's outer foot and on its crest
-    B.eye = dict(rims=rims, tucks=tucks, rings=all_rings, tissue=tissue)
+    B.eye = dict(rims=rims, tucks=tucks, rings=all_rings, tissue=tissue, tissue_fit=fits)     # tissue_fit: per spoke, the share of its place the roll's loops keep
 
 
 EYE_RULE = 0.8         # DEFAULT: visible eye radius / globe radius, the Species records' own eye rule (skeleton.eye._origin: "R = 0.8 orbitR")

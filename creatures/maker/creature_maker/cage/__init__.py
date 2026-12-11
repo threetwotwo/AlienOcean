@@ -64,7 +64,7 @@ def commissures(B):
     passage is a flat duct, like the real opercular chamber), and along a ventral leg the first passage row, where the
     flap's lining turns back under the flap."""
     M, NT = B.mouth, B.T.NT
-    out = [[int(M.CROWS[c_][jc]) for c_ in range(0, 4)] for jc in (M.jr, NT - M.jr)]
+    out = [[int(r[M.jr]) for r in M.CROWS[:4]], [int(r[len(r) - M.jr]) for r in M.CROWS[:4]]]     # rows of the lips' columns, then T's (mouth.plan)
     for s in B.gill.slits:
         L_ = len(s['loop'])
         for e_ in (0, L_ // 2): out.append([int(r[e_]) for r in s['rows']])
