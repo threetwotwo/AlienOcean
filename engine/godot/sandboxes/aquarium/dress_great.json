@@ -1,7 +1,7 @@
 {
  "version": "0.1.0",
  "name": "aquarium_great",
- "intent": "The great tank's place, a Japanese garden behind glass: one weathered arch as the focal point (left third), two rock masses behind it that hide the tank's back corners, warm coral heads leading in from the window sill, a seagrass bed on the right, and a wide open lane of sand and water through the middle for the schools. Restrained: three rock masses, six coral heads, one meadow; the rest is sand and blue.",
+ "intent": "The great tank's place, a Japanese garden behind glass: one dominant arch mass right of centre rising toward the surface and filling the right back corner, one lower answering mass in the left corner, coral heads leading in from the sill, a seagrass bed, and a wide open lane of sand and water on the left for the schools. Restrained: two rock masses, six coral heads, two meadows.",
  "frame": "metres from the tank's floor centre: x right, y away from the window, z up; godot = anchor * (x, z, -y)",
  "anchor": {
   "x": 0.0,
@@ -13,57 +13,30 @@
   {
    "p": "SB_Bommie_0_v18c",
    "at": [
-    -1.0,
-    3.6,
+    3.0,
+    1.6,
     0.0
    ],
    "rot": 5.0,
-   "s": 0.62,
+   "s": 0.8,
    "with": [
     "SB_Skirt_0_v18c"
    ],
-   "role": "focal arch, left of centre, gate facing the window"
-  },
-  {
-   "p": "SB_Bommie_3",
-   "at": [
-    6.4,
-    3.4,
-    0.0
-   ],
-   "rot": 1.2,
-   "with": [
-    "SB_Skirt_3"
-   ],
-   "role": "right back mass, risen to the waterline: hides the right back corner and side wall (AQ9)",
-   "s": 1.8
+   "role": "the one dominant mass: the arch, right of centre, risen near the waterline and running into the right back corner"
   },
   {
    "p": "SB_Bommie_1",
    "at": [
-    -6.6,
-    3.4,
+    -6.8,
+    3.6,
     0.0
    ],
    "rot": 2.4,
-   "s": 2.0,
+   "s": 1.5,
    "with": [
     "SB_Skirt_1"
    ],
-   "role": "left back mass, risen to the waterline: rockwork hides the left back corner and side wall (AQ9)"
-  },
-  {
-   "p": "SB_Bommie_2",
-   "at": [
-    6.6,
-    -0.6,
-    0.0
-   ],
-   "rot": 0.6,
-   "with": [
-    "SB_Skirt_2"
-   ],
-   "role": "right front stone, frames the window edge"
+   "role": "a lower answering mass in the left back corner"
   },
   {
    "p": "kf_table_5",
