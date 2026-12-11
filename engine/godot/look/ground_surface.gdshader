@@ -67,6 +67,7 @@ varying vec3 wpos;
 // substrate record per vertex (5 Dec, streaming thread): CUSTOM2.x = hard (bare hard rock 0..1), CUSTOM2.y = frame (living reef framework 0..1),
 // from WorldHeight.substrate_at. substrate_on = 0 (the lagoon tiles, no channel): hard 1, frame 0 = the look before.
 uniform float substrate_on = 0.0;
+uniform float rub_on = 1.0;   // 0: coarse hard ground off (A/B; GroundBlend G.rub, surfaces thread 11 Dec)
 varying vec2 substrate;
 varying vec3 wnorm;
 // The streamed ground's LIVE tier (adapters/godot/terrain_cells.gd use_ground; all-angles look 5 Dec): the same CDLOD morph as
@@ -103,6 +104,7 @@ void fragment() {
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
+	G.rub = rub_on * (substrate_on > 0.5 ? smoothstep(0.35, 0.60, substrate.x) * (1.0 - smoothstep(0.70, 0.95, G.share)) : 0.0);   // coarse hard ground: the record's bare hard reef under a thin loose film (TerrainPaint: share rises with loose cover), never the lagoon floor (no substrate)
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
