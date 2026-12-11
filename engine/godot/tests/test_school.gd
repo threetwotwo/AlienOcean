@@ -388,9 +388,9 @@ func _run() -> void:
 			_add("S14", "maker export in the school: 3 LODs, body length from the glb, snout at s 0 and tail at s 1, beat at each envelope speed and the record's cruise; below U_min it beats then glides (r2)", ok,
 				{"bl_m": a.bl_m, "body_s_range": [snappedf(snout, 0.001), snappedf(tail, 0.001)], "beat_err_Hz": snappedf(beat_err, 0.0001), "f_at_U_rec": snappedf(f_rec, 0.0001),
 				 "glide_frac_slow": snappedf(g0, 0.01), "glide_frac_cruise": g1, "surfaces": [a.meshes[0].get_surface_count(), a.meshes[1].get_surface_count(), a.meshes[2].get_surface_count()]})
-	# S20: no hashed fin webs in the school (export thread 11 Dec: the stable alpha-hash dither turned to grain in the lagoon
-	# under the game's half-res FSR1 + TAA). Every fin surface of every LOD is opaque or a cut-out, and a glTF BLEND web is cut
-	# at BLEND_CUT. Planted: a hashed surface must be caught.
+	# S20: school fish textures are clean at distance (export thread 11 Dec: the lagoon film at the game's half-res FSR1 showed
+	# speckle over the school). (a) every texture the school samples has mipmaps (the far LODs' shared atlas came in without);
+	# (b) no fin web is hashed (glTF BLEND fins are cut at BLEND_CUT). Planted: a no-mip texture and a hashed fin are caught.
 	if _want("S20"):
 		var CM = load("res://fish/creature_school_mesh.gd")
 		var aid: String = Species.params("trevally").get("asset", "")
@@ -399,24 +399,40 @@ func _run() -> void:
 		else:
 			var a: Dictionary = CM.load_species(aid)
 			var scan := func(meshes: Array) -> Dictionary:
-				var r := {"modes": [], "hashed": 0, "cuts": []}
+				var r := {"textures": 0, "no_mips": [], "hashed_fins": 0, "fin_cuts": []}
 				for m in meshes:
 					for i in (m as ArrayMesh).get_surface_count():
 						var sm = (m as ArrayMesh).surface_get_material(i)
 						if not (sm is ShaderMaterial): continue
-						var pv = sm.get_shader_parameter("alpha_mode"); var md: int = 0 if pv == null else int(pv); r.modes.append(md)
-						if md == 2: r.hashed += 1
-						if md == 1: r.cuts.append(snappedf(float(sm.get_shader_parameter("alpha_cut")), 0.01))
+						for tp in ["albedo_tex", "normal_tex", "metallic_tex", "roughness_tex", "ao_tex"]:
+							var t = sm.get_shader_parameter(tp)
+							if t is Texture2D:
+								r.textures += 1
+								var im: Image = t.get_image()
+								if im != null and not im.has_mipmaps(): r.no_mips.append(tp)
+						var pv = sm.get_shader_parameter("alpha_mode"); var md: int = 0 if pv == null else int(pv)
+						var tex = sm.get_shader_parameter("albedo_tex")
+						var fin: bool = tex is Texture2D and ("fin" in String(tex.resource_path) + String(tex.resource_name))
+						if fin and md == 2: r.hashed_fins += 1
+						if fin and md == 1: r.fin_cuts.append(snappedf(float(sm.get_shader_parameter("alpha_cut")), 0.01))
 				return r
 			var got: Dictionary = scan.call(a.meshes)
-			# planted: LOD0 with its first surface's material switched back to hashed
+			# planted: LOD0 with a fin surface switched back to hashed and given a texture without mipmaps
 			var pm: ArrayMesh = (a.meshes[0] as ArrayMesh).duplicate()
-			var bad: ShaderMaterial = (pm.surface_get_material(0) as ShaderMaterial).duplicate()
-			bad.set_shader_parameter("alpha_mode", 2); pm.surface_set_material(0, bad)
-			var caught: bool = int(scan.call([pm]).hashed) == 1
-			var modes = got.modes; var hashed: int = got.hashed; var cuts = got.cuts
-			_add("S20", "no hashed fin webs in the school: every surface opaque or cut-out (BLEND webs cut at BLEND_CUT); planted hashed surface caught", hashed == 0 and cuts.size() > 0 and caught,
-				{"alpha_modes": modes, "cuts": cuts, "hashed": hashed, "planted_caught": caught})
+			var fi := -1
+			for i in pm.get_surface_count():
+				var t0 = (pm.surface_get_material(i) as ShaderMaterial).get_shader_parameter("albedo_tex")
+				if t0 is Texture2D and "fin" in String(t0.resource_path) + String(t0.resource_name): fi = i
+			var caught := false
+			if fi >= 0:
+				var bad: ShaderMaterial = (pm.surface_get_material(fi) as ShaderMaterial).duplicate()
+				var raw := Image.create(64, 64, false, Image.FORMAT_RGBA8); var rt := ImageTexture.create_from_image(raw); rt.resource_name = "fin_planted"
+				bad.set_shader_parameter("alpha_mode", 2); bad.set_shader_parameter("albedo_tex", rt); pm.surface_set_material(fi, bad)
+				var pr: Dictionary = scan.call([pm])
+				caught = int(pr.hashed_fins) == 1 and pr.no_mips.size() == 1
+			_add("S20", "school fish textures clean at distance: every texture has mipmaps, no hashed fin web (BLEND fins cut at BLEND_CUT); planted no-mip + hashed fin caught",
+				got.no_mips.is_empty() and int(got.hashed_fins) == 0 and got.fin_cuts.size() > 0 and caught,
+				{"textures": got.textures, "no_mips": got.no_mips, "hashed_fins": got.hashed_fins, "fin_cuts": got.fin_cuts, "planted_caught": caught})
 	# S10: cost (cloud CPU; the Mac's P-cores are faster)
 	# S15: drawn upright: the drawn frame (FishSchool.fish_basis) puts the fish's back up for every heading and pitch up
 	# to the species cap, rolls into the turn by no more than the bank cap, and stays right-handed (not mirrored).
