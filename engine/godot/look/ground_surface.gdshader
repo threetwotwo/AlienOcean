@@ -8,6 +8,7 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 #define WS_BAKED
 uniform sampler2D sandA : filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D sandB : filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D sandC : filter_linear_mipmap_anisotropic, repeat_disable;   // hooks v4: the debris noise's coarse octaves
 uniform vec4 sand_box = vec4(0.0, 0.0, 1.0, 1.0);   // island xy (m) of the first texel centre, span to the last
 uniform vec2 sand_px = vec2(2.0);
 uniform float sand_on = 0.0;

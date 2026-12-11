@@ -10,6 +10,7 @@ const MAX_PX := 8192
 
 var tex_a: ImageTexture
 var tex_b: ImageTexture
+var tex_c: ImageTexture      # hooks v4 (11 Dec): one channel, the debris clump noise's coarse octaves
 var box := Vector4()         # org xy, span xy (island frame, m)
 var px := Vector2()
 var ms := 0.0
@@ -31,7 +32,7 @@ func bake(host: Node, rect: Rect2, texel := TEXEL) -> void:
 	box = Vector4(rect.position.x, rect.position.y, (n.x - 1) * texel, (n.y - 1) * texel)
 	var imgs := []
 	var key := _key(n)
-	for which in [0, 1]:                # cached on disk per bake recipe (shader texts, box, texel): a later start skips the GPU pass
+	for which in [0, 1, 3]:                # cached on disk per bake recipe (shader texts, box, texel): a later start skips the GPU pass
 		var p := "user://sand_bake/%s_%d.res" % [key, which]
 		var img: Image = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE) if ResourceLoader.exists(p) else null
 		if img == null or img.get_width() != n.x or img.get_height() != n.y:
@@ -40,7 +41,7 @@ func bake(host: Node, rect: Rect2, texel := TEXEL) -> void:
 			ResourceSaver.save(img, p)
 		else: cached = true
 		imgs.append(img)
-	tex_a = ImageTexture.create_from_image(imgs[0]); tex_b = ImageTexture.create_from_image(imgs[1])
+	tex_a = ImageTexture.create_from_image(imgs[0]); tex_b = ImageTexture.create_from_image(imgs[1]); tex_c = ImageTexture.create_from_image(imgs[2])
 	ms = (Time.get_ticks_usec() - t0) / 1000.0
 
 func _key(n: Vector2i) -> String:
@@ -59,7 +60,8 @@ func _render(host: Node, n: Vector2i, which: int) -> Image:
 	await RenderingServer.frame_post_draw
 	var img := vp.get_texture().get_image()
 	vp.queue_free()
-	if img.get_format() != Image.FORMAT_RGBAH: img.convert(Image.FORMAT_RGBAH)
+	var fmt := Image.FORMAT_RH if which == 3 else Image.FORMAT_RGBAH
+	if img.get_format() != fmt: img.convert(fmt)
 	img.generate_mipmaps()
 	return img
 
@@ -69,9 +71,9 @@ func render_check(host: Node, n: Vector2i) -> Image:
 	return await _render(host, n, 2)
 
 func apply(m: ShaderMaterial, on := true) -> void:
-	m.set_shader_parameter("sandA", tex_a); m.set_shader_parameter("sandB", tex_b)
+	m.set_shader_parameter("sandA", tex_a); m.set_shader_parameter("sandB", tex_b); m.set_shader_parameter("sandC", tex_c)
 	m.set_shader_parameter("sand_box", box); m.set_shader_parameter("sand_px", px)
 	m.set_shader_parameter("sand_on", 1.0 if on else 0.0)
 
 func bytes() -> int:
-	return int(px.x * px.y * 8 * 2 * 4 / 3)   # two RGBA half-float textures with mip chains
+	return int(px.x * px.y * (8 * 2 + 2) * 4 / 3)   # two RGBA half-float textures + one R half-float (v4), with mip chains
