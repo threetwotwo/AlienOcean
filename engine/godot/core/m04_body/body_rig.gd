@@ -2339,6 +2339,162 @@ func _sw_leg(s, back_s: float, split: float, g: float, th_bias: float, knee_g: f
 	return Vector2(th_bias + th, th_bias + th + SC_KNEE_MIN + 0.5 * (d + sqrt(d * d + SA_KNEE_EPS * SA_KNEE_EPS)))
 # ============================================================== swim wave4 (END)
 
+# ============================================================== (rethink L3) the legs meet the sand by contact BEGIN
+## Gary 11 Dec: contact with the seabed is SENSED, not scripted. The swimming leg stays whatever the swim, the trim or
+## the sand fold drew; this is only the sand under it, the last thing before the leg is drawn. If the knee, the shin,
+## the ankle or the foot's plate would go into the sand, the sand stops it: the thigh turns about the hip until the knee's
+## flesh rests on the sand, the shin about the knee until the lowest of the ankle, the shin and the plate does, and BM.leg
+## lays the knee there (opts.kneeAt). The sand gives SAND_GIVE (soft, never a hard edge). A point resting on the sand
+## holds its place on it (no slide) until the leg's own pose lifts it off, or the body has drawn the leg SAND_STICK from
+## where it rests; its push changes at most SAND_PUSH_V, and its rate at most SAND_PUSH_A (no snap, no pop). No timers, no states of the motor, no pose.
+const SAND_KNEE_R := 0.038     # m: the knee's flesh (the mannequin's)
+const SAND_SHIN_R := 0.034     # m: the shin's, at its middle
+const SAND_ANKLE_R := 0.030    # m: the ankle's
+const SAND_GIVE := 0.004       # m: the sand's give: a point pressed in comes to rest at most this far in
+const SAND_TOUCH := 0.003      # m: over the sand by less than this, a point rests on it (and is held there)
+const SAND_STICK := 0.04       # m: the body's pull on a resting knee (where the sand alone would put it, from where it rests) before it lets go
+const SAND_PUSH_V := 0.4      # m/s: the sand's push on a joint changes at most this fast (taken, let go) ...
+const SAND_PUSH_A := 3.0      # m/s2: ... and its rate at most this fast (no one-tick step in the leg's speed)
+const SAND_PUSH_T := 0.08     # s: the push follows what the sand asks within about this
+const SAND_FOOT_TURN := 0.1   # m/s: a held foot's place moves under it as it turns, to keep the point that rests in place
+var sand_contact := true       # (probe) off: the legs as before lever 3
+var sand_fold := true          # (probe, BS_NOFOLD) off: no sand fold (the swimming leg's trim fold away from the sand), the contact alone
+var _sand := {}                # per side: {"pk": the knee's pin on the sand (Vector2 xz) or null, "pa": the ankle's, "ok": knee push, "oa": ankle push}
+
+## the soft stop: 'y' wanting to be at or over 'lim' comes to rest at most SAND_GIVE under it
+static func _sand_soft(y: float, lim: float) -> float:
+	if y >= lim: return y
+	return lim - SAND_GIVE * (1.0 - exp(-(lim - y) / SAND_GIVE))
+
+## how far over the ankle the shin's middle, the ankle's flesh and the foot's plate must be kept: the most, over the leg's
+## points, of (its flesh) + (ankle's height over it), in the pose 'solved' is drawn in (the sand rests the lowest of them)
+func _sand_foot_need(solved: Dictionary) -> float:
+	var a: Vector3 = solved.ik.eff
+	var k: Vector3 = solved.ik.mid
+	var need := maxf(SAND_ANKLE_R, SAND_SHIN_R + a.y - k.lerp(a, 0.5).y)
+	for e in SOLE_PTS: need = maxf(need, a.y - ((solved.finMat as Transform3D) * e).y)
+	return need
+
+## the joint wanted at 'q' (at 'r_len' from its parent joint 'from') kept at or over 'lim' (softly, _sand_soft): it swings
+## about 'from' on its own side ('fb' when it lies straight under it) until it rests there
+static func _sand_place(from: Vector3, q: Vector3, lim: float, r_len: float, fb: Vector3) -> Vector3:
+	var y := _sand_soft(q.y, lim)
+	if y <= q.y + 1e-6: return q
+	var dy := clampf(from.y - y, -r_len, r_len)
+	var h := sqrt(maxf(0.0, r_len * r_len - dy * dy))
+	var hz := Vector2(q.x - from.x, q.z - from.z)
+	var dir := hz / hz.length() if hz.length() > 0.02 * r_len else Vector2(fb.x, fb.z).normalized()
+	return Vector3(from.x + dir.x * h, from.y - dy, from.z + dir.y * h)
+
+## the joint at 'from' + r_len, its ground place held at 'pin' (xz): the lower of the two places, or null out of reach
+static func _sand_pinned(from: Vector3, pin: Vector2, r_len: float):
+	var d := Vector2(pin.x - from.x, pin.y - from.z).length()
+	if d >= r_len * 0.995: return null
+	return Vector3(pin.x, from.y - sqrt(r_len * r_len - d * d), pin.y)
+
+static func _sand_horiz(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0.0, v.z)
+
+func _sand_contact(side: float, hip: Vector3, solved: Dictionary, get_floor, spine_dir: Vector3, body_belly: Vector3, opts: Dictionary, dt: float) -> Dictionary:
+	var st: Dictionary = _sand.get(side, {"pk": null, "pa": null, "ok": Vector3.ZERO, "oa": Vector3.ZERO})
+	_sand[side] = st
+	var k0: Vector3 = solved.ik.mid
+	var a0: Vector3 = solved.ik.eff
+	var lt := thigh_len
+	var ls := (a0 - k0).length()
+	var fk: float = get_floor.call(k0.x, k0.z)
+	var fa: float = get_floor.call(a0.x, a0.z)
+	var need_a := _sand_foot_need(solved)
+	var gap_k: float = k0.y - SAND_KNEE_R - fk if is_finite(fk) else INF
+	var gap_a: float = a0.y - need_a - fa if is_finite(fa) else INF
+	var idle: bool = st.pk == null and st.pa == null and (st.ok as Vector3).length() < 1e-4 and (st.oa as Vector3).length() < 1e-4
+	if idle and gap_k > 0.02 and gap_a > 0.02: return solved
+	# which way a joint swings when it lies straight under its parent: the knee toward her belly, the shin toward her feet
+	var hb := _sand_horiz(body_belly); var hs := _sand_horiz(spine_dir)
+	var fb_k: Vector3 = hb if hb.length() > 0.3 else hs
+	var fb_a: Vector3 = -hb if hb.length() > 0.3 else hs
+	# where the sand alone stops the knee and the foot (the knee swung about the hip, the shin about the knee)
+	var kf := _sand_place(hip, k0, fk + SAND_KNEE_R, lt, fb_k) if is_finite(fk) else k0
+	var af: Vector3 = kf + (a0 - k0)
+	var faf: float = get_floor.call(af.x, af.z)
+	if is_finite(faf): af = _sand_place(kf, af, faf + need_a, ls, fb_a)
+	var k := kf
+	var a := af
+	# a foot resting on the sand stays where it rests: it is the leg's target there and the knee finds its own place (the
+	# leg's IK), until her own pose lifts it or the knee would go into the sand
+	if st.pa != null:
+		var pa: Vector3 = st.pa
+		if gap_a > SAND_TOUCH * 2.0: st.pa = null
+		else:
+			# out of the leg's reach (she rises or drifts off it) the straight leg draws the foot up off its place, not along the sand
+			var reach := (lt + ls) * 0.985
+			if (pa - hip).length() > reach: pa = hip + (pa - hip).normalized() * reach
+			var kk: Vector3 = (BM.leg(hip, pa, side, spine_dir, body_belly, thigh_len, shin_len, opts).ik.mid as Vector3)
+			var fkk: float = get_floor.call(kk.x, kk.z)
+			if is_finite(fkk) and kk.y - SAND_KNEE_R < fkk - SAND_GIVE: st.pa = null
+			else: k = kk; a = pa
+	if st.pa == null:
+		# a knee resting on the sand stays where it rests, on the thigh's sphere about the hip, until her own pose lifts
+		# it, or the body has drawn it SAND_STICK from where it rests
+		if st.pk != null and (gap_k > SAND_TOUCH * 2.0 or Vector2(kf.x - st.pk.x, kf.z - st.pk.y).length() > SAND_STICK): st.pk = null
+		if st.pk != null:
+			var kp = _sand_pinned(hip, st.pk, lt)
+			if kp == null: st.pk = null
+			else:
+				k = kp
+				if is_finite(fk): k = _sand_place(hip, k, get_floor.call(k.x, k.z) + SAND_KNEE_R, lt, fb_k)
+				a = k + (af - kf)
+				var fa2: float = get_floor.call(a.x, a.z)
+				if is_finite(fa2): a = _sand_place(k, a, fa2 + need_a, ls, fb_a)
+		if st.pk == null and gap_k < SAND_TOUCH: st.pk = Vector2(k.x, k.z)
+		if gap_a < SAND_TOUCH:
+			st.pa = a
+			# the point of the foot that rests (the lowest of the ankle's flesh and the plate), in the foot's frame, and where
+			st.pe = Vector3.ZERO; st.pw = a + Vector3.DOWN * SAND_ANKLE_R
+			var fm: Transform3D = solved.finMat
+			for e in SOLE_PTS:
+				var q: Vector3 = fm * e + (a - a0)
+				if q.y < (st.pw as Vector3).y: st.pe = e; st.pw = q
+	# the pushes against the leg as drawn: they change at most SAND_PUSH_V (no snap as a rest is let go or taken), and the
+	# sand's own stop is laid on again after (it never lags)
+	for j in ["ok", "oa"]:
+		var tgt: Vector3 = (k - k0) if j == "ok" else (a - a0)
+		var o: Vector3 = st[j]
+		var v: Vector3 = st.get("v" + j, Vector3.ZERO)
+		var want: Vector3 = ((tgt - o) / SAND_PUSH_T).limit_length(SAND_PUSH_V)
+		v += (want - v).limit_length(SAND_PUSH_A * dt)
+		var o_new: Vector3 = o + v * dt
+		if (tgt - o).dot(tgt - o_new) <= 0.0: o_new = tgt; v = Vector3.ZERO     # (no overshoot)
+		st[j] = o_new; st["v" + j] = v
+	if (st.ok as Vector3).length() < 1e-4 and (st.oa as Vector3).length() < 1e-4 and (k - k0).length() < 1e-4 and (a - a0).length() < 1e-4:
+		st.ok = Vector3.ZERO; st.oa = Vector3.ZERO; st.vok = Vector3.ZERO; st.voa = Vector3.ZERO
+		return solved
+	k = hip + (k0 + (st.ok as Vector3) - hip).normalized() * lt
+	if is_finite(fk): k = _sand_place(hip, k, get_floor.call(k.x, k.z) + SAND_KNEE_R, lt, fb_k)
+	a = k + (a0 + (st.oa as Vector3) - k).normalized() * ls
+	if is_finite(fa): a = _sand_place(k, a, get_floor.call(a.x, a.z) + need_a, ls, fb_a)
+	var o2 := opts.duplicate()
+	o2.kneeAt = k; o2.kneeAtW = 1.0
+	var out: Dictionary = BM.leg(hip, a, side, spine_dir, body_belly, thigh_len, shin_len, o2)
+	var a2 := a
+	# the foot's pitch on the new shin can lower its plate a little: once more for the foot's own need
+	var need2 := _sand_foot_need(out)
+	if need2 > need_a + 1e-4 and is_finite(fa): a2 = _sand_place(k, a2, get_floor.call(a2.x, a2.z) + need2, ls, fb_a)
+	if (a2 - a).length() > 1e-5:
+		var out2: Dictionary = BM.leg(hip, a2, side, spine_dir, body_belly, thigh_len, shin_len, opts)
+		var kq: Vector3 = out2.ik.mid
+		var fq: float = get_floor.call(kq.x, kq.z)
+		if not is_finite(fq) or kq.y - SAND_KNEE_R >= fq - SAND_GIVE * 0.5: out = out2     # (not at the cost of the knee in the sand)
+	if st.pa != null:
+		# the foot turns on the new shin: the point that rests is kept where it rests (it does not slide). Its held place
+		# is moved under it a little each tick, once the leg is at its rest (not while its push still eases there): no jump
+		var pe: Vector3 = st.get("pe", Vector3.ZERO)
+		var cw: Vector3 = (out.finMat as Transform3D) * pe if pe != Vector3.ZERO else (out.ik.eff as Vector3) + Vector3.DOWN * SAND_ANKLE_R
+		var dw: Vector3 = st.get("pw", cw) - cw
+		if ((out.ik.eff as Vector3) - (st.pa as Vector3)).length() < 0.025: st.pa = (st.pa as Vector3) + Vector3(dw.x, 0.0, dw.z).limit_length(SAND_FOOT_TURN * dt)
+	return out
+# ============================================================== (rethink L3) the legs meet the sand by contact END
+
 ## [knee, ankle]: (r3b, kept from the retired seabed settle for lever 3, the legs meeting the sand by contact) the motor's
 ## own leg chain on her drawn trunk: its hips' and knees' bend (m02 leg_h, leg_k: + thighs toward her belly, + shins
 ## toward her back) laid on her trunk's line (spine_dir, toward her feet) and her belly (body_belly) from 'hip'. The
@@ -3808,7 +3964,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var wall_ray = surf_env.get("ray") if (surf_env != null and not thalassa_exact) else null
 		var raw_leg: Dictionary = BM.leg(hip, ankle, side, spine_dir, body_belly, thigh_len, shin_len, opts) if wall_ray != null else {}
 		var near_wall: bool = wall_ray != null and _leg_wall_short(raw_leg, wall_ray, SWIM_WALL_CLEAR) > 0.0
-		if not thalassa_exact and get_floor != null and (near_sand or fold_live or near_wall):
+		if not thalassa_exact and get_floor != null and ((sand_fold and (near_sand or fold_live)) or near_wall):
 			# FIX (Mac playtest, stress B44): settling onto the floor, the pointed feet went 30 cm into the sand. The
 			# seabed lift above only keeps the ANKLE 12 cm up, through a lagging spring, and raising the ankle alone
 			# can't help once the hips are low: the hip can't extend far enough. A diver near the bottom folds instead
@@ -3898,6 +4054,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			leg_out_prev[side] = rel
 		else:
 			leg_out_prev.erase(side)
+		if not thalassa_exact and get_floor != null and sand_contact and s.ground_walk_blend < 0.15:
+			solved = _sand_contact(side, hip, solved, get_floor, spine_dir, body_belly, opts, dt)     # (rethink L3) the sand stops the leg (swimming: standing or wading, the feet are the ground's)
+		else:
+			_sand.erase(side)
 		solved.ik.softStress = leg_spring.get_stress()
 		solved.ik.groundContact = ground_contact
 		return {"ik": solved.ik, "finMat": solved.finMat, "finDir": solved.finDir, "groundContact": ground_contact, "floorNormal": floor_n}

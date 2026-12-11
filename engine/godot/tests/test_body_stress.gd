@@ -683,6 +683,8 @@ func _start_next() -> bool:
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
 	if fault in ["reflexpop", "palm", "leak", "strut"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if OS.has_environment("BS_NOFOLD"): rig.sand_fold = false     # (rethink L3) probe: no sand fold, the sand's contact alone keeps the legs out
+	if OS.has_environment("BS_NOSAND"): rig.sand_contact = false     # (rethink L3) probe: the legs as before lever 3
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
 	wq = WorldQuery.new(world.get_world_3d(), 1)
@@ -840,6 +842,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	var mode: String = p.mode
 	if cur.opts.has("letgo"): _letgo_row(p, dt)     # (lever 5 round 2) B91x: the trunk's line after letting go
 	if cur.opts.has("seabed"): _seabed_row(p, dt)     # (rethink L1) B91c/d: slow near the sand, descend held, swim off
+	if _sl_on(): _sandleg_row(p, dt)     # (rethink L3) J74: the legs on the sand
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -2208,6 +2211,7 @@ func _end_case() -> void:
 	brain_txt += _support_end()
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
 	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
+	if _sl_on(): brain_txt += _sandleg_end()     # (rethink L3)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
@@ -3288,6 +3292,112 @@ func _seabed_end() -> String:
 	if smax > B91C_LEG_STEP: _fail("J73", "slow near the sand, her %s's speed against her pelvis steps %.2f m/s in one tick at %.2f s (at most %.1f: no pop)" % [nm[swho], smax, st, B91C_LEG_STEP])
 	return "; slow near the sand: from %.2f s, %.2f s in all; legs vs pelvis %.2f m/s (%s %.2f s), step %.2f (%s %.2f s); wrists %.2f m/s, step %.2f (reported); after letting go longest in %.0f-%.0f deg %.2f s" % [
 		sb.t_slow, sb.slow, vmax, nm[vwho], vt, smax, nm[swho], st, wv, ws, LETGO_BAND.x, LETGO_BAND.y, sb.band_max]
+
+# ---------------------------------------------------------------- (rethink L3) J74: the legs on the sand
+## J74 legs on the sand (rethink L3, Gary 11 Dec: contact with the seabed is sensed, not scripted). B44, B91b, B91c, B91d:
+##                 every tick, no point of either leg (thigh, knee, shin and ankle spheres at the mannequin's radii, the
+##                 sole plate's points, the toe's tip) is more than SL_PEN into the sand; a point resting on it (within
+##                 SL_TOUCH of it) slides at most SL_SLIDE along it from where it touched down, until it lifts; while she is
+##                 slow near the sand (J73's B91C_SLOW_V, B91C_NEAR, the stick let go, before the case's stick) or a leg point rests on it, no knee, ankle or toe tip
+##                 moves faster than B91C_LEG_V against her pelvis, nor does its speed step more than B91C_LEG_STEP in a tick
+const SL_CASES := ["B44 ", "B91b ", "B91c ", "B91d "]
+const SL_PEN := 0.01               # m into the sand
+const SL_TOUCH := 0.005            # m: within this of the sand a point rests on it
+const SL_SLIDE := 0.015            # m
+func _sl_on() -> bool:
+	if not cur.is_empty() and OS.has_environment("BS_SL_ALL"): return true     # (probe) J74 on every case
+	return not cur.is_empty() and SL_CASES.any(func(c): return (cur.name as String).begins_with(c))
+## [name, point, radius] of the leg's flesh
+func _sl_points(p: Dictionary) -> Array:
+	var out := []
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		var ik: Dictionary = lg.ik
+		out.append(["thigh" + sd, (ik.root as Vector3).lerp(ik.mid, 0.5), 0.048])
+		out.append(["knee" + sd, ik.mid, 0.038])
+		out.append(["shin" + sd, (ik.mid as Vector3).lerp(ik.eff, 0.5), 0.034])
+		out.append(["ankle" + sd, ik.eff, 0.03])
+		var soles := _sole_points_full(lg.finMat)
+		if lg.has("toeMat"):
+			var tm: Transform3D = lg.toeMat
+			soles[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); soles[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); soles[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
+			out.append(["toe" + sd, tm * Vector3(0, 0.032, 0), 0.0])
+		for i in soles.size(): out.append(["sole%d%s" % [i, sd], soles[i], 0.0])
+	return out
+func _sandleg_row(p: Dictionary, dt: float) -> void:
+	if not rec.has("sl"): rec.sl = {"pen": 0.0, "pen_who": "", "pen_t": 0.0, "slide": 0.0, "slide_who": "", "slide_t": 0.0, "touch": {}, "runs": [],
+		"v": 0.0, "v_who": "", "v_t": 0.0, "st": 0.0, "st_who": "", "st_t": 0.0, "prev": {}, "pv": {}, "min_gap": INF, "gap_who": "", "gap_t": 0.0, "ticks": 0}
+	var sl: Dictionary = rec.sl
+	var any_touch := false
+	var sy := _sand_y(p.pelvisPos)
+	for pt in _sl_points(p):
+		var nm: String = pt[0]
+		var q: Vector3 = pt[1]
+		var y := _sand_y(q) if not is_finite(sy) else sy
+		if not is_finite(y): continue
+		var gap: float = q.y - float(pt[2]) - y
+		if gap < sl.min_gap: sl.min_gap = gap; sl.gap_who = nm; sl.gap_t = t
+		if -gap > sl.pen: sl.pen = -gap; sl.pen_who = nm; sl.pen_t = t
+		var tc: Dictionary = sl.touch
+		if gap < SL_TOUCH:
+			any_touch = true
+			if not tc.has(nm): tc[nm] = {"at": Vector2(q.x, q.z), "t0": t}
+			var d: float = (Vector2(q.x, q.z) - (tc[nm].at as Vector2)).length()
+			if d > sl.slide: sl.slide = d; sl.slide_who = nm; sl.slide_t = t
+		elif tc.has(nm):
+			(sl.runs as Array).append([nm, tc[nm].t0, t])
+			tc.erase(nm)
+	if any_touch: sl.ticks += 1
+	var sw = body.motor.swimmer
+	var vh := Vector2(sw.vel.x, sw.vel.z).length()
+	var stick_t: float = cur.opts.seabed.stick if cur.opts.has("seabed") else INF
+	var near: bool = any_touch or (vh < B91C_SLOW_V and sw.body_centre_y() - sy < B91C_NEAR and sw.input_mag < 0.05 and t < stick_t)
+	var pel: Vector3 = p.pelvisPos
+	var cur_rel := {}
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		cur_rel["knee" + sd] = (lg.ik.mid as Vector3) - pel
+		cur_rel["ankle" + sd] = (lg.ik.eff as Vector3) - pel
+		cur_rel["toe" + sd] = ((lg.toeMat as Transform3D) * Vector3(0, 0.032, 0) if lg.has("toeMat") else (lg.finMat as Transform3D) * Vector3(0, SOLE_TOE, -0.046)) - pel
+	var prev: Dictionary = sl.prev
+	var pv: Dictionary = sl.pv
+	var nv := {}
+	if near and not prev.is_empty():
+		for k in cur_rel:
+			var v: float = ((cur_rel[k] as Vector3) - (prev[k] as Vector3)).length() / dt
+			nv[k] = v
+			if v > sl.v: sl.v = v; sl.v_who = k; sl.v_t = t
+			if pv.has(k) and absf(v - float(pv[k])) > sl.st: sl.st = absf(v - float(pv[k])); sl.st_who = k; sl.st_t = t
+	sl.prev = cur_rel if near else {}
+	sl.pv = nv
+func _sandleg_end() -> String:
+	if not rec.has("sl"): return ""
+	var sl: Dictionary = rec.sl
+	for nm in sl.touch: (sl.runs as Array).append([nm, sl.touch[nm].t0, t])
+	if sl.pen > SL_PEN: _fail("J74", "her %s %.1f mm into the sand at %.2f s (at most %.0f)" % [sl.pen_who, sl.pen * 1000.0, sl.pen_t, SL_PEN * 1000.0])
+	if sl.slide > SL_SLIDE: _fail("J74", "her %s slid %.1f mm on the sand while resting on it at %.2f s (at most %.0f)" % [sl.slide_who, sl.slide * 1000.0, sl.slide_t, SL_SLIDE * 1000.0])
+	if sl.v > B91C_LEG_V: _fail("J74", "near the sand her %s moves %.2f m/s against her pelvis at %.2f s (at most %.1f: no leg whip)" % [sl.v_who, sl.v, sl.v_t, B91C_LEG_V])
+	if sl.st > B91C_LEG_STEP: _fail("J74", "near the sand her %s's speed against her pelvis steps %.2f m/s in one tick at %.2f s (at most %.1f: no pop)" % [sl.st_who, sl.st, sl.st_t, B91C_LEG_STEP])
+	# the contacts, merged per limb (knee, shin, foot...) into time spans
+	var spans := {}
+	for r in sl.runs:
+		var limb: String = (r[0] as String).rstrip("0123456789LR") + (r[0] as String).right(1)
+		if not spans.has(limb): spans[limb] = []
+		(spans[limb] as Array).append(Vector2(r[1], r[2]))
+	var parts := []
+	for limb in spans:
+		var arr: Array = spans[limb]
+		arr.sort_custom(func(a, b): return a.x < b.x)
+		var merged := []
+		for v in arr:
+			if merged.size() > 0 and v.x <= (merged[-1] as Vector2).y + 0.05: merged[-1] = Vector2(merged[-1].x, maxf(merged[-1].y, v.y))
+			else: merged.append(v)
+		var ss := []
+		for v in merged: ss.append("%.2f-%.2f" % [v.x, v.y])
+		parts.append("%s %s" % [limb, " ".join(ss.slice(0, 6))])
+	return "; legs on the sand: closest %.1f mm (%s %.2f s), deepest %.1f mm, %d ticks touching, slide %.1f mm (%s), legs vs pelvis %.2f m/s (%s %.2f s), step %.2f (%s %.2f s)%s" % [
+		sl.min_gap * 1000.0, sl.gap_who, sl.gap_t, sl.pen * 1000.0, sl.ticks, sl.slide * 1000.0, sl.slide_who, sl.v, sl.v_who, sl.v_t, sl.st, sl.st_who, sl.st_t,
+		(", touching: " + "; ".join(parts)) if parts.size() > 0 else ""]
 
 # ---------------------------------------------------------------- (lever 5 round 2) B91x: no half-trim after letting go
 const LETGO_SETTLE := 2.5          # s after letting go: by then she floats or trims

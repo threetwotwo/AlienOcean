@@ -115,6 +115,10 @@ done
 rm -rf "$OUT/m04_desc_fault"
 BS_STICK_DUMP="$OUT/m04_desc_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault floorblind --only B91 >/dev/null 2>&1
 if python3 tests/check_swim_calib.py --descent "$OUT/m04_desc_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT floorblind NOT CAUGHT"; rc=1; else echo "M04 planted fault floorblind caught"; fi
+# (rethink L3) J75: the swimming leg's sand contact on its own at 20/30/60/120 Hz (J74 in the stress run reports the legs
+# against the sand in B44/B91b/B91c/B91d); planted: the contact left out (the legs go into the sand)
+"$G" --headless --path . --script res://tests/test_sand_contact.gd 2>&1 | grep -E "^FAIL|SAND CONTACT"; "$G" --headless --path . --script res://tests/test_sand_contact.gd >/dev/null 2>&1 || rc=1
+if SC_FAULT=1 "$G" --headless --path . --script res://tests/test_sand_contact.gd >/dev/null 2>&1; then echo "M04 PLANTED FAULT nosand NOT CAUGHT"; rc=1; else echo "M04 planted fault nosand caught"; fi
 # J40 head fault: the eyes lose their limits (B63, fast look-around)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelimit --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelimit NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelimit caught"; fi
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault eyelag --only B63 >/dev/null 2>&1; then echo "M04 PLANTED FAULT eyelag NOT CAUGHT"; rc=1; else echo "M04 planted fault eyelag caught"; fi
