@@ -863,6 +863,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if cur.opts.has("seabed"): _seabed_row(p, dt)     # (rethink L1) B91c/d: slow near the sand, descend held, swim off
 	if _sl_on(): _sandleg_row(p, dt)     # (rethink L3) J74: the legs on the sand
 	if cur.opts.has("hover_legs"): _hoverleg_row(p)     # (hover legs) J77: the hover's legs trail
+	if cur.opts.has("living"): _living_row(p)     # (living hover) J82-J86: the held hover lives, feels its hands, the head leads, the legs are two
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -2197,7 +2198,15 @@ func _stick_row(pose: Dictionary) -> void:
 	var sw = body.motor.swimmer
 	if not rec.has("mot"): rec.mot = []
 	rec.mot.append([snappedf(t, 0.0001), snappedf(sw.pos.x, 0.0001), snappedf(sw.pos.y, 0.0001), snappedf(sw.pos.z, 0.0001), snappedf(sw.att_pitch, 0.0001),
-		snappedf(sw.floor_press, 0.0001), snappedf(sw.floor_trim, 0.0001), snappedf(sw.body_centre_y(), 0.0001)])
+		snappedf(sw.floor_press, 0.0001), snappedf(sw.floor_trim, 0.0001), snappedf(sw.body_centre_y(), 0.0001),
+		sw.vel.length(), sw.vel.x, sw.vel.y, sw.vel.z] + _stick_reflex())     # (living hover) + motor speed, velocity, each hand's reflex contact and weight
+## (living hover) [contact L, contact R, weight L, weight R] of the hands' reflexes (limb_reflex out), for the stick dump
+func _stick_reflex() -> Array:
+	var o: Dictionary = rig.reflex_out if rig != null else {}
+	var r := []
+	for k in ["L", "R"]: r.append(1 if (o.get(k, {}) as Dictionary).get("contact", false) else 0)
+	for k in ["L", "R"]: r.append(snappedf(float((o.get(k, {}) as Dictionary).get("w", 0.0)), 0.001))
+	return r
 
 func _stick_write() -> void:
 	if not rec.has("stick"): return
@@ -2233,6 +2242,7 @@ func _end_case() -> void:
 	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
 	if _sl_on(): brain_txt += _sandleg_end()     # (rethink L3)
 	if cur.opts.has("hover_legs"): brain_txt += _hoverleg_end()     # (hover legs)
+	if cur.opts.has("living"): brain_txt += _living_end()     # (living hover)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
@@ -3007,7 +3017,7 @@ const NT_STILL := 0.02
 const NT_HEAD := 8.0
 ## (the head's turn is reported, not yet gated: hovering, the swim head takes its own look-about (body_rig sa_gaze, lk_w)
 ## over the brain's gaze and so over the reflex glance; the motion thread owns that code and turns this on with the fix)
-const NT_HEAD_GATE := false
+const NT_HEAD_GATE := true
 const NT_DROP := 0.05
 const NT_TIP := Vector3(0, 0.106, -0.016)     # (the fingertips on the palm's side: 5 mm off the sand flat, as the palm)
 const RF_HAND_PTS := [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
@@ -3044,7 +3054,7 @@ func _rf_cases() -> void:
 		func(tt):
 			var k = _pk(Vector2(0, 0.6) if tt >= B91C_SWIM else Vector2.ZERO, 0.0, -0.3 if tt < B91C_SWIM else 0.0)
 			k.descend_amount = B91C_DESC if tt < B91C_LETGO else 0.0; k.descend = false
-			return k, {"reflex": {"expect": []}, "seabed": {"letgo": B91C_LETGO, "stick": B91C_SWIM}, "hover_legs": HL_B91C})
+			return k, {"reflex": {"expect": []}, "seabed": {"letgo": B91C_LETGO, "stick": B91C_SWIM}, "hover_legs": HL_B91C, "living": B91C_SWIM})
 	# ... and she swims off with the stick while still holding the button
 	_case("B91d reflex: slow near the sand with descend held, swim off with it still held", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, B91C_END,
 		func(tt):
@@ -3711,3 +3721,201 @@ func _hoverleg_end() -> String:
 	if hl.tr_lo < HL_TRUNK.x or hl.tr_hi > HL_TRUNK.y: _fail("J77", "hovering, her trunk %.0f-%.0f deg off plumb (level: %.0f-%.0f)" % [hl.tr_lo, hl.tr_hi, HL_TRUNK.x, HL_TRUNK.y])
 	return "; hover legs %.1f-%.1f s: knees max %.1f deg (mean %.1f), shins off trunk max %.1f deg (mean %.1f), toes min %.3f m, trunk %.1f-%.1f deg; closest leg to sand %.1f mm (%s %.2f s)" % [
 		w.x, w.y, hl.knee, hl.knee_sum / hl.n, hl.shin, hl.shin_sum / hl.n, hl.toe, hl.tr_lo, hl.tr_hi, hl.gap * 1000.0, hl.gap_who, hl.gap_t]
+
+# ---------------------------------------------------------------- (living hover) J82-J86, B91c
+## Gary 11 Dec: "Make sure motion is as natural as possible. Not robotic." The naturalness critique of B91c at c89eb7d
+## (plans/girl_body/motion_hybrid/hover_legs/critique/natural_critique.md, faults 4, 5, 7, 8; its bands are its own
+## judgement, set clearly outside the measured robotic values). Measured on the drawn skeleton and the motor:
+##  J82 living hover  in the held hover (LV_HOVER, the descend button held, palms down): the pelvis wanders LV_PEL_H mm
+##                    across the sand (the widest two of its places) and LV_PEL_V mm up and down; the motor's speed is never
+##                    under LV_ZERO for more than LV_ZERO_S (no dead-band snap to rest), its RMS is inside LV_RMS (a slow
+##                    drift, not a frozen body nor a coast) and it steps at most LV_STEP in a tick
+##  J83 balance       each palm that comes to rest on the sand (either hand's reflex contact, before the stick; onsets within
+##                    LV_MERGE s are one) settles her chest LV_SETTLE mm toward the sand, its lowest LV_SETTLE_T s after the
+##                    contact, and she rises back LV_RECOVER of it within LV_RECOVER_S of the lowest; at the swim-off her chest
+##                    rises LV_PUSH mm in the LV_PUSH_S s before the motor's speed has risen LV_GO over its speed at the stick
+##                    (her fingertips' push comes before the swim: the critique's "the 18.53 s rise is the motor's")
+##  J84 head          over LV_HOVER her face (the head's -z) is pitched LV_NOSE deg (looking ahead and down, not at her navel)
+##                    for at least LV_NOSE_SHARE of the ticks, its mean inside too; at the swim-off it lifts at least LV_LIFT deg
+##                    from the stick to the tick her speed first passes LV_LIFT_V
+##  J85 legs          over LV_LEGS the two knees' correlation lies inside LV_CORR (not one mirrored oscillator), their mean
+##                    difference is at least LV_KDIFF deg, the toes' spacing across her body varies at least LV_TOE_SPAN; at the
+##                    swim-off one knee leaves its rest (LV_ONSET deg) at least LV_LEAD s before the other
+##  J86 approach arms (natural_critique fault 9: "both arms swing forward together into a crooked, chicken-wing push-up
+##                    shape") as she slows into her trim the two elbows leave the trail (LV_FLARE_ONSET deg over their bend at
+##                    LV_FLARE.x) at least LV_FLARE_LAG s apart, and through the glide-in (LV_GLIDE_IN) a free arm's elbow (the
+##                    hand's reflex weight under LV_FREE_W: a reflex reach is limb_reflex's arm) is bent LV_GLIDE_ELBOW deg on average
+const LV_HOVER := Vector2(14.5, 17.5)
+const LV_LEGS := Vector2(13.0, 17.5)
+const LV_PEL_H := Vector2(8.0, 30.0)
+const LV_PEL_V := Vector2(4.0, 15.0)
+const LV_ZERO := 1e-4
+const LV_ZERO_S := 0.2
+const LV_RMS := Vector2(0.005, 0.03)
+const LV_STEP := 0.01
+const LV_MERGE := 0.3
+const LV_SETTLE := Vector2(3.0, 10.0)
+const LV_SETTLE_T := Vector2(0.2, 0.8)
+const LV_RECOVER := 0.4
+const LV_RECOVER_S := 0.6
+const LV_PUSH := Vector2(5.0, 15.0)
+const LV_PUSH_S := 0.2
+const LV_GO := 0.05
+const LV_NOSE := Vector2(-65.0, -40.0)
+const LV_NOSE_SHARE := 0.95
+const LV_LIFT := 10.0
+const LV_LIFT_V := 0.2
+const LV_CORR := Vector2(-0.5, 0.5)
+const LV_KDIFF := 4.0
+const LV_TOE_SPAN := 0.030
+const LV_ONSET := 3.0
+const LV_LEAD := 0.05
+const LV_FLARE := Vector2(7.5, 9.5)
+const LV_FLARE_ONSET := 3.0
+const LV_FLARE_LAG := 0.08
+const LV_GLIDE_IN := Vector2(9.3, 13.2)
+const LV_FREE_W := 0.02
+const LV_GLIDE_ELBOW := Vector2(20.0, 50.0)
+func _living_row(p: Dictionary) -> void:
+	if not p.has("skel"): return
+	if not rec.has("lv"): rec.lv = []
+	var sk: Dictionary = p.skel
+	var sw = body.motor.swimmer
+	var o: Dictionary = rig.reflex_out
+	var hb: Basis = (sk["head"] as Transform3D).basis
+	var fz: Vector3 = (hb * Vector3(0, 0, -1)).normalized()
+	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": (sk["spine_03"] as Transform3D).origin.y,
+		"nose": rad_to_deg(asin(clampf(fz.y, -1.0, 1.0))), "v": sw.vel.length(), "vh": Vector2(sw.vel.x, sw.vel.z).length(),
+		"c": bool((o.get("L", {}) as Dictionary).get("contact", false)) or bool((o.get("R", {}) as Dictionary).get("contact", false))}
+	var hx: Vector3 = (sk["thigh_r"] as Transform3D).origin - (sk["thigh_l"] as Transform3D).origin
+	hx.y = 0.0
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		var hip: Vector3 = lg.ik.root; var kn: Vector3 = lg.ik.mid; var an: Vector3 = lg.ik.eff
+		r["k" + sd] = 180.0 - rad_to_deg((hip - kn).angle_to(an - kn))
+		r["toe" + sd] = (lg.toeMat as Transform3D) * Vector3(0, 0.032, 0) if lg.has("toeMat") else an
+	r["lat"] = ((r.toeR as Vector3) - (r.toeL as Vector3)).dot(hx.normalized()) if hx.length() > 1e-4 else 0.0
+	for sd in ["l", "r"]:     # (J86) each elbow's bend, each hand's reflex weight
+		var ash: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin; var ael: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin; var awr: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+		r["e" + sd] = 180.0 - rad_to_deg((ash - ael).angle_to(awr - ael))
+		r["w" + sd] = float((o.get(sd.to_upper(), {}) as Dictionary).get("w", 0.0))
+	(rec.lv as Array).append(r)
+
+func _living_end() -> String:
+	if not rec.has("lv"): return ""
+	var rows: Array = rec.lv
+	var stick: float = cur.opts.living
+	var at := func(tt: float) -> int:
+		for i in rows.size():
+			if float(rows[i].t) >= tt - 1e-6: return i
+		return rows.size() - 1
+	var dt := 1.0 / float(tick)
+	# ---- J82 living hover
+	var hv := rows.filter(func(r): return r.t >= LV_HOVER.x - 1e-6 and r.t <= LV_HOVER.y + 1e-6)
+	var diam := 0.0; var vlo := INF; var vhi := -INF; var zr := 0.0; var zmax := 0.0; var ss := 0.0; var step := 0.0; var step_t := 0.0
+	for i in hv.size():
+		var a: Vector3 = hv[i].pel
+		vlo = minf(vlo, a.y); vhi = maxf(vhi, a.y)
+		for j in range(i + 1, hv.size()):
+			var b: Vector3 = hv[j].pel
+			diam = maxf(diam, Vector2(a.x - b.x, a.z - b.z).length())
+		zr = zr + dt if float(hv[i].v) < LV_ZERO else 0.0
+		zmax = maxf(zmax, zr)
+		ss += float(hv[i].v) * float(hv[i].v)
+		if i > 0 and absf(float(hv[i].v) - float(hv[i - 1].v)) > step: step = absf(float(hv[i].v) - float(hv[i - 1].v)); step_t = hv[i].t
+	var rms := sqrt(ss / maxf(1.0, hv.size()))
+	var pv := (vhi - vlo) * 1000.0
+	if diam * 1000.0 < LV_PEL_H.x or diam * 1000.0 > LV_PEL_H.y: _fail("J82", "held hover %.1f-%.1f s: pelvis wanders %.1f mm across the sand (%.0f-%.0f: alive, not pinned)" % [LV_HOVER.x, LV_HOVER.y, diam * 1000.0, LV_PEL_H.x, LV_PEL_H.y])
+	elif pv < LV_PEL_V.x or pv > LV_PEL_V.y: _fail("J82", "held hover: pelvis bobs %.1f mm (%.0f-%.0f)" % [pv, LV_PEL_V.x, LV_PEL_V.y])
+	elif zmax > LV_ZERO_S: _fail("J82", "held hover: the motor's speed sits at zero %.2f s (at most %.1f: no snap to rest)" % [zmax, LV_ZERO_S])
+	elif rms < LV_RMS.x or rms > LV_RMS.y: _fail("J82", "held hover: drift speed RMS %.4f m/s (%.3f-%.3f)" % [rms, LV_RMS.x, LV_RMS.y])
+	elif step > LV_STEP: _fail("J82", "held hover: the motor's speed steps %.4f m/s in a tick at %.2f s (at most %.2f)" % [step, step_t, LV_STEP])
+	var txt := "; living hover %.1f-%.1f s: pelvis across %.1f mm, bob %.1f mm, speed RMS %.4f m/s, zero run %.2f s, step %.4f" % [LV_HOVER.x, LV_HOVER.y, diam * 1000.0, pv, rms, zmax, step]
+	# ---- J83 balance: the settle onto each palm, the push at the swim-off
+	var ons := []
+	for i in range(1, rows.size()):
+		if rows[i].c and not rows[i - 1].c and float(rows[i].t) < stick and (ons.is_empty() or float(rows[i].t) - float(ons[-1]) > LV_MERGE): ons.append(float(rows[i].t))
+	var st_parts := []
+	if ons.is_empty(): _fail("J83", "no palm came to rest on the sand before the stick")
+	for tc: float in ons:
+		var i0: int = at.call(tc)
+		var y0: float = rows[i0].ch
+		var ymin := INF; var tmin := tc
+		for i in range(i0, rows.size()):
+			if float(rows[i].t) > tc + LV_SETTLE_T.y + 1e-6: break
+			if float(rows[i].ch) < ymin: ymin = rows[i].ch; tmin = rows[i].t
+		var d := (y0 - ymin) * 1000.0
+		var back := -INF
+		for i in range(at.call(tmin), rows.size()):
+			if float(rows[i].t) > tmin + LV_RECOVER_S + 1e-6: break
+			back = maxf(back, (float(rows[i].ch) - ymin) * 1000.0)
+		st_parts.append("%.2f s: %.1f mm at +%.2f s, back %.1f" % [tc, d, tmin - tc, back])
+		if d < LV_SETTLE.x or d > LV_SETTLE.y: _fail("J83", "a palm rests at %.2f s and her chest settles %.1f mm (%.0f-%.0f: she feels her hands)" % [tc, d, LV_SETTLE.x, LV_SETTLE.y])
+		elif tmin - tc < LV_SETTLE_T.x: _fail("J83", "a palm rests at %.2f s and her chest is lowest %.2f s on (%.1f-%.1f)" % [tc, tmin - tc, LV_SETTLE_T.x, LV_SETTLE_T.y])
+		elif back < LV_RECOVER * d: _fail("J83", "a palm rests at %.2f s, she settles %.1f mm and rises back only %.1f within %.1f s" % [tc, d, back, LV_RECOVER_S])
+	var i_go := -1
+	var v_st: float = rows[at.call(stick)].v
+	for i in rows.size():
+		if float(rows[i].t) >= stick - 1e-6 and float(rows[i].v) - v_st > LV_GO: i_go = i; break
+	var push := NAN
+	if i_go > 0:
+		push = (float(rows[i_go].ch) - float(rows[at.call(float(rows[i_go].t) - LV_PUSH_S)].ch)) * 1000.0
+		if push < LV_PUSH.x or push > LV_PUSH.y: _fail("J83", "swim-off: her chest rises %.1f mm in the %.1f s before she moves off (%.0f-%.0f: the fingertips' push)" % [push, LV_PUSH_S, LV_PUSH.x, LV_PUSH.y])
+	else: _fail("J83", "swim-off: she never moved off")
+	txt += "; balance: settles %s; push %.1f mm before moving off at %.2f s" % ["; ".join(st_parts), push, float(rows[i_go].t) if i_go >= 0 else NAN]
+	# ---- J84 head
+	var nin := 0; var nsum := 0.0; var nlo := INF; var nhi := -INF
+	for r in hv:
+		nsum += r.nose; nlo = minf(nlo, r.nose); nhi = maxf(nhi, r.nose)
+		if r.nose >= LV_NOSE.x and r.nose <= LV_NOSE.y: nin += 1
+	var nmean := nsum / maxf(1.0, hv.size())
+	var nshare := float(nin) / maxf(1.0, hv.size())
+	if nmean < LV_NOSE.x or nmean > LV_NOSE.y or nshare < LV_NOSE_SHARE: _fail("J84", "held hover: face pitched %.1f deg on average (%.1f..%.1f), %.0f %% of ticks inside %.0f..%.0f (at least %.0f %%)" % [nmean, nlo, nhi, nshare * 100.0, LV_NOSE.x, LV_NOSE.y, LV_NOSE_SHARE * 100.0])
+	var i_s: int = at.call(stick)
+	var i_v := -1
+	for i in range(i_s, rows.size()):
+		if float(rows[i].v) > LV_LIFT_V: i_v = i; break
+	var lift := NAN
+	if i_v >= 0:
+		lift = float(rows[i_v].nose) - float(rows[i_s].nose)
+		if lift < LV_LIFT: _fail("J84", "swim-off: the head lifts %.1f deg before her speed passes %.1f m/s (at %.2f s; at least %.0f: it looks where she goes first)" % [lift, LV_LIFT_V, rows[i_v].t, LV_LIFT])
+	txt += "; head: hover face %.1f deg (%.1f..%.1f, %.0f %% inside), swim-off lift %.1f deg by %.2f s" % [nmean, nlo, nhi, nshare * 100.0, lift, float(rows[i_v].t) if i_v >= 0 else NAN]
+	# ---- J85 legs
+	var lw := rows.filter(func(r): return r.t >= LV_LEGS.x - 1e-6 and r.t <= LV_LEGS.y + 1e-6)
+	var n := float(maxi(1, lw.size()))
+	var ml := 0.0; var mr := 0.0; var llo := INF; var lhi := -INF
+	for r in lw:
+		ml += r.kL / n; mr += r.kR / n; llo = minf(llo, r.lat); lhi = maxf(lhi, r.lat)
+	var sxy := 0.0; var sxx := 0.0; var syy := 0.0
+	for r in lw:
+		sxy += (r.kL - ml) * (r.kR - mr); sxx += (r.kL - ml) * (r.kL - ml); syy += (r.kR - mr) * (r.kR - mr)
+	var corr := sxy / sqrt(maxf(1e-12, sxx * syy))
+	var onset := {}
+	for sd in ["L", "R"]:
+		for i in range(i_s, rows.size()):
+			if absf(float(rows[i]["k" + sd]) - float(rows[i_s]["k" + sd])) > LV_ONSET: onset[sd] = float(rows[i].t); break
+	var lead := absf(float(onset.get("L", INF)) - float(onset.get("R", INF))) if onset.size() == 2 else NAN
+	if corr < LV_CORR.x or corr > LV_CORR.y: _fail("J85", "hovering, the knees correlate %.2f (%.1f..%.1f: two legs, not one mirrored oscillator)" % [corr, LV_CORR.x, LV_CORR.y])
+	elif absf(ml - mr) < LV_KDIFF: _fail("J85", "hovering, the knees differ %.1f deg on average (at least %.0f)" % [absf(ml - mr), LV_KDIFF])
+	elif lhi - llo < LV_TOE_SPAN: _fail("J85", "hovering, the toes' spacing varies %.1f mm (at least %.0f)" % [(lhi - llo) * 1000.0, LV_TOE_SPAN * 1000.0])
+	elif is_nan(lead) or lead < LV_LEAD: _fail("J85", "swim-off: the knees leave their rest %.3f s apart (at least %.2f: one leads the kick)" % [lead, LV_LEAD])
+	txt += "; legs: knees %.1f / %.1f deg (diff %.1f), corr %.2f, toe spacing %.1f mm across, kick lead %.3f s (L %.3f R %.3f)" % [ml, mr, absf(ml - mr), corr, (lhi - llo) * 1000.0, lead, float(onset.get("L", NAN)), float(onset.get("R", NAN))]
+	# ---- J86 approach arms
+	var fl := {}
+	var i_f: int = at.call(LV_FLARE.x)
+	for sd in ["l", "r"]:
+		for i in range(i_f, rows.size()):
+			if float(rows[i].t) > LV_FLARE.y + 1e-6: break
+			if float(rows[i]["e" + sd]) - float(rows[i_f]["e" + sd]) > LV_FLARE_ONSET: fl[sd] = float(rows[i].t); break
+	var f_lag := absf(float(fl.get("l", INF)) - float(fl.get("r", INF))) if fl.size() == 2 else NAN
+	var em := {}
+	for sd in ["l", "r"]:
+		var es := 0.0; var en := 0
+		for r in rows:
+			if r.t >= LV_GLIDE_IN.x - 1e-6 and r.t <= LV_GLIDE_IN.y + 1e-6 and float(r["w" + sd]) < LV_FREE_W: es += float(r["e" + sd]); en += 1
+		em[sd] = es / en if en > 0 else NAN
+	if is_nan(f_lag) or f_lag < LV_FLARE_LAG: _fail("J86", "approach: the elbows leave the trail %.3f s apart (at least %.2f: not on one tick)" % [f_lag, LV_FLARE_LAG])
+	for sd in ["l", "r"]:
+		if is_nan(float(em[sd])) or float(em[sd]) < LV_GLIDE_ELBOW.x or float(em[sd]) > LV_GLIDE_ELBOW.y: _fail("J86", "glide-in %.1f-%.1f s: the free %s elbow is bent %.1f deg on average (%.0f-%.0f: long and soft, not a chicken wing)" % [LV_GLIDE_IN.x, LV_GLIDE_IN.y, sd.to_upper(), float(em[sd]), LV_GLIDE_ELBOW.x, LV_GLIDE_ELBOW.y])
+	txt += "; approach arms: flare L %.3f R %.3f s (apart %.3f), glide-in free elbows L %.1f R %.1f deg" % [float(fl.get("l", NAN)), float(fl.get("r", NAN)), f_lag, float(em.l), float(em.r)]
+	return txt
