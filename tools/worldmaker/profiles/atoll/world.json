@@ -1,15 +1,15 @@
 {
  "schema": "worldmaker/1",
  "name": "atoll",
- "note": "The streamed atoll level (AO_WORLD=island). Ground of record since 11 Dec (level design round 2, critic r1: 3.6 vs 3.2 for bake 29): Terrain thread's stand-in v18 (12 Nov), rebuilt as record + bake dz (drift 0). Previous ground: bake 29 (profiles/atoll_b29). Record v19 since 11 Dec (level design R9): v18_roof plus passes[0].inner, the Gate's channel through the back reef and its sand fan (the bake's dz fades where the pass reshaped the landform; fallback = record v18_roof, commit e799eae). Record and bake live in project files until the record moves into the repo.",
+ "note": "The streamed atoll level (AO_WORLD=island). Ground of record since 11 Dec (level design round 2, critic r1: 3.6 vs 3.2 for bake 29): Terrain thread's stand-in v18 (12 Nov), rebuilt as record + bake dz (drift 0). Previous ground: bake 29 (profiles/atoll_b29). Record v20 since 11 Dec (level design R10: the fan as a flood-tide shoal; v19 = R9 pass, fallback commit f22a16f; R9): v18_roof plus passes[0].inner, the Gate's channel through the back reef and its sand fan (the bake's dz fades where the pass reshaped the landform; fallback = record v18_roof, commit e799eae). Record and bake live in project files until the record moves into the repo.",
  "roots": {
   "pf": "/mnt/project-files",
   "repo": "../../../.."
  },
  "cell": 1,
  "record": {
-  "path": "pf:world/erosion/handover/standins/rec_flawless_proposal_v19_pass.json",
-  "md5": "42750d1957e8496e91f16bdd17515407"
+  "path": "pf:world/erosion/handover/standins/rec_flawless_proposal_v20_shoal.json",
+  "md5": "cb06cff7e052e81530bc627475757621"
  },
  "bake": {
   "path": "pf:world/erosion/handover/standins/bake_flawless_proposal_v18.json",
@@ -337,6 +337,19 @@
     -137,
     44,
     -3.5
+   ]
+  },
+  {
+   "name": "shoal_face_from_lagoon",
+   "eye": [
+    -108,
+    50,
+    -2.4
+   ],
+   "look": [
+    -130,
+    45,
+    -2.6
    ]
   }
  ]

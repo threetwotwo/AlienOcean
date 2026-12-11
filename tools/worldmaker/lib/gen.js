@@ -489,14 +489,23 @@ const WorldGen = (() => {
         if (IN && IN.fan) { const Fn = IN.fan, W0 = 92 * HS, s0 = -(W0 + 18 + (IN.reach || 12));   // the mouth: one point per pass (lee W), on the meander's own line
           const cl0 = ps.style === 2 ? (ps.bend || 0.85) * ps.w * Math.sin(2 * Math.PI * (s0 + W0) / (ps.bend_len || 55) + 0.7) : 0;
           const a = s0 - v, bq = u - cl0, rho = Math.hypot(a, bq), phi = Math.atan2(bq, a), sp = (Fn.spread_deg || 60) * D2R;
-          fanW = (1 - sm((rho - 1.25 * Fn.len) / (0.25 * Fn.len))) * (1 - sm((Math.abs(phi) - sp) / (0.3 * sp)));   // compact support: outside it nothing changes
+          const shoal = Fn.kind === "shoal", sup = shoal ? 1.6 : 1.25;
+          fanW = (1 - sm((rho - sup * Fn.len) / (0.25 * Fn.len))) * (1 - sm((Math.abs(phi) - sp) / (0.3 * sp)));   // compact support: outside it nothing changes
           if (fanW > 0) {
-            const R = Fn.len * (0.65 + 0.35 * fbm(x, y, 22, 201, 2) + 0.45 * fbm(1.5 * phi / sp + 3, 0.5, 1, 204, 2)) * Math.sqrt(Math.max(0, Math.cos(phi / sp * Math.PI / 2)));   // lobate rim: lobes vary with direction only (3-4 across the fan), so the front stays a smooth ramp in rho; one smooth arc read as drawn
+            const R = Fn.len * ((shoal ? 0.82 : 0.65 + 0.35 * fbm(x, y, 22, 201, 2)) + 0.45 * fbm(1.5 * phi / sp + 3, 0.5, 1, 204, 2)) * (shoal ? 1 : Math.sqrt(Math.max(0, Math.cos(phi / sp * Math.PI / 2))));   // the shoal's horseshoe ends taper by height (lat), not by radius: a radius pinch is a steep side wall   // lobate rim: lobes vary with direction only (3-4 across the fan), so the front stays a smooth ramp in rho; one smooth arc read as drawn
             let cut = 0; for (let k = 0; k < (Fn.channels || 3); k++) { const pk = sp * (2 * (k + 0.5) / (Fn.channels || 3) - 1) * 0.8 + 0.25 * sp * hash(k, 7, 203), q = (phi - pk) * rho / (Fn.chan_w || 3); cut = Math.max(cut, Math.exp(-q * q)); }
             let keep = AVf(x, y); for (const pn of rec.pins || []) if (pn.no_dunes_r) keep *= sm((Math.hypot(x - pn.x, y - pn.y) - pn.no_dunes_r) / 8);
+            if (shoal) {   // R10 flood-tide shoal (critic r9): a ramp from the channel mouth up to a flat crest at R, then a slip face at
+              // the sand's avalanche angle (face_deg) down to the lagoon floor; spill channels cut through the crest; height tapers
+              // to the horseshoe's ends so its sides are ramps too. The flood current carries sand up the ramp and it avalanches off the lee.
+              const lat = Math.pow(Math.max(0, Math.cos(Math.min(1, Math.abs(phi) / sp) * Math.PI / 2)), 1.5), H = (Fn.rise || 2) * lat * (0.9 + 0.2 * fbm(x, y, 9, 202, 2));
+              const Rf = ph => Fn.len * (0.82 + 0.45 * fbm(1.5 * ph / sp + 3, 0.5, 1, 204, 2)), gR = Math.hypot(1, (Rf(phi + 0.01) - Rf(phi - 0.01)) / 0.02 / Math.max(1, rho));   // |grad(rho - R(phi))|: the face is measured across the crest line, not along the radius (a lobe's flank would steepen)
+              const wF = H / Math.tan((Fn.face_deg || 28) * D2R) + 0.5, rampN = sm(Math.min(1, rho / Math.max(1, 0.85 * R))), faceN = Math.max(0, Math.min(1, 1 - (rho - R) / (gR * wF)));
+              fan = Math.max(0, H * Math.min(rampN, faceN) - (Fn.cut_m || 1) * cut * sm(rho / Math.max(1, 0.5 * R))) * keep;
+            } else
             fan = (Fn.rise || 1.2) * sm(rho / (0.45 * R + 1)) * (1 - sm((rho - R) / (Fn.face || 2.5) + 0.5)) * keep * (1 - 0.7 * cut * sm(rho / 8)) * (0.85 + 0.3 * fbm(x, y, 9, 202, 2)); } }
         d -= Math.max(0.9 * lobe, fan) * Math.min(1, Math.max(0, d - 1));   // the new fan and the old lobe are one deposit: the larger stands (cancelling the lobe over the fan support dug a ring moat)
-        piC = Math.max(piC, w * inW); PI[c] = Math.max(PI[c], w * inW, Math.min(1, fan / 0.6)); PC[c] = Math.max(PC[c], w); p = Math.max(p, w); }   // PI: the fan buries the old dunes as deep as it lies (0.6 m buries them), not over its whole support (that drew a disc edge)
+        piC = Math.max(piC, w * inW); PI[c] = Math.max(PI[c], w * inW); PC[c] = Math.max(PC[c], w); p = Math.max(p, w); }   // PI: only the channel (cut by flow) drops the bake's dz; the fan is a deposit that drapes the ground it lies on (fading the dz under it drew a disc edge, then steepened the slip face by the troughs it removed), not over its whole support (that drew a disc edge)
       P[c] = p;
       const land = dsc < 0;
       if (land) d = -(0.6 * sm(-dsc / 25) + 60 * sm((-dsc - 25) / 260) * (0.6 + 0.4 * fbm(x, y, 90, 41)));

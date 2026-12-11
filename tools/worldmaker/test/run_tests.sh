@@ -33,7 +33,7 @@ got18="$(md5sum "$T/v18/island_1m_cm.i16" "$T/v18/substrate_1m.rgba" | cut -d' '
 # R9 pass checks P2-P6: the atoll profile (record v19, the Gate's inner reach + fan) against v18
 node worldmaker.js build profiles/atoll/world.json --out "$T/v" --no-rock --no-heads > /dev/null || bad "build v19"
 node test/pass_checks.js "$T/v" "$T/v18" || bad "pass checks P2-P6"
-python3 -I - "$T/v/island.json" /mnt/project-files/world/erosion/handover/standins/rec_flawless_proposal_v19_pass.json <<'PY' && ok "W4 descriptor lists every record place" || bad "W4 places"
+python3 -I - "$T/v/island.json" /mnt/project-files/world/erosion/handover/standins/rec_flawless_proposal_v20_shoal.json <<'PY' && ok "W4 descriptor lists every record place" || bad "W4 places"
 import json,sys; d=json.load(open(sys.argv[1])); r=json.load(open(sys.argv[2]))
 want=[p['place'] for p in r['pins'] if p.get('place') and p['place']!='spawn']; got=[p['name'] for p in d.get('places',[])]
 sys.exit(0 if want==got and len(got)>0 else 1)

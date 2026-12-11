@@ -32,18 +32,19 @@ ok(wmin >= 15 && wmax <= 40, `P4 width at -6 m over the inner reach: ${wmin}-${w
     for (const d of [1, -1, N, -N]) { const q = k + d; if (!seen[q] && core[q]) { seen[q] = 1; st.push(q); } } }
   ok(far >= -170, `P4b route: a 7 m disc swims at -6 m from the Gate to x ${far.toFixed(1)} (>= -170, the apron back)`); }
 // P5 fan: cells raised >= 0.5 m against the reference, lagoon side of the apron (x > -175)
-let fan = 0, top = -99, land = 0, steep = 0;
+let fan = 0, top = -99, land = 0, steep = 0, face = 0, smax = 0;
 for (let r = 1; r < N - 1; r++) for (let c = 1; c < N - 1; c++) { const k = r * N + c, x = c - 299.5; if (A[k] > 0 && B[k] <= 0) land++;
   if (x < -175 || (A[k] - B[k]) < 50) continue; fan++; top = Math.max(top, A[k] / 100);
-  const gx = (A[k + 1] - A[k - 1]) / 200, gy = (A[k + N] - A[k - N]) / 200; if (Math.atan(Math.hypot(gx, gy)) * 180 / Math.PI > 33) steep++; }
+  const gx = (A[k + 1] - A[k - 1]) / 200, gy = (A[k + N] - A[k - N]) / 200; const sd = Math.atan(Math.hypot(gx, gy)) * 180 / Math.PI; smax = Math.max(smax, sd); if (sd > 35) steep++; if (sd >= 20) face++; }
 { let sx = 0, sy = 0, n = 0; const fc = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) { const k = r * N + c, x = c - 299.5; if (x < -175 || (A[k] - B[k]) < 50) continue; const y = 299.5 - r; fc.push([x, y]); sx += x; sy += y; n++; }
   if (n) { const cx = sx / n, cy = sy / n, rb = new Array(36).fill(0); for (const [x, y] of fc) { const b = Math.floor((Math.atan2(y - cy, x - cx) + Math.PI) / (2 * Math.PI) * 36) % 36; rb[b] = Math.max(rb[b], Math.hypot(x - cx, y - cy)); }
     const v = rb.filter(q => q > 0), m = v.reduce((a, q) => a + q, 0) / v.length, sd = Math.sqrt(v.reduce((a, q) => a + (q - m) * (q - m), 0) / v.length);
     ok(sd / m >= 0.15, `P5 fan outline lobate: radial sd/mean ${(sd / m).toFixed(2)} (>= 0.15; a smooth arc reads as drawn)`); } }
 ok(fan >= 300 && fan <= 1500, `P5 fan: ${fan} m2 raised >= 0.5 m (300-1,500)`);
-ok(fan === 0 || top <= -2.0, `P5 fan top ${top.toFixed(2)} m (no shallower than -2.0)`);
+ok(top >= -2.0 && top <= -1.0, `P5 shoal crest ${top.toFixed(2)} m (-2.0..-1.0: breaks the lagoon horizon from a swimmer's eye, never awash; critic r9)`);
+ok(face >= 40, `P5 slip face: ${face} m2 at 20 deg or more (>= 40; a flood shoal ends in an avalanche face)`);
 ok(land === 0, `P5 new cells above sea level: ${land} (0)`);
-ok(steep === 0, `P5 fan sand under 33 deg: ${steep} steeper cells (0)`);
+ok(steep === 0, `P5 shoal sand at or under 35 deg (carbonate sand repose): ${steep} steeper cells (0), max ${smax.toFixed(0)} deg`);
 // P6 places: unchanged within 14 m of the Gate pin and 12 m of the spawn
 let p6 = 0; for (const [px, py, pr] of [[-222, 48, 14], [-160, 0, 12]]) for (let y = py - pr; y <= py + pr; y++) for (let x = px - pr; x <= px + pr; x++)
   if (Math.hypot(x - px, y - py) <= pr && A[idx(x, y)] !== B[idx(x, y)]) p6++;
