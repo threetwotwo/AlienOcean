@@ -16,6 +16,9 @@ var window_kind := "acrylic"          # GlassPane.KINDS key: its n and absorptio
 var window_thick := 0.15              # m
 var top_light := Vector3(400, 400, 380)   # radiance of the light over the water just under the surface (nits, linear)
 var clarity := 0.5                    # x the lagoon's scattering (filtered aquarium water is clearer)
+var ambient_k := 1.0                  # x the scattered light as ambient (1 = the single-scatter estimate as is)
+var _amb_nits := 0.0                  # the scattered light's peak band, nits; x water_exposure each frame -> probe energy
+var probe: ReflectionProbe
 var level := 0.0                      # world y of the still surface (set in _ready)
 var volume_mesh: MeshInstance3D
 var material: ShaderMaterial
@@ -38,8 +41,43 @@ func _ready() -> void:
 	material.set_shader_parameter("top_light", top_light)
 	material.set_shader_parameter("clarity", clarity)
 	volume_mesh.material_override = material
+	_register_box()
+	# the water's own light as the ambient for everything inside it: the top light scattered by the water (single-scatter
+	# albedo b / (a + b) per band, the lagoon's water model), on a reflection probe the size of the box (Godot's local
+	# ambient). Without it a fish in a lit tank at night took the night sky's ambient and read black.
+	var wo := WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k)
+	var a: Vector3 = wo.a; var b: Vector3 = wo.b * clarity
+	var alb := Vector3(b.x / (a.x + b.x), b.y / (a.y + b.y), b.z / (a.z + b.z))
+	var amb := top_light * alb
+	probe = ReflectionProbe.new(); probe.name = "WaterLight"
+	probe.size = size; probe.interior = true; probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+	var m := maxf(amb.x, maxf(amb.y, amb.z))
+	probe.ambient_color = Color(amb.x / m, amb.y / m, amb.z / m) if m > 0.0 else Color.BLACK
+	_amb_nits = m * ambient_k
+	probe.ambient_color_energy = _amb_nits * WorldRoot.live_exposure
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.cull_mask = 0   # ambient only: the probe draws nothing into its cubemap (the glass and lights reflect by their own paths)
+	add_child(probe)
 	volume_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(volume_mesh)
+
+## The lit shaders' enclosed-water slots (look/water_physics.gdshaderinc water_box0/1): lamps over this water reach a point
+## inside it through its surface (dimmed by Kd, with the light net). Two slots; a third volume draws but lamps ignore it.
+static var _slots_used := 0
+var slot := -1
+func _register_box() -> void:
+	WorldRoot.declare_globals()   # the slots are water globals: declared before the first shader reads them (idempotent)
+	if _slots_used >= 2: push_warning("WaterVolume: only two enclosed waters light their contents; %s is drawn only" % name); return
+	slot = _slots_used; _slots_used += 1
+	var h := size * 0.5
+	var lo := global_position - h; var hi := global_position + h   # axis-aligned: the slots ignore rotation
+	RenderingServer.global_shader_parameter_set("water_box%d_min" % slot, Vector4(lo.x, lo.y, lo.z, 1.0))
+	RenderingServer.global_shader_parameter_set("water_box%d_max" % slot, Vector4(hi.x, hi.y, hi.z, level))
+
+func _exit_tree() -> void:
+	if slot >= 0:
+		RenderingServer.global_shader_parameter_set("water_box%d_min" % slot, Vector4.ZERO)
+		_slots_used = maxi(_slots_used - 1, 0); slot = -1
 
 ## WaterQuery shape (core/README.md): the still surface (an enclosed water has no waves or tide of its own yet).
 func water_y(_x: float, _z: float, _t: float = 0.0) -> float: return level
@@ -49,3 +87,11 @@ func contains(p: Vector3) -> bool:
 	var q := global_transform.affine_inverse() * p
 	var h := size * 0.5
 	return absf(q.x) <= h.x and absf(q.z) <= h.z and q.y >= -h.y and p.y <= level
+
+
+# the ambient is light in nits like every other water term: Godot takes probe ambient in buffer units, so it goes through the
+# same nits -> buffer factor as the water shader (water_exposure, set by WorldRoot.apply when the exposure moves).
+# Round 4 fed nits straight in (energy ~45) and every rock inside the tank blew out white.
+func _process(_dt: float) -> void:
+	if probe != null:
+		probe.ambient_color_energy = _amb_nits * WorldRoot.live_exposure

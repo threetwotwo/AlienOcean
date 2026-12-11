@@ -51,7 +51,7 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 @export var spawn_swim := true
 @export var blockout := false                  # build the blockout gym (blockout/blockout_gym.gd) instead of the lagoon; F6 = next station
 @export var blockout_station := ""             # start at this station (label or kind), "" = the first
-@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, water_y: Callable (enclosed water; default the world water)}]
+@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, water_y: Callable (enclosed water; default the world water), params: {record overrides}}]
 @export var school_sense_radius := 24.0        # how far a school looks for actors around its home (m)
 @export var use_camera := true
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
@@ -145,6 +145,7 @@ func add_school(cfg: Dictionary) -> Node:
 	s.seed_ = int(cfg.get("seed", school_nodes.size() + 1))
 	s.home = cfg.get("home", Vector3(0, 2, 0))
 	s.tethered = bool(cfg.get("tethered", true))
+	s.overrides = cfg.get("params", {})
 	s.water_y = cfg.get("water_y", world_root.water.water_y)   # an enclosed water (a tank, a pool) gives its own surface
 	s.current = world_root.water.current
 	s.process_mode = Node.PROCESS_MODE_DISABLED      # the game root steps it, in tick order

@@ -1,53 +1,96 @@
-## Aquarium sandbox: the room and the tank, composed from profile.json (no behaviour here: water, glass, fish and the
-## girl are the shared WaterVolume, GlassPane, FishSchool and GameRoot). Built like a public aquarium gallery: a dark
-## viewing room, a concrete tank with one acrylic window, lamps over the open water.
+## Aquarium sandbox: the gallery and its tanks, composed from the profile (no behaviour here: water, glass, fish, ground,
+## rock, coral and grass are the shared WaterVolume, GlassPane, FishSchool, ground material and DressCell). Built like a
+## public aquarium (Churaumi, Kaiyukan, Lisbon): a dark gallery where the tanks are the only light, each window smaller
+## than its tank so no inside corner shows, rockwork and coral dressed by an authored place (a dress manifest), lamps
+## over the open water.
 extends Node3D
 
 var prof: Dictionary
-var water: WaterVolume
-var window: GlassPane
+var tanks: Array = []           # [{water: WaterVolume, window: GlassPane, dress: DressCell, cfg}]
+var water: WaterVolume          # the first tank's water (tests)
 var floor_y := 0.0
-var walls_on := true            # false = the tank's walls have no collision (the test's planted fault: fish must escape)
+var walls_on := true            # false = the tanks' walls and windows lose collision (the test's planted fault)
+var ground: Material = null
 
 func build(p: Dictionary) -> void:
 	prof = p; floor_y = float(p.floor_y); name = "AquariumRoom"
+	var tex := "res://assets/world/worldtex"
+	if DirAccess.dir_exists_absolute(tex): ground = WorldTextures.make_material(tex)
 	var rm: Dictionary = p.room; var w := float(rm.wall)
 	var a := _v(rm.min); var b := _v(rm.max)
-	var dark := _mat(Color(0.09, 0.1, 0.12), 0.85)
-	_box(Vector3((a.x + b.x) / 2, a.y - w / 2, (a.z + b.z) / 2), Vector3(b.x - a.x, w, b.z - a.z), _mat(Color(0.16, 0.15, 0.14), 0.9), true)   # floor
-	_box(Vector3((a.x + b.x) / 2, b.y + w / 2, (a.z + b.z) / 2), Vector3(b.x - a.x, w, b.z - a.z), dark, true)                                 # ceiling
+	var dark := _mat(Color(0.06, 0.065, 0.075), 0.9)
+	_box(Vector3((a.x + b.x) / 2, a.y - w / 2, (a.z + b.z) / 2), Vector3(b.x - a.x, w, b.z - a.z), _mat(Color(0.11, 0.105, 0.1), 0.85), true)   # floor
+	_box(Vector3((a.x + b.x) / 2, b.y + w / 2, (a.z + b.z) / 2), Vector3(b.x - a.x, w, b.z - a.z), dark, true)                                  # ceiling
 	_box(Vector3(a.x - w / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), Vector3(w, b.y - a.y, b.z - a.z), dark, true)
 	_box(Vector3(b.x + w / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), Vector3(w, b.y - a.y, b.z - a.z), dark, true)
-	_box(Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, a.z - w / 2), Vector3(b.x - a.x, b.y - a.y, w), dark, true)
 	_box(Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, b.z + w / 2), Vector3(b.x - a.x, b.y - a.y, w), dark, true)
-	# the tank: inside box, concrete walls round it except the window face, which is the acrylic pane
-	var t: Dictionary = p.tank; var c := _v(t.centre); var s := _v(t.size, false); var tw := float(t.wall)
-	var conc := _mat(Color(0.32, 0.36, 0.38), 0.95)
-	var sand := _mat(Color(0.62, 0.57, 0.48), 1.0)
-	_box(c + Vector3(0, -s.y / 2 - tw / 2, 0), Vector3(s.x + 2 * tw, tw, s.z + 2 * tw), sand, walls_on)           # tank floor (sand)
-	_box(c + Vector3(-s.x / 2 - tw / 2, 0, 0), Vector3(tw, s.y, s.z), conc, walls_on)
-	_box(c + Vector3(s.x / 2 + tw / 2, 0, 0), Vector3(tw, s.y, s.z), conc, walls_on)
-	_box(c + Vector3(0, 0, -s.z / 2 - tw / 2), Vector3(s.x, s.y, tw), conc, walls_on)
-	# the wall the window sits in, above and below the pane (the gallery side), and the pane
-	var th := float(t.window_thick)
-	window = GlassPane.new(Vector3(s.x, s.y, th), String(t.window_kind))
-	window.position = c + Vector3(0, 0, s.z / 2 + th / 2)
-	if not walls_on: window.collision_layer = 0
-	add_child(window)
-	_box(c + Vector3(0, -s.y / 2 - tw / 2 - (c.y - s.y / 2 - tw) / 2, s.z / 2 + tw / 2), Vector3(s.x + 2 * tw, maxf(c.y - s.y / 2 - tw, 0.01), tw), conc, true)   # plinth under the window
-	water = WaterVolume.new()
-	water.size = s; water.fill = float(t.fill); water.windows = [String(t.window)]
-	water.window_kind = String(t.window_kind); water.window_thick = th; water.clarity = float(t.clarity)
-	water.top_light = _v(t.top_light_nits, false)
-	water.position = c
-	add_child(water)
-	for l in p.lamps:
-		var sp := SpotLight3D.new(); sp.position = _v(l.pos); sp.rotation_degrees = Vector3(-90, 0, 0)
-		sp.light_intensity_lumens = float(l.lm); sp.spot_range = 14.0; sp.spot_angle = 50.0; sp.shadow_enabled = true
-		sp.light_color = Color(1.0, 0.97, 0.9); add_child(sp)
+	for t in p.tanks: tanks.append(_tank(t, dark))
+	water = tanks[0].water
 	var gl: Dictionary = p.gallery_lamp
-	var om := OmniLight3D.new(); om.position = _v(gl.pos); om.light_intensity_lumens = float(gl.lm); om.omni_range = 12.0
-	om.light_color = Color(0.75, 0.85, 1.0); add_child(om)
+	var om := OmniLight3D.new(); om.position = _v(gl.pos); om.light_intensity_lumens = float(gl.lm); om.omni_range = 16.0
+	om.light_color = Color(0.7, 0.8, 1.0); add_child(om)
+
+## One tank: water box, its walls (concrete inside, the gallery wall round the window), the window pane, sand floor in
+## the shared ground material, the dressed place, lamps over the water.
+func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
+	var c := _v(t.centre); var s := _v(t.size, false); var tw := float(t.wall)
+	# the tank's own walls: dark matte paint, as big show tanks do (Churaumi, Georgia), so the water's own scattered light,
+	# drawn by the water volume over the longer path to a wall, is all a far wall shows and no corner reads (AQ9). The
+	# seabed material drew its sand texture on the walls as a tile grid and the light net as curtains (rounds 4-5).
+	var bc: Array = t.get("back_colour", [0.03, 0.07, 0.10])
+	var back := StandardMaterial3D.new()
+	back.albedo_color = Color(float(bc[0]), float(bc[1]), float(bc[2])); back.roughness = 1.0; back.metallic_specular = 0.1
+	var lo := c - s / 2; var hi := c + s / 2
+	# floor: sand in the ground material over a collider
+	var fl := StaticBody3D.new(); fl.position = Vector3(c.x, lo.y - tw / 2, c.z); add_child(fl)
+	var fcs := CollisionShape3D.new(); var fbs := BoxShape3D.new(); fbs.size = Vector3(s.x + 2 * tw, tw, s.z + 2 * tw); fcs.shape = fbs; fl.add_child(fcs)
+	if not walls_on: fl.collision_layer = 0
+	var fm := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(s.x, s.z); pm.subdivide_width = 48; pm.subdivide_depth = 32
+	fm.mesh = pm; fm.position = Vector3(0, tw / 2 + 0.001, 0)
+	fm.material_override = ground if ground else _mat(Color(0.62, 0.57, 0.48), 1.0); fl.add_child(fm)
+	_box(Vector3(lo.x - tw / 2, c.y, c.z), Vector3(tw, s.y, s.z), back, walls_on)
+	_box(Vector3(hi.x + tw / 2, c.y, c.z), Vector3(tw, s.y, s.z), back, walls_on)
+	_box(Vector3(c.x, c.y, lo.z - tw / 2), Vector3(s.x, s.y, tw), back, walls_on)
+	# the window in the +z face: a pane in a rectangle of the gallery wall; the wall closes the rest of the face
+	var win: Dictionary = t.window
+	var th := float(win.thick)
+	var wr: Array = win.rect   # [x0, y0, x1, y1] on the face, relative to the floor (y) and the tank centre (x)
+	var x0 := c.x + float(wr[0]); var x1 := c.x + float(wr[2]); var y0 := floor_y + float(wr[1]); var y1 := floor_y + float(wr[3])
+	var zf := hi.z + th / 2
+	var pane := GlassPane.new(Vector3(x1 - x0, y1 - y0, th), String(win.kind))
+	pane.position = Vector3((x0 + x1) / 2, (y0 + y1) / 2, zf)
+	if not walls_on: pane.collision_layer = 0
+	add_child(pane)
+	var wd := float(t.get("gallery_wall", 0.6)); var zw := hi.z + wd / 2
+	var top := maxf(hi.y + 0.5, float(prof.room.max[1]) + floor_y)
+	var bot := minf(lo.y - tw, floor_y)
+	_box(Vector3((lo.x - tw + x0) / 2, (bot + top) / 2, zw), Vector3(x0 - lo.x + tw, top - bot, wd), gallery_wall, walls_on)       # left of the window
+	_box(Vector3((x1 + hi.x + tw) / 2, (bot + top) / 2, zw), Vector3(hi.x + tw - x1, top - bot, wd), gallery_wall, walls_on)       # right
+	_box(Vector3((x0 + x1) / 2, (y1 + top) / 2, zw), Vector3(x1 - x0, top - y1, wd), gallery_wall, walls_on)                       # above
+	if y0 > bot + 0.01: _box(Vector3((x0 + x1) / 2, (bot + y0) / 2, zw), Vector3(x1 - x0, y0 - bot, wd), gallery_wall, walls_on)  # sill
+	var wv := WaterVolume.new(); wv.name = "Water_" + String(t.id)
+	wv.size = s; wv.fill = float(t.fill); wv.windows = ["+z"]
+	wv.window_kind = String(win.kind); wv.window_thick = th; wv.clarity = float(t.clarity)
+	wv.top_light = _v(t.top_light_nits, false); wv.position = c
+	add_child(wv)
+	var dress: DressCell = null
+	if t.has("dress"):
+		dress = DressCell.new(); dress.setup(String(t.dress), "res://assets/world/lagoon_keyframe")
+		dress.anchor_xform.origin = Vector3(c.x, lo.y, c.z)
+		dress.ground_material = ground
+		add_child(dress); dress.build()
+	for l in t.lamps:
+		var sp := SpotLight3D.new(); sp.position = c + Vector3(float(l.at[0]), s.y / 2 + float(l.at[1]), float(l.at[2])); sp.rotation_degrees = Vector3(-90, 0, 0)
+		sp.light_intensity_lumens = float(l.lm); sp.spot_range = s.y + 6.0; sp.spot_angle = float(l.get("angle", 45.0)); sp.shadow_enabled = true
+		sp.light_color = Color(1.0, 0.98, 0.94); add_child(sp)
+	return {"water": wv, "window": pane, "dress": dress, "cfg": t}
+
+## Seat every dressed place on its tank's sand (needs one physics frame for the colliders).
+func seat_dress() -> Array:
+	var out := []
+	for t in tanks:
+		if t.dress: out.append(t.dress.seat(get_world_3d().direct_space_state))
+	return out
 
 func _v(arr, on_floor := true) -> Vector3:
 	return Vector3(float(arr[0]), float(arr[1]) + (floor_y if on_floor else 0.0), float(arr[2]))
@@ -63,5 +106,8 @@ func _box(c: Vector3, size: Vector3, mat: Material, collide: bool) -> void:
 	else:
 		mi.position = c; add_child(mi)
 
-## Every school's water: the tank's (WaterQuery shape).
-func water_y_callable() -> Callable: return water.water_y
+## A tank's water (WaterQuery shape), by tank id ("" = the first).
+func water_y_callable(id := "") -> Callable:
+	for t in tanks:
+		if id == "" or String(t.cfg.id) == id: return t.water.water_y
+	return tanks[0].water.water_y

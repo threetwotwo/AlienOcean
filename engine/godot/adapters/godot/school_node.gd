@@ -31,6 +31,7 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 @export var lod_px := Vector2(120.0, 40.0)
 @export var look := {}                  # shader overrides (back_colour, stripe, ...)
 @export var collision_mask := 1
+@export var overrides := {}             # record values replaced for this school only (e.g. depth_lo/depth_hi/R_home in a small tank)
 @export var bank_gain := 1.0            # art multiplier on Thalassa's roll law (wildlife-ecosystem.js: 0.22 x yaw rate, cap 0.40 rad)
 
 var sim
@@ -102,7 +103,7 @@ func _ready() -> void:
 	if use_asset and CreatureMesh.available(aid):
 		asset = CreatureMesh.load_species(aid, look)
 		if not asset.is_empty() and body_m <= 0.0: body_m = asset.bl_m     # body length from the glb (agreed with the maker)
-	params = Species.params(species_id, body_m)
+	params = Species.params(species_id, body_m, overrides)   # a place's own limits (a small tank's depth band, keys as the record: _m = metres)
 	if not tethered: params.R_home = 0.0
 	var n: int = count if count > 0 else params.school_size
 	sim = Sim.new()

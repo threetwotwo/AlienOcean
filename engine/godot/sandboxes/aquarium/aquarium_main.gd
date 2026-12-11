@@ -21,6 +21,8 @@ func _ready() -> void:
 	tank = Tank.new(); add_child(tank); tank.build(prof)
 	g = make_game(prof, tank)
 	add_child(g)
+	await get_tree().physics_frame; await get_tree().physics_frame
+	print("AQ SEAT ", tank.seat_dress())
 	_shot = OS.get_environment("AO_AQ_SHOT")
 	if OS.get_environment("AO_AQ_FRAMES") != "": _shot_at = int(OS.get_environment("AO_AQ_FRAMES"))
 
@@ -36,7 +38,8 @@ static func make_game(prof: Dictionary, t: Node3D) -> GameRoot:
 	for s in prof.schools:
 		var h: Array = s.home
 		gr.schools.append({"species": String(s.species), "count": int(s.count), "seed": int(s.seed),
-			"home": Vector3(float(h[0]), float(h[1]) + fy, float(h[2])), "tethered": true, "water_y": t.water_y_callable()})
+			"home": Vector3(float(h[0]), float(h[1]) + fy, float(h[2])), "tethered": bool(s.get("tethered", true)),
+			"water_y": t.water_y_callable(String(s.get("tank", ""))), "params": s.get("params", {})})
 	return gr
 
 func _process(_d: float) -> void:

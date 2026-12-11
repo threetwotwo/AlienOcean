@@ -25,6 +25,7 @@ uniform float glass_thick = 0.15;            // m
 uniform vec3 glass_absorb = vec3(0.0);       // 1/m per band (Beer-Lambert): acrylic ~0; float glass greenish
 uniform vec3 top_light = vec3(1.0);          // radiance of the box's top light just under the surface (nits, linear)
 uniform float clarity = 1.0;                 // multiplies the water's scattering (filtered tank water < lagoon): 1 = the lagoon's
+uniform float ripple = 0.06;                 // surface slope of the small ripples (mirror break-up from below)
 uniform bool show_path = false;              // check view: grey = metres of water / 10
 
 const float N_WATER = 1.333;
@@ -121,9 +122,40 @@ void fragment() {
 	vec3 behind = scene_r;
 	if (exits_top && rw.y > 0.0) {
 		// leaving through the surface from below: past the critical angle the surface is a mirror (total internal
-		// reflection); labelled stand-in: the mirror shows the water's own light, not the tank's reflected inside
-		float tt = fresnel_t(rw.y, N_WATER, 1.0);
-		behind = scene_r * tt + glow / max(1.0 - T, vec3(1e-3)) * (1.0 - tt);
+		// reflection) of the tank's own inside. The reflected ray runs on from the surface point to the floor or a wall;
+		// what it meets is looked up on screen (one reprojection, as for the refracted ray), the painted walls off screen
+		// read black, and the water scatters along that second path. Round 4-6 showed the water's light here as a flat
+		// bright ceiling that read as a box lid.
+		// the surface is never still: small wind/pump ripples (a few crossing waves, slope ~ripple) tilt the mirror, so
+		// the reflected tank breaks into moving pieces as it does in a real show tank
+		vec3 p_s = p_in + rw * tw.y;
+		vec2 xz = p_s.xz; float tm = TIME;
+		vec2 sl = ripple * (vec2(cos(xz.x * 2.1 + tm * 1.3), 0.0) + vec2(0.0, cos(xz.y * 2.7 - tm * 1.1))
+			+ 0.6 * vec2(0.7, 0.7) * cos(dot(xz, vec2(1.9, 2.3)) * 1.7 + tm * 1.7)
+			+ 0.4 * vec2(-0.5, 0.86) * cos(dot(xz, vec2(-2.9, 4.8)) * 1.3 - tm * 2.3));
+		vec3 ns = normalize(vec3(sl.x, -1.0, sl.y));   // the surface normal facing down into the water
+		float tt = fresnel_t(clamp(-dot(rw, ns), 0.0, 1.0), N_WATER, 1.0);
+		vec3 rr = reflect(rw, ns); rr.y = min(rr.y, -1e-3);
+		float L2 = clamp(box_hit(p_s - off + rr * 1e-4, rr, hc).y, 0.0, 1e3);
+		vec3 s2 = vec3(0.0);
+		vec4 clip2 = PROJECTION_MATRIX * VIEW_MATRIX * vec4((MODEL_MATRIX * vec4(p_s + rr * L2, 1.0)).xyz, 1.0);
+		if (clip2.w > 0.0) {
+			vec2 uv2 = clip2.xy / clip2.w * 0.5 + 0.5;
+			if (all(greaterThan(uv2, vec2(0.0))) && all(lessThan(uv2, vec2(1.0)))) {
+				float d3 = texture(depth_tex, uv2).r;
+				vec4 v3 = INV_PROJECTION_MATRIX * vec4(uv2 * 2.0 - 1.0, d3, 1.0); v3.xyz /= v3.w;
+				vec3 hit2 = (inv_model * vec4((INV_VIEW_MATRIX * vec4(v3.xyz, 1.0)).xyz, 1.0)).xyz;
+				// the screen holds what is in front of the exit point from the eye; take it only if it lies inside the box
+				if (all(lessThan(abs(hit2 - off), hc + 0.05))) {
+					s2 = textureLod(screen_tex, uv2, 0.0).rgb;
+					L2 = min(L2, length(hit2 - p_s));
+				}
+			}
+		}
+		vec3 T2 = exp(-c * L2);
+		float depth2 = max(-0.5 * rr.y * L2, 0.0);
+		vec3 glow2 = top_light * exp(-water_kd * depth2) * b / max(c, vec3(1e-4)) * (1.0 - T2) * 0.25 * water_exposure;
+		behind = scene_r * tt + (s2 * T2 + glow2) * (1.0 - tt);
 	}
 	vec3 col = (behind * T + glow) * tint * trans;
 	if (show_path) col = vec3(L / 10.0);

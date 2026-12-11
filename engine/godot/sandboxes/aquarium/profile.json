@@ -1,17 +1,158 @@
 {
-  "schema": "sandbox-profile/1",
-  "_doc": "Aquarium sandbox (S1) composition. Units metres; positions relative to the room floor at floor_y, x right, y up, z toward the viewer. Species ids are M31 school records (core/m31_school/school_species.json). Lamp lumens and top_light nits are art values until AQ6 measures them against a photo.",
-  "floor_y": 20.0,
-  "hour": 22.0,
-  "meter_lux": 300.0,
-  "room": {"min": [-8.0, 0.0, -10.0], "max": [8.0, 8.0, 6.0], "wall": 0.3},
-  "tank": {"centre": [0.0, 3.3, -5.5], "size": [12.0, 6.0, 5.0], "fill": 0.95, "wall": 0.3,
-           "window": "+z", "window_kind": "acrylic", "window_thick": 0.15, "clarity": 0.5, "top_light_nits": [260.0, 255.0, 240.0]},
-  "lamps": [{"pos": [-4.0, 7.4, -5.5], "lm": 9000}, {"pos": [0.0, 7.4, -5.5], "lm": 9000}, {"pos": [4.0, 7.4, -5.5], "lm": 9000}],
-  "gallery_lamp": {"pos": [0.0, 7.0, 3.0], "lm": 300},
-  "schools": [
-    {"species": "trevally", "count": 24, "seed": 1, "home": [0.0, 4.6, -5.5]},
-    {"species": "lagoon_baitfish", "count": 80, "seed": 2, "home": [2.0, 3.8, -5.0]}
+ "schema": "sandbox-profile/1",
+ "_doc": "Aquarium sandbox (S1) round 2: one great tank in a dark gallery (references: Churaumi Kuroshio Sea, Kaiyukan, Lisbon Oceanarium; notes plans/sandboxes/AQUARIUM_BAR.md). Units metres; positions relative to the gallery floor at floor_y; x right, y up, z toward the viewer. Window rect [x0, y0, x1, y1]: x from the tank centre, y from the gallery floor. Species ids are M31 school records. Lamp lumens and top_light nits are art values until AQ6.",
+ "floor_y": 20.0,
+ "hour": 22.0,
+ "meter_lux": 180.0,
+ "room": {
+  "min": [
+   -10.0,
+   0.0,
+   -4.8
   ],
-  "viewer": {"spawn_feet": [0.0, 0.05, 2.0], "shot_eye": [-3.5, 1.6, 5.2], "shot_look": [0.5, 3.0, -5.5], "shot_fov": 55.0}
+  "max": [
+   10.0,
+   7.0,
+   7.0
+  ],
+  "wall": 0.4
+ },
+ "tanks": [
+  {
+   "id": "great",
+   "centre": [
+    0.0,
+    3.3,
+    -9.0
+   ],
+   "size": [
+    16.0,
+    6.0,
+    9.0
+   ],
+   "fill": 0.95,
+   "wall": 0.4,
+   "clarity": 0.35,
+   "back_colour": [
+    0.03,
+    0.07,
+    0.1
+   ],
+   "top_light_nits": [
+    300.0,
+    295.0,
+    280.0
+   ],
+   "window": {
+    "kind": "acrylic",
+    "thick": 0.3,
+    "rect": [
+     -6.0,
+     0.34,
+     6.0,
+     5.4
+    ]
+   },
+   "dress": "res://sandboxes/aquarium/dress_great.json",
+   "lamps": [
+    {
+     "at": [
+      -4.5,
+      1.2,
+      -1.5
+     ],
+     "lm": 16000,
+     "angle": 55
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -1.5
+     ],
+     "lm": 16000,
+     "angle": 55
+    },
+    {
+     "at": [
+      4.5,
+      1.2,
+      -1.5
+     ],
+     "lm": 16000,
+     "angle": 55
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    }
+   ]
+  }
+ ],
+ "gallery_lamp": {
+  "pos": [
+   0.0,
+   8.5,
+   6.0
+  ],
+  "lm": 200
+ },
+ "schools": [
+  {
+   "tank": "great",
+   "species": "trevally",
+   "count": 40,
+   "seed": 1,
+   "home": [
+    0.0,
+    3.8,
+    -9.0
+   ]
+  },
+  {
+   "tank": "great",
+   "species": "lagoon_baitfish",
+   "count": 200,
+   "seed": 2,
+   "home": [
+    2.5,
+    2.6,
+    -7.5
+   ]
+  },
+  {
+   "tank": "great",
+   "species": "open_scad",
+   "count": 200,
+   "seed": 3,
+   "home": [
+    -3.0,
+    4.2,
+    -10.5
+   ]
+  }
+ ],
+ "viewer": {
+  "spawn_feet": [
+   1.8,
+   0.05,
+   1.2
+  ],
+  "shot_eye": [
+   -0.4,
+   1.6,
+   0.8
+  ],
+  "shot_look": [
+   0.4,
+   2.4,
+   -9.0
+  ],
+  "shot_fov": 58.0
+ }
 }
