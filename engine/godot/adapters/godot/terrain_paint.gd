@@ -1,4 +1,4 @@
-## Terrain paint 0.3.0 (0.3.0: the World Sketch zones and erosion cover decide the substrate inside the island square; 0.2.0: alpha = sand share for the ground material) (open world streaming thread, 4 Dec 2026): the reef paint of the drawn seabed as an object, so the streamed
+## Terrain paint 0.4.0 (0.4.0: rock_paint for World Maker's 3-D rock; 0.3.0: the World Sketch zones and erosion cover decide the substrate inside the island square; 0.2.0: alpha = sand share for the ground material) (open world streaming thread, 4 Dec 2026): the reef paint of the drawn seabed as an object, so the streamed
 ## terrain's worker threads and IslandTerrain paint with ONE rule (moved here from IslandTerrain._paint, unchanged): sand on the
 ## flats, rubble and crust at the reef flat's depth, rock on the steep, sediment settling on the deep slope. Pure: reads only
 ## its arguments, surface_y and ReefTerrain's constants, so worker threads may call it at once.
@@ -56,6 +56,30 @@ func reef_cover(p: Vector3, n: Vector3) -> Vector2:
 		8: zw = smoothstep(1.0, 2.0, surface_y - p.y)
 	var hard: float = s.hard
 	return Vector2(hard, zw * (1.0 - smoothstep(0.1, 0.4, s.loose)))
+
+## 0.4.0 (level design R4c, 11 Dec 2026): the paint of 3-D rock (World Maker S3, adapters/godot/rock_pieces.gd). The 2-D
+## substrate record only sees the plan view, so on a wall it paints one colour down the whole face. The rock's own form decides
+## instead (design review B): sediment settles where the surface faces up and the sky above it is open (ledge tops gather a sand
+## and rubble film, more the flatter they are); faces carry the living reef framework (turf and coralline crust, frame 1);
+## undersides of roofs get no light-loving turf: crust only, darker (shade). sky: 1 = nothing overhead, 0 = under a roof.
+func rock_paint(p: Vector3, n: Vector3, sky: float) -> Color:
+	var base := paint(p, n)
+	var d := surface_y - p.y
+	var top := smoothstep(0.7, 0.92, n.y) * sky
+	var sand := ReefTerrain.SAND_D.lerp(ReefTerrain.SAND_C, 0.35)
+	var face := ReefTerrain.ROCK.lerp(ReefTerrain.CRUST, 0.45).lerp(ReefTerrain.ROCK_CREV, 0.35 * ReefTerrain._hash(floorf(p.x * 0.5), floorf(p.y * 0.5)))
+	var under := smoothstep(-0.2, -0.7, n.y)
+	face = face.lerp(ReefTerrain.CRUST.lerp(ReefTerrain.ROCK_CREV, 0.6), under)
+	var share := 0.85 * top
+	var col := face.lerp(sand, share)
+	col = col.lerp(col * 0.8, smoothstep(40.0, 120.0, d))
+	return Color(col.x, col.y, col.z, maxf(share, base.a * top))
+
+## (hard, frame) of 3-D rock: bare hard rock where nothing grows (roof undersides, fresh breaks), living framework on faces
+func rock_cover(n: Vector3, sky: float) -> Vector2:
+	var under := smoothstep(-0.2, -0.7, n.y)
+	var top := smoothstep(0.7, 0.92, n.y) * sky
+	return Vector2(0.4 + 0.6 * under, (1.0 - top) * (1.0 - 0.5 * under))
 
 func _slope_paint(p: Vector3, n: Vector3) -> Color:
 	var nz := 0.5 + 0.25 * sin(p.x * 0.37 + 1.3 * sin(p.z * 0.21)) + 0.25 * sin(p.z * 0.29 + 1.1 * sin(p.x * 0.17))

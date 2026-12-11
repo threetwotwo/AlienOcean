@@ -1,4 +1,4 @@
-## Rock pieces 0.1.0 (level design thread, 11 Dec 2026, round 4: the Wall face): draws the 3-D rock World Maker's S3 stage grew
+## Rock pieces 0.1.1 (0.1.1: paint from the rock's own form, TerrainPaint.rock_paint with the builder's per-vertex sky; level design thread, 11 Dec 2026, round 4: the Wall face): draws the 3-D rock World Maker's S3 stage grew
 ## over the streamed ground (tools/worldmaker, lib/rock_wall.js; descriptor block "rock", format alien-ocean/rock-mesh/1). The
 ## island grid under the rock was recessed by the same build (never holed), so the rock is the only surface there and the live
 ## ground and its collider need no change. Pieces sit on 64 m island tiles in two levels: lod 0 (0.5 m field) near, lod 1 (1 m
@@ -38,13 +38,17 @@ func build(w: WorldHeight, painter: TerrainPaint, ground: Material) -> bool:
 		for v in nv:
 			nrm[v] = Vector3(b.decode_float(o + 12 * v), b.decode_float(o + 12 * v + 8), -b.decode_float(o + 12 * v + 4))
 		o += nv * 12
-		for v in nv:
-			col[v] = painter.paint(verts[v], nrm[v])
-			var rc := painter.reef_cover(verts[v], nrm[v]); sub[2 * v] = rc.x; sub[2 * v + 1] = rc.y
 		var idx := PackedInt32Array(); idx.resize(nt * 3)
 		for t in nt:   # the builder winds counter-clockwise seen from outside; Godot's front faces are clockwise
 			idx[3 * t] = int(b.decode_u32(o + 12 * t)); idx[3 * t + 1] = int(b.decode_u32(o + 12 * t + 8)); idx[3 * t + 2] = int(b.decode_u32(o + 12 * t + 4))
 		o += nt * 12
+		# sky per vertex from the builder (it holds the rock field): ledge tops under a roof get no sediment
+		var sky := PackedFloat32Array(); sky.resize(nv)
+		for v in nv: sky[v] = b[o + v] / 255.0
+		o += nv + (4 - nv % 4) % 4
+		for v in nv:
+			col[v] = painter.rock_paint(verts[v], nrm[v], sky[v])
+			var rc := painter.rock_cover(nrm[v], sky[v]); sub[2 * v] = rc.x; sub[2 * v + 1] = rc.y
 		var arr := []; arr.resize(Mesh.ARRAY_MAX)
 		arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = nrm; arr[Mesh.ARRAY_COLOR] = col; arr[Mesh.ARRAY_INDEX] = idx
 		arr[Mesh.ARRAY_CUSTOM2] = sub
@@ -63,3 +67,4 @@ func build(w: WorldHeight, painter: TerrainPaint, ground: Material) -> bool:
 			var body := StaticBody3D.new(); body.name = "RockBody_%d_%d" % [tx, ty]
 			var cs := CollisionShape3D.new(); cs.shape = shp; body.add_child(cs); add_child(body)
 	return true
+

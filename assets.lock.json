@@ -864,8 +864,8 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "4df73b348f256cd3a301b689ed7a666f",
-   "bytes": 5454,
+   "md5": "17b09ea7be7749c09e1e89e0ed5ba6a9",
+   "bytes": 5522,
    "store": "project files assets/world/island_r4/",
    "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.1.0; ground = Terrain stand-in v18, record + dz)"
   },
@@ -893,8 +893,8 @@
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
    "built_by": "tools/worldmaker (S3 rock, level design R4)",
-   "md5": "45f3629c733812d8332347a4f72cd611",
-   "bytes": 5386816,
+   "md5": "2683f6c328b493cbdde3774c598ff7a3",
+   "bytes": 5499716,
    "store": "project files assets/world/island_r4/"
   }
  ]

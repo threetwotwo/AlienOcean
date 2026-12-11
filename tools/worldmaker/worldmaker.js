@@ -135,13 +135,15 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
     for (const k of rc.cells) island.writeInt16LE(Math.round(rc.h[k] * 100), 2 * k);
     const W2 = WH.make({ ...isl, h: toF(island, 0.01) }, fl), gz = (x, y) => W2.drawn(x, -y, 2, W2.LIVE_OX, W2.LIVE_OZ);
     // all pieces in ONE file (one store entry, one stamp line): 'AORP', u32 piece count, then per piece i32 lod, tx, ty,
-    // u32 vertex count, u32 triangle count, f32 positions, f32 normals, u32 indices
+    // u32 vertex count, u32 triangle count, f32 positions, f32 normals, u32 indices, u8 sky (padded to 4)
     const pieces = [], tile = 64, parts = [];
     for (const [lod, field] of [[0, r], [1, RW.coarsen(r)]]) {
       const m = RW.mesh(field, gz, 1.0);
-      for (const pc of RW.split(m, tile)) { const nv = pc.pos.length / 3, nt = pc.idx.length / 3, b = Buffer.alloc(20 + nv * 24 + nt * 12);
+      for (const pc of RW.split(m, tile)) { const nv = pc.pos.length / 3, nt = pc.idx.length / 3, pad = (4 - nv % 4) % 4, b = Buffer.alloc(20 + nv * 24 + nt * 12 + nv + pad);
         b.writeInt32LE(lod, 0); b.writeInt32LE(pc.tx, 4); b.writeInt32LE(pc.ty, 8); b.writeUInt32LE(nv, 12); b.writeUInt32LE(nt, 16); let o = 20;
         for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.pos[i], o); for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.nor[i], o); for (let i = 0; i < nt * 3; i++, o += 4) b.writeUInt32LE(pc.idx[i], o);
+        // sky per vertex (u8 0/255): nothing solid straight above (from 0.6 m up): the paint's ledge-top test, done here where the field is
+        for (let v = 0; v < nv; v++, o++) { const x = pc.pos[3 * v], y = pc.pos[3 * v + 1]; let open = 255; for (let z = pc.pos[3 * v + 2] + 0.6; z < field.grid.z0 + field.grid.nz * field.grid.cs; z += field.grid.cs * 0.5) if (RW.solidAt(field, x, y, z)) { open = 0; break; } b.writeUInt8(open, o); }
         parts.push(b); pieces.push({ lod, tx: pc.tx, ty: pc.ty, tris: nt }); } }
     const head = Buffer.alloc(8); head.write("AORP", 0); head.writeUInt32LE(parts.length, 4);
     const file = { name: "rock_wall.bin", bytes: Buffer.concat([head, ...parts]) };
@@ -153,7 +155,7 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
   const v = cacheDir ? cached(cacheDir, key, make, enc, decf) : make();
   const desc = { format: "alien-ocean/rock-mesh/1",
     file: v.file.name,
-    note: "'AORP', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (64 m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices; lod 0 = 0.5 m field (near), lod 1 = 1 m (far and the collision); the island grid is recessed under the rock (recess_cells), never holed",
+    note: "'AORP', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (64 m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices, u8 sky per vertex (255 = nothing solid overhead) padded to 4 bytes; lod 0 = 0.5 m field (near), lod 1 = 1 m (far and the collision); the island grid is recessed under the rock (recess_cells), never holed",
     views: man.rock.wall.views || [],
     tile_m: 64, recess_cells: v.recess.cells, recess: v.recess, fallen_m3: v.fallen, measures: v.meas,
     pieces: v.pieces };
