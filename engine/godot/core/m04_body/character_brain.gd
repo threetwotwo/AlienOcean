@@ -160,8 +160,10 @@ func reflex_gate(ctx: Dictionary, dt: float) -> Dictionary:
 		# (slow by the sand with the stick let go, limb_reflex TOUCH: both palms may rest on it, no stroke to wait for. One
 		# hand is felt first: the one already resting keeps it; else the nearer, L on a near-tie (REFLEX_TIE, no hysteresis:
 		# J56). limb_reflex brings the other after its own delay, or not at all (both on one clock, natural_critique F2)
-		var ql := _b(ctx.get("holdL")) and not _b(ctx.get("noticeL"))
-		var qr := _b(ctx.get("holdR")) and not _b(ctx.get("noticeR"))
+		# (a hand that has begun, even only noticing, is the first: the second hand's own reach (nearer, on its fingertips)
+		# turned the tie the other way the next tick and both went on one clock, J78)
+		var ql := _b(ctx.get("holdL"))
+		var qr := _b(ctx.get("holdR"))
 		var tl := _f(ctx.get("reachL"), INF); var tr := _f(ctx.get("reachR"), INF)
 		var first := ""
 		if ql and not qr: first = "L"
