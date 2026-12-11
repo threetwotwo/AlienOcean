@@ -33,6 +33,8 @@ const InputReaderScript := preload("res://adapters/godot/input_reader.gd")
 const StreamLoader := preload("res://adapters/godot/stream_loader.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const Packet := preload("res://core/m01_input/input_packet.gd")
+const FishSenses := preload("res://core/m31_school/fish_senses.gd")
+const WaterOptics := preload("res://core/world/water_optics.gd")
 
 @export var start_hour := 12.0                 # hour of the day on the first game day (start_day); >= 24 = a clock hour
 @export var start_day := SkyClock.START_DAY     # the clock day the game opens on (checks pin their own: AO_DAY)
@@ -67,6 +69,7 @@ var cam: Camera3D = null
 var reader = null
 var input_source := Callable()                 # (t) -> InputPacket; set by tests/films, else the InputReader
 var school_nodes: Array = []
+var _fish_water_c := FishSenses.beam_c(WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k))   # 1/m at green
 var bubbles: Node = null                       # Bubbles plug (bubbles thread)
 var lagoon: Node3D
 var sea: Node3D = null
@@ -194,7 +197,17 @@ func _physics_process(_delta: float) -> void:
 	tp = Time.get_ticks_usec()
 	if mounts.is_mounted("fauna"):
 		for s in school_nodes:
-			s.actors = actors.perceived(s.home, school_sense_radius)
+			# M31 D10: the fish sense her through the water (clarity -> vision range) and hear her (noise from her speed);
+			# the registry's views are shared and never edited, so the player's is copied before the noise is added
+			var seen := actors.perceived(s.home, school_sense_radius)
+			for k in seen.size():
+				if seen[k].kind == "player":
+					var pv: Dictionary = seen[k].duplicate()
+					pv["noise_db"] = FishSenses.girl_noise_db((pv.vel as Vector3).length())
+					seen[k] = pv
+			if s.sim != null:
+				s.sim.water_c = _fish_water_c
+			s.actors = seen
 			s.advance(dt, false)                  # step only; drawn once per rendered frame in _process
 	_mark("fauna", tp)
 	# plugs

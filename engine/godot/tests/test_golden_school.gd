@@ -17,6 +17,7 @@ func _initialize() -> void:
 	p.k = int(gp.k); p.n_far = int(gp.n_far)
 	var s = Sim.new()
 	s.setup(p, int(g.N), int(g.seed), 1.0, Vector3.ZERO)
+	s.senses = false     # D10 off: school.py is omniscient
 	var ini: Dictionary = g.init
 	s.load_state(ini.x, ini.e, ini.v, ini.L, ini.v0, ini.phase)
 	var fi := 0

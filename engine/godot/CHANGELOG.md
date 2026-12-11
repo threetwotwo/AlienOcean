@@ -1,5 +1,19 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (11 Dec 2026, M31 D10): fish notice the girl only through real senses
+- New core/m31_school/fish_senses.gd: vision (sighting range 4.8 / c from the water's beam attenuation, her size, her
+  motion, ambient light, her lamp, the 60 deg blind cone behind), lateral line (her moving water, 1.5 source lengths x
+  cube root of speed, all round, dark too, nothing when she is still), hearing (20 log r spreading against a 95 dB
+  threshold; hearing alone = alert 0.55, no flight; a +15 dB loud onset = Mauthner startle). Awareness per fish per actor
+  rises to the strongest sense and fades over 4 s, same curve at any step size.
+- school_sim.gd D10: every reaction to an actor (make way, curious circling, observer ring, ride escort, startles) is
+  scaled by the fish's awareness (smoothstep 0.2-0.6); a startle needs awareness >= 0.5. Fish that have not sensed her
+  learn of her only through the startle cascade. senses = false is the old omniscient school (S1 golden runs with it).
+- game_root fauna phase: the player's view carries noise_db from her speed; schools get the lagoon's beam attenuation
+  (0.086 /m, 56 m sighting range). Not yet wired: sky-clock light into sim.light, her lamp, exhale/splash events.
+- Checks F1-F11 (SENSES_PASS.md, tests/test_fish_senses.gd, tests/run_fish_senses.sh); S9 rush wave reach median drops
+  0.68 -> 0.50 (fish that have not sensed her no longer flee on their own; still passes).
+
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
 - J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
   swimming papers measure the dolphin kick (sources and bands: plans/girl_body/motion_hybrid/lever4/swim.md). Before: 14
