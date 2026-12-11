@@ -3,7 +3,8 @@
 ## springs from procedural-locomotion.js. One continuous camera: third person over the shoulder <-> first person by
 ## blending toward the eye (thirdPerson flag, morphRate 9/s), anchor-relative springs (no lag at speed), rigid lock
 ## once in first person. Logic and tuning line for line; checked against the JS by tests/test_golden_camera.gd.
-## env (all optional): floor_height(x, z) -> float, colliders: Array of {x, y, z, r}, nearest_surface(p, r) -> {dist}.
+## env (all optional): floor_height(x, z) -> float, colliders: Array of {x, y, z, r}, nearest_surface(p, r) -> {dist}
+## (and normal, point: the lens slides along a surface it touches, _lens_clear; not thalassa_exact).
 ## Not ported here: the multi-vessel orchestrator update() (helm, Pelagos exterior, rides): arrives with M09.
 extends RefCounted
 
@@ -233,6 +234,33 @@ func _probe_arm(anchor: Vector3, desired: Vector3, env: Dictionary, keep_under: 
 			break
 	return {"safe_t": safe_t, "enclosure": clampf(close_hits / 3.2, 0.0, 1.0)}
 
+## FIX (swim r11; camera monkey seed 2000 at 49.97 s, on the path swim round 11's motor gave the monkey: she breached
+## at the back of the shore's beach, under the 0.5 m of air between the water and its overhang, and the lens went 8 cm
+## into the overhang's underside for three ticks) ROOT: the probe cuts the arm's goal, but the lens reaches its goal on
+## the offset spring (offset_halflife), and no wall cut the spring's path. Cut short by the overhang (safe_t 1.0 -> 0.2
+## in three ticks), the goal was drawn in at 16 m/s; the lens trailed it by 0.6 m, under the overhang, and rose with her
+## into it. The lens is a sphere the world stops too: off any surface by LENS_CLEAR, it slides along it (pushed out on
+## the surface's normal, the spring's motion into the surface dropped), so it never enters what its goal went round.
+## Clear of every surface by LENS_CLEAR, nothing changes. Returns whether it moved the lens.
+const LENS_CLEAR := 0.12     # m: the lens's own room (the 0.1 m sphere the near plane needs, and 2 cm)
+
+func _lens_clear(anchor: Vector3, env: Dictionary) -> bool:
+	var moved := false
+	for i in 3:     # a corner: one push per face it touches
+		var hit: Dictionary = env.nearest_surface.call(pos, LENS_CLEAR)
+		if hit.is_empty() or not hit.has("normal") or not hit.has("point"): break
+		var n: Vector3 = hit.normal
+		if n.length_squared() < 0.25: break
+		n = n.normalized()
+		var sd: float = (pos - (hit.point as Vector3)).dot(n)     # signed: under 0 with the lens's centre inside
+		if sd >= LENS_CLEAR - 1e-4: break
+		pos += n * (LENS_CLEAR - sd)
+		var vn: float = offset_spring.v.dot(n)
+		if vn < 0.0: offset_spring.v -= n * vn
+		moved = true
+	if moved: offset_spring.x = pos - anchor
+	return moved
+
 func _step_arm_pull(desired: float, sdt: float, retract_hl: float = 0.026, recover_hl: float = 0.088) -> float:
 	var hl := retract_hl if desired < arm_pull else recover_hl
 	arm_pull = clampf(arm_spring.step(desired, hl, sdt), 0.12, 1.0)
@@ -355,6 +383,9 @@ func update_for_actor(dt: float, raw_frame: Dictionary, opts: Dictionary = {}, e
 	active_shot = "%s_%s" % [f.kind, "ots" if b > 0.15 else "1p"]
 	last_mode = mode_key
 	var ang := _integrate(sdt, anchor, t_pos, t_look, t_up, t_fov, t_roll, rigid, mode_changed, mode_key)
+	if not thalassa_exact and not _was_rigid_1p and env.has("nearest_surface") and _lens_clear(anchor, env):
+		var view := _norm(look - pos)
+		ang = {"yaw": atan2(-view.x, -view.z), "pitch": clampf(asin(clampf(view.y, -0.99, 0.99)), -1.48, 1.48)}
 	head_dist = pos.distance_to(f.head_pos)
 	show_head = third_person_blend > 0.18 and head_dist > minf(0.25, prof.head_hide_dist)
 	hide_self_body = third_person_blend > 0.18 and head_dist <= 0.23

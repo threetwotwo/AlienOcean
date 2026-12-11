@@ -39,6 +39,9 @@ global uniform float water_es0;
 global uniform float water_ek0;
 global uniform float water_exposure;
 global uniform float water_glow_k;
+global uniform float water_eye_floor;   // m: the seabed under the eye (WorldRoot, from core/world/bathymetry.gd); 0 = the lagoon floor
+global uniform float water_unified;  // 1 = the unified water test (WorldRoot.WATER_UNIFIED)
+global uniform float water_fog_k;    // the water's own brightness dial, every depth (1 = today's look; AO_FOG_K)
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)
@@ -63,6 +66,25 @@ vec3 w_Ipr(vec3 c, float z0, float dy, float L, vec3 kA, vec3 kB) {
 	vec3 e = (kA * min(z1, nz) + kB * max(z1 - nz, 0.0)) - (kA * min(z0, nz) + kB * max(z0 - nz, 0.0));
 	return w_G(c - (deep0 ? kB : kA) * dy, s1) + exp(clamp(-e - c * s1, -60.0, 60.0)) * w_G(c - (deep0 ? kA : kB) * dy, max(L - s1, 0.0));
 }
+// The sun's scattering lobe at depth z0 (look thread, Gary 5 Dec "end of tunnel" at 250 m looking up): the HG g = W_G lobe is
+// one scattering of the sun's beam, but past the neutral layer the beam is scattered b x path times on its way down
+// (ocean blue b 0.054 /m: ~14 times by 250 m), and n HG(g) scatterings in a row spread as HG(g^n) (their Legendre moments
+// multiply). So the lobe widens with depth toward the broad asymptotic dome real deep water shows (zenith / horizontal ~20
+// with the path term), and stays the narrow sun glow near the surface. Normalised: the light's total is unchanged. Lagoon
+// (above water_neutral_z) unchanged.
+vec3 w_sun_phase(float z0, float ct, float muw) {
+	vec3 n = 1.0 + water_b * max(z0 - water_neutral_z, 0.0) / muw;
+	vec3 g = pow(vec3(W_G), n);
+	vec3 g2 = g * g;
+	return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * ct, vec3(1.5)));
+}
+// The share of the sun's light at depth z still in its unscattered beam (look thread, Gary 5 Dec stress test: caustics and
+// shaft streaks still sharp on a floor 105 m down): below the neutral layer each metre of slant path scatters b of the beam,
+// smearing it; only the unscattered share can draw the light net's pattern (caustics) and the shafts. 1 in the lagoon.
+float w_direct_share(float z) { return exp(-dot(water_b, vec3(1.0 / 3.0)) * max(z - water_neutral_z, 0.0) / max(water_sun_w.y, 0.2)); }
+// the distance over which a ray's water glow forms (95%: 3 / the haze's own loss, as w_glow): which water lights a ray is the
+// water within this reach of the eye (look thread, 6 Dec: the floor / open-water probe of underwater_view and sea_under)
+float w_glow_reach() { vec3 c = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms); return 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3); }
 // in-scattered light (nits) along a ray from depth z0 (m under the surface), direction d (y up), length L
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
@@ -77,11 +99,11 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	float muw = max(water_sun_w.y, 0.05);
 	vec3 EH = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
 	float ct = dot(d, water_sun_w);
-	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
+	vec3 ph = w_sun_phase(z0, ct, muw);
 	float pw = 0.548 * W_G / 0.9;
 	float Wd = clamp(0.5 + pw * (-d.y) / (abs(d.y) + 0.118), 0.0, 1.0);
 	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
-	return water_glow_k * water_b * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
+	return water_glow_k * water_fog_k * water_b * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
 		+ (water_ek0 * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
 		+ EH * water_sand.rgb * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
 }
@@ -108,9 +130,34 @@ vec3 w_deep_o(vec3 d, float z0, float L, float ocean) {
 	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
 	float muw = max(water_sun_w.y, 0.05);
 	float ct = dot(d, water_sun_w);
-	float ph = (1.0 - W_G * W_G) / (4.0 * PI * pow(1.0 + W_G * W_G - 2.0 * W_G * ct, 1.5));
+	vec3 ph = w_sun_phase(z0, ct, muw);
 	// sun by the depth profile along the ray (w_Ipr); the local Kd (w_kd_at) shapes the upwelling's own fade above
-	return water_glow_k * (inf * fade + water_b * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
+	return water_glow_k * water_fog_k * (inf * fade + water_b * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
+}
+// UNIFIED WATER TEST (look thread, Gary 5 Dec): one water function for every view ray below the neutral layer, with only
+// per-eye inputs (depth, the eye's ocean share), no per-ray branches. The water's own light: the deep upwelling's level seen
+// level (as w_deep_o draws it there), x 4 looking straight up and / 4 looking straight down, smooth in d.y (the asymptotic
+// light field's shape, sun lobe aside); plus the sun's scattered beam (w_sun_phase, widening with depth). The view:
+// scene x T + water x (1 - T), T = exp(-c L). Returns the water's part; the caller adds scene x T.
+// what of the scene behind reaches the eye through L m (the unified water): the same loss the water's own light builds up with
+// (forward-scattered light stays on the ray, similarity relation), so a floor fades into exactly the water beside it. With the
+// full beam loss a + b for the scene but a + b (1 - g) for the glow, a floor 30-60 m off lost more than the water gained: a dark
+// band where the floor met the water at the horizon (stress test, floor 5 m under her at 40 m, Gary 5 Dec)
+vec3 w_unified_T(float L) { return exp(-(water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms)) * L); }
+float w_unified_w(float z0) { return water_unified > 1.5 ? 1.0 : water_unified * smoothstep(water_neutral_z, water_neutral_z + 12.0, z0); }   // 2 = unified at every depth, lagoon too (AO_WATER_UNIFIED=2 test)
+vec3 w_unified(vec3 d, float z0, float L, float ocean) {
+	vec3 c = water_a + water_b;
+	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
+	vec3 kd = w_kd_at(z0);
+	vec3 Ed = water_es0 * w_Td(z0) + water_ek0 * w_Tu(z0);
+	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), ocean);
+	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
+	vec3 Lh = Ed * 1.8 * rrs * (c + kd) / c * 3.0;
+	vec3 ch = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	vec3 own = Lh * exp2(2.0 * d.y) * (1.0 - exp(-ch * min(L, 1e4)));
+	float muw = max(water_sun_w.y, 0.05);
+	vec3 ph = w_sun_phase(z0, dot(d, water_sun_w), muw);
+	return water_glow_k * water_fog_k * (own + water_b * water_es0 * w_Td(z0) / muw * ph * w_Ipr(ch, z0, d.y, min(L, 1e4), water_kd, water_kd_true));
 }
 vec3 w_deep(vec3 d, float z0, float L) { return w_deep_o(d, z0, L, 0.0); }
 // the floor plane seen along a downward ray that meets no geometry (past the drawn floor): the distance to it (m, or -1 when the ray
@@ -132,7 +179,9 @@ vec3 w_EH() {
 // the water's diffuse light on a surface at depth z (m under the surface) whose normal points up by `up` (0.5 + 0.5 n.y), in nits per
 // unit albedo: sky from above exp(-Ku z), the sand's bounce from below (as under_model.py); seabed_surface and ground_surface
 vec3 w_fill(float z, float up) {
-	float H = max(water_y - water_floor_y, 0.05);
+	// the floor the bounce comes from: the seabed under the eye where the world knows it (Mac bench 5 Dec: out over the open ocean
+	// she was lit from below by lagoon sand that is not there and read white), else the lagoon's floor
+	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	vec3 ek = water_ek0 * w_Tu(z);
 	vec3 eh = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);

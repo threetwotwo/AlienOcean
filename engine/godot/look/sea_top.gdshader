@@ -1,4 +1,4 @@
-// Sea seen from above 0.11.8 (0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
+// Sea seen from above 0.11.9 (0.11.9, sea speed thread 6 Dec: the same shading, reordered so less is held through the march, one march copy; 0.11.8: the straight-view stand-in only off the screen and looking down; 0.11.7: the march reaches past the floor, not just to it; 0.11.6: the stand-in takes the floor's cover, looks past bodies; 0.11.5: the body fallback only looking steeply down; 0.11.4: the off-screen fallback is the straight view, for bodies only; 0.11.3: a hidden ray's stand-in mirrored across the edge, not one point per edge; 0.11.2: a glint's width from the spread of the reflected ray, not its angle to the sun; 0.11.1: a ray off the screen asked again with less bend; 0.11.0: the sun lights the wave faces; water surface thread; 0.9.0: the bent ray marched through the screen, every object alike; 0.10.0: it ends only on things under the water, no jitter): the lagoon's top side on the FFT sea (look/sea_waves.gdshaderinc).
 // 0.2.0 (28 Nov): the water's own colour, one model from the lagoon's sand to the open sea (Rrs x Ed where the floor
 // fades; it read jet black: the lagoon's path only saw the floor).
 // 0.5.0 (28 Nov): the sun's glitter sparkles (the tank's moon sparkle, run for the sun).
@@ -94,67 +94,7 @@ void fragment() {
 	float sv = sqrt(0.5 * max(S.z, 0.0));
 	float R = fresnel_air(ci) * (pow(1.0 - ci, 5.0 * exp(-2.69 * sv)) / (1.0 + 22.7 * pow(sv, 1.5))) / max(pow(1.0 - ci, 5.0), 1e-6);
 	R = min(R, fresnel_air(ci));
-	vec3 Rd0 = reflect(-V, N);                            // the mirror ray of the drawn facet (the sun's glint)
-	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
-	vec3 refl = sky_dome_nits(sea_gdt(Rd));
-	// the sun's glint
 	vec3 Ls = sea_isl(normalize(water_sun_air));
-	float ang = sqrt(max(2.0 * (1.0 - dot(Rd0, Ls)), 0.0));
-	float sigs = 0.25 * pow(0.0046514 * sun_size, 2.0);
-	float sig0sq = sigs + 2.0 * max(S.z, 1e-5);
-	// 0.11.2 (found chasing Gary's dotted outlines, 28 Nov): the pixel's spread of reflected directions is the change of the
-	// reflected VECTOR across it, not of its angle to the sun: that angle has its minimum at the glint's centre, so
-	// fwidth(ang) went to 0 there, the sharp disc's width with it, and each glint drew as a bright ring with a dark middle
-	float rw = max(length(dFdx(Rd0)), length(dFdy(Rd0)));
-	float sig2 = max(sig0sq, pow(1.5 * rw, 2.0));
-	float up = step(0.0, water_sun_air.y);
-	vec3 sun_c = up * vec3(1.0, 0.97, 0.9) * water_sun_lux;
-	vec3 g_mean = sun_c / (6.2831853 * sig2) * exp(-0.5 * ang * ang / sig2);   // the glitter's average over the facets
-	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
-	// per-pixel glint sparkled): near, the facets too small to draw that tilt just right flash the sun back as sharp
-	// points (35 cm cells, each its own tilt, within 1.5 deg of the sun), with the drawn waves' own sharp reflection of
-	// the disc; far off, where a pixel holds many cells, the average path broken into twinkling 1 px points, its mean
-	// kept. Was one smooth lobe everywhere: a blurry white sheet under the sun.
-	vec2 ms_p = still / 0.35;
-	vec2 ms_c = floor(ms_p);
-	float ms_h1 = fract(sin(dot(ms_c, vec2(12.9898, 78.233))) * 43758.5453);
-	float ms_h2 = fract(sin(dot(ms_c, vec2(39.3468, 11.135))) * 24634.6345);
-	vec3 ms_n = normalize(N + vec3(ms_h1 - 0.5, ms_h2 - 0.5, 0.0) * 2.0 * max(sv, 0.02));
-	float ms_hit = smoothstep(0.99965732, 0.99965732 + 0.00015, dot(reflect(-V, ms_n), Ls));   // cos 1.5 deg
-	vec2 ms_fw = fwidth(ms_p);
-	float ms_fr = max(ms_fw.x, ms_fw.y);                   // cells per pixel
-	float ms_px = max(ms_fr, 1.0);
-	float ms_far = smoothstep(0.5, 2.0, ms_fr);
-	vec3 g_pts = sun_c / (PI * 6.854e-4) / (ms_px * ms_px) * ms_hit * fresnel_air(clamp(dot(ms_n, V), 1e-3, 1.0)) / max(R, 1e-3);
-	float sig2s = max(sigs, pow(1.5 * rw, 2.0));
-	vec3 g_disc = sun_c / (6.2831853 * sig2s) * exp(-0.5 * ang * ang / sig2s);   // the drawn facets' own sharp sun
-	vec2 tw_jx = dFdx(ms_p), tw_jy = dFdy(ms_p);
-	vec2 tw_l2 = log2(max(max(abs(tw_jx), abs(tw_jy)) * 3.0, vec2(1.0)));
-	float tw_l = max(tw_l2.x, tw_l2.y);
-	float tw_f = tw_l - floor(tw_l);
-	float tw = 0.0;
-	for (int tq = 0; tq < 2; tq++) {
-		vec2 tw_lv = floor(tw_l2) + float(tq);
-		vec2 tw_s = exp2(tw_lv);
-		vec2 tw_cc = ms_p / tw_s;
-		vec2 tw_i = floor(tw_cc);
-		float tw_h1 = fract(sin(dot(tw_i + tw_lv * 17.0, vec2(41.3, 289.1))) * 43758.5453);
-		float tw_h2 = fract(tw_h1 * 37.71 + 0.31);
-		float tw_h3 = fract(tw_h1 * 91.37 + 0.77);
-		vec2 tw_h4 = fract(tw_h1 * vec2(13.17, 7.73) + 0.43);
-		float tw_fp = fract(TIME / (1.0 + 2.0 * tw_h2) + tw_h3 * 7.0);
-		float tw_pu = smoothstep(0.0, 0.1, tw_fp) * (1.0 - smoothstep(0.1, 0.5, tw_fp));
-		vec2 tw_d = tw_i + 0.25 + 0.5 * tw_h4 - tw_cc;     // to the point, in cells
-		vec2 tw_ax = tw_jx / tw_s, tw_ay = tw_jy / tw_s;
-		float tw_det = tw_ax.x * tw_ay.y - tw_ax.y * tw_ay.x;
-		float tw_dt = abs(tw_det) > 1e-12 ? tw_det : 1e-12;
-		vec2 tw_px = vec2(tw_ay.y * tw_d.x - tw_ay.x * tw_d.y, tw_ax.x * tw_d.y - tw_ax.y * tw_d.x) / tw_dt;
-		float tw_dot = clamp(1.0 - length(tw_px), 0.0, 1.0);
-		float tw_nm = min(1.0 / max(1.047 * abs(tw_dt), 1e-6), 12.0);
-		tw += (tq == 0 ? 1.0 - tw_f : tw_f) * step(tw_h1 * 2.0, 1.0) * tw_pu * tw_dot * tw_nm / (0.5 * 0.3);
-	}
-	float tw_m = mix(1.0, tw, 0.6);
-	refl += mix(g_disc + g_pts, g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
 	// through the surface: the true bend
 	// 0.11.2 art lever (Gary 28 Nov 23:39: "too noisy", fish shattered from above): the view down through the surface bends
 	// by sea_refract_k of the drawn ripples' tilt (1 = the true bend). At the lagoon's 2.5 m/s the true bend breaks a
@@ -175,7 +115,7 @@ void fragment() {
 	// 30 cm down it stopped at 1.3 m, mid-water, and the screen's picture "there" was her body again (the torn second copy
 	// of her arms in the low view)
 	float tf = (max(h, wi.z - floor_top(wi.xy)) + 1.0) / max(-T.z, 0.05);
-	{
+	if ((sea_prof & 2048) == 0) {   // profiling 2048: no floor search
 		float tm = min(tf, 40.0), tp = 0.0, gp = wi.z - floor_top(wi.xy);
 		for (int k = 1; k <= 5; k++) {
 			float t = tm * float(k) / 5.0;
@@ -215,11 +155,25 @@ void fragment() {
 			// easing the bend toward the edge instead drew the sand out into streaks (from a low view nearly every floor ray
 			// lands far below the screen). Now one fallback, the straight view, and only for what the static floor can't
 			// show: a hit on something standing clear of the floor (her, a fish). The floor itself keeps the static floor
-			th = sea_march(wi, T, tmax, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
-			if (th <= 0.0 && occ.z <= 0.0) {
-				vec2 uv0 = uvh;
-				float tk = clamp((max(Hg, h) + 1.0) / max(V.z, 0.05), 1.0, 40.0);
-				float t0 = sea_march(wi, -V, tk, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
+			// sea speed thread, 6 Dec: the bent ray and the straight-view fallback share one march in a loop (one copy of
+			// sea_march in the shader instead of two; the same two calls, in the same order). The count is read from sea_prof
+			// (always 0 in play) so the compiler can't unroll it back into two copies
+			vec2 uv0 = vec2(0.0);
+			float t0 = 0.0;
+			vec3 md = T;
+			float mt = tmax;
+			bool again = false;
+			for (int mp = 0; mp < 2 + min(sea_prof, 0); mp++) {
+				float tr = sea_march(wi, md, mt, clamp(int(span / 4.0), 3, 12), 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.03 + 2.0 * sea_crest_sd, uvh, occ);
+				if (mp == 1) { t0 = tr; break; }
+				th = tr;
+				if (th > 0.0 || occ.z > 0.0) break;
+				uv0 = uvh;
+				md = -V;
+				mt = clamp((max(Hg, h) + 1.0) / max(V.z, 0.05), 1.0, 40.0);
+				again = true;
+			}
+			if (again) {
 				vec3 p0 = wi - V * t0;
 				// 0.11.5 (look thread 29 Nov: in the low view her legs then hung on long and clear under the bent torso): the
 				// straight view stands in for the bent ray only looking steeply down, where the two nearly agree (fish under
@@ -262,7 +216,8 @@ void fragment() {
 	float edge = min(min(uvh.x, 1.0 - uvh.x), min(uvh.y, 1.0 - uvh.y));
 	float wsc = th > 0.0 ? smoothstep(0.03, 0.12, V.z) * smoothstep(0.0, 0.03, edge) * fbw : 0.0;
 	vec3 under = vec3(0.0);
-	if (wsc < 1.0) {
+	if (wsc < 1.0 && (sea_prof & 128) != 0) under = vec3(0.01) * water_exposure;   // profiling 128: no static floor
+	else if (wsc < 1.0) {
 		// where the march found nothing the screen can show (off the screen, ran out): the static floor: the screen's own
 		// picture of the landing where the eye sees that very spot, else the floor map's light with the light net, else
 		// the floor beyond's sand at that depth
@@ -332,6 +287,7 @@ void fragment() {
 	// it per square metre of sea (N.L / L.z) and lets more of it in (1 - Fresnel at its own angle); one turned away takes
 	// less. The water's own light below scales with what entered. On a level sea the ratio is 1 (the calm lagoon is as
 	// it was); it grows with the waves' slopes, so it rises with the sea state by itself. sea_face_lit: art lever, 1 = physical.
+	if ((sea_prof & 1024) == 0) {   // profiling 1024: no water body light
 	float lz = max(Ls.z, 0.05);
 	float nl = max(dot(Nw, Ls), 0.0);
 	float face = (nl / lz) * (1.0 - fresnel_air(max(nl, 1e-3))) / max(1.0 - fresnel_air(lz), 1e-3);
@@ -345,6 +301,7 @@ void fragment() {
 	vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));
 	vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
 	under += rrs * Ed / 0.98 * (vec3(1.0) - exp(-(water_kd + water_ku) * H)) * water_exposure;
+	}
 	// 0.4.0: light through the crests (tank v374 SEA_SHADE, Gary's "subsurface scattering to catch the light from the
 	// other side"): the sun shines into the back of a wave and comes out through its thin top toward you. hn: height
 	// on the wind waves (cascades 1-2; 0 in the troughs, 1 on the highest crests); th: the light's path through the
@@ -355,7 +312,7 @@ void fragment() {
 	for (int k = 1; k <= 2; k++) crest += texture(sea_disp, vec3(still / sea_c_sel(sea_patch, k), float(k))).z;
 	float hn = clamp(crest / (2.0 * max(sea_crest_sd, 0.005)), 0.0, 1.0);
 	vec3 glow = vec3(0.0);
-	if (hn > 0.0 && water_sun_air.y > 0.0) {
+	if (hn > 0.0 && water_sun_air.y > 0.0 && (sea_prof & 512) == 0) {   // profiling 512: no crest glow
 		float th = mix(2.0, 0.25, hn) * clamp(sea_crest_sd / 0.25, 0.3, 4.0);
 		float vh = length(V.xy), lh = length(Ls.xy);
 		float facing = vh > 1e-4 ? clamp(4.0 * dot(N.xy, V.xy) / vh, 0.0, 1.0) : 0.0;
@@ -374,6 +331,70 @@ void fragment() {
 	}
 	// the foam lies opaque over the water (the mirror and the view through both give way to it); the bubble cloud
 	// under and behind a whitecap adds its turquoise to the water
+	// the mirror and the sun's glint (sea speed thread, 6 Dec: worked out here, after the march, the floor and the water's own
+	// light, not before them: the same sums, but none of their values is held through the march, which keeps the shader smaller)
+	vec3 Rd0 = reflect(-V, N);                            // the mirror ray of the drawn facet (the sun's glint)
+	vec3 Rd = normalize(Rd0 + vec3(0.0, 0.0, sea_horizon_lift * 1.414 * sv));   // the mean mirrored ray from higher sky (1.414: as before the per-axis sigma; art lever)
+	vec3 refl = (sea_prof & 256) == 0 ? sky_dome_nits(sea_gdt(Rd)) : vec3(water_sky_nits);   // profiling 256: no sky dome
+	// the sun's glint
+	float ang = sqrt(max(2.0 * (1.0 - dot(Rd0, Ls)), 0.0));
+	float sigs = 0.25 * pow(0.0046514 * sun_size, 2.0);
+	float sig0sq = sigs + 2.0 * max(S.z, 1e-5);
+	// 0.11.2 (found chasing Gary's dotted outlines, 28 Nov): the pixel's spread of reflected directions is the change of the
+	// reflected VECTOR across it, not of its angle to the sun: that angle has its minimum at the glint's centre, so
+	// fwidth(ang) went to 0 there, the sharp disc's width with it, and each glint drew as a bright ring with a dark middle
+	float rw = max(length(dFdx(Rd0)), length(dFdy(Rd0)));
+	float sig2 = max(sig0sq, pow(1.5 * rw, 2.0));
+	float up = step(0.0, water_sun_air.y);
+	vec3 sun_c = up * vec3(1.0, 0.97, 0.9) * water_sun_lux;
+	vec3 g_mean = sun_c / (6.2831853 * sig2) * exp(-0.5 * ang * ang / sig2);   // the glitter's average over the facets
+	// 0.5.0: the glitter sparkles (the tank v98/v129/v157/v166 moon sparkle, run for the sun by day; there Unreal's own
+	// per-pixel glint sparkled): near, the facets too small to draw that tilt just right flash the sun back as sharp
+	// points (35 cm cells, each its own tilt, within 1.5 deg of the sun), with the drawn waves' own sharp reflection of
+	// the disc; far off, where a pixel holds many cells, the average path broken into twinkling 1 px points, its mean
+	// kept. Was one smooth lobe everywhere: a blurry white sheet under the sun.
+	if ((sea_prof & 64) != 0) refl += g_mean; else {   // profiling 64: no sparkle
+	vec2 ms_p = still / 0.35;
+	vec2 ms_c = floor(ms_p);
+	float ms_h1 = fract(sin(dot(ms_c, vec2(12.9898, 78.233))) * 43758.5453);
+	float ms_h2 = fract(sin(dot(ms_c, vec2(39.3468, 11.135))) * 24634.6345);
+	vec3 ms_n = normalize(N + vec3(ms_h1 - 0.5, ms_h2 - 0.5, 0.0) * 2.0 * max(sv, 0.02));
+	float ms_hit = smoothstep(0.99965732, 0.99965732 + 0.00015, dot(reflect(-V, ms_n), Ls));   // cos 1.5 deg
+	vec2 ms_fw = fwidth(ms_p);
+	float ms_fr = max(ms_fw.x, ms_fw.y);                   // cells per pixel
+	float ms_px = max(ms_fr, 1.0);
+	float ms_far = smoothstep(0.5, 2.0, ms_fr);
+	vec3 g_pts = sun_c / (PI * 6.854e-4) / (ms_px * ms_px) * ms_hit * fresnel_air(clamp(dot(ms_n, V), 1e-3, 1.0)) / max(R, 1e-3);
+	float sig2s = max(sigs, pow(1.5 * rw, 2.0));
+	vec3 g_disc = sun_c / (6.2831853 * sig2s) * exp(-0.5 * ang * ang / sig2s);   // the drawn facets' own sharp sun
+	vec2 tw_jx = dFdx(ms_p), tw_jy = dFdy(ms_p);
+	vec2 tw_l2 = log2(max(max(abs(tw_jx), abs(tw_jy)) * 3.0, vec2(1.0)));
+	float tw_l = max(tw_l2.x, tw_l2.y);
+	float tw_f = tw_l - floor(tw_l);
+	float tw = 0.0;
+	for (int tq = 0; tq < 2; tq++) {
+		vec2 tw_lv = floor(tw_l2) + float(tq);
+		vec2 tw_s = exp2(tw_lv);
+		vec2 tw_cc = ms_p / tw_s;
+		vec2 tw_i = floor(tw_cc);
+		float tw_h1 = fract(sin(dot(tw_i + tw_lv * 17.0, vec2(41.3, 289.1))) * 43758.5453);
+		float tw_h2 = fract(tw_h1 * 37.71 + 0.31);
+		float tw_h3 = fract(tw_h1 * 91.37 + 0.77);
+		vec2 tw_h4 = fract(tw_h1 * vec2(13.17, 7.73) + 0.43);
+		float tw_fp = fract(TIME / (1.0 + 2.0 * tw_h2) + tw_h3 * 7.0);
+		float tw_pu = smoothstep(0.0, 0.1, tw_fp) * (1.0 - smoothstep(0.1, 0.5, tw_fp));
+		vec2 tw_d = tw_i + 0.25 + 0.5 * tw_h4 - tw_cc;     // to the point, in cells
+		vec2 tw_ax = tw_jx / tw_s, tw_ay = tw_jy / tw_s;
+		float tw_det = tw_ax.x * tw_ay.y - tw_ax.y * tw_ay.x;
+		float tw_dt = abs(tw_det) > 1e-12 ? tw_det : 1e-12;
+		vec2 tw_px = vec2(tw_ay.y * tw_d.x - tw_ay.x * tw_d.y, tw_ax.x * tw_d.y - tw_ax.y * tw_d.x) / tw_dt;
+		float tw_dot = clamp(1.0 - length(tw_px), 0.0, 1.0);
+		float tw_nm = min(1.0 / max(1.047 * abs(tw_dt), 1e-6), 12.0);
+		tw += (tq == 0 ? 1.0 - tw_f : tw_f) * step(tw_h1 * 2.0, 1.0) * tw_pu * tw_dot * tw_nm / (0.5 * 0.3);
+	}
+	float tw_m = mix(1.0, tw, 0.6);
+	refl += mix(g_disc + g_pts, g_mean * tw_m, ms_far) * sea_sparkle + g_mean * (1.0 - sea_sparkle);
+	}
 	ALBEDO = (R * refl * water_exposure + (1.0 - R) * under) * (1.0 - fo.foam)
 		+ (sea_foam_top_nits(fo, N) + sea_foam_plume_nits(fo, R) + glow) * water_exposure;
 	// 0.8.1: art direction: the last half degree of sea under the horizon melts into the sky's horizon (look/sky does the

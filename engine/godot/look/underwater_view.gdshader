@@ -84,11 +84,16 @@ void fragment() {
 		float fd = w_floor_dist(d, z0);
 		// probed where the ray lands, or for a level or upward ray far off along it; past the map's edge the edge goes on, so
 		// a ray just under the horizon and one just over it read the same water (the old 20 m probe drew a pale strip there)
-		vec2 probe = cam.xz + d.xz * (fd > 0.0 ? fd : 1e5);
+		// (look thread, Gary 6 Dec: the line at the horizon) a level or upward ray: probed within the reach its glow forms over (w_glow_reach), as sea_under
+		vec2 probe = cam.xz + d.xz * min(fd > 0.0 ? fd : (d.y > 0.0 ? t_surf : 1e5), w_glow_reach());   // a ray that lands near: where it lands
 		bool has_floor = z0 < water_y - water_floor_y - 0.05;
 		vec2 fuv = clamp((probe - water_floor_org.xy) / water_floor_org.z + 0.5, vec2(0.002), vec2(0.998));
 		if (has_floor && water_floor_org.w > 0.5)
 			has_floor = textureLod(water_floor_height, fuv, 0.0).a > 0.5;
+		// (look thread, Mac bench 5 Dec: open ocean at 1.5 m read a flat pale field past a curved edge, the girl unfogged white): past
+		// the floor map the lagoon's floor plane was assumed under every ray, also out over the open ocean, so rays met stand-in sand a
+		// metre down. The world's own depth (sea_bathy, as sea_top) says where the floor really is: deeper than the lagoon's = no floor.
+		if (has_floor && sea_bathy_depth(probe) > water_y - water_floor_y + 1.0) has_floor = false;
 		if (depth <= 1e-7) {
 			// no geometry on this ray (depth at the far plane: reversed z 0)
 			if (has_floor && fd > 0.0) {
@@ -111,6 +116,15 @@ void fragment() {
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
 		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));
+		float uw = w_unified_w(z0);
+		if (uw > 0.0 && god_k < 1.5) {
+			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function
+			float oce = sea_bathy_ss(20.0, 120.0, max(sea_bathy_depth(cam.xz), z0));
+			float Lu = depth <= 1e-7 ? 1e4 : L;
+			vec3 su = depth <= 1e-7 ? vec3(0.0) : scene;
+			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified(d, z0, Lu, oce)) : vec3(0.0);
+			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified(d, z0, Lu, oce) + gu) * water_exposure, vec3(0.0)), uw);
+		}
 		}
 	}
 }

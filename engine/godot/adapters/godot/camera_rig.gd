@@ -24,6 +24,10 @@ var t := 0.0
 var hard_snaps := 0             # kept for the stress report (the Thalassa arm has no hard snap)
 var water_gap := 0.2
 var water_spring = Cam.Spring1.new()
+const WATER_FF_MAX := 8.0       # m/s: (swim r6) the most of the push's goal speed fed to its spring (a faster change is a step)
+var _water_goal := 0.0          # (swim r6) last tick's push goal, whether the push held, and on which side
+var _water_held := false
+var _water_side := 0.0
 
 func request(name: String) -> void:
 	shot = name
@@ -75,15 +79,27 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	# half-below frame. Thalassa keeps the lens under the surface only once the swimmer is 0.35 m down; at the surface
 	# and in the shallows nothing stops it, so the lens is lifted or dropped off the line toward the eye's side.
 	var want_dy := 0.0
+	var side := 0.0
 	if _water_y > -1e8 and absf(lens.y - _water_y) < water_gap:
-		var side := 1.0 if last_frame.pos.y >= _water_y else -1.0
+		side = 1.0 if last_frame.pos.y >= _water_y else -1.0
 		var to := Vector3(lens.x, _water_y + side * water_gap, lens.z)
 		if not probe_enabled or _nearest_surface(to, 0.12).is_empty():
 			want_dy = to.y - lens.y
 	# a fast critically damped spring on the push: when the eye crosses the surface the lens changes side in about
 	# three ticks instead of jumping 2 x water_gap in one (no cut)
 	# third person only: in first person the lens is the eye (Thalassa treads with the eye 0.14 m under the surface)
-	lens.y += water_spring.step(want_dy * smoothstep(0.25, 0.45, last.third_person_blend), 0.025, dt)
+	# (swim r6) ROOT of a lens held inside the line's band (M03 monkey seed 2003 at t=276.45, on the path swim round 6's
+	# motor gave the monkey): the push's goal is an offset from the core's lens, so it moves as fast as that lens does
+	# (a shot's blend sweeps it through the band at 4-7 m/s), and the spring trailed it by 5-7 cm: a lens meant to sit
+	# water_gap (0.20 m) off the line sat 0.13 m off it for 4 ticks. The spring now follows the goal's own speed
+	# (velocity feed-forward), fed only while the push holds on one side: its start, its end and a change of side are
+	# steps, eased as before. Unfed, the step is Spring1's exactly.
+	var wgoal := want_dy * smoothstep(0.25, 0.45, last.third_person_blend)
+	var wrate := 0.0
+	if want_dy != 0.0 and _water_held and side == _water_side and dt > 1e-5:
+		wrate = clampf((wgoal - _water_goal) / dt, -WATER_FF_MAX, WATER_FF_MAX)
+	lens.y += _spring_ff(water_spring, wgoal, wrate, 0.025, dt)
+	_water_goal = wgoal; _water_held = want_dy != 0.0; _water_side = side
 	last.pos = lens
 	global_position = lens
 	if lens.distance_to(last.look_target) > 0.01:
@@ -96,3 +112,15 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	last["blend"] = 1.0 if settled else 0.5
 	last["fp_pos"] = Cam.actor_frame(last_frame).fp_pos
 	return last
+
+
+## (swim r6) a critically damped step of Spring1 s toward a goal moving at 'rate' (the goal given is this tick's; the
+## step runs in the goal's frame, so a steady motion is followed with no lag). rate 0: Spring1.step exactly.
+static func _spring_ff(s, goal: float, rate: float, hl: float, dt: float) -> float:
+	var y := (4.0 * 0.6931471805599453) / maxf(1e-4, hl)
+	var j0: float = s.x - (goal - rate * dt)
+	var j1: float = (s.v - rate) + j0 * y
+	var e := exp(-y * dt)
+	s.x = goal + e * (j0 + j1 * dt)
+	s.v = rate + e * ((s.v - rate) - j1 * y * dt)
+	return s.x

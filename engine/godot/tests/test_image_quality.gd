@@ -16,10 +16,12 @@ func _initialize() -> void:
 	var q_dir: int = ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/soft_shadow_filter_quality", 2)
 	var q_pos: int = ProjectSettings.get_setting("rendering/lights_and_shadows/positional_shadow/soft_shadow_filter_quality", 2)
 	var size: int = ProjectSettings.get_setting("rendering/lights_and_shadows/directional_shadow/size", 4096)
-	var iq1 := q_dir >= 4 and q_pos >= 4
-	print("IQ1 soft shadow filter high or better (sun %d, local %d): %s" % [q_dir, q_pos, "PASS" if iq1 else "FAIL"]); ok = ok and iq1
-	var iq2 := size >= 8192
-	print("IQ2 sun shadow map %d >= 8192: %s" % [size, "PASS" if iq2 else "FAIL"]); ok = ok and iq2
+	# 6 Dec: the sun at medium on a 4096 map (Gary's pick, Style choices "sun shadow quality" D: the same-camera crops showed
+	# no banding at medium, plans/perf/shadow_options/); low (2) is still the banded, noisy filter
+	var iq1 := q_dir >= 3 and q_pos >= 4
+	print("IQ1 soft shadow filter sun medium+, local high+ (sun %d, local %d): %s" % [q_dir, q_pos, "PASS" if iq1 else "FAIL"]); ok = ok and iq1
+	var iq2 := size >= 4096
+	print("IQ2 sun shadow map %d >= 4096: %s" % [size, "PASS" if iq2 else "FAIL"]); ok = ok and iq2
 	var m := TestLevel.upscaler()
 	var temporal_up := m == Viewport.SCALING_3D_MODE_FSR2 or m == Viewport.SCALING_3D_MODE_METALFX_TEMPORAL
 	var taa := TestLevel.needs_taa(m) and not fault
