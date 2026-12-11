@@ -2,6 +2,7 @@
 ## collision, and every approved trunk stands where the layout puts it.
 ##   CP1 loads: pieces built, lod 1 (collision) <= 350k tris, load <= 8 s (lod 0 = the approved mesh, reported)
 ##   CP2 crowns: a ray straight down over each trunk (from 0.3 m under the surface) hits coral, not empty water
+##   CP4 rubble clasts (R7): >= 1200 load, one collision box each (merged shape), <= 3 s
 ##   CP3 trunks: a level ray at 1.5 m over the drawn ground through each trunk centre (from 12 m south) hits coral
 ## Run: godot --headless --path . --script res://tests/test_coral_pieces.gd
 extends SceneTree
@@ -31,6 +32,11 @@ func _init() -> void:
 	var n := trunks.size()
 	print("CP2 crowns over every trunk: %s (%d of %d; missed %s)" % [n > 0 and down == n, down, n, str(miss_d)])
 	print("CP3 trunks where the layout puts them: %s (%d of %d; missed %s)" % [n > 0 and level == n, level, n, str(miss_l)])
-	var pass_all: bool = p1 and n > 0 and down == n and level == n
+	var cf := ClastField.new(); root.add_child(cf)
+	var has_cl: bool = not (w.heads.get("clasts", {}) as Dictionary).is_empty()
+	var cok := cf.build(w, StandardMaterial3D.new()) if has_cl else true
+	var p4: bool = (not has_cl) or (cok and cf.count >= 1200 and (cf.get_node("ClastBodies").get_child(0).shape as ConcavePolygonShape3D).get_faces().size() == cf.count * 36 and cf.load_ms <= 3000)
+	print("CP4 rubble clasts load with collision: %s (%d clasts, %d tris, %d ms)" % [p4, cf.count, cf.tris, cf.load_ms])
+	var pass_all: bool = p1 and n > 0 and down == n and level == n and p4
 	print("RESULT " + ("PASS" if pass_all else "FAIL"))
 	quit(0 if pass_all else 1)

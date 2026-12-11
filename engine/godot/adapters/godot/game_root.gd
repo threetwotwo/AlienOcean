@@ -286,6 +286,7 @@ var world_height: WorldHeight = null
 var terrain: TerrainCells = null
 var rock_pieces: RockPieces = null
 var coral_pieces: CoralPieces = null
+var clast_field: ClastField = null
 func _open_world() -> void:
 	var w := WorldHeight.new(); w.surface_y = LagoonWaterField.SURFACE_Y
 	w.keep_under = Rect2()                      # no lagoon slice tiles in the open world (two levels): no dip
@@ -307,6 +308,8 @@ func _open_world() -> void:
 	if not w.heads.is_empty():
 		coral_pieces = CoralPieces.new(); coral_pieces.name = "Heads"; streamer.add_child(coral_pieces)
 		coral_pieces.build(w)
+		clast_field = ClastField.new(); clast_field.name = "Clasts"; streamer.add_child(clast_field)
+		clast_field.build(w)
 	world_root.set_depth_map(w)
 	world_root.use_world_height(w)   # the eye floor for god rays and the deep grade from the world record (water thread)
 

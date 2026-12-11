@@ -169,8 +169,8 @@ function s3h(man, L, islandBytes, flankBytes, subBytes, F, cacheDir, manDir) {
   const layoutFile = path.resolve(manDir, H.layout), layoutBytes = fs.readFileSync(layoutFile);
   const feetBytes = H.feet ? fs.readFileSync(path.resolve(manDir, H.feet)) : null;
   const libFiles = ["rock_heads.js", "world_height.js", ...fs.readdirSync(path.join(lib, "heads")).sort().map(f => "heads/" + f)];
-  const libMd5 = md5(Buffer.concat(libFiles.map(f => fs.readFileSync(path.join(lib, f)))));
-  const key = sha("s3h", VERSION, md5(fs.readFileSync(__filename)), md5(islandBytes), md5(flankBytes), md5(subBytes), JSON.stringify(H), md5(layoutBytes), feetBytes ? md5(feetBytes) : "-", libMd5);
+  const treeMd5 = md5(Buffer.concat(libFiles.map(f => fs.readFileSync(path.join(lib, f))))), libMd5 = md5(treeMd5 + md5(Buffer.concat(["rubble.js", "debris/debris.js"].map(f => fs.readFileSync(path.join(lib, f))))));
+  const key = sha("s3h", VERSION, md5(fs.readFileSync(__filename)), md5(islandBytes), md5(flankBytes), md5(subBytes), JSON.stringify(Object.assign({}, H, { rubble: undefined })), md5(layoutBytes), feetBytes ? md5(feetBytes) : "-", treeMd5);
   const make = () => {
     const toF = (b, scale) => { const h = new Float32Array(b.length / 2); for (let i = 0; i < h.length; i++) h[i] = b.readInt16LE(2 * i) * scale; return h; };
     const isl = { nx: L.n, nz: L.n, cell: L.cell, x0: -L.n * L.cell / 2 + L.cell / 2, z0: -L.n * L.cell / 2 + L.cell / 2, h: toF(islandBytes, 0.01) };
@@ -186,13 +186,26 @@ function s3h(man, L, islandBytes, flankBytes, subBytes, F, cacheDir, manDir) {
     return { island, sub, file: { name: "coral_heads.bin", bytes: p.bytes }, pieces: p.pieces, meas };
   };
   const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), sub: v.sub.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
-  const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.sub = Buffer.from(v.sub, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
+  const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.sub = Buffer.from(v.sub, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64");; return v; };
   const v = cacheDir ? cached(cacheDir, key, make, enc, decf) : make();
+  // R7 rubble clasts: its own cache entry (keyed on the edited ground), so a rubble edit does not regrow the trees
+  if (H.rubble && feetBytes) {
+    const ck = sha("s3c", VERSION, md5(fs.readFileSync(__filename)), key, JSON.stringify(H.rubble), md5(Buffer.concat(["rubble.js", "debris/debris.js"].map(f => fs.readFileSync(path.join(lib, f))))));
+    const mk = () => { const toF = (b, scale) => { const h = new Float32Array(b.length / 2); for (let i = 0; i < h.length; i++) h[i] = b.readInt16LE(2 * i) * scale; return h; };
+      const isl = { nx: L.n, nz: L.n, cell: L.cell, x0: -L.n * L.cell / 2 + L.cell / 2, z0: -L.n * L.cell / 2 + L.cell / 2, h: toF(v.island, 0.01) };
+      const c = F.cell, fl = { nx: F.nx, nz: F.ny, cell: c, x0: F.x0 + c / 2, z0: -F.y0 - c / 2 - (F.ny - 1) * c, h: toF(flankBytes, 0.1) };
+      const W = WH.make(isl, fl), gz = (x, y) => W.drawn(x, -y, 2, W.LIVE_OX, W.LIVE_OZ), RB = require("./lib/rubble.js"), LL = JSON.parse(layoutBytes);
+      const lb = RB.library(H.rubble), cl = RB.grow(gz, LL, JSON.parse(feetBytes), lb, Object.assign({ current_from_deg: (H.ground || {}).current_from_deg }, H.rubble));
+      return { name: "clasts.bin", bytes: RB.pack(lb, cl), meas: RB.measure(cl, lb, LL, v.sub, L.n, gz) }; };
+    v.clasts = cacheDir ? cached(cacheDir, ck, mk, c => JSON.stringify({ ...c, bytes: c.bytes.toString("base64") }), t => { const c = JSON.parse(t); c.bytes = Buffer.from(c.bytes, "base64"); return c; }) : mk();
+    v.meas = Object.assign({}, v.meas, { clasts: v.clasts.meas });
+  }
   const desc = { format: "alien-ocean/coral-mesh/1", file: v.file.name, layout: path.basename(layoutFile),
     note: "'AOCM', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (tile_m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices (counter-clockwise seen from outside), u8 x4 per vertex (r, g, b = the builder's own coral colour, sRGB; age 0 young .. 255 oldest), u8 tip per vertex (pale growing tip weight) padded to 4 bytes; lod 0 = the approved builder mesh (near), lod 1 = QEM decimated (far and the collision); trunks sink under the drawn ground (no ground change)",
     source: "Giant Heads builder v56 (Gary 'Keep v56' 12 Nov 2026), lib/heads", views: H.views || [],
-    trunks: JSON.parse(layoutBytes).heads.map(h => [h.id, h.x, h.y]), tile_m: H.tile_m || 32, measures: v.meas, pieces: v.pieces };
-  return { island: v.island, sub: v.sub, file: v.file, desc, libMd5 };
+    trunks: JSON.parse(layoutBytes).heads.map(h => [h.id, h.x, h.y]),
+    clasts: v.clasts ? { format: "alien-ocean/clast-set/1", file: v.clasts.name, note: "'AOCL', u32 piece count; per piece u32 nv, nt, f32 positions (unit diameter, resting on z 0), f32 normals, u32 indices (counter-clockwise), u8 rgb per vertex padded to 4; u32 clast count; per clast 9 f32: piece, x, y, z (base, island frame x east y north z up), yaw about the ground normal, diameter m, ground normal x y z; Debris maker reef_rock pieces shed under the crowns, rolled downslope and downstream, settled without overlap" } : undefined, tile_m: H.tile_m || 32, measures: v.meas, pieces: v.pieces };
+  return { island: v.island, sub: v.sub, file: v.file, clasts: v.clasts, desc, libMd5 };
 }
 
 function placesOf(rec) {
@@ -224,7 +237,7 @@ function build(manPath, a) {
     files["island_1m_cm.i16"] = rock.island; files[rock.file.name] = rock.file.bytes; }
   let heads = null;
   if (man.rock && man.rock.heads && !a["no-rock"] && !a["no-heads"]) { t = Date.now(); heads = s3h(man, L, files["island_1m_cm.i16"], fo, files["substrate_1m.rgba"], F, cacheDir, manDir); times.s3h_ms = Date.now() - t;
-    files["island_1m_cm.i16"] = heads.island; files["substrate_1m.rgba"] = heads.sub; files[heads.file.name] = heads.file.bytes; }
+    files["island_1m_cm.i16"] = heads.island; files["substrate_1m.rgba"] = heads.sub; files[heads.file.name] = heads.file.bytes; if (heads.clasts) files[heads.clasts.name] = heads.clasts.bytes; }
   const out = path.resolve(a.out || res(man.export.dir));
   fs.mkdirSync(out, { recursive: true });
   const stamp = {}; for (const [k, b] of Object.entries(files)) stamp[k] = { md5: md5(b), bytes: b.length };

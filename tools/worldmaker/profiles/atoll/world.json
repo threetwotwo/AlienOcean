@@ -252,6 +252,23 @@
     "apron_w": 2.5,
     "keep_m": 6,
     "current_from_deg": 90
+   },
+   "rubble": {
+    "note": "R7: rubble clasts shed from the forest (Debris maker reef_rock at broken/colonised/encrusted, 200 tris), rolled downslope and downstream, settled touching but not overlapping (touch 0.75)",
+    "seed": 7,
+    "pieces": 9,
+    "detail": "tiny",
+    "density": 8,
+    "size": [
+     0.2,
+     0.7
+    ],
+    "bury": [
+     0.2,
+     0.4
+    ],
+    "drift": 0.35,
+    "touch": 0.75
    }
   }
  }
