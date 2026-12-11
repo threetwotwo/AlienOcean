@@ -873,6 +873,13 @@ var _sup := [{"on": false, "t": 0.0, "y0": 0.0, "l0": 0.0}, {"on": false, "t": 0
 var _settle_t := -1.0                     # s into the settle onto palms that just landed (-1: none)
 var _settle_a := 0.0                      # m/s2: its depth (the lift lost)
 var _push_t := -1.0                       # s into the fingertips' push (-1: none)
+## (r3 flow; natural_critique_r2 T1) read only, for the hand reflex (limb_reflex) and the rig: the s left of the
+## fingertips' push (SUP_PUSH.x .. 0; 0 when no push runs), and whether her palms support her (a palm the motor feels on
+## the sand). The reflex holds the resting palms planted through the push it reads here
+var push_t: float:
+	get: return maxf(0.0, SUP_PUSH.x - _push_t) if _push_t >= 0.0 else 0.0
+var sup_on: bool:
+	get: return _sup[0].on or _sup[1].on
 var _had_input := false
 var _rest_plane_y := INF                  # m: (resting on her palms she means to stay at the height she came to rest at: the plane as the first palm took the sand; INF when no palm rests and no push is under way. The let-go of the descend button does not lift her off her hands; leaving them does)
 const RECOIL_T := 0.10                    # s: the trunk takes her limbs' recoil over this (the girdle's and the spine's give: a reflex's quick reach is not a one-tick kick to her trunk)

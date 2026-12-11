@@ -863,7 +863,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if cur.opts.has("seabed"): _seabed_row(p, dt)     # (rethink L1) B91c/d: slow near the sand, descend held, swim off
 	if _sl_on(): _sandleg_row(p, dt)     # (rethink L3) J74: the legs on the sand
 	if cur.opts.has("hover_legs"): _hoverleg_row(p)     # (hover legs) J77: the hover's legs trail
-	if cur.opts.has("living"): _living_row(p)     # (living hover) J82-J86: the held hover lives, feels its hands, the head leads, the legs are two
+	if cur.opts.has("living"): _living_row(p)     # (living hover) J82-J86 (r3 flow: J87-J89): the held hover lives, feels its hands, the head leads, the legs are two
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -3859,6 +3859,33 @@ func _hoverleg_end() -> String:
 ##                    shape") as she slows into her trim the two elbows leave the trail (LV_FLARE_ONSET deg over their bend at
 ##                    LV_FLARE.x) at least LV_FLARE_LAG s apart, and through the glide-in (LV_GLIDE_IN) a free arm's elbow (the
 ##                    hand's reflex weight under LV_FREE_W: a reflex reach is limb_reflex's arm) is bent LV_GLIDE_ELBOW deg on average
+## (r3 flow; natural_critique_r2 T3, T4, T5, Gary 11 Dec "as natural as possible, not robotic"; the bands are the
+## critique's own pass checks) B91c:
+##  J87 swim-off pull  the first stroke out of the seabed hover: from the stick to FL_PULL_S on, every tick a hand is
+##                    the rig's (its reflex weight under LV_FREE_W) its forearm lies FL_FOREARM deg or more off plumb (no
+##                    forearm hanging under her), its elbow is bent FL_ELBOW deg or less and its wrist is FL_WRIST m or more
+##                    over the sand; the two pulls start (the wrist swept FL_ONSET m back along her body, shoulder to wrist
+##                    on the pelvis-neck line, from its most forward place since its reflex let it go) FL_PULL_LAG s apart or more
+##  J88 head nod       after the swim-off's lift (the face's highest pitch in the FL_LIFT_S s after the stick) the face's pitch
+##                    changes at most FL_NOD deg in any FL_NOD_S s window over FL_NOD_T s; it eases into the cruise look
+##                    (its mean over the case's last FL_CRUISE_S s) over FL_EASE s or more (10 % to 90 % of the way); and
+##                    within FL_LOW_S s of the lift it is never lower than the hover look (J84's mean)
+##  J89 approach dip   before the hands' reflex first notices the sand (either hand leaves idle), both wrists stay FL_DIP m
+##                    or more over it (the flare and the long glide arm do not point down at sand she has not felt)
+const FL_PULL_S := 1.5
+const FL_FOREARM := 35.0
+const FL_ELBOW := 90.0
+const FL_WRIST := 0.150
+const FL_ONSET := 0.05
+const FL_PULL_LAG := 0.08
+const FL_LIFT_S := 1.0
+const FL_NOD := 25.0
+const FL_NOD_S := 0.5
+const FL_NOD_T := 3.0
+const FL_CRUISE_S := 0.5
+const FL_EASE := 0.8
+const FL_LOW_S := 1.0
+const FL_DIP := 0.25
 const LV_HOVER := Vector2(14.5, 17.5)
 const LV_LEGS := Vector2(13.0, 17.5)
 const LV_PEL_H := Vector2(8.0, 30.0)
@@ -3913,6 +3940,17 @@ func _living_row(p: Dictionary) -> void:
 		var ash: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin; var ael: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin; var awr: Vector3 = (sk["hand_" + sd] as Transform3D).origin
 		r["e" + sd] = 180.0 - rad_to_deg((ash - ael).angle_to(awr - ael))
 		r["w" + sd] = float((o.get(sd.to_upper(), {}) as Dictionary).get("w", 0.0))
+		# (J87, J89) the forearm off plumb, the wrist over the sand, the wrist along her body from its shoulder, the
+		# reflex's phase
+		var fa := awr - ael
+		r["fa" + sd] = rad_to_deg(fa.angle_to(Vector3.DOWN)) if fa.length() > 1e-4 else 90.0
+		var sy := _sand_y(awr)
+		r["wy" + sd] = awr.y - sy if is_finite(sy) else INF
+		var ax: Vector3 = (p.neckPos - p.pelvisPos).normalized()
+		r["wa" + sd] = (awr - ash).dot(ax)
+		r["ph" + sd] = str((o.get(sd.to_upper(), {}) as Dictionary).get("phase", "idle"))
+		if OS.has_environment("BS_LV_DUMP"): r["sy" + sd] = ash.y - sy if is_finite(sy) else INF; r["wp" + sd] = awr; r["ep" + sd] = ael; r["sp" + sd] = ash
+	if OS.has_environment("BS_LV_DUMP"): r["ax"] = (p.neckPos - p.pelvisPos).normalized(); r["vel"] = sw.vel
 	(rec.lv as Array).append(r)
 
 func _living_end() -> String:
@@ -4032,4 +4070,92 @@ func _living_end() -> String:
 	for sd in ["l", "r"]:
 		if is_nan(float(em[sd])) or float(em[sd]) < LV_GLIDE_ELBOW.x or float(em[sd]) > LV_GLIDE_ELBOW.y: _fail("J86", "glide-in %.1f-%.1f s: the free %s elbow is bent %.1f deg on average (%.0f-%.0f: long and soft, not a chicken wing)" % [LV_GLIDE_IN.x, LV_GLIDE_IN.y, sd.to_upper(), float(em[sd]), LV_GLIDE_ELBOW.x, LV_GLIDE_ELBOW.y])
 	txt += "; approach arms: flare L %.3f R %.3f s (apart %.3f), glide-in free elbows L %.1f R %.1f deg" % [float(fl.get("l", NAN)), float(fl.get("r", NAN)), f_lag, float(em.l), float(em.r)]
+	txt += _flow_end(rows, stick, nmean, at)
+	if OS.has_environment("BS_LV_DUMP"):     # (r3 flow) the living rows, for reading the swim-off frame by frame
+		var f := FileAccess.open("%s/lv_%d.json" % [OS.get_environment("BS_LV_DUMP"), tick], FileAccess.WRITE)
+		f.store_string(JSON.stringify(rows.map(func(r): return _lv_json(r))))
+		f.close()
+	return txt
+
+func _lv_json(v):
+	if v is Vector3: return [snappedf(v.x, 0.0001), snappedf(v.y, 0.0001), snappedf(v.z, 0.0001)]
+	if v is Dictionary:
+		var d := {}
+		for k in v: d[k] = _lv_json(v[k])
+		return d
+	if v is float and not is_finite(v): return null
+	return v
+
+## (r3 flow) J87 swim-off pull, J88 head nod, J89 approach dip (see FL_*)
+func _flow_end(rows: Array, stick: float, hover_nose: float, at: Callable) -> String:
+	# ---- J87 swim-off pull
+	var i_s: int = at.call(stick)
+	var fa_min := {"l": INF, "r": INF}; var fa_t := {"l": NAN, "r": NAN}
+	var el_max := {"l": -INF, "r": -INF}; var el_t := {"l": NAN, "r": NAN}
+	var wy_min := {"l": INF, "r": INF}; var wy_t := {"l": NAN, "r": NAN}
+	var onset := {}; var amax := {"l": -INF, "r": -INF}
+	for i in range(i_s, rows.size()):
+		var r: Dictionary = rows[i]
+		if float(r.t) > stick + FL_PULL_S + 1e-6: break
+		for sd in ["l", "r"]:
+			if float(r["w" + sd]) >= LV_FREE_W: continue
+			amax[sd] = maxf(float(amax[sd]), float(r["wa" + sd]))
+			if not onset.has(sd) and float(amax[sd]) - float(r["wa" + sd]) > FL_ONSET: onset[sd] = float(r.t)
+			if float(r["w" + sd]) >= LV_FREE_W: continue
+			if float(r["fa" + sd]) < float(fa_min[sd]): fa_min[sd] = r["fa" + sd]; fa_t[sd] = r.t
+			if float(r["e" + sd]) > float(el_max[sd]): el_max[sd] = r["e" + sd]; el_t[sd] = r.t
+			if float(r["wy" + sd]) < float(wy_min[sd]): wy_min[sd] = r["wy" + sd]; wy_t[sd] = r.t
+	var p_lag := absf(float(onset.get("l", INF)) - float(onset.get("r", INF))) if onset.size() == 2 else NAN
+	for sd in ["l", "r"]:
+		var nm: String = "left" if sd == "l" else "right"
+		if float(fa_min[sd]) < FL_FOREARM: _fail("J87", "swim-off pull: the %s forearm hangs %.1f deg off plumb at %.2f s (at least %.0f: swept back, not dropped under her)" % [nm, float(fa_min[sd]), float(fa_t[sd]), FL_FOREARM])
+		if float(el_max[sd]) > FL_ELBOW: _fail("J87", "swim-off pull: the %s elbow bends %.1f deg at %.2f s (at most %.0f)" % [nm, float(el_max[sd]), float(el_t[sd]), FL_ELBOW])
+		if float(wy_min[sd]) < FL_WRIST: _fail("J87", "swim-off pull: the %s wrist %.0f mm over the sand at %.2f s (at least %.0f)" % [nm, float(wy_min[sd]) * 1000.0, float(wy_t[sd]), FL_WRIST * 1000.0])
+	if is_nan(p_lag) or p_lag < FL_PULL_LAG: _fail("J87", "swim-off pull: the pulls start %.3f s apart (L %.3f R %.3f; at least %.2f: not one clock)" % [p_lag, float(onset.get("l", NAN)), float(onset.get("r", NAN)), FL_PULL_LAG])
+	var txt := "; swim-off pull: forearm off plumb min L %.1f (%.2f s) R %.1f (%.2f s) deg, elbow max L %.1f R %.1f deg, wrist over sand min L %.0f R %.0f mm, onsets L %.3f R %.3f s (apart %.3f)" % [
+		float(fa_min.l), float(fa_t.l), float(fa_min.r), float(fa_t.r), float(el_max.l), float(el_max.r), float(wy_min.l) * 1000.0, float(wy_min.r) * 1000.0, float(onset.get("l", NAN)), float(onset.get("r", NAN)), p_lag]
+	# ---- J88 head nod
+	var i_l := i_s; var n_l := -INF
+	for i in range(i_s, rows.size()):
+		if float(rows[i].t) > stick + FL_LIFT_S + 1e-6: break
+		if float(rows[i].nose) > n_l: n_l = rows[i].nose; i_l = i
+	var t_l: float = rows[i_l].t
+	var nod := 0.0; var nod_t := NAN
+	var j0 := i_l
+	for i in range(i_l, rows.size()):
+		if float(rows[i].t) > t_l + FL_NOD_T + 1e-6: break
+		while float(rows[i].t) - float(rows[j0].t) > FL_NOD_S + 1e-6: j0 += 1
+		var lo := INF; var hi := -INF
+		for j in range(j0, i + 1):
+			lo = minf(lo, rows[j].nose); hi = maxf(hi, rows[j].nose)
+		if hi - lo > nod: nod = hi - lo; nod_t = rows[i].t
+	var t_end: float = rows[-1].t
+	var cs := 0.0; var cn := 0
+	for r in rows:
+		if float(r.t) >= t_end - FL_CRUISE_S - 1e-6: cs += float(r.nose); cn += 1
+	var cruise := cs / maxf(1.0, cn)
+	var drop := n_l - cruise
+	var t10 := NAN; var t90 := NAN
+	for i in range(i_l, rows.size()):
+		var f := (n_l - float(rows[i].nose)) / drop if absf(drop) > 1e-3 else 1.0
+		if is_nan(t10) and f >= 0.1: t10 = rows[i].t
+		if is_nan(t90) and f >= 0.9: t90 = rows[i].t; break
+	var ease := t90 - t10 if not is_nan(t90) and not is_nan(t10) else NAN
+	var low := INF; var low_t := NAN
+	for i in range(i_l, rows.size()):
+		if float(rows[i].t) > t_l + FL_LOW_S + 1e-6: break
+		if float(rows[i].nose) < low: low = rows[i].nose; low_t = rows[i].t
+	if nod > FL_NOD: _fail("J88", "after the swim-off's lift (%.2f s) the head pitches %.1f deg within %.1f s (by %.2f s; at most %.0f: no nod)" % [t_l, nod, FL_NOD_S, nod_t, FL_NOD])
+	if absf(drop) >= 5.0 and (is_nan(ease) or ease < FL_EASE): _fail("J88", "the head hands the lift (%.1f deg) to the cruise look (%.1f) in %.2f s (10-90 %%; at least %.1f: an eased look)" % [n_l, cruise, ease, FL_EASE])
+	if low < hover_nose: _fail("J88", "within %.1f s of the lift the head drops to %.1f deg at %.2f s, under the hover look %.1f" % [FL_LOW_S, low, low_t, hover_nose])
+	txt += "; head nod: lift %.1f deg at %.2f s, worst %.1f s swing %.1f deg (by %.2f s), cruise %.1f deg reached over %.2f s (%.2f-%.2f), lowest %.1f deg within %.1f s (hover %.1f)" % [n_l, t_l, FL_NOD_S, nod, nod_t, cruise, ease, t10, t90, low, FL_LOW_S, hover_nose]
+	# ---- J89 approach dip
+	var dip := {"l": INF, "r": INF}; var dip_t := {"l": NAN, "r": NAN}; var ntc := NAN
+	for r in rows:
+		if float(r.t) >= stick or str(r.phl) != "idle" or str(r.phr) != "idle": ntc = r.t; break
+		for sd in ["l", "r"]:
+			if float(r["wy" + sd]) < float(dip[sd]): dip[sd] = r["wy" + sd]; dip_t[sd] = r.t
+	for sd in ["l", "r"]:
+		if float(dip[sd]) < FL_DIP: _fail("J89", "approach: the %s wrist %.0f mm over the sand at %.2f s before the reflex notices it (at %.2f s; at least %.0f)" % ["left" if sd == "l" else "right", float(dip[sd]) * 1000.0, float(dip_t[sd]), ntc, FL_DIP * 1000.0])
+	txt += "; approach dip: before the reflex notices the sand (%.2f s) the wrists over it min L %.0f mm (%.2f s) R %.0f mm (%.2f s)" % [ntc, float(dip.l) * 1000.0, float(dip_t.l), float(dip.r) * 1000.0, float(dip_t.r)]
 	return txt
