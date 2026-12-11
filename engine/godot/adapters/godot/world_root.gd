@@ -564,7 +564,9 @@ func apply(cam_y: float) -> Dictionary:
 	var nul := night_under_lift if night_under_moon < -50.0 else lerpf(night_under_lift, night_under_moon, smoothstep(0.02, 0.1, moon_lux))
 	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + nul * nw
 	if under: bias += deep_eye_stops(water_y - cam_y)
-	if not under: bias -= twilight_dim * 4.0 * nw * (1.0 - nw)   # twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk
+	# twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk. Above and under water alike (look thread 11 Dec, Mac bench bug
+	# "dusk blown"): under water it was skipped, and the steady under-water eye held the lagoon at day brightness at dusk (white sand)
+	bias -= twilight_dim * 4.0 * nw * (1.0 - nw)
 	# a storm's dim (overcast squared); under water it fades out over open water and with the eye's depth (the deep/night grade's
 	# own weight), so open water keeps its lifted blue above the abyss's "never black" floor (storm D at 20 m went near black)
 	var sdim := storm_dim * float(st.overcast) * float(st.overcast)
