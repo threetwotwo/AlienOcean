@@ -1,0 +1,131 @@
+// Water volume 0.1.0 (sandbox thread, 11 Dec 2026): a box of water seen from outside or inside (an aquarium tank,
+// later Haven's moon pool, a flooded room, a sub viewport), drawn on the box's back faces after the opaque pass.
+// Same water model as the lagoon (look/water_physics.gdshaderinc globals water_a, water_b, water_kd): the scene behind
+// the box is dimmed by exp(-c L) over the path L inside the box, plus light scattered toward the eye by the water
+// (single scattering of the box's own top light, dimmed with depth by Kd). No second water model.
+// Windows: faces marked in `glass_faces` are glass/acrylic of `glass_n`, `glass_thick` m, absorbing `glass_absorb` 1/m;
+// the eye ray refracts at that flat face (the flat-port effect: things inside look ~1.33x nearer and larger), loses the
+// two Fresnel reflections and is tinted by the pane's path length. The +y face is the water surface (n 1.333).
+// The refracted ray's scene point is found by one reprojection step in screen space (labelled approximation: exact
+// only for a flat scene behind; the error shows at fish edges as a small shift).
+// Reflection of the room on the glass is drawn by the pane itself (adapters/godot/glass_pane.gd, Godot's own specular),
+// so lights reflect as on every other surface. Output is in buffer units like the underwater view: nits x water_exposure.
+shader_type spatial;
+render_mode unshaded, cull_front, depth_draw_never, depth_test_disabled, fog_disabled;
+
+#include "res://look/water_physics.gdshaderinc"
+
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform vec3 half_size = vec3(1.0);          // the box's half extents (m), model space, centred on the origin
+uniform float level_local = 1.0;             // the water's top in model space (<= half_size.y): air above it
+uniform int glass_faces = 16;                // bits: 1 +x, 2 -x, 4 +y, 8 -y, 16 +z, 32 -z
+uniform float glass_n = 1.49;                // acrylic 1.49, soda-lime float glass 1.52
+uniform float glass_thick = 0.15;            // m
+uniform vec3 glass_absorb = vec3(0.0);       // 1/m per band (Beer-Lambert): acrylic ~0; float glass greenish
+uniform vec3 top_light = vec3(1.0);          // radiance of the box's top light just under the surface (nits, linear)
+uniform float clarity = 1.0;                 // multiplies the water's scattering (filtered tank water < lagoon): 1 = the lagoon's
+uniform bool show_path = false;              // check view: grey = metres of water / 10
+
+const float N_WATER = 1.333;
+
+vec2 box_hit(vec3 ro, vec3 rd, vec3 h) {
+	vec3 inv = 1.0 / rd;
+	vec3 t0 = (-h - ro) * inv; vec3 t1 = (h - ro) * inv;
+	vec3 tn = min(t0, t1); vec3 tf = max(t0, t1);
+	return vec2(max(max(tn.x, tn.y), tn.z), min(min(tf.x, tf.y), tf.z));
+}
+
+int face_of(vec3 p, vec3 h) {
+	vec3 q = abs(p) / h;
+	if (q.x >= q.y && q.x >= q.z) return p.x > 0.0 ? 1 : 2;
+	if (q.y >= q.z) return p.y > 0.0 ? 4 : 8;
+	return p.z > 0.0 ? 16 : 32;
+}
+
+vec3 face_normal(int f) {
+	if (f == 1) return vec3(1, 0, 0); if (f == 2) return vec3(-1, 0, 0);
+	if (f == 4) return vec3(0, 1, 0); if (f == 8) return vec3(0, -1, 0);
+	if (f == 16) return vec3(0, 0, 1); return vec3(0, 0, -1);
+}
+
+float fresnel_t(float cosi, float n1, float n2) {   // unpolarised transmission through one interface (exact Fresnel)
+	float s = n1 / n2 * sqrt(max(1.0 - cosi * cosi, 0.0));
+	if (s >= 1.0) return 0.0;
+	float cost = sqrt(1.0 - s * s);
+	float rs = (n1 * cosi - n2 * cost) / (n1 * cosi + n2 * cost);
+	float rp = (n1 * cost - n2 * cosi) / (n1 * cost + n2 * cosi);
+	return 1.0 - 0.5 * (rs * rs + rp * rp);
+}
+
+void fragment() {
+	mat4 inv_model = inverse(MODEL_MATRIX);
+	vec3 cam_w = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+	vec3 frag_w = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec3 ro = (inv_model * vec4(cam_w, 1.0)).xyz;
+	vec3 rd = normalize((inv_model * vec4(frag_w - cam_w, 0.0)).xyz);
+	// the water's box: up to the surface level, not the whole mesh
+	vec3 hc = vec3(half_size.x, 0.5 * (level_local + half_size.y), half_size.z);
+	vec3 off = vec3(0.0, 0.5 * (level_local - half_size.y), 0.0);
+	vec2 th = box_hit(ro - off, rd, hc);
+	float tin = max(th.x, 0.0);
+	// the opaque scene along the straight ray (metres from the eye)
+	float d = texture(depth_tex, SCREEN_UV).r;
+	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, d, 1.0); vp.xyz /= vp.w;
+	float t_scene = length(vp.xyz);
+	vec3 scene = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
+	bool none = th.y <= tin || t_scene <= tin + 1e-3;   // no water before the scene: pass the scene through
+	ALPHA = 1.0;
+	vec3 p_in = ro + rd * tin;
+	int f = face_of(p_in - off, hc);
+	bool inside = th.x < 0.0;
+	vec3 rw = rd; float trans = 1.0; vec3 tint = vec3(1.0);
+	if (!inside) {
+		vec3 n = face_normal(f);
+		float cosi = clamp(-dot(rd, n), 0.0, 1.0);
+		if ((glass_faces & f) != 0) {
+			// air -> glass -> water: two interfaces, the pane's path, then the water's direction (the slab only offsets)
+			vec3 rg = refract(rd, n, 1.0 / glass_n);
+			float lg = glass_thick / max(-dot(rg, n), 0.05);
+			tint = exp(-glass_absorb * lg);
+			float cosg = clamp(-dot(rg, n), 0.0, 1.0);
+			trans = fresnel_t(cosi, 1.0, glass_n) * fresnel_t(cosg, glass_n, N_WATER);
+		} else trans = fresnel_t(cosi, 1.0, N_WATER);   // the open surface seen from above
+		rw = refract(rd, n, 1.0 / N_WATER);
+	}
+	// where the refracted ray meets the scene: one reprojection (march to the straight ray's scene distance, look up there)
+	vec3 scene_r = scene; float t_r = t_scene - tin;
+	if (!inside) {
+		vec3 q_w = (MODEL_MATRIX * vec4(p_in + rw * (t_scene - tin), 1.0)).xyz;
+		vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(q_w, 1.0);
+		vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+		if (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
+			float d2 = texture(depth_tex, uv).r;
+			vec4 v2 = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, d2, 1.0); v2.xyz /= v2.w;
+			vec3 hit_w = (INV_VIEW_MATRIX * vec4(v2.xyz, 1.0)).xyz;
+			scene_r = textureLod(screen_tex, uv, 0.0).rgb;
+			t_r = length((inv_model * vec4(hit_w, 1.0)).xyz - p_in);
+		}
+	}
+	// the water path: to the scene point or out of the box, whichever comes first
+	vec2 tw = box_hit(p_in - off + rw * 1e-4, rw, hc);
+	float L = clamp(min(t_r, tw.y), 0.0, 1e3);
+	bool exits_top = t_r > tw.y && face_of(p_in - off + rw * tw.y, hc) == 4;
+	vec3 b = water_b * clarity;
+	vec3 c = water_a + b;
+	vec3 T = exp(-c * L);
+	// in-scattered light: the top light dimmed by Kd to the mean depth of the path, scattered by b (isotropic share)
+	float y_mid = (p_in.y + 0.5 * rw.y * L);
+	float depth_mid = max(level_local - y_mid, 0.0);
+	vec3 glow = top_light * exp(-water_kd * depth_mid) * b / max(c, vec3(1e-4)) * (1.0 - T) * 0.25 * water_exposure;
+	vec3 behind = scene_r;
+	if (exits_top && rw.y > 0.0) {
+		// leaving through the surface from below: past the critical angle the surface is a mirror (total internal
+		// reflection); labelled stand-in: the mirror shows the water's own light, not the tank's reflected inside
+		float tt = fresnel_t(rw.y, N_WATER, 1.0);
+		behind = scene_r * tt + glow / max(1.0 - T, vec3(1e-3)) * (1.0 - tt);
+	}
+	vec3 col = (behind * T + glow) * tint * trans;
+	if (show_path) col = vec3(L / 10.0);
+	ALBEDO = none ? scene : col;
+}

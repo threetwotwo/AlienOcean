@@ -169,7 +169,10 @@ func _spawn_outside_rock() -> void:
 	sim.x_prev = sim.x.duplicate()
 
 func env() -> Dictionary:
+	# floor rays start above the home but never more than 0.5 m over the water there: a fish is never above its
+	# water, and a roof over the water (a tank's room, a cave ceiling over a pool) must not read as the floor
 	wq.top = home.y + 40.0
+	if water_y != null: wq.top = minf(wq.top, float(water_y.call(home.x, home.z, 0.0)) + 0.5)
 	var d := {"floor_height": wq.floor_height, "nearest_surface": wq.nearest_surface, "segment_hit": seg_fn}
 	if water_y != null: d["water_y"] = water_y
 	if current != null: d["current"] = current

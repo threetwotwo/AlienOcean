@@ -1,0 +1,17 @@
+{
+  "schema": "sandbox-profile/1",
+  "_doc": "Aquarium sandbox (S1) composition. Units metres; positions relative to the room floor at floor_y, x right, y up, z toward the viewer. Species ids are M31 school records (core/m31_school/school_species.json). Lamp lumens and top_light nits are art values until AQ6 measures them against a photo.",
+  "floor_y": 20.0,
+  "hour": 22.0,
+  "meter_lux": 300.0,
+  "room": {"min": [-8.0, 0.0, -10.0], "max": [8.0, 8.0, 6.0], "wall": 0.3},
+  "tank": {"centre": [0.0, 3.3, -5.5], "size": [12.0, 6.0, 5.0], "fill": 0.95, "wall": 0.3,
+           "window": "+z", "window_kind": "acrylic", "window_thick": 0.15, "clarity": 0.5, "top_light_nits": [260.0, 255.0, 240.0]},
+  "lamps": [{"pos": [-4.0, 7.4, -5.5], "lm": 9000}, {"pos": [0.0, 7.4, -5.5], "lm": 9000}, {"pos": [4.0, 7.4, -5.5], "lm": 9000}],
+  "gallery_lamp": {"pos": [0.0, 7.0, 3.0], "lm": 300},
+  "schools": [
+    {"species": "trevally", "count": 24, "seed": 1, "home": [0.0, 4.6, -5.5]},
+    {"species": "lagoon_baitfish", "count": 80, "seed": 2, "home": [2.0, 3.8, -5.0]}
+  ],
+  "viewer": {"spawn_feet": [0.0, 0.05, 2.0], "shot_eye": [-3.5, 1.6, 5.2], "shot_look": [0.5, 3.0, -5.5], "shot_fov": 55.0}
+}

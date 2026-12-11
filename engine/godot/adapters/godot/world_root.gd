@@ -21,6 +21,7 @@ extends Node3D
 
 @export var hours := 12.0
 @export var tide_on := true          # the sea level follows the tide (false pins it at the mean, for reference shots)
+@export var interior_lux := 0.0        # > 0: the eye is indoors and meters this light level (lux), not the sky's
 @export var place := "calm_lagoon"
 @export var noon_yaw := 0.0
 @export var floor_y := 0.0            # the lagoon's sand (floor tiles sit at y -0.3..0.1 under a 4 m surface)
@@ -555,6 +556,11 @@ func apply(cam_y: float) -> Dictionary:
 	bias -= sdim
 	if env.adjustment_enabled and (storm_desat > 0.0 or night_desat > 0.0):
 		env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation) * (1.0 - storm_desat * float(st.overcast) * float(st.overcast)) * (1.0 - night_desat * nw)
+	if interior_lux > 0.0:
+		# indoors (a gallery, a room in Haven): the eye meters the room's own light, not the sky outside (sandbox thread,
+		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)
+		ev = ev100(interior_lux) - (ev100(noon_total) - SkyClock.EV_MAX)
+		bias = SkyClock.EXPOSURE_BIAS.get(place, 0.0)
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	no_dof(cam_attr)

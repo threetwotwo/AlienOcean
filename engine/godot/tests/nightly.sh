@@ -32,6 +32,8 @@ suite bloom env OUT="$OUT" bash tests/run_bloom.sh
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh
 suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh
 suite soak env OUT="$OUT" bash tests/run_soak.sh
+suite aquarium env OUT="$OUT" bash tests/run_aquarium.sh 1800
+suite sandboxes python3 sandboxes/sandbox_check.py
 echo "== NIGHTLY $(git rev-parse --short HEAD) $(git log -1 --format=%s | cut -c1-70)"
 for l in "${lines[@]}"; do echo "$l"; done
 grep -h "^REPORT" "$OUT"/run_all/*.txt "$OUT"/run_all.txt 2>/dev/null | sort -u | head -5
