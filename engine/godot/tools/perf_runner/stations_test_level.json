@@ -60,10 +60,11 @@
   {
    "name": "arch_gate",
    "tp": 2,
-   "yaw": 0.0,
+   "yaw": 0.6,
    "pitch": -0.1,
    "hour": 12.0,
-   "sea": "lagoon"
+   "sea": "lagoon",
+   "back": 4.0
   },
   {
    "name": "trevally_school",

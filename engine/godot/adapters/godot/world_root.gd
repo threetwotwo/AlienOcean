@@ -137,6 +137,18 @@ static var night_floor_lux := float(OS.get_environment("AO_NIGHT_FLOOR")) if OS.
 ## the share of the water's scattering that lights the god rays evenly (molecular, Rayleigh-like) on top of the particles'
 ## forward lobe: what makes the shafts show looking down and away from the sun (look/god_rays.gdshaderinc 0.3.0); AO_GOD_BACK
 static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_environment("AO_GOD_BACK") != "" else 1.5
+## UNIFIED WATER TEST (Gary 5 Dec: "a test on the lasting fix"): below the neutral layer every view ray gets ONE water function
+## (look/water_physics w_unified), with only per-eye inputs, so rays at different angles can't land in different pieces (the
+## seams: lagoon glow vs abyss vs floor stand-in vs ocean probe). Blends in per eye over water_neutral_z..+12 m; lagoon exact.
+## AO_WATER_UNIFIED=1 on; AO_FOG_K = the water's own brightness dial (1 = matched to today's horizontal at depth)
+static var WATER_UNIFIED := float(OS.get_environment("AO_WATER_UNIFIED")) if OS.get_environment("AO_WATER_UNIFIED") != "" else 1.0
+static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else 0.5
+## GOD-RAY CARDS (Gary 5 Dec: "cards for god rays, should improve quality and performance"): soft world-stable cards along the
+## beam (adapters/godot/god_ray_cards.gd, look/god_ray_cards.gdshader) instead of the marched shafts. AO_GOD_CARDS=1 on (the
+## marched shafts go off); AO_GOD_CARD_K brightness lever.
+static var GOD_CARDS := OS.get_environment("AO_GOD_CARDS") == "1"
+static var GOD_CARD_K := float(OS.get_environment("AO_GOD_CARD_K")) if OS.get_environment("AO_GOD_CARD_K") != "" else 1.0
+var god_cards: GodRayCards
 static var god_deep := float(OS.get_environment("AO_GOD_DEEP")) if OS.get_environment("AO_GOD_DEEP") != "" else 1.0
 ## style-choice levers (sky size study, Gary 4 Dec 14:27Z): the DRAWN sun and moon discs x these; the light (shadows,
 ## caustics) keeps the real size. Gary's pick 4 Dec 22:40Z: sun x2 + follow, moons x2 + follow (the sea's glitter and the
@@ -243,7 +255,7 @@ func _init() -> void:
 	declare_globals()
 	light = DirectionalLight3D.new(); light.name = "KeyLight"
 	light.shadow_enabled = true; light.directional_shadow_max_distance = 60.0
-	# shadow levers for benches (project.godot holds the Quality defaults, 8192 map and soft filter high; the Performance preset sets 4096 / medium): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
+	# shadow levers for benches (project.godot holds 4096 map and sun filter medium for both presets, Gary 6 Dec): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
 	if OS.get_environment("AO_SHADOW_SIZE") != "": RenderingServer.directional_shadow_atlas_set_size(int(OS.get_environment("AO_SHADOW_SIZE")), true)
 	if OS.get_environment("AO_SHADOW_Q") != "": RenderingServer.directional_soft_shadow_filter_set_quality(int(OS.get_environment("AO_SHADOW_Q")))
 	if OS.get_environment("AO_SHADOW_SPLITS") == "2": light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS   # bench lever (perf thread)
@@ -338,11 +350,11 @@ func _grade_floor(water_y: float, cam_y: float) -> float:
 
 ## The diver's eye in deep water (Gary 5 Dec: "the scene at those depths need to look right"; the torch beside her read pitch
 ## black at 250 m under the surface eye): below the knee (light_neutral_z, so the lagoon is unchanged) the eye opens
-## DEEP_EYE_K of the stops the daylight has lost at its depth (luminance of exp(-Kd (z - knee)) per band), at most
+## DEEP_EYE_K of the stops the daylight has lost at its depth (luminance of exp(-Kd (z - knee)) per band), at most (Gary 5 Dec: "the blue water should get darker with depth": 0.3, max 3; max 2 since the unified water: at 3 the upper view clipped flat blue and the fade below it read as a hard seam at 100 m)
 ## DEEP_EYE_MAX stops. Deep water still reads darker and bluer the deeper you go, never the surface's brightness, and a torch
 ## reads as a torch. AO_DEEP_EYE_K / AO_DEEP_EYE_MAX levers; 0 = the old steady eye.
-static var DEEP_EYE_K := float(OS.get_environment("AO_DEEP_EYE_K")) if OS.get_environment("AO_DEEP_EYE_K") != "" else 0.6
-static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 7.0
+static var DEEP_EYE_K := float(OS.get_environment("AO_DEEP_EYE_K")) if OS.get_environment("AO_DEEP_EYE_K") != "" else 0.3
+static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 2.0
 func deep_eye_stops(z: float) -> float:
 	var dz := z - light_neutral_z
 	if dz <= 0.0 or DEEP_EYE_K <= 0.0: return 0.0
@@ -380,6 +392,9 @@ func attach_camera(cam: Camera3D) -> void:
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # a screen pass, not a solid: never in SDFGI / VoxelGI
 	q.extra_cull_margin = 16384.0; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; q.layers = 1 << 3   # layer 4: the eye's own quads (the sea floor map's captures skip it)
 	cam.add_child(q)
+	if GOD_CARDS and god_cards == null:
+		god_rays = false
+		god_cards = GodRayCards.new(); god_cards.name = "GodRayCards"; god_cards.water_y = water.level; add_child(god_cards)
 	if motes and get_node_or_null("Motes") == null:
 		var mo := Motes.new(); mo.water = water; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
 
@@ -706,7 +721,7 @@ static func declare_globals() -> void:
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
 		"water_sun_w": [V, Vector3.UP], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
-		"water_glow_k": [F, 1.0], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
+		"water_glow_k": [F, 1.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
 		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()],
@@ -750,6 +765,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_neutral_z", light_neutral_z)
 	rs.global_shader_parameter_set("water_rrs", op.rrs)   # the deep water's own colour (look/sea_top: Rrs x Ed where the floor fades)
 	rs.global_shader_parameter_set("water_sun_w", tr)
+	if god_cards != null: god_cards.water_y = water_y; god_cards.sun_w = tr
 	_sun_w = tr
 	rs.global_shader_parameter_set("water_es0", beam_h_lux * WaterOptics.FRESNEL_SUN)   # horizontal lux of the sun just under
 	rs.global_shader_parameter_set("water_ek0", maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k)      # horizontal lux of the sky just under

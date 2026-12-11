@@ -5,13 +5,16 @@
 ##   ground_nonet    the ground keeps everything but the light net in its light() (sun_k = 1): the caustic net's cost on sand
 ##   ground_noblend  the ground keeps its lighting but skips GroundBlend (flat sand colour, the mesh normal): the texture
 ##                   blend's cost (sand, rock, turf, crust, grain, debris reads)
+##   ground_noglit   the ground without its sun glints (far glitter and close jewels): their cost
+##   ground_noripple the ground's sand without ripples (every pixel takes the far path): the ripple fields' cost
+## (6 Dec: ground_nonet matched the old sun_under() call and did nothing since the light() moved to LIGHT_UNDER; fixed)
 
 extends RefCounted
 
 const PLAIN := {"plain_ground": "ground_surface", "plain_rock": "rock_surface", "plain_seabed": "seabed_surface",
 	"plain_standin": "standin_lit", "plain_grass": "seagrass", "plain_fish": "creature_school", "plain_body": "body_surface"}
 const NAMES := ["plain_ground", "plain_rock", "plain_seabed", "plain_standin", "plain_grass", "plain_fish", "plain_body",
-	"ground_nonet", "ground_noblend"]
+	"ground_nonet", "ground_noblend", "ground_noglit", "ground_noripple"]
 
 static var _on := {}
 static var _plain: ShaderMaterial
@@ -28,11 +31,20 @@ static func _variant_shader(n: String, src: Shader) -> Shader:
 	var code := src.code
 	var re := RegEx.new()
 	if n == "ground_nonet":
-		re.compile("vec3 sun_k = sun_under\\([^;]*;")
+		re.compile("vec3 sun_k = LIGHT_UNDER\\([^;]*;")
+		assert(re.search(code) != null, "ground_nonet: the light() call moved")
 		code = re.sub(code, "vec3 sun_k = vec3(1.0);")
 	elif n == "ground_noblend":
 		re.compile("WsSurf S = GroundBlend\\([^;]*;")
 		code = re.sub(code, "WsSurf S; S.alb = cSand; S.rough = 0.9; S.ao = 1.0; S.n = N;")
+	elif n == "ground_noglit":
+		assert(code.contains("G.glit = glit;") and code.contains("jewel_k > 0.0 &&"), "ground_noglit: the glint hooks moved")
+		code = code.replace("G.glit = glit;", "G.glit = 0.0;").replace("jewel_k > 0.0 &&", "false &&")
+	elif n == "ground_noripple":   # the library inlined, its ripple gate forced to the far path
+		var inc := '#include "res://look/world_surface.gdshaderinc"'
+		var ws := FileAccess.get_file_as_string("res://look/world_surface.gdshaderinc")
+		assert(code.contains(inc) and ws.contains("bool noRip = dust ||"), "ground_noripple: the ripple gate moved")
+		code = code.replace(inc, ws.replace("bool noRip = dust ||", "bool noRip = true || dust ||"))
 	var sh := Shader.new(); sh.code = code
 	_variants[n] = sh
 	return sh

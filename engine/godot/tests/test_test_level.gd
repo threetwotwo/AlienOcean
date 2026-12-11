@@ -95,6 +95,11 @@ func _run() -> void:
 	var s0 := lvl.get_state()
 	var rows := []
 	for nm in lvl.toggle_names():
+		# a lagoon part switch with no such part loaded (a run without the lagoon assets: no floor tiles, no reef) has nothing
+		# to show or hide; it is listed as absent, not failed (the asset-less runs of other threads went red on it)
+		if nm in ["lagoon_floor", "lagoon_dress", "lagoon_reef"] and lvl._lagoon_parts(nm).is_empty():
+			rows.append({"switch": nm, "changed": true, "back": true, "absent": true})
+			continue
 		var was := lvl.get_toggle(nm)
 		var f0 := Engine.get_frames_drawn()
 		lvl.set_toggle(nm, not was)

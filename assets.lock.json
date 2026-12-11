@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "6ad3eca73787f8047b11e15b31f681bb",
-   "bytes": 760705,
-   "store": "project files plans/look_refs/14f1218/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "eb344f83738024afb3cc43b9b340b6de",
+   "bytes": 767703,
+   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
+   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "ac8c49bb016ba209748e6dfb52dce988",
-   "bytes": 626026,
-   "store": "project files plans/look_refs/14f1218/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "bb9de27c3f587e70f06198483901f987",
+   "bytes": 629917,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "28eef5c8702dc39fbb43e51c3a6dc1d1",
-   "bytes": 624171,
-   "store": "project files plans/look_refs/14f1218/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "f01d597d3384b2dbb5930004ce5c3c69",
+   "bytes": 636161,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "7de1fcbf81b3306c73ba2bb8e7321882",
-   "bytes": 622025,
-   "store": "project files plans/look_refs/14f1218/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "2b7f9a137fbc059376f1793a192cc040",
+   "bytes": 631429,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "55c27394e1ca615d01380ce4e1fb8481",
-   "bytes": 534561,
-   "store": "project files plans/look_refs/14f1218/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "c9376f24e90e0a143945f9a23ea3d5bd",
+   "bytes": 531432,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "851c08b88768ab745fe3b0ad9e181a01",
-   "bytes": 537686,
-   "store": "project files plans/look_refs/14f1218/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "446d5d5c3e72b8f53c4972cced95ce68",
+   "bytes": 534473,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "2d27f595f5403327cb6519eeed375167",
-   "bytes": 535711,
-   "store": "project files plans/look_refs/14f1218/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1), e04hdo 14f1218 (main 8ba35e6 + PR #289), 5 Dec: Gary approved true sand instead of the false green meadow"
+   "md5": "67c247007a2ea2a5cded028136c83577",
+   "bytes": 533018,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

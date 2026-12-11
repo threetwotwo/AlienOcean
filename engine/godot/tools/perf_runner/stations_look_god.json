@@ -130,6 +130,168 @@
     "god_rays": false,
     "taa": true
    }
+  },
+  {
+   "name": "god_am__lagoon_snell_up",
+   "hour": 10.0,
+   "tp": 1,
+   "pitch": 1.2,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   },
+   "shot": "first_person"
+  },
+  {
+   "name": "god_am__lagoon_snell_up__off",
+   "hour": 10.0,
+   "tp": 1,
+   "pitch": 1.2,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   },
+   "shot": "first_person"
+  },
+  {
+   "name": "god_am__lagoon_up45",
+   "hour": 10.0,
+   "tp": 1,
+   "pitch": 0.7,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   },
+   "shot": "first_person"
+  },
+  {
+   "name": "god_am__lagoon_up45__off",
+   "hour": 10.0,
+   "tp": 1,
+   "pitch": 0.7,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   },
+   "shot": "first_person"
+  },
+  {
+   "name": "god_noon__lagoon_snell_up",
+   "hour": 12.0,
+   "tp": 5,
+   "pitch": 1.2,
+   "yaw": 0.0,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   },
+   "shot": "first_person"
+  },
+  {
+   "name": "god_noon__lagoon_snell_up__off",
+   "hour": 12.0,
+   "tp": 5,
+   "pitch": 1.2,
+   "yaw": 0.0,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   },
+   "shot": "first_person"
+  },
+  {
+   "name": "god_am__abyss_snell_up",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "pitch": 1.2,
+   "yaw": 0.0,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   },
+   "shot": "first_person"
+  },
+  {
+   "name": "god_am__abyss_snell_up__off",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "pitch": 1.2,
+   "yaw": 0.0,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   },
+   "shot": "first_person"
+  },
+  {
+   "name": "god_am__abyss_up45",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "pitch": 0.7,
+   "yaw": 3.1416,
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_am__abyss_up45__off",
+   "hour": 10.0,
+   "pos": [
+    700.0,
+    12.0,
+    0.0
+   ],
+   "pitch": 0.7,
+   "yaw": 3.1416,
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_noon__open_down",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "god_rays": true,
+    "taa": true
+   }
+  },
+  {
+   "name": "god_noon__open_down__off",
+   "pos": [
+    1150.0,
+    3.0,
+    0.0
+   ],
+   "yaw": 0.0,
+   "pitch": -1.4,
+   "hour": 12.0,
+   "sea": "lagoon",
+   "toggles": {
+    "god_rays": false,
+    "taa": true
+   }
   }
  ]
 }

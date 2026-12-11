@@ -340,6 +340,15 @@ func _tp_index(st: Dictionary) -> int:
 			if str(lvl.teleports[i].name).match(str(st.tp_name)): return i
 		push_error("perf_runner: no teleport named '%s' (reef teleports need AO_PIECES); using Start" % st.tp_name)
 		return 0
+	if st.has("back"):   # "back": metres the girl starts behind the teleport, along the station's view (a view clear of a rock face)
+		var nmb := "perf: " + str(st.name)
+		for i in lvl.teleports.size():
+			if lvl.teleports[i].name == nmb: return i
+		var src: Dictionary = lvl.teleports[int(st.get("tp", 0))]
+		var yb := float(st.get("yaw", src.get("yaw", 0.0)))
+		var fwd := Vector3(-sin(yb), 0.0, -cos(yb))
+		lvl.teleports.append({"name": nmb, "feet": (src.feet as Vector3) - fwd * float(st.back), "yaw": yb, "swim": true})
+		return lvl.teleports.size() - 1
 	if not st.has("pos"): return int(st.get("tp", 0))
 	var nm := "perf: " + str(st.name)
 	for i in lvl.teleports.size():
@@ -349,12 +358,17 @@ func _tp_index(st: Dictionary) -> int:
 		"yaw": float(st.get("yaw", 0.0)), "swim": true})
 	return lvl.teleports.size() - 1
 
+var _shot0 := ""
 func _aim(cam, st: Dictionary) -> void:
 	if cam == null: return
 	# a teleport station without its own yaw looks where the teleport faces (the reef's crest out over the drop, the wall)
 	var y0: float = float(lvl.teleports[_tp_index(st)].get("yaw", 0.0)) if not st.has("yaw") else 0.0
 	cam.yaw = float(st.get("yaw", y0)); cam.pitch = float(st.get("pitch", -0.1))
-	if st.has("shot") and "shot" in cam: cam.shot = String(st.shot)   # optional camera shot, e.g. "first_person" for close-ups (texture audit)
+	# optional camera shot, e.g. "first_person" for close-ups (texture audit) and Snell's window looking up; a station without one
+	# goes back to the run's first shot (a first_person station used to leave every later station in her head)
+	if "shot" in cam:
+		if _shot0 == "": _shot0 = String(cam.shot)
+		cam.shot = String(st.get("shot", _shot0))
 
 ## Brightness numbers of a frame on a 160x90 copy: mean luma (0-1) and the share of pixels brighter than 0.92 with almost
 ## no colour (the white void Gary saw looking down in open water reads as a large share here).
