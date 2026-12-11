@@ -32,8 +32,6 @@ const SWIM_ANKLE_RATE := 6.0
 var swim_ankle_rel := {}
 var leg_out_prev := {}      # per side: last tick's swimming ankle against the hip (the no-jerk cap)
 var swim_fold_hang := {}    # per side: the fold goes to the hang (legs down under her) instead of the trim (beside rock)
-var kneel_draw := {}       # (r3b) per side: the drawn leg's share of the motor's chain (m02 rest_legs, eased out over KNEEL_DRAW_OUT)
-var kneel_plant := {}       # (lever 5 r3) per side: [the kneeling knee's place on the sand, its shin's line], held in the world once she has settled (m02 seabed_rest, kneel_settled)
 var swim_fold := {}         # per side: how far each leg is folded toward trim to keep the foot out of the sand
 var pelv_yaw_off := 0.0     # pelvis held back by a planted foot's hip rotation range (fast turns)
 var support_dg := 0.0     # pelvis ground from the feet's support minus the floor under her centre (stairs)
@@ -78,20 +76,6 @@ var plant_fresh := {"L": true, "R": true}
 const SWIM_SOLE_CLEAR := 0.015
 const SWIM_WALL_CLEAR := 0.22    # swimming: the legs start tucking away from a rock face this far off it (foot half-width 3.5 cm,
                                  # the rest is anticipation: the fold eases in over ~0.2 s while she turns, never snaps)
-## (lever 5 r3) the seabed rest's kneel (m02 seabed_rest, KNEEL_*): the leg the swim draws goes, by the settle's share,
-## to a kneeling leg: its knee on the sand (the joint KNEE_R over it) behind the hip by what the thigh's length leaves
-## of the hip's height, its shin laid back along the sand from it (rising KNEEL_SHIN), its foot pointed: its plane through
-## that knee (BM.leg kneeAt). Once she has settled (m02 kneel_settled) the knee's place and the shin's line are held in
-## the world (no slide on the sand), and given back as she rises out of it
-const KNEEL_FOOT := -1.20        # rad: kneeling, the foot pointed along the shin (the solver's pitch, toward the sole)
-const KNEEL_OUT := 0.015         # m: the knee a little out from under its hip
-const KNEEL_DRAW := 0.25         # (r3b) the leg drawn is the motor's chain whole once its legs' share of the kneel (m02 rest_legs) is past this
-const KNEEL_SOFT := 0.008        # m: (r3b) the knee's flesh gives this much on the sand (the stress mannequin's knee 0.038 over the joint, m02 KNEE_R 0.040): her last sink onto her knees (m02 REST_SINK) bears on it; only past it does the sand lay the thigh back
-const KNEEL_DRAG := 0.015        # m: (r3b) the knee's place on the sand is dragged along once the chain's knee is this far from it (closer, it is held)
-const KNEEL_DRAW_OUT := 0.5     # s: (r3b) ... and the swim's path takes the leg back over this once the chain is out of it (its legs' share under KNEEL_DRAW_END)
-const KNEEL_DRAW_END := 0.02
-const KNEEL_LIFT := 0.03         # m: (r3b) the plant lets the knee go as the chain's knee rises this far off its rest on the sand
-const KNEEL_ANKLE := 0.015       # m: (r3b) the ankle's joint at least this over the knee's height over the sand (the shin lies on the sand, its flesh under it)
 const SWIM_PELV_OWN := 0.18    # m: (lever 5 r3) the hips' guard over the sand where the motor plans her height over it (m02 floor_own; otherwise 0.28)
 const LEG_MAX_REL := 8.0        # m/s: the swimming ankle against the hip, at most (the sprint kick peaks ~6.5)
 const SWIM_FOLD_W_WALL := 13.0   # rad/s: the fold away from a rock face (the sand's 40 follows a sinking body; a wall is foreseen)   # swimming: sole plate kept this far above the floor
@@ -534,14 +518,6 @@ func update_swim(dt: float, s, _input, total_time: float, env: Dictionary, sense
 		dt /= n
 	_sa_back = 0.0
 	var pose := _update_swim_step(dt, s, _input, total_time, env, sense, on_stroke_pull, on_shore_footstep)
-	# (lever 5 r3) the seabed rest (m02 seabed_rest, 0..1: she settles onto her knees on the sand), published in the pose for
-	# the reflexes that follow (limb_reflex reads it here as pose.seabed_rest, or from the motor as s.seabed_rest), with
-	# where her knees rest once she has settled (pose.seabed_knees: per side the knee's place on the sand, or absent)
-	pose["seabed_rest"] = float(s.seabed_rest) if not thalassa_exact else 0.0
-	if not thalassa_exact and kneel_plant.size() > 0:
-		var kk := {}
-		for sd in kneel_plant: kk["L" if float(sd) < 0.0 else "R"] = (kneel_plant[sd] as Array)[0]
-		pose["seabed_knees"] = kk
 	if not thalassa_exact:
 		# FIX (Gary, Mac 28 Nov: "elbows are noodles"): a long frame is caught up in n rig steps, but the skeleton pass
 		# ran once with the last step's dt, so its springs (follow-through, soft arms) saw 1/n of the time and read the
@@ -2363,6 +2339,18 @@ func _sw_leg(s, back_s: float, split: float, g: float, th_bias: float, knee_g: f
 	return Vector2(th_bias + th, th_bias + th + SC_KNEE_MIN + 0.5 * (d + sqrt(d * d + SA_KNEE_EPS * SA_KNEE_EPS)))
 # ============================================================== swim wave4 (END)
 
+## [knee, ankle]: (r3b, kept from the retired seabed settle for lever 3, the legs meeting the sand by contact) the motor's
+## own leg chain on her drawn trunk: its hips' and knees' bend (m02 leg_h, leg_k: + thighs toward her belly, + shins
+## toward her back) laid on her trunk's line (spine_dir, toward her feet) and her belly (body_belly) from 'hip'. The
+## settle drew a chord lerped by its clock from one leg pose to another, and the legs whipped in at 2.2 m/s against a
+## still pelvis (critique_settle fault 2); a leg drawn from the chain moves only as the motor's legs do, through their
+## own dynamics (LEG_TONE). Hand the knee to BM.leg as opts.kneeAt (its plane through it) and the ankle as its target
+func motor_leg_chain(s, hip: Vector3, spine_dir: Vector3, body_belly: Vector3) -> Array:
+	var d_t: Vector3 = spine_dir * cos(s.leg_h) + body_belly * sin(s.leg_h)
+	var d_s: Vector3 = spine_dir * cos(s.leg_h - s.leg_k) + body_belly * sin(s.leg_h - s.leg_k)
+	var knee: Vector3 = hip + d_t * thigh_len
+	return [knee, knee + d_s * shin_len]
+
 func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary, sense = null, on_stroke_pull = null, on_shore_footstep = null) -> Dictionary:
 	_step_dt = clampf(dt, 0.0001, 0.05)
 	_brain_fresh = false
@@ -2568,9 +2556,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# (swim r7) open water: her pitch is the motor's attitude; the hover's drawn layers (the look, the strokes' leans,
 		# the breath, the tide's sway: the upright pose's offsets from the float) ride on it as far as she has folded
 		# into the float; her breath pitches her drifting line (SF_DRIFT_PITCH, the stand-in above)
-		# (lever 5 r3: kneeling, her hips are bent by the kneel, not folded into the float: the hover's drawn layers do not ride her trunk)
-		# (r3b: and readying, her legs coming down under her for it, m02 rest_legs)
-		var tb_att: float = s.att_pitch + (open_up - SA_HOVER_PITCH) * clampf(s.att_fold, 0.0, 1.0) * (1.0 - clampf(s.rest_legs, 0.0, 1.0)) + SF_DRIFT_PITCH * _breath_wave() * sf_drift * (1.0 - clampf(s.att_fold, 0.0, 1.0))
+		var tb_att: float = s.att_pitch + (open_up - SA_HOVER_PITCH) * clampf(s.att_fold, 0.0, 1.0) + SF_DRIFT_PITCH * _breath_wave() * sf_drift * (1.0 - clampf(s.att_fold, 0.0, 1.0))
 		target_body_pitch = lerpf(tb_rig, tb_att, sf_eased)
 		stream_mix = lerpf(maxf(stream_mix, lv * level_w), sf_stream, sf_att * (1.0 - tread))     # (swim r7) the pose's share of the stream: her legs' fold (see sa_idle above)
 	var spine_ctrl: Dictionary = physics_control.get_control("Spine")
@@ -2681,8 +2667,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var raw_pelv_y := raw_neck.y + spine_dir.y * 0.470
 	if is_finite(smooth_support_y):
 		var min_pelv := smooth_support_y + 0.28
-		# (lever 5 r3) where the motor sees the sand and plans her height over it (m02 floor_own: her skim, her trim, her
-		# kneel) this lift is only a guard: at 0.28 it held her hips over the skim's plane (the descend button's skim, her
+		# (lever 5 r3) where the motor sees the sand and plans her height over it (m02 floor_own: her skim, her trim) this
+		# lift is only a guard: at 0.28 it held her hips over the skim's plane (the descend button's skim, her
 		# shoulders 0.25 m off the sand, came out 0.28)
 		if not thalassa_exact: min_pelv = smooth_support_y + lerpf(0.28, SWIM_PELV_OWN, clampf(s.floor_own, 0.0, 1.0))
 		var pelv_judge := raw_pelv_y
@@ -2711,7 +2697,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# does not know the breath (the brain's, in the rig); the motor's own idle heave runs on its own clock.
 		# Owner: m02 motor. Removal: hand the breath's volume to the motor and let its heave follow it.
 		_sw_rise += (SW_BREATH_RISE * _breath_wave() * sa_idle - _sw_rise / 3.0) * dt
-		neck_pos.y += _sw_rise * (1.0 - clampf(s.rest_legs, 0.0, 1.0))     # (lever 5 r3: kneeling, her knees on the sand bear her breath's lift; r3b: from the readying on)
+		neck_pos.y += _sw_rise
 
 	var swim_fluid := clampf(maxf(effort, stream_mix * 0.85), 0.0, 1.15)
 	var wave_amp := lerpf(0.022, 0.048, stream_mix) * (1.0 - glide_blend * 0.14) * (1.0 + sprint_blend * 0.22)
@@ -2912,15 +2898,6 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# turn the offset into a tilt of a rigid pelvis instead (same direction, fixed width)
 		hip_l = pelvis_pos + BM.nrm(hip_l - pelvis_pos) * hip_half_w
 		hip_r = pelvis_pos + BM.nrm(hip_r - pelvis_pos) * hip_half_w
-		if s.seabed_rest > 0.0:
-			# (r3b) kneeling, her pelvis sits level on her thighs (their knees on the sand): the trunk's idle roll is not laid
-			# on her hips' line (near plumb thighs, a hip 7 mm lower on the roll pushed its knee 7 mm into the sand)
-			var hmid := 0.5 * (hip_l + hip_r)
-			var hd := 0.5 * (hip_r - hip_l)
-			var hd_l := Vector3(hd.x, 0.0, hd.z)
-			if hd_l.length() > 1e-4:
-				hd = BM.nrm(hd.lerp(BM.nrm(hd_l) * hd.length(), clampf(s.seabed_rest, 0.0, 1.0))) * hd.length()
-				hip_l = hmid - hd; hip_r = hmid + hd
 
 	var breath_scale := 1.0 + sin(breath_phase) * 0.025
 	if not thalassa_exact and brain_out.has("breathCentered"): breath_scale = 1.0 + _breath_wave() * 0.024     # (the brain's breath, as on land)
@@ -3906,94 +3883,6 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 					solved = solve_noclip_leg(hip, ankle, side, spine_dir, body_belly, surf_env, opts)
 				else:
 					solved = BM.leg(hip, ankle, side, spine_dir, body_belly, thigh_len, shin_len, opts)
-		var opts_used := opts
-		var kd_prev: float = kneel_draw.get(side, 0.0)
-		if not thalassa_exact and (s.rest_legs > 1e-4 or kd_prev > 1e-4) and get_floor != null:
-			# (lever 5 r3) the seabed rest: she kneels (KNEEL_*, above). r3b (critique_settle fault 2: the legs whipped in at
-			# 2.2 m/s and flicked out at 2.5-2.8 against a still pelvis): ROOT, the drawn leg was a chord lerped by the
-			# settle's clock from the trim's leg (shins up) to a drawn kneel; the motor's own legs, which go to the kneel's
-			# through their dynamics (m02 kneel_legs, LEG_TONE), were not what was drawn. Now the leg drawn is the motor's
-			# chain (its hips' and knees' bend, leg_h / leg_k, on her trunk's line), which comes down under her as she
-			# readies (m02 rest_ready, rest_legs) and goes back into her line as she rises out of it; the sand only stops
-			# it: the knee rests on it (the joint KNEE_R over it, the thigh laid back as far as the hip's height leaves),
-			# the shin lies on it, and once settled the knee and the shin are held where they lie (kneel_plant)
-			# (the chain is drawn whole from early on: through the swim's leg spring, unfed near the sand, the swim's own path
-			# trailed it by 0.2-0.3 s and gathered the release's arc late, the toes at 0.9-1.1 m/s)
-			# (and given back to the swim's path over KNEEL_DRAW_OUT once the chain is out of the kneel: the path, still
-			# trailing the chain's last move, bent the knees 30 deg 0.8 s after the let-go)
-			var kw: float = smoothstep(0.0, KNEEL_DRAW, s.rest_legs)
-			if s.rest_legs < kd_prev: kw = kd_prev if s.rest_legs > KNEEL_DRAW_END else maxf(kw, kd_prev - dt / KNEEL_DRAW_OUT)
-			kneel_draw[side] = kw
-			var kr: float = s.seabed_rest
-			var back_h := Vector3(spine_dir.x, 0.0, spine_dir.z)
-			back_h = BM.nrm(back_h) if back_h.length() > 1e-3 else -fwd_horiz
-			var out_h := BM.nrm(Vector3(body_right.x, 0.0, body_right.z)) * side
-			var k_r: float = s.KNEE_R
-			var d_t: Vector3 = spine_dir * cos(s.leg_h) + body_belly * sin(s.leg_h)
-			var d_s: Vector3 = spine_dir * cos(s.leg_h - s.leg_k) + body_belly * sin(s.leg_h - s.leg_k)
-			var knee_k: Vector3 = hip + d_t * thigh_len + out_h * (KNEEL_OUT * kw)
-			var ky: float = get_floor.call(knee_k.x, knee_k.z)
-			var k_clear: float = knee_k.y - (ky + k_r) if is_finite(ky) else INF     # (the chain's knee over its rest on the sand)
-			k_r -= KNEEL_SOFT     # (the knee's flesh gives this much under her last sink onto it: the thigh does not lay back, the knee does not slide)
-			if is_finite(ky) and knee_k.y < ky + k_r:
-				# the knee on the sand: the thigh keeps its line across her (out_h) and lays back along her heading as far as
-				# the hip's height over the sand leaves of its length
-				var w := knee_k - hip
-				var lat := w.dot(out_h)
-				var dy: float = hip.y - (ky + k_r)
-				var hz2 := thigh_len * thigh_len - dy * dy - lat * lat
-				if hz2 > 0.0 and dy > 0.0:
-					var fwd_c := w - out_h * lat - Vector3.UP * w.y
-					var along := fwd_c.dot(back_h)
-					var side_c := fwd_c - back_h * along
-					var along_n := sqrt(maxf(0.0, hz2 - side_c.length_squared()))
-					knee_k = hip + out_h * lat + side_c + back_h * maxf(along, along_n) - Vector3.UP * dy
-				else:
-					knee_k.y = ky + k_r
-			var ankle_k: Vector3 = knee_k + d_s * shin_len
-			var ay: float = get_floor.call(ankle_k.x, ankle_k.z)
-			if is_finite(ay):
-				# the shin lies back along the sand (rising KNEEL_SHIN from the knee at the least, the sand under it as it is)
-				var a_min: float = ay + k_r + KNEEL_ANKLE
-				if ankle_k.y < a_min:
-					var ws := ankle_k - knee_k
-					var dys := a_min - knee_k.y
-					var hzs := Vector3(ws.x, 0.0, ws.z)
-					var hl := sqrt(maxf(0.0, shin_len * shin_len - dys * dys))
-					ankle_k = knee_k + (BM.nrm(hzs) if hzs.length() > 1e-4 else back_h) * hl + Vector3.UP * dys
-			# settled, the knee stays where it rests on the sand: its place on it is held (kneel_plant) against the drawn
-			# body's small motions (the hips' sway, the trunk's), dragged along only once the chain's knee is KNEEL_DRAG
-			# away (its own move: rising out of it, the thigh swings back), and given up as the chain's knee lifts off the
-			# sand (KNEEL_LIFT). The thigh reaches toward the held place from the hip, the shin hangs from it as the chain's.
-			# (r3b: held whole by the settle's share, the plant pinned the knee while the chain's had already moved, and let
-			# it go late and fast: the ankles at 1.1 m/s)
-			if s.kneel_settled() and not kneel_plant.has(side): kneel_plant[side] = [knee_k, (ankle_k - knee_k).normalized()]
-			if kneel_plant.has(side):
-				var kp: Array = kneel_plant[side]
-				var pk: Vector3 = kp[0]
-				var dxz := Vector2(knee_k.x - pk.x, knee_k.z - pk.z)
-				if dxz.length() > KNEEL_DRAG:
-					dxz *= 1.0 - KNEEL_DRAG / dxz.length()
-					pk.x += dxz.x; pk.z += dxz.y
-					kp[0] = pk
-				var wp: float = (1.0 - smoothstep(0.0, KNEEL_LIFT, k_clear)) * clampf(kr * 4.0, 0.0, 1.0)
-				var kq: Vector3 = hip + (Vector3(pk.x, knee_k.y, pk.z) - hip).normalized() * thigh_len
-				var sh_d: Vector3 = (ankle_k - knee_k) / shin_len
-				knee_k = knee_k.lerp(kq, wp)
-				ankle_k = knee_k + sh_d * shin_len
-			var ko := opts.duplicate()
-			ko.kneeAt = knee_k; ko.kneeAtW = kw
-			ko.softReach = lerpf(float(opts.softReach), 0.9999, kw); ko.softMargin = lerpf(float(opts.softMargin), 0.0, kw)
-			ko.kneeOutBias = lerpf(float(opts.kneeOutBias), 0.0, kw); ko.hipExtOnThigh = lerpf(float(opts.get("hipExtOnThigh", 0.0)), 1.0, kw)
-			ko.maxHipFlexDeg = maxf(float(opts.maxHipFlexDeg), 125.0)
-			ko.anklePitchRad = lerpf(float(opts.anklePitchRad), KNEEL_FOOT, kw); ko.minAnklePitchRad = minf(float(opts.minAnklePitchRad), KNEEL_FOOT)
-			ko.groundBlend = float(opts.groundBlend) * (1.0 - kw)
-			opts_used = ko
-			solved = BM.leg(hip, (solved.ik.eff as Vector3).lerp(ankle_k, kw), side, spine_dir, body_belly, thigh_len, shin_len, ko)
-		else:
-			kneel_draw.erase(side)
-		if kneel_plant.has(side) and (thalassa_exact or s.rest_legs <= 1e-4):
-			kneel_plant.erase(side)
 		if not thalassa_exact and s.ground_walk_blend < 0.15:
 			# NO JERK (Gary 28 Nov, the playtest: "jerky motions due to limbs colliding ... no jerk/jitter"): whatever the sand
 			# fold, the rock fold and the clearance pushes decide, the swimming foot never moves faster than LEG_MAX_REL
@@ -4005,7 +3894,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var cap := LEG_MAX_REL * dt
 				if dv.length() > cap:
 					rel = (pr as Vector3) + dv * (cap / dv.length())
-					solved = BM.leg(hip, hip + rel, side, spine_dir, body_belly, thigh_len, shin_len, opts_used)     # (r3b: kneeling, the kneel's own options)
+					solved = BM.leg(hip, hip + rel, side, spine_dir, body_belly, thigh_len, shin_len, opts)
 			leg_out_prev[side] = rel
 		else:
 			leg_out_prev.erase(side)
