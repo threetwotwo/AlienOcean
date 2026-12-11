@@ -2956,6 +2956,13 @@ const RF_BRUSH_VIN := 0.30
 const RF_BRUSH_PLUMB := 45.0
 const RF_BRUSH_T := 0.50
 const RF_BRUSH_GAP := 3.0
+# and the tactile touch's resting palms (rethink lever 2: slow near the sand, a hand rests on it): down at RF_BRUSH_VIN or
+# slower, no slide over the sand past RF_TOUCH_SLIDE while resting, the arm RF_BRUSH_PLUMB or more off plumb unless she
+# is still (under RF_TOUCH_STILL), off the sand by RF_TOUCH_V or RF_TOUCH_STICK after the stick is pushed
+const RF_TOUCH_SLIDE := 0.01
+const RF_TOUCH_STILL := 0.06
+const RF_TOUCH_V := 0.35
+const RF_TOUCH_STICK := 0.20
 const RF_POSE_AT := 0.25     # s after a balance / catch / stumble onset its hand's place is taken (J56)
 const RF_W_RATE := 5.3
 const RF_FOOT_RATE := 12.5
@@ -3090,7 +3097,7 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 		if OS.has_environment("BS_REFLEX") and (w > 0.001 or h.phase != "idle"):
 			print("    rf t=%.2f %s %s %s w=%.3f c=%s sup=%s lead=%s" % [t, k, h.kind, h.phase, w, h.contact, o.suppressed, o.lead])
 	rf.max_w = maxf(rf.max_w, any_w)
-	if not sk.is_empty() and p.mode == "swim": _rf_brush(sk, dt)
+	if not sk.is_empty() and p.mode == "swim": _rf_brush(sk, dt, o)
 	for k in ["footL", "footR"]:
 		var f: Dictionary = o[k]
 		if f.w > 0.5 and f.kind != "":
@@ -3139,10 +3146,13 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 			if rf.toe_run[side] >= 2: _fail("J55", "foot%s sole or toe inside rock" % side)
 
 ## J57: palm touches on the seabed while she swims (see RF_BRUSH_*)
-func _rf_brush(sk: Dictionary, dt: float) -> void:
+func _rf_brush(sk: Dictionary, dt: float, o: Dictionary) -> void:
 	var rf: Dictionary = rec.rf
-	if not rf.has("br"): rf.br = {"n": 0, "vin": 0.0, "plumb": 180.0, "long": 0.0, "last_end": -INF, "L": {}, "R": {}}
+	if not rf.has("br"): rf.br = {"n": 0, "vin": 0.0, "plumb": 180.0, "long": 0.0, "last_end": -INF, "L": {}, "R": {}, "tn": 0, "slide": 0.0, "tplumb": 180.0}
 	var br: Dictionary = rf.br
+	var sw = body.motor.swimmer
+	var bspd: float = sw.get_speed()
+	br.stick_t = (float(br.get("stick_t", 0.0)) + dt) if float(sw.input_mag) > 0.1 else 0.0
 	for k in ["L", "R"]:
 		var sd: String = k.to_lower()
 		var hs: Dictionary = br[k]
@@ -3160,6 +3170,13 @@ func _rf_brush(sk: Dictionary, dt: float) -> void:
 		# (the speed it comes down at: the most over its last 8 cm to the sand)
 		hs.vwin = maxf(float(hs.get("vwin", 0.0)), vin) if d < 0.08 else 0.0
 		var on := d < RF_CONTACT
+		if on and not hs.get("on", false):
+			hs.tact = bool((o[k] as Dictionary).get("tact", false))
+		if hs.get("tact", false):
+			_rf_touch(k, hs, br, sk, pc, n, on, bspd)
+			hs.on = on
+			if not on: hs.tact = false
+			continue
 		if on and not hs.get("on", false):
 			br.n += 1; hs.t0 = t
 			br.vin = maxf(br.vin, hs.vwin)
@@ -3181,6 +3198,31 @@ func _rf_brush(sk: Dictionary, dt: float) -> void:
 		elif hs.get("on", false):
 			br.last_end = t; hs.long_failed = false
 		hs.on = on
+
+## J57 for a tactile touch's resting palm (RF_TOUCH_*)
+func _rf_touch(k: String, hs: Dictionary, br: Dictionary, sk: Dictionary, pc: Vector3, n: Vector3, on: bool, bspd: float) -> void:
+	if not on: return
+	if not hs.get("on", false):
+		br.tn += 1; hs.p0 = pc; hs.f_slide = false; hs.f_v = false; hs.f_s = false; hs.plumb_run = 0
+		br.vin = maxf(br.vin, hs.vwin)
+		if hs.vwin > RF_BRUSH_VIN: _fail("J57 touch", "%s palm came down on the sand at %.2f m/s (most %.2f)" % [k, hs.vwin, RF_BRUSH_VIN])
+	var dp: Vector3 = pc - (hs.p0 as Vector3)
+	var sl: float = (dp - n * dp.dot(n)).length()
+	br.slide = maxf(br.slide, sl)
+	if sl > RF_TOUCH_SLIDE and not hs.f_slide:
+		hs.f_slide = true; _fail("J57 touch", "%s resting palm slid %.0f mm over the sand (most %.0f)" % [k, sl * 1000.0, RF_TOUCH_SLIDE * 1000.0])
+	var sd: String = k.to_lower()
+	var wr: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+	var shp: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+	var ang: float = rad_to_deg(acos(clampf((shp - wr).normalized().dot(n), -1.0, 1.0)))
+	if bspd >= RF_TOUCH_STILL:
+		br.tplumb = minf(br.tplumb, ang)
+		hs.plumb_run = (int(hs.plumb_run) + 1) if ang < RF_BRUSH_PLUMB else 0
+		if int(hs.plumb_run) == 2: _fail("J57 touch", "%s arm %.0f deg off plumb on the sand while she moves (a strut; at least %.0f)" % [k, ang, RF_BRUSH_PLUMB])
+	if bspd > RF_TOUCH_V and not hs.f_v:
+		hs.f_v = true; _fail("J57 touch", "%s palm still on the sand at %.2f m/s (off by %.2f)" % [k, bspd, RF_TOUCH_V])
+	if float(br.stick_t) > RF_TOUCH_STICK + 1e-4 and not hs.f_s:
+		hs.f_s = true; _fail("J57 touch", "%s palm still on the sand %.2f s after the stick (off by %.2f)" % [k, br.stick_t, RF_TOUCH_STICK])
 
 func _rf_end() -> String:
 	if not rec.has("rf"):
@@ -3206,7 +3248,9 @@ func _rf_end() -> String:
 	for k in rf.peak_rel: rec.reflex.peak_rel[k] = [rf.peak_rel[k].x, rf.peak_rel[k].y, rf.peak_rel[k].z]
 	var brs := ""
 	if rf.has("br") and int(rf.br.n) > 0:
-		brs = ", seabed touches %d (down at %.2f m/s, arm %.0f deg off plumb, longest %.2f s)" % [rf.br.n, rf.br.vin, rf.br.plumb, rf.br.long]
+		brs = ", seabed brushes %d (down at %.2f m/s, arm %.0f deg off plumb, longest %.2f s)" % [rf.br.n, rf.br.vin, rf.br.plumb, rf.br.long]
+	if rf.has("br") and int(rf.br.tn) > 0:
+		brs += ", resting touches %d (slide %.0f mm, arm moving %.0f deg off plumb)" % [rf.br.tn, rf.br.slide * 1000.0, rf.br.tplumb]
 	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f%s" % [
 		", ".join(on) if on.size() > 0 else "none", rf.d_max * 1000.0, rf.touch_ticks, rf.get("rate_L", 0.0), rf.get("rate_R", 0.0), rf.max_w, brs]
 # ---------------------------------------------------------------- limb reflexes END
