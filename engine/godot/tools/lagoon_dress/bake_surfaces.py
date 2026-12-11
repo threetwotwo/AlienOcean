@@ -1,4 +1,4 @@
-"""bake_surfaces.py 0.2.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
+"""bake_surfaces.py 0.3.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
 game textures for the dressed lagoon pieces.
 
 WHY (gap audit, 28 Nov): in the game every dress piece is drawn from its vertex colour only (kf_paint.py evaluates the key frame
@@ -18,7 +18,7 @@ WHAT: per piece, with the key frame family (papers/.../keyframe/v7/kf_family_v7.
   the lime tops and the saturated table (measured 11 Dec: table green x0.43, patch rock C* 17 -> 31). So BC is no longer baked by
   default (BAKE_BC=1 for comparisons); the bake adds only what the vertex paint cannot carry: N (form) and ORM (R = AO, G = roughness,
   B = 0), one packed map instead of two. Per-pass samples: colour/normal/roughness 4, AO BAKE_SPP.
-Run: bpyenv python3 bake_surfaces.py <pieces_dir> <out_dir> [piece ...]   (env BAKE_RES=2048 (max) BAKE_TEXEL BAKE_SPP=16 BAKE_BC=0 KF_FAMILY=...)
+Run: bpyenv python3 bake_surfaces.py <pieces_dir> <out_dir> [piece ...]   (env BAKE_RES=2048 (max) BAKE_TEXEL BAKE_SPP=16 BAKE_BC=0 BAKE_HIGH=1 (round 2: N from the subdivided + displaced copy; BAKE_CAGE m) KF_FAMILY=...)
 """
 import os, sys, math, json, importlib.util
 import bpy
@@ -94,6 +94,20 @@ def fill_empty(px, covered):
         full = np.where(w[..., None] > 0, c / np.maximum(w, 1e-6)[..., None], up)
     return full
 
+HIGH_MATS = ('KF_Rock', 'KF_Coral_boulder')   # kf_family _DISPLACED: the materials the key frame displaces for real (prepare_rock)
+
+def make_high(o, mat):
+    """0.3.0 (round 2, 11 Dec): the surface the key frame actually renders. kf_family's prepare_rock subdivides each displaced piece
+    (Catmull-Clark, 2 levels) and the material displaces it for real (_form mounds, lips, crevices; displacement BOTH). That rounding
+    is why the v7c arch reads as soft lumps where the raw game mesh shows flutes and facets. A copy of the piece gets the same
+    subdivision and true displacement; its normal is then baked onto the game mesh (selected to active)."""
+    hi = o.copy(); hi.data = o.data.copy(); hi.name = o.name + '_high'; bpy.context.scene.collection.objects.link(hi)
+    md = hi.modifiers.new('kf_subdiv', 'SUBSURF'); md.subdivision_type = 'CATMULL_CLARK'
+    md.levels = md.render_levels = int(os.environ.get('BAKE_HIGH_LEVELS', 2))
+    mh = mat.copy(); mh.name = mat.name + '_high'; mh.displacement_method = 'BOTH'
+    hi.data.materials.clear(); hi.data.materials.append(mh)
+    return hi
+
 def bake(o, mat, res, out, name):
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'
     sc.cycles.samples = int(os.environ.get('BAKE_SPP', 16)); sc.render.bake.margin = 8
@@ -109,7 +123,15 @@ def bake(o, mat, res, out, name):
     if os.environ.get('BAKE_BC', '0') == '1':
         target('BC', True);   sc.render.bake.use_pass_direct = False; sc.render.bake.use_pass_indirect = False; sc.render.bake.use_pass_color = True
         bpy.ops.object.bake(type='DIFFUSE')
-    target('N', False);   sc.render.bake.normal_space = 'TANGENT'; bpy.ops.object.bake(type='NORMAL')
+    target('N', False);   sc.render.bake.normal_space = 'TANGENT'
+    hi = make_high(o, mat) if os.environ.get('BAKE_HIGH', '0') == '1' and any(mat.name.startswith(m) for m in HIGH_MATS) else None
+    if hi is not None:   # high-to-low: the normal of the surface the key frame renders, cast onto the game mesh
+        hi.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active = o
+        b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = float(os.environ.get('BAKE_CAGE', 0.10)); b.max_ray_distance = 2.0 * b.cage_extrusion
+        bpy.ops.object.bake(type='NORMAL')
+        b.use_selected_to_active = False; hi.hide_render = True; hi.select_set(False)
+    else:
+        bpy.ops.object.bake(type='NORMAL')
     target('R', False);   bpy.ops.object.bake(type='ROUGHNESS')
     sc.cycles.samples = spp
     target('AO', False);  sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = 0.5; bpy.ops.object.bake(type='AO')
