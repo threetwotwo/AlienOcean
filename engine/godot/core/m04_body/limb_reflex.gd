@@ -355,6 +355,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		"reachL": cands.L.get("reach", INF), "reachR": cands.R.get("reach", INF),
 		"holdL": hands.L.phase in ["noticing", "reaching", "contact"], "holdR": hands.R.phase in ["noticing", "reaching", "contact"],
 		"heldL": _held_reach(hands.L, pose.shoulderL), "heldR": _held_reach(hands.R, pose.shoulderR), "arm": L,
+		"noticeL": hands.L.phase == "noticing", "noticeR": hands.R.phase == "noticing",
 		"tactile": _tactile and (cands.L.get("tact", false) or cands.R.get("tact", false) or hands.L.tact or hands.R.tact)}
 	if rig.brain.has_method("reflex_gate"): gate = rig.brain.reflex_gate(bctx, dt)
 	elif act_live: gate = {"allow": {"L": 0.0, "R": 0.0}, "lead": "", "why": "act"}
