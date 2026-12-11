@@ -1,0 +1,40 @@
+#!/bin/bash
+# World Maker self-test (headless, cloud). Usage: tools/worldmaker/test/run_tests.sh [--godot BIN]
+#   W1 same manifest, two uncached builds -> the same bytes and world stamp (T1)
+#   W2 the atoll profile reproduces the game's current world files byte for byte (bake 29 grids + substrate)
+#   W3 `check` passes on a fresh export; full build time <= 90 s (T4)
+#   Planted faults (each must be caught): stale input pin, changed exported byte, truncated ground grid, unknown root
+#   G1 (with --godot) the game loads the stamped world and refuses a changed byte (tests/test_world_stamp.gd, T6)
+set -u
+cd "$(dirname "$0")/.."
+T=${TMPDIR:-/tmp}/wm_test; rm -rf "$T"; mkdir -p "$T"; rc=0
+M=profiles/atoll/world.json
+ok() { echo "PASS $1"; }; bad() { echo "FAIL $1"; rc=1; }
+s=$(date +%s%N)
+node worldmaker.js build $M --out "$T/a" --no-cache > "$T/a.txt" || bad "build a"
+e=$(( ($(date +%s%N) - s) / 1000000 ))
+node worldmaker.js build $M --out "$T/b" --no-cache > "$T/b.txt" || bad "build b"
+if cmp -s "$T/a/island.json" "$T/b/island.json" && diff -rq "$T/a" "$T/b" >/dev/null; then ok "W1 deterministic ($(grep -o 'world [0-9a-f]*' "$T/a.txt"))"; else bad "W1 two builds differ"; fi
+want="3fb07929199a9bd7d311702c35efc965 2658aa4fb962745fd08f42d57156c430 38593ae04c47cb9120d292fde26d7a3a"
+got="$(md5sum "$T/a/island_1m_cm.i16" "$T/a/flank_8m_dm.i16" "$T/a/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
+[ "$got" = "$want" ] && ok "W2 reproduces the game's world files" || bad "W2 got $got"
+node worldmaker.js check "$T/a" >/dev/null && ok "W3a check on fresh export" || bad "W3a check"
+[ $e -le 90000 ] && ok "W3b full uncached build ${e} ms (<= 90000)" || bad "W3b build ${e} ms"
+# planted faults
+sed 's/"md5": "\([0-9a-f]\{31\}\)[0-9a-f]"/"md5": "\10"/' $M > "$T/stale.json"; sed -i 's#"repo": "../../../.."#"repo": "'"$PWD"'/../.."#; s#"pf": #"pf": #' "$T/stale.json"
+node worldmaker.js build "$T/stale.json" --out "$T/s" 2>&1 | grep -q "STALE INPUT" && echo "planted fault stale_input caught" || bad "planted stale_input NOT caught"
+cp -r "$T/a" "$T/p"; printf '\x07' | dd of="$T/p/substrate_1m.rgba" bs=1 seek=4321 conv=notrunc 2>/dev/null
+node worldmaker.js check "$T/p" >/dev/null 2>&1 && bad "planted changed_byte NOT caught" || echo "planted fault changed_byte caught"
+head -c 1000 /mnt/project-files/assets/world/island/island_1m_cm.i16 > "$T/short.i16"
+python3 -I - "$M" "$T/short.json" "$T/short.i16" <<'PY'
+import json,sys,hashlib; m=json.load(open(sys.argv[1])); m["roots"]["here2"]="/"; b=open(sys.argv[3],'rb').read()
+m["ground"]["height"]={"path":"here2:"+sys.argv[3].lstrip('/'),"md5":hashlib.md5(b).hexdigest()}; m["roots"]["repo"]=sys.argv[1].rsplit('/',3)[0]+"/../.."
+json.dump(m,open(sys.argv[2],'w'))
+PY
+node worldmaker.js build "$T/short.json" --out "$T/sh" --root pf=/mnt/project-files 2>&1 | grep -q "ground height has" && echo "planted fault short_grid caught" || bad "planted short_grid NOT caught"
+node worldmaker.js build $M --out "$T/r" --root pf=/nonexistent 2>&1 | grep -q "ERROR" && echo "planted fault missing_root caught" || bad "planted missing_root NOT caught"
+if [ "${1:-}" = "--godot" ]; then
+  G=$2; (cd ../../engine/godot && "$G" --headless --path . --script res://tests/test_world_stamp.gd 2>&1 | grep -E "^(WS|RESULT)") | tee "$T/g.txt"
+  grep -q "RESULT PASS" "$T/g.txt" && ok "G1 game honours the stamp" || bad "G1"
+fi
+echo "== worldmaker result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"; exit $rc

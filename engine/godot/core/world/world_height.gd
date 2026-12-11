@@ -1,4 +1,4 @@
-## World height 0.1.1 (0.1.1: island-to-flank hand-over inside the island square, no terrace) (core/world; open world streaming thread, 4 Dec 2026): the ONE height record of the 4 x 4 km open world.
+## World height 0.1.2 (0.1.2: refuses files that do not match the World Maker stamp; 0.1.1: island-to-flank hand-over inside the island square, no terrace) (core/world; open world streaming thread, 4 Dec 2026): the ONE height record of the 4 x 4 km open world.
 ## The eroded atoll from the World Sketch / erosion work (project files world/erosion/handover/godot: island.json, format
 ## alien-ocean/height-grid/1; island 600 m at 1 m inside its square, the sunken volcano's flank 3.2 km at 8 m round it), and past
 ## the flank's edge (about -420 m) the sea floor keeps falling to the abyss, so the world reaches its full 4.1 x 4.1 km extent.
@@ -32,6 +32,7 @@ var substrate := PackedByteArray()
 func load_dir(dir: String) -> bool:
 	var meta = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("island.json")))
 	if meta == null: push_error("WorldHeight: no island.json in " + dir); return false
+	if not stamp_ok(dir, meta): return false
 	grids.clear()
 	for g in meta.grids:
 		var buf := FileAccess.get_file_as_bytes(dir.path_join(g.file))
@@ -48,6 +49,23 @@ func load_dir(dir: String) -> bool:
 		var isl: Dictionary = grids[0]
 		if b.size() == int(isl.nx) * int(isl.nz) * 4: substrate = b
 		else: push_error("WorldHeight: %s is %d bytes, want %d" % [sp, b.size(), int(isl.nx) * int(isl.nz) * 4])
+	return true
+
+## World Maker stamp (0.1.2, level design thread 11 Dec 2026; tools/worldmaker): a descriptor written by World Maker lists the md5
+## and size of every file it exported; a file that does not match is from another build (a stale grid beside a new record, the
+## World Sketch v81 fault), so the world refuses to load rather than draw mismatched ground. Descriptors without a stamp (hand-made
+## test worlds) load as before.
+var stamp := {}                  # the descriptor's worldmaker block ({} = none); world id in stamp.world
+
+func stamp_ok(dir: String, meta: Dictionary) -> bool:
+	stamp = meta.get("worldmaker", {})
+	if stamp.is_empty(): return true
+	for f in stamp.get("files", {}):
+		var p := dir.path_join(f)
+		var want: Dictionary = stamp.files[f]
+		if not FileAccess.file_exists(p): push_error("WorldHeight: stamped file %s missing (world %s)" % [f, stamp.get("world", "?")]); return false
+		var got := FileAccess.get_md5(p)
+		if got != String(want.md5): push_error("WorldHeight: STALE %s md5 %s, world %s stamps %s" % [f, got, stamp.get("world", "?"), want.md5]); return false
 	return true
 
 ## The substrate at Godot (gx, gz): {zone: int (-1 outside the record), loose: m, hard: 0..1, shelter: 0..1}; the nearest 1 m

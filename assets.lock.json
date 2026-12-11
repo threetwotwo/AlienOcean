@@ -864,10 +864,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "0afbd4f10cf25746ae5f2f8e5cdd1388",
-   "bytes": 608,
+   "md5": "52c10883d47fe9aa35bd7e5638364d71",
+   "bytes": 1710,
    "store": "project files assets/world/island/",
-   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.1.0, stamps every grid)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",

@@ -1,0 +1,11 @@
+{
+ "schema": "worldmaker/1",
+ "name": "atoll",
+ "note": "The streamed atoll level (AO_WORLD=island). Ground of record = bake 29 exported to cm (the grid the game has used since 28 Nov). Record and bake live in project files until the record moves into the repo.",
+ "roots": {"pf": "/mnt/project-files", "repo": "../../../.."},
+ "cell": 1,
+ "record": {"path": "pf:world/sketch/rec500.json", "md5": "24cfc78eed46ccff1e6d63e5838bff97"},
+ "bake": {"path": "pf:world/erosion/handover/island_erosion_1m.json", "md5": "c54f244109d674cb5fbcbcdb5d05f7e7"},
+ "ground": {"kind": "baked-height", "height": {"path": "pf:assets/world/island/island_1m_cm.i16", "md5": "3fb07929199a9bd7d311702c35efc965"}},
+ "export": {"dir": "repo:engine/godot/assets/world/island"}
+}
