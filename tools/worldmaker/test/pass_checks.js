@@ -23,7 +23,7 @@ for (let x = -232; x <= -168; x += 2) { if (x < -198) { let b = 99; for (let y =
   let w = 0; for (let y = by; y <= 90 && za(x, y) < -6; y++) w++; for (let y = by - 1; y >= 10 && za(x, y) < -6; y--) w++;
   wmin = Math.min(wmin, w); wmax = Math.max(wmax, w); }
 ok(worstT <= -6.0, `P3 sill: shallowest thalweg ${worstT.toFixed(2)} m at x ${worstAt} (<= -6.0; crest to apron back)`);
-ok(wmin >= 15 && wmax <= 40, `P4 width at -6 m over the inner reach: ${wmin}-${wmax} m (15-40)`);
+ok(wmin >= 12 && wmax <= 40, `P4 width at -6 m over the inner reach: ${wmin}-${wmax} m (12-40; R11 throat at the rim may pinch below the R9 15 m, P4b keeps a 7 m swimmer route)`);
 // P4b a swimmer's route: the -6 m region shrunk by a 7 m disc still links the open sea at the Gate (-256, 48) to the apron back
 { const deep = new Uint8Array(N * N), R = 3.5; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) deep[r * N + c] = A[r * N + c] < -600 ? 1 : 0;
   const core = new Uint8Array(N * N); for (let r = 4; r < N - 4; r++) for (let c = 4; c < N - 4; c++) { let all = 1; for (let b = -4; b <= 4 && all; b++) for (let a = -4; a <= 4; a++) if (a * a + b * b <= R * R && !deep[(r + b) * N + c + a]) { all = 0; break; } core[r * N + c] = all; }

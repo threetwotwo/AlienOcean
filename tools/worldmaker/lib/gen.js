@@ -466,8 +466,14 @@ const WorldGen = (() => {
           // natural (9 Nov swimmer's-eye): seen from inside, the walls read as one straight curtain. Real pass walls are scalloped:
           // bays and headlands 8-12 m apart, gullies 3-5 m apart cut back into the rim. The wall line wanders about +-2 m (up to 5). Absent = unchanged.
           if (ps.natural) hwB += AVbrow(x, y) * (6 * fbm(x, y, 11, 92, 2) + 1.5 * fbm(x, y, 5, 93, 2));   // never on cave ground or inside a mouth's brow lock (r+4)
-          if (IN) hwB += Math.max(0, (IN.half_w || 8) - hwB) * inW;
-          cw = 1 - sm((Math.abs(um) - hwB) / (3.5 + (IN ? (IN.bank || 8) * (1 - sm((s + W + 8) / 12)) : 0)));
+          const FM = IN && IN.form;   // R11 (critic r10): the inner reach shaped by its flow, not extruded: a throat where the rim squeezes the
+          // flood jet, widening as it slows into the lagoon, banks that wander and break into bays and spurs, a scour pool just inside the throat
+          let bankK = 1;
+          if (FM) { const tq = Math.max(0, Math.min(1, (-s - W) / ((IN.reach || 12) + 18))), hwIn = (IN.half_w || 8) * ((FM.throat || 0.6) + ((FM.flare || 1.5) - (FM.throat || 0.6)) * sm(tq)) * (1 + (FM.wander || 0.25) * 2 * (f1(s, 13.7, 14, 80) - 0.5));
+            hwB += (hwIn - hwB) * inW; bankK = 0.45 + 1.1 * f1(x, y, 9, 81);   // bays (gentle) and spurs (steep) along each bank
+            dfl += (FM.pool_m || 2) * Math.exp(-Math.pow((s + W + (FM.pool_at || 6)) / (FM.pool_len || 10), 2)) * inW * (1 - sm((Math.abs(um) - 0.4 * hwB) / (0.6 * hwB + 1))); }
+          else if (IN) hwB += Math.max(0, (IN.half_w || 8) - hwB) * inW;
+          cw = 1 - sm((Math.abs(um) - hwB) / (3.5 + (IN ? (IN.bank || 8) * bankK * (1 - sm((s + W + 8) / 12)) : 0)));
           const ledW = ps.natural ? 5 * (0.3 + 1.3 * f1(s, 11.3, 18, 70)) : 5, ledOn = ps.natural ? sm((f1(x, y, 14, 71) - 0.3) / 0.35) * (1 - sm((s - 2) / 14)) : 1;   // natural: the ledge widens, narrows and breaks off
           const cwL = (1 - sm((Math.abs(um) - hwB - ledW) / 3)) * ledOn;     // the ledge: a band either side, half way down
           dfl += 2.8 * Math.pow(Math.abs(Math.sin(ph)), 6) * (0.7 + 0.6 * f1(s, 9.9, 15, 67)) - 1.2 * Math.pow(Math.cos(ph), 8);   // pools at bends, sills between
