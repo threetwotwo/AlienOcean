@@ -33,6 +33,7 @@ func load_dir(dir: String) -> bool:
 	var meta = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("island.json")))
 	if meta == null: push_error("WorldHeight: no island.json in " + dir); return false
 	if not stamp_ok(dir, meta): return false
+	places = meta.get("places", [])
 	grids.clear()
 	for g in meta.grids:
 		var buf := FileAccess.get_file_as_bytes(dir.path_join(g.file))
@@ -56,6 +57,7 @@ func load_dir(dir: String) -> bool:
 ## World Sketch v81 fault), so the world refuses to load rather than draw mismatched ground. Descriptors without a stamp (hand-made
 ## test worlds) load as before.
 var stamp := {}                  # the descriptor's worldmaker block ({} = none); world id in stamp.world
+var places := []                 # the record's named places from the descriptor: [{name, x, y, r}] island frame (x east, y north)
 
 func stamp_ok(dir: String, meta: Dictionary) -> bool:
 	stamp = meta.get("worldmaker", {})

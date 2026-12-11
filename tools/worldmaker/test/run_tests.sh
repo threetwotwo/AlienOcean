@@ -22,6 +22,11 @@ node worldmaker.js build profiles/atoll/world.json --out "$T/v" > /dev/null || b
 want18="ce77a89cd2f2c1e319dc564eb117a647 9ef86de40862e83aeffbd18b69d33420"
 got18="$(md5sum "$T/v/island_1m_cm.i16" "$T/v/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
 [ "$got18" = "$want18" ] && ok "W2b atoll (v18) gives the pinned game files, drift $(grep -o '"drift_cells": [0-9]*' "$T/v/island.json")" || bad "W2b got $got18"
+python3 -I - "$T/v/island.json" /mnt/project-files/world/erosion/handover/standins/rec_flawless_proposal_v18_roof.json <<'PY' && ok "W4 descriptor lists every record place" || bad "W4 places"
+import json,sys; d=json.load(open(sys.argv[1])); r=json.load(open(sys.argv[2]))
+want=[p['place'] for p in r['pins'] if p.get('place') and p['place']!='spawn']; got=[p['name'] for p in d.get('places',[])]
+sys.exit(0 if want==got and len(got)>0 else 1)
+PY
 node worldmaker.js check "$T/a" >/dev/null && ok "W3a check on fresh export" || bad "W3a check"
 [ $e -le 90000 ] && ok "W3b full uncached build ${e} ms (<= 90000)" || bad "W3b build ${e} ms"
 # planted faults

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// World Maker 0.1.0: one command from a world manifest (intent record + ground layer) to the engine's world files.
+// World Maker 0.1.1 (0.1.1: the descriptor lists the record's places): one command from a world manifest (intent record + ground layer) to the engine's world files.
 // Level design thread, 11 Dec 2026 (plan: project files plans/level_design/PLAN.md). Engine-agnostic: node only, I/O by files.
 //
 //   node worldmaker.js build <world.json> [--out DIR] [--root name=dir ...] [--no-cache]
@@ -17,7 +17,7 @@
 // foreign project points the same manifest shape at its own files. A pin that does not match is refused (stale input).
 "use strict";
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), crypto = require("crypto");
-const VERSION = "worldmaker/0.1.0";
+const VERSION = "worldmaker/0.1.1";
 const HERE = __dirname;
 const md5 = b => crypto.createHash("md5").update(b).digest("hex");
 const sha = (...parts) => { const h = crypto.createHash("sha256"); for (const p of parts) h.update(typeof p === "string" ? p : Buffer.from(p)); return h.digest("hex").slice(0, 16); };
@@ -116,6 +116,13 @@ function s4(L, bf) {
   return out;
 }
 
+// the record's named places (pins with a place), island frame (x east, y north, metres; Godot z = -y): what cameras, audits and
+// critiques aim at, so they follow the record instead of a copied list
+function placesOf(rec) {
+  return (rec.pins || []).filter(p => p.place && p.place !== "spawn")
+    .map(p => ({ name: p.place, x: p.x, y: p.y, r: p.r || 10, ...(p.intent ? { intent: p.intent } : {}) }));
+}
+
 function build(manPath, a) {
   const t0 = Date.now(), manDir = path.dirname(path.resolve(manPath));
   const man = JSON.parse(fs.readFileSync(manPath));
@@ -145,6 +152,7 @@ function build(manPath, a) {
     grids: [{ file: "island_1m_cm.i16", nx: L.n, nz: L.n, cell: L.cell, x0: -L.n * L.cell / 2 + L.cell / 2, z0: -L.n * L.cell / 2 + L.cell / 2, scale: 0.01 },
             { file: "flank_8m_dm.i16", nx: F.nx, nz: F.ny, cell: c, x0: F.x0 + c / 2, z0: -F.y0 - c / 2 - (F.ny - 1) * c, scale: 0.1 }],
     substrate: { file: "substrate_1m.rgba", channels: "R zone index into zones, G loose x 2/255 m, B hard x 1/255, A shelter x 1/255", zones: L.zones },
+    places: placesOf(JSON.parse(rec.bytes)),
     worldmaker: { version: VERSION, world: world, name: man.name, files: stamp, inputs, drift_cells: G.drift, drift_max_m: G.maxDrift,
       drift_note: G.drift ? "cells where the ground layer differs from record + bake by > 5 cm: the record moved after the bake (repair with a local rebake)" : "none" } };
   for (const [k, b] of Object.entries(files)) fs.writeFileSync(path.join(out, k), b);
