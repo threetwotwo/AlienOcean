@@ -75,7 +75,11 @@ func _finish() -> void:
 		for i in s.sim.N: sum += float(travel.get("%d_%d" % [si, i], 0.0))
 		var mean_speed := sum / maxf(float(s.sim.N), 1.0) / (n_ticks / 60.0)
 		if mean_speed <= 0.02: slow += 1
-		print("AQ school %d %s: %d fish, mean speed %.3f m/s" % [si, s.species_id, s.sim.N, mean_speed])
+		var cen := Vector3.ZERO; var snap: PackedVector3Array = s._cur
+		for p in snap: cen += p
+		cen /= maxf(float(snap.size()), 1.0)
+		var wq := _tank_water(si).global_transform.affine_inverse() * cen
+		print("AQ school %d %s: %d fish, mean speed %.3f m/s, centre in tank %s" % [si, s.species_id, s.sim.N, mean_speed, wq])
 	res.append({"id": "AQ1c", "ok": nan == 0 and slow == 0, "nan": nan, "frozen_schools": slow})
 	var lv := true
 	for si in g.school_nodes.size(): lv = lv and absf(float(g.school_nodes[si].water_y.call(0.0, 0.0, 0.0)) - _tank_water(si).level) < 1e-4

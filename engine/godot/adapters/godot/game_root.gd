@@ -147,7 +147,7 @@ func add_school(cfg: Dictionary) -> Node:
 	s.tethered = bool(cfg.get("tethered", true))
 	s.overrides = cfg.get("params", {})
 	s.water_y = cfg.get("water_y", world_root.water.water_y)   # an enclosed water (a tank, a pool) gives its own surface
-	s.current = world_root.water.current
+	s.current = cfg.get("current", world_root.water.current)   # and its own current: a tank's still water, not the lagoon's tide (fish drifted to one tank wall)
 	s.process_mode = Node.PROCESS_MODE_DISABLED      # the game root steps it, in tick order
 	add_child(s)
 	school_nodes.append(s)

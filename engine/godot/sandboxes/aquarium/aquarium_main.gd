@@ -37,9 +37,15 @@ static func make_game(prof: Dictionary, t: Node3D) -> GameRoot:
 	gr.spawn_feet = Vector3(float(sf[0]), float(sf[1]) + fy, float(sf[2])); gr.spawn_swim = false
 	for s in prof.schools:
 		var h: Array = s.home
+		# a tank is closed water: every school keeps to a home sized to its tank (open-water species carry no tether, so
+		# in a tank they swam until a wall stopped them and stayed there, out of the window's view)
+		var par: Dictionary = s.get("params", {}).duplicate()
+		if not par.has("R_home_m") and not par.has("R_home"):
+			var ts: Vector3 = t.tank_size(String(s.get("tank", "")))
+			par["R_home_m"] = 0.25 * minf(ts.x, ts.z)
 		gr.schools.append({"species": String(s.species), "count": int(s.count), "seed": int(s.seed),
 			"home": Vector3(float(h[0]), float(h[1]) + fy, float(h[2])), "tethered": bool(s.get("tethered", true)),
-			"water_y": t.water_y_callable(String(s.get("tank", ""))), "params": s.get("params", {})})
+			"water_y": t.water_y_callable(String(s.get("tank", ""))), "current": t.current_callable(String(s.get("tank", ""))), "params": par})
 	return gr
 
 func _process(_d: float) -> void:

@@ -110,6 +110,18 @@ func _box(c: Vector3, size: Vector3, mat: Material, collide: bool) -> void:
 	else:
 		mi.position = c; add_child(mi)
 
+## A tank's water size in metres, by tank id ("" = the first).
+func tank_size(id := "") -> Vector3:
+	for t in tanks:
+		if id == "" or String(t.cfg.id) == id: return t.water.size
+	return tanks[0].water.size
+
+## A tank's current (WaterQuery shape), by tank id ("" = the first).
+func current_callable(id := "") -> Callable:
+	for t in tanks:
+		if id == "" or String(t.cfg.id) == id: return t.water.current
+	return tanks[0].water.current
+
 ## A tank's water (WaterQuery shape), by tank id ("" = the first).
 func water_y_callable(id := "") -> Callable:
 	for t in tanks:
