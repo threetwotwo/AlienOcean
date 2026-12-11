@@ -22,7 +22,7 @@
    "jitter": 0.3,
    "anchors": 0.6,
    "E": 0.6,
-   "standoff": 1.17,
+   "standoff": 1.0,
    "kinds": [
     "crust",
     "plate",
@@ -106,6 +106,6 @@
    "stormPatch": 0.15
   },
   "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
-  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %."
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth)."
  }
 }
