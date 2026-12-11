@@ -1,4 +1,4 @@
-// Seabed surface 0.4.0 (engine thread). Static world pieces whose COLOR_0 is paint (floor, rocks, corals, grass).
+// Seabed surface 0.5.0 (engine thread; 0.5.0 look thread 11 Dec: glow_k own-colour glow for hero corals). Static world pieces whose COLOR_0 is paint (floor, rocks, corals, grass).
 // Lit by the ported lagoon water physics (water_* globals from adapters/godot/world_root.gd): the sun's beam loses exp(-Kd z) on its
 // way down (the key light arrives pre-attenuated to water_zref; this corrects to the pixel's own depth), the
 // sky's diffuse light exp(-Ku z) from above, and the sand's upwelling from below, as in under_model.py.
@@ -32,6 +32,11 @@ uniform vec2 morph_band = vec2(0.0);
 uniform vec3 morph_eye = vec3(0.0);
 uniform float morph_step = 8.0;   // the next coarser tier's vertex spacing (m): full CDLOD morph slides vertices onto its grid
 uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools/stream_shots.gd); 1 = off
+// Own-colour glow (look thread 11 Dec, ported from the Unreal coral-tree material's 0.25 x own colour emissive; Gary: "tree pink:
+// glow only, glow on other hero corals too"): a share of the paint's own colour as lit by the white daylight at the surface,
+// so a hero coral keeps its colour where the water has taken the red out of the light reaching it (pink read blue by 10 m).
+// It follows the daylight (dim at night: night fluorescence is its own later lever). 0 = off (floor, rocks, ordinary corals).
+uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
 
 void vertex() {
 	if (morph_band.y > 0.0) {
@@ -68,6 +73,7 @@ void fragment() {
 		EMISSION = ALBEDO * w_fill(z, up);   // nits; Godot applies the exposure
 		AO = 0.0;                  // no Godot ambient on top
 	}
+	if (glow_k > 0.0) EMISSION += glow_k * COLOR.rgb * (water_es0 + water_ek0) / PI;   // nits (the surface's white daylight, sun + sky)
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);

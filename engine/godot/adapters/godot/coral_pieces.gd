@@ -1,4 +1,4 @@
-## Coral pieces 0.1.0 (level design thread, 11 Dec 2026, round 5: Giant Heads): draws the coral-tree forest World Maker's S3 heads
+## Coral pieces 0.1.1 (0.1.1: own-colour glow lever, off by default, level design R8; level design thread, 11 Dec 2026, round 5: Giant Heads): draws the coral-tree forest World Maker's S3 heads
 ## stage grew (tools/worldmaker, lib/rock_heads.js = the approved Unreal-era Giant Heads builder v56, grown on the drawn ground;
 ## descriptor block "heads", format alien-ocean/coral-mesh/1). The trunks sink under the drawn ground, so the ground needs no change.
 ## Two levels per tile: lod 0 = the builder's mesh as approved (near), lod 1 = QEM decimated (far, and the collision: one static
@@ -9,6 +9,7 @@ extends Node3D
 
 const NEAR_M := 90.0
 const FADE_M := 15.0
+const GLOW_K := 0.0   # own-colour glow lever (look thread port, seabed_surface 0.5.0; Unreal used 0.25). Off: in Godot it lifts the trees to a flat lilac-blue and does not bring the pink back (level design R8, plans/level_design/r8/glow_abc.jpg); Style choices pick pending
 
 var tris := {0: 0, 1: 0}
 var load_ms := 0
@@ -22,6 +23,8 @@ func build(w: WorldHeight, mat: Material = null) -> bool:
 		push_error("CoralPieces: %s is not a coral-mesh/1 file" % path); return false
 	if mat == null:
 		var sm := ShaderMaterial.new(); sm.shader = load("res://look/seabed_surface.gdshader"); mat = sm
+		var gk := OS.get_environment("AO_CORAL_GLOW")   # A/B shots (Style choices): override the glow
+		sm.set_shader_parameter("glow_k", float(gk) if gk != "" else GLOW_K)
 	# island frame (x east, y north, z up) -> Godot (x, y up, z south), as a node transform: the arrays load straight from the bytes
 	var xf := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(w.origin.x, w.surface_y, w.origin.y))
 	var n := b.decode_u32(4)
