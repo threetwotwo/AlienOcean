@@ -106,10 +106,10 @@ float caus_time(float time_s) { return (water_caus_k.y >= 0.0 ? water_caus_k.y :
 // point barely moves, so every point of a vertical line read the same cell and the net drew long pale vertical streaks
 // (coordinator / surfaces thread, 11 Dec, the World Maker Wall). In real water the bright lines are focal sheets that keep
 // their place only over a depth comparable to the depth they formed at (the cells grow with depth, the sheets cross and
-// re-form), so the net a point sees changes with its own depth: an unrelated copy of the net every ~40% more depth
-// (CAUS_DRIFT_K stretches per e-fold: 5 -> 7.4 -> 11 -> 16 m ...), cross-faded, the blend's swing kept to one copy's.
+// re-form), so the net a point sees changes with its own depth: an unrelated copy of the net every ~20% more depth
+// (CAUS_DRIFT_K stretches per e-fold: 5 -> 6.1 -> 7.5 -> 9.1 -> 11 m ...; 2.5 left a third of the streaks, surfaces thread r01 11 Dec), cross-faded, the blend's swing kept to one copy's.
 // Same idea as the deep god-ray beams (god_rays GOD_DRIFT_M), which read the same map. The lagoon (under 5 m) is unchanged.
-const float CAUS_DRIFT_K = 2.5;
+const float CAUS_DRIFT_K = 5.0;
 vec3 caus_net_map(vec2 X, float pixel_m) {   // the map's three tile-break copies (v98 FFT_NET_HLSL)
 	vec3 tb = caus_tb_weights(X);
 	vec3 s = vec3(1.0);
