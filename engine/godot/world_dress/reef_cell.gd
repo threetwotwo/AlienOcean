@@ -16,6 +16,7 @@ const BUDGET_MS := 0.3
 @export var hard_xf: PackedFloat32Array            # 13 floats a hard colony: basis columns (9, scaled), origin (3), shape index
 @export var soft_xf: PackedFloat32Array            # 5 floats a soft colony: centre (3), radius, shape index (the unit sphere)
 @export var fill_chunks: PackedFloat32Array        # 4 floats an 8 m chunk: centre x z, end of its hard rows, end of its soft rows
+@export var seat_n: PackedVector3Array             # round 5: every colony's seat normal (world; faces down under a rock bulge)
 @export var seat: PackedVector3Array               # every colony's seat (world) and radius: the worker picks what each tier draws
 @export var radius: PackedFloat32Array
 @export var kind: PackedInt32Array                  # per colony: kind index in this cell, and its kind's fuse share (a clonal stand may overlap that much; tests R2)

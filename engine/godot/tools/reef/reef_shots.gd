@@ -31,7 +31,7 @@ func _init() -> void:
 	g.bubbles_on = false
 	g.with_mannequin = false
 	g.spawn_feet = Vector3(24.0, 1.2, 22.0)
-	g.ready.connect(_setup)
+	g.ready.connect(func(): await physics_frame; await physics_frame; _setup())     # round 5: rock colliders registered before framing
 	root.add_child(g)
 	process_frame.connect(_tick)
 
@@ -55,6 +55,14 @@ func _setup() -> void:
 			var px := wx - 20.0 + s * 0.5
 			if wh.y_at(px, z, 2.0) < sy - depth: return px
 		return wx
+	# round 5: World Maker's 3-D rock stands out over the recessed ground (spurs reach 8.7 m): the face is the farther out of the
+	# ground crossing and the first rock hit of a ray from open water (the rock pieces' collider)
+	var space := g.get_world_3d().direct_space_state
+	var face_h: Callable = face
+	face = func(depth: float, z: float) -> float:
+		var fx: float = face_h.call(depth, z)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(wx + 80.0, sy - depth, z), Vector3(wx - 20.0, sy - depth, z)))
+		return maxf(fx, hit.position.x) if hit else fx
 	var f12: float = face.call(12.0, cz); var f22: float = face.call(22.0, cz); var f30: float = face.call(30.0, cz); var f40: float = face.call(40.0, cz); var f50: float = face.call(50.0, cz)
 	shots = [
 		["1_front_from_open_water", Vector3(f22 + 14, sy - 22, cz), Vector3(f22, sy - 22, cz)],

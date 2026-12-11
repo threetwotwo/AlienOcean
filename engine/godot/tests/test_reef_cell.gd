@@ -39,6 +39,20 @@ func _run() -> void:
 			for i in ix: faces.append(v[i])
 			var sh := ConcavePolygonShape3D.new(); sh.set_faces(faces); sh.backface_collision = true
 			var b := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs); b.collision_layer = 2; root.add_child(b)
+	# round 5: World Maker's rock pieces over the ground (the near level, lod 0, is what is drawn and what colonies seat on)
+	if w.get("rock") is Dictionary and (w.get("rock") as Dictionary).has("file"):
+		var rb := FileAccess.get_file_as_bytes(String(w.get("source_dir")).path_join(String(w.get("rock").file))); var o := 8; var rfaces := PackedVector3Array()
+		for pc in rb.decode_u32(4):
+			var lod := rb.decode_s32(o); var nv := int(rb.decode_u32(o + 12)); var nt := int(rb.decode_u32(o + 16)); o += 20
+			if lod != 0: o += nv * 24 + nt * 12; continue
+			var vv := PackedVector3Array(); vv.resize(nv)
+			for v in nv: vv[v] = Vector3(rb.decode_float(o + 12 * v) + w.origin.x, w.surface_y + rb.decode_float(o + 12 * v + 8), -rb.decode_float(o + 12 * v + 4) + w.origin.y)
+			o += nv * 24
+			for t in nt * 3: rfaces.append(vv[int(rb.decode_u32(o + 4 * t))])
+			o += nt * 12
+		var rsh := ConcavePolygonShape3D.new(); rsh.set_faces(rfaces); rsh.backface_collision = true
+		var rbd := StaticBody3D.new(); var rcs := CollisionShape3D.new(); rcs.shape = rsh; rbd.add_child(rcs); rbd.collision_layer = 2; root.add_child(rbd)
+		print("  rock pieces lod 0 as colliders: %d triangles" % (rfaces.size() / 3))
 	var path := String(args.cells).path_join(String(args.cell).replace(",", "_") + ".scn")
 	var bytes := FileAccess.get_file_as_bytes(path).size()
 	var t0 := Time.get_ticks_usec()
@@ -71,7 +85,8 @@ func _run() -> void:
 				var nx := src[j * 16 + 14]; var nz := src[j * 16 + 15]
 				nrm[ids[j]] = Vector3(nx, sqrt(maxf(0.0, 1.0 - nx * nx - nz * nz)), nz)
 	var cols := []
-	for i in seats.size(): cols.append([Transform3D(Basis.IDENTITY, seats[i]), rads[i], nrm[i]])
+	var sn: PackedVector3Array = cell.get("seat_n")     # round 5: the true seat normal (the instance rows keep only x z, y taken as up)
+	for i in seats.size(): cols.append([Transform3D(Basis.IDENTITY, seats[i]), rads[i], sn[i] if sn.size() == seats.size() else nrm[i]])
 	# R1
 	var floating := 0; var gaps := []
 	for cl in cols:
@@ -85,7 +100,9 @@ func _run() -> void:
 			if hit: best = minf(best, (o + n * 0.5).distance_to(hit.position) - 0.5)
 		if best > 1e8: continue
 		gaps.append(best)
-		if best > 0.02: floating += 1
+		if best > 0.02:
+			floating += 1
+			if floating <= 5: print("  floating: seat %s r %.2f n %s gap %.3f" % [xf.origin, r, n, best])
 	gaps.sort()
 	check("R1 every colony seated (floating > 2 cm = 0)", floating == 0, "colonies %d floating %d gap p50 %.3f p99 %.3f max %.3f m" % [cols.size(), floating, gaps[gaps.size() / 2], gaps[int(gaps.size() * 0.99)], gaps[-1]])
 	# R2: nothing drawn crosses: by the colonies' own outlines when the cell carries them (round 4), else by drawn discs (1.17 r)

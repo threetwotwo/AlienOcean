@@ -18,6 +18,7 @@ const RIGID_R := 0.25                 # smaller colonies: swim over them (the ro
 const DRAW := 1.17
 const FILL_M := 8.0                   # collision is made one chunk this size a frame (ReefCell.fill)
 const SOFT := ["fan", "black_coral", "wall_whip", "ribbon_fan", "whip_forest"]
+const ROCK_CLEAR_M := 0.5            # round 5: a seat this far off the live ground stands on the rock pieces (adapters/godot/rock_pieces.gd)
 const NO_HULL := ["crust"]            # a thin skin on the rock: the rock's own collider holds it
 const TILTS := [0, 45, 90]
 const FREE_TURN := ["brain", "boulder", "crust", "sponge", "cup_coral", "glass_lantern", "coil_tower", "staghorn"]
@@ -220,12 +221,12 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var unit := SphereShape3D.new(); unit.radius = 1.0; shapes.append(unit)
 	var hard_by := {}; var soft_by := {}      # 16 m chunk -> rows (ReefCell fills the chunks nearest the eye first)
 	var groups := {}     # tier|mesh -> {t, name, ids}
-	var pos := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var rows := []; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
+	var pos := PackedVector3Array(); var nrms := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var rows := []; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
 	var lib2: bool = lib.has("classes")
 	var nvar := int(lib.get("variants", 1))
 	counts_stretch = [0, 0, 0]
 	var tris := [0, 0, 0, 0, 0]
-	var counts := {"colonies": cols.size(), "rigid": 0, "soft": 0, "tiers": [0, 0, 0, 0, 0], "dy_max": 0.0}
+	var counts := {"colonies": cols.size(), "rigid": 0, "soft": 0, "tiers": [0, 0, 0, 0, 0], "dy_max": 0.0, "on_rock": 0}
 	if args.get("outline", "1") != "0" and lib.has("classes"): _outline_pass(cols, sy)
 	for idx in cols.size():
 		var r: Array = cols[idx]
@@ -239,12 +240,15 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		# to Godot (x, z, -y)
 		var gx := _g(rs * Vector3(1, 0, 0)); var gy := _g(rs * Vector3(0, 0, 1)); var gz := _g(rs * Vector3(0, -1, 0))
 		var basis := Basis(gx, gy, gz).scaled(Vector3.ONE * s)
-		var dy := _tri_y(coarse.heights, coarse.n, 8.0, x0, z0, p.x, p.z) - _tri_y(live.heights, live.n, 2.0, x0, z0, p.x, p.z)
+		var ly := _tri_y(live.heights, live.n, 2.0, x0, z0, p.x, p.z)
+		# round 5: a colony seated on World Maker's 3-D rock (its seat clear of the drawn live ground) does not ride the ground's morph: rock does not morph
+		var dy := 0.0 if absf(p.y - ly) > ROCK_CLEAR_M else _tri_y(coarse.heights, coarse.n, 8.0, x0, z0, p.x, p.z) - ly
+		if absf(p.y - ly) > ROCK_CLEAR_M: counts.on_rock += 1
 		counts.dy_max = maxf(counts.dy_max, absf(dy))
 		var ng := _g(n_sg)
 		var me := pos.size()
 		var xf := Transform3D(basis, p - cen_c)
-		pos.append(p); rads.append(rad)
+		pos.append(p); rads.append(rad); nrms.append(ng)
 		if not kind in knames: knames.append(kind)
 		kids.append(knames.find(kind)); fzs.append(float(fuse.get(kind, 0.0)))
 		if not name in ol_names: ol_names.append(name)
@@ -299,7 +303,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		mm.instance_count = 0      # ReefCell sizes it and fills only the instances in range (its worker picks them)
 		d_mm.append(mm); d_ids.append(gr.ids); d_src.append(src); d_win.append(gr.win); d_tier.append(t); nmmi += 1
 		tris[t] += mesh.get_faces().size() / 3 * gr.ids.size()
-	root.set("seat", pos); root.set("radius", rads); root.set("kind", kids); root.set("fuse", fzs); root.set("ol_mesh", ol_mesh); root.set("ol_rs", ol_rs); root.set("ol_s", ol_s); root.set("ol_names", PackedStringArray(ol_names))
+	root.set("seat", pos); root.set("seat_n", nrms); root.set("radius", rads); root.set("kind", kids); root.set("fuse", fzs); root.set("ol_mesh", ol_mesh); root.set("ol_rs", ol_rs); root.set("ol_s", ol_s); root.set("ol_names", PackedStringArray(ol_names))
 	root.set("draw_mm", d_mm); root.set("draw_ids", d_ids); root.set("draw_src", d_src); root.set("draw_win", d_win); root.set("draw_tier", d_tier); root.set("centre", cen_c)
 	root.set("shapes", shapes); root.set("hard_xf", hard_xf); root.set("soft_xf", soft_xf); root.set("fill_chunks", fill_chunks)
 	for nd in root.find_children("*", "", true, false): nd.owner = root
