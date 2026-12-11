@@ -20,5 +20,83 @@
  },
  "export": {
   "dir": "repo:engine/godot/assets/world/island"
+ },
+ "rock": {
+  "wall": {
+   "note": "The Wall (record pin wall, x 250 y 20 r 60): a drowned sea cliff. Stillstand notches at the old Wall's depths (rock-wall/1 stylised_v3s: -22, -37, -52), hard benches under them, coral buttresses fed by the swell from 90 deg, one prow at y 4 with a window, a joint alcove at y 64. Level design round 4.",
+   "stillstands": [
+    -22,
+    -37,
+    -52
+   ],
+   "seed": 11,
+   "views": [
+    {
+     "name": "from_blue",
+     "eye": [
+      257,
+      12,
+      -22
+     ],
+     "look": [
+      241,
+      22,
+      -26
+     ]
+    },
+    {
+     "name": "along_north",
+     "eye": [
+      254,
+      -34,
+      -20
+     ],
+     "look": [
+      244,
+      30,
+      -24
+     ]
+    },
+    {
+     "name": "prow_window",
+     "eye": [
+      258,
+      -8,
+      -18
+     ],
+     "look": [
+      246,
+      4,
+      -18
+     ]
+    },
+    {
+     "name": "over_lip",
+     "eye": [
+      237,
+      30,
+      -6
+     ],
+     "look": [
+      250,
+      33,
+      -34
+     ]
+    },
+    {
+     "name": "ledge_close",
+     "eye": [
+      250,
+      36,
+      -35
+     ],
+     "look": [
+      242,
+      44,
+      -38
+     ]
+    }
+   ]
+  }
  }
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// World Maker 0.1.1 (0.1.1: the descriptor lists the record's places): one command from a world manifest (intent record + ground layer) to the engine's world files.
+// World Maker 0.2.0 (0.2.0: S3 rock, the Wall face grown in 3-D over a recessed ground; 0.1.1: the descriptor lists the record's places): one command from a world manifest (intent record + ground layer) to the engine's world files.
 // Level design thread, 11 Dec 2026 (plan: project files plans/level_design/PLAN.md). Engine-agnostic: node only, I/O by files.
 //
 //   node worldmaker.js build <world.json> [--out DIR] [--root name=dir ...] [--no-cache]
@@ -10,6 +10,9 @@
 //   S1 landform   lib/gen.js generate(record, cell) -> depth D, zones Z
 //   S2 ground     the ground layer of record: "baked-height" = absolute heights exported from an erosion bake (today's island),
 //                 checked against S1 + the bake's dz; the cells that disagree are reported as drift, never silently fixed
+//   S3 rock       (profile "rock") lib/rock_wall.js: a 0.5 m rock field grown on the DRAWN ground (lib/world_height.js, the
+//                 engine's own function) by stillstand notches, hard benches, coral accretion, a joint alcove and window; meshed
+//                 (surface nets) into one file rock_wall.bin (format rock-mesh/1, pieces on 64 m tiles, 2 LODs), the island grid recessed under it
 //   S4 substrate  zone (S1) + loose / hard / shelter cover from the bake (only where the bake's mask > 0)
 //   S6 export     height grids (format height-grid/1) + substrate + descriptor (island.json) carrying ONE world stamp:
 //                 md5 of every file, of every input, the tool version and the drift count. Readers refuse a mismatch.
@@ -17,7 +20,7 @@
 // foreign project points the same manifest shape at its own files. A pin that does not match is refused (stale input).
 "use strict";
 const fs = require("fs"), path = require("path"), zlib = require("zlib"), crypto = require("crypto");
-const VERSION = "worldmaker/0.1.1";
+const VERSION = "worldmaker/0.2.0";
 const HERE = __dirname;
 const md5 = b => crypto.createHash("md5").update(b).digest("hex");
 const sha = (...parts) => { const h = crypto.createHash("sha256"); for (const p of parts) h.update(typeof p === "string" ? p : Buffer.from(p)); return h.digest("hex").slice(0, 16); };
@@ -118,6 +121,45 @@ function s4(L, bf) {
 
 // the record's named places (pins with a place), island frame (x east, y north, metres; Godot z = -y): what cameras, audits and
 // critiques aim at, so they follow the record instead of a copied list
+// S3: rock pieces + recessed island grid. Cached by the hash of the ground, flank, options and the two libs.
+function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
+  const WH = require("./lib/world_height.js"), RW = require("./lib/rock_wall.js");
+  const libMd5 = md5(Buffer.concat([fs.readFileSync(path.join(HERE, "lib/rock_wall.js")), fs.readFileSync(path.join(HERE, "lib/world_height.js"))]));
+  const key = sha("s3", VERSION, md5(fs.readFileSync(__filename)), md5(islandBytes), md5(flankBytes), JSON.stringify(man.rock), libMd5);
+  const make = () => {
+    const toF = (b, scale) => { const h = new Float32Array(b.length / 2); for (let i = 0; i < h.length; i++) h[i] = b.readInt16LE(2 * i) * scale; return h; };
+    const isl = { nx: L.n, nz: L.n, cell: L.cell, x0: -L.n * L.cell / 2 + L.cell / 2, z0: -L.n * L.cell / 2 + L.cell / 2, h: toF(islandBytes, 0.01) };
+    const c = F.cell, fl = { nx: F.nx, nz: F.ny, cell: c, x0: F.x0 + c / 2, z0: -F.y0 - c / 2 - (F.ny - 1) * c, h: toF(flankBytes, 0.1) };
+    const W = WH.make(isl, fl), r = RW.grow(W, man.rock.wall), rc = RW.recess(r, WH, isl, fl, 0.3);
+    const island = Buffer.from(islandBytes);   // only the recessed cells are rewritten: every other byte stays
+    for (const k of rc.cells) island.writeInt16LE(Math.round(rc.h[k] * 100), 2 * k);
+    const W2 = WH.make({ ...isl, h: toF(island, 0.01) }, fl), gz = (x, y) => W2.drawn(x, -y, 2, W2.LIVE_OX, W2.LIVE_OZ);
+    // all pieces in ONE file (one store entry, one stamp line): 'AORP', u32 piece count, then per piece i32 lod, tx, ty,
+    // u32 vertex count, u32 triangle count, f32 positions, f32 normals, u32 indices
+    const pieces = [], tile = 64, parts = [];
+    for (const [lod, field] of [[0, r], [1, RW.coarsen(r)]]) {
+      const m = RW.mesh(field, gz, 1.0);
+      for (const pc of RW.split(m, tile)) { const nv = pc.pos.length / 3, nt = pc.idx.length / 3, b = Buffer.alloc(20 + nv * 24 + nt * 12);
+        b.writeInt32LE(lod, 0); b.writeInt32LE(pc.tx, 4); b.writeInt32LE(pc.ty, 8); b.writeUInt32LE(nv, 12); b.writeUInt32LE(nt, 16); let o = 20;
+        for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.pos[i], o); for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.nor[i], o); for (let i = 0; i < nt * 3; i++, o += 4) b.writeUInt32LE(pc.idx[i], o);
+        parts.push(b); pieces.push({ lod, tx: pc.tx, ty: pc.ty, tris: nt }); } }
+    const head = Buffer.alloc(8); head.write("AORP", 0); head.writeUInt32LE(parts.length, 4);
+    const file = { name: "rock_wall.bin", bytes: Buffer.concat([head, ...parts]) };
+    const meas = RW.measure(r, W2); meas.tris_l1 = pieces.filter(p => p.lod === 1).reduce((a, p) => a + p.tris, 0);
+    return { island, pieces, file, recess: { cells: rc.cells.length, iters: rc.iters, worst_m: rc.worst }, meas, fallen: r.fallen_m3 };
+  };
+  const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
+  const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
+  const v = cacheDir ? cached(cacheDir, key, make, enc, decf) : make();
+  const desc = { format: "alien-ocean/rock-mesh/1",
+    file: v.file.name,
+    note: "'AORP', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (64 m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices; lod 0 = 0.5 m field (near), lod 1 = 1 m (far and the collision); the island grid is recessed under the rock (recess_cells), never holed",
+    views: man.rock.wall.views || [],
+    tile_m: 64, recess_cells: v.recess.cells, recess: v.recess, fallen_m3: v.fallen, measures: v.meas,
+    pieces: v.pieces };
+  return { island: v.island, file: v.file, desc, libMd5 };
+}
+
 function placesOf(rec) {
   return (rec.pins || []).filter(p => p.place && p.place !== "spawn")
     .map(p => ({ name: p.place, x: p.x, y: p.y, r: p.r || 10, ...(p.intent ? { intent: p.intent } : {}) }));
@@ -141,10 +183,15 @@ function build(manPath, a) {
   const F = B.flank, fh = i16(dec(F.h_dm)), fo = Buffer.alloc(fh.length * 2);
   for (let j = 0; j < F.ny; j++) for (let i = 0; i < F.nx; i++) fo.writeInt16LE(fh[(F.ny - 1 - j) * F.nx + i], (j * F.nx + i) * 2);
   const files = { "island_1m_cm.i16": G.height.bytes, "flank_8m_dm.i16": fo, "substrate_1m.rgba": sub };
+  // S3 rock (0.2.0): 3-D rock grown on the drawn ground where the profile asks (rock.wall), the island grid recessed under it
+  let rock = null;
+  if (man.rock && man.rock.wall && !a["no-rock"]) { t = Date.now(); rock = s3(man, L, G.height.bytes, fo, F, cacheDir); times.s3_ms = Date.now() - t;
+    files["island_1m_cm.i16"] = rock.island; files[rock.file.name] = rock.file.bytes; }
   const out = path.resolve(a.out || res(man.export.dir));
   fs.mkdirSync(out, { recursive: true });
   const stamp = {}; for (const [k, b] of Object.entries(files)) stamp[k] = { md5: md5(b), bytes: b.length };
   const inputs = { record: rec.md5, gen: gen.md5, bake: bake.md5, ground: G.height.md5 };
+  if (rock) { inputs.rock_wall = rock.libMd5; inputs.rock_opts = md5(JSON.stringify(man.rock)); }
   const world = sha(...Object.keys(stamp).sort().map(k => stamp[k].md5));
   const c = F.cell;
   const desc = { format: "alien-ocean/height-grid/1",
@@ -153,6 +200,7 @@ function build(manPath, a) {
             { file: "flank_8m_dm.i16", nx: F.nx, nz: F.ny, cell: c, x0: F.x0 + c / 2, z0: -F.y0 - c / 2 - (F.ny - 1) * c, scale: 0.1 }],
     substrate: { file: "substrate_1m.rgba", channels: "R zone index into zones, G loose x 2/255 m, B hard x 1/255, A shelter x 1/255", zones: L.zones },
     places: placesOf(JSON.parse(rec.bytes)),
+    rock: rock ? rock.desc : (man.rock && man.rock.wall ? { off: true, note: "built with --no-rock: the profile's rock cameras only, for before/after shots", views: man.rock.wall.views || [] } : undefined),
     worldmaker: { version: VERSION, world: world, name: man.name, files: stamp, inputs, drift_cells: G.drift, drift_max_m: G.maxDrift,
       drift_note: G.drift ? "cells where the ground layer differs from record + bake by > 5 cm: the record moved after the bake (repair with a local rebake)" : "none" } };
   for (const [k, b] of Object.entries(files)) fs.writeFileSync(path.join(out, k), b);
@@ -172,6 +220,7 @@ function check(dir) {
     if (b.length !== s.bytes || md5(b) !== s.md5) probs.push("STALE " + k + ": md5 " + md5(b) + " vs stamp " + s.md5);
   }
   const w = sha(...Object.keys(wm.files).sort().map(k => wm.files[k].md5));
+  if (d.rock && d.rock.file && !wm.files[d.rock.file]) probs.push("rock file " + d.rock.file + " is not stamped");
   if (w !== wm.world) probs.push("world stamp " + wm.world + " does not match its files (" + w + ")");
   return probs;
 }

@@ -284,9 +284,11 @@ func _shot_for(mode: String) -> String:
 ## (the record dips under their tiles). Without the record the game keeps the lagoon and its reef ring.
 var world_height: WorldHeight = null
 var terrain: TerrainCells = null
+var rock_pieces: RockPieces = null
 func _open_world() -> void:
 	var w := WorldHeight.new(); w.surface_y = LagoonWaterField.SURFACE_Y
 	w.keep_under = Rect2()                      # no lagoon slice tiles in the open world (two levels): no dip
+	if OS.get_environment("AO_WORLD_DIR") != "": world_dir = OS.get_environment("AO_WORLD_DIR")   # A/B shots of another World Maker export
 	if not w.load_dir(world_dir):
 		push_warning("GameRoot: no world height record in %s, keeping the lagoon world" % world_dir); world = ""
 		if pieces_dir == "" or not DirAccess.dir_exists_absolute(pieces_dir): _flat_floor()
@@ -296,6 +298,10 @@ func _open_world() -> void:
 	streamer.use_terrain(terrain, w)
 	if _ground is ShaderMaterial and OS.get_environment("AO_LIVE_PAINT") != "1": terrain.use_ground(_ground)   # the lagoon floor's material on the streamed ground near her
 	terrain.build_horizon()
+	# World Maker S3 rock (level design R4): the 3-D Wall face over the recessed ground, in the live tier's material
+	if not w.rock.is_empty():
+		rock_pieces = RockPieces.new(); rock_pieces.name = "Rock"; streamer.add_child(rock_pieces)
+		rock_pieces.build(w, terrain.painter, terrain.mats.live)
 	world_root.set_depth_map(w)
 	world_root.use_world_height(w)   # the eye floor for god rays and the deep grade from the world record (water thread)
 

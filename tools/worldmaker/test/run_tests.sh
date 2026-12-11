@@ -3,7 +3,8 @@
 #   W1 same manifest, two uncached builds -> the same bytes and world stamp (T1)
 #   W2 the atoll_b29 profile reproduces bake 29 byte for byte; W2b the atoll profile (stand-in v18) gives the files the game pins
 #   W3 `check` passes on a fresh export; full build time <= 90 s (T4)
-#   Planted faults (each must be caught): stale input pin, changed exported byte, truncated ground grid, unknown root
+#   K1/K3-K10 S3 rock (the Wall face): deterministic, seam, roofs, ledges, buttresses, triangle budgets, time (test/rock_checks.js)
+#   Planted faults (each must be caught): stale input pin, changed exported byte, truncated ground grid, unknown root, ground through a notch
 #   G1 (with --godot) the game loads the stamped world and refuses a changed byte (tests/test_world_stamp.gd, T6)
 set -u
 cd "$(dirname "$0")/.."
@@ -18,16 +19,23 @@ if cmp -s "$T/a/island.json" "$T/b/island.json" && diff -rq "$T/a" "$T/b" >/dev/
 want="3fb07929199a9bd7d311702c35efc965 2658aa4fb962745fd08f42d57156c430 38593ae04c47cb9120d292fde26d7a3a"
 got="$(md5sum "$T/a/island_1m_cm.i16" "$T/a/flank_8m_dm.i16" "$T/a/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
 [ "$got" = "$want" ] && ok "W2 reproduces the game's world files" || bad "W2 got $got"
-node worldmaker.js build profiles/atoll/world.json --out "$T/v" > /dev/null || bad "build v18"
+node worldmaker.js build profiles/atoll/world.json --out "$T/v" --no-rock > /dev/null || bad "build v18"
 want18="ce77a89cd2f2c1e319dc564eb117a647 9ef86de40862e83aeffbd18b69d33420"
 got18="$(md5sum "$T/v/island_1m_cm.i16" "$T/v/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
-[ "$got18" = "$want18" ] && ok "W2b atoll (v18) gives the pinned game files, drift $(grep -o '"drift_cells": [0-9]*' "$T/v/island.json")" || bad "W2b got $got18"
+[ "$got18" = "$want18" ] && ok "W2b atoll (v18, before S3 rock) gives the pinned ground, drift $(grep -o '"drift_cells": [0-9]*' "$T/v/island.json")" || bad "W2b got $got18"
 python3 -I - "$T/v/island.json" /mnt/project-files/world/erosion/handover/standins/rec_flawless_proposal_v18_roof.json <<'PY' && ok "W4 descriptor lists every record place" || bad "W4 places"
 import json,sys; d=json.load(open(sys.argv[1])); r=json.load(open(sys.argv[2]))
 want=[p['place'] for p in r['pins'] if p.get('place') and p['place']!='spawn']; got=[p['name'] for p in d.get('places',[])]
 sys.exit(0 if want==got and len(got)>0 else 1)
 PY
 node worldmaker.js check "$T/a" >/dev/null && ok "W3a check on fresh export" || bad "W3a check"
+# S3 rock (R4): two uncached builds with rock -> same bytes (K1); measures held to the pass numbers; build time (K10)
+s3=$(date +%s%N); node worldmaker.js build profiles/atoll/world.json --out "$T/k1a" --no-cache > /dev/null || bad "rock build a"; e3=$(( ($(date +%s%N) - s3) / 1000000 ))
+node worldmaker.js build profiles/atoll/world.json --out "$T/k1b" --no-cache > /dev/null || bad "rock build b"
+diff -rq "$T/k1a" "$T/k1b" >/dev/null && ok "K1 rock build deterministic" || bad "K1 rock builds differ"
+[ $e3 -le 90000 ] && ok "K10 build with rock ${e3} ms (<= 90000)" || bad "K10 ${e3} ms"
+node test/rock_checks.js "$T/k1a" || bad "rock checks"
+node worldmaker.js check "$T/k1a" >/dev/null && ok "W3c check with rock" || bad "W3c check with rock"
 [ $e -le 90000 ] && ok "W3b full uncached build ${e} ms (<= 90000)" || bad "W3b build ${e} ms"
 # planted faults
 sed 's/"md5": "\([0-9a-f]\{31\}\)[0-9a-f]"/"md5": "\10"/' $M > "$T/stale.json"; sed -i 's#"repo": "../../../.."#"repo": "'"$PWD"'/../.."#; s#"pf": #"pf": #' "$T/stale.json"
@@ -42,6 +50,15 @@ json.dump(m,open(sys.argv[2],'w'))
 PY
 node worldmaker.js build "$T/short.json" --out "$T/sh" --root pf=/mnt/project-files 2>&1 | grep -q "ground height has" && echo "planted fault short_grid caught" || bad "planted short_grid NOT caught"
 node worldmaker.js build $M --out "$T/r" --root pf=/nonexistent 2>&1 | grep -q "ERROR" && echo "planted fault missing_root caught" || bad "planted missing_root NOT caught"
+# K13 planted: ground raised 3 m (a stale grid) through the -22 m notch at the Wall (y 20) must fail the seam
+cp -r "$T/k1a" "$T/pk"; python3 -I - "$T/pk/island_1m_cm.i16" <<'PY'
+import sys,struct; f=sys.argv[1]; b=bytearray(open(f,'rb').read())
+for y in range(14,27):
+  for x in range(238,246):
+    i=(int(round(-y+299.5)))*600+int(round(x+299.5)); v=struct.unpack_from('<h',b,2*i)[0]; struct.pack_into('<h',b,2*i,v+300)
+open(f,'wb').write(b)
+PY
+node test/rock_checks.js "$T/pk" "$T/v" profiles/atoll/world.json 2>&1 | grep -q "FAIL K3" && echo "planted fault ground_through_notch caught" || bad "planted ground_through_notch NOT caught"
 if [ "${1:-}" = "--godot" ]; then
   G=$2; (cd ../../engine/godot && "$G" --headless --path . --script res://tests/test_world_stamp.gd 2>&1 | grep -E "^(WS|RESULT)") | tee "$T/g.txt"
   grep -q "RESULT PASS" "$T/g.txt" && ok "G1 game honours the stamp" || bad "G1"
