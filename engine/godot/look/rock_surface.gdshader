@@ -34,6 +34,7 @@ uniform float amount = 0.9;       // kf_family _detail amount (rock 0.9, coral 0
 uniform float top_mix = 1.0;      // 1 = rock (tile a on lit tops, b on walls), 0 = one tile everywhere
 uniform vec2 near_start_end = vec2(0.5, 6.0);   // v7c near0, near1
 uniform float near_mid_value = 0.45;
+uniform vec2 grain_px = vec2(150.0, 300.0);   // px per tile where the grain fades in (features ~3 -> ~6 px)
 uniform float bump_m = 0.012;     // kf_family _finish near bump distance
 uniform float bump_k = 0.9;       // and strength
 uniform float normal_k = 1.0;     // baked form normal strength (1 = as baked)
@@ -81,6 +82,11 @@ void fragment() {
 	float nk = near_curve(d) * amount;
 	vec3 opx = dFdx(opos), opy = dFdy(opos);   // uniform control flow: valid derivatives for the tiles' mips
 	vec3 dpx = dFdx(VERTEX), dpy = dFdy(VERTEX);
+	// Grain only where its own features read (R10 "noise is not detail", critique 11 Dec): a tile holds ~50 features, so below
+	// ~300 px per tile they are under ~6 px and turn into a fine stripe/stipple (brain coral at 1.2 m: ~150 px per tile, 3 px stripes).
+	float px_m = max(length(opx), length(opy));
+	float tile_px = min(tile_a, top_mix > 0.5 ? tile_b : tile_a) / max(px_m, 1e-6);
+	nk *= smoothstep(grain_px.x, grain_px.y, tile_px);
 	if (nk > 0.002) {
 		vec3 n = normalize(onorm);
 		vec3 la = box_read(det_a_bc, det_a_orm, opos, n, tile_a, opx, opy);
