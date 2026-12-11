@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "bf9ca9eb7d71132aa354b81969c87df8",
-   "bytes": 631030,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "bb9de27c3f587e70f06198483901f987",
+   "bytes": 629917,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "f0f5b1a3934767ae53f4a55bdd02ae29",
-   "bytes": 637652,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "f01d597d3384b2dbb5930004ce5c3c69",
+   "bytes": 636161,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "ce55ef3d13554593e45fb3d6b0635fdd",
-   "bytes": 632605,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "2b7f9a137fbc059376f1793a192cc040",
+   "bytes": 631429,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "7af354710e5685ef7f0e49e8d25f1df8",
-   "bytes": 532711,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "c9376f24e90e0a143945f9a23ea3d5bd",
+   "bytes": 531432,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "0a1e7eee22336c7bf705ad28840a0479",
-   "bytes": 535562,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "446d5d5c3e72b8f53c4972cced95ce68",
+   "bytes": 534473,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "50257c68fc8f37b4aa14897b69e13bac",
-   "bytes": 533443,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "67c247007a2ea2a5cded028136c83577",
+   "bytes": 533018,
+   "store": "project files plans/look_refs/e32b880_girl268/",
+   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
