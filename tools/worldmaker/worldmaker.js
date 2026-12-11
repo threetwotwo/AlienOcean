@@ -195,7 +195,7 @@ function s3h(man, L, islandBytes, flankBytes, subBytes, F, cacheDir, manDir) {
       const isl = { nx: L.n, nz: L.n, cell: L.cell, x0: -L.n * L.cell / 2 + L.cell / 2, z0: -L.n * L.cell / 2 + L.cell / 2, h: toF(v.island, 0.01) };
       const c = F.cell, fl = { nx: F.nx, nz: F.ny, cell: c, x0: F.x0 + c / 2, z0: -F.y0 - c / 2 - (F.ny - 1) * c, h: toF(flankBytes, 0.1) };
       const W = WH.make(isl, fl), gz = (x, y) => W.drawn(x, -y, 2, W.LIVE_OX, W.LIVE_OZ), RB = require("./lib/rubble.js"), LL = JSON.parse(layoutBytes);
-      const lb = RB.library(H.rubble), cl = RB.grow(gz, LL, JSON.parse(feetBytes), lb, Object.assign({ current_from_deg: (H.ground || {}).current_from_deg }, H.rubble));
+      const lb = RB.library(H.rubble), cl = RB.grow(gz, LL, JSON.parse(feetBytes), lb, Object.assign({ current_from_deg: (H.ground || {}).current_from_deg, sub: v.sub, N: L.n }, H.rubble));
       return { name: "clasts.bin", bytes: RB.pack(lb, cl), meas: RB.measure(cl, lb, LL, v.sub, L.n, gz) }; };
     v.clasts = cacheDir ? cached(cacheDir, ck, mk, c => JSON.stringify({ ...c, bytes: c.bytes.toString("base64") }), t => { const c = JSON.parse(t); c.bytes = Buffer.from(c.bytes, "base64"); return c; }) : mk();
     v.meas = Object.assign({}, v.meas, { clasts: v.clasts.meas });

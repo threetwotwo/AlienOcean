@@ -864,7 +864,7 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "41c1848811193e2b57d679e123a984bb",
+   "md5": "722d5054f4fdf719985286c2f65a2bc8",
    "bytes": 11701,
    "store": "project files assets/world/island_r7/",
    "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R7: S3 rock + S3 heads + ground + rubble clasts)"
@@ -907,8 +907,8 @@
   {
    "path": "engine/godot/assets/world/island/clasts.bin",
    "built_by": "tools/worldmaker (S3 heads rubble clasts, Debris maker pieces, level design R7)",
-   "md5": "9b525ee09ce769617cbab0babe324158",
-   "bytes": 180948,
+   "md5": "9f335418a24a00e389badc8d7b7473f3",
+   "bytes": 145524,
    "store": "project files assets/world/island_r7/"
   }
  ]

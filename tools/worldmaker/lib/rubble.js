@@ -47,6 +47,8 @@ function grow(gz, L, feet, lib, o) {
       }
       if (clear.some(([cx, cy, cr]) => Math.hypot(x - cx, y - cy) < cr)) continue;
       if (near(x, y, d)) continue;
+      // open sand keeps few stones: current and burrowers bury or carry them off (critic r7: trails across bright sand)
+      if (o.sub && o.sub[(Math.round(-y + 299.5) * o.N + Math.round(x + 299.5)) * 4] === 0 && r() > (o.sand_keep == null ? 0.2 : o.sand_keep)) continue;
       const li = Math.floor(r() * lib.length), h = lib[li].h * d, [gx, gy] = grad(x, y), nl = Math.hypot(gx, gy, 1);
       const c = { li, x, y, z: gz(x, y) - (o.bury[0] + (o.bury[1] - o.bury[0]) * r()) * h, yaw: 2 * Math.PI * r(), d, h, n: [-gx / nl, -gy / nl, 1 / nl] };
       out.push(c); const key = Math.floor(x / cs) + "," + Math.floor(y / cs); if (!grid.has(key)) grid.set(key, []); grid.get(key).push(c);

@@ -4,7 +4,7 @@
 //   H6 the coral file parses to its end, every index inside its piece   H7 lod 1 (collision) <= 350k tris
 //   H8 colour inside the approved pink range (Slice look 12 Nov: L* 56..76): p05 >= 56, p95 <= 76
 //   H9 scour moats (R6): up-current hollow p50 >= 0.6 m, p10 >= 0.25 m   H10 rubble platform 1500-4000 m2, sand share 0.4-0.7
-//   H11-H13 rubble clasts (R7): >= 1200, >= 60 % on rubble/framework, none in keep-clear or floating, p50 0.15-0.35 m, <= 1.6 M tris
+//   H11-H13 rubble clasts (R7): >= 1200, >= 85 % on rubble/framework (open sand keeps few), none in keep-clear or floating, p50 0.15-0.35 m, <= 1.6 M tris
 //   INFO z_max vs the layout's low-water cap (the approved crowns ride up to 0.6 m over it)
 const fs = require("fs"), path = require("path"), dir = process.argv[2];
 const d = JSON.parse(fs.readFileSync(path.join(dir, "island.json"))), h = d.heads; let rc = 0;
@@ -25,7 +25,7 @@ if (m.ground) { const g = m.ground;   // R6 ground under the forest
   r("H9", g.moat_depth_p10_p50 && g.moat_depth_p10_p50[1] >= 0.6 && g.moat_depth_p10_p50[0] >= 0.25, "scour moats p10/p50 " + JSON.stringify(g.moat_depth_p10_p50) + " m over " + g.moat_trunks + " trunks away from cave openings (gen.js scour alone: 0.01/0.40)");
   r("H10", g.rubble_m2 >= 1500 && g.rubble_m2 <= 4000 && g.sand_share >= 0.4 && g.sand_share <= 0.7 && g.framework_m2 <= 1500, "rubble " + g.rubble_m2 + " m2, bare framework " + g.framework_m2 + " m2, sand share " + g.sand_share + " of the forest box (aisles and bay stay sand)"); }
 if (m.clasts) { const c = m.clasts;   // R7 rubble clasts
-  r("H11", c.clasts >= 1200 && c.on_rubble_or_framework >= 0.6, c.clasts + " clasts, " + c.on_rubble_or_framework + " on rubble or framework, " + c.on_sand + " on sand");
+  r("H11", c.clasts >= 1200 && c.on_rubble_or_framework >= 0.85, c.clasts + " clasts, " + c.on_rubble_or_framework + " on rubble or framework, " + c.on_sand + " on sand");
   r("H12", c.in_keep_clear === 0 && c.floating === 0, "in keep-clear " + c.in_keep_clear + ", floating " + c.floating);
   r("H13", c.d_p10_p50_p90[1] >= 0.15 && c.d_p10_p50_p90[1] <= 0.35 && c.tris_all <= 1.6e6, "diameters p10/p50/p90 " + c.d_p10_p50_p90.join("/") + " m, " + c.tris_all + " tris all clasts (<= 1.6 M)"); }
 console.log("INFO z_max " + m.z_max + " m, layout cap " + m.hls_z + " m");
