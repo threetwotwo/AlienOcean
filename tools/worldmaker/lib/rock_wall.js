@@ -25,16 +25,16 @@ const sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 
 const DEF = {
   cell: 0.5, box: [222, 290, -62, 96, -100, -3],   // x0 x1 y0 y1 z0 z1 (island m)
-  ends: [-56, 90],          // the wall's run along y: the face band stops here (both in grooves of the softer slope)
-  steep: 38, foot: -60,              // deg: the drawn face steeper than this is the wall
-  margin: 4,                // m of rock riding over the ground round the face band before it dives (the live tier's reach)
+  ends: [-52, 88],          // the wall's run along y: the face band stops here (both in grooves of the softer slope)
+  steep: 38, foot: -55,              // deg: the drawn face steeper than this is the wall
+  margin: 3,                // m of rock riding over the ground round the face band before it dives (the live tier's reach)
   ride: 0.35, rim: 0.5,      // m: rock over the drawn ground in the margin; algal rim proud of the lip
   dive: 2.0,                // m down per m out past the margin (63 deg: crosses the ground steeply, no z-fight)
-  stillstands: [-22, -37, -52], notchW: 0.9, notch: 7, notchBreak: 18, band: 1.5, hard: 0.25, bandLam: 16, retreat: 2.2,
+  stillstands: [-22, -37, -52], notchW: 0.9, notch: 7, notchBreak: 14, notchBias: 0.4, band: 1.5, hard: 0.25, bandLam: 16, retreat: 2.2,
   steps: 46, rate: 0.05,
   joint_az: [25, 103], alcove: { y: 64, z: -30, depth: 4, half: 3.5, w: 1.2 },
-  grow: { steps: 36, rate: 0.5, gnorm: 0.45, gpow: 1.5, top: -10.5, bottom: -36, efold: 20, swell_from: 90, lam: 24, conv: 2.5, reach: 6,
-    wOut: 0.6, wIn: 0.2, wSide: 0.3, wUp: 1.0, wDown: 0.1, prow: { y: 4, z: -16, r: 9, feed: 0.8, reach: 6 } },
+  grow: { steps: 10, rate: 0.5, gnorm: 0.45, gpow: 1.5, top: -10.5, bottom: -36, efold: 20, swell_from: 90, lam: 16, conv: 2.5, reach: 6,
+    wOut: 0.6, wIn: 0.2, wSide: 0.3, spurBias: 0.02, spurs: true, spurMin: 0.55, spurGap: 14, spurW: 2.5, bodyMin: 0.25, bodyLam: 10, wUp: 1.0, wDown: 0.1, prow: { y: 4, z: -16, r: 9, feed: 0.8, reach: 6 } },
   window: { y: 4, z: -18, half_h: 1.3, w: 1.0, steps: 26 },
   minThick: 2, smooth: 2, seed: 11,
 };
@@ -81,7 +81,7 @@ function grow(W, o) {
   // along-wall coordinate: y (the wall runs north-south); the notch strength breaks where hard joints cross the level
   const jointAt = (x, y, az, sp, s) => { const a = (az + 10 * fbm3(x, y, 0, 50, o.seed + s, 2)) * Math.PI / 180, wx = x + 3 * fbm3(x, y, 0, 25, o.seed + 5 + s, 2), wy = y + 3 * fbm3(x, y, 0, 25, o.seed + 7 + s, 2);
     const u = (wx * Math.cos(a) + wy * Math.sin(a)) / sp, f = u - Math.floor(u); return Math.min(f, 1 - f) * sp; };
-  const notchK = o.stillstands.map((zn, n) => { const arr = new Float32Array(ny); for (let j = 0; j < ny; j++) arr[j] = Math.max(0, Math.min(1.3, 0.55 + 1.1 * fbm3(0, Y(j), n * 7.3, o.notchBreak, o.seed + 61 + n, 2))); return arr; });
+  const notchK = o.stillstands.map((zn, n) => { const arr = new Float32Array(ny); for (let j = 0; j < ny; j++) arr[j] = Math.max(0, Math.min(1.3, o.notchBias + 1.4 * fbm3(0, Y(j), n * 7.3, o.notchBreak, o.seed + 61 + n, 2))); return arr; });
   // the cemented exposure surface under each notch is patchy along the wall (where soil and roots lay, not everywhere): its
   // hardness breaks every few tens of metres, so a ledge runs and stops instead of ruling a line along the whole wall
   const bandK = o.stillstands.map((zn, n) => { const arr = new Float32Array(ny); for (let j = 0; j < ny; j++) arr[j] = sm((fbm3(Y(j), 0, n * 5.1, o.bandLam, o.seed + 51 + n, 2) + 0.12) / 0.25); return arr; });
@@ -114,19 +114,39 @@ function grow(W, o) {
   for (let j = 0; j < ny; j++) { if (isNaN(lipX[j])) continue; let s = 0, n = 0; const R2 = Math.round(15 / cs); for (let b = -R2; b <= R2; b++) { const jj = j + b; if (jj >= 0 && jj < ny && !isNaN(lipX[jj])) { s += lipX[jj]; n++; } } conv[j] = lipX[j] - s / n; }
   const alongF = new Float32Array(ny);
   for (let j = 0; j < ny; j++) { const y = Y(j), P = gr.prow, pr = P ? P.feed * Math.exp(-Math.pow((y - P.y) / P.r, 2)) : 0;
-    alongF[j] = Math.max(0, 0.45 + 0.55 * fbm3(0, y, 3.1, gr.lam, o.seed + 81, 2) * 1.6 + gr.conv * 0.1 * conv[j]) + pr; }
+    // spurs, not a curtain: recruitment is patchy, so the grooves between buttresses get almost nothing
+    alongF[j] = sm((fbm3(0, y, 3.1, gr.lam, o.seed + 81, 2) + gr.spurBias + gr.conv * 0.04 * conv[j]) / 0.28) + pr; }
   // the old face line per row and level (before any weathering): reach is measured from it, so a buttress is a spur of
   // limited reach, not a slab spreading over the blue
   const face0 = new Float32Array(ny * nz).fill(NaN);
   for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) { const z = Z(k); for (let i = 0; i < nx; i++) { const c = j * nx + i; if (dOut[c] <= o.margin && T0[c] < z) { face0[j * nz + k] = X(i); break; } } }
   const reachJ = new Float32Array(ny);
   for (let j = 0; j < ny; j++) { const P = gr.prow, y = Y(j); reachJ[j] = gr.reach + (P ? P.reach * Math.exp(-Math.pow((y - P.y) / P.r, 2)) : 0); }
+  // SPUR BODIES (R4b, critic r4 fault 2 "buttresses are flat panels"): a reach cap on voxel accretion makes planar fronts,
+  // so the structure changes: each buttress is one coral mass rooted on the face where recruitment and the lip's bulge peak
+  // (alongF maxima, at least spurGap apart). Its outward reach follows the light (deepest short, widest near the top, so it
+  // leans out), its cross-section is a rounded lobe whose width also follows the light, and its axis wanders a little with
+  // depth. The voxel accretion below then only roughens it (few steps).
+  const spurs = [];
+  if (gr.spurs) { const cand = []; for (let j = 2; j < ny - 2; j++) { const y = Y(j); if (y < o.ends[0] + 6 || y > o.ends[1] - 6) continue; if (alongF[j] > gr.spurMin && alongF[j] >= alongF[j - 1] && alongF[j] >= alongF[j + 1]) cand.push([alongF[j], y]); }
+    cand.sort((a, b) => b[0] - a[0]); for (const [f, y] of cand) if (spurs.every(sp => Math.abs(sp.y - y) >= gr.spurGap)) spurs.push({ y, f: Math.min(1.6, f), lean: hash3(Math.round(y * 10), 3, 0, o.seed) < 0.5 ? -1 : 1 });
+    for (const sp of spurs) { const P = gr.prow; if (P && Math.abs(sp.y - P.y) < P.r) sp.prow = true; }
+    for (let k = 1; k < nz - 1; k++) { const z = Z(k); if (z > gr.top + 0.5 || z < gr.bottom - 14) continue; const lt = Math.exp((z - gr.top) / gr.efold);
+      for (const sp of spurs) { const base = sm((z - gr.bottom + 14) / 22), reach = (sp.prow ? gr.prow.reach + gr.reach : gr.reach) * Math.min(1, sp.f) * (0.45 + 0.55 * lt) * base, hw = (gr.spurW + 2.5 * Math.min(1, sp.f)) * (1.25 - 0.35 * lt);   // rooted: the base flares into the face (no hanging column)
+        const yc = sp.y + sp.lean * 0.12 * (z - gr.top) + 1.5 * fbm3(sp.y, z, 0, 9, o.seed + 93, 2);
+        for (let j = Math.max(1, Math.floor((yc - hw - 2 - by0) / cs)); j <= Math.min(ny - 2, Math.ceil((yc + hw + 2 - by0) / cs)); j++) { const fx = face0[j * nz + k]; if (isNaN(fx)) continue; const y = Y(j), u = (y - yc) / hw;
+          if (Math.abs(u) >= 1.15) continue;
+          for (let i = 1; i < nx - 1; i++) { const de = X(i) - fx; if (de < -1 || de > reach + 2) continue; const x = X(i);
+            const q = Math.pow(Math.max(0, de) / reach, 2) + Math.pow(Math.abs(u), 2.4) + 0.12 * fbm3(x, y, z, 2.5, o.seed + 95, 2);
+            const c = j * nx + i, qq = k * NXY + c; R[qq] = Math.max(R[qq], Math.min(1, Math.max(0, (1 - q) * 3))); } } } } }
   const gain = new Float32Array(N), WU = [gr.wOut, gr.wIn, gr.wSide, gr.wSide, gr.wUp, gr.wDown];   // rock at -x (grow out, east), +x, -y, +y, below (grow up), above
   const NBr = [-1, 1, -nx, nx, -NXY, NXY];   // neighbour of an air cell that holds the feeding rock
   for (let st = 0; st < gr.steps; st++) { exposure(); gain.fill(0);
     for (let k = 1; k < nz - 1; k++) { const z = Z(k); if (z > gr.top || z < gr.bottom) continue; const light = Math.exp((z - gr.top) / gr.efold) * sm((z - gr.bottom) / 4);
       for (let j = 1; j < ny - 1; j++) { const y = Y(j); if (y < o.ends[0] || y > o.ends[1]) continue; const fx = face0[j * nz + k]; if (isNaN(fx)) continue;
-        const fj = alongF[j], rj = reachJ[j];
+        // a buttress is a body, not a panel: its reach swells and narrows with depth (coral heads stacked on heads), so the
+        // front is rounded in both directions and leans out toward the light; the prow keeps its extra reach
+        const fj = alongF[j], rj = reachJ[j] * (gr.bodyMin + (1 - gr.bodyMin) * sm(0.5 + 0.9 * fbm3(0, y * 0.8, z * 0.5, gr.bodyLam, o.seed + 87, 2))) * (0.55 + 0.45 * sm((z - gr.bottom) / 18));
         for (let i = 1; i < nx - 1; i++) { const c = j * nx + i, q = k * NXY + c; if (R[q] >= 1) continue;
           const de = X(i) - fx; if (de > rj) continue; const reachF = 1 - sm((de - 0.5 * rj) / (0.5 * rj));
           let g = 0, hit = false; for (let e = 0; e < 6; e++) { const r = q + NBr[e]; if (R[r] <= 0.5) continue; hit = true; g += WU[e] * open[r]; }
@@ -150,7 +170,7 @@ function grow(W, o) {
   // 7. smoothing (the voxel staircase), then surface nets
   let S = R; for (let p = 0; p < o.smooth; p++) { const S2 = new Float32Array(N); for (let q = 0; q < N; q++) { const k = (q / NXY) | 0, c = q - k * NXY, i = c % nx, j = (c - i) / nx;
       if (i < 1 || j < 1 || k < 1 || i >= nx - 1 || j >= ny - 1 || k >= nz - 1) { S2[q] = S[q]; continue; } let s = 4 * S[q]; for (let e = 0; e < 6; e++) s += S[q + NB[e]]; S2[q] = s / 10; } S = S2; }
-  return { S, grid: { nx, ny, nz, cs, x0: bx0, y0: by0, z0: bz0 }, G, band, dOut, lipX, conv, alongF, fallen_m3: +fallen.toFixed(1), ms: Date.now() - t0, opts: o };
+  return { S, spurs, grid: { nx, ny, nz, cs, x0: bx0, y0: by0, z0: bz0 }, G, band, dOut, lipX, conv, alongF, fallen_m3: +fallen.toFixed(1), ms: Date.now() - t0, opts: o };
 }
 
 // the understorey of a column: the top of the lowest solid run (what you see with every overhang taken away)
@@ -173,7 +193,7 @@ function mesh(r, gz, bury) {
     if (m === 0 || m === 255) continue; let sx = 0, sy = 0, sz = 0, n = 0;
     for (const [p, q] of edges) { if ((v[p] >= 0.5) === (v[q] >= 0.5)) continue; const t = (0.5 - v[p]) / (v[q] - v[p]); const A = corner[p], B = corner[q]; sx += A[0] + t * (B[0] - A[0]); sy += A[1] + t * (B[1] - A[1]); sz += A[2] + t * (B[2] - A[2]); n++; }
     vid[k * NXY + j * nx + i] = P.length / 3; P.push(xa + (i + 0.5 + sx / n) * cs, ya + (j + 0.5 + sy / n) * cs, z0 + (k + 0.5 + sz / n) * cs); }
-  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; const hi = Math.max(P[3 * a + 2], P[3 * b + 2], P[3 * c + 2], P[3 * d + 2]); if (hi < gz(P[3 * a], P[3 * a + 1]) - bury) return; if (flip) I.push(a, c, b, a, d, c); else I.push(a, b, c, a, c, d); };
+  const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; const hi = Math.max(P[3 * a + 2], P[3 * b + 2], P[3 * c + 2], P[3 * d + 2]), lo = Math.min(gz(P[3 * a], P[3 * a + 1]), gz(P[3 * b], P[3 * b + 1]), gz(P[3 * c], P[3 * c + 1]), gz(P[3 * d], P[3 * d + 1])); if (hi < lo - bury) return; /* buried under the ground at all four corners */ if (flip) I.push(a, c, b, a, d, c); else I.push(a, b, c, a, c, d); };
   const V = (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= nx - 1 || j >= ny - 1 || k >= nz - 1) ? -1 : vid[k * NXY + j * nx + i];
   for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const s0 = at(i, j, k) >= 0.5;
     if (s0 !== (at(i + 1, j, k) >= 0.5)) quad(V(i, j - 1, k - 1), V(i, j, k - 1), V(i, j, k), V(i, j - 1, k), !s0);
@@ -200,24 +220,29 @@ const N_ = r => r.grid.nx * r.grid.ny * r.grid.nz;
 // Only cells inside the footprint less a 1 m edge move; every other byte of the grid stays.
 // WH: world_height.js module; isl, flank: grids ({nx, nz, cell, x0, z0, h}); returns {h: new island heights, cells, iters, worst}
 function recess(r, WH, isl, flank, skin) {
-  skin = skin == null ? 0.3 : skin; const o = r.opts, { nx, ny, cs, x0, y0 } = r.grid;
-  const h = Float32Array.from(isl.h), cells = new Set();
-  const tgt = [];   // columns that need the ground under them: [x, y, target]
+  // Closed form, no iteration: the drawn height at a point is a convex mix of the island cells round it (2 x 2 means, then the
+  // mesh triangle) blended with the flank by w, so if every island cell within REACH of a point is at most
+  // (target - (1 - w) flank) / w, the drawn ground there is at most the target. Each cell takes the least such bound over the
+  // targets within REACH (a 7 m square window: conservative, the over-recess stays hidden under the rock).
+  skin = skin == null ? 0.3 : skin; const o = r.opts, { nx, ny, cs, x0, y0 } = r.grid, NXY = nx * ny, REACH = 3.5;
+  const h = Float32Array.from(isl.h), cells = [];
+  const W0 = WH.make(isl, flank), fl2 = W0.lod[2][1];
+  const bound = new Float32Array(NXY).fill(Infinity);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i; if (r.dOut[c] > o.margin) continue; const x = x0 + (i + 0.5) * cs, y = y0 + (j + 0.5) * cs;
-    const u = understorey(r, x, y); if (u == null || u === -Infinity) continue; tgt.push([x, y, u - skin]); }
-  const canMove = (x, y) => { const i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs); if (i < 0 || j < 0 || i >= nx || j >= ny) return false; return r.dOut[j * nx + i] <= o.margin - 1; };
-  let W = WH.make({ ...isl, h }, flank), worst = 0, it = 0;
-  for (; it < 12; it++) { worst = 0; const need = new Map();
-    for (const [x, y, t] of tgt) for (const [ox, oy] of [[0, 0], [0.24, 0.24], [-0.24, 0.24], [0.24, -0.24], [-0.24, -0.24]]) { const e = W.drawn(x + ox, -(y + oy), 2, W.LIVE_OX, W.LIVE_OZ) - t; if (e <= 0) continue; worst = Math.max(worst, e);
-      // lower the island cells that feed this point: the 2 m level's box covers cells within 1.5 m, the triangle its vertices 2 m round
-      const w = Math.max(0.2, W.islandWeight(x, -y));
-      for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const cx = Math.floor(x + ox) + 0.5 + a, cy = Math.floor(y + oy) + 0.5 + b; if (!canMove(cx, cy)) continue;
-        const ci = Math.round(cx - isl.x0), cj = Math.round(-cy - isl.z0); if (ci < 0 || cj < 0 || ci >= isl.nx || cj >= isl.nz) continue;
-        const key = cj * isl.nx + ci, d = (e + 0.05) / w; need.set(key, Math.max(need.get(key) || 0, d)); } }
-    if (worst <= 0) break;
-    for (const [key, d] of need) { h[key] -= d; cells.add(key); }
-    W = WH.make({ ...isl, h }, flank); }
-  return { h, cells: [...cells].sort((a, b) => a - b), iters: it, worst: +worst.toFixed(3), W };
+    const u = understorey(r, x, y); if (u == null || u === -Infinity) continue; const w = Math.max(0.05, W0.islandWeight(x, -y)), f = WH.sample(fl2, x, -y);
+    bound[c] = (u - skin - (1 - w) * f) / w; }
+  // square min filter, separable (x then y), radius REACH
+  const R = Math.ceil(REACH / cs), tmp = new Float32Array(NXY), fb = new Float32Array(NXY);
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let m = Infinity; for (let a = Math.max(0, i - R); a <= Math.min(nx - 1, i + R); a++) m = Math.min(m, bound[j * nx + a]); tmp[j * nx + i] = m; }
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let m = Infinity; for (let b = Math.max(0, j - R); b <= Math.min(ny - 1, j + R); b++) m = Math.min(m, tmp[b * nx + i]); fb[j * nx + i] = m; }
+  for (let cj = 0; cj < isl.nz; cj++) { const y = -(isl.z0 + cj * isl.cell); if (y < y0 || y >= y0 + ny * cs) continue;
+    for (let ci = 0; ci < isl.nx; ci++) { const x = isl.x0 + ci * isl.cell; if (x < x0 || x >= x0 + nx * cs) continue;
+      const i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs), c = j * nx + i; if (r.dOut[c] > o.margin - 1) continue;
+      const k = cj * isl.nx + ci, v = fb[c]; if (v < h[k]) { h[k] = v; cells.push(k); } } }
+  const W = WH.make({ ...isl, h }, flank); let worst = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i; if (r.dOut[c] >= o.margin || bound[c] === Infinity) continue; const x = x0 + (i + 0.5) * cs, y = y0 + (j + 0.5) * cs;
+    const e = W.drawn(x, -y, 2, W.LIVE_OX, W.LIVE_OZ) - (bound[c] * Math.max(0.05, W0.islandWeight(x, -y)) + (1 - Math.max(0.05, W0.islandWeight(x, -y))) * WH.sample(fl2, x, -y)); worst = Math.max(worst, e); }
+  return { h, cells: cells.sort((a, b) => a - b), iters: 0, worst: +worst.toFixed(3), W };
 }
 // LOD 1: the same field at 1 m (2 x 2 x 2 mean): re-meshed, never decimated (design review D); also the collision
 function coarsen(r) {
