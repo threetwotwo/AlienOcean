@@ -76,6 +76,7 @@ var plant_fresh := {"L": true, "R": true}
 const SWIM_SOLE_CLEAR := 0.015
 const SWIM_WALL_CLEAR := 0.22    # swimming: the legs start tucking away from a rock face this far off it (foot half-width 3.5 cm,
                                  # the rest is anticipation: the fold eases in over ~0.2 s while she turns, never snaps)
+const SWIM_PELV_OWN := 0.18    # m: (lever 5 r3) the hips' guard over the sand where the motor plans her height over it (m02 floor_own; otherwise 0.28)
 const LEG_MAX_REL := 8.0        # m/s: the swimming ankle against the hip, at most (the sprint kick peaks ~6.5)
 const SWIM_FOLD_W_WALL := 13.0   # rad/s: the fold away from a rock face (the sand's 40 follows a sinking body; a wall is foreseen)   # swimming: sole plate kept this far above the floor
 const SWIM_KNEE_CLEAR := 0.07    # and the knee joint centre (the knee cap's radius plus a little)
@@ -2081,6 +2082,7 @@ const PD_REST_K := 2.0                         # 1/s2: (swim r9) the relaxed sho
 # comes a little sooner as she slows, so her arms are up as her trunk arrives in the float instead of after it)
 const PD_SCULL_K := Vector3(30.0, 0.5, 0.52)   # (swim r9) the float's scull: its tone (1/s2, low: the arm floats about the hand's path and the water lags it; her intent, the stick, raises it to PD_K.x), s it grows over as she slows let go, and the speed (m/s) under which she is at rest (it starts 2 m/s over that)
 const PO_PULL_S := 0.80                        # s: leaving the hover her hands pull back past her hips as her tip begins (m02 tip_time; swim r9 0.55 -> 0.80: the motor's stroke, LAUNCH_STROKE.x, one clock; the hands reached 1.8 m/s against the trunk) ...
+const PO_OWN_SPAN := 1.0                       # rad: (r3c) the pull hands her arms back over her tip's last 16 %, counted over at least this much turn (m02 tip_progress min_span): from a kneel (0.12 rad to level, B91c/d) the hands were handed back in 0.05 s, 11-12 m/s against the pelvis at 120 Hz; a float's tip (1.2-1.6 rad) is unchanged
 # (swim r10: PO_ARM, the pull's end 26 cm out at the hip's height, is retired: the pull ends where the arm trails, and she
 # holds it there through the tip; critique r9 fault 1)
 const SF_GLIDE_V := Vector2(0.5, 1.2)          # m/s: (swim r10) let go, the stream holds her arms on the trail from the first speed to the second (critique r9 fault 1 (c): over 1.5 m/s they stay in the stream)
@@ -2336,6 +2338,18 @@ func _sw_leg(s, back_s: float, split: float, g: float, th_bias: float, knee_g: f
 	# the knee meets straight softly (over SA_KNEE_EPS); its rest is SC_KNEE_MIN + half of that
 	return Vector2(th_bias + th, th_bias + th + SC_KNEE_MIN + 0.5 * (d + sqrt(d * d + SA_KNEE_EPS * SA_KNEE_EPS)))
 # ============================================================== swim wave4 (END)
+
+## [knee, ankle]: (r3b, kept from the retired seabed settle for lever 3, the legs meeting the sand by contact) the motor's
+## own leg chain on her drawn trunk: its hips' and knees' bend (m02 leg_h, leg_k: + thighs toward her belly, + shins
+## toward her back) laid on her trunk's line (spine_dir, toward her feet) and her belly (body_belly) from 'hip'. The
+## settle drew a chord lerped by its clock from one leg pose to another, and the legs whipped in at 2.2 m/s against a
+## still pelvis (critique_settle fault 2); a leg drawn from the chain moves only as the motor's legs do, through their
+## own dynamics (LEG_TONE). Hand the knee to BM.leg as opts.kneeAt (its plane through it) and the ankle as its target
+func motor_leg_chain(s, hip: Vector3, spine_dir: Vector3, body_belly: Vector3) -> Array:
+	var d_t: Vector3 = spine_dir * cos(s.leg_h) + body_belly * sin(s.leg_h)
+	var d_s: Vector3 = spine_dir * cos(s.leg_h - s.leg_k) + body_belly * sin(s.leg_h - s.leg_k)
+	var knee: Vector3 = hip + d_t * thigh_len
+	return [knee, knee + d_s * shin_len]
 
 func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary, sense = null, on_stroke_pull = null, on_shore_footstep = null) -> Dictionary:
 	_step_dt = clampf(dt, 0.0001, 0.05)
@@ -2653,6 +2667,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var raw_pelv_y := raw_neck.y + spine_dir.y * 0.470
 	if is_finite(smooth_support_y):
 		var min_pelv := smooth_support_y + 0.28
+		# (lever 5 r3) where the motor sees the sand and plans her height over it (m02 floor_own: her skim, her trim) this
+		# lift is only a guard: at 0.28 it held her hips over the skim's plane (the descend button's skim, her
+		# shoulders 0.25 m off the sand, came out 0.28)
+		if not thalassa_exact: min_pelv = smooth_support_y + lerpf(0.28, SWIM_PELV_OWN, clampf(s.floor_own, 0.0, 1.0))
 		var pelv_judge := raw_pelv_y
 		if not thalassa_exact:
 			# FIX (Mac playtest, stress B44): this lift keeps her hips off the sand, but through a 0.14 s spring it came
@@ -3224,7 +3242,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var pt: float = s.tip_time()
 			if pd_on > 0.0 and pt >= 0.0:
 				var po_p := smoothstep(0.0, PO_PULL_S, pt)
-				var po_own := 1.0 - smoothstep(0.84, 1.0, s.tip_progress())
+				var po_own := 1.0 - smoothstep(0.84, 1.0, s.tip_progress(PO_OWN_SPAN))     # (r3c: over PO_OWN_SPAN at least)
 				po_w = po_p * po_own
 				po_act = 1.0 - smoothstep(PO_PULL_S, PO_PULL_S + 0.35, pt)
 				# (swim r10; critique r9 fault 1: after the pull both arms stopped with the upper arm out 39-53 deg, the
