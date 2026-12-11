@@ -864,17 +864,17 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "52c10883d47fe9aa35bd7e5638364d71",
-   "bytes": 1710,
-   "store": "project files assets/world/island/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.1.0, stamps every grid)"
+   "md5": "ff1045053a49348acf26336f2081d740",
+   "bytes": 1581,
+   "store": "project files assets/world/island_v18/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.1.0; ground = Terrain stand-in v18, record + dz)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "3fb07929199a9bd7d311702c35efc965",
+   "md5": "ce77a89cd2f2c1e319dc564eb117a647",
    "bytes": 720000,
-   "store": "project files assets/world/island/",
-   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+   "store": "project files assets/world/island_v18/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.1.0; ground = Terrain stand-in v18, record + dz)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -885,10 +885,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/substrate_1m.rgba",
-   "md5": "38593ae04c47cb9120d292fde26d7a3a",
+   "md5": "9ef86de40862e83aeffbd18b69d33420",
    "bytes": 1440000,
-   "store": "project files assets/world/island/",
-   "built_by": "tools/world/export_substrate.js (World Sketch gen.js zones + erosion bake 29 cover: R zone, G loose x2/255 m, B hard /255, A shelter /255; rows +z)"
+   "store": "project files assets/world/island_v18/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.1.0; ground = Terrain stand-in v18, record + dz)"
   }
  ]
 }

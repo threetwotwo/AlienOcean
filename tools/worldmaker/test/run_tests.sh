@@ -1,14 +1,14 @@
 #!/bin/bash
 # World Maker self-test (headless, cloud). Usage: tools/worldmaker/test/run_tests.sh [--godot BIN]
 #   W1 same manifest, two uncached builds -> the same bytes and world stamp (T1)
-#   W2 the atoll profile reproduces the game's current world files byte for byte (bake 29 grids + substrate)
+#   W2 the atoll_b29 profile reproduces bake 29 byte for byte; W2b the atoll profile (stand-in v18) gives the files the game pins
 #   W3 `check` passes on a fresh export; full build time <= 90 s (T4)
 #   Planted faults (each must be caught): stale input pin, changed exported byte, truncated ground grid, unknown root
 #   G1 (with --godot) the game loads the stamped world and refuses a changed byte (tests/test_world_stamp.gd, T6)
 set -u
 cd "$(dirname "$0")/.."
 T=${TMPDIR:-/tmp}/wm_test; rm -rf "$T"; mkdir -p "$T"; rc=0
-M=profiles/atoll/world.json
+M=profiles/atoll_b29/world.json
 ok() { echo "PASS $1"; }; bad() { echo "FAIL $1"; rc=1; }
 s=$(date +%s%N)
 node worldmaker.js build $M --out "$T/a" --no-cache > "$T/a.txt" || bad "build a"
@@ -18,6 +18,10 @@ if cmp -s "$T/a/island.json" "$T/b/island.json" && diff -rq "$T/a" "$T/b" >/dev/
 want="3fb07929199a9bd7d311702c35efc965 2658aa4fb962745fd08f42d57156c430 38593ae04c47cb9120d292fde26d7a3a"
 got="$(md5sum "$T/a/island_1m_cm.i16" "$T/a/flank_8m_dm.i16" "$T/a/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
 [ "$got" = "$want" ] && ok "W2 reproduces the game's world files" || bad "W2 got $got"
+node worldmaker.js build profiles/atoll/world.json --out "$T/v" > /dev/null || bad "build v18"
+want18="ce77a89cd2f2c1e319dc564eb117a647 9ef86de40862e83aeffbd18b69d33420"
+got18="$(md5sum "$T/v/island_1m_cm.i16" "$T/v/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
+[ "$got18" = "$want18" ] && ok "W2b atoll (v18) gives the pinned game files, drift $(grep -o '"drift_cells": [0-9]*' "$T/v/island.json")" || bad "W2b got $got18"
 node worldmaker.js check "$T/a" >/dev/null && ok "W3a check on fresh export" || bad "W3a check"
 [ $e -le 90000 ] && ok "W3b full uncached build ${e} ms (<= 90000)" || bad "W3b build ${e} ms"
 # planted faults

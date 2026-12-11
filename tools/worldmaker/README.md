@@ -36,5 +36,10 @@ S1 landform (`gen.js`) -> S2 ground of record + drift check -> S4 substrate -> S
 - Planted faults are caught: a stale input pin, a changed exported byte, a truncated grid, a missing root.
 - G1: the game loads the stamped world and refuses a changed byte.
 
+## Profiles
+- `profiles/atoll`: the streamed atoll, ground of record since 11 Dec. This is Terrain's stand-in v18 (12 Nov), rebuilt as record + bake dz (`ground.kind` `record-plus-dz`, drift 0). An independent critic preferred it to bake 29 (3.6 vs 3.2, project files `plans/level_design/r1/critique_r1.md`).
+- `profiles/atoll_b29`: the previous ground (bake 29 exported to cm). It is kept as the byte-for-byte regression case and as a fallback.
+
 ## Known
-- The atoll has drift: 3,369 cells, up to 5.3 m. The record (`rec500.json`, 12 Nov) and `gen.js` changed after bake 29 (11 Nov). The game shows bake 29. Round 2 repairs this with a local rebake.
+- Bake 29 has drift: 3,369 cells, up to 5.3 m. Its record and `gen.js` changed after the bake. The v18 profile has none.
+- v18 regressions logged by the critic are next in the look rounds: a pit at the moved canyon foot, dunes too tall for 3.5 m of water, the Blue Hole ring breaking the surface, more ground over 45 degrees at the Giants, and place cameras that don't fit the new pins.

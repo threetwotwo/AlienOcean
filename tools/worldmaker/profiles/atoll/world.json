@@ -1,11 +1,24 @@
 {
  "schema": "worldmaker/1",
  "name": "atoll",
- "note": "The streamed atoll level (AO_WORLD=island). Ground of record = bake 29 exported to cm (the grid the game has used since 28 Nov). Record and bake live in project files until the record moves into the repo.",
- "roots": {"pf": "/mnt/project-files", "repo": "../../../.."},
+ "note": "The streamed atoll level (AO_WORLD=island). Ground of record since 11 Dec (level design round 2, critic r1: 3.6 vs 3.2 for bake 29): Terrain thread's stand-in v18 (12 Nov), rebuilt as record + bake dz (drift 0). Previous ground: bake 29 (profiles/atoll_b29). Record and bake live in project files until the record moves into the repo.",
+ "roots": {
+  "pf": "/mnt/project-files",
+  "repo": "../../../.."
+ },
  "cell": 1,
- "record": {"path": "pf:world/sketch/rec500.json", "md5": "24cfc78eed46ccff1e6d63e5838bff97"},
- "bake": {"path": "pf:world/erosion/handover/island_erosion_1m.json", "md5": "c54f244109d674cb5fbcbcdb5d05f7e7"},
- "ground": {"kind": "baked-height", "height": {"path": "pf:assets/world/island/island_1m_cm.i16", "md5": "3fb07929199a9bd7d311702c35efc965"}},
- "export": {"dir": "repo:engine/godot/assets/world/island"}
+ "record": {
+  "path": "pf:world/erosion/handover/standins/rec_flawless_proposal_v18_roof.json",
+  "md5": "9ec1523be0c2084eba8b9195144f839b"
+ },
+ "bake": {
+  "path": "pf:world/erosion/handover/standins/bake_flawless_proposal_v18.json",
+  "md5": "395eebcae22b2ef5b774315dabda1a1b"
+ },
+ "ground": {
+  "kind": "record-plus-dz"
+ },
+ "export": {
+  "dir": "repo:engine/godot/assets/world/island"
+ }
 }

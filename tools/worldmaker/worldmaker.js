@@ -82,7 +82,17 @@ function bakeFields(bake) {
 // S2: the ground of record (game orientation: rows = +z south) and its drift against record + bake
 function s2(man, res, L, bf) {
   const lay = man.ground;
-  if (lay.kind !== "baked-height") throw new Error("ground kind " + lay.kind + " not known (baked-height)");
+  if (lay.kind === "record-plus-dz") {   // the bake's own lineage: ground = landform (S1) + the bake's dz, so drift is 0 by construction
+    const N = L.n, b = Buffer.alloc(N * N * 2); let bad = 0;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+      const s = r * N + c, d = (N - 1 - r) * N + c, h = -L.D[s] + bf.dz[s] / 100;
+      if (!Number.isFinite(h)) { bad++; continue; }
+      b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(h * 100))), d * 2);
+    }
+    if (bad) throw new Error("record + bake give " + bad + " non-finite heights");
+    return { height: { path: "S1+dz", bytes: b, md5: md5(b) }, drift: 0, maxDrift: 0 };
+  }
+  if (lay.kind !== "baked-height") throw new Error("ground kind " + lay.kind + " not known (baked-height | record-plus-dz)");
   const H = readPinned(res, lay.height, "ground height");
   const N = L.n, g = i16(H.bytes);
   if (g.length !== N * N) throw new Error("ground height has " + g.length + " cells, the record's grid " + N * N);
