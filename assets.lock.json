@@ -863,6 +863,216 @@
    "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_0_v18c.glb",
+   "md5": "9dc783b0d6ff4f48e522c2820f84b5b9",
+   "bytes": 5470024,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_1.glb",
+   "md5": "a48bdaaf566530a6c511de69987fc2a3",
+   "bytes": 1190724,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_2.glb",
+   "md5": "97311d51af7247cef3feee3ab62118de",
+   "bytes": 1251024,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_3.glb",
+   "md5": "8ebaa5cbca8a936ed5aa728cb0e3d265",
+   "bytes": 2363764,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_4.glb",
+   "md5": "ad8d132c44e253e0523ce0bbbfcd15a9",
+   "bytes": 1101904,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_0_v18c_N.png",
+   "md5": "2980b8598cb69a91bbcfdeec765cb624",
+   "bytes": 10498439,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_0_v18c_ORM.png",
+   "md5": "b587bcf2afb47d8b58fa7be76f86c9ea",
+   "bytes": 2486940,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_1_N.png",
+   "md5": "d59a54c48211f29dd3643ed4f018878b",
+   "bytes": 1119986,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_1_ORM.png",
+   "md5": "6a6d855a453102b9cddb780835c86706",
+   "bytes": 226883,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_2_N.png",
+   "md5": "76d83c98700d8ba33750345ccfc8e913",
+   "bytes": 1115081,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_2_ORM.png",
+   "md5": "6f494b5d5d58763e247869b1e04da056",
+   "bytes": 237417,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_3_N.png",
+   "md5": "650b32294566dbd3f79548601985e858",
+   "bytes": 3622015,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_3_ORM.png",
+   "md5": "1f655842a7c41289ffb91ab7f27854f3",
+   "bytes": 654598,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_4_N.png",
+   "md5": "c32fc77931b82a65fc52699313b91683",
+   "bytes": 1118125,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_4_ORM.png",
+   "md5": "cc47112f2374f2c00eb608dbfa2f413a",
+   "bytes": 234000,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_boulder_1_N.png",
+   "md5": "c38f0d2e70c9b02ed6ee1f390c818228",
+   "bytes": 1036915,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_boulder_1_ORM.png",
+   "md5": "421b6e90900ab9a9591b5f3f9cbcb795",
+   "bytes": 144337,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_brain_2_N.png",
+   "md5": "9fcca5c61934a26239e9ec42da0a78a2",
+   "bytes": 715067,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_brain_2_ORM.png",
+   "md5": "37171aecdd506bb5c9a75b35ac215267",
+   "bytes": 80397,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_finger_4_N.png",
+   "md5": "ae45b4cb5d9961882a5bc03a020cb1a9",
+   "bytes": 235242,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_finger_4_ORM.png",
+   "md5": "7285f846aa425320e84c081fb00b41c1",
+   "bytes": 90225,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_staghorn_3_N.png",
+   "md5": "6a33e36aa34aab998ef30f1f346744e5",
+   "bytes": 823600,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_staghorn_3_ORM.png",
+   "md5": "f42a5445543038b681df423f16162b99",
+   "bytes": 307605,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_table_5_N.png",
+   "md5": "049c2ac121b2c0c7fd38b7ba51885c88",
+   "bytes": 638330,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_table_5_ORM.png",
+   "md5": "5b1e208aad3f020b5dd515c45926ecea",
+   "bytes": 192705,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_boulder_1.glb",
+   "md5": "04c124f864b222ee8c01cf753e03d806",
+   "bytes": 1129736,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_brain_2.glb",
+   "md5": "943c8b546f42014a5d3eb706e8922b45",
+   "bytes": 1800128,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_finger_4.glb",
+   "md5": "3163faed16216a107703149817eee89a",
+   "bytes": 7654920,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_staghorn_3.glb",
+   "md5": "4a04896dbc201d1c30b8155e997a2f85",
+   "bytes": 11097328,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_table_5.glb",
+   "md5": "f9894dd66cd2e5a10fa6180df50d020c",
+   "bytes": 3860388,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
    "path": "engine/godot/assets/world/island/island.json",
    "md5": "0afbd4f10cf25746ae5f2f8e5cdd1388",
    "bytes": 608,

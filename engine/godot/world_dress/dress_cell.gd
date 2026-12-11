@@ -20,9 +20,10 @@ var _seabed: ShaderMaterial
 var _space: PhysicsDirectSpaceState3D = null
 var _excl: Array = []
 var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] (seat() fills it)
-## Baked surfaces (Audit lagoon slice gaps thread, 28 Nov): AO_SURF_BAKE = a folder from tools/lagoon_dress/bake_surfaces.py
-## ("1" = res://assets/world/lagoon_baked). A piece with maps there loads that folder's GLB (it carries the bake's UVs) and draws in
-## look/rock_surface.gdshader (key frame material per texel + near grain); every other piece keeps the seabed material. Off by default.
+## Baked surfaces (Audit lagoon slice gaps thread, 28 Nov; on by default from 11 Dec): maps from tools/lagoon_dress/bake_surfaces.py in
+## res://assets/world/lagoon_baked (AO_SURF_BAKE=0 off, =<dir> another folder). A piece with maps there loads that folder's GLB (it carries
+## the bake's UVs) and draws in look/rock_surface.gdshader (its vertex paint + baked form normal and AO + near grain); every other
+## piece keeps the seabed material.
 const ROCK := "res://look/rock_surface.gdshader"
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
@@ -48,6 +49,11 @@ func to_world(v: Array) -> Vector3:
 
 func setup(manifest_path: String, pieces: String) -> void:
 	manifest = load_manifest(manifest_path); pieces_dir = pieces
+	if OS.get_environment("AO_DRESS_CAMS") != "":   # extra cameras for checks (a JSON of cams in the key frame's frame, as "cams" here)
+		var extra := load_manifest(OS.get_environment("AO_DRESS_CAMS"))
+		var cams: Dictionary = manifest.get("cams", {})
+		for k in extra: cams[k] = extra[k]
+		manifest["cams"] = cams
 	name = String(manifest.get("name", "dress"))
 	var a: Dictionary = manifest.get("anchor", {})
 	var yaw := deg_to_rad(float(a.get("yaw_deg", 0.0)))
@@ -59,8 +65,11 @@ func setup(manifest_path: String, pieces: String) -> void:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
 	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), 0.0, float(a.get("z", 0.0))))
 	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED)
+	# ON by default since 11 Dec (lagoon surfaces thread): the baked maps (assets.lock.json -> res://assets/world/lagoon_baked) when they are
+	# fetched; AO_SURF_BAKE=0 = off (vertex paint only), AO_SURF_BAKE=<dir> = another bake.
 	var b := OS.get_environment("AO_SURF_BAKE")
-	baked_dir = "res://assets/world/lagoon_baked" if b == "1" else b
+	if b == "" or b == "1": b = "res://assets/world/lagoon_baked" if DirAccess.dir_exists_absolute("res://assets/world/lagoon_baked") else ""
+	baked_dir = "" if b == "0" else b
 	tex_dir = OS.get_environment("AO_WORLDTEX") if OS.get_environment("AO_WORLDTEX") != "" else "res://assets/world/worldtex"
 
 func _template(p: String) -> Node3D:
@@ -73,11 +82,17 @@ func _template(p: String) -> Node3D:
 	cache[p] = sc
 	return cache[p]
 
-func _image_tex(path: String, srgb_mips := true) -> Texture2D:
+## A map from disk, with mips, VRAM-compressed where the GPU has BC (Mac and desktop: S3TC/RGTC): normal maps as two-channel RGTC,
+## the rest as DXT1/5. Uncompressed RGBA8 cost 4-8x the memory (an 2048 map 22 MB with mips; compressed 3-5 MB).
+func _image_tex(path: String, normal := false) -> Texture2D:
 	if _tex.has(path): return _tex[path]
 	var img := Image.load_from_file(path)
 	if img == null: _tex[path] = null; return null
-	img.generate_mipmaps()
+	img.generate_mipmaps(normal)
+	if RenderingServer.get_rendering_device() != null and OS.get_environment("AO_TEX_RAW") != "1":
+		img.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if normal else Image.COMPRESS_SOURCE_GENERIC)
+	var k := "tex_mb_bake" if baked_dir != "" and path.begins_with(baked_dir) else "tex_mb_tiles"   # texture memory (pass check: baked maps <= 32 MB)
+	stats[k] = float(stats.get(k, 0.0)) + img.get_data_size() / 1.0e6
 	_tex[path] = ImageTexture.create_from_image(img)
 	return _tex[path]
 
@@ -85,15 +100,17 @@ func _image_tex(path: String, srgb_mips := true) -> Texture2D:
 func _baked_material(p: String) -> ShaderMaterial:
 	if _baked.has(p): return _baked[p]
 	_baked[p] = null
-	if baked_dir == "" or not FileAccess.file_exists(baked_dir.path_join("T_%s_BC.png" % p)) \
+	if baked_dir == "" or not FileAccess.file_exists(baked_dir.path_join("T_%s_N.png" % p)) \
+			or not FileAccess.file_exists(baked_dir.path_join("T_%s_ORM.png" % p)) \
 			or not FileAccess.file_exists(baked_dir.path_join(p + ".glb")): return null
 	var key := "rock" if p.begins_with("SB_Bommie") else ""
 	for k in DETAIL:
 		if k != "rock" and k in p: key = k
 	if key == "": return null
 	var m := ShaderMaterial.new(); m.shader = load(ROCK)
-	for t in [["bake_bc", "BC"], ["bake_n", "N"], ["bake_ao", "AO"], ["bake_r", "R"]]:
-		m.set_shader_parameter(t[0], _image_tex(baked_dir.path_join("T_%s_%s.png" % [p, t[1]])))
+	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
+	m.set_shader_parameter("bake_n", _image_tex(baked_dir.path_join("T_%s_N.png" % p), true))
+	m.set_shader_parameter("bake_orm", _image_tex(baked_dir.path_join("T_%s_ORM.png" % p)))
 	var dt: Array = DETAIL[key]
 	var b_name: String = dt[3] if dt[3] != "" else dt[0]
 	m.set_shader_parameter("det_a_bc", _image_tex(tex_dir.path_join("T_%s_BC.png" % dt[0])))
