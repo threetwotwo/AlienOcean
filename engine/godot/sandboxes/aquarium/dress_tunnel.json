@@ -1,0 +1,100 @@
+{
+ "version": "0.1.0",
+ "name": "aquarium_tunnel",
+ "intent": "The tunnel tank: the walker passes through a clear tube between two banks of rock, corals at eye level on either side, open water overhead where the schools pass over the tube.",
+ "frame": "metres from the tank's floor centre: x right, y away from the window, z up; godot = anchor * (x, z, -y)",
+ "anchor": {
+  "x": 0.0,
+  "z": 0.0
+ },
+ "seat_from": 5.0,
+ "seat_to": 1.0,
+ "items": [
+  {
+   "p": "SB_Bommie_1",
+   "at": [
+    -3.4,
+    1.5,
+    0.0
+   ],
+   "rot": 0.9,
+   "s": 1.4,
+   "with": [
+    "SB_Skirt_1"
+   ],
+   "role": "left wall of rock along the tunnel, rising past it"
+  },
+  {
+   "p": "SB_Bommie_3",
+   "at": [
+    3.6,
+    -0.5,
+    0.0
+   ],
+   "rot": 2.6,
+   "s": 1.3,
+   "with": [
+    "SB_Skirt_3"
+   ],
+   "role": "right rock mass near the mouth, so the walker enters between rock"
+  },
+  {
+   "p": "SB_Bommie_2",
+   "at": [
+    3.2,
+    3.6,
+    0.0
+   ],
+   "rot": 0.4,
+   "s": 1.1,
+   "with": [
+    "SB_Skirt_2"
+   ],
+   "role": "far right mass, closes the view at the back corner"
+  },
+  {
+   "p": "kf_table_5",
+   "at": [
+    -2.4,
+    -2.6,
+    0.0
+   ],
+   "rot": 0.5,
+   "s": 1.0,
+   "role": "table coral beside the tube, seen from inside at eye height"
+  },
+  {
+   "p": "kf_brain_2",
+   "at": [
+    2.5,
+    -3.0,
+    0.0
+   ],
+   "rot": 1.4,
+   "s": 1.0,
+   "role": "brain head right of the mouth"
+  },
+  {
+   "p": "kf_staghorn_3",
+   "at": [
+    -2.6,
+    3.2,
+    0.0
+   ],
+   "rot": 2.2,
+   "s": 1.1,
+   "role": "staghorn thicket on the left far side"
+  },
+  {
+   "p": "kf_LG_seagrass_m1_1_0_r",
+   "at": [
+    2.6,
+    1.6,
+    0.0
+   ],
+   "rot": 0.0,
+   "s": 1.0,
+   "role": "seagrass on the right between the masses"
+  }
+ ]
+}

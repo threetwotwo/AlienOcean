@@ -1,6 +1,6 @@
 ## Aquarium sandbox (S1) main scene: the room and tank from profile.json, then one GameRoot (the same one the lagoon
 ## runs) with the profile's schools living in the tank's water. No logic of its own (sandboxes/README.md rule 2).
-## Env: AO_AQ_PROFILE (another profile.json), AO_AQ_SHOT=<png> (fixed gallery view; AO_AQ_VIEW=<name> picks viewer.shots[name], saves after AO_AQ_FRAMES frames, quits).
+## Env: AO_AQ_PROFILE (another profile.json), AO_AQ_SHOT=<png> (fixed gallery view; AO_AQ_VIEW=<name> picks viewer.shots[name], AO_AQ_TANKS=<id,id> builds only those tanks, saves after AO_AQ_FRAMES frames, quits).
 extends Node
 
 const Tank := preload("res://sandboxes/aquarium/tank.gd")
@@ -36,6 +36,7 @@ static func make_game(prof: Dictionary, t: Node3D) -> GameRoot:
 	var sf: Array = prof.viewer.spawn_feet
 	gr.spawn_feet = Vector3(float(sf[0]), float(sf[1]) + fy, float(sf[2])); gr.spawn_swim = false
 	for s in prof.schools:
+		if not t.has_tank(String(s.get("tank", ""))): continue
 		var h: Array = s.home
 		# a tank is closed water: every school keeps to a home sized to its tank (open-water species carry no tether, so
 		# in a tank they swam until a wall stopped them and stayed there, out of the window's view)

@@ -1,7 +1,7 @@
 ## Aquarium sandbox (S1) headless check (sandbox thread, 11 Dec 2026). Builds the sandbox exactly as its scene does
 ## (sandboxes/aquarium: tank.gd + aquarium_main.make_game) and runs it. Rows (sandboxes/aquarium/PASS.md):
 ##   AQ1a boots and runs --ticks game ticks (default 3,600) with every school stepping
-##   AQ1b no drawn fish (the guarded snapshot) outside the tank's water (box + surface, 2 cm slack) at any tick: the tank's walls and window are the
+##   AQ1b (also none inside a walk-through tunnel's tube) no drawn fish (the guarded snapshot) outside the tank's water (box + surface, 2 cm slack) at any tick: the tank's walls and window are the
 ##        world's own surfaces to the schools (no tank code in the school)
 ##   AQ1c no NaN, no fish frozen (every school's mean speed > 0.02 m/s over the run)
 ##   AQ1d the schools read the tank's water, not the lagoon's (their surface is the tank's level)
@@ -56,7 +56,8 @@ func _check(_tick: int) -> void:
 			if not p.is_finite(): nan += 1; continue
 			var q := wv.global_transform.affine_inverse() * p
 			var h := wv.size * 0.5 + Vector3(0.02, 0.02, 0.02)
-			if absf(q.x) > h.x or absf(q.z) > h.z or q.y < -h.y or p.y > wv.level + 0.02:
+			var in_tube := wv.tube.w > 0.5 and Vector2(q.x - wv.tube.x, q.y - wv.tube.y).length() < wv.tube.z - 0.02   # a tunnel is air
+			if absf(q.x) > h.x or absf(q.z) > h.z or q.y < -h.y or p.y > wv.level + 0.02 or in_tube:
 				outside += 1
 				if first_out == "": first_out = "tick %d school %d fish %d at %s" % [n_ticks, si, i, p]
 			var k := "%d_%d" % [si, i]

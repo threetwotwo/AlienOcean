@@ -218,9 +218,12 @@ global uniform vec4 water_box0_min;
 global uniform vec4 water_box0_max;
 global uniform vec4 water_box1_min;
 global uniform vec4 water_box1_max;
+global uniform vec4 water_box2_min;
+global uniform vec4 water_box2_max;
 float w_box_level(vec3 p) {   // the surface of the enclosed water holding p, or -1e9 (none)
 	if (water_box0_min.w > 0.5 && all(greaterThanEqual(p, water_box0_min.xyz)) && p.x <= water_box0_max.x && p.z <= water_box0_max.z && p.y <= water_box0_max.w) return water_box0_max.w;
 	if (water_box1_min.w > 0.5 && all(greaterThanEqual(p, water_box1_min.xyz)) && p.x <= water_box1_max.x && p.z <= water_box1_max.z && p.y <= water_box1_max.w) return water_box1_max.w;
+	if (water_box2_min.w > 0.5 && all(greaterThanEqual(p, water_box2_min.xyz)) && p.x <= water_box2_max.x && p.z <= water_box2_max.z && p.y <= water_box2_max.w) return water_box2_max.w;
 	return -1e9;
 }
 vec3 w_lamp_k(vec3 wpos) {

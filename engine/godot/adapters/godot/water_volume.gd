@@ -15,6 +15,7 @@ var windows: Array = []               # face names that are glass (the eye looks
 var window_kind := "acrylic"          # GlassPane.KINDS key: its n and absorption feed the refraction and tint
 var window_thick := 0.15              # m
 var top_light := Vector3(400, 400, 380)   # radiance of the light over the water just under the surface (nits, linear)
+var tube := Vector4.ZERO              # walk-through tunnel along local z: (x, y of the axis, outer radius, 1 = on), local metres; air inside
 var clarity := 0.5                    # x the lagoon's scattering (filtered aquarium water is clearer)
 var ambient_k := 1.0                  # x the scattered light as ambient (1 = the single-scatter estimate as is)
 var _amb_nits := 0.0                  # the scattered light's peak band, nits; x water_exposure each frame -> probe energy
@@ -40,6 +41,7 @@ func _ready() -> void:
 	material.set_shader_parameter("glass_thick", window_thick)
 	material.set_shader_parameter("top_light", top_light)
 	material.set_shader_parameter("clarity", clarity)
+	material.set_shader_parameter("tube", tube)
 	volume_mesh.material_override = material
 	_register_box()
 	# the water's own light as the ambient for everything inside it: the top light scattered by the water (single-scatter
@@ -62,12 +64,12 @@ func _ready() -> void:
 	add_child(volume_mesh)
 
 ## The lit shaders' enclosed-water slots (look/water_physics.gdshaderinc water_box0/1): lamps over this water reach a point
-## inside it through its surface (dimmed by Kd, with the light net). Two slots; a third volume draws but lamps ignore it.
+## inside it through its surface (dimmed by Kd, with the light net). Three slots; a fourth volume draws but lamps ignore it.
 static var _slots_used := 0
 var slot := -1
 func _register_box() -> void:
 	WorldRoot.declare_globals()   # the slots are water globals: declared before the first shader reads them (idempotent)
-	if _slots_used >= 2: push_warning("WaterVolume: only two enclosed waters light their contents; %s is drawn only" % name); return
+	if _slots_used >= 3: push_warning("WaterVolume: only three enclosed waters light their contents; %s is drawn only" % name); return
 	slot = _slots_used; _slots_used += 1
 	var h := size * 0.5
 	var lo := global_position - h; var hi := global_position + h   # axis-aligned: the slots ignore rotation
@@ -86,6 +88,7 @@ func current(_p: Vector3, _t: float = 0.0) -> Vector3: return Vector3.ZERO
 func contains(p: Vector3) -> bool:
 	var q := global_transform.affine_inverse() * p
 	var h := size * 0.5
+	if tube.w > 0.5 and Vector2(q.x - tube.x, q.y - tube.y).length() < tube.z: return false   # the tunnel is air
 	return absf(q.x) <= h.x and absf(q.z) <= h.z and q.y >= -h.y and p.y <= level
 
 

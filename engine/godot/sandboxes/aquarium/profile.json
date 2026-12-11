@@ -11,7 +11,7 @@
    -4.8
   ],
   "max": [
-   22.0,
+   34.0,
    7.0,
    7.0
   ],
@@ -139,7 +139,7 @@
    },
    "gallery_span": [
     10.5,
-    22.0
+    23.0
    ],
    "gallery_wall": 0.3,
    "dress": "res://sandboxes/aquarium/dress_display.json",
@@ -165,6 +165,97 @@
       -0.2
      ],
      "lm": 1500,
+     "angle": 60
+    }
+   ]
+  },
+  {
+   "id": "tunnel",
+   "centre": [
+    28.5,
+    2.6,
+    -10.0
+   ],
+   "size": [
+    10.0,
+    5.2,
+    10.0
+   ],
+   "fill": 0.95,
+   "wall": 0.4,
+   "clarity": 2.0,
+   "back_colour": [
+    0.03,
+    0.07,
+    0.1
+   ],
+   "top_light_nits": [
+    230.0,
+    265.0,
+    300.0
+   ],
+   "lamp_colour": [
+    0.82,
+    0.92,
+    1.0
+   ],
+   "window": {
+    "kind": "none",
+    "thick": 0.1,
+    "rect": [
+     -1.05,
+     0.45,
+     1.05,
+     2.6
+    ]
+   },
+   "gallery_span": [
+    23.0,
+    34.0
+   ],
+   "tunnel": {
+    "x": 0.0,
+    "y": 1.6,
+    "radius": 1.5,
+    "thick": 0.1,
+    "walk_y": -0.75
+   },
+   "dress": "res://sandboxes/aquarium/dress_tunnel.json",
+   "lamps": [
+    {
+     "at": [
+      -2.5,
+      1.2,
+      -2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    },
+    {
+     "at": [
+      2.5,
+      1.2,
+      -2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    },
+    {
+     "at": [
+      -2.5,
+      1.2,
+      2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    },
+    {
+     "at": [
+      2.5,
+      1.2,
+      2.5
+     ],
+     "lm": 12000,
      "angle": 60
     }
    ]
@@ -223,6 +314,28 @@
     -6.0
    ],
    "params": {}
+  },
+  {
+   "tank": "tunnel",
+   "species": "open_scad",
+   "count": 500,
+   "seed": 5,
+   "home": [
+    28.5,
+    4.0,
+    -10.0
+   ]
+  },
+  {
+   "tank": "tunnel",
+   "species": "trevally",
+   "count": 16,
+   "seed": 6,
+   "home": [
+    30.0,
+    3.2,
+    -11.0
+   ]
   }
  ],
  "viewer": {
@@ -255,6 +368,19 @@
      -6.2
     ],
     "fov": 52.0
+   },
+   "tunnel": {
+    "eye": [
+     28.5,
+     1.55,
+     -5.6
+    ],
+    "look": [
+     28.2,
+     2.6,
+     -12.0
+    ],
+    "fov": 72.0
    }
   }
  }

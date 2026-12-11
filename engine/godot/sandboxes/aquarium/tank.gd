@@ -24,7 +24,9 @@ func build(p: Dictionary) -> void:
 	_box(Vector3(a.x - w / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), Vector3(w, b.y - a.y, b.z - a.z), dark, true)
 	_box(Vector3(b.x + w / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), Vector3(w, b.y - a.y, b.z - a.z), dark, true)
 	_box(Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, b.z + w / 2), Vector3(b.x - a.x, b.y - a.y, w), dark, true)
-	for t in p.tanks: tanks.append(_tank(t, dark))
+	var only := OS.get_environment("AO_AQ_TANKS")   # comma list of tank ids to build (fast single-space renders); "" = all
+	for t in p.tanks:
+		if only == "" or String(t.id) in only.split(","): tanks.append(_tank(t, dark))
 	water = tanks[0].water
 	var gl: Dictionary = p.gallery_lamp
 	var om := OmniLight3D.new(); om.position = _v(gl.pos); om.light_intensity_lumens = float(gl.lm); om.omni_range = 16.0
@@ -57,10 +59,12 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	var wr: Array = win.rect   # [x0, y0, x1, y1] on the face, relative to the floor (y) and the tank centre (x)
 	var x0 := c.x + float(wr[0]); var x1 := c.x + float(wr[2]); var y0 := floor_y + float(wr[1]); var y1 := floor_y + float(wr[3])
 	var zf := hi.z + th / 2
-	var pane := GlassPane.new(Vector3(x1 - x0, y1 - y0, th), String(win.kind))
-	pane.position = Vector3((x0 + x1) / 2, (y0 + y1) / 2, zf)
-	if not walls_on: pane.collision_layer = 0
-	add_child(pane)
+	var pane: GlassPane = null
+	if String(win.kind) != "none":   # "none": an open doorway (a tunnel's mouth), no pane
+		pane = GlassPane.new(Vector3(x1 - x0, y1 - y0, th), String(win.kind))
+		pane.position = Vector3((x0 + x1) / 2, (y0 + y1) / 2, zf)
+		if not walls_on: pane.collision_layer = 0
+		add_child(pane)
 	var wd := float(t.get("gallery_wall", 0.6)); var zw := hi.z + wd / 2
 	var top := maxf(hi.y + 0.5, float(prof.room.max[1]) + floor_y)
 	var bot := minf(lo.y - tw, floor_y)
@@ -72,9 +76,10 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	_box(Vector3((x0 + x1) / 2, (y1 + top) / 2, zw), Vector3(x1 - x0, top - y1, wd), gallery_wall, walls_on)                       # above
 	if y0 > bot + 0.01: _box(Vector3((x0 + x1) / 2, (bot + y0) / 2, zw), Vector3(x1 - x0, y0 - bot, wd), gallery_wall, walls_on)  # sill
 	var wv := WaterVolume.new(); wv.name = "Water_" + String(t.id)
-	wv.size = s; wv.fill = float(t.fill); wv.windows = ["+z"]
+	wv.size = s; wv.fill = float(t.fill); wv.windows = ["+z"] if pane != null else []
 	wv.window_kind = String(win.kind); wv.window_thick = th; wv.clarity = float(t.clarity)
 	wv.top_light = _v(t.top_light_nits, false); wv.position = c
+	if t.has("tunnel"): wv.tube = _tunnel(t, c, s, lo, hi, wd)
 	add_child(wv)
 	var dress: DressCell = null
 	if t.has("dress"):
@@ -88,6 +93,36 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 		var lc: Array = t.get("lamp_colour", [1.0, 0.98, 0.94])
 		sp.light_color = Color(float(lc[0]), float(lc[1]), float(lc[2])); add_child(sp)
 	return {"water": wv, "window": pane, "dress": dress, "cfg": t}
+
+## A walk-through tunnel along the tank's z (Georgia, Lisbon, Okinawa): an acrylic tube from the doorway in the gallery
+## wall to the back wall, a walkway inside, the tube's skin as a collider both ways (fish turn off it, the walker stays
+## in). Returns the WaterVolume's tube (local axis x, y, outer radius, on).
+func _tunnel(t: Dictionary, c: Vector3, s: Vector3, lo: Vector3, hi: Vector3, wd: float) -> Vector4:
+	var tu: Dictionary = t.tunnel
+	var r := float(tu.radius); var th := float(tu.get("thick", 0.1))
+	var axis := Vector3(c.x + float(tu.x), floor_y + float(tu.y), 0.0)
+	var length := (hi.z + wd) - lo.z
+	var zc := (hi.z + wd + lo.z) / 2
+	var mi := MeshInstance3D.new(); var cm := CylinderMesh.new()
+	cm.top_radius = r; cm.bottom_radius = r; cm.height = length; cm.radial_segments = 64; cm.rings = 1
+	cm.cap_top = false; cm.cap_bottom = false
+	mi.mesh = cm; mi.rotation_degrees = Vector3(90, 0, 0)
+	# the tube's own skin: its reflection only (acrylic absorbs ~nothing; the water shader owns refraction through it)
+	var gm := StandardMaterial3D.new(); gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gm.albedo_color = Color(1, 1, 1, 0.02); gm.roughness = 0.03; gm.metallic_specular = 0.5
+	gm.cull_mode = BaseMaterial3D.CULL_DISABLED; gm.render_priority = 1
+	mi.material_override = gm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sb := StaticBody3D.new(); sb.position = Vector3(axis.x, axis.y, zc); add_child(sb); sb.add_child(mi)
+	var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true
+	var faces := cm.get_faces(); var rot := Basis(Vector3.RIGHT, deg_to_rad(90))
+	for i in faces.size(): faces[i] = rot * faces[i]
+	sh.set_faces(faces); cs.shape = sh; sb.add_child(cs)
+	if not walls_on: sb.collision_layer = 0
+	# the walkway: a flat floor across the tube's lower part
+	var fy := float(tu.get("walk_y", -0.75)) * r
+	var half_w := sqrt(maxf(r * r - fy * fy, 0.0)) - 0.05
+	_box(Vector3(axis.x, axis.y + fy - 0.05, zc), Vector3(2 * half_w, 0.1, length), _mat(Color(0.09, 0.09, 0.1), 0.8), true)
+	return Vector4(axis.x - c.x, axis.y - c.y, r + th, 1.0)
 
 ## Seat every dressed place on its tank's sand (needs one physics frame for the colliders).
 func seat_dress() -> Array:
@@ -123,6 +158,11 @@ func current_callable(id := "") -> Callable:
 	return tanks[0].water.current
 
 ## A tank's water (WaterQuery shape), by tank id ("" = the first).
+func has_tank(id: String) -> bool:
+	for t in tanks:
+		if id == "" or String(t.cfg.id) == id: return true
+	return false
+
 func water_y_callable(id := "") -> Callable:
 	for t in tanks:
 		if id == "" or String(t.cfg.id) == id: return t.water.water_y

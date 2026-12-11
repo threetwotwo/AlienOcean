@@ -9,6 +9,7 @@ day the milestone was reached.
 - Aquarium (S1): a great window hall dressed with lagoon rock, coral, seagrass and the shared sand; a second space, a close-up reef display behind float glass with its own shoal; named shots (AO_AQ_VIEW).
 - Light inside enclosed water (shared shaders): lamps over a WaterVolume reach in dimmed by Kd with the light net; the water's scattered light is the ambient inside the box; the surface seen from below is total internal reflection of the tank with moving ripples (replaces the flat-band stand-in).
 - DressCell reads anchor height and seat ray span from the manifest; schools take per-school param overrides from GameRoot.
+- Rounds 3-5: show-tank water light; tank schools keep a home sized to their tank (open species had parked on one wall); great tank rockwork as one dominant mass. Space 3: a walk-through tunnel (WaterVolume tube: air inside, water seen through the curved acrylic; tube collider; AQ1b also checks no fish in the tube). Third enclosed-water light slot. AO_AQ_TANKS builds one space for fast renders.
 - Independent critique: great window 3/10, reef display 3.5/10; next levers water volume light, life and scale, rockwork (sandboxes/aquarium/PASS.md).
 
 ## [Unreleased]

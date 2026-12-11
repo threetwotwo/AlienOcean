@@ -24,6 +24,7 @@ uniform float glass_n = 1.49;                // acrylic 1.49, soda-lime float gl
 uniform float glass_thick = 0.15;            // m
 uniform vec3 glass_absorb = vec3(0.0);       // 1/m per band (Beer-Lambert): acrylic ~0; float glass greenish
 uniform vec3 top_light = vec3(1.0);          // radiance of the box's top light just under the surface (nits, linear)
+uniform vec4 tube = vec4(0.0);               // walk-through tunnel along the box's z: (x, y of its axis, outer radius, on) in model space
 uniform float clarity = 1.0;                 // multiplies the water's scattering (filtered tank water < lagoon): 1 = the lagoon's
 uniform float ripple = 0.06;                 // surface slope of the small ripples (mirror break-up from below)
 uniform bool show_path = false;              // check view: grey = metres of water / 10
@@ -80,11 +81,23 @@ void fragment() {
 	vec3 p_in = ro + rd * tin;
 	int f = face_of(p_in - off, hc);
 	bool inside = th.x < 0.0;
+	// an eye inside the tunnel is in air: the water starts where the ray leaves the tube, through its curved acrylic
+	bool in_tube = false; vec3 n_tube = vec3(0.0);
+	if (inside && tube.w > 0.5) {
+		vec2 o = ro.xy - tube.xy;
+		if (dot(o, o) < tube.z * tube.z) {
+			vec2 dd = rd.xy; float A = dot(dd, dd); float B = dot(o, dd); float C = dot(o, o) - tube.z * tube.z;
+			float tc = (-B + sqrt(max(B * B - A * C, 0.0))) / max(A, 1e-6);
+			tin = tc; p_in = ro + rd * tc; inside = false; in_tube = true;
+			n_tube = -normalize(vec3(p_in.xy - tube.xy, 0.0));   // facing the eye, as a window face does
+			none = th.y <= tin || t_scene <= tin + 1e-3;
+		}
+	}
 	vec3 rw = rd; float trans = 1.0; vec3 tint = vec3(1.0);
 	if (!inside) {
-		vec3 n = face_normal(f);
+		vec3 n = in_tube ? n_tube : face_normal(f);
 		float cosi = clamp(-dot(rd, n), 0.0, 1.0);
-		if ((glass_faces & f) != 0) {
+		if (in_tube || (glass_faces & f) != 0) {
 			// air -> glass -> water: two interfaces, the pane's path, then the water's direction (the slab only offsets)
 			vec3 rg = refract(rd, n, 1.0 / glass_n);
 			float lg = glass_thick / max(-dot(rg, n), 0.05);
