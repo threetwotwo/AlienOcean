@@ -2967,6 +2967,11 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# rig drew the let-go legs 3.4 deg over the chain the water acts on, and 0.4 s on the after-kick's upswing lifted
 			# the feet 5.5 deg over the knees (round 8's trunk, 8 deg head-up through the turn, hid it)
 			if sf_att > 0.0 and not thalassa_exact: th_bias -= SW_LEG_LINE * sf_att * _sw_letgo.x
+			# (hover legs, Gary 11 Dec "hands only"; J77) ROOT of the hover's thighs 6-8 deg over her line at the skim (B91c,
+			# B91 at the hover's 0.48 m: 1-2): the kick's near-sand lift (kick_near x 0.16, a smaller kick held higher so its
+			# downbeat's fins clear the sand) stayed laid on the legs once she lay in her trim and no longer kicked. In trim her
+			# legs are the chain's (m02 TRIM_LEGS, trailing in her line); the lift is the kick's, so it goes as the trim takes them
+			if sf_att > 0.0 and not thalassa_exact: th_bias -= kick_near * 0.16 * sf_att * clampf(s.floor_trim, 0.0, 1.0) * s._trim_leg_w
 			var lg_g := lerpf(1.0, 0.86, swim_leg_flut) * lg_amp * sm_amp     # (swim mix: the stagger's smaller swing)
 			# (swim r8; critique r7 fault 2b: the feet rose over the knees in the after-kick at 2 m/s) let go, the kick that
 			# runs down is her hips' swing: the knee is no longer driven to whip, the stream holds the shin (m02 legs)
@@ -3740,7 +3745,12 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				# (not eased as her tone is, SW_LETGO_W): at 3 m/s the flow lays a limp shin into its line in about 20 ms
 				# (m02's chain: LEG_SHIN_I over the flow's damping on the shin), within a frame
 				var sl_w: float = sf_att * (1.0 - near_bottom) * (1.0 - s._leg_hold) * (0.0 if s.pushing_off() else 1.0) * smoothstep(0.2, 0.6, s.vel.length())
-				sl_w *= 1.0 - clampf(s.floor_trim, 0.0, 1.0) * s._trim_leg_w     # (lever 5) keeping her trim over the sand she holds her shins up (m02 TRIM_LEGS): they are not limp
+				# (lever 5) keeping her trim over the sand she holds her shins (m02 TRIM_LEGS): they are not limp. (hover legs) Each
+				# shin is freed by its own leg's take-up (m02 trim_fold), not the mean's: trailing, the trim's shins lie only
+				# ~30 deg over her line, so the stream's hold, still 70 % on at the lead leg's half-fold, pressed its rise back to
+				# the line and both legs folded in lockstep (J71 fold_lr_offset 0.00-0.03 s; with the frog trim's 83 deg knees the
+				# lead leg rose far over the line and showed its lead anyway)
+				sl_w *= 1.0 - clampf(s.floor_trim, 0.0, 1.0) * clampf(s.trim_fold.x if side < 0 else s.trim_fold.y, 0.0, 1.0)
 				if sl_w > 0.0:
 					var sl_over: float = sh_a - (s.att_pitch - s._att_trav() - SW_SHIN_LINE)     # (her travel's line off her body's, toward her back)
 					sh_a -= sl_w * 0.5 * (sl_over + sqrt(sl_over * sl_over + 0.0004))

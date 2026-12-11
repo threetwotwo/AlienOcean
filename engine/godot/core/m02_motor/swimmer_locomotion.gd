@@ -589,9 +589,9 @@ func leg_knee_side(side: float) -> float:
 	var k := (f - _trim_leg_w) * (TRIM_LEGS.y - LEG_KICK.y) * clampf(floor_trim, 0.0, 1.0)
 	return k * (1.0 - _leg_hold)
 
-## rad: her foot 'side''s fin flick at the ankle (+ toward flexed: lying in trim her foot rests pointed, at its stop), one at a time (FIN_*): her knees bent 80 deg in
-## trim, her shins stand up behind her and her fins lie back level; a flick of the ankle sweeps the fin up and down
-## across her line (one of the knee swept the toe along it, 1 cm across)
+## rad: her foot 'side''s fin flick at the ankle (+ toward flexed: lying in trim her foot rests pointed, at its stop), one at a time (FIN_*): in
+## trim her legs trail behind her, knees soft (TRIM_LEGS, 30 deg), her pointed feet lying back along her shins a little
+## over her line; a flick of the ankle sweeps the foot down and up across her line, a gentle fin flutter (J71 flutter_*)
 func fin_flick(side: float) -> float:
 	if _fin_t < 0.0 or side != _fin_side: return 0.0
 	return FIN_FLICK.x * 0.5 * (1.0 - cos(TAU * _fin_t / FIN_FLICK.y)) * clampf(floor_trim, 0.0, 1.0)
@@ -627,7 +627,7 @@ func _att_head_first() -> float:
 ## 1/s: what slows her drift besides speed squared over drift_c: nearly at rest her sculling hands still her
 func drift_rate(v: float) -> float:
 	var c := config
-	return float(c.drift_still) * (1.0 - smoothstep01(c.drift_still_v.x, c.drift_still_v.y, v))
+	return float(c.drift_still) * (1.0 - smoothstep01(c.drift_still_v.x, c.drift_still_v.y, v)) * (1.0 + (TRIM_STILL - 1.0) * clampf(floor_trim, 0.0, 1.0) * (0.0 if c.thalassa_exact else 1.0))
 
 ## 0 .. 1: her legs' breadth across her travel (her thighs' and shins' sines off it, by their lengths)
 func legs_broadside() -> float:
@@ -758,7 +758,7 @@ func _att_turn_step(sdt: float, steer: float, view_yaw: float, view_rate: float,
 ##  - whatever moves her toward it (a drift, a descent let go), she does not run into it: her centre's speed toward the
 ##    plane is held to what her height over it allows (FLOOR_T and the glide slope at her speed), under it she rises to it
 ##  - let go within reach of the sand (FLOOR_ZONE: where the float's righting would bring her feet to it) and lying
-##    along it, she keeps her trim: level along the floor (her line's hold), knees bent, feet up (TRIM_LEGS; her hold on
+##    along it, she keeps her trim: level along the floor (her line's hold), legs trailing, knees soft, feet a little up (TRIM_LEGS; her hold on
 ##    her legs passes from the kick to the trim with no gap, and no after-kick swings them at the sand), instead of
 ##    righting into the float, and she holds her depth (pressing, she settles onto the skim). Upright there she floats
 ##    as before (TRIM_UP)
@@ -797,7 +797,14 @@ const DIVE_EXT := Vector2(0.95, 1.55)     # rad she has turned from the hover ov
 const DIVE_STROKE := 0.28                 # her arms' pull leaving the hover for a dive: its push's share of the asked speed (the stick's push-off: LAUNCH_STROKE.z)
 var _dive_po := false                     # her push-off is a dive's (the line her push carries her along bends with her: _dive_bend)
 const TRIM_UP := Vector2(0.70, 1.15)      # rad: her pitch over which she is upright there (no trim: the float rights her)
-const TRIM_LEGS := Vector3(-0.16, 1.45, 0.55)   # her legs in trim: hips (rad: her thighs on her trunk's line; lever 5 r2: the 12-13 deg sag critique_descent fault 2 saw was the leg solver's hip limit laid on the ankle's line, BM.leg hipExtOnThigh), knees (rad, 83 deg: the feet up), and the share of her muscle's hold (LEG_TONE)
+## (hover legs, Gary 11 Dec "hands only": hovering low over the sand her palms rest on it lightly, her knees never touch)
+## ROOT of the knees bent 84 deg and the shins straight up in the hover (B91 / B91c, J77): this goal asked for the
+## technical diver's frog-kick trim (knees and ankles at 90 deg, fins over the body and parallel to the bottom, as DAN's
+## "mastering proper trim" teaches for a diver in fins and a rig). She is a skin diver, barefoot, gear-free: in a slow,
+## low hover her legs trail out behind her nearly in her line, the knees soft, 20-45 deg, the feet a little raised, and a
+## fin's flick now and then (hover_legs.md). So her trim's knee goal is 0.52 rad (30 deg: inside 20-45, the J77 shin
+## band's 35 off the trunk with room for the flick and her legs' own folds, leg_knee_side). Her thighs stay on her line
+const TRIM_LEGS := Vector3(-0.16, 0.52, 0.55)   # her legs in trim: hips (rad: her thighs on her trunk's line; lever 5 r2: the 12-13 deg sag critique_descent fault 2 saw was the leg solver's hip limit laid on the ankle's line, BM.leg hipExtOnThigh), knees (rad, 30 deg: the legs trail, the feet a little raised; hover legs: was 1.45, 83 deg, the shins straight up), and the share of her muscle's hold (LEG_TONE)
 const FLOOR_OWN_K := 3.0                  # 1/s: floor_own follows her kicking or keeping her trim at this rate
 var floor_seen := -INF                    # m: the floor she sees: under her eye, and ahead along her heading
 var floor_h := INF                        # m: her centre over the plane she means (signed)
@@ -816,8 +823,18 @@ var _trim_leg_w := 0.0                    # 0..1: her legs' take-up of their tri
 ## speed. A diver keeps her legs long in her streamline while she still runs (the flow lays them along her line) and
 ## folds them as she slows: each leg its own, the one on its upbeat at the let-go first (TRIM_FOLD_LAG behind it the
 ## other). trim_fold is each leg's take-up (x left, y right), a critically damped follow of its gate (no step in its rate)
+## (hover legs) keeping her trim, her sculling hands still her drift by this many times the float's (drift_rate). ROOT of
+## the need: the frog trim's shins stood across her travel (legs_broadside ~0.55) and their drag stopped her; trailing
+## (TRIM_LEGS 30 deg, broadside ~0.25) they hardly brake, and B91c's slow hover with descend held still drifted
+## 0.04-0.09 m/s at 15-16 s: her resting palms were walked off the sand as her drift stood the arm under her (limb_reflex
+## TOUCH_PLUMB_HOLD; J57 touch caught the arm at 43 deg off plumb at 20 / 30 Hz) and rested only 0.2 s. The brake moves
+## from her legs to her hands: in trim her sculls lie level in front of her and sweep along her travel (body_rig sc_lv,
+## SW_TRIM_SCULL 1.3 x the float's sweep), where the float's sweep across it. The value keeps the frog trim's stop:
+## B91c under 0.02 m/s by 14.5-15 s, as at 22e9f3b (1.3, the sweep's ratio alone, left her drifting to 16 s; 2.6
+## stopped her by 14 s, a second early)
+const TRIM_STILL := 2.0
 const TRIM_FOLD_V := Vector2(0.78, 0.92)  # m/s: below x her legs may fold into trim; back over y (a push, a current) they lengthen again
-const TRIM_FOLD_LAG := 0.40               # s: the second leg's fold follows the first's by this
+const TRIM_FOLD_LAG := 0.55               # s: the second leg's fold follows the first's by this (hover legs: 0.40 -> 0.55. Each leg's lead is laid on the chain's mean knee, whose own take-up lags its goal ~0.3 s; the frog trim's 65 deg fold showed the lead over that, 0.22 s between the drawn half-folds, the trailing trim's 12 deg fold only 0.08-0.10 s (J71 fold_lr_offset 0.1-0.25). 0.55 draws them 0.17-0.20 s apart at 20-120 Hz: 0.40 x 0.22 / 0.10 ~ 0.88 would over-shoot, the shown lead is not linear in it, 0.65 read 0.23-0.25)
 const TRIM_RUN_HOLD := 0.25               # her hold on her legs while she still runs, of her trim's (TRIM_LEGS.z): they sink a little under her line, her drag's brake (drift_len: DRIFT_LEGS), her knees long (SETTLE_KNEE)
 const TRIM_FOLD_W := 3.6                  # rad/s: each leg's take-up (critically damped: half way in 0.47 s; round 1's ease had a 0.45 s half-life)
 var trim_fold := Vector2.ZERO             # 0..1 each: her legs' take-up of their trim (x left, y right)

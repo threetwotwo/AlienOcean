@@ -114,6 +114,13 @@
 ##  J72 let go      (lever 5 round 2, cases B91x26/x29/x33: let go of L2 at 2.6, 2.9, 3.3 s) within 2.5 s of letting go her
 ##                   trunk is 20 deg or less off plumb (a float) or 80 deg or more (a trim), and never held at 30-70 deg for
 ##                   more than 1 s (critique_descent fault 3: the half-trim)
+##  J77 hover legs (hover_legs, Gary 11 Dec "hands only": B91 and B91c) while she hovers low and slow over the sand her legs
+##                   trail out behind her, nearly in her line, as a skin diver's do (real reference: knees bent 20-45 deg,
+##                   fins a little raised; plans/girl_body/motion_hybrid/hover_legs/hover_legs.md): in the case's hover window
+##                   each knee is bent HL_KNEE_MAX deg or less and each shin (knee -> ankle) lies within HL_SHIN_MAX deg of
+##                   the trunk's line (pelvis -> neck, backward: no shin standing straight up), both toe tips stay HL_TOE_MIN
+##                   or more over the sand and the trunk lies level (HL_TRUNK deg off plumb); over the whole case no leg
+##                   point (J74's flesh spheres, sole points and toe tip) comes within HL_GAP of the sand: only her hands touch
 ##  J74-J76 support (every case, walking on land: shore pose, not airborne, not the run gait (placer run_w <= 0.5), not while
 ##                   a jump's landing is taken up, SUP_GRACE after any of those; body_rig / foot_placer SUPPORT)
 ##             J74 support  walking has no flight: a tick with no foot in contact (both placer feet swinging, or both
@@ -843,6 +850,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if cur.opts.has("letgo"): _letgo_row(p, dt)     # (lever 5 round 2) B91x: the trunk's line after letting go
 	if cur.opts.has("seabed"): _seabed_row(p, dt)     # (rethink L1) B91c/d: slow near the sand, descend held, swim off
 	if _sl_on(): _sandleg_row(p, dt)     # (rethink L3) J74: the legs on the sand
+	if cur.opts.has("hover_legs"): _hoverleg_row(p)     # (hover legs) J77: the hover's legs trail
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -2212,6 +2220,7 @@ func _end_case() -> void:
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
 	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
 	if _sl_on(): brain_txt += _sandleg_end()     # (rethink L3)
+	if cur.opts.has("hover_legs"): brain_txt += _hoverleg_end()     # (hover legs)
 	var ok: bool = rec.fail.is_empty()
 	var w: Dictionary = rec.worst
 	var summary := "bone %.2f mm, span %.0f%%, elbow %.0f, knee %.0f, knee back %.0f mm, neck +%.2f, head/chest %.0f, pop %.1f m/s, pelvis %.2f m, rock %d ticks, sole under %.0f mm, stand gap %.0f mm, slide %.0f mm, legs %.0f mm, torso %.0f mm" % [
@@ -2977,7 +2986,7 @@ func _rf_cases() -> void:
 	var swim := Motor.Mode.SWIM
 	_case("B90 reflex: swim slowly along a rock wall, hover by it, swim on", "swim_wall", {"start": Vector3(0.58, -8, 6), "mode": swim}, 14.0,
 		func(tt): return _pk(Vector2(0, 0.35) if (tt < 5.0 or tt >= 9.0) else Vector2.ZERO), {"reflex": {"expect": [["R", "swim_touch", 7.0]]}, "film_dir": Vector3(-0.45, 0.9, 0.9), "film_world": true})
-	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 16.0,     # (lever 5 round 2: 12 -> 16 s: the fold waits for her coast (m02 TRIM_FOLD_V), and the trim's rest 12-16 s needs room for the fin flutter every 2-4 s)
+	_case("B91 reflex: swim low over the seabed, settle, glide", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 20.0,     # (lever 5 round 2: 12 -> 16 s: the fold waits for her coast (m02 TRIM_FOLD_V), and the trim's rest 12-16 s needs room for the fin flutter every 2-4 s; hover legs: 16 -> 20 s, her trailing legs brake her coast less than the frog trim's shins did, so she is at rest from ~16 s: rest 16-20 s)
 		func(tt):
 			var k = _pk(Vector2(0, 0.3) if (tt >= 4.0 and tt < 8.0) else Vector2.ZERO, 0.0, -0.3)
 			# (lever 5) L2 half pressed, as the game reads it (adapters/godot/input_reader.gd: descend_amount is the shaped
@@ -2988,7 +2997,7 @@ func _rf_cases() -> void:
 			# toe on the sand at the level-off and her hands 15 cm or more off it at rest (the descent's checks, J71
 			# GATED_DESCENT). Round 8 expected a palm on the sand by 9 s: her body had sunk onto it. The seabed's touch is
 			# B91b's (the descend button held over the sand: she skims it)
-			return k, {"reflex": {"expect": []}})
+			return k, {"reflex": {"expect": []}, "hover_legs": HL_B91})
 	# (lever 5) the descend button held over the sand: she dives, levels off and skims it (m02 FLOOR_SKIM), and her near
 	# hand rests on it; let go, she rises a hand's breadth into her hover and the hand comes away
 	_case("B91b reflex: hold descend over the seabed, skim it, let go", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, 11.0,
@@ -3004,7 +3013,7 @@ func _rf_cases() -> void:
 		func(tt):
 			var k = _pk(Vector2(0, 0.6) if tt >= B91C_SWIM else Vector2.ZERO, 0.0, -0.3 if tt < B91C_SWIM else 0.0)
 			k.descend_amount = B91C_DESC if tt < B91C_LETGO else 0.0; k.descend = false
-			return k, {"reflex": {"expect": []}, "seabed": {"letgo": B91C_LETGO, "stick": B91C_SWIM}})
+			return k, {"reflex": {"expect": []}, "seabed": {"letgo": B91C_LETGO, "stick": B91C_SWIM}, "hover_legs": HL_B91C})
 	# ... and she swims off with the stick while still holding the button
 	_case("B91d reflex: slow near the sand with descend held, swim off with it still held", "pool", {"start": Vector3(0, -18.0, 0), "mode": swim}, B91C_END,
 		func(tt):
@@ -3258,9 +3267,13 @@ func _rf_end() -> String:
 
 # ---------------------------------------------------------------- (rethink L1) B91c/d: slow near the sand
 const B91C_DESC := 0.2             # the descend button's travel held (the game's shaped trigger, input_reader: descend_amount; descend only past 0.5)
-const B91C_LETGO := 16.5           # s: the button let go (B91c), or the stick pushed with it still held (B91d)
-const B91C_SWIM := 17.5            # s: she swims off (B91c)
-const B91C_END := 21.0
+## (hover legs: 16.5 / 17.5 / 21 -> 17.5 / 18.5 / 22 s) her trim's legs trail now and brake her coast less than the frog
+## trim's raised shins did (m02 TRIM_LEGS, legs_broadside ~0.25 against ~0.55): she is first slow near the sand at
+## ~12.4 s (22e9f3b: 11.0) and her palms first come to rest a second later than they did. The let-go and the swim-off
+## move a second on, so her hover with the button held, palms resting, keeps the length it had
+const B91C_LETGO := 17.5           # s: the button let go (B91c), or the stick pushed with it still held (B91d)
+const B91C_SWIM := 18.5            # s: she swims off (B91c)
+const B91C_END := 22.0
 
 ## J73 slow near the sand (rethink L1, Gary 11 Dec: tactile contact is sensed, not scripted; lever 5 r3's kneel and its
 ##                 checks are retired). B91c/B91d, from the time she is first slow near the sand (horizontal speed under
@@ -3471,3 +3484,50 @@ func _letgo_end() -> String:
 	if not rec.has("lg"): return ""
 	var lg: Dictionary = rec.lg
 	return "; let go: trunk %.0f deg off plumb %.1f s on, %.0f-%.0f after, longest in %.0f-%.0f deg %.2f s" % [lg.at_settle, LETGO_SETTLE, lg.lo, lg.hi, LETGO_BAND.x, LETGO_BAND.y, lg.band_max]
+
+# ---------------------------------------------------------------- (hover legs) J77: the hover's legs trail behind
+const HL_B91 := Vector2(16.0, 20.0)      # s: B91's hover (check_swim_calib REST_DESCENT: let go at 8 s, the legs in trim by ~11.5 s, at rest from ~16 s)
+const HL_B91C := Vector2(13.0, 17.5)     # s: B91c's hover with descend held: legs in trim from ~11.5 s (m02 TRIM_FOLD_V, TRIM_FOLD_W), slow near the sand from ~12.4 s (J73), until the button's let-go (B91C_LETGO)
+const HL_KNEE_MAX := 45.0                # deg: a diver's trailing hover bends the knee 20-45
+const HL_SHIN_MAX := 35.0                # deg: the shin off the trunk's line (backward): fins a little raised, not a shin straight up (the old trim: ~90)
+const HL_TOE_MIN := 0.10                 # m: toe tips over the sand
+const HL_GAP := 0.02                     # m: no leg flesh nearer the sand than this (hands only)
+const HL_TRUNK := Vector2(80.0, 95.0)    # deg off plumb: level (check_swim_calib rest_trunk_lo/hi)
+func _hoverleg_row(p: Dictionary) -> void:
+	if not rec.has("hl"): rec.hl = {"knee": 0.0, "knee_t": 0.0, "shin": 0.0, "shin_t": 0.0, "toe": INF, "toe_t": 0.0, "gap": INF, "gap_who": "", "gap_t": 0.0,
+		"tr_lo": INF, "tr_hi": -INF, "n": 0, "knee_sum": 0.0, "shin_sum": 0.0}
+	var hl: Dictionary = rec.hl
+	var sy := _sand_y(p.pelvisPos)
+	if not is_finite(sy): return
+	for pt in _sl_points(p):
+		var gap: float = (pt[1] as Vector3).y - float(pt[2]) - sy
+		if gap < hl.gap: hl.gap = gap; hl.gap_who = pt[0]; hl.gap_t = t
+	var w: Vector2 = cur.opts.hover_legs
+	if t < w.x or t > w.y: return
+	var ax: Vector3 = ((p.neckPos as Vector3) - (p.pelvisPos as Vector3)).normalized()
+	var tr := rad_to_deg(acos(clampf(ax.y, -1.0, 1.0)))
+	hl.tr_lo = minf(hl.tr_lo, tr); hl.tr_hi = maxf(hl.tr_hi, tr)
+	hl.n += 1
+	for sd in ["L", "R"]:
+		var lg: Dictionary = p["leg" + sd]
+		var hip: Vector3 = lg.ik.root; var kn: Vector3 = lg.ik.mid; var an: Vector3 = lg.ik.eff
+		var flex := 180.0 - rad_to_deg((hip - kn).angle_to(an - kn))
+		var shin := rad_to_deg((an - kn).angle_to(-ax))
+		hl.knee_sum += flex * 0.5; hl.shin_sum += shin * 0.5
+		if flex > hl.knee: hl.knee = flex; hl.knee_t = t
+		if shin > hl.shin: hl.shin = shin; hl.shin_t = t
+		if lg.has("toeMat"):
+			var ty: float = ((lg.toeMat as Transform3D) * Vector3(0, 0.032, 0)).y - sy
+			if ty < hl.toe: hl.toe = ty; hl.toe_t = t
+func _hoverleg_end() -> String:
+	if not rec.has("hl"): return ""
+	var hl: Dictionary = rec.hl
+	var w: Vector2 = cur.opts.hover_legs
+	if hl.n == 0: _fail("J77", "no hover rows in %.1f-%.1f s" % [w.x, w.y]); return ""
+	if hl.knee > HL_KNEE_MAX: _fail("J77", "hovering, a knee bent %.0f deg at %.2f s (at most %.0f: the legs trail)" % [hl.knee, hl.knee_t, HL_KNEE_MAX])
+	if hl.shin > HL_SHIN_MAX: _fail("J77", "hovering, a shin %.0f deg off the trunk's line at %.2f s (at most %.0f: no shin standing up)" % [hl.shin, hl.shin_t, HL_SHIN_MAX])
+	if hl.toe < HL_TOE_MIN: _fail("J77", "hovering, a toe %.3f m over the sand at %.2f s (at least %.2f)" % [hl.toe, hl.toe_t, HL_TOE_MIN])
+	if hl.gap < HL_GAP: _fail("J77", "her %s %.1f mm from the sand at %.2f s (at least %.0f: hands only)" % [hl.gap_who, hl.gap * 1000.0, hl.gap_t, HL_GAP * 1000.0])
+	if hl.tr_lo < HL_TRUNK.x or hl.tr_hi > HL_TRUNK.y: _fail("J77", "hovering, her trunk %.0f-%.0f deg off plumb (level: %.0f-%.0f)" % [hl.tr_lo, hl.tr_hi, HL_TRUNK.x, HL_TRUNK.y])
+	return "; hover legs %.1f-%.1f s: knees max %.1f deg (mean %.1f), shins off trunk max %.1f deg (mean %.1f), toes min %.3f m, trunk %.1f-%.1f deg; closest leg to sand %.1f mm (%s %.2f s)" % [
+		w.x, w.y, hl.knee, hl.knee_sum / hl.n, hl.shin, hl.shin_sum / hl.n, hl.toe, hl.tr_lo, hl.tr_hi, hl.gap * 1000.0, hl.gap_who, hl.gap_t]
