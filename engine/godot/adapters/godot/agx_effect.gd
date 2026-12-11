@@ -22,7 +22,7 @@ var emit_from := 0.0
 var night_sky := 2.75          # MPC_Sky NightSky
 var bias := 0.0
 var grade_far := 0.0           # mode 3: distance (m) where the grade is whole (0 = everywhere); from a quarter of it, it fades in
-var deep_stretch := float(OS.get_environment("AO_DEEP_STRETCH")) if OS.get_environment("AO_DEEP_STRETCH") != "" else 3.0   # (AO_DEEP_STRETCH bench lever) mode 3: log contrast of the lifted far darks (keeps the abyss's falloff, top bright, bottom navy)
+var deep_stretch := float(OS.get_environment("AO_DEEP_STRETCH")) if OS.get_environment("AO_DEEP_STRETCH") != "" else 0.0   # (Gary 11 Dec pick "C: no stretch, half lift": the stretch drew rings and arcs at depth; 3 = the 28 Nov look) mode 3: log contrast of the lifted far darks (keeps the abyss's falloff, top bright, bottom navy)
 var deep_hue := 0.2            # mode 3: share of green the lifted far water gives up (the picked royal blue, less petrol)
 var deep_lift := 0.0           # mode 3: stops of lift for far under-water darks (the abyss's lifted blue under Godot's AgX)
 var teal_trim := 0.0           # mode 3: share of a blue-green pixel's green moved toward blue (look/agx_post.glsl)
