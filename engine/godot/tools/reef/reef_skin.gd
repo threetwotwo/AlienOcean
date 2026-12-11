@@ -45,7 +45,7 @@ func _init() -> void:
 	if args.rock != "0" and w.get("rock") is Dictionary and (w.get("rock") as Dictionary).has("file"):
 		var b := FileAccess.get_file_as_bytes(String(w.get("source_dir")).path_join(String(w.get("rock").file)))
 		if b.size() >= 8 and b.slice(0, 4).get_string_from_ascii() == "AORP":
-			var o := 8; var sky := rock_has_sky(b)
+			var o := 8; var sky := rock_has_sky(b, String(w.get("rock").get("format", "")))
 			for p in b.decode_u32(4):
 				var lod := b.decode_s32(o); var nv := int(b.decode_u32(o + 12)); var nt := int(b.decode_u32(o + 16)); o += 20
 				var tail := nv + (4 - nv % 4) % 4 if sky else 0
@@ -99,7 +99,8 @@ func _init() -> void:
 	quit(0)
 
 ## rock-mesh/1 pieces may carry a u8 sky per vertex padded to 4 bytes after the indices (World Maker R4b+): true when they do (a dry pass ends at the file's end)
-static func rock_has_sky(b: PackedByteArray) -> bool:
+static func rock_has_sky(b: PackedByteArray, fmt := "") -> bool:
+	if fmt == "alien-ocean/rock-mesh/2": return true     # World Maker f22a16f: /2 = sky bytes after the indices; /1 files from R4b-e799eae carried them unannounced
 	var o := 8
 	for p in b.decode_u32(4):
 		var nv := int(b.decode_u32(o + 12)); var nt := int(b.decode_u32(o + 16)); o += 20 + nv * 24 + nt * 12 + nv + (4 - nv % 4) % 4

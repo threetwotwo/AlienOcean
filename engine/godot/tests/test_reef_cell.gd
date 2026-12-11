@@ -42,7 +42,7 @@ func _run() -> void:
 	# round 5: World Maker's rock pieces over the ground (the near level, lod 0, is what is drawn and what colonies seat on)
 	if w.get("rock") is Dictionary and (w.get("rock") as Dictionary).has("file"):
 		var rb := FileAccess.get_file_as_bytes(String(w.get("source_dir")).path_join(String(w.get("rock").file))); var o := 8; var rfaces := PackedVector3Array()
-		var sky: bool = (load("res://tools/reef/reef_skin.gd") as Script).call("rock_has_sky", rb)
+		var sky: bool = (load("res://tools/reef/reef_skin.gd") as Script).call("rock_has_sky", rb, String(w.get("rock").get("format", "")))
 		for pc in rb.decode_u32(4):
 			var lod := rb.decode_s32(o); var nv := int(rb.decode_u32(o + 12)); var nt := int(rb.decode_u32(o + 16)); o += 20
 			var tail: int = nv + (4 - nv % 4) % 4 if sky else 0
