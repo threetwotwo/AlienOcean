@@ -25,3 +25,4 @@ playtest_reports/
 
 # Terrain3D trial (perf thread 29 Nov): built locally from source, not in git yet
 engine/godot/addons/terrain_3d/
+engine/godot/assets/world/island/

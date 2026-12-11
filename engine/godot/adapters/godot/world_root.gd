@@ -64,6 +64,15 @@ func bathymetry() -> Bathymetry:
 	b.sector_deg = reef_sector_deg
 	return b
 @export var water_type := 0.0              # 0 = the lagoon's water, 1 = the open ocean's (WaterOptics.optics); between = a blend (shelf)
+## The water the eye is in (deep water thread, 11 Dec: 250 m out over the abyss went pure black): the water's a / b / bb
+## followed water_type alone, which nothing set, so 250 m down over the open ocean the light fell through the LAGOON's water
+## (blue loss 0.054 /m: 2^-19 of the daylight at 250 m) where the open ocean's (0.023 /m) leaves 2^-8, the real twilight zone.
+## Now it follows the seabed under the eye (WaterOptics.eye_optics); over the lagoon exactly as before. AO_EYE_WATER=0 = old.
+static var EYE_WATER := OS.get_environment("AO_EYE_WATER") != "0"
+var _eye_floor_d := 0.0
+func _water_optics() -> Dictionary:
+	if not EYE_WATER: return WaterOptics.optics(cdom, scat_k, water_type)
+	return WaterOptics.eye_optics(cdom, scat_k, water_type, _eye_floor_d)
 # weather (28 Nov, look thread; promised to the water surface thread, which wires foam and haze to it): cloud cover 0 clear ..
 # 1 overcast. SkyClock.overcast splits the light (Kasten-Czeplak): the sun's beam fades (shadows, caustics, glitter, the disc and
 # the moons go with it), the sky's share grows, and the dome blends to the CIE overcast deck (look/sky_overcast.gdshaderinc).
@@ -90,7 +99,7 @@ static var grade_deep_only := _pg == "2"
 ## deep darks lift under Godot's curve (stops; 0 = off until tuned on the Mac set): far water's darks only (look/agx_post.glsl)
 ## 2.0 with the stretch (agx_effect.deep_stretch) matches the picked lifted-blue abyss looking down, top to bottom:
 ## rows 5/82/146, 0/41/88, 0/36/80 vs the pick's 13/80/150, 1/42/98, 0/25/70 (cloud check 28 Nov)
-static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_environment("AO_DEEP_LIFT") != "" else 2.0
+static var deep_lift := float(OS.get_environment("AO_DEEP_LIFT")) if OS.get_environment("AO_DEEP_LIFT") != "" else 1.0   # Gary 11 Dec pick C (was 2.0 with stretch 3)
 ## art levers for the mood options (28 Nov, look thread; Gary picks on the Style choices page): stops of extra night eye under
 ## water (moonlight under water sits ~6 stops below the ported night eye's floor, so it reads black), and stops of dimming
 ## above water through twilight (the eye opens so far at dusk that sun 4 deg down reads as day)
@@ -354,13 +363,21 @@ func _grade_floor(water_y: float, cam_y: float) -> float:
 ## DEEP_EYE_MAX stops. Deep water still reads darker and bluer the deeper you go, never the surface's brightness, and a torch
 ## reads as a torch. AO_DEEP_EYE_K / AO_DEEP_EYE_MAX levers; 0 = the old steady eye.
 static var DEEP_EYE_K := float(OS.get_environment("AO_DEEP_EYE_K")) if OS.get_environment("AO_DEEP_EYE_K") != "" else 0.3
-static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 2.0
+## (deep water thread, 11 Dec) the eye's loss is weighed by the ROD (scotopic, V'(lambda), peak 507 nm) response, not the
+## daylight luminance: deep down the eye runs on rods, which see the surviving blue well; photopic luminance is ~70 % green,
+## so it read 8 stops lost by 100 m where the blue the eye sees had lost 3, and the cap was hit by 60 m: from 10 to 100 m
+## the frame hardly darkened (blue at the display's clip), then fell 5 stops to 250 m. Rod weights per band (V' over the
+## sRGB bands): 0.02, 0.45, 0.53. Cap 4 (was 2: at 3 the old luminance basis clipped the 100 m view flat; rods give 1.3 there).
+static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 4.0
+const ROD_W := Vector3(0.02, 0.45, 0.53)
+static var EYE_PHOTOPIC := OS.get_environment("AO_EYE_PHOTOPIC") == "1"   # the old luminance basis (with AO_DEEP_EYE_MAX=2: the old eye)
 func deep_eye_stops(z: float) -> float:
 	var dz := z - light_neutral_z
 	if dz <= 0.0 or DEEP_EYE_K <= 0.0: return 0.0
-	var op := WaterOptics.optics(cdom, scat_k, water_type)
+	var op := _water_optics()
 	var kd: Vector3 = (op.a + op.bb) / 0.9
-	var lum := 0.2126 * exp(-kd.x * dz) + 0.7152 * exp(-kd.y * dz) + 0.0722 * exp(-kd.z * dz)
+	var w: Vector3 = Vector3(0.2126, 0.7152, 0.0722) if EYE_PHOTOPIC else ROD_W
+	var lum := w.x * exp(-kd.x * dz) + w.y * exp(-kd.y * dz) + w.z * exp(-kd.z * dz)
 	return minf(DEEP_EYE_K * -log(maxf(lum, 1e-30)) / log(2.0), DEEP_EYE_MAX)
 
 func night_graded() -> bool:
@@ -599,8 +616,9 @@ func apply(cam_y: float) -> Dictionary:
 	if gcam:
 		var efd := floor_depth_at(gcam.global_position.x, gcam.global_position.z)
 		RenderingServer.global_shader_parameter_set("water_eye_floor", efd)
+		_eye_floor_d = efd   # the water the eye is in (_water_optics), from the next push
 		if god_fx: god_fx.vis_m = lerpf(15.0, 45.0, smoothstep(8.0, 20.0, efd))   # as god_vis_m() in look/god_rays.gdshaderinc
-	var op := WaterOptics.optics(cdom, scat_k, water_type)
+	var op := _water_optics()
 	var a: Vector3 = op.a; var b: Vector3 = op.b; var bbv: Vector3 = op.bb
 	# the water's light field at z_ref (sky from above, the sand's bounce from below): the lagoon's GI content is under water
 	# whatever the eye, so the GI's sky (look/sky.gdshader under_*, cubemap passes only) is this field above water too
@@ -693,6 +711,25 @@ static func _moon_view(d: Vector3, drawn_deg: float) -> Vector4:
 
 # ---- water uniforms (shared by every water-aware shader: look/water_physics.gdshaderinc) ----
 
+## The open world's floor for the water beyond the drawn floor (look/sea_bathy.gdshaderinc): the world height record sampled
+## every step m over its extent into a depth map (m under the still surface). Game start work (257 x 257 samples at 16 m).
+var depth_map: ImageTexture = null
+func set_depth_map(w: WorldHeight, step := 8.0) -> void:
+	## 5 Dec (all-angles look): seen from above, the sea's colour comes from this map, so at 16 m and in a 32-bit float format
+	## the atoll drew in blocks (R32F is not linearly filterable on every GPU: lavapipe samples it nearest). Now 8 m in half
+	## floats (always filterable; 1 m steps only past 1 km deep), 513 x 513 = 0.5 MB.
+	var e := WorldHeight.EXTENT
+	var n := int(roundf(2.0 * e / step)) + 1
+	var t0 := Time.get_ticks_msec()
+	var img := Image.create_empty(n, n, false, Image.FORMAT_RH)
+	for j in n:
+		for i in n:
+			img.set_pixel(i, j, Color(w.surface_y - w.y_at(-e + i * step, -e + j * step), 0, 0))
+	depth_map = ImageTexture.create_from_image(img)
+	print_verbose("water depth map %d x %d in %d ms" % [n, n, Time.get_ticks_msec() - t0])
+	RenderingServer.global_shader_parameter_set("water_depth_map", depth_map.get_rid())
+	RenderingServer.global_shader_parameter_set("water_depth_rect", Vector4(-e, -e, step, n))
+
 static func declare_globals() -> void:
 	## global uniforms must exist before shaders compile (headless scripts can't rely on project.godot entries)
 	FftSea.declare_globals()        # sea_open_gain / sea_open_teal (the abyss, water_physics w_deep)
@@ -706,6 +743,7 @@ static func declare_globals() -> void:
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
 		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()],
+		"water_depth_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()], "water_depth_rect": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_caus_k": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4(0.0, -1.0, 0.0, 0.0)],
 		# the sea surface (water surface thread): the sky dome's shape sun and scale, the key body in air and its beam lux
 		"water_amb_ref": [V, Vector3.ONE], "water_fill_ao": [F, 1.0], "water_amb_sky": [F, 0.0],
@@ -729,7 +767,7 @@ func _sea_deep_rrs() -> Vector3:
 	return r.lerp(r.z * Vector3(0.03, 0.55, 1.0), teal) * gain
 
 func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux: float) -> void:
-	var op := WaterOptics.optics(cdom, scat_k, water_type)
+	var op := _water_optics()
 	var a: Vector3 = op.a; var b: Vector3 = op.b; var bbv: Vector3 = op.bb
 	var tr := WaterOptics.refract_sun(sun_up_air)
 	var rs := RenderingServer

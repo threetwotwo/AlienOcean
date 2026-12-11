@@ -34,6 +34,18 @@
   pushing on a steep ramp jittered the hands otherwise).
 - Still out of the people bands (INFO): walk cadence/stride (short quick steps), foot pitch (no heel strike/push-off),
   pelvis bob and list, run elbows too open. Next lever: the foot rocker and real double support.
+## 0.12.0-dev (4 Dec 2026, M12 streaming 0.2.0): the 4 x 4 km island world, streamed with no loading
+- AO_WORLD=island: the eroded atoll (World Sketch erosion grids, island 600 m at 1 m + flank 3.2 km at 8 m, falling to the
+  abyss past the flank) is one height record, core/world/world_height.gd; IslandTerrain now reads the same record.
+- TerrainCells: three CDLOD tiers (live 64 m at 2 m with height-map collision, far 256 m at 8 m, horizon 1 km at 32 m over the
+  whole world), each vertex carrying the coarser tier's height/normal/colour; the seabed shader morphs over a band so tiers
+  meet on identical geometry (no skirts, no cracks). Holes by in-place index writes. Builds on WorkerThreadPool; the main
+  thread adds cells within 0.8 ms. CellStreamer replans only after 2 m of travel (was every frame: 22-30 ms spikes).
+- ROOT (core): a cell could sit in both the live and far sets (801 pops in the old route test). ROOT (seams): live reach +
+  cell diagonal must stay inside the far morph band; far nodes are 256 m and setup refuses numbers that break it.
+- Water reads the world record through a 16 m depth map (water_depth_map global, sea_bathy).
+- Checks (tests/run_streaming.sh): S1 extent, S2 main-thread cost, S3 pop vs fog, S4 seams, S6 precision (no floating origin
+  needed), S7 budget, island world in GameRoot, planted faults; S5 10-minute memory soak.
 
 ## 0.6.0-dev (28 Nov 2026, M04 limb reflexes 0.1): hands and feet that feel the world, under the one brain
 - Gary 28 Nov: "add additional brains to hands and feet so everything moves more coherently and is context aware of the

@@ -22,6 +22,8 @@ echo "== GI light field (look)"
 echo "== Bathymetry (the reef drop-off's stress-test world)"
 "$G" --headless --path . --script res://tests/test_bathymetry.gd 2>&1 | grep -E "FAIL|BATHYMETRY"; "$G" --headless --path . --script res://tests/test_bathymetry.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_bathymetry.gd -- --fault >/dev/null 2>&1 && { echo "BATHYMETRY PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Bathymetry planted fault caught"
+"$G" --headless --path . --script res://tests/test_eye_water.gd 2>&1 | grep -E "FAIL|EYE WATER"; "$G" --headless --path . --script res://tests/test_eye_water.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_eye_water.gd -- --fault >/dev/null 2>&1 && { echo "EYE WATER PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Eye water planted fault caught"
 echo "== Overcast (look)"
 "$G" --headless --path . --script res://tests/test_sky_derivatives.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_sky_derivatives.gd >/dev/null 2>&1 || rc=1
 for f in branch early; do "$G" --headless --path . --script res://tests/test_sky_derivatives.gd -- --fault $f >/dev/null 2>&1 && { echo "SKY DERIVATIVES PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "Sky derivatives planted fault $f caught"; done
@@ -162,6 +164,7 @@ grep -E "^FAIL" "$OUT/surfacing.txt"; echo "surfacing: $(grep -cE "^PASS" "$OUT/
 if [ "${RUN_ALL_MODULES:-1}" = 1 ]; then
   echo "== M34 bubbles"; bash tests/run_bubbles.sh > "$OUT/bubbles.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught" "$OUT/bubbles.txt"
   echo "== M31 fish schools"; OUT="$OUT" bash tests/run_school.sh 2 40 > "$OUT/school.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/school.txt"
+  echo "== M12 open world streaming"; OUT="$OUT" bash tests/run_streaming.sh > "$OUT/streaming.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/streaming.txt"
   echo "== M32 game root"; OUT="$OUT" bash tests/run_game_root.sh 1 60 > "$OUT/game_root.txt" 2>&1 || rc=1; grep -E "FAIL|NOT CAUGHT|caught|result" "$OUT/game_root.txt"
 fi
 echo "== Quit without crashing (lambda lint here; the real quit needs a window: GODOT=... tests/run_quit.sh)"
