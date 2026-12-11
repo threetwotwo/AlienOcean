@@ -1,7 +1,8 @@
 #!/bin/bash
 # World Maker self-test (headless, cloud). Usage: tools/worldmaker/test/run_tests.sh [--godot BIN]
 #   W1 same manifest, two uncached builds -> the same bytes and world stamp (T1)
-#   W2 the atoll_b29 profile reproduces bake 29 byte for byte; W2b the atoll profile (stand-in v18) gives the files the game pins
+#   W2 the atoll_b29 profile reproduces bake 29 byte for byte; W2b/P1 the atoll profile with record v18 gives the pinned v18 ground
+#   P2-P6 the Gate pass (R9, record v19): footprint, sill, width, route, fan (test/pass_checks.js)
 #   W3 `check` passes on a fresh export; full build time <= 90 s (T4)
 #   K1/K3-K10 S3 rock (the Wall face): deterministic, seam, roofs, ledges, buttresses, triangle budgets, time (test/rock_checks.js)
 #   H1-H8 S3 heads (the Giant Heads forest, R5): cached build + test/heads_checks.js; RUN_HEADS=1 adds two uncached builds (H1, ~17 min)
@@ -20,11 +21,19 @@ if cmp -s "$T/a/island.json" "$T/b/island.json" && diff -rq "$T/a" "$T/b" >/dev/
 want="3fb07929199a9bd7d311702c35efc965 2658aa4fb962745fd08f42d57156c430 38593ae04c47cb9120d292fde26d7a3a"
 got="$(md5sum "$T/a/island_1m_cm.i16" "$T/a/flank_8m_dm.i16" "$T/a/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
 [ "$got" = "$want" ] && ok "W2 reproduces the game's world files" || bad "W2 got $got"
-node worldmaker.js build profiles/atoll/world.json --out "$T/v" --no-rock > /dev/null || bad "build v18"
+# W2b / P1 identity (R9): the atoll profile with the v18_roof record (no passes[0].inner) gives the pinned v18 ground byte for byte
+python3 -I - profiles/atoll/world.json "$T/v18.json" <<'PY'
+import json,sys,os; d=json.load(open(sys.argv[1])); d['record']={'path':'pf:world/erosion/handover/standins/rec_flawless_proposal_v18_roof.json','md5':'9ec1523be0c2084eba8b9195144f839b'}
+d['roots']={k:(v if not v.startswith('.') else os.path.abspath(os.path.join(os.path.dirname(sys.argv[1]),v))) for k,v in d['roots'].items()}; json.dump(d,open(sys.argv[2],'w'))
+PY
+node worldmaker.js build "$T/v18.json" --out "$T/v18" --no-rock --no-heads > /dev/null || bad "build v18"
 want18="ce77a89cd2f2c1e319dc564eb117a647 9ef86de40862e83aeffbd18b69d33420"
-got18="$(md5sum "$T/v/island_1m_cm.i16" "$T/v/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
-[ "$got18" = "$want18" ] && ok "W2b atoll (v18, before S3 rock) gives the pinned ground, drift $(grep -o '"drift_cells": [0-9]*' "$T/v/island.json")" || bad "W2b got $got18"
-python3 -I - "$T/v/island.json" /mnt/project-files/world/erosion/handover/standins/rec_flawless_proposal_v18_roof.json <<'PY' && ok "W4 descriptor lists every record place" || bad "W4 places"
+got18="$(md5sum "$T/v18/island_1m_cm.i16" "$T/v18/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
+[ "$got18" = "$want18" ] && ok "W2b/P1 atoll with record v18 (no inner, before S3) gives the pinned v18 ground, drift $(grep -o '"drift_cells": [0-9]*' "$T/v18/island.json")" || bad "W2b/P1 got $got18"
+# R9 pass checks P2-P6: the atoll profile (record v19, the Gate's inner reach + fan) against v18
+node worldmaker.js build profiles/atoll/world.json --out "$T/v" --no-rock --no-heads > /dev/null || bad "build v19"
+node test/pass_checks.js "$T/v" "$T/v18" || bad "pass checks P2-P6"
+python3 -I - "$T/v/island.json" /mnt/project-files/world/erosion/handover/standins/rec_flawless_proposal_v19_pass.json <<'PY' && ok "W4 descriptor lists every record place" || bad "W4 places"
 import json,sys; d=json.load(open(sys.argv[1])); r=json.load(open(sys.argv[2]))
 want=[p['place'] for p in r['pins'] if p.get('place') and p['place']!='spawn']; got=[p['name'] for p in d.get('places',[])]
 sys.exit(0 if want==got and len(got)>0 else 1)

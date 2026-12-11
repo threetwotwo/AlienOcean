@@ -1,5 +1,5 @@
 ## Rock pieces 0.1.1 (0.1.1: paint from the rock's own form, TerrainPaint.rock_paint with the builder's per-vertex sky; level design thread, 11 Dec 2026, round 4: the Wall face): draws the 3-D rock World Maker's S3 stage grew
-## over the streamed ground (tools/worldmaker, lib/rock_wall.js; descriptor block "rock", format alien-ocean/rock-mesh/1). The
+## over the streamed ground (tools/worldmaker, lib/rock_wall.js; descriptor block "rock", format alien-ocean/rock-mesh/2: per-vertex sky bytes after the indices). The
 ## island grid under the rock was recessed by the same build (never holed), so the rock is the only surface there and the live
 ## ground and its collider need no change. Pieces sit on 64 m island tiles in two levels: lod 0 (0.5 m field) near, lod 1 (1 m
 ## field, re-meshed not decimated) far and as the collision (one static concave shape per tile).
@@ -17,8 +17,10 @@ func build(w: WorldHeight, painter: TerrainPaint, ground: Material) -> bool:
 	if w.rock.is_empty() or not w.rock.has("file"): return false
 	var path := w.source_dir.path_join(String(w.rock.get("file", "")))
 	var b := FileAccess.get_file_as_bytes(path)
+	if String(w.rock.get("format", "")) != "alien-ocean/rock-mesh/2":
+		push_error("RockPieces: rock block format %s, this reader reads alien-ocean/rock-mesh/2" % w.rock.get("format", "")); return false
 	if b.size() < 8 or b.slice(0, 4).get_string_from_ascii() != "AORP":
-		push_error("RockPieces: %s is not a rock-mesh/1 file" % path); return false
+		push_error("RockPieces: %s is not a rock-mesh/2 file" % path); return false
 	var mat: Material = ground
 	if ground is ShaderMaterial:
 		mat = ground.duplicate()

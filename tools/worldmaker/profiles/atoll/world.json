@@ -1,15 +1,15 @@
 {
  "schema": "worldmaker/1",
  "name": "atoll",
- "note": "The streamed atoll level (AO_WORLD=island). Ground of record since 11 Dec (level design round 2, critic r1: 3.6 vs 3.2 for bake 29): Terrain thread's stand-in v18 (12 Nov), rebuilt as record + bake dz (drift 0). Previous ground: bake 29 (profiles/atoll_b29). Record and bake live in project files until the record moves into the repo.",
+ "note": "The streamed atoll level (AO_WORLD=island). Ground of record since 11 Dec (level design round 2, critic r1: 3.6 vs 3.2 for bake 29): Terrain thread's stand-in v18 (12 Nov), rebuilt as record + bake dz (drift 0). Previous ground: bake 29 (profiles/atoll_b29). Record v19 since 11 Dec (level design R9): v18_roof plus passes[0].inner, the Gate's channel through the back reef and its sand fan (the bake's dz fades where the pass reshaped the landform; fallback = record v18_roof, commit e799eae). Record and bake live in project files until the record moves into the repo.",
  "roots": {
   "pf": "/mnt/project-files",
   "repo": "../../../.."
  },
  "cell": 1,
  "record": {
-  "path": "pf:world/erosion/handover/standins/rec_flawless_proposal_v18_roof.json",
-  "md5": "9ec1523be0c2084eba8b9195144f839b"
+  "path": "pf:world/erosion/handover/standins/rec_flawless_proposal_v19_pass.json",
+  "md5": "42750d1957e8496e91f16bdd17515407"
  },
  "bake": {
   "path": "pf:world/erosion/handover/standins/bake_flawless_proposal_v18.json",
@@ -285,5 +285,59 @@
     "sand_keep": 0.2
    }
   }
- }
+ },
+ "views": [
+  {
+   "name": "spawn_to_mouth",
+   "eye": [
+    -158,
+    6,
+    -1.5
+   ],
+   "look": [
+    -178,
+    40,
+    -5
+   ]
+  },
+  {
+   "name": "gate_from_sea",
+   "eye": [
+    -252,
+    46,
+    -12
+   ],
+   "look": [
+    -215,
+    50,
+    -8
+   ]
+  },
+  {
+   "name": "in_channel",
+   "eye": [
+    -200,
+    38,
+    -5
+   ],
+   "look": [
+    -166,
+    46,
+    -6.5
+   ]
+  },
+  {
+   "name": "fan_above",
+   "eye": [
+    -152,
+    28,
+    -0.8
+   ],
+   "look": [
+    -137,
+    44,
+    -3.5
+   ]
+  }
+ ]
 }

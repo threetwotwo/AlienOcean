@@ -175,6 +175,13 @@ func _turn_shots(wh: WorldHeight) -> void:
 		var ce := Vector3(he[0] + wh.origin.x, wh.surface_y + he[2], -he[1] + wh.origin.y)
 		var cl := Vector3(hl[0] + wh.origin.x, wh.surface_y + hl[2], -hl[1] + wh.origin.y)
 		shots.append(["h%02d_%s" % [hk, v.name], ce, ce, cl, false, true]); hk += 1
+	# World Maker landform views (level design R9): the profile's own cameras, e.g. the Gate pass (same frame)
+	var gk := 1
+	for v in wh.views:
+		var ge: Array = v.eye; var gl: Array = v.look
+		var ce := Vector3(ge[0] + wh.origin.x, wh.surface_y + ge[2], -ge[1] + wh.origin.y)
+		var cl := Vector3(gl[0] + wh.origin.x, wh.surface_y + gl[2], -gl[1] + wh.origin.y)
+		shots.append(["g%02d_%s" % [gk, v.name], ce, ce, cl, false, true]); gk += 1
 	# colour match probes (pale square from above, r3 critique): looking straight down at open lagoon sand from 3 m, on the
 	# drawn lagoon tile (c1) and on the streamed ground just outside it (c2); AO_LIVE_PAINT=1 draws the streamed near ground
 	# with the far tiers' paint instead of the ground material (A/B)

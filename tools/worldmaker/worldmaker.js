@@ -12,7 +12,7 @@
 //                 checked against S1 + the bake's dz; the cells that disagree are reported as drift, never silently fixed
 //   S3 rock       (profile "rock") lib/rock_wall.js: a 0.5 m rock field grown on the DRAWN ground (lib/world_height.js, the
 //                 engine's own function) by stillstand notches, hard benches, coral accretion, a joint alcove and window; meshed
-//                 (surface nets) into one file rock_wall.bin (format rock-mesh/1, pieces on 64 m tiles, 2 LODs), the island grid recessed under it
+//                 (surface nets) into one file rock_wall.bin (format rock-mesh/2, pieces on 64 m tiles, 2 LODs), the island grid recessed under it
 //   S4 substrate  zone (S1) + loose / hard / shelter cover from the bake (only where the bake's mask > 0)
 //   S6 export     height grids (format height-grid/1) + substrate + descriptor (island.json) carrying ONE world stamp:
 //                 md5 of every file, of every input, the tool version and the drift count. Readers refuse a mismatch.
@@ -69,11 +69,12 @@ function s1(gen, rec, recMd5, genMd5, cell, cacheDir) {
   const key = "s1_" + sha(recMd5, genMd5, String(cell)) + ".bin";
   return cached(cacheDir, key, () => {
     const W = require(gen.file), g = W.generate(JSON.parse(rec.bytes), cell);
-    return { n: g.n, cell: g.cell, D: Float32Array.from(g.D), Z: Uint8Array.from(g.Z), zones: W.ZONES };
+    // PI (level design R9): 0..1 where a pass's inner reach or its fan reshaped the landform; the bake's dz is faded there (s2)
+    return { n: g.n, cell: g.cell, D: Float32Array.from(g.D), Z: Uint8Array.from(g.Z), PI: g.PI ? Float32Array.from(g.PI) : new Float32Array(g.n * g.n), zones: W.ZONES };
   }, v => { const hdr = Buffer.from(JSON.stringify({ n: v.n, cell: v.cell, zones: v.zones }) + "\n");
-    return Buffer.concat([Buffer.from(String(hdr.length).padStart(8, "0")), hdr, Buffer.from(v.D.buffer), Buffer.from(v.Z.buffer)]); },
-  b => { const hl = +b.subarray(0, 8).toString(), h = JSON.parse(b.subarray(8, 8 + hl).toString()), N = h.n * h.n, o = 8 + hl;
-    return { ...h, D: new Float32Array(b.buffer.slice(b.byteOffset + o, b.byteOffset + o + N * 4)), Z: new Uint8Array(b.buffer.slice(b.byteOffset + o + N * 4, b.byteOffset + o + N * 5)) }; });
+    return Buffer.concat([Buffer.from(String(hdr.length).padStart(8, "0")), hdr, Buffer.from(v.D.buffer), Buffer.from(v.PI.buffer), Buffer.from(v.Z.buffer)]); },
+  b => { const hl = +b.subarray(0, 8).toString(), h = JSON.parse(b.subarray(8, 8 + hl).toString()), N = h.n * h.n, o = 8 + hl, sl = (a, n) => b.buffer.slice(b.byteOffset + a, b.byteOffset + a + n);
+    return { ...h, D: new Float32Array(sl(o, N * 4)), PI: new Float32Array(sl(o + N * 4, N * 4)), Z: new Uint8Array(sl(o + N * 8, N)) }; });
 }
 
 // the bake's island fields (S1 frame: rows = +y north from the south edge)
@@ -88,7 +89,7 @@ function s2(man, res, L, bf) {
   if (lay.kind === "record-plus-dz") {   // the bake's own lineage: ground = landform (S1) + the bake's dz, so drift is 0 by construction
     const N = L.n, b = Buffer.alloc(N * N * 2); let bad = 0;
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-      const s = r * N + c, d = (N - 1 - r) * N + c, h = -L.D[s] + bf.dz[s] / 100;
+      const s = r * N + c, d = (N - 1 - r) * N + c, h = -L.D[s] + bf.dz[s] / 100 * (1 - L.PI[s]);   // dz faded where a pass reshaped the landform (R9)
       if (!Number.isFinite(h)) { bad++; continue; }
       b.writeInt16LE(Math.max(-32768, Math.min(32767, Math.round(h * 100))), d * 2);
     }
@@ -101,7 +102,7 @@ function s2(man, res, L, bf) {
   if (g.length !== N * N) throw new Error("ground height has " + g.length + " cells, the record's grid " + N * N);
   let drift = 0, maxDrift = 0, bad = 0;
   for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
-    const s = r * N + c, d = (N - 1 - r) * N + c, h = -L.D[s] + bf.dz[s] / 100, e = Math.abs(h - g[d] / 100);
+    const s = r * N + c, d = (N - 1 - r) * N + c, h = -L.D[s] + bf.dz[s] / 100 * (1 - L.PI[s]), e = Math.abs(h - g[d] / 100);
     if (!Number.isFinite(h)) bad++;
     if (e > 0.05) { drift++; if (e > maxDrift) maxDrift = e; }
   }
@@ -153,7 +154,7 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
   const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
   const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
   const v = cacheDir ? cached(cacheDir, key, make, enc, decf) : make();
-  const desc = { format: "alien-ocean/rock-mesh/1",
+  const desc = { format: "alien-ocean/rock-mesh/2",   // /2 (R4c): a u8 sky byte per vertex after the indices; readers refuse other layouts
     file: v.file.name,
     note: "'AORP', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (64 m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices, u8 sky per vertex (255 = nothing solid overhead) padded to 4 bytes; lod 0 = 0.5 m field (near), lod 1 = 1 m (far and the collision); the island grid is recessed under the rock (recess_cells), never holed",
     views: man.rock.wall.views || [],
@@ -252,6 +253,7 @@ function build(manPath, a) {
             { file: "flank_8m_dm.i16", nx: F.nx, nz: F.ny, cell: c, x0: F.x0 + c / 2, z0: -F.y0 - c / 2 - (F.ny - 1) * c, scale: 0.1 }],
     substrate: { file: "substrate_1m.rgba", channels: "R zone index into zones, G loose x 2/255 m, B hard x 1/255, A shelter x 1/255", zones: L.zones },
     places: placesOf(JSON.parse(rec.bytes)),
+    views: man.views || [],   // the profile's landform cameras (island frame), e.g. the Gate pass (R9); the engine's shot tools frame them
     heads: heads ? heads.desc : (man.rock && man.rock.heads ? { off: true, note: "built without heads: the profile's heads cameras only, for before/after shots", views: man.rock.heads.views || [] } : undefined),
     rock: rock ? rock.desc : (man.rock && man.rock.wall ? { off: true, note: "built with --no-rock: the profile's rock cameras only, for before/after shots", views: man.rock.wall.views || [] } : undefined),
     worldmaker: { version: VERSION, world: world, name: man.name, files: stamp, inputs, drift_cells: G.drift, drift_max_m: G.maxDrift,

@@ -240,7 +240,7 @@ const WorldGen = (() => {
     const CHZ = chasmPrep(rec.chasms);
     const CH = (rec.passes || []).filter(ps => ps.w).map(ps => { let bc = 0, bd = 1e18; for (let c = 0; c < N2; c++) { const dd = (X[c] - ps.x) ** 2 + (Y[c] - ps.y) ** 2; if (dd < bd) { bd = dd; bc = c; } }
       const nl = Math.hypot(C.nx[bc], C.ny[bc]) || 1; return { ps, nx: C.nx[bc] / nl, ny: C.ny[bc] / nl }; });
-    const WH = new Float32Array(N2), WS = new Float32Array(N2), WL = new Float32Array(N2);   // edge profile: the wall's height, start and run per cell (close-ups redraw it sharp)
+    const PI = new Float32Array(N2), WH = new Float32Array(N2), WS = new Float32Array(N2), WL = new Float32Array(N2);   // edge profile: the wall's height, start and run per cell (close-ups redraw it sharp)
     const lagoon = rec.lagoon_depth_m, h = k => (k * 0.6180339887) % 1.0;
     // REEF EDGE PROFILES (G1, Gary Proceed 19:13Z 6 Nov; realism audit EiReid6uBFet9EjfFQP5ed sec 4): rec.edge_profile 0 = the one
     // template on every side (flat 2.2 m, straight 15 deg ramp, 30 m step), 1 = exposure-driven families, mixed by exposure E:
@@ -437,15 +437,16 @@ const WorldGen = (() => {
       if (SG) for (const pn of GRV) { const t = (1 - sm((Math.hypot(x - pn.x, y - pn.y) - pn.r) / (pn.blend || 15))) * AVf(x, y); if (t <= 0 || sgG <= 0) continue;
         const vary = 0.75 + 0.35 * fbm(x, y, 22, 81, 2) + 0.15 * fbm(x, y, 7, 82, 2);   // grooves deepen and shoal along their length, no two alike
         d += pn.grooves.deepen * t * vary * Math.pow(sm((0.62 - sgShape) / 0.62), 0.8) * sm(sgG / 1.5); }   // U-shaped floor, walls follow the spur's own flank
-      let p = 0;
+      let p = 0, piC = 0;
       for (const ps of rec.passes || []) if (!ps.w) p = Math.max(p, 1 - sm((Math.hypot(x - ps.x, y - ps.y) - ps.r) / 10));
       const pd = lagoon + 2 + 4 * sm(s / 30);
       d += p * Math.max(pd - d, 0) * (s > -W - 40 ? 1 : 0);
       for (const ch of CH) { const ps = ch.ps, ox = x - ps.x, oy = y - ps.y, v = ox * ch.nx + oy * ch.ny, u = -ox * ch.ny + oy * ch.nx;
         if (Math.abs(u) > 3 * ps.w + 40 || v < -W - 120 || v > fore + 60) continue;
         let um = u + 2.5 * fbm(x, y, 35, 61, 2), hw = ps.w / 2 * (1 + 0.45 * sm(s / 40)), cw = 1 - sm((Math.abs(um) - hw) / 2.5);
-        const ln = sm((s + W + 25) / 12) * (1 - sm((s - fore - 15) / 15));
-        const dep = ps.depth || 12; let dfl = (lagoon + 1.5) + (dep - lagoon - 1.5) * sm((s + W + 10) / (W + 10)) + 8 * sm(s / Math.max(20, fore))
+        const IN = ps.inner || null, sIn = IN ? -(W + 18 + (IN.reach || 12)) : 0, inW = IN ? 1 - sm((s + W - 2) / 8) : 0;
+        const ln = (IN ? sm((s - sIn) / (IN.ramp || 16)) : sm((s + W + 25) / 12)) * (1 - sm((s - fore - 15) / 15));
+        const dep = ps.depth || 12; let dfl = (lagoon + 1.5) + (dep - lagoon - 1.5) * sm((s + W + 10) / (W + 10)) + 8 * sm(s / Math.max(20, fore)) + (IN ? Math.max(0, (IN.sill || 6.5) + 1.7 - lagoon - 1.5) * inW : 0)
           + (ps.natural ? 0 : 0.35 * Math.cos(2 * Math.PI * (s / 7 + 0.4 * fbm(x, y, 20, 63, 2))));   // sand waves across the flow, 7 m apart
         // ps.natural (8 Nov hero pass): real tidal megaripples, not stripes: wavelength 5-9 m, sinuous crests that fork and fade,
         // a steep face down-current, in patches; amplitude 0.1-0.4 m. Absent = the old regular waves.
@@ -465,7 +466,8 @@ const WorldGen = (() => {
           // natural (9 Nov swimmer's-eye): seen from inside, the walls read as one straight curtain. Real pass walls are scalloped:
           // bays and headlands 8-12 m apart, gullies 3-5 m apart cut back into the rim. The wall line wanders about +-2 m (up to 5). Absent = unchanged.
           if (ps.natural) hwB += AVbrow(x, y) * (6 * fbm(x, y, 11, 92, 2) + 1.5 * fbm(x, y, 5, 93, 2));   // never on cave ground or inside a mouth's brow lock (r+4)
-          cw = 1 - sm((Math.abs(um) - hwB) / 3.5);
+          if (IN) hwB += Math.max(0, (IN.half_w || 8) - hwB) * inW;
+          cw = 1 - sm((Math.abs(um) - hwB) / (3.5 + (IN ? (IN.bank || 8) * (1 - sm((s + W + 8) / 12)) : 0)));
           const ledW = ps.natural ? 5 * (0.3 + 1.3 * f1(s, 11.3, 18, 70)) : 5, ledOn = ps.natural ? sm((f1(x, y, 14, 71) - 0.3) / 0.35) * (1 - sm((s - 2) / 14)) : 1;   // natural: the ledge widens, narrows and breaks off
           const cwL = (1 - sm((Math.abs(um) - hwB - ledW) / 3)) * ledOn;     // the ledge: a band either side, half way down
           dfl += 2.8 * Math.pow(Math.abs(Math.sin(ph)), 6) * (0.7 + 0.6 * f1(s, 9.9, 15, 67)) - 1.2 * Math.pow(Math.cos(ph), 8);   // pools at bends, sills between
@@ -483,7 +485,18 @@ const WorldGen = (() => {
         d += Math.max(0, dfl - d) * w;
         // flood-tide shoal: tide pours sand through the gate into the lagoon and drops it where the jet spreads (a lobe 2.5x the gate wide)
         const sv = s + W + 35, lobe = Math.exp(-(sv * sv) / (2 * 14 * 14)) * Math.exp(-(um * um) / (2 * (1.3 * ps.w) ** 2)) * (s < -W ? 1 : 0);
-        d -= 0.9 * lobe * Math.min(1, Math.max(0, d - 1)); PC[c] = Math.max(PC[c], w); p = Math.max(p, w); }
+        let fanW = 0, fan = 0;
+        if (IN && IN.fan) { const Fn = IN.fan, W0 = 92 * HS, s0 = -(W0 + 18 + (IN.reach || 12));   // the mouth: one point per pass (lee W), on the meander's own line
+          const cl0 = ps.style === 2 ? (ps.bend || 0.85) * ps.w * Math.sin(2 * Math.PI * (s0 + W0) / (ps.bend_len || 55) + 0.7) : 0;
+          const a = s0 - v, bq = u - cl0, rho = Math.hypot(a, bq), phi = Math.atan2(bq, a), sp = (Fn.spread_deg || 60) * D2R;
+          fanW = (1 - sm((rho - 1.25 * Fn.len) / (0.25 * Fn.len))) * (1 - sm((Math.abs(phi) - sp) / (0.3 * sp)));   // compact support: outside it nothing changes
+          if (fanW > 0) {
+            const R = Fn.len * (0.65 + 0.35 * fbm(x, y, 22, 201, 2) + 0.45 * fbm(1.5 * phi / sp + 3, 0.5, 1, 204, 2)) * Math.sqrt(Math.max(0, Math.cos(phi / sp * Math.PI / 2)));   // lobate rim: lobes vary with direction only (3-4 across the fan), so the front stays a smooth ramp in rho; one smooth arc read as drawn
+            let cut = 0; for (let k = 0; k < (Fn.channels || 3); k++) { const pk = sp * (2 * (k + 0.5) / (Fn.channels || 3) - 1) * 0.8 + 0.25 * sp * hash(k, 7, 203), q = (phi - pk) * rho / (Fn.chan_w || 3); cut = Math.max(cut, Math.exp(-q * q)); }
+            let keep = AVf(x, y); for (const pn of rec.pins || []) if (pn.no_dunes_r) keep *= sm((Math.hypot(x - pn.x, y - pn.y) - pn.no_dunes_r) / 8);
+            fan = (Fn.rise || 1.2) * sm(rho / (0.45 * R + 1)) * (1 - sm((rho - R) / (Fn.face || 2.5) + 0.5)) * keep * (1 - 0.7 * cut * sm(rho / 8)) * (0.85 + 0.3 * fbm(x, y, 9, 202, 2)); } }
+        d -= Math.max(0.9 * lobe, fan) * Math.min(1, Math.max(0, d - 1));   // the new fan and the old lobe are one deposit: the larger stands (cancelling the lobe over the fan support dug a ring moat)
+        piC = Math.max(piC, w * inW); PI[c] = Math.max(PI[c], w * inW, Math.min(1, fan / 0.6)); PC[c] = Math.max(PC[c], w); p = Math.max(p, w); }   // PI: the fan buries the old dunes as deep as it lies (0.6 m buries them), not over its whole support (that drew a disc edge)
       P[c] = p;
       const land = dsc < 0;
       if (land) d = -(0.6 * sm(-dsc / 25) + 60 * sm((-dsc - 25) / 260) * (0.6 + 0.4 * fbm(x, y, 90, 41)));
@@ -494,7 +507,7 @@ const WorldGen = (() => {
       // mass rises from the lagoon floor at that depth and makes its own shoreline where it crosses the sea (bake.js erodes it at real
       // scale, so drowned valleys become bays). Absent = unchanged.
       // stamp: the real ground replaces the drawn mass; it only ever raises the ground (lagoon floor, cay) and makes its own shoreline.
-      if (PKS) { const t = PKS(x, y); if (t != null) d = Math.min(d, -t); }
+      if (PKS) { const t = PKS(x, y); if (t != null) d = Math.min(d, -t + piC * Math.max(0, d + t)); }
       else if (PK && (land || PK.foot != null)) { const ax = (PK.axis_deg || 0) * D2R, ux = x - PK.x, uy = y - PK.y, u = ux * Math.cos(ax) + uy * Math.sin(ax), v = -ux * Math.sin(ax) + uy * Math.cos(ax);
         const pq = Math.hypot(u / (PK.aspect || 1), v) / PK.r * (1 + 0.22 * fbm(x, y, 70, 143, 2)); if (pq < 1) {
         const th = Math.atan2(y - PK.y, x - PK.x), rib = Math.pow(Math.abs(Math.cos(0.5 * ((PK.ridges || 7) * th + 3.2 * fbm(x, y, 34, 141, 2)))), 0.7);
@@ -737,7 +750,7 @@ const WorldGen = (() => {
     // opts.roofFloor === false (Terrain 12 Nov 11:45Z, root fix of the order): a caller that adds a bake dz or lays a stand-in over this ground skips the floor
     // here and calls applyRoofFloor(out, rec) once, after its last layer; the dz was measured against the unfloored generator, so floor-then-dz stood too high
     const roof = (opts && opts.roofFloor === false) ? { lifted: 0, max: 0, skipped: true } : applyRoofFloor({ n, cell, x0: g.x0, D, wall }, rec);   // last: no shape above may thin a cave roof
-    return { n, cell, x0: g.x0, D, Z, E, s: C.s, P, PC, lock, edge: EP, wall, roof, bommies: pts, groves: (rec.pins || []).filter(p => p.place === "grove" && p.depth != null).map(p => [p.x, p.y, p.r + (p.blend || 0)]), heroes: (rec.pins || []).filter(p => p.hero).map(p => ({ x: p.x, y: p.y, kind: p.hero, len: p.hero_len || 31.8, w: p.hero_w || 10, yaw: (p.yaw_deg || 0) * Math.PI / 180 })), masses: !!rec.masses, trails: (rec.masses || 0) >= 2, shores, crests,
+    return { n, cell, x0: g.x0, D, Z, E, s: C.s, P, PC, PI, lock, edge: EP, wall, roof, bommies: pts, groves: (rec.pins || []).filter(p => p.place === "grove" && p.depth != null).map(p => [p.x, p.y, p.r + (p.blend || 0)]), heroes: (rec.pins || []).filter(p => p.hero).map(p => ({ x: p.x, y: p.y, kind: p.hero, len: p.hero_len || 31.8, w: p.hero_w || 10, yaw: (p.yaw_deg || 0) * Math.PI / 180 })), masses: !!rec.masses, trails: (rec.masses || 0) >= 2, shores, crests,
              ms: (typeof performance !== "undefined" ? performance : Date).now() - t0 };
   }
 

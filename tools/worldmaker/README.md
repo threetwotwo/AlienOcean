@@ -19,7 +19,7 @@ World Maker is a level design tool. You write the intent (a world record: rim, p
 - `island_1m_cm.i16`: int16 height in cm.
 - `flank_8m_dm.i16`: int16 height in dm.
 - `substrate_1m.rgba`: R zone, G loose (x 2/255 m), B hard (x 1/255), A shelter (x 1/255).
-- `rock_wall.bin` (S3 rock, `rock-mesh/1`): the Wall face grown in 3-D on the drawn ground, two levels per 64 m tile (lod 1 = collision). The island grid is recessed under it, never holed; the rock rides 7 m out over the reef top and the recess stays 4 m inside that edge, so the lowered ground (which the live 2 m mesh carries up to ~4 m outward) never shows as a trench beside the rim (K3b).
+- `rock_wall.bin` (S3 rock, `rock-mesh/2`: per-vertex sky bytes after the indices): the Wall face grown in 3-D on the drawn ground, two levels per 64 m tile (lod 1 = collision). The island grid is recessed under it, never holed; the rock rides 7 m out over the reef top and the recess stays 4 m inside that edge, so the lowered ground (which the live 2 m mesh carries up to ~4 m outward) never shows as a trench beside the rim (K3b).
 - `coral_heads.bin` (S3 heads, `coral-mesh/1`): the Giant Heads coral-tree forest, two levels per 32 m tile with the builder's own colour per vertex (lod 1 = collision). Godot: `adapters/godot/coral_pieces.gd`.
 - `island.json`: the descriptor. Its `rock` and `heads` blocks carry each stage's format note, cameras (`views`), measures and pieces. Its `worldmaker` block holds:
   - the md5 and size of every file
