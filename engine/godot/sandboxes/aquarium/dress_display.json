@@ -1,0 +1,113 @@
+{
+ "version": "0.1.0",
+ "name": "aquarium_reef_display",
+ "intent": "A close-up reef display at eye level: one low rock shelf carrying a table coral as the focal point (left third), a brain and staghorn on the right, rubble leading in from the glass, seagrass softening both back corners, open sand and water in front for a small shoal. Seen from 1 m, so the coral surfaces and the ground material are what is being shown.",
+ "frame": "metres from the tank's floor centre: x right, y away from the window, z up; godot = anchor * (x, z, -y)",
+ "anchor": {
+  "x": 0.0,
+  "z": 0.0
+ },
+ "seat_from": 2.0,
+ "seat_to": 0.5,
+ "items": [
+  {
+   "p": "SB_Bommie_4",
+   "at": [
+    -0.4,
+    0.75,
+    0.0
+   ],
+   "rot": 0.8,
+   "s": 0.75,
+   "role": "one rock reef across the back, rising to mid-water: the aquascape's spine, hides the back wall"
+  },
+  {
+   "p": "kf_table_5",
+   "at": [
+    -1.1,
+    0.2,
+    0.0
+   ],
+   "rot": 0.3,
+   "s": 0.8,
+   "role": "table on the shelf: the focal coral, highest point left third"
+  },
+  {
+   "p": "kf_brain_2",
+   "at": [
+    0.7,
+    -0.3,
+    0.0
+   ],
+   "rot": 1.5,
+   "s": 0.8,
+   "role": "brain head right of centre, near the glass"
+  },
+  {
+   "p": "kf_staghorn_3",
+   "at": [
+    1.5,
+    0.6,
+    0.0
+   ],
+   "rot": 2.4,
+   "s": 0.9,
+   "role": "staghorn thicket behind the brain"
+  },
+  {
+   "p": "kf_finger_4",
+   "at": [
+    -1.8,
+    -0.4,
+    0.0
+   ],
+   "rot": 0.1,
+   "s": 0.8,
+   "role": "finger coral front left"
+  },
+  {
+   "p": "kf_boulder_1",
+   "at": [
+    1.0,
+    0.85,
+    0.0
+   ],
+   "rot": 2.0,
+   "s": 0.7,
+   "role": "boulder behind, between shelf and thicket"
+  },
+  {
+   "p": "kf_coral_rubble",
+   "at": [
+    0.3,
+    -0.6,
+    0.0
+   ],
+   "rot": 0.7,
+   "s": 0.6,
+   "role": "rubble at the sand line, leads the eye in"
+  },
+  {
+   "p": "kf_LG_seagrass_m1_1_0_r",
+   "at": [
+    -1.9,
+    0.8,
+    0.0
+   ],
+   "rot": 0.0,
+   "s": 0.6,
+   "role": "seagrass back left corner, hides the corner"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_1_1_L1_r",
+   "at": [
+    2.0,
+    -0.2,
+    0.0
+   ],
+   "rot": 1.2,
+   "s": 0.6,
+   "role": "seagrass right, soft edge against the side glass"
+  }
+ ]
+}

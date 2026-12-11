@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+
+## Unreleased: aquarium sandbox round 2 (11 Dec)
+- Aquarium (S1): a great window hall dressed with lagoon rock, coral, seagrass and the shared sand; a second space, a close-up reef display behind float glass with its own shoal; named shots (AO_AQ_VIEW).
+- Light inside enclosed water (shared shaders): lamps over a WaterVolume reach in dimmed by Kd with the light net; the water's scattered light is the ambient inside the box; the surface seen from below is total internal reflection of the tank with moving ripples (replaces the flat-band stand-in).
+- DressCell reads anchor height and seat ray span from the manifest; schools take per-school param overrides from GameRoot.
+- Independent critique: great window 3/10, reef display 3.5/10; next levers water volume light, life and scale, rockwork (sandboxes/aquarium/PASS.md).
+
 ## [Unreleased]
 - Tone curve: Godot's built-in AgX with a tight, subtle soft glow is the game default (Gary's "Medium" pick, Style choices
   page, 28 Nov 14:40Z): glow levels 2-3 only, screen blend, threshold 2.0, intensity 0.12, exposure 0.76, contrast 1.07.

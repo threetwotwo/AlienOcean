@@ -1,6 +1,6 @@
 ## Aquarium sandbox (S1) main scene: the room and tank from profile.json, then one GameRoot (the same one the lagoon
 ## runs) with the profile's schools living in the tank's water. No logic of its own (sandboxes/README.md rule 2).
-## Env: AO_AQ_PROFILE (another profile.json), AO_AQ_SHOT=<png> (fixed gallery view, saves after AO_AQ_FRAMES frames, quits).
+## Env: AO_AQ_PROFILE (another profile.json), AO_AQ_SHOT=<png> (fixed gallery view; AO_AQ_VIEW=<name> picks viewer.shots[name], saves after AO_AQ_FRAMES frames, quits).
 extends Node
 
 const Tank := preload("res://sandboxes/aquarium/tank.gd")
@@ -47,10 +47,13 @@ func _process(_d: float) -> void:
 	_frames += 1
 	if _frames == 2:
 		var v: Dictionary = tank.prof.viewer; var fy: float = tank.floor_y
+		var sh := {"eye": v.shot_eye, "look": v.shot_look, "fov": v.get("shot_fov", 60.0)}
+		var view := OS.get_environment("AO_AQ_VIEW")
+		if view != "" and v.get("shots", {}).has(view): sh = v.shots[view]
 		var cam := Camera3D.new(); cam.name = "ShotCam"; add_child(cam)
-		cam.global_position = Vector3(float(v.shot_eye[0]), float(v.shot_eye[1]) + fy, float(v.shot_eye[2]))
-		cam.look_at(Vector3(float(v.shot_look[0]), float(v.shot_look[1]) + fy, float(v.shot_look[2])))
-		cam.fov = float(v.get("shot_fov", 60.0)); cam.attributes = g.world_root.cam_attr; cam.current = true
+		cam.global_position = Vector3(float(sh.eye[0]), float(sh.eye[1]) + fy, float(sh.eye[2]))
+		cam.look_at(Vector3(float(sh.look[0]), float(sh.look[1]) + fy, float(sh.look[2])))
+		cam.fov = float(sh.fov); cam.attributes = g.world_root.cam_attr; cam.current = true
 	if _frames == _shot_at:
 		get_viewport().get_texture().get_image().save_png(_shot)
 		print("AQ SHOT ", _shot, " frames ", _frames)

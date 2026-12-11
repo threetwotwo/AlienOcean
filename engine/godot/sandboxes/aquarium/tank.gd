@@ -64,8 +64,11 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	var wd := float(t.get("gallery_wall", 0.6)); var zw := hi.z + wd / 2
 	var top := maxf(hi.y + 0.5, float(prof.room.max[1]) + floor_y)
 	var bot := minf(lo.y - tw, floor_y)
-	_box(Vector3((lo.x - tw + x0) / 2, (bot + top) / 2, zw), Vector3(x0 - lo.x + tw, top - bot, wd), gallery_wall, walls_on)       # left of the window
-	_box(Vector3((x1 + hi.x + tw) / 2, (bot + top) / 2, zw), Vector3(hi.x + tw - x1, top - bot, wd), gallery_wall, walls_on)       # right
+	# the gallery wall runs from the tank's edge or the span the profile gives it (neighbouring tanks meet without gaps)
+	var span: Array = t.get("gallery_span", [lo.x - tw, hi.x + tw])
+	var gl0 := float(span[0]); var gl1 := float(span[1])
+	_box(Vector3((gl0 + x0) / 2, (bot + top) / 2, zw), Vector3(x0 - gl0, top - bot, wd), gallery_wall, walls_on)       # left of the window
+	_box(Vector3((x1 + gl1) / 2, (bot + top) / 2, zw), Vector3(gl1 - x1, top - bot, wd), gallery_wall, walls_on)       # right
 	_box(Vector3((x0 + x1) / 2, (y1 + top) / 2, zw), Vector3(x1 - x0, top - y1, wd), gallery_wall, walls_on)                       # above
 	if y0 > bot + 0.01: _box(Vector3((x0 + x1) / 2, (bot + y0) / 2, zw), Vector3(x1 - x0, y0 - bot, wd), gallery_wall, walls_on)  # sill
 	var wv := WaterVolume.new(); wv.name = "Water_" + String(t.id)
@@ -82,7 +85,8 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	for l in t.lamps:
 		var sp := SpotLight3D.new(); sp.position = c + Vector3(float(l.at[0]), s.y / 2 + float(l.at[1]), float(l.at[2])); sp.rotation_degrees = Vector3(-90, 0, 0)
 		sp.light_intensity_lumens = float(l.lm); sp.spot_range = s.y + 6.0; sp.spot_angle = float(l.get("angle", 45.0)); sp.shadow_enabled = true
-		sp.light_color = Color(1.0, 0.98, 0.94); add_child(sp)
+		var lc: Array = t.get("lamp_colour", [1.0, 0.98, 0.94])
+		sp.light_color = Color(float(lc[0]), float(lc[1]), float(lc[2])); add_child(sp)
 	return {"water": wv, "window": pane, "dress": dress, "cfg": t}
 
 ## Seat every dressed place on its tank's sand (needs one physics frame for the colliders).

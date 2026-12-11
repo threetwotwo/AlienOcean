@@ -1,6 +1,6 @@
 {
  "schema": "sandbox-profile/1",
- "_doc": "Aquarium sandbox (S1) round 2: one great tank in a dark gallery (references: Churaumi Kuroshio Sea, Kaiyukan, Lisbon Oceanarium; notes plans/sandboxes/AQUARIUM_BAR.md). Units metres; positions relative to the gallery floor at floor_y; x right, y up, z toward the viewer. Window rect [x0, y0, x1, y1]: x from the tank centre, y from the gallery floor. Species ids are M31 school records. Lamp lumens and top_light nits are art values until AQ6.",
+ "_doc": "Aquarium sandbox (S1) round 3: a great tank and a close-up reef display in a dark gallery (references: Churaumi Kuroshio Sea, Kaiyukan, Lisbon Oceanarium; notes plans/sandboxes/AQUARIUM_BAR.md). Units metres; positions relative to the gallery floor at floor_y; x right, y up, z toward the viewer. Window rect [x0, y0, x1, y1]: x from the tank centre, y from the gallery floor. Species ids are M31 school records. Lamp lumens and top_light nits are art values until AQ6.",
  "floor_y": 20.0,
  "hour": 22.0,
  "meter_lux": 180.0,
@@ -11,7 +11,7 @@
    -4.8
   ],
   "max": [
-   10.0,
+   22.0,
    7.0,
    7.0
   ],
@@ -91,6 +91,77 @@
      "lm": 12000,
      "angle": 60
     }
+   ],
+   "gallery_span": [
+    -10.0,
+    10.5
+   ]
+  },
+  {
+   "id": "display",
+   "centre": [
+    16.0,
+    1.6,
+    -6.2
+   ],
+   "size": [
+    5.0,
+    2.0,
+    2.5
+   ],
+   "fill": 0.93,
+   "wall": 0.15,
+   "clarity": 0.2,
+   "back_colour": [
+    0.05,
+    0.13,
+    0.21
+   ],
+   "top_light_nits": [
+    240.0,
+    250.0,
+    280.0
+   ],
+   "window": {
+    "kind": "float",
+    "thick": 0.019,
+    "rect": [
+     -2.3,
+     0.75,
+     2.3,
+     2.4
+    ]
+   },
+   "gallery_span": [
+    10.5,
+    22.0
+   ],
+   "gallery_wall": 0.3,
+   "dress": "res://sandboxes/aquarium/dress_display.json",
+   "lamp_colour": [
+    0.86,
+    0.92,
+    1.0
+   ],
+   "lamps": [
+    {
+     "at": [
+      -1.4,
+      0.6,
+      -0.2
+     ],
+     "lm": 1500,
+     "angle": 60
+    },
+    {
+     "at": [
+      1.4,
+      0.6,
+      -0.2
+     ],
+     "lm": 1500,
+     "angle": 60
+    }
    ]
   }
  ],
@@ -135,6 +206,20 @@
     4.2,
     -10.5
    ]
+  },
+  {
+   "tank": "display",
+   "species": "lagoon_baitfish",
+   "count": 30,
+   "seed": 4,
+   "home": [
+    16.3,
+    1.5,
+    -6.0
+   ],
+   "params": {
+    "R_home": 1.2
+   }
   }
  ],
  "viewer": {
@@ -153,6 +238,21 @@
    2.4,
    -9.0
   ],
-  "shot_fov": 58.0
+  "shot_fov": 58.0,
+  "shots": {
+   "display": {
+    "eye": [
+     15.6,
+     1.55,
+     -3.2
+    ],
+    "look": [
+     16.0,
+     1.4,
+     -6.2
+    ],
+    "fov": 52.0
+   }
+  }
  }
 }
