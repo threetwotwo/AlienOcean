@@ -45,10 +45,11 @@ func _init() -> void:
 	if args.rock != "0" and w.get("rock") is Dictionary and (w.get("rock") as Dictionary).has("file"):
 		var b := FileAccess.get_file_as_bytes(String(w.get("source_dir")).path_join(String(w.get("rock").file)))
 		if b.size() >= 8 and b.slice(0, 4).get_string_from_ascii() == "AORP":
-			var o := 8
+			var o := 8; var sky := rock_has_sky(b)
 			for p in b.decode_u32(4):
 				var lod := b.decode_s32(o); var nv := int(b.decode_u32(o + 12)); var nt := int(b.decode_u32(o + 16)); o += 20
-				if lod != 0: o += nv * 24 + nt * 12; continue
+				var tail := nv + (4 - nv % 4) % 4 if sky else 0
+				if lod != 0: o += nv * 24 + nt * 12 + tail; continue
 				var base := rpos.size() / 3
 				for v in nv:
 					rpos.append(b.decode_float(o + 12 * v) + w.origin.x); rpos.append(b.decode_float(o + 12 * v + 4) - w.origin.y); rpos.append(b.decode_float(o + 12 * v + 8))
@@ -58,7 +59,7 @@ func _init() -> void:
 					var mx := (rpos[i0 * 3] + rpos[i1 * 3] + rpos[i2 * 3]) / 3.0; var my := (rpos[i0 * 3 + 1] + rpos[i1 * 3 + 1] + rpos[i2 * 3 + 1]) / 3.0
 					if mx < bx0 or mx > bx1 or my < by0 or my > by1: continue
 					ridx.append(i0); ridx.append(i1); ridx.append(i2)
-				o += nt * 12
+				o += nt * 12 + tail
 	var rock_n := ridx.size() / 3; var culled := 0
 	if rock_n > 0:
 		# rock triangles bucketed by 1 m column; a ground triangle under the rock goes
@@ -96,3 +97,11 @@ func _init() -> void:
 	f.close()
 	print("REEF_SKIN cells %d verts %d tris %d -> %s" % [cells.size(), pos.size() / 3, idx.size() / 3, args.out])
 	quit(0)
+
+## rock-mesh/1 pieces may carry a u8 sky per vertex padded to 4 bytes after the indices (World Maker R4b+): true when they do (a dry pass ends at the file's end)
+static func rock_has_sky(b: PackedByteArray) -> bool:
+	var o := 8
+	for p in b.decode_u32(4):
+		var nv := int(b.decode_u32(o + 12)); var nt := int(b.decode_u32(o + 16)); o += 20 + nv * 24 + nt * 12 + nv + (4 - nv % 4) % 4
+		if o > b.size(): return false
+	return o == b.size()

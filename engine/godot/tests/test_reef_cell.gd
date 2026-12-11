@@ -42,14 +42,16 @@ func _run() -> void:
 	# round 5: World Maker's rock pieces over the ground (the near level, lod 0, is what is drawn and what colonies seat on)
 	if w.get("rock") is Dictionary and (w.get("rock") as Dictionary).has("file"):
 		var rb := FileAccess.get_file_as_bytes(String(w.get("source_dir")).path_join(String(w.get("rock").file))); var o := 8; var rfaces := PackedVector3Array()
+		var sky: bool = (load("res://tools/reef/reef_skin.gd") as Script).call("rock_has_sky", rb)
 		for pc in rb.decode_u32(4):
 			var lod := rb.decode_s32(o); var nv := int(rb.decode_u32(o + 12)); var nt := int(rb.decode_u32(o + 16)); o += 20
-			if lod != 0: o += nv * 24 + nt * 12; continue
+			var tail: int = nv + (4 - nv % 4) % 4 if sky else 0
+			if lod != 0: o += nv * 24 + nt * 12 + tail; continue
 			var vv := PackedVector3Array(); vv.resize(nv)
 			for v in nv: vv[v] = Vector3(rb.decode_float(o + 12 * v) + w.origin.x, w.surface_y + rb.decode_float(o + 12 * v + 8), -rb.decode_float(o + 12 * v + 4) + w.origin.y)
 			o += nv * 24
 			for t in nt * 3: rfaces.append(vv[int(rb.decode_u32(o + 4 * t))])
-			o += nt * 12
+			o += nt * 12 + tail
 		var rsh := ConcavePolygonShape3D.new(); rsh.set_faces(rfaces); rsh.backface_collision = true
 		var rbd := StaticBody3D.new(); var rcs := CollisionShape3D.new(); rcs.shape = rsh; rbd.add_child(rcs); rbd.collision_layer = 2; root.add_child(rbd)
 		print("  rock pieces lod 0 as colliders: %d triangles" % (rfaces.size() / 3))
@@ -201,7 +203,7 @@ func _run() -> void:
 		var tf := Time.get_ticks_usec(); var done: bool = cell.fill(0.0); var ms := (Time.get_ticks_usec() - tf) / 1000.0
 		cworst = maxf(cworst, ms); all += ms; frames += 1
 		if done: break
-	check("R8 collision fills one 8 m chunk a frame, worst <= 1 ms", cworst <= 1.0, "%d chunks, worst %.2f ms, all %.1f ms" % [frames, cworst, all])
+	check("R8 collision fills one chunk a frame, worst <= 1 ms", cworst <= 1.0, "%d chunks, worst %.2f ms, all %.1f ms" % [frames, cworst, all])
 	await physics_frame; await physics_frame
 	var big := -1; var br := 0.0
 	for i in cols.size():
