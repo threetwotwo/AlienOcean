@@ -1,4 +1,4 @@
-// The light net on the sand 0.2.0 (engine thread), ported from the Unreal lagoon (lagoonwater v98: CAUS_SLOPE_HLSL,
+// The light net on the sand 0.3.0 (0.3.0 look thread 11 Dec: the net changes with depth past 5 m) (engine thread), ported from the Unreal lagoon (lagoonwater v98: CAUS_SLOPE_HLSL,
 // CAUS_HLSL, CAUS_BLUR_HLSL, FFT_NET_HLSL, tb_weights / tb_x and the light function's strength line).
 // Sunlight comes straight down through the waves and is bent by (1 - 1/1.333) x the slope where it enters, so the ray
 // from x lands at X = x + h g(x), h = 0.24981 x depth. Three steps back find the x that lands on X; the bundle's area
@@ -102,6 +102,23 @@ vec3 caus_map_at(vec2 X, float pixel_m) {
 }
 float caus_time(float time_s) { return (water_caus_k.y >= 0.0 ? water_caus_k.y : time_s) / CAUS_LOOP; }
 
+// Past the deepest layer (5 m) the net was one picture held at every depth: down a steep wall under a high sun the entry
+// point barely moves, so every point of a vertical line read the same cell and the net drew long pale vertical streaks
+// (coordinator / surfaces thread, 11 Dec, the World Maker Wall). In real water the bright lines are focal sheets that keep
+// their place only over a depth comparable to the depth they formed at (the cells grow with depth, the sheets cross and
+// re-form), so the net a point sees changes with its own depth: an unrelated copy of the net every ~20% more depth
+// (CAUS_DRIFT_K stretches per e-fold: 5 -> 6.1 -> 7.5 -> 9.1 -> 11 m ...; 2.5 left a third of the streaks, surfaces thread r01 11 Dec), cross-faded, the blend's swing kept to one copy's.
+// Same idea as the deep god-ray beams (god_rays GOD_DRIFT_M), which read the same map. The lagoon (under 5 m) is unchanged.
+const float CAUS_DRIFT_K = 5.0;
+vec3 caus_net_map(vec2 X, float pixel_m) {   // the map's three tile-break copies (v98 FFT_NET_HLSL)
+	vec3 tb = caus_tb_weights(X);
+	vec3 s = vec3(1.0);
+	if (tb.x > 0.001) s += tb.x * (caus_map_at(X, pixel_m) - 1.0);
+	if (tb.y > 0.001) s += tb.y * (caus_map_at(caus_tb_x1(X), pixel_m) - 1.0);
+	if (tb.z > 0.001) s += tb.z * (caus_map_at(caus_tb_x2(X), pixel_m) - 1.0);
+	return max(s, vec3(0.0));
+}
+
 // The net at a lit point (v98 FFT_NET_HLSL): wpos Godot world m, depth m under the still surface, sun_w the refracted
 // sun (toward the sun, Godot frame), pixel_m the pixel's size on the ground. Returns x plain sun, mean ~1.
 float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s) {
@@ -109,21 +126,27 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 	vec2 e = wpos.xz + sun_w.xz * (depth / max(sun_w.y, 0.2));   // where this point's sunlight came through the surface
 	vec2 X = vec2(e.x, -e.y);
 	float nw = clamp(log2(max(depth, 1e-3) / CAUS_D0) / CAUS_DSTEP, 0.0, 2.0);
-	vec3 tb = caus_tb_weights(X);
+	// (only the map is read twice: the per-pixel net, for checks, is ~1000 sin/cos a copy and drifts without the cross-fade)
+	float kz = depth > CAUS_DEPTHS[2] ? CAUS_DRIFT_K * log(depth / CAUS_DEPTHS[2]) : 0.0;
+	float kf = floor(kz), kt = depth > CAUS_DEPTHS[2] ? smoothstep(0.6, 1.0, kz - kf) : 0.0;
+	X += fract(vec2(0.618034, 0.381966) * kf) * 7.0;
 	vec3 s = vec3(1.0);
 	if (water_caus_k.x > 0.5) {
-		if (tb.x > 0.001) s += tb.x * (caus_map_at(X, pixel_m) - 1.0);
-		if (tb.y > 0.001) s += tb.y * (caus_map_at(caus_tb_x1(X), pixel_m) - 1.0);
-		if (tb.z > 0.001) s += tb.z * (caus_map_at(caus_tb_x2(X), pixel_m) - 1.0);
+		s = caus_net_map(X, pixel_m);
+		if (kt > 0.001) {
+			vec3 s1 = caus_net_map(X - fract(vec2(0.618034, 0.381966) * kf) * 7.0 + fract(vec2(0.618034, 0.381966) * (kf + 1.0)) * 7.0, pixel_m);
+			s = vec3(1.0) + ((1.0 - kt) * (s - 1.0) + kt * (s1 - 1.0)) * inversesqrt(1.0 - 2.0 * kt * (1.0 - kt));
+		}
 	} else {
+		vec3 tb = caus_tb_weights(X);
 		float tt = caus_time(time_s);
 		int lo = nw < 1.0 ? 0 : 1;
 		float f = nw - float(lo);
 		if (tb.x > 0.001) s += tb.x * (caus_pixel_at(X, lo, f, pixel_m, tt) - 1.0);
 		if (tb.y > 0.001) s += tb.y * (caus_pixel_at(caus_tb_x1(X), lo, f, pixel_m, tt) - 1.0);
 		if (tb.z > 0.001) s += tb.z * (caus_pixel_at(caus_tb_x2(X), lo, f, pixel_m, tt) - 1.0);
+		s = max(s, vec3(0.0));
 	}
-	s = max(s, vec3(0.0));
 	float c = nw < 1.0 ? mix(s.r, s.g, nw) : mix(s.g, s.b, nw - 1.0);
 	float dz = max(depth - CAUS_DEPTHS[2], 0.0) / CAUS_FADE_M;
 	return mix(1.0, c, clamp(depth / CAUS_D0, 0.0, 1.0) * inversesqrt(1.0 + dz * dz) * w_direct_share(depth));
