@@ -9,6 +9,7 @@ extends RefCounted
 
 const LOD_FILES := ["fish.glb", "fish_LOD1.glb", "fish_LOD2.glb"]
 const SHADER := preload("res://fish/creature_school.gdshader")
+const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
 
 static func dir_of(species: String) -> String:
 	return "res://assets/creatures/%s/" % species
@@ -142,10 +143,13 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 		var s3: StandardMaterial3D = src
 		sm.set_shader_parameter("albedo", s3.albedo_color)
 		if s3.albedo_texture: sm.set_shader_parameter("albedo_tex", s3.albedo_texture); sm.set_shader_parameter("use_albedo_tex", 1.0)
-		# the web's alpha (Fins #271): glTF BLEND -> hashed, MASK -> hard cut at the export's cutoff
+		# the web's alpha (Fins #271): glTF BLEND -> cut-out at BLEND_CUT (export thread 11 Dec: the hashed dither turned to
+		# grain in the lagoon under the game's half-res FSR1 + TAA, since a stable hash never averages out), MASK -> hard cut
+		# at the export's cutoff. The membrane (~0.5-0.75) stays solid, the outline (0) is cut; BACKLIGHT carries the light
+		# through the web.
 		match s3.transparency:
 			BaseMaterial3D.TRANSPARENCY_ALPHA, BaseMaterial3D.TRANSPARENCY_ALPHA_HASH, BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS:
-				sm.set_shader_parameter("alpha_mode", 2)
+				sm.set_shader_parameter("alpha_mode", 1); sm.set_shader_parameter("alpha_cut", BLEND_CUT)
 			BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR:
 				sm.set_shader_parameter("alpha_mode", 1); sm.set_shader_parameter("alpha_cut", s3.alpha_scissor_threshold)
 		if s3.normal_enabled and s3.normal_texture:
