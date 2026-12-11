@@ -19,8 +19,8 @@ GAP_THIN = 0.0010                  # DEFAULT (SL): the gap of closed lips that c
                                    # (copper sweeper 14 crossing faces at rest, trumpetfish 6), and one mouth lost its lip rows (flashlightfish)
 RICTAL_WALL = 0.35                 # DEFAULT: the rictal fold is sunk at most this share of the lip's thickness: the lining leaves the corner TLIP inside it
                                    # (sunk by the record's whole radius it went through the lining: sweetlips, 12 crossing faces at rest)
-LIP_MEET = True                    # the upper lip is laid over the lower lip's chords (see plan)
 LIP_MG = 0.008                     # shared head ring: margin behind the lip (SL); the eye margin is eye.margin
+SPOKE_BACK = 0.01                  # DEFAULT (SL): the mouth line's direction at the corner is read over its last 1 % SL (plan: the corner column)
 NC, ND = 7, 3                      # cavity rings, dome rings
 NF = 3                             # rings 1..NF belong to the mouth proper: lip roll, a ring between, first oval T
 TUBE_ADD_MAX = 8                   # most tube rings added so a ventral gill leg's hole fits behind the jaw joint (see build_cavity)
@@ -101,8 +101,8 @@ def loops_cross(QM, jr, NT):
     lower. The loops over the upper lip (their own segments, and their columns' from loop to loop) must stay clear of the lower
     lip's line and the loops under the lower lip of the upper's, each taken SEAM_CROSS inside its own lip: the two lips are two
     rows of chords along one line and graze each other by less (porcupinefish 0.05 % SL; the damsel's hook 0.12-0.18).
-    A lip point can itself lie across the other lip's chords (a sparse lower lip cuts a bend of the line; the lips are made to
-    meet there, LIP_MEET): its column starts inside and crosses the line once on its way out, which is no hook."""
+    A lip point can itself lie across the other lip's chords (where one lip cuts a bend of the line): its column starts inside and
+    crosses the line once on its way out, which is no hook."""
     d = lambda a, b, c: (b[..., 0] - a[..., 0]) * (c[..., 1] - a[..., 1]) - (b[..., 1] - a[..., 1]) * (c[..., 0] - a[..., 0])
     def inside(C):                   # a lip's line (upper: tip to corner, lower: corner to tip) moved into its own lip: to the left of its run
         e = np.diff(C, axis=0); n = np.stack([-e[:, 1], e[:, 0]], -1); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-12
@@ -158,38 +158,60 @@ def plan(B):
     B.blk = [(max(i0, iK), i1, j0, j1, sg) for (i0, i1, j0, j1, sg) in B.blk]   # ring iK can be the eye patch's front side
     y_m0 = float(np.clip(ML[0, 1], form.BOT(0.0) + 0.002, form.TOP(0.0) - 0.002))     # chart centre: the mouth tip
     S = M.snout = SnoutChart(form, chart, y_m0)
-    th_r = float(form.theta_of(x_r, y_r, form.z_on(x_r, y_r)))
-    jr = M.jr = int(np.clip(round(th_r / (2 * np.pi / NT)), 2, NT // 2 - 2))
     S.set_seam(ML)
-    sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ML, axis=0), axis=1))]
+    # The lips are sampled by their length on the skin (3D), not in the side view: round the tip the line runs mostly across the
+    # body (z), and points even in (x, y) left the jaw's round in plan one chord 2.4 % SL long (trevally's lower lip at its tip)
+    sl2 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(ML, axis=0), axis=1))]; ss = np.linspace(0, sl2[-1], 801)
+    Pq = np.stack([np.interp(ss, sl2, ML[:, 0]), np.interp(ss, sl2, ML[:, 1])], -1)
+    zq = np.where(Pq[:, 0] > 1e-4, form.z_on(np.maximum(Pq[:, 0], 1e-4), Pq[:, 1]), 0.0)
+    sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.c_[Pq, zq], axis=0), axis=1))]
 
-    def seam_at(t): return np.array([np.interp(t * sl[-1], sl, ML[:, 0]), np.interp(t * sl[-1], sl, ML[:, 1])])
-    LIP3, LIPX, LIPT, LIPF = [], [], [], []           # per column j: 3D point, x (or <0 on the disc), theta, disc fraction
-    for j in range(NT):
-        sg = 1 if j <= NT // 2 else -1; jj = j if sg > 0 else NT - j
+    def seam_at(t): return np.array([np.interp(t * sl[-1], sl, Pq[:, 0]), np.interp(t * sl[-1], sl, Pq[:, 1])])
+    # The corner column (jr): the ring column the corner's spoke runs to, which splits ring iK between the lips. It is the one that
+    # lies straight on from the corner along the mouth line (on the snout chart): behind the corner the rictal fold carries the
+    # mouth line on, and the spoke is that fold. The column nearest the corner's own theta, used before, lay 40-67 deg onto the
+    # upper lip's side of that line on three of the four test fish (trevally, damsel, snapper; grouper 6): the spoke then bent back
+    # round the corner, and the lower lip's side of it was a patch with a re-entrant edge, where the loops laid on it folded over
+    # the spoke (trevally, with the lower lip given its own columns: 13 crossing faces at each corner)
+    def chart_pt(u, y): return S.az(np.array([u]), np.array([float(form.theta_of(u, y, form.z_on(u, y)))]))[0]
+    pc = chart_pt(x_r, y_r); pb = chart_pt(*seam_at(max(0.0, 1 - SPOKE_BACK / sl[-1]))); e = (pc - pb) / (np.linalg.norm(pc - pb) + 1e-12)
+    Js = np.arange(2, NT // 2); RJ = S.az(np.full(len(Js), XS[iK]), TH[Js]) - pc
+    M.spoke_turn = np.degrees(np.arctan2(e[0] * RJ[:, 1] - e[1] * RJ[:, 0], RJ @ e))
+    jr = M.jr = int(Js[np.argmin(np.abs(M.spoke_turn))]); M.jr_theta = float(np.degrees(TH[jr]))
+    # Each lip its own columns (the V cut: see below). The upper lip has the ring's columns from the tip to the corner column (jr);
+    # the lower lip, those from there to the ventral midline: a corner low on a deep head (snapper, grouper) left it one or two a
+    # side, chords of 4.5-7.6 % SL. The lower lip is therefore given LIP_K columns over each of its ring columns, as many as make its
+    # chords no longer than the upper lip's (both lips run the same line; at most jr, a corner one column off the midline); its loops
+    # keep them out to the last loop, and the band from there to the head ring (and, inside, from the lining's middle ring to the
+    # first oval T) takes them back in to the ring's columns (transition_band). The mouth's rows then have N = NT + 2 (LIP_K - 1)
+    # (NT / 2 - jr) columns: j <= jr (and N - j) the upper lip, as before; M.COLU[j] is the ring column (fractional) each lies over.
+    nlo = NT // 2 - jr
+    k_ = M.LIP_K = int(-(-jr // nlo)); m_ = k_ * nlo; N = M.N = 2 * (jr + m_)
+    cu = np.r_[np.arange(jr + 1), jr + np.arange(1, m_ + 1) / k_]; M.COLU = COLU = np.r_[cu, NT - cu[1:-1][::-1]]
+    M.lipcol = lambda J: (J if J <= jr else jr + (J - jr) * k_) if J <= NT // 2 else N - ((NT - J) if NT - J <= jr else jr + (NT - J - jr) * k_)
+    LIP3, LIPX, LIPT, LIPF = [], [], [], []           # per lip column j: 3D point, x (or <0 on the disc), theta, disc fraction
+    for j in range(N):
+        sg = 1 if j <= N // 2 else -1; jj = j if sg > 0 else N - j
         if jj <= jr: t = jj / jr; off = B.lip_gap / 2 * (1 - t ** 2)
-        else: t = (NT // 2 - jj) / (NT // 2 - jr); off = -B.lip_gap / 2 * (1 - t ** 2)
-        u, y = seam_at(t); y = y + off
+        else: t = (N // 2 - jj) / m_; off = -B.lip_gap / 2 * (1 - t ** 2)
+        u, y0 = seam_at(t); y = y0 + off
         if t == 0 or u < 1e-4:    # lip tips sit on the front disc, on the midline
             p = np.array([0.0, y, 0.0]); th = float(S.disc_theta(np.array(y), np.array(0.0))); f = abs(y - y_m0) / float(S.rho0(np.array(th)))
             LIP3.append(p); LIPT.append(th); LIPF.append(f); LIPX.append(-(1 - f) * float(S.rho0(np.array(th))))
         else:
-            p = np.array([u, y, sg * float(form.z_on(np.array(u), np.array(y)))]); th = float(form.theta_of(u, y, p[2]))
+            # |z| is the mouth line's own (at y0, not y): the gap opens in y only, so both lips' edges stand at one |z| along the
+            # slit. Taken at y the side wall's slope across the gap put the upper lip out over the lower lip (snapper: 0.14 % SL, MO1).
+            p = np.array([u, y, sg * float(form.z_on(np.array(u), np.array(y0)))]); th = float(form.theta_of(u, y, p[2]))
             LIP3.append(p); LIPT.append(th); LIPF.append(1.0); LIPX.append(u)
-    # the closed lips meet on one line (rule): the lower lip has few columns (those between the rictus and the ventral
-    # midline), so between its points it runs as straight chords that cut inside the seam's curve, while the upper lip's
-    # many points stay on it. The upper lip then overhung the lower between the lower lip's points and the gap opened at
-    # each point: seen from the front the closed slit was a row of dark and pink blocks (export r12-r13, unchanged with
-    # roughness 1 or specular 0). The upper lip's points are therefore laid over the lower lip's chords (same x and |z|,
-    # the gap held in y), so the gap is the same all along the slit.
-    if LIP_MEET:
-        lo = [j for j in range(jr, NT // 2 + 1)]; lx = np.array([LIP3[j][0] for j in lo]); lz = np.array([abs(LIP3[j][2]) for j in lo])
-        o = np.argsort(lx); lx, lz = lx[o], lz[o]
-        for j in list(range(1, jr)) + list(range(NT - jr + 1, NT)):
-            p = LIP3[j]
-            if LIPF[j] < 1.0 or p[0] <= lx[0]: continue
-            z_ = float(np.interp(p[0], lx, lz)); p = np.array([p[0], p[1], np.sign(p[2]) * min(abs(p[2]), z_)])
-            LIP3[j] = p; LIPT[j] = float(form.theta_of(p[0], p[1], p[2]))
+    # The lips once met on one line by laying the upper lip's points over the lower lip's chords (LIP_MEET): with a lower lip of a
+    # few columns the closed slit was otherwise a row of dark and pink blocks from the front (export r12-r13), but on a deep head
+    # (snapper, grouper: corner 145-160 deg round the section) the lower lip's two chords of 4.5-7.6 % SL made both lips ONE
+    # straight line from the tip to the mouth's widest point, the V cut (critiques r0-r3 fault 7; FJ1, FJ2, FJ5). Each lip now has
+    # its own columns at the upper lip's spacing, both on the mouth line, and the laying is dropped: matched by x it also pulled a
+    # steep line's upper lip in to the lower lip's width further down the line (damsel: 6 crossing faces with the lining at the tip).
+    # Round 3 tried, and dropped, before this: the upper lip kept on its round arc over the lower lip's long chords (a dark crescent
+    # from the front: the lower lip bounds what the front view sees) and the corner column moved toward the tip (15-659 crossing faces:
+    # it bent the spoke further back round the corner, see the corner column above).
     M.LIP3, M.LIPX, M.LIPT, M.LIPF = np.array(LIP3), LIPX, LIPT, LIPF
     # shared head ring (rule): ring iK is both the outer mouth loop and, where the eye is near, the eye patch's front side.
     # In fish the eye often starts in front of the rictus (alfonsino, trevally), so a straight ring would cut through the
@@ -205,57 +227,71 @@ def plan(B):
         near = eye_mod.col_dist(B, jj, xs, 1 if jj <= NT // 2 else -1) < m
         if not near.any(): continue
         xl = float(xs[max(int(np.argmax(near)) - 1, 0)])                    # last sample in front of the margin
-        xlip = LIPX[jj] + LIP_MG
+        xlip = LIPX[M.lipcol(jj)] + LIP_MG
         if xl < xlip:
             short.append(jj)
             P = form.loft_point(xs, np.full(xs.shape, TH[jj])); ins = np.hypot(P[:, 0] - ex, P[:, 1] - eyy) < er
             x_rim = float(xs[max(int(np.argmax(ins)) - 1, 0)]) if ins.any() else XS[iK]
-            xl = LIPX[jj] + max(x_rim - LIPX[jj], 0.0) * LIP_MG / (LIP_MG + m) if x_rim < xlip + m else xlip
+            xl = LIPX[M.lipcol(jj)] + max(x_rim - LIPX[M.lipcol(jj)], 0.0) * LIP_MG / (LIP_MG + m) if x_rim < xlip + m else xlip
         XK[jj] = min(XK[jj], xl)
     M.XK, M.XK_EYE_SHORT = XK, short
 
 
 def build_loops(B):
     """concentric loops from the lip loop out to ring iK on the snout chart. Writes M.LIPV, M.MROWS."""
-    T, mesh, M = B.T, B.mesh, B.mouth; NT, TH, grid = T.NT, T.TH, T.grid; S, iK, jr = M.snout, M.iK, M.jr
+    T, mesh, M = B.T, B.mesh, B.mouth; NT, TH, grid = T.NT, T.TH, T.grid; S, iK, jr, N = M.snout, M.iK, M.jr, M.N
     M.LIPV = LIPV = [mesh.add_v(p, x, t) for p, x, t in zip(M.LIP3, M.LIPX, M.LIPT)]
-    KM = max(iK, 3); jc_ = [jr, NT - jr]
+    KM = max(iK, 3); jc_ = [jr, N - jr]
+    # the loops are laid with the lips' N columns out to ring iK: a lower lip column between two ring columns aims at the ring
+    # point between them (x and theta in proportion), which only the last band (transition_band) leaves out
+    J0 = np.floor(M.COLU).astype(int); fr = M.COLU - J0; J1 = (J0 + 1) % NT
+    xK = np.array([mesh.vuv[grid[iK, j]][0] for j in range(NT)]); THc = np.r_[TH, 2 * np.pi]
+    xKN = (1 - fr) * xK[J0] + fr * xK[J1]; thKN = (1 - fr) * THc[J0] + fr * THc[J0 + 1]
 
     def lay():
-        QM = [S.az(np.array(M.LIPX), np.array(M.LIPT), np.array(M.LIPF))]
-        RK = S.az(np.array([mesh.vuv[grid[iK, j]][0] for j in range(NT)]), TH)
-        QM += [(1 - k / KM) * QM[0] + (k / KM) * RK for k in range(1, KM)] + [RK]
+        Q0 = S.az(np.array(M.LIPX), np.array(M.LIPT), np.array(M.LIPF)); RK = S.az(xKN, thKN)
+        QM = [Q0] + [(1 - k / KM) * Q0 + (k / KM) * RK for k in range(1, KM)] + [RK]
         # corner fan (HP-LIPS lesson): at each rictus the loops step straight back from the corner along a pinned spoke, so
-        # the first loops go round the corner instead of sliding across the slit towards the sparse lower lip
+        # the first loops go round the corner instead of sliding across the slit
         # the spoke leaves the corner along the slit's outward bisector (a quadratic curve to ring iK), so the first loops
         # wrap round the corner instead of lying over the lip strip (alfonsino: loops crossed the upper lip at the rictus)
         # The spoke is laid twice. First along the slit's own bisector; then, once the loops have relaxed, along the bisector
         # of the first loop's two neighbours of the corner. Upper and lower lip rarely have the same column spacing, so the
         # slit bisector can lie on the chord from the corner to one of those neighbours: a corner triangle with no area, and
         # the lip roll behind it came through the skin at the first degrees of gape (alfonsino: 1.6 deg of margin, now 14)
+        lo = [j % N for j in range(jr, N - jr + 1)]                 # the lower lip's columns, corner to corner through the chin
         for aim in (0, 1):
             for jc in jc_:
-                Q0, R_ = QM[0][jc], RK[jc]; d0 = Q0 - 0.5 * (QM[0][(jc - 1) % NT] + QM[0][(jc + 1) % NT])
+                P0, R_ = Q0[jc], RK[jc]; d0 = P0 - 0.5 * (Q0[(jc - 1) % N] + Q0[(jc + 1) % N])
                 d0 = d0 / (np.linalg.norm(d0) + 1e-12)
                 if aim:
-                    a, b = QM[1][(jc - 1) % NT] - Q0, QM[1][(jc + 1) % NT] - Q0
+                    a, b = QM[1][(jc - 1) % N] - P0, QM[1][(jc + 1) % N] - P0
                     s_ = a / (np.linalg.norm(a) + 1e-12) + b / (np.linalg.norm(b) + 1e-12)
                     if np.linalg.norm(s_) > 0.2: d0 = s_ / np.linalg.norm(s_) * np.sign(s_ @ d0 or 1.0)
-                Cc = Q0 + d0 * 0.5 * np.linalg.norm(R_ - Q0)
+                Cc = P0 + d0 * 0.5 * np.linalg.norm(R_ - P0)
                 for k in range(1, KM):
-                    t = k / KM; QM[k][jc] = (1 - t) ** 2 * Q0 + 2 * t * (1 - t) * Cc + t * t * R_
-            relax_rings(QM, 60, pin=jc_)
+                    t = k / KM; QM[k][jc] = (1 - t) ** 2 * P0 + 2 * t * (1 - t) * Cc + t * t * R_
+            relax_rings(QM, 60, pin=jc_, graded=True)
+            # The chin (the lower lip's side, between the two spokes and ring iK's arc under the corners) is laid as one patch
+            # with its whole boundary held: each inner point the spacing-weighted mean of its four neighbours (a discrete harmonic map, which
+            # does not fold where the patch's edge does not turn back on itself: the spoke carries the mouth line on, see the
+            # corner column in plan). Straight from the lip to the ring, the lower lip's columns next to a corner ran past the
+            # corner across the slit (trevally with its own lower lip columns: 90 crossing faces), and relaxed with the loops round
+            # the whole mouth to even spacing the dense columns slid round the corner onto the upper lip's side (relax graded:
+            # each point keeps the share of the way between its neighbours that the lip loop and the ring give it)
+            QM = harmonic_patch(QM, lo)
         return QM
     # the chart is turned for a mouth line that hooks across the loops, and only for one (SnoutChart)
     QM = lay()
-    if S.seam_turn > 1e-9 and loops_cross(QM, jr, NT): S.turn(); QM = lay()
+    if S.seam_turn > 1e-9 and loops_cross(QM, jr, N): S.turn(); QM = lay()
     QM, on = lip_rows(B, QM); M.lip_rows = on is not None
     B.debug('mouth', QM=np.array(QM))
     MROWS = [LIPV]; KM = len(QM) - 1
     for k in range(1, KM):
         P3, X_, T_ = S.az_inv(QM[k]); MROWS.append([mesh.add_v(p, x, t) for p, x, t in zip(P3, X_, T_)])
     MROWS.append([grid[iK, j] for j in range(NT)])
-    for a, b in zip(MROWS[:-1], MROWS[1:]): mesh.band(a, b, 'mouth')
+    for a, b in zip(MROWS[:-2], MROWS[1:-1]): mesh.band(a, b, 'mouth')
+    transition_band(mesh, MROWS[-2], MROWS[-1], M.COLU, 'mouth')
     M.MROWS = MROWS
     if M.lip_rows:
         loop = lambda r: [(int(a), int(b)) for a, b in zip(r, r[1:] + r[:1])]
@@ -263,13 +299,13 @@ def build_loops(B):
         # the rictal fold: behind the corner the two lips' ends run together into one short fold, the mouth line carried on (record
         # mouth.rictalFold.r, form.RICTAL_R). The corner spoke's first vertex, on the lips' crest row, lies in it: sunk by the fold's
         # radius after the snap (B.sink, never more than finish.SINK_SHARE of the way to the lining under it), the spoke a sharp line
-        for jc in (jr, NT - jr):
+        for jc in (jr, N - jr):
             B.sink[int(MROWS[1][jc])] = min(float(B.form.LIPS['rictal_r']), RICTAL_WALL * TLIP); B.sharp += [(int(MROWS[k][jc]), int(MROWS[k + 1][jc])) for k in (0, 1)]
-        M.rictal = [[int(MROWS[k][jc]) for k in (0, 1, 2)] for jc in (jr, NT - jr)]
+        M.rictal = [[int(MROWS[k][jc]) for k in (0, 1, 2)] for jc in (jr, N - jr)]
         # where the skin behind the fold rises onto a plate (the maxilla over the upper lip), the row on its bevel's top is the
         # plate's free lower margin: sharp, and registered with the other plate rows (cage/plates.py)
         names = [p['name'] for p in B.form.PLATES]
-        for sg, cs in ((1, range(0, NT // 2 + 1)), (-1, [(NT - j) % NT for j in range(0, NT // 2 + 1)])):
+        for sg, cs in ((1, range(0, N // 2 + 1)), (-1, [(N - j) % N for j in range(0, N // 2 + 1)])):
             run = []
             for j in list(cs) + [None]:
                 if j is not None and on[j]: run.append(j); continue
@@ -277,6 +313,59 @@ def build_loops(B):
                     B.sharp += [(int(MROWS[3][a]), int(MROWS[3][b])) for a, b in zip(run[:-1], run[1:])]
                     B.plates.rows.append(dict(name=names[on[run[0]] - 1], side=sg, bevel=[int(MROWS[3][a]) for a in run], margin=[int(MROWS[2][a]) for a in run], gap=None))
                 run = []
+
+
+def harmonic_patch(QM, cols):
+    """the loops' points in columns cols (the first and last of them held, as are the first and last loop) laid as a discrete
+    harmonic map: each the weighted mean of its four grid neighbours (one linear solve)."""
+    K, C = len(QM), len(cols); idx = {(k, c): i for i, (k, c) in enumerate((k, c) for k in range(1, K - 1) for c in range(1, C - 1))}
+    if not idx: return QM
+    # weighted by the grid's own spacings (1 / h^2 along the loops and along the columns): the patch is a grid of the lip's spacing by
+    # the loops', and the plain mean of four laid it as if its cells were square. A dense lower lip over a deep chin (grouper: lip
+    # columns a fifth of the loops' spacing) then had its columns next to the corner pressed onto the spoke, quads of 9-15 deg in
+    # the first four loops (P2's 1st percentile 19.6 deg against 20; 28.2 weighted)
+    G = np.array([QM[k][cols] for k in range(K)]); hc = np.linalg.norm(np.diff(G, axis=1), axis=2).mean(); hk = np.linalg.norm(G[-1] - G[0], axis=1).mean() / (K - 1)
+    wc, wk = 1.0 / max(hc, 1e-12) ** 2, 1.0 / max(hk, 1e-12) ** 2
+    A = np.zeros((len(idx), len(idx))); b = np.zeros((len(idx), 2))
+    for (k, c), i in idx.items():
+        for kk, cc in ((k - 1, c), (k + 1, c), (k, c - 1), (k, c + 1)):
+            wt = wk if cc == c else wc; A[i, i] += wt
+            if (kk, cc) in idx: A[i, idx[(kk, cc)]] -= wt
+            else: b[i] += wt * QM[kk][cols[cc]]
+    X = np.linalg.solve(A, b); QM = [q.copy() for q in QM]
+    for (k, c), i in idx.items(): QM[k][cols[c]] = X[i]
+    return QM
+
+
+FAN_QUAD_MIN = 30.0   # DEFAULT (deg): two edges of a transition fan make one quad only if no corner of it is sharper (a long fan, the snapper's
+                      # 17 lip columns over one ring interval, made slivers of 10-14 deg: two triangles there; checks.P2 reads quads' corners)
+
+
+def transition_band(mesh, a, b, colu, tag):
+    """faces from a row of the lips' columns (a) out to a ring of the template's (b): colu[j] is the ring column (fractional) a[j]
+    lies over, whole where a column runs on into the ring. Each ring interval takes the k columns of a over it as a fan: a quad
+    across to the next ring vertex in the middle, and on each side the edges of a fanned to their nearer ring vertex two at a time,
+    as quads where no corner is sharper than FAN_QUAD_MIN (a triangle otherwise). (A triangle per edge took the trevally's quad share to 0.949 against P2's 0.95.)"""
+    n, L = len(a), len(b)
+    if n == L: mesh.band(a, b, tag); return
+    whole = [j for j in range(n) if abs(colu[j] - round(colu[j])) < 1e-9]
+
+    def sharpest(f):                 # the face's smallest corner (deg), as laid
+        P = np.array([mesh.verts[v] for v in f]); m = 180.0
+        for c in range(len(f)):
+            u, w = P[c - 1] - P[c], P[(c + 1) % len(f)] - P[c]
+            m = min(m, float(np.degrees(np.arccos(np.clip(u @ w / (np.linalg.norm(u) * np.linalg.norm(w) + 1e-15), -1, 1)))))
+        return m
+
+    def fan(A, Bv, lo, hi):          # the edges A[lo..hi] fanned to Bv, two to a quad where it is no sliver
+        i = lo
+        while i < hi:
+            q = [A[i], Bv, A[i + 2], A[i + 1]] if i + 2 <= hi else None
+            if q and sharpest(q) >= FAN_QUAD_MIN: mesh.add_face(q, tag); i += 2
+            else: mesh.add_face([A[i], Bv, A[i + 1]], tag); i += 1
+    for i0, i1 in zip(whole, whole[1:] + [whole[0] + n]):
+        J = int(round(colu[i0])) % L; B0, B1 = b[J], b[(J + 1) % L]; A = [a[i % n] for i in range(i0, i1 + 1)]; k = i1 - i0; h = (k - 1) // 2
+        fan(A, B0, 0, h); mesh.add_face([A[h], B0, B1, A[h + 1]], tag); fan(A, B1, h + 1, k)
 
 
 LIP_FIT = 0.5      # DEFAULT: the lips' band takes at most this share of the way from the lip line to the head ring on its column (the loops behind keep room)
@@ -301,13 +390,13 @@ def lip_rows(B, QM):
     (trevally: 14 crossing faces).
     Returns (rows, on): on[j] the plate number the rise row lies on at column j (0: bare skin); (QM, None) for a record with no
     lips, lips too low for rows, a lip loop that leaves the mouth line (LIP_SAG) or columns too close to carry them (LIP_SPACE)."""
-    form, M, S = B.form, B.mouth, B.mouth.snout; NT = B.T.NT
+    form, M, S = B.form, B.mouth, B.mouth.snout; NT = M.N         # the lips' columns (plan)
     if form.LIPS is None: return QM, None
     from ..form import LIP_CREST
-    # the lip loop must follow the mouth line for rows to follow the lips: a lower lip of two chords (a mouth corner low on the
-    # head: one column between it and the chin) cuts half a lip height inside the line, the upper lip is laid over those chords
-    # (LIP_MEET), and rows on the form's lips then stood over a lip line sunk under them (snapper, grouper: crossing faces at
-    # the corner). Such a mouth keeps its plain loops; its lips are in the form and the bake only
+    # the lip loop must follow the mouth line for rows to follow the lips: a lower lip of two chords (before each lip had its own
+    # columns, plan: a mouth corner low on the head) cut half a lip height inside the line, and rows on the form's lips then stood
+    # over a lip line sunk under them (snapper, grouper: crossing faces at the corner). Such a mouth keeps its plain loops; its lips
+    # are in the form and the bake only
     P0 = np.array(M.LIP3, float); P0[:, 2] = np.abs(P0[:, 2]); P0 = np.r_[P0, (P0 + np.roll(P0, -1, axis=0)) / 2]
     d, H, _ = form.lip_at(P0); M.lip_sag = float((d / np.maximum(H, 1e-9)).max())
     if M.lip_sag > LIP_SAG: return QM, None
@@ -348,7 +437,7 @@ def lip_rows(B, QM):
 def build_cavity(B):
     """lip roll, mouth lining in to the first oval, oval rings back to the pharynx, domed end; holes in the side wall where
     the gill passages join. Writes M.CROWS, M.DOME, M.gut, M.HOLES ({side: (cells, loop)}, see gill.holes), M.NF."""
-    T, form, mesh, M = B.T, B.form, B.mesh, B.mouth; NT, J = T.NT, T.J; jr, LIP3 = M.jr, M.LIP3
+    T, form, mesh, M = B.T, B.form, B.mesh, B.mouth; NT, J = T.NT, T.J; jr, LIP3, N = M.jr, M.LIP3, M.N
     ex, eyy, er = form.ex, form.eyy, form.er
     x_back = max(B.rec['gill_u'] - 0.03, M.x_r + 0.05)
     x_c0 = float(LIP3[:, 0].mean()) + 0.004; y_l = float(LIP3[:, 1].mean())
@@ -365,7 +454,7 @@ def build_cavity(B):
 
     def cav_ring(x, ps=2 * np.pi * np.arange(NT) / NT):
         ym, hc, wc = oval(x)
-        R = np.stack([np.full(NT, x), ym + hc * np.cos(ps), wc * np.sin(ps)], -1)
+        R = np.stack([np.full(len(ps), x), ym + hc * np.cos(ps), wc * np.sin(ps)], -1)
         cen = np.array([x, ym, 0.0])
         return keep_inside(form, R, lambda P: cen + (P - cen) * 0.97)
     # The mouth proper (rule): each lip column runs straight in to its own point on the first oval T, just behind the
@@ -378,12 +467,14 @@ def build_cavity(B):
 
     def frac(cols):          # arc-length share along the lip: 0 at the tip, 1 at the corner
         d = np.r_[0, np.cumsum(np.linalg.norm(np.diff(LIP3[cols], axis=0), axis=1))]; return d / d[-1]
-    ps = np.zeros(NT); ps_even = 2 * np.pi * np.arange(NT) / NT; ps_even[ps_even > np.pi] -= 2 * np.pi
+    ps = np.zeros(N); ps_even = 2 * np.pi * np.arange(NT) / NT; ps_even[ps_even > np.pi] -= 2 * np.pi
     for sg in (1, -1):
-        up = [j % NT for j in (range(0, jr + 1) if sg > 0 else range(NT, NT - jr - 1, -1))]
-        lo = list(range(NT // 2, jr - 1, -1) if sg > 0 else range(NT // 2, NT - jr + 1))
+        up = [j % N for j in (range(0, jr + 1) if sg > 0 else range(N, N - jr - 1, -1))]
+        lo = list(range(N // 2, jr - 1, -1) if sg > 0 else range(N // 2, N - jr + 1))
         ps[up] = sg * ps_r * frac(up); ps[lo] = sg * (np.pi - (np.pi - ps_r) * frac(lo))
-    ps[NT // 2] = np.pi; TR = cav_ring(x_t, ps)
+    # the lining keeps the lips' N columns in to its middle ring; the first oval T has the ring columns (those of the lips' columns
+    # that lie on one), and the band between takes them in (transition_band)
+    ps[N // 2] = np.pi; TRN = cav_ring(x_t, ps); whole = [M.lipcol(Jc) for Jc in range(NT)]; TR = TRN[whole]; ps = ps[whole]
     # Structure rule: the throat narrows from the mouth. Each ring behind T lies inside the one in front of it, seen along the
     # body, so its wall faces the mouth: it is seen and lit through the open lips. The oval follows the head's own section,
     # which grows behind the rictus, and a tube sized by it widened behind T (trevally: half-width 0.019 SL at T, 0.022 at
@@ -397,17 +488,17 @@ def build_cavity(B):
         for _ in range(40):
             bad = form.sd_body(P) > -IN_MG
             if not bad.any(): break
-            P[bad] += 0.1 * (TR[bad] - P[bad])
+            P[bad] += 0.1 * (TRN[bad] - P[bad])
         return P
     # the roll leaves the lip half-way between straight in and its line to T, so the lining is a lip thickness under the
     # skin. Near the lip tips, where the lip is closer to the axis than a lip is thick, it turns toward T instead (straight
     # in would cross to the other side), and on a very small mouth it is never longer than 0.4 of the way to T.
-    D = TR - LIP3; ld = np.linalg.norm(D, axis=1, keepdims=True); cy = form.sec(np.clip(LIP3[:, 0], 0, form.XEND))[0]
+    D = TRN - LIP3; ld = np.linalg.norm(D, axis=1, keepdims=True); cy = form.sec(np.clip(LIP3[:, 0], 0, form.XEND))[0]
     r0 = np.hypot(LIP3[:, 1] - cy, LIP3[:, 2])[:, None]
     D = D / ld - np.array([form.radial(p) for p in LIP3]) * np.clip(r0 / (2 * TLIP), 0, 1)
     lip_in = toward_t(LIP3 + np.minimum(TLIP, 0.4 * ld) * D / np.linalg.norm(D, axis=1, keepdims=True))
 
-    CR = [lip_in] + [toward_t(lip_in + (TR - lip_in) * k / (NF - 1)) for k in range(1, NF - 1)]
+    CR = [lip_in] + [toward_t(lip_in + (TRN - lip_in) * k / (NF - 1)) for k in range(1, NF - 1)]
     # Behind T the tube runs evenly back to the pharynx; its first ring takes up half the turn from T's columns to even
     # ones. Where the orbit squeezes the tube (a slender head: less than the tube's own height left under the eye), that
     # ring stands far enough back for the gill holes, two rings on, to open behind the orbit: the passage ran through
@@ -454,9 +545,11 @@ def build_cavity(B):
     HOLES = gill.holes(B, [np.nan] + [float(R_[:, 0].mean()) for R_ in CR], n_ + 2)     # {side: (cells, loop)}, planned with the slit
     hole_cells = set(c for cells, _ in HOLES.values() for c in cells)
     for c_ in range(len(CROWS) - 1):
-        for j in range(NT):
+        if len(CROWS[c_]) != len(CROWS[c_ + 1]): transition_band(mesh, CROWS[c_], CROWS[c_ + 1], M.COLU, 'cavity'); continue
+        L_ = len(CROWS[c_])
+        for j in range(L_):
             if (c_, j) in hole_cells: continue
-            mesh.add_face([CROWS[c_][j], CROWS[c_ + 1][j], CROWS[c_ + 1][J(j + 1)], CROWS[c_][J(j + 1)]], 'cavity')
+            mesh.add_face([CROWS[c_][j], CROWS[c_ + 1][j], CROWS[c_ + 1][(j + 1) % L_], CROWS[c_][(j + 1) % L_]], 'cavity')
     for a, b in zip([CROWS[-1]] + DOME[:-1], DOME): mesh.band(a, b, 'cavity')
     mesh.fan(DOME[-1], gut, 'cavity')
     M.CROWS, M.DOME, M.gut, M.HOLES, M.NF = CROWS, DOME, gut, HOLES, NF

@@ -30,7 +30,8 @@ SLIM_STEP, SLIM_MAX, SLIM_TOL = 5, 600, 2e-5  # DEFAULT: SLIM runs in steps of 5
 def unwrap(B):
     T, mesh, M = B.T, B.mesh, B.mouth; NT = T.NT; V = B.V; faces, ftag = mesh.faces, mesh.ftag
     CROWS, DOME, SLITS = M.CROWS, M.DOME, B.gill.slits; ND = len(DOME)
-    CIDX = {v: (c_, j) for c_, row in enumerate(CROWS + DOME) for j, v in enumerate(row)}; CIDX[M.gut] = (len(CROWS) + ND, None)
+    # angle round the cavity as a share of the turn: rows with the lips' columns read it from the ring column each lies over (M.COLU)
+    CIDX = {v: (c_, (M.COLU[j] if len(row) == len(M.COLU) else j) / NT) for c_, row in enumerate(CROWS + DOME) for j, v in enumerate(row)}; CIDX[M.gut] = (len(CROWS) + ND, None)
     TIDX = {}
     for sl_ in SLITS:
         for k, row in enumerate(sl_['rows']):
@@ -39,7 +40,7 @@ def unwrap(B):
     def inner_uv(f, tg):
         """interior island: cavity by (ring, angle); each passage by (row, position) in its own band."""
         if tg == 'cavity':
-            cj = [CIDX[v] for v in f]; aa = [j / NT if j is not None else None for _, j in cj]
+            cj = [CIDX[v] for v in f]; aa = [a_ for _, a_ in cj]
             known = [a for a in aa if a is not None]
             if max(known) - min(known) > 0.5: aa = [a + 1 if a is not None and a < 0.5 else a for a in aa]
             aa = [a if a is not None else float(np.mean([b for b in aa if b is not None])) for a in aa]

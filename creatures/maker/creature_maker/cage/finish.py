@@ -47,9 +47,8 @@ def split_from_corners(B):
         for k, v in enumerate(ch): rank.setdefault(v, k)
     # the mouth corner's spoke carries the corner out over the skin: every loop turns back on itself there, and the
     # diagonal that skips the spoke vertex leaves a sliver along the spoke (trevally: 0.9e-6 SL2, flipped at gape 10)
-    NT = len(B.mouth.MROWS[0])
-    for j in (B.mouth.jr, NT - B.mouth.jr):
-        for k, r in enumerate(B.mouth.MROWS): rank.setdefault(int(r[j]), k)
+    for k, r in enumerate(B.mouth.MROWS):           # (the last row is the head ring: the template's columns, not the lips')
+        for j in (B.mouth.jr, len(r) - B.mouth.jr): rank.setdefault(int(r[j]), k)
     faces = B.mesh.faces
     for k, f in enumerate(faces):
         c = [(rank[v], i) for i, v in enumerate(f) if v in rank]

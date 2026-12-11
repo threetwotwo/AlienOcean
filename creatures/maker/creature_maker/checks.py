@@ -857,6 +857,179 @@ def _aspect(V, t):
     return L * L / max(2 * A, 1e-18)
 
 
+# ---- the face from the front, built as jaws (critic loop round 3; critiques r0-r2 fault 7 "faces human or broken", third round:
+# the trevally's human lips, the snapper's and grouper's V cut, the damsel's crumpled beak, a keel ridge on top of the head). Each
+# number is the critic's own check (critique_r2 section 5, lever 1), measured in the picture's own frame: the cage as the GLB
+# carries it, projected on the view the critic reads (front: (z, y); plan: (x, z) from above for the upper jaw, from below for the lower).
+FJ_WIN = 0.005          # DEFAULT (SL): a corner is the turn between the line 0.5 % SL before a point and 0.5 % SL after it (a 1 % SL
+                        # window: a round of 1 % SL radius turns 60 deg over it, i.e. an inside angle of 120 deg, the critic's limit)
+FJ_STEP = 0.0005        # DEFAULT (SL): the lines are resampled this finely along their own length before projecting
+FJ_CORNER_SKIP = 0.01   # DEFAULT (SL): the last 1 % SL of each lip's line at a mouth corner is the rictus, where the two lips meet by
+                        # design (not a corner of the jaw's arc); left out of FJ1/FJ2
+FJ1_ANGLE_MIN = 120.0   # critic: no mouth-line corner sharper than 120 deg (front view)
+FJ2_STRAIGHT_MAX = 0.02 # critic: no straight mouth stretch over 2 % SL (front view)
+FJ2_TOL = 0.02          # DEFAULT: a stretch is straight where no point of it lies further off its chord than this share of the chord
+                        # (a circular arc with that sagitta has a radius of 6 chords: over 2 % SL, a 12 % SL radius, a mouth's whole width)
+FJ3_STEP_MAX = 0.005    # critic: no step over 0.5 % SL at the eye socket rim
+FJ4_TURN_MAX = 30.0     # critic: the head's top section has no corner sharper than 30 deg (keel), read over FJ_WIN each side of the midline
+FJ4_STATIONS = 12       # DEFAULT: sections from the snout's round (form.NOSE_L) to the rigid head's end (cage head_end)
+FJ5_SAG_MIN = 0.12      # DEFAULT: each half of a jaw's arc in plan (tip to its widest point) bulges out of its chord by at least this share of the
+                        # chord: round in plan. A straight wedge (the V) has 0; a quarter ellipse 0.2; the record's premaxillae 0.17-0.22
+FJ5_ANGLE_MIN = 120.0   # DEFAULT: and its tip, read as FJ1 over FJ_WIN, is no sharper than the front view's limit
+
+
+def _lip_arcs(C, V):
+    """the lip loop (mouth row 0) cut at the two mouth corners: (upper, lower) arcs, corner to corner through the tip, 3D."""
+    L = list(C['openings']['mouth_rows'][0]); rc = C['openings'].get('rictal') or []
+    ks = sorted(L.index(r[0]) for r in rc if r and r[0] in L)
+    if len(ks) != 2:       # no rictal fold registered (a mouth without lip rows): the corners are the loop's rearmost point each side
+        P = V[L]; ks = sorted(int(np.argmax(np.where(sg * P[:, 2] > 0, P[:, 0], -1.0))) for sg in (1, -1))
+        if ks[0] == ks[1]: return None
+    a, b = ks; A = V[L[a:b + 1]]; B = V[L[b:] + L[:a + 1]]
+    return (A, B[::-1]) if A[:, 1].mean() >= B[:, 1].mean() else (B, A[::-1])
+
+
+def _resample(P, step=FJ_STEP):
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
+    t = np.arange(0, s[-1] + 1e-12, step); return np.stack([np.interp(t, s, P[:, k]) for k in range(P.shape[1])], -1), t, s[-1]
+
+
+def _min_angle(Q, keep, win=FJ_WIN):
+    """smallest inside angle (deg) at the kept points of the 2D polyline Q, read between the points win before and after along Q."""
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; best, at = 180.0, None
+    for i in np.nonzero(keep)[0]:
+        if s[i] - win < 0 or s[i] + win > s[-1]: continue
+        p0 = np.array([np.interp(s[i] - win, s, Q[:, 0]), np.interp(s[i] - win, s, Q[:, 1])]); p1 = np.array([np.interp(s[i] + win, s, Q[:, 0]), np.interp(s[i] + win, s, Q[:, 1])])
+        u, v = p0 - Q[i], p1 - Q[i]; nu, nv = np.linalg.norm(u), np.linalg.norm(v)
+        if nu < 1e-9 or nv < 1e-9: continue
+        a = float(np.degrees(np.arccos(np.clip(u @ v / (nu * nv), -1, 1))))
+        if a < best: best, at = a, i
+    return best, at
+
+
+def _longest_straight(Q, tol=FJ2_TOL):
+    """longest chord (SL) of the 2D polyline Q over which every point lies within tol x the chord of it."""
+    n = len(Q); best = 0.0; j = 0
+    for i in range(n):
+        j = max(j, i + 1)
+        while j < n:
+            d = Q[j] - Q[i]; c = np.linalg.norm(d)
+            if c < 1e-9: j += 1; continue
+            off = np.abs((Q[i:j + 1, 0] - Q[i, 0]) * d[1] - (Q[i:j + 1, 1] - Q[i, 1]) * d[0]) / c
+            if off.max() > tol * c: break
+            j += 1
+        if j - 1 > i: best = max(best, float(np.linalg.norm(Q[j - 1] - Q[i])))
+    return best
+
+
+def _plan_sag(P2):
+    """2D half arc tip -> corner in plan (x, |z|): how far it bulges out of its chord (positive: away from the midline), x the chord."""
+    d = P2[-1] - P2[0]; c = np.linalg.norm(d)
+    if c < 1e-9: return 0.0
+    off = ((P2[:, 0] - P2[0, 0]) * d[1] - (P2[:, 1] - P2[0, 1]) * d[0]) / c     # > 0 left of tip->corner, i.e. toward larger z for a
+    return float(-off.min() / c) if abs(off.min()) > abs(off.max()) else float(off.max() / c)   # chord running back and out
+
+
+def _crown_turn(pts, win=FJ_WIN):
+    """the turn (deg) across the dorsal midline of one section, from its (z, y) points near the top: the tangent between the
+    midline point and the points win along the outline on each side."""
+    pts = pts[np.argsort(pts[:, 0])]
+    if len(pts) < 4 or pts[0, 0] > -win or pts[-1, 0] < win: return None
+    s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]; i0 = int(np.argmin(np.abs(pts[:, 0])))
+    y0 = np.interp(0.0, pts[:, 0], pts[:, 1]); s0 = np.interp(0.0, pts[:, 0], s)
+    if s0 - win < 0 or s0 + win > s[-1]: return None
+    q = lambda t: np.array([np.interp(t, s, pts[:, 0]), np.interp(t, s, pts[:, 1])])
+    u, v = q(s0 - win) - [0.0, y0], q(s0 + win) - [0.0, y0]
+    return 180.0 - float(np.degrees(np.arccos(np.clip(u @ v / (np.linalg.norm(u) * np.linalg.norm(v)), -1, 1))))
+
+
+def _cage_section_top(C, V, x, half=0.02):
+    """(z, y) points where the skin faces cross the plane x, on the upper half near the dorsal midline (|z| < half)."""
+    pts = []
+    for f, t in zip(C['faces'], C['ftag']):
+        if t != 'body': continue
+        P = V[f]; d = P[:, 0] - x
+        if d.min() > 0 or d.max() < 0: continue
+        for k in range(len(f)):
+            a, b = P[k], P[(k + 1) % len(f)]; da, db = a[0] - x, b[0] - x
+            if (da <= 0 < db) or (db <= 0 < da):
+                w = da / (da - db); p = a + w * (b - a); pts.append((p[2], p[1]))
+    if not pts: return None
+    pts = np.array(pts); yc = 0.5 * (pts[:, 1].max() + pts[:, 1].min())
+    return pts[(pts[:, 1] > yc) & (np.abs(pts[:, 0]) < half)]
+
+
+def _keel(C, V, form):
+    # the head's top: from two eye radii in front of the eye (the forehead; the snout's tip in front of it is narrower than the window)
+    # to the rigid head's end
+    x0 = max(float(getattr(form, 'NOSE_L', 0.0)), float(form.ex - 2 * form.er)) + FJ_WIN; x1 = float(C.get('head_end') or form.ring_x)
+    worst_c, worst_f, at_c, at_f = 0.0, 0.0, None, None
+    for x in np.linspace(x0, x1, FJ4_STATIONS):
+        p = _cage_section_top(C, V, x)
+        tc = _crown_turn(p) if p is not None and len(p) else None
+        if tc is not None and tc > worst_c: worst_c, at_c = tc, x
+        th = np.linspace(-0.6, 0.6, 241); P = form.loft_point(np.full(len(th), x), np.abs(th)); P[:, 2] *= np.sign(th)
+        tf = _crown_turn(np.c_[P[:, 2], P[:, 1]])
+        if tf is not None and tf > worst_f: worst_f, at_f = tf, x
+    return worst_c, at_c, worst_f, at_f
+
+
+def _eye_step(C, V):
+    """largest height step (SL, along the eye's axis) between neighbours of the visible profile out from the eye: the skin's loops
+    round the socket (outer to rim; the tuck ring under the shells is not seen) and the eye's own shells' outer edge, counted where
+    the height changes more than the radius (steeper than 45 deg: a step, not the swelling's slope)."""
+    worst = 0.0
+    for ei, e in enumerate(C.get('eyes', [])):
+        rings = C['openings']['eye_rings'][ei] if ei < len(C['openings'].get('eye_rings', [])) else None
+        if not rings: continue
+        c0, n = np.array(e['c']), np.array(e['n'], float); n /= np.linalg.norm(n); prof = []
+        for r in rings[:-1]:
+            P = V[r] - c0; h = P @ n; prof.append((float(np.linalg.norm(P - np.outer(h, n), axis=1).mean()), float(h.mean())))
+        for s_ in ('iris', 'cornea'):
+            S = e.get('shells', {}).get(s_)
+            if not S: continue
+            P = np.array(S['V']) - c0; h = P @ n; rad = np.linalg.norm(P - np.outer(h, n), axis=1); o = np.argsort(-rad)[:max(3, len(rad) // 10)]
+            prof.append((float(rad[o].mean()), float(h[o].mean())))
+        prof.sort(key=lambda q: -q[0])
+        for (r0, h0), (r1, h1) in zip(prof, prof[1:]):
+            dh, dr = abs(h1 - h0), abs(r1 - r0)
+            if dh > dr: worst = max(worst, dh)
+    return worst
+
+
+def face_jaw_check(C, V, form):
+    """FJ1-FJ5, the face from the front built as jaws. FJ1 front view: no corner of the mouth line (upper and lower lip lines, corner to
+    corner through the tip, the rictus's last FJ_CORNER_SKIP left out) sharper than FJ1_ANGLE_MIN; FJ2 no straight stretch of it
+    longer than FJ2_STRAIGHT_MAX; FJ3 no step over FJ3_STEP_MAX at the eye socket's rim; FJ4 the head's top section turns no more
+    than FJ4_TURN_MAX across the dorsal midline (cage and form); FJ5 both jaws' arcs round in plan: each half bulges out of its
+    chord by FJ5_SAG_MIN and the tip is no sharper than FJ5_ANGLE_MIN."""
+    R = {}; arcs = _lip_arcs(C, V)
+    if arcs is None:
+        R['FJ1_pass'] = R['FJ2_pass'] = R['FJ5_pass'] = True; R['FJ1_note'] = 'no lip loop with two corners'
+    else:
+        ang, st, sag, pang = [], [], [], []
+        for nm, A in zip(('up', 'lo'), arcs):
+            Q, t, L = _resample(A); keep = (t >= FJ_CORNER_SKIP) & (t <= L - FJ_CORNER_SKIP)
+            F = Q[:, [2, 1]]; a, _ = _min_angle(F, keep); ang.append(a)
+            st.append(_longest_straight(F[keep]) if keep.sum() > 2 else 0.0)
+            Pl = Q[:, [0, 2]]; pa, _ = _min_angle(Pl, keep); pang.append(pa)
+            k0 = int(np.argmin(np.abs(Q[:, 2])))            # the tip: where the arc crosses the midline
+            for h in (Q[:k0 + 1][::-1], Q[k0:]):
+                # the arc from the tip to its widest point (the corner, or before it where the mouth line runs down into a head that
+                # narrows toward the throat: beyond it the line turns under, on the head's side, and its return would bulge any chord)
+                h = h[:int(np.argmax(np.abs(h[:, 2]))) + 1]
+                if len(h) > 2: sag.append(_plan_sag(np.c_[h[:, 0], np.abs(h[:, 2])]))
+        R['FJ1_front_min_angle_deg'] = [round(a, 1) for a in ang]; R['FJ1_pass'] = min(ang) >= FJ1_ANGLE_MIN
+        R['FJ2_front_straight_pctSL'] = [round(100 * s, 2) for s in st]; R['FJ2_pass'] = max(st) <= FJ2_STRAIGHT_MAX
+        R['FJ5_plan_sag'] = [round(s, 3) for s in sag]; R['FJ5_plan_min_angle_deg'] = [round(a, 1) for a in pang]
+        R['FJ5_pass'] = bool(sag) and min(sag) >= FJ5_SAG_MIN and min(pang) >= FJ5_ANGLE_MIN
+    R['FJ3_eye_step_pctSL'] = round(100 * _eye_step(C, V), 3); R['FJ3_pass'] = R['FJ3_eye_step_pctSL'] <= 100 * FJ3_STEP_MAX
+    kc, xc, kf, xf = _keel(C, V, form)
+    R['FJ4_keel_turn_deg'] = dict(cage=round(kc, 1), cage_x=None if xc is None else round(xc, 3), form=round(kf, 1), form_x=None if xf is None else round(xf, 3))
+    R['FJ4_pass'] = kc <= FJ4_TURN_MAX and kf <= FJ4_TURN_MAX
+    return R
+
+
 def head_join_check(C, V, form, rec):
     """GJ1: the head and the trunk are one skin at the gill cover (critique r0 fault 1: "the head is a separate shell bolted onto the body").
     Slivers: no body-skin triangle from the snout to the cover's rear edge + GJ1_REACH longer than GJ1_ASPECT_MAX times its width,
@@ -1762,6 +1935,7 @@ def cage_checks(C, V, form, rec):
     R.update(open_margin_check(C, V, form)); R.update(limb_check(C, V, form)); R.update(preop_limbs_check(C, V, form)); R.update(tail_join_check(C, V, form)); R.update(head_join_check(C, V, form, rec)); R.update(maxilla_reach(form, rec))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
     R.update(pectoral_pose_checks(C, V, form, rec))
+    R.update(face_jaw_check(C, V, form))
     return R
 
 
@@ -2611,6 +2785,36 @@ def planted(C0, V0, VN0, form, rec):
         jr_ = C0['openings']['jr']; j_ = max(jr_ // 2, 1); V = V0.copy(); ml_ = np.array(form.ml, float)
         V[MR_[1][j_], 1] = float(np.interp(V0[MR_[1][j_], 0], ml_[:, 0], ml_[:, 1])) - 0.004
         if ml_[0, 0] + 0.002 < V0[MR_[1][j_], 0] < ml_[-1, 0]: PL['MO2 (a first loop point across the mouth line: the torn mouth corner)'] = not lip_rows_check(C0, V, form)['MO2_pass']
+    # FJ1-FJ5 (critic loop round 3): each gate catches the fault the critic named, planted on this fish's own cage
+    fj = face_jaw_check(C0, V0, form)
+    for k_ in ('FJ1', 'FJ2', 'FJ3', 'FJ4', 'FJ5'): PL[f'{k_} planted baseline passes'] = fj[f'{k_}_pass']
+    arcs = _lip_arcs(C0, V0); L0 = list(C0['openings']['mouth_rows'][0])
+    if arcs is not None:
+        idx = {tuple(np.round(V0[v], 9)): v for v in L0}
+        up = [idx[tuple(np.round(p_, 9))] for p_ in arcs[0]]
+        # the V cut: each half of the upper lip a straight chord in plan from the tip to its widest point (r2's snapper and grouper)
+        V = V0.copy(); k0 = int(np.argmin(np.abs(V0[up, 2])))
+        for h_ in (up[:k0 + 1][::-1], up[k0:]):
+            w_ = int(np.argmax(np.abs(V0[h_, 2]))); a_, b_ = V0[h_[0]], V0[h_[w_]]
+            for v in h_[1:w_]:
+                t_ = (V0[v, 0] - a_[0]) / max(b_[0] - a_[0], 1e-9); V[v, 2] = a_[2] + t_ * (b_[2] - a_[2]); V[v, 1] = a_[1] + t_ * (b_[1] - a_[1])
+        r_ = face_jaw_check(C0, V, form)
+        PL['FJ2 (the upper lip laid as straight chords from the tip to its widest point: the V cut)'] = not r_['FJ2_pass']
+        PL['FJ5 (the upper lip laid as straight chords from the tip to its widest point: the V cut)'] = not r_['FJ5_pass']
+        # a pinched tip: the upper lip's tip raised 0.6 % SL over its neighbours (the crumpled beak, the human lips' cupid's bow)
+        V = V0.copy(); V[up[k0], 1] += 0.01; PL['FJ1 (the upper lip\'s tip pinched up 1 % SL)'] = not face_jaw_check(C0, V, form)['FJ1_pass']
+    # the eye sunk 1 % SL into its socket (both shells moved in along the eye's axis): a step at the rim
+    c = copy.deepcopy(C0)
+    for e in c.get('eyes', []):
+        n_ = np.array(e['n'], float); n_ /= np.linalg.norm(n_)
+        for s_ in ('iris', 'cornea'):
+            if e.get('shells', {}).get(s_): e['shells'][s_]['V'] = (np.array(e['shells'][s_]['V']) - 0.01 * n_).tolist()
+    PL['FJ3 (the eye sunk 1 % SL into its socket)'] = not face_jaw_check(c, V0, form)['FJ3_pass']
+    # a keel: the head's dorsal midline vertices raised 0.6 % SL (the knife ridge on top of the head)
+    V = V0.copy(); hx = float(C0.get('head_end') or form.ring_x); mid = (np.abs(V0[:, 2]) < 1e-7) & (V0[:, 0] < hx) & (V0[:, 0] > form.ex - 2 * form.er)
+    top = mid & (V0[:, 1] > np.array([float(form.sec(np.clip(x_, 0, form.XEND))[0]) for x_ in V0[:, 0]]))
+    skin_v = set(v for f_, t_ in zip(C0['faces'], C0['ftag']) if t_ == 'body' for v in f_); top &= np.array([i in skin_v for i in range(len(V0))])
+    V[top, 1] += 0.006; PL['FJ4 (the head\'s dorsal midline raised 0.6 % SL: a keel)'] = not face_jaw_check(C0, V, form)['FJ4_pass']
     PL['TL1 planted baseline passes'] = tail_close_check(C0, V0)['TL1_pass']
     te_, _ = _tail_edge(C0); te_ = np.array(te_, int); V = V0.copy()
     nb_ = sorted(set(v for f, t in zip(C0['faces'], C0['ftag']) if t == 'body' and set(te_.tolist()) & set(f) for v in f) - set(te_.tolist()))
