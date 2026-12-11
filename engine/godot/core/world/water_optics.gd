@@ -45,6 +45,18 @@ static func optics(cdom: float, scat_k: float, ocean := 0.0, full_ocean := false
 	var tw := t if full_ocean else 0.0
 	return {"a": a.lerp(OCEAN.a, tw), "b": b.lerp(OCEAN.b, tw), "bb": bb.lerp(OCEAN.bb, tw), "rrs": rr}
 
+## The water the eye is in (deep water thread, 11 Dec 2026): the lagoon's water over the lagoon, the open ocean's own (a, b, bb
+## and Rrs, full_ocean) out over the abyss, blended by the seabed's depth under the eye over EYE_OCEAN_M (the same floor-depth
+## blend the sea's colour uses from above, look/sea_top sea_bathy_ss(20, 120)). Over a floor shallower than 20 m it is exactly
+## optics(cdom, scat_k, water_type): the approved lagoon look. tests/test_eye_water.gd.
+const EYE_OCEAN_M := Vector2(20.0, 120.0)
+static func eye_ocean(floor_depth: float) -> float:
+	return smoothstep(EYE_OCEAN_M.x, EYE_OCEAN_M.y, floor_depth)
+static func eye_optics(cdom: float, scat_k: float, water_type: float, floor_depth: float) -> Dictionary:
+	var t := eye_ocean(floor_depth)
+	if t <= 0.0: return optics(cdom, scat_k, water_type)
+	return optics(cdom, scat_k, maxf(water_type, t), true)
+
 static func absorb(cdom := LOOK_SET.cdom) -> Vector3:
 	return A0 + cdom * CDOM_RGB
 
