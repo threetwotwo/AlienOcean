@@ -164,30 +164,35 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
 
 // S3 heads (0.3.0): the approved Giant Heads coral-tree forest (lib/heads = the Unreal-era builder, unchanged), grown on the build's
 // own drawn ground (after the Wall's recess); its own cache entry, so a heads edit leaves the Wall cached and the Wall's bytes alone
-function s3h(man, L, islandBytes, flankBytes, F, cacheDir, manDir) {
+function s3h(man, L, islandBytes, flankBytes, subBytes, F, cacheDir, manDir) {
   const WH = require("./lib/world_height.js"), RH = require("./lib/rock_heads.js"), H = man.rock.heads, lib = path.join(HERE, "lib");
   const layoutFile = path.resolve(manDir, H.layout), layoutBytes = fs.readFileSync(layoutFile);
+  const feetBytes = H.feet ? fs.readFileSync(path.resolve(manDir, H.feet)) : null;
   const libFiles = ["rock_heads.js", "world_height.js", ...fs.readdirSync(path.join(lib, "heads")).sort().map(f => "heads/" + f)];
   const libMd5 = md5(Buffer.concat(libFiles.map(f => fs.readFileSync(path.join(lib, f)))));
-  const key = sha("s3h", VERSION, md5(fs.readFileSync(__filename)), md5(islandBytes), md5(flankBytes), JSON.stringify(H), md5(layoutBytes), libMd5);
+  const key = sha("s3h", VERSION, md5(fs.readFileSync(__filename)), md5(islandBytes), md5(flankBytes), md5(subBytes), JSON.stringify(H), md5(layoutBytes), feetBytes ? md5(feetBytes) : "-", libMd5);
   const make = () => {
     const toF = (b, scale) => { const h = new Float32Array(b.length / 2); for (let i = 0; i < h.length; i++) h[i] = b.readInt16LE(2 * i) * scale; return h; };
     const isl = { nx: L.n, nz: L.n, cell: L.cell, x0: -L.n * L.cell / 2 + L.cell / 2, z0: -L.n * L.cell / 2 + L.cell / 2, h: toF(islandBytes, 0.01) };
     const c = F.cell, fl = { nx: F.nx, nz: F.ny, cell: c, x0: F.x0 + c / 2, z0: -F.y0 - c / 2 - (F.ny - 1) * c, h: toF(flankBytes, 0.1) };
+    // R6: the ground under the forest from the forest's causes (platform, moat, apron), written BEFORE the trees grow on it
+    const island = Buffer.from(islandBytes), sub = Buffer.from(subBytes); let gm = null;
+    if (H.ground && feetBytes) { gm = RH.ground({ N: L.n, cell: L.cell, x0: isl.x0, h: isl.h, sub }, JSON.parse(layoutBytes), JSON.parse(feetBytes), H.ground);
+      for (let k = 0; k < isl.h.length; k++) { const v = Math.round(isl.h[k] * 100); if (v !== island.readInt16LE(2 * k)) island.writeInt16LE(v, 2 * k); } }
     const W = WH.make(isl, fl), gz = (x, y) => W.drawn(x, -y, 2, W.LIVE_OX, W.LIVE_OZ);
     const r = RH.grow(gz, H.opts, layoutFile), m0 = RH.view(r.mesh), m1 = RH.lod1(m0, H.lod1_ratio || 0.08);
     const p = RH.pack([[0, m0], [1, m1]], H.tile_m || 32), meas = RH.measure(m0, gz, r.layout);
-    meas.tris_l0 = m0.idx.length / 3; meas.tris_l1 = m1.idx.length / 3;
-    return { file: { name: "coral_heads.bin", bytes: p.bytes }, pieces: p.pieces, meas };
+    meas.tris_l0 = m0.idx.length / 3; meas.tris_l1 = m1.idx.length / 3; if (gm) meas.ground = Object.assign(gm, RH.groundMeasure(gz, JSON.parse(layoutBytes), JSON.parse(feetBytes), H.ground, sub, L.n));
+    return { island, sub, file: { name: "coral_heads.bin", bytes: p.bytes }, pieces: p.pieces, meas };
   };
-  const enc = v => JSON.stringify({ ...v, file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
-  const decf = s => { const v = JSON.parse(s); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
+  const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), sub: v.sub.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
+  const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.sub = Buffer.from(v.sub, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
   const v = cacheDir ? cached(cacheDir, key, make, enc, decf) : make();
   const desc = { format: "alien-ocean/coral-mesh/1", file: v.file.name, layout: path.basename(layoutFile),
     note: "'AOCM', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (tile_m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices (counter-clockwise seen from outside), u8 x4 per vertex (r, g, b = the builder's own coral colour, sRGB; age 0 young .. 255 oldest), u8 tip per vertex (pale growing tip weight) padded to 4 bytes; lod 0 = the approved builder mesh (near), lod 1 = QEM decimated (far and the collision); trunks sink under the drawn ground (no ground change)",
     source: "Giant Heads builder v56 (Gary 'Keep v56' 12 Nov 2026), lib/heads", views: H.views || [],
     trunks: JSON.parse(layoutBytes).heads.map(h => [h.id, h.x, h.y]), tile_m: H.tile_m || 32, measures: v.meas, pieces: v.pieces };
-  return { file: v.file, desc, libMd5 };
+  return { island: v.island, sub: v.sub, file: v.file, desc, libMd5 };
 }
 
 function placesOf(rec) {
@@ -218,8 +223,8 @@ function build(manPath, a) {
   if (man.rock && man.rock.wall && !a["no-rock"]) { t = Date.now(); rock = s3(man, L, G.height.bytes, fo, F, cacheDir); times.s3_ms = Date.now() - t;
     files["island_1m_cm.i16"] = rock.island; files[rock.file.name] = rock.file.bytes; }
   let heads = null;
-  if (man.rock && man.rock.heads && !a["no-rock"] && !a["no-heads"]) { t = Date.now(); heads = s3h(man, L, files["island_1m_cm.i16"], fo, F, cacheDir, manDir); times.s3h_ms = Date.now() - t;
-    files[heads.file.name] = heads.file.bytes; }
+  if (man.rock && man.rock.heads && !a["no-rock"] && !a["no-heads"]) { t = Date.now(); heads = s3h(man, L, files["island_1m_cm.i16"], fo, files["substrate_1m.rgba"], F, cacheDir, manDir); times.s3h_ms = Date.now() - t;
+    files["island_1m_cm.i16"] = heads.island; files["substrate_1m.rgba"] = heads.sub; files[heads.file.name] = heads.file.bytes; }
   const out = path.resolve(a.out || res(man.export.dir));
   fs.mkdirSync(out, { recursive: true });
   const stamp = {}; for (const [k, b] of Object.entries(files)) stamp[k] = { md5: md5(b), bytes: b.length };

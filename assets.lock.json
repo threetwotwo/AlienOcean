@@ -864,17 +864,17 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "7168717cbd98bc10769260622fe8ca02",
-   "bytes": 10596,
-   "store": "project files assets/world/island_r5/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0: S3 rock + S3 heads; ground = Terrain stand-in v18, record + dz)"
+   "md5": "bc75640af5035049182341e092eff19c",
+   "bytes": 10853,
+   "store": "project files assets/world/island_r6/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "d772577cf0a91053d7c05c9fddc95b56",
+   "md5": "23a408317f900cfb07d9848110974880",
    "bytes": 720000,
-   "store": "project files assets/world/island_r4/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.1.0; ground = Terrain stand-in v18, record + dz)"
+   "store": "project files assets/world/island_r6/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -885,10 +885,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/substrate_1m.rgba",
-   "md5": "9ef86de40862e83aeffbd18b69d33420",
+   "md5": "ec377f5b8ea4f6fc01ac5d930804173d",
    "bytes": 1440000,
-   "store": "project files assets/world/island_v18/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.1.0; ground = Terrain stand-in v18, record + dz)"
+   "store": "project files assets/world/island_r6/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
   },
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
@@ -900,9 +900,9 @@
   {
    "path": "engine/godot/assets/world/island/coral_heads.bin",
    "built_by": "tools/worldmaker (S3 heads, Giant Heads forest v56 builder, level design R5)",
-   "md5": "24e660615029e3c14b6fe1a05ccbfb21",
-   "bytes": 108678572,
-   "store": "project files assets/world/island_r5/"
+   "md5": "a1413f9b33f6f7e22b8e2d27ec02af2c",
+   "bytes": 108015792,
+   "store": "project files assets/world/island_r6/"
   }
  ]
 }

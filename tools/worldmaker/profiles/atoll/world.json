@@ -241,7 +241,18 @@
       -1
      ]
     }
-   ]
+   ],
+   "feet": "heads_trunk_feet_v56.json",
+   "ground": {
+    "note": "R6: the ground from the forest's causes: rubble platform under clumps (shed limbs + dead framework), scour moat round each foot (current from the east, 90 deg compass, as the builder's age.currentDeg 0), rubble apron at the drip line and downstream; aisles and the bay stay sand",
+    "platform_m": 0.5,
+    "moat_m": 1.0,
+    "moat_w": 2.6,
+    "apron_m": 3.0,
+    "apron_w": 2.5,
+    "keep_m": 6,
+    "current_from_deg": 90
+   }
   }
  }
 }

@@ -3,6 +3,7 @@
 //   H3 every trunk meets the drawn ground   H4 keep-clear discs (skylight, curtain crack) hold no coral
 //   H6 the coral file parses to its end, every index inside its piece   H7 lod 1 (collision) <= 350k tris
 //   H8 colour inside the approved pink range (Slice look 12 Nov: L* 56..76): p05 >= 56, p95 <= 76
+//   H9 scour moats (R6): up-current hollow p50 >= 0.6 m, p10 >= 0.25 m   H10 rubble platform 1500-4000 m2, sand share 0.4-0.7
 //   INFO z_max vs the layout's low-water cap (the approved crowns ride up to 0.6 m over it)
 const fs = require("fs"), path = require("path"), dir = process.argv[2];
 const d = JSON.parse(fs.readFileSync(path.join(dir, "island.json"))), h = d.heads; let rc = 0;
@@ -19,5 +20,8 @@ for (let p = 0; p < n && ok; p++) { const nv = b.readUInt32LE(o + 12), nt = b.re
 r("H6", ok && o === b.length && bad === 0, n + " pieces, " + (o === b.length ? "ends at the file's end" : "length mismatch") + ", bad pieces " + bad);
 r("H7", m.tris_l1 <= 350000, "lod1 " + m.tris_l1 + " tris (<= 350000)");
 const [p05, , p95] = m.lstar_p05_p50_p95; r("H8", p05 >= 56 && p95 <= 76, "L* p05/p50/p95 " + m.lstar_p05_p50_p95.join("/"));
+if (m.ground) { const g = m.ground;   // R6 ground under the forest
+  r("H9", g.moat_depth_p10_p50 && g.moat_depth_p10_p50[1] >= 0.6 && g.moat_depth_p10_p50[0] >= 0.25, "scour moats p10/p50 " + JSON.stringify(g.moat_depth_p10_p50) + " m over " + g.moat_trunks + " trunks away from cave openings (gen.js scour alone: 0.01/0.40)");
+  r("H10", g.rubble_m2 >= 1500 && g.rubble_m2 <= 4000 && g.sand_share >= 0.4 && g.sand_share <= 0.7 && g.framework_m2 <= 1500, "rubble " + g.rubble_m2 + " m2, bare framework " + g.framework_m2 + " m2, sand share " + g.sand_share + " of the forest box (aisles and bay stay sand)"); }
 console.log("INFO z_max " + m.z_max + " m, layout cap " + m.hls_z + " m");
 process.exit(rc);

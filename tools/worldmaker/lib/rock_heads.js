@@ -3,7 +3,7 @@
 // (archive/ue_era/world.tar.gz: world/rock/heads/*.js) into lib/heads/, and grows it on the build's OWN drawn ground instead of the
 // Unreal engine bake. Frame: layout x east, y north (= -island z), z up, sea level 0 (the same frame as rock_wall.js).
 // Output: alien-ocean/coral-mesh/1 pieces: lod 0 = the builder's mesh as approved (near), lod 1 = QEM-decimated (far + collision).
-const path = require("path");
+const path = require("path"), { fbm3 } = require("./heads/islets.js");
 const Heads = require("./heads/heads.js"), Ground = require("./heads/ground.js"), { decimate } = require("./heads/decimate.js");
 
 function grow(gz, opts, layoutFile) {
@@ -83,4 +83,66 @@ function measure(m, gz, L) {
   return { trees: trees.length, floating_trunks: floating, keep_clear_verts: inClear, z_max: +zmax.toFixed(2), hls_z: L.hls_z, lstar_p05_p50_p95: [q(0.05), q(0.5), q(0.95)] };
 }
 
-module.exports = { grow, view, lod1, split, pack, measure };
+// R6 the ground under the forest, from the forest's own causes (before the trees grow, so they seat on it). Island grid edits
+// (1 m, row = +z south) and substrate cells:
+//   platform: centuries of shed limbs and dead framework under each clump of crowns bind into a low rubble platform (raised,
+//     reef-flat rubble, shaded by the canopy); aisles and the bay between clumps stay lagoon sand
+//   moat: the current (from current_from_deg, compass) scours a hollow round each spreading foot, deepest up-current, bare hard
+//     framework in its floor; none within keep_m of a cave opening (thin roofs)
+//   apron: limbs fall at the drip line and roll downstream: a rubble ring with a sand film
+// G = { N, cell, x0 (island x of col 0), h: Float32Array heights m, sub: Buffer rgba } edited in place; returns measures
+function ground(G, L, feet, g) {
+  g = Object.assign({ platform_m: 0.5, moat_m: 0.7, moat_w: 2.2, apron_m: 3.0, apron_w: 2.5, keep_m: 6, current_from_deg: 90 }, g || {});
+  const N = G.N, cell = G.cell, ca = Math.sin(g.current_from_deg * Math.PI / 180), sa = Math.cos(g.current_from_deg * Math.PI / 180);   // unit vector TOWARD the current's source (compass: 90 = east = +x)
+  const F = Object.fromEntries(feet.trees.map(t => [t.id, t])), T = L.heads.map(h => Object.assign({}, h, F[h.id] || {}));
+  const sm = t => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
+  let xa = 1e9, xb = -1e9, ya = 1e9, yb = -1e9; for (const t of T) { xa = Math.min(xa, t.x - t.r - 12); xb = Math.max(xb, t.x + t.r + 12); ya = Math.min(ya, t.y - t.r - 12); yb = Math.max(yb, t.y + t.r + 12); }
+  const c0 = Math.floor((xa - G.x0) / cell), c1 = Math.ceil((xb - G.x0) / cell), nx = c1 - c0 + 1, ny = Math.ceil(yb - ya) + 1;
+  // crown cover on a 1 m plan (layout frame), then a 3 m box blur = the clump field
+  const C = new Float32Array(nx * ny), X = i => G.x0 + (c0 + i) * cell, Y = j => ya + j;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let c = 0; for (const t of T) c = Math.max(c, sm((t.r + 1.5 - Math.hypot(X(i) - t.x, Y(j) - t.y)) / (0.2 * t.r + 1.5))); C[j * nx + i] = c; }
+  const B = new Float32Array(nx * ny), R = 3;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let s = 0, n = 0; for (let b = -R; b <= R; b++) for (let a = -R; a <= R; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < nx && jj < ny) { s += C[jj * nx + ii]; n++; } } B[j * nx + i] = s / n; }
+  const open = (L.keep_clear || []).map(k => [k.x, k.y, k.open_r]);
+  let cells = 0, moatMax = 0;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const x = X(i), y = Y(j), col = c0 + i, row = Math.round(-y - G.x0); if (col < 0 || row < 0 || col >= N || row >= N) continue;
+    const P = sm((B[j * nx + i] - 0.3) / 0.45);
+    let dO = 1e9; for (const [ox, oy, orr] of open) dO = Math.min(dO, Math.hypot(x - ox, y - oy) - orr);
+    const keep = sm((dO - g.keep_m) / 4);
+    let moat = 0, apron = 0;
+    for (const t of T) { const dx = x - t.x, dy = y - t.y, q = Math.hypot(dx, dy), foot = t.base_r || 2; if (q > foot + 12) continue;
+      const up = (dx * ca + dy * sa) / Math.max(q, 1e-3), qq = q - foot;
+      if (qq > -0.5) moat = Math.max(moat, Math.exp(-Math.pow(Math.max(qq, 0) / g.moat_w, 2)) * (0.55 + 0.45 * up) * sm((qq + 0.5) / 0.8));
+      apron = Math.max(apron, Math.exp(-Math.pow((q - (t.r * 0.85)) / g.apron_w, 2)) * (0.6 - 0.4 * up) + Math.exp(-Math.pow((qq - g.apron_m) / g.apron_w, 2)) * (0.6 - 0.4 * up)); }
+    moat *= keep; apron = Math.min(apron, 1) * (1 - moat);
+    // patchiness at two scales (rubble gathers in lows and against feet, sand blows across in streaks along the current)
+    const nz = 0.6 * fbm3(x, y, 0, 9, 301, 3) + 0.4 * fbm3(x * 0.5, y * 1.6, 0, 4, 302, 2);   // ~ -0.5..0.5, stretched across-current
+    const dz = g.platform_m * P - g.moat_m * moat; if (Math.abs(dz) < 0.005 && apron < 0.05 && P < 0.05) continue;
+    const k = row * N + col; G.h[k] += dz; moatMax = Math.max(moatMax, g.moat_m * moat); cells++;
+    // substrate: zone (0 lagoon, 2 reef flat = rubble, 4 = bare framework), loose x 2/255 m, hard, shelter (canopy shade)
+    const o = k * 4, rub = Math.max(P * (0.75 + 1.2 * nz), apron * (0.8 + nz));
+    if (moat > 0.35) { G.sub[o] = 4; G.sub[o + 1] = 0; G.sub[o + 2] = Math.round(255 * Math.min(1, 0.6 + moat * 0.4)); }
+    else if (rub > 0.55) { G.sub[o] = 2; G.sub[o + 1] = Math.round(0.12 / 2 * 255 * (1 - P)); G.sub[o + 2] = Math.round(255 * (0.45 + 0.3 * P)); }
+    G.sub[o + 3] = Math.max(G.sub[o + 3], Math.round(255 * C[j * nx + i] * 0.8)); }
+  return { cells, moat_max_m: +moatMax.toFixed(2), platform_m: g.platform_m };
+}
+
+// R6 measures on the drawn ground: moat depth per trunk (lowest point of the up-current ring foot..foot+3 m below the ground
+// 9 m up-current), rubble / framework / sand areas over the forest box
+function groundMeasure(gz, L, feet, g, sub, N) {
+  g = Object.assign({ current_from_deg: 90, keep_m: 6 }, g || {});
+  const ca = Math.sin(g.current_from_deg * Math.PI / 180), sa = Math.cos(g.current_from_deg * Math.PI / 180), F = Object.fromEntries(feet.trees.map(t => [t.id, t]));
+  const open = (L.keep_clear || []).map(k => [k.x, k.y, k.open_r]), depths = [];
+  for (const h of L.heads) { const t = F[h.id], foot = t.base_r || 2; let dO = 1e9; for (const [ox, oy, orr] of open) dO = Math.min(dO, Math.hypot(h.x - ox, h.y - oy) - orr - foot); if (dO < g.keep_m + 4) continue;
+    let lo = 1e9; for (let a = -60; a <= 60; a += 10) for (let q = foot; q <= foot + 3; q += 0.5) { const an = Math.atan2(sa, ca) + a * Math.PI / 180; lo = Math.min(lo, gz(h.x + q * Math.cos(an), h.y + q * Math.sin(an))); }
+    depths.push(+(gz(h.x + (foot + 9) * ca, h.y + (foot + 9) * sa) - lo).toFixed(2)); }
+  depths.sort((a, b) => a - b);
+  let xa = 1e9, xb = -1e9, ya = 1e9, yb = -1e9; for (const h of L.heads) { xa = Math.min(xa, h.x - h.r); xb = Math.max(xb, h.x + h.r); ya = Math.min(ya, h.y - h.r); yb = Math.max(yb, h.y + h.r); }
+  const zc = {}; let n = 0;
+  for (let y = Math.ceil(ya); y <= yb; y++) for (let x = Math.ceil(xa); x <= xb; x++) { const k = (Math.round(-y + 299.5) * N + Math.round(x + 299.5)) * 4; zc[sub[k]] = (zc[sub[k]] || 0) + 1; n++; }
+  return { moat_depth_p10_p50: depths.length ? [depths[Math.floor(0.1 * (depths.length - 1))], depths[Math.floor(0.5 * (depths.length - 1))]] : null, moat_trunks: depths.length,
+    box_m2: n, rubble_m2: zc[2] || 0, framework_m2: zc[4] || 0, sand_share: +((zc[0] || 0) / n).toFixed(2) };
+}
+
+module.exports = { ground, groundMeasure, grow, view, lod1, split, pack, measure };
