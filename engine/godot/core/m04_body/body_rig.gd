@@ -1870,7 +1870,17 @@ var swim_wave_gain := 1.0        # tests: 0 plants a plank (stress --fault plank
 func _reflex_on() -> bool:
 	return reflexes and not thalassa_exact
 
+## (r3 flow; natural_critique_r2 T1) 0..1: how far the motor's fingertip push from resting palms has run (m02 push_t,
+## SUP_PUSH.x long; 0 when none runs). Published as pose.sup_push for the hand reflex and the tests: the palms push the
+## sand while it runs
+func _sup_push(s) -> float:
+	if s == null or not ("push_t" in s): return 0.0
+	var pt: float = s.push_t
+	if pt <= 0.0: return 0.0
+	return clampf(1.0 - pt / maxf(1e-4, float(s.SUP_PUSH.x)), 0.0, 1.0)
+
 func _reflex_step(pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) -> Dictionary:
+	pose["sup_push"] = _sup_push(s)     # (r3 flow) published before the reflex reads the pose
 	if not _reflex_on(): return pose
 	if reflex == null: reflex = LimbReflex.new()
 	reflex.fault = reflex_fault
