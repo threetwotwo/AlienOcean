@@ -864,16 +864,16 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "722d5054f4fdf719985286c2f65a2bc8",
-   "bytes": 11701,
-   "store": "project files assets/world/island_r7/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R7: S3 rock + S3 heads + ground + rubble clasts)"
+   "md5": "8f871635868393cd37e57edea238d9a0",
+   "bytes": 12016,
+   "store": "project files assets/world/island_r8/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + Wall seam fix: S3 rock 7 m skirt, recess kept 4 m inside it + S3 heads + ground + rubble clasts)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "23a408317f900cfb07d9848110974880",
+   "md5": "44a3b2b74344f2c88a802476c95fd955",
    "bytes": 720000,
-   "store": "project files assets/world/island_r6/",
+   "store": "project files assets/world/island_r8/",
    "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
   },
   {
@@ -893,9 +893,9 @@
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
    "built_by": "tools/worldmaker (S3 rock, level design R4)",
-   "md5": "2683f6c328b493cbdde3774c598ff7a3",
-   "bytes": 5499716,
-   "store": "project files assets/world/island_r4/"
+   "md5": "8d2399d02f48ce459096cb036067389e",
+   "bytes": 6336364,
+   "store": "project files assets/world/island_r8/"
   },
   {
    "path": "engine/godot/assets/world/island/coral_heads.bin",

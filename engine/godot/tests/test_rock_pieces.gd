@@ -1,6 +1,6 @@
 ## Rock pieces test (level design R4, World Maker S3): the Wall's rock loads from the stamped world, in budget, with collision,
 ## and the swimmer meets rock (not the recessed ground) on the face.
-##   RP1 loads: pieces built, lod 0 <= 200k tris, lod 1 <= 50k, load time printed
+##   RP1 loads: pieces built, lod 0 <= 215k tris (200k + the 7 m skirt, 11 Dec), lod 1 <= 50k, load time printed
 ##   RP2 collision: 20 rays from the blue (25 m east of the face, depths -12..-50) westward all hit the rock bodies
 ##   RP3 no ground in front of rock: none of those rays hits the terrain collider first
 ## Run: godot --headless --path . --script res://tests/test_rock_pieces.gd
@@ -16,7 +16,7 @@ func _init() -> void:
 	var rp := RockPieces.new(); root.add_child(rp)
 	var ok := rp.build(w, painter, StandardMaterial3D.new())
 	var ms := Time.get_ticks_msec() - t
-	var p1: bool = ok and rp.tris[0] > 0 and rp.tris[0] <= 200000 and rp.tris[1] <= 50000
+	var p1: bool = ok and rp.tris[0] > 0 and rp.tris[0] <= 215000 and rp.tris[1] <= 50000
 	print("RP1 rock loads: %s (lod0 %d, lod1 %d tris, %d ms)" % [p1, rp.tris[0], rp.tris[1], ms])
 	# a ground collider strip under the Wall, as the live tier makes it (HeightMapShape3D from the same record at 2 m)
 	var gb := StaticBody3D.new(); gb.name = "Ground"; root.add_child(gb)

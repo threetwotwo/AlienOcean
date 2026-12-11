@@ -24,10 +24,13 @@ const fbm3 = (x, y, z, sc, s, o) => { let v = 0, a = 1, t = 0, f = 1 / sc; for (
 const sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
 
 const DEF = {
-  cell: 0.5, box: [222, 290, -62, 96, -100, -3],   // x0 x1 y0 y1 z0 z1 (island m)
+  cell: 0.5, box: [216, 290, -62, 96, -100, -3],   // x0 x1 y0 y1 z0 z1 (island m)
   ends: [-52, 88],          // the wall's run along y: the face band stops here (both in grooves of the softer slope)
   steep: 38, foot: -55,              // deg: the drawn face steeper than this is the wall
-  margin: 3,                // m of rock riding over the ground round the face band before it dives (the live tier's reach)
+  margin: 7,                // m of rock riding over the ground round the face band before it dives: the recess bleed (keep) lands under it
+  keep: 4,                  // m inside the footprint edge the recess leaves alone: the live ground (2 m box means, 2 m triangles) carries a
+                            // lowered cell up to 3.5 m outward (the recess REACH), so a recess closer to the edge dug a trench past the rock (reef life R1, 11 Dec)
+  rim_w: 3,                 // m over which the algal rim fades back from the lip (was tied to the margin)
   ride: 0.35, rim: 0.5,      // m: rock over the drawn ground in the margin; algal rim proud of the lip
   dive: 2.0,                // m down per m out past the margin (63 deg: crosses the ground steeply, no z-fight)
   stillstands: [-22, -37, -52], notchW: 0.9, notch: 7, notchBreak: 14, notchBias: 0.4, band: 1.5, hard: 0.25, bandLam: 16, retreat: 2.2,
@@ -70,10 +73,14 @@ function grow(W, o) {
   // the lip: band columns whose up-slope neighbour 2 m in from the face is flat (the reef flat's edge); the rim stands there
   const lipW = new Float32Array(NXY);
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i; if (dOut[c] > o.margin) continue; const x = X(i), y = Y(j);
-    const g = G[c]; if (g < -16) continue; lipW[c] = sm((g + 16) / 5) * (1 - sm((dOut[c] - 1) / (o.margin - 1))); }
+    const g = G[c]; if (g < -16) continue; lipW[c] = sm((g + 16) / 5) * (1 - sm((dOut[c] - 1) / (o.rim_w - 1))); }
   // 2. the starting rock: the drawn ground inside the band, riding over it in the margin, diving under it past the margin
   const T0 = new Float32Array(NXY);
-  for (let c = 0; c < NXY; c++) { const d = dOut[c]; T0[c] = G[c] + (d <= o.margin ? (d > 0 ? o.ride : 0) + o.rim * lipW[c] : o.ride - o.dive * (d - o.margin)); }
+  // out of the band the ride is over the column's highest ground (centre and corners): a 0.5 m column on a steep slope has ground
+  // up to 0.25 tan(slope) above its centre, and the rock must cover the whole column (K3 at the wall's ends, 11 Dec)
+  const h = cs / 2, Gt = (c, x, y) => Math.max(G[c], D(x - h, y - h), D(x + h, y - h), D(x - h, y + h), D(x + h, y + h));
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i, d = dOut[c]; if (d > o.margin + 1) { T0[c] = -1e9; continue; }
+    T0[c] = d <= 0 ? G[c] + o.rim * lipW[c] : Gt(c, X(i), Y(j)) + (d <= o.margin ? o.ride + o.rim * lipW[c] : o.ride - o.dive * (d - o.margin)); }
   const R = new Float32Array(N);
   for (let k = 0; k < nz; k++) { const z = Z(k), b = k * NXY; for (let c = 0; c < NXY; c++) R[b + c] = Math.max(0, Math.min(1, T0[c] - z + 0.5)); }
   // weathering only inside the band (soft edge 1 m), never in the margin: the margin is the join, not the face
@@ -178,6 +185,11 @@ function understorey(r, x, y) {
   const { nx, ny, nz, cs, x0, y0, z0 } = r.grid, i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs);
   if (i < 0 || j < 0 || i >= nx || j >= ny) return null; const c = j * nx + i, NXY = nx * ny;
   let k = 0; while (k < nz && r.S[k * NXY + c] >= 0.5) k++; return k === 0 ? -Infinity : z0 + k * cs; }
+// the iso surface the mesh shows (S = 0.5, linear between voxel centres in z): the seam check reads this, not the voxel blocks
+function insideIso(r, x, y, z) {
+  const { nx, ny, nz, cs, x0, y0, z0 } = r.grid, i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs);
+  if (i < 0 || j < 0 || i >= nx || j >= ny) return false; const f = (z - z0) / cs - 0.5, k = Math.floor(f), t = f - k, NXY = nx * ny;
+  if (k < 0) return true; if (k >= nz - 1) return false; const c = j * nx + i; return r.S[k * NXY + c] * (1 - t) + r.S[(k + 1) * NXY + c] * t >= 0.5; }
 function solidAt(r, x, y, z) {
   const { nx, ny, nz, cs, x0, y0, z0 } = r.grid, i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs), k = Math.floor((z - z0) / cs);
   if (i < 0 || j < 0 || i >= nx || j >= ny || k >= nz) return false; if (k < 0) return true; return r.S[k * nx * ny + j * nx + i] >= 0.5; }
@@ -237,7 +249,7 @@ function recess(r, WH, isl, flank, skin) {
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let m = Infinity; for (let b = Math.max(0, j - R); b <= Math.min(ny - 1, j + R); b++) m = Math.min(m, tmp[b * nx + i]); fb[j * nx + i] = m; }
   for (let cj = 0; cj < isl.nz; cj++) { const y = -(isl.z0 + cj * isl.cell); if (y < y0 || y >= y0 + ny * cs) continue;
     for (let ci = 0; ci < isl.nx; ci++) { const x = isl.x0 + ci * isl.cell; if (x < x0 || x >= x0 + nx * cs) continue;
-      const i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs), c = j * nx + i; if (r.dOut[c] > o.margin - 1) continue;
+      const i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs), c = j * nx + i; if (r.dOut[c] > o.margin - o.keep) continue;
       const k = cj * isl.nx + ci, v = fb[c]; if (v < h[k]) { h[k] = v; cells.push(k); } } }
   const W = WH.make({ ...isl, h }, flank); let worst = 0;
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i; if (r.dOut[c] >= o.margin || bound[c] === Infinity) continue; const x = x0 + (i + 0.5) * cs, y = y0 + (j + 0.5) * cs;
@@ -280,14 +292,20 @@ function measure(r, W2) {
   const peaks = []; for (let i = 1; i < det.length - 1; i++) if (det[i] > 2 && det[i] >= det[i - 1] && det[i] >= det[i + 1] && (!peaks.length || ys[i] - peaks[peaks.length - 1].y >= 8)) peaks.push({ y: ys[i], reach: +det[i].toFixed(1) });
   const levels = Object.entries(roofZ).filter(([z, a]) => a > 20).map(([z, a]) => [+z, Math.round(a)]).sort((a, b) => b[0] - a[0]);
   const k3 = seam(r, W2);
-  return { seam_outside: k3.outside, seam_samples: k3.samples, tris_l0: nt, roof_m2: Math.round(roof), lit_tops_m2: Math.round(top), face_m2: Math.round(face), overhang_share: +(over / (face + roof + top)).toFixed(3), roof_levels: levels, buttresses: peaks };
+  return { seam_outside: k3.outside, seam_samples: k3.samples, trench: k3.trench, trench_worst: k3.trench_worst, tris_l0: nt, roof_m2: Math.round(roof), lit_tops_m2: Math.round(top), face_m2: Math.round(face), overhang_share: +(over / (face + roof + top)).toFixed(3), roof_levels: levels, buttresses: peaks };
 }
-// K3 seam: every drawn live-ground sample (0.25 m) inside the footprint (dOut < margin) lies inside rock; returns the count
+// K3 seam: every drawn live-ground sample (0.25 m) inside the footprint (dOut < margin) lies inside the rock surface (iso 0.5); returns the count
 // outside and the first few spots. W2 = world_height object of the grid under test.
 function seam(r, W2) {
   const { nx, ny, cs, x0, y0 } = r.grid, o = r.opts; let bad = 0, n = 0; const where = [];
   for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { if (r.dOut[j * nx + i] >= o.margin) continue; const x = x0 + (i + 0.5) * cs, y = y0 + (j + 0.5) * cs;
-    for (const [a, b] of [[-0.125, -0.125], [0.125, 0.125]]) { n++; const g = W2.drawn(x + a, -(y + b), 2, W2.LIVE_OX, W2.LIVE_OZ); if (!solidAt(r, x + a, y + b, g + 0.02)) { bad++; if (where.length < 5) where.push([+(x + a).toFixed(2), +(y + b).toFixed(2), +g.toFixed(2)]); } } }
-  return { outside: bad, samples: n, where };
+    for (const [a, b] of [[-0.125, -0.125], [0.125, 0.125]]) { n++; const g = W2.drawn(x + a, -(y + b), 2, W2.LIVE_OX, W2.LIVE_OZ); if (!insideIso(r, x + a, y + b, g + 0.02)) { bad++; if (where.length < 5) where.push([+(x + a).toFixed(2), +(y + b).toFixed(2), +g.toFixed(2)]); } } }
+  // K3b no trench: just outside the footprint (margin .. margin + 2 m) the recess must not show: the drawn ground stays at the
+  // rock's own ground G (pre-recess) within 10 cm. A lowered ground there stands as a trench and a lone facet beside the rim.
+  let tr = 0, tn = 0, worst = 0; const twhere = [];
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i, d = r.dOut[c]; if (d < o.margin || d > o.margin + 2) continue; const x = x0 + (i + 0.5) * cs, y = y0 + (j + 0.5) * cs;
+    if (x < x0 + 2 || y < y0 + 2 || x > x0 + nx * cs - 2 || y > y0 + ny * cs - 2) continue; tn++;
+    const e = r.G[c] - W2.drawn(x, -y, 2, W2.LIVE_OX, W2.LIVE_OZ); if (e > 0.10) { tr++; worst = Math.max(worst, e); if (twhere.length < 5) twhere.push([+x.toFixed(2), +y.toFixed(2), +e.toFixed(2)]); } }
+  return { outside: bad, samples: n, where, trench: tr, trench_samples: tn, trench_worst: +worst.toFixed(2), trench_where: twhere };
 }
 module.exports = { seam, coarsen, split, measure, grow, mesh, recess, understorey, solidAt, DEF, fbm3, hash3 };
