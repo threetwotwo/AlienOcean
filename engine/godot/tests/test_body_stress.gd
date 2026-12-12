@@ -4290,6 +4290,12 @@ const KS_WIN := 1.5
 const KS_DT := 1.0 / 30.0
 const KS_RATE := 330.0
 const LV_HOVER := Vector2(14.5, 17.5)
+## (r7 ceiling, fault 3; critique ceiling_r5: "the rest is alive only in the hands and head": trunk 0.19 deg, knees 31 / 26
+## deg within 2 for 9 s) J98 rest life, B91c (the living cases): over LV_HOVER her trunk (pelvis to chest) turns RL_TRUNK deg or
+## more, and her two knees' ranges add to RL_KNEES deg or more (the breath's lift and her legs' give to it; jitter is J11's).
+## Before: trunk 0.19, knees 2.3 + 1.5 (120 Hz)
+const RL_TRUNK := 1.0
+const RL_KNEES := 5.0
 const LV_LEGS := Vector2(13.0, 17.5)
 const LV_PEL_H := Vector2(8.0, 30.0)
 const LV_PEL_V := Vector2(4.0, 15.0)
@@ -4330,6 +4336,7 @@ func _living_row(p: Dictionary) -> void:
 	var hb: Basis = (sk["head"] as Transform3D).basis
 	var fz: Vector3 = (hb * Vector3(0, 0, -1)).normalized()
 	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": (sk["spine_03"] as Transform3D).origin.y,
+		"tr": rad_to_deg(((sk["spine_03"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).angle_to(Vector3.UP)),
 		"nose": rad_to_deg(asin(clampf(fz.y, -1.0, 1.0))), "v": sw.vel.length(), "vh": Vector2(sw.vel.x, sw.vel.z).length(),
 		"c": bool((o.get("L", {}) as Dictionary).get("contact", false)) or bool((o.get("R", {}) as Dictionary).get("contact", false))}
 	var hx: Vector3 = (sk["thigh_r"] as Transform3D).origin - (sk["thigh_l"] as Transform3D).origin
@@ -4385,6 +4392,18 @@ func _living_end() -> String:
 			if float(rows[i].t) >= tt - 1e-6: return i
 		return rows.size() - 1
 	var dt := 1.0 / float(tick)
+	# ---- (r7 ceiling, fault 3) J98 rest life
+	var rl := rows.filter(func(r): return r.t >= LV_HOVER.x - 1e-6 and r.t <= LV_HOVER.y + 1e-6)
+	var rl_txt := ""
+	if rl.size() > 2:
+		var lo := {"tr": INF, "kL": INF, "kR": INF}; var hi := {"tr": -INF, "kL": -INF, "kR": -INF}
+		for r in rl:
+			for k in lo: lo[k] = minf(lo[k], float(r[k])); hi[k] = maxf(hi[k], float(r[k]))
+		var tr_rg: float = hi.tr - lo.tr; var kn_rg: float = (hi.kL - lo.kL) + (hi.kR - lo.kR)
+		if tr_rg < RL_TRUNK: _fail("J98", "rest life: her trunk turns %.2f deg over the rest %.1f-%.1f s (at least %.1f: she breathes, not a statue from the shoulders back)" % [tr_rg, LV_HOVER.x, LV_HOVER.y, RL_TRUNK])
+		if kn_rg < RL_KNEES: _fail("J98", "rest life: her knees move %.1f deg between them over the rest (at least %.1f: her legs drift)" % [kn_rg, RL_KNEES])
+		rl_txt = "; rest life %.1f-%.1f s: trunk %.2f deg, knees %.1f + %.1f deg" % [LV_HOVER.x, LV_HOVER.y, tr_rg, hi.kL - lo.kL, hi.kR - lo.kR]
+	rec["rl_txt"] = rl_txt
 	# ---- J82 living hover
 	var hv := rows.filter(func(r): return r.t >= LV_HOVER.x - 1e-6 and r.t <= LV_HOVER.y + 1e-6)
 	var diam := 0.0; var vlo := INF; var vhi := -INF; var zr := 0.0; var zmax := 0.0; var ss := 0.0; var step := 0.0; var step_t := 0.0
@@ -4511,7 +4530,7 @@ func _living_end() -> String:
 		var f := FileAccess.open("%s/lv_%d.json" % [OS.get_environment("BS_LV_DUMP"), tick], FileAccess.WRITE)
 		f.store_string(JSON.stringify(rows.map(func(r): return _lv_json(r))))
 		f.close()
-	return txt
+	return txt + str(rec.get("rl_txt", ""))
 
 func _lv_json(v):
 	if v is Vector3: return [snappedf(v.x, 0.0001), snappedf(v.y, 0.0001), snappedf(v.z, 0.0001)]

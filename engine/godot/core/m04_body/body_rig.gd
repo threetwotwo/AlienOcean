@@ -2811,6 +2811,16 @@ const SW_PO_DOL_S := 0.83                          # (swim r10) s: pushing off, 
 const SW_PO_WHIP := 0.70                            # (swim r9) pushing off, this share of the knee's whip leaves her first beats (they come from the hip)
 const SW_LETGO_WHIP := 0.70                         # (swim r8) let go, this share of the knee's whip leaves the kick that runs down (the stream holds the shin)
 const SW_SHIN_LINE := 0.03                          # rad: (swim r9 finish) let go, the after-kick lifts her relaxed shin at most to this far under her travel's line (the stream holds it)
+const BR_REST_CHEST := 0.0060                      # m: (r7 ceiling, J98) resting in her trim, her chest rises this far over her hips at a full resting inhale (the full lungs' lift against her hips: ~1 deg of the trunk)
+const BR_REST_LEG := Vector3(0.030, 0.025, 0.060)   # rad: and each thigh sinks this far (x free in the hover, z resting on her palms, where her hips sink off her chest and the legs come with them), each knee gives this far (y) at a full inhale, through its own give (BR_LEG_T)
+const BR_REST_FREE := 0.3                          # of that lift free in the hover (her sculling hands hold her chest there: J71's rest wrists stay within 0.15 m under her trunk's line)
+const BR_LEG_T := Vector2(0.45, 0.20)              # s: the left leg's give to the breath, and the lag the right leg's answer to its change is taken against (first order)
+const BR_LEG_HP := 3.0                             # the right leg's answer to the breath's change, over its lag
+var _br_lp := Vector2.ZERO
+const BR_REST_V := Vector2(0.15, 0.45)             # m/s: resting is slower than x, none from y
+var _br_rest := 0.0
+var _br_pw := 0.0
+var _br_leg := {-1.0: 0.0, 1.0: 0.0}
 const SW_LETGO_W := 16.0                            # rad/s: (swim r9 finish) how fast her legs' tone lets go of the kicking line as she stops kicking (critically damped, exact at any step: m02's hold falls in one tick)
 var _sw_letgo := Vector2(-1.0, 0.0)                 # (swim r9 finish) her legs let go of the kicking line (1) or held in it (0), and its rate (x < 0: not yet taken)
 const SW_LEG_LINE := 0.060                          # rad: the legs' mean line off the body axis, toward her back (the glide's line: no pike)
@@ -3465,6 +3475,26 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		w_chest = (y_c - y_n) * (0.140 / NECK_LEN) + drift_b * 0.25     # (the chain below takes each offset's direction at the standing lengths)
 		w_waist = (y_w - y_c) * (0.175 / 0.195) + 0.175 * tan(sf_pl.x) + drift_b * 0.65
 		w_pelvis = (y_p - y_w) * (0.155 / 0.160) + 0.155 * tan(sf_pl.y) + drift_b * 1.15
+		# (r7 ceiling, fault 3; J98) ROOT of the rest's statue from the shoulders back (B91c 14.9-18.5 s: trunk 0.19 deg, chest
+		# against pelvis 1 mm, knees held 31 / 26 deg for 9 s): the breath reached her prone trunk only through the skeleton's
+		# 0.006 rad extension (BR_EXT prone) and her legs not at all. Resting in her trim (_br_rest) each inhale lifts her chest
+		# over her hips (BR_REST_CHEST: the full lungs' lift, her hips sinking off her chest), and her legs answer
+		# the breath's buoyancy each through its own give (_br_leg below)
+		_br_rest = sf_att * clampf(s.floor_trim, 0.0, 1.0) * clampf(s._trim_leg_w, 0.0, 1.0) * (1.0 - smoothstep(BR_REST_V.x, BR_REST_V.y, s.vel.length()))
+		var br_c := BR_REST_CHEST * _breath_wave() * _br_rest
+		# about where she is held: resting on her palms her chest hangs off her hands and her hips sink off it; free in the
+		# hover her chest rises a little off her hips (BR_REST_FREE; the reflex's weight on her hands, smooth)
+		var br_pw := 0.0
+		if _reflex_on():
+			for k2 in ["L", "R"]: br_pw = maxf(br_pw, clampf(float((reflex_out.get(k2, {}) as Dictionary).get("w", 0.0)), 0.0, 1.0))
+		var br_ch := (1.0 - br_pw) * BR_REST_FREE * br_c; var br_pe := -br_pw * br_c
+		_br_pw = br_pw
+		w_chest += br_ch; w_waist += 0.5 * (br_ch + br_pe) - br_ch; w_pelvis += br_pe - 0.5 * (br_ch + br_pe)
+		# the left leg answers the breath itself (through BR_LEG_T.x), the right its change (the breath less its own lag
+		# BR_LEG_T.y, x BR_LEG_HP): a quarter of a breath apart, so the two knees do not move as one (J85)
+		_br_lp.x += (_breath_wave() - _br_lp.x) * (1.0 - exp(-dt / BR_LEG_T.x))
+		_br_lp.y += (_breath_wave() - _br_lp.y) * (1.0 - exp(-dt / BR_LEG_T.y))
+		_br_leg[-1.0] = _br_lp.x; _br_leg[1.0] = clampf(BR_LEG_HP * (_breath_wave() - _br_lp.y), -1.0, 1.0)
 		hip_sway *= (1.0 - swim_dol) * (1.0 - 0.65 * sa_idle)     # (the sideways sway belongs to the scull; the flutter's roll comes from the packet, below. swim flow: hovering she does not scull, the hips sway a third)
 		# (swim r9 finish) her legs' tone letting go of the kicking line: m02's hold (_leg_hold) falls in one tick as she
 		# stops kicking; the let-go legs' line and the stream's hold on the shin (below) come in critically damped
@@ -4416,6 +4446,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				sag_w.y = 0.5 * (kx + sqrt(kx * kx + 0.0016))
 				th_a -= sag_w.x
 				sh_a -= sag_w.x - sag_w.y
+				var br_th := lerpf(BR_REST_LEG.x, BR_REST_LEG.z, _br_pw)
+				th_a -= br_th * float(_br_leg[side]) * _br_rest; sh_a += (BR_REST_LEG.y - br_th) * float(_br_leg[side]) * _br_rest     # (r7 ceiling, J98) resting, each leg answers the breath through its own give: the thigh sinks, the knee gives a little less (the shin comes down with her hips, J77) on the inhale
 				sh_a += s.leg_knee_side(side) * (sf_att * (1.0 - near_bottom))     # (lever 5 r2) each leg's own fold into trim and its fin's flick (m02 trim_fold, FIN_*)
 				# (swim r9 finish) and the stream holds her relaxed shin (SW_LETGO_WHIP): the after-kick, her hips' swing,
 				# lifts it at most to her travel's line (SW_SHIN_LINE under it). Above the line the flow presses it back
