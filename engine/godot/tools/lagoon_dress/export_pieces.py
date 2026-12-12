@@ -350,6 +350,9 @@ if MANIFEST and os.environ.get('CORAL_APRON'):
                 else:
                     li = np.empty(len(ob.data.loops), np.int64); ob.data.loops.foreach_get('vertex_index', li); Ck = np.zeros((len(Vk), 3)); Ck[li] = buf
             if R_IT: Vk = taubin(Vk, Fk, R_IT)
+            if STYLE == 'abzu':   # pebble: pull the flat kit fragment 70 % toward its ellipsoid (z radius >= 0.55 x the smaller plan radius)
+                c_ = 0.5 * (Vk.min(0) + Vk.max(0)); r_ = np.maximum(0.5 * np.ptp(Vk, 0), 1e-4); r_[2] = max(r_[2], 0.55 * min(r_[0], r_[1]))
+                q_ = (Vk - c_) / r_; e_ = c_ + r_ * q_ / np.maximum(np.linalg.norm(q_, axis=1)[:, None], 1e-6); Vk = Vk + 0.7 * (e_ - Vk)
             Vk = Vk * R_SC; Vk[:, 2] -= R_SINK * np.ptp(Vk[:, 2])
             cache_[f] = (Vk, Fk, Ck)
         Vk, Fk, Ck = cache_[f]; cz, sz = math.cos(yaw), math.sin(yaw)
