@@ -97,6 +97,10 @@ function grow(W, o) {
   const notchK = o.stillstands.map((zn, n) => { const arr = new Float32Array(ny); for (let j = 0; j < ny; j++) arr[j] = Math.max(0, Math.min(1.3, o.notchBias + 1.4 * fbm3(0, Y(j), n * 7.3, o.notchBreak, o.seed + 61 + n, 2))); return arr; });
   // the cemented exposure surface under each notch is patchy along the wall (where soil and roots lay, not everywhere): its
   // hardness breaks every few tens of metres, so a ledge runs and stops instead of ruling a line along the whole wall
+  // R16 (coherence r13/r14: a notch exactly level for 140 m drew one ruled line, a box top, from any eye at its depth): the old
+  // shoreline was level, but the notch we see is what survived: later bioerosion, collapse and differential cementing move its
+  // roof up and down along the wall. notchWander metres of smooth drift per stillstand (0 = level, today's bytes)
+  const notchZ = o.stillstands.map((zn, n) => { const arr = new Float32Array(ny); if (o.notchWander) for (let j = 0; j < ny; j++) arr[j] = o.notchWander * 2 * fbm3(0, Y(j), n * 3.7, o.notchWanderLam || 18, o.seed + 41 + n, 2); return arr; });
   const bandK = o.stillstands.map((zn, n) => { const arr = new Float32Array(ny); for (let j = 0; j < ny; j++) arr[j] = sm((fbm3(Y(j), 0, n * 5.1, o.bandLam, o.seed + 51 + n, 2) + 0.12) / 0.25); return arr; });
   // 3a. lowstand karst + stillstand notches + face retreat (islets exposure loop: every exposed voxel loses rock in
   //     proportion to how open it is and to its weakness)
@@ -107,7 +111,7 @@ function grow(W, o) {
     const ja = Math.abs(y - al.y + 1.2 * fbm3(x, y, 0, 6, o.seed + 71, 2) + (x - 240) * Math.tan((o.joint_az[1] - 90) * Math.PI / 180));
     const jA = Math.max(0, 1 - ja / al.w) * sm((x - 0) / 1);
     for (let k = 0; k < nz; k++) { const z = Z(k), q = k * NXY + c; let notch = 0, hard = 1;
-      for (let n = 0; n < o.stillstands.length; n++) { const zn = o.stillstands[n]; notch += o.notch * notchK[n][j] * Math.exp(-Math.pow((z - zn) / o.notchW, 2));
+      for (let n = 0; n < o.stillstands.length; n++) { const zn = o.stillstands[n] + (o.notchWander ? notchZ[n][j] : 0); notch += o.notch * notchK[n][j] * Math.exp(-Math.pow((z - zn) / o.notchW, 2));
         if (z < zn - o.notchW && z > zn - o.notchW - o.band) hard = Math.min(hard, 1 - (1 - o.hard) * bandK[n][j]); }
       const alc = 14 * jA * Math.exp(-Math.pow((z - al.z) / al.half, 4));
       Wk[q] = live[c] * (o.retreat * hard + notch * hard + alc); } }
