@@ -339,6 +339,26 @@ func set_agx(on: bool) -> void:
 		env.tonemap_exposure = 1.0; env.adjustment_enabled = false
 	else:
 		for k in SOFT_GLOW: env.set(k, SOFT_GLOW[k])
+		_apply_style_lut()
+
+## Style A (AO_STYLE=nemo): the palette-discipline LUT (coherence thread, PR 319 tools/palette_lut.py): hue and chroma pulled toward
+## v7c's palette by at most 8 dE, L* kept. A 33 x 33 x 33 sRGB cube stored as 33 slices side by side. AO_STYLE_LUT=0 turns it off.
+const STYLE_A_LUT := "res://look/lut/style_a_v7c.png"
+func _apply_style_lut() -> void:
+	if STYLE != "nemo" or OS.get_environment("AO_STYLE_LUT") == "0": return
+	var tex := load(STYLE_A_LUT) as Texture2D
+	var img: Image = tex.get_image() if tex != null else Image.load_from_file(ProjectSettings.globalize_path(STYLE_A_LUT))
+	if img == null: push_error("WorldRoot: style LUT %s did not load" % STYLE_A_LUT); return
+	if img.is_compressed(): img.decompress()
+	img.convert(Image.FORMAT_RGB8)
+	var n := img.get_height()
+	if img.get_width() != n * n: push_error("WorldRoot: style LUT must be N*N x N, got %dx%d" % [img.get_width(), n]); return
+	var slices: Array[Image] = []
+	for b in n: slices.append(img.get_region(Rect2i(b * n, 0, n, n)))
+	var t := ImageTexture3D.new()
+	if t.create(Image.FORMAT_RGB8, n, n, n, false, slices) != OK: push_error("WorldRoot: style LUT texture failed"); return
+	env.adjustment_enabled = true
+	env.adjustment_color_correction = t
 
 var _grade_bt: Bathymetry
 var _world_h = null   # the streamed world's height record (core/world/world_height.gd: y_at, surface_y), once it is loaded
