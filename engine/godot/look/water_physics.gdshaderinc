@@ -236,14 +236,15 @@ vec3 w_abzu(vec3 scene, vec3 d, float z0, float L, float expo) {
 	float ref = dot(Ed, vec3(0.2126, 0.7152, 0.0722)) / PI * 0.18 * expo;
 	float f = 1.0 - exp(-L / 45.0);                               // how far: near 0, far 1
 	vec3 near = vec3(0.04, 0.85, 0.80), mid = vec3(0.0, 0.46, 0.52), far = vec3(0.04, 0.07, 0.42);
-	vec3 col = mix(mix(near, mid, smoothstep(0.0, 0.55, f)), far, smoothstep(0.45, 1.0, f));
+	vec3 farc = mix(mid * 0.75, far, smoothstep(0.05, -0.55, d.y));   // indigo looking down into depth; deep teal at the horizon (no saturated band where nothing is hit)
+	vec3 col = mix(mix(near, mid, smoothstep(0.0, 0.55, f)), farc, smoothstep(0.45, 1.0, f));
 	col *= mix(0.45, 1.5, smoothstep(-0.7, 0.8, d.y));          // up brighter, down darker
 	vec3 veil = col * ref;
-	float t = exp(-L / 15.0);
+	float t = exp(-max(L - 4.0, 0.0) / 18.0);   // the first 4 m stay clear: near forms keep their contrast
 	float sl = dot(scene, vec3(0.2126, 0.7152, 0.0722));
 	vec3 sc = mix(vec3(sl), scene, 0.85);                        // a touch less saturated
 	sc *= mix(vec3(0.48, 0.96, 0.98), vec3(0.22, 0.84, 0.90), smoothstep(0.0, 0.5, f));   // even near things take the cyan cast
-	sc = mix(sc, near * ref, 0.12);                              // darks lifted toward the near water
-	sc = mix(vec3(dot(sc, vec3(0.2126, 0.7152, 0.0722))), sc, 1.0) * 0.85 + 0.15 * near * ref;   // lower contrast
+	sc = mix(sc, near * ref, 0.05);                              // darks lifted toward the near water
+	sc = mix(vec3(dot(sc, vec3(0.2126, 0.7152, 0.0722))), sc, 1.0) * 0.92 + 0.08 * near * ref;   // lower contrast
 	return max(sc * t + veil * (1.0 - t), vec3(0.0));
 }
