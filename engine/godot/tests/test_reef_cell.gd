@@ -210,8 +210,9 @@ func _run() -> void:
 		if cols[i][1] > br: br = cols[i][1]; big = i
 	var bo: Vector3 = cols[big][0].origin; var bn: Vector3 = cols[big][2]
 	var top := bo + bn * br * 0.3
-	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(top + Vector3(0, 6, 0), top - Vector3(0, 1, 0), 1))
-	check("R8 a ray hits the biggest hard colony", not hit.is_empty() and hit.collider == cell, "r %.2f" % br)
+	var rq := PhysicsRayQueryParameters3D.create(top + bn * 6.0, top - bn * 1.0, 1); rq.collide_with_areas = true   # the biggest colony may be soft (a black coral tree's sphere on the cell's area)
+	var hit := space.intersect_ray(rq)   # along the seat normal from the water side (a straight-down ray met the rock above a wall colony: Arch cells, 12 Dec)
+	check("R8 a ray hits the biggest colony (hull or soft sphere)", not hit.is_empty() and hit.collider == cell, "r %.2f" % br)
 	print("RESULT %s (%d failed)" % ["PASS" if fails == 0 else "FAIL", fails])
 	quit(1 if fails else 0)
 
