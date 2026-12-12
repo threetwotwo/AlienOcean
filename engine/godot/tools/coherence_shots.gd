@@ -135,11 +135,23 @@ func _next_view() -> void:
 		print("COHERENCE SHOTS ", views.size(), " views -> ", out)
 		quit(0); return
 	var v: Array = views[vi]
+	if v[0] == "school" and not g.school_nodes.is_empty() and OS.get_environment("AO_COH_SCHOOL_AIM") != "home":
+		# the school drifts from its home: aim at school 0's median fish, 4.5 m off on the key camera's side (fish thread, 12 Dec)
+		var sn = g.school_nodes[0]; var xs := []; var ys := []; var zs := []
+		for q in sn._cur: xs.append(q.x); ys.append(q.y); zs.append(q.z)
+		if not xs.is_empty():
+			xs.sort(); ys.sort(); zs.sort()
+			var c := Vector3(xs[xs.size() / 2], ys[ys.size() / 2], zs[zs.size() / 2])
+			var away: Vector3 = (v[2] - v[3]); away.y = 0.0; away = away.normalized()
+			v[2] = c + away * 4.5 + Vector3(0, -0.3, 0); v[3] = c
 	if v[1] == "fixed":
 		var cam: Camera3D = g.cam
 		cam.global_position = v[2]
 		cam.look_at(v[3], Vector3.UP)
 		cam.fov = v[4]
+	# the schools cull their fish to the camera when they draw, and the game is paused here: redraw them for this camera, or only
+	# the fish the girl's view held are drawn (0.2.0 fixed views showed 0 fish; fish thread found it, 12 Dec)
+	for sn in g.school_nodes: sn.draw_now()
 	_start("beauty", settle)
 
 func _start(s: String, frames: int) -> void:
