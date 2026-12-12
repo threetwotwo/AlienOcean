@@ -16,7 +16,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/style_light.gdshaderinc"
 
 // linear albedo (the body's COLOR is linear too; the sand is ~0.5)
-uniform vec3 suit_col = vec3(0.040, 0.050, 0.065);    // mid-dark slate (sRGB ~ 0.22, 0.25, 0.28)
+uniform vec3 suit_col = vec3(0.013, 0.063, 0.066);    // deep teal-slate, in v7c's dark teal family (sRGB ~ 0.11, 0.28, 0.29; player view reads ~Lab 35/-13/-3)
 uniform vec3 panel_col = vec3(0.55, 0.16, 0.07);      // the one warm accent, coral (sRGB ~ 0.77, 0.44, 0.29)
 uniform vec3 skin_col = vec3(0.62, 0.34, 0.22);       // warm skin (sRGB ~ 0.81, 0.62, 0.51)
 uniform vec3 skin_scatter = vec3(0.55, 0.28, 0.16);   // wrap per channel: how far round the terminator each colour reaches
