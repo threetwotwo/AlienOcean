@@ -151,7 +151,7 @@ def coral(kind, V, N, E, vc=None):
         base = lin(C['base'], 1.25)
         if STYLE == 'nemo':   # round A1-6: ochre heads (hue ~101, C 39) missed v7c, whose warm accent is salmon (hue 68): toward peach-salmon
             base = mixl(base, lin('#e2876a', 1.25), 0.85)   # A1 interim: frame still 71/-5/36 at 0.5; water pulls a* ~-8, aim frame ~65/+10/32
-        crown = sat(mixl(base, lin('#f6e2b8'), 0.22), k * 1.15)
+        crown = sat(mixl(base, lin('#f3dccf' if STYLE == 'nemo' else '#f6e2b8'), 0.22), k * 1.15)   # nemo: pale pink-cream crowns (A1: cream-yellow tops 73/-4/26 off v7c, whose pale tones sit at b* 4-16)
         side = sat(mixl(base, lin('#5f9c9a'), 0.15), k * 1.05) * 0.80
         under = sat(mixl(base, lin('#2e5c64'), 0.50), k) * 0.60
         col = mix(smooth(Z['Up'], -0.15, 0.85), side, crown)

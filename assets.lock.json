@@ -1186,14 +1186,14 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_1.glb",
-   "md5": "8c335693c55a7be519d04739264c6946",
+   "md5": "fe14a3b364b297c0ed699a8505a6ac1e",
    "bytes": 525976,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_2.glb",
-   "md5": "86cfda8fe9fb2f6819b08c31a30c3cdc",
+   "md5": "7055351b69ea0757b4620fa9c06239c4",
    "bytes": 326792,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
