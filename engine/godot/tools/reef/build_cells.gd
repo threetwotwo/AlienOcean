@@ -208,10 +208,69 @@ func _outline_pass(cols: Array, sy: float) -> void:
 			elif F[i] < 1.0: cols[i][7] = float(cols[i][7]) * F[i] * 0.999; shrunk += 1
 	outline_report = {"touching_pairs": touched, "shrunk": shrunk, "dropped": dropped}
 
+## SEAT CHECK (round 13, 12 Dec): the drawn ground (live 2 m mesh of the cell and its neighbours) and World Maker's rock (lod 0) as
+## triangles in a 2 m hash, so each colony is checked the way tests/test_reef_cell.gd R1 checks it (7 rays down the seat normal, closest
+## hit within 2 cm) and dropped if it would float. Root: SurfGrow seats on the reef skin, whose rock/ground can differ from the drawn
+## surfaces by a few cm on steep faces; small colonies (6 cm cups, preset r13) showed it (2 of 4,821 in -4,1 floated 2-18 cm).
+var _tri_hash := {}
+var _rock_faces := PackedVector3Array()
+var _rock_loaded := false
+func _seat_hash(w: WorldHeight, x0: float, z0: float) -> void:
+	_tri_hash = {}
+	var add := func(a: Vector3, b: Vector3, c: Vector3) -> void:
+		var lo := a.min(b).min(c); var hi := a.max(b).max(c)
+		if hi.x < x0 - 4.0 or lo.x > x0 + 68.0 or hi.z < z0 - 4.0 or lo.z > z0 + 68.0: return
+		for gx in range(floori(lo.x / 2.0), floori(hi.x / 2.0) + 1):
+			for gz in range(floori(lo.z / 2.0), floori(hi.z / 2.0) + 1):
+				var k := Vector2i(gx, gz)
+				if not _tri_hash.has(k): _tri_hash[k] = []
+				(_tri_hash[k] as Array).append_array([a, b, c])     # Array, not PackedVector3Array: a packed array in a dict is copied on read
+	for dz in range(-1, 2):
+		for dx in range(-1, 2):
+			var m: Dictionary = TerrainMesher.build(w, x0 + dx * 64.0, z0 + dz * 64.0, 64.0, 2.0, 0.0, null)
+			var v: PackedVector3Array = m.verts; var ix: PackedInt32Array = m.indices
+			for i in range(0, ix.size(), 3): add.call(v[ix[i]], v[ix[i + 1]], v[ix[i + 2]])
+	if not _rock_loaded:
+		_rock_loaded = true
+		if w.get("rock") is Dictionary and (w.get("rock") as Dictionary).has("file"):
+			var rb := FileAccess.get_file_as_bytes(String(w.get("source_dir")).path_join(String(w.get("rock").file))); var o := 8
+			var sky: bool = (load("res://tools/reef/reef_skin.gd") as Script).call("rock_has_sky", rb, String(w.get("rock").get("format", "")))
+			for pc in rb.decode_u32(4):
+				var lod := rb.decode_s32(o); var nv := int(rb.decode_u32(o + 12)); var nt := int(rb.decode_u32(o + 16)); o += 20
+				var tail: int = nv + (4 - nv % 4) % 4 if sky else 0
+				if lod != 0: o += nv * 24 + nt * 12 + tail; continue
+				var vv := PackedVector3Array(); vv.resize(nv)
+				for vi in nv: vv[vi] = Vector3(rb.decode_float(o + 12 * vi) + w.origin.x, w.surface_y + rb.decode_float(o + 12 * vi + 8), -rb.decode_float(o + 12 * vi + 4) + w.origin.y)
+				o += nv * 24
+				for t in nt * 3: _rock_faces.append(vv[int(rb.decode_u32(o + 4 * t))])
+				o += nt * 12 + tail
+	for i in range(0, _rock_faces.size(), 3): add.call(_rock_faces[i], _rock_faces[i + 1], _rock_faces[i + 2])
+
+## The test's R1 gap for one colony (1e9 = no surface met: the test skips those too).
+func _seat_gap(p: Vector3, n: Vector3, r: float) -> float:
+	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t)
+	var best := 1e9
+	for q in 7:
+		var o := p
+		if q > 0: o += (t * cos(q * TAU / 6.0) + u * sin(q * TAU / 6.0)) * 0.3 * r
+		var a := o + n * 0.5; var b := o - n * 1.0
+		var lo := a.min(b); var hi := a.max(b); var dmin := 1e9
+		for gx in range(floori(lo.x / 2.0), floori(hi.x / 2.0) + 1):
+			for gz in range(floori(lo.z / 2.0), floori(hi.z / 2.0) + 1):
+				var tr = _tri_hash.get(Vector2i(gx, gz))
+				if tr == null: continue
+				var f: Array = tr
+				for i in range(0, f.size(), 3):
+					var h = Geometry3D.segment_intersects_triangle(a, b, f[i], f[i + 1], f[i + 2])
+					if h != null: dmin = minf(dmin, a.distance_to(h))
+		if dmin < 1e8: best = minf(best, dmin - 0.5)
+	return best
+
 func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var c := CellStreamer.coords(key)
 	var x0 := c.x * 64.0; var z0 := c.y * 64.0
 	var live: Dictionary = TerrainMesher.build(w, x0, z0, 64.0, 2.0, 0.0, null)
+	_seat_hash(w, x0, z0)
 	var coarse: Dictionary = TerrainMesher.build(w, x0, z0, 64.0, 8.0, 0.0, null)
 	var sy := w.surface_y
 	var cen_c := Vector3(x0 + 32.0, sy, z0 + 32.0)     # every MultiMesh of the cell sits here; instance rows are relative to it
@@ -246,6 +305,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		if absf(p.y - ly) > ROCK_CLEAR_M: counts.on_rock += 1
 		counts.dy_max = maxf(counts.dy_max, absf(dy))
 		var ng := _g(n_sg)
+		var sgap := _seat_gap(p, ng, rad) if args.get("seatcheck", "1") != "0" else 0.0
+		if sgap > 0.02 and sgap < 1e8:
+			counts.dropped_floating = int(counts.get("dropped_floating", 0)) + 1; continue
 		var me := pos.size()
 		var xf := Transform3D(basis, p - cen_c)
 		pos.append(p); rads.append(rad); nrms.append(ng)

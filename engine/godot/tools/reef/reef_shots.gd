@@ -98,6 +98,8 @@ func _setup() -> void:
 		["10_deep_face_50m", Vector3(f50 + 5, sy - 49, cz - 3), Vector3(f50, sy - 51, cz + 2)],     # round 4 (critique r3): black coral lives below 42 m, no view reached it
 	]
 	print("REEF_SHOTS face x at 12/22/30/40 m: %.1f %.1f %.1f %.1f" % [f12, f22, f30, f40])
+	var only := OS.get_environment("AO_ONLY")     # comma list of frame-name prefixes (e.g. "9_,1_"): only those frames
+	if only != "": shots = shots.filter(func(sh): return Array(only.split(",")).any(func(o): return String(sh[0]).begins_with(o)))
 	_next()
 
 func _next() -> void:
@@ -116,7 +118,11 @@ func _next() -> void:
 func _tick() -> void:
 	if si < 0 or si >= shots.size(): return
 	wait += 1
-	if g.streamer == null or (g.streamer.pending.is_empty() and g.streamer.queue.is_empty()): settled += 1
+	var quiet: bool = g.streamer == null or (g.streamer.pending.is_empty() and g.streamer.queue.is_empty())
+	if quiet:   # reef cells too (ReefCell.idle: draws made, pick done at this eye), as tools/stream_shots.gd
+		for c in _reef_cells(root):
+			if not c.idle(): quiet = false; break
+	if quiet: settled += 1
 	else: settled = 0
 	if settled < 16 or wait < (48 if views != "" else 30): return
 	var p: String = out.path_join(shots[si][0] + ".png")
@@ -127,3 +133,8 @@ func _tick() -> void:
 	for n in root.find_children("Reef_*", "", true, false): reef += 1
 	print("SHOT %s (reef cells %d, after %d frames)" % [p, reef, wait])
 	_next()
+
+func _reef_cells(n: Node, out_l := []) -> Array:
+	if n is ReefCell: out_l.append(n)
+	for k in n.get_children(): _reef_cells(k, out_l)
+	return out_l
