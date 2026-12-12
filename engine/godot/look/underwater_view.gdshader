@@ -75,7 +75,10 @@ void fragment() {
 		float ocean = sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz));   // past the reef: the open ocean's water (as sea_top)
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
 		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
-		ocean = max(ocean, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz + d.xz * min(L, 300.0))));
+		// (look thread 12 Dec, coherence 'two waters': probed at the ray's end, min(L, 300 m), a level ray out through the reef pass
+		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
+		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
+		ocean = max(ocean, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz + d.xz * min(L, w_glow_reach()))));
 		vec3 glow;
 		// Is there a floor under this ray? Not when the eye is below the lagoon floor (down a reef wall), nor where the floor map
 		// round the eye holds nothing (open water past the drawn floor); outside the map the lagoon's floor plane is assumed, as
