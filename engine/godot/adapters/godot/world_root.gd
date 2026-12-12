@@ -115,11 +115,10 @@ static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.ge
 static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_environment("AO_STORM_DIM") != "" else 2.5   # Gary picked storm D (29 Nov 00:54Z)
 ## share of colour taken out under a full deck (x overcast^2): a storm's lagoon goes grey-green instead of holiday cyan
 static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.45
-## Style candidates (Gary 12 Dec, two-style comparison, plans/look/STYLE_AB.md): AO_STYLE=nemo|abzu, unset = today's look.
-## Water's share (look thread): nemo = today's physical water (shallow haze full, the deep dial below the knee); abzu = a strong
-## coloured gradient haze everywhere (fog 1.35), lifted teal, soft broad caustics (CausticsMap: water_caus_k.w). Env levers win.
+## Style candidates (Gary 12 Dec, two-style comparison, plans/look/STYLE_AB.md): AO_STYLE=nemo = style A (Gary picked A 12 Dec 20:12Z; abzu dropped), unset = today's look.
+## Water's share (look thread): nemo = today's physical water (shallow haze full, the deep dial below the knee) + w_nemo grade. Env levers win.
 static var STYLE := OS.get_environment("AO_STYLE")
-static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else (0.6 if STYLE == "abzu" else (0.0 if STYLE == "nemo" else 0.2))   # water hue 189 -> 194 deg at the key frame, sand unchanged
+static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else (0.0 if STYLE == "nemo" else 0.2)   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const VIEW_FAR_M := 6000.0      # the camera's far plane, m: past it the sky draws the far sea (look/sky.gdshader)
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
@@ -155,7 +154,7 @@ static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_enviro
 ## seams: lagoon glow vs abyss vs floor stand-in vs ocean probe). Blends in per eye over water_neutral_z..+12 m; lagoon exact.
 ## AO_WATER_UNIFIED=1 on; AO_FOG_K = the water's own brightness dial (1 = matched to today's horizontal at depth)
 static var WATER_UNIFIED := float(OS.get_environment("AO_WATER_UNIFIED")) if OS.get_environment("AO_WATER_UNIFIED") != "" else 1.0
-static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else (1.35 if OS.get_environment("AO_STYLE") == "abzu" else 0.5)
+static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else 0.5
 ## GOD-RAY CARDS (Gary 5 Dec: "cards for god rays, should improve quality and performance"): soft world-stable cards along the
 ## beam (adapters/godot/god_ray_cards.gd, look/god_ray_cards.gdshader) instead of the marched shafts. AO_GOD_CARDS=1 on (the
 ## marched shafts go off); AO_GOD_CARD_K brightness lever.
@@ -590,7 +589,7 @@ func apply(cam_y: float) -> Dictionary:
 	# the water's haze dial (Gary 5 Dec picked 0.5 on the DEEP views) belongs to the deep: it was global, so the lagoon's haze was
 	# halved too and its shaded faces stayed near black past 20 m (coherence round 1, 12 Dec: key camera darks L* 22 vs v7c 32;
 	# at full haze 32, mids 58 vs 59). Full haze in the shallows, the picked dial below the knee, by the eye's depth (as the eye)
-	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(1.35 if STYLE == "abzu" else (0.75 if STYLE == "nemo" else 1.0), WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)))
+	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(0.75 if STYLE == "nemo" else 1.0, WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)))
 	# twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk. Above and under water alike (look thread 11 Dec, Mac bench bug
 	# "dusk blown"): under water it was skipped, and the steady under-water eye held the lagoon at day brightness at dusk (white sand)
 	bias -= twilight_dim * 4.0 * nw * (1.0 - nw)
@@ -769,7 +768,7 @@ static func declare_globals() -> void:
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
 		"water_sun_w": [V, Vector3.UP], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
-		"water_glow_k": [F, 1.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "water_style": [F, 2.0 if STYLE == "abzu" else (1.0 if STYLE == "nemo" else 0.0)], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
+		"water_glow_k": [F, 1.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "water_style": [F, 1.0 if STYLE == "nemo" else 0.0], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
 		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()],

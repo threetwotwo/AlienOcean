@@ -15,7 +15,7 @@
 #include "res://look/caustic_waves.gdshaderinc"
 global uniform sampler2D water_caus_map : repeat_enable, filter_linear;
 global uniform vec4 water_caus_k;      // x: 1 = read the map, 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off;
-                                       // w: the net's strength change (style candidates: abzu -1 = no net, nemo +0.3 = crisper; 0 = today)
+                                       // w: the net's strength change (style A nemo +0.3; 0 = today)
 const float CAUS_S = 0.90;             // live Unreal strength: CausticStrength 0.70 + CausticPerStop 0.10 x ExposureBias 2.0
 const float CAUS_HEADROOM = 2.0;       // live Unreal CausticHeadroom: the light function's ceiling, x plain sun
 const float CAUS_MASK_M = 0.30;        // the light function fades in over the first 30 cm under the still surface
@@ -126,6 +126,7 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 	if (depth <= 0.0 || water_caus_k.z > 0.5) return 1.0;
 	vec2 e = wpos.xz + sun_w.xz * (depth / max(sun_w.y, 0.2));   // where this point's sunlight came through the surface
 	vec2 X = vec2(e.x, -e.y);
+	if (water_style > 0.5 && water_style < 1.5) { X *= 2.0; pixel_m *= 2.0; }   // style A round A1: cells half the size (v7c's fine net)
 	float nw = clamp(log2(max(depth, 1e-3) / CAUS_D0) / CAUS_DSTEP, 0.0, 2.0);
 	// (only the map is read twice: the per-pixel net, for checks, is ~1000 sin/cos a copy and drifts without the cross-fade)
 	float kz = depth > CAUS_DEPTHS[2] ? CAUS_DRIFT_K * log(depth / CAUS_DEPTHS[2]) : 0.0;

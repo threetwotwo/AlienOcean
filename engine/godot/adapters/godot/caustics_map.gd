@@ -77,8 +77,8 @@ func _push() -> void:
 	for vp: SubViewport in slope_vps: vp.render_target_update_mode = mode
 	focus_vp.render_target_update_mode = mode; map_vp.render_target_update_mode = mode
 
-## w: the net's strength change, 0 = today; style candidates (AO_STYLE): abzu -1 (no net), nemo +0.3 (crisper). AO_CAUS_GAIN wins.
+## w: the net's strength change, 0 = today; style A (AO_STYLE=nemo): see _soft(). AO_CAUS_GAIN wins.
 func _soft() -> float:
 	if OS.get_environment("AO_CAUS_GAIN") != "": return float(OS.get_environment("AO_CAUS_GAIN"))
 	var st := OS.get_environment("AO_STYLE")
-	return -1.0 if st == "abzu" else (0.3 if st == "nemo" else 0.0)
+	return -0.35 if st == "nemo" else 0.0   # style A round A1: half nemo r1's contrast (v7c near-sand spread 15.5)

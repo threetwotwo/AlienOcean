@@ -60,7 +60,6 @@ void fragment() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
-	if (water_style > 1.5) S.xy *= 0.3;   // style candidate abzu: a smooth, low-frequency underside
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
@@ -77,6 +76,7 @@ void fragment() {
 	float m0 = 1.0 - 1.7689 * (1.0 - cim * cim);
 	vec2 gm = 3.5378 * cim * (-I.xy - cim * S.xy / lenN) / lenN;
 	float sg = sqrt(0.496 * max(S.z, 0.0) * dot(gm, gm) + 0.0833 * fm * fm) + 1e-6;
+	if (water_style > 0.5 && water_style < 1.5) sg = sg * 2.5 + 0.02;   // style A: a soft Snell's window edge, no hard bright blobs at its rim
 	float cov = 1.0 / (1.0 + exp(-clamp(1.702 * m0 / sg, -30.0, 30.0)));
 	float mp = clamp(0.5 * (m0 + sqrt(m0 * m0 + 0.6366 * sg * sg)) / max(cov, 1e-4), 0.0, 1.0);
 	float cie = sqrt(clamp(1.0 - (1.0 - mp) / 1.7689, 0.0, 1.0));
@@ -167,7 +167,7 @@ void fragment() {
 	vec3 c = water_a + water_b;
 	vec3 rg = sea_gdt(normalize(Rr));
 	vec3 glow = w_glow(rg, 0.0, uL);
-	vec3 u_mir = glow + f_lit * exp(-c * uL);
+	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? 0.4 : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The
@@ -225,7 +225,6 @@ void fragment() {
 			col = mix(col, max(colu * w_unified_T(L) * sharp + (wu + gu) * water_exposure, vec3(0.0)), uw);
 		}
 		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
-		if (water_style > 1.5) col = w_abzu(colu, d, z0, L, water_exposure);   // style candidate abzu (the eye's path)
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	if (hot_probe <= 0.0) ALBEDO = min(ALBEDO, vec3(30000.0));
