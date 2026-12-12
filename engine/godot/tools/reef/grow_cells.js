@@ -85,6 +85,19 @@ if (RP) { const R = RP.R || 1.5, Rc = Math.ceil(R / RCELL);
 // the larval supply is conserved, only spread by the relief (Fable critique r6: lowering it on the face deleted colonies instead of moving
 // them to the lips): RNORM scales the supply so its mean over the samples that can hold a colony stays 1
 let RNORM = 1;
+// ROUND 7 (12 Dec, coherence critique S 3.9: "even scatter, no focal cluster, no size hierarchy"): FOCAL CLUSTERS (preset relief.hot
+// {spacing, sigma, base, smooth}). Larvae are not spread evenly: eddies behind prows and lip bulges hold them (retention zones; Wolanski &
+// Hamner 1988 topographic eddies), so recruits pile up near a few prominent points and early settlers there grow the biggest. Hot spots =
+// local maxima of convexity smoothed over `smooth` m, at least `spacing` m apart, on samples that can hold a colony; supply multiplier =
+// base + (1 - base) x exp(-d^2 / 2 sigma^2) to the nearest spot (supply still conserved by RNORM below).
+const HOT = RP && RP.hot ? RP.hot : null, hotSpots = [];
+if (HOT) { const Rs = HOT.smooth || 4, Rc = Math.ceil(Rs / RCELL), sm = new Float32Array(pts.length);
+  pts.forEach((p, i) => { let s2 = 0, n = 0; for (let a = -Rc; a <= Rc; a++) for (let b = -Rc; b <= Rc; b++) for (let e = -Rc; e <= Rc; e++) for (const j of rgrid.get(rkey(p[0] + a * RCELL, p[1] + b * RCELL, p[2] + e * RCELL)) || []) { const q = pts[j]; if ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 > Rs * Rs) continue; s2 += q[11]; n++; } sm[i] = n ? s2 / n : 0; });
+  const order = pts.map((p, i) => i).filter(i => !(pts[i][2] > -P.bare_above_m || pts[i][7] > P.bare_loose_m) && inArea(pts[i][0], pts[i][1]) && sm[i] > 0).sort((a, b) => sm[b] - sm[a]);
+  for (const i of order) { const p = pts[i]; if (hotSpots.every(h => (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 + (h[2] - p[2]) ** 2 >= HOT.spacing ** 2)) hotSpots.push([p[0], p[1], p[2], sm[i]]); }
+  for (const p of pts) { let d2 = 1e9; for (const h of hotSpots) d2 = Math.min(d2, (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 + (h[2] - p[2]) ** 2); p[12] = HOT.base + (1 - HOT.base) * Math.exp(-d2 / (2 * HOT.sigma * HOT.sigma)); }
+  console.log('REEF_HOT spots', hotSpots.length); }
+const hotOf = p => HOT ? p[12] : 1;
 const smooth = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 if (P.cover_depth) for (const p of pts) p[6] = Math.max(0, Math.floor(-p[2] / 10));
 // round 6: the cover cap is a stand-in for what the light and the ground hold, so it is kept per relief class too (preset relief.cap
@@ -92,11 +105,16 @@ if (P.cover_depth) for (const p of pts) p[6] = Math.max(0, Math.floor(-p[2] / 10
 // spur-and-groove; Sebens 1991). Zone = band x 3 + class (0 face, 1 lip c > 0.3, 2 groove c < -0.3)
 const RCAP = P.cover_depth && RP && RP.cap ? RP.cap : null;
 if (RCAP) for (const p of pts) p[6] = p[6] * 3 + (p[11] > 0.3 ? 1 : p[11] < -0.3 ? 2 : 0);
-if (RP && RP.conserve !== false) { let sum = 0, n = 0; for (const p of pts) { if (p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) continue; sum += (RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11]); n++; } RNORM = n && sum ? n / sum : 1; console.log('REEF_RELIEF supply scale', RNORM.toFixed(2)); }
-const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) { const v = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); if (RCAP) { c[b * 3] = Math.min(0.85, v * RCAP.face); c[b * 3 + 1] = Math.min(0.85, v * RCAP.lip); c[b * 3 + 2] = Math.min(0.85, v * RCAP.groove); } else c[b] = v; } return c; })() : P.cover_cap;
+// round 7: supply alone never limits (200 years fill every zone to its cap, so the layout came out even, Clark-Evans 1.25). What a
+// retention spot changes is how much cover the place holds: recruits keep arriving, the stand fills and overgrows. So zones split by the
+// hot field too (spot: p[12] > 0.5), cap x relief.hot.spotCap there and x relief.hot.restCap elsewhere: clusters with bare rest between
+const HSPLIT = HOT && HOT.spotCap ? HOT : null;
+if (HSPLIT && RCAP) for (const p of pts) p[6] = p[6] * 2 + (p[12] > 0.5 ? 1 : 0);
+if (RP && RP.conserve !== false) { let sum = 0, n = 0; for (const p of pts) { if (p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) continue; sum += hotOf(p) * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])); n++; } RNORM = n && sum ? n / sum : 1; console.log('REEF_RELIEF supply scale', RNORM.toFixed(2)); }
+const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) { const v = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); if (RCAP) { const cls = [RCAP.face, RCAP.lip, RCAP.groove]; for (let k = 0; k < 3; k++) { const z = b * 3 + k; if (HSPLIT) { c[z * 2] = Math.min(0.85, v * cls[k] * HSPLIT.restCap); c[z * 2 + 1] = Math.min(0.85, v * cls[k] * HSPLIT.spotCap); } else c[z] = Math.min(0.85, v * cls[k]); } } else c[b] = v; } return c; })() : P.cover_cap;
 const o = Object.assign({}, P.run, { swellFrom: swell, zone: p => p[6], coverCap: coverCapOf,
   light: P.sky ? p => Math.exp(-0.08 * -p[2]) * (0.1 + 0.9 * p[10]) : undefined,
-  recruit: RP ? p => RNORM * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])) : undefined,
+  recruit: RP ? p => RNORM * hotOf(p) * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])) : undefined,
   bare: p => p[2] > -P.bare_above_m || p[7] > P.bare_loose_m });     // sand (loose cover over bare_loose_m) and the surf zone stay bare
 const FAULT = process.env.FAULT || '';     // planted fault 'no_standoff': growth may touch and overlap (R2 must catch it)
 if (FAULT === 'no_standoff') { o.standoff = 1; o.contact = 0.4; }
