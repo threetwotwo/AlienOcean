@@ -915,7 +915,17 @@ const SUP_PUSH := Vector2(0.24, 0.025)    # leaving resting palms: s the fingert
 ## the up half, ended sinking (-0.012 m/s) and her chest fell back from 10.6 to 7 mm before the first palm peeled. Now the
 ## push is along the arms, followed, and held: B91c the arms lengthen 11-12 mm (the reflex's peel waits for 10), elbows
 ## open 9-15 deg, chest up 11-12 mm when she moves off (J83 5-15)
-const SUP_PUSH_LIFT := 0.008               # m: her travel along the arms over the push (one palm's whole load; a fingertip hand SUP_TIP_LOAD of it): its speed ramps over SUP_PUSH_RAMP of the push at each end, peak 0.044 m/s (J83 counts her moved off at 0.05)
+## (r8 push; fingers_spine s2_trunk, critique_trunk 3: "the arms push from a fixed torso") ROOT: the push path fixed her
+## chest's rise at ~11 mm, nearly all of it the nose-up (the arm lies 64 deg off plumb, so 8 mm along it rose 3.5 mm), and
+## the arms' whole lengthening (12.6 mm) was the elbows': a shoulder blade sharing the push (serratus) could only take its
+## travel out of the elbows (tried in body_rig: +5 mm of girdle, J78 elbow 8 -> 7.1 deg). In a real push the chest rises
+## ~20-25 mm on elbows and shoulder blades together. Now the push also lifts her straight up (SUP_PUSH_RISE: a rise
+## lengthens a 64 deg arm only ~0.44 of itself, so it raises her chest more per mm of arm than the arm's own line does), on
+## the same followed speed plateau, all before the first palm peels (the reflex peels only once the motor's push is done):
+## B91c chest +22.3-23.1 mm at the first peel, B91d +21.1-22.0 (20-120 Hz), the arms lengthen ~18 mm, the elbows open 15-18 deg,
+## so a girdle's few mm of protraction can come on top with the elbows still past 8 deg (J78 push)
+const SUP_PUSH_LIFT := 0.010               # m: her travel along the arms over the push (one palm's whole load; a fingertip hand SUP_TIP_LOAD of it): its speed ramps over SUP_PUSH_RAMP of the push at each end (r8 push: 0.008 -> 0.010)
+const SUP_PUSH_RISE := 0.011               # m: (r8 push) her travel straight up over the push, with SUP_PUSH_LIFT on one speed plateau (by the hands' load as it): peak ~0.095 m/s, under the 0.10 at which J78 and the reflex count her moving (J83 now counts the move off along her heading: the push goes up and back)
 const SUP_PUSH_RAMP := 0.25               # share of the push its speed takes to come up (sin2), and to go
 const SUP_PUSH_K := Vector2(40.0, 10.0)   # 1/s: the push's speed and turn are followed at x; her pitch is pulled to its line at y (the push's nose-up, held while a palm stays on the sand)
 const SUP_KICK_AT := 0.12                 # s: her legs' first downbeat comes this long after her last palm leaves the sand (pushed off her palms: their stroke waits for her hands; push lift 2: 0.08 -> 0.12 once the wait really held, below: at 0.08 her kick ran the second wrist off the sand at 0.46-0.49 m/s at 20 Hz, J78 0.5)
@@ -1957,15 +1967,19 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var p_rate := SUP_PUSH.y * 30.0 * pu * pu * (1.0 - pu) * (1.0 - pu) / SUP_PUSH.x + SUP_PUSH_K.y * (_push_p0 + SUP_PUSH.y * mj - att_pitch)
 				att_rate += (p_rate - att_rate) * exp_k(SUP_PUSH_K.x, h)
 				# (push lift) and her palms push her away from them along her opening arms, which then come to their stop and
-				# hold her there (push lift 2: her speed along the line followed on its plateau; across it she is free)
+				# hold her there (push lift 2: her speed along the line followed on its plateau; across it she is free; r8
+				# push: the line is the arms' and straight up, SUP_PUSH_LIFT and SUP_PUSH_RISE, her chest up ~22 mm)
 				var pdl := _push_d.length()
 				if pdl > 1e-4:
 					var pdn := _push_d / pdl
 					var g := 1.0
 					if pu < SUP_PUSH_RAMP: g = pow(sin(0.5 * PI * pu / SUP_PUSH_RAMP), 2.0)
 					elif pu > 1.0 - SUP_PUSH_RAMP: g = pow(sin(0.5 * PI * (1.0 - pu) / SUP_PUSH_RAMP), 2.0)
-					var vd := SUP_PUSH_LIFT * pdl * g / ((1.0 - SUP_PUSH_RAMP) * SUP_PUSH.x)
-					vel += pdn * ((vd - vel.dot(pdn)) * exp_k(SUP_PUSH_K.x, h))
+					var pv := (pdn * SUP_PUSH_LIFT + Vector3.UP * SUP_PUSH_RISE) * pdl
+					var pvl := pv.length()
+					pv /= pvl
+					var vd := pvl * g / ((1.0 - SUP_PUSH_RAMP) * SUP_PUSH.x)
+					vel += pv * ((vd - vel.dot(pv)) * exp_k(SUP_PUSH_K.x, h))
 				_push_t += h
 			elif not c.thalassa_exact and _push_free and sup_on:
 				# (push lift) pushed up, the palm still on the sand holds her trunk where the push left it, until it peels
