@@ -34,6 +34,7 @@ const StreamLoader := preload("res://adapters/godot/stream_loader.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const FishSenses := preload("res://core/m31_school/fish_senses.gd")
+const GirlNoise := preload("res://core/m31_school/girl_noise.gd")
 const WaterOptics := preload("res://core/world/water_optics.gd")
 
 @export var start_hour := 12.0                 # hour of the day on the first game day (start_day); >= 24 = a clock hour
@@ -69,6 +70,10 @@ var cam: Camera3D = null
 var reader = null
 var input_source := Callable()                 # (t) -> InputPacket; set by tests/films, else the InputReader
 var school_nodes: Array = []
+var fish_lux := 10000.0                         # M31 D10: the light on the sea the schools were given this tick (lux)
+var girl_noise_db := 88.0                       # M31 D10: her noise the fish hear (dB re 1 uPa at 1 m), each tick
+var _girl_noise := GirlNoise.new()
+var _fish_kd := FishSenses.kd(WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k))   # 1/m at green
 var _fish_water_c := FishSenses.beam_c(WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k))   # 1/m at green
 var bubbles: Node = null                       # Bubbles plug (bubbles thread)
 var lagoon: Node3D
@@ -149,6 +154,16 @@ func add_school(cfg: Dictionary) -> Node:
 	school_nodes.append(s)
 	return s
 
+## Her noise for the fish (M31 D10): speed, the breath clock's exhales under water, splashes at the surface.
+func _update_girl_noise(step_dt: float) -> void:
+	if girl == null or girl.body == null or girl.brig == null: return
+	var sw = girl.body.motor.swimmer
+	var bo: Dictionary = girl.brig.brain_out
+	var head: Vector3 = girl.pose.headMat.origin if girl.pose.has("headMat") else girl.centre()
+	var under := head.y < world_root.water.water_y(head.x, head.z, clock.t) - 0.03
+	girl_noise_db = _girl_noise.update(step_dt, (sw.vel as Vector3).length(), int(girl.brig.underwater_exhales),
+		float(bo.get("breathPhase", 0.0)), under, float(sw.splash_cooldown))
+
 static func _global_script(cls: String) -> Script:
 	for c in ProjectSettings.get_global_class_list():
 		if c["class"] == cls: return load(c["path"])
@@ -195,6 +210,7 @@ func _physics_process(_delta: float) -> void:
 	_mark("actors", tp)
 	# fauna
 	tp = Time.get_ticks_usec()
+	_update_girl_noise(dt)
 	if mounts.is_mounted("fauna"):
 		for s in school_nodes:
 			# M31 D10: the fish sense her through the water (clarity -> vision range) and hear her (noise from her speed);
@@ -203,10 +219,14 @@ func _physics_process(_delta: float) -> void:
 			for k in seen.size():
 				if seen[k].kind == "player":
 					var pv: Dictionary = seen[k].duplicate()
-					pv["noise_db"] = FishSenses.girl_noise_db((pv.vel as Vector3).length())
+					pv["noise_db"] = girl_noise_db
 					seen[k] = pv
 			if s.sim != null:
 				s.sim.water_c = _fish_water_c
+				# the light the school sees: the sky clock's light on the sea, down through the water to the school
+				var wy: float = world_root.water.water_y(s.home.x, s.home.z, clock.t)
+				fish_lux = float(world_root.state.get("total", 10000.0))      # last tick's sky (the world phase comes after)
+				s.sim.light = FishSenses.light_level(fish_lux, wy - s.home.y, _fish_kd)
 			s.actors = seen
 			s.advance(dt, false)                  # step only; drawn once per rendered frame in _process
 	_mark("fauna", tp)

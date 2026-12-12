@@ -137,3 +137,18 @@ static func update_fast(aw: float, pre: PackedFloat64Array, fwd: Vector3, off: V
 		return target + (aw - target) * exp(-rate * dt)
 	var dec := aw * exp(-dt / DECAY_T)
 	return dec if target < dec else target
+
+# ---------------------------------------------------------------- round 2 (12 Dec): the world's light and her sounds
+## Diffuse attenuation of downwelling light at green, 1/m (Kd ~ a + bb, Kirk 1994; the water optics' own a and bb).
+static func kd(optics: Dictionary) -> float:
+	return float((optics.a as Vector3).y + (optics.bb as Vector3).y)
+
+## The fish's light level 0 (dark) .. 1 (full day vision) from the light on the sea (lux, the sky clock's "total") at a
+## depth (m). Underwater light E = E0 exp(-Kd z) (Beer-Lambert, diffuse). Fish vision spans ~5 decades: no useful contrast
+## vision under starlight (0.001 lux), full photopic vision from ~100 lux (reef fish cone thresholds, Lythgoe 1979;
+## Munz & McFarland 1973). Mapped as the squared fraction of those decades (stand-in curve): full moon at the surface
+## (0.32 lux) = 0.25, civil twilight (~10 lux) = 0.64, overcast day or more = 1.
+static func light_level(surface_lux: float, depth_m: float, kd_m: float) -> float:
+	var e := maxf(surface_lux, 1e-9) * exp(-maxf(kd_m, 0.0) * maxf(depth_m, 0.0))
+	var f := clampf((log(e) / log(10.0) + 3.0) / 5.0, 0.0, 1.0)
+	return f * f

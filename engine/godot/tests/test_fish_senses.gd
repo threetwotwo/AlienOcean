@@ -4,6 +4,7 @@
 extends SceneTree
 
 const Senses := preload("res://core/m31_school/fish_senses.gd")
+const GirlNoise := preload("res://core/m31_school/girl_noise.gd")
 const Sim := preload("res://core/m31_school/school_sim.gd")
 const Species := preload("res://core/m31_school/school_species.gd")
 
@@ -205,6 +206,43 @@ func _run() -> void:
 	var inside := 0
 	for i in s10.N: if s10.world_pos(i).distance_to(g10) < 0.3: inside += 1
 	_add("F10", "rush in the dark: sensed before contact (lateral line / hearing), startles, nobody inside her", first_aware_d > 0.3 and startled >= 1 and inside == 0, {"nearest_fish_when_first_aware_m": first_aware_d, "startled": startled, "inside": inside})
+	# F12 the world's light at the school (round 2)
+	var kd12 := 0.1
+	var noon := Senses.light_level(100000.0, 3.0, kd12)
+	var moon12 := Senses.light_level(0.32, 0.0, kd12)
+	var star := Senses.light_level(0.001, 0.0, kd12)
+	var twi := Senses.light_level(10.0, 0.0, kd12)
+	var deep := Senses.light_level(10.0, 40.0, kd12)      # twilight seen from 40 m down: 10 x e^-4 = 0.18 lux
+	var mono := true
+	var prev12 := -1.0
+	for k in 80:
+		var l := Senses.light_level(pow(10.0, -4.0 + k * 0.1), 2.0, kd12)
+		if l < prev12 - 1e-12: mono = false
+		prev12 = l
+	_add("F12", "the school's light: noon 1, twilight 0.64, full moon 0.25, starlight 0, dimmer with depth, never darker as the sky brightens",
+		absf(noon - 1.0) < 1e-9 and absf(twi - 0.64) < 1e-6 and absf(moon12 - 0.25) < 0.01 and star < 1e-9 and deep < twi and mono,
+		{"noon_3m": noon, "twilight": twi, "full_moon": moon12, "starlight": star, "twilight_40m": deep, "monotonic": mono})
+	# F13 her sounds from the game's events (exhale on the breath clock, splash at the surface)
+	var gn := GirlNoise.new()
+	var dt13 := 1.0 / 60.0
+	var log13 := []
+	var ph13 := 0.0
+	var nex := 0
+	var cool := 0.0
+	for k in 600:      # 10 s: an exhale at 2 s (breath phase 0.4 -> 1 over 1.5 s), a splash at 6 s
+		var tt := k * dt13
+		if absf(tt - 2.0) < dt13 * 0.5: nex += 1
+		ph13 = clampf(0.4 + (tt - 2.0) / 1.5 * 0.6, 0.0, 1.0) if tt >= 2.0 and tt < 3.5 else 0.1
+		if absf(tt - 6.0) < dt13 * 0.5: cool = 0.4
+		cool = maxf(cool - dt13, 0.0)
+		log13.append(gn.update(dt13, 0.5, nex, ph13, true, cool))
+	var at := func(tt: float) -> float: return log13[int(tt / dt13)]
+	var base13: float = Senses.girl_noise_db(0.5)
+	var held := 0
+	for v in log13: if v >= 150.0: held += 1
+	var ok13: bool = at.call(1.0) == base13 and at.call(2.5) >= 125.0 and at.call(4.0) == base13 and at.call(6.1) >= 150.0 and at.call(7.0) == base13 and held >= 9
+	_add("F13", "her sounds: exhale loud while the breath runs out, splash held 0.3 s (seen by a 30 Hz step), quiet otherwise",
+		ok13, {"1s": at.call(1.0), "2.5s_exhale": at.call(2.5), "4s": at.call(4.0), "6.1s_splash": at.call(6.1), "7s": at.call(7.0), "splash_ticks": held})
 	# F11 cost
 	var ms := {}
 	for on in [false, true]:

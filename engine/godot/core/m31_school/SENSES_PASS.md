@@ -19,7 +19,10 @@ until it has sensed her; once one has, the existing startle cascade carries the 
 | F8 | Tick-rate free | awareness of a step stimulus integrated at 1/30, 1/60, 1/120 s for 3 s | worst difference <= 1e-6 at shared times |
 | F9 | School scenarios | 80 trevally, open water, girl 8 m from the school, 10 s: (a) night, still, quiet, no lamp; (b) night + lamp; (c) day, clear (c 0.2), hovering 15 m; (d) day, murky (c 1.0), hovering 15 m | aware share (aw >= 0.5): (a) <= 5 %; (b) >= 80 %; (c) >= 80 %; (d) <= 10 % |
 | F10 | Rush in the dark | night, no lamp, girl rushes in from behind at 2.5 m/s (noise model) | fish become aware before contact (lateral line / hearing), >= 1 startled by her, nobody inside her keep-out at the end |
+| F12 | The world's light at the school (round 2, 12 Dec) | light_level(sky lux on the sea, depth, Kd) | noon 1; civil twilight (10 lux) 0.64; full moon (0.32 lux) 0.25 +- 0.01; starlight ~0; twilight from 40 m darker than at the surface; never darker as the sky brightens |
+| F13 | Her sounds from the game's events (round 2) | girl_noise.gd: 10 s with an exhale at 2 s and a splash at 6 s | 125 dB while the breath runs out, back to her finning level after; 150 dB held >= 0.15 s (seen by a 30 Hz school step); quiet otherwise |
+| G11 | In the game (tests/test_game_root.gd, round 2) | every tick, 30/60/120 fps | each school's light = light_level(the sky the last tick left, its depth); the player's view carries her noise 88-150 dB; R2's dawn raises the school's light by >= 0.3 |
 | F11 | Cost (cloud CPU) | 120 fish, 1 actor, 300 steps, senses on vs off | added <= 1.0 ms a step (mean) |
 
 Stand-in values (labelled, R15): the noise source levels and the hearing threshold are literature ranges, not recordings
-of our girl; HARD_PROBLEMS row "fish senses: real noise levels". Line of sight through rock is not yet in vision (next lever).
+of our girl; HARD_PROBLEMS row "fish senses: real noise levels". Line of sight through rock is not yet in vision (next lever). The light curve (log lux squared) is a stand-in.

@@ -14,6 +14,9 @@
 ##   G7 schools      each school's perceived list is the registry's, the player first when in range
 ##   G8 streaming    the girl's cell is live once the streamer has settled
 ##   G9 leaks        node count flat after warm-up; registry size constant through add/remove churn
+##   G11 fish senses each school's light is FishSenses.light_level(the sky's light on the sea, its depth) and within
+##                   0..1; the sky light used is the sky the last tick left (exact); the player's view carries her noise (88-150 dB);
+##                   R2's dawn raises the schools' light (M31 D10, thread "Make fish notice the girl")
 ##   G10 contract    no late registry writes; unknown plug mounts refused; pause runs only clock + world, nothing moves;
 ##                   mean tick under 5 ms (cloud CPU, headless; the fish schools' own phase is reported, not counted:
 ##                   the school module owns its budget)
@@ -24,6 +27,12 @@
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
+const FishSenses := preload("res://core/m31_school/fish_senses.gd")
+const WaterOptics := preload("res://core/world/water_optics.gd")
+var light_first := -1.0
+var light_last := -1.0
+var noise_seen := {}
+var prev_sky_lux := -1.0
 
 var rate := 60
 var out_path := ""
@@ -150,6 +159,7 @@ func _next() -> void:
 	cur = cases[ci]
 	fails = {}; nodes_at_warm = -1; prev_girl = Vector3.INF; girl_was_mounted = true; school_steps = {}; max_tick_ms = 0.0; ticks = 0
 	sum_ms = 0.0; fauna_ms = 0.0; paused_ticks = 0; wall = 0.0
+	light_first = -1.0; light_last = -1.0; noise_seen = {}; prev_sky_lux = -1.0
 	g = GameRoot.new()
 	g.start_hour = float(cur.opts.get("hour", 12.0))
 	g.hours_per_second = float(cur.opts.get("hps", 0.0))
@@ -234,6 +244,24 @@ func _check(tick: int) -> void:
 				if a == null or v.pos != a.pos: _fail("G7", "school holds a stale record of %s" % v.id); break
 			if ids.size() != want.size() or not ids.keys().all(func(k): return want.has(k)): _fail("G7", "school sees %d, brute %d" % [ids.size(), want.size()])
 			elif want.has("girl") and s.actors[0].id != "girl": _fail("G7", "player not first for the school")
+	# G11: fish senses fed from the world (light) and from her (noise)
+	if not paused and g.mounts.is_mounted("fauna"):
+		var kd := FishSenses.kd(WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k))
+		var tot := float(g.world_root.state.get("total", 10000.0))
+		# the fauna phase runs before the world phase re-lights the sky, so the schools get the sky as the last tick left it
+		if prev_sky_lux >= 0.0 and g.fish_lux != prev_sky_lux: _fail("G11", "school light from %.4f lux, sky last tick %.4f" % [g.fish_lux, prev_sky_lux])
+		for s in g.school_nodes:
+			if s.sim == null: continue
+			var wy: float = g.world_root.water.water_y(s.home.x, s.home.z, g.clock.t)
+			var want := FishSenses.light_level(g.fish_lux, wy - s.home.y, kd)
+			if absf(s.sim.light - want) > 1e-9 or s.sim.light < 0.0 or s.sim.light > 1.0: _fail("G11", "light %.5f want %.5f" % [s.sim.light, want])
+			for v in s.actors:
+				if v.kind == "player" and (float(v.get("noise_db", -1.0)) != g.girl_noise_db or g.girl_noise_db < 88.0 or g.girl_noise_db > 150.0): _fail("G11", "player noise %s vs %.1f" % [v.get("noise_db"), g.girl_noise_db])
+		if not g.school_nodes.is_empty() and g.school_nodes[0].sim != null:
+			if light_first < 0.0: light_first = g.school_nodes[0].sim.light
+			light_last = g.school_nodes[0].sim.light
+		noise_seen[snappedf(g.girl_noise_db, 1.0)] = true
+	prev_sky_lux = float(g.world_root.state.get("total", 10000.0))
 	# G8
 	if t > 3.0 and g.mounts.is_mounted("streaming"):
 		var k := CellStreamer.key(floori(gp.x / g.streamer.streamer.cell_size), floori(gp.z / g.streamer.streamer.cell_size))
@@ -292,10 +320,11 @@ func _finish_case() -> void:
 	if mean > 5.0:
 		if OS.get_environment("AO_TIMING_GATE") == "1": _fail("G10", "mean tick %.2f ms over 5 ms" % mean)
 		else: print("REPORT G10 mean tick %.2f ms over 5 ms (not gating; AO_TIMING_GATE=1 gates)" % mean)
+	if cur.name.begins_with("R2") and light_first >= 0.0 and light_last - light_first < 0.3: _fail("G11", "dawn: school light %.3f -> %.3f" % [light_first, light_last])
 	var ok := fails.is_empty()
 	var end: Vector3 = g.girl.body.global_position
 	results.append({"name": cur.name, "ok": ok, "end": [end.x, end.y, end.z], "ticks": ticks, "fails": fails,
-		"max_tick_ms": snappedf(max_tick_ms, 0.01), "mean_tick_ms": snappedf(mean, 0.001), "mean_fauna_ms": snappedf(fauna_ms / maxf(counted, 1), 0.001), "schools": g.school_nodes.size()})
+		"max_tick_ms": snappedf(max_tick_ms, 0.01), "mean_tick_ms": snappedf(mean, 0.001), "mean_fauna_ms": snappedf(fauna_ms / maxf(counted, 1), 0.001), "schools": g.school_nodes.size(), "fish_light": [light_first, light_last], "girl_noise_db_seen": noise_seen.keys()})
 	print("%s %s  end %s  tick mean %.2f / max %.2f ms (+ schools %d: %.2f ms)" % ["PASS" if ok else "FAIL", cur.name, end, mean, max_tick_ms, g.school_nodes.size(), fauna_ms / maxf(counted, 1)])
 	for k in fails: print("   %s x%d  first: %s" % [k, fails[k].n, fails[k].first])
 

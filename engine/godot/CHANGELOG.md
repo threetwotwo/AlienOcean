@@ -1,5 +1,16 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (12 Dec 2026, M31 D10 round 2): the fish see by the sky's light and hear her breath and splashes
+- fish_senses.light_level: the sky clock's light on the sea (lux) down to the school (Beer-Lambert, Kd = a + bb at green,
+  0.06 /m here) mapped over fish vision's 5 decades (starlight 0 .. 100 lux 1; full moon 0.25). game_root sets every
+  school's sim.light each tick from the sky the last tick left (before: never set, so schools always saw as at noon,
+  and the school's own night behaviour, dimmer neighbour vision and more wander, never ran).
+- core/m31_school/girl_noise.gd: her noise from the game's own events: finning by speed, 125 dB while an exhale begun
+  under water runs out (the breath clock's count, as bubbles.gd reads it), 150 dB held 0.3 s at each surface crossing
+  (the swimmer's splash cooldown). game_root feeds it each tick (girl_noise_db).
+- Checks F12, F13 (test_fish_senses.gd) and G11 (test_game_root.gd: all 4 cases pass at 30/60/120 fps, rates agree 0 cm).
+- No lamp yet in the game (only the test level's AO_TEST_LAMP light): actor field "lamp" is ready for it.
+
 ## 0.6.0-dev (11 Dec 2026, M31 D10): fish notice the girl only through real senses
 - New core/m31_school/fish_senses.gd: vision (sighting range 4.8 / c from the water's beam attenuation, her size, her
   motion, ambient light, her lamp, the 60 deg blind cone behind), lateral line (her moving water, 1.5 source lengths x
