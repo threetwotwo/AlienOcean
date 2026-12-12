@@ -13,43 +13,34 @@
   {
    "p": "SB_Bommie_1",
    "at": [
-    -3.4,
+    -3.3,
     1.5,
     0.0
    ],
    "rot": 0.9,
-   "s": 1.4,
-   "with": [
-    "SB_Skirt_1"
-   ],
+   "s": 0.85,
    "role": "left wall of rock along the tunnel, rising past it"
   },
   {
    "p": "SB_Bommie_3",
    "at": [
-    3.6,
-    -0.5,
+    3.4,
+    -0.8,
     0.0
    ],
    "rot": 2.6,
-   "s": 1.3,
-   "with": [
-    "SB_Skirt_3"
-   ],
+   "s": 0.85,
    "role": "right rock mass near the mouth, so the walker enters between rock"
   },
   {
    "p": "SB_Bommie_2",
    "at": [
     3.2,
-    3.6,
+    3.2,
     0.0
    ],
    "rot": 0.4,
-   "s": 1.1,
-   "with": [
-    "SB_Skirt_2"
-   ],
+   "s": 0.8,
    "role": "far right mass, closes the view at the back corner"
   },
   {

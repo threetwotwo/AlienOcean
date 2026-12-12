@@ -108,24 +108,31 @@ void fragment() {
 		} else trans = fresnel_t(cosi, 1.0, N_WATER);   // the open surface seen from above
 		rw = refract(rd, n, 1.0 / N_WATER);
 	}
-	// where the refracted ray meets the scene: one reprojection (march to the straight ray's scene distance, look up there)
+	// where the refracted ray meets the scene: a short fixed-point search in screen space. March to a guess distance along
+	// the refracted ray, look up the depth there, take the distance of what the screen shows as the next guess (3 steps,
+	// starting from the straight ray's scene distance). One step was exact only for a flat scene behind; near rock seen
+	// through a tunnel's curved wall split into offset "sheets" (coherence critique 12 Dec). Still a labelled screen-space
+	// approximation: what is off screen or hidden behind something nearer can't be found.
 	vec3 scene_r = scene; float t_r = t_scene - tin;
 	if (!inside) {
-		vec3 q_w = (MODEL_MATRIX * vec4(p_in + rw * (t_scene - tin), 1.0)).xyz;
-		vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(q_w, 1.0);
-		vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
-		if (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
+		float tg = max(t_scene - tin, 0.05);
+		for (int it = 0; it < 3; it++) {
+			vec3 q_w = (MODEL_MATRIX * vec4(p_in + rw * tg, 1.0)).xyz;
+			vec4 clip = PROJECTION_MATRIX * VIEW_MATRIX * vec4(q_w, 1.0);
+			if (clip.w <= 0.0) break;
+			vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
+			if (!(all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0))))) break;
 			float d2 = texture(depth_tex, uv).r;
 			vec4 v2 = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, d2, 1.0); v2.xyz /= v2.w;
-			vec3 hit_w = (INV_VIEW_MATRIX * vec4(v2.xyz, 1.0)).xyz;
-			vec3 hit_m = (inv_model * vec4(hit_w, 1.0)).xyz;
+			vec3 hit_m = (inv_model * vec4((INV_VIEW_MATRIX * vec4(v2.xyz, 1.0)).xyz, 1.0)).xyz;
 			// only what lies beyond the water's entry can be seen through it: a lookup that lands on something on the
-			// eye's side (a tunnel's seam ring, a window frame) keeps the straight ray's scene (was: ghost copies of the
-			// seams drawn into the water)
-			if (dot(hit_m - p_in, rw) > 0.05) {
-				scene_r = textureLod(screen_tex, uv, 0.0).rgb;
-				t_r = length(hit_m - p_in);
-			}
+			// eye's side (a tunnel's seam ring, a window frame) is not a candidate (was: ghost copies of the seams)
+			float along = dot(hit_m - p_in, rw);
+			if (along <= 0.05) break;
+			scene_r = textureLod(screen_tex, uv, 0.0).rgb;
+			t_r = length(hit_m - p_in);
+			if (abs(along - tg) < 0.02 * tg) break;   // converged
+			tg = along;
 		}
 	}
 	// the water path: to the scene point or out of the box, whichever comes first

@@ -9,6 +9,7 @@
 shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 #include "res://look/screen_ao.gdshaderinc"
+#include "res://look/water_physics.gdshaderinc"
 
 uniform vec3 back_colour : source_color = vec3(0.10, 0.22, 0.32);
 uniform vec3 flank_colour : source_color = vec3(0.78, 0.82, 0.86);
@@ -67,4 +68,7 @@ void fragment() {
 	ROUGHNESS = mix(0.55, 0.22, flank) - 0.15 * zone_eye;
 	SPECULAR = 0.5;
 	AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
+	// inside an enclosed water the mirror flank reflects the water's own light (a tank has no sky probe: Godot's reflection
+	// was black, so a turning school read as black silhouettes, coherence critique 12 Dec). Metal reflectance = albedo.
+	EMISSION += w_box_reflection((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, col, METALLIC, AO);
 }
