@@ -163,6 +163,15 @@ if (RP) { const crest = pts.filter(p => p[11] > 0.5), CG = new Map(), ck = (x, y
   const win = new Map(); for (const c of cc) { const k = Math.floor(c.x / 10) + ',' + Math.floor(c.y / 10) + ',' + Math.floor(c.z / 10); if (!win.has(k)) win.set(k, []); win.get(k).push(c); }
   let wN = 0, w3 = 0, wH = 0; for (const [, L] of win) { if (L.length < 5) continue; wN++; if (new Set(L.map(c => c.k)).size >= 3) w3++; const rs = L.map(c => c.r).sort((a, b) => a - b); if (rs[rs.length - 1] >= 3 * rs[Math.floor(rs.length / 2)]) wH++; }
   out.relief_r10 = { wall_cover_on_convex30: +(wT / (wA || 1)).toFixed(2), crest_dome_D_cv: +(dsd / (dm || 1)).toFixed(2), crest_domes: domes.length, windows10: wN, windows_3forms: +(w3 / (wN || 1)).toFixed(2), windows_hero3x: +(wH / (wN || 1)).toFixed(2) };
+  // round 11 checks (Fable r10): same-species nearest neighbour share; largest/median r per 5 m patch (3+ colonies); plate ladders (4+ plates within
+  // 0.5 m horizontal of one another in a 3 m column); plain face (wall, not lip/groove, 0-20 m) cover
+  let sameN = 0, nnN = 0; cc.forEach(c => { let bd = 1e9, bk = null; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const j of G2.get(gk(c.x + a * 3, c.y + b * 3, c.z + e * 3)) || []) { const n = cc[j]; if (n === c) continue; const d = Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z); if (d < bd) { bd = d; bk = n.k; } } if (bk) { nnN++; if (bk === c.k) sameN++; } });
+  const pr = new Map(); for (const c of cc) { const k = Math.floor(c.x / 5) + ',' + Math.floor(c.y / 5) + ',' + Math.floor(c.z / 5); if (!pr.has(k)) pr.set(k, []); pr.get(k).push(c.r); }
+  let hp = 0, hn = 0; for (const [, rs] of pr) { if (rs.length < 3) continue; rs.sort((a, b) => a - b); hn++; if (rs[rs.length - 1] >= 3 * rs[Math.floor(rs.length / 2)]) hp++; }
+  const pl = cc.filter(c => c.k === 'plate' || (c.k === 'table' && c.nz < 0.6)); let ladders = 0; for (const c of pl) { const m2 = pl.filter(n => Math.hypot(n.x - c.x, n.y - c.y) < 0.5 && Math.abs(n.z - c.z) < 3).length; if (m2 >= 4) ladders++; }
+  let pfA = 0, pfC = 0; for (const p of pts) if (p[5] < 0.6 && p[2] > -20 && inArea(p[0], p[1]) && p[11] <= LIP_T && p[11] >= -0.3 && !(p[2] > -P.bare_above_m || p[7] > P.bare_loose_m)) pfA += P.area;
+  for (const c of cc) if (c.nz < 0.6 && c.z > -20) { const p = sampleOf(c); if (p && p[11] <= LIP_T && p[11] >= -0.3) pfC += Math.PI * c.r * c.r; }
+  Object.assign(out.relief_r10, { same_species_nn: +(sameN / (nnN || 1)).toFixed(2), patches5_hero3x: +(hp / (hn || 1)).toFixed(2), plates_in_ladders: ladders, plain_face_cover_0_20: +(pfC / (pfA || 1)).toFixed(3) });
   console.log('REEF_R10', JSON.stringify(out.relief_r10));
   out.relief = { lip_cover_abs: +(lC / (lA || 1)).toFixed(2), lip_area_m2: +lA.toFixed(0), crest_samples: crest.length, face_cover_near_crest: +(fNear / (fA || 1)).toFixed(2), groove_cover: +(gC / (gA || 1)).toFixed(3), nn_cv: +(sd / m).toFixed(2), touching: +(touch.filter(Boolean).length / touch.length).toFixed(2), patches_3kinds: +(p3 / (pN || 1)).toFixed(2), patches: pN };
   console.log('REEF_RELIEF', JSON.stringify(out.relief)); }
