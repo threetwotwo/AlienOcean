@@ -2111,11 +2111,20 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     monkeypatch.setenv('AO_STYLE', 'pixar')
     try: S.name(); assert False, 'an unknown style must stop the build'
     except SystemExit: pass
-    P = S.profile('nemo'); c = [0.0308, 0.019, 0.0758]; lc = S.fin_colour(c, P)
+    P = S.profile('nemo'); c = [0.0308, 0.019, 0.0758]
+    assert np.allclose(S.fin_colour(c, P), S.srgb_lin(P['palette']['fin']))       # round 2: the style's own fin colour
+    P0 = dict(P, palette={}); lc = S.fin_colour(c, P0)                               # without a palette: the record's, lifted
     assert abs(S.lum(lc) - P['fin']['Y_min']) < 2e-3 and np.allclose(S.lab(lc)[1:], S.lab(c)[1:], atol=0.5)
-    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=[dict(size_SL=0.004, spacing_SL=0.02, seat='scale'), dict(size_SL=0.02, spacing_SL=0.05)]))
+    G = lambda: [dict(size_SL=0.004, spacing_SL=0.02, seat='scale', cells=dict(M=0.95)), dict(size_SL=0.02, spacing_SL=0.05, lab=[62.9, 0.6, -12.4])]
+    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
     S.apply_record(rec, S.profile('abzu'))
-    assert [round(L['size_SL'], 3) for L in rec['paint']['grown']] == [0.16] and 'seat' not in rec['paint']['grown'][0] and rec['ao_style'] == 'abzu'
+    assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
+    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
+    S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
+    assert len(g) == 1 and round(g[0]['size_SL'], 4) == 0.026 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # dark specks only, large, crisp
+    fh = np.linspace(0, 1, 201); x = np.full(201, 0.6)
+    col = S.band(S.profile('abzu'), np.zeros((201, 3)), fh, x, 0.35)
+    assert np.allclose(col[np.argmin(np.abs(fh - 0.35 * (1 + 0.6 * 0.125)))], S.srgb_lin(S.PROFILES['abzu']['palette']['accent']), atol=1e-3) and col[0].max() == 0
     monkeypatch.delenv('AO_STYLE', raising=False)
     out0 = str(tmp_path / 'today'); build(REC, out0, res=64, dense_form=False, log=lambda *a: None)
     assert 'ao_style' not in json.load(open(os.path.join(out0, 'cage.json')))

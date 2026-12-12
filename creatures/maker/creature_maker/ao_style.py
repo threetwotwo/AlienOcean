@@ -26,17 +26,25 @@ PROFILES = {
         name='nemo',
         relief=0.0,            # share of the scale relief, lateral line and scale-pocket pigment kept (micro detail: sub-2 px at game cameras)
         irid_scale_var=0.0,    # per-scale variance of the iridophore wash (a scale is ~1 px at the girl camera): an even wash
-        back_tint=0.55,        # back colour leans this share to the record's iridophore blue at the back's own luminance (blue-green back)
-        line_shift=0.22,       # countershade line moved up (section height) so the mirror flank holds the side
-        soft_max=0.45,         # countershade soft width at most this (the record's 1.0 fades back into belly over the whole side)
+        back_tint=0.55,        # (no palette back) back colour leans this share to the record's iridophore blue at the back's own luminance
+        line_shift=-0.12,      # countershade line DOWN (section height): the blue-green back holds the upper half of the side (round 2d: from
+                               # the school camera's side-and-below view a thin back left a silver-white fish)
+        soft_max=0.3,          # countershade soft width at most this (the record's 1.0 fades back into belly over the whole side)
         zones=None,            # no flat zones: a smooth countershade
         regions=True,          # head regions kept (cheek, gill cover)
-        marks=dict(size=2.2, spacing=2.6, min_px=0.0, seat=False),   # grown marks larger and fewer (x2.2 size, x2.6 apart), not seated per scale
-        metal=dict(back=0.2, flank=0.92, belly=0.5),     # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint
-        rough=dict(back=0.42, flank=0.24, belly=0.3),
+        # round 2 (Gary 14:48Z "they must not look like the same game"): the style's OWN palette (STYLE_AB: each style owns its
+        # palette), hues from the record's own cues (iridophore blue-green back, the bluefin's blue fins, dark specks), pushed to a
+        # Pixar reef's saturation. The mirror's F0 is a blue silver: a metal mirrors the scene x its F0, and a neutral mirror under a
+        # school mirrors the cream sand (round 2a: cream fish). sRGB.
+        palette=dict(back=(10, 84, 122), mirror=(160, 200, 238), fin=(30, 112, 232), mark_dark=(14, 20, 38)),
+        # grown marks by kind: the dark specks at a scale that reads at game distance (~15 mm: 3-4 px at 3 m), fewer; the pale splatter
+        # (invisible on a mirror) dropped; marks crisp (no budget halo)
+        marks=dict(dark=dict(size=6.5, spacing=5.0, keep=True), light=dict(keep=False), min_px=0.0, seat=False, budget=False),
+        metal=dict(back=0.15, flank=0.95, belly=0.6),     # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint
+        rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
-        mirror_tint=0.5,       # the mirror leans this share to the record's iridophore hue at its own luminance (a blue-silver, not the sand's warm white)
-        fin=dict(Y_min=0.16, rays=True, ray_dark=0.06, grad=0.1, joint=0.0, relief=0.03, see=0.3, notch=None, sheath=False, rough=0.4, backlight=0.7),
+        mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
+        fin=dict(Y_min=0.16, rays=True, ray_dark=0.32, grad=0.15, joint=0.0, relief=0.08, see=0.4, notch=None, sheath=False, rough=0.3, backlight=0.8),
         px_per_m=256.0, fin_px_per_m=256.0,   # H1 texel density (fish may go to 256 px/m)
     ),
     'abzu': dict(
@@ -46,15 +54,25 @@ PROFILES = {
         back_tint=0.85,
         line_shift=0.18,
         soft_max=None,
-        zones=dict(back_hs=0.28, belly_hs=-0.38, soft=0.1, flank_mix=0.5),   # three flat zones in section height, narrow soft joins
-        zone_tint=0.5,        # flank and belly lean this share to the record's iridophore hue at their own luminance (cool, apart from the warm sand)
+        # three flat zones in section height with HARD joins (a painted countershade); the back stops above the band
+        zones=dict(back_hs=0.42, belly_hs=-0.42, soft=0.035, flank_mix=0.5),
+        zone_tint=0.5,
         regions=False,         # no head colour regions: the zones run over the head
-        marks=dict(size=8.0, spacing=4.0, min_px=2.0, seat=False),   # bold marks only: x8 in size, x4 apart; a layer kept only if its marks are >= 2 texels at H1
+        # round 2: the style's OWN palette (STYLE_AB B: cyan/teal/indigo field + jewel accents), one saturated accent (cobalt, the
+        # bluefin's own electric blue) for the band and every fin. Lifted, low-contrast values (B: L* ~40 back, ~68 flank, ~88 belly). sRGB.
+        palette=dict(back=(16, 98, 138), flank=(92, 166, 228), belly=(172, 220, 242), fin=(22, 108, 240), accent=(20, 84, 222)),
+        # one bold band along the record's lateral line course (scales.ll_frac, the line the scutes run on): grown from the skin's own
+        # lateral line, not placed. width in skin height share (0 dorsal .. 1 ventral), from x0 SL to the tail stalk
+        band=dict(width=0.13, soft=0.012, x0=0.24, x1=0.97),
+        # the band is the one pattern: the grown spots and splatter (2-4 texels at H1 even at x10: mush) are dropped
+        marks=dict(dark=dict(keep=False), light=dict(keep=False), min_px=2.0, seat=False, budget=False),
         metal=dict(back=0.0, flank=0.0, belly=0.0),      # H7: specular off except the eye
         rough=dict(back=0.9, flank=0.9, belly=0.9),
         mirror_rgb_min=None,
         fin=dict(Y_min=0.12, rays=False, ray_dark=0.0, grad=0.0, joint=0.0, relief=0.0, see=0.0, notch=0.0, sheath=False, rough=0.9, backlight=0.35),
-        px_per_m=64.0, fin_px_per_m=128.0,    # H1 64 px/m; the fin atlas keeps 128 so its alpha outline (a shape) stays a soft edge, not a blur
+        # H1 64 px/m relaxed to 192 for the body: the band is a shape that needs a map (at 64 it is 3 texels and blurs out; at 128 its
+        # edge stair-steps on the near fish)
+        px_per_m=192.0, fin_px_per_m=128.0,    # the fin atlas keeps 128 so its alpha outline (a shape) stays a soft edge, not a blur
     ),
 }
 
@@ -86,9 +104,14 @@ def apply_record(rec, P):
     sl_m = rec['SL_mm'] / 1000.0
     for L in PA.get('grown') or []:
         L = dict(L)
-        L['size_SL'] = float(L.get('size_SL', 0.01)) * M['size']; L['spacing_SL'] = float(L.get('spacing_SL', 0.03)) * M['spacing']
-        if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * M['size']
+        kind = 'dark' if mark_dark(L) else 'light'; K = M.get(kind, {})
+        if not K.get('keep', True): continue
+        L['size_SL'] = float(L.get('size_SL', 0.01)) * K.get('size', 1.0); L['spacing_SL'] = float(L.get('spacing_SL', 0.03)) * K.get('spacing', 1.0)
+        if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * K.get('size', 1.0)
         if not M.get('seat', True): L.pop('seat', None)
+        if M.get('budget') is False: L['budget'] = False
+        c = K.get('colour') or ('mark_dark' if kind == 'dark' else None)
+        if c and (P.get('palette') or {}).get(c): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
         if M['min_px'] and L['size_SL'] * sl_m * P['px_per_m'] < M['min_px']: continue      # too small to be a bold mark at H1
         keep.append(L)
     PA['grown'] = keep
@@ -96,8 +119,27 @@ def apply_record(rec, P):
     return rec
 
 
+def srgb_lin(c):
+    """an sRGB triple (0-255) -> linear RGB"""
+    c = np.asarray(c, float) / 255.0
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def pal(P, key):
+    """the style palette's colour (linear) or None"""
+    c = (P.get('palette') or {}).get(key)
+    return None if c is None else srgb_lin(c)
+
+
+def mark_dark(L):
+    """a grown layer's marks are dark (melanophores) or light (reflectors, pale splatter): its measured L* (lab) or its cells."""
+    if L.get('lab'): return float(L['lab'][0]) < 45
+    return float((L.get('cells') or {}).get('M', 0) or 0) >= 0.5
+
+
 def back_colour(PA, P):
-    """the record's back leaned to its own iridophore blue (record paint.irid.ic) at the back's luminance."""
+    """the record's back leaned to its own iridophore blue (record paint.irid.ic) at the back's luminance (or the style palette's back)."""
+    if pal(P, 'back') is not None: return pal(P, 'back')
     b = np.asarray(PA['back'], float)
     ic = np.asarray((PA.get('irid') or {}).get('ic', b), float)
     icl = ic * lum(b) / max(lum(ic), 1e-6)
@@ -115,17 +157,31 @@ def ground(PA, P, hs, wb):
             ic = np.asarray(PA['irid']['ic'], float); zt = P['zone_tint']
             belly = np.clip(belly * (1 - zt) + ic * lum(belly) / max(lum(ic), 1e-6) * zt, 0, 1)
         flank = back * (1 - Z['flank_mix']) + belly * Z['flank_mix']
+        if pal(P, 'flank') is not None: flank = pal(P, 'flank')
+        if pal(P, 'belly') is not None: belly = pal(P, 'belly')
         w_b = sst(Z['back_hs'] - Z['soft'] / 2, Z['back_hs'] + Z['soft'] / 2, hs)
         w_l = 1 - sst(Z['belly_hs'] - Z['soft'] / 2, Z['belly_hs'] + Z['soft'] / 2, hs)
         col = back * w_b[:, None] + belly * w_l[:, None] + flank * (1 - w_b - w_l)[:, None]
         return col, w_b, w_l
-    mir = belly.copy()
-    if P.get('mirror_rgb_min') and mir.max() < P['mirror_rgb_min']: mir = mir * P['mirror_rgb_min'] / max(mir.max(), 1e-6)
-    if P.get('mirror_tint') and (PA.get('irid') or {}).get('ic'):
+    mir = belly.copy() if pal(P, 'mirror') is None else pal(P, 'mirror')
+    if pal(P, 'mirror') is None and P.get('mirror_rgb_min') and mir.max() < P['mirror_rgb_min']: mir = mir * P['mirror_rgb_min'] / max(mir.max(), 1e-6)
+    if pal(P, 'mirror') is None and P.get('mirror_tint') and (PA.get('irid') or {}).get('ic'):
         ic = np.asarray(PA['irid']['ic'], float); mt = P['mirror_tint']
         mir = np.clip(mir * (1 - mt) + ic * lum(mir) / max(lum(ic), 1e-6) * mt, 0, 1)
     w_l = 1 - sst(-0.75, -0.3, hs)      # the belly: the lower third of the section
     return back * wb[:, None] + mir * (1 - wb)[:, None], wb, w_l * (1 - wb)
+
+
+def band(P, col, fh, x, ll_frac):
+    """(abzu) one bold band along the record's lateral line course (the maker's lateral line height: ll_frac, falling 60 % toward the
+    tail stalk), in the palette's accent. fh: skin height share 0 dorsal .. 1 ventral; x: SL. -> col"""
+    B = P.get('band')
+    if not B: return col
+    sst = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / max(b - a, 1e-9), 0, 1))
+    c = ll_frac * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1))
+    d = np.abs(fh - c); w = 1 - sst(B['width'] / 2 - B['soft'], B['width'] / 2 + B['soft'], d)
+    w = w * sst(B['x0'], B['x0'] + 0.04, x) * (1 - sst(B['x1'] - 0.04, B['x1'], x))
+    return col * (1 - w[:, None]) + pal(P, 'accent')[None, :] * w[:, None]
 
 
 def material(P, w_b, w_l, PW):
@@ -155,6 +211,7 @@ def fin_colour(c, P):
     """a fin's record colour lifted to the style's least luminance, its measured hue and chroma (Lab a, b) kept: the photos'
     measured fin colours are exposure-dark (the trevally's spiny dorsal L* 15), which drew black triangles in the school. (Scaling
     the linear colour up would scale its chroma with it: a near-black blue turns a loud violet.)"""
+    if pal(P, 'fin') is not None: return pal(P, 'fin')      # round 2: the style's one fin colour
     c = np.asarray(c, float); ym = P['fin']['Y_min']
     if lum(c) >= ym: return c
     L = lab(c); L[0] = 116 * np.cbrt(ym) - 16

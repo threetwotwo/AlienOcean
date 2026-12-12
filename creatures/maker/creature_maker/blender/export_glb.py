@@ -93,7 +93,7 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[r
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
 if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
-    for _mn in ('body', 'fins'):    # (the far LODs' materials take it where they are made, below)
+    for _mn in ('body', 'fins'):    # (the far LODs' materials take it where they are made, below; the eyes after their own extras)
         MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
 
 def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
@@ -313,6 +313,8 @@ MAT_X['eye'] = {'alien_ocean': dict(eye=dict(layer='iris', shine=EYE_INFO.get('s
                                                     'the highlight is the lamps\' own); the pupil a dielectric with the lens\'s glow; hue drift and glints are not in the maps'))}
 MAT_X['cornea'] = {'alien_ocean': dict(eye=dict(layer='cornea', glow=EYE_INFO.get('glow'), limbus=EYE_INFO.get('limbus'), ior=1.376, ior_medium=1.333,
                                                   rule='clear (alpha 0) but for one soft faint glow (the fallback where no lamp stands at its mirror point) and the shade at the rim; it mirrors no lamp'))}
+if LK:    # the eyes too (round 2): an engine draws the style's eye (nemo: a wet cornea's catch light)
+    for _mn in ('eye', 'cornea'): MAT_X[_mn]['alien_ocean']['style'] = LK['name']
 
 # ---------------------------------------------------------------- rig: spine chain, jaw, gill covers (creature_maker.rig), fin bones
 REC_PATH = sys.argv[sys.argv.index('--record') + 1] if '--record' in sys.argv else None

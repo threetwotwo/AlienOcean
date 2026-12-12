@@ -332,6 +332,7 @@ def bake_body(B, uvr, res, out, fins=None):
     c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
     col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
     if LK: col, w_back, w_bel = ao_style.ground(PA, LK, hs, wb)      # nemo: blue-green back over a mirror; abzu: three flat zones
+    if LK: col = ao_style.band(LK, col, fh, x, SC['ll_frac'])        # abzu: one bold band on the lateral line's course
     # head regions (record paint.ground.regions): 'head' fades in ahead of the gill opening below the countershade line, a plate's name over that bone (by its share
     # of the bone's step: 0 at the outline, 1 on the plate)
     COAT_STATS_HEAD = {}
