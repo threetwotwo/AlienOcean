@@ -3,7 +3,7 @@
  "_doc": "Aquarium sandbox (S1) round 3: a great tank and a close-up reef display in a dark gallery (references: Churaumi Kuroshio Sea, Kaiyukan, Lisbon Oceanarium; notes plans/sandboxes/AQUARIUM_BAR.md). Units metres; positions relative to the gallery floor at floor_y; x right, y up, z toward the viewer. Window rect [x0, y0, x1, y1]: x from the tank centre, y from the gallery floor. Species ids are M31 school records. Lamp lumens and top_light nits are art values until AQ6. clarity multiplies the lagoon's scattering b (show tanks: visibility ~25-40 m, clarity 1-2). Lamps are 10-14k K show-tank lamps (lamp_colour, top_light_nits).",
  "floor_y": 20.0,
  "hour": 22.0,
- "meter_lux": 180.0,
+ "meter_lux": 400.0,
  "room": {
   "min": [
    -10.0,
@@ -100,6 +100,20 @@
     0.82,
     0.92,
     1.0
+   ],
+   "giants": [
+    {
+     "species": "manta",
+     "scale": 0.6,
+     "y": 3.4,
+     "t0": 4.0,
+     "path": {
+      "L": 6.0,
+      "R": 2.4,
+      "H": 1.0,
+      "bank": 30.0
+     }
+    }
    ]
   },
   {
@@ -123,9 +137,9 @@
     0.21
    ],
    "top_light_nits": [
-    240.0,
-    250.0,
-    280.0
+    480.0,
+    520.0,
+    600.0
    ],
    "window": {
     "kind": "float",
@@ -155,7 +169,7 @@
       0.6,
       -0.2
      ],
-     "lm": 1500,
+     "lm": 4500,
      "angle": 60
     },
     {
@@ -164,7 +178,7 @@
       0.6,
       -0.2
      ],
-     "lm": 1500,
+     "lm": 4500,
      "angle": 60
     }
    ]
@@ -257,6 +271,20 @@
      ],
      "lm": 12000,
      "angle": 60
+    }
+   ],
+   "giants": [
+    {
+     "species": "manta",
+     "scale": 0.55,
+     "y": 3.6,
+     "t0": 2.0,
+     "path": {
+      "L": 3.0,
+      "R": 2.2,
+      "H": 0.4,
+      "bank": 30.0
+     }
     }
    ]
   }

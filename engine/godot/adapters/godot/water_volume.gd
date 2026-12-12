@@ -44,13 +44,16 @@ func _ready() -> void:
 	material.set_shader_parameter("tube", tube)
 	volume_mesh.material_override = material
 	_register_box()
-	# the water's own light as the ambient for everything inside it: the top light scattered by the water (single-scatter
-	# albedo b / (a + b) per band, the lagoon's water model), on a reflection probe the size of the box (Godot's local
-	# ambient). Without it a fish in a lit tank at night took the night sky's ambient and read black.
+	# the water's own light as the ambient for everything inside it, on a reflection probe the size of the box (Godot's
+	# local ambient): the radiance the water scatters toward a point over the tank's mean chord, the same single-scatter
+	# term the water shader draws (top light x b/c x (1 - exp(-c Lm)) x 0.25), with Lm = 4V/S. Without it a fish in a lit
+	# tank at night took the night sky's ambient and read black. Round 2-5 used the infinite-water radiance (top light x
+	# b/c), ~10x too much for a 6-9 m tank: rocks read flat and pale (11 Dec critique).
 	var wo := WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k)
-	var a: Vector3 = wo.a; var b: Vector3 = wo.b * clarity
-	var alb := Vector3(b.x / (a.x + b.x), b.y / (a.y + b.y), b.z / (a.z + b.z))
-	var amb := top_light * alb
+	var a: Vector3 = wo.a; var b: Vector3 = wo.b * clarity; var c := a + b
+	var lm := 4.0 * size.x * size.y * size.z / (2.0 * (size.x * size.y + size.y * size.z + size.x * size.z))
+	var amb := Vector3.ZERO
+	for i in 3: amb[i] = top_light[i] * b[i] / c[i] * (1.0 - exp(-c[i] * lm)) * 0.25
 	probe = ReflectionProbe.new(); probe.name = "WaterLight"
 	probe.size = size; probe.interior = true; probe.ambient_mode = ReflectionProbe.AMBIENT_COLOR
 	var m := maxf(amb.x, maxf(amb.y, amb.z))

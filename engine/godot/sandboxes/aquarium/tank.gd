@@ -92,7 +92,23 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 		sp.light_intensity_lumens = float(l.lm); sp.spot_range = s.y + 6.0; sp.spot_angle = float(l.get("angle", 45.0)); sp.shadow_enabled = true
 		var lc: Array = t.get("lamp_colour", [1.0, 0.98, 0.94])
 		sp.light_color = Color(float(lc[0]), float(lc[1]), float(lc[2])); add_child(sp)
+	for gi in t.get("giants", []):
+		_giant(gi, c, lo)
 	return {"water": wv, "window": pane, "dress": dress, "cfg": t}
+
+## A large animal for scale, as the shared blockout stand-in (blockout/blockout_rider.gd species, grey: labelled stand-in
+## until the creature maker grows the species) swimming its loop sized to the tank, long straights along the window.
+func _giant(gi: Dictionary, c: Vector3, lo: Vector3) -> void:
+	var rider = load("res://blockout/blockout_rider.gd").new()
+	rider.species = String(gi.species); rider.scale_k = float(gi.get("scale", 1.0))
+	rider.path_override = gi.get("path", {})
+	var pp: Dictionary = gi.get("path", {}); var L := float(pp.get("L", 6.0)); var R := float(pp.get("R", 2.0))
+	var pivot := Node3D.new(); pivot.name = "Giant_" + String(gi.species)
+	pivot.rotation_degrees = Vector3(0, 90, 0)   # the loop's straights (local z) run along the window (world x)
+	pivot.position = Vector3(c.x, lo.y + float(gi.get("y", 3.0)), c.z)
+	rider.origin = Vector3(R, 0, L / 2)           # centre the racetrack on the pivot
+	rider.t = float(gi.get("t0", 0.0))
+	add_child(pivot); pivot.add_child(rider)
 
 ## A walk-through tunnel along the tank's z (Georgia, Lisbon, Okinawa): an acrylic tube from the doorway in the gallery
 ## wall to the back wall, a walkway inside, the tube's skin as a collider both ways (fish turn off it, the walker stays

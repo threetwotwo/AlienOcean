@@ -26,6 +26,7 @@ uniform vec3 glass_absorb = vec3(0.0);       // 1/m per band (Beer-Lambert): acr
 uniform vec3 top_light = vec3(1.0);          // radiance of the box's top light just under the surface (nits, linear)
 uniform vec4 tube = vec4(0.0);               // walk-through tunnel along the box's z: (x, y of its axis, outer radius, on) in model space
 uniform float clarity = 1.0;                 // multiplies the water's scattering (filtered tank water < lagoon): 1 = the lagoon's
+uniform float ripple_k = 3.0;               // x the base wavenumbers (1 = ~3 m waves; 3 = ~1 m, a show tank's pump chop)
 uniform float ripple = 0.06;                 // surface slope of the small ripples (mirror break-up from below)
 uniform bool show_path = false;              // check view: grey = metres of water / 10
 
@@ -142,7 +143,7 @@ void fragment() {
 		// the surface is never still: small wind/pump ripples (a few crossing waves, slope ~ripple) tilt the mirror, so
 		// the reflected tank breaks into moving pieces as it does in a real show tank
 		vec3 p_s = p_in + rw * tw.y;
-		vec2 xz = p_s.xz; float tm = TIME;
+		vec2 xz = p_s.xz * ripple_k; float tm = TIME;   // ripple_k: wavenumber scale (pump/wind ripples ~0.5-1 m long)
 		vec2 sl = ripple * (vec2(cos(xz.x * 2.1 + tm * 1.3), 0.0) + vec2(0.0, cos(xz.y * 2.7 - tm * 1.1))
 			+ 0.6 * vec2(0.7, 0.7) * cos(dot(xz, vec2(1.9, 2.3)) * 1.7 + tm * 1.7)
 			+ 0.4 * vec2(-0.5, 0.86) * cos(dot(xz, vec2(-2.9, 4.8)) * 1.3 - tm * 2.3));
