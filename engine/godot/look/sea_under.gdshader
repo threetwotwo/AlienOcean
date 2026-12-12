@@ -131,7 +131,12 @@ void fragment() {
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the
 	// ray really lands, marched over the floor map (6 steps, then the crossing interpolated), within 30 m and where the
 	// mirror counts (R > 0.06); its colour from the map. Outside the map: the still floor (v67's site depth).
+	// (look thread 12 Dec, coherence round 1 "black dashes on the underside"): on a steep facet the mirrored ray points back UP
+	// into the surface; w_glow ends a rising ray at the surface (length 0 from depth 0) and the floor term was gone, so those
+	// facets drew black flecks. Such a ray meets the surface again and goes on near grazing (a second reflection): it sees the
+	// water's level glow and the far floor, so the mirror is read along the ray held just below level
 	vec3 Rr = reflect(I, Nm);
+	Rr = normalize(vec3(Rr.xy, min(Rr.z, -0.05)));
 	float H = max(sea_bathy_depth(vec2(wi.x, -wi.y)) + wi.z - water_y, 0.05);   // the floor beyond under this point
 	float down = max(-Rr.z, 0.02);
 	float uL = min(H / down, 400.0);
