@@ -4606,6 +4606,7 @@ const KS_WIN := 1.5
 const KS_DT := 1.0 / 30.0
 const KS_RATE := 330.0
 const LV_HOVER := Vector2(14.5, 17.5)
+const GD_DRIVE := Vector2(6.0, 12.0)   # (spine r3, Fable critique_trunk.md rank 3; motion r8 asks protraction under ~8 mm past the rest... measured from the rest incl. its 3 mm) mm forward of the rest in the push
 const GD_PUSH_ON := 6.0                 # mm forward of the rest: the drive has begun
 ## (r7 ceiling, fault 3; critique ceiling_r5: "the rest is alive only in the hands and head": trunk 0.19 deg, knees 31 / 26
 ## deg within 2 for 9 s) J98 rest life, B91c (the living cases): over LV_HOVER her trunk (pelvis to chest) turns RL_TRUNK deg or
@@ -4800,9 +4801,10 @@ func _living_end() -> String:
 		var hang := g_rest - g_pre
 		var drive := g_rest - g_min
 		txt += "; girdle: hang %.1f mm on the palms, push drive %.1f mm (on %.2f s, moves off %.2f s)" % [hang, drive, g_on, float(rows[i_go].t)]
-		# (reported, not gated yet: a girdle answer tried 12 Dec moved the shoulders back only 3.3 mm and took push
-		# elbow extension (J78) and rest wrist life with it, because the motor fixes the chest's push path; the gate waits
-		# for a push path shared by the shoulder blades and the elbows, agreed with the motion and seabed-touch threads)
+		# the drive is gated (motion r8 grew the push path to share it: 22 mm of chest rise, elbows 15-18 deg); the hang
+		# is reported only (it took the seabed-touch rest wrist life, J78; a joint pass with that thread)
+		if drive < GD_DRIVE.x or drive > GD_DRIVE.y: _fail("J100", "girdle: the push drives her shoulders %.1f mm forward of the rest (%.0f-%.0f: from the shoulder blades, under the peel's margin)" % [drive, GD_DRIVE.x, GD_DRIVE.y])
+		elif g_on > float(rows[i_go].t): _fail("J100", "girdle: the shoulders drive forward only at %.2f s, after she moves off at %.2f s" % [g_on, float(rows[i_go].t)])
 	# ---- J84 head
 	# (r5 approach) over the held hover from the later of LV_HOVER.x and LV_LOOK_BACK s after her second hand comes to
 	# rest (both reflexes in contact): her eyes go with each hand to the sand (limb_reflex's glance) and come back. With

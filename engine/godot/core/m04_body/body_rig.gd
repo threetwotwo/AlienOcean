@@ -1004,6 +1004,8 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 ## per 2 deg of arm past 30 deg), the arm re-solved from the moved shoulder to the same hand. Toes: bend at the ball
 ## so a planted foot rolling onto its ball keeps its toes on the ground.
 var girdle := {"L": Vector3.ZERO, "R": Vector3.ZERO}
+const GD_HANG := 0.0               # rad back on the ribs with a palm bearing her full weight: OFF (0.07-0.12 moved the shoulders 3-7 mm and took the seabed-touch rest wrist life, J78 4.4 -> 3.6-3.9; waits for a joint pass with that thread)
+const GD_PUSH := 0.12              # rad forward of neutral with the push (serratus)
 var girdle_v := {"L": Vector3.ZERO, "R": Vector3.ZERO}
 var ft_r := Vector3.ZERO          # follow-through: the upper body's lag rotation (rotation vector) and its rate
 var ft_w := Vector3.ZERO
@@ -1794,6 +1796,16 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 		var elev := asin(clampf(ua.dot(c_up), -1.0, 1.0)) + PI * 0.5   # 0 hanging, PI overhead
 		var lift := clampf((elev - 0.52) * 0.5, 0.0, 0.62) * 0.55          # the clavicle's share of the girdle's rise
 		var reach := clampf(ua.dot(c_fwd), 0.0, 1.0) * 0.30 - clampf(-ua.dot(c_fwd), 0.0, 1.0) * 0.12
+		# (spine r3) the girdle under load (Fable critique_trunk.md rank 3; J100): a palm bearing her weight lets the chest
+		# hang between the shoulder blades (they slide back on the ribs, GD_HANG), and the push drives them forward along
+		# the arms (serratus, GD_PUSH) before the hands peel. The motor's push path (m02 SUP_PUSH_LIFT + SUP_PUSH_RISE,
+		# motion r8) carries the headroom: protraction past the rest stays under ~8 mm so the first palm still peels.
+		var ro: Dictionary = reflex_out.get(side, {}) if _reflex_on() else {}
+		var load := 0.0
+		if bool(ro.get("tact", false)) and bool(ro.get("contact", false)):
+			load = clampf(float(ro.get("w", 0.0)), 0.0, 1.0) * lerpf(0.4, 1.0, clampf(float(ro.get("roll", 0.0)), 0.0, 1.0))
+		var pushing := 1.0 if bool(ro.get("push_hold", false)) else 0.0
+		reach += -GD_HANG * load * (1.0 - pushing) + GD_PUSH * pushing
 		var want := Vector3(lift, reach, 0.0)
 		# critically damped (half-life ~60 ms): the girdle follows the arm, a beat behind, never snapping
 		var w := 11.5
