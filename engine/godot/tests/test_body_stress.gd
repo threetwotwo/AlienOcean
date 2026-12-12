@@ -321,6 +321,7 @@ var film_close := false     # --close: a near side-on camera that frames the bod
 var cam_side := Vector3.ZERO
 var film_hands := false     # --hands: (fingers 0.1) the close camera near her hands, both in frame
 var film_hands_c := Vector3.INF
+var film_trunk := ""     # --side / --top: (spine r2) the trunk from the side or from above, framed on the chest-pelvis midpoint
 var film_front := false     # --front: the close camera, three-quarter front (posture: shoulders, chest, hands, stance width)
 var film_legs_tgt := Vector3.ZERO
 const FILM_TRACK_S := 0.5       # s: the close camera's target is the pelvis' path low-passed over this long
@@ -435,6 +436,8 @@ func _initialize() -> void:
 			"--close": film_close = true
 			"--head": film_head = true; film_close = true
 			"--hands": film_hands = true; film_close = true     # (fingers 0.1) the close camera on her hands
+			"--side": film_trunk = "side"; film_close = true
+			"--top": film_trunk = "top"; film_close = true
 			"--front": film_front = true; film_close = true     # (posture) the close camera from three-quarter front
 			"--legs": film_legs = true; film_close = true     # (swim mix) tight on the legs and feet
 			"--shard":
@@ -874,6 +877,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if cur.name.begins_with("B44 ") and p.has("skel"): _lowtrail_row(p.skel)     # (r7 ceiling) J96: B44's legs and arms low over the sand
 	if p.has("skel"): _elbow_row(p.skel)     # (r6 elbows) J94: every case, every tick, both elbows on their anatomical side
 	if p.has("skel"): _finger_row(p, dt)     # (fingers 0.1) J99: every case, every tick, the drawn fingers
+	if p.has("skel"): _girdle_row(p)     # (spine r2) J100: the shoulder girdle against the rib cage
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -1292,6 +1296,57 @@ const FG_REV := 4
 const FG_NAMES := ["index", "middle", "ring", "pinky"]
 static func _fg_flex(prev: Transform3D, d: Vector3) -> float:
 	return rad_to_deg(atan2(d.dot(prev.basis.z.normalized()), d.dot(prev.basis.y.normalized())))
+## (spine r2) J100 girdle: each shoulder joint (upperarm origin) in the rib cage's frame (spine_03: y up the spine, z to
+## the back): its range up/down and forward/back over the case (scapula elevation and protraction riding the arm)
+func _girdle_row(p: Dictionary) -> void:
+	var sk: Dictionary = p.skel
+	if not rec.has("gd"): rec.gd = {"L": [Vector3.INF, -Vector3.INF], "R": [Vector3.INF, -Vector3.INF], "tw": [], "ro": [], "t": 0.0}
+	# (spine r2) twist: the rib cage's x against the pelvis's x about the spine's line; roll: the pelvis's x against level
+	var pel: Transform3D = sk.pelvis
+	var c3: Transform3D = sk.spine_03
+	var ax := (c3.origin - pel.origin).normalized()
+	var px := pel.basis.x.normalized(); px = (px - ax * px.dot(ax)).normalized()
+	var cx := c3.basis.x.normalized(); cx = (cx - ax * cx.dot(ax)).normalized()
+	rec.gd.tw.append(rad_to_deg(px.signed_angle_to(cx, ax)))
+	rec.gd.ro.append(rad_to_deg(asin(clampf(pel.basis.x.normalized().dot(Vector3.UP), -1.0, 1.0))))
+	var c: Transform3D = sk.spine_03
+	var cb := c.basis.orthonormalized()
+	for k in ["L", "R"]:
+		var q: Vector3 = cb.inverse() * ((sk["upperarm_" + k.to_lower()] as Transform3D).origin - c.origin)
+		var r: Array = rec.gd[k]
+		r[0] = Vector3(minf(r[0].x, q.x), minf(r[0].y, q.y), minf(r[0].z, q.z)); r[1] = Vector3(maxf(r[1].x, q.x), maxf(r[1].y, q.y), maxf(r[1].z, q.z))
+
+func _girdle_end() -> String:
+	if not rec.has("gd"): return ""
+	var t := "; girdle"
+	for k in ["L", "R"]:
+		var r: Array = rec.gd[k]
+		var d: Vector3 = (r[1] - r[0]) * 1000.0
+		t += " %s up %.0f fwd %.0f mm" % [k, d.y, d.z]
+	t += "; trunk twist p2p median %.1f deg, pelvis roll %.1f deg (1 s windows)" % [_win_p2p(rec.gd.tw), _win_p2p(rec.gd.ro)]
+	return t
+
+## (spine r2) mean z (to her back) of the two shoulder joints in the rib cage's frame, mm
+func _girdle_z(sk: Dictionary) -> float:
+	var c: Transform3D = sk.spine_03
+	var cb := c.basis.orthonormalized().inverse()
+	var zl: float = (cb * ((sk.upperarm_l as Transform3D).origin - c.origin)).z
+	var zr: float = (cb * ((sk.upperarm_r as Transform3D).origin - c.origin)).z
+	return (zl + zr) * 500.0
+
+## median over 1 s windows (after the first 2 s) of each window's peak to peak
+func _win_p2p(a: Array) -> float:
+	var n := maxi(1, tick)
+	var vals := []
+	var i := 2 * tick
+	while i + n <= a.size():
+		var lo := INF; var hi := -INF
+		for j in range(i, i + n): lo = minf(lo, float(a[j])); hi = maxf(hi, float(a[j]))
+		vals.append(hi - lo); i += n
+	if vals.is_empty(): return 0.0
+	vals.sort()
+	return float(vals[vals.size() / 2])
+
 func _finger_row(p: Dictionary, dt: float) -> void:
 	var sk: Dictionary = p.skel
 	if not rec.has("fg"):
@@ -1772,6 +1827,13 @@ func _film_frame(pose: Dictionary) -> void:
 			tgt = film_hands_c
 			cp = tgt + (cam_side * 0.80 + Vector3.UP.cross(cam_side) * 0.35).normalized() * 0.85 + Vector3(0, 0.30, 0)
 			cam.fov = 34.0
+		if film_trunk != "" and pose.has("skel"):
+			var sk1: Dictionary = pose.skel
+			var tc: Vector3 = ((sk1["pelvis"] as Transform3D).origin + (sk1["spine_03"] as Transform3D).origin) * 0.5
+			film_hands_c = tc if film_hands_c == Vector3.INF else film_hands_c.lerp(tc, 0.15)
+			tgt = film_hands_c
+			cp = tgt + (cam_side * 1.9 if film_trunk == "side" else Vector3(0, 2.0, 0) + Vector3.UP.cross(cam_side) * 0.15)
+			cam.fov = 45.0
 		cam.global_position = cp     # (swim wave4: placed from the low-passed target; the old per-frame ease toward it trailed her travel and is not needed)
 		cam.look_at(tgt)
 		var fails0: String = "  ".join(rec.fail.map(func(f): return f.substr(0, f.find(" at t="))))
@@ -2571,6 +2633,7 @@ func _end_case() -> void:
 	brain_txt += _support_end()
 	brain_txt += _elbow_end()     # (r6 elbows) J94
 	brain_txt += _finger_end()     # (fingers 0.1) J99
+	brain_txt += _girdle_end()     # (spine r2) J100
 	if cur.name.begins_with("B44 "): brain_txt += _lowtrail_end()     # (r7 ceiling) J96
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
 	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
@@ -4539,6 +4602,7 @@ const KS_WIN := 1.5
 const KS_DT := 1.0 / 30.0
 const KS_RATE := 330.0
 const LV_HOVER := Vector2(14.5, 17.5)
+const GD_PUSH_ON := 6.0                 # mm forward of the rest: the drive has begun
 ## (r7 ceiling, fault 3; critique ceiling_r5: "the rest is alive only in the hands and head": trunk 0.19 deg, knees 31 / 26
 ## deg within 2 for 9 s) J98 rest life, B91c (the living cases): over LV_HOVER her trunk (pelvis to chest) turns RL_TRUNK deg or
 ## more, and her two knees' ranges add to RL_KNEES deg or more (the breath's lift and her legs' give to it; jitter is J11's).
@@ -4587,7 +4651,10 @@ func _living_row(p: Dictionary) -> void:
 	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": (sk["spine_03"] as Transform3D).origin.y,
 		"tr": rad_to_deg(((sk["spine_03"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).angle_to(Vector3.UP)),
 		"nose": rad_to_deg(asin(clampf(fz.y, -1.0, 1.0))), "v": sw.vel.length(), "vh": Vector2(sw.vel.x, sw.vel.z).length(),
-		"c": bool((o.get("L", {}) as Dictionary).get("contact", false)) or bool((o.get("R", {}) as Dictionary).get("contact", false))}
+		"c": bool((o.get("L", {}) as Dictionary).get("contact", false)) or bool((o.get("R", {}) as Dictionary).get("contact", false)),
+		"gz": _girdle_z(sk),
+		"sL": ((sk["upperarm_l"] as Transform3D).origin.y - (sk["pelvis"] as Transform3D).origin.y) * 1000.0,
+		"sR": ((sk["upperarm_r"] as Transform3D).origin.y - (sk["pelvis"] as Transform3D).origin.y) * 1000.0}
 	var hx: Vector3 = (sk["thigh_r"] as Transform3D).origin - (sk["thigh_l"] as Transform3D).origin
 	hx.y = 0.0
 	for sd in ["L", "R"]:
@@ -4645,13 +4712,13 @@ func _living_end() -> String:
 	var rl := rows.filter(func(r): return r.t >= LV_HOVER.x - 1e-6 and r.t <= LV_HOVER.y + 1e-6)
 	var rl_txt := ""
 	if rl.size() > 2:
-		var lo := {"tr": INF, "kL": INF, "kR": INF}; var hi := {"tr": -INF, "kL": -INF, "kR": -INF}
+		var lo := {"tr": INF, "kL": INF, "kR": INF, "sL": INF, "sR": INF}; var hi := {"tr": -INF, "kL": -INF, "kR": -INF, "sL": -INF, "sR": -INF}
 		for r in rl:
 			for k in lo: lo[k] = minf(lo[k], float(r[k])); hi[k] = maxf(hi[k], float(r[k]))
 		var tr_rg: float = hi.tr - lo.tr; var kn_rg: float = (hi.kL - lo.kL) + (hi.kR - lo.kR)
 		if tr_rg < RL_TRUNK: _fail("J98", "rest life: her trunk turns %.2f deg over the rest %.1f-%.1f s (at least %.1f: she breathes, not a statue from the shoulders back)" % [tr_rg, LV_HOVER.x, LV_HOVER.y, RL_TRUNK])
 		if kn_rg < RL_KNEES: _fail("J98", "rest life: her knees move %.1f deg between them over the rest (at least %.1f: her legs drift)" % [kn_rg, RL_KNEES])
-		rl_txt = "; rest life %.1f-%.1f s: trunk %.2f deg, knees %.1f + %.1f deg" % [LV_HOVER.x, LV_HOVER.y, tr_rg, hi.kL - lo.kL, hi.kR - lo.kR]
+		rl_txt = "; rest life %.1f-%.1f s: trunk %.2f deg, knees %.1f + %.1f deg, shoulders over the pelvis L %.1f R %.1f mm" % [LV_HOVER.x, LV_HOVER.y, tr_rg, hi.kL - lo.kL, hi.kR - lo.kR, hi.sL - lo.sL, hi.sR - lo.sR]
 	rec["rl_txt"] = rl_txt
 	# ---- J82 living hover
 	var hv := rows.filter(func(r): return r.t >= LV_HOVER.x - 1e-6 and r.t <= LV_HOVER.y + 1e-6)
@@ -4708,6 +4775,28 @@ func _living_end() -> String:
 		if push < LV_PUSH.x or push > LV_PUSH.y: _fail("J83", "swim-off: her chest has risen %.1f mm from the stick when she moves off (%.0f-%.0f: the fingertips' push)" % [push, LV_PUSH.x, LV_PUSH.y])
 	else: _fail("J83", "swim-off: she never moved off")
 	txt += "; balance: settles %s; push %.1f mm from the stick to moving off at %.2f s (%.1f in its last %.1f s)" % ["; ".join(st_parts), push, float(rows[i_go].t) if i_go >= 0 else NAN, push_w, LV_PUSH_S]
+	# ---- (spine r2) J100 girdle under load: both shoulders in the rib cage's frame (z to her back, mm): resting on her
+	# palms the chest hangs between the shoulder blades (the shoulders sit further back than in the free hover before the
+	# first palm), and the push drives them forward along the arms (serratus) before she moves off
+	if not ons.is_empty() and i_go > 0:
+		var gm := func(a0: float, a1: float) -> float:
+			var sm := 0.0; var nn := 0
+			for r in rows:
+				if float(r.t) >= a0 and float(r.t) <= a1: sm += float(r.gz); nn += 1
+			return sm / nn if nn > 0 else NAN
+		var g_pre: float = gm.call(float(ons[0]) - 0.8, float(ons[0]) - 0.1)
+		var g_rest: float = gm.call(LV_HOVER.x, LV_HOVER.y)
+		var g_min := INF; var g_on := INF
+		for r in rows:
+			if float(r.t) < stick or float(r.t) > float(rows[i_go].t) + 0.3: continue
+			g_min = minf(g_min, float(r.gz))
+			if g_on == INF and float(r.gz) < g_rest - GD_PUSH_ON: g_on = float(r.t)
+		var hang := g_rest - g_pre
+		var drive := g_rest - g_min
+		txt += "; girdle: hang %.1f mm on the palms, push drive %.1f mm (on %.2f s, moves off %.2f s)" % [hang, drive, g_on, float(rows[i_go].t)]
+		# (reported, not gated yet: a girdle answer tried 12 Dec moved the shoulders back only 3.3 mm and took push
+		# elbow extension (J78) and rest wrist life with it, because the motor fixes the chest's push path; the gate waits
+		# for a push path shared by the shoulder blades and the elbows, agreed with the motion and seabed-touch threads)
 	# ---- J84 head
 	# (r5 approach) over the held hover from the later of LV_HOVER.x and LV_LOOK_BACK s after her second hand comes to
 	# rest (both reflexes in contact): her eyes go with each hand to the sand (limb_reflex's glance) and come back. With
