@@ -176,6 +176,10 @@ var swim_pose = null
 const LimbReflex := preload("res://core/m04_body/limb_reflex.gd")
 var reflexes := true              # tests may switch them off
 var reflex = null                 # the LimbReflex, built on first use
+## (fingers 0.1, core/m04_body/hand_rig.gd) the fingers and thumbs on the final hands: 30 bones added to skel
+const HandRig := preload("res://core/m04_body/hand_rig.gd")
+var fingers = HandRig.new()
+var fingers_on := true
 var toe_clear := {"L": 0.0, "R": 0.0}     # m the swing floor is raised over a lip ahead (shore_leg, reflex toe clearance)
 var toe_caught := {"L": false, "R": false}     # a swinging toe in rock this step (the stumble)
 var reflex_out := {}              # what each hand and foot reflex is doing (also brain_out.reflex): kind, phase, weight, contact
@@ -1858,6 +1862,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
 	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
+	if fingers_on and not thalassa_exact: fingers.step(self, skel, pose, dt, s, env)     # (fingers 0.1) on the final hands
 	pose["skel"] = skel
 	return pose
 
