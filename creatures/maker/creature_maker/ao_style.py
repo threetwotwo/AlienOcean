@@ -34,12 +34,12 @@ PROFILES = {
         regions=True,          # head regions kept (cheek, gill cover)
         # round 2 (Gary 14:48Z "they must not look like the same game"): the style's OWN palette (STYLE_AB: each style owns its
         # palette), hues from the record's own cues (iridophore blue-green back, the bluefin's blue fins, dark specks), pushed to a
-        # Pixar reef's saturation. The mirror's F0 is a blue silver: a metal mirrors the scene x its F0, and a neutral mirror under a
-        # school mirrors the cream sand (round 2a: cream fish). sRGB.
+        # Pixar reef's saturation. sRGB. (Round 2 made the mirror's F0 a blue silver against the cream sand; superseded below.)
         # style A refine (12 Dec): the mirror is near-neutral cool silver (measured fish silver is broadband): the engine's silver now
         # reflects the water itself (fish/creature_school.gdshader silver), which brings the blue-green; a blue F0 on top doubled it.
-        palette=dict(back=(10, 84, 122), mirror=(196, 212, 226), fin=(30, 112, 232), mark_dark=(14, 20, 38)),
-        eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye, through the shared builder: Form reads rec['eye'])
+        # fin: the bluefin's blue lifted and less saturated (a thin film tinted blue; (30,112,232) drew loud cobalt paddles)
+        palette=dict(back=(10, 84, 122), mirror=(196, 212, 226), fin=(64, 132, 206), mark_dark=(14, 20, 38)),
+        eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # grown marks by kind: the dark specks at a scale that reads at game distance (~15 mm: 3-4 px at 3 m), fewer; the pale splatter
         # (invisible on a mirror) dropped; marks crisp (no budget halo)
         marks=dict(dark=dict(size=6.5, spacing=5.0, keep=True), light=dict(keep=False), min_px=0.0, seat=False, budget=False),
@@ -104,10 +104,6 @@ def apply_record(rec, P):
     """the style's record-level changes (rec['paint'] in place): grown mark size and seating, countershade line. -> rec"""
     if P is None: return rec
     PA = rec['paint']
-    if P.get('eye_scale') and rec.get('eye', {}).get('d'):
-        # the eye and its bony orbit together (the orbit alone left the enlarged eye's patch off the form: EY7 0.22 % SL)
-        for k in ('d', 'orbit'):
-            if rec['eye'].get(k): rec['eye'][k] = float(rec['eye'][k]) * P['eye_scale']
     PA['line'] = float(PA['line']) + P['line_shift']
     if P.get('soft_max'): PA['soft'] = min(float(PA['soft']), P['soft_max'])
     M = P['marks']; keep = []
@@ -127,6 +123,16 @@ def apply_record(rec, P):
     PA['grown'] = keep
     rec['ao_style'] = P['name']
     return rec
+
+
+def record_style(P, style=None):
+    """the builder's art-direction knobs (record.stylize: eye, mouth, girth) with the style's own folded in: nemo's eye_scale rides
+    the shared 'eye' knob (eye and orbit diameter on the adapted record, written to cage.json 'style', so the checks rebuild the
+    same fish: applied to the record after adapt, the checks' form kept the record eye and read the enlarged eye's patch off it,
+    EY7 0.21-0.24 % SL, EY1 1.10-1.12). -> style dict or None"""
+    st = dict(style or {})
+    if P and P.get('eye_scale'): st['eye'] = float(st.get('eye', 1.0)) * P['eye_scale']
+    return st or None
 
 
 def srgb_lin(c):

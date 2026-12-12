@@ -25,8 +25,8 @@ from . import ao_style
 
 def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None, ao=None):
     T0 = time.time(); os.makedirs(out, exist_ok=True)
-    rec = adapt(record_path, style)
     LK = ao_style.profile(ao)           # AO_STYLE candidate coat (ao_style.py: env AO_STYLE or ao); None = today's build, unchanged
+    rec = adapt(record_path, ao_style.record_style(LK, style) if LK else style)   # a style's form knobs (nemo: eye) ride record.stylize
     if LK: ao_style.apply_record(rec, LK); rec['_look'] = LK
     form = Form(rec)
     chart = Chart(form)

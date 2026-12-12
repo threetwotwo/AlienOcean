@@ -2122,6 +2122,9 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
     S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
     assert len(g) == 1 and round(g[0]['size_SL'], 4) == 0.026 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # dark specks only, large, crisp
+    k = S.PROFILES['nemo']['eye_scale']                              # style A: the eye slightly enlarged by the builder's own eye knob
+    assert 1.1 <= k <= 1.15 and S.record_style(S.profile('nemo')) == {'eye': k} and S.record_style(S.profile('nemo'), {'eye': 2.0, 'girth': 1.1}) == {'eye': 2.0 * k, 'girth': 1.1}
+    assert S.record_style(S.profile('abzu')) is None and S.record_style(S.profile('abzu'), {'mouth': 1.2}) == {'mouth': 1.2}
     fh = np.linspace(0, 1, 201); x = np.full(201, 0.6)
     col = S.band(S.profile('abzu'), np.zeros((201, 3)), fh, x, 0.35)
     assert np.allclose(col[np.argmin(np.abs(fh - 0.35 * (1 + 0.6 * 0.125)))], S.srgb_lin(S.PROFILES['abzu']['palette']['accent']), atol=1e-3) and col[0].max() == 0
