@@ -13,7 +13,8 @@
 ##      before saving, default 48: SDFGI and TAA settle), AO_COH_SS (supersample factor, default 1.5), AO_MSAA=0 (MSAA off), AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
 ##      (planted faults for LC4: the girl drawn unshaded white; the rocks lit by their own warm unshaded colour).
 ##      AO_STYLE=abzu|nemo is read by the owners' systems (plans/look/STYLE_AB.md switch contract); with AO_COH_STUDY=1 this tool
-##      also overrides materials with its own STYLE STUDY (12 Dec, Gary "do A and B and compare"): whole-scene material looks for a style pick,
+##      also overrides materials with its own STYLE STUDY (a whole-frame MOCK for the style pick, labelled as such; AO_COH_STUDY_SKIP=
+##      rock,coral,... leaves the classes whose owners' candidates have landed) (12 Dec, Gary "do A and B and compare"): whole-scene material looks for a style pick,
 ##      not game code. abzu = flat colour fields, two soft light bands, one palette; nemo = soft-real lit materials, large painted
 ##      colour variation, subsurface + rim, no fine texture. AO_MSAA=4 turns on 4x MSAA (clean-pixel A/B).
 extends SceneTree
@@ -231,20 +232,25 @@ func _plant_fault() -> void:
 
 
 # ---- style study (AO_STYLE) ----
-const STYLE_ABZU := {   # class: [lit sRGB, shade sRGB, vertex colour share]
-	"rock": [Color(0.46, 0.64, 0.66), Color(0.17, 0.30, 0.40), 0.25],
-	"coral": [Color(0.98, 0.58, 0.38), Color(0.55, 0.30, 0.42), 0.5], "grass": [Color(0.56, 0.76, 0.48), Color(0.22, 0.42, 0.40), 0.0],
-	"fish": [Color(0.88, 0.90, 0.92), Color(0.30, 0.42, 0.55), 0.0], "girl": [Color(0.96, 0.80, 0.70), Color(0.55, 0.45, 0.58), 0.0],
-	"shell": [Color(0.97, 0.92, 0.86), Color(0.60, 0.62, 0.66), 0.0]}
+const STYLE_ABZU := {   # class: [lit sRGB, shade sRGB, vertex colour share]. One palette: teal/cyan field + jewel accents (STYLE_AB.md H4)
+	"rock": [Color(0.30, 0.62, 0.62), Color(0.10, 0.22, 0.42), 0.2],
+	"coral": [Color(1.0, 0.62, 0.42), Color(0.52, 0.28, 0.46), 0.85], "grass": [Color(0.50, 0.80, 0.46), Color(0.18, 0.42, 0.42), 0.0],
+	"fish": [Color(0.88, 0.94, 0.97), Color(0.22, 0.38, 0.62), 0.0], "girl": [Color(0.99, 0.84, 0.48), Color(0.46, 0.40, 0.58), 0.0],
+	"shell": [Color(0.98, 0.93, 0.84), Color(0.55, 0.62, 0.70), 0.0], "sand": [Color(0.84, 0.86, 0.72), Color(0.38, 0.56, 0.64), 0.0]}
 const SH_ABZU := """shader_type spatial;
 render_mode cull_disabled, specular_disabled;
-uniform vec3 lit; uniform vec3 shade; uniform float vcol; uniform float counter;
-varying vec3 wn;
-void vertex(){ wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
+uniform vec3 lit; uniform vec3 shade; uniform float vcol; uniform float counter; uniform float dapple;
+varying vec3 wn; varying vec3 wp;
+void vertex(){ wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float vn2(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
 void fragment(){
 	vec3 n = normalize(wn);
 	vec3 b = mix(lit, lit * COLOR.rgb * 1.6, vcol);
 	if (counter > 0.5) b = mix(shade, b, smoothstep(-0.1, 0.5, -n.y + 0.25));   // countershade: dark back, light belly
+	else b = mix(mix(shade, b, 0.55), b * 1.08, smoothstep(-0.6, 0.9, n.y));   // painted top light: up-facing forms lighter, undersides cooler
+	if (dapple > 0.0) b *= 1.0 + dapple * (smoothstep(0.35, 0.75, vn2(wp.xz * 0.45 + vec2(vn2(wp.xz * 0.2) * 2.0))) - 0.5);   // soft broad painted light pools
 	ALBEDO = clamp(b, 0.0, 1.0); ROUGHNESS = 1.0;
 }
 void light(){
@@ -287,18 +293,23 @@ func _apply_style() -> void:
 	var sun := Vector3(0.3, 1.0, 0.2)
 	if g.world_root != null and g.world_root.get("light") != null: sun = g.world_root.light.global_transform.basis.z   # toward the sun (a DirectionalLight shines along -Z)
 	var n := 0
+	var skip_cls := OS.get_environment("AO_COH_STUDY_SKIP").split(",", false)
 	for x in root.find_children("*", "GeometryInstance3D", true, false):
 		var p := str(x.get_path())
 		var skip := false
 		for hd in HIDE: if p.contains(hd): skip = true
 		if skip: continue
-		if p.contains("Skirt"): continue   # rock skirts are sand-dusted aprons painted to the sand: they keep their own material
+		var skirt := p.contains("Skirt")   # rock skirts are sand-dusted aprons: in abzu painted as sand, in nemo their own material
+		if skirt and st != "abzu": continue
+		if p.contains("/Grass/") or p.ends_with("/Grass"): continue   # GrassField draws its blades in its shader; its owner's candidate applies
 		var ci := _class_of(x)
 		if ci < 0: continue
-		var cls: String = CLASSES[ci][0]
+		var cls: String = "sand" if skirt else CLASSES[ci][0]
+		if cls in skip_cls: continue   # AO_COH_STUDY_SKIP: classes whose owner's own candidate has landed
 		var m: ShaderMaterial = null
 		if st == "abzu" and STYLE_ABZU.has(cls):
 			m = _style_mat("abzu_" + cls, SH_ABZU)
+			m.set_shader_parameter("dapple", 0.22 if cls == "sand" else 0.0)
 			var e: Array = STYLE_ABZU[cls]
 			m.set_shader_parameter("lit", _v3(e[0])); m.set_shader_parameter("shade", _v3(e[1]))
 			m.set_shader_parameter("vcol", e[2])
