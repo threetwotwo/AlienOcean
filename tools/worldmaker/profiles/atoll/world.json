@@ -438,7 +438,14 @@
     "below": 0.2,
     "win": 2.5,
     "up": 0.3
-   }
+   },
+   "extras": [
+    {
+     "kind": "pillars",
+     "note": "R20: the Drowned Pillars (Rock thread v2, ported lib/places/pillars.js) stand in the Caves chamber, feet 1.5 m under its floor, as the Caves lab drew them (CAVE_EXTRA)",
+     "opts": {}
+    }
+   ]
   }
  },
  "views": [

@@ -241,16 +241,16 @@ function caveSrc(src) {
 }
 function s3c(man, islandBytes, cacheDir) {
   const C = require("./lib/caves.js"), Cv = man.rock.caves, dir = caveSrc(Cv.src);
-  const srcMd5 = md5(fs.readFileSync(path.join(dir, "handover_erosion.json"))), libMd5 = md5(fs.readFileSync(path.join(HERE, "lib/caves.js")));
+  const srcMd5 = md5(fs.readFileSync(path.join(dir, "handover_erosion.json"))), libMd5 = md5(Buffer.concat(["lib/caves.js"].concat((Cv.extras || []).length ? ["lib/places/pillars.js", "lib/places/pillars_layout_v1.json", "lib/places/colour.js", "lib/heads/islets.js"] : []).map(f => fs.readFileSync(path.join(HERE, f)))));
   const key = sha("s3c", VERSION, md5(islandBytes), JSON.stringify(Cv), srcMd5, libMd5);
-  const make = () => { const cv = C.load(dir), isl = Buffer.from(islandBytes), tk = C.tuck(cv, isl, Cv.tuck), r = C.recess(isl, cv, Cv.recess), p = C.pack(cv.meshes, Cv.pack);
-    return { island: isl, file: { name: "cave_rock.bin", bytes: p.bytes }, pieces: p.pieces, recess_cells: r.cells.length, worst: r.worst, tucked: tk.moved, tuck_worst: tk.worst }; };
+  const make = () => { const cv = C.load(dir), isl = Buffer.from(islandBytes), tk = C.tuck(cv, isl, Cv.tuck), r = C.recess(isl, cv, Cv.recess), ex = C.extras(Cv.extras), p = C.pack(cv.meshes.concat(ex), Cv.pack);
+    return { island: isl, file: { name: "cave_rock.bin", bytes: p.bytes }, pieces: p.pieces, recess_cells: r.cells.length, worst: r.worst, tucked: tk.moved, tuck_worst: tk.worst, extras: ex.map(e => ({ name: e.name, measures: e.measures })) }; };
   const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
   const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
   const v = cacheDir ? cached(cacheDir, key, make, enc, decf) : make();
   const desc = { format: "alien-ocean/rock-mesh/2", file: v.file.name, source: Cv.src, source_md5: srcMd5,
     note: "same layout as the rock block (rock-mesh/2, 64 m tiles, sky byte per vertex); lod 0 = the Caves thread's locked sheets and mouth solids (decimated by pack.lod0_ratio), lod 1 = QEM decimated (far and the collision); the island grid is pushed under the sheet inside the replaced cells (recess_cells), never holed",
-    views: Cv.views || [], tile_m: 64, recess_cells: v.recess_cells, recess_worst_m: v.worst, tucked_verts: v.tucked, tuck_worst_m: v.tuck_worst, pieces: v.pieces };
+    views: Cv.views || [], tile_m: 64, recess_cells: v.recess_cells, recess_worst_m: v.worst, tucked_verts: v.tucked, tuck_worst_m: v.tuck_worst, extras: v.extras, pieces: v.pieces };
   return { island: v.island, file: v.file, desc, libMd5 };
 }
 

@@ -125,10 +125,20 @@ function tuck(cave, island, o) {
   const N = 600, mk = cellMask(cave.cells), g = (x, y) => { const c = x + 299.5, r = 299.5 - y, i = Math.max(0, Math.min(N - 2, Math.floor(c))), j = Math.max(0, Math.min(N - 2, Math.floor(r))), fx = c - i, fy = r - j, h = k => island.readInt16LE(2 * k) / 100;
     return (h(j * N + i) * (1 - fx) + h(j * N + i + 1) * fx) * (1 - fy) + (h((j + 1) * N + i) * (1 - fx) + h((j + 1) * N + i + 1) * fx) * fy; };
   let moved = 0, worst = 0;
-  for (const m of cave.meshes) { if (m.name.startsWith("mouth")) continue; const P = m.pos, Nn = m.nor;
+  for (const m of cave.meshes) { if (m.name.startsWith("mouth") || m.name.startsWith("extra_")) continue; const P = m.pos, Nn = m.nor;
     for (let v = 0; v < P.length; v += 3) { const x = P[v], y = P[v + 1]; if (Math.abs(x) > 299 || Math.abs(y) > 299) continue; const k = Math.round(299.5 - y) * N + Math.round(x + 299.5); if (mk.inside[k]) continue;
       const gz = g(x, y), z = P[v + 2]; if (Math.abs(z - gz) > o.win || Nn[v + 2] < o.up) continue; const t = gz - o.below; if (z > t) { worst = Math.max(worst, z - t); P[v + 2] = t; moved++; } } }
   return { moved, worst };
 }
 
-module.exports = { tuck, sky, pack, load, decodeFile, sheetMin, surfMin, cellMask, recess };
+// extras: rock the Caves lab drew inside its rooms from other builders (CAVE_EXTRA): the Drowned Pillars (Rock thread, ported
+// lib/places/pillars.js). Their feet sink 1.5 m under the chamber floor, so they need no join; they go to pack only.
+function extras(list) {
+  const out = [];
+  for (const e of list || []) { if (e.kind !== "pillars") throw new Error("caves.extras: unknown kind " + e.kind);
+    const P = require("./places/pillars.js"), M = require("./places/pillars_checks.js"), r = P.grow(e.opts || {}), m = M.measure(r);
+    out.push({ name: "extra_" + e.kind, pos: Float32Array.from(r.mesh.pos), nor: Float32Array.from(r.mesh.nor), idx: Uint32Array.from(r.mesh.idx), measures: { pass: m.pass, top_err_max: m.top_err_max, waist_ratio_max: m.waist_ratio_max, top_flare_min: m.top_flare_min, lean_max: m.lean_max, n: m.n, tris: m.tris } }); }
+  return out;
+}
+
+module.exports = { extras, tuck, sky, pack, load, decodeFile, sheetMin, surfMin, cellMask, recess };
