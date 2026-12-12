@@ -1,5 +1,22 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (11 Dec 2026, sandboxes S1 round 1): the aquarium sandbox and the shared water volume + glass
+- Gary 11 Dec (Proceed): small sandbox modules on the one game core, aquarium first. Plan + audit: project files
+  plans/sandboxes/PLAN.md. sandboxes/README.md (rules), registry.json, sandbox_check.py (SB1 one-way references, SB2 no
+  copied core code, SB3 each sandbox's test; warn until 18 Dec, self-test with planted faults). Nightly runs both.
+- S1 aquarium (sandboxes/aquarium/: profile.json + tank.gd composition only): public-aquarium gallery, 12 x 6 x 5 m tank,
+  15 cm acrylic window, trevally + lagoon baitfish schools in the tank. tests/run_aquarium.sh AQ1a-d at 30/60/120 fps;
+  planted fault (tank walls without collision) caught. run_aquarium.command for the Mac.
+- New shared pieces: WaterVolume (adapters/godot/water_volume.gd + look/water_volume.gdshader: enclosed water, WaterQuery
+  shape, the lagoon's water model drawn between eye and scene, flat-port refraction, Fresnel, glass tint) and GlassPane
+  (adapters/godot/glass_pane.gd + look/glass_pane.gdshader: acrylic / float glass reflection, edge colour by path length,
+  collider).
+- Roots fixed on the way: (1) a school's floor rays started 40 m above its home, so any roof over the water (the tank's
+  room; a cave ceiling over a pool) read as the floor: they now start at most 0.5 m over the school's water
+  (school_node.gd; run_school.sh still all green). (2) GameRoot schools take their own water_y (enclosed water).
+  (3) The eye metered the sky even indoors (a night gallery opened to moonlight EV and the lit tank went white):
+  WorldRoot/GameRoot interior_lux makes the eye meter the room. test_game_root 4/4 still pass.
+
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
 - J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
   swimming papers measure the dolphin kick (sources and bands: plans/girl_body/motion_hybrid/lever4/swim.md). Before: 14

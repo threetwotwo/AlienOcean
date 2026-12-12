@@ -1,0 +1,417 @@
+{
+ "schema": "sandbox-profile/1",
+ "_doc": "Aquarium sandbox (S1) round 3: a great tank and a close-up reef display in a dark gallery (references: Churaumi Kuroshio Sea, Kaiyukan, Lisbon Oceanarium; notes plans/sandboxes/AQUARIUM_BAR.md). Units metres; positions relative to the gallery floor at floor_y; x right, y up, z toward the viewer. Window rect [x0, y0, x1, y1]: x from the tank centre, y from the gallery floor. Species ids are M31 school records. Lamp lumens and top_light nits are art values until AQ6. clarity multiplies the lagoon's scattering b (show tanks: visibility ~25-40 m, clarity 1-2). Lamps are 10-14k K show-tank lamps (lamp_colour, top_light_nits).",
+ "floor_y": 20.0,
+ "hour": 22.0,
+ "meter_lux": 400.0,
+ "room": {
+  "min": [
+   -10.0,
+   0.0,
+   -4.8
+  ],
+  "max": [
+   34.0,
+   7.0,
+   7.0
+  ],
+  "wall": 0.4
+ },
+ "tanks": [
+  {
+   "id": "great",
+   "centre": [
+    0.0,
+    3.3,
+    -9.0
+   ],
+   "size": [
+    16.0,
+    6.0,
+    9.0
+   ],
+   "fill": 0.95,
+   "wall": 0.4,
+   "clarity": 2.0,
+   "back_colour": [
+    0.03,
+    0.07,
+    0.1
+   ],
+   "top_light_nits": [
+    230.0,
+    265.0,
+    300.0
+   ],
+   "window": {
+    "kind": "acrylic",
+    "thick": 0.3,
+    "rect": [
+     -6.0,
+     0.34,
+     6.0,
+     5.4
+    ]
+   },
+   "dress": "res://sandboxes/aquarium/dress_great.json",
+   "lamps": [
+    {
+     "at": [
+      -4.5,
+      1.2,
+      -1.5
+     ],
+     "lm": 16000,
+     "angle": 55
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      -1.5
+     ],
+     "lm": 16000,
+     "angle": 55
+    },
+    {
+     "at": [
+      4.5,
+      1.2,
+      -1.5
+     ],
+     "lm": 16000,
+     "angle": 55
+    },
+    {
+     "at": [
+      0.0,
+      1.2,
+      2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    }
+   ],
+   "gallery_span": [
+    -10.0,
+    10.5
+   ],
+   "lamp_colour": [
+    0.82,
+    0.92,
+    1.0
+   ],
+   "giants": [
+    {
+     "species": "manta",
+     "scale": 0.6,
+     "x": -3.0,
+     "z": 1.0,
+     "y": 3.2,
+     "t0": 3.0,
+     "path": {
+      "L": 3.0,
+      "R": 2.0,
+      "H": 0.8,
+      "bank": 30.0
+     }
+    }
+   ]
+  },
+  {
+   "id": "display",
+   "centre": [
+    16.0,
+    1.6,
+    -6.2
+   ],
+   "size": [
+    5.0,
+    2.0,
+    2.5
+   ],
+   "fill": 0.93,
+   "wall": 0.15,
+   "clarity": 1.0,
+   "back_colour": [
+    0.05,
+    0.13,
+    0.21
+   ],
+   "top_light_nits": [
+    480.0,
+    520.0,
+    600.0
+   ],
+   "window": {
+    "kind": "float",
+    "thick": 0.019,
+    "rect": [
+     -2.3,
+     0.75,
+     2.3,
+     2.4
+    ]
+   },
+   "gallery_span": [
+    10.5,
+    23.0
+   ],
+   "gallery_wall": 0.3,
+   "dress": "res://sandboxes/aquarium/dress_display.json",
+   "lamp_colour": [
+    0.86,
+    0.92,
+    1.0
+   ],
+   "lamps": [
+    {
+     "at": [
+      -1.4,
+      0.6,
+      -0.2
+     ],
+     "lm": 4500,
+     "angle": 60
+    },
+    {
+     "at": [
+      1.4,
+      0.6,
+      -0.2
+     ],
+     "lm": 4500,
+     "angle": 60
+    }
+   ]
+  },
+  {
+   "id": "tunnel",
+   "centre": [
+    28.5,
+    2.6,
+    -10.0
+   ],
+   "size": [
+    10.0,
+    5.2,
+    10.0
+   ],
+   "fill": 0.95,
+   "wall": 0.4,
+   "clarity": 2.0,
+   "back_colour": [
+    0.03,
+    0.07,
+    0.1
+   ],
+   "top_light_nits": [
+    230.0,
+    265.0,
+    300.0
+   ],
+   "lamp_colour": [
+    0.82,
+    0.92,
+    1.0
+   ],
+   "window": {
+    "kind": "none",
+    "thick": 0.1,
+    "rect": [
+     -1.05,
+     0.45,
+     1.05,
+     2.6
+    ]
+   },
+   "gallery_span": [
+    23.0,
+    34.0
+   ],
+   "tunnel": {
+    "x": 0.0,
+    "y": 1.6,
+    "radius": 1.5,
+    "thick": 0.1,
+    "walk_y": -0.75
+   },
+   "dress": "res://sandboxes/aquarium/dress_tunnel.json",
+   "lamps": [
+    {
+     "at": [
+      -2.5,
+      1.2,
+      -2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    },
+    {
+     "at": [
+      2.5,
+      1.2,
+      -2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    },
+    {
+     "at": [
+      -2.5,
+      1.2,
+      2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    },
+    {
+     "at": [
+      2.5,
+      1.2,
+      2.5
+     ],
+     "lm": 12000,
+     "angle": 60
+    }
+   ],
+   "giants": [
+    {
+     "species": "manta",
+     "scale": 0.55,
+     "y": 3.6,
+     "t0": 2.0,
+     "path": {
+      "L": 3.0,
+      "R": 2.2,
+      "H": 0.4,
+      "bank": 30.0
+     }
+    }
+   ]
+  }
+ ],
+ "gallery_lamp": {
+  "pos": [
+   0.0,
+   8.5,
+   6.0
+  ],
+  "lm": 200
+ },
+ "schools": [
+  {
+   "tank": "great",
+   "species": "trevally",
+   "count": 30,
+   "seed": 1,
+   "home": [
+    0.5,
+    3.0,
+    -8.5
+   ]
+  },
+  {
+   "tank": "great",
+   "species": "lagoon_baitfish",
+   "count": 200,
+   "seed": 2,
+   "home": [
+    2.5,
+    2.6,
+    -7.5
+   ]
+  },
+  {
+   "tank": "great",
+   "species": "open_scad",
+   "count": 1200,
+   "seed": 3,
+   "home": [
+    -2.0,
+    4.3,
+    -10.0
+   ]
+  },
+  {
+   "tank": "display",
+   "species": "lagoon_baitfish",
+   "count": 30,
+   "seed": 4,
+   "home": [
+    16.3,
+    1.5,
+    -6.0
+   ],
+   "params": {}
+  },
+  {
+   "tank": "tunnel",
+   "species": "open_scad",
+   "count": 500,
+   "seed": 5,
+   "home": [
+    28.5,
+    4.0,
+    -10.0
+   ]
+  },
+  {
+   "tank": "tunnel",
+   "species": "trevally",
+   "count": 16,
+   "seed": 6,
+   "home": [
+    30.0,
+    3.2,
+    -11.0
+   ]
+  }
+ ],
+ "viewer": {
+  "spawn_feet": [
+   1.8,
+   0.05,
+   1.2
+  ],
+  "shot_eye": [
+   -0.4,
+   1.6,
+   0.8
+  ],
+  "shot_look": [
+   0.4,
+   2.4,
+   -9.0
+  ],
+  "shot_fov": 58.0,
+  "shots": {
+   "display": {
+    "eye": [
+     15.6,
+     1.55,
+     -3.2
+    ],
+    "look": [
+     16.0,
+     1.4,
+     -6.2
+    ],
+    "fov": 52.0
+   },
+   "tunnel": {
+    "eye": [
+     28.5,
+     1.55,
+     -5.6
+    ],
+    "look": [
+     28.2,
+     2.6,
+     -12.0
+    ],
+    "fov": 72.0
+   }
+  }
+ }
+}

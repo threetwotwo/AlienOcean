@@ -30,6 +30,7 @@ const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / t
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
 var baked_dir := ""
+var seat_span := Vector2(20.0, 20.0)   # seat rays from anchor y + x down to anchor y - y (was a fixed 20 .. -20 m: every place had to sit at y 0)
 var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
 var _tex := {}
@@ -57,7 +58,8 @@ func setup(manifest_path: String, pieces: String) -> void:
 		var k := kf(a.get("keyframe_sun", [0.0, 1.0, 1.0]))
 		if Vector2(s.x, s.z).length() > 0.01 and Vector2(k.x, k.z).length() > 0.01:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
-	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), 0.0, float(a.get("z", 0.0))))
+	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), float(a.get("y", 0.0)), float(a.get("z", 0.0))))
+	seat_span = Vector2(float(manifest.get("seat_from", 20.0)), float(manifest.get("seat_to", 20.0)))   # m over / under the anchor the seat rays run (a place in a room or tank: under its ceiling)
 	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED)
 	var b := OS.get_environment("AO_SURF_BAKE")
 	baked_dir = "res://assets/world/lagoon_baked" if b == "1" else b
@@ -184,7 +186,8 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var probe: Vector3 = h.global_position
 		var bb := _aabb_world(h)
 		if keep: probe = bb.get_center()
-		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, 20.0, probe.z), Vector3(probe.x, -20.0, probe.z))
+		var ay := anchor_xform.origin.y
+		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, ay + seat_span.x, probe.z), Vector3(probe.x, ay - seat_span.y, probe.z))
 		q.collide_with_areas = false
 		var excl := []
 		var hard := String(e.item.get("seat", "")) == "hard"   # rests on whatever hard ground is under it: rock (seated above) or sand (key frame v7)
@@ -204,7 +207,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var g := []
 		for key in ["at", "look"]:
 			var w := to_world(manifest.cams[cn][key])
-			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, 20.0, w.z), Vector3(w.x, -20.0, w.z))
+			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, anchor_xform.origin.y + seat_span.x, w.z), Vector3(w.x, anchor_xform.origin.y - seat_span.y, w.z))
 			q2.exclude = excl2; q2.collide_with_areas = false
 			var hit2 := space.intersect_ray(q2)
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)

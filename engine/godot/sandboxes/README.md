@@ -1,0 +1,32 @@
+# Sandboxes: small playable modules on the one game core
+
+Gary 11 Dec 2026 ("smaller game modules for each major module... a fish aquarium... consolidate the technology into a
+final big game"); plan + audit: project files plans/sandboxes/PLAN.md (Gary tapped Proceed 11 Dec 14:50Z).
+
+A sandbox is a small scene that shows one system working (fish in an aquarium, a sub at a dock, a robot in a yard)
+on the SAME code the lagoon and atoll run. Consolidation is a switch, not a merge: the systems already live in
+core/, adapters/godot/ and look/, and the main game turns their mounts on.
+
+## Rules
+1. One folder per sandbox here: a main scene (a GameRoot, the same one the game uses), `profile.json`
+   (`"schema": "sandbox-profile/1"`: composition only), `PASS.md` (numbers first), `README.md`, a test in
+   `tests/run_<name>.sh`, and a double-click `run_<name>.command` at the repo root.
+2. No logic in a sandbox. Anything it needs goes into core/, adapters/godot/ or look/ where the game can use it.
+   A sandbox folder holds only composition (room, tank, set dressing) and its profile.
+3. One-way: nothing outside sandboxes/ references a sandbox; sandboxes reference only core/adapters/look/assets.
+4. Pass lists hold only what a milestone needs, plus showcase items Gary asks for (glass). No sandbox-only polish.
+
+## Checks (sandbox_check.py; warnings until 18 Dec 2026, then they fail the nightly)
+- SB1 nothing outside sandboxes/ (and outside tests/ that test a sandbox) names `res://sandboxes/`
+- SB2 no function body in a sandbox is a copy of one in core/, adapters/ or look/ (normalised-text hash)
+- SB3 every sandbox in registry.json boots and passes its own test (needs GODOT; `--run`)
+
+## Sandboxes (registry.json)
+| id | what it shows | run | milestone it carries | state |
+|---|---|---|---|---|
+| S1 aquarium | maker fish schooling in a public-aquarium tank behind an acrylic window; the shared WaterVolume + GlassPane | run_aquarium.command | 0.8 fish alive | round 1 (11 Dec) |
+| S0 test_level | the 0.6 test level (scenes/test_level.tscn) | run_test_level.command | 0.6 | exists |
+| S0 blockout | the blockout gym (blockout/) | run_blockout.command | 0.9 stress | exists |
+| S2 dock | sub + boat (Thalassa vessel code) | | 0.12 fast sub | after 0.8 passes |
+| S3 companion yard | Tug, Lantern | | 1.2 | after 1.0 |
+| S4 reef / level bench | level design tool output | | 0.11, 0.12 | level design thread owns |

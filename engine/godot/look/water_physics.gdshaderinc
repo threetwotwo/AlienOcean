@@ -212,7 +212,23 @@ vec3 w_fill_ratio(float z, float up) {
 // attenuation (a + b). Godot's light() gives no light position, so the one lamp WorldRoot tracks (water_lamp: xyz, w 1 =
 // on; the test lamp, AO_TEST_LAMP) sets d; other local lights get no water loss yet (d = 0).
 global uniform vec4 water_lamp;
+// Enclosed waters (an aquarium tank, a pool; adapters/godot/water_volume.gd, up to two): box min (xyz, w 1 = on) and max
+// (xyz, w = its still surface). A point inside one is under THAT surface, wherever the world's sea is.
+global uniform vec4 water_box0_min;
+global uniform vec4 water_box0_max;
+global uniform vec4 water_box1_min;
+global uniform vec4 water_box1_max;
+global uniform vec4 water_box2_min;
+global uniform vec4 water_box2_max;
+float w_box_level(vec3 p) {   // the surface of the enclosed water holding p, or -1e9 (none)
+	if (water_box0_min.w > 0.5 && all(greaterThanEqual(p, water_box0_min.xyz)) && p.x <= water_box0_max.x && p.z <= water_box0_max.z && p.y <= water_box0_max.w) return water_box0_max.w;
+	if (water_box1_min.w > 0.5 && all(greaterThanEqual(p, water_box1_min.xyz)) && p.x <= water_box1_max.x && p.z <= water_box1_max.z && p.y <= water_box1_max.w) return water_box1_max.w;
+	if (water_box2_min.w > 0.5 && all(greaterThanEqual(p, water_box2_min.xyz)) && p.x <= water_box2_max.x && p.z <= water_box2_max.z && p.y <= water_box2_max.w) return water_box2_max.w;
+	return -1e9;
+}
 vec3 w_lamp_k(vec3 wpos) {
+	float lv = w_box_level(wpos);
+	if (lv > -1e8) return w_Td(max(lv - wpos.y, 0.0));   // a lamp over an enclosed water: down through its surface, dimmed by Kd
 	if (water_lamp.w < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	return exp(-(water_a + water_b) * length(wpos - water_lamp.xyz));
 }

@@ -38,6 +38,7 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 @export var start_day := SkyClock.START_DAY     # the clock day the game opens on (checks pin their own: AO_DAY)
 @export var hours_per_second := 0.0            # 0 = the time of day holds
 @export var tide_on := true
+@export var interior_lux := 0.0               # > 0: an indoor place; the eye meters this light (lux), not the sky (WorldRoot)
 @export var pieces_dir := ""                   # lagoon world pieces (GLB, world coordinates); "" = a flat stand-in floor
 @export var worldtex_dir := ""                 # the shared ground material's textures (AO_WORLDTEX)
 @export var dress_manifest := ""               # an authored place (world_dress/<name>.json) and its pieces
@@ -50,7 +51,7 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 @export var spawn_swim := true
 @export var blockout := false                  # build the blockout gym (blockout/blockout_gym.gd) instead of the lagoon; F6 = next station
 @export var blockout_station := ""             # start at this station (label or kind), "" = the first
-@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered}]
+@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, water_y: Callable (enclosed water; default the world water), params: {record overrides}}]
 @export var school_sense_radius := 24.0        # how far a school looks for actors around its home (m)
 @export var use_camera := true
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
@@ -92,7 +93,7 @@ func _ready() -> void:
 	clock = SimClock.new(h0, 1.0 / Engine.physics_ticks_per_second)
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
-	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.hours = h0
+	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0
 	add_child(world_root)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	_build_lagoon()
@@ -144,8 +145,9 @@ func add_school(cfg: Dictionary) -> Node:
 	s.seed_ = int(cfg.get("seed", school_nodes.size() + 1))
 	s.home = cfg.get("home", Vector3(0, 2, 0))
 	s.tethered = bool(cfg.get("tethered", true))
-	s.water_y = world_root.water.water_y
-	s.current = world_root.water.current
+	s.overrides = cfg.get("params", {})
+	s.water_y = cfg.get("water_y", world_root.water.water_y)   # an enclosed water (a tank, a pool) gives its own surface
+	s.current = cfg.get("current", world_root.water.current)   # and its own current: a tank's still water, not the lagoon's tide (fish drifted to one tank wall)
 	s.process_mode = Node.PROCESS_MODE_DISABLED      # the game root steps it, in tick order
 	add_child(s)
 	school_nodes.append(s)
