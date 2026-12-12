@@ -66,14 +66,29 @@ static func rank(phase: float) -> float:
 static func _f32(x: float) -> float:   # the value as the MultiMesh stores it (float32), so CPU and GPU rank the same number
 	return PackedFloat32Array([x])[0]
 
-static func blade_mesh(segments := 6) -> ArrayMesh:
+## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo|abzu, unset = today): blade width, clumping and palette.
+## nemo: wider sage blades in clumps (fewer roots, 2-3 leaves each: the same blade count). abzu: wide ribbons in fewer, fuller clumps,
+## one flat green (root, mid, tip, margins and age all one colour). Alpha-to-coverage (STYLE_AB A) needs MSAA, which the game does
+## not run (FSR1 + TAA), so nemo relies on width + min_px for clean edges instead.
+const STYLES := {
+	"nemo": {"w": 0.024, "keep": 0.6, "n": [2, 3], "fan": 0.26, "gap": 0.010,
+		"par": {"col_root": Color(0.17, 0.26, 0.14), "col_mid": Color(0.32, 0.43, 0.25), "col_tip": Color(0.47, 0.56, 0.34),
+				"col_old": Color(0.53, 0.54, 0.35), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 2.5}},
+	"abzu": {"w": 0.040, "keep": 0.35, "n": [3, 4], "fan": 0.22, "gap": 0.016,
+		"par": {"col_root": Color(0.27, 0.47, 0.30), "col_mid": Color(0.27, 0.47, 0.30), "col_tip": Color(0.27, 0.47, 0.30),
+				"col_old": Color(0.27, 0.47, 0.30), "col_margin": Color(0.27, 0.47, 0.30), "col_brown": Color(0.27, 0.47, 0.30),
+				"tile_col_mix": 0.0, "saturation": 1.0, "min_px": 4.0}},
+}
+var style: Dictionary = STYLES.get(OS.get_environment("AO_STYLE"), {})
+
+static func blade_mesh(segments := 6, blade_w := BLADE_W) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
 	## UV.y = 0 root .. 1 tip (the shader's height share); UV.x = 0 / 1 on the two edges (pale leaf margins).
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var rows := []
 	for i in segments + 1:
 		var h := float(i) / segments
-		var w := BLADE_W * (1.0 - 0.15 * h) * (1.0 if i < segments else 0.75)   # strap end, not a point: points read sharp and go sub-pixel
+		var w := blade_w * (1.0 - 0.15 * h) * (1.0 if i < segments else 0.75)   # strap end, not a point: points read sharp and go sub-pixel
 		rows.append([h, w, 0.16 * h * h])
 	for i in segments:
 		var a: Array = rows[i]; var b: Array = rows[i + 1]
@@ -92,7 +107,8 @@ func adopt(root: Node) -> void:
 	var t0 := Time.get_ticks_usec()
 	if material == null:
 		material = ShaderMaterial.new(); material.shader = load(SHADER)
-	var blade := blade_mesh()
+	var blade := blade_mesh(6, float(style.get("w", BLADE_W)))
+	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		if not "seagrass" in String(mi.name).to_lower() or not mi.visible or mi.mesh == null: continue
 		var roots := _roots(mi)
@@ -103,17 +119,19 @@ func adopt(root: Node) -> void:
 		var yaw_cur := atan2(cur.x, cur.y)             # the blade curls toward local +z; yaw so +z points down the current
 		var leaves := []
 		for r in roots:
+			if not style.is_empty() and _rng.randf() > float(style.keep): continue   # style clumps: fewer roots, more leaves each
 			var p: Vector3 = r[0] + Vector3(_rng.randf_range(-0.015, 0.015), 0.0, _rng.randf_range(-0.015, 0.015))
 			var L0: float = r[1] * (0.45 + 0.5 * pow(_rng.randf(), 0.6))  # skewed: many mid blades, few long, some short
 			var yaw0 := yaw_cur + _rng.randf_range(-0.45, 0.45) + 0.35 * sin(p.x * 0.9 + 1.7 * sin(p.z * 0.7))   # slow swirls, no chaos
 			var hue := clampf(0.5 + 0.35 * sin(p.x * 1.7 + 2.0 * sin(p.z * 1.3)) * cos(p.z * 1.1) + _rng.randf_range(-0.12, 0.12), 0.0, 1.0)
-			var n := 1 if _rng.randf() < 0.55 else 2
+			var n := (1 if _rng.randf() < 0.55 else 2) if style.is_empty() else _rng.randi_range(int(style.n[0]), int(style.n[1]))
+			var fan := float(style.get("fan", 0.18)); var gap := float(style.get("gap", 0.006))
 			for k in n:
 				var side := float(k) - (n - 1) * 0.5
 				var L := L0 * (1.0 - 0.15 * absf(side)) * _rng.randf_range(0.9, 1.1)
-				var b := Basis(Vector3.UP, yaw0 + side * 0.18 + _rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, _rng.randf_range(0.04, 0.16))
+				var b := Basis(Vector3.UP, yaw0 + side * fan + _rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, _rng.randf_range(0.04, 0.16))
 				var tc: Color = r[2]
-				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * 0.006), tc, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
+				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * gap), tc, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
 		var lo := Vector3.INF; var hi := -Vector3.INF
 		for l in leaves:
 			var o: Vector3 = (l[0] as Transform3D).origin

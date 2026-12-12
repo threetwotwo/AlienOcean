@@ -56,6 +56,29 @@ def mesh_arrays(o):
     V = np.array([v.co[:] for v in me.vertices]); N = np.array([v.normal[:] for v in me.vertices]); E = np.array([e.vertices[:] for e in me.edges])
     return V, N, E
 
+STYLE = kf_paint.STYLE   # AO_STYLE=nemo|abzu: the style candidate (plans/look/STYLE_AB.md); unset = today's pieces, unchanged
+
+def taubin(V, F, iters, lam=0.5, mu=-0.53):
+    """Taubin smoothing (shrink-free Laplacian), numpy: rounds a mesh's small facets and edges and keeps its mass."""
+    import scipy.sparse as sp_
+    F = np.asarray([f for f in F if len(f) == 3]); n = len(V)
+    e = np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); e = np.vstack([e, e[:, ::-1]])
+    A = sp_.coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), shape=(n, n)).tocsr(); A.data[:] = 1.0
+    d = np.asarray(A.sum(1)).ravel(); d[d == 0] = 1; Wm = sp_.diags(1.0 / d) @ A; V = V.copy()
+    for _ in range(iters):
+        V = V + lam * (Wm @ V - V); V = V + mu * (Wm @ V - V)
+    return V
+
+def vnormals(V, F):
+    F = np.asarray([f for f in F if len(f) == 3]); fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
+    N = np.zeros_like(V); [np.add.at(N, F[:, k], fn) for k in range(3)]
+    return N / np.maximum(np.linalg.norm(N, axis=1)[:, None], 1e-12)
+
+def style_round(o, iters):
+    """abzu rock: smooth rounded masses (STYLE_AB B), the body mesh Taubin-smoothed in place (hulls unchanged)."""
+    me = o.data; V = np.array([v.co[:] for v in me.vertices]); F = [p.vertices[:] for p in me.polygons]
+    V = taubin(V, F, iters); me.vertices.foreach_set('co', V.ravel()); me.update()
+
 def set_paint(o, rgba, name='kf_paint'):
     me = o.data
     for a in list(me.color_attributes): me.color_attributes.remove(a)
@@ -126,6 +149,7 @@ for f in rock_files:
     bpy.ops.object.parent_clear(type='CLEAR_KEEP_TRANSFORM'); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     piece = f.replace('.fbx', '')
     b = join(body)
+    if STYLE == 'abzu': style_round(b, 25)
     V, N, E = mesh_arrays(b); set_paint(b, kf_paint.paint('rock', V, N, E)); OUTLINES[f.replace('.fbx', '')] = outline(V)
     ROCK_MESH[piece] = (V.copy(), np.array([p.vertices[:] for p in b.data.polygons if len(p.vertices) == 3]))
     for k, u in enumerate(sorted(ucx, key=lambda o: o.name)): u.name = '%s_COL_%02d' % (piece, k)
@@ -146,6 +170,7 @@ for kit_f, HF in json.load(open(HEADS_FIT)).items():
     b = join(meshes())
     b.data.transform(Matrix.Translation((HF['dx'], HF['dy'], 0)) @ Matrix.Rotation(math.radians(HF['yaw_deg']), 4, 'Z'))
     b.data.polygons.foreach_set('use_smooth', [True] * len(b.data.polygons)); b.data.update()
+    if STYLE == 'abzu': style_round(b, 25)
     V, N, E = mesh_arrays(b); set_paint(b, kf_paint.paint('rock', V, N, E))
     F = np.array([p.vertices[:] for p in b.data.polygons if len(p.vertices) == 3])
     hulls = decompose(V, F, max_hulls=32)
@@ -309,6 +334,10 @@ if MANIFEST and os.environ.get('CORAL_APRON'):
         return max(0.0, hit[0].z) if hit[0] is not None else 0.0
     CR = CA.aprons(cols_, heads, lambda x, y: 0.0, kit, (0.7, -0.7))
     CR = [(f, x, y, z + seat_z(x, y), yaw) for f, x, y, z, yaw in CR]
+    # style candidates: nemo = rounded, settled (sunk 30 % of the piece height), sand-dusted stones; abzu = few large pebbles
+    # (every 4th piece at 2.2x, heavily rounded, sunk 35 %)
+    R_SC, R_IT, R_SINK = {'nemo': (1.0, 8, 0.30), 'abzu': (2.2, 30, 0.35)}.get(STYLE, (1.0, 0, 0.0))
+    if STYLE == 'abzu': CR = CR[::4]
     clear(); bm = bmesh.new(); cache_ = {}; colsv = []
     for f, x, y, z, yaw in CR:
         if f not in cache_:
@@ -320,11 +349,13 @@ if MANIFEST and os.environ.get('CORAL_APRON'):
                 if a.domain == 'POINT': Ck = buf
                 else:
                     li = np.empty(len(ob.data.loops), np.int64); ob.data.loops.foreach_get('vertex_index', li); Ck = np.zeros((len(Vk), 3)); Ck[li] = buf
+            if R_IT: Vk = taubin(Vk, Fk, R_IT)
+            Vk = Vk * R_SC; Vk[:, 2] -= R_SINK * np.ptp(Vk[:, 2])
             cache_[f] = (Vk, Fk, Ck)
         Vk, Fk, Ck = cache_[f]; cz, sz = math.cos(yaw), math.sin(yaw)
         W = Vk @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1.0]]).T + np.array([x, y, z])
         st_ = next((k for k in kf_paint.RUBBLE_STAGE if '_' + k + '_' in f), 'colonised')   # the kit file names carry the stage
-        Cp = kf_paint.rubble(st_, W, vc=Ck, z_sand=seat_z(x, y))
+        Cp = kf_paint.rubble(st_, W, vc=Ck, z_sand=seat_z(x, y), N=vnormals(W, Fk) if STYLE else None)
         vs = [bm.verts.new(Vector(w)) for w in W]
         for fc in Fk:
             try: bm.faces.new([vs[i] for i in fc])

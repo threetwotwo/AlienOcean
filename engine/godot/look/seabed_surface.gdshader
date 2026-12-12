@@ -18,6 +18,7 @@ uniform vec3 sand_c : source_color = vec3(0.941, 0.882, 0.753);    // #f0e1c0 (k
 uniform vec3 sand_d : source_color = vec3(0.890, 0.800, 0.635);    // #e3cca2 (was #c8c4bb)
 uniform float roughness_base : hint_range(0.0, 1.0) = 0.92;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
+#include "res://look/sediment_skirt.gdshaderinc"
 varying vec3 wpos;
 varying vec3 wnorm;
 
@@ -58,6 +59,7 @@ void fragment() {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
 	}
+	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;

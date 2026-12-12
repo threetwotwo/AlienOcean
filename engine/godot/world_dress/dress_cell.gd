@@ -31,6 +31,12 @@ const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / t
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
 var baked_dir := ""
+## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo|abzu, unset = today): pieces built by export_pieces/coral_scene with the
+## same AO_STYLE live in <pieces>/style_<name>/ (only the pieces the style changes; the rest load as today). A style piece takes its
+## bake only from <pieces>/style_<name>/baked/ (a default bake belongs to the default mesh). abzu draws no bake (no texture detail).
+var style := OS.get_environment("AO_STYLE")
+var style_dir := ""
+var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)
 var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
 var _tex := {}
@@ -64,18 +70,23 @@ func setup(manifest_path: String, pieces: String) -> void:
 		if Vector2(s.x, s.z).length() > 0.01 and Vector2(k.x, k.z).length() > 0.01:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
 	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), 0.0, float(a.get("z", 0.0))))
-	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED)
+	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED); _seabed.set_shader_parameter("skirt_k", skirt_k)
 	# ON by default since 11 Dec (lagoon surfaces thread): the baked maps (assets.lock.json -> res://assets/world/lagoon_baked) when they are
 	# fetched; AO_SURF_BAKE=0 = off (vertex paint only), AO_SURF_BAKE=<dir> = another bake.
 	var b := OS.get_environment("AO_SURF_BAKE")
 	if b == "" or b == "1": b = "res://assets/world/lagoon_baked" if DirAccess.dir_exists_absolute("res://assets/world/lagoon_baked") else ""
 	baked_dir = "" if b == "0" else b
+	if style != "":
+		style_dir = pieces.path_join("style_" + style)
+		if not DirAccess.dir_exists_absolute(style_dir): style_dir = ""
+		if style == "abzu": baked_dir = ""
 	tex_dir = OS.get_environment("AO_WORLDTEX") if OS.get_environment("AO_WORLDTEX") != "" else "res://assets/world/worldtex"
 
 func _template(p: String) -> Node3D:
 	if cache.has(p): return cache[p]
 	var path := pieces_dir.path_join(p + ".glb")
-	if _baked_material(p) != null: path = baked_dir.path_join(p + ".glb")   # the baked copy carries the bake's UVs
+	if _style_piece(p): path = style_dir.path_join(p + ".glb")
+	if _baked_material(p) != null: path = _bake_dir(p).path_join(p + ".glb")   # the baked copy carries the bake's UVs
 	var sc := GlbLoader.load_scene(path)    # imported GLBs bring their LODs and shadow meshes
 	if sc == null:
 		stats.missing.append(p); cache[p] = null; return null
@@ -91,26 +102,36 @@ func _image_tex(path: String, normal := false) -> Texture2D:
 	img.generate_mipmaps(normal)
 	if RenderingServer.get_rendering_device() != null and OS.get_environment("AO_TEX_RAW") != "1":
 		img.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if normal else Image.COMPRESS_SOURCE_GENERIC)
-	var k := "tex_mb_bake" if baked_dir != "" and path.begins_with(baked_dir) else "tex_mb_tiles"   # texture memory (pass check: baked maps <= 32 MB)
+	var k := "tex_mb_bake" if (baked_dir != "" and path.begins_with(baked_dir)) or path.contains("/baked/") else "tex_mb_tiles"   # texture memory (pass check: baked maps <= 32 MB)
 	stats[k] = float(stats.get(k, 0.0)) + img.get_data_size() / 1.0e6
 	_tex[path] = ImageTexture.create_from_image(img)
 	return _tex[path]
+
+func _style_piece(p: String) -> bool:
+	return style_dir != "" and FileAccess.file_exists(style_dir.path_join(p + ".glb"))
+
+## Where the piece's bake lives: its style's own bake for a style piece, else the default bake ("" = none).
+func _bake_dir(p: String) -> String:
+	if baked_dir == "": return ""
+	if _style_piece(p): return style_dir.path_join("baked")
+	return baked_dir
 
 ## The piece's baked material, or null when baking is off or the piece has no maps.
 func _baked_material(p: String) -> ShaderMaterial:
 	if _baked.has(p): return _baked[p]
 	_baked[p] = null
-	if baked_dir == "" or not FileAccess.file_exists(baked_dir.path_join("T_%s_N.png" % p)) \
-			or not FileAccess.file_exists(baked_dir.path_join("T_%s_ORM.png" % p)) \
-			or not FileAccess.file_exists(baked_dir.path_join(p + ".glb")): return null
+	var bd := _bake_dir(p)
+	if bd == "" or not FileAccess.file_exists(bd.path_join("T_%s_N.png" % p)) \
+			or not FileAccess.file_exists(bd.path_join("T_%s_ORM.png" % p)) \
+			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
 	var key := "rock" if p.begins_with("SB_Bommie") else ""
 	for k in DETAIL:
 		if k != "rock" and k in p: key = k
 	if key == "": return null
-	var m := ShaderMaterial.new(); m.shader = load(ROCK)
+	var m := ShaderMaterial.new(); m.shader = load(ROCK); m.set_shader_parameter("skirt_k", skirt_k)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
-	m.set_shader_parameter("bake_n", _image_tex(baked_dir.path_join("T_%s_N.png" % p), true))
-	m.set_shader_parameter("bake_orm", _image_tex(baked_dir.path_join("T_%s_ORM.png" % p)))
+	m.set_shader_parameter("bake_n", _image_tex(bd.path_join("T_%s_N.png" % p), true))
+	m.set_shader_parameter("bake_orm", _image_tex(bd.path_join("T_%s_ORM.png" % p)))
 	var dt: Array = DETAIL[key]
 	var b_name: String = dt[3] if dt[3] != "" else dt[0]
 	m.set_shader_parameter("det_a_bc", _image_tex(tex_dir.path_join("T_%s_BC.png" % dt[0])))
@@ -128,7 +149,7 @@ func _material_for(kind: String, p := "") -> Material:
 	if bm != null: return bm
 	if kind == "skirt":
 		if ground_material: return ground_material
-		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); return m
+		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); m.set_shader_parameter("skirt_k", 0.0); return m
 	return _seabed
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
@@ -212,6 +233,8 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		if hit.is_empty(): rep.no_ground += 1; continue
 		var gy: float = hit.position.y + float(moved.get(hit.rid, 0.0))   # a rock seated earlier in this pass: its surface under a vertical ray moved by its dy
 		var dy := (gy - sink - bb.position.y) if keep else (gy + float(e.item.at[2]) - h.global_position.y)
+		if e.kind != "skirt" and e.kind != "grass":   # the sand it was seated on, for the sediment skirt
+			for mi in h.find_children("*", "MeshInstance3D", false, false): (mi as MeshInstance3D).set_instance_shader_parameter("seat_y", gy)
 		h.global_position.y += dy; rep.seated += 1; rep.dy.append(snappedf(dy, 0.001)); moved[h.get_node("Body").get_rid()] = dy
 	# cameras stand on the sand like the items: the key frame's heights (cam 1.05 m, look 0.58 m) are over ITS sand (z 0). r7: on the
 	# drawn floor (0.17 m under the anchor here) an anchor-relative camera stood 1.22 m up, so the near corals sat ~7 % low in frame.

@@ -24,6 +24,14 @@ WALL_CHROMA = 0.80  # x the wall saturation (r6 Fable: walls 20 % too chromatic 
 TABLE_SAT = 1.2     # x CORAL_SAT for the table (kf_family 1.7; r6 Fable: still orange with yellow tips under Godot light, key frame reads even salmon-peach)
 TABLE_TIP = '#f2a99c'   # the table coral's rim: paler salmon-pink (r6 Fable: #f3b08c still read yellow at the rim)
 LAGOON = '/mnt/project-files/life/colony_maker/'
+# STYLE CANDIDATES (plans/look/STYLE_AB.md, Gary 12 Dec 13:08Z: the two-style comparison is the project's priority). AO_STYLE=nemo|abzu
+# paints the candidate; unset = today's paint, byte-identical. Candidates are lever-off until Gary picks.
+STYLE = os.environ.get('AO_STYLE', '')
+if STYLE == 'nemo':
+    # coherence R10b 12 Dec: walls were the darkest class (rock median L* 33-36 vs coral 43-57; shadow sides L* 22 vs v7c floor 32;
+    # aquarium 'unpainted blue-grey clay') -> walls inside the corals' value band, a sage-grey foot (blue-grey went navy, C2 db -6)
+    WALL_DARK = 1.15
+WALL_FOOT = '#949a8c' if STYLE else '#8d9ba2'
 CORAL_KINDS = {
     'table':    dict(under=0.38, tips='rim', groove=0.30, colours='coral_table_crown'),
     'staghorn': dict(under=0.70, tips='height', groove=0.25, colours='coral_staghorn_thicket'),
@@ -53,22 +61,38 @@ def pointiness(V, N, E):
     np.add.at(cnt, E[:, 0], 1); np.add.at(cnt, E[:, 1], 1)
     return 0.5 + 0.5 * acc / np.maximum(cnt, 1)
 
+def broad(V, scale=2.0, seed=0):
+    """A smooth field in [-1, 1] with features ~scale metres: sum of 6 plane waves on fixed incommensurate directions (no pixel noise)."""
+    rng = np.random.default_rng(seed); d = rng.normal(size=(6, 3)); d /= np.linalg.norm(d, axis=1)[:, None]
+    f = rng.uniform(0.7, 1.4, 6) * 2 * np.pi / scale; ph = rng.uniform(0, 2 * np.pi, 6)
+    return np.clip((np.sin(V @ d.T * f + ph)).sum(1) / 2.2, -1, 1)
+
 def zones(V, N, E):
     up = N[:, 2]; p = pointiness(V, N, E)
     side = smooth(np.abs(up), 0.45, 0.90, invert=True)
     return dict(Up=up, Turf=smooth(up, 0.30, 0.75), Under=smooth(up, -0.65, -0.15, invert=True), Tip=smooth(p, 0.52, 0.60) * side, P=p)
 
-def rock(V, N, E, z0=0.0):
+def rock(V, N, E, z0=0.0, W=None):
+    """W: world positions (piece placed) for the broad field, so neighbouring pieces share one painted variation."""
     Z = zones(V, N, E); h = V[:, 2] - z0
+    if STYLE == 'abzu':   # two colour fields: lit sage-sand top, cool teal-grey underside; one soft band, no zones, no height gradient
+        top = sat(mixl(lin(PAL['turf']), lin('#c9b48a'), 0.55), 0.55); und = sat(mixl(lin(PAL['rock']), lin('#5f8c94'), 0.65), 0.70) * 0.85
+        col = mix(smooth(Z['Up'], -0.25, 0.55), und, top)
+        foot = mixl(lin(PAL['sand']), top, 0.30)
+        return mix(smooth(h, 0.0, 0.12, invert=True) * 0.85, col, foot)
     top_hi = sat(mixl(lin(PAL['turf']), lin('#c99a50'), 0.90), 1.10 * TOP_CHROMA); top_lo = sat(mixl(lin(PAL['turf']), lin('#c99a50'), 0.75), 1.05 * TOP_CHROMA)
     wall_hi = sat(mixl(lin(PAL['rock'], 1.5), lin('#a39a8c', 1.5), 0.4), 0.85 * WALL_CHROMA) * 0.75 * WALL_DARK
-    wall_lo = sat(mixl(lin(PAL['rock'], 1.4), lin('#8d9ba2', 1.4), 0.5), 0.45 * WALL_CHROMA) * 0.75 * WALL_DARK
+    wall_lo = sat(mixl(lin(PAL['rock'], 1.4), lin(WALL_FOOT, 1.4), 0.5), 0.45 * WALL_CHROMA) * 0.75 * WALL_DARK
     topm = smooth(Z['Up'], 0.35, 0.80)
     top = mix(smooth(Z['Up'], 0.70, 0.98), top_lo, top_hi)
     wall = mix(smooth(h, 0.0, 1.4), wall_lo, wall_hi)
     col = mix(topm, wall, top)
     col = mix(Z['Under'] * 0.35, col, wall_lo)
     foot = mixl(lin(PAL['sand']), wall_hi, 0.25)
+    if STYLE == 'nemo':   # big painted variation (STYLE_AB A): +-14 % value and an olive <-> warm grey shift at ~2.5 m, on the walls and tops
+        P = V if W is None else W; b1 = broad(P, 2.5, 1); b2 = broad(P, 1.2, 2)
+        col = col * (1.0 + 0.14 * b1 + 0.05 * b2)[:, None]
+        col = mix(np.clip(0.5 + 0.5 * broad(P, 3.5, 3), 0, 1) * 0.35, col, sat(mixl(col, lin('#b0a07a', 0.6), 0.5), 1.1))
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 
@@ -78,7 +102,7 @@ RUBBLE_STAGE = {   # coral rubble by age (Debris Maker kit stages), in the rock 
     'colonised': (None, 1.00, 0.80),        # turf: the rock top's olive-gold at TOP_CHROMA
     'encrusted': (None, 1.00, 0.85),        # coralline crust at WALL_CHROMA
 }
-def rubble(stage, V, vc=None, z_sand=0.0):
+def rubble(stage, V, vc=None, z_sand=0.0, N=None):
     """Coral rubble (12 Dec, coherence round 1: the apron read as flat grey cut-outs with raw kit colours, sitting on the sand).
     The rock family's colours by age, the kit's own pattern kept as a value ratio, and the sand film on the part in the sediment
     (h < 2-6 cm above the sand), as rock() does at a rock's foot, so a half-buried piece meets the sand instead of floating on it.
@@ -91,9 +115,15 @@ def rubble(stage, V, vc=None, z_sand=0.0):
     if vc is not None:   # the kit's pattern (pits, turf tufts, crust spots) as a value ratio around its own mean
         bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); ratio = np.clip(bw / max(float(bw.mean()), 1e-3), 0.5, 1.5)
         col = col * ratio[:, None]
+    if STYLE == 'abzu':   # few large pebbles (STYLE_AB B): one pale stone field and a cool underside, no kit pattern
+        base = sat(mixl(lin('#cbbfa8'), lin(PAL['rock']), 0.35), 0.6); un = sat(mixl(base, lin('#5f8c94'), 0.5), 0.7) * 0.8
+        col = np.tile(base, (len(V), 1)) if N is None else mix(smooth(N[:, 2], -0.3, 0.5), un, base)
     h = V[:, 2] - z_sand
     foot = mixl(lin(PAL['sand']), base, 0.30)
-    col = mix(smooth(h, 0.02, 0.06, invert=True) * 0.9, col, foot)
+    if STYLE == 'nemo' and N is not None:   # settled and sand-dusted (STYLE_AB A): sediment on the up-facing skin, thicker low down
+        dust = smooth(N[:, 2], 0.35, 0.85) * (0.35 + 0.4 * smooth(h, 0.15, 0.0))
+        col = mix(dust, col, mixl(lin(PAL['sand']), col, 0.25))
+    col = mix(smooth(h, 0.02, 0.06 if STYLE != 'nemo' else 0.10, invert=True) * 0.9, col, foot)
     return col
 
 def coral_colours(kind):
@@ -111,6 +141,10 @@ def coral_colours(kind):
 def coral(kind, V, N, E, vc=None):
     K = CORAL_KINDS[kind]; C = coral_colours(kind); Z = zones(V, N, E); k = CORAL_SAT
     if kind == 'table': k *= TABLE_SAT
+    if STYLE == 'abzu':   # bold flat colour (STYLE_AB B): one saturated field per kind, a soft cool underside band, no tips, no pattern
+        base = sat(lin(TABLE_TIP if kind == 'table' else C['base'], 1.1), k * 1.3)
+        under = sat(mixl(base, lin('#2e6c78'), 0.45), k) * 0.7
+        return mix(smooth(Z['Up'], -0.55, 0.15, invert=True) * 0.8, base, under)
     if K['tips'] == 'crown':   # mounds (_build_mound): crown -> side -> under, one gradient
         base = lin(C['base'], 1.25)
         crown = sat(mixl(base, lin('#f6e2b8'), 0.22), k * 1.15)

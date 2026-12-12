@@ -41,6 +41,7 @@ uniform float normal_k = 1.0;     // baked form normal strength (1 = as baked)
 uniform float roughness_base : hint_range(0.0, 1.0) = 0.85;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
+#include "res://look/sediment_skirt.gdshaderinc"
 varying vec3 wpos;
 varying vec3 wnorm;
 varying vec3 opos;
@@ -102,7 +103,7 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
-	ALBEDO = alb;
+	ALBEDO = sediment_skirt(alb, wpos, wnorm);
 	NORMAL_MAP = texture(bake_n, UV).rgb;
 	NORMAL_MAP_DEPTH = normal_k;
 	vec2 orm = texture(bake_orm, UV).rg;
