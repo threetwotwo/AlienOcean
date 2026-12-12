@@ -11,7 +11,7 @@ float sun_under_pixel_m(vec3 wpos, mat4 inv_view, mat4 proj, vec2 viewport) {
 // spread smears it into streaks, so a near-vertical wall gets the soft mean light, not hard drips (level tool caves, 12 Dec).
 float caus_face(float ndl) { return smoothstep(0.05, 0.6, ndl); }
 // style A (round A1): the net fades with distance from the eye, a quarter left by 20 m (v7c: crisp at the feet, calm beyond)
-float caus_far(float dist) { return water_style > 0.5 && water_style < 1.5 ? 1.0 - 0.75 * smoothstep(3.0, 20.0, dist) : 1.0; }
+float caus_far(float dist) { return water_style > 0.5 && water_style < 1.5 ? 1.0 - 0.85 * smoothstep(3.0, 14.0, dist) : 1.0; }
 #define LIGHT_UNDER(wpos, px, t, k) (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, px, t, (k) * caus_face(dot(NORMAL, LIGHT)) * caus_far(length((wpos) - INV_VIEW_MATRIX[3].xyz))) : w_lamp_k(wpos))
 vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);

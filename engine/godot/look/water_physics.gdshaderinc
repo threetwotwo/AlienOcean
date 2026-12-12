@@ -224,6 +224,6 @@ vec3 w_nemo(vec3 c, float L) {
 	float f = smoothstep(0.0, 1.0, 1.0 - exp(-L / 40.0));
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	vec3 cool = c * vec3(0.93, 1.0, 1.06);
-	vec3 blue = max(mix(vec3(l), c, 1.25), vec3(0.0)) * vec3(0.80, 0.97, 1.12);
+	vec3 blue = mix(c, vec3(l) * vec3(0.05, 1.25, 1.30), 0.8) * 0.85;   // A1: far hue held to v7c's bluest tone (~43/-16/-20), no added chroma
 	return max(mix(cool, blue, f), vec3(0.0));
 }
