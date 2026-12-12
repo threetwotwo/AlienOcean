@@ -4077,6 +4077,7 @@ const LV_PUSH_S := 0.2
 const LV_GO := 0.05
 const LV_NOSE := Vector2(-65.0, -40.0)
 const LV_NOSE_SHARE := 0.95
+const LV_LOOK_BACK := 0.5           # s: (r5 approach) J84 judges her look from this long after her second hand rests (her eyes come back from it)
 const LV_LIFT := 10.0
 const LV_LIFT_V := 0.2
 const LV_CORR := Vector2(-0.5, 0.5)
@@ -4123,10 +4124,26 @@ func _living_row(p: Dictionary) -> void:
 		r["wa" + sd] = (awr - ash).dot(ax)
 		r["ph" + sd] = str((o.get(sd.to_upper(), {}) as Dictionary).get("phase", "idle"))
 		if OS.has_environment("BS_LV_DUMP"): r["sy" + sd] = ash.y - sy if is_finite(sy) else INF; r["wp" + sd] = awr; r["ep" + sd] = ael; r["sp" + sd] = ash
-	if OS.has_environment("BS_LV_DUMP"): r["ax"] = (p.neckPos - p.pelvisPos).normalized(); r["vel"] = sw.vel
+	if OS.has_environment("BS_LV_DUMP"):
+		r["ax"] = (p.neckPos - p.pelvisPos).normalized(); r["vel"] = sw.vel
+		var ax2: Vector3 = ((p.neckPos as Vector3) - (p.pelvisPos as Vector3)).normalized()
+		for s3 in ["L", "R"]:
+			var lg3: Dictionary = p["leg" + s3]
+			r["sh" + s3] = rad_to_deg(((lg3.ik.eff as Vector3) - (lg3.ik.mid as Vector3)).angle_to(-ax2))
+		r["bkl"] = float(rig._cl_bk[-1.0]) if "_cl_bk" in rig else 0.0; r["bkr"] = float(rig._cl_bk[1.0]) if "_cl_bk" in rig else 0.0; r["cel"] = float(rig._cl_e[-1.0]); r["cer"] = float(rig._cl_e[1.0])
 	# (r4 launch) J89's wrist span (R4); J90's first downbeat: s since the motor's first downbeat of a push-off began (-1: none)
 	r["span"] = ((sk["hand_l"] as Transform3D).origin - (sk["hand_r"] as Transform3D).origin).length()
 	r["ld"] = float(sw.launch_downbeat()) if sw.has_method("launch_downbeat") else -1.0
+	# (r5 approach) J91: each wrist from its shoulder (world); J92: a stroke under way (a leg downbeat or the push-off's
+	# sweep, the motor's; an arm pull of the swim-off, the rig's _fl: started and not yet through)
+	for sd in ["l", "r"]:
+		r["wr" + sd] = (sk["hand_" + sd] as Transform3D).origin - (sk["upperarm_" + sd] as Transform3D).origin
+	var pull := false
+	if not rig._fl.is_empty():
+		for s2 in [-1.0, 1.0]:
+			if float(rig._fl.on[s2]) >= 0.0 and float(rig._fl.u[s2]) < 0.98: pull = true
+	r["stk"] = (sw.has_method("kick_down") and sw.kick_down()) or pull
+	r["pull"] = pull
 	(rec.lv as Array).append(r)
 
 func _living_end() -> String:
@@ -4194,12 +4211,23 @@ func _living_end() -> String:
 	else: _fail("J83", "swim-off: she never moved off")
 	txt += "; balance: settles %s; push %.1f mm from the stick to moving off at %.2f s (%.1f in its last %.1f s)" % ["; ".join(st_parts), push, float(rows[i_go].t) if i_go >= 0 else NAN, push_w, LV_PUSH_S]
 	# ---- J84 head
+	# (r5 approach) over the held hover from the later of LV_HOVER.x and LV_LOOK_BACK s after her second hand comes to
+	# rest (both reflexes in contact): her eyes go with each hand to the sand (limb_reflex's glance) and come back. With
+	# her arms trailing until each hand notices the sand (body_rig HV_SWING_*, natural_critique_r4 R1) the second hand
+	# comes from its trail and rests at ~15.3 s (at 14.4 s before), and she watched it down past 14.5 s
+	var t_both := INF
+	for r in rows:
+		if float(r.t) >= stick: break
+		if str(r.phl) == "contact" and str(r.phr) == "contact": t_both = r.t; break
+	var hv_t0 := maxf(LV_HOVER.x, t_both + LV_LOOK_BACK)
+	var hvn := hv.filter(func(r): return float(r.t) >= hv_t0 - 1e-6)
 	var nin := 0; var nsum := 0.0; var nlo := INF; var nhi := -INF
-	for r in hv:
+	for r in hvn:
 		nsum += r.nose; nlo = minf(nlo, r.nose); nhi = maxf(nhi, r.nose)
 		if r.nose >= LV_NOSE.x and r.nose <= LV_NOSE.y: nin += 1
-	var nmean := nsum / maxf(1.0, hv.size())
-	var nshare := float(nin) / maxf(1.0, hv.size())
+	var nmean := nsum / maxf(1.0, hvn.size())
+	var nshare := float(nin) / maxf(1.0, hvn.size())
+	if hvn.size() < roundi(1.5 / dt): _fail("J84", "held hover: both hands at rest only at %.2f s, %.1f s before the let-go (at least 1.5 s of hover to judge her look)" % [t_both, LV_HOVER.y - hv_t0])
 	if nmean < LV_NOSE.x or nmean > LV_NOSE.y or nshare < LV_NOSE_SHARE: _fail("J84", "held hover: face pitched %.1f deg on average (%.1f..%.1f), %.0f %% of ticks inside %.0f..%.0f (at least %.0f %%)" % [nmean, nlo, nhi, nshare * 100.0, LV_NOSE.x, LV_NOSE.y, LV_NOSE_SHARE * 100.0])
 	var i_s: int = at.call(stick)
 	var i_v := -1
@@ -4209,7 +4237,7 @@ func _living_end() -> String:
 	if i_v >= 0:
 		lift = float(rows[i_v].nose) - float(rows[i_s].nose)
 		if lift < LV_LIFT: _fail("J84", "swim-off: the head lifts %.1f deg before her speed passes %.1f m/s (at %.2f s; at least %.0f: it looks where she goes first)" % [lift, LV_LIFT_V, rows[i_v].t, LV_LIFT])
-	txt += "; head: hover face %.1f deg (%.1f..%.1f, %.0f %% inside), swim-off lift %.1f deg by %.2f s" % [nmean, nlo, nhi, nshare * 100.0, lift, float(rows[i_v].t) if i_v >= 0 else NAN]
+	txt += "; head: hover from %.2f s face %.1f deg (%.1f..%.1f, %.0f %% inside), swim-off lift %.1f deg by %.2f s" % [hv_t0, nmean, nlo, nhi, nshare * 100.0, lift, float(rows[i_v].t) if i_v >= 0 else NAN]
 	# ---- J85 legs
 	var lw := rows.filter(func(r): return r.t >= LV_LEGS.x - 1e-6 and r.t <= LV_LEGS.y + 1e-6)
 	var n := float(maxi(1, lw.size()))
@@ -4345,7 +4373,194 @@ func _flow_end(rows: Array, stick: float, hover_nose: float, at: Callable) -> St
 		if float(dip[sd]) < FL_DIP: _fail("J89", "approach: the %s wrist %.0f mm over the sand at %.2f s before the reflex notices it (at %.2f s; at least %.0f)" % ["left" if sd == "l" else "right", float(dip[sd]) * 1000.0, float(dip_t[sd]), ntc, FL_DIP * 1000.0])
 	if span > FL_SPAN: _fail("J89", "approach: the wrists %.0f mm apart at %.2f s before the reflex notices the sand (at most %.0f: relaxed forward or along her body, not out wide)" % [span * 1000.0, span_t, FL_SPAN * 1000.0])
 	txt += "; approach dip: before the reflex notices the sand (%.2f s) the wrists over it min L %.0f mm (%.2f s) R %.0f mm (%.2f s), apart at most %.0f mm (%.2f s)" % [ntc, float(dip.l) * 1000.0, float(dip_t.l), float(dip.r) * 1000.0, float(dip_t.r), span * 1000.0, span_t]
+	txt += _carriage_end(rows, ntc)
+	txt += _windup_end(rows, stick)
 	return txt
+
+## (r5 approach; natural_critique_r4 R1, Gary 11 Dec "as natural as possible, not robotic") J91 approach carriage, B91c:
+## from the flare (LV_FLARE.x) to the notice (either hand's reflex leaves idle, J89's):
+##  - no wrist moves faster than CA_VMAX m/s against its shoulder (over CA_V_S s, centred: the same span at every rate)
+##  - no forearm under CA_FORE deg off plumb, no elbow bent over CA_ELBOW deg (no arm swung straight down under her)
+##  - an arm that swings from its trail (the wrist CA_TRAIL m or more behind its shoulder along her pelvis-neck line) to
+##    forward (CA_TRAIL or more ahead) takes CA_SWING s or more, from the last tick it was within CA_EDGE of its trailing
+##    place to the first within CA_EDGE of its forward place, and two such swings start CA_LAG s apart or more
+##  - a wrist held forward (CA_TRAIL or more ahead) moves CA_LIVE m or more (its height or its reach about the shoulder)
+##    in every CA_LIVE_S s window (a stretch shorter than that but CA_LIVE_MIN s or longer: over the stretch, the band
+##    pro rata), not held dead still
+## The bands are the critique's (r4 measured 2.37 / 2.36 m/s, forearms 15-20 deg, elbows 118-125 deg, both arms in 0.67 s
+## starting 2-3 frames apart, then held 0.8 s within 12 mm)
+const CA_VMAX := 1.2
+const CA_V_S := 0.1
+const CA_FORE := 40.0
+const CA_ELBOW := 90.0
+const CA_TRAIL := 0.15
+const CA_EDGE := 0.02
+const CA_SWING := 0.8
+const CA_LAG := 0.2
+const CA_LIVE := 0.015
+const CA_LIVE_S := 1.0
+const CA_LIVE_MIN := 0.5
+func _carriage_end(rows: Array, ntc: float) -> String:
+	var i0 := -1; var i1 := -1
+	for i in rows.size():
+		if i0 < 0 and float(rows[i].t) >= LV_FLARE.x - 1e-6: i0 = i
+		if float(rows[i].t) < ntc - 1e-6: i1 = i
+	if i0 < 0 or i1 <= i0: _fail("J91", "approach carriage: no flare-to-notice window (%.2f s)" % ntc); return ""
+	var dt := float(rows[1].t) - float(rows[0].t)
+	var hw := maxi(1, roundi(CA_V_S * 0.5 / dt))
+	var vmax := {"l": 0.0, "r": 0.0}; var vt := {"l": NAN, "r": NAN}
+	var fmin := {"l": INF, "r": INF}; var ft := {"l": NAN, "r": NAN}
+	var emax := {"l": -INF, "r": -INF}; var et := {"l": NAN, "r": NAN}
+	var sw_on := {}; var sw_len := {}
+	var live_min := {"l": INF, "r": INF}; var live_t := {"l": NAN, "r": NAN}
+	for sd in ["l", "r"]:
+		for i in range(i0, i1 + 1):
+			var r: Dictionary = rows[i]
+			if i - hw >= 0 and i + hw < rows.size():
+				var v: float = ((rows[i + hw]["wr" + sd] as Vector3) - (rows[i - hw]["wr" + sd] as Vector3)).length() / (float(rows[i + hw].t) - float(rows[i - hw].t))
+				if v > float(vmax[sd]): vmax[sd] = v; vt[sd] = r.t
+			if float(r["fa" + sd]) < float(fmin[sd]): fmin[sd] = r["fa" + sd]; ft[sd] = r.t
+			if float(r["e" + sd]) > float(emax[sd]): emax[sd] = r["e" + sd]; et[sd] = r.t
+		# the swing: the first tick forward after a tick trailing
+		var i_tr := -1; var i_fw := -1
+		for i in range(i0, i1 + 1):
+			var wa: float = rows[i]["wa" + sd]
+			if wa <= -CA_TRAIL: i_tr = i
+			elif wa >= CA_TRAIL and i_tr >= 0: i_fw = i; break
+		if i_fw >= 0:
+			var lo := INF; var j_lo := i_fw
+			for j in range(i_fw, i0 - 1, -1):
+				var wa: float = rows[j]["wa" + sd]
+				if wa < lo: lo = wa; j_lo = j
+				if wa > lo + CA_EDGE and j < i_tr: break
+			var j_s := j_lo
+			for j in range(j_lo, i_fw + 1):
+				if float(rows[j]["wa" + sd]) <= lo + CA_EDGE: j_s = j
+			var hi := -INF
+			for j in range(i_fw, rows.size()):
+				if float(rows[j].t) > float(rows[i_fw].t) + 1.5 + 1e-6 or float(rows[j].t) >= ntc: break
+				hi = maxf(hi, float(rows[j]["wa" + sd]))
+			var j_e := i_fw
+			for j in range(i_fw, rows.size()):
+				if float(rows[j]["wa" + sd]) >= hi - CA_EDGE: j_e = j; break
+			sw_on[sd] = float(rows[j_s].t); sw_len[sd] = float(rows[j_e].t) - float(rows[j_s].t)
+		# held forward: every CA_LIVE_S window of each forward stretch
+		var s0 := -1
+		for i in range(i0, i1 + 2):
+			var fw: bool = i <= i1 and float(rows[i]["wa" + sd]) >= CA_TRAIL
+			if fw and s0 < 0: s0 = i
+			if not fw and s0 >= 0:
+				var len_s: float = float(rows[i - 1].t) - float(rows[s0].t)
+				if len_s >= CA_LIVE_MIN - 1e-6:
+					var win := minf(CA_LIVE_S, len_s)
+					for a in range(s0, i):
+						if float(rows[a].t) + win > float(rows[i - 1].t) + 1e-6: break
+						var ylo := INF; var yhi := -INF; var xlo := INF; var xhi := -INF
+						for b in range(a, i):
+							if float(rows[b].t) > float(rows[a].t) + win + 1e-6: break
+							var wy: float = (rows[b]["wr" + sd] as Vector3).y
+							ylo = minf(ylo, wy); yhi = maxf(yhi, wy)
+							xlo = minf(xlo, float(rows[b]["wa" + sd])); xhi = maxf(xhi, float(rows[b]["wa" + sd]))
+						var mv: float = maxf(yhi - ylo, xhi - xlo) / (win / CA_LIVE_S)
+						if mv < float(live_min[sd]): live_min[sd] = mv; live_t[sd] = rows[a].t
+				s0 = -1
+	var nm := {"l": "left", "r": "right"}
+	for sd in ["l", "r"]:
+		if float(vmax[sd]) > CA_VMAX: _fail("J91", "approach carriage: the %s wrist %.2f m/s against its shoulder at %.2f s (at most %.1f: an unhurried carriage)" % [nm[sd], float(vmax[sd]), float(vt[sd]), CA_VMAX])
+		if float(fmin[sd]) < CA_FORE: _fail("J91", "approach carriage: the %s forearm %.1f deg off plumb at %.2f s (at least %.0f: not swung straight down under her)" % [nm[sd], float(fmin[sd]), float(ft[sd]), CA_FORE])
+		if float(emax[sd]) > CA_ELBOW: _fail("J91", "approach carriage: the %s elbow bent %.1f deg at %.2f s (at most %.0f)" % [nm[sd], float(emax[sd]), float(et[sd]), CA_ELBOW])
+		if sw_len.has(sd) and float(sw_len[sd]) < CA_SWING: _fail("J91", "approach carriage: the %s arm swings from its trail to forward in %.2f s from %.2f s (at least %.1f)" % [nm[sd], float(sw_len[sd]), float(sw_on[sd]), CA_SWING])
+		if float(live_min[sd]) < CA_LIVE: _fail("J91", "approach carriage: the %s wrist held forward moves %.1f mm in %.1f s from %.2f s (at least %.0f: it drifts with her, not held dead still)" % [nm[sd], float(live_min[sd]) * 1000.0, CA_LIVE_S, float(live_t[sd]), CA_LIVE * 1000.0])
+	var lag := absf(float(sw_on.l) - float(sw_on.r)) if sw_on.size() == 2 else NAN
+	if not is_nan(lag) and lag < CA_LAG: _fail("J91", "approach carriage: the two arms' swings start %.2f s apart (L %.2f R %.2f; at least %.1f: one arm leads)" % [lag, float(sw_on.l), float(sw_on.r), CA_LAG])
+	return "; approach carriage %.2f-%.2f s: wrist vs shoulder max L %.2f (%.2f s) R %.2f (%.2f s) m/s, forearm min L %.1f R %.1f deg, elbow max L %.1f R %.1f deg, swings L %s R %s, starts apart %s, held-forward motion min L %s R %s mm/s" % [
+		float(rows[i0].t), ntc, float(vmax.l), float(vt.l), float(vmax.r), float(vt.r), float(fmin.l), float(fmin.r), float(emax.l), float(emax.r),
+		("%.2f s at %.2f" % [float(sw_len.l), float(sw_on.l)]) if sw_len.has("l") else "none", ("%.2f s at %.2f" % [float(sw_len.r), float(sw_on.r)]) if sw_len.has("r") else "none",
+		("%.2f s" % lag) if not is_nan(lag) else "n/a", ("%.1f" % (float(live_min.l) * 1000.0)) if is_finite(float(live_min.l)) else "n/a", ("%.1f" % (float(live_min.r) * 1000.0)) if is_finite(float(live_min.r)) else "n/a"]
+
+## (r5 approach; natural_critique_r4 R5) J93 wind-up, B91c: before the stick, in the WU_S s before each of a hand's
+## reaches (its reflex goes from noticing to reaching) its wrist rises at most WU_RISE m (the most it climbs between
+## any two ticks of the window, earlier to later: the critique's right hand 122 -> 168 mm)
+const WU_S := 0.3
+const WU_RISE := 0.020
+func _windup_end(rows: Array, stick: float) -> String:
+	var parts := []
+	for sd in ["l", "r"]:
+		for i in range(1, rows.size()):
+			if float(rows[i].t) >= stick: break
+			if str(rows[i]["ph" + sd]) != "reaching" or str(rows[i - 1]["ph" + sd]) == "reaching": continue
+			var tr: float = rows[i].t
+			var lo := INF; var rise := 0.0; var rt := NAN
+			for j in rows.size():
+				var tj: float = rows[j].t
+				if tj < tr - WU_S - 1e-6: continue
+				if tj > tr + 1e-6: break
+				var wy: float = rows[j]["wy" + sd]
+				if not is_finite(wy): continue
+				lo = minf(lo, wy)
+				if wy - lo > rise: rise = wy - lo; rt = tj
+			parts.append("%s %.2f s %.1f mm" % [sd.to_upper(), tr, rise * 1000.0])
+			if rise > WU_RISE: _fail("J93", "wind-up: the %s wrist rises %.1f mm in the %.1f s before its reach at %.2f s (by %.2f s; at most %.0f)" % ["left" if sd == "l" else "right", rise * 1000.0, WU_S, tr, rt, WU_RISE * 1000.0])
+	return "; wind-up before each reach: %s" % (", ".join(parts) if not parts.is_empty() else "none")
+
+## (r5 approach; natural_critique_r4 R3, Gary 11 Dec "as natural as possible, not robotic") J92 launch strokes, B91c:
+## from the end of her first downbeat's sweep to ST_WIN s after it, measured on the motor's speed:
+##  - in every ST_GAP s window with no stroke under way on any of its ticks (a leg downbeat or the sweep, the motor's
+##    kick_down; an arm pull of the swim-off, the rig's), her speed gains at most ST_GAIN m/s (the speed is made by the
+##    strokes she shows, not a servo between them)
+##  - her acceleration (over LN_ACC_S s, centred) falls from its peak in the window to under ST_EASE_A m/s2 over ST_EASE s
+##    or more (no arrival at a set speed: r4 fell 2.2 -> 0.3 m/s2 in 0.1 s)
+##  - she is at most ST_V2 m/s ST_V2_S s after her last palm (an unhurried swim-off: r4 1.70 m/s on the servo, then 2.23)
+## The bands are the critique's (r4: 0.56 -> 1.70 m/s over 0.63 s with the legs straight)
+const ST_WIN := 1.5
+const ST_GAP := 0.2
+const ST_GAIN := 0.10
+const ST_EASE_A := 0.5
+const ST_EASE := 0.25
+const ST_V2 := 1.5
+const ST_V2_S := 2.0
+func _strokes_end(rows: Array, t_off: float, t_db: float) -> String:
+	if is_nan(t_db): _fail("J92", "launch strokes: no first downbeat"); return ""
+	var i_se := -1
+	for i in rows.size():
+		if float(rows[i].t) < t_db - 1e-6: continue
+		if float(rows[i].ld) >= 0.0: i_se = i
+		elif i_se >= 0: break
+	if i_se < 0: _fail("J92", "launch strokes: the first downbeat's sweep never ended"); return ""
+	var t_se: float = rows[i_se].t
+	var dt := float(rows[1].t) - float(rows[0].t)
+	var hw := maxi(1, roundi(LN_ACC_S * 0.5 / dt))
+	var gain := -INF; var gain_t := NAN
+	var acc := -INF; var acc_i := -1
+	var v2 := NAN
+	var n_free := 0
+	for i in range(i_se, rows.size()):
+		var tt: float = rows[i].t
+		if is_nan(v2) and tt >= t_off + ST_V2_S - 1e-6: v2 = rows[i].v
+		if tt > t_se + ST_WIN + 1e-6: continue
+		if i - hw >= 0 and i + hw < rows.size():
+			var a := (float(rows[i + hw].v) - float(rows[i - hw].v)) / (float(rows[i + hw].t) - float(rows[i - hw].t))
+			if a > acc: acc = a; acc_i = i
+		# the ST_GAP window that starts here, if no stroke is under way on any of its ticks
+		var free := true; var j_end := -1
+		for j in range(i, rows.size()):
+			if float(rows[j].t) > tt + ST_GAP + 1e-6: break
+			if rows[j].stk: free = false; break
+			j_end = j
+		if free and j_end > i and float(rows[j_end].t) - tt >= ST_GAP - 0.5 * dt and float(rows[j_end].t) <= t_se + ST_WIN + 1e-6:
+			n_free += 1
+			var g: float = float(rows[j_end].v) - float(rows[i].v)
+			if g > gain: gain = g; gain_t = tt
+	var ease := NAN
+	if acc_i >= 0:
+		for i in range(acc_i, rows.size() - hw):
+			var a := (float(rows[i + hw].v) - float(rows[i - hw].v)) / (float(rows[i + hw].t) - float(rows[i - hw].t))
+			if a < ST_EASE_A: ease = float(rows[i].t) - float(rows[acc_i].t); break
+	if gain > ST_GAIN: _fail("J92", "launch strokes: her speed gains %.3f m/s in %.1f s from %.2f s with no stroke under way (at most %.2f: the speed is the strokes')" % [gain, ST_GAP, gain_t, ST_GAIN])
+	if acc > ST_EASE_A and (is_nan(ease) or ease < ST_EASE): _fail("J92", "launch strokes: her acceleration falls from its peak %.2f m/s2 (%.2f s) to under %.1f in %.2f s (at least %.2f: she eases into her cruise)" % [acc, float(rows[acc_i].t), ST_EASE_A, ease, ST_EASE])
+	if is_nan(v2) or v2 > ST_V2: _fail("J92", "launch strokes: %.2f m/s %.1f s after her last palm (at most %.1f: an unhurried swim-off)" % [v2, ST_V2_S, ST_V2])
+	return "; launch strokes from the sweep's end %.2f s: stroke-free gain max %.3f m/s per %.1f s (%.2f s; %d windows), acceleration peak %.2f m/s2 (%.2f s) eased under %.1f over %.2f s, %.2f m/s %.1f s after the last palm" % [
+		t_se, gain, ST_GAP, gain_t, n_free, acc, float(rows[acc_i].t) if acc_i >= 0 else NAN, ST_EASE_A, ease, v2, ST_V2_S]
 
 ## (r4 launch) J90 launch (see LN_*): measured on the motor's speed (her centre's travel, which the film's body follows)
 ## and the drawn knees, from the tick her last palm leaves the sand
@@ -4391,5 +4606,6 @@ func _launch_end(rows: Array, stick: float) -> String:
 	if is_nan(ramp) or ramp < LN_RAMP: _fail("J90", "launch: %.2f to %.2f m/s in %.2f s (%.2f-%.2f s; at least %.1f)" % [LN_V.x, LN_V.y, ramp, t15, t100, LN_RAMP])
 	if is_nan(t_db) or kg < LN_GATHER: _fail("J90", "launch: the knees bend at most %.1f deg in the %.2f s before her first downbeat (at %.2f s; at least %.0f: she gathers, then kicks)" % [kg, LN_GATHER_S, t_db, LN_GATHER])
 	if is_nan(v1) or v1 > LN_V1: _fail("J90", "launch: %.2f m/s %.1f s after her last palm (at most %.1f: an easy swim-off)" % [v1, LN_V1_S, LN_V1])
-	return "; launch: last palm off %.2f s, first downbeat %.2f s, knees gathered %.1f deg (%.2f s) in the %.2f s before it, peak acceleration %.2f m/s2 (%.2f s), %.2f to %.2f m/s over %.2f s (%.2f-%.2f), %.2f m/s %.1f s after the palm" % [
+	var st_txt := _strokes_end(rows, t_off, t_db)
+	return st_txt + "; launch: last palm off %.2f s, first downbeat %.2f s, knees gathered %.1f deg (%.2f s) in the %.2f s before it, peak acceleration %.2f m/s2 (%.2f s), %.2f to %.2f m/s over %.2f s (%.2f-%.2f), %.2f m/s %.1f s after the palm" % [
 		t_off, t_db, kg, kg_t, LN_GATHER_S, acc, acc_t, LN_V.x, LN_V.y, ramp, t15, t100, v1, LN_V1_S]

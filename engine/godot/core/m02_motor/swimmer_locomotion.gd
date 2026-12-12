@@ -569,6 +569,13 @@ func _launch_push() -> float:
 func launch_downbeat() -> float:
 	return launch_t - LAUNCH_SWEEP_AT if launch_t >= LAUNCH_SWEEP_AT else -1.0
 
+## (r5 approach) read only, for tests (J92): a leg downbeat is under way (she kicks her way forward and her feet sweep
+## down: the half of the wave whose sweep rate kick_thrust squares is toward her belly), or her push-off's sweep
+func kick_down() -> bool:
+	if launch_downbeat() >= 0.0: return true
+	if not kick_live or kick_amp < 0.05: return false
+	return cos(kick_warp(TAU * (kick_ph - KICK_FOOT_LAG))) < 0.0
+
 ## s into the push-off's tip (-1: none): the rig's arms pull back on it and ride the tip (body_rig, swim r8)
 func tip_time() -> float:
 	return _tip_t
@@ -940,7 +947,26 @@ const LAUNCH_GATHER := Vector3(0.05, 1.00, 0.85)   # her gather off her palms: h
 const LAUNCH_GATHER_S := 0.30             # s: from the stick her gather comes in over this (with the push, the peel)
 const PALM_PUSH := 0.45                   # s: her first downbeat off her palms: the gather swept out into her line (LAUNCH_PUSH 0.38 is the arms' launch's)
 const LAUNCH_KICK_K := 0.62               # m/s per rad of her knee swept out in that downbeat (x att_along): ~0.5 m/s from her gather
-const PALM_CATCH := Vector2(1.4, 1.0)     # the catch-up servo after that downbeat: her speed rises at most this many m/s2 with it at first (its pull and her beats' together), the cap growing e-fold every this many s
+const PALM_CATCH := Vector2(1.4, 1.0)     # (r4 launch; r5 approach: retired for PALM_SERVO) the catch-up servo after that downbeat: her speed rises at most this many m/s2 with it at first (its pull and her beats' together), the cap growing e-fold every this many s
+## (r5 approach; natural_critique_r4 R3: "the last two-thirds of the launch speed is not made by a stroke": 0.56 -> 1.70
+## m/s on PALM_CATCH's servo with her legs straight, its acceleration climbing to 2.3 m/s2, then gone within 0.1 s, as
+## if it had hit a set speed) ROOT: the arms' pull the rig draws after the sweep (body_rig _fl_step) gave no thrust (it
+## only coincided), and the servo filled in between her beats up to a cap that grew e-fold a second, which is a tow.
+## Now each drawn pull pushes her: ARM_PULL_K per m its hand sweeps along its arc (the rig's own sweep, felt: feel_body
+## "pull", reaching her over ARM_PULL_T), so the pulse follows the hand's speed, as LAUNCH_KICK_K does the
+## knee's. The servo is held off while the swim-off's pulls are still to come or under way (the rig says), then comes
+## in over PALM_EASE_T and never pulls her faster than PALM_SERVO: what the speed still lacks her leg beats make, one
+## surge each, until PALM_HOLD s after the sweep, when the servo is the cruise's again (by then her beats have all but
+## brought her to it, so there is little left to pull)
+const ARM_PULL_K := 0.10                  # m/s per m a pulling hand sweeps along its arc (x her line's share): a hand sweeps ~1.3 m from in front to its trail, ~0.13 m/s a pull (with her kick's 0.45 and her drag, ~1.0 m/s after both)
+const ARM_PULL_T := 0.15                  # s: each frame's pull reaches her speed over this (first order: the water's give on her hand and arm), so a pull's push swells and fades with it
+const PALM_SERVO := 0.25                  # m/s2: the catch-up servo after the pulls at most (0.05 m/s in 0.2 s: test J92 0.10)
+const PALM_EASE_T := 1.0                  # s: it comes in over this once the pulls are through
+const PALM_HOLD := 5.0                    # s after the sweep: the servo is the cruise's again
+var _arm_dv := 0.0                        # (r5 approach) m/s of the pulls' push still to give
+var _beat_dv := 0.0                       # (r5 approach) m/s of her beats' push still to reach her, off her palms (ARM_PULL_T)
+var _pull_pending := false                # (r5 approach) the swim-off's arm pulls are still to come or under way (the rig's _fl, felt)
+var _palm_ease := 0.0                     # s since the pulls were through (PALM_EASE_T)
 var _gather_t := -1.0                     # (r4 launch) s into her gather off her palms (-1: none)
 var _lk_prev := 0.0                       # (r4 launch) her chain's knee last sub-step (the downbeat's push is what it sweeps out)
 var _palm_after := -1.0                   # (r4 launch) s since her downbeat off her palms ended (-1: none): PALM_CATCH
@@ -962,7 +988,12 @@ var _recoil := Vector3.ZERO               # m/s: her limbs' momentum against her
 
 ## (living hover) the body tells the motor what it feels: its breath (centred -1..1 x depth) and its palms (per hand
 ## {"on", "pt", "sh"}). Read on the next tick
-func feel_body(breath: float, palms: Array, recoil := Vector3.ZERO, scull := 1.0) -> void:
+func feel_body(breath: float, palms: Array, recoil := Vector3.ZERO, scull := 1.0, pull := {}) -> void:
+	# (r5 approach) the swim-off's arm pulls: what their hands swept along their arcs over the frame (ARM_PULL_K)
+	var swept: float = float(pull.get("swept", 0.0))
+	if swept > 0.0 and not bool(config.thalassa_exact):
+		_arm_dv += ARM_PULL_K * swept
+	_pull_pending = bool(pull.get("pending", false))
 	feel_scull = scull
 	feel_breath = breath
 	feel_palms = palms
@@ -1704,7 +1735,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				if legs_wait:
 					launch_t = lt_hold; _tip_t = 0.0; _tip_fin = -1.0; _tip_from = att_pitch
 				if _gather_t >= 0.0: _gather_t += h     # (r4 launch) her gather's clock (it runs through the legs' wait)
-				if not kicking: _palm_after = -1.0
+				if not kicking: _palm_after = -1.0; _arm_dv = 0.0; _beat_dv = 0.0
 				if kicking:
 					var v_top: float = (base_max + dive_bonus + slip_bonus) * throttle
 					var v_par: float = vel.dot(dir)
@@ -1777,7 +1808,18 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 					var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
 					var dv_beat: float = v_goal * v_goal / glide_c * drive * along * h
+					if _palm_after >= 0.0 or _beat_dv > 0.0:
+						# (r5 approach) off her palms, her first beats reach her through the water's give too (ARM_PULL_T), as her
+						# pulls do: the beat after her sweep, which carries her on, swells and fades over ~0.4 s (its push at once,
+						# 0.6 -> 1.27 m/s at 2.8 m/s2, fell to nothing in 0.2 s, test J92). Once the swim-off's servo is the
+						# cruise's again (PALM_HOLD) her beats push at once, as in her cruise
+						if _palm_after >= 0.0: _beat_dv += dv_beat; dv_beat = 0.0
+						var dv_b := _beat_dv * (1.0 - exp(-h / ARM_PULL_T)) if _palm_after >= 0.0 else _beat_dv
+						dv_beat += dv_b; _beat_dv -= dv_b
 					v_par += dv_beat
+					if _arm_dv > 0.0:     # (r5 approach) her arms' pulls (ARM_PULL_K)
+						var dv_a := _arm_dv * (1.0 - exp(-h / ARM_PULL_T)) if _arm_dv > 1e-4 else _arm_dv
+						v_par += dv_a * along; _arm_dv -= dv_a
 					# STAND-IN (the catch-up servo). Root: with the water's drag alone her speed answers the stick in C / 2v
 					# (over a second), and the game's launch out of a hover and its recovery after a bump were tuned on
 					# Thalassa's servo (m02 steer_rate; tests T3, the hover-to-cruise feel). Far under the asked speed (10 %
@@ -1802,11 +1844,13 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					if v_par < v_top:
 						var dv_c: float = (v_top - v_par) * exp_k(rate * catch_up * servo * al_s, h)     # (attitude: as far as her body lies in her line)
 						if _palm_after >= 0.0:
-							# (r4 launch) after her downbeat off her palms the servo builds slowly: what she can kick for
-							# (it fills in under her beats, not on top of them: a downbeat's own surge, ~2.5 m/s2, is hers)
-							dv_c = minf(dv_c, maxf(0.0, PALM_CATCH.x * exp(_palm_after / PALM_CATCH.y) * h - dv_beat))
+							# (r5 approach) after her downbeat off her palms: none while her arms' pulls are to come or under
+							# way, then in over PALM_EASE_T to PALM_SERVO at most (the speed is her strokes')
+							if _pull_pending: _palm_ease = 0.0
+							else: _palm_ease += h
+							dv_c = minf(dv_c, PALM_SERVO * smoothstep01(0.0, PALM_EASE_T, _palm_ease) * h)
 							_palm_after += h
-							if _palm_after > 3.0 * PALM_CATCH.y + 1.0: _palm_after = -1.0
+							if _palm_after > PALM_HOLD: _palm_after = -1.0
 						v_par += dv_c
 					if v_par > 0.0: v_par /= 1.0 + v_par * h / glide_c     # water's drag, speed squared (exact for this step)
 					vel = dir * v_par + perp2

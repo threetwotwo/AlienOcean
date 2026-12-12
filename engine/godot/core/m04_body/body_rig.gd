@@ -547,7 +547,13 @@ func _feel_motor(pose: Dictionary, s) -> void:
 	var sc := 1.0
 	if _reflex_on():
 		for k in ["L", "R"]: sc -= RF_SCULL_LOST * clampf(float((reflex_out.get(k, {}) as Dictionary).get("w", 0.0)), 0.0, 1.0)
-	s.feel_body(_breath_wave(), palms, _limb_recoil(pose, palms, s), sc)
+	# (r5 approach) the swim-off's pulls: what their hands swept this frame, and whether any is still to come or under way
+	var pend := false
+	if not _fl.is_empty():
+		for sd in [-1.0, 1.0]:
+			if float(_fl.on[sd]) < 0.0 or float(_fl.u[sd]) < 0.98: pend = true
+	s.feel_body(_breath_wave(), palms, _limb_recoil(pose, palms, s), sc, {"swept": _fl_swept, "dt": _hd_dt, "pending": pend})
+	_fl_swept = 0.0
 
 ## (living hover) her limbs' momentum against her trunk changed since the last frame (m/s, as a share of her whole
 ## body's: segment mass shares, Dempster), for the motor's recoil (m02 feel_body): a limb swung one way moves the trunk
@@ -2015,8 +2021,12 @@ const FL_FREE_W := 0.95                            # the reflex weight under whi
 const FL_CATCH := Vector2(0.15, 0.25)          # s: the second hand's lag behind the first that a late hand-back closes up to, and over how long
 const FL_GO_V := 0.10                             # m/s: (push lift) under way at this a peeled hand's pull starts though the other palm is still on the sand
 const FL_LAG := 0.12                               # s: the second hand's pull starts at least this long after the first's (critique T3: at least 0.08)
-const FL_PULL_T := 0.80                            # s: a hand's sweep from where it is to the trail (PO_PULL_S, the motor's first stroke)
-const FL_VMAX := Vector4(0.50, 3.0, 0.60, 1.00)    # m/s: the sweeping hand against its shoulder at most x while she is slower than z m/s, y from w (natural_critique J78: a hand near the sand at most 0.9 while she is slow)
+const FL_PULL_T := 0.90                            # s: a hand's sweep from where it is to the trail (PO_PULL_S, the motor's first stroke). (r5 approach: 0.80 -> 0.90, an unhurried pull: its hand ~1.3 m round at ~2.2 m/s at most)
+## (r5 approach) FL_VMAX's speeds were 0.60 .. 1.00 m/s. With her pulls now pushing her (m02 ARM_PULL_K) that was a loop:
+## off her kick at 0.56 m/s the first pull crept at 0.5 m/s and hardly pushed, she hung at 0.57-0.60 m/s for 0.4 s, and
+## once a little push took her past 0.6 the cap opened and both hands swept at 3 m/s at once (2.5 m/s2). Her kick takes
+## her past 0.25-0.55 m/s before the pulls begin, so the slow cap still holds a hand peeled off the sand at rest
+const FL_VMAX := Vector4(0.50, 2.4, 0.25, 0.55)    # m/s: the sweeping hand against its shoulder at most x while she is slower than z m/s, y from w (natural_critique J78: a hand near the sand at most 0.9 while she is slow)
 const FL_BELLY := 0.26                             # rad: the pull's line at most this far under her level (toward her belly; 15 deg)
 const FL_CLEAR := 0.20                             # m: the pulling hand's wrist over the sand under it (critique T3: at least 0.15)
 const FL_ELBOW := Vector2(0.60, 0.35)              # rad: the pull's elbow at its start (eased in from the drawn arm's) and the bend it adds mid-sweep (a soft arm: at most ~55 deg; critique T3 at most 90)
@@ -2037,7 +2047,7 @@ const HV_CLEAR := 0.21                             # m: (T5; r4 launch 0.31 -> 0
 const HV_CARRY := Vector3(0.20, 0.20, 0.20)        # (r4 launch) the carried arm, relaxed forward along her line: m out from the shoulder, rad under her line toward the sand (lifted further if the sand is near), rad of elbow (HV_TRIM_ELBOW's long soft arm)
 const HV_OUT := 0.21                               # m: (r4 launch) a carried hand at most this far out from its shoulder across her body (wrists 0.254 + 2 x 0.20 apart and the elbows' bow: J89 FL_SPAN 0.80)
 const HV_CARRY_T := Vector2(0.08, 0.45)            # s: (r4 launch) each arm takes the carriage up, and lets it go, at its own pace: the lead arm (_sc_hold_lead) .. the other (J86: not on one tick)
-const HV_VMAX := 1.6                               # m/s: (r4 launch) a carried hand about its shoulder at most
+const HV_VMAX := 0.85                              # m/s: (r4 launch) a carried hand about its shoulder at most. (r5 approach: 1.6 -> 0.85, under the reflex's seabed reach, J78 NT_VREACH 0.9, and the critique r4's 1.2 for the carriage)
 var _cl_aim_l := {}                                # (r4 launch) side -> the carried aim last step, from the shoulder in her chest's frame
 var _cl_e := {-1.0: 0.0, 1.0: 0.0}                 # (r4 launch) side -> 0..1: the carriage's hold on that arm (eased, HV_CARRY_T)
 ## (r4 launch) the arm carried forward comes from the trail under her shoulder, and that needs room: passing under, the
@@ -2062,9 +2072,33 @@ const HV_CLEAR_UP := 0.05                          # m: ... but never more than 
 const HV_CLEAR_LIFT := 0.04                        # m: (T5) a hand the carriage lifts this much is carried in full (_pd_carry: the stream along the lifted arm all but straightens it, and it keeps its elbow's side)
 const HV_FELT_T := 0.4                             # s: once a hand has noticed the sand, the carriage clear of it lets go over this (first order); 0.4 so the felt arm hangs back into the stream before the brush rather than after (B91c 120 Hz J78 natural lowering)
 var _fl := {}                                      # the swim-off from a seabed hover: {"t", "on": {side: s its pull started, -1 not yet}, "from": {side: _fl_drawn's as its pull started}, "u": {side: its sweep's progress 0..1}, "hist": [(t, the first hand's u)]}
+var _fl_swept := 0.0                               # (r5 approach) m the swim-off's pulling hands have swept along their arcs since the motor last felt it
 var _fl_drawn := {}                                # side -> {"d": the drawn wrist last frame from its shoulder, in her chest's frame (out, along the axis, toward the belly), "h": its height over the sand}
 var _sand_felt := false                            # (T5) a hand of hers has noticed the sand since she took her trim
 var _sand_unfelt := 1.0                            # (T5) the carriage clear of the unfelt sand (eased)
+## (r5 approach; natural_critique_r4 R1: "a fast double arm swing on the approach", both arms from the trail to straight
+## ahead in 0.5 s, down under her at 2.4 m/s against the shoulders, then held still) ROOT: the carriage took both arms on
+## the same ticks (HV_NEED: both wrists near the sand at once), up in HV_CARRY_T.x 0.08 s, by the shortest path (under
+## the shoulder, _hand_line_clear), and the HV_VMAX limit on its aim did not hold the drawn wrist (the pendulum's PD
+## overshot it). A relaxed diver glides in with her arms trailing and brings a hand forward when she feels for the
+## bottom. So now: a trailing arm the carriage takes stays along her body behind (bk 1) over sand that hand has not
+## noticed; as its own reflex notices the sand it swings forward round her side over HV_SWING_T (a minimum-jerk swing,
+## the reflex's reach coming in over it from the arm where it is), and only then does that arm's carriage let go (its
+## own felt sand, _cl_felt, over HV_FELT_T). The other arm trails on until its own hand notices
+const HV_SWING_T := 1.6                            # s: an arm's own swing forward from the trail round her side, eased (smoothstep: its hand ~1.2 m round at 0.9 m/s at most, test J78 NT_VREACH 0.9 while its reflex reaches; critique r4: at least 0.8 s per arm)
+const HV_SWING_L := 0.95                           # m: about the length of that swing's path round her side (~0.42 m x (pi - 2 x the carriage's 0.42 rad out))
+const HV_RX_V := 0.24                              # m/s: the swing's own speed against the shoulder while its reflex's reach has not yet taken the hand (x 1 / (1 - w))
+const HV_RX_W := Vector3(0.4, 0.55, 0.15)          # ... less by up to x about w y (a bell z wide): there the reflex's blend turns through its midpoint (limb_reflex _blend_hand, w 0.5) and its own pace jumps a tick, and the swing's share on top of it ran the hand 0.94 m/s. Once the reflex holds the hand (w near 1) the swing, unseen under it, goes at HV_VMAX
+const HV_SWUNG_T := 0.15                          # s: a swung arm's carriage lets go over this (first order; the carriage draws the arm in full down to 0.2 of its hold, so HV_FELT_T's 0.4 s kept it lifted 0.9 s on, into its hand's own reach)
+const HV_FOLLOW := 0.3                             # the other arm follows once the first arm's swing is this far through (its swing time): its carriage gone before its own hand reaches for the sand (still carried as it touched, its drawn arm could not hold the touch and the hand lifted off again, J78)
+const HV_VLIM_T := 0.06                            # s: the swing's speed limit eases to a new value over this
+const HV_SWING_POLE := Vector2(0.30, 0.20)   # m from the shoulder: the swing's elbow pole, out and toward her back
+const HV_SWING_ELBOW := 1.20                       # rad: (69 deg) the elbow at the middle of that swing, out by her side (critique r4: at most 90)
+var _cl_sw := {-1.0: -1.0, 1.0: -1.0}              # side -> s into that arm's swing forward (-1: not begun)
+var _cl_vlim := {-1.0: HV_VMAX, 1.0: HV_VMAX}      # side -> m/s: the carried aim's speed about the shoulder at most (HV_VMAX; slower through its swing, HV_RX_V)
+var _cl_bk0 := {-1.0: 0.0, 1.0: 0.0}               # side -> its trailing share as the swing began
+var _cl_noticed := {-1.0: false, 1.0: false}       # side -> that hand's reflex is engaged with the sand this step (left idle)
+var _cl_unfelt := {-1.0: 1.0, 1.0: 1.0}            # side -> its carriage over the unfelt sand (eased out over HV_FELT_T once its swing is done)
 ## (r3 flow) once a step, before the arms: the swim-off from a seabed hover (_fl) and the felt sand (_sand_felt)
 func _fl_step(dt: float, s) -> void:
 	if thalassa_exact:
@@ -2080,6 +2114,16 @@ func _fl_step(dt: float, s) -> void:
 	if _ft_arm < 0.02: _sand_felt = false
 	elif noticed: _sand_felt = true
 	_sand_unfelt += ((0.0 if _sand_felt else 1.0) - _sand_unfelt) * (1.0 - exp(-dt / HV_FELT_T))
+	# (r5 approach) each hand's own notice; a trailing arm's carriage lets go once its own swing forward is done, an arm
+	# carried forward (taken up in front) as soon as either hand has felt the sand (r3 flow's)
+	for sd in [-1.0, 1.0]:
+		# (not latched: a hand's probe that sees the sand for one 120 Hz tick and lets it go again, B91c's right hand at
+		# 9.91 s, started its whole swing 3.5 s early at 120 Hz only, LESSONS r4 rate. The swing runs while its hand's
+		# reflex is engaged, and once past its middle to its end, so a one-tick notice moves it by that tick alone)
+		_cl_noticed[sd] = _ft_arm >= 0.02 and _reflex_on() and str((reflex_out.get("L" if sd < 0.0 else "R", {}) as Dictionary).get("phase", "idle")) != "idle"
+		if _ft_arm < 0.02: _cl_sw[sd] = -1.0
+		var felt: bool = _sand_felt if float(_cl_bk0[sd]) < 1e-3 and float(_cl_sw[sd]) < 0.0 and float(_cl_bk[sd]) < 1e-3 else float(_cl_sw[sd]) >= HV_SWING_T
+		_cl_unfelt[sd] = float(_cl_unfelt[sd]) + ((0.0 if felt else 1.0) - float(_cl_unfelt[sd])) * (1.0 - exp(-dt / (HV_SWUNG_T if float(_cl_sw[sd]) >= HV_SWING_T else HV_FELT_T)))
 	# (T3) the swim-off: the motor's fingertip push or her tip, leaving her trim near the sand
 	var push: float = float(s.push_t) if "push_t" in s else 0.0
 	var going: bool = push > 0.0 or s.tip_time() >= 0.0
@@ -2116,6 +2160,7 @@ func _fl_step(dt: float, s) -> void:
 	# slow (the first stroke from rest is unhurried: her hands set and sweep as she gathers way)
 	# the two hands keep one tempo, the second hand on the first's FL_LAG or more behind (its own start's offset)
 	var spd: float = s.vel.length()
+	var u_was := {-1.0: float(_fl.u[-1.0]), 1.0: float(_fl.u[1.0])}     # (r5 approach) for the pulls' push (_fl_swept)
 	var vcap := lerpf(FL_VMAX.x, FL_VMAX.y, smoothstep(FL_VMAX.z, FL_VMAX.w, spd))
 	var lead := -1.0 if float(on[-1.0]) >= 0.0 and (float(on[1.0]) < 0.0 or float(on[-1.0]) <= float(on[1.0])) else 1.0
 	if float(on[lead]) >= 0.0:
@@ -2143,7 +2188,21 @@ func _fl_step(dt: float, s) -> void:
 					var h1: Vector2 = hist[mini(i + 1, hist.size() - 1)]
 					ub = lerpf(h0.y, h1.y, clampf((tb - h0.x) / maxf(1e-6, h1.x - h0.x), 0.0, 1.0))
 					break
-			_fl.u[-lead] = ub
+			# (r5 approach) and its hand no faster against the shoulder than the first's cap (FL_VMAX): closing up on a first
+			# pull already through, it raced its sweep at 2.4-2.6 m/s, its elbow folded to 86 deg under the stream, the forearm
+			# 37 deg off plumb at 1.1 m/s (J78 swim-off), and its push (m02 ARM_PULL_K) came as one 2.5 m/s2 surge
+			var ub0: float = u_was[-lead]
+			var d0b: Vector3 = (_fl.from[-lead] as Dictionary).d
+			var arc_b := absf(PI - SF_ARM.x - maxf(atan2(d0b.x, d0b.y), -0.5)) * clampf(d0b.length(), 0.2, upper_arm_len + forearm_len)
+			var vub := arc_b * 6.0 * maxf(ub0, 0.02) * (1.0 - minf(ub0, 0.98))
+			_fl.u[-lead] = minf(ub, ub0 + vcap * dt / maxf(1e-4, vub))
+	# (r5 approach; natural_critique_r4 R3) what each started hand swept along its arc this step (_fl_path's progress is
+	# smoothstep(u) along that arc): the motor's push from her pull (m02 ARM_PULL_K, felt in _feel_motor)
+	for sd in [-1.0, 1.0]:
+		if float(on[sd]) < 0.0 or not (_fl.from as Dictionary).has(sd): continue
+		var d0s: Vector3 = (_fl.from[sd] as Dictionary).d
+		var arc_s := absf(PI - SF_ARM.x - maxf(atan2(d0s.x, d0s.y), -0.5)) * clampf(d0s.length(), 0.2, upper_arm_len + forearm_len)
+		_fl_swept += arc_s * maxf(0.0, smoothstep(0.0, 1.0, float(_fl.u[sd])) - smoothstep(0.0, 1.0, float(u_was[sd])))
 	if float(_fl.t) > FL_MAX or (float(_fl.t) > 0.3 and float(s.input_mag) < 0.05 and not going): _fl = {}
 
 ## (r3 flow) the drawn wrist this frame (after the reflex), in her chest's frame, for the swim-off's start
@@ -2230,12 +2289,26 @@ func _hand_line_clear(side: float, sh: Vector3, free: Vector3, e: float, br: Vec
 	var c := Vector3(HV_CARRY.x, rc * cos(HV_CARRY.y), rc * sin(HV_CARRY.y))
 	var d := free - sh
 	var f := Vector3(d.dot(br) * side, d.dot(ax), d.dot(bl))
-	var pf := atan2(f.z, f.y); var pc := atan2(c.z, c.y)
+	# (r5 approach) the carriage's place: forward along her line (bk 0), along her body behind (bk 1: she glides in with
+	# her arms trailing), and between the two round by her side, the arm's own swing forward as its hand notices the sand
+	# (HV_SWING_*): the azimuth from her axis toward her side goes from behind to in front through out to the side, the
+	# reach drawn in to HV_SWING_ELBOW's at the middle. Never under the shoulder: with her shoulders 0.25-0.40 m over the
+	# sand there is no room there, and r4's recovery under it hung the forearms 15-20 deg off plumb (natural_critique_r4 R1)
+	var bk: float = float(_cl_bk.get(side, 0.0))
+	var cp := c
+	if bk >= 1.0 - 1e-4: cp = Vector3(c.x, -c.y, c.z)
+	elif bk > 1e-4:
+		var th_f := atan2(c.x, c.y)
+		var th := lerpf(PI - th_f, th_f, 1.0 - bk)
+		var be := asin(clampf(c.z / maxf(1e-4, c.length()), -1.0, 1.0))
+		var rm := sqrt(a * a + b * b + 2.0 * a * b * cos(HV_SWING_ELBOW))
+		var rr := lerpf(c.length(), rm, sin(PI * bk))
+		cp = Vector3(rr * cos(be) * sin(th), rr * cos(be) * cos(th), rr * sin(be))
+	var pf := atan2(f.z, f.y); var pc := atan2(cp.z, cp.y)
 	if pf < -0.5 * PI: pf += TAU     # (from the carriage, behind and a little to her belly, round under her to the free hand)
-	pc = lerpf(pc, PI - pc, float(_cl_bk.get(side, 0.0)))     # (no room to come forward under the shoulder: along her body behind, HV_ROOM)
 	var phi := lerpf(pf, pc, e)
-	var rho := lerpf(Vector2(f.y, f.z).length(), Vector2(c.y, c.z).length(), e)
-	var x := minf(lerpf(f.x, c.x, e), HV_OUT)
+	var rho := lerpf(Vector2(f.y, f.z).length(), Vector2(cp.y, cp.z).length(), e)
+	var x := minf(lerpf(f.x, cp.x, e), maxf(HV_OUT, cp.x))
 	# held out along her line, forward or back, the arm lies long and soft (HV_TRIM_ELBOW's reach), as the glide-in's
 	var rs := sqrt(maxf(0.0, a * a + b * b + 2.0 * a * b * cos(HV_TRIM_ELBOW) - x * x))
 	rho = lerpf(rho, maxf(rho, rs), smoothstep(0.3, 0.8, absf(cos(phi))))
@@ -2257,7 +2330,7 @@ func _hand_line_clear(side: float, sh: Vector3, free: Vector3, e: float, br: Vec
 				var ym := lerpf(yb, ya, m); var zm := lerpf(zb, za, m)
 				rho = sqrt(ym * ym + zm * zm); phi = atan2(zm, ym)
 	# (passing under her shoulder, drawn in, it comes in close to her side too: the other arm is already out in front)
-	x = minf(x, HV_OUT - (HV_OUT - 0.12) * pow(maxf(0.0, sin(phi)), 2.0))
+	x = minf(x, maxf(HV_OUT - (HV_OUT - 0.12) * pow(maxf(0.0, sin(phi)), 2.0), cp.x * e))     # (r5 approach: not round her side)
 	var l := Vector3(x, rho * cos(phi), rho * sin(phi))
 	var t := sh + br * (l.x * side) + ax * l.y + bl * l.z
 	return _hand_clear(sh, t, HV_CLEAR, HV_CLEAR_UP, get_floor, ax, INF, true)
@@ -3745,7 +3818,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# with r3 flow's (1 - w), the drawn arm swung from the carriage to the float's arm under the reflex's reach, and
 			# the blended hand came down on the sand at 0.60 m/s (J57 B44 at 20 Hz); held there outright, it stayed carried
 			# under the reflex's hand as long as the reflex kept it (seconds after she had felt the sand)
-			var cl_g := _ft_arm * sf_att * _sand_unfelt
+			var cl_g := _ft_arm * sf_att * float(_cl_unfelt[side])
 			if get_floor != null:
 				var cl_tf: float = get_floor.call(target.x, target.z)
 				var cl_sf: float = get_floor.call(sh.x, sh.z)
@@ -3763,17 +3836,38 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# went back at 20 Hz and forward at 120 Hz: the wrists 0.84 m apart and the seabed touch 0.73 s apart (J56)
 			var cl_d: Vector3 = target - sh
 			var cl_beh: float = 1.0 - smoothstep(-HV_ROOM_W.y, HV_ROOM_W.y, cl_d.dot(body_axis_y))
-			var cl_room := INF
-			if get_floor != null:
-				var cl_fy: float = get_floor.call(sh.x, sh.z)
-				if is_finite(cl_fy): cl_room = (sh.y - cl_fy - HV_CLEAR) / maxf(0.2, -body_belly.y)
-			var cl_bk_now: float = cl_beh * (1.0 - smoothstep(HV_ROOM - HV_ROOM_W.x, HV_ROOM + HV_ROOM_W.x, cl_room))
+			var cl_bk_now: float = cl_beh     # (r5 approach: a trailing arm stays trailing, whatever the room, until its own hand notices the sand)
+			# (r5 approach) the follower: once the other arm's swing is half through, this arm comes forward too (one arm leads,
+			# the other follows it to the sand she has felt). Trailing on until its own hand noticed, the second hand's own
+			# notice came only as the first hand rested (the reflex's follower rule): it swung round from behind at 13.6 s
+			# and rested 1.1 s later than it did, after 5 s held trailing, and its rest's draws fell on B91d's push (J78)
+			var cl_go: bool = bool(_cl_noticed[side]) or float(_cl_sw[-side]) >= HV_FOLLOW * HV_SWING_T
 			if cl_e <= 1e-3:
-				_cl_bk_go[side] = cl_bk_now; _cl_bk[side] = cl_bk_now
-			else:
-				_cl_bk_go[side] = minf(float(_cl_bk_go[side]), cl_bk_now)
-				_cl_bk[side] = float(_cl_bk[side]) + (float(_cl_bk_go[side]) - float(_cl_bk[side])) * (1.0 - exp(-dt / HV_ROOM_T))
-			cl_e += (cl_g - cl_e) * (1.0 - exp(-dt / (HV_CARRY_T.y if cl_rw >= 0.02 else (HV_CARRY_T.x if side == _sc_hold_lead else HV_CARRY_T.y))))
+				if float(_cl_sw[side]) < 0.0: _cl_bk_go[side] = cl_bk_now; _cl_bk[side] = cl_bk_now; _cl_bk0[side] = cl_bk_now
+			elif (float(_cl_sw[side]) >= 0.0 and (cl_go or float(_cl_sw[side]) >= 0.5 * HV_SWING_T)) or (cl_go and float(_cl_bk[side]) > 1e-3):
+				# (r5 approach) its own hand has noticed the sand, or the other arm has come forward to it: the trailing arm
+				# swings forward round her side
+				if float(_cl_sw[side]) < 0.0: _cl_sw[side] = 0.0; _cl_bk0[side] = _cl_bk[side]
+				# its pace: smoothstep over HV_SWING_T, slowed where that would carry the hand faster than HV_RX_V / (1 - w)
+				# round its path (the reflex's reach comes in over the swing, SEABED_VMAX along its own blend: the two add, and
+				# the hand they draw stays under J78's NT_VREACH 0.9 m/s), HV_VMAX at most
+				var sw_u := clampf(float(_cl_sw[side]) / HV_SWING_T, 0.0, 1.0)
+				var sw_v: float = HV_SWING_L * float(_cl_bk0[side]) * 6.0 * sw_u * (1.0 - sw_u) / HV_SWING_T
+				# (its hand's reflex idle, a follower's swing: HV_VMAX; eased to the reflex's share as it notices, HV_VLIM_T,
+				# done within its noticing before its reach's weight comes in)
+				var sw_to: float = HV_VMAX if not bool(_cl_noticed[side]) else minf(HV_VMAX, HV_RX_V * (1.0 - HV_RX_W.x * exp(-pow((cl_rw - HV_RX_W.y) / HV_RX_W.z, 2.0))) / maxf(0.05, 1.0 - cl_rw))
+				var sw_lim: float = float(_cl_vlim[side]) + (sw_to - float(_cl_vlim[side])) * (1.0 - exp(-dt / HV_VLIM_T))
+				_cl_vlim[side] = sw_lim     # (and its drawn aim, below)
+				_cl_sw[side] = float(_cl_sw[side]) + dt * (minf(1.0, sw_lim / sw_v) if sw_v > 1e-4 else 1.0)
+				_cl_bk[side] = float(_cl_bk0[side]) * (1.0 - smoothstep(0.0, HV_SWING_T, float(_cl_sw[side])))
+			if float(_cl_sw[side]) < 0.0 or float(_cl_bk[side]) <= 1e-3: _cl_vlim[side] = HV_VMAX
+			# (r5 approach) a trailing arm is taken up at once (it is where the carriage holds it); its carriage, its swing
+			# done, lets go as its own felt sand does (_cl_unfelt, HV_FELT_T), not HV_CARRY_T.y's slow let-go under the
+			# reflex on top of it: still 10 % carried as its next reach began 1.4 s on, its hand started 80 mm high and came
+			# down on the sand at 0.37 m/s (J57 touch)
+			var cl_tau: float = HV_CARRY_T.y if cl_rw >= 0.02 else (HV_CARRY_T.x if side == _sc_hold_lead or float(_cl_bk[side]) > 0.5 else HV_CARRY_T.y)
+			if float(_cl_sw[side]) >= HV_SWING_T or (float(_cl_bk[side]) > 0.5 and cl_g > cl_e): cl_tau = HV_CARRY_T.x
+			cl_e += (cl_g - cl_e) * (1.0 - exp(-dt / cl_tau))
 			_cl_e[side] = cl_e
 			if cl_e > 1e-3:
 				var cl_t := _hand_line_clear(side, sh, target, cl_e, body_right, body_axis_y, body_belly, get_floor)
@@ -4088,13 +4182,20 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 					# float's aim crosses under the shoulder from behind to in front in a tick or two, and a held arm followed it)
 					var ca_l := _pd_local(ca_w, sh, body_right, body_axis_y, body_belly)
 					var ca_p: Vector3 = _cl_aim_l.get(side, ca_l)
-					ca_l = ca_p + (ca_l - ca_p).limit_length(HV_VMAX * pd_dt)
+					ca_l = ca_p + (ca_l - ca_p).limit_length(float(_cl_vlim.get(side, HV_VMAX)) * pd_dt)
 					_cl_aim_l[side] = ca_l
 					ca_w = _pd_world(ca_l, sh, body_right, body_axis_y, body_belly)
-					var ca_ik := BM.two_bone(sh, ca_w, pole, upper_arm_len, forearm_len, 0.999, 0.0, 138.0)
+					# (r5 approach) swinging round her side the elbow keeps one side, out and toward her back (the drawn pole is
+					# the trail's or the hover's, and as the hand passed out by the shoulder it crossed the arm's line: B91b 20 Hz,
+					# the right arm's bend flipped in one tick halfway round)
+					var ca_pole := pole
+					var ca_bk: float = float(_cl_bk.get(side, 0.0))
+					if ca_bk > 1e-4 and ca_bk < 1.0 - 1e-4:
+						ca_pole = pole.lerp(sh + body_right * (side * HV_SWING_POLE.x) - body_belly * HV_SWING_POLE.y, smoothstep(0.0, 0.25, minf(ca_bk, 1.0 - ca_bk)))
+					var ca_ik := BM.two_bone(sh, ca_w, ca_pole, upper_arm_len, forearm_len, 0.999, 0.0, 138.0)
 					var ca_k := smoothstep(0.0, 0.2, cl_aim)
 					aim_w = aim_w.lerp(ca_ik.eff, ca_k); aim_e = aim_e.lerp(ca_ik.mid, ca_k)
-					k_tone = lerpf(k_tone, maxf(k_tone, PD_K.x), smoothstep(0.0, 0.4, cl_aim) * smoothstep(0.5, 1.0, _sand_unfelt))     # (she holds the arm there: at the float's low tone the relaxed elbow's give, PD_ELBOW, folded it to 80 deg about its outward pole and the water swung it wide)
+					k_tone = lerpf(k_tone, maxf(k_tone, PD_K.x), smoothstep(0.0, 0.4, cl_aim) * smoothstep(0.5, 1.0, float(_cl_unfelt[side])))     # (she holds the arm there: at the float's low tone the relaxed elbow's give, PD_ELBOW, folded it to 80 deg about its outward pole and the water swung it wide)
 				if cl_aim <= 1e-3: _cl_aim_l.erase(side)
 				_pd_carry = cl_hold
 				_pd_elbow_rest = lerpf(PD_ELBOW.x, HV_TRIM_ELBOW, tr_w)     # (living hover) keeping her trim her relaxed elbow lies long (HV_TRIM_ELBOW), the float's 80 deg is the upright hover's
