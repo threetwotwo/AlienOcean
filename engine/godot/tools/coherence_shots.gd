@@ -1,14 +1,21 @@
-## Coherence shots 0.1.0 (thread "Raise the visual bar to coherence", 12 Dec 2026): the five scene cameras of plans/look/COHERENCE.md
-## rendered through the game itself (GameRoot, the key-frame place, the girl, two trevally schools), each as three aligned frames:
+## Coherence shots 0.2.0 (thread "Raise the visual bar to coherence", 12 Dec 2026): the five scene cameras of plans/look/COHERENCE.md
+## rendered through the game itself (TestLevel = scenes/test_level.tscn: GameRoot, the game preset, GrassField, the key-frame place,
+## the girl, the game's two trevally schools), each as three aligned frames:
 ##   <view>.png        the game frame (the game camera with its underwater view, WorldRoot light, post)
 ##   <view>_mask.png   class mask: every mesh drawn flat in its class colour (CLASSES below), background black (water/sky)
 ##   <view>_depth.png  view distance, grey = metres / DEPTH_M (linear, written as exact sRGB bytes)
 ## The game is paused while a view is shot, so the three frames line up pixel for pixel. Read by tests/look_check.py coherence (LC4).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
+## FIXED SHOT SETTINGS (12 Dec, after the aquarium thread found cloud previews shot before TAA settles): settle 48 frames per
+## view, MSAA 4x, rendered at 1.5x and filtered down (AO_COH_SS). Every coherence/style critique uses these.
 ## Env: AO_HOUR (default 10.5), AO_COH_SWIM (seconds the girl swims before the shots, default 6), AO_COH_SETTLE (frames per view
-##      before saving, default 24: SDFGI and TAA settle), AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
+##      before saving, default 48: SDFGI and TAA settle), AO_COH_SS (supersample factor, default 1.5), AO_MSAA=0 (MSAA off), AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
 ##      (planted faults for LC4: the girl drawn unshaded white; the rocks lit by their own warm unshaded colour).
+##      AO_STYLE=abzu|nemo is read by the owners' systems (plans/look/STYLE_AB.md switch contract); with AO_COH_STUDY=1 this tool
+##      also overrides materials with its own STYLE STUDY (12 Dec, Gary "do A and B and compare"): whole-scene material looks for a style pick,
+##      not game code. abzu = flat colour fields, two soft light bands, one palette; nemo = soft-real lit materials, large painted
+##      colour variation, subsurface + rim, no fine texture. AO_MSAA=4 turns on 4x MSAA (clean-pixel A/B).
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -25,7 +32,10 @@ const CLASSES := [
 ]
 const HIDE := ["UnderwaterView", "Motes", "Bubbles", "_shadow", "SeaSurface", "GodRay"]
 
+const MANIFEST := "res://world_dress/lagoon_keyframe.json"
+var lvl: TestLevel
 var g: GameRoot
+var t0 := 0.0              # game clock when the girl starts her swim
 var out := ""
 var dc: DressCell
 var views := []            # [name, kind, a, b, vfov]
@@ -40,60 +50,75 @@ var cam_env_saved = null
 var cam_comp_saved = null
 var school_ids := {}
 var fault := ""
+var out_size := Vector2i(960, 540)
+var ss := 1.5
 
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	out = a[3]; DirAccess.make_dir_recursive_absolute(out)
-	root.size = Vector2i(int(a[4]) if a.size() > 4 else 960, int(a[5]) if a.size() > 5 else 540)
-	settle = int(OS.get_environment("AO_COH_SETTLE")) if OS.get_environment("AO_COH_SETTLE") != "" else 24
+	out_size = Vector2i(int(a[4]) if a.size() > 4 else 960, int(a[5]) if a.size() > 5 else 540)
+	ss = float(OS.get_environment("AO_COH_SS")) if OS.get_environment("AO_COH_SS") != "" else 1.5
+	root.size = Vector2i(roundi(out_size.x * ss), roundi(out_size.y * ss))
+	settle = int(OS.get_environment("AO_COH_SETTLE")) if OS.get_environment("AO_COH_SETTLE") != "" else 48
 	swim = float(OS.get_environment("AO_COH_SWIM")) if OS.get_environment("AO_COH_SWIM") != "" else 6.0
 	fault = OS.get_environment("AO_COH_FAULT")
-	Engine.physics_ticks_per_second = 60
-	Engine.max_physics_steps_per_frame = 8
-	var manifest := "res://world_dress/lagoon_keyframe.json"
-	dc = DressCell.new(); dc.setup(manifest, a[2])
-	var lane_a := dc.to_world([0.5, -1.5, 1.0])
-	g = GameRoot.new()
-	g.pieces_dir = a[0]; g.worldtex_dir = a[1]; g.dress_manifest = manifest; g.dress_pieces = a[2]
-	g.start_hour = float(OS.get_environment("AO_HOUR")) if OS.get_environment("AO_HOUR") != "" else 10.5
-	g.spawn_feet = lane_a + Vector3(0, -0.2, 0)
-	g.schools = [{"species": "trevally", "home": dc.to_world([-1.4, 4.2, 1.6]), "seed": 3},
-		{"species": "trevally", "home": dc.to_world([-4.0, 9.5, 2.2]), "seed": 5}]
-	g.input_source = _input
-	root.add_child.call_deferred(g)
-	g.ready.connect(_on_ready)
+	# 0.2.0: shot through TestLevel, the game's own entry (scenes/test_level.tscn), so the frames show what the player sees:
+	# its preset (shadow cascades and quality), GrassField in place of the seagrass tiles, its schools. 0.1.0 built GameRoot
+	# directly and drew the old seagrass tiles the game never shows (surfaces thread, 12 Dec: round 1's grass verdict was partly
+	# that). The asset folders, the hour and a window are passed the way the game reads them (env), before TestLevel is made.
+	var envs := {"AO_PIECES": _res(a[0]), "AO_WORLDTEX": _res(a[1]), "AO_DRESS_PIECES": _res(a[2]), "AO_DRESS": MANIFEST,
+		"AO_HOUR": "10.5", "AO_WINDOWED": "1", "AO_PRESET": "quality"}
+	for k in envs:   # the folders always come from the arguments; hour, window and preset only when not set
+		if OS.get_environment(k) == "" or k in ["AO_PIECES", "AO_WORLDTEX", "AO_DRESS_PIECES"]: OS.set_environment(k, envs[k])
+	dc = DressCell.new(); dc.setup(MANIFEST, a[2])
+	lvl = TestLevel.new(); root.add_child.call_deferred(lvl)
+	_wait_ready.call_deferred()
 
-func _on_ready() -> void:
+static func _res(p: String) -> String:
+	return p if p.begins_with("res://") or p.begins_with("/") else "res://" + p
+
+func _wait_ready() -> void:
+	while not lvl.ready_done: await process_frame
+	g = lvl.game
+	root.size = Vector2i(roundi(out_size.x * ss), roundi(out_size.y * ss))   # again: the game's window setup resets it
+	if lvl.ui != null: lvl.ui.visible = false       # the button prompts are not part of the picture
+	g.input_source = _input                          # the girl swims the lane (the game's pad otherwise)
 	var lane_b := dc.to_world([-5.2, 7.4, 1.0]); var lane_a := dc.to_world([0.5, -1.5, 1.0])
 	var d := lane_b - lane_a; d.y = 0.0; d = d.normalized()
-	g.cam.yaw = atan2(-d.x, -d.z); g.cam.pitch = -0.12
-	await physics_frame; await physics_frame
-	print("DRESS ", g.seat_dress())
+	lvl.teleports.append({"name": "coherence", "feet": lane_a + Vector3(0, -0.2, 0), "yaw": atan2(-d.x, -d.z), "swim": true})
+	lvl.teleport(lvl.teleports.size() - 1); lvl.teleports.pop_back()
+	g.cam.pitch = -0.12
+	t0 = g.clock.t
 	var m: Dictionary = g._dress.manifest
 	var want := OS.get_environment("AO_COH_VIEWS").split(",", false)
 	var all := [["girl", "game", null, null, 0.0]]
 	for cn in ["key", "gate", "wide"]:
 		var c: Dictionary = m.cams[cn]
 		all.append([cn, "fixed", g._dress.on_sand(c.at), g._dress.on_sand(c.look), float(c.vfov)])
-	all.append(["school", "fixed", g._dress.on_sand([0.9, 0.4, 1.0]), dc.to_world([-1.4, 4.2, 1.6]), 50.0])
+	# the school camera: 4.5 m from the first school's home, on the key camera's side, a little below it
+	var home: Vector3 = g.schools[0].home
+	var kc: Vector3 = g._dress.on_sand(m.cams["key"].at)
+	var away := kc - home; away.y = 0.0; away = away.normalized()
+	all.append(["school", "fixed", home + away * 4.5 + Vector3(0, -0.3, 0), home, 50.0])
 	for v in all:
 		if want.is_empty() or v[0] in want: views.append(v)
 	stage = "swim"
 
 func _input(t: float):
 	var k = Packet.new()
-	if t < swim: k.move = Vector2(0, 0.5)
+	if t - t0 < swim: k.move = Vector2(0, 0.5)
 	return k
 
 func _process(_d: float) -> bool:
 	if stage == "" or g == null or not g.ready_done: return false
 	match stage:
 		"swim":
-			if g.clock.t >= swim:
+			if g.clock.t - t0 >= swim:
 				for s in g.school_nodes:
 					for x in s.find_children("*", "GeometryInstance3D", true, false): school_ids[x] = true
 					if s is GeometryInstance3D: school_ids[s] = true
 				paused = true
+				_apply_style()
 				_next_view()
 		"beauty", "mask", "depth":
 			wait -= 1
@@ -128,7 +153,10 @@ func _advance() -> void:
 
 func _save(view: String, s: String) -> void:
 	var name := view + ("" if s == "beauty" else "_" + s) + ".png"
-	root.get_texture().get_image().save_png(out.path_join(name))
+	var im := root.get_texture().get_image()
+	if im.get_size() != out_size:   # supersampled: filter down (masks keep hard classes: nearest)
+		im.resize(out_size.x, out_size.y, Image.INTERPOLATE_NEAREST if s == "mask" else Image.INTERPOLATE_LANCZOS)
+	im.save_png(out.path_join(name))
 	print("SHOT ", name)
 
 func _class_of(n: Node) -> int:
@@ -200,3 +228,93 @@ func _plant_fault() -> void:
 		var ci := _class_of(x)
 		if ci >= 0 and CLASSES[ci][0] == want:
 			saved[x] = x.material_override; x.material_override = m
+
+
+# ---- style study (AO_STYLE) ----
+const STYLE_ABZU := {   # class: [lit sRGB, shade sRGB, vertex colour share]
+	"rock": [Color(0.46, 0.64, 0.66), Color(0.17, 0.30, 0.40), 0.25],
+	"coral": [Color(0.98, 0.58, 0.38), Color(0.55, 0.30, 0.42), 0.5], "grass": [Color(0.56, 0.76, 0.48), Color(0.22, 0.42, 0.40), 0.0],
+	"fish": [Color(0.88, 0.90, 0.92), Color(0.30, 0.42, 0.55), 0.0], "girl": [Color(0.96, 0.80, 0.70), Color(0.55, 0.45, 0.58), 0.0],
+	"shell": [Color(0.97, 0.92, 0.86), Color(0.60, 0.62, 0.66), 0.0]}
+const SH_ABZU := """shader_type spatial;
+render_mode cull_disabled, specular_disabled;
+uniform vec3 lit; uniform vec3 shade; uniform float vcol; uniform float counter;
+varying vec3 wn;
+void vertex(){ wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz; }
+void fragment(){
+	vec3 n = normalize(wn);
+	vec3 b = mix(lit, lit * COLOR.rgb * 1.6, vcol);
+	if (counter > 0.5) b = mix(shade, b, smoothstep(-0.1, 0.5, -n.y + 0.25));   // countershade: dark back, light belly
+	ALBEDO = clamp(b, 0.0, 1.0); ROUGHNESS = 1.0;
+}
+void light(){
+	// two soft bands of the scene's own sun (shadows kept): flat colour fields, as Abzu
+	float t = smoothstep(0.02, 0.22, dot(NORMAL, LIGHT));
+	DIFFUSE_LIGHT += mix(0.22, 1.0, t) * ATTENUATION * LIGHT_COLOR / PI;
+}"""
+const SH_NEMO := """shader_type spatial;
+render_mode cull_disabled, diffuse_burley;
+uniform vec3 base; uniform float vcol; uniform float sss; uniform float keep_tex;
+varying vec3 wp;
+void vertex(){ wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }
+float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
+float vn(vec3 p){ vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(mix(h(i), h(i + vec3(1,0,0)), f.x), mix(h(i + vec3(0,1,0)), h(i + vec3(1,1,0)), f.x), f.y),
+	           mix(mix(h(i + vec3(0,0,1)), h(i + vec3(1,0,1)), f.x), mix(h(i + vec3(0,1,1)), h(i + vec3(1,1,1)), f.x), f.y), f.z); }
+void fragment(){
+	vec3 b = mix(base, COLOR.rgb, vcol);
+	float v = vn(wp * 0.45) * 0.6 + vn(wp * 1.7) * 0.4;      // painted colour variation: big brush, no pixel-scale noise
+	b *= 0.82 + 0.36 * v;
+	b = mix(vec3(dot(b, vec3(0.3, 0.59, 0.11))), b, 1.18);   // a little richer colour, as a film grade does
+	ALBEDO = clamp(b, 0.0, 1.0); ROUGHNESS = 0.72; SPECULAR = 0.35;
+	SSS_STRENGTH = sss; BACKLIGHT = b * 0.25 * sss; RIM = 0.35; RIM_TINT = 0.6;
+}
+void light(){
+	// soft wrap light (Pixar-like soft terminator), shadows kept
+	float w = 0.45;
+	DIFFUSE_LIGHT += clamp((dot(NORMAL, LIGHT) + w) / (1.0 + w), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI;
+}"""
+const STYLE_NEMO := {   # class: [base sRGB, vertex colour share, subsurface]; sand keeps its own shader (caustics) in A
+	"rock": [Color(0.52, 0.60, 0.58), 0.6, 0.05], "coral": [Color(0.95, 0.55, 0.40), 0.85, 0.5],
+	"grass": [Color(0.42, 0.62, 0.40), 0.0, 0.6], "girl": [Color(0.93, 0.74, 0.64), 0.0, 0.8], "shell": [Color(0.95, 0.9, 0.84), 0.0, 0.3]}
+var _style_mats := {}
+
+func _apply_style() -> void:
+	var st := OS.get_environment("AO_STYLE")
+	if OS.get_environment("AO_MSAA") != "0": root.msaa_3d = Viewport.MSAA_4X   # fixed shot settings: MSAA 4x by default
+	# the whole-scene study overrides only on request (AO_COH_STUDY=1): in round 2 the owners' own AO_STYLE candidates are shot
+	if OS.get_environment("AO_COH_STUDY") != "1" or (st != "abzu" and st != "nemo"): return
+	var sun := Vector3(0.3, 1.0, 0.2)
+	if g.world_root != null and g.world_root.get("light") != null: sun = g.world_root.light.global_transform.basis.z   # toward the sun (a DirectionalLight shines along -Z)
+	var n := 0
+	for x in root.find_children("*", "GeometryInstance3D", true, false):
+		var p := str(x.get_path())
+		var skip := false
+		for hd in HIDE: if p.contains(hd): skip = true
+		if skip: continue
+		if p.contains("Skirt"): continue   # rock skirts are sand-dusted aprons painted to the sand: they keep their own material
+		var ci := _class_of(x)
+		if ci < 0: continue
+		var cls: String = CLASSES[ci][0]
+		var m: ShaderMaterial = null
+		if st == "abzu" and STYLE_ABZU.has(cls):
+			m = _style_mat("abzu_" + cls, SH_ABZU)
+			var e: Array = STYLE_ABZU[cls]
+			m.set_shader_parameter("lit", _v3(e[0])); m.set_shader_parameter("shade", _v3(e[1]))
+			m.set_shader_parameter("vcol", e[2])
+			m.set_shader_parameter("counter", 1.0 if cls == "fish" else 0.0)
+		elif st == "nemo" and STYLE_NEMO.has(cls):
+			m = _style_mat("nemo_" + cls, SH_NEMO)
+			var e2: Array = STYLE_NEMO[cls]
+			m.set_shader_parameter("base", _v3(e2[0])); m.set_shader_parameter("vcol", e2[1]); m.set_shader_parameter("sss", e2[2])
+		if m != null: x.material_override = m; n += 1
+	print("STYLE ", st, " on ", n, " meshes")
+
+func _v3(c: Color) -> Vector3:
+	var l := c.srgb_to_linear(); return Vector3(l.r, l.g, l.b)
+
+func _style_mat(key: String, code: String) -> ShaderMaterial:
+	if not _style_mats.has(key):
+		var sh := Shader.new(); sh.code = code
+		var m := ShaderMaterial.new(); m.shader = sh; _style_mats[key] = m
+	return _style_mats[key]

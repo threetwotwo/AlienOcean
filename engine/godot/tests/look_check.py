@@ -25,6 +25,7 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
           C3 one value plan: key view L* p2/p50/p98 within --val-tol (5) of the target's; the view's focal class owns the
              strongest outline contrast.
           C4 one detail density: fine detail (|Laplacian| of L*) per solid class (rock, coral, sand, girl, shell) at equal distance: within --det-max (1.5x).
+          C5px clean pixels: pixel-scale energy (|L* - 3x3 blur|) per class <= --pix-max (1.5) x the target frame's (at 960x540).
           C7 one medium: contrast to the water falls with distance at the same rate for every class (slope within --med-tol, 0.10
              of e-folding per metre... reported as ratio to the pooled slope, pass 0.5..2.0 until calibrated).
           Planted fault: tools/coherence_shots.gd AO_COH_FAULT=warmrock (rocks unshaded warm, no water) must FAIL.
@@ -298,6 +299,19 @@ def coh_view(d, view, tgt_lab, pal, a):
         ratio = sl / pooled if pooled and abs(pooled) > 1e-4 else None
         c7[k] = {"slope_per_m": round(sl, 3), "ratio": None if ratio is None else round(ratio, 2),
                  "pass": None if ratio is None else bool(0.5 <= ratio <= 2.0)}
+    # C5 clean pixels (Gary 12 Dec: "pixelation"): pixel-scale energy = |L - 3x3 box blur of L| per class; aliasing,
+    # sub-pixel grass blades, unfiltered caustics and ripples show here. Pass: each class <= --pix-max x the target frame's.
+    box = L.copy(); box[1:-1, 1:-1] = sum(L[1 + dy:L.shape[0] - 1 + dy, 1 + dx:L.shape[1] - 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
+    pe = np.abs(L - box)
+    c5 = {}
+    for k, m in present.items():
+        e = _erode(m, 1)
+        if e.sum() >= 150:
+            v = float(pe[e].mean()); c5[k] = {"pixel_energy": round(v, 2), "x_target": round(v / a._tgt_pix, 2), "pass": bool(v <= a.pix_max * a._tgt_pix)}
+    wpix = water & (dep < DEPTH_M - 1) | water
+    if water.sum() >= 150:
+        v = float(pe[_erode(water, 1)].mean()); c5["water"] = {"pixel_energy": round(v, 2), "x_target": round(v / a._tgt_pix, 2), "pass": bool(v <= a.pix_max * a._tgt_pix)}
+    res["C5_pixels"] = c5
     res["C7"] = {"pooled_slope_per_m": None if pooled is None else round(pooled, 3), "classes": c7}
     return res
 
@@ -306,6 +320,9 @@ def coherence(a):
     tgt = load(a.target); tgt_lab = srgb_to_lab(tgt)
     small = srgb_to_lab(np.asarray(Image.open(a.target).convert("RGB").resize((160, 90))).astype(np.float32) / 255.0).reshape(-1, 3)
     pal = _kmeans(small, 32)
+    tl = srgb_to_lab(np.asarray(Image.open(a.target).convert("RGB").resize((960, 540), Image.LANCZOS)).astype(np.float32) / 255.0)[..., 0]
+    tb = tl.copy(); tb[1:-1, 1:-1] = sum(tl[1 + dy:tl.shape[0] - 1 + dy, 1 + dx:tl.shape[1] - 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
+    a._tgt_pix = float(np.abs(tl - tb).mean())
     views = a.views.split(",") if a.views else sorted({os.path.basename(p)[:-4] for p in glob.glob(os.path.join(a.shots_dir, "*.png"))
                                                         if not p.endswith(("_mask.png", "_depth.png"))})
     out = []; ok = True
@@ -317,6 +334,8 @@ def coherence(a):
                 if not x["pass"]: fails.append("%s %s" % (ck, k))
         if r["C3"]["band_pass"] is False: fails.append("C3 value band %s vs %s" % (r["C3"]["L"], r["C3"]["target"]))
         if r["C3"]["focus_pass"] is False: fails.append("C3 focus %s, strongest %s" % (r["C3"]["focus"], r["C3"]["strongest"]))
+        for k, x in r.get("C5_pixels", {}).items():
+            if not x["pass"]: fails.append("C5px %s x%s" % (k, x["x_target"]))
         if not r["C4"]["pass"]: fails.append("C4 %sx %s" % (r["C4"]["worst_ratio"], r["C4"]["worst"]))
         for k, x in r["C7"]["classes"].items():
             if x["pass"] is False: fails.append("C7 %s x%s" % (k, x["ratio"]))
@@ -343,7 +362,7 @@ def main():
     h.add_argument("--views", default=""); h.add_argument("--json", default="")
     h.add_argument("--hue-max", type=float, default=12.0); h.add_argument("--pal-de", type=float, default=12.0)
     h.add_argument("--pal-max", type=float, default=0.05); h.add_argument("--val-tol", type=float, default=5.0)
-    h.add_argument("--det-max", type=float, default=1.5)
+    h.add_argument("--det-max", type=float, default=1.5); h.add_argument("--pix-max", type=float, default=1.5)
     a = ap.parse_args()
     ok, rows = {"ref": ref, "contrast": contrast, "flash": flash, "coherence": coherence}[a.cmd](a)
     print("LOOK_CHECK " + json.dumps({"check": a.cmd, "ok": ok, "rows": rows}))
