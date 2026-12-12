@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (12 Dec 2026, M31 D10 round 3): rock blocks the fish's sight of her
+- school_sim world_queries (main thread): occ_rays (4) line-of-sight rays per actor per step from her to the next fish in
+  turn, through the school's own segment_hit; a hit hides her from that fish's vision (lateral line and hearing still go
+  round rock). Skipped for actors beyond any fish's sight. A 120-fish school is re-tested every second.
+- Checks F14 (test ray hook: walled 0 % aware, open 100 %, 4 rays a step) and S20 (Jolt: the wall hides the school, no
+  wall hides none; main thread +0.00 ms a frame, measured -0.004). S1-S19, monkeys, game root 4/4 at 30/60/120 pass.
+- Cost review against main (coordinator ask): root tick no change (noise +-0.5 ms, both over 5 ms on the cloud CPU);
+  schools' main thread S10 0.82 vs 0.87 ms; senses +0.24 ms per 120-fish step on the worker. A staggered sense update
+  was tried and dropped (awareness jumped 0.33 a step, failing F7).
+
 ## 0.6.0-dev (12 Dec 2026, M31 D10 round 2): the fish see by the sky's light and hear her breath and splashes
 - fish_senses.light_level: the sky clock's light on the sea (lux) down to the school (Beer-Lambert, Kd = a + bb at green,
   0.06 /m here) mapped over fish vision's 5 decades (starlight 0 .. 100 lux 1; full moon 0.25). game_root sets every

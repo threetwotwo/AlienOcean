@@ -22,7 +22,9 @@ until it has sensed her; once one has, the existing startle cascade carries the 
 | F12 | The world's light at the school (round 2, 12 Dec) | light_level(sky lux on the sea, depth, Kd) | noon 1; civil twilight (10 lux) 0.64; full moon (0.32 lux) 0.25 +- 0.01; starlight ~0; twilight from 40 m darker than at the surface; never darker as the sky brightens |
 | F13 | Her sounds from the game's events (round 2) | girl_noise.gd: 10 s with an exhale at 2 s and a splash at 6 s | 125 dB while the breath runs out, back to her finning level after; 150 dB held >= 0.15 s (seen by a 30 Hz school step); quiet otherwise |
 | G11 | In the game (tests/test_game_root.gd, round 2) | every tick, 30/60/120 fps | each school's light = light_level(the sky the last tick left, its depth); the player's view carries her noise 88-150 dB; R2's dawn raises the school's light by >= 0.3 |
+| F14 | Rock blocks sight (round 3, 12 Dec) | still, quiet girl 15 m away behind a wall (test ray hook), school tethered on the other side, 10 s, day, clear | aware share <= 5 % walled, >= 80 % open; <= 4 rays per actor per step |
+| S20 | Occlusion rays on real Jolt (test_school.gd) | 120 fish, a rock wall between them and a hovering girl, occ_rays 4 vs 0, 2 reps | fish hidden with the wall, none without; main thread added <= 0.05 ms a frame |
 | F11 | Cost (cloud CPU) | 120 fish, 1 actor, 300 steps, senses on vs off | added <= 1.0 ms a step (mean) |
 
 Stand-in values (labelled, R15): the noise source levels and the hearing threshold are literature ranges, not recordings
-of our girl; HARD_PROBLEMS row "fish senses: real noise levels". Line of sight through rock is not yet in vision (next lever). The light curve (log lux squared) is a stand-in.
+of our girl; HARD_PROBLEMS row "fish senses: real noise levels". Line of sight: 4 rays per actor per step round-robin (a 120-fish school re-tested every second). The light curve (log lux squared) is a stand-in.

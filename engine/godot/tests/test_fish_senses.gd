@@ -243,6 +243,30 @@ func _run() -> void:
 	var ok13: bool = at.call(1.0) == base13 and at.call(2.5) >= 125.0 and at.call(4.0) == base13 and at.call(6.1) >= 150.0 and at.call(7.0) == base13 and held >= 9
 	_add("F13", "her sounds: exhale loud while the breath runs out, splash held 0.3 s (seen by a 30 Hz step), quiet otherwise",
 		ok13, {"1s": at.call(1.0), "2.5s_exhale": at.call(2.5), "4s": at.call(4.0), "6.1s_splash": at.call(6.1), "7s": at.call(7.0), "splash_ticks": held})
+	# F14 rock blocks sight (round 3): a wall at x = 6 between the school (tethered at x = 0) and a still, quiet girl at x = 15, day, clear water.
+	# The wall is a test segment_hit (the school's ray hook), so this runs without physics; the harness runs real Jolt.
+	var wall := func(a: Vector3, b: Vector3) -> Dictionary:
+		if (a.x - 6.0) * (b.x - 6.0) < 0.0:
+			var u := (6.0 - a.x) / (b.x - a.x)
+			return {"point": a.lerp(b, u), "normal": Vector3(-1, 0, 0)}
+		return {}
+	var f14 := {}
+	var casts_max := 0
+	for walled in [false, true]:
+		var p14 := Species.params("trevally", -1.0, {"R_home": 6.0})     # tethered round x = 0, well clear of the wall
+		p14["home"] = Vector3.ZERO
+		var s14 = Sim.new()
+		s14.setup(p14, 80, 13, p14.bl_m, Vector3.ZERO, Vector3.ZERO)
+		for k in 30: s14.step()
+		var g14 := {"id": "girl", "pos": Vector3(15, 0, 0), "vel": Vector3.ZERO, "radius": 0.3, "half_len": 0.44, "axis": Vector3.UP, "kind": "player", "noise_db": Senses.girl_noise_db(0.0)}
+		for k in 300:
+			s14.actors = [g14]
+			s14.step({"segment_hit": wall} if walled else {"segment_hit": func(_a, _b): return {}})
+			casts_max = maxi(casts_max, s14.occ_cast)
+		f14["walled" if walled else "open"] = _aware_share(s14, "girl")
+		f14["centre_x_" + ("walled" if walled else "open")] = snappedf(_centre_m(s14).x, 0.1)
+	_add("F14", "rock blocks sight: a still, quiet girl behind a wall is not seen (<= 5 %), in the open she is (>= 80 %); <= 4 rays per actor per step",
+		f14.walled <= 0.05 and f14.open >= 0.8 and casts_max <= 4, f14.merged({"rays_per_step_max": casts_max}))
 	# F11 cost
 	var ms := {}
 	for on in [false, true]:

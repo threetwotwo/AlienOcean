@@ -118,12 +118,13 @@ static func prepare(a: Dictionary, ctx: Dictionary, flow := Vector3.ZERO, thresh
 	return PackedFloat64Array([r_vis, r_ll, float(a.get("noise_db", -1.0)), thresh_db, cos(float(ctx.get("fov", deg_to_rad(300.0))) * 0.5)])
 
 ## One fish's update from prepare()'s numbers: the same result as vision / lateral / hearing + update.
-static func update_fast(aw: float, pre: PackedFloat64Array, fwd: Vector3, off: Vector3, dt: float) -> float:
+## hidden: rock between them (school_sim's occlusion rays): no vision, the other senses still work.
+static func update_fast(aw: float, pre: PackedFloat64Array, fwd: Vector3, off: Vector3, dt: float, hidden := false) -> float:
 	var d := off.length()
 	var target := 0.0
 	var rate := 0.0
 	var rv := pre[0]
-	if rv > 0.0 and (d < 1e-4 or fwd.dot(off / d) >= pre[4]):
+	if rv > 0.0 and not hidden and (d < 1e-4 or fwd.dot(off / d) >= pre[4]):
 		var s := clampf((rv - d) / (0.25 * rv), 0.0, 1.0) if d >= 1e-4 else 1.0
 		if s > target: target = s; rate = RISE.vision
 	var rl := pre[1]

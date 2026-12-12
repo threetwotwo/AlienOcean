@@ -52,6 +52,12 @@ var water_c := 0.2              # beam attenuation at green, 1/m (fish_senses: s
 var senses := true              # D10: fish react to an actor only once they sense it (false = omniscient, the golden)
 var aware := {}                 # D10: actor id -> PackedFloat64Array(N) awareness 0..1 per fish
 var _noise_prev := {}           # D10: actor id -> last step's noise source level (sound onsets)
+var occ_rays := 4               # D10 occlusion: line-of-sight rays per actor per step (main thread), round robin over the
+                                #   school: every fish re-tested every N / occ_rays steps (120 fish: 1 s)
+var _occ := {}                  # actor id -> PackedByteArray(N): 1 = rock between her and that fish (vision blocked)
+var _occ_cursor := {}           # actor id -> next fish to test
+var _occ_now: Array = []        # this step's _occ per actor index (empty = none tested)
+var occ_cast := 0               # rays cast in the last world_queries (diagnostics, the budget check)
 var _aw := PackedFloat64Array() # D10: this step's awareness, actor-major [ai * N + i] (written in place, no copies)
 var _sense_pre: Array = []      # D10: per actor fish_senses.prepare() numbers for this step
 var by_sound := 0               # fish startled by a sound onset this step
@@ -358,6 +364,9 @@ func step(env: Dictionary = {}) -> void:
 		for k in aware.keys():
 			if not live.has(k): aware.erase(k); _noise_prev.erase(k)
 		_sense_pre.clear()
+		_occ_now.clear()
+		for ai in actors.size():
+			_occ_now.append(_occ.get(String(actors[ai].get("id", "a%d" % ai)), PackedByteArray()))
 		_aw.resize(actors.size() * N)
 		for ai in actors.size():
 			var src: PackedFloat64Array = aware[String(actors[ai].get("id", "a%d" % ai))]
@@ -433,7 +442,9 @@ func step(env: Dictionary = {}) -> void:
 			if senses:
 				var off_m: Vector3 = (ap - xi) * bl
 				var pre: PackedFloat64Array = _sense_pre[ai]
-				aw_i = Senses.update_fast(_aw[ai * N + i], pre, ei, off_m, dt)
+				var oc: PackedByteArray = _occ_now[ai]
+				var hidden := not oc.is_empty() and oc[i] == 1
+				aw_i = Senses.update_fast(_aw[ai * N + i], pre, ei, off_m, dt, hidden)
 				_aw[ai * N + i] = aw_i
 				rf = Senses.react(aw_i)
 				# a sudden loud onset (Mauthner startle): +15 dB within a step (pre[5] = 1) and received >= threshold + 30 dB
@@ -665,6 +676,7 @@ func _closest_on_actor(a: Dictionary, q: Vector3) -> Vector3:
 # ---------------------------------------------------------------- world queries (staggered)
 ## Floor, surface, current and rock-ahead for the fish due this step (staggered: env_period). Main thread only (physics).
 func world_queries(env: Dictionary) -> void:
+	_occlusion_rays(env.get("segment_hit"))
 	var fh = env.get("floor_height")
 	var wy = env.get("water_y")
 	var ns = env.get("nearest_surface")
@@ -690,6 +702,38 @@ func world_queries(env: Dictionary) -> void:
 			else:
 				_wall_pt[i] = (hit.point - origin) / bl
 				_wall_n[i] = hit.normal
+
+## D10 occlusion (main thread, physics): occ_rays rays per actor from her to the next fish in turn; a hit = rock between
+## them, so that fish cannot see her (the lateral line and hearing go round rock). Only actors within the school's sight.
+func _occlusion_rays(seg) -> void:
+	occ_cast = 0
+	if not senses or seg == null or occ_rays <= 0: return
+	var c := origin + _centre() * bl
+	var live := {}
+	for ai in actors.size():
+		var a: Dictionary = actors[ai]
+		var aid := String(a.get("id", "a%d" % ai))
+		live[aid] = true
+		if not _occ.has(aid) or (_occ[aid] as PackedByteArray).size() != N:
+			var z := PackedByteArray(); z.resize(N); _occ[aid] = z; _occ_cursor[aid] = 0
+		var ap: Vector3 = a.pos
+		if ap.distance_to(c) > Senses.sight_range(water_c) * 1.5 + 30.0 * bl: continue     # beyond any fish's sight
+		var oc: PackedByteArray = _occ[aid]
+		var cur: int = _occ_cursor[aid]
+		for r in mini(occ_rays, N):
+			var j := (cur + r) % N
+			var fp := origin + x[j] * bl
+			var d := fp - ap
+			var L := d.length()
+			var blocked := 0
+			if L > 0.4:      # stop 0.2 m short of the fish (a fish sitting on a rock face is not hidden by it)
+				blocked = 0 if (seg.call(ap, ap + d * ((L - 0.2) / L)) as Dictionary).is_empty() else 1
+			oc[j] = blocked
+			occ_cast += 1
+		_occ[aid] = oc
+		_occ_cursor[aid] = (cur + mini(occ_rays, N)) % N
+	for k in _occ.keys():
+		if not live.has(k): _occ.erase(k); _occ_cursor.erase(k)
 
 func _centre() -> Vector3:
 	var c := Vector3.ZERO
