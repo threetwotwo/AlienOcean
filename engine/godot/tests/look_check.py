@@ -183,6 +183,7 @@ COH_CLASSES = {"girl": (0, 255, 255), "fish": (255, 0, 255), "shell": (255, 128,
 COH_SOLID = ("rock", "coral", "sand", "girl", "shell")   # thin classes (grass blades, school edges) are all outline: no C4 ratio
 COH_FOCUS = {"girl": "girl", "key": "coral", "gate": "rock", "wide": "coral", "school": "fish"}
 DEPTH_M = 64.0
+C5_CLASS_TARGET = {"grass": 2.98}   # class pixel energy in the target frame / its frame mean (see C5 below)
 
 
 def _kmeans(x, k, it=25, seed=0):
@@ -308,11 +309,15 @@ def coh_view(d, view, tgt_lab, pal, a):
     # sub-pixel grass blades, unfiltered caustics and ripples show here. Pass: each class <= --pix-max x the target frame's.
     box = L.copy(); box[1:-1, 1:-1] = sum(L[1 + dy:L.shape[0] - 1 + dy, 1 + dx:L.shape[1] - 1 + dx] for dy in (-1, 0, 1) for dx in (-1, 0, 1)) / 9.0
     pe = np.abs(L - box)
+    # Thin classes are all outline, so their pixel energy is compared with the same material in the target, not the frame mean:
+    # v7c's own seagrass measures 2.98x v7c's frame mean (12 Dec 21:50Z, colour-selected grass in the right third), so grass's
+    # target is 2.98 x the frame target (x_target is still reported against the frame mean).
     c5 = {}
     for k, m in present.items():
         e = _erode(m, 1)
         if e.sum() >= 150:
-            v = float(pe[e].mean()); c5[k] = {"pixel_energy": round(v, 2), "x_target": round(v / a._tgt_pix, 2), "pass": bool(v <= a.pix_max * a._tgt_pix)}
+            v = float(pe[e].mean()); tk = a._tgt_pix * C5_CLASS_TARGET.get(k, 1.0)
+            c5[k] = {"pixel_energy": round(v, 2), "x_target": round(v / a._tgt_pix, 2), "x_class_target": round(v / tk, 2), "pass": bool(v <= a.pix_max * tk)}
     wpix = water & (dep < DEPTH_M - 1) | water
     if water.sum() >= 150:
         v = float(pe[_erode(water, 1)].mean()); c5["water"] = {"pixel_energy": round(v, 2), "x_target": round(v / a._tgt_pix, 2), "pass": bool(v <= a.pix_max * a._tgt_pix)}
@@ -340,7 +345,7 @@ def coherence(a):
         if r["C3"]["band_pass"] is False: fails.append("C3 value band %s vs %s" % (r["C3"]["L"], r["C3"]["target"]))
         if r["C3"]["focus_pass"] is False: fails.append("C3 focus %s, strongest %s" % (r["C3"]["focus"], r["C3"]["strongest"]))
         for k, x in r.get("C5_pixels", {}).items():
-            if not x["pass"]: fails.append("C5px %s x%s" % (k, x["x_target"]))
+            if not x["pass"]: fails.append("C5px %s x%s" % (k, x.get("x_class_target", x["x_target"])))
         if not r["C4"]["pass"]: fails.append("C4 %sx %s" % (r["C4"]["worst_ratio"], r["C4"]["worst"]))
         for k, x in r["C7"]["classes"].items():
             if x["pass"] is False: fails.append("C7 %s x%s" % (k, x["ratio"]))

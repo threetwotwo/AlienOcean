@@ -66,7 +66,7 @@ def main():
     out = []
     for v, x in lc4.items():
         r = view(a.shots, v)
-        c5 = {k: y["x_target"] for k, y in x.get("C5_pixels", {}).items()}; r["C5px"] = c5; r["A1-5"] = bool(all(t <= 1.3 for t in c5.values()))
+        c5 = {k: y.get("x_class_target", y["x_target"]) for k, y in x.get("C5_pixels", {}).items()}; r["C5px"] = c5; r["A1-5"] = bool(all(t <= 1.3 for t in c5.values()))
         c2 = {k: y["out"] for k, y in x["C2"].items()}; r["C2"] = c2; r["A1-6"] = bool(all(t <= 0.05 for t in c2.values()))
         gi = x["C1"].get("girl")
         if gi and "suit_p99" in r and "sand_p90" in r:
