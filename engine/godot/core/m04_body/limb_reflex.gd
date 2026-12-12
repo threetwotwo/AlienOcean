@@ -64,6 +64,7 @@ const BRUSH_REACH := 0.95     # share of the arm the brush's wrist is put at (el
 const BRUSH_REACH_OUT := 0.97 # ...and let go past (REACH_IN/OUT 0.84/0.92 kept it bent 99 deg)
 const BRUSH_T := 0.15          # s down on the sand (with the palm coming down and lifting through 2 cm, ~0.4 s touching; J57 0.5)
 const BRUSH_HOVER := 0.07      # m: a seabed hand (the brush) first comes over its spot this far off the sand... (r6: 0.10 lifted the wrist 59-73 mm before the hand-back, J57 60; 0.06 re-touched in B44 at 20 Hz)
+const BRUSH_CLEAR_MIN := 0.025  # m: a brushed hand lifts at least this far off the sand before it is handed back
 const BRUSH_VDOWN := 0.15      # m/s: ...then comes down onto it this fast (J57 0.30: it had swung down 0.9-2.4 m/s)
 const BRUSH_VUP := 0.40        # m/s: and letting go it lifts off the sand before the arm hands back
 const BRUSH_COOL := 3.3        # s after a brush lets go before either hand brushes the sand again (J57 3.0)
@@ -90,14 +91,14 @@ const BRUSH_COOL := 3.3        # s after a brush lets go before either hand brus
 const TOUCH_V_ON := 0.18       # m/s: slower than this a hand may come down to rest on the sand...
 const TOUCH_V_OFF := 0.26      # ...and past this both come off (J57 0.35)
 const TOUCH_STICK := 0.10      # the stick pushed past this: she means to swim, the hands come off
-const TOUCH_REACH := Vector2(0.93, 0.95)     # share of the drawn arm the wrist is put at (elbow ~32 deg at rest, soft:
+const TOUCH_REACH := Vector2(0.915, 0.935)     # share of the drawn arm the wrist is put at (r5: 0.93-0.95 with the palms under her shoulders laid both arms on one angle off plumb, the fingertip hand riding higher; elbow ~32 deg at rest, soft:
                                              # at 0.955-0.975 it rested at 27 deg and had no room to open 8 deg as she
                                              # pushed off before the arm ran straight, J78; the skeleton pass settles the
                                              # shoulder ~1 cm nearer as she rests)
 const TOUCH_REACH_OUT := 0.99  # a resting palm lets go past this share (the arm straight)...
 const TOUCH_PUSH_REACH_OUT := 0.998   # ...pushing off it, only once the arm is all the way straight (the push opens it)
 const TOUCH_ANG := Vector2(1.085, 1.40)      # rad (62-80 deg): the angle off plumb that reach gives (J57 45, J78 62-78)
-const TOUCH_OUT := Vector2(0.12, 0.55)       # rad: the palm this far out of straight ahead (7-32 deg), per hand and touch
+const TOUCH_LAT := Vector2(0.03, 0.08)      # m: the palm this far out of its shoulder's line (in .. out), per hand and touch (r5 fault 4: rest near shoulder width)
 const TOUCH_HOVER := 0.05      # m: the palm comes over its spot this far up, fingertips down...
 const TOUCH_OVER := Vector2(0.85, 0.04)   # weight and m from its spot a tactile hand begins to lower at (and on, once begun)
 const TOUCH_TIP_DOWN := 0.80  # (a fingertip hand's share of it)
@@ -106,7 +107,7 @@ const TOUCH_TILT := 0.26       # rad (15 deg): ...tilted this far fingertips dow
 const TOUCH_ROLL_T := Vector2(0.26, 0.34)    # s: ...and the heel rolls down about the fingertips over this (J78 0.15)
 const TOUCH_UNROLL_T := 0.15   # s: letting go, the heel lifts first
 const TOUCH_TIP := 0.106       # m: the fingertips along the fingers from the wrist (body_skin hand blob; FEND_PTS)
-const TOUCH_NOTICE := Vector2(0.75, 1.35)    # the eyes' NOTICE scaled by this, per touch (J78 15 % spread)
+const TOUCH_NOTICE := Vector2(1.0, 1.6)      # the eyes' NOTICE scaled by this, per touch (J78 15 % spread; r5: at 0.75-1.35 a spot nearly ahead of her got under 8 deg of head lead in 0.18 s)
 const TOUCH_FOLLOW := Vector2(0.15, 0.40)    # s: the second hand notices this long after the first
 const TOUCH_ONE := 0.50        # share of touches the second hand stays off (r2 T2: one palm holds her; 0.30 drew "both" 70 %)
 const TOUCH_HOLD_GIVE := 0.21  # rad (12 deg): a resting arm this much steeper than it was put down lifts and steps ahead
@@ -127,7 +128,7 @@ const TOUCH_TIP_TILT0 := 0.80  # and ~41 deg as its fingertips meet the sand (x0
                                # to TOUCH_TIP_TILT over its roll, so its wrist gives ~10 deg too (J78 give: on TOUCH_TIP_ROLL's
                                # share of a flat palm's curve it tipped 0.4 deg, r3)
 const TOUCH_TIP_SWAY := 0.36   # rad of tip tilt per unit of its dip (breath +-0.15 -> +-2.6 deg; a tilt re-grip ~4 deg)
-const TOUCH_TIP_REACH := Vector2(0.90, 0.92)  # and its share of the drawn arm (a little nearer, the elbow softer; at
+const TOUCH_TIP_REACH := Vector2(0.88, 0.90)  # and its share of the drawn arm (r5: 0.90-0.92 reached 0.998 in the push and let go with the lead hand once the palms rested under her shoulders; a little nearer, the elbow softer; at
                                               # 0.86-0.90 the arm stood under the 62 deg floor and the hand never came)
 const TOUCH_REGRIP := Vector2(1.6, 3.0)       # s between a resting hand's re-grips (its own draw each time)
 const TOUCH_REGRIP_APART := 0.5   # s at the least between the two hands' re-grip lifts
@@ -137,7 +138,7 @@ const TOUCH_REGRIP_LIFT := Vector2(0.003, 0.005)  # m: a re-grip's lift (its own
 const TOUCH_TIP_REGRIP := 0.25    # a fingertip hand tilts this share of its dip in each re-grip (~4 deg)
 const TOUCH_PRESS_V := 0.10      # m/s a re-grip's lift comes down at then
 const TOUCH_PRESS_RATE := 2.5    # roll/s the heel presses down at as she starts to push off it (~3.5 mm of wrist a 30 Hz frame; 5/s: 6.2 mm)
-const TOUCH_TIP_BREATH := 0.45    # and with her breath, either way (+-8 deg; r6: with the anatomical elbow pole the forearm follows the hand more, 0.36 bent 2.9-3.9 deg in 2 s; at 0.30 its wrist bent 3.2-3.8 deg in some 2 s windows once the r4 reach landed it further out: at 0.15 on half her rise it moved 0.4 deg a second; at 0.20 its wrist bent 3.5 deg in 2 s)
+const TOUCH_TIP_BREATH := 0.54    # and with her breath, either way (+-9 deg; r5: nearer, 0.45 bent 3.3-4.0, 0.55 laid the arms on one angle; r6: with the anatomical elbow pole the forearm follows the hand more, 0.36 bent 2.9-3.9 deg in 2 s; at 0.30 its wrist bent 3.2-3.8 deg in some 2 s windows once the r4 reach landed it further out: at 0.15 on half her rise it moved 0.4 deg a second; at 0.20 its wrist bent 3.5 deg in 2 s)
 const TOUCH_CREEP := Vector2(0.003, 0.008)   # m a creeping re-grip puts the hand down on (r3 R3: 0 mm creep in 3.6 s)
 const TOUCH_DIP_EASE := 0.05      # s: the heel's lift and press eased (r3 R5: a 12 mm drop in one frame)
 const TOUCH_UNLOAD := 0.004    # m: her shoulder this far over its slow mean (1.5 s) takes the weight off the heel (her
@@ -164,6 +165,8 @@ const TOUCH_CARRY_LIFT := 0.13  # m a carried hand rises to over the sand once c
 const TOUCH_CARRY_V := 0.35    # m/s she is swimming off at, past which it goes on along her travel...
 const TOUCH_CARRY_REACH := 0.88 # ...to this share of the drawn arm (the pull's start, elbow ~58 deg)...
 const TOUCH_CARRY_EXT_V := 0.4  # m/s ...this fast...
+const TOUCH_CARRY_MAXR := 0.96 # a lifted tactile hand's wrist at most this share of the drawn arm from its shoulder
+const TOUCH_CARRY_EXT_T := 0.25 # s ...reached over this from the peel...
 const TOUCH_CARRY_STOP := 0.2   # s ...and stops this long before it is handed back
 const TOUCH_CARRY_RELAX := 0.6  # share of its tilt a carried hand lets go of over TOUCH_CARRY_T, its wrist relaxing in
                                 # line with the forearm, toward the stroke's hand (r4 R6: it rose as a block, one angle)
@@ -243,6 +246,7 @@ class Hand:
 	var rg_lift := 0.0
 	var rest_y := INF        # its shoulder's height over the sand as it came to rest
 	var tilt_off := Vector3.ZERO  # tactile: the wrist's move by the fingertip tilt (laid on after the target's smoothing)
+	var anim_eff := Vector3(INF, INF, INF)   # the animation's hand (world), last apply(): where a hand handed back goes
 	var tilt_s := -1.0            # tactile fingertip hand: the wrist's tilt as it turns, rate-capped (r4 R5); <0 = unset
 	var hold_push := false   # (set each frame) the push off still holds this palm on the sand
 	var pressed := false     # (the push off) its heel is down: it presses for the push (out push_hold from then)
@@ -352,10 +356,12 @@ func _touch_at(side: float, sh: Vector3, shp: Vector3, hit: Dictionary, fr: Dict
 	if ahead.length() < 1e-3: ahead = _proj(fr.axis, n)
 	var out := _proj(fr.right * side, n)
 	if ahead.length() < 1e-3 or out.length() < 1e-3: return {}
-	var a_out: float = lerpf(TOUCH_OUT.x, TOUCH_OUT.y, _tdraw(1, k))
-	var dir := (ahead.normalized() * cos(a_out) + out.normalized() * sin(a_out)).normalized()
+	# (out of the shoulder's own line by a drawn few cm, not by an angle: 7-32 deg out over a ~0.5 m reach set the palms
+	# 0.54 m apart against 0.24 m shoulders, the left 0.31 m off her midline, a wide push-up, ceiling critique r5 fault 4)
+	var lat: float = lerpf(TOUCH_LAT.x, TOUCH_LAT.y, _tdraw(1, k))
+	var dist: float = hd + PALM_Y
 	var foot: Vector3 = shp - n * ((shp - (hit.point as Vector3)).dot(n))
-	var h2: Dictionary = ns.call(foot + dir * (hd + PALM_Y) + n * 0.04, 0.07, null)
+	var h2: Dictionary = ns.call(foot + ahead.normalized() * sqrt(maxf(0.0, dist * dist - lat * lat)) + out.normalized() * lat + n * 0.04, 0.07, null)
 	if h2.is_empty() or not h2.has("normal") or (h2.normal as Vector3).y < 0.7: return {}
 	var c := _candidate(side, sh, h2.point, h2.normal, fr.travel, fr, L, holding, "swim_touch", GAP, L * TOUCH_REACH_OUT)
 	if c.is_empty(): return {}
@@ -659,9 +665,23 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 				var want: float = Ls * TOUCH_CARRY_REACH
 				var tv: Vector3 = fr.travel - h.n * (fr.travel as Vector3).dot(h.n)
 				if rel.length() < want and tv.length() > 1e-3:
-					var step: float = minf(want - rel.length(), TOUCH_CARRY_EXT_V * dt)
+					# (its speed eased in over TOUCH_CARRY_EXT_T: at full speed from the peel the elbow opened 166-265 deg/s 0.1 s
+					# after the fingertips left once the palms rested under her shoulders, r5)
+					var step: float = minf(want - rel.length(), TOUCH_CARRY_EXT_V * _mj(clampf(h.off_t / TOUCH_CARRY_EXT_T, 0.0, 1.0)) * dt)
 					h.pt += tv.normalized() * step
 					if h.ts_init: h.ts += tv.normalized() * step
+			# (and a lifted hand is kept within the drawn arm's reach, drawn in toward her shoulder along the sand: rising off
+			# a palm set under her shoulder, its target ran past the straight arm, the elbow held at its 5 deg limit, then
+			# bent 5 -> 10 deg in one tick as it came back into reach, 265 deg/s, r5 J78 hand-back)
+			if h.tact and h.lift > 0.0:
+				var Ls2: float = h.L_s if h.L_s > 0.0 else L
+				var rel2: Vector3 = hand_origin(h.pt, h.n, h.fing) + h.n * h.lift + h.tilt_off - (sh + h.sh_off)
+				var over: float = rel2.length() - Ls2 * TOUCH_CARRY_MAXR
+				var inp: Vector3 = rel2 - h.n * rel2.dot(h.n)
+				if over > 0.0 and inp.length() > 1e-3:
+					var pull: Vector3 = -inp.normalized() * minf(over * rel2.length() / inp.length(), inp.length() * 0.5)
+					h.pt += pull
+					if h.ts_init: h.ts += pull
 		h.sh_last = sh
 		# the target frame for surface kinds (locked point, smoothed)
 		if h.kind in SURF:
@@ -926,9 +946,13 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				# on 22 mm, r3 R1)
 				if h.lift < TOUCH_PEEL_CLEAR - 1e-4 or h.off_t < TOUCH_CARRY_T: h.goal = 1.0
 			elif h.rel:
-				h.lift = minf(h.lift + BRUSH_VUP * _dt, BRUSH_HOVER)     # (off the sand first, then the arm hands back,
-				if h.lift < BRUSH_HOVER * 0.7: h.goal = 1.0                    # still rising as it goes; the rise past it is the
-				# swim arm's carriage taking the hand back, ~190 mm over the sand: body_rig _hand_line_clear, r4 R4)
+				# (off the sand first, then the arm hands back, still rising as it goes: up to where the swim arm holds its hand
+				# over the sand, no higher. Lifted to 0.7 x BRUSH_HOVER over a swim hand held lower (body_rig HV_BRUSH_H) the
+				# wrist went up 67 mm, back down 22 to the swim hand, then up again with it: a bounce, ceiling critique r5 fault 5)
+				var top: float = BRUSH_HOVER
+				if is_finite(h.anim_eff.x): top = clampf((h.anim_eff - h.pt).dot(h.n) - (PALM_Z + GAP), BRUSH_CLEAR_MIN, BRUSH_HOVER)
+				h.lift = minf(h.lift + BRUSH_VUP * _dt, maxf(top, h.lift))
+				if h.lift < top * 0.7: h.goal = 1.0
 			if h.w < 0.02:
 				h.phase = "cooldown"; h.cool = TOUCH_COOL if h.tact else COOLDOWN; h.t = 0.0
 				h.kind = ""; h.guard = false; h.ts_init = false; h.rel = false; h.tact = false; h.tilt_off = Vector3.ZERO; h.tilt_s = -1.0
@@ -1162,6 +1186,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 		var sh: Vector3 = pose["shoulder" + k]
 		var hm: Transform3D = pose["hand" + k + "Mat"]
 		var hpos: Vector3 = arm.eff
+		h.anim_eff = hpos     # (the animation's own hand, before this reflex: where a hand-back goes)
 		var hb := hm.basis.orthonormalized()
 		if live:
 			var tw := _target_world(h, sh)
