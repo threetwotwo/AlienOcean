@@ -18,13 +18,24 @@ uniform float cl_debug = 0.0;   // checks: 1 = show fract(world position), 2 = s
 // cl_backlight: light through a thin sheet (fin membranes): the light from behind x cl_bl (the includer writes cl_bl in
 //   fragment(), e.g. the share x the membrane's see-through). Godot draws BACKLIGHT only in its own light(), which this replaces,
 //   so the export's fin backlight (PR #229) had gone dark on the shaded face: the school's black fin triangles.
-// cl_bands: the sun's diffuse in two soft bands of the same thresholds on every class (abzu, H6): lit side full, shade side CL_SHADE.
+// cl_bands: the sun's diffuse in two soft bands of the same thresholds on every class (abzu, H6): lit side full, shade side cl_shade.
+// cl_flat: (abzu) the share of the surface normal turned to the world's up for the AMBIENT and the water fill only: the whole
+//   body takes the water's light from above as one flat field (the sand's bounce from below lit and mirrored the bellies cream);
+//   the sun's two bands still follow the true normal (cl_n, written by the includer in fragment()). No specular at all with bands.
+// cl_rim: (nemo) a bright rim of the sun's light on the silhouette (Fresnel-like, pow(1 - n.v, 3)), tinted cl_rim_col.
 uniform float cl_backlight = 0.0;
 uniform float cl_bands = 0.0;
-const float CL_SHADE = 0.22;        // abzu shade band: share of the sun on the side turned away (lit - ~20 L* with the water's fill)
+uniform float cl_flat = 0.0;
+uniform float cl_rim = 0.0;
+uniform vec3 cl_rim_col : source_color = vec3(0.75, 0.92, 1.0);
+// cl_shadow: (bands) the share of the received sun shadow in the lit band. abzu 0: in a dense school the soft filter's penumbra
+//   (fish under fish) is per-pixel noise in a still, a speckle over flat paint whatever the threshold; the fish's shade is its band.
+uniform float cl_shadow = 1.0;
+uniform float cl_shade = 0.22;      // abzu shade band: share of the sun on the side turned away (lit - ~20 L* with the water's fill)
 varying vec3 cl_wpos;
 varying vec3 cl_fill;
 varying float cl_bl;
+varying vec3 cl_n;
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	if (water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	return w_fill_ratio(max(water_y - wpos.y, 0.0), 0.5 + 0.5 * normalize(wnormal).y);
@@ -45,12 +56,23 @@ void light() {
 	else if (!LIGHT_IS_DIRECTIONAL) k = w_lamp_k(cl_wpos);
 	if (cl_debug > 0.5 && cl_debug < 2.5) { DIFFUSE_LIGHT += (cl_debug > 1.5 ? k * 0.04 : fract(cl_wpos * 2.0) * 0.08) * dot(LIGHT_COLOR, vec3(0.333)) / max(ALBEDO, vec3(0.05)); } else {
 	vec3 cl_alb = ALBEDO / max(cl_fill, vec3(1e-6));
-	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
+	vec3 cl_N = cl_flat > 0.0 ? normalize(cl_n) : NORMAL;
+	float nl = clamp(dot(cl_N, LIGHT), 0.0, 1.0);
 	vec3 li = ATTENUATION * LIGHT_COLOR * k;
-	float nd = cl_bands > 0.5 ? mix(CL_SHADE, 1.0, smoothstep(0.02, 0.22, dot(NORMAL, LIGHT))) : nl;
+	float nd = nl;
+	if (cl_bands > 0.5) {
+		// two bands: lit, or shade (turned away OR in shadow, the shadow itself one of the two values): the shade band never drops
+		// to the shadow's own value, so the soft filter's penumbra and self-shadow noise in a dense school can't speckle flat paint
+		float lit = smoothstep(0.02, 0.22, dot(cl_N, LIGHT)) * mix(1.0, smoothstep(0.25, 0.75, dot(vec3(ATTENUATION), vec3(0.3333))), cl_shadow);
+		li = LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
+	}
 	DIFFUSE_LIGHT += nd * li / PI / max(cl_fill, vec3(1e-6));
-	if (cl_backlight > 0.0) DIFFUSE_LIGHT += cl_bl * clamp(-dot(NORMAL, LIGHT), 0.0, 1.0) * li / PI / max(cl_fill, vec3(1e-6));
-	if (nl > 0.0) {
+	if (cl_backlight > 0.0) DIFFUSE_LIGHT += cl_bl * clamp(-dot(cl_N, LIGHT), 0.0, 1.0) * li / PI / max(cl_fill, vec3(1e-6));
+	if (cl_rim > 0.0 && LIGHT_IS_DIRECTIONAL) {
+		float rv = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		SPECULAR_LIGHT += cl_rim * rv * rv * rv * (0.35 + 0.65 * clamp(0.5 + 0.5 * dot(NORMAL, LIGHT), 0.0, 1.0)) * li * cl_rim_col;
+	}
+	if (nl > 0.0 && cl_bands < 0.5) {
 		vec3 h = normalize(LIGHT + VIEW);
 		float nv = clamp(dot(NORMAL, VIEW), 1e-4, 1.0);
 		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);

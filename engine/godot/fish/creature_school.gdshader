@@ -51,6 +51,15 @@ uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
 // Style candidates (AO_STYLE nemo/abzu, fish/creature_school_mesh.gd): the fin membrane's see-through share (1 - its atlas alpha)
 // adds to the light through it (look/creature_light.gdshaderinc cl_backlight). 0 = today's.
 uniform float membrane = 0.0;
+// nemo: thin-film iridescence (guanine platelets): the coat's colour turns through blue-green-violet with the view angle, this
+// share on the back (cl_up) and irid_flank of it on the flank; nemo eyes: a wet cornea's catch light. 0 = today's.
+uniform float irid = 0.0;
+uniform float irid_flank = 0.33;   // the flank's share of irid (the back takes all of it)
+// the screen AO's share on the fill (abzu 0: flat painted fields, its shade is the band; the still's AO noise read as grain). 1 = today's.
+uniform float cl_sao = 1.0;
+// the ambient's (water fill's) share: rides in cl_fill, which the direct light divides back out, so only the fill changes. 1 = today's.
+uniform float cl_amb = 1.0;
+varying float cl_up;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -101,6 +110,7 @@ float lateral(float s, float ph, float U, float amp, float bend) {
 
 void vertex() {
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
+	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -133,8 +143,18 @@ void fragment() {
 	SPECULAR = specular_amt;
 	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
 	if (use_normal_tex > 0.5) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
-	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (irid > 0.0) {
+		float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		// facing: blue silver, half-turned: violet-rose, grazing: teal (the film's hue at the coat's own luminance)
+		vec3 film = nv > 0.5 ? mix(vec3(0.62, 0.42, 0.95), vec3(0.3, 0.52, 1.0), nv * 2.0 - 1.0) : mix(vec3(0.12, 0.78, 0.72), vec3(0.62, 0.42, 0.95), nv * 2.0);
+		float y = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
+		film = min(film * y / dot(film, vec3(0.2126, 0.7152, 0.0722)), vec3(1.0));
+		ALBEDO = mix(ALBEDO, film, clamp(irid * (irid_flank + (1.0 - irid_flank) * cl_up), 0.0, 1.0));
+	}
+	cl_n = NORMAL;
+	if (cl_flat > 0.0) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), cl_flat));
+	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * cl_amb;
 	ALBEDO *= cl_fill;
-	AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
+	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles)
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 }

@@ -30,6 +30,26 @@ static func styled_id(species: String) -> String:
 	if s != "" and available(species + "_" + s): return species + "_" + s
 	return species
 
+## Each style's light model per export material (after the export's own values, so these win). Round 2 (Gary 14:48Z: "they must not
+## look like the same game"):
+##   abzu: the water's light from above as one flat field on the whole body (cl_flat: no sand bounce from below, which lit the
+##     bellies cream) at 0.6 (cl_amb: at 1 it burnt the flank's blue to white); the sun in two bands (cl_bands, shade band cl_shade);
+##     no specular, no normal map (flat painted fields, H6/H7); the light net soft and faint (caustic_strength 0.3); no screen AO on
+##     the fill (cl_sao 0: the shade is the band) and no received sun shadow in the lit band (cl_shadow 0: fish-under-fish penumbra
+##     is per-pixel noise in a still; round 2c showed it as a blue speckle over the flanks).
+##   nemo: glossy stylised-real: thin-film iridescence on the back and 0.7 of it on the mirror flank (irid: a metal mirrors the
+##     scene x its F0, so the film colours what the flank mirrors; round 2b: a neutral mirror under the school read cream), a bright
+##     sun rim on the silhouette (cl_rim), full specular, screen AO at 0.4 (its still noise read as grain); the eye a wet cornea
+##     with a catch light.
+const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular_amt": 0.0, "use_normal_tex": 0.0, "caustic_strength": 0.3, "cl_sao": 0.0, "cl_amb": 0.6, "cl_shadow": 0.0}
+const _NEMO_BODY := {"irid": 0.0, "metallic": 0.0, "cl_amb": 0.5, "cl_rim": 0.0, "specular_amt": 0.0, "cl_sao": 0.4}
+const STYLE_LOOK := {
+	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
+	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY,
+		"fins": {"cl_rim": 0.6, "specular_amt": 0.8}, "fins_far": {"cl_rim": 0.6, "specular_amt": 0.8},
+		"eye": {"roughness": 0.06, "specular_amt": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0}},
+}
+
 ## The style an export was drawn in (material extras alien_ocean.style, maker ao_style.py), "" for today's exports.
 static func _style_extras(src: Material) -> String:
 	if src == null or not src.has_meta("extras"): return ""
@@ -222,6 +242,7 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 	# a style candidate's far fins (MASK at 0.5) cut at the near fins' BLEND_CUT: its see-through membranes (alpha ~0.7) mip-mapped
 	# in the small far atlas fell under 0.5 in patches, a cloud of dark specks over the school's backs
 	if sty != "" and mname == "fins_far": sm.set_shader_parameter("alpha_cut", BLEND_CUT)
+	for k in STYLE_LOOK.get(sty, {}).get(mname, {}): sm.set_shader_parameter(k, STYLE_LOOK[sty][mname][k])
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []
