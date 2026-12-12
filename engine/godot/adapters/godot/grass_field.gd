@@ -72,7 +72,8 @@ static func _f32(x: float) -> float:   # the value as the MultiMesh stores it (f
 const STYLES := {
 	"nemo": {"w": 0.024, "keep": 0.6, "n": [2, 3], "fan": 0.26, "gap": 0.010,
 		"par": {"col_root": Color(0.17, 0.26, 0.14), "col_mid": Color(0.32, 0.43, 0.25), "col_tip": Color(0.47, 0.56, 0.34),
-				"col_old": Color(0.53, 0.54, 0.35), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 2.5}},
+				"col_old": Color(0.53, 0.54, 0.35), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
+				"thin_start": 2.5, "thin_end": 12.0}},   # A1: C5px 3.7-4.4x from sub-pixel blades at 4-8 m: thin sooner, wider survivors,
 }
 var style: Dictionary = STYLES.get(OS.get_environment("AO_STYLE"), {})
 

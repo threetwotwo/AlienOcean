@@ -98,7 +98,7 @@ def rock(V, N, E, z0=0.0, W=None):
         cora = smooth(np.abs(up), 0.75, 0.45) * smooth(pt, 0.50, 0.54) * smooth(h, 0.25, 0.45) * smooth(broad(P, 0.7, 6), 0.15, 0.30) * (1 - turf)
         shade = np.maximum(smooth(up, -0.05, -0.35), smooth(pt, 0.49, 0.46))
         spon = shade * smooth(broad(P, 0.5, 7), 0.30, 0.45) * (1 - turf) * (1 - cora)
-        sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#7a4f7c'))
+        sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#a0705c'))   # orange = the one warm accent; dull rose-brown (violet read electric blue under water, A1)
         col = mix(turf * 0.75, col, sat(lin('#6e7b48'), 1.1))
         col = mix(cora * 0.85, col, sat(lin('#d0909a'), 1.2))
         col = mix(spon * 0.85, col, sp_c)
@@ -150,7 +150,7 @@ def coral(kind, V, N, E, vc=None):
     if K['tips'] == 'crown':   # mounds (_build_mound): crown -> side -> under, one gradient
         base = lin(C['base'], 1.25)
         if STYLE == 'nemo':   # round A1-6: ochre heads (hue ~101, C 39) missed v7c, whose warm accent is salmon (hue 68): toward peach-salmon
-            base = mixl(base, lin('#d8946f', 1.25), 0.5)
+            base = mixl(base, lin('#e2876a', 1.25), 0.85)   # A1 interim: frame still 71/-5/36 at 0.5; water pulls a* ~-8, aim frame ~65/+10/32
         crown = sat(mixl(base, lin('#f6e2b8'), 0.22), k * 1.15)
         side = sat(mixl(base, lin('#5f9c9a'), 0.15), k * 1.05) * 0.80
         under = sat(mixl(base, lin('#2e5c64'), 0.50), k) * 0.60
