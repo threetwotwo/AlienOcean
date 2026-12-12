@@ -9,7 +9,7 @@ var g: GameRoot
 var tank: Node3D
 var _shot := ""
 var _frames := 0
-var _shot_at := 240
+var _shot_at := 50
 
 static func load_profile(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -18,6 +18,7 @@ static func load_profile(path: String) -> Dictionary:
 func _ready() -> void:
 	var path := OS.get_environment("AO_AQ_PROFILE")
 	var prof := load_profile(path if path != "" else "res://sandboxes/aquarium/profile.json")
+	prof = apply_style(prof, OS.get_environment("AO_STYLE"))
 	tank = Tank.new(); add_child(tank); tank.build(prof)
 	g = make_game(prof, tank)
 	add_child(g)
@@ -25,6 +26,21 @@ func _ready() -> void:
 	print("AQ SEAT ", tank.seat_dress())
 	_shot = OS.get_environment("AO_AQ_SHOT")
 	if OS.get_environment("AO_AQ_FRAMES") != "": _shot_at = int(OS.get_environment("AO_AQ_FRAMES"))
+
+## The project style switch (plans/look/STYLE_AB.md: AO_STYLE=nemo|abzu, unset = today's look): the profile's
+## styles[name] overrides its top-level keys and, per tank id, the tank's keys. The candidates live in the profile (this
+## sandbox's own record), never as scene-side overrides; water, rock, coral and fish candidates come from their owners.
+static func apply_style(prof: Dictionary, style: String) -> Dictionary:
+	if style == "" or not prof.get("styles", {}).has(style): return prof
+	var st: Dictionary = prof.styles[style]
+	for k in st:
+		if k == "tanks": continue
+		prof[k] = st[k]
+	for t in prof.tanks:
+		var o: Dictionary = st.get("tanks", {}).get(String(t.id), {})
+		for k in o: t[k] = o[k]
+	print("AQ STYLE ", style)
+	return prof
 
 static func make_game(prof: Dictionary, t: Node3D) -> GameRoot:
 	var gr := GameRoot.new()
@@ -61,6 +77,12 @@ func _process(_d: float) -> void:
 		cam.global_position = Vector3(float(sh.eye[0]), float(sh.eye[1]) + fy, float(sh.eye[2]))
 		cam.look_at(Vector3(float(sh.look[0]), float(sh.look[1]) + fy, float(sh.look[2])))
 		cam.fov = float(sh.fov); cam.attributes = g.world_root.cam_attr; cam.current = true
+		# shot settings shared by every coherence shot (COHERENCE.md "Shot settings"): MSAA 4x, 1.5x supersample; the
+		# frame count (AO_AQ_FRAMES, default 48 + 2) lets TAA settle before the picture is taken
+		var vp := get_viewport()
+		var ms := int(OS.get_environment("AO_AQ_MSAA")) if OS.get_environment("AO_AQ_MSAA") != "" else 4
+		vp.msaa_3d = {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}.get(ms, Viewport.MSAA_4X)
+		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = float(OS.get_environment("AO_AQ_SS")) if OS.get_environment("AO_AQ_SS") != "" else 1.5
 	if _frames == _shot_at:
 		get_viewport().get_texture().get_image().save_png(_shot)
 		print("AQ SHOT ", _shot, " frames ", _frames)

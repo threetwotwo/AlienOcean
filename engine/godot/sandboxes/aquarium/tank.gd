@@ -79,6 +79,7 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	wv.size = s; wv.fill = float(t.fill); wv.windows = ["+z"] if pane != null else []
 	wv.window_kind = String(win.kind); wv.window_thick = th; wv.clarity = float(t.clarity)
 	wv.top_light = _v(t.top_light_nits, false); wv.position = c
+	wv.ripple = float(t.get("ripple", 0.06))
 	if t.has("tunnel"): wv.tube = _tunnel(t, c, s, lo, hi, wd)
 	add_child(wv)
 	var dress: DressCell = null

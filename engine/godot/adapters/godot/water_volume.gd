@@ -16,6 +16,7 @@ var window_kind := "acrylic"          # GlassPane.KINDS key: its n and absorptio
 var window_thick := 0.15              # m
 var top_light := Vector3(400, 400, 380)   # radiance of the light over the water just under the surface (nits, linear)
 var tube := Vector4.ZERO              # walk-through tunnel along local z: (x, y of the axis, outer radius, 1 = on), local metres; air inside
+var ripple := 0.06                    # slope of the surface ripples (mirror break-up from below); 0 = a still mirror
 var clarity := 0.5                    # x the lagoon's scattering (filtered aquarium water is clearer)
 var ambient_k := 1.0                  # x the scattered light as ambient (1 = the single-scatter estimate as is)
 var _amb_nits := 0.0                  # the scattered light's peak band, nits; x water_exposure each frame -> probe energy
@@ -42,6 +43,7 @@ func _ready() -> void:
 	material.set_shader_parameter("top_light", top_light)
 	material.set_shader_parameter("clarity", clarity)
 	material.set_shader_parameter("tube", tube)
+	material.set_shader_parameter("ripple", ripple)
 	volume_mesh.material_override = material
 	_register_box()
 	# the water's own light as the ambient for everything inside it, on a reflection probe the size of the box (Godot's
