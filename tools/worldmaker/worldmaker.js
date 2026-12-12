@@ -125,7 +125,7 @@ function s4(L, bf) {
 // S3: rock pieces + recessed island grid. Cached by the hash of the ground, flank, options and the two libs.
 function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
   const WH = require("./lib/world_height.js"), RW = require("./lib/rock_wall.js");
-  const libMd5 = md5(Buffer.concat([fs.readFileSync(path.join(HERE, "lib/rock_wall.js")), fs.readFileSync(path.join(HERE, "lib/world_height.js"))]));
+  const libMd5 = md5(Buffer.concat(["lib/rock_wall.js", "lib/world_height.js"].concat((man.rock.places || []).length ? ["lib/places/place_rock.js", "lib/places/arch.js", "lib/places/arch_checks.js"] : []).map(f => fs.readFileSync(path.join(HERE, f)))));
   const key = sha("s3", VERSION, md5(fs.readFileSync(__filename)), md5(islandBytes), md5(flankBytes), JSON.stringify(man.rock), libMd5);
   const make = () => {
     const toF = (b, scale) => { const h = new Float32Array(b.length / 2); for (let i = 0; i < h.length; i++) h[i] = b.readInt16LE(2 * i) * scale; return h; };
@@ -134,21 +134,35 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
     const W = WH.make(isl, fl), r = RW.grow(W, man.rock.wall), rc = RW.recess(r, WH, isl, fl, 0.3);
     const island = Buffer.from(islandBytes);   // only the recessed cells are rewritten: every other byte stays
     for (const k of rc.cells) island.writeInt16LE(Math.round(rc.h[k] * 100), 2 * k);
+    // R18 place rock: ported Unreal-era place builders (rock.places [{kind: "arch", opts}]) grown on the drawn ground (after the
+    // Wall's recess), joined like the Wall (lib/places/place_rock.js) and recessed in turn; their pieces go in the same file
+    const placeR = [], placeMeas = [];
+    for (const pl of (man.rock.places || [])) {
+      const Wp = WH.make({ ...isl, h: toF(island, 0.01) }, fl), gzp = (x, y) => Wp.drawn(x, -y, 2, Wp.LIVE_OX, Wp.LIVE_OZ);
+      if (pl.kind !== "arch") throw new Error("rock.places: unknown kind " + pl.kind);
+      const A = require("./lib/places/arch.js"), AM = require("./lib/places/arch_checks.js"), PR = require("./lib/places/place_rock.js");
+      const res = A.grow(gzp, pl.opts || {}), m = AM.measure(res, gzp), pr = PR.wrap(res, gzp, pl.join);
+      const rcp = RW.recess(pr, WH, { ...isl, h: toF(island, 0.01) }, fl, 0.3);
+      for (const k of rcp.cells) island.writeInt16LE(Math.round(rcp.h[k] * 100), 2 * k);
+      placeR.push(pr); placeMeas.push({ kind: pl.kind, name: pl.name || pl.kind, builder: m, changed_cells: pr.changed, recess_cells: rcp.cells.length }); }
     const W2 = WH.make({ ...isl, h: toF(island, 0.01) }, fl), gz = (x, y) => W2.drawn(x, -y, 2, W2.LIVE_OX, W2.LIVE_OZ);
     // all pieces in ONE file (one store entry, one stamp line): 'AORP', u32 piece count, then per piece i32 lod, tx, ty,
     // u32 vertex count, u32 triangle count, f32 positions, f32 normals, u32 indices, u8 sky (padded to 4)
     const pieces = [], tile = 64, parts = [];
-    for (const [lod, field] of [[0, r], [1, RW.coarsen(r)]]) {
+    const rc1 = Object.assign(RW.coarsen(r), { wall: true });
+    for (const [lod, field] of [[0, r], [1, rc1]].concat(...placeR.map((pr, q) => [[0, Object.assign(pr, { place: placeMeas[q].name })], [1, Object.assign(RW.coarsen(pr), { place: placeMeas[q].name })]]))) {
       const m = RW.mesh(field, gz, 1.0);
       for (const pc of RW.split(m, tile)) { const nv = pc.pos.length / 3, nt = pc.idx.length / 3, pad = (4 - nv % 4) % 4, b = Buffer.alloc(20 + nv * 24 + nt * 12 + nv + pad);
         b.writeInt32LE(lod, 0); b.writeInt32LE(pc.tx, 4); b.writeInt32LE(pc.ty, 8); b.writeUInt32LE(nv, 12); b.writeUInt32LE(nt, 16); let o = 20;
         for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.pos[i], o); for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.nor[i], o); for (let i = 0; i < nt * 3; i++, o += 4) b.writeUInt32LE(pc.idx[i], o);
         // sky per vertex (u8 0/255): nothing solid straight above (from 0.6 m up): the paint's ledge-top test, done here where the field is
         for (let v = 0; v < nv; v++, o++) { const x = pc.pos[3 * v], y = pc.pos[3 * v + 1]; let open = 255; for (let z = pc.pos[3 * v + 2] + 0.6; z < field.grid.z0 + field.grid.nz * field.grid.cs; z += field.grid.cs * 0.5) if (RW.solidAt(field, x, y, z)) { open = 0; break; } b.writeUInt8(open, o); }
-        parts.push(b); pieces.push({ lod, tx: pc.tx, ty: pc.ty, tris: nt }); } }
+        parts.push(b); pieces.push({ lod, tx: pc.tx, ty: pc.ty, tris: nt, part: field === r || field.wall ? undefined : (field.place || undefined) }); } }
     const head = Buffer.alloc(8); head.write("AORP", 0); head.writeUInt32LE(parts.length, 4);
     const file = { name: "rock_wall.bin", bytes: Buffer.concat([head, ...parts]) };
-    const meas = RW.measure(r, W2); meas.tris_l1 = pieces.filter(p => p.lod === 1).reduce((a, p) => a + p.tris, 0);
+    const meas = RW.measure(r, W2); meas.tris_l1 = pieces.filter(p => p.lod === 1 && !p.part).reduce((a, p) => a + p.tris, 0);
+    for (let q = 0; q < placeR.length; q++) { const k3 = RW.seam(placeR[q], W2), nm = placeMeas[q].name; Object.assign(placeMeas[q], { seam_outside: k3.outside, trench: k3.trench, tris_l0: pieces.filter(p => p.lod === 0 && p.part === nm).reduce((a, p) => a + p.tris, 0), tris_l1: pieces.filter(p => p.lod === 1 && p.part === nm).reduce((a, p) => a + p.tris, 0) }); }
+    if (placeR.length) meas.places = placeMeas;
     return { island, pieces, file, recess: { cells: rc.cells.length, iters: rc.iters, worst_m: rc.worst }, meas, fallen: r.fallen_m3 };
   };
   const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
@@ -307,5 +321,5 @@ function main() {
     const r = build(a._[1], { ...a, out: path.join(require("os").tmpdir(), "wm_drift") }); console.log("drift cells " + r.drift + ", max " + r.maxDrift + " m");
   } else { console.log(fs.readFileSync(__filename, "utf8").split("\n").slice(1, 8).join("\n")); process.exit(1); }
 }
-if (require.main === module) { try { main(); } catch (e) { console.error("ERROR " + e.message); process.exit(3); } }
+if (require.main === module) { try { main(); } catch (e) { console.error("ERROR " + e.message); if (process.env.WM_STACK) console.error(e.stack); process.exit(3); } }
 module.exports = { build, check, VERSION };

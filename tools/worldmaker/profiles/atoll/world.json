@@ -23,7 +23,10 @@
  },
  "rock": {
   "wall": {
-   "grow": { "envelope": {} },
+   "grow": {
+    "envelope": {}
+   },
+   "places_note": "R18: ported Unreal-era place builders grown on the drawn ground and joined like the Wall (lib/places). The Arch = Rock thread hero v11s (Gary 8 Nov: stylized, hero, not symmetrical).",
    "note": "The Wall (record pin wall, x 250 y 20 r 60): a drowned sea cliff. Stillstand notches at the old Wall's depths (rock-wall/1 stylised_v3s: -22, -37, -52), hard benches under them, coral buttresses fed by the swell from 90 deg, one prow at y 4 with a window, a joint alcove at y 64. Level design round 4.",
    "stillstands": [
     -22,
@@ -108,6 +111,32 @@
       226,
       -23,
       -8.5
+     ]
+    },
+    {
+     "name": "arch_from_fore_reef",
+     "eye": [
+      -147,
+      -240,
+      -17
+     ],
+     "look": [
+      -150,
+      -205,
+      -15
+     ]
+    },
+    {
+     "name": "arch_slot_from_flat",
+     "eye": [
+      -149,
+      -186,
+      -3.5
+     ],
+     "look": [
+      -150,
+      -202,
+      -12
      ]
     }
    ]
@@ -285,7 +314,32 @@
     "touch": 0.75,
     "sand_keep": 0.2
    }
-  }
+  },
+  "places": [
+   {
+    "kind": "arch",
+    "name": "The Arch",
+    "opts": {
+     "width": 10,
+     "floorB": -16.5,
+     "height": 9,
+     "yB1": -199,
+     "yB2": -206.5,
+     "style": 1.5,
+     "front": 1,
+     "frontProj": 9,
+     "frontButt": 5,
+     "skyline": 1.0,
+     "beds": 0.28,
+     "asym": 1.0,
+     "warp": 2.2,
+     "clefts": 1.0,
+     "colour": 1.0,
+     "mouthFlare": 0.5,
+     "open": 2
+    }
+   }
+  ]
  },
  "views": [
   {

@@ -864,17 +864,17 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "5846530ba3f42961ec4d9998dd8116e1",
-   "bytes": 13164,
-   "store": "project files assets/world/island_r14/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12 reef flat + R14 wall envelope + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts)"
+   "md5": "0f44b3d9fb61c495e9eecc9b8d9f4bf1",
+   "bytes": 14650,
+   "store": "project files assets/world/island_r18/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12 reef flat + R14 wall envelope + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts) + R18 place rock (The Arch, Unreal-era arch builder on the game ground)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "8355e83300a6d07567420f85842110ff",
+   "md5": "4a4e895c82d6d4c61e870f7d0ef1a76b",
    "bytes": 720000,
-   "store": "project files assets/world/island_r14/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
+   "store": "project files assets/world/island_r18/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest) + R18 place rock (The Arch, Unreal-era arch builder on the game ground)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -892,10 +892,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
-   "built_by": "tools/worldmaker (S3 rock, level design R4)",
-   "md5": "beb851fa3e249874b300366b4d1bc81c",
-   "bytes": 5910908,
-   "store": "project files assets/world/island_r14/"
+   "built_by": "tools/worldmaker (S3 rock, level design R4) + R18 place rock (The Arch, Unreal-era arch builder on the game ground)",
+   "md5": "6d39ef52ee763a6ce6dba5ac71299974",
+   "bytes": 7699340,
+   "store": "project files assets/world/island_r18/"
   },
   {
    "path": "engine/godot/assets/world/island/coral_heads.bin",
