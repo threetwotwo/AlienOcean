@@ -256,7 +256,7 @@ the skin at 20 deg or less, PF5 a last ray where the rear edge stands on the roo
 root's plane than `PAIR_STAND` (unless the body pushes the blade out), PF7 a fin under the belly has no base hanging
 straight down, PF8 a fin on the flank lies along the body (past its base no further off the skin under it than `PAIR_HUG`
 2 % SL up to round 1, 3 % now, x 1.25: a flat blade standing off the narrowing lower flank read from below as a needle under the
-belly; off the skin is the gap in z or the body's own distance where that is less), FJ1-FJ5 the face from the front (critic loop round 3, `checks.face_jaw_check`, on the cage in the view's own frame): FJ1 no corner
+belly; off the skin is the gap in z or the body's own distance where that is less), GC1-GC3 the gill cover as one skin (critic loop round 4, `checks.gill_skin_check`: GC1 no sharp edge, sunk vertex or flat-shaded wall on the cover or preopercle and no two skin faces over 40 deg apart across the preopercle's rows; GC2 the free edge's fold 0.08-0.30 % SL over the bare body with the bone in front at least 1.5x as high; GC3 the passage seen through the opening from the side, below and behind no thicker than 0.25 % SL on 0.02 % SL z-buffers), FJ1-FJ5 the face from the front (critic loop round 3, `checks.face_jaw_check`, on the cage in the view's own frame): FJ1 no corner
 of the mouth line (upper and lower lip, corner to corner through the tip, the rictus's last 1 % SL left out) sharper than 120 deg
 over a 1 % SL window, front view; FJ2 no straight stretch of it over 2 % SL; FJ3 no step over 0.5 % SL at the eye socket's rim (the
 skin's loops and the shells' edge, a rise steeper than 45 deg); FJ4 the head's top section turns no more than 30 deg across the dorsal
@@ -356,6 +356,24 @@ roof), and the ratio taken over the bare table's linear cells (a slope step at e
 keeps off the eye's swelling (nothing inside `SWELL_REACH`, whole from `RING_R` 2.4 eye radii out: carried into it the rim left the
 eye's plane, FJ3, and the swelling creased), so over a high eye (trevally, damsel) the keel is still there. All three widen a section, so `loft_point` solves the skin as the
 root of the whole width factor for the rays they can reach. Gates FJ1-FJ5 (`checks.face_jaw_check`, below), each with a planted fault.
+
+**Critic loop round 4 (the gill cover as one skin).** Critiques r0-r2 fault 1 ("the head is a separate shell", three rounds), export r19
+items 4-5 (a separate-looking plate behind the eye, a white sliver at its top, a stepped bottom edge, black crescents read as holes) and the
+Fable rubric of 11 Dec (a faceted flap behind the trevally's eye, a jagged hook at the lower end of the preopercle crease, damsel shards)
+had two roots in `cage/plates.py`. (1) The preopercle was built as a separate plate: margin, bevel, gap and shoulder rows registered
+sharp (the export shades them as flat strips), the bevel row slid to a wall 0.3 % SL from the margin over a gap row sunk 0.25 % SL (flat
+tangent normal, occlusion x 0.55: a dark line round the plate that faded into a hook at its ends). It is now bone under the one skin
+(Sculptor 3c's "the cover is a fold of the same skin", ported): no gap row, nothing sharp or sunk; the bevel row keeps its height over the
+margin and lies `STEP_W` 0.5 % SL from it along the skin (`plates.step_`, smooth cage shading), so the step still reads in the grey shots.
+(2) The gill cover's free edge was a bullnose as thick as the whole plate (round 1: radius half the 0.6 % SL step) with the plate's flat
+top pulled out to it; from below the thick edge stood off the curving flank over the passage (0.36-0.40 % SL crescents on a z-buffer of
+the r3 cages). It is now a thin fold (`plates.FLAP_T` 0.2 % SL): the bevel row stays on the bone, the skin falls from it to the fold, the
+body's lip lies `SLIT_OPEN` 0.11 / `SLIT_SINK` 0.10 % SL behind and under it, square to the margin's run, eased from the slit's ends by
+w^`LIP_EASE` (w on the end pairs). Tried and dropped: a thinner ventral-leg flap (113 rest crossings and no change: the crescent is the
+side slit's lower half seen from below). Gates GC1-GC3 (`checks.gill_skin_check`, below); PL1, PL3 and PL4 lost the parts that asked for
+the separate-plate build (rows sharp, a gap row, a wall's width; the crest at the bone's height) and keep what still holds (bevel rows on
+the step, the step no wider than 1.6 bevels, the fold standing to its edge, the limb's shoulder standing). Still the coat's: the head's
+plate colour ends at the gill opening as a hard seam against the scaled trunk (seen from below and the side).
 
 **Head as geometry (0.7.0).** The rubric's grey shots drop the normal map, so what the head is must be in the cage.
 
