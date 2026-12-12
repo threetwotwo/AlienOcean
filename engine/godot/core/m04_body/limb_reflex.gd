@@ -63,7 +63,7 @@ const BRUSH_PLUMB := 0.91      # rad (52 deg): the shoulder-to-wrist line at lea
 const BRUSH_REACH := 0.95     # share of the arm the brush's wrist is put at (elbow ~45 deg)...
 const BRUSH_REACH_OUT := 0.97 # ...and let go past (REACH_IN/OUT 0.84/0.92 kept it bent 99 deg)
 const BRUSH_T := 0.15          # s down on the sand (with the palm coming down and lifting through 2 cm, ~0.4 s touching; J57 0.5)
-const BRUSH_HOVER := 0.10      # m: a seabed hand (the brush) first comes over its spot this far off the sand...
+const BRUSH_HOVER := 0.07      # m: a seabed hand (the brush) first comes over its spot this far off the sand... (r6: 0.10 lifted the wrist 59-73 mm before the hand-back, J57 60; 0.06 re-touched in B44 at 20 Hz)
 const BRUSH_VDOWN := 0.15      # m/s: ...then comes down onto it this fast (J57 0.30: it had swung down 0.9-2.4 m/s)
 const BRUSH_VUP := 0.40        # m/s: and letting go it lifts off the sand before the arm hands back
 const BRUSH_COOL := 3.3        # s after a brush lets go before either hand brushes the sand again (J57 3.0)
@@ -121,6 +121,7 @@ const TOUCH_VUP := 0.80        # m/s: a resting palm lifts this fast when she mo
 const TOUCH_TIP_ROLL := 0.20   # the second hand's roll at most, from TOUCH_TIP_TILT: it rests on its fingertips, tipped
 const TOUCH_TIP_TILT := 0.56   # up ~32 deg at rest (its wrist ~4 cm up: its arm 5 deg further off plumb than the palm's, r3 R3)
 const TOUCH_TURN_W := 0.90     # weight a tactile hand has turned to its own palm by (a reflex's 0.6)
+const TOUCH_TIP_GIVE := 0.08   # rad (4.6 deg): a fingertip hand's wrist yields this much as its fingertips take the load (J78 give 4)
 const TOUCH_TIP_TURN := 0.45   # rad/s (26 deg/s): the most a fingertip hand's tilt turns in the air (J78 60 with the arm's)
 const TOUCH_TIP_TILT0 := 0.80  # and ~41 deg as its fingertips meet the sand (x0.9 by then): taking her weight it tips down
                                # to TOUCH_TIP_TILT over its roll, so its wrist gives ~10 deg too (J78 give: on TOUCH_TIP_ROLL's
@@ -136,7 +137,7 @@ const TOUCH_REGRIP_LIFT := Vector2(0.003, 0.005)  # m: a re-grip's lift (its own
 const TOUCH_TIP_REGRIP := 0.25    # a fingertip hand tilts this share of its dip in each re-grip (~4 deg)
 const TOUCH_PRESS_V := 0.10      # m/s a re-grip's lift comes down at then
 const TOUCH_PRESS_RATE := 2.5    # roll/s the heel presses down at as she starts to push off it (~3.5 mm of wrist a 30 Hz frame; 5/s: 6.2 mm)
-const TOUCH_TIP_BREATH := 0.36    # and with her breath, either way (+-6 deg; at 0.30 its wrist bent 3.2-3.8 deg in some 2 s windows once the r4 reach landed it further out: at 0.15 on half her rise it moved 0.4 deg a second; at 0.20 its wrist bent 3.5 deg in 2 s)
+const TOUCH_TIP_BREATH := 0.45    # and with her breath, either way (+-8 deg; r6: with the anatomical elbow pole the forearm follows the hand more, 0.36 bent 2.9-3.9 deg in 2 s; at 0.30 its wrist bent 3.2-3.8 deg in some 2 s windows once the r4 reach landed it further out: at 0.15 on half her rise it moved 0.4 deg a second; at 0.20 its wrist bent 3.5 deg in 2 s)
 const TOUCH_CREEP := Vector2(0.003, 0.008)   # m a creeping re-grip puts the hand down on (r3 R3: 0 mm creep in 3.6 s)
 const TOUCH_DIP_EASE := 0.05      # s: the heel's lift and press eased (r3 R5: a 12 mm drop in one frame)
 const TOUCH_UNLOAD := 0.004    # m: her shoulder this far over its slow mean (1.5 s) takes the weight off the heel (her
@@ -683,6 +684,11 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 					# start it cocked 33 deg in 0.3 s in the air as the weight came in, r4 R5)
 					var t_in: float = lerpf(TOUCH_TILT, TOUCH_TIP_TILT0 * (1.0 - 0.10 * _mj(h.low_s)), _mj(0.5 * clampf(h.w, 0.0, 1.0) + 0.5 * h.low_s))
 					tilt = lerpf(t_in, TOUCH_TIP_TILT, _mj(h.roll))
+					# (taking her weight on its fingertips the wrist gives, TOUCH_TIP_GIVE as its roll comes in: the give J78
+					# measured was the backward forearm's, gone with the anatomical pole, r6: 2.8-3.5 deg)
+					# (then it firms most of the way back, so the hand rests where it was put: held, the lower wrist laid the two
+					# arms on one angle off plumb, J78 rest)
+					tilt -= TOUCH_TIP_GIVE * _mj(clampf(h.roll / maxf(h.roll_max, 1e-3), 0.0, 1.0)) * (1.0 - 0.8 * _mj(clampf((h.on_t - 0.3) / 0.8, 0.0, 1.0)))
 					# (the wrist turns at a leisurely rate, not as fast as the reach and lowering run: tied to them it cocked
 					# 64-101 deg/s in the air at the lowering's start, r4 R5 at most 60 with the arm's own turn on top)
 					if h.tilt_s < 0.0: h.tilt_s = TOUCH_TILT
@@ -1090,6 +1096,10 @@ func _fend(xf: Transform3D, _off: Vector3, h: Hand = null) -> Vector3:
 		c = minf(c, (xf * q - pt).dot(n))
 	var soft := FEND_SOFT
 	var held: float = clampf(h.w, 0.0, 1.0) if (h != null and h.kind in SURF) else 0.0
+	# (a hand let go and lifted clear no longer means to touch: the free hand's clearance comes back as it rises 2-5 cm.
+	# Held by its weight alone, the brush's hand-back arc (_blend_hand bows away from the shoulder) set the palm on the
+	# sand again 0.8 s after the brush at a 7 cm hover, B44 J57)
+	if h != null and h.phase == "withdrawing": held *= 1.0 - smoothstep(0.02, 0.05, h.lift)
 	soft *= 1.0 - 0.85 * held
 	var clear := FEND_CLEAR
 	if _swim and n.y > 0.7: clear = lerpf(FEND_SWIM_CLEAR, FEND_CLEAR, held)
@@ -1181,6 +1191,11 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 		var bdir: Vector3 = h.bend_p if (h.mid_p == null or own.length() < 0.02) else own.normalized()
 		if h.mid_p != null: bdir = _turn_bend(sh, hpos, sh + (h.mid_p as Vector3), arm.mid, h.w, bdir, BEND_TURN * _dt)
 		var pole: Vector3 = mref + bdir * 0.3 + h.pole_nudge * h.w
+		# (r6 elbows) the pole on the arm's anatomical side (BM.anat_pole, edge mode: this solve carries its own last elbow,
+		# h.mid_p, and the fold's kink fed back through it jittered, J11): the carried bend and pole_nudge pointed the elbows
+		# up at her back with the palms ahead of her head (B91c/d), and folded a hanging forearm back at the wall (B90), J94
+		pole = BM.anat_pole(sh, hpos, pole, (pose.bodyRight as Vector3).normalized() * (-1.0 if k == "L" else 1.0),
+			(pose.bodyAxisY as Vector3).normalized(), -(pose.bodyBack as Vector3).normalized(), true)
 		var ik: Dictionary = BM.two_bone(sh, hpos, pole, rig.upper_arm_len, rig.forearm_len, 0.999, 0.0, 138.0)
 		h.mid_p = (ik.mid as Vector3) - sh
 		for key in arm:
@@ -1225,6 +1240,8 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 		var bdir_s: Vector3 = h.bend_s if (h.mid_s == null or not live or own_s.length() < 0.02) else own_s.normalized()
 		if live and h.mid_s != null: bdir_s = _turn_bend(S, H, S + (h.mid_s as Vector3), la.origin, h.w, bdir_s, BEND_TURN * _dt)
 		var pole := mref_s + bdir_s * 0.3 + (h.pole_nudge * h.w if live else Vector3.ZERO)
+		var cb_s: Basis = (skel["spine_03"] as Transform3D).basis.orthonormalized()     # (r6 elbows: the same, in the drawn trunk's frame)
+		pole = BM.anat_pole(S, H, pole, cb_s.x * (-1.0 if k == "L" else 1.0), cb_s.y, -cb_s.x.cross(cb_s.y), true)
 		var ik: Dictionary = BM.two_bone(S, H, pole, l1, l2, 0.999, 0.0, 140.0)
 		if live: h.mid_s = (ik.mid as Vector3) - S
 		var u0 := (la.origin - S).normalized(); var u1 := (ik.mid - S as Vector3).normalized()
