@@ -9,6 +9,7 @@
 ##   terrain (use_terrain): the live streamer has no far ring; a second streamer (far_streamer) keeps 256 m FAR nodes of ground
 ##            around the viewers. A live cell is drawn only once its far node is (so every point has exactly one ground), and a
 ##            far node goes only once no live cell of it is drawn. File parts load with live cells.
+## 0.2.1 (reef life thread, 5 Dec 2026): a cell's file part is instanced on a worker (only added on the main thread); .scn cells.
 ## 0.2.0 (open world streaming thread, 4 Dec 2026): terrain mode; the frame budget in ms (was 2 instances a frame); demote (files
 ## mode: a live cell leaving keeps drawing until its far stand-in is drawn); hole cutting under drawn cells in the same frame.
 extends Node3D
@@ -40,6 +41,8 @@ class Job:
 	var path := ""         # file part ("" = none)
 	var file_done := true
 	var scene: PackedScene = null
+	var inst: Node = null      # the file part instanced on a worker (a scene not in the tree may be instanced off the main thread)
+	var inst_task := -1
 	var task := -1         # terrain part (WorkerThreadPool task id, -1 = none)
 	var arrays := {}
 	func id() -> String: return k + "|" + kind
@@ -96,8 +99,8 @@ func step(viewers: Array, eye = null) -> Dictionary:
 	return plan
 
 func _path(k: String, kind: String) -> String:
-	var p := k.replace(",", "_")
-	return "%s/%s%s.tscn" % [cells_dir, p, "" if kind == "live" else "_far"]
+	var p := "%s/%s%s" % [cells_dir, k.replace(",", "_"), "" if kind == "live" else "_far"]
+	return p + ".scn" if ResourceLoader.exists(p + ".scn") else p + ".tscn"     # binary cells (reef life: instance buffers) or text
 
 func _wanted(k: String, kind: String) -> bool:
 	if kind == "live": return streamer.live.has(k)
@@ -135,13 +138,17 @@ func _poll() -> int:
 			var st := ResourceLoader.load_threaded_get_status(j.path)
 			if st == ResourceLoader.THREAD_LOAD_LOADED:
 				j.scene = ResourceLoader.load_threaded_get(j.path) as PackedScene; j.file_done = true
+				if j.scene: j.inst_task = WorkerThreadPool.add_task(func(): j.inst = j.scene.instantiate(), false, "cell file " + j.id())
 			elif st == ResourceLoader.THREAD_LOAD_FAILED or st == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 				push_warning("cell load failed: " + j.path); j.file_done = true
 		if j.task >= 0 and WorkerThreadPool.is_task_completed(j.task):
 			WorkerThreadPool.wait_for_task_completion(j.task); j.task = -1
-		if j.file_done and j.task < 0:
+		if j.inst_task >= 0 and WorkerThreadPool.is_task_completed(j.inst_task):
+			WorkerThreadPool.wait_for_task_completion(j.inst_task); j.inst_task = -1
+		if j.file_done and j.task < 0 and j.inst_task < 0:
 			pending.erase(id)
 			if _wanted(j.k, j.kind): queue.append(j)
+			elif j.inst: j.inst.free(); j.inst = null     # instanced on a worker but no longer wanted
 	var n := 0
 	var looked := 0
 	var size := queue.size()
@@ -149,12 +156,15 @@ func _poll() -> int:
 	while looked < size and n < max_instances_per_frame and (n == 0 or (Time.get_ticks_usec() - t0) / 1000.0 < budget_ms):
 		looked += 1
 		var j: Job = queue.pop_front()
-		if not _wanted(j.k, j.kind) or nodes.has(j.id()): continue
+		if not _wanted(j.k, j.kind) or nodes.has(j.id()):
+			if j.inst: j.inst.free(); j.inst = null
+			continue
 		if not _ready_to_draw(j): queue.append(j); continue
 		var parent := terrain.parent_of(j.k) if far_streamer and j.kind == "live" else ""
 		var node := Node3D.new(); node.name = "C_%s_%s" % [j.k.replace(",", "_"), j.kind]
 		if terrain and not j.arrays.is_empty(): node.add_child(terrain.make_node(j.k, j.kind, j.arrays))
-		if j.scene: node.add_child(j.scene.instantiate())
+		if j.inst: node.add_child(j.inst); j.inst = null
+		elif j.scene: node.add_child(j.scene.instantiate())
 		add_child(node)
 		nodes[j.id()] = node
 		if far_streamer:

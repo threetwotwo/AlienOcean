@@ -79,6 +79,16 @@ func use_ground(ground: ShaderMaterial) -> void:
 ## The eye the morph is measured from (the camera, or the player): every tier's material, every frame.
 func set_eye(p: Vector3) -> void:
 	for t in mats: mats[t].set_shader_parameter("morph_eye", p)
+	for m in _extra_mats: m.set_shader_parameter("morph_eye", p)
+
+## Content that stands on the live ground (reef colonies, world_dress/reef_cell.gd) shares its morph: its material gets the same
+## eye every frame and the live tier's band, so it rides the ground's CDLOD morph and never floats or sinks as the ground turns coarse.
+var _extra_mats: Array = []
+func add_morph_material(m: ShaderMaterial) -> void:
+	if m in _extra_mats: return
+	m.set_shader_parameter("morph_band", live_band)
+	m.set_shader_parameter("morph_eye", (mats.live as ShaderMaterial).get_shader_parameter("morph_eye"))
+	_extra_mats.append(m)
 
 func origin_of(k: String, kind: String) -> Vector2:
 	var c := CellStreamer.coords(k)

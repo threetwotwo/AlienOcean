@@ -32,8 +32,31 @@ uniform vec2 morph_band = vec2(0.0);
 uniform vec3 morph_eye = vec3(0.0);
 uniform float morph_step = 8.0;   // the next coarser tier's vertex spacing (m): full CDLOD morph slides vertices onto its grid
 uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools/stream_shots.gd); 1 = off
-
+// Reef colonies (world_dress/reef_cell.gd, reef life thread 5 Dec): MultiMesh instances with INSTANCE_CUSTOM = (r = colony radius m,
+// dy = the coarse (morph target) ground's y minus the drawn live ground's y under the colony). reef_tier >= 0 turns it on:
+//  - detail by size: each MultiMesh is one level of its kind's detail chain; an instance shows only while its distance from
+//    morph_eye is in [reef_win.x r, reef_win.y r) (clamped to reef_end_m): the chain's switch distances measured by Horizon LOD
+//    (tools/reef/measure_tiers.js: shape <= 1 px through the game's fog, gate facet row), so detail follows the colony's size on
+//    screen (no cross-fade yet; the last level, reef_win.z = 1, shrinks onto its seat over its last 20 %: no pop);
+//  - CDLOD: inside the live morph band the colony rides the ground's morph by dy (stays on the ground the eye sees).
+uniform int reef_tier = -1;
+uniform float reef_end_m = 80.0;   // the live morph band's far edge: no colony draws past it
+instance uniform vec3 reef_win = vec3(0.0, 1.0e4, 0.0);   // this MultiMesh's window per metre of colony radius, and 1 = last level
 void vertex() {
+	if (reef_tier >= 0) {
+		vec3 o = MODEL_MATRIX[3].xyz;     // the colony's seat (MultiMesh: MODEL_MATRIX is the instance's)
+		float d = distance(o, morph_eye);
+		float r = INSTANCE_CUSTOM.x;
+		float e0 = min(reef_win.x * r, reef_end_m), e1 = min(reef_win.y * r, reef_end_m);
+		if (d < e0 || d >= e1) { VERTEX = vec3(0.0); }
+		else {
+			if (reef_win.z > 0.5) VERTEX *= 1.0 - smoothstep(0.8 * e1, e1, d);   // the last of the far tier shrinks onto its seat: no pop
+			if (morph_band.y > 0.0) {
+			float m = clamp((length(o.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);
+			VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, m * INSTANCE_CUSTOM.y, 0.0);
+			}
+		}
+	} else
 	if (morph_band.y > 0.0) {
 		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float m = clamp((length(w0.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);

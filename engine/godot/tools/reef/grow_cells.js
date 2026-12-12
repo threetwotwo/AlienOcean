@@ -1,0 +1,137 @@
+// Reef life 0.1.0 (Grow reef life across the atoll thread, 5 Dec 2026): grows the reef communities of one AREA of the streamed world
+// on the ground the game DRAWS, and splits them into streamed cells. A port, not new growth rules: SurfGrow (project files
+// world/reefcomp/surfgrow.js: settlement, stands, growth, crowding, death, cover caps; World Sketch reef composition, 8-12 Nov) runs on
+// surface samples taken from the drawn live triangles (tools/reef/reef_skin.gd), then SurfGrow.seat (seat faults r102: the base on
+// the skin under its whole foot) and SurfGrow.standoff (L25 standoff 1.24: nothing drawn crosses). Order as World Sketch: grow ->
+// seat -> standoff. Layout of an area is authored (its preset: which community, which kinds, cover caps); every colony is grown.
+// The substrate record (World Sketch zones + erosion cover, assets/world/island/substrate_1m.rgba, streaming thread 5 Dec) keeps sand
+// bare: larvae do not settle where loose cover buries the rock.
+// node grow_cells.js <skin.json> <preset name> <out.json>
+//   presets: tools/reef/presets.json. Output reef-cells/1: per core cell its colonies [k, x, y, z, nx, ny, nz, r] in SurfGrow's frame.
+const fs = require('fs'), path = require('path');
+const PF = process.env.PROJECT_FILES || '/mnt/project-files';
+const SG = require(PF + '/world/reefcomp/surfgrow.js');
+const [skinPath, presetName, outPath] = process.argv.slice(2);
+const skin = JSON.parse(fs.readFileSync(skinPath));
+const P = JSON.parse(fs.readFileSync(path.join(__dirname, 'presets.json')))[presetName];
+if (!P) throw new Error('no preset ' + presetName);
+if (process.env.RUN_OVERRIDE) { const ov = JSON.parse(process.env.RUN_OVERRIDE); if (ov.cover_cap) { P.cover_cap = ov.cover_cap; delete ov.cover_cap; } Object.assign(P.run, ov); }     // experiments: {"standoff": 1.17, ...} (the preset file stays the record)
+const pos = Float32Array.from(skin.pos), idx = Uint32Array.from(skin.idx), cell = skin.cell, SY = skin.surface_y;
+// substrate (island frame 600 x 600 at 1 m, rows +z; godot = island + (-75, -100); SurfGrow y = -godot z)
+const SUBP = process.env.SUBSTRATE || path.join(__dirname, '../../assets/world/island/substrate_1m.rgba');
+const SUB = fs.existsSync(SUBP) ? fs.readFileSync(SUBP) : null;
+function substrate(x, y) {      // SurfGrow x y -> {zone, loose m, hard, shelter}
+  if (!SUB) return { zone: -1, loose: 0, hard: 1, shelter: 0 };
+  const ix = Math.round(x + 75 + 299.5), iz = Math.round(-y + 100 + 299.5);
+  if (ix < 0 || iz < 0 || ix > 599 || iz > 599) return { zone: 5, loose: 0, hard: 1, shelter: 0 };
+  const o = (iz * 600 + ix) * 4;
+  return { zone: SUB[o], loose: SUB[o + 1] * 2 / 255, hard: SUB[o + 2] / 255, shelter: SUB[o + 3] / 255 };
+}
+function hash(a, b, c) { let h = 2166136261 ^ a; h = Math.imul(h ^ b, 16777619); h = Math.imul(h ^ c, 16777619); h ^= h >>> 13; h = Math.imul(h, 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+// the area: the core cells (growth runs over all of them at once, so cell borders are not seams), in SurfGrow x y
+const cores = skin.cores.map(([cx, cz]) => ({ key: cx + ',' + cz, x0: cx * cell, x1: (cx + 1) * cell, y0: -(cz + 1) * cell, y1: -cz * cell }));
+const inArea = (x, y) => cores.some(c => x >= c.x0 && x < c.x1 && y >= c.y0 && y < c.y1);
+// surface samples: stratified by area over the drawn triangles (SurfGrow wants ~0.5 m apart, area 0.25 m2 each), so a 30 m wall
+// gets as many samples per m2 of rock as the crest (a height-field grid would give a steep face almost none)
+const DENS = 1 / P.area, pts = [];
+const ROCK_FROM = skin.rock_from ?? Infinity, ROCK_UNDER = P.rock_under ?? 0.05;     // reef_skin 0.2.0: triangles from rock_from on are the 3-D rock
+for (let t = 0; t < idx.length; t += 3) {
+  const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+  const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+  let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const A2 = Math.hypot(nx, ny, nz); if (A2 < 1e-9) continue;
+  nx /= A2; ny /= A2; nz /= A2;
+  if (t / 3 < ROCK_FROM) { if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; } }     // a height field: the face looks up into the water
+  else if (nz < ROCK_UNDER) continue;     // World Maker rock (true outward normals): roofs and undersides stay bare (shade; round 4 critique)
+  const cx = pos[a] + (ux + vx) / 3, cy = pos[a + 1] + (uy + vy) / 3; if (!inArea(cx, cy)) continue;
+  const want = A2 / 2 * DENS, n = Math.floor(want) + (hash(t, 1, 3) < want - Math.floor(want) ? 1 : 0);
+  for (let s = 0; s < n; s++) { let r1 = hash(t, s, 5), r2 = hash(t, s, 7); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+    const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz; if (!inArea(x, y)) continue;
+    const sb = substrate(x, y), d = -z;
+    const zone = nz < P.wall_nz ? 1 : (d < P.top_depth ? 2 : 3);     // 1 wall face, 2 crest and reef top, 3 deep slope and foot
+    pts.push([x, y, z, nx, ny, nz, zone, sb.loose, sb.zone, sb.shelter]); } }
+const swell = JSON.parse(fs.readFileSync(PF + '/world/sketch/rec500.json')).swell_from_bearing_deg;
+// ROUND 5 (11 Dec, World Maker's 3-D Wall: notches, ledges, buttresses): LIGHT FROM THE REAL RELIEF (preset sky {rays, reach}). SurfGrow's
+// light was depth x facing only, so a ledge under a notch roof was as lit as an open one. Here each sample's sky view is measured: cosine-
+// weighted rays over its outward hemisphere marched through a 0.5 m voxel grid of the drawn skin (rock and ground) out to reach m; light =
+// exp(-0.08 d) x (0.1 + 0.9 x sky view) (open flat rock 1, open face ~0.5, as before; shaded under roofs and in the alcove, lit on prows).
+// COVER BY LIGHT (preset cover_depth {max, efold}): cover cap per 10 m depth band b = min(max, c0 x exp(-10 b / efold)) (light-limited cover: about
+// .6/.3/.15 at 5-20/20-40/40-60 m, critique r4), replacing the wall/crest/deep caps (cover_cap stays the record for older runs).
+if (P.sky) { const VS = 0.5, vox = new Set(), vk = (i, j, k) => (i + 4096) + (j + 4096) * 8192 + (k + 512) * 67108864;
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const L = Math.max(Math.hypot(pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]), Math.hypot(pos[c] - pos[a], pos[c + 1] - pos[a + 1], pos[c + 2] - pos[a + 2])), n = Math.max(1, Math.ceil(L / (VS * 0.5)));
+    for (let e = 0; e <= n; e++) for (let f = 0; f <= n - e; f++) { const s1 = e / n, s2 = f / n;
+      vox.add(vk(Math.floor((pos[a] + s1 * (pos[b] - pos[a]) + s2 * (pos[c] - pos[a])) / VS), Math.floor((pos[a + 1] + s1 * (pos[b + 1] - pos[a + 1]) + s2 * (pos[c + 1] - pos[a + 1])) / VS), Math.floor((pos[a + 2] + s1 * (pos[b + 2] - pos[a + 2]) + s2 * (pos[c + 2] - pos[a + 2])) / VS))); } }
+  const NR = P.sky.rays || 24, REACH = P.sky.reach || 30, dirs = [];
+  for (let q = 0; q < NR; q++) { const u = (q + 0.5) / NR, ph = q * 2.399963; const r = Math.sqrt(u); dirs.push([r * Math.cos(ph), r * Math.sin(ph), Math.sqrt(1 - u)]); }     // cosine-weighted about +z (Fibonacci)
+  let vsum = 0; for (const p of pts) { const n = [p[3], p[4], p[5]], t1 = Math.abs(n[2]) < 0.9 ? [-n[1], n[0], 0] : [1, 0, 0], tl = Math.hypot(...t1), T = t1.map(v => v / tl), B = [n[1] * T[2] - n[2] * T[1], n[2] * T[0] - n[0] * T[2], n[0] * T[1] - n[1] * T[0]];
+    let open = 0; for (const d of dirs) { const w = [d[0] * T[0] + d[1] * B[0] + d[2] * n[0], d[0] * T[1] + d[1] * B[1] + d[2] * n[1], d[0] * T[2] + d[1] * B[2] + d[2] * n[2]];
+      let hit = false; for (let s = 1.0; s < REACH && !hit; s += VS) { const z = p[2] + w[2] * s; if (z > 0) break; if (vox.has(vk(Math.floor((p[0] + w[0] * s) / VS), Math.floor((p[1] + w[1] * s) / VS), Math.floor(z / VS)))) hit = true; }
+      if (!hit) open += w[2] > 0 ? 1 : 0.35; }     // light comes from above: a ray to the open sea below still carries scattered light
+    p.push(open / NR); vsum += open / NR; }
+  console.log('REEF_SKY samples', pts.length, 'mean sky view', (vsum / pts.length).toFixed(3)); }
+// ROUND 6 (12 Dec, Fable critique r5: "independent points thinned by a cap, not neighbours growing outward from footholds"): RELIEF per
+// sample (preset relief {R, scale, lo}): convexity c = -mean((q - p) . n) / scale over samples q within R m on the same side (n_q . n_p > 0),
+// clamped -1..1: > 0 lips, spur crests, prows (neighbours fall away below the tangent plane), < 0 grooves, hollows, the notch's inner
+// corner. Larval supply (SurfGrow o.recruit) = lo + (1 - lo) x smoothstep(0.1, 0.7, c): flow brings larvae to what stands out and sediment
+// buries what lies low, so cover clumps on the relief and the outline/agg rules grow the clumps out from those footholds.
+const RCELL = 1.0, rkey = (x, y, z) => Math.floor(x / RCELL) + ',' + Math.floor(y / RCELL) + ',' + Math.floor(z / RCELL), rgrid = new Map();
+pts.forEach((p, i) => { const k = rkey(p[0], p[1], p[2]); if (!rgrid.has(k)) rgrid.set(k, []); rgrid.get(k).push(i); });
+const RP = P.relief || null;
+if (RP) { const R = RP.R || 1.5, Rc = Math.ceil(R / RCELL);
+  for (const p of pts) { let h = 0, n = 0;
+    for (let a = -Rc; a <= Rc; a++) for (let b = -Rc; b <= Rc; b++) for (let e = -Rc; e <= Rc; e++) for (const j of rgrid.get(rkey(p[0] + a * RCELL, p[1] + b * RCELL, p[2] + e * RCELL)) || []) { const q = pts[j];
+      const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2]; if (dx * dx + dy * dy + dz * dz > R * R || q[3] * p[3] + q[4] * p[4] + q[5] * p[5] < 0) continue; h += dx * p[3] + dy * p[4] + dz * p[5]; n++; }
+    while (p.length < 11) p.push(1); p[11] = n ? Math.max(-1, Math.min(1, -(h / n) / (RP.scale || 0.25))) : 0; } }
+// the larval supply is conserved, only spread by the relief (Fable critique r6: lowering it on the face deleted colonies instead of moving
+// them to the lips): RNORM scales the supply so its mean over the samples that can hold a colony stays 1
+let RNORM = 1;
+const smooth = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
+if (P.cover_depth) for (const p of pts) p[6] = Math.max(0, Math.floor(-p[2] / 10));
+// round 6: the cover cap is a stand-in for what the light and the ground hold, so it is kept per relief class too (preset relief.cap
+// {lip, face, groove} x the band's cap, at most 0.85): sediment keeps grooves nearly bare, flow and light let lips crowd (Done 1983
+// spur-and-groove; Sebens 1991). Zone = band x 3 + class (0 face, 1 lip c > 0.3, 2 groove c < -0.3)
+const RCAP = P.cover_depth && RP && RP.cap ? RP.cap : null;
+if (RCAP) for (const p of pts) p[6] = p[6] * 3 + (p[11] > 0.3 ? 1 : p[11] < -0.3 ? 2 : 0);
+if (RP && RP.conserve !== false) { let sum = 0, n = 0; for (const p of pts) { if (p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) continue; sum += (RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11]); n++; } RNORM = n && sum ? n / sum : 1; console.log('REEF_RELIEF supply scale', RNORM.toFixed(2)); }
+const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) { const v = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); if (RCAP) { c[b * 3] = Math.min(0.85, v * RCAP.face); c[b * 3 + 1] = Math.min(0.85, v * RCAP.lip); c[b * 3 + 2] = Math.min(0.85, v * RCAP.groove); } else c[b] = v; } return c; })() : P.cover_cap;
+const o = Object.assign({}, P.run, { swellFrom: swell, zone: p => p[6], coverCap: coverCapOf,
+  light: P.sky ? p => Math.exp(-0.08 * -p[2]) * (0.1 + 0.9 * p[10]) : undefined,
+  recruit: RP ? p => RNORM * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])) : undefined,
+  bare: p => p[2] > -P.bare_above_m || p[7] > P.bare_loose_m });     // sand (loose cover over bare_loose_m) and the surf zone stay bare
+const FAULT = process.env.FAULT || '';     // planted fault 'no_standoff': growth may touch and overlap (R2 must catch it)
+if (FAULT === 'no_standoff') { o.standoff = 1; o.contact = 0.4; }
+const t0 = Date.now(), G = SG.run(pts, o);
+let cols = G.cols;
+// seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
+const S = SG.seat(cols, { pos, idx }, { ds: P.draw_scale, dropUnseated: !!P.drop_unseated });     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
+cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);     // same-kind fuse holds after seating too (SurfGrow v fuse-under-standoff)
+const out = { format: 'reef-cells/1', preset: presetName, frame: skin.frame, surface_y: SY, cell, swell_from_deg: swell,
+  grower: 'world/reefcomp/surfgrow.js run + seat + standoff', samples: pts.length, grow_ms: Date.now() - t0, cover: G.cover, seat: S.report, run: P.run, cover_cap: P.cover_cap,     // the run's own options (round 2's preset J was only in a shell line)
+  fields: ['k', 'x', 'y', 'z', 'nx', 'ny', 'nz', 'r'], cells: {} };
+for (const c of cores) out.cells[c.key] = [];
+for (const c of cols) { const k = cores.find(q => c.x >= q.x0 && c.x < q.x1 && c.y >= q.y0 && c.y < q.y1); if (k) out.cells[k.key].push([c.k, c.x, c.y, c.z, c.nx, c.ny, c.nz, c.r]); }
+const cnt = {}; for (const c of cols) cnt[c.k] = (cnt[c.k] || 0) + 1;
+out.kinds = cnt; out.total = cols.length;
+let niche = 0; for (const c of cols) { const K = SG.S[c.k], d = -c.z; if (d < K[2] - 0.3 || d > K[5] + 0.3) niche++; } out.outside_depth_window = niche;     // R4: no colony outside its kind's depth range (+-0.3 m seat moves)
+// round 6 checks on the face (seat nz < 0.6): share of face cover within 2 m of a lip/crest sample (c > 0.5), cover of the grooves (samples c < -0.3), nearest
+// neighbour spacing CV, share of colonies touching a neighbour (edge gap < 0.15 x (ra + rb)), kinds per 5 m patch (patches of 3+ colonies)
+if (RP) { const crest = pts.filter(p => p[11] > 0.5), CG = new Map(), ck = (x, y, z) => Math.floor(x / 2) + ',' + Math.floor(y / 2) + ',' + Math.floor(z / 2);
+  crest.forEach(p => { const k = ck(p[0], p[1], p[2]); if (!CG.has(k)) CG.set(k, []); CG.get(k).push(p); });
+  const nearCrest = c => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const p of CG.get(ck(c.x + a * 2, c.y + b * 2, c.z + e * 2)) || []) if (Math.hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z) < 2) return true; return false; };
+  const sampleOf = c => { let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const j of rgrid.get(rkey(c.x + a, c.y + b, c.z + e)) || []) { const p = pts[j], d = Math.hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z); if (d < bd) { bd = d; best = p; } } return best; };
+  const inCore = c => cores.some(q => c.x >= q.x0 && c.x < q.x1 && c.y >= q.y0 && c.y < q.y1), cc = cols.filter(inCore);
+  let fA = 0, fNear = 0; for (const c of cc) if (c.nz < 0.6) { const a = Math.PI * c.r * c.r; fA += a; if (nearCrest(c)) fNear += a; }
+  let gA = 0, gC = 0; for (const p of pts) if (p[11] < -0.3 && inArea(p[0], p[1])) gA += P.area; for (const c of cc) { const p = sampleOf(c); if (p && p[11] < -0.3) gC += Math.PI * c.r * c.r; }
+  const G2 = new Map(), gk = (x, y, z) => Math.floor(x / 3) + ',' + Math.floor(y / 3) + ',' + Math.floor(z / 3); cc.forEach((c, i) => { const k = gk(c.x, c.y, c.z); if (!G2.has(k)) G2.set(k, []); G2.get(k).push(i); });
+  const nn = [], touch = []; cc.forEach((c, i) => { let bd = 1e9, bt = false; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const j of G2.get(gk(c.x + a * 3, c.y + b * 3, c.z + e * 3)) || []) { if (j === i) continue; const n = cc[j], d = Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z); bd = Math.min(bd, d); if (d - c.r - n.r < 0.15 * (c.r + n.r)) bt = true; } if (bd < 1e8) nn.push(bd); touch.push(bt); });
+  const m = nn.reduce((s2, v) => s2 + v, 0) / nn.length, sd = Math.sqrt(nn.reduce((s2, v) => s2 + (v - m) ** 2, 0) / nn.length);
+  const patch = new Map(); for (const c of cc) { const k = Math.floor(c.x / 5) + ',' + Math.floor(c.y / 5) + ',' + Math.floor(c.z / 5); if (!patch.has(k)) patch.set(k, new Set()); patch.get(k).add(c.k); }
+  let pN = 0, p3 = 0; for (const [k, ks] of patch) { const n = cc.filter(c => Math.floor(c.x / 5) + ',' + Math.floor(c.y / 5) + ',' + Math.floor(c.z / 5) === k).length; if (n >= 3) { pN++; if (ks.size >= 3) p3++; } }
+  // absolute canopy cover on the lip band (Fable r6): samples within 3 m of a crest sample, 0-15 m deep, against the colonies seated there
+  const near3 = (x, y, z) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) for (const p of CG.get(ck(x + a * 2, y + b * 2, z + e * 2)) || []) if (Math.hypot(p[0] - x, p[1] - y, p[2] - z) < 3) return true; return false; };
+  let lA = 0, lC = 0; for (const p of pts) if (p[2] > -15 && inArea(p[0], p[1]) && !(p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) && near3(p[0], p[1], p[2])) lA += P.area;
+  for (const c of cc) if (c.z > -15 && near3(c.x, c.y, c.z)) lC += Math.PI * c.r * c.r;
+  out.relief = { lip_cover_abs: +(lC / (lA || 1)).toFixed(2), lip_area_m2: +lA.toFixed(0), crest_samples: crest.length, face_cover_near_crest: +(fNear / (fA || 1)).toFixed(2), groove_cover: +(gC / (gA || 1)).toFixed(3), nn_cv: +(sd / m).toFixed(2), touching: +(touch.filter(Boolean).length / touch.length).toFixed(2), patches_3kinds: +(p3 / (pN || 1)).toFixed(2), patches: pN };
+  console.log('REEF_RELIEF', JSON.stringify(out.relief)); }
+fs.writeFileSync(outPath, JSON.stringify(out));
+console.log('REEF_GROW', presetName, 'outside depth window', niche, 'samples', pts.length, 'cols', cols.length, 'ms', out.grow_ms, 'cover', JSON.stringify(G.cover), JSON.stringify(cnt), 'seat', JSON.stringify(S.report));
