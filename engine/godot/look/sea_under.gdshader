@@ -60,6 +60,7 @@ void fragment() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	if (water_style > 1.5) S.xy *= 0.3;   // style candidate abzu: a smooth, low-frequency underside
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
@@ -223,6 +224,8 @@ void fragment() {
 			vec3 gu = max(god, -GOD_GAP_GLOW * wu);
 			col = mix(col, max(colu * w_unified_T(L) * sharp + (wu + gu) * water_exposure, vec3(0.0)), uw);
 		}
+		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
+		if (water_style > 1.5) col = w_abzu(colu, d, z0, L, water_exposure);   // style candidate abzu (the eye's path)
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	if (hot_probe <= 0.0) ALBEDO = min(ALBEDO, vec3(30000.0));

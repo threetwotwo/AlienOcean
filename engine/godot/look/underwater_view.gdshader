@@ -128,6 +128,8 @@ void fragment() {
 			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified(d, z0, Lu, oce)) : vec3(0.0);
 			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified(d, z0, Lu, oce) + gu) * water_exposure, vec3(0.0)), uw);
 		}
+		if (water_style > 0.5 && water_style < 1.5 && god_k < 1.5) ALBEDO = w_nemo(ALBEDO, depth <= 1e-7 ? 1e4 : L);   // style candidate nemo
+		if (water_style > 1.5 && god_k < 1.5) ALBEDO = w_abzu(depth <= 1e-7 ? vec3(0.0) : scene, d, z0, depth <= 1e-7 ? 1e4 : L, water_exposure);   // style candidate abzu
 		}
 	}
 }

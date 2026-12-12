@@ -119,7 +119,7 @@ static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_
 ## Water's share (look thread): nemo = today's physical water (shallow haze full, the deep dial below the knee); abzu = a strong
 ## coloured gradient haze everywhere (fog 1.35), lifted teal, soft broad caustics (CausticsMap: water_caus_k.w). Env levers win.
 static var STYLE := OS.get_environment("AO_STYLE")
-static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else (0.6 if STYLE == "abzu" else 0.2)   # water hue 189 -> 194 deg at the key frame, sand unchanged
+static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else (0.6 if STYLE == "abzu" else (0.0 if STYLE == "nemo" else 0.2))   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const VIEW_FAR_M := 6000.0      # the camera's far plane, m: past it the sky draws the far sea (look/sky.gdshader)
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
@@ -375,6 +375,25 @@ static var DEEP_EYE_K := float(OS.get_environment("AO_DEEP_EYE_K")) if OS.get_en
 static var DEEP_EYE_MAX := float(OS.get_environment("AO_DEEP_EYE_MAX")) if OS.get_environment("AO_DEEP_EYE_MAX") != "" else 4.0
 const ROD_W := Vector3(0.02, 0.45, 0.53)
 static var EYE_PHOTOPIC := OS.get_environment("AO_EYE_PHOTOPIC") == "1"   # the old luminance basis (with AO_DEEP_EYE_MAX=2: the old eye)
+## The eye adapts to what it faces under water too (look thread 12 Dec, reef round 7 "the sun blows out in the view from below";
+## at 10 m looking up 31 % of the frame was over L* 80). The meter under water is the level light (the key frame's rule), so looking
+## up at Snell's window the eye stayed set for the sand. Now it closes by up to UP_ADAPT stops as the view turns up (smoothstep of
+## the view's up component 0.3..0.95), easing in over ~0.7 s like an eye. Level and downward views (the key frame) are unchanged.
+## AO_UP_ADAPT (stops; 0 = the old fixed eye). GameRoot calls view_adapt every tick; apply() keeps it.
+static var UP_ADAPT := float(OS.get_environment("AO_UP_ADAPT")) if OS.get_environment("AO_UP_ADAPT") != "" else 1.0
+var _bias0 := 0.0
+var _exp0 := 1.0
+var _under0 := false
+var _adapt := 0.0
+func view_adapt(view_up: float, dt: float) -> void:
+	var target := -UP_ADAPT * smoothstep(0.3, 0.95, view_up) if _under0 else 0.0
+	var a := _adapt + (target - _adapt) * clampf(dt / 0.7, 0.0, 1.0)
+	if absf(a - _adapt) < 1e-4 and absf(target - _adapt) < 1e-4: return
+	_adapt = a
+	if cam_attr: cam_attr.exposure_multiplier = pow(2.0, _bias0 + _adapt)
+	exposure = _exp0 * pow(2.0, _adapt)
+	RenderingServer.global_shader_parameter_set("water_exposure", exposure)
+
 func deep_eye_stops(z: float) -> float:
 	var dz := z - light_neutral_z
 	if dz <= 0.0 or DEEP_EYE_K <= 0.0: return 0.0
@@ -571,7 +590,7 @@ func apply(cam_y: float) -> Dictionary:
 	# the water's haze dial (Gary 5 Dec picked 0.5 on the DEEP views) belongs to the deep: it was global, so the lagoon's haze was
 	# halved too and its shaded faces stayed near black past 20 m (coherence round 1, 12 Dec: key camera darks L* 22 vs v7c 32;
 	# at full haze 32, mids 58 vs 59). Full haze in the shallows, the picked dial below the knee, by the eye's depth (as the eye)
-	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(1.35 if STYLE == "abzu" else 1.0, WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)))
+	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(1.35 if STYLE == "abzu" else (0.75 if STYLE == "nemo" else 1.0), WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)))
 	# twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk. Above and under water alike (look thread 11 Dec, Mac bench bug
 	# "dusk blown"): under water it was skipped, and the steady under-water eye held the lagoon at day brightness at dusk (white sand)
 	bias -= twilight_dim * 4.0 * nw * (1.0 - nw)
@@ -586,8 +605,9 @@ func apply(cam_y: float) -> Dictionary:
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	no_dof(cam_attr)
 	cam_attr.exposure_shutter_speed = pow(2.0, ev) / (22.0 * 22.0)
-	cam_attr.exposure_multiplier = pow(2.0, bias)
-	exposure = pow(2.0, bias) / (1.2 * pow(2.0, ev))  # buffer units per nit (Godot's normalisation)
+	_bias0 = bias; _exp0 = pow(2.0, bias) / (1.2 * pow(2.0, ev)); _under0 = under
+	cam_attr.exposure_multiplier = pow(2.0, bias + _adapt)
+	exposure = _exp0 * pow(2.0, _adapt)  # buffer units per nit (Godot's normalisation)
 	env.sdfgi_energy = gi_k
 	_push_water(water_y, up_air, beam_h, st.skylux)
 	_push_sky(st)
@@ -749,7 +769,7 @@ static func declare_globals() -> void:
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
 		"water_sun_w": [V, Vector3.UP], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
-		"water_glow_k": [F, 1.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
+		"water_glow_k": [F, 1.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "water_style": [F, 2.0 if STYLE == "abzu" else (1.0 if STYLE == "nemo" else 0.0)], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
 		"water_caus_map": [RenderingServer.GLOBAL_VAR_TYPE_SAMPLER2D, RID()],

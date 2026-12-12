@@ -77,7 +77,8 @@ func _push() -> void:
 	for vp: SubViewport in slope_vps: vp.render_target_update_mode = mode
 	focus_vp.render_target_update_mode = mode; map_vp.render_target_update_mode = mode
 
-## w: the net's softness, 0 = today; 1 = the abzu style candidate's soft broad caustics (AO_STYLE=abzu; AO_CAUS_SOFT wins)
+## w: the net's strength change, 0 = today; style candidates (AO_STYLE): abzu -1 (no net), nemo +0.3 (crisper). AO_CAUS_GAIN wins.
 func _soft() -> float:
-	if OS.get_environment("AO_CAUS_SOFT") != "": return float(OS.get_environment("AO_CAUS_SOFT"))
-	return 1.0 if OS.get_environment("AO_STYLE") == "abzu" else 0.0
+	if OS.get_environment("AO_CAUS_GAIN") != "": return float(OS.get_environment("AO_CAUS_GAIN"))
+	var st := OS.get_environment("AO_STYLE")
+	return -1.0 if st == "abzu" else (0.3 if st == "nemo" else 0.0)

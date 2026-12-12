@@ -42,6 +42,7 @@ global uniform float water_glow_k;
 global uniform float water_eye_floor;   // m: the seabed under the eye (WorldRoot, from core/world/bathymetry.gd); 0 = the lagoon floor
 global uniform float water_unified;  // 1 = the unified water test (WorldRoot.WATER_UNIFIED)
 global uniform float water_fog_k;    // the water's own brightness dial, every depth (1 = today's look; AO_FOG_K)
+global uniform float water_style;    // style candidate (Gary 12 Dec two-style comparison, plans/look/STYLE_AB.md): 0 today, 1 nemo, 2 abzu
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)
@@ -215,4 +216,34 @@ global uniform vec4 water_lamp;
 vec3 w_lamp_k(vec3 wpos) {
 	if (water_lamp.w < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	return exp(-(water_a + water_b) * length(wpos - water_lamp.xyz));
+}
+
+// ABZU STYLE CANDIDATE (look thread 12 Dec; AO_STYLE=abzu, water_style 2): a painted water, not a physical one. One coloured
+// depth gradient over every ray: bright cyan near, deep teal at mid range, indigo far, brighter looking up and darker looking
+// down; the scene behind sinks into it fast (stylised visibility ~14 m) with its darks lifted toward the near colour and its
+// contrast lowered. Brightness from the light reaching the eye's depth (a grey card lit by it), so day and depth still read.
+// scene: buffer units (the screen copy), returns buffer units.
+// style candidate nemo (water_style 1): a grade on the finished colour. Warm, clear near; rich saturated deep blue far.
+vec3 w_nemo(vec3 c, float L) {
+	float f = 1.0 - exp(-L / 28.0);
+	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	vec3 warm = c * vec3(1.08, 1.0, 0.90);
+	vec3 blue = max(mix(vec3(l), c, 1.7), vec3(0.0)) * vec3(0.55, 0.80, 1.4);
+	return max(mix(warm, blue, f), vec3(0.0));
+}
+vec3 w_abzu(vec3 scene, vec3 d, float z0, float L, float expo) {
+	vec3 Ed = water_es0 * w_Td(z0) + water_ek0 * w_Tu(z0);
+	float ref = dot(Ed, vec3(0.2126, 0.7152, 0.0722)) / PI * 0.18 * expo;
+	float f = 1.0 - exp(-L / 45.0);                               // how far: near 0, far 1
+	vec3 near = vec3(0.04, 0.85, 0.80), mid = vec3(0.0, 0.46, 0.52), far = vec3(0.04, 0.07, 0.42);
+	vec3 col = mix(mix(near, mid, smoothstep(0.0, 0.55, f)), far, smoothstep(0.45, 1.0, f));
+	col *= mix(0.45, 1.5, smoothstep(-0.7, 0.8, d.y));          // up brighter, down darker
+	vec3 veil = col * ref;
+	float t = exp(-L / 15.0);
+	float sl = dot(scene, vec3(0.2126, 0.7152, 0.0722));
+	vec3 sc = mix(vec3(sl), scene, 0.85);                        // a touch less saturated
+	sc *= mix(vec3(0.48, 0.96, 0.98), vec3(0.22, 0.84, 0.90), smoothstep(0.0, 0.5, f));   // even near things take the cyan cast
+	sc = mix(sc, near * ref, 0.12);                              // darks lifted toward the near water
+	sc = mix(vec3(dot(sc, vec3(0.2126, 0.7152, 0.0722))), sc, 1.0) * 0.85 + 0.15 * near * ref;   // lower contrast
+	return max(sc * t + veil * (1.0 - t), vec3(0.0));
 }
