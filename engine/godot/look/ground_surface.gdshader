@@ -128,11 +128,6 @@ void fragment() {
 		AO = mix(AO, 1.0, max(J.gm, J.jm));
 	}
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
-	if (flat_k > 0.0) {   // abzu: the sand as one flat field with a broad soft gradient; grain, ripple normals, debris and glints go
-		float bg = 0.5 + 0.5 * sin(wpos.x * 0.21 + 1.3 * sin(wpos.z * 0.17)) * cos(wpos.z * 0.13);
-		ALBEDO = mix(ALBEDO, cSand * (0.90 + 0.10 * bg), flat_k);
-		ng = normalize(mix(ng, normalize(wnorm), flat_k)); AO = mix(AO, 1.0, flat_k); glint_w *= 1.0 - flat_k; jewel_spec *= 1.0 - flat_k;
-	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
 	// the water's diffuse light (as seabed_surface): sky from above, sand from below, through the depth
 	float z = max(water_y - wpos.y, 0.0);

@@ -66,18 +66,13 @@ static func rank(phase: float) -> float:
 static func _f32(x: float) -> float:   # the value as the MultiMesh stores it (float32), so CPU and GPU rank the same number
 	return PackedFloat32Array([x])[0]
 
-## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo|abzu, unset = today): blade width, clumping and palette.
-## nemo: wider sage blades in clumps (fewer roots, 2-3 leaves each: the same blade count). abzu: wide ribbons in fewer, fuller clumps,
-## one flat green (root, mid, tip, margins and age all one colour). Alpha-to-coverage (STYLE_AB A) needs MSAA, which the game does
-## not run (FSR1 + TAA), so nemo relies on width + min_px for clean edges instead.
+## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A, unset = today): blade width, clumping and palette.
+## nemo: wider sage blades in clumps (fewer roots, 2-3 leaves each: the same blade count).
+## Alpha-to-coverage needs MSAA, which the game does not run (FSR1 + TAA), so nemo relies on width + min_px for clean edges.
 const STYLES := {
 	"nemo": {"w": 0.024, "keep": 0.6, "n": [2, 3], "fan": 0.26, "gap": 0.010,
 		"par": {"col_root": Color(0.17, 0.26, 0.14), "col_mid": Color(0.32, 0.43, 0.25), "col_tip": Color(0.47, 0.56, 0.34),
 				"col_old": Color(0.53, 0.54, 0.35), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 2.5}},
-	"abzu": {"w": 0.040, "keep": 0.35, "n": [3, 4], "fan": 0.22, "gap": 0.016,
-		"par": {"col_root": Color(0.27, 0.47, 0.30), "col_mid": Color(0.27, 0.47, 0.30), "col_tip": Color(0.27, 0.47, 0.30),
-				"col_old": Color(0.27, 0.47, 0.30), "col_margin": Color(0.27, 0.47, 0.30), "col_brown": Color(0.27, 0.47, 0.30),
-				"tile_col_mix": 0.0, "saturation": 1.0, "min_px": 4.0, "band_k": 1.0, "caustic_strength": 0.4}},
 }
 var style: Dictionary = STYLES.get(OS.get_environment("AO_STYLE"), {})
 

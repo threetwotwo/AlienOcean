@@ -31,13 +31,13 @@ const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / t
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
 var baked_dir := ""
-## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo|abzu, unset = today): pieces built by export_pieces/coral_scene with the
+## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A 12 Dec, abzu dropped; unset = today): pieces built by export_pieces/coral_scene with the
 ## same AO_STYLE live in <pieces>/style_<name>/ (only the pieces the style changes; the rest load as today). A style piece takes its
-## bake only from <pieces>/style_<name>/baked/ (a default bake belongs to the default mesh). abzu draws no bake (no texture detail).
+## bake only from <pieces>/style_<name>/baked/ (a default bake belongs to the default mesh).
 var style := OS.get_environment("AO_STYLE")
 var style_dir := ""
 ## the style's light law (look/style_light.gdshaderinc) on every dress material
-const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6}, "abzu": {"band_k": 1.0, "caustic_strength": 0.4}}
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6}}
 func _style_light(m: ShaderMaterial) -> void:
 	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
 var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)
@@ -83,7 +83,6 @@ func setup(manifest_path: String, pieces: String) -> void:
 	if style != "":
 		style_dir = pieces.path_join("style_" + style)
 		if not DirAccess.dir_exists_absolute(style_dir): style_dir = ""
-		if style == "abzu": baked_dir = ""
 	tex_dir = OS.get_environment("AO_WORLDTEX") if OS.get_environment("AO_WORLDTEX") != "" else "res://assets/world/worldtex"
 
 func _template(p: String) -> Node3D:

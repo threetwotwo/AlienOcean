@@ -25,14 +25,14 @@ TABLE_SAT = 1.2     # x CORAL_SAT for the table (kf_family 1.7; r6 Fable: still 
 TABLE_TIP = '#f2a99c'   # the table coral's rim: paler salmon-pink (r6 Fable: #f3b08c still read yellow at the rim)
 LAGOON = '/mnt/project-files/life/colony_maker/'
 # STYLE CANDIDATES (plans/look/STYLE_AB.md, Gary 12 Dec 13:08Z: the two-style comparison is the project's priority). AO_STYLE=nemo|abzu
-# paints the candidate; unset = today's paint, byte-identical. Candidates are lever-off until Gary picks.
+# paints the candidate; unset = today's paint, byte-identical. Gary picked A = nemo (12 Dec 20:12Z "Refine style A"); abzu dropped.
 STYLE = os.environ.get('AO_STYLE', '')
 if STYLE == 'nemo':
-    TOP_CHROMA, WALL_CHROMA, CORAL_SAT = 0.80, 1.05, 1.6   # warmer, richer (Pixar reef: saturation rich in the foreground; the water cools it with distance)
+    TOP_CHROMA, WALL_CHROMA = 0.80, 1.05   # warmer, richer (Pixar reef: saturation rich in the foreground; the water cools it with distance)
     # coherence R10b 12 Dec: walls were the darkest class (rock median L* 33-36 vs coral 43-57; shadow sides L* 22 vs v7c floor 32;
     # aquarium 'unpainted blue-grey clay') -> walls inside the corals' value band, a sage-grey foot (blue-grey went navy, C2 db -6)
     WALL_DARK = 1.15
-WALL_FOOT = '#949a8c' if STYLE else '#8d9ba2'
+WALL_FOOT = '#949a8c' if STYLE == 'nemo' else '#8d9ba2'
 CORAL_KINDS = {
     'table':    dict(under=0.38, tips='rim', groove=0.30, colours='coral_table_crown'),
     'staghorn': dict(under=0.70, tips='height', groove=0.25, colours='coral_staghorn_thicket'),
@@ -76,11 +76,6 @@ def zones(V, N, E):
 def rock(V, N, E, z0=0.0, W=None):
     """W: world positions (piece placed) for the broad field, so neighbouring pieces share one painted variation."""
     Z = zones(V, N, E); h = V[:, 2] - z0
-    if STYLE == 'abzu':   # two colour fields: lit sage-sand top, cool teal-grey underside; one soft band, no zones, no height gradient
-        top = lin('#e6a885'); und = lin('#3d6a86')   # Abzu-like: warm peach light field (ochre #d9b47c went lime under the blue water) over a deep teal-violet shade field
-        col = mix(smooth(Z['Up'], -0.05, 0.25), und, top)   # one narrow soft band between the two fields
-        foot = mixl(lin(PAL['sand']), top, 0.30)
-        return mix(smooth(h, 0.0, 0.12, invert=True) * 0.85, col, foot)
     top_hi = sat(mixl(lin(PAL['turf']), lin('#c99a50'), 0.90), 1.10 * TOP_CHROMA); top_lo = sat(mixl(lin(PAL['turf']), lin('#c99a50'), 0.75), 1.05 * TOP_CHROMA)
     wall_hi = sat(mixl(lin(PAL['rock'], 1.5), lin('#a39a8c', 1.5), 0.4), 0.85 * WALL_CHROMA) * 0.75 * WALL_DARK
     wall_lo = sat(mixl(lin(PAL['rock'], 1.4), lin(WALL_FOOT, 1.4), 0.5), 0.45 * WALL_CHROMA) * 0.75 * WALL_DARK
@@ -94,6 +89,19 @@ def rock(V, N, E, z0=0.0, W=None):
         P = V if W is None else W; b1 = broad(P, 2.5, 1); b2 = broad(P, 1.2, 2)
         col = col * (1.0 + 0.14 * b1 + 0.05 * b2)[:, None]
         col = mix(np.clip(0.5 + 0.5 * broad(P, 3.5, 3), 0, 1) * 0.35, col, sat(mixl(col, lin('#b0a07a', 0.6), 0.5), 1.1))
+        # GROWN ENCRUSTING LAYER (round A1, blind critic: rock = 'putty with streaks'): who settles where on a lagoon bommie, at
+        # macro scale (patches 0.3-1 m, vertex colour, soft 8-15 cm edges: shape-level colour, never pixel noise). Settlement by
+        # exposure and form: algal turf on lit tops, pink coralline crust on lit convex walls and edges above the scour zone,
+        # sponges (orange / violet) in shade and concavities; each species claims patches of a broad field, the first comer keeps them.
+        up = Z['Up']; pt = Z['P']
+        turf = smooth(up, 0.35, 0.65) * smooth(broad(P, 0.9, 5), -0.05, 0.10)
+        cora = smooth(np.abs(up), 0.75, 0.45) * smooth(pt, 0.50, 0.54) * smooth(h, 0.25, 0.45) * smooth(broad(P, 0.7, 6), 0.15, 0.30) * (1 - turf)
+        shade = np.maximum(smooth(up, -0.05, -0.35), smooth(pt, 0.49, 0.46))
+        spon = shade * smooth(broad(P, 0.5, 7), 0.30, 0.45) * (1 - turf) * (1 - cora)
+        sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#7a4f7c'))
+        col = mix(turf * 0.75, col, sat(lin('#6e7b48'), 1.1))
+        col = mix(cora * 0.85, col, sat(lin('#d0909a'), 1.2))
+        col = mix(spon * 0.85, col, sp_c)
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 
@@ -116,9 +124,6 @@ def rubble(stage, V, vc=None, z_sand=0.0, N=None):
     if vc is not None:   # the kit's pattern (pits, turf tufts, crust spots) as a value ratio around its own mean
         bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); ratio = np.clip(bw / max(float(bw.mean()), 1e-3), 0.5, 1.5)
         col = col * ratio[:, None]
-    if STYLE == 'abzu':   # few large pebbles (STYLE_AB B): one pale stone field and a cool underside, no kit pattern
-        base = lin('#e8cf9c'); un = lin('#4f7d92')
-        col = np.tile(base, (len(V), 1)) if N is None else mix(smooth(N[:, 2], -0.3, 0.5), un, base)
     h = V[:, 2] - z_sand
     foot = mixl(lin(PAL['sand']), base, 0.30)
     if STYLE == 'nemo' and N is not None:   # settled and sand-dusted (STYLE_AB A): sediment on the up-facing skin, thicker low down
@@ -142,12 +147,10 @@ def coral_colours(kind):
 def coral(kind, V, N, E, vc=None):
     K = CORAL_KINDS[kind]; C = coral_colours(kind); Z = zones(V, N, E); k = CORAL_SAT
     if kind == 'table': k *= TABLE_SAT
-    if STYLE == 'abzu':   # bold flat colour (STYLE_AB B): one saturated field per kind, a soft cool underside band, no tips, no pattern
-        base = sat(lin(TABLE_TIP if kind == 'table' else C['base'], 1.15), k * 1.6)
-        under = mixl(base, lin('#3d6a86'), 0.55)
-        return mix(smooth(Z['Up'], -0.35, -0.05, invert=True), base, under)
     if K['tips'] == 'crown':   # mounds (_build_mound): crown -> side -> under, one gradient
         base = lin(C['base'], 1.25)
+        if STYLE == 'nemo':   # round A1-6: ochre heads (hue ~101, C 39) missed v7c, whose warm accent is salmon (hue 68): toward peach-salmon
+            base = mixl(base, lin('#d8946f', 1.25), 0.5)
         crown = sat(mixl(base, lin('#f6e2b8'), 0.22), k * 1.15)
         side = sat(mixl(base, lin('#5f9c9a'), 0.15), k * 1.05) * 0.80
         under = sat(mixl(base, lin('#2e5c64'), 0.50), k) * 0.60

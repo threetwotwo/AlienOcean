@@ -14,7 +14,6 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 
-uniform float band_k = 0.0;   // abzu: two soft light bands (look/style_light.gdshaderinc law)
 #define PUSHERS 32
 uniform vec4 pushers[PUSHERS];
 uniform vec4 push_bound = vec4(0.0, -1e6, 0.0, 0.0);   // a sphere around every active pusher: blades outside it skip the loop        // xyz world, w = radius x strength (0 = unused); written by GrassField each frame
@@ -149,7 +148,7 @@ void light() {
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
 	// wrapped diffuse (thin blades take light on both faces) + the backlight path Godot adds from BACKLIGHT
 	float nl = dot(NORMAL, LIGHT);
-	float wrap = mix(clamp((abs(nl) + 0.35) / 1.35, 0.0, 1.0), mix(0.32, 1.0, smoothstep(0.08, 0.26, abs(nl))), band_k);
+	float wrap = clamp((abs(nl) + 0.35) / 1.35, 0.0, 1.0);
 	DIFFUSE_LIGHT += wrap * ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr;
 	// light through the blade when looking toward the sun
 	float tr = pow(clamp(dot(VIEW, -LIGHT), 0.0, 1.0), 4.0);
