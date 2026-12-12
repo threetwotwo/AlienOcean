@@ -865,7 +865,7 @@ const SUP_CATCH := 0.35                   # s: the arm's tone comes in over this
 const SUP_DAMP := 1.2                     # 1/s per resting palm at full tone: its hold on her drift across the sand
 const SUP_SINK := 0.38                    # m/s2: the lift a sculling hand gave (and her hold carried), lost as it comes to rest on the sand: at most twice this with both palms down (~14 N over her ~38 kg in the water; 0.25 -> 0.38 with the stiffer tone, which takes some of the settle)
 const SUP_RETRIM := 0.50                  # s: the dip as that hand takes the load and her hold re-trims for it (sin2: it comes and goes smoothly)
-const SUP_PUSH := Vector2(0.24, 3.4)      # leaving resting palms: s the fingertips' push lasts before her stroke and kick, and its peak nose-up couple (rad/s2; push lift: 1.9 x sin(pi u) -> 3.4 x sin(2 pi u), the same nose-up at its top, braked by her straightening arms as the push ends)
+const SUP_PUSH := Vector2(0.24, 0.025)    # leaving resting palms: s the fingertips' push lasts before her stroke and kick, and the nose-up it turns her (rad, min-jerk over the push; push lift 2: was a 3.4 x sin(2 pi u) rad/s2 couple, which the water's damping turned back 0.008 rad by the push's end, the shoulders sinking ~2.5 mm as the palms were to peel)
 # ---- (push lift; natural_critique_r2 T1 and T2, Gary 11 Dec "as natural as possible, not robotic") she pushes off her
 ## palms, and a hand on its fingertips carries little of her. ROOT of the push that did not lift her (B91c: her chest rose
 ## 1-2 mm in the 0.24 s push with the palms held, 17 mm once they let go): the push was only a nose-up couple, and while
@@ -876,28 +876,38 @@ const SUP_PUSH := Vector2(0.24, 3.4)      # leaving resting palms: s the fingert
 ## reflex holding a palm for it, limb_reflex out[k].push_hold) until no palm rests (_push_free):
 ##  - the strut lets go (no tone, damping or length hold) and her depth hold waits (her hands press the sand, they do
 ##    not scull): the arm is pushing, not holding
-##  - the palms lift her: along the line between the sand's normal and each arm (palm to shoulder), by each hand's load,
-##    latched as the push starts (_push_line), SUP_PUSH_LIFT x sin(2 pi u) over SUP_PUSH.x: up, then braked to rest on
-##    her opened arms as the push ends (her elbows open as her shoulders rise over the planted palms); the nose-up couple
-##    the same shape
-##  - pushed up, the palms still on the sand hold her there until the reflex peels them: her turn (SUP_PUSH_HOLD) and her
-##    travel (SUP_ANCHOR, by their load); once the first has peeled she leans on forward over the other (SUP_CREEP)
+##  - the palms push her away from them along each arm (palm to shoulder, by each hand's load: up and back, and out from
+##    the flat palm), latched as the push starts (_push_line): SUP_PUSH_LIFT of travel on a smooth plateau of speed over
+##    SUP_PUSH.x, and the push turns her nose up SUP_PUSH.y; both are followed (SUP_PUSH_K), so she comes to rest on her
+##    opened arms as the push ends whatever the tick
+##  - pushed up, the palms still on the sand hold her there until the reflex peels them: her turn and her height
+##    (SUP_PUSH_K) and her travel (SUP_ANCHOR, by their load); once the first has peeled she leans on forward over the
+##    other (SUP_CREEP, taken up at SUP_CREEP_K)
 ##  - pushed off her palms her arms do not stroke her off (they peel and the rig sweeps them back as she goes) and her
 ##    legs wait for her hands: their first downbeat comes SUP_KICK_AT after the last palm leaves the sand
 ## and each resting hand's weight (SUP_TONE, SUP_DAMP, SUP_HOLD, the push and the settle as it lands, SUP_SINK) is its
 ## load: a flat palm 1, a hand on its fingertips only SUP_TIP_LOAD, a palm part rolled between (limb_reflex out roll, tip)
-const SUP_PUSH_LIFT := 0.75                # m/s2: the palms' push at its peak (one palm's whole load), sin(2 pi u) over SUP_PUSH.x: her chest rises 8-10 mm and is at rest on her opened arms as the push ends (B91c J78/J83; 0.85 and up straightens both arms at once and the two palms let go together, peel lag 0.10)
-const SUP_KICK_AT := 0.08                 # s: her legs' first downbeat comes this long after her last palm leaves the sand (pushed off her palms: their stroke waits for her hands)
-const SUP_ANCHOR := 25.0                  # 1/s: after the push, while a palm is still on the sand, her travel goes to SUP_CREEP at this, by the hands' load (J57: no palm on the sand past 0.35 m/s; J78: the second palm peels at 0.5 m/s or slower against its shoulder)
-const SUP_CREEP := 0.145                  # m/s: pushed up, she leans on forward over her planted palms (her arms swing over them) until they peel: she is moving (J78: the first peeled wrist under 80 mm until she is)
-const SUP_PUSH_HOLD := 25.0               # 1/s: after the push, a palm still on the sand holds her trunk's turn (the nose-up the push gave her stays until the palms peel)
+## (push lift 2; J78 push: the elbows opened 4.6-7.3 deg of the 8 asked) ROOT: the palm is planted, so an elbow opens only
+## as her shoulder moves away from it along the arm, and the old push went mostly up (between the sand's normal and the
+## arm), a 64 deg arm taking ~0.44 of a rise; and it was open loop: sin(2 pi u) on her speed, with the water's drag eating
+## the up half, ended sinking (-0.012 m/s) and her chest fell back from 10.6 to 7 mm before the first palm peeled. Now the
+## push is along the arms, followed, and held: B91c the arms lengthen 11-12 mm (the reflex's peel waits for 10), elbows
+## open 9-15 deg, chest up 11-12 mm when she moves off (J83 5-15)
+const SUP_PUSH_LIFT := 0.008               # m: her travel along the arms over the push (one palm's whole load; a fingertip hand SUP_TIP_LOAD of it): its speed ramps over SUP_PUSH_RAMP of the push at each end, peak 0.044 m/s (J83 counts her moved off at 0.05)
+const SUP_PUSH_RAMP := 0.25               # share of the push its speed takes to come up (sin2), and to go
+const SUP_PUSH_K := Vector2(40.0, 10.0)   # 1/s: the push's speed and turn are followed at x; her pitch is pulled to its line at y (the push's nose-up, held while a palm stays on the sand)
+const SUP_KICK_AT := 0.12                 # s: her legs' first downbeat comes this long after her last palm leaves the sand (pushed off her palms: their stroke waits for her hands; push lift 2: 0.08 -> 0.12 once the wait really held, below: at 0.08 her kick ran the second wrist off the sand at 0.46-0.49 m/s at 20 Hz, J78 0.5)
+const SUP_ANCHOR := 25.0                  # 1/s: after the push, while both palms are still on the sand, her travel goes to rest at this, by the hands' load (J57: no palm on the sand past 0.35 m/s; J78: the second palm peels at 0.5 m/s or slower against its shoulder)
+const SUP_CREEP := 0.11                   # m/s: pushed up, once the first palm has peeled she leans on forward over the other (her arm swings over it) until it peels: she is moving (J78: the first peeled wrist under 80 mm until she is). (push lift 2: 0.145, taken up by the fingertip hand's load, 0.25 x SUP_ANCHOR: she was still gaining, 0.13-0.17 m/s, as the second hand peeled, and its first ticks off the sand went with her, J57 R slide 10 mm at 30 Hz; now 6-8 mm)
+const SUP_CREEP_K := 25.0                 # 1/s: her lean takes up SUP_CREEP at this (wrist up 36-42 mm before she moves, J78 80)
 const SUP_TIP_LOAD := 0.25                # a hand resting on its fingertips only carries this share of a flat palm's (the second hand of a touch, limb_reflex TOUCH_TIP_ROLL: J78 rest, at most one palm takes her)
 var feel_scull := 1.0                     # 0..1: (living hover) the share of her hands that scull (a hand the reflex has taken to the sand, reaching or resting, does not): her trim's stilling is theirs
 var feel_breath := 0.0                    # the body's breath (centred x depth; body_rig feeds it each frame)
 var feel_palms := []                      # per hand (L, R): {"on": a palm rests on the sand, "pt": the point (world), "sh": its shoulder (world); push lift: "tact", "roll", "tip", "push_hold" from limb_reflex out}
 var _feel_pos := Vector3.ZERO             # her eye's place when the body last fed them (the shoulders move with her since)
-var _sup := [{"on": false, "t": 0.0, "y0": 0.0, "l0": 0.0, "load": 1.0, "hold": false}, {"on": false, "t": 0.0, "y0": 0.0, "l0": 0.0, "load": 1.0, "hold": false}]
+var _sup := [{"on": false, "t": 0.0, "y0": 0.0, "l0": 0.0, "load": 1.0, "hold": false, "tip": false}, {"on": false, "t": 0.0, "y0": 0.0, "l0": 0.0, "load": 1.0, "hold": false, "tip": false}]
 var _push_d := Vector3.ZERO               # (push lift) the line her palms push her along, by their load (as the push began: _push_line)
+var _push_p0 := 0.0                       # (push lift 2) rad: her pitch as the push began (the push turns her nose up from it)
 var _launch_palms := false               # (push lift) this push-off started from her palms (her legs start her; no arms' stroke)
 var _push_free := false                   # (push lift) from the push's start (or the reflex holding a palm for it) until no palm rests: the strut and the rest plane let her go
 var _settle_t := -1.0                     # s into the settle onto palms that just landed (-1: none)
@@ -954,6 +964,7 @@ func _sup_sense() -> void:
 			if _settle_t < 0.0 or _settle_t >= 0.5 * SUP_RETRIM: _settle_t = 0.0
 		sp.on = on
 		sp.load = ld
+		sp.tip = on and bool(fp.get("tip", false))
 		sp.hold = on and bool(fp.get("push_hold", false))
 	var rest: bool = _sup[0].on or _sup[1].on
 	if rest and (_push_t >= 0.0 or _sup[0].hold or _sup[1].hold): _push_free = true
@@ -974,9 +985,10 @@ func _rest_load() -> float:
 		if sp.on: w += float(sp.load)
 	return minf(1.0, w)
 
-## (push lift) the line her resting palms push her along, at one palm's whole load (less on lighter hands): the sand's
-## reaction on each palm, between its normal (up) and the arm's own line (palm to shoulder: the palm does not slide), by
-## its load; her shoulders as the body last felt them, moved with her since
+## (push lift) the line her resting palms push her along, at one palm's whole load (less on lighter hands): each palm
+## pushes her away along its arm (palm to shoulder: the palm does not slide), by the weight the hand can take (a flat
+## palm 1, a hand on its fingertips SUP_TIP_LOAD; push lift 2: not its load this tick, which the reflex's heel unload
+## dips as her breath lifts her, B91d 0.62 at the stick); her shoulders as the body last felt them, moved with her since
 func _push_line() -> Vector3:
 	var d := Vector3.ZERO
 	var w := 0.0
@@ -986,8 +998,9 @@ func _push_line() -> Vector3:
 		var fp: Dictionary = feel_palms[i]
 		var a: Vector3 = (fp.sh as Vector3) + (pos - _feel_pos) - (fp.pt as Vector3)
 		if a.length() < 1e-3: continue
-		d += (a.normalized() + Vector3.UP).normalized() * float(sp.load)
-		w += float(sp.load)
+		var lw: float = SUP_TIP_LOAD if bool(sp.tip) else 1.0
+		d += a.normalized() * lw
+		w += lw
 	return d / maxf(1.0, w)
 
 ## (living hover) one sub-step of her breath's buoyancy and her palms' support (her trim, drifting, under water)
@@ -1528,7 +1541,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 		var rk := exp_k(1.0 / RECOIL_T, sdt)
 		if underwater and not has_input: vel -= _recoil * rk * clampf(floor_trim, 0.0, 1.0)
 		_recoil *= 1.0 - rk
-		if has_input and not _had_input and underwater and _push_t < 0.0 and support_w() > 0.5: _push_t = 0.0; _push_d = _push_line()
+		if has_input and not _had_input and underwater and _push_t < 0.0 and support_w() > 0.5: _push_t = 0.0; _push_d = _push_line(); _push_p0 = att_pitch
 		_had_input = has_input
 		if _push_t >= 0.0:
 			if _push_t < SUP_PUSH.x and has_input:
@@ -1645,7 +1658,16 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var was_live := kick_live
 				var amp0 := _kick_amp_x     # (swim r6) the wave's size before this tick's step (the push-off's phase is set from rest)
 				var legs_wait: bool = _launch_palms and _push_free and launch_t >= 0.0     # (push lift) pushed off her palms her legs wait for her hands to leave the sand (their wave does not build under the held launch)
+				var lt_hold := launch_t
 				var drive: float = _kick_step(h, kicking and not legs_wait, spr, first and _in(inp, "boost_just_pressed", false), throttle) if not c.thalassa_exact else 0.0
+				# (push lift 2) ROOT of a swim-off that went by the tick: the wait's kick step let go of the push-off (a kick
+				# not wanted resets launch_t and the tip), so the next sub-step began it again, every other sub-step. Which
+				# of the two the last palm's leaving fell on decided her launch: held from her palms (first downbeat
+				# SUP_KICK_AT on, no arms' stroke) or begun afresh (the arms' stroke push, the downbeat 0.45 s on). It fell
+				# on the fresh one at 20-120 Hz in B91c/B91d, so the downbeat came 0.45 s late, and by the sub-step's
+				# parity it raced the reflex's seabed brush, J52 B91d 120 Hz. The wait holds the launch's clock and its tip
+				if legs_wait:
+					launch_t = lt_hold; _tip_t = 0.0; _tip_fin = -1.0; _tip_from = att_pitch
 				if kicking:
 					var v_top: float = (base_max + dive_bonus + slip_bonus) * throttle
 					var v_par: float = vel.dot(dir)
@@ -1816,16 +1838,35 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					vel.y += (vg - vel.y) * exp_k(FLOOR_HOLD_K * floor_trim, h)
 			if not c.thalassa_exact and underwater and not has_input and not treading: _hover_step(h, clampf(floor_trim, 0.0, 1.0))     # (living hover)
 			if not c.thalassa_exact and _push_t >= 0.0:
-				att_rate += SUP_PUSH.y * sin(TAU * clampf(_push_t / SUP_PUSH.x, 0.0, 1.0)) * h     # (living hover) the fingertips' push: her shoulders lifted, a nose-up couple (push lift: and the straightening arms brake it as the push ends)
-				vel += _push_d * (SUP_PUSH_LIFT * sin(TAU * clampf(_push_t / SUP_PUSH.x, 0.0, 1.0)) * h)     # (push lift) and her palms lift her off the sand: up and back along her opening arms, which then come to their stop and hold her there
+				# (living hover) the fingertips' push: her shoulders lifted, her nose up SUP_PUSH.y on a minimum-jerk curve,
+				# followed (push lift 2)
+				var pu := clampf(_push_t / SUP_PUSH.x, 0.0, 1.0)
+				var mj := pu * pu * pu * (10.0 + pu * (-15.0 + 6.0 * pu))
+				var p_rate := SUP_PUSH.y * 30.0 * pu * pu * (1.0 - pu) * (1.0 - pu) / SUP_PUSH.x + SUP_PUSH_K.y * (_push_p0 + SUP_PUSH.y * mj - att_pitch)
+				att_rate += (p_rate - att_rate) * exp_k(SUP_PUSH_K.x, h)
+				# (push lift) and her palms push her away from them along her opening arms, which then come to their stop and
+				# hold her there (push lift 2: her speed along the line followed on its plateau; across it she is free)
+				var pdl := _push_d.length()
+				if pdl > 1e-4:
+					var pdn := _push_d / pdl
+					var g := 1.0
+					if pu < SUP_PUSH_RAMP: g = pow(sin(0.5 * PI * pu / SUP_PUSH_RAMP), 2.0)
+					elif pu > 1.0 - SUP_PUSH_RAMP: g = pow(sin(0.5 * PI * (1.0 - pu) / SUP_PUSH_RAMP), 2.0)
+					var vd := SUP_PUSH_LIFT * pdl * g / ((1.0 - SUP_PUSH_RAMP) * SUP_PUSH.x)
+					vel += pdn * ((vd - vel.dot(pdn)) * exp_k(SUP_PUSH_K.x, h))
 				_push_t += h
 			elif not c.thalassa_exact and _push_free and sup_on:
-				att_rate *= exp(-SUP_PUSH_HOLD * h)     # (push lift) pushed up, the palm still on the sand holds her trunk where the push left it, until it peels
+				# (push lift) pushed up, the palm still on the sand holds her trunk where the push left it, until it peels
+				# (push lift 2: her pitch held on the push's line; damping her turn alone let buoyancy's couple turn her back)
+				att_rate += (SUP_PUSH_K.y * (_push_p0 + SUP_PUSH.y - att_pitch) - att_rate) * exp_k(SUP_PUSH_K.x, h)
 				# (and her travel: the hands still down hold it by their weight, a hand on its fingertips little; once the first
-				# has peeled she leans on over the hand still down, forward at SUP_CREEP, its arm swinging over it)
-				var ka := 1.0 - exp(-SUP_ANCHOR * _rest_load() * h)
-				var cr := forward(yaw, 0.0) * (SUP_CREEP if not (_sup[0].on and _sup[1].on) else 0.0)
+				# has peeled she leans on over the hand still down, forward at SUP_CREEP, its arm swinging over it; and her
+				# height: she rests on her straight arms, push lift 2, she sank back 3-4 mm as they were to peel)
+				var both: bool = _sup[0].on and _sup[1].on
+				var ka := 1.0 - exp(-(SUP_ANCHOR * _rest_load() if both else SUP_CREEP_K) * h)
+				var cr := forward(yaw, 0.0) * (0.0 if both else SUP_CREEP)
 				vel.x += (cr.x - vel.x) * ka; vel.z += (cr.z - vel.z) * ka
+				vel.y -= vel.y * ka
 			if has_input:
 				swim_phase += h * (10.6 if spr else 6.2)
 		else:
