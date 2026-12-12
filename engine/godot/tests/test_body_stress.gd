@@ -4016,9 +4016,11 @@ func _hoverleg_end() -> String:
 ##                    (its mean over the case's last FL_CRUISE_S s) over FL_EASE s or more (10 % to 90 % of the way); and
 ##                    within FL_LOW_S s of the lift it is never lower than the hover look (J84's mean)
 ##  J89 approach dip   before the hands' reflex first notices the sand (either hand leaves idle), both wrists stay FL_DIP m
-##                    or more over it (the flare and the long glide arm do not point down at sand she has not felt)
+##                    or more over it (the flare and the long glide arm do not point down at sand she has not felt), and
+##                    from the flare the wrists are FL_SPAN m apart at most (r4 launch, R4: no aeroplane arms)
+## (r4 launch) J87's forearm band 40 deg (R1; every tick over 0.3 m/s whoever holds the hand is J78 swim-off's); J90 launch (LN_*, R2), in _launch_end
 const FL_PULL_S := 1.5
-const FL_FOREARM := 35.0
+const FL_FOREARM := 40.0             # (r4 launch, R1: 35 -> 40, the critique r3 band)
 const FL_ELBOW := 90.0
 const FL_WRIST := 0.150
 const FL_ONSET := 0.05
@@ -4030,7 +4032,28 @@ const FL_NOD_T := 3.0
 const FL_CRUISE_S := 0.5
 const FL_EASE := 0.8
 const FL_LOW_S := 1.0
-const FL_DIP := 0.25
+## (r4 launch; natural_critique_r3 R4) RE-BASED 250 -> 150 mm. The derivation: before she has felt the sand her hand
+## may hang relaxed, fingers down, so its lowest point is the fingertips, TOUCH_TIP 0.106 m along the fingers from the
+## wrist (limb_reflex; the body_skin hand blob); the fend keeps a swimming hand's skin FEND_SWIM_CLEAR 0.035 m off a
+## surface (limb_reflex). 0.106 + 0.035 = 0.141 m, rounded up to 0.150: a wrist this high cannot touch sand with any
+## part of a relaxed hand. 250 mm was a height band with no such reason, and only a near-level arm reaches it from
+## shoulders 0.25-0.30 m over the sand: it carried the arms out wide (r3 flow's HV_CLEAR 0.31 m, the aeroplane)
+const FL_DIP := 0.150
+const FL_SPAN := 0.80              # m: (r4 launch, R4) the wrists apart at most from the flare to the notice (3.1 x her 0.254 m shoulders; the critique's 2.2 x span band is 0.56 m: report)
+## (r4 launch; natural_critique_r3 R2, Gary 11 Dec "as natural as possible, not robotic") J90 launch, B91c/B91d: in the
+## LN_WIN s after her last palm leaves the sand her speed rises at most LN_ACC m/s2 (over LN_ACC_S s), from LN_V.x to LN_V.y m/s
+## takes LN_RAMP s or more, and she is at most LN_V1 m/s LN_V1_S s after the palm; in the LN_GATHER_S s before her first
+## downbeat a knee is bent LN_GATHER deg or more (she gathers, then kicks: r3 surged 0.13 -> 1.46 m/s in 0.4 s, 5.1 m/s2, on
+## knees at 10-14 deg). The bands are the critique's
+const LN_WIN := 1.0
+const LN_ACC := 3.0
+const LN_ACC_S := 0.1
+const LN_V := Vector2(0.15, 1.0)
+const LN_RAMP := 0.6
+const LN_V1 := 1.4
+const LN_V1_S := 1.0
+const LN_GATHER := 30.0
+const LN_GATHER_S := 0.2
 const LV_HOVER := Vector2(14.5, 17.5)
 const LV_LEGS := Vector2(13.0, 17.5)
 const LV_PEL_H := Vector2(8.0, 30.0)
@@ -4096,6 +4119,9 @@ func _living_row(p: Dictionary) -> void:
 		r["ph" + sd] = str((o.get(sd.to_upper(), {}) as Dictionary).get("phase", "idle"))
 		if OS.has_environment("BS_LV_DUMP"): r["sy" + sd] = ash.y - sy if is_finite(sy) else INF; r["wp" + sd] = awr; r["ep" + sd] = ael; r["sp" + sd] = ash
 	if OS.has_environment("BS_LV_DUMP"): r["ax"] = (p.neckPos - p.pelvisPos).normalized(); r["vel"] = sw.vel
+	# (r4 launch) J89's wrist span (R4); J90's first downbeat: s since the motor's first downbeat of a push-off began (-1: none)
+	r["span"] = ((sk["hand_l"] as Transform3D).origin - (sk["hand_r"] as Transform3D).origin).length()
+	r["ld"] = float(sw.launch_downbeat()) if sw.has_method("launch_downbeat") else -1.0
 	(rec.lv as Array).append(r)
 
 func _living_end() -> String:
@@ -4236,6 +4262,9 @@ func _lv_json(v):
 ## (r3 flow) J87 swim-off pull, J88 head nod, J89 approach dip (see FL_*)
 func _flow_end(rows: Array, stick: float, hover_nose: float, at: Callable) -> String:
 	# ---- J87 swim-off pull
+	# (r4 launch; natural_critique_r3 R1) every tick over 0.3 m/s, whoever holds the hand, is J78 swim-off's (_nt_swimoff:
+	# NT_SO_V, NT_SO_FORE 40 deg, NT_SO_WRIST 150 mm, the reflex thread 9a7df8d); J87 keeps the rig's ticks, its forearm
+	# band raised to the same 40 deg
 	var i_s: int = at.call(stick)
 	var fa_min := {"l": INF, "r": INF}; var fa_t := {"l": NAN, "r": NAN}
 	var el_max := {"l": -INF, "r": -INF}; var el_t := {"l": NAN, "r": NAN}
@@ -4261,6 +4290,7 @@ func _flow_end(rows: Array, stick: float, hover_nose: float, at: Callable) -> St
 	if is_nan(p_lag) or p_lag < FL_PULL_LAG: _fail("J87", "swim-off pull: the pulls start %.3f s apart (L %.3f R %.3f; at least %.2f: not one clock)" % [p_lag, float(onset.get("l", NAN)), float(onset.get("r", NAN)), FL_PULL_LAG])
 	var txt := "; swim-off pull: forearm off plumb min L %.1f (%.2f s) R %.1f (%.2f s) deg, elbow max L %.1f R %.1f deg, wrist over sand min L %.0f R %.0f mm, onsets L %.3f R %.3f s (apart %.3f)" % [
 		float(fa_min.l), float(fa_t.l), float(fa_min.r), float(fa_t.r), float(el_max.l), float(el_max.r), float(wy_min.l) * 1000.0, float(wy_min.r) * 1000.0, float(onset.get("l", NAN)), float(onset.get("r", NAN)), p_lag]
+	txt += _launch_end(rows, stick)
 	# ---- J88 head nod
 	var i_l := i_s; var n_l := -INF
 	for i in range(i_s, rows.size()):
@@ -4297,12 +4327,64 @@ func _flow_end(rows: Array, stick: float, hover_nose: float, at: Callable) -> St
 	if low < hover_nose: _fail("J88", "within %.1f s of the lift the head drops to %.1f deg at %.2f s, under the hover look %.1f" % [FL_LOW_S, low, low_t, hover_nose])
 	txt += "; head nod: lift %.1f deg at %.2f s, worst %.1f s swing %.1f deg (by %.2f s), cruise %.1f deg reached over %.2f s (%.2f-%.2f), lowest %.1f deg within %.1f s (hover %.1f)" % [n_l, t_l, FL_NOD_S, nod, nod_t, cruise, ease, t10, t90, low, FL_LOW_S, hover_nose]
 	# ---- J89 approach dip
+	# (r4 launch; natural_critique_r3 R4) and her arms are not carried out wide: from the flare (LV_FLARE.x) to the notice the
+	# two wrists are FL_SPAN m apart at most (r3 flow's HV_CLEAR band carried them out to 1.14 m, an aeroplane)
 	var dip := {"l": INF, "r": INF}; var dip_t := {"l": NAN, "r": NAN}; var ntc := NAN
+	var span := 0.0; var span_t := NAN
 	for r in rows:
 		if float(r.t) >= stick or str(r.phl) != "idle" or str(r.phr) != "idle": ntc = r.t; break
 		for sd in ["l", "r"]:
 			if float(r["wy" + sd]) < float(dip[sd]): dip[sd] = r["wy" + sd]; dip_t[sd] = r.t
+		if float(r.t) >= LV_FLARE.x - 1e-6 and float(r.span) > span: span = r.span; span_t = r.t
 	for sd in ["l", "r"]:
 		if float(dip[sd]) < FL_DIP: _fail("J89", "approach: the %s wrist %.0f mm over the sand at %.2f s before the reflex notices it (at %.2f s; at least %.0f)" % ["left" if sd == "l" else "right", float(dip[sd]) * 1000.0, float(dip_t[sd]), ntc, FL_DIP * 1000.0])
-	txt += "; approach dip: before the reflex notices the sand (%.2f s) the wrists over it min L %.0f mm (%.2f s) R %.0f mm (%.2f s)" % [ntc, float(dip.l) * 1000.0, float(dip_t.l), float(dip.r) * 1000.0, float(dip_t.r)]
+	if span > FL_SPAN: _fail("J89", "approach: the wrists %.0f mm apart at %.2f s before the reflex notices the sand (at most %.0f: relaxed forward or along her body, not out wide)" % [span * 1000.0, span_t, FL_SPAN * 1000.0])
+	txt += "; approach dip: before the reflex notices the sand (%.2f s) the wrists over it min L %.0f mm (%.2f s) R %.0f mm (%.2f s), apart at most %.0f mm (%.2f s)" % [ntc, float(dip.l) * 1000.0, float(dip_t.l), float(dip.r) * 1000.0, float(dip_t.r), span * 1000.0, span_t]
 	return txt
+
+## (r4 launch) J90 launch (see LN_*): measured on the motor's speed (her centre's travel, which the film's body follows)
+## and the drawn knees, from the tick her last palm leaves the sand
+func _launch_end(rows: Array, stick: float) -> String:
+	var i_off := -1
+	for i in range(rows.size() - 1, 0, -1):
+		if float(rows[i].t) < stick: break
+		if rows[i - 1].c and not rows[i].c: i_off = i; break
+	if i_off < 0:
+		_fail("J90", "launch: no palm left the sand after the stick"); return ""
+	var t_off: float = rows[i_off].t
+	var dt := float(rows[1].t) - float(rows[0].t)
+	var hw := maxi(1, roundi(LN_ACC_S * 0.5 / dt))
+	var acc := 0.0; var acc_t := NAN
+	var t15 := NAN; var t100 := NAN; var v1 := NAN
+	var t_db := NAN
+	for i in range(i_off, rows.size()):
+		var r: Dictionary = rows[i]
+		var tt: float = r.t
+		if is_nan(t_db) and float(r.ld) >= 0.0: t_db = tt
+		if tt > t_off + LN_WIN + 1e-6: break
+		if i - hw >= 0 and i + hw < rows.size():
+			var a := (float(rows[i + hw].v) - float(rows[i - hw].v)) / (float(rows[i + hw].t) - float(rows[i - hw].t))
+			if a > acc: acc = a; acc_t = tt
+		if is_nan(t15) and float(r.v) >= LN_V.x: t15 = tt
+		if is_nan(t100) and float(r.v) >= LN_V.y: t100 = tt
+		if is_nan(v1) and tt >= t_off + LN_V1_S - 1e-6: v1 = r.v
+	if is_nan(t_db):     # (a downbeat that began before the last palm left: search from the stick)
+		for i in range(rows.size()):
+			if float(rows[i].t) >= stick and float(rows[i].ld) >= 0.0: t_db = rows[i].t; break
+	if is_nan(t100):
+		for i in range(i_off, rows.size()):
+			if float(rows[i].v) >= LN_V.y: t100 = rows[i].t; break
+	var kg := -INF; var kg_t := NAN
+	if not is_nan(t_db):
+		for r in rows:
+			if float(r.t) > t_db + 1e-6: break
+			if float(r.t) < t_db - LN_GATHER_S - 1e-6: continue
+			for sd in ["L", "R"]:
+				if float(r["k" + sd]) > kg: kg = r["k" + sd]; kg_t = r.t
+	var ramp := t100 - t15
+	if acc > LN_ACC: _fail("J90", "launch: her speed rises %.2f m/s2 at %.2f s (within %.1f s of her last palm at %.2f s; at most %.1f: her kick starts her, she is not towed)" % [acc, acc_t, LN_WIN, t_off, LN_ACC])
+	if is_nan(ramp) or ramp < LN_RAMP: _fail("J90", "launch: %.2f to %.2f m/s in %.2f s (%.2f-%.2f s; at least %.1f)" % [LN_V.x, LN_V.y, ramp, t15, t100, LN_RAMP])
+	if is_nan(t_db) or kg < LN_GATHER: _fail("J90", "launch: the knees bend at most %.1f deg in the %.2f s before her first downbeat (at %.2f s; at least %.0f: she gathers, then kicks)" % [kg, LN_GATHER_S, t_db, LN_GATHER])
+	if is_nan(v1) or v1 > LN_V1: _fail("J90", "launch: %.2f m/s %.1f s after her last palm (at most %.1f: an easy swim-off)" % [v1, LN_V1_S, LN_V1])
+	return "; launch: last palm off %.2f s, first downbeat %.2f s, knees gathered %.1f deg (%.2f s) in the %.2f s before it, peak acceleration %.2f m/s2 (%.2f s), %.2f to %.2f m/s over %.2f s (%.2f-%.2f), %.2f m/s %.1f s after the palm" % [
+		t_off, t_db, kg, kg_t, LN_GATHER_S, acc, acc_t, LN_V.x, LN_V.y, ramp, t15, t100, v1, LN_V1_S]

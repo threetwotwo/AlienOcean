@@ -419,6 +419,13 @@ func _leg_goal(k_att: float) -> Vector3:
 		# round (DIVE_EXT, how far she has turned) she drives her legs up behind her into her line
 		var ex := smoothstep01(DIVE_EXT.x, DIVE_EXT.y, _tip_from - att_pitch)
 		return Vector3(lerpf(DIVE_PIKE.x, LEG_KICK.x, ex), lerpf(DIVE_PIKE.y, LEG_KICK.y, ex), 1.0)
+	if launch_t >= 0.0 and _launch_palms:
+		# (r4 launch) off her palms: she gathers (LAUNCH_GATHER, in over LAUNCH_GATHER_S from the stick), then her first
+		# downbeat sweeps the gather out into her line over PALM_PUSH (a minimum-jerk drive), firmly
+		var gw := smoothstep01(0.0, LAUNCH_GATHER_S, maxf(0.0, _gather_t))
+		var lu := clampf((launch_t - LAUNCH_SWEEP_AT) / PALM_PUSH, 0.0, 1.0)
+		var mj := lu * lu * lu * (10.0 + lu * (-15.0 + 6.0 * lu))
+		return Vector3(lerpf(LAUNCH_GATHER.x, LEG_KICK.x, mj), lerpf(LAUNCH_GATHER.y, LEG_KICK.y, mj), lerpf(LAUNCH_GATHER.z * gw, 1.0, smoothstep01(0.0, 0.3, lu)))
 	if launch_t >= 0.0:
 		# (swim r9) her hips drive her legs into her line, in over LAUNCH_HIP_S; her knees follow through the chain
 		var kw := smoothstep01(LAUNCH_SWEEP_AT, LAUNCH_SWEEP_AT + LAUNCH_PUSH, launch_t)
@@ -553,6 +560,14 @@ func tip_progress(min_span := 0.0) -> float:
 	if absf(d) < 1e-3: return 1.0
 	var span := maxf(absf(d), min_span)
 	return clampf(1.0 - wrapf(_tip_goal - att_pitch, -PI, PI) * signf(d) / span, 0.0, 1.0)
+
+## (r4 launch) s: the push-off's sweep, her first downbeat (off her palms PALM_PUSH, else LAUNCH_PUSH)
+func _launch_push() -> float:
+	return PALM_PUSH if _launch_palms else LAUNCH_PUSH
+
+## (r4 launch) s since her first downbeat of a push-off began (-1: none, or the push-off is over): tests read it (J90)
+func launch_downbeat() -> float:
+	return launch_t - LAUNCH_SWEEP_AT if launch_t >= LAUNCH_SWEEP_AT else -1.0
 
 ## s into the push-off's tip (-1: none): the rig's arms pull back on it and ride the tip (body_rig, swim r8)
 func tip_time() -> float:
@@ -909,6 +924,26 @@ var _sup := [{"on": false, "t": 0.0, "y0": 0.0, "l0": 0.0, "load": 1.0, "hold": 
 var _push_d := Vector3.ZERO               # (push lift) the line her palms push her along, by their load (as the push began: _push_line)
 var _push_p0 := 0.0                       # (push lift 2) rad: her pitch as the push began (the push turns her nose up from it)
 var _launch_palms := false               # (push lift) this push-off started from her palms (her legs start her; no arms' stroke)
+## (r4 launch; natural_critique_r3 R2: "the launch surge on stiff legs", 0.13 -> 1.46 m/s in 0.4 s, 5.1 m/s2, on one downbeat
+## with the knees at 10-14 deg; Gary 11 Dec "as natural as possible, not robotic") ROOT: off her palms her speed was the
+## stick's, not her legs': the sweep pushed LAUNCH_SHARE of the asked speed whatever the legs drew, and the catch-up servo
+## (the STAND-IN) pulled her on toward it from the sweep's middle, while her legs, driven into her line (LAUNCH_KNEE_SHARE
+## of their hold, LEG_KICK) through the legs' wait, had straightened to 14 deg before the downbeat: no bend to kick from.
+## Off her palms now she gathers as she pushes and peels (LAUNCH_GATHER: her knees drawn up, the shins rising behind
+## her, through m02's leg chain, which the rig draws), and her first downbeat is that gather swept out into her line
+## over PALM_PUSH (a minimum-jerk drive of the chain's goal): its push is LAUNCH_KICK_K per rad of the chain's knee
+## actually swept (x her line's share), so the speed is sized by the kick she shows. The kick's wave then takes her on;
+## the catch-up servo is held off through the sweep and comes back capped (PALM_CATCH: a slow build she can kick for,
+## lifted over its time), so she reaches her cruise over a few beats. The arms' stroke launch (out of an open-water hover)
+## is unchanged
+const LAUNCH_GATHER := Vector3(0.05, 1.00, 0.85)   # her gather off her palms: hips (rad, + thighs toward her belly: a touch), knees (rad, 57 deg: the shins up behind her), the share of her hold (LEG_TONE)
+const LAUNCH_GATHER_S := 0.30             # s: from the stick her gather comes in over this (with the push, the peel)
+const PALM_PUSH := 0.45                   # s: her first downbeat off her palms: the gather swept out into her line (LAUNCH_PUSH 0.38 is the arms' launch's)
+const LAUNCH_KICK_K := 0.62               # m/s per rad of her knee swept out in that downbeat (x att_along): ~0.5 m/s from her gather
+const PALM_CATCH := Vector2(1.4, 1.0)     # the catch-up servo after that downbeat: her speed rises at most this many m/s2 with it at first (its pull and her beats' together), the cap growing e-fold every this many s
+var _gather_t := -1.0                     # (r4 launch) s into her gather off her palms (-1: none)
+var _lk_prev := 0.0                       # (r4 launch) her chain's knee last sub-step (the downbeat's push is what it sweeps out)
+var _palm_after := -1.0                   # (r4 launch) s since her downbeat off her palms ended (-1: none): PALM_CATCH
 var _push_free := false                   # (push lift) from the push's start (or the reflex holding a palm for it) until no palm rests: the strut and the rest plane let her go
 var _settle_t := -1.0                     # s into the settle onto palms that just landed (-1: none)
 var _settle_a := 0.0                      # m/s2: its depth (the lift lost)
@@ -1668,6 +1703,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# parity it raced the reflex's seabed brush, J52 B91d 120 Hz. The wait holds the launch's clock and its tip
 				if legs_wait:
 					launch_t = lt_hold; _tip_t = 0.0; _tip_fin = -1.0; _tip_from = att_pitch
+				if _gather_t >= 0.0: _gather_t += h     # (r4 launch) her gather's clock (it runs through the legs' wait)
+				if not kicking: _palm_after = -1.0
 				if kicking:
 					var v_top: float = (base_max + dive_bonus + slip_bonus) * throttle
 					var v_par: float = vel.dot(dir)
@@ -1695,8 +1732,9 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 						# launch's clock starts SUP_KICK_AT short of its sweep and waits there until her last palm leaves the sand)
 						_launch_palms = _push_free and not c.thalassa_exact
 						launch_t = maxf(0.0, LAUNCH_SWEEP_AT - SUP_KICK_AT) if _launch_palms else 0.0
+						_gather_t = 0.0 if _launch_palms else -1.0; _lk_prev = leg_k; _palm_after = -1.0     # (r4 launch)
 						_tip_t = 0.0; _tip_fin = -1.0; _tip_from = att_pitch; _tip_goal = asin(clampf(dir_line.y, -1.0, 1.0))     # (swim r9) her tip's clock, from where she floats
-						if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_SWEEP_AT + LAUNCH_PUSH - launch_t)
+						if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_SWEEP_AT + _launch_push() - launch_t)
 						# (lever 5 r2) a dive's push-off: her push's line bends with her (_dive_bend), and her phrase starts here
 						_dive_po = dive_kick
 						if _dive_po:
@@ -1718,14 +1756,19 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 							# J78 peel 0.55 m/s, J57), and the kick's wave waits with it (its feet top their rise as the sweep ends)
 							kick_ph -= kick_hz * (launch_t - (LAUNCH_SWEEP_AT - SUP_KICK_AT))
 							launch_t = LAUNCH_SWEEP_AT - SUP_KICK_AT
-						var lu := clampf((launch_t - LAUNCH_SWEEP_AT) / LAUNCH_PUSH, 0.0, 1.0)
+						var lu := clampf((launch_t - LAUNCH_SWEEP_AT) / _launch_push(), 0.0, 1.0)
 						launch_tuck = 0.0     # (swim r9: no gather)
-						if launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * h
+						if _launch_palms:
+							# (r4 launch) her first downbeat's push: what her knee sweeps out of the gather into her line
+							if launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_KICK_K * maxf(0.0, _lk_prev - leg_k) * along
+						elif launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * h
 						if launch_t < LAUNCH_STROKE.x:     # (swim r9) her arms' stroke's push (its couple turns her: the attitude)
 							var gu := launch_t / LAUNCH_STROKE.x
 							if not _launch_palms: v_par += (DIVE_STROKE if _dive_po else LAUNCH_STROKE.z) * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * h     # (lever 5 r2: a dive's, a full pull; push lift: not off her palms, which peel one by one: their stroke's push came on at its peak as the second let go, 4 m/s2, J78 peel 0.55 m/s)
-						servo = smoothstep01(0.5, 1.0, lu)
-						if lu >= 1.0: launch_t = -1.0; launch_tuck = 0.0
+						servo = smoothstep01(0.5, 1.0, lu) if not _launch_palms else 0.0     # (r4 launch: off her palms her legs start her, no catch-up through the sweep)
+						if lu >= 1.0:
+							if _launch_palms: _palm_after = 0.0
+							launch_t = -1.0; launch_tuck = 0.0; _gather_t = -1.0
 					# (swim r11) her travel off her line comes round as her bank holds the turn (its yaw part; climbing and diving
 					# at the steering's own rate)
 					var p_lat := _yaw_axis(dir) * perp2.dot(_yaw_axis(dir))
@@ -1733,7 +1776,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var glide_c: float = c.glide_c
 					# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 					var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
-					v_par += v_goal * v_goal / glide_c * drive * along * h
+					var dv_beat: float = v_goal * v_goal / glide_c * drive * along * h
+					v_par += dv_beat
 					# STAND-IN (the catch-up servo). Root: with the water's drag alone her speed answers the stick in C / 2v
 					# (over a second), and the game's launch out of a hover and its recovery after a bump were tuned on
 					# Thalassa's servo (m02 steer_rate; tests T3, the hover-to-cruise feel). Far under the asked speed (10 %
@@ -1755,9 +1799,18 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					# downbeat by 0.2 s (swim.py po_steps_unled 1 of 2, INFO): open. Removal as above, and the push-off's
 					# camera re-based on the beats' surges
 					var al_s: float = pow(along, LAUNCH_SERVO_LINE) if _tip_t >= 0.0 else along
-					if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up * servo * al_s, h)     # (attitude: as far as her body lies in her line)
+					if v_par < v_top:
+						var dv_c: float = (v_top - v_par) * exp_k(rate * catch_up * servo * al_s, h)     # (attitude: as far as her body lies in her line)
+						if _palm_after >= 0.0:
+							# (r4 launch) after her downbeat off her palms the servo builds slowly: what she can kick for
+							# (it fills in under her beats, not on top of them: a downbeat's own surge, ~2.5 m/s2, is hers)
+							dv_c = minf(dv_c, maxf(0.0, PALM_CATCH.x * exp(_palm_after / PALM_CATCH.y) * h - dv_beat))
+							_palm_after += h
+							if _palm_after > 3.0 * PALM_CATCH.y + 1.0: _palm_after = -1.0
+						v_par += dv_c
 					if v_par > 0.0: v_par /= 1.0 + v_par * h / glide_c     # water's drag, speed squared (exact for this step)
 					vel = dir * v_par + perp2
+					_lk_prev = leg_k
 				else:
 					vel += (tv - vel) * exp_k(rate, h)
 				var new_spd := get_speed()
@@ -1895,7 +1948,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# (swim r9) pushing off, her kick's steering comes with her first downbeat: the arms' stroke starts her tip alone
 			# (round 9's first try steered from the stick, the kick's critically damped pull toward her line with the stroke
 			# on top: 75 deg/s 0.6 s in, 10 -> 80 deg in 1.07 s)
-			if launch_t >= 0.0: k_att *= smoothstep01(LAUNCH_STEER.x, LAUNCH_SWEEP_AT + LAUNCH_PUSH, launch_t)
+			if launch_t >= 0.0: k_att *= smoothstep01(LAUNCH_STEER.x, LAUNCH_SWEEP_AT + _launch_push(), launch_t)
 			if _tip_t >= 0.0 and a.length() > 1e-3: k_att *= lerpf(LAUNCH_STEER.y, 1.0, att_along(a.normalized()))
 			var goal := asin(clampf(a.y / a.length(), -1.0, 1.0)) if a.length() > 1e-3 else att_pitch
 			if _tip_t >= 0.0:
