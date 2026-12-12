@@ -88,9 +88,12 @@ const BRUSH_COOL := 3.3        # s after a brush lets go before either hand brus
 const TOUCH_V_ON := 0.18       # m/s: slower than this a hand may come down to rest on the sand...
 const TOUCH_V_OFF := 0.26      # ...and past this both come off (J57 0.35)
 const TOUCH_STICK := 0.10      # the stick pushed past this: she means to swim, the hands come off
-const TOUCH_REACH := Vector2(0.955, 0.975)   # share of the drawn arm the wrist is put at (elbow 39-28 deg with these bones;
-                                             # the skeleton pass settles the shoulder ~1 cm nearer as she rests, +6 deg)
-const TOUCH_REACH_OUT := 0.99  # a resting palm lets go past this share (the arm straight)
+const TOUCH_REACH := Vector2(0.94, 0.96)     # share of the drawn arm the wrist is put at (elbow ~32 deg at rest, soft:
+                                             # at 0.955-0.975 it rested at 27 deg and had no room to open 8 deg as she
+                                             # pushed off before the arm ran straight, J78; the skeleton pass settles the
+                                             # shoulder ~1 cm nearer as she rests)
+const TOUCH_REACH_OUT := 0.99  # a resting palm lets go past this share (the arm straight)...
+const TOUCH_PUSH_REACH_OUT := 0.998   # ...pushing off it, only once the arm is all the way straight (the push opens it)
 const TOUCH_ANG := Vector2(1.085, 1.40)      # rad (62-80 deg): the angle off plumb that reach gives (J57 45, J78 62-78)
 const TOUCH_OUT := Vector2(0.12, 0.55)       # rad: the palm this far out of straight ahead (7-32 deg), per hand and touch
 const TOUCH_HOVER := 0.05      # m: the palm comes over its spot this far up, fingertips down...
@@ -112,7 +115,7 @@ const TOUCH_VUP := 0.80        # m/s: a resting palm lifts this fast when she mo
 ## takes her; a second hand that follows rests on its fingertips only, nearer, its elbow soft; a resting hand re-grips
 ## now and then (the heel lifts a little, or the fingertips), and its heel unloads as her breath and sway lift her off it
 const TOUCH_TIP_ROLL := 0.47   # the second hand's roll at most (tilt 8.2 deg: on its fingertips, J78 8)
-const TOUCH_TIP_REACH := Vector2(0.93, 0.95)  # and its share of the drawn arm (a little nearer, the elbow softer; at
+const TOUCH_TIP_REACH := Vector2(0.92, 0.94)  # and its share of the drawn arm (a little nearer, the elbow softer; at
                                               # 0.86-0.90 the arm stood under the 62 deg floor and the hand never came)
 const TOUCH_REGRIP := Vector2(1.6, 3.0)       # s between a resting hand's re-grips (its own draw each time)
 const TOUCH_REGRIP_T := 0.7    # s a re-grip takes (eased out and back)
@@ -793,7 +796,7 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				_lock(h, c)     # the first moment of the reach still aims at the freshest point
 			var o := hand_origin(h.pt, h.n, h.fing, GUARD_GAP if h.guard else GAP)     # (where the palm is held)
 			var d := (o - sh).length()
-			if d > L * (TOUCH_REACH_OUT if h.tact else REACH_OUT) or d < REACH_MIN * 0.8 or (h.pt - sh).dot(along) < -BEHIND: lost = true
+			if d > L * ((TOUCH_PUSH_REACH_OUT if h.hold_push else TOUCH_REACH_OUT) if h.tact else REACH_OUT) or d < REACH_MIN * 0.8 or (h.pt - sh).dot(along) < -BEHIND: lost = true
 			if h.miss > 0.008 and h.w > 0.9: lost = true     # the drawn arm cannot hold it there (follow-through moved the shoulder)
 			if lost:
 				h.phase = "withdrawing"; h.t = 0.0; h.goal = 0.0
