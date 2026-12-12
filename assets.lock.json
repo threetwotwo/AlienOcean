@@ -864,16 +864,16 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "e082d8e02cf8709c8b1838d03c0c0d12",
-   "bytes": 13223,
-   "store": "project files assets/world/island_r12/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12: reef flat grown + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts)"
+   "md5": "5846530ba3f42961ec4d9998dd8116e1",
+   "bytes": 13164,
+   "store": "project files assets/world/island_r14/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12 reef flat + R14 wall envelope + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "eaf371c44bede8e7538159f55bc7139c",
+   "md5": "8355e83300a6d07567420f85842110ff",
    "bytes": 720000,
-   "store": "project files assets/world/island_r12/",
+   "store": "project files assets/world/island_r14/",
    "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
   },
   {
@@ -893,9 +893,9 @@
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
    "built_by": "tools/worldmaker (S3 rock, level design R4)",
-   "md5": "8d2399d02f48ce459096cb036067389e",
-   "bytes": 6336364,
-   "store": "project files assets/world/island_r8/"
+   "md5": "beb851fa3e249874b300366b4d1bc81c",
+   "bytes": 5910908,
+   "store": "project files assets/world/island_r14/"
   },
   {
    "path": "engine/godot/assets/world/island/coral_heads.bin",

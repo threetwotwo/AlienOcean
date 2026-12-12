@@ -158,6 +158,7 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
     file: v.file.name,
     note: "'AORP', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (64 m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices, u8 sky per vertex (255 = nothing solid overhead) padded to 4 bytes; lod 0 = 0.5 m field (near), lod 1 = 1 m (far and the collision); the island grid is recessed under the rock (recess_cells), never holed",
     views: man.rock.wall.views || [],
+    envelope: (man.rock.wall.grow && man.rock.wall.grow.envelope) ? true : undefined, ends: man.rock.wall.ends || undefined,   // R14: the wall's growth envelope on (checks E1/E5)
     tile_m: 64, recess_cells: v.recess.cells, recess: v.recess, fallen_m3: v.fallen, measures: v.meas,
     pieces: v.pieces };
   return { island: v.island, file: v.file, desc, libMd5 };

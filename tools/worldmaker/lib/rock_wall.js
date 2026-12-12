@@ -37,7 +37,8 @@ const DEF = {
   steps: 46, rate: 0.05,
   joint_az: [25, 103], alcove: { y: 64, z: -30, depth: 4, half: 3.5, w: 1.2 },
   grow: { steps: 10, rate: 0.5, gnorm: 0.45, gpow: 1.5, top: -10.5, bottom: -36, efold: 20, swell_from: 90, lam: 16, conv: 2.5, reach: 6,
-    wOut: 0.6, wIn: 0.2, wSide: 0.3, spurBias: 0.02, spurs: true, spurMin: 0.55, spurGap: 14, spurW: 2.5, bodyMin: 0.25, bodyLam: 10, wUp: 1.0, wDown: 0.1, prow: { y: 4, z: -16, r: 9, feed: 0.8, reach: 6 } },
+    wOut: 0.6, wIn: 0.2, wSide: 0.3, spurBias: 0.02, spurs: true, spurMin: 0.55, spurGap: 14, spurW: 2.5, bodyMin: 0.25, bodyLam: 10, wUp: 1.0, wDown: 0.1, prow: { y: 4, z: -16, r: 9, feed: 0.8, reach: 6 },
+    envelope: null },   // R14 (design r14/design_review.md): { belly, crownPow, wMin, asym, secPow, endTaper } = no term stops on a plane; null = the R4b clips
   window: { y: 4, z: -18, half_h: 1.3, w: 1.0, steps: 26 },
   minThick: 2, smooth: 2, seed: 11,
 };
@@ -45,6 +46,7 @@ const DEF = {
 // W: world_height.js object; o: options (DEF + profile rock.wall)
 function grow(W, o) {
   o = Object.assign({}, DEF, o || {}); o.grow = Object.assign({}, DEF.grow, (o && o.grow) || {});
+  const EV = o.grow.envelope ? Object.assign({ belly: 0.62, crownPow: 2, wMin: 0.45, asym: 0.3, secPow: 2.0, endTaper: 14 }, o.grow.envelope) : null;
   const t0 = Date.now(), cs = o.cell, [bx0, bx1, by0, by1, bz0, bz1] = o.box;
   const nx = Math.round((bx1 - bx0) / cs), ny = Math.round((by1 - by0) / cs), nz = Math.round((bz1 - bz0) / cs), NXY = nx * ny, N = NXY * nz;
   const X = i => bx0 + (i + 0.5) * cs, Y = j => by0 + (j + 0.5) * cs, Z = k => bz0 + (k + 0.5) * cs;
@@ -85,6 +87,10 @@ function grow(W, o) {
   for (let k = 0; k < nz; k++) { const z = Z(k), b = k * NXY; for (let c = 0; c < NXY; c++) R[b + c] = Math.max(0, Math.min(1, T0[c] - z + 0.5)); }
   // weathering only inside the band (soft edge 1 m), never in the margin: the margin is the join, not the face
   const live = new Float32Array(NXY); for (let c = 0; c < NXY; c++) live[c] = 1 - sm(dOut[c] / 1.0);
+  // R14 envelope: the wall's ends fade over endTaper metres instead of stopping on the constant-y planes of o.ends (a buttressed
+  // stretch grades into plain slope; it does not stop)
+  const endEnv = y => EV ? sm((y - o.ends[0]) / EV.endTaper) * sm((o.ends[1] - y) / EV.endTaper) : 1;
+  if (EV) for (let j = 0; j < ny; j++) { const e = endEnv(Y(j)); for (let i = 0; i < nx; i++) live[j * nx + i] *= e; }
   // along-wall coordinate: y (the wall runs north-south); the notch strength breaks where hard joints cross the level
   const jointAt = (x, y, az, sp, s) => { const a = (az + 10 * fbm3(x, y, 0, 50, o.seed + s, 2)) * Math.PI / 180, wx = x + 3 * fbm3(x, y, 0, 25, o.seed + 5 + s, 2), wy = y + 3 * fbm3(x, y, 0, 25, o.seed + 7 + s, 2);
     const u = (wx * Math.cos(a) + wy * Math.sin(a)) / sp, f = u - Math.floor(u); return Math.min(f, 1 - f) * sp; };
@@ -122,11 +128,17 @@ function grow(W, o) {
   const alongF = new Float32Array(ny);
   for (let j = 0; j < ny; j++) { const y = Y(j), P = gr.prow, pr = P ? P.feed * Math.exp(-Math.pow((y - P.y) / P.r, 2)) : 0;
     // spurs, not a curtain: recruitment is patchy, so the grooves between buttresses get almost nothing
-    alongF[j] = sm((fbm3(0, y, 3.1, gr.lam, o.seed + 81, 2) + gr.spurBias + gr.conv * 0.04 * conv[j]) / 0.28) + pr; }
+    alongF[j] = (sm((fbm3(0, y, 3.1, gr.lam, o.seed + 81, 2) + gr.spurBias + gr.conv * 0.04 * conv[j]) / 0.28) + pr) * endEnv(y); }
   // the old face line per row and level (before any weathering): reach is measured from it, so a buttress is a spur of
   // limited reach, not a slab spreading over the blue
   const face0 = new Float32Array(ny * nz).fill(NaN);
   for (let j = 0; j < ny; j++) for (let k = 0; k < nz; k++) { const z = Z(k); for (let i = 0; i < nx; i++) { const c = j * nx + i; if (dOut[c] <= o.margin && T0[c] < z) { face0[j * nz + k] = X(i); break; } } }
+  // R14 envelope: each row's crest = the lip's own ground (plus the rim), so spurs roll over into the reef top at its real height
+  // instead of being cut level at grow.top; zf = the spur root depth. roll(s): full reach up to the belly, a convex shoulder to 0
+  const zcJ = new Float32Array(ny).fill(gr.top), zfE = gr.bottom - 14;
+  if (EV) for (let j = 0; j < ny; j++) { if (isNaN(lipX[j])) continue; const i = Math.round((lipX[j] - bx0) / cs - 0.5); zcJ[j] = Math.min(-1, G[j * nx + i] + o.rim); }
+  let zcMax = gr.top; for (let j = 0; j < ny; j++) zcMax = Math.max(zcMax, zcJ[j]);
+  const rollS = s => s <= EV.belly ? 1 : s >= 1 ? 0 : 1 - Math.pow((s - EV.belly) / (1 - EV.belly), EV.crownPow);
   const reachJ = new Float32Array(ny);
   for (let j = 0; j < ny; j++) { const P = gr.prow, y = Y(j); reachJ[j] = gr.reach + (P ? P.reach * Math.exp(-Math.pow((y - P.y) / P.r, 2)) : 0); }
   // SPUR BODIES (R4b, critic r4 fault 2 "buttresses are flat panels"): a reach cap on voxel accretion makes planar fronts,
@@ -138,19 +150,27 @@ function grow(W, o) {
   if (gr.spurs) { const cand = []; for (let j = 2; j < ny - 2; j++) { const y = Y(j); if (y < o.ends[0] + 6 || y > o.ends[1] - 6) continue; if (alongF[j] > gr.spurMin && alongF[j] >= alongF[j - 1] && alongF[j] >= alongF[j + 1]) cand.push([alongF[j], y]); }
     cand.sort((a, b) => b[0] - a[0]); for (const [f, y] of cand) if (spurs.every(sp => Math.abs(sp.y - y) >= gr.spurGap)) spurs.push({ y, f: Math.min(1.6, f), lean: hash3(Math.round(y * 10), 3, 0, o.seed) < 0.5 ? -1 : 1 });
     for (const sp of spurs) { const P = gr.prow; if (P && Math.abs(sp.y - P.y) < P.r) sp.prow = true; }
-    for (let k = 1; k < nz - 1; k++) { const z = Z(k); if (z > gr.top + 0.5 || z < gr.bottom - 14) continue; const lt = Math.exp((z - gr.top) / gr.efold);
-      for (const sp of spurs) { const base = sm((z - gr.bottom + 14) / 22), reach = (sp.prow ? gr.prow.reach + gr.reach : gr.reach) * Math.min(1, sp.f) * (0.45 + 0.55 * lt) * base, hw = (gr.spurW + 2.5 * Math.min(1, sp.f)) * (1.25 - 0.35 * lt);   // rooted: the base flares into the face (no hanging column)
+    for (const sp of spurs) { const jr = Math.max(0, Math.min(ny - 1, Math.round((sp.y - by0) / cs - 0.5))); sp.zc = EV ? zcJ[jr] : gr.top;
+      sp.side = EV ? 1 + EV.asym * (2 * hash3(Math.round(sp.y * 10), 5, 0, o.seed) - 1) : 1; }
+    const zTop = EV ? Math.max(...spurs.map(sp => sp.zc), gr.top) : gr.top + 0.5;
+    for (let k = 1; k < nz - 1; k++) { const z = Z(k); if (z > zTop || z < gr.bottom - 14) continue; const lt = Math.exp((z - gr.top) / gr.efold);
+      for (const sp of spurs) { const R0 = (sp.prow ? gr.prow.reach + gr.reach : gr.reach) * Math.min(1, sp.f), hw0 = gr.spurW + 2.5 * Math.min(1, sp.f);
+        let reach, hwL, hwR, pw = 2.4, hk = 3;
+        if (EV) { if (z > sp.zc) continue; const s2 = (z - zfE) / (sp.zc - zfE); reach = R0 * sm(s2 / 0.45) * rollS(s2);   // rooted base, belly, rolled crown
+          if (reach < 0.3) continue; const w = hw0 * (EV.wMin + (1 - EV.wMin) * reach / R0); hwL = w * sp.side; hwR = w * (2 - sp.side); pw = EV.secPow; hk = 1.5; }
+        else { if (z > gr.top + 0.5) continue; const base = sm((z - gr.bottom + 14) / 22); reach = R0 * (0.45 + 0.55 * lt) * base; hwL = hwR = hw0 * (1.25 - 0.35 * lt); }   // rooted: the base flares into the face (no hanging column)
+        const hw = Math.max(hwL, hwR);
         const yc = sp.y + sp.lean * 0.12 * (z - gr.top) + 1.5 * fbm3(sp.y, z, 0, 9, o.seed + 93, 2);
-        for (let j = Math.max(1, Math.floor((yc - hw - 2 - by0) / cs)); j <= Math.min(ny - 2, Math.ceil((yc + hw + 2 - by0) / cs)); j++) { const fx = face0[j * nz + k]; if (isNaN(fx)) continue; const y = Y(j), u = (y - yc) / hw;
+        for (let j = Math.max(1, Math.floor((yc - hw - 2 - by0) / cs)); j <= Math.min(ny - 2, Math.ceil((yc + hw + 2 - by0) / cs)); j++) { const fx = face0[j * nz + k]; if (isNaN(fx)) continue; const y = Y(j), u = (y - yc) / (y < yc ? hwL : hwR);
           if (Math.abs(u) >= 1.15) continue;
           for (let i = 1; i < nx - 1; i++) { const de = X(i) - fx; if (de < -1 || de > reach + 2) continue; const x = X(i);
-            const q = Math.pow(Math.max(0, de) / reach, 2) + Math.pow(Math.abs(u), 2.4) + 0.12 * fbm3(x, y, z, 2.5, o.seed + 95, 2);
-            const c = j * nx + i, qq = k * NXY + c; R[qq] = Math.max(R[qq], Math.min(1, Math.max(0, (1 - q) * 3))); } } } } }
+            const q = Math.pow(Math.max(0, de) / reach, 2) + Math.pow(Math.abs(u), pw) + 0.12 * fbm3(x, y, z, 2.5, o.seed + 95, 2);
+            const c = j * nx + i, qq = k * NXY + c; R[qq] = Math.max(R[qq], Math.min(1, Math.max(0, (1 - q) * hk))); } } } } }
   const gain = new Float32Array(N), WU = [gr.wOut, gr.wIn, gr.wSide, gr.wSide, gr.wUp, gr.wDown];   // rock at -x (grow out, east), +x, -y, +y, below (grow up), above
   const NBr = [-1, 1, -nx, nx, -NXY, NXY];   // neighbour of an air cell that holds the feeding rock
   for (let st = 0; st < gr.steps; st++) { exposure(); gain.fill(0);
-    for (let k = 1; k < nz - 1; k++) { const z = Z(k); if (z > gr.top || z < gr.bottom) continue; const light = Math.exp((z - gr.top) / gr.efold) * sm((z - gr.bottom) / 4);
-      for (let j = 1; j < ny - 1; j++) { const y = Y(j); if (y < o.ends[0] || y > o.ends[1]) continue; const fx = face0[j * nz + k]; if (isNaN(fx)) continue;
+    for (let k = 1; k < nz - 1; k++) { const z = Z(k); if ((EV ? z > zcMax : z > gr.top) || z < gr.bottom) continue; const light = Math.exp((Math.min(z, gr.top) - gr.top) / gr.efold) * sm((z - gr.bottom) / 4);
+      for (let j = 1; j < ny - 1; j++) { const y = Y(j); if (y < o.ends[0] || y > o.ends[1]) continue; const fx = face0[j * nz + k]; if (isNaN(fx)) continue; const rl = EV ? rollS((z - zfE) / (zcJ[j] - zfE)) : 1; if (rl <= 0) continue;
         // a buttress is a body, not a panel: its reach swells and narrows with depth (coral heads stacked on heads), so the
         // front is rounded in both directions and leans out toward the light; the prow keeps its extra reach
         const fj = alongF[j], rj = reachJ[j] * (gr.bodyMin + (1 - gr.bodyMin) * sm(0.5 + 0.9 * fbm3(0, y * 0.8, z * 0.5, gr.bodyLam, o.seed + 87, 2))) * (0.55 + 0.45 * sm((z - gr.bottom) / 18));
@@ -159,7 +179,7 @@ function grow(W, o) {
           let g = 0, hit = false; for (let e = 0; e < 6; e++) { const r = q + NBr[e]; if (R[r] <= 0.5) continue; hit = true; g += WU[e] * open[r]; }
           if (!hit || g <= 0) continue;
           const facing = Math.max(0, nxh[c] * sx + nyh[c] * sy);
-          gain[q] = light * fj * reachF * (0.35 + 0.65 * facing) * Math.pow(Math.min(1, g / gr.gnorm), gr.gpow); } } }
+          gain[q] = light * rl * fj * reachF * (0.35 + 0.65 * facing) * Math.pow(Math.min(1, g / gr.gnorm), gr.gpow); } } }
     for (let k = 1; k < nz - 1; k++) for (let c = 0; c < NXY; c++) { const q = k * NXY + c; if (gain[q] > 0) R[q] = Math.min(1, R[q] + gr.rate * gain[q]); } }
   // 5. bioerosion along the window joint: a vertical plane across the prow (normal along y), in a soft bed at window.z
   const wn = o.window; if (wn) { const W2 = new Float32Array(N);

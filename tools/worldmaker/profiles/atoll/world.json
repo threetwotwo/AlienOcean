@@ -23,6 +23,7 @@
  },
  "rock": {
   "wall": {
+   "grow": { "envelope": {} },
    "note": "The Wall (record pin wall, x 250 y 20 r 60): a drowned sea cliff. Stillstand notches at the old Wall's depths (rock-wall/1 stylised_v3s: -22, -37, -52), hard benches under them, coral buttresses fed by the swell from 90 deg, one prow at y 4 with a window, a joint alcove at y 64. Level design round 4.",
    "stillstands": [
     -22,

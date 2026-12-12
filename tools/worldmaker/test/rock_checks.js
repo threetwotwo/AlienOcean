@@ -20,6 +20,20 @@ if (pre) {   // regrow from the pre-rock ground, measure the seam on the exporte
       if (Math.abs(x / 64 - Math.round(x / 64)) * 64 < 0.6 || Math.abs(y / 64 - Math.round(y / 64)) * 64 < 0.6) continue;
       if (z > W.drawn(x, -y, 2, W.LIVE_OX, W.LIVE_OZ) + 0.1) open++; } }
   ok(open === 0, 'K2 closed: open lod 0 edges above the ground ' + open + ' (0)'); }
+// E1 / E5 (level design R14, design r14/design_review.md): no level spur tops (the R4b clip at grow.top left 291 m2 of flat at
+// -10 m) and no flat wall ends (the o.ends planes left 142 + 137 m2 of y-facing wall). Only when the profile turns the envelope on.
+{ const b = fs.readFileSync(path.join(dir, d.rock.file)); let o = 8, flat = 0; const side = {};
+  for (let p = 0, n = b.readUInt32LE(4); p < n; p++) { const lod = b.readInt32LE(o), nv = b.readUInt32LE(o + 12), nt = b.readUInt32LE(o + 16); o += 20; const P = o; o += nv * 24; const I = o; o += nt * 12; o += nv + (4 - nv % 4) % 4; if (lod) continue;
+    const v = (a, q) => b.readFloatLE(P + 12 * a + 4 * q);
+    for (let t = 0; t < nt; t++) { const A = [0, 1, 2].map(e => b.readUInt32LE(I + 12 * t + 4 * e)).map(a => [v(a, 0), v(a, 1), v(a, 2)]);
+      const u = [0, 1, 2].map(q => A[1][q] - A[0][q]), w = [0, 1, 2].map(q => A[2][q] - A[0][q]), nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+      const l = Math.hypot(...nn) || 1, cz = (A[0][2] + A[1][2] + A[2][2]) / 3, cy = (A[0][1] + A[1][1] + A[2][1]) / 3;
+      if (Math.abs(nn[2]) / l >= 0.97 && cz > -10.6 && cz < -9.4) flat += l / 2;
+      if (Math.abs(nn[1]) / l > 0.9) { const yy = Math.round(cy / 2) * 2; side[yy] = (side[yy] || 0) + l / 2; } } }
+  const env = d.rock.envelope; const ends = d.rock.ends || [-52, 88];
+  const endMax = Math.max(0, ...Object.entries(side).filter(([y]) => Math.min(Math.abs(y - ends[0]), Math.abs(y - ends[1])) <= 2).map(e => e[1]));
+  if (env) { ok(flat <= 30, 'E1 level spur tops at -10 m ' + Math.round(flat) + ' m2 (<= 30; was 291)'); ok(endMax <= 40, 'E5 flat wall end ' + Math.round(endMax) + ' m2 per 2 m (<= 40; was 142)'); }
+  else console.log('INFO envelope off: E1 flat ' + Math.round(flat) + ' m2, E5 end ' + Math.round(endMax) + ' m2'); }
 ok(seamOut === 0, 'K3 seam: drawn ground samples outside rock ' + seamOut + ' (0)');
 ok(trench === 0, 'K3b no trench: ground lowered > 0.1 m within 2 m outside the rock ' + trench + ' (0; was 1,749 before the 7 m skirt, reef life R1 11 Dec)');
 ok(m.roof_m2 >= 600 && m.roof_m2 <= 1200, 'K4 notch roofs ' + m.roof_m2 + ' m2 (600-1200)');
