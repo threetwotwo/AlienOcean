@@ -1186,15 +1186,15 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_1.glb",
-   "md5": "aa981a84a97f5334dbcc5b02c40f9b6e",
-   "bytes": 525816,
+   "md5": "aed17dbe5bb468b156784da00a2d9bd1",
+   "bytes": 525884,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_2.glb",
-   "md5": "d4e4574583699c19f93cf1cd9624b8ff",
-   "bytes": 326788,
+   "md5": "ddf06e8a6ed80027cbdb3475718b9399",
+   "bytes": 326792,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
@@ -1214,8 +1214,8 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3.glb",
-   "md5": "0af16ceb8cbbcb6f04a4a4f2c2d567c2",
-   "bytes": 582168,
+   "md5": "7f142a50410dfbbfe0522816f039fbef",
+   "bytes": 582236,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
