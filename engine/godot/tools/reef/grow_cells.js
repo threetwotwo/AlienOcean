@@ -69,10 +69,34 @@ if (P.sky) { const VS = 0.5, vox = new Set(), vk = (i, j, k) => (i + 4096) + (j 
       if (!hit) open += w[2] > 0 ? 1 : 0.35; }     // light comes from above: a ray to the open sea below still carries scattered light
     p.push(open / NR); vsum += open / NR; }
   console.log('REEF_SKY samples', pts.length, 'mean sky view', (vsum / pts.length).toFixed(3)); }
+// ROUND 6 (12 Dec, Fable critique r5: "independent points thinned by a cap, not neighbours growing outward from footholds"): RELIEF per
+// sample (preset relief {R, scale, lo}): convexity c = -mean((q - p) . n) / scale over samples q within R m on the same side (n_q . n_p > 0),
+// clamped -1..1: > 0 lips, spur crests, prows (neighbours fall away below the tangent plane), < 0 grooves, hollows, the notch's inner
+// corner. Larval supply (SurfGrow o.recruit) = lo + (1 - lo) x smoothstep(0.1, 0.7, c): flow brings larvae to what stands out and sediment
+// buries what lies low, so cover clumps on the relief and the outline/agg rules grow the clumps out from those footholds.
+const RCELL = 1.0, rkey = (x, y, z) => Math.floor(x / RCELL) + ',' + Math.floor(y / RCELL) + ',' + Math.floor(z / RCELL), rgrid = new Map();
+pts.forEach((p, i) => { const k = rkey(p[0], p[1], p[2]); if (!rgrid.has(k)) rgrid.set(k, []); rgrid.get(k).push(i); });
+const RP = P.relief || null;
+if (RP) { const R = RP.R || 1.5, Rc = Math.ceil(R / RCELL);
+  for (const p of pts) { let h = 0, n = 0;
+    for (let a = -Rc; a <= Rc; a++) for (let b = -Rc; b <= Rc; b++) for (let e = -Rc; e <= Rc; e++) for (const j of rgrid.get(rkey(p[0] + a * RCELL, p[1] + b * RCELL, p[2] + e * RCELL)) || []) { const q = pts[j];
+      const dx = q[0] - p[0], dy = q[1] - p[1], dz = q[2] - p[2]; if (dx * dx + dy * dy + dz * dz > R * R || q[3] * p[3] + q[4] * p[4] + q[5] * p[5] < 0) continue; h += dx * p[3] + dy * p[4] + dz * p[5]; n++; }
+    while (p.length < 11) p.push(1); p[11] = n ? Math.max(-1, Math.min(1, -(h / n) / (RP.scale || 0.25))) : 0; } }
+// the larval supply is conserved, only spread by the relief (Fable critique r6: lowering it on the face deleted colonies instead of moving
+// them to the lips): RNORM scales the supply so its mean over the samples that can hold a colony stays 1
+let RNORM = 1;
+const smooth = (a, b, t) => { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); };
 if (P.cover_depth) for (const p of pts) p[6] = Math.max(0, Math.floor(-p[2] / 10));
-const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) c[b] = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); return c; })() : P.cover_cap;
+// round 6: the cover cap is a stand-in for what the light and the ground hold, so it is kept per relief class too (preset relief.cap
+// {lip, face, groove} x the band's cap, at most 0.85): sediment keeps grooves nearly bare, flow and light let lips crowd (Done 1983
+// spur-and-groove; Sebens 1991). Zone = band x 3 + class (0 face, 1 lip c > 0.3, 2 groove c < -0.3)
+const RCAP = P.cover_depth && RP && RP.cap ? RP.cap : null;
+if (RCAP) for (const p of pts) p[6] = p[6] * 3 + (p[11] > 0.3 ? 1 : p[11] < -0.3 ? 2 : 0);
+if (RP && RP.conserve !== false) { let sum = 0, n = 0; for (const p of pts) { if (p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) continue; sum += (RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11]); n++; } RNORM = n && sum ? n / sum : 1; console.log('REEF_RELIEF supply scale', RNORM.toFixed(2)); }
+const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) { const v = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); if (RCAP) { c[b * 3] = Math.min(0.85, v * RCAP.face); c[b * 3 + 1] = Math.min(0.85, v * RCAP.lip); c[b * 3 + 2] = Math.min(0.85, v * RCAP.groove); } else c[b] = v; } return c; })() : P.cover_cap;
 const o = Object.assign({}, P.run, { swellFrom: swell, zone: p => p[6], coverCap: coverCapOf,
   light: P.sky ? p => Math.exp(-0.08 * -p[2]) * (0.1 + 0.9 * p[10]) : undefined,
+  recruit: RP ? p => RNORM * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])) : undefined,
   bare: p => p[2] > -P.bare_above_m || p[7] > P.bare_loose_m });     // sand (loose cover over bare_loose_m) and the surf zone stay bare
 const FAULT = process.env.FAULT || '';     // planted fault 'no_standoff': growth may touch and overlap (R2 must catch it)
 if (FAULT === 'no_standoff') { o.standoff = 1; o.contact = 0.4; }
@@ -89,5 +113,25 @@ for (const c of cols) { const k = cores.find(q => c.x >= q.x0 && c.x < q.x1 && c
 const cnt = {}; for (const c of cols) cnt[c.k] = (cnt[c.k] || 0) + 1;
 out.kinds = cnt; out.total = cols.length;
 let niche = 0; for (const c of cols) { const K = SG.S[c.k], d = -c.z; if (d < K[2] - 0.3 || d > K[5] + 0.3) niche++; } out.outside_depth_window = niche;     // R4: no colony outside its kind's depth range (+-0.3 m seat moves)
+// round 6 checks on the face (seat nz < 0.6): share of face cover within 2 m of a lip/crest sample (c > 0.5), cover of the grooves (samples c < -0.3), nearest
+// neighbour spacing CV, share of colonies touching a neighbour (edge gap < 0.15 x (ra + rb)), kinds per 5 m patch (patches of 3+ colonies)
+if (RP) { const crest = pts.filter(p => p[11] > 0.5), CG = new Map(), ck = (x, y, z) => Math.floor(x / 2) + ',' + Math.floor(y / 2) + ',' + Math.floor(z / 2);
+  crest.forEach(p => { const k = ck(p[0], p[1], p[2]); if (!CG.has(k)) CG.set(k, []); CG.get(k).push(p); });
+  const nearCrest = c => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const p of CG.get(ck(c.x + a * 2, c.y + b * 2, c.z + e * 2)) || []) if (Math.hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z) < 2) return true; return false; };
+  const sampleOf = c => { let best = null, bd = 1e9; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const j of rgrid.get(rkey(c.x + a, c.y + b, c.z + e)) || []) { const p = pts[j], d = Math.hypot(p[0] - c.x, p[1] - c.y, p[2] - c.z); if (d < bd) { bd = d; best = p; } } return best; };
+  const inCore = c => cores.some(q => c.x >= q.x0 && c.x < q.x1 && c.y >= q.y0 && c.y < q.y1), cc = cols.filter(inCore);
+  let fA = 0, fNear = 0; for (const c of cc) if (c.nz < 0.6) { const a = Math.PI * c.r * c.r; fA += a; if (nearCrest(c)) fNear += a; }
+  let gA = 0, gC = 0; for (const p of pts) if (p[11] < -0.3 && inArea(p[0], p[1])) gA += P.area; for (const c of cc) { const p = sampleOf(c); if (p && p[11] < -0.3) gC += Math.PI * c.r * c.r; }
+  const G2 = new Map(), gk = (x, y, z) => Math.floor(x / 3) + ',' + Math.floor(y / 3) + ',' + Math.floor(z / 3); cc.forEach((c, i) => { const k = gk(c.x, c.y, c.z); if (!G2.has(k)) G2.set(k, []); G2.get(k).push(i); });
+  const nn = [], touch = []; cc.forEach((c, i) => { let bd = 1e9, bt = false; for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const j of G2.get(gk(c.x + a * 3, c.y + b * 3, c.z + e * 3)) || []) { if (j === i) continue; const n = cc[j], d = Math.hypot(n.x - c.x, n.y - c.y, n.z - c.z); bd = Math.min(bd, d); if (d - c.r - n.r < 0.15 * (c.r + n.r)) bt = true; } if (bd < 1e8) nn.push(bd); touch.push(bt); });
+  const m = nn.reduce((s2, v) => s2 + v, 0) / nn.length, sd = Math.sqrt(nn.reduce((s2, v) => s2 + (v - m) ** 2, 0) / nn.length);
+  const patch = new Map(); for (const c of cc) { const k = Math.floor(c.x / 5) + ',' + Math.floor(c.y / 5) + ',' + Math.floor(c.z / 5); if (!patch.has(k)) patch.set(k, new Set()); patch.get(k).add(c.k); }
+  let pN = 0, p3 = 0; for (const [k, ks] of patch) { const n = cc.filter(c => Math.floor(c.x / 5) + ',' + Math.floor(c.y / 5) + ',' + Math.floor(c.z / 5) === k).length; if (n >= 3) { pN++; if (ks.size >= 3) p3++; } }
+  // absolute canopy cover on the lip band (Fable r6): samples within 3 m of a crest sample, 0-15 m deep, against the colonies seated there
+  const near3 = (x, y, z) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) for (const p of CG.get(ck(x + a * 2, y + b * 2, z + e * 2)) || []) if (Math.hypot(p[0] - x, p[1] - y, p[2] - z) < 3) return true; return false; };
+  let lA = 0, lC = 0; for (const p of pts) if (p[2] > -15 && inArea(p[0], p[1]) && !(p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) && near3(p[0], p[1], p[2])) lA += P.area;
+  for (const c of cc) if (c.z > -15 && near3(c.x, c.y, c.z)) lC += Math.PI * c.r * c.r;
+  out.relief = { lip_cover_abs: +(lC / (lA || 1)).toFixed(2), lip_area_m2: +lA.toFixed(0), crest_samples: crest.length, face_cover_near_crest: +(fNear / (fA || 1)).toFixed(2), groove_cover: +(gC / (gA || 1)).toFixed(3), nn_cv: +(sd / m).toFixed(2), touching: +(touch.filter(Boolean).length / touch.length).toFixed(2), patches_3kinds: +(p3 / (pN || 1)).toFixed(2), patches: pN };
+  console.log('REEF_RELIEF', JSON.stringify(out.relief)); }
 fs.writeFileSync(outPath, JSON.stringify(out));
 console.log('REEF_GROW', presetName, 'outside depth window', niche, 'samples', pts.length, 'cols', cols.length, 'ms', out.grow_ms, 'cover', JSON.stringify(G.cover), JSON.stringify(cnt), 'seat', JSON.stringify(S.report));
