@@ -61,6 +61,7 @@ const PUSH_STEP := 12.0                    # deg: the most one push pass turns a
 const TIP_CURL := 0.10                     # curl of a hand on its fingertips
 const REST_POSE := Vector2(0.42, 0.25)
 const STROKE_V := Vector2(0.35, 0.85)      # m/s of the hand against the chest: a stroke from .. in full by
+const STROKE_HL := 0.20                    # s: the stroke weight eases in and out over about this (r2: with the deeper relaxed curl, the hand speed crossing STROKE_V reversed knuckles 5x in 0.5 s at a wall)
 const DRAG_K := 0.16                       # curl per m/s of the hand along its palm's normal (water)
 const DRAG_MAX := 0.18
 const DRAG_HL := 0.08                      # s: the hand's velocity low-passed for the drag and the stroke
@@ -91,6 +92,8 @@ var seek := {"L": 0.0, "R": 0.0}       # 0..1: the fingers settle their pads ont
 var wander_w := {"L": 1.0, "R": 1.0}
 var wander_wv := {"L": 0.0, "R": 0.0}
 var seek_v := {"L": 0.0, "R": 0.0}
+var stroke_w := {"L": 0.0, "R": 0.0}     # the stroke weight, eased (a stroke is a phase of the whole arm, not each jink of the hand)
+var stroke_wv := {"L": 0.0, "R": 0.0}
 var since_touch := {"L": 99.0, "R": 99.0}   # s since the hand last reached for or lay on a surface
 var dbg := {}                   # tests and films: per side the state, curl, spread, joint angles, drawn points
 var cost_us := 0
@@ -257,7 +260,9 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			hl = HL_SETTLE if on else HL_OPEN
 		else:
 			if since_touch[k] < RELEASE_T: state = "release"     # (relaxing back from the open hand: not yet the free hand)
-			var sk := smoothstep(STROKE_V.x, STROKE_V.y, rel) * (1.0 - gw)
+			var rsk := BM.Crit.step(stroke_w[k], stroke_wv[k], smoothstep(STROKE_V.x, STROKE_V.y, rel) * (1.0 - gw), 0.0, STROKE_HL, dt)
+			stroke_w[k] = clampf(rsk.x, 0.0, 1.0); stroke_wv[k] = rsk.y
+			var sk: float = stroke_w[k]
 			want = want.lerp(STROKE, sk)
 			if sk > 0.25 and state == "free": state = "stroke"
 			# the free hand drifts on slow sines of its own (the two hands never mirror)
