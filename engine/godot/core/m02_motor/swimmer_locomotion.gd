@@ -946,6 +946,7 @@ var _launch_palms := false               # (push lift) this push-off started fro
 const LAUNCH_GATHER := Vector3(0.05, 1.00, 0.85)   # her gather off her palms: hips (rad, + thighs toward her belly: a touch), knees (rad, 57 deg: the shins up behind her), the share of her hold (LEG_TONE)
 const LAUNCH_GATHER_S := 0.30             # s: from the stick her gather comes in over this (with the push, the peel)
 const PALM_PUSH := 0.45                   # s: her first downbeat off her palms: the gather swept out into her line (LAUNCH_PUSH 0.38 is the arms' launch's)
+const PALM_HAND := Vector2(0.35, 1.0)      # (r7 ceiling, J95) her legs pass from the chain's (the gather drawn) to her kick's hold over this share of that downbeat (smooth)
 const LAUNCH_KICK_K := 0.62               # m/s per rad of her knee swept out in that downbeat (x att_along): ~0.5 m/s from her gather
 const PALM_CATCH := Vector2(1.4, 1.0)     # (r4 launch; r5 approach: retired for PALM_SERVO) the catch-up servo after that downbeat: her speed rises at most this many m/s2 with it at first (its pull and her beats' together), the cap growing e-fold every this many s
 ## (r5 approach; natural_critique_r4 R3: "the last two-thirds of the launch speed is not made by a stroke": 0.56 -> 1.70
@@ -2031,7 +2032,17 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# into the float, whose legs are relaxed (lever 5: and not in trim, whose knees are bent)
 			_pike_k = SETTLE_KNEE.y * (1.0 - smoothstep01(SETTLE_KNEE_UP.x, SETTLE_KNEE_UP.y, att_pitch)) * (1.0 - w_t * _trim_leg_w) if (underwater and not kick_live and launch_t < 0.0) else 0.0
 			var lg := _leg_goal(k_att)
-			_leg_hold = lg.z if not pushing_off() else 0.0     # (lever 5 r2: a dive's push-off's legs are the chain's to its end, pushing_off)
+			# (lever 5 r2: a dive's push-off's legs are the chain's to its end, pushing_off)
+			# (r7 ceiling, fault 1; J95) ROOT of the legs snapping straight in one tick at the end of the kick-off (B91c 19.57 s,
+			# right knee 27 -> 11 deg in one 8 ms tick at 120 Hz): off her palms the legs were the chain's (hold 0) to the
+			# sweep's last sub-step and the kick's (hold = lg.z, ~1) from the next, so the chain's knee still lagging her
+			# kicking line (0.15 rad, the sweep's minimum-jerk drive ends before the chain does) vanished from the drawing at
+			# once. The hand-over now runs through the sweep's second half (PALM_HAND: smooth, 0 -> 1 on the sweep's own
+			# clock), so the drawn knee straightens with the sweep; at its end the hold is lg.z as before
+			var po_w := 0.0
+			if launch_t >= 0.0 and _launch_palms and not (_dive_po and _tip_t >= 0.0):
+				po_w = smoothstep01(PALM_HAND.x, PALM_HAND.y, (launch_t - LAUNCH_SWEEP_AT) / PALM_PUSH)
+			_leg_hold = lg.z if not pushing_off() else lg.z * po_w
 			# (lever 5) in trim she holds her legs (TRIM_LEGS): her hold passes from the kick to the trim with no gap (a gap
 			# let her relaxed hips fold her thighs under her, her toes swinging down to the sand as she let go), and her knees
 			# bend into it gently as she slows, each leg its own, the feet coming up (_trim_fold_step). The rig draws the chain's bend (_leg_hold is the kick's)

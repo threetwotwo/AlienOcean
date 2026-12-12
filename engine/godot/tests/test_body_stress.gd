@@ -4229,6 +4229,13 @@ const LN_V1 := 1.4
 const LN_V1_S := 1.0
 const LN_GATHER := 30.0
 const LN_GATHER_S := 0.2
+## (r7 ceiling, fault 1; critique ceiling_r5: "the legs snap straight in one frame at the end of the kick-off", right knee
+## 27 -> 11 deg in one 8 ms tick at 120 Hz, 26 -> 9 in one film frame) J95 launch knee snap, B91c/B91d: from the last palm
+## leaving the sand to KS_WIN s after, each drawn knee turns at most KS_RATE deg/s, measured over KS_DT s (at least one tick).
+## Before: 410 / 521 / 1331 deg/s at 20 / 30 / 120 Hz (the sweep's end); after: 220-260 (the sweep itself, ~35 deg in 0.2 s)
+const KS_WIN := 1.5
+const KS_DT := 1.0 / 30.0
+const KS_RATE := 330.0
 const LV_HOVER := Vector2(14.5, 17.5)
 const LV_LEGS := Vector2(13.0, 17.5)
 const LV_PEL_H := Vector2(8.0, 30.0)
@@ -4776,11 +4783,21 @@ func _launch_end(rows: Array, stick: float) -> String:
 			if float(r.t) < t_db - LN_GATHER_S - 1e-6: continue
 			for sd in ["L", "R"]:
 				if float(r["k" + sd]) > kg: kg = r["k" + sd]; kg_t = r.t
+	# (r7 ceiling, fault 1) J95 knee snap: each drawn knee's change over KS_DT (at least one tick) from the last palm to KS_WIN after
+	var n_ks := maxi(1, roundi(KS_DT / dt))
+	var ks := 0.0; var ks_t := NAN; var ks_sd := ""
+	for i in range(i_off, rows.size() - n_ks):
+		if float(rows[i].t) > t_off + KS_WIN + 1e-6: break
+		for sd in ["L", "R"]:
+			var kr: float = absf(float(rows[i + n_ks]["k" + sd]) - float(rows[i]["k" + sd])) / (float(rows[i + n_ks].t) - float(rows[i].t))
+			if kr > ks: ks = kr; ks_t = rows[i].t; ks_sd = sd
+	if ks > KS_RATE: _fail("J95", "launch knee snap: the %s knee turns %.0f deg/s at %.2f s (over %.3f s; at most %.0f: the legs straighten with the sweep, not in a frame)" % [ks_sd, ks, ks_t, float(n_ks) * dt, KS_RATE])
 	var ramp := t100 - t15
 	if acc > LN_ACC: _fail("J90", "launch: her speed rises %.2f m/s2 at %.2f s (within %.1f s of her last palm at %.2f s; at most %.1f: her kick starts her, she is not towed)" % [acc, acc_t, LN_WIN, t_off, LN_ACC])
 	if is_nan(ramp) or ramp < LN_RAMP: _fail("J90", "launch: %.2f to %.2f m/s in %.2f s (%.2f-%.2f s; at least %.1f)" % [LN_V.x, LN_V.y, ramp, t15, t100, LN_RAMP])
 	if is_nan(t_db) or kg < LN_GATHER: _fail("J90", "launch: the knees bend at most %.1f deg in the %.2f s before her first downbeat (at %.2f s; at least %.0f: she gathers, then kicks)" % [kg, LN_GATHER_S, t_db, LN_GATHER])
 	if is_nan(v1) or v1 > LN_V1: _fail("J90", "launch: %.2f m/s %.1f s after her last palm (at most %.1f: an easy swim-off)" % [v1, LN_V1_S, LN_V1])
 	var st_txt := _strokes_end(rows, t_off, t_db)
+	st_txt += "; launch knee rate max %.0f deg/s (%s %.2f s)" % [ks, ks_sd, ks_t]
 	return st_txt + "; launch: last palm off %.2f s, first downbeat %.2f s, knees gathered %.1f deg (%.2f s) in the %.2f s before it, peak acceleration %.2f m/s2 (%.2f s), %.2f to %.2f m/s over %.2f s (%.2f-%.2f), %.2f m/s %.1f s after the palm" % [
 		t_off, t_db, kg, kg_t, LN_GATHER_S, acc, acc_t, LN_V.x, LN_V.y, ramp, t15, t100, v1, LN_V1_S]
