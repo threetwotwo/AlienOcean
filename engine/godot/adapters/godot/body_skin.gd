@@ -255,9 +255,9 @@ func _bind(bones: Dictionary) -> void:
 		_limb("lowerarm_" + sd, "upperarm_" + sd, "hand_" + sd, la.origin.distance_to(hn.origin), 0.030, 0.027, 0.022)
 		_blob("upperarm_" + sd, Vector3(0, 0.0, 0), Vector3(0.042, 0.040, 0.042), CERAMIC_LIGHT)     # shoulder cap
 		var side := -1.0 if sd == "l" else 1.0
-		_blob("hand_" + sd, Vector3(0, 0.040, -0.003), Vector3(0.028, 0.046, 0.013), CERAMIC_LIGHT)
 		if bones.has("index_01_" + sd): _fingers(sd)     # (fingers 0.1) four fingers and a thumb on their own bones
 		else:
+			_blob("hand_" + sd, Vector3(0, 0.040, -0.003), Vector3(0.028, 0.046, 0.013), CERAMIC_LIGHT)
 			_blob("hand_" + sd, Vector3(0, 0.082, -0.004), Vector3(0.022, 0.028, 0.010), CERAMIC_LIGHT)
 			_blob("hand_" + sd, Vector3(-side * 0.026, 0.034, -0.010), Vector3(0.010, 0.022, 0.009), CERAMIC_MID, 8, 6)     # (posture) thumb: with the palm (-z) down and the fingers ahead it lies on the inner side (it was mirrored)
 		var th: Transform3D = B["thigh_" + sd]
@@ -298,6 +298,19 @@ const RIG := preload("res://core/m04_body/body_rig.gd")
 ## hand mesh, mapped onto the same bones by name
 func _fingers(sd: String) -> void:
 	var hb: Transform3D = B["hand_" + sd]
+	# the palm (r2): a flat wedge from the wrist that ends at the knuckles' arc (the egg ran 2.6 cm past them, so the
+	# fingers stepped out from under a disc), fuller on the heel and the thumb's side
+	var tsd := 1.0 if sd == "l" else -1.0
+	var hxv := hb.basis.x.normalized()
+	var hzv := hb.basis.z.normalized()
+	var arc := (hb.basis * Vector3(1.0, 0.18 * tsd, 0.0)).normalized()     # the knuckle line: the index's side ahead of the pinky's
+	var pr := []
+	for row in [[-0.012, 0.0, 0.020, 0.0155, 0.0155, 0.0], [0.004, 0.002, 0.0225, 0.0135, 0.0115, 0.0], [0.018, 0.003, 0.025, 0.012, 0.010, 0.2], [0.040, 0.001, 0.0275, 0.011, 0.009, 0.6],
+			[0.056, 0.0, 0.0265, 0.0085, 0.0080, 1.0], [0.0625, 0.0, 0.0215, 0.0048, 0.0055, 1.0]]:
+		var ax: Vector3 = hxv.slerp(arc, row[5]).normalized()
+		pr.append({"c": hb * Vector3(row[1] * tsd, row[0], -0.002), "x": ax, "z": hzv, "rx": row[2], "rzf": row[3], "rzb": row[4],
+			"w": {"hand_" + sd: 1.0}, "col": CERAMIC_LIGHT})
+	_tube(pr, 14, 2, true, true)
 	for f in HandRig.FINGERS:
 		var nm: String = f[0]
 		var r0: float = f[3]
@@ -314,9 +327,9 @@ func _fingers(sd: String) -> void:
 			var L: float = lens[i]
 			var wj := {bs[i]: 1.0} if i == 0 else {bs[i - 1]: 0.5, bs[i]: 0.5}
 			if i == 0: wj = {"hand_" + sd: 0.5, bs[0]: 0.5}
-			rings.append({"c": bx.origin, "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": rr[i], "rzf": rr[i] * 0.88, "rzb": rr[i] * 0.88, "w": wj, "col": CERAMIC_LIGHT})
+			rings.append({"c": bx.origin, "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": rr[i], "rzf": rr[i] * 0.95, "rzb": rr[i] * 0.95, "w": wj, "col": CERAMIC_LIGHT})
 			rings.append({"c": bx * Vector3(0, L * 0.5, 0), "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": lerpf(rr[i], rr[i + 1], 0.5) * 0.93,
-				"rzf": lerpf(rr[i], rr[i + 1], 0.5) * 0.80, "rzb": lerpf(rr[i], rr[i + 1], 0.5) * 0.80, "w": {bs[i]: 1.0}, "col": CERAMIC_LIGHT})
+				"rzf": lerpf(rr[i], rr[i + 1], 0.5) * 0.88, "rzb": lerpf(rr[i], rr[i + 1], 0.5) * 0.88, "w": {bs[i]: 1.0}, "col": CERAMIC_LIGHT})
 		var bt: Transform3D = B[bs[2]]
 		var Lt: float = lens[2]
 		rings.append({"c": bt * Vector3(0, Lt * 0.92, 0), "x": bt.basis.x.normalized(), "z": bt.basis.z.normalized(), "rx": rr[3] * 0.85, "rzf": rr[3] * 0.75, "rzb": rr[3] * 0.75, "w": {bs[2]: 1.0}, "col": CERAMIC_LIGHT})
@@ -325,7 +338,7 @@ func _fingers(sd: String) -> void:
 	# thumb: from the heel of the hand
 	var ts := ["thumb_01_" + sd, "thumb_02_" + sd, "thumb_03_" + sd]
 	var trings := []
-	var tr := [HandRig.THUMB_R * 1.45, HandRig.THUMB_R, HandRig.THUMB_R * 0.9, HandRig.THUMB_R * 0.78]
+	var tr := [HandRig.THUMB_R * 1.7, HandRig.THUMB_R * 1.2, HandRig.THUMB_R * 0.92, HandRig.THUMB_R * 0.78]     # (r2) the first segment is the thenar web, not a cone off the wrist
 	for i in 3:
 		var bx: Transform3D = B[ts[i]]
 		var L: float = HandRig.THUMB_LEN[i]

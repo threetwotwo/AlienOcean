@@ -33,7 +33,7 @@ const FINGERS := [
 	["ring", Vector2(-0.0055, 0.060), [0.022, 0.014, 0.010], 0.0062, -5.0, 0.05],
 	["pinky", Vector2(-0.0165, 0.054), [0.017, 0.011, 0.009], 0.0054, -11.0, 0.10]]
 const KNUCKLE_Z := -0.002
-const THUMB_CMC := Vector3(0.017, 0.010, -0.006)   # x toward the thumb's side
+const THUMB_CMC := Vector3(0.017, 0.010, -0.004)   # x toward the thumb's side
 const THUMB_LEN := [0.026, 0.016, 0.013]
 const THUMB_R := 0.0068
 ## joint angles (deg) at curl 0 (open) and curl 1 (closed); DIP follows PIP
@@ -45,7 +45,7 @@ const LIM_MCP := Vector2(-30.0, 90.0)
 const LIM_PIP := Vector2(0.0, 110.0)
 const LIM_DIP := Vector2(-15.0, 80.0)
 ## what each state asks of the hand: [curl, spread]
-const RELAX_WATER := Vector2(0.30, 0.28)
+const RELAX_WATER := Vector2(0.40, 0.22)     # (r2: 0.30 read as an open fan from the game camera; a relaxed hand rests ~MCP 30, PIP 45)
 const RELAX_LAND := Vector2(0.36, 0.22)
 const STROKE := Vector2(0.20, 0.06)
 const REACH := Vector2(0.10, 0.60)
@@ -65,6 +65,7 @@ const DRAG_K := 0.16                       # curl per m/s of the hand along its 
 const DRAG_MAX := 0.18
 const DRAG_HL := 0.08                      # s: the hand's velocity low-passed for the drag and the stroke
 const RELEASE_T := 0.5                     # s: a hand that let go of a surface relaxes back over about this
+const FREE_MAX := 0.55                     # and the back of the hand leading never closes it into a fist (r2: relaxed 0.40 + drag made B22 a fist)
 const FREE_MIN := 0.20                     # a hand in the water is never the flat mitt: the drag opens it this far at most
 const HL := 0.11                           # s: the curl / spread springs
 const HL_OPEN := 0.075                     # s: opening into a reach is quicker
@@ -274,7 +275,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		if state == "surface" and not plane.is_empty():
 			var steep := clampf(-hx.basis.y.normalized().dot(plane[1]) / 0.6, 0.0, 1.0)
 			want.x = lerpf(want.x, TIP_CURL, steep)
-		want.x = clampf(want.x, FREE_MIN if state in ["free", "stroke", "release"] else 0.0, 1.0); want.y = clampf(want.y, 0.0, 1.0)
+		want.x = clampf(want.x, FREE_MIN if state in ["free", "stroke", "release"] else 0.0, FREE_MAX if state in ["free", "stroke", "release"] else 1.0); want.y = clampf(want.y, 0.0, 1.0)
 		var r1 := BM.Crit.step(curl[k], curl_v[k], want.x, 0.0, hl, dt)
 		curl[k] = r1.x; curl_v[k] = r1.y
 		var r2 := BM.Crit.step(spread[k], spread_v[k], want.y, 0.0, hl, dt)
@@ -295,7 +296,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 			var c := clampf(curl[k] + float(f[5]) * (0.5 + curl[k]), 0.0, 1.0)
 			# each finger wanders a little on its own (fingers are not one block)
 			c = clampf(c + wander_w[k] * 0.025 * sin(t * (0.9 + 0.17 * kn.x * 100.0) + kn.x * 300.0 + (0.0 if k == "L" else 1.1)), 0.0, 1.0)
-			var abd: float = float(f[4]) * (spread[k] - 0.15) * 1.4
+			var abd: float = float(f[4]) * (spread[k] - 0.15) * 1.8
 			var a := Vector3(lerpf(MCP_RANGE.x, MCP_RANGE.y, c), lerpf(PIP_RANGE.x, PIP_RANGE.y, c), 0.0)
 			a.z = lerpf(DIP_RANGE.x, DIP_RANGE.y, c)
 			if fault == "paddle": a = Vector3.ZERO; abd = 0.0
@@ -315,12 +316,13 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 				skel[nm + "_0" + str(i + 1) + "_" + sd] = _bone(P[i], P[4 + i], Basis(ax, deg_to_rad(90.0)) * P[4 + i])
 			info.mcp.append(a.x); info.pip.append(a.y); info.dip.append(a.z); info.abd.append(abd); info.flex.append(a.x + a.y + a.z)
 			info.pts.append([P[0], P[1], P[2], P[3]]); info.r.append(rad); info.u.append(u)
-		# ---- the thumb: on its own axis, lying along the index's side, swinging across the palm as the hand closes
+		# ---- the thumb: on its own axis, lying along the index's side close to the palm's plane (in profile it hides behind
+		# the index; it was a spike hanging off the palm in r1's first films), swinging across the palm as the hand closes
 		var tc: float = curl[k]
-		var opp: float = 0.08 + 0.45 * tc if fault != "paddle" else 0.0
-		var dt0 := Vector3(0.45 * ts, 0.85, -0.28).normalized().lerp(Vector3(0.05 * ts, 0.70, -0.71).normalized(), opp).normalized()
-		var tn := Vector3(-ts * 0.45, 0.1, -0.9).normalized()     # it bends toward the palm and the fingers
-		var ta := Vector3(0.0, lerpf(5.0, 40.0, tc), lerpf(8.0, 55.0, tc)) if fault != "paddle" else Vector3.ZERO
+		var opp: float = 0.05 + 0.35 * tc if fault != "paddle" else 0.0
+		var dt0 := Vector3(0.50 * ts, 0.85, -0.05).normalized().lerp(Vector3(0.15 * ts, 0.75, -0.55).normalized(), opp).normalized()
+		var tn := Vector3(-ts * 0.85, 0.1, -0.3).normalized()     # it bends toward the fingers more than under the palm (r2: it hung 20-30 deg below the palm)
+		var ta := Vector3(0.0, lerpf(6.0, 32.0, tc), lerpf(8.0, 45.0, tc)) if fault != "paddle" else Vector3.ZERO
 		var tp0 := THUMB_CMC * Vector3(ts, 1, 1)
 		var tlens := THUMB_LEN
 		var td0 := (hx.basis * dt0).normalized()
