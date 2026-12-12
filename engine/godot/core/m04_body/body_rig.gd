@@ -2045,16 +2045,19 @@ var _cl_e := {-1.0: 0.0, 1.0: 0.0}                 # (r4 launch) side -> 0..1: t
 ## B44) the hand came in onto her shoulder, the elbow folded to its stop and swung over (14.7 m/s, J5 at 120 Hz). With
 ## less than HV_ROOM of reach left under the shoulder (the reach at a ~130 deg elbow) as the carriage takes a trailing
 ## arm up, she keeps it along her body instead (HV_CARRY's angle, behind): decided as the carriage takes the arm, held
-## for that carriage, and eased over HV_ROOM_T if it changes (she rose, or the hand is already in front)
+## for that carriage (from then on it only goes toward forward), and eased over HV_ROOM_T if it changes (she rose, or
+## the hand is already in front). (r4 rate) the choice is a smooth 0..1 of the room and of how far behind the hand is,
+## not a yes/no on a tick: see _update_swim_step
 ## (r4 launch) and only an arm that needs it: a diver resting in her trim 0.45 m over the sand sculls there, her hands
 ## 0.32 m or more over it (lever 5 r2, B91: elbows 60-110 deg, an 8-15 cm scull), untouched. The carriage takes an arm as
 ## she comes down toward the sand (the room under her shoulder, HV_ROOM's, from HV_NEED.w to HV_NEED.z), or as its free
 ## hand (the float's, the scull's) comes down toward it (HV_NEED.y to x m over it), whichever is the nearer
 const HV_NEED := Vector4(0.22, 0.32, 0.17, 0.24)  # m: the free wrist over the sand: carried in full at x, none from y; the room under her shoulder: in full at z, none from w
-const HV_ROOM := 0.20                              # m: the reach under the shoulder that a trailing arm needs to come forward
+const HV_ROOM := 0.15                              # m: the reach under the shoulder that a trailing arm needs to come forward. (r4 rate: 0.20 -> 0.15, with HV_ROOM_W.x 0.03 the choice is all back at 0.12 and all forward at 0.18: the rooms met as the carriage takes an arm up are 0.035-0.118 hovering low (B44, B91d's swim-off: back), 0.19-0.20 coming down (B91b), 0.18-0.24 in B91c: none of them on the band, so no case's pose hangs on how a rate reads its room)
 const HV_ROOM_T := 0.30                            # s: the carried arm's forward/back choice eases over this if it changes
 var _cl_bk := {-1.0: 0.0, 1.0: 0.0}                # (r4 launch) side -> 0..1: the carried arm lies back along her body (1) or forward (0)
-var _cl_bk_go := {-1.0: 0.0, 1.0: 0.0}             # side -> its target, latched as the carriage takes the arm up
+var _cl_bk_go := {-1.0: 0.0, 1.0: 0.0}             # side -> its target: as the carriage takes the arm up, then only ever toward forward for that carriage
+const HV_ROOM_W := Vector2(0.03, 0.05)              # m: (r4 rate) the choice goes over this either side of HV_ROOM, and of the hand level with the shoulder along her axis
 const HV_CLEAR_UP := 0.05                          # m: ... but never more than this over her shoulder's level (no arm raised over her head)
 const HV_CLEAR_LIFT := 0.04                        # m: (T5) a hand the carriage lifts this much is carried in full (_pd_carry: the stream along the lifted arm all but straightens it, and it keeps its elbow's side)
 const HV_FELT_T := 0.4                             # s: once a hand has noticed the sand, the carriage clear of it lets go over this (first order); 0.4 so the felt arm hangs back into the stream before the brush rather than after (B91c 120 Hz J78 natural lowering)
@@ -3751,18 +3754,25 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 					cl_g *= maxf(1.0 - smoothstep(HV_NEED.x, HV_NEED.y, target.y - cl_tf), 1.0 - smoothstep(HV_NEED.z, HV_NEED.w, cl_rm))
 			var cl_rw: float = clampf(float((reflex_out.get("L" if side < 0 else "R", {}) as Dictionary).get("w", 0.0)), 0.0, 1.0) if _reflex_on() else 0.0
 			var cl_e: float = _cl_e[side]
-			# (HV_ROOM) forward, or along her body behind: chosen as the carriage takes the arm up (a trailing hand, little
-			# reach left under the shoulder), forward again if the hand is in front or there is room (eased, HV_ROOM_T)
+			# (HV_ROOM) forward, or along her body behind: a trailing hand with little reach left under the shoulder lies back
+			# along her body, forward if the hand is in front or there is room (eased, HV_ROOM_T). (r4 rate) a smooth 0..1 of
+			# how much room there is (HV_ROOM_W.x either side of HV_ROOM) and how far behind the hand is (HV_ROOM_W.y), taken
+			# as the carriage takes the arm up and then only lowered (toward forward) for that carriage. r4 latched a yes/no on
+			# the tick the carriage took the arm up and let it go forward on the first tick the room read HV_ROOM 0.20. In B91b
+			# the room there is 0.191-0.204 m (her shoulder 7 mm higher at 120 Hz, the room 3-5x that lying level), so the arm
+			# went back at 20 Hz and forward at 120 Hz: the wrists 0.84 m apart and the seabed touch 0.73 s apart (J56)
 			var cl_d: Vector3 = target - sh
-			var cl_beh: bool = cl_d.dot(body_axis_y) < 0.0
+			var cl_beh: float = 1.0 - smoothstep(-HV_ROOM_W.y, HV_ROOM_W.y, cl_d.dot(body_axis_y))
 			var cl_room := INF
 			if get_floor != null:
 				var cl_fy: float = get_floor.call(sh.x, sh.z)
 				if is_finite(cl_fy): cl_room = (sh.y - cl_fy - HV_CLEAR) / maxf(0.2, -body_belly.y)
-			if cl_e <= 1e-3: _cl_bk_go[side] = 1.0 if (cl_beh and cl_room < HV_ROOM) else 0.0
-			elif not cl_beh or cl_room >= HV_ROOM: _cl_bk_go[side] = 0.0
-			if cl_e <= 1e-3: _cl_bk[side] = _cl_bk_go[side]
-			else: _cl_bk[side] = float(_cl_bk[side]) + (float(_cl_bk_go[side]) - float(_cl_bk[side])) * (1.0 - exp(-dt / HV_ROOM_T))
+			var cl_bk_now: float = cl_beh * (1.0 - smoothstep(HV_ROOM - HV_ROOM_W.x, HV_ROOM + HV_ROOM_W.x, cl_room))
+			if cl_e <= 1e-3:
+				_cl_bk_go[side] = cl_bk_now; _cl_bk[side] = cl_bk_now
+			else:
+				_cl_bk_go[side] = minf(float(_cl_bk_go[side]), cl_bk_now)
+				_cl_bk[side] = float(_cl_bk[side]) + (float(_cl_bk_go[side]) - float(_cl_bk[side])) * (1.0 - exp(-dt / HV_ROOM_T))
 			cl_e += (cl_g - cl_e) * (1.0 - exp(-dt / (HV_CARRY_T.y if cl_rw >= 0.02 else (HV_CARRY_T.x if side == _sc_hold_lead else HV_CARRY_T.y))))
 			_cl_e[side] = cl_e
 			if cl_e > 1e-3:

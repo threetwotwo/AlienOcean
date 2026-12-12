@@ -1966,7 +1966,10 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# buoyancy's couple to nod her up). Upright there (TRIM_UP) the float rights her as before
 			var w_t := 0.0
 			if underwater and is_finite(floor_h):
-				w_t = _floor_zone * (1.0 - smoothstep01(TRIM_UP.x, TRIM_UP.y, att_pitch)) * (1.0 - k_att) * (1.0 - clampf(surface_tread_blend, 0.0, 1.0))
+				# (r4 rate) the zone from her centre now, against the floor sensed this tick (_floor_sense runs once a tick): the
+				# tick's _floor_zone held her trim's onset to the tick, and the trim fold's lead leg, chosen on the substep the
+				# trim comes in as she slows past TRIM_FOLD_V.x, went by the tick rate (B91b: 20 Hz a tick late, past it)
+				w_t = (1.0 - smoothstep01(FLOOR_ZONE.x, FLOOR_ZONE.y, body_centre_y() - floor_seen)) * (1.0 - smoothstep01(TRIM_UP.x, TRIM_UP.y, att_pitch)) * (1.0 - k_att) * (1.0 - clampf(surface_tread_blend, 0.0, 1.0))
 			floor_trim = w_t
 			var k_hold := k_att + w_t
 			if w_t > 1e-4: goal = (k_att * goal + w_t * _floor_slope) / k_hold
