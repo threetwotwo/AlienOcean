@@ -17,6 +17,26 @@ static func dir_of(species: String) -> String:
 static func available(species: String) -> bool:
 	return species != "" and ResourceLoader.exists(dir_of(species) + LOD_FILES[0])
 
+## Style candidates (plans/look/STYLE_AB.md, 12 Dec): env AO_STYLE=nemo|abzu, read for the fish HERE only. A style's export is
+## shipped beside today's as <species>_<style> (the maker's ao_style.py candidates); unset, unknown or not shipped = today's asset.
+const STYLES := ["nemo", "abzu"]
+static func style() -> String:
+	var s := OS.get_environment("AO_STYLE").strip_edges().to_lower()
+	return s if s in STYLES else ""
+
+## The asset folder a school loads for a species: its style candidate when AO_STYLE names one that is shipped, else its own.
+static func styled_id(species: String) -> String:
+	var s := style()
+	if s != "" and available(species + "_" + s): return species + "_" + s
+	return species
+
+## The style an export was drawn in (material extras alien_ocean.style, maker ao_style.py), "" for today's exports.
+static func _style_extras(src: Material) -> String:
+	if src == null or not src.has_meta("extras"): return ""
+	var x = src.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY: return ""
+	return String(x.alien_ocean.get("style", ""))
+
 static func _all(n: Node) -> Array:
 	var a := [n]
 	for c in n.get_children(): a += _all(c)
@@ -155,9 +175,22 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 		sm.shader = ambient_shader(); sm.set_shader_parameter("specular_amt", float(inside.get("specular", 0.0)))
 	# school fish: dark back over the maker's one-colour coat (see the shader's countershade note); look can override
 	# the far LODs' one-atlas surfaces (body_far, fins_far: maker EXP-LOD-1) take it too, or the back pales at the LOD switch
-	if not swim.is_empty() and String(src.resource_name if src else "") in ["body", "fins", "body_far", "fins_far"]:
+	var sty := _style_extras(src)
+	var mname := String(src.resource_name if src else "")
+	if sty == "" and not swim.is_empty() and mname in ["body", "fins", "body_far", "fins_far"]:
 		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
 	_backlight_extras(src, sm)
+	if sty != "":
+		# a style candidate's coat carries its own countershade and silver (no shader back/flank paint over it); its fins are lit
+		# through (cl_backlight: the export's backlight share, plus the membrane's see-through on nemo); abzu: two light bands, no
+		# specular but the eye's (H6, H7)
+		var x: Dictionary = src.get_meta("extras").alien_ocean
+		if mname in ["fins", "fins_far"]:
+			sm.set_shader_parameter("cl_backlight", float(x.get("backlight", {}).get("share", 0.45)))
+			if sty == "nemo": sm.set_shader_parameter("membrane", 2.0)
+		if sty == "abzu":
+			sm.set_shader_parameter("cl_bands", 1.0)
+			if mname in ["body", "fins", "body_far", "fins_far"]: sm.set_shader_parameter("specular_amt", 0.0)
 	if src is StandardMaterial3D:
 		var s3: StandardMaterial3D = src
 		sm.set_shader_parameter("albedo", s3.albedo_color)
@@ -186,6 +219,9 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 			sm.set_shader_parameter("metallic", 0.0); sm.set_shader_parameter("use_mr_tex", 0.0)
 			var ao_t: Texture2D = s3.ao_texture if s3.ao_texture else s3.roughness_texture   # ORM: red = occlusion
 			if ao_t: sm.set_shader_parameter("ao_tex", mipped(ao_t)); sm.set_shader_parameter("use_ao_tex", 1.0)
+	# a style candidate's far fins (MASK at 0.5) cut at the near fins' BLEND_CUT: its see-through membranes (alpha ~0.7) mip-mapped
+	# in the small far atlas fell under 0.5 in patches, a cloud of dark specks over the school's backs
+	if sty != "" and mname == "fins_far": sm.set_shader_parameter("alpha_cut", BLEND_CUT)
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []

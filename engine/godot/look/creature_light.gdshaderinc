@@ -13,8 +13,18 @@
 #include "res://look/sun_under.gdshaderinc"
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // NetK, as the seabed's (1 = the Unreal picture)
 uniform float cl_debug = 0.0;   // checks: 1 = show fract(world position), 2 = show the sun's net factor
+// Style candidates (plans/look/STYLE_AB.md, AO_STYLE; set per material by fish/creature_school_mesh.gd from the export's
+// alien_ocean.style extras). Both 0 = today's light, unchanged.
+// cl_backlight: light through a thin sheet (fin membranes): the light from behind x cl_bl (the includer writes cl_bl in
+//   fragment(), e.g. the share x the membrane's see-through). Godot draws BACKLIGHT only in its own light(), which this replaces,
+//   so the export's fin backlight (PR #229) had gone dark on the shaded face: the school's black fin triangles.
+// cl_bands: the sun's diffuse in two soft bands of the same thresholds on every class (abzu, H6): lit side full, shade side CL_SHADE.
+uniform float cl_backlight = 0.0;
+uniform float cl_bands = 0.0;
+const float CL_SHADE = 0.22;        // abzu shade band: share of the sun on the side turned away (lit - ~20 L* with the water's fill)
 varying vec3 cl_wpos;
 varying vec3 cl_fill;
+varying float cl_bl;
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	if (water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	return w_fill_ratio(max(water_y - wpos.y, 0.0), 0.5 + 0.5 * normalize(wnormal).y);
@@ -37,7 +47,9 @@ void light() {
 	vec3 cl_alb = ALBEDO / max(cl_fill, vec3(1e-6));
 	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	vec3 li = ATTENUATION * LIGHT_COLOR * k;
-	DIFFUSE_LIGHT += nl * li / PI / max(cl_fill, vec3(1e-6));
+	float nd = cl_bands > 0.5 ? mix(CL_SHADE, 1.0, smoothstep(0.02, 0.22, dot(NORMAL, LIGHT))) : nl;
+	DIFFUSE_LIGHT += nd * li / PI / max(cl_fill, vec3(1e-6));
+	if (cl_backlight > 0.0) DIFFUSE_LIGHT += cl_bl * clamp(-dot(NORMAL, LIGHT), 0.0, 1.0) * li / PI / max(cl_fill, vec3(1e-6));
 	if (nl > 0.0) {
 		vec3 h = normalize(LIGHT + VIEW);
 		float nv = clamp(dot(NORMAL, VIEW), 1e-4, 1.0);

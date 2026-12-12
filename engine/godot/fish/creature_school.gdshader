@@ -48,6 +48,9 @@ uniform float specular_amt = 0.5;
 uniform int alpha_mode = 0;          // 0 opaque, 1 mask, 2 blend (hashed)
 uniform float alpha_cut = 0.5;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
+// Style candidates (AO_STYLE nemo/abzu, fish/creature_school_mesh.gd): the fin membrane's see-through share (1 - its atlas alpha)
+// adds to the light through it (look/creature_light.gdshaderinc cl_backlight). 0 = today's.
+uniform float membrane = 0.0;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -121,6 +124,7 @@ void fragment() {
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 	BACKLIGHT = backlight_rgb;
+	cl_bl = cl_backlight * (1.0 + membrane * (1.0 - col.a));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV).b; r *= texture(roughness_tex, UV).g; }
