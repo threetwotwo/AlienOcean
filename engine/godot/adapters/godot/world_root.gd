@@ -562,6 +562,9 @@ func apply(cam_y: float) -> Dictionary:
 		# 11 Dec: the aquarium at night opened to the moonlit sky's EV and its 2,000 lux tank went white)
 		ev = ev100(interior_lux) - (ev100(noon_total) - SkyClock.EV_MAX)
 		bias = SkyClock.EXPOSURE_BIAS.get(place, 0.0)
+		# and sees in colour: the scotopic night / storm desaturation is the outdoor eye's (the aquarium at hour 22 lost half
+		# its colour, coherence critique 12 Dec: grey-cyan water, C2)
+		if env.adjustment_enabled: env.adjustment_saturation = float(SOFT_GLOW.adjustment_saturation)
 	# EV100 = log2(N^2 / t) at ISO 100. f/22 keeps Godot's physical depth of field out of the way (deep focus).
 	cam_attr.exposure_sensitivity = 100.0; cam_attr.exposure_aperture = 22.0
 	no_dof(cam_attr)
