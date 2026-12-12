@@ -1102,8 +1102,11 @@ func _hover_step(h: float, w_t: float) -> void:
 # ---- (living hover, END)
 const TRIM_FOLD_V := Vector2(0.78, 0.92)  # m/s: below x her legs may fold into trim; back over y (a push, a current) they lengthen again
 const TRIM_FOLD_LAG := 0.15               # s: the second leg's fold follows the first's by this (hover legs: 0.40 -> 0.55; living hover: 0.55 -> 0.15. RE-TUNED: hover legs' 0.55 was read with the rig's drawn leg float (body_rig float_wave, a 5.5 s sine, right leg off the left) still riding the fold; in B91 its phase there held the lead leg straighter, which the long lag made up. The float now dies out as she takes her trim (body_rig FW_DECAY), and the folds alone read 0.33-0.43 s apart at 0.55. J71 fold_lr_offset 0.1-0.25: 0.10 -> 0.13 s, 0.20 -> 0.23, 0.30 -> 0.27 at 30 Hz (the trailing leg's rise is held by the stream's hold on its shin until its own fold, body_rig sl_w); 0.15 reads 0.16-0.20 at 20-120 Hz)
+const TRIM_ROOM := Vector2(0.32, 0.50)    # m: (r7 ceiling, J96) her centre over the sand: under x she holds her legs in her line in full even running (no room under her for them to sink), over y her running hold is TRIM_RUN_HOLD's
+const TRIM_ROOM_KNEE := 0.5               # (r7 ceiling, J96) of her trim's knee (TRIM_LEGS.y) she bends them so far, running low over the sand: soft knees (~16 deg)
 const TRIM_RUN_HOLD := 0.25               # her hold on her legs while she still runs, of her trim's (TRIM_LEGS.z): they sink a little under her line, her drag's brake (drift_len: DRIFT_LEGS), her knees long (SETTLE_KNEE)
 const TRIM_FOLD_W := 3.6                  # rad/s: each leg's take-up (critically damped: half way in 0.47 s; round 1's ease had a 0.45 s half-life)
+var trim_room := 0.0                      # (r7 ceiling, J96) 0..1: low over the sand she holds her legs in her line however fast she runs (TRIM_ROOM; the rig frees her held shins from the stream's hold by it)
 var trim_fold := Vector2.ZERO             # 0..1 each: her legs' take-up of their trim (x left, y right)
 var _trim_fold_v := Vector2.ZERO          # /s: their rates
 var _fold_t := -1.0                       # s since she slowed under TRIM_FOLD_V.x in trim (-1: not)
@@ -1276,7 +1279,7 @@ func set_pose(p: Vector3, y: float, pt: float) -> void:
 	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; att_live = 1.0     # (attitude) placed, she floats
 	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0; _launch_palms = false; att_pivot_w = 0.0
 	att_yaw = y; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = y; _view_rate = 0.0     # (swim r9)
-	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0     # (lever 5)
+	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0     # (lever 5)
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
 	shore_rise_lag = 0.0
@@ -1414,7 +1417,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
 			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
 			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
-			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
+			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
 		_update_shore(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_just_pressed, water_depth, raw_floor_y, surf_y)
 		return
@@ -2064,9 +2067,17 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				_release_t += h
 				if _release_t > 1.2: _release_t = -1.0
 			_going_was = going
+			if w_t <= 1e-4: trim_room = 0.0
 			if w_t > 1e-4:
-				var zt := TRIM_LEGS.z * w_t * lerpf(TRIM_RUN_HOLD, 1.0, _trim_leg_w)     # (lever 5 r2: still running she holds her legs only lightly, long, and they sink a little under her line; she takes them into her trim as she folds them, _trim_fold_step)
-				var kn := lerpf(lg.y, TRIM_LEGS.y, _trim_leg_w)
+				# (r7 ceiling, fault 2; J96) ROOT of B44's legs dropping onto the sand as she lets go at a run low over it (toes
+				# 325 -> 66 mm, knees to 70-87 mm over the sand): still running her hold on her legs is light (TRIM_RUN_HOLD,
+				# they sink a little under her line, her drag's brake), and with her centre 0.27 m over the sand there is no
+				# room under her for them to sink into: the weight dropped them until the sand held them. Low over the sand
+				# she holds them in her line as her trim does (TRIM_ROOM: her centre's height, smooth), however fast she runs
+				var room_w := 1.0 - smoothstep01(TRIM_ROOM.x, TRIM_ROOM.y, body_centre_y() - floor_seen) if is_finite(floor_seen) else 0.0
+				trim_room = room_w
+				var zt := TRIM_LEGS.z * w_t * lerpf(TRIM_RUN_HOLD, 1.0, maxf(_trim_leg_w, room_w))     # (lever 5 r2: still running she holds her legs only lightly, long, and they sink a little under her line; she takes them into her trim as she folds them, _trim_fold_step)
+				var kn := lerpf(lg.y, TRIM_LEGS.y, maxf(_trim_leg_w, TRIM_ROOM_KNEE * room_w))     # (r7 ceiling: and low over the sand her knees soft, not a plank)
 				lg = Vector3((lg.z * lg.x + zt * TRIM_LEGS.x) / (lg.z + zt), (lg.z * lg.y + zt * kn) / (lg.z + zt), minf(1.0, lg.z + zt))
 			_att_step(h, _k_line, goal, underwater, lg)
 			att_live = lerpf(att_live, 1.0 if underwater else 0.0, exp_k(4.0, h))

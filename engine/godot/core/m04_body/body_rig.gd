@@ -2115,6 +2115,7 @@ var _cl_e := {-1.0: 0.0, 1.0: 0.0}                 # (r4 launch) side -> 0..1: t
 ## hand (the float's, the scull's) comes down toward it (HV_NEED.y to x m over it), whichever is the nearer
 const HV_NEED := Vector4(0.22, 0.32, 0.17, 0.24)  # m: the free wrist over the sand: carried in full at x, none from y; the room under her shoulder: in full at z, none from w
 const HV_ROOM := 0.15                              # m: the reach under the shoulder that a trailing arm needs to come forward. (r4 rate: 0.20 -> 0.15, with HV_ROOM_W.x 0.03 the choice is all back at 0.12 and all forward at 0.18: the rooms met as the carriage takes an arm up are 0.035-0.118 hovering low (B44, B91d's swim-off: back), 0.19-0.20 coming down (B91b), 0.18-0.24 in B91c: none of them on the band, so no case's pose hangs on how a rate reads its room)
+const HV_BK_HOLD := 0.10                           # (r7 ceiling, J96) the carried arm's forward/back choice follows the arm while its carriage is under this, held more as it comes in (smooth)
 const HV_ROOM_T := 0.30                            # s: the carried arm's forward/back choice eases over this if it changes
 var _cl_bk := {-1.0: 0.0, 1.0: 0.0}                # (r4 launch) side -> 0..1: the carried arm lies back along her body (1) or forward (0)
 var _cl_bk_go := {-1.0: 0.0, 1.0: 0.0}             # side -> its target: as the carriage takes the arm up, then only ever toward forward for that carriage
@@ -3501,7 +3502,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var lg_g := lerpf(1.0, 0.86, swim_leg_flut) * lg_amp * sm_amp     # (swim mix: the stagger's smaller swing)
 			# (swim r8; critique r7 fault 2b: the feet rose over the knees in the after-kick at 2 m/s) let go, the kick that
 			# runs down is her hips' swing: the knee is no longer driven to whip, the stream holds the shin (m02 legs)
-			if sf_att > 0.0 and not thalassa_exact: sm_knee *= 1.0 - SW_LETGO_WHIP * sf_att * (1.0 - s._leg_hold) * (0.0 if s.pushing_off() else 1.0)
+			if sf_att > 0.0 and not thalassa_exact: sm_knee *= 1.0 - SW_LETGO_WHIP * sf_att * _sw_letgo.x
 			# (swim r9) pushing off, her first beats come from the hip: the knee follows through the chain (the motor's,
 			# drawn by leg_sag), not the wave's whip, until she lies in her line (m02 tip_progress, measured). Round 8's
 			# first up-kick bent the knees 35 deg while her trunk was 15-60 deg forward (critique r8 fault 1a: 30 at most)
@@ -3920,8 +3921,16 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# notice came only as the first hand rested (the reflex's follower rule): it swung round from behind at 13.6 s
 			# and rested 1.1 s later than it did, after 5 s held trailing, and its rest's draws fell on B91d's push (J78)
 			var cl_go: bool = bool(_cl_noticed[side]) or float(_cl_sw[-side]) >= HV_FOLLOW * HV_SWING_T
+			# (r7 ceiling, fault 2c; J96) ROOT of B44's right arm swinging up over her head as she let go (elbow 143-189 mm over
+			# the shoulder, 124 deg bent): the choice was taken only on ticks the carriage was wholly off (cl_e <= 1e-3). An
+			# earlier carriage, never quite let go (cl_e 0.003-0.004 for seconds on HV_CARRY_T.y), kept the forward choice it
+			# took with the hand in front, and the next take-up swung the trailing arm forward past the shoulder. A yes/no on a
+			# threshold: the choice now follows the arm while the carriage is weak, held by its take-up (HV_BK_HOLD, smooth)
+			if float(_cl_sw[side]) < 0.0 and cl_e < HV_BK_HOLD:
+				var bk_f: float = 1.0 - smoothstep(0.0, HV_BK_HOLD, cl_e)
+				_cl_bk_go[side] = lerpf(float(_cl_bk_go[side]), cl_bk_now, bk_f); _cl_bk[side] = lerpf(float(_cl_bk[side]), cl_bk_now, bk_f); _cl_bk0[side] = lerpf(float(_cl_bk0[side]), cl_bk_now, bk_f)
 			if cl_e <= 1e-3:
-				if float(_cl_sw[side]) < 0.0: _cl_bk_go[side] = cl_bk_now; _cl_bk[side] = cl_bk_now; _cl_bk0[side] = cl_bk_now
+				pass
 			elif (float(_cl_sw[side]) >= 0.0 and (cl_go or float(_cl_sw[side]) >= 0.5 * HV_SWING_T)) or (cl_go and float(_cl_bk[side]) > 1e-3):
 				# (r5 approach) its own hand has noticed the sand, or the other arm has come forward to it: the trailing arm
 				# swings forward round her side
@@ -4415,13 +4424,13 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				# over the knee 0.4 s after letting go at a cruise, with the line above. It holds from the tick she lets go
 				# (not eased as her tone is, SW_LETGO_W): at 3 m/s the flow lays a limp shin into its line in about 20 ms
 				# (m02's chain: LEG_SHIN_I over the flow's damping on the shin), within a frame
-				var sl_w: float = sf_att * (1.0 - near_bottom) * (1.0 - s._leg_hold) * (0.0 if s.pushing_off() else 1.0) * smoothstep(0.2, 0.6, s.vel.length())
+				var sl_w: float = sf_att * (1.0 - near_bottom) * _sw_letgo.x * smoothstep(0.2, 0.6, s.vel.length())
 				# (lever 5) keeping her trim over the sand she holds her shins (m02 TRIM_LEGS): they are not limp. (hover legs) Each
 				# shin is freed by its own leg's take-up (m02 trim_fold), not the mean's: trailing, the trim's shins lie only
 				# ~30 deg over her line, so the stream's hold, still 70 % on at the lead leg's half-fold, pressed its rise back to
 				# the line and both legs folded in lockstep (J71 fold_lr_offset 0.00-0.03 s; with the frog trim's 83 deg knees the
 				# lead leg rose far over the line and showed its lead anyway)
-				sl_w *= 1.0 - clampf(s.floor_trim, 0.0, 1.0) * clampf(s.trim_fold.x if side < 0 else s.trim_fold.y, 0.0, 1.0)
+				sl_w *= 1.0 - clampf(s.floor_trim, 0.0, 1.0) * clampf(maxf(s.trim_fold.x if side < 0 else s.trim_fold.y, s.trim_room), 0.0, 1.0)     # (r7 ceiling, J96: low over the sand she holds them running too, m02 trim_room)
 				if sl_w > 0.0:
 					var sl_over: float = sh_a - (s.att_pitch - s._att_trav() - SW_SHIN_LINE)     # (her travel's line off her body's, toward her back)
 					sh_a -= sl_w * 0.5 * (sl_over + sqrt(sl_over * sl_over + 0.0004))
@@ -4625,6 +4634,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var sfr2 := body_right.cross(floor_n)
 		var sfw := BM.nrm(sfr2) if sfr2.length() > 1e-4 else fwd_horiz
 		var gb := ground_contact * (1.0 - clampf((swim_blend - 0.35) * 1.5, 0.0, 1.0))
+		if not thalassa_exact: gb *= 1.0 - sf_att
 		var opts := {"softReach": 0.985, "softMargin": 0.08, "minFlexDeg": 8.0, "maxFlexDeg": 124.0, "maxHipExtDeg": 18.0,
 			"maxHipFlexDeg": 112.0, "maxAdductionDeg": 6.5, "maxAbductionDeg": 34.0, "kneeOutBias": 0.08,
 			"anklePitchRad": -(0.28 + sim_foot * 0.58), "ankleRollRad": foot_roll * side, "minAnklePitchRad": sm_pitch_lo,

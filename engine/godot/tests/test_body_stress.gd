@@ -866,6 +866,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if _sl_on(): _sandleg_row(p, dt)     # (rethink L3) J74: the legs on the sand
 	if cur.opts.has("hover_legs"): _hoverleg_row(p)     # (hover legs) J77: the hover's legs trail
 	if cur.opts.has("living"): _living_row(p)     # (living hover) J82-J86 (r3 flow: J87-J89): the held hover lives, feels its hands, the head leads, the legs are two
+	if cur.name.begins_with("B44 ") and p.has("skel"): _lowtrail_row(p.skel)     # (r7 ceiling) J96: B44's legs and arms low over the sand
 	if p.has("skel"): _elbow_row(p.skel)     # (r6 elbows) J94: every case, every tick, both elbows on their anatomical side
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
@@ -1245,6 +1246,57 @@ func _elbow_row(sk: Dictionary) -> void:
 		if a > lim:
 			eb.n += 1
 			_fail("J94", "%s elbow points %.0f deg off its anatomical side (at most %.0f; elbow %.0f deg, the forearm folded the wrong way)" % [k, a, lim, flex])
+
+# ---------------------------------------------------------------- (r7 ceiling) J96, B44
+## J96 low trail  (r7 ceiling, fault 2; critique ceiling_r5 section 3: B44 "the worst thing filmed": letting go at 10 s both legs
+##                dropped from trailing to level in one frame (toes 306 -> 148 mm), the feet then pointed straight down with the
+##                toes 48-56 mm over the sand for 1.2 s (a plank on tiptoe), the knees sagged to 70-87 mm (nearly a kneel), and
+##                the right arm swung up over her head, elbow 143 mm over the shoulder at 643 deg/s). B44 from LT_FROM s: her legs
+##                trail relaxed: the lowest toe tip at least LT_TOE over the sand and never falls more than LT_DROP in LT_DT s
+##                (at least one tick), the lowest knee at least LT_KNEE over it, each foot at most LT_FOOT deg off its shin's
+##                line (pointed along her legs, not stood on the sand); no elbow more than LT_ELBOW over its shoulder.
+##                Before (20/30/120 Hz): toes min 66 mm, drop 151-216 mm, knees 88-89 mm, feet 85 deg, elbow 188-196 mm
+const LT_FROM := 6.0
+const LT_TOE := 0.15
+const LT_DROP := 0.08
+const LT_DT := 1.0 / 30.0
+const LT_KNEE := 0.15
+const LT_FOOT := 50.0
+const LT_ELBOW := 0.15
+func _lowtrail_row(sk: Dictionary) -> void:
+	if t < LT_FROM - 1e-6: return
+	if not rec.has("lt"): rec.lt = []
+	var r := {"t": t, "toe": INF, "knee": INF, "foot": 0.0, "elb": -INF}
+	for sd in ["l", "r"]:
+		var kn: Vector3 = (sk["calf_" + sd] as Transform3D).origin; var an: Vector3 = (sk["foot_" + sd] as Transform3D).origin
+		var toe: Vector3 = (sk["ball_" + sd] as Transform3D).origin
+		var fy := _sand_y(toe); var ky := _sand_y(kn)
+		if is_finite(fy): r.toe = minf(r.toe, toe.y - fy)
+		if is_finite(ky): r.knee = minf(r.knee, kn.y - ky)
+		if (toe - an).length() > 1e-4 and (an - kn).length() > 1e-4: r.foot = maxf(r.foot, rad_to_deg((toe - an).angle_to(an - kn)))
+		r.elb = maxf(r.elb, (sk["lowerarm_" + sd] as Transform3D).origin.y - (sk["upperarm_" + sd] as Transform3D).origin.y)
+	(rec.lt as Array).append(r)
+func _lowtrail_end() -> String:
+	if not rec.has("lt") or (rec.lt as Array).size() < 2: return ""
+	var rows: Array = rec.lt
+	var dt := float(rows[1].t) - float(rows[0].t)
+	var n := maxi(1, roundi(LT_DT / dt))
+	var toe := INF; var knee := INF; var foot := 0.0; var elb := -INF; var drop := 0.0
+	var toe_t := NAN; var knee_t := NAN; var foot_t := NAN; var elb_t := NAN; var drop_t := NAN
+	for i in rows.size():
+		var r: Dictionary = rows[i]
+		if float(r.toe) < toe: toe = r.toe; toe_t = r.t
+		if float(r.knee) < knee: knee = r.knee; knee_t = r.t
+		if float(r.foot) > foot: foot = r.foot; foot_t = r.t
+		if float(r.elb) > elb: elb = r.elb; elb_t = r.t
+		if i + n < rows.size() and float(r.toe) - float(rows[i + n].toe) > drop: drop = float(r.toe) - float(rows[i + n].toe); drop_t = r.t
+	if toe < LT_TOE: _fail("J96", "low trail: a toe tip %.0f mm over the sand at %.2f s (at least %.0f: her legs trail, not stood on it)" % [toe * 1000.0, toe_t, LT_TOE * 1000.0])
+	if drop > LT_DROP: _fail("J96", "low trail: the toes fall %.0f mm in %.3f s at %.2f s (at most %.0f: no drop step)" % [drop * 1000.0, float(n) * dt, drop_t, LT_DROP * 1000.0])
+	if knee < LT_KNEE: _fail("J96", "low trail: a knee %.0f mm over the sand at %.2f s (at least %.0f: no kneel)" % [knee * 1000.0, knee_t, LT_KNEE * 1000.0])
+	if foot > LT_FOOT: _fail("J96", "low trail: a foot %.0f deg off its shin at %.2f s (at most %.0f: pointed along her legs)" % [foot, foot_t, LT_FOOT])
+	if elb > LT_ELBOW: _fail("J96", "low trail: an elbow %.0f mm over its shoulder at %.2f s (at most %.0f: no arm over her head)" % [elb * 1000.0, elb_t, LT_ELBOW * 1000.0])
+	return "; low trail from %.1f s: toes min %.0f mm (%.2f s), drop max %.0f mm per %.3f s (%.2f s), knees min %.0f mm (%.2f s), foot max %.0f deg (%.2f s), elbow over shoulder max %.0f mm (%.2f s)" % [
+		LT_FROM, toe * 1000.0, toe_t, drop * 1000.0, float(n) * dt, drop_t, knee * 1000.0, knee_t, foot, foot_t, elb * 1000.0, elb_t]
 
 func _elbow_end() -> String:
 	if not rec.has("elb"): return ""
@@ -2303,6 +2355,7 @@ func _end_case() -> void:
 	brain_txt += _rf_end()     # (reflex)
 	brain_txt += _support_end()
 	brain_txt += _elbow_end()     # (r6 elbows) J94
+	if cur.name.begins_with("B44 "): brain_txt += _lowtrail_end()     # (r7 ceiling) J96
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
 	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
 	if _sl_on(): brain_txt += _sandleg_end()     # (rethink L3)
