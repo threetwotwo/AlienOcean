@@ -28,6 +28,7 @@ LAGOON = '/mnt/project-files/life/colony_maker/'
 # paints the candidate; unset = today's paint, byte-identical. Candidates are lever-off until Gary picks.
 STYLE = os.environ.get('AO_STYLE', '')
 if STYLE == 'nemo':
+    TOP_CHROMA, WALL_CHROMA, CORAL_SAT = 0.80, 1.05, 1.6   # warmer, richer (Pixar reef: saturation rich in the foreground; the water cools it with distance)
     # coherence R10b 12 Dec: walls were the darkest class (rock median L* 33-36 vs coral 43-57; shadow sides L* 22 vs v7c floor 32;
     # aquarium 'unpainted blue-grey clay') -> walls inside the corals' value band, a sage-grey foot (blue-grey went navy, C2 db -6)
     WALL_DARK = 1.15
@@ -76,8 +77,8 @@ def rock(V, N, E, z0=0.0, W=None):
     """W: world positions (piece placed) for the broad field, so neighbouring pieces share one painted variation."""
     Z = zones(V, N, E); h = V[:, 2] - z0
     if STYLE == 'abzu':   # two colour fields: lit sage-sand top, cool teal-grey underside; one soft band, no zones, no height gradient
-        top = sat(mixl(lin(PAL['turf']), lin('#c9b48a'), 0.55), 0.55); und = sat(mixl(lin(PAL['rock']), lin('#5f8c94'), 0.65), 0.70) * 0.85
-        col = mix(smooth(Z['Up'], -0.25, 0.55), und, top)
+        top = lin('#e6a885'); und = lin('#3d6a86')   # Abzu-like: warm peach light field (ochre #d9b47c went lime under the blue water) over a deep teal-violet shade field
+        col = mix(smooth(Z['Up'], -0.05, 0.25), und, top)   # one narrow soft band between the two fields
         foot = mixl(lin(PAL['sand']), top, 0.30)
         return mix(smooth(h, 0.0, 0.12, invert=True) * 0.85, col, foot)
     top_hi = sat(mixl(lin(PAL['turf']), lin('#c99a50'), 0.90), 1.10 * TOP_CHROMA); top_lo = sat(mixl(lin(PAL['turf']), lin('#c99a50'), 0.75), 1.05 * TOP_CHROMA)
@@ -116,7 +117,7 @@ def rubble(stage, V, vc=None, z_sand=0.0, N=None):
         bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); ratio = np.clip(bw / max(float(bw.mean()), 1e-3), 0.5, 1.5)
         col = col * ratio[:, None]
     if STYLE == 'abzu':   # few large pebbles (STYLE_AB B): one pale stone field and a cool underside, no kit pattern
-        base = sat(mixl(lin('#cbbfa8'), lin(PAL['rock']), 0.35), 0.6); un = sat(mixl(base, lin('#5f8c94'), 0.5), 0.7) * 0.8
+        base = lin('#e8cf9c'); un = lin('#4f7d92')
         col = np.tile(base, (len(V), 1)) if N is None else mix(smooth(N[:, 2], -0.3, 0.5), un, base)
     h = V[:, 2] - z_sand
     foot = mixl(lin(PAL['sand']), base, 0.30)
@@ -142,9 +143,9 @@ def coral(kind, V, N, E, vc=None):
     K = CORAL_KINDS[kind]; C = coral_colours(kind); Z = zones(V, N, E); k = CORAL_SAT
     if kind == 'table': k *= TABLE_SAT
     if STYLE == 'abzu':   # bold flat colour (STYLE_AB B): one saturated field per kind, a soft cool underside band, no tips, no pattern
-        base = sat(lin(TABLE_TIP if kind == 'table' else C['base'], 1.1), k * 1.3)
-        under = sat(mixl(base, lin('#2e6c78'), 0.45), k) * 0.7
-        return mix(smooth(Z['Up'], -0.55, 0.15, invert=True) * 0.8, base, under)
+        base = sat(lin(TABLE_TIP if kind == 'table' else C['base'], 1.15), k * 1.6)
+        under = mixl(base, lin('#3d6a86'), 0.55)
+        return mix(smooth(Z['Up'], -0.35, -0.05, invert=True), base, under)
     if K['tips'] == 'crown':   # mounds (_build_mound): crown -> side -> under, one gradient
         base = lin(C['base'], 1.25)
         crown = sat(mixl(base, lin('#f6e2b8'), 0.22), k * 1.15)
