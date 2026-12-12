@@ -73,6 +73,7 @@ func build(w: WorldHeight, painter: TerrainPaint, ground: Material, block = null
 		if lod == 0: mi.visibility_range_end = NEAR_M; mi.visibility_range_end_margin = FADE_M
 		else: mi.visibility_range_begin = NEAR_M; mi.visibility_range_begin_margin = FADE_M
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+		if block != null: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED   # cave sheets are one-sided (closed toward the water): the sun sees a roof's back face, which the cull_back shadow pass dropped (look gap thread, 12 Dec)
 		add_child(mi)
 		tris[lod] += nt
 		if lod == 1:   # collision before import: the far level as one static concave shape per tile
