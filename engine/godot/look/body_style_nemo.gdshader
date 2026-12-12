@@ -1,0 +1,77 @@
+// STAND-IN (R15) girl body, style candidate A "nemo" (plans/look/STYLE_AB.md; AO_STYLE=nemo, mannequin.gd _water_material).
+// Material only, on the current stand-in body: a soft-real diving suit (deep blue-teal, lighter side panels, wet gloss
+// roughness 0.4, soft rim) with warm skin on the face, hands and feet that scatters (a per-channel wrap-diffuse: red wraps
+// furthest, so the skin's terminator glows warm under the water light). Big soft forms, no noise. The light is the scene's:
+// the same water physics as look/body_surface.gdshader (the sun's beam to her own depth, the light net, the fill through the
+// water) and the nemo light law (look/style_light.gdshaderinc, wrap_k 0.25 set by the owner, as DressCell does).
+// Region masks come from the stand-in mesh (body_skin.gd _style_masks): UV.x skin, UV.y suit panel, UV2.x painted feature
+// (eyes, lashes, mouth, brow, soles keep their vertex colour).
+shader_type spatial;
+render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
+
+#include "res://look/water_physics.gdshaderinc"
+#include "res://look/caustics.gdshaderinc"
+#include "res://look/style_light.gdshaderinc"
+
+// linear albedo (the body's COLOR is linear too; the sand is ~0.5)
+uniform vec3 suit_col = vec3(0.012, 0.075, 0.15);     // deep blue-teal (sRGB ~ 0.11, 0.30, 0.42)
+uniform vec3 panel_col = vec3(0.06, 0.25, 0.34);      // the lighter panel (sRGB ~ 0.27, 0.54, 0.62)
+uniform vec3 skin_col = vec3(0.62, 0.34, 0.22);       // warm skin (sRGB ~ 0.81, 0.62, 0.51)
+uniform vec3 skin_scatter = vec3(0.55, 0.28, 0.16);   // wrap per channel: how far round the terminator each colour reaches
+uniform float suit_roughness = 0.4;
+uniform float skin_roughness = 0.55;
+uniform float rim_k = 0.35;
+uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
+uniform float net_wrap = 0.35;
+varying vec3 wpos;
+varying float v_skin;
+
+void vertex() {
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_skin = UV.x;
+}
+void fragment() {
+	vec3 base = mix(suit_col, panel_col, UV.y);
+	base = mix(base, skin_col, UV.x);
+	ALBEDO = mix(base, COLOR.rgb, UV2.x);
+	ROUGHNESS = mix(suit_roughness, skin_roughness, UV.x);
+	float z = max(water_y - wpos.y, 0.0);
+	float up = 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+	if (water_fill_ao > 0.5) {
+		AO = min(AO, screen_ao(SCREEN_UV));
+		vec3 fr = w_fill_ratio(z, up);
+		ALBEDO *= fr;
+		SPECULAR = 0.5 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+	} else {
+		EMISSION = ALBEDO * w_fill(z, up);
+		AO = 0.0;
+	}
+}
+void light() {
+	float z = max(water_y - wpos.y, 0.0);
+	vec3 corr = (w_Td(z) / w_Td(water_zref));
+	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
+	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
+	vec3 fr = vec3(1.0);
+	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);
+	float nl = dot(NORMAL, LIGHT);
+	float ndl = clamp(nl, 0.0, 1.0);
+	vec3 lk = ATTENUATION * LIGHT_COLOR / PI * corr / fr;
+	// suit: the nemo law (soft wrap); skin: wrap-diffuse subsurface, red reaching furthest round, energy kept (/ (1 + w))
+	vec3 d_suit = vec3(style_nl(nl));
+	vec3 d_skin = clamp((vec3(nl) + skin_scatter) / (1.0 + skin_scatter), 0.0, 1.0);
+	DIFFUSE_LIGHT += mix(d_suit, d_skin, v_skin) * lk * caus;
+	// the light net on flanks near the terminator (as body_surface 0.8.2), never below zero
+	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
+	// soft rim: the sun caught on the silhouette (grazing view), from the side and behind; lit only by the sun, no glow of its own
+	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	float rim = pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv));
+	DIFFUSE_LIGHT += rim_k * rim * lk * mix(vec3(1.0), vec3(1.0, 0.75, 0.6), v_skin);
+	// the wet suit's sheen (normalised Blinn-Phong at the material's roughness), on the sun and its light net
+	float r = mix(suit_roughness, skin_roughness, v_skin);
+	float shin = 2.0 / max(r * r * r * r, 1e-3) - 2.0;
+	vec3 h = normalize(LIGHT + VIEW);
+	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
+	SPECULAR_LIGHT += pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * ATTENUATION * LIGHT_COLOR * corr * caus;
+}

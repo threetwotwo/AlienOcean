@@ -19,6 +19,13 @@ const CERAMIC_MID := Color(0.39, 0.375, 0.35)
 const SOLE_SLATE := Color(0.17, 0.20, 0.23)
 const FACE_BAND := Color(0.12, 0.15, 0.17)
 const STANDIN_ROUGHNESS := 0.6
+## Style candidates (plans/look/STYLE_AB.md switch: AO_STYLE=nemo|abzu, unset = today's look, this mesh unchanged). With a
+## style set the mesh also carries the region masks its material reads (mannequin.gd _water_material picks
+## look/body_style_<style>.gdshader): UV.x skin (face, hands, feet), UV.y the suit's mark (nemo: lighter side panels; abzu:
+## amber bands across the chest, wrists and ankles), UV2.x a painted feature that keeps its vertex colour (eyes, lashes,
+## mouth, brow, soles). STAND-IN (R15) paint, from bone weights and bone-local position.
+static var STYLE := OS.get_environment("AO_STYLE")
+var style_masks := STYLE == "nemo" or STYLE == "abzu"
 
 const BONES := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_lower", "neck_upper", "head", "eye_l", "eye_r", "lid_l", "lid_r", "jaw",
 	"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
@@ -68,11 +75,54 @@ func _v(p: Vector3, c: Color, w: Dictionary) -> int:
 		bi[i] = idx[keys[i]]
 		bw[i] = w[keys[i]] / tot
 	st.set_color(c)
+	if style_masks: _style_masks(p, c, w, tot)
 	st.set_bones(bi)
 	st.set_weights(bw)
 	st.add_vertex(p)
 	nv += 1
 	return nv - 1
+
+static func _band(y: float, a: float, b: float, soft: float) -> float:
+	return smoothstep(a - soft, a, y) * (1.0 - smoothstep(b, b + soft, y))
+
+func _style_masks(p: Vector3, c: Color, w: Dictionary, tot: float) -> void:
+	var feat := 1.0 if c in [SCLERA, IRIS, PUPIL, LASH, MOUTH, FACE_BAND, SOLE_SLATE] else 0.0
+	var wn := func(keys: Array) -> float:
+		var s := 0.0
+		for k in keys: s += w.get(k, 0.0)
+		return s / tot
+	# skin: the face (a frontal cone of the head: the back and top of the head are the suit's hood), hands, feet
+	var hl: Vector3 = (B["head"] as Transform3D).affine_inverse() * p
+	var hd := (hl - Vector3(0, 0.075, 0)).normalized()
+	var face := smoothstep(0.30, 0.60, -hd.z) * (1.0 - smoothstep(0.62, 0.82, hd.y))
+	var skin: float = wn.call(["head", "jaw", "lid_l", "lid_r", "eye_l", "eye_r"]) * face
+	skin += wn.call(["hand_l", "hand_r", "foot_l", "foot_r", "ball_l", "ball_r"])
+	var mark := 0.0
+	if STYLE == "nemo":
+		# the lighter side panels down the torso and the outside of each limb (the bone's own x side)
+		var dom := ""
+		var best := 0.0
+		for k in w:
+			if w[k] > best:
+				best = w[k]
+				dom = k
+		if dom in ["pelvis", "spine_01", "spine_02", "spine_03", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"]:
+			var lp: Vector3 = (B[dom] as Transform3D).affine_inverse() * p
+			var r := Vector2(lp.x, lp.z).length()
+			if r > 1e-4: mark = smoothstep(0.80, 0.92, absf(lp.x) / r)
+	else:
+		# amber bands: across the chest, the wrists, the ankles
+		var cl: Vector3 = (B["spine_03"] as Transform3D).affine_inverse() * p
+		mark = _band(cl.y, 0.0, 0.05, 0.012) * clampf(wn.call(["spine_02", "spine_03"]) * 1.5, 0.0, 1.0)
+		for sd in ["l", "r"]:
+			for lim in [["lowerarm_", "hand_", 0.80, 0.93], ["calf_", "foot_", 0.80, 0.93]]:
+				var bx: Transform3D = B[lim[0] + sd]
+				var ln: float = bx.origin.distance_to((B[lim[1] + sd] as Transform3D).origin)
+				var yl: float = (bx.affine_inverse() * p).y / maxf(ln, 1e-3)
+				mark = maxf(mark, _band(yl, lim[2], lim[3], 0.03) * clampf(wn.call([lim[0] + sd, lim[1] + sd]) * 1.5, 0.0, 1.0))
+	skin = clampf(skin, 0.0, 1.0)
+	st.set_uv(Vector2(skin, mark * (1.0 - skin)))
+	st.set_uv2(Vector2(feat, 0.0))
 
 func _quad(a: int, b: int, c: int, d: int) -> void:
 	st.add_index(a); st.add_index(b); st.add_index(c)

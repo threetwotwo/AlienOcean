@@ -184,6 +184,12 @@ func _joint(i: int, p: Vector3, r: float) -> void:
 ## globals, possibly after this node is ready, so the swap is made on the first apply that finds them. The tests' plain
 ## worlds have no water globals and keep the standard material.
 var water_mat_done := false
+## Style candidates (plans/look/STYLE_AB.md switch: AO_STYLE=nemo|abzu, unset = look/body_surface.gdshader as today): the
+## STAND-IN body's candidate materials (look/body_style_<style>.gdshader; region masks from BodySkin) under the scene's light
+## law for that style, the same values DressCell gives the rock and sand (look/style_light.gdshaderinc).
+static var STYLE := OS.get_environment("AO_STYLE")
+const STYLE_SHADER := {"nemo": "res://look/body_style_nemo.gdshader", "abzu": "res://look/body_style_abzu.gdshader"}
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.4}, "abzu": {"band_k": 1.0, "caustic_strength": 0.4}}
 func _water_material() -> void:
 	water_mat_done = true
 	# WorldRoot.declare_globals sets this meta once the water_* globals exist (global_shader_parameter_get_list is an
@@ -191,7 +197,8 @@ func _water_material() -> void:
 	if not Engine.has_meta("water_globals"):
 		water_mat_done = false
 		return
-	var sm := ShaderMaterial.new(); sm.shader = load("res://look/body_surface.gdshader")
+	var sm := ShaderMaterial.new(); sm.shader = load(STYLE_SHADER.get(STYLE, "res://look/body_surface.gdshader"))
+	for k in STYLE_LIGHT.get(STYLE, {}): sm.set_shader_parameter(k, STYLE_LIGHT[STYLE][k])
 	var stack: Array = [self]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
