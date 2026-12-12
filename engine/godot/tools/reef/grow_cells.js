@@ -69,6 +69,10 @@ if (P.sky) { const VS = 0.5, vox = new Set(), vk = (i, j, k) => (i + 4096) + (j 
       if (!hit) open += w[2] > 0 ? 1 : 0.35; }     // light comes from above: a ray to the open sea below still carries scattered light
     p.push(open / NR); vsum += open / NR; }
   console.log('REEF_SKY samples', pts.length, 'mean sky view', (vsum / pts.length).toFixed(3)); }
+// SCOUR (preset scour {sky, nz}, Arch round 2, 12 Dec): a floor (seat nz >= scour.nz) that sees less than scour.sky of the sky has rock over it
+// (an arch, a slot, a notch roof); the current squeezed through it scours the floor to sand, so it stays bare (Fable arch critique: domes on the
+// sill blocked the slot). Marked as loose cover, the same rule as sand.
+if (P.scour && P.sky) { let ns = 0; for (const p of pts) if (p[5] >= (P.scour.nz ?? 0.6) && p[10] < P.scour.sky) { p[7] = Math.max(p[7], (P.bare_loose_m ?? 0.12) + 1); ns++; } console.log('REEF_SCOUR samples', ns); }
 // ROUND 6 (12 Dec, Fable critique r5: "independent points thinned by a cap, not neighbours growing outward from footholds"): RELIEF per
 // sample (preset relief {R, scale, lo}): convexity c = -mean((q - p) . n) / scale over samples q within R m on the same side (n_q . n_p > 0),
 // clamped -1..1: > 0 lips, spur crests, prows (neighbours fall away below the tangent plane), < 0 grooves, hollows, the notch's inner
