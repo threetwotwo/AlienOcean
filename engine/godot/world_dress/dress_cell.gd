@@ -121,8 +121,10 @@ func _baked_material(p: String) -> ShaderMaterial:
 	if _baked.has(p): return _baked[p]
 	_baked[p] = null
 	var bd := _bake_dir(p)
-	if bd == "" or not FileAccess.file_exists(bd.path_join("T_%s_N.png" % p)) \
-			or not FileAccess.file_exists(bd.path_join("T_%s_ORM.png" % p)) \
+	# a style bake folder may hold only the re-painted GLB (same UVs as the default bake): its maps then come from the default bake
+	var md := bd if bd != "" and FileAccess.file_exists(bd.path_join("T_%s_N.png" % p)) else baked_dir
+	if bd == "" or not FileAccess.file_exists(md.path_join("T_%s_N.png" % p)) \
+			or not FileAccess.file_exists(md.path_join("T_%s_ORM.png" % p)) \
 			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
 	var key := "rock" if p.begins_with("SB_Bommie") else ""
 	for k in DETAIL:
@@ -130,8 +132,8 @@ func _baked_material(p: String) -> ShaderMaterial:
 	if key == "": return null
 	var m := ShaderMaterial.new(); m.shader = load(ROCK); m.set_shader_parameter("skirt_k", skirt_k)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
-	m.set_shader_parameter("bake_n", _image_tex(bd.path_join("T_%s_N.png" % p), true))
-	m.set_shader_parameter("bake_orm", _image_tex(bd.path_join("T_%s_ORM.png" % p)))
+	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
+	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
 	var dt: Array = DETAIL[key]
 	var b_name: String = dt[3] if dt[3] != "" else dt[0]
 	m.set_shader_parameter("det_a_bc", _image_tex(tex_dir.path_join("T_%s_BC.png" % dt[0])))

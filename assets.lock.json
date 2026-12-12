@@ -1099,6 +1099,223 @@
    "bytes": 1440000,
    "store": "project files assets/world/island/",
    "built_by": "tools/world/export_substrate.js (World Sketch gen.js zones + erosion bake 29 cover: R zone, G loose x2/255 m, B hard /255, A shelter /255; rows +z)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/SB_Bommie_0.glb",
+   "md5": "3549d68f7cc2eb223da7060600e566c9",
+   "bytes": 1381508,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/SB_Bommie_0_v18c.glb",
+   "md5": "ba4c643155dc414505932c8de8fbe36e",
+   "bytes": 2777944,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/SB_Bommie_0_v18c_apron.glb",
+   "md5": "108b5dfeae9225ae08ece963e65bacb5",
+   "bytes": 11097276,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/SB_Bommie_1.glb",
+   "md5": "34f38c144fcbf24ad7024200a47ae5ee",
+   "bytes": 1015716,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/SB_Bommie_2.glb",
+   "md5": "9256f23f1318411b0750716b7ddab619",
+   "bytes": 1050680,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/SB_Bommie_3.glb",
+   "md5": "1ad60ea276151c01d654d30deeef75b2",
+   "bytes": 2126028,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/SB_Bommie_4.glb",
+   "md5": "46c200fb5e340ae38d9a03328ebb1a6d",
+   "bytes": 935612,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/kf_boulder_1.glb",
+   "md5": "795eb277b65958d49afc375434995194",
+   "bytes": 526172,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/kf_brain_2.glb",
+   "md5": "56c8bae5e30dd1ddf8b94d7354f0304f",
+   "bytes": 326788,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/kf_coral_rubble.glb",
+   "md5": "5d22d3f194e0639451a24c11ba610b29",
+   "bytes": 2392152,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/kf_finger_4.glb",
+   "md5": "2c52bdf34e4303b8e0ea5d76c320b281",
+   "bytes": 732136,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/kf_staghorn_3.glb",
+   "md5": "9753c7e122bbbe43ea57f54563833da2",
+   "bytes": 582232,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_abzu/kf_table_5.glb",
+   "md5": "2ed5bf2c7230feb49e58f849da4c5a2b",
+   "bytes": 651480,
+   "store": "project files assets/world/lagoon_keyframe/style_abzu/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0.glb",
+   "md5": "24153a8d46d184ff35d87470befd3526",
+   "bytes": 1381508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c.glb",
+   "md5": "7aa31c8ff749751105347c3ee18ce12d",
+   "bytes": 2730804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c_apron.glb",
+   "md5": "ff88c777731f81388bf286a6f538f9e0",
+   "bytes": 10591292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_1.glb",
+   "md5": "56c6f95f344df163d612a471961a2606",
+   "bytes": 1015716,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_2.glb",
+   "md5": "e9db811aeddb6d1c80677cea5d3ff0da",
+   "bytes": 1050552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_3.glb",
+   "md5": "311dad17e7665a1c9996707cf6be194c",
+   "bytes": 2125960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_4.glb",
+   "md5": "7fc22803fd97b3eeb938471f74c9474d",
+   "bytes": 935616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c.glb",
+   "md5": "8ac42e56c6e858cde408b9f588871f1f",
+   "bytes": 5470136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_1.glb",
+   "md5": "fbce675c6e1af4fcca4b2ee0954f7453",
+   "bytes": 1190724,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_2.glb",
+   "md5": "a4639313c18947c6a272b345c7b81e72",
+   "bytes": 1251024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_3.glb",
+   "md5": "f09adecd6a0802f5e617cca2715eeaad",
+   "bytes": 2363764,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_4.glb",
+   "md5": "b3c8fdc9834945db37ebe7aedfe58e24",
+   "bytes": 1101904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_1.glb",
+   "md5": "65790acac8ecfbbbf2c6faa79110a4f8",
+   "bytes": 525816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_2.glb",
+   "md5": "d4ef244ae5402e96695a3d9ebe17b4f6",
+   "bytes": 326788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_coral_rubble.glb",
+   "md5": "91c3ccaf5159bd2f9aff69d447f7487e",
+   "bytes": 2436348,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4.glb",
+   "md5": "c12a0b628867b55048cdc492e36d4dab",
+   "bytes": 731432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3.glb",
+   "md5": "0af16ceb8cbbcb6f04a4a4f2c2d567c2",
+   "bytes": 582168,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5.glb",
+   "md5": "16170a758519d83d8e2d090c9a6dd521",
+   "bytes": 650008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   }
  ]
 }
