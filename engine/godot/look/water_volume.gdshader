@@ -118,8 +118,14 @@ void fragment() {
 			float d2 = texture(depth_tex, uv).r;
 			vec4 v2 = INV_PROJECTION_MATRIX * vec4(uv * 2.0 - 1.0, d2, 1.0); v2.xyz /= v2.w;
 			vec3 hit_w = (INV_VIEW_MATRIX * vec4(v2.xyz, 1.0)).xyz;
-			scene_r = textureLod(screen_tex, uv, 0.0).rgb;
-			t_r = length((inv_model * vec4(hit_w, 1.0)).xyz - p_in);
+			vec3 hit_m = (inv_model * vec4(hit_w, 1.0)).xyz;
+			// only what lies beyond the water's entry can be seen through it: a lookup that lands on something on the
+			// eye's side (a tunnel's seam ring, a window frame) keeps the straight ray's scene (was: ghost copies of the
+			// seams drawn into the water)
+			if (dot(hit_m - p_in, rw) > 0.05) {
+				scene_r = textureLod(screen_tex, uv, 0.0).rgb;
+				t_r = length(hit_m - p_in);
+			}
 		}
 	}
 	// the water path: to the scene point or out of the box, whichever comes first

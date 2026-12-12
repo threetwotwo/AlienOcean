@@ -1,7 +1,7 @@
 {
  "version": "0.1.0",
  "name": "aquarium_reef_display",
- "intent": "A close-up reef display at eye level: one low rock shelf carrying a table coral as the focal point (left third), a brain and staghorn on the right, rubble leading in from the glass, seagrass softening both back corners, open sand and water in front for a small shoal. Seen from 1 m, so the coral surfaces and the ground material are what is being shown.",
+ "intent": "A close-up reef display at eye level: one rock reef densely grown with coral (table, brain, finger, staghorn at three heights) carrying a table coral as the focal point (left third), a brain and staghorn on the right, rubble leading in from the glass, seagrass softening both back corners, open sand and water in front for a small shoal. Seen from 1 m, so the coral surfaces and the ground material are what is being shown.",
  "frame": "metres from the tank's floor centre: x right, y away from the window, z up; godot = anchor * (x, z, -y)",
  "anchor": {
   "x": 0.0,
@@ -90,8 +90,8 @@
   {
    "p": "kf_LG_seagrass_m1_1_0_r",
    "at": [
-    -1.9,
-    0.8,
+    -1.6,
+    0.6,
     0.0
    ],
    "rot": 0.0,
@@ -101,13 +101,79 @@
   {
    "p": "kf_LG_seagrass_m2_1_1_L1_r",
    "at": [
-    2.0,
-    -0.2,
+    1.9,
+    0.35,
     0.0
    ],
    "rot": 1.2,
    "s": 0.6,
    "role": "seagrass right, soft edge against the side glass"
+  },
+  {
+   "p": "kf_brain_2",
+   "at": [
+    -0.2,
+    0.15,
+    0.0
+   ],
+   "rot": 0.4,
+   "s": 0.55,
+   "role": "small brain at the foot of the reef, clusters with the table"
+  },
+  {
+   "p": "kf_finger_4",
+   "at": [
+    -0.6,
+    0.95,
+    0.0
+   ],
+   "rot": 1.9,
+   "s": 0.9,
+   "role": "finger coral on the reef's shoulder, breaks its outline"
+  },
+  {
+   "p": "kf_staghorn_3",
+   "at": [
+    0.4,
+    0.95,
+    0.0
+   ],
+   "rot": 0.9,
+   "s": 0.7,
+   "role": "staghorn behind the reef top, second height"
+  },
+  {
+   "p": "kf_table_5",
+   "at": [
+    1.1,
+    0.3,
+    0.0
+   ],
+   "rot": 2.8,
+   "s": 0.5,
+   "role": "small table answering the big one, right of centre"
+  },
+  {
+   "p": "kf_boulder_1",
+   "at": [
+    -1.5,
+    0.2,
+    0.0
+   ],
+   "rot": 0.6,
+   "s": 0.45,
+   "role": "low boulder tying the finger coral to the reef"
+  },
+  {
+   "p": "kf_coral_rubble",
+   "at": [
+    -0.9,
+    -0.5,
+    0.0
+   ],
+   "rot": 1.6,
+   "s": 0.5,
+   "role": "rubble at the glass, second lead-in"
   }
  ]
 }

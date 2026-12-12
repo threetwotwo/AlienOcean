@@ -92,6 +92,14 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 		sp.light_intensity_lumens = float(l.lm); sp.spot_range = s.y + 6.0; sp.spot_angle = float(l.get("angle", 45.0)); sp.shadow_enabled = true
 		var lc: Array = t.get("lamp_colour", [1.0, 0.98, 0.94])
 		sp.light_color = Color(float(lc[0]), float(lc[1]), float(lc[2])); add_child(sp)
+		# the lamp's face (blockout disc), so the surface seen from below shows the lights in its Snell window as in a
+		# real tank, not the dark room ceiling. Face luminance from the lumens over a 0.4 m disc: L = lm / (pi x A x pi)
+		var hm := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.2; cy.bottom_radius = 0.2; cy.height = 0.08
+		hm.mesh = cy; var lm_mat := StandardMaterial3D.new(); lm_mat.albedo_color = Color(0.02, 0.02, 0.02)
+		lm_mat.emission_enabled = true; lm_mat.emission = sp.light_color
+		lm_mat.emission_intensity = float(l.lm) / (PI * PI * 0.04 * PI)
+		hm.material_override = lm_mat; hm.position = sp.position; hm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(hm)
 	for gi in t.get("giants", []):
 		_giant(gi, c, lo)
 	return {"water": wv, "window": pane, "dress": dress, "cfg": t}
@@ -105,7 +113,7 @@ func _giant(gi: Dictionary, c: Vector3, lo: Vector3) -> void:
 	var pp: Dictionary = gi.get("path", {}); var L := float(pp.get("L", 6.0)); var R := float(pp.get("R", 2.0))
 	var pivot := Node3D.new(); pivot.name = "Giant_" + String(gi.species)
 	pivot.rotation_degrees = Vector3(0, 90, 0)   # the loop's straights (local z) run along the window (world x)
-	pivot.position = Vector3(c.x, lo.y + float(gi.get("y", 3.0)), c.z)
+	pivot.position = Vector3(c.x + float(gi.get("x", 0.0)), lo.y + float(gi.get("y", 3.0)), c.z + float(gi.get("z", 0.0)))
 	rider.origin = Vector3(R, 0, L / 2)           # centre the racetrack on the pivot
 	rider.t = float(gi.get("t0", 0.0))
 	add_child(pivot); pivot.add_child(rider)
@@ -123,10 +131,9 @@ func _tunnel(t: Dictionary, c: Vector3, s: Vector3, lo: Vector3, hi: Vector3, wd
 	cm.top_radius = r; cm.bottom_radius = r; cm.height = length; cm.radial_segments = 64; cm.rings = 1
 	cm.cap_top = false; cm.cap_bottom = false
 	mi.mesh = cm; mi.rotation_degrees = Vector3(90, 0, 0)
-	# the tube's own skin: its reflection only (acrylic absorbs ~nothing; the water shader owns refraction through it)
-	var gm := StandardMaterial3D.new(); gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	gm.albedo_color = Color(1, 1, 1, 0.02); gm.roughness = 0.03; gm.metallic_specular = 0.5
-	gm.cull_mode = BaseMaterial3D.CULL_DISABLED; gm.render_priority = 1
+	# the tube's own skin: its Fresnel reflection (bright at the grazing edges, clear straight on); the water shader owns
+	# the refraction through it
+	var gm := ShaderMaterial.new(); gm.shader = load("res://look/tube_glass.gdshader"); gm.render_priority = 1
 	mi.material_override = gm; mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sb := StaticBody3D.new(); sb.position = Vector3(axis.x, axis.y, zc); add_child(sb); sb.add_child(mi)
 	var cs := CollisionShape3D.new(); var sh := ConcavePolygonShape3D.new(); sh.backface_collision = true
@@ -138,6 +145,27 @@ func _tunnel(t: Dictionary, c: Vector3, s: Vector3, lo: Vector3, hi: Vector3, wd
 	var fy := float(tu.get("walk_y", -0.75)) * r
 	var half_w := sqrt(maxf(r * r - fy * fy, 0.0)) - 0.05
 	_box(Vector3(axis.x, axis.y + fy - 0.05, zc), Vector3(2 * half_w, 0.1, length), _mat(Color(0.09, 0.09, 0.1), 0.8), true)
+	# blockout fittings (refine later): the acrylic sections' seams as dark rings, kerbs along the walkway with low floor
+	# lights (the only light inside a real tunnel, so the eye stays adapted to the water), a lit exit at the far end
+	var metal := _mat(Color(0.05, 0.055, 0.06), 0.5)
+	var n_seg := maxi(int(length / 2.5), 1)
+	for i in n_seg + 1:
+		var tr := MeshInstance3D.new(); var tm := TorusMesh.new()
+		tm.inner_radius = r - 0.015; tm.outer_radius = r + th; tm.rings = 48; tm.ring_segments = 6
+		tr.mesh = tm; tr.material_override = metal; tr.rotation_degrees = Vector3(90, 0, 0)
+		tr.position = Vector3(axis.x, axis.y, lo.z + length * float(i) / float(n_seg)); add_child(tr)
+	for side in [-1.0, 1.0]:
+		var kx: float = axis.x + side * (half_w - 0.08)
+		_box(Vector3(kx, axis.y + fy + 0.08, zc), Vector3(0.16, 0.16, length), _mat(Color(0.14, 0.14, 0.15), 0.7), false)
+		var nl := maxi(int(length / 2.0), 1)
+		for j in nl:
+			var ol := OmniLight3D.new(); ol.light_intensity_lumens = 25.0; ol.omni_range = 1.4
+			ol.light_color = Color(1.0, 0.8, 0.55); ol.shadow_enabled = false
+			ol.position = Vector3(kx - side * 0.1, axis.y + fy + 0.2, lo.z + length * (float(j) + 0.5) / float(nl)); add_child(ol)
+	var ex := MeshInstance3D.new(); var em := QuadMesh.new(); em.size = Vector2(1.0, 2.0); ex.mesh = em
+	var exm := StandardMaterial3D.new(); exm.albedo_color = Color(0, 0, 0); exm.emission_enabled = true
+	exm.emission = Color(1.0, 0.9, 0.75); exm.emission_intensity = float(tu.get("exit_nits", 120.0))
+	ex.material_override = exm; ex.position = Vector3(axis.x, axis.y + fy + 1.0, lo.z + 0.02); add_child(ex)
 	return Vector4(axis.x - c.x, axis.y - c.y, r + th, 1.0)
 
 ## Seat every dressed place on its tank's sand (needs one physics frame for the colliders).
