@@ -698,6 +698,8 @@ func _start_next() -> bool:
 	rig = Rig.new()
 	if film != "":
 		_film_setup()
+	if fault == "elbowfree": rig.elbow_limit_on = false     # (r6 elbows) planted: the arms as their callers' poles drew them, no anatomical limit (the state before r6: J94)
+	if fault == "elbowflip": rig.elbow_fault = true     # (r6 elbows) planted: every drawn elbow mirrored across its shoulder-to-wrist line (J94)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
@@ -864,6 +866,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if _sl_on(): _sandleg_row(p, dt)     # (rethink L3) J74: the legs on the sand
 	if cur.opts.has("hover_legs"): _hoverleg_row(p)     # (hover legs) J77: the hover's legs trail
 	if cur.opts.has("living"): _living_row(p)     # (living hover) J82-J86 (r3 flow: J87-J89): the held hover lives, feels its hands, the head leads, the legs are two
+	if p.has("skel"): _elbow_row(p.skel)     # (r6 elbows) J94: every case, every tick, both elbows on their anatomical side
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -1186,6 +1189,67 @@ func _check_support(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -
 			st.late_n += int(pl.land_late) - int(st.late)
 			_fail("J75", "a swing put down by the wait cap, not arrived")
 		st.late = int(pl.land_late)
+
+# ---------------------------------------------------------------- (r6 elbows) J94, every case
+## Gary 12 Dec, B91c front at t=15.6 (screenshot r6_elbows/gary_elbows_screenshot.png): "arms are bent the wrong way".
+## J94 elbow side   every tick of every case, each drawn arm bent more than J94_FLEX: the elbow (its offset from the
+##                  shoulder-to-wrist line, the bend plane's elbow side) points at most J94_RANGE.x deg from the arm's
+##                  anatomical middle, J94_RANGE.y toward a hand held in front (where the upper arm turns most freely).
+##                  Negative flexion is that: the forearm folding to the far side, the elbow pointing the wrong way.
+##                  The middle, in the trunk's frame (x out, y toward the head, z toward the belly): J94_MID_OUT out and,
+##                  by the shoulder-to-wrist line's rise along the trunk, J94_MID_BEL toward the back (-) or front (+): an
+##                  arm along her flank points its elbow back, out to her side back, overhead out and forward.
+##                  Independent of the rig's limit (body_math elbow_limit): this frame is the drawn skeleton's own (the
+##                  neck over the waist, the shoulders' line), not the chest bone's. Planted: --fault elbowflip (every
+##                  elbow mirrored across its shoulder-to-wrist line after the rig's limit: the pole flipped)
+##                  JUDGEMENT, measured over all 119 cases at 30 Hz before the limit: the backward elbows (B91c/d at rest
+##                  149-164, B44 trail 146-158, B90 wall 178, B50/B97 lying back 126-168) against the most of any other arm
+##                  109 (B27 breach), the range set between
+const J94_FLEX := 15.0
+const J94_RANGE := Vector2(118.0, 160.0)
+const J94_MID_OUT := 0.5
+const J94_MID_BEL := [Vector2(-1.0, -1.0), Vector2(0.0, -0.8), Vector2(0.5, 0.0), Vector2(1.0, 0.8)]
+func _elbow_row(sk: Dictionary) -> void:
+	if not (sk.has("neck_lower") and sk.has("spine_01")): return
+	var axis: Vector3 = ((sk["neck_lower"] as Transform3D).origin - (sk["spine_01"] as Transform3D).origin).normalized()
+	var rt: Vector3 = (sk["upperarm_r"] as Transform3D).origin - (sk["upperarm_l"] as Transform3D).origin
+	rt = (rt - axis * rt.dot(axis)).normalized()
+	var bel := axis.cross(rt)
+	if not rec.has("elb"): rec.elb = {"worst": 0.0, "t": 0.0, "k": "", "flex": 0.0, "turn": 0.0, "n": 0}
+	var eb: Dictionary = rec.elb
+	for k in ["L", "R"]:
+		var sd: String = k.to_lower()
+		var out := rt * (-1.0 if k == "L" else 1.0)
+		var S: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
+		var E: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+		var W: Vector3 = (sk["hand_" + sd] as Transform3D).origin
+		eb.turn = maxf(float(eb.turn), float(rig.elbow_turn.get(k, 0.0)) if rig != null and "elbow_turn" in rig else 0.0)
+		var flex := _flex(S, E, W)
+		if flex <= J94_FLEX: continue
+		var d := W - S; var o := E - S
+		var dl := Vector3(d.dot(out), d.dot(axis), d.dot(bel)).normalized()
+		var ol := Vector3(o.dot(out), o.dot(axis), o.dot(bel))
+		var op := ol - dl * ol.dot(dl)
+		if op.length() < 1e-5: continue
+		var bz := 0.0
+		for i in range(1, J94_MID_BEL.size()):
+			var p0: Vector2 = J94_MID_BEL[i - 1]; var p1: Vector2 = J94_MID_BEL[i]
+			if dl.y <= p1.x or i == J94_MID_BEL.size() - 1:
+				bz = lerpf(p0.y, p1.y, clampf((dl.y - p0.x) / (p1.x - p0.x), 0.0, 1.0)); break
+		var mid := Vector3(J94_MID_OUT, 0.0, bz)
+		mid = (mid - dl * mid.dot(dl)).normalized()
+		var a := rad_to_deg(acos(clampf(op.normalized().dot(mid), -1.0, 1.0)))
+		var lim := lerpf(J94_RANGE.x, J94_RANGE.y, smoothstep(0.5, 0.9, dl.z))
+		if a - lim > float(eb.worst) - float(eb.get("lim", 0.0)) or eb.k == "":
+			eb.worst = a; eb.lim = lim; eb.t = t; eb.k = k; eb.flex = flex
+		if a > lim:
+			eb.n += 1
+			_fail("J94", "%s elbow points %.0f deg off its anatomical side (at most %.0f; elbow %.0f deg, the forearm folded the wrong way)" % [k, a, lim, flex])
+
+func _elbow_end() -> String:
+	if not rec.has("elb"): return ""
+	var eb: Dictionary = rec.elb
+	return "; elbow side worst %.0f deg (range %.0f) %s at %.2f s, %d ticks past it, the rig's limit turned %.0f deg at most" % [eb.worst, float(eb.get("lim", 0.0)), eb.k, eb.t, eb.n, eb.turn]
 
 func _support_end() -> String:
 	if not rec.has("sup"): return ""
@@ -2238,6 +2302,7 @@ func _end_case() -> void:
 	if cur.opts.has("act"): brain_txt += _act_end()
 	brain_txt += _rf_end()     # (reflex)
 	brain_txt += _support_end()
+	brain_txt += _elbow_end()     # (r6 elbows) J94
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
 	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
 	if _sl_on(): brain_txt += _sandleg_end()     # (rethink L3)
@@ -3323,7 +3388,10 @@ func _rf_brush(sk: Dictionary, dt: float, o: Dictionary) -> void:
 			br.belbow = maxf(float(br.get("belbow", 0.0)), bflex)
 			if bflex > RF_BRUSH_ELBOW and not hs.get("f_be", false):
 				hs.f_be = true; _fail("J57 brush", "%s brush elbow bent %.0f deg on the sand (most %.0f: a long arm)" % [k, bflex, RF_BRUSH_ELBOW])
-			hs.b_off = {"y": wr.dot(n), "n": n}
+			# (r6 elbows, J57 rate: the reference is the wrist where the palm leaves RF_CONTACT, not the last tick inside it:
+			# a palm rising 20 mm a 20 Hz tick left from d ~0 and read up to 20 mm more rise than at 120 Hz, which leaves from
+			# d ~19 mm; B91c's left hand 64 mm at 20 Hz against 46 at 120 Hz with the same lift)
+			hs.b_off = {"y": wr.dot(n) + maxf(0.0, RF_CONTACT - d), "n": n}
 			if ang < RF_BRUSH_PLUMB: hs.plumb_run = int(hs.get("plumb_run", 0)) + 1
 			else: hs.plumb_run = 0
 			if int(hs.plumb_run) == 2: _fail("J57 brush", "%s arm %.0f deg off plumb on the sand (a strut; at least %.0f)" % [k, ang, RF_BRUSH_PLUMB])

@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "bda1e47e0c75137148970494e3fcf01f",
-   "bytes": 629758,
-   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
+   "md5": "a881d0763c2ce3debeacd774d2aecdca",
+   "bytes": 629680,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "955d6fbf4ac2c79bbd23daa381f560eb",
-   "bytes": 635825,
-   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
+   "md5": "1bfce1f245a709dc21b2bc60751c8ee6",
+   "bytes": 635251,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "0964c284af451ae547772cef54957f37",
-   "bytes": 631207,
-   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
+   "md5": "60fb8dba9de286bf5bb2dfd7b269b49a",
+   "bytes": 630134,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "6b3a30621eaeca4e4ec3a0078f62dad3",
-   "bytes": 531696,
-   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
+   "md5": "55abc81a95fe907ed84d7fb1720cd439",
+   "bytes": 531070,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "f1103397cf21bf3ca205bdca434c6705",
-   "bytes": 534073,
-   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
+   "md5": "33a68ed0eee5932c0b7dd1d95f699c5b",
+   "bytes": 534116,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "d1c93ef1f82c38e4183045c551b04535",
-   "bytes": 533123,
-   "store": "project files plans/look_refs/8d2f56b_treading_pose/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), 8d2f56b (PR #304 merged with main e32b880), 8 Dec: the girl's treading pose from PR #268 (swim round 11); water and light unchanged (school_above ref kept)"
+   "md5": "4b94c52758385234de656e527fc47c4b",
+   "bytes": 532908,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

@@ -754,6 +754,7 @@ func _lie_blend(x: float, S: Dictionary, L: Dictionary, seat: Transform3D, lie: 
 	# the elbows tuck in front of her chest while she is over on her side (left to point out, the lower one would
 	# go through the mattress)
 	var front: Vector3 = -(rot * seat.basis.z.normalized())
+	# (r6 elbows: on an arm still along her flank that pole is a backward elbow, B50/B97: blend_chain keeps it anatomical)
 	var out := blend_chain(Sp, L, w, {"rot_a": rot, "legs_local": true, "mode": "rest_lie_down",
 		"elbow_dir": (front + U * 0.3).normalized(), "elbow_w": 0.85 * sin(PI * clampf(x / 0.9, 0.0, 1.0))})
 	_curl_under(out, env)
@@ -942,7 +943,15 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		var edir: Vector3 = cb * arm_t[k][1]
 		var ew: float = o.get("elbow_w", 0.0)
 		if ew > 0.0: edir = _dir_slerp(edir.normalized(), o.elbow_dir, ew)     # elbows tucked toward a direction
-		var ik := BM.two_bone(s_, tgt, s_ + edir, upper_arm_len, forearm_len, 0.985, 0.04, 142.0)
+		# (r6 elbows; B50a/b/c, B97 lying back on the bunk: the far arm's elbow 162-168 deg off its anatomical side, pointing
+		# up off her belly with the forearm folded back down to her hip) ROOT: the lie-down's tuck (_lie_blend elbow_dir,
+		# "in front of her chest" so the lower elbow keeps out of the mattress) is a front pole, right for a hand held in
+		# front of her, and the lie-down lays it on arms still along her flank (the hands go from her thighs to beside her
+		# hips): there a front pole is the elbow turned out of its socket. The pole is kept on the arm's anatomical side
+		# where the chain solves the arm (BM.anat_pole: a tuck the arm allows is left as it is)
+		var sgn_a := -1.0 if k == "armL" else 1.0
+		var e_pole := BM.anat_pole(s_, tgt, s_ + edir, cb.x * sgn_a, cb.y, -cb.x.cross(cb.y))
+		var ik := BM.two_bone(s_, tgt, e_pole, upper_arm_len, forearm_len, 0.985, 0.04, 142.0)
 		arms[k] = ik
 		var hk := "handLMat" if k == "armL" else "handRMat"
 		var hbas := _bslerp(ra * a[hk].basis.orthonormalized(), b[hk].basis.orthonormalized(), t)
@@ -1847,9 +1856,51 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	_follow_through(skel, dt, s)
 	_soft_arms(skel, dt, s)
 	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
+	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	pose["skel"] = skel
 	return pose
+
+## (r6 elbows; Gary 12 Dec "arms are bent the wrong way", B91c t=15.6 front) The anatomical guarantee: once the skeleton
+## is final, each elbow is kept inside BM.elbow_limit's range about its shoulder-to-wrist line (the hand, a palm on the
+## sand, the bone lengths stay). Every arm is solved with a pole from its caller and the solver (BM.two_bone) takes any
+## pole, so the right pole belongs at each solve; our own solves keep theirs (BM.anat_pole: the swim arm, B44; the
+## lie-down's chain, B50/B97), and with the limit off (test fault elbowfree) no case of ours draws a backward elbow.
+## STANDS IN FOR limb_reflex's root (owned by the step-edge thread, not edited here; the exact change is written in
+## plans/girl_body/motion_hybrid/r6_elbows/r6_elbows.md): its two solves (apply, pin_skeleton) carry the bend the arm had
+## at her side across the new shoulder-to-hand line and add pole_nudge (the seabed's "elbow up off the sand"), so palms
+## planted ahead of her head point both elbows up at her back (B91c/d 159-162 deg off the elbow's middle), and the wall
+## touch folds a hanging forearm back (B90, 178-180). With that change in the reflex this pass turns nothing.
+## Test J94 measures the drawn elbow every tick in every case (its own frame, not this one)
+var elbow_turn := {"L": 0.0, "R": 0.0}   # deg the elbow was turned this frame (0: the arm's own side was valid)
+var elbow_fault := false                 # tests (J94): planted, every elbow mirrored across its shoulder-to-wrist line (the pole flipped)
+var elbow_limit_on := true               # tests (J94): false = the arms as their poles drew them (the state before r6)
+func _elbow_side(skel: Dictionary) -> void:
+	if thalassa_exact: return     # (the Thalassa port's own arms, as its golden traces have them)
+	var cb: Basis = (skel["spine_03"] as Transform3D).basis.orthonormalized()
+	var axis := cb.y
+	var belly := -cb.x.cross(cb.y)
+	for k in ["L", "R"]:
+		var sd: String = k.to_lower()
+		var sgn := -1.0 if k == "L" else 1.0
+		var ua: Transform3D = skel["upperarm_" + sd]
+		var la: Transform3D = skel["lowerarm_" + sd]
+		var hx: Transform3D = skel["hand_" + sd]
+		var S := ua.origin; var E := la.origin; var W := hx.origin
+		var lim: Dictionary = BM.elbow_limit(S, E, W, cb.x * sgn, axis, belly)
+		var E2: Vector3 = lim.e if elbow_limit_on else E
+		elbow_turn[k] = float(lim.turn)
+		if elbow_fault:
+			var dn := (W - S).normalized()
+			var c := S + dn * (E2 - S).dot(dn)
+			E2 = c - (E2 - c)
+		if E2.distance_to(E) < 1e-7: continue
+		var u0 := (E - S).normalized(); var u1 := (E2 - S).normalized()
+		var q1 := Quaternion(u0, u1) if u0.dot(u1) > -0.9999 else Quaternion()
+		var f0 := (Basis(q1) * (W - E)).normalized(); var f1 := (W - E2).normalized()
+		var q2 := Quaternion(f0, f1) if f0.dot(f1) > -0.9999 else Quaternion()
+		skel["upperarm_" + sd] = Transform3D(Basis(q1) * ua.basis, S)
+		skel["lowerarm_" + sd] = Transform3D(Basis(q2) * Basis(q1) * la.basis, E2)
 
 # ============================================================== swim wave (M04 swim wave 0.1, BEGIN)
 ## Gary 28 Nov: "whole body should undulate, legs, hips should work more." Target: Abzu's diver, free-diver footage.
@@ -4238,6 +4289,13 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var br_fy: float = get_floor.call(target.x, target.z)
 			if is_finite(br_fy) and target.y > br_fy + HV_BRUSH_H:
 				target.y = lerpf(target.y, br_fy + HV_BRUSH_H, br_k)
+		# (r6 elbows, B44 hover low over the sand: the right arm's forearm folded up behind her, its elbow 154-164 deg off
+		# its anatomical side for 0.4-1.3 s) ROOT: the swim arm's pole is composed from many hands (the stroke's, the held
+		# trail's, the hover's rest posture, the take-up's aim, the carriage's swing, the pendulum's) and each is right for
+		# some arm directions only: taking up from the trail, the rest posture's pole (out, down and in front) laid on an arm
+		# still trailing along her flank asked its elbow forward and in. The pole is kept on the arm's anatomical side where
+		# the arm is solved (BM.anat_pole: unchanged inside the range, as nearly every tick is)
+		pole = BM.anat_pole(sh, target, pole, body_right * side, body_axis_y, body_belly)
 		var ik: Dictionary
 		if surf_env != null:
 			ik = solve_noclip_arm(sh, target, pole, surf_env, {"softReach": asr, "softMargin": asm, "maxFlexDeg": 138.0, "wristRadius": lerpf(hmin, HV_BRUSH_R, br_k), "elbowRadius": 0.050})
@@ -4712,6 +4770,17 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				zb = BM.nrm(zb.lerp(n, rw * 0.94))
 			else:
 				zb = BM.nrm(zb.lerp(n, rw * 0.90))
+		# (r6 elbows, J57 rise after the brush) a hand held low over the sand it has brushed (_br_low) lies flat over
+		# it, fingers along the sand and the palm to it, as the reflex left it. ROOT of the 61-66 mm rise once the reflex
+		# had handed the hand back (its own lift aside): the swim hand's fingers ran on along the forearm, tipped 22 deg
+		# down at the sand, and the reflex's fend (FEND_SWIM_CLEAR under the lowest fingertip) lifted the wrist 31 mm to
+		# clear them, while the arm itself was held 32 mm over the sand (HV_BRUSH_H)
+		var bk: float = float(_br_low.get(side, 0.0)) if not thalassa_exact else 0.0
+		if bk > 1e-3:
+			var hf := Vector3(hy.x, 0.0, hy.z)
+			if hf.length() > 1e-3:
+				hy = BM.nrm(hy.lerp(hf.normalized(), bk))
+				zb = BM.nrm(zb.lerp(Vector3.UP, bk))
 		var xa := BM.nrm(hy.cross(zb))
 		return BM.basis_xf(ik.eff, xa, hy, xa.cross(hy))
 	var hand_l_mat: Transform3D = swim_hand.call(arm_l, -1.0)

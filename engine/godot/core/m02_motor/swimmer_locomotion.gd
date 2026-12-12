@@ -971,8 +971,7 @@ var _gather_t := -1.0                     # (r4 launch) s into her gather off he
 var _lk_prev := 0.0                       # (r4 launch) her chain's knee last sub-step (the downbeat's push is what it sweeps out)
 var _palm_after := -1.0                   # (r4 launch) s since her downbeat off her palms ended (-1: none): PALM_CATCH
 var _push_free := false                   # (push lift) from the push's start (or the reflex holding a palm for it) until no palm rests: the strut and the rest plane let her go
-var _settle_t := -1.0                     # s into the settle onto palms that just landed (-1: none)
-var _settle_a := 0.0                      # m/s2: its depth (the lift lost)
+var _dips := []                          # (r6 elbows, J82) the settles onto palms that just landed, one per palm: [s into it, its depth m/s2 (the lift lost)]
 var _push_t := -1.0                       # s into the fingertips' push (-1: none)
 ## (r3 flow; natural_critique_r2 T1) read only, for the hand reflex (limb_reflex) and the rig: the s left of the
 ## fingertips' push (SUP_PUSH.x .. 0; 0 when no push runs), and whether her palms support her (a palm the motor feels on
@@ -1021,13 +1020,16 @@ func _sup_sense() -> void:
 			sp.t = 0.0
 			sp.y0 = pos.y
 			sp.l0 = ((fp.sh as Vector3) + (pos - _feel_pos) - (fp.pt as Vector3)).length()
-			# (its sculling lift goes as it takes the load: a smooth dip, no step in her speed; a second palm landing
-			# while the first's dip runs deepens what is left of it)
-			var left := _settle_a * pow(sin(PI * _settle_t / SUP_RETRIM), 2.0) if _settle_t >= 0.0 else 0.0
-			# (push lift: she settles onto it by the weight it takes; a hand on its fingertips takes little of her, B91c J83:
-			# the second hand's full dip, on its tips, cut short her rise back from the first's)
-			_settle_a = minf(2.0 * SUP_SINK, SUP_SINK * ld + (_settle_a if _settle_t >= 0.0 and _settle_t < 0.5 * SUP_RETRIM else left))
-			if _settle_t < 0.0 or _settle_t >= 0.5 * SUP_RETRIM: _settle_t = 0.0
+			# (its sculling lift goes as it takes the load: a smooth dip, no step in her speed. push lift: she settles onto it
+			# by the weight it takes; a hand on its fingertips takes little of her, B91c J83: the second hand's full dip, on
+			# its tips, cut short her rise back from the first's)
+			# (r6 elbows; J82 at 20 Hz, B91c: her speed stepped 0.0116 m/s on the tick the fingertip hand landed) ROOT: a
+			# palm landing while the last one's dip still ran restarted that one dip: in its first half its depth jumped by
+			# the new palm's share, in its second half its clock went back to 0 with what was left added to the depth, so
+			# the sink fell from 0.32 to 0.03 m/s2 between two 20 Hz ticks (speed step 0.0090 m/s at 4f978b0, 0.0116 on the reflex r4 branch; J82 0.01).
+			# Each palm's dip is its own now, from its own landing, and the dips add: each comes in from nothing over
+			# SUP_RETRIM's sin2, stepped on the sub-step's time (no step at any tick rate; the sum held to 2 SUP_SINK)
+			_dips.append([0.0, SUP_SINK * ld])
 		sp.on = on
 		sp.load = ld
 		sp.tip = on and bool(fp.get("tip", false))
@@ -1072,10 +1074,11 @@ func _push_line() -> Vector3:
 ## (living hover) one sub-step of her breath's buoyancy and her palms' support (her trim, drifting, under water)
 func _hover_step(h: float, w_t: float) -> void:
 	var sink := 0.0
-	if _settle_t >= 0.0:
-		sink = _settle_a * pow(sin(PI * _settle_t / SUP_RETRIM), 2.0)
-		_settle_t += h
-		if _settle_t >= SUP_RETRIM: _settle_t = -1.0
+	for dp in _dips:
+		sink += float(dp[1]) * pow(sin(PI * float(dp[0]) / SUP_RETRIM), 2.0)
+		dp[0] = float(dp[0]) + h
+	sink = minf(sink, 2.0 * SUP_SINK)
+	_dips = _dips.filter(func(dp): return float(dp[0]) < SUP_RETRIM)
 	vel.y += (BR_BUOY * feel_breath * w_t - sink) * h
 	for i in 2:
 		var sp: Dictionary = _sup[i]

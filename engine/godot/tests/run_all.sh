@@ -71,6 +71,9 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 # J62..J64 swim mix fault: ankles and toes frozen in the water (B101: hover, cruise, sprint, turn); B101 must pass at 20 Hz
 "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --only B101 >/dev/null 2>&1 || { echo "M04 B101 at 20 Hz FAILED"; rc=1; }
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault stiffoot --only B101 >/dev/null 2>&1; then echo "M04 PLANTED FAULT stiffoot NOT CAUGHT"; rc=1; else echo "M04 planted fault stiffoot caught"; fi
+# J94 elbow side (r6 elbows, Gary 12 Dec "arms are bent the wrong way"): every case, every tick (in the runs above);
+# planted fault elbowflip (every drawn elbow mirrored across its shoulder-to-wrist line: the pole flipped) must fail it
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault elbowflip --only B101 >/dev/null 2>&1; then echo "M04 PLANTED FAULT elbowflip NOT CAUGHT"; rc=1; else echo "M04 planted fault elbowflip caught"; fi
 # J13 breath fault: the breath phase skips a third of a cycle once (B60, long idle stand)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault breathjump --only B60 >/dev/null 2>&1; then echo "M04 PLANTED FAULT breathjump NOT CAUGHT"; rc=1; else echo "M04 planted fault breathjump caught"; fi
 # J30..J34 posture fault: the rig's posture switched off, the carriage before it (B80, idle stand)

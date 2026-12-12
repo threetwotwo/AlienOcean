@@ -227,6 +227,88 @@ static func two_bone(root: Vector3, target: Vector3, pole: Vector3, l1: float, l
 		"dist": d, "rawDist": draw, "jointFlexDeg": (PI - acos(cos_k)) * 180.0 / PI,
 		"reached": draw <= max_d + 1e-4, "err": eff.distance_to(target)}
 
+## (r6 elbows) The elbow's side. Gary 12 Dec, B91c t=15.6: "arms are bent the wrong way": the two-bone solver takes any
+## pole, so an arm bends to whichever side its caller's pole asks, and a pole that is right for one arm direction is a
+## backward elbow for another (the reflex's carried bend and its "elbow up off the sand" nudge, on an arm reaching ahead
+## of the head: the elbow pointing up at her back, the forearm folding down and back; the hover's rest pole on an arm
+## trailing along her flank: the forearm folding up behind her). A shoulder only turns the upper arm so far about its
+## own line, so for each line from the shoulder to the wrist the elbow points within a range about a middle:
+##  - the middle (ELBOW_MID): out to her side (ELBOW_MID_OUT) and, by how far the hand is raised along her trunk
+##    (toward her head + 1, along her flank -1), toward her back or her front (ELBOW_MID_BEL): an arm along her flank
+##    points its elbow back, an arm out to the side back and a little down, a hand raised overhead out and forward
+##    (the hand goes behind the head, never in front of the face with the upper arm straight up)
+##  - the range: ELBOW_RANGE.x deg either side, widening to ELBOW_RANGE.y toward a hand held out in front (there the
+##    upper arm turns most freely: the forearm may hang, curl or cross)
+## Local frame: x out (side-signed), y along her trunk toward her head, z toward her belly.
+const ELBOW_MID_OUT := 0.5
+const ELBOW_MID_BEL := [[-1.0, -1.0], [0.0, -0.8], [0.5, 0.0], [1.0, 0.8]]   # [shoulder-to-wrist line's y, the middle's z]
+const ELBOW_RANGE := Vector3(118.0, 160.0, 6.0)   # deg: the range either side of the middle (x; y toward a hand in front); z: elbow_limit starts this far inside it
+const ELBOW_EDGE := Vector2(4.0, 170.0)   # deg (edge mode, for a caller that carries its own last elbow: the fold's kink at the range's edge, fed back, reverses the elbow every tick): the knee's depth, where the fold to the middle begins
+
+static func elbow_mid(dl: Vector3) -> Vector3:
+	var y := clampf(dl.y, -1.0, 1.0)
+	var b := 0.0
+	for i in range(1, ELBOW_MID_BEL.size()):
+		var a0: Array = ELBOW_MID_BEL[i - 1]; var a1: Array = ELBOW_MID_BEL[i]
+		if y <= float(a1[0]) or i == ELBOW_MID_BEL.size() - 1:
+			b = lerpf(float(a0[1]), float(a1[1]), clampf((y - float(a0[0])) / (float(a1[0]) - float(a0[0])), 0.0, 1.0))
+			break
+	var g := Vector3(ELBOW_MID_OUT, 0.0, b)
+	g -= dl * g.dot(dl)
+	return g.normalized() if g.length() > 1e-6 else Vector3(1, 0, 0)
+
+static func elbow_range(dl: Vector3) -> float:
+	return lerpf(ELBOW_RANGE.x, ELBOW_RANGE.y, smoothstep(0.5, 0.9, dl.z))
+
+## (edge: monotone up to ELBOW_EDGE.y, the elbow held at the range's edge; for a solver that reads its own last elbow)
+## The arm's elbow kept on its anatomical side: returns the elbow (world), turned about the shoulder-to-wrist line
+## (bone lengths and the wrist kept) when it points further than ELBOW_RANGE from the middle. Inside elbow_range -
+## ELBOW_RANGE.z it is left as it is; past it the angle off the middle is folded back linearly, to the middle itself
+## for an elbow pointing straight away from it. A continuous map with no state (no side to remember, no tick rate in
+## it): a pole that asks for the far side sends the elbow to the middle, not across.
+## out: the arm's side of the trunk (its right x side), axis: toward her head, belly: toward her front.
+## Returns {"e": elbow, "a": deg off the middle asked, "turn": deg turned}
+static func elbow_limit(sh: Vector3, el: Vector3, wr: Vector3, out: Vector3, axis: Vector3, belly: Vector3, edge := false) -> Dictionary:
+	var dw := wr - sh
+	if dw.length() < 1e-4: return {"e": el, "a": 0.0, "turn": 0.0}
+	var dl := Vector3(dw.dot(out), dw.dot(axis), dw.dot(belly)).normalized()
+	var o := el - sh
+	var ol := Vector3(o.dot(out), o.dot(axis), o.dot(belly))
+	var along := dl * ol.dot(dl)
+	var perp := ol - along
+	if perp.length() < 1e-5: return {"e": el, "a": 0.0, "turn": 0.0}
+	var od := perp.normalized()
+	var g := elbow_mid(dl)
+	var a := rad_to_deg(acos(clampf(od.dot(g), -1.0, 1.0)))
+	var a0 := elbow_range(dl) - ELBOW_RANGE.z
+	if a <= a0: return {"e": el, "a": a, "turn": 0.0}
+	var a1 := a0 * (180.0 - a) / (180.0 - a0)
+	if edge:     # held at the range's edge (a soft knee ELBOW_EDGE.x deg deep), folded to the middle only past ELBOW_EDGE.y
+		a1 = a0 + ELBOW_EDGE.x * (1.0 - exp(-(minf(a, ELBOW_EDGE.y) - a0) / ELBOW_EDGE.x))
+		if a > ELBOW_EDGE.y: a1 *= (180.0 - a) / (180.0 - ELBOW_EDGE.y)
+	var sg := signf(dl.dot(od.cross(g)))
+	if sg == 0.0: sg = 1.0
+	var od2 := od.rotated(dl, deg_to_rad(a - a1) * sg)
+	var nl := along + od2 * perp.length()
+	return {"e": sh + out * nl.x + axis * nl.y + belly * nl.z, "a": a, "turn": a - a1}
+
+## The pole kept on the arm's anatomical side, for a caller that solves an arm with BM.two_bone: the side of the
+## shoulder-to-hand line the pole asks the elbow to point to, put through elbow_limit (the same range and fold), and the
+## pole returned on the side it allows (unchanged when the asked side is inside the range). The right pole at the solve,
+## rather than the elbow turned afterwards: body_rig's swim arm takes it (r6, B44), and limb_reflex's two solves need it
+## (plans r6_elbows.md: its carried bend and pole_nudge).
+static func anat_pole(sh: Vector3, hand: Vector3, pole: Vector3, out: Vector3, axis: Vector3, belly: Vector3, edge := false) -> Vector3:
+	var d := hand - sh
+	if d.length() < 1e-4: return pole
+	var dn := d.normalized()
+	var c := sh + d * 0.5
+	var b := (pole - c) - dn * (pole - c).dot(dn)
+	if b.length() < 1e-5: return pole
+	var lim: Dictionary = elbow_limit(sh, c + b.normalized() * 0.1, hand, out, axis, belly, edge)
+	if float(lim.turn) <= 0.0: return pole
+	var e2: Vector3 = lim.e
+	return pole + (c + (e2 - c).normalized() * b.length()) - (c + b)
+
 ## AnatomicalLegSolver.solve -> {ik, finMat, finDir, finX, finZ, shinDir, kneeRight, anatFwd}
 static func leg(hip: Vector3, raw_target: Vector3, side: float, pelv_down: Vector3, pelv_fwd: Vector3,
 		thigh: float, shin: float, o := {}) -> Dictionary:

@@ -5,10 +5,20 @@
 ## pieces meeting at beads. The mesh is built around the first pose it is given and bound to it.
 extends Node3D
 
-const CERAMIC_LIGHT := Color(0.91, 0.90, 0.88)
-const CERAMIC_MID := Color(0.86, 0.865, 0.865)
-const SOLE_SLATE := Color(0.34, 0.41, 0.46)
-const FACE_BAND := Color(0.24, 0.30, 0.35)
+## STAND-IN (R15): the stand-in body's paint until the real game model lands; not the character's look.
+## (r6 elbows; coherence round 1, papers/process/coherence/round1/critic_fable_round1.md: "mannequin girl" the odd one out
+## in every frame, her white stand-in skin the brightest thing on screen, as if from another game) ROOT: the vertex
+## colours are the albedo as they are (look/standin_lit.gdshader and the game's water-lit look/body_surface.gdshader both
+## take COLOR.rgb linear), so the ceramic 0.91 was a 0.91 linear albedo, brighter than the sand (~0.5) and every fish,
+## rock and coral. Now a mid, neutral warm grey (0.40 linear on the light parts), the accents scaled with it; roughness
+## 0.6, no emission of its own. Under water she keeps the same water light as the fish and the seabed: mannequin.gd
+## _water_material swaps in look/body_surface.gdshader (water_physics.gdshaderinc + caustics: the sun's beam to her own
+## depth, the light net, the fill through the water), as before.
+const CERAMIC_LIGHT := Color(0.42, 0.40, 0.37)
+const CERAMIC_MID := Color(0.39, 0.375, 0.35)
+const SOLE_SLATE := Color(0.17, 0.20, 0.23)
+const FACE_BAND := Color(0.12, 0.15, 0.17)
+const STANDIN_ROUGHNESS := 0.6
 
 const BONES := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_lower", "neck_upper", "head", "eye_l", "eye_r", "lid_l", "lid_r", "jaw",
 	"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
@@ -26,7 +36,7 @@ func _ready() -> void:
 	skel.add_child(mi)
 	for b in BONES:
 		idx[b] = skel.add_bone(b)
-	mat.shader = load("res://look/standin_lit.gdshader"); mat.set_shader_parameter("roughness_v", 0.58)
+	mat.shader = load("res://look/standin_lit.gdshader"); mat.set_shader_parameter("roughness_v", STANDIN_ROUGHNESS)
 	mi.material_override = mat
 
 func apply(bones: Dictionary) -> void:
@@ -215,7 +225,7 @@ func _bind(bones: Dictionary) -> void:
 	bound = true
 
 # ------------------------------------------------------------------ head upgrade BEGIN: the face (stand-in)
-const SCLERA := Color(0.95, 0.95, 0.93)
+const SCLERA := Color(0.66, 0.65, 0.63)     # STAND-IN (r6: under the skin's 0.40, a 0.95 white eye glowed)
 const IRIS := Color(0.20, 0.33, 0.42)
 const PUPIL := Color(0.03, 0.03, 0.04)
 const LASH := Color(0.16, 0.18, 0.21)
