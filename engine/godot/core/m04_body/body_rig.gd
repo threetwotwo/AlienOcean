@@ -1306,11 +1306,12 @@ const BR_LOCK_K := 0.35           # turns/s of cadence per turn of phase error: 
 const BR_LOCK_MAX := Vector2(0.60, 0.20)     # rate eased at most +-60 % idle (sculling, treading) .. +-20 % full stroke
 const BR_LOCK_RATE := 2.0         # 1/s: the correction itself eases in (no rate step when the ratio changes)
 const BR_LOCK_SWITCH := 0.04      # turns: a new count of strokes a breath (kicks a stroke) takes over within this of its beat (swim r7)
-const BR_EXT := 0.010             # rad: thoracic extension at a full resting inhale, standing (prone 0.006)
+const BR_EXT := 0.050             # rad: rib cage extension at a full resting inhale, any orientation (spine r1: critique r5 asks 3-5 deg of spine flex; it was 0.010 standing, 0.006 prone, a plank between living hands and head; now 2.7-3.0 deg, sternum 6 mm)
 const BR_LIFT := 0.0020           # m: chest lift along its up, standing (prone 0.0010)
 const BR_SHRUG := 0.0030          # m: shoulder rise through the clavicles, standing (prone 0.0018)
 const BR_OPEN := Vector3(0.012, 0.0, 0.028)   # chest scale (x across, z front to back) at a full resting inhale
 const BR_BELLY := 0.020           # spine_01 front-to-back fill at rest (eases to 0.6 x at full exertion)
+const BR_PIVOT := Vector3(0.0, 0.0, 0.0)   # spine_03 local: the rib cage's breathing turn is about here (its base)
 const BR_NOD := 0.004             # rad: chin-down nod on the inhale beyond countering the chest's tilt
 var breath_lock := {"arm": {"n": 0.0, "corr": 0.0, "err": 0.0, "pend": NAN, "pend_n": 0.0}, "kick": {"n": 0.0, "corr": 0.0, "err": 0.0, "pend": NAN, "pend_n": 0.0}}
 var breath_dbg := {}              # last _breath_body: sternum offset (m), depth, signal (tests, films)
@@ -1431,16 +1432,31 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	var cy := c.basis.y.normalized()
 	var cz := c.basis.z.normalized()                                  # back
 	var up_w := clampf(cy.dot(Vector3.UP), 0.0, 1.0)                  # 1 standing, 0 prone
-	var ext := lerpf(0.006, BR_EXT, up_w) * es
+	var ext := BR_EXT * es           # (the ribs lift the sternum whichever way she lies: breathing is not gravity's)
 	var lift := cy * (lerpf(0.0010, BR_LIFT, up_w) * es)
 	var sternum_l := Vector3(0.0, 0.032, -0.080)                      # spine_03 local: the front of the chest
 	var st0: Vector3 = c * sternum_l
 	# upper body: extend about spine_02 (the top tilts back, the sternum rises), lift along the chest's up
-	var piv: Vector3 = skel["spine_02"].origin
+	# (spine r1) the rib cage extends about its own base (the thoracolumbar junction, spine_03's origin; BR_PIVOT): about
+	# spine_02, 2.6 deg rocked her shoulders 9 mm and moved the reflex's resting palms; about the shoulder line (0.14 up)
+	# it swung the base and undid the hips' breath (J98 0.93 deg) and the settle onto the palms (J83)
+	var piv: Vector3 = c * BR_PIVOT
 	var rb := Basis(cx, ext)
-	for b in ["spine_03", "neck", "head", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]:
+	for b in ["spine_03", "neck", "head"]:
 		var x: Transform3D = skel[b]
 		skel[b] = Transform3D(rb * x.basis, piv + rb * (x.origin - piv) + lift)
+	# (spine r1) the shoulder girdle floats on the rib cage: the ribs turn under the shoulder blades, the arms are not
+	# carried (only the clavicle's inner end rides the sternum; the shrug below lifts the shoulders). Carried, 2.6 deg of
+	# ribs rocked the shoulders ~6 mm, which re-timed the resting hands' re-grips (J78 arms apart 3 -> 10 of 79 at 20 Hz)
+	# and swung a hanging hand 9 cm ahead of the thigh standing.
+	for sd in ["l", "r"]:
+		var cl0: Transform3D = skel["clavicle_" + sd]
+		var sh0: Vector3 = skel["upperarm_" + sd].origin
+		var in1: Vector3 = piv + rb * (cl0.origin - piv) + lift
+		var d0 := sh0 - cl0.origin
+		var d1 := sh0 - in1
+		var q := Basis(Quaternion(d0.normalized(), d1.normalized())) if d0.length() > 1e-4 and d1.length() > 1e-4 else Basis()
+		skel["clavicle_" + sd] = Transform3D(q * cl0.basis, in1)
 	var s2: Transform3D = skel["spine_02"]
 	skel["spine_02"] = Transform3D(Basis(cx, ext * 0.5) * s2.basis, s2.origin + lift * 0.35)
 	# head: counter the chest's tilt and nod a little (the gaze stays where it was)

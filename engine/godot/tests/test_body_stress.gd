@@ -217,8 +217,9 @@ const BRAIN_AMP_RATE := 1.0
 const BRAIN_RATE_RATE := 1.0
 const BRAIN_EFFORT_GAIN := 1.3
 const BR_PHASE_MAX := 16.5        # rad/s: stroke / kick phase rate (swim calib: people kick up to 2.5 Hz flat out; the sprint here is 1.95 Hz + the lock)
-const BR_REST_MM := Vector2(1.5, 6.0)
-const BR_EXERT_MM := Vector2(3.0, 12.0)
+const BR_REST_MM := Vector2(4.0, 10.0)     # (spine r1: critique r5 section 4 asks 5-10 mm of chest rise at rest; was 1.5-6, a plank's 2.9)
+const BR_EXERT_MM := Vector2(8.0, 22.0)    # (spine r1: was 3-12)
+const BR_FLEX_DEG := Vector2(2.0, 6.0)     # (spine r1) resting breath: the rib cage (spine_03) bends this far against the lumbar (spine_01), any orientation
 const BR_EXERT_GAIN := 1.4
 const BR_LOCK_ERR := 0.12         # turns
 const BR_LAND_RATIO := 0.20       # |cadence / breath - N|
@@ -2183,7 +2184,13 @@ func _check_breath(p: Dictionary, dt: float) -> void:
 	var spec: Dictionary = cur.opts.get("breath", {})
 	if spec.is_empty(): return
 	var mm: float = (rig.breath_dbg.get("sternum", Vector3.ZERO) as Vector3).length() * 1000.0
-	if _in_win(spec.get("rest")): br.rest = maxf(br.rest, mm)
+	if _in_win(spec.get("rest")):
+		br.rest = maxf(br.rest, mm)
+		if p.has("skel"):
+			var s3: Transform3D = p.skel.spine_03
+			var s1: Transform3D = p.skel.spine_01
+			var fl := rad_to_deg(s3.basis.y.normalized().angle_to(s1.basis.y.normalized()))
+			br.flex_lo = minf(float(br.get("flex_lo", INF)), fl); br.flex_hi = maxf(float(br.get("flex_hi", -INF)), fl)
 	if _in_win(spec.get("exert")): br.exert = maxf(br.exert, mm)
 	for w in spec.get("lock", []):
 		if _in_win(w):
@@ -2226,6 +2233,10 @@ func _breath_end() -> String:
 	if spec.has("rest"):
 		txt += ", sternum rest %.1f mm" % br.rest
 		if br.rest < BR_REST_MM.x or br.rest > BR_REST_MM.y: _fail("J13 depth", "resting breath moves the sternum %.1f mm (%.1f..%.1f)" % [br.rest, BR_REST_MM.x, BR_REST_MM.y])
+		if br.has("flex_hi"):
+			var fr: float = float(br.flex_hi) - float(br.flex_lo)
+			txt += ", rib cage flex %.1f deg" % fr
+			if fr < BR_FLEX_DEG.x or fr > BR_FLEX_DEG.y: _fail("J13 flex", "resting breath bends the rib cage %.1f deg against the lumbar (%.1f..%.1f: not a plank)" % [fr, BR_FLEX_DEG.x, BR_FLEX_DEG.y])
 	if spec.has("exert"):
 		txt += ", sternum exertion %.1f mm" % br.exert
 		if br.exert < BR_EXERT_MM.x or br.exert > BR_EXERT_MM.y: _fail("J13 depth", "breath after effort moves the sternum %.1f mm (%.1f..%.1f)" % [br.exert, BR_EXERT_MM.x, BR_EXERT_MM.y])
