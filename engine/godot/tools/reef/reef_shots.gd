@@ -88,7 +88,7 @@ func _setup() -> void:
 	shots = [
 		["1_front_from_open_water", Vector3(f22 + 14, sy - 22, cz), Vector3(f22, sy - 22, cz)],
 		["2_side_along_the_wall", Vector3(f22 + 4, sy - 20, cz + 16), Vector3(face.call(24.0, cz - 8) , sy - 24, cz - 8)],
-		["3_back_from_the_crest", Vector3(wx - 6, y.call(wx - 6, cz, 2.5), cz), Vector3(f22 + 6, sy - 26, cz)],
+		["3_back_from_the_crest", Vector3(wx - 3, y.call(wx - 3, cz, 6.0), cz), Vector3(f22 + 6, sy - 26, cz)],   # round 9: eye up over the lip (at 2.5 m the crest hid the face: sand only)
 		["4_top_down", Vector3(f12 + 2, sy - 1.0, cz + 0.5), Vector3(f12 + 2, sy - 30.0, cz)],
 		["5_bottom_up_the_face", Vector3(f40 + 6, sy - 42, cz - 3), Vector3(f22, sy - 20, cz)],
 		["6_threequarter_above", Vector3(f22 + 10, sy - 12, cz + 10), Vector3(f22, sy - 22, cz - 2)],
