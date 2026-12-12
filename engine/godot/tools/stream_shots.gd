@@ -260,7 +260,7 @@ func _next() -> void:
 		if not game_shader.has(t): game_shader[t] = m.shader
 		m.shader = game_shader[t] if sh[5] else MAP
 		var tint := Vector3.ONE
-		if sh[4]: tint = {"live": Vector3(0.45, 1.3, 0.45), "far": Vector3(1.4, 1.05, 0.35), "horizon": Vector3(0.4, 0.6, 1.5)}[t]
+		if sh[4] or OS.get_environment("AO_TINT") == "1": tint = {"live": Vector3(0.45, 1.3, 0.45), "far": Vector3(1.4, 1.05, 0.35), "horizon": Vector3(0.4, 0.6, 1.5)}[t]
 		m.set_shader_parameter("tier_tint", tint)
 	g.mounts.set_mount("sea", sh[5])
 	cam.environment = game_env if sh[5] else map_env  # map shots: a plain background, no haze, no exposure (unshaded relief)

@@ -2,6 +2,7 @@
 # World Maker self-test (headless, cloud). Usage: tools/worldmaker/test/run_tests.sh [--godot BIN]
 #   W1 same manifest, two uncached builds -> the same bytes and world stamp (T1)
 #   W2 the atoll_b29 profile reproduces bake 29 byte for byte; W2b/P1 the atoll profile with record v18 gives the pinned v18 ground
+#   Q1-Q5 the reef flat grown (R12, test/reef_flat_checks.js)
 #   P2-P6 the Gate pass (R9, record v19): footprint, sill, width, route, fan (test/pass_checks.js)
 #   W3 `check` passes on a fresh export; full build time <= 90 s (T4)
 #   K1/K3-K10 S3 rock (the Wall face): deterministic, seam, roofs, ledges, buttresses, triangle budgets, time (test/rock_checks.js)
@@ -26,12 +27,15 @@ python3 -I - profiles/atoll/world.json "$T/v18.json" <<'PY'
 import json,sys,os; d=json.load(open(sys.argv[1])); d['record']={'path':'pf:world/erosion/handover/standins/rec_flawless_proposal_v18_roof.json','md5':'9ec1523be0c2084eba8b9195144f839b'}
 d['roots']={k:(v if not v.startswith('.') else os.path.abspath(os.path.join(os.path.dirname(sys.argv[1]),v))) for k,v in d['roots'].items()}; json.dump(d,open(sys.argv[2],'w'))
 PY
-node worldmaker.js build "$T/v18.json" --out "$T/v18" --no-rock --no-heads > /dev/null || bad "build v18"
+node worldmaker.js build "$T/v18.json" --out "$T/v18" --no-rock --no-heads --no-reef-flat > /dev/null || bad "build v18"
 want18="ce77a89cd2f2c1e319dc564eb117a647 9ef86de40862e83aeffbd18b69d33420"
 got18="$(md5sum "$T/v18/island_1m_cm.i16" "$T/v18/substrate_1m.rgba" | cut -d' ' -f1 | tr '\n' ' ' | sed 's/ $//')"
 [ "$got18" = "$want18" ] && ok "W2b/P1 atoll with record v18 (no inner, before S3) gives the pinned v18 ground, drift $(grep -o '"drift_cells": [0-9]*' "$T/v18/island.json")" || bad "W2b/P1 got $got18"
 # R9 pass checks P2-P6: the atoll profile (record v19, the Gate's inner reach + fan) against v18
-node worldmaker.js build profiles/atoll/world.json --out "$T/v" --no-rock --no-heads > /dev/null || bad "build v19"
+node worldmaker.js build profiles/atoll/world.json --out "$T/v" --no-rock --no-heads --no-reef-flat > /dev/null || bad "build v19"
+# R12 reef flat checks Q1-Q5 (the full atoll build below carries the reef_flat block)
+node worldmaker.js build profiles/atoll/world.json --out "$T/rf" --no-rock --no-heads > /dev/null || bad "build reef flat"
+node test/reef_flat_checks.js "$T/rf" || bad "reef flat checks Q1-Q5"
 node test/pass_checks.js "$T/v" "$T/v18" || bad "pass checks P2-P6"
 python3 -I - "$T/v/island.json" /mnt/project-files/world/erosion/handover/standins/rec_flawless_proposal_v21_reach.json <<'PY' && ok "W4 descriptor lists every record place" || bad "W4 places"
 import json,sys; d=json.load(open(sys.argv[1])); r=json.load(open(sys.argv[2]))

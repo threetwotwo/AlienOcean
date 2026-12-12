@@ -232,9 +232,20 @@ function build(manPath, a) {
   const F = B.flank, fh = i16(dec(F.h_dm)), fo = Buffer.alloc(fh.length * 2);
   for (let j = 0; j < F.ny; j++) for (let i = 0; i < F.nx; i++) fo.writeInt16LE(fh[(F.ny - 1 - j) * F.nx + i], (j * F.nx + i) * 2);
   const files = { "island_1m_cm.i16": G.height.bytes, "flank_8m_dm.i16": fo, "substrate_1m.rgba": sub };
+  // S2b reef flat (R12): microatolls and patch heads grown on the back reef and reef flat (lib/reef_flat.js); fast, no cache
+  let reefFlat = null;
+  if (man.reef_flat && !a["no-reef-flat"]) { t = Date.now(); const RF = require("./lib/reef_flat.js"), recJ = JSON.parse(rec.bytes);
+    // keep-clear: each place's own radius; the spawn adds its swim-out room (no_dunes_r). Other places' no_dunes_r is a dune rule, not a reef one
+    // (sargassum's 30+38 m swallowed the whole back-reef bank seen from the spawn). Passes keep their channel plus 20 m.
+    const pins = (recJ.pins || []).filter(p => p.place).map(p => ({ x: p.x, y: p.y, r: (p.r || 10) + (p.place === "spawn" ? (p.no_dunes_r || 0) : 0) }))
+      .concat((recJ.passes || []).map(p => ({ x: p.x, y: p.y, r: (p.r || 12) + 20 })));
+    const isl = i16(Buffer.from(G.height.bytes)), before = Int16Array.from(isl), sub2 = Buffer.from(sub), sub0 = Buffer.from(sub);
+    const g = RF.grow(isl, sub2, L.n, pins, man.reef_flat), m = RF.measure(isl, before, sub0, L.n, pins, man.reef_flat);
+    reefFlat = { note: "level design R12: microatolls (top at low water, dished, living rim) and domed patch heads grown on the back reef and reef flat; keep-clear: the record's places, passes and the profile's boxes", ...g, ...m, lib: md5(fs.readFileSync(path.join(HERE, "lib/reef_flat.js"))) };
+    files["island_1m_cm.i16"] = Buffer.from(isl.buffer, isl.byteOffset, isl.byteLength); files["substrate_1m.rgba"] = sub2; times.s2b_ms = Date.now() - t; }
   // S3 rock (0.2.0): 3-D rock grown on the drawn ground where the profile asks (rock.wall), the island grid recessed under it
   let rock = null;
-  if (man.rock && man.rock.wall && !a["no-rock"]) { t = Date.now(); rock = s3(man, L, G.height.bytes, fo, F, cacheDir); times.s3_ms = Date.now() - t;
+  if (man.rock && man.rock.wall && !a["no-rock"]) { t = Date.now(); rock = s3(man, L, files["island_1m_cm.i16"], fo, F, cacheDir); times.s3_ms = Date.now() - t;
     files["island_1m_cm.i16"] = rock.island; files[rock.file.name] = rock.file.bytes; }
   let heads = null;
   if (man.rock && man.rock.heads && !a["no-rock"] && !a["no-heads"]) { t = Date.now(); heads = s3h(man, L, files["island_1m_cm.i16"], fo, files["substrate_1m.rgba"], F, cacheDir, manDir); times.s3h_ms = Date.now() - t;
@@ -253,7 +264,8 @@ function build(manPath, a) {
             { file: "flank_8m_dm.i16", nx: F.nx, nz: F.ny, cell: c, x0: F.x0 + c / 2, z0: -F.y0 - c / 2 - (F.ny - 1) * c, scale: 0.1 }],
     substrate: { file: "substrate_1m.rgba", channels: "R zone index into zones, G loose x 2/255 m, B hard x 1/255, A shelter x 1/255", zones: L.zones },
     places: placesOf(JSON.parse(rec.bytes)),
-    views: man.views || [],   // the profile's landform cameras (island frame), e.g. the Gate pass (R9); the engine's shot tools frame them
+    views: man.views || [],
+    reef_flat: reefFlat || undefined,   // the profile's landform cameras (island frame), e.g. the Gate pass (R9); the engine's shot tools frame them
     heads: heads ? heads.desc : (man.rock && man.rock.heads ? { off: true, note: "built without heads: the profile's heads cameras only, for before/after shots", views: man.rock.heads.views || [] } : undefined),
     rock: rock ? rock.desc : (man.rock && man.rock.wall ? { off: true, note: "built with --no-rock: the profile's rock cameras only, for before/after shots", views: man.rock.wall.views || [] } : undefined),
     worldmaker: { version: VERSION, world: world, name: man.name, files: stamp, inputs, drift_cells: G.drift, drift_max_m: G.maxDrift,
