@@ -2092,12 +2092,19 @@ const HV_RX_W := Vector3(0.4, 0.55, 0.15)          # ... less by up to x about w
 const HV_SWUNG_T := 0.15                          # s: a swung arm's carriage lets go over this (first order; the carriage draws the arm in full down to 0.2 of its hold, so HV_FELT_T's 0.4 s kept it lifted 0.9 s on, into its hand's own reach)
 const HV_FOLLOW := 0.3                             # the other arm follows once the first arm's swing is this far through (its swing time): its carriage gone before its own hand reaches for the sand (still carried as it touched, its drawn arm could not hold the touch and the hand lifted off again, J78)
 const HV_VLIM_T := 0.06                            # s: the swing's speed limit eases to a new value over this
+const HV_TCH_T := Vector2(0.3, 1.5)                # s: (r5 approach, critique r4 R5) her long arms kept while a hand is busy with the sand: in, and out after
+const HV_BRUSH_H := 0.040                         # m: (r5 approach, critique r4 R4) a hand that has been on the sand: its drawn wrist at most this far over it while she hovers (the hand-back after a brush rises at most 60 mm, J57)
+const HV_BRUSH_R := 0.050                         # m: ... and its wrist's clearance from the surfaces (the drawn arm's hmin is 0.065; at 0.03 the hand went into the sand, J6 B44/B91b 60-120 Hz)
+const HV_BRUSH_T := Vector2(0.25, 0.4)             # s: that hold comes in (from the contact: the reflex holds the hand there meanwhile) and lets go once the reflex has handed the hand back (weight under 0.02), her trim left or her swim-off begun
 const HV_SWING_POLE := Vector2(0.30, 0.20)   # m from the shoulder: the swing's elbow pole, out and toward her back
 const HV_SWING_ELBOW := 1.20                       # rad: (69 deg) the elbow at the middle of that swing, out by her side (critique r4: at most 90)
 var _cl_sw := {-1.0: -1.0, 1.0: -1.0}              # side -> s into that arm's swing forward (-1: not begun)
 var _cl_vlim := {-1.0: HV_VMAX, 1.0: HV_VMAX}      # side -> m/s: the carried aim's speed about the shoulder at most (HV_VMAX; slower through its swing, HV_RX_V)
 var _cl_bk0 := {-1.0: 0.0, 1.0: 0.0}               # side -> its trailing share as the swing began
 var _cl_noticed := {-1.0: false, 1.0: false}       # side -> that hand's reflex is engaged with the sand this step (left idle)
+var _tch := 0.0                                     # (r5 approach) 0..1: a hand is busy with the sand (eased, HV_TCH_T): her arms stay long
+var _br_on := {-1.0: false, 1.0: false}           # side -> (r5 approach) its hand has been on the sand in this trim
+var _br_low := {-1.0: 0.0, 1.0: 0.0}               # ... and its drawn wrist's hold low over it (eased, HV_BRUSH_T)
 var _cl_unfelt := {-1.0: 1.0, 1.0: 1.0}            # side -> its carriage over the unfelt sand (eased out over HV_FELT_T once its swing is done)
 ## (r3 flow) once a step, before the arms: the swim-off from a seabed hover (_fl) and the felt sand (_sand_felt)
 func _fl_step(dt: float, s) -> void:
@@ -2124,6 +2131,26 @@ func _fl_step(dt: float, s) -> void:
 		if _ft_arm < 0.02: _cl_sw[sd] = -1.0
 		var felt: bool = _sand_felt if float(_cl_bk0[sd]) < 1e-3 and float(_cl_sw[sd]) < 0.0 and float(_cl_bk[sd]) < 1e-3 else float(_cl_sw[sd]) >= HV_SWING_T
 		_cl_unfelt[sd] = float(_cl_unfelt[sd]) + ((0.0 if felt else 1.0) - float(_cl_unfelt[sd])) * (1.0 - exp(-dt / (HV_SWUNG_T if float(_cl_sw[sd]) >= HV_SWING_T else HV_FELT_T)))
+	# (r5 approach, critique r4 R4) a hand that has been on the sand stays low over it as the reflex hands it back: from
+	# its contact until the reflex lets it go, its drawn wrist is held within HV_BRUSH_H of the sand
+	# (the drawn arm was the hover's float, 0.16 m over it, or the carriage's 0.21 m, and the reflex's hand-back after the
+	# brush took the wrist 170-190 mm up)
+	for sd in [-1.0, 1.0]:
+		var ro2: Dictionary = reflex_out.get("L" if sd < 0.0 else "R", {}) if _reflex_on() else {}
+		if not _fl.is_empty(): _br_on[sd] = false
+		elif str(ro2.get("phase", "idle")) == "contact" and str(ro2.get("kind", "")) == "swim_touch" and (ro2.get("normal", Vector3.ZERO) as Vector3).y > 0.7 and not bool(ro2.get("tact", false)): _br_on[sd] = true     # (a brush on the seabed: on a wall the floor under the hand is not what it touched, B90; a resting palm is handed back by the swim-off's stroke)
+		elif float(ro2.get("w", 0.0)) < 0.02: _br_on[sd] = false     # handed back: the arm floats up to its own place again (HV_BRUSH_T.y), the next reach starting from there as before
+		var br_to := 1.0 if _br_on[sd] else 0.0
+		_br_low[sd] = float(_br_low[sd]) + (br_to - float(_br_low[sd])) * (1.0 - exp(-dt / (HV_BRUSH_T.x if br_to > float(_br_low[sd]) else HV_BRUSH_T.y)))
+	# (r5 approach, critique r4 R5) while either hand is busy with the sand she keeps her long arms: slowing into the touch
+	# (HV_GLIDE_V) the other arm folded to the float's bent scull, elbow 52 -> 89 deg, its wrist up 46-49 mm in the half
+	# second before its own reach (a wind-up)
+	var busy := false
+	if _reflex_on() and _ft_arm >= 0.02:
+		for k2 in ["L", "R"]:
+			var ro3: Dictionary = reflex_out.get(k2, {})
+			if str(ro3.get("phase", "idle")) in ["noticing", "reaching", "contact", "withdrawing"]: busy = true
+	_tch += ((1.0 if busy else 0.0) - _tch) * (1.0 - exp(-dt / (HV_TCH_T.x if busy else HV_TCH_T.y)))
 	# (T3) the swim-off: the motor's fingertip push or her tip, leaving her trim near the sand
 	var push: float = float(s.push_t) if "push_t" in s else 0.0
 	var going: bool = push > 0.0 or s.tip_time() >= 0.0
@@ -3805,7 +3832,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# in front of her as she comes in over the sand: keeping her trim (m02 floor_trim) and still gliding in
 			# (HV_GLIDE_V) the hand lies out along its line from the shoulder, at the reach of a soft elbow (HV_TRIM_ELBOW);
 			# its sweep only swings it. Come to rest she sculls with the float's bent arms (B91's rest, J71 rest_elbow 60-110)
-			tr_w = _ft_arm * sf_att * (1.0 - hw) * (0.0 if not _fl.is_empty() else 1.0) * smoothstep(HV_GLIDE_V.x, HV_GLIDE_V.y, spd) * (1.0 - (clampf(float((reflex_out.get("L" if side < 0 else "R", {}) as Dictionary).get("w", 0.0)), 0.0, 1.0) if _reflex_on() else 0.0))     # (a hand the reflex takes is the reflex's: its reach starts from the float's arm, as before)
+			tr_w = _ft_arm * sf_att * (1.0 - hw) * (0.0 if not _fl.is_empty() else 1.0) * maxf(smoothstep(HV_GLIDE_V.x, HV_GLIDE_V.y, spd), _tch) * (1.0 - (clampf(float((reflex_out.get("L" if side < 0 else "R", {}) as Dictionary).get("w", 0.0)), 0.0, 1.0) if _reflex_on() else 0.0))     # (a hand the reflex takes is the reflex's: its reach starts from the float's arm, as before; (r5 approach) the long arm kept while a touch is under way, _tch)
 			if tr_w > 0.0:
 				var tr_d := target - sh
 				var tr_l := tr_d.length()
@@ -4204,9 +4231,16 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				if pd_on > 0.0:
 					target = pd.w; pole = pd.pole
 					asr = lerpf(asr, 0.999, pd_on); asm = lerpf(asm, 0.0, pd_on)
+		# (r5 approach) a hand that has felt the sand stays within HV_BRUSH_H of it (_br_low), its wrist's clearance from
+		# the surfaces the reflex's own (HV_BRUSH_R: the drawn arm's 65 mm held it 80 mm over the sand it had just left)
+		var br_k: float = float(_br_low.get(side, 0.0))
+		if br_k > 1e-3 and get_floor != null:
+			var br_fy: float = get_floor.call(target.x, target.z)
+			if is_finite(br_fy) and target.y > br_fy + HV_BRUSH_H:
+				target.y = lerpf(target.y, br_fy + HV_BRUSH_H, br_k)
 		var ik: Dictionary
 		if surf_env != null:
-			ik = solve_noclip_arm(sh, target, pole, surf_env, {"softReach": asr, "softMargin": asm, "maxFlexDeg": 138.0, "wristRadius": hmin, "elbowRadius": 0.050})
+			ik = solve_noclip_arm(sh, target, pole, surf_env, {"softReach": asr, "softMargin": asm, "maxFlexDeg": 138.0, "wristRadius": lerpf(hmin, HV_BRUSH_R, br_k), "elbowRadius": 0.050})
 		else:
 			ik = BM.two_bone(sh, target, pole, upper_arm_len, forearm_len, asr, asm, 138.0)
 		ik.pullFactor = pull

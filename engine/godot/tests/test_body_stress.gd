@@ -3406,7 +3406,10 @@ func _rf_natural(sk: Dictionary, dt: float, o: Dictionary) -> void:
 		var seabed: bool = ho.kind == "swim_touch" and ho.point != null and (ho.normal as Vector3).y > 0.7
 		# reach speed against the shoulder
 		var rel: Vector3 = wr - sh
-		if hs.has("rel") and seabed and phase in ["noticing", "reaching"] and bspd < 0.6:
+		# (r5 approach: not while the swim-off's stroke has the arms, rig _fl: B91d at 120 Hz, a one-tick notice as she passed
+		# 0.598 m/s read the stroke's own 1.7 m/s, the reflex's weight 0, as a reach; the stroke has J78 swim-off and J92)
+		var so_on: bool = "_fl" in rig and not (rig._fl as Dictionary).is_empty()
+		if hs.has("rel") and seabed and phase in ["noticing", "reaching"] and bspd < 0.6 and not so_on:
 			var v: float = (rel - (hs.rel as Vector3)).length() / dt
 			nt.vreach = maxf(nt.vreach, v)
 			if OS.has_environment("BS_NT"): print("    ntv t=%.3f %s %s %.2f w %.2f" % [t, k, phase, v, float(ho.w)])
@@ -4579,8 +4582,10 @@ func _carriage_end(rows: Array, ntc: float) -> String:
 
 ## (r5 approach; natural_critique_r4 R5) J93 wind-up, B91c: before the stick, in the WU_S s before each of a hand's
 ## reaches (its reflex goes from noticing to reaching) its wrist rises at most WU_RISE m (the most it climbs between
-## any two ticks of the window, earlier to later: the critique's right hand 122 -> 168 mm)
+## any two ticks of the window, earlier to later: the critique's right hand 122 -> 168 mm). The critique's frames
+## (f392-f408) span 0.53 s: the rise over WU_S_LONG is printed beside it (not gated)
 const WU_S := 0.3
+const WU_S_LONG := 0.6
 const WU_RISE := 0.020
 func _windup_end(rows: Array, stick: float) -> String:
 	var parts := []
@@ -4590,15 +4595,18 @@ func _windup_end(rows: Array, stick: float) -> String:
 			if str(rows[i]["ph" + sd]) != "reaching" or str(rows[i - 1]["ph" + sd]) == "reaching": continue
 			var tr: float = rows[i].t
 			var lo := INF; var rise := 0.0; var rt := NAN
+			var lo2 := INF; var rise2 := 0.0
 			for j in rows.size():
 				var tj: float = rows[j].t
-				if tj < tr - WU_S - 1e-6: continue
+				if tj < tr - WU_S_LONG - 1e-6: continue
 				if tj > tr + 1e-6: break
 				var wy: float = rows[j]["wy" + sd]
 				if not is_finite(wy): continue
+				lo2 = minf(lo2, wy); rise2 = maxf(rise2, wy - lo2)
+				if tj < tr - WU_S - 1e-6: continue
 				lo = minf(lo, wy)
 				if wy - lo > rise: rise = wy - lo; rt = tj
-			parts.append("%s %.2f s %.1f mm" % [sd.to_upper(), tr, rise * 1000.0])
+			parts.append("%s %.2f s %.1f mm (%.1f s: %.1f mm)" % [sd.to_upper(), tr, rise * 1000.0, WU_S_LONG, rise2 * 1000.0])
 			if rise > WU_RISE: _fail("J93", "wind-up: the %s wrist rises %.1f mm in the %.1f s before its reach at %.2f s (by %.2f s; at most %.0f)" % ["left" if sd == "l" else "right", rise * 1000.0, WU_S, tr, rt, WU_RISE * 1000.0])
 	return "; wind-up before each reach: %s" % (", ".join(parts) if not parts.is_empty() else "none")
 
