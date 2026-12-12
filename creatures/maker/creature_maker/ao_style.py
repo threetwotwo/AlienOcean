@@ -36,11 +36,17 @@ PROFILES = {
         # palette), hues from the record's own cues (iridophore blue-green back, the bluefin's blue fins, dark specks), pushed to a
         # Pixar reef's saturation. The mirror's F0 is a blue silver: a metal mirrors the scene x its F0, and a neutral mirror under a
         # school mirrors the cream sand (round 2a: cream fish). sRGB.
-        palette=dict(back=(10, 84, 122), mirror=(160, 200, 238), fin=(30, 112, 232), mark_dark=(14, 20, 38)),
+        # style A refine (12 Dec): the mirror is near-neutral cool silver (measured fish silver is broadband): the engine's silver now
+        # reflects the water itself (fish/creature_school.gdshader silver), which brings the blue-green; a blue F0 on top doubled it.
+        palette=dict(back=(10, 84, 122), mirror=(196, 212, 226), fin=(30, 112, 232), mark_dark=(14, 20, 38)),
+        eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye, through the shared builder: Form reads rec['eye'])
         # grown marks by kind: the dark specks at a scale that reads at game distance (~15 mm: 3-4 px at 3 m), fewer; the pale splatter
         # (invisible on a mirror) dropped; marks crisp (no budget halo)
         marks=dict(dark=dict(size=6.5, spacing=5.0, keep=True), light=dict(keep=False), min_px=0.0, seat=False, budget=False),
-        metal=dict(back=0.15, flank=0.95, belly=0.6),     # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint
+        # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint. Style A refine: the belly a mirror too
+        # (0.85; the engine's silver draws the metal share as a dielectric + the water's reflection, so the belly reads the bright
+        # water above it from below, cool, instead of a pale diffuse that took the sand's bounce)
+        metal=dict(back=0.15, flank=0.95, belly=0.85),
         rough=dict(back=0.3, flank=0.17, belly=0.24),     # glossy: a crisp sun highlight on the back and flank
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
         mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
@@ -98,6 +104,10 @@ def apply_record(rec, P):
     """the style's record-level changes (rec['paint'] in place): grown mark size and seating, countershade line. -> rec"""
     if P is None: return rec
     PA = rec['paint']
+    if P.get('eye_scale') and rec.get('eye', {}).get('d'):
+        # the eye and its bony orbit together (the orbit alone left the enlarged eye's patch off the form: EY7 0.22 % SL)
+        for k in ('d', 'orbit'):
+            if rec['eye'].get(k): rec['eye'][k] = float(rec['eye'][k]) * P['eye_scale']
     PA['line'] = float(PA['line']) + P['line_shift']
     if P.get('soft_max'): PA['soft'] = min(float(PA['soft']), P['soft_max'])
     M = P['marks']; keep = []
