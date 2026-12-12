@@ -3847,8 +3847,11 @@ func _hoverleg_end() -> String:
 ##  J83 balance       each palm that comes to rest on the sand (either hand's reflex contact, before the stick; onsets within
 ##                    LV_MERGE s are one) settles her chest LV_SETTLE mm toward the sand, its lowest LV_SETTLE_T s after the
 ##                    contact, and she rises back LV_RECOVER of it within LV_RECOVER_S of the lowest; at the swim-off her chest
-##                    rises LV_PUSH mm in the LV_PUSH_S s before the motor's speed has risen LV_GO over its speed at the stick
-##                    (her fingertips' push comes before the swim: the critique's "the 18.53 s rise is the motor's")
+##                    has risen LV_PUSH mm over its height at the stick by the tick the motor's speed has risen LV_GO over its
+##                    speed at the stick (her fingertips' push comes before the swim: the critique's "the 18.53 s rise is the
+##                    motor's"). (push lift: from the stick, no longer the LV_PUSH_S s before the move: with the palms held
+##                    through the push and peeled one by one, natural_critique_r2 T1, the push ends and holds her up a peel
+##                    lag, J78 0.10 s or more, before she can move off; LV_PUSH_S is kept for the report)
 ##  J84 head          over LV_HOVER her face (the head's -z) is pitched LV_NOSE deg (looking ahead and down, not at her navel)
 ##                    for at least LV_NOSE_SHARE of the ticks, its mean inside too; at the swim-off it lifts at least LV_LIFT deg
 ##                    from the stick to the tick her speed first passes LV_LIFT_V
@@ -4010,11 +4013,13 @@ func _living_end() -> String:
 	for i in rows.size():
 		if float(rows[i].t) >= stick - 1e-6 and float(rows[i].v) - v_st > LV_GO: i_go = i; break
 	var push := NAN
+	var push_w := NAN
 	if i_go > 0:
-		push = (float(rows[i_go].ch) - float(rows[at.call(float(rows[i_go].t) - LV_PUSH_S)].ch)) * 1000.0
-		if push < LV_PUSH.x or push > LV_PUSH.y: _fail("J83", "swim-off: her chest rises %.1f mm in the %.1f s before she moves off (%.0f-%.0f: the fingertips' push)" % [push, LV_PUSH_S, LV_PUSH.x, LV_PUSH.y])
+		push = (float(rows[i_go].ch) - float(rows[at.call(stick)].ch)) * 1000.0
+		push_w = (float(rows[i_go].ch) - float(rows[at.call(float(rows[i_go].t) - LV_PUSH_S)].ch)) * 1000.0
+		if push < LV_PUSH.x or push > LV_PUSH.y: _fail("J83", "swim-off: her chest has risen %.1f mm from the stick when she moves off (%.0f-%.0f: the fingertips' push)" % [push, LV_PUSH.x, LV_PUSH.y])
 	else: _fail("J83", "swim-off: she never moved off")
-	txt += "; balance: settles %s; push %.1f mm before moving off at %.2f s" % ["; ".join(st_parts), push, float(rows[i_go].t) if i_go >= 0 else NAN]
+	txt += "; balance: settles %s; push %.1f mm from the stick to moving off at %.2f s (%.1f in its last %.1f s)" % ["; ".join(st_parts), push, float(rows[i_go].t) if i_go >= 0 else NAN, push_w, LV_PUSH_S]
 	# ---- J84 head
 	var nin := 0; var nsum := 0.0; var nlo := INF; var nhi := -INF
 	for r in hv:

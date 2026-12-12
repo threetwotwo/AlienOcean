@@ -541,7 +541,9 @@ func _feel_motor(pose: Dictionary, s) -> void:
 	for k in ["L", "R"]:
 		var ro: Dictionary = reflex_out.get(k, {}) if _reflex_on() else {}
 		var on: bool = ro.get("contact", false) and ro.get("point") != null and pose.has("shoulder" + k)
-		palms.append({"on": on, "pt": ro.get("point") if on else Vector3.ZERO, "sh": pose.get("shoulder" + k, Vector3.ZERO) if on else Vector3.ZERO})
+		# (push lift) and how it rests (a tactile hand's roll, on its fingertips only) and whether the reflex holds it for her push
+		palms.append({"on": on, "pt": ro.get("point") if on else Vector3.ZERO, "sh": pose.get("shoulder" + k, Vector3.ZERO) if on else Vector3.ZERO,
+			"tact": bool(ro.get("tact", false)), "roll": float(ro.get("roll", 1.0)), "tip": bool(ro.get("tip", false)), "push_hold": bool(ro.get("push_hold", false))})
 	var sc := 1.0
 	if _reflex_on():
 		for k in ["L", "R"]: sc -= RF_SCULL_LOST * clampf(float((reflex_out.get(k, {}) as Dictionary).get("w", 0.0)), 0.0, 1.0)
@@ -2004,6 +2006,7 @@ const SC_HOLD_TRAIL := 0.15                        # s: (living hover) the trail
 ## her shoulder's level and HV_CLEAR_UP), the hand lifted and the elbow bending to carry it; once felt, over HV_FELT_T,
 ## her arms are the float's again
 const FL_FREE_W := 0.5                             # the reflex weight under which the sand has let a hand go (its pull may start)
+const FL_GO_V := 0.10                             # m/s: (push lift) under way at this a peeled hand's pull starts though the other palm is still on the sand
 const FL_LAG := 0.12                               # s: the second hand's pull starts at least this long after the first's (critique T3: at least 0.08)
 const FL_PULL_T := 0.80                            # s: a hand's sweep from where it is to the trail (PO_PULL_S, the motor's first stroke)
 const FL_VMAX := Vector4(0.50, 3.0, 0.60, 1.00)    # m/s: the sweeping hand against its shoulder at most x while she is slower than z m/s, y from w (natural_critique J78: a hand near the sand at most 0.9 while she is slow)
@@ -2046,7 +2049,11 @@ func _fl_step(dt: float, s) -> void:
 	_fl.t = float(_fl.t) + dt
 	var on: Dictionary = _fl.on
 	var free := {}
-	for sd in [-1.0, 1.0]: free[sd] = float(on[sd]) < 0.0 and rw[sd] < FL_FREE_W and push <= 0.0 and _fl_drawn.has(sd)
+	# (push lift) and her other palm off the sand too, or she under way: a hand peeled first waits by the sand while the
+	# other still holds her (swept up and back at once, it stood 0.2 m over the sand before she had moved, J78 80 mm)
+	var held: bool = bool(s.sup_on) if "sup_on" in s else false
+	var gone: bool = not held or s.vel.length() >= FL_GO_V
+	for sd in [-1.0, 1.0]: free[sd] = float(on[sd]) < 0.0 and rw[sd] < FL_FREE_W and push <= 0.0 and gone and _fl_drawn.has(sd)
 	if free[-1.0] and free[1.0] and float(on[-1.0]) < 0.0 and float(on[1.0]) < 0.0:
 		# both let go on one step: the freer hand leads; ties: the hand already further round toward its sweep (out and
 		# back from her line), then the arm opposite the leg that folded first (_sc_hold_lead)
