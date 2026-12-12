@@ -2985,6 +2985,10 @@ const RF_CONTACT := 0.02
 # touch on the seabed for RF_BRUSH_GAP after it. Measured from the drawn palm, whatever placed it
 const RF_BRUSH_VIN := 0.30
 const RF_BRUSH_PLUMB := 45.0
+## r4 R4: the brush arm long, its elbow at most RF_BRUSH_ELBOW on the sand; after it, its wrist rises at most RF_BRUSH_RISE
+## over its height as it left the sand before the arm is the swim arm's again (reflex weight under 0.02)
+const RF_BRUSH_ELBOW := 50.0
+const RF_BRUSH_RISE := 0.060
 const RF_BRUSH_T := 0.50
 const RF_BRUSH_GAP := 3.0
 # and the tactile touch's resting palms (rethink lever 2: slow near the sand, a hand rests on it): down at RF_BRUSH_VIN or
@@ -3071,6 +3075,22 @@ const NT_PUSH_BACK := 0.005
 const NT_PEEL_END := 0.05
 ## R6: the tilt varies NT_LOWER_TILT deg or more through the lowering
 const NT_LOWER_TILT := 3.0
+## r4 (natural_critique_r4.md): R2 in the NT_FLICK_T after a hand's fingertips leave, its elbow reverses by more than
+## NT_FLICK_REV deg at most once, and turns no faster than NT_FLICK_RATE deg/s while the reflex weight is over 0.1;
+## R6 a carried hand's palm angle changes NT_CARRY_TILT deg or more over its first NT_CARRY_WIN off the sand, and the two
+## hands' re-grip lifts (fingertips NT_LIFT_ON up) start NT_LIFT_APART s or more apart; R5 on the way down (reflex weight
+## over 0.5, fingertips over 8 mm) no fingertip height held within NT_PARK for more than NT_PARK_T, and the hand's tilt
+## changes no faster than NT_AIR_TILT deg/s (over 0.1 s)
+const NT_FLICK_T := 0.6
+const NT_FLICK_REV := 5.0
+const NT_FLICK_RATE := 150.0
+const NT_CARRY_TILT := 5.0
+const NT_CARRY_WIN := 0.4
+const NT_LIFT_ON := 0.002
+const NT_LIFT_APART := 0.4
+const NT_PARK := 0.005
+const NT_PARK_T := 0.25
+const NT_AIR_TILT := 60.0
 ## m02's fingertip push under way
 func _nt_push_on(sw) -> bool:
 	var pt = sw.get("push_t")
@@ -3298,6 +3318,12 @@ func _rf_brush(sk: Dictionary, dt: float, o: Dictionary) -> void:
 			var shp: Vector3 = (sk["upperarm_" + sd] as Transform3D).origin
 			var ang: float = rad_to_deg(acos(clampf((shp - wr).normalized().dot(n), -1.0, 1.0)))
 			br.plumb = minf(br.plumb, ang)
+			var elb: Vector3 = (sk["lowerarm_" + sd] as Transform3D).origin
+			var bflex: float = rad_to_deg(acos(clampf((elb - shp).normalized().dot((wr - elb).normalized()), -1.0, 1.0)))
+			br.belbow = maxf(float(br.get("belbow", 0.0)), bflex)
+			if bflex > RF_BRUSH_ELBOW and not hs.get("f_be", false):
+				hs.f_be = true; _fail("J57 brush", "%s brush elbow bent %.0f deg on the sand (most %.0f: a long arm)" % [k, bflex, RF_BRUSH_ELBOW])
+			hs.b_off = {"y": wr.dot(n), "n": n}
 			if ang < RF_BRUSH_PLUMB: hs.plumb_run = int(hs.get("plumb_run", 0)) + 1
 			else: hs.plumb_run = 0
 			if int(hs.plumb_run) == 2: _fail("J57 brush", "%s arm %.0f deg off plumb on the sand (a strut; at least %.0f)" % [k, ang, RF_BRUSH_PLUMB])
@@ -3308,6 +3334,14 @@ func _rf_brush(sk: Dictionary, dt: float, o: Dictionary) -> void:
 				_fail("J57 brush", "%s palm on the sand longer than %.1f s" % [k, RF_BRUSH_T])
 		elif hs.get("on", false):
 			br.last_end = t; hs.long_failed = false
+		# after the brush, until the swim arm has it again
+		if not on and hs.has("b_off"):
+			var bo: Dictionary = hs.b_off
+			var rise: float = hx.origin.dot(bo.n) - float(bo.y)
+			br.brise = maxf(float(br.get("brise", 0.0)), rise)
+			if rise > RF_BRUSH_RISE and not hs.get("f_br", false):
+				hs.f_br = true; _fail("J57 brush", "%s wrist rose %.0f mm after the brush before the swim arm took it (most %.0f)" % [k, rise * 1000.0, RF_BRUSH_RISE * 1000.0])
+			if float((o[k] as Dictionary).get("w", 0.0)) < 0.02: hs.erase("b_off")
 		hs.on = on
 
 ## J57 for a tactile touch's resting palm (RF_TOUCH_*)
@@ -3399,7 +3433,7 @@ func _rf_natural(sk: Dictionary, dt: float, o: Dictionary) -> void:
 		var bend: float = rad_to_deg(acos(clampf(fa.dot(hx.basis.y.normalized()), -1.0, 1.0)))
 		if not hs.get("live", false):
 			# a new tactile touch for this hand
-			for kk in ["push0", "left", "left_pt", "left_n", "so_w0", "so_c0", "so_fwd_done", "so_wr_prev", "rest_t0", "peel_done"]: hs.erase(kk)
+			for kk in ["push0", "left", "left_pt", "left_n", "so_w0", "so_c0", "so_fwd_done", "so_wr_prev", "rest_t0", "peel_done", "fl_prev", "fl_dir", "fl_ext", "fl_rev", "ct_lo", "ct_hi", "ct_done", "park", "tilt_hist"]: hs.erase(kk)
 			hs.live = true; hs.down = false; hs.t_tip = -1.0; hs.flat = false; hs.trace = []; hs.rest = []; hs.t_notice = t
 			hs.face0 = face; hs.headed = false; hs.prev_h = h_pc; hs.give = [bend, bend]; hs.angd = false
 			nt.n += 1
@@ -3425,6 +3459,28 @@ func _rf_natural(sk: Dictionary, dt: float, o: Dictionary) -> void:
 		hs.prev_h = h_pc
 		if float(hs.t_tip) < 0.0:
 			(hs.trace as Array).append([t, h_tip, tilt, float(ho.get("low", -1.0))])
+			# r4 R5 on the way down: no park, no fast cock in the air
+			if float(ho.w) > 0.5 and h_tip > 0.008:
+				var pk: Array = hs.get("park", [])
+				pk.append([t, h_tip])
+				while pk.size() > 1 and t - float(pk[0][0]) > NT_PARK_T + 1e-6: pk.pop_front()
+				hs.park = pk
+				if t - float(pk[0][0]) >= NT_PARK_T - dt * 0.5:
+					var lo := INF; var hi := -INF
+					for e in pk: lo = minf(lo, float(e[1])); hi = maxf(hi, float(e[1]))
+					nt.park = minf(float(nt.get("park", INF)), hi - lo)
+					if hi - lo < NT_PARK and not hs.get("f_pk", false):
+						hs.f_pk = true; _fail("J78 natural", "%s fingertips held within %.1f mm at %.0f mm for %.2f s on the way down (a park)" % [k, (hi - lo) * 1000.0, h_tip * 1000.0, NT_PARK_T])
+			if h_tip > 0.008 and float(ho.w) > 0.1:
+				var th: Array = hs.get("tilt_hist", [])
+				th.append([t, tilt])
+				while th.size() > 1 and t - float(th[0][0]) > 0.1 + 1e-6: th.pop_front()
+				hs.tilt_hist = th
+				if t - float(th[0][0]) >= 0.1 - dt * 0.5:
+					var tr8: float = absf(tilt - float(th[0][1])) / (t - float(th[0][0]))
+					nt.air_tilt = maxf(float(nt.get("air_tilt", 0.0)), tr8)
+					if tr8 > NT_AIR_TILT and not hs.get("f_at", false):
+						hs.f_at = true; _fail("J78 natural", "%s hand tilted %.0f deg/s in the air on its way to the sand (most %.0f)" % [k, tr8, NT_AIR_TILT])
 			if h_tip < 0.008:
 				hs.t_tip = t; hs.down = true; hs.give = [bend, bend]
 				# the lowering: back from the touch while the fingertips were coming down
@@ -3485,7 +3541,7 @@ func _rf_natural(sk: Dictionary, dt: float, o: Dictionary) -> void:
 			hs.rest_done = true
 			_nt_rest(k, hs, nt)
 	_nt_pair(nt, dt)
-	_nt_swimoff(nt, sk, bspd, dt)
+	_nt_swimoff(nt, sk, bspd, dt, o)
 
 func _nt_push_rest(k: String, hs: Dictionary, nt: Dictionary, sk: Dictionary, h_pc: float, h_tip: float, tilt: float, bend: float, wr: Vector3, sh: Vector3, pt: Vector3, n: Vector3, stick_on: bool, bspd: float, dt: float, ho: Dictionary) -> void:
 	var chest: Vector3 = (sk["spine_03"] as Transform3D).origin
@@ -3559,6 +3615,17 @@ func _nt_push_rest(k: String, hs: Dictionary, nt: Dictionary, sk: Dictionary, h_
 			if hi - lo < NT_TIP_STILL and not hs.get("f_ts", false):
 				hs.f_ts = true; _fail("J78 rest", "%s fingertip hand held one tilt (%.2f deg) for %.1f s (a statue)" % [k, hi - lo, NT_TIP_STILL_T])
 	if hs.get("rg") == null: hs.rg = {"t": t, "tmin": tilt, "tmax": tilt, "tip0": h_tip}
+	# r4 R6 the two hands' re-grip lifts never on one beat
+	hs.tipmin = minf(float(hs.get("tipmin", h_tip)), h_tip) if bool(hs.get("lift_low", true)) else float(hs.get("tipmin", h_tip))
+	if h_tip - float(hs.tipmin) >= NT_LIFT_ON and bool(hs.get("lift_low", true)):
+		hs.lift_low = false; hs.lift_t = t
+		var oth: Dictionary = nt["R" if k == "L" else "L"]
+		if oth.has("lift_t"):
+			var gap: float = t - float(oth.lift_t)
+			nt.lift_gap = minf(float(nt.get("lift_gap", INF)), gap)
+			if gap < NT_LIFT_APART: _fail("J78 rest", "%s re-grip lift began %.2f s after the other hand's (at least %.1f: not on one beat)" % [k, gap, NT_LIFT_APART])
+	elif h_tip - float(hs.tipmin) < NT_LIFT_ON * 0.4 and not bool(hs.get("lift_low", true)):
+		hs.lift_low = true; hs.tipmin = h_tip
 	var rg: Dictionary = hs.rg
 	rg.tmin = minf(float(rg.tmin), tilt); rg.tmax = maxf(float(rg.tmax), tilt); rg.tip0 = minf(float(rg.tip0), h_tip)
 	if float(rg.tmax) - float(rg.tmin) >= NT_REGRIP_TILT or h_tip - float(rg.tip0) >= NT_REGRIP_LIFT:
@@ -3575,7 +3642,7 @@ func _nt_push_rest(k: String, hs: Dictionary, nt: Dictionary, sk: Dictionary, h_
 		for e in wb: lo = minf(lo, float(e[1])); hi = maxf(hi, float(e[1]))
 		nt.wbend = minf(float(nt.get("wbend", INF)), hi - lo)
 		if hi - lo < NT_WBEND and not hs.get("f_wb", false):
-			hs.f_wb = true; _fail("J78 rest", "%s wrist bend moved %.1f deg in 2 s at rest (at least %.0f)" % [k, hi - lo, NT_WBEND])
+			hs.f_wb = true; _fail("J78 rest", "%s wrist bend moved %.1f deg in 2 s at rest (at least %.0f; %s)" % [k, hi - lo, NT_WBEND, "fingertips" if bool(ho.get("tip", false)) else "flat palm"])
 
 ## r2 T2 across both hands, once a tick
 func _nt_pair(nt: Dictionary, dt: float) -> void:
@@ -3606,7 +3673,7 @@ func _nt_rest_end(k: String, hs: Dictionary, nt: Dictionary) -> void:
 	if cr < NT_CREEP.x or cr > NT_CREEP.y: _fail("J78 rest", "%s resting hand crept %.1f mm over its %.1f s rest (%.0f-%.0f)" % [k, cr * 1000.0, dur, NT_CREEP.x * 1000.0, NT_CREEP.y * 1000.0])
 
 ## r3 R1 the swim-off on the drawn skeleton (every tick, whatever the reflex weight)
-func _nt_swimoff(nt: Dictionary, sk: Dictionary, bspd: float, dt: float) -> void:
+func _nt_swimoff(nt: Dictionary, sk: Dictionary, bspd: float, dt: float, o: Dictionary = {}) -> void:
 	var lefts: Array = []
 	for k in ["L", "R"]:
 		if (nt[k] as Dictionary).has("left"): lefts.append(float(nt[k].left))
@@ -3636,6 +3703,37 @@ func _nt_swimoff(nt: Dictionary, sk: Dictionary, bspd: float, dt: float) -> void
 		if OS.has_environment("BS_NT"): print("    ntso t=%.3f %s wr %s chest %s sh %s fore %.1f wy %.3f flex %.1f v %.2f" % [t, k, str(wr), str(chest), str(sh), fore, wy, flex, bspd])
 		if not hs.has("left"): continue
 		var since: float = t - float(hs.left)
+		# r4 R2 the elbow after the peel: one opening, no flick
+		if since <= NT_FLICK_T:
+			var w_now: float = float((o.get(k, {}) as Dictionary).get("w", 0.0))
+			if hs.has("fl_prev"):
+				var rate: float = absf(flex - float(hs.fl_prev)) / dt
+				if w_now > 0.1:
+					nt.fl_rate = maxf(float(nt.get("fl_rate", 0.0)), rate)
+					if rate > NT_FLICK_RATE and not hs.get("f_flr", false):
+						hs.f_flr = true; _fail("J78 hand-back", "%s elbow turned %.0f deg/s %.2f s after its fingertips left, the reflex holding it (most %.0f)" % [k, rate, since, NT_FLICK_RATE])
+				# reversals of more than NT_FLICK_REV (from the last extreme)
+				var dirn: int = int(hs.get("fl_dir", 0))
+				if dirn == 0:
+					if absf(flex - float(hs.fl_ext)) > NT_FLICK_REV: hs.fl_dir = 1 if flex > float(hs.fl_ext) else -1; hs.fl_ext = flex
+				elif (flex - float(hs.fl_ext)) * dirn > 0.0: hs.fl_ext = flex
+				elif absf(flex - float(hs.fl_ext)) > NT_FLICK_REV:
+					hs.fl_rev = int(hs.get("fl_rev", 0)) + 1; hs.fl_dir = -dirn; hs.fl_ext = flex
+					nt.fl_rev = maxi(int(nt.get("fl_rev", 0)), int(hs.fl_rev))
+					if int(hs.fl_rev) > 1 and not hs.get("f_flv", false):
+						hs.f_flv = true; _fail("J78 hand-back", "%s elbow reversed %d times by over %.0f deg in the %.1f s after its fingertips left (at most once: a flick)" % [k, int(hs.fl_rev), NT_FLICK_REV, NT_FLICK_T])
+			else: hs.fl_ext = flex
+			hs.fl_prev = flex
+		# r4 R6 the carried hand's palm angle eases
+		var hb: Basis = (sk["hand_" + sd] as Transform3D).basis
+		var ptilt: float = rad_to_deg(acos(clampf(hb.z.normalized().dot(nn), -1.0, 1.0)))
+		if since <= NT_CARRY_WIN:
+			hs.ct_lo = minf(float(hs.get("ct_lo", INF)), ptilt); hs.ct_hi = maxf(float(hs.get("ct_hi", -INF)), ptilt)
+		elif not hs.get("ct_done", false):
+			hs.ct_done = true
+			var cr: float = float(hs.ct_hi) - float(hs.ct_lo)
+			nt.ctilt = minf(float(nt.get("ctilt", INF)), cr)
+			if cr < NT_CARRY_TILT: _fail("J78 hand-back", "%s carried hand held its palm angle within %.1f deg over its first %.1f s off the sand (at least %.0f: not a block)" % [k, cr, NT_CARRY_WIN, NT_CARRY_TILT])
 		if since <= NT_SO_EL_T:
 			nt.so_el = maxf(float(nt.get("so_el", 0.0)), flex)
 			if flex > NT_SO_ELBOW and not hs.get("f_soe", false):
@@ -3694,7 +3792,7 @@ func _rf_end() -> String:
 	for k in rf.peak_rel: rec.reflex.peak_rel[k] = [rf.peak_rel[k].x, rf.peak_rel[k].y, rf.peak_rel[k].z]
 	var brs := ""
 	if rf.has("br") and int(rf.br.n) > 0:
-		brs = ", seabed brushes %d (down at %.2f m/s, arm %.0f deg off plumb, longest %.2f s)" % [rf.br.n, rf.br.vin, rf.br.plumb, rf.br.long]
+		brs = ", seabed brushes %d (down at %.2f m/s, arm %.0f deg off plumb, longest %.2f s, elbow %.0f deg, rise after %.0f mm)" % [rf.br.n, rf.br.vin, rf.br.plumb, rf.br.long, rf.br.get("belbow", 0.0), float(rf.br.get("brise", 0.0)) * 1000.0]
 	if rf.has("br") and int(rf.br.tn) > 0:
 		brs += ", resting touches %d (slide %.0f mm, arm moving %.0f deg off plumb)" % [rf.br.tn, rf.br.slide * 1000.0, rf.br.tplumb]
 	if rf.has("nt"):
@@ -3709,6 +3807,7 @@ func _rf_end() -> String:
 		if nt.has("rise"): brs += ", push off: chest rise %.1f mm, elbow ext %.1f deg, peel lag %.2f s, peel %.2f m/s, wrist up %.0f mm" % [float(nt.rise) * 1000.0, nt.ext, nt.get("peel", INF), nt.get("peel_v", 0.0), float(nt.get("wup", 0.0)) * 1000.0]
 		if int(nt.get("ang_n", 0)) > 0 and float(nt.get("ang_low", 0)) > NT_ANG_LOW * float(nt.ang_n):
 			_fail("J78 rest", "arms within %.0f deg of one angle off plumb on %d of %d ticks with both down (at most %.0f %%)" % [NT_ANG_DIFF, int(nt.ang_low), int(nt.ang_n), NT_ANG_LOW * 100.0])
+		if nt.has("fl_rate") or nt.has("park"): brs += ", r4: hand-back elbow rate max %.0f deg/s, reversals %d, carried tilt min %.1f deg, lift gap min %.2f s, park min %.1f mm, air tilt max %.0f deg/s" % [nt.get("fl_rate", 0.0), int(nt.get("fl_rev", 0)), nt.get("ctilt", INF), nt.get("lift_gap", INF), float(nt.get("park", INF)) * 1000.0, nt.get("air_tilt", 0.0)]
 		if nt.has("so_fore") or nt.has("so_el"): brs += ", r3: swim-off forearm min %.1f deg, wrist min %.0f mm, elbow max %.1f deg, carried %.2f, drop %.1f mm/frame, push roll min %.2f, lowering tilt min %.1f deg, tip tilt 1 s min %.2f deg, creep %.1f-%.1f mm" % [nt.get("so_fore", INF), float(nt.get("so_wr", INF)) * 1000.0, nt.get("so_el", 0.0), nt.get("so_fwd", INF), float(nt.get("so_back", 0.0)) * 1000.0, nt.get("push_roll", INF), nt.get("ltilt", INF), nt.get("tip_still", INF), float((nt.get("creep", [INF, 0.0]) as Array)[0]) * 1000.0, float((nt.get("creep", [INF, 0.0]) as Array)[1]) * 1000.0]
 		if nt.has("rg_n") or nt.has("wbend") or nt.has("ang_n"): brs += ", rest: re-grips %d (longest gap %.1f s), wrist bend 2 s min %.1f deg, both flat %.2f s, arms apart %.1f deg (%d/%d ticks under %.0f)" % [int(nt.get("rg_n", 0)), nt.get("rg_gap", 0.0), nt.get("wbend", INF), nt.get("both_flat_max", 0.0), nt.get("ang_diff", INF), int(nt.get("ang_low", 0)), int(nt.get("ang_n", 0)), NT_ANG_DIFF]
 	return "; reflex: %s, palm off surface max %.1f mm (%d ticks touching), weight rate max %.2f/%.2f /s, max w %.2f%s" % [
