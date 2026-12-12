@@ -3154,8 +3154,8 @@ const NT_DROP := 0.05
 ## arm's reach alone, 62-78 deg for a long arm, so two long arms cannot lie 5 deg apart unless her trunk rolls a little onto
 ## the palm that takes her, m02 SUP, the motion thread's)
 const NT_DOWN := 0.005
-const NT_RISE := 0.005
-const NT_EXT := 8.0
+const NT_RISE := 0.015               # m: (r8 push: 0.005 -> 0.015) the push starts before the peel: most of its 20-25 mm is up before the first palm leaves (B91c/B91d 21-23 mm at 20-120 Hz; the old ~11 mm push read 10.5-11.2)
+const NT_EXT := 8.0                   # deg: (r8 push) kept at 8 though the push now opens the elbows 15-18 deg: the headroom is the shoulder girdle's share to come (fingers_spine s2_trunk), which takes its protraction out of the elbows
 const NT_PEEL := 0.10
 const NT_WRIST_UP := 0.08
 const NT_PEEL_V := 0.5
@@ -3698,7 +3698,11 @@ func _nt_push_rest(k: String, hs: Dictionary, nt: Dictionary, sk: Dictionary, h_
 	hs.flat_now = down and tilt < NT_FLAT
 	# --- T1
 	if stick_on and down and not hs.has("push0"):
-		hs.push0 = {"y": chest.dot(n), "e0": flex, "emin": flex}
+		hs.push0 = {"y": chest.dot(n), "e0": flex, "emin": flex, "l0": (wr - sh).length()}
+	if OS.has_environment("BS_PUSH") and hs.has("push0"):     # (r8 push) per-tick trace of the push off: chest rise and arm lengthening from the stick, elbow, motor speed, pitch, push clock
+		var swm = body.motor.swimmer
+		print("    push t=%.3f %s down %s hold %s rise %.1f mm arm +%.1f mm flex %.1f vel (%.3f %.3f %.3f) pitch %.4f push_t %.3f" % [t, k, down, bool(ho.get("push_hold", false)),
+			(chest.dot(n) - float(hs.push0.y)) * 1000.0, ((wr - sh).length() - float(hs.push0.l0)) * 1000.0, flex, swm.vel.x, swm.vel.y, swm.vel.z, float(swm.att_pitch), float(swm._push_t)])
 	# r3 R5 the heel presses while the push holds
 	if bool(ho.get("push_hold", false)) and not bool(ho.get("tip", false)) and down:
 		var rl: float = float(ho.get("roll", 1.0))
@@ -4249,8 +4253,8 @@ func _hoverleg_end() -> String:
 ##  J83 balance       each palm that comes to rest on the sand (either hand's reflex contact, before the stick; onsets within
 ##                    LV_MERGE s are one) settles her chest LV_SETTLE mm toward the sand, its lowest LV_SETTLE_T s after the
 ##                    contact, and she rises back LV_RECOVER of it within LV_RECOVER_S of the lowest; at the swim-off her chest
-##                    has risen LV_PUSH mm over its height at the stick by the tick the motor's speed has risen LV_GO over its
-##                    speed at the stick (her fingertips' push comes before the swim: the critique's "the 18.53 s rise is the
+##                    has risen LV_PUSH mm over its height at the stick by the tick the motor's speed along her heading has
+##                    risen LV_GO over its value at the stick (r8 push: along her heading, the push's up-and-back is not a move off) (her fingertips' push comes before the swim: the critique's "the 18.53 s rise is the
 ##                    motor's"). (push lift: from the stick, no longer the LV_PUSH_S s before the move: with the palms held
 ##                    through the push and peeled one by one, natural_critique_r2 T1, the push ends and holds her up a peel
 ##                    lag, J78 0.10 s or more, before she can move off; LV_PUSH_S is kept for the report)
@@ -4340,9 +4344,9 @@ const LV_SETTLE := Vector2(3.0, 10.0)
 const LV_SETTLE_T := Vector2(0.2, 0.8)
 const LV_RECOVER := 0.4
 const LV_RECOVER_S := 0.6
-const LV_PUSH := Vector2(5.0, 15.0)
+const LV_PUSH := Vector2(16.0, 30.0)     # mm: (r8 push: 5-15 -> 16-30) the push shares her rise between the elbows and the shoulder blades (fingers_spine s2_trunk: the motor's ~11 mm left the girdle nothing but the elbows' share), 20-25 mm by the move off; under 16 is the old elbows-only push
 const LV_PUSH_S := 0.2
-const LV_GO := 0.05
+const LV_GO := 0.05                 # m/s: (r8 push) over her speed along her heading at the stick (the push's up-and-back is not a move off)
 const LV_NOSE := Vector2(-65.0, -40.0)
 const LV_NOSE_SHARE := 0.95
 const LV_LOOK_BACK := 0.5           # s: (r5 approach) J84 judges her look from this long after her second hand rests (her eyes come back from it)
@@ -4369,7 +4373,7 @@ func _living_row(p: Dictionary) -> void:
 	var fz: Vector3 = (hb * Vector3(0, 0, -1)).normalized()
 	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": (sk["spine_03"] as Transform3D).origin.y,
 		"tr": rad_to_deg(((sk["spine_03"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).angle_to(Vector3.UP)),
-		"nose": rad_to_deg(asin(clampf(fz.y, -1.0, 1.0))), "v": sw.vel.length(), "vh": Vector2(sw.vel.x, sw.vel.z).length(),
+		"nose": rad_to_deg(asin(clampf(fz.y, -1.0, 1.0))), "v": sw.vel.length(), "vh": Vector2(sw.vel.x, sw.vel.z).length(), "vf": sw.vel.dot(sw.forward(sw.yaw, 0.0)),
 		"c": bool((o.get("L", {}) as Dictionary).get("contact", false)) or bool((o.get("R", {}) as Dictionary).get("contact", false))}
 	var hx: Vector3 = (sk["thigh_r"] as Transform3D).origin - (sk["thigh_l"] as Transform3D).origin
 	hx.y = 0.0
@@ -4480,9 +4484,11 @@ func _living_end() -> String:
 		elif tmin - tc < LV_SETTLE_T.x: _fail("J83", "a palm rests at %.2f s and her chest is lowest %.2f s on (%.1f-%.1f)" % [tc, tmin - tc, LV_SETTLE_T.x, LV_SETTLE_T.y])
 		elif back < LV_RECOVER * d: _fail("J83", "a palm rests at %.2f s, she settles %.1f mm and rises back only %.1f within %.1f s" % [tc, d, back, LV_RECOVER_S])
 	var i_go := -1
-	var v_st: float = rows[at.call(stick)].v
+	# (r8 push) moving off is her speed along her heading, no longer the motor's whole speed: the push now lifts her 20-25 mm
+	# up her arms and straight up (up and back, peak ~0.095 m/s), which is not a move off; the creep over the last palm and the swim are
+	var v_st: float = rows[at.call(stick)].vf
 	for i in rows.size():
-		if float(rows[i].t) >= stick - 1e-6 and float(rows[i].v) - v_st > LV_GO: i_go = i; break
+		if float(rows[i].t) >= stick - 1e-6 and float(rows[i].vf) - v_st > LV_GO: i_go = i; break
 	var push := NAN
 	var push_w := NAN
 	if i_go > 0:
