@@ -1,6 +1,8 @@
 // STAND-IN (R15) girl body, style candidate A "nemo" (plans/look/STYLE_AB.md; AO_STYLE=nemo, mannequin.gd _water_material).
-// Material only, on the current stand-in body: a soft-real diving suit (deep blue-teal, lighter side panels, wet gloss
-// roughness 0.4, soft rim) with warm skin on the face, hands and feet that scatters (a per-channel wrap-diffuse: red wraps
+// Refine A1 (12 Dec, Gary picked A; the blind critic's one odd-one-out was this suit "chrome-glossy against a matte world"):
+// a MATTE neoprene suit (roughness 0.85, sheen 0.15 of before, no mirror reflection), a mid-dark slate value that sits under
+// the near sand and darker than the water, one warm accent (a coral stripe down the sides), a soft rim.
+// Material only, on the current stand-in body with warm skin on the face, hands and feet that scatters (a per-channel wrap-diffuse: red wraps
 // furthest, so the skin's terminator glows warm under the water light). Big soft forms, no noise. The light is the scene's:
 // the same water physics as look/body_surface.gdshader (the sun's beam to her own depth, the light net, the fill through the
 // water) and the nemo light law (look/style_light.gdshaderinc, wrap_k 0.25 set by the owner, as DressCell does).
@@ -14,13 +16,14 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/style_light.gdshaderinc"
 
 // linear albedo (the body's COLOR is linear too; the sand is ~0.5)
-uniform vec3 suit_col = vec3(0.012, 0.075, 0.15);     // deep blue-teal (sRGB ~ 0.11, 0.30, 0.42)
-uniform vec3 panel_col = vec3(0.06, 0.25, 0.34);      // the lighter panel (sRGB ~ 0.27, 0.54, 0.62)
+uniform vec3 suit_col = vec3(0.013, 0.063, 0.066);    // deep teal-slate, in v7c's dark teal family (sRGB ~ 0.11, 0.28, 0.29; player view reads ~Lab 35/-13/-3)
+uniform vec3 panel_col = vec3(0.55, 0.16, 0.07);      // the one warm accent, coral (sRGB ~ 0.77, 0.44, 0.29)
 uniform vec3 skin_col = vec3(0.62, 0.34, 0.22);       // warm skin (sRGB ~ 0.81, 0.62, 0.51)
 uniform vec3 skin_scatter = vec3(0.55, 0.28, 0.16);   // wrap per channel: how far round the terminator each colour reaches
-uniform float suit_roughness = 0.4;
-uniform float skin_roughness = 0.55;
-uniform float rim_k = 0.35;
+uniform float suit_roughness = 0.85;
+uniform float skin_roughness = 0.65;
+uniform float sheen_k = 0.15;                         // the suit's sun sheen against the wet gloss before (matte neoprene)
+uniform float rim_k = 0.25;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
 varying vec3 wpos;
@@ -31,6 +34,7 @@ void vertex() {
 	v_skin = UV.x;
 }
 void fragment() {
+	SPECULAR = 0.1;
 	vec3 base = mix(suit_col, panel_col, UV.y);
 	base = mix(base, skin_col, UV.x);
 	ALBEDO = mix(base, COLOR.rgb, UV2.x);
@@ -41,7 +45,7 @@ void fragment() {
 		AO = min(AO, screen_ao(SCREEN_UV));
 		vec3 fr = w_fill_ratio(z, up);
 		ALBEDO *= fr;
-		SPECULAR = 0.5 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+		SPECULAR = 0.1 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
 	} else {
 		EMISSION = ALBEDO * w_fill(z, up);
 		AO = 0.0;
@@ -73,5 +77,5 @@ void light() {
 	float shin = 2.0 / max(r * r * r * r, 1e-3) - 2.0;
 	vec3 h = normalize(LIGHT + VIEW);
 	float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(h, VIEW), 0.0, 1.0), 5.0);
-	SPECULAR_LIGHT += pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * ATTENUATION * LIGHT_COLOR * corr * caus;
+	SPECULAR_LIGHT += sheen_k * pow(clamp(dot(NORMAL, h), 0.0, 1.0), shin) * (shin + 8.0) / (8.0 * PI) * ndl * f * ATTENUATION * LIGHT_COLOR * corr * caus;
 }
