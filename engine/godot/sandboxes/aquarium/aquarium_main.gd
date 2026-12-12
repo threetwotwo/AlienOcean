@@ -27,7 +27,7 @@ func _ready() -> void:
 	_shot = OS.get_environment("AO_AQ_SHOT")
 	if OS.get_environment("AO_AQ_FRAMES") != "": _shot_at = int(OS.get_environment("AO_AQ_FRAMES"))
 
-## The project style switch (plans/look/STYLE_AB.md: AO_STYLE=nemo|abzu, unset = today's look): the profile's
+## The project style switch (plans/look/STYLE_AB.md: AO_STYLE=nemo, unset = today's look; Gary picked A = nemo 12 Dec, abzu dropped): the profile's
 ## styles[name] overrides its top-level keys and, per tank id, the tank's keys. The candidates live in the profile (this
 ## sandbox's own record), never as scene-side overrides; water, rock, coral and fish candidates come from their owners.
 static func apply_style(prof: Dictionary, style: String) -> Dictionary:

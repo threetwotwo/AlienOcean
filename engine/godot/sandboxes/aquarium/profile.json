@@ -461,69 +461,6 @@
      "ripple": 0.05
     }
    }
-  },
-  "abzu": {
-   "_doc": "B, Abzu painterly: strong coloured depth gradient (lifted teal to deep blue), smooth low-frequency surface, two soft light bands, tight palette.",
-   "meter_lux": 140.0,
-   "tanks": {
-    "great": {
-     "clarity": 3.5,
-     "top_light_nits": [
-      150.0,
-      290.0,
-      300.0
-     ],
-     "lamp_colour": [
-      0.62,
-      0.95,
-      1.0
-     ],
-     "back_colour": [
-      0.02,
-      0.1,
-      0.18
-     ],
-     "ripple": 0.025
-    },
-    "display": {
-     "clarity": 2.5,
-     "top_light_nits": [
-      300.0,
-      560.0,
-      600.0
-     ],
-     "lamp_colour": [
-      0.62,
-      0.95,
-      1.0
-     ],
-     "back_colour": [
-      0.03,
-      0.14,
-      0.24
-     ],
-     "ripple": 0.025
-    },
-    "tunnel": {
-     "clarity": 3.5,
-     "top_light_nits": [
-      150.0,
-      290.0,
-      300.0
-     ],
-     "lamp_colour": [
-      0.62,
-      0.95,
-      1.0
-     ],
-     "back_colour": [
-      0.02,
-      0.1,
-      0.18
-     ],
-     "ripple": 0.025
-    }
-   }
   }
  }
 }
