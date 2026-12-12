@@ -959,8 +959,12 @@ const PALM_CATCH := Vector2(1.4, 1.0)     # (r4 launch; r5 approach: retired for
 ## in over PALM_EASE_T and never pulls her faster than PALM_SERVO: what the speed still lacks her leg beats make, one
 ## surge each, until PALM_HOLD s after the sweep, when the servo is the cruise's again (by then her beats have all but
 ## brought her to it, so there is little left to pull)
-const ARM_PULL_K := 0.10                  # m/s per m a pulling hand sweeps along its arc (x her line's share): a hand sweeps ~1.3 m from in front to its trail, ~0.13 m/s a pull (with her kick's 0.45 and her drag, ~1.0 m/s after both)
-const ARM_PULL_T := 0.15                  # s: each frame's pull reaches her speed over this (first order: the water's give on her hand and arm), so a pull's push swells and fades with it
+const ARM_PULL_K := 0.22                  # m/s per m a pulling hand sweeps along its arc (x her line's share): a hand sweeps ~1.3 m from in front to its trail, ~0.29 m/s a pull. (r7 ceiling, fault 4; J97: 0.10 -> 0.22. ROOT of the speed arriving after the stroke: at 0.13 m/s a pull, behind ARM_PULL_T 0.15 s, the pulls hardly moved her, 0.53 -> 0.59 m/s while the left hand swept at 1.8 m/s, and the beat after the sweep made the swim-off's surge, 1.9 m/s2 with both hands nearly still)
+const BEAT_PULL_CUT := 0.4                # (r7 ceiling, J97) of her beats' push off her palms, this share is held back while her arms' pulls are to come or under way
+const BEAT_PULL_T := 0.15                 # s: that share comes and goes over this (first order)
+var _pull_w := 0.0                        # 0..1: (r7 ceiling) her arms' pulls to come or under way, eased (BEAT_PULL_T)
+const BEAT_GIVE_T := 0.15                 # s: (r7 ceiling: split from ARM_PULL_T) her first beats off her palms reach her speed over this (the r5 approach give, unchanged)
+const ARM_PULL_T := 0.08                  # s: each frame's pull reaches her speed over this (first order: the water's give on her hand and arm), so a pull's push swells and fades with it (r7 ceiling: 0.15 -> 0.08, the push with the hand's sweep, not after it; her beats keep BEAT_GIVE_T)
 const PALM_SERVO := 0.25                  # m/s2: the catch-up servo after the pulls at most (0.05 m/s in 0.2 s: test J92 0.10)
 const PALM_EASE_T := 1.0                  # s: it comes in over this once the pulls are through
 const PALM_HOLD := 5.0                    # s after the sweep: the servo is the cruise's again
@@ -1820,8 +1824,12 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 						# pulls do: the beat after her sweep, which carries her on, swells and fades over ~0.4 s (its push at once,
 						# 0.6 -> 1.27 m/s at 2.8 m/s2, fell to nothing in 0.2 s, test J92). Once the swim-off's servo is the
 						# cruise's again (PALM_HOLD) her beats push at once, as in her cruise
-						if _palm_after >= 0.0: _beat_dv += dv_beat; dv_beat = 0.0
-						var dv_b := _beat_dv * (1.0 - exp(-h / ARM_PULL_T)) if _palm_after >= 0.0 else _beat_dv
+						# (r7 ceiling, fault 4; J97) while her arms' pulls are to come or under way her legs' beats steady her more
+						# than they drive (BEAT_PULL_CUT, eased: _pull_w): the pulls she shows are what take her on (the beat after
+						# the sweep landed on the pulls' end, 1.9 m/s2 with both hands nearly still)
+						_pull_w += ((1.0 if _pull_pending else 0.0) - _pull_w) * (1.0 - exp(-h / BEAT_PULL_T))
+						if _palm_after >= 0.0: _beat_dv += dv_beat * (1.0 - BEAT_PULL_CUT * _pull_w); dv_beat = 0.0
+						var dv_b := _beat_dv * (1.0 - exp(-h / BEAT_GIVE_T)) if _palm_after >= 0.0 else _beat_dv
 						dv_beat += dv_b; _beat_dv -= dv_b
 					v_par += dv_beat
 					if _arm_dv > 0.0:     # (r5 approach) her arms' pulls (ARM_PULL_K)

@@ -4747,6 +4747,15 @@ func _windup_end(rows: Array, stick: float) -> String:
 ##    or more (no arrival at a set speed: r4 fell 2.2 -> 0.3 m/s2 in 0.1 s)
 ##  - she is at most ST_V2 m/s ST_V2_S s after her last palm (an unhurried swim-off: r4 1.70 m/s on the servo, then 2.23)
 ## The bands are the critique's (r4: 0.56 -> 1.70 m/s over 0.63 s with the legs straight)
+## (r7 ceiling, fault 4; critique ceiling_r5: "the launch speed arrives after the stroke that makes it": 0.53 -> 0.59 m/s while
+## the left wrist sweeps at 1.8 m/s, then the peak 1.87 m/s2 once both arms are nearly still) J97 pull thrust, B91c/B91d: in
+## the PG_S s from the first swim-off arm pull's onset her speed gains at least PG_GAIN m/s, and her acceleration after the
+## first downbeat's sweep (J92's peak) is at most PG_ACC m/s2 (no surge once the pulls are done). Before: 0.144 / 0.093 m/s
+## and 1.88 m/s2 (20 / 120 Hz)
+const PG_S := 0.35
+const PG_GAIN := 0.17
+const PG_ACC := 1.75
+var st_pg_txt := ""
 const ST_WIN := 1.5
 const ST_GAP := 0.2
 const ST_GAIN := 0.10
@@ -4791,9 +4800,21 @@ func _strokes_end(rows: Array, t_off: float, t_db: float) -> String:
 		for i in range(acc_i, rows.size() - hw):
 			var a := (float(rows[i + hw].v) - float(rows[i - hw].v)) / (float(rows[i + hw].t) - float(rows[i - hw].t))
 			if a < ST_EASE_A: ease = float(rows[i].t) - float(rows[acc_i].t); break
+	# (r7 ceiling, fault 4) J97 pull thrust: her speed gains PG_GAIN m/s or more in the PG_S s from the first arm pull's onset
+	var i_pg := -1
+	for i in range(i_se - 1 if i_se > 0 else 0, rows.size()):
+		if rows[i].pull: i_pg = i; break
+	var pg := NAN; var pg_t := NAN
+	if i_pg >= 0:
+		pg_t = rows[i_pg].t
+		for j in range(i_pg, rows.size()):
+			if float(rows[j].t) >= pg_t + PG_S - 1e-6: pg = float(rows[j].v) - float(rows[i_pg].v); break
+	if acc > PG_ACC: _fail("J97", "pull thrust: her acceleration after the sweep peaks %.2f m/s2 at %.2f s (at most %.2f: the speed comes with the pulls, not after them)" % [acc, float(rows[acc_i].t), PG_ACC])
+	if is_nan(pg) or pg < PG_GAIN: _fail("J97", "pull thrust: her speed gains %.3f m/s in the %.2f s from the first pull at %.2f s (at least %.2f: the pulls she shows move her)" % [pg, PG_S, pg_t, PG_GAIN])
 	if gain > ST_GAIN: _fail("J92", "launch strokes: her speed gains %.3f m/s in %.1f s from %.2f s with no stroke under way (at most %.2f: the speed is the strokes')" % [gain, ST_GAP, gain_t, ST_GAIN])
 	if acc > ST_EASE_A and (is_nan(ease) or ease < ST_EASE): _fail("J92", "launch strokes: her acceleration falls from its peak %.2f m/s2 (%.2f s) to under %.1f in %.2f s (at least %.2f: she eases into her cruise)" % [acc, float(rows[acc_i].t), ST_EASE_A, ease, ST_EASE])
 	if is_nan(v2) or v2 > ST_V2: _fail("J92", "launch strokes: %.2f m/s %.1f s after her last palm (at most %.1f: an unhurried swim-off)" % [v2, ST_V2_S, ST_V2])
+	st_pg_txt = "; pull thrust %.3f m/s in %.2f s from %.2f s" % [pg, PG_S, pg_t]
 	return "; launch strokes from the sweep's end %.2f s: stroke-free gain max %.3f m/s per %.1f s (%.2f s; %d windows), acceleration peak %.2f m/s2 (%.2f s) eased under %.1f over %.2f s, %.2f m/s %.1f s after the last palm" % [
 		t_se, gain, ST_GAP, gain_t, n_free, acc, float(rows[acc_i].t) if acc_i >= 0 else NAN, ST_EASE_A, ease, v2, ST_V2_S]
 
@@ -4851,6 +4872,7 @@ func _launch_end(rows: Array, stick: float) -> String:
 	if is_nan(t_db) or kg < LN_GATHER: _fail("J90", "launch: the knees bend at most %.1f deg in the %.2f s before her first downbeat (at %.2f s; at least %.0f: she gathers, then kicks)" % [kg, LN_GATHER_S, t_db, LN_GATHER])
 	if is_nan(v1) or v1 > LN_V1: _fail("J90", "launch: %.2f m/s %.1f s after her last palm (at most %.1f: an easy swim-off)" % [v1, LN_V1_S, LN_V1])
 	var st_txt := _strokes_end(rows, t_off, t_db)
+	st_txt += st_pg_txt
 	st_txt += "; launch knee rate max %.0f deg/s (%s %.2f s)" % [ks, ks_sd, ks_t]
 	return st_txt + "; launch: last palm off %.2f s, first downbeat %.2f s, knees gathered %.1f deg (%.2f s) in the %.2f s before it, peak acceleration %.2f m/s2 (%.2f s), %.2f to %.2f m/s over %.2f s (%.2f-%.2f), %.2f m/s %.1f s after the palm" % [
 		t_off, t_db, kg, kg_t, LN_GATHER_S, acc, acc_t, LN_V.x, LN_V.y, ramp, t15, t100, v1, LN_V1_S]

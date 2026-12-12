@@ -2077,7 +2077,7 @@ const FL_PULL_T := 0.90                            # s: a hand's sweep from wher
 ## off her kick at 0.56 m/s the first pull crept at 0.5 m/s and hardly pushed, she hung at 0.57-0.60 m/s for 0.4 s, and
 ## once a little push took her past 0.6 the cap opened and both hands swept at 3 m/s at once (2.5 m/s2). Her kick takes
 ## her past 0.25-0.55 m/s before the pulls begin, so the slow cap still holds a hand peeled off the sand at rest
-const FL_VMAX := Vector4(0.50, 2.4, 0.25, 0.55)    # m/s: the sweeping hand against its shoulder at most x while she is slower than z m/s, y from w (natural_critique J78: a hand near the sand at most 0.9 while she is slow)
+const FL_VMAX := Vector4(0.50, 1.6, 0.25, 0.55)    # (r7 ceiling, fault 4: y 2.4 -> 1.6, the right pull's wrist read 2.65 m/s against its shoulder; with the stream's take-over of the trailing arm it still reads ~2.3) m/s: the sweeping hand against its shoulder at most x while she is slower than z m/s, y from w (natural_critique J78: a hand near the sand at most 0.9 while she is slow)
 const FL_BELLY := 0.26                             # rad: the pull's line at most this far under her level (toward her belly; 15 deg)
 const FL_CLEAR := 0.20                             # m: the pulling hand's wrist over the sand under it (critique T3: at least 0.15)
 const FL_ELBOW := Vector2(0.60, 0.35)              # rad: the pull's elbow at its start (eased in from the drawn arm's) and the bend it adds mid-sweep (a soft arm: at most ~55 deg; critique T3 at most 90)
