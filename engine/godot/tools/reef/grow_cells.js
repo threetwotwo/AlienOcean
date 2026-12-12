@@ -104,14 +104,20 @@ if (P.cover_depth) for (const p of pts) p[6] = Math.max(0, Math.floor(-p[2] / 10
 // {lip, face, groove} x the band's cap, at most 0.85): sediment keeps grooves nearly bare, flow and light let lips crowd (Done 1983
 // spur-and-groove; Sebens 1991). Zone = band x 3 + class (0 face, 1 lip c > 0.3, 2 groove c < -0.3)
 const RCAP = P.cover_depth && RP && RP.cap ? RP.cap : null;
-if (RCAP) for (const p of pts) p[6] = p[6] * 3 + (p[11] > 0.3 ? 1 : p[11] < -0.3 ? 2 : 0);
+// relief.lipQ (round 10): the lip class is the most convex (1 - lipQ) share of the samples (spurs and ribs as a share of the face), not a fixed c > 0.3
+const LIP_T = RP && RP.lipQ != null ? (() => { const v = pts.map(p => p[11]).sort((a, b) => a - b); return v[Math.floor(RP.lipQ * (v.length - 1))]; })() : 0.3;
+if (RP && RP.lipQ != null) console.log('REEF_RELIEF lip threshold', LIP_T.toFixed(3));
+// relief.cap.top (round 10): tops (seat nz >= wall_nz, not groove) are their own class, so binding the wall's cover to its spurs (low face cap)
+// leaves the crest's own cover alone (round 10 first sweep: face .3 took crest cover .36 -> .23)
+const NCLS = RCAP && RCAP.top != null ? 4 : 3;
+if (RCAP) for (const p of pts) p[6] = p[6] * NCLS + (p[11] < -0.3 ? 2 : NCLS === 4 && p[5] >= P.wall_nz ? 3 : p[11] > LIP_T ? 1 : 0);
 // round 7: supply alone never limits (200 years fill every zone to its cap, so the layout came out even, Clark-Evans 1.25). What a
 // retention spot changes is how much cover the place holds: recruits keep arriving, the stand fills and overgrows. So zones split by the
 // hot field too (spot: p[12] > 0.5), cap x relief.hot.spotCap there and x relief.hot.restCap elsewhere: clusters with bare rest between
 const HSPLIT = HOT && HOT.spotCap ? HOT : null;
 if (HSPLIT && RCAP) for (const p of pts) p[6] = p[6] * 2 + (p[12] > 0.5 ? 1 : 0);
 if (RP && RP.conserve !== false) { let sum = 0, n = 0; for (const p of pts) { if (p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) continue; sum += hotOf(p) * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])); n++; } RNORM = n && sum ? n / sum : 1; console.log('REEF_RELIEF supply scale', RNORM.toFixed(2)); }
-const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) { const v = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); if (RCAP) { const cls = [RCAP.face, RCAP.lip, RCAP.groove]; for (let k = 0; k < 3; k++) { const z = b * 3 + k; if (HSPLIT) { c[z * 2] = Math.min(0.85, v * cls[k] * HSPLIT.restCap); c[z * 2 + 1] = Math.min(0.85, v * cls[k] * HSPLIT.spotCap); } else c[z] = Math.min(0.85, v * cls[k]); } } else c[b] = v; } return c; })() : P.cover_cap;
+const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) { const v = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); if (RCAP) { const cls = [RCAP.face, RCAP.lip, RCAP.groove, RCAP.top]; for (let k = 0; k < NCLS; k++) { const z = b * NCLS + k; if (HSPLIT) { c[z * 2] = Math.min(0.85, v * cls[k] * HSPLIT.restCap); c[z * 2 + 1] = Math.min(0.85, v * cls[k] * HSPLIT.spotCap); } else c[z] = Math.min(0.85, v * cls[k]); } } else c[b] = v; } return c; })() : P.cover_cap;
 const o = Object.assign({}, P.run, { swellFrom: swell, zone: p => p[6], coverCap: coverCapOf,
   light: P.sky ? p => Math.exp(-0.08 * -p[2]) * (0.1 + 0.9 * p[10]) : undefined,
   capBoost: HOT && HOT.hero ? p => 1 + (HOT.hero - 1) * Math.max(0, (p[12] - 0.5) / 0.5) ** 2 : undefined,     // round 8: full size x up to relief.hot.hero at a spot's heart
@@ -150,6 +156,14 @@ if (RP) { const crest = pts.filter(p => p[11] > 0.5), CG = new Map(), ck = (x, y
   const near3 = (x, y, z) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) for (let e = -2; e <= 2; e++) for (const p of CG.get(ck(x + a * 2, y + b * 2, z + e * 2)) || []) if (Math.hypot(p[0] - x, p[1] - y, p[2] - z) < 3) return true; return false; };
   let lA = 0, lC = 0; for (const p of pts) if (p[2] > -15 && inArea(p[0], p[1]) && !(p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) && near3(p[0], p[1], p[2])) lA += P.area;
   for (const c of cc) if (c.z > -15 && near3(c.x, c.y, c.z)) lC += Math.PI * c.r * c.r;
+  // round 10 checks (Fable r9): wall cover on the most convex 30 % of wall samples; crest dome size spread; growth forms per 10 m window
+  const wc = pts.filter(p => p[5] < 0.6 && inArea(p[0], p[1]) && !(p[2] > -P.bare_above_m || p[7] > P.bare_loose_m)).map(p => p[11]).sort((a, b) => a - b), c70 = wc.length ? wc[Math.floor(0.7 * (wc.length - 1))] : 0;
+  let wA = 0, wT = 0; for (const c of cc) if (c.nz < 0.6) { const p = sampleOf(c), a = Math.PI * c.r * c.r; wA += a; if (p && p[11] >= c70) wT += a; }
+  const domes = cc.filter(c => c.nz >= 0.6 && c.z > -10 && (c.k === 'brain' || c.k === 'boulder')).map(c => 2 * c.r), dm = domes.reduce((s2, v) => s2 + v, 0) / (domes.length || 1), dsd = Math.sqrt(domes.reduce((s2, v) => s2 + (v - dm) ** 2, 0) / (domes.length || 1));
+  const win = new Map(); for (const c of cc) { const k = Math.floor(c.x / 10) + ',' + Math.floor(c.y / 10) + ',' + Math.floor(c.z / 10); if (!win.has(k)) win.set(k, []); win.get(k).push(c); }
+  let wN = 0, w3 = 0, wH = 0; for (const [, L] of win) { if (L.length < 5) continue; wN++; if (new Set(L.map(c => c.k)).size >= 3) w3++; const rs = L.map(c => c.r).sort((a, b) => a - b); if (rs[rs.length - 1] >= 3 * rs[Math.floor(rs.length / 2)]) wH++; }
+  out.relief_r10 = { wall_cover_on_convex30: +(wT / (wA || 1)).toFixed(2), crest_dome_D_cv: +(dsd / (dm || 1)).toFixed(2), crest_domes: domes.length, windows10: wN, windows_3forms: +(w3 / (wN || 1)).toFixed(2), windows_hero3x: +(wH / (wN || 1)).toFixed(2) };
+  console.log('REEF_R10', JSON.stringify(out.relief_r10));
   out.relief = { lip_cover_abs: +(lC / (lA || 1)).toFixed(2), lip_area_m2: +lA.toFixed(0), crest_samples: crest.length, face_cover_near_crest: +(fNear / (fA || 1)).toFixed(2), groove_cover: +(gC / (gA || 1)).toFixed(3), nn_cv: +(sd / m).toFixed(2), touching: +(touch.filter(Boolean).length / touch.length).toFixed(2), patches_3kinds: +(p3 / (pN || 1)).toFixed(2), patches: pN };
   console.log('REEF_RELIEF', JSON.stringify(out.relief)); }
 fs.writeFileSync(outPath, JSON.stringify(out));
