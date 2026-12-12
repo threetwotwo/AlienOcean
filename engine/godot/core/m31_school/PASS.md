@@ -25,6 +25,7 @@ school lab schoollab v1-v87 (schools/). Run: `tests/run_school.sh` (all) or the 
 | S17 | No clones (drawn) | 120 trevally (export when present), 6 s then 30 frames: drawn size CV, tail-beat phase resultant, body-bend spread, share of phrase-swimming fish gliding at once; per-fish variation on vs off | size CV >= 0.10, phase resultant <= 0.3, bend SD >= 0.2, drawn heading SD >= 12 deg (28 Nov: 8.1 alike, 13.7 own), never >= 90 % gliding at once. Measured 28 Nov: off 0.053 / 0.10 / 0.154, on 0.086 / 0.078 / 0.293 | S17 |
 | S18 | Graded alarm (schoollab v31) | the S9 rushes: share of the school bursting vs share the wave reaches | median burst <= half the reach and <= 30 % (28 Nov: burst 22 %, reach 68 %; before D9 every hop burst, 40 %) | S18 |
 | S19 | Shallow water | 160 trevally at 52 cm in 4 m of water (floor y -20, surface -16), 40 s | nobody within 0.75 m of the surface or 0.4 m of the floor, NND >= 0.9 BL (28 Nov: 1.74 m from both, NND 0.98) | S19 |
+| F1-F11 | Fish senses (D10) | see SENSES_PASS.md | all pass | test_fish_senses.gd |
 | Planted fault | swept guard and rock push off | S3 must FAIL | caught | --fault |
 | Monkeys | random reefs, species, sizes, actor paths, 30/60/120 fps, threaded or not | S3-S5 every step | all pass | --monkey N |
 

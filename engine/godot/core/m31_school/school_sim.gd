@@ -26,9 +26,13 @@
 ##      accelerations go through the Katz split
 ##   D9 graded alarm (schoollab v31): only the actor's own startles and the first burst_hops (1) hops of the wave burst;
 ##      later hops are agitated (AGITATED 0.45: a turn away and 1.35 x speed); burst_hops < 0 = school.py (the golden)
+##   D10 real senses (11 Dec, fish_senses.gd): each fish's awareness of each actor comes from vision (water clarity, light,
+##      her lamp, the blind cone behind), the lateral line (her moving water, close) and hearing (her noise); every
+##      reaction to her (making way, circling, the ring, escort, startles) is scaled by it. senses = false: omniscient
 extends RefCounted
 
 const Rng := preload("res://core/m31_school/school_rng.gd")
+const Senses := preload("res://core/m31_school/fish_senses.gd")
 
 const LAT_S := 2.0 / 30.0       # visual startle latency, two 30 Hz frames
 const REFRACTORY := 3.0
@@ -44,6 +48,19 @@ var light := 1.0                # 0 dark .. 1 day (the sky clock gives it)
 var flow := Vector3.ZERO        # BL/s, the water current at the school
 var actors: Array = []          # M08 perceived actors: [{pos: Vector3 m, vel: Vector3 m/s, radius: m, kind: "player"|"predator",
                                 #   optional axis: Vector3, half_len: m (a capsule)}]
+var water_c := 0.2              # beam attenuation at green, 1/m (fish_senses: sighting range 4.8 / c = 24 m)
+var senses := true              # D10: fish react to an actor only once they sense it (false = omniscient, the golden)
+var aware := {}                 # D10: actor id -> PackedFloat64Array(N) awareness 0..1 per fish
+var _noise_prev := {}           # D10: actor id -> last step's noise source level (sound onsets)
+var occ_rays := 4               # D10 occlusion: line-of-sight rays per actor per step (main thread), round robin over the
+                                #   school: every fish re-tested every N / occ_rays steps (120 fish: 1 s)
+var _occ := {}                  # actor id -> PackedByteArray(N): 1 = rock between her and that fish (vision blocked)
+var _occ_cursor := {}           # actor id -> next fish to test
+var _occ_now: Array = []        # this step's _occ per actor index (empty = none tested)
+var occ_cast := 0               # rays cast in the last world_queries (diagnostics, the budget check)
+var _aw := PackedFloat64Array() # D10: this step's awareness, actor-major [ai * N + i] (written in place, no copies)
+var _sense_pre: Array = []      # D10: per actor fish_senses.prepare() numbers for this step
+var by_sound := 0               # fish startled by a sound onset this step
 var spheres: Array = []         # [(centre BL, radius BL)]: test obstacles (school.py's own), world rocks come from env
 
 # ---------------------------------------------------------------- state
@@ -336,6 +353,29 @@ func step(env: Dictionary = {}) -> void:
 
 	# environment, actors, startle state, turn, speed, move (from the pre-step state, as the reference)
 	by_actor = 0
+	by_sound = 0
+	if senses:
+		var live := {}
+		for ai in actors.size():
+			var aid := String(actors[ai].get("id", "a%d" % ai))
+			live[aid] = true
+			if not aware.has(aid) or (aware[aid] as PackedFloat64Array).size() != N:
+				var z := PackedFloat64Array(); z.resize(N); aware[aid] = z
+		for k in aware.keys():
+			if not live.has(k): aware.erase(k); _noise_prev.erase(k)
+		_sense_pre.clear()
+		_occ_now.clear()
+		for ai in actors.size():
+			_occ_now.append(_occ.get(String(actors[ai].get("id", "a%d" % ai)), PackedByteArray()))
+		_aw.resize(actors.size() * N)
+		for ai in actors.size():
+			var src: PackedFloat64Array = aware[String(actors[ai].get("id", "a%d" % ai))]
+			for i in N: _aw[ai * N + i] = src[i]
+		for ai in actors.size():
+			var pre := Senses.prepare(actors[ai], {"c": water_c, "light": light, "fov": p.fov}, flow * bl, p.get("hear_db", 95.0))
+			var sl := pre[2]
+			pre.append(1.0 if sl - float(_noise_prev.get(String(actors[ai].get("id", "a%d" % ai)), sl)) >= 15.0 else 0.0)
+			_sense_pre.append(pre)
 	for i in N:
 		var xi := x[i]
 		var ei := e[i]
@@ -355,10 +395,12 @@ func step(env: Dictionary = {}) -> void:
 		# silent observation (Thalassa wildlife-ecosystem.js B): an observing girl draws the school onto a viewing ring and
 		# the home pull gives way (no tug-of-war)
 		var obs_attr := 0.0
-		for a in actors:
+		for ai in actors.size():
+			var a: Dictionary = actors[ai]
 			if a.get("kind", "") == "observer":
 				var d_m: float = (origin + xi * bl).distance_to(a.pos)
-				obs_attr = maxf(obs_attr, smoothstep(66.0, 26.0, d_m) * clampf(a.get("strength", 1.0), 0.0, 1.0))
+				var seen := Senses.react(_aw[ai * N + i]) if senses else 1.0
+				obs_attr = maxf(obs_attr, smoothstep(66.0, 26.0, d_m) * clampf(a.get("strength", 1.0), 0.0, 1.0) * seen)
 		# home tether
 		if p.R_home > 0.0 and obs_attr < 0.99:
 			var hv: Vector3 = p.home - xi
@@ -391,8 +433,24 @@ func step(env: Dictionary = {}) -> void:
 		var direct := false
 		var flee := Vector3.ZERO
 		var flee_v := 0.0
-		for a in actors:
+		for ai in actors.size():
+			var a: Dictionary = actors[ai]
 			var ap: Vector3 = _closest_on_actor(a, xi)
+			# D10: what this fish senses of her (fish_senses.gd); no reaction until it has
+			var rf := 1.0
+			var aw_i := 1.0
+			if senses:
+				var off_m: Vector3 = (ap - xi) * bl
+				var pre: PackedFloat64Array = _sense_pre[ai]
+				var oc: PackedByteArray = _occ_now[ai]
+				var hidden := not oc.is_empty() and oc[i] == 1
+				aw_i = Senses.update_fast(_aw[ai * N + i], pre, ei, off_m, dt, hidden)
+				_aw[ai * N + i] = aw_i
+				rf = Senses.react(aw_i)
+				# a sudden loud onset (Mauthner startle): +15 dB within a step (pre[5] = 1) and received >= threshold + 30 dB
+				if pre[5] > 0.0 and Senses.received_db(off_m, pre[2]) >= pre[3] + 30.0:
+					direct = true; flee = -off_m.normalized() if off_m.length() > 1e-6 else -ei; by_sound += 1
+				if rf <= 0.0: continue
 			var av: Vector3 = a.vel / bl
 			var pv := xi - ap
 			var dp := pv.length()
@@ -431,7 +489,7 @@ func step(env: Dictionary = {}) -> void:
 					acc_m = (tang2 * 1.05 + hz2 / hl2 * ((p.curious_ring_m - hl2) * 0.28)) * p.curious
 					acc_m.y = (a.pos.y + 0.25 - (origin.y + xi.y * bl)) * 0.25 * p.curious
 			if acc_m != Vector3.ZERO:
-				var a_bl := acc_m / bl
+				var a_bl := acc_m * rf / bl
 				var apar := a_bl.dot(ei)
 				Si += (a_bl - ei * apar) / maxf(v[i] * p.k_turn, 0.3)
 				dvv[i] += apar
@@ -449,13 +507,13 @@ func step(env: Dictionary = {}) -> void:
 			var F := Vector3.ZERO
 			var ra: float = a.get("radius", 0.0) / bl
 			if is_pred:
-				F = fv * (6.0 * gain)
-				if dp < 0.6 * R: direct = true; flee = fv
+				F = fv * (6.0 * gain * rf)
+				if dp < 0.6 * R and aw_i >= Senses.STARTLE_AWARE: direct = true; flee = fv
 			else:
 				# calm: part smoothly round her, more as she comes faster (time to contact); a startle only if she
 				# rushes in close, or touches
 				var urg := gain * (1.0 + closing / maxf(p.v0, 0.1))
-				F = fv * (p.calm_push * urg)
+				F = fv * (p.calm_push * urg * rf)
 				# startle by time to contact (behaviour v1/v4: look ahead by the closing speed, not a fixed radius)
 				var ttc := (dp - ra) / maxf(closing, 1e-6)
 				# or she is on a collision course inside the flight zone and coming fast (behaviour v18 brain.js
@@ -467,13 +525,13 @@ func step(env: Dictionary = {}) -> void:
 					var tc := pv.dot(rv) / rr              # her offset from the fish is -pv, closing at rv
 					var miss := (rv * tc - pv).length()
 					course = tc > 0.0 and tc < maxf(2.5, 1.2 * R / sqrt(rr)) and miss < ra + a.get("half_len", 0.0) / bl * 0.5 + 0.3
-				if kind != "ride" and ((closing > p.rush_speed and (ttc < p.rush_ttc or course)) or (dp < ra + p.touch_R and closing > 0.0)):   # a ridden creature parts them calmly, never a panic burst (Thalassa)     # a touch she moves into (not fish parked on her keep-out)
+				if kind != "ride" and aw_i >= Senses.STARTLE_AWARE and ((closing > p.rush_speed and (ttc < p.rush_ttc or course)) or (dp < ra + p.touch_R and closing > 0.0)):   # a ridden creature parts them calmly, never a panic burst (Thalassa)     # a touch she moves into (not fish parked on her keep-out)
 					direct = true; flee = fv
 			# Katz split for the actor's push too: the sideways part turns, the along-heading part changes speed;
 			# and a fish swims away faster (an escape swim, not a C-start) the more urgent the threat (D6)
 			Si += F - ei * F.dot(ei)
 			dvv[i] += p.k_speed * F.dot(ei)
-			var fu: float = gain * (1.0 + closing / maxf(p.v0, 0.1))
+			var fu: float = gain * (1.0 + closing / maxf(p.v0, 0.1)) * rf
 			flee_v = maxf(flee_v, minf(p.flee_v * fu, p.flee_v))
 			if fu > 0.5: t_alert[i] = t      # a fish that had to flee keeps the alarm too: it seeks the school after
 		var refr := (t - t_on[i]) > REFRACTORY
@@ -528,6 +586,11 @@ func step(env: Dictionary = {}) -> void:
 		var vt: float = p.burst_v if burst else maxf(v0i[i] * (1.35 if agit else 1.0), flee_v)
 		dvv[i] += (vt - v[i]) / (0.12 if burst else (p.tau_v if flee_v <= v0i[i] else p.flee_tau))
 		v[i] = clampf(v[i] + dvv[i] * dt, p.vmin * p.v0, p.burst_v + 2.0)
+	if senses:
+		for ai in actors.size():
+			var aid := String(actors[ai].get("id", "a%d" % ai))
+			_noise_prev[aid] = float(actors[ai].get("noise_db", -1.0))
+			aware[aid] = _aw.slice(ai * N, (ai + 1) * N)
 	# move (all fish), then the overlap guard from the moved positions (as school.py); the swept guard against rock after
 	var xn := PackedVector3Array(); xn.resize(N)
 	for i in N:
@@ -613,6 +676,7 @@ func _closest_on_actor(a: Dictionary, q: Vector3) -> Vector3:
 # ---------------------------------------------------------------- world queries (staggered)
 ## Floor, surface, current and rock-ahead for the fish due this step (staggered: env_period). Main thread only (physics).
 func world_queries(env: Dictionary) -> void:
+	_occlusion_rays(env.get("segment_hit"))
 	var fh = env.get("floor_height")
 	var wy = env.get("water_y")
 	var ns = env.get("nearest_surface")
@@ -638,6 +702,38 @@ func world_queries(env: Dictionary) -> void:
 			else:
 				_wall_pt[i] = (hit.point - origin) / bl
 				_wall_n[i] = hit.normal
+
+## D10 occlusion (main thread, physics): occ_rays rays per actor from her to the next fish in turn; a hit = rock between
+## them, so that fish cannot see her (the lateral line and hearing go round rock). Only actors within the school's sight.
+func _occlusion_rays(seg) -> void:
+	occ_cast = 0
+	if not senses or seg == null or occ_rays <= 0: return
+	var c := origin + _centre() * bl
+	var live := {}
+	for ai in actors.size():
+		var a: Dictionary = actors[ai]
+		var aid := String(a.get("id", "a%d" % ai))
+		live[aid] = true
+		if not _occ.has(aid) or (_occ[aid] as PackedByteArray).size() != N:
+			var z := PackedByteArray(); z.resize(N); _occ[aid] = z; _occ_cursor[aid] = 0
+		var ap: Vector3 = a.pos
+		if ap.distance_to(c) > Senses.sight_range(water_c) * 1.5 + 30.0 * bl: continue     # beyond any fish's sight
+		var oc: PackedByteArray = _occ[aid]
+		var cur: int = _occ_cursor[aid]
+		for r in mini(occ_rays, N):
+			var j := (cur + r) % N
+			var fp := origin + x[j] * bl
+			var d := fp - ap
+			var L := d.length()
+			var blocked := 0
+			if L > 0.4:      # stop 0.2 m short of the fish (a fish sitting on a rock face is not hidden by it)
+				blocked = 0 if (seg.call(ap, ap + d * ((L - 0.2) / L)) as Dictionary).is_empty() else 1
+			oc[j] = blocked
+			occ_cast += 1
+		_occ[aid] = oc
+		_occ_cursor[aid] = (cur + mini(occ_rays, N)) % N
+	for k in _occ.keys():
+		if not live.has(k): _occ.erase(k); _occ_cursor.erase(k)
 
 func _centre() -> Vector3:
 	var c := Vector3.ZERO

@@ -589,6 +589,30 @@ func _run() -> void:
 		if not s10_ok and OS.get_environment("AO_TIMING_GATE") != "1": print("REPORT S10 over its cloud limit (not gating; AO_TIMING_GATE=1 gates)")
 		_add("S10", "cost, 120 fish (cloud CPU): worker step <= 6 ms, main thread mean <= 0.8 ms, p95 <= 1.5 ms a frame (reported; gates with AO_TIMING_GATE=1)", s10_ok or OS.get_environment("AO_TIMING_GATE") != "1",
 			{"step_ms_mean": snappedf(rec.step_ms, 0.01), "main_ms_mean": snappedf(rec.main_ms_mean, 0.01), "main_ms_p95": snappedf(rec.main_ms_p95, 0.01), "main_ms_max": snappedf(rec.main_ms_max, 0.01), "wait_ms_mean_headless": snappedf(rec.wait_sum / maxf(rec.frames, 1), 0.01)})
+	# S20 (fish senses round 3): the occlusion rays on real Jolt. A rock wall between a hovering girl and half the school:
+	# the rays find it (some fish hidden, none hidden with the wall gone) and cost <= 0.05 ms a frame on the main thread
+	if _want("S20"):
+		var res20 := {}
+		var main := {"on": [], "off": []}
+		for rep in 2:
+			for mode in ["on", "off", "nowall"]:
+				_new_world()
+				if mode != "nowall": _rock(Vector3(5, -8, 0), Vector3(1.0, 8.0, 6.0))      # wall from x 4.5 to 5.5, z -3..3
+				await _settle_physics()
+				var s := _school("lagoon_baitfish", 120, 2, Vector3(0, -8, 0), true, true)
+				s.sim.occ_rays = 0 if mode == "off" else 4
+				var gp := Vector3(9, -8, 0)
+				var still := func(_tt: float) -> Array: return [{"id": "girl", "pos": gp, "vel": Vector3.ZERO, "radius": 0.25, "axis": Vector3.UP, "half_len": 0.44, "kind": "player"}]
+				var rec := await _run_school(s, 6.0, 1.0 / 60.0, still)
+				var oc = s.sim._occ.get("girl", PackedByteArray())
+				var hidden := 0
+				for b in oc: hidden += b
+				if mode != "nowall": main[mode].append(rec.main_ms_mean)
+				res20["%s_hidden" % mode] = hidden
+		var d_ms: float = (main.on[0] + main.on[1] - main.off[0] - main.off[1]) / 2.0
+		res20["main_ms_on"] = main.on; res20["main_ms_off"] = main.off; res20["added_ms"] = snappedf(d_ms, 0.001)
+		_add("S20", "occlusion rays on Jolt: fish behind the wall are hidden from her, none with no wall; <= 0.05 ms a frame on the main thread",
+			res20.on_hidden > 0 and res20.nowall_hidden == 0 and d_ms <= 0.05, res20)
 	# monkey runs: random reefs, species, actor paths, frame rates; invariants S3-S5 throughout
 	for mrun in range(monkey_from, monkey_from + monkey_runs):
 		rng.seed = 1000 + mrun
