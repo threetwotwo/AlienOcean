@@ -2,7 +2,9 @@
 ## (GameRoot world "island", the game's look), from all sides (project rule: side, top, bottom, front, back, 3/4 above and below) plus
 ## close views. Same mechanics as tools/stream_shots.gd (the girl is the streaming viewer; a camera of our own frames each view).
 ## VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/reef/reef_shots.gd \
-##   -- <out_dir> [w h] [cells_dir]      (cells_dir "none" = the bare ground, for the before pictures)
+##   -- <out_dir> [w h] [cells_dir] [views]      (cells_dir "none" = the bare ground, for the before pictures)
+## views (round 8, style A/B): comma list of the world descriptor's named views (island.json views, e.g. from_blue = r01) shot instead of
+## the turnaround, with the coherence shot settings: settle 48 frames, MSAA 4x, rendered at 1.5x and downsampled. AO_STYLE picks the cells.
 extends SceneTree
 
 var g: GameRoot
@@ -12,6 +14,9 @@ var shots := []
 var si := -1
 var wait := 0
 var settled := 0
+var views := ""
+var ss := 1.0
+var out_size := Vector2i.ZERO
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -19,8 +24,11 @@ func _init() -> void:
 	var w := int(a[1]) if a.size() > 2 else 1280
 	var h := int(a[2]) if a.size() > 2 else 720
 	var cells := a[3] if a.size() > 3 else "res://assets/world/reef/cells"
+	views = a[4] if a.size() > 4 else ""
 	DirAccess.make_dir_recursive_absolute(out)
-	root.size = Vector2i(w, h)
+	if views != "":
+		ss = 1.5; out_size = Vector2i(w, h); root.msaa_3d = Viewport.MSAA_4X
+	root.size = Vector2i(int(w * ss), int(h * ss))
 	g = GameRoot.new()
 	g.world = "island"
 	g.cells_dir = "res://nowhere" if cells == "none" else cells
@@ -64,6 +72,19 @@ func _setup() -> void:
 		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(wx + 80.0, sy - depth, z), Vector3(wx - 20.0, sy - depth, z)))
 		return maxf(fx, hit.position.x) if hit else fx
 	var f12: float = face.call(12.0, cz); var f22: float = face.call(22.0, cz); var f30: float = face.call(30.0, cz); var f40: float = face.call(40.0, cz); var f50: float = face.call(50.0, cz)
+	if views != "":
+		var vlist: Array = []
+		var rk = wh.get("rock")
+		if rk is Dictionary and rk.get("views") is Array: vlist = rk.views     # World Maker keeps its named views in the rock block
+		if vlist.is_empty():
+			var meta = JSON.parse_string(FileAccess.get_file_as_string(String(wh.get("source_dir")).path_join("island.json")))
+			if meta is Dictionary: vlist = meta.get("views", [])
+		for v in vlist:
+			if not String(v.name) in views.split(","): continue
+			var e: Array = v.eye; var l: Array = v.look     # island frame (x east, y north, z up) -> Godot
+			shots.append([String(v.name), Vector3(e[0] + wh.origin.x, sy + e[2], -e[1] + wh.origin.y), Vector3(l[0] + wh.origin.x, sy + l[2], -l[1] + wh.origin.y)])
+		print("REEF_SHOTS views ", shots.map(func(x): return x[0]))
+		_next(); return
 	shots = [
 		["1_front_from_open_water", Vector3(f22 + 14, sy - 22, cz), Vector3(f22, sy - 22, cz)],
 		["2_side_along_the_wall", Vector3(f22 + 4, sy - 20, cz + 16), Vector3(face.call(24.0, cz - 8) , sy - 24, cz - 8)],
@@ -97,9 +118,11 @@ func _tick() -> void:
 	wait += 1
 	if g.streamer == null or (g.streamer.pending.is_empty() and g.streamer.queue.is_empty()): settled += 1
 	else: settled = 0
-	if settled < 16 or wait < 30: return
+	if settled < 16 or wait < (48 if views != "" else 30): return
 	var p: String = out.path_join(shots[si][0] + ".png")
-	root.get_texture().get_image().save_png(p)
+	var img := root.get_texture().get_image()
+	if ss != 1.0: img.resize(out_size.x, out_size.y, Image.INTERPOLATE_LANCZOS)
+	img.save_png(p)
 	var reef := 0
 	for n in root.find_children("Reef_*", "", true, false): reef += 1
 	print("SHOT %s (reef cells %d, after %d frames)" % [p, reef, wait])

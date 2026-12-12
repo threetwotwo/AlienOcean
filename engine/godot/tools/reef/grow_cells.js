@@ -114,6 +114,7 @@ if (RP && RP.conserve !== false) { let sum = 0, n = 0; for (const p of pts) { if
 const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) { const v = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); if (RCAP) { const cls = [RCAP.face, RCAP.lip, RCAP.groove]; for (let k = 0; k < 3; k++) { const z = b * 3 + k; if (HSPLIT) { c[z * 2] = Math.min(0.85, v * cls[k] * HSPLIT.restCap); c[z * 2 + 1] = Math.min(0.85, v * cls[k] * HSPLIT.spotCap); } else c[z] = Math.min(0.85, v * cls[k]); } } else c[b] = v; } return c; })() : P.cover_cap;
 const o = Object.assign({}, P.run, { swellFrom: swell, zone: p => p[6], coverCap: coverCapOf,
   light: P.sky ? p => Math.exp(-0.08 * -p[2]) * (0.1 + 0.9 * p[10]) : undefined,
+  capBoost: HOT && HOT.hero ? p => 1 + (HOT.hero - 1) * Math.max(0, (p[12] - 0.5) / 0.5) ** 2 : undefined,     // round 8: full size x up to relief.hot.hero at a spot's heart
   recruit: RP ? p => RNORM * hotOf(p) * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])) : undefined,
   bare: p => p[2] > -P.bare_above_m || p[7] > P.bare_loose_m });     // sand (loose cover over bare_loose_m) and the surf zone stay bare
 const FAULT = process.env.FAULT || '';     // planted fault 'no_standoff': growth may touch and overlap (R2 must catch it)
