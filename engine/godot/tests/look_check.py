@@ -235,13 +235,18 @@ def coh_view(d, view, tgt_lab, pal, a):
     if refk:
         rr, _ = light_ratio(present[refk])
         info = {k: light_ratio(m) for k, m in present.items()}
-        bodies = [info[k][1] for k in info if k in ("rock", "coral", "fish", "girl", "shell")]
-        med = float(np.median(bodies)) if bodies else None
+        BODY = ("rock", "coral", "fish", "girl", "shell")
+        def wmed(vals):   # area-weighted median of (shade, area) pairs
+            if not vals: return None
+            vals = sorted(vals); w = np.cumsum([a for _, a in vals]); return float(vals[int(np.searchsorted(w, w[-1] / 2.0))][0])
         for k, (rk, shade) in info.items():
             d_, mag = ang(rk, rr)
             # shade = shadow/lit inside one distance band: how deep this class's own shading goes. Every body under one sun and
             # one water shades alike; an unlit or self-lit part (flat override, emissive stand-in) sits far above the others.
-            ok = True if (med is None or k not in ("rock", "coral", "fish", "girl", "shell", "grass")) else bool(med / 2.0 <= shade <= med * 2.0)
+            # Reference = the OTHER bodies' area-weighted median (0.2.0, 12 Dec: with only rock, coral and the girl in frame, a
+            # faulty rock moved a plain median itself and coral was named instead; 4.8 test thread found it).
+            med = wmed([(info[j][1], float(present[j].sum())) for j in info if j in BODY and j != k])
+            ok = True if (med is None or k not in BODY + ("grass",)) else bool(med / 2.0 <= shade <= med * 2.0)
             c1[k] = {"shade": round(shade, 2), "bodies_median": None if med is None else round(med, 2),
                      "tint_angle_vs_sand": round(d_, 1), "pass": ok}
     res["C1"] = c1
