@@ -184,10 +184,10 @@
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py"
   },
   {
-   "store": "project files assets/world/lagoon_keyframe/",
+   "store": "project files assets/world/lagoon_keyframe/dec12_rubble/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py",
    "path": "engine/godot/assets/world/lagoon_keyframe/kf_coral_rubble.glb",
-   "md5": "56209d227b38c6fd741dbfa1a66f3705",
+   "md5": "2bdd2d682722e74a7a5d855ecd8b8cd5",
    "bytes": 2456916
   },
   {

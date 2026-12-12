@@ -323,11 +323,13 @@ if MANIFEST and os.environ.get('CORAL_APRON'):
             cache_[f] = (Vk, Fk, Ck)
         Vk, Fk, Ck = cache_[f]; cz, sz = math.cos(yaw), math.sin(yaw)
         W = Vk @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1.0]]).T + np.array([x, y, z])
+        st_ = next((k for k in kf_paint.RUBBLE_STAGE if '_' + k + '_' in f), 'colonised')   # the kit file names carry the stage
+        Cp = kf_paint.rubble(st_, W, vc=Ck, z_sand=seat_z(x, y))
         vs = [bm.verts.new(Vector(w)) for w in W]
         for fc in Fk:
             try: bm.faces.new([vs[i] for i in fc])
             except ValueError: pass
-        colsv.append(Ck)
+        colsv.append(Cp)
     clear(); me = bpy.data.meshes.new('kf_coral_rubble'); bm.to_mesh(me); bm.free()
     ro = bpy.data.objects.new('kf_coral_rubble', me); bpy.context.scene.collection.objects.link(ro)
     C = np.concatenate(colsv); set_paint(ro, np.concatenate([np.clip(C, 0, 1), np.ones((len(C), 1))], 1))

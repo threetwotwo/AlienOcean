@@ -72,6 +72,30 @@ def rock(V, N, E, z0=0.0):
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 
+RUBBLE_STAGE = {   # coral rubble by age (Debris Maker kit stages), in the rock family so it sits in one hand with the heads and pavement
+    'fresh':     ('#e3d9c6', 0.55, 1.00),   # bare bone-pale skeleton: (colour, saturation x, value x)
+    'broken':    ('#cbbfa8', 0.60, 0.90),
+    'colonised': (None, 1.00, 0.80),        # turf: the rock top's olive-gold at TOP_CHROMA
+    'encrusted': (None, 1.00, 0.85),        # coralline crust at WALL_CHROMA
+}
+def rubble(stage, V, vc=None, z_sand=0.0):
+    """Coral rubble (12 Dec, coherence round 1: the apron read as flat grey cut-outs with raw kit colours, sitting on the sand).
+    The rock family's colours by age, the kit's own pattern kept as a value ratio, and the sand film on the part in the sediment
+    (h < 2-6 cm above the sand), as rock() does at a rock's foot, so a half-buried piece meets the sand instead of floating on it.
+    V (n, 3) in the place frame (Z up, m), z_sand the sand height under the piece."""
+    c, sk, vk = RUBBLE_STAGE.get(stage, RUBBLE_STAGE['colonised'])
+    if stage == 'colonised': base = sat(mixl(lin(PAL['turf']), lin('#c99a50'), 0.6), 1.05 * TOP_CHROMA) * vk
+    elif stage == 'encrusted': base = sat(lin(PAL['crust']), CRUST_SAT * 0.5 * WALL_CHROMA) * vk
+    else: base = sat(lin(c), sk) * vk
+    col = np.tile(base, (len(V), 1))
+    if vc is not None:   # the kit's pattern (pits, turf tufts, crust spots) as a value ratio around its own mean
+        bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); ratio = np.clip(bw / max(float(bw.mean()), 1e-3), 0.5, 1.5)
+        col = col * ratio[:, None]
+    h = V[:, 2] - z_sand
+    foot = mixl(lin(PAL['sand']), base, 0.30)
+    col = mix(smooth(h, 0.02, 0.06, invert=True) * 0.9, col, foot)
+    return col
+
 def coral_colours(kind):
     spec = CORAL_KINDS[kind]['colours']
     try:
