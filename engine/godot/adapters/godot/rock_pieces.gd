@@ -1,4 +1,4 @@
-## Rock pieces 0.1.1 (0.1.1: paint from the rock's own form, TerrainPaint.rock_paint with the builder's per-vertex sky; level design thread, 11 Dec 2026, round 4: the Wall face): draws the 3-D rock World Maker's S3 stage grew
+## Rock pieces 0.2.0 (0.2.0: native decode + paint on the worker threads, any rock-mesh/2 block (the caves, level design R19); 0.1.1: paint from the rock's own form, TerrainPaint.rock_paint with the builder's per-vertex sky; level design thread, 11 Dec 2026, round 4: the Wall face): draws the 3-D rock World Maker's S3 stage grew
 ## over the streamed ground (tools/worldmaker, lib/rock_wall.js; descriptor block "rock", format alien-ocean/rock-mesh/2: per-vertex sky bytes after the indices). The
 ## island grid under the rock was recessed by the same build (never holed), so the rock is the only surface there and the live
 ## ground and its collider need no change. Pieces sit on 64 m island tiles in two levels: lod 0 (0.5 m field) near, lod 1 (1 m
@@ -13,12 +13,14 @@ const FADE_M := 20.0
 
 var tris := {0: 0, 1: 0}
 
-func build(w: WorldHeight, painter: TerrainPaint, ground: Material) -> bool:
-	if w.rock.is_empty() or not w.rock.has("file"): return false
-	var path := w.source_dir.path_join(String(w.rock.get("file", "")))
+## block: the descriptor block to draw (default the Wall + places "rock"; GameRoot passes w.caves for the caves, level design R19)
+func build(w: WorldHeight, painter: TerrainPaint, ground: Material, block = null) -> bool:
+	var blk: Dictionary = w.rock if block == null else block
+	if blk.is_empty() or not blk.has("file"): return false
+	var path := w.source_dir.path_join(String(blk.get("file", "")))
 	var b := FileAccess.get_file_as_bytes(path)
-	if String(w.rock.get("format", "")) != "alien-ocean/rock-mesh/2":
-		push_error("RockPieces: rock block format %s, this reader reads alien-ocean/rock-mesh/2" % w.rock.get("format", "")); return false
+	if String(blk.get("format", "")) != "alien-ocean/rock-mesh/2":
+		push_error("RockPieces: rock block format %s, this reader reads alien-ocean/rock-mesh/2" % blk.get("format", "")); return false
 	if b.size() < 8 or b.slice(0, 4).get_string_from_ascii() != "AORP":
 		push_error("RockPieces: %s is not a rock-mesh/2 file" % path); return false
 	var mat: Material = ground
@@ -27,33 +29,44 @@ func build(w: WorldHeight, painter: TerrainPaint, ground: Material) -> bool:
 		(mat as ShaderMaterial).set_shader_parameter("morph_band", Vector2.ZERO)
 	var n := b.decode_u32(4)
 	var o := 8
+	# 1) decode every piece with native slices (island frame -> Godot by a basis swap: x, z up -> y, y north -> -z)
+	var P: Array = []
+	var ox := w.origin.x; var oz := w.origin.y; var sy := w.surface_y
 	for p in n:
 		var lod := b.decode_s32(o); var tx := b.decode_s32(o + 4); var ty := b.decode_s32(o + 8)
 		var nv := int(b.decode_u32(o + 12)); var nt := int(b.decode_u32(o + 16)); o += 20
-		var verts := PackedVector3Array(); verts.resize(nv)
-		var nrm := PackedVector3Array(); nrm.resize(nv)
-		var col := PackedColorArray(); col.resize(nv)
-		var sub := PackedFloat32Array(); sub.resize(nv * 2)
-		for v in nv:   # island frame (x east, y north, z up) -> Godot (x, y up, z south)
-			verts[v] = Vector3(b.decode_float(o + 12 * v) + w.origin.x, w.surface_y + b.decode_float(o + 12 * v + 8), -b.decode_float(o + 12 * v + 4) + w.origin.y)
-		o += nv * 12
+		var fp := b.slice(o, o + nv * 12).to_float32_array(); o += nv * 12
+		var fn := b.slice(o, o + nv * 12).to_float32_array(); o += nv * 12
+		var idx := b.slice(o, o + nt * 12).to_int32_array(); o += nt * 12
+		var sky := b.slice(o, o + nv); o += nv + (4 - nv % 4) % 4
+		P.append({"lod": lod, "tx": tx, "ty": ty, "nv": nv, "nt": nt, "fp": fp, "fn": fn, "idx": idx, "sky": sky,
+			"verts": PackedVector3Array(), "nrm": PackedVector3Array(), "col": PackedColorArray(), "sub": PackedFloat32Array()})
+	# 2) per piece on the worker threads (read-only painter and world): positions, normals and the TerrainPaint colour (read-only painter and world)
+	var job := func(i: int) -> void:
+		var q: Dictionary = P[i]; var nv: int = q.nv; var fp: PackedFloat32Array = q.fp; var fn: PackedFloat32Array = q.fn; var skb: PackedByteArray = q.sky
+		var verts := PackedVector3Array(); verts.resize(nv); var nrm := PackedVector3Array(); nrm.resize(nv)
+		var col := PackedColorArray(); col.resize(nv); var sub := PackedFloat32Array(); sub.resize(nv * 2)
 		for v in nv:
-			nrm[v] = Vector3(b.decode_float(o + 12 * v), b.decode_float(o + 12 * v + 8), -b.decode_float(o + 12 * v + 4))
-		o += nv * 12
-		var idx := PackedInt32Array(); idx.resize(nt * 3)
-		for t in nt:   # the builder winds counter-clockwise seen from outside; Godot's front faces are clockwise
-			idx[3 * t] = int(b.decode_u32(o + 12 * t)); idx[3 * t + 1] = int(b.decode_u32(o + 12 * t + 8)); idx[3 * t + 2] = int(b.decode_u32(o + 12 * t + 4))
-		o += nt * 12
-		# sky per vertex from the builder (it holds the rock field): ledge tops under a roof get no sediment
-		var sky := PackedFloat32Array(); sky.resize(nv)
-		for v in nv: sky[v] = b[o + v] / 255.0
-		o += nv + (4 - nv % 4) % 4
-		for v in nv:
-			col[v] = painter.rock_paint(verts[v], nrm[v], sky[v])
-			var rc := painter.rock_cover(nrm[v], sky[v]); sub[2 * v] = rc.x; sub[2 * v + 1] = rc.y
+			var vp := Vector3(fp[3 * v] + ox, sy + fp[3 * v + 2], -fp[3 * v + 1] + oz); var vn := Vector3(fn[3 * v], fn[3 * v + 2], -fn[3 * v + 1])
+			verts[v] = vp; nrm[v] = vn
+			var sk := skb[v] / 255.0
+			col[v] = painter.rock_paint(vp, vn, sk)
+			var rc := painter.rock_cover(vn, sk); sub[2 * v] = rc.x; sub[2 * v + 1] = rc.y
+		var idx: PackedInt32Array = q.idx
+		var ntq: int = q.nt
+		for t in ntq:   # the builder winds counter-clockwise seen from outside; Godot's front faces are clockwise
+			var k := 3 * t + 1; var s2 := idx[k]; idx[k] = idx[k + 1]; idx[k + 1] = s2
+		q.verts = verts; q.nrm = nrm; q.col = col; q.sub = sub; q.idx = idx
+	painter.rock_paint(Vector3(ox, sy - 10.0, oz), Vector3.UP, 1.0)   # warm any lazy painter state on this thread before the workers read it
+	var gid := WorkerThreadPool.add_group_task(job, P.size(), -1, true, "RockPieces paint")
+	WorkerThreadPool.wait_for_group_task_completion(gid)
+	# 3) meshes and colliders on this thread
+	for q in P:
+		var lod: int = q.lod; var tx: int = q.tx; var ty: int = q.ty; var nt: int = q.nt
+		var verts: PackedVector3Array = q.verts; var idx: PackedInt32Array = q.idx
 		var arr := []; arr.resize(Mesh.ARRAY_MAX)
-		arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = nrm; arr[Mesh.ARRAY_COLOR] = col; arr[Mesh.ARRAY_INDEX] = idx
-		arr[Mesh.ARRAY_CUSTOM2] = sub
+		arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = q.nrm; arr[Mesh.ARRAY_COLOR] = q.col; arr[Mesh.ARRAY_INDEX] = idx
+		arr[Mesh.ARRAY_CUSTOM2] = q.sub
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Mesh.ARRAY_CUSTOM_RG_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT)
 		var mi := MeshInstance3D.new(); mi.name = "Rock_l%d_%d_%d" % [lod, tx, ty]; mi.mesh = am; mi.material_override = mat
@@ -62,7 +75,7 @@ func build(w: WorldHeight, painter: TerrainPaint, ground: Material) -> bool:
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
 		add_child(mi)
 		tris[lod] += nt
-		if lod == 1:   # collision before import: the 1 m level as one static concave shape per tile
+		if lod == 1:   # collision before import: the far level as one static concave shape per tile
 			var faces := PackedVector3Array(); faces.resize(nt * 3)
 			for k in nt * 3: faces[k] = verts[idx[k]]
 			var shp := ConcavePolygonShape3D.new(); shp.set_faces(faces); shp.backface_collision = true

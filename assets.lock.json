@@ -864,17 +864,17 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "0f44b3d9fb61c495e9eecc9b8d9f4bf1",
-   "bytes": 14650,
-   "store": "project files assets/world/island_r18/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12 reef flat + R14 wall envelope + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts) + R18 place rock (The Arch, Unreal-era arch builder on the game ground)"
+   "md5": "2fac3440c44aea6d53156c26c3c9ccf5",
+   "bytes": 25383,
+   "store": "project files assets/world/island_r19/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12 reef flat + R14 wall envelope + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts) + R18 place rock (The Arch, Unreal-era arch builder on the game ground) + R19 caves (locked Caves set, ground pushed under the sheet in its cells)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "4a4e895c82d6d4c61e870f7d0ef1a76b",
+   "md5": "0212033b03b0fe4a51ee3d9e651fcd90",
    "bytes": 720000,
-   "store": "project files assets/world/island_r18/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest) + R18 place rock (The Arch, Unreal-era arch builder on the game ground)"
+   "store": "project files assets/world/island_r19/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest) + R18 place rock (The Arch, Unreal-era arch builder on the game ground) + R19 caves (locked Caves set, ground pushed under the sheet in its cells)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -896,6 +896,13 @@
    "md5": "6d39ef52ee763a6ce6dba5ac71299974",
    "bytes": 7699340,
    "store": "project files assets/world/island_r18/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/cave_rock.bin",
+   "built_by": "tools/worldmaker (S3c caves, level design R19: the Caves thread's locked rock set build_r16/standin_v18b ported as rock pieces)",
+   "md5": "cd318757f221e15acd13ed46876e5f5c",
+   "bytes": 116079136,
+   "store": "project files assets/world/island_r19/"
   },
   {
    "path": "engine/godot/assets/world/island/coral_heads.bin",

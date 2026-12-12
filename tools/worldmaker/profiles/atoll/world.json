@@ -339,7 +339,107 @@
      "open": 2
     }
    }
-  ]
+  ],
+  "caves": {
+   "src": "world/caves/rift/build_r16/standin_v18b",
+   "note": "level design R19 (12 Dec 2026): the Caves thread's LOCKED rock set (Gary 12 Nov 10:37Z 'Looks good'), pressed on Terrain v18 = this profile's ground: Rift tunnel, Blue Hole, skylights, Drowned Pillars chamber; ported, not rebuilt (lib/caves.js); painted from form like the Wall",
+   "recess": {
+    "press": 0.1,
+    "win": 1.2,
+    "rim": 2.5,
+    "under": 1.0,
+    "open_m": 2
+   },
+   "pack": {
+    "lod0_ratio": 1,
+    "lod1_ratio": 0.1
+   },
+   "views": [
+    {
+     "name": "blue_hole_rim",
+     "eye": [
+      40,
+      50,
+      -1.2
+     ],
+     "look": [
+      20,
+      35,
+      -12
+     ]
+    },
+    {
+     "name": "blue_hole_down",
+     "eye": [
+      20,
+      35,
+      -2
+     ],
+     "look": [
+      20.5,
+      35.5,
+      -40
+     ]
+    },
+    {
+     "name": "blue_hole_inside",
+     "eye": [
+      20,
+      35,
+      -15
+     ],
+     "look": [
+      40,
+      35,
+      -18
+     ]
+    },
+    {
+     "name": "pillars_from_rim",
+     "eye": [
+      -10,
+      -78,
+      -2.2
+     ],
+     "look": [
+      -12,
+      -95,
+      -8
+     ]
+    },
+    {
+     "name": "pillars_inside",
+     "eye": [
+      -2,
+      -90,
+      -8
+     ],
+     "look": [
+      -20,
+      -98,
+      -6
+     ]
+    },
+    {
+     "name": "column_skylight",
+     "eye": [
+      -170,
+      84,
+      -1.2
+     ],
+     "look": [
+      -170,
+      92,
+      -8
+     ]
+    }
+   ],
+   "tuck": {
+    "below": 0.2,
+    "win": 2.5,
+    "up": 0.3
+   }
+  }
  },
  "views": [
   {

@@ -185,6 +185,13 @@ func _turn_shots(wh: WorldHeight) -> void:
 		var ce := Vector3(he[0] + wh.origin.x, wh.surface_y + he[2], -he[1] + wh.origin.y)
 		var cl := Vector3(hl[0] + wh.origin.x, wh.surface_y + hl[2], -hl[1] + wh.origin.y)
 		shots.append(["h%02d_%s" % [hk, v.name], ce, ce, cl, false, true]); hk += 1
+	# World Maker cave views (level design R19): the profile's cameras for the ported cave set (same frame)
+	var ck := 1
+	for v in wh.caves.get("views", []):
+		var ke: Array = v.eye; var kl: Array = v.look
+		var ce := Vector3(ke[0] + wh.origin.x, wh.surface_y + ke[2], -ke[1] + wh.origin.y)
+		var cl := Vector3(kl[0] + wh.origin.x, wh.surface_y + kl[2], -kl[1] + wh.origin.y)
+		shots.append(["c%02d_%s" % [ck, v.name], ce, ce, cl, false, true]); ck += 1
 	# World Maker landform views (level design R9): the profile's own cameras, e.g. the Gate pass (same frame)
 	var gk := 1
 	for v in wh.views:

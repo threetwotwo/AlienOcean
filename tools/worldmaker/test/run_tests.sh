@@ -6,6 +6,7 @@
 #   P2-P6 the Gate pass (R9, record v19): footprint, sill, width, route, fan (test/pass_checks.js)
 #   W3 `check` passes on a fresh export; full build time <= 90 s (T4)
 #   K1/K3-K10 S3 rock (the Wall face): deterministic, seam, roofs, ledges, buttresses, triangle budgets, time (test/rock_checks.js)
+#   CV1-CV5 S3c caves (R19, the Caves thread's locked set): files, seam vs drawn ground, no ground inside rooms, budget, stamp (test/caves_checks.js on the cached full build)
 #   H1-H8 S3 heads (the Giant Heads forest, R5): cached build + test/heads_checks.js; RUN_HEADS=1 adds two uncached builds (H1, ~17 min)
 #   Planted faults (each must be caught): stale input pin, changed exported byte, truncated ground grid, unknown root, ground through a notch
 #   G1 (with --godot) the game loads the stamped world and refuses a changed byte (tests/test_world_stamp.gd, T6)
@@ -44,20 +45,21 @@ sys.exit(0 if want==got and len(got)>0 else 1)
 PY
 node worldmaker.js check "$T/a" >/dev/null && ok "W3a check on fresh export" || bad "W3a check"
 # S3 rock (R4): two uncached builds with rock -> same bytes (K1); measures held to the pass numbers; build time (K10)
-s3=$(date +%s%N); node worldmaker.js build profiles/atoll/world.json --out "$T/k1a" --no-cache --no-heads > /dev/null || bad "rock build a"; e3=$(( ($(date +%s%N) - s3) / 1000000 ))
-node worldmaker.js build profiles/atoll/world.json --out "$T/k1b" --no-cache --no-heads > /dev/null || bad "rock build b"
+s3=$(date +%s%N); node worldmaker.js build profiles/atoll/world.json --out "$T/k1a" --no-cache --no-heads --no-caves > /dev/null || bad "rock build a"; e3=$(( ($(date +%s%N) - s3) / 1000000 ))
+node worldmaker.js build profiles/atoll/world.json --out "$T/k1b" --no-cache --no-heads --no-caves > /dev/null || bad "rock build b"
 diff -rq "$T/k1a" "$T/k1b" >/dev/null && ok "K1 rock build deterministic" || bad "K1 rock builds differ"
 [ $e3 -le 90000 ] && ok "K10 build with rock ${e3} ms (<= 90000)" || bad "K10 ${e3} ms"
 node test/rock_checks.js "$T/k1a" || bad "rock checks"
 node worldmaker.js check "$T/k1a" >/dev/null && ok "W3c check with rock" || bad "W3c check with rock"
 [ $e -le 90000 ] && ok "W3b full uncached build ${e} ms (<= 90000)" || bad "W3b build ${e} ms"
 # S3 heads (R5): the forest takes ~8 min uncached, so the default run uses the cache; RUN_HEADS=1 proves determinism uncached
-node worldmaker.js build profiles/atoll/world.json --out "$T/h" > /dev/null || bad "heads build"
+NODE_OPTIONS=--max-old-space-size=12000 node worldmaker.js build profiles/atoll/world.json --out "$T/h" > /dev/null || bad "heads build"
 node test/heads_checks.js "$T/h" || bad "heads checks"
 node worldmaker.js check "$T/h" >/dev/null && ok "W3d check with heads" || bad "W3d check with heads"
+NODE_OPTIONS=--max-old-space-size=8000 node test/caves_checks.js "$T/h" || bad "caves checks CV1-CV5"
 cmp -s "$T/h/rock_wall.bin" "$T/k1a/rock_wall.bin" && ok "H5 the heads stage leaves the Wall's bytes alone" || bad "H5 rock_wall.bin changed with heads"
 if [ "${RUN_HEADS:-0}" = 1 ]; then
-  node worldmaker.js build profiles/atoll/world.json --out "$T/h1a" --no-cache > /dev/null; node worldmaker.js build profiles/atoll/world.json --out "$T/h1b" --no-cache > /dev/null
+  node worldmaker.js build profiles/atoll/world.json --out "$T/h1a" --no-cache --no-caves > /dev/null; node worldmaker.js build profiles/atoll/world.json --out "$T/h1b" --no-cache --no-caves > /dev/null
   cmp -s "$T/h1a/coral_heads.bin" "$T/h1b/coral_heads.bin" && ok "H1 heads build deterministic" || bad "H1 heads builds differ"
 fi
 # planted faults

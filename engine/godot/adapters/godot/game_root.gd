@@ -286,6 +286,7 @@ var world_height: WorldHeight = null
 var terrain: TerrainCells = null
 var rock_pieces: RockPieces = null
 var coral_pieces: CoralPieces = null
+var cave_pieces: RockPieces = null
 var clast_field: ClastField = null
 func _open_world() -> void:
 	var w := WorldHeight.new(); w.surface_y = LagoonWaterField.SURFACE_Y
@@ -304,6 +305,10 @@ func _open_world() -> void:
 	if not w.rock.is_empty():
 		rock_pieces = RockPieces.new(); rock_pieces.name = "Rock"; streamer.add_child(rock_pieces)
 		rock_pieces.build(w, terrain.painter, terrain.mats.live)
+	# World Maker S3 caves (level design R19): the Caves thread's locked rock set (Rift, Blue Hole, skylights, Pillars chamber)
+	if not w.caves.is_empty():
+		cave_pieces = RockPieces.new(); cave_pieces.name = "Caves"; streamer.add_child(cave_pieces)
+		cave_pieces.build(w, terrain.painter, terrain.mats.live, w.caves)
 	# World Maker S3 heads (level design R5): the approved Giant Heads coral-tree forest, grown on the drawn ground
 	if not w.heads.is_empty():
 		coral_pieces = CoralPieces.new(); coral_pieces.name = "Heads"; streamer.add_child(coral_pieces)

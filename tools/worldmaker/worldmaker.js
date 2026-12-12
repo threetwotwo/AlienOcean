@@ -229,6 +229,31 @@ function placesOf(rec) {
     .map(p => ({ name: p.place, x: p.x, y: p.y, r: p.r || 10, ...(p.intent ? { intent: p.intent } : {}) }));
 }
 
+// S3c caves (level design R19): the Caves thread's locked rock set (Rift, Blue Hole, skylights, Pillars chamber) ported as rock
+// pieces; the island grid pushed under the sheet inside the cells it replaces. Source = project files path (rock.caves.src),
+// fetched from Firebase with tools/storage/offload.py get when not in WM_CAVES_DIR / the scratch copy. Cached by ground + options.
+function caveSrc(src) {
+  const cands = [process.env.WM_CAVES_DIR, "/home/user/scratch/caves/" + path.basename(src)].filter(Boolean);
+  for (const d of cands) if (fs.existsSync(path.join(d, "handover_erosion.json"))) return d;
+  const to = "/home/user/scratch/caves", r = require("child_process").spawnSync("python3", ["tools/storage/offload.py", "get", src, "--to", to], { cwd: "/mnt/project-files", encoding: "utf8" });
+  const d = path.join(to, path.basename(src)); if (!fs.existsSync(path.join(d, "handover_erosion.json"))) throw new Error("caves: source " + src + " not found (" + (r.stderr || "").slice(-300) + ")");
+  return d;
+}
+function s3c(man, islandBytes, cacheDir) {
+  const C = require("./lib/caves.js"), Cv = man.rock.caves, dir = caveSrc(Cv.src);
+  const srcMd5 = md5(fs.readFileSync(path.join(dir, "handover_erosion.json"))), libMd5 = md5(fs.readFileSync(path.join(HERE, "lib/caves.js")));
+  const key = sha("s3c", VERSION, md5(islandBytes), JSON.stringify(Cv), srcMd5, libMd5);
+  const make = () => { const cv = C.load(dir), isl = Buffer.from(islandBytes), tk = C.tuck(cv, isl, Cv.tuck), r = C.recess(isl, cv, Cv.recess), p = C.pack(cv.meshes, Cv.pack);
+    return { island: isl, file: { name: "cave_rock.bin", bytes: p.bytes }, pieces: p.pieces, recess_cells: r.cells.length, worst: r.worst, tucked: tk.moved, tuck_worst: tk.worst }; };
+  const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
+  const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
+  const v = cacheDir ? cached(cacheDir, key, make, enc, decf) : make();
+  const desc = { format: "alien-ocean/rock-mesh/2", file: v.file.name, source: Cv.src, source_md5: srcMd5,
+    note: "same layout as the rock block (rock-mesh/2, 64 m tiles, sky byte per vertex); lod 0 = the Caves thread's locked sheets and mouth solids (decimated by pack.lod0_ratio), lod 1 = QEM decimated (far and the collision); the island grid is pushed under the sheet inside the replaced cells (recess_cells), never holed",
+    views: Cv.views || [], tile_m: 64, recess_cells: v.recess_cells, recess_worst_m: v.worst, tucked_verts: v.tucked, tuck_worst_m: v.tuck_worst, pieces: v.pieces };
+  return { island: v.island, file: v.file, desc, libMd5 };
+}
+
 function build(manPath, a) {
   const t0 = Date.now(), manDir = path.dirname(path.resolve(manPath));
   const man = JSON.parse(fs.readFileSync(manPath));
@@ -265,12 +290,16 @@ function build(manPath, a) {
   let heads = null;
   if (man.rock && man.rock.heads && !a["no-rock"] && !a["no-heads"]) { t = Date.now(); heads = s3h(man, L, files["island_1m_cm.i16"], fo, files["substrate_1m.rgba"], F, cacheDir, manDir); times.s3h_ms = Date.now() - t;
     files["island_1m_cm.i16"] = heads.island; files["substrate_1m.rgba"] = heads.sub; files[heads.file.name] = heads.file.bytes; if (heads.clasts) files[heads.clasts.name] = heads.clasts.bytes; }
+  let caves = null;
+  if (man.rock && man.rock.caves && !a["no-rock"] && !a["no-caves"]) { t = Date.now(); caves = s3c(man, files["island_1m_cm.i16"], cacheDir); times.s3c_ms = Date.now() - t;
+    files["island_1m_cm.i16"] = caves.island; files[caves.file.name] = caves.file.bytes; }
   const out = path.resolve(a.out || res(man.export.dir));
   fs.mkdirSync(out, { recursive: true });
   const stamp = {}; for (const [k, b] of Object.entries(files)) stamp[k] = { md5: md5(b), bytes: b.length };
   const inputs = { record: rec.md5, gen: gen.md5, bake: bake.md5, ground: G.height.md5 };
   if (rock) { inputs.rock_wall = rock.libMd5; inputs.rock_opts = md5(JSON.stringify(man.rock)); }
   if (heads) inputs.rock_heads = heads.libMd5;
+  if (caves) inputs.caves = caves.libMd5;
   const world = sha(...Object.keys(stamp).sort().map(k => stamp[k].md5));
   const c = F.cell;
   const desc = { format: "alien-ocean/height-grid/1",
@@ -282,6 +311,7 @@ function build(manPath, a) {
     views: man.views || [],
     reef_flat: reefFlat || undefined,   // the profile's landform cameras (island frame), e.g. the Gate pass (R9); the engine's shot tools frame them
     heads: heads ? heads.desc : (man.rock && man.rock.heads ? { off: true, note: "built without heads: the profile's heads cameras only, for before/after shots", views: man.rock.heads.views || [] } : undefined),
+    caves: caves ? caves.desc : (man.rock && man.rock.caves ? { off: true, note: "built without caves: the profile's cave cameras only, for before/after shots", views: man.rock.caves.views || [] } : undefined),
     rock: rock ? rock.desc : (man.rock && man.rock.wall ? { off: true, note: "built with --no-rock: the profile's rock cameras only, for before/after shots", views: man.rock.wall.views || [] } : undefined),
     worldmaker: { version: VERSION, world: world, name: man.name, files: stamp, inputs, drift_cells: G.drift, drift_max_m: G.maxDrift,
       drift_note: G.drift ? "cells where the ground layer differs from record + bake by > 5 cm: the record moved after the bake (repair with a local rebake)" : "none" } };
@@ -304,6 +334,7 @@ function check(dir) {
   const w = sha(...Object.keys(wm.files).sort().map(k => wm.files[k].md5));
   if (d.rock && d.rock.file && !wm.files[d.rock.file]) probs.push("rock file " + d.rock.file + " is not stamped");
   if (d.heads && d.heads.file && !wm.files[d.heads.file]) probs.push("heads file " + d.heads.file + " is not stamped");
+  if (d.caves && d.caves.file && !wm.files[d.caves.file]) probs.push("caves file " + d.caves.file + " is not stamped");
   if (w !== wm.world) probs.push("world stamp " + wm.world + " does not match its files (" + w + ")");
   return probs;
 }
