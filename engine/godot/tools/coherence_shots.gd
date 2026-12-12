@@ -17,6 +17,9 @@
 ##      rock,coral,... leaves the classes whose owners' candidates have landed) (12 Dec, Gary "do A and B and compare"): whole-scene material looks for a style pick,
 ##      not game code. abzu = flat colour fields, two soft light bands, one palette; nemo = soft-real lit materials, large painted
 ##      colour variation, subsurface + rim, no fine texture. AO_MSAA=4 turns on 4x MSAA (clean-pixel A/B).
+##      AO_COH_LUT=<strip.png> (style A refine, 12 Dec): a palette-discipline LUT built by tools/palette_lut.py, set as the game
+##      Environment's adjustment_color_correction (tonemap.glsl applies it last, in sRGB). A lever under test; the look thread moves
+##      it into world_root once it passes. N*N x N strip, slice = blue along x, red within a slice, green down.
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -297,9 +300,25 @@ const STYLE_NEMO := {   # class: [base sRGB, vertex colour share, subsurface]; s
 	"grass": [Color(0.42, 0.62, 0.40), 0.0, 0.6], "girl": [Color(0.93, 0.74, 0.64), 0.0, 0.8], "shell": [Color(0.95, 0.9, 0.84), 0.0, 0.3]}
 var _style_mats := {}
 
+func _apply_lut(path: String) -> void:
+	if path == "" or g.world_root == null or g.world_root.env == null: return
+	var img := Image.load_from_file(path)
+	if img == null: push_error("coherence_shots: AO_COH_LUT %s did not load" % path); return
+	img.convert(Image.FORMAT_RGB8)
+	var n := img.get_height()
+	if img.get_width() != n * n: push_error("coherence_shots: AO_COH_LUT must be N*N x N, got %dx%d" % [img.get_width(), n]); return
+	var slices: Array[Image] = []
+	for b in n: slices.append(img.get_region(Rect2i(b * n, 0, n, n)))
+	var t := ImageTexture3D.new()
+	if t.create(Image.FORMAT_RGB8, n, n, n, false, slices) != OK: push_error("coherence_shots: LUT texture failed"); return
+	g.world_root.env.adjustment_enabled = true
+	g.world_root.env.adjustment_color_correction = t
+	print("coherence_shots: LUT %s (%d^3) on the game environment" % [path.get_file(), n])
+
 func _apply_style() -> void:
 	var st := OS.get_environment("AO_STYLE")
 	if OS.get_environment("AO_MSAA") != "0": root.msaa_3d = Viewport.MSAA_4X   # fixed shot settings: MSAA 4x by default
+	_apply_lut(OS.get_environment("AO_COH_LUT"))
 	# the whole-scene study overrides only on request (AO_COH_STUDY=1): in round 2 the owners' own AO_STYLE candidates are shot
 	if OS.get_environment("AO_COH_STUDY") != "1" or (st != "abzu" and st != "nemo"): return
 	var sun := Vector3(0.3, 1.0, 0.2)
