@@ -1,6 +1,7 @@
 #!/bin/bash
 # Nightly run (test audit, 28 Nov 2026; the 1.0.0 soak added 4 Dec): every cloud suite on the current checkout, one summary line per suite and a final
-# NIGHTLY GREEN / NIGHTLY RED line. Cloud only (lavapipe Vulkan + xvfb for the GPU checks). Fetches Godot 4.7 if GODOT is unset.
+# NIGHTLY GREEN / NIGHTLY RED line. Cloud only (lavapipe Vulkan + xvfb for the GPU checks). Fetches Godot 4.7 if GODOT is unset
+# (GODOT_VERSION=4.8 fetches 4.8-stable instead: engine upgrade test, 12 Dec 2026; 4.8 game renders exceed the cloud memory, plans/godot48/).
 # Usage: tests/nightly.sh [out_dir]        exit 0 = green.  Speed checks report only here (AO_TIMING_GATE unset).
 set -u
 cd "$(dirname "$0")/.."
@@ -8,11 +9,12 @@ OUT=${1:-/tmp/ao_nightly_$(date -u +%Y%m%dT%H%M%SZ)}
 mkdir -p "$OUT"
 if [ -z "${GODOT:-}" ]; then
   GD=${GODOT_DIR:-/tmp/ao_godot}
-  if [ ! -x "$GD/Godot_v4.7-stable_linux.x86_64" ]; then
+  GV=${GODOT_VERSION:-4.7}
+  if [ ! -x "$GD/Godot_v$GV-stable_linux.x86_64" ]; then
     mkdir -p "$GD"
-    curl -sSL -o "$GD/g.zip" https://github.com/godotengine/godot-builds/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip && (cd "$GD" && unzip -o -q g.zip)
+    curl -sSL -o "$GD/g.zip" https://github.com/godotengine/godot-builds/releases/download/$GV-stable/Godot_v$GV-stable_linux.x86_64.zip && (cd "$GD" && unzip -o -q g.zip)
   fi
-  GODOT="$GD/Godot_v4.7-stable_linux.x86_64"
+  GODOT="$GD/Godot_v$GV-stable_linux.x86_64"
 fi
 export GODOT
 [ -x "$GODOT" ] || { echo "NIGHTLY RED: no Godot binary"; exit 2; }
