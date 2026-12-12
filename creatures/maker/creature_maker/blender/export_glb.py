@@ -13,6 +13,8 @@ from creature_maker.blender import interior, rigging, lods as LODS
 
 OUT = sys.argv[1]; C = json.load(open(os.path.join(OUT, 'cage.json'))); Z = np.load(os.path.join(OUT, 'cage.npz'))
 S = C['SL_mm'] / 1000.0
+from creature_maker import ao_style
+LK = ao_style.from_cage(C)    # the AO_STYLE candidate the build drew (cage.json 'ao_style'); None = today's export, unchanged
 def B(p): return Vector((p[0] * S, -p[2] * S, p[1] * S))     # record (x fwd-to-tail, y up, z left) -> Blender Z-up, metres
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -65,12 +67,20 @@ def pbr(name, base, normal=None, orm=None, alpha=False, two_sided=False, blend=F
 
 from PIL import Image as _PI
 RES = int(sys.argv[sys.argv.index('--res') + 1]) if '--res' in sys.argv else _PI.open(os.path.join(OUT, 'body_base.png')).size[0]  # match the cage maps
-fin_m = pbr('fins', image('fin_base', 'fin_base.png'), image('fin_normal', 'fin_normal.png', True), alpha='blend', two_sided=True)
-fin_m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.5
+FIN_FILES = ('fin_base.png', 'fin_normal.png')
+if LK:   # H1: the fin atlas at the style's texel density (copies beside the full-res atlas, which the checks and far atlas read)
+    _FRn = _PI.open(os.path.join(OUT, 'fin_base.png')).size[0]; _fs = ao_style.size_for(_FRn, ao_style.fin_px_per_m(C, _FRn), LK['fin_px_per_m'])
+    _fv = np.asarray(_PI.open(os.path.join(OUT, 'fin_base.png')).convert('RGBA'))[..., 3] > 0
+    FIN_FILES = ('fin_base_ao.png', 'fin_normal_ao.png')
+    ao_style.resample(os.path.join(OUT, 'fin_base.png'), (_fs, _fs), _fv, os.path.join(OUT, FIN_FILES[0]))
+    ao_style.resample(os.path.join(OUT, 'fin_normal.png'), (_fs, _fs), _fv, os.path.join(OUT, FIN_FILES[1]))
+fin_m = pbr('fins', image('fin_base', FIN_FILES[0]), image('fin_normal', FIN_FILES[1], True), alpha='blend', two_sided=True)
+fin_m.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = LK['fin']['rough'] if LK else 0.5
 # no KHR_materials_transmission on fins: Godot's importer ignores it. A single-sheet fin with no light through it goes black on its
 # shaded side, so a pair of mirrored fins reads as one dark and one pale (r12 pelvics, 28 Nov). The fin material carries its
 # translucency as data instead (material extras alien_ocean.backlight), and every engine-side consumer applies it as backlight.
 FIN_BACKLIGHT = 0.45      # DEFAULT: light through the membrane, share of the fin's own base colour (0.4-0.5 reads as a lit membrane)
+if LK: FIN_BACKLIGHT = LK['fin']['backlight']
 _fb = np.asarray(_PI.open(os.path.join(OUT, 'fin_base.png')).convert('RGBA'), float) / 255.0
 _fa = _fb[..., 3] > 0.25
 FIN_RGB = [round(float(c), 4) for c in (_fb[..., :3][_fa].mean(0) if _fa.any() else _fb[..., :3].reshape(-1, 3).mean(0))]
@@ -82,6 +92,9 @@ MAT_X = {'fins': {'alien_ocean': dict(backlight=dict(share=FIN_BACKLIGHT, rgb=[r
          # per face, shaded 4-128 on a texture that is one colour there (export r14 front). The lining is lit by ambient light only.
          'interior': {'alien_ocean': dict(lighting=dict(direct=False, specular=0.0,
                                                         rule='inside the head: ambient light only (no lamps, no reflections), occlusion map kept'))}}
+if LK:    # the style rides in the materials' extras, so an engine draws the candidate's own light model (school shader) from the asset itself
+    for _mn in ('body', 'fins'):    # (the far LODs' materials take it where they are made, below)
+        MAT_X.setdefault(_mn, {}).setdefault('alien_ocean', {})['style'] = LK['name']
 
 def mesh_obj(name, verts, faces, uvs, mat, smooth=True, normals=None):
     me = bpy.data.meshes.new(name); me.from_pydata([B(v) for v in verts], [], faces); me.update()
@@ -220,7 +233,14 @@ if _PK.shape[0] != RES: _PK = np.asarray(_I.fromarray(_PK.astype(np.float32)).re
 orm = orm.copy(); orm[..., 0] = np.clip(AO[::-1] * (1 - 0.25 * _PK[::-1]), 0.3, 1)
 _I.fromarray((orm * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'body_orm.png'))
 bpy.data.objects.remove(form)
-body_m = pbr('body', image('body_base', 'body_base.png'), image('body_normal', 'body_normal.png', True), image('body_orm', 'body_orm.png', True))
+BODY_FILES = ('body_base.png', 'body_normal.png', 'body_orm.png')
+if LK:   # H1: the body maps at the style's texel density (box/Lanczos down from the bake: a prefilter, so no detail finer than a texel)
+    _bs = ao_style.size_for(RES, ao_style.body_px_per_m(OUT, S, RES), LK['px_per_m'])
+    _bv = np.load(os.path.join(OUT, 'body_mask.npy'))[::-1]
+    if _bv.shape[0] != RES: _bv = np.asarray(_I.fromarray(_bv.astype(np.uint8) * 255).resize((RES, RES))) > 127
+    BODY_FILES = ('body_base_ao.png', 'body_normal_ao.png', 'body_orm_ao.png')
+    for _a, _b in zip(('body_base.png', 'body_normal.png', 'body_orm.png'), BODY_FILES): ao_style.resample(os.path.join(OUT, _a), (_bs, _bs), _bv, os.path.join(OUT, _b))
+body_m = pbr('body', image('body_base', BODY_FILES[0]), image('body_normal', BODY_FILES[1], True), image('body_orm', BODY_FILES[2], True))
 body.data.materials[0] = body_m
 # interior slot: cavity + gill passage faces on their own material 'interior' (engine contract), maps baked from the cage itself
 # the linings are lit as they are seen: with the mouth open to the record's gape (interior.setup)
@@ -465,6 +485,11 @@ while _tc / 4.0 >= 300 and len(CHAIN) < 3:
 # shared by every far level (two surfaces: body_far, fins_far), no eye shells
 from creature_maker.blender import far_lod as FL
 FAR = dict(cap_rgb=FL.atlas(OUT), levels={})
+if LK:   # H1: the far atlas at the style's density too (its body half holds the whole body atlas)
+    _W0 = _PI.open(os.path.join(OUT, FL.FILES[0])).size[0]
+    _fw = ao_style.size_for(_W0, ao_style.body_px_per_m(OUT, S, RES) * (_W0 / 2) / RES, LK['px_per_m'], mult=32, lo=64)
+    for _f in FL.FILES: ao_style.resample(os.path.join(OUT, _f), (_fw, _fw // 2))
+    FAR['ao_style'] = dict(style=LK['name'], atlas=[_fw, _fw // 2])
 _fb, _fn, _fo = image('far_base', FL.FILES[0]), image('far_normal', FL.FILES[1], True), image('far_orm', FL.FILES[2], True)
 far_b = pbr('body_far', _fb, _fn, _fo); far_f = pbr('fins_far', _fb, _fn, _fo, alpha=True, two_sided=True)
 for m_ in (far_b, far_f):
@@ -474,6 +499,7 @@ for m_ in (far_b, far_f):
 # each GLB's own texture (fish_LOD1_fish_far_base.png, fish_LOD2_...), so an engine loader that wants one texture set loads these files
 _tx = dict(textures=dict(base=FL.FILES[0], normal=FL.FILES[1], orm=FL.FILES[2], rule='far LODs share these files beside the GLB'))
 MAT_X['fins_far'] = {'alien_ocean': dict(MAT_X['fins']['alien_ocean'], **_tx)}; MAT_X['body_far'] = {'alien_ocean': dict(_tx)}
+if LK: MAT_X['body_far']['alien_ocean']['style'] = LK['name']     # the far body is drawn in the candidate's style too (engine: no shader paint over its coat)
 _bn = lambda n: (n[0], -n[2], n[1])   # a direction, record -> Blender axes (B without the scale)
 _sockets = [(tuple(B(e['c'])), _bn(e['n']), e['r'] * S, sorted(set(v for ring in rings for v in ring))) for e, rings in zip(C['eyes'], C['openings']['eye_rings'])]
 CLOSED, FAR['caps'], FAR['open_edges_closed'], _remap = FL.closed_body(body, INT_IDX, _sockets)

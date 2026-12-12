@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
 from .coat import grown as grown_coat
+from . import ao_style
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
 
@@ -311,9 +312,12 @@ def bake_body(B, uvr, res, out, fins=None):
     # (round 6: the trevally's 'small, embedded' scales read as deep-cut tiles)
     tch = str(SC.get('touch') or '').lower(); rk = SLICK_RELIEF if 'slick' in tch else 1.0
     amp = sw * nyq * rk
+    LK = rec.get('_look')                                 # AO_STYLE candidate (ao_style.py); None = today's coat
+    if LK: amp = amp * LK['relief']
     hh = HBAR + (h - HBAR) * amp                          # mean-neutral relief for the material terms
     h = h * amp                                           # the height map itself (normal bake): no relief where amp is 0
     ll = np.exp(-((fh - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1))) / 0.006) ** 2) * (x > 0.3)
+    if LK: ll = ll * LK['relief']
     PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
     # countershade line (record paint.ground.line, soft; Paint's rule: back weight = smoothstep over line -+ soft / 2 in section height)
     wb = np.clip((hs - (PA['line'] - PA['soft'] / 2)) / max(PA['soft'], 1e-6), 0, 1); wb = wb * wb * (3 - 2 * wb)
@@ -327,10 +331,11 @@ def bake_body(B, uvr, res, out, fins=None):
     # coat ground: the record's back over its belly through the countershade line (grown marks are laid over it below)
     c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
     col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
+    if LK: col, w_back, w_bel = ao_style.ground(PA, LK, hs, wb)      # nemo: blue-green back over a mirror; abzu: three flat zones
     # head regions (record paint.ground.regions): 'head' fades in ahead of the gill opening below the countershade line, a plate's name over that bone (by its share
     # of the bone's step: 0 at the outline, 1 on the plate)
     COAT_STATS_HEAD = {}
-    for nm, R_ in (PA.get('regions') or {}).items():
+    for nm, R_ in ((PA.get('regions') or {}).items() if not LK or LK['regions'] else ()):
         if nm == 'head':   # the cheek and the throat, under the countershade line: the nape keeps the back's colour (a head colour
             # laid over the whole head ahead of the gill opening cut the dark back with a vertical seam, trevally 29 Nov)
             # Round 6: it turns into the body's colour over at least the band where the scaled skin starts (SCALE_FADE_SL), and wider the more
@@ -357,7 +362,7 @@ def bake_body(B, uvr, res, out, fins=None):
         w_ = w_ * w_ * (3 - 2 * w_); col = col * (1 - w_[:, None]) + rg_ * w_[:, None]
     COAT_STATS = dict(layers=[], texels=texel_stats(P, TA, TOK, rec, form), **COAT_STATS_HEAD); col_g0 = None
     IR = PA.get('irid')
-    if IR and IR['share'] > 0:
+    if IR and IR['share'] > 0 and not (LK and LK.get('zones')):
         # blue iridophore layer over the back (record paint.ground.irid, "suffused with blue"): each scale's plates catch their own
         # share of blue, 2 share u with u uniform per scale, whose mean is the record's share of blue back pixels: a wash that
         # varies scale to scale (all-or-none or long-tailed shares read as stuck-on blue chips on the render). Where no scale is
@@ -432,6 +437,7 @@ def bake_body(B, uvr, res, out, fins=None):
     metal = metal * (0.75 + 0.25 * hh) / (0.75 + 0.25 * HBAR) * (1 - 0.2 * PW) if not PA.get('silvery') else metal * (1 - 0.2 * PW)
     rough0 = PA['rough'] * wb + (PA.get('rough_mirror', PA['rough']) if PA.get('silvery') else PA['rough']) * (1 - wb)
     rough = rough0 + 0.18 * (1 - hh) * (wb if PA.get('silvery') else 1) + 0.1 * PW
+    if LK: metal, rough = ao_style.material(LK, w_back, w_bel, PW)
     # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),
     # relief steps and sampling (CC6)
     COAT_STATS.update(skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=scale_lattice(la_, lb_)[0] * amp, col_ground=col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], off_bone=(PID == 0) | (PW < 0.02)))

@@ -2097,3 +2097,35 @@ def test_scale_relief_is_anti_aliased_and_starts_without_a_seam(tmp_path):
 def adapt_rec(p):
     from creature_maker.record import adapt
     return adapt(p)
+
+
+def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
+    """style candidates (plans/look/STYLE_AB.md, creature_maker/ao_style.py): AO_STYLE is read in one place; unset draws today's coat
+    (no 'ao_style' in cage.json); abzu draws flat zones with no metal, opaque ray-free fins without tubes; nemo lifts the photos'
+    exposure-dark fin colours to its least luminance with their measured hue and chroma kept, and draws the flank as a mirror."""
+    from PIL import Image
+    from creature_maker import ao_style as S
+    monkeypatch.delenv('AO_STYLE', raising=False)
+    assert S.name() is None and S.profile() is None
+    monkeypatch.setenv('AO_STYLE', 'Nemo'); assert S.name() == 'nemo' and S.name('') is None
+    monkeypatch.setenv('AO_STYLE', 'pixar')
+    try: S.name(); assert False, 'an unknown style must stop the build'
+    except SystemExit: pass
+    P = S.profile('nemo'); c = [0.0308, 0.019, 0.0758]; lc = S.fin_colour(c, P)
+    assert abs(S.lum(lc) - P['fin']['Y_min']) < 2e-3 and np.allclose(S.lab(lc)[1:], S.lab(c)[1:], atol=0.5)
+    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=[dict(size_SL=0.004, spacing_SL=0.02, seat='scale'), dict(size_SL=0.02, spacing_SL=0.05)]))
+    S.apply_record(rec, S.profile('abzu'))
+    assert [round(L['size_SL'], 3) for L in rec['paint']['grown']] == [0.16] and 'seat' not in rec['paint']['grown'][0] and rec['ao_style'] == 'abzu'
+    monkeypatch.delenv('AO_STYLE', raising=False)
+    out0 = str(tmp_path / 'today'); build(REC, out0, res=64, dense_form=False, log=lambda *a: None)
+    assert 'ao_style' not in json.load(open(os.path.join(out0, 'cage.json')))
+    monkeypatch.setenv('AO_STYLE', 'abzu')
+    out = str(tmp_path / 'abzu'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    C = json.load(open(os.path.join(out, 'cage.json'))); assert C['ao_style'] == 'abzu'
+    assert all(not f['R'] or len(f['R']['F']) == 0 for f in C['fins'].values())      # no ray tubes
+    orm = np.asarray(Image.open(os.path.join(out, 'body_orm_pre.png'))).astype(float); M = np.load(os.path.join(out, 'body_mask.npy'))[::-1]
+    assert orm[..., 2][M].max() == 0                                 # H7: no metal
+    A = np.asarray(Image.open(os.path.join(out, 'fin_base.png'))).astype(float); on = A[..., 3] > 0
+    assert np.median(A[..., 3][on]) == 255                          # solid fins
+    row = int(np.argmax(on.sum(1))); r = A[..., :3].mean(-1)[row][on[row]]
+    assert (r.max() - r.min()) / max(r.max(), 1) < 0.05, (r.min(), r.max())      # flat: no rays in the colour
