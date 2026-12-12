@@ -63,6 +63,7 @@ varying float glint_w;
 uniform float jewel_k = 1.0;
 varying vec3 jewel_spec;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
+#include "res://look/style_light.gdshaderinc"
 varying vec3 wpos;
 // substrate record per vertex (5 Dec, streaming thread): CUSTOM2.x = hard (bare hard rock 0..1), CUSTOM2.y = frame (living reef framework 0..1),
 // from WorldHeight.substrate_at. substrate_on = 0 (the lagoon tiles, no channel): hard 1, frame 0 = the look before.
@@ -127,6 +128,11 @@ void fragment() {
 		AO = mix(AO, 1.0, max(J.gm, J.jm));
 	}
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
+	if (flat_k > 0.0) {   // abzu: the sand as one flat field with a broad soft gradient; grain, ripple normals, debris and glints go
+		float bg = 0.5 + 0.5 * sin(wpos.x * 0.21 + 1.3 * sin(wpos.z * 0.17)) * cos(wpos.z * 0.13);
+		ALBEDO = mix(ALBEDO, cSand * (0.90 + 0.10 * bg), flat_k);
+		ng = normalize(mix(ng, normalize(wnorm), flat_k)); AO = mix(AO, 1.0, flat_k); glint_w *= 1.0 - flat_k; jewel_spec *= 1.0 - flat_k;
+	}
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
 	// the water's diffuse light (as seabed_surface): sky from above, sand from below, through the depth
 	float z = max(water_y - wpos.y, 0.0);
@@ -145,7 +151,7 @@ void light() {
 	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
 		DIFFUSE_LIGHT += jewel_spec * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
 	DIFFUSE_LIGHT += glint_w * glint_k * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)

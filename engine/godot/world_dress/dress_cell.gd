@@ -36,6 +36,10 @@ var baked_dir := ""
 ## bake only from <pieces>/style_<name>/baked/ (a default bake belongs to the default mesh). abzu draws no bake (no texture detail).
 var style := OS.get_environment("AO_STYLE")
 var style_dir := ""
+## the style's light law (look/style_light.gdshaderinc) on every dress material
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.4}, "abzu": {"band_k": 1.0, "caustic_strength": 0.4}}
+func _style_light(m: ShaderMaterial) -> void:
+	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
 var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)
 var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
@@ -70,7 +74,7 @@ func setup(manifest_path: String, pieces: String) -> void:
 		if Vector2(s.x, s.z).length() > 0.01 and Vector2(k.x, k.z).length() > 0.01:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
 	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), 0.0, float(a.get("z", 0.0))))
-	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED); _seabed.set_shader_parameter("skirt_k", skirt_k)
+	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED); _seabed.set_shader_parameter("skirt_k", skirt_k); _style_light(_seabed)
 	# ON by default since 11 Dec (lagoon surfaces thread): the baked maps (assets.lock.json -> res://assets/world/lagoon_baked) when they are
 	# fetched; AO_SURF_BAKE=0 = off (vertex paint only), AO_SURF_BAKE=<dir> = another bake.
 	var b := OS.get_environment("AO_SURF_BAKE")
@@ -130,7 +134,7 @@ func _baked_material(p: String) -> ShaderMaterial:
 	for k in DETAIL:
 		if k != "rock" and k in p: key = k
 	if key == "": return null
-	var m := ShaderMaterial.new(); m.shader = load(ROCK); m.set_shader_parameter("skirt_k", skirt_k)
+	var m := ShaderMaterial.new(); m.shader = load(ROCK); m.set_shader_parameter("skirt_k", skirt_k); _style_light(m)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))

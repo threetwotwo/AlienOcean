@@ -77,7 +77,7 @@ const STYLES := {
 	"abzu": {"w": 0.040, "keep": 0.35, "n": [3, 4], "fan": 0.22, "gap": 0.016,
 		"par": {"col_root": Color(0.27, 0.47, 0.30), "col_mid": Color(0.27, 0.47, 0.30), "col_tip": Color(0.27, 0.47, 0.30),
 				"col_old": Color(0.27, 0.47, 0.30), "col_margin": Color(0.27, 0.47, 0.30), "col_brown": Color(0.27, 0.47, 0.30),
-				"tile_col_mix": 0.0, "saturation": 1.0, "min_px": 4.0}},
+				"tile_col_mix": 0.0, "saturation": 1.0, "min_px": 4.0, "band_k": 1.0, "caustic_strength": 0.4}},
 }
 var style: Dictionary = STYLES.get(OS.get_environment("AO_STYLE"), {})
 
