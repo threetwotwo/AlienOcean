@@ -641,16 +641,9 @@ class Form:
         planted fault 'nolobe'."""
         F = rec.get('fins') or {}; f = F.get('pectoral')
         if not f or not f.get('edge') or not f.get('base_line') or F.get('fault') == 'nolobe': return None
-        from .fins import PAIR_REST_OUT, PAIR_HUG, rest_offset, fair_edge, fan_angle, resample, ray_grid, pair_rows, insertion, EDGE_RAYS   # (fins reads the form)
-        E, BL = np.asarray(f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
-        E = fair_edge(E, (int(np.linalg.norm(E - p0, axis=1).argmax()),)); tip = E[np.linalg.norm(E - p0, axis=1).argmax()]
-        e = np.array([-c[1], c[0]]); e = e if (tip - p0) @ e > 0 else -e
-        k = min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
-        def fold(P):
-            v = P - p0; rho = np.linalg.norm(v, axis=1); phi = np.arctan2(v @ e, v @ c) * k
-            return p0 + rho[:, None] * (np.cos(phi)[:, None] * c + np.sin(phi)[:, None] * e)
-        bw = f.get('base_w', LOBE_BASE); t = pair_rows(bw)
-        G = insertion(ray_grid(resample(fold(BL), EDGE_RAYS), fold(E), t)[0], t)[0][..., :2]
+        from .fins import PAIR_REST_OUT, PAIR_HUG, rest_offset, flat_fan   # (fins reads the form)
+        bw = f.get('base_w', LOBE_BASE)
+        G = flat_fan(f)['G'][..., :2]       # the builder's own flat sheet: the ray fan on its bowed row of heads (critic loop round 5)
         reach = float(np.linalg.norm(G - G[0, :1], axis=-1).max()); band = bw * reach; R0 = G[0]
         if np.linalg.norm(R0[-1] - R0[0]) < 1e-4: return None
         # the fin's rest angle as the builder sets it (fins.paired_sheet: the record's out clamped, lowered until the exit stands no

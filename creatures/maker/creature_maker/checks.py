@@ -1697,7 +1697,7 @@ def paired_sheets(C, rec):
         f = rec['fins'].get(n)
         if not f or not (f.get('edge') and f.get('base_line')): continue
         for s_ in 'LR':
-            if f'{n}_{s_}' in C['fins']: out[f'{n}_{s_}'] = (np.array(C['fins'][f'{n}_{s_}']['V'], float).reshape(-1, EDGE_RAYS, 3), f)
+            if f'{n}_{s_}' in C['fins']: out[f'{n}_{s_}'] = (pectoral_grid(C['fins'][f'{n}_{s_}']), f)   # (columns: EDGE_RAYS, or 2 rays - 1 on a ray fan)
     return out
 
 
@@ -1733,7 +1733,7 @@ def paired_fin_checks(sheets, form):
         dc = np.minimum(np.minimum(dist[1:, 1:], dist[:-1, :-1]), np.minimum(dist[1:, :-1], dist[:-1, 1:]))
         blade = (dc >= 1.25 * f.get('base_w', PAIR_BASE) * dist.max()) & (a > 1e-9); nb, ab = n[blade], a[blade]
         mb = (nb * ab[..., None]).sum(0); mb /= np.linalg.norm(mb) + 1e-15
-        flat.append(float(np.degrees(np.arccos(np.clip(nb @ mb, -1, 1))).max()) if blade.any() else 0.0); crease.append(blade_crease(V, f.get('base_w', PAIR_BASE)))
+        flat.append(float(np.degrees(np.arccos(np.clip(nb @ mb, -1, 1))).max()) if blade.any() else 0.0); crease.append(blade_crease(V, f.get('base_w', PAIR_BASE), f.get('rays', 0)))
         # PF5: the last ray, where the traced rear edge stands on the root line
         Lc = np.linalg.norm(np.diff(V, axis=0), axis=-1).sum(0); O = resample(E, EDGE_FINE)[::-1]
         if side_ray(O, B[0] - B[-1]) > 0 and np.linalg.norm(O[0] - B[-1]) < EDGE_FAIR_TOL: last.append(float(Lc[-1] / (Lc.max() + 1e-15)))
@@ -1798,7 +1798,78 @@ PB_LOBE_MIN = 0.5         # DEFAULT: the fleshy base is the body's own: the form
 
 def pectoral_grid(fd):
     """a built paired fin as its grid (rows, columns, 3) (cage.json fins entry)."""
-    V = np.asarray(fd['V'], float); nc = abs(fd['F'][0][3] - fd['F'][0][0]); return V.reshape(-1, nc, 3)
+    V = np.asarray(fd['V'], float); g = fd.get('fan_grid')
+    nc = int(g['cols']) if g else abs(fd['F'][0][3] - fd['F'][0][0]); return V.reshape(-1, nc, 3)
+
+
+PR1_BASE_MAX = 0.45      # critique r2 N2: the row of ray heads is at most this share of the fin's reach (a fan from a short base, not a strap)
+PR1_SPREAD_MIN = 20.0    # DEFAULT (deg): at rest the first and last rays leave their heads at least this far apart (read over the first third
+                         # of the rays; critique r2 N2 asks 40 across the base of the open fan: at rest the pectoral is folded to the record's
+                         # rest angle, and a sickle's rays run nearly together: trevally 22, the others 73-88)
+PR2_BOW = (0.03, 0.3)    # DEFAULT: the row of ray heads bows off its chord by this share of the chord (fins.ROOT_BOW 0.08 laid on the body):
+                         # a curved row on the radials, not a straight cut (export r19 item 6, Fable 11 Dec "pectoral base square-cut")
+PR3_NOTCH_MIN = 0.04     # DEFAULT: between two ray tips the membrane's edge lies at least this share of the gap inside the chord from tip to
+                         # tip (fins.MARGIN_NOTCH 0.12, faded where the rays graze the margin) ...
+PR3_SHARE = 0.8          # DEFAULT: ... on at least this share of the gaps where the rays meet the margin squarely (sine over fins.NOTCH_GRAZE[1];
+                         # where they graze it, a sickle's edge, the tips stand staggered along it), and on none does the membrane stand
+                         # outside the chord (Fable 11 Dec F-c: "smooth CG outlines not led by the rays")
+PR4_TURN_MAX = 8.0       # critique r2 N2: a ray turns no more than this between two segments past the fleshy base (no kinks, no stair-step rings),
+                         # read as a kink: over the mean turn of its two neighbouring segments (a ray laid round the belly bends smoothly
+                         # over several segments, 10-19 deg each on the grouper and trevally: PR4_ray_turn_max_deg, reported)
+PR5_TOL = 2e-5           # DEFAULT (SL): geometric relief left between rays closer than fins.RAY_ROOM[0] (2.2 px at the whole-fish distance)
+
+
+def pectoral_ray_checks(C, form, rec, fins=None, tubes=None):
+    """PR1-PR5, the resting pectoral built like the real thing (critic loop round 5), on the fins as built:
+    PR1 a ray fan: one card column per record ray (2 rays - 1 columns, rays even), its row of heads at most PR1_BASE_MAX of its reach,
+        first and last rays at least PR1_SPREAD_MIN apart;
+    PR2 the heads lie on a curved row: off its chord by PR2_BOW of the chord, in the fin's own surface (toward the blade);
+    PR3 the margin is led by the rays: each membrane column ends inside the chord between its two ray tips, PR3_NOTCH_MIN of the gap
+        deep on PR3_SHARE of the gaps;
+    PR4 the rays are straight past the fleshy base: no turn over PR4_TURN_MAX between two segments;
+    PR5 no relief finer than two pixels at the whole-fish distance: no pleat where the rays are closer than fins.RAY_ROOM[0], and
+        no ray tube but on the leading rays (fins.PAIR_TUBES; tubes: {fin: tube strands}, else read off cage.json's R)."""
+    from .fins import RAY_ROOM, PAIR_TUBES, PAIR_BASE_ROWS, NOTCH_GRAZE
+    fins = C['fins'] if fins is None else fins; f = rec['fins'].get('pectoral')
+    keys = [k for k in ('pectoral_L', 'pectoral_R') if k in fins]
+    if not f or not f.get('edge') or not keys: return {}
+    nr = int(f['rays']); R = {}; cols, base, spread, bow, notch, outside, turn, flatgap, ntube, bend, graze = [], [], [], [], [], [], [], [], [], [], []
+    for k in keys:
+        G = pectoral_grid(fins[k]); cols.append(G.shape[1])
+        if G.shape[1] != 2 * nr - 1: continue
+        H = G[0]; reach = float(np.linalg.norm(G - H[0], axis=-1).max()); base.append(float(np.linalg.norm(np.diff(H, axis=0), axis=1).sum()) / reach)
+        q_ = max(2, len(G) // 3); a0, a1 = G[q_, 0] - G[0, 0], G[q_, -1] - G[0, -1]; spread.append(   # the rays' directions off their heads (a sickle's long rays bow round to its tip)
+            float(np.degrees(np.arccos(np.clip(a0 @ a1 / (np.linalg.norm(a0) * np.linalg.norm(a1)), -1, 1)))))
+        ch = H[-1] - H[0]; cl = float(np.linalg.norm(ch)); w = H - H[0]; w = w - np.outer(w @ ch / cl ** 2, ch)
+        ei = (G[min(2, len(G) - 1)] - H).mean(0); ei -= (ei @ ch) / cl ** 2 * ch; ei /= np.linalg.norm(ei) + 1e-15   # in the fin's surface, off the chord toward the blade
+        bow.append(float(np.abs(w @ ei).max()) / cl)                  # in that surface only: a straight row laid round a round flank is no bow
+        A, B, Mm = G[-1, 0:-1:2], G[-1, 2::2], G[-1, 1::2]; mid = 0.5 * (A + B); gap = np.linalg.norm(B - A, axis=1)
+        ab = (B - A) / gap[:, None]; rr = 0.5 * ((G[-1, 0:-1:2] - G[-2, 0:-1:2]) + (G[-1, 2::2] - G[-2, 2::2]))   # in the fin's own surface at the margin
+        nl = np.cross(ab, rr); inw = np.cross(nl, ab); inw *= np.where(((G[-2, 1::2] - mid) * inw).sum(1) < 0, -1.0, 1.0)[:, None]
+        inw /= np.linalg.norm(inw, axis=1, keepdims=True) + 1e-15
+        rec_ = ((Mm - mid) * inw).sum(1) / gap; outside.append(float(rec_.min()))
+        rn = rr / (np.linalg.norm(rr, axis=1, keepdims=True) + 1e-15); sn_ = np.linalg.norm(np.cross(ab, rn), axis=1)      # where the rays meet the margin square enough to show a notch
+        meet = sn_ >= NOTCH_GRAZE[1]; notch.append(float(np.mean(rec_[meet] >= PR3_NOTCH_MIN)) if meet.any() else 1.0); graze.append(float(np.mean(~meet)))
+        Rr = G[:, ::2]; d = np.diff(Rr, axis=0)[PAIR_BASE_ROWS:]; d /= np.linalg.norm(d, axis=-1, keepdims=True) + 1e-15
+        if len(d) > 1:
+            tr_ = np.degrees(np.arccos(np.clip((d[1:] * d[:-1]).sum(-1), -1, 1))); bend.append(float(tr_.max()))
+            nb_ = np.pad(tr_, ((1, 1), (0, 0)), mode='edge'); turn.append(float((tr_ - 0.5 * (nb_[:-2] + nb_[2:])).max()))
+        sp = np.linalg.norm(G[:, 2::2] - G[:, :-2:2], axis=-1); dep = np.linalg.norm(G[:, 1::2] - 0.5 * (G[:, 2::2] + G[:, :-2:2]), axis=-1)
+        flatgap.append(float(dep[sp < RAY_ROOM[0]].max()) if (sp < RAY_ROOM[0]).any() else 0.0)
+        if tubes is not None: ntube.append(int(tubes.get(k, 0)))
+        else:
+            Rm = (fins[k].get('R') or {}); uv = np.asarray(Rm.get('UV') or np.zeros((0, 2)), float); ntube.append(len(np.unique(np.round(uv[:, 0], 5))) if len(uv) else 0)
+    R['PR1_columns'] = sorted(set(cols)); R['PR1_record_rays'] = nr
+    if not base:
+        R.update(PR1_pass=False, PR2_pass=False, PR3_pass=False, PR4_pass=False, PR5_pass=False, PR_note='not a ray fan: the card has no column per record ray'); return R
+    R['PR1_base_over_reach'] = round(max(base), 3); R['PR1_spread_deg'] = round(min(spread), 1)
+    R['PR1_pass'] = len(base) == len(keys) and max(base) <= PR1_BASE_MAX and min(spread) >= PR1_SPREAD_MIN
+    R['PR2_bow_over_chord'] = [round(min(bow), 3), round(max(bow), 3)]; R['PR2_pass'] = PR2_BOW[0] <= min(bow) and max(bow) <= PR2_BOW[1]
+    R['PR3_notched_share'] = round(min(notch), 3); R['PR3_grazing_share'] = round(max(graze), 3); R['PR3_most_outside'] = round(min(outside), 4); R['PR3_pass'] = min(notch) >= PR3_SHARE and min(outside) >= -0.01
+    R['PR4_ray_kink_max_deg'] = round(max(turn), 1) if turn else None; R['PR4_ray_turn_max_deg'] = round(max(bend), 1) if bend else None
+    R['PR4_pass'] = not turn or max(turn) <= PR4_TURN_MAX
+    R['PR5_pleat_under_room_SL'] = round(max(flatgap), 6); R['PR5_tubes'] = max(ntube); R['PR5_pass'] = max(flatgap) <= PR5_TOL and max(ntube) <= PAIR_TUBES
+    return R
 
 
 def pectoral_pose_checks(C, V, form, rec, fins=None):
@@ -2038,7 +2109,7 @@ def cage_checks(C, V, form, rec):
     R.update(plate_rows_check(C, V, form)); R.update(plate_stand(form)); R.update(lip_rows_check(C, V, form)); R.update(lip_face(form)); R.update(tail_close_check(C, V)); R.update(nostril_check(C, V, form, rec))
     R.update(open_margin_check(C, V, form)); R.update(limb_check(C, V, form)); R.update(preop_limbs_check(C, V, form)); R.update(tail_join_check(C, V, form)); R.update(head_join_check(C, V, form, rec)); R.update(gill_skin_check(C, V, form, rec)); R.update(maxilla_reach(form, rec))
     R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
-    R.update(pectoral_pose_checks(C, V, form, rec))
+    R.update(pectoral_pose_checks(C, V, form, rec)); R.update(pectoral_ray_checks(C, form, rec))
     R.update(face_jaw_check(C, V, form))
     return R
 
@@ -2510,6 +2581,23 @@ def planted_pectoral(C0, V0, form, rec):
         G = pectoral_grid(C0['fins'][k]).copy(); G[1:, :, 2] += (1 if k.endswith('_L') else -1) * 0.01
         lift[k] = dict(C0['fins'][k], V=G.reshape(-1, 3))
     PL['PB5 (the fin lifted 1 % SL off its base: a gap between root and body)'] = not run(lift)['PB5_pass']
+    # PR1-PR5 (critic loop round 5): each fault by the builder's own switch, or the built fin changed
+    if 'fan' in C0['fins']['pectoral_L'] or pectoral_grid(C0['fins']['pectoral_L']).shape[1] == 2 * int(f['rays']) - 1:
+        pr = lambda fins, tubes=None: pectoral_ray_checks(C0, form, rec, fins={**C0['fins'], **fins}, tubes=tubes)
+        PL['PR planted baseline passes'] = all(v for k, v in pr({}).items() if k.endswith('_pass'))
+        PL['PR1 (the rule before: EDGE_RAYS card columns slid onto a short root, no column per ray)'] = not pr(built('cardgrid'))['PR1_pass']
+        PL['PR2 (the ray heads on a straight row: a square cut)'] = not pr(built('straightroot'))['PR2_pass']
+        PL['PR3 (membrane columns ending on the smooth traced outline: the margin not led by the rays)'] = not pr(built('smoothedge'))['PR3_pass']
+        G = pectoral_grid(C0['fins']['pectoral_L']).copy(); r_ = max(4, len(G) // 2); j_ = G.shape[1] // 2 & ~1
+        d_ = G[r_ + 1:, j_] - G[r_, j_]; ax_ = np.cross(G[r_ + 1, j_] - G[r_, j_], G[r_, j_ + 1] - G[r_, j_]); ax_ /= np.linalg.norm(ax_) + 1e-15
+        from scipy.spatial.transform import Rotation as _Rt
+        G[r_ + 1:, j_] = G[r_, j_] + _Rt.from_rotvec(ax_ * np.radians(20.0)).apply(d_)
+        PL['PR4 (one ray bent 20 deg at a row: a kink)'] = not pr({'pectoral_L': dict(C0['fins']['pectoral_L'], V=G.reshape(-1, 3))})['PR4_pass']
+        G = pectoral_grid(C0['fins']['pectoral_L']).copy(); sp_ = np.linalg.norm(G[:, 2::2] - G[:, :-2:2], axis=-1)
+        n_ = np.cross(np.gradient(G, axis=1), np.gradient(G, axis=0)); n_ /= np.linalg.norm(n_, axis=-1, keepdims=True) + 1e-15
+        G[:, 1::2] -= (0.07 * sp_)[..., None] * n_[:, 1::2]
+        PL['PR5 (the pleat kept where the rays crowd under two pixels: moire)'] = not pr({'pectoral_L': dict(C0['fins']['pectoral_L'], V=G.reshape(-1, 3))})['PR5_pass'] or not (sp_ < 0.0025).any()
+        PL['PR5 (every ray a tube: sub-pixel tubes alias)'] = not pr({}, tubes={'pectoral_L': int(f['rays']), 'pectoral_R': int(f['rays'])})['PR5_pass']
     return PL
 
 
@@ -3113,6 +3201,9 @@ def rig_check(C, V, rec, record_path, planted=False):
                            'RG2 (a paired fin all on its root bone)': not run(fin_fault='rigid')['RG2_pass'],
                            'RG3 (the caudal fin all on its root bone)': not run(fin_fault='rigid')['RG3_pass'],
                            'RG2, RG3 (fin chains that do not trail: boards)': not (lambda r: r['RG2_pass'] or r['RG3_pass'])(run(clip_fault='board'))}
+        if 'PR6_pass' in R:
+            R['RG_planted']['PR6 (the pectoral fan never opens: no stroke, rays held)'] = not run(clip_fault='nofold')['PR6_pass']
+            R['RG_planted']['PR7 (fins as boards: the margin rides the body)'] = not run(clip_fault='board')['PR7_pass']
     return R
 
 
