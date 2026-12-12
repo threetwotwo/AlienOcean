@@ -244,6 +244,13 @@ function build(manPath, a) {
     const g = RF.grow(isl, sub2, L.n, pins, man.reef_flat), m = RF.measure(isl, before, sub0, L.n, pins, man.reef_flat);
     reefFlat = { note: "level design R12: microatolls (top at low water, dished, living rim) and domed patch heads grown on the back reef and reef flat; keep-clear: the record's places, passes and the profile's boxes", ...g, ...m, lib: md5(fs.readFileSync(path.join(HERE, "lib/reef_flat.js"))) };
     files["island_1m_cm.i16"] = Buffer.from(isl.buffer, isl.byteOffset, isl.byteLength); files["substrate_1m.rgba"] = sub2; times.s2b_ms = Date.now() - t; }
+  // S2c style (two-style study, 12 Dec): style.lowpass_m simplifies the drawn ground's small forms for a painterly build (three box
+  // passes of radius r ~ a Gaussian of sigma lowpass_m/2) before rock and heads grow on it; absent = today's bytes
+  let style = null;
+  if (man.style && man.style.lowpass_m > 0) { t = Date.now(); const N = L.n, src = i16(Buffer.from(files["island_1m_cm.i16"])), f = Float32Array.from(src), tmp = new Float32Array(N * N), r = Math.max(1, Math.round(man.style.lowpass_m / 2));
+    for (let pass = 0; pass < 3; pass++) for (const dir of [1, N]) { for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let s2 = 0, n = 0; for (let d = -r; d <= r; d++) { const ii = dir === 1 ? i + d : i, jj = dir === 1 ? j : j + d; if (ii < 0 || jj < 0 || ii >= N || jj >= N) continue; s2 += f[jj * N + ii]; n++; } tmp[j * N + i] = s2 / n; } f.set(tmp); }
+    const out = new Int16Array(N * N); for (let c = 0; c < N * N; c++) out[c] = Math.round(f[c]);
+    files["island_1m_cm.i16"] = Buffer.from(out.buffer); style = { name: man.style.name || "", lowpass_m: man.style.lowpass_m }; times.s2c_ms = Date.now() - t; }
   // S3 rock (0.2.0): 3-D rock grown on the drawn ground where the profile asks (rock.wall), the island grid recessed under it
   let rock = null;
   if (man.rock && man.rock.wall && !a["no-rock"]) { t = Date.now(); rock = s3(man, L, files["island_1m_cm.i16"], fo, F, cacheDir); times.s3_ms = Date.now() - t;
@@ -266,7 +273,8 @@ function build(manPath, a) {
     substrate: { file: "substrate_1m.rgba", channels: "R zone index into zones, G loose x 2/255 m, B hard x 1/255, A shelter x 1/255", zones: L.zones },
     places: placesOf(JSON.parse(rec.bytes)),
     views: man.views || [],
-    reef_flat: reefFlat || undefined,   // the profile's landform cameras (island frame), e.g. the Gate pass (R9); the engine's shot tools frame them
+    reef_flat: reefFlat || undefined,
+    style: style || undefined,   // the profile's landform cameras (island frame), e.g. the Gate pass (R9); the engine's shot tools frame them
     heads: heads ? heads.desc : (man.rock && man.rock.heads ? { off: true, note: "built without heads: the profile's heads cameras only, for before/after shots", views: man.rock.heads.views || [] } : undefined),
     rock: rock ? rock.desc : (man.rock && man.rock.wall ? { off: true, note: "built with --no-rock: the profile's rock cameras only, for before/after shots", views: man.rock.wall.views || [] } : undefined),
     worldmaker: { version: VERSION, world: world, name: man.name, files: stamp, inputs, drift_cells: G.drift, drift_max_m: G.maxDrift,

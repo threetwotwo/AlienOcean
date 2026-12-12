@@ -46,7 +46,7 @@ const DEF = {
 // W: world_height.js object; o: options (DEF + profile rock.wall)
 function grow(W, o) {
   o = Object.assign({}, DEF, o || {}); o.grow = Object.assign({}, DEF.grow, (o && o.grow) || {});
-  const EV = o.grow.envelope ? Object.assign({ belly: 0.62, crownPow: 2, wMin: 0.45, asym: 0.3, secPow: 2.0, endTaper: 14 }, o.grow.envelope) : null;
+  const EV = o.grow.envelope ? Object.assign({ belly: 0.62, crownPow: 2, wMin: 0.45, asym: 0.3, secPow: 2.0, endTaper: 14, stack: 0, stackLam: 8, wander: 1.5, wanderLam: 9 }, o.grow.envelope) : null;
   const t0 = Date.now(), cs = o.cell, [bx0, bx1, by0, by1, bz0, bz1] = o.box;
   const nx = Math.round((bx1 - bx0) / cs), ny = Math.round((by1 - by0) / cs), nz = Math.round((bz1 - bz0) / cs), NXY = nx * ny, N = NXY * nz;
   const X = i => bx0 + (i + 0.5) * cs, Y = j => by0 + (j + 0.5) * cs, Z = k => bz0 + (k + 0.5) * cs;
@@ -157,10 +157,13 @@ function grow(W, o) {
       for (const sp of spurs) { const R0 = (sp.prow ? gr.prow.reach + gr.reach : gr.reach) * Math.min(1, sp.f), hw0 = gr.spurW + 2.5 * Math.min(1, sp.f);
         let reach, hwL, hwR, pw = 2.4, hk = 3;
         if (EV) { if (z > sp.zc) continue; const s2 = (z - zfE) / (sp.zc - zfE); reach = R0 * sm(s2 / 0.45) * rollS(s2);   // rooted base, belly, rolled crown
+          // R15 stacked heads: a buttress is coral heads grown on heads, so its reach and width swell and pinch with depth (one smooth
+          // field per spur, period ~stackLam m) instead of one section swept down the belly (the straight full-height spur edges, r01)
+          if (EV.stack > 0) reach *= 1 - EV.stack * sm(0.5 + 1.6 * fbm3(sp.y * 3.7, z, 0, EV.stackLam, o.seed + 97, 2));
           if (reach < 0.3) continue; const w = hw0 * (EV.wMin + (1 - EV.wMin) * reach / R0); hwL = w * sp.side; hwR = w * (2 - sp.side); pw = EV.secPow; hk = 1.5; }
         else { if (z > gr.top + 0.5) continue; const base = sm((z - gr.bottom + 14) / 22); reach = R0 * (0.45 + 0.55 * lt) * base; hwL = hwR = hw0 * (1.25 - 0.35 * lt); }   // rooted: the base flares into the face (no hanging column)
         const hw = Math.max(hwL, hwR);
-        const yc = sp.y + sp.lean * 0.12 * (z - gr.top) + 1.5 * fbm3(sp.y, z, 0, 9, o.seed + 93, 2);
+        const yc = sp.y + sp.lean * 0.12 * (z - gr.top) + (EV ? EV.wander * fbm3(sp.y, z, 0, EV.wanderLam, o.seed + 93, 2) : 1.5 * fbm3(sp.y, z, 0, 9, o.seed + 93, 2));
         for (let j = Math.max(1, Math.floor((yc - hw - 2 - by0) / cs)); j <= Math.min(ny - 2, Math.ceil((yc + hw + 2 - by0) / cs)); j++) { const fx = face0[j * nz + k]; if (isNaN(fx)) continue; const y = Y(j), u = (y - yc) / (y < yc ? hwL : hwR);
           if (Math.abs(u) >= 1.15) continue;
           for (let i = 1; i < nx - 1; i++) { const de = X(i) - fx; if (de < -1 || de > reach + 2) continue; const x = X(i);

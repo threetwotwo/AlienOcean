@@ -12,6 +12,9 @@ var shots := []
 var si := -1
 var wait := 0
 var settled := 0
+var ss := 1.0
+var out_size := Vector2i(1280, 720)
+var settle_n := 12
 var before := false
 var turn := false                  # "turn": the look turnaround (Gary 5 Dec "looks right from all angles"): 6 above + 10 under
 var above := false                 # "above": in-game drone views over the island, real sea, sky and light (Gary 4 Dec)
@@ -27,7 +30,14 @@ func _init() -> void:
 	above = a.size() > 3 and a[3] == "above"
 	turn = a.size() > 3 and a[3] == "turn"
 	DirAccess.make_dir_recursive_absolute(out)
-	root.size = Vector2i(w, h)
+	# coherence shot settings (plans/look/COHERENCE.md, two-style study 12 Dec): AO_SHOT_SS supersample (render larger, save at w x h),
+	# AO_MSAA 2/4/8, AO_SETTLE frames after the streamer goes quiet (default 12)
+	ss = float(OS.get_environment("AO_SHOT_SS")) if OS.get_environment("AO_SHOT_SS") != "" else 1.0
+	out_size = Vector2i(w, h)
+	root.size = Vector2i(roundi(w * ss), roundi(h * ss))
+	var ms := OS.get_environment("AO_MSAA")
+	if ms != "": root.msaa_3d = {"2": Viewport.MSAA_2X, "4": Viewport.MSAA_4X, "8": Viewport.MSAA_8X}.get(ms, Viewport.MSAA_DISABLED)
+	if OS.get_environment("AO_SETTLE") != "": settle_n = int(OS.get_environment("AO_SETTLE"))
 	g = GameRoot.new()
 	g.world = "" if before else "island"
 	# the game's own look (as the test level): lagoon pieces, the shared ground material, the authored lagoon dressing
@@ -272,9 +282,11 @@ func _tick() -> void:
 	wait += 1
 	if g.streamer == null or (g.streamer.pending.is_empty() and g.streamer.queue.is_empty()): settled += 1
 	else: settled = 0
-	if settled < 12 or wait < 20: return
+	if settled < settle_n or wait < 20: return
 	var p: String = out.path_join(shots[si][0] + ".png")
-	root.get_texture().get_image().save_png(p)
+	var img := root.get_texture().get_image()
+	if img.get_size() != out_size: img.resize(out_size.x, out_size.y, Image.INTERPOLATE_LANCZOS)
+	img.save_png(p)
 	var nl := 0; var nf := 0
 	for id in (g.streamer.nodes if g.streamer != null else {}):
 		if id.ends_with("|live"): nl += 1

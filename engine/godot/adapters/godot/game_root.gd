@@ -290,6 +290,9 @@ var clast_field: ClastField = null
 func _open_world() -> void:
 	var w := WorldHeight.new(); w.surface_y = LagoonWaterField.SURFACE_Y
 	w.keep_under = Rect2()                      # no lagoon slice tiles in the open world (two levels): no dip
+	# two-style study (plans/look/STYLE_AB.md): AO_STYLE=abzu loads the painterly World Maker candidate (profile atoll/world_style_b.json)
+	# when it is installed; nemo = today's build. AO_WORLD_DIR still wins (A/B shots of any export)
+	if OS.get_environment("AO_STYLE") == "abzu" and DirAccess.dir_exists_absolute(world_dir + "_abzu"): world_dir = world_dir + "_abzu"
 	if OS.get_environment("AO_WORLD_DIR") != "": world_dir = OS.get_environment("AO_WORLD_DIR")   # A/B shots of another World Maker export
 	if not w.load_dir(world_dir):
 		push_warning("GameRoot: no world height record in %s, keeping the lagoon world" % world_dir); world = ""
