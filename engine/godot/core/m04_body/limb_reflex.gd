@@ -764,7 +764,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 			# (r2 T2, for m02 SUP_TONE) how flat a tactile hand lies now (0 on its fingertips at TOUCH_TILT .. 1 flat) and
 			# whether it rests on its fingertips only
 			"roll": clampf(h.roll * h.roll_max - h.rg_dip * (1.0 if h.roll_max >= 1.0 else 0.5 * h.roll_max), 0.0, 1.0) if h.tact else 0.0, "tip": h.tact and h.roll_max < 1.0,
-			"push_hold": h.tact and h.hold_push and (h.pressed or h.roll_max < 1.0)}
+			"push_hold": h.tact and h.hold_push and (h.pressed or h.roll_max < 1.0), "low": h.low_s if h.tact else 0.0}
 		o["foot" + k] = {"kind": feet[k].kind, "w": feet[k].w}
 	out = o
 	return apply(rig, pose, fr)

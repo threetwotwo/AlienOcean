@@ -3424,18 +3424,23 @@ func _rf_natural(sk: Dictionary, dt: float, o: Dictionary) -> void:
 			if tilt < NT_TILT_30: _fail("J78 natural", "%s palm %.1f deg off flat at 3 cm over the sand (at least %.0f: fingertips first)" % [k, tilt, NT_TILT_30])
 		hs.prev_h = h_pc
 		if float(hs.t_tip) < 0.0:
-			(hs.trace as Array).append([t, h_tip, tilt])
+			(hs.trace as Array).append([t, h_tip, tilt, float(ho.get("low", -1.0))])
 			if h_tip < 0.008:
 				hs.t_tip = t; hs.down = true; hs.give = [bend, bend]
 				# the lowering: back from the touch while the fingertips were coming down
 				var tr: Array = hs.trace
 				var i := tr.size() - 1
 				var vmax := 0.0
-				# (its last NT_DROP: the arm's reach brings the hand over its spot, then it lowers; the two run together)
-				while i > 0 and float(tr[i - 1][1]) - h_tip <= NT_DROP:
+				# (from the lowering's own onset, the last tick the reflex had not begun to lower (out low): judged from a
+				# height, NT_DROP over the touch, with the reach parking the fingertips ~57 mm up, the 120 Hz tick that first
+				# dipped under 8 mm moved the start 0.1 s, 0.49-0.57 s for a 0.32 s lowering, r4. Without that output: its
+				# last NT_DROP, the arm's reach brings the hand over its spot, then it lowers; the two run together)
+				var by_low: bool = float(tr[i][3]) >= 0.0
+				while i > 0 and (float(tr[i - 1][3]) > 0.0 if by_low else float(tr[i - 1][1]) - h_tip <= NT_DROP):
 					var vd: float = (float(tr[i - 1][1]) - float(tr[i][1])) / maxf(1e-6, float(tr[i][0]) - float(tr[i - 1][0]))
-					if vd < 0.0: break
+					if vd < 0.0 and not by_low: break
 					vmax = maxf(vmax, vd); i -= 1
+				if by_low and i > 0: i -= 1     # (the tick before it began)
 				var dur: float = t - float(tr[i][0])
 				var tlo := INF; var thi := -INF
 				for j in range(i, tr.size()): tlo = minf(tlo, float(tr[j][2])); thi = maxf(thi, float(tr[j][2]))
