@@ -3252,6 +3252,8 @@ def coat_checks(out, rec, raw, stats=None):
     f5 = []
     for i, L in enumerate(stats['layers']):
         sz = GL[i].get('size_SL') if i < len(GL) else None
+        # a scale-seated mark (seat "scale", round 6) is whole scales: it is at least one scale's plate across (maps.seat_scales)
+        if sz and (L.get('seat') or {}).get('scale_d_SL'): sz = max(float(sz), float(L['seat']['scale_d_SL']))
         if sz and L.get('diameter_SL'):
             r = L['diameter_SL'] / float(sz); R[f'CT5_diameter_over_record_{i}'] = round(r, 3)
             if not (0.7 <= r <= 1.3): f5.append(i)
@@ -3263,6 +3265,144 @@ def coat_checks(out, rec, raw, stats=None):
     if TX.get('face') and TX.get('flank'):
         R['TX1_face_over_flank_texels'] = round(TX['face'] / TX['flank'], 3); R['TX1_pass'] = R['TX1_face_over_flank_texels'] >= 0.75 * FACE_TEXELS
     return R
+
+
+# round 6 coat gates (critic loop round 6: the coat; Fable 11 Dec C-a 9/20, C-b 7/20; export r19 item 5). Pass numbers written before the build.
+CC1_DE = 15.0       # a measured fin's colour as seen (membrane over a dark L* 20 and a light L* 80 background, by its alpha) within this CIE76
+                    # dE of the record's lab (photo IQR on the trevally caudal ~ dE 15); a see-through fin's (record translucent) own colour
+CC2_SHARE = 0.7     # a dark mark's built contrast against the ground it lies on reaches this share of the record's (record lab vs that ground)
+CC2_L_OVER = 6.0    # and its built L* is at most this over the record's lab L*
+CC3_PARTIAL = 0.2   # a scale-seated layer: at most this share of its marked scales only partly covered (a disc cuts most of the scales it touches)
+CC4_DE = 8.0        # the back band's ground (hs 0.5..0.8, x 0.3..0.75, before marks) within this dE of the record's back lab (photo IQR L* 41.5..58.6)
+CC5_DE = 5.0        # across the gill opening, colour change per 0.01 SL (mean Lab of 0.005 SL bins, two bins apart, belly and back sides) at most this
+CC5_MAT = 0.06      # and metalness / roughness change per 0.01 SL at most this
+CC6_SHARE = 0.002   # share of whole-relief texels with a neighbour step over maps.STEP_MAX of a scale's step (a hard, stair-stepped edge)
+
+
+def _de(a, b): return float(np.linalg.norm(np.asarray(a, float) - np.asarray(b, float)))
+
+
+def _lab_of_lin(c):
+    from .maps import lab_rows
+    return lab_rows(np.asarray(c, float)[None])[0]
+
+
+def gill_steps(gp):
+    """worst colour (dE76) and material change per 0.01 SL across the gill opening: bins two apart (0.01 SL), compared on the height bands both
+    carry (maps.gill_profile), averaged over those bands (count-weighted)."""
+    worst = [0.0, 0.0]; n = 0
+    for side, rows in gp.items():
+        for (_, A), (_, B) in zip(rows, rows[2:]):
+            pairs = [(a, b) for a, b in zip(A, B) if a is not None and b is not None]
+            if not pairs: continue
+            w = np.array([min(a[5], b[5]) for a, b in pairs], float)
+            de = np.array([_de(a[:3], b[:3]) for a, b in pairs]); dm = np.array([max(abs(a[3] - b[3]), abs(a[4] - b[4])) for a, b in pairs])
+            worst[0] = max(worst[0], float((de * w).sum() / w.sum())); worst[1] = max(worst[1], float((dm * w).sum() / w.sum())); n += 1
+    return worst if n else None       # too few texels per cell to compare (a coarse test bake): not measured
+
+
+def coat_skin_checks(out, rec, raw, stats=None, fstats=None):
+    """CC1 fin colour seen vs record; CC2 dark marks dark (contrast, L*); CC3 scale-seated marks cover whole scales;
+    CC4 back ground vs record; CC5 no step across the gill opening (colour, metalness, roughness); CC6 no hard relief steps. stats:
+    coat_stats.json (maps.py), fstats: fin_coat.json (fins.py), or planted copies."""
+    R = {}; RR = raw.get('record', raw); PA = RR.get('paint') or {}
+    if stats is None:
+        sp = os.path.join(out, 'coat_stats.json'); stats = json.load(open(sp)) if os.path.exists(sp) else {}
+    if fstats is None:
+        fp = os.path.join(out, 'fin_coat.json'); fstats = json.load(open(fp)) if os.path.exists(fp) else {}
+    FI = PA.get('fins') or {}; ALIAS = {'dorsal1': ('dorsal1', 'dorsal'), 'dorsal2': ('dorsal2', 'dorsal')}
+    bad1 = []; d1 = {}
+    for k, f in fstats.items():
+        lab = next((FI[a]['lab'] for a in ALIAS.get(k, (k,)) if isinstance(FI.get(a), dict) and FI[a].get('lab')), None)
+        if lab is None: continue
+        c = np.asarray(f['rgb'], float); a = float(f['alpha'])
+        if f.get('see'):
+            de = _de(_lab_of_lin(c), lab)
+        else:
+            de = max(_de(_lab_of_lin(a * c + (1 - a) * np.full(3, ((L0 + 16) / 116) ** 3)), lab) for L0 in (20.0, 80.0))
+        d1[k] = round(de, 1)
+        if de > CC1_DE: bad1.append(k)
+    R['CC1_fin_seen_dE'] = d1; R['CC1_pass'] = not bad1
+    GL = [m for m in (PA.get('marks') or []) if isinstance(m, dict) and m.get('kind') == 'grown']
+    bad2 = []; bad3 = []
+    for i, L in enumerate(stats.get('layers') or []):
+        rl = GL[i] if i < len(GL) else {}
+        ct = L.get('contrast')
+        if ct and ct.get('dark') and rl.get('lab'):
+            want = ct['L_ground'] - float(rl['lab'][0]); got = ct['L_ground'] - ct['L_mark']
+            R[f'CC2_contrast_{i}'] = [round(got, 1), round(want, 1), round(ct['L_mark'], 1), float(rl['lab'][0])]
+            if want > 0 and (got < CC2_SHARE * want or ct['L_mark'] > float(rl['lab'][0]) + CC2_L_OVER): bad2.append(i)
+        se = L.get('seat')
+        if rl.get('seat') == 'scale':
+            R[f'CC3_partial_{i}'] = [se.get('partial') if se else None, se.get('partial_unseated') if se else None]
+            if not se or se.get('partial') is None or se['partial'] > CC3_PARTIAL: bad3.append(i)
+    R['CC2_pass'] = not bad2; R['CC3_pass'] = not bad3
+    G0 = (PA.get('ground') or {}); bl = (G0.get('back') or {}).get('lab') if isinstance(G0.get('back'), dict) else None
+    if bl and stats.get('back_lab_ground'):
+        R['CC4_back_ground_dE'] = round(_de(stats['back_lab_ground'], bl), 1); R['CC4_back_full_coat_lab'] = stats.get('back_lab')
+        R['CC4_pass'] = R['CC4_back_ground_dE'] <= CC4_DE
+    gp = stats.get('gill_profile')
+    if gp:
+        worst = gill_steps(gp)
+    if gp and worst is None: R['CC5_note'] = 'not measured: too few skin texels per profile cell'
+    elif gp:
+        R['CC5_gill_step_dE_per_0.01SL'] = round(worst[0], 2); R['CC5_gill_step_material'] = round(worst[1], 3)
+        R['CC5_pass'] = worst[0] <= CC5_DE and worst[1] <= CC5_MAT
+    if stats.get('relief_step_share') is not None:
+        R['CC6_relief_step_share'] = round(stats['relief_step_share'], 5); R['CC6_centre_read_share'] = stats.get('relief_step_share_centre_read')
+        R['CC6_min_texels_per_scale'] = stats.get('relief_min_texels_per_scale')
+        from .maps import NYQ_LO
+        R['CC6_pass'] = stats['relief_step_share'] <= CC6_SHARE and (stats.get('relief_min_texels_per_scale') or 1e9) >= NYQ_LO - 1e-6
+    return R
+
+
+def planted_coat_skin(out, rec, raw):
+    """CC1-CC6 planted faults, each the round-5 fault it gates: every fin a 40 % film (r19 white fins) and a fin in the flank's colour; dark
+    marks at half their contrast (r19 faint flecks); marks laid as discs over the scales (their own unseated
+    measure); the back's ground off by dE 12; a dE 12 and a metalness 0.3 step at the gill opening (r5 seam); the relief read once per
+    texel centre (r5 staircase, its own measure)."""
+    import copy
+    sp, fp = os.path.join(out, 'coat_stats.json'), os.path.join(out, 'fin_coat.json')
+    st = json.load(open(sp)) if os.path.exists(sp) else {}; fs = json.load(open(fp)) if os.path.exists(fp) else {}
+    base = coat_skin_checks(out, rec, raw, st, fs)
+    PL = {'CC planted baseline passes': all(v for k, v in base.items() if k.endswith('_pass'))}
+    if 'CC1_pass' in base and base.get('CC1_fin_seen_dE'):
+        f1 = copy.deepcopy(fs)
+        for k in f1:
+            if not f1[k].get('see'): f1[k]['alpha'] = 0.6
+        if any(not v.get('see') for v in fs.values()):
+            PL['CC1 (every fin a 40 % film: r19 white fins)'] = not coat_skin_checks(out, rec, raw, st, f1)['CC1_pass']
+        f2 = copy.deepcopy(fs); k0 = next(iter(base['CC1_fin_seen_dE'])); f2[k0]['rgb'] = rec['paint']['flank']; f2[k0]['see'] = True
+        PL['CC1 (a fin in the flank colour)'] = not coat_skin_checks(out, rec, raw, st, f2)['CC1_pass']
+    if any(k.startswith('CC2_contrast') for k in base):
+        s2 = copy.deepcopy(st)
+        for L in s2['layers']:
+            c = L.get('contrast')
+            if c and c.get('dark'): c['L_mark'] = (c['L_ground'] + c['L_mark']) / 2
+        PL['CC2 (dark marks at half contrast: r19 faint flecks)'] = not coat_skin_checks(out, rec, raw, s2, fs)['CC2_pass']
+    if any(k.startswith('CC3_partial') for k in base):
+        s3 = copy.deepcopy(st)
+        for L in s3['layers']:
+            if L.get('seat'): L['seat']['partial'] = L['seat'].get('partial_unseated')
+        PL['CC3 (marks laid as discs over the scales)'] = not coat_skin_checks(out, rec, raw, s3, fs)['CC3_pass']
+    if 'CC4_pass' in base:
+        s4 = copy.deepcopy(st); s4['back_lab_ground'] = [s4['back_lab_ground'][0] + 12] + s4['back_lab_ground'][1:]
+        PL['CC4 (back ground dE 12 off the record)'] = not coat_skin_checks(out, rec, raw, s4, fs)['CC4_pass']
+    if 'CC5_pass' in base:
+        s5 = copy.deepcopy(st); rows = s5['gill_profile']['belly']; mid = len(rows) // 2
+        for r in rows[mid:]:
+            for c in r[1]:
+                if c is not None: c[0] += 12
+        PL['CC5 (a dE 12 colour step at the gill opening: r5 seam)'] = not coat_skin_checks(out, rec, raw, s5, fs)['CC5_pass']
+        s6 = copy.deepcopy(st); rows = s6['gill_profile']['back']; mid = len(rows) // 2
+        for r in rows[mid:]:
+            for c in r[1]:
+                if c is not None: c[3] += 0.3
+        PL['CC5 (a metalness step at the gill opening)'] = not coat_skin_checks(out, rec, raw, s6, fs)['CC5_pass']
+    if 'CC6_pass' in base and st.get('relief_step_share_centre_read') is not None:
+        s7 = copy.deepcopy(st); s7['relief_step_share'] = st['relief_step_share_centre_read']
+        PL['CC6 (relief read once per texel centre: r5 staircase)'] = not coat_skin_checks(out, rec, raw, s7, fs)['CC6_pass']
+    return PL
 
 
 def coat_draw_check(out, rec, raw, fault=None):
@@ -3334,6 +3474,7 @@ def check(out, record_path, with_planted=False, sweep=True):
     from .silhouette import silhouette_check
     R.update(silhouette_check(C, Z['V'], rec, record_path))      # SIL1: silhouette before detail
     RAW = json.load(open(record_path)); R.update(coat_checks(out, rec, RAW))      # CT1-CT3: the coat (Paint, 4 Dec)
+    R.update(coat_skin_checks(out, rec, RAW))      # CC1-CC6: fin colour seen, dark marks, seated marks, back, gill seam, relief (round 6)
     R.update(coat_draw_check(out, rec, RAW))      # CT6: the coat's draw is local (a head round leaves the flank's coat)
     if with_planted:
         R['PLANTED_caught'] = planted(C, Z['V'], Z['VN'], form, rec)
@@ -3343,6 +3484,7 @@ def check(out, record_path, with_planted=False, sweep=True):
         from .silhouette import planted_sil2
         R['PLANTED_caught'].update(planted_sil2(C, Z['V']))
         R['PLANTED_caught'].update(planted_coat(out, rec, RAW))
+        R['PLANTED_caught'].update(planted_coat_skin(out, rec, RAW))
     J = lambda o: bool(o) if isinstance(o, np.bool_) else (float(o) if isinstance(o, np.generic) else str(o))
     json.dump(R, open(os.path.join(out, 'checks.json'), 'w'), indent=1, default=J)
     return R

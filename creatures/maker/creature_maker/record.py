@@ -407,7 +407,8 @@ def adapt(path, style=None):
     if not (get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False)):
         DEFAULTS.append(dict(input='scales.grow.lateral_line.ll_frac', source='DEFAULT', value=LL_FRAC))
     out['scales'] = dict(lateral_line=rows, ll_frac=float(get(S, 'll_frac', None, need=False) or get(S, 'grow.lateral_line.ll_frac', None, need=False) or LL_FRAC),
-                         type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False))
+                         type=get(S, 'grow.type_body.value', get(S, 'type', 'ctenoid', need=False), need=False),
+                         touch=get(S, 'grow.touch.value', None, need=False))
     P('scale height (UV)', 'record.scales lateral_line pored_scales (else scales.rows)')
     G0 = R['paint']['ground']; sh = dget(G0, 'shade', {}, 'paint.ground')
     back = cells_rgb(G0['back'], dget(sh, 'back_L', None, 'paint.ground.shade')); belly = cells_rgb(G0['belly'], dget(sh, 'belly_L', None, 'paint.ground.shade'))
@@ -427,11 +428,17 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}
+    fins_rgb = {}; fins_see = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
         if c_ is not None: fins_rgb[mk] = c_
+        # a measured fin colour is the colour SEEN in the photos (the fin over whatever lay behind it): the fin lets light through only where
+        # the record says so (paint.fins.<fin>.translucent, read over open water / black). Round 6: every fin was a 40 % see-through film
+        # (fins.FIN_SEE), so the bluefin's measured blue fins went near-white/lavender over the light water (export r19 item 5)
+        if c_ is not None:
+            f_ = next((FI[k] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('lab')), {})
+            fins_see[mk] = bool(f_.get('translucent', False))
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -448,11 +455,16 @@ def adapt(path, style=None):
         mL = sh.get('mirror_L') if isinstance(sh, dict) and sh.get('mirror_L') else dget(sh, 'belly_L', None, 'paint.ground.shade')
         belly = cells_rgb(dict(I=1.0, ic=G0['belly'].get('ic')), mL)
         if isinstance(sh, dict) and sh.get('mirror_L'): P('coat mirror lightness', 'record.paint.ground.shade.mirror_L (flash-lit belly, reflectance)')
+    # the gain from the photos' frame (belly_L, the median over photos in any light) to the mirror's (mirror_L): measured regions on the mirror
+    # (paint.ground.regions, read in the same photos as belly_L) take it too (maps.py), or they sit darker than the belly they border
+    mirror_gain = 1.0
+    if silvery and isinstance(sh, dict) and sh.get('mirror_L') and sh.get('belly_L'):
+        mirror_gain = lstar_to_Y(float(sh['mirror_L'])) / max(lstar_to_Y(float(sh['belly_L'])), 1e-6)
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, metal=metal, rough=0.32, silvery=silvery,
-                        rough_mirror=REFLECT_ROUGH,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, metal=metal, rough=0.32, silvery=silvery,
+                        rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))
     # head regions (record paint.ground.regions {name: {lab, soft}}): measured ground colours by anatomy, part of the ground and not

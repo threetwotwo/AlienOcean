@@ -137,8 +137,9 @@ def test_bake_keeps_interior_and_linings_off_the_skin_maps(tmp_path):
     rp = str(tmp_path / 'rec.json'); json.dump(D, open(rp, 'w'))
     # (at res 256 the scales tilt 7-8 % of the texels on the fully scaled trunk and tail, under P6's 10 %: the tail third passed on
     # the stub's own cage-to-form mismatch at the body's end, 49 % of its last twelfth, gone once the peduncle closes on the cage's
-    # rings, critic loop round 1: 0.131 -> 0.092. At 512 the scales show: 0.41 / 0.35)
-    out = str(tmp_path / 'beryx'); build(rp, out, res=512, log=lambda *a: None)
+    # rings, critic loop round 1: 0.131 -> 0.092. At 512 the scales show: 0.41 / 0.35. Round 6: relief only where a scale spans at least
+    # maps.NYQ_LO texels, whole from NYQ_HI; the proof record's scales are 4-7 texels at 512, so the bake runs at 1024)
+    out = str(tmp_path / 'beryx'); build(rp, out, res=1024, log=lambda *a: None)
 
     def bake(env=None):
         p = subprocess.run([sys.executable, '-m', 'creature_maker', 'glb', out, '--record', rp], cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, **(env or {})))
@@ -491,7 +492,9 @@ def test_front_reference_marked_body_only_is_gated_without_fins():
 def test_scale_relief_covers_the_trunk(tmp_path):
     """the head mask in maps comes from form part labels; a part that labels the bare flank (a plate whose chamfer ran out
     still blending with the body: export r5) wiped the scale relief off the trunk. A scaled fish keeps relief on most of it."""
-    out = str(tmp_path / 'beryx'); build(REC, out, res=256, dense_form=False, log=lambda *a: None)
+    # (res 1024: since round 6 no scale relief is drawn where a scale spans under maps.NYQ_LO texels; the proof record's 70 rows are
+    # 2-3 texels at 256, so its trunk is rightly flat there)
+    out = str(tmp_path / 'beryx'); build(REC, out, res=1024, dense_form=False, log=lambda *a: None)
     h = np.load(os.path.join(out, 'body_height.npy')); m = np.load(os.path.join(out, 'body_mask.npy')).astype(bool)
     assert (np.abs(h - np.median(h)) > 1e-4)[m].mean() > 0.4
 
@@ -2037,3 +2040,60 @@ def test_a_plate_colour_keeps_to_its_side_of_the_countershade_line():
     assert abs(region_side([7.0, 3.0, -14.1], dict(back=dict(lab=[45.5, 1.8, -40.8]), belly=dict(lab=[38.1, 1.4, -38.0])))) < 0.15   # a black spot unlike both: the whole bone
     assert region_side([28.2, -1.6, 11.6], dict(back=dict(lab=[52.9, -2.5, 14.6]), belly=dict(lab=[52.9, -2.5, 14.6]))) == 0.0   # one ground colour
     assert region_side([60, 0, 0], dict()) == 0.0
+
+
+def test_coat_skin_checks_catch_their_planted_faults(tmp_path):
+    """round 6 coat gates CC1-CC6 on stats as maps.py / fins.py write them: a baseline that passes, and each planted fault (the round-5
+    fault it gates: white see-through fins, faint flecks, disc marks over scales, a seam at the gill opening, stair-stepped relief) caught."""
+    import json
+    from creature_maker.checks import coat_skin_checks, planted_coat_skin
+    from creature_maker.record import lab_to_lin
+    rec = dict(fins=dict(median=[dict(name='dorsal1')], pectoral={}), paint=dict(flank=[0.3, 0.3, 0.3], metal=dict(back=0.15, belly=0.85)))
+    raw = dict(record=dict(paint=dict(fins=dict(caudal=dict(lab=[40, 7, -15]), pectoral=dict(lab=[60, 0, 0], translucent=True)),
+                                      ground=dict(back=dict(lab=[49, -1, 1])),
+                                      marks=[dict(kind='grown', lab=[33, 4, -14], size_SL=0.0045), dict(kind='grown', seat='scale', size_SL=0.008)])))
+    prof = [[0.2 + 0.005 * i, [[70 + 0.2 * i + j, 0, 0, 0.8, 0.2, 50] for j in range(14)]] for i in range(24)]
+    st = dict(layers=[dict(cls='spots', contrast=dict(L_ground=49, L_mark=34, dark=True)), dict(cls='spots', seat=dict(partial=0.05, partial_unseated=0.6))],
+              back_lab_ground=[50, -1, 0], back_lab=[52, -1, -3],
+              gill_profile=dict(belly=prof, back=[[r[0], [list(c) for c in r[1]]] for r in prof]), relief_step_share=0.0, relief_step_share_centre_read=0.015, relief_min_texels_per_scale=5.0)
+    fs = dict(caudal=dict(rgb=lab_to_lin([40, 7, -15]), alpha=1.0, see=False), pectoral=dict(rgb=lab_to_lin([60, 0, 0]), alpha=0.6, see=True))
+    json.dump(st, open(tmp_path / 'coat_stats.json', 'w')); json.dump(fs, open(tmp_path / 'fin_coat.json', 'w'))
+    R = coat_skin_checks(str(tmp_path), rec, raw)
+    assert all(R[k] for k in ('CC1_pass', 'CC2_pass', 'CC3_pass', 'CC4_pass', 'CC5_pass', 'CC6_pass')), R
+    PL = planted_coat_skin(str(tmp_path), rec, raw)
+    assert len(PL) >= 9 and all(PL.values()), PL
+
+
+def test_a_measured_fin_is_seen_as_measured_unless_the_record_says_see_through(tmp_path):
+    """a measured fin colour (paint.fins.<fin>.lab) is the colour seen in the photos: that fin's membrane is opaque, unless the record
+    flags it translucent (round 6: every fin a 40 % film turned the bluefin's blue fins white over light water, export r19). An unmeasured
+    fin keeps the see-through membrane."""
+    import json
+    from creature_maker import fins as fm
+    from creature_maker.record import adapt; from creature_maker.form import Form
+    D = json.load(open(REC)); FI = D['record'].setdefault('paint', {}).setdefault('fins', {})
+    FI['caudal'] = dict(lab=[40.0, 7.0, -15.0]); FI['pectoral'] = dict(lab=[60.0, 0.0, 0.0], translucent=True)
+    rp = str(tmp_path / 'r.json'); json.dump(D, open(rp, 'w'))
+    rec = adapt(rp); fm.build_fins(Form(rec), rec, str(tmp_path))
+    S = json.load(open(tmp_path / 'fin_coat.json'))
+    assert S['caudal']['alpha'] > 0.97 and not S['caudal']['see']
+    assert S['pectoral']['alpha'] < 0.9 and S['pectoral']['see']
+    other = [k for k in S if k not in ('caudal', 'pectoral')]
+    assert other and all(S[k]['alpha'] < 0.9 for k in other)
+
+
+def test_scale_relief_is_anti_aliased_and_starts_without_a_seam(tmp_path):
+    """round 6: the scale lattice is read inside each texel (no stair-stepped scale edges, CC6), no finer than the texture carries, and the
+    scaled skin starts behind the head with the same mean colour and material as the naked head (CC5)."""
+    import json
+    from creature_maker.checks import coat_skin_checks, CC6_SHARE
+    out = str(tmp_path / 'beryx'); build(REC, out, res=512, dense_form=False, log=lambda *a: None)
+    st = json.load(open(os.path.join(out, 'coat_stats.json')))
+    assert st['relief_step_share'] <= CC6_SHARE < st['relief_step_share_centre_read'], st
+    R = coat_skin_checks(out, adapt_rec(REC), json.load(open(REC)))
+    assert R['CC5_pass'] and R['CC6_pass'], R
+
+
+def adapt_rec(p):
+    from creature_maker.record import adapt
+    return adapt(p)
