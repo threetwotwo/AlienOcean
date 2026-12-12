@@ -32,13 +32,62 @@ uniform vec3 cl_rim_col : source_color = vec3(0.75, 0.92, 1.0);
 //   (fish under fish) is per-pixel noise in a still, a speckle over flat paint whatever the threshold; the fish's shade is its band.
 uniform float cl_shadow = 1.0;
 uniform float cl_shade = 0.22;      // abzu shade band: share of the sun on the side turned away (lit - ~20 L* with the water's fill)
+// cl_veil_bounce: (nemo, style A refine 12 Dec) the light that reaches the fish from below is the sand AS SEEN THROUGH THE WATER
+//   between them (the view's own model: sand x exp(-c L) + the water's glow along that path, look/underwater_view), not the sand's
+//   raw colour. ROOT CAUSE of the cream bellies: the fill (w_fill / Godot's GI) brings the sand's bounce up with the art light's
+//   neutral loss (white down to water_neutral_z), so a belly 1-2 m over the sand took the sand's own cream unveiled, while every
+//   view of that sand passes the water's true blue-green loss: the fish read warmer than the floor under them.
+//   1 = the sand's bounce veiled (rides in cl_fill as a ratio, so Godot's GI below is corrected, the direct light unchanged).
+// cl_mir (varying, written by the includer in fragment()): a silver mirror's colour (rgb) and share (a): the sun's specular takes
+//   its f0 from it (a dielectric body otherwise: the environment's mirror is the includer's emission, creature_water_env).
+uniform float cl_veil_bounce = 0.0;
+// cl_own_fill: (nemo) the water's fill drawn by this model alone, as the seabed's emission path (water_fill_ao 0): Godot's GI, SSIL
+//   and ambient see an albedo of 0 (the includer writes the diffuse albedo in cl_dalb and the fill x it x AO as emission), and the
+//   direct diffuse rides in SPECULAR_LIGHT x cl_dalb (Godot multiplies DIFFUSE_LIGHT by ALBEDO). For the cream bellies: the GI's
+//   lower hemisphere is the real sunlit sand, unveiled, and SSIL adds the neighbouring cream fish; a ratio could not correct it.
+uniform float cl_own_fill = 0.0;
+varying vec3 cl_dalb;
 varying vec3 cl_wpos;
 varying vec3 cl_fill;
 varying float cl_bl;
 varying vec3 cl_n;
+varying vec4 cl_mir;
+// the sand's radiance as seen from depth z looking along d (d.y < 0) and the water between: the view quad's own model
+vec3 creature_seen_floor(vec3 d, float z) {
+	float L = w_floor_dist(d, z);
+	if (L < 0.0) return w_glow(d, z, 1e4);
+	return w_floor_nits() * exp(-(water_a + water_b) * L) + w_glow(d, z, L);
+}
+// the water's light on a surface at depth z with up = 0.5 + 0.5 n.y as w_fill, the bounce from below veiled (cl_veil_bounce)
+vec3 creature_fill_veiled(float z, float up) {
+	vec3 f = w_fill(z, up);
+	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);   // as w_fill
+	vec3 eu_raw = (water_es0 * w_Td(H) + water_ek0 * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	vec3 eu_v = PI * creature_seen_floor(normalize(vec3(0.35, -1.0, 0.0)), z);   // the lower hemisphere's mean ray (~70 deg down)
+	// only the sand's part of the fill changes; the deep water's upwelling past the floor (w_fill's eu_deep) stays
+	float k = cl_veil_bounce * (1.0 - smoothstep(H, H + 10.0, z));
+	return max(f + (eu_v - eu_raw) * k * (1.0 - up) / PI, vec3(1e-9));
+}
 vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	if (water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);
-	return w_fill_ratio(max(water_y - wpos.y, 0.0), 0.5 + 0.5 * normalize(wnormal).y);
+	float up = 0.5 + 0.5 * normalize(wnormal).y;
+	float z = max(water_y - wpos.y, 0.0);
+	if (cl_veil_bounce <= 0.0) return w_fill_ratio(z, up);
+	vec3 ref = water_amb_sky > 0.5 ? w_fill(water_zref, up) : water_amb_ref;
+	return max(creature_fill_veiled(z, up) / max(ref, vec3(1e-9)), vec3(2e-4));
+}
+// The water's light arriving along direction r (world, y up) at a point at depth z (nits): what a mirror there reflects. Down and
+// level: the floor and the water's glow as the view quad draws them (so a silver flank mirrors the set's own veil, Denton's
+// camouflage); up: the glow to the surface plus the sky through Snell's window (48.6 deg half-angle: irradiance Ek over the cone,
+// radiance Ek / (pi sin^2 48.6)); outside the window the surface mirrors the water below, as the level glow.
+vec3 creature_water_env(vec3 wpos, vec3 r) {
+	if (wpos.y >= water_y) return vec3(0.0);
+	float z = max(water_y - wpos.y, 0.0);
+	r = normalize(r);
+	if (r.y < -0.02) return creature_seen_floor(r, z);
+	vec3 lvl = w_glow(normalize(vec3(r.x, max(r.y, 0.0), r.z) + vec3(0.0, 1e-3, 0.0)), z, 1e4);
+	vec3 sky = water_ek0 * w_Tu(z) / (PI * 0.5625);
+	return lvl + sky * smoothstep(0.62, 0.70, r.y);
 }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
@@ -66,8 +115,13 @@ void light() {
 		float lit = smoothstep(0.02, 0.22, dot(cl_N, LIGHT)) * mix(1.0, smoothstep(0.25, 0.75, dot(vec3(ATTENUATION), vec3(0.3333))), cl_shadow);
 		li = LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
 	}
+	if (cl_own_fill > 0.5) {
+		SPECULAR_LIGHT += cl_dalb * nd * li / PI;
+		if (cl_backlight > 0.0) SPECULAR_LIGHT += cl_dalb * cl_bl * clamp(-dot(cl_N, LIGHT), 0.0, 1.0) * li / PI;
+	} else {
 	DIFFUSE_LIGHT += nd * li / PI / max(cl_fill, vec3(1e-6));
 	if (cl_backlight > 0.0) DIFFUSE_LIGHT += cl_bl * clamp(-dot(cl_N, LIGHT), 0.0, 1.0) * li / PI / max(cl_fill, vec3(1e-6));
+	}
 	if (cl_rim > 0.0 && LIGHT_IS_DIRECTIONAL) {
 		float rv = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 		SPECULAR_LIGHT += cl_rim * rv * rv * rv * (0.35 + 0.65 * clamp(0.5 + 0.5 * dot(NORMAL, LIGHT), 0.0, 1.0)) * li * cl_rim_col;
@@ -82,7 +136,8 @@ void light() {
 		float dd = nh * nh * (a2 - 1.0) + 1.0;
 		float D = a2 / (PI * dd * dd);
 		float V = 0.5 / max(nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2), 1e-5);
-		vec3 f0 = mix(vec3(0.04), cl_alb, METALLIC);
+		vec3 f0 = mix(vec3(0.04), cl_own_fill > 0.5 ? cl_dalb : cl_alb, METALLIC);
+		f0 = mix(f0, cl_mir.rgb, cl_mir.a);   // a silver mirror (styles; 0 = today's)
 		vec3 F = f0 + (1.0 - f0) * pow(1.0 - lh, 5.0);
 		SPECULAR_LIGHT += D * V * F * nl * li * SPECULAR_AMOUNT;
 	}

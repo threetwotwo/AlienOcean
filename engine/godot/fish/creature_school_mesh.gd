@@ -37,17 +37,21 @@ static func styled_id(species: String) -> String:
 ##     no specular, no normal map (flat painted fields, H6/H7); the light net soft and faint (caustic_strength 0.3); no screen AO on
 ##     the fill (cl_sao 0: the shade is the band) and no received sun shadow in the lit band (cl_shadow 0: fish-under-fish penumbra
 ##     is per-pixel noise in a still; round 2c showed it as a blue speckle over the flanks).
-##   nemo: glossy stylised-real: thin-film iridescence on the back and 0.7 of it on the mirror flank (irid: a metal mirrors the
-##     scene x its F0, so the film colours what the flank mirrors; round 2b: a neutral mirror under the school read cream), a bright
-##     sun rim on the silhouette (cl_rim), full specular, screen AO at 0.4 (its still noise read as grain); the eye a wet cornea
-##     with a catch light.
 const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular_amt": 0.0, "use_normal_tex": 0.0, "caustic_strength": 0.3, "cl_sao": 0.0, "cl_amb": 0.6, "cl_shadow": 0.0}
-const _NEMO_BODY := {"irid": 0.0, "metallic": 0.0, "cl_amb": 0.5, "cl_rim": 0.0, "specular_amt": 0.0, "cl_sao": 0.4}
+##   nemo (style A, refined 12 Dec after Gary's pick): ROOT CAUSE of the cream / white bellies, two parts: (1) the fill brings the
+##     sand's bounce up unveiled (the art light's neutral loss), cream on every belly though every VIEW of that sand passes the
+##     water's blue-green loss -> cl_veil_bounce 1: the bounce from below is the sand as seen through the water (the view's model);
+##     (2) Godot's metal took f0 = ALBEDO, which carries the fill ratio (> 1 for shallow fish: clipped white) and mirrored the GI's
+##     sunlit sand -> silver 1: a dielectric body plus the mirror's own reflection of the water (the set's floor and veil along the
+##     reflected ray, platelets near vertical: the flank and belly mirror the level water, Denton's camouflage). Restrained sheen:
+##     the sun's highlight takes half the mirror's f0 (silver_sun 0.5) on the export's roughness; a faint film tint on the mirror
+##     (irid 0.12, not a repaint); a soft cool rim (cl_rim 0.25); the screen AO at 0.4 (its still noise read as grain).
+const _NEMO_BODY := {"silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.25, "specular_amt": 0.5, "cl_sao": 0.4}
+const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "fin_see": 2.2, "cl_rim": 0.3, "specular_amt": 0.3, "cl_sao": 0.4}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
-	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY,
-		"fins": {"cl_rim": 0.6, "specular_amt": 0.8}, "fins_far": {"cl_rim": 0.6, "specular_amt": 0.8},
-		"eye": {"roughness": 0.06, "specular_amt": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0}},
+	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
+		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
 }
 
 ## The style an export was drawn in (material extras alien_ocean.style, maker ao_style.py), "" for today's exports.

@@ -934,43 +934,43 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "92f94162aec6a8d7d3d4408324a8bbe4",
-   "bytes": 2207656,
+   "md5": "712da1c3ba108fa5638556168f24fa0d",
+   "bytes": 2210536,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "d1a34cce9843d9df8ee1f7259497bbfd",
-   "bytes": 248804,
+   "md5": "44a89cd6c8a82a625f93b15aaed2ab5d",
+   "bytes": 251992,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "cae0849a0f9d91d96b76281646da5b00",
-   "bytes": 153884,
+   "md5": "c3808eb18d273141adb7578d7143f52a",
+   "bytes": 156092,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "29e83716ba634cd1cf683df56b6491f8",
-   "bytes": 43040,
+   "md5": "3740c7f807750a05497fc5e5cf3f1f7c",
+   "bytes": 43099,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
-   "md5": "74c18f10b017083d4e67ecdf609319f3",
-   "bytes": 28731,
+   "md5": "77cd8f2e0c424dbd02ee826cec63dc56",
+   "bytes": 28770,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "be327785dec4d1c1f93f97c1e035336c",
-   "bytes": 15761,
+   "md5": "994c90f5b4e3e566cff689c89bf8d838",
+   "bytes": 15735,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   }
