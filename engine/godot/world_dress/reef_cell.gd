@@ -207,6 +207,15 @@ func _process(_dt: float) -> void:
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
 	if _next < _chunk_order.size(): fill(BUDGET_MS)
 
+## True when the cell draws its final picture for the current eye and view: every draw made, no pick running, and the last pick
+## taken at this eye/view (so _process would not start another). Shot tools and checks wait on it (a shot taken before it showed
+## different colonies on the same build: 45% of pixels changed between two runs of one Arch camera, 12 Dec).
+func idle() -> bool:
+	if _task >= 0 or _made < _rids.size() or picks == 0: return false
+	var v := _view()
+	var f: Vector3 = v[2] if v.size() == 5 else Vector3.ZERO
+	return _eye().distance_to(_last_eye) <= MOVE_M and f.dot(_last_fwd) >= cos(deg_to_rad(TURN_DEG * 0.5))
+
 ## Adds collision shapes for up to budget_ms (nearest the eye first); returns true when all are in. budget_ms < 0: all now.
 ## One static body and one area per 16 m chunk, its shapes added while it is out of the space and put in the space once (adding
 ## shapes one by one to a body in the space rebuilt its compound every time: 0.3 ms a shape).

@@ -48,7 +48,8 @@ for (const gk of Object.keys(groups).sort()) {
   // round 3 close levels (critique r2: close corals read as pillows at the 2,500-triangle sketch): the maker's 'view' detail cut to CLOSE tris lead the
   // candidates; level 0 is the first (20k), which meets the maker's CLOSE_MIN (colony.js buildFor: tables' branchlet field melts under 20k). The chain rule
   // (shape switch vs the full view, density row) then keeps a lower cut only from where it pays.
-  const CLOSE = (process.env.CLOSE || '20000,10000,5000').split(',').filter(Boolean).map(Number);
+  const POP = process.env.POP === '1', POPDIRS = [[0.9, -0.7, 0.55], [-0.8, 0.5, 0.3]], POP_ALB = [170, 130, 95];     // pop gate (see per-level switch below)
+const CLOSE = (process.env.CLOSE || '20000,10000,5000').split(',').filter(Boolean).map(Number);
   const budgets = [...CLOSE.map(t => 'v' + t), null, 1200, 600, C.MID_TRIS[mk] || C.MID_TRIS.default, 150, C.FAR_TRIS[mk] || 80];
   const cut = b => typeof b === 'string' ? { detail: 'view', skinOpt: { tris: +b.slice(1) } } : b ? { detail: 'sketch', skinOpt: { tris: b } } : { detail: 'sketch' };
   const per = names.map(name => {
@@ -67,7 +68,11 @@ for (const gk of Object.keys(groups).sort()) {
     if (!measure) return { name, e, lv: raw, W, dens, sw: null, tris: lv.map(m => m.idx.length / 3) };
     if (RESELECT && e.sw_all && e.ref_w) return { name, e, lv: raw, W, dens, sw: e.sw_all.map(q => q.from_m * W_ / e.ref_w), tris: lv.map(m => m.idx.length / 3) };
     const view = scaled(C.build(g.rec, place, { detail: 'view' }), k);
-    const shape = lv.map(m => L.switchDistance(L.deviation(view, m, 8000, 11).p99, 1, 4));
+    let shape = lv.map(m => L.switchDistance(L.deviation(view, m, 8000, 11).p99, 1, 4));
+    // POP GATE (reef life 12 Dec; port of world/lod run_lod.js v5 rule, GAPS G7/G10): the deviation switch is positional, so a level that keeps the
+    // outline but loses the surface relief (brain grooves, boulder lobes) passed at 4 m and read as a smooth pebble (Fable r11-r12). Push each
+    // switch out until the Probes L1 pop bar holds: <= 0.5 % of pixels past dE 5 and mean dE <= 1, worst of two views, fog on. POP=1 = on (off by default: 12 Dec test on brains, the density row forces the switch anyway; root = grooves need a normal map on low levels, HARD_PROBLEMS reef-grooves).
+    if (POP) shape = shape.map((d, i) => { if (i === 0) return d; let x = Math.max(d, 0.3); for (let gg = 0; gg < 30 && x < VIS_M; gg++) { const pp = L.popAt(view, lv[i], x, POPDIRS, POP_ALB, null, false); if (pp.jumpShare <= 0.005 && pp.meanDE <= 1) break; x = +(x * 1.12).toFixed(3); } return x; });
     const G = L.gateSwitch(lv.map((m, i) => ({ mesh: m, shapeM: shape[i] })));
     return { name, e, lv: raw, W, dens, sw: G.map(q => q.switchM), tris: lv.map(m => m.idx.length / 3) };
   });
