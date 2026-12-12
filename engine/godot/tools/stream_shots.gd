@@ -161,6 +161,27 @@ func _turn_shots(wh: WorldHeight) -> void:
 	var sw := Vector3(ctr.x - 40.0, sy - 0.5, ctr.y + 30.0)   # just under the surface, looking level across the lagoon
 	shots.append(["t%02d_just_under_level" % n, sw, sw, sw + Vector3(-30.0, -0.5, 30.0), false, true]); n += 1
 	_place_shots(wh)
+	# World Maker rock views (level design R4): the profile's own cameras for the grown rock, island frame (x east, y north, z up)
+	var rk := 1
+	for v in wh.rock.get("views", []):
+		var ve: Array = v.eye; var vl: Array = v.look
+		var ce := Vector3(ve[0] + wh.origin.x, wh.surface_y + ve[2], -ve[1] + wh.origin.y)
+		var cl := Vector3(vl[0] + wh.origin.x, wh.surface_y + vl[2], -vl[1] + wh.origin.y)
+		shots.append(["r%02d_%s" % [rk, v.name], ce, ce, cl, false, true]); rk += 1
+	# World Maker heads views (level design R5): the profile's cameras for the Giant Heads forest (same frame)
+	var hk := 1
+	for v in wh.heads.get("views", []):
+		var he: Array = v.eye; var hl: Array = v.look
+		var ce := Vector3(he[0] + wh.origin.x, wh.surface_y + he[2], -he[1] + wh.origin.y)
+		var cl := Vector3(hl[0] + wh.origin.x, wh.surface_y + hl[2], -hl[1] + wh.origin.y)
+		shots.append(["h%02d_%s" % [hk, v.name], ce, ce, cl, false, true]); hk += 1
+	# World Maker landform views (level design R9): the profile's own cameras, e.g. the Gate pass (same frame)
+	var gk := 1
+	for v in wh.views:
+		var ge: Array = v.eye; var gl: Array = v.look
+		var ce := Vector3(ge[0] + wh.origin.x, wh.surface_y + ge[2], -ge[1] + wh.origin.y)
+		var cl := Vector3(gl[0] + wh.origin.x, wh.surface_y + gl[2], -gl[1] + wh.origin.y)
+		shots.append(["g%02d_%s" % [gk, v.name], ce, ce, cl, false, true]); gk += 1
 	# colour match probes (pale square from above, r3 critique): looking straight down at open lagoon sand from 3 m, on the
 	# drawn lagoon tile (c1) and on the streamed ground just outside it (c2); AO_LIVE_PAINT=1 draws the streamed near ground
 	# with the far tiers' paint instead of the ground material (A/B)
@@ -179,7 +200,12 @@ const PLACES := [["wall", 250.0, 20.0, 60.0], ["canyons", 200.0, -110.0, 40.0], 
 func _place_shots(wh: WorldHeight) -> void:
 	var sy := wh.surface_y
 	var k := 1
-	for pl in PLACES:
+	# the record's places when the world descriptor lists them (World Maker 0.1.1, level design R3), else the old copied list
+	var list := PLACES
+	if not wh.places.is_empty():
+		list = []
+		for p in wh.places: list.append([p.name, float(p.x), float(p.y), float(p.r)])
+	for pl in list:
 		var c := Vector2(pl[1], -pl[2]) + wh.origin
 		var r: float = pl[3]
 		# the deeper side: the direction (of 16) whose ground r + 12 m out is lowest
@@ -190,17 +216,19 @@ func _place_shots(wh: WorldHeight) -> void:
 			var y := wh.y_at(q.x, q.y)
 			if y < lo: lo = y; best = d
 		var cy := wh.y_at(c.x, c.y)
+		# viewing distance: the water's reach, not the place's size (R3: the Wall's r 60 put the camera 72 m out, all fog)
+		var dv := minf(r + 12.0, 30.0)
 		for j in 2:
 			var d: Vector2 = best if j == 0 else Vector2(-best.y, best.x)
-			var q := c + d * (r + 12.0)
+			var q := c + d * dv
 			var cam := Vector3(q.x, minf(wh.y_at(q.x, q.y) + 6.0, sy - 1.5), q.y)
 			var look := Vector3(c.x, minf(cy + 2.0, sy - 2.0), c.y)
-			shots.append(["p%d_%s_%s" % [k, pl[0], "in" if j == 0 else "along"], cam, cam, look, false, true])
+			shots.append(["p%02d_%s_%s" % [k, pl[0], "in" if j == 0 else "along"], cam, cam, look, false, true])
 		# three-quarter from above (turnaround rule): from the deeper side, high over the place, looking down into it, so its
 		# relief (grooves, the Wall's break, the Gate's two masses) reads against the floor instead of only on the skyline
-		var qa := c + best * (r * 0.9 + 8.0)
-		var ca := Vector3(qa.x, minf(cy + r * 0.7 + 6.0, sy - 1.5), qa.y)
-		shots.append(["p%d_%s_above" % [k, pl[0]], ca, ca, Vector3(c.x, cy, c.y), false, true])
+		var qa := c + best * minf(r * 0.9 + 8.0, 24.0)
+		var ca := Vector3(qa.x, minf(cy + minf(r * 0.7 + 6.0, 22.0), sy - 1.5), qa.y)
+		shots.append(["p%02d_%s_above" % [k, pl[0]], ca, ca, Vector3(c.x, cy, c.y), false, true])
 		k += 1
 
 func _next() -> void:
@@ -232,7 +260,7 @@ func _next() -> void:
 		if not game_shader.has(t): game_shader[t] = m.shader
 		m.shader = game_shader[t] if sh[5] else MAP
 		var tint := Vector3.ONE
-		if sh[4]: tint = {"live": Vector3(0.45, 1.3, 0.45), "far": Vector3(1.4, 1.05, 0.35), "horizon": Vector3(0.4, 0.6, 1.5)}[t]
+		if sh[4] or OS.get_environment("AO_TINT") == "1": tint = {"live": Vector3(0.45, 1.3, 0.45), "far": Vector3(1.4, 1.05, 0.35), "horizon": Vector3(0.4, 0.6, 1.5)}[t]
 		m.set_shader_parameter("tier_tint", tint)
 	g.mounts.set_mount("sea", sh[5])
 	cam.environment = game_env if sh[5] else map_env  # map shots: a plain background, no haze, no exposure (unshaded relief)

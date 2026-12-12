@@ -864,17 +864,17 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "0afbd4f10cf25746ae5f2f8e5cdd1388",
-   "bytes": 608,
-   "store": "project files assets/world/island/",
-   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+   "md5": "e082d8e02cf8709c8b1838d03c0c0d12",
+   "bytes": 13223,
+   "store": "project files assets/world/island_r12/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12: reef flat grown + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "3fb07929199a9bd7d311702c35efc965",
+   "md5": "eaf371c44bede8e7538159f55bc7139c",
    "bytes": 720000,
-   "store": "project files assets/world/island/",
-   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+   "store": "project files assets/world/island_r12/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -885,10 +885,31 @@
   },
   {
    "path": "engine/godot/assets/world/island/substrate_1m.rgba",
-   "md5": "38593ae04c47cb9120d292fde26d7a3a",
+   "md5": "71757e222a81e5943a1e63b61bb382a2",
    "bytes": 1440000,
-   "store": "project files assets/world/island/",
-   "built_by": "tools/world/export_substrate.js (World Sketch gen.js zones + erosion bake 29 cover: R zone, G loose x2/255 m, B hard /255, A shelter /255; rows +z)"
+   "store": "project files assets/world/island_r12/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
+  },
+  {
+   "path": "engine/godot/assets/world/island/rock_wall.bin",
+   "built_by": "tools/worldmaker (S3 rock, level design R4)",
+   "md5": "8d2399d02f48ce459096cb036067389e",
+   "bytes": 6336364,
+   "store": "project files assets/world/island_r8/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/coral_heads.bin",
+   "built_by": "tools/worldmaker (S3 heads, Giant Heads forest v56 builder, level design R5)",
+   "md5": "a1413f9b33f6f7e22b8e2d27ec02af2c",
+   "bytes": 108015792,
+   "store": "project files assets/world/island_r6/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/clasts.bin",
+   "built_by": "tools/worldmaker (S3 heads rubble clasts, Debris maker pieces, level design R7)",
+   "md5": "9f335418a24a00e389badc8d7b7473f3",
+   "bytes": 145524,
+   "store": "project files assets/world/island_r7/"
   }
  ]
 }

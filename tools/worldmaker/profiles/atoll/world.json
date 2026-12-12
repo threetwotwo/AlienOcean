@@ -1,0 +1,392 @@
+{
+ "schema": "worldmaker/1",
+ "name": "atoll",
+ "note": "The streamed atoll level (AO_WORLD=island). Ground of record since 11 Dec (level design round 2, critic r1: 3.6 vs 3.2 for bake 29): Terrain thread's stand-in v18 (12 Nov), rebuilt as record + bake dz (drift 0). Previous ground: bake 29 (profiles/atoll_b29). Record v21 since 11 Dec (level design R11: the reach shaped by flow; v20 = R10 shoal, fallback commit 7081576; v20: v19 = R9 pass, fallback commit f22a16f; R9): v18_roof plus passes[0].inner, the Gate's channel through the back reef and its sand fan (the bake's dz fades where the pass reshaped the landform; fallback = record v18_roof, commit e799eae). Record and bake live in project files until the record moves into the repo.",
+ "roots": {
+  "pf": "/mnt/project-files",
+  "repo": "../../../.."
+ },
+ "cell": 1,
+ "record": {
+  "path": "pf:world/erosion/handover/standins/rec_flawless_proposal_v21_reach.json",
+  "md5": "684a15b14befeb4ab8fff1a95573c0ff"
+ },
+ "bake": {
+  "path": "pf:world/erosion/handover/standins/bake_flawless_proposal_v18.json",
+  "md5": "395eebcae22b2ef5b774315dabda1a1b"
+ },
+ "ground": {
+  "kind": "record-plus-dz"
+ },
+ "export": {
+  "dir": "repo:engine/godot/assets/world/island"
+ },
+ "rock": {
+  "wall": {
+   "note": "The Wall (record pin wall, x 250 y 20 r 60): a drowned sea cliff. Stillstand notches at the old Wall's depths (rock-wall/1 stylised_v3s: -22, -37, -52), hard benches under them, coral buttresses fed by the swell from 90 deg, one prow at y 4 with a window, a joint alcove at y 64. Level design round 4.",
+   "stillstands": [
+    -22,
+    -37,
+    -52
+   ],
+   "seed": 11,
+   "views": [
+    {
+     "name": "from_blue",
+     "eye": [
+      257,
+      12,
+      -22
+     ],
+     "look": [
+      241,
+      22,
+      -26
+     ]
+    },
+    {
+     "name": "along_north",
+     "eye": [
+      254,
+      -34,
+      -20
+     ],
+     "look": [
+      244,
+      30,
+      -24
+     ]
+    },
+    {
+     "name": "prow_window",
+     "eye": [
+      258,
+      -8,
+      -18
+     ],
+     "look": [
+      246,
+      4,
+      -18
+     ]
+    },
+    {
+     "name": "over_lip",
+     "eye": [
+      237,
+      30,
+      -6
+     ],
+     "look": [
+      250,
+      33,
+      -34
+     ]
+    },
+    {
+     "name": "ledge_close",
+     "eye": [
+      250,
+      36,
+      -35
+     ],
+     "look": [
+      242,
+      44,
+      -38
+     ]
+    },
+    {
+     "name": "rim_lagoonside",
+     "eye": [
+      214,
+      -27,
+      -5.5
+     ],
+     "look": [
+      226,
+      -23,
+      -8.5
+     ]
+    }
+   ]
+  },
+  "heads": {
+   "note": "Giant Heads (record pin heads, x 120 y 80): the approved coral-tree forest, Giant Heads thread v56 (Gary 'Keep v56' 12 Nov 2026): 37 trees on layout v9g (clumps, outliers, a bay, trunks off the cave's thin roof, keep-clear skylight and curtain crack). Builder options = v56_opts.json unchanged; the ground is now this build's drawn ground. Level design round 5.",
+   "layout": "heads_layout_v9g.json",
+   "opts": {
+    "vary": 1,
+    "cleft": 0.8,
+    "lumps": 1.2,
+    "rimStep": 0.25,
+    "rings": 0.12,
+    "drama": 1.4,
+    "slots": 0,
+    "slotW": 0.65,
+    "slotL": 1.1,
+    "slotGap": 5,
+    "stem": 0.32,
+    "capT": 1.4,
+    "stemLean": 0.25,
+    "stemWaist": 0.1,
+    "stemTop": 0.9,
+    "stemTopH": 2.2,
+    "stemFlute": 0.12,
+    "seamFill": 1,
+    "capGate": 0.15,
+    "tiers": 1,
+    "lobeJit": 1.3,
+    "lobeVar": 0.45,
+    "stemVar": 0.2,
+    "capGateW": 0.85,
+    "crown": 1,
+    "tierK": 6.0,
+    "crownGap": 0.3,
+    "vSep": 3.0,
+    "crownShade": 0.35,
+    "crownWob": 0.22,
+    "crownAge": 1.6,
+    "crownMeander": 0.6,
+    "crownGround": 2.0,
+    "win": 0,
+    "winR": 1.8,
+    "capTaper": 0.68,
+    "capTaperW": 3.5,
+    "ringJit": 0.5,
+    "capTilt": 5,
+    "tree": 1,
+    "treeFork": 0.32,
+    "treeClump": 1.3,
+    "treeLimbR": 0.7,
+    "treeTrunk": 0.15,
+    "treeFootFlare": 0.3,
+    "treeStyle": "grove",
+    "treeLean": 0.06,
+    "treeDome": 0.2,
+    "treeMinR": 0.24,
+    "treeTipR": 0.95,
+    "treeRisePow": 0.8,
+    "treeTipA": 2.0,
+    "treePads": "",
+    "treePadsAuto": 1,
+    "age": {
+     "amount": 1.0,
+     "bySize": true,
+     "currentDeg": 0
+    },
+    "treeColour": "#ea6a91",
+    "treeColourAge": 0.3,
+    "treeTipWash": 0.5,
+    "treeTipPale": "#f7e3d8",
+    "treeTipWear": 0.14,
+    "treeTipWearR": 0.5,
+    "treeClean": 1,
+    "treeApron": 1.0,
+    "treeFootLobes": 0.8,
+    "crownMaxR": 9.4,
+    "treeAgeTo": "#dc5a84",
+    "manifold": 1,
+    "subdiv": 0,
+    "refine": 1,
+    "refineCfg": {
+     "turn": 30,
+     "len": 0.07,
+     "liftMax": 0.004
+    },
+    "tierJit": 0.8,
+    "fine": 2,
+    "relax": 3,
+    "tierPow": 1.6,
+    "decimate": 0.6
+   },
+   "lod1_ratio": 0.08,
+   "tile_m": 32,
+   "views": [
+    {
+     "name": "canopy_above",
+     "eye": [
+      110,
+      48,
+      -2
+     ],
+     "look": [
+      113,
+      80,
+      -7
+     ]
+    },
+    {
+     "name": "among_trunks",
+     "eye": [
+      103,
+      70,
+      -8.5
+     ],
+     "look": [
+      118,
+      88,
+      -6.5
+     ]
+    },
+    {
+     "name": "hero_foot",
+     "eye": [
+      112,
+      85,
+      -9.2
+     ],
+     "look": [
+      121,
+      96,
+      -8
+     ]
+    },
+    {
+     "name": "skylight_up",
+     "eye": [
+      120,
+      80,
+      -10
+     ],
+     "look": [
+      121,
+      84,
+      -1
+     ]
+    }
+   ],
+   "feet": "heads_trunk_feet_v56.json",
+   "ground": {
+    "note": "R6: the ground from the forest's causes: rubble platform under clumps (shed limbs + dead framework), scour moat round each foot (current from the east, 90 deg compass, as the builder's age.currentDeg 0), rubble apron at the drip line and downstream; aisles and the bay stay sand",
+    "platform_m": 0.5,
+    "moat_m": 1.0,
+    "moat_w": 2.6,
+    "apron_m": 3.0,
+    "apron_w": 2.5,
+    "keep_m": 6,
+    "current_from_deg": 90
+   },
+   "rubble": {
+    "note": "R7: rubble clasts shed from the forest (Debris maker reef_rock at broken/colonised/encrusted, 200 tris), rolled downslope and downstream, settled touching but not overlapping (touch 0.75)",
+    "seed": 7,
+    "pieces": 9,
+    "detail": "tiny",
+    "density": 8,
+    "size": [
+     0.2,
+     0.7
+    ],
+    "bury": [
+     0.3,
+     0.5
+    ],
+    "drift": 0.35,
+    "touch": 0.75,
+    "sand_keep": 0.2
+   }
+  }
+ },
+ "views": [
+  {
+   "name": "spawn_to_mouth",
+   "eye": [
+    -158,
+    6,
+    -1.5
+   ],
+   "look": [
+    -178,
+    40,
+    -5
+   ]
+  },
+  {
+   "name": "gate_from_sea",
+   "eye": [
+    -252,
+    46,
+    -12
+   ],
+   "look": [
+    -215,
+    50,
+    -8
+   ]
+  },
+  {
+   "name": "in_channel",
+   "eye": [
+    -200,
+    38,
+    -5
+   ],
+   "look": [
+    -166,
+    46,
+    -6.5
+   ]
+  },
+  {
+   "name": "fan_above",
+   "eye": [
+    -152,
+    28,
+    -0.8
+   ],
+   "look": [
+    -137,
+    44,
+    -3.5
+   ]
+  },
+  {
+   "name": "shoal_face_from_lagoon",
+   "eye": [
+    -108,
+    50,
+    -2.4
+   ],
+   "look": [
+    -130,
+    45,
+    -2.6
+   ]
+  },
+  {
+   "name": "back_reef_flat",
+   "eye": [
+    -176,
+    48,
+    -1.3
+   ],
+   "look": [
+    -186,
+    72,
+    -2.4
+   ]
+  }
+ ],
+ "reef_flat": {
+  "note": "level design R12 (12 Dec): the back reef and reef flat grown (microatolls + patch heads), not a table; keep-clear boxes: the Giant Heads forest and the Wall rock (their own stages own that ground)",
+  "seed": 5,
+  "spacing": 3.2,
+  "density": 0.8,
+  "patch_cell": 22,
+  "r_max": 3.5,
+  "gap": 0.6,
+  "boxes": [
+   [
+    55,
+    175,
+    25,
+    135
+   ],
+   [
+    210,
+    300,
+    -70,
+    100
+   ]
+  ]
+ }
+}
