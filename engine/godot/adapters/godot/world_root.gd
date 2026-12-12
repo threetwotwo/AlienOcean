@@ -115,7 +115,11 @@ static var twilight_dim := float(OS.get_environment("AO_TWILIGHT_DIM")) if OS.ge
 static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_environment("AO_STORM_DIM") != "" else 2.5   # Gary picked storm D (29 Nov 00:54Z)
 ## share of colour taken out under a full deck (x overcast^2): a storm's lagoon goes grey-green instead of holiday cyan
 static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.45
-static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else 0.2   # water hue 189 -> 194 deg at the key frame, sand unchanged
+## Style candidates (Gary 12 Dec, two-style comparison, plans/look/STYLE_AB.md): AO_STYLE=nemo|abzu, unset = today's look.
+## Water's share (look thread): nemo = today's physical water (shallow haze full, the deep dial below the knee); abzu = a strong
+## coloured gradient haze everywhere (fog 1.35), lifted teal, soft broad caustics (CausticsMap: water_caus_k.w). Env levers win.
+static var STYLE := OS.get_environment("AO_STYLE")
+static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else (0.6 if STYLE == "abzu" else 0.2)   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const VIEW_FAR_M := 6000.0      # the camera's far plane, m: past it the sky draws the far sea (look/sky.gdshader)
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m
 const GRADE_DEEP_M := Vector2(4.0, 15.0)   # deep-only grade: the eye's depth where it starts and where it is whole
@@ -151,7 +155,7 @@ static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_enviro
 ## seams: lagoon glow vs abyss vs floor stand-in vs ocean probe). Blends in per eye over water_neutral_z..+12 m; lagoon exact.
 ## AO_WATER_UNIFIED=1 on; AO_FOG_K = the water's own brightness dial (1 = matched to today's horizontal at depth)
 static var WATER_UNIFIED := float(OS.get_environment("AO_WATER_UNIFIED")) if OS.get_environment("AO_WATER_UNIFIED") != "" else 1.0
-static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else 0.5
+static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else (1.35 if OS.get_environment("AO_STYLE") == "abzu" else 0.5)
 ## GOD-RAY CARDS (Gary 5 Dec: "cards for god rays, should improve quality and performance"): soft world-stable cards along the
 ## beam (adapters/godot/god_ray_cards.gd, look/god_ray_cards.gdshader) instead of the marched shafts. AO_GOD_CARDS=1 on (the
 ## marched shafts go off); AO_GOD_CARD_K brightness lever.
@@ -564,6 +568,10 @@ func apply(cam_y: float) -> Dictionary:
 	var nul := night_under_lift if night_under_moon < -50.0 else lerpf(night_under_lift, night_under_moon, smoothstep(0.02, 0.1, moon_lux))
 	if under: bias += under_exposure_art - NIGHT_EYE_UNDER * nw + nul * nw
 	if under: bias += deep_eye_stops(water_y - cam_y)
+	# the water's haze dial (Gary 5 Dec picked 0.5 on the DEEP views) belongs to the deep: it was global, so the lagoon's haze was
+	# halved too and its shaded faces stayed near black past 20 m (coherence round 1, 12 Dec: key camera darks L* 22 vs v7c 32;
+	# at full haze 32, mids 58 vs 59). Full haze in the shallows, the picked dial below the knee, by the eye's depth (as the eye)
+	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(1.35 if STYLE == "abzu" else 1.0, WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)))
 	# twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk. Above and under water alike (look thread 11 Dec, Mac bench bug
 	# "dusk blown"): under water it was skipped, and the steady under-water eye held the lagoon at day brightness at dusk (white sand)
 	bias -= twilight_dim * 4.0 * nw * (1.0 - nw)

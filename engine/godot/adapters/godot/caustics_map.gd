@@ -68,11 +68,16 @@ func _enter_tree() -> void:
 	_push()
 
 func _exit_tree() -> void:
-	RenderingServer.global_shader_parameter_set("water_caus_k", Vector4(0.0, frozen_time, 0.0, 0.0))   # no map: per pixel
+	RenderingServer.global_shader_parameter_set("water_caus_k", Vector4(0.0, frozen_time, 0.0, _soft()))   # no map: per pixel
 
 func _push() -> void:
 	if not is_inside_tree(): return
-	RenderingServer.global_shader_parameter_set("water_caus_k", Vector4(0.0 if per_pixel else 1.0, frozen_time, 0.0 if enabled else 1.0, 0.0))
+	RenderingServer.global_shader_parameter_set("water_caus_k", Vector4(0.0 if per_pixel else 1.0, frozen_time, 0.0 if enabled else 1.0, _soft()))
 	var mode := SubViewport.UPDATE_DISABLED if (per_pixel or not enabled) else SubViewport.UPDATE_ALWAYS
 	for vp: SubViewport in slope_vps: vp.render_target_update_mode = mode
 	focus_vp.render_target_update_mode = mode; map_vp.render_target_update_mode = mode
+
+## w: the net's softness, 0 = today; 1 = the abzu style candidate's soft broad caustics (AO_STYLE=abzu; AO_CAUS_SOFT wins)
+func _soft() -> float:
+	if OS.get_environment("AO_CAUS_SOFT") != "": return float(OS.get_environment("AO_CAUS_SOFT"))
+	return 1.0 if OS.get_environment("AO_STYLE") == "abzu" else 0.0
