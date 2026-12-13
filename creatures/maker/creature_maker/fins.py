@@ -1,10 +1,11 @@
 """Stage 6, FINS: single-sheet cards from the record fin fields, root rows welded under the skin, and one fin atlas
 (rays and segments as normal relief, membrane outline cut by alpha). Output: fin meshes + fin_base.png, fin_normal.png.
 """
-import os
+import os, json
 import numpy as np
 from PIL import Image
 from .form import fair, TAIL_TIP
+from . import ao_style
 
 
 EDGE_RAYS = 25      # DEFAULT: most columns on a traced median fin card (a falcate lobe needs more than 17 to keep its tip)
@@ -24,9 +25,10 @@ RAY_DARK = 0.2     # DEFAULT: a ray is this much darker than the membrane betwee
 RAY_JOINT = 0.45    # DEFAULT: a soft ray's joints are this much darker than the ray between them
 FIN_SEE = 0.4       # DEFAULT: share of the light the membrane between the rays lets through (fin atlas alpha, exported as a blended
                     # material): a fin is a thin film on bone rays, not a board. At the margin 1 x, at the root 0.75 x
-TAIL_ROOT_IN = 0.6   # DEFAULT: the caudal fin's root row lies at least this share of the body end's round (form.tail_round) in front of its end (the
-                     # cage's last ring, form.TAIL_TIP before the body's end),
-                     # where the stalk is still 0.95 of its height: 0.92 of it stays under the skin
+TAIL_ROOT_DEPTH = 0.03   # DEFAULT (SL): the caudal fin's root row lies this far in front of the body's trailing edge (form.TAIL_TIP before its
+                         # end): the rays run forward into the skin, as the real ones run onto the hypural plate under the scaled sheath of the
+                         # fin's base (critique r0 fault 2: "the caudal ray roots sit at least 3 % L inside the body skin"; up to round 0 of the
+                         # critic loop the root lay 0.6 of the side view's round in front of the end, 1.2 % SL on the trevally, at a flat face)
 SHEATH = 0.12       # DEFAULT: body skin colour carries onto the base of the median fins and caudal over this share of the ray length
 
 
@@ -48,7 +50,10 @@ PAIR_STAND = 0.055  # DEFAULT (SL): at rest a paired fin's tip stands no further
                     # angle is one estimate (30 deg) on 26 of 28 records; the one read off a specimen (snapper: 12 deg on a fin 0.262 SL
                     # long) gives 0.054. At 30 deg the trevally's sickle pectoral (0.28 SL) stood 14 % SL out, twice the body's
                     # half-width: seen from below, a needle beside the belly (export r7)
-PAIR_HUG = 0.02     # DEFAULT (SL): at rest a fin on the flank lies along the skin under it: past its base it stands no further off that
+PAIR_HUG_R1 = 0.02  # the rule up to round 1 (planted fault 'sticker')
+PAIR_HUG = 0.03     # DEFAULT (SL), critic loop round 2 (was 0.02, linear: the tip lay 0-2 % SL off the flank, a sticker; critique r1 asks
+                    # 2-6 % SL): the blade's tip stands this far off the skin, on a square-root rise from the root (fins.hug_off)
+                    # (r1): at rest a fin on the flank lies along the skin under it: past its base it stands no further off that
                     # skin than this at the tip, growing with depth into the fin (an adducted fin follows the body). A flat blade at
                     # its out angle stood 6-8 % SL off the trevally's lower flank where the body narrows to the belly: seen from
                     # below, the far pectoral's edge read as a needle hanging under the belly (export r8)
@@ -66,6 +71,7 @@ RAY_FOLD_TOL = 0.02 # DEFAULT: a cell corner turned against the grid by more tha
 ATLAS_PAD = 8       # DEFAULT (texels): a fin's first and last ray run on this far into the atlas gutter (20 texels wide at 1024)
 ROOT_UNDER = 0.006  # DEFAULT (SL): a median fin's root row sits this far under the skin (its own root ring)
 PAIR_BASE_ROWS, PAIR_ROWS = 3, 5    # DEFAULTS: rows across a paired fin's base (the bend off the skin needs three) and beyond it
+PAIR_FAN_ROWS = 8   # DEFAULT: rows past the base of a ray fan (fan_grid): its rays bend off the body smoothly (5 rows put 20 deg in one segment: PR4)
 
 
 def fair_edge(E, hold=()):
@@ -98,10 +104,10 @@ def relaxed_grid(base, top, rows):
     return G
 
 
-def pair_rows(bw):
+def pair_rows(bw, n=None):
     """row heights (share of the ray, 0 root to 1 tip) of a paired fin: PAIR_BASE_ROWS rows across its base, where the
-    sheet bends away from the skin, then PAIR_ROWS even rows to the margin."""
-    return np.r_[np.linspace(0, bw, PAIR_BASE_ROWS + 1)[:-1], np.linspace(bw, 1, PAIR_ROWS + 1)]
+    sheet bends away from the skin, then n (PAIR_ROWS) even rows to the margin."""
+    return np.r_[np.linspace(0, bw, PAIR_BASE_ROWS + 1)[:-1], np.linspace(bw, 1, (n or PAIR_ROWS) + 1)]
 
 
 def winslow(G):
@@ -302,9 +308,249 @@ def insertion(G, t, floor=None):
     return W, s_ins
 
 
+# ---- the paired fin as a ray fan on a bony base (critic loop round 5). A real pectoral is a fan of segmented, branching soft rays
+# whose heads sit in a curved row on the girdle's radials under a fleshy base; the membrane between them is thin and pleated by the
+# rays, the margin is led by the ray tips, and the fin folds by turning its rays about their own heads. Up to round 4 the sheet was a
+# grid of EDGE_RAYS columns laid between the traced outline and a straight root (fins.ray_grid), its rows slid onto a shorter root
+# (fins.insertion): the atlas drew the record's rays on columns that were not rays, so they ran parallel, kinked where the slide
+# eased off, ended on a smooth CG outline and started on a straight cut (Fable rubric 11 Dec F-c 4/15; critique r2 N2; export r19).
+# Port of the Fins thread's R1a paired rods (FRODPAIR, fins_work/frayrod wc4 parts/fins.js: "the fan's columns sit on the ray grid
+# j / (2n - 2), rays at even j, membrane at odd", membrane FRODPMEM of a ray's relief, relief eased in over the base and only where
+# the rays stand apart) and the R2 base-bone rule (each ray stands on a radial in a row against the cleithrum: RAYS_PLAN.md)
+ROOT_BOW = 0.08     # DEFAULT: the row of ray heads on the radials bows to the rear by this share of its chord (the fleshy base's free
+                    # edge is round; a straight root row read as a square cut, export r19 item 6, Fable 11 Dec). The record's cleithrum
+                    # (an ESTIMATE by rule along the gill opening) bows 0.07 of its whole middle chord. 0.18 turned the grouper's base
+                    # cells 24 deg off the skin (PF4 20): the depth into the fin is read from the traced root line, so a deeper bow
+                    # starts the turn off the skin inside the base band
+MARGIN_NOTCH = 0.12 # DEFAULT: between two ray tips the membrane's edge recedes this share of the gap between them, inside the chord
+                    # from tip to tip: the margin is led by the rays. In the atlas (FRAY_GAP 0.05) the notch read as saw teeth at 1024
+                    # texels; here it is geometry, a smooth vee one membrane column wide, drawn at any distance
+PLEAT = 0.07        # DEFAULT: the membrane between two rays lies this share of their spacing toward the body: the rays stand as ridges and
+                    # the membrane between them is a shallow valley (FRODPMEM 0.4 thickness on a two-faced fin; a single sheet pleats).
+                    # Two facets of a pleat differ by 2 atan(2 x PLEAT) = 16 deg (critique r2 N2: at most 25 between rays; PF3 25)
+PLEAT_OUT = 0.2     # DEFAULT: share of the rays' length at the margin over which the pleat eases out
+RAY_ROOM = (0.0025, 0.005)   # DEFAULT (SL): rays closer than the first stand flat (no pleat), full pleat from the second. At the rubric's
+                    # whole-fish distance (about 900 px a body length) that is 2.2 and 4.5 px: geometric relief finer than two pixels
+                    # aliases into moire in a still with no AA (export r19 item 1: ray tubes on the folded pectoral). The atlas carries
+                    # the rays there (mip-mapped). Port of FRODPAIR's roomK (relief only where rays stand apart, PROD_R0 1.5 - R1 3)
+NOTCH_GRAZE = (0.4, 0.65)   # DEFAULT: sines of the angle between margin and ray over which the membrane's notch fades in (fan_grid)
+NOTCH_RUN = 0.25    # DEFAULT: share of a membrane column's length at the margin over which its end is drawn in to the notch
+TIP_GRAZE = 0.25   # DEFAULT: least weight of a stretch of margin that runs along the rays, in spacing the ray tips (fan_grid)
+PAIR_LAST_RAY = 0.15  # DEFAULT: a fan's last ray is at least this share of its leading ray (checks.PF_LAST_MIN 0.1)
+FIRST_RAY_W = 1.8  # DEFAULT: a ray fan's first ray is this much wider than its other rays in the atlas (stout leading ray)
+PAIR_TUBES = 1      # DEFAULT: ray tubes a flank fin keeps on its own leading rays (the first ray is stout, a spine-like rod at the
+                    # leading edge); the rest are the card's own ridges and the atlas's rays. Tubes on all 20 trevally pectoral rays
+                    # were 0.6 px wide in the whole-fish shot and aliased (export r19)
+
+
+def fan_grid(base, outline, nr, t, fault=None, floor=None):
+    """a paired fin's sheet built as its rays: one column per record ray (nr) at the even columns and one membrane column between
+    each two (2 nr - 1 columns, FRODPAIR's grid j / (2 nr - 2), the atlas's ray places k / (nr - 1)). base (M, 2): the traced root
+    row; outline: first root round the tip to the last root (both in the fin's flat plane); t: row heights (share of each column).
+      heads  the rays' heads sit evenly on a short row from the first root along the traced root line, PAIR_INSERT x the fin's widest
+             width across its leading ray long (never longer than traced; floor: at least this share of the traced root, the
+             stiffness rule's widening), bowed ROOT_BOW of its chord to the rear (the radials' row round the fleshy base);
+      first  the leading ray is the traced leading edge, first root to the outline's farthest point from it (its tip);
+      last   the last ray runs straight from the last head to where the rear edge stops standing on the root line (fins.ray_grid's
+             rule, PAIR_LAST at most); the traced stretch behind it, low by the root, is the membrane a fin laid on the body showed as base;
+      tips   the other ray tips lie evenly along the margin between the first ray's tip and the last's; between two tips the membrane
+             column ends MARGIN_NOTCH of the gap inside the chord from tip to tip (the edge is led by the rays, not a smooth outline);
+      rays   each column runs from its head to its tip, bowed as the two outer rays are (quad_grid: a Coons patch of the four sides,
+             Winslow's grid where straight rays would cross).
+    fault 'straightroot': the heads on a straight row (the cut before); 'smoothedge': membrane columns end on the traced outline.
+    Returns (grid (rows + 1, 2 nr - 1, 2), share of Winslow used, the heads' row length over the traced root's)."""
+    nr = max(int(nr), 2); M = 2 * nr - 1
+    O = resample(np.asarray(outline, float), 400); base = np.asarray(base, float); p0 = base[0]; c = base[-1] - p0; cl = float(np.linalg.norm(c)); c = c / cl
+    nc_ = np.array([-c[1], c[0]]); D = np.abs((O - p0) @ nc_); free = D > EDGE_FAIR_TOL
+    ja = int(np.clip((np.linalg.norm(O - p0, axis=1) * free).argmax() if free.any() else D.argmax(), 2, len(O) - 3))
+    # the first ray ends where the outline turns away from it (side_ray: a round fan's first ray is its upper edge to the corner,
+    # not the way round the margin to the farthest point; a sickle's runs to its tip)
+    jl = side_ray(O, c)
+    if jl > 0:      # ... at its corner: the sharpest turn (over EDGE_CORNER) on the way there, where side_ray reads past it
+        wt = max(2, int(round(0.4 * LEAD_WIN * len(O)))); tn = turns(O, wt)[:jl + 1]; tn[:2 * wt] = 0
+        if tn.max() >= EDGE_CORNER: jl = int(tn.argmax())
+        ja = int(np.clip(jl, 2, ja))
+    far = np.nonzero(D[ja:] > EDGE_FAIR_TOL)[0]
+    jb = ja + int(far[-1]) if len(far) else ja
+    jb = min(jb, ja + int(round((len(O) - 1 - ja) * (1 - 1 / M)))); s1 = float(np.clip((O[jb] - p0) @ c, 0.3 * cl, cl))
+    tip = O[ja]; ax = (tip - p0) / (np.linalg.norm(tip - p0) + 1e-12); width = float(np.ptp(O @ np.array([-ax[1], ax[0]])))
+    ins = min(s1, max(PAIR_INSERT * width, (floor or 0.0) * s1))
+    e_in = nc_ if (tip - p0) @ nc_ > 0 else -nc_
+    u = np.linspace(0, 1, M); bow = 0.0 if fault == 'straightroot' else ROOT_BOW
+    heads = p0 + (u * ins)[:, None] * c + (4 * bow * ins * u * (1 - u))[:, None] * e_in
+    # the last ray ends as far down the rear edge as a ray from the last head still stands LEAD_STAND off the root line: the rear
+    # edge's tips are the short lower rays' (a sickle's lower edge, a fan's lower round); what lies nearer the root than that is the
+    # membrane a fin laid on the body showed as base
+    dv = O[ja:jb + 1] - heads[-1]; stand = np.degrees(np.arccos(np.clip((dv @ c) / (np.linalg.norm(dv, axis=1) + 1e-15), -1, 1)))
+    ok = np.nonzero(stand < LEAD_STAND)[0]; jr = ja + (int(ok[0]) - 1 if len(ok) else jb - ja)
+    # ... and is no shorter than PAIR_LAST_RAY of the leading ray (PF5's floor is 0.1)
+    lead_len = float(np.linalg.norm(np.diff(O[:ja + 1], axis=0), axis=1).sum()); far_ = np.nonzero(np.linalg.norm(dv, axis=1) >= PAIR_LAST_RAY * lead_len)[0]
+    if len(far_): jr = min(jr, ja + int(far_[-1]))
+    jr = int(np.clip(jr, ja + 2, jb))
+    Tm = O[ja:jr + 1]; sm = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Tm, axis=0), axis=1))]
+    at = lambda q: np.stack([np.interp(q, sm, Tm[:, k]) for k in (0, 1)], -1)
+    # tips lie evenly across the rays, not along the margin: where the margin runs along the rays (a sickle's tip, where its long
+    # rays meet the edge at a graze) arc length counts by the sine of that graze (at least TIP_GRAZE), so neighbouring rays are not
+    # one line staggered along itself (folded cells at the trevally's tip)
+    tg = np.gradient(Tm, axis=0); tg /= np.linalg.norm(tg, axis=1, keepdims=True) + 1e-15; rd = Tm - heads.mean(0); rd /= np.linalg.norm(rd, axis=1, keepdims=True) + 1e-15
+    wgt = np.maximum(np.abs(tg[:, 0] * rd[:, 1] - tg[:, 1] * rd[:, 0]), TIP_GRAZE); sw = np.r_[0, np.cumsum(0.5 * (wgt[1:] + wgt[:-1]) * np.diff(sm))]
+    qk = np.interp(np.linspace(0, sw[-1], nr), sw, sm); tips = at(qk); T = np.zeros((M, 2)); T[0::2] = tips
+    if fault == 'smoothedge': T[1::2] = at(0.5 * (qk[1:] + qk[:-1]))
+    else:
+        a_, b_ = tips[:-1], tips[1:]; g = b_ - a_; gl = np.linalg.norm(g, axis=1, keepdims=True) + 1e-15; n_ = np.c_[-g[:, 1], g[:, 0]] / gl
+        T[1::2] = 0.5 * (tips[:-1] + tips[1:])     # on the chord; the notch is cut below, once the columns are laid
+    # each ray from its head to its tip, straight, plus the leading ray's own bow off its chord (as drawn, not turned) by a weight
+    # that falls from 1 at the leading ray to 0 at the last, scaled by the ray's length against the leading ray's: the rays of one
+    # fan, alike in shape. Neighbours differ by their straight lines' spacing and a small share of one bow, so they cannot cross
+    # (a Coons patch of a long curved leading edge and a short straight last ray crossed them at the trevally's sickle tip, and
+    # bows turned into each ray's own chord crossed them there too)
+    Lr = np.vstack([heads[:1], O[1:ja + 1]]); sl = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Lr, axis=0), axis=1))]
+    tw = np.linspace(0, 1, GRID_ROWS + 1); Lw = np.stack([np.interp(tw * sl[-1], sl, Lr[:, k]) for k in (0, 1)], -1)
+    dev = Lw - (Lr[0] + tw[:, None] * (Lr[-1] - Lr[0])); dl0 = float(np.linalg.norm(Lr[-1] - Lr[0]))
+    # the bow is a ray's smooth bend, read off the leading edge as tau (1 - tau)(a + b tau) by least squares: the trace's corners and
+    # steps (a first ray read a little past its corner) would put a kink in every ray at the same height, a ring across the fan
+    Bm = np.stack([tw * (1 - tw), tw * tw * (1 - tw)], -1); dev = Bm @ np.linalg.lstsq(Bm, dev, rcond=None)[0]
+    Gw = np.zeros((GRID_ROWS + 1, M, 2))
+    for j in range(M):
+        w = (1 - u[j]) * float(np.linalg.norm(T[j] - heads[j])) / max(dl0, 1e-15)
+        Gw[:, j] = heads[j] + tw[:, None] * (T[j] - heads[j]) + w * dev
+    if fault != 'smoothedge':
+        # between two ray tips the membrane recedes MARGIN_NOTCH of the gap inside the chord from tip to tip, square to the chord in
+        # the fin's plane; the membrane column's end is drawn in over its last NOTCH_RUN, so its cells shear with it (moved at the
+        # tip alone, a vertex where the rays graze the margin, a sickle's lower edge, folded its sliver of a cell)
+        a_, b_ = tips[:-1], tips[1:]; g = b_ - a_; gl = np.linalg.norm(g, axis=1, keepdims=True) + 1e-15; n_ = np.c_[-g[:, 1], g[:, 0]] / gl
+        n_ *= np.where(((heads[1::2] - 0.5 * (a_ + b_)) * n_).sum(1) < 0, -1.0, 1.0)[:, None]
+        # where the rays graze the margin (the sine of the angle between chord and column under NOTCH_GRAZE[1]) the notch fades out:
+        # there the rays lie closer across than their tips along the edge, and a notch crossed the neighbouring rays (trevally's
+        # sickle; its tips crowd there, staggered along the edge)
+        hd_ = heads[1::2] - 0.5 * (a_ + b_); hd_ /= np.linalg.norm(hd_, axis=1, keepdims=True) + 1e-15; sn = np.abs((g / gl)[:, 0] * hd_[:, 1] - (g / gl)[:, 1] * hd_[:, 0])
+        qg = np.clip((sn - NOTCH_GRAZE[0]) / (NOTCH_GRAZE[1] - NOTCH_GRAZE[0]), 0, 1); dep = MARGIN_NOTCH * qg * qg * (3 - 2 * qg)
+        q_ = np.clip((tw - (1 - NOTCH_RUN)) / NOTCH_RUN, 0, 1); run = q_ * q_ * (3 - 2 * q_)
+        Gw[:, 1::2] += run[:, None, None] * (dep[:, None] * gl * n_)[None]
+    give = 0.0
+    if fault == 'winslow' or folded(Gw).any():
+        G1 = winslow(Gw.copy()); give = 1.0; Gb = G1
+        for l_ in RAY_GIVE if fault != 'winslow' else ():
+            Gl = (1 - l_) * Gw + l_ * G1
+            if not folded(Gl).any(): give, Gb = l_, Gl; break
+        Gw = Gb
+    return _rows(Gw, t), give, ins / max(cl, 1e-12)
+
+
+def pleat(V, sg, t):
+    """the membrane between two rays lies PLEAT of their spacing toward the body (rays stand as ridges), eased in over the fleshy base
+    (rows from the base band to twice it) and out over the last PLEAT_OUT of the rays (FRODPAIR: the margin closes the fan from one
+    thickness; pleated to the edge, the notched sliver at a sickle's crowded tip turned over, PF3), only where the rays stand RAY_ROOM apart. V: (rows + 1, 2 nr - 1, 3), the even
+    columns rays; sg: the fin's side. Returns (V, the deepest pleat (SL))."""
+    V = V.copy(); du = np.gradient(V, axis=1); dv = np.gradient(V, axis=0); N = np.cross(du, dv)
+    N *= np.where((N[..., 2] * sg) < 0, -1.0, 1.0)[..., None]; N /= np.linalg.norm(N, axis=-1, keepdims=True) + 1e-15
+    sp = np.linalg.norm(V[:, 2::2] - V[:, :-2:2], axis=-1)                     # ray to ray, at each membrane column
+    q = np.clip((sp - RAY_ROOM[0]) / (RAY_ROOM[1] - RAY_ROOM[0]), 0, 1); room = q * q * (3 - 2 * q)
+    bw = float(t[PAIR_BASE_ROWS]) if len(t) > PAIR_BASE_ROWS else 0.0; e_ = np.clip((np.asarray(t, float) - bw) / max(bw, 1e-6), 0, 1); o_ = np.clip((1 - np.asarray(t, float)) / PLEAT_OUT, 0, 1); ease = (e_ * e_ * (3 - 2 * e_) * o_ * o_ * (3 - 2 * o_))[:, None]
+    h = PLEAT * sp * room * ease; V[:, 1::2] -= h[..., None] * N[:, 1::2]
+    return V, float(h.max()) if h.size else 0.0
+
+
+RAY_FAIR_FROM = 1.0   # DEFAULT: ... from this many times the exit (PAIR_EXIT x the base), clear of the cells checks.PB2 reads the rest angle on
+RAY_FAIR_IT = 3     # DEFAULT: passes that fair each ray of a draped fan along its length (rays are stiff: laid on the skin point by point
+                    # they took up the body's turn under the belly in one segment, 12-19 deg kinks, rings across the fan: PR4)
+
+
+def fair_rays(V, form, sg, t, bw, it=RAY_FAIR_IT):
+    """each ray (column) of a posed ray fan faired along its length past where it leaves its fleshy base (row heights t from
+    PAIR_EXIT x bw on, where checks.PB2 reads the rest angle): every pass moves each inner point's distance out from the body (z)
+    half way to the middle of its two neighbours' (the margin point's on the line through the two before it), then out of the skin
+    again (PAIR_LIFT off it, where it lies over the body). The side view (x, y) stays: the fan's layout and its rays' lengths."""
+    V = V.copy(); r0 = int(np.clip(np.searchsorted(np.asarray(t, float), RAY_FAIR_FROM * PAIR_EXIT * bw), 1, len(V) - 2))
+    X = np.clip(V[r0:, :, 0], 1e-6, form.XEND - 1e-6); Y = V[r0:, :, 1]; on = (Y > form.BOT(X) + 1e-4) & (Y < form.TOP(X) - 1e-4)
+    zs = np.where(on, np.abs(form.z_on(X, np.clip(Y, form.BOT(X) + 1e-4, form.TOP(X) - 1e-4))), -1.0) + PAIR_LIFT
+    Z = sg * V[..., 2]
+    for _ in range(it):
+        Z[r0:-1] += 0.5 * (0.5 * (Z[r0 - 1:-2] + Z[r0 + 1:]) - Z[r0:-1]); Z[-1] += 0.25 * (2 * Z[-2] - Z[-3] - Z[-1])
+        Z[r0:] = np.maximum(Z[r0:], zs)
+    V[..., 2] = sg * Z
+    return V
+
+
+def flat_fan(f, fault=None, floor=None):
+    """a traced paired fin's sheet in its own plane at rest, as paired_sheet lays it before the hinge: the outline faired (its ends
+    and tip kept), the fan closed about the first root to the record's rest angle (fold, f['fan']), the rays laid by fan_grid.
+    Returns dict(G (rows + 1, columns, 2), R0 (the traced root row, folded), p0, c (root line), e (into the fin), k (fold), bw, give, ins)."""
+    E, BL = np.asarray(f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
+    E = fair_edge(E, (int(np.linalg.norm(E - p0, axis=1).argmax()),))
+    tip = E[np.linalg.norm(E - p0, axis=1).argmax()]; e = np.array([-c[1], c[0]]); e = e if (tip - p0) @ e > 0 else -e
+    k = 1.0 if fault in ('nofold', 'erect') else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
+    def fold(P):
+        v = P - p0; rho = np.linalg.norm(v, axis=1); phi = np.arctan2(v @ e, v @ c) * k
+        return p0 + rho[:, None] * (np.cos(phi)[:, None] * c + np.sin(phi)[:, None] * e)
+    bw = f.get('base_w', PAIR_BASE); R0 = resample(fold(BL), EDGE_RAYS)
+    G, give, ins = fan_grid(R0, fold(E), f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, floor)
+    return dict(G=G, R0=R0, p0=p0, c=c, e=e, k=k, bw=bw, give=give, ins=ins, E=E, fold=fold)
+
+
 PAIR_ROOT_ROUND = 0.25   # DEFAULT: share of a paired fin's columns at each end of its root cut round (fin atlas alpha) ...
 PAIR_ROOT_FADE = 0.06    # DEFAULT: share of a paired fin's rays from the root over which its base fades in from the skin (atlas alpha)
 PAIR_ROOT_DEPTH = 0.2    # DEFAULT: ... over this share of the rays' length from the root (within the rays' convergence, PAIR_FAN)
+
+
+PAIR_REST_OUT = (19.0, 25.0)   # DEFAULT (deg): a flank fin leaves its fleshy base at the record's out angle clamped to this (critique r1
+                    # 5.1: snapper and grouper pectorals folded back 15-40 deg off the flank instead of standing out as ears; the
+                    # trevally and damsel pectorals off the skin instead of lying flat as stickers). The record's out is the default
+                    # estimate 30 on 26 of 28 records; the one read, snapper 12, is a specimen's fin pressed flat on the board.
+                    # 18: the turn over the base and the flank's curve leave 13-14 deg at checks.PB2's exit band from a rest angle of
+                    # 15 (PB2 asks 15); 25: PF4 lets the base leave the skin at 20 deg at most, a rest angle of 30 turns it 21-23
+PAIR_HUG_SOFT = 0.006   # DEFAULT (SL): the blade turns from its rest angle onto the hug over a smooth minimum this wide (no crease)
+
+
+PAIR_EXIT = 2.5     # DEFAULT: at rest a flank fin keeps its rest angle out to this many times its base's depth (checks.PB_EXIT reads it there)
+PAIR_CUP_ROOM = 0.002   # DEFAULT (SL): at rest the cup may lift the end rays this far past the hug
+PAIR_WIDE = 1.3     # DEFAULT: seen from the front a resting flank fin stays within this many times the body's widest half-width (checks.PB1
+                    # allows 1.35: critique r1, the snapper's and grouper's pectorals stood out as ears at 1.4-1.9 x)
+
+
+def max_half_width(form):
+    """the body's widest half-width (SL), from the loft's sections."""
+    x = np.linspace(0.02, form.XEND - 0.02, 200); return float(np.max(form.sec(x)[2]))
+
+
+def rest_offset(Dp, reach, Lf, out, bw):
+    """a resting flank fin's stand-off from the skin at depth Dp into it: over the base the rays turn from the skin to the rest
+    angle out (smoothstep of the angle over the base's depth Lf) and keep it to the exit (PAIR_EXIT x bw of the reach); the
+    target past it rises as the square root of the depth to PAIR_HUG at the tip, never under the exit's own stand-off; the
+    two meet on a smooth minimum (PAIR_HUG_SOFT). Returns (offset like Dp, the stand-off at the exit)."""
+    dd = np.linspace(0, max(reach, 1e-6), 400); a = out * (lambda u: u * u * (3 - 2 * u))(np.clip(dd / max(Lf, 1e-6), 0, 1))
+    free = np.r_[0, np.cumsum(0.5 * (np.sin(a[1:]) + np.sin(a[:-1])) * np.diff(dd))]
+    de = PAIR_EXIT * bw * reach; fe = float(np.interp(de, dd, free)); q = np.clip(Dp / max(reach, 1e-6), 0, 1)
+    tgt = np.maximum(np.interp(np.minimum(Dp, de), dd, free), PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.sqrt(q))
+    return np.maximum(smin(np.interp(Dp, dd, free), tgt, PAIR_HUG_SOFT), PAIR_LIFT * np.clip(Dp / max(Lf, 1e-6), 0, 1)), fe
+
+
+def drape(form, Xf, Yf, off, Lseg, it=4):
+    """the flat sheet's points (Xf, Yf: rows x columns, in the side plane) laid on the skin and stood off it by off along the
+    skin's normal; each ray's flat steps stretched until the draped steps are as long as the sheet's (Lseg). (X, Y, |Z|)."""
+    Xf, Yf = Xf.copy(), Yf.copy()
+    for _ in range(it):
+        S, N = form.skin_point(Xf, Yf, plates=False); P = S + N * off[..., None]
+        d = np.linalg.norm(np.diff(P, axis=0), axis=-1); sc = Lseg / np.maximum(d, 1e-12)
+        dx, dy = np.diff(Xf, axis=0) * sc, np.diff(Yf, axis=0) * sc
+        Xf = np.r_[Xf[:1], Xf[:1] + np.cumsum(dx, axis=0)]; Yf = np.r_[Yf[:1], Yf[:1] + np.cumsum(dy, axis=0)]
+    S, N = form.skin_point(Xf, Yf, plates=False); P = S + N * off[..., None]
+    return P[..., 0], P[..., 1], P[..., 2]
+
+
+def smin(a, b, k):
+    """smooth minimum of a and b, blended over k."""
+    h = np.clip(0.5 + 0.5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
+
+
+def hug_off(Dp, reach, fault=None):
+    """how far off the skin under it a flank fin's blade may stand at depth Dp into the fin: PAIR_LIFT at the root, rising as
+    the square root of the depth to PAIR_HUG at the tip (the rays leave the base at the rest angle, the blade lies back along
+    the body and its tip stands free; critique r1: tips 2-6 % SL off the skin, not stickers). Planted 'sticker': the rule
+    before (r1), linear to PAIR_HUG_R1 at the tip."""
+    q = np.clip(Dp / max(reach, 1e-6), 0, 1)
+    if fault == 'sticker': return PAIR_LIFT + (PAIR_HUG_R1 - PAIR_LIFT) * q
+    return PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.sqrt(q)
 
 
 def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
@@ -326,20 +572,27 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     rule before; 'hard' = no base, the whole turn on the root line; 'nofold' = step 1 left out; 'nolast' = no last ray;
     'wing' = the record's out angle whatever the fin's length; 'curtain' = depth from the chord, the turn over the base
     under the belly too; 'winslow' = the fold-free grid everywhere; 'loose' = step 4 left out, a flat blade standing off a narrowing flank)."""
-    E, BL = np.asarray(f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
+    E, BL = np.asarray(f['edge_open'] if fault == 'erect' and f.get('edge_open') else f['edge'], float), np.asarray(f['base_line'], float); p0 = BL[0]; c = BL[-1] - p0; c = c / np.linalg.norm(c)
     if fault != 'project':                  # the outline without the trace's jitter; its ends and its tip stay
         E = fair_edge(E, (int(np.linalg.norm(E - p0, axis=1).argmax()),))
     tip = E[np.linalg.norm(E - p0, axis=1).argmax()]; e = np.array([-c[1], c[0]]); e = e if (tip - p0) @ e > 0 else -e
-    k = 1.0 if fault == 'nofold' else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
+    k = 1.0 if fault in ('nofold', 'erect') else min(1.0, f['fan'] / max(fan_angle(E, BL), 1e-6))
     def fold(P):
         v = P - p0; rho = np.linalg.norm(v, axis=1); phi = np.arctan2(v @ e, v @ c) * k
         return p0 + rho[:, None] * (np.cos(phi)[:, None] * c + np.sin(phi)[:, None] * e)
     Mb = EDGE_RAYS; base = resample(fold(BL), Mb); bw = 1e-6 if fault == 'hard' else f.get('base_w', PAIR_BASE)
-    G, give = ray_grid(base, fold(E), pair_rows(bw), fault) if fault != 'project' else (relaxed_grid(base, resample(E, Mb), len(pair_rows(bw)) - 1), 1.0)
-    ins = 1.0; R0 = G[0].copy()             # the traced root row: depth into the fin is measured from it, also behind a short insertion
-    if fault not in ('project', 'wide', 'nolast', 'curtain'): G, ins = insertion(G, pair_rows(bw), _floor)   # (the planted 'nolast' and 'curtain' are the rules before: full root)
-    if info is not None:                    # the sheet in its own plane, as traced (before the fold and the hinge): what a size check compares with the trace
-        info['flat'] = G[..., :2] if k >= 1.0 or fault == 'project' else insertion(ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0], pair_rows(bw), _floor)[0] if fault not in ('wide', 'nolast', 'curtain') else ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0]
+    old_grid = fault in ('project', 'wide', 'nolast', 'curtain', 'cardgrid') or not f.get('rest')   # the fan is the resting flank fin's (the pectoral)   # planted: the rules before (EDGE_RAYS columns, no ray fan)
+    if old_grid:
+        G, give = ray_grid(base, fold(E), pair_rows(bw), fault) if fault != 'project' else (relaxed_grid(base, resample(E, Mb), len(pair_rows(bw)) - 1), 1.0)
+        ins = 1.0; R0 = G[0].copy()             # the traced root row: depth into the fin is measured from it, also behind a short insertion
+        if fault not in ('project', 'wide', 'nolast', 'curtain'): G, ins = insertion(G, pair_rows(bw), _floor)   # (the planted 'nolast' and 'curtain' are the rules before: full root)
+        if info is not None:                    # the sheet in its own plane, as traced (before the fold and the hinge): what a size check compares with the trace
+            info['flat'] = G[..., :2] if k >= 1.0 or fault == 'project' else insertion(ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0], pair_rows(bw), _floor)[0] if fault not in ('wide', 'nolast', 'curtain') else ray_grid(resample(BL, Mb), E, pair_rows(bw), fault)[0]
+    else:
+        # the fin built as its rays (critic loop round 5): one column a record ray, a membrane column between, heads on a bowed row
+        G, give, ins = fan_grid(base, fold(E), f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, _floor); R0 = base.copy()
+        if info is not None:
+            info['flat'] = G[..., :2] if k >= 1.0 else fan_grid(resample(BL, Mb), E, f['rays'], pair_rows(bw, PAIR_FAN_ROWS), fault, _floor)[0]
     S, D = (G - p0) @ c, (G - p0) @ e; reach = float(D.max())
     # depth into the fin is measured from the root row itself, not from the chord between its ends: a root line drawn through
     # a marked base bows off the chord, and what lay between the two stayed unturned (under the belly: a curtain, export r7)
@@ -379,8 +632,12 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
         return X, Y, Z, skin + PAIR_LIFT + (PAIR_CLEAR - PAIR_LIFT) * step(Dp)
     # the blade is stiff: where the record's out angle would put it through the body it swings further out, a degree at a
     # time, until it is clear (a fin laid back beside a deep belly; a fin held close on a flank that still widens)
-    out_ = float(f['out'])
-    if fault not in ('project', 'wing', 'hard'):   # at rest the tip stands no further out than PAIR_STAND: a long fin lies nearer the body
+    out_ = float(f['out']); rest = bool(f.get('rest')) and not under and fault not in ('project', 'wing', 'hard', 'sticker')
+    if rest:
+        # a fin on the flank leaves its fleshy base at its rest angle, PAIR_REST_OUT (the record's out clamped to it; critique r1:
+        # folded 15-40 deg off the flank, not an ear and not a sticker); past the base the hug lays the blade back along the body
+        out_ = float(np.clip(out_, *PAIR_REST_OUT))
+    elif fault not in ('project', 'wing', 'hard'):   # at rest the tip stands no further out than PAIR_STAND: a long fin lies nearer the body
         out_ = min(out_, float(np.degrees(np.arcsin(min(1.0, PAIR_STAND / max(reach, 1e-6))))))
     turn = -1.0 if under else 1.0          # (under the belly the body is above the fin: there it clears by hanging nearer the vertical)
     out0 = out_
@@ -391,33 +648,72 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     if under and out_ <= 0.0: out_ = out0     # no angle clears it (a fin laid back along a belly that drops behind it): the rest angle stands
     X, Y, Z, floor = place(np.radians(out_))
     if fault != 'project' and not under: Z = np.maximum(Z, floor)       # over its base a fin on the flank lies on the skin
-    if fault not in ('project', 'wing', 'hard', 'loose') and not under:
+    if rest and fault != 'loose':
+        # at rest on the flank (critic loop round 2) the fin is draped on the body: every point of the flat sheet is laid on the
+        # bare skin under it (form.skin_point; the fleshy base, a plate of the form, fills the wedge under its base) and stood off it along the
+        # skin's normal by one smooth profile of its depth into the fin (rest_offset): the rays leave the base at the rest angle,
+        # keep it out to PAIR_EXIT x the base's depth, then rise more slowly to PAIR_HUG off the skin at the tip. Laid point by
+        # point with clamps (r1, and this round's first tries) the blade creased where a clamp let go (PF3 30-75 deg). Every ray
+        # keeps its length (each flat step is stretched until its draped step is as long). The rest angle comes down a degree
+        # at a time (not under PAIR_REST_OUT[0]) until the exit stands no further off than the tip will (no blade folding back
+        # on itself) and the fin stays within PAIR_WIDE x the body's widest half-width seen from the front
+        hw = PAIR_WIDE * max_half_width(form); Xf, Yf, _, _ = place(0.0)
+        Gf = np.concatenate([G[..., :2], np.zeros(G.shape[:2] + (1,))], -1) if G.shape[-1] == 2 else G
+        Lseg = np.linalg.norm(np.diff(Gf[..., :2], axis=0), axis=-1)
+        while True:
+            off, exit_off = rest_offset(Dp, reach, Lf, np.radians(out_), bw)
+            X, Y, Z = drape(form, Xf, Yf, off, Lseg)
+            if (np.abs(Z).max() <= hw and exit_off <= PAIR_HUG) or out_ <= PAIR_REST_OUT[0]: break
+            out_ = max(out_ - 1.0, PAIR_REST_OUT[0])
+        floor = Z.copy(); tgt = off
+    elif fault not in ('project', 'wing', 'hard', 'loose') and not under:
         # 4 hug: past its base the blade follows the flank, no further off the skin under it than PAIR_HUG at its depth;
         # off the side outline (a tip that reaches the belly) the skin is the outline's own edge
         Xc = np.clip(X, 1e-6, form.XEND - 1e-6); Yc = np.clip(Y, form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
-        hug = np.abs(form.z_on(Xc, Yc)) + PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.clip(Dp / max(reach, 1e-6), 0, 1)
-        Z = np.minimum(Z, np.maximum(hug, floor))
+        hug = np.abs(form.z_on(Xc, Yc)) + hug_off(Dp, reach, fault)
+        Z = smin(Z, np.maximum(hug, floor), PAIR_HUG_SOFT) if rest else np.minimum(Z, np.maximum(hug, floor))
     V = np.stack([X, Y, sg * Z], -1)
     cup = 0.0
     if fault not in ('project', 'flat') and not under:
         # a flank fin: cupped past its base, and the hug still holds (nothing past the base
         # further off the skin under it than PAIR_HUG at its depth). A fin hung under the belly is left as posed
         V, cup = shape_blade(V, Dp, reach, Lf, sg)
-        if fault != 'loose':
+        if rest and fault != 'loose':        # the cup lifts the end rays off the draped blade by no more than PAIR_CUP_ROOM
+            Zc = sg * V[..., 2]; V[..., 2] = sg * np.clip(Zc, floor - PAIR_CUP_ROOM, floor + PAIR_CUP_ROOM)
+        elif fault != 'loose':
             Xc = np.clip(V[..., 0], 1e-6, form.XEND - 1e-6); Yc = np.clip(V[..., 1], form.BOT(Xc) + 1e-4, form.TOP(Xc) - 1e-4)
-            cap = np.abs(form.z_on(Xc, Yc)) + PAIR_LIFT + (PAIR_HUG - PAIR_LIFT) * np.clip(Dp / max(reach, 1e-6), 0, 1)
+            cap = np.abs(form.z_on(Xc, Yc)) + hug_off(Dp, reach, fault)
             V[..., 2] = sg * np.minimum(sg * V[..., 2], np.maximum(cap, Z))
-    if info is not None: info.update(out_used=out_, fold=round(k, 3), under=bool(under), give=give, cup=round(cup, 5), insertion=round(ins, 3))
-    if under: V[0, :, 1] += ROOT_SINK * np.sign(cen - V[0, :, 1])       # the root row goes under the skin: up into the belly,
+    pl_ = 0.0
+    if not old_grid and fault not in ('kink', 'loose'): V = fair_rays(V, form, sg, pair_rows(bw, PAIR_FAN_ROWS), bw)
+    if not old_grid and fault != 'nopleat': V, pl_ = pleat(V, sg, pair_rows(bw, PAIR_FAN_ROWS))
+    if info is not None: info.update(pleat=round(pl_, 5), out_used=out_, fold=round(k, 3), rest_fold=f.get('rest_fold', 1.0), under=bool(under), give=give, cup=round(cup, 5), insertion=round(ins, 3))
+    if under: V[0, :, 1] += ROOT_SINK * np.sign(form.sec(V[0, :, 0])[0] - V[0, :, 1])       # the root row goes under the skin: up into the belly,
     else: V[0, :, 2] -= sg * ROOT_SINK                                   # or in from the flank
-    if ins < 1.0 and blade_bend(V, bw) > PAIR_STIFF:
+    if ins < 1.0 and blade_crease(V, bw, f['rays']) > PAIR_STIFF:
         # the blade is stiff: where the narrow insertion would crease it (the corner behind the insertion held down by the hug
         # on a flank that narrows under it) the insertion widens, a tenth of the root at a time, until the blade is flat
         return paired_sheet(form, f, sg, fault, info, _floor=min(1.0, ins + 0.1))
     return V
 
 
-PAIR_STIFF = 25.0   # DEFAULT (deg): no blade cell further off the blade's mean plane than this (the PF3 limit, checks.PF_FLAT_MAX)
+PAIR_STIFF = 25.0   # DEFAULT (deg): no blade cell turned further off its neighbour than this (a crease; the PF3 limit, checks.PF_FLAT_MAX).
+                    # Up to round 1 it was read off the blade's mean plane: at rest a flank fin now leaves its base at its rest angle
+                    # and lies back along the body (a smooth bend of 20-40 deg over a third of its reach), which is no crease
+
+
+def blade_crease(V, bw, rays=0):
+    """the largest angle (deg) between two neighbouring cells (along a ray or across) past a paired fin's base (further
+    from its root row's line than 1.25 x the base is deep). rays: a fan sheet (2 rays - 1 columns) is read on its ray columns,
+    the surface its rays span; the pleat between them is the membrane's designed valley (two facets 2 atan(2 PLEAT) apart), not a crease."""
+    if rays and V.shape[1] == 2 * int(rays) - 1: V = V[:, ::2]
+    n = np.cross(V[1:, 1:] - V[:-1, :-1], V[1:, :-1] - V[:-1, 1:]); a = np.linalg.norm(n, axis=-1); n = n / (a[..., None] + 1e-15)
+    ax = V[0, -1] - V[0, 0]; ax = ax / (np.linalg.norm(ax) + 1e-15); W = V - V[0, 0]; dist = np.linalg.norm(W - (W @ ax)[..., None] * ax, axis=-1)
+    dc = np.minimum(np.minimum(dist[1:, 1:], dist[:-1, :-1]), np.minimum(dist[1:, :-1], dist[:-1, 1:]))
+    blade = (dc >= 1.25 * bw * dist.max()) & (a > 1e-9); worst = 0.0
+    for A, B, m in ((n[1:], n[:-1], blade[1:] & blade[:-1]), (n[:, 1:], n[:, :-1], blade[:, 1:] & blade[:, :-1])):
+        if m.any(): worst = max(worst, float(np.degrees(np.arccos(np.clip((A * B).sum(-1)[m], -1, 1))).max()))
+    return worst
 
 
 def blade_bend(V, bw):
@@ -457,6 +753,7 @@ def ray_json(fd):
 
 
 def ray_strands(fd, nr, spines=0, forks=True):
+    tubes = fd.get('tubes')        # a ray fan keeps tubes on its leading rays only (PAIR_TUBES); the rest are its card's ridges
     """a fin's rays as strands along the card at each ray's own column (atlas column k / (nr - 1), where the fin atlas draws
     it), RAY_W x RAY_H of the local spacing, thinning by RAY_TAPER to the tip, one station a card row. With forks, a soft ray
     between the fin's two edge rays forks in two from RAY_BRANCH of its length, the branches parting to RAY_FORK of the
@@ -482,11 +779,11 @@ def ray_strands(fd, nr, spines=0, forks=True):
             n, w, a, h, tv = np.vstack([n, n[-1]]), np.vstack([w, w[-1]]), np.r_[a, 0.0], np.r_[h, 0.0], np.r_[tv, tv[-1]]
         out.append(dict(P=P, tv=tv, n=n, w=w, a=a, h=h, hm=hm, su=su))
 
-    for k in range(nr):
+    for k in range(nr if tubes is None else min(nr, int(tubes))):
         su = k / (nr - 1); u0 = np.full(nrow, su); soft = k >= spines
         tv0 = at(u0)[1]; jb = int(np.searchsorted(tv0, RAY_BRANCH))
         if not forks or not soft or k in (0, nr - 1) or jb >= nrow - 1:
-            strand(u0, su, SPINE_THICK if not soft else 1.0, 0, soft); continue
+            strand(u0, su, SPINE_THICK if not soft or (tubes is not None and k == 0) else 1.0, 0, soft); continue
         strand(u0, su, 1.0, 0, False, jb + 1)                              # the stem to the fork, then two branches to the margin
         s_ = np.clip((tv0 - tv0[jb]) / max(1 - tv0[jb], 1e-6), 0, 1)
         for sgn in (-1, 1):
@@ -653,9 +950,9 @@ def build_fins(form, rec, out, tris_left=None):
     for m in join_median(F['median'], form):
         median(m); fins[m['name']].update(spines=m.get('spines', 0), notch=m.get('notch', 0.0))
     c = F['caudal']; Mb = EDGE_RAYS if c.get('edge') else 17; cx = c['x']
-    # the root row lies inside the stalk, forward of the round the body's end makes seen from the side (form.tail_round: the fin's
-    # membrane fills its corners); its height is the body's own there
-    xr = min(cx - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_IN * getattr(form, 'tail_round', 0.0)); cc = float(sec(xr)[0]); ch = float(sec(xr)[1])
+    # the root row lies inside the stalk, TAIL_ROOT_DEPTH in front of the trailing edge (the peduncle closes onto the fin's plane over
+    # form.tail_run: the fin's membrane fills the corners where its outline comes in); its height is the body's own there
+    xr = min(cx - 0.012, form.XEND - TAIL_TIP - TAIL_ROOT_DEPTH); cc = float(sec(xr)[0]); ch = float(sec(xr)[1])
     ty = np.linspace(-1, 1, Mb); base = np.stack([np.full(Mb, xr), cc + ty * ch * 0.92, 0 * ty], -1)
     if c.get('edge'):       # traced outline runs top to bottom; ty runs up
         E = np.asarray(c['edge'], float)[::-1].copy()
@@ -674,9 +971,10 @@ def build_fins(form, rec, out, tris_left=None):
             for sg in (1, -1):
                 info = {}; V = paired_sheet(form, f, sg, f.get('fault'), info); flat = info.pop('flat').reshape(-1, 2)
                 PAIRED[name] = dict(info, out_record=f['out'], fan_record=f['fan'], fan_traced=round(fan_angle(f['edge'], f['base_line']), 1))
-                t = pair_rows(f.get('base_w', PAIR_BASE)); nr, Mb = V.shape[:2]; uv = [(i / (Mb - 1), float(t[r])) for r in range(nr) for i in range(Mb)]
+                nr, Mb = V.shape[:2]; t = pair_rows(f.get('base_w', PAIR_BASE), PAIR_FAN_ROWS if Mb == 2 * int(f['rays']) - 1 else None); uv = [(i / (Mb - 1), float(t[r])) for r in range(nr) for i in range(Mb)]
                 fs = [[r * Mb + i, r * Mb + i + 1, (r + 1) * Mb + i + 1, (r + 1) * Mb + i] for r in range(nr - 1) for i in range(Mb - 1)]
                 fins[f'{name}_{"L" if sg > 0 else "R"}'] = dict(flat=flat, V=V.reshape(-1, 3), F=fs, UV=np.array(uv), rays=f['rays'], lens=np.linalg.norm(V[-1] - V[0], axis=1), T=[q for _, q in uv])
+                if Mb == 2 * int(f['rays']) - 1: fins[f'{name}_{"L" if sg > 0 else "R"}'].update(tubes=PAIR_TUBES, fan=True, fan_grid=dict(cols=Mb, rows=nr, rays=int(f['rays'])))   # a ray fan (fan_grid)
             continue
         for sg in (1, -1):
             Mb = 9; tt = np.linspace(0, 1, Mb)
@@ -710,7 +1008,9 @@ def build_fins(form, rec, out, tris_left=None):
     for i, k in enumerate(keys):                             # simple shelf grid, 3 columns
         cu, rv = i % 3, i // 3; nrows = (len(keys) + 2) // 3
         RECTS[k] = (0.02 + cu / 3, 0.02 + rv / nrows, (cu + 1) / 3 - 0.02, (rv + 1) / nrows - 0.02)
+    FIN_STATS = {}
     FR = 1024; fb = np.zeros((FR, FR, 4)); fn = np.zeros((FR, FR, 3)); fn[..., 2] = 1
+    LK = rec.get('_look'); LF = LK['fin'] if LK else None      # AO_STYLE candidate fin recipe (ao_style.py); None = today's fins
     yy, xx = np.mgrid[0:FR, 0:FR] + 0.5; U, Vv = xx / FR, yy / FR
     for key, (u0, v0, u1, v1) in RECTS.items():
         fname = key if key in fins else key + '_L'; nr = fins[fname]['rays']
@@ -718,10 +1018,21 @@ def build_fins(form, rec, out, tris_left=None):
         su = (U - u0) / (u1 - u0); tv = (Vv - v0) / (v1 - v0)
         ph = su * (nr - 1); fr = ph - np.round(ph); d = np.abs(fr) * 2                 # d: 0 on a ray, 1 midway between rays
         ray = np.exp(-(fr / 0.13) ** 2)                              # rays on the columns k / (nr - 1), where ray_mesh puts them
+        fan_ = bool(fins[fname].get('fan'))
+        if fan_:
+            # a ray fan's rays are drawn as they are built (critic loop round 5): each soft ray but the outer two forks from RAY_BRANCH of
+            # its length, its branches parting to RAY_FORK of the spacing at the margin (the tubes' rule, now in the mip-mapped atlas),
+            # and the first ray is stout (FIRST_RAY_W x a ray's width, unbranched)
+            kk = np.round(ph); sfk = np.clip((tv - RAY_BRANCH) / max(1 - RAY_BRANCH, 1e-6), 0, 1); inner = (kk > 0) & (kk < nr - 1)
+            br = np.maximum(np.exp(-((fr - RAY_FORK * sfk) / 0.1) ** 2), np.exp(-((fr + RAY_FORK * sfk) / 0.1) ** 2))
+            ray = np.where(inner & (tv > RAY_BRANCH), np.maximum(br, ray * (1 - sfk)), ray)
+            ray = np.where(kk == 0, np.exp(-(fr / (0.13 * FIRST_RAY_W)) ** 2), ray)
+        if LF and not LF['rays']: ray = np.zeros_like(ray)           # abzu: a flat fin, no rays in colour, alpha or normal
         seg = 0.5 + 0.5 * np.cos(2 * np.pi * tv * 9)                  # ray segments
         # free edge (F1, ceiling study 28 Nov): a soft-ray membrane runs whole to the ray tips; over the spines it dips between
         # tips by the record notch, rising to each spine, whose own tip stands a little clear of the membrane
         sp, notch = fins[fname].get('spines', 0), fins[fname].get('notch', 0.0)
+        if LF and LF['notch'] is not None: notch = LF['notch']        # abzu: no spine notches (a soft solid shape)
         # the dip runs between two spine tips: a fin with one spine (a soft dorsal's or anal's lead spine) has none. Taken as
         # 'under every spine' it cut the record notch (22 % of the ray) into the first ray, which on a falcate soft fin is
         # the lobe's leading edge up to its tip: two prongs at the trevally's dorsal tip (export r7 fins, independent read)
@@ -741,21 +1052,29 @@ def build_fins(form, rec, out, tris_left=None):
             q_ = np.clip(tv / PAIR_ROOT_FADE, 0, 1); alpha = alpha * q_ * q_ * (3 - 2 * q_)
         hgt = ray * (1 - 0.25 * seg * tv)
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
-        col = fin_c * (1 - RAY_DARK * ray[..., None]) * (1 - 0.2 * tv[..., None])
+        if LF: fin_c = ao_style.fin_colour(fin_c, LK); body_c = fin_c if not LF['sheath'] else body_c
+        col = fin_c * (1 - (LF['ray_dark'] if LF else RAY_DARK) * ray[..., None]) * (1 - (LF['grad'] if LF else 0.2) * tv[..., None])
         # soft rays are segmented: a dark joint across the ray every 1/9 of its length past its base (the tubes carry the same
         # columns, so the joints ring the ray geometry); spines are whole bone
-        jt = np.exp(-((tv * 9 - np.floor(tv * 9) - 0.5) / 0.09) ** 2) * (tv > 0.2) * ~((np.round(ph) < sp) & (sp > 0))
-        col = col * (1 - RAY_JOINT * (ray * jt)[..., None])
+        jph = tv * 9 + (((np.round(ph) * 0.618) % 1.0) * 0.5 if fan_ else 0.0)   # a fan's joints stagger ray to ray (no rings across the fin)
+        jt = np.exp(-((jph - np.floor(jph) - 0.5) / 0.09) ** 2) * (tv > 0.2) * ~((np.round(ph) < sp) & (sp > 0))
+        col = col * (1 - (LF['joint'] if LF else RAY_JOINT) * (ray * jt)[..., None])
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque
-        film = 1 - FIN_SEE * (0.75 + 0.25 * tv)
+        # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is
+        # the colour seen (record.py fins_see)
+        see_ = (rec['paint'].get('fins_see') or {}).get(key, True)
+        film = 1 - FIN_SEE * (0.75 + 0.25 * tv) * see_ if not LF else 1 - LF['see'] * (0.75 + 0.25 * tv)   # nemo: every membrane a thin film
         alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
+        mem_ = m & (ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)
+        if mem_.sum() > 20: FIN_STATS[key] = dict(rgb=np.median(col[mem_], 0).round(5).tolist(), alpha=round(float(np.median(alpha[mem_])), 3), see=bool(see_))
         px = FR * (u1 - u0) / max(nr - 1, 1)                          # pixels per ray spacing: relief is per ray, whatever the fin size
         gu = np.gradient(hgt, axis=1) * px * RAY_RELIEF; gv = np.gradient(hgt, axis=0) * 3
+        if LF: gu = gu * LF['relief'] / RAY_RELIEF; gv = gv * LF['relief'] / RAY_RELIEF
         n3 = np.stack([-gu, -gv, np.ones_like(gu)], -1); n3 /= np.linalg.norm(n3, axis=-1, keepdims=True)
         fn[m] = n3[m]
         # the first and last rays are the fin's own edges (a lobe's leading edge, the tail's outer rays): their colour runs on
@@ -769,6 +1088,7 @@ def build_fins(form, rec, out, tris_left=None):
     fb_s = fb.copy(); fb_s[..., :3] = np.where(fb[..., :3] <= 0.0031308, 12.92 * fb[..., :3], 1.055 * np.clip(fb[..., :3], 0, 1) ** (1 / 2.4) - 0.055)
     Image.fromarray((np.clip(fb_s[::-1], 0, 1) * 255).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
     Image.fromarray(((fn[::-1] * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(out, 'fin_normal.png'))
+    json.dump(FIN_STATS, open(os.path.join(out, 'fin_coat.json'), 'w'), indent=1)     # fin colour seen (checks.coat_skin_checks CC1)
     form.FIN_GIVE = GIVE            # share of the fold-free grid each traced median card needed (0 = straight rays)
     form.PAIRED = PAIRED            # how each traced paired fin was placed (cage.json form_rules.paired_fins)
     return fins

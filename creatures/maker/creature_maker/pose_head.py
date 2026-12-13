@@ -188,8 +188,15 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
     up = np.array(sorted(set(v for v, lo in lips if not lo)), int); Vs = V.copy(); sm = L['seam']
     Vs[up, 1] = np.maximum(V[up, 1], np.interp(np.clip(V[up, 0], sm[0, 0], sm[-1, 0]), sm[:, 0], sm[:, 1]))
     wm, wp = shares(L, Vs)
-    for v, lo in lips:
-        if lo: wm[v] = wp[v] = 0.0
+    # the lower side hands from the corner's shares (its column moves as one piece, below) to none by the jaw's own corner blend
+    # (pose.corner_blend): at the corner the two lips are one. (Held at 0 from the corner's first lower-lip column on, with the lower
+    # lip in columns of its own one upper-lip spacing from the corner, the upper lip's last columns dropped with the maxilla through
+    # the still lower lip's: snapper 32 of 36 crossing pairs at 10 deg, stress trevally 61 at 35)
+    from .pose import corner_blend
+    lo_ = np.array(sorted(set(v for v, lo in lips if lo)), int); m0 = O['mouth_rows'][0]
+    if len(lo_):
+        keep = 1 - corner_blend(V[lo_], rec, O['jaw_joint']); ref = np.where(V[lo_, 2] >= 0, m0[jr], m0[NT - jr])
+        wm[lo_] = wm[ref] * keep; wp[lo_] = wp[ref] * keep
     # the corner's column moves as one piece (rig.js COR_ONE): every row's corner vertex takes the lip margin's corner shares. By their own places the rolls past the corner faded with x while the margin did not, and the
     # column sheared (tracer trevally: two flipped faces and 8 crossing pairs at 1.3 x the gape)
     m0 = O['mouth_rows'][0]
