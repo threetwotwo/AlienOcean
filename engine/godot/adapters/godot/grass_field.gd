@@ -70,10 +70,11 @@ static func _f32(x: float) -> float:   # the value as the MultiMesh stores it (f
 ## nemo: wider sage blades in clumps (fewer roots, 2-3 leaves each: the same blade count).
 ## Alpha-to-coverage needs MSAA, which the game does not run (FSR1 + TAA), so nemo relies on width + min_px for clean edges.
 const STYLES := {
-	"nemo": {"w": 0.024, "keep": 0.6, "n": [2, 3], "fan": 0.26, "gap": 0.010,
-		"par": {"col_root": Color(0.17, 0.26, 0.14), "col_mid": Color(0.32, 0.43, 0.25), "col_tip": Color(0.47, 0.56, 0.34),
-				"col_old": Color(0.53, 0.54, 0.35), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
-				"thin_start": 2.5, "thin_end": 12.0}},   # A1: C5px 3.7-4.4x from sub-pixel blades at 4-8 m: thin sooner, wider survivors,
+	# round A2 (blind Fable: "thin, aliased, high-frequency blades"; v7c's grass = fewer, broader, softer strokes, dark root to light tip)
+	"nemo": {"w": 0.042, "keep": 0.32, "n": [1, 2], "fan": 0.22, "gap": 0.018,
+		"par": {"col_root": Color(0.09, 0.17, 0.09), "col_mid": Color(0.27, 0.40, 0.21), "col_tip": Color(0.58, 0.66, 0.40),
+				"col_old": Color(0.60, 0.63, 0.40), "tile_col_mix": 0.0, "saturation": 0.9, "min_px": 3.5,
+				"blade_var": 0.3, "margin_k": 0.0, "rim_k": 0.12, "thin_start": 2.5, "thin_end": 12.0}},   # A1: thin sooner, wider survivors (sub-pixel blades at 4-8 m)
 }
 var style: Dictionary = STYLES.get(OS.get_environment("AO_STYLE"), {})
 

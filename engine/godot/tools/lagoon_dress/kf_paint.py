@@ -89,19 +89,27 @@ def rock(V, N, E, z0=0.0, W=None):
         P = V if W is None else W; b1 = broad(P, 2.5, 1); b2 = broad(P, 1.2, 2)
         col = col * (1.0 + 0.14 * b1 + 0.05 * b2)[:, None]
         col = mix(np.clip(0.5 + 0.5 * broad(P, 3.5, 3), 0, 1) * 0.35, col, sat(mixl(col, lin('#b0a07a', 0.6), 0.5), 1.1))
-        # GROWN ENCRUSTING LAYER (round A1, blind critic: rock = 'putty with streaks'): who settles where on a lagoon bommie, at
-        # macro scale (patches 0.3-1 m, vertex colour, soft 8-15 cm edges: shape-level colour, never pixel noise). Settlement by
-        # exposure and form: algal turf on lit tops, pink coralline crust on lit convex walls and edges above the scour zone,
-        # sponges (orange / violet) in shade and concavities; each species claims patches of a broad field, the first comer keeps them.
+        # GROWN ENCRUSTING LAYER, following the planes (round A2, blind Fable: A1's layer read as "spray-can blotches with soft airbrush
+        # edges and no form logic"; the arch "flat single-value teal with a uniformly dark underside band"). Who settles where is set by
+        # the face itself: algal turf claims the lit TOPS (up > 0.6) up to their edge, pink coralline the lit CONVEX faces and lips,
+        # sponges the recesses; edges follow the form (narrow normal/convexity bands), the broad field only thins a claim, never draws it.
         up = Z['Up']; pt = Z['P']
-        turf = smooth(up, 0.35, 0.65) * smooth(broad(P, 0.9, 5), -0.05, 0.10)
-        cora = smooth(np.abs(up), 0.75, 0.45) * smooth(pt, 0.50, 0.54) * smooth(h, 0.25, 0.45) * smooth(broad(P, 0.7, 6), 0.15, 0.30) * (1 - turf)
-        shade = np.maximum(smooth(up, -0.05, -0.35), smooth(pt, 0.49, 0.46))
-        spon = shade * smooth(broad(P, 0.5, 7), 0.30, 0.45) * (1 - turf) * (1 - cora)
-        sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#a0705c'))   # orange = the one warm accent; dull rose-brown (violet read electric blue under water, A1)
-        col = mix(turf * 0.75, col, sat(lin('#6e7b48'), 1.1))
+        fld = broad(P, 1.1, 5)
+        top = smooth(up, 0.55, 0.70)
+        lip = smooth(pt, 0.515, 0.545) * smooth(up, -0.15, 0.10) * (1 - top)
+        rec = smooth(pt, 0.490, 0.465)
+        turf = top * smooth(fld, -0.55, -0.35)
+        cora = lip * smooth(h, 0.20, 0.35) * smooth(broad(P, 0.8, 6), -0.30, -0.10)
+        spon = rec * (1 - top) * smooth(broad(P, 0.6, 7), 0.15, 0.30)
+        # value down the faces: lit upper wall, darker toward the foot, and soft strata (the reef rock's growth layers, ~35 cm)
+        wallm = 1 - top
+        strata = 0.5 + 0.5 * np.sin((h + 0.06 * broad(P, 0.9, 9)) * (2 * np.pi / 0.35))
+        col = col * (1.0 + wallm * (0.10 * smooth(h, 0.2, 1.6) - 0.06 + 0.07 * (strata - 0.5)))[:, None]
+        col = col * (1.0 - 0.30 * rec)[:, None]   # recesses darker (form, not a band)
+        sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#a0705c'))
+        col = mix(turf * 0.80, col, sat(lin('#6e7b48'), 1.1))
         col = mix(cora * 0.85, col, sat(lin('#d0909a'), 1.2))
-        col = mix(spon * 0.85, col, sp_c)
+        col = mix(spon * 0.70, col, sp_c)
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 
