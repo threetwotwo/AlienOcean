@@ -7,7 +7,7 @@ extends RefCounted
 const BM := preload("res://core/m04_body/body_math.gd")
 
 var config := {
-	"gravity": 9.81, "stanceHalfWidth": 0.086, "ankleHeight": 0.052, "hipHeightStand": 0.726,
+	"gravity": 9.81, "stanceHalfWidth": 0.086, "ankleHeight": 0.052, "hipHeightStand": 0.726, "legTotal": 0.680,
 	"baseTriggerDist": 0.185, "maxTriggerDist": 0.295, "maxReachWalk": 0.285, "maxReachRun": 0.375,
 	"emergencyTrailDist": 0.44, "turnTriggerRad": 0.48, "walkStepDur": 0.38, "runStepDur": 0.285,
 	"doubleSupportGap": 0.015, "walkStepHeight": 0.040, "runStepHeight": 0.098,
@@ -195,6 +195,22 @@ const ROCKER_DORSI := 0.17      # rad: how far the hip-to-ankle line leans over 
 const ROCKER_MAX := 1.10        # rad: the most the foot rolls up onto the ball (people walking: ~62 deg at toe-off, CMU)
 const ROCKER_BALL := Vector2(0.11, 0.052)     # m: ball ahead of / sole below the ankle (foot frame)
 const ROCKER_HEEL := Vector2(0.055, 0.052)    # m: heel behind / sole below the ankle
+## (Route A lever 3a) the foot this placer plans for: the stand-in's (the constants) or the MPFB mesh's (body_rig set_foot,
+## under AO_GIRL_BODY=mpfb). Each is the stand-in's number plus the rig's difference (fd_*, 0 for the stand-in)
+var rocker_ball := ROCKER_BALL
+var rocker_heel := ROCKER_HEEL
+var fd_ball := 0.0
+var fd_ank := 0.0
+## the footprint _sole_need lays on the ground, (along, across) from the ankle spot: heel, heel corners, the middle's
+## edges, the toe corners, the toe's tip
+var sole_print: Array = [Vector2(-0.035, 0.0), Vector2(-0.03, 0.03), Vector2(-0.03, -0.03), Vector2(0.07, 0.035), Vector2(0.07, -0.035), Vector2(0.15, 0.03), Vector2(0.15, -0.03), Vector2(0.203, 0.0)]
+func set_foot(d_heel: float, d_toe: float, d_ball: float, d_ank: float, d_r: float) -> void:
+	fd_ball = d_ball; fd_ank = d_ank
+	config.ankleHeight = 0.052 + d_ank
+	rocker_ball = ROCKER_BALL + Vector2(d_ball, d_ank)
+	rocker_heel = ROCKER_HEEL + Vector2(d_heel, d_ank)
+	sole_print = [Vector2(-0.035 - d_heel, 0.0), Vector2(-0.03 - d_heel, 0.03), Vector2(-0.03 - d_heel, -0.03), Vector2(0.07, 0.035 + d_r), Vector2(0.07, -0.035 - d_r),
+		Vector2(0.15 + d_toe, 0.03), Vector2(0.15 + d_toe, -0.03), Vector2(0.203 + d_toe, 0.0)]
 var rocker_gain := 1.0         # tests: 0 plants the flat foot (stress --fault flatfoot)
 var rocker_level := 1.0        # level walking ground under and around her (the rig eases it in): the roll was measured
                                # on level walks; stairs, steps and kerbs keep the flat foot they were tuned with
@@ -259,9 +275,9 @@ func planted_for(key: String) -> float:
 	if walk_lvl_last < 0.5 or feet[key].stepping or last_stepped == key: return INF
 	var op: Foot = feet["R" if key == "L" else "L"]
 	return INF if op.stepping else maxf(0.0, pre_wait - op.down_t)
-static func rocker_ankle(pk: float) -> Vector2:
+func rocker_ankle(pk: float) -> Vector2:
 	## how far the ankle moves (forward, up) when the foot rolls `pk` up about its ball
-	return Vector2(ROCKER_BALL.x * (1.0 - cos(pk)) + ROCKER_BALL.y * sin(pk), ROCKER_BALL.x * sin(pk) - ROCKER_BALL.y * (1.0 - cos(pk)))
+	return Vector2(rocker_ball.x * (1.0 - cos(pk)) + rocker_ball.y * sin(pk), rocker_ball.x * sin(pk) - rocker_ball.y * (1.0 - cos(pk)))
 var arm_ff_gain := 1.0       # tests: 0 plants the old lag (stress --fault armlag)
 var _arm_tgt_prev := [null, null]
 var _arm_air_prev := false
@@ -374,7 +390,7 @@ func _sole_need(p: Vector3, fyaw: float, n1: Vector3, ref: float) -> float:
 	var need := -INF
 	# (the sole plate's corners, heel and toe ends, and the toe's tip with the margin the rig's foothold check gives it:
 	# body_rig SOLE_PTS, _foot_fits. Heel, toe and the two edges only, a foot turned across a tread edge had a corner in the riser)
-	for o in [Vector2(-0.035, 0.0), Vector2(-0.03, 0.03), Vector2(-0.03, -0.03), Vector2(0.07, 0.035), Vector2(0.07, -0.035), Vector2(0.15, 0.03), Vector2(0.15, -0.03), Vector2(0.203, 0.0)]:
+	for o in sole_print:
 		var q: Vector3 = p + ff * o.x + fr * o.y
 		var g: float = ground_at.call(q.x, q.z, ref)
 		if not is_finite(g): continue
@@ -1334,7 +1350,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	gait_w = move_toward(gait_w, gw_goal, 3.0 * sdt)
 	var either: bool = feet.L.stepping or feet.R.stepping
 	var grounded_feet := (0 if feet.L.stepping else 1) + (0 if feet.R.stepping else 1)
-	var leg_total := 0.680
+	var leg_total: float = config.legTotal
 	var base_hip: float = config.hipHeightStand - config.ankleHeight
 	var dmax := minf(0.45, maxf(trail_l, trail_r))
 	var max_geom := sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - dmax * dmax))
@@ -1358,8 +1374,9 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var f: Foot = feet[key]
 			if f.stepping: continue
 			var pk := clampf(-f.toe_pitch, 0.0, 0.62)
-			var d := maxf(0.0, (trail_l if key == "L" else trail_r) - (0.11 * (1.0 - cos(pk)) + 0.052 * sin(pk)))
-			var rise := 0.11 * sin(pk) - 0.052 * (1.0 - cos(pk))
+			var bly := 0.11 + fd_ball; var akh := 0.052 + fd_ank     # (lever 3a: this foot)
+			var d := maxf(0.0, (trail_l if key == "L" else trail_r) - (bly * (1.0 - cos(pk)) + akh * sin(pk)))
+			var rise := bly * sin(pk) - akh * (1.0 - cos(pk))
 			need = maxf(need, base_hip - rise - sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - minf(d, 0.45) * minf(d, 0.45))))
 		# (the run's own knee bend, RUN_KNEE_BEND, already covers that much of it, and replaces the 2.4 cm below)
 		geom_drop = lerpf(geom_drop, maxf(RUN_KNEE_BEND, need) - rb * 0.024, rc)
@@ -1376,7 +1393,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			if f.toe_pitch > 0.0:
 				# the leading foot, toe up after heel strike, stands on its heel: the ankle is up and back about it
 				var ph := minf(f.toe_pitch, WALK_HEEL_STRIKE)
-				ra = Vector2(ROCKER_HEEL.x * (1.0 - cos(ph)) + ROCKER_HEEL.y * sin(ph), ROCKER_HEEL.x * sin(ph) - ROCKER_HEEL.y * (1.0 - cos(ph)))
+				ra = Vector2(rocker_heel.x * (1.0 - cos(ph)) + rocker_heel.y * sin(ph), rocker_heel.x * sin(ph) - rocker_heel.y * (1.0 - cos(ph)))
 			var d_w := maxf(0.0, (trail_l if key == "L" else trail_r) - ra.x)
 			need_w = maxf(need_w, base_hip - ra.y - sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - minf(d_w, 0.45) * minf(d_w, 0.45))))
 		# (level walking only, like the roll: on stairs, steps and kerbs the swinging foot still holds the crouch)

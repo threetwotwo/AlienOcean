@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "bb9de27c3f587e70f06198483901f987",
-   "bytes": 629917,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "a881d0763c2ce3debeacd774d2aecdca",
+   "bytes": 629680,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "f01d597d3384b2dbb5930004ce5c3c69",
-   "bytes": 636161,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "1bfce1f245a709dc21b2bc60751c8ee6",
+   "bytes": 635251,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "2b7f9a137fbc059376f1793a192cc040",
-   "bytes": 631429,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "60fb8dba9de286bf5bb2dfd7b269b49a",
+   "bytes": 630134,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "c9376f24e90e0a143945f9a23ea3d5bd",
-   "bytes": 531432,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "55abc81a95fe907ed84d7fb1720cd439",
+   "bytes": 531070,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "446d5d5c3e72b8f53c4972cced95ce68",
-   "bytes": 534473,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "33a68ed0eee5932c0b7dd1d95f699c5b",
+   "bytes": 534116,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "67c247007a2ea2a5cded028136c83577",
-   "bytes": 533018,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "4b94c52758385234de656e527fc47c4b",
+   "bytes": 532908,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -861,6 +861,13 @@
    "bytes": 56971,
    "store": "project files seabed/unreal_port/maps_v19/",
    "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
+  },
+  {
+   "path": "engine/godot/assets/girl/route_a/girl_body.glb",
+   "md5": "6585c7d502b8e923cf6623172a88e643",
+   "bytes": 2182208,
+   "store": "project files plans/girl_body/route_a/lever2/",
+   "built_by": "engine/godot/tools/girl_route_a/export_body.py"
   },
   {
    "path": "engine/godot/assets/world/island/island.json",

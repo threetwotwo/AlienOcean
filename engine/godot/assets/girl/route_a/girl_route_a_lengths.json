@@ -1,0 +1,228 @@
+{
+ "source": "MPFB 2.0.18 (makehumancommunity/mpfb2), rig game_engine; assets and output CC0 (LICENSE.md C, D)",
+ "skeleton": "girl_route_a_skeleton.json",
+ "age_years": 11.0,
+ "applied": [
+  "thigh_len",
+  "shin_len",
+  "upper_arm_len",
+  "forearm_len",
+  "shoulder_half_w",
+  "hip_half_w",
+  "pelvis_waist_len",
+  "waist_chest_len",
+  "neck_len",
+  "neck_base",
+  "neck_seg",
+  "head_scale",
+  "head_drop",
+  "hand_len",
+  "fingers",
+  "thumb_cmc",
+  "thumb_len",
+  "finger_r",
+  "thumb_r",
+  "palm_z"
+ ],
+ "measured": {
+  "stature_m": 1.4503,
+  "thigh_len": 0.37315,
+  "shin_len": 0.33281,
+  "upper_arm_len": 0.23758,
+  "forearm_len": 0.18648,
+  "shoulder_half_w": 0.13135,
+  "hip_half_w": 0.08313,
+  "pelvis_waist_len": 0.15333,
+  "waist_chest_len": 0.18687,
+  "neck_len": 0.20814,
+  "neck_base": 0.1172,
+  "neck_seg": 0.04734,
+  "head_scale": 0.76894,
+  "head_drop": 0.03675,
+  "hand_len": 0.08626,
+  "fingers": {
+   "index": [
+    [
+     0.02682,
+     0.08703
+    ],
+    [
+     0.02168,
+     0.01938,
+     0.02251
+    ]
+   ],
+   "middle": [
+    [
+     0.00497,
+     0.08626
+    ],
+    [
+     0.02817,
+     0.02322,
+     0.02256
+    ]
+   ],
+   "ring": [
+    [
+     -0.01136,
+     0.08133
+    ],
+    [
+     0.02496,
+     0.02086,
+     0.02235
+    ]
+   ],
+   "pinky": [
+    [
+     -0.02682,
+     0.07342
+    ],
+    [
+     0.01805,
+     0.01298,
+     0.0167
+    ]
+   ]
+  },
+  "thumb_cmc": [
+   0.02541,
+   0.03169
+  ],
+  "thumb_len": [
+   0.02578,
+   0.03049,
+   0.02326
+  ],
+  "finger_r": {
+   "index": 0.00864,
+   "middle": 0.00995,
+   "ring": 0.00925,
+   "pinky": 0.00765
+  },
+  "thumb_r": 0.00929,
+  "palm_z": 0.01879,
+  "foot": {
+   "ankle_h": 0.06167,
+   "heel_back": 0.04372,
+   "ball_fwd": 0.09298,
+   "toe_len": 0.05898,
+   "foot_len": 0.19643,
+   "foot_w": 0.0801
+  },
+  "mpfb_upper_arm_len": 0.21876,
+  "mpfb_forearm_len": 0.2053
+ },
+ "thalassa": {
+  "stature_m": 1.38,
+  "thigh_len": 0.345,
+  "shin_len": 0.335,
+  "upper_arm_len": 0.245,
+  "forearm_len": 0.228,
+  "shoulder_half_w": 0.132,
+  "hip_half_w": 0.088,
+  "pelvis_waist_len": 0.16,
+  "waist_chest_len": 0.195,
+  "neck_len": 0.118,
+  "neck_base": 0.045,
+  "neck_seg": 0.04,
+  "head_scale": 1.0,
+  "head_drop": 0.0,
+  "hand_len": 0.063,
+  "fingers": {
+   "index": [
+    [
+     0.0165,
+     0.06
+    ],
+    [
+     0.022,
+     0.013,
+     0.01
+    ]
+   ],
+   "middle": [
+    [
+     0.0055,
+     0.063
+    ],
+    [
+     0.024,
+     0.015,
+     0.011
+    ]
+   ],
+   "ring": [
+    [
+     -0.0055,
+     0.06
+    ],
+    [
+     0.022,
+     0.014,
+     0.01
+    ]
+   ],
+   "pinky": [
+    [
+     -0.0165,
+     0.054
+    ],
+    [
+     0.017,
+     0.011,
+     0.009
+    ]
+   ]
+  },
+  "thumb_cmc": [
+   0.017,
+   0.01
+  ],
+  "thumb_len": [
+   0.026,
+   0.016,
+   0.013
+  ],
+  "finger_r": {
+   "index": 0.0064,
+   "middle": 0.0068,
+   "ring": 0.0062,
+   "pinky": 0.0054
+  },
+  "thumb_r": 0.0068,
+  "palm_z": 0.016,
+  "foot": {
+   "ankle_h": 0.05,
+   "heel_back": 0.026,
+   "ball_fwd": 0.11,
+   "toe_len": 0.032,
+   "foot_len": 0.168,
+   "foot_w": 0.056
+  }
+ },
+ "how": {
+  "thigh_len": "thigh_l head -> tail",
+  "shin_len": "calf_l head -> tail",
+  "upper_arm_len": "(1b) upperarm_l + lowerarm_l lengths (shoulder -> wrist) x 0.186/0.332 (Dempster / Winter Table 4.1 split)",
+  "forearm_len": "(1b) the same x 0.146/0.332; MPFB's own split kept as mpfb_upper_arm_len / mpfb_forearm_len",
+  "shoulder_half_w": "half the upperarm heads' spacing (x)",
+  "hip_half_w": "half the thigh heads' spacing (x)",
+  "pelvis_waist_len": "torso (chest point z - thigh heads z) x our split 0.160/0.355",
+  "waist_chest_len": "torso x 0.195/0.355",
+  "neck_len": "chest point -> head.head (skull base), z",
+  "neck_base": "chest point -> neck_01.head, z",
+  "neck_seg": "neck_01 length / 2 (neck_lower, neck_upper)",
+  "head_scale": "mesh chin -> vertex over the stand-in head's 0.254",
+  "head_drop": "stand-in head-local y' = y*scale - drop (chin as far under the joint as the export's)",
+  "hand_len": "hand_l head -> middle_01_l head",
+  "fingers": "per finger: knuckle (x to thumb side, y along) in the hand frame, phalanx lengths (_01.._03 head -> tail)",
+  "thumb_cmc": "thumb_01_l head in the hand frame (x, y)",
+  "thumb_len": "thumb_01..03_l lengths",
+  "finger_r": "each finger's knuckle radius: its first phalanx's mean radius about the bone (mesh)",
+  "thumb_r": "the thumb's radius: thumb_02's mean radius (thumb_01 is the thenar)",
+  "palm_z": "the palm's half thickness on the palm side (mesh, along the palm's normal)",
+  "foot": "measured, NOT applied in lever 1 (the sole plate stays; see lever1.md)"
+ }
+}
