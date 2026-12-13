@@ -121,19 +121,21 @@ function r2(forms, cams, o) {
 
 // R3 tiers: each structure rock carries 2-3 ledges (up-facing shelves >= minArea m2 below its top) 0.5-0.7 m apart
 function r3(forms, o) {
-  o = Object.assign({ up: 0.85, bin: 0.1, minArea: 0.25, gap: [0.5, 0.7], count: [2, 3], topSkip: 0.3, baseSkip: 0.3, minTop: 1.2 }, o || {});
+  o = Object.assign({ up: 0.85, bin: 0.05, merge: 0.25, rel: 0.2, minArea: 0.25, gap: [0.5, 0.7], count: [2, 3], topSkip: 0.3, baseSkip: 0.3, minTop: 1.2 }, o || {});
   // structure rocks = rock forms at least half the 2.4 m depth tall; a 0.7-0.9 m head has no room for 2 ledges 0.5 m apart (reported, not judged)
   const small = forms.filter(f => f.role === "rock" && f.top < o.minTop).map(f => f.name);
   const res = forms.filter(f => f.role === "rock" && f.top >= o.minTop).map(f => { const P = f.pos, I = f.idx, H = new Map();
     for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
       const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (!l) continue; const nyN = ny / l; if (Math.abs(nyN) < o.up) continue;
       const y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3; if (y < o.baseSkip || y > f.top - o.topSkip) continue; /* below 0.3 m = the foot flaring onto its apron, not a ledge (v8 grown heads, 13 Dec) */ const k = Math.round(y / o.bin); H.set(k, (H.get(k) || 0) + l / 2); }
-    // merge neighbouring bins into shelves (a shelf can tilt a little)
-    const ks = [...H.keys()].sort((a, b) => a - b), shelves = []; let cur = null;
-    for (const k of ks) { if (cur && k - cur.k1 <= 1) { cur.k1 = k; cur.area += H.get(k); cur.yw += H.get(k) * k * o.bin; } else { if (cur) shelves.push(cur); cur = { k0: k, k1: k, area: H.get(k), yw: H.get(k) * k * o.bin }; } }
-    if (cur) shelves.push(cur);
+    // shelves = histogram PEAKS (>= minArea, >= both neighbours), peaks closer than o.merge (0.25 m: a 4 deg tilt spreads one shelf over ~0.2 m) merged into the larger; chaining every non-empty
+    // neighbour bin ran T3's 0.6 / 0.75 / 1.0 / 1.3 m shelves together into one "ledge" at 0.85 m (lead QG8w, 13 Dec)
+    const hk = k => H.get(k) || 0, ks = [...H.keys()].sort((a, b) => a - b), pk = [];
+    for (const k of ks) { const v = hk(k); if (v < hk(k - 1) || v < hk(k + 1)) continue; const area = hk(k - 1) + v + hk(k + 1), yw = (hk(k - 1) * (k - 1) + v * k + hk(k + 1) * (k + 1)) * o.bin;
+      const last = pk[pk.length - 1]; if (last && (k - last.k) * o.bin < o.merge) { if (area > last.area) Object.assign(last, { k, area, yw }); continue; } pk.push({ k, area, yw }); }
+    const big = Math.max(0, ...pk.map(q => q.area)), shelves = pk.filter(q => q.area >= o.minArea && q.area >= o.rel * big);   // a ledge is a real shelf: >= 0.25 m2 and >= 20 % of the rock's biggest
     const lv = shelves.filter(s => s.area >= o.minArea).map(s => +(s.yw / s.area).toFixed(2)), gaps = lv.slice(1).map((y, i) => +(y - lv[i]).toFixed(2));
-    const ok = lv.length >= o.count[0] && lv.length <= o.count[1] + 1 && gaps.filter(g => g >= o.gap[0] - 0.1 && g <= o.gap[1] + 0.15).length >= Math.min(gaps.length, o.count[0] - 1);
+    const ok = lv.length >= o.count[0] && lv.length <= o.count[1] && gaps.every(g => g >= o.gap[0] - 0.1 && g <= o.gap[1] + 0.15);   // 2-3 ledges, every gap 0.4-0.85 m (0.5-0.7 with tolerance)
     return { name: f.name, top: +f.top.toFixed(2), ledges: lv, gaps, pass: ok }; });
   const pass = res.length > 0 && res.every(r => r.pass);
   return { id: "R3", pass, rocks: res, msg: `${res.filter(r => r.pass).length}/${res.length} structure rocks tiered: ` + res.map(r => `${r.name} top ${r.top} m: ${r.ledges.length} ledges [${r.ledges.join(", ")}] gaps [${r.gaps.join(", ")}]${r.pass ? "" : " FAIL"}`).join("; ") + (small.length ? `; small heads under ${o.minTop} m not judged: ${small.join(", ")}` : "") };
