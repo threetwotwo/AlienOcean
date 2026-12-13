@@ -157,16 +157,27 @@ func _next_view() -> void:
 			var r: float = rs[int(rs.size() * 0.9)] if not rs.is_empty() else 2.0
 			var d := maxf(6.0, 1.25 * r / tan(deg_to_rad(v[4] * 0.5)))
 			if OS.get_environment("AO_COH_SCHOOL_DIST") != "": d = float(OS.get_environment("AO_COH_SCHOOL_DIST"))
-			var near := INF
-			for _i in 30:
-				var eye: Vector3 = c + away * d + Vector3(0, -0.3, 0)
-				near = INF
+			# a fish of the other school can sit in the way: turn around the school first (it keeps the school's size in frame),
+			# and only if every side is blocked, back off along the clearest side
+			var near := INF; var best_ang := 0.0; var best_near := -1.0
+			for ang in [0.0, 40.0, -40.0, 80.0, -80.0]:
+				var dir: Vector3 = away.rotated(Vector3.UP, deg_to_rad(ang))
+				var eye: Vector3 = c + dir * d + Vector3(0, -0.3, 0)
+				var nn := INF
 				for sx in g.school_nodes:   # every school: the second school can swim past the lens too
-					for q in sx._cur: near = minf(near, eye.distance_to(q))
+					for q in sx._cur: nn = minf(nn, eye.distance_to(q))
+				if nn > best_near: best_near = nn; best_ang = ang
+				if nn >= 4.0: break
+			away = away.rotated(Vector3.UP, deg_to_rad(best_ang)); near = best_near
+			for _i in 6:
 				if near >= 4.0: break
 				d += 1.0
+				var eye2: Vector3 = c + away * d + Vector3(0, -0.3, 0)
+				near = INF
+				for sx in g.school_nodes:
+					for q in sx._cur: near = minf(near, eye2.distance_to(q))
 			v[2] = c + away * d + Vector3(0, -0.3, 0); v[3] = c
-			print("coherence_shots: school camera %.1f m from the school centre (90 %% radius %.1f m, nearest fish %.1f m, %d fish)" % [d, r, near, rs.size()])
+			print("coherence_shots: school camera %.1f m from the school centre, turned %d deg (90 %% radius %.1f m, nearest fish %.1f m, %d fish)" % [d, int(best_ang), r, near, rs.size()])
 	if v[1] == "fixed":
 		var cam: Camera3D = g.cam
 		cam.global_position = v[2]
