@@ -130,9 +130,7 @@ void fragment() {
 	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
 	if (use_normal_tex > 0.5) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
 	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	vec3 cl_b = creature_bounce(ALBEDO, cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);   // style A shared sand bounce
 	ALBEDO *= cl_fill;
 	AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
-	EMISSION += cl_b * AO;
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 }
