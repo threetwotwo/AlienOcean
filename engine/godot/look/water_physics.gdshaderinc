@@ -50,6 +50,7 @@ global uniform vec2 water_snell;   // v8 lever (AO_SNELL_K, AO_SUN_DISC_K): x = 
 global uniform vec3 water_shade_tint;   // v8 lever (AO_SHADE_TINT): surfaces in shade (darker than lit sand) x this before the water path (underwater_view): lilac / blue-violet shade; (1,1,1) = today
 global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun under water x this: cream light; (1,1,1) = today
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
+global uniform float water_ripple_off;   // test lever (AO_RIPPLE_OFF=1): the sand's ripples off (world_surface G.noRipple); 0 = today
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)

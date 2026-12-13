@@ -104,7 +104,7 @@ void fragment() {
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
-	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
+	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = water_ripple_off; G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
 	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
