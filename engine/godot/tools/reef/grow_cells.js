@@ -181,7 +181,7 @@ if (P.clumps && P.seat_fit) { const CL = P.clumps, ds = P.draw_scale, sandZ = ((
 // spot (within 0.8 m), drawn radius r each; grown colonies under them go. Placed by intent (composition), seated like the rest.
 for (const A of skin.accents || []) { const near = pts.filter(p => !(p[7] >= 1) && Math.hypot(p[0] - A[0], p[1] - A[1], p[2] - A[2]) < 1.2).sort((a, b) => Math.hypot(a[0] - A[0], a[1] - A[1], a[2] - A[2]) - Math.hypot(b[0] - A[0], b[1] - A[1], b[2] - A[2])).reduce((o, p) => { if (o.length < A[4] && o.every(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) >= (A[6] ?? 0))) o.push(p); return o; }, []);     /* A[6] = min spacing (m): a clonal thicket of n colonies, not n copies on one spot */
   const add = near.map(p => ({ k: A[3], x: p[0], y: p[1], z: p[2], nx: p[3], ny: p[4], nz: p[5], r: A[5] / P.draw_scale, accent: 1 }));
-  cols = cols.filter(c => !add.some(a => Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) < P.draw_scale * (a.r + c.r)));
+  cols = cols.filter(c => c.accent || !add.some(a => Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) < P.draw_scale * (a.r + c.r)));     /* an accent never clears an earlier accent (an authored cluster of kinds) */
   cols = add.concat(cols); console.log('REEF_ACCENT ' + JSON.stringify({ kind: A[3], asked: A[4], placed: add.length })); }
 // FACE KINDS (preset faces {kind: {cover, agg?, settle?, capLog?, capMax?, years?}}, Reef life lagoon v8 r7a, 13 Dec): tier walls (rock, wall_nz > nz >= rock_under)
 // get their own run per kind, zoned per 2 m rock patch: encrusting and plating colonies hold the steep, shaded faces where massive and branching kinds
@@ -205,9 +205,14 @@ if (P.faces) { const fp = [], FD = P.faces_density ?? 16;     /* face samples of
   console.log('REEF_FACES ' + JSON.stringify({ samples: fp.length, by_kind_grown_kept: fadd })); }
 G.cols0 = cols.map(c => ({ r0: c.r }));     // pre-seat sizes for the rule 4 line
 // seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
+const cols0seat = cols.map(c => Object.assign({}, c));     /* pre-seat copies (the seat changes colonies in place) */
 const S = SG.seat(cols, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}));     // lagoon v8 (13 Dec): preset seat {sink, sinkMax, relief} (bumpy grown heads: the default 0.6 r / 0.3 m sink buried colonies 2-20 cm)     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
+if (P.accent_seat && skin.accents && skin.accents.length) { const AC = cols0seat.filter(c => c.accent); if (AC.length) { const AS = SG.seat(AC, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}, P.accent_seat)); S.cols = S.cols.filter(c => !c.accent).concat(AS.cols); console.log('REEF_ACCENT_SEAT ' + JSON.stringify({ in: AC.length, kept: AS.cols.length, dropped_why: AS.report.dropped_why })); } }     /* authored accents seat with their own tolerance (an authored colony is shrunk to fit, rarely dropped) */
 if (FACE_COLS.length) { const FS = SG.seat(FACE_COLS, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}, P.faces_seat || {})); S.cols = S.cols.concat(FS.cols); S.report.faces = { in: FS.report.in, kept: FS.report.kept, dropped_why: FS.report.dropped_why, astride: FS.report.dropped_astride_edge }; console.log('REEF_FACES_SEAT ' + JSON.stringify(S.report.faces)); }
-cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);     // same-kind fuse holds after seating too (SurfGrow v fuse-under-standoff)
+if (process.env.ACC_DIAG) console.log('ACC_DIAG seated', S.cols.filter(c => c.accent).length);
+const ACCF = cs => cs.filter(c => c.accent);     /* authored accents stand fixed in the standoff: grown colonies yield to them */
+cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols.filter(c => !c.accent), P.run.standoff || 1, ACCF(S.cols), 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0).concat(ACCF(S.cols));     // same-kind fuse holds after seating too (SurfGrow v fuse-under-standoff)
+if (process.env.ACC_DIAG) console.log('ACC_DIAG after standoff', cols.filter(c => c.accent).length);
 // SAND KINDS (preset sand {kind: {d: [lo, hi] m from the rock foot, cover, years?, agg?}}, Reef life lagoon v8 13 Dec; rule 8 halo): the sand samples SurfGrow
 // leaves bare get their own run per kind, on the samples inside that kind's distance band from the nearest rock above the sand: halimeda on the apron
 // at a head's foot (calcified, unpalatable: it outlasts the grazed halo), turtle grass past the 1-2 m halo (clonal patches). Flat sand: no seat needed.
@@ -220,7 +225,7 @@ if (P.sand) { const RH = new Map(), rk = (x, y) => Math.floor(x) + ',' + Math.fl
     const R = SG.run(sub, { lightWin: K.lightWin ? { [k]: K.lightWin } : undefined, face: K.face ? { [k]: K.face } : undefined, capLog: K.capLog ? { [k]: K.capLog } : undefined, capMax: K.capMax, kinds: [k], years: K.years ?? 60, dt: 2, area: P.area, agg: K.agg ?? 8, jitter: 0.3, anchors: K.anchors ?? 0, settle: K.settle ?? 0.004, standoff: 1, coverCap: K.cover ?? 0.3, zone: p => p[14] < 3 ? p[15] : -1, depthFree: 1, E: P.run.E, swellFrom: swell });
     if (process.env.SAND_DIAG) { const z = {}, zc = {}; for (const p of sub) z[p[15]] = (z[p[15]] || 0) + 1; console.log('SAND_DIAG', k, Object.keys(z).length, 'zones'); }
     for (const c of R.cols) { if (K.sink) { c.x -= K.sink * c.nx; c.y -= K.sink * c.ny; c.z -= K.sink * c.nz; } cols.push(c); } added[k] = [sub.length, R.cols.length]; }     // K.sink: rooted in the sand (the maker's base disc goes under it)
-  cols = SG.standoff(cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);
+  cols = SG.standoff(cols.filter(c => !c.accent), P.run.standoff || 1, ACCF(cols), 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0).concat(ACCF(cols));
   console.log('REEF_SAND ' + JSON.stringify({ sand_z: +sandZ.toFixed(2), samples: sp.length, by_kind_samples_cols: added })); }
 // CLUMPS, after seating (heroes keep their flag through the seat): rivals within near x a hero's seated width are held to rimShrink x its seated size
 if (P.clumps) { const CL = P.clumps, ds = P.draw_scale, H = cols.filter(c => c.hero); let held = 0;

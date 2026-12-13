@@ -2300,7 +2300,7 @@
    "maxR": {
     "boulder": 0.5,
     "table": 0.7,
-    "cup_coral": 0.2,
+    "cup_coral": 0.14,
     "fan": 0.6,
     "plate": 0.5,
     "brain": 0.15,
@@ -2527,6 +2527,12 @@
   "note_v050": "r7a (coherence lead 13 Dec 16:35Z): tier faces bare grey -> FACE KINDS pass (own dense samples 25/m2 on rock walls nz .05-.6, zones 2 m, seated with faces_seat relief 2.5 buryMax 2; encrusters reach placed colonies at keep x .7): crust .3 + wall_plates .15. Rock face cover (tools face_cover.py, nz>=.05): gate 7->26 %, T3 5->16 %, bommie 4 1->21 %. Rule 6 now staghorn .28 (face layer dilutes). Staghorn thickets + bommie 4 dressing = skin accents (lagoon_run ACCENT, spaced clonal clusters, A[6] spacing).",
   "note_v050b": "v050 build: faces_seat relief 2.5 / buryMax 2 + crust hd 1 buried 25 % of reef vertices (bar 15 %): stricter seat relief 1.2, buryMax .8, crust hd .6 keeps cover (T3 15, gate 26, bommie 4 18 %).",
   "note_v050c": "v050b still buried 24.7 % (by kind: crust .38, cups .48, plates .32, whips .29; tools buried.py BY_KIND): a rigid crust mesh cannot drape a pancake rim, so crust hd .25 (near its real thinness) and faces buryMax .6 shrink it to the flat spots. ROOT (open): encrusters should conform to the host at build (drape vertices onto the skin), then the face cap can rise again.",
-  "note_v050d": "r7b (lead 17:43Z): fans dropped from the grower (layout items now), clumps.other staghorn + boulder maxR .5 (olive flat boulder at the gate waterline), face pass back to v050b seating with more cover (crust .45, plates .2, sponge .08 = drifts of three kinds); buried rises with it (rigid crusts on rims; root = drape encrusters at build)."
+  "note_v050d": "r7b (lead 17:43Z): fans dropped from the grower (layout items now), clumps.other staghorn + boulder maxR .5 (olive flat boulder at the gate waterline), face pass back to v050b seating with more cover (crust .45, plates .2, sponge .08 = drifts of three kinds); buried rises with it (rigid crusts on rims; root = drape encrusters at build).",
+  "note_v053": "r7c (lead 18:28Z): cups maxR .14 (largest violet cup read as a clam); gate wall clusters + lintel staghorns + school-sand head colonies are run ACCENTs (see memory).",
+  "accent_seat": {
+   "relief": 3,
+   "buryMax": 2,
+   "sinkMax": 0.35
+  }
  }
 }
