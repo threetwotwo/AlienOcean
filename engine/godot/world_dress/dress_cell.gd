@@ -223,11 +223,14 @@ func _aabb_world(holder: Node3D) -> AABB:
 			out = bb if first else out.merge(bb); first = false
 	return out
 
+var _moved := {}
+var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lever 1): rock foot blends into the real ground height (join_f)
+
 ## Drops every item onto the ground under it. Items whose origin is their base (rocks, corals) are seated at the origin; tiles that
 ## keep their own offsets (meadow beds) are seated by their footprint's lowest point, 1.5 cm into the sand (habitat.seat_blades).
 func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 	var rep := {"seated": 0, "no_ground": 0, "dy": []}
-	var moved := {}   # body RID -> dy this pass: the physics space still holds bodies where they were until the next physics step
+	var moved := _moved   # body RID -> dy this pass: the physics space still holds bodies where they were until the next physics step
 	for e in items:
 		var h: Node3D = e.node
 		var keep: bool = int(e.item.get("keep", 0)) == 1
@@ -262,6 +265,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)
 		_cam_ground[cn] = g
 	rep["cam_ground"] = _cam_ground
+	if join: rep["join"] = _bake_join(space)
 	_space = space; _excl = excl2
 	return rep
 
@@ -293,3 +297,38 @@ func cam(name_: String) -> Array:
 	var c: Dictionary = manifest.cams[name_]
 	var g: Array = _cam_ground.get(name_, [0.0, 0.0])   # heights over the sand once seat() has run
 	return [to_world(c.at) + Vector3.UP * g[0], to_world(c.look) + Vector3.UP * g[1], float(c.vfov)]
+
+## JOIN: per seated rock, the drawn ground height under it (floor + sand skirts; rocks, corals and grass skipped) on a 5 cm grid over
+## its footprint + 0.3 m, into a per-instance copy of its material (ground_h / ground_rect / join_k). Run after seat(): bodies seated in
+## this pass are still at their old place in the physics space, so a hit on a skirt adds that skirt's dy (as seat() does).
+func _bake_join(space: PhysicsDirectSpaceState3D, cell := 0.05) -> Dictionary:
+	var out := {"rocks": 0, "rays": 0, "miss": 0}
+	var excl := []
+	for x in items:
+		if x.kind != "skirt": excl.append(x.node.get_node("Body").get_rid())
+	for e in items:
+		if e.kind != "rock": continue
+		var bb := _aabb_world(e.node).grow(0.3)
+		var nx := int(ceil(bb.size.x / cell)) + 1; var nz := int(ceil(bb.size.z / cell)) + 1
+		var img := Image.create(nx, nz, false, Image.FORMAT_RF)
+		var top := bb.end.y + 1.0; var bot := bb.position.y - 3.0
+		for j in nz:
+			for i in nx:
+				var x := bb.position.x + i * cell; var z := bb.position.z + j * cell
+				var q := PhysicsRayQueryParameters3D.create(Vector3(x, top, z), Vector3(x, bot, z)); q.exclude = excl; q.collide_with_areas = false
+				var hit := space.intersect_ray(q); out.rays += 1
+				var gy := bot
+				if hit.is_empty(): out.miss += 1
+				else: gy = float(hit.position.y) + float(_moved.get(hit.rid, 0.0))
+				img.set_pixel(i, j, Color(gy, 0, 0))
+		var tex := ImageTexture.create_from_image(img)
+		for mi in e.node.get_children():
+			if mi is MeshInstance3D:
+				for si in mi.mesh.get_surface_count():
+					var m = mi.get_surface_override_material(si)
+					if m is ShaderMaterial:
+						var m2: ShaderMaterial = m.duplicate()
+						m2.set_shader_parameter("ground_h", tex); m2.set_shader_parameter("ground_rect", Vector4(bb.position.x - 0.5 * cell, bb.position.z - 0.5 * cell, nx * cell, nz * cell))
+						m2.set_shader_parameter("join_k", 1.0); mi.set_surface_override_material(si, m2)
+		out.rocks += 1
+	return out

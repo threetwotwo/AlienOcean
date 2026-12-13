@@ -110,8 +110,11 @@ void fragment() {
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
 	float ao_c = texture(bake_orm, UV).r;
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
+	float jf = join_f(wpos);
+	alb = mix(alb, skirt_c, jf);
+	NORMAL = normalize(mix(NORMAL, (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz, jf * 0.85));
 	ALBEDO = sediment_skirt(alb, wpos, wnorm);
-	NORMAL_MAP = texture(bake_n, UV).rgb;
+	NORMAL_MAP = mix(texture(bake_n, UV).rgb, vec3(0.5, 0.5, 1.0), jf);
 	NORMAL_MAP_DEPTH = normal_k;
 	vec2 orm = texture(bake_orm, UV).rg;
 	ROUGHNESS = roughness_base * orm.g / 0.85;

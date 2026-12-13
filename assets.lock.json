@@ -1277,50 +1277,50 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0.glb",
-   "md5": "e9ca9f1c85c992d41c3e82089501017b",
-   "bytes": 379404,
+   "md5": "cb6d74f6b3c42f99596c0d1555b920f8",
+   "bytes": 374980,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c.glb",
-   "md5": "692bc4cf6cfd46134fc38c0160cfc535",
-   "bytes": 1481500,
+   "md5": "17aa78f9e1f7ec24fa5393e89eddda57",
+   "bytes": 5100552,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_1.glb",
-   "md5": "b0f9dab1b8940ee1b3da839799eaa73c",
-   "bytes": 391524,
+   "md5": "84d10a8588bb426bf8ac2e70b6d95d50",
+   "bytes": 321648,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_2.glb",
-   "md5": "ac2799612ff0db941d589f85cc361e8a",
-   "bytes": 387244,
+   "md5": "4bbc8341b1ab2fcd29531d17069f27d0",
+   "bytes": 409384,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3.glb",
-   "md5": "1bb560b12017d7fd7d9d4e5931a5648b",
-   "bytes": 792508,
+   "md5": "a0f67c5b38d2dd278f883b4965883451",
+   "bytes": 761744,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4.glb",
-   "md5": "42a62c10ccaef63c42d05b67a18b98f1",
-   "bytes": 324152,
+   "md5": "c7a8d000fb813e168a58c5c6d4d5ee22",
+   "bytes": 373884,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_bank.glb",
-   "md5": "59e955526dfddbc85426ba63dd77c12e",
-   "bytes": 305920,
+   "md5": "628ec2af5e5f24f46cf728fc06adbde2",
+   "bytes": 347752,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
   },

@@ -31,6 +31,12 @@ import random
 # skirt edge (AO thread 28 Nov: CORTAO showed the bank skirts' 5 cm-grid outer edge as a stair-step line on the sand): past the bank
 # (habitat.bank is 0 beyond w = 0.45 m) the skirt ramps down EDGE_DROP to its 0.6 m edge, so the drawn sand covers the edge
 EDGE_DROP = float(os.environ.get('SKIRT_EDGE_DROP', 0.04))
+# SKIRT FILL (13 Dec, gap plan lever 1, blind A13 "stair-stepped rock-sand edge"): the generated skirts had an inner hole 0.3 m inside a
+# POLAR outline (max radius per bearing). Wherever the rock's real foot is concave or undercut deeper than that (the arch's legs and
+# gate, lobed bommies), the hole's 5 cm grid edge showed under the rock as a staircase. Root: the hole. Filled, the skirt runs on under
+# the rock at the bank height (hidden inside, sand under the overhangs). Nemo: the kit skirts (fbx rings, same hole) are regenerated too.
+SKIRT_FILL = os.environ.get('SKIRT_FILL', '1' if os.environ.get('AO_STYLE') == 'nemo' else '0') == '1'
+def skirt_live(d): return (d < 0.6) if SKIRT_FILL else ((d > -0.3) & (d < 0.6))
 CORAL_R = {}    # coral piece -> half its plan extent (the v7 rig's colony radius from the bound box)
 ROCK_MESH = {}  # rock piece -> (V, F) in its piece frame, for seating loose pieces on rock tops
 OUTLINES = {}   # piece -> ground outline (centre, 72 bin radii) in the piece frame, for the habitat rules
@@ -170,7 +176,26 @@ for f in rock_files:
     for k, u in enumerate(sorted(ucx, key=lambda o: o.name)): u.name = '%s_COL_%02d' % (piece, k)
     finish(piece, b, ucx, 'rock', KIT + f)
     sk = KIT + f.replace('Bommie', 'Skirt')
-    if os.path.exists(sk):
+    if os.path.exists(sk) and SKIRT_FILL:   # the habitat bank skirt (as v18c), filled: no ring hole
+        import habitat
+        c, R = OUTLINES[piece]; rf = float(np.median(R)); hr = head_r_of(R); cell = 0.05; ext = float(R.max()) + 0.7
+        xs = np.arange(c[0] - ext, c[0] + ext + 1e-9, cell); ys = np.arange(c[1] - ext, c[1] + ext + 1e-9, cell)
+        GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=0.12).reshape(GX.shape)
+        d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
+        live = skirt_live(d); idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
+        Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - 0.45) / 0.15, 0, 1)], 1); Fk = []
+        for r_ in range(GX.shape[0] - 1):
+            for c2 in range(GX.shape[1] - 1):
+                a, b_, e, f_ = idx[r_, c2], idx[r_, c2 + 1], idx[r_ + 1, c2], idx[r_ + 1, c2 + 1]
+                if min(a, b_, e, f_) >= 0: Fk += [[a, b_, f_], [a, f_, e]]
+        sp = piece.replace('Bommie', 'Skirt')
+        clear(); sm = bpy.data.meshes.new(sp); sm.from_pydata(Vk.tolist(), [], Fk); sm.update()
+        so = bpy.data.objects.new(sp, sm); bpy.context.scene.collection.objects.link(so)
+        so.data.polygons.foreach_set('use_smooth', [True] * len(so.data.polygons)); so.data.update()
+        tri = so.copy(); tri.data = sm.copy(); bpy.context.scene.collection.objects.link(tri); tri.name = sp + '_TRI'
+        finish(sp, so, [tri], 'skirt', P + 'papers/process/art_bible/style_level/keyframe/src/habitat.py bank (filled, replaces ' + sk + ')')
+        print('SKIRT', sp, len(Vk), 'verts (filled)')
+    elif os.path.exists(sk):
         clear(); bpy.ops.import_scene.fbx(filepath=sk); ms = meshes()
         for o in ms: o.select_set(True)
         bpy.context.view_layer.objects.active = ms[0]
@@ -246,7 +271,7 @@ for kit_f, HF in json.load(open(HEADS_FIT)).items():
     xs = np.arange(c[0] - ext, c[0] + ext + 1e-9, cell); ys = np.arange(c[1] - ext, c[1] + ext + 1e-9, cell)
     GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=0.12).reshape(GX.shape)
     d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
-    live = (d > -0.3) & (d < 0.6)
+    live = skirt_live(d)
     idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
     Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - 0.45) / 0.15, 0, 1)], 1); Fk = []
     for r_ in range(GX.shape[0] - 1):
@@ -306,7 +331,7 @@ if MANIFEST:
         xs = np.arange(c[0] - ext, c[0] + ext + 1e-9, cell); ys = np.arange(c[1] - ext, c[1] + ext + 1e-9, cell)
         GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=hb_).reshape(GX.shape)
         d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
-        live = (d > -0.3) & (d < 0.6)
+        live = skirt_live(d)
         idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
         Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - 0.45) / 0.15, 0, 1)], 1); Fk = []
         for r_ in range(GX.shape[0] - 1):
