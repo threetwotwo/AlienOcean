@@ -72,11 +72,11 @@ static func _f32(x: float) -> float:   # the value as the MultiMesh stores it (f
 const STYLES := {
 	# round A3 (coherence lead side-by-side with v7c: the gap is FLOW, not width): long thin curved ribbons, all combed one way down the
 	# current, light rising up each blade to a soft bright tip; dark root, no pale margins.
-	"nemo": {"w": 0.028, "keep": 0.6, "n": [1, 2], "fan": 0.12, "gap": 0.008, "len": 2.4, "yaw_j": 0.12, "tilt": [0.10, 0.22], "curl": 0.32,
-		"par": {"col_root": Color(0.08, 0.16, 0.08), "col_mid": Color(0.25, 0.40, 0.20), "col_tip": Color(0.66, 0.74, 0.46),
-				"col_old": Color(0.66, 0.70, 0.46), "tile_col_mix": 0.0, "saturation": 0.9, "min_px": 3.0,
+	"nemo": {"w": 0.028, "keep": 0.6, "n": [1, 2], "fan": 0.12, "gap": 0.008, "len": 2.4, "len_min": 0.2, "yaw_j": 0.12, "tilt": [0.10, 0.22], "curl": 0.32,
+		"par": {"col_root": Color(0.08, 0.16, 0.08), "col_mid": Color(0.25, 0.40, 0.20), "col_tip": Color(0.31, 0.48, 0.24),
+				"col_old": Color(0.36, 0.49, 0.27), "tile_col_mix": 0.0, "saturation": 0.9, "min_px": 3.0,
 				"blade_var": 0.3, "margin_k": 0.0, "rim_k": 0.12, "thin_start": 3.0, "thin_end": 14.0,
-				"current_lean": 0.22, "droop": 0.9}},   # A1: thin sooner, wider survivors (sub-pixel blades at 4-8 m)
+				"current_lean": 0.22, "droop": 0.9, "root_band": 0.2}},   # A3b: tips green (cream read as hay), short root fade   # A1: thin sooner, wider survivors (sub-pixel blades at 4-8 m)
 }
 var style: Dictionary = STYLES.get(OS.get_environment("AO_STYLE"), {})
 
@@ -120,7 +120,7 @@ func adopt(root: Node) -> void:
 		for r in roots:
 			if not style.is_empty() and _rng.randf() > float(style.keep): continue   # style clumps: fewer roots, more leaves each
 			var p: Vector3 = r[0] + Vector3(_rng.randf_range(-0.015, 0.015), 0.0, _rng.randf_range(-0.015, 0.015))
-			var L0: float = r[1] * float(style.get("len", 1.0)) * (0.45 + 0.5 * pow(_rng.randf(), 0.6))  # skewed: many mid blades, few long, some short
+			var L0: float = r[1] * float(style.get("len", 1.0)) * (float(style.get("len_min", 0.45)) + (0.95 - float(style.get("len_min", 0.45))) * pow(_rng.randf(), 0.6))  # skewed: many mid blades, few long, some short
 			var yj := float(style.get("yaw_j", 0.45))
 			var yaw0 := yaw_cur + _rng.randf_range(-yj, yj) + (yj / 0.45) * 0.35 * sin(p.x * 0.9 + 1.7 * sin(p.z * 0.7))   # slow swirls, no chaos
 			var hue := clampf(0.5 + 0.35 * sin(p.x * 1.7 + 2.0 * sin(p.z * 1.3)) * cos(p.z * 1.1) + _rng.randf_range(-0.12, 0.12), 0.0, 1.0)

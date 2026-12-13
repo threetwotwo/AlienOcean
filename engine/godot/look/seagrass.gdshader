@@ -14,6 +14,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 
+uniform float root_band = 0.45;  // share of blade height the dark root colour fades over (nemo 0.2: no band of dark root rectangles)
 uniform float blade_var = 1.0;   // per-blade value/hue spread (nemo 0.3: neighbouring blades alike, the meadow reads as broad strokes)
 uniform float margin_k = 0.25;   // pale leaf-margin line (nemo 0: thin bright lines along every blade read as aliasing)
 uniform float rim_k = 0.35;      // velvet rim sheen (nemo 0.12)
@@ -110,7 +111,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 c = mix(col_root, col_mid, smoothstep(0.0, 0.45, h01));
+	vec3 c = mix(col_root, col_mid, smoothstep(0.0, root_band, h01));
 	c = mix(c, mix(col_tip, col_old, step(0.72, age)), smoothstep(0.55, 1.0, h01));
 	float hv = mix(0.5, hue, blade_var);
 	c *= 0.8 + 0.4 * hv;
@@ -130,7 +131,7 @@ void fragment() {
 	SPECULAR = 0.15;
 	RIM = rim_k; RIM_TINT = 0.6;                                     // velvet sheen at grazing angles
 	BACKLIGHT = c * vec3(0.55, 0.75, 0.30) * (0.3 + 0.7 * h01);   // light through the blade
-	AO = mix(0.6, 1.0, smoothstep(0.0, 0.7, h01));                 // the meadow's own shade at the roots
+	AO = mix(0.6, 1.0, smoothstep(0.0, root_band * 1.55, h01));                 // the meadow's own shade at the roots
 	AO_LIGHT_AFFECT = 0.6;
 	float z = max(water_y - wpos.y, 0.0);
 	if (water_fill_ao > 0.5) {
