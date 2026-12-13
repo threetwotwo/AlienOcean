@@ -1466,15 +1466,15 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_bom1_N.png",
-   "md5": "92b0788da5573d928998fff6f066cc5c",
-   "bytes": 12493344,
+   "md5": "164d7366fd4abc590175282eff357083",
+   "bytes": 12499114,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_bom1_ORM.png",
-   "md5": "756303347a9211d483d254cadd839cfe",
-   "bytes": 2192050,
+   "md5": "0acf402fdab4c81b2f503bfb4dc3cb61",
+   "bytes": 2197820,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
   },
