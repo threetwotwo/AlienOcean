@@ -26,7 +26,7 @@ uniform vec3 skin_scatter = vec3(0.55, 0.28, 0.16);   // wrap per channel: how f
 uniform float suit_roughness = 0.75;
 uniform float skin_roughness = 0.65;
 uniform float sheen_k = 0.35;                         // A5: the suit's soft sun sheen (A1 0.15 read plastic and flat up close; the wet gloss before was 1)
-uniform float water_rim_k = 0.5;                      // A5: the water's own light caught on her silhouette (the fill from above at grazing view), so the matte suit has an edge in shade too
+uniform float water_rim_k = 0.25;                     // A5 (A6 0.5 reverted 13 Dec: never won blind; the coherence chain judged 0.25): the water's own light caught on her silhouette (the fill from above at grazing view), so the matte suit has an edge in shade too
 uniform float water_rim_pow = 3.0;                    // (a22 lever, AO_GIRL_SUIT) the water rim's falloff: lower = a softer, wider edge
 uniform float rim_k = 0.4;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
