@@ -114,6 +114,32 @@ uniform float px_small_rough = 0.6;
 uniform float px_small_see = 0.0;   // (fins) the see-through's gain at small size: fin_see x (1 + this x small)
 varying float cl_small;
 varying vec3 cl_pn;
+// Round A4 (blind A19: A3 won but reads "flatter, darker, monochrome, weak silver and belly lift, the right group merges with the
+// rock"). Where the lift went: A2's mirror reflected along the platelet normal's kept vertical part (the belly keel's 45 deg-down bias):
+// the sunlit sand seen through a little water, a bright but hard keel line and belly patch; A3 lays that normal flat (mirror_aa,
+// px_small), so a small fish's belly mirrors only the level water, the darkest band of the frame (the horizon's water column), and
+// keeps 0.15 of its diffuse (silver_diffuse) under the mirror. A real silver belly is not a perfect mirror: its guanine stacks are
+// tilted a few degrees and scatter, so it also returns a soft share of all the water's light around its own facing.
+// belly_lift: that soft share, on the mirror (sv), rising toward the belly as the skin turns down/out (cl_belly: smooth, from the
+//   vertex's object normal, belly_ny = the normal.y where it starts / is full, so no pixel-rate term), lit by the water model's own
+//   diffuse field at the fish's depth for that facing (creature_fill_veiled: the downwelling from above x up, the sand's veiled bounce
+//   from below x (1 - up), the same light the body's fill takes), tinted by the mirror's colour. It fades with the water between the
+//   fish and the eye (belly_fog: x exp(-(a + b) d)^belly_fog, the view quad's own loss; the quad then veils it once more), so a far
+//   fish's belly sinks back into the water's value and the far school stays calm. 0 = today's.
+uniform float belly_lift = 0.0;
+uniform vec2 belly_ny = vec2(0.25, -0.8);
+uniform float belly_bias = 4.0;   // the coat's mips for the lift's mask and colour (body scale)
+uniform vec2 belly_face = vec2(0.15, 0.6);   // |n.v| of the smooth body where the lift starts / is full (off the outline)
+uniform float belly_fog = 1.0;
+// (fins) the lower fins lie over the lifted flank (the trevally's sickle pectoral, the pelvics, the anal fin): without a share of the
+//   lift they read as dark cut-outs over it (t3: most of the lift's added pixel energy sat round the pectorals). belly_fin = their
+//   share (no silver on a fin), tinted belly_tint (the coat's mirror colour); placed by height (belly_y: the object y in body
+//   lengths where it starts / is full, below the midline), not by facing (a fin faces sideways, up or down alike).
+uniform float belly_fin = 0.0;
+uniform vec2 belly_y = vec2(0.08, -0.03);
+uniform vec3 belly_tint : source_color = vec3(0.77, 0.83, 0.89);
+varying float cl_belly;
+varying vec3 cl_wn;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -165,6 +191,7 @@ float lateral(float s, float ph, float U, float amp, float bend) {
 void vertex() {
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
+	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -187,6 +214,7 @@ void vertex() {
 	// left in the normal) the mirror faces the fish's own side (object z), as the platelets there do
 	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + (NORMAL.z >= 0.0 ? 0.08 : -0.08));
 	cl_pn = (MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz;
+	cl_wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;   // the swum normal before any normal map (belly_lift's smooth facing)
 }
 
 void fragment() {
@@ -264,6 +292,26 @@ void fragment() {
 	cl_dalb = ALBEDO;
 	ALBEDO *= cl_fill;
 	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles)
+	if (belly_lift > 0.0) {
+		// round A4: the belly's soft share of the water's light around its facing, veiled by the water to the eye (see belly_lift).
+		// Its mask and colour are the coat's at body scale (belly_bias mips): the specks, the mirror zone's edge and the countershade
+		// line under it are not redrawn as a brighter pattern (t1: the lift on the per-texel mirror share drew hard bright patches)
+		vec3 cb = belly_tint; float svb = belly_fin;
+		if (silver > 0.0) {
+			cb = albedo.rgb * (use_albedo_tex > 0.5 ? texture(albedo_tex, UV, belly_bias).rgb : vec3(1.0));
+			svb = clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV, belly_bias).b : 1.0), 0.0, 1.0);
+		}
+		if (cl_wpos.y < water_y) {
+			float z = max(water_y - cl_wpos.y, 0.0);
+			vec3 wn = normalize(cl_wn);
+			vec3 eb = creature_fill_veiled(z, 0.5 + 0.5 * wn.y);
+			// off the outline: the lift fades where the smooth body turns away from the eye, so the belly's edge against the fish
+			// below keeps A3's value step (t2: 36 % of the lift's pixel energy was a new bright belly edge over the next fish)
+			float face = smoothstep(belly_face.x, belly_face.y, abs(dot(wn, normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
+			vec3 Tv = exp(-(water_a + water_b) * length(cl_wpos - INV_VIEW_MATRIX[3].xyz) * belly_fog);
+			EMISSION += belly_lift * face * svb * cl_belly * cb * eb * Tv;
+		}
+	}
 	if (cl_own_fill > 0.5) {
 		// the fill from this model alone (look/creature_light cl_own_fill): nits, the sand's bounce veiled (cl_veil_bounce)
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
