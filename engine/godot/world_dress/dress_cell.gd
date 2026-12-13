@@ -37,7 +37,7 @@ var baked_dir := ""
 var style := OS.get_environment("AO_STYLE")
 var style_dir := ""
 ## the style's light law (look/style_light.gdshaderinc) on every dress material
-const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6, "ao_albedo_k": 0.85}}
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6, "ao_albedo_k": 0.0}}
 func _style_light(m: ShaderMaterial) -> void:
 	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
 var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)

@@ -89,28 +89,17 @@ def rock(V, N, E, z0=0.0, W=None):
         P = V if W is None else W; b1 = broad(P, 2.5, 1); b2 = broad(P, 1.2, 2)
         col = col * (1.0 + 0.14 * b1 + 0.05 * b2)[:, None]
         col = mix(np.clip(0.5 + 0.5 * broad(P, 3.5, 3), 0, 1) * 0.35, col, sat(mixl(col, lin('#b0a07a', 0.6), 0.5), 1.1))
-        # GROWN ENCRUSTING LAYER, following the planes (round A2, blind Fable: A1's layer read as "spray-can blotches with soft airbrush
-        # edges and no form logic"; the arch "flat single-value teal with a uniformly dark underside band"). Who settles where is set by
-        # the face itself: algal turf claims the lit TOPS (up > 0.6) up to their edge, pink coralline the lit CONVEX faces and lips,
-        # sponges the recesses; edges follow the form (narrow normal/convexity bands), the broad field only thins a claim, never draws it.
+        # GROWN ENCRUSTING LAYER = round A1 (blind Fable A6/A7 05:40Z: A1 ranked first on all views; liked the key view's moss-green
+        # tops on teal; disliked the near rock's pastel pink + lime blotches -> coralline dropped, turf claims only clearly lit tops
+        # and its field edges are wider so it reads as moss over the top, not lime spots on the slopes). Later A2-A6 layers (plane
+        # claims, strata, recess darkening, muted olive) read as "muddy rust spots" and were dropped.
         up = Z['Up']; pt = Z['P']
-        fld = broad(P, 1.1, 5)
-        top = smooth(up, 0.45, 0.85)   # A3: a hard top claim read as a separate dark slab on the arch
-        lip = smooth(pt, 0.515, 0.545) * smooth(up, -0.15, 0.10) * (1 - top)
-        rec = smooth(pt, 0.490, 0.465)
-        turf = top * smooth(fld, -0.55, -0.35)
-        cora = lip * smooth(h, 0.20, 0.35) * smooth(broad(P, 0.8, 6), -0.30, -0.10)
-        spon = rec * (1 - top) * smooth(broad(P, 0.6, 7), 0.15, 0.30)
-        # value down the faces: lit upper wall, darker toward the foot, and soft strata (the reef rock's growth layers, ~35 cm)
-        wallm = 1 - top
-        strata = 0.5 + 0.5 * np.sin((h + 0.06 * broad(P, 0.9, 9)) * (2 * np.pi / 0.35))
-        col = col * (1.0 + wallm * (0.10 * smooth(h, 0.2, 1.6) - 0.06 + 0.07 * (strata - 0.5)))[:, None]
-        col = col * (1.0 - 0.45 * rec)[:, None]   # recesses darker (form, not a band; A2: darker crevices)
-        sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#a0705c'))
-        # A2 blind: orange, pink and lime read as three accents -> one: turf a muted olive-grey, coralline near-neutral pale rose-grey
-        col = mix(turf * 0.45, col, sat(lin('#8a8c70'), 0.6))   # turf tints the top, the face's own value stays
-        col = mix(cora * 0.85, col, sat(lin('#b9aaa6'), 0.6))
-        col = mix(spon * 0.70, col, sp_c)
+        turf = smooth(up, 0.50, 0.80) * smooth(broad(P, 0.9, 5), -0.25, 0.10)
+        shade = np.maximum(smooth(up, -0.05, -0.35), smooth(pt, 0.49, 0.46))
+        spon = shade * smooth(broad(P, 0.5, 7), 0.40, 0.55) * (1 - turf)   # A8: fewer, smaller sponge claims (orange in shade read as rust spots)
+        sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#a0705c'))   # orange = the one warm accent
+        col = mix(turf * 0.75, col, sat(lin('#6e7b48'), 0.95))
+        col = mix(spon * 0.55, col, sp_c)
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 
