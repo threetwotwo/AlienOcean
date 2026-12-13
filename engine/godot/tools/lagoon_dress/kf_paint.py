@@ -43,7 +43,12 @@ CORAL_KINDS = {
     'cathedral': dict(under=0.60, tips='height', groove=0.25, colours=None, hex='#aeb6d6'),   # 3 cathedral: pale blue-lilac
     'wall':      dict(under=0.45, tips='rim', groove=0.30, colours=None, hex='#7d64a3'),      # 9 plates: violet (steep faces, light 0.2-0.5)
     'fan':       dict(under=0.50, tips='height', groove=0.20, colours=None, hex='#5e4590'),   # 10 fan: deep violet (v73 open lattice; translucency = shader, not paint)
+    'sponge':    dict(under=0.55, tips='height', groove=0.25, colours=None, hex='#6a63a8', tip='#46407a'),   # barrel sponge (colony.js v75 colours)
 }
+# v8 r4 palette candidate (lead Fable v8 r4, colony.js v75 colours: one warm accent = the orange crown table only). Opt-in so the
+# baseline pieces repaint unchanged: AO_CORAL_PAL=v75 -> export pieces under _v75 names (gap plan candidates rule).
+CORAL_PAL = {'v75': {'finger': ('#7fa8a4', '#b8d4cf'), 'staghorn': ('#d8cdb4', '#a9c3dc'), 'thicket': ('#d6ccb2', '#a7c0d8'),
+                     'sponge': ('#6a63a8', '#46407a'), 'wall': ('#8e6a8c', '#c9a9c4')}}.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):
     h = h.lstrip('#'); c = np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
@@ -153,6 +158,10 @@ def rubble(stage, V, vc=None, z_sand=0.0, N=None):
 
 def coral_colours(kind):
     spec = CORAL_KINDS[kind]['colours']
+    if kind in CORAL_PAL:   # v75 candidate palette: base + tip straight from colony.js
+        b_, t_ = CORAL_PAL[kind]; return dict(base=b_, tip=t_, groove=b_, crown=t_)
+    if CORAL_KINDS[kind].get('tip'):
+        h_ = CORAL_KINDS[kind]['hex']; return dict(base=h_, tip=CORAL_KINDS[kind]['tip'], groove=h_, crown=h_)
     if CORAL_KINDS[kind].get('hex'): base = CORAL_KINDS[kind]['hex']; spec = None
     try:
         if spec: return dict(json.load(open(LAGOON + 'plate_corals/b1/%s_spec.json' % spec))['pieces'][0]['colours'])

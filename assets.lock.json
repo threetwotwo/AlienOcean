@@ -2653,6 +2653,76 @@
    "bytes": 315516,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule; draw with AO_PIECE_SWAP=kf_table_5_v68=kf_table_5_v68p2): v68 repaint AO_TABLE_TOP=hold2 (A20 critics: lit-top saturation, deeper warm underside, varied rim)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v75.glb",
+   "md5": "3780a4995172a7ac0b2af78153af71aa",
+   "bytes": 283200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_1_v75.glb",
+   "md5": "593e88a9a28f4daff0a3037309eb370e",
+   "bytes": 304380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_2_v75.glb",
+   "md5": "f8887833f58beb511127668d73f56ec9",
+   "bytes": 300148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_3_v75.glb",
+   "md5": "0a7a29ea3cc296406eb686348a03e694",
+   "bytes": 303060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v75.glb",
+   "md5": "4d1af2c9831a53483c64d23f0f4f9f96",
+   "bytes": 288988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v75.glb",
+   "md5": "2d675dad5bf86ef3339547d94932af5a",
+   "bytes": 287416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v75.glb",
+   "md5": "f52f5939fe23fd746d1392b8d8f99a3a",
+   "bytes": 289728,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_1_v75.glb",
+   "md5": "c40490e1be2cf39cb58f47c22f11a38d",
+   "bytes": 289500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_2_v75.glb",
+   "md5": "f56b378c5f3ed2b9856df431b035369e",
+   "bytes": 289076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_3_v75.glb",
+   "md5": "8715b67dc7b3c07f8ec8d612ad288586",
+   "bytes": 294004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
   }
  ]
 }
