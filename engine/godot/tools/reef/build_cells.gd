@@ -304,8 +304,64 @@ func _glb_add(name: String, xf: Transform3D) -> void:
 	var l := mini(want, (ent.chain as Array).size() - 1)
 	var m := _mesh(name, l)
 	if m == null: return
+	var dk := String(args.get("drape", "")).split(",", false)
+	for k in dk:
+		if name.begins_with(k + "_t"): m = _drape(m, xf); break
 	for si in m.get_surface_count(): _glb_st.append_from(m, si, _glb_inv * xf)     # baked into the vertices (no node transform to honour)
 	_glb_n += 1
+
+## DRAPE (--drape "crust,cup_coral,wall_plates", lagoon v8 r7b, 13 Dec): an encruster grows over its host, it does not sit on it as a rigid
+## disc; seated at the lowest rock under its foot, a rigid crust on a rounded tier rim had 41 % of its vertices inside the rock (buried bar 15 %).
+## Here the rock under the colony is sampled on a 17 x 17 grid in its base plane (ray along the seat normal, the hit nearest the plane) and every
+## vertex rides the rock offset at its footprint (bilinear; |offset| <= 0.3 m, holes take the mean): the sheet follows the host, its own
+## thickness and relief kept. GLB only (the game cells keep the rigid mesh until the maker grows encrusters on the real host).
+var _drape_n := 0
+func _drape(m: ArrayMesh, xf: Transform3D) -> ArrayMesh:
+	var s := xf.basis.y.length(); var n := xf.basis.y / s; var o := xf.origin
+	var t := xf.basis.x.normalized(); var u := t.cross(n).normalized(); t = n.cross(u).normalized()
+	var ab := m.get_aabb(); var rad := s * maxf(maxf(absf(ab.position.x), absf(ab.end.x)), maxf(absf(ab.position.z), absf(ab.end.z))) + 0.05
+	var tris := []
+	for gx in range(floori((o.x - rad - 0.6) / 2.0), floori((o.x + rad + 0.6) / 2.0) + 1):
+		for gz in range(floori((o.z - rad - 0.6) / 2.0), floori((o.z + rad + 0.6) / 2.0) + 1):
+			var tr = _tri_hash.get(Vector2i(gx, gz))
+			if tr == null: continue
+			var f: Array = tr
+			for i in range(0, f.size(), 3):
+				var cc: Vector3 = (f[i] + f[i + 1] + f[i + 2]) / 3.0
+				if cc.distance_to(o) < rad + 0.8: tris.append_array([f[i], f[i + 1], f[i + 2]])
+	if tris.is_empty(): return m
+	const G := 16
+	var off := PackedFloat32Array(); off.resize((G + 1) * (G + 1)); var ok := PackedByteArray(); ok.resize((G + 1) * (G + 1))
+	var sum := 0.0; var cnt := 0
+	for j in G + 1:
+		for i in G + 1:
+			var q := o + n * (ab.position.y * s) + t * (-rad + 2.0 * rad * i / G) + u * (-rad + 2.0 * rad * j / G)     # the mesh's lowest plane (its foot skirt) meets the rock
+			var a := q + n * 0.4; var b := q - n * 0.4; var best := 1e9; var bo := 0.0
+			for k in range(0, tris.size(), 3):
+				var h = Geometry3D.segment_intersects_triangle(a, b, tris[k], tris[k + 1], tris[k + 2])
+				if h == null: continue
+				var d: float = (h - q).dot(n)
+				if absf(d) < best: best = absf(d); bo = d
+			var id := j * (G + 1) + i
+			if best < 0.31: off[id] = bo; ok[id] = 1; sum += bo; cnt += 1
+	if cnt < 4: return m
+	var mean := sum / cnt
+	for id in off.size():
+		if ok[id] == 0: off[id] = mean
+	var inv_s := 1.0 / s
+	var out := ArrayMesh.new()
+	for si in m.get_surface_count():
+		var arr := m.surface_get_arrays(si); var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for vi in v.size():
+			var w := xf * v[vi] - o
+			var fx := clampf((w.dot(t) + rad) / (2.0 * rad) * G, 0.0, G - 0.001); var fy := clampf((w.dot(u) + rad) / (2.0 * rad) * G, 0.0, G - 0.001)
+			var i0 := int(fx); var j0 := int(fy); var ax := fx - i0; var ay := fy - j0
+			var dd := lerpf(lerpf(off[j0 * (G + 1) + i0], off[j0 * (G + 1) + i0 + 1], ax), lerpf(off[(j0 + 1) * (G + 1) + i0], off[(j0 + 1) * (G + 1) + i0 + 1], ax), ay)
+			v[vi] += Vector3(0.0, (dd + 0.004) * inv_s, 0.0)
+		arr[Mesh.ARRAY_VERTEX] = v
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_drape_n += 1
+	return out
 
 func _glb_write(path: String) -> void:
 	if _glb_st == null: return
@@ -316,7 +372,7 @@ func _glb_write(path: String) -> void:
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
 	doc.append_from_scene(root, st)
 	var err := doc.write_to_filesystem(st, path)
-	print("REEF_GLB %s colonies %d tris %d err %d levels %s" % [path, _glb_n, mesh.get_faces().size() / 3, err, JSON.stringify(_glb_lv)])
+	print("REEF_GLB %s colonies %d tris %d err %d levels %s draped %d" % [path, _glb_n, mesh.get_faces().size() / 3, err, JSON.stringify(_glb_lv), _drape_n])
 	root.free()
 
 ## The test's R1 gap for one colony (1e9 = no surface met: the test skips those too).

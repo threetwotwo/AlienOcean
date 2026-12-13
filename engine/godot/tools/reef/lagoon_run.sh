@@ -9,7 +9,7 @@ timeout 400 $G --headless --path . --script res://tools/reef/reef_skin_dress.gd 
 (cd tools/reef && node grow_cells.js $W/skin_$TAG.json $PRE $W/grow_$TAG.json 2>&1 | grep -E 'REEF_V8|REEF_GROW' | cut -c1-400)
 python3 /home/user/work/reef/tools/plot_top.py $W/skin_$TAG.json $W/grow_$TAG.json $PF/top_$TAG.png "lagoon $TAG ($PRE)"
 rm -rf assets/world/reef/lagoon_v8; mkdir -p assets/world/reef/lagoon_v8
-VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json timeout 900 xvfb-run -a $G --path . --rendering-driver vulkan --script res://tools/reef/build_cells.gd -- --grow $W/grow_$TAG.json --world flat --skin $W/skin_$TAG.json --lib res://assets/world/reef/$LIB --out res://assets/world/reef/lagoon_v8 --lift_skirt 1 --glb $PF/reef_v8_$TAG.glb --glb_level $GLB_LEVEL --manifest /mnt/project-files/plans/look/v8/lagoon_v8.json > /tmp/build_lag_$TAG.log 2>&1
+VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json timeout 900 xvfb-run -a $G --path . --rendering-driver vulkan --script res://tools/reef/build_cells.gd -- --grow $W/grow_$TAG.json --world flat --skin $W/skin_$TAG.json --lib res://assets/world/reef/$LIB --out res://assets/world/reef/lagoon_v8 --lift_skirt 1 --glb $PF/reef_v8_$TAG.glb --glb_level $GLB_LEVEL --drape "${DRAPE:-}" --manifest /mnt/project-files/plans/look/v8/lagoon_v8.json > /tmp/build_lag_$TAG.log 2>&1
 grep -c REEF_CELL /tmp/build_lag_$TAG.log; grep REEF_GLB /tmp/build_lag_$TAG.log; grep "no classes" /tmp/build_lag_$TAG.log | sort | uniq -c || true
 python3 - <<PY
 import re,glob

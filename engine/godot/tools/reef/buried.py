@@ -21,7 +21,7 @@ bk=defaultdict(list)
 for t in range(len(A)):
     for i in range(int(np.floor(lo[t,0]/G)),int(np.floor(hi[t,0]/G))+1):
         for k in range(int(np.floor(lo[t,2]/G)),int(np.floor(hi[t,2]/G))+1): bk[(i,k)].append(t)
-inside=0; deep=0
+inside=0; deep=0; INS=[]
 for v in Vs:
     ts=np.array(bk.get((int(np.floor(v[0]/G)),int(np.floor(v[2]/G))),[]),dtype=int)
     if len(ts)==0: continue
@@ -34,5 +34,25 @@ for v in Vs:
     a,bb,c=a[m],bb[m],c[m]; n=np.cross(bb-a,c-a); ok=np.abs(n[:,1])>1e-12
     y=a[ok,1]-((v[0]-a[ok,0])*n[ok,0]+(v[2]-a[ok,2])*n[ok,2])/n[ok,1]
     above=(y>v[1]+0.02).sum()
-    if above%2==1: inside+=1
+    if above%2==1: inside+=1; INS.append(v)
 print('vertices sampled',len(Vs),'inside rock (>2 cm, parity)',inside,'share',round(inside/len(Vs),3))
+
+# by kind (BY_KIND=<grow.json>): nearest colony centre to each sampled vertex, sampled vs inside per kind
+import os
+if os.environ.get('BY_KIND'):
+    Gw=json.load(open(os.environ['BY_KIND'])); cols=[c for k in Gw['cells'] for c in Gw['cells'][k]]
+    Q=to_local(np.array([[c[1],c[2],c[3]] for c in cols])); K=[c[0] for c in cols]
+    from scipy.spatial import cKDTree
+    T=cKDTree(Q); _,ia=T.query(Vs); _,ib=T.query(np.array(INS)) if INS else (0,[])
+    from collections import Counter
+    ca=Counter(K[i] for i in ia); cb=Counter(K[i] for i in ib)
+    for k,n in ca.most_common(): print('  %-16s sampled %5d inside %5d share %.2f'%(k,n,cb.get(k,0),cb.get(k,0)/n))
+# SIGNED CHECK (SIGNED=1): nearest rock triangle (by centroid, k=8 then exact point-plane on the closest) and its outward normal; a parity-inside
+# vertex on the outer side of its nearest face is a parity artefact (open rock where the skin dropped rock inside other rock)
+if os.environ.get('SIGNED') and INS:
+    from scipy.spatial import cKDTree
+    Cc=(A+B+C)/3; Nn=np.cross(B-A,C-A); Nn/=np.maximum(np.linalg.norm(Nn,axis=1,keepdims=True),1e-12)
+    T2=cKDTree(Cc); X=np.array(INS); _,ii=T2.query(X,k=8)
+    sd=np.array([min(((X[q]-Cc[j])*Nn[j]).sum() for j in ii[q]) if True else 0 for q in range(len(X))])
+    dd=np.array([((X[q]-Cc[ii[q][0]])*Nn[ii[q][0]]).sum() for q in range(len(X))])
+    print('signed: parity-inside',len(X),'nearest face says inside (< -2 cm)',int((dd<-0.02).sum()),'share of sample',round((dd<-0.02).sum()/len(Vs),3))
