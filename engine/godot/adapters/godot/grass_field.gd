@@ -79,8 +79,9 @@ const STYLES := {
 	# G3 trial (blind A11: G2 blade bases "card-cut squared" ending "in dark stubs on the sand"): nemo + root sheath taper and sand-dusted roots.
 	"nemo_g3": {"w": 0.030, "keep": 0.48, "n": [2, 3], "fan": 0.26, "gap": 0.012, "root_taper": 0.55,
 		"par": {"col_root": Color(0.11, 0.19, 0.10), "col_mid": Color(0.31, 0.43, 0.24), "col_tip": Color(0.55, 0.63, 0.39),
-				"col_old": Color(0.58, 0.60, 0.40), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
-				"thin_start": 2.5, "thin_end": 12.0, "root_dust": 0.65}},
+				"col_old": Color(0.50, 0.60, 0.38), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
+				"thin_start": 2.5, "thin_end": 12.0, "root_dust": 0.65, "backlight_tint": Color(0.30, 0.62, 0.36),
+				"col_brown": Color(0.36, 0.44, 0.24)}},   # A18 gate view (meadow tan-yellow against the sun): green transmission + olive-green ageing
 }
 var style: Dictionary = STYLES.get((OS.get_environment("AO_GRASS_STYLE") if OS.get_environment("AO_GRASS_STYLE") != "" else OS.get_environment("AO_STYLE")).replace("nemo_g2", "nemo"), {})   # AO_GRASS_STYLE: a trial variant judged blind before it replaces the style's own (nemo_g2 = now nemo)
 
