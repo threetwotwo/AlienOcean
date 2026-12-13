@@ -1249,15 +1249,15 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1.glb",
-   "md5": "2c7452827b1ae74e6c88057bc3efc3a8",
-   "bytes": 286244,
+   "md5": "5103e3fffe9a18c04010ca93dec6ba81",
+   "bytes": 286308,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3.glb",
-   "md5": "49b0d8f2c25715528d35b46b23583e77",
-   "bytes": 288196,
+   "md5": "23185e870d76fcce2c8321332dd7e441",
+   "bytes": 288192,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
   },
