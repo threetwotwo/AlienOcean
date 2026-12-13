@@ -1281,7 +1281,7 @@
   "foot_l": {
    "o": [
     -0.15595,
-    0.047,
+    0.061672,
     -0.008794
    ],
    "x": [
@@ -1290,21 +1290,21 @@
     -0.031338
    ],
    "y": [
-    -0.031338,
-    0.0,
-    -0.999509
+    -0.031328,
+    -0.025609,
+    -0.999181
    ],
    "z": [
-    0.0,
-    1.0,
-    0.0
+    -0.000803,
+    0.999672,
+    -0.025597
    ]
   },
   "ball_l": {
    "o": [
-    -0.159398,
-    0.0,
-    -0.11874
+    -0.158866,
+    0.008942,
+    -0.10177
    ],
    "x": [
     0.999509,
@@ -1312,14 +1312,14 @@
     -0.031338
    ],
    "y": [
-    -0.031338,
-    0.0,
-    -0.999509
+    -0.031328,
+    -0.025609,
+    -0.999181
    ],
    "z": [
-    0.0,
-    1.0,
-    0.0
+    -0.000803,
+    0.999672,
+    -0.025597
    ]
   },
   "thigh_r": {
@@ -1369,7 +1369,7 @@
   "foot_r": {
    "o": [
     0.15595,
-    0.047,
+    0.061672,
     -0.008794
    ],
    "x": [
@@ -1378,21 +1378,21 @@
     0.031338
    ],
    "y": [
-    0.031338,
-    0.0,
-    -0.999509
+    0.031328,
+    -0.025609,
+    -0.999181
    ],
    "z": [
-    0.0,
-    1.0,
-    0.0
+    0.000803,
+    0.999672,
+    -0.025597
    ]
   },
   "ball_r": {
    "o": [
-    0.159398,
-    0.0,
-    -0.11874
+    0.158866,
+    0.008942,
+    -0.10177
    ],
    "x": [
     0.999509,
@@ -1400,14 +1400,14 @@
     0.031338
    ],
    "y": [
-    0.031338,
-    0.0,
-    -0.999509
+    0.031328,
+    -0.025609,
+    -0.999181
    ],
    "z": [
-    0.0,
-    1.0,
-    0.0
+    0.000803,
+    0.999672,
+    -0.025597
    ]
   }
  },
@@ -1422,6 +1422,22 @@
   ],
   "k": 3,
   "how": "lowerarm_twK_S: the lowerarm's frame turned about its y by K / k of the hand's roll about the forearm (body_model.gd)"
+ },
+ "foot_plate": {
+  "ankle_h": 0.05832,
+  "heel_y": -0.0347,
+  "toe_y": 0.14868,
+  "heel_corner_in": 0.028,
+  "hw_heel": 0.016,
+  "toe_corner_in": 0.022,
+  "hw_toe": 0.027,
+  "ball_y": 0.09434,
+  "ball_z": -0.05033,
+  "heel_back": 0.04265,
+  "toe_tip": 0.15319,
+  "half_width": 0.04035,
+  "pitch_deg": -1.46747,
+  "how": "(lever 3a) the mesh's foot in the rig's foot frame (origin the ankle joint, y forward, z up, levelled heel to toe pads): ankle_h the ankle over the sole's underside; heel_y / toe_y the ends of the contact patch (the sole within 4 mm of the ground); the plate's corners heel_corner_in / toe_corner_in in from those ends, hw_heel / hw_toe off the axis; ball_y / ball_z the toe joint (MPFB ball); heel_back / toe_tip / half_width the whole foot. body_rig's foot plate under AO_GIRL_BODY=mpfb (BodyLengths.foot_plate)"
  },
  "eye_radius": 0.01563,
  "shape_keys": {

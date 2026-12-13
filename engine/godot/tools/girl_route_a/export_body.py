@@ -26,13 +26,18 @@ What is done to the MPFB body, in order:
      the outside / inside of each limb, on the bone's hinge axis as the stand-in), B painted features (the soles, the
      brows, the upper lash line on the eyelid's rim). The eyes carry their colour as COLOR_0 and UV2.x = 1;
   6. LOD1 and LOD2 from meshoptimizer (lods.simplify: seam-aware, the LODs share LOD0's vertices, weights and colours).
-No hair (lever 4), no style sculpt (lever 3). The eyebrows01 / eyelashes01 / faceunits01 packs were not reachable from the
+Route A lever 3a adds, behind AO_GIRL_BODY=mpfb like the rest:
+  7. the foot plate the rig stands on, measured on this mesh (bind json "foot_plate": ankle height over the sole, heel /
+     toe ends, the plate's corners where the sole touches flat ground, the ball; the mean of both feet in the foot
+     bone's frame, levelled by the sole's own pitch). The rig takes it in place of the stand-in's (body_rig set_foot);
+No hair (lever 4), no style sculpt (lever 3b). The eyebrows01 / eyelashes01 / faceunits01 packs were not reachable from the
 build box (their host is blocked and the makehuman-assets repository asks for credentials), so brows and lashes are painted.
 """
 import sys, os, json, math, gzip, argparse, importlib.util
 import numpy as np
 import bpy, bmesh
 from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 
 ap = argparse.ArgumentParser()
 ap.add_argument("blend_in")
@@ -232,6 +237,9 @@ s = float(LEN["head_scale"]); drop = float(LEN["head_drop"])
 JAW_HINGE_Y = 0.072 * s - drop       # body_rig JAW_HINGE (0, 0.072, 0) on the measured head (BodyLengths.head_pt)
 j = eb.new("jaw"); j.head = hj + Vector((0, 0, JAW_HINGE_Y)); j.tail = j.head + Vector((0, 0.03, 0)); j.parent = eb["head"]
 TWIST_K = 3       # forearm twist bones per arm (see below)
+FOOT = {}         # (lever 3a) the measured foot, per side (rest frames below)
+CORNER_H = 0.007  # m: the sole under a plate corner at most this over the ground (the corner point stands 4 mm over it: within 3-4 mm of the skin)
+INF = float("inf")
 for sd in ("l", "r"):
     la = eb["lowerarm_" + sd]
     for k in range(1, TWIST_K + 1):
@@ -313,16 +321,49 @@ for sd, sg in (("l", -1.0), ("r", 1.0)):
         for i in (1, 2, 3):
             n = "%s_0%d_%s" % (f, i, sd); o, tl = W[n]; y = nrm(tl - o)
             put(n, o, np.cross(y, nrm(perp(nrm_pl, y))), y)
-    # leg: hinge +X (both legs, body_rig dump); foot: y forward along the foot, level; z up; the sole at foot z SOLE_Z
+    # leg: hinge +X (both legs, body_rig dump); foot (lever 3a): the rig's foot IS the mesh's foot. The origin is MPFB's
+    # ankle joint; y forward along the foot and z up, levelled so that the sole's heel and its toe pads lie on one plane
+    # (MPFB's rest foot points its toes 1.5 deg down); the rig's ankle height, sole plate and toe joint are read off it
+    # (FOOT below -> the bind json's foot_plate, which body_rig takes under AO_GIRL_BODY=mpfb: BodyLengths.foot_plate)
     hp = W["thigh_" + sd][0]; kn = W["calf_" + sd][0]; an = W["foot_" + sd][0]; bl = W["ball_" + sd][0]
     put("thigh_" + sd, hp, X, kn - hp); put("calf_" + sd, kn, X, an - kn)
-    fy = nrm(perp(bl - an, Y))
-    SOLE_Z = -0.047                     # body_rig SOLE_PTS z (-0.048) / SOLE_Z (-0.046): the plate's plane under the foot
-    fo = np.array([an[0], -SOLE_Z, an[2]])   # the mesh sole (y 0) on the rig's sole plane: the foot origin SOLE_Z over it
-    F["foot_" + sd] = (fo, nrm(np.cross(fy, Y)), fy, Y)
-    put("ball_" + sd, fo + fy * 0.11 + Y * SOLE_Z, F["foot_" + sd][1], fy)   # body_rig BALL_Y, SOLE_Z
-    print("%s: MPFB elbow %.4f off ours; ankle %.4f over the sole (rig plate %.3f); toe joint %.4f ahead of the ankle (rig 0.110)" % (
-        sd, float(np.linalg.norm(em - el)), an[1], -SOLE_Z, float(fy @ (bl - an))))
+    fy0 = nrm(perp(bl - an, Y)); fx = nrm(np.cross(fy0, Y))
+    gi_f = {human.vertex_groups[n].index for n in ("foot_" + sd, "ball_" + sd)}
+    FV = np.array([G(v.co[:]) for v in me.vertices if sum(g.weight for g in v.groups if g.group in gi_f) > 0.3])
+    L0 = np.stack([(FV - an) @ fx, (FV - an) @ fy0, (FV - an) @ Y], 1)
+    hz = L0[L0[:, 1] < 0.0]; tz = L0[L0[:, 1] > 0.07]
+    hl = hz[np.argmin(hz[:, 2])]; tl = tz[np.argmin(tz[:, 2])]          # the heel's and the forefoot's lowest points
+    pitch = math.atan2(tl[2] - hl[2], tl[1] - hl[1])                  # < 0: toes down
+    fy = nrm(fy0 * math.cos(pitch) + Y * math.sin(pitch)); fz = nrm(np.cross(fx, fy))
+    LL = np.stack([(FV - an) @ fx, (FV - an) @ fy, (FV - an) @ fz], 1)
+    under = float(LL[:, 2].min())                                     # the sole's underside (foot z): -ankle height
+    con = LL[LL[:, 2] < under + 0.004]                                # the contact patch: the sole within 4 mm of the ground
+    heel_y, toe_y = float(con[:, 1].min()), float(con[:, 1].max())
+    # the plate's corners (the rig's plate is one for both feet, symmetric about the foot's y axis, while the heel sits
+    # 8 mm to the outside and the toes taper): on the row, 8-30 mm in from each end, where the sole is at most CORNER_H
+    # over the ground at +x and at -x (a ray map of the sole), the row that gives the widest plate
+    bvh = BVHTree.FromPolygons([v.co[:] for v in me.vertices], [pp.vertices[:] for pp in me.polygons])
+    def sole_h(x_, y_):
+        q = an + fx * x_ + fy * y_ + fz * (under - 0.02)
+        hit = bvh.ray_cast(Vector((q[0], -q[2], q[1])), Vector((fz[0], -fz[2], fz[1])), 0.06)
+        return INF if hit[0] is None else float((G(hit[0][:]) - an) @ fz - under)
+    def corner(y_end, dirn):
+        best = (0.0, 0.0)
+        for ins in np.arange(0.008, 0.0301, 0.002):
+            y_ = y_end + dirn * ins; w_ = 0.0
+            for x_ in np.arange(0.004, 0.045, 0.001):
+                if max(sole_h(x_, y_), sole_h(-x_, y_)) <= CORNER_H: w_ = x_     # (between the toes the ray misses: the outer toes count)
+            if w_ > best[1] + 1e-9: best = (float(ins), float(w_))
+        return best
+    hc, toe_c = corner(heel_y, 1.0), corner(toe_y, -1.0)
+    ball_l = np.array([(bl - an) @ fx, (bl - an) @ fy, (bl - an) @ fz])
+    FOOT[sd] = {"ankle_h": -under, "heel_y": heel_y, "toe_y": toe_y, "heel_corner_in": hc[0], "hw_heel": hc[1],
+                "toe_corner_in": toe_c[0], "hw_toe": toe_c[1], "ball_y": float(ball_l[1]), "ball_z": float(ball_l[2]),
+                "heel_back": float(-LL[:, 1].min()), "toe_tip": float(LL[:, 1].max()), "half_width": float(0.5 * (LL[:, 0].max() - LL[:, 0].min())),
+                "pitch_deg": math.degrees(pitch)}
+    F["foot_" + sd] = (an, fx, fy, fz)
+    F["ball_" + sd] = (bl, fx, fy, fz)
+    print("%s: MPFB elbow %.4f off ours; foot: %s" % (sd, float(np.linalg.norm(em - el)), {k: round(v, 4) for k, v in FOOT[sd].items()}))
 missing = [n for n in OUR_BONES if n not in F and "_tw" not in n]     # (the twist bones take the forearm's frame below)
 assert not missing, missing
 
@@ -473,6 +514,11 @@ bind = {"about": "Route A lever 2 (tools/girl_route_a/export_body.py): rest fram
                       "y": [round(float(c), 6) for c in F[n][2]], "z": [round(float(c), 6) for c in F[n][3]]} for n in OUR_BONES},
         "twist": {"bones": ["lowerarm_tw%d_%s" % (k, sd) for sd in ("l", "r") for k in range(1, TWIST_K + 1)], "k": TWIST_K,
                   "how": "lowerarm_twK_S: the lowerarm's frame turned about its y by K / k of the hand's roll about the forearm (body_model.gd)"},
+        "foot_plate": dict({k: round(float(0.5 * (FOOT["l"][k] + FOOT["r"][k])), 5) for k in FOOT["l"]}, how=
+            "(lever 3a) the mesh's foot in the rig's foot frame (origin the ankle joint, y forward, z up, levelled heel to toe "
+            "pads): ankle_h the ankle over the sole's underside; heel_y / toe_y the ends of the contact patch (the sole within "
+            "4 mm of the ground); the plate's corners heel_corner_in / toe_corner_in in from those ends, hw_heel / hw_toe off the axis; ball_y / ball_z the toe joint (MPFB ball); heel_back / "
+            "toe_tip / half_width the whole foot. body_rig's foot plate under AO_GIRL_BODY=mpfb (BodyLengths.foot_plate)"),
         "eye_radius": round(float(np.mean(list(eye_r.values()))), 5),
         "shape_keys": {k: UNITS[k] for k in UNITS},
         "lods": {"LOD0": T0, "LOD1": lods[0][1], "LOD2": lods[1][1], "eyes": TE},

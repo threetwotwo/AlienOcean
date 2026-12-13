@@ -59,6 +59,21 @@ static func arm_reach(thalassa: bool = false) -> float:
 static func floor_skim(skim_thalassa: float, thalassa: bool = false) -> float:
 	return skim_thalassa * arm_reach(thalassa) / arm_reach(true)
 
+## (Route A lever 3a) the foot the MPFB mesh stands on (girl_body_bind.json foot_plate, measured on the mesh by
+## tools/girl_route_a/export_body.py), or {} when the stand-in is drawn: only under AO_GIRL_BODY=mpfb and with the bind
+## file present (adapters/godot/mannequin.gd draws the mesh under the same conditions). body_rig set_foot takes it.
+const BIND_PATH := "res://assets/girl/route_a/girl_body_bind.json"
+const GLB_PATH := "res://assets/girl/route_a/girl_body.glb"
+static var _foot := {}
+static var _foot_read := false
+static func foot_plate() -> Dictionary:
+	if not _foot_read:
+		_foot_read = true
+		if OS.get_environment("AO_GIRL_BODY") == "mpfb" and FileAccess.file_exists(BIND_PATH) and ResourceLoader.exists(GLB_PATH):
+			var b = JSON.parse_string(FileAccess.get_file_as_string(BIND_PATH))
+			if b is Dictionary: _foot = b.get("foot_plate", {})
+	return _foot
+
 static func apply(rig, thalassa: bool) -> void:
 	var v := values(thalassa)
 	if v.is_empty(): return

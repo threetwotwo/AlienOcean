@@ -14,6 +14,15 @@
 ##  J1 finite        every joint and matrix finite
 ##  J2 bones rigid   upper arm, forearm, thigh, shin keep their length (1 mm); spine, neck, shoulder and hip
 ##                   widths stay within 20 % of the standing pose (both against the measured body's table: J120)
+##  J121 foot mesh  (Route A lever 3a; only under AO_GIRL_BODY=mpfb, when the rig stands on the MPFB mesh's foot) the mesh's
+##                   sole and the rig's contact points are one: (a) once, in the rest pose: each of the rig's plate points
+##                   (body_rig sole_pts) lies within FM_TOL (5 mm) of the mesh's sole (its nearest point on the foot's
+##                   triangles), and no part of the sole within 4 mm of the ground reaches more than FM_TOL past the
+##                   plate's heel or toe end; (b) every tick: those nearest mesh points, skinned on the drawn skeleton as
+##                   body_model.gd skins them (four weights, the bind json's rest frames), within FM_TOL of the rig's points
+##                   (the toe row on the toe bone); (c) walking, a planted foot: the mesh sole's lowest point within FM_GROUND
+##                   (1 cm) of the ground under it, and the mesh's heel and ball points both drift at most FM_SLIDE (1.5 cm)
+##                   over the stance. Planted fault --fault foot (the rig keeps the stand-in's plate): J121 FAIL
 ##  J120 lengths    (Route A lever 1) the drawn skeleton's segments are the measured body's
 ##                   (assets/girl/route_a/girl_route_a_lengths.json, MPFB 11 years 1.45 m) within LEN_TOL (3 %): every
 ##                   tick the rigid ones (upper arm, forearm, thigh, shin, hand to the middle knuckle, each finger's first
@@ -736,6 +745,7 @@ func _start_next() -> bool:
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
 	if fault == "lengths": BodyLengths.apply(rig, true)     # (J120) planted: the rig keeps Thalassa's 1.38 m body, the table not applied
+	if fault == "foot": rig.set_foot({})     # (J121, AO_GIRL_BODY=mpfb) planted: the rig stands on the stand-in's plate under the MPFB mesh's foot
 	wq = WorldQuery.new(world.get_world_3d(), 1)
 	wq.exclude.append(body.get_rid())
 	renv = wq.as_env()
@@ -844,7 +854,7 @@ func _fail(code: String, msg: String) -> void:
 	rec.fail.append(line)
 
 func _w(key: String, v: float) -> void:
-	rec.worst[key] = maxf(rec.worst[key], v)
+	rec.worst[key] = maxf(rec.worst.get(key, 0.0), v)
 
 func _flex(a: Vector3, m: Vector3, b: Vector3) -> float:
 	var u := (a - m).normalized(); var v := (b - m).normalized()
@@ -884,12 +894,22 @@ const SWIM_SOLE_SINK := 0.010   # quality ceiling: sole sink <= 1 cm
 const SOLE_X := 0.028
 const SOLE_HEEL := -0.026
 const SOLE_TOE := 0.142
+## (Route A lever 3a) the plate is the rig's: the stand-in's numbers above plus the rig's foot differences (body_rig fd_*,
+## 0 for the stand-in; under AO_GIRL_BODY=mpfb the MPFB mesh's foot), so J7 / J55 / the slide test the sole she stands on
 func _sole_points_full(fin: Transform3D) -> Array:
 	var pts := []
-	for e in [Vector3(0, SOLE_HEEL, -0.046), Vector3(0, 0.058, -0.046), Vector3(0, SOLE_TOE, -0.046),
-			Vector3(SOLE_X, SOLE_HEEL, -0.046), Vector3(-SOLE_X, SOLE_HEEL, -0.046), Vector3(SOLE_X, SOLE_TOE, -0.046), Vector3(-SOLE_X, SOLE_TOE, -0.046)]:
+	var z: float = -0.046 - rig.fd_ank
+	var hy: float = SOLE_HEEL - rig.fd_heel; var ty: float = SOLE_TOE + rig.fd_toe
+	var hx: float = SOLE_X + rig.fd_hwh; var tx: float = SOLE_X + rig.fd_hwt
+	for e in [Vector3(0, hy, z), Vector3(0, 0.058 + 0.5 * (rig.fd_toe - rig.fd_heel), z), Vector3(0, ty, z),
+			Vector3(hx, hy + rig.fd_hci, z), Vector3(-hx, hy + rig.fd_hci, z), Vector3(tx, ty - rig.fd_tci, z), Vector3(-tx, ty - rig.fd_tci, z)]:
 		pts.append(fin * e)
 	return pts
+## the toe end of the plate on the toe bone (bent at the ball; the toe frame's origin is the ball on the sole line)
+func _toe_points(pts: Array, tm: Transform3D) -> void:
+	var ty: float = SOLE_TOE + rig.fd_toe - (0.11 + rig.fd_ball); var tx: float = SOLE_X + rig.fd_hwt
+	var z: float = -(rig.fd_ank + rig.fd_line)
+	pts[2] = tm * Vector3(0, ty, z); pts[5] = tm * Vector3(tx, ty - rig.fd_tci, z); pts[6] = tm * Vector3(-tx, ty - rig.fd_tci, z)
 
 func _check(p: Dictionary, dt: float) -> void:
 	rec.ticks += 1
@@ -1088,8 +1108,7 @@ func _check(p: Dictionary, dt: float) -> void:
 		var soles := _sole_points_full(fin)
 		if p["leg" + side].has("toeMat"):
 			# with a toe joint the toe end of the plate follows the toe bone (bent at the ball, toe frame origin = ball on the sole line)
-			var tm: Transform3D = p["leg" + side].toeMat
-			soles[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); soles[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); soles[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
+			_toe_points(soles, p["leg" + side].toeMat)
 		var lowest_gap := INF
 		for sp_ in soles:
 			var h: Dictionary = wq.ray_down(sp_.x, sp_.z, sp_.y + 0.6, 2.0)
@@ -1110,6 +1129,8 @@ func _check(p: Dictionary, dt: float) -> void:
 					_w("sole_under", -gap)
 					_fail("J7", "sole%s %.0f mm under the floor" % [side, -gap * 1000.0])
 					if OS.has_environment("BS_SOLE"): print("    sole t=%.2f %s pt %d %s gap %.3f" % [t, side, soles.find(sp_), sp_.snappedf(0.001), gap])
+		if not rec.has("rig_gap"): rec.rig_gap = {}; rec.rig_slide = {}
+		rec.rig_gap[side] = lowest_gap     # (J121: the rig's own contact, which the mesh's is held to)
 		if cur.opts.get("stand", false) and t > 1.0 and is_finite(lowest_gap):
 			_w("stand_gap", absf(lowest_gap))
 			if absf(lowest_gap) > STAND_GAP: _fail("J7", "standing sole%s %.0f mm off the floor" % [side, lowest_gap * 1000.0])
@@ -1117,8 +1138,8 @@ func _check(p: Dictionary, dt: float) -> void:
 		var planted: bool = not rig.world_foot_placer.feet[side].stepping and not body.motor.swimmer.shore_is_airborne
 		if walking and planted and is_finite(lowest_gap):
 			# slide: from touchdown, how far the heel and the ball have each moved; she slides if both have
-			var heel: Vector3 = fin * Vector3(0, SOLE_HEEL, -0.046)
-			var ball: Vector3 = fin * Vector3(0, 0.11, -0.046)
+			var heel: Vector3 = fin * Vector3(0, SOLE_HEEL - rig.fd_heel, -0.046 - rig.fd_ank)
+			var ball: Vector3 = fin * Vector3(0, 0.11 + rig.fd_ball, -0.046 - rig.fd_ank)
 			# (a new plant is not a slide: with frames missed (B40 hitches) a whole step can lift and land between two
 			# drawn frames, so the stance restarts whenever the placer's time on the ground went back)
 			var fdt: float = rig.world_foot_placer.feet[side].down_t
@@ -1131,6 +1152,7 @@ func _check(p: Dictionary, dt: float) -> void:
 			var dh := Vector2(heel.x - st.heel.x, heel.z - st.heel.z).length()
 			var db := Vector2(ball.x - st.ball.x, ball.z - st.ball.z).length()
 			var slide := minf(dh, db)
+			rec.rig_slide[side] = slide
 			if OS.has_environment("BS_SLIDE") and slide > 0.008:
 				var fpf = rig.world_foot_placer.feet[side]
 				print("    slide t=%.2f %s heel %.0f ball %.0f mm  ank=%s fp=%s forced=%s otherStep=%s gap=%.3f" % [t, side, dh * 1000, db * 1000, ankle.snappedf(0.001), fpf.cur.snappedf(0.001), rig.world_foot_placer.forced[side], rig.world_foot_placer.feet["R" if side == "L" else "L"].stepping, lowest_gap])
@@ -1161,6 +1183,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	_check_wave(p, dt)
 	_check_head(p, dt)     # (head upgrade)
 	_check_lengths(p)     # (Route A lever 1) J120
+	_check_foot_mesh(p)     # (Route A lever 3a) J121, under AO_GIRL_BODY=mpfb
 	if cur.opts.has("act"): _check_act(p, dt)
 	_rf_check(p, dt)     # (reflex)
 	for side in ["L", "R"]:
@@ -1207,7 +1230,7 @@ func _check_support(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -
 		var ank: Vector3 = p["leg" + side].ik.eff
 		# (its distance to where the ankle lands: the swing's own way there only shrinks it once it is past its
 		# furthest; the clock runs while it is near and makes no more headway)
-		var d_land: float = ank.distance_to(Vector3(f.to.x, float(f.g1) + 0.052, f.to.z))
+		var d_land: float = ank.distance_to(Vector3(f.to.x, float(f.g1) + 0.052 + rig.fd_ank, f.to.z))
 		if not (judged and f.stepping):
 			st.erase("hv" + side); st.near[side] = 0.0
 		else:
@@ -1285,6 +1308,184 @@ func _elbow_row(sk: Dictionary) -> void:
 			_fail("J94", "%s elbow points %.0f deg off its anatomical side (at most %.0f; elbow %.0f deg, the forearm folded the wrong way)" % [k, a, lim, flex])
 
 # ---------------------------------------------------------------- (fingers 0.1) J99, every case
+## J121 foot mesh (Route A lever 3a): the MPFB mesh's sole against the rig's contact points, see the header
+const FM_TOL := 0.005
+const FM_GROUND := 0.010
+const FM_SLIDE := 0.015
+const FM_FIRM := 0.004       # J121 (c): the rig's plate counts as planted within this of its rest gap over the ground
+const FM_GLB := "res://assets/girl/route_a/girl_body.glb"
+const FM_BIND := "res://assets/girl/route_a/girl_body_bind.json"
+static var fm_mesh := {}      # loaded once: {"rest": {bone: Transform3D}, "v": PackedVector3Array, "bones": [names per vertex x4], "w": PackedFloat32Array, "tris": {side: [[i0,i1,i2], ...]}}
+var fm_pts := {}              # per side: [[plate point (foot frame), i0, i1, i2, bary, on_toe]] for this rig's plate
+func _fm_load() -> bool:
+	if not fm_mesh.is_empty(): return fm_mesh.get("ok", false)
+	fm_mesh.ok = false
+	if not (ResourceLoader.exists(FM_GLB) and FileAccess.file_exists(FM_BIND)): return false
+	var bind: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(FM_BIND))
+	var rest := {}
+	for n in bind.bones:
+		var f: Dictionary = bind.bones[n]
+		var v3 := func(a: Array) -> Vector3: return Vector3(float(a[0]), float(a[1]), float(a[2]))
+		rest[n] = Transform3D(Basis(v3.call(f.x), v3.call(f.y), v3.call(f.z)), v3.call(f.o))
+	var inst: Node = (load(FM_GLB) as PackedScene).instantiate()
+	var src_skel: Skeleton3D = inst.find_children("*", "Skeleton3D", true, false)[0]
+	var lod0: MeshInstance3D = null
+	for mi in inst.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).ends_with("LOD0"): lod0 = mi
+	if lod0 == null: inst.free(); return false
+	var names := []
+	for i in lod0.skin.get_bind_count():
+		var nm := String(lod0.skin.get_bind_name(i))
+		if nm == "" or not rest.has(nm): nm = src_skel.get_bone_name(lod0.skin.get_bind_bone(i))
+		names.append(nm)
+	var arr: Array = (lod0.mesh as ArrayMesh).surface_get_arrays(0)
+	inst.free()
+	var vb: PackedInt32Array = arr[Mesh.ARRAY_BONES]
+	var vw: PackedFloat32Array = arr[Mesh.ARRAY_WEIGHTS]
+	var vv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+	var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
+	var nb: int = vb.size() / vv.size()
+	var bn := []
+	for i in vb.size(): bn.append(names[vb[i]])
+	var tris := {"l": [], "r": []}
+	var foot_w := func(i: int, sd: String) -> float:
+		var w := 0.0
+		for k in nb:
+			if bn[i * nb + k] in ["foot_" + sd, "ball_" + sd]: w += vw[i * nb + k]
+		return w
+	for sd in ["l", "r"]:
+		var on := {}
+		for i in vv.size():
+			if vv[i].y < 0.12 and foot_w.call(i, sd) > 0.3: on[i] = true
+		for t3 in range(0, idx.size(), 3):
+			if on.has(idx[t3]) and on.has(idx[t3 + 1]) and on.has(idx[t3 + 2]): tris[sd].append([idx[t3], idx[t3 + 1], idx[t3 + 2]])
+	fm_mesh = {"ok": true, "rest": rest, "v": vv, "bones": bn, "w": vw, "nb": nb, "tris": tris}
+	return true
+## the closest point of triangle abc to p, as barycentric weights (Ericson, Real-Time Collision Detection 5.1.5)
+static func _tri_bary(p: Vector3, a: Vector3, b: Vector3, c: Vector3) -> Vector3:
+	var ab := b - a; var ac := c - a; var ap := p - a
+	var d1 := ab.dot(ap); var d2 := ac.dot(ap)
+	if d1 <= 0.0 and d2 <= 0.0: return Vector3(1, 0, 0)
+	var bp := p - b; var d3 := ab.dot(bp); var d4 := ac.dot(bp)
+	if d3 >= 0.0 and d4 <= d3: return Vector3(0, 1, 0)
+	var vc := d1 * d4 - d3 * d2
+	if vc <= 0.0 and d1 >= 0.0 and d3 <= 0.0: var v := d1 / (d1 - d3); return Vector3(1 - v, v, 0)
+	var cp := p - c; var d5 := ab.dot(cp); var d6 := ac.dot(cp)
+	if d6 >= 0.0 and d5 <= d6: return Vector3(0, 0, 1)
+	var vb := d5 * d2 - d1 * d6
+	if vb <= 0.0 and d2 >= 0.0 and d6 <= 0.0: var w := d2 / (d2 - d6); return Vector3(1 - w, 0, w)
+	var va := d3 * d6 - d5 * d4
+	if va <= 0.0 and (d4 - d3) >= 0.0 and (d5 - d6) >= 0.0: var w2 := (d4 - d3) / ((d4 - d3) + (d5 - d6)); return Vector3(0, 1 - w2, w2)
+	var dn := 1.0 / (va + vb + vc); var v2 := vb * dn; var w3 := vc * dn
+	return Vector3(1 - v2 - w3, v2, w3)
+## a mesh vertex skinned on the drawn skeleton (world), as body_model.gd: each bone's pose times its rest frame's inverse
+func _fm_skin(i: int, sk: Dictionary) -> Vector3:
+	var out := Vector3.ZERO
+	var nb: int = fm_mesh.nb
+	var v: Vector3 = fm_mesh.v[i]
+	for k in nb:
+		var w: float = fm_mesh.w[i * nb + k]
+		if w <= 0.0: continue
+		var b: String = fm_mesh.bones[i * nb + k]
+		if not sk.has(b): return Vector3(NAN, NAN, NAN)
+		var x: Transform3D = sk[b]
+		out += w * (Transform3D(x.basis.orthonormalized(), x.origin) * ((fm_mesh.rest[b] as Transform3D).affine_inverse() * v))
+	return out
+func _fm_rig_pt(sk: Dictionary, sd: String, e: Vector3, on_toe: bool) -> Vector3:
+	if on_toe:
+		var bm: Transform3D = sk["ball_" + sd]
+		return Transform3D(bm.basis.orthonormalized(), bm.origin) * (e - Vector3(0, 0.11 + rig.fd_ball, -0.046 + rig.fd_line))
+	var fm: Transform3D = sk["foot_" + sd]
+	return Transform3D(fm.basis.orthonormalized(), fm.origin) * e
+func _check_foot_mesh(p: Dictionary) -> void:
+	if OS.get_environment("AO_GIRL_BODY") != "mpfb" or BodyLengths.foot_plate().is_empty() or not p.has("skel"): return
+	if not _fm_load(): return
+	var sk: Dictionary = p.skel
+	if not sk.has("foot_l") or not sk.has("ball_l"): return
+	if not rec.has("fm"):
+		# (a) the plate on the mesh, once per case (the rig's plate: --fault foot changes it), in the rest pose
+		rec.fm = {"stance": {}}
+		fm_pts = {}
+		var worst := 0.0; var worst_who := ""
+		for sd in ["l", "r"]:
+			var rf: Transform3D = fm_mesh.rest["foot_" + sd]
+			var lst := []
+			# (the plate's points, and the ball of the foot on the plate's plane: the slide's forefoot point, as J7's)
+			for e in rig.sole_pts + [Vector3(0, 0.11 + rig.fd_ball, -0.048 - rig.fd_ank)]:
+				var pr: Vector3 = rf * e
+				var best := INF; var bt: Array = []; var bb := Vector3.ZERO
+				for tr in fm_mesh.tris[sd]:
+					var a: Vector3 = fm_mesh.v[tr[0]]; var b: Vector3 = fm_mesh.v[tr[1]]; var c: Vector3 = fm_mesh.v[tr[2]]
+					var bc := _tri_bary(pr, a, b, c)
+					var d := pr.distance_to(a * bc.x + b * bc.y + c * bc.z)
+					if d < best: best = d; bt = tr; bb = bc
+				lst.append([e, bt[0], bt[1], bt[2], bb, (e as Vector3).y > 0.11 + rig.fd_ball + 0.001])
+				if best > worst: worst = best; worst_who = "%s plate point %s" % [sd, (e as Vector3).snappedf(0.001)]
+			fm_pts[sd] = lst
+			# the sole's contact (within 4 mm of the underside) past the plate's ends
+			var under: float = -0.052 - rig.fd_ank
+			var hy: float = -0.026 - rig.fd_heel; var ty: float = 0.142 + rig.fd_toe
+			var inv := rf.affine_inverse()
+			var seen := {}
+			for tr in fm_mesh.tris[sd]:
+				for i in tr:
+					if seen.has(i): continue
+					seen[i] = true
+					var lv: Vector3 = inv * (fm_mesh.v[i] as Vector3)
+					if lv.z > under + 0.004: continue
+					var past := maxf(hy - lv.y, lv.y - ty)
+					if past > worst: worst = past; worst_who = "%s sole %.0f mm past the plate's %s" % [sd, past * 1000.0, "heel" if lv.y < hy else "toe"]
+		rec.fm.rest = worst
+		_w("fm_rest", worst * 1000.0)
+		if worst > FM_TOL: _fail("J121", "rest pose: %s, %.1f mm off the mesh's sole (at most %.0f)" % [worst_who, worst * 1000.0, FM_TOL * 1000.0])
+	# (b) the skinned mesh against the rig, every tick
+	var worst_d := 0.0; var who := ""
+	var mesh_pts := {}
+	var rig_pts := {}
+	for sd in ["l", "r"]:
+		var mp := []; var rp := []
+		for it in fm_pts[sd]:
+			var bc: Vector3 = it[4]
+			var m: Vector3 = _fm_skin(it[1], sk) * bc.x + _fm_skin(it[2], sk) * bc.y + _fm_skin(it[3], sk) * bc.z
+			var r: Vector3 = _fm_rig_pt(sk, sd, it[0], it[5])
+			mp.append(m); rp.append(r)
+			var d := m.distance_to(r)
+			if d > worst_d: worst_d = d; who = "%s %s" % [sd, (it[0] as Vector3).snappedf(0.001)]
+		mesh_pts[sd] = mp; rig_pts[sd] = rp
+	_w("fm_skin", worst_d * 1000.0)
+	if worst_d > FM_TOL + rec.fm.rest: _fail("J121", "the skinned mesh sole %.1f mm off the rig's contact point (%s)" % [worst_d * 1000.0, who])
+	# (c) walking, a planted foot whose plate is firmly on the ground (the rig's lowest sole point within FM_FIRM of its rest gap over
+	# the ground): the mesh sole on the ground too, and not sliding more than the bar, or than the rig's own plate does
+	# (that slide is the motion's, J7's)
+	if not p.mode.begins_with("shore") or body.motor.swimmer.shore_is_airborne: rec.fm.stance = {}; return
+	for side in ["L", "R"]:
+		var sd: String = side.to_lower()
+		var f = rig.world_foot_placer.feet[side]
+		var rg: float = float(rec.get("rig_gap", {}).get(side, INF))
+		if f.stepping or not (rg <= SOLE_REST + FM_FIRM): rec.fm.stance.erase(side); continue
+		var mp: Array = mesh_pts[sd]
+		var low := INF
+		for q in mp:
+			var h: Dictionary = wq.ray_down(q.x, q.z, q.y + 0.6, 2.0)
+			if not h.is_empty(): low = minf(low, q.y - h.position.y)
+		if is_finite(low):
+			_w("fm_ground", absf(low) * 1000.0)
+			if absf(low) > FM_GROUND: _fail("J121", "planted foot%s: the mesh sole's lowest point %.0f mm %s the ground" % [side, absf(low) * 1000.0, "over" if low > 0.0 else "under"])
+		var heel: Vector3 = mp[0]; var ball: Vector3 = mp[7]     # the heel end; the ball (J7's two points)
+		var rh: Vector3 = rig_pts[sd][0]; var rb: Vector3 = rig_pts[sd][7]     # the rig's own, from the same moment
+		var fdt: float = f.down_t
+		if rec.fm.stance.has(side) and fdt < float(rec.fm.stance[side].down_t): rec.fm.stance.erase(side)
+		if not rec.fm.stance.has(side): rec.fm.stance[side] = {"heel": heel, "ball": ball, "rh": rh, "rb": rb, "down_t": fdt}
+		var st: Dictionary = rec.fm.stance[side]
+		st.down_t = fdt
+		var sl := minf(Vector2(heel.x - st.heel.x, heel.z - st.heel.z).length(), Vector2(ball.x - st.ball.x, ball.z - st.ball.z).length())
+		_w("fm_slide", sl * 1000.0)
+		# (the rig's plate over the same stretch: a planted foot the rig itself moves, as its pivot going from the ball to
+		# the heel on a 30 deg ramp (3.3 cm in a tick, B35 at 120 Hz, the stand-in's plate as much), is the rig's, J7's)
+		var rsl: float = minf(Vector2(rh.x - st.rh.x, rh.z - st.rh.z).length(), Vector2(rb.x - st.rb.x, rb.z - st.rb.z).length())
+		rsl = maxf(rsl, float(rec.get("rig_slide", {}).get(side, 0.0)))
+		if sl > FM_SLIDE and sl > rsl + FM_TOL: _fail("J121", "planted foot%s: the mesh sole slid %.0f mm (the rig's plate %.0f)" % [side, sl * 1000.0, rsl * 1000.0])
+
 ## J120 lengths (Route A lever 1): the drawn skeleton against the measured table, see the header
 func _check_lengths(p: Dictionary) -> void:
 	if not p.has("skel"): return
@@ -2757,6 +2958,7 @@ func _end_case() -> void:
 	var jerk_p50: float = jk[int(jk.size() * 0.50)] if jk.size() > 0 else 0.0
 	w["jerk_p95"] = jerk_p95
 	w["jerk_p50"] = jerk_p50
+	if rec.has("fm"): summary += ", foot mesh (J121) rest %.1f skin %.1f ground %.1f slide %.1f mm" % [w.get("fm_rest", 0.0), w.get("fm_skin", 0.0), w.get("fm_ground", 0.0), w.get("fm_slide", 0.0)]
 	summary += ", jerk p50 %.0f p95 %.0f m/s3, jitter %d rev/%.1fs" % [jerk_p50, jerk_p95, w.get("jitter", 0), JIT_WIN] + brain_txt
 	if OS.has_environment("BS_JITBY"): summary += "\n        jitter by signal %s" % str(rec.get("jit_by", {}))
 	if OS.has_environment("BS_JERK"):
@@ -3814,8 +4016,8 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 			var pts := _sole_points_full(fin)
 			if p["leg" + side].has("toeMat"):
 				var tm: Transform3D = p["leg" + side].toeMat
-				pts[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); pts[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); pts[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
-				pts.append(tm * Vector3(0, SOLE_TOE - 0.11 + 0.008, 0.012))     # the toe's tip, at its front
+				_toe_points(pts, tm)
+				pts.append(tm * Vector3(0, SOLE_TOE + rig.fd_toe - 0.11 - rig.fd_ball + 0.008, 0.012))     # the toe's tip, at its front
 			var bad := false
 			for q in pts:
 				if wq.point_solid(q + Vector3.UP * RF_TOE_SINK):     # (a toe lying on the ground is 1 mm in it: deeper than RF_TOE_SINK counts)
@@ -4512,8 +4714,8 @@ func _sl_points(p: Dictionary) -> Array:
 		var soles := _sole_points_full(lg.finMat)
 		if lg.has("toeMat"):
 			var tm: Transform3D = lg.toeMat
-			soles[2] = tm * Vector3(0, SOLE_TOE - 0.11, 0); soles[5] = tm * Vector3(SOLE_X, SOLE_TOE - 0.11, 0); soles[6] = tm * Vector3(-SOLE_X, SOLE_TOE - 0.11, 0)
-			out.append(["toe" + sd, tm * Vector3(0, 0.032, 0), 0.0])
+			_toe_points(soles, tm)
+			out.append(["toe" + sd, tm * Vector3(0, rig.toe_len, 0), 0.0])
 		for i in soles.size(): out.append(["sole%d%s" % [i, sd], soles[i], 0.0])
 	return out
 func _sandleg_row(p: Dictionary, dt: float) -> void:
