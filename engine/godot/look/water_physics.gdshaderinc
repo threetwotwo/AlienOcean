@@ -47,6 +47,8 @@ global uniform vec4 water_caus_pool0;  // v8 lever (AO_POOLS): an authored caust
 global uniform vec4 water_caus_pool1;  // a second pool (z = 0: none); w = the net's gain inside the pools
 global uniform float water_fog_spectral;   // v8 lever (AO_FOG_SPECTRAL): extra per-channel loss on the eye's path toward the far water, 0 = off, 1 = brief
 global uniform vec2 water_snell;   // v8 lever (AO_SNELL_K, AO_SUN_DISC_K): x = Snell's window sky gain, y = the sun's disc through it; (1, 1) = physical
+global uniform vec3 water_shade_tint;   // v8 lever (AO_SHADE_TINT): surfaces in shade (darker than lit sand) x this before the water path (underwater_view): lilac / blue-violet shade; (1,1,1) = today
+global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun under water x this: cream light; (1,1,1) = today
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)

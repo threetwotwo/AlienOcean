@@ -30,6 +30,7 @@ vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float cs = caustic_sun(wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
+	corr *= water_lit_tint;   // v8 lever: cream sunlight (1 = today)
 	if (water_style > 0.5 && water_style < 1.5) return corr * cs * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), clamp(cs - 1.0, 0.0, 1.0));   // style A: warm bright ribbons (v7c), the mean unchanged in shade
 	return corr * cs;
 }

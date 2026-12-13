@@ -115,6 +115,13 @@ void fragment() {
 			glow = w_glow(d, z0, L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		}
+		if (depth > 1e-7 && dot(abs(water_shade_tint - vec3(1.0)), vec3(1.0)) > 1e-4) {
+			// v8 lever (brief: "coloured blue-violet shadows, sand lilac in shade"): what the eye sees in shade, darker than the lit sand
+			// at the floor, takes the shade tint before the water path is laid over it (r1 tinted the water's fill: under the water
+			// path and the grade it did not move the shade's hue, a* -17.7 -> -17.6 at 3x)
+			float ls = dot(scene, vec3(0.2126, 0.7152, 0.0722)) / max(dot(w_floor_nits() * water_exposure, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
+			scene *= mix(vec3(1.0), water_shade_tint, 1.0 - smoothstep(0.25, 0.75, ls));
+		}
 		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
