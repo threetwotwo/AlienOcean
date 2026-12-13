@@ -27,6 +27,7 @@ a watch-only sim with no player and no goals (archived in Firebase, knowledge/de
 5. **One unbroken journey.** No cuts, no loading screens; the camera leaves her only to go into her eyes.
 6. **Calm pressure, no combat.** Depth, dark, weather, time; no antagonists (27 Nov).
 7. **60 fps on the M1 Pro** at 1080p ([Fundamentals](#fundamentals)).
+8. **Sound design is a core pillar** (13 Dec): 1.0 includes sound, after the look; audio may be outsourced.
 
 ## 3. Setting and story
 
@@ -84,7 +85,7 @@ a watch-only sim with no player and no goals (archived in Firebase, knowledge/de
 | Journey | Streaming passes in the cloud | Mac half pending |
 | Calm pressure | None | Air, light, depth limits not designed |
 | 60 fps | Quality 35.7 ms, Performance 17.5 ms | Over budget |
-| Sound | Unreal-era score direction | Nothing in Godot |
+| Sound | Core pillar (Gary 13 Dec): 1.0 includes sound, after the look; audio may be outsourced | Nothing in Godot yet |
 
 **Open (proposed):**
 1. A small observe-and-log loop in 1.0.
