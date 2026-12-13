@@ -1601,12 +1601,7 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	var cy := c.basis.y.normalized()
 	var cz := c.basis.z.normalized()                                  # back
 	var up_w := clampf(cy.dot(Vector3.UP), 0.0, 1.0)                  # 1 standing, 0 prone
-	# (the ribs lift the sternum whichever way she lies: breathing is not gravity's). A deeper breath (exertion) fills the
-	# rib cage (lift, breath_scale), it does not bend the spine further: the trunk is working and braced (swimmers breathe
-	# into the ribs). ROOT of J71's cruise trunk bend 10.2 deg and boost rib-cage pitch 9.9 (bands 6-8, 9) after spine r1:
-	# depth 2.1 at a cruise doubled the 2.9 deg resting extension onto the kick's wave
-	# and at work the braced trunk lets the breath bend it half as far (ex: the brain's exertion; 1 at rest)
-	var ext := BR_EXT * e * minf(depth, 1.0) * lerpf(1.0, 0.5, ex)
+	var ext := BR_EXT * es           # (the ribs lift the sternum whichever way she lies: breathing is not gravity's; a deeper breath after effort bends it further, J13, except under the kick's wave below)
 	# (J71, model-agnostic) ROOT of the cruise's trunk bend reading 7.5 deg a kick at 20 Hz and 9.0 at 120 (band 6-8): the
 	# breath's extension rode on the kick's wave as a slow 2 deg swing of the rib cage against the pelvis (0.36 Hz under
 	# the 0.8 Hz kick), so a kick's peak-to-peak bend went by where the breath stood in it (per kick 6.6-10.1 deg; 5.4-7.9
