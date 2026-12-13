@@ -1861,9 +1861,40 @@ func _head_upgrade(skel: Dictionary, s) -> void:
 	var rj := BM.crit(H.jaw, H.jaw_v, jaw_goal, 0.0, JAW_HL, dt)
 	H.jaw = clampf(rj.x, 0.0, JAW_MAX); H.jaw_v = rj.y
 	skel["jaw"] = Transform3D(Basis(hb.x.normalized(), -H.jaw) * hb, hd * jaw_hinge)
+	# ---- face (Route A lever 3a): what the brain's state asks of a face that can show it (the MPFB body's shape keys,
+	# adapters/godot/body_model.gd; the stand-in has no face and ignores it). The mood and the effort set the goals
+	# (FACE_MOOD; effort knits and narrows, and takes the smile away); a new thing looked at brings a brow flash
+	# (FACE_FLASH s, a micro-expression: papers/systems/character_motion, under 500 ms, onset under 260 ms). Each channel
+	# comes on fast (FACE_ON_HL) and lets go slower (FACE_OFF_HL), critically damped: no pops. Symmetric (felt expressions
+	# are; it is posed ones that are asymmetric). Nothing reads this back: it only draws.
+	var fmood: Vector4 = FACE_MOOD.get(String(o.get("mood", "serene")), FACE_MOOD.serene)     # raise, knit, smile, squint
+	var e_k := smoothstep(0.35, 0.90, ex); var e_s := smoothstep(0.45, 1.0, ex)
+	var fid = o.get("focusId")
+	if fid != null and fid != H.get("face_focus") and String(o.get("focusKind", "")) in ["fauna", "kora", "console"]: H.face_flash = 0.0
+	H.face_focus = fid
+	var flash := 0.0
+	if H.get("face_flash", -1.0) >= 0.0:
+		H.face_flash = float(H.face_flash) + dt
+		flash = sin(PI * clampf(float(H.face_flash) / FACE_FLASH, 0.0, 1.0))
+		if float(H.face_flash) >= FACE_FLASH: H.face_flash = -1.0
+	var fgoal := {"brow_raise": clampf(fmood.x * (1.0 - 0.6 * e_k) + 0.45 * flash, 0.0, 1.0), "brow_knit": clampf(fmood.y + 0.6 * e_k, 0.0, 1.0),
+		"smile": fmood.z * (1.0 - 0.85 * e_k), "squint": clampf(fmood.w + 0.45 * e_s, 0.0, 1.0)}
+	if not H.has("face"): H.face = {}; H.face_v = {}
+	for k in fgoal:
+		var x0: float = H.face.get(k, 0.0)
+		var rf := BM.crit(x0, H.face_v.get(k, 0.0), fgoal[k], 0.0, FACE_ON_HL if fgoal[k] > x0 else FACE_OFF_HL, dt)
+		H.face[k] = clampf(rf.x, 0.0, 1.0); H.face_v[k] = rf.y
+	skel["face"] = (H.face as Dictionary).duplicate()
 	head_dbg = {"eye_l": ang[0], "eye_r": ang[1], "lid_l": lids[0], "lid_r": lids[1], "closure": closure, "jaw": H.jaw,
 		"under": under, "sacc_n": H.sacc_n, "sacc_amp": H.sacc_amp, "sacc": H.sacc, "micro_n": H.micro_n,
-		"blink_n": H.blink_n, "blink_kind": H.blink_kind, "blink_scale": H.blink_scale, "goal": goal, "fix": fix, "dist": dist}
+		"blink_n": H.blink_n, "blink_kind": H.blink_kind, "blink_scale": H.blink_scale, "goal": goal, "fix": fix, "dist": dist,
+		"face": skel["face"]}
+## (Route A lever 3a) the face's goals by the brain's mood: brow raise, brow knit, smile, squint (0..1 of each shape)
+const FACE_MOOD := {"serene": Vector4(0.0, 0.0, 0.15, 0.0), "curious": Vector4(0.35, 0.0, 0.10, 0.08), "wonder": Vector4(0.70, 0.0, 0.35, 0.0),
+	"playful": Vector4(0.20, 0.0, 0.60, 0.0), "alert": Vector4(0.60, 0.35, 0.0, 0.0)}
+const FACE_ON_HL := 0.05       # s: an expression comes on (about 0.2 s to 90 %)
+const FACE_OFF_HL := 0.25      # s: and lets go
+const FACE_FLASH := 0.40       # s: the brow flash on a new thing looked at
 const JAW_HINGE := Vector3(0.0, 0.072, 0.0)       # head local: where the jaw turns (by the ear; the stand-in's chin and lower lip hang from it)
 # ============================================================== head upgrade (END)
 

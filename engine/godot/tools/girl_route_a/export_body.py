@@ -30,6 +30,11 @@ Route A lever 3a adds, behind AO_GIRL_BODY=mpfb like the rest:
   7. the foot plate the rig stands on, measured on this mesh (bind json "foot_plate": ankle height over the sole, heel /
      toe ends, the plate's corners where the sole touches flat ground, the ball; the mean of both feet in the foot
      bone's frame, levelled by the sole's own pitch). The rig takes it in place of the stand-in's (body_rig set_foot);
+  8. the face: expression units as shape keys brow_raise, brow_knit, smile, squint, lips_close (each a weighted mix of
+     MakeHuman units), the lips closed at rest (LIPS_CLOSED of mouth-compression baked in, mouth-open taken back until
+     the lips' inner edges meet), and a small "face" mesh: the upper lashes (MPFB's lash helper, moving with eye
+     closure), simple teeth (the teeth helpers, the lower set moving with mouth open) and a dark mouth bag behind them,
+     in vertex colour, weighted 1.0 to the head, with the same shape keys.
 No hair (lever 4), no style sculpt (lever 3b). The eyebrows01 / eyelashes01 / faceunits01 packs were not reachable from the
 build box (their host is blocked and the makehuman-assets repository asks for credentials), so brows and lashes are painted.
 """
@@ -82,14 +87,23 @@ for k in kb:
     if k.name == "Basis": continue
     assert k.relative_key.name == "Basis"
     mix += k.value * (np.array([v.co[:] for v in k.data]) - B0)
-UNITS = {"eye_close_l": "eye-left-closure", "eye_close_r": "eye-right-closure", "mouth_open": "mouth-open"}
+# (lever 3a) the face: each shape key is a sum of MakeHuman's expression units (CC0 core data), at a weight; the
+# style is simplified (style A), so a few broad shapes, symmetric (felt expressions are; papers: character_motion)
+UNITS = {"eye_close_l": [("eye-left-closure", 1.0)], "eye_close_r": [("eye-right-closure", 1.0)], "mouth_open": [("mouth-open", 1.0)],
+         "brow_raise": [("eyebrows-left-up", 1.0), ("eyebrows-right-up", 1.0), ("eyebrows-left-inner-up", 0.35), ("eyebrows-right-inner-up", 0.35)],
+         "brow_knit": [("eyebrows-left-down", 0.8), ("eyebrows-right-down", 0.8), ("eyebrows-left-inner-up", 0.25), ("eyebrows-right-inner-up", 0.25)],
+         "smile": [("mouth-corner-puller", 0.9), ("mouth-upward-retraction", 0.15)],
+         "squint": [("eye-left-slit", 1.0), ("eye-right-slit", 1.0)],
+         "lips_close": [("mouth-compression", 1.0)]}
+LIPS_CLOSED = 0.3     # share of mouth-compression baked into the rest mesh: the lips meet at rest (they stood 1.8 mm apart)
 # MakeHuman target files are in its own units (decimetres, Y up, Z front): as MPFB loads them (TargetService), x, -z, y / 10
 deltas = {}
-for nm, unit in UNITS.items():
+for nm, units in UNITS.items():
     dsum = np.zeros_like(B0)
-    for race in ("african", "asian", "caucasian"):
-        for i, (x, y, z) in read_target(os.path.join(MPFB_DATA, "targets", "expression", "units", race, unit + ".target.gz")).items():
-            dsum[i] += np.array((x, -z, y)) * 0.1 / 3.0
+    for unit, wt in units:
+        for race in ("african", "asian", "caucasian"):
+            for i, (x, y, z) in read_target(os.path.join(MPFB_DATA, "targets", "expression", "units", race, unit + ".target.gz")).items():
+                dsum[i] += np.array((x, -z, y)) * 0.1 / 3.0 * wt
     deltas[nm] = dsum
 # MPFB loads targets on a base scaled 1:10 already; verify the scale against MPFB's own loader on one unit
 tk = importlib.import_module("bl_ext.user_default.mpfb.services.targetservice").TargetService.load_target(
@@ -105,6 +119,16 @@ print("target loader check: |mpfb| / |mine| = %.4f, cos %.5f" % (ratio, cosang))
 for nm in deltas: deltas[nm] *= ratio
 assert cosang > 0.999, "target axes differ from MPFB's loader"
 human.shape_key_clear()
+LIP_PAIR = (474, 493)      # hm08 base vertices: the upper lip's inner edge and the lower lip's, on the midline
+gap0 = float(np.linalg.norm(mix[LIP_PAIR[0]] - mix[LIP_PAIR[1]]))
+# the lips closed at rest (baked: every LOD has it): a little of mouth-compression for the lips' shape, then mouth-open
+# taken back until the two inner edges meet (the jaw closes by that share: about 2 mm at the chin)
+mix += LIPS_CLOSED * deltas.pop("lips_close")
+d_mo = deltas["mouth_open"]; gv = mix[LIP_PAIR[0]] - mix[LIP_PAIR[1]]; dg = d_mo[LIP_PAIR[0]] - d_mo[LIP_PAIR[1]]
+k_close = float(np.clip((gv @ dg) / (dg @ dg), 0.0, 0.2))        # least squares: gv - k dg -> 0
+mix -= k_close * d_mo
+print("lips: mouth-open taken back x %.3f" % k_close)
+print("lips at rest: inner edges %.2f mm apart, closed %.2f mm" % (gap0 * 1000, float(np.linalg.norm(mix[LIP_PAIR[0]] - mix[LIP_PAIR[1]])) * 1000))
 for i, v in enumerate(me.vertices): v.co = Vector(mix[i])
 me.update()
 
@@ -190,6 +214,21 @@ print("suit smoothing: %d verts (%s), moved max %.4f m" % (int((wsm > 0).sum()),
 for i in np.nonzero(wsm)[0]: me.vertices[i].co = Vector(Q[i])
 P = Q
 me.update()
+# (lever 3a) the face's small parts from MakeHuman's own helper geometry (CC0 base mesh): the upper lashes (a simple
+# strip on each upper lid, which the eye closure units move with the lid) and the teeth (the lower row rides mouth-open).
+# They become their own mesh (girl_face), coloured in vertex colour like the eyes, weighted to the head.
+FACE_PARTS = {"helper-l-eyelashes-2": "lash", "helper-r-eyelashes-2": "lash", "helper-upper-teeth": "teeth", "helper-lower-teeth": "teeth"}
+FACE_COL = {"lash": (0.035, 0.024, 0.020), "teeth": (0.60, 0.57, 0.52)}       # linear: dark brown-black; off-white
+face_ids = []; face_kind = {}
+for g_, kind_ in FACE_PARTS.items():
+    for i in members(g_, 0.5):
+        if i not in face_kind: face_ids.append(i); face_kind[i] = kind_
+face_pos = {i: n for n, i in enumerate(face_ids)}
+lower_teeth = set(members("helper-lower-teeth", 0.5))
+face_polys = [[face_pos[v] for v in pp.vertices] for pp in me.polygons if all(v in face_pos for v in pp.vertices)]
+face_P = P[face_ids].copy()
+face_D = {k: deltas[k][face_ids].copy() for k in deltas}
+print("face parts: %d verts, %d faces (%s)" % (len(face_ids), len(face_polys), {k: sum(1 for i in face_ids if face_kind[i] == k) for k in FACE_COL}))
 # delete everything but the body
 bpy.context.view_layer.objects.active = human
 for m in list(human.modifiers):
@@ -209,6 +248,8 @@ R180 = Matrix.Rotation(math.pi, 4, "Z")
 T = Matrix.Translation((0, 0, -z0)) @ R180
 me.transform(T); me.update()
 for k in deltas: deltas[k] = deltas[k][old_of] * np.array([-1.0, -1.0, 1.0])
+for k in face_D: face_D[k] = face_D[k] * np.array([-1.0, -1.0, 1.0])
+face_P = np.array([(T @ Vector(p_))[:] for p_ in face_P])
 for sd in eye_c: eye_c[sd] = np.array(T @ Vector(eye_c[sd]))
 # her left eye now at -X (Blender); keep our names: l = her left
 rig.data.transform(T)
@@ -479,6 +520,61 @@ for sd in ("l", "r"):
     g = eyes.vertex_groups.new(name="eye_" + sd); g.add([i for i in range(len(verts)) if grp[i] == "eye_" + sd], 1.0, "REPLACE")
 eyes.parent = rig; m = eyes.modifiers.new("rig", "ARMATURE"); m.object = rig
 
+# ------------------------------------------------------------------ (lever 3a) the face's small parts: lashes and teeth
+# The lash strip is one sheet: it gets a back copy (its own vertices, reversed) so it shows from behind with back faces
+# culled (the grey stand-in material); the teeth are closed shapes
+fv = [Vector(p_) for p_ in face_P]; ff = [list(f_) for f_ in face_polys]; fcol = [FACE_COL[face_kind[i]] for i in face_ids]
+fdl = {k: list(face_D[k]) for k in face_D}
+nf0 = len(fv)
+lash_v = sorted({v for f_ in face_polys for v in f_ if face_kind[face_ids[v]] == "lash"})
+back = {}
+for v in lash_v:
+    back[v] = len(fv); fv.append(fv[v].copy()); fcol.append(fcol[v])
+    for k in fdl: fdl[k].append(fdl[k][v])
+for f_ in face_polys:
+    if face_kind[face_ids[f_[0]]] == "lash": ff.append([back[v] for v in reversed(f_)])
+# the mouth's inside: the hm08 mouth is a shallow pocket open into the head, so an open mouth (the rig opens the jaw when
+# she breathes hard on land, mouth_open up to 0.35) showed the inside of the skull. A simple bag closes it: the back part of
+# an ellipsoid round the teeth (open toward the lips, faces turned inward), dark; its lower half drops with the lower teeth
+tv = np.array([fv[n_][:] for n_, i in enumerate(face_ids) if face_kind[i] == "teeth"])
+lo_t = [n_ for n_, i in enumerate(face_ids) if i in lower_teeth]
+d_lo = np.mean([fdl["mouth_open"][n_] for n_ in lo_t], axis=0)
+bc = np.array([0.0, float(tv[:, 1].max()) - 0.028, float(tv[:, 2].mean())]); ba = np.array([0.025, 0.032, 0.019])
+y_cut = float(tv[:, 1].max()) - 0.004                                   # the rim: just behind the front teeth
+BAG = (0.10, 0.03, 0.03)
+nb0 = len(fv); NU, NV_ = 16, 10
+rings = []
+for a_ in range(NV_ + 1):
+    ph = math.pi * a_ / NV_                                             # from the back pole (-Y) to the front (+Y)
+    ring = []
+    for b_ in range(NU):
+        th = 2 * math.pi * b_ / NU
+        d = np.array([math.sin(ph) * math.cos(th), -math.cos(ph), math.sin(ph) * math.sin(th)])
+        q = bc + d * ba
+        if q[1] > y_cut: break
+        ring.append(len(fv)); fv.append(Vector(q)); fcol.append(BAG)
+        sh = min(1.0, max(0.0, (bc[2] - q[2]) / ba[2]))
+        for k in fdl: fdl[k].append(d_lo * sh if k == "mouth_open" else np.zeros(3))
+    if len(ring) < NU: break
+    rings.append(ring)
+for r0, r1 in zip(rings[:-1], rings[1:]):
+    for b_ in range(NU):
+        ff.append([r0[b_], r1[b_], r1[(b_ + 1) % NU], r0[(b_ + 1) % NU]][::-1])     # inward
+print("mouth bag: %d verts, rim at y %.4f (front teeth %.4f)" % (len(fv) - nb0, y_cut, float(tv[:, 1].max())))
+fm_ = bpy.data.meshes.new("girl_face"); fm_.from_pydata([v[:] for v in fv], [], ff); fm_.update()
+for p_ in fm_.polygons: p_.use_smooth = True
+fca = fm_.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
+fca.data.foreach_set("color", np.array([list(c_) + [1.0] for c_ in fcol], np.float32).ravel()); fm_.color_attributes.active_color = fca
+fu0 = fm_.uv_layers.new(name="UV0"); fu1 = fm_.uv_layers.new(name="UV1")
+for l in fm_.loops: fu0.data[l.index].uv = (0.0, 1.0); fu1.data[l.index].uv = (1.0, 1.0)      # as the eyes: all feature, own colour
+face = bpy.data.objects.new("girl_face", fm_); bpy.context.scene.collection.objects.link(face)
+fg = face.vertex_groups.new(name="head"); fg.add(list(range(len(fv))), 1.0, "REPLACE")
+face.parent = rig; m = face.modifiers.new("rig", "ARMATURE"); m.object = rig
+face.shape_key_add(name="Basis", from_mix=False)
+fb0 = np.array([v[:] for v in fv])
+for nm in deltas:
+    k = face.shape_key_add(name=nm, from_mix=False); k.data.foreach_set("co", (fb0 + np.array(fdl[nm])).ravel())
+
 # ------------------------------------------------------------------ 6. LODs
 human.name = "girl_body_LOD0"; me.name = "girl_body_LOD0"
 for p in me.polygons: p.use_smooth = True
@@ -491,13 +587,13 @@ for tgt, nm in ((args.lod1, "girl_body_LOD1"), (args.lod2, "girl_body_LOD2")):
     lo.parent = rig
     for pp in lo.data.polygons: pp.use_smooth = True
     lods.append((lo, nt)); print(nm, nt, "tris (asked %d)" % tgt)
-TE = tris(eyes)
+TE = tris(eyes); TF = tris(face)
 print("LOD0 body %d tris, eyes %d" % (T0, TE))
 
 # ------------------------------------------------------------------ export
 os.makedirs(args.out, exist_ok=True)
 for o in bpy.data.objects: o.select_set(False)
-for o in [rig, human, eyes] + [l for l, _ in lods]: o.select_set(True)
+for o in [rig, human, eyes, face] + [l for l, _ in lods]: o.select_set(True)
 bpy.context.view_layer.objects.active = rig
 glb = os.path.join(args.out, "girl_body.glb")
 bpy.ops.export_scene.gltf(filepath=glb, export_format="GLB", use_selection=True, export_yup=True, export_apply=False,
@@ -520,8 +616,9 @@ bind = {"about": "Route A lever 2 (tools/girl_route_a/export_body.py): rest fram
             "4 mm of the ground); the plate's corners heel_corner_in / toe_corner_in in from those ends, hw_heel / hw_toe off the axis; ball_y / ball_z the toe joint (MPFB ball); heel_back / "
             "toe_tip / half_width the whole foot. body_rig's foot plate under AO_GIRL_BODY=mpfb (BodyLengths.foot_plate)"),
         "eye_radius": round(float(np.mean(list(eye_r.values()))), 5),
-        "shape_keys": {k: UNITS[k] for k in UNITS},
-        "lods": {"LOD0": T0, "LOD1": lods[0][1], "LOD2": lods[1][1], "eyes": TE},
+        "shape_keys": {k: " + ".join("%s x %.2f" % u for u in UNITS[k]) for k in UNITS if k != "lips_close"},
+        "lips_closed": "mouth-compression x %.2f baked into the rest mesh" % LIPS_CLOSED,
+        "lods": {"LOD0": T0, "LOD1": lods[0][1], "LOD2": lods[1][1], "eyes": TE, "face": TF},
         "lod_from_m": {"LOD0": 0.0, "LOD1": 4.0, "LOD2": 12.0},
         "stature_m": round(float(V[:, 1].max()), 4)}
 json.dump(bind, open(os.path.join(args.out, "girl_body_bind.json"), "w"), indent=1)

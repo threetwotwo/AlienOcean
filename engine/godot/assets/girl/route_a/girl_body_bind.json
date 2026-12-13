@@ -1441,15 +1441,21 @@
  },
  "eye_radius": 0.01563,
  "shape_keys": {
-  "eye_close_l": "eye-left-closure",
-  "eye_close_r": "eye-right-closure",
-  "mouth_open": "mouth-open"
+  "eye_close_l": "eye-left-closure x 1.00",
+  "eye_close_r": "eye-right-closure x 1.00",
+  "mouth_open": "mouth-open x 1.00",
+  "brow_raise": "eyebrows-left-up x 1.00 + eyebrows-right-up x 1.00 + eyebrows-left-inner-up x 0.35 + eyebrows-right-inner-up x 0.35",
+  "brow_knit": "eyebrows-left-down x 0.80 + eyebrows-right-down x 0.80 + eyebrows-left-inner-up x 0.25 + eyebrows-right-inner-up x 0.25",
+  "smile": "mouth-corner-puller x 0.90 + mouth-upward-retraction x 0.15",
+  "squint": "eye-left-slit x 1.00 + eye-right-slit x 1.00"
  },
+ "lips_closed": "mouth-compression x 0.30 baked into the rest mesh",
  "lods": {
   "LOD0": 26756,
-  "LOD1": 11998,
-  "LOD2": 3998,
-  "eyes": 720
+  "LOD1": 11999,
+  "LOD2": 3997,
+  "eyes": 720,
+  "face": 800
  },
  "lod_from_m": {
   "LOD0": 0.0,

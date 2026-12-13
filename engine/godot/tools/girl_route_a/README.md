@@ -32,10 +32,13 @@ share (plans/girl_body/route_a/lever2/) and is listed in assets.lock.json (pytho
 The game loads it under AO_GIRL_BODY=mpfb (adapters/godot/body_model.gd); unset keeps the stand-in. The export is
 deterministic (same input, same bytes). See plans/girl_body/route_a/lever2/lever2.md.
 
-## Lever 3a: feet fitted to the rig (export_body.py)
+## Lever 3a: feet fitted to the rig, face basics (export_body.py)
 
 The same export now also measures the foot plate the rig stands on from this mesh (bind json "foot_plate": ankle 58.3 mm
 over the sole, heel 34.7 mm behind and toe end 148.7 mm ahead of the ankle, ball 94.3 mm; the stand-in's 52 / 26 / 142 /
 110), which body_rig.gd and foot_placer.gd take under AO_GIRL_BODY=mpfb (body_lengths.gd foot_plate). The stress test's J121
 holds the skinned mesh's sole to the rig's contact points (5 mm), on the ground (1 cm) and not sliding (1.5 cm).
-The .glb is unchanged by this (lever 2's). See plans/girl_body/route_a/lever3a/lever3a.md.
+The face gets shape keys brow_raise, brow_knit, smile, squint, lips_close (MakeHuman expression units, CC0), the lips
+closed at rest, and a "face" mesh (upper lashes, simple teeth, a mouth bag). The rig computes the face channels from the
+brain's mood, exertion and focus (body_rig.gd _head_upgrade, skel["face"]); body_model.gd drives the keys. The .glb is
+on the project share in place of lever 2's (plans/girl_body/route_a/lever2/), listed in assets.lock.json. See plans/girl_body/route_a/lever3a/lever3a.md.

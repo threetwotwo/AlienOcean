@@ -11,7 +11,8 @@
 ## our measured lengths (lever 1). The Skin binds each mesh joint with that frame's inverse, so a vertex follows its bones as
 ## the rig moves them. The eye, lid and jaw bones keep the mesh's own place on the head and take only the rig's rotation (the
 ## rig's eye points are the stand-in head's, scaled). Blink and mouth are MakeHuman's expression units (shape keys on LOD0)
-## driven by the rig's lid and jaw angles. Forearm twist: the rig's forearm frame keeps the elbow's hinge and the hand rolls on
+## driven by the rig's lid and jaw angles; (lever 3a) brow_raise, brow_knit, smile and squint by the rig's face channels
+## (body_rig _head_upgrade, bones["face"]), on LOD0 and the small "face" mesh (lashes, teeth, mouth bag). Forearm twist: the rig's forearm frame keeps the elbow's hinge and the hand rolls on
 ## its own, so three twist bones on the forearm (export: its weight shared along it) turn by 1/3, 2/3 and all of the hand's
 ## roll about the forearm, as the radius carries it (without them the wrist wrung to a point in B91c's trailing arms).
 ## Collision is unchanged: the motor's capsule and the rig's contact points (SOLE_PTS, finger pads, hand and knee points),
@@ -35,6 +36,8 @@ var rest := {}          # bone -> rest frame (skeleton space), our conventions
 var head_off := {}      # ON_HEAD bone -> its rest frame in the head's rest frame
 var lods: Array[MeshInstance3D] = []
 var eyes: MeshInstance3D = null
+var face: MeshInstance3D = null      # (lever 3a) the lashes, the teeth and the mouth's inside (vertex colour, like the eyes)
+var face_shape := {}                 # shape key name -> blend shape index on the face mesh
 var mat_body := ShaderMaterial.new()     # look/standin_lit.gdshader reading the masks (masks_in_color): ceramic grey and dark features
 var mat_eyes := ShaderMaterial.new()     # the same shader, the eyes' own vertex colour
 var bound := false
@@ -95,7 +98,13 @@ func _load() -> bool:
 		m.skin = sk
 		skel.add_child(m)
 		m.skeleton = m.get_path_to(skel)
-		if String(mi.name).contains("eyes"):
+		if String(mi.name).contains("face"):
+			face = m
+			m.material_override = mat_eyes
+			m.visibility_range_end = float(ranges.get("LOD1", 4.0))     # (small parts: drawn where LOD0 is)
+			for k in (m.mesh as ArrayMesh).get_blend_shape_count():
+				face_shape[String((m.mesh as ArrayMesh).get_blend_shape_name(k))] = k
+		elif String(mi.name).contains("eyes"):
 			eyes = m
 			m.material_override = mat_eyes
 			m.visibility_range_end = float(ranges.get("LOD2", 12.0))     # (720 tris: not drawn where LOD2 is)
@@ -120,6 +129,7 @@ func take_water_material(sm: ShaderMaterial) -> void:
 	bm.set_shader_parameter("masks_in_color", true)
 	for m in lods: m.material_override = bm
 	if eyes != null: eyes.material_override = sm
+	if face != null: face.material_override = sm
 
 func apply(bones: Dictionary) -> void:
 	if not loaded: return
@@ -152,16 +162,27 @@ func apply(bones: Dictionary) -> void:
 	var bsc: Dictionary = bones.get("breath_scale", {})
 	for b in ["spine_01", "spine_02", "spine_03"]:
 		skel.set_bone_pose_scale(idx[b], bsc.get(b, Vector3.ONE))
-	# blink: the rig's upper lid angle (body_rig: lid = Basis(head x, angle) * head) -> MakeHuman's eye closure
+	# the face's shapes (on LOD0 and the face mesh: the lashes ride the lids, the lower teeth the mouth)
 	if lods.is_empty(): return
-	var m0: MeshInstance3D = lods[0]
+	var w := {}
 	var hb := hd.basis
+	# blink: the rig's upper lid angle (body_rig: lid = Basis(head x, angle) * head) -> MakeHuman's eye closure
 	for sd in ["l", "r"]:
-		if not bones.has("lid_" + sd) or not shape.has("eye_close_" + sd): continue
+		if not bones.has("lid_" + sd): continue
 		var rel := hb.inverse() * (inv * (bones["lid_" + sd] as Transform3D)).basis.orthonormalized()
 		var la := atan2(rel.y.z, rel.y.y)
-		m0.set_blend_shape_value(shape["eye_close_" + sd], clampf((RIG.LID_OPEN - la) / (RIG.LID_OPEN - RIG.LID_CLOSED), 0.0, 1.0))
-	if bones.has("jaw") and shape.has("mouth_open"):
+		w["eye_close_" + sd] = clampf((RIG.LID_OPEN - la) / (RIG.LID_OPEN - RIG.LID_CLOSED), 0.0, 1.0)
+	if bones.has("jaw"):
 		var rj := hb.inverse() * (inv * (bones["jaw"] as Transform3D)).basis.orthonormalized()
 		var jaw := -atan2(rj.y.z, rj.y.y)
-		m0.set_blend_shape_value(shape["mouth_open"], clampf(jaw / RIG.JAW_MAX, 0.0, 1.0) * MOUTH_AT_JAW_MAX)
+		w["mouth_open"] = clampf(jaw / RIG.JAW_MAX, 0.0, 1.0) * MOUTH_AT_JAW_MAX
+	# (lever 3a) the expression channels the rig's head works out from the brain (body_rig FACE_MOOD): brows, smile, squint.
+	# The squint narrows the open eye, so a blink takes it over (the two units both move the lids: summed they overshoot)
+	var fc: Dictionary = bones.get("face", {})
+	var shut := maxf(float(w.get("eye_close_l", 0.0)), float(w.get("eye_close_r", 0.0)))
+	for k in ["brow_raise", "brow_knit", "smile", "squint"]:
+		w[k] = float(fc.get(k, 0.0)) * ((1.0 - shut) if k == "squint" else 1.0)
+	var m0: MeshInstance3D = lods[0]
+	for k in w:
+		if shape.has(k): m0.set_blend_shape_value(shape[k], w[k])
+		if face != null and face_shape.has(k): face.set_blend_shape_value(face_shape[k], w[k])

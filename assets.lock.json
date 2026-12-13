@@ -864,8 +864,8 @@
   },
   {
    "path": "engine/godot/assets/girl/route_a/girl_body.glb",
-   "md5": "2a767a7f2f8fdcea0c222e54f01a575f",
-   "bytes": 1891552,
+   "md5": "6585c7d502b8e923cf6623172a88e643",
+   "bytes": 2182208,
    "store": "project files plans/girl_body/route_a/lever2/",
    "built_by": "engine/godot/tools/girl_route_a/export_body.py"
   }
