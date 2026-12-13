@@ -214,6 +214,13 @@ def coral(kind, V, N, E, vc=None, edge=None):
         if K['tips'] == 'rim': tipm = Z['Tip'] * 0.8
         if K['tips'] == 'rim' and edge is not None:   # blind A10: "one flat orange, no rim-to-centre change" -> colony.js _EDGE (AO_EDGE_W 8): pale growing margin -> base centre
             tipm = np.maximum(smooth(edge, 0.82, 1.0) * 0.5, Z['Tip'] * 0.4)   # outer band only: the orange accent must stay (first try 0.15-0.95 x .85 washed the plate pink)
+            if kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') == 'hold4':
+                # v68p4 (A22 blind: v68's cream rim = the growth margin that carries the focal contrast, but a constant-width rim reads as
+                # a drawn outline at wide range): same cream rim and orange top, the rim's width (6-24 % of the margin ramp) and strength
+                # (0.2-1) wander along the edge, and it fades out where the margin faces down / away from the light
+                bw = 0.5 + 0.5 * broad(V, 0.35, 11); ba = 0.5 + 0.5 * broad(V, 0.25, 12)
+                w = 0.06 + 0.18 * bw; amp = (0.2 + 0.8 * ba) * smooth(Z['Up'], -0.35, 0.55)
+                tipm = np.maximum(smooth(edge, 1.0 - w, 1.0) * 0.55 * amp, Z['Tip'] * 0.25 * amp)
         else:
             hz = (V[:, 2] - V[:, 2].min()) / max(1e-6, np.ptp(V[:, 2]))
             tipm = np.maximum(smooth(hz, 0.62, 0.95), Z['Tip'] * 0.6)
@@ -223,7 +230,7 @@ def coral(kind, V, N, E, vc=None, edge=None):
         col = mix(Z['Under'], col, sat(lin(C['base'], K['under']), k))
         if h2: col = mix(Z['Under'] * 0.85, col, sat(mixl(lin(C['base']), lin('#7c2f1c'), 0.55), k) * 0.55)   # A20: "underside wants a deeper warm shade"
         if h3: col = mix(Z['Under'] * 0.85, col, sat(lin(C['base']), k) * 0.55)   # A22: deeper underside in the plate's own orange (p2's #7c2f1c pulled it red)
-        if kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') in ('hold', 'hold2', 'hold3'):
+        if kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') in ('hold', 'hold2', 'hold3', 'hold4'):
             # v66 candidate (blind A16: v64's tilted plate read "pale peach/cream" though its paint equals v62's, linear mean
             # .74/.18/.04 vs .75/.17/.02: the tilt turns the top to the sun and caustics). Hold the accent on the lit top: more chroma,
             # a little less value where the plate faces up.

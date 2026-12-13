@@ -2933,6 +2933,13 @@
    "bytes": 283200,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v77 (bolder brain mid grooves; true teal brain, clearer teal finger), kf_paint AO_CORAL_PAL=v77 (brain groove pattern x1.0)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68p4.glb",
+   "md5": "85ad69c875a70758cd3b616163e3907a",
+   "bytes": 315516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name): table v68 geometry + v68 paint, kf_paint AO_TABLE_TOP=hold4 (A22 v68p3 blind: cream rim kept; its width 6-24 % and strength wander along the edge, fading where the margin faces down)"
   }
  ]
 }
