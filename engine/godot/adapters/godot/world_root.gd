@@ -719,8 +719,10 @@ func apply(cam_y: float) -> Dictionary:
 		# facet bending the beam by (1 - 1/1.333) x its slope: so shadows are crisp at contact and soften with height
 		light.light_angular_distance = SUN_DISC_DEG / WaterOptics.N_WATER + 2.0 * (1.0 - 1.0 / WaterOptics.N_WATER) * sea_rms_slope * 57.2958
 		# test lever (look thread, A22 soft-sun round: 6 deg split): a floor on the sun's angular size under water, AO_SUN_SPREAD_DEG
-		if OS.get_environment("AO_SUN_SPREAD_DEG") != "":
-			light.light_angular_distance = maxf(light.light_angular_distance, float(OS.get_environment("AO_SUN_SPREAD_DEG")))
+		# style A candidate (A22 soft-sun round: 6 deg split, both critics asked for a dark core at contact + wider edge with height):
+		# 3.5 deg, Godot's PCSS grows the penumbra with caster height, so the swimmer keeps a soft core and the school's dashes soften
+		if STYLE == "nemo" or OS.get_environment("AO_SUN_SPREAD_DEG") != "":
+			light.light_angular_distance = maxf(light.light_angular_distance, float(OS.get_environment("AO_SUN_SPREAD_DEG")) if OS.get_environment("AO_SUN_SPREAD_DEG") != "" else 3.5)
 		# Without GI, the ambient stays one colour (the field's mean); Godot's sky-sourced ambient read black in the 28 Nov
 		# check (cubemap ambient path, open question), and SDFGI replaces the ambient anyway.
 		var amb: Vector3 = (ek + eu) * 0.5 / PI * exposure            # ambient is in buffer units (measured 27 Nov)
