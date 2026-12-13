@@ -73,15 +73,60 @@ func _run() -> void:
 	for e in d.items:
 		if e.kind == "rock": counts.rock_tris += add_mesh.call(e); counts.rock_pieces += 1
 	# checked 13 Dec: unflipped, the 200 highest rock triangles had mean nz -0.89; flipped, rock tops face up
+	# INSIDE FACES (13 Dec, coherence lead: 60 % of reef vertices sat >2 cm inside the grown v8 heads): a grown head is built of
+	# overlapping parts, so its mesh keeps faces inside the rock volume; SurfGrow sampled them and colonies grew inside. A rock triangle
+	# whose outward ray first meets the BACK of a rock face is inside the volume: dropped (face_index tells which face was hit).
+	var gof := func(o: int) -> Vector3: return Vector3(pos[o], pos[o + 2] + sy, -pos[o + 1])
+	var nrock := idx.size() / 3 - rock_from
+	var faces := PackedVector3Array(); faces.resize(nrock * 3)
+	var nrm := PackedVector3Array(); nrm.resize(nrock)
+	for t in nrock:
+		var ia := idx[(rock_from + t) * 3] * 3; var ib := idx[(rock_from + t) * 3 + 1] * 3; var ic := idx[(rock_from + t) * 3 + 2] * 3
+		var A: Vector3 = gof.call(ia); var B: Vector3 = gof.call(ib); var C: Vector3 = gof.call(ic)
+		faces[t * 3] = A; faces[t * 3 + 1] = B; faces[t * 3 + 2] = C
+		var ns := Vector3(pos[ib] - pos[ia], pos[ib + 1] - pos[ia + 1], pos[ib + 2] - pos[ia + 2]).cross(Vector3(pos[ic] - pos[ia], pos[ic + 1] - pos[ia + 1], pos[ic + 2] - pos[ia + 2]))
+		nrm[t] = Vector3(ns.x, ns.z, -ns.y).normalized()     # outward, in Godot
+	var sh := ConcavePolygonShape3D.new(); sh.set_faces(faces); sh.backface_collision = true
+	var body := StaticBody3D.new(); var cs := CollisionShape3D.new(); cs.shape = sh; body.add_child(cs); root.add_child(body)
+	await physics_frame; await physics_frame
+	var space := root.get_world_3d().direct_space_state
+	var keep := PackedInt32Array(); keep.append_array(idx.slice(0, rock_from * 3))
+	var inside := 0; var nhit := 0; var nfi := 0
+	for t in nrock:
+		var c := (faces[t * 3] + faces[t * 3 + 1] + faces[t * 3 + 2]) / 3.0; var n: Vector3 = nrm[t]
+		# parity: count the rock surfaces crossed going out along the normal (Godot reports every hit's normal facing the ray, so a
+		# back face can't be told from its normal); odd = this face lies inside the rock volume
+		var o := c + n * 0.003; var cross := 0
+		for q in 24:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(o, c + n * 30.0))
+			if hit.is_empty(): break
+			cross += 1; o = (hit.position as Vector3) + n * 0.002
+		if cross > 0: nhit += 1
+		if cross % 2 == 1:
+			inside += 1; continue
+		keep.append_array(idx.slice((rock_from + t) * 3, (rock_from + t) * 3 + 3))
+	idx = keep; counts.rock_inside_dropped = inside; counts.rays_hit = nhit; counts.rays_face_index = nfi; counts.rock_tris = nrock - inside
 	var cell := float(args.cell)
 	var cores := []
 	var cmin := Vector2i(floori(x0 / cell), floori(z0 / cell)); var cmax := Vector2i(floori(x1 / cell), floori(z1 / cell))
 	for cz in range(cmin.y, cmax.y + 1):
 		for cx in range(cmin.x, cmax.x + 1): cores.append([cx, cz])
+	# hand-placed hero colonies (kf_ coral items: the coherence lead's crown table etc. on T3's shelves): their spots stay free of grown
+	# colonies (grow_cells skips samples within r + 0.3 m of each); r from the piece's drawn bounds
+	var keep_free := []
+	for e in d.items:
+		var p := String(e.p)
+		if not p.begins_with("kf_") or "seagrass" in p or "rubble" in p: continue
+		var bb := AABB(); var first := true
+		for mi in (e.node as Node3D).get_children():
+			if mi is MeshInstance3D:
+				var b2: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb(); bb = b2 if first else bb.merge(b2); first = false
+		if first: continue
+		var c: Vector3 = sg.call(bb.get_center()); keep_free.append([c.x, c.y, c.z, maxf(bb.size.x, bb.size.z) * 0.5])
 	var out := {"format": "reef-skin/1", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": sy, "cell": cell,
 		"cores": cores, "cells": [], "step": 1.0, "split": "dress manifest: sand grid then skirts (ground), rock pieces from rock_from",
 		"rock_from": rock_from, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
-		"stand_in": "flat sand at y 0, items unseated (dry run)", "counts": counts}
+		"stand_in": "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free}
 	var f := FileAccess.open(String(args.out), FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
 	print("REEF_SKIN_DRESS ", JSON.stringify(counts), " ground grid %dx%d rock_from %d tris %d cores %s" % [nx, nz, rock_from, idx.size() / 3, str(cores)])
 	quit(0)

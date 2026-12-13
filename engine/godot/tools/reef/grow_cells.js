@@ -34,6 +34,7 @@ const inArea = (x, y) => cores.some(c => x >= c.x0 && x < c.x1 && y >= c.y0 && y
 // surface samples: stratified by area over the drawn triangles (SurfGrow wants ~0.5 m apart, area 0.25 m2 each), so a 30 m wall
 // gets as many samples per m2 of rock as the crest (a height-field grid would give a steep face almost none)
 const DENS = 1 / P.area, pts = [];
+const KEEP = skin.keep_free || [];
 const ROCK_FROM = skin.rock_from ?? Infinity, ROCK_UNDER = P.rock_under ?? 0.05;     // reef_skin 0.2.0: triangles from rock_from on are the 3-D rock
 for (let t = 0; t < idx.length; t += 3) {
   const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
@@ -46,6 +47,7 @@ for (let t = 0; t < idx.length; t += 3) {
   const want = A2 / 2 * DENS, n = Math.floor(want) + (hash(t, 1, 3) < want - Math.floor(want) ? 1 : 0);
   for (let s = 0; s < n; s++) { let r1 = hash(t, s, 5), r2 = hash(t, s, 7); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
     const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz; if (!inArea(x, y)) continue;
+    if (KEEP.length && KEEP.some(k => (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < (k[3] + 0.3) ** 2)) continue;     // a hand-placed hero colony's spot (skin keep_free)
     const sb = P.substrate === false ? { zone: -1, loose: 0, hard: 1, shelter: 0 } : substrate(x, y), d = -z;
     if (P.ground_loose && t / 3 < ROCK_FROM) sb.loose = 1;     // lagoon v8 (13 Dec): a dress skin's ground is sand (and sand skirts): loose, so SurfGrow leaves it bare (sand kinds = grow_v58 sand rules)
     const zone = nz < P.wall_nz ? 1 : (d < P.top_depth ? 2 : 3);     // 1 wall face, 2 crest and reef top, 3 deep slope and foot
@@ -133,7 +135,7 @@ if (FAULT === 'no_standoff') { o.standoff = 1; o.contact = 0.4; }
 const t0 = Date.now(), G = SG.run(pts, o);
 let cols = G.cols;
 // seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
-const S = SG.seat(cols, { pos, idx }, { ds: P.draw_scale, dropUnseated: !!P.drop_unseated });     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
+const S = SG.seat(cols, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated }, P.seat || {}));     // lagoon v8 (13 Dec): preset seat {sink, sinkMax, relief} (bumpy grown heads: the default 0.6 r / 0.3 m sink buried colonies 2-20 cm)     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
 cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);     // same-kind fuse holds after seating too (SurfGrow v fuse-under-standoff)
 const out = { format: 'reef-cells/1', preset: presetName, frame: skin.frame, surface_y: SY, cell, swell_from_deg: swell,
   grower: 'world/reefcomp/surfgrow.js run + seat + standoff', samples: pts.length, grow_ms: Date.now() - t0, cover: G.cover, seat: S.report, run: P.run, cover_cap: P.cover_cap,     // the run's own options (round 2's preset J was only in a shell line)

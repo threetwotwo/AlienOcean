@@ -1462,7 +1462,7 @@
     "lip": 2.4,
     "face": 0.3,
     "groove": 0.15,
-    "top": 1.0
+    "top": 1
    },
    "hot": {
     "spacing": 14,
@@ -1580,7 +1580,7 @@
     "glass_lantern": 0.6,
     "crust": 0.5
    },
-   "capMax": 2.0,
+   "capMax": 2,
    "storms": 1,
    "stormPatch": 0.15,
    "face": {
@@ -1612,7 +1612,7 @@
     "lip": 2.4,
     "face": 0.3,
     "groove": 0.15,
-    "top": 1.0
+    "top": 1
    },
    "hot": {
     "spacing": 14,
@@ -1730,7 +1730,7 @@
     "glass_lantern": 0.6,
     "crust": 0.5
    },
-   "capMax": 2.0,
+   "capMax": 2,
    "storms": 1,
    "stormPatch": 0.15,
    "face": {
@@ -1762,7 +1762,7 @@
     "lip": 2.4,
     "face": 0.3,
     "groove": 0.15,
-    "top": 1.0
+    "top": 1
    },
    "hot": {
     "spacing": 14,
@@ -1882,7 +1882,7 @@
     "glass_lantern": 0.6,
     "crust": 0.5
    },
-   "capMax": 2.0,
+   "capMax": 2,
    "storms": 1,
    "stormPatch": 0.15,
    "face": {
@@ -1914,7 +1914,7 @@
     "lip": 2.4,
     "face": 0.3,
     "groove": 0.15,
-    "top": 1.0
+    "top": 1
    },
    "hot": {
     "spacing": 14,
@@ -2038,7 +2038,7 @@
     "glass_lantern": 0.6,
     "crust": 0.5
    },
-   "capMax": 2.0,
+   "capMax": 2,
    "storms": 1,
    "stormPatch": 0.15,
    "face": {
@@ -2070,7 +2070,7 @@
     "lip": 2.4,
     "face": 0.3,
     "groove": 0.15,
-    "top": 1.0
+    "top": 1
    },
    "hot": {
     "spacing": 14,
@@ -2189,7 +2189,7 @@
     "glass_lantern": 0.6,
     "crust": 0.5
    },
-   "capMax": 2.0,
+   "capMax": 2,
    "storms": 1,
    "stormPatch": 0.15,
    "face": {
@@ -2221,7 +2221,7 @@
     "lip": 2.4,
     "face": 0.3,
     "groove": 0.15,
-    "top": 1.0
+    "top": 1
    },
    "hot": {
     "spacing": 14,
@@ -2282,8 +2282,8 @@
    ],
    "weight": {
     "brain": 0.7,
-    "table": 2.0,
-    "staghorn": 2.0,
+    "table": 2,
+    "staghorn": 2,
     "boulder": 1,
     "crust": 1,
     "wall_whip": 0.5,
@@ -2328,7 +2328,7 @@
     "glass_lantern": 0.6,
     "crust": 0.5
    },
-   "capMax": 2.0,
+   "capMax": 2,
    "storms": 1,
    "stormPatch": 0.15,
    "face": {
@@ -2346,7 +2346,7 @@
   },
   "cover_depth": {
    "max": 0.85,
-   "c0": 1.0,
+   "c0": 1,
    "efold": 22
   },
   "drop_unseated": true,
@@ -2355,6 +2355,22 @@
   "rock_under": -1.01,
   "note": "Brief rules 4-8, 14 checks come next (REEF_V8 log line); finger/leather/microatoll/cathedral rows + grow_v58 sand kinds (halimeda, turtle grass) to follow",
   "note_v02": "13 Dec manifest v0.2: relief/hot spots off (wall rules starved the heads: 171 colonies), cover cap .85; weights table/staghorn 2, brain .7 (brain was 52 %)",
-  "note_v03": "13 Dec manifest v0.3: table maxR .7, plate .5 (a 4 m table hung off a 2 m head; with capMax 2 the widest is ~3.3 m)"
+  "note_v03": "13 Dec manifest v0.3: table maxR .7, plate .5 (a 4 m table hung off a 2 m head; with capMax 2 the widest is ~3.3 m)",
+  "seat": {
+   "buryMax": 0.3,
+   "hd": {
+    "brain": 0.5,
+    "boulder": 0.6,
+    "table": 0.3,
+    "plate": 0.25,
+    "sponge": 1.0,
+    "staghorn": 0.6,
+    "fan": 1.0,
+    "wall_whip": 1.5,
+    "crust": 0.15,
+    "cup_coral": 0.5
+   }
+  },
+  "note_bury": "13 Dec: seat.buryMax .3 (SurfGrow BURY LIMIT, rough seats shrink to fit) + build_cells --lift_skirt 1 + skin inside faces dropped: reef vertices inside rock 64 % -> 12 % (buried.py parity check; coherence lead bar <= 15 %)"
  }
 }

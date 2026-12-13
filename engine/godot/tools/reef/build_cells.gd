@@ -369,9 +369,16 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		if sgap > 0.02 and sgap < 1e8:
 			counts.dropped_floating = int(counts.get("dropped_floating", 0)) + 1; continue
 		var me := pos.size()
-		var xf := Transform3D(basis, p - cen_c)
+		# --lift_skirt 1 (lagoon v8, 13 Dec): the maker's mesh reaches below its origin (a foot skirt, ~4 cm on a 17 cm brain = 23 % of its height)
+		# and the seat sinks 1 cm, so a low dome had ~30 % of its vertices in the rock (coherence lead: <= 15 %). Lifted along the seat normal by
+		# the skirt less 1 cm; the seat (collision, checks) stays where SurfGrow put it.
+		var pd := p
+		if String(args.get("lift_skirt", "0")) == "1":
+			var m0 := _mesh(name, 0)
+			if m0: pd = p + ng * maxf(0.0, -m0.get_aabb().position.y * s - 0.01)
+		var xf := Transform3D(basis, pd - cen_c)
 		pos.append(p); rads.append(rad); nrms.append(ng)
-		if String(args.get("glb", "")) != "": _glb_add(name, Transform3D(basis, p))
+		if String(args.get("glb", "")) != "": _glb_add(name, Transform3D(basis, pd))
 		if not kind in knames: knames.append(kind)
 		kids.append(knames.find(kind)); fzs.append(float(fuse.get(kind, 0.0)))
 		if not name in ol_names: ol_names.append(name)
