@@ -46,7 +46,8 @@ for (let t = 0; t < idx.length; t += 3) {
   const want = A2 / 2 * DENS, n = Math.floor(want) + (hash(t, 1, 3) < want - Math.floor(want) ? 1 : 0);
   for (let s = 0; s < n; s++) { let r1 = hash(t, s, 5), r2 = hash(t, s, 7); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
     const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz; if (!inArea(x, y)) continue;
-    const sb = substrate(x, y), d = -z;
+    const sb = P.substrate === false ? { zone: -1, loose: 0, hard: 1, shelter: 0 } : substrate(x, y), d = -z;
+    if (P.ground_loose && t / 3 < ROCK_FROM) sb.loose = 1;     // lagoon v8 (13 Dec): a dress skin's ground is sand (and sand skirts): loose, so SurfGrow leaves it bare (sand kinds = grow_v58 sand rules)
     const zone = nz < P.wall_nz ? 1 : (d < P.top_depth ? 2 : 3);     // 1 wall face, 2 crest and reef top, 3 deep slope and foot
     pts.push([x, y, z, nx, ny, nz, zone, sb.loose, sb.zone, sb.shelter]); } }
 const swell = JSON.parse(fs.readFileSync(PF + '/world/sketch/rec500.json')).swell_from_bearing_deg;

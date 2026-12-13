@@ -2244,5 +2244,135 @@
    "nz": 0.6
   },
   "note_r13": "Reef life r13 (12 Dec): cup_coral maxR .08 (grown D 6-28 cm at maker v61; drawn was up to 1.9 m = finger knobs, coral shapes thread) + weight 2.5 (more, smaller cups); fuse.cup dropped (maker v51+ buds the cluster itself)"
+ },
+ "lagoon_v8": {
+  "source": "lagoon v8 key frames (coherence lead, 13 Dec, plans/look/v8/V8_BRIEF.md): wall_r13 grow rules on the dress manifest rock (tools/reef/reef_skin_dress.gd); DRY RUN on massing stand-in heads",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 0.15,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.25,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "cup_coral",
+    "wall_whip",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "brain": 1,
+    "table": 1.2,
+    "staghorn": 1.2,
+    "boulder": 1,
+    "crust": 1,
+    "wall_whip": 0.5,
+    "fan": 0.6,
+    "plate": 0.6,
+    "sponge": 0.5,
+    "cup_coral": 2.5
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.2,
+    "cup_coral": 0.08,
+    "fan": 0.6
+   },
+   "capLog": {
+    "crust": 1.1,
+    "plate": 1.1,
+    "sponge": 1.1,
+    "fan": 1.1,
+    "cup_coral": 1.1,
+    "wall_whip": 1.1,
+    "table": 1.1,
+    "brain": 1.1,
+    "boulder": 1.1,
+    "staghorn": 1.1
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 2.0,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall"
+   },
+   "shade": {
+    "table": 1,
+    "plate": 1
+   },
+   "depthFree": 1
+  },
+  "sky": {
+   "rays": 24,
+   "reach": 12
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 2.4,
+    "face": 0.3,
+    "groove": 0.15,
+    "top": 1.0
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   },
+   "lipQ": 0.7
+  },
+  "ground_loose": true,
+  "substrate": false,
+  "rock_under": -1.01,
+  "note": "Brief rules 4-8, 14 checks come next (REEF_V8 log line); finger/leather/microatoll/cathedral rows + grow_v58 sand kinds (halimeda, turtle grass) to follow"
  }
 }

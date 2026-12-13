@@ -41,7 +41,12 @@ func _init() -> void:
 	var g = JSON.parse_string(FileAccess.get_file_as_string(args.grow))
 	var w := WorldHeight.new(); w.surface_y = float(g.surface_y)
 	if g.has("run") and g.run is Dictionary and g.run.has("fuse"): fuse = g.run.fuse
-	if not w.load_dir(args.world): push_error("no world record"); quit(1); return
+	# lagoon v8 (13 Dec): --world flat --skin <reef-skin.json> = a dress place on flat sand at y 0 (the key-frame dry run; no streamed
+	# ground, so no morph: dy 0), seat check against the skin's own rock (tools/reef/reef_skin_dress.gd)
+	if String(args.world) == "flat":
+		_flat = true
+		if String(args.get("skin", "")) != "": _skin_rock(String(args.skin))
+	elif not w.load_dir(args.world): push_error("no world record"); quit(1); return
 	var report := {}
 	for key in g.cells:
 		report[key] = _build_cell(String(key), g.cells[key], w)
@@ -227,12 +232,13 @@ func _seat_hash(w: WorldHeight, x0: float, z0: float) -> void:
 				(_tri_hash[k] as Array).append_array([a, b, c])     # Array, not PackedVector3Array: a packed array in a dict is copied on read
 	for dz in range(-1, 2):
 		for dx in range(-1, 2):
-			var m: Dictionary = TerrainMesher.build(w, x0 + dx * 64.0, z0 + dz * 64.0, 64.0, 2.0, 0.0, null)
+			var m: Dictionary = _flat_mesh(x0 + dx * 64.0, z0 + dz * 64.0, 2.0) if _flat else TerrainMesher.build(w, x0 + dx * 64.0, z0 + dz * 64.0, 64.0, 2.0, 0.0, null)
 			var v: PackedVector3Array = m.verts; var ix: PackedInt32Array = m.indices
 			for i in range(0, ix.size(), 3): add.call(v[ix[i]], v[ix[i + 1]], v[ix[i + 2]])
 	if not _rock_loaded:
 		_rock_loaded = true
-		if w.get("rock") is Dictionary and (w.get("rock") as Dictionary).has("file"):
+		if _flat: pass
+		elif w.get("rock") is Dictionary and (w.get("rock") as Dictionary).has("file"):
 			var rb := FileAccess.get_file_as_bytes(String(w.get("source_dir")).path_join(String(w.get("rock").file))); var o := 8
 			var sky: bool = (load("res://tools/reef/reef_skin.gd") as Script).call("rock_has_sky", rb, String(w.get("rock").get("format", "")))
 			for pc in rb.decode_u32(4):
@@ -245,6 +251,28 @@ func _seat_hash(w: WorldHeight, x0: float, z0: float) -> void:
 				for t in nt * 3: _rock_faces.append(vv[int(rb.decode_u32(o + 4 * t))])
 				o += nt * 12 + tail
 	for i in range(0, _rock_faces.size(), 3): add.call(_rock_faces[i], _rock_faces[i + 1], _rock_faces[i + 2])
+
+var _flat := false
+## A flat ground cell at y 0 in TerrainMesher's shape (heights, n, verts, indices), for --world flat.
+func _flat_mesh(x0: float, z0: float, step: float) -> Dictionary:
+	var n := int(64.0 / step) + 1
+	var h := PackedFloat32Array(); h.resize(n * n); h.fill(0.0)
+	var v := PackedVector3Array(); var ix := PackedInt32Array()
+	for j in n:
+		for i in n: v.append(Vector3(x0 + i * step, 0.0, z0 + j * step))
+	for j in n - 1:
+		for i in n - 1:
+			var a0 := j * n + i; ix.append_array([a0, a0 + 1, a0 + n, a0 + 1, a0 + n + 1, a0 + n])
+	return {"heights": h, "n": n, "verts": v, "indices": ix}
+
+## The skin's rock triangles (from rock_from) back in Godot coordinates, for the seat check of a dress place.
+func _skin_rock(path: String) -> void:
+	var sk = JSON.parse_string(FileAccess.get_file_as_string(path))
+	var pos: Array = sk.pos; var idx: Array = sk.idx; var sy := float(sk.surface_y)
+	for t in range(int(sk.rock_from) * 3, idx.size()):
+		var o := int(idx[t]) * 3
+		_rock_faces.append(Vector3(pos[o], float(pos[o + 2]) + sy, -float(pos[o + 1])))
+	_rock_loaded = true
 
 ## The test's R1 gap for one colony (1e9 = no surface met: the test skips those too).
 func _seat_gap(p: Vector3, n: Vector3, r: float) -> float:
@@ -269,9 +297,9 @@ func _seat_gap(p: Vector3, n: Vector3, r: float) -> float:
 func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var c := CellStreamer.coords(key)
 	var x0 := c.x * 64.0; var z0 := c.y * 64.0
-	var live: Dictionary = TerrainMesher.build(w, x0, z0, 64.0, 2.0, 0.0, null)
+	var live: Dictionary = _flat_mesh(x0, z0, 2.0) if _flat else TerrainMesher.build(w, x0, z0, 64.0, 2.0, 0.0, null)
 	_seat_hash(w, x0, z0)
-	var coarse: Dictionary = TerrainMesher.build(w, x0, z0, 64.0, 8.0, 0.0, null)
+	var coarse: Dictionary = _flat_mesh(x0, z0, 8.0) if _flat else TerrainMesher.build(w, x0, z0, 64.0, 8.0, 0.0, null)
 	var sy := w.surface_y
 	var cen_c := Vector3(x0 + 32.0, sy, z0 + 32.0)     # every MultiMesh of the cell sits here; instance rows are relative to it
 	var root := Node3D.new(); root.name = "Reef_%s" % key.replace(",", "_")
