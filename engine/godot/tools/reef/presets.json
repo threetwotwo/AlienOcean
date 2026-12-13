@@ -2437,7 +2437,7 @@
     "cover": 0.2,
     "agg": 8,
     "settle": 0.009,
-    "capLog": 0.45,
+    "capLog": 0.75,
     "capMax": 1.6,
     "sink": 0.03
    },
@@ -2534,6 +2534,7 @@
    "buryMax": 2,
    "sinkMax": 0.35,
    "dropUnseated": false
-  }
+  },
+  "note_v055": "r7e (lead 19:16Z): accents take only unused samples, upright kinds need nz >= .3 (whip loops / doubled staghorns); halimeda capLog .75 (cloned one scale); crown keep .55 (flat slab on the crown)."
  }
 }
