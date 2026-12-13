@@ -9,10 +9,12 @@
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
 ## 0.3.0 (13 Dec): the school camera backs off by the school's own spread, no fish of any school nearer than 4 m.
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
+## 0.5.0 (13 Dec): MSAA off by default. With 4x MSAA every silhouette against water got a dotted 1-px bright rim and rock detail
+##        read softer; the game has no MSAA (FSR1 + TAA). Key A/B: papers/process/coherence/style_a1/a15/msaa_rim_ab.png.
 ## FIXED SHOT SETTINGS (12 Dec, after the aquarium thread found cloud previews shot before TAA settles): settle 48 frames per
-## view, MSAA 4x, rendered at 1.5x and filtered down (AO_COH_SS). Every coherence/style critique uses these.
+## view, no MSAA (0.5.0; AO_MSAA=4 for 4x), rendered at 1.5x and filtered down (AO_COH_SS). Every coherence/style critique uses these.
 ## Env: AO_HOUR (default 10.5), AO_COH_SWIM (seconds the girl swims before the shots, default 6), AO_COH_SETTLE (frames per view
-##      before saving, default 48: SDFGI and TAA settle), AO_COH_SS (supersample factor, default 1.5), AO_MSAA=0 (MSAA off), AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
+##      before saving, default 48: SDFGI and TAA settle), AO_COH_SS (supersample factor, default 1.5), AO_MSAA=4 (4x MSAA; off by default since 0.5.0), AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
 ##      (planted faults for LC4: the girl drawn unshaded white; the rocks lit by their own warm unshaded colour).
 ##      AO_STYLE=abzu|nemo is read by the owners' systems (plans/look/STYLE_AB.md switch contract); with AO_COH_STUDY=1 this tool
 ##      also overrides materials with its own STYLE STUDY (a whole-frame MOCK for the style pick, labelled as such; AO_COH_STUDY_SKIP=
@@ -361,7 +363,7 @@ func _apply_lut(path: String) -> void:
 
 func _apply_style() -> void:
 	var st := OS.get_environment("AO_STYLE")
-	if OS.get_environment("AO_MSAA") != "0": root.msaa_3d = Viewport.MSAA_4X   # fixed shot settings: MSAA 4x by default
+	if OS.get_environment("AO_MSAA") == "4": root.msaa_3d = Viewport.MSAA_4X   # 0.5.0: MSAA off by default, as in the game (FSR1 + TAA, no MSAA); 4x drew a dotted bright rim on silhouettes against water
 	_apply_lut(OS.get_environment("AO_COH_LUT"))
 	# the whole-scene study overrides only on request (AO_COH_STUDY=1): in round 2 the owners' own AO_STYLE candidates are shot
 	if OS.get_environment("AO_COH_STUDY") != "1" or (st != "abzu" and st != "nemo"): return
