@@ -149,7 +149,7 @@ void fragment() {
 	float R = 1.0 - tr;
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
 	if (water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
-		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * (water_mirror_soft > 0.5 ? smoothstep(0.06, 0.5, R) : clamp((R - 0.06) / 0.06, 0.0, 1.0));   // AO_MIRROR_SOFT: the floor builds in over the window's rim, not at it (hard cut-off in the player view)
+		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
 		if (water_style > 0.5 && water_style < 1.5) f_fd *= 1.0 - smoothstep(30.0, 70.0, length(wi - cam));   // style A: the reef's reflection fades into the bare mirror far off
 		float f_tm = min((H + 1.0) / down, 30.0);
 		float f_tp = 0.0;
@@ -157,7 +157,7 @@ void fragment() {
 		float f_th = f_tm;
 		float f_hit = 0.0;
 		for (int fi = 1; fi <= 6; fi++) {
-			float f_t = f_tm * (float(fi) - (water_mirror_soft > 0.5 ? fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))) + 0.61803 * float(int(TIME * 60.0) % 64)) : 0.0)) / 6.0;   // AO_MIRROR_SOFT: steps jittered per pixel and frame (TAA averages them): no step bands (moire lines)
+			float f_t = f_tm * float(fi) / 6.0;
 			vec3 f_q = wi + Rr * f_t;
 			float f_g = f_q.z - floor_top(f_q.xy);
 			if (f_hit < 0.5 && f_g <= 0.0) { f_th = mix(f_tp, f_t, clamp(f_gp / max(f_gp - f_g, 1e-3), 0.0, 1.0)); f_hit = 1.0; }
@@ -175,7 +175,7 @@ void fragment() {
 	vec3 rg = sea_gdt(normalize(Rr));
 	vec3 glow = w_glow(rg, 0.0, uL);
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
-		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), water_mirror_soft > 0.5 ? 0.85 : 0.6);   // AO_MIRROR_SOFT: 85 % (the critics: grey-beige slab, muddy band, not tinted by the water)
+		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6);
 	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? 0.4 : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
