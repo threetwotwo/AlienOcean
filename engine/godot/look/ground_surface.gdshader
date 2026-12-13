@@ -48,6 +48,12 @@ uniform vec3 cSand; uniform vec3 cSandD; uniform vec3 cRock; uniform vec3 cCrev;
 uniform vec3 cRubA; uniform vec3 cRubB; uniform vec3 cRubMid;
 uniform vec3 mRock = vec3(0.5); uniform vec3 mTurf = vec3(0.5); uniform vec3 mCrust = vec3(0.5); uniform vec3 mGrain = vec3(0.5);
 uniform float share = 1.0;           // sand share where the mesh carries none (lagoon floor: all sand)
+// Layered floor (tools/floor/layered_floor.py, floor thread 13 Dec; lever AO_FLOOR_FIELDS, off = the look before): the floor's substrate
+// grown by the current, as a field over the lagoon: R = sand share, G = hard (limestone pavement + rubble apron), B = shell hash,
+// A = ripple strength. floor_box = island xy of the first texel centre, span to the last (as sand_box).
+uniform sampler2D floorFields : filter_linear, repeat_disable;
+uniform vec4 floor_box = vec4(0.0, 0.0, 1.0, 1.0);
+uniform float floor_on = 0.0;
 uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's alpha (the streamed ground: TerrainPaint's reef zones)
 // Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
 // sun straight up) and this material has no specular, so a facet that mirrors the sun could not show. glit = grains per pixel-cell
@@ -104,6 +110,12 @@ void fragment() {
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
+	if (floor_on > 0.5) {
+		vec2 fuv = (P.xy - floor_box.xy) / floor_box.zw;
+		if (all(greaterThanEqual(fuv, vec2(0.0))) && all(lessThanEqual(fuv, vec2(1.0)))) {
+			vec4 ff = texture(floorFields, fuv); G.share = min(G.share, ff.r); G.hard = ff.g; G.frame = 0.0;
+		}
+	}
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
 	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;

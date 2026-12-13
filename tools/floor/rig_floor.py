@@ -31,7 +31,7 @@ def _weights(o, F):
     W = np.c_[co, np.ones(n)] @ np.array(o.matrix_world).T; x, y = W[:, 0], W[:, 1]
     A = np.c_[[_sample(F, k, x, y) for k in ('pav', 'rub', 'hash', 'fine')]].T
     s = A.sum(1, keepdims=True); A = np.where(s > 1e-3, A / np.maximum(s, 1e-3), np.array([1.0, 0, 0, 0]))
-    B = np.c_[_sample(F, 'ripple', x, y), _sample(F, 't', x, y), np.zeros(n), np.ones(n)]
+    B = np.c_[_sample(F, 'ripple', x, y), _sample(F, 't', x, y), _sample(F, 'bed', x, y) if 'bed' in F else np.zeros(n), np.ones(n)]
     for nm, arr in (('floorA', A), ('floorB', B)):
         at = o.data.color_attributes.get(nm) or o.data.color_attributes.new(nm, 'FLOAT_COLOR', 'POINT')
         at.data.foreach_set('color', np.c_[arr[:, :3], arr[:, 3:4]].astype(np.float32).ravel())
@@ -46,6 +46,9 @@ def floor_material(sandm, flow):
     for n in N:
         if n.type == 'MAPPING':
             n.inputs['Rotation'].default_value = (0, 0, math.atan2(flow[1], flow[0]))
+        if n.type == 'TEX_WAVE':   # broad soft ripples 0.5-1 m along the current (critic r1 ask c; SANDM's were ~0.34 m)
+            n.inputs['Scale'].default_value *= 0.45; n.inputs['Distortion'].default_value = 2.0
+        if n.type == 'BUMP': n.inputs['Distance'].default_value = 0.02
     geo = N.new('ShaderNodeNewGeometry')
     fa = N.new('ShaderNodeVertexColor'); fa.layer_name = 'floorA'
     fb = N.new('ShaderNodeVertexColor'); fb.layer_name = 'floorB'
@@ -71,15 +74,15 @@ def floor_material(sandm, flow):
     # pavement: pale limestone with a turf / coralline patina at 0.2-1 m, solution pits darker
     nz = node('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.6; nz.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], nz.inputs['Vector'])
     pit = node('ShaderNodeTexVoronoi', feature='SMOOTH_F1'); pit.inputs['Scale'].default_value = 9.0; L.new(geo.outputs['Position'], pit.inputs['Vector'])
-    patina = mixc(nz.outputs['Fac'], lin((0.60, 0.59, 0.52)), lin((0.44, 0.46, 0.37)))   # limestone under turf: a value step below the sand (0.89-0.94)
+    patina = mixc(nz.outputs['Fac'], lin((0.74, 0.75, 0.71)), lin((0.62, 0.65, 0.60)))   # limestone: cooler and 15-20 % darker than the sand (critic r1 ask b), turf-grey patina
     pinkk = math_('GREATER_THAN', nz.outputs['Fac'], 0.66)
-    patina = mixc(math_('MULTIPLY', pinkk, 0.5), patina, lin((0.72, 0.58, 0.58)))
+    patina = mixc(math_('MULTIPLY', pinkk, 0.5), patina, lin((0.76, 0.66, 0.66)))
     pavc = mixc(math_('MULTIPLY', math_('LESS_THAN', pit.outputs['Distance'], 0.18), 0.45), patina, lin((0.36, 0.36, 0.30)))
     # shell hash: the sand, coarser and paler, with whole-shell flecks 1-3 cm (bright) and a few dark grains
     fl = node('ShaderNodeTexVoronoi'); fl.inputs['Scale'].default_value = 45.0; fl.inputs['Randomness'].default_value = 1.0; L.new(geo.outputs['Position'], fl.inputs['Vector'])
     fle = math_('LESS_THAN', fl.outputs['Distance'], 0.22)
     one = math_('ADD', fl.outputs['Distance'], 1e9); one = math_('GREATER_THAN', one, 0.0)   # constant 1 as a socket
-    hashc = mixc(math_('MULTIPLY', fle, 0.7), mixc(math_('MULTIPLY', one, 0.25), sand_col, lin((0.80, 0.74, 0.62))), lin((0.97, 0.95, 0.90)))
+    hashc = mixc(math_('MULTIPLY', fle, 0.45), mixc(math_('MULTIPLY', one, 0.55), sand_col, lin((0.80, 0.70, 0.54))), lin((0.93, 0.90, 0.82)))   # coarse shell sand: darker and warmer than the fine sand (critic r1 ask c)
     # under the rubble pieces: sand caught between them, darkened by the pieces' shade
     rubc = mixc(math_('MULTIPLY', one, 0.55), sand_col, lin((0.50, 0.49, 0.40)))
     # weighted sum
@@ -87,12 +90,14 @@ def floor_material(sandm, flow):
         n = node('ShaderNodeVectorMath', operation='SCALE'); L.new(c, n.inputs[0]); L.new(w, n.inputs['Scale']); return n.outputs[0]
     def add(a, b_):
         n = node('ShaderNodeVectorMath', operation='ADD'); L.new(a, n.inputs[0]); L.new(b_, n.inputs[1]); return n.outputs[0]
-    col = add(add(scale(pavc, pav), scale(rubc, rub)), add(scale(hashc, hsh), scale(sand_col, fine)))
+    bedc = mixc(math_('MULTIPLY', one, 0.6), sand_col, lin((0.62, 0.58, 0.46)))   # organic sediment under the meadow
+    finec = mixc(sepb.outputs[2], sand_col, bedc)
+    col = add(add(scale(pavc, pav), scale(rubc, rub)), add(scale(hashc, hsh), scale(finec, fine)))
     L.new(col, b.inputs['Base Color'])
     # height: ripples only where the field says (strength) and only on sand; hash lumps; pavement pits and a rough skin
     rip = math_('MULTIPLY', sand_h, math_('MULTIPLY', math_('ADD', math_('MULTIPLY', sepb.outputs[0], 0.85), 0.15), fine))
     hl = math_('MULTIPLY', math_('MULTIPLY', fl.outputs['Distance'], -0.012), hsh)
-    ph = math_('MULTIPLY', math_('ADD', math_('MULTIPLY', pit.outputs['Distance'], 0.03), math_('MULTIPLY', nz.outputs['Fac'], 0.02)), pav)
+    ph = math_('MULTIPLY', math_('ADD', math_('MULTIPLY', pit.outputs['Distance'], 0.012), math_('MULTIPLY', nz.outputs['Fac'], 0.01)), pav)   # r2b: calmer skin (r2 read crinkled)
     L.new(math_('ADD', math_('ADD', rip, hl), ph), bump.inputs['Height'])
     b.inputs['Roughness'].default_value = 0.92
     return m

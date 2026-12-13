@@ -46,4 +46,17 @@ static func make_material(dir: String) -> ShaderMaterial:
 	if imgs.has("tBC"): m.set_shader_parameter("mTurf", mean_lin(imgs.tBC, true))
 	if imgs.has("cBC"): m.set_shader_parameter("mCrust", mean_lin(imgs.cBC, true))
 	if imgs.has("gBC"): m.set_shader_parameter("mGrain", mean_lin(imgs.gBC, false))
+	_floor_fields(m, OS.get_environment("AO_FLOOR_FIELDS"))
 	return m
+
+## Layered floor lever (floor thread 13 Dec): AO_FLOOR_FIELDS=<dir with game_fields.png + game_fields.json from tools/floor/layered_floor.py>.
+## The ground material then takes its sand share and hard substrate from the grown floor (pavement, rubble aprons) instead of all sand.
+static func _floor_fields(m: ShaderMaterial, dir: String) -> void:
+	if dir == "": return
+	var img := Image.load_from_file(dir.path_join("game_fields.png"))
+	var js = JSON.parse_string(FileAccess.get_file_as_string(dir.path_join("game_fields.json")))
+	if img == null or not (js is Dictionary): push_warning("AO_FLOOR_FIELDS: missing game_fields in " + dir); return
+	var b: Array = js.box
+	m.set_shader_parameter("floorFields", ImageTexture.create_from_image(img))
+	m.set_shader_parameter("floor_box", Vector4(b[0], b[1], b[2], b[3]))
+	m.set_shader_parameter("floor_on", 1.0)

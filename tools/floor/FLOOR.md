@@ -1,4 +1,4 @@
-# Layered floor: pass numbers and how to run (tools/floor, 0.1.0, 13 Dec 2026)
+# Layered floor: pass numbers and how to run (tools/floor, 0.2.0, 13 Dec 2026)
 
 Owner: thread "Build the lagoon floor in layers". Spec: plans/look/v8/V8_BRIEF.md "FLOOR in layers" + WORLD_RULES R16 (project files).
 Intent: a lagoon floor read as a carbonate platform under a sand veneer, each layer grown by its cause (the near-bed current), calm
@@ -43,3 +43,17 @@ head to any rock raster + flow field), seat_field.py (horseshoe scour / lee tail
 (mounds + pits), burrow_rule.py shapes, sand ripples crossing the flow (sand_lab / seabed_sand), the v7 rig sand material (kept as
 the fine-sand layer). Not ported: seabed_sand v58 shell field (Unreal material), gate_fall blocks (arch-specific; can be added as
 rubble sources).
+
+## Round 2 (0.2.0, after the blind pair r7i vs r7h, plans/look/v8/critic/fable_v8_floor_r1_pair.md)
+Critic asks -> root change in the builder:
+- (a) rubble as aprons only: each break drops one CLUSTER of 5-9 pieces (head 18-28 cm against the rock, 2 fist, rest knuckle), settled
+  as one, kept within apron_max 1.5 m of rock; breaks weighted to down-current feet; colour = the nearest rock vertex's own colour.
+- (b) readable hard ground: colonies on the open floor stand on a platform SLAB (1-1.4 m across, rounded 0.3 m edge, 3 cm proud, sand
+  drifted over its lee side); limestone material cooler and ~18 % darker than sand; gate lane scour from the arch roof (current funnels
+  through the opening).
+- (c) value zones: coarse shell sand as a band 0.15-2.8 m round reef masses and in the gate lane, darker and warmer; broad soft ripples
+  (~0.75 m) across the current; organic sediment bed under seagrass ~0.5 m past it.
+- (d) the school plinth was r1's steep old-high (0.26 m step); gone with the slab law.
+- (e) sand skirt at side/lee feet (blurred: nearest-rock field jumps made creases), scoured up-current foot kept; final floor smoothed 8 cm.
+r5 per view pav/rub/hash/fine: key 10/7/37/47, gate 12/6/42/40, wide 18/7/33/45, player 12/6/31/53. R16 26/26. Hash runs over its band
+on purpose (the critic asked for a broad band); lever band outer edge.
