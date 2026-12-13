@@ -26,6 +26,7 @@ const cases = [
   ["tiered, shelves 0.5", stack(2.2, [0.6, 1.2, 1.8], 0.5, 2.4, 0.1), {}, true],
   ["tiered, tilted 4 deg", stack(2.0, [0.6, 1.2, 1.8], 0.4, 2.4, 0.1), { tilt: 4 }, true],
   ["tiered, 3 cm noise", stack(2.0, [0.6, 1.2, 1.8], 0.4, 2.4, 0.1), { noise: 0.03 }, true],
+  ["tiered with overhanging rims (soffits face down)", (() => { const q = []; for (const [r, y] of stack(2.0, [0.6, 1.2, 1.8], 0.4, 2.4, 0.1)) { q.push([r, y]); } const out = []; for (let i = 0; i < q.length; i++) { const [r, y] = q[i]; if ([0.6, 1.2, 1.8].some(h => Math.abs(y - (h - 0.1)) < 1e-6)) { out.push([r, y - 0.25], [r + 0.2, y - 0.2], [r + 0.2, y]); } else out.push([r, y]); } return out; })(), {}, true],
   ["two ledges 0.6/1.2", stack(1.8, [0.6, 1.2], 0.4, 1.8, 0.1), {}, true],
   ["smooth dome", Array.from({ length: 12 }, (_, i) => [2 * Math.cos(i / 11 * Math.PI / 2) + 0.01, 2.2 * Math.sin(i / 11 * Math.PI / 2)]), {}, false],
   ["dome with one step", [[2.2, 0], [2.2, 0.9], [2.1, 1.0], [1.6, 1.0], [1.6, 1.1]].concat(Array.from({ length: 10 }, (_, i) => [1.6 * Math.cos((i + 1) / 10 * Math.PI / 2) + 0.01, 1.1 + 0.9 * Math.sin((i + 1) / 10 * Math.PI / 2)])), {}, false],

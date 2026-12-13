@@ -129,8 +129,10 @@ function r3(forms, o) {
   const heroes = new Map(); for (const f of forms.filter(f => f.role === "rock")) { const e = ext(f); if (e.w <= 10) continue; const k = Math.floor(e.cx / 40) + "," + Math.floor(e.cz / 40); if (!heroes.has(k) || heroes.get(k).w < e.w) heroes.set(k, { w: e.w, f }); }
   const hero = new Set([...heroes.values()].map(h => h.f));
   const res = forms.filter(f => f.role === "rock" && f.top >= o.minTop && !hero.has(f)).map(f => { const P = f.pos, I = f.idx, H = new Map();
+    // one-sided: only UP faces are shelves (overhang soffits face down; surfaces 13 Dec). Winding from the signed volume, so an inside-out mesh still reads right; calib case "overhanging rims"
+    let vol = 0; for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2]; vol += P[a] * (P[b + 1] * P[c + 2] - P[b + 2] * P[c + 1]) - P[a + 1] * (P[b] * P[c + 2] - P[b + 2] * P[c]) + P[a + 2] * (P[b] * P[c + 1] - P[b + 1] * P[c]); } const sg = vol < 0 ? -1 : 1;
     for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
-      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (!l) continue; const nyN = ny / l; if (Math.abs(nyN) < o.up) continue;
+      const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (!l) continue; const nyN = ny / l; if (sg * nyN < o.up) continue;
       const y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3; if (y < o.baseSkip || y > f.top - o.topSkip) continue; /* below 0.3 m = the foot flaring onto its apron, not a ledge (v8 grown heads, 13 Dec) */ const k = Math.round(y / o.bin); H.set(k, (H.get(k) || 0) + l / 2); }
     // shelves = histogram PEAKS (>= minArea, >= both neighbours), peaks closer than o.merge (0.25 m: a 4 deg tilt spreads one shelf over ~0.2 m) merged into the larger; chaining every non-empty
     // neighbour bin ran T3's 0.6 / 0.75 / 1.0 / 1.3 m shelves together into one "ledge" at 0.85 m (lead QG8w, 13 Dec)
