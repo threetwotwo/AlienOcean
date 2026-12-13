@@ -83,6 +83,23 @@ if (P.scour && P.sky) { let ns = 0; for (const p of pts) if (p[5] >= (P.scour.nz
 // buries what lies low, so cover clumps on the relief and the outline/agg rules grow the clumps out from those footholds.
 const RCELL = 1.0, rkey = (x, y, z) => Math.floor(x / RCELL) + ',' + Math.floor(y / RCELL) + ',' + Math.floor(z / RCELL), rgrid = new Map();
 pts.forEach((p, i) => { const k = rkey(p[0], p[1], p[2]); if (!rgrid.has(k)) rgrid.set(k, []); rgrid.get(k).push(i); });
+// SIZE BY SEAT (preset seat_fit {bury, hd}, Reef life lagoon v8 13 Dec): a colony grows only as wide as the rock under it is flat. Each sample's fit radius =
+// the widest drawn radius (1.0, .75, .5, .35, .25, .15 m) whose rock within it stays inside bury x hd x 2R of its mean plane, rock only (sand laps). The v8 heads
+// offered 133 seats for 0.6 m domes while the grow put its medium recruits on curved sides, where the seat shrank them to gravel (0 big / 25 medium of 16 / 239);
+// now growth itself stops at the seat's size (p[13] = fit r, SurfGrow o.fitR caps a settler's full size)
+if (P.seat_fit && isFinite(ROCK_FROM)) { const SF = P.seat_fit, HG = 0.5, hk = (x, y, z) => Math.floor(x / HG) + ',' + Math.floor(y / HG) + ',' + Math.floor(z / HG), H = new Map();
+  for (let t = ROCK_FROM * 3; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, x = (pos[a] + pos[b] + pos[c]) / 3, y = (pos[a + 1] + pos[b + 1] + pos[c + 1]) / 3, z = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, q = hk(x, y, z); if (!H.has(q)) H.set(q, []); H.get(q).push([x, y, z, nx, ny, nz]); }
+  const RS = [1.0, 0.75, 0.5, 0.35, 0.25, 0.15]; let hist = {};
+  for (const p of pts) { let fit = 0.1; const near = []; const K = Math.ceil(RS[0] / HG);
+    for (let a = -K; a <= K; a++) for (let b = -K; b <= K; b++) for (let e = -K; e <= K; e++) for (const r of H.get(hk(p[0] + a * HG, p[1] + b * HG, p[2] + e * HG)) || []) { const d2 = (r[0] - p[0]) ** 2 + (r[1] - p[1]) ** 2 + (r[2] - p[2]) ** 2; if (d2 <= 1) near.push([r, d2]); }
+    for (const R of RS) { let mx = 0, my = 0, mz = 0, ax = 0, ay = 0, az = 0, m = 0; for (const [r, d2] of near) if (d2 <= R * R) { mx += r[0]; my += r[1]; mz += r[2]; ax += r[3]; ay += r[4]; az += r[5]; m++; }
+      if (m < 6) continue; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al; if (ax * p[3] + ay * p[4] + az * p[5] < 0.5) continue; mx /= m; my /= m; mz /= m;
+      let lo = 1e9, hi = -1e9; for (const [r, d2] of near) if (d2 <= R * R) { const h = (r[0] - mx) * ax + (r[1] - my) * ay + (r[2] - mz) * az; if (h < lo) lo = h; if (h > hi) hi = h; }
+      if (hi - lo <= SF.bury * SF.hd * 2 * R + 0.01) { fit = R; break; } }
+    p[13] = fit / P.draw_scale; hist[fit] = (hist[fit] || 0) + 1; }
+  console.log('REEF_SEATFIT ' + JSON.stringify(hist)); }
 const RP = P.relief || null;
 if (RP) { const R = RP.R || 1.5, Rc = Math.ceil(R / RCELL);
   for (const p of pts) { let h = 0, n = 0;
@@ -100,7 +117,7 @@ let RNORM = 1;
 const HOT = RP && RP.hot ? RP.hot : null, hotSpots = [];
 if (HOT) { const Rs = HOT.smooth || 4, Rc = Math.ceil(Rs / RCELL), sm = new Float32Array(pts.length);
   pts.forEach((p, i) => { let s2 = 0, n = 0; for (let a = -Rc; a <= Rc; a++) for (let b = -Rc; b <= Rc; b++) for (let e = -Rc; e <= Rc; e++) for (const j of rgrid.get(rkey(p[0] + a * RCELL, p[1] + b * RCELL, p[2] + e * RCELL)) || []) { const q = pts[j]; if ((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2 + (q[2] - p[2]) ** 2 > Rs * Rs) continue; s2 += q[11]; n++; } sm[i] = n ? s2 / n : 0; });
-  const order = pts.map((p, i) => i).filter(i => !(pts[i][2] > -P.bare_above_m || pts[i][7] > P.bare_loose_m) && inArea(pts[i][0], pts[i][1]) && sm[i] > 0).sort((a, b) => sm[b] - sm[a]);
+  const order = pts.map((p, i) => i).filter(i => !(pts[i][2] > -P.bare_above_m || pts[i][7] > P.bare_loose_m) && inArea(pts[i][0], pts[i][1]) && sm[i] > 0 && (!HOT.minFit || (pts[i][13] ?? 0) * P.draw_scale >= HOT.minFit)).sort((a, b) => sm[b] - sm[a]);     // hot.minFit (lagoon v8): a spot's heart must seat a hero that wide (drawn m; needs seat_fit)
   for (const i of order) { const p = pts[i]; if (hotSpots.every(h => (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 + (h[2] - p[2]) ** 2 >= HOT.spacing ** 2)) hotSpots.push([p[0], p[1], p[2], sm[i]]); }
   for (const p of pts) { let d2 = 1e9; for (const h of hotSpots) d2 = Math.min(d2, (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 + (h[2] - p[2]) ** 2); p[12] = HOT.base + (1 - HOT.base) * Math.exp(-d2 / (2 * HOT.sigma * HOT.sigma)); }
   console.log('REEF_HOT spots', hotSpots.length); }
@@ -125,26 +142,10 @@ const HSPLIT = HOT && HOT.spotCap ? HOT : null;
 if (HSPLIT && RCAP) for (const p of pts) p[6] = p[6] * 2 + (p[12] > 0.5 ? 1 : 0);
 if (RP && RP.conserve !== false) { let sum = 0, n = 0; for (const p of pts) { if (p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) continue; sum += hotOf(p) * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])); n++; } RNORM = n && sum ? n / sum : 1; console.log('REEF_RELIEF supply scale', RNORM.toFixed(2)); }
 const coverCapOf = P.cover_depth ? (() => { const c = {}; for (let b = 0; b < 12; b++) { const v = Math.min(P.cover_depth.max, P.cover_depth.c0 * Math.exp(-b * 10 / P.cover_depth.efold)); if (RCAP) { const cls = [RCAP.face, RCAP.lip, RCAP.groove, RCAP.top]; for (let k = 0; k < NCLS; k++) { const z = b * NCLS + k; if (HSPLIT) { c[z * 2] = Math.min(0.85, v * cls[k] * HSPLIT.restCap); c[z * 2 + 1] = Math.min(0.85, v * cls[k] * HSPLIT.spotCap); } else c[z] = Math.min(0.85, v * cls[k]); } } else c[b] = v; } return c; })() : P.cover_cap;
-// SIZE BY SEAT (preset seat_fit {bury, hd}, Reef life lagoon v8 13 Dec): a colony grows only as wide as the rock under it is flat. Each sample's fit radius =
-// the widest drawn radius (1.0, .75, .5, .35, .25, .15 m) whose rock within it stays inside bury x hd x 2R of its mean plane, rock only (sand laps). The v8 heads
-// offered 133 seats for 0.6 m domes while the grow put its medium recruits on curved sides, where the seat shrank them to gravel (0 big / 25 medium of 16 / 239);
-// now growth itself stops at the seat's size (p[13] = fit r, SurfGrow o.fitR caps a settler's full size)
-if (P.seat_fit && isFinite(ROCK_FROM)) { const SF = P.seat_fit, HG = 0.5, hk = (x, y, z) => Math.floor(x / HG) + ',' + Math.floor(y / HG) + ',' + Math.floor(z / HG), H = new Map();
-  for (let t = ROCK_FROM * 3; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, x = (pos[a] + pos[b] + pos[c]) / 3, y = (pos[a + 1] + pos[b + 1] + pos[c + 1]) / 3, z = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3;
-    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
-    const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, q = hk(x, y, z); if (!H.has(q)) H.set(q, []); H.get(q).push([x, y, z, nx, ny, nz]); }
-  const RS = [1.0, 0.75, 0.5, 0.35, 0.25, 0.15]; let hist = {};
-  for (const p of pts) { let fit = 0.1; const near = []; const K = Math.ceil(RS[0] / HG);
-    for (let a = -K; a <= K; a++) for (let b = -K; b <= K; b++) for (let e = -K; e <= K; e++) for (const r of H.get(hk(p[0] + a * HG, p[1] + b * HG, p[2] + e * HG)) || []) { const d2 = (r[0] - p[0]) ** 2 + (r[1] - p[1]) ** 2 + (r[2] - p[2]) ** 2; if (d2 <= 1) near.push([r, d2]); }
-    for (const R of RS) { let mx = 0, my = 0, mz = 0, ax = 0, ay = 0, az = 0, m = 0; for (const [r, d2] of near) if (d2 <= R * R) { mx += r[0]; my += r[1]; mz += r[2]; ax += r[3]; ay += r[4]; az += r[5]; m++; }
-      if (m < 6) continue; const al = Math.hypot(ax, ay, az) || 1; ax /= al; ay /= al; az /= al; if (ax * p[3] + ay * p[4] + az * p[5] < 0.5) continue; mx /= m; my /= m; mz /= m;
-      let lo = 1e9, hi = -1e9; for (const [r, d2] of near) if (d2 <= R * R) { const h = (r[0] - mx) * ax + (r[1] - my) * ay + (r[2] - mz) * az; if (h < lo) lo = h; if (h > hi) hi = h; }
-      if (hi - lo <= SF.bury * SF.hd * 2 * R + 0.01) { fit = R; break; } }
-    p[13] = fit / P.draw_scale; hist[fit] = (hist[fit] || 0) + 1; }
-  console.log('REEF_SEATFIT ' + JSON.stringify(hist)); }
 const o = Object.assign({}, P.run, { swellFrom: swell, fitR: P.seat_fit ? p => p[13] ?? Infinity : undefined, zone: p => p[6], coverCap: coverCapOf,
   light: P.sky ? p => Math.exp(-0.08 * -p[2]) * (0.1 + 0.9 * p[10]) : undefined,
-  capBoost: HOT && HOT.hero ? p => 1 + (HOT.hero - 1) * Math.max(0, (p[12] - 0.5) / 0.5) ** 2 : undefined,     // round 8: full size x up to relief.hot.hero at a spot's heart
+  capBoost: HOT && HOT.hero ? (HOT.heroPow ? p => { const u = Math.max(0, (p[12] - HOT.base) / (1 - HOT.base)), rim = HOT.rim ?? 1; return rim + (HOT.hero - rim) * u ** HOT.heroPow; }     // lagoon v8 clumps: hero only at the heart (u^heroPow), the clump's own members smaller (rim x)
+    : p => 1 + (HOT.hero - 1) * Math.max(0, (p[12] - 0.5) / 0.5) ** 2) : undefined,     // round 8: full size x up to relief.hot.hero at a spot's heart
   recruit: RP ? p => RNORM * hotOf(p) * ((RP.lo ?? 0.1) + (1 - (RP.lo ?? 0.1)) * smooth(0.1, 0.7, p[11])) : P.seat_fit && P.seat_fit.recruit ? p => {     // lagoon v8: larvae that settle where a colony can seat wide
       const [a, b, lo] = P.seat_fit.recruit; return (lo ?? 0.05) + (1 - (lo ?? 0.05)) * smooth(a, b, (p[13] ?? 0) * P.draw_scale); } : undefined,
   bare: p => p[2] > -P.bare_above_m || p[7] > P.bare_loose_m });     // sand (loose cover over bare_loose_m) and the surf zone stay bare
@@ -152,17 +153,54 @@ const FAULT = process.env.FAULT || '';     // planted fault 'no_standoff': growt
 if (FAULT === 'no_standoff') { o.standoff = 1; o.contact = 0.4; }
 const t0 = Date.now(), G = SG.run(pts, o);
 if (process.env.DUMP_PRE) require("fs").writeFileSync(process.env.DUMP_PRE, JSON.stringify(G.cols));
-let cols = G.cols; G.cols0 = cols.map(c => ({ r0: c.r }));     // pre-seat sizes for the rule 4 line
+let cols = G.cols;
+// CLUMPS (preset clumps {minFit, spacing, near, rimShrink, sandBand}, Reef life lagoon v8 13 Dec; coherence lead r3 read of v041: "evenly spaced smooth domes
+// = pebbles on the wall"; ask: a hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, bare between). AUTHORED LAYOUT, GROWN DETAIL: the clump hearts
+// are chosen (the widest seats on the most convex rock = rims and tier lips, >= spacing apart), each gets its hero colony of the brief's zone kind (rule 5:
+// lit tops table, mid-light shoulders brain, shaded steep faces wall plates, the apron at the sand staghorn, else boulder) as wide as its seat; the grown
+// colonies under its spread go, and those within near x its width that would rival it are held to rimShrink x its size (a dominant colony shades and
+// overgrows its neighbours: Connell 1978; Baird and Hughes 2000). The satellites themselves stay grown.
+if (P.clumps && P.seat_fit) { const CL = P.clumps, ds = P.draw_scale, sandZ = (() => { let z = 1e9; for (const p of pts) if (p[7] >= 1 && p[5] > 0.95) z = Math.min(z, p[2]); return z; })();
+  const lightOf = p => P.sky ? Math.exp(-0.08 * -p[2]) * (0.1 + 0.9 * p[10]) : 1, maxOf = k => (SG.S[k] ? (P.run.maxR && P.run.maxR[k] != null ? P.run.maxR[k] : SG.S[k][1]) : 0.5) * (P.run.capMax || 1);
+  const cand = pts.map((p, i) => i).filter(i => { const p = pts[i]; return !(p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) && inArea(p[0], p[1]) && (p[13] ?? 0) * ds >= CL.minFit && !(KEEP.length && KEEP.some(k => (p[0] - k[0]) ** 2 + (p[1] - k[1]) ** 2 + (p[2] - k[2]) ** 2 < (k[3] + CL.minFit) ** 2)); })
+    .sort((a, b) => ((pts[b][11] ?? 0) + pts[b][13]) - ((pts[a][11] ?? 0) + pts[a][13]));
+  const hearts = []; for (const i of cand) { const p = pts[i]; if (hearts.every(h => (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 + (h[2] - p[2]) ** 2 >= CL.spacing ** 2)) hearts.push(p); }
+  const heroes = [], kc = {};
+  for (const p of hearts) { const L = lightOf(p), nz = p[5], apron = p[2] < sandZ + (CL.sandBand ?? 0.6);
+    const k = apron ? 'staghorn' : nz > 0.8 && L > 0.7 ? 'table' : nz < 0.35 && L < 0.55 ? 'wall_plates' : nz >= 0.35 && L >= 0.4 ? 'brain' : 'boulder';
+    if (!P.run.kinds.includes(k)) continue; const r = Math.min(p[13], maxOf(k)); heroes.push({ k, x: p[0], y: p[1], z: p[2], nx: p[3], ny: p[4], nz: p[5], r: +r.toFixed(3), hero: 1 }); kc[k] = (kc[k] || 0) + 1; }
+  let gone = 0;
+  cols = cols.filter(c => { for (const h of heroes) { const d = Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z); if (d < ds * (h.r + 0.5 * c.r)) { gone++; return false; } } return true; });
+  cols = heroes.concat(cols);
+  console.log('REEF_CLUMPS ' + JSON.stringify({ hearts: hearts.length, heroes: heroes.length, by_kind: kc, removed_under_hero: gone })); }
+G.cols0 = cols.map(c => ({ r0: c.r }));     // pre-seat sizes for the rule 4 line
 // seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
 const S = SG.seat(cols, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}));     // lagoon v8 (13 Dec): preset seat {sink, sinkMax, relief} (bumpy grown heads: the default 0.6 r / 0.3 m sink buried colonies 2-20 cm)     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
 cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);     // same-kind fuse holds after seating too (SurfGrow v fuse-under-standoff)
+// SAND KINDS (preset sand {kind: {d: [lo, hi] m from the rock foot, cover, years?, agg?}}, Reef life lagoon v8 13 Dec; rule 8 halo): the sand samples SurfGrow
+// leaves bare get their own run per kind, on the samples inside that kind's distance band from the nearest rock above the sand: halimeda on the apron
+// at a head's foot (calcified, unpalatable: it outlasts the grazed halo), turtle grass past the 1-2 m halo (clonal patches). Flat sand: no seat needed.
+if (P.sand) { const RH = new Map(), rk = (x, y) => Math.floor(x) + ',' + Math.floor(y); let sandZ = -1e9;
+  for (const p of pts) if (p[7] >= 1 && p[5] > 0.95) sandZ = Math.max(sandZ, p[2]);     // reported only
+  const seenV = new Set(); for (let t = ROCK_FROM * 3; t < idx.length; t++) { const v = idx[t] * 3; if (seenV.has(v)) continue; seenV.add(v); const q = rk(pos[v], pos[v + 1]); if (!RH.has(q)) RH.set(q, []); RH.get(q).push([pos[v], pos[v + 1]]); }     // the rock footprint (rock under the sand was dropped by the skin)
+  const dist = p => { let b = 9; for (let a = -3; a <= 3; a++) for (let e = -3; e <= 3; e++) for (const r of RH.get(rk(p[0] + a, p[1] + e)) || []) { const d = Math.hypot(r[0] - p[0], r[1] - p[1]); if (d < b) b = d; } return b; };
+  const sp = pts.filter(p => p[7] >= 1 && p[5] > 0.9 && inArea(p[0], p[1])); for (const p of sp) p[14] = dist(p);
+  const added = {}; for (const k in P.sand) { const K = P.sand[k], sub = sp.filter(p => p[14] >= K.d[0] && p[14] < K.d[1]);
+    const R = SG.run(sub, { kinds: [k], years: K.years ?? 60, dt: 2, area: P.area, agg: K.agg ?? 8, jitter: 0.3, anchors: 0.6, standoff: 1, coverCap: K.cover ?? 0.3, depthFree: 1, E: P.run.E, swellFrom: swell });
+    for (const c of R.cols) cols.push(c); added[k] = [sub.length, R.cols.length]; }
+  cols = SG.standoff(cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);
+  console.log('REEF_SAND ' + JSON.stringify({ sand_z: +sandZ.toFixed(2), samples: sp.length, by_kind_samples_cols: added })); }
+// CLUMPS, after seating (heroes keep their flag through the seat): rivals within near x a hero's seated width are held to rimShrink x its seated size
+if (P.clumps) { const CL = P.clumps, ds = P.draw_scale, H = cols.filter(c => c.hero); let held = 0;
+  for (const c of cols) { if (c.hero) continue; for (const h of H) { const d = Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z); if (d < (CL.near ?? 1.5) * 2 * ds * h.r && c.r > (CL.rimShrink ?? 0.45) * h.r) { c.r = +((CL.rimShrink ?? 0.45) * h.r).toFixed(3); held++; } } }
+  console.log('REEF_CLUMPS_HELD ' + JSON.stringify({ heroes_seated: H.length, held_below_hero: held })); }
 // V8 RULE 6 (lagoon v8 key frames, plans/look/v8/WORLD_RULES.md: one kind holds 40-50 % of cover): cover share by kind (drawn disc area)
-if (P.rules_v8) { const A = {}; let T = 0; for (const c of cols) { const a = Math.PI * (P.draw_scale * c.r) ** 2; A[c.k] = (A[c.k] || 0) + a; T += a; }
+if (P.rules_v8) { const A = {}; let T = 0; const GROUND = new Set(Object.keys(P.sand || {})); for (const c of cols) { if (GROUND.has(c.k)) continue; /* sand kinds are the ground layer (brief kinds 15-16), not reef cover */ const a = Math.PI * (P.draw_scale * c.r) ** 2; A[c.k] = (A[c.k] || 0) + a; T += a; }
   const sh = Object.entries(A).map(([k, a]) => [k, +(a / T).toFixed(3)]).sort((p, q) => q[1] - p[1]);
   // V8 RULE 4 (size hierarchy per 10 m patch, V8_BRIEF palette: big D > 1.5 m, medium 0.5-1.5, small < 0.5; per patch 1-2 big, 4-6 medium, 14-20 small): drawn D = 2 ds r
   const cls = D => D > 1.5 ? 0 : D >= 0.5 ? 1 : 2, pc = new Map(), pre = [0, 0, 0], all = [0, 0, 0];
   for (const c of G.cols0 || []) pre[cls(2 * P.draw_scale * c.r0)]++;
-  for (const c of cols) { const q = Math.floor(c.x / 10) + ',' + Math.floor(c.y / 10); if (!pc.has(q)) pc.set(q, [0, 0, 0]); const k = cls(2 * P.draw_scale * c.r); pc.get(q)[k]++; all[k]++; }
+  for (const c of cols) { if (GROUND.has(c.k)) continue; const q = Math.floor(c.x / 10) + ',' + Math.floor(c.y / 10); if (!pc.has(q)) pc.set(q, [0, 0, 0]); const k = cls(2 * P.draw_scale * c.r); pc.get(q)[k]++; all[k]++; }
   // V8 RULE 5 (zonation by light: >= 95 % of colonies inside their kind's band, preset run.lightWin): light of the nearest sample (0.5 m hash)
   const LW = P.run.lightWin || {}, lf = p => Math.exp(-0.08 * -p[2]) * (0.1 + 0.9 * (p[10] ?? 1)), hb = new Map(), hk = (x, y, z) => Math.floor(x / 0.5) + ',' + Math.floor(y / 0.5) + ',' + Math.floor(z / 0.5);
   for (const p of pts) { const q = hk(p[0], p[1], p[2]); if (!hb.has(q)) hb.set(q, []); hb.get(q).push(p); }
@@ -171,9 +209,17 @@ if (P.rules_v8) { const A = {}; let T = 0; for (const c of cols) { const a = Mat
   for (const c of cols) { const w = LW[c.k]; if (!w) continue; let best = null, bd = 1e9;
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) for (const p of hb.get(hk(c.x + a * 0.5, c.y + b * 0.5, c.z + e * 0.5)) || []) { const d = (p[0] - c.x) ** 2 + (p[1] - c.y) ** 2 + (p[2] - c.z) ** 2; if (d < bd) { bd = d; best = p; } }
     if (!best) continue; const L = lf(best), inb = L >= w[0] - 0.05 && L <= w[1] + 0.05; r5n++; if (inb) r5in++; const t = r5k[c.k] = r5k[c.k] || [0, 0]; t[0]++; if (inb) t[1]++; }
+  // V8 CLUMPS (coherence lead r3 read of v041: "evenly spaced smooth domes, pebbles on the wall"): heroes in falling size (D >= 0.4 m) each take the free colonies
+  // within 1.5 hero D; a clump is good if its hero is >= 2x its next member, it holds >= 2 mediums (D 0.3-0.9 x hero... absolute 0.25-0.9 m) and >= 3 smalls
+  const RC = cols.filter(c => !GROUND.has(c.k)).map(c => ({ c, D: 2 * P.draw_scale * c.r })).sort((a, b) => b.D - a.D), used = new Set(), clumps = [];
+  for (const h of RC) { if (used.has(h) || h.D < 0.4) continue; used.add(h); const m = RC.filter(q => !used.has(q) && Math.hypot(q.c.x - h.c.x, q.c.y - h.c.y, q.c.z - h.c.z) <= 1.5 * h.D);
+    for (const q of m) used.add(q); const next = m.length ? m[0].D : 0, med = m.filter(q => q.D >= 0.25 && q.D < 0.9).length, sm = m.filter(q => q.D < 0.25).length;
+    clumps.push({ hero: +h.D.toFixed(2), ratio: next ? +(h.D / next).toFixed(2) : 99, med, sm, ok: (!next || h.D >= 2 * next) && med >= 2 && sm >= 3 }); }
+  const inClump = clumps.reduce((a, q) => a + 1 + q.med + q.sm, 0);
   const ok = v => v[0] >= 1 && v[0] <= 2 && v[1] >= 3 && v[1] <= 7 && v[2] >= 11 && v[2] <= 25, pp = [...pc.entries()].filter(([, v]) => v[0] + v[1] + v[2] >= 5);
   console.log('REEF_V8 ' + JSON.stringify({ cover_share: Object.fromEntries(sh), dominant: sh[0], rule6_pass: sh[0][1] >= 0.4 && sh[0][1] <= 0.5,
     rule4_big_med_small: all, rule4_pre_seat: pre, rule4_patches: Object.fromEntries(pp), rule4_patch_pass: pp.filter(([, v]) => ok(v)).length + '/' + pp.length,
+    clumps: clumps.length, clumps_ok: clumps.filter(q => q.ok).length, clump_ratio_p50: clumps.length ? clumps.map(q => q.ratio).sort((a, b) => a - b)[Math.floor(clumps.length / 2)] : null, in_clumps_share: RC.length ? +(inClump / RC.length).toFixed(2) : null,
     rule5_in_band: r5n ? +(r5in / r5n).toFixed(3) : null, rule5_pass: r5n ? r5in / r5n >= 0.95 : null, rule5_by_kind: r5k, light_hist_0_1_by_02: lhist })); }
 const out = { format: 'reef-cells/1', preset: presetName, frame: skin.frame, surface_y: SY, cell, swell_from_deg: swell,
   grower: 'world/reefcomp/surfgrow.js run + seat + standoff', samples: pts.length, grow_ms: Date.now() - t0, cover: G.cover, seat: S.report, run: P.run, cover_cap: P.cover_cap,     // the run's own options (round 2's preset J was only in a shell line)

@@ -282,13 +282,26 @@ func _skin_rock(path: String) -> void:
 var _glb_st: SurfaceTool = null
 var _glb_n := 0
 var _glb_inv := Transform3D.IDENTITY
+var _glb_cams: Array[Vector3] = []
+var _glb_lv := {}
 func _glb_add(name: String, xf: Transform3D) -> void:
 	if _glb_st == null:
 		_glb_st = SurfaceTool.new(); _glb_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		if String(args.get("manifest", "")) != "":
-			var d := DressCell.new(); d.setup(String(args.manifest), ""); _glb_inv = d.anchor_xform.affine_inverse(); d.free()
+			var d := DressCell.new(); d.setup(String(args.manifest), ""); _glb_inv = d.anchor_xform.affine_inverse()
+			for key in ["cams", "cams_v8"]:     # camera spots in the GLB frame: layout (x, y, z) -> (x, z, -y)
+				for cn in (d.manifest.get(key, {}) as Dictionary).values(): _glb_cams.append(Vector3(cn.at[0], cn.at[2], -cn.at[1]))
+			d.free()
 	var ent: Dictionary = lib.meshes[name]
-	var l := mini(int(args.get("glb_level", "1")), (ent.chain as Array).size() - 1)
+	var lv := String(args.get("glb_level", "1"))
+	var want := 0
+	if lv == "near":     # rig GLB (coherence lead r3: level 1 showed facets at 3-5 m): level 0 within 8 m of a manifest camera, 1 within 20 m, else 2
+		var o: Vector3 = _glb_inv * xf.origin; var dmin := 1e9
+		for c in _glb_cams: dmin = minf(dmin, o.distance_to(c))
+		want = 0 if dmin < 8.0 else (1 if dmin < 20.0 else 2)
+		_glb_lv[want] = int(_glb_lv.get(want, 0)) + 1
+	else: want = int(lv)
+	var l := mini(want, (ent.chain as Array).size() - 1)
 	var m := _mesh(name, l)
 	if m == null: return
 	for si in m.get_surface_count(): _glb_st.append_from(m, si, _glb_inv * xf)     # baked into the vertices (no node transform to honour)
@@ -303,7 +316,7 @@ func _glb_write(path: String) -> void:
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
 	doc.append_from_scene(root, st)
 	var err := doc.write_to_filesystem(st, path)
-	print("REEF_GLB %s colonies %d tris %d err %d" % [path, _glb_n, mesh.get_faces().size() / 3, err])
+	print("REEF_GLB %s colonies %d tris %d err %d levels %s" % [path, _glb_n, mesh.get_faces().size() / 3, err, JSON.stringify(_glb_lv)])
 	root.free()
 
 ## The test's R1 gap for one colony (1e9 = no surface met: the test skips those too).

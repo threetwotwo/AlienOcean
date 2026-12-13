@@ -2286,15 +2286,15 @@
    "weight": {
     "brain": 1.7,
     "table": 2,
-    "staghorn": 2,
+    "staghorn": 2.5,
     "boulder": 1,
-    "crust": 1,
+    "crust": 2.5,
     "wall_whip": 0.5,
     "fan": 0.6,
     "plate": 0.6,
-    "sponge": 0.5,
+    "sponge": 1,
     "cup_coral": 2.5,
-    "wall_plates": 0.8,
+    "wall_plates": 3,
     "finger": 1.5,
     "leather": 1,
     "cathedral_spire": 0.4
@@ -2339,7 +2339,8 @@
    "storms": 1,
    "stormPatch": 0.15,
    "face": {
-    "crust": "wall"
+    "crust": "wall",
+    "brain": "top"
    },
    "shade": {
     "table": 1,
@@ -2420,6 +2421,41 @@
   "note_bury": "13 Dec: seat.buryMax .3 (SurfGrow BURY LIMIT, rough seats shrink to fit) + build_cells --lift_skirt 1 + skin inside faces dropped: reef vertices inside rock 64 % -> 12 % (buried.py parity check; coherence lead bar <= 15 %)",
   "note_v033": "13 Dec manifest v0.3.3: brain weight 1.7 -> brain 45 % of cover (rule 6 band 40-50 %; 1.6 gave 40, 2.0 gave 52)",
   "rules_v8": true,
-  "note_v041": "13 Dec manifest v0.4.1 (Fable r2: medium forms on the heads): v8 rows cathedral_spire/wall_plates/finger/leather (wall_plates replaces plate), rule 5 light bands (run.lightWin), seat lowWater .05 (no colony above low water: 3 whips + 1 table broke the surface), sandLaps (sand against a colony is sediment, only rock counts as relief), table profile (rock may fall away under the canopy: tables overhang rims), buryMax .3 -> .6 (medium 25 -> 80; buried re-measured)"
+  "note_v041": "13 Dec manifest v0.4.1 (Fable r2: medium forms on the heads): v8 rows cathedral_spire/wall_plates/finger/leather (wall_plates replaces plate), rule 5 light bands (run.lightWin), seat lowWater .05 (no colony above low water: 3 whips + 1 table broke the surface), sandLaps (sand against a colony is sediment, only rock counts as relief), table profile (rock may fall away under the canopy: tables overhang rims), buryMax .3 -> .6 (medium 25 -> 80; buried re-measured)",
+  "sand": {
+   "halimeda": {
+    "d": [
+     0.1,
+     1.5
+    ],
+    "cover": 0.25
+   },
+   "turtle_grass": {
+    "d": [
+     2,
+     99
+    ],
+    "cover": 0.08
+   }
+  },
+  "note_sand": "13 Dec: sand kinds (rule 8 halo): halimeda on the apron 0.1-1.5 m from the rock foot (calcified, outlasts the grazed halo), turtle grass clumps past 2 m, own SurfGrow run per kind on the sand samples; not counted in rules 4/6 (ground layer)",
+  "relief": {
+   "R": 1,
+   "scale": 0.2,
+   "lo": 1,
+   "conserve": false
+  },
+  "seat_fit": {
+   "bury": 0.6,
+   "hd": 0.5
+  },
+  "clumps": {
+   "minFit": 0.75,
+   "spacing": 2.5,
+   "near": 1.5,
+   "rimShrink": 0.45,
+   "sandBand": 0.3
+  },
+  "note_v043": "13 Dec manifest v0.4.3 (rig r3: evenly spaced domes read as pebbles): CLUMPS (hearts = widest seats on the most convex rock, >= 2.5 m apart, zone hero kind, rivals held < .45 hero size after seating; relief = convexity only, lo 1 no supply change), zone mix (brain on shoulders only = face top, plates 3 + crust 2.5 on faces, staghorn 2.5 on aprons): domes 45 -> 5 % of cover, clump ratio p50 2.2, 8 big / 103 medium"
  }
 }
