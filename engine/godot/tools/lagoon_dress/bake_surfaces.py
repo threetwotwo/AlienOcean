@@ -1,4 +1,4 @@
-"""bake_surfaces.py 0.4.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
+"""bake_surfaces.py 0.5.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
 game textures for the dressed lagoon pieces.
 
 WHY (gap audit, 28 Nov): in the game every dress piece is drawn from its vertex colour only (kf_paint.py evaluates the key frame
@@ -94,6 +94,40 @@ def fill_empty(px, covered):
         full = np.where(w[..., None] > 0, c / np.maximum(w, 1e-6)[..., None], up)
     return full
 
+def denoise(x, covered, sigma):
+    """0.5.0 (13 Dec, Fable v8 r5 "fine rock speckle under the clearer light"): Cycles AO at BAKE_SPP 16 and roughness at 4 spp are
+    per-texel noise (arch ORM: R fine-band std 0.096 vs 0.116 for the whole 1.5-8 texel band). AO at a 0.5 m distance has no real
+    detail under a few cm, so the map is smoothed inside its UV islands (normalized gaussian: texels outside an island neither give
+    nor take, so island edges don't pick up the fill)."""
+    import numpy as np
+    from scipy.ndimage import gaussian_filter
+    if sigma <= 0: return x
+    w = covered.astype(np.float32)
+    return np.where(covered, gaussian_filter(x * w, sigma) / np.maximum(gaussian_filter(w, sigma), 1e-6), x)
+
+def uv_covered(glb, res):
+    """The texels a baked piece's UV0 islands cover (for denoising a map baked before 0.5.0). Reads the GLB directly (trimesh drops
+    UV0 when the piece also has vertex colour); _COL_ hulls skipped."""
+    import json, struct, numpy as np
+    from PIL import Image, ImageDraw
+    b = open(glb, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + jl]); B = b[20 + jl + 8:]
+    def acc(k):
+        a = J['accessors'][k]; v = J['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0)
+        n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a['type']]; dt = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}[a['componentType']]
+        st = v.get('byteStride', 0) or n * np.dtype(dt).itemsize
+        raw = np.frombuffer(B, np.uint8, count=st * (a['count'] - 1) + n * np.dtype(dt).itemsize, offset=o)
+        return np.lib.stride_tricks.as_strided(raw.view(dt) if st == n * np.dtype(dt).itemsize else np.frombuffer(B, dt, count=a['count'] * st // np.dtype(dt).itemsize, offset=o).reshape(a['count'], -1)[:, :n], (a['count'], n)) if False else (np.frombuffer(B, dt, count=a['count'] * n, offset=o).reshape(-1, n) if st == n * np.dtype(dt).itemsize else np.frombuffer(B, dt, count=a['count'] * st // np.dtype(dt).itemsize, offset=o).reshape(a['count'], -1)[:, :n])
+    im = Image.new('L', (res, res), 0); d = ImageDraw.Draw(im)
+    for m in J['meshes']:
+        if '_COL_' in m.get('name', ''): continue
+        for pr in m['primitives']:
+            if 'TEXCOORD_0' not in pr['attributes'] or 'indices' not in pr: continue
+            uv = acc(pr['attributes']['TEXCOORD_0']).astype(np.float64); F = acc(pr['indices']).reshape(-1, 3)
+            P = uv * res   # glTF UV origin is top-left, as PIL's
+            for f in F: d.polygon([tuple(P[k]) for k in f], fill=255, outline=255)
+    from scipy.ndimage import binary_dilation
+    return binary_dilation(np.asarray(im) > 0, iterations=8)   # + the bake's 8 texel margin, as the bake's own coverage
+
 HIGH_MATS = ('KF_Rock', 'KF_Coral_boulder')   # kf_family _DISPLACED: the materials the key frame displaces for real (prepare_rock)
 
 def make_high(o, mat):
@@ -157,6 +191,8 @@ def bake(o, mat, res, out, name, hero=None):
     ao = np.array(imgs['AO'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., 0]
     ro = np.array(imgs['R'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., 0]
     orm = bpy.data.images.new('%s_ORM' % name, res, res, alpha=False, float_buffer=False); orm.colorspace_settings.name = 'Non-Color'
+    sg = float(os.environ.get('BAKE_AO_SIGMA', 2.5))   # texels (rock 1 cm, coral 5 mm): 0 = off (pre-0.5.0 maps)
+    ao = denoise(ao, ao > 0.0, sg); ro = denoise(ro, ao > 0.0, sg)
     px = np.ones((res, res, 4), np.float32); px[..., 0] = ao; px[..., 1] = ro; px[..., 2] = 0.0
     px[..., :3] = fill_empty(px[..., :3], ao > 0.0)
     orm.pixels.foreach_set(px.ravel()); orm.filepath_raw = os.path.join(out, 'T_%s_ORM.png' % name); orm.file_format = 'PNG'; orm.save()
@@ -165,6 +201,13 @@ def bake(o, mat, res, out, name, hero=None):
 
 def main():
     a = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
+    if a and a[0] == 'denoise':   # denoise <baked piece.glb> <T_..._ORM.png in> <out png>: a map baked before 0.5.0, without a rebake
+        import numpy as np
+        from PIL import Image
+        m = np.asarray(Image.open(a[2]).convert('RGB')).astype(np.float32) / 255; cov = uv_covered(a[1], m.shape[0])
+        sg = float(os.environ.get('BAKE_AO_SIGMA', 2.5))
+        for c in (0, 1): m[..., c] = denoise(m[..., c], cov, sg)
+        m = fill_empty(m, cov); Image.fromarray(np.clip(m * 255 + 0.5, 0, 255).astype(np.uint8)).save(a[3]); return
     pieces, out = a[0], a[1]; only = a[2:]
     tex = os.environ.get('BAKE_TEX', os.path.join(os.path.dirname(__file__), '../../assets/world/worldtex'))
     os.makedirs(out, exist_ok=True); log = {}

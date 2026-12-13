@@ -1479,6 +1479,27 @@
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c_dn.glb",
+   "md5": "f0f1ffed2e81fd41d803cb0b51849b0a",
+   "bytes": 5470136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_dn_N.png",
+   "md5": "d13d795ff5ecf1f95dcc16ea4ca8f452",
+   "bytes": 11069645,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_dn_ORM.png",
+   "md5": "153c44f1a7b4ccff6560da0a5bfb15c4",
+   "bytes": 2035292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v65.glb",
    "md5": "22ce4f7879e6b67fb0c99a426713b612",
    "bytes": 582364,
@@ -2891,6 +2912,13 @@
    "bytes": 704656,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c_dn.glb",
+   "md5": "3f7b652dc32cc88e0c1283cea35ab02a",
+   "bytes": 2730804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
   }
  ]
 }
