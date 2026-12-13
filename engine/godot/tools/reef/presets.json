@@ -2281,9 +2281,9 @@
     "staghorn"
    ],
    "weight": {
-    "brain": 1,
-    "table": 1.2,
-    "staghorn": 1.2,
+    "brain": 0.7,
+    "table": 2.0,
+    "staghorn": 2.0,
     "boulder": 1,
     "crust": 1,
     "wall_whip": 0.5,
@@ -2344,35 +2344,15 @@
    "reach": 12
   },
   "cover_depth": {
-   "max": 0.6,
-   "c0": 0.77,
+   "max": 0.85,
+   "c0": 1.0,
    "efold": 22
   },
   "drop_unseated": true,
-  "relief": {
-   "R": 1.5,
-   "scale": 0.25,
-   "lo": 0.1,
-   "cap": {
-    "lip": 2.4,
-    "face": 0.3,
-    "groove": 0.15,
-    "top": 1.0
-   },
-   "hot": {
-    "spacing": 14,
-    "sigma": 3,
-    "base": 0.15,
-    "smooth": 4,
-    "spotCap": 1.8,
-    "restCap": 0.8,
-    "hero": 2.4
-   },
-   "lipQ": 0.7
-  },
   "ground_loose": true,
   "substrate": false,
   "rock_under": -1.01,
-  "note": "Brief rules 4-8, 14 checks come next (REEF_V8 log line); finger/leather/microatoll/cathedral rows + grow_v58 sand kinds (halimeda, turtle grass) to follow"
+  "note": "Brief rules 4-8, 14 checks come next (REEF_V8 log line); finger/leather/microatoll/cathedral rows + grow_v58 sand kinds (halimeda, turtle grass) to follow",
+  "note_v02": "13 Dec manifest v0.2: relief/hot spots off (wall rules starved the heads: 171 colonies), cover cap .85; weights table/staghorn 2, brain .7 (brain was 52 %)"
  }
 }
