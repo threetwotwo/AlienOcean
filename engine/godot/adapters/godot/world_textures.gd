@@ -26,22 +26,8 @@ static func mean_lin(img: Image, srgb: bool) -> Vector3:
 			s += Vector3(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2)) if srgb else Vector3(c.r, c.g, c.b)
 	return s / 4096.0
 
-## the ground shader; lever AO_RIPPLE_FILL=k (k < 1) compiles the variant with the ripple-free fill (#define RIPPLE_FILL: a second
-## ground blend), so the default build compiles exactly today's shader (the runtime branch alone doubled it: lavapipe OOM)
-static var _gs: Shader = null
-static func ground_shader() -> Shader:
-	if _gs != null: return _gs
-	var base: Shader = load("res://look/ground_surface.gdshader")
-	var k := OS.get_environment("AO_RIPPLE_FILL")
-	if k == "" or float(k) >= 1.0: _gs = base; return _gs
-	_gs = Shader.new()
-	var code := base.code
-	var at := code.find("shader_type spatial;")
-	_gs.code = code.substr(0, at) + "shader_type spatial;\n#define RIPPLE_FILL" + code.substr(at + "shader_type spatial;".length())
-	return _gs
-
 static func make_material(dir: String) -> ShaderMaterial:
-	var m := ShaderMaterial.new(); m.shader = ground_shader()
+	var m := ShaderMaterial.new(); m.shader = load("res://look/ground_surface.gdshader")
 	var imgs := {}
 	for slot in SLOTS:
 		var img := Image.load_from_file(dir.path_join(SLOTS[slot]))

@@ -52,6 +52,7 @@ global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun und
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_ripple_off;   // test lever (AO_RIPPLE_OFF=1): the sand's ripples off (world_surface G.noRipple); 0 = today
 global uniform float water_mirror_bare;   // lever (AO_MIRROR_BARE=1): style A mirror = 40 % true + 60 % bare (no dark slab over shallow rock); 0 = today
+global uniform float water_mirror_soft;   // lever (AO_MIRROR_SOFT=1): style A mirror keeps its form; floor builds in past the window rim, hue 85 % water, jittered march; 0 = today
 global uniform float water_ripple_fill;   // lever (AO_RIPPLE_FILL): the sand ripples' relief as the fill sees it, 1 = today, 0 = smooth in shade
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
