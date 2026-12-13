@@ -2532,7 +2532,8 @@
   "accent_seat": {
    "relief": 3,
    "buryMax": 2,
-   "sinkMax": 0.35
+   "sinkMax": 0.35,
+   "dropUnseated": false
   }
  }
 }
