@@ -176,6 +176,10 @@ var swim_pose = null
 const LimbReflex := preload("res://core/m04_body/limb_reflex.gd")
 var reflexes := true              # tests may switch them off
 var reflex = null                 # the LimbReflex, built on first use
+## (fingers 0.1, core/m04_body/hand_rig.gd) the fingers and thumbs on the final hands: 30 bones added to skel
+const HandRig := preload("res://core/m04_body/hand_rig.gd")
+var fingers = HandRig.new()
+var fingers_on := OS.get_environment("AO_FINGERS") != "0"     # AO_FINGERS=0: the mitt hands as before (A/B films)
 var toe_clear := {"L": 0.0, "R": 0.0}     # m the swing floor is raised over a lip ahead (shore_leg, reflex toe clearance)
 var toe_caught := {"L": false, "R": false}     # a swinging toe in rock this step (the stumble)
 var reflex_out := {}              # what each hand and foot reflex is doing (also brain_out.reflex): kind, phase, weight, contact
@@ -1000,6 +1004,8 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 ## per 2 deg of arm past 30 deg), the arm re-solved from the moved shoulder to the same hand. Toes: bend at the ball
 ## so a planted foot rolling onto its ball keeps its toes on the ground.
 var girdle := {"L": Vector3.ZERO, "R": Vector3.ZERO}
+const GD_HANG := 0.0               # rad back on the ribs with a palm bearing her full weight: OFF (0.07-0.12 moved the shoulders 3-7 mm and took the seabed-touch rest wrist life, J78 4.4 -> 3.6-3.9; waits for a joint pass with that thread)
+const GD_PUSH := 0.12              # rad forward of neutral with the push (serratus)
 var girdle_v := {"L": Vector3.ZERO, "R": Vector3.ZERO}
 var ft_r := Vector3.ZERO          # follow-through: the upper body's lag rotation (rotation vector) and its rate
 var ft_w := Vector3.ZERO
@@ -1302,11 +1308,12 @@ const BR_LOCK_K := 0.35           # turns/s of cadence per turn of phase error: 
 const BR_LOCK_MAX := Vector2(0.60, 0.20)     # rate eased at most +-60 % idle (sculling, treading) .. +-20 % full stroke
 const BR_LOCK_RATE := 2.0         # 1/s: the correction itself eases in (no rate step when the ratio changes)
 const BR_LOCK_SWITCH := 0.04      # turns: a new count of strokes a breath (kicks a stroke) takes over within this of its beat (swim r7)
-const BR_EXT := 0.010             # rad: thoracic extension at a full resting inhale, standing (prone 0.006)
+const BR_EXT := 0.050             # rad: rib cage extension at a full resting inhale, any orientation (spine r1: critique r5 asks 3-5 deg of spine flex; it was 0.010 standing, 0.006 prone, a plank between living hands and head; now 2.7-3.0 deg, sternum 6 mm)
 const BR_LIFT := 0.0020           # m: chest lift along its up, standing (prone 0.0010)
 const BR_SHRUG := 0.0030          # m: shoulder rise through the clavicles, standing (prone 0.0018)
 const BR_OPEN := Vector3(0.012, 0.0, 0.028)   # chest scale (x across, z front to back) at a full resting inhale
 const BR_BELLY := 0.020           # spine_01 front-to-back fill at rest (eases to 0.6 x at full exertion)
+const BR_PIVOT := Vector3(0.0, 0.0, 0.0)   # spine_03 local: the rib cage's breathing turn is about here (its base)
 const BR_NOD := 0.004             # rad: chin-down nod on the inhale beyond countering the chest's tilt
 var breath_lock := {"arm": {"n": 0.0, "corr": 0.0, "err": 0.0, "pend": NAN, "pend_n": 0.0}, "kick": {"n": 0.0, "corr": 0.0, "err": 0.0, "pend": NAN, "pend_n": 0.0}}
 var breath_dbg := {}              # last _breath_body: sternum offset (m), depth, signal (tests, films)
@@ -1427,16 +1434,31 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	var cy := c.basis.y.normalized()
 	var cz := c.basis.z.normalized()                                  # back
 	var up_w := clampf(cy.dot(Vector3.UP), 0.0, 1.0)                  # 1 standing, 0 prone
-	var ext := lerpf(0.006, BR_EXT, up_w) * es
+	var ext := BR_EXT * es           # (the ribs lift the sternum whichever way she lies: breathing is not gravity's)
 	var lift := cy * (lerpf(0.0010, BR_LIFT, up_w) * es)
 	var sternum_l := Vector3(0.0, 0.032, -0.080)                      # spine_03 local: the front of the chest
 	var st0: Vector3 = c * sternum_l
 	# upper body: extend about spine_02 (the top tilts back, the sternum rises), lift along the chest's up
-	var piv: Vector3 = skel["spine_02"].origin
+	# (spine r1) the rib cage extends about its own base (the thoracolumbar junction, spine_03's origin; BR_PIVOT): about
+	# spine_02, 2.6 deg rocked her shoulders 9 mm and moved the reflex's resting palms; about the shoulder line (0.14 up)
+	# it swung the base and undid the hips' breath (J98 0.93 deg) and the settle onto the palms (J83)
+	var piv: Vector3 = c * BR_PIVOT
 	var rb := Basis(cx, ext)
-	for b in ["spine_03", "neck", "head", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "hand_l", "hand_r"]:
+	for b in ["spine_03", "neck", "head"]:
 		var x: Transform3D = skel[b]
 		skel[b] = Transform3D(rb * x.basis, piv + rb * (x.origin - piv) + lift)
+	# (spine r1) the shoulder girdle floats on the rib cage: the ribs turn under the shoulder blades, the arms are not
+	# carried (only the clavicle's inner end rides the sternum; the shrug below lifts the shoulders). Carried, 2.6 deg of
+	# ribs rocked the shoulders ~6 mm, which re-timed the resting hands' re-grips (J78 arms apart 3 -> 10 of 79 at 20 Hz)
+	# and swung a hanging hand 9 cm ahead of the thigh standing.
+	for sd in ["l", "r"]:
+		var cl0: Transform3D = skel["clavicle_" + sd]
+		var sh0: Vector3 = skel["upperarm_" + sd].origin
+		var in1: Vector3 = piv + rb * (cl0.origin - piv) + lift
+		var d0 := sh0 - cl0.origin
+		var d1 := sh0 - in1
+		var q := Basis(Quaternion(d0.normalized(), d1.normalized())) if d0.length() > 1e-4 and d1.length() > 1e-4 else Basis()
+		skel["clavicle_" + sd] = Transform3D(q * cl0.basis, in1)
 	var s2: Transform3D = skel["spine_02"]
 	skel["spine_02"] = Transform3D(Basis(cx, ext * 0.5) * s2.basis, s2.origin + lift * 0.35)
 	# head: counter the chest's tilt and nod a little (the gaze stays where it was)
@@ -1774,6 +1796,16 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 		var elev := asin(clampf(ua.dot(c_up), -1.0, 1.0)) + PI * 0.5   # 0 hanging, PI overhead
 		var lift := clampf((elev - 0.52) * 0.5, 0.0, 0.62) * 0.55          # the clavicle's share of the girdle's rise
 		var reach := clampf(ua.dot(c_fwd), 0.0, 1.0) * 0.30 - clampf(-ua.dot(c_fwd), 0.0, 1.0) * 0.12
+		# (spine r3) the girdle under load (Fable critique_trunk.md rank 3; J100): a palm bearing her weight lets the chest
+		# hang between the shoulder blades (they slide back on the ribs, GD_HANG), and the push drives them forward along
+		# the arms (serratus, GD_PUSH) before the hands peel. The motor's push path (m02 SUP_PUSH_LIFT + SUP_PUSH_RISE,
+		# motion r8) carries the headroom: protraction past the rest stays under ~8 mm so the first palm still peels.
+		var ro: Dictionary = reflex_out.get(side, {}) if _reflex_on() else {}
+		var load := 0.0
+		if bool(ro.get("tact", false)) and bool(ro.get("contact", false)):
+			load = clampf(float(ro.get("w", 0.0)), 0.0, 1.0) * lerpf(0.4, 1.0, clampf(float(ro.get("roll", 0.0)), 0.0, 1.0))
+		var pushing := 1.0 if bool(ro.get("push_hold", false)) else 0.0
+		reach += -GD_HANG * load * (1.0 - pushing) + GD_PUSH * pushing
 		var want := Vector3(lift, reach, 0.0)
 		# critically damped (half-life ~60 ms): the girdle follows the arm, a beat behind, never snapping
 		var w := 11.5
@@ -1858,6 +1890,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
 	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
+	if fingers_on and not thalassa_exact: fingers.step(self, skel, pose, dt, s, env)     # (fingers 0.1) on the final hands
 	pose["skel"] = skel
 	return pose
 

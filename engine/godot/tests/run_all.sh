@@ -74,6 +74,10 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 # J94 elbow side (r6 elbows, Gary 12 Dec "arms are bent the wrong way"): every case, every tick (in the runs above);
 # planted fault elbowflip (every drawn elbow mirrored across its shoulder-to-wrist line: the pole flipped) must fail it
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault elbowflip --only B101 >/dev/null 2>&1; then echo "M04 PLANTED FAULT elbowflip NOT CAUGHT"; rc=1; else echo "M04 planted fault elbowflip caught"; fi
+# (fingers 0.1) J99: planted paddle (the mitt: fingers straight) and fingerclip (no surface stop: pads in the sand) must fail it
+for f in paddle fingerclip; do
+  if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $f --only B91c >/dev/null 2>&1; then echo "M04 PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "M04 planted fault $f caught"; fi
+done
 # J13 breath fault: the breath phase skips a third of a cycle once (B60, long idle stand)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault breathjump --only B60 >/dev/null 2>&1; then echo "M04 PLANTED FAULT breathjump NOT CAUGHT"; rc=1; else echo "M04 planted fault breathjump caught"; fi
 # J30..J34 posture fault: the rig's posture switched off, the carriage before it (B80, idle stand)

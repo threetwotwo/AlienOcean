@@ -29,7 +29,13 @@ var style_masks := STYLE == "nemo"
 
 const BONES := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_lower", "neck_upper", "head", "eye_l", "eye_r", "lid_l", "lid_r", "jaw",
 	"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l", "clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
-	"thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
+	"thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"] + FINGER_BONES
+## (fingers 0.1) UE5 mannequin names, from core/m04_body/hand_rig.gd; a pose without them keeps the bind pose
+const FINGER_BONES := ["thumb_01_l", "thumb_02_l", "thumb_03_l", "index_01_l", "index_02_l", "index_03_l", "middle_01_l", "middle_02_l", "middle_03_l",
+	"ring_01_l", "ring_02_l", "ring_03_l", "pinky_01_l", "pinky_02_l", "pinky_03_l",
+	"thumb_01_r", "thumb_02_r", "thumb_03_r", "index_01_r", "index_02_r", "index_03_r", "middle_01_r", "middle_02_r", "middle_03_r",
+	"ring_01_r", "ring_02_r", "ring_03_r", "pinky_01_r", "pinky_02_r", "pinky_03_r"]
+const HandRig := preload("res://core/m04_body/hand_rig.gd")
 
 var skel := Skeleton3D.new()
 var mi := MeshInstance3D.new()
@@ -235,9 +241,11 @@ func _bind(bones: Dictionary) -> void:
 		_limb("lowerarm_" + sd, "upperarm_" + sd, "hand_" + sd, la.origin.distance_to(hn.origin), 0.030, 0.027, 0.022)
 		_blob("upperarm_" + sd, Vector3(0, 0.0, 0), Vector3(0.042, 0.040, 0.042), CERAMIC_LIGHT)     # shoulder cap
 		var side := -1.0 if sd == "l" else 1.0
-		_blob("hand_" + sd, Vector3(0, 0.040, -0.003), Vector3(0.028, 0.046, 0.013), CERAMIC_LIGHT)
-		_blob("hand_" + sd, Vector3(0, 0.082, -0.004), Vector3(0.022, 0.028, 0.010), CERAMIC_LIGHT)
-		_blob("hand_" + sd, Vector3(-side * 0.026, 0.034, -0.010), Vector3(0.010, 0.022, 0.009), CERAMIC_MID, 8, 6)     # (posture) thumb: with the palm (-z) down and the fingers ahead it lies on the inner side (it was mirrored)
+		if bones.has("index_01_" + sd): _fingers(sd)     # (fingers 0.1) four fingers and a thumb on their own bones
+		else:
+			_blob("hand_" + sd, Vector3(0, 0.040, -0.003), Vector3(0.028, 0.046, 0.013), CERAMIC_LIGHT)
+			_blob("hand_" + sd, Vector3(0, 0.082, -0.004), Vector3(0.022, 0.028, 0.010), CERAMIC_LIGHT)
+			_blob("hand_" + sd, Vector3(-side * 0.026, 0.034, -0.010), Vector3(0.010, 0.022, 0.009), CERAMIC_MID, 8, 6)     # (posture) thumb: with the palm (-z) down and the fingers ahead it lies on the inner side (it was mirrored)
 		var th: Transform3D = B["thigh_" + sd]
 		var cf: Transform3D = B["calf_" + sd]
 		var ft: Transform3D = B["foot_" + sd]
@@ -271,6 +279,63 @@ const RIG := preload("res://core/m04_body/body_rig.gd")
 ## eyes (spheres with the pole at the pupil, so the iris and pupil are clean circles), upper lids (shells round each
 ## eye on the lid bones, a lash line on the edge), lower lids (fixed shells on the head), the mouth (its lower half on
 ## the jaw, so it opens) and the chin (on the jaw)
+## (fingers 0.1) STAND-IN (R15) skin for the finger bones: one tapered tube per finger along its three phalanges, the
+## knuckle ring shared with the hand, rings at each joint blended across it, a rounded tip. The real model brings its own
+## hand mesh, mapped onto the same bones by name
+func _fingers(sd: String) -> void:
+	var hb: Transform3D = B["hand_" + sd]
+	# the palm (r2): a flat wedge from the wrist that ends at the knuckles' arc (the egg ran 2.6 cm past them, so the
+	# fingers stepped out from under a disc), fuller on the heel and the thumb's side
+	var tsd := 1.0 if sd == "l" else -1.0
+	var hxv := hb.basis.x.normalized()
+	var hzv := hb.basis.z.normalized()
+	var arc := (hb.basis * Vector3(1.0, 0.18 * tsd, 0.0)).normalized()     # the knuckle line: the index's side ahead of the pinky's
+	var pr := []
+	for row in [[-0.012, 0.0, 0.020, 0.0155, 0.0155, 0.0], [0.004, 0.002, 0.0225, 0.0135, 0.0115, 0.0], [0.018, 0.003, 0.025, 0.012, 0.010, 0.2], [0.040, 0.001, 0.0275, 0.011, 0.009, 0.6],
+			[0.056, 0.0, 0.0265, 0.0085, 0.0080, 1.0], [0.0625, 0.0, 0.0215, 0.0048, 0.0055, 1.0]]:
+		var ax: Vector3 = hxv.slerp(arc, row[5]).normalized()
+		pr.append({"c": hb * Vector3(row[1] * tsd, row[0], -0.002), "x": ax, "z": hzv, "rx": row[2], "rzf": row[3], "rzb": row[4],
+			"w": {"hand_" + sd: 1.0}, "col": CERAMIC_LIGHT})
+	_tube(pr, 14, 2, true, true)
+	for f in HandRig.FINGERS:
+		var nm: String = f[0]
+		var r0: float = f[3]
+		var rr := [r0, r0 * 0.92, r0 * 0.84, r0 * 0.76]
+		var bs := [nm + "_01_" + sd, nm + "_02_" + sd, nm + "_03_" + sd]
+		var lens: Array = f[2]
+		var rings := []
+		# the knuckle, half in the palm
+		var b0: Transform3D = B[bs[0]]
+		rings.append({"c": b0 * Vector3(0, -0.006, 0), "x": b0.basis.x.normalized(), "z": b0.basis.z.normalized(), "rx": r0 * 1.05, "rzf": r0 * 0.9, "rzb": r0 * 0.9,
+			"w": {"hand_" + sd: 0.75, bs[0]: 0.25}, "col": CERAMIC_LIGHT})
+		for i in 3:
+			var bx: Transform3D = B[bs[i]]
+			var L: float = lens[i]
+			var wj := {bs[i]: 1.0} if i == 0 else {bs[i - 1]: 0.5, bs[i]: 0.5}
+			if i == 0: wj = {"hand_" + sd: 0.5, bs[0]: 0.5}
+			rings.append({"c": bx.origin, "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": rr[i], "rzf": rr[i] * 0.95, "rzb": rr[i] * 0.95, "w": wj, "col": CERAMIC_LIGHT})
+			rings.append({"c": bx * Vector3(0, L * 0.5, 0), "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": lerpf(rr[i], rr[i + 1], 0.5) * 0.93,
+				"rzf": lerpf(rr[i], rr[i + 1], 0.5) * 0.88, "rzb": lerpf(rr[i], rr[i + 1], 0.5) * 0.88, "w": {bs[i]: 1.0}, "col": CERAMIC_LIGHT})
+		var bt: Transform3D = B[bs[2]]
+		var Lt: float = lens[2]
+		rings.append({"c": bt * Vector3(0, Lt * 0.92, 0), "x": bt.basis.x.normalized(), "z": bt.basis.z.normalized(), "rx": rr[3] * 0.85, "rzf": rr[3] * 0.75, "rzb": rr[3] * 0.75, "w": {bs[2]: 1.0}, "col": CERAMIC_LIGHT})
+		rings.append({"c": bt * Vector3(0, Lt + rr[3] * 0.55, 0), "x": bt.basis.x.normalized(), "z": bt.basis.z.normalized(), "rx": rr[3] * 0.45, "rzf": rr[3] * 0.40, "rzb": rr[3] * 0.40, "w": {bs[2]: 1.0}, "col": CERAMIC_LIGHT})
+		_tube(rings, 8, 1, false, true)
+	# thumb: from the heel of the hand
+	var ts := ["thumb_01_" + sd, "thumb_02_" + sd, "thumb_03_" + sd]
+	var trings := []
+	var tr := [HandRig.THUMB_R * 1.7, HandRig.THUMB_R * 1.2, HandRig.THUMB_R * 0.92, HandRig.THUMB_R * 0.78]     # (r2) the first segment is the thenar web, not a cone off the wrist
+	for i in 3:
+		var bx: Transform3D = B[ts[i]]
+		var L: float = HandRig.THUMB_LEN[i]
+		var wj := {"hand_" + sd: 0.6, ts[0]: 0.4} if i == 0 else {ts[i - 1]: 0.5, ts[i]: 0.5}
+		trings.append({"c": bx.origin, "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": tr[i], "rzf": tr[i] * 0.85, "rzb": tr[i] * 0.85, "w": wj, "col": CERAMIC_MID})
+		trings.append({"c": bx * Vector3(0, L * 0.5, 0), "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": lerpf(tr[i], tr[i + 1], 0.5),
+			"rzf": lerpf(tr[i], tr[i + 1], 0.5) * 0.82, "rzb": lerpf(tr[i], tr[i + 1], 0.5) * 0.82, "w": {ts[i]: 1.0}, "col": CERAMIC_MID})
+	var b3: Transform3D = B[ts[2]]
+	trings.append({"c": b3 * Vector3(0, HandRig.THUMB_LEN[2] + tr[3] * 0.5, 0), "x": b3.basis.x.normalized(), "z": b3.basis.z.normalized(), "rx": tr[3] * 0.5, "rzf": tr[3] * 0.45, "rzb": tr[3] * 0.45, "w": {ts[2]: 1.0}, "col": CERAMIC_MID})
+	_tube(trings, 8, 1, true, true)
+
 func _face() -> void:
 	for sd in ["l", "r"]:
 		var e: Transform3D = B["eye_" + sd]
