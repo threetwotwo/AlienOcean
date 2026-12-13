@@ -24,7 +24,8 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK:
 varying vec3 wpos;
 varying float v_sheet;
 uniform float sheet_k = 0.0;       // 1 on sea fan pieces (dress_cell): vertices painted with COLOR.a 0.5 are the colony's membrane (colony.js v79 sheet)
-uniform float sheet_trans : hint_range(0.0, 2.0) = 0.7;   // back-light through the membrane (x the front sun term)
+uniform float sheet_trans : hint_range(0.0, 2.0) = 0.5;   // back-light through the membrane (x the front sun term), on the pixels it covers
+uniform float sheet_cov : hint_range(0.0, 1.0) = 0.4;     // membrane coverage (lead v8 r6: a dithered 40 % veil, one value for all fans, not an opaque sheet)
 varying vec3 wnorm;
 
 // Instanced pieces that stream in (shell beds, adapters/godot/shell_bed_view.gd): within fade_r of the eye they stand full size, over the
@@ -60,6 +61,10 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
+	if (v_sheet > 0.5) {   // membrane: screen-space dither (interleaved gradient noise) keeps sheet_cov of its pixels; stays in the opaque pass
+		float ign = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		if (ign >= sheet_cov) discard;
+	}
 	ALBEDO = COLOR.rgb * tier_tint;
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches

@@ -2282,6 +2282,41 @@
    "bytes": 294004,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v80.glb",
+   "md5": "8cabe5d6628e26dca9785b68ca5e9fb5",
+   "bytes": 303416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v80.glb",
+   "md5": "2f1a3c8338c64cadb9015c68e73fe1a0",
+   "bytes": 304104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_3_v80.glb",
+   "md5": "18a5ef9e32ff8893c889808a832f864c",
+   "bytes": 304632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v80.glb",
+   "md5": "7e734ec614a3ce41b3f895ca596bd72d",
+   "bytes": 302684,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v80.glb",
+   "md5": "0aaba58a318670e9ffe5e298a50edab6",
+   "bytes": 305860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
   }
  ]
 }

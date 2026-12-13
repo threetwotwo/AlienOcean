@@ -55,7 +55,11 @@ CORAL_PAL['v76'] = dict(CORAL_PAL['v75'], brain=('#5f9a86', '#9cc6ae'))   # colo
 CORAL_PAL['v77'] = dict(CORAL_PAL['v76'], brain=('#3f9c96', '#86cfc4'), finger=('#5fb2b4', '#9fdcdc'))   # colony.js v77 (lead r5: true teal brain, clearer finger)
 CORAL_PAL['v78'] = dict(CORAL_PAL['v77'], cup=('#f0bf98', '#fff1dc'), sponge=('#b0a4d8', '#8e82c0'))   # colony.js v78 (lead r5: under-bench tier reads in shadow)
 CORAL_PAL['v79'] = dict(CORAL_PAL['v78'], fan=('#6c86b8', '#a9c2e2'), fan_hero=('#d9714a', '#f6ab7c'), wall=('#896f87', '#c4aec1'))   # colony.js v79 (lead v8 r6)
+CORAL_PAL['v80'] = dict(CORAL_PAL['v79'], fan_hero=('#ec5a22', '#ff9a5a'))   # colony.js v80: full-saturation orange hero fan
 SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#ee9a6e'}   # v79 fan membranes (colony.js colours.sheet)
+RIM_HEX = {}   # v80: the membrane's darker outer ring (colony.js colours.rim, carried in its COLOR_0)
+if os.environ.get('AO_CORAL_PAL', '') == 'v80':
+    SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#b23e14'}
 PAL_VC = {'v77': {'brain': 1.0}, 'v78': {'brain': 1.0}, 'v79': {'brain': 1.0}}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
@@ -262,6 +266,10 @@ def paint(kind, V, N, E, vc=None, z0=0.0, edge=None, sheet=None):
     if sheet is not None and sheet.any():   # colony.js v79 fan membrane: its own lighter colour, alpha 0.5 = the shader's back-light flag (seabed_surface sheet_k)
         hz = (V[:, 2] - V[:, 2].min()) / max(1e-6, np.ptp(V[:, 2]))
         sc = sat(lin(SHEET_HEX.get(kind, '#8fa6d0')), CORAL_SAT)[None, :] * (0.85 + 0.25 * smooth(hz, 0.2, 0.9))[:, None]
+        if kind in RIM_HEX and vc is not None:   # v80 ring: where the colony painted the membrane toward its rim colour (by value, linear)
+            Yw = np.array([0.2126, 0.7152, 0.0722]); ys = float(lin(SHEET_HEX[kind]) @ Yw); yr = float(lin(RIM_HEX[kind]) @ Yw)
+            t = np.clip((ys - vc[:, :3] @ Yw) / max(ys - yr, 1e-4), 0, 1)
+            sc = mixl(sc, sat(lin(RIM_HEX[kind]), CORAL_SAT)[None, :], t[:, None])
         col = np.where(sheet[:, None], sc, col); a[sheet] = 0.5
     return np.concatenate([np.clip(col, 0, 1), a], 1)
 
