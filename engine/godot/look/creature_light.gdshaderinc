@@ -19,6 +19,12 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	if (water_fill_ao < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	return w_fill_ratio(max(water_y - wpos.y, 0.0), 0.5 + 0.5 * normalize(wnormal).y);
 }
+// style A shared sand bounce (look/water_physics w_nemo_bounce, as rock/ground/body_surface): nits for EMISSION, from the albedo
+// before the fill ratio; 0 outside AO_STYLE=nemo or above the water
+vec3 creature_bounce(vec3 alb, vec3 wpos, vec3 wnormal) {
+	if (wpos.y >= water_y) return vec3(0.0);
+	return alb * w_nemo_bounce(max(water_y - wpos.y, 0.0), normalize(wnormal).y);
+}
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
 	if (cl_debug > 3.5) return vec3(sun_under(cl_wpos, sun_under_pixel_m(cl_wpos, inv_view, proj, vp), time_s, caustic_strength).g * 0.5);
