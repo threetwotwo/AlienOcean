@@ -1,0 +1,482 @@
+#!/usr/bin/env python3
+"""Layered floor 0.1.0 (thread "Build the lagoon floor in layers", 13 Dec 2026; Gary 13 Dec 21:21Z "V8 key frame is also a floor/terrain
+study. With layers." and 21:17Z "Are corals like fan coral supposed to be growing straight from the sand/floor?").
+
+A lagoon floor built the way a real one is: a carbonate platform (limestone pavement) under a sand veneer whose thickness the near-bed
+current decides, with coral talus shed from every rock and carried by the same current. One dress manifest in, one floor out. No project
+or species names: the record says which pieces are rock (kinds), which items are colonies (seat 'hard'), the current (flow) and the frame.
+
+Process, each layer from its cause (plans/look/v8/V8_BRIEF.md "FLOOR in layers"; FLOOR.md in this folder for the pass numbers):
+  1. Rock: every rock piece of the manifest rasterised (top height, foot outline). Rock taller than OVERTOP stands in the current.
+  2. Current: 2-D potential flow round the standing rock (Laplace, Neumann at rock, uniform far field = manifest flow), plus a lee wake
+     carried downstream from each rock (semi-Lagrangian), plus the horseshoe vortex at each upstream foot. Bed stress tau = u^2 (1 - wake)
+     + horseshoe. Fast water past flanks and through gaps, still water in the lee: the real reason sand lies where it does.
+  3. L0 pavement: the old reef flat, z = -PAVE_D + gentle platform relief + solution pits (limestone). Old hard highs rise where the layout
+     roots colonies on the open floor (patch reefs settle on old hard highs; the record's colony list is the authored intent).
+  4. Sand veneer: thickness from tau (deposits where slow, stripped where fast), filling pavement hollows first; lee tails; swales;
+     ghost-shrimp mounds (floor_v4 / burrow_rule shapes) on the open flats. Exposed pavement = where the veneer runs out.
+  5. L1 rubble: pieces break off rock edges (more from taller rock and from colonies) and settle along the same current and the floor's
+     slope (rubble_rule v11 settle, generalised from a round head to any rock field): heaps in the lee and downslope, swept upstream.
+     Geometry and age shading from rubble_rule v11 fracture()/shade_age() unchanged.
+  6. L2 shell hash: the coarse lag the current leaves where it winnows but cannot strip (tau between the ripple and the strip limits),
+     and the ring just outside the rubble. L3 fine sand: the rest, ripples along the flow fading near forms. L4 seagrass_ok: calm,
+     deep sand clear of the 1.5 m halo (a mask for the layout; this tool places no grass).
+Outputs (--out DIR): fields.npz (all grids), floor_soft.glb + floor_hard.glb (the floor split by substrate: the hard part is what a
+colony's seat ray may root on), rubble.glb (pieces, hard), maps (PNG previews), report.json (measured checks), provenance.json.
+
+Prior work (R1), ported not rebuilt: seabed/tools/rubble_rule.py v11 (fracture, shade_age, settle law: copied here unchanged as
+rubble_rule.py), seat_field.py (horseshoe scour, lee tail, swim-gate trough: re-derived from the flow instead of per-head circles),
+floor_v4.py (swales, ghost-shrimp mounds + pits), burrow_rule.py (mound shape), sand_lab/seabed_sand (ripples follow the flow),
+Godot ground_surface GroundBlend share/hard/G.rub fields (the game output writes exactly those).
+Usage: python3 layered_floor.py <manifest.json> <piece_dir> --out DIR [--res 0.05] [--bounds x0,y0,x1,y1] [--seed 1] [--knolls drop]
+"""
+import argparse, json, math, os, random, sys, time, hashlib
+import numpy as np
+from scipy import ndimage, sparse
+from scipy.sparse.linalg import spsolve
+
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+import rubble_rule as RR
+
+VERSION = '0.1.0'
+P = dict(
+    rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
+    knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
+    overtop=0.15,        # m: rock lower than this lets the current over it (not an obstacle)
+    pave_d=0.16,         # m: pavement level under the open flats (sand veneer thickness there)
+    pave_relief=0.05,    # m: platform relief amplitude (+-), 3-8 m
+    pit_d=0.025,         # m: solution pit depth
+    tau_dep=0.9,         # bed stress (far field = 1, the open rippled flat) under which the veneer is full
+    tau_strip=1.6,       # over which the veneer is stripped to pavement
+    tau_hash=(1.1, 1.35), # winnowed to a coarse lag (shell hash) between these
+    fill_scale=2.5,      # m: the sand levels the platform at this scale (sand fills hollows, crests break through)
+    plat_swale=0.24,     # m: platform swells 6-12 m (the reef flat is not flat), faded to 0 within 2 m of rock
+    horseshoe=1.1,       # horseshoe vortex stress at an upstream foot (x rock height factor)
+    wake_len=3.0,        # m: lee wake length per metre of rock height
+    tail_h=0.06,         # m: extra sand in the lee tail
+    swale=0.12,          # m: sand swale amplitude (5-10 m)
+    mounds=70, pits=50,  # ghost-shrimp mounds and burrow pits on calm open sand
+    rubble_per_m=100.0,   # pieces shed per metre of rock outline per metre of rock height (before burial)
+    rubble_colony=12,
+    travel=0.55,         # m: mean storm travel of a loose piece (rubble_rule v9 0.5 m = a 0.3 m rim at these feet; aprons are 1-2 m)    # pieces shed per colony (dead branches, broken plates)
+    hill_r=0.55,         # m: old hard high radius under a colony that roots on the open floor
+    hill_h=0.10,         # m: its rise over the sand
+)
+
+# ---------------- rock ----------------
+def load_glb(path):
+    """-> (V (n,3) in the layout frame z up, F) of the visual mesh only (no _COL_ hulls, no _TRI)."""
+    import trimesh
+    s = trimesh.load(path, process=False)
+    geoms = []
+    if hasattr(s, 'graph'):
+        for name in s.graph.nodes_geometry:
+            T, g = s.graph[name]
+            if '_COL_' in g or g.endswith('_TRI') or '_COL_' in name: continue
+            m = s.geometry[g].copy(); m.apply_transform(T); geoms.append(m)
+    else:
+        geoms = [s]
+    V = []; F = []; o = 0
+    for m in geoms:
+        v = np.asarray(m.vertices); V.append(np.c_[v[:, 0], -v[:, 2], v[:, 1]]); F.append(np.asarray(m.faces) + o); o += len(v)
+    return np.vstack(V), np.vstack(F)
+
+def place(V, it):
+    a = float(it.get('rot', 0)); s = float(it.get('s', 1)); c, sn = math.cos(a), math.sin(a)
+    x = V[:, 0] * s; y = V[:, 1] * s; z = V[:, 2] * s
+    at = it['at']
+    return np.c_[c * x - sn * y + at[0], sn * x + c * y + at[1], z + (at[2] if len(at) > 2 else 0.0)]
+
+class Grid:
+    def __init__(self, b, res):
+        self.x0, self.y0, self.x1, self.y1 = b; self.r = res
+        self.nx = int(round((self.x1 - self.x0) / res)) + 1; self.ny = int(round((self.y1 - self.y0) / res)) + 1
+        self.xs = self.x0 + np.arange(self.nx) * res; self.ys = self.y0 + np.arange(self.ny) * res
+        self.X, self.Y = np.meshgrid(self.xs, self.ys)
+    def ij(self, x, y):
+        return (y - self.y0) / self.r, (x - self.x0) / self.r
+    def sample(self, A, x, y, order=1):
+        i, j = self.ij(np.asarray(x, float), np.asarray(y, float))
+        return ndimage.map_coordinates(A, [np.atleast_1d(i), np.atleast_1d(j)], order=order, mode='nearest')
+
+def raster_rock(G, rocks):
+    """top height and lowest base per cell from the placed rock meshes (vertices + face centroids + edge midpoints splatted, holes closed)."""
+    top = np.full((G.ny, G.nx), -np.inf); base = np.full((G.ny, G.nx), np.inf)
+    for V, F in rocks:
+        pts = np.vstack([V, V[F].mean(1), 0.5 * (V[F[:, 0]] + V[F[:, 1]]), 0.5 * (V[F[:, 1]] + V[F[:, 2]]), 0.5 * (V[F[:, 2]] + V[F[:, 0]])])
+        i, j = G.ij(pts[:, 0], pts[:, 1]); i = np.round(i).astype(int); j = np.round(j).astype(int)
+        ok = (i >= 0) & (i < G.ny) & (j >= 0) & (j < G.nx); i, j, z = i[ok], j[ok], pts[ok, 2]
+        np.maximum.at(top, (i, j), z); np.minimum.at(base, (i, j), z)
+    have = np.isfinite(top)
+    closed = ndimage.binary_closing(have, iterations=2) & ~have
+    if closed.any():
+        t2 = ndimage.grey_dilation(np.where(have, top, -9), size=5); b2 = -ndimage.grey_dilation(np.where(have, -base, -9), size=5)
+        top[closed] = t2[closed]; base[closed] = b2[closed]
+    top[~np.isfinite(top)] = -9; base[~np.isfinite(base)] = 9
+    return top, base
+
+# ---------------- current ----------------
+def potential_flow(G, solid, U, step):
+    """|u| / |U| on a coarse grid (step cells) round 'solid' cells: Laplace phi, zero normal flux at solid, phi = U.x on the frame edge."""
+    s = solid[::step, ::step].copy(); ny, nx = s.shape; h = G.r * step
+    lab, nl = ndimage.label(~s); edge_l = set(np.unique(np.r_[lab[0], lab[-1], lab[:, 0], lab[:, -1]])) - {0}
+    s |= ~np.isin(lab, list(edge_l))          # pockets of water shut in by rock: still water, part of the obstacle
+    X = G.X[::step, ::step]; Y = G.Y[::step, ::step]
+    fl = ~s; idx = -np.ones(s.shape, int); idx[fl] = np.arange(fl.sum()); n = int(fl.sum())
+    rows = []; cols = []; vals = []; rhs = np.zeros(n); diag = np.zeros(n)
+    I, J = np.nonzero(fl); k = idx[I, J]
+    for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+        I2, J2 = I + di, J + dj
+        out = (I2 < 0) | (I2 >= ny) | (J2 < 0) | (J2 >= nx)
+        I2c = np.clip(I2, 0, ny - 1); J2c = np.clip(J2, 0, nx - 1)
+        sol = ~out & s[I2c, J2c]
+        inn = ~out & ~sol
+        diag[k[~sol]] += 1.0
+        rows.append(k[inn]); cols.append(idx[I2c[inn], J2c[inn]]); vals.append(-np.ones(inn.sum()))
+        gx = X[I, J] + dj * h; gy = Y[I, J] + di * h
+        rhs[k[out]] += (U[0] * gx + U[1] * gy)[out]
+    A = sparse.csr_matrix((np.concatenate([diag] + vals), (np.concatenate([np.arange(n)] + rows), np.concatenate([np.arange(n)] + cols))), shape=(n, n))
+    phi = np.zeros(s.shape); phi[fl] = spsolve(A.tocsc(), rhs)
+    _, (fi, fj) = ndimage.distance_transform_edt(s, return_indices=True)
+    phx = phi[fi, fj]                          # rock cells take the nearest water's phi: no false gradient across the foot (zero normal flux)
+    gy_, gx_ = np.gradient(phx, h)
+    # one-sided at solid neighbours: zero the component into the rock
+    sp = np.hypot(gx_, gy_) / max(np.hypot(*U), 1e-9)
+    sp[s] = 0.0
+    sp = ndimage.zoom(sp, (G.ny / ny, G.nx / nx), order=1)[:G.ny, :G.nx]
+    vx = ndimage.zoom(np.where(s, 0, gx_), (G.ny / ny, G.nx / nx), order=1)[:G.ny, :G.nx]
+    vy = ndimage.zoom(np.where(s, 0, gy_), (G.ny / ny, G.nx / nx), order=1)[:G.ny, :G.nx]
+    return sp, vx, vy
+
+def wake(G, block, U, length, step=4):
+    """lee shelter 0..1: the blockage carried downstream, decaying over 'length' (m, per cell from block's height factor)."""
+    b = block[::step, ::step]; h = G.r * step; u = np.array(U, float) / np.hypot(*U)
+    W = b.copy(); ny, nx = b.shape; I, J = np.mgrid[0:ny, 0:nx].astype(float)
+    ds = h; L = max(length, 0.5)
+    for _ in range(int(2.5 * L / ds)):
+        up = ndimage.map_coordinates(W, [I - u[1] * ds / h, J - u[0] * ds / h], order=1, mode='constant')
+        W = np.maximum(b, ndimage.gaussian_filter(up, 0.35) * math.exp(-ds / L))
+    return np.clip(ndimage.zoom(W, (G.ny / ny, G.nx / nx), order=1)[:G.ny, :G.nx], 0, 1)
+
+# ---------------- fields ----------------
+def smooth_noise(G, rng, scale, oct=3):
+    out = np.zeros((G.ny, G.nx)); a = 1.0; tot = 0
+    for o in range(oct):
+        c = max(2, int((G.x1 - G.x0) / (scale / 2 ** o)) + 3); r = max(2, int((G.y1 - G.y0) / (scale / 2 ** o)) + 3)
+        n = rng.standard_normal((r, c)); z = ndimage.zoom(n, ((G.ny + 2) / r, (G.nx + 2) / c), order=3)[:G.ny, :G.nx]
+        out += a * z; tot += a; a *= 0.5
+    return out / tot
+
+def sstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+
+def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=print):
+    t0 = time.time(); os.makedirs(out, exist_ok=True)
+    kinds = man.get('rock_kinds', P['rock_kinds']); U = man.get('flow', [0.7, -0.7])
+    items = man['items']
+    is_knoll = lambda it: P['knoll_role'] in it.get('role', '')
+    rock_items = [it for it in items if it['p'].startswith(tuple(kinds)) and 'skirt' not in it['p'].lower() and not (knolls == 'drop' and is_knoll(it))]
+    colonies = [it for it in items if it.get('seat') == 'hard']
+    if bounds is None:
+        xs = [it['at'][0] for it in items]; ys = [it['at'][1] for it in items]
+        bounds = (math.floor(min(xs)) - 6, math.floor(min(ys)) - 6, math.ceil(max(xs)) + 6, math.ceil(max(ys)) + 6)
+    G = Grid(bounds, res); log(f'grid {G.nx}x{G.ny} at {res} m, bounds {bounds}')
+    cache = {}; rocks = []
+    for it in rock_items:
+        if it['p'] not in cache: cache[it['p']] = load_glb(os.path.join(pdir, it['p'] + '.glb'))
+        V, F = cache[it['p']]; rocks.append((place(V, it), F))
+    top, base = raster_rock(G, rocks)
+    roof = (top > 0.02) & (base >= 0.25)          # rock overhead only (an arch roof): the floor and the current run under it
+    rock = foot = (top > 0.02) & (base < 0.25)    # rock that stands on the bed
+    log(f'roof cells (floor runs under): {int(roof.sum())}')
+    log(f'rock: {len(rocks)} pieces, footprint {rock.mean()*100:.1f} % ({time.time()-t0:.0f} s)')
+    stand = (top > P['overtop']) & foot; stand = ndimage.binary_opening(stand, iterations=1)
+    # rock height of the nearest rock (scales moats, aprons, wakes)
+    d_rock, (ni, nj) = ndimage.distance_transform_edt(~rock, return_indices=True); d_rock = d_rock * res
+    h_near = np.clip(top[ni, nj], 0, 3)
+    vx_out = (G.X - G.X[ni, nj]); vy_out = (G.Y - G.Y[ni, nj]); vl = np.hypot(vx_out, vy_out) + 1e-6
+    u = np.array(U, float) / np.hypot(*U)
+    face_up = np.clip(-(vx_out * u[0] + vy_out * u[1]) / vl, 0, 1)        # 1 = this cell lies upstream of its nearest rock
+    # current
+    sp, vx, vy = potential_flow(G, stand, U, step=max(1, int(round(0.15 / res))))
+    block = np.clip(top / 0.6, 0, 1) * stand
+    W = wake(G, block.astype(float), U, P['wake_len'] * 1.0)
+    hs = P['horseshoe'] * np.clip(h_near / 0.8, 0.3, 1.5) * face_up * np.exp(-d_rock / (0.25 + 0.35 * np.clip(h_near, 0, 2)))
+    tau = sp ** 2 * (1 - 0.85 * W) + hs
+    tau = ndimage.gaussian_filter(tau, 0.15 / res)
+    log(f'current: speed p5/p50/p95 {np.percentile(sp[~stand],[5,50,95]).round(2)}, tau p95 {np.percentile(tau[~rock],95):.2f} ({time.time()-t0:.0f} s)')
+    rng = np.random.default_rng(seed)
+    # L0 pavement
+    envr = sstep(0.5, 2.5, d_rock)
+    zp = -P['pave_d'] + P['pave_relief'] * smooth_noise(G, rng, 4.0, 3) / 0.6 + P['plat_swale'] * smooth_noise(G, rng, 9.0, 2) / 0.6 * envr
+    pits = smooth_noise(G, rng, 0.5, 2); zp -= P['pit_d'] * np.clip((pits - 0.55) / 0.4, 0, 1)
+    # old hard highs under colonies that root on the open floor (no rock under the root)
+    hills = []
+    for it in colonies:
+        x, y = it['at'][:2]
+        if G.sample(top, x, y)[0] > 0.05: continue
+        hills.append((x, y))
+    hill = np.zeros_like(zp)
+    for (x, y) in hills:
+        d = np.hypot(G.X - x, G.Y - y)
+        hill = np.maximum(hill, np.clip(1 - d / (P['hill_r'] * 1.9), 0, 1) ** 1.5)
+    hill *= 1 + 0.35 * smooth_noise(G, rng, 0.6, 2)
+    zp = zp + hill * (P['pave_d'] + P['hill_h'])
+    # pavement can't sit under a rock's own base (the rock rests on it): keep it at least 3 cm over the base near feet
+    near = d_rock < 0.6
+    floor_min = np.where(foot, base + 0.03, -9); floor_min = ndimage.grey_dilation(floor_min, size=int(0.3 / res) | 1)
+    zp = np.maximum(zp, np.where(near, floor_min - 0.05, -9))
+    # sand veneer
+    keep = 1 - sstep(P['tau_dep'], P['tau_strip'], tau)           # 1 deposit .. 0 stripped
+    zps = ndimage.gaussian_filter(zp, P['fill_scale'] / res)
+    t = np.clip(P['pave_d'] * keep + (zps - zp), 0, None)  # the veneer levels toward a smooth bed: hollows fill first, platform crests break through
+    t *= 1 + P['swale'] / P['pave_d'] * smooth_noise(G, rng, 7.0, 2) * keep
+    t += P['tail_h'] * W * (1 - sstep(0.4, 1.0, tau)) * (~rock)
+    t *= (1 - hill)                                                # the old high stands bare
+    t = np.clip(t, 0, None)
+    z = zp + t
+    # ghost-shrimp mounds + pits on calm deep open sand
+    calm = (tau < 0.95) & (t > 0.08) & (d_rock > 1.5)
+    cand = np.argwhere(calm[::10, ::10]) * 10; rr = random.Random(seed)
+    rr.shuffle(cand_l := cand.tolist()); M = []
+    for (i, j) in cand_l:
+        x, y = G.xs[j], G.ys[i]
+        if any(math.hypot(x - a, y - b) < 2.2 for a, b, *_ in M): continue
+        M.append((x, y, rr.uniform(0.35, 0.8), rr.uniform(0.05, 0.14), rr.uniform(0.25, 0.45)))
+        if len(M) >= P['mounds']: break
+    mound = np.zeros_like(z)
+    for (mx, my, r0, hh, cr) in M:
+        sl = (slice(max(0, int((my - r0 - G.y0) / res) - 1), int((my + r0 - G.y0) / res) + 2), slice(max(0, int((mx - r0 - G.x0) / res) - 1), int((mx + r0 - G.x0) / res) + 2))
+        d = np.hypot(G.X[sl] - mx, G.Y[sl] - my) / r0
+        mound[sl] += hh * np.clip(1 - d, 0, 1) ** 1.6 - hh * cr * np.exp(-(d / 0.16) ** 2)
+    z = z + mound * sstep(0.05, 0.1, t)
+    log(f'layers: pavement + veneer, {len(hills)} old highs, {len(M)} mounds ({time.time()-t0:.0f} s)')
+    # L1 rubble: settle pieces from rock edges and colonies along the current and slope
+    edge = rock & ~ndimage.binary_erosion(rock, iterations=1)
+    zg = ndimage.gaussian_filter(z, 0.1 / res); gy_, gx_ = np.gradient(zg, res)
+    pieces = []; prr = random.Random(seed + 11)
+    E = np.argwhere(edge); hE = top[E[:, 0], E[:, 1]]
+    w = np.clip(hE, 0.1, 2.5); w = w / w.sum()
+    n_edge = int(P['rubble_per_m'] * (edge.sum() * res) * float(np.clip(top[rock], 0, 2.5).mean()) * 0.5)
+    src = [('edge', E[k]) for k in rng.choice(len(E), size=n_edge, p=w)] + [('col', it) for it in colonies for _ in range(P['rubble_colony'])]
+    vmag = np.hypot(vx, vy) + 1e-6
+    taken = np.zeros((G.ny // 2 + 1, G.nx // 2 + 1), bool)  # 10 cm occupancy (catch: rubble catches on rubble)
+    for kind, s in src:
+        if kind == 'edge':
+            i, j = s; x, y = G.xs[j], G.ys[i]
+        else:
+            x, y = s['at'][0] + prr.gauss(0, 0.25), s['at'][1] + prr.gauss(0, 0.25)
+        age = prr.expovariate(1 / 2.0)
+        u_ = prr.random(); L_ = prr.uniform(0.05, 0.10) if u_ < 0.5 else (prr.uniform(0.10, 0.18) if u_ < 0.85 else prr.uniform(0.18, 0.24))
+        geo = RR.fracture(prr, age, L=L_)   # talus off a 1-2.5 m head: knuckles to fist-size blocks (rubble_rule's 4-18 cm is a colony's own rubble)
+        if not geo: continue
+        V, F = geo[0]; size = float(np.ptp(V[:, 2])) * 2 + 0.02
+        drift = min(1.0, max(RR.DRIFT_MIN, (0.022 / max(size, 1e-3)) ** 1.5))
+        budget = prr.expovariate(1 / P['travel'])
+        for _ in range(200):
+            i, j = G.ij(x, y); ii, jj = int(round(i)), int(round(j))
+            if not (0 <= ii < G.ny and 0 <= jj < G.nx): break
+            if rock[ii, jj]:   # inside the rock: push out along the distance field
+                x += prr.gauss(0, 0.03); y += prr.gauss(0, 0.03)   # broke off inside the outline: wander out
+                continue
+            stir = (1 + 0.6 * hs[ii, jj]) * (1 - 0.92 * W[ii, jj])
+            push = drift * stir * min(1.5, sp[ii, jj])
+            g = math.hypot(gx_[ii, jj], gy_[ii, jj]); grav = 0.6 * min(1, g / 0.1) * stir
+            mx = push * vx[ii, jj] / vmag[ii, jj] - (grav * gx_[ii, jj] / g if g > 1e-6 else 0)
+            my = push * vy[ii, jj] / vmag[ii, jj] - (grav * gy_[ii, jj] / g if g > 1e-6 else 0)
+            jt = prr.gauss(0, RR.TURB); mx, my = mx * math.cos(jt) - my * math.sin(jt), mx * math.sin(jt) + my * math.cos(jt)
+            m = math.hypot(mx, my)
+            if budget <= 0 or m < 0.12:
+                if not (hs[ii, jj] > 0.25 and size < RR.SCOUR_D_V11): break
+            stp = 0.03 * min(1, max(m, 0.3)); nx_, ny_ = x + mx / max(m, 1e-6) * stp, y + my / max(m, 1e-6) * stp
+            i2, j2 = G.ij(nx_, ny_)
+            if 0 <= int(i2) < G.ny and 0 <= int(j2) < G.nx and rock[int(round(i2)), int(round(j2))]:
+                # slide along the foot: take the tangential part
+                tx, ty = -(G.Y[ii, jj] - G.Y[ni[ii, jj], nj[ii, jj]]), (G.X[ii, jj] - G.X[ni[ii, jj], nj[ii, jj]]); tl = math.hypot(tx, ty) or 1
+                sg = 1 if (mx * tx + my * ty) >= 0 else -1; nx_, ny_ = x + sg * tx / tl * stp, y + sg * ty / tl * stp
+            budget -= stp * (push + 0.5 * grav); x, y = nx_, ny_
+            ti, tj = int((y - G.y0) / 0.1), int((x - G.x0) / 0.1)
+            if 0 <= ti < taken.shape[0] and 0 <= tj < taken.shape[1] and taken[ti, tj] and prr.random() < RR.CATCH: break
+        i, j = G.ij(x, y); ii, jj = int(round(i)), int(round(j))
+        if not (0 <= ii < G.ny and 0 <= jj < G.nx) or rock[ii, jj]: continue
+        ti, tj = int((y - G.y0) / 0.1), int((x - G.x0) / 0.1)
+        if 0 <= ti < taken.shape[0] and 0 <= tj < taken.shape[1]: taken[ti, tj] = True
+        yaw = prr.uniform(0, 2 * math.pi); Rr, Gg = RR.shade_age(prr, age)
+        if age >= RR.FILM_YR: Rr = prr.uniform(0.46, 0.60)   # aged talus: turf and crust dark (brief L1 'aged dark'; Terrain 14 Nov base colour 0.1-0.2)
+        pieces.append(dict(x=x, y=y, yaw=yaw, V=V, F=F, R=Rr, G=Gg, size=size, age=age))
+    log(f'rubble: {len(pieces)} pieces settled from {len(src)} breaks ({time.time()-t0:.0f} s)')
+    # rubble cover field from the pieces: the share of the bed their plans really cover (footprint area per 5 cm cell, 1 - exp(-density)),
+    # then the apron = where cover passes ~0.25 (sand lies between the pieces there; brief L1 'sand-filled between')
+    dens = np.zeros_like(z)
+    for p in pieces:
+        V = p['V']; above = V[V[:, 2] > 0]
+        if len(above) < 3: continue
+        area = float(np.ptp(above[:, 0]) * np.ptp(above[:, 1])) * 0.7
+        i, j = G.ij(p['x'], p['y']); dens[int(round(i)), int(round(j))] += area / res ** 2
+    cover = 1 - np.exp(-ndimage.gaussian_filter(dens, 0.08 / res))
+    rub = np.clip((cover - 0.08) / 0.3, 0, 1)
+    # sand film over rubble: the apron's sand sits a little higher (sand caught between pieces)
+    z = z + 0.02 * rub * sstep(0.02, 0.06, t)
+    # classes
+    pav = (1 - sstep(0.004, 0.025, t)) * (~rock)
+    rubc = rub * (1 - pav * 0.5) * (~rock)
+    hash_ = (sstep(P['tau_hash'][0], P['tau_hash'][1], tau) * (1 - pav) + 0.8 * np.clip(ndimage.gaussian_filter(rub, 0.35 / res) * 2.2 - rub, 0, 1)) * (1 - rubc) * (1 - pav) * (~rock)
+    hash_ = np.clip(hash_, 0, 1)
+    fine = np.clip(1 - pav - rubc - hash_, 0, 1) * (~rock)
+    ripple = sstep(0.5, 0.85, tau) * (1 - sstep(1.4, 1.7, tau)) * sstep(0.4, 1.2, d_rock) * sstep(0.02, 0.06, t)
+    grass_ok = (tau < 0.8) & (t > 0.1) & (d_rock > 1.5) & (pav < 0.1) & (rubc < 0.1)
+    hard = np.clip(pav + rubc, 0, 1) * (~rock)
+    F = dict(z=z.astype(np.float32), zp=zp.astype(np.float32), t=t.astype(np.float32), tau=tau.astype(np.float32), speed=sp.astype(np.float32),
+             wake=W.astype(np.float32), rock_top=top.astype(np.float32), pav=pav.astype(np.float32), rub=rubc.astype(np.float32),
+             hash=hash_.astype(np.float32), fine=fine.astype(np.float32), ripple=ripple.astype(np.float32), grass_ok=grass_ok,
+             hard=hard.astype(np.float32), flowx=vx.astype(np.float32), flowy=vy.astype(np.float32), hill=hill.astype(np.float32))
+    np.savez_compressed(os.path.join(out, 'fields.npz'), bounds=np.array(bounds, float), res=res, **F)
+    meta = dict(version=VERSION, manifest=man.get('version'), bounds=bounds, res=res, seed=seed, knolls=knolls, n_rock=len(rocks),
+                n_pieces=len(pieces), hills=hills, mounds=len(M), params=P, flow=U, secs=round(time.time() - t0))
+    return G, F, pieces, meta, rock
+
+# ---------------- outputs ----------------
+SAND0, SAND1 = (0.890, 0.800, 0.635), (0.941, 0.882, 0.753)   # rig sand0/sand1 (#e3cca2, #f0e1c0) sRGB
+PAVE = (0.66, 0.63, 0.55); PAVE_TURF = (0.47, 0.48, 0.38); HASH = (0.86, 0.80, 0.68)
+
+def albedo(F, G, seed=3):
+    rng = np.random.default_rng(seed)
+    n1 = smooth_noise(G, rng, 3.0, 2); n2 = smooth_noise(G, rng, 0.8, 2)
+    def mix(a, b, w): return np.asarray(a) * (1 - w[..., None]) + np.asarray(b) * w[..., None]
+    sand = mix(SAND0, SAND1, np.clip(0.5 + 0.35 * n1, 0, 1))
+    pave = mix(PAVE, PAVE_TURF, np.clip(0.45 + 0.5 * n2, 0, 1))
+    c = sand * F['fine'][..., None] + np.asarray(HASH) * F['hash'][..., None] + pave * F['pav'][..., None] + np.asarray(PAVE_TURF) * 0.85 * F['rub'][..., None]
+    wsum = (F['fine'] + F['hash'] + F['pav'] + F['rub'])[..., None]
+    c = np.where(wsum > 1e-3, c / np.maximum(wsum, 1e-3), sand)
+    return np.clip(c, 0, 1)
+
+def grid_mesh(G, F, mask_fn, step=1):
+    """triangles of the floor grid whose 4 corners pass mask (per quad): -> V, Fc, colours, weights"""
+    z = F['z'][::step, ::step]; X = G.X[::step, ::step]; Y = G.Y[::step, ::step]; ny, nx = z.shape
+    keepq = mask_fn(step)
+    idx = np.arange(nx * ny).reshape(ny, nx)
+    q = np.stack([idx[:-1, :-1], idx[:-1, 1:], idx[1:, 1:], idx[1:, :-1]], -1)[keepq]
+    tris = np.vstack([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
+    used = np.unique(tris); remap = -np.ones(nx * ny, int); remap[used] = np.arange(len(used))
+    V = np.c_[X.ravel(), Y.ravel(), z.ravel()][used]
+    return V, remap[tris], used
+
+def write_glb(path, V, Fc, col=None, extra=None, name='floor'):
+    """layout frame (z up) -> glTF (y up); COLOR_0 = linear albedo + alpha; extra (n,4) -> COLOR_1 (substrate weights)."""
+    import trimesh
+    Vg = np.c_[V[:, 0], V[:, 2], -V[:, 1]]
+    m = trimesh.Trimesh(Vg, Fc, process=False)
+    if col is not None:
+        m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=(np.clip(col, 0, 1) * 255).astype(np.uint8))
+    sc = trimesh.Scene(); sc.add_geometry(m, node_name=name, geom_name=name)
+    sc.export(path)
+    if extra is not None:
+        np.save(path.replace('.glb', '_w.npy'), extra.astype(np.float16))
+
+def outputs(G, F, pieces, meta, rock, out, mesh_step=1):
+    alb = albedo(F, G) ** 2.2   # glTF COLOR_0 is linear (FUNDAMENTALS)
+    st = mesh_step
+    hq = F['hard'][::st, ::st]; rq = rock[::st, ::st]
+    hq4 = (hq[:-1, :-1] + hq[:-1, 1:] + hq[1:, 1:] + hq[1:, :-1]) / 4
+    rq4 = rq[:-1, :-1] & rq[:-1, 1:] & rq[1:, 1:] & rq[1:, :-1]
+    W = np.stack([F['pav'], F['rub'], F['hash'], F['fine']], -1)[::st, ::st].reshape(-1, 4)
+    A = alb[::st, ::st].reshape(-1, 3)
+    # the floor runs on under every rock (no holes; the rock rests on it): cells inside a foot count hard
+    for nm, mfn in (('floor_soft', lambda s: (hq4 < 0.5) & ~rq4), ('floor_hard', lambda s: (hq4 >= 0.5) | rq4)):
+        V, Fc, used = grid_mesh(G, F, mfn, st)
+        if len(Fc) == 0: continue
+        write_glb(os.path.join(out, nm + '.glb'), V, Fc, col=np.c_[A[used], np.ones(len(used))], extra=W[used], name=nm)
+        meta[nm + '_tris'] = int(len(Fc))
+    # rubble pieces: one merged mesh, COLOR_0 = rubble_rule's reef_rock_rgb (linear)
+    Vs = []; Fs = []; Cs = []; o = 0
+    for p in pieces:
+        c, s = math.cos(p['yaw']), math.sin(p['yaw']); V = p['V']
+        zf = float(G.sample(F['z'], p['x'], p['y'])[0])
+        Vw = np.c_[c * V[:, 0] - s * V[:, 1] + p['x'], s * V[:, 0] + c * V[:, 1] + p['y'], V[:, 2] + zf]
+        Vs.append(Vw); Fs.append(p['F'] + o); o += len(V)
+        rgb = RR.reef_rock_rgb(p['R'], p['G']); Cs.append(np.tile(np.r_[rgb, 1.0], (len(V), 1)))
+    if Vs:
+        write_glb(os.path.join(out, 'rubble.glb'), np.vstack(Vs), np.vstack(Fs), col=np.vstack(Cs), name='floor_rubble')
+        meta['rubble_tris'] = int(sum(len(f) for f in Fs))
+    # previews
+    from PIL import Image
+    def img(a, nm, lo=None, hi=None):
+        lo = np.nanmin(a) if lo is None else lo; hi = np.nanmax(a) if hi is None else hi
+        Image.fromarray((np.clip((a - lo) / (hi - lo + 1e-9), 0, 1)[::-1] * 255).astype(np.uint8)).save(os.path.join(out, nm))
+    cls = np.zeros(F['z'].shape + (3,))
+    for w, c in ((F['fine'], (0.94, 0.88, 0.75)), (F['hash'], (0.80, 0.70, 0.55)), (F['pav'], (0.45, 0.47, 0.50)), (F['rub'], (0.35, 0.30, 0.22))):
+        cls += w[..., None] * np.array(c)
+    cls[rock] = (0.15, 0.15, 0.18); cls[F['grass_ok'] & (F['fine'] > 0.8)] *= np.array((0.85, 1.0, 0.85))
+    Image.fromarray((np.clip(cls, 0, 1)[::-1] * 255).astype(np.uint8)).save(os.path.join(out, 'map_classes.png'))
+    Image.fromarray((alb[::-1] * 255).astype(np.uint8)).save(os.path.join(out, 'map_albedo.png'))
+    img(F['z'], 'map_height.png', -0.3, 0.3); img(F['tau'], 'map_tau.png', 0, 2)
+
+def checks(G, F, rock, man, meta, knolls):
+    """the pass numbers of FLOOR.md, measured"""
+    r = {}
+    open_ = ~rock
+    tot = open_.sum()
+    for k in ('pav', 'rub', 'hash', 'fine'): r[f'share_{k}'] = round(float(F[k][open_].sum() / tot), 3)
+    dr = ndimage.distance_transform_edt(open_) * G.r; nz = open_ & (dr < 4.0); nt = nz.sum()
+    for k in ('pav', 'rub', 'hash', 'fine'): r[f'share4m_{k}'] = round(float(F[k][nz].sum() / nt), 3)
+    # relief std in 5 m windows (open floor, rubble pieces excluded)
+    w = int(5 / G.r); z = np.where(open_, F['z'], np.nan); stds = []
+    for i in range(0, G.ny - w, w):
+        for j in range(0, G.nx - w, w):
+            b = z[i:i + w, j:j + w]
+            if np.isfinite(b).mean() > 0.7: stds.append(float(np.nanstd(b)))
+    r['relief_std_5m_p10_p50_p90'] = [round(float(np.percentile(stds, q)), 3) for q in (10, 50, 90)]
+    # transition widths: distance over which the hard share goes 0.1 -> 0.9 along its gradient
+    h = F['hard']; gy, gx = np.gradient(ndimage.gaussian_filter(h, 1), G.r); g = np.hypot(gx, gy)
+    band = (h > 0.2) & (h < 0.8) & open_
+    r['transition_width_m_p50'] = round(float(np.median(0.8 / np.maximum(g[band], 1e-3))), 2) if band.any() else None
+    # R16: every colony root on hard floor or rock
+    bad = []
+    for it in man['items']:
+        if it.get('seat') != 'hard': continue
+        x, y = it['at'][:2]
+        on_rock = G.sample(F['rock_top'], x, y)[0] > 0.05   # (roof cells included: a colony on an arch roof roots on rock)
+        hv = float(G.sample(F['hard'], x, y)[0])
+        if not (on_rock or hv >= 0.5): bad.append([it['p'], x, y, round(hv, 2)])
+    n = sum(1 for it in man['items'] if it.get('seat') == 'hard')
+    r['R16_floor'] = f'{n - len(bad)}/{n}'; r['R16_bad'] = bad
+    return r
+
+def view_shares(G, F, rock, cam, w=192, h=108, maxd=30.0):
+    """floor class shares a camera sees (ray per pixel to the floor surface, rock footprints left out, no occlusion by rock bodies)"""
+    at = np.array(cam['at'], float); lk = np.array(cam['look'], float); f = lk - at; f /= np.linalg.norm(f)
+    r_ = np.cross(f, [0, 0, 1.0]); r_ /= np.linalg.norm(r_); u_ = np.cross(r_, f)
+    th = math.tan(math.radians(cam.get('vfov', 50)) / 2); a = w / h
+    py, px = np.mgrid[0:h, 0:w]; sx = (2 * (px + 0.5) / w - 1) * th * a; sy = (1 - 2 * (py + 0.5) / h) * th
+    D = f[None, None] + sx[..., None] * r_ + sy[..., None] * u_; D /= np.linalg.norm(D, axis=-1, keepdims=True)
+    down = D[..., 2] < -1e-3; tt = np.where(down, (0.0 - at[2]) / np.minimum(D[..., 2], -1e-3), np.inf)
+    for _ in range(3):   # refine onto the drawn floor
+        P = at + D * tt[..., None]; zf = G.sample(F['z'], P[..., 0].ravel(), P[..., 1].ravel()).reshape(h, w)
+        tt = np.where(down, (zf - at[2]) / np.minimum(D[..., 2], -1e-3), np.inf)
+    P = at + D * tt[..., None]; ok = down & (tt < maxd)
+    x, y = P[..., 0][ok], P[..., 1][ok]
+    inr = G.sample(rock.astype(np.float32), x, y) < 0.5
+    out = {k: round(float(G.sample(F[k], x, y)[inr].mean()), 3) for k in ('pav', 'rub', 'hash', 'fine')}
+    out['floor_px_share'] = round(float(inr.sum()) / (w * h), 3); return out
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('manifest'); ap.add_argument('pieces'); ap.add_argument('--out', required=True)
+    ap.add_argument('--res', type=float, default=0.05); ap.add_argument('--bounds'); ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--knolls', default='drop'); ap.add_argument('--mesh_step', type=int, default=1)
+    ap.add_argument('--set', action='append', default=[], help='param=value override')
+    a = ap.parse_args()
+    for kv in a.set:
+        k, v = kv.split('='); P[k] = type(P[k])(v) if not isinstance(P[k], list) else v.split(',')
+    man = json.load(open(a.manifest))
+    b = tuple(float(v) for v in a.bounds.split(',')) if a.bounds else None
+    G, F, pieces, meta, rock = build(man, a.pieces, a.out, a.res, b, a.seed, a.knolls)
+    outputs(G, F, pieces, meta, rock, a.out, a.mesh_step)
+    meta['checks'] = checks(G, F, rock, man, meta, a.knolls)
+    cams = dict(man.get('cams', {})); cams.update(man.get('cams_v8', {}))
+    meta['checks']['views'] = {k: view_shares(G, F, rock, c) for k, c in cams.items() if 'at' in c and 'look' in c}
+    meta['manifest_md5'] = hashlib.md5(open(a.manifest, 'rb').read()).hexdigest()
+    json.dump(meta, open(os.path.join(a.out, 'report.json'), 'w'), indent=1, default=str)
+    print(json.dumps(meta['checks'], indent=1))
+
+if __name__ == '__main__':
+    main()

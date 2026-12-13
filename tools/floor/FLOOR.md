@@ -1,0 +1,45 @@
+# Layered floor: pass numbers and how to run (tools/floor, 0.1.0, 13 Dec 2026)
+
+Owner: thread "Build the lagoon floor in layers". Spec: plans/look/v8/V8_BRIEF.md "FLOOR in layers" + WORLD_RULES R16 (project files).
+Intent: a lagoon floor read as a carbonate platform under a sand veneer, each layer grown by its cause (the near-bed current), calm
+and readable (Japanese garden, R10). Built like the real thing: where the current is fast the veneer is stripped to pavement, where it
+is slow sand piles up (lee tails), loose talus settles along the same current and slope. Not a painted mask.
+
+## Run
+    python3 tools/floor/layered_floor.py <manifest.json> <style_nemo piece dir> --out DIR [--set key=value ...]
+    # rig (v8 key frames): apply scene_v8_layers.patch to plans/look/v8/scene_v8.py, then add
+    #   layers=DIR hidekinds=skirt   (the floor makes its own foot; the old per-head skirts would bury it)
+Deterministic per seed, ~3 min on 4 cloud cores (rubble settle is most of it). Needs numpy, scipy, trimesh, pillow.
+Manifest fields read: items (p, at, rot, s, seat, role), flow, cams/cams_v8, optional rock_kinds. Items whose role contains
+"dead-coral outcrop" (stand-in knolls) are left out of the rock (`--knolls drop`): the floor's old hard highs replace them.
+
+## Pass numbers (measured in report.json -> checks)
+| Check | Bar | r4 (v8 v0.4.18, knolls dropped) |
+|---|---|---|
+| R16: every seat-hard colony roots on rock or hard floor (hard >= 0.5) | 100 % | 26/26 |
+| Per-view shares (ray per pixel to the floor, rock footprints out): pavement | 10-20 % | key 8.6, gate 6.8, wide 18.5, player 13.8, school 5.8 |
+| rubble | 8-15 % | key 9.8, gate 6.6, wide 7.2, player 9.0, school 2.3 |
+| shell hash | 10-15 % | key 16.1, gate 12.8, wide 12.1, player 14.3, school 5.3 |
+| fine sand | 40-60 % (open views may run over) | key 66, gate 74, wide 63, player 64, school 87 |
+| Relief std in 5 m windows (open floor) | 0.1-0.3 m | p10/p50/p90 0.04/0.08/0.14 (LOW: the brief's swales vs rock seats, see below) |
+| Transition width hard <-> sand (median) | 0.2-0.6 m | 0.28 m |
+| No hole under any rock or arch roof (floor is continuous; roof cells run under) | yes | yes (2,444 roof cells under the arch) |
+| Rock never floats: floor >= rock base + 3 cm at every foot | yes | by construction (floor_min) |
+
+Open: pavement in key/gate under 10 %: with the manifest flow (0.7, -0.7) the cameras look at the LEE side of the rocks (sand tails,
+rubble), and the scoured upstream moats face away. Physics says so; levers if the critic wants more pavement in view: plat_swale
+(more platform crests break the veneer), or the record's flow. Relief: the platform swells are faded to 0 within 2 m of rock so rock
+feet keep their seats; std 0.1+ needs the swells near rock too (rock bases reach only 0.19-0.33 m under z = 0).
+
+## Outputs
+fields.npz (z, zp pavement, t veneer, tau, speed, wake, pav/rub/hash/fine weights, ripple, grass_ok, hard, flow), floor_soft.glb +
+floor_hard.glb (COLOR_0 = linear albedo, alpha 1; hard = pavement + rubble apron cells + under-rock cells), rubble.glb (pieces, COLOR_0
+linear reef_rock_rgb), map_*.png previews, report.json. Game: the same fields feed GroundBlend (share = fine + hash, hard = pavement,
+G.rub from rubble) - see the Godot section when it lands.
+
+## Prior work (R1)
+Ported: seabed/tools/rubble_rule.py v11 (copied unchanged: fracture, shade_age, settle constants; settle law generalised from a round
+head to any rock raster + flow field), seat_field.py (horseshoe scour / lee tail / gate trough, now from the flow solve), floor_v4.py
+(mounds + pits), burrow_rule.py shapes, sand ripples crossing the flow (sand_lab / seabed_sand), the v7 rig sand material (kept as
+the fine-sand layer). Not ported: seabed_sand v58 shell field (Unreal material), gate_fall blocks (arch-specific; can be added as
+rubble sources).
