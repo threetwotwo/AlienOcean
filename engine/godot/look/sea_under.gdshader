@@ -59,9 +59,9 @@ void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
-	vec3 S = sea_slope_j(wi.xy, still, wi, cam, (water_style > 0.5 && water_style < 1.5) ? 0.0 : fine3, sj0, sj1, sjl);   // style A: no finest cascade from below (larger, softer ripple shapes)   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, (water_style > 0.5 && water_style < 1.5) ? 0.9 * fine3 : fine3, sj0, sj1, sjl);   // style A: no finest cascade from below (larger, softer ripple shapes)   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
-	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, 0.35, smoothstep(6.0, 40.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
+	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, 0.35, smoothstep(12.0, 45.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
 	float cim = clamp(dot(I, -Nm), 0.0, 1.0);
@@ -171,6 +171,7 @@ void fragment() {
 	if (water_style > 0.5 && water_style < 1.5)   // style A: a soft blue mirror; the floor seen in it keeps its brightness but takes the water's hue (no olive / sand sheet)
 		f_lit = dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * 0.3 * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
 	vec3 u_mir = glow + f_lit * exp(-c * uL);
+	if (water_style > 0.5 && water_style < 1.5) u_mir += 0.35 * w_glow(sea_gdt(normalize(vec3(Rr.xy, -0.05))), 0.0, 60.0);   // style A: troughs lifted toward the level water's glow (no oily dark blotches)
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The

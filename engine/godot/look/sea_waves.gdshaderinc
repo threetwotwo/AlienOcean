@@ -120,7 +120,7 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, out vec3 jc0, o
 	vec2 alongv = vu.xy * (fpa / mu);
 	float alongl = length(alongv);
 	float fp = max(max(fpa, 0.25 * fpa / mu), 1e-5);
-	if (water_style > 0.5 && water_style < 1.5 && vu.z > 0.0) fp *= 6.0;   // style A, from below: fine cascades fade 6x sooner (no regular ripple grid / moire at grazing)
+	if (water_style > 0.5 && water_style < 1.5 && vu.z > 0.0) fp *= mix(3.0, 1.0, smoothstep(0.15, 0.6, mu));   // style A, from below: fine cascades fade sooner only at grazing (no moire far off; fine ripple overhead kept)
 	vec3 tbw = caus_tb_weights(x);
 	float sx = 0.0, sy = 0.0, dxx = 0.0, dyy = 0.0, dxy = 0.0, vxx = 0.0, vyy = 0.0;
 	float j0xx = 1.0, j0yy = 1.0, j0xy = 0.0;
