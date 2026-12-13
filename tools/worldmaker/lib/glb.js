@@ -26,6 +26,7 @@ function read(file) {
     return out; };
   const P = [], I = [];
   const walk = (ni, parent) => { const n = json.nodes[ni], M = mul(parent, mat4(n));
+    if (/_COL_|-colonly$|_col$/i.test(n.name || "")) return;   // collision hulls (<piece>_COL_NN, Godot -colonly) are not visible form: their flat tops read as fake shelves (surfaces, 13 Dec)
     if (n.mesh !== undefined) for (const pr of json.meshes[n.mesh].primitives) { if (pr.mode !== undefined && pr.mode !== 4) continue;
       const pos = acc(pr.attributes.POSITION), base = P.length / 3, nv = pos.length / 3;
       for (let v = 0; v < nv; v++) { const x = pos[3 * v], y = pos[3 * v + 1], z = pos[3 * v + 2]; P.push(M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]); }
