@@ -175,8 +175,7 @@
    "rot": 4.2,
    "seat": "hard",
    "role": "cluster small: brain 0.45 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view",
-   "opt": "cluster"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
   },
   {
    "p": "kf_boulder_c4",
@@ -188,8 +187,7 @@
    "rot": 1.7,
    "seat": "hard",
    "role": "cluster small: boulder 0.5 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view",
-   "opt": "cluster"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
   },
   {
    "p": "kf_staghorn_c3",
@@ -201,8 +199,7 @@
    "rot": 0.9,
    "seat": "hard",
    "role": "cluster small: staghorn 0.5 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view",
-   "opt": "cluster"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
   },
   {
    "p": "kf_table_c4",
@@ -214,8 +211,7 @@
    "rot": 3.0,
    "seat": "hard",
    "role": "cluster small: table 0.6 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view",
-   "opt": "cluster"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
   },
   {
    "p": "kf_staghorn_c1",
@@ -227,8 +223,7 @@
    "rot": 2.3,
    "seat": "hard",
    "role": "cluster medium: staghorn 0.9 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view",
-   "opt": "cluster"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
   },
   {
    "p": "kf_brain_c7",
@@ -240,8 +235,7 @@
    "rot": 1.1,
    "seat": "hard",
    "role": "cluster medium: brain 0.85 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view",
-   "opt": "cluster"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
   },
   {
    "p": "kf_table_c3",
@@ -253,8 +247,7 @@
    "rot": 0.4,
    "seat": "hard",
    "role": "cluster hero: table L 1.5 m",
-   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view",
-   "opt": "cluster"
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
   },
   {
    "p": "kf_coral_rubble",
