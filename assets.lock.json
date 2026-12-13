@@ -2079,6 +2079,202 @@
    "bytes": 709916,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r4.glb",
+   "md5": "e1424b863d5ed9ca061d0f283667ead9",
+   "bytes": 1104480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r4_skirt.glb",
+   "md5": "447145c7c7f756a4c8f9e9af9a9b7b49",
+   "bytes": 1202884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r4.glb",
+   "md5": "96c6f83cb2a30c7f28c0e1311925b1ee",
+   "bytes": 1277736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r4_skirt.glb",
+   "md5": "a0822c4779e6bd49bea6ba984a93e811",
+   "bytes": 1222856,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r4.glb",
+   "md5": "043b1d36bc2ce449f94870a952b07f30",
+   "bytes": 1364712,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r4_skirt.glb",
+   "md5": "1cf5676691f8a6b839533f803d9c750a",
+   "bytes": 1441128,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r4.glb",
+   "md5": "1048dc5c017036a7a5fbdea8a6fb7428",
+   "bytes": 156356,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r4_skirt.glb",
+   "md5": "d89cfd1af237a04051db2ac914a05f1e",
+   "bytes": 246468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r4.glb",
+   "md5": "832629dae2ee056c2fb4b228c9421442",
+   "bytes": 305076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r4_skirt.glb",
+   "md5": "d5e53f73754f4e3d44f2db363ff1d6a9",
+   "bytes": 357164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r4.glb",
+   "md5": "713b1c29067453d10bdc8ae2d1e8431e",
+   "bytes": 662624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r4_skirt.glb",
+   "md5": "5d8c1c27d3c5c38b34f95d5afd324de1",
+   "bytes": 784960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r4.glb",
+   "md5": "d2d25c447725afec4a5eec0c1ba69a6b",
+   "bytes": 922060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r4_skirt.glb",
+   "md5": "7ba341a3cb3c3a2a6eaa7cea7d6a2361",
+   "bytes": 895864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r4.glb",
+   "md5": "1703a656287971b53015fdac478460d6",
+   "bytes": 1264032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r4_skirt.glb",
+   "md5": "9bdea79d26379e9a911d554d333f7dd2",
+   "bytes": 1269892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r4.glb",
+   "md5": "dc48844bec95e20e525a004425fae958",
+   "bytes": 1247136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r4_skirt.glb",
+   "md5": "f31a1dd797b4f31b144171ae0207ecc7",
+   "bytes": 1507660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r4.glb",
+   "md5": "9e4d8e37b51aceb57fbbf4bd03ee9b1c",
+   "bytes": 631012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r4_skirt.glb",
+   "md5": "b9c52e4168e83cd66e1f1af61c6ba40d",
+   "bytes": 532804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r4.glb",
+   "md5": "4957e804ed6ce26f10c76a75249f9c1e",
+   "bytes": 851564,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r4_skirt.glb",
+   "md5": "1303b1ff05804daedcf4bc33b58aae96",
+   "bytes": 702512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r4 (rock_head.py 0.3.0: undercut rims, waist, joints, bigger lobes; H2/S14/S18/S24a planed seat shelf >=1.6 m; R3 pass on ledges.js ed98d0c): supersedes _r3"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_1_v73.glb",
+   "md5": "48797dd6ff6a432e629b51dfc9bbedc9",
+   "bytes": 319696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_2_v73.glb",
+   "md5": "2c3895cf1c233c9fac3368dfdb5ba312",
+   "bytes": 323300,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_3_v73.glb",
+   "md5": "e9351056dbcb6cb3c2de1bebe0eb1bbc",
+   "bytes": 327312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v73.glb",
+   "md5": "6a8ca3e11e052c41e56ea2128d58814a",
+   "bytes": 274892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v73.glb",
+   "md5": "2c87b7258173d63beacd1cc908034b0b",
+   "bytes": 276220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_3_v73.glb",
+   "md5": "464e3317e000eba0652d1ce6fdda2f61",
+   "bytes": 276660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
   }
  ]
 }

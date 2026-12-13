@@ -1,4 +1,4 @@
-"""rock_head.py 0.2.1 (lagoon surfaces thread, 13 Dec 2026; v8 ceiling key frames, plans/look/v8/V8_BRIEF.md + WORLD_RULES.md rule 3).
+"""rock_head.py 0.3.0 (lagoon surfaces thread, 13 Dec 2026; v8 ceiling key frames, plans/look/v8/V8_BRIEF.md + WORLD_RULES.md rule 3).
 
 Grows a NEW lagoon head (v8: N1, H1, H2 microatoll, skyline heads, the three-tier bommie, pinnacles) by the same causes as
 rock_bommie.py (World Maker tools/worldmaker/lib/rock_wall.js, PR #313), ported, not rebuilt:
@@ -29,7 +29,10 @@ def main():
     ap.add_argument('--height', type=float, required=True); ap.add_argument('--base', type=float, default=1.4)
     ap.add_argument('--top', type=float, default=0.7); ap.add_argument('--elong', type=float, default=1.0, help='plan x/y stretch')
     ap.add_argument('--heads', type=int, default=3, help='stacked heads (swells) up the column')
-    ap.add_argument('--lobe', type=float, default=0.28); ap.add_argument('--cluster', type=int, default=1); ap.add_argument('--swell', type=float, default=0.0); ap.add_argument('--sink', type=float, default=0.3)
+    ap.add_argument('--lobe', type=float, default=0.28); ap.add_argument('--cluster', type=int, default=1); ap.add_argument('--swell', type=float, default=0.0); ap.add_argument('--lobef', type=float, default=1.3)
+    ap.add_argument('--undercut', type=float, default=0.0, help='r4: borers work the shaded underside of each bench -> overhanging rim')
+    ap.add_argument('--waist', default='', help='r4: extra stillstand notch heights with no bench (a waist on a tier)')
+    ap.add_argument('--terrace', default='', help='r4: "z,w" one wide shelf at height z (target frame), about w m across'); ap.add_argument('--joints', type=int, default=0, help='r4: vertical joint planes dissolved through the head (arch-scale breakup)'); ap.add_argument('--sink', type=float, default=0.3)
     ap.add_argument('--ledges', default='', help='stillstand heights above the floor, comma list')
     ap.add_argument('--notch', type=float, default=1.0); ap.add_argument('--notchW', type=float, default=0.12)
     ap.add_argument('--band', type=float, default=0.34); ap.add_argument('--hard', type=float, default=0.2)
@@ -54,10 +57,17 @@ def main():
         r = b0 + (t0_ - b0) * t ** 0.85
         r = r * (1 + a.swell * np.cos(2 * math.pi * a.heads * t + 0.6 * fbm3(X * 0, Y * 0, Z, 0.8, a.seed + sd + 5, 1)))
         th = np.arctan2(Yc, Xc); ux, uy = np.cos(th), np.sin(th)
-        r = r * (1 + a.lobe * fbm3(ux * 1.3 + 7, uy * 1.3 + 3, Z * 0.9, 1.0, a.seed + sd + 9, 3))
+        r = r * (1 + a.lobe * fbm3(ux * a.lobef + 7, uy * a.lobef + 3, Z * 0.9, 1.0, a.seed + sd + 9, 3))
         dome = np.sqrt(np.clip(1 - ((Z - (Hc - 0.45)) / 0.55).clip(0, None) ** 2, 0, 1))   # the top head rounds over the last ~0.5 m
         return sm((r * dome - np.hypot(Xc / a.elong, Yc)) / (2 * cs) + 0.5) * (Z < Hc + 0.05)
     R = column(0.0, 0.0, H, a.base, a.top, 0)
+    if a.terrace:   # r4 (reef life v041 rule 4: big colonies need seats): a satellite head planed at an older, lower stillstand (as the
+        # microatoll tops are planed at today's low water) fused to one side of the stack -> one wide flat shelf at zt
+        zt_, w_ = [float(v) for v in a.terrace.split(',')]; zt_ *= a.over; az_ = np.random.default_rng(a.seed + 400).uniform(0, 2 * math.pi)
+        tcx, tcy = (a.base * 0.75 + 0.25 * w_) * math.cos(az_), (a.base * 0.75 + 0.25 * w_) * math.sin(az_)
+        main_up = R > 0.5
+        sat = sm((0.5 * w_ + 0.1 - np.hypot(X - tcx, Y - tcy)) / (2 * cs) + 0.5) * (Z < zt_)
+        tmask = (np.hypot(X - tcx, Y - tcy) < 0.5 * w_ + 0.25)[:, :, 0]
     rng = np.random.default_rng(a.seed)
     for k in range(a.cluster):
         ang = rng.uniform(0, 2 * math.pi); hk = rng.uniform(0.45, 0.75); bk_ = a.base * rng.uniform(0.45, 0.6)
@@ -76,11 +86,25 @@ def main():
             br = np.clip(a.notch * (0.55 + 0.9 * fbm3(cx * 2 + k, cy * 2, Z * 0, 1.0, a.seed + 61 + k, 2)), 0, 1.3 * a.notch)   # notch breaks round the head
             notch += br * np.exp(-((Z - zn) / a.notchW) ** 2)
             bk = sm(0.5 + 1.5 * fbm3(cx * 1.5, cy * 1.5, Z * 0 + k, 1.0, a.seed + 71 + k, 2))   # bench patchy round the head: runs and stops
-            inb = (Z < zn - a.notchW) & (Z > zn - a.notchW - a.band)
+            bd = a.band * (0.65 + 0.7 * np.random.default_rng(a.seed + 200 + k).random())   # r4: unequal tier thickness
+            inb = (Z < zn - a.notchW) & (Z > zn - a.notchW - bd)
             hard = np.where(inb, np.minimum(hard, 1 - (1 - a.hard) * bk), hard)
+            if a.undercut > 0:   # r4: the bench's shaded underside is bored back -> the rim overhangs with a dark soffit
+                zu = zn - a.notchW - bd - 0.7 * a.notchW
+                prof = np.where(Z > zu, np.exp(-((Z - zu) / (0.8 * a.notchW)) ** 2), np.exp(-(zu - Z) / 0.35))   # sharp soffit, long sloping wall below (no floor = no extra shelf)
+                notch += a.undercut * br / a.notch * prof * (Z < zn - a.notchW - bd)
+        for k, zw in enumerate([float(v) * a.over for v in a.waist.split(',') if v.strip()]):   # r4: a waist (notch with no bench)
+            bw = sm(0.3 + 1.2 * fbm3(cx * 1.2 + 9, cy * 1.2, Z * 0 + k, 1.0, a.seed + 91 + k, 2))
+            notch += 2.2 * a.notch * bw * np.exp(-((Z - zw) / (1.4 * a.notchW)) ** 2)
+        rj = np.random.default_rng(a.seed + 300)
+        for k in range(a.joints):   # r4: vertical joints (rock_wall alcove joint): dissolution along a wobbly plane, foot to top
+            az = rj.uniform(0, math.pi); off = rj.uniform(-0.35, 0.35) * a.base
+            dj = np.abs(X * math.cos(az) + Y * math.sin(az) - off + 0.12 * fbm3(X, Y, Z, 0.8, a.seed + 310 + k, 2))
+            notch += 1.4 * a.notch * np.exp(-(dj / 0.09) ** 2) * sm((Z - 0.2) / 0.3) * sm(0.2 + 1.2 * fbm3(X * 0, Y * 0 + k, Z, 0.7, a.seed + 320 + k, 1))
         Wk = (a.retreat + notch) * hard * (0.4 + 0.6 * sm(Z / 0.25))   # the buried foot retreats less (no flared pool at the floor)
         for st in range(a.dsteps):
             op = openness(R); R = np.maximum(0, R - a.drate * op * Wk).astype(np.float32)
+    if a.terrace: R = np.maximum(R, sat.astype(np.float32))   # the planed satellite joins after the face retreat (its rim is not eaten back)
     # 3. accretion (rock_bommie stage 3) with the low-water cap
     W = {(0,0,-1): 1.0, (0,0,1): 0.1, (1,0,0): 0.3, (-1,0,0): 0.3, (0,1,0): 0.3, (0,-1,0): 0.3}
     light = np.exp(-(a.water - np.clip(Z, 0, a.water)) / 6.0) * sm(Z / 0.4)
@@ -95,6 +119,9 @@ def main():
         gain = np.where((R < 1) & ~keep, light * recruit * np.minimum(1, g / 0.45) ** 1.5, 0.0)
         R = (np.minimum(1.0, R + a.rate * gain) * capf).astype(np.float32)
     if a.cap > 0: R = R * capf   # the dead top: planed at low water
+    if a.terrace:   # plane the shelf: nothing stands above zt over the satellite except the stack itself
+        keep_main = np.repeat(main_up.any(axis=2, keepdims=False)[:, :, None], R.shape[2], 2) if False else main_up
+        R = np.where(tmask[:, :, None] & (Z > zt_) & ~ndimage.binary_dilation(main_up, iterations=1), np.minimum(R, 1 - sm((Z - zt_) / 0.05)), R).astype(np.float32)
     # 4. smoothing + iso + decimate
     R = ndimage.gaussian_filter(R, a.smooth); R[:, :, 0] = 0
     v, f, _, _ = measure.marching_cubes(R, 0.5, spacing=(cs, cs, cs)); v = v + lo + 0.5 * cs
@@ -122,7 +149,7 @@ def main():
     big = max([x[1] for x in sh], default=0); sh = [x for x in sh if x[1] >= 0.25 and x[1] >= 0.2 * big]
     gaps = [round(sh[i + 1][0] - sh[i][0], 2) for i in range(len(sh) - 1)]
     r3 = (2 <= len(sh) <= 3) and all(0.4 <= g <= 0.85 for g in gaps)
-    rec = {'tool': 'rock_head.py 0.2.1', 'args': vars(a), 'tris': len(m.faces), 'watertight': bool(m.is_watertight),
+    rec = {'tool': 'rock_head.py 0.3.0', 'args': vars(a), 'tris': len(m.faces), 'watertight': bool(m.is_watertight),
            'bounds': m.bounds.round(2).tolist(), 'top_z': round(float(m.bounds[1, 2]), 2), 'ledge_tops_z': pk,
            'ledge_area_m2': [round(float(hist[int(round((z - 0.175) / 0.05))]), 2) for z in pk], 'shelves_z': [round(x[0], 2) for x in sh], 'shelves_m2': [round(x[1], 2) for x in sh], 'shelf_gaps': gaps, 'r3_pass_local': bool(r3), 'z_scale': round(k, 3), 's': round(time.time() - t0, 1)}
     json.dump(rec, open(a.out + '.json', 'w'), indent=1); print(json.dumps({k: rec[k] for k in rec if k != 'args'}))

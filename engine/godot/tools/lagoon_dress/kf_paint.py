@@ -42,6 +42,7 @@ CORAL_KINDS = {
     # v8 kinds (V8_BRIEF.md species palette; colony.js v71 cathedral_spire / wall_plates; piece kf_<kind word>_..): colour from the brief
     'cathedral': dict(under=0.60, tips='height', groove=0.25, colours=None, hex='#aeb6d6'),   # 3 cathedral: pale blue-lilac
     'wall':      dict(under=0.45, tips='rim', groove=0.30, colours=None, hex='#7d64a3'),      # 9 plates: violet (steep faces, light 0.2-0.5)
+    'fan':       dict(under=0.50, tips='height', groove=0.20, colours=None, hex='#5e4590'),   # 10 fan: deep violet (v73 open lattice; translucency = shader, not paint)
 }
 
 def lin(h, k=1.0):
