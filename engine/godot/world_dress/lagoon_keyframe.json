@@ -386,5 +386,148 @@
    ],
    "vfov": 46
   }
+ },
+ "life": {
+  "why": "v8 life (13 Dec 2026, thread 'Put life in the key and wide views'): the place's fish as data, read by GameRoot (world_dress/dress_cell.gd life_schools). V8 brief: KEY 120 trevally from the gate + hero wrasse right third; WIDE the school behind the bommie; SCHOOL 300+ trevally as one comma; one school and one hero per view; small fish within 1.5 m of their host (rule 14). Paths are closed loops that a few informed fish follow (school_sim.gd D10); z = metres above the sand.",
+  "sand_y": -0.1,
+  "schools": [
+   {
+    "id": "open_lagoon_trevally",
+    "species": "trevally",
+    "count": 300,
+    "seed": 1,
+    "path": [
+     [
+      26,
+      0,
+      1.2
+     ],
+     [
+      36,
+      -2,
+      1.3
+     ],
+     [
+      46,
+      0,
+      1.3
+     ],
+     [
+      47,
+      8,
+      1.3
+     ],
+     [
+      44,
+      15,
+      1.2
+     ],
+     [
+      34,
+      16,
+      1.2
+     ],
+     [
+      26,
+      13,
+      1.2
+     ]
+    ],
+    "path_phase_m": 0.0,
+    "lead_frac": 0.08,
+    "home_r_m": 6.0,
+    "why": "the school camera's school (school 0, V8 SCHOOL: 300+ trevally as one comma): adults on a ~70 m loop in the open lagoon east of the key frame, out of the key, wide and gate views; strung out behind its leaders",
+    "curious": 0.0,
+    "spawn_len_m": 9.0
+   },
+   {
+    "id": "arch_trevally",
+    "species": "trevally",
+    "count": 120,
+    "seed": 2,
+    "path": [
+     [
+      1.4,
+      11.5,
+      0.9
+     ],
+     [
+      1.3,
+      9.5,
+      1.0
+     ],
+     [
+      0.9,
+      7.6,
+      1.25
+     ],
+     [
+      0.1,
+      6.3,
+      1.5
+     ],
+     [
+      -1.5,
+      5.6,
+      1.6
+     ],
+     [
+      -4.0,
+      5.8,
+      1.5
+     ],
+     [
+      -6.5,
+      7.2,
+      1.3
+     ],
+     [
+      -7.6,
+      10.0,
+      1.2
+     ],
+     [
+      -6.5,
+      14.5,
+      1.1
+     ],
+     [
+      -3.0,
+      16.5,
+      1.0
+     ],
+     [
+      1.0,
+      15.5,
+      0.9
+     ],
+     [
+      1.6,
+      13.5,
+      0.9
+     ]
+    ],
+    "path_phase_m": 4.6,
+    "lead_frac": 0.1,
+    "home_r_m": 5.0,
+    "why": "key frame v7c's school passing through the arch, as juveniles (v7c school_v7: juvenile trevally; juveniles school in lagoons, adults are solitary predators: scene_v7.py), body 0.18 m: out of the gate toward the key camera, turning left in front of the arch (the comma), round the left end of the arch, back behind it to the gate (~30 m loop, ~2 min); in the key and wide views while it is in front of the arch",
+    "body_m": 0.18,
+    "curious": 0.0
+   }
+  ],
+  "heroes": [
+   {
+    "id": "hero_wrasse",
+    "species": "wrasse",
+    "home": [
+     0.2,
+     1.9,
+     0.5
+    ],
+    "host": "kf_table_5",
+    "home_r_m": 0.45,
+    "why": "key frame v7c's hero wrasse, right third of the key view, living at the warm table coral (-0.5, 2.9): home 1.2 m from its centre, tether 0.45 m (rule 14: within 1.5 m of its host), ~2 m from the key camera (v7c's hero swam ~1 m from the lens)"
+   }
+  ]
  }
 }

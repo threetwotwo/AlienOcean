@@ -1,5 +1,27 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (13 Dec 2026, v8 life): one trevally school through the arch and a hero wrasse in the key and wide views
+- Before: the key and wide coherence views showed no fish (the two untethered trevally schools drifted away; trevally has no home
+  radius), and the school view showed both schools side by side. Brief: plans/look/v8/V8_BRIEF.md (KEY 120 trevally from the gate,
+  hero wrasse right third; one school and one hero per view; small fish within 1.5 m of their host). Log: plans/look/v8_life/progress.md.
+- M31 D10 lead path (core/m31_school/school_sim.gd): a few informed fish (Couzin et al. 2005) pursue a point travelling a closed path
+  and ease their speed to keep with it; the rest only school; the home tether follows the travelling point. The school strings out
+  behind its leaders and bends where the path turns (the comma). No path = no change (golden trace unchanged). S21 checks it.
+- The fish's floor is the first face BELOW it (env floor_below): floor_height starts at the top, so under the arch the lintel was the
+  floor and the depth band lifted the school into it.
+- FishSchool: path, path_speed_m, path_phase_m, lead_frac, home_radius_m, curious, spawn_len_m, a per-species look (school_species.json
+  'look', 'look_in_style'.<style> for a species without that style's export). GameRoot adds the dress manifest's 'life' block
+  (DressCell.life_schools: layout frame, z above the sand); TestLevel takes its fish from the place when it has one.
+- world_dress/lagoon_keyframe.json 'life': school 0 = 300 adult trevally on a ~70 m loop in the open lagoon east of the key frame
+  (the school camera's school, out of key/wide/gate); arch school = 120 JUVENILE trevally (0.18 m; v7c's school was juveniles) on a
+  ~30 m loop out of the gate, turning left in front of the arch and back round behind it (in the key and wide views at the shot,
+  ~2 min loop); hero wrasse (count 1, tether 0.45 m) at the warm table coral, right third of the key view, ~2 m from the lens.
+- Wrasse (school_species.json 'wrasse', asset thalassoma_lunare): the maker's round-6 coat (record colours: warm yellow); its
+  style-A coat is a STAND-IN gap (the maker's nemo profile repaints a wrasse as a blue-backed silver fish); under AO_STYLE=nemo it
+  takes style A's light terms. S22 checks the 1.5 m host rule.
+- tools/life_probe.gd: headless, ~30 s: fish per coherence camera (in frustum / seen past rock) at the shot's moment, a ray-cast
+  depth picture per view with the fish on it, a layout-frame plan with rock at fish height and the school paths.
+
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
 - J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
   swimming papers measure the dolphin kick (sources and bands: plans/girl_body/motion_hybrid/lever4/swim.md). Before: 14

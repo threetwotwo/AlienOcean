@@ -1,6 +1,6 @@
 ## TestLevel 0.1.0 (adapters/godot/test_level; test level thread, 28 Nov 2026): the playtest scene Gary opens on his Mac (T1 of
 ## plans/test_level/PLAN.md in the project files). It builds the shared GameRoot (no second loop or clock) with the dressed
-## key-frame lagoon, two trevally schools, the sea, sky and water light, and gives every system a switch, a teleport list and
+## key-frame lagoon, its fish (the place's 'life' block: trevally schools, a hero wrasse), the sea, sky and water light, and gives every system a switch, a teleport list and
 ## an issue report. The debug panel (debug_panel.gd) is only a view on this node: everything here runs headless for the test
 ## (tests/test_test_level.gd), so the cloud checks the same switches Gary flips.
 ##
@@ -49,8 +49,11 @@ func _ready() -> void:
 	game.world = e.call("AO_WORLD")                  # AO_WORLD=island: the streamed 4 x 4 km open world (milestone 0.12.0)
 	game.start_day = int(e.call("AO_DAY", str(SkyClock.START_DAY)))   # look checks pin day 0 (their refs' tide)
 	game.spawn_feet = Vector3(24.0, 1.2, 22.0)      # just behind the key-frame camera (anchor 24, 20), swimming
-	for i in 2:
-		game.schools.append({"species": "trevally", "home": [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)][i], "seed": i + 1})
+	# the fish: the authored place's own life (world_dress manifest 'life' block: the open-lagoon school, the arch school on its
+	# path, the hero wrasse on its host; v8 life 13 Dec); without the place, the two trevally schools as before
+	if game.dress_manifest == "" or not DressCell.load_manifest(game.dress_manifest).has("life"):
+		for i in 2:
+			game.schools.append({"species": "trevally", "home": [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)][i], "seed": i + 1})
 	game.input_source = _read_input
 	add_child(game)
 	if game.reader == null:                          # input_source set, so GameRoot made no reader: the level owns one
@@ -190,7 +193,11 @@ func interact_targets() -> Array:
 
 func _on_interact(id: String) -> void:
 	samples[id] = samples.get(id, 0) + 1
-	ui.toast("Trevally sample logged  (%d from this school)" % samples[id])
+	var i := int(id.get_slice(":", 1))
+	var sp: String = game.school_nodes[i].species_id if i < game.school_nodes.size() else "trevally"
+	var label: String = {"trevally": "Trevally", "wrasse": "Moon wrasse"}.get(sp, sp.capitalize())
+	var one: bool = i < game.school_nodes.size() and game.school_nodes[i].sim != null and game.school_nodes[i].sim.N == 1
+	ui.toast("%s sample logged  (%d from this %s)" % [label, samples[id], "fish" if one else "school"])
 
 func _asset_dir(p: String) -> String:
 	if DirAccess.dir_exists_absolute(p): return p

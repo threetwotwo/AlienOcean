@@ -34,6 +34,43 @@ var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
 var _tex := {}
 
+## The place's own life (v8 life, 13 Dec 2026): the manifest's 'life' block -> GameRoot school configs in world metres. Layout
+## frame as every item (x right, y forward, z up); z is metres above the place's sand (life.sand_y, the anchor's measured sand
+## height in world y). A school: {id, species, count, seed, path: [[x, y, z], ...] closed, path_phase_m (its head at t = 0),
+## path_speed_m, lead_frac, home_r_m, curious (circling a calm diver, record's if absent), spawn_len_m (strung out over this length behind its head at the start), body_m (drawn and simulated body length; default the export's)}; a hero: {id, species, count 1, home: [x, y, z], host (the item it lives on), home_r_m}.
+## Order: schools first, then heroes (school 0 is the one the school camera and the "Trevally school" teleport use).
+func life_schools() -> Array:
+	var L: Dictionary = manifest.get("life", {})
+	var y0 := float(L.get("sand_y", 0.0))
+	var w := func(v: Array) -> Vector3: return to_world(v) + Vector3.UP * y0
+	var out := []
+	for sc in L.get("schools", []):
+		var pts := PackedVector3Array()
+		for v in sc.get("path", []): pts.append(w.call(v))
+		var cfg := {"species": String(sc.species), "count": int(sc.get("count", 0)), "seed": int(sc.get("seed", out.size() + 1)),
+			"id": String(sc.get("id", "")), "path": pts, "path_phase": float(sc.get("path_phase_m", 0.0)),
+			"path_speed": float(sc.get("path_speed_m", 0.0)), "lead_frac": float(sc.get("lead_frac", 0.1)),
+			"home_r": float(sc.get("home_r_m", -1.0))}
+		if sc.has("body_m"): cfg["body_m"] = float(sc.body_m)
+		if sc.has("curious"): cfg["curious"] = float(sc.curious)
+		if sc.has("spawn_len_m"): cfg["spawn_len"] = float(sc.spawn_len_m)
+		cfg["home"] = _path_point(pts, cfg.path_phase) if pts.size() >= 3 else w.call(sc.get("home", [0, 0, 1]))
+		out.append(cfg)
+	for h in L.get("heroes", []):
+		out.append({"species": String(h.species), "count": int(h.get("count", 1)), "seed": int(h.get("seed", 100 + out.size())),
+			"id": String(h.get("id", "")), "home": w.call(h.home), "home_r": float(h.get("home_r_m", 0.6)), "host": String(h.get("host", ""))})
+	return out
+
+static func _path_point(pts: PackedVector3Array, s_: float) -> Vector3:
+	var L_ := 0.0
+	for q in pts.size(): L_ += pts[q].distance_to(pts[(q + 1) % pts.size()])
+	var u := fposmod(s_, maxf(L_, 1e-6))
+	for q in pts.size():
+		var d := pts[q].distance_to(pts[(q + 1) % pts.size()])
+		if u <= d: return pts[q].lerp(pts[(q + 1) % pts.size()], u / maxf(d, 1e-9))
+		u -= d
+	return pts[0]
+
 static func load_manifest(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null: push_warning("no dress manifest " + path); return {}
