@@ -44,6 +44,7 @@ CORAL_KINDS = {
     'wall':      dict(under=0.45, tips='rim', groove=0.30, colours=None, hex='#7d64a3'),      # 9 plates: violet (steep faces, light 0.2-0.5)
     'fan':       dict(under=0.50, tips='height', groove=0.20, colours=None, hex='#5e4590'),   # 10 fan: deep violet (v73 open lattice; translucency = shader, not paint)
     'sponge':    dict(under=0.55, tips='height', groove=0.25, colours=None, hex='#6a63a8', tip='#46407a'),   # barrel sponge (colony.js v75 colours)
+    'cup':       dict(under=0.55, tips='height', groove=0.25, colours=None, hex='#f0bf98', tip='#fff1dc'),   # cup_coral cluster (colony.js v78: pale peach, cream mouths; reads in the shade under benches)
 }
 # v8 r4 palette candidate (lead Fable v8 r4, colony.js v75 colours: one warm accent = the orange crown table only). Opt-in so the
 # baseline pieces repaint unchanged: AO_CORAL_PAL=v75 -> export pieces under _v75 names (gap plan candidates rule).
@@ -51,7 +52,8 @@ CORAL_PAL = {'v75': {'finger': ('#7fa8a4', '#b8d4cf'), 'staghorn': ('#d8cdb4', '
                      'sponge': ('#6a63a8', '#46407a'), 'wall': ('#8e6a8c', '#c9a9c4')}}
 CORAL_PAL['v76'] = dict(CORAL_PAL['v75'], brain=('#5f9a86', '#9cc6ae'))   # colony.js v76: brain teal-green (lead v8 r4)
 CORAL_PAL['v77'] = dict(CORAL_PAL['v76'], brain=('#3f9c96', '#86cfc4'), finger=('#5fb2b4', '#9fdcdc'))   # colony.js v77 (lead r5: true teal brain, clearer finger)
-PAL_VC = {'v77': {'brain': 1.0}}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
+CORAL_PAL['v78'] = dict(CORAL_PAL['v77'], cup=('#f0bf98', '#fff1dc'), sponge=('#b0a4d8', '#8e82c0'))   # colony.js v78 (lead r5: under-bench tier reads in shadow)
+PAL_VC = {'v77': {'brain': 1.0}, 'v78': {'brain': 1.0}}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):

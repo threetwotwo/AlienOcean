@@ -2940,6 +2940,48 @@
    "bytes": 315516,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name): table v68 geometry + v68 paint, kf_paint AO_TABLE_TOP=hold4 (A22 v68p3 blind: cream rim kept; its width 6-24 % and strength wander along the edge, fading where the margin faces down)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cup_1_v78.glb",
+   "md5": "250cb5f4eb55818815341815609a511a",
+   "bytes": 290164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cup_2_v78.glb",
+   "md5": "4dedfbb7a7a867cf2680c05d88e8067a",
+   "bytes": 285996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cup_3_v78.glb",
+   "md5": "431b12b077edba66a11d5b0439d052e2",
+   "bytes": 288488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_1_v78.glb",
+   "md5": "1584722fe30f2286d0f0cd99658156e6",
+   "bytes": 304380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_2_v78.glb",
+   "md5": "c64e1e42c9a5ea9d1a40e4087c9d0f3a",
+   "bytes": 300148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_3_v78.glb",
+   "md5": "3fed411e15aface6bccdce30666d6281",
+   "bytes": 303060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
   }
  ]
 }
