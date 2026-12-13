@@ -715,6 +715,10 @@ func apply(cam_y: float) -> Dictionary:
 		# the sun as seen from under a wavy surface: its disc refracted (0.53 / 1.333 deg) widened by the waves' slope, each
 		# facet bending the beam by (1 - 1/1.333) x its slope: so shadows are crisp at contact and soften with height
 		light.light_angular_distance = SUN_DISC_DEG / WaterOptics.N_WATER + 2.0 * (1.0 - 1.0 / WaterOptics.N_WATER) * sea_rms_slope * 57.2958
+		# style A (A21 re-check: striped, grainy shadow bands from the fish school and under the table): a soft-sun floor, so
+		# shadows cast from a metre up blur into soft pools as v7c's do (contact stays crisp); AO_SUN_SPREAD_DEG overrides
+		if STYLE == "nemo" or OS.get_environment("AO_SUN_SPREAD_DEG") != "":
+			light.light_angular_distance = maxf(light.light_angular_distance, float(OS.get_environment("AO_SUN_SPREAD_DEG")) if OS.get_environment("AO_SUN_SPREAD_DEG") != "" else 6.0)
 		# Without GI, the ambient stays one colour (the field's mean); Godot's sky-sourced ambient read black in the 28 Nov
 		# check (cubemap ambient path, open question), and SDFGI replaces the ambient anyway.
 		var amb: Vector3 = (ek + eu) * 0.5 / PI * exposure            # ambient is in buffer units (measured 27 Nov)
