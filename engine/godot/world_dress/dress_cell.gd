@@ -196,7 +196,11 @@ func _add(it: Dictionary, p: String) -> void:
 	var inst := tpl.duplicate() as Node3D
 	var holder := Node3D.new(); holder.name = "%s_%d" % [p, items.size()]
 	var s := float(it.get("s", 1.0))
-	holder.transform = Transform3D(anchor_xform.basis * Basis(Vector3.UP, float(it.get("rot", 0.0))).scaled(Vector3.ONE * s), to_world(it.at))
+	var b := Basis(Vector3.UP, float(it.get("rot", 0.0)))
+	if it.has("tilt"):   # layout v0.4.8 "tilt": [angle, azimuth] (rad): up leans by angle toward layout azimuth atan2(dy, dx), after rot, about the seat point (same as rig scene_v8.py)
+		var az := float(it.tilt[1])
+		b = Basis(kf([-sin(az), cos(az), 0.0]).normalized(), float(it.tilt[0])) * b
+	holder.transform = Transform3D(anchor_xform.basis * b.scaled(Vector3.ONE * s), to_world(it.at))
 	add_child(holder)
 	var body: CollisionObject3D = null
 	if kind == "grass":
