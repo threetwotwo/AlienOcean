@@ -82,6 +82,7 @@ func setup(manifest_path: String, pieces: String) -> void:
 	baked_dir = "" if b == "0" else b
 	if style != "":
 		style_dir = pieces.path_join("style_" + style)
+		if OS.get_environment("AO_STYLE_DIR") != "": style_dir = OS.get_environment("AO_STYLE_DIR")   # a trial piece set (same layout as style_<s>/, with baked/) judged blind before it is installed
 		if not DirAccess.dir_exists_absolute(style_dir): style_dir = ""
 	tex_dir = OS.get_environment("AO_WORLDTEX") if OS.get_environment("AO_WORLDTEX") != "" else "res://assets/world/worldtex"
 

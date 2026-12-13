@@ -100,6 +100,13 @@ def rock(V, N, E, z0=0.0, W=None):
         sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#a0705c'))   # orange = the one warm accent
         col = mix(turf * 0.75, col, sat(lin('#6e7b48'), 0.95))
         col = mix(spon * 0.55, col, sp_c)
+        # A10 (blind A9 06:36Z: r8 won, faces "a little blank"): A1's face patches back at half strength, no pink: the A1 turf field
+        # on the slopes and the A1 coralline claims (lit convex walls) as a pale warm grey, both 0.3-1 m patches with soft edges.
+        a10 = 1.0 if os.environ.get('AO_PAINT_TRIAL') == 'a10' else 0.0   # trial until it beats A9 blind (pieces: plans/lagoon_surfaces/trial_a10)
+        slope = a10 * smooth(up, 0.30, 0.55) * (1 - turf) * smooth(broad(P, 0.9, 5), -0.05, 0.10)
+        cora = a10 * smooth(np.abs(up), 0.75, 0.45) * smooth(pt, 0.50, 0.54) * smooth(h, 0.25, 0.45) * smooth(broad(P, 0.7, 6), 0.15, 0.30) * (1 - turf)
+        col = mix(slope * 0.38, col, sat(lin('#6e7b48'), 0.95))
+        col = mix(cora * 0.42, col, sat(lin('#bdb5a2'), 0.8))
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 
