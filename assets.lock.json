@@ -1015,6 +1015,48 @@
    "bytes": 140283,
    "store": "project files assets/creatures/thalassoma_lunare/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish.glb",
+   "md5": "000b897ed0fe78044738e4144c930994",
+   "bytes": 5203764,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_LOD1.glb",
+   "md5": "f91ea984d484dcc88057ff10e26acb58",
+   "bytes": 239680,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_LOD2.glb",
+   "md5": "89afa762f68121779f79853f01016681",
+   "bytes": 132048,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_far_base.png",
+   "md5": "8c19b1180a937ada7a17926aef9d6cd3",
+   "bytes": 273698,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_far_normal.png",
+   "md5": "bb35fade50767c0d42c3ce891911ef93",
+   "bytes": 215077,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_far_orm.png",
+   "md5": "d15808006cccaa4cec02250251877afd",
+   "bytes": 142670,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }
