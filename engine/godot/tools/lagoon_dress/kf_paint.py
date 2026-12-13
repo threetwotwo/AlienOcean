@@ -45,6 +45,7 @@ CORAL_KINDS = {
     'fan':       dict(under=0.50, tips='height', groove=0.20, colours=None, hex='#5e4590'),   # 10 fan: deep violet (v73 open lattice; translucency = shader, not paint)
     'sponge':    dict(under=0.55, tips='height', groove=0.25, colours=None, hex='#6a63a8', tip='#46407a'),   # barrel sponge (colony.js v75 colours)
     'fan_hero':  dict(under=0.50, tips='height', groove=0.20, colours=None, hex='#d9714a', tip='#f6ab7c'),   # colony.js v79 fan_hero: the warm accent at the gate (piece kf_fan_hero_*)
+    'halimeda':  dict(under=0.60, tips='height', groove=0.20, colours=None, hex='#91a675', tip='#c9d6aa'),   # colony.js v82 halimeda: sage-olive, toward seagrass/turf
     'cup':       dict(under=0.55, tips='height', groove=0.25, colours=None, hex='#f0bf98', tip='#fff1dc'),   # cup_coral cluster (colony.js v78: pale peach, cream mouths; reads in the shade under benches)
 }
 # v8 r4 palette candidate (lead Fable v8 r4, colony.js v75 colours: one warm accent = the orange crown table only). Opt-in so the
@@ -59,11 +60,12 @@ CORAL_PAL['v80'] = dict(CORAL_PAL['v79'], fan_hero=('#ec5a22', '#ff9a5a'))   # c
 SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#ee9a6e'}   # v79 fan membranes (colony.js colours.sheet)
 RIM_HEX = {}   # v80: the membrane's darker outer ring (colony.js colours.rim, carried in its COLOR_0)
 CORAL_PAL['v81'] = dict(CORAL_PAL['v80'])   # colony.js v81: hero fan orange to its rim
-if os.environ.get('AO_CORAL_PAL', '') == 'v81':
+CORAL_PAL['v82'] = dict(CORAL_PAL['v81'], halimeda=('#91a675', '#c9d6aa'))   # colony.js v82 (lead r7b)
+if os.environ.get('AO_CORAL_PAL', '') in ('v81', 'v82'):
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#e4682c'}
 if os.environ.get('AO_CORAL_PAL', '') == 'v80':
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#b23e14'}
-PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
+PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81', 'v82')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):
