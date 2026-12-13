@@ -2443,6 +2443,160 @@
    "bytes": 303060,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r6.glb",
+   "md5": "4591c84f8a15544d89c273bebccf8c3f",
+   "bytes": 1087472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r6_skirt.glb",
+   "md5": "d957fdb49bd2e505e3d985c9144681d7",
+   "bytes": 1318268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r6.glb",
+   "md5": "dd2c016b82618ddff32b1cf6393954bd",
+   "bytes": 1306524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r6_skirt.glb",
+   "md5": "aa5aec6f96fb1b6286ba02033e89ee3f",
+   "bytes": 1316580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r6.glb",
+   "md5": "4720763417470fc45b784978fb1a5d89",
+   "bytes": 1414740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r6_skirt.glb",
+   "md5": "5f410d7521729aaba65572f963d92d47",
+   "bytes": 1442840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r6.glb",
+   "md5": "f513b45bef15f01bedc2733feddc9b2a",
+   "bytes": 138028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r6_skirt.glb",
+   "md5": "03fa6e45e2e7b665612b776a5ed40d38",
+   "bytes": 224924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r6.glb",
+   "md5": "aa4bd0e32e3b0f49d6850568649b7b6b",
+   "bytes": 305584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r6_skirt.glb",
+   "md5": "bdfa0bce7f6a2b919d0a58afa8cced40",
+   "bytes": 344432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r6.glb",
+   "md5": "76dcfef208ffd9fe08d9e492e020edec",
+   "bytes": 773268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r6_skirt.glb",
+   "md5": "f99f7b3564b231102ca80a007be894a6",
+   "bytes": 802660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r6.glb",
+   "md5": "4447e35e7c6bdf7613b09e6551191f48",
+   "bytes": 958956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r6_skirt.glb",
+   "md5": "9eba9c704b44bf29d7aa7f338866ba95",
+   "bytes": 1014936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r6.glb",
+   "md5": "7bbe5df6c3007b6e04960c7cca89af96",
+   "bytes": 1287868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r6_skirt.glb",
+   "md5": "d17622e0a337850e96eb163d96dd0422",
+   "bytes": 1361032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r6.glb",
+   "md5": "cf8944b4fd5e58fab65707a9dc892896",
+   "bytes": 1273504,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r6_skirt.glb",
+   "md5": "88f6e01b89ba167ef2e41fba39195a2d",
+   "bytes": 1576584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r6.glb",
+   "md5": "b609c7b31d240114eaa5f789474f059d",
+   "bytes": 632468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r6_skirt.glb",
+   "md5": "d17434a8fd1bbba70fc6105be6bb0fa9",
+   "bytes": 576700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r6.glb",
+   "md5": "224e7e54644d6da3eb74960a634f5e5a",
+   "bytes": 891392,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r6_skirt.glb",
+   "md5": "8fcac25e4590170694b658798e68c447",
+   "bytes": 710212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
   }
  ]
 }

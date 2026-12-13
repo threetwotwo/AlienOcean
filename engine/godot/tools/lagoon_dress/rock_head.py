@@ -1,4 +1,4 @@
-"""rock_head.py 0.3.1 (lagoon surfaces thread, 13 Dec 2026; v8 ceiling key frames, plans/look/v8/V8_BRIEF.md + WORLD_RULES.md rule 3).
+"""rock_head.py 0.4.0 (lagoon surfaces thread, 13 Dec 2026; v8 ceiling key frames, plans/look/v8/V8_BRIEF.md + WORLD_RULES.md rule 3).
 
 Grows a NEW lagoon head (v8: N1, H1, H2 microatoll, skyline heads, the three-tier bommie, pinnacles) by the same causes as
 rock_bommie.py (World Maker tools/worldmaker/lib/rock_wall.js, PR #313), ported, not rebuilt:
@@ -33,6 +33,8 @@ def main():
     ap.add_argument('--undercut', type=float, default=0.0, help='r4: borers work the shaded underside of each bench -> overhanging rim')
     ap.add_argument('--waist', default='', help='r4: extra stillstand notch heights with no bench (a waist on a tier)')
     ap.add_argument('--terrace', default='', help='r4: "z,w" one wide shelf at height z (target frame), about w m across'); ap.add_argument('--joints', type=int, default=0, help='r4: vertical joint planes dissolved through the head (arch-scale breakup)'); ap.add_argument('--sink', type=float, default=0.3)
+    ap.add_argument('--tilt', type=float, default=0.0, help='r6: each stillstand bench tilted up to this slope (m/m), own direction (block tilt after the notch was cut)')
+    ap.add_argument('--bandvar', type=float, default=0.0, help='r6: bench thickness varies round the head by +-this fraction (no even pancakes)')
     ap.add_argument('--ledges', default='', help='stillstand heights above the floor, comma list')
     ap.add_argument('--notch', type=float, default=1.0); ap.add_argument('--notchW', type=float, default=0.12)
     ap.add_argument('--band', type=float, default=0.34); ap.add_argument('--hard', type=float, default=0.2)
@@ -84,16 +86,21 @@ def main():
     if L:
         notch = np.zeros_like(R); hard = np.ones_like(R)
         for k, zn in enumerate(L):
+            # r6 (Fable v8 r7c "stacked pancakes"): the head block tilted after each notch was cut (subsidence / toppling of the
+            # framework), so each bench is a plane of its own slope and direction, and its cemented band thickens and thins round the head
+            rk = np.random.default_rng(a.seed + 500 + k); tk = a.tilt * rk.uniform(0.45, 1.0); phk = rk.uniform(0, 2 * math.pi)
+            Zk = Z - tk * (X * math.cos(phk) + Y * math.sin(phk))
             br = np.clip(a.notch * (0.55 + 0.9 * fbm3(cx * 2 + k, cy * 2, Z * 0, 1.0, a.seed + 61 + k, 2)), 0, 1.3 * a.notch)   # notch breaks round the head
-            notch += br * np.exp(-((Z - zn) / a.notchW) ** 2)
+            notch += br * np.exp(-((Zk - zn) / a.notchW) ** 2)
             bk = sm(0.5 + 1.5 * fbm3(cx * 1.5, cy * 1.5, Z * 0 + k, 1.0, a.seed + 71 + k, 2))   # bench patchy round the head: runs and stops
             bd = a.band * (0.65 + 0.7 * np.random.default_rng(a.seed + 200 + k).random())   # r4: unequal tier thickness
-            inb = (Z < zn - a.notchW) & (Z > zn - a.notchW - bd)
+            if a.bandvar > 0: bd = bd * np.clip(1 + a.bandvar * 2.0 * fbm3(cx * 1.2 + 5, cy * 1.2, Z * 0 + k + 9, 1.0, a.seed + 81 + k, 2), 0.35, 1.0 + a.bandvar)
+            inb = (Zk < zn - a.notchW) & (Zk > zn - a.notchW - bd)
             hard = np.where(inb, np.minimum(hard, 1 - (1 - a.hard) * bk), hard)
             if a.undercut > 0:   # r4: the bench's shaded underside is bored back -> the rim overhangs with a dark soffit
                 zu = zn - a.notchW - bd - 0.7 * a.notchW
-                prof = np.where(Z > zu, np.exp(-((Z - zu) / (0.8 * a.notchW)) ** 2), np.exp(-(zu - Z) / 0.35))   # sharp soffit, long sloping wall below (no floor = no extra shelf)
-                notch += a.undercut * br / a.notch * prof * (Z < zn - a.notchW - bd)
+                prof = np.where(Zk > zu, np.exp(-((Zk - zu) / (0.8 * a.notchW)) ** 2), np.exp(-(zu - Zk) / 0.35))   # sharp soffit, long sloping wall below (no floor = no extra shelf)
+                notch += a.undercut * br / a.notch * prof * (Zk < zn - a.notchW - bd)
         for k, zw in enumerate([float(v) * a.over for v in a.waist.split(',') if v.strip()]):   # r4: a waist (notch with no bench)
             bw = sm(0.3 + 1.2 * fbm3(cx * 1.2 + 9, cy * 1.2, Z * 0 + k, 1.0, a.seed + 91 + k, 2))
             notch += 2.2 * a.notch * bw * np.exp(-((Z - zw) / (1.4 * a.notchW)) ** 2)
@@ -151,7 +158,7 @@ def main():
     big = max([x[1] for x in sh], default=0); sh = [x for x in sh if x[1] >= 0.25 and x[1] >= 0.2 * big]
     gaps = [round(sh[i + 1][0] - sh[i][0], 2) for i in range(len(sh) - 1)]
     r3 = (2 <= len(sh) <= 3) and all(0.4 <= g <= 0.85 for g in gaps)
-    rec = {'tool': 'rock_head.py 0.3.1', 'args': vars(a), 'tris': len(m.faces), 'watertight': bool(m.is_watertight),
+    rec = {'tool': 'rock_head.py 0.4.0', 'args': vars(a), 'tris': len(m.faces), 'watertight': bool(m.is_watertight),
            'bounds': m.bounds.round(2).tolist(), 'top_z': round(float(m.bounds[1, 2]), 2), 'ledge_tops_z': pk,
            'ledge_area_m2': [round(float(hist[int(round((z - 0.175) / 0.05))]), 2) for z in pk], 'shelves_z': [round(x[0], 2) for x in sh], 'shelves_m2': [round(x[1], 2) for x in sh], 'shelf_gaps': gaps, 'r3_pass_local': bool(r3), 'z_scale': round(k, 3), 's': round(time.time() - t0, 1)}
     json.dump(rec, open(a.out + '.json', 'w'), indent=1); print(json.dumps({k: rec[k] for k in rec if k != 'args'}))
