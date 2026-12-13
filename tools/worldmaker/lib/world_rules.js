@@ -48,7 +48,9 @@ function plan(forms, cs, lift) {
 
 // R1 islands in sand: cover 15-25 % per 40 m cell (cells at least half inside the layout), clusters 4-10 m across, lanes >= 3 m
 function r1(forms, o) {
-  o = Object.assign({ cs: 0.1, lift: 0.05, cell: 40, cover: [0.15, 0.25], size: [4, 10], lane: 3, join: 0.5 }, o || {});
+  o = Object.assign({ cs: 0.1, lift: 0.05, cell: 40, cover: [0.15, 0.25], size: [4, 10], lane: 3, join: 0.5, hero: 0 }, o || {});
+  // WORLD_RULES v0.2 draft (lead QG8w, 13 Dec): forms closer than 1.0 m join one island; one hero massif per 40 m cell up to 16 m; other islands 2-10 m
+  if (o.rules === "v0.2") Object.assign(o, { join: 1.0, size: [2, 10], hero: 16 });
   const pl = plan(forms, o.cs, o.lift), { R, nx, nz, cs } = pl, N = nx * nz;
   const on = new Uint8Array(N); for (let k = 0; k < N; k++) on[k] = R[k] >= 0 ? 1 : 0;
   // clusters: covered cells joined across gaps < join m (dilate by join/2)
@@ -58,7 +60,7 @@ function r1(forms, o) {
   for (let k = 0; k < N; k++) { if (!dil[k] || lab[k] >= 0) continue; const id = cl.length, st = [k]; lab[k] = id; let i0 = 1e9, i1 = -1e9, j0 = 1e9, j1 = -1e9, area = 0, cells = [];
     while (st.length) { const q = st.pop(), i = q % nx, j = (q - i) / nx; if (on[q]) { area++; i0 = Math.min(i0, i); i1 = Math.max(i1, i); j0 = Math.min(j0, j); j1 = Math.max(j1, j); cells.push(q); }
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= nx || b >= nz) continue; const p = b * nx + a; if (dil[p] && lab[p] < 0) { lab[p] = id; st.push(p); } } }
-    if (area) cl.push({ id, area: area * cs * cs, across: Math.max(i1 - i0 + 1, j1 - j0 + 1) * cs, cells }); }
+    if (area) cl.push({ id, area: area * cs * cs, across: Math.max(i1 - i0 + 1, j1 - j0 + 1) * cs, cells, ci: Math.floor((i0 + i1) / 2 * cs / o.cell), cj: Math.floor((j0 + j1) / 2 * cs / o.cell) }); }
   // lanes: the narrowest sand gap between two different clusters (sampled on cluster edges)
   let lanes = [];
   if (cl.length > 1) { const edge = c => c.cells.filter(q => { const i = q % nx, j = (q - i) / nx; return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([di, dj]) => { const a = i + di, b = j + dj; return a < 0 || b < 0 || a >= nx || b >= nz || !on[b * nx + a]; }); }).filter((_, n) => n % 3 === 0);
@@ -69,10 +71,13 @@ function r1(forms, o) {
   for (let cz = 0; cz + ch * 0.5 <= H + 1e-6; cz += ch) for (let cx = 0; cx + cw * 0.5 <= W + 1e-6; cx += cw) { let n = 0, c = 0;
     for (let j = Math.floor(cz / cs); j < Math.min(nz, Math.floor((cz + ch) / cs)); j++) for (let i = Math.floor(cx / cs); i < Math.min(nx, Math.floor((cx + cw) / cs)); i++) { n++; c += on[j * nx + i]; }
     if (n) cells.push(c / n); }
-  const big = cl.filter(c => c.area >= 1.0), sizesOk = big.filter(c => c.across >= o.size[0] && c.across <= o.size[1]).length, narrow = lanes.filter(d => d < o.lane).length;
+  const big = cl.filter(c => c.area >= 1.0);
+  if (o.hero) { const best = new Map(); for (const c of big) { const k = c.ci + "," + c.cj; if (!best.has(k) || best.get(k).area < c.area) best.set(k, c); } for (const c of best.values()) c.hero = true; }
+  const sizeOk = c => c.hero ? c.across >= o.size[0] && c.across <= o.hero : c.across >= o.size[0] && c.across <= o.size[1];
+  const sizesOk = big.filter(sizeOk).length, narrow = lanes.filter(d => d < o.lane).length;
   const pass = cells.every(c => c >= o.cover[0] && c <= o.cover[1]) && big.length > 0 && sizesOk / big.length >= 0.75 && narrow === 0;
   return { id: "R1", pass, cover: cells.map(c => +c.toFixed(3)), clusters: big.map(c => +c.across.toFixed(1)), sizes_ok: sizesOk + "/" + big.length, lanes_min: lanes.length ? +Math.min(...lanes).toFixed(2) : null, lanes_narrow: narrow,
-    msg: `cover per ${o.cell} m cell [${cells.map(c => (100 * c).toFixed(1) + "%").join(", ")}] (want ${100 * o.cover[0]}-${100 * o.cover[1]} %), islands across [${big.map(c => c.across.toFixed(1)).join(", ")}] m (${sizesOk}/${big.length} in ${o.size[0]}-${o.size[1]} m), narrowest lane ${lanes.length ? Math.min(...lanes).toFixed(2) : "-"} m (${narrow} under ${o.lane} m)` };
+    msg: `cover per ${o.cell} m cell [${cells.map(c => (100 * c).toFixed(1) + "%").join(", ")}] (want ${100 * o.cover[0]}-${100 * o.cover[1]} %), islands across [${big.map(c => c.across.toFixed(1) + (c.hero ? "H" : "")).join(", ")}] m (${sizesOk}/${big.length} in ${o.size[0]}-${o.size[1]} m${o.hero ? ", hero H up to " + o.hero + " m" : ""}), narrowest lane ${lanes.length ? Math.min(...lanes).toFixed(2) : "-"} m (${narrow} under ${o.lane} m)` };
 }
 
 // a coarse id + depth + height buffer from a manifest camera (software z-buffer, W x H): what each pixel sees first
@@ -114,7 +119,7 @@ function r2(forms, cams, o) {
 
 // R3 tiers: each structure rock carries 2-3 ledges (up-facing shelves >= minArea m2 below its top) 0.5-0.7 m apart
 function r3(forms, o) {
-  o = Object.assign({ up: 0.85, bin: 0.1, minArea: 0.25, gap: [0.5, 0.7], count: [2, 3], topSkip: 0.15 }, o || {});
+  o = Object.assign({ up: 0.85, bin: 0.1, minArea: 0.25, gap: [0.5, 0.7], count: [2, 3], topSkip: 0.3 }, o || {});
   const res = forms.filter(f => f.role === "rock").map(f => { const P = f.pos, I = f.idx, H = new Map();
     for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
       const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (!l) continue; const nyN = ny / l; if (Math.abs(nyN) < o.up) continue;

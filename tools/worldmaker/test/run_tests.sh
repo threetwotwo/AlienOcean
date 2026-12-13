@@ -107,4 +107,6 @@ PY
 node rules.js "$T/wr_halo.json" ../../engine/godot/assets/world/lagoon_keyframe 2>&1 | grep -q "^FAIL R8" && echo "planted fault grass_in_halo caught" || bad "planted grass_in_halo NOT caught"
 l0=$(node rules.js ../../engine/godot/world_dress/lagoon_keyframe.json | grep -o '([0-9]* under 3 m)' | grep -o '[0-9]*' | head -1); l1=$(node rules.js "$T/wr_lane.json" ../../engine/godot/assets/world/lagoon_keyframe | grep -o '([0-9]* under 3 m)' | grep -o '[0-9]*' | head -1)
 [ "${l1:-0}" -gt "${l0:-0}" ] && echo "planted fault jammed_head caught (lanes under 3 m $l0 -> $l1)" || bad "planted jammed_head NOT caught ($l0 -> $l1)"
+node test/r3_calib.js | tee "$T/r3cal.txt" | tail -1; grep -q "all cases right" "$T/r3cal.txt" && ok "WR3 ledge detector right on 10 synthetic rocks (tiered pass, dome/step/tall tiers fail)" || bad "WR3 ledge calibration"
+node rules.js --rules v0.2 2>&1 | grep -q "hero H up to 16 m" && ok "WR1b R1 v0.2 draft (join 1 m, one hero massif per 40 m cell)" || bad "WR1b R1 v0.2 option"
 echo "== worldmaker result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"; exit $rc
