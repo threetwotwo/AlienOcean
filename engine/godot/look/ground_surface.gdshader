@@ -70,7 +70,7 @@ uniform float substrate_on = 0.0;
 varying vec2 substrate;
 varying vec3 wnorm;
 varying vec3 v_rn;      // the shading normal with the ripple relief (view space), for the sun in light()
-varying vec3 v_sun_k;   // AO_RIPPLE_FILL: the sun's paint / the fill's paint (1 = today): the sun keeps the ripple tone the fill loses
+varying vec3 v_sun_k;   // ripple fill: the sun's paint / the fill's paint (1 off sand): the sun keeps the ripple tone the fill loses
 varying float v_up;     // the fill's up share (fragment), so light() takes back out the same fill ratio ALBEDO carries
 // The streamed ground's LIVE tier (adapters/godot/terrain_cells.gd use_ground; all-angles look 5 Dec): the same CDLOD morph as
 // look/seabed_surface.gdshader (vertices in world space slide onto the FAR grid over morph_band from morph_eye), and over the same
@@ -107,7 +107,7 @@ void fragment() {
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
-	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = water_ripple_off; G.haze = 0.;   // noRipple: test lever AO_RIPPLE_OFF=1 (A22 table-shadow bands: ripple relief under fill light?)
+	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
 	G.glit = glit; G.cam = vec3(CAMERA_POSITION_WORLD.x, -CAMERA_POSITION_WORLD.z, CAMERA_POSITION_WORLD.y); vec2 sh = water_sun_air.xz / 1.333; vec3 sw = normalize(vec3(sh.x, sqrt(max(1.0 - dot(sh, sh), 0.0)), sh.y));   // Snell: the sun's direction under water
 	G.sun = vec3(sw.x, -sw.z, sw.y); if (water_sun_air.y <= 0.0) G.glit = 0.;
 	G.cSand = cSand; G.cSandD = cSandD; G.cRock = cRock; G.cCrev = cCrev; G.cTurf = cTurf; G.cCrust = cCrust;
@@ -130,20 +130,19 @@ void fragment() {
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
 	v_rn = NORMAL;
-	// lever AO_RIPPLE_FILL r2 (A22 four-way: the table-shadow stripes are the sand ripple relief read under fill light only; in sun the
-	// net hides it): the fill (Godot's ambient, SSIL, AO, the water's diffuse fill, the sand bounce) sees the ripple relief x k; the sun,
-	// net and glints keep the full relief (light() uses v_rn). r3: the one blend also hands back its sand normal,
-	// paint and AO without the ripple term (WsG rfN/rfAlb/rfAo), so rock, debris and grain stay and no second blend is compiled
-	// (r2's second blend ran the cloud out of memory; r1 mixed toward the mesh normal: facets and moire on the atoll).
+	// RIPPLE FILL (look thread 13 Dec, won blind vs A22-TAA on player/key/wide, gate tie, atoll same): under fill-only light (Godot's
+	// ambient, SSIL, AO, the water's diffuse fill, the sand bounce) the sand ripples' relief, tone and AO read as straight even stripes
+	// (table-shadow bands); in sun the light net hides them. Root: the fill took the ripple-shaded normal/paint/AO. Now the one ground
+	// blend (WorldSurface.ush GroundBlend) also hands back its sand normal, paint and AO without the ripple term (WsG rfN/rfAlb/rfAo),
+	// the fill uses those, and light() gives the sun the full relief (v_rn) and the ripple tone (v_sun_k). Rock, debris and grain stay.
 	vec3 nf = ng; float ao_f = S.ao; v_sun_k = vec3(1.0);
-	if (water_ripple_fill < 1.0 && Wg.rfOk > 0.5) {
-		nf = normalize(mix(normalize(vec3(Wg.rfN.x, Wg.rfN.z, -Wg.rfN.y)), ng, water_ripple_fill));
+	if (Wg.rfOk > 0.5) {
+		nf = normalize(vec3(Wg.rfN.x, Wg.rfN.z, -Wg.rfN.y));
 		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
-		// the ripples' tone (troughs darker) and their AO go the same way: ALBEDO is the fill's paint, light() puts the sun's back
 		vec3 a_sun = ALBEDO;
-		ALBEDO = mix(mix(Wg.rfAlb, S.alb, water_ripple_fill), COLOR.rgb, mfade);
+		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
 		v_sun_k = a_sun / max(ALBEDO, vec3(1e-3));
-		ao_f = mix(Wg.rfAo, S.ao, water_ripple_fill);
+		ao_f = Wg.rfAo;
 		AO *= ao_f / max(S.ao, 1e-3);
 	}
 	// the water's diffuse light (as seabed_surface): sky from above, sand from below, through the depth
