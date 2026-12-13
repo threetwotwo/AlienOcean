@@ -8,6 +8,7 @@
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
 ## 0.3.0 (13 Dec): the school camera backs off by the school's own spread, no fish of any school nearer than 4 m.
+## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
 ## FIXED SHOT SETTINGS (12 Dec, after the aquarium thread found cloud previews shot before TAA settles): settle 48 frames per
 ## view, MSAA 4x, rendered at 1.5x and filtered down (AO_COH_SS). Every coherence/style critique uses these.
 ## Env: AO_HOUR (default 10.5), AO_COH_SWIM (seconds the girl swims before the shots, default 6), AO_COH_SETTLE (frames per view
@@ -35,6 +36,9 @@ const CLASSES := [
 	["coral", Color8(0, 0, 255), ["kf_", "LG_boulder", "LG_brain", "LG_finger", "LG_staghorn", "LG_table", "colony", "Coral"]],
 	["sand", Color8(255, 0, 0), ["LG_floor", "ReefSeabed", "Terrain", "terrain", "Seabed", "floor"]],
 ]
+## coral kinds (0.4.0): coral meshes are drawn in the mask by kind (blue-family colours); look_check counts them all as coral and
+## reports C5px per kind (the coral bar is per kind). First matching pattern wins; anything else stays plain coral blue.
+const CORAL_KINDS := [["staghorn", Color8(0, 60, 255), ["staghorn"]], ["brain", Color8(0, 120, 255), ["brain"]], ["table", Color8(0, 180, 255), ["table"]]]
 const HIDE := ["UnderwaterView", "Motes", "Bubbles", "_shadow", "SeaSurface", "GodRay"]
 
 const MANIFEST := "res://world_dress/lagoon_keyframe.json"
@@ -253,6 +257,15 @@ func _override(s: String) -> void:
 		else:
 			var ci := _class_of(x)
 			var col: Color = Color8(128, 128, 128) if ci < 0 else CLASSES[ci][1]
+			if ci >= 0 and CLASSES[ci][0] == "coral":
+				var pk := str(x.get_path()).to_lower()
+				for kd in CORAL_KINDS:
+					var hit := false
+					for pat in kd[2]:
+						if pk.contains(pat): hit = true
+					if hit:
+						col = kd[1]
+						break
 			if ci < 0 and vi == 0 and s == "mask": print("UNCLASSIFIED ", p, " [", x.get_class(), "]")
 			if not mats.has(col): mats[col] = _flat(col)
 			x.material_override = mats[col]

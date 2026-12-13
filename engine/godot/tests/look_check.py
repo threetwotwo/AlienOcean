@@ -180,6 +180,7 @@ def flash(a):
 # ---- LC4 coherence (plans/look/COHERENCE.md) ----
 COH_CLASSES = {"girl": (0, 255, 255), "fish": (255, 0, 255), "shell": (255, 128, 0), "grass": (255, 255, 0), "rock": (0, 255, 0),
                "coral": (0, 0, 255), "sand": (255, 0, 0), "other": (128, 128, 128)}
+CORAL_KINDS = {"staghorn": (0, 60, 255), "brain": (0, 120, 255), "table": (0, 180, 255)}   # coherence_shots 0.4.0 coral kinds: counted as coral, C5px reported per kind
 COH_SOLID = ("rock", "coral", "sand", "girl", "shell")   # thin classes (grass blades, school edges) are all outline: no C4 ratio
 COH_FOCUS = {"girl": "girl", "key": "coral", "gate": "rock", "wide": "coral", "school": "fish"}
 DEPTH_M = 64.0
@@ -204,6 +205,8 @@ def coh_view(d, view, tgt_lab, pal, a):
     msk = np.asarray(Image.open(os.path.join(d, view + "_mask.png")).convert("RGB")).astype(int)
     dep = np.asarray(Image.open(os.path.join(d, view + "_depth.png")).convert("L")).astype(np.float32) / 255.0 * DEPTH_M
     masks = {k: (np.abs(msk - np.array(c)).sum(-1) < 30) for k, c in COH_CLASSES.items()}
+    kinds = {k: (np.abs(msk - np.array(c)).sum(-1) < 30) for k, c in CORAL_KINDS.items()}
+    for km in kinds.values(): masks["coral"] = masks["coral"] | km
     water = np.abs(msk).sum(-1) < 30
     n = msk.shape[0] * msk.shape[1]
     present = {k: m for k, m in masks.items() if m.sum() >= max(150, 0.003 * n)}
@@ -318,6 +321,10 @@ def coh_view(d, view, tgt_lab, pal, a):
         if e.sum() >= 150:
             v = float(pe[e].mean()); tk = a._tgt_pix * C5_CLASS_TARGET.get(k, 1.0)
             c5[k] = {"pixel_energy": round(v, 2), "x_target": round(v / a._tgt_pix, 2), "x_class_target": round(v / tk, 2), "pass": bool(v <= a.pix_max * tk)}
+    for k, m in kinds.items():   # per coral kind, report only (not in the pass list): same frame target as coral
+        e = _erode(m, 1)
+        if e.sum() >= 150:
+            v = float(pe[e].mean()); c5["coral_" + k] = {"pixel_energy": round(v, 2), "x_target": round(v / a._tgt_pix, 2), "report_only": True, "pass": bool(v <= a.pix_max * a._tgt_pix)}
     wpix = water & (dep < DEPTH_M - 1) | water
     if water.sum() >= 150:
         v = float(pe[_erode(water, 1)].mean()); c5["water"] = {"pixel_energy": round(v, 2), "x_target": round(v / a._tgt_pix, 2), "pass": bool(v <= a.pix_max * a._tgt_pix)}
@@ -345,7 +352,7 @@ def coherence(a):
         if r["C3"]["band_pass"] is False: fails.append("C3 value band %s vs %s" % (r["C3"]["L"], r["C3"]["target"]))
         if r["C3"]["focus_pass"] is False: fails.append("C3 focus %s, strongest %s" % (r["C3"]["focus"], r["C3"]["strongest"]))
         for k, x in r.get("C5_pixels", {}).items():
-            if not x["pass"]: fails.append("C5px %s x%s" % (k, x.get("x_class_target", x["x_target"])))
+            if not x["pass"] and not x.get("report_only"): fails.append("C5px %s x%s" % (k, x.get("x_class_target", x["x_target"])))
         if not r["C4"]["pass"]: fails.append("C4 %sx %s" % (r["C4"]["worst_ratio"], r["C4"]["worst"]))
         for k, x in r["C7"]["classes"].items():
             if x["pass"] is False: fails.append("C7 %s x%s" % (k, x["ratio"]))
