@@ -192,6 +192,8 @@ def coral(kind, V, N, E, vc=None, edge=None):
         col = mix(Z['Under'] * 0.9, col, under)
     else:
         base = sat(lin(C['base']), k); tip = sat(lin(TABLE_TIP if (kind == 'table' and not ct) else C.get('tip', C['base'])), k)
+        h3 = kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') == 'hold3'   # v68p3 (A22 critics, see below)
+        if h3: tip = mixl(base, sat(lin('#ffffff'), 1.0), 0.30)   # A22: "a lighter-ORANGE rim, not cream": the rim is the base orange lifted, same hue
         if K['tips'] == 'rim': tipm = Z['Tip'] * 0.8
         if K['tips'] == 'rim' and edge is not None:   # blind A10: "one flat orange, no rim-to-centre change" -> colony.js _EDGE (AO_EDGE_W 8): pale growing margin -> base centre
             tipm = np.maximum(smooth(edge, 0.82, 1.0) * 0.5, Z['Tip'] * 0.4)   # outer band only: the orange accent must stay (first try 0.15-0.95 x .85 washed the plate pink)
@@ -203,14 +205,22 @@ def coral(kind, V, N, E, vc=None, edge=None):
         col = mix(tipm, base, tip)
         col = mix(Z['Under'], col, sat(lin(C['base'], K['under']), k))
         if h2: col = mix(Z['Under'] * 0.85, col, sat(mixl(lin(C['base']), lin('#7c2f1c'), 0.55), k) * 0.55)   # A20: "underside wants a deeper warm shade"
-        if kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') in ('hold', 'hold2'):
+        if h3: col = mix(Z['Under'] * 0.85, col, sat(lin(C['base']), k) * 0.55)   # A22: deeper underside in the plate's own orange (p2's #7c2f1c pulled it red)
+        if kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') in ('hold', 'hold2', 'hold3'):
             # v66 candidate (blind A16: v64's tilted plate read "pale peach/cream" though its paint equals v62's, linear mean
             # .74/.18/.04 vs .75/.17/.02: the tilt turns the top to the sun and caustics). Hold the accent on the lit top: more chroma,
             # a little less value where the plate faces up.
             upk = smooth(Z['Up'], 0.3, 0.9)[:, None]
             y = col @ np.array([0.2126, 0.7152, 0.0722]); y = y[:, None]
             hk = 0.65 if h2 else 0.35   # hold2: v62-level saturation on the lit top (A20: v68 top paler and peachier than v62)
-            col = (y + (col - y) * (1.0 + hk * upk)) * (1.0 - 0.12 * upk)
+            if h3:   # A22: p2's saturation and value weight, v68's hue (not red), NO dark centre / radial ramp. A chroma boost of the
+                # red-orange base clips toward red (first try: hue 46 like p2), so the plate takes one fixed orange (Lab 60/89/h51, the sRGB gamut edge near v68's
+                # hue at p2's chroma) scaled by the painted value pattern; the growing rim a lighter orange (70/72/h60), not cream
+                y1 = y[:, 0]; yr = float(np.median(y1[Z['Up'] > 0.5])) if (Z['Up'] > 0.5).any() else float(np.median(y1))
+                v = np.clip(y1 / max(yr, 1e-4), 0.35, 1.0)   # tops capped at the reference value: no brighter or darker centre
+                col = mix(tipm ** 2 * (1 - Z['Under']), lin('#f85f00') * v[:, None], lin('#fe8e36') * v[:, None])
+            else:
+                col = (y + (col - y) * (1.0 + hk * upk)) * (1.0 - 0.12 * upk)
     if vc is not None:   # the colony maker's own pattern kept as a value ratio around the base value
         bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); y = float(lin(C['base']) @ np.array([0.2126, 0.7152, 0.0722]))
         ratio = np.clip(bw / max(y, 1e-3), 0.25, 1.8)

@@ -2730,6 +2730,13 @@
    "bytes": 389500,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v76 brain teal-green (lead v8 r4 palette), same geometry as kf_brain_2, kf_paint AO_CORAL_PAL=v76"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68p3.glb",
+   "md5": "a68b59d57778af38b0dbada8b7843a2f",
+   "bytes": 315516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): table v68 geometry, kf_paint AO_TABLE_TOP=hold3 (A22: v68 orange hue at p2 weight, lighter-orange rim, no dark centre)"
   }
  ]
 }
