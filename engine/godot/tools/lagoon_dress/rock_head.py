@@ -1,4 +1,4 @@
-"""rock_head.py 0.3.0 (lagoon surfaces thread, 13 Dec 2026; v8 ceiling key frames, plans/look/v8/V8_BRIEF.md + WORLD_RULES.md rule 3).
+"""rock_head.py 0.3.1 (lagoon surfaces thread, 13 Dec 2026; v8 ceiling key frames, plans/look/v8/V8_BRIEF.md + WORLD_RULES.md rule 3).
 
 Grows a NEW lagoon head (v8: N1, H1, H2 microatoll, skyline heads, the three-tier bommie, pinnacles) by the same causes as
 rock_bommie.py (World Maker tools/worldmaker/lib/rock_wall.js, PR #313), ported, not rebuilt:
@@ -66,7 +66,7 @@ def main():
         zt_, w_ = [float(v) for v in a.terrace.split(',')]; zt_ *= a.over; az_ = np.random.default_rng(a.seed + 400).uniform(0, 2 * math.pi)
         tcx, tcy = (a.base * 0.75 + 0.25 * w_) * math.cos(az_), (a.base * 0.75 + 0.25 * w_) * math.sin(az_)
         main_up = R > 0.5
-        sat = sm((0.5 * w_ + 0.1 - np.hypot(X - tcx, Y - tcy)) / (2 * cs) + 0.5) * (Z < zt_)
+        sat = column(tcx, tcy, zt_ + 0.5, 0.5 * w_ + 0.1, 0.42 * w_, 17) * (Z < zt_ + 0.02)   # a lobed, leaning head of its own (r4 first try: a plain disc read as a drum)
         tmask = (np.hypot(X - tcx, Y - tcy) < 0.5 * w_ + 0.25)[:, :, 0]
     rng = np.random.default_rng(a.seed)
     for k in range(a.cluster):
@@ -78,6 +78,7 @@ def main():
     cx, cy = np.cos(np.arctan2(Y, X)), np.sin(np.arctan2(Y, X))
     R = R * (Z > lo[2] + cs)   # floor of the grid open (the buried part is cut flat below the sink)
     R = R.astype(np.float32)
+    if a.terrace: R = np.maximum(R, sat.astype(np.float32))   # the satellite weathers with the rest (r4 first try added it after the retreat: smooth drum walls)
     # 2. stillstand notches + hard benches + face retreat (rock_wall 3a, scaled: notchW m, band m under each notch)
     L = [float(v) * a.over for v in a.ledges.split(',') if v.strip()]   # first guess in the seed frame; refined below
     if L:
@@ -102,9 +103,10 @@ def main():
             dj = np.abs(X * math.cos(az) + Y * math.sin(az) - off + 0.12 * fbm3(X, Y, Z, 0.8, a.seed + 310 + k, 2))
             notch += 1.4 * a.notch * np.exp(-(dj / 0.09) ** 2) * sm((Z - 0.2) / 0.3) * sm(0.2 + 1.2 * fbm3(X * 0, Y * 0 + k, Z, 0.7, a.seed + 320 + k, 1))
         Wk = (a.retreat + notch) * hard * (0.4 + 0.6 * sm(Z / 0.25))   # the buried foot retreats less (no flared pool at the floor)
+        if a.terrace:   # the planed platform is cemented hardground: its walls retreat at a third of the rate (r4 try 2: it stood as a thin mushroom cap)
+            Wk = Wk * np.where((sat > 0.05) & ~main_up, 0.33, 1.0)
         for st in range(a.dsteps):
             op = openness(R); R = np.maximum(0, R - a.drate * op * Wk).astype(np.float32)
-    if a.terrace: R = np.maximum(R, sat.astype(np.float32))   # the planed satellite joins after the face retreat (its rim is not eaten back)
     # 3. accretion (rock_bommie stage 3) with the low-water cap
     W = {(0,0,-1): 1.0, (0,0,1): 0.1, (1,0,0): 0.3, (-1,0,0): 0.3, (0,1,0): 0.3, (0,-1,0): 0.3}
     light = np.exp(-(a.water - np.clip(Z, 0, a.water)) / 6.0) * sm(Z / 0.4)
@@ -149,7 +151,7 @@ def main():
     big = max([x[1] for x in sh], default=0); sh = [x for x in sh if x[1] >= 0.25 and x[1] >= 0.2 * big]
     gaps = [round(sh[i + 1][0] - sh[i][0], 2) for i in range(len(sh) - 1)]
     r3 = (2 <= len(sh) <= 3) and all(0.4 <= g <= 0.85 for g in gaps)
-    rec = {'tool': 'rock_head.py 0.3.0', 'args': vars(a), 'tris': len(m.faces), 'watertight': bool(m.is_watertight),
+    rec = {'tool': 'rock_head.py 0.3.1', 'args': vars(a), 'tris': len(m.faces), 'watertight': bool(m.is_watertight),
            'bounds': m.bounds.round(2).tolist(), 'top_z': round(float(m.bounds[1, 2]), 2), 'ledge_tops_z': pk,
            'ledge_area_m2': [round(float(hist[int(round((z - 0.175) / 0.05))]), 2) for z in pk], 'shelves_z': [round(x[0], 2) for x in sh], 'shelves_m2': [round(x[1], 2) for x in sh], 'shelf_gaps': gaps, 'r3_pass_local': bool(r3), 'z_scale': round(k, 3), 's': round(time.time() - t0, 1)}
     json.dump(rec, open(a.out + '.json', 'w'), indent=1); print(json.dumps({k: rec[k] for k in rec if k != 'args'}))

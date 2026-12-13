@@ -2275,6 +2275,160 @@
    "bytes": 276660,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5.glb",
+   "md5": "f66fafb038dadd83dc9d97139ecc1fc6",
+   "bytes": 1104480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5_skirt.glb",
+   "md5": "02c6269f91f36c4a72cc622b2c4c5ed2",
+   "bytes": 1202884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5.glb",
+   "md5": "edf5269868b94de8e74c1401aa19b41c",
+   "bytes": 1277736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5_skirt.glb",
+   "md5": "d5a6f0ec8ce2a308dffc369666c3dd5d",
+   "bytes": 1222856,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5.glb",
+   "md5": "fb54c0d94511afe55d3ea1c0c9d4e794",
+   "bytes": 1426780,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5_skirt.glb",
+   "md5": "ba96e3d053ba43d427505e90852790e3",
+   "bytes": 1428332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5.glb",
+   "md5": "a5d0d96cb69ba96066df2cb4aa5f8743",
+   "bytes": 156356,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5_skirt.glb",
+   "md5": "02d03a879990b73ffd81a981151df855",
+   "bytes": 246468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5.glb",
+   "md5": "4ccb96aab4931e6f5b7ebf01ed7e8cbf",
+   "bytes": 305076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5_skirt.glb",
+   "md5": "f26352908be7ca655a96fa4a8500f908",
+   "bytes": 357164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5.glb",
+   "md5": "e9427847ece50b7ccf5c25728de7de56",
+   "bytes": 880332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5_skirt.glb",
+   "md5": "a4752bbf1f452f924f2e71291544e09c",
+   "bytes": 837180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5.glb",
+   "md5": "7b39ebb99ee5f7f0810037e9031652b7",
+   "bytes": 1025608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5_skirt.glb",
+   "md5": "5e872084416b61003ba8e5cb87d93886",
+   "bytes": 973764,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5.glb",
+   "md5": "f296c9ee76882cdb4bfc860d7f45e7ae",
+   "bytes": 1312500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5_skirt.glb",
+   "md5": "f0363cb58872cde64cebdf75876b64d0",
+   "bytes": 1323816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5.glb",
+   "md5": "8df089f19c75a22f8b5702ec274b9dc8",
+   "bytes": 1247136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5_skirt.glb",
+   "md5": "39eeb750afee5c09f640f662fb6dc722",
+   "bytes": 1507660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5.glb",
+   "md5": "b243058f77893b756a8404c9be26a084",
+   "bytes": 701180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5_skirt.glb",
+   "md5": "3f750970c72d0b2e9aeed5d5663c6c46",
+   "bytes": 532368,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5.glb",
+   "md5": "de18ecd143636c7ea0d853b4f48278dd",
+   "bytes": 856400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5_skirt.glb",
+   "md5": "052e20c4cfed7e14501319f6fb753522",
+   "bytes": 702848,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
   }
  ]
 }
