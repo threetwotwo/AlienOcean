@@ -731,6 +731,29 @@ func _run() -> void:
 		var share: float = float(pressed) / maxf(under, 1)
 		_add("S25", "fish under a table plate keep off its underside (the floor is the first face below the fish): <= 5 % of fish-steps under the plate within 0.15 m of it, none in rock",
 			share <= 0.05 and inside == 0 and under > 0, {"pressed_share": snappedf(share, 0.001), "fish_steps_under": under, "inside": inside})
+	# S26 (13 Dec 2026, A24 critic: "left-tail trevally pitched at random, some near vertical"): drawn pitch in a lagoon school.
+	# 160 trevally (record size) tethered in 2.4 m of water (floor -20, surface -17.6), smooth drawing, 40 s: the drawn heading's
+	# pitch (with the fish's own pitch offset) stays within the sim's pitch cap plus that offset; reports sim and drawn p99/max.
+	if _want("S26"):
+		_new_world()
+		await _settle_physics()
+		var s := FishSchool.new()
+		s.species_id = "trevally"; s.count = 160; s.seed_ = 26; s.home = Vector3(0, -18.8, 0); s.tethered = true; s.threaded = false
+		s.process_mode = Node.PROCESS_MODE_DISABLED; s.water_y = func(_x: float, _z: float, _t: float) -> float: return -17.6
+		world.add_child(s)
+		var simp := []; var drp := []
+		for fr in 2400:
+			s.advance(1.0 / 60.0)
+			if fr < 300: continue
+			for i in s.sim.N:
+				var e: Vector3 = s.sim.e[i]; var d: Vector3 = s.drawn_heading(i)
+				simp.append(rad_to_deg(absf(asin(clampf(e.normalized().y, -1.0, 1.0)))))
+				drp.append(rad_to_deg(absf(asin(clampf(d.normalized().y, -1.0, 1.0)))))
+		simp.sort(); drp.sort()
+		var q := func(a: Array, pp: float) -> float: return a[int(pp * (a.size() - 1))]
+		var cap: float = float(s.params.pitch_max_deg) + 6.0
+		_add("S26", "drawn pitch in a lagoon school within the sim's pitch cap + the fish's own 6 deg offset (no near-vertical fish)", drp[drp.size() - 1] <= cap,
+			{"sim_p99": snappedf(q.call(simp, 0.99), 0.1), "sim_max": snappedf(simp[simp.size() - 1], 0.1), "drawn_p99": snappedf(q.call(drp, 0.99), 0.1), "drawn_p999": snappedf(q.call(drp, 0.999), 0.1), "drawn_max": snappedf(drp[drp.size() - 1], 0.1), "cap": cap})
 	if _want("S10"):
 		_new_world(); await _settle_physics()
 		var s := _school("lagoon_baitfish", 120, 2, Vector3(0, -6, 0), true, true)

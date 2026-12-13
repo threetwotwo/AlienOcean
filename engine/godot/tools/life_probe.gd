@@ -11,6 +11,8 @@
 ## raw ray depth (L8, 0.25 m per level) and a fish footprint (L8, 255 = school 0, 254 = school 1, ...) for coverage numbers (how
 ## much of the gate's opening the school covers); the plan spans x -18..46, y -2..36 (the back lagoon behind the arch);
 ## AO_PROBE_DEBUG=1 prints the school camera's turn tries.
+## 0.3.0 (13 Dec, fish thread): per school, drawn and sim pitch (p90, max, count over 30 deg) and drawn roll (A24 critic named
+## near-vertical fish in the school view; at the shot every school is <= 11 deg pitch and <= 13 deg roll, so that read is view angle).
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
@@ -160,7 +162,17 @@ func _sample(ts: float) -> void:
 			var yy := []
 			for p in sn._cur: yy.append(p.y)
 			yy.sort()
-			per.append({"species": sn.species_id, "n": sn.sim.N, "y_p10_50_90": [snappedf(yy[int(yy.size() * 0.1)], 0.01), snappedf(yy[yy.size() / 2], 0.01), snappedf(yy[int(yy.size() * 0.9)], 0.01)], "in_frustum": inside, "seen": seen,
+			# drawn pitch per fish (deg, |asin(heading.y)|) and the sim's own: A24 critic saw near-vertical fish in the school view
+			var pd := []; var ps := []
+			for fi in sn.sim.N:
+				pd.append(rad_to_deg(absf(asin(clampf(sn.drawn_heading(fi).normalized().y, -1.0, 1.0)))))
+				ps.append(rad_to_deg(absf(asin(clampf((sn.sim.e[fi] as Vector3).normalized().y, -1.0, 1.0)))))
+			pd.sort(); ps.sort()
+			var rb := []
+			for fi in sn.sim.N: rb.append(rad_to_deg(absf(sn._bank[fi])))
+			rb.sort()
+			per.append({"pitch_drawn_p90_max": [snappedf(pd[int(pd.size() * 0.9)], 0.1), snappedf(pd[pd.size() - 1], 0.1)], "pitch_sim_p90_max": [snappedf(ps[int(ps.size() * 0.9)], 0.1), snappedf(ps[ps.size() - 1], 0.1)],
+				"pitch_drawn_over_30": pd.filter(func(v): return v > 30.0).size(), "roll_p90_max": [snappedf(rb[int(rb.size() * 0.9)], 0.1), snappedf(rb[rb.size() - 1], 0.1)], "roll_over_30": rb.filter(func(v): return v > 30.0).size(), "species": sn.species_id, "n": sn.sim.N, "y_p10_50_90": [snappedf(yy[int(yy.size() * 0.1)], 0.01), snappedf(yy[yy.size() / 2], 0.01), snappedf(yy[int(yy.size() * 0.9)], 0.01)], "in_frustum": inside, "seen": seen,
 				"mean_dist_m": snappedf(dsum / maxf(seen, 1), 0.1), "box_px960": [snappedf(lo.x * 3, 1), snappedf(lo.y * 3, 1), snappedf(hi.x * 3, 1), snappedf(hi.y * 3, 1)] if seen > 0 else []})
 		img.save_png(out.path_join("probe_%s_t%04.1f.png" % [cn, ts]))
 		dimg.save_png(out.path_join("probe_%s_t%04.1f_depth.png" % [cn, ts])); fimg.save_png(out.path_join("probe_%s_t%04.1f_fish.png" % [cn, ts]))
