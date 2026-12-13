@@ -52,6 +52,7 @@ func _init() -> void:
 		report[key] = _build_cell(String(key), g.cells[key], w)
 	var f := FileAccess.open(String(args.out).path_join("cells_report.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"grow": args.grow, "fault": args.fault, "cells": report}, " ")); f.close()
+	if String(args.get("glb", "")) != "": _glb_write(String(args.glb))
 	print("REEF_BUILD cells %d in %.1f s" % [report.size(), (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(0)
 
@@ -274,6 +275,37 @@ func _skin_rock(path: String) -> void:
 		_rock_faces.append(Vector3(pos[o], float(pos[o + 2]) + sy, -float(pos[o + 1])))
 	_rock_loaded = true
 
+## ONE GLB OF THE GROWN REEF (lagoon v8, 13 Dec: the coherence lead's offline key-frame rig): --glb <path> [--glb_level 1]
+## [--manifest <dress json>]: every drawn colony at detail level glb_level (clamped to its chain), vertex colours as baked, no collision,
+## in the manifest's layout frame (DressCell.anchor_xform undone: glTF y up = layout z up, glTF -z = layout y forward; Blender's
+## importer turns that into x right, y forward, z up).
+var _glb_st: SurfaceTool = null
+var _glb_n := 0
+var _glb_inv := Transform3D.IDENTITY
+func _glb_add(name: String, xf: Transform3D) -> void:
+	if _glb_st == null:
+		_glb_st = SurfaceTool.new(); _glb_st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		if String(args.get("manifest", "")) != "":
+			var d := DressCell.new(); d.setup(String(args.manifest), ""); _glb_inv = d.anchor_xform.affine_inverse(); d.free()
+	var ent: Dictionary = lib.meshes[name]
+	var l := mini(int(args.get("glb_level", "1")), (ent.chain as Array).size() - 1)
+	var m := _mesh(name, l)
+	if m == null: return
+	for si in m.get_surface_count(): _glb_st.append_from(m, si, _glb_inv * xf)     # baked into the vertices (no node transform to honour)
+	_glb_n += 1
+
+func _glb_write(path: String) -> void:
+	if _glb_st == null: return
+	var mesh := _glb_st.commit()
+	var root := Node3D.new(); root.name = "reef_v8"
+	var mi := MeshInstance3D.new(); mi.name = "reef_colonies"; mi.mesh = mesh
+	root.add_child(mi)
+	var doc := GLTFDocument.new(); var st := GLTFState.new()
+	doc.append_from_scene(root, st)
+	var err := doc.write_to_filesystem(st, path)
+	print("REEF_GLB %s colonies %d tris %d err %d" % [path, _glb_n, mesh.get_faces().size() / 3, err])
+	root.free()
+
 ## The test's R1 gap for one colony (1e9 = no surface met: the test skips those too).
 func _seat_gap(p: Vector3, n: Vector3, r: float) -> float:
 	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t)
@@ -339,6 +371,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		var me := pos.size()
 		var xf := Transform3D(basis, p - cen_c)
 		pos.append(p); rads.append(rad); nrms.append(ng)
+		if String(args.get("glb", "")) != "": _glb_add(name, Transform3D(basis, p))
 		if not kind in knames: knames.append(kind)
 		kids.append(knames.find(kind)); fzs.append(float(fuse.get(kind, 0.0)))
 		if not name in ol_names: ol_names.append(name)

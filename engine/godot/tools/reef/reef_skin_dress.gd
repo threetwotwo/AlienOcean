@@ -59,6 +59,14 @@ func _run() -> void:
 					var p: Vector3 = sg.call(v); pos.append_array([p.x, p.y, p.z])
 				idx.append_array([base, base + 1, base + 2]); n += 1
 		return n
+	# what is rock / sand skirt: DressCell's kind (SB_ pieces) or, for grown v8 pieces (surfaces' heads: v8_head_*, v8_bommie_*,
+	# v8_pinnacle_*), the name: "<piece>_skirt" is its sand skirt
+	var kind_of := func(e: Dictionary) -> String:
+		var p := String(e.p)
+		if p.begins_with("v8_"): return "skirt" if p.ends_with("_skirt") else "rock"
+		return String(e.kind)
+	for e in d.items:
+		e.kind = kind_of.call(e)
 	for e in d.items:
 		if e.kind == "skirt": add_mesh.call(e); counts.skirt_pieces += 1
 	var rock_from := idx.size() / 3
