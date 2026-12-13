@@ -171,8 +171,8 @@ if (P.clumps && P.seat_fit) { const CL = P.clumps, ds = P.draw_scale, sandZ = ((
     for (const p of byPatch.values()) if (!hearts.some(h => h[2] < sandZ + (CL.sandBand ?? 0.6) && Math.hypot(h[0] - p[0], h[1] - p[1]) < 4) && hearts.every(h => (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 + (h[2] - p[2]) ** 2 >= 1)) hearts.push(p); }
   const heroes = [], kc = {};
   for (const p of hearts) { const L = lightOf(p), nz = p[5], apron = p[2] < sandZ + (CL.sandBand ?? 0.6);
-    const k = apron ? 'staghorn' : nz > 0.8 && L > 0.7 ? 'table' : nz < 0.35 && L < 0.55 ? 'wall_plates' : nz >= 0.35 && L >= 0.4 ? 'brain' : 'boulder';
-    if (!P.run.kinds.includes(k)) continue; const r = Math.min(p[13] * (CL.heroFit ?? 0.85), maxOf(k)); /* heroFit: a margin under the seat fit (the seat judges by the kind's own height) */ heroes.push({ k, x: p[0], y: p[1], z: p[2], nx: p[3], ny: p[4], nz: p[5], r: +r.toFixed(3), hero: 1 }); kc[k] = (kc[k] || 0) + 1; }
+    const k = apron ? 'staghorn' : nz > 0.8 && L > 0.7 ? 'table' : nz < 0.35 && L < 0.55 ? 'wall_plates' : nz >= 0.35 && L >= 0.4 ? (CL.shoulder ? CL.shoulder[heroes.length % CL.shoulder.length] : 'brain') : 'boulder';     /* clumps.shoulder: kinds that take turns as shoulder heroes (Fable r6: 0.6-0.8 m sponges on shoulders) */
+    if (!P.run.kinds.includes(k)) continue; const r = Math.min(p[13] * (CL.heroFit ?? 0.85), maxOf(k), CL.heroMaxD && CL.heroMaxD[k] ? CL.heroMaxD[k] / (2 * ds) : 1e9); /* heroFit: a margin under the seat fit (the seat judges by the kind's own height) */ heroes.push({ k, x: p[0], y: p[1], z: p[2], nx: p[3], ny: p[4], nz: p[5], r: +r.toFixed(3), hero: 1 }); kc[k] = (kc[k] || 0) + 1; }
   let gone = 0;
   cols = cols.filter(c => { for (const h of heroes) { const d = Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z); if (d < ds * (h.r + 0.5 * c.r)) { gone++; return false; } } return true; });
   cols = heroes.concat(cols);
@@ -204,7 +204,7 @@ if (P.sand) { const RH = new Map(), rk = (x, y) => Math.floor(x) + ',' + Math.fl
 // CLUMPS, after seating (heroes keep their flag through the seat): rivals within near x a hero's seated width are held to rimShrink x its seated size
 if (P.clumps) { const CL = P.clumps, ds = P.draw_scale, H = cols.filter(c => c.hero); let held = 0;
   for (const c of cols) { if (c.hero) continue; for (const h of H) { const d = Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z); if (d < (CL.near ?? 1.5) * 2 * ds * h.r && c.r > (CL.rimShrink ?? 0.45) * h.r) { c.r = +((CL.rimShrink ?? 0.45) * h.r).toFixed(3); held++; } } }
-  console.log('REEF_CLUMPS_HELD ' + JSON.stringify({ heroes_seated: H.length, held_below_hero: held })); }
+  console.log('REEF_CLUMPS_HELD ' + JSON.stringify({ heroes_seated: H.length, held_below_hero: held, seated: H.map(h => h.k.slice(0, 5) + ':' + (2 * ds * h.r).toFixed(2)) })); }
 // V8 RULE 6 (lagoon v8 key frames, plans/look/v8/WORLD_RULES.md: one kind holds 40-50 % of cover): cover share by kind (drawn disc area)
 if (P.rules_v8) { const A = {}; let T = 0; const GROUND = new Set(Object.keys(P.sand || {})); for (const c of cols) { if (GROUND.has(c.k)) continue; /* sand kinds are the ground layer (brief kinds 15-16), not reef cover */ const a = Math.PI * (P.draw_scale * c.r) ** 2; A[c.k] = (A[c.k] || 0) + a; T += a; }
   const sh = Object.entries(A).map(([k, a]) => [k, +(a / T).toFixed(3)]).sort((p, q) => q[1] - p[1]);

@@ -2288,14 +2288,14 @@
     "staghorn": 2.5,
     "boulder": 1,
     "crust": 2.5,
-    "wall_whip": 0.5,
+    "wall_whip": 1.5,
     "fan": 0.6,
     "plate": 0.6,
-    "sponge": 2,
+    "sponge": 0.4,
     "cup_coral": 6,
-    "wall_plates": 3,
+    "wall_plates": 0.6,
     "finger": 1.5,
-    "leather": 1,
+    "leather": 2.5,
     "cathedral_spire": 0.4
    },
    "maxR": {
@@ -2305,7 +2305,8 @@
     "fan": 0.6,
     "plate": 0.5,
     "brain": 0.15,
-    "wall_plates": 0.25
+    "wall_plates": 0.25,
+    "sponge": 0.35
    },
    "capLog": {
     "crust": 1.1,
@@ -2317,7 +2318,8 @@
     "table": 1.1,
     "brain": 1.1,
     "boulder": 1.1,
-    "staghorn": 1.1
+    "staghorn": 1.1,
+    "wall_plates": 0.6
    },
    "vbg": {
     "crust": 1,
@@ -2342,7 +2344,7 @@
    "face": {
     "crust": "wall",
     "brain": "top",
-    "sponge": "roof"
+    "sponge": "wall"
    },
    "shade": {
     "table": 1,
@@ -2371,8 +2373,8 @@
      0.5
     ],
     "sponge": [
-     0,
-     0.5
+     0.2,
+     0.6
     ],
     "cup_coral": [
      0,
@@ -2403,7 +2405,7 @@
     "boulder": 0.6,
     "table": 0.3,
     "plate": 0.25,
-    "sponge": 0.6,
+    "sponge": 0.45,
     "staghorn": 0.6,
     "fan": 1,
     "wall_whip": 1.5,
@@ -2418,6 +2420,9 @@
    "sandLaps": true,
    "profile": {
     "table": "table"
+   },
+   "base": {
+    "sponge": 0.6
    }
   },
   "note_bury": "13 Dec: seat.buryMax .3 (SurfGrow BURY LIMIT, rough seats shrink to fit) + build_cells --lift_skirt 1 + skin inside faces dropped: reef vertices inside rock 64 % -> 12 % (buried.py parity check; coherence lead bar <= 15 %)",
@@ -2436,14 +2441,6 @@
     "capLog": 0.45,
     "capMax": 1.6,
     "sink": 0.03
-   },
-   "turtle_grass": {
-    "d": [
-     2,
-     99
-    ],
-    "cover": 0.08,
-    "agg": 20
    },
    "wall_whip": {
     "d": [
@@ -2486,14 +2483,23 @@
   },
   "clumps": {
    "minFit": 0.75,
-   "spacing": 2.5,
+   "spacing": 2,
    "near": 1.5,
    "rimShrink": 0.45,
    "sandBand": 0.3,
-   "apronPerHead": true
+   "apronPerHead": true,
+   "shoulder": [
+    "sponge",
+    "sponge",
+    "brain"
+   ],
+   "heroMaxD": {
+    "sponge": 0.8
+   }
   },
   "note_v043": "13 Dec manifest v0.4.3 (rig r3: evenly spaced domes read as pebbles): CLUMPS (hearts = widest seats on the most convex rock, >= 2.5 m apart, zone hero kind, rivals held < .45 hero size after seating; relief = convexity only, lo 1 no supply change), zone mix (brain on shoulders only = face top, plates 3 + crust 2.5 on faces, staghorn 2.5 on aprons): domes 45 -> 5 % of cover, clump ratio p50 2.2, 8 big / 103 medium",
   "note_v048": "13 Dec v0.4.8 (Fable r4): small tier (cups weight 6 + sponge on roofs light 0-.5 = under bench overhangs; wall_plates maxR .25), brain maxR .15 (drawn <= 0.7 m), apron staghorn heart per 8 m head patch (clumps.apronPerHead), halimeda settle .03 agg 1 (every bank)",
-  "note_v049": "13 Dec v0.4.9 (Fable r5): crust colonies out (maker crust .19/.12/.12 = the dark maroon blobs; rock crust is the surfaces paint), halimeda clumped at head feet (d .05-.8, agg 8, settle .008, capLog .45) and sunk 3 cm (no base disc), sea whips + leather as sparse sand kinds, cups maxR .08 -> .2 (under-bench tier 2-3x), gate accent = skin accents (lagoon_run ACCENT)"
+  "note_v049": "13 Dec v0.4.9 (Fable r5): crust colonies out (maker crust .19/.12/.12 = the dark maroon blobs; rock crust is the surfaces paint), halimeda clumped at head feet (d .05-.8, agg 8, settle .008, capLog .45) and sunk 3 cm (no base disc), sea whips + leather as sparse sand kinds, cups maxR .08 -> .2 (under-bench tier 2-3x), gate accent = skin accents (lagoon_run ACCENT)",
+  "note_v049c": "13 Dec r8 (Fable r6): wall_plates weight 3 -> 1, capLog .6 (polka dots: fewer, mixed size); sponge back on shoulders (face any, light 0-.8, maxR .3 = drawn up to ~1.4 m, p50 ~.6); leather 2.5, whip 1.5; turtle_grass out of the sand run (chunky blades in a grid; the fine seagrass meadow tiles cover the sand); gate cup accent dropped (rendered dark) ; sponge heroes on shoulders (clumps.shoulder sponge,sponge,brain; heroMaxD sponge .8; seat.base sponge .6), wall_plates weight .6, clump spacing 2.0"
  }
 }
