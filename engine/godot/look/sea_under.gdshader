@@ -31,6 +31,7 @@ global uniform float water_sun_lux;     // its beam, lux on a surface facing it
 #include "res://look/god_rays.gdshaderinc"
 #include "res://look/sea_march.gdshaderinc"
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear;
+uniform sampler2D screen_mip : hint_screen_texture, filter_linear_mipmap;   // style A rock reflection: a blurred read (mip 3)
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 global uniform float sea_eye_wave;      // the wave over the still level at the eye (WorldRoot.set_eye_wave; underwater_view's eye_wave)
 global uniform vec4 sea_god;            // god rays on (1/0), frame mod 8, frames averaged 1/0 (WorldRoot, as underwater_view's god_k / god_frame)
@@ -174,6 +175,33 @@ void fragment() {
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
 		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6);
 	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? 0.4 : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
+	// style A (A17 critics: the reflection above the rock a grey-teal smudge): what stands under the water along the mirrored ray, read
+	// from the screen (8-step march, as the window's above-water march, on the wet side), so the rock reflects as itself: its colour
+	// pulled 60% toward the water's hue (the teal family), behind the water path it crosses, fading with distance from the eye
+	if (water_style > 0.5 && water_style < 1.5 && R > 0.06 && (sea_prof & 8) == 0) {
+		float sk = (1.0 - smoothstep(25.0, 60.0, length(wi - cam))) * clamp((R - 0.06) / 0.1, 0.0, 1.0);
+		if (sk > 0.01) {
+			vec2 su; vec3 socc;
+			// marched along the flat mirror from the still water plane, so the hit point does not jump pixel to pixel (A18 r1-r3: speckle);
+			// the ripples show in the rest of the underside
+			vec3 Rs = reflect(I, vec3(0.0, 0.0, -1.0));
+			float ts = sea_march(vec3(wi.xy, water_y), Rs, 25.0, 8, 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, 1.0, 0.05, su, socc);
+			if (ts > 0.0) {
+				// A18 r1-r4: a sharp read showed the meadow's blades squeezed by the mirror as speckle and stripes: read the
+				// screen's mip 3 (~8 px), forms not grain
+				vec3 sc = textureLod(screen_mip, su, 3.0).rgb / max(water_exposure, 1e-6);
+				float gl = max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
+				float sl = dot(sc, vec3(0.2126, 0.7152, 0.0722));
+				sc *= min(1.0, 1.5 * gl / max(sl, 1e-6));     // A18 r2: the sand's caustic peaks (HDR) read as white sparkle: held to 1.5x the water's glow
+				sc = mix(sc, dot(sc, vec3(0.2126, 0.7152, 0.0722)) * glow / gl, 0.6);
+				vec3 gs = w_glow(sea_gdt(normalize(Rs)), 0.0, ts);
+				// A18 r5: hits on the floor and its meadow flickered hit/miss in bands (the floor already shows in f_lit): only
+				// what stands clear of the floor (rock, coral, bodies) reflects here
+				float fw = 1.0 - smoothstep(H - 1.0, H - 0.5, -Rs.z * ts);
+				u_mir = mix(u_mir, gs + sc * exp(-c * ts), 0.65 * sk * fw);
+			}
+		}
+	}
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The
