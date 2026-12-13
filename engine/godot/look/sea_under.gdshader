@@ -177,6 +177,15 @@ void fragment() {
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
 		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6);
 	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? 0.4 : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
+	// lever AO_MIRROR_BARE (look thread, A22 TAA re-check: dark hard-edged slab over the key arch top): style A's x0.4 on the floor
+	// term only works where a long path's glow fills in; over a rock top just under the surface the path is ~0 m, the glow is ~0
+	// and the rock's mirror drops to 40 % of its light: a dark slab with the rock's sharp outline. With the lever, style A keeps
+	// 40 % of the true mirror and 60 % of the bare mirror (the same ray over a far floor), so the value runs on over rock and sand
+	if (water_mirror_bare > 0.5 && water_style > 0.5 && water_style < 1.5) {
+		float ub = 30.0;
+		vec3 bare = w_glow(rg, 0.0, ub) + sea_bathy_sand(H) * exp(-c * ub);
+		u_mir = mix(bare, glow + f_lit * exp(-c * uL), 0.4);
+	}
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The

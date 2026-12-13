@@ -133,8 +133,9 @@ void fragment() {
 	// lever AO_RIPPLE_FILL r2 (A22 four-way: the table-shadow stripes are the sand ripple relief read under fill light only; in sun the
 	// net hides it): the fill (Godot's ambient, SSIL, AO, the water's diffuse fill, the sand bounce) sees the ripple relief x k; the sun,
 	// net and glints keep the full relief (light() uses v_rn). The ripple-free normal is the same ground blend with the ripples off,
-	// so rock, debris and grain normals stay (r1 mixed toward the mesh normal: facets and moire on the atoll). Test cost: a second blend.
+	// so rock, debris and grain normals stay (r1 mixed toward the mesh normal: facets and moire on the atoll). Test cost: a second blend, compiled only in the RIPPLE_FILL variant (WorldTextures.ground_shader, AO_RIPPLE_FILL < 1).
 	vec3 nf = ng; float ao_f = S.ao; v_sun_k = vec3(1.0);
+#ifdef RIPPLE_FILL
 	if (water_ripple_fill < 1.0) {
 		WsGround G2 = G; G2.noRipple = 1.0; G2.glit = 0.;
 		WsG W2 = wsNewG();
@@ -148,6 +149,7 @@ void fragment() {
 		ao_f = mix(S2.ao, S.ao, water_ripple_fill);
 		AO *= ao_f / max(S.ao, 1e-3);
 	}
+#endif
 	// the water's diffuse light (as seabed_surface): sky from above, sand from below, through the depth
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * nf.y;
