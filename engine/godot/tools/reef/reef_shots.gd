@@ -98,6 +98,9 @@ func _setup() -> void:
 		["10_deep_face_50m", Vector3(f50 + 5, sy - 49, cz - 3), Vector3(f50, sy - 51, cz + 2)],     # round 4 (critique r3): black coral lives below 42 m, no view reached it
 	]
 	print("REEF_SHOTS face x at 12/22/30/40 m: %.1f %.1f %.1f %.1f" % [f12, f22, f30, f40])
+	var look := OS.get_environment("AO_LOOK")     # "ex,ey,ez,lx,ly,lz" (Godot metres): one extra frame "look" from eye to target
+	if look != "":
+		var v := look.split_floats(","); shots.append(["look", Vector3(v[0], v[1], v[2]), Vector3(v[3], v[4], v[5])])
 	var only := OS.get_environment("AO_ONLY")     # comma list of frame-name prefixes (e.g. "9_,1_"): only those frames
 	if only != "": shots = shots.filter(func(sh): return Array(only.split(",")).any(func(o): return String(sh[0]).begins_with(o)))
 	_next()
