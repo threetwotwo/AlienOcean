@@ -178,11 +178,55 @@ func head_pt(p: Vector3) -> Vector3:
 	return BodyLengths.head_pt(p, thalassa_exact)
 
 ## (Route A lever 1) everything that follows from the lengths (BodyLengths.apply)
+const ARM_T := Vector2(0.245, 0.228)    # m: Thalassa's upper arm and forearm, the lengths the swim's arm poses were authored on
+const TRUNK_T := 0.355                   # m: Thalassa's waist-to-chest + pelvis-to-waist (the swim wave's sizes were authored on it)
+const LEG_T := 0.680                     # m: Thalassa's thigh + shin
+var trunk_k := 1.0
+var leg_k := 1.0
+var arm_k := 1.0                         # this body's arms against ARM_T (_lengths_changed): authored hand places scale by it about the shoulder
+
+## (model-agnostic) an authored hand place (world, from the body-frame metres the poses were tuned in) on this body's arm
+## The place keeps its direction from the shoulder and the elbow's bend: Thalassa's arm reaching it bends its elbow by
+## the law of cosines on ARM_T, and this arm takes the reach of that same bend (a straight arm stays straight, a folded
+## one as folded), so the arm's shape is the authored one on any lengths
+## With the elbow's pole known the shape is kept whole: Thalassa's arm (ARM_T) solved to the authored place about that
+## pole gives the upper arm's line and the forearm's, and this arm laid along the same two lines ends at the returned
+## place (the upper arm's lift and the elbow's bend both the authored ones; J71 hover forearm 26.7 deg on the shorter
+## forearm by the reach alone)
+func arm_place(sh: Vector3, authored: Vector3, pole = null) -> Vector3:
+	if arm_k == 1.0: return authored
+	if pole is Vector3:
+		var t_ik := BM.two_bone(sh, authored, pole, ARM_T.x, ARM_T.y, 1.0, 0.0, 175.0)
+		var el: Vector3 = t_ik.mid
+		var wr: Vector3 = t_ik.eff
+		var u := (el - sh).normalized(); var f := (wr - el).normalized()
+		var over := maxf((authored - sh).length() - (ARM_T.x + ARM_T.y), 0.0) * arm_k     # past the reach: kept, scaled
+		return sh + u * upper_arm_len + f * (forearm_len + over)
+	var d := authored - sh
+	var l := d.length()
+	if l < 1e-5: return authored
+	var a := ARM_T.x; var b := ARM_T.y
+	var c := clampf((l * l - a * a - b * b) / (2.0 * a * b), -1.0, 1.0)     # cos of the elbow's bend (0 deg = straight)
+	var r := sqrt(maxf(upper_arm_len * upper_arm_len + forearm_len * forearm_len + 2.0 * upper_arm_len * forearm_len * c, 0.0))
+	if l > a + b: r += (l - (a + b)) * arm_k     # past the reach (an IK target beyond it): keep the overshoot, scaled
+	return sh + d * (r / l)
+
 func _lengths_changed(_v: Dictionary, thalassa: bool) -> void:
 	eye_l = BodyLengths.head_pt(EYE_L, thalassa); eye_r = BodyLengths.head_pt(EYE_R, thalassa)
 	eye_radius = EYE_RADIUS * head_scale; lid_radius = LID_RADIUS * head_scale
 	jaw_hinge = BodyLengths.head_pt(JAW_HINGE, thalassa)
 	sw_s = [0.0, neck_len, neck_len + waist_chest_len, neck_len + waist_chest_len + pelvis_waist_len]
+	# (model-agnostic, Gary 13 Dec 21:55Z) the swim's arm poses are authored in metres on the body the rig was tuned on
+	# (Thalassa's 1.38 m child: upper arm 0.245, forearm 0.228); on any other body an authored hand place is that place's
+	# offset from the shoulder times this ratio of the arms' lengths, so the arm takes the same shape (angles), not the
+	# same metres (on the MPFB girl's shorter forearm the metres raised the upper arm 50.7 deg and the forearm 26.7 deg
+	# over the hover's bands: J71). 1 on Thalassa's body (thalassa_exact, the goldens)
+	arm_k = (upper_arm_len + forearm_len) / (ARM_T.x + ARM_T.y)
+	# the swim wave's sizes (SW_Y: m each way at the neck, chest, waist, pelvis; SW_Y_LEG: knee, ankle) were authored on
+	# Thalassa's trunk (waist to chest 0.195, pelvis to waist 0.160) and leg (0.680): a size in metres on a shorter
+	# segment is a larger bend, so they scale by the segments they ride on (the wave's angles kept; J71 trunk_bend_pp)
+	trunk_k = (waist_chest_len + pelvis_waist_len) / TRUNK_T
+	leg_k = (thigh_len + shin_len) / LEG_T
 	world_foot_placer.config.stanceHalfWidth = hip_half_w
 	set_foot({} if thalassa else BodyLengths.foot_plate())     # (lever 3a) the mesh's own foot under AO_GIRL_BODY=mpfb
 	# the standing hip over the ankle: Thalassa's 0.726 - 0.052 for her 0.680 leg, in proportion
@@ -1554,7 +1598,12 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	var cy := c.basis.y.normalized()
 	var cz := c.basis.z.normalized()                                  # back
 	var up_w := clampf(cy.dot(Vector3.UP), 0.0, 1.0)                  # 1 standing, 0 prone
-	var ext := BR_EXT * es           # (the ribs lift the sternum whichever way she lies: breathing is not gravity's)
+	# (the ribs lift the sternum whichever way she lies: breathing is not gravity's). A deeper breath (exertion) fills the
+	# rib cage (lift, breath_scale), it does not bend the spine further: the trunk is working and braced (swimmers breathe
+	# into the ribs). ROOT of J71's cruise trunk bend 10.2 deg and boost rib-cage pitch 9.9 (bands 6-8, 9) after spine r1:
+	# depth 2.1 at a cruise doubled the 2.9 deg resting extension onto the kick's wave
+	# and at work the braced trunk lets the breath bend it half as far (ex: the brain's exertion; 1 at rest)
+	var ext := BR_EXT * e * minf(depth, 1.0) * lerpf(1.0, 0.5, ex)
 	var lift := cy * (lerpf(0.0010, BR_LIFT, up_w) * es)
 	var sternum_l := Vector3(0.0, 0.032, -0.080)                      # spine_03 local: the front of the chest
 	var st0: Vector3 = c * sternum_l
@@ -3641,8 +3690,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# s / lambda of a cycle behind it, and heaves toward her back by its own size (growing to the feet). Thalassa's
 		# drift lean rides on top. (Levers 4b / 4c drew the motor's kick packets here, each joint at a hand-set lag.)
 		swim_wave_phi = TAU * (s.kick_ph - s.kick_hz * _sa_back)
-		for i in 4: _sw_y[i] = lerpf(SW_Y[i], SW_Y_BOOST[i], sprint_blend)
-		_sw_y_leg = SW_Y_LEG.lerp(SW_Y_LEG_BOOST, sprint_blend)
+		for i in 4: _sw_y[i] = lerpf(SW_Y[i], SW_Y_BOOST[i], sprint_blend) * trunk_k     # (model-agnostic: on this body's trunk)
+		_sw_y_leg = SW_Y_LEG.lerp(SW_Y_LEG_BOOST, sprint_blend) * leg_k
 		var y_n: float = wt * _sw_y[0] * s.kick_wave(_sw_lag(sw_s[0]), _sa_back, 0.0, SW_WARP.x)
 		var y_c: float = wt * _sw_y[1] * s.kick_wave(_sw_lag(sw_s[1]), _sa_back, 0.0, SW_WARP.x)
 		var y_w: float = wt * _sw_y[2] * s.kick_wave(_sw_lag(sw_s[2]), _sa_back, 0.0, SW_WARP.x)
@@ -4082,7 +4131,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var sim: Vector3 = arm_spring.step(dt, Vector3(lr, ly, lb), lerpf(30.0, 58.0, eb) * ak, lerpf(9.5, 1.8, eb) * aeq + a_ks, arm_d, inertia,
 			0.0 if (thalassa_exact or hw <= 0.0) else SW_ARM_SUB)
 		var sh := shoulder_l if side < 0 else shoulder_r
-		var target := chest_pos + (body_right * sim.x + (body_axis_y * sim.y + body_belly * sim.z))
+		var target := arm_place(sh, chest_pos + (body_right * sim.x + (body_axis_y * sim.y + body_belly * sim.z)),
+			sh + (body_right * (side * 0.50) + (body_belly * 0.16 + spine_dir * 0.34)))     # (the swim's own pole, below, without its wander)
 		if not thalassa_exact and hw > 0.0:
 			# (swim wave4) ROOT of the elbow's wing in a turn (critique r3: the near arm folded to a triangle, elbow over
 			# the back): the trailing hand's target is swung sideways by the hips' carve and the spring's inertia, and
@@ -4346,7 +4396,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var rp_l: Vector3 = sc_lv.call(Vector3(0.0, -(PD_REST_POLE.y + PD_TAKE_POLE_DN), PD_REST_POLE.z))     # (lever 5 r2: the posture laid level in trim, sc_lv)
 				var rw_l: Vector3 = sc_lv.call(PD_REST)
 				var r_pole := sh + body_right * (side * (PD_REST_POLE.x + PD_TAKE_POLE_OUT + sc_pole - side * SW_SCULL_POLE.y * nbp_w)) + body_axis_y * rp_l.y + body_belly * rp_l.z
-				var r_ik := BM.two_bone(sh, chest_pos + (body_right * (side * PD_REST.x) + (body_axis_y * rw_l.y + body_belly * rw_l.z)), r_pole, upper_arm_len, forearm_len, 0.999, 0.0, 138.0)
+				var r_ik := BM.two_bone(sh, arm_place(sh, chest_pos + (body_right * (side * PD_REST.x) + (body_axis_y * rw_l.y + body_belly * rw_l.z)), r_pole), r_pole, upper_arm_len, forearm_len, 0.999, 0.0, 138.0)
 				var tk = _pd_tk.get(side)
 				var act0: float = _pd_act.get(side, 1.0)
 				_pd_act[side] = act

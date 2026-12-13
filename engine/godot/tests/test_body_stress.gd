@@ -439,6 +439,10 @@ const FILM_BACK_PITCH := Vector2(0.25, 0.75)
 const FILM_BACK_K := 3.0
 var film_bk := Vector2.ZERO                   # the widening's share, and its rate
 var film_back := 1.0                          # the camera's distance now, over its 2.6 m
+## (model-agnostic) the films' 2.6 m framed Thalassa's 1.38 m body: on any body the camera stands off in proportion to
+## its stature, so the frame holds the same body (J71 film headroom: the 1.45 m MPFB girl's head 24 px under the crop line)
+func _film_scale() -> float:
+	return (float(rig.stature_m) / 1.38) if rig != null else 1.0
 var film_motes: MultiMeshInstance3D = null     # (swim r5) world-fixed motes round the camera: what her speed and heave read against
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
@@ -758,7 +762,7 @@ func _start_next() -> bool:
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
 	t_n = 0
-	film_back = 1.0
+	film_back = _film_scale()
 	warm = 2
 	_new_rec()
 	return true
@@ -2282,7 +2286,7 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 		film_iy = _cd_exact(film_iy, bc.y - FILM_IDLE_DROP, lerpf(FILM_IDLE_W, FILM_IDLE_W_FAR, smoothstep(FILM_IDLE_BAND.x, FILM_IDLE_BAND.y, iy_e)), fdt)
 		var wi := clampf(film_idle.x, 0.0, 1.0)
 		film_bk = _cd_exact(film_bk, smoothstep(FILM_BACK_PITCH.x, FILM_BACK_PITCH.y, absf(float(sw_m.att_pitch))), FILM_BACK_K, fdt)
-		film_back = 1.0 + FILM_BACK * clampf(film_bk.x, 0.0, 1.0)
+		film_back = _film_scale() * (1.0 + FILM_BACK * clampf(film_bk.x, 0.0, 1.0))
 		vff.y = lerpf(vff.y, film_iy.y, wi)
 		var aff: Vector3 = (vff - film_vff) / fdt
 		film_vff = vff
@@ -2908,13 +2912,20 @@ func _stick_reflex() -> Array:
 	for k in ["L", "R"]: r.append(snappedf(float((o.get(k, {}) as Dictionary).get("w", 0.0)), 0.001))
 	return r
 
+## (model-agnostic, Gary 13 Dec) the loaded body's own lengths with the dump: the checks (check_swim_calib.py,
+## check_gait_calib.py) scale their metre bands by these, never by one body's numbers
+func _body_record() -> Dictionary:
+	if rig == null: return {}
+	return {"stature": rig.stature_m, "upper_arm": rig.upper_arm_len, "forearm": rig.forearm_len, "thigh": rig.thigh_len,
+		"shin": rig.shin_len, "arm_k": rig.arm_k, "arm_t": [rig.ARM_T.x, rig.ARM_T.y], "stature_t": 1.38}
+
 func _stick_write() -> void:
 	if not rec.has("stick"): return
 	var d := OS.get_environment("BS_STICK_DUMP")
 	DirAccess.make_dir_recursive_absolute(d)
 	var f := FileAccess.open("%s/%s_%d.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
 	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick, "mot": rec.get("mot", []),
-		"cam": rec.cam})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz, ...; (swim r10) column 17: its distance over 2.6 m, FILM_BACK]
+		"cam": rec.cam, "body": _body_record()})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz, ...; (swim r10) column 17: its distance over 2.6 m, FILM_BACK]
 
 func _end_case() -> void:
 	_stick_write()

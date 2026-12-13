@@ -579,7 +579,24 @@ GATED_R11_SETTLE = {
 INFO_R11_SETTLE = ("st_cross_ok", "st_cross_gap_s", "st_cross_diff")
 
 
+# (model-agnostic, Gary 13 Dec 21:55Z "nothing breaks when some newer model is used") the bands in metres of the arm's
+# reach were derived on the body the swim was tuned on (Thalassa's, upper arm 0.245 + forearm 0.228 m; see W_FRONT_R10);
+# on any body they scale by the dump's arm_k (that body's arms against those), as the rig's authored hand places do
+# (body_rig arm_place). Lengths in heights take the dump's own stature. Dumps without a body record are Thalassa's.
+ARM_M = {"w_below_lo", "w_below_hi", "w_front_lo", "w_front_hi", "w_out_hi", "wrist_pp_min"}
+ARM_K = 1.0
+
+
+def body_of(p):
+    """the dump's body record: (stature m, arm_k); Thalassa's (1.38, 1.0) if it has none"""
+    global HEIGHT, ARM_K
+    b = json.load(open(p)).get("body") or {}
+    HEIGHT = float(b.get("stature", 1.38)); ARM_K = float(b.get("arm_k", 1.0))
+    return HEIGHT, ARM_K
+
+
 def _gate(tag, m, checks):
+    checks = {k: ((v[0] * ARM_K, v[1] * ARM_K) + tuple(v[2:]) if k in ARM_M else v) for k, v in checks.items()}
     ok = True
     for k, (lo, hi, why) in checks.items():
         v = m.get(k)
@@ -596,6 +613,7 @@ def main(d, tick):
     if not os.path.exists(p):
         print("J71 swim: no dump %s" % p)
         return 1
+    body_of(p)
     for w, (t0, t1) in WINDOWS.items():
         s, dt = swim.load_rig("%s:%s:%s" % (p, t0, t1))
         m = swim.abzu(s, dt, HEIGHT)
@@ -933,6 +951,7 @@ def descent(d, tick):
     if not os.path.exists(p):
         print("J71 descent: no dump %s" % p)
         return 1
+    body_of(p)
     s, dt = swim.load_rig("%s:0:99" % p)
     m = swim.descent(s, dt, rest=REST_DESCENT)
     if "error" in m:
