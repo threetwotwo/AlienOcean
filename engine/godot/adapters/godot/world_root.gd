@@ -480,6 +480,10 @@ var _eye_wave := 0.0
 var _sky_rev := 0
 var _sky_time := 0.0
 var _cube_eye := Vector3(1e9, 1e9, 1e9)
+const CUBE_EYE_REL := 0.3          # the sky cubemap's eye moves after this share of its height over the water (see _process)
+func _cube_under() -> bool:
+	var u = sky_mat.get_shader_parameter("under_k") if sky_mat else null
+	return u != null and float(u) > 0.5
 var _sun_w := Vector3.UP
 ## god rays at half size (adapters/godot/god_rays_effect.gd, perf thread 28 Nov); AO_GOD_HALF=0 = the old per-pixel march (A/B)
 static var god_half := OS.get_environment("AO_GOD_HALF") != "0"
@@ -493,9 +497,15 @@ func _process(_dt: float) -> void:
 	if vc:
 		var e := vc.global_position
 		RenderingServer.global_shader_parameter_set(&"sky_eye", e)
-		# the cubemap's own eye: moved (and so the cubemap rebuilt) only after 8 m of travel or 0.3 m of height; it only shapes the
+		# the cubemap's own eye: moved (and so the cubemap rebuilt) only after 8 m of travel or a change of height; it only shapes the
 		# far sea under the horizon, which changes slowly with the eye
-		if Vector2(e.x - _cube_eye.x, e.z - _cube_eye.z).length() > 8.0 or absf(e.y - _cube_eye.y) > 0.3:
+		# (60 fps thread, 14 Dec: a free swim rebuilt the cubemap every 2-3 s of play, each time the camera's pitch sweep moved the
+		# lens 0.3 m. Yet the cubemap pass draws the water's own light field (under_k, set to 1 by _push_water above water too,
+		# tests/test_gi_light_field GI5), which never reads the eye: those rebuilds drew the same cubemap again. The eye now moves
+		# only while under_k is off, by a step of 30 % of its height over the water, never under 0.3 m, since the far sea is
+		# found where the view meets the water from that height)
+		if not _cube_under() and (Vector2(e.x - _cube_eye.x, e.z - _cube_eye.z).length() > 8.0
+				or absf(e.y - _cube_eye.y) > maxf(0.3, CUBE_EYE_REL * absf(_cube_eye.y - water.level))):
 			_cube_eye = e; sky_mat.set_shader_parameter("cube_eye", e)
 	## Skip the underwater view's full-screen pass where no pixel can be under the water (perf thread, 28 Nov, Gary: "cut pixels
 	## that do not need to be drawn"). The shader passes every pixel through unchanged when the eye is above the wave AND more
