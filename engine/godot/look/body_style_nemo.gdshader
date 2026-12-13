@@ -26,7 +26,7 @@ uniform float sheen_k = 0.15;                         // the suit's sun sheen ag
 uniform float rim_k = 0.25;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
-uniform float sand_bounce = 0.5;                     // A2: the sunlit sand's light back up onto her underside (sand albedo ~0.5, cosine of the sun on the sand)
+uniform float sand_bounce = 0.12;                    // A2: the sunlit sand's light back up onto her underside. 0.12 (not the physical ~0.5) until the bounce is part of the shared nemo light law (rock and coral undersides get none yet; C1 1.78x at 0.5): owner coherence/surfaces, then raise with them
 varying vec3 wpos;
 varying float v_skin;
 
