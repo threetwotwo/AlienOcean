@@ -218,6 +218,8 @@ if (process.env.ACC_DIAG) console.log('ACC_DIAG after standoff', cols.filter(c =
 // SAND KINDS (preset sand {kind: {d: [lo, hi] m from the rock foot, cover, years?, agg?}}, Reef life lagoon v8 13 Dec; rule 8 halo): the sand samples SurfGrow
 // leaves bare get their own run per kind, on the samples inside that kind's distance band from the nearest rock above the sand: halimeda on the apron
 // at a head's foot (calcified, unpalatable: it outlasts the grazed halo), turtle grass past the 1-2 m halo (clonal patches). Flat sand: no seat needed.
+// R16 hard ground (Gary 13 Dec): only sand dwellers may be sand kinds; a rooted coral or fan listed here is refused, not grown.
+if (P.sand) { const HGX = new Set(((P.seat || {}).hardGround || {}).exempt || ['halimeda', 'turtle_grass', 'seagrass']); const no = Object.keys(P.sand).filter(k => !HGX.has(k)); if (no.length) { console.error('REEF_R16 refused: sand kinds must be sand dwellers (seat.hardGround.exempt), not ' + no.join(', ')); process.exit(2); } }
 if (P.sand) { const RH = new Map(), rk = (x, y) => Math.floor(x) + ',' + Math.floor(y); let sandZ = -1e9;
   for (const p of pts) if (p[7] >= 1 && p[5] > 0.95) sandZ = Math.max(sandZ, p[2]);     // reported only
   const seenV = new Set(); for (let t = ROCK_FROM * 3; t < idx.length; t++) { const v = idx[t] * 3; if (seenV.has(v)) continue; seenV.add(v); const q = rk(pos[v], pos[v + 1]); if (!RH.has(q)) RH.set(q, []); RH.get(q).push([pos[v], pos[v + 1]]); }     // the rock footprint (rock under the sand was dropped by the skin)

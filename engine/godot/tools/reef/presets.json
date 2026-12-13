@@ -2422,6 +2422,14 @@
    },
    "base": {
     "sponge": 0.6
+   },
+   "hardGround": {
+    "minRock": 0.8,
+    "exempt": [
+     "halimeda",
+     "turtle_grass",
+     "seagrass"
+    ]
    }
   },
   "note_bury": "13 Dec: seat.buryMax .3 (SurfGrow BURY LIMIT, rough seats shrink to fit) + build_cells --lift_skirt 1 + skin inside faces dropped: reef vertices inside rock 64 % -> 12 % (buried.py parity check; coherence lead bar <= 15 %)",
@@ -2440,33 +2448,6 @@
     "capLog": 0.75,
     "capMax": 1.6,
     "sink": 0.03
-   },
-   "wall_whip": {
-    "d": [
-     0.3,
-     2.5
-    ],
-    "cover": 0.03,
-    "agg": 2,
-    "settle": 0.004,
-    "capLog": 0.4,
-    "sink": 0.02,
-    "face": "any",
-    "lightWin": [
-     0,
-     1
-    ]
-   },
-   "leather": {
-    "d": [
-     0.2,
-     1.5
-    ],
-    "cover": 0.05,
-    "agg": 3,
-    "settle": 0.004,
-    "capLog": 0.4,
-    "sink": 0.02
    }
   },
   "note_sand": "13 Dec: sand kinds (rule 8 halo): halimeda on the apron 0.1-1.5 m from the rock foot (calcified, outlasts the grazed halo), turtle grass clumps past 2 m, own SurfGrow run per kind on the sand samples; not counted in rules 4/6 (ground layer)",
@@ -2551,6 +2532,7 @@
    "dropUnseated": false
   },
   "note_v055": "r7e (lead 19:16Z): accents take only unused samples, upright kinds need nz >= .3 (whip loops / doubled staghorns); halimeda capLog .75 (cloned one scale); crown keep .55 (flat slab on the crown).",
-  "note_v056": "r7f (lead 19:49Z): undercut kinds (faces cup_coral nz -1..3 cover .35, sponge nz -1..6), plates .1 (planks on the school bommie), crust .3 (flat dark patches); build drape fills holes from the nearest node (dark square)."
+  "note_v056": "r7f (lead 19:49Z): undercut kinds (faces cup_coral nz -1..3 cover .35, sponge nz -1..6), plates .1 (planks on the school bommie), crust .3 (flat dark patches); build drape fills holes from the nearest node (dark square).",
+  "note_r16": "13 Dec (Reef life, world rule R16 hard ground, Gary): wall_whip + leather dropped from the sand kinds (they rooted in open sand: 132 of 153 sand-rooted colonies in v057); seat.hardGround drops any non-exempt colony whose seated foot is under 80 % rock (0.6 left 4 seam colonies whose base sank to the sand at a rock foot) (surfgrow.js HARD GROUND). Audit: tools/reef/substrate.py <skin> <grow>."
  }
 }

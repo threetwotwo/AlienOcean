@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """REGION LOCKS (lagoon v8, coherence lead 13 Dec 21:14Z: every regrow moved every region at once, so a round's win in one place was lost in another):
 compose one grow from per-region colony lists of earlier builds. Each region keeps the exact colonies of its best build; a round regrows one named region.
-compose_regions.py <out grow.json> <base grow.json> [--region name:x,y,r:<grow.json>]... [--clear x,y,r]... [--add <grow.json>:x,y,r]...
+compose_regions.py <out grow.json> <base grow.json> [--region name:x,y,r:<grow.json>]... [--clear x,y,r]... [--add <grow.json>:x,y,r]... [--skin <current skin.json>] (last)
   x, y, r in the lagoon layout frame (metres). --region: base colonies inside the circle go, the source grow's colonies inside it come in.
   --clear: colonies inside go (a new placed layout item). --add: colonies of that grow inside the circle are added (a regrown spot).
 Frame: skin x = godot x, y = -godot z; layout -> godot = R_y(yaw) (x, z, -y) + anchor (24, 0, 20), yaw 0.92806851863861 (manifest anchor)."""
@@ -25,6 +25,17 @@ while i < len(a):
         x, y, R = circ(val); n0 = len(cols); cols = [r for r in cols if not inside(r, x, y, R)]; log['clear ' + val] = n0 - len(cols)
     elif op == '--add':
         src, c = val.rsplit(':', 1); x, y, R = circ(c); inn = [r for r in rows(json.load(open(src))) if inside(r, x, y, R)]; cols += inn; log['add ' + c] = len(inn)
+    elif op == '--skin':     # re-check every kept colony on the CURRENT skin (layout items move between rounds; locked lists come from older skins):
+        # world rule R16 hard ground (substrate.py: sand-rooted non-sand-dwellers go), keep_free spheres of placed items (centre inside r + 0.1 m goes)
+        # and floating (no skin within 0.35 m goes)
+        import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from substrate import Ground, SAND_OK
+        sk = json.load(open(val)); G = Ground(sk); KF = sk.get('keep_free', []); why = {'sand': 0, 'keep': 0, 'none': 0}; kept = []
+        for r in cols:
+            if not r[0] in SAND_OK and any((r[1] - k[0]) ** 2 + (r[2] - k[1]) ** 2 + (r[3] - k[2]) ** 2 < (k[3] + 0.1) ** 2 for k in KF): why['keep'] += 1; continue
+            v, _ = G.verdict(r)
+            if v == 'none' or (v == 'sand' and r[0] not in SAND_OK): why[v] += 1; continue
+            kept.append(r)
+        cols = kept; log['skin ' + val.split('/')[-1]] = why
 cells = {}
 for r in cols: cells.setdefault('%d,%d' % (math.floor(r[1] / 64), math.floor(-r[2] / 64)), []).append(r)
 g = dict(base); g['cells'] = cells; g['total'] = len(cols); g['composed'] = log
