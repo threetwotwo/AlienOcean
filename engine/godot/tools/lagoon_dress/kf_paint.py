@@ -105,10 +105,11 @@ def rock(V, N, E, z0=0.0, W=None):
         wallm = 1 - top
         strata = 0.5 + 0.5 * np.sin((h + 0.06 * broad(P, 0.9, 9)) * (2 * np.pi / 0.35))
         col = col * (1.0 + wallm * (0.10 * smooth(h, 0.2, 1.6) - 0.06 + 0.07 * (strata - 0.5)))[:, None]
-        col = col * (1.0 - 0.30 * rec)[:, None]   # recesses darker (form, not a band)
+        col = col * (1.0 - 0.45 * rec)[:, None]   # recesses darker (form, not a band; A2: darker crevices)
         sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#a0705c'))
-        col = mix(turf * 0.80, col, sat(lin('#6e7b48'), 1.1))
-        col = mix(cora * 0.85, col, sat(lin('#d0909a'), 1.2))
+        # A2 blind: orange, pink and lime read as three accents -> one: turf a muted olive-grey, coralline near-neutral pale rose-grey
+        col = mix(turf * 0.80, col, sat(lin('#7b7e64'), 0.6))
+        col = mix(cora * 0.85, col, sat(lin('#b9aaa6'), 0.6))
         col = mix(spon * 0.70, col, sp_c)
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col

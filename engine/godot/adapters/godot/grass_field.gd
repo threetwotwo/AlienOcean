@@ -70,9 +70,10 @@ static func _f32(x: float) -> float:   # the value as the MultiMesh stores it (f
 ## nemo: wider sage blades in clumps (fewer roots, 2-3 leaves each: the same blade count).
 ## Alpha-to-coverage needs MSAA, which the game does not run (FSR1 + TAA), so nemo relies on width + min_px for clean edges.
 const STYLES := {
+	# round A3b (blind A2 vs A1 preferred A1's low soft clumps: len back to 1.2, comb and green tips kept)
 	# round A3 (coherence lead side-by-side with v7c: the gap is FLOW, not width): long thin curved ribbons, all combed one way down the
 	# current, light rising up each blade to a soft bright tip; dark root, no pale margins.
-	"nemo": {"w": 0.028, "keep": 0.6, "n": [1, 2], "fan": 0.12, "gap": 0.008, "len": 2.4, "len_min": 0.2, "yaw_j": 0.12, "tilt": [0.10, 0.22], "curl": 0.32,
+	"nemo": {"w": 0.028, "keep": 0.6, "n": [1, 2], "fan": 0.12, "gap": 0.008, "len": 1.2, "len_min": 0.2, "yaw_j": 0.12, "tilt": [0.05, 0.14], "curl": 0.32,
 		"par": {"col_root": Color(0.08, 0.16, 0.08), "col_mid": Color(0.25, 0.40, 0.20), "col_tip": Color(0.31, 0.48, 0.24),
 				"col_old": Color(0.36, 0.49, 0.27), "tile_col_mix": 0.0, "saturation": 0.9, "min_px": 3.0,
 				"blade_var": 0.3, "margin_k": 0.0, "rim_k": 0.12, "thin_start": 3.0, "thin_end": 14.0,
