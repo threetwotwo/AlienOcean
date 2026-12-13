@@ -24,7 +24,7 @@ function fromManifest(file, piecesDir, style) {
     if (g.idx.length) (role === "grass" ? grass : forms).push({ name: p, role, pos, idx: g.idx, top, base }); }
   const K = v => [v[0], v[2], -v[1]], cams = Object.entries(M.cams || {}).map(([name, c]) => ({ name, at: K(c.at), look: K(c.look), vfov: c.vfov || 50 }));
   // the player view (coherence_shots: the girl swims the lane [0.5, -1.5] -> [-5.2, 7.4] at 1 m; the game camera ~3 m behind her)
-  const la = [0.5, -1.5], lb = [-5.2, 7.4], ld = Math.hypot(lb[0] - la[0], lb[1] - la[1]), u = [(lb[0] - la[0]) / ld, (lb[1] - la[1]) / ld], gm = [la[0] + u[0] * 3, la[1] + u[1] * 3];
+  const gl = M.girl_lane, la = gl ? gl.from.slice(0, 2) : [0.5, -1.5], lb = gl ? gl.to.slice(0, 2) : [-5.2, 7.4],   /* m.girl_lane (manifest v0.3.2+), else v7c's lane, like coherence_shots */ ld = Math.hypot(lb[0] - la[0], lb[1] - la[1]), u = [(lb[0] - la[0]) / ld, (lb[1] - la[1]) / ld], gm = [la[0] + u[0] * 3, la[1] + u[1] * 3];
   cams.push({ name: "player", at: K([gm[0] - u[0] * 3, gm[1] - u[1] * 3, 1.5]), look: K([gm[0] + u[0] * 6, gm[1] + u[1] * 6, 0.9]), vfov: 60 });
   // the school camera: 4.5 m from the school's home (keep_clear "fish school" volume) toward the key camera, 0.3 m lower
   const sc = (M.keep_clear || []).find(k => /school/.test(k.what || "") && k.at), kc = (M.cams || {}).key;
