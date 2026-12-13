@@ -47,6 +47,15 @@ FADE_ROOM = 2.0           # DEFAULT: the fade is at least this many times wider 
                             # at most, so D > 1.5 g. (1.15 folded the throat at 45 deg of gape on trevally once the fade ended on the ray.)
 
 
+def corner_blend(V, rec, J):
+    """per vertex, how far the two lips' moves are their own: 0 at the mouth's corner (the record mouth line's end), whole HINGE x the
+    gap the corner must take up (gape x corner-to-joint) away from it, within HINGE_MIN and HINGE_LIPS of the mouth (jaw_weights; the
+    upper jaw's shares, pose_head.upper_jaw_rig, hand across the corner by the same blend)."""
+    ml = np.array(rec['mouth']['line']); ml = ml[np.argsort(ml[:, 0])]; R = ml[-1]; d = float(np.linalg.norm(np.asarray(J, float) - R))
+    hinge = min(max(HINGE * np.radians(rec.get('gape_deg', 30.0)) * d, HINGE_MIN), HINGE_LIPS * float(np.linalg.norm(R - ml[0])))
+    return smooth(np.linalg.norm(V[:, :2] - R, axis=1) / hinge)
+
+
 def jaw_weights(C, V, rec, fade_end=None):
     """one field in the side view (x, y), the same for the skin and for the lining under it. The jaw turns about an axis
     across the body, so a field that does not change with z moves the skin and the lining under it together: a wall keeps
@@ -70,7 +79,6 @@ def jaw_weights(C, V, rec, fade_end=None):
     O = C['openings']; NT = len(O['mouth_rows'][0]); jr = O['jr']; J = np.array(O['jaw_joint'], float)
     ml = np.array(rec['mouth']['line']); ml = ml[np.argsort(ml[:, 0])]; R = ml[-1]
     e = J - ml[0]; e = e / np.linalg.norm(e); n = np.array([-e[1], e[0]]) * (1 if e[0] > 0 else -1)    # e: back along the jaw; n: skull side
-    d = float(np.linalg.norm(J - R))
     P = V[:, :2]; a, b = P - R, P - J; s, h = a @ e, a @ n; sj, hj = (J - R) @ e, (J - R) @ n
     # which side: in front of the rictus the slit divides (lips, their lining and the loops by column: closed lips touch);
     # behind it the line from rictus to joint, then the jaw line on from the joint
@@ -87,8 +95,7 @@ def jaw_weights(C, V, rec, fade_end=None):
     # the blend stops short of the lip tips: the front of each lip belongs to its jaw. A joint far behind the rictus
     # (trevally: 5 % SL, as long as its mouth) asked for a blend longer than the mouth; the upper lip's tip then went 20 %
     # of the way down with the jaw and the lower lip's only 80 %: a snout that droops and a mouth that hardly opens.
-    hinge = min(max(HINGE * np.radians(rec.get('gape_deg', 30.0)) * d, HINGE_MIN), HINGE_LIPS * float(np.linalg.norm(R - ml[0])))
-    w = 0.5 + (w - 0.5) * smooth(ra / hinge)
+    w = 0.5 + (w - 0.5) * corner_blend(V, rec, J)
     ang = lambda q: (lambda p_: np.where(p_ < -90, p_ + 360, p_))(np.degrees(np.arctan2(-(q @ n), -(q @ e))))   # 0 toward the mouth tip, 90 below
     psi = ang(b); g2 = np.radians(rec.get('gape_deg', 30.0)) / 2
     end = float(ang(np.array([-np.sin(g2), -np.cos(g2)]))) + FADE_PAST if fade_end is None else float(fade_end)
@@ -134,6 +141,10 @@ def cover_weights(C, V, rec):
     lip = set(v for rows in rows_ for v in rows[0] + rows[-1]) - flaps - ends
     for v in lip: w[v] = 0.0
     eye = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'eye' for v in f)
+    # ... held from the roll's outer foot inward (cage/eye.py rings: 0 the patch border, 1 the flat skin, 2 the roll's foot, 3 its crest, 4
+    # the rim): the patch's two outer loops are skin and soften with the cover. (Held whole, the patch border stood at 0 beside cover skin
+    # at 0.26-0.38: the snapper's patch reaches 0.22 SL over the preopercle since the crown, and those faces flipped at 20 deg, GF1)
+    if C['openings'].get('eye_rings'): eye = set(v for rg in C['openings']['eye_rings'] for r in rg[2:] for v in r)
     inner = set(v for f, t in zip(C['faces'], C['ftag']) if t in ('cavity', 'mouth') for v in f)
     lining = set(v for rows in rows_ for r in rows[1:-1] for v in r)
     for v in eye | inner: w[v] = 0.0
@@ -298,6 +309,7 @@ MX_REAR = 1.0       # DEFAULT: the band's turn runs out over this many mouth len
 MX_TOP = 0.5        # DEFAULT: above the maxilla's line the band fades over this share of the line's height over the mouth line ...
 MX_TOP_MIN = 0.15   # DEFAULT: ... and over no less than this share of the head's depth there (both as export PR #277 shares them)
 MX_FRONT = 0.3      # DEFAULT: the band starts this share of the mouth's length in front of the knob
+MX_LO_ROOM = 2.0    # DEFAULT: under the mouth line the share falls over this many times the narrowest fade that keeps the skin in order (see maxilla_weights)
 
 
 def maxilla_weights(C, V, rec, hold=MX_HOLD, rear_len=MX_REAR, soft=SOFTEN_IT):
@@ -313,6 +325,21 @@ def maxilla_weights(C, V, rec, hold=MX_HOLD, rear_len=MX_REAR, soft=SOFTEN_IT):
     fade = np.maximum(MX_TOP * np.maximum(0, top - sm), MX_TOP_MIN * depth)
     rear = 1 - smooth((x - xr) / (rear_len * mlen)); band = rear * (1 - smooth((y - top) / fade))
     w = np.where((rear > 0) & (x >= K[0] - MX_FRONT * mlen) & (y >= sm), band, 0.0)
+    # under the mouth line the skin hands down from the lip membrane's share (MX_HOLD, by x along the lower lip, the corner's whole
+    # behind it) to none over MX_LO_ROOM x the drop the turn gives the corner (a smoothstep over D has slope 1.5 / D, so D > 1.5 x the
+    # drop keeps the skin in order). Cut at the mouth line and softened by hops alone, the fall was a few rows wherever the loops
+    # crowd, and they crowd round the corner: there the lower lip, held near 1, came down past the loop behind it at 0.74 (trevally,
+    # with the lower lip in columns of its own one upper-lip spacing from the corner: 8 flipped faces, 0.4 % SL loops under a 2 % SL drop)
+    drop = 2 * math.sin(math.radians(MX_TURN) / 2) * float(np.hypot(xr - K[0], ml[-1, 1] - K[1])); D = MX_LO_ROOM * 1.5 * drop
+    # the membrane's share by x is the lower lip's own (MX_HOLD of its length from the corner, below), so the skin under the lip never
+    # takes more than the lip over it
+    O = C['openings']; NT = len(O['mouth_rows'][0]); jr = O['jr']; m0 = O['mouth_rows'][0]
+    lcols = list(range(NT // 2, jr - 1, -1)); Lp = V[[m0[j] for j in lcols]]
+    arc = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Lp, axis=0), axis=1))]; s_l = arc / max(arc[-1], 1e-12)
+    sh_l = smooth((s_l - (1 - hold)) / hold) if hold > 0 else (s_l >= 1).astype(float); o_ = np.argsort(Lp[:, 0])
+    sh_x = np.interp(x, Lp[o_, 0], np.maximum.accumulate(sh_l[o_]), left=0.0, right=1.0)
+    lo_w = rear * sh_x * (1 - smooth((sm - y) / D))
+    w = np.where((rear > 0) & (x >= K[0] - MX_FRONT * mlen) & (y < sm), lo_w, w)
     # the lips: the lip loop, the rows of a lip with rows (crest, fold, rise) or the first loop behind a plain one, and their lining
     rows = O['mouth_rows'][:min(4 if O.get('lip_rows') else 2, len(O['mouth_rows']) - 1)] + O['cavity_rows'][:nl]; m0 = O['mouth_rows'][0]
     still = sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in ('eye', 'gill') for v in f)); w[still] = 0.0      # the eye and the cover stay
@@ -327,7 +354,17 @@ def maxilla_weights(C, V, rec, hold=MX_HOLD, rear_len=MX_REAR, soft=SOFTEN_IT):
                 for row in rows: w[row[j]] = sh
         for row in rows: w[row[jc]] = w[m0[jc]]             # the corner is one piece
     if soft:
-        w = soften(C, w, set(v for row in rows for v in row) | set(still), it=soft, tags=('body', 'cap', 'mouth'))
+        # (over the cavity too: the oval T behind the lining took the band as it lies, cut at the mouth line's height, and with the
+        # corner column straight on along the mouth line its corner point fell under the cut: 0 beside the corner's 1 and the
+        # upper oval's 0.9, the lining sheared over itself, 34 crossing pairs at MX_TURN on the MX1 test's mouth)
+        # held: the lip margin and the row behind it, their lining, and the upper lip's rows. A lower lip's rows past those (crest, fold,
+        # rise: cage/mouth.lip_rows) are skin that hands from the margin's share to the cheek's: held at the margin's share the rise row
+        # stood at 0.84 over the first loop's 0.53 where the lower lip's loops swing round the corner column (run straight on along
+        # the mouth line), and that face flipped (MX1 test's mouth). Freed on the plain loop behind a plain lip too, the damsel's lower
+        # lip crossed the skin (3 pairs)
+        lo_side = lambda j: (j if j <= NT // 2 else NT - j) > jr
+        pin = set(v for k, row in enumerate(rows) for j, v in enumerate(row) if k < 2 or k >= len(rows) - nl or not lo_side(j))
+        w = soften(C, w, pin | set(still), it=soft, tags=('body', 'cap', 'mouth', 'cavity'))
     for row in O['cavity_rows'][1:nl]: w[row] = w[O['cavity_rows'][0]]
     used = np.zeros(len(V), bool); used[[v for f in C['faces'] for v in f]] = True
     return np.where(used, w, 0.0)

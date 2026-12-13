@@ -256,7 +256,13 @@ the skin at 20 deg or less, PF5 a last ray where the rear edge stands on the roo
 root's plane than `PAIR_STAND` (unless the body pushes the blade out), PF7 a fin under the belly has no base hanging
 straight down, PF8 a fin on the flank lies along the body (past its base no further off the skin under it than `PAIR_HUG`
 2 % SL up to round 1, 3 % now, x 1.25: a flat blade standing off the narrowing lower flank read from below as a needle under the
-belly; off the skin is the gap in z or the body's own distance where that is less), PB1-PB5 the pectoral at rest (critic loop
+belly; off the skin is the gap in z or the body's own distance where that is less), FJ1-FJ5 the face from the front (critic loop round 3, `checks.face_jaw_check`, on the cage in the view's own frame): FJ1 no corner
+of the mouth line (upper and lower lip, corner to corner through the tip, the rictus's last 1 % SL left out) sharper than 120 deg
+over a 1 % SL window, front view; FJ2 no straight stretch of it over 2 % SL; FJ3 no step over 0.5 % SL at the eye socket's rim (the
+skin's loops and the shells' edge, a rise steeper than 45 deg); FJ4 the head's top section turns no more than 30 deg across the dorsal
+midline over 0.5 % SL each side, cage section and form, from two eye radii in front of the eye to the rigid head's end; FJ5 each half
+of both jaws' arcs in plan, tip to widest point, bulges out of its chord by 0.12 of it and its tip is no sharper than 120 deg. Planted:
+the V (upper lip as chords), a pinched tip (1 % SL), the eye sunk 1 % SL, a keel (midline raised 0.6 % SL). PB1-PB5 the pectoral at rest (critic loop
 round 2, `checks.pectoral_pose_checks`, in the picture's frame): PB1 seen from the front the pectorals widen the silhouette by
 1.35 x at most, PB2 where the fin leaves its base (1-2.5 x the base's depth) its plane stands 15-40 deg off the flank under it,
 PB3 its tip stands 2-6 % SL off the skin (to its nearest point), PB4 in the side view it is no taller than 0.6 x the body's depth,
@@ -323,6 +329,33 @@ toward the axis about their own roots) until it is no taller than 0.6 body depth
 2 % SL of the flank, 3-5 deg off it: stickers. Every pectoral is now draped on the body at rest (see the `rest` row of the paired
 fin table) and rooted in the form's fleshy lobe (`form.fin_lobe`). Gates PB1-PB5 with planted faults; PF3 reads creases cell to
 cell, PF8 the body's own distance near the belly line. The pelvic fins keep round 1's rules.
+
+**Critic loop round 3 (the face from the front, built as jaws).** Three structures made the face read as lips, a V cut and a keel
+(critiques r0-r2 fault 7). (1) The V cut is the cage's topology, not the loft: the lip loop's columns are split at the mouth corner's
+theta round the section, so a corner low on a deep head (snapper, grouper: about 145 deg) leaves the lower lip two chords (three
+points: tip, widest point, corner), and the upper lip is laid over the lower lip's chords (`mouth.LIP_MEET`): from the front both lips
+run from the tip to the widest point as one straight line. Tried and dropped: the upper lip kept on the jaw's round arc over long
+chords (it overhangs the chord and the open mouth shows as a dark crescent from the front: the lower lip bounds what the front view
+sees), and the corner column moved toward an even split (15-659 crossing faces at the corner for a shift of one to seven columns:
+the loops follow the columns' thetas). The fix is a lip loop where each lip has its own columns, the corner pocket that MX1 asks for
+(next round); FJ1, FJ2 and FJ5 measure it and fail on those two fish. (2) The jaws are round in plan (`form._jaw_plan`, `_plan_k`;
+`JP_P` 2, `JP_P_FIT` 1.4-3, `JP_H` 1, `JP_SOFT` 0.28, `JP_MAX` 1.5): the section is widened to a superellipse arc in plan at the
+mouth line, its exponent fitted to the record's own `jaw.premax` (else `lips.upEdge`; 2.1-2.2 on the four test records), from the
+tip to where the mouth line is widest (the corner, or before it where the line runs down into a head that narrows toward the
+throat), scaled to the loft there and meeting it level; it runs out over the whole height above and below the line, so the snout
+over the upper jaw and the chin under it go with it (run out over half the half-height it was a band along the mouth, a lip roll).
+The traced top view is the head's widest outline, a straight wedge in front of the eye; the record's jaws are quarter ellipses.
+(3) The head's crown is round (`form._crown_k`, `_crown_table`; whole to the gill cover's rear line, `CROWN_RUN` 20 % SL run-out):
+the head carried the one traced trunk section to the snout (trevally, snapper, grouper: a ridge on the back) or a superellipse with
+nUp 1.6 (damsel), whose crown has no radius. Each section is widened to a circle standing on its dorsal edge, its radius per x the
+largest under `CROWN_R` 0.5 half-widths / `CROWN_A` 0.4 half-heights (never past the half-width) whose circle crosses the bare edge
+above its own equator at no more than `CROWN_CROSS` 55 deg, then hands over with a C1 cap (`CROWN_SOFT` 0.45). Dropped: a fixed
+radius carried down as a wall (on the damsel's tall arch a tombstone section, shoulders from the front), a crossing limit of 30 deg
+(the trevally's and snapper's ridges kept), a softer cap of 0.15 (an 18 deg crease where the circle crossed the grouper's shallow snout
+roof), and the ratio taken over the bare table's linear cells (a slope step at every knot: `_wnorm0_c1` runs the table C1). The crown
+keeps off the eye's swelling (nothing inside `SWELL_REACH`, whole from `RING_R` 2.4 eye radii out: carried into it the rim left the
+eye's plane, FJ3, and the swelling creased), so over a high eye (trevally, damsel) the keel is still there. All three widen a section, so `loft_point` solves the skin as the
+root of the whole width factor for the rays they can reach. Gates FJ1-FJ5 (`checks.face_jaw_check`, below), each with a planted fault.
 
 **Head as geometry (0.7.0).** The rubric's grey shots drop the normal map, so what the head is must be in the cage.
 
