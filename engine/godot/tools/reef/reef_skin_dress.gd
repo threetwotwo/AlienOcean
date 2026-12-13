@@ -9,7 +9,7 @@
 ##   [--bounds "x0,y0,x1,y1"] (key-frame metres, default the manifest's items + 4 m) [--cell 64]
 extends SceneTree
 
-var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64"}
+var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64", "keep": ""}
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -123,6 +123,11 @@ func _run() -> void:
 				var b2: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb(); bb = b2 if first else bb.merge(b2); first = false
 		if first: continue
 		var c: Vector3 = sg.call(bb.get_center()); keep_free.append([c.x, c.y, c.z, maxf(bb.size.x, bb.size.z) * 0.5])
+	# --keep "x,y,z,r;..." (layout metres): extra spots the coherence lead asks to keep clear (v0.4.8: T3 top within 0.6 m of [-1.15, 4.35])
+	for kk in String(args.keep).split(";", false):
+		var v := kk.split_floats(",")
+		if v.size() < 4: continue
+		var gk: Vector3 = sg.call(d.to_world([v[0], v[1], v[2]])); keep_free.append([gk.x, gk.y, gk.z, v[3]])
 	# fish school homes (manifest schools, v0.4.1: data, keep 1.5 m clear) and keep_clear volumes: no grown colony within r of them
 	for sc in d.manifest.get("schools", []):
 		var g: Vector3 = sg.call(d.to_world(sc.home)); keep_free.append([g.x, g.y, g.z, 1.5])

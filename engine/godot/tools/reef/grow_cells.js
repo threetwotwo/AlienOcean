@@ -165,6 +165,10 @@ if (P.clumps && P.seat_fit) { const CL = P.clumps, ds = P.draw_scale, sandZ = ((
   const cand = pts.map((p, i) => i).filter(i => { const p = pts[i]; return !(p[2] > -P.bare_above_m || p[7] > P.bare_loose_m) && inArea(p[0], p[1]) && (p[13] ?? 0) * ds >= CL.minFit && !(KEEP.length && KEEP.some(k => (p[0] - k[0]) ** 2 + (p[1] - k[1]) ** 2 + (p[2] - k[2]) ** 2 < (k[3] + CL.minFit) ** 2)); })
     .sort((a, b) => ((pts[b][11] ?? 0) + pts[b][13]) - ((pts[a][11] ?? 0) + pts[a][13]));
   const hearts = []; for (const i of cand) { const p = pts[i]; if (hearts.every(h => (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 + (h[2] - p[2]) ** 2 >= CL.spacing ** 2)) hearts.push(p); }
+  // APRON THICKET PER HEAD (clumps.apronPerHead, Fable r4: "an apron thicket at each head foot"): every rock patch (8 m) whose foot holds no apron heart
+  // yet gets its widest-seat apron sample as one
+  if (CL.apronPerHead) { const byPatch = new Map(); for (const i of cand) { const p = pts[i]; if (p[2] >= sandZ + (CL.sandBand ?? 0.6)) continue; const q = Math.floor(p[0] / 8) + ',' + Math.floor(p[1] / 8); if (!byPatch.has(q) || p[13] > byPatch.get(q)[13]) byPatch.set(q, p); }
+    for (const p of byPatch.values()) if (!hearts.some(h => h[2] < sandZ + (CL.sandBand ?? 0.6) && Math.hypot(h[0] - p[0], h[1] - p[1]) < 4) && hearts.every(h => (h[0] - p[0]) ** 2 + (h[1] - p[1]) ** 2 + (h[2] - p[2]) ** 2 >= 1)) hearts.push(p); }
   const heroes = [], kc = {};
   for (const p of hearts) { const L = lightOf(p), nz = p[5], apron = p[2] < sandZ + (CL.sandBand ?? 0.6);
     const k = apron ? 'staghorn' : nz > 0.8 && L > 0.7 ? 'table' : nz < 0.35 && L < 0.55 ? 'wall_plates' : nz >= 0.35 && L >= 0.4 ? 'brain' : 'boulder';
@@ -186,7 +190,8 @@ if (P.sand) { const RH = new Map(), rk = (x, y) => Math.floor(x) + ',' + Math.fl
   const dist = p => { let b = 9, bz = 0; for (let a = -3; a <= 3; a++) for (let e = -3; e <= 3; e++) for (const r of RH.get(rk(p[0] + a, p[1] + e)) || []) { const d = Math.hypot(r[0] - p[0], r[1] - p[1]); if (d < b) { b = d; bz = (Math.floor(r[0] / 4) + 512) * 1024 + Math.floor(r[1] / 4) + 512; } } p[15] = bz; return b; };     // p[15]: 4 m rock patch nearest the sample = its cover zone (each head's apron fills on its own)
   const sp = pts.filter(p => p[7] >= 1 && p[5] > 0.6 && inArea(p[0], p[1]));     /* sand banks (skirts) are the apron: up to 53 deg */ for (const p of sp) p[14] = dist(p);
   const added = {}; for (const k in P.sand) { const K = P.sand[k], sub = sp.filter(p => p[14] >= K.d[0] && p[14] < K.d[1]);
-    const R = SG.run(sub, { kinds: [k], years: K.years ?? 60, dt: 2, area: P.area, agg: K.agg ?? 8, jitter: 0.3, anchors: K.anchors ?? 0, standoff: 1, coverCap: K.cover ?? 0.3, zone: p => p[14] < 3 ? p[15] : -1, depthFree: 1, E: P.run.E, swellFrom: swell });
+    const R = SG.run(sub, { kinds: [k], years: K.years ?? 60, dt: 2, area: P.area, agg: K.agg ?? 8, jitter: 0.3, anchors: K.anchors ?? 0, settle: K.settle ?? 0.004, standoff: 1, coverCap: K.cover ?? 0.3, zone: p => p[14] < 3 ? p[15] : -1, depthFree: 1, E: P.run.E, swellFrom: swell });
+    if (process.env.SAND_DIAG) { const z = {}, zc = {}; for (const p of sub) z[p[15]] = (z[p[15]] || 0) + 1; console.log('SAND_DIAG', k, Object.keys(z).length, 'zones'); }
     for (const c of R.cols) cols.push(c); added[k] = [sub.length, R.cols.length]; }
   cols = SG.standoff(cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);
   console.log('REEF_SAND ' + JSON.stringify({ sand_z: +sandZ.toFixed(2), samples: sp.length, by_kind_samples_cols: added })); }

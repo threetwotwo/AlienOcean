@@ -5,7 +5,7 @@ LIB=${LIB:-lib}; GLB_LEVEL=${GLB_LEVEL:-1}     # GLB_LEVEL=near: rig GLB, level 
 TAG=$1; PRE=${2:-lagoon_v8}; GD=/home/user/alienocean/engine/godot; G=/home/user/godot/Godot_v4.7-stable_linux.x86_64
 W=/home/user/work/reef/lagoon; PF=/mnt/project-files/plans/reef_life/lagoon_v8; mkdir -p $W
 cd $GD
-timeout 400 $G --headless --path . --script res://tools/reef/reef_skin_dress.gd -- --manifest /mnt/project-files/plans/look/v8/lagoon_v8.json --pieces /mnt/project-files/assets/world/lagoon_keyframe/style_nemo --out $W/skin_$TAG.json --bounds "-16,-4,16,38" 2>&1 | grep REEF_SKIN
+timeout 400 $G --headless --path . --script res://tools/reef/reef_skin_dress.gd -- --manifest /mnt/project-files/plans/look/v8/lagoon_v8.json --pieces /mnt/project-files/assets/world/lagoon_keyframe/style_nemo --out $W/skin_$TAG.json --bounds "-16,-4,16,38" --keep "${KEEP:-}" 2>&1 | grep REEF_SKIN
 (cd tools/reef && node grow_cells.js $W/skin_$TAG.json $PRE $W/grow_$TAG.json 2>&1 | grep -E 'REEF_V8|REEF_GROW' | cut -c1-400)
 python3 /home/user/work/reef/tools/plot_top.py $W/skin_$TAG.json $W/grow_$TAG.json $PF/top_$TAG.png "lagoon $TAG ($PRE)"
 rm -rf assets/world/reef/lagoon_v8; mkdir -p assets/world/reef/lagoon_v8

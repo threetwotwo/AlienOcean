@@ -2292,8 +2292,8 @@
     "wall_whip": 0.5,
     "fan": 0.6,
     "plate": 0.6,
-    "sponge": 1,
-    "cup_coral": 2.5,
+    "sponge": 2,
+    "cup_coral": 6,
     "wall_plates": 3,
     "finger": 1.5,
     "leather": 1,
@@ -2304,7 +2304,9 @@
     "table": 0.7,
     "cup_coral": 0.08,
     "fan": 0.6,
-    "plate": 0.5
+    "plate": 0.5,
+    "brain": 0.15,
+    "wall_plates": 0.25
    },
    "capLog": {
     "crust": 1.1,
@@ -2340,7 +2342,8 @@
    "stormPatch": 0.15,
    "face": {
     "crust": "wall",
-    "brain": "top"
+    "brain": "top",
+    "sponge": "roof"
    },
    "shade": {
     "table": 1,
@@ -2369,12 +2372,12 @@
      0.5
     ],
     "sponge": [
-     0.2,
+     0,
      0.5
     ],
     "cup_coral": [
      0,
-     0.2
+     0.45
     ]
    }
   },
@@ -2429,7 +2432,8 @@
      1.5
     ],
     "cover": 0.25,
-    "agg": 2
+    "agg": 1,
+    "settle": 0.03
    },
    "turtle_grass": {
     "d": [
@@ -2456,8 +2460,10 @@
    "spacing": 2.5,
    "near": 1.5,
    "rimShrink": 0.45,
-   "sandBand": 0.3
+   "sandBand": 0.3,
+   "apronPerHead": true
   },
-  "note_v043": "13 Dec manifest v0.4.3 (rig r3: evenly spaced domes read as pebbles): CLUMPS (hearts = widest seats on the most convex rock, >= 2.5 m apart, zone hero kind, rivals held < .45 hero size after seating; relief = convexity only, lo 1 no supply change), zone mix (brain on shoulders only = face top, plates 3 + crust 2.5 on faces, staghorn 2.5 on aprons): domes 45 -> 5 % of cover, clump ratio p50 2.2, 8 big / 103 medium"
+  "note_v043": "13 Dec manifest v0.4.3 (rig r3: evenly spaced domes read as pebbles): CLUMPS (hearts = widest seats on the most convex rock, >= 2.5 m apart, zone hero kind, rivals held < .45 hero size after seating; relief = convexity only, lo 1 no supply change), zone mix (brain on shoulders only = face top, plates 3 + crust 2.5 on faces, staghorn 2.5 on aprons): domes 45 -> 5 % of cover, clump ratio p50 2.2, 8 big / 103 medium",
+  "note_v048": "13 Dec v0.4.8 (Fable r4): small tier (cups weight 6 + sponge on roofs light 0-.5 = under bench overhangs; wall_plates maxR .25), brain maxR .15 (drawn <= 0.7 m), apron staghorn heart per 8 m head patch (clumps.apronPerHead), halimeda settle .03 agg 1 (every bank)"
  }
 }
