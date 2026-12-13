@@ -189,7 +189,7 @@ var water_mat_done := false
 ## BodySkin) under the scene's nemo light law with the rock's own values (DressCell: wrap 0.25, light net 0.6).
 static var STYLE := OS.get_environment("AO_STYLE")
 const STYLE_SHADER := {"nemo": "res://look/body_style_nemo.gdshader"}
-const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6}}
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.0}}     # (A3) light net 1.0: at the rock's 0.6 the dark suit showed no dapple (the net multiplies the sun share, small on a dark matte body)
 func _water_material() -> void:
 	water_mat_done = true
 	# WorldRoot.declare_globals sets this meta once the water_* globals exist (global_shader_parameter_get_list is an
