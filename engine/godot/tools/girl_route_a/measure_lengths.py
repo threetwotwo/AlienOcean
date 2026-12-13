@@ -81,10 +81,20 @@ M = {"stature_m": sk["stature_m"], "thigh_len": seg("thigh_l"), "shin_len": seg(
      "head_scale": head_scale, "head_drop": head_drop, "hand_len": hand_len,
      "fingers": fingers, "thumb_cmc": hand_xy(v("thumb_01_l")), "thumb_len": [round(seg("thumb_0%d_l" % i), 5) for i in (1, 2, 3)],
      "finger_r": finger_r, "thumb_r": G["thumb"][1], "palm_z": G["palm_z"], "foot": foot}
+# (lever 1b) the arm's split. MPFB's GameEngine joints sit on MakeHuman's own measuring landmarks (its rulers
+# upperarm 8274->10037, lowerarm 10040->10548: within ~1 cm of the joints along the arm), and the arm's whole reach is a
+# child's (span 2 x (shoulder half width + upper arm + forearm + wrist->fingertip 0.156 on the mesh) = 0.98 x stature;
+# children of 11: about 1.0), but the elbow sits high: upper arm : forearm 1.07, where Dempster's joint-centre segments
+# (Winter 2009, Table 4.1 / Fig 4.1, after Drillis & Contini 1966: glenohumeral axis -> elbow axis 0.186 H, elbow axis ->
+# wrist 0.146 H) give 1.27. The measured shoulder -> wrist is kept and split at Dempster's ratio (lever1.md, "1b").
+ARM_SPLIT = 0.186 / (0.186 + 0.146)
+M["mpfb_upper_arm_len"] = M["upper_arm_len"]; M["mpfb_forearm_len"] = M["forearm_len"]
+arm = M["upper_arm_len"] + M["forearm_len"]
+M["upper_arm_len"] = arm * ARM_SPLIT; M["forearm_len"] = arm * (1.0 - ARM_SPLIT)
 for k in M:
     if isinstance(M[k], float): M[k] = round(M[k], 5)
-HOW = {"thigh_len": "thigh_l head -> tail", "shin_len": "calf_l head -> tail", "upper_arm_len": "upperarm_l head -> tail",
-       "forearm_len": "lowerarm_l head -> tail", "shoulder_half_w": "half the upperarm heads' spacing (x)",
+HOW = {"thigh_len": "thigh_l head -> tail", "shin_len": "calf_l head -> tail", "upper_arm_len": "(1b) upperarm_l + lowerarm_l lengths (shoulder -> wrist) x 0.186/0.332 (Dempster / Winter Table 4.1 split)",
+       "forearm_len": "(1b) the same x 0.146/0.332; MPFB's own split kept as mpfb_upper_arm_len / mpfb_forearm_len", "shoulder_half_w": "half the upperarm heads' spacing (x)",
        "hip_half_w": "half the thigh heads' spacing (x)",
        "pelvis_waist_len": "torso (chest point z - thigh heads z) x our split 0.160/0.355",
        "waist_chest_len": "torso x 0.195/0.355", "neck_len": "chest point -> head.head (skull base), z",
@@ -95,7 +105,7 @@ HOW = {"thigh_len": "thigh_l head -> tail", "shin_len": "calf_l head -> tail", "
        "finger_r": "each finger's knuckle radius: its first phalanx's mean radius about the bone (mesh)",
        "thumb_r": "the thumb's radius: thumb_02's mean radius (thumb_01 is the thenar)", "palm_z": "the palm's half thickness on the palm side (mesh, along the palm's normal)", "foot": "measured, NOT applied in lever 1 (the sole plate stays; see lever1.md)"}
 out = {"source": sk["source"], "skeleton": "girl_route_a_skeleton.json", "age_years": sk["age_years"],
-       "applied": [k for k in M if k not in ("stature_m", "foot")], "measured": M, "thalassa": THALASSA, "how": HOW}
+       "applied": [k for k in M if k not in ("stature_m", "foot", "mpfb_upper_arm_len", "mpfb_forearm_len")], "measured": M, "thalassa": THALASSA, "how": HOW}
 json.dump(out, open(os.path.join(ASSET, "girl_route_a_lengths.json"), "w"), indent=1)
 print("%-18s %9s %9s %7s" % ("segment", "thalassa", "measured", "change"))
 for k in M:

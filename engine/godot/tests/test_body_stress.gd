@@ -3422,6 +3422,11 @@ func _trace_arm(p: Dictionary) -> void:
 ## Planted faults: --fault reflexpop (weights skip their spring: J51), --fault palm (the palm aimed 3 cm into the surface:
 ## J50), --fault leak (the brain's suppression ignored: J52).
 const RF_CONTACT := 0.02
+## (Route A lever 1b) J50 on a tactile palm: its heel unloads (breath, re-grips: limb_reflex roll down to ~0.3) tilting the
+## hand about its fingertips, so the palm point rides up in proportion to its distance from them (Thalassa's hand 0.061 m,
+## 19.8 mm at most in B91c/B91d; the measured hand 0.088 m: x1.45, 24 mm). Other touches (walls, brushes) and J57's
+## "on" keep 2 cm.
+static var RF_CONTACT_PALM: float = RF_CONTACT * (BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y - BodyLengths.hand_pt(Vector3(0, 0.045, 0)).y) / (0.106 - 0.045)
 # J57 (lever 5 critique, fault 6): a swimming hand on the seabed is a brush, not a strut (Abzu: a hand trailing or
 # stroking the sand at a shallow angle, at glide speed). Each touch: the palm comes down at RF_BRUSH_VIN or slower, the
 # shoulder-to-wrist line RF_BRUSH_PLUMB or more off the sand's normal, off again within RF_BRUSH_T, and no other palm
@@ -3482,7 +3487,10 @@ const NT_DOWN := 0.005
 const NT_RISE := 0.015               # m: (r8 push: 0.005 -> 0.015) the push starts before the peel: most of its 20-25 mm is up before the first palm leaves (B91c/B91d 21-23 mm at 20-120 Hz; the old ~11 mm push read 10.5-11.2)
 const NT_EXT := 8.0                   # deg: (r8 push) kept at 8 though the push now opens the elbows 15-18 deg: the headroom is the shoulder girdle's share to come (fingers_spine s2_trunk), which takes its protraction out of the elbows
 const NT_PEEL := 0.10
-const NT_WRIST_UP := 0.08
+## (Route A lever 1b) a fingertip hand's wrist rides TOUCH_TIP x sin(tilt) over the sand (limb_reflex: wrist to fingertips,
+## Thalassa 0.106 m, her wrists up 61-77 mm in B91c/B91d against 80); on the measured hand (0.150 m: x1.41; 81-103 mm) the
+## same tilt puts the wrist higher in proportion, so the limit is Thalassa's 80 mm on her hand, in proportion to the hand
+static var NT_WRIST_UP: float = 0.08 * BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y / 0.106
 const NT_PEEL_V := 0.5
 ## r2 T2 light rest (both hands down): no two palms flat (under NT_FLAT) together for more than NT_BOTH_FLAT s; each
 ## resting hand re-grips (its tilt moves NT_REGRIP_TILT deg, or its fingertips lift NT_REGRIP_LIFT) at least every
@@ -3519,7 +3527,9 @@ const NT_ANG_LOW := 0.10
 ## R5 push: while push_hold, a flat palm's roll NT_PUSH_ROLL or more; no wrist moves NT_PUSH_BACK or more down into the
 ## sand in one 30 Hz frame from the push's start to NT_SO_EL_T after it leaves
 const NT_PUSH_ROLL := 0.9
-const NT_PUSH_BACK := 0.005
+## (Route A lever 1b) in the push a fingertip hand's wrist rides its tilt about the fingertips (TOUCH_TIP x the angle):
+## Thalassa's 5 mm on her 0.106 m mitt, in proportion on the measured hand (0.150 m; B91d's tip wrist 4.7 mm before, 6.7)
+static var NT_PUSH_BACK: float = 0.005 * BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y / 0.106
 const NT_PEEL_END := 0.05
 ## R6: the tilt varies NT_LOWER_TILT deg or more through the lowering
 const NT_LOWER_TILT := 3.0
@@ -3647,7 +3657,7 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 			var d: float = hit.dist if not hit.is_empty() else INF
 			if wq.point_solid(pc): d = 0.0
 			rf.d_max = maxf(rf.d_max, d); rf.touch_ticks += 1
-			if d > RF_CONTACT: _fail("J50 contact", "%s palm %.0f mm off the surface it touches (%s)" % [k, d * 1000.0, h.kind])
+			if d > (RF_CONTACT_PALM if bool(h.get("tact", false)) else RF_CONTACT): _fail("J50 contact", "%s palm %.0f mm off the surface it touches (%s)" % [k, d * 1000.0, h.kind])
 		if w > 0.01:
 			var inside := ""
 			for q in RF_HAND_PTS:

@@ -31,6 +31,7 @@ var config := {
 	"walk_speed": 1.38, "jog_speed": 2.45, "crouch_speed": 0.82, "wade_min_speed_scale": 0.64,
 	"step_lag": 0.04, "walk_off_drop": 0.36, "eye_height": 1.24, "crouch_eye_drop": 0.30, "jump_gravity": 9.81, "jump_speed": 3.15,
 	"wade_enter_depth": 1.04, "wade_exit_depth": 1.14,
+	"floor_skim": 0.265,       # (lever 1b) m: FLOOR_SKIM on this body: the body sets it from its arm's reach (adapters/godot/player_body.gd)
 	"thalassa_exact": false,   # true: the JS exactly (golden test); false: the FIX lines below run
 	# the kick (M02 kick oscillator, off when exact; see "kick oscillator" below)
 	"kick_drive": true,
@@ -1164,7 +1165,7 @@ func body_centre_y() -> float:
 
 ## m: the plane over the floor she sees, before the surface's or a ceiling's cap: her press's skim .. her hover
 func _floor_plane_free() -> float:
-	return floor_seen + lerpf(FLOOR_HOVER, FLOOR_SKIM, floor_press)
+	return floor_seen + lerpf(FLOOR_HOVER, float(config.floor_skim), floor_press)
 
 ## m: the plane she means to level at: the floor she sees, her press's skim .. her hover over it, and never so high that
 ## her eye would be in the tread's band (shallows) or against a ceiling (a cave, a tube)

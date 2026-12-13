@@ -47,6 +47,18 @@ static func hand_pt(p: Vector3, thalassa: bool = false) -> Vector3:
 	var y := p.y * ky if p.y <= 0.063 else 0.063 * ky + (p.y - 0.063) * kf
 	return Vector3(p.x * kx, y, p.z * float(v.get("palm_z", 0.016)) / 0.016)
 
+## m: the arm's reach, shoulder joint to the palm (Thalassa's hand's palm point, 0.045 along her hand, on this hand)
+static func arm_reach(thalassa: bool = false) -> float:
+	var v := values(thalassa)
+	if v.is_empty(): return 0.518
+	return float(v.upper_arm_len) + float(v.forearm_len) + hand_pt(Vector3(0, 0.045, 0), thalassa).y
+
+## (lever 1b) m: the swim's skim over the sand (m02 FLOOR_SKIM, "her near hand reaches it", tuned on Thalassa's arm) on this
+## body: the whole height scales with the arm's reach to the palm, so the resting arm lies as far off plumb as Thalassa's
+## (the stress test's J78 natural band 62-78 deg, the reflex's reach shares)
+static func floor_skim(skim_thalassa: float, thalassa: bool = false) -> float:
+	return skim_thalassa * arm_reach(thalassa) / arm_reach(true)
+
 static func apply(rig, thalassa: bool) -> void:
 	var v := values(thalassa)
 	if v.is_empty(): return

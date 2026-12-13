@@ -729,6 +729,22 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 					# (the tilt's move of the wrist is laid on after the target's smoothing, with the turn of the hand itself:
 					# smoothed, the wrist lagged the turn and the fingertips swept 12 mm over the sand as the heel lifted, J57)
 					h.tilt_off = tip + rb * (h.tgt - tip) - h.tgt
+					# (Route A lever 1b) a resting fingertip hand's tilt never carries its wrist past the arm's reach: its breath
+					# and re-grip tilts swing the wrist TOUCH_TIP x the angle, and on the measured hand (0.150 of a 0.424 arm,
+					# Thalassa's mitt 0.106 of 0.473) the breath's top rocked it out to 0.991 of the arm, lifting it while she
+					# was still (B91c 20 Hz). The arm holds the wrist: the tilt yields there
+					if h.roll_max < 1.0 and h.low_s >= 1.0 and h.phase == "contact":
+						var shc: Vector3 = sh + h.sh_off
+						var lim: float = (h.L_s if h.L_s > 0.0 else L) * (TOUCH_REACH_OUT - 0.004)
+						if (h.tgt + h.tilt_off - shc).length() > lim:
+							var lo := 0.0
+							var hi := tilt
+							for _i in 10:
+								var mid := 0.5 * (lo + hi)
+								if (tip + Basis(ax, mid) * (h.tgt - tip) - shc).length() > lim: hi = mid
+								else: lo = mid
+							tilt = lo
+							h.tilt_off = tip + Basis(ax, tilt) * (h.tgt - tip) - h.tgt
 					h.basis = Basis(ax, tilt * relax) * h.basis
 			# the elbow keeps the bend the arm already has (no flip); a nudge to where it hangs for this kind
 			var side_v: Vector3 = fr.right * side

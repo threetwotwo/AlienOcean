@@ -71,6 +71,7 @@ const FREE_MIN := 0.20                     # a hand in the water is never the fl
 const HL := 0.11                           # s: the curl / spread springs
 const HL_OPEN := 0.075                     # s: opening into a reach is quicker
 const HL_SETTLE := 0.16                    # s: on the surface the fingers settle into it more slowly
+const RELEASE_HYST := 0.0015              # m: (lever 1b) ... and only once its points are this far off the surface (no tick-to-tick see-saw on it)
 const RELEASE_RATE := 420.0               # deg/s: a finger the surface bent springs back at most this fast once it is free
 const PLANE_KEEP := 1.0                    # s: a surface the reflex let go of stays one for the fingers this long
 const NEAR := 0.16                         # m: a surface this close to the palm is looked at for the fingers
@@ -159,6 +160,28 @@ static func _contact(p0: Vector3, d0: Vector3, ax: Vector3, lens: Array, rads: A
 		for j in 3: r[j] = clampf(ask[j] + v[j], (lim[j] as Vector2).x, (lim[j] as Vector2).y) - ask[j]
 		return r
 	o = lim_fn.call(o)
+	if not plane.is_empty() and rel_step > 0.0 and seek_w <= 0.001 and plane.size() > 2:
+		# (Route A lever 1b) a finger the surface bent springs back only once it is off it (RELEASE_HYST): the measured
+		# fingers (middle 74 mm, pinky 48, Thalassa's 50 and 37) hang their pads onto the sand under a free hand the fend
+		# holds 35 mm up, and there each sub-mm dip of the hand pushed the finger and the next tick's spring-back took it
+		# straight back, its knuckle reversing 5 times in 0.5 s (stress J99, B44 at 120 Hz). It now springs back as the
+		# hand rises off the sand, not on every tick it touches
+		var top0 := p0.y + 0.01
+		var ins := func(v: Vector3) -> bool:
+			var q := _fk(p0, d0, ax, lens, ask + v)
+			for j in [1, 2, 3]:
+				if _hgt(plane, q[j], top0) - float(rads[j - 1]) < RELEASE_HYST: return true
+			return false
+		var o0: Vector3 = lim_fn.call(off)
+		if ins.call(o) and ins.call(o0): o = o0
+		elif ins.call(o):
+			var lo := 0.0
+			var hi := 1.0
+			for _i in 8:
+				var mid := 0.5 * (lo + hi)
+				if ins.call(o0.lerp(o, mid)): hi = mid
+				else: lo = mid
+			o = o0.lerp(o, lo)
 	if not plane.is_empty():
 		var N: Vector3 = plane[1]
 		var top := p0.y + 0.01     # (the floor: ground higher than her knuckle is a step's face beside the finger, not under it)

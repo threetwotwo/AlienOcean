@@ -114,6 +114,8 @@ var waist_chest_len := 0.195     # waist to the chest point (spine_03, SH_UP und
 var neck_len := 0.118            # chest point to the skull base (the head joint)
 var neck_base := 0.045           # m from the chest bone (spine_03) up to the base of the neck (neck_lower's root)
 var neck_seg := 0.040            # m: neck_lower and neck_upper, each
+const NECK_LEN_T := 0.118        # (lever 1b) Thalassa's neck_len and neck_base: the head's line off the neck's base the looks were tuned on (head_land)
+const NECK_BASE_T := 0.045
 var head_scale := 1.0            # the stand-in head (Thalassa's) on the body's: head local y' = y * scale - drop
 var head_drop := 0.0
 var eye_l := EYE_L               # head local, on this body's head (BodyLengths.head_pt of the stand-in's EYE_L ...)
@@ -399,6 +401,11 @@ func solve_noclip_leg(hip: Vector3, raw_ankle: Vector3, side: float, pd: Vector3
 			var ik: Dictionary = solved.ik
 			var probes := [[hip.lerp(ik.mid, 0.55), 0.062, 0.65], [ik.mid, 0.058, 0.85], [ik.mid.lerp(ik.eff, 0.55), 0.050, 0.90],
 				[ik.eff, 0.054, 1.00], [ik.eff + solved.finDir * 0.135, 0.044, 0.95]]
+			if not thalassa_exact:
+				# (Route A lever 1b) the sole's middle too: between the ankle's sphere (to 0.054) and the toe's (from 0.091)
+				# the plate went uncovered, and the measured girl's longer legs (thigh 0.373, +8 %) trail their feet that
+				# much further along a ridden creature's flank (stress J15 foot, B51h/B53a/B54a)
+				probes.append([(solved.finMat as Transform3D) * Vector3(0, 0.08, -0.02), 0.034, 0.95])
 			for pr in probes:
 				var d: Vector3 = push_clear(pr[0], pr[1], surf, 0.65) - pr[0]
 				var dm := d.length()
@@ -533,6 +540,15 @@ func solve_head(dt: float, chest_pos: Vector3, neck_anchor: Vector3, c_right: Ve
 		var qs: Quaternion = lim.stab
 		hx = qs * hx; hy = qs * hy; hz = qs * hz; head_fwd = qs * head_fwd
 	var curved := chest_pos + neck_axis * nk_len
+	if not thalassa_exact:
+		# (lever 1b) the neck bends from its base (C7, neck_base up the chest), not from the chest point. Thalassa's rod
+		# from the chest point put her skull base on neck_axis * 0.118 with the base 0.045 up: the head's line off the
+		# base (what is seen and gated: the descent's head lead, the looks) is the rod's bend x 0.118/0.073. The measured
+		# neck (base 0.117 of 0.208) made the same rod bend read 2.3x and overreach the two neck bones (0.094) once bent
+		# 15 deg, sliding the base off the chest. Here the head joint keeps Thalassa's line off the base, on the base ->
+		# skull-base length of this body (neck_len - neck_base: what neck_lower + neck_upper span).
+		var n_base := chest_pos + c_up * neck_base
+		curved = n_base + BM.nrm(neck_axis - c_up * (NECK_BASE_T / NECK_LEN_T)) * (neck_len - neck_base)
 	var head_pos := curved + (hy * -0.008 + head_fwd * (-maxf(0.0, -sp) * 0.012))
 	return {"neckPos": curved, "headPos": head_pos, "headMat": BM.basis_xf(head_pos, hx, hy, hz), "headFwd": head_fwd, "neckYaw": sy, "neckPitch": sp}
 
@@ -885,6 +901,7 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 			var p := blend_chain(sw, R, BodyAct.quintic(a.u()), {"mode": "ride_latch", "legs_local": true})
 			p.holdW = R.holdW
 			p.grips = R.grips
+			_ride_legs_clear(p, PoseRide.ride_env(a.rider, env))
 			return p
 		"release":
 			# FIX: the ride pose stays on the creature while the motor glides her off it (Thalassa left the body behind
@@ -893,8 +910,29 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 			_shift(R, s.pos - a.anchor - _act.get("rel_off", Vector3.ZERO))
 			var p2 := blend_chain(sw, R, 1.0 - BodyAct.quintic(a.u()), {"mode": "ride_release", "legs_local": true})
 			p2.holdW = R.holdW
+			_ride_legs_clear(p2, PoseRide.ride_env(a.rider, env))
 			return p2
 	return R
+
+## (Route A lever 1b) latching and letting go, the drawn legs are a blend of the swim pose's (which knows nothing of the
+## creature) and the ride pose's (cleared of it where it holds on; letting go, carried off it with her eye while the
+## creature swims on past her trailing feet). The measured girl's longer legs (0.706 m, Thalassa 0.680) met the whale
+## shark's tail fin letting go (stress J15 foot, B54a 120 Hz, 10 mm) and the turtle's flipper latching (B53a 120 Hz,
+## 32 mm). Each blended foot (ankle, the sole's middle, toe) is pushed out of the creature and the leg re-solved.
+func _ride_legs_clear(p: Dictionary, renv: Dictionary) -> void:
+	if thalassa_exact: return
+	for k in ["legL", "legR"]:
+		var lg: Dictionary = p[k]
+		var ik: Dictionary = lg.ik
+		var fm: Transform3D = lg.finMat
+		var d := Vector3.ZERO
+		for pr in [[ik.eff, 0.054], [fm * Vector3(0, 0.08, -0.02), 0.034], [ik.eff + (lg.finDir as Vector3) * 0.135, 0.044]]:
+			var dd: Vector3 = push_clear(pr[0], pr[1], renv, 0.30) - (pr[0] as Vector3)
+			if dd.length() > d.length(): d = dd
+		if d.length() < 0.002: continue
+		var hip: Vector3 = ik.root
+		var nik := BM.two_bone(hip, (ik.eff as Vector3) + d, (ik.mid as Vector3) + d, thigh_len, shin_len, 0.992, 0.04, 132.0)
+		p[k] = {"ik": nik, "finMat": Transform3D(fm.basis, nik.eff), "finDir": lg.finDir}
 
 static func _shift(p: Dictionary, off: Vector3) -> void:
 	if off.length() < 1e-7: return
@@ -5046,7 +5084,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# (swim r11) the walk pose stands on a stand-in floor 1.24 m under her eye when there is no ground under her at all
 			# (solve_walk_wade: walked off the world's edge); the blend's legs are not lifted onto it
 			var ground_real: bool = is_finite(s.shore_floor_y) or (get_floor != null and is_finite(get_floor.call(s.pos.x, s.pos.z)))
-			swim_pose = blend_swim_walk(swim_pose, walk, gwb, ground_real)
+			swim_pose = blend_swim_walk(swim_pose, walk, gwb, ground_real, get_floor)
 	return swim_pose
 
 ## ikSolveWorldWalkWadePose
@@ -6325,7 +6363,7 @@ static func _blend_waist(p: Vector3, c: Vector3, w: Vector3, l1: float, l2: floa
 	# a millimetre anyway, the spine being nearly straight there)
 	return p + dir * a + off * (h / maxf(off.length(), 0.02))
 
-func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real := true) -> Dictionary:
+func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real := true, get_floor = null) -> Dictionary:
 	var t := smoothstep(0.0, 1.0, clampf(t_raw, 0.0, 1.0))
 	var pelvis_pos: Vector3 = sp.pelvisPos.lerp(wp.pelvisPos, t)
 	var waist_pos: Vector3 = sp.waistPos.lerp(wp.waistPos, t)
@@ -6386,6 +6424,14 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 				for sp_ in SOLE_PTS:
 					lowest = minf(lowest, (solved.finMat * sp_).y)
 				var lift: float = wp.footCenter.y - lowest
+				if get_floor != null:
+					# (Route A lever 1b) and the floor under each sole point itself: on a sloping shore the swim leg's foot,
+					# trailing the measured girl's longer leg (0.706 m, Thalassa 0.680) further from her, is over ground the
+					# walk pose's footCenter plane does not see (stress J7 B18: the sole 10-12 mm into the beach, 60/120 Hz)
+					for sp_ in SOLE_PTS:
+						var q: Vector3 = solved.finMat * sp_
+						var fy: float = get_floor.call(q.x, q.z)
+						if is_finite(fy): lift = maxf(lift, fy - q.y)
 				if lift <= 0.001: break
 				tgt.y += lift
 				solved = BM.leg(hip, tgt, side, pd, pf, thigh_len, shin_len, bopts)

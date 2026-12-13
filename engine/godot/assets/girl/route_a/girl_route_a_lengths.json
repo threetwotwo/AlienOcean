@@ -28,8 +28,8 @@
   "stature_m": 1.4503,
   "thigh_len": 0.37315,
   "shin_len": 0.33281,
-  "upper_arm_len": 0.21876,
-  "forearm_len": 0.2053,
+  "upper_arm_len": 0.23758,
+  "forearm_len": 0.18648,
   "shoulder_half_w": 0.13135,
   "hip_half_w": 0.08313,
   "pelvis_waist_len": 0.15333,
@@ -110,7 +110,9 @@
    "toe_len": 0.05898,
    "foot_len": 0.19643,
    "foot_w": 0.0801
-  }
+  },
+  "mpfb_upper_arm_len": 0.21876,
+  "mpfb_forearm_len": 0.2053
  },
  "thalassa": {
   "stature_m": 1.38,
@@ -203,8 +205,8 @@
  "how": {
   "thigh_len": "thigh_l head -> tail",
   "shin_len": "calf_l head -> tail",
-  "upper_arm_len": "upperarm_l head -> tail",
-  "forearm_len": "lowerarm_l head -> tail",
+  "upper_arm_len": "(1b) upperarm_l + lowerarm_l lengths (shoulder -> wrist) x 0.186/0.332 (Dempster / Winter Table 4.1 split)",
+  "forearm_len": "(1b) the same x 0.146/0.332; MPFB's own split kept as mpfb_upper_arm_len / mpfb_forearm_len",
   "shoulder_half_w": "half the upperarm heads' spacing (x)",
   "hip_half_w": "half the thigh heads' spacing (x)",
   "pelvis_waist_len": "torso (chest point z - thigh heads z) x our split 0.160/0.355",
