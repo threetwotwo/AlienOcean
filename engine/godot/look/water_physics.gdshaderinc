@@ -45,6 +45,7 @@ global uniform float water_fog_k;    // the water's own brightness dial, every d
 global uniform float water_style;    // style candidate (Gary 12 Dec two-style comparison, plans/look/STYLE_AB.md): 0 today, 1 nemo (style A)
 global uniform vec4 water_caus_pool0;  // v8 lever (AO_POOLS): an authored caustic pool, xy = world x,z, z = radius m (0 = off), w = net strength outside the pools
 global uniform vec4 water_caus_pool1;  // a second pool (z = 0: none); w = the net's gain inside the pools
+global uniform float water_fog_spectral;   // v8 lever (AO_FOG_SPECTRAL): extra per-channel loss on the eye's path toward the far water, 0 = off, 1 = brief
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)

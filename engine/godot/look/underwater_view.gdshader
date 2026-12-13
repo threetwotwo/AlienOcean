@@ -128,6 +128,21 @@ void fragment() {
 			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified(d, z0, Lu, oce)) : vec3(0.0);
 			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified(d, z0, Lu, oce) + gu) * water_exposure, vec3(0.0)), uw);
 		}
+		if (water_fog_spectral > 0.0 && god_k < 1.5) {   // also rays past the drawn geometry (no hard line where it ends)
+			// v8 lever (brief 13 Dec: "per-channel depth fog: reds gone by 8-10 m, far forms at half contrast, 3-4 readable fog layers"):
+			// each channel of what the ray sees is pulled toward the far water along the path at its own rate (red 6 % left by 9 m;
+			// green/blue half by 18 m, a quarter by 40 m), so distance reads as steps of colour and contrast. The far water is unchanged
+			float oce_f = sea_bathy_ss(20.0, 120.0, max(sea_bathy_depth(cam.xz), z0));
+			// toward the far water at the horizon for rays that look down (r2: their own endless glow, cut off at the floor, read darker
+			// than the sand haze round them: a dark band along the horizon)
+			vec3 dh = d.y < 0.0 ? normalize(vec3(d.x, 0.0, d.z)) : d;
+			vec3 far_f = mix(w_glow(dh, z0, 1e4), w_unified(dh, z0, 1e4, oce_f), uw) * water_exposure;
+			// r1 (exp 0.32/m) took the orange table's red already at 4 m and turned the near sand cyan: shaped by distance instead,
+			// near forms (< 1.5 m red, < 3 m green/blue) keep their colour
+			vec3 tx = vec3(1.0 - 0.94 * smoothstep(1.5, 9.0, L), vec2(1.0 - 0.5 * smoothstep(3.0, 18.0, L) - 0.25 * smoothstep(18.0, 40.0, L)));
+			tx = mix(vec3(1.0), tx, clamp(water_fog_spectral, 0.0, 1.5));
+			ALBEDO = max(far_f + (ALBEDO - far_f) * tx, vec3(0.0));
+		}
 		if (water_style > 0.5 && water_style < 1.5 && god_k < 1.5) ALBEDO = w_nemo(ALBEDO, depth <= 1e-7 ? 1e4 : L);   // style candidate nemo
 		}
 	}
