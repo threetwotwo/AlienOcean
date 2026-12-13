@@ -1451,6 +1451,27 @@
    "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c_dn2.glb",
+   "md5": "5f1ff3aba03ed13e96347bfefe5a311d",
+   "bytes": 5470136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn2): v18c arch; dn ORM + normal map low-passed to its form band (bake_surfaces denoise_n sigma 3) + vertex paint Laplacian-smoothed 4 iters (broad patches kept); Fable v8 r7b gate grain"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_dn2_N.png",
+   "md5": "7336c81964fcbf32c49cca1ac37af10a",
+   "bytes": 1685491,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn2): v18c arch; dn ORM + normal map low-passed to its form band (bake_surfaces denoise_n sigma 3) + vertex paint Laplacian-smoothed 4 iters (broad patches kept); Fable v8 r7b gate grain"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_dn2_ORM.png",
+   "md5": "153c44f1a7b4ccff6560da0a5bfb15c4",
+   "bytes": 2035292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn2): v18c arch; dn ORM + normal map low-passed to its form band (bake_surfaces denoise_n sigma 3) + vertex paint Laplacian-smoothed 4 iters (broad patches kept); Fable v8 r7b gate grain"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v65.glb",
    "md5": "22ce4f7879e6b67fb0c99a426713b612",
    "bytes": 582364,
@@ -2317,6 +2338,27 @@
    "bytes": 305860,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c_dn2.glb",
+   "md5": "2ef82eac2f152e24dba565a53787e7ed",
+   "bytes": 2730804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn2): v18c arch; dn ORM + normal map low-passed to its form band (bake_surfaces denoise_n sigma 3) + vertex paint Laplacian-smoothed 4 iters (broad patches kept); Fable v8 r7b gate grain"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v81.glb",
+   "md5": "2c634858bb3bcc2e71ca77f3c8a10e58",
+   "bytes": 302684,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v81 hero fan, kf_paint AO_CORAL_PAL=v81 (membrane orange to its rim #e4682c)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v81.glb",
+   "md5": "4451076ae79b1319d07addc8db0689fa",
+   "bytes": 305860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v81 hero fan, kf_paint AO_CORAL_PAL=v81 (membrane orange to its rim #e4682c)"
   }
  ]
 }

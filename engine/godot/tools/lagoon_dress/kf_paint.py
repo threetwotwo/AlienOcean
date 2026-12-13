@@ -58,9 +58,12 @@ CORAL_PAL['v79'] = dict(CORAL_PAL['v78'], fan=('#6c86b8', '#a9c2e2'), fan_hero=(
 CORAL_PAL['v80'] = dict(CORAL_PAL['v79'], fan_hero=('#ec5a22', '#ff9a5a'))   # colony.js v80: full-saturation orange hero fan
 SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#ee9a6e'}   # v79 fan membranes (colony.js colours.sheet)
 RIM_HEX = {}   # v80: the membrane's darker outer ring (colony.js colours.rim, carried in its COLOR_0)
+CORAL_PAL['v81'] = dict(CORAL_PAL['v80'])   # colony.js v81: hero fan orange to its rim
+if os.environ.get('AO_CORAL_PAL', '') == 'v81':
+    SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#e4682c'}
 if os.environ.get('AO_CORAL_PAL', '') == 'v80':
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#b23e14'}
-PAL_VC = {'v77': {'brain': 1.0}, 'v78': {'brain': 1.0}, 'v79': {'brain': 1.0}}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
+PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):

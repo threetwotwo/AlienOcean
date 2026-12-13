@@ -26,6 +26,8 @@ varying float v_sheet;
 uniform float sheet_k = 0.0;       // 1 on sea fan pieces (dress_cell): vertices painted with COLOR.a 0.5 are the colony's membrane (colony.js v79 sheet)
 uniform float sheet_trans : hint_range(0.0, 2.0) = 0.5;   // back-light through the membrane (x the front sun term), on the pixels it covers
 uniform float sheet_cov : hint_range(0.0, 1.0) = 0.4;     // membrane coverage (lead v8 r6: a dithered 40 % veil, one value for all fans, not an opaque sheet)
+uniform float sheet_cov_far : hint_range(0.0, 1.0) = 0.2; // Fable v8 r7b: at 40 % the veil closes into paddles at 4-8 m (each pixel averages more membrane)
+uniform vec2 sheet_far_m = vec2(2.0, 4.0);                // coverage eases from sheet_cov to sheet_cov_far over this view distance (m)
 varying vec3 wnorm;
 
 // Instanced pieces that stream in (shell beds, adapters/godot/shell_bed_view.gd): within fade_r of the eye they stand full size, over the
@@ -63,7 +65,8 @@ void vertex() {
 void fragment() {
 	if (v_sheet > 0.5) {   // membrane: screen-space dither (interleaved gradient noise) keeps sheet_cov of its pixels; stays in the opaque pass
 		float ign = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
-		if (ign >= sheet_cov) discard;
+		float cov = mix(sheet_cov, sheet_cov_far, smoothstep(sheet_far_m.x, sheet_far_m.y, length(wpos - CAMERA_POSITION_WORLD)));
+		if (ign >= cov) discard;
 	}
 	ALBEDO = COLOR.rgb * tier_tint;
 	if (sand_lock > 0.0) {

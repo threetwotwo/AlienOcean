@@ -208,6 +208,17 @@ def main():
         sg = float(os.environ.get('BAKE_AO_SIGMA', 2.5))
         for c in (0, 1): m[..., c] = denoise(m[..., c], cov, sg)
         m = fill_empty(m, cov); Image.fromarray(np.clip(m * 255 + 0.5, 0, 255).astype(np.uint8)).save(a[3]); return
+    if a and a[0] == 'denoise_n':   # denoise_n <baked piece.glb> <T_..._N.png in> <out png>: keep the FORM band of the normal map only
+        # (Fable v8 r7b: the arch still read as grain after the ORM denoise. Its N map carries the displaced high mesh's 1-3 cm relief,
+        # which a renderer without texture mips (the Cycles rig) aliases into pixel grain at 3-8 m; the game's mips average it to a
+        # flat tone anyway). Low-pass inside the islands (BAKE_N_SIGMA texels, default 3), renormalise.
+        import numpy as np
+        from PIL import Image
+        m = np.asarray(Image.open(a[2]).convert('RGB')).astype(np.float32) / 255; cov = uv_covered(a[1], m.shape[0])
+        sg = float(os.environ.get('BAKE_N_SIGMA', 3.0)); v = m * 2 - 1
+        for c in range(3): v[..., c] = denoise(v[..., c], cov, sg)
+        v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6); m = fill_empty(v * 0.5 + 0.5, cov)
+        Image.fromarray(np.clip(m * 255 + 0.5, 0, 255).astype(np.uint8)).save(a[3]); return
     pieces, out = a[0], a[1]; only = a[2:]
     tex = os.environ.get('BAKE_TEX', os.path.join(os.path.dirname(__file__), '../../assets/world/worldtex'))
     os.makedirs(out, exist_ok=True); log = {}
