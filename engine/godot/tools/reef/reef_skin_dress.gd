@@ -133,7 +133,7 @@ func _run() -> void:
 	for ac in String(args.accent).split(";", false):
 		var w := ac.split(",")
 		if w.size() < 6: continue
-		var ga: Vector3 = sg.call(d.to_world([float(w[0]), float(w[1]), float(w[2])])); accents.append([ga.x, ga.y, ga.z, w[3], int(w[4]), float(w[5])])
+		var ga: Vector3 = sg.call(d.to_world([float(w[0]), float(w[1]), float(w[2])])); accents.append([ga.x, ga.y, ga.z, w[3], int(w[4]), float(w[5]), float(w[6]) if w.size() > 6 else 0.0])
 	# fish school homes (manifest schools, v0.4.1: data, keep 1.5 m clear) and keep_clear volumes: no grown colony within r of them
 	for sc in d.manifest.get("schools", []):
 		var g: Vector3 = sg.call(d.to_world(sc.home)); keep_free.append([g.x, g.y, g.z, 1.5])

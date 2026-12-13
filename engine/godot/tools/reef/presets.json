@@ -2409,7 +2409,7 @@
     "staghorn": 0.6,
     "fan": 1,
     "wall_whip": 1.5,
-    "crust": 0.15,
+    "crust": 1,
     "cup_coral": 0.35,
     "wall_plates": 0.5,
     "finger": 0.7,
@@ -2500,6 +2500,25 @@
   "note_v043": "13 Dec manifest v0.4.3 (rig r3: evenly spaced domes read as pebbles): CLUMPS (hearts = widest seats on the most convex rock, >= 2.5 m apart, zone hero kind, rivals held < .45 hero size after seating; relief = convexity only, lo 1 no supply change), zone mix (brain on shoulders only = face top, plates 3 + crust 2.5 on faces, staghorn 2.5 on aprons): domes 45 -> 5 % of cover, clump ratio p50 2.2, 8 big / 103 medium",
   "note_v048": "13 Dec v0.4.8 (Fable r4): small tier (cups weight 6 + sponge on roofs light 0-.5 = under bench overhangs; wall_plates maxR .25), brain maxR .15 (drawn <= 0.7 m), apron staghorn heart per 8 m head patch (clumps.apronPerHead), halimeda settle .03 agg 1 (every bank)",
   "note_v049": "13 Dec v0.4.9 (Fable r5): crust colonies out (maker crust .19/.12/.12 = the dark maroon blobs; rock crust is the surfaces paint), halimeda clumped at head feet (d .05-.8, agg 8, settle .008, capLog .45) and sunk 3 cm (no base disc), sea whips + leather as sparse sand kinds, cups maxR .08 -> .2 (under-bench tier 2-3x), gate accent = skin accents (lagoon_run ACCENT)",
-  "note_v049c": "13 Dec r8 (Fable r6): wall_plates weight 3 -> 1, capLog .6 (polka dots: fewer, mixed size); sponge back on shoulders (face any, light 0-.8, maxR .3 = drawn up to ~1.4 m, p50 ~.6); leather 2.5, whip 1.5; turtle_grass out of the sand run (chunky blades in a grid; the fine seagrass meadow tiles cover the sand); gate cup accent dropped (rendered dark) ; sponge heroes on shoulders (clumps.shoulder sponge,sponge,brain; heroMaxD sponge .8; seat.base sponge .6), wall_plates weight .6, clump spacing 2.0"
+  "note_v049c": "13 Dec r8 (Fable r6): wall_plates weight 3 -> 1, capLog .6 (polka dots: fewer, mixed size); sponge back on shoulders (face any, light 0-.8, maxR .3 = drawn up to ~1.4 m, p50 ~.6); leather 2.5, whip 1.5; turtle_grass out of the sand run (chunky blades in a grid; the fine seagrass meadow tiles cover the sand); gate cup accent dropped (rendered dark) ; sponge heroes on shoulders (clumps.shoulder sponge,sponge,brain; heroMaxD sponge .8; seat.base sponge .6), wall_plates weight .6, clump spacing 2.0",
+  "faces_density": 25,
+  "faces_seat": {
+   "relief": 2.5,
+   "buryMax": 2
+  },
+  "faces": {
+   "crust": {
+    "cover": 0.3,
+    "capLog": 0.5,
+    "settle": 0.02,
+    "agg": 4
+   },
+   "wall_plates": {
+    "cover": 0.15,
+    "capMax": 0.3,
+    "capLog": 0.5
+   }
+  },
+  "note_v050": "r7a (coherence lead 13 Dec 16:35Z): tier faces bare grey -> FACE KINDS pass (own dense samples 25/m2 on rock walls nz .05-.6, zones 2 m, seated with faces_seat relief 2.5 buryMax 2; encrusters reach placed colonies at keep x .7): crust .3 + wall_plates .15. Rock face cover (tools face_cover.py, nz>=.05): gate 7->26 %, T3 5->16 %, bommie 4 1->21 %. Rule 6 now staghorn .28 (face layer dilutes). Staghorn thickets + bommie 4 dressing = skin accents (lagoon_run ACCENT, spaced clonal clusters, A[6] spacing)."
  }
 }

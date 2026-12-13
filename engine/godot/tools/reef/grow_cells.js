@@ -179,13 +179,34 @@ if (P.clumps && P.seat_fit) { const CL = P.clumps, ds = P.draw_scale, sandZ = ((
   console.log('REEF_CLUMPS ' + JSON.stringify({ hearts: hearts.length, heroes: heroes.length, by_kind: kc, removed_under_hero: gone })); }
 // ACCENTS (skin accents [x, y, z, kind, n, r], authored: the coherence lead's warm note at the gate): n colonies of kind at the n rock samples nearest the
 // spot (within 0.8 m), drawn radius r each; grown colonies under them go. Placed by intent (composition), seated like the rest.
-for (const A of skin.accents || []) { const near = pts.filter(p => !(p[7] >= 1) && Math.hypot(p[0] - A[0], p[1] - A[1], p[2] - A[2]) < 1.2).sort((a, b) => Math.hypot(a[0] - A[0], a[1] - A[1], a[2] - A[2]) - Math.hypot(b[0] - A[0], b[1] - A[1], b[2] - A[2])).slice(0, A[4]);
+for (const A of skin.accents || []) { const near = pts.filter(p => !(p[7] >= 1) && Math.hypot(p[0] - A[0], p[1] - A[1], p[2] - A[2]) < 1.2).sort((a, b) => Math.hypot(a[0] - A[0], a[1] - A[1], a[2] - A[2]) - Math.hypot(b[0] - A[0], b[1] - A[1], b[2] - A[2])).reduce((o, p) => { if (o.length < A[4] && o.every(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) >= (A[6] ?? 0))) o.push(p); return o; }, []);     /* A[6] = min spacing (m): a clonal thicket of n colonies, not n copies on one spot */
   const add = near.map(p => ({ k: A[3], x: p[0], y: p[1], z: p[2], nx: p[3], ny: p[4], nz: p[5], r: A[5] / P.draw_scale, accent: 1 }));
   cols = cols.filter(c => !add.some(a => Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) < P.draw_scale * (a.r + c.r)));
   cols = add.concat(cols); console.log('REEF_ACCENT ' + JSON.stringify({ kind: A[3], asked: A[4], placed: add.length })); }
+// FACE KINDS (preset faces {kind: {cover, agg?, settle?, capLog?, capMax?, years?}}, Reef life lagoon v8 r7a, 13 Dec): tier walls (rock, wall_nz > nz >= rock_under)
+// get their own run per kind, zoned per 2 m rock patch: encrusting and plating colonies hold the steep, shaded faces where massive and branching kinds
+// cannot settle or are out-competed (Done 1982, coral zonation on reef walls; the main run lets tops win the whole depth band's cover). Seated with the rest.
+let FACE_COLS = [];     /* face kinds seat on their own (P.faces_seat): a thin encruster drapes a rim that a rigid head would straddle */
+if (P.faces) { const fp = [], FD = P.faces_density ?? 16;     /* face samples of their own, FD per m2: the main run's 1 / area is coarser than a 0.3 m crust */
+  for (let t = ROCK_FROM * 3; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const A2 = Math.hypot(nx, ny, nz); if (A2 < 1e-9) continue; nx /= A2; ny /= A2; nz /= A2;
+    if (nz >= P.wall_nz || nz < (P.rock_under ?? 0.05)) continue;
+    const want = A2 / 2 * FD, n = Math.floor(want) + (hash(t, 2, 3) < want - Math.floor(want) ? 1 : 0);
+    for (let s = 0; s < n; s++) { let r1 = hash(t, s, 11), r2 = hash(t, s, 13); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
+      const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz;
+      if (!inArea(x, y) || z > -P.bare_above_m || (KEEP.length && KEEP.some(k => (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < (k[3] * (P.faces_keep ?? 0.7)) ** 2))) continue;     /* an encruster grows up to a placed colony's base: keep x faces_keep */
+      fp.push([x, y, z, nx, ny, nz, 1, 0, -1, 0]); } }
+  for (const p of fp) p[16] = (Math.floor(p[0] / 2) + 1024) * 4096 + Math.floor(p[1] / 2) + 1024;
+  const fadd = {}; for (const k in P.faces) { const K = P.faces[k];
+    const R = SG.run(fp, { capLog: K.capLog ? { [k]: K.capLog } : undefined, capMax: K.capMax, kinds: [k], years: K.years ?? 60, dt: 2, area: 1 / FD, agg: K.agg ?? 6, jitter: 0.3, anchors: 0, settle: K.settle ?? 0.01, standoff: 1, coverCap: K.cover ?? 0.3, zone: p => p[16], depthFree: 1, E: P.run.E, swellFrom: swell });
+    const add = R.cols.filter(c => !cols.some(o => Math.hypot(c.x - o.x, c.y - o.y, c.z - o.z) < P.draw_scale * (c.r + o.r) * 0.8));     /* the main run's colonies keep their place */
+    FACE_COLS = FACE_COLS.concat(add); fadd[k] = [R.cols.length, add.length]; if (process.env.DUMP_FACES) fs.writeFileSync(process.env.DUMP_FACES + '_' + k + '.json', JSON.stringify({ grown: R.cols, kept: add })); }
+  console.log('REEF_FACES ' + JSON.stringify({ samples: fp.length, by_kind_grown_kept: fadd })); }
 G.cols0 = cols.map(c => ({ r0: c.r }));     // pre-seat sizes for the rule 4 line
 // seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
 const S = SG.seat(cols, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}));     // lagoon v8 (13 Dec): preset seat {sink, sinkMax, relief} (bumpy grown heads: the default 0.6 r / 0.3 m sink buried colonies 2-20 cm)     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
+if (FACE_COLS.length) { const FS = SG.seat(FACE_COLS, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}, P.faces_seat || {})); S.cols = S.cols.concat(FS.cols); S.report.faces = { in: FS.report.in, kept: FS.report.kept, dropped_why: FS.report.dropped_why, astride: FS.report.dropped_astride_edge }; console.log('REEF_FACES_SEAT ' + JSON.stringify(S.report.faces)); }
 cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);     // same-kind fuse holds after seating too (SurfGrow v fuse-under-standoff)
 // SAND KINDS (preset sand {kind: {d: [lo, hi] m from the rock foot, cover, years?, agg?}}, Reef life lagoon v8 13 Dec; rule 8 halo): the sand samples SurfGrow
 // leaves bare get their own run per kind, on the samples inside that kind's distance band from the nearest rock above the sand: halimeda on the apron
