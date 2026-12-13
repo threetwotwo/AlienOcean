@@ -49,6 +49,7 @@ global uniform float water_fog_spectral;   // v8 lever (AO_FOG_SPECTRAL): extra 
 global uniform vec2 water_snell;   // v8 lever (AO_SNELL_K, AO_SUN_DISC_K): x = Snell's window sky gain, y = the sun's disc through it; (1, 1) = physical
 global uniform vec3 water_shade_tint;   // v8 lever (AO_SHADE_TINT): surfaces in shade (darker than lit sand) x this before the water path (underwater_view): lilac / blue-violet shade; (1,1,1) = today
 global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun under water x this: cream light; (1,1,1) = today
+global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)
@@ -175,7 +176,7 @@ float w_floor_dist(vec3 d, float z0) {
 }
 vec3 w_floor_nits() {
 	float H = max(water_y - water_floor_y, 0.05);
-	return (water_es0 * w_Td(H) + water_ek0 * w_Tu(H)) * water_sand.rgb / PI;
+	return (water_es0 * w_Td(H) + water_ek0 * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)
 }
 // irradiance on the flat sand (lux per band)
 vec3 w_EH() {
