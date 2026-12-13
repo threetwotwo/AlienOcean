@@ -279,6 +279,9 @@ func _init() -> void:
 	# shadow levers for benches (project.godot holds 4096 map and sun filter medium for both presets, Gary 6 Dec): AO_SHADOW_SIZE, AO_SHADOW_Q 0-5
 	if OS.get_environment("AO_SHADOW_SIZE") != "": RenderingServer.directional_shadow_atlas_set_size(int(OS.get_environment("AO_SHADOW_SIZE")), true)
 	if OS.get_environment("AO_SHADOW_Q") != "": RenderingServer.directional_soft_shadow_filter_set_quality(int(OS.get_environment("AO_SHADOW_Q")))
+	# shadow bias test levers (look thread 13 Dec: light leaking in stripes through the thin table coral's shadow)
+	if OS.get_environment("AO_SHADOW_BIAS") != "": light.shadow_bias = float(OS.get_environment("AO_SHADOW_BIAS"))
+	if OS.get_environment("AO_SHADOW_NBIAS") != "": light.shadow_normal_bias = float(OS.get_environment("AO_SHADOW_NBIAS"))
 	if OS.get_environment("AO_SHADOW_SPLITS") == "2": light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS   # bench lever (perf thread)
 	add_child(light)
 	caustics = CausticsMap.new(); add_child(caustics)
@@ -715,6 +718,9 @@ func apply(cam_y: float) -> Dictionary:
 		# the sun as seen from under a wavy surface: its disc refracted (0.53 / 1.333 deg) widened by the waves' slope, each
 		# facet bending the beam by (1 - 1/1.333) x its slope: so shadows are crisp at contact and soften with height
 		light.light_angular_distance = SUN_DISC_DEG / WaterOptics.N_WATER + 2.0 * (1.0 - 1.0 / WaterOptics.N_WATER) * sea_rms_slope * 57.2958
+		# test lever (look thread, A22 soft-sun round: 6 deg split): a floor on the sun's angular size under water, AO_SUN_SPREAD_DEG
+		if OS.get_environment("AO_SUN_SPREAD_DEG") != "":
+			light.light_angular_distance = maxf(light.light_angular_distance, float(OS.get_environment("AO_SUN_SPREAD_DEG")))
 		# Without GI, the ambient stays one colour (the field's mean); Godot's sky-sourced ambient read black in the 28 Nov
 		# check (cubemap ambient path, open question), and SDFGI replaces the ambient anyway.
 		var amb: Vector3 = (ek + eu) * 0.5 / PI * exposure            # ambient is in buffer units (measured 27 Nov)
