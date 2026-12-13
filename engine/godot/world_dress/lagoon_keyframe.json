@@ -525,6 +525,25 @@
    "lead_frac": 0.1,
    "curious": 0.0,
    "why": "lever a (13 Dec, split from PR 327 per the coherence lead): key frame v7c's school passing through the arch, as juveniles (body 0.2 m): a ~42 m loop (~3 min) north through the gate, round behind the right mass, west BEHIND the arch ~3 m past the gate's far mouth and high (1.65), round the arch's left end and back along its front. At t = 6 s it crosses the gate's sight line behind the arch: key and wide see it through the opening, the gate camera as a band in the upper half of the opening (life round 2 probe: key 54/120 at 13.5 m, 98 % over the opening; gate 9 % of the opening covered). Seed 3 so it shares no random stream with schools 0 and 1. Schools 0 and 1 are the baseline's two fixed trevally homes, unchanged, so the school view (school 0) is untouched."
+  },
+  {
+   "id": "hero_wrasse",
+   "species": "wrasse",
+   "count": 1,
+   "seed": 102,
+   "home": [
+    0.15,
+    2.3,
+    0.4
+   ],
+   "tether": 0.45,
+   "anchor": [
+    -0.5,
+    2.9,
+    0.4
+   ],
+   "host": "kf_table_5",
+   "why": "lever b (13 Dec): key frame v7c's hero wrasse, right third of the key view ~2.3 m from the lens, living at the warm table coral kf_table_5 (anchor = its centre). Home 1.03 m off kf_staghorn_c1_v65 and 0.88 m from the table centre (v8_schools_fields.md round 2; V8 brief rule 14: within 1.5 m of its host). In PR 327 it drew flat white: at ~50 px long it uses LOD1, whose far atlas fetch_assets refused (store C2PA chunk), so the glTF default white albedo showed. Coat = the record's warm round-6 coat under style A light terms (STAND-IN until a style A wrasse coat is grown)."
   }
  ],
  "schools_why": "fish placement (v8 life, 13 Dec 2026; one field shared with the coherence tools' v8 layouts): one entry per school, read by TestLevel (adapters/godot/test_level/test_level.gd manifest_schools -> world_dress/dress_cell.gd school_configs). Coordinates in the dress-cell layout frame like every item (x right, y forward, z up; z = metres above the anchor's y 0, as to_world), converted with DressCell.to_world (home, path points, anchor). Fields: home (required; a path school's head at t = 0), frame ('world' = home in world metres, Godot axes x, y up, z, no to_world; default the layout frame), species (default trevally), count (default the record's), size (body length m, default the export's), seed, path (closed loop a few informed fish follow, school_sim.gd D10), path_phase_m (head's metres along the path at t = 0; default home's nearest point), path_speed_m, lead_frac, tether (radius m round home or the path's travelling point; default the record's), curious, spawn_len_m, anchor (the host a hero lives on), host (its item). V8 brief: KEY 120 trevally from the gate + hero wrasse right third; WIDE the school behind the bommie; SCHOOL 300+ trevally as one comma; one school and one hero per view; small fish within 1.5 m of their host (rule 14). School 0 drives the school camera. No `schools`: TestLevel's two fixed trevally homes."

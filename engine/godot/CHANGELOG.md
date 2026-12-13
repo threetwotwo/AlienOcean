@@ -1,5 +1,22 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (13 Dec 2026, style A lever b): the hero wrasse drawn with its coat (no more white fish)
+- Before: in PR 327's renders the hero wrasse was a flat pure-white silhouette (critics: "a missing material", odd one out, key and
+  wide capped at 6). After: it draws its warm coat, lit like the trevally (key view crop, before/after in the PR).
+- ROOT (two faults, one effect): (1) the project files store adds a C2PA provenance chunk (caBX, +5770 bytes, same pixels) to every
+  PNG uploaded to it, so the far LOD atlas's lock md5 (taken from the maker's file) never matched and tools/fetch_assets.py refused
+  it; (2) Godot's glTF importer links the far atlas (named in the material's extras, "beside the GLB") only if the PNG exists when
+  the GLB is FIRST imported, and keeps that result. A ~50 px wrasse is drawn at LOD1, so it took the glTF default white albedo.
+  Fixed where each starts: fetch_assets accepts a store PNG whose bytes minus caBX equal the lock md5 and writes the maker's bytes
+  back (checked on all six caranx_melampygus_nemo and thalassoma_lunare atlases); fish/creature_school_mesh.gd loads the atlas the
+  export names (alien_ocean.textures) whenever the import did not link one, and reports a named file that is missing.
+- Same fault on any machine that imported caranx_melampygus_nemo before its atlas was fetched: its far fish drew untextured too.
+  Where the import did link it, nothing changes (an imported texture is kept as it is).
+- S23 (no white fish): every LOD surface of every shipped school asset and style candidate has a coat texture; fails on the old
+  code (caranx_melampygus_nemo + thalassoma_lunare LOD1/LOD2), planted fault caught.
+- lagoon_keyframe.json: school 3 = hero wrasse (count 1, home [0.15, 2.3, 0.4], tether 0.45 m, host kf_table_5; v8 fields round 2).
+  Its coat is the record's warm round-6 coat under style A light terms: STAND-IN until a style A wrasse coat is grown.
+
 ## 0.6.0-dev (13 Dec 2026, style A lever a): a juvenile trevally school through the open arch (split from PR 327)
 - Before (baseline A22): the key, wide and gate coherence views show no fish; the school view shows the two fixed trevally schools.
   After: 120 juvenile trevally (0.2 m) on a ~42 m loop through the gate and round BEHIND the arch, seen through the opening in key,

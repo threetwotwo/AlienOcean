@@ -158,7 +158,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 			arr2[Mesh.ARRAY_VERTEX] = v2; arr2[Mesh.ARRAY_NORMAL] = n2; arr2[Mesh.ARRAY_TANGENT] = t2
 			arr2[Mesh.ARRAY_TEX_UV] = g.uv; arr2[Mesh.ARRAY_INDEX] = g.idx
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2)
-			if not mats.has(key): mats[key] = _material(g.src, out.swim, look)
+			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species))
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
 		out.meshes.append(am)
 	return out
@@ -217,7 +217,28 @@ static func mipped(t: Texture2D, normal := false) -> Texture2D:
 	_mip_cache[key] = mt
 	return mt
 
-static func _material(src: Material, swim: Dictionary, look: Dictionary) -> ShaderMaterial:
+## The far LODs' shared atlas named in the material's extras (alien_ocean.textures {base, normal, orm}: "far LODs share these
+## files beside the GLB"), loaded from the species folder: {} when the extras name none.
+## Why (13 Dec 2026, fish lever b; PR 327's hero wrasse drew flat white): the glTF importer links those PNGs only if they exist
+## when the GLB is FIRST imported, and keeps that result. A GLB imported before its atlas arrived (fetch_assets refused the store
+## copy, which carries an added C2PA chunk; or a fresh checkout that imported before fetching) had NO base texture, so every
+## LOD1/LOD2 fish took the glTF default white albedo. Reading the files the export names makes the material independent of
+## import order; a named file that is missing is reported, never silently white.
+static func _extras_textures(src: Material, dir: String) -> Dictionary:
+	if dir == "" or src == null or not src.has_meta("extras"): return {}
+	var x = src.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY: return {}
+	var t = x.alien_ocean.get("textures", {})
+	if typeof(t) != TYPE_DICTIONARY: return {}
+	var out := {}
+	for k in ["base", "normal", "orm"]:
+		if not t.has(k): continue
+		var path: String = dir + String(t[k])
+		if ResourceLoader.exists(path): out[k] = load(path)
+		else: push_warning("creature_school_mesh: %s names %s, which is missing (fish draws without it)" % [String(src.resource_name), path])
+	return out
+
+static func _material(src: Material, swim: Dictionary, look: Dictionary, dir := "") -> ShaderMaterial:
 	var sm := ShaderMaterial.new(); sm.shader = SHADER
 	var inside := _lighting_extras(src)
 	if not inside.is_empty():
@@ -242,6 +263,12 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 			if mname in ["body", "fins", "body_far", "fins_far"]: sm.set_shader_parameter("specular_amt", 0.0)
 	if src is StandardMaterial3D:
 		var s3: StandardMaterial3D = src
+		# the far atlas by name when the import did not link it (see _extras_textures); an imported link is kept as it is
+		var xt := _extras_textures(src, dir) if s3.albedo_texture == null else {}
+		if not xt.is_empty(): s3 = s3.duplicate()     # never edit the imported resource
+		if xt.has("base"): s3.albedo_texture = xt.base
+		if xt.has("normal") and s3.normal_texture == null: s3.normal_enabled = true; s3.normal_texture = xt.normal
+		if xt.has("orm") and s3.metallic_texture == null and s3.roughness_texture == null: s3.metallic_texture = xt.orm; s3.roughness_texture = xt.orm
 		sm.set_shader_parameter("albedo", s3.albedo_color)
 		if s3.albedo_texture: sm.set_shader_parameter("albedo_tex", mipped(s3.albedo_texture)); sm.set_shader_parameter("use_albedo_tex", 1.0)
 		# the web's alpha (Fins #271): glTF BLEND -> cut-out at BLEND_CUT (export thread 11 Dec: the hashed dither turned to

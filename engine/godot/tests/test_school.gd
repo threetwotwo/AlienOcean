@@ -433,6 +433,41 @@ func _run() -> void:
 			_add("S20", "school fish textures clean at distance: every texture has mipmaps, no hashed fin web (BLEND fins cut at BLEND_CUT); planted no-mip + hashed fin caught",
 				got.no_mips.is_empty() and int(got.hashed_fins) == 0 and got.fin_cuts.size() > 0 and caught,
 				{"textures": got.textures, "no_mips": got.no_mips, "hashed_fins": got.hashed_fins, "fin_cuts": got.fin_cuts, "planted_caught": caught})
+	# S23 (fish lever b, 13 Dec 2026): no white fish. PR 327's hero wrasse drew flat white because its far LODs had no coat texture
+	# (the GLB was imported before its far atlas arrived, and the importer never relinks). Every school asset shipped (each species'
+	# asset and its style candidates) must give every opaque LOD surface a coat texture. Planted: a far surface without one is caught.
+	if _want("S23"):
+		var CM = load("res://fish/creature_school_mesh.gd")
+		var ids := []
+		var recs: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://core/m31_school/school_species.json")).get("species", {})
+		for sp in recs:
+			var aid0: String = Species.params(sp).get("asset", "")
+			for aid in [aid0, aid0 + "_nemo", aid0 + "_abzu"]:
+				if aid != "" and aid != "_nemo" and aid != "_abzu" and CM.available(aid) and not aid in ids: ids.append(aid)
+		var white := []
+		var surfaces := 0
+		var untextured := func(m: ArrayMesh) -> Array:
+			var out := []
+			for i in m.get_surface_count():
+				var sm = m.surface_get_material(i)
+				if not (sm is ShaderMaterial): continue
+				var am = sm.get_shader_parameter("alpha_mode")
+				if am != null and int(am) == 2: continue     # the cornea: a clear hashed shell, no coat
+				if not (sm.get_shader_parameter("albedo_tex") is Texture2D) or float(sm.get_shader_parameter("use_albedo_tex") if sm.get_shader_parameter("use_albedo_tex") != null else 0.0) < 0.5: out.append(i)
+			return out
+		for aid in ids:
+			var a: Dictionary = CM.load_species(aid)
+			for li in a.meshes.size():
+				surfaces += (a.meshes[li] as ArrayMesh).get_surface_count()
+				for i in untextured.call(a.meshes[li]): white.append("%s LOD%d s%d" % [aid, li, i])
+		var caught := false
+		if not ids.is_empty():
+			var pm: ArrayMesh = (CM.load_species(ids[ids.size() - 1]).meshes[1] as ArrayMesh).duplicate()
+			var bad: ShaderMaterial = (pm.surface_get_material(0) as ShaderMaterial).duplicate()
+			bad.set_shader_parameter("albedo_tex", null); bad.set_shader_parameter("use_albedo_tex", 0.0); pm.surface_set_material(0, bad)
+			caught = untextured.call(pm) == [0]
+		_add("S23", "no white fish: every LOD surface of every shipped school asset (and style candidate) draws with its coat texture (cornea excepted); planted untextured far surface caught",
+			not ids.is_empty() and white.is_empty() and caught, {"assets": ids, "surfaces": surfaces, "untextured": white, "planted_caught": caught})
 	# S10: cost (cloud CPU; the Mac's P-cores are faster)
 	# S15: drawn upright: the drawn frame (FishSchool.fish_basis) puts the fish's back up for every heading and pitch up
 	# to the species cap, rolls into the turn by no more than the bank cap, and stays right-handed (not mirrored).
