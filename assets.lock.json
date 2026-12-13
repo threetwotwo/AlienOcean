@@ -1512,6 +1512,13 @@
    "bytes": 650516,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate: plans/coral_shapes/candidates/colony_v66.js (thinner rim) + kf_paint AO_TABLE_TOP=hold (chroma held on the lit top); AO_PIECE_SWAP kf_table_5=kf_table_5_v66"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v67.glb",
+   "md5": "4abc7264f498caa061284f8e33fb5f06",
+   "bytes": 650520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate: plans/coral_shapes/candidates/colony_v67.js (v66 + netSeal, plate holes closed) + kf_paint AO_TABLE_TOP=hold; AO_PIECE_SWAP kf_table_5=kf_table_5_v67"
   }
  ]
 }
