@@ -159,7 +159,9 @@ func _material_for(kind: String, p := "") -> Material:
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
 func build() -> void:
+	var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)   # optional item groups ("opt" in the manifest), off unless named: trial levers wait for a blind pairwise win before they draw by default
 	for it in manifest.get("items", []):
+		if it.has("opt") and not (String(it.opt) in opts): continue
 		_add(it, String(it.p))
 		if it.has("with"):   # companion pieces sharing the item's transform (sand skirt, rubble foot): one name or a list
 			var w = it["with"]

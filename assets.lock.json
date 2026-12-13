@@ -1221,10 +1221,59 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5.glb",
-   "md5": "16170a758519d83d8e2d090c9a6dd521",
-   "bytes": 650008,
+   "md5": "e9a7ef27408001e06baa9368542cb0a7",
+   "bytes": 649880,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c4.glb",
+   "md5": "bf8bd992bcda79af1ab69c585bb0a255",
+   "bytes": 312240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c4.glb",
+   "md5": "8dd90d4ee32dea8ae38af17f5bb65b0e",
+   "bytes": 387672,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c7.glb",
+   "md5": "e1f4ab3b370fb2c56a59df3ce656e533",
+   "bytes": 414300,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1.glb",
+   "md5": "2c7452827b1ae74e6c88057bc3efc3a8",
+   "bytes": 286244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3.glb",
+   "md5": "49b0d8f2c25715528d35b46b23583e77",
+   "bytes": 288196,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_c3.glb",
+   "md5": "6e48d68ceb60bc93d43e4713638dd3a9",
+   "bytes": 287356,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_c4.glb",
+   "md5": "caa7edafd68a021551b10114e55870cb",
+   "bytes": 286956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_N.png",

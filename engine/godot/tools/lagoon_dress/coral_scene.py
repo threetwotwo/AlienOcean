@@ -1,9 +1,10 @@
-"""coral_scene.py 0.1.0 (lagoon surfaces thread, 12 Dec 2026): the lagoon key frame with its coral pieces re-grown by colony.js,
+"""coral_scene.py 0.2.0 (lagoon surfaces thread, 12 Dec 2026): the lagoon key frame with its coral pieces re-grown by colony.js,
 for coherence critiques (plans/look/COHERENCE.md R10b: judge a coral in its lagoon frame, not a studio turnaround).
 
 The lagoon's coral pieces (export_pieces.py, from life/colony_maker/lagoon_slice/kinds_v27) are kf_<kind>_<n>. This swaps any of them
 for the same kind grown by a newer colony.js, sized to the old piece's plan extent, painted by kf_paint.py (the Godot art direction,
-as export_pieces does), keeping the old piece's CoACD hulls as a stand-in until hulls are rebuilt. Swapped pieces draw unbaked
+as export_pieces does), keeping the old piece's CoACD hulls as a stand-in until hulls are rebuilt;
+a new piece (no old one, e.g. bommie cluster colonies kf_<kind>_c<id>) gets its convex hull. Swapped pieces draw unbaked
 (vertex colour + seabed lighting); everything else keeps its baked surfaces. Nothing in the repo or the shared asset folders changes.
 
 Run (bpy venv for step 2; node + Godot for the rest; tools/lagoon_dress/coral_scene.sh does all of it):
@@ -23,7 +24,8 @@ def paint(new_dir, old_dir, out_dir):
         if not (f.startswith('kf_') and f.endswith('.glb')): continue
         p = f[:-4]; kind = p.split('_')[1]
         clear()
-        bpy.ops.import_scene.gltf(filepath=os.path.join(old_dir, f))
+        old = os.path.join(old_dir, f); fresh = not os.path.exists(old)   # a new piece (cluster colonies): one convex hull, made below
+        if not fresh: bpy.ops.import_scene.gltf(filepath=old)
         for o in list(bpy.context.scene.objects):
             if o.type == 'MESH' and '_COL_' not in o.name: bpy.data.objects.remove(o, do_unlink=True)
         for m in [m for m in bpy.data.meshes if m.users == 0]: bpy.data.meshes.remove(m)
@@ -41,6 +43,13 @@ def paint(new_dir, old_dir, out_dir):
                 idx = np.empty(len(me.loops), np.int64); me.loops.foreach_get('vertex_index', idx)
                 out = np.zeros((n, 4)); cnt = np.zeros(n); np.add.at(out, idx, c); np.add.at(cnt, idx, 1); c = out / np.maximum(cnt, 1)[:, None]
             vc = c
+        if fresh:   # collision before import (R11): the colony's convex hull as its one _COL_ piece
+            import bmesh
+            bm = bmesh.new(); bm.from_mesh(me); r = bmesh.ops.convex_hull(bm, input=bm.verts)
+            bmesh.ops.delete(bm, geom=[g for g in r.get('geom_interior', []) + r.get('geom_unused', []) if isinstance(g, bmesh.types.BMVert)], context='VERTS')
+            hm = bpy.data.meshes.new(p + '_COL_0'); bm.to_mesh(hm); bm.free()
+            for x in list(hm.color_attributes): hm.color_attributes.remove(x)
+            ho = bpy.data.objects.new(p + '_COL_0', hm); bpy.context.scene.collection.objects.link(ho); ho.matrix_world = o.matrix_world
         rgba = kf_paint.paint(kind, V, N, E, vc=vc)
         for x in list(me.color_attributes): me.color_attributes.remove(x)
         b = me.color_attributes.new('kf_paint', 'FLOAT_COLOR', 'POINT'); b.data.foreach_set('color', rgba.astype(np.float32).ravel())
