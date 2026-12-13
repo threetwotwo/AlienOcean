@@ -1,0 +1,32 @@
+{
+	"version": "0.1.0",
+	"intent": "v8 lever test (look thread 13 Dec): authored soft shafts in the gate of the key-frame arch, on today's lagoon_keyframe layout. The v8 layout gets its own \"shafts\" list (the lead authors where the openings are).",
+	"frame": "key frame layout metres, as world_dress/lagoon_keyframe.json (same anchor, so the same turn)",
+	"anchor": {
+		"x": 24.0,
+		"z": 20.0,
+		"yaw_deg": 0.0,
+		"match_sun_hour": 12.0,
+		"keyframe_sun": [
+			-0.155,
+			0.207,
+			0.966
+		]
+	},
+	"shafts": [
+		{
+			"what": "the gate of the arch (SB_Bommie_0_v18c), as the gate camera frames it",
+			"at": [
+				1.1,
+				9.6
+			],
+			"r": 0.8,
+			"n": 5,
+			"w": [
+				0.35,
+				0.8
+			],
+			"depth": 2.4
+		}
+	]
+}
