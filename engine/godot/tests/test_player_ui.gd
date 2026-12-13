@@ -172,17 +172,27 @@ func _loss_checks(ui: PlayerUI) -> void:
 	ui.set_paused(false); await ticks(2)
 	ok(not ui.reader.paused_by_disconnect and not ui.paused, "U6b Resume clears the disconnect hold")
 
+## The target nearest the girl (the level lists one per school and hero fish; v8 life: the hero wrasse and the arch school are
+## nearer the start than school 0).
+func _nearest_target() -> Dictionary:
+	var tg: Array = lvl.interact_targets()
+	var eye: Vector3 = lvl.game.girl.eye_point()
+	var best := {}
+	for t in tg:
+		if best.is_empty() or (t.pos as Vector3).distance_to(eye) < (best.pos as Vector3).distance_to(eye): best = t
+	return best
+
 func _sample_checks(ui: PlayerUI) -> void:
-	# put the girl beside school 0's nearest fish, camera looking at it
+	# put the girl beside the nearest fish, camera looking at it
 	var tg: Array = lvl.interact_targets()
 	ok(not tg.is_empty(), "U7a the level lists the schools as targets", str(tg.size()))
 	if tg.is_empty(): return
-	var fish: Vector3 = tg[0].pos
+	var fish: Vector3 = _nearest_target().pos
 	var g = lvl.game.girl
 	var cam: Camera3D = lvl.game.cam
 	var offered := false
 	for k in 90:
-		tg = lvl.interact_targets(); fish = tg[0].pos
+		fish = _nearest_target().pos
 		var eye: Vector3 = g.eye_point()
 		var to := fish - eye
 		if to.length() > 1.2:
@@ -203,11 +213,10 @@ func _sample_checks(ui: PlayerUI) -> void:
 	pad_button(JOY_BUTTON_X, true)                       # Square
 	var done := false
 	for k in 90:
-		tg = lvl.interact_targets()
-		var dir: Vector3 = (tg[0].pos - cam.global_position).normalized()
+		var dir: Vector3 = (ui.picker.current.get("pos", _nearest_target().pos) - cam.global_position).normalized()
 		cam.yaw = atan2(-dir.x, -dir.z); cam.pitch = asin(clampf(dir.y, -1, 1))
 		await physics_frame
 		if lvl.samples.size() > 0: done = true; break
 	pad_button(JOY_BUTTON_X, false); await ticks(2)
 	var rumbled: bool = ui.reader.rumbles.any(func(r): return r[0] == "sample_done")
-	ok(done and ui.toast_text.begins_with("Trevally sample") and rumbled, "U7c holding Square takes a sample (toast + rumble)", "%s | %s" % [ui.toast_text, ui.events.slice(n0)])
+	ok(done and ui.toast_text.contains(" sample logged") and rumbled, "U7c holding Square takes a sample (toast + rumble)", "%s | %s" % [ui.toast_text, ui.events.slice(n0)])

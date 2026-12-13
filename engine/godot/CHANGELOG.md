@@ -1,5 +1,29 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (13 Dec 2026, style A lever a): a juvenile trevally school through the open arch (split from PR 327)
+- Before (baseline A22): the key, wide and gate coherence views show no fish; the school view shows the two fixed trevally schools.
+  After: 120 juvenile trevally (0.2 m) on a ~42 m loop through the gate and round BEHIND the arch, seen through the opening in key,
+  wide and gate at the shot (life_probe t 6 s: key 58 of 120 seen at 13.6 m, wide 47 at 13.1 m, gate 63 at 10.7 m; school view: 46
+  far fish at 18.7 m behind school 0). Schools 0 and 1 are the baseline's, bit for bit (life_probe numbers identical to A4 / PR 329:
+  school camera pose, boxes, depths), so the school camera does not move. The lead's split of PR 327 (life round 2 lost key/wide/school
+  on the white wrasse and school 0; the arch school won the gate): plans/look/v8_life/v8_schools_fields.md.
+- M31 D10 lead path (core/m31_school/school_sim.gd): a few informed fish (Couzin et al. 2005) pursue a point travelling a closed path
+  and ease their speed to keep with it; the rest only school; the home tether follows the travelling point. The school strings out
+  behind its leaders and bends where the path turns (the comma). No path = no change (golden trace unchanged). S21 checks it.
+- FishSchool: path, path_speed_m, path_phase_m, lead_frac, home_radius_m, curious, spawn_len_m, a per-species look (school_species.json
+  'look', 'look_in_style'.<style> for a species without that style's export).
+- Fish placement is ONE manifest field shared with the coherence tools' v8 layouts: the dress manifest's `schools` (TestLevel
+  manifest_schools -> DressCell.school_configs). Each entry: home (required), frame ("world" = home in world metres; default the
+  layout frame through DressCell.to_world), species, count, size (body m), seed, path (+ path_phase_m, path_speed_m, lead_frac), tether,
+  curious, spawn_len_m, anchor + host (a hero's coral). No `schools` (or no manifest): the two trevally schools at the fixed homes.
+- world_dress/lagoon_keyframe.json `schools`: 0 and 1 = the fixed homes (frame world, seeds 1 and 2, record count and tether); 2 = the
+  arch school (seed 3). The hero wrasse is NOT in this lever (lever b: it renders flat white under AO_STYLE=nemo); its species record
+  and export lock entries ride along unused.
+- Not in this lever: the fish floor under overhangs (a school 0 fish under a table plate takes the plate's top for its floor) =
+  its own lever (it moves school 0 slightly).
+- tools/life_probe.gd: headless: fish per coherence camera (in frustum / seen past rock) at the shot's moment, a ray-cast depth
+  picture per view with the fish on it, a layout-frame plan with rock at fish height and the school paths.
+
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
 - J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
   swimming papers measure the dolphin kick (sources and bands: plans/girl_body/motion_hybrid/lever4/swim.md). Before: 14

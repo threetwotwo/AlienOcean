@@ -13,6 +13,11 @@
                  "src": "jack mackerel / mackerel NND 1.43-1.51 BL (Pitcher & Partridge 1979, paper Table 1); cruise ~1.1-1.5 BL/s (anthias / jacks, No. 22); FID stand-in 2.5 m (reef fish FID 1-4 m to divers, Gotanda et al. 2009)"},
     "lagoon_baitfish": {"base": "lagoon", "bl_m_standin": 0.12, "school_size": 120, "fid_m": 1.6, "rush_speed_m": 0.9, "R_home": 6.0,
                  "src": "key frame v4 (120 fish at 12 cm over the rock); lagoon wall preset. STAND-IN species id until the maker names one"},
+    "wrasse": {"base": "lagoon", "bl_m_standin": 0.18, "school_size": 1, "v0": 1.1, "noise": 0.6, "R_home_m": 0.6, "fid_m": 1.2, "rush_speed_m": 0.8, "depth_lo": 1.5, "curious": 0.0, "asset": "thalassoma_lunare",
+                 "look": {"countershade": 0.0, "flank_silver": 0.0},
+                 "look_in_style": {"nemo": {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_rim": 0.0, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38, "specular_amt": 0.5}},
+                 "look_src": "look: the export's round-6 coat carries the record's own back and belly (no trevally countershade/silver paint over it). look_in_style.nemo: style A's LIGHT terms only (creature_school_mesh.gd _NEMO_BODY minus the silver mirror, a coat term), so the wrasse sits under the same light as the nemo trevally; its coat is NOT style A (STAND-IN: the maker's nemo profile is a silver-fish recipe that repaints a wrasse as a blue-backed mirror fish, measured 13 Dec)",
+                 "src": "moon wrasse Thalassoma lunare (maker record records/stress/wrasse.json, TL 180 mm): a lone busy reef fish over coral (record role 'swimming busily over coral'); cruise ~1 BL/s (labriform swimmers 1-2 BL/s, Walker & Westneat 2002); home radius 0.6 m so it stays within 1.5 m of its host (V8 brief rule 14); FID 1.2 m (small reef fish FID ~1-2 m to divers, Gotanda et al. 2009). STAND-IN behaviour (no wrasse film measured): a single fish through the school sim with count 1"},
     "open_scad": {"base": "open", "bl_m_standin": 0.2, "school_size": 600, "fid_m": 2.0, "rush_speed_m": 1.0,
                  "src": "paper open preset (scad / sardine / herring), NND 0.82 BL herring"}
   }

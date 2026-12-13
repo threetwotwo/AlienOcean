@@ -578,6 +578,74 @@ func _run() -> void:
 		var inv := _invariants(rec, sim.p)
 		_add("S19", "shallow water (4 m, 52 cm trevally): nobody within 0.75 m of the surface or 0.4 m of the floor, spacing NND >= 0.9 BL (not a flat clump)", near_surf == 0 and near_floor == 0 and m.nnd_med >= 0.9 and inv.S4 and inv.S5,
 			{"near_surface": near_surf, "near_floor": near_floor, "min_below_surface_m": snappedf(dmin_s, 0.01), "min_above_floor_m": snappedf(dmin_f, 0.01), "nnd_med_BL": snappedf(m.nnd_med, 0.01), "P": snappedf(m.P, 0.01)})
+	# S21 lead path (D10, v8 life 13 Dec 2026): 120 juvenile trevally (0.18 m) on a closed 30 m loop round a rock, 60 s: one
+	# school (largest group), strung along the path (80 % of fish within 3 m of it: the body cuts the corners a little, as a real
+	# school does; long axis / short axis >= 1.5 in plan: not a ball), its centre keeping with the travelling point (median <= 5 m,
+	# about the school's own length: the point leads, the body trails), nobody in rock, no explosion or clumping.
+	if _want("S21"):
+		_new_world()
+		_rock(Vector3(0, -17, 0), Vector3(4, 6, 2))
+		await _settle_physics()
+		var s := FishSchool.new()
+		s.species_id = "trevally"; s.count = 120; s.seed_ = 21; s.tethered = true; s.threaded = true
+		s.use_asset = false; s.body_m = 0.18; s.curious = 0.0; s.home_radius_m = 5.0; s.lead_frac = 0.1
+		var pts := PackedVector3Array([Vector3(-6, -17, -3), Vector3(6, -17, -3), Vector3(8, -17, 0), Vector3(6, -17, 3), Vector3(-6, -17, 3), Vector3(-8, -17, 0)])
+		s.path = pts; s.home = pts[0]; s.path_phase_m = 0.0
+		s.process_mode = Node.PROCESS_MODE_DISABLED
+		world.add_child(s)
+		if fault: s.sim.p.rock_push = 0.0; s.seg_fn = func(_a, _b): return {}
+		var dlead := []
+		var t_end := 60.0; var t := 0.0
+		var rec := {}
+		while t < t_end:
+			var r := await _run_school(s, 5.0, 1.0 / 30.0)
+			for k in ["inside", "nan"]: rec[k] = int(rec.get(k, 0)) + int(r[k])
+			rec["max_speed"] = maxf(float(rec.get("max_speed", 0.0)), r.max_speed); rec["nnd_min"] = minf(float(rec.get("nnd_min", INF)), r.nnd_min)
+			rec["close_max"] = maxf(float(rec.get("close_max", 0.0)), r.close_max); rec["max_extent"] = maxf(float(rec.get("max_extent", 0.0)), r.max_extent)
+			t += 5.0
+			var c := Vector3.ZERO
+			for i in s.sim.N: c += s.sim.world_pos(i)
+			c /= s.sim.N
+			dlead.append(c.distance_to(s.sim.origin + s.sim.lead_pt * s.sim.bl))
+		var sim = s.sim
+		var near_path := 0
+		var cc := Vector2.ZERO; var xs := []
+		for i in sim.N:
+			var wp: Vector3 = sim.world_pos(i)
+			var dm := INF
+			for q in pts.size():
+				dm = minf(dm, Geometry3D.get_closest_point_to_segment(wp, pts[q], pts[(q + 1) % pts.size()]).distance_to(wp))
+			if dm <= 3.0: near_path += 1
+			xs.append(Vector2(wp.x, wp.z)); cc += Vector2(wp.x, wp.z)
+		cc /= sim.N
+		var sxx := 0.0; var szz := 0.0; var sxz := 0.0
+		for v in xs: var d: Vector2 = v - cc; sxx += d.x * d.x; szz += d.y * d.y; sxz += d.x * d.y
+		var tr: float = (sxx + szz) / sim.N; var det: float = (sxx * szz - sxz * sxz) / (sim.N * sim.N)
+		var l1: float = tr / 2.0 + sqrt(maxf(tr * tr / 4.0 - det, 0.0)); var l2: float = maxf(tr / 2.0 - sqrt(maxf(tr * tr / 4.0 - det, 0.0)), 1e-9)
+		var aspect: float = sqrt(l1 / l2)
+		dlead.sort()
+		var lg: float = sim.largest_group(3.0)
+		var inv := _invariants(rec, sim.p)
+		_add("S21", "lead path (D10): 120 juvenile trevally on a 30 m loop round a rock follow it as one strung-out school, none in rock", lg >= 0.85 and near_path >= int(0.8 * sim.N) and aspect >= 1.5 and dlead[dlead.size() / 2] <= 5.0 and rec.inside == 0 and inv.S4 and inv.S5,
+			{"largest_group": snappedf(lg, 0.001), "near_path_share": snappedf(float(near_path) / sim.N, 0.01), "plan_aspect": snappedf(aspect, 0.01), "centre_to_lead_median_m": snappedf(dlead[dlead.size() / 2], 0.01), "inside": rec.inside, "nnd_min": snappedf(rec.nnd_min, 0.01)})
+	# S22 hero fish (v8 life): one wrasse (count 1) round its home by a rock, tether 0.6 m, 60 s: never farther than 1.5 m from home
+	# (V8 brief rule 14: small fish stay within 1.5 m of their host), never in rock, keeps swimming.
+	if _want("S22"):
+		_new_world()
+		_rock(Vector3(0, -19.5, 0), Vector3(1.0, 1.0, 1.0))
+		await _settle_physics()
+		var s := FishSchool.new()
+		s.species_id = "wrasse"; s.count = 1; s.seed_ = 22; s.home = Vector3(1.0, -19.4, 0.0); s.tethered = true; s.threaded = false
+		s.use_asset = false; s.home_radius_m = 0.6; s.process_mode = Node.PROCESS_MODE_DISABLED
+		world.add_child(s)
+		var dmax := 0.0; var moved := 0.0; var last: Vector3 = s.sim.world_pos(0); var inside := 0
+		for f in 1800:
+			s.advance(1.0 / 30.0)
+			var wp: Vector3 = s.sim.world_pos(0)
+			dmax = maxf(dmax, wp.distance_to(s.home)); moved += wp.distance_to(last); last = wp
+			if _inside_rock(wp): inside += 1
+		_add("S22", "hero fish (count 1, tether 0.6 m): stays within 1.5 m of its home for 60 s, never in rock, keeps swimming", dmax <= 1.5 and inside == 0 and moved > 3.0,
+			{"max_from_home_m": snappedf(dmax, 0.01), "swum_m": snappedf(moved, 0.1), "inside": inside})
 	if _want("S10"):
 		_new_world(); await _settle_physics()
 		var s := _school("lagoon_baitfish", 120, 2, Vector3(0, -6, 0), true, true)
