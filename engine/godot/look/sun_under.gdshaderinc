@@ -12,7 +12,20 @@ float sun_under_pixel_m(vec3 wpos, mat4 inv_view, mat4 proj, vec2 viewport) {
 float caus_face(float ndl) { return smoothstep(0.05, 0.6, ndl); }
 // style A (round A1): the net fades with distance from the eye, a quarter left by 20 m (v7c: crisp at the feet, calm beyond)
 float caus_far(float dist) { return water_style > 0.5 && water_style < 1.5 ? 1.0 - 0.7 * smoothstep(4.0, 24.0, dist) : 1.0; }
-#define LIGHT_UNDER(wpos, px, t, k) (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, px, t, (k) * caus_face(dot(NORMAL, LIGHT)) * caus_far(length((wpos) - INV_VIEW_MATRIX[3].xyz))) : w_lamp_k(wpos))
+// v8 lever (brief 13 Dec: "one lit pool 4 m wide per view, caustics at half strength elsewhere"; AO_POOLS records): the net at full
+// strength (x pool_inside, 1.35) inside the authored pools, water_caus_pool0.w (0.5) of it elsewhere. A lobed, soft rim (not a drawn circle)
+float caus_pool1(vec3 p, vec4 q) {
+	if (q.z <= 0.0) return 0.0;
+	vec2 d = p.xz - q.xy;
+	float a = atan(d.y, d.x);
+	float r = q.z * (1.0 + 0.12 * sin(3.0 * a + q.x) + 0.08 * sin(5.0 * a + 1.7 * q.y));
+	return 1.0 - smoothstep(0.5, 1.0, length(d) / r);
+}
+float caus_pool(vec3 p) {
+	if (water_caus_pool0.z <= 0.0) return 1.0;
+	return mix(water_caus_pool0.w, max(water_caus_pool1.w, 1.0), max(caus_pool1(p, water_caus_pool0), caus_pool1(p, water_caus_pool1)));   // pool1.w: the net's gain inside (bigger, readable ribbons)
+}
+#define LIGHT_UNDER(wpos, px, t, k) (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, px, t, (k) * caus_face(dot(NORMAL, LIGHT)) * caus_far(length((wpos) - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos))
 vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));

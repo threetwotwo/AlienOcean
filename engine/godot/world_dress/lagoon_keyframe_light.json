@@ -1,6 +1,6 @@
 {
 	"version": "0.1.0",
-	"intent": "v8 lever test (look thread 13 Dec): authored soft shafts in the gate of the key-frame arch, on today's lagoon_keyframe layout. The v8 layout gets its own \"shafts\" list (the lead authors where the openings are).",
+	"intent": "v8 light levers test (look thread 13 Dec) on today's lagoon_keyframe layout: authored soft shafts in the arch's gate (AO_SHAFTS) and a 4 m caustic pool before the bommie (AO_POOLS). The v8 layout gets its own lists (the lead authors where openings and pools are).",
 	"frame": "key frame layout metres, as world_dress/lagoon_keyframe.json (same anchor, so the same turn)",
 	"anchor": {
 		"x": 24.0,
@@ -28,5 +28,16 @@
 			],
 			"depth": 2.4
 		}
-	]
+	],
+	"pools": [
+		{
+			"what": "key view: the lit pool before the focal bommie, 4 m wide",
+			"at": [
+				-0.3,
+				2.6
+			],
+			"r": 2.0
+		}
+	],
+	"pool_outside": 0.5
 }
