@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""REGION LOCKS (lagoon v8, coherence lead 13 Dec 21:14Z: every regrow moved every region at once, so a round's win in one place was lost in another):
+compose one grow from per-region colony lists of earlier builds. Each region keeps the exact colonies of its best build; a round regrows one named region.
+compose_regions.py <out grow.json> <base grow.json> [--region name:x,y,r:<grow.json>]... [--clear x,y,r]... [--add <grow.json>:x,y,r]...
+  x, y, r in the lagoon layout frame (metres). --region: base colonies inside the circle go, the source grow's colonies inside it come in.
+  --clear: colonies inside go (a new placed layout item). --add: colonies of that grow inside the circle are added (a regrown spot).
+Frame: skin x = godot x, y = -godot z; layout -> godot = R_y(yaw) (x, z, -y) + anchor (24, 0, 20), yaw 0.92806851863861 (manifest anchor)."""
+import json, math, sys
+YAW, AX, AZ = 0.92806851863861, 24.0, 20.0
+def lay(X, Y):
+    gx, gz = X - AX, -Y - AZ; c, s = math.cos(-YAW), math.sin(-YAW)
+    return c * gx + s * gz, -(-s * gx + c * gz)
+def rows(g): return [r for k in g['cells'] for r in g['cells'][k]]
+def inside(r, x, y, R): p = lay(r[1], r[2]); return math.hypot(p[0] - x, p[1] - y) < R
+def circ(s): x, y, R = map(float, s.split(',')); return x, y, R
+a = sys.argv[1:]; out, base = a[0], json.load(open(a[1])); cols = rows(base); log = {'base': len(cols)}
+i = 2
+while i < len(a):
+    op, val = a[i], a[i + 1]; i += 2
+    if op == '--region':
+        name, c, src = val.split(':'); x, y, R = circ(c); S = rows(json.load(open(src)))
+        n0 = len(cols); cols = [r for r in cols if not inside(r, x, y, R)]; inn = [r for r in S if inside(r, x, y, R)]; cols += inn
+        log[name] = {'from': src.split('/')[-1], 'dropped': n0 - len(cols) + len(inn), 'taken': len(inn)}
+    elif op == '--clear':
+        x, y, R = circ(val); n0 = len(cols); cols = [r for r in cols if not inside(r, x, y, R)]; log['clear ' + val] = n0 - len(cols)
+    elif op == '--add':
+        src, c = val.rsplit(':', 1); x, y, R = circ(c); inn = [r for r in rows(json.load(open(src))) if inside(r, x, y, R)]; cols += inn; log['add ' + c] = len(inn)
+cells = {}
+for r in cols: cells.setdefault('%d,%d' % (math.floor(r[1] / 64), math.floor(-r[2] / 64)), []).append(r)
+g = dict(base); g['cells'] = cells; g['total'] = len(cols); g['composed'] = log
+json.dump(g, open(out, 'w')); print('COMPOSED', json.dumps(log))
