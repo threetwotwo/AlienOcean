@@ -13,6 +13,7 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
 // Better sand colour lock (SD2, Gary-approved design 14 Nov; passed in Unreal: #cbc8c2 vs lock #cdcac4): bare sand takes the
 // locked colour, darker sorted sand #c8c4bb in the paint's darker patches. Floor pieces only (sand_lock 1).
+instance uniform float contact_k = 0.0;   // skirts: occlusion by the rock in UV2.x (see ground_surface)
 uniform float sand_lock : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 sand_c : source_color = vec3(0.941, 0.882, 0.753);    // #f0e1c0 (key frame sand, Gary card 28 Nov; was #cdcac4)
 uniform vec3 sand_d : source_color = vec3(0.890, 0.800, 0.635);    // #e3cca2 (was #c8c4bb)
@@ -60,6 +61,7 @@ void fragment() {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
 	}
+	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);

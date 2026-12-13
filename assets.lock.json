@@ -1276,6 +1276,55 @@
    "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
   },
   {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0.glb",
+   "md5": "e9ca9f1c85c992d41c3e82089501017b",
+   "bytes": 379404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c.glb",
+   "md5": "692bc4cf6cfd46134fc38c0160cfc535",
+   "bytes": 1481500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_1.glb",
+   "md5": "b0f9dab1b8940ee1b3da839799eaa73c",
+   "bytes": 391524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_2.glb",
+   "md5": "ac2799612ff0db941d589f85cc361e8a",
+   "bytes": 387244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3.glb",
+   "md5": "1bb560b12017d7fd7d9d4e5931a5648b",
+   "bytes": 792508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4.glb",
+   "md5": "42a62c10ccaef63c42d05b67a18b98f1",
+   "bytes": 324152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_bank.glb",
+   "md5": "59e955526dfddbc85426ba63dd77c12e",
+   "bytes": 305920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_N.png",
    "md5": "d13d795ff5ecf1f95dcc16ea4ca8f452",
    "bytes": 11069645,

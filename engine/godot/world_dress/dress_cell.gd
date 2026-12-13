@@ -40,6 +40,8 @@ var style_dir := ""
 const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6, "ao_albedo_k": 0.0}}
 func _style_light(m: ShaderMaterial) -> void:
 	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
+	if seam: m.set_shader_parameter("skirt_crease", 1.0)
+var seam := OS.get_environment("AO_SEAM") == "1"   # trial (13 Dec): contact shade where rock meets sand (skirt UV2 + rock crease), until it beats A9 blind
 var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)
 var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
@@ -203,6 +205,7 @@ func _add(it: Dictionary, p: String) -> void:
 		else:
 			var vis := MeshInstance3D.new(); vis.name = n; vis.mesh = mi.mesh; vis.transform = xf
 			for si in vis.mesh.get_surface_count(): vis.set_surface_override_material(si, mat)
+			if kind == "skirt" and seam: vis.set_instance_shader_parameter("contact_k", 1.0)   # the skirt's UV2.x contact shade
 			holder.add_child(vis); stats.tris += vis.mesh.get_faces().size() / 3
 			if kind == "grass":   # soft volume: the tile's own box (swim-through)
 				var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var bb: AABB = vis.mesh.get_aabb()

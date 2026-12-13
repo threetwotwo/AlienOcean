@@ -104,6 +104,26 @@ def head_r_of(R):
 
 def tris(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
+def skirt_contact(piece, body):
+    """Contact shade (13 Dec, blind A9: rock base meets the sand "in a knife line"): each skirt vertex's distance to its rock's surface
+    (same piece frame) -> UV2.x = 0.6 at the foot .. 1 past 0.4 m (ground_surface/seabed contact_k, DressCell AO_SEAM=1).
+    Sand in the crease under a rock sees less of the sky; one smooth ramp, no line."""
+    rp = piece.replace('Skirt', 'Bommie').replace('_bank', '')
+    if rp not in ROCK_MESH: print('CONTACT no rock for', piece); return
+    from mathutils.kdtree import KDTree
+    RV = ROCK_MESH[rp][0]; kd = KDTree(len(RV))   # rock vertices (a few cm apart): enough for a 40 cm ramp, and quads count too
+    for i, v in enumerate(RV): kd.insert(Vector(v), i)
+    kd.balance()
+    me = body.data; mw = body.matrix_world
+    dist = np.array([kd.find(mw @ v.co)[2] for v in me.vertices])
+    c = 0.6 + 0.4 * kf_paint.smooth(dist, 0.02, 0.40)
+    while len(me.uv_layers) < 1: me.uv_layers.new(name='UVMap')
+    uv = me.uv_layers.new(name='contact')
+    li = np.empty(len(me.loops), np.int64); me.loops.foreach_get('vertex_index', li)
+    U = np.zeros((len(li), 2), np.float32); U[:, 0] = c[li]; U[:, 1] = 0.0
+    uv.data.foreach_set('uv', U.ravel())
+    print('CONTACT', piece, 'min', round(float(c.min()), 2), 'share<0.9', round(float((c < 0.9).mean()), 3))
+
 def finish(piece, body, cols, kind, src):
     """body: the visible mesh objects (joined to one); cols: collision objects; export one GLB at the body's own origin."""
     bpy.context.view_layer.update()
@@ -113,6 +133,7 @@ def finish(piece, body, cols, kind, src):
     body.name = piece; body.data.name = piece
     ca = body.data.color_attributes
     if len(ca): ca.active_color = ca[0]; ca.render_color_index = 0
+    if kind == 'skirt': skirt_contact(piece, body)
     bpy.ops.object.select_all(action='SELECT')
     path = OUT + piece + '.glb'
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=True,
