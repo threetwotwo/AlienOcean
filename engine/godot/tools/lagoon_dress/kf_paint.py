@@ -48,7 +48,9 @@ CORAL_KINDS = {
 # v8 r4 palette candidate (lead Fable v8 r4, colony.js v75 colours: one warm accent = the orange crown table only). Opt-in so the
 # baseline pieces repaint unchanged: AO_CORAL_PAL=v75 -> export pieces under _v75 names (gap plan candidates rule).
 CORAL_PAL = {'v75': {'finger': ('#7fa8a4', '#b8d4cf'), 'staghorn': ('#d8cdb4', '#a9c3dc'), 'thicket': ('#d6ccb2', '#a7c0d8'),
-                     'sponge': ('#6a63a8', '#46407a'), 'wall': ('#8e6a8c', '#c9a9c4')}}.get(os.environ.get('AO_CORAL_PAL', ''), {})
+                     'sponge': ('#6a63a8', '#46407a'), 'wall': ('#8e6a8c', '#c9a9c4')}}
+CORAL_PAL['v76'] = dict(CORAL_PAL['v75'], brain=('#5f9a86', '#9cc6ae'))   # colony.js v76: brain teal-green (lead v8 r4)
+CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):
     h = h.lstrip('#'); c = np.array([int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)])
@@ -181,9 +183,9 @@ def coral(kind, V, N, E, vc=None, edge=None):
     if ct: C = dict(C, base='#9fcbbf', tip='#efe6d2'); k = CORAL_SAT
     if K['tips'] == 'crown':   # mounds (_build_mound): crown -> side -> under, one gradient
         base = lin(C['base'], 1.25)
-        if STYLE == 'nemo':   # round A1-6: ochre heads (hue ~101, C 39) missed v7c, whose warm accent is salmon (hue 68): toward peach-salmon
+        if STYLE == 'nemo' and kind not in CORAL_PAL:   # round A1-6: ochre heads (hue ~101, C 39) missed v7c, whose warm accent is salmon (hue 68): toward peach-salmon
             base = mixl(base, lin('#e2876a', 1.25), 0.85)   # A1 interim: frame still 71/-5/36 at 0.5; water pulls a* ~-8, aim frame ~65/+10/32
-        crown = sat(mixl(base, lin('#f3dccf' if STYLE == 'nemo' else '#f6e2b8'), 0.22), k * 1.15)   # nemo: pale pink-cream crowns (A1: cream-yellow tops 73/-4/26 off v7c, whose pale tones sit at b* 4-16)
+        crown = sat(mixl(base, lin(C['tip'] if kind in CORAL_PAL else '#f3dccf' if STYLE == 'nemo' else '#f6e2b8'), 0.22 if kind not in CORAL_PAL else 0.45), k * (1.15 if kind not in CORAL_PAL else 0.9))   # nemo: pale pink-cream crowns (A1: cream-yellow tops 73/-4/26 off v7c, whose pale tones sit at b* 4-16)
         side = sat(mixl(base, lin('#5f9c9a'), 0.15), k * 1.05) * 0.80
         under = sat(mixl(base, lin('#2e5c64'), 0.50), k) * 0.60
         col = mix(smooth(Z['Up'], -0.15, 0.85), side, crown)
