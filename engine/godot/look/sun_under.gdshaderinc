@@ -9,12 +9,14 @@ float sun_under_pixel_m(vec3 wpos, mat4 inv_view, mat4 proj, vec2 viewport) {
 // a light's factor at a lit point: the sky's key (directional) as sun_under, any local light as w_lamp_k
 // The net's contrast fades on faces the sun grazes (walls, cave sides): the pattern stretches by 1 / N.L there and the sun's
 // spread smears it into streaks, so a near-vertical wall gets the soft mean light, not hard drips (level tool caves, 12 Dec).
-float caus_face(float ndl) { return water_style > 0.5 && water_style < 1.5 ? smoothstep(0.0, 0.35, ndl) : smoothstep(0.05, 0.6, ndl); }   // style A: the net shows on rock faces too (critic A3)
+float caus_face(float ndl) { return smoothstep(0.05, 0.6, ndl); }
 // style A (round A1): the net fades with distance from the eye, a quarter left by 20 m (v7c: crisp at the feet, calm beyond)
-float caus_far(float dist) { return water_style > 0.5 && water_style < 1.5 ? 1.0 - 0.85 * smoothstep(3.0, 14.0, dist) : 1.0; }
+float caus_far(float dist) { return water_style > 0.5 && water_style < 1.5 ? 1.0 - 0.7 * smoothstep(4.0, 24.0, dist) : 1.0; }
 #define LIGHT_UNDER(wpos, px, t, k) (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, px, t, (k) * caus_face(dot(NORMAL, LIGHT)) * caus_far(length((wpos) - INV_VIEW_MATRIX[3].xyz))) : w_lamp_k(wpos))
 vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
-	return corr * caustic_sun(wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
+	float cs = caustic_sun(wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
+	if (water_style > 0.5 && water_style < 1.5) return corr * cs * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), clamp(cs - 1.0, 0.0, 1.0));   // style A: warm bright ribbons (v7c), the mean unchanged in shade
+	return corr * cs;
 }
