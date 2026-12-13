@@ -1151,35 +1151,35 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c.glb",
-   "md5": "61fa692696ef3abe7ad574bf19938124",
-   "bytes": 5470136,
+   "md5": "7d04d5765712887db6f7289a8cf196bb",
+   "bytes": 5470024,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_1.glb",
-   "md5": "382b7edea39c6cb85e2f0d4ca9ec8a91",
+   "md5": "bf72a9c69ee78348523718a1d677cebd",
    "bytes": 1190724,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_2.glb",
-   "md5": "a2e7ae08483d46bd6e36469f28659560",
+   "md5": "df666213d1270807998d02ceb7f873de",
    "bytes": 1251024,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_3.glb",
-   "md5": "f4fd769e8a3581d332744251044ce023",
+   "md5": "b628dd43708d9c703458b7b8db790605",
    "bytes": 2363764,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_4.glb",
-   "md5": "5865d52c4a53d406d398bc942ad3fcec",
+   "md5": "aadd8e213eac1e524c2fea369c433378",
    "bytes": 1101904,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
@@ -1225,6 +1225,76 @@
    "bytes": 650008,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_N.png",
+   "md5": "d13d795ff5ecf1f95dcc16ea4ca8f452",
+   "bytes": 11069645,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_ORM.png",
+   "md5": "48d7bdc4faf055dbeeb5844adfdeabc0",
+   "bytes": 2985293,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_1_N.png",
+   "md5": "84863a3502225139e4ade04218a475c9",
+   "bytes": 1199772,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_1_ORM.png",
+   "md5": "9f330388ff8da24b0debe7a3d410f9be",
+   "bytes": 284507,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_2_N.png",
+   "md5": "6aeef9046662b3bc3d4e228fb8721b93",
+   "bytes": 1188662,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_2_ORM.png",
+   "md5": "ff1b59f364a1135c39c133c5e5a76238",
+   "bytes": 297131,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_3_N.png",
+   "md5": "c004710d87fc81e0ab92d0ba7931352e",
+   "bytes": 3872347,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_3_ORM.png",
+   "md5": "04d2a305fc937107bf204ee82c81a7ac",
+   "bytes": 821871,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_4_N.png",
+   "md5": "1bcf463eea00694ed984b04a59c06a01",
+   "bytes": 1201059,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_4_ORM.png",
+   "md5": "788bec876ddadffb94a7f152910dc4b3",
+   "bytes": 296751,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
   }
  ]
 }

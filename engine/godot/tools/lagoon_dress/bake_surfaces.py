@@ -24,7 +24,7 @@ import os, sys, math, json, importlib.util
 import bpy
 
 KF = '/mnt/project-files/papers/process/art_bible/style_level/keyframe/v7/kf_family_v7.py'
-ROCK_FORM = '0.3'   # v7c: KF_ROCK_FORM 0.3 (keyframe-rerender, 28 Nov)
+ROCK_FORM = os.environ.get('BAKE_ROCK_FORM', '0.3')   # v7c: KF_ROCK_FORM 0.3 (keyframe-rerender, 28 Nov); style A form round may raise it
 
 def kind_of(name):
     n = name.lower()
