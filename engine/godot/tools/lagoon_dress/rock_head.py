@@ -1,4 +1,4 @@
-"""rock_head.py 0.1.0 (lagoon surfaces thread, 13 Dec 2026; v8 ceiling key frames, plans/look/v8/V8_BRIEF.md + WORLD_RULES.md rule 3).
+"""rock_head.py 0.2.0 (lagoon surfaces thread, 13 Dec 2026; v8 ceiling key frames, plans/look/v8/V8_BRIEF.md + WORLD_RULES.md rule 3).
 
 Grows a NEW lagoon head (v8: N1, H1, H2 microatoll, skyline heads, the three-tier bommie, pinnacles) by the same causes as
 rock_bommie.py (World Maker tools/worldmaker/lib/rock_wall.js, PR #313), ported, not rebuilt:
@@ -29,7 +29,7 @@ def main():
     ap.add_argument('--height', type=float, required=True); ap.add_argument('--base', type=float, default=1.4)
     ap.add_argument('--top', type=float, default=0.7); ap.add_argument('--elong', type=float, default=1.0, help='plan x/y stretch')
     ap.add_argument('--heads', type=int, default=3, help='stacked heads (swells) up the column')
-    ap.add_argument('--lobe', type=float, default=0.28); ap.add_argument('--cluster', type=int, default=1); ap.add_argument('--sink', type=float, default=0.3)
+    ap.add_argument('--lobe', type=float, default=0.28); ap.add_argument('--cluster', type=int, default=1); ap.add_argument('--swell', type=float, default=0.05); ap.add_argument('--sink', type=float, default=0.3)
     ap.add_argument('--ledges', default='', help='stillstand heights above the floor, comma list')
     ap.add_argument('--notch', type=float, default=1.0); ap.add_argument('--notchW', type=float, default=0.12)
     ap.add_argument('--band', type=float, default=0.34); ap.add_argument('--hard', type=float, default=0.2)
@@ -52,7 +52,7 @@ def main():
         Xc, Yc = X - cx0 - dx * np.clip(Z / Hc, 0, 1), Y - cy0 - dy * np.clip(Z / Hc, 0, 1)
         t = np.clip(Z / Hc, 0, 1)
         r = b0 + (t0_ - b0) * t ** 0.85
-        r = r * (1 + 0.10 * np.cos(2 * math.pi * a.heads * t + 0.6 * fbm3(X * 0, Y * 0, Z, 0.8, a.seed + sd + 5, 1)))
+        r = r * (1 + a.swell * np.cos(2 * math.pi * a.heads * t + 0.6 * fbm3(X * 0, Y * 0, Z, 0.8, a.seed + sd + 5, 1)))
         th = np.arctan2(Yc, Xc); ux, uy = np.cos(th), np.sin(th)
         r = r * (1 + a.lobe * fbm3(ux * 1.3 + 7, uy * 1.3 + 3, Z * 0.9, 1.0, a.seed + sd + 9, 3))
         dome = np.sqrt(np.clip(1 - ((Z - (Hc - 0.45)) / 0.55).clip(0, None) ** 2, 0, 1))   # the top head rounds over the last ~0.5 m
@@ -61,6 +61,9 @@ def main():
     rng = np.random.default_rng(a.seed)
     for k in range(a.cluster):
         ang = rng.uniform(0, 2 * math.pi); hk = rng.uniform(0.45, 0.75); bk_ = a.base * rng.uniform(0.45, 0.6)
+        Lz = [float(v) for v in a.ledges.split(',') if v.strip()]
+        if Lz:   # r2 (level tool R3: stray 4th shelves were side-head tops): a side head tops out into a bench, not a shelf of its own
+            hk = min(Lz, key=lambda z: abs(z * a.over - H * hk)) * a.over / H - 0.03
         R = np.maximum(R, column(0.75 * a.base * a.elong * math.cos(ang), 0.75 * a.base * math.sin(ang), H * hk, bk_, bk_ * 0.55, 100 + 10 * k))
     cx, cy = np.cos(np.arctan2(Y, X)), np.sin(np.arctan2(Y, X))
     R = R * (Z > lo[2] + cs)   # floor of the grid open (the buried part is cut flat below the sink)
@@ -108,9 +111,20 @@ def main():
     fn = m.face_normals; fc = m.triangles_center; ar = m.area_faces; up = (fn[:, 2] > 0.8) & (fc[:, 2] > 0.15) & (fc[:, 2] < m.bounds[1, 2] - 0.2)
     hb = np.arange(0.15, m.bounds[1, 2], 0.05); hist, _ = np.histogram(fc[up, 2], bins=hb, weights=ar[up])
     pk = [round(float(hb[i] + 0.025), 2) for i in range(1, len(hist) - 1) if hist[i] >= hist[i - 1] and hist[i] >= hist[i + 1] and hist[i] > max(0.05, 2 * np.median(hist))]
-    rec = {'tool': 'rock_head.py 0.1.0', 'args': vars(a), 'tris': len(m.faces), 'watertight': bool(m.is_watertight),
+    # level tool R3 (WORLD_RULES v0.2): a shelf = a run of up-facing 5 cm bands, area >= 0.25 m2 and >= 20 % of the biggest; 2-3 shelves,
+    # every gap 0.4-0.85 m (the top itself is not a shelf)
+    runs, cur = [], []
+    for i, h in enumerate(hist):
+        if h > 0.03: cur.append(i)
+        elif cur: runs.append(cur); cur = []
+    if cur: runs.append(cur)
+    sh = [(float(np.average(hb[r_] + 0.025, weights=hist[r_])), float(hist[r_].sum())) for r_ in runs]
+    big = max([x[1] for x in sh], default=0); sh = [x for x in sh if x[1] >= 0.25 and x[1] >= 0.2 * big]
+    gaps = [round(sh[i + 1][0] - sh[i][0], 2) for i in range(len(sh) - 1)]
+    r3 = (2 <= len(sh) <= 3) and all(0.4 <= g <= 0.85 for g in gaps)
+    rec = {'tool': 'rock_head.py 0.2.0', 'args': vars(a), 'tris': len(m.faces), 'watertight': bool(m.is_watertight),
            'bounds': m.bounds.round(2).tolist(), 'top_z': round(float(m.bounds[1, 2]), 2), 'ledge_tops_z': pk,
-           'ledge_area_m2': [round(float(hist[int(round((z - 0.175) / 0.05))]), 2) for z in pk], 'z_scale': round(k, 3), 's': round(time.time() - t0, 1)}
+           'ledge_area_m2': [round(float(hist[int(round((z - 0.175) / 0.05))]), 2) for z in pk], 'shelves_z': [round(x[0], 2) for x in sh], 'shelves_m2': [round(x[1], 2) for x in sh], 'shelf_gaps': gaps, 'r3_pass': bool(r3), 'z_scale': round(k, 3), 's': round(time.time() - t0, 1)}
     json.dump(rec, open(a.out + '.json', 'w'), indent=1); print(json.dumps({k: rec[k] for k in rec if k != 'args'}))
 
 if __name__ == '__main__':

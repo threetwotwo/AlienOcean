@@ -172,8 +172,9 @@ func build() -> void:
 	print("DRESS ", name, " ", stats)
 
 func _kind(p: String) -> String:
-	if p.begins_with("SB_Skirt"): return "skirt"
-	if p.begins_with("SB_"): return "rock"
+	# one rule shared with the level tool's rules.js (v8 heads, 13 Dec): skirts first, then rock heads (kit SB_ and grown v8_ heads)
+	if p.begins_with("SB_Skirt") or p.ends_with("_skirt") or "_skirt_" in p: return "skirt"
+	if p.begins_with("SB_") or p.begins_with("v8_head_") or p.begins_with("v8_bommie_") or p.begins_with("v8_pinnacle_"): return "rock"
 	if "seagrass" in p: return "grass"
 	return "coral"
 

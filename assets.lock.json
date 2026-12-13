@@ -1771,6 +1771,160 @@
    "bytes": 316328,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v2 (SKIRT_FILL=1, follows the real rock foot, 20 cm foot apron under roofs: A18 gate slab fix)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r2.glb",
+   "md5": "0108997af8280fca9f772a66cd3c40ea",
+   "bytes": 953152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r2_skirt.glb",
+   "md5": "24d820827bbfedec9f586b915b1a984e",
+   "bytes": 1347164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r2.glb",
+   "md5": "7b48a4382732d05b5f0c0b41dac71b37",
+   "bytes": 1149700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r2_skirt.glb",
+   "md5": "82729e8d3f5ec38b3a4342f963d487e5",
+   "bytes": 1354808,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r2.glb",
+   "md5": "2364699276bfcfebfe1422d7a0c0cb58",
+   "bytes": 1163204,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r2_skirt.glb",
+   "md5": "4560dac6a3958067faa9241cfb4efc41",
+   "bytes": 1207112,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r2.glb",
+   "md5": "b1de9f4752d2b9ac45e7b5908fb890c3",
+   "bytes": 143732,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r2_skirt.glb",
+   "md5": "b3cf952ef9cdb1553b180fd3f28f1898",
+   "bytes": 280272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r2.glb",
+   "md5": "9441faeb086d2ab770d0c2bd3f3bbe70",
+   "bytes": 279188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r2_skirt.glb",
+   "md5": "49022f3927e04be909ebfa8ebd33a73c",
+   "bytes": 383464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r2.glb",
+   "md5": "569db7ae4b1dcfc0906ae1d4aeb4dbe7",
+   "bytes": 626532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r2_skirt.glb",
+   "md5": "674b45f98e7cba58f9b7a99d24866096",
+   "bytes": 600780,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r2.glb",
+   "md5": "1bfa8932f2e8eef0df321a87bfcb417f",
+   "bytes": 688208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r2_skirt.glb",
+   "md5": "1654f1322dbddd49cf47a1ccd82911b1",
+   "bytes": 746244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r2.glb",
+   "md5": "a53af362e3475809f912ef8a074053e7",
+   "bytes": 1071072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r2_skirt.glb",
+   "md5": "a7e3cc763e3b7375400c13177da7e2c8",
+   "bytes": 1135776,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r2.glb",
+   "md5": "492cbe2598b343c05f7460d1c6b2360c",
+   "bytes": 1131992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r2_skirt.glb",
+   "md5": "c0edeb5c82b27498ab7a0c261b0eabdc",
+   "bytes": 1670240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r2.glb",
+   "md5": "bd211a815dfb4ee51be2829c5651bbbc",
+   "bytes": 605652,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r2_skirt.glb",
+   "md5": "68087c2b1e4ef0b25dfed2525681356e",
+   "bytes": 578048,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r2.glb",
+   "md5": "b9af28d39e259192cf94e8f36f16b18b",
+   "bytes": 792496,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r2_skirt.glb",
+   "md5": "fee18ba66a1ff74383ab258023a499d1",
+   "bytes": 748844,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
   }
  ]
 }
