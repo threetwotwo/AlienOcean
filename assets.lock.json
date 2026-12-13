@@ -2660,6 +2660,62 @@
    "bytes": 364744,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name): kf_brain_c4_v83 geometry, kf_paint AO_CORAL_PAL=v83 AO_BRAIN_FORM=1 (base x0.82, crown mix .22, value remap p5 .07 -> p95 .78: no clipped crown, groove shade; r7d ghost disc)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r6s.glb",
+   "md5": "7df4c8ec6af7a2c17fe9f0f923fb8e47",
+   "bytes": 829232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r6s_skirt.glb",
+   "md5": "1ec5fcd719614a543bcfc73468455078",
+   "bytes": 738244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r6s.glb",
+   "md5": "f1e1ca060441cb20705ca18099716698",
+   "bytes": 984756,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r6s_skirt.glb",
+   "md5": "5676ac046e5741a41b0c7f1f1a58662a",
+   "bytes": 894720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r6s.glb",
+   "md5": "a4aadd75687755a87e5b2b1018c0e43e",
+   "bytes": 1247004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r6s_skirt.glb",
+   "md5": "d7ba6426f428d61c4cb0e9e2bbc15c45",
+   "bytes": 1333012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P3_r6.glb",
+   "md5": "360bfa84a0643d90bcf7fe982494a9ba",
+   "bytes": 743340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P3_r6_skirt.glb",
+   "md5": "f7bc59e6c9202b681fde3518cae73604",
+   "bytes": 533540,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
   }
  ]
 }
