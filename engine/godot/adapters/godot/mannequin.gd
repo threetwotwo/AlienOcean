@@ -24,6 +24,10 @@ var alpha := 1.0
 var use_skin := true
 var skin_body = null
 const BodySkin := preload("res://adapters/godot/body_skin.gd")
+## (Route A lever 2) the switch: AO_GIRL_BODY=mpfb skins the girl's real body (the MPFB 2 mesh, adapters/godot/body_model.gd) to
+## the same skeleton; unset (or the body's files missing: python3 tools/fetch_assets.py) = the stand-in above, as before
+static var GIRL_BODY := OS.get_environment("AO_GIRL_BODY")
+const BodyModel := preload("res://adapters/godot/body_model.gd")
 
 class MB:
 	var st := SurfaceTool.new()
@@ -202,6 +206,9 @@ func _water_material() -> void:
 	var stack: Array = [self]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
+		if n == skin_body and n.has_method("take_water_material"):     # (lever 2) the real body: its masks in vertex colour
+			n.take_water_material(sm)
+			continue
 		if n is MeshInstance3D: (n as MeshInstance3D).material_override = sm
 		stack.append_array(n.get_children())
 
@@ -210,7 +217,7 @@ func apply(pose: Dictionary, show_head := true) -> void:
 	var skinned: bool = use_skin and show_head and pose.has("skel")
 	if skinned:
 		if skin_body == null:
-			skin_body = BodySkin.new()
+			skin_body = BodyModel.new() if GIRL_BODY == "mpfb" and BodyModel.available() else BodySkin.new()
 			add_child(skin_body)
 			water_mat_done = false     # (the skin's mesh takes the water material too)
 		skin_body.visible = true

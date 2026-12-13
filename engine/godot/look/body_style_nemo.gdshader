@@ -7,13 +7,16 @@
 // the same water physics as look/body_surface.gdshader (the sun's beam to her own depth, the light net, the fill through the
 // water) and the nemo light law (look/style_light.gdshaderinc, wrap_k 0.25 set by the owner, as DressCell does).
 // Region masks come from the stand-in mesh (body_skin.gd _style_masks): UV.x skin, UV.y suit panel, UV2.x painted feature
-// (eyes, lashes, mouth, brow, soles keep their vertex colour).
+// (eyes, lashes, mouth, brow, soles keep their vertex colour). (Route A lever 2, BODY_ROUTE 6.3) The real body
+// (AO_GIRL_BODY=mpfb, body_model.gd) carries them in vertex colour instead (masks_in_color: R skin, G trim, B feature, the
+// feature painted feature_col); its UV0 stays free for real maps. The stand-in leaves masks_in_color false: unchanged.
 shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
+#include "res://look/body_masks.gdshaderinc"
 
 // linear albedo (the body's COLOR is linear too; the sand is ~0.5)
 uniform vec3 suit_col = vec3(0.048, 0.225, 0.320);    // A4: blue-teal (A3 hue), value lifted ~3x so at 5 m she sits near the rock's shadow side (A3 read L* p50 42 vs rock 65 at her distance: a hole)
@@ -27,25 +30,28 @@ uniform float water_rim_k = 0.5;                      // A5: the water's own lig
 uniform float rim_k = 0.4;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
+uniform vec3 feature_col = vec3(0.10, 0.085, 0.075);      // (lever 2) the real body's painted features (brows, lash line, soles): a warm dark
 uniform float sand_bounce = 0.12;                    // A2: the sunlit sand's light back up onto her underside. 0.12 (not the physical ~0.5) until the bounce is part of the shared nemo light law (rock and coral undersides get none yet; C1 1.78x at 0.5): owner coherence/surfaces, then raise with them
 varying vec3 wpos;
 varying float v_skin;
+varying vec3 v_mask;     // skin, trim, feature
 
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	v_skin = UV.x;
+	v_mask = masks_in_color ? COLOR.rgb : vec3(UV.x, UV.y, UV2.x);
+	v_skin = v_mask.x;
 }
 void fragment() {
 	SPECULAR = 0.1;
-	vec3 base = mix(suit_col, panel_col, UV.y);
-	base = mix(base, skin_col, UV.x);
-	ALBEDO = mix(base, COLOR.rgb, UV2.x);
-	ROUGHNESS = mix(suit_roughness, skin_roughness, UV.x);
+	vec3 base = mix(suit_col, panel_col, v_mask.y);
+	base = mix(base, skin_col, v_mask.x);
+	ALBEDO = mix(base, masks_in_color ? feature_col : COLOR.rgb, v_mask.z);
+	ROUGHNESS = mix(suit_roughness, skin_roughness, v_mask.x);
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 	// (A5) water rim: the fill from above seen at grazing angles on the suit's silhouette (soft, the water's cyan, no glow of its own)
 	float nv_f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, 3.0) * (1.0 - UV.x) * (1.0 - UV2.x) * w_fill(z, 1.0);
+	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, 3.0) * (1.0 - v_mask.x) * (1.0 - v_mask.z) * w_fill(z, 1.0);
 	if (water_fill_ao > 0.5) {
 		AO = min(AO, screen_ao(SCREEN_UV));
 		vec3 fr = w_fill_ratio(z, up);

@@ -19,3 +19,15 @@ plans/girl_body/route_a/ on the project share):
 The girl is 11 (docs/DESIGN.md 1.1): age macro 0.2083, gender 0, other macros at defaults; height macro searched to a
 1.45 m stature (WHO 2007 height-for-age median, girls 11:0 = 145.0 cm). core/m04_body/body_lengths.gd loads the table;
 bone_map.json maps the GameEngine bones onto ours.
+
+## Lever 2: the body itself on our skeleton (export_body.py)
+
+    bpyenv/bin/pip install meshoptimizer==0.2.30a0        # the creature export stage's LOD step (creatures/maker/.../lods.py)
+    bpyenv/bin/python -I export_body.py /some/dir/girl_route_a.blend OUT_DIR --blend OUT_DIR/girl_body.blend
+
+Writes OUT_DIR/girl_body.glb (LOD0 26,756 tris + eyes 720, LOD1 ~12k, LOD2 ~4k; armature with OUR bone names, COLOR_0 region
+masks, eye closure and mouth open shape keys on LOD0) and OUT_DIR/girl_body_bind.json (each bone's rest frame in our rig's
+conventions). The bind json is checked in under assets/girl/route_a/; the .glb is kept out of git: it lives on the project
+share (plans/girl_body/route_a/lever2/) and is listed in assets.lock.json (python3 tools/fetch_assets.py puts it in place).
+The game loads it under AO_GIRL_BODY=mpfb (adapters/godot/body_model.gd); unset keeps the stand-in. The export is
+deterministic (same input, same bytes). See plans/girl_body/route_a/lever2/lever2.md.

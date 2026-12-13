@@ -8,6 +8,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/body_masks.gdshaderinc"
 
 uniform float roughness_base : hint_range(0.0, 1.0) = 0.6;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
@@ -21,7 +22,7 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	ALBEDO = COLOR.rgb * tint;
+	ALBEDO = (masks_in_color ? body_masks_standin_albedo(COLOR.rgb) : COLOR.rgb) * tint;
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	// the same normal light() reads (NORMAL, flipped on back faces: cull_disabled), so the fill ratio light() divides out is the

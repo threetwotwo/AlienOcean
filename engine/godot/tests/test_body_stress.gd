@@ -4,7 +4,10 @@
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- [--tick 60] [--monkey 2]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|slouch] [--out /tmp/b.json]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot|swimcalib|floorblind] [--out /tmp/b.json]
-##        films: --film <dir> [--close | --front | --head | --legs]
+##        films: --film <dir> [--close | --front | --head | --legs] [--turn T]
+##        --turn T (Route A lever 2; RUBRIC_GIRL T1-T8): no film, only a turnaround at t = T s: the sim holds while eight stills
+##        are shot round her in a void (front, back, side_l, side_r, top, bottom, q_above, q_below; 2.4 m, fov 38, her pelvis'
+##        heading), <dir>/<case>/turn_<view>.png (the case then ends early: its checks are not a test result in this mode)
 ## exit 0 = every case passed except the KNOWN open ones below. --fault plants a known body bug and the run must FAIL (run_all.sh checks that).
 ##
 ## Invariants (per tick, per limb; thresholds at the top):
@@ -331,6 +334,11 @@ var film_close := false     # --close: a near side-on camera that frames the bod
 var cam_side := Vector3.ZERO
 var film_hands := false     # --hands: (fingers 0.1) the close camera near her hands, both in frame
 var film_hands_c := Vector3.INF
+var film_turn := -1.0     # --turn T: the turnaround stills at t = T (lever 2)
+var turn_k := -1           # the view being shot (-1: not yet; 8: done)
+var turn_busy := false
+const TURN_VIEWS := [["front", Vector3(0, 0, 1)], ["back", Vector3(0, 0, -1)], ["side_l", Vector3(-1, 0, 0)], ["side_r", Vector3(1, 0, 0)],
+	["top", Vector3(0, 1, 0.02)], ["bottom", Vector3(0, -1, 0.02)], ["q_above", Vector3(0.6, 0.55, 0.6)], ["q_below", Vector3(0.6, -0.55, 0.6)]]     # (right, up, forward) shares
 var film_trunk := ""     # --side / --top: (spine r2) the trunk from the side or from above, framed on the chest-pelvis midpoint
 var film_front := false     # --front: the close camera, three-quarter front (posture: shoulders, chest, hands, stance width)
 var film_legs_tgt := Vector3.ZERO
@@ -450,6 +458,7 @@ func _initialize() -> void:
 			"--top": film_trunk = "top"; film_close = true
 			"--front": film_front = true; film_close = true     # (posture) the close camera from three-quarter front
 			"--legs": film_legs = true; film_close = true     # (swim mix) tight on the legs and feet
+			"--turn": film_turn = float(a[i + 1]); film_close = true
 			"--shard":
 				var sp: PackedStringArray = a[i + 1].split("/")
 				shard = Vector2i(int(sp[0]), int(sp[1]))
@@ -766,6 +775,9 @@ func _physics_process(dt: float) -> bool:
 	if warm > 0:
 		warm -= 1
 		return false
+	if turn_k >= 0 and turn_k < TURN_VIEWS.size():
+		_turn_step()     # (lever 2) the sim holds while the turnaround is shot
+		return false
 	var k = cur.input.call(t)
 	rig.update_timers(dt)
 	body.tick(dt, k, env, t)
@@ -813,7 +825,9 @@ func _physics_process(dt: float) -> bool:
 	if film == "" and cur.kind == "pool" and OS.has_environment("BS_STICK_DUMP") and int(rec.ticks) % maxi(1, tick / 30) == 0:
 		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))     # (swim r6) the close camera, unrendered, for J71
 	if OS.has_environment("BS_STICK_DUMP"): _stick_row(pose)     # (motion hybrid) landmarks for tools/mocap/gait.py
-	if film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
+	if film != "" and film_turn >= 0.0:
+		if t >= film_turn and turn_k < 0: _turn_start(pose)
+	elif film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
 		_film_frame(pose)
 	if t >= cur.dur - 1e-6:
 		_end_case()
@@ -2257,6 +2271,52 @@ func _film_head(pose: Dictionary) -> void:
 
 func _film_save(path: String) -> void:
 	root.get_texture().get_image().save_png(path)
+
+## (Route A lever 2) the turnaround: her pose at t = film_turn, eight cameras round her body's centre in a void
+var turn_c := Vector3.ZERO
+var turn_fill: DirectionalLight3D = null
+var turn_b := Basis()
+func _turn_start(pose: Dictionary) -> void:
+	mq.apply(pose, true)
+	var pb: Basis = (pose.pelvisMat as Transform3D).basis.orthonormalized()
+	var fw := -pb.z; fw.y = 0.0
+	if fw.length() < 0.1: fw = Vector3.FORWARD
+	fw = fw.normalized()
+	turn_b = Basis(fw.cross(Vector3.UP).normalized(), Vector3.UP, -fw)     # x her right, z her back
+	var lo := INF; var hi := -INF
+	for k2 in pose.skel:
+		if pose.skel[k2] is Transform3D:
+			lo = minf(lo, (pose.skel[k2] as Transform3D).origin.y); hi = maxf(hi, (pose.skel[k2] as Transform3D).origin.y)
+	turn_c = (pose.skel["pelvis"] as Transform3D).origin
+	turn_c.y = 0.5 * (lo + hi)
+	var stack: Array = [world]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n == mq: continue
+		if n is GeometryInstance3D: (n as GeometryInstance3D).visible = false
+		stack.append_array(n.get_children())
+	turn_fill = DirectionalLight3D.new(); turn_fill.light_energy = 0.7; turn_fill.light_intensity_lux = PI * 1.2; world.add_child(turn_fill)     # a soft key from the camera, so no view is all shade
+	root.size = Vector2i(900, 1200)     # portrait, a standing figure
+	turn_k = 0
+	turn_busy = false
+
+func _turn_step() -> void:
+	if turn_busy: return
+	var v: Array = TURN_VIEWS[turn_k]
+	var sh: Vector3 = v[1]
+	var d: Vector3 = (turn_b.x * sh.x + Vector3.UP * sh.y - turn_b.z * sh.z).normalized()
+	cam.fov = 38.0
+	cam.global_position = turn_c + d * 2.4
+	cam.look_at(turn_c, Vector3.UP if absf(d.y) < 0.9 else -turn_b.z)
+	turn_fill.global_transform = cam.global_transform
+	label.text = "%s   turnaround %s   t = %.1f s" % [cur.name, v[0], t]
+	turn_busy = true
+	await RenderingServer.frame_post_draw     # the camera's first frame may still carry the last view (TAA): shoot the second
+	await RenderingServer.frame_post_draw
+	_film_save("%s/turn_%s.png" % [film_case_dir, v[0]])
+	turn_k += 1
+	turn_busy = false
+	if turn_k >= TURN_VIEWS.size(): cur.dur = minf(cur.dur, t + 0.05)
 
 # ---------------------------------------------------------------- breath master clock (J13)
 func _in_win(w) -> bool:

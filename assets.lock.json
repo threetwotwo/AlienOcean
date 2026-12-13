@@ -861,6 +861,13 @@
    "bytes": 56971,
    "store": "project files seabed/unreal_port/maps_v19/",
    "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
+  },
+  {
+   "path": "engine/godot/assets/girl/route_a/girl_body.glb",
+   "md5": "2a767a7f2f8fdcea0c222e54f01a575f",
+   "bytes": 1891552,
+   "store": "project files plans/girl_body/route_a/lever2/",
+   "built_by": "engine/godot/tools/girl_route_a/export_body.py"
   }
  ]
 }
