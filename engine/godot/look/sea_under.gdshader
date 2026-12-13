@@ -171,7 +171,7 @@ void fragment() {
 	if (water_style > 0.5 && water_style < 1.5)   // style A: a soft blue mirror; the floor seen in it keeps its brightness but takes the water's hue (no olive / sand sheet)
 		f_lit = dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * 0.3 * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
 	vec3 u_mir = glow + f_lit * exp(-c * uL);
-	if (water_style > 0.5 && water_style < 1.5) u_mir += 0.35 * w_glow(sea_gdt(normalize(vec3(Rr.xy, -0.05))), 0.0, 60.0);   // style A: troughs lifted toward the level water's glow (no oily dark blotches)
+	if (water_style > 0.5 && water_style < 1.5) u_mir += 0.6 * w_glow(sea_gdt(normalize(vec3(Rr.xy, -0.05))), 0.0, 60.0);   // style A: troughs lifted toward the level water's glow (no oily dark blotches)
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The
