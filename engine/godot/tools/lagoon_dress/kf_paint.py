@@ -111,6 +111,16 @@ def rock(V, N, E, z0=0.0, W=None):
         cora = a10 * smooth(np.abs(up), 0.75, 0.45) * smooth(pt, 0.50, 0.54) * smooth(h, 0.25, 0.45) * smooth(broad(P, 0.7, 6), 0.15, 0.30) * (1 - turf)
         col = mix(slope * 0.38, col, sat(lin('#6e7b48'), 0.95))
         col = mix(cora * 0.42, col, sat(lin('#bdb5a2'), 0.8))
+        # V8 colour script (V8_BRIEF palette 14 + Fable v8 r2 review: "all rock one grey-green, the bommie merges with the arch"):
+        # AO_PAINT_TRIAL=v8 on the v8 heads only (export_pieces V8_ONLY): lilac-rose crust, low saturation, claims 60-70 % of the rock in
+        # 0.5-1.5 m patches (value kept from the layer below), and lit tops half a stop lighter than the arch, which is not repainted.
+        if os.environ.get('AO_PAINT_TRIAL') == 'v8':
+            f = broad(P, 1.0, 9); thr = np.quantile(f, 0.35)   # 65 % of the skin
+            crust = smooth(f, thr - 0.08, thr + 0.08) * (1 - 0.6 * turf)
+            y = (col @ np.array([0.2126, 0.7152, 0.0722]))[:, None]
+            cc = sat(lin('#b597a8'), 0.55); cc = cc / (cc @ np.array([0.2126, 0.7152, 0.0722])) * y   # lilac-rose at the layer's own value
+            col = mix(crust * 0.8, col, cc)
+            col = col * (1.0 + 0.41 * smooth(up, 0.55, 0.90))[:, None]   # +0.5 stop on lit tops
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 

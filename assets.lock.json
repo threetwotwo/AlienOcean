@@ -2429,6 +2429,160 @@
    "bytes": 702848,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5c.glb",
+   "md5": "3af0aed8ddf64b7d054521b055614d90",
+   "bytes": 1104528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5c_skirt.glb",
+   "md5": "f6705004054236b6005ecb24eaca400f",
+   "bytes": 1202888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5c.glb",
+   "md5": "e65a326e032765c99e65343727afce46",
+   "bytes": 1277788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5c_skirt.glb",
+   "md5": "1938b12de34740c712980e789bb12606",
+   "bytes": 1222860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5c.glb",
+   "md5": "2f6cf7836b327febd985ea513ff7b18f",
+   "bytes": 1426828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5c_skirt.glb",
+   "md5": "64bdfabc97cd3e19822276fdf9db48f1",
+   "bytes": 1428336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5c.glb",
+   "md5": "650cda7e58ec5701cd0f3347413f36a6",
+   "bytes": 156372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5c_skirt.glb",
+   "md5": "de5000bed55d8f152574c12d20c3e245",
+   "bytes": 246472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5c.glb",
+   "md5": "50fab8f4a4d0de695c796968d57b6c22",
+   "bytes": 305104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5c_skirt.glb",
+   "md5": "fc55b226209c8efbd2c9c404e24bba7a",
+   "bytes": 357168,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5c.glb",
+   "md5": "0b437e454fddf73b3f128d39acb2e835",
+   "bytes": 880380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5c_skirt.glb",
+   "md5": "5b4948b4dbe30d6703089643f821cd77",
+   "bytes": 837184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5c.glb",
+   "md5": "164a53d93a743927f94f1f4086e9eddd",
+   "bytes": 1025656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5c_skirt.glb",
+   "md5": "423f9addf1ed321121804b6d7eb30ab3",
+   "bytes": 973768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5c.glb",
+   "md5": "a248c0bc18e589d5b43e78d8eadf68e6",
+   "bytes": 1312548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5c_skirt.glb",
+   "md5": "c0f9994018b2d29ed95b7ff1dc72a164",
+   "bytes": 1323820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5c.glb",
+   "md5": "b0bc3f80e7fe463a3d4daac471799aa0",
+   "bytes": 1247184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5c_skirt.glb",
+   "md5": "a471c96ed04186709ad70ba75db7835c",
+   "bytes": 1507664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5c.glb",
+   "md5": "78245b60290fffe6d212a1acd6de4792",
+   "bytes": 701228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5c_skirt.glb",
+   "md5": "fbd62be49fa35ac7c406a6b09691f3de",
+   "bytes": 532372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5c.glb",
+   "md5": "5aa7b308b02ad4aa6cf11dc5ae14320a",
+   "bytes": 856452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5c_skirt.glb",
+   "md5": "87e120860ad16780b26b83cdad531e2d",
+   "bytes": 702852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
   }
  ]
 }
