@@ -345,9 +345,14 @@ func _drape(m: ArrayMesh, xf: Transform3D) -> ArrayMesh:
 			var id := j * (G + 1) + i
 			if best < 0.31: off[id] = bo; ok[id] = 1; sum += bo; cnt += 1
 	if cnt < 4: return m
-	var mean := sum / cnt
-	for id in off.size():
-		if ok[id] == 0: off[id] = mean
+	for id in off.size():     # a hole takes its nearest sampled node (a mean-filled hole drew a flat dark square, r7f wide)
+		if ok[id] == 1: continue
+		var bi := -1; var bd := 1e9
+		for jd in off.size():
+			if ok[jd] == 0: continue
+			var dd2 := float((id % (G + 1) - jd % (G + 1)) ** 2 + (id / (G + 1) - jd / (G + 1)) ** 2)
+			if dd2 < bd: bd = dd2; bi = jd
+		off[id] = off[bi]
 	var inv_s := 1.0 / s
 	var out := ArrayMesh.new()
 	for si in m.get_surface_count():

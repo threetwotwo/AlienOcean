@@ -2508,20 +2508,35 @@
   },
   "faces": {
    "crust": {
-    "cover": 0.45,
+    "cover": 0.3,
     "capLog": 0.5,
     "settle": 0.03,
     "agg": 4
    },
    "wall_plates": {
-    "cover": 0.2,
+    "cover": 0.1,
     "capMax": 0.3,
     "capLog": 0.5
    },
    "sponge": {
-    "cover": 0.08,
+    "cover": 0.12,
     "capMax": 0.4,
-    "capLog": 0.5
+    "capLog": 0.5,
+    "nz": [
+     -1,
+     0.6
+    ]
+   },
+   "cup_coral": {
+    "cover": 0.35,
+    "capMax": 0.5,
+    "capLog": 0.6,
+    "settle": 0.03,
+    "agg": 5,
+    "nz": [
+     -1,
+     0.3
+    ]
    }
   },
   "note_v050": "r7a (coherence lead 13 Dec 16:35Z): tier faces bare grey -> FACE KINDS pass (own dense samples 25/m2 on rock walls nz .05-.6, zones 2 m, seated with faces_seat relief 2.5 buryMax 2; encrusters reach placed colonies at keep x .7): crust .3 + wall_plates .15. Rock face cover (tools face_cover.py, nz>=.05): gate 7->26 %, T3 5->16 %, bommie 4 1->21 %. Rule 6 now staghorn .28 (face layer dilutes). Staghorn thickets + bommie 4 dressing = skin accents (lagoon_run ACCENT, spaced clonal clusters, A[6] spacing).",
@@ -2535,6 +2550,7 @@
    "sinkMax": 0.35,
    "dropUnseated": false
   },
-  "note_v055": "r7e (lead 19:16Z): accents take only unused samples, upright kinds need nz >= .3 (whip loops / doubled staghorns); halimeda capLog .75 (cloned one scale); crown keep .55 (flat slab on the crown)."
+  "note_v055": "r7e (lead 19:16Z): accents take only unused samples, upright kinds need nz >= .3 (whip loops / doubled staghorns); halimeda capLog .75 (cloned one scale); crown keep .55 (flat slab on the crown).",
+  "note_v056": "r7f (lead 19:49Z): undercut kinds (faces cup_coral nz -1..3 cover .35, sponge nz -1..6), plates .1 (planks on the school bommie), crust .3 (flat dark patches); build drape fills holes from the nearest node (dark square)."
  }
 }

@@ -189,19 +189,19 @@ for (const A of skin.accents || []) { const near = pts.filter(p => !(p[7] >= 1) 
 // get their own run per kind, zoned per 2 m rock patch: encrusting and plating colonies hold the steep, shaded faces where massive and branching kinds
 // cannot settle or are out-competed (Done 1982, coral zonation on reef walls; the main run lets tops win the whole depth band's cover). Seated with the rest.
 let FACE_COLS = [];     /* face kinds seat on their own (P.faces_seat): a thin encruster drapes a rim that a rigid head would straddle */
-if (P.faces) { const fp = [], FD = P.faces_density ?? 16;     /* face samples of their own, FD per m2: the main run's 1 / area is coarser than a 0.3 m crust */
+if (P.faces) { const fp = [], FD = P.faces_density ?? 16, FNZ = Math.min(P.rock_under ?? 0.05, ...Object.values(P.faces).map(K => (K.nz || [P.rock_under ?? 0.05])[0]));     /* face samples of their own, FD per m2: the main run's 1 / area is coarser than a 0.3 m crust */
   for (let t = ROCK_FROM * 3; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
     const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const A2 = Math.hypot(nx, ny, nz); if (A2 < 1e-9) continue; nx /= A2; ny /= A2; nz /= A2;
-    if (nz >= P.wall_nz || nz < (P.rock_under ?? 0.05)) continue;
+    if (nz >= P.wall_nz || nz < FNZ) continue;     /* FNZ: the lowest nz any face kind takes (undercut kinds reach roofs) */
     const want = A2 / 2 * FD, n = Math.floor(want) + (hash(t, 2, 3) < want - Math.floor(want) ? 1 : 0);
     for (let s = 0; s < n; s++) { let r1 = hash(t, s, 11), r2 = hash(t, s, 13); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
       const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz;
       if (!inArea(x, y) || z > -P.bare_above_m || (KEEP.length && KEEP.some(k => (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < (k[3] * (P.faces_keep ?? 0.7)) ** 2))) continue;     /* an encruster grows up to a placed colony's base: keep x faces_keep */
       fp.push([x, y, z, nx, ny, nz, 1, 0, -1, 0]); } }
   for (const p of fp) p[16] = (Math.floor(p[0] / 2) + 1024) * 4096 + Math.floor(p[1] / 2) + 1024;
-  const fadd = {}; for (const k in P.faces) { const K = P.faces[k];
-    const R = SG.run(fp, { capLog: K.capLog ? { [k]: K.capLog } : undefined, capMax: K.capMax, kinds: [k], years: K.years ?? 60, dt: 2, area: 1 / FD, agg: K.agg ?? 6, jitter: 0.3, anchors: 0, settle: K.settle ?? 0.01, standoff: 1, coverCap: K.cover ?? 0.3, zone: p => p[16], depthFree: 1, E: P.run.E, swellFrom: swell });
+  const fadd = {}; for (const k in P.faces) { const K = P.faces[k], NZ = K.nz || [P.rock_under ?? 0.05, P.wall_nz], kp = fp.filter(p => p[5] >= NZ[0] && p[5] < NZ[1]);     /* K.nz [lo, hi]: undercut kinds (cups, sponges under ledges: shade dwellers) take roofs */
+    const R = SG.run(kp, { capLog: K.capLog ? { [k]: K.capLog } : undefined, capMax: K.capMax, kinds: [k], years: K.years ?? 60, dt: 2, area: 1 / FD, agg: K.agg ?? 6, jitter: 0.3, anchors: 0, settle: K.settle ?? 0.01, standoff: 1, coverCap: K.cover ?? 0.3, zone: p => p[16], depthFree: 1, E: P.run.E, swellFrom: swell });
     const add = R.cols.filter(c => !cols.some(o => Math.hypot(c.x - o.x, c.y - o.y, c.z - o.z) < P.draw_scale * (c.r + o.r) * 0.8));     /* the main run's colonies keep their place */
     FACE_COLS = FACE_COLS.concat(add); fadd[k] = [R.cols.length, add.length]; if (process.env.DUMP_FACES) fs.writeFileSync(process.env.DUMP_FACES + '_' + k + '.json', JSON.stringify({ grown: R.cols, kept: add })); }
   console.log('REEF_FACES ' + JSON.stringify({ samples: fp.length, by_kind_grown_kept: fadd })); }
