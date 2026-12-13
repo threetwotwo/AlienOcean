@@ -187,15 +187,19 @@ def coral(kind, V, N, E, vc=None, edge=None):
         else:
             hz = (V[:, 2] - V[:, 2].min()) / max(1e-6, np.ptp(V[:, 2]))
             tipm = np.maximum(smooth(hz, 0.62, 0.95), Z['Tip'] * 0.6)
+        h2 = kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') == 'hold2'   # v68 repaint (A20 critics, see below)
+        if h2: tipm = tipm * (0.3 + 0.7 * smooth(broad(V, 0.22, 4), -0.35, 0.45))   # the growing rim varies: pale in runs, base colour between (A20: "a uniform pale rim reads as an outline")
         col = mix(tipm, base, tip)
         col = mix(Z['Under'], col, sat(lin(C['base'], K['under']), k))
-        if kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') == 'hold':
+        if h2: col = mix(Z['Under'] * 0.85, col, sat(mixl(lin(C['base']), lin('#7c2f1c'), 0.55), k) * 0.55)   # A20: "underside wants a deeper warm shade"
+        if kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') in ('hold', 'hold2'):
             # v66 candidate (blind A16: v64's tilted plate read "pale peach/cream" though its paint equals v62's, linear mean
             # .74/.18/.04 vs .75/.17/.02: the tilt turns the top to the sun and caustics). Hold the accent on the lit top: more chroma,
             # a little less value where the plate faces up.
             upk = smooth(Z['Up'], 0.3, 0.9)[:, None]
             y = col @ np.array([0.2126, 0.7152, 0.0722]); y = y[:, None]
-            col = (y + (col - y) * (1.0 + 0.35 * upk)) * (1.0 - 0.12 * upk)
+            hk = 0.65 if h2 else 0.35   # hold2: v62-level saturation on the lit top (A20: v68 top paler and peachier than v62)
+            col = (y + (col - y) * (1.0 + hk * upk)) * (1.0 - 0.12 * upk)
     if vc is not None:   # the colony maker's own pattern kept as a value ratio around the base value
         bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); y = float(lin(C['base']) @ np.array([0.2126, 0.7152, 0.0722]))
         ratio = np.clip(bw / max(y, 1e-3), 0.25, 1.8)

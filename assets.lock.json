@@ -2646,6 +2646,13 @@
    "bytes": 329040,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68p2.glb",
+   "md5": "8227e50b134473c3f6f6545935b322c0",
+   "bytes": 315516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule; draw with AO_PIECE_SWAP=kf_table_5_v68=kf_table_5_v68p2): v68 repaint AO_TABLE_TOP=hold2 (A20 critics: lit-top saturation, deeper warm underside, varied rim)"
   }
  ]
 }
