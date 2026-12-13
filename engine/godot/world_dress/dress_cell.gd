@@ -205,7 +205,8 @@ func _add(it: Dictionary, p: String) -> void:
 		else:
 			var vis := MeshInstance3D.new(); vis.name = n; vis.mesh = mi.mesh; vis.transform = xf
 			for si in vis.mesh.get_surface_count(): vis.set_surface_override_material(si, mat)
-			if kind == "skirt" and seam: vis.set_instance_shader_parameter("contact_k", 1.0)   # the skirt's UV2.x contact shade
+			if kind == "skirt" and seam and vis.mesh is ArrayMesh and (vis.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2) != 0:
+				vis.set_instance_shader_parameter("contact_k", 1.0)   # the skirt's UV2.x contact shade; a skirt without UV2 (older export) stays unshaded, never black
 			holder.add_child(vis); stats.tris += vis.mesh.get_faces().size() / 3
 			if kind == "grass":   # soft volume: the tile's own box (swim-through)
 				var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var bb: AABB = vis.mesh.get_aabb()

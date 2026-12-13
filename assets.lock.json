@@ -1221,8 +1221,8 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5.glb",
-   "md5": "e9a7ef27408001e06baa9368542cb0a7",
-   "bytes": 649880,
+   "md5": "83f810e2b074025a574bb1f2f9d39ec5",
+   "bytes": 674552,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },

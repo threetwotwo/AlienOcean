@@ -149,7 +149,7 @@ def coral_colours(kind):
         return '#' + ''.join('%02x' % round(x + (y - x) * k) for x, y in zip(a, b))
     return dict(base=base, tip=mixh(base, '#ffffff', 0.30), groove=mixh(base, '#000000', 0.25), crown=mixh(base, '#ffffff', 0.15))
 
-def coral(kind, V, N, E, vc=None):
+def coral(kind, V, N, E, vc=None, edge=None):
     K = CORAL_KINDS[kind]; C = coral_colours(kind); Z = zones(V, N, E); k = CORAL_SAT
     if kind == 'table': k *= TABLE_SAT
     if K['tips'] == 'crown':   # mounds (_build_mound): crown -> side -> under, one gradient
@@ -164,6 +164,8 @@ def coral(kind, V, N, E, vc=None):
     else:
         base = sat(lin(C['base']), k); tip = sat(lin(TABLE_TIP if kind == 'table' else C.get('tip', C['base'])), k)
         if K['tips'] == 'rim': tipm = Z['Tip'] * 0.8
+        if K['tips'] == 'rim' and edge is not None:   # blind A10: "one flat orange, no rim-to-centre change" -> colony.js _EDGE (AO_EDGE_W 8): pale growing margin -> base centre
+            tipm = np.maximum(smooth(edge, 0.82, 1.0) * 0.5, Z['Tip'] * 0.4)   # outer band only: the orange accent must stay (first try 0.15-0.95 x .85 washed the plate pink)
         else:
             hz = (V[:, 2] - V[:, 2].min()) / max(1e-6, np.ptp(V[:, 2]))
             tipm = np.maximum(smooth(hz, 0.62, 0.95), Z['Tip'] * 0.6)
@@ -175,8 +177,8 @@ def coral(kind, V, N, E, vc=None):
         col = col * (1.0 + (ratio - 1.0) * K.get('vc', 1.0))[:, None]
     return col
 
-def paint(kind, V, N, E, vc=None, z0=0.0):
-    col = rock(V, N, E, z0) if kind == 'rock' else coral(kind, V, N, E, vc)
+def paint(kind, V, N, E, vc=None, z0=0.0, edge=None):
+    col = rock(V, N, E, z0) if kind == 'rock' else coral(kind, V, N, E, vc, edge)
     return np.concatenate([np.clip(col, 0, 1), np.ones((len(V), 1))], 1)
 
 def grass(vc, uv):

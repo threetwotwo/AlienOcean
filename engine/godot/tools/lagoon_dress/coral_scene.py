@@ -50,7 +50,10 @@ def paint(new_dir, old_dir, out_dir):
             hm = bpy.data.meshes.new(p + '_COL_0'); bm.to_mesh(hm); bm.free()
             for x in list(hm.color_attributes): hm.color_attributes.remove(x)
             ho = bpy.data.objects.new(p + '_COL_0', hm); bpy.context.scene.collection.objects.link(ho); ho.matrix_world = o.matrix_world
-        rgba = kf_paint.paint(kind, V, N, E, vc=vc)
+        edge = None
+        if '_EDGE' in me.attributes and me.attributes['_EDGE'].domain == 'POINT':   # colony.js margin ramp (export with AO_EDGE=1)
+            edge = np.empty(n, np.float32); me.attributes['_EDGE'].data.foreach_get('value', edge)
+        rgba = kf_paint.paint(kind, V, N, E, vc=vc, edge=edge)
         for x in list(me.color_attributes): me.color_attributes.remove(x)
         b = me.color_attributes.new('kf_paint', 'FLOAT_COLOR', 'POINT'); b.data.foreach_set('color', rgba.astype(np.float32).ravel())
         me.color_attributes.active_color = b; me.color_attributes.render_color_index = 0
