@@ -137,7 +137,7 @@ void fragment() {
 		EMISSION = ALBEDO * S.ao * w_fill(z, up);   // nits; Godot applies the exposure
 		AO = 0.0;                  // no Godot ambient on top
 	}
-	EMISSION += nemo_b;
+	EMISSION += nemo_b * S.ao * screen_ao(SCREEN_UV);
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);

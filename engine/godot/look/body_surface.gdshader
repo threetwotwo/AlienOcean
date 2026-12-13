@@ -39,7 +39,7 @@ void fragment() {
 		EMISSION = ALBEDO * w_fill(z, up);
 		AO = 0.0;
 	}
-	EMISSION += nemo_b;
+	EMISSION += nemo_b * screen_ao(SCREEN_UV);
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);

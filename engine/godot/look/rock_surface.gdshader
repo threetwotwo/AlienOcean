@@ -103,7 +103,7 @@ void fragment() {
 		EMISSION = ALBEDO * w_fill(z, up) * aob;
 		AO = 0.0;
 	}
-	EMISSION += nemo_b;
+	EMISSION += nemo_b * aob * screen_ao(SCREEN_UV);
 }
 
 void light() {
