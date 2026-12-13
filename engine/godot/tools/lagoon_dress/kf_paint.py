@@ -168,6 +168,8 @@ def coral_colours(kind):
 def coral(kind, V, N, E, vc=None, edge=None):
     K = CORAL_KINDS[kind]; C = coral_colours(kind); Z = zones(V, N, E); k = CORAL_SAT
     if kind == 'table': k *= TABLE_SAT
+    ct = kind == 'table' and os.environ.get('AO_TABLE_COL') == 'creamteal'   # V8 brief palette 4: non-focal tables cream-teal, orange only at the focal crown
+    if ct: C = dict(C, base='#9fcbbf', tip='#efe6d2'); k = CORAL_SAT
     if K['tips'] == 'crown':   # mounds (_build_mound): crown -> side -> under, one gradient
         base = lin(C['base'], 1.25)
         if STYLE == 'nemo':   # round A1-6: ochre heads (hue ~101, C 39) missed v7c, whose warm accent is salmon (hue 68): toward peach-salmon
@@ -178,7 +180,7 @@ def coral(kind, V, N, E, vc=None, edge=None):
         col = mix(smooth(Z['Up'], -0.15, 0.85), side, crown)
         col = mix(Z['Under'] * 0.9, col, under)
     else:
-        base = sat(lin(C['base']), k); tip = sat(lin(TABLE_TIP if kind == 'table' else C.get('tip', C['base'])), k)
+        base = sat(lin(C['base']), k); tip = sat(lin(TABLE_TIP if (kind == 'table' and not ct) else C.get('tip', C['base'])), k)
         if K['tips'] == 'rim': tipm = Z['Tip'] * 0.8
         if K['tips'] == 'rim' and edge is not None:   # blind A10: "one flat orange, no rim-to-centre change" -> colony.js _EDGE (AO_EDGE_W 8): pale growing margin -> base centre
             tipm = np.maximum(smooth(edge, 0.82, 1.0) * 0.5, Z['Tip'] * 0.4)   # outer band only: the orange accent must stay (first try 0.15-0.95 x .85 washed the plate pink)

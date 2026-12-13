@@ -2583,6 +2583,13 @@
    "bytes": 702852,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_c4_ct.glb",
+   "md5": "19410ab22cd2dc53b16183b4a2521b83",
+   "bytes": 286968,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 non-focal table: kf_table_c4 geometry, kf_paint nemo AO_TABLE_COL=creamteal (V8 brief: orange only at the focal crown)"
   }
  ]
 }
