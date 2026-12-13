@@ -214,7 +214,10 @@ for _pass in range(3):   # pairs of bad texels become isolated singles after one
 from PIL import Image as _I
 _I.fromarray(((NRM[::-1] * 0.5 + 0.5) * 255 + 0.5).clip(0, 255).astype(np.uint8)).save(os.path.join(OUT, 'body_normal.png'))
 orm = np.asarray(_I.open(os.path.join(OUT, 'body_orm_pre.png'))).astype(np.float32) / 255
-orm = orm.copy(); orm[..., 0] = np.clip(AO[::-1] * (1 - 0.25 * (1 - H[::-1]) * (H[::-1] > 0)), 0.3, 1)
+_pp = os.path.join(OUT, 'body_pocket.npy')     # round 6: the pockets' share from maps.py (mean-neutral, no step where the scales end)
+_PK = np.load(_pp) if os.path.exists(_pp) else (1 - H) * (H > 0)
+if _PK.shape[0] != RES: _PK = np.asarray(_I.fromarray(_PK.astype(np.float32)).resize((RES, RES), _I.BILINEAR))
+orm = orm.copy(); orm[..., 0] = np.clip(AO[::-1] * (1 - 0.25 * _PK[::-1]), 0.3, 1)
 _I.fromarray((orm * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'body_orm.png'))
 bpy.data.objects.remove(form)
 body_m = pbr('body', image('body_base', 'body_base.png'), image('body_normal', 'body_normal.png', True), image('body_orm', 'body_orm.png', True))

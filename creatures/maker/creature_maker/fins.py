@@ -1,7 +1,7 @@
 """Stage 6, FINS: single-sheet cards from the record fin fields, root rows welded under the skin, and one fin atlas
 (rays and segments as normal relief, membrane outline cut by alpha). Output: fin meshes + fin_base.png, fin_normal.png.
 """
-import os
+import os, json
 import numpy as np
 from PIL import Image
 from .form import fair, TAIL_TIP
@@ -1007,6 +1007,7 @@ def build_fins(form, rec, out, tris_left=None):
     for i, k in enumerate(keys):                             # simple shelf grid, 3 columns
         cu, rv = i % 3, i // 3; nrows = (len(keys) + 2) // 3
         RECTS[k] = (0.02 + cu / 3, 0.02 + rv / nrows, (cu + 1) / 3 - 0.02, (rv + 1) / nrows - 0.02)
+    FIN_STATS = {}
     FR = 1024; fb = np.zeros((FR, FR, 4)); fn = np.zeros((FR, FR, 3)); fn[..., 2] = 1
     yy, xx = np.mgrid[0:FR, 0:FR] + 0.5; U, Vv = xx / FR, yy / FR
     for key, (u0, v0, u1, v1) in RECTS.items():
@@ -1058,9 +1059,14 @@ def build_fins(form, rec, out, tris_left=None):
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque
-        film = 1 - FIN_SEE * (0.75 + 0.25 * tv)
+        # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is
+        # the colour seen (record.py fins_see)
+        see_ = (rec['paint'].get('fins_see') or {}).get(key, True)
+        film = 1 - FIN_SEE * (0.75 + 0.25 * tv) * see_
         alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
+        mem_ = m & (ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)
+        if mem_.sum() > 20: FIN_STATS[key] = dict(rgb=np.median(col[mem_], 0).round(5).tolist(), alpha=round(float(np.median(alpha[mem_])), 3), see=bool(see_))
         px = FR * (u1 - u0) / max(nr - 1, 1)                          # pixels per ray spacing: relief is per ray, whatever the fin size
         gu = np.gradient(hgt, axis=1) * px * RAY_RELIEF; gv = np.gradient(hgt, axis=0) * 3
         n3 = np.stack([-gu, -gv, np.ones_like(gu)], -1); n3 /= np.linalg.norm(n3, axis=-1, keepdims=True)
@@ -1076,6 +1082,7 @@ def build_fins(form, rec, out, tris_left=None):
     fb_s = fb.copy(); fb_s[..., :3] = np.where(fb[..., :3] <= 0.0031308, 12.92 * fb[..., :3], 1.055 * np.clip(fb[..., :3], 0, 1) ** (1 / 2.4) - 0.055)
     Image.fromarray((np.clip(fb_s[::-1], 0, 1) * 255).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
     Image.fromarray(((fn[::-1] * 0.5 + 0.5) * 255).astype(np.uint8)).save(os.path.join(out, 'fin_normal.png'))
+    json.dump(FIN_STATS, open(os.path.join(out, 'fin_coat.json'), 'w'), indent=1)     # fin colour seen (checks.coat_skin_checks CC1)
     form.FIN_GIVE = GIVE            # share of the fold-free grid each traced median card needed (0 = straight rays)
     form.PAIRED = PAIRED            # how each traced paired fin was placed (cage.json form_rules.paired_fins)
     return fins
