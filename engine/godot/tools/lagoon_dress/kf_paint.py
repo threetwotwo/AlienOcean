@@ -39,6 +39,9 @@ CORAL_KINDS = {
     'finger':   dict(under=0.70, tips='height', groove=0.25, colours=None),
     'boulder':  dict(under=0.55, tips='crown', groove=0.20, colours='coral_boulder_head'),
     'brain':    dict(under=0.55, tips='crown', groove=0.45, colours=None, vc=1.4),
+    # v8 kinds (V8_BRIEF.md species palette; colony.js v71 cathedral_spire / wall_plates; piece kf_<kind word>_..): colour from the brief
+    'cathedral': dict(under=0.60, tips='height', groove=0.25, colours=None, hex='#aeb6d6'),   # 3 cathedral: pale blue-lilac
+    'wall':      dict(under=0.45, tips='rim', groove=0.30, colours=None, hex='#7d64a3'),      # 9 plates: violet (steep faces, light 0.2-0.5)
 }
 
 def lin(h, k=1.0):
@@ -139,11 +142,13 @@ def rubble(stage, V, vc=None, z_sand=0.0, N=None):
 
 def coral_colours(kind):
     spec = CORAL_KINDS[kind]['colours']
+    if CORAL_KINDS[kind].get('hex'): base = CORAL_KINDS[kind]['hex']; spec = None
     try:
         if spec: return dict(json.load(open(LAGOON + 'plate_corals/b1/%s_spec.json' % spec))['pieces'][0]['colours'])
     except Exception: pass
-    try: base = json.load(open(LAGOON + 'lagoon_slice/kinds_v27/colours.json'))['g_' + kind]
-    except Exception: base = PAL['table']
+    if not CORAL_KINDS[kind].get('hex'):
+        try: base = json.load(open(LAGOON + 'lagoon_slice/kinds_v27/colours.json'))['g_' + kind]
+        except Exception: base = PAL['table']
     def mixh(h, t, k):
         a = [int(h[i:i + 2], 16) for i in (1, 3, 5)]; b = [int(t[i:i + 2], 16) for i in (1, 3, 5)]
         return '#' + ''.join('%02x' % round(x + (y - x) * k) for x, y in zip(a, b))

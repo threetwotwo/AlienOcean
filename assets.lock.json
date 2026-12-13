@@ -1519,6 +1519,258 @@
    "bytes": 650520,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate: plans/coral_shapes/candidates/colony_v67.js (v66 + netSeal, plate holes closed) + kf_paint AO_TABLE_TOP=hold; AO_PIECE_SWAP kf_table_5=kf_table_5_v67"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r1.glb",
+   "md5": "ccf85d801e2f635104a6b4216ab41f83",
+   "bytes": 1021180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r1_skirt.glb",
+   "md5": "63fc9c369683866fcfa94cf9339a3605",
+   "bytes": 1515816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r1.glb",
+   "md5": "63c95b8526af595d8d60c75ebe46c45a",
+   "bytes": 1274064,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r1_skirt.glb",
+   "md5": "d27f41aff864b0ec7c7b6cde500bc95c",
+   "bytes": 1423316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r1.glb",
+   "md5": "f1e68e4d9e07c4b08c838cc78618b60e",
+   "bytes": 1152376,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r1_skirt.glb",
+   "md5": "3243e760f520ad4f330a9f04b4a409aa",
+   "bytes": 1268952,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r1.glb",
+   "md5": "77aadb5957e3b52aee9535c1cca33523",
+   "bytes": 166416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r1_skirt.glb",
+   "md5": "dc70604a093a182800ae988d2c207003",
+   "bytes": 287016,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r1.glb",
+   "md5": "4e5d4a3f9a84b03c6011ca9df9151f3e",
+   "bytes": 211044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r1_skirt.glb",
+   "md5": "6d950151f14a387c3e657a4cc0c2268d",
+   "bytes": 392148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r1.glb",
+   "md5": "3a9a4b7c2282a427c5f4c98dbdb395b5",
+   "bytes": 474376,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r1_skirt.glb",
+   "md5": "2f432740b03865d729440286a9152d4a",
+   "bytes": 609236,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r1.glb",
+   "md5": "1b3a16b8dea499f9b946894fb86034e3",
+   "bytes": 645380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r1_skirt.glb",
+   "md5": "0efcf95144b69b81872b4c1e44899024",
+   "bytes": 835988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r1.glb",
+   "md5": "9546f1e94b0b9ea7d259da8e019246f5",
+   "bytes": 1078976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r1_skirt.glb",
+   "md5": "01b4b5ee7cef970d99955fee8ad6a4f8",
+   "bytes": 1172140,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r1.glb",
+   "md5": "a17ba3abd65b3ad937fe57807cf47ba8",
+   "bytes": 1119172,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r1_skirt.glb",
+   "md5": "40751b5435048e42c5faf02f4d72c424",
+   "bytes": 1701860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r1.glb",
+   "md5": "15f2e13bfb2131f56cd291e3d133959b",
+   "bytes": 544660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r1_skirt.glb",
+   "md5": "ece15c119560177b2a9772d741811ad5",
+   "bytes": 617736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r1.glb",
+   "md5": "7c7ce95f77d6611de961a886e6a13ec3",
+   "bytes": 883828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r1_skirt.glb",
+   "md5": "8fa7eec6a8db0f41d8c2a03dac8dab85",
+   "bytes": 789208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head (rock_head.py 0.1.0 + export_pieces V8_HEADS, tag r1): new piece for the v8 ceiling layout, rock paint, filled foot-following skirt"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68.glb",
+   "md5": "02b8af80be17ebc697f6758a215a3a4a",
+   "bytes": 315508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v68 table 5 at mid, sized to kf_table_5, kf_paint nemo AO_TABLE_TOP=hold"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_1_v71.glb",
+   "md5": "fe6412bac9a484f2edcc8503f04ecb04",
+   "bytes": 304852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_2_v71.glb",
+   "md5": "d3e4f8a4b484b5617050bc2d11022b49",
+   "bytes": 310680,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_3_v71.glb",
+   "md5": "382f902db1391d8001f0a7c728643873",
+   "bytes": 307868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_1_v71.glb",
+   "md5": "9eead36f246616c5fc6d1aab2f608da7",
+   "bytes": 288720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_2_v71.glb",
+   "md5": "4bac455bdeebae51037488095d640a44",
+   "bytes": 292384,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_3_v71.glb",
+   "md5": "bc33bccfff71189048f3180888142ce1",
+   "bytes": 289760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_fill2.glb",
+   "md5": "5067724286d28180ce7e4c1401aee40c",
+   "bytes": 240108,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v2 (SKIRT_FILL=1, follows the real rock foot, 20 cm foot apron under roofs: A18 gate slab fix)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_fill2.glb",
+   "md5": "a1cd732153c9840cfc4de30f07204d0b",
+   "bytes": 4892468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v2 (SKIRT_FILL=1, follows the real rock foot, 20 cm foot apron under roofs: A18 gate slab fix)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_1_fill2.glb",
+   "md5": "8606586528fc57a60c9325fbd8633321",
+   "bytes": 247004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v2 (SKIRT_FILL=1, follows the real rock foot, 20 cm foot apron under roofs: A18 gate slab fix)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_2_fill2.glb",
+   "md5": "854f4773644f2b58ba59af3d56fd9971",
+   "bytes": 266224,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v2 (SKIRT_FILL=1, follows the real rock foot, 20 cm foot apron under roofs: A18 gate slab fix)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_fill2.glb",
+   "md5": "791bdf67b3f93d793a4f1f3fc6adfe46",
+   "bytes": 432884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v2 (SKIRT_FILL=1, follows the real rock foot, 20 cm foot apron under roofs: A18 gate slab fix)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_bank_fill2.glb",
+   "md5": "d2227244da7b66ff863bdcb8eeef8043",
+   "bytes": 346160,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v2 (SKIRT_FILL=1, follows the real rock foot, 20 cm foot apron under roofs: A18 gate slab fix)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_fill2.glb",
+   "md5": "5a5a30233974fa5d36586e479158eb75",
+   "bytes": 316328,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v2 (SKIRT_FILL=1, follows the real rock foot, 20 cm foot apron under roofs: A18 gate slab fix)"
   }
  ]
 }
