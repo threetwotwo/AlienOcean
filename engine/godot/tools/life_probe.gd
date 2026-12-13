@@ -1,4 +1,4 @@
-## life_probe 0.1.0 (v8 life, 13 Dec 2026): where the game's fish are in the coherence cameras, without a renderer.
+## life_probe 0.2.0 (v8 life, 13 Dec 2026): where the game's fish are in the coherence cameras, without a renderer.
 ## Loads the game exactly as tools/coherence_shots.gd does (TestLevel, the key-frame dress, the girl's 6 s swim down the lane),
 ## headless, and at each sample time projects every school's fish into the key / wide / gate cameras of
 ## world_dress/lagoon_keyframe.json: fish in the frustum, fish seen (a ray from the lens to the fish meets no rock), per school.
@@ -6,10 +6,15 @@
 ## be judged before a 10-minute render, and a json with the counts.
 ## Run: godot --headless --path . --fixed-fps 15 --script res://tools/life_probe.gd -- <pieces> <worldtex> <dress_pieces> <out_dir> [t1,t2,...]
 ##      sample times are seconds of the girl's swim (default 6 = the coherence shot's moment; the tool pauses there).
+## 0.2.0 (life round 2, 13 Dec): the school camera turns round a fish nearer than 4 m exactly as coherence_shots 0.5.0 does (the
+## hero wrasse counts: a school camera next to it turns 40 deg); AO_PROBE_MANIFEST=<json> probes a trial placement; per view a
+## raw ray depth (L8, 0.25 m per level) and a fish footprint (L8, 255 = school 0, 254 = school 1, ...) for coverage numbers (how
+## much of the gate's opening the school covers); the plan spans x -18..46, y -2..36 (the back lagoon behind the arch);
+## AO_PROBE_DEBUG=1 prints the school camera's turn tries.
 extends SceneTree
 
 const Packet := preload("res://core/m01_input/input_packet.gd")
-const MANIFEST := "res://world_dress/lagoon_keyframe.json"
+var MANIFEST := "res://world_dress/lagoon_keyframe.json"
 const W := 320
 const H := 180
 var lvl: TestLevel
@@ -25,6 +30,7 @@ var report := {}
 func _initialize() -> void:
 	var a := OS.get_cmdline_user_args()
 	out = a[3]; DirAccess.make_dir_recursive_absolute(out)
+	if OS.get_environment("AO_PROBE_MANIFEST") != "": MANIFEST = OS.get_environment("AO_PROBE_MANIFEST")   # a trial placement
 	if a.size() > 4: times = Array(a[4].split(",")).map(func(s): return float(s))
 	var envs := {"AO_PIECES": _res(a[0]), "AO_WORLDTEX": _res(a[1]), "AO_DRESS_PIECES": _res(a[2]), "AO_DRESS": MANIFEST,
 		"AO_HOUR": "10.5", "AO_WINDOWED": "1", "AO_PRESET": "quality"}
@@ -88,14 +94,37 @@ func _sample(ts: float) -> void:
 		rs.sort()
 		var r: float = rs[int(rs.size() * 0.9)]
 		var dd := maxf(6.0, 1.25 * r / tan(deg_to_rad(25.0)))
+		# the tool's turn round the school when a fish of any school is nearer than 4 m to the lens, then its back-off
+		var near := INF; var best_ang := 0.0; var best_near := -1.0
+		for ang in [0.0, 40.0, -40.0, 80.0, -80.0]:
+			var dir: Vector3 = away.rotated(Vector3.UP, deg_to_rad(ang))
+			var eye: Vector3 = c0 + dir * dd + Vector3(0, -0.3, 0)
+			var nn := INF; var nsi := -1
+			for si in g.school_nodes.size():
+				for q in g.school_nodes[si]._cur:
+					if eye.distance_to(q) < nn: nn = eye.distance_to(q); nsi = si
+			if OS.get_environment("AO_PROBE_DEBUG") != "": print("school cam try ", ang, " nearest fish ", nn, " of school ", nsi)
+			if nn > best_near: best_near = nn; best_ang = ang
+			if nn >= 4.0: break
+		away = away.rotated(Vector3.UP, deg_to_rad(best_ang)); near = best_near
+		for _i in 6:
+			if near >= 4.0: break
+			dd += 1.0
+			var eye2: Vector3 = c0 + away * dd + Vector3(0, -0.3, 0)
+			near = INF
+			for sx in g.school_nodes:
+				for q in sx._cur: near = minf(near, eye2.distance_to(q))
 		cams["school"] = [c0 + away * dd + Vector3(0, -0.3, 0), c0, 50.0]
-		rep["school_cam"] = {"dist_m": snappedf(dd, 0.1), "r90_m": snappedf(r, 0.1), "eye_layout": [snappedf(_to_layout(c0 + away * dd).x, 0.1), snappedf(_to_layout(c0 + away * dd).y, 0.1)]}
+		rep["school_cam"] = {"dist_m": snappedf(dd, 0.1), "r90_m": snappedf(r, 0.1), "turned_deg": int(best_ang), "eye_layout": [snappedf(_to_layout(c0 + away * dd).x, 0.1), snappedf(_to_layout(c0 + away * dd).y, 0.1)],
+			"centre_layout": [snappedf(_to_layout(c0).x, 0.1), snappedf(_to_layout(c0).y, 0.1)], "home_layout": [snappedf(_to_layout(home).x, 0.1), snappedf(_to_layout(home).y, 0.1)]}
 	for cn in cams:
 		var eye: Vector3 = cams[cn][0]; var at: Vector3 = cams[cn][1]
 		var c := {"vfov": cams[cn][2]}
 		var bas := Basis.looking_at(at - eye, Vector3.UP)
 		var tv := tan(deg_to_rad(float(c.vfov)) * 0.5); var th := tv * 16.0 / 9.0
 		var img := Image.create(W, H, false, Image.FORMAT_RGB8)
+		var dimg := Image.create(W, H, false, Image.FORMAT_L8)   # ray depth, 0.25 m per level (60 m = 240): no fish
+		var fimg := Image.create(W, H, false, Image.FORMAT_L8)   # fish footprint: 255 school 0, 254 school 1, ... (seen fish only)
 		for py in H:
 			for px in W:
 				var u := (px + 0.5) / W * 2.0 - 1.0; var v := 1.0 - (py + 0.5) / H * 2.0
@@ -105,6 +134,7 @@ func _sample(ts: float) -> void:
 				var dd := 60.0 if hit.is_empty() else eye.distance_to(hit.position)
 				var s := clampf(1.0 - dd / 40.0, 0.0, 1.0)
 				img.set_pixel(px, py, Color(s * 0.55, s * 0.7, 0.25 + s * 0.6))
+				dimg.set_pixel(px, py, Color8(int(minf(dd, 60.0) * 4.0), 0, 0))
 		var per := []
 		for si in g.school_nodes.size():
 			var sn = g.school_nodes[si]
@@ -125,13 +155,15 @@ func _sample(ts: float) -> void:
 				for oy in range(-rpx, rpx + 1):
 					for ox in range(-rpx * 2 - 1, rpx * 2 + 2):
 						var X := int(ip.x) + ox; var Y := int(ip.y) + oy
-						if X >= 0 and X < W and Y >= 0 and Y < H: img.set_pixel(X, Y, col)
+						if X >= 0 and X < W and Y >= 0 and Y < H:
+							img.set_pixel(X, Y, col); fimg.set_pixel(X, Y, Color8(255 - si, 0, 0))
 			var yy := []
 			for p in sn._cur: yy.append(p.y)
 			yy.sort()
 			per.append({"species": sn.species_id, "n": sn.sim.N, "y_p10_50_90": [snappedf(yy[int(yy.size() * 0.1)], 0.01), snappedf(yy[yy.size() / 2], 0.01), snappedf(yy[int(yy.size() * 0.9)], 0.01)], "in_frustum": inside, "seen": seen,
 				"mean_dist_m": snappedf(dsum / maxf(seen, 1), 0.1), "box_px960": [snappedf(lo.x * 3, 1), snappedf(lo.y * 3, 1), snappedf(hi.x * 3, 1), snappedf(hi.y * 3, 1)] if seen > 0 else []})
 		img.save_png(out.path_join("probe_%s_t%04.1f.png" % [cn, ts]))
+		dimg.save_png(out.path_join("probe_%s_t%04.1f_depth.png" % [cn, ts])); fimg.save_png(out.path_join("probe_%s_t%04.1f_fish.png" % [cn, ts]))
 		rep[cn] = per
 	rep["girl_layout"] = [snappedf(_to_layout(g.girl.centre()).x, 0.1), snappedf(_to_layout(g.girl.centre()).y, 0.1), snappedf(g.girl.centre().y, 0.1)]
 	rep["sim_t"] = g.school_nodes[0].sim.t if not g.school_nodes.is_empty() else -1.0
@@ -139,15 +171,15 @@ func _sample(ts: float) -> void:
 	if ts == float(times[0]): _plan(space)
 	_plan_fish("plan_t%04.1f.png" % ts)
 
-## Plan view in the place's layout frame (x right, y forward = up the picture, 0.1 m per pixel, x -14..40, y -2..26): sand (tan),
+## Plan view in the place's layout frame (x right, y forward = up the picture, 0.1 m per pixel, x -18..46, y -2..36): sand (tan),
 ## rock top height (grey, white over 2.2 m), rock AT fish height 1.2 m above the sand (dark red; an overhang over free water at
 ## that height, like the gate, is blue), the cameras, each school's path and fish. Black dots: every 5 m of the layout frame.
 var _plan_img: Image
 const PX := 0.1
-const LX0 := -14.0
+const LX0 := -18.0
 const LY0 := -2.0
 const PW := 640
-const PH := 280
+const PH := 380
 var _sand := 0.0
 func _plan(space) -> void:
 	_plan_img = Image.create(PW, PH, false, Image.FORMAT_RGB8)
@@ -189,8 +221,8 @@ func _plan(space) -> void:
 			_ldot(e + fwd * d, col)
 			_ldot(e + (fwd + fwd.orthogonal() * hh).normalized() * d, col.darkened(0.4))
 			_ldot(e + (fwd - fwd.orthogonal() * hh).normalized() * d, col.darkened(0.4))
-	for gx in range(-10, 15, 5):
-		for gy in range(0, 30, 5):
+	for gx in range(-15, 45, 5):
+		for gy in range(0, 40, 5):
 			_ldot(Vector2(gx, gy), Color(0, 0, 0))
 
 func _ldot(l: Vector2, col: Color) -> void:

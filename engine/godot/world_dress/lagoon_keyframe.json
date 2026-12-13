@@ -393,133 +393,179 @@
    "species": "trevally",
    "count": 300,
    "seed": 1,
+   "size": 0.35,
    "home": [
-    26.0,
-    0.0,
-    1.1
+    -6.928,
+    22.886,
+    1.2
    ],
    "path": [
     [
-     26,
-     0,
-     1.1
-    ],
-    [
-     36,
      -2,
+     24.2,
      1.2
     ],
     [
-     46,
-     0,
+     -5,
+     23.4,
      1.2
     ],
     [
-     47,
-     8,
+     -8,
+     22.6,
      1.2
     ],
     [
-     44,
-     15,
+     -10.5,
+     22.3,
+     1.2
+    ],
+    [
+     -12.6,
+     23.6,
+     1.2
+    ],
+    [
+     -13,
+     26.5,
      1.1
     ],
     [
-     34,
-     16,
+     -10.5,
+     28.6,
      1.1
     ],
     [
-     26,
-     13,
+     -8,
+     27.4,
      1.1
+    ],
+    [
+     -5.5,
+     25.9,
+     1.2
     ]
    ],
-   "path_phase_m": 0.0,
-   "tether": 6.0,
+   "path_phase_m": 5.1,
+   "tether": 3.5,
    "lead_frac": 0.08,
    "curious": 0.0,
-   "spawn_len_m": 9.0,
-   "why": "the school camera's school (school 0, V8 SCHOOL: 300+ trevally as one comma): adults on a ~70 m loop in the open lagoon east of the key frame, out of the key, wide and gate views; strung out behind its leaders"
+   "spawn_len_m": 4.0,
+   "why": "the school camera's school (school 0, V8 SCHOOL: 300+ trevally as one comma), life round 2 (A20 critic: r1's school was a strip over bare sand, 'no reef behind'): sub-adults 0.35 m on a ~27 m loop in the back lagoon BEHIND the arch, between the arch, the left mass and the far head, where the arch hides it from the key, wide and gate cameras (life_probe: 0 of 300 seen at t = 6, 30, 60, 100, 150 s). The coherence tool sets its school camera on the key camera's side of home (home = the path's head at t = 0), so the camera stands in the open water behind the arch and looks NNW across the school at the far head and the left mass: reef behind the school (A19's school sat in front of the reef and grass only because its camera turned 80 deg round the second school). Size and spawn length set for that camera: 90 % radius 2.9 m -> camera 7.5-7.8 m from the school centre (A19 7.3 m; r1 10.5 m); a shallow-lagoon school is a flat layer, so its spread grows with sqrt(count): 300 fish at 0.35 m frame like A19's 160 at 0.45 m"
   },
   {
    "id": "arch_trevally",
    "species": "trevally",
    "count": 120,
    "seed": 2,
-   "size": 0.18,
+   "size": 0.2,
    "home": [
-    0.57,
-    7.064,
-    1.253
+    2.246,
+    14.149,
+    1.65
    ],
    "path": [
     [
-     1.4,
-     11.5,
-     0.8
-    ],
-    [
-     1.3,
-     9.5,
-     0.9
-    ],
-    [
-     0.9,
-     7.6,
-     1.15
-    ],
-    [
-     0.1,
-     6.3,
-     1.4
-    ],
-    [
-     -1.5,
-     5.6,
-     1.5
-    ],
-    [
-     -4.0,
-     5.8,
-     1.4
-    ],
-    [
-     -6.5,
-     7.2,
-     1.2
-    ],
-    [
-     -7.6,
-     10.0,
-     1.1
-    ],
-    [
-     -6.5,
-     14.5,
+     1.6,
+     10.8,
      1.0
     ],
     [
-     -3.0,
-     16.5,
+     2.6,
+     12.2,
+     1.3
+    ],
+    [
+     4.0,
+     13.1,
+     1.5
+    ],
+    [
+     5.8,
+     13.4,
+     1.6
+    ],
+    [
+     6.6,
+     14.7,
+     1.65
+    ],
+    [
+     5.2,
+     15.1,
+     1.65
+    ],
+    [
+     3.3,
+     14.4,
+     1.65
+    ],
+    [
+     1.2,
+     13.9,
+     1.65
+    ],
+    [
+     -1.2,
+     14.3,
+     1.6
+    ],
+    [
+     -4.2,
+     15.0,
+     1.5
+    ],
+    [
+     -6.5,
+     14.6,
+     1.3
+    ],
+    [
+     -7.7,
+     13.6,
+     1.2
+    ],
+    [
+     -8.5,
+     11.2,
+     1.0
+    ],
+    [
+     -8.1,
+     8.2,
+     1.0
+    ],
+    [
+     -6.2,
+     6.0,
+     1.1
+    ],
+    [
+     -3.2,
+     5.2,
+     1.3
+    ],
+    [
+     -0.6,
+     5.7,
+     1.2
+    ],
+    [
+     0.9,
+     7.0,
+     1.0
+    ],
+    [
+     1.55,
+     8.6,
      0.9
-    ],
-    [
-     1.0,
-     15.5,
-     0.8
-    ],
-    [
-     1.6,
-     13.5,
-     0.8
     ]
    ],
-   "path_phase_m": 4.6,
+   "path_phase_m": 11.3,
    "tether": 5.0,
    "lead_frac": 0.1,
    "curious": 0.0,
-   "why": "key frame v7c's school passing through the arch, as juveniles (v7c school_v7: juvenile trevally; juveniles school in lagoons, adults are solitary predators: scene_v7.py), body 0.18 m: out of the gate toward the key camera, turning left in front of the arch (the comma), round the left end of the arch, back behind it to the gate (~30 m loop, ~2 min); in the key and wide views while it is in front of the arch"
+   "why": "key frame v7c's school passing through the arch, as juveniles (v7c school_v7: juvenile trevally; juveniles school in lagoons, adults are solitary predators: scene_v7.py), body 0.2 m, life round 2 (A20 critic: r1's school crossed the rock face in the key view and filled the gate's opening): a ~42 m loop (~3 min) north through the gate, round behind the right mass, west BEHIND the arch about 3 m beyond the gate's far mouth and high in the water (1.65), round the arch's left end and back along its front to the gate. At t = 6 s it is crossing the gate's sight line behind the arch, heading west: key and wide see it THROUGH the opening (key: 54 of 120 at 13.5 m, in the upper third of the opening, the rest behind the pillars; 98 % of its pixels over the opening), the gate camera sees it as a band in the upper half of the opening at 10.7 m (9 % of the opening covered; the sand and far water below it and the water above stay open)"
   },
   {
    "id": "hero_wrasse",
