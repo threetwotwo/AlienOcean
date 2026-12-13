@@ -95,7 +95,7 @@ def rock(V, N, E, z0=0.0, W=None):
         # sponges the recesses; edges follow the form (narrow normal/convexity bands), the broad field only thins a claim, never draws it.
         up = Z['Up']; pt = Z['P']
         fld = broad(P, 1.1, 5)
-        top = smooth(up, 0.55, 0.70)
+        top = smooth(up, 0.45, 0.85)   # A3: a hard top claim read as a separate dark slab on the arch
         lip = smooth(pt, 0.515, 0.545) * smooth(up, -0.15, 0.10) * (1 - top)
         rec = smooth(pt, 0.490, 0.465)
         turf = top * smooth(fld, -0.55, -0.35)
@@ -108,7 +108,7 @@ def rock(V, N, E, z0=0.0, W=None):
         col = col * (1.0 - 0.45 * rec)[:, None]   # recesses darker (form, not a band; A2: darker crevices)
         sp_c = mix(smooth(broad(P, 1.6, 8), -0.2, 0.2), lin('#c4703c'), lin('#a0705c'))
         # A2 blind: orange, pink and lime read as three accents -> one: turf a muted olive-grey, coralline near-neutral pale rose-grey
-        col = mix(turf * 0.80, col, sat(lin('#7b7e64'), 0.6))
+        col = mix(turf * 0.45, col, sat(lin('#8a8c70'), 0.6))   # turf tints the top, the face's own value stays
         col = mix(cora * 0.85, col, sat(lin('#b9aaa6'), 0.6))
         col = mix(spon * 0.70, col, sp_c)
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)

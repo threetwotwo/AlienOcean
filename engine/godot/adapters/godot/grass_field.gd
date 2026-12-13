@@ -70,18 +70,14 @@ static func _f32(x: float) -> float:   # the value as the MultiMesh stores it (f
 ## nemo: wider sage blades in clumps (fewer roots, 2-3 leaves each: the same blade count).
 ## Alpha-to-coverage needs MSAA, which the game does not run (FSR1 + TAA), so nemo relies on width + min_px for clean edges.
 const STYLES := {
-	# round A3b (blind A2 vs A1 preferred A1's low soft clumps: len back to 1.2, comb and green tips kept)
-	# round A3 (coherence lead side-by-side with v7c: the gap is FLOW, not width): long thin curved ribbons, all combed one way down the
-	# current, light rising up each blade to a soft bright tip; dark root, no pale margins.
-	"nemo": {"w": 0.028, "keep": 0.6, "n": [1, 2], "fan": 0.12, "gap": 0.008, "len": 1.2, "len_min": 0.2, "yaw_j": 0.12, "tilt": [0.05, 0.14], "curl": 0.32,
-		"par": {"col_root": Color(0.08, 0.16, 0.08), "col_mid": Color(0.25, 0.40, 0.20), "col_tip": Color(0.31, 0.48, 0.24),
-				"col_old": Color(0.36, 0.49, 0.27), "tile_col_mix": 0.0, "saturation": 0.9, "min_px": 3.0,
-				"blade_var": 0.3, "margin_k": 0.0, "rim_k": 0.12, "thin_start": 3.0, "thin_end": 14.0,
-				"current_lean": 0.22, "droop": 0.9, "root_band": 0.2}},   # A3b: tips green (cream read as hay), short root fade   # A1: thin sooner, wider survivors (sub-pixel blades at 4-8 m)
+	"nemo": {"w": 0.024, "keep": 0.6, "n": [2, 3], "fan": 0.26, "gap": 0.010,
+		"par": {"col_root": Color(0.17, 0.26, 0.14), "col_mid": Color(0.32, 0.43, 0.25), "col_tip": Color(0.47, 0.56, 0.34),
+				"col_old": Color(0.53, 0.54, 0.35), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
+				"thin_start": 2.5, "thin_end": 12.0}},   # A1: C5px 3.7-4.4x from sub-pixel blades at 4-8 m: thin sooner, wider survivors,
 }
 var style: Dictionary = STYLES.get(OS.get_environment("AO_STYLE"), {})
 
-static func blade_mesh(segments := 6, blade_w := BLADE_W, curl := 0.16) -> ArrayMesh:
+static func blade_mesh(segments := 6, blade_w := BLADE_W) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
 	## UV.y = 0 root .. 1 tip (the shader's height share); UV.x = 0 / 1 on the two edges (pale leaf margins).
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -89,7 +85,7 @@ static func blade_mesh(segments := 6, blade_w := BLADE_W, curl := 0.16) -> Array
 	for i in segments + 1:
 		var h := float(i) / segments
 		var w := blade_w * (1.0 - 0.15 * h) * (1.0 if i < segments else 0.75)   # strap end, not a point: points read sharp and go sub-pixel
-		rows.append([h, w, curl * h * h])
+		rows.append([h, w, 0.16 * h * h])
 	for i in segments:
 		var a: Array = rows[i]; var b: Array = rows[i + 1]
 		var p0 := Vector3(-a[1] * 0.5, a[0], a[2]); var p1 := Vector3(a[1] * 0.5, a[0], a[2])
@@ -107,7 +103,7 @@ func adopt(root: Node) -> void:
 	var t0 := Time.get_ticks_usec()
 	if material == null:
 		material = ShaderMaterial.new(); material.shader = load(SHADER)
-	var blade := blade_mesh(8 if style.has("curl") else 6, float(style.get("w", BLADE_W)), float(style.get("curl", 0.16)))
+	var blade := blade_mesh(6, float(style.get("w", BLADE_W)))
 	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		if not "seagrass" in String(mi.name).to_lower() or not mi.visible or mi.mesh == null: continue
@@ -121,16 +117,15 @@ func adopt(root: Node) -> void:
 		for r in roots:
 			if not style.is_empty() and _rng.randf() > float(style.keep): continue   # style clumps: fewer roots, more leaves each
 			var p: Vector3 = r[0] + Vector3(_rng.randf_range(-0.015, 0.015), 0.0, _rng.randf_range(-0.015, 0.015))
-			var L0: float = r[1] * float(style.get("len", 1.0)) * (float(style.get("len_min", 0.45)) + (0.95 - float(style.get("len_min", 0.45))) * pow(_rng.randf(), 0.6))  # skewed: many mid blades, few long, some short
-			var yj := float(style.get("yaw_j", 0.45))
-			var yaw0 := yaw_cur + _rng.randf_range(-yj, yj) + (yj / 0.45) * 0.35 * sin(p.x * 0.9 + 1.7 * sin(p.z * 0.7))   # slow swirls, no chaos
+			var L0: float = r[1] * (0.45 + 0.5 * pow(_rng.randf(), 0.6))  # skewed: many mid blades, few long, some short
+			var yaw0 := yaw_cur + _rng.randf_range(-0.45, 0.45) + 0.35 * sin(p.x * 0.9 + 1.7 * sin(p.z * 0.7))   # slow swirls, no chaos
 			var hue := clampf(0.5 + 0.35 * sin(p.x * 1.7 + 2.0 * sin(p.z * 1.3)) * cos(p.z * 1.1) + _rng.randf_range(-0.12, 0.12), 0.0, 1.0)
 			var n := (1 if _rng.randf() < 0.55 else 2) if style.is_empty() else _rng.randi_range(int(style.n[0]), int(style.n[1]))
 			var fan := float(style.get("fan", 0.18)); var gap := float(style.get("gap", 0.006))
 			for k in n:
 				var side := float(k) - (n - 1) * 0.5
 				var L := L0 * (1.0 - 0.15 * absf(side)) * _rng.randf_range(0.9, 1.1)
-				var b := Basis(Vector3.UP, yaw0 + side * fan + _rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, _rng.randf_range(float(style.get("tilt", [0.04, 0.16])[0]), float(style.get("tilt", [0.04, 0.16])[1])))
+				var b := Basis(Vector3.UP, yaw0 + side * fan + _rng.randf_range(-0.08, 0.08)) * Basis(Vector3.RIGHT, _rng.randf_range(0.04, 0.16))
 				var tc: Color = r[2]
 				leaves.append([Transform3D(b.scaled(Vector3(1.0, L, 1.0)), p + b.x * side * gap), tc, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), clampf(hue + _rng.randf_range(-0.05, 0.05), 0.0, 1.0), L)])
 		var lo := Vector3.INF; var hi := -Vector3.INF
