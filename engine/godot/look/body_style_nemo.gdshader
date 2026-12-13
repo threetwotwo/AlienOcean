@@ -20,9 +20,10 @@ uniform vec3 suit_col = vec3(0.048, 0.225, 0.320);    // A4: blue-teal (A3 hue),
 uniform vec3 panel_col = vec3(0.36, 0.17, 0.11);      // A2: a muted coral trim (sRGB ~ 0.64, 0.45, 0.37), not the frame's accent (the coral is)
 uniform vec3 skin_col = vec3(0.62, 0.34, 0.22);       // warm skin (sRGB ~ 0.81, 0.62, 0.51)
 uniform vec3 skin_scatter = vec3(0.55, 0.28, 0.16);   // wrap per channel: how far round the terminator each colour reaches
-uniform float suit_roughness = 0.85;
+uniform float suit_roughness = 0.75;
 uniform float skin_roughness = 0.65;
-uniform float sheen_k = 0.15;                         // the suit's sun sheen against the wet gloss before (matte neoprene)
+uniform float sheen_k = 0.35;                         // A5: the suit's soft sun sheen (A1 0.15 read plastic and flat up close; the wet gloss before was 1)
+uniform float water_rim_k = 0.25;                     // A5: the water's own light caught on her silhouette (the fill from above at grazing view), so the matte suit has an edge in shade too
 uniform float rim_k = 0.4;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
@@ -42,13 +43,17 @@ void fragment() {
 	ROUGHNESS = mix(suit_roughness, skin_roughness, UV.x);
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+	// (A5) water rim: the fill from above seen at grazing angles on the suit's silhouette (soft, the water's cyan, no glow of its own)
+	float nv_f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, 3.0) * (1.0 - UV.x) * (1.0 - UV2.x) * w_fill(z, 1.0);
 	if (water_fill_ao > 0.5) {
 		AO = min(AO, screen_ao(SCREEN_UV));
 		vec3 fr = w_fill_ratio(z, up);
 		ALBEDO *= fr;
 		SPECULAR = 0.1 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
+		EMISSION = w_rim;     // (A5) the same absolute water fill the non-AO path emits
 	} else {
-		EMISSION = ALBEDO * w_fill(z, up);
+		EMISSION = ALBEDO * w_fill(z, up) + w_rim;
 		AO = 0.0;
 	}
 }
