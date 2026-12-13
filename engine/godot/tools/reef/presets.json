@@ -2294,9 +2294,10 @@
    },
    "maxR": {
     "boulder": 1.2,
-    "table": 1.2,
+    "table": 0.7,
     "cup_coral": 0.08,
-    "fan": 0.6
+    "fan": 0.6,
+    "plate": 0.5
    },
    "capLog": {
     "crust": 1.1,
@@ -2353,6 +2354,7 @@
   "substrate": false,
   "rock_under": -1.01,
   "note": "Brief rules 4-8, 14 checks come next (REEF_V8 log line); finger/leather/microatoll/cathedral rows + grow_v58 sand kinds (halimeda, turtle grass) to follow",
-  "note_v02": "13 Dec manifest v0.2: relief/hot spots off (wall rules starved the heads: 171 colonies), cover cap .85; weights table/staghorn 2, brain .7 (brain was 52 %)"
+  "note_v02": "13 Dec manifest v0.2: relief/hot spots off (wall rules starved the heads: 171 colonies), cover cap .85; weights table/staghorn 2, brain .7 (brain was 52 %)",
+  "note_v03": "13 Dec manifest v0.3: table maxR .7, plate .5 (a 4 m table hung off a 2 m head; with capMax 2 the widest is ~3.3 m)"
  }
 }
