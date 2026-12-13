@@ -35,7 +35,7 @@ def paint(new_dir, old_dir, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     for f in sorted(os.listdir(new_dir)):
         if not (f.startswith('kf_') and f.endswith('.glb')): continue
-        p = f[:-4]; kind = 'fan_hero' if p.startswith('kf_fan_hero') else p.split('_')[1]
+        p = f[:-4]; kind = 'fan_hero' if p.startswith('kf_fan_hero') else 'whip' if p.startswith('kf_wall_whip') else p.split('_')[1]
         clear()
         old = os.path.join(old_dir, f); fresh = not os.path.exists(old)   # a new piece (cluster colonies): one convex hull, made below
         if not fresh: bpy.ops.import_scene.gltf(filepath=old)

@@ -2359,6 +2359,90 @@
    "bytes": 305860,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name): colony.js v81 hero fan, kf_paint AO_CORAL_PAL=v81 (membrane orange to its rim #e4682c)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m1_1_0_r_g8.glb",
+   "md5": "e007d1bf7c29753b650b25d2cc9f0d84",
+   "bytes": 1385984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_0_1_g8.glb",
+   "md5": "831c6032afc1273e47c072d3bb4abc2c",
+   "bytes": 453804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_1_L1_r_g8.glb",
+   "md5": "5fc6b86b2e5558f85354a44f3ec215fa",
+   "bytes": 1339268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_1_g8.glb",
+   "md5": "3d01f548c7bf3b0413a4204f18b8c877",
+   "bytes": 5146864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_2_r_g8.glb",
+   "md5": "f2c86cb99d37797527ff07bc45da8b78",
+   "bytes": 162004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_0_g8.glb",
+   "md5": "624321b6c11cf3b8da830e1b83cbc4a3",
+   "bytes": 44392,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_1_L1_r_g8.glb",
+   "md5": "6f042e6278f67b9f3a157817b5c03534",
+   "bytes": 192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_1_g8.glb",
+   "md5": "3bdcfa5f60145f28f65af0d8415c128e",
+   "bytes": 6078044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c4_v83.glb",
+   "md5": "e14f4617944e7190afdf58e31b392e6e",
+   "bytes": 364740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_1_v83.glb",
+   "md5": "8aa1ad3fe675bb25deac6ab0042172fe",
+   "bytes": 304380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_2_v83.glb",
+   "md5": "e6d86ac047e4b1a975cd9d154690b93b",
+   "bytes": 300148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_3_v83.glb",
+   "md5": "c9a14ca493ad17e5a8b0fd5ea44768d5",
+   "bytes": 303060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
   }
  ]
 }
