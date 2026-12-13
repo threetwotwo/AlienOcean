@@ -76,10 +76,15 @@ const STYLES := {
 		"par": {"col_root": Color(0.11, 0.19, 0.10), "col_mid": Color(0.31, 0.43, 0.24), "col_tip": Color(0.55, 0.63, 0.39),
 				"col_old": Color(0.58, 0.60, 0.40), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
 				"thin_start": 2.5, "thin_end": 12.0}},
+	# G3 trial (blind A11: G2 blade bases "card-cut squared" ending "in dark stubs on the sand"): nemo + root sheath taper and sand-dusted roots.
+	"nemo_g3": {"w": 0.030, "keep": 0.48, "n": [2, 3], "fan": 0.26, "gap": 0.012, "root_taper": 0.55,
+		"par": {"col_root": Color(0.11, 0.19, 0.10), "col_mid": Color(0.31, 0.43, 0.24), "col_tip": Color(0.55, 0.63, 0.39),
+				"col_old": Color(0.58, 0.60, 0.40), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
+				"thin_start": 2.5, "thin_end": 12.0, "root_dust": 0.65}},
 }
 var style: Dictionary = STYLES.get((OS.get_environment("AO_GRASS_STYLE") if OS.get_environment("AO_GRASS_STYLE") != "" else OS.get_environment("AO_STYLE")).replace("nemo_g2", "nemo"), {})   # AO_GRASS_STYLE: a trial variant judged blind before it replaces the style's own (nemo_g2 = now nemo)
 
-static func blade_mesh(segments := 6, blade_w := BLADE_W) -> ArrayMesh:
+static func blade_mesh(segments := 6, blade_w := BLADE_W, root_taper := 0.0) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
 	## UV.y = 0 root .. 1 tip (the shader's height share); UV.x = 0 / 1 on the two edges (pale leaf margins).
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -87,6 +92,7 @@ static func blade_mesh(segments := 6, blade_w := BLADE_W) -> ArrayMesh:
 	for i in segments + 1:
 		var h := float(i) / segments
 		var w := blade_w * (1.0 - 0.15 * h) * (1.0 if i < segments else 0.75)   # strap end, not a point: points read sharp and go sub-pixel
+		if root_taper > 0.0 and i == 0: w *= 1.0 - root_taper   # a sheath narrowing into the sand (blind A11: "card-cut squared blade bases")
 		rows.append([h, w, 0.16 * h * h])
 	for i in segments:
 		var a: Array = rows[i]; var b: Array = rows[i + 1]
@@ -105,7 +111,7 @@ func adopt(root: Node) -> void:
 	var t0 := Time.get_ticks_usec()
 	if material == null:
 		material = ShaderMaterial.new(); material.shader = load(SHADER)
-	var blade := blade_mesh(6, float(style.get("w", BLADE_W)))
+	var blade := blade_mesh(6, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
 	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
 		if not "seagrass" in String(mi.name).to_lower() or not mi.visible or mi.mesh == null: continue
