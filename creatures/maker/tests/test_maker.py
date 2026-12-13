@@ -683,9 +683,11 @@ def test_traced_paired_fins_keep_their_size_their_side_and_a_flat_blade(tmp_path
     # export r7: the sickle pectoral has a last ray (its lower edge near the root), its tip stands no further off the body
     # than PAIR_STAND although the record says 30 deg, and the pelvic fin turns out at its root (no curtain under the belly).
     # Critic loop round 2: the pectoral at rest lies at the rest angle (the record's out within PAIR_REST_OUT), never further out
-    from creature_maker.fins import PAIR_STAND, PAIR_REST_OUT
+    # Critic loop round 5: the resting pectoral is a ray fan whose last ray is the lowest point of the outline still standing
+    # off the root line, no shorter than PAIR_LAST_RAY of the leading ray (a sickle's lower rays are short)
+    from creature_maker.fins import PAIR_STAND, PAIR_REST_OUT, PAIR_LAST_RAY
     ou = form.PAIRED['pectoral']['out_used']
-    assert R['PF5_last_ray_share'] > 0.2 and R['PF6_tip_stand_pctSL'] <= 115 * PAIR_STAND and PAIR_REST_OUT[0] <= ou <= min(PAIR_REST_OUT[1], rec['fins']['pectoral']['out']), (R, form.PAIRED)
+    assert R['PF5_last_ray_share'] >= PAIR_LAST_RAY and R['PF6_tip_stand_pctSL'] <= 115 * PAIR_STAND and PAIR_REST_OUT[0] <= ou <= min(PAIR_REST_OUT[1], rec['fins']['pectoral']['out']), (R, form.PAIRED)
     P = form.PAIRED['pelvic']; assert P['under'] and P['fan_traced'] > P['fan_record'] and abs(P['fold'] - P['fan_record'] / P['fan_traced']) < 1e-3
     V = np.array(C['fins']['pelvic_L']['V']).reshape(-1, 25, 3); tip = V[-1][np.linalg.norm(V[-1] - V[1, 0], axis=1).argmax()] - V[1, 0]; c = V[1, -1] - V[1, 0]
     ang = np.degrees(np.arccos(tip @ c / np.linalg.norm(tip) / np.linalg.norm(c)))        # the leading ray from the root line, in the fin's own plane
@@ -865,7 +867,12 @@ def test_fin_chains_carry_the_fins_and_trail_the_body(tmp_path):
     for k, f in C['fins'].items():
         g = rig.fin_groups(C, k); T = np.asarray(f['T'], float); assert np.allclose(sum(g.values()), 1.0)
         own = [n for n in g if n.startswith('fin_')]
-        if k.startswith(rig.PAIRED):
+        if k.startswith(rig.PAIRED) and f.get('fan'):
+            # critic loop round 5: a ray fan's two bones are its end rays; the edge is all the fin's own, the first ray's tip on
+            # the root bone, the last ray's on the tip bone, the rays between shared by their place in the fan
+            n0, nc = rig.fan_card(f), int(f['fan']['cols']); gr, gt = g[f'fin_{k}_root'], g[f'fin_{k}_tip']
+            assert own == [f'fin_{k}_root', f'fin_{k}_tip'] and np.allclose((gr + gt)[T >= 1], 1.0) and gr[n0 - nc] == 1.0 and gt[n0 - 1] == 1.0
+        elif k.startswith(rig.PAIRED):
             assert own == [f'fin_{k}_root', f'fin_{k}_tip'] and g[f'fin_{k}_tip'][T >= 1].min() == 1.0 and g[f'fin_{k}_root'][T >= 1].max() == 0.0
             assert sum(g[n] for n in own)[T <= 0].max() == 0.0                    # the root row stays welded to the skin's own bones
         elif k == 'caudal': assert len(own) == 3 and (g['fin_caudal_upper'] + g['fin_caudal_lower'])[T >= 1].min() > 0.999
@@ -910,6 +917,34 @@ def test_a_flank_fin_lies_along_the_body(tmp_path):
     good, bad = paired_fin_checks(sh(None), form), paired_fin_checks(sh('loose'), form)
     assert good['PF8_pass'] and good['PF2_pass'] and good['PF3_pass'] and good['PF1_pass'], good
     assert bad['PF8_flank_stand_pctSL'] > 100 * PF_HUG_TOL * PAIR_HUG and not bad['PF8_pass'], (good, bad)
+
+
+def test_a_resting_pectoral_is_a_fan_of_rays_on_a_curved_base(tmp_path):
+    """critic loop round 5 (Fable: smooth CG edges not led by the rays, a square-cut base, moire from ray tubes): the resting
+    pectoral is built as the real fin is, a fan of rays with membrane between, one card column per record ray and one between
+    (PR1), its heads on a short bowed row (PR2), the margin notched between ray tips where rays meet it squarely (PR3), no ray
+    kinked (PR4), no relief finer than two pixels and tubes on the leading ray only (PR5). The builder's own faults: the
+    old card grid, a straight row of heads, membrane ending on the smooth outline, each caught."""
+    from creature_maker.checks import pectoral_ray_checks
+    from creature_maker.fins import paired_sheet, PAIR_TUBES
+    C, form, rec = _traced_paired(tmp_path); f = rec['fins']['pectoral']
+    def built(kind):
+        out = {}
+        for s_, sg in (('L', 1), ('R', -1)):
+            V = paired_sheet(form, f, sg, kind); nr_, nc_ = V.shape[:2]
+            out[f'pectoral_{s_}'] = dict(V=V.reshape(-1, 3), F=[[r * nc_ + i, r * nc_ + i + 1, (r + 1) * nc_ + i + 1, (r + 1) * nc_ + i] for r in range(nr_ - 1) for i in range(nc_ - 1)], T=[])
+        return out
+    tubes = {'pectoral_L': PAIR_TUBES, 'pectoral_R': PAIR_TUBES}
+    R = pectoral_ray_checks(C, form, rec, fins={**C['fins'], **built(None)}, tubes=tubes)
+    assert all(R[f'PR{i}_pass'] for i in range(1, 6)) and R['PR1_columns'] == [2 * int(f['rays']) - 1], R   # both sides, one column count
+    assert not pectoral_ray_checks(C, form, rec, fins={**C['fins'], **built('cardgrid')}, tubes=tubes)['PR1_pass']
+    assert not pectoral_ray_checks(C, form, rec, fins={**C['fins'], **built('straightroot')}, tubes=tubes)['PR2_pass']
+    # this proof pectoral is a pure sickle: its rays graze the whole rear margin (PR3_grazing_share 1), where the tips lead the edge
+    # by running along it and no notch is asked for; there the smooth outline is caught only if it leaves the chords. The fault is
+    # caught on the four test fish's builds (checks PLANTED); here it must be caught wherever a gap meets the rays squarely
+    R3 = pectoral_ray_checks(C, form, rec, fins={**C['fins'], **built('smoothedge')}, tubes=tubes)
+    assert (not R3['PR3_pass']) if R['PR3_grazing_share'] < 1 else R3['PR3_grazing_share'] == 1, (R, R3)
+    assert not pectoral_ray_checks(C, form, rec, fins={**C['fins'], **built(None)}, tubes={k: int(f['rays']) for k in tubes})['PR5_pass']
 
 
 TREV = os.path.join(ROOT, '..', 'tracer', 'tests', 'data', 'trevally_record.json')   # a full Species record with jaw lines and a gill V
