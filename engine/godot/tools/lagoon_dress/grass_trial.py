@@ -1,4 +1,4 @@
-"""grass_trial.py 0.1.0 (lagoon surfaces thread, 13 Dec 2026): seagrass meadow tile candidate g8 from an exported kf_LG_seagrass piece.
+"""grass_trial.py 0.2.0 (lagoon surfaces thread, 13 Dec 2026): seagrass meadow tile candidate g8 from an exported kf_LG_seagrass piece.
 Fable v8 r7c: the meadow reads as "another hand" beside the reef -> 15-20 % less saturation, hue toward teal, a darker base, fewer and
 broader clumps (the A2-A5 lesson: low soft clumps beat dense ribbons). Whole blades are kept or dropped by a broad clump field (~1.4 m
 features, ~40 % of blades go), so the meadow becomes fewer, wider patches; the paint is the tile's own COLOR_0 transformed (sat x0.82,
@@ -38,7 +38,8 @@ for i in order:
     if r not in first: first[r] = i
 R = np.array([V[first[r], :2] for r in roots]) + [px, py]
 f = kf_paint.broad(np.c_[R, np.zeros(len(R))], 1.4, 21)
-keep_r = set(roots[f >= np.quantile(f, 0.40)])
+import os; drop = float(os.environ.get('GRASS_DROP', 0.40))   # g9 (r7d critic: 40 % read as wire strands, sand through): 0.12
+keep_r = set(roots[f >= np.quantile(f, drop)])
 keep = np.array([r in keep_r for r in root])
 out = np.c_[np.clip(col, 0, 1), np.ones(n)]
 for x in list(me.color_attributes): me.color_attributes.remove(x)

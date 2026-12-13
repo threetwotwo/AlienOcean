@@ -218,7 +218,9 @@ def coral(kind, V, N, E, vc=None, edge=None):
         base = lin(C['base'], 1.25)
         if STYLE == 'nemo' and kind not in CORAL_PAL:   # round A1-6: ochre heads (hue ~101, C 39) missed v7c, whose warm accent is salmon (hue 68): toward peach-salmon
             base = mixl(base, lin('#e2876a', 1.25), 0.85)   # A1 interim: frame still 71/-5/36 at 0.5; water pulls a* ~-8, aim frame ~65/+10/32
-        crown = sat(mixl(base, lin(C['tip'] if kind in CORAL_PAL else '#f3dccf' if STYLE == 'nemo' else '#f6e2b8'), 0.22 if kind not in CORAL_PAL else 0.45), k * (1.15 if kind not in CORAL_PAL else 0.9))   # nemo: pale pink-cream crowns (A1: cream-yellow tops 73/-4/26 off v7c, whose pale tones sit at b* 4-16)
+        bf = kind == 'brain' and kind in CORAL_PAL and os.environ.get('AO_BRAIN_FORM') == '1'   # v83b (r7d: cream brain = "translucent ghost disc, no form shadow")
+        if bf: base = base * 0.82
+        crown = sat(mixl(base, lin(C['tip'] if kind in CORAL_PAL else '#f3dccf' if STYLE == 'nemo' else '#f6e2b8'), 0.22 if kind not in CORAL_PAL else (0.22 if bf else 0.45)), k * (1.15 if kind not in CORAL_PAL else 0.9))   # nemo: pale pink-cream crowns (A1: cream-yellow tops 73/-4/26 off v7c, whose pale tones sit at b* 4-16)
         side = sat(mixl(base, lin('#5f9c9a'), 0.15), k * 1.05) * 0.80
         under = sat(mixl(base, lin('#2e5c64'), 0.50), k) * 0.60
         col = mix(smooth(Z['Up'], -0.15, 0.85), side, crown)
@@ -264,7 +266,13 @@ def coral(kind, V, N, E, vc=None, edge=None):
     if vc is not None:   # the colony maker's own pattern kept as a value ratio around the base value
         bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); y = float(lin(C['base']) @ np.array([0.2126, 0.7152, 0.0722]))
         ratio = np.clip(bw / max(y, 1e-3), 0.25, 1.8)
-        col = col * (1.0 + (ratio - 1.0) * PAL_VC.get(kind, K.get('vc', 1.0)))[:, None]
+        kv = PAL_VC.get(kind, K.get('vc', 1.0))
+        if kind == 'brain' and kind in CORAL_PAL and os.environ.get('AO_BRAIN_FORM') == '1': kv = 1.0   # grooves from the remap below (cream base needs them for form)
+        col = col * (1.0 + (ratio - 1.0) * kv)[:, None]
+        if kind == 'brain' and kind in CORAL_PAL and os.environ.get('AO_BRAIN_FORM') == '1':   # value plan: p5 -> 0.07 (groove shade), p95 -> 0.78
+            # (v83 clipped 7 % of the crown to white and had no form shadow: a "ghost disc"); a linear remap keeps the groove pattern
+            yv = col @ np.array([0.2126, 0.7152, 0.0722]); lo_, hi_ = np.percentile(yv, [5, 95])
+            yt = 0.07 + np.clip((yv - lo_) / max(hi_ - lo_, 1e-4), -0.1, 1.05) * 0.71; col = col * (yt / np.maximum(yv, 1e-4))[:, None]
     return col
 
 def paint(kind, V, N, E, vc=None, z0=0.0, edge=None, sheet=None):

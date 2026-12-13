@@ -2597,6 +2597,69 @@
    "bytes": 710212,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m1_1_0_r_g9.glb",
+   "md5": "835adeacec5cddce9ea752ec332b0aaf",
+   "bytes": 2032000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_0_1_g9.glb",
+   "md5": "4d7fa79d68d19e16e15de2c0de1b4ad6",
+   "bytes": 683396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_1_L1_r_g9.glb",
+   "md5": "cf51fedea692f0bb93b06d90473bad7f",
+   "bytes": 1957692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_1_g9.glb",
+   "md5": "7f50af39e97377e767826712456cb707",
+   "bytes": 8490460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_2_r_g9.glb",
+   "md5": "5dfc2d9530159190ba758ccca427429b",
+   "bytes": 301960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_0_g9.glb",
+   "md5": "0fe6fd191a983e0c00d7470252ce959d",
+   "bytes": 65712,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_1_L1_r_g9.glb",
+   "md5": "6f042e6278f67b9f3a157817b5c03534",
+   "bytes": 192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_1_g9.glb",
+   "md5": "0d83c1b461108ab16c643cd8e6c4ea4b",
+   "bytes": 8731708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c4_v83b.glb",
+   "md5": "67b816063a1f102f1315bba397148097",
+   "bytes": 364744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): kf_brain_c4_v83 geometry, kf_paint AO_CORAL_PAL=v83 AO_BRAIN_FORM=1 (base x0.82, crown mix .22, value remap p5 .07 -> p95 .78: no clipped crown, groove shade; r7d ghost disc)"
   }
  ]
 }
