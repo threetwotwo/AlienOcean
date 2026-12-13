@@ -44,6 +44,7 @@ CORAL_KINDS = {
     'wall':      dict(under=0.45, tips='rim', groove=0.30, colours=None, hex='#7d64a3'),      # 9 plates: violet (steep faces, light 0.2-0.5)
     'fan':       dict(under=0.50, tips='height', groove=0.20, colours=None, hex='#5e4590'),   # 10 fan: deep violet (v73 open lattice; translucency = shader, not paint)
     'sponge':    dict(under=0.55, tips='height', groove=0.25, colours=None, hex='#6a63a8', tip='#46407a'),   # barrel sponge (colony.js v75 colours)
+    'fan_hero':  dict(under=0.50, tips='height', groove=0.20, colours=None, hex='#d9714a', tip='#f6ab7c'),   # colony.js v79 fan_hero: the warm accent at the gate (piece kf_fan_hero_*)
     'cup':       dict(under=0.55, tips='height', groove=0.25, colours=None, hex='#f0bf98', tip='#fff1dc'),   # cup_coral cluster (colony.js v78: pale peach, cream mouths; reads in the shade under benches)
 }
 # v8 r4 palette candidate (lead Fable v8 r4, colony.js v75 colours: one warm accent = the orange crown table only). Opt-in so the
@@ -53,7 +54,9 @@ CORAL_PAL = {'v75': {'finger': ('#7fa8a4', '#b8d4cf'), 'staghorn': ('#d8cdb4', '
 CORAL_PAL['v76'] = dict(CORAL_PAL['v75'], brain=('#5f9a86', '#9cc6ae'))   # colony.js v76: brain teal-green (lead v8 r4)
 CORAL_PAL['v77'] = dict(CORAL_PAL['v76'], brain=('#3f9c96', '#86cfc4'), finger=('#5fb2b4', '#9fdcdc'))   # colony.js v77 (lead r5: true teal brain, clearer finger)
 CORAL_PAL['v78'] = dict(CORAL_PAL['v77'], cup=('#f0bf98', '#fff1dc'), sponge=('#b0a4d8', '#8e82c0'))   # colony.js v78 (lead r5: under-bench tier reads in shadow)
-PAL_VC = {'v77': {'brain': 1.0}, 'v78': {'brain': 1.0}}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
+CORAL_PAL['v79'] = dict(CORAL_PAL['v78'], fan=('#6c86b8', '#a9c2e2'), fan_hero=('#d9714a', '#f6ab7c'), wall=('#896f87', '#c4aec1'))   # colony.js v79 (lead v8 r6)
+SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#ee9a6e'}   # v79 fan membranes (colony.js colours.sheet)
+PAL_VC = {'v77': {'brain': 1.0}, 'v78': {'brain': 1.0}, 'v79': {'brain': 1.0}}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):
@@ -253,9 +256,14 @@ def coral(kind, V, N, E, vc=None, edge=None):
         col = col * (1.0 + (ratio - 1.0) * PAL_VC.get(kind, K.get('vc', 1.0)))[:, None]
     return col
 
-def paint(kind, V, N, E, vc=None, z0=0.0, edge=None):
+def paint(kind, V, N, E, vc=None, z0=0.0, edge=None, sheet=None):
     col = rock(V, N, E, z0) if kind == 'rock' else coral(kind, V, N, E, vc, edge)
-    return np.concatenate([np.clip(col, 0, 1), np.ones((len(V), 1))], 1)
+    a = np.ones((len(V), 1))
+    if sheet is not None and sheet.any():   # colony.js v79 fan membrane: its own lighter colour, alpha 0.5 = the shader's back-light flag (seabed_surface sheet_k)
+        hz = (V[:, 2] - V[:, 2].min()) / max(1e-6, np.ptp(V[:, 2]))
+        sc = sat(lin(SHEET_HEX.get(kind, '#8fa6d0')), CORAL_SAT)[None, :] * (0.85 + 0.25 * smooth(hz, 0.2, 0.9))[:, None]
+        col = np.where(sheet[:, None], sc, col); a[sheet] = 0.5
+    return np.concatenate([np.clip(col, 0, 1), a], 1)
 
 def grass(vc, uv):
     """kf_grass.build_grass_material (Textures 15 Nov) per vertex: the leaf's own colour (as the key frame rig read it: the stored

@@ -2226,6 +2226,62 @@
    "bytes": 303060,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v79.glb",
+   "md5": "cd0259bfbac03390810425a38271870d",
+   "bytes": 303028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v79.glb",
+   "md5": "c9dd5c9b3dc61e825197c6837d0fb8d4",
+   "bytes": 298008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_3_v79.glb",
+   "md5": "29ad61746fbe535f53b48ff00e6bcf36",
+   "bytes": 297596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v79.glb",
+   "md5": "ee99bc1a3621508f9ca6b11f0543462d",
+   "bytes": 299388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v79.glb",
+   "md5": "cb05fceaf4300d67fb3586cfde48015f",
+   "bytes": 297820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_1_v79.glb",
+   "md5": "ab27bb2c4182b8b8097597cc0463b3ed",
+   "bytes": 289500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_2_v79.glb",
+   "md5": "279d07dae83c7a9149d36bc3277d5297",
+   "bytes": 289076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_3_v79.glb",
+   "md5": "f477cb1ead6779affe31fa2fde875d5d",
+   "bytes": 294004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
   }
  ]
 }

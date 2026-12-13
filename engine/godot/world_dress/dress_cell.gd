@@ -17,6 +17,7 @@ var items: Array = []        # [{node, body, item, aabb}]
 var cache := {}              # piece -> generated scene (template)
 var stats := {"items": 0, "tris": 0, "hulls": 0, "concave": 0, "soft": 0, "missing": []}
 var _seabed: ShaderMaterial
+var _sheet_mat: ShaderMaterial = null
 var _space: PhysicsDirectSpaceState3D = null
 var _excl: Array = []
 var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] (seat() fills it)
@@ -158,6 +159,9 @@ func _material_for(kind: String, p := "") -> Material:
 	if kind == "skirt":
 		if ground_material: return ground_material
 		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); m.set_shader_parameter("skirt_k", 0.0); return m
+	if p.begins_with("kf_fan"):   # sea fans: membrane vertices (COLOR.a 0.5, kf_paint from colony.js v79 sheet) get back-light transmission
+		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0)
+		return _sheet_mat
 	return _seabed
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
