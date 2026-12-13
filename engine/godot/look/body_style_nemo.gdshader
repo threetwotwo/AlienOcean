@@ -32,7 +32,6 @@ uniform float rim_k = 0.4;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
 uniform vec3 feature_col = vec3(0.10, 0.085, 0.075);      // (lever 2) the real body's painted features (brows, lash line, soles): a warm dark
-uniform float sand_bounce = 0.12;                    // A2: the sunlit sand's light back up onto her underside. 0.12 (not the physical ~0.5) until the bounce is part of the shared nemo light law (rock and coral undersides get none yet; C1 1.78x at 0.5): owner coherence/surfaces, then raise with them
 varying vec3 wpos;
 varying float v_skin;
 varying vec3 v_mask;     // skin, trim, feature
@@ -53,6 +52,7 @@ void fragment() {
 	// (A5) water rim: the fill from above seen at grazing angles on the suit's silhouette (soft, the water's cyan, no glow of its own)
 	float nv_f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, water_rim_pow) * (1.0 - v_mask.x) * (1.0 - v_mask.z) * w_fill(z, 1.0);
+	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // before the fill ratio scales ALBEDO (as body_surface)
 	if (water_fill_ao > 0.5) {
 		AO = min(AO, screen_ao(SCREEN_UV));
 		vec3 fr = w_fill_ratio(z, up);
@@ -63,6 +63,8 @@ void fragment() {
 		EMISSION = ALBEDO * w_fill(z, up) + w_rim;
 		AO = 0.0;
 	}
+	// style A's shared sand bounce (water_physics w_nemo_bounce, PR 321; replaces this shader's own A2 sand_bounce term), as body_surface
+	EMISSION += nemo_b * screen_ao(SCREEN_UV);
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
@@ -81,14 +83,6 @@ void light() {
 	DIFFUSE_LIGHT += mix(d_suit, d_skin, v_skin) * lk * caus;
 	// the light net on flanks near the terminator (as body_surface 0.8.2), never below zero
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
-	// (A2) soft bounce from the sunlit sand below: downward-facing surfaces receive the sand's reflected sun, a half-hemisphere
-	// term (1 - n.up)/2 times the sand's irradiance (sun's cosine on the level sand) times its albedo. Sun only: lamps skip it
-	if (LIGHT_IS_DIRECTIONAL) {
-		vec3 up_v = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-		float down = 0.5 * (1.0 - dot(NORMAL, up_v));
-		float sun_on_sand = clamp(dot(LIGHT, up_v), 0.0, 1.0);
-		DIFFUSE_LIGHT += sand_bounce * down * sun_on_sand * lk * mix(vec3(1.0), vec3(1.0, 0.9, 0.8), v_skin);
-	}
 	// soft rim: the sun caught on the silhouette (grazing view), from the side and behind; lit only by the sun, no glow of its own
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float rim = pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv));
