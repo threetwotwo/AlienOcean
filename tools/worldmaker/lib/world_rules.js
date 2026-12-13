@@ -5,12 +5,14 @@
 "use strict";
 const fs = require("fs"), path = require("path"), G = require("./glb.js");
 
-const ROLE = p => p.startsWith("SB_Skirt") ? "skirt" : p.startsWith("SB_") ? "rock" : /seagrass|grass/.test(p) ? "grass" : /rubble/.test(p) ? "rubble" : "coral";
+// piece kind: same rule as the game's dress_cell._kind (lead QG8w, 13 Dec): skirt = SB_Skirt* / *_skirt / *_skirt_*; rock = SB_*, v8_head_*, v8_bommie_*, v8_pinnacle_*
+const ROLE = p => p.startsWith("SB_Skirt") || p.endsWith("_skirt") || p.includes("_skirt_") ? "skirt" : /^(SB_|v8_head_|v8_bommie_|v8_pinnacle_)/.test(p) ? "rock" : /seagrass|grass/.test(p) ? "grass" : /rubble/.test(p) ? "rubble" : "coral";
 
 // a dress manifest -> forms [{name, role, pos (Godot local, placed), idx, top, base}] + cams
-function fromManifest(file, piecesDir) {
+function fromManifest(file, piecesDir, style) {
+  style = style === undefined ? "nemo" : style;   // like dress_cell: style_<style>/ first, then the base dir
   const M = JSON.parse(fs.readFileSync(file, "utf8")), cache = new Map(), forms = [], grass = [];
-  const get = p => { if (!cache.has(p)) { const f = path.join(piecesDir, p + ".glb"); cache.set(p, fs.existsSync(f) ? G.read(f) : null); } return cache.get(p); };
+  const get = p => { if (!cache.has(p)) { const fs1 = style ? path.join(piecesDir, "style_" + style, p + ".glb") : null, f0 = path.join(piecesDir, p + ".glb"), f = fs1 && fs.existsSync(fs1) ? fs1 : f0; cache.set(p, fs.existsSync(f) ? G.read(f) : null); } return cache.get(p); };
   for (const it of M.items) for (const p of [it.p].concat(it.with ? [].concat(it.with) : [])) {
     const g = get(p); if (!g) continue; let role = ROLE(p);
     if (role === "rock" && [].concat(it.with || []).some(w => /bank/.test(w))) role = "pavement";   // the low patch rock with a bank skirt is pavement, not a structure rock (lead, 13 Dec)
@@ -119,11 +121,13 @@ function r2(forms, cams, o) {
 
 // R3 tiers: each structure rock carries 2-3 ledges (up-facing shelves >= minArea m2 below its top) 0.5-0.7 m apart
 function r3(forms, o) {
-  o = Object.assign({ up: 0.85, bin: 0.1, minArea: 0.25, gap: [0.5, 0.7], count: [2, 3], topSkip: 0.3 }, o || {});
-  const res = forms.filter(f => f.role === "rock").map(f => { const P = f.pos, I = f.idx, H = new Map();
+  o = Object.assign({ up: 0.85, bin: 0.1, minArea: 0.25, gap: [0.5, 0.7], count: [2, 3], topSkip: 0.3, baseSkip: 0.3, minTop: 1.2 }, o || {});
+  // structure rocks = rock forms at least half the 2.4 m depth tall; a 0.7-0.9 m head has no room for 2 ledges 0.5 m apart (reported, not judged)
+  const small = forms.filter(f => f.role === "rock" && f.top < o.minTop).map(f => f.name);
+  const res = forms.filter(f => f.role === "rock" && f.top >= o.minTop).map(f => { const P = f.pos, I = f.idx, H = new Map();
     for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
       const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (!l) continue; const nyN = ny / l; if (Math.abs(nyN) < o.up) continue;
-      const y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3; if (y < 0.15 || y > f.top - o.topSkip) continue; const k = Math.round(y / o.bin); H.set(k, (H.get(k) || 0) + l / 2); }
+      const y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3; if (y < o.baseSkip || y > f.top - o.topSkip) continue; /* below 0.3 m = the foot flaring onto its apron, not a ledge (v8 grown heads, 13 Dec) */ const k = Math.round(y / o.bin); H.set(k, (H.get(k) || 0) + l / 2); }
     // merge neighbouring bins into shelves (a shelf can tilt a little)
     const ks = [...H.keys()].sort((a, b) => a - b), shelves = []; let cur = null;
     for (const k of ks) { if (cur && k - cur.k1 <= 1) { cur.k1 = k; cur.area += H.get(k); cur.yw += H.get(k) * k * o.bin; } else { if (cur) shelves.push(cur); cur = { k0: k, k1: k, area: H.get(k), yw: H.get(k) * k * o.bin }; } }
@@ -132,7 +136,7 @@ function r3(forms, o) {
     const ok = lv.length >= o.count[0] && lv.length <= o.count[1] + 1 && gaps.filter(g => g >= o.gap[0] - 0.1 && g <= o.gap[1] + 0.15).length >= Math.min(gaps.length, o.count[0] - 1);
     return { name: f.name, top: +f.top.toFixed(2), ledges: lv, gaps, pass: ok }; });
   const pass = res.length > 0 && res.every(r => r.pass);
-  return { id: "R3", pass, rocks: res, msg: res.map(r => `${r.name} top ${r.top} m: ${r.ledges.length} ledges [${r.ledges.join(", ")}] gaps [${r.gaps.join(", ")}]${r.pass ? "" : " FAIL"}`).join("; ") };
+  return { id: "R3", pass, rocks: res, msg: `${res.filter(r => r.pass).length}/${res.length} structure rocks tiered: ` + res.map(r => `${r.name} top ${r.top} m: ${r.ledges.length} ledges [${r.ledges.join(", ")}] gaps [${r.gaps.join(", ")}]${r.pass ? "" : " FAIL"}`).join("; ") + (small.length ? `; small heads under ${o.minTop} m not judged: ${small.join(", ")}` : "") };
 }
 
 // R8 halo: bare sand 1-2 m round every island: no grass within `halo` m of a structure or coral footprint
