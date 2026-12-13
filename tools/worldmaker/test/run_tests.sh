@@ -93,4 +93,18 @@ if [ "${1:-}" = "--godot" ]; then
   (cd ../../engine/godot && "$G" --headless --path . --script res://tests/test_coral_pieces.gd 2>&1 | grep -E "^(CP|RESULT)") | tee "$T/gc.txt"
   grep -q "RESULT PASS" "$T/gc.txt" && ok "G2 game loads the heads with collision" || bad "G2"
 fi
+# World rules (v8 WORLD_RULES R1-R3, R8, R9, R12, R13 geometry): the checker runs on today's lagoon and catches planted layout faults
+n=$(node rules.js ../../engine/godot/world_dress/lagoon_keyframe.json 2>&1 | grep -cE '^(PASS|FAIL) R(1|2|3|8|9|12|13) ')
+[ "$n" = 7 ] && ok "WR0 rules checker prints R1 R2 R3 R8 R9 R12 R13 on lagoon_keyframe" || bad "WR0 rules checker ($n lines)"
+python3 -I - ../../engine/godot/world_dress/lagoon_keyframe.json "$T/wr_halo.json" "$T/wr_lane.json" <<'PY'
+import json,sys,copy
+m=json.load(open(sys.argv[1])); a=copy.deepcopy(m); b=copy.deepcopy(m)
+rock=[i for i in m['items'] if i['p'].startswith('SB_Bommie_2')][0]
+t=copy.deepcopy([i for i in m['items'] if i['p']=='kf_LG_seagrass_m2_1_2_r'][0]); t['at']=[t['at'][0]+2.6,t['at'][1]+4.0,t['at'][2]]; a['items'].append(t)   # a meadow tile slid onto SB_Bommie_2's sand halo
+t=copy.deepcopy(rock); t.pop('with',None); t['at']=[rock['at'][0]+3.3,rock['at'][1],0.0]; b['items'].append(t)   # a second head jammed 0.5-0.8 m beside SB_Bommie_2: one more lane under 3 m
+json.dump(a,open(sys.argv[2],'w')); json.dump(b,open(sys.argv[3],'w'))
+PY
+node rules.js "$T/wr_halo.json" ../../engine/godot/assets/world/lagoon_keyframe 2>&1 | grep -q "^FAIL R8" && echo "planted fault grass_in_halo caught" || bad "planted grass_in_halo NOT caught"
+l0=$(node rules.js ../../engine/godot/world_dress/lagoon_keyframe.json | grep -o '([0-9]* under 3 m)' | grep -o '[0-9]*' | head -1); l1=$(node rules.js "$T/wr_lane.json" ../../engine/godot/assets/world/lagoon_keyframe | grep -o '([0-9]* under 3 m)' | grep -o '[0-9]*' | head -1)
+[ "${l1:-0}" -gt "${l0:-0}" ] && echo "planted fault jammed_head caught (lanes under 3 m $l0 -> $l1)" || bad "planted jammed_head NOT caught ($l0 -> $l1)"
 echo "== worldmaker result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"; exit $rc

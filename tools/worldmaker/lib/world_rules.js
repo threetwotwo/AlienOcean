@@ -9,19 +9,25 @@ const ROLE = p => p.startsWith("SB_Skirt") ? "skirt" : p.startsWith("SB_") ? "ro
 
 // a dress manifest -> forms [{name, role, pos (Godot local, placed), idx, top, base}] + cams
 function fromManifest(file, piecesDir) {
-  const M = JSON.parse(fs.readFileSync(file, "utf8")), cache = new Map(), forms = [];
+  const M = JSON.parse(fs.readFileSync(file, "utf8")), cache = new Map(), forms = [], grass = [];
   const get = p => { if (!cache.has(p)) { const f = path.join(piecesDir, p + ".glb"); cache.set(p, fs.existsSync(f) ? G.read(f) : null); } return cache.get(p); };
   for (const it of M.items) for (const p of [it.p].concat(it.with ? [].concat(it.with) : [])) {
     const g = get(p); if (!g) continue; let role = ROLE(p);
     if (role === "rock" && [].concat(it.with || []).some(w => /bank/.test(w))) role = "pavement";   // the low patch rock with a bank skirt is pavement, not a structure rock (lead, 13 Dec)
-    if (role === "grass" || role === "skirt" || role === "rubble") continue;
+    if (role === "skirt" || role === "rubble") continue;
     const th = it.rot || 0, c = Math.cos(th), s = Math.sin(th), k = it.s || 1, [x, y, z] = it.at, pos = new Float32Array(g.pos.length);
     let top = -1e9, base = 1e9;
     for (let v = 0; v < g.pos.length; v += 3) { const px = g.pos[v] * k, py = g.pos[v + 1] * k, pz = g.pos[v + 2] * k;
       pos[v] = c * px + s * pz + x; pos[v + 1] = py + z; pos[v + 2] = -s * px + c * pz - y; top = Math.max(top, pos[v + 1]); base = Math.min(base, pos[v + 1]); }
-    if (g.idx.length) forms.push({ name: p, role, pos, idx: g.idx, top, base }); }
-  const cams = Object.entries(M.cams || {}).map(([name, c]) => ({ name, at: [c.at[0], c.at[2], -c.at[1]], look: [c.look[0], c.look[2], -c.look[1]], vfov: c.vfov || 50 }));
-  return { forms, cams, name: M.name, depth: M.water_z || 2.4, flow: M.flow };
+    if (g.idx.length) (role === "grass" ? grass : forms).push({ name: p, role, pos, idx: g.idx, top, base }); }
+  const K = v => [v[0], v[2], -v[1]], cams = Object.entries(M.cams || {}).map(([name, c]) => ({ name, at: K(c.at), look: K(c.look), vfov: c.vfov || 50 }));
+  // the player view (coherence_shots: the girl swims the lane [0.5, -1.5] -> [-5.2, 7.4] at 1 m; the game camera ~3 m behind her)
+  const la = [0.5, -1.5], lb = [-5.2, 7.4], ld = Math.hypot(lb[0] - la[0], lb[1] - la[1]), u = [(lb[0] - la[0]) / ld, (lb[1] - la[1]) / ld], gm = [la[0] + u[0] * 3, la[1] + u[1] * 3];
+  cams.push({ name: "player", at: K([gm[0] - u[0] * 3, gm[1] - u[1] * 3, 1.5]), look: K([gm[0] + u[0] * 6, gm[1] + u[1] * 6, 0.9]), vfov: 60 });
+  // the school camera: 4.5 m from the school's home (keep_clear "fish school" volume) toward the key camera, 0.3 m lower
+  const sc = (M.keep_clear || []).find(k => /school/.test(k.what || "") && k.at), kc = (M.cams || {}).key;
+  if (sc && kc) { const dx = kc.at[0] - sc.at[0], dy = kc.at[1] - sc.at[1], dl = Math.hypot(dx, dy); cams.push({ name: "school", at: K([sc.at[0] + dx / dl * 4.5, sc.at[1] + dy / dl * 4.5, sc.at[2] - 0.3]), look: K(sc.at), vfov: 50 }); }
+  return { forms, grass, cams, name: M.name, depth: M.water_z || 2.4, flow: M.flow };
 }
 
 // plan raster (0.1 m) of everything standing above the floor (y > lift)
@@ -83,7 +89,11 @@ function view(forms, c, W, H) {
       if (i0 > i1 || j0 > j1) continue; const d = (B[1] - C[1]) * (A[0] - C[0]) + (C[0] - B[0]) * (A[1] - C[1]); if (Math.abs(d) < 1e-9) continue;
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const px = i + 0.5, py = j + 0.5, u = ((B[1] - C[1]) * (px - C[0]) + (C[0] - B[0]) * (py - C[1])) / d, w = ((C[1] - A[1]) * (px - C[0]) + (A[0] - C[0]) * (py - C[1])) / d, x = 1 - u - w;
         if (u < 0 || w < 0 || x < 0) continue; const z = u * A[2] + w * B[2] + x * C[2], k = j * W + i; if (z < zb[k]) { zb[k] = z; id[k] = fi; yb[k] = u * A[3] + w * B[3] + x * C[3]; } } } });
-  return { id, zb, yb, W, H };
+  const open = new Uint8Array(W * H);   // empty pixels: 1 = sand floor within far_m, 2 = open water beyond (the 'opening')
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (id[k] >= 0) continue; const sx = ((i + 0.5) / W * 2 - 1) * th * asp, sy = (1 - (j + 0.5) / H * 2) * th;
+    const d = [F[0] + Rr[0] * sx + U[0] * sy, F[1] + Rr[1] * sx + U[1] * sy, F[2] + Rr[2] * sx + U[2] * sy], dl = Math.hypot(...d), dy = d[1] / dl;
+    const t = dy < -1e-4 ? -c.at[1] / dy : 1e9; open[k] = t <= 25 ? 1 : 2; zb[k] = t; }
+  return { id, zb, yb, open, W, H };
 }
 
 // R2 column fill: per 20 m cell a form to >= 90 % of depth and one at 50-75 %; per camera a visible form >= 55 % of the column, <= 2 at the surface
@@ -120,4 +130,65 @@ function r3(forms, o) {
   return { id: "R3", pass, rocks: res, msg: res.map(r => `${r.name} top ${r.top} m: ${r.ledges.length} ledges [${r.ledges.join(", ")}] gaps [${r.gaps.join(", ")}]${r.pass ? "" : " FAIL"}`).join("; ") };
 }
 
-module.exports = { fromManifest, view, plan, r1, r2, r3, ROLE };
+// R8 halo: bare sand 1-2 m round every island: no grass within `halo` m of a structure or coral footprint
+function r8(forms, grass, o) {
+  // WORLD_RULES 8: bare sand 1-2 m round EVERY island, no grass inside it. Judged per island (form): the worst halo's grass share <= maxShare (blade tips leaning in)
+  o = Object.assign({ cs: 0.1, halo: 1.0, maxShare: 0.02 }, o || {});   // "no grass inside the halo": meadow <= 2 % of each island's halo (leaning blade tips; scales with the island's rim)
+  if (!grass.length) return { id: "R8", pass: true, msg: "no grass in the layout" };
+  const all = forms.concat(grass), pl = plan(all, o.cs, 0.05), { R, nx, nz, cs } = pl, nf = forms.length, rr = Math.round(o.halo / cs);
+  const halo = new Int16Array(nx * nz).fill(-1);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const f = R[j * nx + i]; if (f < 0 || f >= nf) continue; for (let dj = -rr; dj <= rr; dj += 2) for (let di = -rr; di <= rr; di += 2) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < nx && b < nz && di * di + dj * dj <= rr * rr && halo[b * nx + a] < 0) halo[b * nx + a] = f; } }
+  // grass raster on its own (the shared raster keeps the last writer only)
+  let pg = plan(grass, cs, 0.02); const inH = new Float64Array(nf), nH = new Float64Array(nf), foot = new Float64Array(nf); let gN = 0;
+  for (let k = 0; k < R.length; k++) if (R[k] >= 0 && R[k] < nf) foot[R[k]] += cs * cs;
+  // meadow = blade raster closed by 0.2 m (dilate + erode: blades are thin triangles; a tile's ground between its blades is meadow, not sand)
+  { const G = new Uint8Array(pg.R.length), d = 2; for (let j = 0; j < pg.nz; j++) for (let i = 0; i < pg.nx; i++) if (pg.R[j * pg.nx + i] >= 0) for (let dj = -d; dj <= d; dj++) for (let di = -d; di <= d; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < pg.nx && b < pg.nz) G[b * pg.nx + a] = 1; }
+    const E = new Uint8Array(G.length); for (let j = 0; j < pg.nz; j++) for (let i = 0; i < pg.nx; i++) { let all = 1; for (let dj = -d; dj <= d && all; dj++) for (let di = -d; di <= d; di++) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= pg.nx || b >= pg.nz || !G[b * pg.nx + a]) { all = 0; break; } } E[j * pg.nx + i] = all; }
+    for (let k = 0; k < E.length; k++) if (E[k] && pg.R[k] < 0) pg.R[k] = 0; }   // islands = forms of >= 1 m2 plan (R1's size floor); a lone 0.8 m colony is not an island
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i, f = halo[k]; if (f < 0 || R[k] >= 0 && R[k] < nf) continue; nH[f]++;
+    const x = pl.x0 + (i + 0.5) * cs, z = pl.z0 + (j + 0.5) * cs, gi = Math.floor((x - pg.x0) / cs), gj = Math.floor((z - pg.z0) / cs);
+    if (gi >= 0 && gj >= 0 && gi < pg.nx && gj < pg.nz && pg.R[gj * pg.nx + gi] >= 0) inH[f]++; }
+  for (let k = 0; k < pg.R.length; k++) if (pg.R[k] >= 0) gN++;
+  const A = cs * cs; let worst = 0, wn = "-", tot = 0, totN = 0; for (let f = 0; f < nf; f++) { tot += inH[f]; totN += nH[f]; if (foot[f] < 1 || nH[f] * A < 0.5) continue; const sh = inH[f] / nH[f]; if (sh > worst) { worst = sh; wn = forms[f].name + ", " + (inH[f] * A).toFixed(2) + " m2"; } }
+  const bad = forms.map((f, n) => foot[n] >= 1 && nH[n] * A >= 0.5 && inH[n] / nH[n] > o.maxShare ? f.name : null).filter(Boolean);
+  return { id: "R8", pass: worst <= o.maxShare, share: +worst.toFixed(3), msg: `worst island halo ${(100 * worst).toFixed(1)} % meadow (${wn}; want <= ${100 * o.maxShare} % of the ${o.halo} m sand halo round every island; all halos ${(100 * (totN ? tot / totN : 0)).toFixed(1)} %; meadow plan ${(gN * A).toFixed(0)} m2)${bad.length ? " over: " + bad.join(", ") : ""}` };
+}
+
+// R9 four layers per viewpoint + R12 quiet, from each camera's buffer
+function r9r12(forms, cams, o) {
+  o = Object.assign({ fg: [0.10, 0.25], fgM: 3, side: [5, 15], focal: [6, 12], opening: 0.03, quiet: [0.30, 0.40], quietSchool: [0.30, 0.45] }, o || {});
+  const res = cams.map(c => { const v = view(forms, c), N = v.W * v.H; let fg = 0, sideL = 0, sideR = 0, focal = 0, openN = 0;
+    for (let j = 0; j < v.H; j++) for (let i = 0; i < v.W; i++) { const k = j * v.W + i; if (v.id[k] < 0) { if (v.open[k] === 2) openN++; continue; } const z = v.zb[k];
+      if (z <= o.fgM) fg++; if (z >= o.side[0] && z <= o.side[1]) { if (i < v.W / 3) sideL++; else if (i >= 2 * v.W / 3) sideR++; }
+      if (z >= o.focal[0] && z <= o.focal[1] && i >= v.W * 0.2 && i < v.W * 0.8 && j >= v.H * 0.15 && j < v.H * 0.85) focal++; }
+    // quiet: the largest connected region of empty pixels (water or sand)
+    const seen = new Uint8Array(N); let best = 0;
+    for (let k = 0; k < N; k++) { if (v.id[k] >= 0 || seen[k]) continue; let n = 0; const st = [k]; seen[k] = 1;
+      while (st.length) { const q = st.pop(); n++; const i = q % v.W, j = (q - i) / v.W; for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= v.W || b >= v.H) continue; const p = b * v.W + a; if (v.id[p] < 0 && !seen[p]) { seen[p] = 1; st.push(p); } } }
+      if (n > best) best = n; }
+    const fgS = fg / N, sideS = Math.max(sideL, sideR) / N, focS = focal / N, openS = openN / N, quiet = best / N, qb = c.name === "school" ? o.quietSchool : o.quiet;
+    const l9 = { fg: fgS >= o.fg[0] && fgS <= o.fg[1], side: sideS >= 0.03, focal: focS >= 0.02, opening: openS >= o.opening };
+    return { cam: c.name, fg: +fgS.toFixed(3), side: +sideS.toFixed(3), focal: +focS.toFixed(3), opening: +openS.toFixed(3), quiet: +quiet.toFixed(3), r9: l9.fg && l9.side && l9.focal && l9.opening, l9, r12: quiet >= qb[0] && quiet <= qb[1] }; });
+  const f = x => (100 * x).toFixed(0) + "%";
+  return [{ id: "R9", pass: res.every(r => r.r9), cams: res, msg: `per camera fg<=${o.fgM}m (want ${f(o.fg[0])}-${f(o.fg[1])}) / side ${o.side[0]}-${o.side[1]} m / focal ${o.focal[0]}-${o.focal[1]} m / open water: ` + res.map(r => `${r.cam} ${f(r.fg)}${r.l9.fg ? "" : "!"} ${f(r.side)}${r.l9.side ? "" : "!"} ${f(r.focal)}${r.l9.focal ? "" : "!"} ${f(r.opening)}${r.l9.opening ? "" : "!"}`).join(", ") },
+    { id: "R12", pass: res.every(r => r.r12), cams: res, msg: `largest quiet region (water or sand, want ${f(o.quiet[0])}-${f(o.quiet[1])}, school ${f(o.quietSchool[1])}): ` + res.map(r => `${r.cam} ${f(r.quiet)}${r.r12 ? "" : "!"}`).join(", ") }];
+}
+
+
+// R13 one line: 3-4 stepping forms lead the eye from the foreground to the opening. Geometry half only: forms (>= 0.3 % of frame) whose screen centre lies
+// within 15 % of frame width of the line bottom-centre -> opening centroid, chained by rising depth (>= 1 m apart) and rising progress along the line.
+// The saliency half (peak on the focal, second on the opening) needs a lit frame: coherence_shots + look_check, not this checker.
+function r13(forms, cams, o) {
+  o = Object.assign({ steps: [3, 4], minShare: 0.003, corridor: 0.15, dz: 1.0 }, o || {});
+  const res = cams.map(c => { const v = view(forms, c), N = v.W * v.H, S = forms.map(() => ({ n: 0, x: 0, y: 0, z: [] })); let ox = 0, oy = 0, on = 0;
+    for (let j = 0; j < v.H; j++) for (let i = 0; i < v.W; i++) { const k = j * v.W + i, f = v.id[k]; if (f < 0) { if (v.open[k] === 2) { ox += i; oy += j; on++; } continue; } const s = S[f]; s.n++; s.x += i; s.y += j; if (s.n % 4 === 1) s.z.push(v.zb[k]); }
+    if (!on) return { cam: c.name, steps: 0, pass: false, why: "no opening" };
+    ox /= on; oy /= on; const ax = v.W / 2, ay = v.H, dx = ox - ax, dy = oy - ay, L = Math.hypot(dx, dy);
+    const C = []; S.forEach((s, f) => { if (s.n / N < o.minShare) return; const x = s.x / s.n, y = s.y / s.n, t = ((x - ax) * dx + (y - ay) * dy) / (L * L), d = Math.abs((x - ax) * dy - (y - ay) * dx) / L;
+      if (t < -0.05 || t > 1.05 || d > o.corridor * v.W) return; s.z.sort((a, b) => a - b); C.push({ f, t, z: s.z[s.z.length >> 1] }); });
+    C.sort((a, b) => a.z - b.z); const best = C.map(() => 1);   // longest chain: depth and progress both rise
+    for (let a = 0; a < C.length; a++) for (let b = 0; b < a; b++) if (C[a].z - C[b].z >= o.dz && C[a].t > C[b].t) best[a] = Math.max(best[a], best[b] + 1);
+    const n = C.length ? Math.max(...best) : 0; return { cam: c.name, steps: n, pass: n >= o.steps[0] && n <= o.steps[1] }; });
+  return { id: "R13", pass: res.every(r => r.pass), cams: res, msg: `stepping forms on the line to the opening (want ${o.steps[0]}-${o.steps[1]}; saliency half = lit frames, coherence_shots): ` + res.map(r => `${r.cam} ${r.why || r.steps}${r.pass ? "" : "!"}`).join(", ") };
+}
+module.exports = { r13, r8, r9r12, fromManifest, view, plan, r1, r2, r3, ROLE };
