@@ -1214,8 +1214,8 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3.glb",
-   "md5": "a7f3ff39e98d8ca1ea34aba0d403fe27",
-   "bytes": 582360,
+   "md5": "22ce4f7879e6b67fb0c99a426713b612",
+   "bytes": 582364,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
   },
