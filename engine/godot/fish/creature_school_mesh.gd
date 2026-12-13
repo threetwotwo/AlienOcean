@@ -69,8 +69,13 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     belly, coat mask/colour at body scale, off the outline, veiled again by the water to the eye (far fish stay calm); the lower
 ##     fins take a share (belly_fin 0.35: alone, the dark pectorals over the lifted flank cost the pixel energy the lift saved).
 ##     School view (MSAA off): belly band +1.3 L* (38 % of A2 - A3; 14 % on A2's hard keel/edge pixels), fish C5px 1.62 -> 1.60 x.
+##   Round A5 (blind A22: "still a near-monochrome teal silhouette"): per fish on screen belly - back was 4.1 L*. The mirror shows the
+##     level water (= the water behind the fish) and the downwelling lights the dark back from above, so back and mirror met a few L*
+##     apart; tilting the platelets, a per-fish sheet or a stronger belly lift moved the belly little and cost much pixel energy. The
+##     countershade is the back: cs_back_dark 0.75 (the dorsal coat's diffuse x 0.25 where the skin faces up). A few fish catch the
+##     sun: cs_flash 1 (each fish's own side, with its bank / lean / pitch / heading, mirroring the sun's beam toward the eye).
 const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
-	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4}
+	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0}
 const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35}
 const STYLE_LOOK := {

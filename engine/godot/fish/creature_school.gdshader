@@ -140,6 +140,29 @@ uniform vec2 belly_y = vec2(0.08, -0.03);
 uniform vec3 belly_tint : source_color = vec3(0.77, 0.83, 0.89);
 varying float cl_belly;
 varying vec3 cl_wn;
+// Round A5 (blind A22: "still a near-monochrome teal silhouette"; ask: a real countershade, darker back, a few fish catching the light).
+// Measured on screen (school view; per fish: each screen column's run of one fish, back = its upper 30 %, belly = its lower 30 %):
+// belly - back 4.1 L* (A2 8.0; key frame v7c's small school ~0: one pale value, ~18 L* over the rock behind it). Why so flat: the
+// coat's back (L* 34) and mirror (L* 84) are far apart, but on screen the mirror shows the level water, which is the water behind the
+// fish (Denton's camouflage), and the back's dark coat is lit by the downwelling (brightest on what faces up), so the two meet a few
+// L* apart; A3's small-fish sheet lays every fish's mirror level in the WORLD, so no fish's roll reached it: one value for 160 fish.
+// Trials (fish C5px x target / belly - back): platelets tilted down toward the belly (the mirror sees the veiled floor, ~ the same value
+// as the level water) +0, the per-fish sheet (each fish's own roll) 2.70 x / 5.8 (a different value on every fish = a step at every
+// fish-over-fish edge), the mirror's mask at body scale (the melanophore mask averaged away: a mirror over the dark back) 2.55 x,
+// belly_lift 1.0 1.79 x / 5.2; the pectoral drawn as the flank it covers 2.08 x vs 1.81 (dropped); darkening the back's diffuse 0.8
+// 1.81 x / 8.2: the countershade is the back, not the mirror. Every added value step also lands on the fish-over-fish edges of this
+// dense school at 7.3 m, so a doubled countershade costs pixel energy (A2: 8.0 L* at 2.88 x).
+// cs_back_dark: the back's diffuse coat darkened by this share where the skin faces up (cl_up; the dorsal melanophores: the dark blue-
+//   grey back). 0 = A4's.
+// cs_flash: a few fish catch the sun: the fish's OWN side (its object z, swum, so its bank, lean, pitch and heading spread: per fish,
+//   smooth) taken as a mirror sheet, its reflection of the eye ray against the sun's beam in the water (water_sun_w); where they meet
+//   (cs_flash_cos: the cosine where the flash starts / is full) the mirror shows the sun's in-water irradiance spread over the
+//   forward-scattered disc (x cs_flash / pi). Driven by orientation only, never random: as a fish rolls into the light its flank
+//   flashes, as real silver schools do (the school's own lean / bank: school_node.gd). 0 = off.
+uniform float cs_back_dark = 0.0;
+uniform float cs_flash = 0.0;
+uniform vec2 cs_flash_cos = vec2(0.38, 0.56);
+varying vec3 cl_side;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -215,6 +238,7 @@ void vertex() {
 	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + (NORMAL.z >= 0.0 ? 0.08 : -0.08));
 	cl_pn = (MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz;
 	cl_wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;   // the swum normal before any normal map (belly_lift's smooth facing)
+	cl_side = (MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz;   // round A5: the fish's own side (object z turned by the midline slope)
 }
 
 void fragment() {
@@ -248,6 +272,7 @@ void fragment() {
 		mir = ALBEDO;
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
 	}
+	ALBEDO *= 1.0 - cs_back_dark * cl_up;   // round A5: the dark blue-grey back
 	SPECULAR = specular_amt;
 	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
 	if (use_normal_tex > 0.5) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
@@ -278,7 +303,14 @@ void fragment() {
 		float nv = clamp(dot(pn, vw), 0.0, 1.0);
 		vec3 f = mir * silver_gain;
 		f += (1.0 - f) * pow(1.0 - nv, 5.0) * (1.0 - cl_small);
-		EMISSION = sv * f * creature_water_env(cl_wpos, reflect(-vw, pn));
+		vec3 env = creature_water_env(cl_wpos, reflect(-vw, pn));
+		if (cs_flash > 0.0 && cl_wpos.y < water_y) {
+			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
+			vec3 sd = normalize(cl_side); sd = dot(sd, vw) < 0.0 ? -sd : sd;
+			float fc = smoothstep(cs_flash_cos.x, cs_flash_cos.y, dot(reflect(-vw, sd), normalize(water_sun_w)));
+			env += cs_flash * fc * water_es0 * w_Td(max(water_y - cl_wpos.y, 0.0)) / PI;
+		}
+		EMISSION = sv * f * env;
 	}
 	if (fin_see > 0.0) {
 		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
