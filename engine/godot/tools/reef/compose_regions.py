@@ -24,7 +24,9 @@ while i < len(a):
     elif op == '--clear':
         x, y, R = circ(val); n0 = len(cols); cols = [r for r in cols if not inside(r, x, y, R)]; log['clear ' + val] = n0 - len(cols)
     elif op == '--add':
-        src, c = val.rsplit(':', 1); x, y, R = circ(c); inn = [r for r in rows(json.load(open(src))) if inside(r, x, y, R)]; cols += inn; log['add ' + c] = len(inn)
+        ks = None
+        if val.rsplit(':', 1)[1][:1].isalpha(): val, kk = val.rsplit(':', 1); ks = set(kk.split(','))     # --add <grow>:x,y,r:<kind,...> takes only those kinds (one accent group as its own lever)
+        src, c = val.rsplit(':', 1); x, y, R = circ(c); inn = [r for r in rows(json.load(open(src))) if inside(r, x, y, R) and (ks is None or r[0] in ks)]; cols += inn; log['add ' + c + (' ' + ','.join(sorted(ks)) if ks else '')] = len(inn)
     elif op == '--skin':     # re-check every kept colony on the CURRENT skin (layout items move between rounds; locked lists come from older skins):
         # world rule R16 hard ground (substrate.py: sand-rooted non-sand-dwellers go), keep_free spheres of placed items (centre inside r + 0.1 m goes)
         # and floating (no skin within 0.35 m goes)
