@@ -14,7 +14,7 @@
 // node bake_kinds.js <grow.json ...> --out <dir>
 const fs = require('fs'), path = require('path');
 const PF = process.env.PROJECT_FILES || '/mnt/project-files';
-const C = require(PF + '/life/colony_maker/colony.js');
+const C = require(process.env.COLONY_JS || PF + '/life/colony_maker/colony.js');     // COLONY_JS: bake from a candidate (plans/coral_shapes/candidates/colony_vN.js, gap plan rule 13 Dec: candidates bake under their versioned names into their own lib, live colony.js untouched)
 const args = process.argv.slice(2), oi = args.indexOf('--out'), out = args[oi + 1], grows = args.filter((a, i) => i !== oi && i !== oi + 1);
 const AGE_MAX = +(process.env.AGE_MAX || 2.2);     // past this the maker's colonies stop widening (bake 5 Dec: D/W fell to 0.2-0.7 at age 2.8-20)
 const TILTS = [0, 45, 90], DRAW = 1.17, CLASS_Q = +(process.env.CLASS_Q || 1.56), MAX_CLASSES = +(process.env.MAX_CLASSES || 5);

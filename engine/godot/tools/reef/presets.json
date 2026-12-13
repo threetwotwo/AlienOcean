@@ -2270,7 +2270,7 @@
    "standoff": 1,
    "kinds": [
     "crust",
-    "plate",
+    "wall_plates",
     "sponge",
     "fan",
     "cup_coral",
@@ -2278,7 +2278,10 @@
     "table",
     "brain",
     "boulder",
-    "staghorn"
+    "staghorn",
+    "finger",
+    "leather",
+    "cathedral_spire"
    ],
    "weight": {
     "brain": 1.7,
@@ -2290,7 +2293,11 @@
     "fan": 0.6,
     "plate": 0.6,
     "sponge": 0.5,
-    "cup_coral": 2.5
+    "cup_coral": 2.5,
+    "wall_plates": 0.8,
+    "finger": 1.5,
+    "leather": 1,
+    "cathedral_spire": 0.4
    },
    "maxR": {
     "boulder": 1.2,
@@ -2338,7 +2345,37 @@
     "table": 1,
     "plate": 1
    },
-   "depthFree": 1
+   "depthFree": 1,
+   "lightWin": {
+    "table": [
+     0.7,
+     1
+    ],
+    "finger": [
+     0.7,
+     1
+    ],
+    "brain": [
+     0.4,
+     0.75
+    ],
+    "staghorn": [
+     0.4,
+     0.75
+    ],
+    "wall_plates": [
+     0.2,
+     0.5
+    ],
+    "sponge": [
+     0.2,
+     0.5
+    ],
+    "cup_coral": [
+     0,
+     0.2
+    ]
+   }
   },
   "sky": {
    "rays": 24,
@@ -2357,22 +2394,32 @@
   "note_v02": "13 Dec manifest v0.2: relief/hot spots off (wall rules starved the heads: 171 colonies), cover cap .85; weights table/staghorn 2, brain .7 (brain was 52 %)",
   "note_v03": "13 Dec manifest v0.3: table maxR .7, plate .5 (a 4 m table hung off a 2 m head; with capMax 2 the widest is ~3.3 m)",
   "seat": {
-   "buryMax": 0.3,
+   "buryMax": 0.6,
    "hd": {
     "brain": 0.5,
     "boulder": 0.6,
     "table": 0.3,
     "plate": 0.25,
-    "sponge": 1.0,
+    "sponge": 1,
     "staghorn": 0.6,
-    "fan": 1.0,
+    "fan": 1,
     "wall_whip": 1.5,
     "crust": 0.15,
-    "cup_coral": 0.5
+    "cup_coral": 0.5,
+    "wall_plates": 0.5,
+    "finger": 0.7,
+    "leather": 0.7,
+    "cathedral_spire": 1.5
+   },
+   "lowWater": 0.05,
+   "sandLaps": true,
+   "profile": {
+    "table": "table"
    }
   },
   "note_bury": "13 Dec: seat.buryMax .3 (SurfGrow BURY LIMIT, rough seats shrink to fit) + build_cells --lift_skirt 1 + skin inside faces dropped: reef vertices inside rock 64 % -> 12 % (buried.py parity check; coherence lead bar <= 15 %)",
   "note_v033": "13 Dec manifest v0.3.3: brain weight 1.7 -> brain 45 % of cover (rule 6 band 40-50 %; 1.6 gave 40, 2.0 gave 52)",
-  "rules_v8": true
+  "rules_v8": true,
+  "note_v041": "13 Dec manifest v0.4.1 (Fable r2: medium forms on the heads): v8 rows cathedral_spire/wall_plates/finger/leather (wall_plates replaces plate), rule 5 light bands (run.lightWin), seat lowWater .05 (no colony above low water: 3 whips + 1 table broke the surface), sandLaps (sand against a colony is sediment, only rock counts as relief), table profile (rock may fall away under the canopy: tables overhang rims), buryMax .3 -> .6 (medium 25 -> 80; buried re-measured)"
  }
 }

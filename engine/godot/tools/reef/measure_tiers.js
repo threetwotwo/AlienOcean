@@ -19,7 +19,7 @@
 // node measure_tiers.js <lib dir> --grow <grow.json>[,<grow.json>...] [kind ...]
 const fs = require('fs'), path = require('path');
 const PF = process.env.PROJECT_FILES || '/mnt/project-files';
-const C = require(PF + '/life/colony_maker/colony.js'), L = require(PF + '/world/lod/lodkit.js');
+const C = require(process.env.COLONY_JS || PF + '/life/colony_maker/colony.js'), L = require(PF + '/world/lod/lodkit.js');
 const A = process.argv.slice(2), gi = A.indexOf('--grow'), GROWS = gi >= 0 ? A[gi + 1].split(',') : [];
 if (gi >= 0) A.splice(gi, 2);
 const dir = A[0], only = A.slice(1), libPath = path.join(dir, 'library.json'), lib = JSON.parse(fs.readFileSync(libPath));

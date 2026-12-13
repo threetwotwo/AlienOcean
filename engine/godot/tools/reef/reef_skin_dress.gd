@@ -123,6 +123,13 @@ func _run() -> void:
 				var b2: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb(); bb = b2 if first else bb.merge(b2); first = false
 		if first: continue
 		var c: Vector3 = sg.call(bb.get_center()); keep_free.append([c.x, c.y, c.z, maxf(bb.size.x, bb.size.z) * 0.5])
+	# fish school homes (manifest schools, v0.4.1: data, keep 1.5 m clear) and keep_clear volumes: no grown colony within r of them
+	for sc in d.manifest.get("schools", []):
+		var g: Vector3 = sg.call(d.to_world(sc.home)); keep_free.append([g.x, g.y, g.z, 1.5])
+	for kc in d.manifest.get("keep_clear", []):
+		if not kc.has("at"): continue
+		var g2: Vector3 = sg.call(d.to_world(kc.at)); var sz: Array = kc.get("size", [1.0, 1.0, 1.0])
+		keep_free.append([g2.x, g2.y, g2.z, maxf(float(sz[0]), float(sz[1])) * 0.5 + 0.5])
 	var out := {"format": "reef-skin/1", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": sy, "cell": cell,
 		"cores": cores, "cells": [], "step": 1.0, "split": "dress manifest: sand grid then skirts (ground), rock pieces from rock_from",
 		"rock_from": rock_from, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
