@@ -707,6 +707,30 @@ func _run() -> void:
 					for j in range(i + 1, s.sim.N): nnd_min = minf(nnd_min, s.sim.world_pos(i).distance_to(s.sim.world_pos(j)))
 		_add("S24", "sergeant major group (damsel, 20 fish, home 0.8 m) hangs over its coral for 60 s: centre within 1.2 m of home, <= 10 % beyond 2 m, none in rock, nobody closer than 0.3 BL", cmax <= 1.2 and far_share <= 0.1 and inside == 0 and nnd_min >= 0.3 * 0.11,
 			{"centre_max_m": snappedf(cmax, 0.01), "beyond_2m_share_max": snappedf(far_share, 0.01), "inside": inside, "nnd_min_m": snappedf(nnd_min, 0.001)})
+	# S25 (13 Dec 2026): the floor under a fish is the first face BELOW it. A juvenile school (0.2 m) round a home under a table-like
+	# plate (2.4 x 0.2 x 2.4 m, its underside 1.2 m over the sand) for 30 s: share of fish-steps pressed against the plate's underside
+	# (within 0.15 m below it). Before, the plate's TOP was taken for the floor and the depth band lifted the fish into its underside.
+	if _want("S25"):
+		_new_world()
+		_rock(Vector3(0, -18.7, 0), Vector3(2.4, 0.2, 2.4))       # underside y -18.8 (1.2 m over the sand at -20)
+		await _settle_physics()
+		var s := FishSchool.new()
+		s.species_id = "trevally"; s.count = 40; s.seed_ = 25; s.home = Vector3(0.0, -19.3, 0.0); s.tethered = true; s.threaded = false
+		s.use_asset = false; s.body_m = 0.2; s.home_radius_m = 0.6; s.curious = 0.0; s.process_mode = Node.PROCESS_MODE_DISABLED
+		world.add_child(s)
+		var pressed := 0; var under := 0; var inside := 0
+		for f in 900:
+			s.advance(1.0 / 30.0)
+			if f < 150: continue
+			for i in s.sim.N:
+				var wp: Vector3 = s.sim.world_pos(i)
+				if absf(wp.x) < 1.1 and absf(wp.z) < 1.1:
+					under += 1
+					if wp.y > -18.95: pressed += 1
+				if _inside_rock(wp): inside += 1
+		var share: float = float(pressed) / maxf(under, 1)
+		_add("S25", "fish under a table plate keep off its underside (the floor is the first face below the fish): <= 5 % of fish-steps under the plate within 0.15 m of it, none in rock",
+			share <= 0.05 and inside == 0 and under > 0, {"pressed_share": snappedf(share, 0.001), "fish_steps_under": under, "inside": inside})
 	if _want("S10"):
 		_new_world(); await _settle_physics()
 		var s := _school("lagoon_baitfish", 120, 2, Vector3(0, -6, 0), true, true)

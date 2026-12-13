@@ -231,7 +231,8 @@ func _build_grid(cs: float) -> void:
 		else: _grid[k] = PackedInt32Array([i])
 
 # ---------------------------------------------------------------- one step
-## env (all optional, metres): floor_height(x, z) -> float (-INF none), water_y(x, z, t) -> float,
+## env (all optional, metres): floor_height(x, z) -> float (-INF none), floor_below(x, y, z) -> float (the floor under that point;
+##   preferred), water_y(x, z, t) -> float,
 ##   nearest_surface(p, r) -> {dist, normal, point} or {}, segment_hit(a, b) -> {point, normal} or {}, current(p, t) -> Vector3
 func step(env: Dictionary = {}) -> void:
 	var kk: int = p.k
@@ -699,6 +700,7 @@ func _closest_on_actor(a: Dictionary, q: Vector3) -> Vector3:
 ## Floor, surface, current and rock-ahead for the fish due this step (staggered: env_period). Main thread only (physics).
 func world_queries(env: Dictionary) -> void:
 	var fh = env.get("floor_height")
+	var fb = env.get("floor_below")     # optional (x, y, z) -> the first floor BELOW that point (preferred over floor_height)
 	var wy = env.get("water_y")
 	var ns = env.get("nearest_surface")
 	var cur = env.get("current")
@@ -711,7 +713,10 @@ func world_queries(env: Dictionary) -> void:
 	for i in N:
 		if (i + steps) % per != 0: continue
 		var wpos := origin + x[i] * bl
-		if fh != null:
+		if fb != null:      # the floor under the fish itself (a lintel or a table plate above it is not its floor)
+			var f2: float = fb.call(wpos.x, wpos.y, wpos.z)
+			_floor_y[i] = (f2 - origin.y) / bl if f2 > -INF else -INF
+		elif fh != null:
 			var f: float = fh.call(wpos.x, wpos.z)
 			_floor_y[i] = (f - origin.y) / bl if f > -INF else -INF
 		if ns != null:
