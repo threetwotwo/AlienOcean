@@ -266,7 +266,7 @@ def _cage(rec_dict, tmp_path, name):
     p = str(tmp_path / f'{name}.json'); json.dump(rec_dict, open(p, 'w'))
     rec = adapt(p); form = Form(rec); B = build_cage(form, Chart(form), rec); M, G = B.mouth, B.gill
     C = dict(faces=[list(map(int, f)) for f in B.mesh.faces], ftag=B.mesh.ftag, rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures,
-             sharp=[[int(a), int(b)] for a, b in B.sharp], sink=sorted(int(v) for v in B.sink), plate_rows=B.plates.rows, nostrils=B.nostrils,
+             sharp=[[int(a), int(b)] for a, b in B.sharp], sink=sorted(int(v) for v in B.sink), walls=sorted(int(v) for v in getattr(B, 'walls', ())), plate_rows=B.plates.rows, nostrils=B.nostrils,
              xend=form.XEND, tail_edge=[int(v) for v in B.tail_ring], openings=dict(jr=M.jr, mouth_rows=[list(map(int, r)) for r in M.MROWS], mouth_lining_rows=M.NF,
                                            lip_rows=M.lip_rows, lip_gap=B.lip_gap, rictal=getattr(M, 'rictal', None), lip_sag=getattr(M, 'lip_sag', None), lip_space=getattr(M, 'lip_space', None),
                                            cavity_rows=[list(map(int, r)) for r in M.CROWS + M.DOME] + [[int(M.gut)]],
@@ -1401,10 +1401,10 @@ def _plain(tmp_path):
 
 def test_plate_margins_lie_on_rows_of_the_cage(tmp_path, monkeypatch):
     """bone plates are geometry (PL1): the gill cover's free margin has a bevel row beside it on the plate's step (a lens that
-    leaves the margin and comes back to it), and both rows are sharp edges, on both sides. What stands round the eye is no
+    leaves the margin and comes back to it), on both sides, shaded smooth (one skin: GC1). What stands round the eye is no
     plate of the cage's (EY7: the form's own soft tissue, test_the_eye_surround_is_the_forms_own_soft_tissue). Planted: the
     bevel row laid on the margin itself (the 0.6.x cage: the cover's edge one soft swell, the head a smooth hull without the
-    normal map), the rows shaded smooth, no rows on the gill cover."""
+    normal map), no rows on the gill cover."""
     from creature_maker.checks import plate_rows_check
     from creature_maker.cage import plates
     C, V, rec, form, B = _plain(tmp_path); R = plate_rows_check(C, V, form)
@@ -1425,10 +1425,10 @@ def test_plate_margins_lie_on_rows_of_the_cage(tmp_path, monkeypatch):
 
 
 def test_preopercle_limb_is_carried_by_a_bent_ring(tmp_path, monkeypatch):
-    """the preopercle's upright limb lies on one template ring bent onto it, with a bevel row in front (on the plate) and a gap
-    row behind, sunk under the skin (no opening behind this margin: the thin dark line between two plates). A limb close behind
-    a large eye is carried by the rear side of the eye patch's frame: margin and gap its whole height, the bevel row only where
-    the band in front is whole. Planted: a limb further from every ring than a ring can be bent is left to the bake, not forced."""
+    """the preopercle's upright limb lies on one template ring bent onto it, with a bevel row in front on the plate's step: the foot
+    and the top of the one skin's step over the bone's edge (critic loop round 4: no gap row, nothing sunk or sharp, GC1). A limb
+    close behind a large eye is carried by the rear side of the eye patch's frame: the margin its whole height, the bevel row only
+    where the band in front is whole. Planted: a limb further from every ring than a ring can be bent is left to the bake, not forced."""
     from creature_maker.checks import plate_rows_check
     from creature_maker.cage import plates
 
@@ -1441,10 +1441,11 @@ def test_preopercle_limb_is_carried_by_a_bent_ring(tmp_path, monkeypatch):
     for r in rows:
         m = np.array(r['margin'][1:-1]); off = V[m, 0] - np.interp(V[m, 1], limb[o, 1], limb[o, 0])
         assert np.abs(off).max() < 0.004, off                                              # the ring lies on the limb (a ring spacing is 1.8 % SL)
-        assert len(r['bevel']) == len(r['margin']) == len(r['gap'])
-        assert V[r['bevel'][1:-1], 0].mean() < V[m, 0].mean() < V[r['gap'][1:-1], 0].mean()      # the plate in front, the gap behind
-        assert np.median(-form.sd_full(V[r['gap'][1:-1]], cleft=False)) > 0.5 * plates.GAP_D and set(r['gap'][1:-1]) <= set(C['sink'])
-    # a raised limb (PL4, head round 5): the ring in front of the margin stands on the level limb (form.PREOP_LIMB) and is sharp.
+        assert len(r['bevel']) == len(r['margin']) and r['gap'] is None
+        assert V[r['bevel'][1:-1], 0].mean() < V[m, 0].mean()                                    # the plate in front
+        rv = set(r['bevel']) | set(r['margin']) | set(r['shoulder'] or [])
+        assert not rv & set(C['sink']) and not any(a in rv and b in rv for a, b in C['sharp'])     # one skin: nothing sunk, nothing sharp
+    # a raised limb (PL4, head round 5): the ring in front of the margin stands on the level limb (form.PREOP_LIMB).
     # Planted: the limb run out into the cheek (the round-4 wedge: its margin a cut)
     from creature_maker.checks import limb_check, grad
     L = limb_check(C, V, form); assert L['PL4_pass'] and L['PL4_limbs'] == 2, L
@@ -1452,7 +1453,7 @@ def test_preopercle_limb_is_carried_by_a_bent_ring(tmp_path, monkeypatch):
     assert not limb_check(C, V2, form)['PL4_pass']
     C, V, rec, form, B = shifted(6.4, 'preop_on_the_eye_frame'); rows = [r for r in C['plate_rows'] if r['name'] == 'preopercle']
     assert B.plates.preop is not None and B.plates.preop['i'] == max(b[1] for b in B.blk) and len(rows) == 2 and plate_rows_check(C, V, form)['PL1_pass']
-    for r in rows: assert len(r['gap']) == len(r['margin']) and (r['bevel'] is None or len(r['bevel']) < len(r['margin']))
+    for r in rows: assert r['gap'] is None and len(r['margin']) >= len(r['bevel'])
     monkeypatch.setattr(plates, 'BEND_MAX', 0.05)
     C, V, rec, form, B = shifted(11.8, 'preop_too_far')
     assert B.plates.preop is None and not any(r['name'] == 'preopercle' for r in C['plate_rows']) and plate_rows_check(C, V, form)['PL1_pass']
@@ -1475,15 +1476,13 @@ def test_preopercle_margin_turns_the_corner_onto_its_lower_limb(tmp_path):
     C, V, rec, form, B = preop([[67.5, 33], [73.5, 9], [75, -15], [72, -24], [63, -27], [50, -29]], 'preop_L')
     lo = B.plates.preop['lower']; rows = [r for r in C['plate_rows'] if r['name'] == 'preopercle']
     assert lo is not None and B.plates.lower_note == 'margin along both limbs' and len(rows) == 2, B.plates.lower_note
-    limb = plates.lower(form.preop); o = np.argsort(limb[:, 0]); sink = set(C['sink'])
+    limb = plates.lower(form.preop); o = np.argsort(limb[:, 0])
     for r in rows:
-        assert r['lower'] == len(lo['rings']) + 1 and len(r['bevel']) == len(r['margin']) and len(r['gap']) == len(r['gap_m'])
+        assert r['lower'] == len(lo['rings']) + 1 and len(r['bevel']) == len(r['margin']) and r['gap'] is None
         m = np.array(r['margin'][-r['lower'] + 1:], int)                 # the lower limb's margin vertices past the corner
         assert np.abs(V[m, 1] - np.interp(V[m, 0], limb[o, 0], limb[o, 1])).max() < 0.004
-        k = len(r['margin']) - r['lower'] + 1                            # the plate above the lower limb, the gap below it
+        k = len(r['margin']) - r['lower'] + 1                            # the plate above the lower limb
         assert (V[np.array(r['bevel'][k:-1]), 1] > V[m[:-1], 1]).all()
-        gl = [g for g, mm in zip(r['gap'], r['gap_m']) if mm in set(m[:-1].tolist())]
-        assert gl and all(V[g, 1] < V[mm, 1] for g, mm in zip(r['gap'], r['gap_m']) if g in gl) and set(r['gap'][1:-1]) <= sink
     assert plate_rows_check(C, V, form)['PL1_pass']
     R = preop_limbs_check(C, V, form); assert R['PL5_pass'] and min(R['PL5_cover'].values()) >= 0.8 and 'lower+1' in R['PL5_cover'], R
     u = np.asarray(plates.upright(form.preop), float); c = copy.deepcopy(C)
@@ -1714,49 +1713,50 @@ def test_nostrils_are_pits_in_the_cage(tmp_path):
     assert not nostril_check(dict(C, nostrils=[dict(m, laid=m['laid'] and m['side'] > 0) for m in C['nostrils']]), V, form, rec)['NO1_pass']
 
 
-def test_a_plates_edge_is_a_wall_under_its_bevel_row(tmp_path):
-    """the cage's edge of a bone plate is a wall, not the form's bevel (PL1): after the snap each bevel row keeps its height over
-    its margin row and lies EDGE_W from it along the skin; a row comes to that over EDGE_END pairs from each end
-    (a lens from its end vertices); the gill cover's margin row is the flap's own edge; a gap row comes to its depth from its ends.
-    Planted: a bevel row left a bevel's width from its margin (round 1: "a wide, faceted bevelled ribbon")."""
+def test_the_gill_cover_is_one_skin_with_a_thin_free_edge(tmp_path):
+    """critic loop round 4 (critiques r0-r2 fault 1 "the head is a separate shell", export r19 items 4-5, Fable 11 Dec: a faceted
+    flap, a jagged preopercle hook, damsel shards, black crescents). The gill cover is bone under ONE skin: no row of the cover or
+    the preopercle is sharp, sunk or a wall (GC1); its free edge is a thin fold of the skin (plates.FLAP_T) over the bone that
+    thins to it (GC2: the bevel row stays on the bone where the form put it, the crest row stands on the fold, the margin low on
+    its rear), with the flap's copy as the margin; the opening under it is a narrow shadowed slit from the side, below and behind
+    (GC3). edge() keeps a buried margin's bevel row at its height and slides it to STEP_W from the margin (the step in the grey
+    shots), nothing sharp or registered as a wall. Planted: round 3's preopercle (rows sharp, margin sunk into a
+    gap), round 3's bullnose (crest and margin at the bone's height), the body's lip 0.6 % SL back and 0.3 % SL under (a hole)."""
     from types import SimpleNamespace as NS
     from creature_maker.cage import plates
-    from creature_maker.checks import plate_rows_check, PL1_EDGE_MAX
-    from creature_maker.form import grad, sstep
-    flat = NS(sd_body=lambda P: np.asarray(P, float)[..., 2]); E = plates.EDGE_END; n = 2 * E + 4
-    wide = lambda k: 0.009 * (1 - sstep(np.minimum(k, n - 1 - k) / E) * (1 - plates.EDGE_W / 0.009))      # a row comes to its wall over EDGE_END pairs from each end
-    M = np.c_[np.linspace(0, 0.01 * (n - 1), n), np.zeros(n), np.zeros(n)]; T = M[1:-1] + [0, -0.009, 0.004]; k = np.arange(1, n - 1)
-    B = NS(form=flat, plates=NS(rows=[dict(name='gill cover', side=1, bevel=[0] + list(range(n, 2 * n - 2)) + [n - 1], margin=list(range(n)), gap=None, lens=True)]))
-    W = plates.edge(B, np.r_[M, T])       # a lens: its two end vertices are the margin's own
-    assert np.allclose(W[n:, 2], 0.004) and np.allclose(-W[n:, 1], wide(k)) and np.allclose(-W[n + E - 1:2 * n - 2 - E + 1, 1], plates.EDGE_W) and np.allclose(W[:n], M)
-    assert B.walls == set(range(n, 2 * n - 2))      # the wall's vertices, registered: the bake keeps their faces flat (export, P6_wall_z_p10)
-    T = M + [0, -0.009, 0.004]; k = np.arange(n)
-    B = NS(form=flat, plates=NS(rows=[dict(name='maxilla', side=1, bevel=list(range(n, 2 * n)), margin=list(range(n)), gap=None)]))
-    W = plates.edge(B, np.r_[M, T]); w = -W[n:, 1]       # a row that runs on past its plate: eased in from its end pairs
-    assert np.isclose(w[0], 0.009) and np.isclose(w[-1], 0.009) and np.allclose(w, wide(k)) and np.allclose(w[E:-E], plates.EDGE_W) and np.all(np.diff(w[:E + 1]) < 0)
-    assert B.walls == set(range(n + 1, 2 * n - 1))  # (its end pairs stay where they were: no wall there)
-    C, V, rec, form, B = _plain(tmp_path); R = plate_rows_check(C, V, form)
-    assert R['PL1_pass'] and R['PL1_edge_w_max_pctSL'] <= PL1_EDGE_MAX * 100, R
-    for p in C['plate_rows']:
-        if p['name'] != 'gill cover': continue
-        flap = set(next(s for s in B.gill.slits if s['side'] == p['side'])['A']); assert set(p['margin'][1:-1]) <= flap and p['lens']
-        b, m = np.array(p['bevel'][E:-E]), np.array(p['margin'][E:-E]); d = V[b] - V[m]; assert len(b) >= 2
-        st = next(q['step'] for q in form.PLATES if q['name'] == 'gill cover')
-        assert np.all(form.sd_body(V[b]) > 0.5 * st)     # the plate keeps its step to its edge, over its slit (PL3) ...
-        hb, hm = form.sd_body(V[b]), form.sd_body(V[m]); hk = form.sd_body(V[np.array(p['crest'][E:-E])])
-        assert np.all(hm < 0.5 * hb) and np.all(hm > 0.1 * hb) and np.all((hk > hm) & (hk < hb))      # ... and turns down over a round (plates.round_edge): crest, then the margin low on it
-        nb = grad(form.sd_body, V[m]); assert np.median(np.linalg.norm(d - (d * nb).sum(1, keepdims=True) * nb, axis=1)) < 1.5 * plates.EDGE_W      # along the skin
-        V2 = V.copy(); V2[b] = V[b] + 0.008 * d / np.linalg.norm(d, axis=1, keepdims=True); R2 = plate_rows_check(C, V2, form)
-        assert not R2['PL1_pass'] and any('ribbon' in f for f in R2['PL1_faults']), R2
-    from creature_maker import pose
-    wc = pose.cover_weights(C, V, rec)
-    for p in C['plate_rows']:
-        if p.get('lens') and p.get('bevel'): assert np.allclose(wc[p['bevel'][1:-1]], wc[p['margin'][1:-1]])        # the wall turns with its edge when the cover flares
-    raw = json.load(open(TREV)); C, V, rec, form, B = _cage(raw, tmp_path, 'trev_edge')
-    pre = [p for p in C['plate_rows'] if p['name'] == 'preopercle' and p.get('gap')]
-    for p in pre:
-        g = p['gap'][1:-1]; d = [B.sink[v] for v in g]
-        assert max(d) <= plates.GAP_D + 1e-12 and (len(g) < 5 or (d[0] < d[len(g) // 2] and d[-1] < d[len(g) // 2])), d      # the gap fades out at its ends
+    from creature_maker.checks import gill_skin_check, plate_rows_check, GC2_EDGE, GC3_DARK_MAX, grad
+    from creature_maker.form import sstep
+    flat = NS(sd_body=lambda P: np.asarray(P, float)[..., 2]); n = 8
+    M = np.c_[np.linspace(0, 0.07, n), np.zeros(n), np.zeros(n)]; T = M[1:-1] + [0, -0.009, 0.004]
+    B = NS(form=flat, plates=NS(rows=[dict(name='preopercle', side=1, bevel=[0] + list(range(n, 2 * n - 2)) + [n - 1], margin=list(range(n)), gap=None, lens=True)]))
+    W0 = np.r_[M, T]; W = plates.edge(B, W0.copy()); E = plates.EDGE_END; k = np.arange(1, n - 1)
+    w = 0.009 * (1 - sstep(np.minimum(k, n - 1 - k) / E) * (1 - plates.STEP_W / 0.009))
+    assert np.allclose(W[:n], M) and np.allclose(W[n:, 2], 0.004) and np.allclose(-W[n:, 1], w) and np.allclose(-W[n + E - 1:2 * n - 2 - E + 1, 1], plates.STEP_W)
+    assert B.walls == set()          # a buried margin: the skin's step, its height kept, slid to STEP_W (eased from its ends), baked as all the skin
+    for name, raw in (('plain', json.load(open(REC))), ('trev_skin', json.load(open(TREV)))):
+        C, V, rec, form, B = _cage(raw, tmp_path, name)
+        R = gill_skin_check(C, V, form, rec); assert R['GC1_pass'] and R['GC2_pass'] and R['GC3_pass'], R
+        assert all(GC2_EDGE[0] * 100 <= e <= GC2_EDGE[1] * 100 for e in R['GC2_edge_pctSL']) and max(R['GC3_dark_pctSL'].values()) <= GC3_DARK_MAX * 100
+        assert plate_rows_check(C, V, form)['PL1_pass']
+        for p in C['plate_rows']:
+            if p['name'] != 'gill cover': continue
+            flap = set(next(s_ for s_ in B.gill.slits if s_['side'] == p['side'])['A']); assert set(p['margin'][1:-1]) <= flap and p['lens']
+            E = plates.EDGE_END; b, m, k = (np.array(p[q][E:-E], int) for q in ('bevel', 'margin', 'crest'))
+            hb, hm, hk = form.sd_body(V[b]), form.sd_body(V[m]), form.sd_body(V[k])
+            assert np.all(hk <= plates.FLAP_T * 1.01) and np.all(hm < hk) and np.all(hb > 2 * hk), (hb, hk, hm)      # the bone thins to a thin fold
+            assert not (set(p['bevel'][1:-1]) & set(C['walls']))        # the bevel row stays on the bone (the form's own shading)
+        pre = [p for p in C['plate_rows'] if p['name'] == 'preopercle']
+        if pre:
+            c = dict(C, sharp=C['sharp'] + [[int(a), int(b_)] for p in pre for a, b_ in zip(p['margin'][:-1], p['margin'][1:])]); assert not gill_skin_check(c, V, form, rec)['GC1_pass']
+            m_ = [int(v) for v in pre[0]['margin'][1:-1]]; V2 = V.copy(); V2[m_] -= 0.0025 * B.VN[m_]
+            assert not gill_skin_check(dict(C, sink=sorted(set(C['sink']) | set(m_))), V2, form, rec)['GC1_pass']
+        V2 = V.copy(); V3 = V.copy()
+        for p in C['plate_rows']:
+            if not p.get('open'): continue
+            k_, m_, b_ = (np.array(p[q][1:-1], int) for q in ('crest', 'margin', 'bevel')); hb = form.sd_body(V[b_])[:, None]
+            for q_, f_ in ((k_, 0.79), (m_, 0.29)): V2[q_] = V[q_] + (f_ * hb - form.sd_body(V[q_])[:, None]) * grad(form.sd_body, V[q_])
+            l_ = np.array([v for v in p['lip'] if v >= 0], int); V3[l_] = V[l_] + np.array([0.006, 0, 0]) - 0.003 * grad(form.sd_body, V[l_])
+        assert not gill_skin_check(C, V2, form, rec)['GC2_pass'] and not gill_skin_check(C, V3, form, rec)['GC3_pass']
 
 
 def test_nostril_rings_lie_on_their_cell(tmp_path):
@@ -1792,23 +1792,23 @@ def test_the_fold_behind_the_lips_runs_out_round_the_mouth_corner(tmp_path):
 
 def test_the_preopercle_stands_on_the_gill_cover(tmp_path):
     """bone on bone: the preopercle stands on the gill cover that runs on under its margin (PL2: the bone one bevel inside the
-    margin is thicker than the bone one bevel outside it), and in the cage the plate is flat to its margin row and falls into the
-    gap as a wall (PL1: the margin row at its bevel row's height). Planted: the preopercle laid on the bare body beside the
+    margin is thicker than the bone one bevel outside it), and in the cage the bevel row stands on that step within the bone's
+    own bevel of its margin (PL1: the skin's step, no ribbon). Planted: the preopercle laid on the bare body beside the
     cover (flush with it where the cover is as thick: "a knife-cut slit with no plate relief either side", grey read of round
-    1); the margin row left at the bevel's foot (two slopes into a V)."""
+    1); the bevel row laid on the bare body (no step)."""
     from creature_maker.checks import plate_rows_check, plate_stand, PL2_SHARE
     from creature_maker.form import Form, grad
     raw = json.load(open(REC)); G = raw['record']['skeleton']['gills']; G['preopercle'] = [[p[0] + 11.8, p[1]] for p in G['preopercle']]
     C, V, rec, form, B = _cage(raw, tmp_path, 'preop_stand'); S = plate_stand(form); P = plate_rows_check(C, V, form)
     assert S['PL2_pass'] and S['PL2_plates'] and S['PL2_plates'][0]['step_share'] >= PL2_SHARE, S
-    assert P['PL1_pass'] and P['PL1_margin_top_share_min'] is not None and P['PL1_margin_top_share_min'] >= 0.7, P
+    assert P['PL1_pass'] and P['PL1_step_w_max_bevels'] is not None and P['PL1_step_w_max_bevels'] <= 1.6, P
     f2 = Form(rec)
     for p in f2.PLATES:
         if p.get('stand') is not None: p['stand'] = (p['stand'][0], np.zeros_like(p['stand'][1]))
     assert not plate_stand(f2)['PL2_pass'], plate_stand(f2)
     row = next(r for r in C['plate_rows'] if r['name'] == 'preopercle' and r.get('bevel') and len(r['bevel']) == len(r['margin']))
-    m = np.array(row['margin'], int); V2 = V.copy(); V2[m] = V[m] - form.sd_body(V[m])[:, None] * grad(form.sd_body, V[m])
-    assert any('no wall over the gap' in f for f in plate_rows_check(C, V2, form)['PL1_faults'])
+    b = np.array(row['bevel'][1:-1], int); V2 = V.copy(); V2[b] = V[b] - form.sd_body(V[b])[:, None] * grad(form.sd_body, V[b])      # the bevel row laid on the bare body
+    assert any("bevel row not on the plate's step" in f for f in plate_rows_check(C, V2, form)['PL1_faults'])
 
 
 def test_the_lips_end_on_a_rictal_fold_and_close_as_near_as_they_can(tmp_path, monkeypatch):
