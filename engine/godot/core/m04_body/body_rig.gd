@@ -179,6 +179,8 @@ func head_pt(p: Vector3) -> Vector3:
 
 ## (Route A lever 1) everything that follows from the lengths (BodyLengths.apply)
 const ARM_T := Vector2(0.245, 0.228)    # m: Thalassa's upper arm and forearm, the lengths the swim's arm poses were authored on
+const WAIST_CHEST_T := 0.195            # m: Thalassa's waist to chest and pelvis to waist (TRUNK_T's two links; NECK_LEN_T / NECK_BASE_T are below)
+const PELVIS_WAIST_T := 0.160
 const TRUNK_T := 0.355                   # m: Thalassa's waist-to-chest + pelvis-to-waist (the swim wave's sizes were authored on it)
 const LEG_T := 0.680                     # m: Thalassa's thigh + shin
 var trunk_k := 1.0
@@ -1473,6 +1475,7 @@ const BR_LOCK_MAX := Vector2(0.60, 0.20)     # rate eased at most +-60 % idle (s
 const BR_LOCK_RATE := 2.0         # 1/s: the correction itself eases in (no rate step when the ratio changes)
 const BR_LOCK_SWITCH := 0.04      # turns: a new count of strokes a breath (kicks a stroke) takes over within this of its beat (swim r7)
 const BR_EXT := 0.050             # rad: rib cage extension at a full resting inhale, any orientation (spine r1: critique r5 asks 3-5 deg of spine flex; it was 0.010 standing, 0.006 prone, a plank between living hands and head; now 2.7-3.0 deg, sternum 6 mm)
+const BR_EXT_WAVE := 0.006        # rad: the same while the kick's wave runs through her trunk (the prone extension the wave's sizes were authored on, see _breath_body)
 const BR_LIFT := 0.0020           # m: chest lift along its up, standing (prone 0.0010)
 const BR_SHRUG := 0.0030          # m: shoulder rise through the clavicles, standing (prone 0.0018)
 const BR_OPEN := Vector3(0.012, 0.0, 0.028)   # chest scale (x across, z front to back) at a full resting inhale
@@ -1604,6 +1607,14 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	# depth 2.1 at a cruise doubled the 2.9 deg resting extension onto the kick's wave
 	# and at work the braced trunk lets the breath bend it half as far (ex: the brain's exertion; 1 at rest)
 	var ext := BR_EXT * e * minf(depth, 1.0) * lerpf(1.0, 0.5, ex)
+	# (J71, model-agnostic) ROOT of the cruise's trunk bend reading 7.5 deg a kick at 20 Hz and 9.0 at 120 (band 6-8): the
+	# breath's extension rode on the kick's wave as a slow 2 deg swing of the rib cage against the pelvis (0.36 Hz under
+	# the 0.8 Hz kick), so a kick's peak-to-peak bend went by where the breath stood in it (per kick 6.6-10.1 deg; 5.4-7.9
+	# before spine r1). The wave's sizes (SW_Y) were authored on a prone trunk that breathed 0.006 rad: the spine's
+	# extensors are the wave's drivers, so while the wave runs through her trunk (_sw_wave_w, the share of a full cruise
+	# wave in it) the breath bends it that little and fills the ribs instead (lift, breath_scale). The float, the rest
+	# and the land keep spine r1's extension. Slow swing 2.0 -> 0.3 deg
+	ext = lerpf(ext, BR_EXT_WAVE * es, _sw_wave_w)
 	var lift := cy * (lerpf(0.0010, BR_LIFT, up_w) * es)
 	var sternum_l := Vector3(0.0, 0.032, -0.080)                      # spine_03 local: the front of the chest
 	var st0: Vector3 = c * sternum_l
@@ -1611,7 +1622,20 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	# (spine r1) the rib cage extends about its own base (the thoracolumbar junction, spine_03's origin; BR_PIVOT): about
 	# spine_02, 2.6 deg rocked her shoulders 9 mm and moved the reflex's resting palms; about the shoulder line (0.14 up)
 	# it swung the base and undid the hips' breath (J98 0.93 deg) and the settle onto the palms (J83)
-	var piv: Vector3 = c * BR_PIVOT
+	# (J71, model-agnostic) ROOT of the settle going 1.8 deg past the float (st_over, 1.5 at most) and the hover's head
+	# 20.1 deg forward of the trunk's line (head_hi, 20 at most): the pivot was spine_03's origin on any skeleton. On
+	# Thalassa's that is 0.045 m under the base of the neck (of 0.400 from the hip line), on the MPFB one 0.117 (of 0.457),
+	# so the same 2.9 deg swung the base of the neck 5.9 mm, not 2.3, and the trunk's line (base of the neck to the hip
+	# line: what the settle, the float's arms and the head are measured against) rocked 0.75 deg with each breath, not
+	# 0.33. The pivot keeps its place in the trunk: Thalassa's share of the hip line -> neck base length under the neck's
+	# base (the same point on her lengths; on the MPFB skeleton 0.066 m up spine_03, so the upper and the lower ribs
+	# share the turn, 2.6 and 3.3 mm). st_over 1.8 -> 1.5 (20 and 120 Hz), head_hi 20.1 -> 19.8, st_front_45 32.8 ->
+	# 34.1, hover raise_lo 34.98 -> 35.03 at 20 Hz. (Tried: spine_03 about its own origin and only the neck and head
+	# about this point: no change to J71, the measured base of the neck is the rib cage's own.) Known cost, measured at
+	# spine_03's origin, which is now 0.066 m under the pivot and swings 3.3 mm against each breath: B91c J83, the
+	# chest's settle onto a palm 3.8 mm and 3.4 back -> 5.4 and 1.4 (asked 0.4 of it back); B61 J13, the sternum's
+	# path after effort 6.8 -> 8.0 mm (asked 8.0)
+	var piv: Vector3 = c * (BR_PIVOT + Vector3(0.0, neck_base - NECK_BASE_T * (pelvis_waist_len + waist_chest_len + neck_base) / (TRUNK_T + NECK_BASE_T), 0.0))
 	var rb := Basis(cx, ext)
 	for b in ["spine_03", "neck", "head"]:
 		var x: Transform3D = skel[b]
@@ -2379,7 +2403,12 @@ const HV_SWUNG_T := 0.15                          # s: a swung arm's carriage le
 const HV_FOLLOW := 0.3                             # the other arm follows once the first arm's swing is this far through (its swing time): its carriage gone before its own hand reaches for the sand (still carried as it touched, its drawn arm could not hold the touch and the hand lifted off again, J78)
 const HV_VLIM_T := 0.06                            # s: the swing's speed limit eases to a new value over this
 const HV_TCH_T := Vector2(0.3, 1.5)                # s: (r5 approach, critique r4 R5) her long arms kept while a hand is busy with the sand: in, and out after
-const HV_BRUSH_H := 0.040                         # m: (r5 approach, critique r4 R4) a hand that has been on the sand: its drawn wrist at most this far over it while she hovers (the hand-back after a brush rises at most 60 mm, J57)
+# (J71 branch; B44 at 120 Hz) ROOT of a second brush 0.56 s after the first (J57 asks 3 s between them): held at 0.040
+# the drawn wrist put the flat palm's centre ON the 20 mm line J57 counts as a touch (its least in the 3 s after the
+# brush 20.0006 mm: a pass by 0.6 um), so 0.1 mm of any change to her trunk read as a touch (19.90 mm with the spine's
+# lines as authored, update_swim's chain). 0.045: one brush at 20 and 120 Hz, the rise after it 21 / 18 mm as before
+# (60 at most), B91 / B91b / B91c / B91d rows unchanged
+const HV_BRUSH_H := 0.045                         # m: (r5 approach, critique r4 R4) a hand that has been on the sand: its drawn wrist at most this far over it while she hovers (the hand-back after a brush rises at most 60 mm, J57)
 const HV_BRUSH_R := 0.050                         # m: ... and its wrist's clearance from the surfaces (the drawn arm's hmin is 0.065; at 0.03 the hand went into the sand, J6 B44/B91b 60-120 Hz)
 const HV_BRUSH_T := Vector2(0.25, 0.4)             # s: that hold comes in (from the contact: the reflex holds the hand there meanwhile) and lets go once the reflex has handed the hand back (weight under 0.02), her trim left or her swim-off begun
 const HV_SWING_POLE := Vector2(0.30, 0.20)   # m from the shoulder: the swing's elbow pole, out and toward her back
@@ -2872,6 +2901,12 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 	var a_len := upper_arm_len
 	var b_len := forearm_len
 	var st = _pd.get(side)
+	# (J71, model-agnostic) the tones are stiffnesses on the elbow's and the wrist's place (1/s2 per m), authored on
+	# Thalassa's arm; her weight and the flow push a point by m/s2 whatever the arm's length, so on a shorter arm the same
+	# tone lets the same push turn the arm further (the hover's upper arm sagged 0.1 deg more, the take-up's arm lay 0.3
+	# deg further back in the stream). A tone holds an ANGLE: per metre it goes by Thalassa's arm over this one
+	# (J71 hover raise_lo 34.93 -> 34.98 at 20 Hz, st_front_45 33.9 -> 34.1 / 34.4 -> 34.8; 1 on Thalassa's arm)
+	k_tone /= arm_k; k_rest /= arm_k
 	if st == null or absf(t_now - (st.t as float) - dt) > dt * 0.5 + 1e-4 or sh.distance_to(st.sh) > maxf(0.5, 9.0 * dt):
 		st = {"e": te, "w": tw, "ev": v0, "wv": v0, "sh": sh, "tw": tw, "te": te, "t": t_now - dt}
 	var sh0: Vector3 = st.sh
@@ -2928,7 +2963,7 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 			var dsw := w - s_j
 			var dl := maxf(1e-4, dsw.length())
 			var u := dsw / dl
-			aw += u * (PD_ELBOW.y * (d_rest - dl))
+			aw += u * (PD_ELBOW.y / arm_k * (d_rest - dl))     # (a give per metre of reach: on this arm's lengths, as the tones above)
 			# the upper arm turns its elbow toward the drawn pose's side
 			var eo := (e - s_j) - u * (e - s_j).dot(u)
 			var po := pl_rel - u * pl_rel.dot(u)
@@ -3052,9 +3087,12 @@ const BR_LEG_HP := 3.0                             # the right leg's answer to t
 var _br_lp := Vector2.ZERO
 const BR_REST_V := Vector2(0.15, 0.45)             # m/s: resting is slower than x, none from y
 var _br_rest := 0.0
+var _sw_wave_w := 0.0                              # 0..1: the share of a full cruise kick's wave in her trunk now (the breath's bend gives way to it, _breath_body)
 var _br_pw := 0.0
 var _br_leg := {-1.0: 0.0, 1.0: 0.0}
 const SW_LETGO_W := 16.0                            # rad/s: (swim r9 finish) how fast her legs' tone lets go of the kicking line as she stops kicking (critically damped, exact at any step: m02's hold falls in one tick)
+const SW_SHIN_LAY := 0.02                           # m of her travel: the stream lays a let-go shin into its line over this (an e-fold: at 3 m/s within 20 ms, three of them; at rest never, her tone's SW_LETGO_W does)
+var _sw_lay := 0.0                                  # 0..1: the stream's hold on her let-go shin (SW_SHIN_LAY)
 var _sw_letgo := Vector2(-1.0, 0.0)                 # (swim r9 finish) her legs let go of the kicking line (1) or held in it (0), and its rate (x < 0: not yet taken)
 const SW_LEG_LINE := 0.060                          # rad: the legs' mean line off the body axis, toward her back (the glide's line: no pike)
 const SW_WARP := Vector2(0.30, 0.55)                 # (swim r5) the up-kick's slowing (m02 kick_warp): the trunk, the legs (the motor's KICK_UP_SLOW: its thrust is the feet's)
@@ -3685,6 +3723,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# (swim r8) leaving a hover the wave comes into her trunk as she tips into her line (m02 tip_progress): the first
 		# beats' pitch (3-4 deg each way) laid on the tip made its rate dip and surge (critique r7 fault 1: one hump)
 		if sf_att > 0.0: wt *= lerpf(1.0, smoothstep(0.6, 1.0, s.tip_progress()), sf_att)
+		_sw_wave_w = clampf(wt * s.kick_amp, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.5, clampf(s.ground_walk_blend, 0.0, 1.0)))     # (the breath's bend gives way to the wave, _breath_body; not wading out)
 		# ---- swim wave4 BEGIN (the travelling wave down the body, arm hold)
 		# (swim wave4) one wave on the motor's kick oscillator: every point of the body s metres down from the neck is
 		# s / lambda of a cycle behind it, and heaves toward her back by its own size (growing to the feet). Thalassa's
@@ -3705,9 +3744,11 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# (critique r7 fault 1: one hump)
 		if sf_att > 0.0: sf_pr *= lerpf(1.0, s.tip_progress(), sf_att)
 		var sf_pl := Vector3(clampf(sf_pr * SF_PITCH_LAG.x, -0.20, 0.20), clampf(sf_pr * SF_PITCH_LAG.y, -0.28, 0.28), clampf(sf_pr * SF_PITCH_LAG.z, -0.40, 0.40))
-		w_chest = (y_c - y_n) * (0.140 / neck_len) + drift_b * 0.25     # (the chain below takes each offset's direction at the standing lengths)
-		w_waist = (y_w - y_c) * (0.175 / waist_chest_len) + 0.175 * tan(sf_pl.x) + drift_b * 0.65
-		w_pelvis = (y_p - y_w) * (0.155 / pelvis_waist_len) + 0.155 * tan(sf_pl.y) + drift_b * 1.15
+		# (J71, model-agnostic) the link offsets as authored, on Thalassa's lengths (the sizes' trunk_k out again: each
+		# link's ANGLE is the authored one); the chain below lays Thalassa's spine from them and this body takes its lines
+		w_chest = (y_c - y_n) / trunk_k * (0.140 / NECK_LEN_T) + drift_b * 0.25     # (the chain below takes each offset's direction at the standing lengths)
+		w_waist = (y_w - y_c) / trunk_k * (0.175 / WAIST_CHEST_T) + 0.175 * tan(sf_pl.x) + drift_b * 0.65
+		w_pelvis = (y_p - y_w) / trunk_k * (0.155 / PELVIS_WAIST_T) + 0.155 * tan(sf_pl.y) + drift_b * 1.15
 		# (r7 ceiling, fault 3; J98) ROOT of the rest's statue from the shoulders back (B91c 14.9-18.5 s: trunk 0.19 deg, chest
 		# against pelvis 1 mm, knees held 31 / 26 deg for 9 s): the breath reached her prone trunk only through the skeleton's
 		# 0.006 rad extension (BR_EXT prone) and her legs not at all. Resting in her trim (_br_rest) each inhale lifts her chest
@@ -3737,6 +3778,14 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var lg_k: float = _sw_letgo.y + SW_LETGO_W * lg_e
 		var lg_ex := exp(-SW_LETGO_W * dt)
 		_sw_letgo = Vector2(lg_goal + (lg_e + lg_k * dt) * lg_ex, (_sw_letgo.y - SW_LETGO_W * lg_k * dt) * lg_ex)
+		# (J71) ROOT of the feet over the knees for 0.07 s as she lets go at a cruise (st_shin_max +1.1 deg at 20 Hz, +2.2 at
+		# 120; 0 at most): the stream's hold on the let-go shin (sl_w, at the legs) came in with her tone's ease (r7
+		# ceiling, J96: taken at once it dropped B44's toes 216 mm in 33 ms, low over the sand at a walk's pace), 19 % of it
+		# in the first 20 Hz tick, so the cruise's upbeat stood on. Two clocks: her tone lets go at SW_LETGO_W whatever her
+		# speed, and the flow lays the limp shin by her travel (SW_SHIN_LAY: at 3 m/s within a frame, as sl_w's own note
+		# says; at B44's pace no faster than her tone). The hold is the further on of the two. st_shin_max -0.7 / -0.3
+		if lg_goal >= _sw_lay: _sw_lay += (lg_goal - _sw_lay) * (1.0 - exp(-dt * s.vel.length() / SW_SHIN_LAY))
+		else: _sw_lay = maxf(lg_goal, minf(_sw_lay, _sw_letgo.x))     # (kicking again her tone takes the shin back)
 		# each leg's wave, solved once here: the thigh's and shin's angles off the body axis (+ toward her back), from
 		# the knee's and the ankle's places on the travelling wave (_sw_leg)
 		for side: float in [-1.0, 1.0]:
@@ -3775,7 +3824,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# the shin's swing rate (rad/s, + toward her back), for the fin
 			sc_lw[side] = {"th": la.x, "sh": la.y, "whip": (la.y - la0.y) / 0.004, "ph": swim_wave_phi - split}
 			sa_scis += la.x * -side * 0.5
-		sf_tilt = (y_c - y_n) * (0.140 / neck_len) + (y_w - y_c) * (0.175 / waist_chest_len)
+		# (as authored, on this body's rib cage: the chain below keeps Thalassa's neck -> waist line, so its metres go by the two links' length)
+		sf_tilt = ((y_c - y_n) * (0.140 / NECK_LEN_T) + (y_w - y_c) * (0.175 / WAIST_CHEST_T)) / trunk_k * float(sw_s[2]) / (NECK_LEN_T + WAIST_CHEST_T)
 		sc_recoil = y_n     # the neck's own small share of the wave
 		swim_axis0 = body_axis_y; swim_back0 = body_back     # the body's mean frame (tests measure the wave in it)
 		# m toward her back, against the chest: the trailing hands ride the hips' swing, SW_HAND_LAG of a cycle later
@@ -3839,14 +3889,32 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# FIX (stress J2): Thalassa's swim spine used other segment lengths than her standing body (0.140 / 0.175 /
 		# 0.155 against 0.118 / 0.195 / 0.160) and added the sway offsets on top, so the torso stretched up to 21 %.
 		# Keep the swim bends, but as a chain of the standing lengths.
-		# (Route A lever 1) ROOT: each link takes its own raw segment's direction (waist from the raw chest, not from the
-		# re-lengthened one). Re-lengthening the chest moved it off its raw place by its offset x (neck_len / 0.140 - 1)
-		# and the waist inherited minus that: -16 % of the chest's heave at Thalassa's 0.118 neck, +49 % against it at
-		# the measured 0.208, which cancelled the waist's wave (B20 J20: waist 2 mm, its phase backwards)
-		var c_raw := chest_pos; var w_raw := waist_pos
-		chest_pos = neck_pos + BM.nrm(c_raw - neck_pos) * neck_len
-		waist_pos = chest_pos + BM.nrm(w_raw - c_raw) * waist_chest_len
-		pelvis_pos = waist_pos + BM.nrm(pelvis_pos - w_raw) * pelvis_waist_len
+		# (Route A lever 1) re-lengthening each joint in turn on the BODY's lengths moved the chest off its raw place by
+		# its offset x (neck_len / 0.140 - 1) and the waist inherited minus that: -16 % of the chest's heave at
+		# Thalassa's 0.118 neck, +49 % against it at the measured 0.208, which cancelled the waist's wave (B20 J20:
+		# waist 2 mm, its phase backwards). Lever 1 took each link's raw direction instead; see next
+		# (J71, model-agnostic) ROOT of the trunk's bend out of its bands on the measured body AND on Thalassa's own
+		# lengths after lever 1 (cruise 9.0 deg a kick at 120 Hz, band 6-8; with Thalassa's lengths still 8.4): the
+		# wave was tuned through the chain as it stood (the offsets laid over 0.140 / 0.175 / 0.155, each joint then
+		# re-lengthened in turn from the one above: the waist's line took 0.157 of the chest's offset with it and
+		# turned over 0.197 m, not 0.175), so that chain on Thalassa's lengths IS the authored spine. Lever 1 took each
+		# link's raw direction instead, which changed the authored lines on every body (the rib cage's swing 6.1 ->
+		# 5.0 deg a kick, the mid-back's x 1.13), and the body's own lengths changed them again (the rib cage's line is
+		# the chord neck -> waist: with a 0.208 m neck link in it, 0.66 of its tilt). So: lay Thalassa's spine as
+		# authored (c_t, w_t, p_t) and give this body its three drawn lines: the rib cage's (waist -> skull base, the
+		# chest's up axis), the mid-back's (chest -> waist) and the pelvis' (waist -> pelvis); the chest joint sits
+		# where its own two lengths meet on them. The identity on Thalassa's lengths (67dbfa7's spine exactly).
+		# With the breath's share out (BR_EXT_WAVE), trunk_bend_pp at 20 / 120 Hz: cruise 7.5 / 9.0 -> 6.51 / 7.76 (band
+		# 6-8; 67dbfa7 6.53 / 7.64), boost 10.5 / 10.4 -> 11.88 / 11.60 (band 10-12; 67dbfa7 11.84 / 11.70); the rig's
+		# neck -> waist line swings 5.0 -> 6.1 deg a cruise kick as tuned
+		var c_t := neck_pos + BM.nrm(chest_pos - neck_pos) * NECK_LEN_T
+		var w_t := c_t + BM.nrm(waist_pos - c_t) * WAIST_CHEST_T
+		var p_t := w_t + BM.nrm(pelvis_pos - w_t) * PELVIS_WAIST_T
+		var d_rib := BM.nrm(w_t - neck_pos); var d_mid := BM.nrm(w_t - c_t)
+		var rm := d_rib.dot(d_mid)
+		waist_pos = neck_pos + d_rib * (waist_chest_len * rm + sqrt(maxf(neck_len * neck_len - waist_chest_len * waist_chest_len * (1.0 - rm * rm), 0.0)))
+		chest_pos = waist_pos - d_mid * waist_chest_len
+		pelvis_pos = waist_pos + BM.nrm(p_t - w_t) * pelvis_waist_len
 	var sh_l_off := sin(arm_phase * 0.85 + 0.3) * 0.010 + swim_blend * 0.014
 	var sh_r_off := sin(arm_phase * 0.85 + 1.1) * 0.010 + swim_blend * 0.014
 	var nbp_roll := lerpf(0.036, 0.020, clampf(effort, 0.0, 1.0))
@@ -4131,8 +4199,34 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var sim: Vector3 = arm_spring.step(dt, Vector3(lr, ly, lb), lerpf(30.0, 58.0, eb) * ak, lerpf(9.5, 1.8, eb) * aeq + a_ks, arm_d, inertia,
 			0.0 if (thalassa_exact or hw <= 0.0) else SW_ARM_SUB)
 		var sh := shoulder_l if side < 0 else shoulder_r
-		var target := arm_place(sh, chest_pos + (body_right * sim.x + (body_axis_y * sim.y + body_belly * sim.z)),
-			sh + (body_right * (side * 0.50) + (body_belly * 0.16 + spine_dir * 0.34)))     # (the swim's own pole, below, without its wander)
+		var pole := sh + (body_right * (side * (0.50 + sin(total_time * 0.8 + side) * 0.04)) + (body_belly * 0.16 + spine_dir * 0.34))
+		# (swim calib) held back, the arm points along Thalassa's pole (out and toward the feet), where the elbow's
+		# side is undefined (it flipped as the hand swept past); an arm at the side bends with the elbow to her back
+		# (swim abzu) the hover's low, wide arm points along that pole too (stress B54c at 20 Hz: the elbow flipped)
+		var pw := maxf(hw, sa_idle) if not thalassa_exact else 0.0
+		# (swim wave4) trailing, the elbow bows out to the side, hardly toward her back (it stood 5 cm over the shoulder's level)
+		if pw > 0.0:
+			var held_pole := sh + body_right * (side * 0.36) + body_back * lerpf(0.30, 0.08, hw)
+			# (swim r9) hanging in the water the arm is the neutral body posture's (PD_REST): its elbow out and down, under
+			# the hand in front of the chest (round 8's hover pole, out and to her back, raised the upper arm 62-75 deg
+			# off the trunk's line and laid it 65-90 deg off forward; the posture's is 35-55 and 30-60)
+			if not thalassa_exact:
+				var hp_l: Vector3 = sc_lv.call(Vector3(0.0, -PD_REST_POLE.y, PD_REST_POLE.z))     # (lever 5 r2: laid level in trim, sc_lv)
+				held_pole = held_pole.lerp(sh + body_right * (side * (PD_REST_POLE.x + sc_pole)) + body_axis_y * hp_l.y + body_belly * hp_l.z, sa_idle * (1.0 - hw))
+			pole = pole.lerp(held_pole, pw)
+		# (J71, model-agnostic) the authored hand place on this body's arm (arm_place), about the pole the arm is then SOLVED
+		# with (computed above, before the place: it does not depend on it). ROOT of the hover's forearms 25.1-25.3 deg above
+		# the trunk's level plane (fa_up_hi, 25 at most) and the float's wrists 23.0 cm outside the shoulder line (w_out_hi,
+		# 22.4): the place was laid about the swim's pole (the elbow out to the side) while the hover's arm is solved about
+		# the neutral posture's (the elbow out and down), so the retargeted arm was not the authored shape: its forearm
+		# pointed 0.37 across (0.27 authored) and 0.37 up (0.35). And ROOT of the trailing wrists 15.4 cm off the thigh's
+		# axis (trail_off_p98, 15 at most) and the one-tick straightening of both elbows as the take-up began (19.4 -> 11.2
+		# deg in two 20 Hz ticks, st_el_rate_max 60.4 deg/s): the held trail's place (sf_h) is already laid from the shoulder
+		# at this arm's own reach, and retargeting it again bent Thalassa's arm 55 deg to reach it and laid this arm along
+		# that, 1.5 cm further out. The trail's share (hw) keeps its place. fa_up_hi 25.1 -> 23.7 / 23.4, w_out_hi 0.230
+		# -> 0.216, trail_off_p98 15.4 -> 13.7, st_el_rate_max 60.4 -> 51.7 (20 Hz)
+		var target_a := chest_pos + (body_right * sim.x + (body_axis_y * sim.y + body_belly * sim.z))
+		var target := arm_place(sh, target_a, pole).lerp(target_a, hw)
 		if not thalassa_exact and hw > 0.0:
 			# (swim wave4) ROOT of the elbow's wing in a turn (critique r3: the near arm folded to a triangle, elbow over
 			# the back): the trailing hand's target is swung sideways by the hips' carve and the spring's inertia, and
@@ -4248,21 +4342,6 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		else: brace_r = cur_brace
 		if override_target != null and bp > 0.01:
 			target = target.lerp(override_target, smoothstep(0.0, 0.85, bp))
-		var pole := sh + (body_right * (side * (0.50 + sin(total_time * 0.8 + side) * 0.04)) + (body_belly * 0.16 + spine_dir * 0.34))
-		# (swim calib) held back, the arm points along Thalassa's pole (out and toward the feet), where the elbow's
-		# side is undefined (it flipped as the hand swept past); an arm at the side bends with the elbow to her back
-		# (swim abzu) the hover's low, wide arm points along that pole too (stress B54c at 20 Hz: the elbow flipped)
-		var pw := maxf(hw, sa_idle) if not thalassa_exact else 0.0
-		# (swim wave4) trailing, the elbow bows out to the side, hardly toward her back (it stood 5 cm over the shoulder's level)
-		if pw > 0.0:
-			var held_pole := sh + body_right * (side * 0.36) + body_back * lerpf(0.30, 0.08, hw)
-			# (swim r9) hanging in the water the arm is the neutral body posture's (PD_REST): its elbow out and down, under
-			# the hand in front of the chest (round 8's hover pole, out and to her back, raised the upper arm 62-75 deg
-			# off the trunk's line and laid it 65-90 deg off forward; the posture's is 35-55 and 30-60)
-			if not thalassa_exact:
-				var hp_l: Vector3 = sc_lv.call(Vector3(0.0, -PD_REST_POLE.y, PD_REST_POLE.z))     # (lever 5 r2: laid level in trim, sc_lv)
-				held_pole = held_pole.lerp(sh + body_right * (side * (PD_REST_POLE.x + sc_pole)) + body_axis_y * hp_l.y + body_belly * hp_l.z, sa_idle * (1.0 - hw))
-			pole = pole.lerp(held_pole, pw)
 		if cur_brace > 0.05 and brace_normal != null:
 			pole += brace_normal * (cur_brace * 0.16)
 		var want_push := Vector3.ZERO
@@ -4695,7 +4774,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				# over the knee 0.4 s after letting go at a cruise, with the line above. It holds from the tick she lets go
 				# (not eased as her tone is, SW_LETGO_W): at 3 m/s the flow lays a limp shin into its line in about 20 ms
 				# (m02's chain: LEG_SHIN_I over the flow's damping on the shin), within a frame
-				var sl_w: float = sf_att * (1.0 - near_bottom) * _sw_letgo.x * smoothstep(0.2, 0.6, s.vel.length())
+				var sl_w: float = sf_att * (1.0 - near_bottom) * maxf(_sw_letgo.x, _sw_lay) * smoothstep(0.2, 0.6, s.vel.length())
 				# (lever 5) keeping her trim over the sand she holds her shins (m02 TRIM_LEGS): they are not limp. (hover legs) Each
 				# shin is freed by its own leg's take-up (m02 trim_fold), not the mean's: trailing, the trim's shins lie only
 				# ~30 deg over her line, so the stream's hold, still 70 % on at the lead leg's half-fold, pressed its rise back to
