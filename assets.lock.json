@@ -2919,6 +2919,20 @@
    "bytes": 2730804,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_2_v77.glb",
+   "md5": "28e67edaf8a06312eb959c5c6ce6ccbd",
+   "bytes": 371548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v77 (bolder brain mid grooves; true teal brain, clearer teal finger), kf_paint AO_CORAL_PAL=v77 (brain groove pattern x1.0)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v77.glb",
+   "md5": "8b81d544d60882e523ab2a1e84efb7d9",
+   "bytes": 283200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v77 (bolder brain mid grooves; true teal brain, clearer teal finger), kf_paint AO_CORAL_PAL=v77 (brain groove pattern x1.0)"
   }
  ]
 }

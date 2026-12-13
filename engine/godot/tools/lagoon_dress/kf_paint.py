@@ -50,6 +50,8 @@ CORAL_KINDS = {
 CORAL_PAL = {'v75': {'finger': ('#7fa8a4', '#b8d4cf'), 'staghorn': ('#d8cdb4', '#a9c3dc'), 'thicket': ('#d6ccb2', '#a7c0d8'),
                      'sponge': ('#6a63a8', '#46407a'), 'wall': ('#8e6a8c', '#c9a9c4')}}
 CORAL_PAL['v76'] = dict(CORAL_PAL['v75'], brain=('#5f9a86', '#9cc6ae'))   # colony.js v76: brain teal-green (lead v8 r4)
+CORAL_PAL['v77'] = dict(CORAL_PAL['v76'], brain=('#3f9c96', '#86cfc4'), finger=('#5fb2b4', '#9fdcdc'))   # colony.js v77 (lead r5: true teal brain, clearer finger)
+PAL_VC = {'v77': {'brain': 1.0}}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):
@@ -239,7 +241,7 @@ def coral(kind, V, N, E, vc=None, edge=None):
     if vc is not None:   # the colony maker's own pattern kept as a value ratio around the base value
         bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); y = float(lin(C['base']) @ np.array([0.2126, 0.7152, 0.0722]))
         ratio = np.clip(bw / max(y, 1e-3), 0.25, 1.8)
-        col = col * (1.0 + (ratio - 1.0) * K.get('vc', 1.0))[:, None]
+        col = col * (1.0 + (ratio - 1.0) * PAL_VC.get(kind, K.get('vc', 1.0)))[:, None]
     return col
 
 def paint(kind, V, N, E, vc=None, z0=0.0, edge=None):
