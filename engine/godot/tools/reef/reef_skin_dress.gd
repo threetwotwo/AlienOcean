@@ -7,9 +7,11 @@
 ## Frame out: SurfGrow's (x = godot x, y = -godot z, z = godot y - surface_y). Skirts (sand banks round heads) count as ground.
 ## godot --headless --path . --script res://tools/reef/reef_skin_dress.gd -- --manifest <json> --pieces <dir> --out <skin.json>
 ##   [--bounds "x0,y0,x1,y1"] (key-frame metres, default the manifest's items + 4 m) [--cell 64]
+##   [--floor <dir>] the layered floor (tools/floor/layered_floor.py --out dir): floor_soft.glb is the ground in place of the flat sand
+##   stand-in; floor_hard.glb (exposed pavement) and rubble.glb are ROCK, so colonies seat on them (world rule R16 hard ground)
 extends SceneTree
 
-var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64", "keep": "", "accent": ""}
+var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64", "keep": "", "accent": "", "floor": "", "floor_rubble": "0"}
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -37,6 +39,26 @@ func _run() -> void:
 	for c in [[bx[0], bx[1]], [bx[2], bx[1]], [bx[0], bx[3]], [bx[2], bx[3]]]:
 		var g: Vector3 = d.to_world([c[0], c[1], 0.0]); x0 = minf(x0, g.x); x1 = maxf(x1, g.x); z0 = minf(z0, g.z); z1 = maxf(z1, g.z)
 	var nx := int(ceil(x1 - x0)) + 1; var nz := int(ceil(z1 - z0)) + 1
+	var FL := String(args.floor)
+	# floor GLBs: glTF y-up written from the layout frame as (x, z, -y), no anchor: layout = (v.x, -v.z, v.y), then the manifest anchor
+	var floor_tris := func(file: String, out_pos: PackedFloat32Array, out_idx: PackedInt32Array) -> int:
+		var doc := GLTFDocument.new(); var st := GLTFState.new()
+		if doc.append_from_file(file, st) != OK: push_error("floor: cannot read " + file); return 0
+		var sc: Node = doc.generate_scene(st); var n := 0; var stack := [sc]
+		while stack.size():
+			var nd: Node = stack.pop_back(); stack.append_array(nd.get_children())
+			if not nd is MeshInstance3D: continue
+			var mi := nd as MeshInstance3D; var xf := Transform3D.IDENTITY; var pn: Node = mi
+			while pn is Node3D: xf = (pn as Node3D).transform * xf; pn = pn.get_parent()
+			var f: PackedVector3Array = mi.mesh.get_faces()
+			for k in range(0, f.size(), 3):
+				var base := out_pos.size() / 3
+				for v in [f[k], f[k + 2], f[k + 1]]:   # same winding flip as the rock pieces
+					var l: Vector3 = xf * v; var p: Vector3 = sg.call(d.to_world([l.x, -l.z, l.y])); out_pos.append_array([p.x, p.y, p.z])
+				out_idx.append_array([base, base + 1, base + 2]); n += 1
+		sc.free(); return n
+	if FL != "":
+		floor_tris.call(FL + "/floor_soft.glb", pos, idx); nz = 0     # the floor's soft part is the ground: no flat grid
 	for j in nz:
 		for i in nx:
 			var p: Vector3 = sg.call(Vector3(x0 + i, 0.0, z0 + j)); pos.append_array([p.x, p.y, p.z])
@@ -72,6 +94,11 @@ func _run() -> void:
 	var rock_from := idx.size() / 3
 	for e in d.items:
 		if e.kind == "rock": counts.rock_tris += add_mesh.call(e); counts.rock_pieces += 1
+	if FL != "":     # exposed pavement and rubble are hard ground: rock for SurfGrow and the seat (hardGround)
+		counts.floor_hard_tris = floor_tris.call(FL + "/floor_hard.glb", pos, idx)
+		# floor_hard already covers the rubble aprons (fields hard = pavement + rubble apron); the rubble pieces themselves (~3M tris) only with --floor_rubble 1
+		if String(args.floor_rubble) == "1" and FileAccess.file_exists(FL + "/rubble.glb"): counts.rubble_tris = floor_tris.call(FL + "/rubble.glb", pos, idx)
+		counts.rock_tris += counts.floor_hard_tris + counts.get("rubble_tris", 0)
 	# checked 13 Dec: unflipped, the 200 highest rock triangles had mean nz -0.89; flipped, rock tops face up
 	# INSIDE FACES (13 Dec, coherence lead: 60 % of reef vertices sat >2 cm inside the grown v8 heads): a grown head is built of
 	# overlapping parts, so its mesh keeps faces inside the rock volume; SurfGrow sampled them and colonies grew inside. A rock triangle
@@ -144,7 +171,7 @@ func _run() -> void:
 	var out := {"format": "reef-skin/1", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": sy, "cell": cell,
 		"cores": cores, "cells": [], "step": 1.0, "split": "dress manifest: sand grid then skirts (ground), rock pieces from rock_from",
 		"rock_from": rock_from, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
-		"stand_in": "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "accents": accents}
+		"stand_in": ("layered floor " + FL) if FL != "" else "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "accents": accents}
 	var f := FileAccess.open(String(args.out), FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
-	print("REEF_SKIN_DRESS ", JSON.stringify(counts), " ground grid %dx%d rock_from %d tris %d cores %s" % [nx, nz, rock_from, idx.size() / 3, str(cores)])
+	print("REEF_SKIN_DRESS ", JSON.stringify(counts), " floor ", FL, " ground grid %dx%d rock_from %d tris %d cores %s" % [nx, nz, rock_from, idx.size() / 3, str(cores)])
 	quit(0)
