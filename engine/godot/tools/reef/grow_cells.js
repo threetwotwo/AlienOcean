@@ -177,6 +177,12 @@ if (P.clumps && P.seat_fit) { const CL = P.clumps, ds = P.draw_scale, sandZ = ((
   cols = cols.filter(c => { for (const h of heroes) { const d = Math.hypot(c.x - h.x, c.y - h.y, c.z - h.z); if (d < ds * (h.r + 0.5 * c.r)) { gone++; return false; } } return true; });
   cols = heroes.concat(cols);
   console.log('REEF_CLUMPS ' + JSON.stringify({ hearts: hearts.length, heroes: heroes.length, by_kind: kc, removed_under_hero: gone })); }
+// ACCENTS (skin accents [x, y, z, kind, n, r], authored: the coherence lead's warm note at the gate): n colonies of kind at the n rock samples nearest the
+// spot (within 0.8 m), drawn radius r each; grown colonies under them go. Placed by intent (composition), seated like the rest.
+for (const A of skin.accents || []) { const near = pts.filter(p => !(p[7] >= 1) && Math.hypot(p[0] - A[0], p[1] - A[1], p[2] - A[2]) < 1.2).sort((a, b) => Math.hypot(a[0] - A[0], a[1] - A[1], a[2] - A[2]) - Math.hypot(b[0] - A[0], b[1] - A[1], b[2] - A[2])).slice(0, A[4]);
+  const add = near.map(p => ({ k: A[3], x: p[0], y: p[1], z: p[2], nx: p[3], ny: p[4], nz: p[5], r: A[5] / P.draw_scale, accent: 1 }));
+  cols = cols.filter(c => !add.some(a => Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) < P.draw_scale * (a.r + c.r)));
+  cols = add.concat(cols); console.log('REEF_ACCENT ' + JSON.stringify({ kind: A[3], asked: A[4], placed: add.length })); }
 G.cols0 = cols.map(c => ({ r0: c.r }));     // pre-seat sizes for the rule 4 line
 // seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
 const S = SG.seat(cols, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}));     // lagoon v8 (13 Dec): preset seat {sink, sinkMax, relief} (bumpy grown heads: the default 0.6 r / 0.3 m sink buried colonies 2-20 cm)     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
@@ -190,9 +196,9 @@ if (P.sand) { const RH = new Map(), rk = (x, y) => Math.floor(x) + ',' + Math.fl
   const dist = p => { let b = 9, bz = 0; for (let a = -3; a <= 3; a++) for (let e = -3; e <= 3; e++) for (const r of RH.get(rk(p[0] + a, p[1] + e)) || []) { const d = Math.hypot(r[0] - p[0], r[1] - p[1]); if (d < b) { b = d; bz = (Math.floor(r[0] / 4) + 512) * 1024 + Math.floor(r[1] / 4) + 512; } } p[15] = bz; return b; };     // p[15]: 4 m rock patch nearest the sample = its cover zone (each head's apron fills on its own)
   const sp = pts.filter(p => p[7] >= 1 && p[5] > 0.6 && inArea(p[0], p[1]));     /* sand banks (skirts) are the apron: up to 53 deg */ for (const p of sp) p[14] = dist(p);
   const added = {}; for (const k in P.sand) { const K = P.sand[k], sub = sp.filter(p => p[14] >= K.d[0] && p[14] < K.d[1]);
-    const R = SG.run(sub, { kinds: [k], years: K.years ?? 60, dt: 2, area: P.area, agg: K.agg ?? 8, jitter: 0.3, anchors: K.anchors ?? 0, settle: K.settle ?? 0.004, standoff: 1, coverCap: K.cover ?? 0.3, zone: p => p[14] < 3 ? p[15] : -1, depthFree: 1, E: P.run.E, swellFrom: swell });
+    const R = SG.run(sub, { lightWin: K.lightWin ? { [k]: K.lightWin } : undefined, face: K.face ? { [k]: K.face } : undefined, capLog: K.capLog ? { [k]: K.capLog } : undefined, capMax: K.capMax, kinds: [k], years: K.years ?? 60, dt: 2, area: P.area, agg: K.agg ?? 8, jitter: 0.3, anchors: K.anchors ?? 0, settle: K.settle ?? 0.004, standoff: 1, coverCap: K.cover ?? 0.3, zone: p => p[14] < 3 ? p[15] : -1, depthFree: 1, E: P.run.E, swellFrom: swell });
     if (process.env.SAND_DIAG) { const z = {}, zc = {}; for (const p of sub) z[p[15]] = (z[p[15]] || 0) + 1; console.log('SAND_DIAG', k, Object.keys(z).length, 'zones'); }
-    for (const c of R.cols) cols.push(c); added[k] = [sub.length, R.cols.length]; }
+    for (const c of R.cols) { if (K.sink) { c.x -= K.sink * c.nx; c.y -= K.sink * c.ny; c.z -= K.sink * c.nz; } cols.push(c); } added[k] = [sub.length, R.cols.length]; }     // K.sink: rooted in the sand (the maker's base disc goes under it)
   cols = SG.standoff(cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);
   console.log('REEF_SAND ' + JSON.stringify({ sand_z: +sandZ.toFixed(2), samples: sp.length, by_kind_samples_cols: added })); }
 // CLUMPS, after seating (heroes keep their flag through the seat): rivals within near x a hero's seated width are held to rimShrink x its seated size

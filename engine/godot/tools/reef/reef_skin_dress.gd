@@ -9,7 +9,7 @@
 ##   [--bounds "x0,y0,x1,y1"] (key-frame metres, default the manifest's items + 4 m) [--cell 64]
 extends SceneTree
 
-var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64", "keep": ""}
+var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64", "keep": "", "accent": ""}
 
 func _init() -> void:
 	var a := OS.get_cmdline_user_args()
@@ -128,6 +128,12 @@ func _run() -> void:
 		var v := kk.split_floats(",")
 		if v.size() < 4: continue
 		var gk: Vector3 = sg.call(d.to_world([v[0], v[1], v[2]])); keep_free.append([gk.x, gk.y, gk.z, v[3]])
+	# --accent "x,y,z,kind,n,r;..." (layout metres): an authored accent cluster (v0.4.9: one small orange cup cluster at the gate's lit right edge); grow_cells seats it
+	var accents := []
+	for ac in String(args.accent).split(";", false):
+		var w := ac.split(",")
+		if w.size() < 6: continue
+		var ga: Vector3 = sg.call(d.to_world([float(w[0]), float(w[1]), float(w[2])])); accents.append([ga.x, ga.y, ga.z, w[3], int(w[4]), float(w[5])])
 	# fish school homes (manifest schools, v0.4.1: data, keep 1.5 m clear) and keep_clear volumes: no grown colony within r of them
 	for sc in d.manifest.get("schools", []):
 		var g: Vector3 = sg.call(d.to_world(sc.home)); keep_free.append([g.x, g.y, g.z, 1.5])
@@ -138,7 +144,7 @@ func _run() -> void:
 	var out := {"format": "reef-skin/1", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": sy, "cell": cell,
 		"cores": cores, "cells": [], "step": 1.0, "split": "dress manifest: sand grid then skirts (ground), rock pieces from rock_from",
 		"rock_from": rock_from, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
-		"stand_in": "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free}
+		"stand_in": "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "accents": accents}
 	var f := FileAccess.open(String(args.out), FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
 	print("REEF_SKIN_DRESS ", JSON.stringify(counts), " ground grid %dx%d rock_from %d tris %d cores %s" % [nx, nz, rock_from, idx.size() / 3, str(cores)])
 	quit(0)

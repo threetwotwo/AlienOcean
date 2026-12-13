@@ -2269,7 +2269,6 @@
    "E": 0.25,
    "standoff": 1,
    "kinds": [
-    "crust",
     "wall_plates",
     "sponge",
     "fan",
@@ -2302,7 +2301,7 @@
    "maxR": {
     "boulder": 1.2,
     "table": 0.7,
-    "cup_coral": 0.08,
+    "cup_coral": 0.2,
     "fan": 0.6,
     "plate": 0.5,
     "brain": 0.15,
@@ -2404,12 +2403,12 @@
     "boulder": 0.6,
     "table": 0.3,
     "plate": 0.25,
-    "sponge": 1,
+    "sponge": 0.6,
     "staghorn": 0.6,
     "fan": 1,
     "wall_whip": 1.5,
     "crust": 0.15,
-    "cup_coral": 0.5,
+    "cup_coral": 0.35,
     "wall_plates": 0.5,
     "finger": 0.7,
     "leather": 0.7,
@@ -2428,12 +2427,15 @@
   "sand": {
    "halimeda": {
     "d": [
-     0.1,
-     1.5
+     0.05,
+     0.8
     ],
-    "cover": 0.25,
-    "agg": 1,
-    "settle": 0.03
+    "cover": 0.2,
+    "agg": 8,
+    "settle": 0.009,
+    "capLog": 0.45,
+    "capMax": 1.6,
+    "sink": 0.03
    },
    "turtle_grass": {
     "d": [
@@ -2442,6 +2444,33 @@
     ],
     "cover": 0.08,
     "agg": 20
+   },
+   "wall_whip": {
+    "d": [
+     0.3,
+     2.5
+    ],
+    "cover": 0.03,
+    "agg": 2,
+    "settle": 0.004,
+    "capLog": 0.4,
+    "sink": 0.02,
+    "face": "any",
+    "lightWin": [
+     0,
+     1
+    ]
+   },
+   "leather": {
+    "d": [
+     0.2,
+     1.5
+    ],
+    "cover": 0.05,
+    "agg": 3,
+    "settle": 0.004,
+    "capLog": 0.4,
+    "sink": 0.02
    }
   },
   "note_sand": "13 Dec: sand kinds (rule 8 halo): halimeda on the apron 0.1-1.5 m from the rock foot (calcified, outlasts the grazed halo), turtle grass clumps past 2 m, own SurfGrow run per kind on the sand samples; not counted in rules 4/6 (ground layer)",
@@ -2464,6 +2493,7 @@
    "apronPerHead": true
   },
   "note_v043": "13 Dec manifest v0.4.3 (rig r3: evenly spaced domes read as pebbles): CLUMPS (hearts = widest seats on the most convex rock, >= 2.5 m apart, zone hero kind, rivals held < .45 hero size after seating; relief = convexity only, lo 1 no supply change), zone mix (brain on shoulders only = face top, plates 3 + crust 2.5 on faces, staghorn 2.5 on aprons): domes 45 -> 5 % of cover, clump ratio p50 2.2, 8 big / 103 medium",
-  "note_v048": "13 Dec v0.4.8 (Fable r4): small tier (cups weight 6 + sponge on roofs light 0-.5 = under bench overhangs; wall_plates maxR .25), brain maxR .15 (drawn <= 0.7 m), apron staghorn heart per 8 m head patch (clumps.apronPerHead), halimeda settle .03 agg 1 (every bank)"
+  "note_v048": "13 Dec v0.4.8 (Fable r4): small tier (cups weight 6 + sponge on roofs light 0-.5 = under bench overhangs; wall_plates maxR .25), brain maxR .15 (drawn <= 0.7 m), apron staghorn heart per 8 m head patch (clumps.apronPerHead), halimeda settle .03 agg 1 (every bank)",
+  "note_v049": "13 Dec v0.4.9 (Fable r5): crust colonies out (maker crust .19/.12/.12 = the dark maroon blobs; rock crust is the surfaces paint), halimeda clumped at head feet (d .05-.8, agg 8, settle .008, capLog .45) and sunk 3 cm (no base disc), sea whips + leather as sparse sand kinds, cups maxR .08 -> .2 (under-bench tier 2-3x), gate accent = skin accents (lagoon_run ACCENT)"
  }
 }
