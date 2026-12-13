@@ -128,6 +128,21 @@ def rock(V, N, E, z0=0.0, W=None):
             cc = sat(lin('#b597a8'), 0.55); cc = cc / (cc @ np.array([0.2126, 0.7152, 0.0722])) * y   # lilac-rose at the layer's own value
             col = mix(crust * 0.8, col, cc)
             col = col * (1.0 + 0.41 * smooth(up, 0.55, 0.90))[:, None]   # +0.5 stop on lit tops
+        # v8b (Fable v8 r4 head asks: "crust reads airbrushed olive/yellow on clay"): crisp lilac-rose crust over ~80 % (edges +-0.02,
+        # not thinned by the olive turf), a crisp lighter top plane (up 0.80-0.86, pale rose, +0.6 stop) and dark joints in the concave
+        # creases (pointiness), so the head reads as planes and joints, not a soft spray. Trial until it beats r5c blind.
+        if os.environ.get('AO_PAINT_TRIAL') == 'v8b':
+            Yw = np.array([0.2126, 0.7152, 0.0722])
+            f = broad(P, 0.8, 9) + 0.35 * broad(P, 0.3, 10); thr = np.quantile(f, 0.20)   # 80 % of the skin, 0.3-0.8 m patch edges
+            crust = smooth(f, thr - 0.02, thr + 0.02)
+            y = (col @ Yw)[:, None]
+            col = sat(col, 0.35)   # the bare 20 % between claims: grey stone, not olive turf (r5d first try kept yellow-green spots on tops)
+            cc = sat(lin('#c39aae'), 0.75); cc = cc / (cc @ Yw) * np.maximum(y, 0.06)   # lilac-rose at the layer's value (no clay-dark floor)
+            col = mix(crust * 0.95, col, cc)
+            plane = smooth(up, 0.80, 0.86)
+            col = mix(plane * 0.55, col, lin('#e6cfd6') * float(np.median(y)) / float(lin('#e6cfd6') @ Yw)) * (1.0 + 0.52 * plane)[:, None]
+            joint = smooth(pt, 0.49, 0.45) * (1 - plane)
+            col = col * (1.0 - 0.70 * joint)[:, None]
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 

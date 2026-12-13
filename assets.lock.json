@@ -2737,6 +2737,160 @@
    "bytes": 315516,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): table v68 geometry, kf_paint AO_TABLE_TOP=hold3 (A22: v68 orange hue at p2 weight, lighter-orange rim, no dark centre)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5d.glb",
+   "md5": "5f7b3a18785f1d4b97a4ebd95a1b7bd3",
+   "bytes": 1104528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5d_skirt.glb",
+   "md5": "4bc0f649a6757a0083f103644b97b4c2",
+   "bytes": 1202888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5d.glb",
+   "md5": "c2b377a90ce9e6ef8eb2bf538bc544d3",
+   "bytes": 1277788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5d_skirt.glb",
+   "md5": "9c49ca222d11d0534f1710d357323bac",
+   "bytes": 1225060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5d.glb",
+   "md5": "ed5ab56397b79c268ff79125c6615e49",
+   "bytes": 1426828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5d_skirt.glb",
+   "md5": "2c0787dc30cc0b47747c631dd24a16b5",
+   "bytes": 1428336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5d.glb",
+   "md5": "c552a5f291928e16471a44cbd94a17e3",
+   "bytes": 156372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5d_skirt.glb",
+   "md5": "def54608698ba168ffce403270b02dc9",
+   "bytes": 246472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5d.glb",
+   "md5": "6b99e57cdf77cb2bc6fb6bd8952171ef",
+   "bytes": 305104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5d_skirt.glb",
+   "md5": "bc703eb60fc0fc8c6ed98b4af4a42aa5",
+   "bytes": 357168,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5d.glb",
+   "md5": "2099b3a0a25bbe36982d4b4df55a7168",
+   "bytes": 880380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5d_skirt.glb",
+   "md5": "c0f79834c2b59938fea174f5b4f44dfb",
+   "bytes": 838000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5d.glb",
+   "md5": "d3ade00d4b8466063089fb9f02832659",
+   "bytes": 1025656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5d_skirt.glb",
+   "md5": "388716fb927fe4c8a953504ce469f486",
+   "bytes": 973768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5d.glb",
+   "md5": "d8e91bf82934da585c06de69db1ceea8",
+   "bytes": 1312548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5d_skirt.glb",
+   "md5": "aa9cb2e1234f81435df54d393338a202",
+   "bytes": 1323820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5d.glb",
+   "md5": "ba5b6ab623aae97fb661d5b19ecd9d30",
+   "bytes": 1247184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5d_skirt.glb",
+   "md5": "925c85185f95b9ceb6c5c7e9fafd73fc",
+   "bytes": 1511272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5d.glb",
+   "md5": "08544cc49f5fbfc9f170bbe75690c1bd",
+   "bytes": 701228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5d_skirt.glb",
+   "md5": "acb5c19f02ff912c2fa74535a1ed9bd1",
+   "bytes": 533084,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5d.glb",
+   "md5": "f408bc04a27c1fd8709ea6404ef6cb88",
+   "bytes": 856452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5d_skirt.glb",
+   "md5": "659a5fc1dfeb9906d9480bc7d092fd0b",
+   "bytes": 704656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
   }
  ]
 }
