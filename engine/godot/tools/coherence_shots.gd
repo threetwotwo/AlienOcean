@@ -7,6 +7,7 @@
 ## The game is paused while a view is shot, so the three frames line up pixel for pixel. Read by tests/look_check.py coherence (LC4).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
+## 0.3.0 (13 Dec): the school camera backs off by the school's own spread, no fish of any school nearer than 4 m.
 ## FIXED SHOT SETTINGS (12 Dec, after the aquarium thread found cloud previews shot before TAA settles): settle 48 frames per
 ## view, MSAA 4x, rendered at 1.5x and filtered down (AO_COH_SS). Every coherence/style critique uses these.
 ## Env: AO_HOUR (default 10.5), AO_COH_SWIM (seconds the girl swims before the shots, default 6), AO_COH_SETTLE (frames per view
@@ -139,14 +140,33 @@ func _next_view() -> void:
 		quit(0); return
 	var v: Array = views[vi]
 	if v[0] == "school" and not g.school_nodes.is_empty() and OS.get_environment("AO_COH_SCHOOL_AIM") != "home":
-		# the school drifts from its home: aim at school 0's median fish, 4.5 m off on the key camera's side (fish thread, 12 Dec)
+		# the school drifts from its home: aim at school 0's median fish, on the key camera's side (fish thread, 12 Dec)
 		var sn = g.school_nodes[0]; var xs := []; var ys := []; var zs := []
 		for q in sn._cur: xs.append(q.x); ys.append(q.y); zs.append(q.z)
 		if not xs.is_empty():
 			xs.sort(); ys.sort(); zs.sort()
 			var c := Vector3(xs[xs.size() / 2], ys[ys.size() / 2], zs[zs.size() / 2])
 			var away: Vector3 = (v[2] - v[3]); away.y = 0.0; away = away.normalized()
-			v[2] = c + away * 4.5 + Vector3(0, -0.3, 0); v[3] = c
+			# 0.3.0 (round A1 critic, 13 Dec: "the fish clip the camera"): back off by the school's own spread so the whole school
+			# fits the frame (90th-percentile 3-D radius r, d = 1.25 r / tan(vfov/2), at least 6 m), then further until no fish
+			# is nearer than 4 m (an adult trevally, ~0.6 m, then spans at most ~16 % of the frame height). AO_COH_SCHOOL_DIST
+			# overrides d.
+			var rs := []
+			for q in sn._cur: rs.append(q.distance_to(c))
+			rs.sort()
+			var r: float = rs[int(rs.size() * 0.9)] if not rs.is_empty() else 2.0
+			var d := maxf(6.0, 1.25 * r / tan(deg_to_rad(v[4] * 0.5)))
+			if OS.get_environment("AO_COH_SCHOOL_DIST") != "": d = float(OS.get_environment("AO_COH_SCHOOL_DIST"))
+			var near := INF
+			for _i in 30:
+				var eye: Vector3 = c + away * d + Vector3(0, -0.3, 0)
+				near = INF
+				for sx in g.school_nodes:   # every school: the second school can swim past the lens too
+					for q in sx._cur: near = minf(near, eye.distance_to(q))
+				if near >= 4.0: break
+				d += 1.0
+			v[2] = c + away * d + Vector3(0, -0.3, 0); v[3] = c
+			print("coherence_shots: school camera %.1f m from the school centre (90 %% radius %.1f m, nearest fish %.1f m, %d fish)" % [d, r, near, rs.size()])
 	if v[1] == "fixed":
 		var cam: Camera3D = g.cam
 		cam.global_position = v[2]
