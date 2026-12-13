@@ -30,9 +30,12 @@
 extends RefCounted
 
 const BM := preload("res://core/m04_body/body_math.gd")
+## (Route A lever 1) the hand's points are Thalassa's hand's, carried onto the measured hand (body_lengths.gd hand_pt;
+## the reflexes are off in thalassa_exact runs)
+const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 
-const PALM_Z := 0.016        # hand frame: the palm's skin along -z (adapters/godot/body_skin.gd hand blob)
-const PALM_Y := 0.045        # and the palm's centre along the fingers
+static var PALM_Z: float = -BodyLengths.hand_pt(Vector3(0, 0, -0.016)).z     # hand frame: the palm's skin along -z (adapters/godot/body_skin.gd palm)
+static var PALM_Y: float = BodyLengths.hand_pt(Vector3(0, 0.045, 0)).y       # and the palm's centre along the fingers
 const GAP := 0.005           # m: the palm's skin is held this far off the surface
 const REACH_IN := 0.84       # share of the arm's length a contact may start at...
 const REACH_OUT := 0.92      # ...and is let go past (the solve is exact well inside its straight stop)
@@ -106,7 +109,7 @@ const TOUCH_DOWN_T := Vector2(0.34, 0.48)    # s: ...lowers onto it along a mini
 const TOUCH_TILT := 0.26       # rad (15 deg): ...tilted this far fingertips down (J78 10 at 3 cm)...
 const TOUCH_ROLL_T := Vector2(0.26, 0.34)    # s: ...and the heel rolls down about the fingertips over this (J78 0.15)
 const TOUCH_UNROLL_T := 0.15   # s: letting go, the heel lifts first
-const TOUCH_TIP := 0.106       # m: the fingertips along the fingers from the wrist (body_skin hand blob; FEND_PTS)
+static var TOUCH_TIP: float = BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y       # m: the fingertips along the fingers from the wrist (body_skin hand blob; FEND_PTS)
 const TOUCH_NOTICE := Vector2(1.0, 1.6)      # the eyes' NOTICE scaled by this, per touch (J78 15 % spread; r5: at 0.75-1.35 a spot nearly ahead of her got under 8 deg of head lead in 0.18 s)
 const TOUCH_FOLLOW := Vector2(0.15, 0.40)    # s: the second hand notices this long after the first
 const TOUCH_ONE := 0.50        # share of touches the second hand stays off (r2 T2: one palm holds her; 0.30 drew "both" 70 %)
@@ -1102,8 +1105,8 @@ const FEND_SOFT := 0.012
 ## she chooses (the brush) reaches the sand. Hovering low the swim pose hung a hand onto it, and as a brush
 ## handed back that hand came down on the sand at 0.5 m/s (stress J57, B44). Eased to FEND_CLEAR as a touch takes the hand
 const FEND_SWIM_CLEAR := 0.035
-const FEND_PTS := [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
-	Vector3(0, 0.0, -0.010), Vector3(0, 0.04, 0.008), Vector3(0, 0.106, 0.004), Vector3(0.026, 0.09, -0.004), Vector3(-0.026, 0.09, -0.004)]
+static var FEND_PTS: Array = [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
+	Vector3(0, 0.0, -0.010), Vector3(0, 0.04, 0.008), Vector3(0, 0.106, 0.004), Vector3(0.026, 0.09, -0.004), Vector3(-0.026, 0.09, -0.004)].map(func(q): return BodyLengths.hand_pt(q))
 var _env := {}
 var _dt := 0.0
 var _act := false

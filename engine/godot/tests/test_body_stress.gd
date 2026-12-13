@@ -10,7 +10,13 @@
 ## Invariants (per tick, per limb; thresholds at the top):
 ##  J1 finite        every joint and matrix finite
 ##  J2 bones rigid   upper arm, forearm, thigh, shin keep their length (1 mm); spine, neck, shoulder and hip
-##                   widths stay within 20 % of the standing pose
+##                   widths stay within 20 % of the standing pose (both against the measured body's table: J120)
+##  J120 lengths    (Route A lever 1) the drawn skeleton's segments are the measured body's
+##                   (assets/girl/route_a/girl_route_a_lengths.json, MPFB 11 years 1.45 m) within LEN_TOL (3 %): every
+##                   tick the rigid ones (upper arm, forearm, thigh, shin, hand to the middle knuckle, each finger's first
+##                   two phalanges, the two neck bones), and while she stands still (B1) the standing spans (pelvis-waist,
+##                   waist-chest, chest-neck, the shoulders' and hips' half widths). Planted fault --fault lengths (the rig
+##                   keeps Thalassa's 1.38 m lengths: the table not applied)
 ##  J3 hinge range   elbow 0..142 deg, knee 0..132 deg flex (Thalassa limits + 1 deg); a hinge never flips its bend
 ##                   direction in one tick while bent more than 20 deg; knees never point backwards (> 3 cm)
 ##  J4 neck range    neck yaw / pitch inside the solve_head limits; head never faces more than 100 deg from the chest
@@ -118,7 +124,7 @@
 ##                   trail out behind her, nearly in her line, as a skin diver's do (real reference: knees bent 20-45 deg,
 ##                   fins a little raised; plans/girl_body/motion_hybrid/hover_legs/hover_legs.md): in the case's hover window
 ##                   each knee is bent HL_KNEE_MAX deg or less and each shin (knee -> ankle) lies within HL_SHIN_MAX deg of
-##                   the trunk's line (pelvis -> neck, backward: no shin standing straight up), both toe tips stay HL_TOE_MIN
+##                   the trunk's line (pelvis -> chest, backward: no shin standing straight up), both toe tips stay HL_TOE_MIN
 ##                   or more over the sand and the trunk lies level (HL_TRUNK deg off plumb); over the whole case no leg
 ##                   point (J74's flesh spheres, sole points and toe tip) comes within HL_GAP of the sand: only her hands touch
 ##  J78 natural touch (natural_critique.md, Gary 11 Dec 14:48Z "as natural as possible, not robotic"; divers steady on
@@ -163,11 +169,14 @@ const Worlds := preload("res://tests/harness/test_worlds.gd")
 const Rig := preload("res://core/m04_body/body_rig.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 
-# canonical body (Thalassa stature 1.38 m) and limits
-const UPPER_ARM := 0.245
-const FOREARM := 0.228
-const THIGH := 0.345
-const SHIN := 0.335
+# canonical body: the measured lengths (Route A lever 1, core/m04_body/body_lengths.gd; was Thalassa's 1.38 m) and limits
+const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
+static var LEN: Dictionary = BodyLengths.values()
+static var UPPER_ARM: float = LEN.upper_arm_len
+static var FOREARM: float = LEN.forearm_len
+static var THIGH: float = LEN.thigh_len
+static var SHIN: float = LEN.shin_len
+const LEN_TOL := 0.03        # J120
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
 const SPAN_ABS := 0.015
@@ -716,6 +725,7 @@ func _start_next() -> bool:
 	if OS.has_environment("BS_NOSAND"): rig.sand_contact = false     # (rethink L3) probe: the legs as before lever 3
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare
 	if fault == "len": rig.shin_len = 0.30          # planted: rig solves with a short shin, the checker knows the real one
+	if fault == "lengths": BodyLengths.apply(rig, true)     # (J120) planted: the rig keeps Thalassa's 1.38 m body, the table not applied
 	wq = WorldQuery.new(world.get_world_3d(), 1)
 	wq.exclude.append(body.get_rid())
 	renv = wq.as_env()
@@ -737,7 +747,7 @@ func _start_next() -> bool:
 func _new_rec() -> void:
 	prev = {}
 	rec = {"name": cur.name, "jerk": [], "jk_by": {}, "fail": [], "ticks": 0, "modes": [], "pen": {}, "stance": {}, "count": {},
-		"worst": {"bone_mm": 0.0, "span": 0.0, "elbow": 0.0, "knee": 0.0, "knee_back": 0.0, "neck": 0.0, "head_chest": 0.0,
+		"worst": {"bone_mm": 0.0, "len_err": 0.0, "span": 0.0, "elbow": 0.0, "knee": 0.0, "knee_back": 0.0, "neck": 0.0, "head_chest": 0.0,
 			"pop": 0.0, "pelvis_jump": 0.0, "pen_run": 0, "sole_under": 0.0, "stand_gap": 0.0, "skate": 0.0, "leg_overlap": 0.0,
 			"torso_sink": 0.0, "flips": 0}, "cam": []}
 	film_n = 0; film_hist = []; film_dev = []; cam_side = Vector3.ZERO     # (swim r6) the close camera starts afresh with each case (film or stick dump)
@@ -931,7 +941,8 @@ func _check(p: Dictionary, dt: float) -> void:
 			_fail("J2", "%s bone off by %.1f mm" % [name, maxf(e1, e2) * 1000.0])
 	var sp := _spans(p)
 	if ref_spans.is_empty():     # Thalassa's standing body (solve_walk_wade constants)
-		ref_spans = {"pelvis_waist": 0.160, "waist_chest": 0.195, "chest_neck": 0.118, "neck_head": 0.008, "shoulders": 0.264, "hips": 0.176}
+		ref_spans = {"pelvis_waist": float(LEN.pelvis_waist_len), "waist_chest": float(LEN.waist_chest_len), "chest_neck": float(LEN.neck_len),
+			"neck_head": 0.008, "shoulders": 2.0 * float(LEN.shoulder_half_w), "hips": 2.0 * float(LEN.hip_half_w)}
 	if not ref_spans.is_empty():
 		for k in sp:
 			var d: float = absf(sp[k] - ref_spans[k])
@@ -1034,7 +1045,7 @@ func _check(p: Dictionary, dt: float) -> void:
 			if lgj.has("toeMat"): _jitter(prev.jit, "toe tip" + sd, (lgj.toeMat as Transform3D) * Vector3(0, 0.032, 0), JIT_AMP)
 	prev.eye = body.motor.swimmer.pos
 	# J6 world: spheres along limbs (mannequin radii)
-	var samples := [["head", p.headMat * Vector3(0, 0.10, 0), 0.095], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
+	var samples := [["head", p.headMat * rig.head_pt(Vector3(0, 0.10, 0)), 0.095 * rig.head_scale], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
 	for side in ["L", "R"]:
 		var arm2: Dictionary = p["arm" + side]
 		var lg2: Dictionary = p["leg" + side].ik
@@ -1134,6 +1145,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if OS.has_environment("BS_TRACE") and p.has("skel"): _trace_arm(p)
 	_check_wave(p, dt)
 	_check_head(p, dt)     # (head upgrade)
+	_check_lengths(p)     # (Route A lever 1) J120
 	if cur.opts.has("act"): _check_act(p, dt)
 	_rf_check(p, dt)     # (reflex)
 	for side in ["L", "R"]:
@@ -1258,6 +1270,39 @@ func _elbow_row(sk: Dictionary) -> void:
 			_fail("J94", "%s elbow points %.0f deg off its anatomical side (at most %.0f; elbow %.0f deg, the forearm folded the wrong way)" % [k, a, lim, flex])
 
 # ---------------------------------------------------------------- (fingers 0.1) J99, every case
+## J120 lengths (Route A lever 1): the drawn skeleton against the measured table, see the header
+func _check_lengths(p: Dictionary) -> void:
+	if not p.has("skel"): return
+	var sk: Dictionary = p.skel
+	var o := func(b: String) -> Vector3: return (sk[b] as Transform3D).origin
+	var want := {}     # name: [drawn, measured]
+	for sd in ["l", "r"]:
+		if not sk.has("lowerarm_" + sd): continue
+		want["upper arm " + sd] = [o.call("upperarm_" + sd).distance_to(o.call("lowerarm_" + sd)), LEN.upper_arm_len]
+		want["forearm " + sd] = [o.call("lowerarm_" + sd).distance_to(o.call("hand_" + sd)), LEN.forearm_len]
+		want["thigh " + sd] = [o.call("thigh_" + sd).distance_to(o.call("calf_" + sd)), LEN.thigh_len]
+		want["shin " + sd] = [o.call("calf_" + sd).distance_to(o.call("foot_" + sd)), LEN.shin_len]
+		if sk.has("middle_01_" + sd):
+			want["hand " + sd] = [o.call("hand_" + sd).distance_to(o.call("middle_01_" + sd)), LEN.hand_len]
+			for f in ["index", "middle", "ring", "pinky", "thumb"]:
+				var ml: Array = LEN.thumb_len if f == "thumb" else (LEN.fingers[f] as Array)[1]
+				for i in 2:
+					want["%s %d %s" % [f, i + 1, sd]] = [o.call("%s_0%d_%s" % [f, i + 1, sd]).distance_to(o.call("%s_0%d_%s" % [f, i + 2, sd])), float(ml[i])]
+	if sk.has("neck_upper"):
+		want["neck_lower"] = [o.call("neck_lower").distance_to(o.call("neck_upper")), LEN.neck_seg]
+	if cur.name.begins_with("B1 ") and t > 1.0 and rig.world_foot_placer.feet.L.stepping == false and rig.world_foot_placer.feet.R.stepping == false:
+		var sp := _spans(p)
+		want["pelvis-waist"] = [sp.pelvis_waist, LEN.pelvis_waist_len]
+		want["waist-chest"] = [sp.waist_chest, LEN.waist_chest_len]
+		want["chest-neck"] = [sp.chest_neck, LEN.neck_len]
+		want["shoulder half width"] = [sp.shoulders * 0.5, LEN.shoulder_half_w]
+		want["hip half width"] = [sp.hips * 0.5, LEN.hip_half_w]
+	for k in want:
+		var r: float = float(want[k][0]) / float(want[k][1]) - 1.0
+		_w("len_err", absf(r) * 100.0)
+		if absf(r) > LEN_TOL:
+			_fail("J120", "%s %.1f mm against the measured %.1f (%+.1f %%, at most %.0f %%)" % [k, float(want[k][0]) * 1000.0, float(want[k][1]) * 1000.0, r * 100.0, LEN_TOL * 100.0])
+
 ## J99 fingers  (thread "Give the girl real fingers and spine"; ceiling critique r5 section 4: "fingertip contact; a relaxed
 ##              curl in the carried and trailing hand, opening into the reach, removes the paddle look in every swim frame;
 ##              grip on the dolphin's fin"). Measured on the DRAWN finger bones (skel, core/m04_body/hand_rig.gd), every
@@ -1389,7 +1434,7 @@ func _finger_row(p: Dictionary, dt: float) -> void:
 				if fg.prev.has(key) and is_finite(back.x):
 					var r: float = absf(v - back.y) / (t - back.x)
 					if r > fg.rate:
-						fg.rate = r; fg.rate_t = t
+						fg.rate = r; fg.rate_t = t; fg.rate_k = key
 				fg.prev[key] = v
 				var h: Array = fg.hist.get(key, [])
 				h.append(Vector2(t, v))
@@ -1398,7 +1443,7 @@ func _finger_row(p: Dictionary, dt: float) -> void:
 			# pads and joints vs the sand
 			if st in ["surface", "reach"] or (rig.fingers.dbg.get(k, {}) as Dictionary).get("plane", []).size() > 0:
 				var rad: float = 0.0062
-				for f in rig.fingers.FINGERS: if f[0] == nm: rad = f[3]
+				for f in rig.fingers.fingers_def: if f[0] == nm: rad = f[3]
 				for q: Array in [[b2.origin, rad], [b3.origin, rad], [b3 * Vector3(0, _fg_len(nm, 2), 0), rad * 0.8]]:
 					var sy := _fg_sand_y(q[0])
 					if is_finite(sy):
@@ -1430,7 +1475,7 @@ func _finger_row(p: Dictionary, dt: float) -> void:
 					var tip := b3 * Vector3(0, _fg_len(nm, 2), 0)
 					var sy2 := _fg_sand_y(tip)
 					var rad2 := 0.0062
-					for f in rig.fingers.FINGERS: if f[0] == nm: rad2 = f[3]
+					for f in rig.fingers.fingers_def: if f[0] == nm: rad2 = f[3]
 					if is_finite(sy2) and tip.y - rad2 * 0.8 - sy2 <= FG_PAD: near += 1
 				if near >= 3: fg.pad_ok += 1
 		if st == "grip" and mode == "ride_ride" and fg.ride_t > FG_GRIP_T:
@@ -1457,7 +1502,7 @@ func _fg_sand_y(q: Vector3) -> float:
 	var h: Dictionary = wq.ray_down(q.x, q.z, q.y + 0.03, 0.3)
 	return NAN if h.is_empty() else float((h.position as Vector3).y)
 func _fg_len(nm: String, i: int) -> float:
-	for f in rig.fingers.FINGERS:
+	for f in rig.fingers.fingers_def:
 		if f[0] == nm: return float(f[2][i])
 	return 0.01
 func _finger_end() -> String:
@@ -1496,7 +1541,7 @@ func _finger_end() -> String:
 		txt += ", grip min %.0f deg" % fg.grip_min
 		if fg.grip_min < FG_GRIP: _fail("J99", "fingers: riding, the fingers' mean flexion %.0f deg (at least %.0f: they wrap the grip)" % [fg.grip_min, FG_GRIP])
 	txt += ", rate max %.0f deg/s, reversals %d/0.5 s" % [fg.rate, fg.rev]
-	if fg.rate > FG_RATE: _fail("J99", "fingers: a finger joint turned %.0f deg/s at %.2f s (at most %.0f)" % [fg.rate, fg.rate_t, FG_RATE])
+	if fg.rate > FG_RATE: _fail("J99", "fingers: a finger joint (%s) turned %.0f deg/s at %.2f s (at most %.0f)" % [fg.get("rate_k", "?"), fg.rate, fg.rate_t, FG_RATE])
 	if fg.rev > FG_REV: _fail("J99", "fingers: a finger joint reversed %d times in 0.5 s at %.2f s (%s; at most %d)" % [fg.rev, fg.rev_t, fg.get("rev_k", ""), FG_REV])
 	return txt
 
@@ -2702,7 +2747,7 @@ func _posture_measure(p: Dictionary) -> Dictionary:
 	var pf := Vector3.UP.cross(pr)
 	var sh_mid := ((sk.upperarm_l as Transform3D).origin + (sk.upperarm_r as Transform3D).origin) * 0.5
 	var hd: Transform3D = sk.head
-	var ear: Vector3 = hd * Vector3(0, 0.11, 0.0)                    # the skull's centre (the ear's line)
+	var ear: Vector3 = hd * rig.head_pt(Vector3(0, 0.11, 0.0))                    # the skull's centre (the ear's line)
 	var ank := ((sk.foot_l as Transform3D).origin + (sk.foot_r as Transform3D).origin) * 0.5
 	m.head_fwd = (ear - sh_mid).dot(cf) * 100.0                      # cm: ear ahead of the shoulder line
 	m.head_pitch = rad_to_deg(asin(clampf((-hd.basis.z.normalized()).y, -1.0, 1.0)))
@@ -2903,8 +2948,8 @@ func _check_head(p: Dictionary, dt: float) -> void:
 	var nl: Transform3D = sk.neck_lower
 	var nu: Transform3D = sk.neck_upper
 	var l1 := nl.origin.distance_to(nu.origin)
-	var top: Vector3 = nu.origin + nu.basis.y.normalized() * rig.NECK_SEG
-	if absf(l1 - rig.NECK_SEG) > 0.0005: _fail("J44 neck", "neck_lower %.1f mm (%.0f)" % [l1 * 1000.0, rig.NECK_SEG * 1000.0])
+	var top: Vector3 = nu.origin + nu.basis.y.normalized() * rig.neck_seg
+	if absf(l1 - rig.neck_seg) > 0.0005: _fail("J44 neck", "neck_lower %.1f mm (%.0f)" % [l1 * 1000.0, rig.neck_seg * 1000.0])
 	if top.distance_to(hd.origin) > 0.02: _fail("J44 neck", "neck_upper ends %.0f mm from the head" % (top.distance_to(hd.origin) * 1000.0))
 	# J40
 	var hx := hb.x; var hy := hb.y; var hf := -hb.z
@@ -2918,7 +2963,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 		h.eye_max = maxf(h.eye_max, maxf(absf(yaw) / rig.EYE_YAW_MAX, absf(pitch) / rig.EYE_PITCH_MAX))
 		if absf(yaw) > rig.EYE_YAW_MAX + HD_EYE_PAD or absf(pitch) > rig.EYE_PITCH_MAX + HD_EYE_PAD:
 			_fail("J40 eyes", "eye_%s at yaw %.0f / pitch %.0f deg in the head" % [sd, rad_to_deg(yaw), rad_to_deg(pitch)])
-		var sock: Vector3 = hd * (rig.EYE_L if sd == "l" else rig.EYE_R)
+		var sock: Vector3 = hd * (rig.eye_l if sd == "l" else rig.eye_r)
 		if e.origin.distance_to(sock) > 0.0005: _fail("J40 eyes", "eye_%s %.1f mm out of its socket" % [sd, e.origin.distance_to(sock) * 1000.0])
 		# pinned at its soft limit the eye is carried by the head (J11 checks the head's facing): it counts while it is free
 		if Vector2(yaw / rig.EYE_YAW_MAX, pitch / rig.EYE_PITCH_MAX).length() < rig.EYE_SOFT_KNEE:
@@ -3013,7 +3058,7 @@ func _check_head(p: Dictionary, dt: float) -> void:
 	if _in_win(spec.get("stare")):
 		var g = rig.brain_out.get("gazeGoalPos")
 		if g is Vector3:
-			var cyc: Vector3 = hd * ((rig.EYE_L + rig.EYE_R) * 0.5)
+			var cyc: Vector3 = hd * ((rig.eye_l + rig.eye_r) * 0.5)
 			h.stare_dev = maxf(h.stare_dev, ew.angle_to(((g as Vector3) - cyc).normalized()))
 		if h.micro0 < 0: h.micro0 = rig.head_dbg.get("micro_n", 0); h.sacc0 = sn
 		h.micro1 = rig.head_dbg.get("micro_n", 0); h.stare_sacc = sn - int(h.get("sacc0", sn))
@@ -3247,7 +3292,7 @@ func _check_act(p: Dictionary, _dt: float) -> void:
 			if e > HAND_GRIP: _fail("J14", "palm%s %.0f mm off its grip" % [side, e * 1000.0])
 	# J15 creature: spheres against the stand-in's real meshes
 	if kit.get("rider") != null:
-		var samples := [["head", p.headMat * Vector3(0, 0.10, 0), 0.095], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
+		var samples := [["head", p.headMat * rig.head_pt(Vector3(0, 0.10, 0)), 0.095 * rig.head_scale], ["chest", p.chestPos, 0.08], ["pelvis", p.pelvisPos, 0.08]]
 		for side in ["L", "R"]:
 			var arm2: Dictionary = p["arm" + side]
 			var lg2: Dictionary = p["leg" + side].ik
@@ -3407,7 +3452,7 @@ const RF_FOOT_RATE := 12.5
 const RF_FOLD_RATE := 40.0
 const RF_SUP_GRACE := 0.6
 const RF_TOE_SINK := 0.005
-const RF_PALM := Vector3(0, 0.045, -0.016)
+static var RF_PALM: Vector3 = BodyLengths.hand_pt(Vector3(0, 0.045, -0.016))     # (Route A lever 1: Thalassa's hand's points on the measured hand)
 # J78 natural touch (see the header)
 const NT_VREACH := 0.9
 const NT_TILT_30 := 10.0
@@ -3500,7 +3545,7 @@ func _nt_push_on(sw) -> bool:
 	if pt != null: return float(pt) > 0.0
 	var p2 = sw.get("_push_t")
 	return p2 != null and float(p2) >= 0.0
-const NT_TIP := Vector3(0, 0.106, -0.016)     # (the fingertips on the palm's side: 5 mm off the sand flat, as the palm)
+static var NT_TIP: Vector3 = BodyLengths.hand_pt(Vector3(0, 0.106, -0.016))     # (the fingertips on the palm's side: 5 mm off the sand flat, as the palm)
 const RF_HAND_PTS := [Vector3(0, 0.045, -0.014), Vector3(0, 0.106, -0.008), Vector3(0.024, 0.04, -0.011), Vector3(-0.024, 0.04, -0.011),
 	Vector3(0, 0.0, -0.010), Vector3(0, 0.04, 0.008)]
 
@@ -4494,7 +4539,10 @@ func _hoverleg_row(p: Dictionary) -> void:
 		if gap < hl.gap: hl.gap = gap; hl.gap_who = pt[0]; hl.gap_t = t
 	var w: Vector2 = cur.opts.hover_legs
 	if t < w.x or t > w.y: return
-	var ax: Vector3 = ((p.neckPos as Vector3) - (p.pelvisPos as Vector3)).normalized()
+	# the trunk's line: pelvis -> chest (Route A lever 1: it was pelvis -> neck, but the neck is not the trunk; on the
+	# measured body's 0.208 m neck, against Thalassa's 0.118, the head-up hover's neck tipped that line 1 deg up and the
+	# shins read 1 deg further off it with the legs where they were, B91 / B91c)
+	var ax: Vector3 = ((p.chestPos as Vector3) - (p.pelvisPos as Vector3)).normalized()
 	var tr := rad_to_deg(acos(clampf(ax.y, -1.0, 1.0)))
 	hl.tr_lo = minf(hl.tr_lo, tr); hl.tr_hi = maxf(hl.tr_hi, tr)
 	hl.n += 1

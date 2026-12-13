@@ -1,0 +1,56 @@
+## M04 body lengths (Route A lever 1, plans/girl_body/BODY_ROUTE.md s4 and s10; lever1.md in route_a/lever1): the
+## girl's segment lengths are data measured on an MPFB 2 body (CC0; 11 years, 1.45 m: the WHO 2007 median stature of a
+## girl of 11:0), not numbers in the rig. tools/girl_route_a/mpfb_girl.py builds the body and exports its GameEngine
+## skeleton, tools/girl_route_a/measure_lengths.py turns that into assets/girl/route_a/girl_route_a_lengths.json
+## ("measured", and "thalassa": the 1.38 m stylised child the rig was ported with). The rig takes them at its start
+## (body_rig.gd _init); thalassa_exact runs (the golden traces) take Thalassa's. The stand-in body
+## (adapters/godot/body_skin.gd) reads the same table for its head and hands.
+extends RefCounted
+
+const PATH := "res://assets/girl/route_a/girl_route_a_lengths.json"
+## the body's lengths the rig takes from the table, by the rig's own variable names
+const RIG_KEYS := ["thigh_len", "shin_len", "upper_arm_len", "forearm_len", "shoulder_half_w", "hip_half_w",
+	"pelvis_waist_len", "waist_chest_len", "neck_len", "neck_base", "neck_seg", "head_scale", "head_drop"]
+
+static var _table := {}
+
+static func table() -> Dictionary:
+	if _table.is_empty():
+		var f := FileAccess.open(PATH, FileAccess.READ)
+		if f == null:
+			push_error("body_lengths: %s missing (tools/girl_route_a/measure_lengths.py)" % PATH)
+			return {}
+		_table = JSON.parse_string(f.get_as_text())
+	return _table
+
+## "measured" (the MPFB body) or "thalassa" (the port's 1.38 m body)
+static func values(thalassa: bool = false) -> Dictionary:
+	return table().get("thalassa" if thalassa else "measured", {})
+
+## the stand-in head's own point p (Thalassa's head, head local) on the measured head: scaled about the joint, its
+## chin as far under the joint (the skull base) as the measured body's
+static func head_pt(p: Vector3, thalassa: bool = false) -> Vector3:
+	var v := values(thalassa)
+	var s: float = v.get("head_scale", 1.0)
+	return Vector3(p.x * s, p.y * s - float(v.get("head_drop", 0.0)), p.z * s)
+
+## a point of Thalassa's hand (hand local: x across toward the thumb, y along to the fingertips, -z the palm's side) on
+## the measured hand: along by the palm's length to the knuckles (0.063) and by the fingers' past them, across by the
+## knuckle line's width, through the palm by the palm's measured half thickness
+static func hand_pt(p: Vector3, thalassa: bool = false) -> Vector3:
+	var v := values(thalassa)
+	if not v.has("fingers"): return p
+	var mid: Array = v.fingers.middle[1]
+	var ky: float = float(v.hand_len) / 0.063
+	var kf: float = (float(mid[0]) + float(mid[1]) + float(mid[2])) / (0.024 + 0.015 + 0.011)
+	var kx: float = absf(float(v.fingers.index[0][0]) - float(v.fingers.pinky[0][0])) / 0.033
+	var y := p.y * ky if p.y <= 0.063 else 0.063 * ky + (p.y - 0.063) * kf
+	return Vector3(p.x * kx, y, p.z * float(v.get("palm_z", 0.016)) / 0.016)
+
+static func apply(rig, thalassa: bool) -> void:
+	var v := values(thalassa)
+	if v.is_empty(): return
+	for k in RIG_KEYS:
+		rig.set(k, float(v[k]))
+	rig.stature_m = float(v.stature_m)
+	if rig.has_method("_lengths_changed"): rig._lengths_changed(v, thalassa)

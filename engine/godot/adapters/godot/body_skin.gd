@@ -36,6 +36,18 @@ const FINGER_BONES := ["thumb_01_l", "thumb_02_l", "thumb_03_l", "index_01_l", "
 	"thumb_01_r", "thumb_02_r", "thumb_03_r", "index_01_r", "index_02_r", "index_03_r", "middle_01_r", "middle_02_r", "middle_03_r",
 	"ring_01_r", "ring_02_r", "ring_03_r", "pinky_01_r", "pinky_02_r", "pinky_03_r"]
 const HandRig := preload("res://core/m04_body/hand_rig.gd")
+## (Route A lever 1) the stand-in takes the body's measured lengths (core/m04_body/body_lengths.gd): its limbs follow the
+## bones; the head (Thalassa's, scaled about the skull base: HP), the hands (FG, the palm by HAND_K) from the table
+const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
+static var LEN: Dictionary = BodyLengths.values()
+static var HS: float = LEN.get("head_scale", 1.0)
+static var FG: Array = HandRig.finger_table(LEN)
+## the palm: along (wrist to the middle knuckle) and across (the knuckle line), against Thalassa's hand
+static var HAND_K := Vector2(absf(FG[0][1].x - FG[3][1].x) / 0.033, float(LEN.get("hand_len", 0.063)) / 0.063)
+static var TH_LEN: Array = LEN.get("thumb_len", HandRig.THUMB_LEN)
+static var TH_R: float = float(LEN.get("thumb_r", HandRig.THUMB_R))
+static var PALM_K: float = float(LEN.get("palm_z", 0.016)) / 0.016     # the palm's thickness against Thalassa's
+static func HP(p: Vector3) -> Vector3: return BodyLengths.head_pt(p)
 
 var skel := Skeleton3D.new()
 var mi := MeshInstance3D.new()
@@ -96,7 +108,7 @@ func _style_masks(p: Vector3, c: Color, w: Dictionary, tot: float) -> void:
 		return s / tot
 	# skin: the face (a frontal cone of the head: the back and top of the head are the suit's hood), hands, feet
 	var hl: Vector3 = (B["head"] as Transform3D).affine_inverse() * p
-	var hd := (hl - Vector3(0, 0.075, 0)).normalized()
+	var hd := (hl - HP(Vector3(0, 0.075, 0))).normalized()
 	var face := smoothstep(0.30, 0.60, -hd.z) * (1.0 - smoothstep(0.62, 0.82, hd.y))
 	var skin: float = wn.call(["head", "jaw", "lid_l", "lid_r", "eye_l", "eye_r"]) * face
 	skin += wn.call(["hand_l", "hand_r", "foot_l", "foot_r", "ball_l", "ball_r"])
@@ -216,7 +228,7 @@ func _bind(bones: Dictionary) -> void:
 	# (head upgrade) two neck bones: the lower carries the tilt, the upper the nod and turn
 	var n0 := _ring("spine_03", 0.095, 0.050, 0.047, 0.047, {"spine_03": 0.8, "neck_lower": 0.2})
 	var hd: Transform3D = B["head"]
-	var n1 := {"c": hd * Vector3(0, -0.02, 0.004), "x": hd.basis.x, "z": hd.basis.z, "rx": 0.042, "rzf": 0.042, "rzb": 0.042, "w": {"neck_upper": 0.3, "head": 0.7}, "col": CERAMIC_MID}
+	var n1 := {"c": hd * HP(Vector3(0, -0.02, 0.004)), "x": hd.basis.x, "z": hd.basis.z, "rx": 0.042, "rzf": 0.042, "rzb": 0.042, "w": {"neck_upper": 0.3, "head": 0.7}, "col": CERAMIC_MID}
 	var na := {"c": n0.c.lerp(n1.c, 0.33), "x": n0.x.slerp(n1.x, 0.33), "z": n0.z.slerp(n1.z, 0.33), "rx": 0.044, "rzf": 0.042, "rzb": 0.042, "w": {"spine_03": 0.15, "neck_lower": 0.7, "neck_upper": 0.15}, "col": CERAMIC_MID}
 	var nb := {"c": n0.c.lerp(n1.c, 0.67), "x": n0.x.slerp(n1.x, 0.67), "z": n0.z.slerp(n1.z, 0.67), "rx": 0.042, "rzf": 0.041, "rzb": 0.041, "w": {"neck_lower": 0.2, "neck_upper": 0.65, "head": 0.15}, "col": CERAMIC_MID}
 	_tube([n0, na, nb, n1], 14, 2)
@@ -227,10 +239,10 @@ func _bind(bones: Dictionary) -> void:
 	for i in head_st.size():
 		var h: Array = head_st[i]
 		var band := i == 3
-		hr.append({"c": hd * Vector3(0, h[0], h[4]), "x": hd.basis.x, "z": hd.basis.z, "rx": h[1], "rzf": h[2], "rzb": h[3], "w": {"head": 1.0},
+		hr.append({"c": hd * HP(Vector3(0, h[0], h[4])), "x": hd.basis.x, "z": hd.basis.z, "rx": h[1] * HS, "rzf": h[2] * HS, "rzb": h[3] * HS, "w": {"head": 1.0},
 			"col": CERAMIC_LIGHT})
 	_tube(hr, 22, 2)
-	_blob("head", Vector3(0, 0.136, -0.097), Vector3(0.062, 0.007, 0.010), FACE_BAND, 14, 4)     # brow band (above the eyes now)
+	_blob("head", HP(Vector3(0, 0.136, -0.097)), Vector3(0.062, 0.007, 0.010) * HS, FACE_BAND, 14, 4)     # brow band (above the eyes now)
 	_face()     # (head upgrade) eyes, lids, mouth and chin
 	# arms and legs
 	for sd in ["l", "r"]:
@@ -294,10 +306,10 @@ func _fingers(sd: String) -> void:
 	for row in [[-0.012, 0.0, 0.020, 0.0155, 0.0155, 0.0], [0.004, 0.002, 0.0225, 0.0135, 0.0115, 0.0], [0.018, 0.003, 0.025, 0.012, 0.010, 0.2], [0.040, 0.001, 0.0275, 0.011, 0.009, 0.6],
 			[0.056, 0.0, 0.0265, 0.0085, 0.0080, 1.0], [0.0625, 0.0, 0.0215, 0.0048, 0.0055, 1.0]]:
 		var ax: Vector3 = hxv.slerp(arc, row[5]).normalized()
-		pr.append({"c": hb * Vector3(row[1] * tsd, row[0], -0.002), "x": ax, "z": hzv, "rx": row[2], "rzf": row[3], "rzb": row[4],
+		pr.append({"c": hb * Vector3(row[1] * tsd * HAND_K.x, row[0] * HAND_K.y, -0.002), "x": ax, "z": hzv, "rx": row[2] * HAND_K.x, "rzf": row[3] * PALM_K, "rzb": row[4] * PALM_K,
 			"w": {"hand_" + sd: 1.0}, "col": CERAMIC_LIGHT})
 	_tube(pr, 14, 2, true, true)
-	for f in HandRig.FINGERS:
+	for f in FG:
 		var nm: String = f[0]
 		var r0: float = f[3]
 		var rr := [r0, r0 * 0.92, r0 * 0.84, r0 * 0.76]
@@ -324,16 +336,16 @@ func _fingers(sd: String) -> void:
 	# thumb: from the heel of the hand
 	var ts := ["thumb_01_" + sd, "thumb_02_" + sd, "thumb_03_" + sd]
 	var trings := []
-	var tr := [HandRig.THUMB_R * 1.7, HandRig.THUMB_R * 1.2, HandRig.THUMB_R * 0.92, HandRig.THUMB_R * 0.78]     # (r2) the first segment is the thenar web, not a cone off the wrist
+	var tr := [TH_R * 1.7, TH_R * 1.2, TH_R * 0.92, TH_R * 0.78]     # (r2) the first segment is the thenar web, not a cone off the wrist
 	for i in 3:
 		var bx: Transform3D = B[ts[i]]
-		var L: float = HandRig.THUMB_LEN[i]
+		var L: float = TH_LEN[i]
 		var wj := {"hand_" + sd: 0.6, ts[0]: 0.4} if i == 0 else {ts[i - 1]: 0.5, ts[i]: 0.5}
 		trings.append({"c": bx.origin, "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": tr[i], "rzf": tr[i] * 0.85, "rzb": tr[i] * 0.85, "w": wj, "col": CERAMIC_MID})
 		trings.append({"c": bx * Vector3(0, L * 0.5, 0), "x": bx.basis.x.normalized(), "z": bx.basis.z.normalized(), "rx": lerpf(tr[i], tr[i + 1], 0.5),
 			"rzf": lerpf(tr[i], tr[i + 1], 0.5) * 0.82, "rzb": lerpf(tr[i], tr[i + 1], 0.5) * 0.82, "w": {ts[i]: 1.0}, "col": CERAMIC_MID})
 	var b3: Transform3D = B[ts[2]]
-	trings.append({"c": b3 * Vector3(0, HandRig.THUMB_LEN[2] + tr[3] * 0.5, 0), "x": b3.basis.x.normalized(), "z": b3.basis.z.normalized(), "rx": tr[3] * 0.5, "rzf": tr[3] * 0.45, "rzb": tr[3] * 0.45, "w": {ts[2]: 1.0}, "col": CERAMIC_MID})
+	trings.append({"c": b3 * Vector3(0, TH_LEN[2] + tr[3] * 0.5, 0), "x": b3.basis.x.normalized(), "z": b3.basis.z.normalized(), "rx": tr[3] * 0.5, "rzf": tr[3] * 0.45, "rzb": tr[3] * 0.45, "w": {ts[2]: 1.0}, "col": CERAMIC_MID})
 	_tube(trings, 8, 1, true, true)
 
 func _face() -> void:
@@ -346,7 +358,7 @@ func _face() -> void:
 			for k in segs:
 				var th := TAU * k / segs
 				var ph: float = rg[0]
-				_v(e * (Vector3(sin(ph) * cos(th), sin(ph) * sin(th), -cos(ph)) * RIG.EYE_RADIUS), rg[1], {"eye_" + sd: 1.0})
+				_v(e * (Vector3(sin(ph) * cos(th), sin(ph) * sin(th), -cos(ph)) * RIG.EYE_RADIUS * HS), rg[1], {"eye_" + sd: 1.0})
 		for i in rings.size() - 1:
 			for k in segs:
 				var a := base + i * segs + k
@@ -354,15 +366,15 @@ func _face() -> void:
 				_quad(a, a + segs, b + segs, b)
 		# upper lid: edge (elevation 0 in the lid frame) up over the top; lower lid: from the closed edge down, on the head
 		_shell("lid_" + sd, B["lid_" + sd], 0.0, 2.2, {"lid_" + sd: 1.0}, true)
-		var ec: Vector3 = (B["head"] as Transform3D) * (RIG.EYE_L if sd == "l" else RIG.EYE_R)
+		var ec: Vector3 = (B["head"] as Transform3D) * HP(RIG.EYE_L if sd == "l" else RIG.EYE_R)
 		_shell("head", Transform3D((B["head"] as Transform3D).basis, ec), RIG.LID_CLOSED, -1.9, {"head": 1.0}, true)
 	var hd: Transform3D = B["head"]
 	var jw: Transform3D = B["jaw"]
-	_blob("jaw", jw.affine_inverse() * (hd * Vector3(0, 0.016, -0.056)), Vector3(0.036, 0.017, 0.024), CERAMIC_LIGHT, 14, 8)
+	_blob("jaw", jw.affine_inverse() * (hd * HP(Vector3(0, 0.016, -0.056))), Vector3(0.036, 0.017, 0.024) * HS, CERAMIC_LIGHT, 14, 8)
 	# mouth: a dark lens on the face, upper half on the head, lower half on the jaw
 	var base2 := nv
-	var mc := Vector3(0, 0.041, -0.084)
-	var mr := Vector3(0.019, 0.0045, 0.007)
+	var mc := HP(Vector3(0, 0.041, -0.084))
+	var mr := Vector3(0.019, 0.0045, 0.007) * HS
 	for ri in 7:
 		var phi := float(ri) / 6.0 * PI
 		for si in 12:
@@ -382,7 +394,7 @@ func _shell(bone: String, fr: Transform3D, e0: float, e1: float, w: Dictionary, 
 	var rows := 9
 	var segs := 16
 	for face in [0, 1]:
-		var r: float = RIG.LID_RADIUS if face == 0 else RIG.LID_RADIUS - 0.0004
+		var r: float = RIG.LID_RADIUS * HS if face == 0 else RIG.LID_RADIUS * HS - 0.0004
 		var base := nv
 		for i in rows + 1:
 			var el := lerpf(e0, e1, float(i) / rows)

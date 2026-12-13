@@ -208,12 +208,12 @@ func solve(dt: float, act, s, total_time: float, env: Dictionary) -> Dictionary:
 	var waist_wave := sin(wing_ph - 1.38) * (0.028 if is_dolphin else (0.044 if is_manta else (0.020 if is_whale else 0.026))) * spd_n
 	var pelvis_wave := sin(wing_ph - 2.05) * (0.046 if is_dolphin else (0.078 if is_manta else (0.036 if is_whale else 0.046))) * spd_n
 	# FIX spine (as the rest poses): Thalassa's 0.175 / 0.155 ride spine against the standing 0.195 / 0.160
-	var raw_waist := chest_pos + spine_down * 0.195 + body_back * (0.032 + waist_wave) + body_right * (sm_drift * 0.40 + cos(wing_ph * 0.5) * 0.015)
+	var raw_waist: Vector3 = chest_pos + spine_down * rig.waist_chest_len + body_back * (0.032 + waist_wave) + body_right * (sm_drift * 0.40 + cos(wing_ph * 0.5) * 0.015)
 	var cl_waist: Vector3 = rig.push_clear(raw_waist, 0.115, surf, 0.55)
-	var waist_pos: Vector3 = chest_pos + (cl_waist - chest_pos).normalized() * 0.195
-	var raw_pelvis := waist_pos + spine_down * 0.160 + body_back * (0.044 + pelvis_wave) + body_right * (sm_drift * 0.68 + cos(wing_ph * 0.5 - 0.5) * 0.024)
+	var waist_pos: Vector3 = chest_pos + (cl_waist - chest_pos).normalized() * rig.waist_chest_len
+	var raw_pelvis: Vector3 = waist_pos + spine_down * rig.pelvis_waist_len + body_back * (0.044 + pelvis_wave) + body_right * (sm_drift * 0.68 + cos(wing_ph * 0.5 - 0.5) * 0.024)
 	var cl_pelvis: Vector3 = rig.push_clear(raw_pelvis, 0.125, surf, 0.55)
-	var pelvis_pos: Vector3 = waist_pos + (cl_pelvis - waist_pos).normalized() * 0.160
+	var pelvis_pos: Vector3 = waist_pos + (cl_pelvis - waist_pos).normalized() * rig.pelvis_waist_len
 	var neck_anchor := chest_pos + body_axis_y * 0.146 + body_back * 0.032
 	var sh_breath := sin(wing_ph - 0.4) * 0.008
 	var shoulder_l: Vector3 = chest_pos + body_right * -rig.shoulder_half_w + body_axis_y * (0.036 + sh_breath) + body_back * 0.006
@@ -267,9 +267,13 @@ func solve(dt: float, act, s, total_time: float, env: Dictionary) -> Dictionary:
 	var sm_hr: float = head_roll.step(clampf(level_roll - sm_y * 0.035, -(max_level + 0.04), max_level + 0.04), 0.18, sdt)
 	var head_x := (h_right0 * cos(sm_hr) + h_up0 * sin(sm_hr)).normalized()
 	var head_y := head_x.cross(head_fwd).normalized()
-	var neck_pos: Vector3 = rig.push_clear(chest_pos + chest_axis_y * 0.146 + chest_z * (0.032 + maxf(0.0, sm_p) * 0.022) + chest_x * (sin(sm_y) * 0.018), 0.095, surf, 0.35)
+	# (Route A lever 1) ROOT of the head in the dolphin (B51 J15): the neck was cleared of the creature at Thalassa's ride
+	# reach (0.146 m out, for her 0.118 neck) and then set at the body's neck length past it, unchecked: on the measured
+	# 0.208 m neck the skull went 6 cm beyond the cleared point. The ride reach is the body's neck in proportion
+	var nk_k: float = rig.neck_len / 0.118
+	var neck_pos: Vector3 = rig.push_clear(chest_pos + chest_axis_y * (0.146 * nk_k) + chest_z * (0.032 + maxf(0.0, sm_p) * 0.022) + chest_x * (sin(sm_y) * 0.018), 0.095, surf, 0.35)
 	# FIX (stress J2): the neck kept at the standing 0.118 from the chest (Thalassa's ride neck is 0.15 out)
-	neck_pos = chest_pos + (neck_pos - chest_pos).normalized() * rig.NECK_LEN
+	neck_pos = chest_pos + (neck_pos - chest_pos).normalized() * rig.neck_len
 	var head_pos: Vector3 = neck_pos + head_y * -0.008 + head_fwd * -0.004
 	var head_mat := BM.basis_xf(head_pos, head_x, head_y, -head_fwd)
 

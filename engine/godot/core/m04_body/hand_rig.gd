@@ -76,6 +76,29 @@ const PLANE_KEEP := 1.0                    # s: a surface the reflex let go of s
 const NEAR := 0.16                         # m: a surface this close to the palm is looked at for the fingers
 const SURF := ["swim_touch", "wall_touch", "ceiling_brace"]
 
+## (Route A lever 1) the hand's measured lengths (body_lengths.gd; the consts above are Thalassa's mitt-sized hand, kept
+## for thalassa_exact): FINGERS' layout with the knuckles, phalanges and radii of the body's table, the thumb's
+var fingers_def: Array = FINGERS
+var thumb_cmc := THUMB_CMC
+var thumb_len: Array = THUMB_LEN
+var thumb_r := THUMB_R
+
+## FINGERS with the table's knuckles (hand local x, y), phalanx lengths and knuckle radii; the rest kept
+static func finger_table(v: Dictionary) -> Array:
+	if not v.has("fingers"): return FINGERS
+	var out := []
+	for f in FINGERS:
+		var m: Array = v.fingers[f[0]]
+		out.append([f[0], Vector2(float(m[0][0]), float(m[0][1])), [float(m[1][0]), float(m[1][1]), float(m[1][2])], float(v.finger_r[f[0]]), f[4], f[5]])
+	return out
+
+func set_lengths(v: Dictionary) -> void:
+	fingers_def = finger_table(v)
+	var tc: Array = v.get("thumb_cmc", [THUMB_CMC.x, THUMB_CMC.y])
+	thumb_cmc = Vector3(float(tc[0]), float(tc[1]), THUMB_CMC.z * float(v.get("palm_z", 0.016)) / 0.016)
+	thumb_len = (v.get("thumb_len", THUMB_LEN) as Array).duplicate()
+	thumb_r = float(v.get("thumb_r", THUMB_R))
+
 var fault := ""                 # tests: "paddle" (fingers straight, the mitt), "fingerclip" (no surface stop)
 var curl := {"L": RELAX_WATER.x, "R": RELAX_WATER.x}
 var curl_v := {"L": 0.0, "R": 0.0}
@@ -293,7 +316,7 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		var n := -hx.basis.z      # the palm's side: flexion bends toward it
 		var info := {"state": state, "curl": curl[k], "spread": spread[k], "mcp": [], "pip": [], "dip": [], "abd": [], "flex": [],
 			"pts": [], "r": [], "u": [], "plane": plane}
-		for f in FINGERS:
+		for f in fingers_def:
 			var nm: String = f[0]
 			var kn: Vector2 = f[1]
 			var lens: Array = f[2]
@@ -328,13 +351,13 @@ func step(rig, skel: Dictionary, pose: Dictionary, dt: float, s, env: Dictionary
 		var dt0 := Vector3(0.50 * ts, 0.85, -0.05).normalized().lerp(Vector3(0.15 * ts, 0.75, -0.55).normalized(), opp).normalized()
 		var tn := Vector3(-ts * 0.85, 0.1, -0.3).normalized()     # it bends toward the fingers more than under the palm (r2: it hung 20-30 deg below the palm)
 		var ta := Vector3(0.0, lerpf(6.0, 32.0, tc), lerpf(8.0, 45.0, tc)) if fault != "paddle" else Vector3.ZERO
-		var tp0 := THUMB_CMC * Vector3(ts, 1, 1)
-		var tlens := THUMB_LEN
+		var tp0 := thumb_cmc * Vector3(ts, 1, 1)
+		var tlens := thumb_len
 		var td0 := (hx.basis * dt0).normalized()
 		var tn0 := hx.basis * tn
 		tn0 = (tn0 - td0 * tn0.dot(td0)).normalized()
 		var tax := td0.cross(tn0).normalized()
-		var TD := _contact(hx * tp0, td0, tax, tlens, [THUMB_R, THUMB_R, THUMB_R * 0.8], ta, stop_u.get(k + "thumb", Vector3.ZERO),
+		var TD := _contact(hx * tp0, td0, tax, tlens, [thumb_r, thumb_r, thumb_r * 0.8], ta, stop_u.get(k + "thumb", Vector3.ZERO),
 			[Vector2(-10, 30), Vector2(-15, 60), Vector2(-15, 80)], plane if fault != "paddle" else [], 0.0, dt)
 		stop_u[k + "thumb"] = TD[8]
 		ta = TD[7]

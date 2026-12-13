@@ -7,7 +7,7 @@ extends RefCounted
 const BM := preload("res://core/m04_body/body_math.gd")
 
 var config := {
-	"gravity": 9.81, "stanceHalfWidth": 0.086, "ankleHeight": 0.052, "hipHeightStand": 0.726,
+	"gravity": 9.81, "stanceHalfWidth": 0.086, "ankleHeight": 0.052, "hipHeightStand": 0.726, "legTotal": 0.680,
 	"baseTriggerDist": 0.185, "maxTriggerDist": 0.295, "maxReachWalk": 0.285, "maxReachRun": 0.375,
 	"emergencyTrailDist": 0.44, "turnTriggerRad": 0.48, "walkStepDur": 0.38, "runStepDur": 0.285,
 	"doubleSupportGap": 0.015, "walkStepHeight": 0.040, "runStepHeight": 0.098,
@@ -1334,7 +1334,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	gait_w = move_toward(gait_w, gw_goal, 3.0 * sdt)
 	var either: bool = feet.L.stepping or feet.R.stepping
 	var grounded_feet := (0 if feet.L.stepping else 1) + (0 if feet.R.stepping else 1)
-	var leg_total := 0.680
+	var leg_total: float = config.legTotal
 	var base_hip: float = config.hipHeightStand - config.ankleHeight
 	var dmax := minf(0.45, maxf(trail_l, trail_r))
 	var max_geom := sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - dmax * dmax))
