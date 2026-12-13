@@ -177,7 +177,18 @@ func _kind(p: String) -> String:
 	if "seagrass" in p: return "grass"
 	return "coral"
 
+## Candidate pieces under versioned names (gap plan rule, Gary 13 Dec 08:33Z: store pieces are never replaced in place while a
+## baseline uses them): AO_PIECE_SWAP="kf_table_5=kf_table_5_v64,SB_Skirt_0=SB_Skirt_0_fill" draws the candidate in the baseline's place.
+var _swap := _parse_swap(OS.get_environment("AO_PIECE_SWAP"))
+static func _parse_swap(s: String) -> Dictionary:
+	var d := {}
+	for kv in s.split(",", false):
+		var ab := kv.split("=")
+		if ab.size() == 2: d[ab[0].strip_edges()] = ab[1].strip_edges()
+	return d
+
 func _add(it: Dictionary, p: String) -> void:
+	p = String(_swap.get(p, p))
 	var tpl := _template(p)
 	if tpl == null: return
 	var kind := _kind(p)

@@ -171,6 +171,13 @@ def coral(kind, V, N, E, vc=None, edge=None):
             tipm = np.maximum(smooth(hz, 0.62, 0.95), Z['Tip'] * 0.6)
         col = mix(tipm, base, tip)
         col = mix(Z['Under'], col, sat(lin(C['base'], K['under']), k))
+        if kind == 'table' and STYLE == 'nemo' and os.environ.get('AO_TABLE_TOP', '') == 'hold':
+            # v66 candidate (blind A16: v64's tilted plate read "pale peach/cream" though its paint equals v62's, linear mean
+            # .74/.18/.04 vs .75/.17/.02: the tilt turns the top to the sun and caustics). Hold the accent on the lit top: more chroma,
+            # a little less value where the plate faces up.
+            upk = smooth(Z['Up'], 0.3, 0.9)[:, None]
+            y = col @ np.array([0.2126, 0.7152, 0.0722]); y = y[:, None]
+            col = (y + (col - y) * (1.0 + 0.35 * upk)) * (1.0 - 0.12 * upk)
     if vc is not None:   # the colony maker's own pattern kept as a value ratio around the base value
         bw = vc[:, :3] @ np.array([0.2126, 0.7152, 0.0722]); y = float(lin(C['base']) @ np.array([0.2126, 0.7152, 0.0722]))
         ratio = np.clip(bw / max(y, 1e-3), 0.25, 1.8)

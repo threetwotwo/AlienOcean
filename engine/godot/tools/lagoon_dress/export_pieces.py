@@ -35,13 +35,13 @@ EDGE_DROP = float(os.environ.get('SKIRT_EDGE_DROP', 0.04))
 # POLAR outline (max radius per bearing). Wherever the rock's real foot is concave or undercut deeper than that (the arch's legs and
 # gate, lobed bommies), the hole's 5 cm grid edge showed under the rock as a staircase. Root: the hole. Filled, the skirt runs on under
 # the rock at the bank height (hidden inside, sand under the overhangs). Nemo: the kit skirts (fbx rings, same hole) are regenerated too.
-SKIRT_FILL = os.environ.get('SKIRT_FILL', '1' if os.environ.get('AO_STYLE') == 'nemo' else '0') == '1'
+SKIRT_FILL = os.environ.get('SKIRT_FILL', '0') == '1'   # candidate (gap plan rule): export with SKIRT_FILL=1 to *_fill names until it wins blind
 def skirt_live(d): return (d < 0.6) if SKIRT_FILL else ((d > -0.3) & (d < 0.6))
 CORAL_R = {}    # coral piece -> half its plan extent (the v7 rig's colony radius from the bound box)
 ROCK_MESH = {}  # rock piece -> (V, F) in its piece frame, for seating loose pieces on rock tops
 OUTLINES = {}   # piece -> ground outline (centre, 72 bin radii) in the piece frame, for the habitat rules
 MANIFEST = json.load(open(os.environ['DRESS_MANIFEST'])) if os.environ.get('DRESS_MANIFEST') else None
-HEADS = P + 'world/rock/lagoon/heads_v18c/'   # Rock's heads_v18c (Gary chose v18c, 21 Nov); fitted onto the kit frame as the key frame rig did
+HEADS = os.environ.get('HEADS_DIR', P + 'world/rock/lagoon/heads_v18c/')   # Rock's heads_v18c (Gary chose v18c, 21 Nov); fitted onto the kit frame as the key frame rig did
 HEADS_FIT = P + 'papers/process/art_bible/style_level/keyframe/src/heads_v18c_fit.json'
 os.makedirs(OUT, exist_ok=True)
 REPORT = {}
