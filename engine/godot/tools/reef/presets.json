@@ -2533,6 +2533,31 @@
   },
   "note_v055": "r7e (lead 19:16Z): accents take only unused samples, upright kinds need nz >= .3 (whip loops / doubled staghorns); halimeda capLog .75 (cloned one scale); crown keep .55 (flat slab on the crown).",
   "note_v056": "r7f (lead 19:49Z): undercut kinds (faces cup_coral nz -1..3 cover .35, sponge nz -1..6), plates .1 (planks on the school bommie), crust .3 (flat dark patches); build drape fills holes from the nearest node (dark square).",
-  "note_r16": "13 Dec (Reef life, world rule R16 hard ground, Gary): wall_whip + leather dropped from the sand kinds (they rooted in open sand: 132 of 153 sand-rooted colonies in v057); seat.hardGround drops any non-exempt colony whose seated foot is under 80 % rock (0.6 left 4 seam colonies whose base sank to the sand at a rock foot) (surfgrow.js HARD GROUND). Audit: tools/reef/substrate.py <skin> <grow>."
+  "note_r16": "13 Dec (Reef life, world rule R16 hard ground, Gary): wall_whip + leather dropped from the sand kinds (they rooted in open sand: 132 of 153 sand-rooted colonies in v057); seat.hardGround drops any non-exempt colony whose seated foot is under 80 % rock (0.6 left 4 seam colonies whose base sank to the sand at a rock foot) (surfgrow.js HARD GROUND). Audit: tools/reef/substrate.py <skin> <grow>.",
+  "pavement": {
+   "kinds": [
+    "crust",
+    "boulder",
+    "brain",
+    "leather",
+    "cup_coral",
+    "finger",
+    "sponge"
+   ],
+   "maxR": 0.22,
+   "keep": 0.6,
+   "farKeep": 0.5,
+   "nearRock": 1.5,
+   "remapWeight": {
+    "crust": 1,
+    "boulder": 1.5,
+    "brain": 1.5,
+    "leather": 2,
+    "cup_coral": 0.5,
+    "finger": 1,
+    "sponge": 1
+   }
+  },
+  "note_pavement": "13 Dec (Reef life, layered floor, lead r7h ask): pavement class: on the floor's exposed pavement only low/small kinds, drawn <= ~0.5 m, half kept near rock, 20 % further out. Active only with a --floor skin (floor_from)."
  }
 }

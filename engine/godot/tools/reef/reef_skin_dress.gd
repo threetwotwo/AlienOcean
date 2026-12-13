@@ -94,6 +94,7 @@ func _run() -> void:
 	var rock_from := idx.size() / 3
 	for e in d.items:
 		if e.kind == "rock": counts.rock_tris += add_mesh.call(e); counts.rock_pieces += 1
+	var piece_tris := idx.size() / 3 - rock_from
 	if FL != "":     # exposed pavement and rubble are hard ground: rock for SurfGrow and the seat (hardGround)
 		counts.floor_hard_tris = floor_tris.call(FL + "/floor_hard.glb", pos, idx)
 		# floor_hard already covers the rubble aprons (fields hard = pavement + rubble apron); the rubble pieces themselves (~3M tris) only with --floor_rubble 1
@@ -118,7 +119,7 @@ func _run() -> void:
 	await physics_frame; await physics_frame
 	var space := root.get_world_3d().direct_space_state
 	var keep := PackedInt32Array(); keep.append_array(idx.slice(0, rock_from * 3))
-	var inside := 0; var nhit := 0; var nfi := 0
+	var inside := 0; var nhit := 0; var nfi := 0; var kept_pieces := 0
 	for t in nrock:
 		var c := (faces[t * 3] + faces[t * 3 + 1] + faces[t * 3 + 2]) / 3.0; var n: Vector3 = nrm[t]
 		# parity: count the rock surfaces crossed going out along the normal (Godot reports every hit's normal facing the ray, so a
@@ -131,6 +132,7 @@ func _run() -> void:
 		if cross > 0: nhit += 1
 		if cross % 2 == 1:
 			inside += 1; continue
+		if t < piece_tris: kept_pieces += 1
 		keep.append_array(idx.slice((rock_from + t) * 3, (rock_from + t) * 3 + 3))
 	idx = keep; counts.rock_inside_dropped = inside; counts.rays_hit = nhit; counts.rays_face_index = nfi; counts.rock_tris = nrock - inside
 	var cell := float(args.cell)
@@ -170,7 +172,7 @@ func _run() -> void:
 		keep_free.append([g2.x, g2.y, g2.z, maxf(float(sz[0]), float(sz[1])) * 0.5 + 0.5])
 	var out := {"format": "reef-skin/1", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": sy, "cell": cell,
 		"cores": cores, "cells": [], "step": 1.0, "split": "dress manifest: sand grid then skirts (ground), rock pieces from rock_from",
-		"rock_from": rock_from, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
+		"rock_from": rock_from, "floor_from": (rock_from + kept_pieces) if FL != "" else -1, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
 		"stand_in": ("layered floor " + FL) if FL != "" else "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "accents": accents}
 	var f := FileAccess.open(String(args.out), FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
 	print("REEF_SKIN_DRESS ", JSON.stringify(counts), " floor ", FL, " ground grid %dx%d rock_from %d tris %d cores %s" % [nx, nz, rock_from, idx.size() / 3, str(cores)])

@@ -207,6 +207,21 @@ if (P.faces) { const fp = [], FD = P.faces_density ?? 16, FNZ = Math.min(P.rock_
   console.log('REEF_FACES ' + JSON.stringify({ samples: fp.length, by_kind_grown_kept: fadd })); }
 G.cols0 = cols.map(c => ({ r0: c.r }));     // pre-seat sizes for the rule 4 line
 // seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
+// PAVEMENT (preset pavement {kinds: [..], maxR, keep, nearRock}, Reef life 13 Dec; layered floor, coherence lead r7h): exposed limestone pavement
+// (skin floor_from on: the floor's hard part) is hard ground, but scoured, grazed open floor: it carries sparse, low, small colonies
+// (encrusters, small massives, soft corals), never the big tables a lit rock top grows. A grown colony whose seat is the pavement height
+// field (within 0.12 m) becomes a pavement kind (hashed pick by remapWeight) when it is not one, is drawn no wider than maxR, and passes a hashed keep share (sparser
+// further than nearRock m from a rock piece: settlement falls off away from the reef).
+if (P.pavement && skin.floor_from > 0) { const PV = P.pavement, FG = 0.25, fk = (x, y) => Math.floor(x / FG) + ',' + Math.floor(y / FG), FZ = new Map(), RZ = new Set();
+  for (let t = skin.floor_from * 3; t < idx.length; t += 3) for (let v = 0; v < 3; v++) { const o = idx[t + v] * 3, k = fk(pos[o], pos[o + 1]); FZ.set(k, Math.max(FZ.get(k) ?? -1e9, pos[o + 2])); }
+  for (let t = ROCK_FROM * 3; t < skin.floor_from * 3; t += 3) { const o = idx[t] * 3; RZ.add(Math.floor(pos[o]) + ',' + Math.floor(pos[o + 1])); }
+  const near = c => { const R = Math.ceil(PV.nearRock ?? 1.5); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (RZ.has((Math.floor(c.x) + a) + ',' + (Math.floor(c.y) + b))) return true; return false; };
+  const KS = new Set(PV.kinds), rep = { on: 0, kind: 0, thin: 0, capped: 0 };
+  cols = cols.filter((c, i) => { const z = FZ.get(fk(c.x, c.y)); if (z == null || Math.abs(c.z - z) > 0.12 || c.accent) return true; rep.on++;
+    if (!KS.has(c.k)) { const KL = PV.kinds, w = PV.remapWeight || {}, T = KL.reduce((a, k) => a + (w[k] ?? 1), 0); let u = hash(Math.round(c.x * 100), Math.round(c.y * 100), 11) * T; c.k = KL.find(k => (u -= (w[k] ?? 1)) < 0) || KL[0]; rep.kind++; }     // the spot is fair settlement; what settles on open pavement is a pavement kind
+    if (hash(Math.round(c.x * 100), Math.round(c.y * 100), 7) > (near(c) ? PV.keep : PV.keep * (PV.farKeep ?? 0.4))) { rep.thin++; return false; }
+    if (c.r > PV.maxR) { c.r = PV.maxR; rep.capped++; } return true; });
+  console.log('REEF_PAVEMENT ' + JSON.stringify(rep)); }
 const cols0seat = cols.map(c => Object.assign({}, c));     /* pre-seat copies (the seat changes colonies in place) */
 const S = SG.seat(cols, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}));     // lagoon v8 (13 Dec): preset seat {sink, sinkMax, relief} (bumpy grown heads: the default 0.6 r / 0.3 m sink buried colonies 2-20 cm)     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
 if (P.accent_seat && skin.accents && skin.accents.length) { const AC = cols0seat.filter(c => c.accent); if (AC.length) { const AS = SG.seat(AC, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated, rockFrom: isFinite(ROCK_FROM) ? ROCK_FROM : null }, P.seat || {}, P.accent_seat)); S.cols = S.cols.filter(c => !c.accent).concat(AS.cols); console.log('REEF_ACCENT_SEAT ' + JSON.stringify({ in: AC.length, kept: AS.cols.length, dropped_why: AS.report.dropped_why })); } }     /* authored accents seat with their own tolerance (an authored colony is shrunk to fit, rarely dropped) */
