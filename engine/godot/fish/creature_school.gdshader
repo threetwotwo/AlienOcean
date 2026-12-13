@@ -42,8 +42,9 @@ uniform vec3 backlight_rgb : source_color = vec3(0.0);
 // the head; their colour and occlusion map carry the light that comes in by the mouth.
 uniform float specular_amt = 0.5;
 // Fin web alpha (export thread, Fins #271): `fins` is glTF BLEND (membrane ~0.66, rays opaque, outline cut at 0), the far
-// `fins_far` MASK at 0.5. A MultiMesh can't sort fish by depth, so blend is drawn as alpha hash (stable object-space
-// dither, opaque pipeline, TAA smooths it) and mask as a hard cut. 0 = opaque (body, older exports).
+// `fins_far` MASK at 0.5. A MultiMesh can't sort fish by depth. Blend was drawn as alpha hash, but its stable dither
+// doesn't average out under TAA and the game's half-res upscale doubles it into grain (lagoon film 11 Dec), so the loader
+// now sends fin blend as a cut-out (mode 1 at BLEND_CUT); other blend (cornea) stays hashed. 0 = opaque (body, older exports).
 uniform int alpha_mode = 0;          // 0 opaque, 1 mask, 2 blend (hashed)
 uniform float alpha_cut = 0.5;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;

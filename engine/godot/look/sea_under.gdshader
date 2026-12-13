@@ -181,7 +181,10 @@ void fragment() {
 		float ocean = sea_bathy_ss(20.0, 120.0, sea_bathy_depth(eye.xz));
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
 		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
-		ocean = max(ocean, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(eye.xz + d.xz * min(L, 300.0))));
+		// (look thread 12 Dec, coherence 'two waters': probed at the ray's end, min(L, 300 m), a level ray out through the reef pass
+		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
+		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
+		ocean = max(ocean, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(eye.xz + d.xz * min(L, w_glow_reach()))));
 		float fd = w_floor_dist(d, z0);
 		// (look thread, Gary 6 Dec: a faint bright line at the keyframe's horizon) which water lights a level or upward ray is the
 		// water its glow forms in: nearly all of it within w_glow_reach of the eye. The probe went to the ray's far end (1e5 m),

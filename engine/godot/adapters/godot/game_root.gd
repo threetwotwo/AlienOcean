@@ -43,6 +43,9 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 @export var dress_manifest := ""               # an authored place (world_dress/<name>.json) and its pieces
 @export var dress_pieces := ""
 @export var reef_on := true                    # with the pieces: the reef drop-off round the lagoon (adapters/godot/reef_terrain.gd)
+@export var world := ""                        # "" = the lagoon + the reef stress ring; "island" = the streamed 4 x 4 km open world (the
+											   # eroded atoll, core/world/world_height.gd; streaming thread 4 Dec), the lagoon at spawn on top
+@export var world_dir := "res://assets/world/island"   # the world height record (island.json + grids; tools/fetch_assets.py)
 @export var spawn_feet := Vector3(0, 1.6, 18)  # the girl's feet at start (the lagoon: sand at y 0, surface at 4 m)
 @export var spawn_swim := true
 @export var blockout := false                  # build the blockout gym (blockout/blockout_gym.gd) instead of the lagoon; F6 = next station
@@ -97,6 +100,8 @@ func _ready() -> void:
 		sea = world_root.make_surface(); add_child(sea)
 	streamer = StreamLoader.new(); streamer.name = "Streamer"; streamer.cells_dir = cells_dir; add_child(streamer)
 	world_root.streamer = streamer
+	streamer.ground_changed.connect(world_root.ground_changed)
+	if world == "island": _open_world()
 	# the girl (gameplay + body threads' modules, assembled)
 	girl = ActorRig.new(); girl.with_mannequin = with_mannequin; add_child(girl)
 	girl.spawn(spawn_feet, spawn_swim)
@@ -241,7 +246,7 @@ func _world_phase(tp: int) -> void:
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
-		streamer.step(_viewers())
+		streamer.step(_viewers(), cam.global_position if cam != null else girl.eye_point())
 	if sea != null: sea.visible = mounts.is_mounted("sea")
 	lagoon.visible = mounts.is_mounted("lagoon")
 	_mark("world", tp)
@@ -274,6 +279,26 @@ func _shot_for(mode: String) -> String:
 	if cam.shot == "first_person" or cam.shot == "observe": return cam.shot   # a chosen first-person view holds
 	return "swim" if (mode == "SWIM" or mode == "TREAD") else "explore"
 
+## The streamed open world (world = "island"): the ground of the whole 4 x 4 km from the world height record in streamed tiers
+## (adapters/godot/terrain_cells.gd), the water's floor beyond from the same record, and the lagoon's drawn pieces on top of it
+## (the record dips under their tiles). Without the record the game keeps the lagoon and its reef ring.
+var world_height: WorldHeight = null
+var terrain: TerrainCells = null
+func _open_world() -> void:
+	var w := WorldHeight.new(); w.surface_y = LagoonWaterField.SURFACE_Y
+	w.keep_under = Rect2()                      # no lagoon slice tiles in the open world (two levels): no dip
+	if not w.load_dir(world_dir):
+		push_warning("GameRoot: no world height record in %s, keeping the lagoon world" % world_dir); world = ""
+		if pieces_dir == "" or not DirAccess.dir_exists_absolute(pieces_dir): _flat_floor()
+		return
+	world_height = w
+	terrain = TerrainCells.new(); terrain.name = "Terrain"; streamer.add_child(terrain)
+	streamer.use_terrain(terrain, w)
+	if _ground is ShaderMaterial and OS.get_environment("AO_LIVE_PAINT") != "1": terrain.use_ground(_ground)   # the lagoon floor's material on the streamed ground near her
+	terrain.build_horizon()
+	world_root.set_depth_map(w)
+	world_root.use_world_height(w)   # the eye floor for god rays and the deep grade from the world record (water thread)
+
 func _viewers() -> Array:
 	## M12 viewers: the player (later vessels): {x, z, vx, vz} from the registry, so streaming follows what is committed
 	var out := []
@@ -297,11 +322,18 @@ func _build_lagoon() -> void:
 		spawn_feet = pick.start.origin + Vector3(0, 0.05, 0)
 		spawn_swim = pick.water
 		return
+	if world == "island":
+		# TWO LEVELS (Gary 5 Dec 05:28Z-05:30Z: "two separate levels, one for streaming, one for vertical lagoon slice"; "the lagoon
+		# slice doesn't fit into the world the world sketch came up with"): the streamed open world is the World Sketch atoll alone.
+		# The lagoon slice (pieces, shell beds, authored dressing) is its own level (world ""), so none of it is built here; the
+		# two share the ground material, water, light and settings, so they don't drift apart.
+		if worldtex_dir != "": _ground = WorldTextures.make_material(worldtex_dir)
+		return
 	if pieces_dir == "" or not DirAccess.dir_exists_absolute(pieces_dir):
 		_flat_floor()
 	else:
 		_load_pieces()
-		if reef_on and world_root.lagoon_radius > 0.0:   # the drawn seabed past the tiles: the reef and its drop-off to the deep
+		if reef_on and world_root.lagoon_radius > 0.0 and world != "island":   # the drawn seabed past the tiles: the reef and its drop-off to the deep
 			var reef := ReefTerrain.new(); reef.name = "Reef"; lagoon.add_child(reef)
 			reef.build(world_root.bathymetry(), LagoonWaterField.SURFACE_Y)   # the mean level (the seabed does not follow the tide)
 	if pieces_dir != "" and OS.get_environment("AO_SHELLS") != "0":   # the Debris Maker's shell beds on open sand (sand audit 29 Nov); AO_SHELLS=0 = off
@@ -363,6 +395,7 @@ func _bake_sand(rect: Rect2) -> void:
 	await b.bake(self, rect)
 	sand_bake = b
 	if _ground is ShaderMaterial: b.apply(_ground)
+	if terrain and terrain.mats.live is ShaderMaterial and terrain.mats.live != _ground and terrain.mats.live.shader == _ground.shader: b.apply(terrain.mats.live)
 	print("SAND BAKE %dx%d texels over %.0fx%.0f m, %.1f MB, %.0f ms%s" % [b.px.x, b.px.y, b.box.z, b.box.w, b.bytes() / 1048576.0, b.ms, " (from the disk cache)" if b.cached else ""])
 
 func set_sand_bake(on: bool) -> void:

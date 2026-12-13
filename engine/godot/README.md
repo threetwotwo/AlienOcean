@@ -26,7 +26,14 @@ scenes/               probe scene (cloud render proof)
 Game: 0.6.0 setup, 0.7.0 slice judged by P1-P9, 1.0.0 first playable slice. Each module carries its own version in its header.
 Moves into the game repo once Gary creates it (name settled on the workspace cleanup card).
 
-## M12 streaming: next version 0.2.0 (seams asked by the gameplay thread, 27 Nov 14:19Z; none block the slice)
+## M12 streaming 0.2.0 (milestone 0.12.0): the 4 x 4 km island world, streamed
+AO_WORLD=island (GameRoot.world = "island"): one height record (core/world/world_height.gd, eroded atoll grids from
+assets/world/island/) drawn in three CDLOD tiers by TerrainCells (live 64 m cells 2 m + collision / far 256 m nodes 8 m /
+horizon 1 km chunks 32 m), built on worker threads, morphing in seabed_surface.gdshader, holes cut in place. The water reads
+the same record through a depth map (WorldRoot.set_depth_map). Plan, checks and results: core/m12_streaming/PLAN.md;
+checks: tests/run_streaming.sh; pictures: tools/stream_shots.gd.
+
+## M12 streaming: later seams (seams asked by the gameplay thread, 27 Nov 14:19Z; none block the slice)
 1 Pins: `update(viewers, pins)`; each pin {x, z, radius, priority} keeps or prefetches cells (next probe-trail site, set-piece arena).
 2 Attached sets: vessel interiors (Haven, Halcyon) stream as cell sets in a moving vessel frame, listed separately from the
   world grid; the grid key stays world-space; Haven's migration moves the frame.

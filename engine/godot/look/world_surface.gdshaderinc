@@ -278,7 +278,7 @@ float4 Glitter(inout WsG Wg_, float3 P, float3 N, float3 V, float3 L, float4 dP,
     float al = (1. - abs(2.*tw.x - 1.))*(1. - abs(2.*tw.y - 1.));
     m = max(m, disc*step(hh, 1. - exp(-pc*Pm))*smoothstep(0.02, 0.25, al)); }
   return float4(m*fd + 2.*hot*step(1e-4, m*fd), H); }
-// ---------- WS_BAKED hooks v3 (Godot side, tools/ws_to_godot.py): the sand's fixed world-xy noise fields, baked or procedural ----------
+// ---------- WS_BAKED hooks v4 (Godot side, tools/ws_to_godot.py): the sand's fixed world-xy noise fields, baked or procedural ----------
 // v2 (28 Nov, Mac bisect: +5 ms at the low key-frame view only): each texture is read ONCE per pixel (memo in Wg_), with ONE trilinear
 // tap at the level of the footprint's SHORT axis (textureLod). v1 read a texture per field through anisotropic filtering: at grazing
 // views that was up to 6 x 16 taps of half floats per pixel. The fields' finest lattice is 6.5 texels, so the sharp level never aliases
@@ -286,6 +286,8 @@ float4 Glitter(inout WsG Wg_, float3 P, float3 N, float3 V, float3 L, float4 dP,
 // v3 (6 Dec, 60 fps thread): the warp's fine term fbm2n p/0.45 (16 hashes, both depth pre-pass and colour pass: it bends the ripple
 // normals) moves into the bake's free channel B.w. Its lattice is 7.5 texels, its second octave 3.7: bilinear holds it within a few
 // hundredths of a radian of phase (tools/sand_bake_ab.gd).
+// v4 (11 Dec, 60 fps thread): the debris clump noise fb p/0.48 (24 hashes, colour pass) is fbm2 + fo3: its first two octaves (8 and
+// 4 texels) come from a third, one-channel texture sandC; the third octave (2 texels, too fine to bake) stays per pixel (8 hashes).
 float wsWarpC(inout WsG Wg_, float2 p){ return 1.2*(fbm2n(Wg_, float3(p/0.8, 3.)) - 0.5)*2. + 10.*fo3(Wg_, float3(p/2.0, 0.)); }
 #ifdef WS_BAKED
 float wsBkK(float2 p){ float2 e = min(p - sand_box.xy, sand_box.xy + sand_box.zw - p); return sand_on * clamp(min(e.x, e.y), 0., 1.); }
@@ -300,6 +302,11 @@ float wsBk1(inout WsG Wg_, float2 p, int c){ float k = wsBkK(p); float b = 0.;
   if (k >= 1.) return b;
   float f = c == 0 ? fbm2n(Wg_, float3(p/1.4, 19.)) : c == 1 ? fo3(Wg_, float3(p/2.5, 71.)) : c == 2 ? fo3(Wg_, float3(p/2.2, 83.)) : c == 3 ? fo3(Wg_, float3(p/2.1, 29.)) : c == 4 ? wsWarpC(Wg_, p) : fbm2n(Wg_, float3(p/0.45, 7.));
   return lerp(f, b, k); }
+float wsBkDb2(inout WsG Wg_, float2 p){ float k = wsBkK(p); float b = 0.;
+  if (k > 0.) { float2 s = (sand_px - 1.)/sand_box.zw; float2 dx = Wg_.gDP.xy*s, dy = Wg_.gDP.zw*s;
+    float lod = max(0.5*log2(max(min(dot(dx, dx), dot(dy, dy)), 1e-8)), 0.); WS_COUNT_READ
+    b = textureLod(sandC, ((p - sand_box.xy)*s + 0.5)/sand_px, lod).r; }
+  if (k >= 1.) return b; return lerp(fbm2(Wg_, float3(p/0.48, 31.)), b, k); }
 float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0.); if (k > 0.) { wsBkFetch(Wg_, p); b = Wg_.bkB.yz; }
   if (k >= 1.) return b; return lerp(fbm2v(Wg_, float3(p/1.2, 41.)), b, k); }
 #define WS_F_RDG(p) wsBk1(Wg_, p, 0)
@@ -308,6 +315,7 @@ float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0
 #define WS_F_DL(p) wsBk1(Wg_, p, 3)
 #define WS_F_WARPC(p) wsBk1(Wg_, p, 4)
 #define WS_F_WARPF(p) wsBk1(Wg_, p, 5)
+#define WS_F_DB2(p) wsBkDb2(Wg_, p)
 #define WS_F_PR(p) wsBkPr(Wg_, p)
 #else
 #define WS_F_RDG(p) fbm2n(Wg_, float3((p)/1.4, 19.))
@@ -316,6 +324,7 @@ float2 wsBkPr(inout WsG Wg_, float2 p){ float k = wsBkK(p); float2 b = f2(Wg_, 0
 #define WS_F_DL(p) fo3(Wg_, float3((p)/2.1, 29.))
 #define WS_F_WARPC(p) wsWarpC(Wg_, p)
 #define WS_F_WARPF(p) fbm2n(Wg_, float3((p)/0.45, 7.))
+#define WS_F_DB2(p) fbm2(Wg_, float3((p)/0.48, 31.))
 #define WS_F_PR(p) fbm2v(Wg_, float3((p)/1.2, 41.))
 #endif
 struct WsRipple { float hr; float fade; float2 slope; float trough; float lee; float3 tone; float sort; };
@@ -462,7 +471,7 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
     // debris (0.2 m tile, stochastic): pieces show whole where the local density beats their rank; more in troughs and in clumps
     float dens = 0.;
     if (!dust) { float dl = mD.r - 0.1 + 0.91*(WS_F_DL(p) - 0.0714);
-      dens = 0.3 * sat(Wg_, (dl + 0.2*fb(Wg_, float3(p/0.48, 31.)) - 0.42)*5.) * (0.1 + 1.9*pow(trough, 1.5)); }
+      dens = 0.3 * sat(Wg_, (dl + 0.2*fbS(Wg_, WS_F_DB2(p) + fo3(Wg_, float3(p/0.48, 31.))) - 0.42)*5.) * (0.1 + 1.9*pow(trough, 1.5)); }
     float dk = sat(Wg_, (0.004 - fp)/0.002) * step(0.01, sandM);     // debris pieces (3-8 mm) show only where they span 2 px or more (pixel under 2 mm, gone by 4 mm): drawn smaller they alias into uniform dark pepper at play distance (sand audit 28 Nov; was fade at 6-12 mm); dusting on rock tops is a film: no debris pieces or grains there
     if (dk > 0. && dens > 0.005) { St ds = stGrid(Wg_, p/0.20 + 1.7); float3 w3 = ds.w*ds.w*ds.w; w3 /= (w3.x + w3.y + w3.z); float best = 0.; float4 D = f4(Wg_, 0.); float3 Dn = float3(0., 0., 1.);
       for (int i = 0; i < 3; i++) { float2 u = i == 0 ? ds.u0 : i == 1 ? ds.u1 : ds.u2; float q = i == 0 ? ds.q0 : i == 1 ? ds.q1 : ds.q2; float wi = i == 0 ? w3.x : i == 1 ? w3.y : w3.z;

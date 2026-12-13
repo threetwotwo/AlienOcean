@@ -24,8 +24,27 @@ varying vec3 wnorm;
 // Instanced pieces that stream in (shell beds, adapters/godot/shell_bed_view.gd): within fade_r of the eye they stand full size, over the
 // last 20 % they sink into the sand about their own base (the mesh origin rests on the floor), so a tile coming in never pops. 0 = off.
 uniform float fade_r = 0.0;
+// Streamed ground (core/m12_streaming/terrain_mesher.gd, CDLOD): each vertex carries its nearest coarser-tier vertex (CUSTOM0 =
+// its world y + normal, CUSTOM1 = paint; x z = own x z snapped to morph_step); over morph_band (m from morph_eye, flat distance) the vertex slides onto it and the mesh becomes the coarse mesh, so
+// where two tiers meet they draw the same ground. morph_eye is the streamer's eye, set per frame on the material (not the pass's
+// camera: the shadow passes must morph exactly as the main view does). morph_band.y = 0: off.
+uniform vec2 morph_band = vec2(0.0);
+uniform vec3 morph_eye = vec3(0.0);
+uniform float morph_step = 8.0;   // the next coarser tier's vertex spacing (m): full CDLOD morph slides vertices onto its grid
+uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools/stream_shots.gd); 1 = off
 
 void vertex() {
+	if (morph_band.y > 0.0) {
+		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		float m = clamp((length(w0.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);
+		vec2 sxz = floor(w0.xz / morph_step + 0.5) * morph_step;   // the nearest coarse vertex (vertices are in world space)
+		if (m >= 1.0) {                                            // exactly the coarse vertex: shared with the coarser tier
+			VERTEX.xz = sxz; VERTEX.y = CUSTOM0.x; NORMAL = CUSTOM0.yzw; COLOR.rgb = CUSTOM1.rgb;
+		} else {
+			VERTEX.xz = mix(w0.xz, sxz, m); VERTEX.y = mix(VERTEX.y, CUSTOM0.x, m);
+			NORMAL = normalize(mix(NORMAL, CUSTOM0.yzw, m)); COLOR.rgb = mix(COLOR.rgb, CUSTOM1.rgb, m);
+		}
+	}
 	if (fade_r > 0.0) {
 		float d = distance(MODEL_MATRIX[3].xyz, INV_VIEW_MATRIX[3].xyz);
 		VERTEX *= 1.0 - smoothstep(0.8 * fade_r, fade_r, d);
@@ -34,7 +53,7 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	ALBEDO = COLOR.rgb * tier_tint;
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
