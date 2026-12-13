@@ -124,7 +124,11 @@ function r3(forms, o) {
   o = Object.assign({ up: 0.85, bin: 0.05, merge: 0.25, rel: 0.2, minArea: 0.25, gap: [0.5, 0.7], count: [2, 3], topSkip: 0.3, baseSkip: 0.3, minTop: 1.2 }, o || {});
   // structure rocks = rock forms at least half the 2.4 m depth tall; a 0.7-0.9 m head has no room for 2 ledges 0.5 m apart (reported, not judged)
   const small = forms.filter(f => f.role === "rock" && f.top < o.minTop).map(f => f.name);
-  const res = forms.filter(f => f.role === "rock" && f.top >= o.minTop).map(f => { const P = f.pos, I = f.idx, H = new Map();
+  // the hero massif is exempt (WORLD_RULES v0.2, lead 13 Dec: Gary's v18c arch): per 40 m cell the rock with the widest plan, if wider than 10 m (an island past the normal size)
+  const ext = f => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let v = 0; v < f.pos.length; v += 3) { a = Math.min(a, f.pos[v]); b = Math.max(b, f.pos[v]); c = Math.min(c, f.pos[v + 2]); d = Math.max(d, f.pos[v + 2]); } return { w: Math.max(b - a, d - c), cx: (a + b) / 2, cz: (c + d) / 2 }; };
+  const heroes = new Map(); for (const f of forms.filter(f => f.role === "rock")) { const e = ext(f); if (e.w <= 10) continue; const k = Math.floor(e.cx / 40) + "," + Math.floor(e.cz / 40); if (!heroes.has(k) || heroes.get(k).w < e.w) heroes.set(k, { w: e.w, f }); }
+  const hero = new Set([...heroes.values()].map(h => h.f));
+  const res = forms.filter(f => f.role === "rock" && f.top >= o.minTop && !hero.has(f)).map(f => { const P = f.pos, I = f.idx, H = new Map();
     for (let t = 0; t < I.length; t += 3) { const a = 3 * I[t], b = 3 * I[t + 1], c = 3 * I[t + 2], ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], wx = P[c] - P[a], wy = P[c + 1] - P[a + 1], wz = P[c + 2] - P[a + 2];
       const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz); if (!l) continue; const nyN = ny / l; if (Math.abs(nyN) < o.up) continue;
       const y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3; if (y < o.baseSkip || y > f.top - o.topSkip) continue; /* below 0.3 m = the foot flaring onto its apron, not a ledge (v8 grown heads, 13 Dec) */ const k = Math.round(y / o.bin); H.set(k, (H.get(k) || 0) + l / 2); }
@@ -138,7 +142,7 @@ function r3(forms, o) {
     const ok = lv.length >= o.count[0] && lv.length <= o.count[1] && gaps.every(g => g >= o.gap[0] - 0.1 && g <= o.gap[1] + 0.15);   // 2-3 ledges, every gap 0.4-0.85 m (0.5-0.7 with tolerance)
     return { name: f.name, top: +f.top.toFixed(2), ledges: lv, gaps, pass: ok }; });
   const pass = res.length > 0 && res.every(r => r.pass);
-  return { id: "R3", pass, rocks: res, msg: `${res.filter(r => r.pass).length}/${res.length} structure rocks tiered: ` + res.map(r => `${r.name} top ${r.top} m: ${r.ledges.length} ledges [${r.ledges.join(", ")}] gaps [${r.gaps.join(", ")}]${r.pass ? "" : " FAIL"}`).join("; ") + (small.length ? `; small heads under ${o.minTop} m not judged: ${small.join(", ")}` : "") };
+  return { id: "R3", pass, rocks: res, msg: `${res.filter(r => r.pass).length}/${res.length} structure rocks tiered: ` + res.map(r => `${r.name} top ${r.top} m: ${r.ledges.length} ledges [${r.ledges.join(", ")}] gaps [${r.gaps.join(", ")}]${r.pass ? "" : " FAIL"}`).join("; ") + (hero.size ? `; hero massif exempt: ${[...hero].map(f => f.name).join(", ")}` : "") + (small.length ? `; small heads under ${o.minTop} m not judged: ${small.join(", ")}` : "") };
 }
 
 // R8 halo: bare sand 1-2 m round every island: no grass within `halo` m of a structure or coral footprint
