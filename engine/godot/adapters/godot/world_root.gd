@@ -460,6 +460,8 @@ func attach_camera(cam: Camera3D) -> void:
 		var os := OpeningShafts.new(); os.name = "OpeningShafts"; os.water_y = water.level; add_child(os); os.setup(OpeningShafts.records_path())
 	if motes and get_node_or_null("Motes") == null:
 		var mo := Motes.new(); mo.water = water; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
+		if OS.get_environment("AO_SNOW_FAR") == "1":   # v8 lever: the second, far snow layer (adapters/godot/snow_far.gd)
+			var sf := SnowFar.new(); sf.name = "SnowFar"; sf.motes = mo; add_child(sf)
 
 var under_quad: MeshInstance3D      # the underwater view's full-screen quad (attach_camera)
 var _eye_wave := 0.0
