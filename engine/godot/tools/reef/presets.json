@@ -2428,14 +2428,16 @@
      0.1,
      1.5
     ],
-    "cover": 0.25
+    "cover": 0.25,
+    "agg": 2
    },
    "turtle_grass": {
     "d": [
      2,
      99
     ],
-    "cover": 0.08
+    "cover": 0.08,
+    "agg": 20
    }
   },
   "note_sand": "13 Dec: sand kinds (rule 8 halo): halimeda on the apron 0.1-1.5 m from the rock foot (calcified, outlasts the grazed halo), turtle grass clumps past 2 m, own SurfGrow run per kind on the sand samples; not counted in rules 4/6 (ground layer)",
