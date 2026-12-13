@@ -49,8 +49,14 @@ func _ready() -> void:
 	game.world = e.call("AO_WORLD")                  # AO_WORLD=island: the streamed 4 x 4 km open world (milestone 0.12.0)
 	game.start_day = int(e.call("AO_DAY", str(SkyClock.START_DAY)))   # look checks pin day 0 (their refs' tide)
 	game.spawn_feet = Vector3(24.0, 1.2, 22.0)      # just behind the key-frame camera (anchor 24, 20), swimming
+	var homes := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]
+	if game.dress_manifest != "":   # v8 layouts carry their school homes as data (key-frame frame); the fixed homes sat inside v8's tier stack
+		var dcs := DressCell.new(); dcs.setup(game.dress_manifest, dp)
+		var ms: Array = dcs.manifest.get("schools", [])
+		for i in mini(ms.size(), homes.size()): homes[i] = dcs.to_world(ms[i]["home"])
+		dcs.free()
 	for i in 2:
-		game.schools.append({"species": "trevally", "home": [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)][i], "seed": i + 1})
+		game.schools.append({"species": "trevally", "home": homes[i], "seed": i + 1})
 	game.input_source = _read_input
 	add_child(game)
 	if game.reader == null:                          # input_source set, so GameRoot made no reader: the level owns one
@@ -58,13 +64,8 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if game.dress_manifest != "": game.seat_dress()
-	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (switch "grass_v2"; off = the tiles as before)
-	grass = GrassField.new(); grass.name = "Grass"; add_child(grass)
-	grass.girl_fn = func(): return game.girl.centre()
-	grass.girl_capsule_fn = func(): return [game.girl.capsule.centre, game.girl.capsule.axis, game.girl.capsule.half_len] if not game.girl.pose.is_empty() else [game.girl.centre(), Vector3.UP, 0.3]
-	grass.schools = game.school_nodes
-	grass.adopt(game.lagoon)
-	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
+	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (AO_GRASS=0 = the tiles). GameRoot owns it since 12 Dec.
+	grass = game.adopt_grass()
 	_make_teleports()
 	# player UI 0.1.0: pause (Options / Esc), interact (Square / X / E, hold to sample a fish), rumble, remap
 	ui = PlayerUI.new(); ui.name = "PlayerUI"; ui.game = game; ui.reader = game.reader

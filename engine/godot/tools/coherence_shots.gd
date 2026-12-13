@@ -91,10 +91,18 @@ static func _res(p: String) -> String:
 func _wait_ready() -> void:
 	while not lvl.ready_done: await process_frame
 	g = lvl.game
+	# v8 (13 Dec): reef cells grown for this manifest by reef life (tools/reef, preset lagoon_v8), loaded when AO_REEF_DIR names their folder
+	var reef_dir := OS.get_environment("AO_REEF_DIR")
+	if reef_dir != "":
+		for f in DirAccess.get_files_at(reef_dir):
+			if f.ends_with(".scn"): root.add_child(load(reef_dir.path_join(f)).instantiate())
+		print("COH reef cells from ", reef_dir)
 	root.size = Vector2i(roundi(out_size.x * ss), roundi(out_size.y * ss))   # again: the game's window setup resets it
 	if lvl.ui != null: lvl.ui.visible = false       # the button prompts are not part of the picture
 	g.input_source = _input                          # the girl swims the lane (the game's pad otherwise)
-	var lane_b := dc.to_world([-5.2, 7.4, 1.0]); var lane_a := dc.to_world([0.5, -1.5, 1.0])
+	# the girl's lane: the manifest's girl_lane when it has one (v8 layouts move heads into v7c's lane), else v7c's
+	var gl: Dictionary = dc.manifest.get("girl_lane", {"from": [0.5, -1.5, 1.0], "to": [-5.2, 7.4, 1.0]})
+	var lane_b := dc.to_world(gl["to"]); var lane_a := dc.to_world(gl["from"])
 	var d := lane_b - lane_a; d.y = 0.0; d = d.normalized()
 	lvl.teleports.append({"name": "coherence", "feet": lane_a + Vector3(0, -0.2, 0), "yaw": atan2(-d.x, -d.z), "swim": true})
 	lvl.teleport(lvl.teleports.size() - 1); lvl.teleports.pop_back()
