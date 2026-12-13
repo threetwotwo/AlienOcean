@@ -934,8 +934,8 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "aceb50a8c3833e2e0bb4fbb2c40bd6a2",
-   "bytes": 2210560,
+   "md5": "10f840123446aba4aad27f22ecf4a7d0",
+   "bytes": 2211308,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
@@ -955,8 +955,8 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "23403b1258aadba7448fb6e1d2dc15e5",
-   "bytes": 44458,
+   "md5": "9c239372ad04e4c0b6f12beab9f623fb",
+   "bytes": 43808,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
@@ -969,8 +969,8 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "994c90f5b4e3e566cff689c89bf8d838",
-   "bytes": 15735,
+   "md5": "ec6e30f318114f1120b8ffda488747ce",
+   "bytes": 16638,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   }

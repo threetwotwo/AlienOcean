@@ -46,11 +46,16 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     nothing), cl_veil_bounce (the bounce from below = the sand as seen through the water, the view's own model), silver (the
 ##     metal map drawn as a dielectric + the mirror's reflection of the water along the platelet-reflected ray: the flank and belly
 ##     mirror the level water, Denton's camouflage; melanophores mask it on specks and back). Restrained sheen: the sun's highlight
-##     takes half the mirror's f0 (silver_sun) on 0.6 x the export's roughness (small and crisp, no warm GGX haze), a faint film
-##     tint on the mirror only (irid 0.12), a soft cool rim (cl_rim 0.25), screen AO at 0.4 (its still noise read as grain).
-##     Fins: the water behind shows through 2.2 x the membrane's see-through (fin_see), light through them as before.
-const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.25, "specular_amt": 0.5, "cl_sao": 0.4}
-const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 2.2, "cl_rim": 0.3, "specular_amt": 0.3, "cl_sao": 0.4}
+##     takes half the mirror's f0 (silver_sun) on 0.6 x the export's roughness, a faint film tint on the mirror only (irid 0.12),
+##     screen AO at 0.4 (its still noise read as grain). Fins: the water behind shows through the membrane's see-through (fin_see).
+##   Round A2 (blind Fable A1, school 5.2: "tail-root speckle, plastic white highlights"; fish C5px 1.68 x target, now 1.09):
+##     the received sun shadow keeps 0.25 of its depth (cl_shadow: the soft filter's per-pixel penumbra noise where fish shade
+##     fish was the speckle); no rim (cl_rim 0: its white line on every silhouette and fin edge was the plastic streak along the
+##     back; H6, no other class has one); the sun's lobe on roughness >= 0.38 (cl_spec_rough_min: a clipped white oval on the
+##     back before); the fin film reads the membrane's alpha, not the outline's coverage (fin_see_alpha_min 0.62: a dark far-water
+##     rim round every fin in the 32 px atlas and its mips), at 1.2 x (translucent blue, not navy).
+const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38}
+const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,

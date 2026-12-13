@@ -77,6 +77,12 @@ uniform float platelet = 0.92;
 // water behind it along the view ray (creature_water_env, the set's own veil and floor) in place of that share of its lit colour.
 // A MultiMesh can't sort its fish for real blending (fin alpha is a cut-out, see alpha_mode), so the see-through draws the water.
 uniform float fin_see = 0.0;
+// fin_see_alpha_min (round A2; 0 = today's): the see-through reads the membrane's alpha no lower than this. The fin atlas alpha is
+// both the membrane's thinness (~0.63-0.75) and the outline's coverage (falling to 0, cut at BLEND_CUT); in the small style atlas
+// (32 px at 256 px/m) and its mips the outline texels mix with the empty ones (alpha 0.25-0.4), so the see-through ran to its 0.9 cap
+// there: a dark rim of far water round every fin, and far fins (deeper mips) went dark whole: the school's high-contrast fin edges
+// (fish C5px: fin_see off 1.70 -> 1.27 x target, quick render). Coverage is the cut's job, not the film's.
+uniform float fin_see_alpha_min = 0.0;
 varying vec3 cl_pn;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
@@ -199,7 +205,7 @@ void fragment() {
 		EMISSION = sv * f * creature_water_env(cl_wpos, reflect(-vw, pn));
 	}
 	if (fin_see > 0.0) {
-		float see = clamp(fin_see * (1.0 - col.a), 0.0, 0.9);
+		float see = clamp(fin_see * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9);
 		ALBEDO *= 1.0 - see;
 		EMISSION += see * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}

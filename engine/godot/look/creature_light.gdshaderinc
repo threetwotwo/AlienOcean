@@ -31,6 +31,14 @@ uniform vec3 cl_rim_col : source_color = vec3(0.75, 0.92, 1.0);
 // cl_shadow: (bands) the share of the received sun shadow in the lit band. abzu 0: in a dense school the soft filter's penumbra
 //   (fish under fish) is per-pixel noise in a still, a speckle over flat paint whatever the threshold; the fish's shade is its band.
 uniform float cl_shadow = 1.0;
+// (nemo, round A2) the same share for the smooth sun (no bands): blind Fable A1 "pixel speckle at the tail roots" = the soft shadow
+//   filter's per-pixel penumbra noise where fish shade fish (shadows off in a diagnostic render: the speckle went, fish C5px 2.18 ->
+//   1.89 x target; screen AO and the light net off changed nothing). Under water a fish 0.3-1 m below another takes a faint, wide
+//   shadow (forward scattering widens the sun's disc, the water's fill lights the rest), so the received shadow keeps this share of
+//   its depth and its filter noise falls with it. 1 = today's.
+// cl_spec_rough_min: (nemo, round A2) the sun's GGX lobe on at least this roughness: the back's export roughness 0.3 x 0.6 drew a
+//   clipped white oval on the near fish's back (A1 "plastic white highlights"); a wider lobe is the set's sheen (peak ~ 1 / a^2). 0 = today's.
+uniform float cl_spec_rough_min = 0.0;
 uniform float cl_shade = 0.22;      // abzu shade band: share of the sun on the side turned away (lit - ~20 L* with the water's fill)
 // cl_veil_bounce: (nemo, style A refine 12 Dec) the light that reaches the fish from below is the sand AS SEEN THROUGH THE WATER
 //   between them (the view's own model: sand x exp(-c L) + the water's glow along that path, look/underwater_view), not the sand's
@@ -110,7 +118,7 @@ void light() {
 	vec3 cl_alb = ALBEDO / max(cl_fill, vec3(1e-6));
 	vec3 cl_N = cl_flat > 0.0 ? normalize(cl_n) : NORMAL;
 	float nl = clamp(dot(cl_N, LIGHT), 0.0, 1.0);
-	vec3 li = ATTENUATION * LIGHT_COLOR * k;
+	vec3 li = mix(1.0, ATTENUATION, cl_shadow) * LIGHT_COLOR * k;   // cl_shadow 1 = today's
 	float nd = nl;
 	if (cl_bands > 0.5) {
 		// two bands: lit, or shade (turned away OR in shadow, the shadow itself one of the two values): the shade band never drops
@@ -134,7 +142,8 @@ void light() {
 		float nv = clamp(dot(NORMAL, VIEW), 1e-4, 1.0);
 		float nh = clamp(dot(NORMAL, h), 0.0, 1.0);
 		float lh = clamp(dot(LIGHT, h), 0.0, 1.0);
-		float a = max(ROUGHNESS * ROUGHNESS, 2e-3);
+		float rg = max(ROUGHNESS, cl_spec_rough_min);
+		float a = max(rg * rg, 2e-3);
 		float a2 = a * a;
 		float dd = nh * nh * (a2 - 1.0) + 1.0;
 		float D = a2 / (PI * dd * dd);
