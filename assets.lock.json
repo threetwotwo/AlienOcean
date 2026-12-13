@@ -2716,6 +2716,55 @@
    "bytes": 533540,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c4_v84.glb",
+   "md5": "880f378203173d1e99c04f5dc0975fcc",
+   "bytes": 364740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_1_v84.glb",
+   "md5": "98d697a12a8a14ea738c3a8d659a1638",
+   "bytes": 319696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_2_v84.glb",
+   "md5": "6805d74eece45422c007e15e6458d811",
+   "bytes": 323300,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_3_v84.glb",
+   "md5": "81e2c227ab81b416ceddc5f0cb7d151b",
+   "bytes": 327312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_1_v84.glb",
+   "md5": "1682dbe8a0da0f9101d732d49b22a69f",
+   "bytes": 289500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_2_v84.glb",
+   "md5": "0c49daeef7f069f915b2c876e93c8c74",
+   "bytes": 289076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_3_v84.glb",
+   "md5": "8053cde560946c8f4d6045d137bbfba2",
+   "bytes": 294004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
   }
  ]
 }

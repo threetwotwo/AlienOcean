@@ -63,11 +63,13 @@ RIM_HEX = {}   # v80: the membrane's darker outer ring (colony.js colours.rim, c
 CORAL_PAL['v81'] = dict(CORAL_PAL['v80'])   # colony.js v81: hero fan orange to its rim
 CORAL_PAL['v82'] = dict(CORAL_PAL['v81'], halimeda=('#91a675', '#c9d6aa'))   # colony.js v82 (lead r7b)
 CORAL_PAL['v83'] = dict(CORAL_PAL['v82'], whip=('#d6e4d2', '#eef6ea'), sponge=('#c6bce6', '#a89cd2'), brain=('#e2d6bc', '#f0e8d4'))   # colony.js v83 (lead r7c)
-if os.environ.get('AO_CORAL_PAL', '') in ('v81', 'v82', 'v83'):
+CORAL_PAL['v84'] = dict(CORAL_PAL['v83'], wall=('#9a9ecc', '#a9aed6'), cathedral=('#8ea4a4', '#aec0ba'), brain=('#d6b394', '#e8cfb2'))   # colony.js v84 (lead r7g): low-contrast lilac-blue plates (no tier bands), darker cream-teal spires, sand-peach brain
+PAL_GROOVE = {'v84': {'cathedral': '#5e7474', 'brain': '#7e6046'}}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # colony.js v84 colours.groove (the shade colour in recesses)
+if os.environ.get('AO_CORAL_PAL', '') in ('v81', 'v82', 'v83', 'v84'):
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#e4682c'}
 if os.environ.get('AO_CORAL_PAL', '') == 'v80':
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#b23e14'}
-PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
+PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):
@@ -194,7 +196,7 @@ def rubble(stage, V, vc=None, z_sand=0.0, N=None):
 def coral_colours(kind):
     spec = CORAL_KINDS[kind]['colours']
     if kind in CORAL_PAL:   # v75 candidate palette: base + tip straight from colony.js
-        b_, t_ = CORAL_PAL[kind]; return dict(base=b_, tip=t_, groove=b_, crown=t_)
+        b_, t_ = CORAL_PAL[kind]; return dict(base=b_, tip=t_, groove=PAL_GROOVE.get(kind, b_), crown=t_)
     if CORAL_KINDS[kind].get('tip'):
         h_ = CORAL_KINDS[kind]['hex']; return dict(base=h_, tip=CORAL_KINDS[kind]['tip'], groove=h_, crown=h_)
     if CORAL_KINDS[kind].get('hex'): base = CORAL_KINDS[kind]['hex']; spec = None
@@ -273,6 +275,9 @@ def coral(kind, V, N, E, vc=None, edge=None):
             # (v83 clipped 7 % of the crown to white and had no form shadow: a "ghost disc"); a linear remap keeps the groove pattern
             yv = col @ np.array([0.2126, 0.7152, 0.0722]); lo_, hi_ = np.percentile(yv, [5, 95])
             yt = 0.07 + np.clip((yv - lo_) / max(hi_ - lo_, 1e-4), -0.1, 1.05) * 0.71; col = col * (yt / np.maximum(yv, 1e-4))[:, None]
+        if kind in PAL_GROOVE:   # v84: the colony's darker recesses (value ratio < 1) take its groove colour, not just a darker base
+            g = np.clip((1.0 - ratio) / 0.45, 0, 1)[:, None] * 0.8
+            col = mixl(col, sat(lin(PAL_GROOVE[kind]), k) * np.minimum(ratio, 1.0)[:, None] ** 0.5, g)
     return col
 
 def paint(kind, V, N, E, vc=None, z0=0.0, edge=None, sheet=None):
