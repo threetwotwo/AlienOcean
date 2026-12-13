@@ -3,6 +3,8 @@
 ## D1 every rock/coral item has blocking collision, grass is soft (Area3D) only; D2 every item is seated on the floor (rock base within
 ## 1 mm of the ground, grass tile's lowest point 1.5 cm into it); D3 the keep-clear volume is empty; D4 the key frame -> Godot axis map;
 ## D6 a "seat": "hard" coral rests on the rock under it (key frame v7 seat_z), a plain one on the sand.
+## D7 the manifest's `schools` (v8 life): an entry with path/count/size/species/tether/anchor becomes that GameRoot school config
+## (every point through to_world, a path school's home on its path); a manifest without `schools` -> TestLevel's fixed homes.
 ## Planted fault: a keep-clear volume moved onto the rock must be REPORTED (proves D3 can fail).
 extends SceneTree
 
@@ -61,5 +63,37 @@ func _run():
 	check("D3 keep-clear empty", d.keep_clear_report(space).is_empty(), str(d.keep_clear_report(space)))
 	d.manifest.keep_clear[0].at = [0.0, 3.0, 0.5]   # planted fault: the school volume inside the rock
 	check("D3 planted fault caught", not d.keep_clear_report(space).is_empty())
+	_schools_checks()
 	print("DRESS CELL ", "PASS" if fails == 0 else "FAIL (%d)" % fails)
 	quit(1 if fails else 0)
+
+func _schools_checks() -> void:
+	var man := {"name": "ts", "anchor": {"x": 10.0, "z": -4.0, "yaw_deg": 90.0}, "items": [], "schools": [
+		{"id": "loop", "species": "trevally", "count": 120, "size": 0.18, "seed": 7, "home": [0.0, 0.0, 1.0], "tether": 5.0, "lead_frac": 0.1,
+			"path": [[0.0, 0.0, 1.0], [10.0, 0.0, 1.0], [10.0, 10.0, 1.0], [0.0, 10.0, 1.0]], "path_phase_m": 15.0, "curious": 0.0},
+		{"id": "hero", "species": "wrasse", "count": 1, "home": [1.0, 2.0, 0.5], "tether": 1.2, "anchor": [0.0, 2.0, 0.4]},
+		{"home": [3.0, 4.0, 1.5]}]}
+	var f := FileAccess.open(DIR + "/ts.json", FileAccess.WRITE); f.store_string(JSON.stringify(man)); f.close()
+	var d := DressCell.new(); d.setup(DIR + "/ts.json", ProjectSettings.globalize_path(DIR))
+	var c: Array = TestLevel.manifest_schools(DIR + "/ts.json", ProjectSettings.globalize_path(DIR))
+	var a: Dictionary = c[0] if c.size() == 3 else {}
+	var path_ok: bool = a.has("path") and (a.path as PackedVector3Array).size() == 4 and (a.path[2] as Vector3).is_equal_approx(d.to_world([10.0, 10.0, 1.0]))
+	check("D7a schools entry: species, count, size, tether, seed, path in world metres", c.size() == 3 and a.species == "trevally" and a.count == 120
+		and is_equal_approx(a.body_m, 0.18) and is_equal_approx(a.home_r, 5.0) and a.seed == 7 and path_ok and is_equal_approx(a.path_phase, 15.0)
+		and is_equal_approx(a.curious, 0.0), str(a))
+	check("D7b a path school's home is its head on the path (15 m along)", not a.is_empty() and (a.home as Vector3).is_equal_approx(d.to_world([10.0, 5.0, 1.0])), str(a.get("home")))
+	var h: Dictionary = c[1] if c.size() == 3 else {}
+	check("D7c hero entry: count 1, tether, home and anchor through to_world", not h.is_empty() and h.species == "wrasse" and h.count == 1 and is_equal_approx(h.home_r, 1.2)
+		and (h.home as Vector3).is_equal_approx(d.to_world([1.0, 2.0, 0.5])) and (h.anchor as Vector3).is_equal_approx(d.to_world([0.0, 2.0, 0.4])) and not h.has("path"), str(h))
+	var b: Dictionary = c[2] if c.size() == 3 else {}
+	check("D7d a home-only entry (lagoon_v8.json): trevally, the record's count and tether, seed index + 1", not b.is_empty() and b.species == "trevally" and not b.has("count")
+		and not b.has("home_r") and b.seed == 3 and (b.home as Vector3).is_equal_approx(d.to_world([3.0, 4.0, 1.5])), str(b))
+	var man2: Dictionary = man.duplicate(); man2.schools[0].erase("path_phase_m"); man2.schools[0].home = [10.0, 4.0, 1.0]
+	f = FileAccess.open(DIR + "/ts2.json", FileAccess.WRITE); f.store_string(JSON.stringify(man2)); f.close()
+	var c2: Array = TestLevel.manifest_schools(DIR + "/ts2.json", ProjectSettings.globalize_path(DIR))
+	check("D7e no path_phase_m: the phase is home's nearest point on the path", c2.size() == 3 and is_equal_approx(c2[0].path_phase, 14.0), str(c2[0].get("path_phase") if c2.size() > 0 else c2))
+	var fb: Array = TestLevel.manifest_schools(DIR + "/t.json", ProjectSettings.globalize_path(DIR))
+	var fb0: Array = TestLevel.manifest_schools("", "")
+	var fb_ok := func(x: Array) -> bool: return x.size() == 2 and x[0].species == "trevally" and (x[0].home as Vector3).is_equal_approx(Vector3(21.5, 1.8, 12.5)) and (x[1].home as Vector3).is_equal_approx(Vector3(28, 2.2, 15)) and x[1].seed == 2
+	check("D7f no `schools` (or no manifest): the two fixed trevally homes", fb_ok.call(fb) and fb_ok.call(fb0), str(fb))
+	d.free()

@@ -34,32 +34,46 @@ var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
 var _tex := {}
 
-## The place's own life (v8 life, 13 Dec 2026): the manifest's 'life' block -> GameRoot school configs in world metres. Layout
-## frame as every item (x right, y forward, z up); z is metres above the place's sand (life.sand_y, the anchor's measured sand
-## height in world y). A school: {id, species, count, seed, path: [[x, y, z], ...] closed, path_phase_m (its head at t = 0),
-## path_speed_m, lead_frac, home_r_m, curious (circling a calm diver, record's if absent), spawn_len_m (strung out over this length behind its head at the start), body_m (drawn and simulated body length; default the export's)}; a hero: {id, species, count 1, home: [x, y, z], host (the item it lives on), home_r_m}.
-## Order: schools first, then heroes (school 0 is the one the school camera and the "Trevally school" teleport use).
-func life_schools() -> Array:
-	var L: Dictionary = manifest.get("life", {})
-	var y0 := float(L.get("sand_y", 0.0))
-	var w := func(v: Array) -> Vector3: return to_world(v) + Vector3.UP * y0
+## The place's fish (v8 life, 13 Dec 2026): the manifest's `schools` -> GameRoot school configs in world metres, one per entry,
+## in order (school 0 is the one the school camera and the "Trevally school" teleport use). One field shared with the coherence
+## tools' v8 layouts (lagoon_v8.json: home only). Layout frame as every item (x right, y forward, z up), every point through
+## to_world (home, path points, anchor). An entry: {home: [x, y, z] (required), species (trevally), count (the record's), size (body
+## length m; the export's), seed (index + 1), path: [[x, y, z], ...] closed (school_sim.gd D10), path_phase_m (the head's metres
+## along the path at t = 0; default home's nearest point on the path; a path school's home is that point), path_speed_m, lead_frac,
+## tether (radius m round home or the travelling point; the record's), curious, spawn_len_m, anchor: [x, y, z] (a hero's host),
+## host (that item's piece), id}. [] when the manifest has none (the caller keeps its own; adapters/godot/test_level/test_level.gd).
+func school_configs() -> Array:
 	var out := []
-	for sc in L.get("schools", []):
-		var pts := PackedVector3Array()
-		for v in sc.get("path", []): pts.append(w.call(v))
-		var cfg := {"species": String(sc.species), "count": int(sc.get("count", 0)), "seed": int(sc.get("seed", out.size() + 1)),
-			"id": String(sc.get("id", "")), "path": pts, "path_phase": float(sc.get("path_phase_m", 0.0)),
-			"path_speed": float(sc.get("path_speed_m", 0.0)), "lead_frac": float(sc.get("lead_frac", 0.1)),
-			"home_r": float(sc.get("home_r_m", -1.0))}
-		if sc.has("body_m"): cfg["body_m"] = float(sc.body_m)
+	for sc in manifest.get("schools", []):
+		var home: Vector3 = to_world(sc.get("home", [0.0, 0.0, 1.5]))
+		var cfg := {"species": String(sc.get("species", "trevally")), "seed": int(sc.get("seed", out.size() + 1)), "id": String(sc.get("id", ""))}
+		if sc.has("count"): cfg["count"] = int(sc.count)
+		if sc.has("size"): cfg["body_m"] = float(sc.size)
+		if sc.has("tether"): cfg["home_r"] = float(sc.tether)
+		if sc.has("anchor"): cfg["anchor"] = to_world(sc.anchor)
+		if sc.has("host"): cfg["host"] = String(sc.host)
 		if sc.has("curious"): cfg["curious"] = float(sc.curious)
 		if sc.has("spawn_len_m"): cfg["spawn_len"] = float(sc.spawn_len_m)
-		cfg["home"] = _path_point(pts, cfg.path_phase) if pts.size() >= 3 else w.call(sc.get("home", [0, 0, 1]))
+		var pts := PackedVector3Array()
+		for v in sc.get("path", []): pts.append(to_world(v))
+		if pts.size() >= 3:
+			var ph: float = float(sc.path_phase_m) if sc.has("path_phase_m") else _path_arc(pts, home)
+			cfg["path"] = pts; cfg["path_phase"] = ph; home = _path_point(pts, ph)
+			if sc.has("path_speed_m"): cfg["path_speed"] = float(sc.path_speed_m)
+			if sc.has("lead_frac"): cfg["lead_frac"] = float(sc.lead_frac)
+		cfg["home"] = home
 		out.append(cfg)
-	for h in L.get("heroes", []):
-		out.append({"species": String(h.species), "count": int(h.get("count", 1)), "seed": int(h.get("seed", 100 + out.size())),
-			"id": String(h.get("id", "")), "home": w.call(h.home), "home_r": float(h.get("home_r_m", 0.6)), "host": String(h.get("host", ""))})
 	return out
+
+## Metres along the closed path to the point on it nearest p.
+static func _path_arc(pts: PackedVector3Array, p: Vector3) -> float:
+	var best := INF; var at := 0.0; var run := 0.0
+	for q in pts.size():
+		var a := pts[q]; var b := pts[(q + 1) % pts.size()]
+		var c := Geometry3D.get_closest_point_to_segment(p, a, b)
+		if c.distance_to(p) < best: best = c.distance_to(p); at = run + a.distance_to(c)
+		run += a.distance_to(b)
+	return at
 
 static func _path_point(pts: PackedVector3Array, s_: float) -> Vector3:
 	var L_ := 0.0

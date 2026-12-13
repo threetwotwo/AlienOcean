@@ -50,7 +50,7 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 @export var spawn_swim := true
 @export var blockout := false                  # build the blockout gym (blockout/blockout_gym.gd) instead of the lagoon; F6 = next station
 @export var blockout_station := ""             # start at this station (label or kind), "" = the first
-@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, path, path_speed, path_phase, lead_frac, home_r}]
+@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, path, path_speed, path_phase, lead_frac, home_r, body_m}] (TestLevel: the dress manifest's `schools`)
 @export var school_sense_radius := 24.0        # how far a school looks for actors around its home (m)
 @export var use_camera := true
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
@@ -120,9 +120,6 @@ func _ready() -> void:
 	services.clock = clock; services.water = world_root.water; services.actors = actors; services.mounts = mounts
 	services.world_root = world_root; services.streamer = streamer
 	services.world = WorldQuery.new(get_world_3d(), 1)
-	# the authored place's own life (its manifest's 'life' block: schools on their paths, hero fish on their hosts), after any the
-	# caller listed (world_dress/dress_cell.gd life_schools)
-	if _dress != null: schools.append_array(_dress.life_schools())
 	for s in schools: add_school(s)
 	# her senses: registry actors, the schools, the authored place's landmarks, the camera (adapters/godot/brain_senses.gd)
 	var bs := ActorRig.BrainSenses.new()
@@ -147,7 +144,7 @@ func add_school(cfg: Dictionary) -> Node:
 	s.seed_ = int(cfg.get("seed", school_nodes.size() + 1))
 	s.home = cfg.get("home", Vector3(0, 2, 0))
 	s.tethered = bool(cfg.get("tethered", true))
-	# D10 lead path and tether radius (v8 life: the dress manifest's 'life' block places them; school_node.gd)
+	# D10 lead path, tether radius, body size (v8 life: the dress manifest's `schools` entries, DressCell.school_configs; school_node.gd)
 	if cfg.has("path"): s.path = PackedVector3Array(cfg.path)
 	s.path_speed_m = float(cfg.get("path_speed", 0.0))
 	s.path_phase_m = float(cfg.get("path_phase", 0.0))

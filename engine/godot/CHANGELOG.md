@@ -10,12 +10,16 @@
 - The fish's floor is the first face BELOW it (env floor_below): floor_height starts at the top, so under the arch the lintel was the
   floor and the depth band lifted the school into it.
 - FishSchool: path, path_speed_m, path_phase_m, lead_frac, home_radius_m, curious, spawn_len_m, a per-species look (school_species.json
-  'look', 'look_in_style'.<style> for a species without that style's export). GameRoot adds the dress manifest's 'life' block
-  (DressCell.life_schools: layout frame, z above the sand); TestLevel takes its fish from the place when it has one.
-- world_dress/lagoon_keyframe.json 'life': school 0 = 300 adult trevally on a ~70 m loop in the open lagoon east of the key frame
+  'look', 'look_in_style'.<style> for a species without that style's export).
+- Fish placement is ONE manifest field shared with the coherence tools' v8 layouts: the dress manifest's `schools` (TestLevel
+  manifest_schools -> DressCell.school_configs; the coherence lead's TestLevel hunk, 8397a66, extended). Each entry: home (required),
+  species, count, size (body m), seed, path (+ path_phase_m, path_speed_m, lead_frac), tether (radius m), curious, spawn_len_m, anchor
+  + host (a hero's coral); home, path points and anchor through DressCell.to_world (layout frame, z from the anchor's y 0). No
+  `schools` (or no manifest): the two trevally schools at the fixed homes (21.5, 1.8, 12.5) and (28, 2.2, 15). test_dress_cell D7.
+- world_dress/lagoon_keyframe.json `schools`: school 0 = 300 adult trevally on a ~70 m loop in the open lagoon east of the key frame
   (the school camera's school, out of key/wide/gate); arch school = 120 JUVENILE trevally (0.18 m; v7c's school was juveniles) on a
   ~30 m loop out of the gate, turning left in front of the arch and back round behind it (in the key and wide views at the shot,
-  ~2 min loop); hero wrasse (count 1, tether 0.45 m) at the warm table coral, right third of the key view, ~2 m from the lens.
+  ~2 min loop); hero wrasse (count 1, tether 0.45 m, anchor = the warm table coral, home 1.2 m off it), right third of the key view, ~2 m from the lens.
 - Wrasse (school_species.json 'wrasse', asset thalassoma_lunare): the maker's round-6 coat (record colours: warm yellow); its
   style-A coat is a STAND-IN gap (the maker's nemo profile repaints a wrasse as a blue-backed silver fish); under AO_STYLE=nemo it
   takes style A's light terms. S22 checks the 1.5 m host rule.
