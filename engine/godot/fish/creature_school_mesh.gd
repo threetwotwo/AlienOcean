@@ -38,16 +38,19 @@ static func styled_id(species: String) -> String:
 ##     the fill (cl_sao 0: the shade is the band) and no received sun shadow in the lit band (cl_shadow 0: fish-under-fish penumbra
 ##     is per-pixel noise in a still; round 2c showed it as a blue speckle over the flanks).
 const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular_amt": 0.0, "use_normal_tex": 0.0, "caustic_strength": 0.3, "cl_sao": 0.0, "cl_amb": 0.6, "cl_shadow": 0.0}
-##   nemo (style A, refined 12 Dec after Gary's pick): ROOT CAUSE of the cream / white bellies, two parts: (1) the fill brings the
-##     sand's bounce up unveiled (the art light's neutral loss), cream on every belly though every VIEW of that sand passes the
-##     water's blue-green loss -> cl_veil_bounce 1: the bounce from below is the sand as seen through the water (the view's model);
-##     (2) Godot's metal took f0 = ALBEDO, which carries the fill ratio (> 1 for shallow fish: clipped white) and mirrored the GI's
-##     sunlit sand -> silver 1: a dielectric body plus the mirror's own reflection of the water (the set's floor and veil along the
-##     reflected ray, platelets near vertical: the flank and belly mirror the level water, Denton's camouflage). Restrained sheen:
-##     the sun's highlight takes half the mirror's f0 (silver_sun 0.5) on the export's roughness; a faint film tint on the mirror
-##     (irid 0.12, not a repaint); a soft cool rim (cl_rim 0.25); the screen AO at 0.4 (its still noise read as grain).
-const _NEMO_BODY := {"silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.25, "specular_amt": 0.5, "cl_sao": 0.4}
-const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "fin_see": 2.2, "cl_rim": 0.3, "specular_amt": 0.3, "cl_sao": 0.4}
+##   nemo (style A, refined 12 Dec after Gary's pick). ROOT CAUSE of the cream / white bellies: Godot's GI lit the fish from below
+##     with the real sunlit sand, unveiled (the art light's neutral loss), SSIL added the neighbouring cream fish, and its GI
+##     reflection mirrored the same sand; a metal took f0 = ALBEDO, which carries the fill ratio (> 1 shallow: clipped white). Every
+##     VIEW of that sand passes the water's blue-green loss, so the fish read warmer than the floor under them. Fix, in the light
+##     model: cl_own_fill (the fill from the water model alone, as the seabed's emission path; Godot's GI / SSIL / reflection see
+##     nothing), cl_veil_bounce (the bounce from below = the sand as seen through the water, the view's own model), silver (the
+##     metal map drawn as a dielectric + the mirror's reflection of the water along the platelet-reflected ray: the flank and belly
+##     mirror the level water, Denton's camouflage; melanophores mask it on specks and back). Restrained sheen: the sun's highlight
+##     takes half the mirror's f0 (silver_sun) on 0.6 x the export's roughness (small and crisp, no warm GGX haze), a faint film
+##     tint on the mirror only (irid 0.12), a soft cool rim (cl_rim 0.25), screen AO at 0.4 (its still noise read as grain).
+##     Fins: the water behind shows through 2.2 x the membrane's see-through (fin_see), light through them as before.
+const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.25, "specular_amt": 0.5, "cl_sao": 0.4}
+const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 2.2, "cl_rim": 0.3, "specular_amt": 0.3, "cl_sao": 0.4}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,

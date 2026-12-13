@@ -164,7 +164,9 @@ void fragment() {
 	ROUGHNESS = r;
 	float sv = 0.0; vec3 mir = vec3(0.0);
 	if (silver > 0.0) {
-		sv = clamp(silver * m, 0.0, 1.0);
+		// melanophores lie over the reflectors (the dark specks and the dark back block the mirror): the share falls with the
+		// coat's luminance (round 3 close-up: dark specks mirrored the water through the film tint and read brown)
+		sv = clamp(silver * m, 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
 		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
 		mir = ALBEDO;
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
@@ -214,6 +216,13 @@ void fragment() {
 		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 + 0.5 * wn.y) * cl_amb : water_amb_ref;
 		EMISSION += cl_dalb * fl * AO;
 		ALBEDO = vec3(0.0);
+		// the dielectric's own reflection of the water (Schlick, f0 0.04 x cl_spec_own / 0.5) where the mirror isn't, in place of
+		// Godot's GI reflection (SPECULAR 0)
+		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		float nv = clamp(dot(wn, vw), 0.0, 1.0);
+		float fd = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * cl_spec_own * 2.0;
+		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
+		SPECULAR = 0.0;
 	}
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 }

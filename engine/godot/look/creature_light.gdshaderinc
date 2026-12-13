@@ -45,7 +45,10 @@ uniform float cl_veil_bounce = 0.0;
 //   and ambient see an albedo of 0 (the includer writes the diffuse albedo in cl_dalb and the fill x it x AO as emission), and the
 //   direct diffuse rides in SPECULAR_LIGHT x cl_dalb (Godot multiplies DIFFUSE_LIGHT by ALBEDO). For the cream bellies: the GI's
 //   lower hemisphere is the real sunlit sand, unveiled, and SSIL adds the neighbouring cream fish; a ratio could not correct it.
+//   Godot's SPECULAR is 0 there too (its GI reflection mirrored the sunlit sand: dark specks read rust): the sun's highlight takes
+//   cl_spec_own, and the includer adds the dielectric's reflection of the water (creature_water_env) itself.
 uniform float cl_own_fill = 0.0;
+uniform float cl_spec_own = 0.5;
 varying vec3 cl_dalb;
 varying vec3 cl_wpos;
 varying vec3 cl_fill;
@@ -139,7 +142,7 @@ void light() {
 		vec3 f0 = mix(vec3(0.04), cl_own_fill > 0.5 ? cl_dalb : cl_alb, METALLIC);
 		f0 = mix(f0, cl_mir.rgb, cl_mir.a);   // a silver mirror (styles; 0 = today's)
 		vec3 F = f0 + (1.0 - f0) * pow(1.0 - lh, 5.0);
-		SPECULAR_LIGHT += D * V * F * nl * li * SPECULAR_AMOUNT;
+		SPECULAR_LIGHT += D * V * F * nl * li * (cl_own_fill > 0.5 ? cl_spec_own : SPECULAR_AMOUNT);
 	}
 }
 }
