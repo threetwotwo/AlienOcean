@@ -81,4 +81,4 @@ func _push() -> void:
 func _soft() -> float:
 	if OS.get_environment("AO_CAUS_GAIN") != "": return float(OS.get_environment("AO_CAUS_GAIN"))
 	var st := OS.get_environment("AO_STYLE")
-	return -0.35 if st == "nemo" else 0.0   # style A round A1: half nemo r1's contrast (v7c near-sand spread 15.5)
+	return -0.15 if st == "nemo" else 0.0   # style A round A1: half nemo r1's contrast (v7c near-sand spread 15.5)

@@ -94,6 +94,7 @@ vec3 caus_pixel_at(vec2 X, int lo, float f, float pixel_m, float tt) {
 vec3 caus_map_at(vec2 X, float pixel_m) {
 	float tx = CAUS_TILE / CAUS_PX;
 	vec2 uv = X / CAUS_TILE;
+	if (water_style > 0.5 && water_style < 1.5) pixel_m = max(pixel_m, 6.0 * tx);   // style A: the web's lines as broad soft bands (v7c), not thin white wires
 	if (pixel_m > 2.0 * tx) {
 		float r = min(0.35 * pixel_m, 8.0 * tx) / CAUS_TILE;
 		return 0.25 * (textureLod(water_caus_map, uv + vec2(r, 0.3 * r), 0.0).rgb + textureLod(water_caus_map, uv + vec2(-0.3 * r, r), 0.0).rgb
@@ -126,7 +127,7 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 	if (depth <= 0.0 || water_caus_k.z > 0.5) return 1.0;
 	vec2 e = wpos.xz + sun_w.xz * (depth / max(sun_w.y, 0.2));   // where this point's sunlight came through the surface
 	vec2 X = vec2(e.x, -e.y);
-	if (water_style > 0.5 && water_style < 1.5) { X *= 2.0; pixel_m *= 2.0; }   // style A round A1: cells half the size (v7c's fine net)
+	if (water_style > 0.5 && water_style < 1.5) { X *= 1.4; pixel_m *= 1.4; }   // style A: cells 0.7x today (v7c cell size)
 	float nw = clamp(log2(max(depth, 1e-3) / CAUS_D0) / CAUS_DSTEP, 0.0, 2.0);
 	// (only the map is read twice: the per-pixel net, for checks, is ~1000 sin/cos a copy and drifts without the cross-fade)
 	float kz = depth > CAUS_DEPTHS[2] ? CAUS_DRIFT_K * log(depth / CAUS_DEPTHS[2]) : 0.0;
