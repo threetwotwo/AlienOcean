@@ -204,6 +204,17 @@ global uniform float water_zref;
 // fp32) 0 / 0 was NaN on the girl (deep water fix, 5 Dec). Floored at 2e-4, not lower: Godot keeps albedo at half precision
 // on the way to the light sum (smallest normal 6e-5), and a smaller ratio lost a channel (torch-lit balls read cyan deep down);
 // 2e-4 of the 2 m fill is 12 stops under it, black on screen.
+// STYLE A (nemo) shared sand bounce (coherence lead, 13 Dec): an explicit fill from the lit sand below on down-facing faces, the
+// same for rock lips, ground, bodies (GI's bounce under an overhang was too weak: the arch-top lip read L* 20). Nits, x ALBEDO
+// into EMISSION, as w_fill. ny = the world normal's y. 0 outside style A.
+vec3 w_nemo_bounce(float z, float ny) {
+	if (water_style < 0.5 || water_style > 1.5) return vec3(0.0);
+	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
+	if (z > H + 10.0) return vec3(0.0);
+	vec3 eh = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
+	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	return 0.6 * eu / PI * smoothstep(0.0, 0.8, -ny) * (1.0 - smoothstep(H, H + 10.0, z));
+}
 vec3 w_fill_ratio(float z, float up) {
 	if (water_amb_sky > 0.5) return max(w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
 	return max(w_fill(z, up) / max(water_amb_ref, vec3(1e-9)), vec3(2e-4));
