@@ -194,6 +194,13 @@ var water_mat_done := false
 static var STYLE := OS.get_environment("AO_STYLE")
 const STYLE_SHADER := {"nemo": "res://look/body_style_nemo.gdshader"}
 const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.0}}     # (A3) light net 1.0: at the rock's 0.6 the dark suit showed no dapple (the net multiplies the sun share, small on a dark matte body)
+## Suit candidates on top of style A (AO_GIRL_SUIT=<name>, unset = the shader's defaults, today's A21 suit). Each is one lever
+## for the coherence lead's blind pairwise run (gap plan rule: girl look lands only after a confirmed blind win).
+## a22 (13 Dec, critic_fable_a1_recheck_a21): A21's pale suit sat at the water/sand value and read as clay; A1's darker teal
+## was the value focus. Suit value back ~halfway toward A3 (0.47x A4, same hue), A21's soft sheen/roughness and the coral
+## stripe kept, and a softer, wider water rim (falloff power 3 -> 2, 0.5 -> 0.7) so the darker body keeps an edge in shade.
+static var SUIT := OS.get_environment("AO_GIRL_SUIT")
+const SUIT_PARAMS := {"a22": {"suit_col": Vector3(0.0225, 0.106, 0.150), "water_rim_k": 0.7, "water_rim_pow": 2.0}}
 func _water_material() -> void:
 	water_mat_done = true
 	# WorldRoot.declare_globals sets this meta once the water_* globals exist (global_shader_parameter_get_list is an
@@ -203,6 +210,8 @@ func _water_material() -> void:
 		return
 	var sm := ShaderMaterial.new(); sm.shader = load(STYLE_SHADER.get(STYLE, "res://look/body_surface.gdshader"))
 	for k in STYLE_LIGHT.get(STYLE, {}): sm.set_shader_parameter(k, STYLE_LIGHT[STYLE][k])
+	if STYLE == "nemo":
+		for k in SUIT_PARAMS.get(SUIT, {}): sm.set_shader_parameter(k, SUIT_PARAMS[SUIT][k])
 	var stack: Array = [self]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()

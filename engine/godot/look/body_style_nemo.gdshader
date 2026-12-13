@@ -27,6 +27,7 @@ uniform float suit_roughness = 0.75;
 uniform float skin_roughness = 0.65;
 uniform float sheen_k = 0.35;                         // A5: the suit's soft sun sheen (A1 0.15 read plastic and flat up close; the wet gloss before was 1)
 uniform float water_rim_k = 0.5;                      // A5: the water's own light caught on her silhouette (the fill from above at grazing view), so the matte suit has an edge in shade too
+uniform float water_rim_pow = 3.0;                    // (a22 lever, AO_GIRL_SUIT) the water rim's falloff: lower = a softer, wider edge
 uniform float rim_k = 0.4;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
@@ -51,7 +52,7 @@ void fragment() {
 	float up = 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
 	// (A5) water rim: the fill from above seen at grazing angles on the suit's silhouette (soft, the water's cyan, no glow of its own)
 	float nv_f = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, 3.0) * (1.0 - v_mask.x) * (1.0 - v_mask.z) * w_fill(z, 1.0);
+	vec3 w_rim = water_rim_k * pow(1.0 - nv_f, water_rim_pow) * (1.0 - v_mask.x) * (1.0 - v_mask.z) * w_fill(z, 1.0);
 	if (water_fill_ao > 0.5) {
 		AO = min(AO, screen_ao(SCREEN_UV));
 		vec3 fr = w_fill_ratio(z, up);
