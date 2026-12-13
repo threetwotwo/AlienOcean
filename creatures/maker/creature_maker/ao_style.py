@@ -40,9 +40,20 @@ PROFILES = {
         # fin: the bluefin's blue lifted and less saturated (a thin film tinted blue; (30,112,232) drew loud cobalt paddles)
         palette=dict(back=(10, 84, 122), mirror=(196, 212, 226), fin=(64, 132, 206), mark_dark=(14, 20, 38)),
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
-        # grown marks by kind: the dark specks at a scale that reads at game distance (~15 mm: 3-4 px at 3 m), fewer; the pale splatter
-        # (invisible on a mirror) dropped; marks crisp (no budget halo)
-        marks=dict(dark=dict(size=6.5, spacing=5.0, keep=True), light=dict(keep=False), min_px=0.0, seat=False, budget=False),
+        # grown marks by kind: the dark specks at a scale that reads at game distance, fewer; the pale splatter (invisible on a mirror)
+        # dropped; no budget halo.
+        # Round A2 (blind Fable A1: "hard black decal dots"): the specks are melanophores IN the skin, over the reflectors, not black
+        # paint on it. pigment: each speck is a filter over the coat it lies on (coat x T in luminance, its hue leaning `tint` to the
+        # record's measured fleck hue), and it masks that share of the mirror (metal x T_metal), so on the mirror flank the speck reads
+        # at about the record's measured contrast or lower (record flecks L* 33 on skin 61, dL 28 where the flecks are resolved; 14 in
+        # the pooled read): the engine's mirror takes its f0 from the coat colour, so the mirror falls by T x T_metal (0.66 x 0.66 = 0.44,
+        # dL ~22 on an L* 76 flank), the diffuse by T. A1's palette black (14,20,38) drew L* 7 on the mirror (dL ~70) and masked the whole
+        # mirror under it. soften_SL: the speck's edge, a skin-space Gaussian low-pass of its coverage (sigma 0.0035 SL = 1.8 mm, with the
+        # atlas's own resample about 6 mm 10-90 % edge: >= 1 px at 3 m), so it has a soft falloff instead of a stamped rim. size x8 (built
+        # ~10 mm, ~2.5 texels at 256 px/m: >= 2 px at 3 m) from x6.5 (built 7.8 mm, 2 texels: a sub-2 px dot at the school's distance
+        # flickers between texels and pixels).
+        marks=dict(dark=dict(size=11.0, spacing=5.0, keep=True, pigment=dict(T=0.3, metal=0.9, tint=0.3), soften_SL=0.004, soften_gain=1.5),
+                   light=dict(keep=False), min_px=0.0, seat=False, budget=False),
         # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint. Style A refine: the belly a mirror too
         # (0.85; the engine's silver draws the metal share as a dielectric + the water's reflection, so the belly reads the bright
         # water above it from below, cool, instead of a pale diffuse that took the sand's bounce)
@@ -116,6 +127,8 @@ def apply_record(rec, P):
         if 'blur_SL' in L: L['blur_SL'] = float(L['blur_SL']) * K.get('size', 1.0)
         if not M.get('seat', True): L.pop('seat', None)
         if M.get('budget') is False: L['budget'] = False
+        if K.get('pigment'): L['_pigment'] = dict(K['pigment'])         # '_' keys stay out of the solver's job and cache key
+        if K.get('soften_SL'): L['_soften_SL'] = float(K['soften_SL']); L['_soften_gain'] = float(K.get('soften_gain', 1.0))
         c = K.get('colour') or ('mark_dark' if kind == 'dark' else None)
         if c and (P.get('palette') or {}).get(c): L['lab'] = [round(float(v), 2) for v in lab(srgb_lin(P['palette'][c]))]
         if M['min_px'] and L['size_SL'] * sl_m * P['px_per_m'] < M['min_px']: continue      # too small to be a bold mark at H1
@@ -207,6 +220,30 @@ def material(P, w_b, w_l, PW):
     metal = (m['back'] * w_b + m['flank'] * w_f + m['belly'] * w_l) * (1 - 0.2 * np.clip(PW, 0, 1))
     rough = r['back'] * w_b + r['flank'] * w_f + r['belly'] * w_l + 0.1 * np.clip(PW, 0, 1)
     return metal, rough
+
+
+def soften(layers, G, nb, P):
+    """(style marks: record layer '_soften_SL') each such layer's grown coverage low-passed over the skin points (a Gaussian of that
+    sigma in SL, coat/grown.lowpass): the mark's edge falls off softly into the coat instead of a stamped rim; x '_soften_gain'
+    (clipped at 1) gives the low-passed mark back its full core and widens it (the blur alone lowers a small mark's peak). G in place."""
+    from .coat.grown import lowpass
+    for L, g in zip(layers, G):
+        s = L.get('_soften_SL')
+        if not s: continue
+        c = np.clip(g['core'][:nb], 0, 1)
+        g['core'] = np.r_[np.clip(lowpass(P, c, s) * float(L.get('_soften_gain', 1.0)), 0, 1), g['core'][nb:]]
+
+
+def pigment_metal(metal, layers, G, nb):
+    """(style marks: record layer '_pigment') the melanophores lie over the reflectors: under a mark the mirror (metal) keeps
+    T_metal of itself, by the mark's coverage. -> metal rows"""
+    m = np.asarray(metal, float).copy()
+    for L, g in zip(layers, G):
+        pg = L.get('_pigment')
+        if not pg: continue
+        a = np.clip(g['core'][:nb], 0, 1)
+        m = m * (1 - a * (1 - float(pg.get('metal', 1.0))))
+    return m
 
 
 _M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]]); _WP = np.array([0.95047, 1.0, 1.08883])

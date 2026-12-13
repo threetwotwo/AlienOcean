@@ -2121,7 +2121,15 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
     rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
     S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
-    assert len(g) == 1 and round(g[0]['size_SL'], 4) == 0.026 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # dark specks only, large, crisp
+    assert len(g) == 1 and round(g[0]['size_SL'], 4) == 0.044 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # dark specks only, large
+    # round A2: the specks are pigment in the skin (a filter over the coat, masking part of the mirror) with a soft edge, not paint
+    pg = g[0]['_pigment']; assert 0 < pg['T'] < 1 and 0 < pg['metal'] <= 1 and g[0]['_soften_SL'] > 0
+    from creature_maker.coat.grown import paint as gpaint, pigment_filter, mark_rgb
+    f = pigment_filter(pg, mark_rgb(g[0], {}, None)); assert abs(S.lum(f) - pg['T']) < 1e-6 and f[2] > f[0]      # luminance T, the fleck's blue
+    ground = np.array([[0.55, 0.62, 0.70], [0.004, 0.09, 0.19]]); one = dict(core=np.ones(2), ring=None, cells={}, ringCells={}, cls='spots')
+    out_ = gpaint(ground, [one], lambda c: np.zeros(3), None, [g[0]])
+    assert np.allclose(out_, ground * f[None, :])                    # the coat under the speck x the filter, on the mirror and on the back
+    m_ = S.pigment_metal(np.array([0.9, 0.9]), [g[0]], [dict(core=np.array([1.0, 0.0]))], 2); assert np.allclose(m_, [0.9 * pg['metal'], 0.9])
     k = S.PROFILES['nemo']['eye_scale']                              # style A: the eye slightly enlarged by the builder's own eye knob
     assert 1.1 <= k <= 1.15 and S.record_style(S.profile('nemo')) == {'eye': k} and S.record_style(S.profile('nemo'), {'eye': 2.0, 'girth': 1.1}) == {'eye': 2.0 * k, 'girth': 1.1}
     assert S.record_style(S.profile('abzu')) is None and S.record_style(S.profile('abzu'), {'mouth': 1.2}) == {'mouth': 1.2}

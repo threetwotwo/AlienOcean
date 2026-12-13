@@ -397,6 +397,7 @@ def bake_body(B, uvr, res, out, fins=None):
                 c0 = g['core'][:nb].copy(); c1, inf = seat_scales(c0, SID, SIDS, sw, float(L.get('tone_sd', 0.15)), int(L.get('seed', 7)))
                 g['core'] = np.r_[c1, g['core'][nb:]]; SEAT[li] = dict(inf, partial_unseated=scale_partial(c0, SID, sw), partial=scale_partial(c1, SID, sw),
                                                                      scale_d_SL=float(2 * np.sqrt(0.82 * sp0 ** 2 / np.pi)))   # one scale's plate, as a disc (CT5's floor)
+        if LK: ao_style.soften(PA['grown'], G, nb, P)      # style marks: a soft edge (ao_style.py nemo marks)
         col_g = col.copy()
         col = grown_coat.paint(col, [dict(g, core=g['core'][:nb], ring=None if g['ring'] is None else g['ring'][:nb]) for g in G], cells_rgb, P, PA['grown'])
         # coat stats for the coat checks (checks.py coat_checks: CT2 face calm, CT3 fins carry a fins-true layer)
@@ -439,6 +440,7 @@ def bake_body(B, uvr, res, out, fins=None):
     rough0 = PA['rough'] * wb + (PA.get('rough_mirror', PA['rough']) if PA.get('silvery') else PA['rough']) * (1 - wb)
     rough = rough0 + 0.18 * (1 - hh) * (wb if PA.get('silvery') else 1) + 0.1 * PW
     if LK: metal, rough = ao_style.material(LK, w_back, w_bel, PW)
+    if LK and PA.get('grown') and G: metal = ao_style.pigment_metal(metal, PA['grown'], G, nb)    # melanophores over the mirror
     # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),
     # relief steps and sampling (CC6)
     COAT_STATS.update(skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=scale_lattice(la_, lb_)[0] * amp, col_ground=col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], off_bone=(PID == 0) | (PW < 0.02)))
