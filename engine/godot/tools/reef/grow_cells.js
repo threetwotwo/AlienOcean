@@ -137,6 +137,10 @@ let cols = G.cols;
 // seat on the drawn skin (whole 3 x 3 neighbourhood, so a colony at an area edge still finds the triangles under its foot)
 const S = SG.seat(cols, { pos, idx }, Object.assign({ ds: P.draw_scale, dropUnseated: !!P.drop_unseated }, P.seat || {}));     // lagoon v8 (13 Dec): preset seat {sink, sinkMax, relief} (bumpy grown heads: the default 0.6 r / 0.3 m sink buried colonies 2-20 cm)     // round 5: on 3-D rock a base may find no skin or stay clear: drop it (preset drop_unseated)
 cols = FAULT === 'no_standoff' ? S.cols : SG.standoff(S.cols, P.run.standoff || 1, [], 0.02, (a, b) => P.run.fuse && a.k === b.k && P.run.fuse[a.k] != null ? P.run.fuse[a.k] : 0);     // same-kind fuse holds after seating too (SurfGrow v fuse-under-standoff)
+// V8 RULE 6 (lagoon v8 key frames, plans/look/v8/WORLD_RULES.md: one kind holds 40-50 % of cover): cover share by kind (drawn disc area)
+if (P.rules_v8) { const A = {}; let T = 0; for (const c of cols) { const a = Math.PI * (P.draw_scale * c.r) ** 2; A[c.k] = (A[c.k] || 0) + a; T += a; }
+  const sh = Object.entries(A).map(([k, a]) => [k, +(a / T).toFixed(3)]).sort((p, q) => q[1] - p[1]);
+  console.log('REEF_V8 ' + JSON.stringify({ cover_share: Object.fromEntries(sh), dominant: sh[0], rule6_pass: sh[0][1] >= 0.4 && sh[0][1] <= 0.5 })); }
 const out = { format: 'reef-cells/1', preset: presetName, frame: skin.frame, surface_y: SY, cell, swell_from_deg: swell,
   grower: 'world/reefcomp/surfgrow.js run + seat + standoff', samples: pts.length, grow_ms: Date.now() - t0, cover: G.cover, seat: S.report, run: P.run, cover_cap: P.cover_cap,     // the run's own options (round 2's preset J was only in a shell line)
   fields: ['k', 'x', 'y', 'z', 'nx', 'ny', 'nz', 'r'], cells: {} };

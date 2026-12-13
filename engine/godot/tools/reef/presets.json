@@ -2281,7 +2281,7 @@
     "staghorn"
    ],
    "weight": {
-    "brain": 0.7,
+    "brain": 1.7,
     "table": 2,
     "staghorn": 2,
     "boulder": 1,
@@ -2371,6 +2371,8 @@
     "cup_coral": 0.5
    }
   },
-  "note_bury": "13 Dec: seat.buryMax .3 (SurfGrow BURY LIMIT, rough seats shrink to fit) + build_cells --lift_skirt 1 + skin inside faces dropped: reef vertices inside rock 64 % -> 12 % (buried.py parity check; coherence lead bar <= 15 %)"
+  "note_bury": "13 Dec: seat.buryMax .3 (SurfGrow BURY LIMIT, rough seats shrink to fit) + build_cells --lift_skirt 1 + skin inside faces dropped: reef vertices inside rock 64 % -> 12 % (buried.py parity check; coherence lead bar <= 15 %)",
+  "note_v033": "13 Dec manifest v0.3.3: brain weight 1.7 -> brain 45 % of cover (rule 6 band 40-50 %; 1.6 gave 40, 2.0 gave 52)",
+  "rules_v8": true
  }
 }

@@ -5,7 +5,7 @@ TAG=$1; PRE=${2:-lagoon_v8}; GD=/home/user/alienocean/engine/godot; G=/home/user
 W=/home/user/work/reef/lagoon; PF=/mnt/project-files/plans/reef_life/lagoon_v8; mkdir -p $W
 cd $GD
 timeout 300 $G --headless --path . --script res://tools/reef/reef_skin_dress.gd -- --manifest /mnt/project-files/plans/look/v8/lagoon_v8.json --pieces /mnt/project-files/assets/world/lagoon_keyframe/style_nemo --out $W/skin_$TAG.json --bounds "-16,-4,12,36" 2>&1 | grep REEF_SKIN
-(cd tools/reef && node grow_cells.js $W/skin_$TAG.json $PRE $W/grow_$TAG.json 2>&1 | grep REEF_GROW | grep -o '{"[a-z_]*":[0-9]*,[^}]*} seat {"in":[0-9]*,"kept":[0-9]*')
+(cd tools/reef && node grow_cells.js $W/skin_$TAG.json $PRE $W/grow_$TAG.json 2>&1 | grep -E 'REEF_V8|REEF_GROW' | cut -c1-400)
 python3 /home/user/work/reef/tools/plot_top.py $W/skin_$TAG.json $W/grow_$TAG.json $PF/top_$TAG.png "lagoon $TAG ($PRE)"
 rm -rf assets/world/reef/lagoon_v8; mkdir -p assets/world/reef/lagoon_v8
 VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json timeout 300 xvfb-run -a $G --path . --rendering-driver vulkan --script res://tools/reef/build_cells.gd -- --grow $W/grow_$TAG.json --world flat --skin $W/skin_$TAG.json --out res://assets/world/reef/lagoon_v8 --lift_skirt 1 --glb $PF/reef_v8_$TAG.glb --manifest /mnt/project-files/plans/look/v8/lagoon_v8.json > /tmp/build_lag_$TAG.log 2>&1
