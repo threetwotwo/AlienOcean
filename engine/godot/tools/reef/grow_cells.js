@@ -47,7 +47,7 @@ for (let t = 0; t < idx.length; t += 3) {
   const want = A2 / 2 * DENS, n = Math.floor(want) + (hash(t, 1, 3) < want - Math.floor(want) ? 1 : 0);
   for (let s = 0; s < n; s++) { let r1 = hash(t, s, 5), r2 = hash(t, s, 7); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
     const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz; if (!inArea(x, y)) continue;
-    if (KEEP.length && KEEP.some(k => (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < (k[3] + 0.3) ** 2)) continue;     // a hand-placed hero colony's spot (skin keep_free)
+    if (KEEP.length && KEEP.some(k => (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < (k[3] + 0.3) ** 2)) continue;     // a hand-placed hero colony's spot (skin keep_free; the 0.3 m margin is for GROWN colonies, accents use their own samples)
     const sb = P.substrate === false ? { zone: -1, loose: 0, hard: 1, shelter: 0 } : substrate(x, y), d = -z;
     if (P.ground_loose && t / 3 < ROCK_FROM) sb.loose = 1;     // lagoon v8 (13 Dec): a dress skin's ground is sand (and sand skirts): loose, so SurfGrow leaves it bare (sand kinds = grow_v58 sand rules)
     const zone = nz < P.wall_nz ? 1 : (d < P.top_depth ? 2 : 3);     // 1 wall face, 2 crest and reef top, 3 deep slope and foot
@@ -180,10 +180,20 @@ if (P.clumps && P.seat_fit) { const CL = P.clumps, ds = P.draw_scale, sandZ = ((
 // ACCENTS (skin accents [x, y, z, kind, n, r], authored: the coherence lead's warm note at the gate): n colonies of kind at the n rock samples nearest the
 // spot (within 0.8 m), drawn radius r each; grown colonies under them go. Placed by intent (composition), seated like the rest.
 const ACC_USED = [], ACC_FACE = new Set(['crust', 'wall_plates', 'cup_coral', 'sponge']);     /* r7e: two accents took the same samples (doubled staghorns), and an upright kind took a roof sample (whip hanging in loops) */
-for (const A of skin.accents || []) { const near = pts.filter(p => !(p[7] >= 1) && p[5] >= (ACC_FACE.has(A[3]) ? 0.05 : 0.3) && !ACC_USED.some(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.1) && Math.hypot(p[0] - A[0], p[1] - A[1], p[2] - A[2]) < 1.2).sort((a, b) => Math.hypot(a[0] - A[0], a[1] - A[1], a[2] - A[2]) - Math.hypot(b[0] - A[0], b[1] - A[1], b[2] - A[2])).reduce((o, p) => { if (o.length < A[4] && o.every(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) >= (A[6] ?? 0))) o.push(p); return o; }, []);     /* A[6] = min spacing (m): a clonal thicket of n colonies, not n copies on one spot */
+// accents seat on the rock AT the authored point: their own fine samples (ACC_DENS per m2 of rock within 1.2 m), not the growth samples (one per
+// ~0.25 m2; spires stand on seats within ~40 deg of level: r7j, the crown spires landed 0.3-0.75 m from where they were asked and lower). Inside a placed item's bounds radius only with A[7] = 1.
+const ACC_DENS = 400, accSamples = A => { const out = []; for (let t = ROCK_FROM * 3; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3;
+    const cx = (pos[a] + pos[b] + pos[c]) / 3, cy = (pos[a + 1] + pos[b + 1] + pos[c + 1]) / 3, cz = (pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3; if (Math.hypot(cx - A[0], cy - A[1], cz - A[2]) > 1.3) continue;
+    const ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], vx = pos[c] - pos[a], vy = pos[c + 1] - pos[a + 1], vz = pos[c + 2] - pos[a + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const A2 = Math.hypot(nx, ny, nz); if (A2 < 1e-12) continue; nx /= A2; ny /= A2; nz /= A2;
+    const want = A2 / 2 * ACC_DENS, n = Math.floor(want) + (hash(t, 3, 9) < want - Math.floor(want) ? 1 : 0);
+    for (let q = 0; q < n; q++) { let r1 = hash(t, q, 13), r2 = hash(t, q, 17); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; } const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz;
+      if (A[7] !== 1 && KEEP.some(k => (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < k[3] ** 2)) continue; out.push([x, y, z, nx, ny, nz, 0, 0]); } } return out; };
+for (const A of skin.accents || []) { const near = accSamples(A).filter(p => !(p[7] >= 1) && p[5] >= (ACC_FACE.has(A[3]) ? 0.05 : A[3] === 'cathedral_spire' ? 0.75 : 0.3) && !ACC_USED.some(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.1) && Math.hypot(p[0] - A[0], p[1] - A[1], p[2] - A[2]) < 1.2).sort((a, b) => Math.hypot(a[0] - A[0], a[1] - A[1], a[2] - A[2]) - Math.hypot(b[0] - A[0], b[1] - A[1], b[2] - A[2])).reduce((o, p) => { if (o.length < A[4] && o.every(q => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) >= (A[6] ?? 0))) o.push(p); return o; }, []);     /* A[6] = min spacing (m): a clonal thicket of n colonies, not n copies on one spot */
   const add = near.map(p => ({ k: A[3], x: p[0], y: p[1], z: p[2], nx: p[3], ny: p[4], nz: p[5], r: A[5] / P.draw_scale, accent: 1 }));
   for (const p of near) ACC_USED.push(p);
   cols = cols.filter(c => c.accent || !add.some(a => Math.hypot(c.x - a.x, c.y - a.y, c.z - a.z) < P.draw_scale * (a.r + c.r)));     /* an accent never clears an earlier accent (an authored cluster of kinds) */
+  if (process.env.ACC_DIAG) console.log("ACC_PRE", A[3], JSON.stringify(add.map(a => [+a.x.toFixed(2), +a.y.toFixed(2), +a.z.toFixed(2), +a.nz.toFixed(2)])));
   cols = add.concat(cols); console.log('REEF_ACCENT ' + JSON.stringify({ kind: A[3], asked: A[4], placed: add.length })); }
 // FACE KINDS (preset faces {kind: {cover, agg?, settle?, capLog?, capMax?, years?}}, Reef life lagoon v8 r7a, 13 Dec): tier walls (rock, wall_nz > nz >= rock_under)
 // get their own run per kind, zoned per 2 m rock patch: encrusting and plating colonies hold the steep, shaded faces where massive and branching kinds
