@@ -16,8 +16,8 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/style_light.gdshaderinc"
 
 // linear albedo (the body's COLOR is linear too; the sand is ~0.5)
-uniform vec3 suit_col = vec3(0.013, 0.063, 0.066);    // deep teal-slate, in v7c's dark teal family (sRGB ~ 0.11, 0.28, 0.29; player view reads ~Lab 35/-13/-3)
-uniform vec3 panel_col = vec3(0.55, 0.16, 0.07);      // the one warm accent, coral (sRGB ~ 0.77, 0.44, 0.29)
+uniform vec3 suit_col = vec3(0.018, 0.085, 0.089);    // teal-slate, v7c's dark teal family, one step up in A2 (sRGB ~ 0.14, 0.32, 0.33) so she is not the darkest mass
+uniform vec3 panel_col = vec3(0.36, 0.17, 0.11);      // A2: a muted coral trim (sRGB ~ 0.64, 0.45, 0.37), not the frame's accent (the coral is)
 uniform vec3 skin_col = vec3(0.62, 0.34, 0.22);       // warm skin (sRGB ~ 0.81, 0.62, 0.51)
 uniform vec3 skin_scatter = vec3(0.55, 0.28, 0.16);   // wrap per channel: how far round the terminator each colour reaches
 uniform float suit_roughness = 0.85;
@@ -26,6 +26,7 @@ uniform float sheen_k = 0.15;                         // the suit's sun sheen ag
 uniform float rim_k = 0.25;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float net_wrap = 0.35;
+uniform float sand_bounce = 0.5;                     // A2: the sunlit sand's light back up onto her underside (sand albedo ~0.5, cosine of the sun on the sand)
 varying vec3 wpos;
 varying float v_skin;
 
@@ -68,6 +69,14 @@ void light() {
 	DIFFUSE_LIGHT += mix(d_suit, d_skin, v_skin) * lk * caus;
 	// the light net on flanks near the terminator (as body_surface 0.8.2), never below zero
 	DIFFUSE_LIGHT = max(DIFFUSE_LIGHT + max(net_wrap - ndl, 0.0) * lk * (caus - 1.0), vec3(0.0));
+	// (A2) soft bounce from the sunlit sand below: downward-facing surfaces receive the sand's reflected sun, a half-hemisphere
+	// term (1 - n.up)/2 times the sand's irradiance (sun's cosine on the level sand) times its albedo. Sun only: lamps skip it
+	if (LIGHT_IS_DIRECTIONAL) {
+		vec3 up_v = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+		float down = 0.5 * (1.0 - dot(NORMAL, up_v));
+		float sun_on_sand = clamp(dot(LIGHT, up_v), 0.0, 1.0);
+		DIFFUSE_LIGHT += sand_bounce * down * sun_on_sand * lk * mix(vec3(1.0), vec3(1.0, 0.9, 0.8), v_skin);
+	}
 	// soft rim: the sun caught on the silhouette (grazing view), from the side and behind; lit only by the sun, no glow of its own
 	float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
 	float rim = pow(1.0 - nv, 3.0) * smoothstep(-0.3, 0.4, nl + 0.3 * (1.0 - nv));

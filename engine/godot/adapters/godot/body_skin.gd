@@ -105,7 +105,7 @@ func _style_masks(p: Vector3, c: Color, w: Dictionary, tot: float) -> void:
 	if dom in ["pelvis", "spine_01", "spine_02", "spine_03", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r", "thigh_l", "thigh_r", "calf_l", "calf_r"]:
 		var lp: Vector3 = (B[dom] as Transform3D).affine_inverse() * p
 		var r := Vector2(lp.x, lp.z).length()
-		if r > 1e-4: mark = smoothstep(0.90, 0.96, absf(lp.x) / r)
+		if r > 1e-4: mark = smoothstep(0.94, 0.98, absf(lp.x) / r)     # (A2) a narrow trim
 	skin = clampf(skin, 0.0, 1.0)
 	st.set_uv(Vector2(skin, mark * (1.0 - skin)))
 	st.set_uv2(Vector2(feat, 0.0))
