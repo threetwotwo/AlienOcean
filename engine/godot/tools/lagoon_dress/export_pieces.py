@@ -35,6 +35,7 @@ EDGE_DROP = float(os.environ.get('SKIRT_EDGE_DROP', 0.04))
 # POLAR outline (max radius per bearing). Wherever the rock's real foot is concave or undercut deeper than that (the arch's legs and
 # gate, lobed bommies), the hole's 5 cm grid edge showed under the rock as a staircase. Root: the hole. Filled, the skirt runs on under
 # the rock at the bank height (hidden inside, sand under the overhangs). Nemo: the kit skirts (fbx rings, same hole) are regenerated too.
+
 SKIRT_FILL = os.environ.get('SKIRT_FILL', '0') == '1'   # candidate (gap plan rule): export with SKIRT_FILL=1 to *_fill names until it wins blind
 def skirt_live(d): return (d < 0.6) if SKIRT_FILL else ((d > -0.3) & (d < 0.6))
 def skirt_fill(V, GX, GY, d, Hb, foot_h=0.35, reach=0.6):
@@ -49,6 +50,10 @@ def skirt_fill(V, GX, GY, d, Hb, foot_h=0.35, reach=0.6):
     # its lit top sits proud of the floor's own shade under the arch (second A18 crop, fill2 run).
     z0 = max(V[:, 2].min(), 0.0); roof = V[V[:, 2] > z0 + 0.6][:, :2]
     under = (cKDTree(roof).query(np.stack([GX.ravel(), GY.ravel()], 1))[0].reshape(GX.shape) < 0.08) if len(roof) else np.zeros(GX.shape, bool)
+    # fill3 (A20 wide: a dark sliver where the arch's upper mass overhangs a leg's outer foot): only an ENCLOSED roof (the gate: roof over half
+    # of a 0.65 m neighbourhood) limits the fill; a bulge over the outer foot does not
+    from scipy.ndimage import uniform_filter
+    under = under & (uniform_filter(under.astype(float), size=13, mode='constant') > 0.5)
     r = np.where(under, 0.2, reach)
     e = np.maximum(d, df) * reach / r   # edge metric scaled so the edge drop lands at the local reach
     H = np.where(d < 0, Hb * np.clip(1 - (df - 0.15) / 0.45, 0, 1), Hb)

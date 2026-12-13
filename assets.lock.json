@@ -2590,6 +2590,62 @@
    "bytes": 286968,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "v8 non-focal table: kf_table_c4 geometry, kf_paint nemo AO_TABLE_COL=creamteal (V8 brief: orange only at the focal crown)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68_ct.glb",
+   "md5": "7402ced3675e387321824add2be9ae3d",
+   "bytes": 315520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 non-focal table: kf_table_5_v68 geometry, kf_paint nemo AO_TABLE_COL=creamteal"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_fill3.glb",
+   "md5": "765bbac08b469275ac7123c1ba721297",
+   "bytes": 250796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_fill3.glb",
+   "md5": "0d2ebf687ec1982b0e6f76018961a04c",
+   "bytes": 4893072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_1_fill3.glb",
+   "md5": "7b5e98af1f241716f2cf47cfc6aa3efd",
+   "bytes": 258316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_2_fill3.glb",
+   "md5": "fb784685d865023a097ca34180835f8d",
+   "bytes": 279464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_fill3.glb",
+   "md5": "54494d045bf7a7b749e40e0b31289faa",
+   "bytes": 440796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_bank_fill3.glb",
+   "md5": "531e0a322fe661b63419b67d6c8873f8",
+   "bytes": 347752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_fill3.glb",
+   "md5": "ee9bb922a887315855947160004ccc44",
+   "bytes": 329040,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
   }
  ]
 }
