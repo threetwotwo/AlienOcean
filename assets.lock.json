@@ -1925,6 +1925,160 @@
    "bytes": 748844,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "v8 grown head r2 (rock_head.py 0.2.0 + export_pieces V8_HEADS, tag r2): level tool R3 ledges (2-3 shelves, gaps 0.4-0.85 m), side heads merged into benches; supersedes _r1"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r3.glb",
+   "md5": "58144797e468e80be76bda7cea7b5662",
+   "bytes": 1003364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r3_skirt.glb",
+   "md5": "878b6cac7f7331d19d8b2ef41240a169",
+   "bytes": 1282440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r3.glb",
+   "md5": "e3807bfb57d705a2c63ae039f5e3e200",
+   "bytes": 1159708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r3_skirt.glb",
+   "md5": "cb75eb9fe953722327419d38d9ca3d9a",
+   "bytes": 1273504,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r3.glb",
+   "md5": "88b0a41241208e5604f433b040b0b47b",
+   "bytes": 1230440,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r3_skirt.glb",
+   "md5": "34f2d562c53ffeb8aba3c0ce97953364",
+   "bytes": 1214796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r3.glb",
+   "md5": "622cab8feb2df14b70090d53582164fa",
+   "bytes": 143732,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r3_skirt.glb",
+   "md5": "177376a89e0d2716f048b01025369f44",
+   "bytes": 280272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r3.glb",
+   "md5": "4a0ddf87f136bb96622b398708b798fd",
+   "bytes": 279188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r3_skirt.glb",
+   "md5": "969d5563f2d2e57249157fff0820d3e1",
+   "bytes": 383464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r3.glb",
+   "md5": "3fcf9540d9c3dee9f589d96112453bec",
+   "bytes": 439856,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r3_skirt.glb",
+   "md5": "1798c1f182ce29134ca63e6453682c00",
+   "bytes": 581352,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r3.glb",
+   "md5": "21059628a469ed544ad08098d597326b",
+   "bytes": 614348,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r3_skirt.glb",
+   "md5": "57e38f94455098f1f32bd78ea761d67a",
+   "bytes": 687752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r3.glb",
+   "md5": "5f487c14ce3d4a17b6697ad2a32c60af",
+   "bytes": 1187472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r3_skirt.glb",
+   "md5": "1b13254f9972da56b0dbb3de2eb10e40",
+   "bytes": 1091488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r3.glb",
+   "md5": "26609f32a0423ed8a4b9b74418eb8e9e",
+   "bytes": 1102312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r3_skirt.glb",
+   "md5": "fc413b483fc108027406a958e9218fe0",
+   "bytes": 1535868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r3.glb",
+   "md5": "9a229a08bf48577db17e9518119b4474",
+   "bytes": 616752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r3_skirt.glb",
+   "md5": "05089809802487ef6b877960d5c856d0",
+   "bytes": 547712,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r3.glb",
+   "md5": "9db4320e6153fa734ee885e28bcacd25",
+   "bytes": 804528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r3_skirt.glb",
+   "md5": "f80f292e0ee1390d240f99db05cd8ab9",
+   "bytes": 709916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r3 (rock_head.py 0.2.1 swell 0, seed search on level tool ledges.js at manifest scale; body passes R3): supersedes _r2"
   }
  ]
 }
