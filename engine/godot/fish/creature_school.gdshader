@@ -216,11 +216,12 @@ void fragment() {
 		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 + 0.5 * wn.y) * cl_amb : water_amb_ref;
 		EMISSION += cl_dalb * fl * AO;
 		ALBEDO = vec3(0.0);
-		// the dielectric's own reflection of the water (Schlick, f0 0.04 x cl_spec_own / 0.5) where the mirror isn't, in place of
-		// Godot's GI reflection (SPECULAR 0)
+		// the dielectric's own reflection of the water where the mirror isn't, in place of Godot's GI reflection (SPECULAR 0). Skin
+		// in water: the index step is small (~1.33 -> ~1.4), so it is weak (f0 0.02, the grazing rise at 0.35; at air's full Schlick
+		// the dorsal silhouette mirrored the bright water above and the dark back read pale, a blue stripe left on the flank)
 		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		float nv = clamp(dot(wn, vw), 0.0, 1.0);
-		float fd = (0.04 + 0.96 * pow(1.0 - nv, 5.0)) * cl_spec_own * 2.0;
+		float fd = (0.02 + 0.98 * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_own * 2.0;
 		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
 		SPECULAR = 0.0;
 	}
