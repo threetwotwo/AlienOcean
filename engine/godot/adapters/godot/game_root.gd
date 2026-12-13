@@ -243,6 +243,7 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step
+		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time())   # the eye adapts to what it faces
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
@@ -351,7 +352,16 @@ var _dress: DressCell = null
 func seat_dress() -> Dictionary:
 	if _dress == null: return {}
 	var space := get_world_3d().direct_space_state
-	return {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
+	var r := {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
+	# lever (look thread 13 Dec, A22 critics: even stripes across the thin v68 table plate's shadow): the shadow map sees through
+	# a thin single-sided plate in bands; dress pieces cast from both faces. AO_SHADOW_2SIDED=1
+	if OS.get_environment("AO_SHADOW_2SIDED") == "1":
+		var n2 := 0
+		for gi in _dress.find_children("*", "GeometryInstance3D", true, false):
+			if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; n2 += 1
+		r["shadow_2sided"] = n2
+	return r
 
 func _flat_floor() -> void:
 	## stand-in floor when no pieces are given (headless tests): open sand at y 0 under the 4 m lagoon

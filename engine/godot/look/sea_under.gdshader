@@ -61,6 +61,7 @@ void fragment() {
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
+	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, 0.35, smoothstep(12.0, 50.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
 	float cim = clamp(dot(I, -Nm), 0.0, 1.0);
@@ -76,6 +77,7 @@ void fragment() {
 	float m0 = 1.0 - 1.7689 * (1.0 - cim * cim);
 	vec2 gm = 3.5378 * cim * (-I.xy - cim * S.xy / lenN) / lenN;
 	float sg = sqrt(0.496 * max(S.z, 0.0) * dot(gm, gm) + 0.0833 * fm * fm) + 1e-6;
+	if (water_style > 0.5 && water_style < 1.5) sg = sg * 2.5 + 0.02;   // style A: a soft Snell's window edge, no hard bright blobs at its rim
 	float cov = 1.0 / (1.0 + exp(-clamp(1.702 * m0 / sg, -30.0, 30.0)));
 	float mp = clamp(0.5 * (m0 + sqrt(m0 * m0 + 0.6366 * sg * sg)) / max(cov, 1e-4), 0.0, 1.0);
 	float cie = sqrt(clamp(1.0 - (1.0 - mp) / 1.7689, 0.0, 1.0));
@@ -116,14 +118,17 @@ void fragment() {
 	}
 	tok = 1.0 - obj;
 	// the sky along the refracted ray, x n^2 (v92 SkyFree 1: the sky's own brightness); 0.4.0: or what stands there
-	acc += tr * mix(sky_dome_nits(sea_gdt(Tn)), obj_c, obj) * 1.776889;
+	acc += tr * mix(sky_dome_nits(sea_gdt(Tn)) * water_snell.x, obj_c, obj) * 1.776889;   // v8 lever: the window's sky x water_snell.x
 	{   // v24: the sun through the facets, its disc widened by the facets' spread
 		float ang_i = sqrt(max(2.0 * (1.0 - dot(Tn, Ls)), 0.0));
 		float bl_i = max(max(sqrt(0.014 * max(S.z, 0.004)), 1.5 * fwidth(ang_i)), 2e-3);
 		float sp_i = 0.33 / max(Tn.z, 0.15);
 		float s2_i = 0.25 * Rw_s * Rw_s + bl_i * bl_i + 0.496 * max(S.z, 0.0) * sp_i * sp_i;
 		float up = step(0.0, water_sun_air.y);
-		acc += up * tok * tr * vec3(1.0, 0.97, 0.9) * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * exp(-0.5 * ang_i * ang_i / s2_i);
+		// v8 lever (water_snell.y > 1): the disc also gets a soft halo 3x wider, so the sun reads as a bright disc, not a pin
+		float halo = max(water_snell.y - 1.0, 0.0);
+		acc += up * tok * tr * vec3(1.0, 0.97, 0.9) * (1.7689 * water_sun_lux / (6.2831853 * s2_i)) * (exp(-0.5 * ang_i * ang_i / s2_i) * min(water_snell.y, 1.0)
+			+ halo * 0.111 * exp(-0.5 * ang_i * ang_i / (9.0 * s2_i)));
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
@@ -131,7 +136,12 @@ void fragment() {
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the
 	// ray really lands, marched over the floor map (6 steps, then the crossing interpolated), within 30 m and where the
 	// mirror counts (R > 0.06); its colour from the map. Outside the map: the still floor (v67's site depth).
-	vec3 Rr = reflect(I, Nm);
+	// (look thread 12 Dec, coherence round 1 "black dashes on the underside"): on a steep facet the mirrored ray points back UP
+	// into the surface; w_glow ends a rising ray at the surface (length 0 from depth 0) and the floor term was gone, so those
+	// facets drew black flecks. Such a ray meets the surface again and goes on near grazing (a second reflection): it sees the
+	// water's level glow and the far floor, so the mirror is read along the ray held just below level
+	vec3 Rr = reflect(I, (water_style > 0.5 && water_style < 1.5) ? normalize(vec3(S.xy * 0.45, -1.0)) : Nm);   // style A: the mirror read through a calmer normal (soft painted patches, no rings)
+	Rr = normalize(vec3(Rr.xy, min(Rr.z, -0.05)));
 	float H = max(sea_bathy_depth(vec2(wi.x, -wi.y)) + wi.z - water_y, 0.05);   // the floor beyond under this point
 	float down = max(-Rr.z, 0.02);
 	float uL = min(H / down, 400.0);
@@ -140,6 +150,7 @@ void fragment() {
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
 	if (water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
 		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
+		if (water_style > 0.5 && water_style < 1.5) f_fd *= 1.0 - smoothstep(30.0, 70.0, length(wi - cam));   // style A: the reef's reflection fades into the bare mirror far off
 		float f_tm = min((H + 1.0) / down, 30.0);
 		float f_tp = 0.0;
 		float f_gp = wi.z - floor_top(wi.xy);
@@ -154,14 +165,18 @@ void fragment() {
 		}
 		vec3 f_h = wi + Rr * f_th;
 		vec3 fl = floor_light(f_h.xy);
-		if (fl.x >= 0.0) f_lit = mix(f_lit, fl, f_fd);
+		float f_edge = 1.0;
+		if (water_style > 0.5 && water_style < 1.5) { vec2 fu = floor_uv(f_h.xy); f_edge = smoothstep(0.0, 0.15, min(min(fu.x, fu.y), min(1.0 - fu.x, 1.0 - fu.y))); }   // style A: no hard cutoff / rectangle where the floor map ends
+		if (fl.x >= 0.0) f_lit = mix(f_lit, fl, f_fd * f_edge);
 		uL = mix(uL, f_th, f_fd);
 		f_on = f_hit * f_fd;
 	}
 	vec3 c = water_a + water_b;
 	vec3 rg = sea_gdt(normalize(Rr));
 	vec3 glow = w_glow(rg, 0.0, uL);
-	vec3 u_mir = glow + f_lit * exp(-c * uL);
+	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
+		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6);
+	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? 0.4 : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The
@@ -218,6 +233,7 @@ void fragment() {
 			vec3 gu = max(god, -GOD_GAP_GLOW * wu);
 			col = mix(col, max(colu * w_unified_T(L) * sharp + (wu + gu) * water_exposure, vec3(0.0)), uw);
 		}
+		if (water_style > 0.5 && water_style < 1.5) col = w_nemo(col, L);   // style candidate nemo
 	}
 	ALBEDO = hot_probe_paint(col, vec3(1.0, 0.0, 0.0));   // stress-shot switch (look/hot_probe), off in play
 	if (hot_probe <= 0.0) ALBEDO = min(ALBEDO, vec3(30000.0));

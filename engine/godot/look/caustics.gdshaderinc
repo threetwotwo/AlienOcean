@@ -14,7 +14,8 @@
 // Frame: the island's (x east, y north), metres. Godot (x, y, z) -> island (x, -z).
 #include "res://look/caustic_waves.gdshaderinc"
 global uniform sampler2D water_caus_map : repeat_enable, filter_linear;
-global uniform vec4 water_caus_k;      // x: 1 = read the map, 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off
+global uniform vec4 water_caus_k;      // x: 1 = read the map, 0 = per pixel; y: the net's time in s when >= 0 (stills, checks), else TIME; z: 1 = net off;
+                                       // w: the net's strength change (style A nemo +0.3; 0 = today)
 const float CAUS_S = 0.90;             // live Unreal strength: CausticStrength 0.70 + CausticPerStop 0.10 x ExposureBias 2.0
 const float CAUS_HEADROOM = 2.0;       // live Unreal CausticHeadroom: the light function's ceiling, x plain sun
 const float CAUS_MASK_M = 0.30;        // the light function fades in over the first 30 cm under the still surface
@@ -93,6 +94,7 @@ vec3 caus_pixel_at(vec2 X, int lo, float f, float pixel_m, float tt) {
 vec3 caus_map_at(vec2 X, float pixel_m) {
 	float tx = CAUS_TILE / CAUS_PX;
 	vec2 uv = X / CAUS_TILE;
+	if (water_style > 0.5 && water_style < 1.5) pixel_m = max(pixel_m, 6.0 * tx);   // style A: the web's lines as broad soft bands (v7c), not thin white wires
 	if (pixel_m > 2.0 * tx) {
 		float r = min(0.35 * pixel_m, 8.0 * tx) / CAUS_TILE;
 		return 0.25 * (textureLod(water_caus_map, uv + vec2(r, 0.3 * r), 0.0).rgb + textureLod(water_caus_map, uv + vec2(-0.3 * r, r), 0.0).rgb
@@ -154,7 +156,7 @@ float caustic_net(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_
 // The sun's light function (Unreal M_LW_LF_Caustics): S = (CausticStrength + CausticPerStop x ExposureBias) x NetK,
 // under water only, never over the headroom. net_k 1 = the saved Unreal picture.
 float caustic_sun(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
-	float s = CAUS_S * max(net_k, 0.0) * clamp(depth / CAUS_MASK_M, 0.0, 1.0);
+	float s = CAUS_S * max(net_k, 0.0) * clamp(depth / CAUS_MASK_M, 0.0, 1.0) * max(1.0 + water_caus_k.w, 0.0);
 	if (s <= 0.0) return 1.0;
 	return clamp(1.0 + s * (caustic_net(wpos, depth, sun_w, pixel_m, time_s) - 1.0), 0.0, CAUS_HEADROOM);
 }

@@ -142,5 +142,18 @@ def paint(col, grown, cells_rgb, P=None, layers=None):
         if g['ring'] is not None and g['ringCells']:
             a = np.clip(g['ring'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(cells_rgb(g['ringCells']))[None, :] * a
         if g['cells'] or L.get('lab'):
-            a = np.clip(g['core'], 0, 1)[:, None]; col = col * (1 - a) + np.asarray(mark_rgb(L, g, cells_rgb))[None, :] * a
+            a = np.clip(g['core'], 0, 1)[:, None]
+            if L.get('_pigment'):      # (style marks, creature_maker/ao_style.py) a pigment filter over the coat it lies on
+                col = col * (1 - a + a * pigment_filter(L['_pigment'], mark_rgb(L, g, cells_rgb))[None, :])
+            else:
+                col = col * (1 - a) + np.asarray(mark_rgb(L, g, cells_rgb))[None, :] * a
     return col
+
+
+def pigment_filter(pg, m):
+    """a mark drawn as pigment in the skin (melanophores over the coat, style marks): the coat under it x this RGB filter, of
+    luminance T and its hue leaning `tint` to the mark's measured colour m (linear RGB)."""
+    m = np.asarray(m, float); h = m / max(float(m @ LUM), 1e-6)
+    f = 1 - float(pg.get('tint', 0.0)) + float(pg.get('tint', 0.0)) * h
+    f = f / max(float(f @ LUM), 1e-6) * float(pg['T'])
+    return np.clip(f, 0, 1)

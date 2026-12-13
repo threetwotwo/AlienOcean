@@ -96,7 +96,17 @@ def fin_bones(C):
     for k, f in C['fins'].items():
         V = np.asarray(f['V'], float); T = np.asarray(f['T'], float); root = V[T <= T.min() + 1e-6].mean(0); edge = V[T >= T.max() - 1e-6]
         par = f'spine_{spine_index(C, root[0]):02d}'
-        if k.startswith(PAIRED):
+        if k.startswith(PAIRED) and f.get('fan'):
+            # a ray fan (fins.fan_grid, critic loop round 5): its two bones are the fan's two end rays, each from its head to its tip
+            # (root the first ray, tip the last); a ray's share between them is its place in the fan (fan_place), so turning them
+            # apart about their heads opens the fan and together about the row of heads lifts it: the fin folds by its rays turning
+            # about their heads (a hinge per ray would be 2 x rays bones; the budget, checks.BONES_MAX, has 1-3 left). Each end ray
+            # turns about its own head, so it keeps its length (a pivot off the head would stretch the ray as it turns)
+            G = V[:fan_card(f)].reshape(-1, int(f['fan']['cols']), 3)
+            for j, (lv, hp, tp) in enumerate((('root', G[0, 0], G[-1, 0]), ('tip', G[0, -1], G[-1, -1]))):
+                out.append(dict(name=f'fin_{k}_{lv}', head=hp.tolist(), tail=tp.tolist(), parent=par if j == 0 else out[-1]['name'],
+                                connect=False, fin=k, level=j, levels=2, fan=True))
+        elif k.startswith(PAIRED):
             n = FIN_CHAIN; tip = edge.mean(0); P = [root + (tip - root) * j / n for j in range(n + 1)]
             for j, lv in enumerate(_chain_levels(n)):
                 out.append(dict(name=f'fin_{k}_{lv}', head=P[j].tolist(), tail=P[j + 1].tolist(), parent=par if j == 0 else out[-1]['name'],
@@ -112,6 +122,20 @@ def fin_bones(C):
     return out
 
 
+def fan_card(f):
+    """vertices of a ray fan's card (the first of its V; its ray tubes, when merged in, come after)."""
+    return int(f['fan']['cols']) * int(f['fan']['rows'])
+
+
+def fan_place(f):
+    """each vertex's place in a ray fan, 0 on the first ray to 1 on the last: its card column's share; a tube vertex takes its
+    nearest card vertex's."""
+    V = np.asarray(f['V'], float); nc = int(f['fan']['cols']); n0 = fan_card(f); w = np.zeros(len(V))
+    w[:n0] = (np.arange(n0) % nc) / max(nc - 1, 1)
+    if len(V) > n0: w[n0:] = w[:n0][np.argmin(((V[n0:, None] - V[None, :n0]) ** 2).sum(-1), axis=1)]
+    return w
+
+
 def fin_groups(C, k, fault=None):
     """skin weights of fin k's vertices: {bone name: array}. Every fin vertex follows the spine at its own x (median fins wholly: they
     bend with the trunk); a fin with bones hands over to them from root (T = 0) to edge (T = 1), and along the chain by T, linear
@@ -123,7 +147,10 @@ def fin_groups(C, k, fault=None):
     g = spine_groups(C, V[:, 0], 1 - T)
     u = np.interp(T, (np.arange(n) + 0.5) / n, np.arange(n))          # place along the chain, in bones
     if fault == 'rigid': u = np.zeros(len(T))
-    if paired:
+    if paired and f.get('fan'):
+        w = fan_place(f) if fault != 'rigid' else np.zeros(len(T))
+        g[f'fin_{k}_root'] = T * (1 - w); g[f'fin_{k}_tip'] = T * w
+    elif paired:
         for j, lv in enumerate(_chain_levels(n)): g[f'fin_{k}_{lv}'] = T * np.clip(1 - np.abs(u - j), 0, 1)
     else:
         y0 = float(V[T <= T.min() + 1e-6][:, 1].mean()); h = max(float(np.abs(V[:, 1] - y0).max()), 1e-9)
