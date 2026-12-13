@@ -171,6 +171,7 @@ const WorldQuery := preload("res://adapters/godot/world_query.gd")
 
 # canonical body: the measured lengths (Route A lever 1, core/m04_body/body_lengths.gd; was Thalassa's 1.38 m) and limits
 const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
+const HandRig := preload("res://core/m04_body/hand_rig.gd")
 static var LEN: Dictionary = BodyLengths.values()
 static var UPPER_ARM: float = LEN.upper_arm_len
 static var FOREARM: float = LEN.forearm_len
@@ -3402,8 +3403,9 @@ func _trace_arm(p: Dictionary) -> void:
 
 # ---------------------------------------------------------------- limb reflexes BEGIN (J50-J56, cases B90-B98)
 ## core/m04_body/limb_reflex.gd under character_brain.gd reflex_gate (see body_rig "limb reflexes").
-##  J50 contact    while a hand reflex says its palm is on a surface, the palm's centre on the drawn skeleton (hand frame
-##                 (0, 0.045, -0.016), the skin) is within RF_CONTACT (2 cm) of the surface; whenever a hand reflex has
+##  J50 contact    while a hand reflex says its palm is on a surface, the palm's contact patch on the drawn skeleton (its
+##                 lowest pad: the pads under the four knuckles and the two at the heel, on the palm's skin, RF_PALM_PADS)
+##                 is within RF_CONTACT (2 cm) of the surface (a hand on its fingertips: its fingertip pads, NT_TIP); whenever a hand reflex has
 ##                 any weight, no point of the palm or fingers, nor the wrist or elbow, is inside rock
 ##  J51 weights    every reflex weight stays in 0..1 and changes no faster than its cap (hands RF_W_RATE, toe / stumble
 ##                 RF_FOOT_RATE, the swim fold RF_FOLD_RATE per second): no step, ever; and passes J11 (no shake)
@@ -3422,11 +3424,30 @@ func _trace_arm(p: Dictionary) -> void:
 ## Planted faults: --fault reflexpop (weights skip their spring: J51), --fault palm (the palm aimed 3 cm into the surface:
 ## J50), --fault leak (the brain's suppression ignored: J52).
 const RF_CONTACT := 0.02
-## (Route A lever 1b) J50 on a tactile palm: its heel unloads (breath, re-grips: limb_reflex roll down to ~0.3) tilting the
-## hand about its fingertips, so the palm point rides up in proportion to its distance from them (Thalassa's hand 0.061 m,
-## 19.8 mm at most in B91c/B91d; the measured hand 0.088 m: x1.45, 24 mm). Other touches (walls, brushes) and J57's
-## "on" keep 2 cm.
-static var RF_CONTACT_PALM: float = RF_CONTACT * (BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y - BodyLengths.hand_pt(Vector3(0, 0.045, 0)).y) / (0.106 - 0.045)
+## (Route A lever 1c) J50 measures the palm where it touches, not a point a fixed share of the hand from the wrist. Lever
+## 1b measured RF_PALM (Thalassa's palm centre, 0.045 along her 0.063 palm, carried to 0.062 along the measured 0.086 palm):
+## a point that moves with the hand's length, 0.088 m behind the fingertips the unloading heel tilts about, so it read
+## 24 mm on the longer hand and the gate was scaled to 29 mm, past Gary's bar (hands within 2 cm of what they touch). The
+## palm's contact patch is its lowest pad: the pads under the knuckles (hand_rig's measured knuckles, on the palm's skin)
+## and the heel's two; the gate is RF_CONTACT for every touch again.
+static var RF_PALM_PADS: Array = _palm_pads()
+static func _palm_pads() -> Array:
+	var pz: float = BodyLengths.hand_pt(Vector3(0, 0, -0.016)).z
+	var out := []
+	for f in HandRig.finger_table(BodyLengths.values()):
+		out.append(Vector3((f[1] as Vector2).x, (f[1] as Vector2).y, pz))
+	out.append(BodyLengths.hand_pt(Vector3(0.012, 0.012, -0.016)))
+	out.append(BodyLengths.hand_pt(Vector3(-0.012, 0.012, -0.016)))
+	return out
+## m: the palm's contact patch off the surface (its lowest pad; 0 if any pad is inside)
+func _palm_off(hx: Transform3D) -> float:
+	var best := INF
+	for q in RF_PALM_PADS:
+		var pq: Vector3 = hx * q
+		if wq.point_solid(pq): return 0.0
+		var hit: Dictionary = wq.nearest_surface(pq, 0.08)
+		if not hit.is_empty(): best = minf(best, float(hit.dist))
+	return best
 # J57 (lever 5 critique, fault 6): a swimming hand on the seabed is a brush, not a strut (Abzu: a hand trailing or
 # stroking the sand at a shallow angle, at glide speed). Each touch: the palm comes down at RF_BRUSH_VIN or slower, the
 # shoulder-to-wrist line RF_BRUSH_PLUMB or more off the sand's normal, off again within RF_BRUSH_T, and no other palm
@@ -3490,6 +3511,9 @@ const NT_PEEL := 0.10
 ## (Route A lever 1b) a fingertip hand's wrist rides TOUCH_TIP x sin(tilt) over the sand (limb_reflex: wrist to fingertips,
 ## Thalassa 0.106 m, her wrists up 61-77 mm in B91c/B91d against 80); on the measured hand (0.150 m: x1.41; 81-103 mm) the
 ## same tilt puts the wrist higher in proportion, so the limit is Thalassa's 80 mm on her hand, in proportion to the hand
+## (lever 1c review: kept. This gate is about the wrist, not the palm's contact: its fingertips stay on the sand, J50's
+## NT_TIP, and the wrist stands TOUCH_TIP sin(tilt) over them, the hand's length times an angle the reflex sets. The angle
+## is what tells an early lift from a resting hand; on this hand the same angle is 1.41x the height)
 static var NT_WRIST_UP: float = 0.08 * BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y / 0.106
 const NT_PEEL_V := 0.5
 ## r2 T2 light rest (both hands down): no two palms flat (under NT_FLAT) together for more than NT_BOTH_FLAT s; each
@@ -3529,6 +3553,9 @@ const NT_ANG_LOW := 0.10
 const NT_PUSH_ROLL := 0.9
 ## (Route A lever 1b) in the push a fingertip hand's wrist rides its tilt about the fingertips (TOUCH_TIP x the angle):
 ## Thalassa's 5 mm on her 0.106 m mitt, in proportion on the measured hand (0.150 m; B91d's tip wrist 4.7 mm before, 6.7)
+## (lever 1c review: kept. Its most, 7.06 mm at 120 Hz in B91d, the same at 56410e0, is the fingertip hand the tick it lets
+## go: its tilt steps 0.015 rad (rg_dip eased 0.095 -> 0.053, x TOUCH_TIP_SWAY) about its fingertips, so its wrist moves
+## TOUCH_TIP x that angle: wrist to fingertip, the hand's length)
 static var NT_PUSH_BACK: float = 0.005 * BodyLengths.hand_pt(Vector3(0, 0.106, 0)).y / 0.106
 const NT_PEEL_END := 0.05
 ## R6: the tilt varies NT_LOWER_TILT deg or more through the lowering
@@ -3652,12 +3679,15 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 		# J50: on the surface while touching, never inside it
 		if h.contact:
 			# (a hand on its fingertips only, limb_reflex tip, touches with them: its palm rides ~2-3 cm up, r3 R3)
-			var pc: Vector3 = hx * (NT_TIP if bool((o[k] as Dictionary).get("tip", false)) else RF_PALM)
-			var hit: Dictionary = wq.nearest_surface(pc, 0.08)
-			var d: float = hit.dist if not hit.is_empty() else INF
-			if wq.point_solid(pc): d = 0.0
+			var d: float
+			if bool((o[k] as Dictionary).get("tip", false)):
+				var pc: Vector3 = hx * NT_TIP
+				var hit: Dictionary = wq.nearest_surface(pc, 0.08)
+				d = hit.dist if not hit.is_empty() else INF
+				if wq.point_solid(pc): d = 0.0
+			else: d = _palm_off(hx)
 			rf.d_max = maxf(rf.d_max, d); rf.touch_ticks += 1
-			if d > (RF_CONTACT_PALM if bool(h.get("tact", false)) else RF_CONTACT): _fail("J50 contact", "%s palm %.0f mm off the surface it touches (%s)" % [k, d * 1000.0, h.kind])
+			if d > RF_CONTACT: _fail("J50 contact", "%s palm %.0f mm off the surface it touches (%s)" % [k, d * 1000.0, h.kind])
 		if w > 0.01:
 			var inside := ""
 			for q in RF_HAND_PTS:

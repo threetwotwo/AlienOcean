@@ -1037,7 +1037,11 @@ func _rest_life(h: Hand, sh: Vector3, c: Dictionary = {}) -> void:
 	var lift_bump: float = bump if h.rg_kind != 0 else 0.0
 	# (a lift or creep goes heel first, half a tilt's roll with it: a flat palm lifted level read as a stamp, and its wrist
 	# moved under 4 deg in 2 s, r3 R3)
-	var dip_goal: float = (maxf(unload, TOUCH_REGRIP_ROLL * (tilt_bump + 0.5 * lift_bump)) if h.roll_max >= 1.0 else unload + TOUCH_TIP_REGRIP * bump)
+	# (Route A lever 1c) a flat palm lifted to re-grip comes up off its unloaded heel, not on top of it: the heel's unload
+	# yields half way as the lift rises. The measured fingers (middle 74 mm, Thalassa's 50) put the knuckle pads 1.48x as
+	# far behind the fingertips the heel tilts about, and the full unload with a creep's 5 mm lift held them 20 mm off the
+	# sand (J50, B91d; Thalassa's knuckles, 0.043 behind her fingertips, about 17 by the same tilt)
+	var dip_goal: float = (maxf(unload * (1.0 - 0.5 * lift_bump), TOUCH_REGRIP_ROLL * (tilt_bump + 0.5 * lift_bump)) if h.roll_max >= 1.0 else unload + TOUCH_TIP_REGRIP * bump)
 	# (eased: a step in the goal, the push's start, moves the heel over TOUCH_DIP_EASE, not in one frame)
 	# (pushing off, the heel presses down first at TOUCH_PRESS_RATE, as fast as its wrist may come down (J78 5 mm a 30 Hz
 	# frame), and only then does the palm hold for the push (out push_hold): eased on TOUCH_DIP_EASE it was still 0.24 up
