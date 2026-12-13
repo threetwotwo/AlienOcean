@@ -62,6 +62,45 @@ def eye_paint_source(R):
         return "UNMEASURED: paint.eye is the record generators' template (one other fish's photo medians) and names no photos of this fish (paint.eye._about.photos)"
     return 'record'
 
+PAIR_ON_BODY = 0.0    # DEFAULT (SL): a resting pectoral's ray tips stay this far inside the body's side outline (laid on the flank, not hanging under the belly)
+PAIR_TALL_FIT = 0.93   # DEFAULT: the drawn fin is fitted to this share of PAIR_TALL (the seat moves its root a little: checks.PB4 reads the built fin)
+PAIR_TALL = 0.6     # DEFAULT: at rest a pectoral is no taller in the side view than this share of the body's depth at its root
+                    # (critique r1 5.1: the snapper's untraced pectoral stood its specimen's erect fan, as tall as the body)
+
+
+def synth_pectoral(p, top, bot, n=24):
+    """a pectoral fin's side-view outline at rest (edge: first root, the ray tips first ray to last, last root) and base_line
+    (top root to bottom root) from the record's base, span, length, sweep and prof (adapted, SL): one ray per sample from
+    its root on the base at its sweep angle (first ray sweep[0] above the body axis, last sweep[1]) and length (length x prof).
+    The record's sweep is the specimen's erect fan; at rest the rays turn back toward the body axis, each about its own root
+    (rays are hinged on the girdle's radials, not about one point), every ray's angle scaled (one factor above the axis, one
+    below), until the fin is
+    no taller than PAIR_TALL x the body's depth at the root and no ray tip lies off the body's side outline (top, bot: the
+    record's outline as functions of x). edge_open keeps the erect fan (planted fault 'erect')."""
+    t = np.linspace(0, 1, n); P = np.asarray(p['prof'], float)
+    y0, y1 = p['y'] + p['span'][0], p['y'] + p['span'][1]
+    root = np.stack([np.full(n, p['x']), y0 + (y1 - y0) * t], -1)
+    a = np.radians(p['sweep'][0] + (p['sweep'][1] - p['sweep'][0]) * t); L = p['len'] * np.interp(t, P[:, 0], P[:, 1])
+    def outline(ku, kl):                # rays above the axis turned by ku, rays below it by kl (continuous through the axis)
+        k = np.where(a > 0, ku, kl); return np.r_[root[:1], root + L[:, None] * np.stack([np.cos(k * a), np.sin(k * a)], -1), root[-1:]]
+    lim = PAIR_TALL_FIT * PAIR_TALL * float(top(p['x']) - bot(p['x']))
+    # ... and laid on the flank it stays on it: no ray tip under the belly line or over the back (PAIR_ON_BODY in from the outline).
+    # The fan closes by one factor until it is low enough; the rays below the axis fold on until they clear the belly (a fin rooted low keeps its upper fan)
+    inside = lambda E, side: bool(np.all(E[:, 1] >= bot(E[:, 0]) + PAIR_ON_BODY)) if side < 0 else bool(np.all(E[:, 1] <= top(E[:, 0]) - PAIR_ON_BODY))
+    def fit(test):
+        if test(1.0): return 1.0
+        lo, hi = 0.0, 1.0
+        for _ in range(30):
+            mid = 0.5 * (lo + hi); lo, hi = (mid, hi) if test(mid) else (lo, mid)
+        return lo
+    ku = fit(lambda k: inside(outline(k, k), 1) and np.ptp(outline(k, k)[:, 1]) <= lim)
+    kl = min(ku, fit(lambda k: inside(outline(ku, k), -1)))
+    lo = (ku, kl)
+    ka = lambda i: lo[0] if a[i] > 0 else lo[1]
+    return dict(edge=outline(*lo).tolist(), edge_open=outline(1.0, 1.0).tolist(), base_line=[root[0].tolist(), root[n // 2].tolist(), root[-1].tolist()],
+                synth=True, rest_fold=[round(float(lo[0]), 3), round(float(lo[1]), 3)], sweep_rest=[round(float(np.degrees(ka(0) * a[0])), 1), round(float(np.degrees(ka(-1) * a[-1])), 1)])
+
+
 def dget(d, key, default, where):
     """dict.get that records the default it fell back to."""
     if isinstance(d, dict) and key in d: return d[key]       # a record may hold a bare number where a block is expected (0 = none)
@@ -334,7 +373,16 @@ def adapt(path, style=None):
                             sweep=dget(PE, 'sweep', [20, -30], 'skeleton.pectoral'), out=dget(PE, 'out', 30, 'skeleton.pectoral'), prof=dget(PE, 'prof', [[0, 1], [1, 0.4]], 'skeleton.pectoral'), rays=dget(PE, 'rays', 14, 'skeleton.pectoral'),
                             edge=fin_edge(PE), base_line=sc(PE['base_line']) if PE.get('edge') and PE.get('base_line') else None)
     fins['pectoral']['fan'] = 90.0 + fins['pectoral']['sweep'][0]    # rest angle from its base (drawn down the flank) to its first ray (sweep: deg above the body axis)
-    P('pectoral fin', 'record.skeleton.pectoral ' + ('(edge + base_line traced: side-view outline root to root; out)' if fins['pectoral']['edge'] else '(base, length (SL), span, sweep, out, prof)'))
+    fins['pectoral']['rest'] = True      # posed at rest on the flank by the fleshy-base rule (fins.paired_sheet; critic loop round 2: the pectorals only)
+    if not fins['pectoral']['edge']:
+        # an untraced pectoral is built by the same sheet builder as a traced one (critic loop round 2: the old guessed card
+        # stood its specimen's erect fan out from the flank at the record's out angle, ears in the front view): its outline
+        # is drawn from the record's own fields, one ray per record ray from its root on the base (base + span, top root
+        # first) at its sweep angle (first ray sweep[0] above the body axis, last sweep[1]) and length (length x prof)
+        ot = np.asarray(out['outline']['top'], float); ob = np.asarray(out['outline']['bot'], float); px = fins['pectoral']['x']
+        fins['pectoral'].update(synth_pectoral(fins['pectoral'], lambda x: np.interp(x, ot[:, 0], ot[:, 1]), lambda x: np.interp(x, ob[:, 0], ob[:, 1])))
+        fins['pectoral']['fan'] = 90.0 + fins['pectoral']['sweep_rest'][0]      # the rest pose is the drawn one: the fold leaves it as drawn
+    P('pectoral fin', 'record.skeleton.pectoral ' + ('(edge + base_line traced: side-view outline root to root; out)' if not fins['pectoral'].get('synth') else '(base, length (SL), span, sweep, out, prof: outline drawn from them, record.synth_pectoral)'))
     if 'pelvic' in R['skeleton']:            # puffers, porcupinefish, filefish have no pelvic fins (anatomy, not a gap)
         PV = R['skeleton']['pelvic']
         fins['pelvic'] = dict(x=PV['base']['u'] * f, y=PV['base']['y'] * f, len=PV['length'], sweep=dget(PV, 'sweep', [40, -10], 'skeleton.pelvic'), out=dget(PV, 'out', 30, 'skeleton.pelvic'),

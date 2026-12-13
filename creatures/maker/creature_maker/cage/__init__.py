@@ -11,7 +11,7 @@ Order (each step names what it reads and writes on the builder):
   eye        eye patches + orbit tucks                            -> B.eye
   mouth      loops round the lips, cavity, pharynx dome, gill holes (gill.holes) -> B.mouth
   gill       slits + passages to the cavity holes                 -> B.gill.slits
-  cap        tail-root pole                                       -> B.tail
+  tail edge  the last ring's flanks welded on the fin's plane         -> B.tail_ring
   small      nostril pits in the skin cells under the record's nostrils -> B.nostrils
   finish     winding, snap onto the full form                     -> V, VN
 """
@@ -41,7 +41,7 @@ class CageBuilder:
         mouth.build_cavity(self)
         gill.build_slits(self)
         self.commissures = commissures(self)
-        template.build_tail_cap(self)
+        template.build_tail_edge(self)
         small.build_nostrils(self)
         V = np.array(self.mesh.verts, float)
         finish.orient(self, V)

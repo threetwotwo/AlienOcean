@@ -82,12 +82,12 @@ def snap(P, N, f, reach=None, it=22):
 
 
 def snap_to_form(B, V):
-    """local feature snap onto the full form. Interiors and the tail pole do not move. Rims, orbit linings and the first lip
+    """local feature snap onto the full form. Interiors and the trailing edge do not move. Rims, orbit linings and the first lip
     loop follow the snap of their neighbours (harmonic fill of the offset field), so an unsnapped ring never sits below a
     snapped one (the eye-front fold, round 3). Returns (V, VN)."""
     mesh, M, E = B.mesh, B.mouth, B.eye; faces, ftag = mesh.faces, mesh.ftag
     VN = vnormals(V, faces)
-    feat = np.array([True] * len(V)); feat[[B.tail]] = False
+    feat = np.array([True] * len(V)); feat[list(B.tail_ring)] = False      # the trailing edge lies on the fin's plane (template.build_tail_edge)
     inner = set(v for f, t in zip(faces, ftag) if t in INNER_TAGS for v in f)          # cavity, passages, lips, slit lips
     feat[list(inner)] = False
     for _, t_ in E['tucks']: feat[t_] = False     # the orbit lining lies inside the socket (v0.2.0 had 21 folds from snapping it)
