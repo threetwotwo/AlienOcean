@@ -2097,3 +2097,55 @@ def test_scale_relief_is_anti_aliased_and_starts_without_a_seam(tmp_path):
 def adapt_rec(p):
     from creature_maker.record import adapt
     return adapt(p)
+
+
+def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
+    """style candidates (plans/look/STYLE_AB.md, creature_maker/ao_style.py): AO_STYLE is read in one place; unset draws today's coat
+    (no 'ao_style' in cage.json); abzu draws flat zones with no metal, opaque ray-free fins without tubes; nemo lifts the photos'
+    exposure-dark fin colours to its least luminance with their measured hue and chroma kept, and draws the flank as a mirror."""
+    from PIL import Image
+    from creature_maker import ao_style as S
+    monkeypatch.delenv('AO_STYLE', raising=False)
+    assert S.name() is None and S.profile() is None
+    monkeypatch.setenv('AO_STYLE', 'Nemo'); assert S.name() == 'nemo' and S.name('') is None
+    monkeypatch.setenv('AO_STYLE', 'pixar')
+    try: S.name(); assert False, 'an unknown style must stop the build'
+    except SystemExit: pass
+    P = S.profile('nemo'); c = [0.0308, 0.019, 0.0758]
+    assert np.allclose(S.fin_colour(c, P), S.srgb_lin(P['palette']['fin']))       # round 2: the style's own fin colour
+    P0 = dict(P, palette={}); lc = S.fin_colour(c, P0)                               # without a palette: the record's, lifted
+    assert abs(S.lum(lc) - P['fin']['Y_min']) < 2e-3 and np.allclose(S.lab(lc)[1:], S.lab(c)[1:], atol=0.5)
+    G = lambda: [dict(size_SL=0.004, spacing_SL=0.02, seat='scale', cells=dict(M=0.95)), dict(size_SL=0.02, spacing_SL=0.05, lab=[62.9, 0.6, -12.4])]
+    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
+    S.apply_record(rec, S.profile('abzu'))
+    assert rec['paint']['grown'] == [] and rec['ao_style'] == 'abzu'                 # abzu: the band is its one pattern
+    rec = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, grown=G()))
+    S.apply_record(rec, S.profile('nemo')); g = rec['paint']['grown']
+    assert len(g) == 1 and round(g[0]['size_SL'], 4) == 0.044 and 'seat' not in g[0] and g[0]['budget'] is False and g[0]['lab'][0] < 15   # dark specks only, large
+    # round A2: the specks are pigment in the skin (a filter over the coat, masking part of the mirror) with a soft edge, not paint
+    pg = g[0]['_pigment']; assert 0 < pg['T'] < 1 and 0 < pg['metal'] <= 1 and g[0]['_soften_SL'] > 0
+    from creature_maker.coat.grown import paint as gpaint, pigment_filter, mark_rgb
+    f = pigment_filter(pg, mark_rgb(g[0], {}, None)); assert abs(S.lum(f) - pg['T']) < 1e-6 and f[2] > f[0]      # luminance T, the fleck's blue
+    ground = np.array([[0.55, 0.62, 0.70], [0.004, 0.09, 0.19]]); one = dict(core=np.ones(2), ring=None, cells={}, ringCells={}, cls='spots')
+    out_ = gpaint(ground, [one], lambda c: np.zeros(3), None, [g[0]])
+    assert np.allclose(out_, ground * f[None, :])                    # the coat under the speck x the filter, on the mirror and on the back
+    m_ = S.pigment_metal(np.array([0.9, 0.9]), [g[0]], [dict(core=np.array([1.0, 0.0]))], 2); assert np.allclose(m_, [0.9 * pg['metal'], 0.9])
+    k = S.PROFILES['nemo']['eye_scale']                              # style A: the eye slightly enlarged by the builder's own eye knob
+    assert 1.1 <= k <= 1.15 and S.record_style(S.profile('nemo')) == {'eye': k} and S.record_style(S.profile('nemo'), {'eye': 2.0, 'girth': 1.1}) == {'eye': 2.0 * k, 'girth': 1.1}
+    assert S.record_style(S.profile('abzu')) is None and S.record_style(S.profile('abzu'), {'mouth': 1.2}) == {'mouth': 1.2}
+    fh = np.linspace(0, 1, 201); x = np.full(201, 0.6)
+    col = S.band(S.profile('abzu'), np.zeros((201, 3)), fh, x, 0.35)
+    assert np.allclose(col[np.argmin(np.abs(fh - 0.35 * (1 + 0.6 * 0.125)))], S.srgb_lin(S.PROFILES['abzu']['palette']['accent']), atol=1e-3) and col[0].max() == 0
+    monkeypatch.delenv('AO_STYLE', raising=False)
+    out0 = str(tmp_path / 'today'); build(REC, out0, res=64, dense_form=False, log=lambda *a: None)
+    assert 'ao_style' not in json.load(open(os.path.join(out0, 'cage.json')))
+    monkeypatch.setenv('AO_STYLE', 'abzu')
+    out = str(tmp_path / 'abzu'); build(REC, out, res=64, dense_form=False, log=lambda *a: None)
+    C = json.load(open(os.path.join(out, 'cage.json'))); assert C['ao_style'] == 'abzu'
+    assert all(not f['R'] or len(f['R']['F']) == 0 for f in C['fins'].values())      # no ray tubes
+    orm = np.asarray(Image.open(os.path.join(out, 'body_orm_pre.png'))).astype(float); M = np.load(os.path.join(out, 'body_mask.npy'))[::-1]
+    assert orm[..., 2][M].max() == 0                                 # H7: no metal
+    A = np.asarray(Image.open(os.path.join(out, 'fin_base.png'))).astype(float); on = A[..., 3] > 0
+    assert np.median(A[..., 3][on]) == 255                          # solid fins
+    row = int(np.argmax(on.sum(1))); r = A[..., :3].mean(-1)[row][on[row]]
+    assert (r.max() - r.min()) / max(r.max(), 1) < 0.05, (r.min(), r.max())      # flat: no rays in the colour

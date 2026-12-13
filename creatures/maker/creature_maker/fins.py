@@ -5,6 +5,7 @@ import os, json
 import numpy as np
 from PIL import Image
 from .form import fair, TAIL_TIP
+from . import ao_style
 
 
 EDGE_RAYS = 25      # DEFAULT: most columns on a traced median fin card (a falcate lobe needs more than 17 to keep its tip)
@@ -1009,6 +1010,7 @@ def build_fins(form, rec, out, tris_left=None):
         RECTS[k] = (0.02 + cu / 3, 0.02 + rv / nrows, (cu + 1) / 3 - 0.02, (rv + 1) / nrows - 0.02)
     FIN_STATS = {}
     FR = 1024; fb = np.zeros((FR, FR, 4)); fn = np.zeros((FR, FR, 3)); fn[..., 2] = 1
+    LK = rec.get('_look'); LF = LK['fin'] if LK else None      # AO_STYLE candidate fin recipe (ao_style.py); None = today's fins
     yy, xx = np.mgrid[0:FR, 0:FR] + 0.5; U, Vv = xx / FR, yy / FR
     for key, (u0, v0, u1, v1) in RECTS.items():
         fname = key if key in fins else key + '_L'; nr = fins[fname]['rays']
@@ -1025,10 +1027,12 @@ def build_fins(form, rec, out, tris_left=None):
             br = np.maximum(np.exp(-((fr - RAY_FORK * sfk) / 0.1) ** 2), np.exp(-((fr + RAY_FORK * sfk) / 0.1) ** 2))
             ray = np.where(inner & (tv > RAY_BRANCH), np.maximum(br, ray * (1 - sfk)), ray)
             ray = np.where(kk == 0, np.exp(-(fr / (0.13 * FIRST_RAY_W)) ** 2), ray)
+        if LF and not LF['rays']: ray = np.zeros_like(ray)           # abzu: a flat fin, no rays in colour, alpha or normal
         seg = 0.5 + 0.5 * np.cos(2 * np.pi * tv * 9)                  # ray segments
         # free edge (F1, ceiling study 28 Nov): a soft-ray membrane runs whole to the ray tips; over the spines it dips between
         # tips by the record notch, rising to each spine, whose own tip stands a little clear of the membrane
         sp, notch = fins[fname].get('spines', 0), fins[fname].get('notch', 0.0)
+        if LF and LF['notch'] is not None: notch = LF['notch']        # abzu: no spine notches (a soft solid shape)
         # the dip runs between two spine tips: a fin with one spine (a soft dorsal's or anal's lead spine) has none. Taken as
         # 'under every spine' it cut the record notch (22 % of the ray) into the first ray, which on a falcate soft fin is
         # the lobe's leading edge up to its tip: two prongs at the trevally's dorsal tip (export r7 fins, independent read)
@@ -1048,12 +1052,13 @@ def build_fins(form, rec, out, tris_left=None):
             q_ = np.clip(tv / PAIR_ROOT_FADE, 0, 1); alpha = alpha * q_ * q_ * (3 - 2 * q_)
         hgt = ray * (1 - 0.25 * seg * tv)
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
-        col = fin_c * (1 - RAY_DARK * ray[..., None]) * (1 - 0.2 * tv[..., None])
+        if LF: fin_c = ao_style.fin_colour(fin_c, LK); body_c = fin_c if not LF['sheath'] else body_c
+        col = fin_c * (1 - (LF['ray_dark'] if LF else RAY_DARK) * ray[..., None]) * (1 - (LF['grad'] if LF else 0.2) * tv[..., None])
         # soft rays are segmented: a dark joint across the ray every 1/9 of its length past its base (the tubes carry the same
         # columns, so the joints ring the ray geometry); spines are whole bone
         jph = tv * 9 + (((np.round(ph) * 0.618) % 1.0) * 0.5 if fan_ else 0.0)   # a fan's joints stagger ray to ray (no rings across the fin)
         jt = np.exp(-((jph - np.floor(jph) - 0.5) / 0.09) ** 2) * (tv > 0.2) * ~((np.round(ph) < sp) & (sp > 0))
-        col = col * (1 - RAY_JOINT * (ray * jt)[..., None])
+        col = col * (1 - (LF['joint'] if LF else RAY_JOINT) * (ray * jt)[..., None])
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
@@ -1062,13 +1067,14 @@ def build_fins(form, rec, out, tris_left=None):
         # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is
         # the colour seen (record.py fins_see)
         see_ = (rec['paint'].get('fins_see') or {}).get(key, True)
-        film = 1 - FIN_SEE * (0.75 + 0.25 * tv) * see_
+        film = 1 - FIN_SEE * (0.75 + 0.25 * tv) * see_ if not LF else 1 - LF['see'] * (0.75 + 0.25 * tv)   # nemo: every membrane a thin film
         alpha = alpha * np.maximum(np.maximum(film, ray), sh[..., 0])
         fb[m, :3] = col[m]; fb[m, 3] = alpha[m]
         mem_ = m & (ray < 0.3) & (sh[..., 0] < 0.05) & (alpha > 0.02) & (tv > 0.3) & (tv < 0.9)    # the membrane between rays (CC1)
         if mem_.sum() > 20: FIN_STATS[key] = dict(rgb=np.median(col[mem_], 0).round(5).tolist(), alpha=round(float(np.median(alpha[mem_])), 3), see=bool(see_))
         px = FR * (u1 - u0) / max(nr - 1, 1)                          # pixels per ray spacing: relief is per ray, whatever the fin size
         gu = np.gradient(hgt, axis=1) * px * RAY_RELIEF; gv = np.gradient(hgt, axis=0) * 3
+        if LF: gu = gu * LF['relief'] / RAY_RELIEF; gv = gv * LF['relief'] / RAY_RELIEF
         n3 = np.stack([-gu, -gv, np.ones_like(gu)], -1); n3 /= np.linalg.norm(n3, axis=-1, keepdims=True)
         fn[m] = n3[m]
         # the first and last rays are the fin's own edges (a lobe's leading edge, the tail's outer rays): their colour runs on
