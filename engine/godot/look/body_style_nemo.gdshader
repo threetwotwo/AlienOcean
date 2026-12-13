@@ -16,7 +16,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 #include "res://look/style_light.gdshaderinc"
 
 // linear albedo (the body's COLOR is linear too; the sand is ~0.5)
-uniform vec3 suit_col = vec3(0.016, 0.078, 0.112);    // A3: blue-teal, a step off the rock's teal (A2 0.018/0.085/0.089 read nearly the rock's hue), value kept
+uniform vec3 suit_col = vec3(0.048, 0.225, 0.320);    // A4: blue-teal (A3 hue), value lifted ~3x so at 5 m she sits near the rock's shadow side (A3 read L* p50 42 vs rock 65 at her distance: a hole)
 uniform vec3 panel_col = vec3(0.36, 0.17, 0.11);      // A2: a muted coral trim (sRGB ~ 0.64, 0.45, 0.37), not the frame's accent (the coral is)
 uniform vec3 skin_col = vec3(0.62, 0.34, 0.22);       // warm skin (sRGB ~ 0.81, 0.62, 0.51)
 uniform vec3 skin_scatter = vec3(0.55, 0.28, 0.16);   // wrap per channel: how far round the terminator each colour reaches
