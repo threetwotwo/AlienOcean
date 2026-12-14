@@ -66,3 +66,12 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Seagrass: piece lookup now falls back from the style dir to the store (the bed never loaded in r1-r2); darker pocket, ragged edge, 250 stray shoots (shoots.glb, rig material 'grass').
 - rig_floor 0.3.0: neutral limestone grey a value step under the sand; hash a value step darker, not warmer; lighter rubble gaps.
 - r6 view pav/rub/hash/fine: key 43/4/26/27, gate 23/4/38/36, wide 52/2/22/23, player 35/2/24/39, school 0/1/34/64. R16 26/26.
+
+## Round 4 (0.4.0, critic r3 + r7m review + reef life footprint gap)
+- Slabs: broken outline, up-current edge a scoured step (lip; slab keeps 2.5 cm smoothing, not 8 cm), sand feathered over the lee in streaks, Voronoi cracks + pothole basins holding pale sand; rig 0.4.0 warm grey with rock grain bump. Measured in frame (tools: /tmp/floor/vcheck.py idea = per-class median luminance by camera ray): slab 7-18 % darker than fine sand (the render compresses albedo steps ~2x: a 13 % albedo drop gave 7 %).
+- Pavement ring round the focal bommie AND the player-centre pinnacle (hero_roles); no platform swell within 3.5 m of them (kept the hero's shadow pool).
+- Rubble only in 3 massed aprons (camera-visible lee feet, >= 3 m apart), warm reef-rock colour, half-buried, warm coarse band round them (floorB.a).
+- Ripples only in open channels (>= 1.5-3 m from rock). Seagrass pocket ~25 % darker over ~1 m, detritus rim, bigger brighter shoots.
+- floor_far.glb: the floor runs 120 m on into the fog (r3: hard dark far band).
+- R16 now tests every seat-hard item's FOOTPRINT (lowest 12 cm) against standing rock or hard >= 0.5; the build lays slab under each footprint + 0.25 m, bare. r6 (0.3.0) fails it on 3 items; r7 26/26.
+- r7 view pav/rub/hash/fine: key 39/1/26/35, gate 26/0/37/36, wide 50/0/22/28, player 33/0/24/42, school 0/0/32/68.

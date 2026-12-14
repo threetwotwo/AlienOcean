@@ -1,4 +1,4 @@
-"""rig_floor 0.3.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
+"""rig_floor 0.4.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
 
 add(dir, sandm, vc_material=None, hide=None) -> dict(soft=obj, hard=obj, rubble=obj, hard_objs=[...])
   - floor_soft.glb + floor_hard.glb: one continuous floor split by substrate. Both take M_FloorLayers, a copy of the scene's sand material
@@ -31,7 +31,7 @@ def _weights(o, F):
     W = np.c_[co, np.ones(n)] @ np.array(o.matrix_world).T; x, y = W[:, 0], W[:, 1]
     A = np.c_[[_sample(F, k, x, y) for k in ('pav', 'rub', 'hash', 'fine')]].T
     s = A.sum(1, keepdims=True); A = np.where(s > 1e-3, A / np.maximum(s, 1e-3), np.array([1.0, 0, 0, 0]))
-    B = np.c_[_sample(F, 'ripple', x, y), _sample(F, 't', x, y), _sample(F, 'bed', x, y) if 'bed' in F else np.zeros(n), np.ones(n)]
+    B = np.c_[_sample(F, 'ripple', x, y), _sample(F, 't', x, y), _sample(F, 'bed', x, y) if 'bed' in F else np.zeros(n), _sample(F, 'warm', x, y) if 'warm' in F else np.zeros(n)]
     for nm, arr in (('floorA', A), ('floorB', B)):
         at = o.data.color_attributes.get(nm) or o.data.color_attributes.new(nm, 'FLOAT_COLOR', 'POINT')
         at.data.foreach_set('color', np.c_[arr[:, :3], arr[:, 3:4]].astype(np.float32).ravel())
@@ -75,7 +75,7 @@ def floor_material(sandm, flow):
     nz = node('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], nz.inputs['Vector'])
     pit = node('ShaderNodeTexVoronoi', feature='SMOOTH_F1'); pit.inputs['Scale'].default_value = 9.0; L.new(geo.outputs['Position'], pit.inputs['Vector'])
     # r3 (critic r2): cooler grey, ONE value step darker than the sand; pits and coralline mild (nothing darker than rock shadows)
-    patina = mixc(nz.outputs['Fac'], lin((0.67, 0.66, 0.62)), lin((0.53, 0.54, 0.50)))   # neutral limestone grey (cool grey read blue under water, r3a)
+    patina = mixc(nz.outputs['Fac'], lin((0.58, 0.54, 0.48)), lin((0.50, 0.47, 0.42)))   # neutral limestone grey (cool grey read blue under water, r3a)
     pinkk = math_('GREATER_THAN', nz.outputs['Fac'], 0.68)
     patina = mixc(math_('MULTIPLY', pinkk, 0.3), patina, lin((0.70, 0.63, 0.63)))
     pavc = mixc(math_('MULTIPLY', math_('LESS_THAN', pit.outputs['Distance'], 0.18), 0.35), patina, lin((0.52, 0.53, 0.50)))
@@ -83,7 +83,8 @@ def floor_material(sandm, flow):
     fl = node('ShaderNodeTexVoronoi'); fl.inputs['Scale'].default_value = 45.0; fl.inputs['Randomness'].default_value = 1.0; L.new(geo.outputs['Position'], fl.inputs['Vector'])
     fle = math_('LESS_THAN', fl.outputs['Distance'], 0.22)
     one = math_('ADD', fl.outputs['Distance'], 1e9); one = math_('GREATER_THAN', one, 0.0)   # constant 1 as a socket
-    hashc = mixc(math_('MULTIPLY', fle, 0.3), mixc(math_('MULTIPLY', one, 0.5), sand_col, lin((0.74, 0.71, 0.63))), lin((0.90, 0.88, 0.82)))   # coarse shell sand: a value step darker, NOT warmer (r2: a second warm vs the orange accent)
+    hashc0 = mixc(math_('MULTIPLY', fle, 0.3), mixc(math_('MULTIPLY', one, 0.5), sand_col, lin((0.74, 0.71, 0.63))), lin((0.90, 0.88, 0.82)))   # coarse shell sand: a value step darker, NOT warmer (r2: a second warm vs the orange accent)
+    hashc = mixc(math_('MULTIPLY', fb.outputs['Alpha'], 0.6), hashc0, lin((0.80, 0.70, 0.55)))   # r4: warmer, coarser band round the aprons
     # under the rubble pieces: sand caught between them, darkened by the pieces' shade
     rubc = mixc(math_('MULTIPLY', one, 0.45), sand_col, lin((0.62, 0.60, 0.54)))
     # weighted sum
@@ -91,14 +92,17 @@ def floor_material(sandm, flow):
         n = node('ShaderNodeVectorMath', operation='SCALE'); L.new(c, n.inputs[0]); L.new(w, n.inputs['Scale']); return n.outputs[0]
     def add(a, b_):
         n = node('ShaderNodeVectorMath', operation='ADD'); L.new(a, n.inputs[0]); L.new(b_, n.inputs[1]); return n.outputs[0]
-    bedc = mixc(math_('MULTIPLY', one, 0.65), sand_col, lin((0.56, 0.54, 0.44)))   # organic sediment pocket under the meadow (r3: darker)
+    bedc = mixc(math_('MULTIPLY', one, 0.85), sand_col, lin((0.62, 0.58, 0.45)))   # organic sediment pocket under the meadow (r4: ~25 % darker)
+    rim = math_('MULTIPLY', math_('MULTIPLY', sepb.outputs[2], math_('SUBTRACT', 1.0, sepb.outputs[2])), 4.0)   # its edge band
+    det = math_('MULTIPLY', rim, math_('LESS_THAN', fl.outputs['Distance'], 0.35))
+    bedc = mixc(math_('MULTIPLY', det, 0.7), bedc, lin((0.45, 0.40, 0.30)))      # detritus rim: dark flecks (leaf litter) round the pocket
     finec = mixc(sepb.outputs[2], sand_col, bedc)
     col = add(add(scale(pavc, pav), scale(rubc, rub)), add(scale(hashc, hsh), scale(finec, fine)))
     L.new(col, b.inputs['Base Color'])
     # height: ripples only where the field says (strength) and only on sand; hash lumps; pavement pits and a rough skin
     rip = math_('MULTIPLY', sand_h, math_('MULTIPLY', math_('ADD', math_('MULTIPLY', sepb.outputs[0], 0.85), 0.15), fine))
     hl = math_('MULTIPLY', math_('MULTIPLY', fl.outputs['Distance'], -0.012), hsh)
-    ph = math_('MULTIPLY', math_('ADD', math_('MULTIPLY', pit.outputs['Distance'], 0.012), math_('MULTIPLY', nz.outputs['Fac'], 0.01)), pav)   # r2b: calmer skin (r2 read crinkled)
+    ph = math_('MULTIPLY', math_('ADD', math_('MULTIPLY', pit.outputs['Distance'], 0.03), math_('MULTIPLY', nz.outputs['Fac'], 0.035)), pav)   # r4: rock grain, so caustics break on it (r3: same smoothness as sand)   # r2b: calmer skin (r2 read crinkled)
     L.new(math_('ADD', math_('ADD', rip, hl), ph), bump.inputs['Height'])
     b.inputs['Roughness'].default_value = 0.92
     return m
@@ -107,7 +111,7 @@ def add(d, sandm, vc_material=None, hide=None, flow=(0.7, -0.7)):
     F = dict(np.load(os.path.join(d, 'fields.npz')))
     for o in (hide or []): o.hide_render = True; o.hide_viewport = True
     fm = floor_material(sandm, flow); out = dict(hard_objs=[])
-    for nm in ('floor_soft', 'floor_hard'):
+    for nm in ('floor_soft', 'floor_hard', 'floor_far'):
         p = os.path.join(d, nm + '.glb')
         if not os.path.exists(p): continue
         for o in _import(p):
