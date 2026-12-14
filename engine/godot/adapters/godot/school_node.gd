@@ -29,10 +29,24 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 ## finer than lod_dist allows. A 52 cm trevally 12 m away is ~25 px long at fullscreen half-res, yet drew its 7.3k-triangle
 ## LOD0 (the key-frame school: 1.17 M triangles in the main pass and the pre-pass). Coarser LODs only past 10 % more (no flicker).
 @export var lod_px := Vector2(120.0, 40.0)
+## Shadow by screen size (cost lever, 13 Dec 2026, cost line A24+A25: the arch juveniles added +23 % shadow triangles and their
+## draws in every cascade): a fish shorter than this on screen (rendered px, the same measure as lod_px) casts no shadow. Its
+## shadow is no bigger than the fish itself and falls further off under the soft 3.5 deg sun, so under ~16 px it can't read as a
+## shape (schoollab v47 already dropped shadows past 25 m by distance; this is the same rule by what the screen can show).
+@export var shadow_px := 16.0
 @export var look := {}                  # shader overrides (back_colour, stripe, ...)
 @export var collision_mask := 1
 @export var overrides := {}             # record values replaced for this school only (e.g. depth_lo/depth_hi/R_home in a small tank)
 @export var bank_gain := 1.0            # art multiplier on Thalassa's roll law (wildlife-ecosystem.js: 0.22 x yaw rate, cap 0.40 rad)
+## D10 lead path (v8 life, 13 Dec 2026; core/m31_school/school_sim.gd): a closed path in world metres that a few informed fish
+## follow; the school strings out behind them and bends where the path turns. [] = none (the school stays round its home).
+@export var path := PackedVector3Array()
+@export var path_speed_m := 0.0         # m/s of the path's travelling point; <= 0 = 0.9 x the record's cruise speed
+@export var path_phase_m := 0.0         # metres along the path where the travelling point is at t = 0 (the school's head)
+@export var lead_frac := 0.1            # share of informed fish (Couzin et al. 2005: ~5-10 % steer a school)
+@export var home_radius_m := -1.0       # tether radius round home (or the path's travelling point), metres; < 0 = the record's
+@export var spawn_len_m := -1.0         # a path school starts strung out over this length behind its head; <= 0 = from its count
+@export var curious := -1.0             # calm-diver circling (Thalassa) gain; < 0 = the record's. A school on its way (a path) may set 0
 
 var sim
 var params: Dictionary
@@ -99,15 +113,36 @@ const BC_BEATS := 2.0                    # beats per burst (export r2: below U_m
 
 func _ready() -> void:
 	SeaFloorMap.mark_mover(self)   # moves: never frozen into the sea floor map (the water drew stale copies, Gary 28 Nov)
-	var aid: String = Species.params(species_id).get("asset", "")
+	var rec0 := Species.params(species_id)
+	var aid: String = CreatureMesh.styled_id(rec0.get("asset", ""))   # AO_STYLE candidate when shipped (fish/creature_school_mesh.gd)
+	# the species record's own shader terms (school_species.json 'look'), and under a style whose candidate export this species
+	# lacks, that style's light terms for today's coat ('look_in_style'.<style>: v8 life, the wrasse), then the node's own look
+	var lk: Dictionary = (rec0.get("look", {}) as Dictionary).duplicate()
+	var st: String = CreatureMesh.style()
+	if st != "" and aid == String(rec0.get("asset", "")): lk.merge((rec0.get("look_in_style", {}) as Dictionary).get(st, {}), true)
+	lk.merge(look, true)
+	look = lk
 	if use_asset and CreatureMesh.available(aid):
 		asset = CreatureMesh.load_species(aid, look)
 		if not asset.is_empty() and body_m <= 0.0: body_m = asset.bl_m     # body length from the glb (agreed with the maker)
 	params = Species.params(species_id, body_m, overrides)   # a place's own limits (a small tank's depth band, keys as the record: _m = metres)
+	if home_radius_m >= 0.0: params.R_home = home_radius_m / params.bl_m
+	if curious >= 0.0: params.curious = curious
 	if not tethered: params.R_home = 0.0
 	var n: int = count if count > 0 else params.school_size
+	if path.size() >= 3:
+		var pts := []
+		for q in path: pts.append((q - home) / params.bl_m)
+		params.path = pts
+		params.path_v = (path_speed_m if path_speed_m > 0.0 else 0.9 * params.v0 * params.bl_m) / params.bl_m
+		params.path_phase = path_phase_m / params.bl_m
+		params.lead_n = maxi(1, roundi(lead_frac * n))
 	sim = Sim.new()
 	sim.setup(params, n, seed_, params.bl_m, home)
+	if sim.has_path():
+		# strung out behind the head: a school of n at its spacing (d0 BL) about sqrt(n) fish long; width a third of that
+		var ln: float = spawn_len_m / params.bl_m if spawn_len_m > 0.0 else sqrt(float(n)) * params.d0 * 1.6
+		sim.spawn_on_path(ln, ln * 0.3)
 	wq = WorldQuery.new(get_world_3d(), collision_mask)
 	_mat = ShaderMaterial.new(); _mat.shader = SHADER
 	for k in look: _mat.set_shader_parameter(k, look[k])
@@ -174,10 +209,21 @@ func env() -> Dictionary:
 	# water, and a roof over the water (a tank's room, a cave ceiling over a pool) must not read as the floor
 	wq.top = home.y + 40.0
 	if water_y != null: wq.top = minf(wq.top, float(water_y.call(home.x, home.z, 0.0)) + 0.5)
-	var d := {"floor_height": wq.floor_height, "nearest_surface": wq.nearest_surface, "segment_hit": seg_fn}
+	var d := {"floor_height": wq.floor_height, "floor_below": _floor_below, "nearest_surface": wq.nearest_surface, "segment_hit": seg_fn}
 	if water_y != null: d["water_y"] = water_y
 	if current != null: d["current"] = current
 	return d
+
+## The floor under a fish: the first face below its own position (floor_height starts at `top`, so a fish swimming under an arch
+## lintel or a table coral's plate took that top face for its floor and the depth band lifted it into the rock; 13 Dec 2026).
+## The ray from `top` is tried first: when its first face lies below the fish, nothing lies between the fish and that face, so it
+## IS the floor under the fish (same ray, same answer as floor_height). Only when that face is above the fish is a second ray cast
+## from the fish itself.
+func _floor_below(x: float, y: float, z: float) -> float:
+	var f: float = wq.floor_height(x, z)
+	if f <= y: return f
+	var h: Dictionary = wq.ray_down(x, z, y, 80.0)
+	return h.position.y if not h.is_empty() else -INF
 
 ## The swept guard's ray (world metres): {point, normal} of the first face from a to b, or {}.
 func segment_hit(a: Vector3, b: Vector3) -> Dictionary:
@@ -343,7 +389,7 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_custom_data(k, cd)
 		counts[lod] = k + 1
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
-		if lod_d < 2 and sm != null:
+		if lod_d < 2 and sm != null and px >= shadow_px:
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	for lod in 3:
@@ -518,3 +564,23 @@ static func fish_basis(fwd: Vector3, bank: float) -> Basis:
 
 func metrics() -> Dictionary:
 	return sim.metrics()
+
+## Start the school again from its seed, as at _ready, and step it t_s seconds at a fixed dt (drawn each step, so the drawn
+## heading, bank and swim phrases are where they would be). The fish then stand exactly where they stood the last time the same
+## school was restarted to the same time, whatever the frame rate and however long the program has run. perf_runner
+## --school-t (fixed school clock, 14 Dec): the schools simulate on frame time from game start, so at a late station the 120-fish
+## arch school was wherever the earlier stations' lavapipe frame times had put it, and one tree's cost line moved its fish
+## triangles by ~10 % between runs. The actors the game last handed it (the girl) stay as they are.
+func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	for c in get_children():
+		remove_child(c); c.free()      # the MultiMeshes and the shadow proxy: _ready builds them again
+	_mm.clear()
+	_acc = 0.0; _look_t = 0.0; _lod = PackedByteArray(); _perceive_last = {}; _actors_next = []
+	_bank = PackedFloat64Array(); _swim_ph = PackedFloat64Array(); _bc_t = PackedFloat64Array(); _bc_k = PackedFloat64Array()
+	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array()
+	look_u = PackedFloat64Array(); look_amp = PackedFloat64Array(); look_coast = PackedByteArray()
+	_cur = PackedVector3Array(); _ecur = PackedVector3Array(); _ph_cur = PackedFloat64Array()
+	_ready()
+	for k in roundi(t_s / dt): advance(dt)
+	sync()

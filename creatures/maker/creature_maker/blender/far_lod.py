@@ -138,6 +138,17 @@ def close_holes(ob):
             bmesh.ops.delete(bm, geom=flap, context='VERTS')
             before = set(bm.faces); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
             _cap(bm, [f for f in bm.faces if f not in before], uvl)
+        # a hole whose loop runs over an edge twice (the simplifier dropped a cap sliver between two seam copies of one lip vertex) is
+        # filled across faces that are already there: edges with three faces, and the rest of the loop left open (trevally LOD2, the
+        # shut mouth's cap along the upper lip with the lower lip in columns of its own: 3 open edges, 11 edges of three faces). The
+        # faces on every such edge are cut out with those on any edge still open, and the hole that leaves is filled again
+        for _ in range(4):
+            bad = [e for e in bm.edges if e.is_boundary or len(e.link_faces) > 2]
+            if not bad: break
+            bmesh.ops.delete(bm, geom=list(set(f for e in bad for f in e.link_faces)), context='FACES_ONLY')
+            # (only faces: the vertices keep their indices, which the socket depth and the remap read)
+            before = set(bm.faces); bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+            _cap(bm, [f for f in bm.faces if f not in before], uvl)
         bm.to_mesh(me); me.update()
     bm.free(); return n
 

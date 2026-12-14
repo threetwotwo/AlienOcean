@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "bb9de27c3f587e70f06198483901f987",
-   "bytes": 629917,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "a881d0763c2ce3debeacd774d2aecdca",
+   "bytes": 629680,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "f01d597d3384b2dbb5930004ce5c3c69",
-   "bytes": 636161,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "1bfce1f245a709dc21b2bc60751c8ee6",
+   "bytes": 635251,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "2b7f9a137fbc059376f1793a192cc040",
-   "bytes": 631429,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "60fb8dba9de286bf5bb2dfd7b269b49a",
+   "bytes": 630134,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "c9376f24e90e0a143945f9a23ea3d5bd",
-   "bytes": 531432,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "55abc81a95fe907ed84d7fb1720cd439",
+   "bytes": 531070,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "446d5d5c3e72b8f53c4972cced95ce68",
-   "bytes": 534473,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "33a68ed0eee5932c0b7dd1d95f699c5b",
+   "bytes": 534116,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "67c247007a2ea2a5cded028136c83577",
-   "bytes": 533018,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "4b94c52758385234de656e527fc47c4b",
+   "bytes": 532908,
+   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
+   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -861,6 +861,13 @@
    "bytes": 56971,
    "store": "project files seabed/unreal_port/maps_v19/",
    "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
+  },
+  {
+   "path": "engine/godot/assets/girl/route_a/girl_body.glb",
+   "md5": "6585c7d502b8e923cf6623172a88e643",
+   "bytes": 2182208,
+   "store": "project files plans/girl_body/route_a/lever2/",
+   "built_by": "engine/godot/tools/girl_route_a/export_body.py"
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
@@ -889,6 +896,174 @@
    "bytes": 1440000,
    "store": "project files assets/world/island/",
    "built_by": "tools/world/export_substrate.js (World Sketch gen.js zones + erosion bake 29 cover: R zone, G loose x2/255 m, B hard /255, A shelter /255; rows +z)"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish.glb",
+   "md5": "51132ad2868857005dfeb61f8631b42c",
+   "bytes": 2179788,
+   "store": "project files assets/creatures/caranx_melampygus_abzu/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_LOD1.glb",
+   "md5": "f841a1e1307773297cadb84df6971d80",
+   "bytes": 248808,
+   "store": "project files assets/creatures/caranx_melampygus_abzu/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_LOD2.glb",
+   "md5": "81f01daa45f725bed52b739b8188511e",
+   "bytes": 153888,
+   "store": "project files assets/creatures/caranx_melampygus_abzu/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_far_base.png",
+   "md5": "60a4a8af103305408b47a3c3e85d97f3",
+   "bytes": 14852,
+   "store": "project files assets/creatures/caranx_melampygus_abzu/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_far_normal.png",
+   "md5": "53bbeccec35133d915e51a335f0c23b5",
+   "bytes": 10227,
+   "store": "project files assets/creatures/caranx_melampygus_abzu/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_far_orm.png",
+   "md5": "936482ea2d3ef5fe191907c80d3ff4f4",
+   "bytes": 9084,
+   "store": "project files assets/creatures/caranx_melampygus_abzu/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
+   "md5": "10f840123446aba4aad27f22ecf4a7d0",
+   "bytes": 2211308,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
+   "md5": "07992a5769f56a75f8f20706033c607f",
+   "bytes": 251992,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
+   "md5": "408b1f10f7a5b8672c65305e2d73f1f0",
+   "bytes": 156092,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
+   "md5": "9c239372ad04e4c0b6f12beab9f623fb",
+   "bytes": 43808,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
+   "md5": "77cd8f2e0c424dbd02ee826cec63dc56",
+   "bytes": 28770,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
+   "md5": "ec6e30f318114f1120b8ffda488747ce",
+   "bytes": 16638,
+   "store": "project files assets/creatures/caranx_melampygus_nemo/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare/fish.glb",
+   "md5": "9cf185ccb68caa154cad540547086796",
+   "bytes": 3321100,
+   "store": "project files assets/creatures/thalassoma_lunare/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare/fish_LOD1.glb",
+   "md5": "d0e695085bbec130cf87218243ae43ad",
+   "bytes": 264500,
+   "store": "project files assets/creatures/thalassoma_lunare/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare/fish_LOD2.glb",
+   "md5": "693e29e9873078c3aabc4c3f2f7a598f",
+   "bytes": 162912,
+   "store": "project files assets/creatures/thalassoma_lunare/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare/fish_far_base.png",
+   "md5": "9f2e8d9178fe7a3ba062578737ac40b4",
+   "bytes": 233462,
+   "store": "project files assets/creatures/thalassoma_lunare/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare/fish_far_normal.png",
+   "md5": "57a1b4281d766ea094c0b95915b7cda0",
+   "bytes": 213177,
+   "store": "project files assets/creatures/thalassoma_lunare/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/thalassoma_lunare/fish_far_orm.png",
+   "md5": "20f2cb3f7380c2f77c5ba584d67390ef",
+   "bytes": 140283,
+   "store": "project files assets/creatures/thalassoma_lunare/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish.glb",
+   "md5": "000b897ed0fe78044738e4144c930994",
+   "bytes": 5203764,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_LOD1.glb",
+   "md5": "f91ea984d484dcc88057ff10e26acb58",
+   "bytes": 239680,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_LOD2.glb",
+   "md5": "89afa762f68121779f79853f01016681",
+   "bytes": 132048,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_far_base.png",
+   "md5": "8c19b1180a937ada7a17926aef9d6cd3",
+   "bytes": 273698,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_far_normal.png",
+   "md5": "bb35fade50767c0d42c3ce891911ef93",
+   "bytes": 215077,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/creatures/abudefduf_vaigiensis/fish_far_orm.png",
+   "md5": "d15808006cccaa4cec02250251877afd",
+   "bytes": 142670,
+   "store": "project files assets/creatures/abudefduf_vaigiensis/",
+   "built_by": "creatures/maker: python -m creature_maker glb"
   }
  ]
 }

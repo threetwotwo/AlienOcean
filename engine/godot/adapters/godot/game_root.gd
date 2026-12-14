@@ -51,7 +51,7 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 @export var spawn_swim := true
 @export var blockout := false                  # build the blockout gym (blockout/blockout_gym.gd) instead of the lagoon; F6 = next station
 @export var blockout_station := ""             # start at this station (label or kind), "" = the first
-@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, water_y: Callable (enclosed water; default the world water), params: {record overrides}}]
+@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, path, path_speed, path_phase, lead_frac, home_r, body_m, water_y: Callable (enclosed water; default the world water), current, params: {record overrides}}] (TestLevel: the dress manifest's `schools`)
 @export var school_sense_radius := 24.0        # how far a school looks for actors around its home (m)
 @export var use_camera := true
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
@@ -145,6 +145,15 @@ func add_school(cfg: Dictionary) -> Node:
 	s.seed_ = int(cfg.get("seed", school_nodes.size() + 1))
 	s.home = cfg.get("home", Vector3(0, 2, 0))
 	s.tethered = bool(cfg.get("tethered", true))
+	# D10 lead path, tether radius, body size (v8 life: the dress manifest's `schools` entries, DressCell.school_configs; school_node.gd)
+	if cfg.has("path"): s.path = PackedVector3Array(cfg.path)
+	s.path_speed_m = float(cfg.get("path_speed", 0.0))
+	s.path_phase_m = float(cfg.get("path_phase", 0.0))
+	s.lead_frac = float(cfg.get("lead_frac", 0.1))
+	s.home_radius_m = float(cfg.get("home_r", -1.0))
+	if cfg.has("curious"): s.curious = float(cfg.curious)
+	if cfg.has("spawn_len"): s.spawn_len_m = float(cfg.spawn_len)
+	if cfg.has("body_m"): s.body_m = float(cfg.body_m)     # e.g. a juvenile school of a species whose export is the adult
 	s.overrides = cfg.get("params", {})
 	s.water_y = cfg.get("water_y", world_root.water.water_y)   # an enclosed water (a tank, a pool) gives its own surface
 	s.current = cfg.get("current", world_root.water.current)   # and its own current: a tank's still water, not the lagoon's tide (fish drifted to one tank wall)
@@ -245,6 +254,7 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step
+		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time())   # the eye adapts to what it faces
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
@@ -353,7 +363,16 @@ var _dress: DressCell = null
 func seat_dress() -> Dictionary:
 	if _dress == null: return {}
 	var space := get_world_3d().direct_space_state
-	return {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
+	var r := {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
+	# lever (look thread 13 Dec, A22 critics: even stripes across the thin v68 table plate's shadow): the shadow map sees through
+	# a thin single-sided plate in bands; dress pieces cast from both faces. AO_SHADOW_2SIDED=1
+	if OS.get_environment("AO_SHADOW_2SIDED") == "1":
+		var n2 := 0
+		for gi in _dress.find_children("*", "GeometryInstance3D", true, false):
+			if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; n2 += 1
+		r["shadow_2sided"] = n2
+	return r
 
 func _flat_floor() -> void:
 	## stand-in floor when no pieces are given (headless tests): open sand at y 0 under the 4 m lagoon
