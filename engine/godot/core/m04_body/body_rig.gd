@@ -1030,7 +1030,7 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 		"latch":
 			# FIX (Thalassa pops at both ends of a ride): its ride pose takes the creature's frame from the first latch
 			# frame and the swim pose comes back at the last release frame; both are blended here
-			var p := blend_chain(sw, R, BodyAct.quintic(a.u()), {"mode": "ride_latch", "legs_local": true})
+			var p := blend_chain(sw, R, BodyAct.quintic(a.u()), {"mode": "ride_latch", "legs_local": true, "hands_local": true})
 			p.holdW = R.holdW
 			p.grips = R.grips
 			_ride_legs_clear(p, PoseRide.ride_env(a.rider, env))
@@ -1040,7 +1040,7 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 			# the camera): it is carried with her eye
 			if first: _act.rel_off = s.pos - a.anchor
 			_shift(R, s.pos - a.anchor - _act.get("rel_off", Vector3.ZERO))
-			var p2 := blend_chain(sw, R, 1.0 - BodyAct.quintic(a.u()), {"mode": "ride_release", "legs_local": true})
+			var p2 := blend_chain(sw, R, 1.0 - BodyAct.quintic(a.u()), {"mode": "ride_release", "legs_local": true, "hands_local": true})
 			p2.holdW = R.holdW
 			_ride_legs_clear(p2, PoseRide.ride_env(a.rider, env))
 			return p2
@@ -1111,7 +1111,8 @@ static func _bslerp(a: Basis, b: Basis, t: float) -> Basis:
 ## blended bend directions. o: rot_a (Basis: a's trunk turned about its pelvis first), feet [L, R] (world ankle
 ## targets), feet_w [l, r] (foot frame weights), lean (rad: trunk hinged forward over the hips), knee_dir / knee_w
 ## (world direction the knees are turned toward, and how far), elbow_dir / elbow_w (the same for the elbows), legs_local (free legs: ankles blended in the pelvis's
-## frame), mode.
+## frame), hands_local (free hands, a ride: each hand's frame blended against its forearm; a hand that lies on a
+## surface, the bunk, keeps the world's), mode.
 func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Dictionary:
 	var t := clampf(t_raw, 0.0, 1.0)
 	var ra: Basis = o.get("rot_a", Basis())
@@ -1175,7 +1176,7 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		arms[k] = ik
 		var hk := "handLMat" if k == "armL" else "handRMat"
 		var hbas := _bslerp(ra * a[hk].basis.orthonormalized(), b[hk].basis.orthonormalized(), t)
-		if o.get("legs_local", false) and not thalassa_exact and not PoseRide.hand_cross_fault:
+		if o.get("hands_local", false) and not thalassa_exact and not PoseRide.hand_cross_fault:
 			# (motion10 r1) ROOT, the same as the free foot's below (drawn frames, a ride's release, B54b/c 7.97 s: the hand
 			# turned 63 deg in one tick on main, 82-91 with her let go lying as she rode): the hand's frame was blended in
 			# the WORLD, between two poses whose bodies point different ways. The blend took it the short way round between
