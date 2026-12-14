@@ -1664,14 +1664,26 @@ const MC_ACC := 600.0
 const MC_BEFORE := 0.25
 const MC_AFTER := 1.5
 const MC_SETTLE := 0.75
+const MC_HIP := 400.0
+const MC_KNEE := 9999.0     # (set below from the suite's numbers)
+const MC_LEG_AFTER := 0.75    # s: a change's legs are judged until this long after it (ML_T 0.55 s and a margin; later the gait's own steps are in the window)
 const MC_OPEN_END := 0.5      # s: an open phase (a latch, lying down, rising) is open until this long after it ends
 func _mc_row(p: Dictionary) -> void:
 	var sk: Dictionary = p.skel
 	if not (sk.has("neck_lower") and sk.has("pelvis")): return
 	var u: Vector3 = ((sk["neck_lower"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).normalized()
 	var h := Vector2(u.x, u.z)
-	if not rec.has("mc"): rec.mc = {"t": PackedFloat64Array(), "th": PackedFloat64Array(), "ev": [], "h": h, "sg": 1.0, "key": {}}
+	if not rec.has("mc"): rec.mc = {"t": PackedFloat64Array(), "th": PackedFloat64Array(), "ev": [], "h": h, "sg": 1.0, "key": {},
+		"hl": PackedVector3Array(), "hr": PackedVector3Array(), "kl": PackedFloat64Array(), "kr": PackedFloat64Array()}
 	var mc: Dictionary = rec.mc
+	# (motion10 r2, J138) each thigh's line in the pelvis' own frame, each knee's bend
+	var pb: Basis = (sk["pelvis"] as Transform3D).basis.orthonormalized()
+	for sd in ["l", "r"]:
+		if not (sk.has("thigh_" + sd) and sk.has("calf_" + sd) and sk.has("foot_" + sd)): continue
+		var th_: Vector3 = ((sk["calf_" + sd] as Transform3D).origin - (sk["thigh_" + sd] as Transform3D).origin).normalized()
+		var sh_: Vector3 = ((sk["foot_" + sd] as Transform3D).origin - (sk["calf_" + sd] as Transform3D).origin).normalized()
+		mc["h" + sd].append(pb.inverse() * th_)
+		mc["k" + sd].append(rad_to_deg(acos(clampf(th_.dot(sh_), -1.0, 1.0))))
 	# (through plumb the horizontal part of her line turns about: the pitch is carried on past 90 deg)
 	if h.dot(mc.h) < 0.0 and h.length() < 0.5 and (mc.h as Vector2).length() < 0.5: mc.sg = -float(mc.sg)
 	mc.h = h
@@ -1686,6 +1698,13 @@ func _mc_row(p: Dictionary) -> void:
 	mc.key = key
 	if cur.opts.has("teleport") and rec.has("teleported") and not mc.has("tp"): mc.tp = t
 
+static func _mc_at3(ts: PackedFloat64Array, v: PackedVector3Array, x: float, k0: int) -> Vector3:
+	var k := clampi(k0, 0, ts.size() - 2)
+	while k > 0 and ts[k] > x: k -= 1
+	while k < ts.size() - 2 and ts[k + 1] < x: k += 1
+	var d := ts[k + 1] - ts[k]
+	return v[k].lerp(v[k + 1], clampf((x - ts[k]) / d, 0.0, 1.0)).normalized() if d > 1e-9 else v[k]
+
 static func _mc_at(ts: PackedFloat64Array, th: PackedFloat64Array, x: float, k0: int) -> float:
 	var k := clampi(k0, 0, ts.size() - 2)
 	while k > 0 and ts[k] > x: k -= 1
@@ -1696,8 +1715,7 @@ static func _mc_at(ts: PackedFloat64Array, th: PackedFloat64Array, x: float, k0:
 ## the change's class: 0 gated; 1 open (reported: see the header), and how long after it it is judged
 static func _mc_class(ev: String) -> Array:
 	if ev.begins_with("air "): return [1, MC_AFTER]
-	if ev == "ground true -> false": return [1, MC_AFTER]
-	for ph in ["ride:latch", "rest:lie", "rest:rise"]:
+	for ph in ["rest:lie", "rest:rise"]:
 		if ev.ends_with("-> " + ph): return [1, MC_AFTER]
 		if ev.begins_with("act " + ph + " ->"): return [1, MC_OPEN_END]
 	return [0, MC_AFTER]
@@ -1712,6 +1730,8 @@ func _mc_end() -> String:
 	var n_ev := [0, 0]
 	var evs: Array = mc.ev
 	for e in evs: n_ev[int(_mc_class(e[1])[0])] += 1
+	var legs: bool = mc.hl.size() == ts.size() and mc.hr.size() == ts.size()
+	var wh := [0.0, 0.0, ""]; var wk := [0.0, 0.0, ""]
 	var ei := -1     # each tick belongs to the latest change whose window has begun (a stand-up that follows a lunge is the stand-up's)
 	for k in ts.size():
 		var x := ts[k]
@@ -1719,9 +1739,25 @@ func _mc_end() -> String:
 		if ei < 0 or x < MC_SETTLE + MC_W or x > t_end - MC_W: continue
 		var e: Array = evs[ei]
 		var cl: Array = _mc_class(e[1])
+		# (r2) a tick inside a GATED change's window is judged, whatever open change began after it (leaving the
+		# ground her eye is over the water for a moment: "air" at the same tick, B17 11.4 s)
+		var ej := ei
+		while cl[0] != 0 and ej > 0 and x <= float(evs[ej - 1][0]) + MC_AFTER:
+			ej -= 1
+			var cj: Array = _mc_class(evs[ej][1])
+			if cj[0] == 0 and x <= float(evs[ej][0]) + float(cj[1]):
+				e = evs[ej]; cl = cj
 		if x > float(e[0]) + float(cl[1]): continue
 		if mc.has("tp") and absf(x - float(mc.tp)) < 1.0: continue     # (B41: the game moved her 9 m, no motion of hers)
 		var c: int = cl[0]
+		if legs and c == 0 and x <= float(e[0]) + MC_LEG_AFTER:
+			for sd in ["l", "r"]:
+				var hv: PackedVector3Array = mc["h" + sd]
+				var hrate := rad_to_deg(_mc_at3(ts, hv, x - MC_W * 0.5, k).angle_to(_mc_at3(ts, hv, x + MC_W * 0.5, k))) / MC_W
+				var kv: PackedFloat64Array = mc["k" + sd]
+				var krate := (_mc_at(ts, kv, x + MC_W * 0.5, k) - _mc_at(ts, kv, x - MC_W * 0.5, k)) / MC_W
+				if hrate > float(wh[0]): wh = [hrate, x, e[1]]
+				if absf(krate) > absf(float(wk[0])): wk = [krate, x, e[1]]
 		var r := (_mc_at(ts, th, x + MC_W * 0.5, k) - _mc_at(ts, th, x - MC_W * 0.5, k)) / MC_W
 		var ac := (_mc_at(ts, th, x + MC_W, k) - 2.0 * th[k] + _mc_at(ts, th, x - MC_W, k)) / (MC_W * MC_W)
 		if absf(r) > absf(float(wr[c][0])): wr[c] = [r, x, e[1]]
@@ -1730,10 +1766,15 @@ func _mc_end() -> String:
 		t = float(wr[0][1]); _fail("J136", "trunk pitches %.0f deg/s in the world through a change of mode (%s; at most %.0f)" % [wr[0][0], wr[0][2], MC_RATE])
 	if absf(float(wa[0][0])) > MC_ACC:
 		t = float(wa[0][1]); _fail("J137", "trunk's pitch rate changes %.0f deg/s2 through a change of mode (%s; at most %.0f)" % [wa[0][0], wa[0][2], MC_ACC])
+	if float(wh[0]) > MC_HIP:
+		t = float(wh[1]); _fail("J138", "a thigh turns %.0f deg/s in the hip through a change of mode (%s; at most %.0f)" % [wh[0], wh[2], MC_HIP])
+	if absf(float(wk[0])) > MC_KNEE:
+		t = float(wk[1]); _fail("J138", "a knee bends %.0f deg/s through a change of mode (%s; at most %.0f)" % [wk[0], wk[2], MC_KNEE])
 	t = t_end
 	if OS.has_environment("BS_MC"):
 		for e in evs: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
 	var txt := "; mode changes: %d, trunk pitch rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2]]
+	if legs and n_ev[0] > 0: txt += ", hip rate max %.0f deg/s at %.2f s, knee rate max %.0f deg/s at %.2f s" % [wh[0], wh[1], wk[0], wk[1]]
 	if n_ev[1] > 0: txt += "; open mode changes: %d, rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[1], wr[1][0], wr[1][1], wr[1][2], wa[1][0], wa[1][1], wa[1][2]]
 	return txt
 
