@@ -8,6 +8,13 @@
   open-water fish are bit-identical). S25: 0 %.
 - Moves the baseline's school 0 slightly (a few of its fish swim under kf_table_5): life_probe school view box 200-774 -> 198-776 px.
 
+
+## 0.6.0-dev (14 Dec 2026, cost lever for a + b): fish too small on screen cast no shadow
+- Cost line A24+A25 (lead, c900449): keyframe_view shadow tris 531k -> 653k (+23 %). school_node shadow_px 16: a fish under 16
+  rendered px long (the lod_px measure) leaves the shadow proxy. Cloud perf runner, same checkout, 480x270: keyframe_view shadow
+  tris 673,455 -> 421,169 (-37 %, below A23); main draws/tris unchanged (162 / 980,840); floor_look_down unchanged.
+- Main draws (+17 / +22) are not touched: they are the wrasse's LOD0 surfaces in each pass plus the arch school's LOD2.
+
 ## 0.6.0-dev (13 Dec 2026, v8 second species): sergeant major (Abudefduf vaigiensis) shipped for the schools
 - New export assets/creatures/abudefduf_vaigiensis (maker record damsel.json, body 0.11 m, LOD0 13.4k tris, 5 collision hulls,
   rig checks RG1-RG3 pass) and school record 'damsel' (20 fish, home 0.8 m, coat = record's yellow back + five bars under style A

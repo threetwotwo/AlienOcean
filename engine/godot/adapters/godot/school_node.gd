@@ -29,6 +29,11 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 ## finer than lod_dist allows. A 52 cm trevally 12 m away is ~25 px long at fullscreen half-res, yet drew its 7.3k-triangle
 ## LOD0 (the key-frame school: 1.17 M triangles in the main pass and the pre-pass). Coarser LODs only past 10 % more (no flicker).
 @export var lod_px := Vector2(120.0, 40.0)
+## Shadow by screen size (cost lever, 13 Dec 2026, cost line A24+A25: the arch juveniles added +23 % shadow triangles and their
+## draws in every cascade): a fish shorter than this on screen (rendered px, the same measure as lod_px) casts no shadow. Its
+## shadow is no bigger than the fish itself and falls further off under the soft 3.5 deg sun, so under ~16 px it can't read as a
+## shape (schoollab v47 already dropped shadows past 25 m by distance; this is the same rule by what the screen can show).
+@export var shadow_px := 16.0
 @export var look := {}                  # shader overrides (back_colour, stripe, ...)
 @export var collision_mask := 1
 @export var bank_gain := 1.0            # art multiplier on Thalassa's roll law (wildlife-ecosystem.js: 0.22 x yaw rate, cap 0.40 rad)
@@ -380,7 +385,7 @@ func _draw(alpha: float) -> void:
 		mm.set_instance_custom_data(k, cd)
 		counts[lod] = k + 1
 		blo[lod] = (blo[lod] as Vector3).min(pos); bhi[lod] = (bhi[lod] as Vector3).max(pos); rmax = maxf(rmax, r)
-		if lod_d < 2 and sm != null:
+		if lod_d < 2 and sm != null and px >= shadow_px:
 			sm.set_instance_transform(ns, xf); sm.set_instance_custom_data(ns, cd)
 			ns += 1; slo = slo.min(pos); shi = shi.max(pos)
 	for lod in 3:
