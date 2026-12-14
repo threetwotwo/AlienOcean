@@ -37,6 +37,8 @@ def _weights(o, F):
         at = o.data.color_attributes.get(nm) or o.data.color_attributes.new(nm, 'FLOAT_COLOR', 'POINT')
         at.data.foreach_set('color', np.c_[arr[:, :3], arr[:, 3:4]].astype(np.float32).ravel())
 
+PLATES_MESH = True
+
 def floor_material(sandm, flow):
     m = sandm.copy(); m.name = 'M_FloorLayers'; N = m.node_tree.nodes; L = m.node_tree.links
     b = next(n for n in N if n.type == 'BSDF_PRINCIPLED')
@@ -106,7 +108,12 @@ def floor_material(sandm, flow):
     hashc = mixc(math_('MULTIPLY', sepc.outputs[0], 0.6), hashc, pale.outputs[0])
     dk = node('ShaderNodeVectorMath', operation='SCALE'); L.new(pavc, dk.inputs[0]); dk.inputs['Scale'].default_value = 0.72
     pavc = mixc(sepc.outputs[1], pavc, dk.outputs[0])
-    pavc = hashc   # r7: the pavement is its own plate meshes (plates.glb); under/round them the floor is coarse lag
+    if PLATES_MESH:
+        pavc = hashc   # r7: the pavement is its own plate meshes (plates.glb); under/round them the floor is coarse lag
+    else:          # floor 0.13 (Fable r13): the pavement is the bedrock surface itself: warm grey limestone ~0.85-0.9 of shaded sand in frame,
+                   # solution-pit mottle (p90/p10 >= 1.25), never the cool value of a caustic shadow
+        lime = mixc(nz.outputs['Fac'], lin((0.64, 0.61, 0.55)), lin((0.55, 0.52, 0.47)))   # measured f16b: (0.76,..) landed at sand value
+        pavc = mixc(math_('MULTIPLY', math_('LESS_THAN', pit.outputs['Distance'], 0.2), 0.45), lime, lin((0.46, 0.44, 0.40)))
     col = add(add(scale(pavc, pav), scale(rubc, rub)), add(scale(hashc, hsh), scale(finec, fine)))
     sw = os.environ.get('AO_FLOOR_SANDWARM', '')   # Gary 14 Dec: "sand can be warmer ... inviting, alive and soft": linear r,g,b multiplier on every sand class
     if sw:
@@ -124,6 +131,7 @@ def floor_material(sandm, flow):
 def add(d, sandm, vc_material=None, hide=None, flow=(0.7, -0.7)):
     F = dict(np.load(os.path.join(d, 'fields.npz')))
     for o in (hide or []): o.hide_render = True; o.hide_viewport = True
+    global PLATES_MESH; PLATES_MESH = os.path.exists(os.path.join(d, 'plates.glb'))
     fm = floor_material(sandm, flow); out = dict(hard_objs=[])
     for nm in ('floor_soft', 'floor_hard', 'floor_far'):
         p = os.path.join(d, nm + '.glb')

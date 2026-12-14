@@ -38,7 +38,7 @@ from scipy.sparse.linalg import spsolve
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rubble_rule as RR
 
-VERSION = '0.12.1'
+VERSION = '0.13.0'
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -64,6 +64,8 @@ P = dict(
     plate_proud=(0.03, 0.06),   # m: plate top over the local sand (r9 critic: 3-6 cm)
     plate_down=(0.3, 0.75),      # m: a free colony's plate runs down-current of it (seeds at these offsets): never concentric (r6 gate tyre)
     plate_link=3.0,      # m: colonies this close share one plate (union-find; r11b)
+    v13=True,            # 0.13: bedrock + transported veneer (veneer.py); False = the 0.12 plate path
+    v13_exposed=0.10,    # exposed share of the floor within 6 m of the cameras (Fable check 7: 10-20 % of floor pixels)
     knuckles=False,      # r9 limestone bosses under open-floor colonies (r10 critics: pillow pads)
     mega_l=2.2, mega_h=0.09,   # r11: megaripple wavelength and crest height (m), steep lee faces
     open_swell=0.075,    # m: r11 long-wave sand swells (6 m; +-1 std = 15 cm crest to trough); r10 had 2.8 m
@@ -557,8 +559,29 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
             z = np.where(plan_m, z_in, np.where(near, z_out, z))
             zz = ndimage.gaussian_filter(z, 0.02 / res); z = np.where(d_out < 0.6, zz, z)
         log(f'plates: {len(plates_meta)} from {len(plan_polys)} outlines, {plate_m.mean()*100:.1f} % of the grid')
+    R13 = np.zeros_like(z)
+    if P['v13']:
+        # 0.13 (Fable method r13, R4 after three splits): bedrock B + current-driven sand veneer; exposure = where the veneer runs out
+        import veneer as VN
+        rl_, _ = ndimage.label(rock); req_ = np.sqrt(np.bincount(rl_.ravel()) * res * res / math.pi); req_[0] = 0
+        cam_xy13 = [c['at'][:2] for c in cams.values() if 'at' in c]
+        near13 = np.min([np.hypot(G.X - c[0], G.Y - c[1]) for c in cam_xy13], 0) < 6.0
+        vrng = np.random.default_rng(seed + 91)
+        B13, R13, D13, env13 = VN.bedrock(G, rock, d_rock, req_[rl_[ni, nj]], W, hills, U, vrng, cam_xy13)
+        t13, L0_, sh_ = VN.solve(B13, tau, W, vx, vy, res, near13, rock, target=P['v13_exposed'], log=log)
+        # bare under every seat-hard footprint (R16): the film is swept off over 0.3 m (a feathered scour round the colony, not a pit)
+        t13 = t13 * (1 - np.clip(ndimage.gaussian_filter(need_core.astype(float), 0.12 / res) * 2, 0, 1))
+        t13 = np.where(need_core, 0.0, t13)
+        ring_ = (d_rock > 0.3) & (d_rock < 1.5) & near13
+        sh13 = float(np.median((B13 + t13)[ring_]) - np.median(z[ring_]))               # the rocks were seated on the old floor: keep its level
+        B13 = B13 - sh13; R13 = R13
+        zp = B13; t = t13; z = B13 + t13
+        log(f'v13 veneer t p50/p90/p99 near cams: {np.percentile(t13[near13 & ~rock], [50, 90, 99]).round(3)}, level shift {sh13:.3f}')
+        slab = np.zeros_like(z); hill = slab; lag = np.zeros_like(z); plate_m[:] = False; plan_m[:] = False; plates_meta = []
+        v13_checks = VN.checks(G, t13, B13, R13, rock, d_rock, U, near13, hills)
+        log(f'v13 checks: {v13_checks}')
     # ghost-shrimp mounds + pits on calm deep open sand
-    calm = (tau < 0.95) & (t > 0.08) & (d_rock > 1.5) & (ndimage.distance_transform_edt(~plan_m) * res > 1.0)   # r12b (critics r11: pale sand ovals + scalloped pits ON the plates = these mounds poking through)
+    calm = (tau < 0.95) & (t > 0.08) & (d_rock > 1.5) & ((ndimage.distance_transform_edt(~plan_m) * res > 1.0) if plan_m.any() else True) & ((t > 0.12) if P['v13'] else True)   # r12b (critics r11: pale sand ovals + scalloped pits ON the plates = these mounds poking through)
     cand = np.argwhere(calm[::10, ::10]) * 10; rr = random.Random(seed)
     rr.shuffle(cand_l := cand.tolist()); M = []
     for (i, j) in cand_l:
@@ -571,7 +594,8 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         sl = (slice(max(0, int((my - r0 - G.y0) / res) - 1), int((my + r0 - G.y0) / res) + 2), slice(max(0, int((mx - r0 - G.x0) / res) - 1), int((mx + r0 - G.x0) / res) + 2))
         d = np.hypot(G.X[sl] - mx, G.Y[sl] - my) / r0
         mound[sl] += hh * np.clip(1 - d, 0, 1) ** 1.6 - hh * cr * np.exp(-(d / 0.16) ** 2)
-    z = z + mound * sstep(0.05, 0.1, t) * (ndimage.distance_transform_edt(~plan_m) * res > 0.6)
+    z = z + mound * sstep(0.05, 0.1, t) * ((ndimage.distance_transform_edt(~plan_m) * res > 0.6) if plan_m.any() else 1.0)
+    t = t + mound * sstep(0.05, 0.1, t) if P['v13'] else t
     log(f'layers: pavement + veneer, {nslab} slabs from {len(hills)} free colonies, {len(M)} mounds ({time.time()-t0:.0f} s)')
     # L1 rubble as aprons (critic r1: no loose scatter): each break drops a CLUSTER of 5-9 pieces in three sizes (head, fist, knuckle),
     # the biggest against the rock, which settles as one along the current and slope (rubble_rule v11 settle law) and is kept only
@@ -601,6 +625,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     # the largest against the rock at the foot the cameras face, none beyond apron_reach; the rock's own hue
     Ex, Ey = G.xs[E[:, 1]], G.ys[E[:, 0]]; lab_e = rlab[E[:, 0], E[:, 1]]; on_ = -nrm_x / nl_, -nrm_y / nl_
     cam_at = [np.array(c['at'][:2]) for c in cams.values() if 'at' in c]; arr = random.Random(seed + 41); built = []
+    small_rocks = sorted({it['p'] for it in rock_items}, key=lambda p_: float(np.ptp(cache[p_][0][:, :2], 0).max()))[:3]
     for it in rock_items:
         if min(math.hypot(c[0] - it['at'][0], c[1] - it['at'][1]) for c in cam_at) > 12: continue   # r11: an apron at EVERY rock foot in view
         ci_, cj_ = [int(round(v)) for v in G.ij(it['at'][0], it['at'][1])]
@@ -619,6 +644,20 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         reach = float(min(P['apron_reach'], max(0.6, r_eq[lb])))
         _, kc = tree.query([fx, fy]); base_c = RCs[kc]; mine = []
         near_cam = min(math.hypot(c[0] - fx, c[1] - fy) for c in cam_at) < 4.0
+        if P['v13']:   # Fable r13: the talus is in B (a graded clast bed); separate pieces only 3-5 per foot, the scene's own rock meshes
+            kfoot = ks[np.hypot(Ex[ks] - fx, Ey[ks] - fy) < 1.0]
+            for _ in range(arr.randint(3, 5) if near_cam else arr.randint(1, 3)):
+                ke = kfoot[arr.randrange(len(kfoot))] if len(kfoot) else k0
+                L_ = arr.uniform(0.2, 0.35); pn_ = small_rocks[arr.randrange(len(small_rocks))]
+                V0 = cache[pn_][0].copy(); V0 -= V0.mean(0); V0 *= L_ / max(np.ptp(V0[:, 0]), np.ptp(V0[:, 1]), 1e-6)
+                a_ = arr.uniform(0, 2 * math.pi); V0 = V0 @ np.array([[math.cos(a_), -math.sin(a_), 0], [math.sin(a_), math.cos(a_), 0], [0, 0, 1]]).T
+                V0[:, 2] -= V0[:, 2].min() + 0.4 * np.ptp(V0[:, 2])
+                d_ = 0.3 * L_ + arr.uniform(0, 0.12); px_, py_ = Ex[ke] + on_[0][ke] * d_, Ey[ke] + on_[1][ke] * d_
+                if any(math.hypot(px_ - a2, py_ - b2) < 0.5 * (L_ + l2) for a2, b2, l2 in mine): continue
+                mine.append((px_, py_, L_))
+                pieces.append(dict(x=px_, y=py_, yaw=0.0, V=V0, F=cache[pn_][1], vcol=piece_colours(V0, cache[pn_][1], base_c, rc_med, arr) * 0.85,
+                                   size=L_, age=0, zf=float(G.sample(z, px_, py_)[0])))
+            built.append((round(float(fx), 1), round(float(fy), 1), it.get('role', '')[:24])); continue
         # r8 (critic r7: too few, too even): dense at the contact, gone within ~0.5 m, spread along the foot +-0.9 m
         # r9 (critic r8): a graded cobble skirt 0.5-1 m (large at the rock, fining out), every piece touching the cluster (no lone pebbles)
         # r10 (R4: rubble failed five ways as generated primitives: pebbles, blocks, eggs, wedges, river cobbles -> the METHOD): rubble is
@@ -750,8 +789,12 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     # sand film over rubble: the apron's sand sits a little higher (sand caught between pieces)
     z = z + 0.02 * rub * sstep(0.02, 0.06, t)
     # classes
-    if P['plates']:
+    if P['plates'] and not P['v13']:
         pav = (plate_m & (z < np.nan_to_num(zt_field, nan=-9) - 0.003)).astype(float) * (~rock)   # bare plate top (not under a sand tongue)
+    elif P['v13']:
+        bare_ = 1 - sstep(0.003, 0.02, t); tal_ = sstep(0.02, 0.05, R13)
+        rub = np.maximum(rub, bare_ * tal_)                                                 # talus clast crowns breaking the sand
+        pav = bare_ * (1 - tal_) * (~rock)                                                   # the 2 cm film thins over the feather
     else:
         pav = (1 - sstep(0.004, 0.025, t)) * sstep(0.05, 0.3, slab) * (~rock)
     rubc = rub * (1 - pav * 0.5) * (~rock)
@@ -767,6 +810,11 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     warm = np.maximum(warm, sstep(0.1, 0.3, d_rock) * (1 - sstep(0.8, 1.1, d_rock)) * (1 - pav) * (1 - rubc) * (~rock))   # r11: warm coarse shell band 0.3-1 m round every foot
     hash_ = np.maximum(hash_, 0.6 * warm)
     d_rb = ndimage.distance_transform_edt(rubc < 0.3) * res   # r12 (critic r11): a coarse shell band ~0.5 m round every apron
+    if P['v13']:   # Fable r13: shell halo = thin sand (0-3 cm) over the talus or beside exposure
+        d_ex = ndimage.distance_transform_edt(pav < 0.5) * res
+        halo = (sstep(0.0, 0.01, t) * (1 - sstep(0.02, 0.04, t))) * ((R13 > 0.02) | (d_ex < 0.4)) * (1 - rubc) * (1 - pav) * (~rock)
+        hash_ = np.maximum(hash_, halo); warm = np.maximum(warm, 0.8 * halo)
+        ripple = ripple * sstep(0.06, 0.1, t) * sstep(0.4, 0.6, d_ex)                      # ripples only where the sand is thick and open
     hash_ = np.maximum(hash_, (1 - sstep(0.35, 0.6, d_rb)) * (1 - rubc) * (1 - pav) * (~rock)); warm = np.maximum(warm, 0.7 * (1 - sstep(0.35, 0.6, d_rb)) * (1 - rubc) * (1 - pav) * (~rock))
     fine = np.clip(1 - pav - rubc - hash_, 0, 1) * (~rock)
     bed = np.zeros_like(z); grass_col = []

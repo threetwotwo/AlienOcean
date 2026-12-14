@@ -147,3 +147,15 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 
 ## 0.12.1
 - ROOT of the critics' "pale sand oval + scalloped pit" on plates (player bottom centre, wide left): ghost-shrimp mounds (and their burrow pit) were added to the sand field AFTER the plates, so a mound poked up through a plate as a pale oval. Mounds now keep 1 m off any plate outline and never lift sand within 0.6 m of one.
+
+## 0.13.0 (round 13; Fable method answer plans/look/v8/critic/fable_floor_method_r13.md after three splits)
+- NEW METHOD (veneer.py 0.1.0, P v13=True; v13=False = the 0.12 plate path): bedrock B (foot ramps 4 cm/m, flow-stretched benches with
+  1.5-6 cm risers, swells under colony groups, talus R at the feet with a graded Worley clast bed 30/14/9 cm, lee-biased) + sand level
+  S = smooth(B, 1.2 m) - .06 tau + .06 W, veneer t = S - B moved by 70 supply-limited transport steps (q ~ tau^1.5 min(1, t/3 cm)) +
+  repose diffusion; sand budget L0 bisected to 10 % exposed within 6 m of cameras. No plates.glb; floor_hard is the bedrock where
+  t < ~1 cm; colonies get the film swept off over .3 m (scour round the root). Separate rubble = 3-5 of the scene's own smallest rock
+  meshes per foot, 0.2-0.35 m, sunk 40 %. Rig: with no plates.glb the pavement is warm grey limestone in the material (lime .64/.55, pits .46).
+- First build buried the reef (sand level from B percentiles -> 14-31 cm): sand must FOLLOW smoothed bedrock. Now t p50 7.5 cm, p90 15 cm.
+- Measured: pav/fine luminance in frame .85 (wide), .85 (player); albedo (.76,.72,.65) had landed at sand value (.92-.98).
+- Grid checks: exposed near cams 7.5 m2, 67 % touching feet (bar 90), 2 big components aspect 3.4/2.3 along flow, edge feathered 21 %
+  (bar 50-60), crisp 15 % (bar 20-35), crisp up-current 41 % (bar 80). R16 26/26. Frames f16b key, f16c wide/player.
