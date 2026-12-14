@@ -688,7 +688,7 @@ func _run() -> void:
 		dlead.sort()
 		var lg: float = sim.largest_group(3.0)
 		var inv := _invariants(rec, sim.p)
-		_add("S21", "lead path (D11): 120 juvenile trevally on a 30 m loop round a rock follow it as one strung-out school, none in rock", lg >= 0.85 and near_path >= int(0.8 * sim.N) and aspect >= 1.5 and dlead[dlead.size() / 2] <= 5.0 and rec.inside == 0 and inv.S4 and inv.S5,
+		_add("S21", "lead path (D10): 120 juvenile trevally on a 30 m loop round a rock follow it as one strung-out school, none in rock", lg >= 0.85 and near_path >= int(0.8 * sim.N) and aspect >= 1.5 and dlead[dlead.size() / 2] <= 5.0 and rec.inside == 0 and inv.S4 and inv.S5,
 			{"largest_group": snappedf(lg, 0.001), "near_path_share": snappedf(float(near_path) / sim.N, 0.01), "plan_aspect": snappedf(aspect, 0.01), "centre_to_lead_median_m": snappedf(dlead[dlead.size() / 2], 0.01), "inside": rec.inside, "nnd_min": snappedf(rec.nnd_min, 0.01)})
 	# S22 hero fish (v8 life): one wrasse (count 1) round its home by a rock, tether 0.6 m, 60 s: never farther than 1.5 m from home
 	# (V8 brief rule 14: small fish stay within 1.5 m of their host), never in rock, keeps swimming.
@@ -792,9 +792,9 @@ func _run() -> void:
 		if not s10_ok and OS.get_environment("AO_TIMING_GATE") != "1": print("REPORT S10 over its cloud limit (not gating; AO_TIMING_GATE=1 gates)")
 		_add("S10", "cost, 120 fish (cloud CPU): worker step <= 6 ms, main thread mean <= 0.8 ms, p95 <= 1.5 ms a frame (reported; gates with AO_TIMING_GATE=1)", s10_ok or OS.get_environment("AO_TIMING_GATE") != "1",
 			{"step_ms_mean": snappedf(rec.step_ms, 0.01), "main_ms_mean": snappedf(rec.main_ms_mean, 0.01), "main_ms_p95": snappedf(rec.main_ms_p95, 0.01), "main_ms_max": snappedf(rec.main_ms_max, 0.01), "wait_ms_mean_headless": snappedf(rec.wait_sum / maxf(rec.frames, 1), 0.01)})
-	# S20 (fish senses round 3): the occlusion rays on real Jolt. A rock wall between a hovering girl and half the school:
+	# S28 (fish senses round 3): the occlusion rays on real Jolt. A rock wall between a hovering girl and half the school:
 	# the rays find it (some fish hidden, none hidden with the wall gone) and cost <= 0.05 ms a frame on the main thread
-	if _want("S20"):
+	if _want("S28"):
 		var res20 := {}
 		var main := {"on": [], "off": []}
 		for rep in 2:
@@ -814,7 +814,7 @@ func _run() -> void:
 				res20["%s_hidden" % mode] = hidden
 		var d_ms: float = (main.on[0] + main.on[1] - main.off[0] - main.off[1]) / 2.0
 		res20["main_ms_on"] = main.on; res20["main_ms_off"] = main.off; res20["added_ms"] = snappedf(d_ms, 0.001)
-		_add("S20", "occlusion rays on Jolt: fish behind the wall are hidden from her, none with no wall; <= 0.05 ms a frame on the main thread",
+		_add("S28", "occlusion rays on Jolt: fish behind the wall are hidden from her, none with no wall; <= 0.05 ms a frame on the main thread",
 			res20.on_hidden > 0 and res20.nowall_hidden == 0 and d_ms <= 0.05, res20)
 	# monkey runs: random reefs, species, actor paths, frame rates; invariants S3-S5 throughout
 	for mrun in range(monkey_from, monkey_from + monkey_runs):
