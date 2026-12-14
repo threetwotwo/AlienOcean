@@ -222,6 +222,28 @@ const CL_LEAN_LO := 0.25     # J134
 const CL_LEAN_HI := 0.75
 const CL_LEAN_GRACE := 0.80
 const CL_STEP := 0.36        # J135
+const LD_WIN := 0.10         # J140-J143: the drawn pelvis' speed is taken over this long (two ticks at 20 Hz)
+const LD_LEVEL := 0.03       # m: level ground: the floor LD_SPAN before and behind her within this of the floor under her
+const LD_SPAN := 0.45
+const LD_TURN := 0.6         # rad/s
+const LD_OFF := 0.03         # m: a sole this far over the ground shows daylight under it (J140 landings, J141 flight)
+const LD_DOWN := 0.012       # m: and this near it is on the ground
+const LD_RUN_FR := 0.80      # J140, J141: speed / sqrt(g leg) from which she is running (2.1 m/s on her 0.706 m leg)
+const LD_BRAKE_G := 0.60     # J140: the hardest a stop may be, as a mean deceleration in g (feet on the ground: about 0.5-0.6 g without a skid)
+const LD_STOP_MIN := 1.0     # J140: m/s: stops from slower than this are not judged
+const LD_STOP_END := 0.15    # J140: m/s: stopped
+const LD_PLANTS := 2         # J140: from a run, landings between letting go and standing
+const LD_PLANT_AHEAD := 0.30 # J140: x leg: from a run, the furthest of those landings ahead of the hips (a braking plant: 0.2 m, critique r0 F5)
+const LD_BRAKE_LEAN := 2.0   # J140: deg: from a run, the trunk comes at least this far behind plumb as she brakes
+const LD_FLIGHT := 0.25      # J141: share of a run with daylight under both soles (critique r0 F6; people 0.43-0.60 by markers)
+const LD_RUN_MIN := 1.0      # J141: s of running before it is judged
+const LD_WALK_FR := Vector2(0.44, 0.68)     # J142: a full walk: speed / sqrt(g leg) (1.16-1.79 m/s)
+const LD_ARM := 0.33         # J142: x leg: the wrist's fore-aft travel against the hips, each cycle (0.23 m; people at her speed about 0.3)
+const LD_ARM_BACK := 0.04    # J142: x leg: and it passes this far behind the hip joints
+const LD_ARM_CORR := -0.5    # J142: wrist against the same side's ankle, fore-aft: opposite
+const LD_ARM_WIN := 1.1      # J142: s
+const LD_STAND_S := 1.0      # J143: s standing still before it is judged
+const LD_STAND := 0.02       # J143: m: shoulders fore-aft of the hips
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
 const SPAN_ABS := 0.015
@@ -786,6 +808,11 @@ func _start_next() -> bool:
 	if fault == "nopush": rig.push_off = false     # planted: the foot left on the lower tread stays flat (the pelvis rides its leg's arc down)
 	if fault == "climbmain":     # planted: all of the lever off (main's stairs and ramp)
 		rig.world_foot_placer.stair_alt = false; rig.support_line = false; rig.grade_lean_gain = 0.0; rig.slope_gait = false; rig.slope_tilt = false; rig.push_off = false
+	if fault == "nobrake" or fault == "landmain":     # (motion 10 r2) planted: main's stop: the stick's lag alone, no braking plant, no lean back (J140)
+		body.motor.swimmer.config.land_accel = 0.0; rig.world_foot_placer.brake_lead = 0.0; rig.world_foot_placer.acc_lean = 0.006
+	if fault == "runmain" or fault == "landmain": rig.world_foot_placer.run_people = false     # planted: the hand-set run clock (J141)
+	if fault == "armstroll" or fault == "landmain": rig.world_foot_placer.key_amp = false     # planted: the stroll's arm swing at every walking speed (J142)
+	if fault == "leanback": rig.stand_lean_fault = -0.10     # planted: the trunk carried 6 deg back of plumb (J143)
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
 	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
@@ -1220,6 +1247,7 @@ func _check(p: Dictionary, dt: float) -> void:
 		sup_gap[side] = lowest_gap
 	_check_support(p, dt, walking, sup_gap)
 	_climb_row(p, dt, walking)     # (motion 10 r1) J130-J135
+	_land_row(p, dt, walking, sup_gap)     # (motion 10 r2) J140-J143
 	# J8 self contact
 	var L: Dictionary = p.legL.ik
 	var R: Dictionary = p.legR.ik
@@ -2072,6 +2100,141 @@ func _climb_end() -> String:
 		txt += ", steps %d mean %.2f m (%.2f x leg)" % [c.step_n, m, m / leg]
 		if m < CL_STEP * leg: _fail("J135", "climbing, her steps average %.2f m along the ground (%.2f x leg, at least %.2f)" % [m, m / leg, CL_STEP])
 	return txt
+
+## J140-J143 land locomotion (see the header): what a viewer sees of her momentum, her run, her arms and her stance,
+## from the drawn pose and the world's floor (rays). Only two things are taken from the motor: whether the stick is
+## held (its wanted speed) and whether she is in the air by a jump.
+func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> void:
+	if cur.opts.has("act") or cur.opts.has("teleport"): return
+	var sw = body.motor.swimmer
+	if not rec.has("ld"): rec.ld = {"hist": [], "des": 0.0, "stop": {}, "stops": [], "run_calm": 0.0, "run_t": 0.0, "fl_t": 0.0, "ds_t": 0.0,
+		"walk_calm": 0.0, "arm": {"L": [], "R": []}, "arm_t0": -1.0, "arm_wins": [], "still": 0.0, "st_t": 0.0, "st_s": 0.0, "st_worst": 0.0, "up": {"L": false, "R": false}}
+	var c: Dictionary = rec.ld
+	var pv: Vector3 = p.pelvisPos
+	var hist: Array = c.hist
+	hist.append([t, pv])
+	while hist.size() > 2 and t - float(hist[1][0]) >= LD_WIN - 1e-6: hist.pop_front()
+	var span: float = t - float(hist[0][0])
+	var vel: Vector3 = (pv - hist[0][1]) / span if span > 1e-6 else Vector3.ZERO
+	var hs: float = Vector2(vel.x, vel.z).length()
+	var leg: float = p.legL.ik.root.distance_to(p.legL.ik.mid) + p.legL.ik.mid.distance_to(p.legL.ik.eff)
+	var fr: float = hs / sqrt(9.81 * leg)
+	var hip: Vector3 = (p.legL.ik.root + p.legR.ik.root) * 0.5
+	var R: Vector3 = p.legR.ik.root - p.legL.ik.root; R.y = 0.0; R = R.normalized()
+	var F := Vector3.UP.cross(R)     # her pelvis' own forward
+	var gm: float = _climb_floor(pv.x, pv.z, pv.y)
+	var level: bool = is_finite(gm)
+	if level:
+		for k in [-1.0, 1.0]:
+			var gq: float = _climb_floor(pv.x + F.x * LD_SPAN * k, pv.z + F.z * LD_SPAN * k, pv.y)
+			if not is_finite(gq) or absf(gq - gm) > LD_LEVEL: level = false
+	var des: float = Vector2(sw.shore_desired_vel_xz).length()
+	var on_land: bool = walking and level and not sw.shore_is_airborne and float(sw.wade_blend) < 0.02 and float(sw.shore_crouch_blend) < 0.02 and float(rig.world_foot_placer.jump.landRecovery) <= 0.0
+	var straight: bool = absf(float(sw.shore_yaw_rate)) < LD_TURN
+	var off := {}; var down := {}
+	for side in ["L", "R"]:
+		off[side] = float(gaps.get(side, 0.0)) > LD_OFF + SOLE_REST
+		down[side] = float(gaps.get(side, 0.0)) < LD_DOWN + SOLE_REST
+	# J140: the stop
+	var stp: Dictionary = c.stop
+	if stp.is_empty():
+		if on_land and straight and des < 0.05 and float(c.des) > 0.5 and hs > LD_STOP_MIN and span >= LD_WIN - 1e-6:
+			c.stop = {"v0": hs, "fr0": fr, "p0": pv, "u": Vector2(vel.x, vel.z) / hs, "plants": 0, "ahead": -INF, "lean": INF, "t0": t}
+	else:
+		var u: Vector2 = stp.u
+		if not on_land or des > 0.05 or cur.opts.has("hits"):
+			c.stop = {}     # (she set off again, or left the ground, before she had stopped: not a stop)
+		else:
+			for side in ["L", "R"]:
+				if c.up[side] and down[side]:
+					stp.plants += 1
+					var a: Vector3 = p["leg" + side].ik.eff
+					stp.ahead = maxf(float(stp.ahead), (a.x - hip.x) * u.x + (a.z - hip.z) * u.y)
+			var tr: Vector3 = p.neckPos - p.pelvisPos
+			stp.lean = minf(float(stp.lean), rad_to_deg(atan2(tr.x * u.x + tr.z * u.y, tr.y)))
+			if hs < LD_STOP_END:
+				stp.d = Vector2(pv.x - stp.p0.x, pv.z - stp.p0.z).length()
+				stp.s = t - float(stp.t0)
+				c.stops.append(stp)
+				var need: float = float(stp.v0) * float(stp.v0) / (2.0 * LD_BRAKE_G * 9.81)
+				if float(stp.d) < need: _fail("J140", "stopped from %.2f m/s in %.2f m (%.2f s): harder than %.1f g (at least %.2f m)" % [stp.v0, stp.d, stp.s, LD_BRAKE_G, need])
+				if float(stp.fr0) >= LD_RUN_FR:
+					if int(stp.plants) < LD_PLANTS: _fail("J140", "stopped from a run (%.2f m/s) with %d landing(s) (at least %d)" % [stp.v0, stp.plants, LD_PLANTS])
+					if float(stp.ahead) < LD_PLANT_AHEAD * leg: _fail("J140", "stopping from a run, no braking plant: the furthest landing %.2f m ahead of the hips (at least %.2f)" % [stp.ahead, LD_PLANT_AHEAD * leg])
+					if float(stp.lean) > -LD_BRAKE_LEAN: _fail("J140", "stopping from a run, the trunk never leaned back to brake (least %.1f deg, %.1f behind plumb asked)" % [stp.lean, LD_BRAKE_LEAN])
+				c.stop = {}
+	for side in ["L", "R"]:
+		if off[side]: c.up[side] = true
+		elif down[side]: c.up[side] = false
+	c.des = des
+	# J141: the run's flight
+	var running: bool = on_land and straight and fr >= LD_RUN_FR and des > 0.5 and not cur.opts.has("hits")
+	c.run_calm = c.run_calm + dt if running else 0.0
+	if c.run_calm > 0.5:
+		c.run_t += dt
+		if off.L and off.R: c.fl_t += dt
+		if down.L and down.R: c.ds_t += dt
+	# J142: the arms at a walk
+	var walk_now: bool = on_land and straight and fr >= LD_WALK_FR.x and fr <= LD_WALK_FR.y and des > 0.5 and not cur.opts.has("hits") and vel.x * F.x + vel.z * F.z > 0.8 * hs     # (walking forwards: backing up and side steps carry the arms otherwise)
+	c.walk_calm = c.walk_calm + dt if walk_now else 0.0
+	if c.walk_calm > 0.5:
+		if float(c.arm_t0) < 0.0: c.arm_t0 = t; c.arm = {"L": [], "R": []}
+		var u2 := Vector2(vel.x, vel.z) / maxf(hs, 1e-6)
+		for side in ["L", "R"]:
+			var w: Vector3 = p["arm" + side].eff
+			var a2: Vector3 = p["leg" + side].ik.eff
+			c.arm[side].append(Vector2((w.x - hip.x) * u2.x + (w.z - hip.z) * u2.y, (a2.x - hip.x) * u2.x + (a2.z - hip.z) * u2.y))
+		if t - float(c.arm_t0) >= LD_ARM_WIN - 1e-6:
+			var row := {}
+			for side in ["L", "R"]:
+				var lo := INF; var hi := -INF; var sx := 0.0; var sy := 0.0; var sxx := 0.0; var syy := 0.0; var sxy := 0.0
+				var n := float(c.arm[side].size())
+				for q in c.arm[side]:
+					lo = minf(lo, q.x); hi = maxf(hi, q.x); sx += q.x; sy += q.y; sxx += q.x * q.x; syy += q.y * q.y; sxy += q.x * q.y
+				var vx: float = sxx / n - (sx / n) * (sx / n); var vy: float = syy / n - (sy / n) * (sy / n)
+				row[side] = Vector3(hi - lo, lo, (sxy / n - sx * sy / (n * n)) / sqrt(maxf(1e-12, vx * vy)))
+			row.leg = leg
+			c.arm_wins.append(row)
+			c.arm_t0 = -1.0
+	else:
+		c.arm_t0 = -1.0
+	# J143: standing
+	var still: bool = on_land and des < 0.05 and hs < 0.02 and absf(float(sw.shore_yaw_rate)) < 0.05 and not cur.opts.has("hits")
+	c.still = c.still + dt if still else 0.0
+	if c.still > LD_STAND_S:
+		var sh: Vector3 = (p.armL.root + p.armR.root) * 0.5
+		var off_f: float = (sh - hip).dot(F)
+		c.st_t += dt; c.st_s += off_f * dt
+		if absf(off_f) > absf(float(c.st_worst)): c.st_worst = off_f
+		if absf(off_f) > LD_STAND: _fail("J143", "standing, shoulders %.1f cm %s the hips (at most %.1f)" % [absf(off_f) * 100.0, "ahead of" if off_f > 0.0 else "behind", LD_STAND * 100.0])
+
+func _land_end() -> String:
+	if not rec.has("ld"): return ""
+	var c: Dictionary = rec.ld
+	var txt := ""
+	if not c.stops.is_empty():
+		txt += ", stops:"
+		for stp in c.stops: txt += " %.2f m/s in %.2f m %.2f s %d landings (furthest %.2f m ahead) trunk %.1f deg;" % [stp.v0, stp.d, stp.s, stp.plants, stp.ahead, stp.lean]
+	if float(c.run_t) >= LD_RUN_MIN:
+		var share: float = float(c.fl_t) / float(c.run_t)
+		txt += " run %.1f s: flight %.0f %%, both soles down %.2f s" % [c.run_t, share * 100.0, c.ds_t]
+		if share < LD_FLIGHT: _fail("J141", "running, daylight under both soles %.0f %% of the time (at least %.0f)" % [share * 100.0, LD_FLIGHT * 100.0])
+		if float(c.ds_t) > 0.5 / float(tick) + 1e-6 and float(c.ds_t) / float(c.run_t) > 0.02: _fail("J141", "running with both soles on the ground %.2f s of %.1f" % [c.ds_t, c.run_t])
+	if c.arm_wins.size() >= 2:
+		var tr := []; var bk := []; var cr := []
+		for row in c.arm_wins:
+			for side in ["L", "R"]:
+				tr.append(row[side].x / row.leg); bk.append(-row[side].y / row.leg); cr.append(row[side].z)
+		tr.sort(); bk.sort(); cr.sort()
+		var m_tr: float = tr[tr.size() / 2]; var m_bk: float = bk[bk.size() / 2]; var m_cr: float = cr[cr.size() / 2]
+		var leg: float = c.arm_wins[0].leg
+		txt += " walk arms (%d windows): wrist travel %.2f m, %.2f m behind the hips, against its foot %.2f" % [c.arm_wins.size(), m_tr * leg, m_bk * leg, m_cr]
+		if m_tr < LD_ARM: _fail("J142", "walking, the wrists travel %.2f m fore-aft (%.2f x leg, at least %.2f)" % [m_tr * leg, m_tr, LD_ARM])
+		if m_bk < LD_ARM_BACK: _fail("J142", "walking, the wrists never pass behind the hips (%.2f m behind, at least %.2f)" % [m_bk * leg, LD_ARM_BACK * leg])
+		if m_cr > LD_ARM_CORR: _fail("J142", "walking, the wrist does not swing against its own foot (correlation %.2f, at most %.2f)" % [m_cr, LD_ARM_CORR])
+	if float(c.st_t) > 0.0:
+		txt += " stand %.1f s: shoulders %.1f cm fore of the hips (worst %.1f)" % [c.st_t, float(c.st_s) / float(c.st_t) * 100.0, float(c.st_worst) * 100.0]
+	return (", land:" + txt) if txt != "" else ""
 
 func _support_end() -> String:
 	if not rec.has("sup"): return ""
@@ -3259,6 +3422,7 @@ func _end_case() -> void:
 	brain_txt += _rf_end()     # (reflex)
 	brain_txt += _support_end()
 	brain_txt += _climb_end()     # (motion 10 r1) J130-J135
+	brain_txt += _land_end()     # (motion 10 r2) J140-J143
 	brain_txt += _elbow_end()     # (r6 elbows) J94
 	brain_txt += _finger_end()     # (fingers 0.1) J99
 	brain_txt += _girdle_end()     # (spine r2) J100

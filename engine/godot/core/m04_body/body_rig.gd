@@ -1300,6 +1300,7 @@ const NEUTRAL := {
 	"stand_rise": 0.004,    # m: the hips carried this much higher standing still
 }
 var posture := true
+var stand_lean_fault := 0.0     # tests: the trunk carried this far (rad) off its lean (stress --fault leanback, J143)
 var skel_dt_fault := false     # tests: the skeleton pass on the last sub-step's dt again (stress --fault noodle)
 var _head_land_live := false     # the walk pose was solved last step (its springs start from their targets when it comes in)
 
@@ -6172,7 +6173,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 	var chest_back := -chest_fwd
 	var look_spine := clampf(-look_pitch * 0.22, -0.20, 0.22)
 	var wade_lean := wade_b * clampf(loco.speed / 1.4, 0.0, 1.0) * 0.075
-	var lean: float = clampf(loco.spineLeanFwd + bo.anticipationLean + look_spine + wade_lean, -0.20, 0.36)
+	var lean: float = clampf(loco.spineLeanFwd + bo.anticipationLean + look_spine + wade_lean, -0.20, 0.36) + stand_lean_fault
 	var b_cen: float = bo.get("breathCentered", 0.0)
 	var b_amp: float = bo.get("breathAmp", 1.0)
 	if b_amp == 0.0: b_amp = 1.0

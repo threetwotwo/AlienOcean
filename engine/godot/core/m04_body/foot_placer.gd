@@ -149,6 +149,9 @@ const BRAKE_LEAD_BACK := 0.10   # m: and the most a foot is held back as she spe
 const BRAKE_LEAD_SIDE := 0.06   # m
 const ACC_LEAN := 0.030         # rad per m/s^2: the trunk leans into her acceleration (back as she brakes, forward as she starts): about a third of the pendulum's angle
 var acc_lean := ACC_LEAN        # tests: the old 0.006 (stress --fault nobrake)
+var key_amp := true            # (motion10 r2) the walk's arm swing and trunk turn grow with her speed; tests: false plants the stroll's at every speed (stress --fault armstroll)
+const KEY_AMP_MAX := 1.9
+var key_amp_s := 1.0
 var run_people := true         # (motion10 r2) the run's clock from people's cadence and flight; tests: false plants the hand-set clock (stress --fault runmain)
 const RUN_CADENCE_FR := 0.77    # steps per sqrt(leg / g), running (CMU runs: 0.72-0.86, mean 0.79; tests/data/gait_bands.json)
 const RUN_FLIGHT_SLOW := 0.30   # share of a step with no foot on the ground, at a slow jog ...
@@ -364,11 +367,12 @@ func _gait_tick(sdt: float) -> void:
 
 ## (motion hybrid lever 3) people's key-pose curve for a channel at phase p, blended walk -> run by the run blend:
 ## Vector2(value, d value / d p), degrees
-static func gait_key(ch: String, p: float, rb: float) -> Vector2:
+## (motion 10 r2) amp: the walk's swing about its mean, as a multiple of the measured walk's (see key_amp)
+static func gait_key(ch: String, p: float, rb: float, amp := 1.0) -> Vector2:
 	var a: Array = GKP.KEYS.walk[ch]
 	var b: Array = GKP.KEYS.run[ch]
 	var c: Array = []
-	for i in 5: c.append(lerpf(a[i], b[i], rb))
+	for i in 5: c.append(lerpf(a[i] * (amp if i > 0 else 1.0), b[i], rb))
 	var w := TAU * p
 	var v: float = c[0] + c[1] * cos(w) + c[2] * sin(w) + c[3] * cos(2.0 * w) + c[4] * sin(2.0 * w)
 	var dv: float = TAU * (-c[1] * sin(w) + c[2] * cos(w)) + 2.0 * TAU * (-c[3] * sin(2.0 * w) + c[4] * cos(2.0 * w))
@@ -1049,7 +1053,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			xd = xd * xd * 1.1 / (xd + 0.1)     # (rounds the top: no speed step at the peak)
 			var xu := clampf(u / 0.32, 0.0, 1.0)
 			var x3 := xu * xu * xu
-			var bell := x3 * (xu * (xu * 6.0 - 15.0) + 10.0) + 0.25 * (xu - x3 * (6.0 - xu * (8.0 - 3.0 * xu))) if u < 0.32 else pow(1.0 - xd, 1.4)
+			var bell := x3 * (xu * (xu * 6.0 - 15.0) + 10.0) + 0.25 * (xu - x3 * (6.0 - xu * (8.0 - 3.0 * xu))) if u < 0.32 else pow(1.0 - xd, 1.0 if run_people else 1.4)     # (motion 10 r2: the foot comes down to the ground at the speed she does, about 0.9 m/s, not along a glide a few cm over it: the glide was the half of each flight with a sole at the ground)
 			lift = lerpf(lift, RUN_SWING_H * bell, rs)
 			# and it leaves with her: eased out and in as gently as a walking step, it stayed where it had stood while
 			# she ran on (out of the leg's reach: the knee locked straight for 3 ticks, then snapped shut), then ran 28 cm
@@ -1656,6 +1660,19 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	var air_proll := clampf(j.leadSide * (0.048 * air_apex + 0.025 * air_launch) + j.varTwist * 0.018 * air_apex, -0.09, 0.09) if is_air else 0.0
 	var list_goal := air_proll if is_air else (-stance * lerpf(0.040, 0.052, rb) * move_w * swing_bell)
 	var kp_rate := gait_w / gait_T
+	# ARM SWING WITH HER SPEED (motion 10 r2, critique F7: "arms pinned at the hips", worse on the real body). ROOT: the
+	# walk's key poses are people's at ONE speed (CMU walks, speed_fr 0.23-0.40, mean 0.33: a stroll) and were played
+	# at every walking speed. Her full walk is speed_fr 0.53 (1.38 m/s on a 0.7 m leg), a brisk walk, with a stroll's
+	# arms: the upper arm swinging 13 deg in all, the wrist never behind the hip. People's arm swing and the turn of
+	# the pelvis and chest grow with the stride (about in proportion to speed over this range): the swing about the
+	# mean is scaled by her speed over the measured walk's. At and under the measured speed it is the measured walk
+	# (J70's bands are taken there)
+	var kp_amp := 1.0
+	if key_amp:
+		var leg_k: float = config.hipHeightStand - config.ankleHeight
+		kp_amp = clampf(speed / sqrt(config.gravity * leg_k) / float(GKP.KEYS.walk.speed_fr), 1.0, KEY_AMP_MAX)
+	key_amp_s = lerpf(key_amp_s, kp_amp, BM.expk(4.0, sdt))
+	kp_amp = key_amp_s
 	var kp_list := gait_key("list", gait_p, rb)
 	list_goal = lerpf(list_goal, deg_to_rad(kp_list.x), gait_w)     # (lever 3) right hip up +, as pelvisRoll
 	var pelvis_roll: float = pelvis_roll_spring.track(list_goal, deg_to_rad(kp_list.y) * kp_rate, 0.14 if is_air else 0.19, sdt)
@@ -1693,8 +1710,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	if target_filter != null:     # (the non-Thalassa rig sets it)
 		tgt_twist = clampf(-stride_diff * lerpf(0.26, 0.46, rb) + air_twist + yaw_rate * 0.038, -0.30, 0.30)
 	# (lever 3) people's pelvis and chest yaw: right hip / shoulder back + is a turn to her right (yaw -)
-	var kp_pyaw := gait_key("pyaw", gait_p, rb)
-	var kp_cyaw := gait_key("cyaw", gait_p, rb)
+	var kp_pyaw := gait_key("pyaw", gait_p, rb, kp_amp)
+	var kp_cyaw := gait_key("cyaw", gait_p, rb, kp_amp)
 	tgt_pyaw = lerpf(tgt_pyaw, -deg_to_rad(kp_pyaw.x), gait_w)
 	tgt_twist = lerpf(tgt_twist, -deg_to_rad(kp_cyaw.x) + yaw_rate * 0.038, gait_w)
 	var pelvis_yaw: float = pelvis_yaw_spring.track(tgt_pyaw, -deg_to_rad(kp_pyaw.y) * kp_rate, 0.14 if is_air else 0.19, sdt)
@@ -1800,8 +1817,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		"spineLeanFwd": spine_lean_fwd, "spineLeanLat": spine_lean_lat, "spineTwist": spine_twist,
 		"armSwingL": arm_swing_l, "armSwingR": arm_swing_r,
 		"gaitKey": {"w": gait_w, "p": gait_p,
-			"elbow": Vector2(deg_to_rad(gait_key("elbowL", gait_p, rb).x), deg_to_rad(gait_key("elbowL", fposmod(gait_p + 0.5, 1.0), rb).x)),
-			"shoulder": Vector2(deg_to_rad(gait_key("shoulderL", gait_p, rb).x), deg_to_rad(gait_key("shoulderL", fposmod(gait_p + 0.5, 1.0), rb).x))},     # (motion hybrid lever 3)
+			"elbow": Vector2(deg_to_rad(gait_key("elbowL", gait_p, rb, kp_amp).x), deg_to_rad(gait_key("elbowL", fposmod(gait_p + 0.5, 1.0), rb, kp_amp).x)),
+			"shoulder": Vector2(deg_to_rad(gait_key("shoulderL", gait_p, rb, kp_amp).x), deg_to_rad(gait_key("shoulderL", fposmod(gait_p + 0.5, 1.0), rb, kp_amp).x))},     # (motion hybrid lever 3)
 		"armDrive": {"diff": stride_diff, "mag": swing_mag, "gas": gas, "fwd": Vector3(fwd_x, 0.0, fwd_z), "gw": smoothstep(0.15, 0.45, speed)},     # (motion hybrid lever 1)
 		"comY": com_y, "comVelY": com_vel_y,
 		"stepCount": step_count, "stumbleEnergy": stumble_energy,
