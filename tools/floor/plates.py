@@ -32,7 +32,7 @@ def _normals(P):
     return np.c_[d[:, 1], -d[:, 0]]          # outward for a CCW ring
 
 
-def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=0.08, plate=(1.4, 2.2), crack=(0.05, 0.09), min_area=0.15):
+def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=0.08, plate=(1.4, 2.2), crack=(0.03, 0.06), min_area=0.15):
     from shapely.geometry import Polygon, MultiPoint, LineString
     from shapely.ops import voronoi_diagram, unary_union
     from shapely.geometry.polygon import orient
@@ -111,7 +111,7 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7))
     # r9 (critic r8: no thickness, cut-paper outline): a SOFT ERODED LIP = a quarter-round of radius rl 2-3.6 cm (varying along the rim at
     # ~0.4 m) from the riser into the top, so the edge catches light above and shades below; undercut only on the down-current edge
     s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(outer, axis=0).T))]   # arc length
-    rl = 0.02 + 0.016 * np.clip(0.5 + _noise1(s_, rng, 0.4) / 2, 0, 1)
+    rl = 0.006 + 0.024 * np.clip(0.5 + _noise1(s_, rng, 0.4) / 2 + 0.3 * _noise1(s_, rng, 0.12), 0, 1) ** 2   # r10 (critic r9: doughy): broken lip, mostly crisp, eroded in places
     th = np.linspace(0, np.pi / 2, 5)[1:]
     prof = [(0.03, -foot), (0.018, -0.045), (0.0, -0.02)] + [(None, k) for k in range(len(th))]
     fu = np.asarray(flow, float) / (np.linalg.norm(flow) + 1e-9); lee = np.clip(nrm @ fu, 0, 1)   # r8: undercut only on the down-current edge

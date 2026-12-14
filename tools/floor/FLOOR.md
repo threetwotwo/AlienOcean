@@ -115,3 +115,13 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Relief: dune_h .11 (round 3 height). Knuckles: limestone boss under every colony on the open floor (footprint + .3 m, 6-8 cm proud,
   plate colour); colonies seat on them via the rubble hard_obj. Tufts: per-pocket scale 0.4-1.5.
 - Local check frames f12b_* (manifest 0.4.18, no reef). R16 26/26.
+
+## 0.10.0 (round 10, vs r7x; critic fable_v8_floor_r9_pair.md, 0.9.0 split 3-3)
+- R4 method change for rubble (five generated-primitive failures): rubble = BROKEN REEF. frag_piece = angular broken limestone plate
+  fragment (4-7 fracture edges + jag, thickness .18-.3 L, 6 mm bevel, paler fracture sides, sand-dusted top), placed by a packed
+  tessellation of the apron band (cells .38 m at the contact fining to .08 m at .7 m), dense at the foot and thinning, never alone,
+  imbricated 8-22 deg up-current (1 in 8 leaning on the rock), 25-45 % buried + sand bank; branch_piece = a few dead staghorn bits.
+- Plates: value rock x1.6 (+15 %), lip mostly crisp (rl .6-3 cm, eroded in patches), cracks 3-6 cm filled to 1.2 cm under the top,
+  plates join the reef feet (mask adds d_rock < .35 m where slab > .15).
+- Open sand: open_swell .09 at 2.8 m (fades within 2.5 m of rock and on the dune), ripples .55 everywhere open + crests.
+- Check frames f13b_key/school, f13a_player (manifest 0.4.18). R16 26/26.
