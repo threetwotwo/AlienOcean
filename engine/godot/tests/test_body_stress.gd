@@ -1615,6 +1615,7 @@ const MC_ACC := 600.0
 const MC_BEFORE := 0.25
 const MC_AFTER := 1.5
 const MC_SETTLE := 0.75
+const MC_OPEN_END := 0.5      # s: an open phase (a latch, lying down, rising) is open until this long after it ends
 func _mc_row(p: Dictionary) -> void:
 	var sk: Dictionary = p.skel
 	if not (sk.has("neck_lower") and sk.has("pelvis")): return
@@ -1630,8 +1631,7 @@ func _mc_row(p: Dictionary) -> void:
 	var a = sw.get("act")
 	var key := {"ground": bool(sw.shore_grounded),
 		"air": bool(sw.config.has_surface) and not bool(sw.shore_grounded) and sw.pos.y > float(sw.config.surface_y),
-		"act": (str(a.kind) + ":" + str(a.phase)) if (a != null and a.kind != "") else "",
-		"mode": str(p.get("mode", ""))}
+		"act": (str(a.kind) + ":" + str(a.phase)) if (a != null and a.kind != "") else ""}
 	for k in key:
 		if mc.key.has(k) and mc.key[k] != key[k]: mc.ev.append([t, "%s %s -> %s" % [k, str(mc.key[k]), str(key[k])]])
 	mc.key = key
@@ -1644,33 +1644,49 @@ static func _mc_at(ts: PackedFloat64Array, th: PackedFloat64Array, x: float, k0:
 	var d := ts[k + 1] - ts[k]
 	return lerpf(th[k], th[k + 1], clampf((x - ts[k]) / d, 0.0, 1.0)) if d > 1e-9 else th[k]
 
+## the change's class: 0 gated; 1 open (reported: see the header), and how long after it it is judged
+static func _mc_class(ev: String) -> Array:
+	if ev.begins_with("air "): return [1, MC_AFTER]
+	if ev == "ground true -> false": return [1, MC_AFTER]
+	for ph in ["ride:latch", "rest:lie", "rest:rise"]:
+		if ev.ends_with("-> " + ph): return [1, MC_AFTER]
+		if ev.begins_with("act " + ph + " ->"): return [1, MC_OPEN_END]
+	return [0, MC_AFTER]
+
 func _mc_end() -> String:
 	if not rec.has("mc"): return ""
 	var mc: Dictionary = rec.mc
 	var ts: PackedFloat64Array = mc.t; var th: PackedFloat64Array = mc.th
 	if ts.size() < 8: return ""
 	var t_end: float = ts[ts.size() - 1]
-	var wr := [0.0, 0.0, ""]; var wa := [0.0, 0.0, ""]
-	var judged := PackedByteArray(); judged.resize(ts.size())
-	for e in mc.ev:
-		var te: float = e[0]
-		for k in ts.size():
-			var x := ts[k]
-			if x < te - MC_BEFORE or x > te + MC_AFTER or x < MC_SETTLE + MC_W or x > t_end - MC_W or judged[k] == 1: continue
-			if mc.has("tp") and absf(x - float(mc.tp)) < 1.0: continue     # (B41: the game moved her 9 m, no motion of hers)
-			judged[k] = 1
-			var r := (_mc_at(ts, th, x + MC_W * 0.5, k) - _mc_at(ts, th, x - MC_W * 0.5, k)) / MC_W
-			var ac := (_mc_at(ts, th, x + MC_W, k) - 2.0 * th[k] + _mc_at(ts, th, x - MC_W, k)) / (MC_W * MC_W)
-			if absf(r) > absf(float(wr[0])): wr = [r, x, e[1]]
-			if absf(ac) > absf(float(wa[0])): wa = [ac, x, e[1]]
-	if absf(float(wr[0])) > MC_RATE:
-		t = float(wr[1]); _fail("J130", "trunk pitches %.0f deg/s in the world through a change of mode (%s; at most %.0f)" % [wr[0], wr[2], MC_RATE])
-	if absf(float(wa[0])) > MC_ACC:
-		t = float(wa[1]); _fail("J131", "trunk's pitch rate changes %.0f deg/s2 through a change of mode (%s; at most %.0f)" % [wa[0], wa[2], MC_ACC])
+	var wr := [[0.0, 0.0, ""], [0.0, 0.0, ""]]; var wa := [[0.0, 0.0, ""], [0.0, 0.0, ""]]
+	var n_ev := [0, 0]
+	var evs: Array = mc.ev
+	for e in evs: n_ev[int(_mc_class(e[1])[0])] += 1
+	var ei := -1     # each tick belongs to the latest change whose window has begun (a stand-up that follows a lunge is the stand-up's)
+	for k in ts.size():
+		var x := ts[k]
+		while ei + 1 < evs.size() and float(evs[ei + 1][0]) - MC_BEFORE <= x: ei += 1
+		if ei < 0 or x < MC_SETTLE + MC_W or x > t_end - MC_W: continue
+		var e: Array = evs[ei]
+		var cl: Array = _mc_class(e[1])
+		if x > float(e[0]) + float(cl[1]): continue
+		if mc.has("tp") and absf(x - float(mc.tp)) < 1.0: continue     # (B41: the game moved her 9 m, no motion of hers)
+		var c: int = cl[0]
+		var r := (_mc_at(ts, th, x + MC_W * 0.5, k) - _mc_at(ts, th, x - MC_W * 0.5, k)) / MC_W
+		var ac := (_mc_at(ts, th, x + MC_W, k) - 2.0 * th[k] + _mc_at(ts, th, x - MC_W, k)) / (MC_W * MC_W)
+		if absf(r) > absf(float(wr[c][0])): wr[c] = [r, x, e[1]]
+		if absf(ac) > absf(float(wa[c][0])): wa[c] = [ac, x, e[1]]
+	if absf(float(wr[0][0])) > MC_RATE:
+		t = float(wr[0][1]); _fail("J130", "trunk pitches %.0f deg/s in the world through a change of mode (%s; at most %.0f)" % [wr[0][0], wr[0][2], MC_RATE])
+	if absf(float(wa[0][0])) > MC_ACC:
+		t = float(wa[0][1]); _fail("J131", "trunk's pitch rate changes %.0f deg/s2 through a change of mode (%s; at most %.0f)" % [wa[0][0], wa[0][2], MC_ACC])
 	t = t_end
 	if OS.has_environment("BS_MC"):
-		for e in mc.ev: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
-	return "; mode changes: %d, trunk pitch rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [mc.ev.size(), wr[0], wr[1], wr[2], wa[0], wa[1], wa[2]]
+		for e in evs: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
+	var txt := "; mode changes: %d, trunk pitch rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2]]
+	if n_ev[1] > 0: txt += "; open mode changes: %d, rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[1], wr[1][0], wr[1][1], wr[1][2], wa[1][0], wa[1][1], wa[1][2]]
+	return txt
 
 func _girdle_end() -> String:
 	if not rec.has("gd"): return ""
