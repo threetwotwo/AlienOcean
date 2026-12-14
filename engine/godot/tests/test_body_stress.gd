@@ -743,6 +743,12 @@ func _start_next() -> bool:
 	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
+	# (motion 10 r1, stairs and slopes: J130-J134)
+	if fault == "stairpair": rig.world_foot_placer.stair_alt = false     # planted: a landing is the tread nearest her hip's spot (feet together on a tread, two treads at once)
+	if fault == "stairstep": rig.support_line = false     # planted: the pelvis takes the floor under her centre between her feet's grounds (a burst at every riser)
+	if fault == "nolean": rig.grade_lean_gain = 0.0     # planted: the trunk does not read the grade (upright up a hill)
+	if fault == "flatslope": rig.slope_gait = false     # planted: the people-measured walk on horizontal ground only (the flat-foot shuffle up a ramp)
+	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
 	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
 	if OS.has_environment("BS_NOFOLD"): rig.sand_fold = false     # (rethink L3) probe: no sand fold, the sand's contact alone keeps the legs out

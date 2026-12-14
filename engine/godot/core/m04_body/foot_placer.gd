@@ -239,13 +239,26 @@ const WALK_HEEL_STRIKE := 0.42  # rad: toe up at heel contact, level walking (CM
 const WALK_SWING_FR := 1.62    # walking swing time in units of sqrt(leg / g) (CMU walks, tools/mocap gait bands)
 const WALK_TRIG_FAR := 3.0      # level walking: the distance rule only as a far safety
 const WALK_TRIG_REACH := 1.8    # walking on: the distance rule's reach is this much longer (the leg's reach decides first)
-static func rocker_pk(behind: float, hip_h: float) -> float:
+static func rocker_pk(behind: float, hip_h: float, tilt := 0.0) -> float:
 	## heel lift (rad) of a planted foot `behind` m behind the hip (along her travel) under a hip `hip_h` above the ankle:
 	## the shank's lean over the foot (straight-leg estimate) past the ankle's bend-up limit
 	## (lever 3) This is the one rule of the heel's rise (with preswing_roll): the foot's pitch, the pelvis drop, the
 	## stance budget and the rig's look ahead all read it, and the leg solver draws the foot it gives (see body_rig, ank_dorsi)
-	if behind <= 0.0: return 0.0
-	return clampf(atan2(behind, maxf(0.2, hip_h)) - ROCKER_DORSI, 0.0, ROCKER_MAX)
+	## (motion 10 r1, SLOPE GAIT) `tilt` (rad) is the ground's own tilt under the foot, toe up: the ankle's limit is
+	## against the FOOT, and a foot on a slope has used that much of it before the shank leans at all. Going up a hill
+	## the heel comes up sooner by the hill's angle (on a steep one she climbs on the balls of her feet); going down, later
+	if behind <= 0.0 and tilt <= 0.0: return 0.0
+	return clampf(atan2(behind, maxf(0.2, hip_h)) + tilt - ROCKER_DORSI, 0.0, ROCKER_MAX)
+## the ground's tilt (rad, toe up) under a foot at (x, z) heading fyaw, as far as the foot points where she heads
+## (hyaw); 0 off the rig, on a wall, or with the slope gait off. The heel's rise is ruled in her plane of travel
+## (`behind`): a foot still turned away from her heading (she turned round on a ramp, B35) is on its way to a step,
+## not rolling over its ball
+var slope_rocker := true
+func foot_tilt(x: float, z: float, fyaw: float, hyaw: float) -> float:
+	if normal_at == null or not slope_rocker: return 0.0
+	var n: Vector3 = normal_at.call(x, z)
+	if n.y < 0.56: return 0.0
+	return atan(-(n.x * -sin(fyaw) + n.z * -cos(fyaw)) / n.y) * smoothstep(0.70, 0.95, cos(BM.wrap_pi(fyaw - hyaw)))
 var walk_lvl_last := 0.0     # level walking weight and planned swing time, last tick (for preswing_roll)
 var planned_last := 0.4
 func _since_weight(key: String, tau: float) -> float:
@@ -875,7 +888,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var pre_tgt := NAN
 			if target_filter != null:     # (motion hybrid lever 2) the heel rises by the ankle's limit (rocker_pk)
 				var hip_h: float = config.hipHeightStand - config.ankleHeight - com_drop_last
-				late_peel = -rocker_pk(-trail_fwd, hip_h) * rocker_w() * smoothstep(0.05, 0.25, speed)
+				late_peel = -rocker_pk(-trail_fwd, hip_h, foot_tilt(f.planted.x, f.planted.z, f.yaw, yaw)) * rocker_w() * smoothstep(0.05, 0.25, speed)
 				# pre-swing (people: knee 5 -> 40 deg, foot rolled to ~60 deg while the other foot takes the weight): once
 				# the other foot is down in front, the trailing foot rolls on over its ball (the ball stays put, the knee
 				# bends) over people's double-support time, and leaves the ground at its most rolled
