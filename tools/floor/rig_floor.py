@@ -108,6 +108,10 @@ def floor_material(sandm, flow):
     pavc = mixc(sepc.outputs[1], pavc, dk.outputs[0])
     pavc = hashc   # r7: the pavement is its own plate meshes (plates.glb); under/round them the floor is coarse lag
     col = add(add(scale(pavc, pav), scale(rubc, rub)), add(scale(hashc, hsh), scale(finec, fine)))
+    sw = os.environ.get('AO_FLOOR_SANDWARM', '')   # Gary 14 Dec: "sand can be warmer ... inviting, alive and soft": linear r,g,b multiplier on every sand class
+    if sw:
+        mw = N.new('ShaderNodeVectorMath'); mw.operation = 'MULTIPLY'; L.new(col, mw.inputs[0])
+        mw.inputs[1].default_value = tuple(float(v) for v in sw.split(','))[:3]; col = mw.outputs[0]
     L.new(col, b.inputs['Base Color'])
     # height: ripples only where the field says (strength) and only on sand; hash lumps; pavement pits and a rough skin
     rip = math_('MULTIPLY', sand_h, math_('MULTIPLY', math_('ADD', math_('MULTIPLY', sepb.outputs[0], 0.85), 0.15), fine))
