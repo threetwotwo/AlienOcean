@@ -5014,7 +5014,11 @@ func _living_row(p: Dictionary) -> void:
 	var o: Dictionary = rig.reflex_out
 	var hb: Basis = (sk["head"] as Transform3D).basis
 	var fz: Vector3 = (hb * Vector3(0, 0, -1)).normalized()
-	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": (sk["spine_03"] as Transform3D).origin.y,
+	# (touch fix, model-agnostic) J83's chest height is read at the rib cage's breathing pivot (body_rig breath_pivot), the
+	# point of the chest her breath does not move: on Thalassa's skeleton that IS spine_03's origin, where it was read; on
+	# the measured one the pivot keeps its place in the trunk, 0.066 m up spine_03, and the origin under it swings 3.3 mm
+	# against each breath, which read as a settle of 5.5 mm with 1.4 back (B91c; at the pivot 4.0 and 3.1, main 3.8 and 3.4)
+	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": ((sk["spine_03"] as Transform3D) * (rig.breath_pivot() as Vector3)).y,
 		"tr": rad_to_deg(((sk["spine_03"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).angle_to(Vector3.UP)),
 		"nose": rad_to_deg(asin(clampf(fz.y, -1.0, 1.0))), "v": sw.vel.length(), "vh": Vector2(sw.vel.x, sw.vel.z).length(), "vf": sw.vel.dot(sw.forward(sw.yaw, 0.0)),
 		"c": bool((o.get("L", {}) as Dictionary).get("contact", false)) or bool((o.get("R", {}) as Dictionary).get("contact", false)),

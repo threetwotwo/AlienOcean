@@ -183,6 +183,8 @@ const WAIST_CHEST_T := 0.195            # m: Thalassa's waist to chest and pelvi
 const PELVIS_WAIST_T := 0.160
 const TRUNK_T := 0.355                   # m: Thalassa's waist-to-chest + pelvis-to-waist (the swim wave's sizes were authored on it)
 const LEG_T := 0.680                     # m: Thalassa's thigh + shin
+const THIGH_T := 0.345                   # m: Thalassa's thigh and shin (LEG_T's two links)
+const SHIN_T := 0.335
 var trunk_k := 1.0
 var leg_k := 1.0
 var arm_k := 1.0                         # this body's arms against ARM_T (_lengths_changed): authored hand places scale by it about the shoulder
@@ -1589,6 +1591,11 @@ func _breath_hooks(pose: Dictionary, s) -> void:
 
 ## the breath in the skeleton (see the header above). Rotations about the chest's own axes, positions carried
 ## rigidly, the chest and belly given a small bone scale (skel["breath_scale"], applied by body_skin).
+## spine_03 local: the point the rib cage's breathing turn is about (see _breath_body): BR_PIVOT on Thalassa's lengths.
+## The one point of the rib cage her breath does not move: the stress test reads the chest's height there (J83)
+func breath_pivot() -> Vector3:
+	return BR_PIVOT + Vector3(0.0, neck_base - NECK_BASE_T * (pelvis_waist_len + waist_chest_len + neck_base) / (TRUNK_T + NECK_BASE_T), 0.0)
+
 func _breath_body(skel: Dictionary, dt: float) -> void:
 	if thalassa_exact or not brain_out.has("breathSignal") or dt <= 0.0: return
 	var e: float = clampf(float(brain_out.breathSignal), 0.0, 1.0)
@@ -1630,7 +1637,7 @@ func _breath_body(skel: Dictionary, dt: float) -> void:
 	# spine_03's origin, which is now 0.066 m under the pivot and swings 3.3 mm against each breath: B91c J83, the
 	# chest's settle onto a palm 3.8 mm and 3.4 back -> 5.4 and 1.4 (asked 0.4 of it back); B61 J13, the sternum's
 	# path after effort 6.8 -> 8.0 mm (asked 8.0)
-	var piv: Vector3 = c * (BR_PIVOT + Vector3(0.0, neck_base - NECK_BASE_T * (pelvis_waist_len + waist_chest_len + neck_base) / (TRUNK_T + NECK_BASE_T), 0.0))
+	var piv: Vector3 = c * breath_pivot()
 	var rb := Basis(cx, ext)
 	for b in ["spine_03", "neck", "head"]:
 		var x: Transform3D = skel[b]
@@ -3132,8 +3139,14 @@ func _sw_leg(s, back_s: float, split: float, g: float, th_bias: float, knee_g: f
 	var yp: float = _sw_y[3] * g * s.kick_wave(SW_LAG[3], back_s, split, SW_WARP.x)
 	var yk: float = _sw_y_leg.x * g * s.kick_wave(SW_LAG_KNEE, back_s, split, SW_WARP.y)
 	var ya: float = _sw_y_leg.y * g * s.kick_wave(float(s.KICK_FOOT_LAG), back_s, split, SW_WARP.y)
-	var th := asin(clampf((yk - yp) / thigh_len, -0.7, 0.7))
-	var d: float = (asin(clampf((ya - yk) / shin_len, -0.8, 0.8)) - th) * SA_KNEE_GAIN * knee_g
+	# (touch fix, model-agnostic) ROOT of B20 J20 "sprint: knee bends 51 deg" at 30 / 60 / 120 Hz (50 at most; main 49):
+	# the wave's sizes go by this body's trunk and leg (trunk_k, leg_k: the places' metres), but the two angles were then
+	# read off them over this body's thigh and shin, whose shares of the leg are not Thalassa's (thigh 0.373 of 0.706,
+	# hers 0.345 of 0.680; the pelvis' size by 0.958, the knee's by 1.038): the shin's swing against the thigh came out
+	# 4 % large. The angles are the authored ones: the sizes as authored over Thalassa's thigh and shin (as the spine's
+	# links in update_swim). The identity on her lengths. Sprint knee 50-51 -> 48-49 deg at 20-120 Hz
+	var th := asin(clampf((yk / leg_k - yp / trunk_k) / THIGH_T, -0.7, 0.7))
+	var d: float = (asin(clampf((ya - yk) / leg_k / SHIN_T, -0.8, 0.8)) - th) * SA_KNEE_GAIN * knee_g
 	# the knee meets straight softly (over SA_KNEE_EPS); its rest is SC_KNEE_MIN + half of that
 	return Vector2(th_bias + th, th_bias + th + SC_KNEE_MIN + 0.5 * (d + sqrt(d * d + SA_KNEE_EPS * SA_KNEE_EPS)))
 # ============================================================== swim wave4 (END)
@@ -4247,7 +4260,18 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var tr_d := target - sh
 				var tr_l := tr_d.length()
 				var tr_reach := sqrt(upper_arm_len * upper_arm_len + forearm_len * forearm_len + 2.0 * upper_arm_len * forearm_len * cos(HV_TRIM_ELBOW))
-				if tr_l > 1e-4 and tr_l < tr_reach: target = sh + tr_d * (lerpf(tr_l, tr_reach, tr_w) / tr_l)
+				if tr_l > 1e-4 and tr_l < tr_reach:
+					# (touch fix, model-agnostic) ROOT of B91c / B91d J78 natural "a park" (the right fingertips held within 2.5 mm
+					# at 55 mm for 0.25 s on the way down, 5 at least; main 6.3): the long arm was laid along the RETARGETED place's
+					# line. arm_place keeps the upper arm's line and the forearm's, right for the bent arm; its hand's line from the
+					# shoulder then leans to the upper arm's by the forearm's shortness (this body's 0.186 of 0.424, Thalassa's 0.228
+					# of 0.473), and stretched along it the glide-in's hand lay 19 mm further out, 26 mm further back and 8 mm further toward her belly
+					# than Thalassa's arm x arm_k: the reflex's reach to its spot came from 0.345 m, not 0.318, a tick longer at 20 Hz
+					# over a path that dipped 9 mm under its hover. A long arm has one line: the authored hand's from the shoulder
+					# (the same on any lengths), taken as the arm is laid long (tr_w). The glide-in's wrist from the shoulder
+					# (out, along her axis, toward her belly) 0.317 0.232 0.089 -> 0.298 0.258 0.081 = Thalassa's 0.331 0.290 0.090 x 0.8965
+					tr_d = (tr_d / tr_l).slerp((target_a - sh).normalized(), tr_w) * tr_l
+					target = sh + tr_d * (lerpf(tr_l, tr_reach, tr_w) / tr_l)
 			# (r3 flow, T5) over sand she has not felt yet her free hands are carried clear of it (HV_CLEAR; r4 launch: along
 			# her body, _hand_line_clear). (r4 launch: not let go as the reflex takes a hand: the reflex reaches from where
 			# the arm is, and the drawn arm swinging forward under it as it reached ran the seabed hand 0.98 m/s, J78)

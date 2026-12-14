@@ -279,6 +279,22 @@ var _decel := 0.0            # m/s2 her slowing, smoothed
 var _lead := Vector3.ZERO    # m: where her drift will still carry her shoulders (a resting palm is put for where she stops)
 var _yaw_rate := 0.0
 var _speed := 0.0
+## (touch fix, model-agnostic) this body's arm over Thalassa's (body_rig arm_k, 1 on her lengths): the seabed touch was
+## tuned in metres on her 0.473 m arm, and the swim arm it takes the hand from and hands it back to lies by arm_k now
+## (body_rig arm_place). The touch's ARM-level places go by it too, each x ak where it is used: how far over its spot
+## the hand comes in and is carried and lifted clear (TOUCH_HOVER, TOUCH_OVER.y, TOUCH_PEEL_CLEAR, TOUCH_CARRY_LIFT,
+## BRUSH_HOVER, BRUSH_CLEAR_MIN), the arm's lengthening that ends the push (TOUCH_PUSH_EXT) and the shoulder's rise that
+## unloads the heel (TOUCH_UNLOAD: a rise of the shoulder is a turn of the arm by rise / length). NOT by it: the palm's
+## own millimetres on the sand (GAP, TOUCH_REGRIP_LIFT, TOUCH_CREEP: the hand's, lever 1b's hand_pt), TOUCH_LAT (out of
+## the shoulder's line: the shoulders' width, 0.131 / 0.132), the reach shares and angles (already the arm's), the wall
+## and ceiling kinds (APPROACH, REACH_MIN, BEHIND: not the seabed touch; APPROACH x ak flipped B90's elbow at 20 Hz, J3),
+## and the speeds (SEABED_VMAX, HAND_VMAX, BRUSH_V*, TOUCH_*_V: the hand's speed through the water, J78's bands are m/s
+## on any body; x ak the reach ran 10 % longer and the fingertips parked 2.6-3.1 mm, J78 5).
+## On the measured arm (ak 0.8965), B91c at 20 / 30 / 60 / 120 Hz: park 5.8 / 9.3 / 4.8 / 4.6 -> 6.7 / 10.5 / 6.0 / 5.8 mm
+## (5 at least; TOUCH_HOVER), the flat palm's wrist bend in 2 s 5.5 / 5.2 / 4.4 / 3.8 -> 7.2 / 6.0 / 5.1 / 4.6 deg (4 at
+## least; TOUCH_UNLOAD: the heel never unloaded through the breath's low half, its shoulder's rise over its mean 3.7 mm
+## of the 4 asked)
+var ak := 1.0
 
 static func _ss(a: float, b: float, x: float) -> float:
 	if absf(b - a) < 1e-9: return 1.0 if x >= b else 0.0
@@ -401,7 +417,7 @@ func _push_off(s, swim: bool, stick: float, spd: float, dt: float) -> void:
 		var lh: Hand = hands[_peel_lead]
 		var lr: float = (hand_origin(lh.pt, lh.n, lh.fing) + lh.tilt_off - ((_sh_pose.get(_peel_lead, Vector3.ZERO) as Vector3) + lh.sh_off)).length()
 		if _push_clock == 0.0: _push_r0 = lr
-		var pushed: bool = (_push_seen and not pr and (lr - _push_r0 >= TOUCH_PUSH_EXT or _push_clock - _push_end >= TOUCH_PUSH_AFTER)) or (not _push_seen and _push_clock >= TOUCH_PUSH_WAIT)
+		var pushed: bool = (_push_seen and not pr and (lr - _push_r0 >= TOUCH_PUSH_EXT * ak or _push_clock - _push_end >= TOUCH_PUSH_AFTER)) or (not _push_seen and _push_clock >= TOUCH_PUSH_WAIT)
 		if _peel_at == INF and (pushed or _push_clock >= TOUCH_PUSH_MAX or not lh.tact):
 			_peel_at = _push_clock
 	else:
@@ -529,6 +545,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 	_swim = swim
 	var airborne: bool = land and s.shore_is_airborne
 	var L: float = rig.upper_arm_len + rig.forearm_len
+	ak = float(rig.arm_k) if "arm_k" in rig else 1.0
 	_breath = clampf(float(rig.call("_breath_wave")), -1.0, 1.0) if rig.has_method("_breath_wave") else 0.0
 	if is_finite(_prev_yaw):
 		var yr := wrapf(float(s.yaw) - _prev_yaw, -PI, PI) / dt
@@ -679,7 +696,17 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 			if h.tact and h.lift > 0.0:
 				var Ls2: float = h.L_s if h.L_s > 0.0 else L
 				var rel2: Vector3 = hand_origin(h.pt, h.n, h.fing) + h.n * h.lift + h.tilt_off - (sh + h.sh_off)
-				var over: float = rel2.length() - Ls2 * TOUCH_CARRY_MAXR
+				# (touch fix) ROOT of B91d J78 hand-back "R elbow turned 162-197 deg/s 0.34-0.40 s after its fingertips left"
+				# (150 at most; main 142 / 146 at 60 / 120 Hz, Thalassa's lengths 102): the hand-back is the weight's ease (W_RATE,
+				# 0.2 s) from the carried arm to the swim-off's pull, whose elbow starts at ~60 deg (TOUCH_CARRY_REACH's own note).
+				# The carried hand was only ever LENGTHENED to that reach, and only at speed (TOUCH_CARRY_V); one that peeled
+				# further out stayed there (B91d's fingertip hand: drawn reach 0.92, elbow 46 deg; main 50, Thalassa's 56), so the
+				# hand-back folded the elbow 46 -> 62 deg in 0.13 s. The cap on a carried hand's reach comes in from
+				# TOUCH_CARRY_MAXR to the pull's start, TOUCH_CARRY_REACH, over its carry (TOUCH_CARRY_T, eased): it is handed
+				# back at the pull's own elbow. B91d 20 / 30 / 60 / 120 Hz: 173 / 159 / 197 / 194 -> 117 / 107 / 137 / 135 deg/s
+				var maxr: float = TOUCH_CARRY_MAXR
+				if h.phase == "withdrawing": maxr = lerpf(TOUCH_CARRY_MAXR, TOUCH_CARRY_REACH, _mj(clampf(h.off_t / TOUCH_CARRY_T, 0.0, 1.0)))
+				var over: float = rel2.length() - Ls2 * maxr
 				var inp: Vector3 = rel2 - h.n * rel2.dot(h.n)
 				if over > 0.0 and inp.length() > 1e-3:
 					var pull: Vector3 = -inp.normalized() * minf(over * rel2.length() / inp.length(), inp.length() * 0.5)
@@ -735,7 +762,14 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 					# was still (B91c 20 Hz). The arm holds the wrist: the tilt yields there
 					if h.roll_max < 1.0 and h.low_s >= 1.0 and h.phase == "contact":
 						var shc: Vector3 = sh + h.sh_off
-						var lim: float = (h.L_s if h.L_s > 0.0 else L) * (TOUCH_REACH_OUT - 0.004)
+						# (touch fix) ROOT of B91c at 20 Hz J57 "R palm came down at 0.69 m/s" and J78 push "R wrist dropped 38.1 mm in
+						# one 30 Hz frame" (t 18.75): this yield's limit was the RESTING let-go reach (TOUCH_REACH_OUT - 0.004 = 0.986)
+						# while the push holds the palm to TOUCH_PUSH_REACH_OUT (0.998: the push opens the arm). At the push's top the
+						# drawn arm reached 0.4201 of its 0.4241 (0.9906), over the limit, and with the shoulder risen a flatter hand
+						# is FURTHER from it (flat 0.4245), so the search below found no tilt within the limit and laid the fingertip
+						# hand flat for that one tick (wrist 57 mm down, back up the next; main: 0.4193, a partial yield of 6 mm). The
+						# limit is the reach the hand is let go at, the push's while it holds. Drop 38.1 -> 2.7 mm a frame
+						var lim: float = (h.L_s if h.L_s > 0.0 else L) * ((TOUCH_PUSH_REACH_OUT if h.hold_push else TOUCH_REACH_OUT) - 0.004)
 						if (h.tgt + h.tilt_off - shc).length() > lim:
 							var lo := 0.0
 							var hi := tilt
@@ -859,7 +893,7 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 					_begin(h, c.kind, "noticing"); _lock(h, c); h.ts_init = false
 					h.tact = c.get("tact", false)
 					h.rel = c.kind == "swim_touch" and (c.n as Vector3).y > 0.7 and fault != "strut" and not h.tact
-					h.lift = BRUSH_HOVER if h.rel else (TOUCH_HOVER if h.tact else 0.0); h.on_t = 0.0
+					h.lift = BRUSH_HOVER * ak if h.rel else (TOUCH_HOVER * ak if h.tact else 0.0); h.on_t = 0.0
 					h.low_s = 0.0; h.roll = 0.0
 					if h.tact:
 						var k: String = "L" if h == hands.L else "R"
@@ -899,15 +933,20 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				_lock(h, c); h.ang0 = c.ang
 			# (a tactile hand begins to lower as it comes over its spot, within TOUCH_OVER, the lowering's slow start taking the
 			# rest: waiting until within 1.5 cm at 0.97 weight it parked 54-58 mm up for 0.37 s, r4 R5)
-			var over: bool = h.w >= 0.95 if h.rel else ((h.low_s > 0.0 or (h.w >= TOUCH_OVER.x and _target_world(h, sh).distance_to(h.tgt + h.tilt_off) < TOUCH_OVER.y)) if h.tact else (h.w >= 0.99 and _target_world(h, sh).distance_to(h.tgt + h.tilt_off) < 0.004))
+			var over: bool = h.w >= 0.95 if h.rel else ((h.low_s > 0.0 or (h.w >= TOUCH_OVER.x and _target_world(h, sh).distance_to(h.tgt + h.tilt_off) < TOUCH_OVER.y * ak)) if h.tact else (h.w >= 0.99 and _target_world(h, sh).distance_to(h.tgt + h.tilt_off) < 0.004))
 			if h.tact and over:
 				# (over its spot: down onto the sand on a minimum-jerk curve, fingertips first, then the heel rolls down)
 				h.low_s = minf(1.0, h.low_s + _dt / h.down_t)
-				h.lift = TOUCH_HOVER * (1.0 - _mj(h.low_s))
+				h.lift = TOUCH_HOVER * ak * (1.0 - _mj(h.low_s))
 				if h.low_s >= 1.0:
 					h.roll = minf(1.0, h.roll + _dt / (h.roll_t * maxf(h.roll_max, 0.5)))
 					h.on_t += _dt
-					if h.roll >= 1.0: _rest_life(h, sh, c)
+					# (touch fix) ROOT of B91d J78 push "R wrist dropped 7.1 mm in one 30 Hz frame" at 120 Hz (most 7.07; 5.1 /
+					# 6.3 / 6.7 at 20 / 30 / 60: a step, so its rate grows with the tick rate; Thalassa's lengths 4.9 of 5.0): on the
+					# tick the push lets a fingertip hand go (not tactile, not held) its rest life ran once more, now with no hold,
+					# and eased its held tilt toward the breath's (0.096 -> 0.054 in one 120 Hz tick), and the next tick it was
+					# withdrawing, which keeps the tilt it has. A hand being let go has no rest life. 4.4-4.5 at all four rates
+					if h.roll >= 1.0 and (_tactile or h.hold_push): _rest_life(h, sh, c)
 			elif h.rel and over:
 				h.lift = maxf(0.0, h.lift - BRUSH_VDOWN * _dt)     # (over its spot: now down onto the sand, slowly)
 				if h.lift <= 0.0: h.on_t += _dt
@@ -953,7 +992,7 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				if h.roll <= 0.25 or _spd_raw >= TOUCH_V_OFF or h.lift > 0.0:
 					# (clear of the sand it rises no more: the arm hands it back to the stroke; rising on as well, the two
 					# added to 0.6 m/s off the sand, J78 0.5)
-					var top: float = TOUCH_CARRY_LIFT if (_spd_raw >= TOUCH_V_OFF or h.t >= TOUCH_UNROLL_T + 0.15) else TOUCH_PEEL_CLEAR     # (then on up, carried with her: r3 R1 wrist 150 mm; at BRUSH_HOVER 0.10 it topped out 146 mm)
+					var top: float = TOUCH_CARRY_LIFT * ak if (_spd_raw >= TOUCH_V_OFF or h.t >= TOUCH_UNROLL_T + 0.15) else TOUCH_PEEL_CLEAR * ak     # (then on up, carried with her: r3 R1 wrist 150 mm; at BRUSH_HOVER 0.10 it topped out 146 mm)
 					# (rising as fast as she moves off: she leaves at 5 m/s2 as the second palm peels, and at a set 0.3 m/s it was
 					# 120 mm up as she passed 0.3 m/s, the forearm hanging under her, r3 R1)
 					var vup: float = maxf(TOUCH_PEEL_V + TOUCH_VUP_GAIN * maxf(0.0, _spd_raw - 0.10), TOUCH_VUP if _spd_raw >= TOUCH_V_OFF else 0.0)
@@ -963,13 +1002,13 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				# (held, carried with her, until it is clear and has been off TOUCH_CARRY_T: handed back at 5 cm alone, 0.13 s
 				# off the sand, the swim arm's hover pose, still behind, drew the peeled wrist back 8 mm while her chest went
 				# on 22 mm, r3 R1)
-				if h.lift < TOUCH_PEEL_CLEAR - 1e-4 or h.off_t < TOUCH_CARRY_T: h.goal = 1.0
+				if h.lift < TOUCH_PEEL_CLEAR * ak - 1e-4 or h.off_t < TOUCH_CARRY_T: h.goal = 1.0
 			elif h.rel:
 				# (off the sand first, then the arm hands back, still rising as it goes: up to where the swim arm holds its hand
 				# over the sand, no higher. Lifted to 0.7 x BRUSH_HOVER over a swim hand held lower (body_rig HV_BRUSH_H) the
 				# wrist went up 67 mm, back down 22 to the swim hand, then up again with it: a bounce, ceiling critique r5 fault 5)
-				var top: float = BRUSH_HOVER
-				if is_finite(h.anim_eff.x): top = clampf((h.anim_eff - h.pt).dot(h.n) - (PALM_Z + GAP), BRUSH_CLEAR_MIN, BRUSH_HOVER)
+				var top: float = BRUSH_HOVER * ak
+				if is_finite(h.anim_eff.x): top = clampf((h.anim_eff - h.pt).dot(h.n) - (PALM_Z + GAP), BRUSH_CLEAR_MIN * ak, BRUSH_HOVER * ak)
 				h.lift = minf(h.lift + BRUSH_VUP * _dt, maxf(top, h.lift))
 				if h.lift < top * 0.7: h.goal = 1.0
 			if h.w < 0.02:
@@ -990,7 +1029,7 @@ func _rest_life(h: Hand, sh: Vector3, c: Dictionary = {}) -> void:
 	# her breath and sway on the hand: a flat palm's heel unloads as she rises over her slow mean; a fingertip hand tips
 	# up and down with her either way (its tilt is never one value, r3 R3). Pushing off, the heel presses (r3 R5: it read
 	# the push's rise as weight off the heel and lifted 14 mm)
-	var dy: float = (y - h.rest_y) / TOUCH_UNLOAD
+	var dy: float = (y - h.rest_y) / (TOUCH_UNLOAD * ak)
 	var unload: float
 	if h.hold_push: unload = 0.0
 	# (eased in and out, never held at the top: clamped at 3 mm it sat at its most for 1.3 s each breath, a statue, r3 R3)
