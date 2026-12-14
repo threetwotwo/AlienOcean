@@ -1,4 +1,4 @@
-"""rig_floor 0.5.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
+"""rig_floor 0.6.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
 
 add(dir, sandm, vc_material=None, hide=None) -> dict(soft=obj, hard=obj, rubble=obj, hard_objs=[...])
   - floor_soft.glb + floor_hard.glb: one continuous floor split by substrate. Both take M_FloorLayers, a copy of the scene's sand material
@@ -32,7 +32,8 @@ def _weights(o, F):
     A = np.c_[[_sample(F, k, x, y) for k in ('pav', 'rub', 'hash', 'fine')]].T
     s = A.sum(1, keepdims=True); A = np.where(s > 1e-3, A / np.maximum(s, 1e-3), np.array([1.0, 0, 0, 0]))
     B = np.c_[_sample(F, 'ripple', x, y), _sample(F, 't', x, y), _sample(F, 'bed', x, y) if 'bed' in F else np.zeros(n), _sample(F, 'warm', x, y) if 'warm' in F else np.zeros(n)]
-    for nm, arr in (('floorA', A), ('floorB', B)):
+    C = np.c_[_sample(F, 'rim', x, y) if 'rim' in F else np.zeros(n), _sample(F, 'crev', x, y) if 'crev' in F else np.zeros(n), np.zeros(n), np.ones(n)]
+    for nm, arr in (('floorA', A), ('floorB', B), ('floorC', C)):
         at = o.data.color_attributes.get(nm) or o.data.color_attributes.new(nm, 'FLOAT_COLOR', 'POINT')
         at.data.foreach_set('color', np.c_[arr[:, :3], arr[:, 3:4]].astype(np.float32).ravel())
 
@@ -52,6 +53,8 @@ def floor_material(sandm, flow):
     geo = N.new('ShaderNodeNewGeometry')
     fa = N.new('ShaderNodeVertexColor'); fa.layer_name = 'floorA'
     fb = N.new('ShaderNodeVertexColor'); fb.layer_name = 'floorB'
+    fc = N.new('ShaderNodeVertexColor'); fc.layer_name = 'floorC'
+    sepc = N.new('ShaderNodeSeparateColor'); L.new(fc.outputs['Color'], sepc.inputs[0])
     sep = N.new('ShaderNodeSeparateColor'); L.new(fa.outputs['Color'], sep.inputs[0])
     sepb = N.new('ShaderNodeSeparateColor'); L.new(fb.outputs['Color'], sepb.inputs[0])
     pav, rub, hsh, fine = sep.outputs[0], sep.outputs[1], sep.outputs[2], fa.outputs['Alpha']
@@ -75,7 +78,7 @@ def floor_material(sandm, flow):
     nz = node('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], nz.inputs['Vector'])
     pit = node('ShaderNodeTexVoronoi', feature='SMOOTH_F1'); pit.inputs['Scale'].default_value = 9.0; L.new(geo.outputs['Position'], pit.inputs['Vector'])
     # r3 (critic r2): cooler grey, ONE value step darker than the sand; pits and coralline mild (nothing darker than rock shadows)
-    patina = mixc(nz.outputs['Fac'], lin((0.55, 0.545, 0.52)), lin((0.46, 0.46, 0.44)))   # r5: cooler neutral, 15-20 % under the sand in frame   # neutral limestone grey (cool grey read blue under water, r3a)
+    patina = mixc(nz.outputs['Fac'], lin((0.52, 0.52, 0.50)), lin((0.43, 0.44, 0.42)))   # r5: cooler neutral, 15-20 % under the sand in frame   # neutral limestone grey (cool grey read blue under water, r3a)
     pinkk = math_('GREATER_THAN', nz.outputs['Fac'], 0.68)
     patina = mixc(math_('MULTIPLY', pinkk, 0.3), patina, lin((0.70, 0.63, 0.63)))
     pavc = mixc(math_('MULTIPLY', math_('LESS_THAN', pit.outputs['Distance'], 0.18), 0.35), patina, lin((0.52, 0.53, 0.50)))
@@ -97,6 +100,12 @@ def floor_material(sandm, flow):
     det = math_('MULTIPLY', rim, math_('LESS_THAN', fl.outputs['Distance'], 0.35))
     bedc = mixc(math_('MULTIPLY', det, 0.7), bedc, lin((0.45, 0.40, 0.30)))      # detritus rim: dark flecks (leaf litter) round the pocket
     finec = mixc(sepb.outputs[2], sand_col, bedc)
+    # r6: the slab's EDGE: clean pale sand lapping its rim, the lip's shade on the first band of rock
+    pale = node('ShaderNodeVectorMath', operation='SCALE'); L.new(sand_col, pale.inputs[0]); pale.inputs['Scale'].default_value = 1.12
+    finec = mixc(math_('MULTIPLY', sepc.outputs[0], 0.8), finec, pale.outputs[0])
+    hashc = mixc(math_('MULTIPLY', sepc.outputs[0], 0.6), hashc, pale.outputs[0])
+    dk = node('ShaderNodeVectorMath', operation='SCALE'); L.new(pavc, dk.inputs[0]); dk.inputs['Scale'].default_value = 0.72
+    pavc = mixc(sepc.outputs[1], pavc, dk.outputs[0])
     col = add(add(scale(pavc, pav), scale(rubc, rub)), add(scale(hashc, hsh), scale(finec, fine)))
     L.new(col, b.inputs['Base Color'])
     # height: ripples only where the field says (strength) and only on sand; hash lumps; pavement pits and a rough skin
@@ -125,6 +134,7 @@ def add(d, sandm, vc_material=None, hide=None, flow=(0.7, -0.7)):
             attr = o.data.color_attributes[0].name if len(o.data.color_attributes) else ''
             o.data.materials.clear()
             if vc_material: o.data.materials.append(vc_material('rubble', attr, None))
+            for poly in o.data.polygons: poly.use_smooth = True   # r6: rounded blocks
             o.name = 'floor_rubble'; out['rubble'] = o; out['hard_objs'].append(o)
     p = os.path.join(d, 'shoots.glb')   # stray seagrass shoots in the meadow fringe (r3)
     if os.path.exists(p):

@@ -83,3 +83,9 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Seagrass fringe = 2-3 tufts per meadow 0.3-1.5 m out, 20-35 blades each.
 - rig 0.5.0: slab cooler neutral; in frame player slab .58 vs fine .69 (17 % darker).
 - r8 view pav/rub/hash/fine: key 36/3/35/27, gate 12/0/48/40, wide 31/1/36/32, player 22/2/37/40, school 0/2/33/65. R16 26/26 footprints.
+
+## Round 6 (0.6.0, critic r5: fable_v8_floor_r5_pair.md)
+- Rubble = soft_block(): lumpy rounded ellipsoids (icosphere x low-freq lumps, L x .76L x .48L), smooth shaded, buried 30-50 %, each in a small sand drift (z mound, the block seats at the pre-drift height), tint 62 % rock / 38 % sand. A down-current wedge from the lee foot: 2-3 x .26-.34 m, 4-5 x .13-.18, 5-8 x .06-.09, reach <= min(1 m, rock radius) (r5 faceted fracture blocks read as another game's rock kit).
+- Slab EDGE: rim field (clean pale sand lapping the slab, x1.12) + crev field (the first rock band inside the lip, x0.72), rig attribute floorC; slab .52/.43 cooler.
+- Relief between r3 and r5: plat_swale .16, swale .09, hero_calm 2.5 m. Warm band also on the meadow fringe. Tufts = 2-4 sub-clumps of 6-18 blades, 20 % less saturated.
+- r9 view pav/rub/hash/fine: key 36/3/34/27, gate 12/0/46/42, wide 31/1/35/33, player 21/2/36/41, school 0/2/33/65; relief p50 .061.
