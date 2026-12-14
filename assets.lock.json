@@ -2842,6 +2842,20 @@
    "bytes": 442188,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "export_pieces SKIRT_FILL=1 BANKS (sunk-rock bank rule, fill3) on lagoon_keyframe_lid2.json (arch/Bommie_3 at.z -0.4); regenerated SB_Skirt_4_bank matches baseline fill3 exactly"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bank_foot1.glb",
+   "md5": "6338f2c4115c8f440da46d960eb28c95",
+   "bytes": 6218312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS with bank_w/bank_reach (foot1: arch h .30, Bommie_3 h .35, w 1.0, reach 1.2) on lagoon_keyframe_foot1.json; SB_Skirt_4_bank regen = baseline md5"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_bank_foot1.glb",
+   "md5": "9ed4128a4167c51175814ebf2d85f43d",
+   "bytes": 921028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS with bank_w/bank_reach (foot1: arch h .30, Bommie_3 h .35, w 1.0, reach 1.2) on lagoon_keyframe_foot1.json; SB_Skirt_4_bank regen = baseline md5"
   }
  ]
 }

@@ -385,15 +385,16 @@ if MANIFEST:
     for it in MANIFEST['items']:
         if not it.get('bank') or it['p'] not in ROCK_MESH: continue
         sc = float(it.get('s', 1.0)); dz = float(it['at'][2]) if len(it['at']) > 2 else 0.0; hb_ = float(it['bank'])
+        bw_ = float(it.get('bank_w', 0.45)); br_ = float(it.get('bank_reach', 0.6))   # foot1 (14 Dec): a higher bank needs a wider ramp (w) and a skirt that reaches past it
         V0 = ROCK_MESH[it['p']][0] * sc + np.array([0.0, 0.0, dz]); c, R = outline(V0); hr = head_r_of(R); rf = float(np.median(R))
-        cell = 0.05; ext = float(R.max()) + 0.7
+        cell = 0.05; ext = float(R.max()) + br_ + 0.1
         xs = np.arange(c[0] - ext, c[0] + ext + 1e-9, cell); ys = np.arange(c[1] - ext, c[1] + ext + 1e-9, cell)
-        GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=hb_).reshape(GX.shape)
+        GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=hb_, w=bw_).reshape(GX.shape)
         d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
-        live = skirt_live(d)
-        if SKIRT_FILL: live, Hb, d = skirt_fill(V0, GX, GY, d, Hb)
+        live = (d < br_) if SKIRT_FILL else ((d > -0.3) & (d < br_))
+        if SKIRT_FILL: live, Hb, d = skirt_fill(V0, GX, GY, d, Hb, reach=br_)
         idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
-        Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - 0.45) / 0.15, 0, 1)], 1); Fk = []
+        Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - (br_ - 0.15)) / 0.15, 0, 1)], 1); Fk = []
         for r_ in range(GX.shape[0] - 1):
             for c2 in range(GX.shape[1] - 1):
                 a, b, e, f = idx[r_, c2], idx[r_, c2 + 1], idx[r_ + 1, c2], idx[r_ + 1, c2 + 1]
