@@ -2765,6 +2765,27 @@
    "bytes": 294004,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_1_v86.glb",
+   "md5": "11442431050697c77bc09bf0136ea3d3",
+   "bytes": 313404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v86.js cathedral_spire mid (coral thread, lead crown pair) + kf_paint AO_CORAL_PAL=v86 (PAL_HGRAD full-height base->crown blend)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_2_v86.glb",
+   "md5": "0c63fe8e60097e673d4b5be21c22e7cb",
+   "bytes": 318976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v86.js cathedral_spire mid (coral thread, lead crown pair) + kf_paint AO_CORAL_PAL=v86 (PAL_HGRAD full-height base->crown blend)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_3_v86.glb",
+   "md5": "221ea5338e79d716f47e1690899b2492",
+   "bytes": 308532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v86.js cathedral_spire mid (coral thread, lead crown pair) + kf_paint AO_CORAL_PAL=v86 (PAL_HGRAD full-height base->crown blend)"
   }
  ]
 }
