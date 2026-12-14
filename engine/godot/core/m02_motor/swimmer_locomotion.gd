@@ -117,6 +117,9 @@ var last_bump := 0.0
 var breach_armed := true    # a breach launch needs a dive below BREACH_ARM_DEPTH since the last one (see _update_swim)
 const BREACH_ARM_DEPTH := 0.9
 const BREACH_BAND := 0.35   # m: a breach launches while her eye is under this height over the water (see _update_swim)
+const BREACH_PUSH_S := 0.20 # s: the breach's push (her last kick through the surface) gives its speed over this (see _update_swim)
+var _breach_t := -1.0       # s into a breach's push and rise (-1: none)
+var _breach_acc := 0.0      # m/s2: the push's lift while it lasts
 ## (swim r11) ROOT of the entry from a jump (monkey seed 2001, 13.9 s: into the water at 8.4 m/s from the beach): the
 ## water did not brake a plunge, only her steering's servo and the swim's speed cap did (let go, nothing: a body upright
 ## and plunging feet first is streamlined to her drift, drift_c 12.5 m, 5 m/s2 at 8 m/s), and the swim did not know the
@@ -264,7 +267,16 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 	kick_live = want
 	if not want:     # (swim r5) a push-off let go of: the gather eases out
 		launch_t = -1.0
-		_tip_t = -1.0; _tip_fin = -1.0     # (swim r8) and so does its planned tip
+		# (swim r8) and so does its planned tip.
+		# ROOT (drawn frames, check_drawn D1: B27 at 1.04 s, head and neck 24 mm against the pelvis in one tick as she left
+		# the water 1.03 s into a push-off's tip): a tip cut short (the stick let go, the surface) was dropped with its
+		# published progress, which stepped from where it was (0.5) to 1, and the rig brought the kick's wave into her
+		# trunk by it in that tick (_sw_wave_w 0.09 -> 0.60). r3c eased the progress on when a tip ended on its own; a tip
+		# cut short ends the same way (and this ran every tick she was not kicking, so it also cut that ease short)
+		if _tip_t >= 0.0:
+			_tip_fin_d = wrapf(_tip_goal - _tip_from, -PI, PI)
+			_tip_fin_rem = clampf(wrapf(_tip_goal - att_pitch, -PI, PI) * signf(_tip_fin_d), 0.0, absf(_tip_fin_d))
+			_tip_t = -1.0; _tip_fin = 0.0
 		launch_tuck = maxf(0.0, launch_tuck - sdt / 0.30)
 	return kick_thrust(amp_ref, hz_goal) if want else 0.0
 # ---- kick oscillator (END)
@@ -1297,7 +1309,7 @@ func set_pose(p: Vector3, y: float, pt: float) -> void:
 	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0     # (lever 5)
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
-	shore_rise_lag = 0.0
+	shore_rise_lag = 0.0; _breach_t = -1.0
 	shore_jump_anticip = 0.0; shore_jump_offset = 0.0; shore_jump_vel_y = 0.0; shore_dive_arc_timer = 0.0
 
 func apply_look(yaw_delta: float, pitch_delta: float) -> void:
@@ -1434,6 +1446,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
 			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
+		_breach_t = -1.0
 		_update_shore(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_just_pressed, water_depth, raw_floor_y, surf_y)
 		return
 	_update_swim(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_held, enclosed, surf_y)
@@ -1595,6 +1608,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 	# FIX (Gary 28 Nov: after a breach, holding ascend dithered in and out of the band for seconds): once a breach is
 	# spent, holding ascend treads with the head out until she dives again
 	var treading: bool = in_band and not wants_dive and (enclosed or not jump_held or (not c.thalassa_exact and not breach_armed))
+	# (drawn frames) rising through the band on a breach's push she is launching, not treading (the push below)
+	if not c.thalassa_exact and _breach_t >= 0.0 and not enclosed: treading = false
 	var underwater: bool = (not c.has_surface) or pos.y < surf_y - 0.15 or treading
 	surface_tread_blend = lerpf(surface_tread_blend, 1.0 if treading else 0.0, exp_k(6.5 if treading else 8.0, sdt))
 	if surface_tread_blend < 0.004: surface_tread_blend = 0.0
@@ -1698,6 +1713,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				vel.y = -(max_spd + e_x / (1.0 + k_e * wet * e_x * h))
 		var vy_in := vel.y
 		if underwater:
+			_breach_t = -1.0     # (back in the water a breach's arc is over)
 			if c.classic_drag:
 				vel += a * (38.0 if spr else 27.0) * h
 				vel *= exp(-3.45 * h)
@@ -2001,10 +2017,31 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# above water: buoyant arc, gravity plunge, dolphin breach
 			vel.x += a.x * (4.5 if enclosed else 10.0) * h
 			vel.z += a.z * (4.5 if enclosed else 10.0) * h
-			vel.y -= 15.5 * h
-			if not enclosed and pos.y < surf_y + BREACH_BAND and jump_held and (c.thalassa_exact or breach_armed):
-				vel.y = maxf(vel.y, 5.8)
-				if not c.thalassa_exact and vel.y >= 5.8 - 1e-4: breach_armed = false
+			if c.thalassa_exact:
+				vel.y -= 15.5 * h
+				if not enclosed and pos.y < surf_y + BREACH_BAND and jump_held:
+					vel.y = maxf(vel.y, 5.8)
+			else:
+				# ROOT (drawn frames, check_drawn D1: B25 at 7.72 s and B27 at 1.03 s, the pelvis and the whole body with it 47 mm
+				# in one tick at 60 Hz): the breach SET her speed, vel.y = max(vel.y, 5.8): 2.8 -> 5.8 m/s in one tick, 180 m/s2
+				# at 60 Hz, and then the tread's spring took her in the band she was still rising through (its damping, 5.8 /s
+				# on 5.8 m/s: her top 1.05 m over the water at 20 Hz, 0.88 at 60, 0.83 at 120). The breach is her last kick
+				# through the surface: a push that lifts her over BREACH_PUSH_S (a body's push has a duration), sized so that her
+				# arc tops out where the one-tick launch's did from here with no tread in its way (energy: over the push she
+				# rises v0 T + N T / 2 and leaves it at v0 + N, N its gain net of her weight; v0 + N = w solves
+				# w2 + g T w + g T v0 = 5.8 2). The same arc at every tick rate, and she is not treading while it carries her up
+				if _breach_t < 0.0 and not enclosed and pos.y < surf_y + BREACH_BAND and jump_held and breach_armed:
+					breach_armed = false
+					var gt := 15.5 * BREACH_PUSH_S
+					var w := 0.5 * (-gt + sqrt(maxf(0.0, gt * gt - 4.0 * (gt * vel.y - 5.8 * 5.8))))
+					if w > vel.y:
+						_breach_t = 0.0
+						_breach_acc = (w - vel.y) / BREACH_PUSH_S + 15.5
+				if _breach_t >= 0.0:
+					vel.y += _breach_acc * clampf(BREACH_PUSH_S - _breach_t, 0.0, h)
+					_breach_t += h
+					if _breach_t >= BREACH_PUSH_S and vel.y <= 0.0: _breach_t = -1.0
+				vel.y -= 15.5 * h
 			var air_drag := exp(-0.8 * h)
 			vel.x *= air_drag; vel.z *= air_drag
 			# airtime is brief in Thalassa's open sea; held under a ledge at the surface it is not, and 10 m/s2 with 0.8
