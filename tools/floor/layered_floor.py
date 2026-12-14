@@ -38,7 +38,7 @@ from scipy.sparse.linalg import spsolve
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rubble_rule as RR
 
-VERSION = '0.4.0'
+VERSION = '0.5.0'
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -60,13 +60,16 @@ P = dict(
     # r3 (critic r2: colony seats were small tan nubs flush with the sand; no readable pavement): pavement = 3-4 BROAD low slabs of the
     # platform, 2-4 m across, < 15 cm proud, where the current strips the veneer (gate lane) and round the hero rock; every colony that
     # roots on the open floor stands on one. A metaball field over those seeds: neighbours within ~2.5 m merge into one slab.
-    slab_sigma=0.95,     # m: metaball radius of a free colony's seed (alone: a slab ~2.3 m across)
-    hero_sigma=1.7,      # m: of the hero rock's seed (a slab ring ~1 m round its foot)
+    slab_sigma=0.6,     # m: metaball radius of a free colony's seed (alone: a slab ~2.3 m across)
+    hero_sigma=1.4,      # m: of the hero rock's seed (a slab ring ~1 m round its foot)
     hero_roles=('focal bommie', 'player centre-left'),   # manifest roles whose rock gets the pavement ring (r4: hero foot in key/wide, player centre)
+    hero_front=('key', (1.5, 2.3), 0.9),   # r5: the focal plate runs on 2-3 m in front of the main stack toward this camera (seeds at these m, sigma)
+    apron_roles=('focal bommie', 'key foreground frame', 'player foreground anchor', 'school sand coral head'),   # r5: built aprons at these feet
+    apron_n=(5, 9), apron_L=0.40, apron_ratio=5.0, apron_reach=1.0,   # fragments per foot, largest m, largest:smallest, max m from the foot
     hero_calm=3.5,       # m: no platform swell within this of a hero rock (r7m: a lit crest replaced the hero's dark shadow pool)
     slab_thr=(0.55, 0.72),# metaball level of the slab edge (outer, inner): a ~0.3 m rounded edge
     slab_gate=1.0,       # weight of the gate lane (chan) in the slab field
-    slab_h=0.11,         # m: slab top over the surrounding sand (+-30 % undulation; bar < 0.15)
+    slab_h=0.08,         # m: slab top over the surrounding sand (+-30 % undulation; bar < 0.15)
     slab_lap=0.035,      # m: sand laps the slab edges up to this (+- noise at 0.35 m): a ragged waterline, not a ring
     bury=0.07,           # rock bases buried by this share of the rock's height in a sand skirt (critic r2: 5-10 %)
     bury_r=0.4,          # m: the skirt's fall-off
@@ -267,13 +270,20 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     warp = smooth_noise(G, rng, 1.6, 2)   # r2b: broad outline (0.8 m warp read as jagged facets)
     seeds = [(x, y, P['slab_sigma']) for (x, y) in hills]
     seeds += [(it['at'][0], it['at'][1], P['hero_sigma']) for it in rock_items if any(r_ in it.get('role', '') for r_ in P['hero_roles'])]
+    cams = dict(man.get('cams', {})); cams.update(man.get('cams_v8', {}))
+    hc, hd, hsg = P['hero_front']
+    if hc in cams:
+        for it in rock_items:
+            if 'focal bommie' not in it.get('role', ''): continue
+            dx_, dy_ = cams[hc]['at'][0] - it['at'][0], cams[hc]['at'][1] - it['at'][1]; dl_ = math.hypot(dx_, dy_) or 1
+            seeds += [(it['at'][0] + dx_ / dl_ * d_, it['at'][1] + dy_ / dl_ * d_, hsg) for d_ in hd]
     gmb = P['slab_gate'] * chan
     for (x, y, sg) in seeds: gmb = gmb + np.exp(-((G.X - x) ** 2 + (G.Y - y) ** 2) / sg ** 2)
     gw = gmb * (1 + 0.25 * warp / 0.6) + 0.07 * smooth_noise(G, rng, 0.4, 2) / 0.6      # r4: a broken outline
     gy_m, gx_m = np.gradient(ndimage.gaussian_filter(gw, 0.1 / res), res); gl_ = np.hypot(gx_m, gy_m) + 1e-6
     upf = np.clip((gx_m * u[0] + gy_m * u[1]) / gl_, 0, 1); leef = np.clip(-(gx_m * u[0] + gy_m * u[1]) / gl_, 0, 1)
     th0, th1 = P['slab_thr']
-    slab = sstep(th0, th0 + (th1 - th0) * (1 - 0.8 * upf), gw)   # the up-current edge a scoured step (lip), the lee a ramp
+    slab = sstep(th0, th0 + (th1 - th0) * (1 - 0.5 * upf), gw)   # r5: softer step (critic r4)   # the up-current edge a scoured step (lip), the lee a ramp
     sl_lab, nslab = ndimage.label(slab > 0.05); sl_area = np.bincount(sl_lab.ravel()) * res * res
     small = np.isin(sl_lab, np.nonzero(sl_area < 1.5)[0]) & (sl_lab > 0); slab = np.where(small, 0, slab)   # no slivers (other roofs' lanes)
     nslab = int((sl_area[1:] >= 1.5).sum())
@@ -322,7 +332,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         i0, i1, j0, j1 = I.min(), I.max() + 1, J.min(), J.max() + 1
         Xs, Ys = G.X[i0:i1, j0:j1], G.Y[i0:i1, j0:j1]
         D = np.sort(np.stack([np.hypot(Xs - a, Ys - b) for a, b in S]), 0)
-        if len(S) > 1: crk[i0:i1, j0:j1] = np.maximum(crk[i0:i1, j0:j1], (1 - sstep(0.04, 0.2, D[1] - D[0])) * (lab2[i0:i1, j0:j1] == k))
+        if len(S) > 1: crk[i0:i1, j0:j1] = np.maximum(crk[i0:i1, j0:j1], (1 - sstep(0.06, 0.3, D[1] - D[0])) * (lab2[i0:i1, j0:j1] == k))
         for _ in range(crr.randint(*P['potholes'])):
             q = crr.randrange(len(I)); r0 = crr.uniform(0.2, 0.35)
             pot[i0:i1, j0:j1] = np.maximum(pot[i0:i1, j0:j1], sstep(r0, r0 * 0.4, np.hypot(Xs - G.xs[J[q]], Ys - G.ys[I[q]])) * (lab2[i0:i1, j0:j1] == k))
@@ -368,8 +378,8 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     # chroma, and never below the rock's median value (nothing on the floor darker than the rock it broke from)
     lum_ = lambda c: float(np.dot(c, (0.2126, 0.7152, 0.0722)))
     rc_med = np.median(RC, 0); L_med = lum_(rc_med)
-    def rubble_col(c, k):
-        c = (0.5 * np.asarray(c) + 0.5 * rc_med) * np.array((1.06, 1.0, 0.9)); l = lum_(c)   # r4: reef-rock warm (pale grey read blue-grey)
+    def rubble_col(c, k, own=0.5):
+        c = (own * np.asarray(c) + (1 - own) * rc_med) * np.array((1.06, 1.0, 0.9)); l = lum_(c)   # r4: reef-rock warm (pale grey read blue-grey)
         l2 = max(l, L_med) * k; return np.clip(c * (l2 / max(l, 1e-4)), 0, 1)
     # one rock radius per rock body (critic r2: aprons within one rock radius); bodies that touch count as one, capped by apron_max
     rlab, nr_ = ndimage.label(rock); r_eq = np.sqrt(np.bincount(rlab.ravel()) * res * res / math.pi); r_eq[0] = 0
@@ -381,21 +391,37 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     nrm_x = ndimage.sobel(rock.astype(float), 1)[E[:, 0], E[:, 1]]; nrm_y = ndimage.sobel(rock.astype(float), 0)[E[:, 0], E[:, 1]]
     nl_ = np.hypot(nrm_x, nrm_y) + 1e-6; lee_e = np.clip(-(nrm_x * u[0] + nrm_y * u[1]) / nl_, 0, 1)   # outward normal = -grad(rock)
     w = np.clip(hE, 0.1, 2.5) * (0.25 + 0.75 * lee_e); w = w / w.sum()
-    # r4: massed aprons only: the most-shed rock feet the cameras see (height x lee x near a camera's look point), >= 3 m apart, one per rock
-    cams = dict(man.get('cams', {})); cams.update(man.get('cams_v8', {}))
-    Ex, Ey = G.xs[E[:, 1]], G.ys[E[:, 0]]; vis = np.zeros(len(E))
-    for c in cams.values():
-        if 'look' in c: vis = np.maximum(vis, np.exp(-np.hypot(Ex - c['look'][0], Ey - c['look'][1]) / 4.0))
-    lab_e = rlab[E[:, 0], E[:, 1]]; score = w * vis; sites = []
-    for k in np.argsort(-score):
-        if len(sites) >= P['aprons']: break
-        if any(math.hypot(Ex[k] - a, Ey[k] - b) < 3.0 or lab_e[k] == l_ for a, b, l_ in sites): continue
-        sites.append((Ex[k], Ey[k], lab_e[k]))
-    dsite = np.min([np.hypot(Ex - a, Ey - b) for a, b, _ in sites], 0)
-    wa = w * np.exp(-(dsite / P['apron_spread']) ** 2); wa = wa / wa.sum()
-    n_ev = P['apron_breaks'] * len(sites)
-    log(f'aprons at {[(round(a, 1), round(b, 1)) for a, b, _ in sites]}')
-    src = [('edge', E[k]) for k in rng.choice(len(E), size=n_ev, p=wa)] + [('col', it) for it in colonies for _ in range(P['colony_clusters'])]
+    # r5 (critic r4: aprons must be BUILT, not scattered): at each named foot 5-9 chunky angular fragments, sizes falling 5:1, half-buried,
+    # the largest against the rock at the foot the cameras face, none beyond apron_reach; the rock's own hue
+    Ex, Ey = G.xs[E[:, 1]], G.ys[E[:, 0]]; lab_e = rlab[E[:, 0], E[:, 1]]; on_ = -nrm_x / nl_, -nrm_y / nl_
+    cam_at = [np.array(c['at'][:2]) for c in cams.values() if 'at' in c]; arr = random.Random(seed + 41); built = []
+    for it in rock_items:
+        if not any(r_ in it.get('role', '') for r_ in P['apron_roles']): continue
+        ci_, cj_ = [int(round(v)) for v in G.ij(it['at'][0], it['at'][1])]
+        if not (0 <= ci_ < G.ny and 0 <= cj_ < G.nx): continue
+        lb = rlab[ci_, cj_] if rock[ci_, cj_] else rlab[ni[ci_, cj_], nj[ci_, cj_]]
+        ks = np.nonzero(lab_e == lb)[0]
+        if not len(ks): continue
+        cn = min(cam_at, key=lambda c: math.hypot(c[0] - it['at'][0], c[1] - it['at'][1]))
+        tox, toy = cn[0] - Ex[ks], cn[1] - Ey[ks]; tl_ = np.hypot(tox, toy) + 1e-6
+        face = np.clip((on_[0][ks] * tox + on_[1][ks] * toy) / tl_, 0, 1)
+        k0 = ks[np.argmax(face * (0.5 + 0.5 * lee_e[ks]) + 0.05 * np.array([arr.random() for _ in ks]))]
+        fx, fy, ox, oy = Ex[k0], Ey[k0], on_[0][k0], on_[1][k0]; tx_, ty_ = -oy, ox
+        n_f = arr.randint(*P['apron_n']); _, kc = tree.query([fx, fy]); base_c = RCs[kc]; age = arr.expovariate(1 / 2.5)
+        for q in range(n_f):
+            fq = q / max(1, n_f - 1); L_ = P['apron_L'] * (1 / P['apron_ratio']) ** fq * arr.uniform(0.85, 1.1)
+            out_ = (0.42 * L_ if q == 0 else 0.12 + (P['apron_reach'] - 0.2) * fq * arr.uniform(0.55, 1.0))
+            along = 0.0 if q == 0 else arr.gauss(0, 0.25 + 0.3 * fq)
+            px_, py_ = fx + ox * out_ + tx_ * along, fy + oy * out_ + ty_ * along
+            pi_, pj_ = [int(round(v)) for v in G.ij(px_, py_)]
+            if not (0 <= pi_ < G.ny and 0 <= pj_ < G.nx) or rock[pi_, pj_] or d_rock[pi_, pj_] > P['apron_reach']: continue
+            geo = RR.fracture(arr, age, L=L_, sink_share=arr.uniform(0.45, 0.6))
+            if not geo: continue
+            V, F_ = geo[0]
+            pieces.append(dict(x=px_, y=py_, yaw=arr.uniform(0, 2 * math.pi), V=V, F=F_, col=rubble_col(base_c, arr.uniform(0.95, 1.05), own=0.8), size=L_, age=age))
+        built.append((round(float(fx), 1), round(float(fy), 1), it.get('role', '')[:24]))
+    log(f'built aprons: {built}')
+    src = []   # r4's massed aprons at camera-visible lee feet: tools/floor 0.4.0 in git history
     vmag = np.hypot(vx, vy) + 1e-6
     taken = np.zeros((G.ny // 2 + 1, G.nx // 2 + 1), bool)
     for kind, s_ in src:
@@ -470,7 +496,9 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     hash_ = np.clip(np.maximum(hash_, ndimage.gaussian_filter(lag, 0.1 / res) * (1 - pav) * (1 - rubc) * (~rock)), 0, 1)   # lag in the hollows
     fine = np.clip(1 - pav - rubc - hash_, 0, 1) * (~rock)
     ripple = sstep(0.5, 0.85, tau) * (1 - sstep(1.4, 1.7, tau)) * sstep(1.5, 3.0, d_rock) * sstep(0.02, 0.06, t)   # r4: open channels only
-    warm = np.clip(ndimage.gaussian_filter(rub, 0.5 / res) * 3, 0, 1) * (1 - rubc) * (~rock)      # coarser warmer band round the aprons
+    d_hb = ndimage.distance_transform_edt(~((slab > 0.5) | (rubc > 0.3))) * res    # r5: a warm coarse shell band ~1 m round pavement and aprons
+    warm = (1 - sstep(0.2, 0.7, d_hb)) * (1 - pav) * (1 - rubc) * (~rock)
+    hash_ = np.maximum(hash_, 0.6 * warm); fine = np.clip(1 - pav - rubc - hash_, 0, 1) * (~rock)
     bed = np.zeros_like(z); grass_col = []
     for it in items:
         if 'seagrass' not in it['p']: continue
@@ -490,10 +518,23 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     fr = np.argwhere((braw > 0.04) & (braw < 0.6) & ~meadow & ~rock)
     if len(fr):
         gc = np.median(grass_col, 0) if grass_col else np.array((0.30, 0.42, 0.18))
-        for k in srr.sample(range(len(fr)), min(len(fr), 900)):
-            i_, j_ = fr[k]
-            if srr.random() > braw[i_, j_] * 1.6: continue                    # thinning outward
-            shoots.append(dict(x=G.xs[j_] + srr.uniform(-.025, .025), y=G.ys[i_] + srr.uniform(-.025, .025), h=srr.uniform(0.22, 0.40) * (0.6 + braw[i_, j_]),
+        # r5 (critic r4: even blade scatter): the fringe is 3-4 TUFTS per meadow within ~1.5 m of it, 20-35 blades each
+        mlab, nm_ = ndimage.label(meadow); dm, (mi, mj) = ndimage.distance_transform_edt(~meadow, return_indices=True)
+        cand = fr[(dm[fr[:, 0], fr[:, 1]] * res > 0.3) & (dm[fr[:, 0], fr[:, 1]] * res < 1.5)]
+        tufts = []
+        for lb in range(1, nm_ + 1):
+            ck = cand[mlab[mi[cand[:, 0], cand[:, 1]], mj[cand[:, 0], cand[:, 1]]] == lb]
+            if not len(ck): continue
+            got = []
+            for k in srr.sample(range(len(ck)), min(len(ck), 400)):
+                x_, y_ = G.xs[ck[k][1]], G.ys[ck[k][0]]
+                if all(math.hypot(x_ - a, y_ - b) > 1.0 for a, b in got): got.append((x_, y_))
+                if len(got) >= srr.randint(2, 3): break
+            tufts += got
+        for (tx0, ty0) in tufts:
+          for _ in range(srr.randint(20, 35)):
+            rr_ = 0.16 * math.sqrt(srr.random()); aa_ = srr.uniform(0, 2 * math.pi); i_, j_ = [int(round(v)) for v in G.ij(tx0, ty0)]
+            shoots.append(dict(x=tx0 + rr_ * math.cos(aa_), y=ty0 + rr_ * math.sin(aa_), h=srr.uniform(0.22, 0.42) * (1 - 0.6 * rr_ / 0.16),
                                yaw=math.atan2(u[1], u[0]) + srr.gauss(0, 0.5), lean=srr.uniform(0.15, 0.5), col=np.clip(gc * srr.uniform(1.2, 1.5), 0, 1)))   # r4: r3's thin dark sprigs read black
     log(f'seagrass fringe: {len(shoots)} stray shoots')
     grass_ok = (tau < 0.8) & (t > 0.1) & (d_rock > 1.5) & (pav < 0.1) & (rubc < 0.1)

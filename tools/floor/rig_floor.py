@@ -1,4 +1,4 @@
-"""rig_floor 0.4.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
+"""rig_floor 0.5.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
 
 add(dir, sandm, vc_material=None, hide=None) -> dict(soft=obj, hard=obj, rubble=obj, hard_objs=[...])
   - floor_soft.glb + floor_hard.glb: one continuous floor split by substrate. Both take M_FloorLayers, a copy of the scene's sand material
@@ -47,7 +47,7 @@ def floor_material(sandm, flow):
         if n.type == 'MAPPING':
             n.inputs['Rotation'].default_value = (0, 0, math.atan2(flow[1], flow[0]))
         if n.type == 'TEX_WAVE':   # broad soft ripples 0.5-1 m along the current (critic r1 ask c; SANDM's were ~0.34 m)
-            n.inputs['Scale'].default_value *= 0.45; n.inputs['Distortion'].default_value = 2.0
+            n.inputs['Scale'].default_value *= 1.3; n.inputs['Distortion'].default_value = 1.2   # r5: broad low ripples 20-30 cm (critic r4)
         if n.type == 'BUMP': n.inputs['Distance'].default_value = 0.02
     geo = N.new('ShaderNodeNewGeometry')
     fa = N.new('ShaderNodeVertexColor'); fa.layer_name = 'floorA'
@@ -75,7 +75,7 @@ def floor_material(sandm, flow):
     nz = node('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], nz.inputs['Vector'])
     pit = node('ShaderNodeTexVoronoi', feature='SMOOTH_F1'); pit.inputs['Scale'].default_value = 9.0; L.new(geo.outputs['Position'], pit.inputs['Vector'])
     # r3 (critic r2): cooler grey, ONE value step darker than the sand; pits and coralline mild (nothing darker than rock shadows)
-    patina = mixc(nz.outputs['Fac'], lin((0.58, 0.54, 0.48)), lin((0.50, 0.47, 0.42)))   # neutral limestone grey (cool grey read blue under water, r3a)
+    patina = mixc(nz.outputs['Fac'], lin((0.55, 0.545, 0.52)), lin((0.46, 0.46, 0.44)))   # r5: cooler neutral, 15-20 % under the sand in frame   # neutral limestone grey (cool grey read blue under water, r3a)
     pinkk = math_('GREATER_THAN', nz.outputs['Fac'], 0.68)
     patina = mixc(math_('MULTIPLY', pinkk, 0.3), patina, lin((0.70, 0.63, 0.63)))
     pavc = mixc(math_('MULTIPLY', math_('LESS_THAN', pit.outputs['Distance'], 0.18), 0.35), patina, lin((0.52, 0.53, 0.50)))

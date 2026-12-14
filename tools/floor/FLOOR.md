@@ -75,3 +75,11 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - floor_far.glb: the floor runs 120 m on into the fog (r3: hard dark far band).
 - R16 now tests every seat-hard item's FOOTPRINT (lowest 12 cm) against standing rock or hard >= 0.5; the build lays slab under each footprint + 0.25 m, bare. r6 (0.3.0) fails it on 3 items; r7 26/26.
 - r7 view pav/rub/hash/fine: key 39/1/26/35, gate 26/0/37/36, wide 50/0/22/28, player 33/0/24/42, school 0/0/32/68.
+
+## Round 5 (0.5.0, critic r4: fable_v8_floor_r4_pair.md)
+- Built aprons (apron_roles: focal bommie, key fg frame, player fg anchor, school head): 5-9 fragments per foot, 0.40 m falling 5:1, largest against the rock at the edge facing the nearest camera, none beyond 1 m, half-buried, 80 % own rock hue. Replaces r4's massed/settled aprons (git history 0.4.0).
+- Focal plate runs on 1.5-2.3 m toward the key camera (hero_front); free-colony slabs tighter (sigma .6) so pavement isn't the whole foreground; softer up-current step; slab 8 cm; broader cracks.
+- Warm coarse band 0.2-0.7 m round slabs and aprons (hash class + floorB.a warm). Ripples 20-30 cm (rig wave x1.3) in open channels only.
+- Seagrass fringe = 2-3 tufts per meadow 0.3-1.5 m out, 20-35 blades each.
+- rig 0.5.0: slab cooler neutral; in frame player slab .58 vs fine .69 (17 % darker).
+- r8 view pav/rub/hash/fine: key 36/3/35/27, gate 12/0/48/40, wide 31/1/36/32, player 22/2/37/40, school 0/2/33/65. R16 26/26 footprints.
