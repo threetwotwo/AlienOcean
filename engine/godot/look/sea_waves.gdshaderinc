@@ -107,7 +107,7 @@ float sea_tap_off(int k, int n, float r) {          // tap k's place along the s
 // the drawn slope at a pixel: (dh/dx, dh/dy) island, and the slope variance the pixel does not draw.
 // x = the pixel's island xy, Xl = its still-water point, cam = island camera, P = island pixel point.
 // 0.2.0: sea_slope_j also hands back cascades 0-1's squeeze sums (jxx, jyy, jxy) where it read them at mip 0 (jl = 1),
-// the very reads sea_foam_read's fold takes (s01 = the slope sum of cascades 0-2, without the 0.32 m ringlets), so the foam reuses them (sea_foam_read_j) instead of reading them again.
+// the very reads sea_foam_read's fold takes (s01 = cascades 0-1's slope sum alone, the long swell), so the foam reuses them (sea_foam_read_j) instead of reading them again.
 vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, out vec3 jc0, out vec3 jc1, out vec2 jl, out vec2 s01) {
 	jc0 = vec3(0.0); jc1 = vec3(0.0); jl = vec2(0.0); s01 = vec2(0.0);
 	if (sea_on < 0.5 || (sea_prof & 4) != 0) return vec3(0.0, 0.0, 0.0047);
@@ -174,12 +174,12 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, out vec3 jc0, o
 		}
 		a *= gm; b *= gm;
 		sx += w * a.x; sy += w * a.y;
-		if (c < 3) s01 += w * a.xy;   // the slope without the finest cascade (0.32 m ringlets): style A's underside mirror reads it (look thread 14 Dec r2)
 		dxx += w * a.z; dyy += w * b.x; dxy += w * b.y;
 		float un = (1.0 - w * w) * gm * gm;
 		vxx += un * sea_c_sel(sea_mom_x, c);
 		vyy += un * sea_c_sel(sea_mom_y, c);
 		if (c < 2) {
+			s01 += w * a.xy;   // the long swell's slope alone (cascades 0-1): style A's underside mirror reads it (look thread 13 Dec)
 			j0xx += a.z; j0yy += b.x; j0xy += b.y;
 			if (lod <= 0.0) { if (c == 0) { jc0 = vec3(a.z, b.x, b.y); jl.x = 1.0; } else { jc1 = vec3(a.z, b.x, b.y); jl.y = 1.0; } }
 		}

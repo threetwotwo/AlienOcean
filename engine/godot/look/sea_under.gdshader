@@ -140,9 +140,8 @@ void fragment() {
 	// into the surface; w_glow ends a rising ray at the surface (length 0 from depth 0) and the floor term was gone, so those
 	// facets drew black flecks. Such a ray meets the surface again and goes on near grazing (a second reflection): it sees the
 	// water's level glow and the far floor, so the mirror is read along the ray held just below level
-	// lever AO_MIRROR_SWELL=g (look thread, critics: keep the ripple breakup at about twice today's size, no fine ringlets and
-	// no closed loops): style A's mirror normal from cascades 0-2 (250 m, 21 m, 2.6 m) x g, the 0.32 m cascade left out.
-	// r1 (cascades 0-1 only) lost: a smooth warp field closes contours into rings (oil slick) and the rock mirror went to one slab
+	// lever AO_MIRROR_SWELL=g (look thread 13 Dec, critics on MIRROR_SOFT: keep the ripple breakup, but one larger, softer
+	// scale that matches the long swell, no fine ringlets): style A's mirror normal from cascades 0-1 alone (250 m, 21 m) x g
 	vec2 smir = water_mirror_swell > 0.0 ? s01 * water_mirror_swell : S.xy * 0.45;
 	vec3 Rr = reflect(I, (water_style > 0.5 && water_style < 1.5) ? normalize(vec3(smir, -1.0)) : Nm);   // style A: the mirror read through a calmer normal (soft painted patches, no rings)
 	Rr = normalize(vec3(Rr.xy, min(Rr.z, -0.05)));
