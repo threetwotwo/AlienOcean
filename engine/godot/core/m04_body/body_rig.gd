@@ -6299,6 +6299,18 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		if not thalassa_exact and (not is_finite(fgy) or absf(fgy - floor_here) > 0.36 or fn.y < 0.56):
 			fn = s.shore_floor_normal
 			fgy = floor_here     # FIX (stress J7): ground more than a step above or below her, or too steep to walk (Thalassa's 0.56), is a wall or a drop, not a foothold
+		if sw_plan and slope_gait and get_normal != null:
+			# SWING FOOT'S PLANE (motion 10 r1, critique r0 F2: "an arm poking out" up the ramp: the stumble reflex, fired by
+			# a toe in the slope). ROOT: a swinging foot was drawn along the ground under it at that instant, while its
+			# plan clears a footprint laid along its LANDING's plane (foot_placer _sole_need): over the flat ground in
+			# front of a ramp the foot was level, toe forward into the rising ground the plan had it tilted along. A
+			# swinging foot turns from the plane it left to the plane it lands on, early in the swing (it is carried, not
+			# standing on what is under it)
+			var n_a: Vector3 = get_normal.call(fst.from.x, fst.from.z)
+			var n_b: Vector3 = get_normal.call(fst.to.x, fst.to.z)
+			if n_a.y < 0.56: n_a = s.shore_floor_normal
+			if n_b.y < 0.56: n_b = s.shore_floor_normal
+			fn = BM.nrm(n_a.lerp(n_b, smoothstep(0.0, 0.35, fst.t)))
 		var plane_g := fgy     # the real ground under the foot (the swing floor below may sit higher), for the sole plane test
 		var swing_lift := maxf(0.0, fst.pos.y - floor_here)
 		if not thalassa_exact and get_floor != null:
@@ -6775,6 +6787,10 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					for tp in [Vector3(0, 0.15 + fd_toe, -0.035 - fd_ank), Vector3(0, 0.11 + fd_ball, -0.046 + fd_line)]:
 						var tq: Vector3 = solved.finMat * tp
 						var tg: float = get_floor.call(tq.x, tq.z)
+						# (above her floor as it carries on under the foot: on a slope the ground a toe's length ahead is 9 cm
+						# higher than the ground under the ankle, and every toe-off up a ramp, the toes last to leave the
+						# ground, read as a toe caught in rock)
+						if slope_gait and is_finite(plane_g): tref = maxf(tref, plane_g - (fn.x * (tq.x - fx) + fn.z * (tq.z - fz)) / maxf(0.3, fn.y))
 						if is_finite(tg) and is_finite(tref) and tg - tref > 0.03 and tg - tref < 0.36 and tg - tq.y > 0.01:
 							caught = true
 				toe_caught[foot_k] = caught
