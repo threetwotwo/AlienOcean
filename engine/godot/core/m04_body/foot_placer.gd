@@ -475,6 +475,66 @@ func _other_at(side: String, rem: float) -> Vector3:
 	var u := clampf(o.t + rem / maxf(o.dur, 1e-3), 0.0, 1.0)
 	return o.from.lerp(o.to, u * u * u * (u * (u * 6.0 - 15.0) + 10.0))
 
+## ONE FOOT PER TREAD (motion 10 r1, critique r0 F3: "stairs are step-together-pause"). ROOT: a landing is planned from
+## her hip and her speed alone (her hip at touch-down plus a lead), and only then moved to ground a foot can stand on.
+## On open ground her travel in a step puts that spot a step past the foot she stands on, so the feet alternate without
+## anything saying so. On a flight the footholds are a tread apart: the spot came down on the tread nearest it, which at
+## her climbing pace is the stance foot's own tread as often as not (the feet stood together, 2 cm apart, on 5 of the 8
+## treads of B37, the lead foot having gone up two treads at once to get there). Walking on, a swing passes the foot
+## she stands on: where its foothold is on the stance foot's tread and the flight goes on along her travel (a riser
+## within a stride, up or down), the foothold is the next tread's, when the foot fits there and her hip serves it.
+## And the other way: a spot two risers past the stance foot is brought back to the tread between (the step onto a
+## flight at flat-ground pace went up two treads at once, which is what left the trailing foot three treads below
+## its next foothold, out of a step's rise, so it could only join).
+## `dir` is her travel at touch-down (unit, xz). `spot` is the foothold the rig's check gave for the planner's spot.
+var stair_alt := true          # tests: false plants the old pairing (stress --fault stairpair)
+const TREAD_SEEK := 0.48       # m past the planner's spot the next tread is looked for (a tread and a foot)
+func _tread_pass(from: Vector3, spot: Vector3, fyaw: float, hip_td, stance, dir: Vector2) -> Vector3:
+	if not stair_alt or stance == null or ground_at == null or target_filter == null or dir.length() < 0.5: return spot
+	var gs: float = ground_at.call(stance.x, stance.z, INF)
+	var g1: float = ground_at.call(spot.x, spot.z, INF)
+	if not is_finite(gs) or not is_finite(g1): return spot
+	if normal_at != null and ((normal_at.call(stance.x, stance.z) as Vector3).y < 0.995 or (normal_at.call(spot.x, spot.z) as Vector3).y < 0.995): return spot     # (a slope is no flight)
+	var a_spot: float = (spot.x - stance.x) * dir.x + (spot.z - stance.z) * dir.y
+	var same: bool = absf(g1 - gs) <= 0.02
+	# (a foothold on the stance foot's own ground that passes it by a stride is a step along a deep tread or a landing)
+	if same and a_spot > 0.20: return spot
+	if not same and a_spot < 0.0: return spot     # (behind the stance foot: she is not walking on past it)
+	# the risers along her travel from the stance foot on: where the first one is, and the second (the far edge of the
+	# next tread), looked for to a tread and a foot past the spot
+	var lat := Vector2(spot.x - stance.x - dir.x * a_spot, spot.z - stance.z - dir.y * a_spot)     # (along the swing's own line)
+	var g_prev := gs
+	var r1 := -1.0
+	var r2 := -1.0
+	var sgn := 0.0
+	var n := int((maxf(a_spot, 0.0) + TREAD_SEEK) / 0.03)
+	for k in range(1, n + 1):
+		var a := k * 0.03
+		var g: float = ground_at.call(stance.x + lat.x + dir.x * a, stance.z + lat.y + dir.y * a, INF)
+		if not is_finite(g): break
+		if absf(g - g_prev) > 0.03:
+			if r1 < 0.0:
+				if absf(g - gs) > 0.36: return spot     # (a wall or a drop, not a tread)
+				r1 = a; sgn = signf(g - g_prev)
+			elif signf(g - g_prev) != sgn: return spot     # (up and down again: a kerb or a block, not a flight)
+			else:
+				r2 = a
+				break
+		g_prev = g
+	if r1 < 0.0: return spot     # (no flight along her way)
+	if not same and (r2 < 0.0 or a_spot < r2): return spot     # (the next tread already)
+	# the next tread's foothold: from its near edge on, the first spot the foot fits and her hip serves
+	var g_next: float = ground_at.call(stance.x + lat.x + dir.x * (r1 + 0.015), stance.z + lat.y + dir.y * (r1 + 0.015), INF)
+	var far: float = r2 if r2 > 0.0 else r1 + 0.27
+	var k2 := 0
+	while r1 + k2 * 0.03 < far:
+		var a2 := r1 + k2 * 0.03
+		k2 += 1
+		var c: Vector3 = target_filter.call(from, Vector3(stance.x + lat.x + dir.x * a2, spot.y, stance.z + lat.y + dir.y * a2), fyaw, hip_td, stance)
+		var gc: float = ground_at.call(c.x, c.z, INF)
+		if is_finite(gc) and absf(gc - g_next) <= 0.02 and (c.x - stance.x) * dir.x + (c.z - stance.z) * dir.y > 0.05: return c
+	return spot
+
 ## SWING PLAN, the part that needs this tick's hip (called by the rig for a swinging foot on the ground, once the pelvis
 ## is placed). `hold` (ankle: Vector3) -> Vector3 is the leg: the nearest spot to `ankle` it can hold the ankle at (at
 ## that height where it can, higher where the leg is too short). The swing's own path (advance: f.raw) is taken to
@@ -794,6 +854,11 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var arc: Array = arc_at.call(rem)
 		var pyw: float = pelvis_at.call(side, rem, yaw + arc[0])
 		return Vector3(lp.x + arc[1] + cos(pyw) * sg * config.stanceHalfWidth, lp.y, lp.z + arc[2] - sin(pyw) * sg * config.stanceHalfWidth)
+	# her travel's direction (unit, xz) `rem` s from now, null vector when she is not walking on (_tread_pass)
+	var travel_at := func(rem: float) -> Vector2:
+		var arc: Array = arc_at.call(rem)
+		var v := Vector2(arc[3], arc[4])
+		return v.normalized() if (v.length() > 0.30 and des_speed > 0.30) else Vector2.ZERO
 	var ideal_l: Vector3 = target_at.call("L", 0.0)
 	var ideal_r: Vector3 = target_at.call("R", 0.0)
 
@@ -859,6 +924,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				var to_prev := f.to_raw
 				f.to_raw = Vector3(lerpf(f.to_raw.x, tg.x, rk), lp.y, lerpf(f.to_raw.z, tg.z, rk))
 				var cand: Vector3 = target_filter.call(f.from, f.to_raw, f.to_yaw, hip_at.call(key, rem_t), _stance_of(key, rem_t))
+				if walk_sup: cand = _tread_pass(f.from, cand, f.to_yaw, hip_at.call(key, rem_t), _stance_of(key, rem_t), travel_at.call(rem_t))
 				var dxz := Vector2(cand.x - f.to.x, cand.z - f.to.z).length()
 				# (in units of pace, not of ticks: 5 cm a tick was 3 m/s at 60 Hz and 6 at 120. And on open ground at any
 				# gait: it was the run's rule alone, and walking, a spot that moved 5.3 cm in a tick as she began to turn
@@ -1235,7 +1301,9 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		f.to_raw = f.to
 		f.from_yaw = f.yaw
 		f.to_yaw = foot_yaw_at.call(key, f.dur)
-		if target_filter != null: f.to = target_filter.call(f.from, f.to, f.to_yaw, hip_at.call(key, f.dur), _stance_of(key, f.dur))
+		if target_filter != null:
+			f.to = target_filter.call(f.from, f.to, f.to_yaw, hip_at.call(key, f.dur), _stance_of(key, f.dur))
+			if walk_sup: f.to = _tread_pass(f.from, f.to, f.to_yaw, hip_at.call(key, f.dur), _stance_of(key, f.dur), travel_at.call(f.dur))
 		f.stepping = true
 		f.uh_last = 0.0; f.off = Vector3.ZERO; f.off_uh = 0.0
 		if ground_at != null:

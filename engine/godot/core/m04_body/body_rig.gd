@@ -5762,6 +5762,41 @@ static func _foot_ground(get_floor, get_normal, p: Vector3, floor_here: float) -
 	if get_normal != null and (get_normal.call(p.x, p.z) as Vector3).y < 0.56: return floor_here
 	return g
 
+## SUPPORT LINE (see solve_walk_wade): the line between the grounds her feet stand on. {a: anchor (xz, y its ground),
+## d: unit xz along the line, k: slope (m of ground per m along), lo, hi: the lowest and highest ground on it}; empty
+## when there is no line (both feet in the air, or standing together: the floor under her centre rules, as it did)
+var support_line := true       # tests: false plants the floor under her centre (stress --fault stairstep)
+var _sup := {}
+const SUP_MIN_SPAN := 0.10     # m: feet (or a swing's two ends) nearer than this along the ground span no line
+func _support_line(fl: Dictionary, fr: Dictionary, get_floor, get_normal, floor_here: float) -> Dictionary:
+	if fl.stepping and fr.stepping: return {}
+	var a: Vector3; var b: Vector3; var anchor: Vector3
+	var ga: float; var gb: float
+	if fl.stepping or fr.stepping:
+		var sw: Dictionary = fl if fl.stepping else fr
+		var st: Dictionary = fr if fl.stepping else fl
+		a = sw.from; b = sw.to
+		ga = _foot_ground(get_floor, get_normal, a, floor_here); gb = _foot_ground(get_floor, get_normal, b, floor_here)
+		anchor = Vector3(st.pos.x, _foot_ground(get_floor, get_normal, st.pos, floor_here), st.pos.z)
+	else:
+		a = fl.pos; b = fr.pos
+		ga = _foot_ground(get_floor, get_normal, a, floor_here); gb = _foot_ground(get_floor, get_normal, b, floor_here)
+		anchor = Vector3(a.x, ga, a.z)
+	var d := Vector2(b.x - a.x, b.z - a.z)
+	var span := d.length()
+	if span < SUP_MIN_SPAN: return {}
+	return {"a": anchor, "d": d / span, "k": (gb - ga) / span, "lo": minf(anchor.y, minf(ga, gb)), "hi": maxf(anchor.y, maxf(ga, gb))}
+
+## the support line's ground at (x, z); `g_there` (finite) widens its ends to the floor there (the look ahead: past
+## her feet the line goes on as far as the ground does)
+func _sup_at(sup: Dictionary, x: float, z: float, g_there: float) -> float:
+	var a: Vector3 = sup.a
+	var d: Vector2 = sup.d
+	var lo: float = sup.lo; var hi: float = sup.hi
+	if is_finite(g_there):
+		lo = minf(lo, g_there); hi = maxf(hi, g_there)
+	return clampf(a.y + float(sup.k) * ((x - a.x) * d.x + (z - a.z) * d.y), lo, hi)
+
 func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _query, sense = null, on_footstep = null, _ray = null, _solid = null) -> Dictionary:
 	var sdt := clampf(dt, 0.0001, 0.05)
 	var yaw: float = s.yaw
@@ -5979,6 +6014,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# landing ground as it travels). On smooth ground that is the floor itself; on stairs the body rises and sinks
 		# with the steps, not as her centre crosses each riser.
 		var tgt_dg := 0.0
+		_sup = {}
 		if not s.shore_is_airborne:
 			var lo := INF
 			var hi := -INF
@@ -5990,6 +6026,17 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					gf = lerpf(g0, g1, smoothstep(0.0, 1.0, fst3.t))
 				lo = minf(lo, gf); hi = maxf(hi, gf)
 			tgt_dg = clampf(floor_here, lo, hi) - floor_here
+			if support_line:
+				# SUPPORT LINE (motion 10 r1, critique r0 F3: "continuous pelvis rise"). ROOT of the pelvis going up a flight
+				# in bursts (1.2-1.8 m/s for 0.15 s as her centre crossed each riser, then still: the pause on every tread):
+				# between her feet's grounds the pelvis took the floor under her CENTRE, and on a flight that floor is a
+				# stair function. Her legs carry the pelvis on the line between the grounds they stand on: the ground of the
+				# foot she stands on, and from there along the line to the other foot's (a swinging foot: the line from the
+				# ground it left to the ground it lands on, which on a flight is the same line). On level ground and on a
+				# ramp that line is the floor itself; on a flight it is the flight's slope, so the pelvis rises with her
+				# travel, not with the risers
+				_sup = _support_line(loco.footL, loco.footR, get_floor, get_normal, floor_here)
+				if not _sup.is_empty(): tgt_dg = _sup_at(_sup, s.pos.x, s.pos.z, NAN) - floor_here
 		support_dg = lerpf(support_dg, tgt_dg, BM.expk(14.0, sdt))
 		hip_h += support_dg
 	if not thalassa_exact and get_floor != null:
@@ -6404,7 +6451,13 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					var hp: Vector3 = pelvis_pos + trav + (hip - pelvis_pos).rotated(Vector3.UP, da_t)
 					if get_floor != null:
 						var gp: float = get_floor.call(s.pos.x + trav.x, s.pos.z + trav.z)
-						if is_finite(gp): hp.y += clampf(gp - floor_here, -0.36, 0.36)
+						if is_finite(gp):
+							# (SUPPORT LINE: her hip goes on along the line her legs carry it on, as far as the ground goes on.
+							# Carried up a whole riser the tick her centre would cross it, the foot she stood on up a flight was
+							# always "out of reach in 0.2 s": every swing on the stairs was cut to the shortest there is, 0.18 s,
+							# and she waited the rest of each step out with both feet down)
+							if _sup.is_empty(): hp.y += clampf(gp - floor_here, -0.36, 0.36)
+							else: hp.y += clampf(_sup_at(_sup, s.pos.x + trav.x, s.pos.z + trav.z, gp) - _sup_at(_sup, s.pos.x, s.pos.z, _ground_floor_was), -0.36, 0.36)
 					var ft_t := ft
 					if run_g < 1.0:
 						# (motion hybrid lever 2) walking, the trailing foot rolls onto its ball as the shank leans past the
