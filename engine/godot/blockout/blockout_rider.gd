@@ -273,7 +273,13 @@ func _swim(tt: float) -> void:
 
 ## The live body surface near p (Thalassa queryCreatureSurface): {dist (< 0 inside), normal, point} in world, {} when
 ## farther than r + 0.3. The swimming ellipsoid sections and the manta's wings, as built above.
-func surface(p: Vector3, r: float) -> Dictionary:
+## side (optional, a rider's flank: +1 / -1 along the plates' thin axis in the creature's frame): the thin plates (fins)
+## become walls with one side, the rider's. (Gary 13 Dec "head teleporting/bobbing while riding dolphin") ROOT: her neck
+## reached 2 cm into the dolphin's 4 cm dorsal fin (the measured 0.208 m neck, Route A lever 1); out of a plate the nearest
+## face is either flank, and the nearer swapped with the body's swim, so the neck went out 8 cm to the far flank one tick
+## and up the next (B51h: the skull base 6 m/s against her pelvis twice a second, D2 of tests/check_drawn.py). One-sided,
+## a point anywhere over the plate's face goes out on her side, the same way every tick
+func surface(p: Vector3, r: float, side := 0.0) -> Dictionary:
 	var tf: Transform3D = global_transform
 	tf.basis = tf.basis.orthonormalized()
 	var q := tf.affine_inverse() * p
@@ -326,13 +332,21 @@ func surface(p: Vector3, r: float) -> Dictionary:
 		var bq: Vector3 = bt.affine_inverse() * p
 		var hs: Vector3 = ((b as MeshInstance3D).mesh as BoxMesh).size * 0.5
 		var dq := bq.abs() - hs
+		var xs := signf(bq.x)     # the side of the plate a point goes out on across its thin axis
+		if side != 0.0 and hs.x < minf(hs.y, hs.z):
+			# a fin, for her head: the plate and everything behind it from her side is solid (a slab open toward the far
+			# flank): one distance field, continuous over the plate's face and round its edges
+			var sx := signf(side)
+			var xq := sx * bq.x - hs.x
+			dq = Vector3(xq, absf(bq.y) - hs.y, absf(bq.z) - hs.z)
+			xs = sx
 		var dpos := Vector3(maxf(dq.x, 0.0), maxf(dq.y, 0.0), maxf(dq.z, 0.0))
 		var outside := dpos.length()
 		var dist := outside + minf(maxf(dq.x, maxf(dq.y, dq.z)), 0.0)
 		if dist >= float(out.dist): continue
 		var nl: Vector3
-		if outside > 1e-6: nl = Vector3(signf(bq.x) * dpos.x, signf(bq.y) * dpos.y, signf(bq.z) * dpos.z) / outside
-		elif dq.x >= dq.y and dq.x >= dq.z: nl = Vector3(signf(bq.x), 0, 0)
+		if outside > 1e-6: nl = Vector3(xs * dpos.x, signf(bq.y) * dpos.y, signf(bq.z) * dpos.z) / outside
+		elif dq.x >= dq.y and dq.x >= dq.z: nl = Vector3(xs, 0, 0)
 		elif dq.y >= dq.z: nl = Vector3(0, signf(bq.y), 0)
 		else: nl = Vector3(0, 0, signf(bq.z))
 		var nw: Vector3 = (bt.basis * nl).normalized()

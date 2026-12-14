@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "a881d0763c2ce3debeacd774d2aecdca",
-   "bytes": 629680,
-   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
+   "md5": "25bdfd16e3204d337f8586514bd57d97",
+   "bytes": 625919,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "1bfce1f245a709dc21b2bc60751c8ee6",
-   "bytes": 635251,
-   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
+   "md5": "bd63b4bc413bae5c993fc6d9dea752b8",
+   "bytes": 630437,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "60fb8dba9de286bf5bb2dfd7b269b49a",
-   "bytes": 630134,
-   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
+   "md5": "c67231b1759a8a95ceeda60ac79da52a",
+   "bytes": 626860,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "55abc81a95fe907ed84d7fb1720cd439",
-   "bytes": 531070,
-   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
+   "md5": "2a97c5ee875b7de8bb885acf6515d848",
+   "bytes": 528106,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "33a68ed0eee5932c0b7dd1d95f699c5b",
-   "bytes": 534116,
-   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
+   "md5": "16433c6b4a21a42a5f90f3dba99c7b91",
+   "bytes": 530784,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "4b94c52758385234de656e527fc47c4b",
-   "bytes": 532908,
-   "store": "project files plans/look_refs/4f978b0_r6_standin_value/",
-   "built_by": "LC1 renders (look_check.py ref --update --only ^wl_), claude/project-thread-lta2bt r6 elbows on 4f978b0, 12 Dec: the STAND-IN body paint from white (0.91 linear) to a mid warm grey (0.40), coherence round 1 \"mannequin girl\"; water, light and her pose unchanged (only her blocks moved, 7-13 of 480; school_above ref kept)"
+   "md5": "59b16c6da468c7809afe3cf0ee3f17e7",
+   "bytes": 529707,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -871,17 +871,17 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "143c2814f94cfa1069f413a7d82878aa",
-   "bytes": 26168,
-   "store": "project files assets/world/island_r20/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12 reef flat + R14 wall envelope + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts) + R18 place rock (The Arch, Unreal-era arch builder on the game ground) + R19 caves (locked Caves set, ground pushed under the sheet in its cells)"
+   "md5": "1d5af06387fb235d4546f7a2e6dff6b7",
+   "bytes": 27082,
+   "store": "project files assets/world/island_r21/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3 + R21 Outer Wall grown as coral generations: grow.framework, plates + size spread, unsupported rock falls; R18 Arch, R19/R20 caves + pillars)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "0212033b03b0fe4a51ee3d9e651fcd90",
+   "md5": "ac8564cb483f44870ebb9f6ef12ff086",
    "bytes": 720000,
-   "store": "project files assets/world/island_r19/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest) + R18 place rock (The Arch, Unreal-era arch builder on the game ground) + R19 caves (locked Caves set, ground pushed under the sheet in its cells)"
+   "store": "project files assets/world/island_r21/",
+   "built_by": "tools/worldmaker (ground recessed under the R21 framework Wall; S2b reef flat, S3h heads ground)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -1067,10 +1067,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
-   "built_by": "tools/worldmaker (S3 rock, level design R4) + R18 place rock (The Arch, Unreal-era arch builder on the game ground)",
-   "md5": "6d39ef52ee763a6ce6dba5ac71299974",
-   "bytes": 7699340,
-   "store": "project files assets/world/island_r18/"
+   "built_by": "tools/worldmaker (S3 rock, level design R21: Outer Wall grown as coral generations, Fable design plans/level_design/r21; won blind vs R14) + R18 place rock (The Arch)",
+   "md5": "347e4eb27f19204624e72882e5ec47f3",
+   "bytes": 8286620,
+   "store": "project files assets/world/island_r21/"
   },
   {
    "path": "engine/godot/assets/world/island/cave_rock.bin",
