@@ -38,7 +38,7 @@ from scipy.sparse.linalg import spsolve
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rubble_rule as RR
 
-VERSION = '0.14.0'
+VERSION = '0.15.0'
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -282,7 +282,7 @@ def branch_piece(r, base_c, L=None):
     return V, F, np.tile(col, (len(V), 1))
 
 def plate_lin(rcm):
-    return np.clip(np.asarray(rcm, float) * 1.05 * np.array((0.95, 1.03, 0.94)), 0, 1)   # r14 (critic r13): grey-green, between r12 (puddle-dark) and r11 (sand value)
+    return np.clip(np.asarray(rcm, float) * 1.12 * np.array((0.96, 1.0, 1.0)), 0, 1)   # r15 (critic r14): 8-10 % darker and cooler than the sand
 
 def desat(c, k):
     l = float(np.dot(c, (0.2126, 0.7152, 0.0722))); return l + k * (np.asarray(c) - l)
@@ -567,12 +567,17 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         cam_xy13 = [c['at'][:2] for c in cams.values() if 'at' in c]
         near13 = np.min([np.hypot(G.X - c[0], G.Y - c[1]) for c in cam_xy13], 0) < 6.0
         vrng = np.random.default_rng(seed + 91)
-        B13, R13, D13, env13 = VN.bedrock(G, rock, d_rock, req_[rl_[ni, nj]], W, hills, U, vrng, cam_xy13)
-        moat13 = -0.05 * face_up * np.exp(-d_rock / 0.3) * (~rock)                     # r14: up-current scour moat at every foot
-        t13, L0_, sh_ = VN.solve(B13, tau, W, vx, vy, res, near13, rock, target=P['v13_exposed'], extra=moat13, log=log)
-        # r14 (critic r13: the left boulder's lee drift a snowdrift, ~1/3 of its height): lee drift capped at 18 % of the rock's height
-        cap13 = 0.04 + 0.18 * h_near * np.clip(1 - d_rock / 1.8, 0, 1) + 0.25 * sstep(1.2, 2.5, d_rock)
-        t13 = np.minimum(t13, ndimage.gaussian_filter(cap13, 0.15 / res))
+        r_eqn13 = req_[rl_[ni, nj]]
+        B13, R13, D13, env13 = VN.bedrock(G, rock, d_rock, r_eqn13, W, hills, U, vrng, cam_xy13)
+        # r15 (critic r14: drifts ring every rock evenly; faceted crests): the drift is shaped in the SAND LEVEL, smoothly and in one
+        # direction: an up-current scour bowl (to -12 cm, ~.4 m) and a lee tail 1-2 rock lengths long rising ~12 cm up the rock.
+        # ROOT of the facets (r14): the hard cap min(t, cap) made the sand surface B + cap = a copy of the bedrock's bench risers
+        # (zigzag steps) with a seam at the cap line -> no cap; the sand surface is smoothed (8 cm) wherever it is sand.
+        lee13 = np.clip(((G.X - G.X[ni, nj]) * u[0] + (G.Y - G.Y[ni, nj]) * u[1]) / (d_rock + 1e-6), 0, 1)   # 1 = down-current of its rock
+        Lr = np.clip(2.0 * r_eqn13, 0.6, 2.5)
+        moat13 = (-0.12 * face_up * np.exp(-d_rock / 0.4) + 0.12 * lee13 * np.clip(1 - d_rock / Lr, 0, 1) ** 1.5 - 0.06 * np.exp(-d_rock / 2.0) * (1 - lee13)) * (~rock)
+        t13, L0_, sh_ = VN.solve(B13, tau, W, vx, vy, res, near13, rock, target=P['v13_exposed'], extra=ndimage.gaussian_filter(moat13, 0.1 / res), b=0.0, log=log)
+        zs13 = ndimage.gaussian_filter(B13 + t13, 0.08 / res); t13 = np.where(t13 > 0.02, np.clip(zs13 - B13, 0, None), t13)
         # bare under every seat-hard footprint (R16): the film is swept off over 0.3 m (a feathered scour round the colony, not a pit)
         t13 = t13 * (1 - np.clip(ndimage.gaussian_filter(need_core.astype(float), 0.12 / res) * 2, 0, 1))
         t13 = np.where(need_core, 0.0, t13)
@@ -598,7 +603,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         for c_ in measure.find_contours(np.pad(nd.astype(float), 1), 0.5):
             if len(c_) >= 4: ko.append(Polygon(np.c_[G.x0 + (c_[:, 1] - 1) * res, G.y0 + (c_[:, 0] - 1) * res]).buffer(0))
         keep_out = unary_union(ko).buffer(0.15) if ko else None
-        plan_polys, plist = PL.plan_plates(G, ex13, prr_, keep_out, plate=(99, 99))
+        plan_polys, plist = PL.plan_plates(G, ex13, prr_, keep_out, plate=(1.8, 2.6), crack=(0.03, 0.05))   # r15: 2-3 sand-filled cracks per big sheet
         def raster13(g):
             m_ = np.zeros(z.shape, bool)
             for g_ in getattr(g, 'geoms', [g]):
@@ -609,7 +614,11 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
             pm_ = raster13(pg)
             if not pm_.any(): continue
             c_ = pg.centroid; a_ = prr_.uniform(0, 2 * math.pi); tl = math.tan(math.radians(prr_.uniform(0, 1.5)))
-            d = dict(cx=c_.x, cy=c_.y, base=float(np.median(B13[pm_])), proud=prr_.uniform(0.03, 0.08), gx=tl * math.cos(a_), gy=tl * math.sin(a_), pits=[])
+            # r15 (critic r14: raised plates = pads with their own shadow): SUNK stone, its top flush with the surrounding sand or 0-2.5 cm
+            # below it, a thin broken lip that the sand laps over
+            ring13 = ndimage.binary_dilation(pm_, iterations=int(0.25 / res)) & ~pm_ & ~rock
+            sand_lv = float(np.median((B13 + t13)[ring13])) if ring13.any() else float(np.median(B13[pm_]))
+            d = dict(cx=c_.x, cy=c_.y, base=sand_lv, proud=-prr_.uniform(0.0, 0.025), gx=tl * math.cos(a_), gy=tl * math.sin(a_), pits=[], lip=0.6)
             plates_meta.append((pg, d)); plate_m |= pm_; zt_field[pm_] = plate_top(d, G.X[pm_], G.Y[pm_]); zt_flat[pm_] = zt_field[pm_]
         plan_m = plate_m.copy()
         if plate_m.any():
@@ -617,8 +626,15 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
             d_out = ndimage.distance_transform_edt(~plate_m) * res
             pg_ = ndimage.gaussian_filter(plate_m.astype(float), 0.15 / res); gyp, gxp = np.gradient(pg_, res); glp = np.hypot(gxp, gyp) + 1e-6
             upf_p = np.clip((gxp * u[0] + gyp * u[1]) / glp, 0, 1)
-            feather = ztn - 0.01 - 0.08 * np.clip(d_out / (0.2 + 0.2 * np.clip(0.5 + smooth_noise(G, rng, 0.4, 2) / 0.6, 0, 1)), 0, 1)
-            z = np.where(plate_m, np.minimum(z, ztn - 0.015), np.where((d_out < 0.45) & (upf_p > 0.3) & ~need_core, np.maximum(z, feather), z))   # never over a colony's footprint (R16)
+            d_in = ndimage.distance_transform_edt(plate_m) * res
+            plan13 = raster13(unary_union(plan_polys)) if plan_polys else plate_m
+            lapm = (np.clip(0.5 + smooth_noise(G, rng, 0.35, 2) / 0.6, 0, 1) > 0.35) & ~need_d          # ~65 % of the rim: sand laps over it
+            reach13 = 0.2 + 0.25 * np.clip(0.5 + smooth_noise(G, rng, 0.5, 2) / 0.6, 0, 1)
+            sand_out = np.maximum(z, ztn + 0.004 - 0.05 * np.clip(d_out / reach13, 0, 1))                  # sand banks up to the lip outside
+            sand_in = ztn + 0.006 - 0.05 * np.clip(d_in / 0.12, 0, 1)                                       # and laps over it inside (5-12 cm)
+            crack13 = plan13 & ~plate_m
+            z = np.where(plate_m, np.where(lapm, np.maximum(ztn - 0.015, sand_in), ztn - 0.015),
+                         np.where(crack13, ztn - 0.008, np.where((d_out < 0.5) & ~need_core, sand_out, z)))  # cracks filled with sand
             t = np.clip(z - B13, 0, None)
             z = np.where(need_core & ~plate_m, B13, z); t = np.where(need_core, 0.0, t)   # footprints stay bare (R16)
         log(f'v13 plates: {len(plates_meta)} from {len(plan_polys)} outlines, {plate_m.mean()*100:.2f} % of the grid')
@@ -690,7 +706,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         _, kc = tree.query([fx, fy]); base_c = RCs[kc]; mine = []
         near_cam = min(math.hypot(c[0] - fx, c[1] - fy) for c in cam_at) < 4.0
         if P['v13']:   # r14 (critic r13: pawn/stub rock meshes, stacked pebbles): 3-5 large SOFT cobbles in the up-current moat, half buried
-            kup = ks[(np.hypot(Ex[ks] - it['at'][0], Ey[ks] - it['at'][1]) < 3.0) & ((on_[0][ks] * u[0] + on_[1][ks] * u[1]) < -0.2)]
+            kup = ks[(np.hypot(Ex[ks] - it['at'][0], Ey[ks] - it['at'][1]) < 3.0) & ((on_[0][ks] * u[0] + on_[1][ks] * u[1]) > 0.2)]   # r15 (critic r14): the apron at the DOWN-current feet
             kup = kup if len(kup) else ks
             import plates as PL
             for _ in range(arr.randint(3, 5) if near_cam else arr.randint(1, 2)):
@@ -866,7 +882,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         d_ex = ndimage.distance_transform_edt(pav < 0.5) * res
         halo = (sstep(0.0, 0.01, t) * (1 - sstep(0.02, 0.04, t))) * ((R13 > 0.02) | (d_ex < 0.4)) * (1 - rubc) * (1 - pav) * (~rock)
         hash_ = np.maximum(hash_, halo); warm = np.maximum(warm, 0.8 * halo)
-        ripple = ripple * sstep(0.06, 0.1, t) * sstep(0.4, 0.6, d_ex)                      # ripples only where the sand is thick and open
+        ripple = ripple * sstep(0.025, 0.05, t) * sstep(0.25, 0.4, d_ex)   # r15 (critic r14): 0.8's fine ripples back on the open flats                      # ripples only where the sand is thick and open
     hash_ = np.maximum(hash_, (1 - sstep(0.35, 0.6, d_rb)) * (1 - rubc) * (1 - pav) * (~rock)); warm = np.maximum(warm, 0.7 * (1 - sstep(0.35, 0.6, d_rb)) * (1 - rubc) * (1 - pav) * (~rock))
     fine = np.clip(1 - pav - rubc - hash_, 0, 1) * (~rock)
     bed = np.zeros_like(z); grass_col = []
@@ -1014,7 +1030,7 @@ def outputs(G, F, pieces, meta, rock, out, mesh_step=1):
                 cm = crust(x, y) & ~low; C[cm] = 0.5 * C[cm] + 0.5 * crust_lin * (float(np.dot(top_lin, (0.2126, 0.7152, 0.0722))) / float(np.dot(crust_lin, (0.2126, 0.7152, 0.0722))))
                 C[low] = 0.5 * C[low] + 0.5 * turf_lin
                 return np.clip(C, 0, 1)
-            try: V, Fp, Cp = PL.plate_mesh(pg, lambda x, y, d=d: plate_top(d, x, y), prng, col_fn, flow=meta.get('flow', (0.7, -0.7)), lip=d['proud'] / 0.02)
+            try: V, Fp, Cp = PL.plate_mesh(pg, lambda x, y, d=d: plate_top(d, x, y), prng, col_fn, flow=meta.get('flow', (0.7, -0.7)), lip=d.get('lip', d['proud'] / 0.02))
             except Exception as e: print('plate skipped:', e); continue
             Vs.append(V); Fs.append(Fp + o); Cs.append(np.c_[Cp, np.ones(len(V))]); o += len(V)
         if Vs:

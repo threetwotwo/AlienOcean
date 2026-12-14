@@ -169,3 +169,14 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Mounds only on flat sand (slope < 3 deg). Footprints forced bare after plates; v13 hard includes footprints (R16 26/26).
 - Measured: plate/fine-sand luminance in frame .89 wide, .88 player (target .85-.90). View pav key .25 wide .32 player .19.
 - Frames f17a key/player/wide.
+
+## 0.15.0 (round 15; critic fable_v8_floor_r14_pair.md: 0.14 split, faceted drift crests = worst item)
+- ROOT of the faceted crests: 0.14's lee-drift cap t = min(t, cap) made the sand surface B + cap, a copy of the bedrock bench risers
+  (zigzag steps) with a seam at the cap line. Cap removed; drift shaped in the sand LEVEL (up-current bowl -12 cm over .4 m, lee tail
+  +12 cm over 2 rock radii, -6 cm elsewhere near rocks so drifts no longer ring evenly), sand surface smoothed 8 cm where t > 2 cm.
+  Sand curvature p99 (0.3-3 m from rock): 0.8.0 4.8, 0.14 16.0, 0.15 1.7. Bedrock ramp halved (6 cm, 2.4 cm/m).
+- GOTCHA: veneer.transport explicit diffusion was unstable (coefficient diff*(1+4 at repose) = 1.25 > 0.25): with the steeper moat it
+  spiked one cell to 171 m (a giant streaked pillar in player). diff .04 (max .2), t clipped .8 m. 0.13/0.14 builds were clean (z max .52/.54).
+- Plates SUNK: top = median sand level round the plate minus 0-2.5 cm, lip .6 (thin), sand laps 5-12 cm over ~65 % of the rim and
+  banks to the lip outside (20-45 cm), cracks (plates 1.8-2.6 m, 3-5 cm) filled with sand; colour rock x1.12 cooler.
+- Ripples back on open flats (t > 2.5-5 cm, > .25-.4 m from stone); cobble apron at the DOWN-current feet. R16 26/26. Frames f18b.

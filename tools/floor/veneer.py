@@ -48,7 +48,7 @@ def _worley_domes(shape, res, rng, cell, tilt_u, tilt=0.25):
 def bedrock(G, rock, d_rock, r_eq_near, W, hills, U, rng, cam_xy, base=0.0):
     """-> B (bedrock), R (talus thickness), D (clast size field, m) on G"""
     res = G.r; shp = (G.ny, G.nx); u = np.asarray(U, float) / np.hypot(*U)
-    ramp = 0.10 - 0.04 * np.minimum(d_rock, 2.5)                                  # highest at the feet, falling 5 cm/m
+    ramp = 0.06 - 0.024 * np.minimum(d_rock, 2.5)   # r15: gentler (a steep ramp lifted the sand evenly round every foot)                                  # highest at the feet, falling 5 cm/m
     n = ndimage.gaussian_filter(_aniso(shp, res, rng, 2.2, 0.7, u), 0.15 / res)    # benches stretched 3:1 along the flow
     n = n / (n.std() + 1e-9)
     ben = np.zeros(shp)
@@ -70,7 +70,7 @@ def bedrock(G, rock, d_rock, r_eq_near, W, hills, U, rng, cam_xy, base=0.0):
     return B, R, D, env
 
 
-def transport(B, S, vx, vy, tau, res, steps=70, c=0.0016, diff=0.25, repose=0.55):
+def transport(B, S, vx, vy, tau, res, steps=70, c=0.0016, diff=0.04, repose=0.55):
     """supply-limited sand transport on the veneer t = max(0, S - B); returns t (volume conserved up to the clamp)"""
     t = np.clip(S - B, 0, None)
     v = np.hypot(vx, vy) + 1e-9; ux, uy = vx / v, vy / v
@@ -87,7 +87,7 @@ def transport(B, S, vx, vy, tau, res, steps=70, c=0.0016, diff=0.25, repose=0.55
         k = diff * res * np.minimum(1.0, t / 0.01) * (1 + 4 * (sl > repose))
         fx, fy = -k * gx, -k * gy
         dt_ += -(np.gradient(fx, res, axis=1) + np.gradient(fy, res, axis=0)) * res
-        t = np.clip(t + dt_, 0, None)
+        t = np.clip(t + dt_, 0, 0.8)   # explicit diffusion coefficient diff*(1+4) <= 0.2 (r15: diff .25 x5 blew up to 171 m under steep moats)
     return t
 
 
