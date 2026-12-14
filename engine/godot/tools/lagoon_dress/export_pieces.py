@@ -38,7 +38,7 @@ EDGE_DROP = float(os.environ.get('SKIRT_EDGE_DROP', 0.04))
 
 SKIRT_FILL = os.environ.get('SKIRT_FILL', '0') == '1'   # candidate (gap plan rule): export with SKIRT_FILL=1 to *_fill names until it wins blind
 def skirt_live(d): return (d < 0.6) if SKIRT_FILL else ((d > -0.3) & (d < 0.6))
-def skirt_fill(V, GX, GY, d, Hb, foot_h=0.35, reach=0.6):
+def skirt_fill(V, GX, GY, d, Hb, foot_h=0.35, reach=0.6, soft=False):
     # Filled skirt (SKIRT_FILL) follows the rock's REAL foot, not the polar outline: under an arch the outline spans the gate, and filling
     # it laid a 12 cm bank slab across the opening (A18 blind: "a sheet of geometry lying on the sand"). Foot = rock verts within foot_h
     # of the floor (or the rock's lowest point); the skirt reaches `reach` past it and the bank height falls off with distance from the foot inside the
@@ -53,10 +53,16 @@ def skirt_fill(V, GX, GY, d, Hb, foot_h=0.35, reach=0.6):
     # fill3 (A20 wide: a dark sliver where the arch's upper mass overhangs a leg's outer foot): only an ENCLOSED roof (the gate: roof over half
     # of a 0.65 m neighbourhood) limits the fill; a bulge over the outer foot does not
     from scipy.ndimage import uniform_filter
-    under = under & (uniform_filter(under.astype(float), size=13, mode='constant') > 0.5)
+    encl = uniform_filter(under.astype(float), size=13, mode='constant')
+    under = under & (encl > 0.5)
     r = np.where(under, 0.2, reach)
     e = np.maximum(d, df) * reach / r   # edge metric scaled so the edge drop lands at the local reach
     H = np.where(d < 0, Hb * np.clip(1 - (df - 0.15) / 0.45, 0, 1), Hb)
+    if soft:   # foot2 (14 Dec, lead A29 gate: "a grey hard-edged slab / straight dark shelf in the arch threshold"): the roof cut was a step
+        # (full bank one cell, apron the next); here the bank fades over the roof's enclosure ramp (blurred twice), so the threshold slopes
+        u = uniform_filter(np.clip((encl - 0.3) / 0.4, 0, 1) * (under | (encl > 0.3)), size=9, mode='nearest')
+        H = H * (1 - u) + u * H * np.clip(1 - df / 0.2, 0, 1)
+        return (e < reach) | (u > 0.01), H, np.where(u > 0.01, np.minimum(e, reach * 0.5), e)
     H = np.where(under, H * np.clip(1 - df / 0.2, 0, 1), H)
     return e < reach, H, e
 CORAL_R = {}    # coral piece -> half its plan extent (the v7 rig's colony radius from the bound box)
@@ -392,7 +398,7 @@ if MANIFEST:
         GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=hb_, w=bw_).reshape(GX.shape)
         d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
         live = (d < br_) if SKIRT_FILL else ((d > -0.3) & (d < br_))
-        if SKIRT_FILL: live, Hb, d = skirt_fill(V0, GX, GY, d, Hb, reach=br_)
+        if SKIRT_FILL: live, Hb, d = skirt_fill(V0, GX, GY, d, Hb, reach=br_, soft=bool(it.get('bank_soft')))
         idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
         Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - (br_ - 0.15)) / 0.15, 0, 1)], 1); Fk = []
         for r_ in range(GX.shape[0] - 1):

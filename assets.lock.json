@@ -2877,6 +2877,20 @@
    "bytes": 280188,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony_v93.js staghorn_thicket mid natural size (coral thread) + kf_paint AO_CORAL_PAL=v93"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bank_foot2.glb",
+   "md5": "752863a42c9b64070b65150480153b6a",
+   "bytes": 7426232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS bank_w 1.4 reach 1.6 bank_soft (foot2: arch h .22, Bommie_3 h .25); drawn with dress_cell conform"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_bank_foot2.glb",
+   "md5": "ccbb359dcc9a7c48efaed8e304d586e9",
+   "bytes": 1767064,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS bank_w 1.4 reach 1.6 bank_soft (foot2: arch h .22, Bommie_3 h .25); drawn with dress_cell conform"
   }
  ]
 }

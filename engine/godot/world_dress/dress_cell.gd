@@ -285,6 +285,10 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)
 		_cam_ground[cn] = g
 	rep["cam_ground"] = _cam_ground
+	var nconf := 0
+	for e in items:
+		if e.kind == "skirt" and e.item.get("conform", false): nconf += _conform_skirt(e, space, excl2)
+	if nconf: rep["conformed_verts"] = nconf
 	if join: rep["join"] = _bake_join(space)
 	_space = space; _excl = excl2
 	return rep
@@ -321,6 +325,62 @@ func cam(name_: String) -> Array:
 ## JOIN: per seated rock, the drawn ground height under it (floor + sand skirts; rocks, corals and grass skipped) on a 5 cm grid over
 ## its footprint + 0.3 m, into a per-instance copy of its material (ground_h / ground_rect / join_k). Run after seat(): bodies seated in
 ## this pass are still at their old place in the physics space, so a hit on a skirt adds that skirt's dy (as seat() does).
+## foot2 (14 Dec, lead A29: foot1's bank met the floor in a stair-stepped dark seam = the skirt's 5 cm grid edge lying near-coplanar with the
+## drawn floor, whose relief the piece never saw): an item with "conform": true has its sand skirt laid ON the real floor at seat time. Each
+## skirt vertex keeps its bank height above the sand it was built on (piece frame z over the item's seat) but over the floor under it (a ray,
+## items excluded); where the bank has run out (height <= 0, the skirt's own edge drop) it sinks 3 cm under the floor, so the visible edge
+## is the bank's smooth zero contour, not the grid boundary. Normals: the deformed mesh's own, blended to the floor normal as the bank height
+## goes to 0 (no crease where it meets the floor). The concave collision takes the same faces.
+func _conform_skirt(e: Dictionary, space: PhysicsDirectSpaceState3D, excl: Array) -> int:
+	var h: Node3D = e.node
+	var gy0 := h.global_position.y - float(e.item.at[2]) if e.item.at.size() > 2 else h.global_position.y   # the sand under the item origin
+	var n := 0
+	for mi in h.get_children():
+		if not (mi is MeshInstance3D): continue
+		var src: Mesh = mi.mesh
+		var out := ArrayMesh.new()
+		for si in src.get_surface_count():
+			var arr := src.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var nm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var xf: Transform3D = mi.global_transform; var ix := xf.affine_inverse()
+			var hk := PackedFloat32Array(); hk.resize(v.size()); var fnrm := PackedVector3Array(); fnrm.resize(v.size())
+			for i in v.size():
+				var p := xf * v[i]
+				var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 4.0, p.z), Vector3(p.x, p.y - 4.0, p.z))
+				q.exclude = excl; q.collide_with_areas = false
+				var hit := space.intersect_ray(q)
+				var fy := gy0; var fn := Vector3.UP
+				if not hit.is_empty(): fy = float(hit.position.y); fn = hit.normal
+				var hb := p.y - gy0
+				var y := fy + (hb if hb > 0.0 else -0.03)
+				v[i] = ix * Vector3(p.x, y, p.z); hk[i] = hb; fnrm[i] = (ix.basis * fn).normalized()
+			arr[Mesh.ARRAY_VERTEX] = v
+			var tmp := ArrayMesh.new(); tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var st := SurfaceTool.new(); st.create_from(tmp, 0); st.generate_normals()
+			var arr2 := st.commit_to_arrays()
+			# SurfaceTool keeps vertex order for indexed input; guard anyway
+			if (arr2[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == v.size():
+				var gn: PackedVector3Array = arr2[Mesh.ARRAY_NORMAL]
+				for i in v.size():
+					var w := 1.0 - smoothstep(0.0, 0.06, hk[i])
+					gn[i] = gn[i].lerp(fnrm[i], w).normalized()
+				arr[Mesh.ARRAY_NORMAL] = gn
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			n += v.size()
+		var mats := []
+		for si in src.get_surface_count(): mats.append(mi.get_surface_override_material(si))
+		mi.mesh = out
+		for si in out.get_surface_count(): mi.set_surface_override_material(si, mats[si])
+		var body := h.get_node_or_null("Body")
+		if body:
+			for cs in body.get_children():
+				if cs is CollisionShape3D and cs.shape is ConcavePolygonShape3D:
+					var sh := ConcavePolygonShape3D.new(); var f := out.get_faces()
+					var t: Transform3D = cs.transform.affine_inverse() * mi.transform
+					for k in f.size(): f[k] = t * f[k]
+					sh.set_faces(f); cs.shape = sh
+	return n
+
 func _bake_join(space: PhysicsDirectSpaceState3D, cell := 0.05) -> Dictionary:
 	var out := {"rocks": 0, "rays": 0, "miss": 0}
 	var excl := []
