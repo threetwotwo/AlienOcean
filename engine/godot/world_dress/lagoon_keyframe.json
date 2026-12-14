@@ -1,5 +1,5 @@
 {
- "version": "1.0.0",
+ "version": "1.1.0",
  "name": "lagoon_keyframe",
  "intent": "The approved key frame (15 Nov, Blender) as a place in the open-world lagoon: a weathered head with a gate (focal point, upper left third), warm coral heads leading in from the near sand (table coral as the colour accent), the grown meadow framing the right edge, open sand and a clear blue lane for the fish school. Restrained, Japanese garden: three rock masses (focal arch, one behind, one far), five coral heads, one meadow bed, the rest is sand and water.",
  "frame": "key frame layout metres (Blender: x right, y forward, z up). godot = anchor_yaw * (x, z, -y) + anchor",
@@ -25,11 +25,15 @@
     0.0
    ],
    "rot": 5.18,
-   "with": [
-    "SB_Skirt_0_v18c"
-   ],
+   "with": "SB_Skirt_0_v18c_bank_foot2",
    "role": "focal head: Rock's heads_v18c arch, gate facing the key camera",
-   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): the layout_arch_g place; sand banked 0.12 at its foot (habitat.bank), no gate fall or chips in v7 (chips=0, no seat dir)"
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): the layout_arch_g place; sand banked 0.12 at its foot (habitat.bank), no gate fall or chips in v7 (chips=0, no seat dir)",
+   "bank": 0.22,
+   "bank_w": 1.4,
+   "bank_reach": 1.6,
+   "bank_soft": true,
+   "conform": true,
+   "why_foot2": "candidate foot2 (14 Dec, lead A29: foot1 lost on three seams): lower wider bank (h 0.22, w 1.4 m, reach 1.6 m), roof cut blended (bank_soft: no threshold slab), and the skirt laid on the real floor at seat time (dress_cell conform: bank height over the floor under each vertex, edge = the bank's smooth zero contour sunk under the floor, normals blended to the floor's)"
   },
   {
    "p": "SB_Bommie_2",
@@ -39,7 +43,7 @@
     0.0
    ],
    "rot": 0.6,
-   "with": "SB_Skirt_2",
+   "with": "SB_Skirt_2_fill3",
    "role": "second mass, right of the arch",
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args)"
   },
@@ -51,9 +55,15 @@
     0.0
    ],
    "rot": 2.4,
-   "with": "SB_Skirt_3",
+   "with": "SB_Skirt_3_bank_foot2",
    "role": "left mass behind",
-   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args)"
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args)",
+   "bank": 0.25,
+   "bank_w": 1.4,
+   "bank_reach": 1.6,
+   "bank_soft": true,
+   "conform": true,
+   "why_foot2": "candidate foot2 (14 Dec, lead A29: foot1 lost on three seams): lower wider bank (h 0.25, w 1.4 m, reach 1.6 m), roof cut blended (bank_soft: no threshold slab), and the skirt laid on the real floor at seat time (dress_cell conform: bank height over the floor under each vertex, edge = the bank's smooth zero contour sunk under the floor, normals blended to the floor's)"
   },
   {
    "p": "SB_Bommie_1",
@@ -63,7 +73,7 @@
     0.0
    ],
    "rot": 1.0,
-   "with": "SB_Skirt_1",
+   "with": "SB_Skirt_1_fill3",
    "role": "far head",
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args) rocks_far"
   },
@@ -75,7 +85,7 @@
     0.0
    ],
    "rot": 4.0,
-   "with": "SB_Skirt_4",
+   "with": "SB_Skirt_4_fill3",
    "role": "far head",
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args) rocks_far"
   },
@@ -101,12 +111,12 @@
    "rot": 4.0,
    "s": 0.9,
    "bank": 0.12,
-   "with": "SB_Skirt_4_bank",
+   "with": "SB_Skirt_4_bank_fill3",
    "role": "patch rock: low reef pavement under the table and boulder colonies, 0.28 m above the sand",
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args) patch_rocks (blind critique r1: corals anchored on rock, not props on sand); sunk 0.5 as the rig; its foot under sand banked against it (habitat.bank h 0.12, the rig's bank arg) as SB_Skirt_4_bank, as the rig's drawn floor did (r10 without the bank showed the wide foot as a pancake)"
   },
   {
-   "p": "kf_table_5",
+   "p": "kf_table_5_v68",
    "at": [
     -0.5,
     2.9,
@@ -115,7 +125,7 @@
    "rot": 0.0,
    "seat": "hard",
    "role": "colour accent, warm table coral",
-   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm"
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm; A20 (13 Dec): v68 won the blind pair (papers/process/coherence/style_a1/a20/critic_fable_a20_table_v68.md)"
   },
   {
    "p": "kf_brain_2",
@@ -164,6 +174,90 @@
    "seat": "hard",
    "role": "finger coral, left",
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm"
+  },
+  {
+   "p": "kf_brain_c4",
+   "at": [
+    -0.6,
+    5.6,
+    -0.04
+   ],
+   "rot": 4.2,
+   "seat": "hard",
+   "role": "cluster small: brain 0.45 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
+  },
+  {
+   "p": "kf_boulder_c4",
+   "at": [
+    -3.0,
+    5.9,
+    -0.04
+   ],
+   "rot": 1.7,
+   "seat": "hard",
+   "role": "cluster small: boulder 0.5 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
+  },
+  {
+   "p": "kf_staghorn_c3",
+   "at": [
+    -2.3,
+    5.0,
+    -0.04
+   ],
+   "rot": 0.9,
+   "seat": "hard",
+   "role": "cluster small: staghorn 0.5 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
+  },
+  {
+   "p": "kf_table_c4",
+   "at": [
+    -1.3,
+    4.9,
+    -0.04
+   ],
+   "rot": 3.0,
+   "seat": "hard",
+   "role": "cluster small: table 0.6 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
+  },
+  {
+   "p": "kf_staghorn_c1",
+   "at": [
+    -0.9,
+    6.1,
+    -0.04
+   ],
+   "rot": 2.3,
+   "seat": "hard",
+   "role": "cluster medium: staghorn 0.9 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
+  },
+  {
+   "p": "kf_brain_c7",
+   "at": [
+    -2.6,
+    5.9,
+    -0.04
+   ],
+   "rot": 1.1,
+   "seat": "hard",
+   "role": "cluster medium: brain 0.85 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
+  },
+  {
+   "p": "kf_table_c3",
+   "at": [
+    -1.7,
+    5.7,
+    -0.04
+   ],
+   "rot": 0.4,
+   "seat": "hard",
+   "role": "cluster hero: table L 1.5 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default"
   },
   {
    "p": "kf_coral_rubble",

@@ -411,6 +411,7 @@ struct WsGround {
   float trough, crest;   // dune trough and crest 0..1 (TEXCOORD_2)
   float3 vc;             // the mesh's own colour, linear (cave mouths: its tone against the rock colour draws the beds)
   float3 open0, open1;   // slice openings (m): sand gathers within 4 to 8 m; far away = none
+  float rub;             // coarse hard ground 0..1 (surfaces thread 11 Dec, level design r6 G1/G2/G7): the record's bare hard reef (rubble, framework floors) under thin loose cover: no ripples, coral gravel instead of fine sand; 0 = all sand rules as before
   float floorZ, rockT, noRipple, haze;   // turf only 3 to 5 m above floorZ; rock tile size (0.30 m); 1 = ripples off (lab tile test only); fog 0..1 (SandRipples)
   float glit; float3 cam, sun;           // Better sand glitter: glints per megapixel wanted (0 = off, nothing computed); camera position (m, island frame); unit direction to the sun
   float3 cSand, cSandD, cRock, cCrev, cTurf, cCrust, cRubA, cRubB, cRubMid;   // locked bible colours, linear; cRubMid = the sRGB midpoint of the two rubble colours, linear
@@ -429,31 +430,35 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
   float nearOpen = 1. - smoothstep(4., 8., min(length(P.xy - G.open0.xy), length(P.xy - G.open1.xy)));
   float shr = G.kind < 0.5 ? lerp(G.share, 1., nearOpen) : G.share;
   float e = sat(Wg_, 4.*shr*(1. - shr)*1.6);
+  // FILTERED PATCH EDGES (surfaces thread 12 Dec; coherence critique r13: pixel-edged blotches at 5-20 m). Every patch mask below is a
+  // threshold on noise; a threshold narrower than a pixel's share of the field steps per pixel. The finest inputs (0.33 m field F03, the
+  // 0.30 m rock tile height) fade to their mean as a pixel grows towards them, and every threshold band widens with the footprint.
+  float wb = 0.02 + 0.10*sat(Wg_, fp/0.10), kro = 1. - sat(Wg_, fp/0.02);   // kro: the tile's cm relief is a shoreline cue only within arm's reach; past ~1 cm pixels it frays the edge per pixel
   // ONLY WHAT COUNTS (Optimise, 12 Nov): on pure sand (share 1, facing up) nothing of the rock is read or computed; where sand is only a dusting on a rock top, no ripples, debris or grains are computed.
   // exact bounds, not guesses: s = share + e*(noise +- 0.225 from the rock height); if even the lowest possible s is over the threshold the pixel is sand whatever the rock tile says
-  bool pureSand = up > 0.80 && shr + e*((F6 - 0.5)*0.45 - 0.535) > 0.531;
+  bool pureSand = up > 0.80 && shr + e*((F6 - 0.5)*0.45 - 0.535) > 0.531 + wb;
   float F1 = 0.5, F1b = 0.5, F03 = 0.5, sandM = 1., ledge = 0.;
   if (!pureSand) {
     float2 f12 = fbm3v(Wg_, P/1.2 + 31.7); F1 = fbS(Wg_, f12.x); F1b = fbS(Wg_, f12.y);
-    F03 = fb(Wg_, P/0.33 + 5.3 + 1.2*(float3(F1, F1b, F6) - 0.5));
-    if (up > 0.80 && shr + e*((F1 - 0.5)*0.50 + (F6 - 0.5)*0.45 + (F03 - 0.5)*0.12 - 0.225) > 0.531) pureSand = true;
+    F03 = fb(Wg_, P/0.33 + 5.3 + 1.2*(float3(F1, F1b, F6) - 0.5)); F03 = lerp(0.5, F03, 1. - sat(Wg_, fp/0.12));
+    if (up > 0.80 && shr + e*((F1 - 0.5)*0.50 + (F6 - 0.5)*0.45 + (F03 - 0.5)*0.12 - 0.225) > 0.531 + wb) pureSand = true;
   }
   if (!pureSand) {
     float wall = 1. - smoothstep(0.55, 0.80, up), seam = 0.;
-    float crustM = wall * (1. - nearOpen) * smoothstep(0.76, 0.88, F1b*0.5 + F03*0.25 + F6*0.25) * 0.55;
+    float crustM = wall * (1. - nearOpen) * smoothstep(0.76 - wb, 0.88 + wb, F1b*0.5 + F03*0.25 + F6*0.25) * 0.55;
     // reef framework (5 Dec, streaming thread's 'worm veins'): a living fore reef is turf and crustose coralline over rubble, not bedded rock;
     // pink coralline crust takes the hollows and steep sides of the framework, turf its tops (below)
     // patches over 1.5+ decades (5 Dec critique: one patch size read as camouflage): a 25 m field tips whole stretches to turf or to crust,
     // the 6 m and 1.2 m fields break those up, the 0.33 m field frays the edges
     float F25 = G.frame > 0.01 ? fbS(Wg_, fbm2n(Wg_, P/25. + 57.)) : 0.5;
     float fmix = (F25 - 0.5)*0.5 + (F6 - 0.5)*0.5 + (F1b - 0.5)*0.35 + (F03 - 0.5)*0.15;   // > 0 = turf side
-    crustM = max(crustM, G.frame * (1. - nearOpen) * smoothstep(-0.02, -0.16, fmix + 0.12*(up - 0.7)) * 0.80);   // small soft patches only
+    crustM = max(crustM, G.frame * (1. - nearOpen) * smoothstep(-0.02 + wb, -0.16 - wb, fmix + 0.12*(up - 0.7)) * 0.80);   // small soft patches only
     float3 rc, ro, rn, cc; tileRead2(Wg_, TEXUSE(rBC), TEXUSE(rN), TEXUSE(rORM), TEXUSE(cBC), TEXUSE(cORM), G.rockT, 1., crustM, rc, ro, rn, cc);   // the crust tile rides the rock's grids
     float3 rd = toLin(Wg_, rc)/G.mRock; rd = lerp(f3(Wg_, lum(Wg_, rd)), rd, 0.35); rd = lerp(f3(Wg_, 1.), rd, 0.8);
     // 1. sand share: the export's smooth per-vertex share, pushed about by world noise where it is undecided, then decided per pixel
     //    against the rock's own height, so sand lies in the rock's lows and the edge is a grown shoreline, never the 0.5 m raster
-    float s = shr + e*((F1 - 0.5)*0.50 + (F6 - 0.5)*0.45 + (F03 - 0.5)*0.12 + 0.45*(0.5 - ro.b));
-    sandM = smoothstep(0.47, 0.53, s) * smoothstep(0.50, 0.78, up);
+    float s = shr + e*((F1 - 0.5)*0.50 + (F6 - 0.5)*0.45 + (F03 - 0.5)*0.12 + 0.45*(0.5 - ro.b)*kro);
+    sandM = smoothstep(0.47 - wb, 0.53 + wb, s) * smoothstep(0.50, 0.78, up);
     // COST (12 Nov): where the pixel is wholly sand (sandM exactly 1) the sand below replaces every rock value, so nothing past the share is computed
     if (sandM < 1.) {
     // 2. rock: bare, darker in its cavities; on walls level beds that wander and pinch, and a few steep joints
@@ -468,7 +473,7 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
     float pit = smoothstep(0.56, 0.82, F05*0.62 + F015*0.38)*0.8 * smoothstep(0.35, 0.65, 0.6*F1 + 0.4*(1. - F6));   // ragged hollows of mixed size, in clusters (from the 1.2 m and 6 m fields already made: was its own fb, 3 octaves), never round dots
     ledge = smoothstep(0.72, 0.92, up) * smoothstep(0.45, 0.80, F1b*0.6 + F03*0.4) * (1. - sandM) * 0.40;   // a soft dusting of sediment on tops that face up; never blotches on steep sides
     float top = smoothstep(0.80, 0.93, up) * smoothstep(G.floorZ + 3.0, G.floorZ + 5.0, P.z) * (1. - nearOpen);
-    float turfM = max(top * smoothstep(0.47, 0.55, F6*0.45 + F1b*0.45 + F03*0.10), G.frame * smoothstep(0.30, 0.60, up) * smoothstep(0.0, 0.10, fmix)) * (1. - sandM);   // framework: turf where the multi-scale mix leans turf, on every face that is not steep   // framework: turf on every face that is not steep, at any height
+    float turfM = max(top * smoothstep(0.47 - wb, 0.55 + wb, F6*0.45 + F1b*0.45 + F03*0.10), G.frame * smoothstep(0.30, 0.60, up) * smoothstep(0.0, 0.10, fmix)) * (1. - sandM);   // framework: turf where the multi-scale mix leans turf, on every face that is not steep   // framework: turf on every face that is not steep, at any height
     float tone = G.kind > 0.5 ? clamp(lum(Wg_, G.vc)/lum(Wg_, G.cRock), 0.72, 1.12) : 1.;
     float cav = sat(Wg_, (1. - ro.r)*1.6 + seam*0.9 + pit*0.5 + (G.kind > 0.5 ? (1. - tone)*2.0*(1. - G.share) : 0.));
     float3 rock = lerp(G.cRock, G.cCrev, cav) * rd * (0.80 + 0.20*F6 + 0.12*F1 + 0.14*F05);     // tone drifts over metres: never one flat grey
@@ -482,7 +487,7 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
     float2 p = P.xy;
     bool dust = sandM < 0.01;
     float2 flow = G.kind < 0.5 ? G.flow : f2(Wg_, 0.); float trough0 = G.kind < 0.5 ? G.trough : 0., crest0 = G.kind < 0.5 ? G.crest : 0.;   // cave mouths carry no dune flow: calm families only
-    WsRipple R = SandRipples(Wg_, p, N, fp, flow, trough0, crest0, mA, mB, mC, dust, G.noRipple, G.haze);
+    WsRipple R = SandRipples(Wg_, p, N, fp, flow, trough0, crest0, mA, mB, mC, dust, max(G.noRipple, G.rub), G.haze);   // ripples need fine mobile sand: on hard ground under a thin loose film the sediment is coarse coral gravel, which the waves never sort into ripples
     float hr = R.hr, fade = R.fade, trough = R.trough; float2 slope = R.slope; float macR = mC.r;
     float3 sand = lerp(G.cSand, G.cSandD, sat(Wg_, smoothstep(0.35, 0.70, F20*0.5 + macR*0.5)*0.8 + 0.45*trough0));                              // darker sand in patches of 5 to 20 m (R.sort is offered, not used here: Style rules on sorting first)
     sand *= (0.94 + 0.12*macR) * R.tone;
@@ -499,6 +504,15 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
       float cover = best*dk; float3 dcol = toLin(Wg_, D.rgb) * (lum(Wg_, sand)/0.55);   // (their bevel normal at 0.5, was 1.5: shell bits lie flat, and the steep bevels turned every piece dark under a high sun) // value tied to the sand under them (the tile's pieces average 0.55 linear), hue and spread their own: shell bits keep the debris tile's own pale, white and pink colours (Gary 28 Nov 18:37Z: "keep their colors. lagoon sand is supposed to be pretty"; was the locked rubble greys by luminance)
       sand = lerp(sand, dcol, cover); ns = normalize(lerp(ns, normalize(float3(Dn.xy*0.5 - slope, Dn.z)), cover)); rs = lerp(rs, 0.55, cover); }
     sand = lerp(sand, G.cRubMid, sat(Wg_, dens*1.2)*(1. - dk)*0.5);                                                // far away the clumps stay as a faint mottle instead of vanishing
+    // coarse hard ground (G.rub): no ripples (above), and the sediment between World Maker's 3-D clasts is coral gravel in the locked
+    // rubble colours, mottled over 0.35-1.7 m, so the ground reads by hue and texture, not only by being darker (r6 G2: rubble and crown
+    // shadow shared one value). Tried 11 Dec: the debris pieces 16x larger as gravel read as flat oval discs (placed primitives): dropped.
+    if (G.rub > 0.01 && !dust) {
+      float rk = G.rub * smoothstep(0.0, 0.3, sandM);
+      float3 rubT = lerp(G.cRubA, G.cRubB, smoothstep(0.3, 0.7, fb(Wg_, float3(p/1.7, 53.))));
+      sand = lerp(sand, rubT * (0.82 + 0.36*fb(Wg_, float3(p/0.35, 59.) + 0.8*fb(Wg_, float3(p/1.7, 47.)))), rk*0.8);
+      rs = lerp(rs, 0.95, rk);
+    }
     // grains (17 mm tile, stochastic), only where a pixel is finer than 2 to 3 mm
     float gk = sat(Wg_, (0.003 - fp)/0.001) * step(0.01, sandM);
     if (gk > 0.) { St gs = stGrid(Wg_, p/0.017 + 0.9); float3 w3 = gs.w*gs.w*gs.w; w3 /= (w3.x + w3.y + w3.z); float3 gm = stC(Wg_, TEXUSE(gM), gs, w3), gc = toLin(Wg_, stC(Wg_, TEXUSE(gBC), gs, w3))/G.mGrain, gn = stN(Wg_, TEXUSE(gN), gs, w3);

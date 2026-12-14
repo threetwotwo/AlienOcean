@@ -184,10 +184,10 @@
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py"
   },
   {
-   "store": "project files assets/world/lagoon_keyframe/",
+   "store": "project files assets/world/lagoon_keyframe/dec12_rubble/",
    "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py",
    "path": "engine/godot/assets/world/lagoon_keyframe/kf_coral_rubble.glb",
-   "md5": "56209d227b38c6fd741dbfa1a66f3705",
+   "md5": "2bdd2d682722e74a7a5d855ecd8b8cd5",
    "bytes": 2456916
   },
   {
@@ -1092,6 +1092,685 @@
    "md5": "9f335418a24a00e389badc8d7b7473f3",
    "bytes": 145524,
    "store": "project files assets/world/island_r7/"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_0_v18c.glb",
+   "md5": "9dc783b0d6ff4f48e522c2820f84b5b9",
+   "bytes": 5470024,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_1.glb",
+   "md5": "a48bdaaf566530a6c511de69987fc2a3",
+   "bytes": 1190724,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_2.glb",
+   "md5": "97311d51af7247cef3feee3ab62118de",
+   "bytes": 1251024,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_3.glb",
+   "md5": "8ebaa5cbca8a936ed5aa728cb0e3d265",
+   "bytes": 2363764,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/SB_Bommie_4.glb",
+   "md5": "ad8d132c44e253e0523ce0bbbfcd15a9",
+   "bytes": 1101904,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_0_v18c_N.png",
+   "md5": "2980b8598cb69a91bbcfdeec765cb624",
+   "bytes": 10498439,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_0_v18c_ORM.png",
+   "md5": "b587bcf2afb47d8b58fa7be76f86c9ea",
+   "bytes": 2486940,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_1_N.png",
+   "md5": "d59a54c48211f29dd3643ed4f018878b",
+   "bytes": 1119986,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_1_ORM.png",
+   "md5": "6a6d855a453102b9cddb780835c86706",
+   "bytes": 226883,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_2_N.png",
+   "md5": "76d83c98700d8ba33750345ccfc8e913",
+   "bytes": 1115081,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_2_ORM.png",
+   "md5": "6f494b5d5d58763e247869b1e04da056",
+   "bytes": 237417,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_3_N.png",
+   "md5": "650b32294566dbd3f79548601985e858",
+   "bytes": 3622015,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_3_ORM.png",
+   "md5": "1f655842a7c41289ffb91ab7f27854f3",
+   "bytes": 654598,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_4_N.png",
+   "md5": "c32fc77931b82a65fc52699313b91683",
+   "bytes": 1118125,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_SB_Bommie_4_ORM.png",
+   "md5": "cc47112f2374f2c00eb608dbfa2f413a",
+   "bytes": 234000,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_boulder_1_N.png",
+   "md5": "c38f0d2e70c9b02ed6ee1f390c818228",
+   "bytes": 1036915,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_boulder_1_ORM.png",
+   "md5": "421b6e90900ab9a9591b5f3f9cbcb795",
+   "bytes": 144337,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_brain_2_N.png",
+   "md5": "9fcca5c61934a26239e9ec42da0a78a2",
+   "bytes": 715067,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_brain_2_ORM.png",
+   "md5": "37171aecdd506bb5c9a75b35ac215267",
+   "bytes": 80397,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_finger_4_N.png",
+   "md5": "ae45b4cb5d9961882a5bc03a020cb1a9",
+   "bytes": 235242,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_finger_4_ORM.png",
+   "md5": "7285f846aa425320e84c081fb00b41c1",
+   "bytes": 90225,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_staghorn_3_N.png",
+   "md5": "6a33e36aa34aab998ef30f1f346744e5",
+   "bytes": 823600,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_staghorn_3_ORM.png",
+   "md5": "f42a5445543038b681df423f16162b99",
+   "bytes": 307605,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_table_5_N.png",
+   "md5": "049c2ac121b2c0c7fd38b7ba51885c88",
+   "bytes": 638330,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/T_kf_table_5_ORM.png",
+   "md5": "5b1e208aad3f020b5dd515c45926ecea",
+   "bytes": 192705,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_boulder_1.glb",
+   "md5": "04c124f864b222ee8c01cf753e03d806",
+   "bytes": 1129736,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_brain_2.glb",
+   "md5": "943c8b546f42014a5d3eb706e8922b45",
+   "bytes": 1800128,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_finger_4.glb",
+   "md5": "3163faed16216a107703149817eee89a",
+   "bytes": 7654920,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_staghorn_3.glb",
+   "md5": "4a04896dbc201d1c30b8155e997a2f85",
+   "bytes": 11097328,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_baked/kf_table_5.glb",
+   "md5": "f9894dd66cd2e5a10fa6180df50d020c",
+   "bytes": 3860388,
+   "store": "project files assets/world/lagoon_baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0.glb",
+   "md5": "a36723f9373ace751a1001bba9e26758",
+   "bytes": 1381508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c.glb",
+   "md5": "3f7b652dc32cc88e0c1283cea35ab02a",
+   "bytes": 2730804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c_apron.glb",
+   "md5": "ff88c777731f81388bf286a6f538f9e0",
+   "bytes": 10591292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_1.glb",
+   "md5": "a4636b9584f687c1dc8ecceefa0dff7d",
+   "bytes": 1015716,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_2.glb",
+   "md5": "8198f474f46a2686bc2e644c466cadc3",
+   "bytes": 1050552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_3.glb",
+   "md5": "1d62856ac294618b448b30c56bcea544",
+   "bytes": 2125960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_4.glb",
+   "md5": "94ee5ef4528cc980b127cb376d149b15",
+   "bytes": 935616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c.glb",
+   "md5": "f0f1ffed2e81fd41d803cb0b51849b0a",
+   "bytes": 5470136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_1.glb",
+   "md5": "a57bce83cbfafa54b60ccf8e671cc581",
+   "bytes": 1190724,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_2.glb",
+   "md5": "b6bfd90c1bbc5c4c55978fc72295340c",
+   "bytes": 1251024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_3.glb",
+   "md5": "e0a290313bedbfd44255a029da26a3e0",
+   "bytes": 2363764,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_4.glb",
+   "md5": "6b27b01edd6d6fed5d8c90480a43c78f",
+   "bytes": 1101904,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_1.glb",
+   "md5": "5cf1e2ce4c3041fb9eb46ed6bc9c788e",
+   "bytes": 525912,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_2.glb",
+   "md5": "7055351b69ea0757b4620fa9c06239c4",
+   "bytes": 326792,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_coral_rubble.glb",
+   "md5": "0aac38923c4c79887d59e267e877a7ed",
+   "bytes": 2436348,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4.glb",
+   "md5": "c12a0b628867b55048cdc492e36d4dab",
+   "bytes": 731432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3.glb",
+   "md5": "a7f3ff39e98d8ca1ea34aba0d403fe27",
+   "bytes": 582360,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5.glb",
+   "md5": "e9a7ef27408001e06baa9368542cb0a7",
+   "bytes": 649880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py (AO_STYLE; corals coral_scene.sh, style_ab colony.js; nemo baked = carry_paint onto lagoon_baked)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0.glb",
+   "md5": "e9ca9f1c85c992d41c3e82089501017b",
+   "bytes": 379404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c.glb",
+   "md5": "692bc4cf6cfd46134fc38c0160cfc535",
+   "bytes": 1481500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_1.glb",
+   "md5": "b0f9dab1b8940ee1b3da839799eaa73c",
+   "bytes": 391524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_2.glb",
+   "md5": "ac2799612ff0db941d589f85cc361e8a",
+   "bytes": 387244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3.glb",
+   "md5": "1bb560b12017d7fd7d9d4e5931a5648b",
+   "bytes": 792508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4.glb",
+   "md5": "42a62c10ccaef63c42d05b67a18b98f1",
+   "bytes": 324152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_bank.glb",
+   "md5": "59e955526dfddbc85426ba63dd77c12e",
+   "bytes": 305920,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/export_pieces.py skirt_contact (UV2.x contact shade; read only with AO_SEAM=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_N.png",
+   "md5": "d13d795ff5ecf1f95dcc16ea4ca8f452",
+   "bytes": 11069645,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_ORM.png",
+   "md5": "48d7bdc4faf055dbeeb5844adfdeabc0",
+   "bytes": 2985293,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_1_N.png",
+   "md5": "84863a3502225139e4ade04218a475c9",
+   "bytes": 1199772,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_1_ORM.png",
+   "md5": "9f330388ff8da24b0debe7a3d410f9be",
+   "bytes": 284507,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_2_N.png",
+   "md5": "6aeef9046662b3bc3d4e228fb8721b93",
+   "bytes": 1188662,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_2_ORM.png",
+   "md5": "ff1b59f364a1135c39c133c5e5a76238",
+   "bytes": 297131,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_3_N.png",
+   "md5": "c004710d87fc81e0ab92d0ba7931352e",
+   "bytes": 3872347,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_3_ORM.png",
+   "md5": "04d2a305fc937107bf204ee82c81a7ac",
+   "bytes": 821871,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_4_N.png",
+   "md5": "1bcf463eea00694ed984b04a59c06a01",
+   "bytes": 1201059,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_4_ORM.png",
+   "md5": "788bec876ddadffb94a7f152910dc4b3",
+   "bytes": 296751,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5, style nemo pieces)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_boulder_c4.glb",
+   "md5": "bf8bd992bcda79af1ab69c585bb0a255",
+   "bytes": 312240,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c4.glb",
+   "md5": "8dd90d4ee32dea8ae38af17f5bb65b0e",
+   "bytes": 387672,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c7.glb",
+   "md5": "e1f4ab3b370fb2c56a59df3ce656e533",
+   "bytes": 414300,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1.glb",
+   "md5": "2c7452827b1ae74e6c88057bc3efc3a8",
+   "bytes": 286244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3.glb",
+   "md5": "49b0d8f2c25715528d35b46b23583e77",
+   "bytes": 288196,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_c3.glb",
+   "md5": "6e48d68ceb60bc93d43e4713638dd3a9",
+   "bytes": 287356,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_c4.glb",
+   "md5": "caa7edafd68a021551b10114e55870cb",
+   "bytes": 286956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v62 detail mid (export_one.js in coral_scene.sh) + coral_scene.py paint 0.2.0 (convex hull); bommie cluster, manifest opt \"cluster\""
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c_bom1.glb",
+   "md5": "26d2ed20cb030b2cb6421ba8cf7c04e7",
+   "bytes": 2401896,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_fill.glb",
+   "md5": "cb6d74f6b3c42f99596c0d1555b920f8",
+   "bytes": 374980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bom1.glb",
+   "md5": "2aa3421d510998595f240cbd521b6a11",
+   "bytes": 4321940,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_fill.glb",
+   "md5": "17aa78f9e1f7ec24fa5393e89eddda57",
+   "bytes": 5100552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_1_fill.glb",
+   "md5": "84d10a8588bb426bf8ac2e70b6d95d50",
+   "bytes": 321648,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_2_fill.glb",
+   "md5": "4bbc8341b1ab2fcd29531d17069f27d0",
+   "bytes": 409384,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_fill.glb",
+   "md5": "a0f67c5b38d2dd278f883b4965883451",
+   "bytes": 761744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_bank_fill.glb",
+   "md5": "628ec2af5e5f24f46cf728fc06adbde2",
+   "bytes": 347752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_fill.glb",
+   "md5": "c7a8d000fb813e168a58c5c6d4d5ee22",
+   "bytes": 373884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c_bom1.glb",
+   "md5": "fb5d7d84c261961e56712ebd09eddcd0",
+   "bytes": 3778008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_bom1_N.png",
+   "md5": "92b0788da5573d928998fff6f066cc5c",
+   "bytes": 12493344,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_bom1_ORM.png",
+   "md5": "756303347a9211d483d254cadd839cfe",
+   "bytes": 2192050,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v65.glb",
+   "md5": "22ce4f7879e6b67fb0c99a426713b612",
+   "bytes": 582364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v65 staghorn mid"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v65.glb",
+   "md5": "5103e3fffe9a18c04010ca93dec6ba81",
+   "bytes": 286308,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v65 staghorn mid"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v65.glb",
+   "md5": "23185e870d76fcce2c8321332dd7e441",
+   "bytes": 288192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v65 staghorn mid"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v64.glb",
+   "md5": "83f810e2b074025a574bb1f2f9d39ec5",
+   "bytes": 674552,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v64 table stalk + _EDGE rim"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v66.glb",
+   "md5": "654d9ac06dcb1aac097203cdffd56c14",
+   "bytes": 650516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate: plans/coral_shapes/candidates/colony_v66.js (thinner rim) + kf_paint AO_TABLE_TOP=hold (chroma held on the lit top); AO_PIECE_SWAP kf_table_5=kf_table_5_v66"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v67.glb",
+   "md5": "4abc7264f498caa061284f8e33fb5f06",
+   "bytes": 650520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate: plans/coral_shapes/candidates/colony_v67.js (v66 + netSeal, plate holes closed) + kf_paint AO_TABLE_TOP=hold; AO_PIECE_SWAP kf_table_5=kf_table_5_v67"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bank_foot2.glb",
+   "md5": "752863a42c9b64070b65150480153b6a",
+   "bytes": 7426232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS bank_w 1.4 reach 1.6 bank_soft (foot2: arch h .22, Bommie_3 h .25); drawn with dress_cell conform"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_1_fill3.glb",
+   "md5": "7b5e98af1f241716f2cf47cfc6aa3efd",
+   "bytes": 258316,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_2_fill3.glb",
+   "md5": "fb784685d865023a097ca34180835f8d",
+   "bytes": 279464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_bank_foot2.glb",
+   "md5": "ccbb359dcc9a7c48efaed8e304d586e9",
+   "bytes": 1767064,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS bank_w 1.4 reach 1.6 bank_soft (foot2: arch h .22, Bommie_3 h .25); drawn with dress_cell conform"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_bank_fill3.glb",
+   "md5": "531e0a322fe661b63419b67d6c8873f8",
+   "bytes": 347752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_fill3.glb",
+   "md5": "ee9bb922a887315855947160004ccc44",
+   "bytes": 329040,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68.glb",
+   "md5": "02b8af80be17ebc697f6758a215a3a4a",
+   "bytes": 315508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v68 table 5 at mid, sized to kf_table_5, kf_paint nemo AO_TABLE_TOP=hold"
   }
  ]
 }

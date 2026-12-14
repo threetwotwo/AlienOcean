@@ -1,5 +1,20 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, scene integrator): style A game baseline A31 lands in main (AO_STYLE=nemo)
+- The style A blind chain (plans/look/STYLE_AB.md, A1..A31; each round won a label-swapped blind pair, records in
+  papers/process/coherence/style_a1/) ran on the integrator's tree. Main already had most of it through the look, fish and
+  sand PRs; this brings the rest, so AO_STYLE=nemo alone draws A31 (plus main's wet sand and glint fix, PR 340):
+  - A29 warm palette table: STYLE_A_LUT = look/lut/style_a_v7c_warm.png (style_a_v7c.png = the table before).
+  - A30 sand bank at the arch and Bommie_3 feet (foot2): world_dress/lagoon_keyframe.json 1.1.0 carries the foot2 banks,
+    dress_cell lays conform skirts on the real floor at seat time; A21 fill3 skirts and A20 table v68 pieces now in assets.lock.
+  - Style light law (look/style_light: nemo wrap 0.25) on ground and far seabed, sand skirts' contact shade (contact_k) and
+    sediment skirt (look/sediment_skirt), coarse hard ground (G.rub), filtered patch edges, seagrass root dust, rock grain only
+    where its features read, rock/coral bake tools (bake_surfaces, kf_paint, export_pieces skirts, coral_scene, rock_bommie).
+  - GameRoot owns the seagrass field (adopt_grass), so shot tools draw the game's blades.
+  - coherence_shots 0.5.1: AO_TAA=1 (TAA as on the Mac; every blind pair since A22), AO_AO.
+  - v8 lagoon layout data v0.4.18 (corals on hard ground only, R16).
+- Lost levers stay out (mirror soft/bare/contact, G3 grass, seam trial off by default). Default style (AO_STYLE unset) unchanged.
+
 ## 0.6.0-dev (14 Dec 2026, sand thread round 1): the sea floor is wet sand, not dry paint
 - Gary 14 Dec 06:10Z "warmer ... inviting, alive and soft". The ground paint (BIBLE sand f0e1c0) is dry sand; under water the
   floor now takes the wet law (look/wet_ground.gdshaderinc, Lekner & Dorf 1988, a 0.48): ground_surface, the far sand tiers
