@@ -2122,6 +2122,7 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 	_soft_arms(skel, dt, s)
 	if reflex != null: reflex.pin_skeleton(self, skel)     # (reflex) a palm on a surface stays on it
 	_elbow_side(skel)     # (r6 elbows) last of the arm's passes: the elbow on its anatomical side
+	_forearm_roll(skel, dt)     # (drawn checks D4) and the hand's roll about the forearm inside a person's range
 	_head_upgrade(skel, s)     # (head upgrade: neck_lower / neck_upper, eyes, lids, jaw)
 	if fingers_on and not thalassa_exact: fingers.step(self, skel, pose, dt, s, env)     # (fingers 0.1) on the final hands
 	pose["skel"] = skel
@@ -2141,6 +2142,106 @@ func _skeleton(pose: Dictionary, dt: float, s, env: Dictionary) -> Dictionary:
 var elbow_turn := {"L": 0.0, "R": 0.0}   # deg the elbow was turned this frame (0: the arm's own side was valid)
 var elbow_fault := false                 # tests (J94): planted, every elbow mirrored across its shoulder-to-wrist line (the pole flipped)
 var elbow_limit_on := true               # tests (J94): false = the arms as their poles drew them (the state before r6)
+## (drawn checks D4, Gary 13 Dec "elbows bending backwards") ROOT: every hand builder (swim_hand: the back of the hand
+## to the body's back; the reflex palms; the grips) turns the hand in the world or body frame, and nothing tied that
+## turn to the forearm it hangs from. Sculling and treading (B20-B29) the hand ended up to 90 deg past full pronation,
+## the thumb pointing back from the side the elbow bends to; skinned, the forearm twist bones carry that roll and the
+## elbow crease turns to the back. A person's forearm rolls from full supination (thumb out along the elbow's hinge,
+## phi 0) through neutral (thumb to the side the forearm bends towards, 90) to full pronation (thumb in, ~180). Here
+## the hand is turned about the forearm into FA_RANGE, measured on joint positions only (shoulder, elbow, wrist and
+## the hand's own thumb-side axis), so it holds for any body. A hand that must come round through the forbidden arc
+## moves at most FA_RATE (no flip from one stop to the other). tests/check_drawn.py D4 judges the drawn result.
+const FA_RANGE := Vector2(-0.087, 3.229)     # rad: -5 .. 185 deg (people: supination 85, pronation 80-90 from neutral)
+const FA_RATE := 8.0                         # rad/s the roll may be carried round to a stop
+var fa_prev := {"l": NAN, "r": NAN}
+var forearm_limit_on := true                 # tests: false plants the old unlimited roll (check_drawn --fault)
+func _forearm_roll(skel: Dictionary, dt: float) -> void:
+	if thalassa_exact or not forearm_limit_on: return
+	var cb: Basis = (skel["spine_03"] as Transform3D).basis.orthonormalized()
+	for sd in ["l", "r"]:
+		var side := -1.0 if sd == "l" else 1.0
+		var hx: Transform3D = skel["hand_" + sd]
+		var ua: Transform3D = skel["upperarm_" + sd]
+		var la: Transform3D = skel["lowerarm_" + sd]
+		var S := ua.origin; var E := la.origin; var W := hx.origin
+		var bend := acos(clampf((E - S).normalized().dot((W - E).normalized()), -1.0, 1.0))
+		# (a straight arm has no hinge to measure against: the stop eases in as the elbow bends, 3 -> 8 deg)
+		var w := smoothstep(0.05, 0.14, bend)
+		var r: Vector3 = hx.basis.x.normalized() * -side     # the thumb side of the hand (rig hand frame)
+		var pu := _fa_phi(S, E, W, r, side) if w > 0.0 else NAN
+		var tgt := pu
+		if is_finite(pu):
+			var pc := clampf(pu, FA_RANGE.x, FA_RANGE.y)
+			var prev: float = fa_prev[sd]
+			if is_finite(prev):
+				if pu < FA_RANGE.x or pu > FA_RANGE.y:     # (past a stop: the stop it came to, not the nearer one across the back)
+					pc = FA_RANGE.x if absf(prev - FA_RANGE.x) < absf(prev - FA_RANGE.y) else FA_RANGE.y
+				pc = prev + clampf(pc - prev, -FA_RATE * dt, FA_RATE * dt)
+			tgt = pu + (pc - pu) * w
+		# a hand the reflex holds on a surface (or reaches for one) keeps its palm: for the held share the upper arm turns
+		# about the shoulder-to-wrist line (the elbow swings round, as a person's humerus rotates), the forearm rolls for the
+		# rest. The swing is carried (FA_SWING_RATE) both ways: it set in and let go in one tick, the arm jumped 22 cm (B90)
+		var hold := 0.0
+		if reflex != null and _reflex_on():
+			var rh = reflex.hands[sd.to_upper()]
+			if rh.kind != "": hold = clampf(rh.w * 4.0, 0.0, 1.0)     # (reaching too: a palm on its way to a wall rolled into it, B90 J50)
+		var n := (W - S).normalized()
+		var th_want := 0.0
+		if is_finite(pu) and hold > 1e-4 and absf(tgt - pu) > 1e-5:
+			var want := pu + (tgt - pu) * hold
+			var cur := pu
+			for _i in 3:
+				# (the swing turns the hinge about nearly the forearm's own line: a secant step on phi)
+				var probe := 0.05 * signf(want - cur) if absf(want - cur) > 1e-4 else 0.0
+				if probe == 0.0: break
+				var p1 := _fa_phi(S, S + Basis(n, th_want + probe) * (E - S), W, r, side)
+				var slope := (p1 - cur) / probe
+				if not is_finite(slope) or absf(slope) < 0.2: break
+				th_want = clampf(th_want + (want - cur) / slope, -FA_SWING_MAX, FA_SWING_MAX)
+				cur = _fa_phi(S, S + Basis(n, th_want) * (E - S), W, r, side)
+		var th: float = move_toward(float(fa_th[sd]), th_want, FA_SWING_RATE * dt)
+		# (no further than the elbow's anatomical side allows: _elbow_side's range, J94; B90 swung it 120 deg off)
+		for _j in 6:
+			if absf(th) < 1e-4: break
+			var lim: Dictionary = BM.elbow_limit(S, S + Basis(n, th) * (E - S), W, cb.x * side, cb.y, -cb.x.cross(cb.y))
+			if float(lim.turn) <= 0.0: break
+			th *= 0.5
+		if absf(th) < 1e-4: th = 0.0
+		fa_th[sd] = th
+		if th != 0.0:
+			var R := Basis(n, th)
+			skel["upperarm_" + sd] = Transform3D(R * ua.basis, S)
+			skel["lowerarm_" + sd] = Transform3D(R * la.basis, S + R * (E - S))
+			E = S + R * (E - S)
+			if is_finite(pu): pu = _fa_phi(S, E, W, r, side)
+		if not is_finite(pu):
+			fa_prev[sd] = NAN
+			continue
+		var d := (tgt - pu) * (1.0 - hold)
+		fa_prev[sd] = pu + d
+		if absf(d) < 1e-6: continue
+		var f := (W - E).normalized()
+		var u := (E - S).normalized()
+		var h := u.cross(f).normalized() * side
+		var a := (-u - f * (-u).dot(f)).normalized()
+		skel["hand_" + sd] = Transform3D(Basis(f, d * signf(h.cross(a).dot(f))) * hx.basis, W)
+const FA_SWING_RATE := 4.0    # rad/s the held hand's upper-arm swing sets in and lets go
+var fa_th := {"l": 0.0, "r": 0.0}
+const FA_SWING_MAX := 1.0     # rad: the most the held hand's upper arm is turned about the shoulder-to-wrist line
+## the hand's roll about the forearm (rad, unwrapped about the middle of FA_RANGE): 0 thumb out along the elbow's hinge
+## (supinated), PI/2 thumb to the side the forearm bends towards (neutral), PI thumb in (pronated). NAN: no hinge.
+func _fa_phi(S: Vector3, E: Vector3, W: Vector3, r_thumb: Vector3, side: float) -> float:
+	var u := (E - S).normalized(); var f := (W - E).normalized()
+	var hc := u.cross(f)
+	if hc.length() < 1e-5: return NAN
+	var h := hc.normalized() * side     # the hinge, pointing out (lateral)
+	var a := (-u - f * (-u).dot(f)).normalized()     # the side the forearm bends towards
+	var r := r_thumb - f * r_thumb.dot(f)
+	if r.length() < 1e-4: return NAN
+	r = r.normalized()
+	var mid := (FA_RANGE.x + FA_RANGE.y) * 0.5
+	return mid + wrapf(atan2(r.dot(a), r.dot(h)) - mid, -PI, PI)
+
 func _elbow_side(skel: Dictionary) -> void:
 	if thalassa_exact: return     # (the Thalassa port's own arms, as its golden traces have them)
 	var cb: Basis = (skel["spine_03"] as Transform3D).basis.orthonormalized()

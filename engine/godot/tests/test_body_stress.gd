@@ -740,6 +740,7 @@ func _start_next() -> bool:
 	if fault == "elbowfree": rig.elbow_limit_on = false     # (r6 elbows) planted: the arms as their callers' poles drew them, no anatomical limit (the state before r6: J94)
 	if fault in ["paddle", "fingerclip"]: rig.fingers.fault = fault     # (fingers 0.1) planted: the mitt (J99 free curl), no surface stop (J99 pads in the sand)
 	if fault == "elbowflip": rig.elbow_fault = true     # (r6 elbows) planted: every drawn elbow mirrored across its shoulder-to-wrist line (J94)
+	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
