@@ -825,7 +825,9 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		# the palm's frame: the weight ran at W_RATE and the frame, turned over the weight's first 0.6, came round in
 		# 0.12 s. The weight goes no faster than turns the hand HAND_TURN_MAX (the turn's steepest share of the weight,
 		# pose and drawn pass together: 1.9 / the turn's span)
-		if h.kind != "":
+		# (a touch she chooses: a stumble's flick and a fall's catch are startles, as quick as their own weight makes them;
+		# slowed, B14's stumble at 20 Hz handed back half-way out and its elbow crossed the arm's line, J3)
+		if h.kind in SURF:
 			var t_span: float = TOUCH_TURN_W if h.tact else 0.6
 			if h.w < t_span and h.goal > h.w:     # (a reach; let go, the stroke takes the hand at its own pace)
 				var q_rel: Quaternion = (h.turn_p as Quaternion) if h.turn_p != null else _turn_carried(Quaternion((pose["hand" + k + "Mat"] as Transform3D).basis.orthonormalized()), Quaternion(h.basis.orthonormalized()), 0.0, null)
