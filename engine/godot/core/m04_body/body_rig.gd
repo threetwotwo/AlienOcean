@@ -5608,6 +5608,7 @@ const MP_ACC := 5.236
 const MP_RATE := 1.833
 const MP_TAU := 0.05
 const MP_SUB := 1.0 / 120.0
+const MP_FREE := 0.9      # ground_walk_blend from which the swim pose's own pitch is its own again
 const MP_DONE := Vector2(0.002, 0.01)     # rad, rad/s: within these of the walk's own trunk she stands (the walk pose as it is from then)
 var mode_pitch_fault := false      # planted fault (tests --fault modesnap): main's structure, each pose its own trunk
 var _mp_on := false                # her legs are standing her up: the walk pose is hinged to _mp_x
@@ -5627,8 +5628,8 @@ static func _mp_pitch_of(p: Dictionary, fwd: Vector3) -> float:
 	return atan2(u.y, u.dot(f.normalized()))
 
 ## her legs stand her up: the one trunk pitch (_mp_x, from pitch_spring's state the tick she grounds) to the walk's own
-## trunk pitch over dt. true while the swim pose is drawn at it (on the ground, until the walk pose is all that is
-## drawn). From then the swim pose's pitch is its own again (unseen under the walk: lying along the shallows' floor as
+## trunk pitch over dt. true while the swim pose is drawn at it (on the ground, until the walk pose is all but all that
+## is drawn, MP_FREE). From then the swim pose's pitch is its own again (unseen under the walk: lying along the shallows' floor as
 ## before, from where she lunges back into a swim when the water takes her off her feet; the critique keeps that lunge,
 ## B17 f342-f366), and the walk pose keeps its hinge until she stands, on the ground or lifted off it
 func _mp_stand(dt: float, s) -> bool:
@@ -5653,7 +5654,9 @@ func _mp_stand(dt: float, s) -> bool:
 		_mp_acc += (want - _mp_acc) * (1.0 - exp(-h / MP_TAU))
 		_mp_v += _mp_acc * h
 		_mp_x += _mp_v * h
-	if not grounded or gwb >= 0.992: _mp_slave = false
+	# (the swim pose's share of the drawn trunk is under 3 % from MP_FREE on: free then, it has the time on the ground to lie
+	# along the shallows' floor before a wave lifts her off again, B18)
+	if not grounded or gwb >= MP_FREE: _mp_slave = false
 	if absf(_mp_x - g) < MP_DONE.x and absf(_mp_v) < MP_DONE.y and gwb >= 0.992:
 		_mp_on = false     # she stands: the walk pose as it is
 		return false

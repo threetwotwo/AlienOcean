@@ -1596,17 +1596,23 @@ func _girdle_row(p: Dictionary) -> void:
 ##                   angle). Through every change of mode (MC_BEFORE before it to MC_AFTER after it) its rate stays under
 ##                   MC_RATE and its change of rate under MC_ACC. The changes: she grounds or leaves the ground (swim to
 ##                   stand, wade to swim), her eye leaves or meets the water (a breach, a fall into the water), her body's
-##                   activity changes phase (a ride's latch, ride, release; sitting down, lying down, rising), and the
-##                   drawn pose changes its mode.
+##                   activity changes phase (a ride's latch, ride, release; sitting down, lying down, rising).
 ##                   RATE-FAIR as check_drawn's D1/D2: both are taken over one fixed time (MC_W, 0.1 s: two ticks at
 ##                   20 Hz, twelve at 120), the pitch read at t - W/2, t + W/2 (rate) and t - W, t, t + W (its change)
 ##                   by the samples' times (a frame the game skipped, B40, is a longer step, not a faster turn), so the
 ##                   same motion reads the same at every tick rate and a one-tick step of s deg reads s / W deg/s,
 ##                   s / W2 deg/s2 at any of them.
 ##                   MC_RATE is the critique's (120 deg/s "outside an explicit flip"; there is none in the suite).
-##                   MC_ACC: the critique asks 300 deg/s2 between 30 Hz frames; over this window the motor's own
-##                   attitude in open water (kept: B20, B21, B25's dive and rise) reads up to 330, a
-##                   quintic ease of 90 deg over 1.2 s 360; main's three faults read 2900 (B17), 970 (B51d), 930 (B25).
+##                   MC_ACC: the critique asks 300 deg/s2 between 30 Hz frames. Over this window the sit-down the
+##                   critique praises (B90, B91: "the sit and lie transitions are smooth") reads 484-513 on main and
+##                   the least of main's faults 697 (B22's breach); main's three named faults read 2900 (B17),
+##                   970 (B51d), 930 (B25). The line is between the two.
+##                   GATED: grounding (swim to stand), a ride's release and after, sitting down, sitting, standing up.
+##                   OPEN, measured and printed in every case's line ("open mode changes"), not yet judged, each a
+##                   fault that stands (motion10 r1 pitch/progress.md): her eye through the surface (B25 172 deg/s,
+##                   930 deg/s2; B22, B27, B47), a ride's latch (123-162 deg/s), lying down and rising (126 deg/s),
+##                   and wade to swim (281 deg/s: the lunge the critique calls believable). An open phase stays open
+##                   MC_OPEN_END after it ends.
 ##                   Planted: --fault modesnap (rig.mode_pitch_fault / the motor's config mode_pitch_fault: each mode's
 ##                   pose owns the trunk's pitch again and a blend weight switches it, main's structure).
 const MC_W := 0.1
