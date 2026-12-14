@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, scene integrator): A35 stalked corals keep their grown seat
+- world_dress/dress_cell.gd (surfaces thread 9c91a23): when a conformed skirt is laid and seated items follow it (A32 reseat), a
+  STALKED piece (its foot, the verts within 3 cm of its lowest point, spans under 40 % of its plan) keeps its seat; wide pieces
+  (stones, rubble, mounds) still bed in. On by default; AO_STALK_KEEP=0 turns it off for pairs.
+- Blind: won player/key/gate/wide in both label runs vs A32 (school tie): the table coral keeps its flared foot meeting the
+  bank instead of a pale peg sunk 5 cm into the sand. Record papers/process/coherence/style_a1/a48/critic_fable_a48_stalk_keep.md.
+- A34 = girl suit A23 (main #344, critic_fable_a46_suit).
+
 ## 0.6.0-dev (14 Dec 2026, scene integrator): A33 movers' shadows by caster height on by default under style A
 - adapters/godot/mover_shade.gd (look thread 9c65b50): MoverShade.ON is now on whenever AO_STYLE=nemo (AO_MOVER_SHADE=0 turns
   it off for pairs, =1 forces it on in any style). Movers (fish, the girl) stop casting into Godot's sun map; their shade is
