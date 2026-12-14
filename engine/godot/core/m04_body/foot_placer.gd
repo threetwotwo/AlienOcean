@@ -143,6 +143,17 @@ const RUN_LAND_AHEAD := 0.13    # m: the ankle lands this far ahead of the hip
 const RUN_SWING_H := 0.29       # m: heel recovery, the swing ankle comes up towards the seat
 const RUN_KNEE_BEND := 0.017    # m the pelvis rides below standing at touch-down and take-off (knee about 20 deg)
 const RUN_TRACK := 40.0         # rad/s: how fast the pelvis is brought back onto the stance bounce when something threw it off
+var brake_lead := 0.6         # (motion10 r2) share of the inverted pendulum's lead (g x / h) a landing takes for her acceleration; tests: 0 plants the old landing (stress --fault nobrake)
+const BRAKE_LEAD_MAX := 0.22    # m: the most a braking foot is planted further ahead
+const BRAKE_LEAD_BACK := 0.10   # m: and the most a foot is held back as she speeds up
+const BRAKE_LEAD_SIDE := 0.06   # m
+const ACC_LEAN := 0.030         # rad per m/s^2: the trunk leans into her acceleration (back as she brakes, forward as she starts): about a third of the pendulum's angle
+var acc_lean := ACC_LEAN        # tests: the old 0.006 (stress --fault nobrake)
+var run_people := true         # (motion10 r2) the run's clock from people's cadence and flight; tests: false plants the hand-set clock (stress --fault runmain)
+const RUN_CADENCE_FR := 0.77    # steps per sqrt(leg / g), running (CMU runs: 0.72-0.86, mean 0.79; tests/data/gait_bands.json)
+const RUN_FLIGHT_SLOW := 0.30   # share of a step with no foot on the ground, at a slow jog ...
+const RUN_FLIGHT_FAST := 0.53   # ... and at a run (CMU runs at speed_fr 0.92-1.24: 0.43-0.60 of the cycle)
+const RUN_FLIGHT_FR := Vector2(0.62, 0.95)     # her speed / sqrt(g leg) between which the share grows
 var run_w := 0.0
 var run_ref := Vector2(NAN, 0.0)
 var com_drop_last := 0.0     # (motion hybrid lever 2) last tick's pelvis drop below standing (geom_drop), for rocker_pk     # the stance bounce's height and speed last tick (NAN: not on it)
@@ -693,6 +704,20 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		rc = smoothstep(0.30, 0.70, rb)
 		st_run = clampf(RUN_CONTACT / maxf(speed, 0.5), RUN_ST_MIN, RUN_ST_MAX)
 		fl_run = st_run * RUN_FLIGHT / (1.0 - RUN_FLIGHT)
+		if run_people:
+			# A RUN WITH FLIGHT (motion 10 r2, critique F6: "a fast jog-walk", both feet at the ground every step). ROOT:
+			# the run's clock was hand-set (stance = 0.47 m of travel, flight 40 % of the step) and, measured the way
+			# people's runs are (tools/mocap gait.py on B81), came out with too many, too short, too flat steps: cadence
+			# 0.87 (people 0.72-0.86), stride 2.14 leg (2.36-3.04), no foot down for 0.34 of the cycle (0.43-0.60), bob
+			# 0.081 leg (0.097-0.156). The clock is people's now, in her own units: a step lasts sqrt(leg / g) /
+			# RUN_CADENCE_FR whatever her speed (runners lengthen the stride, not the beat), and the share of it in the
+			# air grows with her speed (a slow jog barely leaves the ground; at a run half the step is flight). The
+			# bounce (stance spring, take-off speed) follows from those two times, as before
+			var leg_r: float = config.hipHeightStand - config.ankleHeight
+			var step_t: float = sqrt(leg_r / config.gravity) / RUN_CADENCE_FR
+			var fshare: float = lerpf(RUN_FLIGHT_SLOW, RUN_FLIGHT_FAST, smoothstep(RUN_FLIGHT_FR.x, RUN_FLIGHT_FR.y, speed / sqrt(config.gravity * leg_r)))
+			st_run = step_t * (1.0 - fshare)
+			fl_run = step_t * fshare
 	run_w = rc
 	var run_cyc := rc > 0.5 and not is_air
 	no_stance = is_air or run_cyc
@@ -830,6 +855,18 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var l0 := minf(ll, max_reach)
 			var l1 := lerpf(l0, minf(l0, RUN_LAND_AHEAD), rc)
 			lx *= l1 / l0; lz *= l1 / l0
+		if target_filter != null and brake_lead > 0.0:
+			# BRAKING STEPS (motion 10 r2, critique F5: "no braking plant", feet together 4 frames after a sprint). ROOT:
+			# the landing was laid out from her travel alone, so as she slowed (the travel foreseen shrinking) each foot
+			# came down CLOSER under her, the opposite of what stops a body. A body over a foot is an inverted
+			# pendulum: it is slowed by a foot ahead of it and sped up by one behind (a = g x / h). The landing is
+			# moved against her acceleration by the share of that the leg takes (the trunk's lean takes the rest):
+			# stopping from a run the foot is planted well ahead of the hips, starting it lands under or behind them
+			var hip_hh: float = config.hipHeightStand
+			var bx: float = clampf(-(ax * tfx + az * tfz) * hip_hh / config.gravity * brake_lead, -BRAKE_LEAD_BACK, BRAKE_LEAD_MAX)
+			var bz: float = clampf(-(ax * trx + az * trz) * hip_hh / config.gravity * brake_lead, -BRAKE_LEAD_SIDE, BRAKE_LEAD_SIDE)
+			var bw: float = smoothstep(0.25, 0.60, maxf(speed, des_speed))     # (a body under way: standing she only settles her feet)
+			lx += (tfx * bx + trx * bz) * bw; lz += (tfz * bx + trz * bz) * bw
 		var ox := lx + trx * (sg * hw) + tfx * idle_stag
 		var oz := lz + trz * (sg * hw) + tfz * idle_stag
 		if lat_reach != null:
@@ -1360,7 +1397,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var fl := maxf(ceilf((1.0 - o.t) * o.dur / sdt - 0.01), 1.0) * sdt     # (the other foot lands on a tick)
 			var eq := -lerpf(rb * 0.024, RUN_KNEE_BEND, rc)
 			# (+ sdt: the fall is stepped a tick at a time, speed first)
-			com_vel_y = lerpf(com_vel_y, clampf((eq - com_y) / fl + 0.5 * config.gravity * (fl + sdt), 0.0, 0.9), rc)
+			com_vel_y = lerpf(com_vel_y, clampf((eq - com_y) / fl + 0.5 * config.gravity * (fl + sdt), 0.0, 1.1 if run_people else 0.9), rc)
 
 	if is_air:
 		forced = {"L": 0.0, "R": 0.0}     # a request from before take-off must not fire on the landing tick
@@ -1638,7 +1675,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		else:
 			air_lean = -air_launch * 0.065 + (0.11 if j.style == "standing_tuck" else 0.045) * air_apex + air_desc * 0.085
 	var max_lean := 0.56 if (is_air and j.style == "shore_dive") else 0.36
-	var tgt_lean_fwd := clampf(v_fwd * lerpf(0.032, 0.088, rb) + rb * 0.058 + crouch * 0.17 - braking * 0.10 + anticip_lean + land_lean + air_lean + a_fwd * 0.006 - ship_pitch * 0.34, -0.16, max_lean)
+	var tgt_lean_fwd := clampf(v_fwd * lerpf(0.032, 0.088, rb) + rb * 0.058 + crouch * 0.17 - braking * 0.10 + anticip_lean + land_lean + air_lean + a_fwd * (acc_lean if target_filter != null else 0.006) - ship_pitch * 0.34, -0.16, max_lean)
 	var air_bank := 0.0
 	if is_air:
 		air_bank = clampf(-j.launchVelRight * 0.055, -0.14, 0.14) if j.style == "side_hop" else clampf(-j.leadSide * 0.034 * air_apex + j.varTwist * 0.024 * air_apex, -0.11, 0.11)
