@@ -3810,6 +3810,15 @@ const RF_W_RATE := 5.3
 const RF_FOOT_RATE := 12.5
 const RF_FOLD_RATE := 40.0
 const RF_SUP_GRACE := 0.6
+## (model-agnostic) a case that says "in_reach" holds the reflexes back with something to reach for: over the act a hand
+## senses a surface within its reach (limb_reflex out.sensed) for at least RF_SUP_REACH s in all (a touch's notice, 0.22-0.35
+## s, and the start of its weight). ROOT of the planted fault "leak" passing B97 on the Route A body: the fault let only
+## the right hand go, and on this body the bunk leaves the right hand nothing for long enough (the upper bunk is within
+## its 0.84 of an arm for 0.2 s as she lies down and 0.2 s as she rises: an arm of 0.424 m, Thalassa's was 0.473) while
+## her left hand has the pillow's side beside it (0.6 of an arm) for the 4 s she lies there. The fault now lets either
+## hand go, as a real leak would, and a body or a bunk that leaves neither hand anything fails here instead of passing
+## with nothing tested
+const RF_SUP_REACH := 0.5
 const RF_TOE_SINK := 0.005
 static var RF_PALM: Vector3 = BodyLengths.hand_pt(Vector3(0, 0.045, -0.016))     # (Route A lever 1: Thalassa's hand's points on the measured hand)
 # J78 natural touch (see the header)
@@ -3988,14 +3997,14 @@ func _rf_cases() -> void:
 	_act_case("B96 reflex: riding a dolphin, reflexes off", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": swim}, 12.0,
 		[["", 0.15, "ride"], ["ride", 6.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "release", "free"], "reflex": {"off_act": true}})
 	_act_case("B97 reflex: seated and lying under a low upper bunk, reflexes off", "bunk", {"start": Vector3(0, 0.05, 1), "clear": 0.68}, 16.0,
-		[["", 0.3, "sit"], ["lying", 3.0, "stand"]], {"rest": "bunk", "expect": ["seated", "lying", "free"], "reflex": {"off_act": true}})
+		[["", 0.3, "sit"], ["lying", 3.0, "stand"]], {"rest": "bunk", "expect": ["seated", "lying", "free"], "reflex": {"off_act": true, "in_reach": true}})
 
 func _rf_check(p: Dictionary, dt: float) -> void:
 	var o: Dictionary = rig.reflex_out
 	if o.is_empty() or dt <= 0.0: return
 	var spec: Dictionary = cur.opts.get("reflex", {})
 	if not rec.has("rf"):
-		rec.rf = {"onset": {}, "peak": {}, "peak_rel": {}, "prev": {}, "sup_t": 0.0, "d_max": 0.0, "touch_ticks": 0, "pen_run": {}, "toe_run": {}, "max_w": 0.0}
+		rec.rf = {"onset": {}, "peak": {}, "peak_rel": {}, "prev": {}, "sup_t": 0.0, "sup_reach": 0.0, "d_max": 0.0, "touch_ticks": 0, "pen_run": {}, "toe_run": {}, "max_w": 0.0}
 	var rf: Dictionary = rec.rf
 	if spec.has("trip") and t >= float(spec.trip) and not rf.has("tripped") and rig.reflex != null:
 		rig.reflex.stumble(1.0)
@@ -4078,6 +4087,7 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 	else:
 		rf.sup_t = 0.0
 	for k in ["L", "R"]: rf.prev["s" + k] = o[k].w
+	if body.motor.act.active() and (o.sensed.L != "" or o.sensed.R != ""): rf.sup_reach += dt
 	if spec.get("off_act", false) and body.motor.act.active() and any_w > 0.01:
 		_fail("J52", "a reflex moved a hand (w %.2f) while %s" % [any_w, body.motor.act.kind])
 	# J55: toes over lips and edges
@@ -4643,6 +4653,8 @@ func _rf_end() -> String:
 			"both": got = maxf(tl, tr)
 			_: got = minf(minf(tl, tr), tf)
 		if got > by: _fail("J54", "no %s (%s) by t=%.1f" % [kind, side, by])
+	if spec.get("in_reach", false) and rf.sup_reach < RF_SUP_REACH:
+		_fail("J52", "a hand had a surface in its reach for %.2f s of the act (at least %.1f): nothing for the brain to hold back, the case proves nothing on this body" % [rf.sup_reach, RF_SUP_REACH])
 	var on := []
 	for k in rf.onset: on.append("%s %.2f s" % [k, rf.onset[k]])
 	rec.reflex = {"onset": rf.onset, "peak": {}, "peak_rel": {}}

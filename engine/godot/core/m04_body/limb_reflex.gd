@@ -194,7 +194,7 @@ const CATCH_T := 0.32                   # s the catch is held before the arms co
 ## swimming
 const SWIM_SPEED_MAX := 1.6
 
-var fault := ""              # tests: "robotouch" the tactile touch's hands on one clock, palms flat from the start (J78), "strut" the seabed touch planted under her chest (no brush, J57), "reflexpop" weights skip their spring, "palm" the drawn palm placed 3 cm into the surface (after the fend), "leak" no suppression
+var fault := ""              # tests: "robotouch" the tactile touch's hands on one clock, palms flat from the start (J78), "strut" the seabed touch planted under her chest (no brush, J57), "reflexpop" weights skip their spring, "palm" the drawn palm placed 3 cm into the surface (after the fend), "leak" the brain is not told she is seated, lying or riding (no suppression: either hand goes to what it senses, as when she is free)
 
 class Hand:
 	var kind := ""
@@ -635,9 +635,9 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		"heldL": _held_reach(hands.L, pose.shoulderL), "heldR": _held_reach(hands.R, pose.shoulderR), "arm": L,
 		"noticeL": hands.L.phase == "noticing", "noticeR": hands.R.phase == "noticing",
 		"tactile": (_tactile and (cands.L.get("tact", false) or cands.R.get("tact", false) or hands.L.tact or hands.R.tact)) or _push_clock >= 0.0}
+	if fault == "leak": bctx.act = ""     # (planted: seated, lying or riding, the brain is not told)
 	if rig.brain.has_method("reflex_gate"): gate = rig.brain.reflex_gate(bctx, dt)
-	elif act_live: gate = {"allow": {"L": 0.0, "R": 0.0}, "lead": "", "why": "act"}
-	if fault == "leak": gate = {"allow": {"L": 1.0, "R": 1.0}, "lead": gate.lead if gate.lead != "" else "R", "why": ""}
+	elif act_live and fault != "leak": gate = {"allow": {"L": 0.0, "R": 0.0}, "lead": "", "why": "act"}
 	var sup: String = gate.why
 	var gf: String = gate.get("first", "")
 	if gf != "": _tact_first = gf
@@ -889,7 +889,10 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		if f.w < 0.01 and goal == 0.0: f.kind = ""
 	rig.brain.set("reflex_glance_pos", glance)
 	rig.brain.set("reflex_glance_w", glance_w)
-	var o := {"lead": gate.lead, "suppressed": sup, "glance": glance, "urgent": urgent, "tactile": _tactile}
+	# ("sensed": what each hand has within its reach this tick, whether or not the brain lets it go: the tests' proof that
+	# a held-back case had something to hold back, J52)
+	var o := {"lead": gate.lead, "suppressed": sup, "glance": glance, "urgent": urgent, "tactile": _tactile,
+		"sensed": {"L": String(cands.L.get("kind", "")), "R": String(cands.R.get("kind", ""))}}
 	for k in ["L", "R"]:
 		var h: Hand = hands[k]
 		o[k] = {"kind": h.kind, "phase": h.phase, "w": h.w, "contact": h.contact, "point": h.pt if h.kind in SURF else null,
