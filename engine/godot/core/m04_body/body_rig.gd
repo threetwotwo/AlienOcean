@@ -6507,7 +6507,13 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				for sp_ in pts + rise_pts:
 					var q: Vector3 = solved.finMat * sp_
 					var gq: float = get_floor.call(q.x, q.z)
-					if sp_ in rise_pts and sp_.y > 0.13 and not _rises(gq, g_ball, q, plane_g, fn, fx, fz): continue
+					# ROOT (drawn frames, the measured body only: ball 2 cm and ankle 2.4 cm up in the take-off tick of every
+					# walking step, MPFB B2 at 120 Hz): the rise points were told from the others by a length of the stand-in's
+					# foot (further forward than 0.13 m, between its ball at 0.11 and its toe end at 0.142). The measured
+					# foot's toe corners are at 0.127: they were taken for sole points that always count, so the rigid toe end,
+					# pitched under the ground at toe-off, lifted the ankle on level ground the tick the foot left it (the
+					# toes are bent until then). The rise points are the rigid toe end's by what they are
+					if sp_ in rise_pts and not _rises(gq, g_ball, q, plane_g, fn, fx, fz): continue
 					# lifted if its ground continues the ankle's ground plane (the toe pitched into the same floor), or if it
 					# is at most 6 cm under the ground there (in the air, or with the foothold rejected, the plane is the
 					# body's ground, not the foot's). Anything else is a toe in a riser or wall face: the wall push moves it
