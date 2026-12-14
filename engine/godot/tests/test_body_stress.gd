@@ -191,7 +191,7 @@
 ##                        LD_START_WIN, rises by no more than LD_START_ACC m/s2 from one span to the next. Main: the
 ##                        rig's stance look ahead carried her on at this tick's speed, so speeding up the first swing
 ##                        learned half way that it had half the time it was planned for (--fault ttlflat)
-##                   J144 (only under AO_GIRL_BODY=mpfb, as J121) standing still, the drawn pelvis and rib cage
+##                   J144 (only under AO_GIRL_BODY=mpfb, as J121) standing still, the drawn pelvis and rib cage (each its mean over the time she stands, so over her breath)
 ##                        (spine_03) are within LD_REST_TILT deg of the attitude the mesh was modelled standing in (its
 ##                        bind frames): the rig's neutral spine was the stand-in's, added whole to a mesh that carries
 ##                        its own (critique r1 N6). Planted fault --fault swayback (the whole neutral spine: main)
@@ -2274,9 +2274,9 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 				var br := bx.basis.x.normalized(); br.y = 0.0; br = br.normalized()
 				var ry: Vector3 = (fm_mesh.rest[bn] as Transform3D).basis.y.normalized()     # (the bind's front is -z)
 				var d: float = _tilt(bx.basis.y.normalized(), Vector3.UP.cross(br)) - rad_to_deg(atan2(-ry.z, ry.y))
+				# (her carriage: the mean over the time she stands, so over her breath, which rocks the rib cage a degree each way)
 				var key: String = "rt_" + bn
-				if absf(d) > absf(float(c.get(key, 0.0))): c[key] = d
-				if absf(d) > LD_REST_TILT: _fail("J144", "standing, the %s is tipped %.1f deg %s of the attitude its mesh was modelled standing in (at most %.1f)" % ["pelvis" if bn == "pelvis" else "rib cage", absf(d), "forward" if d > 0.0 else "back", LD_REST_TILT])
+				c[key] = float(c.get(key, 0.0)) + d * dt
 		if absf(off_f) > LD_STAND: _fail("J143", "standing, shoulders %.1f cm %s the hips (at most %.1f)" % [absf(off_f) * 100.0, "ahead of" if off_f > 0.0 else "behind", LD_STAND * 100.0])
 
 func _land_end() -> String:
@@ -2308,7 +2308,11 @@ func _land_end() -> String:
 		if float(c.start_acc) > LD_START_ACC: _fail("J145", "setting off from a stand, the foot in the air is thrown forward: its pace against her hips rises %.0f m/s2 at %.2f s (at most %.0f)" % [c.start_acc, c.start_at, LD_START_ACC])
 	if float(c.st_t) > 0.0:
 		txt += " stand %.1f s: shoulders %.1f cm fore of the hips (worst %.1f)" % [c.st_t, float(c.st_s) / float(c.st_t) * 100.0, float(c.st_worst) * 100.0]
-		if c.has("rt_pelvis"): txt += ", off the mesh's own stance: pelvis %+.1f deg, rib cage %+.1f deg" % [c.rt_pelvis, c.rt_spine_03]
+		if c.has("rt_pelvis") and float(c.st_t) >= LD_STAND_S:
+			txt += ", off the mesh's own stance: pelvis %+.1f deg, rib cage %+.1f deg" % [float(c.rt_pelvis) / float(c.st_t), float(c.rt_spine_03) / float(c.st_t)]
+			for bn in ["pelvis", "spine_03"]:
+				var d: float = float(c["rt_" + bn]) / float(c.st_t)
+				if absf(d) > LD_REST_TILT: _fail("J144", "standing, the %s is tipped %.1f deg %s of the attitude its mesh was modelled standing in (at most %.1f)" % ["pelvis" if bn == "pelvis" else "rib cage", absf(d), "forward" if d > 0.0 else "back", LD_REST_TILT])
 	return (", land:" + txt) if txt != "" else ""
 
 func _support_end() -> String:
