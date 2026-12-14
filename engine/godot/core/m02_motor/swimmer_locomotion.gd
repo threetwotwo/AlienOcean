@@ -53,6 +53,7 @@ var config := {
 	"wade_enter_depth": 1.04, "wade_exit_depth": 1.14,
 	"floor_skim": 0.265,       # (lever 1b) m: FLOOR_SKIM on this body: the body sets it from its arm's reach (adapters/godot/player_body.gd)
 	"thalassa_exact": false,   # true: the JS exactly (golden test); false: the FIX lines below run
+	"mode_pitch_fault": false, # (motion10 r1) planted fault: main's structure, her attitude set plumb the tick she grounds and frozen through a ride (tests --fault modesnap)
 	# the kick (M02 kick oscillator, off when exact; see "kick oscillator" below)
 	"kick_drive": true,
 	"glide_c": 9.0,            # m: the glide factor while she kicks (dv/dt = -v^2 / C): a diver's is ~4 m. It sets how far her speed falls between down-kicks (the surge)
@@ -432,6 +433,27 @@ var _leg_hold := 0.0                     # 0..1: how firmly she holds her legs i
 ## rad/s: how fast her pitch changes now: what the rig's pitch spring is fed as its target's speed (body_rig, swim r7)
 func att_pitch_rate() -> float:
 	return att_rate
+
+## (motion10 r1; critique r0 fault 1: "mode changes snap the whole body upright in 3 to 8 frames") ROOT: her attitude was
+## a state of the motor in open water only. The tick she grounded it was SET plumb and at rest (att_pitch = PI/2,
+## att_rate = 0) and through a ride it stood frozen at whatever she floated at before the latch. Each of those modes'
+## poses drew its own trunk and a blend weight carried her from one to the next (body_rig). Her attitude is one state
+## through the ground and a ride now: where the motor does not move it itself
+## (her legs stand her up on the ground, a creature she holds carries her) the body tells it what it is (as feel_body:
+## the rig draws the one trunk pitch, body_rig "mode pitch"), so the water takes her on from the attitude and the turn
+## she has, whatever she did before.
+## 'pitch' rad, 'rate' rad/s. 'held' (a ride): the creature carries her streamlined, her legs along her line, facing as
+## it does ('heading' rad).
+var _att_felt := false
+func feel_attitude(pitch: float, rate: float, held := false, heading := NAN) -> void:
+	if bool(config.thalassa_exact) or bool(config.mode_pitch_fault): return
+	att_pitch = pitch; att_rate = rate
+	_att_felt = true
+	if held:
+		leg_h = LEG_KICK.x; leg_k = LEG_KICK.y; _leg_hv = 0.0; _leg_kv = 0.0; att_fold = 0.0
+		att_live = 1.0; _tip_t = -1.0; _tip_fin = -1.0
+		if is_finite(heading):
+			att_yaw = heading; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; _view_yaw0 = heading
 
 ## the float's pitch (rad) for a fold f: plumb, leaning forward as the legs fold
 static func att_float_pitch(f: float) -> float:
@@ -1466,7 +1488,11 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		if not c.thalassa_exact:
 			_kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
-			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
+			# (motion10 r1) her pitch is the one her legs are standing her up at (feel_attitude, from the body): plumb only
+			# where no body tells it (the motor alone)
+			if not _att_felt: att_pitch = PI * 0.5; att_rate = 0.0
+			_att_felt = false
+			att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
 			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _steer_w = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
 			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))

@@ -773,6 +773,9 @@ func _start_next() -> bool:
 	if fault in ["paddle", "fingerclip"]: rig.fingers.fault = fault     # (fingers 0.1) planted: the mitt (J99 free curl), no surface stop (J99 pads in the sand)
 	if fault == "elbowflip": rig.elbow_fault = true     # (r6 elbows) planted: every drawn elbow mirrored across its shoulder-to-wrist line (J94)
 	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
+	if fault == "modesnap":     # (motion10 r1) planted: each mode's pose owns the trunk's pitch and a blend weight switches it (main's structure: J130 / J131)
+		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
+	Rig.PoseRide.hand_cross_fault = fault == "ridehand"     # (motion10 r1) planted: a ride's free hand as it was, its side from a cross product that turns over as she peels off, its frame blended in the world (tests/check_drawn.py D2 must FAIL on B54b, B54c)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	# (motion 10 r1, stairs and slopes: J130-J134)
@@ -971,6 +974,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if p.has("skel"): _elbow_row(p.skel)     # (r6 elbows) J94: every case, every tick, both elbows on their anatomical side
 	if p.has("skel"): _finger_row(p, dt)     # (fingers 0.1) J99: every case, every tick, the drawn fingers
 	if p.has("skel"): _girdle_row(p)     # (spine r2) J100: the shoulder girdle against the rib cage
+	if p.has("skel"): _mc_row(p)     # (motion10 r1) J130: the trunk's pitch through every change of mode
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -1625,6 +1629,113 @@ func _girdle_row(p: Dictionary) -> void:
 		var q: Vector3 = cb.inverse() * ((sk["upperarm_" + k.to_lower()] as Transform3D).origin - c.origin)
 		var r: Array = rec.gd[k]
 		r[0] = Vector3(minf(r[0].x, q.x), minf(r[0].y, q.y), minf(r[0].z, q.z)); r[1] = Vector3(maxf(r[1].x, q.x), maxf(r[1].y, q.y), maxf(r[1].z, q.z))
+
+# ---------------------------------------------------------------- (motion10 r1) J130, every case
+## Critique r0 fault 1 (plans/girl_body/motion10/r0/critique_r0.md): "mode changes snap the whole body upright in 3 to 8
+## frames": B17 f653-f656 (prone swim to standing, 0.1 s), B51d f853-f861 (the dolphin's release), B25 f254-f258 (40 deg at
+## the surface). The reference keeps momentum through every change: the trunk pitches over 0.6-1.0 s.
+## J130 / J131 mode pitch (J130 its rate, J131 its change of rate)   what a viewer sees: the drawn trunk's line (pelvis to the base of the neck) in the WORLD, its pitch
+##                   over the horizon (carried on through plumb, so a body tipping over backwards does not fold the
+##                   angle). Through every change of mode (MC_BEFORE before it to MC_AFTER after it) its rate stays under
+##                   MC_RATE and its change of rate under MC_ACC. The changes: she grounds or leaves the ground (swim to
+##                   stand, wade to swim), her eye leaves or meets the water (a breach, a fall into the water), her body's
+##                   activity changes phase (a ride's latch, ride, release; sitting down, lying down, rising).
+##                   RATE-FAIR as check_drawn's D1/D2: both are taken over one fixed time (MC_W, 0.1 s: two ticks at
+##                   20 Hz, twelve at 120), the pitch read at t - W/2, t + W/2 (rate) and t - W, t, t + W (its change)
+##                   by the samples' times (a frame the game skipped, B40, is a longer step, not a faster turn), so the
+##                   same motion reads the same at every tick rate and a one-tick step of s deg reads s / W deg/s,
+##                   s / W2 deg/s2 at any of them.
+##                   MC_RATE is the critique's (120 deg/s "outside an explicit flip"; there is none in the suite).
+##                   MC_ACC: the critique asks 300 deg/s2 between 30 Hz frames. Over this window the sit-down the
+##                   critique praises (B90, B91: "the sit and lie transitions are smooth") reads 484-513 on main and
+##                   the least of main's faults 697 (B22's breach); main's three named faults read 2900 (B17),
+##                   970 (B51d), 930 (B25). The line is between the two.
+##                   GATED: grounding (swim to stand), a ride's release and after, sitting down, sitting, standing up.
+##                   OPEN, measured and printed in every case's line ("open mode changes"), not yet judged, each a
+##                   fault that stands (motion10 r1 pitch/progress.md): her eye through the surface (B25 172 deg/s,
+##                   930 deg/s2; B22, B27, B47), a ride's latch (123-162 deg/s), lying down and rising (126 deg/s),
+##                   and wade to swim (281 deg/s: the lunge the critique calls believable). An open phase stays open
+##                   MC_OPEN_END after it ends.
+##                   Planted: --fault modesnap (rig.mode_pitch_fault / the motor's config mode_pitch_fault: each mode's
+##                   pose owns the trunk's pitch again and a blend weight switches it, main's structure).
+const MC_W := 0.1
+const MC_RATE := 120.0
+const MC_ACC := 600.0
+const MC_BEFORE := 0.25
+const MC_AFTER := 1.5
+const MC_SETTLE := 0.75
+const MC_OPEN_END := 0.5      # s: an open phase (a latch, lying down, rising) is open until this long after it ends
+func _mc_row(p: Dictionary) -> void:
+	var sk: Dictionary = p.skel
+	if not (sk.has("neck_lower") and sk.has("pelvis")): return
+	var u: Vector3 = ((sk["neck_lower"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).normalized()
+	var h := Vector2(u.x, u.z)
+	if not rec.has("mc"): rec.mc = {"t": PackedFloat64Array(), "th": PackedFloat64Array(), "ev": [], "h": h, "sg": 1.0, "key": {}}
+	var mc: Dictionary = rec.mc
+	# (through plumb the horizontal part of her line turns about: the pitch is carried on past 90 deg)
+	if h.dot(mc.h) < 0.0 and h.length() < 0.5 and (mc.h as Vector2).length() < 0.5: mc.sg = -float(mc.sg)
+	mc.h = h
+	mc.t.append(t); mc.th.append(rad_to_deg(atan2(u.y, float(mc.sg) * h.length())))
+	var sw = body.motor.swimmer
+	var a = sw.get("act")
+	var key := {"ground": bool(sw.shore_grounded),
+		"air": bool(sw.config.has_surface) and not bool(sw.shore_grounded) and sw.pos.y > float(sw.config.surface_y),
+		"act": (str(a.kind) + ":" + str(a.phase)) if (a != null and a.kind != "") else ""}
+	for k in key:
+		if mc.key.has(k) and mc.key[k] != key[k]: mc.ev.append([t, "%s %s -> %s" % [k, str(mc.key[k]), str(key[k])]])
+	mc.key = key
+	if cur.opts.has("teleport") and rec.has("teleported") and not mc.has("tp"): mc.tp = t
+
+static func _mc_at(ts: PackedFloat64Array, th: PackedFloat64Array, x: float, k0: int) -> float:
+	var k := clampi(k0, 0, ts.size() - 2)
+	while k > 0 and ts[k] > x: k -= 1
+	while k < ts.size() - 2 and ts[k + 1] < x: k += 1
+	var d := ts[k + 1] - ts[k]
+	return lerpf(th[k], th[k + 1], clampf((x - ts[k]) / d, 0.0, 1.0)) if d > 1e-9 else th[k]
+
+## the change's class: 0 gated; 1 open (reported: see the header), and how long after it it is judged
+static func _mc_class(ev: String) -> Array:
+	if ev.begins_with("air "): return [1, MC_AFTER]
+	if ev == "ground true -> false": return [1, MC_AFTER]
+	for ph in ["ride:latch", "rest:lie", "rest:rise"]:
+		if ev.ends_with("-> " + ph): return [1, MC_AFTER]
+		if ev.begins_with("act " + ph + " ->"): return [1, MC_OPEN_END]
+	return [0, MC_AFTER]
+
+func _mc_end() -> String:
+	if not rec.has("mc"): return ""
+	var mc: Dictionary = rec.mc
+	var ts: PackedFloat64Array = mc.t; var th: PackedFloat64Array = mc.th
+	if ts.size() < 8: return ""
+	var t_end: float = ts[ts.size() - 1]
+	var wr := [[0.0, 0.0, ""], [0.0, 0.0, ""]]; var wa := [[0.0, 0.0, ""], [0.0, 0.0, ""]]
+	var n_ev := [0, 0]
+	var evs: Array = mc.ev
+	for e in evs: n_ev[int(_mc_class(e[1])[0])] += 1
+	var ei := -1     # each tick belongs to the latest change whose window has begun (a stand-up that follows a lunge is the stand-up's)
+	for k in ts.size():
+		var x := ts[k]
+		while ei + 1 < evs.size() and float(evs[ei + 1][0]) - MC_BEFORE <= x: ei += 1
+		if ei < 0 or x < MC_SETTLE + MC_W or x > t_end - MC_W: continue
+		var e: Array = evs[ei]
+		var cl: Array = _mc_class(e[1])
+		if x > float(e[0]) + float(cl[1]): continue
+		if mc.has("tp") and absf(x - float(mc.tp)) < 1.0: continue     # (B41: the game moved her 9 m, no motion of hers)
+		var c: int = cl[0]
+		var r := (_mc_at(ts, th, x + MC_W * 0.5, k) - _mc_at(ts, th, x - MC_W * 0.5, k)) / MC_W
+		var ac := (_mc_at(ts, th, x + MC_W, k) - 2.0 * th[k] + _mc_at(ts, th, x - MC_W, k)) / (MC_W * MC_W)
+		if absf(r) > absf(float(wr[c][0])): wr[c] = [r, x, e[1]]
+		if absf(ac) > absf(float(wa[c][0])): wa[c] = [ac, x, e[1]]
+	if absf(float(wr[0][0])) > MC_RATE:
+		t = float(wr[0][1]); _fail("J130", "trunk pitches %.0f deg/s in the world through a change of mode (%s; at most %.0f)" % [wr[0][0], wr[0][2], MC_RATE])
+	if absf(float(wa[0][0])) > MC_ACC:
+		t = float(wa[0][1]); _fail("J131", "trunk's pitch rate changes %.0f deg/s2 through a change of mode (%s; at most %.0f)" % [wa[0][0], wa[0][2], MC_ACC])
+	t = t_end
+	if OS.has_environment("BS_MC"):
+		for e in evs: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
+	var txt := "; mode changes: %d, trunk pitch rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2]]
+	if n_ev[1] > 0: txt += "; open mode changes: %d, rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[1], wr[1][0], wr[1][1], wr[1][2], wa[1][0], wa[1][1], wa[1][2]]
+	return txt
 
 func _girdle_end() -> String:
 	if not rec.has("gd"): return ""
@@ -3151,6 +3262,7 @@ func _end_case() -> void:
 	brain_txt += _elbow_end()     # (r6 elbows) J94
 	brain_txt += _finger_end()     # (fingers 0.1) J99
 	brain_txt += _girdle_end()     # (spine r2) J100
+	brain_txt += _mc_end()     # (motion10 r1) J130
 	if cur.name.begins_with("B44 "): brain_txt += _lowtrail_end()     # (r7 ceiling) J96
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
 	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
