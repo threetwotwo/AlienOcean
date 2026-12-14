@@ -841,6 +841,7 @@ func _physics_process(dt: float) -> bool:
 		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))     # (swim r6) the close camera, unrendered, for J71
 	if OS.has_environment("BS_STICK_DUMP"): _stick_row(pose)     # (motion hybrid) landmarks for tools/mocap/gait.py
 	if OS.has_environment("BS_SKEL_DUMP"): _skel_row(pose)       # (drawn frames) every drawn bone's whole frame, for tests/check_drawn.py
+	if OS.has_environment("BS_VAR_DUMP"): _var_row(pose, s)      # (drawn frames) every number of the motor, the rig and the pose, to find what stepped
 	if film != "" and film_turn >= 0.0:
 		if t >= film_turn and turn_k < 0: _turn_start(pose)
 	elif film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
@@ -2905,6 +2906,34 @@ func _skel_row(pose: Dictionary) -> void:
 			row.append(snappedf(v.x, 0.00001)); row.append(snappedf(v.y, 0.00001)); row.append(snappedf(v.z, 0.00001))
 	rec.skel.append(row)
 
+## (drawn frames) a debugging aid: every float and vector the swimmer, the rig and the pose hold, every tick
+## (BS_VAR_DUMP=<dir>; tests/tools: a one-tick step in a drawn bone is traced to the state that stepped with it)
+func _var_row(pose: Dictionary, s) -> void:
+	var row := {"t": snappedf(t, 0.0001)}
+	for pair in [["s", s], ["r", rig]]:
+		var o: Object = pair[1]
+		for pr in o.get_property_list():
+			if int(pr.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0: continue
+			_var_put(row, pair[0] + "." + pr.name, o.get(pr.name), 0)
+	_var_put(row, "p", pose, 0)
+	if not rec.has("vars"): rec.vars = []
+	rec.vars.append(row)
+
+func _var_put(row: Dictionary, k: String, v, depth: int) -> void:
+	if v is float or v is int: row[k] = v
+	elif v is bool: row[k] = 1 if v else 0
+	elif v is Vector3: row[k + ".x"] = v.x; row[k + ".y"] = v.y; row[k + ".z"] = v.z
+	elif v is Vector2: row[k + ".x"] = v.x; row[k + ".y"] = v.y
+	elif v is Dictionary and depth < 2 and k != "p.skel":
+		for kk in v: _var_put(row, k + "." + str(kk), v[kk], depth + 1)
+
+func _var_write() -> void:
+	if not rec.has("vars"): return
+	var d := OS.get_environment("BS_VAR_DUMP")
+	DirAccess.make_dir_recursive_absolute(d)
+	var f := FileAccess.open("%s/%s_%d.vars.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
+	f.store_string(JSON.stringify(rec.vars)); f.close()
+
 func _skel_write() -> void:
 	if not rec.has("skel"): return
 	var d := OS.get_environment("BS_SKEL_DUMP")
@@ -2958,6 +2987,7 @@ func _stick_write() -> void:
 
 func _end_case() -> void:
 	_stick_write()
+	_var_write()
 	_skel_write()
 	if film_dev.size() > 0:
 		# (swim r6; critique r5 fault 7: "body centre within 60 px of its place through release and re-start") the film's

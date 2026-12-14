@@ -64,6 +64,15 @@ var start_yaw := 0.0
 var start_pitch := 0.0
 var anchor := Vector3.ZERO
 var release_vel := Vector3.ZERO
+var start_tf := Transform3D()         # the creature's frame as she asked to latch
+var _latch_set := false
+var _latch_own := Vector3.ZERO       # m/s, in the creature's axes: her own velocity as the latch began
+var _latch_frame := Vector3.ZERO     # m/s, in the creature's axes: its frame's velocity at her place then
+var _latch_lead := 0.0               # s: the latch's clock ahead of the creature's frame
+var release_from := Vector3.ZERO     # the creature's velocity as she let go (hers until then)
+var release_carry := Vector3.ZERO    # the share of it she keeps (release_vel's)
+var release_push := Vector3.ZERO     # her push up and out (release_vel's)
+const RELEASE_PUSH := 0.10           # of the release: her push off the creature comes in over this (0.08 s on a dolphin)
 var latch_dur := 1.02
 var release_dur := 0.82
 var cooldown := 0.0
@@ -330,7 +339,9 @@ func request_ride(rd, s) -> bool:
 	# Thalassa: the side she came from; the stand-in's flank grips are built for her right flank (whale shark)
 	ride_side = 1 if cls == "flank" else (1 if rel.dot(tf.basis.x) >= 0.0 else -1)
 	start_pos = s.pos
-	start_rel = _rider_xf().affine_inverse() * s.pos
+	start_tf = _rider_xf()
+	start_rel = start_tf.affine_inverse() * s.pos
+	_latch_set = false; _latch_lead = 0.0
 	start_vel = s.vel
 	start_yaw = s.yaw
 	start_pitch = s.pitch
@@ -406,7 +417,25 @@ func _step_ride(dt: float, s) -> bool:
 			var tf := _rider_xf()
 			var a_rel: Vector3 = tf.affine_inverse() * anchor
 			var arc_h := clampf(start_rel.distance_to(a_rel) * 0.14, 0.10, 0.42)
-			var p_rel: Vector3 = start_rel.lerp(a_rel, uu) + Vector3(ride_side * arc_h * 0.55, arc_h, 0.0) * bell
+			# ROOT (drawn frames, check_drawn D1: B51f at 8.02 s, latching a dolphin in its turn: her pelvis and all of her
+			# 45 mm in one tick at 60 Hz, 0 -> 5.4 m/s): the glide runs in the creature's frame from her place in it AT REST
+			# in it, so from its first tick she moved at the creature's speed whatever her own was. She starts the glide
+			# with her own velocity: in the creature's frame that is a slip back along it (her speed less the frame's at her
+			# place, turning included: measured over the first tick), which the water and her hold take up over the latch
+			# ((1 - pt)2: a slip of a third of the latch's time at that speed) while the glide draws her to the anchor
+			# (the creature's frame may not have moved yet on the latch's first tick, when she asks after it has moved this
+			# tick: its motion then trails the latch's clock by that tick, _latch_lead, and is measured on the next)
+			if not _latch_set:
+				_latch_own = tf.basis.inverse() * start_vel
+				if tf.is_equal_approx(start_tf):
+					_latch_lead = phase_t
+					_latch_frame = tf.basis.inverse() * cv
+				else:
+					_latch_frame = tf.basis.inverse() * ((tf * start_rel - start_tf * start_rel) / maxf(1e-5, phase_t - _latch_lead))
+					_latch_set = true
+			var pf := maxf(0.0, pt - _latch_lead / latch_dur)
+			var slip: Vector3 = (_latch_own * (pt - pt * pt + pt * pt * pt / 3.0) - _latch_frame * (pf - pf * pf + pf * pf * pf / 3.0)) * latch_dur
+			var p_rel: Vector3 = (start_rel + slip).lerp(a_rel, uu) + Vector3(ride_side * arc_h * 0.55, arc_h, 0.0) * bell
 			var p: Vector3 = tf * p_rel
 			var lc := _latch_clear(p, tf, uu)
 			s.pos = p + lc * (1.0 - smoothstep(0.72, 1.0, pt))
@@ -428,7 +457,13 @@ func _step_ride(dt: float, s) -> bool:
 			var rt := u()
 			var push := smoothstep(0.0, 0.24, rt)
 			var glide := lerpf(1.0, 0.52, smoothstep(0.28, 1.0, rt))
-			var cur := release_vel * (lerpf(0.45, 1.0, push) * glide)
+			# ROOT (drawn frames, check_drawn D1: every dolphin ride's release, B51a at 7.20 s, her pelvis and all of her
+			# 28 mm in one tick at 60 Hz): letting go, her speed was SET to 0.45 of the release's (4.35 -> 1.48 m/s in one
+			# tick; Thalassa's releaseRide). She lets go with the creature's own speed, hers until then (release_from), and
+			# her push up and out and the water take it to the release's over the same 0.24 of it
+			# (her push off it comes at once, over RELEASE_PUSH of the release: eased in as slowly as the water's brake she
+			# stayed on its back while her legs came off their hold, a foot 13-34 mm in it, J15 B51h / B54a / B52a)
+			var cur := (release_from.lerp(release_carry, push) + release_push * smoothstep(0.0, RELEASE_PUSH, rt)) * glide
 			s.pos += cur * dt
 			s.vel = cur
 			if rt >= 1.0:
@@ -449,7 +484,10 @@ func _begin_release() -> void:
 	var dir := (fwd * fwd_push + up * 0.72 + right * side_push + Vector3(0, 0.16, 0)).normalized()
 	var cv: Vector3 = rider.velocity
 	var k := 0.25 if is_tail else 0.48
-	release_vel = Vector3(cv.x * k, cv.y * 0.25, cv.z * k) + dir * 1.95
+	release_carry = Vector3(cv.x * k, cv.y * 0.25, cv.z * k)
+	release_push = dir * 1.95
+	release_vel = release_carry + release_push
+	release_from = cv
 	_go("release")
 
 # ---------------------------------------------------------------- tick
