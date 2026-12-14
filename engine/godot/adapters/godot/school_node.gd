@@ -205,10 +205,21 @@ func _spawn_outside_rock() -> void:
 
 func env() -> Dictionary:
 	wq.top = home.y + 40.0
-	var d := {"floor_height": wq.floor_height, "nearest_surface": wq.nearest_surface, "segment_hit": seg_fn}
+	var d := {"floor_height": wq.floor_height, "floor_below": _floor_below, "nearest_surface": wq.nearest_surface, "segment_hit": seg_fn}
 	if water_y != null: d["water_y"] = water_y
 	if current != null: d["current"] = current
 	return d
+
+## The floor under a fish: the first face below its own position (floor_height starts at `top`, so a fish swimming under an arch
+## lintel or a table coral's plate took that top face for its floor and the depth band lifted it into the rock; 13 Dec 2026).
+## The ray from `top` is tried first: when its first face lies below the fish, nothing lies between the fish and that face, so it
+## IS the floor under the fish (same ray, same answer as floor_height). Only when that face is above the fish is a second ray cast
+## from the fish itself.
+func _floor_below(x: float, y: float, z: float) -> float:
+	var f: float = wq.floor_height(x, z)
+	if f <= y: return f
+	var h: Dictionary = wq.ray_down(x, z, y, 80.0)
+	return h.position.y if not h.is_empty() else -INF
 
 ## The swept guard's ray (world metres): {point, normal} of the first face from a to b, or {}.
 func segment_hit(a: Vector3, b: Vector3) -> Dictionary:
