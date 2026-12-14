@@ -98,3 +98,9 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Rubble: flat soft-min polyhedra (plates.poly_block), imbricated 8-20 deg up-current, 1 in 5 large leaning on the foot, 40-60 % buried, no drift; 1-2 x .26-.32, 4-6 x .10-.14, 10-14 x .035-.05 only within 4 m of a camera; half-saturated rock hue at plate value, sand-dusted tops, sides darker.
 - Ripples 10-15 cm; foot bank edge in 0.5 m lobes (bury_r .5).
 - r10 view pav/rub/hash/fine: key 16/4/44/35, gate 13/0/47/40, wide 22/1/38/38, player 18/1/38/42, school 0/1/34/65. R16 26/26 footprints.
+
+## Round 8 (0.8.0, critic r7: fable_v8_floor_r7_pair.md)
+- Round 3's dune back as sand: its slab metaball (colonies sigma .95, hero 1.3, gate lane) at 60 % height (dune_h .066), lobed edge (0.5 m), softened 0.3 m; ripples only on its crests; warmer shell sand in its troughs.
+- Plates: proud 3-8 cm; multi-scale broken outline (0.9 m + 0.17 m + edge chips; r7's single 0.3 m wave repeated as a scallop); undercut only down-current; sand feathered 15-40 cm over ~30-50 % of the rim; no dishes; colour rock x1.1 warmer. Sizes vary: colonies within 2.5 m share one plate; one sheet from the focal stack's foot to the nearest colony group.
+- Aprons dense at the contact: 2-3 x .24-.32, 6-9 x .09-.14, 14-20 x .03-.05 (near cameras), along the foot +-0.9 m, gone by ~0.5 m; never darker than the rock.
+- r11 view pav/rub/hash/fine: key 27/3/42/30, gate 25/0/42/35, wide 35/1/34/30, player 30/4/35/33, school 0/2/33/65. R16 26/26.

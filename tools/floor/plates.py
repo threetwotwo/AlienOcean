@@ -52,10 +52,16 @@ def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=
         if p.area < 0.3: continue
         # holes inside the plan are the mask's own (eg a rock foot): keep them
         ring, s = _resample(np.asarray(orient(p, 1.0).exterior.coords)[:-1], 0.025)
-        amp = rng.uniform(*bite)
-        ring = ring + _normals(ring) * (amp * _noise1(s, rng, lam))[:, None]
+        amp = rng.uniform(*bite)   # r8: multi-scale broken edge (r7's single 0.3 m wave repeated as a scallop): 0.9 m swing + 0.17 m + chips
+        ring = ring + _normals(ring) * (1.3 * amp * _noise1(s, rng, 0.9) + 0.5 * amp * _noise1(s, rng, 0.17))[:, None]
         q = Polygon(ring, [h.coords for h in p.interiors]).buffer(0)
         q = q.buffer(-open_r).buffer(open_r)       # round the corners (soft broken edges, no spikes)
+        from shapely.geometry import Point
+        bd = q.exterior if q.geom_type == 'Polygon' else None
+        if bd is not None:
+            for _ in range(int(bd.length / 0.8)):
+                pt = bd.interpolate(rng.uniform(0, bd.length)); q = q.difference(Point(pt.x, pt.y).buffer(rng.uniform(0.05, 0.14), 6))
+            q = q.buffer(0)
         for g in getattr(q, 'geoms', [q]):
             if g.area >= 0.3: out_plan.append(g)
     if keep_out is not None and not keep_out.is_empty:   # every colony footprint (+ margin) lies inside a plate, whatever the bite took
@@ -91,7 +97,7 @@ def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=
     return out_plan, plates
 
 
-def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15):
+def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7)):
     """ztop(x, y) -> top height (array). Returns V (n,3), F (m,3), C (n,3) linear colour, from col_fn(x, y, z, kind) kind 0 top 1 side"""
     from shapely.geometry.polygon import orient
     from shapely.geometry import Point
@@ -103,7 +109,9 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15):
     nrm = _normals(outer)
     # section from the buried foot to the top edge: (inward offset m, height relative to local top m)
     prof = [(0.03, -foot), (0.018, -0.045), (0.0, -0.02), (0.006, -0.006), (0.02, 0.0)]
-    rings = [outer - nrm * o for o, _ in prof]
+    fu = np.asarray(flow, float) / (np.linalg.norm(flow) + 1e-9); lee = np.clip(nrm @ fu, 0, 1)   # r8: undercut only on the down-current edge
+    under = [0.01 + 0.03 * lee, 0.004 + 0.022 * lee, 0.0, 0.006, 0.02]
+    rings = [outer - nrm * np.asarray(o_)[..., None] if np.ndim(o_) else outer - nrm * o_ for o_ in under]
     zt = ztop(outer[:, 0], outer[:, 1])
     V = []; F = []; C = []
     for k, (o, dz) in enumerate(prof):
