@@ -172,7 +172,7 @@ static func shade_tint(shade: bool) -> Vector3:
 		var w := Vector3(1.10, 1.0, 0.78); w /= w.x * 0.2126 + w.y * 0.7152 + w.z * 0.0722
 		r *= Vector3.ONE.lerp(w, SAND_WARM)
 	return r
-static var SAND_WARM := float(OS.get_environment("AO_SAND_WARM")) if OS.get_environment("AO_SAND_WARM") != "" else 0.0
+static var SAND_WARM := float(OS.get_environment("AO_SAND_WARM")) if OS.get_environment("AO_SAND_WARM") != "" else 1.0   # won blind 14 Dec (A27): on by default
 
 static var GOD_CARDS := OS.get_environment("AO_GOD_CARDS") == "1"
 static var GOD_CARD_K := float(OS.get_environment("AO_GOD_CARD_K")) if OS.get_environment("AO_GOD_CARD_K") != "" else 1.0
