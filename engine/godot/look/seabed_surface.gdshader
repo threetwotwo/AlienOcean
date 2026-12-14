@@ -10,6 +10,7 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
+#include "res://look/wet_ground.gdshaderinc"
 
 // Better sand colour lock (SD2, Gary-approved design 14 Nov; passed in Unreal: #cbc8c2 vs lock #cdcac4): bare sand takes the
 // locked colour, darker sorted sand #c8c4bb in the paint's darker patches. Floor pieces only (sand_lock 1).
@@ -57,6 +58,7 @@ void fragment() {
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
+		ALBEDO = wet_albedo(ALBEDO, sand_lock * water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // the far sand tiers are wet under water too (look/wet_ground.gdshaderinc), so the near floor fades into the same sand
 	}
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);

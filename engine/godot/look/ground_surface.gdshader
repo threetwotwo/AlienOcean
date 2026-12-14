@@ -17,6 +17,7 @@ uniform float sand_on = 0.0;
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
 #include "res://look/sand_jewels.gdshaderinc"
+#include "res://look/wet_ground.gdshaderinc"
 
 // colour tiles WITHOUT source_color: the library (WorldSurface.ush) reads textures as stored and applies toLin itself; source_color linearised them twice (shell bits and rock tiles drew dark; sand audit 28 Nov)
 uniform sampler2D rBC : repeat_enable, filter_linear_mipmap_anisotropic;
@@ -111,6 +112,7 @@ void fragment() {
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
+	ALBEDO = wet_albedo(ALBEDO, water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // under water = wet: deeper and warmer, from the paint itself
 	ROUGHNESS = S.rough;
 	glint_w = glit > 0.0 ? S.glint * mix(1.0, glint_hot, S.ghot) : 0.0;   // the glint's light, energy-kept (14 Dec, glint bugs): the dot's share of its grain's fixed mirror light (WorldSurface Glitter ge), no longer decoded from the roughness pull (which lit every far 1-3 px dot like a near one)
 	AO = S.ao;

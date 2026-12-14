@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, sand thread round 1): the sea floor is wet sand, not dry paint
+- Gary 14 Dec 06:10Z "warmer ... inviting, alive and soft". The ground paint (BIBLE sand f0e1c0) is dry sand; under water the
+  floor now takes the wet law (look/wet_ground.gdshaderinc, Lekner & Dorf 1988, a 0.48): ground_surface, the far sand tiers
+  (seabed_surface sand_lock) and the far stand-in floor (water_far_sand), one switch AO_SAND_WET (global water_sand_wet, 1 on).
+  Player view on A29: lit sand L* p50 80.2 -> 77.5, b* 13.0 -> 15.2, a* unchanged. Blind Fable pair vs A29: won both views.
+
 ## 0.6.0-dev (14 Dec 2026, sand thread): glint bug - far sand glints keep their grain's light
 - Gary 14 Dec: big white dots over the far sand ("glint bugs"). Root: WorldSurface Glitter drew each glint as a 1-3 px dot
   lit the same at any distance (hot ones 100x the sand), so 10-25 m dots stayed white through the water haze and bloomed.
