@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, scene integrator): A36 movers' shadows keep a darker core (scatter 0.4 -> 0.25)
+- adapters/godot/mover_shade.gd SCATTER default 0.25 (look thread): clear lagoon water scatters about 0.2-0.25 of the beam
+  over a 2-3 m path (b ~0.08/m), so a low caster keeps a darker core. AO_SHADE_SCATTER=0.4 brings back A33-A35.
+- Blind: school camera preferred in both label runs (6.9 v 6.3, 7.0 v 6.9; the other views move under 13 levels on a few
+  pixels). Both critics: the pools now tie the school to the floor a little better, but still share the caustic troughs'
+  size and rhythm, so they read as darker ripple rather than cast shadow (shape, not darkness, is the next lever). Record
+  papers/process/coherence/style_a1/a50/critic_fable_a50_scatter.md.
+
 ## 0.6.0-dev (14 Dec 2026, scene integrator): A35 stalked corals keep their grown seat
 - world_dress/dress_cell.gd (surfaces thread 9c91a23): when a conformed skirt is laid and seated items follow it (A32 reseat), a
   STALKED piece (its foot, the verts within 3 cm of its lowest point, spans under 40 % of its plan) keeps its seat; wide pieces

@@ -9,7 +9,7 @@
 ## instead: an orthographic camera along the sun around the eye sees only MOVER_LAYER; a pass quad writes each texel's caster depth
 ## along the beam (R) and cover (G). look/mover_shade.gdshaderinc (in sun_under, so every receiver: floor, rock, creatures, the girl)
 ## does a blocker search and filters both lobes. Rocks keep Godot's contact-hardening map (their h is ~0 at contact).
-## ON by default under style A (AO_STYLE=nemo) since baseline A33 (won blind vs M31 both runs, 14 Dec, critic_fable_a45_mover_shade); AO_MOVER_SHADE=0 turns it off for pairs, =1 forces it on in any style. AO_SHADE_SCATTER (0.4) = the scattered share, AO_SHADE_LOBE (14) = its full width, deg.
+## ON by default under style A (AO_STYLE=nemo) since baseline A33 (won blind vs M31 both runs, 14 Dec, critic_fable_a45_mover_shade); AO_MOVER_SHADE=0 turns it off for pairs, =1 forces it on in any style. AO_SHADE_SCATTER (0.25 since A36: clear lagoon water scatters ~0.2-0.25 of the beam over 2-3 m, b ~0.08/m; won blind vs 0.4 both runs, critic_fable_a50_scatter) = the scattered share, AO_SHADE_LOBE (14) = its full width, deg.
 class_name MoverShade
 extends Node3D
 
@@ -18,7 +18,7 @@ const SIZE_M := 32.0             # the map's width around the eye, m
 const RES := 1024
 const BACK_M := 40.0           # the map's camera sits this far up the beam from the eye; depths are stored minus it (half-float precision)
 static var ON := OS.get_environment("AO_MOVER_SHADE") == "1" or (OS.get_environment("AO_MOVER_SHADE") != "0" and OS.get_environment("AO_STYLE") == "nemo")
-static var SCATTER := float(OS.get_environment("AO_SHADE_SCATTER")) if OS.get_environment("AO_SHADE_SCATTER") != "" else 0.4
+static var SCATTER := float(OS.get_environment("AO_SHADE_SCATTER")) if OS.get_environment("AO_SHADE_SCATTER") != "" else 0.25
 static var LOBE_DEG := float(OS.get_environment("AO_SHADE_LOBE")) if OS.get_environment("AO_SHADE_LOBE") != "" else 14.0
 var light: DirectionalLight3D
 var _vps: Array = []
