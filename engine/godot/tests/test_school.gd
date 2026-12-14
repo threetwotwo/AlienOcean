@@ -681,6 +681,32 @@ func _run() -> void:
 			if _inside_rock(wp): inside += 1
 		_add("S22", "hero fish (count 1, tether 0.6 m): stays within 1.5 m of its home for 60 s, never in rock, keeps swimming", dmax <= 1.5 and inside == 0 and moved > 3.0,
 			{"max_from_home_m": snappedf(dmax, 0.01), "swum_m": snappedf(moved, 0.1), "inside": inside})
+	# S24 (13 Dec 2026, v8 second species): a sergeant major group (record 'damsel', 20 fish, home 0.8 m) hangs over its coral:
+	# 60 s, the group's centre within 1.2 m of home, 90 % of fish within 2 m of home, one group, none in rock, no clumping
+	if _want("S24"):
+		_new_world()
+		_rock(Vector3(0, -19.6, 0), Vector3(1.2, 0.8, 1.2))
+		await _settle_physics()
+		var s := FishSchool.new()
+		s.species_id = "damsel"; s.count = 20; s.seed_ = 24; s.home = Vector3(0.0, -18.6, 0.0); s.tethered = true; s.threaded = false
+		s.use_asset = false; s.process_mode = Node.PROCESS_MODE_DISABLED
+		world.add_child(s)
+		var cmax := 0.0; var far_share := 0.0; var inside := 0; var nnd_min := INF
+		for f in 1800:
+			s.advance(1.0 / 30.0)
+			if f < 300: continue
+			var c := Vector3.ZERO; var far := 0
+			for i in s.sim.N:
+				var wp: Vector3 = s.sim.world_pos(i); c += wp
+				if wp.distance_to(s.home) > 2.0: far += 1
+				if _inside_rock(wp): inside += 1
+			c /= s.sim.N
+			cmax = maxf(cmax, c.distance_to(s.home)); far_share = maxf(far_share, float(far) / s.sim.N)
+			if f % 30 == 0:
+				for i in s.sim.N:
+					for j in range(i + 1, s.sim.N): nnd_min = minf(nnd_min, s.sim.world_pos(i).distance_to(s.sim.world_pos(j)))
+		_add("S24", "sergeant major group (damsel, 20 fish, home 0.8 m) hangs over its coral for 60 s: centre within 1.2 m of home, <= 10 % beyond 2 m, none in rock, nobody closer than 0.3 BL", cmax <= 1.2 and far_share <= 0.1 and inside == 0 and nnd_min >= 0.3 * 0.11,
+			{"centre_max_m": snappedf(cmax, 0.01), "beyond_2m_share_max": snappedf(far_share, 0.01), "inside": inside, "nnd_min_m": snappedf(nnd_min, 0.001)})
 	if _want("S10"):
 		_new_world(); await _settle_physics()
 		var s := _school("lagoon_baitfish", 120, 2, Vector3(0, -6, 0), true, true)
