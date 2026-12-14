@@ -156,27 +156,19 @@ void fragment() {
 		float f_gp = wi.z - floor_top(wi.xy);
 		float f_th = f_tm;
 		float f_hit = 0.0;
-		float f_pen = 0.0;   // AO_MIRROR_CONTACT: how far the ray went into the floor at the first step past the crossing (m)
 		for (int fi = 1; fi <= 6; fi++) {
 			float f_t = f_tm * float(fi) / 6.0;
 			vec3 f_q = wi + Rr * f_t;
 			float f_g = f_q.z - floor_top(f_q.xy);
-			if (f_hit < 0.5 && f_g <= 0.0) { f_th = mix(f_tp, f_t, clamp(f_gp / max(f_gp - f_g, 1e-3), 0.0, 1.0)); f_hit = 1.0; f_pen = -f_g; }
+			if (f_hit < 0.5 && f_g <= 0.0) { f_th = mix(f_tp, f_t, clamp(f_gp / max(f_gp - f_g, 1e-3), 0.0, 1.0)); f_hit = 1.0; }
 			if (f_hit < 0.5) { f_tp = f_t; f_gp = f_g; }
 		}
-		// lever AO_MIRROR_CONTACT=m (look thread 14 Dec; critics on A26/lid pairs: the rock's mirror on the crown is a hard-edged dark
-		// flat plate, or a second dark rock floating on top; asks: lighter, broken by the ripples, soft fade). Root of the hard edge:
-		// the march's hit is a yes/no switch, so a ray that grazes the rock top by a centimetre takes the rock's full colour and its
-		// neighbour the bare floor's. With the lever the hit counts by how far the ray went into the rock (0 .. m metres): the
-		// rock's outline in the mirror runs out over the ripples instead of cutting
-		if (water_mirror_contact > 0.0 && water_style > 0.5 && water_style < 1.5) f_hit *= smoothstep(0.0, water_mirror_contact, f_pen);
 		vec3 f_h = wi + Rr * f_th;
 		vec3 fl = floor_light(f_h.xy);
 		float f_edge = 1.0;
 		if (water_style > 0.5 && water_style < 1.5) { vec2 fu = floor_uv(f_h.xy); f_edge = smoothstep(0.0, 0.15, min(min(fu.x, fu.y), min(1.0 - fu.x, 1.0 - fu.y))); }   // style A: no hard cutoff / rectangle where the floor map ends
-		float f_k = (water_mirror_contact > 0.0 && water_style > 0.5 && water_style < 1.5) ? f_hit : 1.0;   // AO_MIRROR_CONTACT: a graze blends to the bare mirror
-		if (fl.x >= 0.0) f_lit = mix(f_lit, fl, f_fd * f_edge * f_k);
-		uL = mix(uL, f_th, f_fd * f_k);
+		if (fl.x >= 0.0) f_lit = mix(f_lit, fl, f_fd * f_edge);
+		uL = mix(uL, f_th, f_fd);
 		f_on = f_hit * f_fd;
 	}
 	vec3 c = water_a + water_b;
@@ -184,11 +176,7 @@ void fragment() {
 	vec3 glow = w_glow(rg, 0.0, uL);
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
 		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6);
-	// style A: a soft blue mirror, not a sand-coloured sheet (x0.4). AO_MIRROR_CONTACT: the x0.4 stands for the long path's veil, so
-	// over a short path (a rock top just under the surface: ~0 m of water, ~0 glow) it eases back to 1: the rock's mirror keeps the
-	// rock's own lit value near the contact instead of a near-black plate
-	float a_k = (water_style > 0.5 && water_style < 1.5) ? (water_mirror_contact > 0.0 ? mix(1.0, 0.4, smoothstep(0.0, 3.0, uL)) : 0.4) : 1.0;
-	vec3 u_mir = glow + f_lit * exp(-c * uL) * a_k;
+	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? 0.4 : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The
