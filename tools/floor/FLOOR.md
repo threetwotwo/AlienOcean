@@ -89,3 +89,12 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Slab EDGE: rim field (clean pale sand lapping the slab, x1.12) + crev field (the first rock band inside the lip, x0.72), rig attribute floorC; slab .52/.43 cooler.
 - Relief between r3 and r5: plat_swale .16, swale .09, hero_calm 2.5 m. Warm band also on the meadow fringe. Tufts = 2-4 sub-clumps of 6-18 blades, 20 % less saturated.
 - r9 view pav/rub/hash/fine: key 36/3/34/27, gate 12/0/46/42, wide 31/1/35/33, player 21/2/36/41, school 0/2/33/65; relief p50 .061.
+
+## Round 7 (0.7.0 + plates.py 0.1.0; Fable method answer after r4-r6 failed on "pavement doesn't read")
+- ROOT: the pavement was a tint on one smoothed sand heightfield (8 cm filter turned a slab into a 20 cm ramp that casts nothing). The eye separates rock from sand by a normal break with an occluded line under it, then texture frequency, then hue; value last.
+- plates.py: hard-thresholded plan (slab metaball + every seat-hard footprint), outline bitten 4-8 cm at 0.3 m, 8 cm open, wavy Voronoi joints 5-9 cm (none through footprints), plates 1.4-2.2 m. Section: buried foot, 1.8 cm undercut at the sand line, riser, 2-step bevel, Delaunay top at 2.5 cm with 0-2 deg tilt, 1.2 cm bioerosion pits, 3 cm dishes (sand pools). COLOR_0 = rock median, ~16 % hard-edged coralline patches, turf in lows, sides x.92. Rig: rock vc material + Voronoi 50 pit bump; seat ray includes plates.
+- Sand: under plates at flat top -1.5 cm, joints -3.5 cm; sand tongues onto the lee/far ~30-40 % of rims, 2.5 cm up-current moat; pav colour class off (lag under/round plates).
+- Colony plates run down-current of the colony (never concentric). Coverage 16-22 % of view.
+- Rubble: flat soft-min polyhedra (plates.poly_block), imbricated 8-20 deg up-current, 1 in 5 large leaning on the foot, 40-60 % buried, no drift; 1-2 x .26-.32, 4-6 x .10-.14, 10-14 x .035-.05 only within 4 m of a camera; half-saturated rock hue at plate value, sand-dusted tops, sides darker.
+- Ripples 10-15 cm; foot bank edge in 0.5 m lobes (bury_r .5).
+- r10 view pav/rub/hash/fine: key 16/4/44/35, gate 13/0/47/40, wide 22/1/38/38, player 18/1/38/42, school 0/1/34/65. R16 26/26 footprints.

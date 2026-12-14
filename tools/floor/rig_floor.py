@@ -1,4 +1,4 @@
-"""rig_floor 0.6.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
+"""rig_floor 0.7.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
 
 add(dir, sandm, vc_material=None, hide=None) -> dict(soft=obj, hard=obj, rubble=obj, hard_objs=[...])
   - floor_soft.glb + floor_hard.glb: one continuous floor split by substrate. Both take M_FloorLayers, a copy of the scene's sand material
@@ -48,7 +48,7 @@ def floor_material(sandm, flow):
         if n.type == 'MAPPING':
             n.inputs['Rotation'].default_value = (0, 0, math.atan2(flow[1], flow[0]))
         if n.type == 'TEX_WAVE':   # broad soft ripples 0.5-1 m along the current (critic r1 ask c; SANDM's were ~0.34 m)
-            n.inputs['Scale'].default_value *= 1.3; n.inputs['Distortion'].default_value = 1.2   # r5: broad low ripples 20-30 cm (critic r4)
+            n.inputs['Scale'].default_value *= 2.6; n.inputs['Distortion'].default_value = 0.8   # r7: fine ripples 10-15 cm, one direction (critic r6)
         if n.type == 'BUMP': n.inputs['Distance'].default_value = 0.02
     geo = N.new('ShaderNodeNewGeometry')
     fa = N.new('ShaderNodeVertexColor'); fa.layer_name = 'floorA'
@@ -106,6 +106,7 @@ def floor_material(sandm, flow):
     hashc = mixc(math_('MULTIPLY', sepc.outputs[0], 0.6), hashc, pale.outputs[0])
     dk = node('ShaderNodeVectorMath', operation='SCALE'); L.new(pavc, dk.inputs[0]); dk.inputs['Scale'].default_value = 0.72
     pavc = mixc(sepc.outputs[1], pavc, dk.outputs[0])
+    pavc = hashc   # r7: the pavement is its own plate meshes (plates.glb); under/round them the floor is coarse lag
     col = add(add(scale(pavc, pav), scale(rubc, rub)), add(scale(hashc, hsh), scale(finec, fine)))
     L.new(col, b.inputs['Base Color'])
     # height: ripples only where the field says (strength) and only on sand; hash lumps; pavement pits and a rough skin
@@ -136,6 +137,21 @@ def add(d, sandm, vc_material=None, hide=None, flow=(0.7, -0.7)):
             if vc_material: o.data.materials.append(vc_material('rubble', attr, None))
             for poly in o.data.polygons: poly.use_smooth = True   # r6: rounded blocks
             o.name = 'floor_rubble'; out['rubble'] = o; out['hard_objs'].append(o)
+    p = os.path.join(d, 'plates.glb')   # r7: limestone plates in the rock family: vertex colour + fine bioerosion pit bump (1.5-3 cm)
+    if os.path.exists(p):
+        for o in _import(p):
+            attr = o.data.color_attributes[0].name if len(o.data.color_attributes) else ''
+            o.data.materials.clear()
+            if vc_material:
+                pm = vc_material('rock', attr, None).copy(); pm.name = 'M_FloorPlates'; Np = pm.node_tree.nodes; Lp = pm.node_tree.links
+                bp = next(n for n in Np if n.type == 'BSDF_PRINCIPLED'); bp.inputs['Roughness'].default_value = 0.85
+                gp = Np.new('ShaderNodeNewGeometry'); vo = Np.new('ShaderNodeTexVoronoi'); vo.feature = 'SMOOTH_F1'; vo.inputs['Scale'].default_value = 50.0
+                Lp.new(gp.outputs['Position'], vo.inputs['Vector'])
+                bmp = Np.new('ShaderNodeBump'); bmp.inputs['Distance'].default_value = 0.007; Lp.new(vo.outputs['Distance'], bmp.inputs['Height'])
+                Lp.new(bmp.outputs['Normal'], bp.inputs['Normal'])
+                o.data.materials.append(pm)
+            for poly in o.data.polygons: poly.use_smooth = True
+            o.name = 'floor_plates'; out['plates'] = o; out['hard_objs'].append(o)
     p = os.path.join(d, 'shoots.glb')   # stray seagrass shoots in the meadow fringe (r3)
     if os.path.exists(p):
         for o in _import(p):
