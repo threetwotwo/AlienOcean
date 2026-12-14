@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, scene integrator): A33 movers' shadows by caster height on by default under style A
+- adapters/godot/mover_shade.gd (look thread 9c65b50): MoverShade.ON is now on whenever AO_STYLE=nemo (AO_MOVER_SHADE=0 turns
+  it off for pairs, =1 forces it on in any style). Movers (fish, the girl) stop casting into Godot's sun map; their shade is
+  a soft pool whose darkness falls with caster height (look/mover_shade.gdshaderinc in sun_under, every receiver).
+- Blind: mover shade vs M31 won player/key/wide/school in both label runs (gate tie): the stamped dash field and hard ring
+  shadows under schools become a soft pool and tint; grounding kept by static contacts. Record
+  papers/process/coherence/style_a1/a45/critic_fable_a45_mover_shade.md. Speed check skipped (Gary 14 Dec 14:36Z).
+- Girl suit A23 (teal-slate, matte) reaches this branch from main (#344, won blind vs A32, critic_fable_a46_suit).
+
 ## 0.6.0-dev (14 Dec 2026, scene integrator): A32 foot3 sand bank (won blind vs foot2, both runs)
 - world_dress/lagoon_keyframe.json 1.2.0: foot3 banks (surfaces b7e67e4): higher arch bank (h 0.34, w 1.7, reach 1.9 m) and
   Bommie_3 (h 0.30), the bank lowered under any roof (bank_soft 3); pieces SB_Skirt_0_v18c_bank_foot3 / SB_Skirt_3_bank_foot3
