@@ -33,6 +33,8 @@ exit 0 = all green.
 """
 import sys, os, json, glob, argparse
 import numpy as np
+import signal
+signal.signal(signal.SIGPIPE, signal.SIG_DFL)     # (run_all shows the first lines through | head: a closed pipe ends the listing quietly)
 
 SNAP_MM = 12.0      # mm: one-tick step a viewer sees on a limb at arm's length (a finger joint 12 mm ~ a knuckle width)
 SNAP_ACC = 40.0     # m/s2: plus what a quick human reach's change of speed puts in one tick (a * dt^2: 100 mm at 20 Hz, 11 at 60, 3 at 120)
