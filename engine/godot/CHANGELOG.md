@@ -67,7 +67,7 @@
   far fish at 18.7 m behind school 0). Schools 0 and 1 are the baseline's, bit for bit (life_probe numbers identical to A4 / PR 329:
   school camera pose, boxes, depths), so the school camera does not move. The lead's split of PR 327 (life round 2 lost key/wide/school
   on the white wrasse and school 0; the arch school won the gate): plans/look/v8_life/v8_schools_fields.md.
-- M31 D10 lead path (core/m31_school/school_sim.gd): a few informed fish (Couzin et al. 2005) pursue a point travelling a closed path
+- M31 D11 lead path (core/m31_school/school_sim.gd): a few informed fish (Couzin et al. 2005) pursue a point travelling a closed path
   and ease their speed to keep with it; the rest only school; the home tether follows the travelling point. The school strings out
   behind its leaders and bends where the path turns (the comma). No path = no change (golden trace unchanged). S21 checks it.
 - FishSchool: path, path_speed_m, path_phase_m, lead_frac, home_radius_m, curious, spawn_len_m, a per-species look (school_species.json
@@ -83,6 +83,40 @@
   its own lever (it moves school 0 slightly).
 - tools/life_probe.gd: headless: fish per coherence camera (in frustum / seen past rock) at the shot's moment, a ray-cast depth
   picture per view with the fish on it, a layout-frame plan with rock at fish height and the school paths.
+## 0.6.0-dev (12 Dec 2026, M31 D11 round 3): rock blocks the fish's sight of her
+- school_sim world_queries (main thread): occ_rays (4) line-of-sight rays per actor per step from her to the next fish in
+  turn, through the school's own segment_hit; a hit hides her from that fish's vision (lateral line and hearing still go
+  round rock). Skipped for actors beyond any fish's sight. A 120-fish school is re-tested every second.
+- Checks F14 (test ray hook: walled 0 % aware, open 100 %, 4 rays a step) and S28 (Jolt: the wall hides the school, no
+  wall hides none; main thread +0.00 ms a frame, measured -0.004). S1-S19, monkeys, game root 4/4 at 30/60/120 pass.
+- Cost review against main (coordinator ask): root tick no change (noise +-0.5 ms, both over 5 ms on the cloud CPU);
+  schools' main thread S10 0.82 vs 0.87 ms; senses +0.24 ms per 120-fish step on the worker. A staggered sense update
+  was tried and dropped (awareness jumped 0.33 a step, failing F7).
+
+## 0.6.0-dev (12 Dec 2026, M31 D11 round 2): the fish see by the sky's light and hear her breath and splashes
+- fish_senses.light_level: the sky clock's light on the sea (lux) down to the school (Beer-Lambert, Kd = a + bb at green,
+  0.06 /m here) mapped over fish vision's 5 decades (starlight 0 .. 100 lux 1; full moon 0.25). game_root sets every
+  school's sim.light each tick from the sky the last tick left (before: never set, so schools always saw as at noon,
+  and the school's own night behaviour, dimmer neighbour vision and more wander, never ran).
+- core/m31_school/girl_noise.gd: her noise from the game's own events: finning by speed, 125 dB while an exhale begun
+  under water runs out (the breath clock's count, as bubbles.gd reads it), 150 dB held 0.3 s at each surface crossing
+  (the swimmer's splash cooldown). game_root feeds it each tick (girl_noise_db).
+- Checks F12, F13 (test_fish_senses.gd) and G11 (test_game_root.gd: all 4 cases pass at 30/60/120 fps, rates agree 0 cm).
+- No lamp yet in the game (only the test level's AO_TEST_LAMP light): actor field "lamp" is ready for it.
+
+## 0.6.0-dev (11 Dec 2026, M31 D11): fish notice the girl only through real senses
+- New core/m31_school/fish_senses.gd: vision (sighting range 4.8 / c from the water's beam attenuation, her size, her
+  motion, ambient light, her lamp, the 60 deg blind cone behind), lateral line (her moving water, 1.5 source lengths x
+  cube root of speed, all round, dark too, nothing when she is still), hearing (20 log r spreading against a 95 dB
+  threshold; hearing alone = alert 0.55, no flight; a +15 dB loud onset = Mauthner startle). Awareness per fish per actor
+  rises to the strongest sense and fades over 4 s, same curve at any step size.
+- school_sim.gd D10: every reaction to an actor (make way, curious circling, observer ring, ride escort, startles) is
+  scaled by the fish's awareness (smoothstep 0.2-0.6); a startle needs awareness >= 0.5. Fish that have not sensed her
+  learn of her only through the startle cascade. senses = false is the old omniscient school (S1 golden runs with it).
+- game_root fauna phase: the player's view carries noise_db from her speed; schools get the lagoon's beam attenuation
+  (0.086 /m, 56 m sighting range). Not yet wired: sky-clock light into sim.light, her lamp, exhale/splash events.
+- Checks F1-F11 (SENSES_PASS.md, tests/test_fish_senses.gd, tests/run_fish_senses.sh); S9 rush wave reach median drops
+  0.68 -> 0.50 (fish that have not sensed her no longer flee on their own; still passes).
 
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
 - J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
