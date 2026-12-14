@@ -59,9 +59,9 @@ void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
-	vec2 s01; vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, sj0, sj1, sjl, s01);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
-	if (water_style > 0.5 && water_style < 1.5) { float fc = mix(1.0, 0.35, smoothstep(12.0, 50.0, length(wi - cam))); S.xy *= fc; s01 *= fc; }   // style A: far ripples calm (no pixel-size detail at grazing)
+	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, 0.35, smoothstep(12.0, 50.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
 	float cim = clamp(dot(I, -Nm), 0.0, 1.0);
@@ -140,10 +140,7 @@ void fragment() {
 	// into the surface; w_glow ends a rising ray at the surface (length 0 from depth 0) and the floor term was gone, so those
 	// facets drew black flecks. Such a ray meets the surface again and goes on near grazing (a second reflection): it sees the
 	// water's level glow and the far floor, so the mirror is read along the ray held just below level
-	// lever AO_MIRROR_SWELL=g (look thread 13 Dec, critics on MIRROR_SOFT: keep the ripple breakup, but one larger, softer
-	// scale that matches the long swell, no fine ringlets): style A's mirror normal from cascades 0-1 alone (250 m, 21 m) x g
-	vec2 smir = water_mirror_swell > 0.0 ? s01 * water_mirror_swell : S.xy * 0.45;
-	vec3 Rr = reflect(I, (water_style > 0.5 && water_style < 1.5) ? normalize(vec3(smir, -1.0)) : Nm);   // style A: the mirror read through a calmer normal (soft painted patches, no rings)
+	vec3 Rr = reflect(I, (water_style > 0.5 && water_style < 1.5) ? normalize(vec3(S.xy * 0.45, -1.0)) : Nm);   // style A: the mirror read through a calmer normal (soft painted patches, no rings)
 	Rr = normalize(vec3(Rr.xy, min(Rr.z, -0.05)));
 	float H = max(sea_bathy_depth(vec2(wi.x, -wi.y)) + wi.z - water_y, 0.05);   // the floor beyond under this point
 	float down = max(-Rr.z, 0.02);
