@@ -244,7 +244,7 @@ func _aabb_world(holder: Node3D) -> AABB:
 	return out
 
 var _moved := {}
-var stalk_keep := OS.get_environment("AO_STALK_KEEP") == "1"   # candidate (14 Dec, after A43): stalked corals keep their seat when their skirt is laid (see seat())
+var stalk_keep := OS.get_environment("AO_STALK_KEEP") != "0"   # on since A35 (won blind vs A32, 14 Dec; AO_STALK_KEEP=0 off): stalked corals keep their seat when their skirt is laid (see seat())
 var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lever 1): rock foot blends into the real ground height (join_f)
 
 ## Drops every item onto the ground under it. Items whose origin is their base (rocks, corals) are seated at the origin; tiles that
