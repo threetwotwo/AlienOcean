@@ -35,8 +35,45 @@ EDGE_DROP = float(os.environ.get('SKIRT_EDGE_DROP', 0.04))
 # POLAR outline (max radius per bearing). Wherever the rock's real foot is concave or undercut deeper than that (the arch's legs and
 # gate, lobed bommies), the hole's 5 cm grid edge showed under the rock as a staircase. Root: the hole. Filled, the skirt runs on under
 # the rock at the bank height (hidden inside, sand under the overhangs). Nemo: the kit skirts (fbx rings, same hole) are regenerated too.
+
 SKIRT_FILL = os.environ.get('SKIRT_FILL', '0') == '1'   # candidate (gap plan rule): export with SKIRT_FILL=1 to *_fill names until it wins blind
 def skirt_live(d): return (d < 0.6) if SKIRT_FILL else ((d > -0.3) & (d < 0.6))
+def skirt_fill(V, GX, GY, d, Hb, foot_h=0.35, reach=0.6, soft=False):
+    # Filled skirt (SKIRT_FILL) follows the rock's REAL foot, not the polar outline: under an arch the outline spans the gate, and filling
+    # it laid a 12 cm bank slab across the opening (A18 blind: "a sheet of geometry lying on the sand"). Foot = rock verts within foot_h
+    # of the floor (or the rock's lowest point); the skirt reaches `reach` past it and the bank height falls off with distance from the foot inside the
+    # outline. Returns (live, height, edge metric for the edge drop).
+    from scipy.spatial import cKDTree
+    foot = V[V[:, 2] < max(V[:, 2].min(), 0.0) + foot_h][:, :2]   # floor at z 0 (sunk rocks: the band above it)
+    df = cKDTree(foot).query(np.stack([GX.ravel(), GY.ravel()], 1))[0].reshape(GX.shape)
+    # Under a roof (rock > 0.6 m above the floor overhead) there is no open bank: the skirt keeps only a 0.2 m foot apron there, else
+    # its lit top sits proud of the floor's own shade under the arch (second A18 crop, fill2 run).
+    z0 = max(V[:, 2].min(), 0.0); roof = V[V[:, 2] > z0 + 0.6][:, :2]
+    under = (cKDTree(roof).query(np.stack([GX.ravel(), GY.ravel()], 1))[0].reshape(GX.shape) < 0.08) if len(roof) else np.zeros(GX.shape, bool)
+    # fill3 (A20 wide: a dark sliver where the arch's upper mass overhangs a leg's outer foot): only an ENCLOSED roof (the gate: roof over half
+    # of a 0.65 m neighbourhood) limits the fill; a bulge over the outer foot does not
+    from scipy.ndimage import uniform_filter
+    under_raw = under.copy()
+    encl = uniform_filter(under.astype(float), size=13, mode='constant')
+    under = under & (encl > 0.5)
+    r = np.where(under, 0.2, reach)
+    e = np.maximum(d, df) * reach / r   # edge metric scaled so the edge drop lands at the local reach
+    H = np.where(d < 0, Hb * np.clip(1 - (df - 0.15) / 0.45, 0, 1), Hb)
+    if soft:   # foot2 (14 Dec, lead A29 gate: "a grey hard-edged slab / straight dark shelf in the arch threshold"): the roof cut was a step
+        # (full bank one cell, apron the next); here the bank fades over the roof's enclosure ramp (blurred twice), so the threshold slopes
+        if soft == 3:   # foot3b: any roof overhead (not only the enclosed gate) lowers the bank, smoothly: the sill under the arch's lip stays low
+            u = uniform_filter(np.clip((uniform_filter(under_raw.astype(float), size=13, mode='constant') - 0.05) / 0.3, 0, 1), size=9, mode='nearest')
+            t = np.clip(1 - df / 0.45, 0, 1); H = H * (1 - u) + u * H * t * t * (3 - 2 * t)
+        elif soft == 2:   # foot3 (lead A33: the gate sill read as a dark lump in full shadow, faceted at its left end): the bank starts to fall
+            # earlier at the roof's edge and falls smoothly over 0.45 m from the foot (was a 0.2 m linear ramp on the 5 cm grid = 2-3 steps)
+            u = uniform_filter(np.clip((encl - 0.15) / 0.4, 0, 1) * (under | (encl > 0.15)), size=13, mode='nearest')
+            t = np.clip(1 - df / 0.45, 0, 1); H = H * (1 - u) + u * H * t * t * (3 - 2 * t)
+        else:   # foot2
+            u = uniform_filter(np.clip((encl - 0.3) / 0.4, 0, 1) * (under | (encl > 0.3)), size=9, mode='nearest')
+            H = H * (1 - u) + u * H * np.clip(1 - df / 0.2, 0, 1)
+        return (e < reach) | (u > 0.01), H, np.where(u > 0.01, np.minimum(e, reach * 0.5), e)
+    H = np.where(under, H * np.clip(1 - df / 0.2, 0, 1), H)
+    return e < reach, H, e
 CORAL_R = {}    # coral piece -> half its plan extent (the v7 rig's colony radius from the bound box)
 ROCK_MESH = {}  # rock piece -> (V, F) in its piece frame, for seating loose pieces on rock tops
 OUTLINES = {}   # piece -> ground outline (centre, 72 bin radii) in the piece frame, for the habitat rules
@@ -114,7 +151,7 @@ def skirt_contact(piece, body):
     """Contact shade (13 Dec, blind A9: rock base meets the sand "in a knife line"): each skirt vertex's distance to its rock's surface
     (same piece frame) -> UV2.x = 0.6 at the foot .. 1 past 0.4 m (ground_surface/seabed contact_k, DressCell AO_SEAM=1).
     Sand in the crease under a rock sees less of the sky; one smooth ramp, no line."""
-    rp = piece.replace('Skirt', 'Bommie').replace('_bank', '')
+    rp = piece[:-len('_skirt')] if piece.endswith('_skirt') else piece.replace('Skirt', 'Bommie').replace('_bank', '')
     if rp not in ROCK_MESH: print('CONTACT no rock for', piece); return
     from mathutils.kdtree import KDTree
     RV = ROCK_MESH[rp][0]; kd = KDTree(len(RV))   # rock vertices (a few cm apart): enough for a 40 cm ramp, and quads count too
@@ -160,6 +197,42 @@ def join(objs):
     bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
     return o
 
+# ---------- v8 grown heads (rock_head.py, v8 ceiling key frames): V8_HEADS=<dir of *.obj + *.json records>, V8_TAG=<version> ----------
+# Each head: rock paint (kf_paint 'rock', as the kit heads), CoACD hulls (ledge roofs stay open), and its sand skirt by the key frame rig's
+# habitat.bank rule, filled under the head and following the real rock foot (skirt_fill: no slab under ledge roofs). Pieces
+# v8_<name>_<tag> + v8_<name>_<tag>_skirt. V8_ONLY=1 exports only these (the rest of the slice is untouched).
+if os.environ.get('V8_HEADS'):
+    import habitat
+    tag = os.environ.get('V8_TAG', 'r1')
+    for fobj in sorted(glob.glob(os.path.join(os.environ['V8_HEADS'], 'v8_*.obj'))):
+        stem = os.path.basename(fobj)[:-4]; piece = stem + '_' + tag
+        clear(); bpy.ops.wm.obj_import(filepath=fobj, forward_axis='Y', up_axis='Z'); b = join(meshes())
+        b.data.polygons.foreach_set('use_smooth', [True] * len(b.data.polygons)); b.data.update()
+        V, N, E = mesh_arrays(b); set_paint(b, kf_paint.paint('rock', V, N, E))
+        F = np.array([q.vertices[:] for q in b.data.polygons if len(q.vertices) == 3])
+        cols = [hull_obj('%s_COL_%02d' % (piece, k), h) for k, h in enumerate(decompose(V, F, max_hulls=24))]
+        ROCK_MESH[piece] = (V.copy(), F); OUTLINES[piece] = outline(V)
+        finish(piece, b, cols, 'rock', fobj + ' (' + os.path.basename(fobj)[:-4] + '.json record)')
+        c, R = OUTLINES[piece]; rf = float(np.median(R)); hr = head_r_of(R); cell = 0.05; ext = float(R.max()) + 0.7
+        xs = np.arange(c[0] - ext, c[0] + ext + 1e-9, cell); ys = np.arange(c[1] - ext, c[1] + ext + 1e-9, cell)
+        GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=0.12).reshape(GX.shape)
+        d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a_) for a_ in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
+        live, Hb, d = skirt_fill(V, GX, GY, d, Hb); idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
+        Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - 0.45) / 0.15, 0, 1)], 1); Fk = []
+        for r_ in range(GX.shape[0] - 1):
+            for c2 in range(GX.shape[1] - 1):
+                a0, b0, e0, f0 = idx[r_, c2], idx[r_, c2 + 1], idx[r_ + 1, c2], idx[r_ + 1, c2 + 1]
+                if min(a0, b0, e0, f0) >= 0: Fk += [[a0, b0, f0], [a0, f0, e0]]
+        sp = piece + '_skirt'
+        clear(); sm_ = bpy.data.meshes.new(sp); sm_.from_pydata(Vk.tolist(), [], Fk); sm_.update()
+        so = bpy.data.objects.new(sp, sm_); bpy.context.scene.collection.objects.link(so)
+        so.data.polygons.foreach_set('use_smooth', [True] * len(so.data.polygons)); so.data.update()
+        tri = so.copy(); tri.data = sm_.copy(); bpy.context.scene.collection.objects.link(tri); tri.name = sp + '_TRI'
+        finish(sp, so, [tri], 'skirt', P + 'papers/process/art_bible/style_level/keyframe/src/habitat.py bank (filled, foot-following)')
+        print('V8', piece, len(F), 'tris,', len(cols), 'hulls; skirt', len(Vk), 'verts')
+    if os.environ.get('V8_ONLY') == '1':
+        json.dump(REPORT, open(OUT + 'pieces.json', 'w'), indent=1); print('DONE', len(REPORT)); sys.exit(0)
+
 # ---------- rocks (heads) + their sand skirts ----------
 rock_files = sorted({r['f'] for r in LAYOUT['rocks'] + LAYOUT['rocks_far']})
 for f in rock_files:
@@ -182,7 +255,7 @@ for f in rock_files:
         xs = np.arange(c[0] - ext, c[0] + ext + 1e-9, cell); ys = np.arange(c[1] - ext, c[1] + ext + 1e-9, cell)
         GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=0.12).reshape(GX.shape)
         d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
-        live = skirt_live(d); idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
+        live, Hb, d = skirt_fill(ROCK_MESH[piece][0], GX, GY, d, Hb); idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
         Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - 0.45) / 0.15, 0, 1)], 1); Fk = []
         for r_ in range(GX.shape[0] - 1):
             for c2 in range(GX.shape[1] - 1):
@@ -272,6 +345,7 @@ for kit_f, HF in json.load(open(HEADS_FIT)).items():
     GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=0.12).reshape(GX.shape)
     d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
     live = skirt_live(d)
+    if SKIRT_FILL: live, Hb, d = skirt_fill(V, GX, GY, d, Hb)
     idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
     Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - 0.45) / 0.15, 0, 1)], 1); Fk = []
     for r_ in range(GX.shape[0] - 1):
@@ -326,14 +400,16 @@ if MANIFEST:
     for it in MANIFEST['items']:
         if not it.get('bank') or it['p'] not in ROCK_MESH: continue
         sc = float(it.get('s', 1.0)); dz = float(it['at'][2]) if len(it['at']) > 2 else 0.0; hb_ = float(it['bank'])
+        bw_ = float(it.get('bank_w', 0.45)); br_ = float(it.get('bank_reach', 0.6))   # foot1 (14 Dec): a higher bank needs a wider ramp (w) and a skirt that reaches past it
         V0 = ROCK_MESH[it['p']][0] * sc + np.array([0.0, 0.0, dz]); c, R = outline(V0); hr = head_r_of(R); rf = float(np.median(R))
-        cell = 0.05; ext = float(R.max()) + 0.7
+        cell = 0.05; ext = float(R.max()) + br_ + 0.1
         xs = np.arange(c[0] - ext, c[0] + ext + 1e-9, cell); ys = np.arange(c[1] - ext, c[1] + ext + 1e-9, cell)
-        GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=hb_).reshape(GX.shape)
+        GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=hb_, w=bw_).reshape(GX.shape)
         d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
-        live = skirt_live(d)
+        live = (d < br_) if SKIRT_FILL else ((d > -0.3) & (d < br_))
+        if SKIRT_FILL: live, Hb, d = skirt_fill(V0, GX, GY, d, Hb, reach=br_, soft=int(it.get('bank_soft', 0)))
         idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
-        Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - 0.45) / 0.15, 0, 1)], 1); Fk = []
+        Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - (br_ - 0.15)) / 0.15, 0, 1)], 1); Fk = []
         for r_ in range(GX.shape[0] - 1):
             for c2 in range(GX.shape[1] - 1):
                 a, b, e, f = idx[r_, c2], idx[r_, c2 + 1], idx[r_ + 1, c2], idx[r_ + 1, c2 + 1]

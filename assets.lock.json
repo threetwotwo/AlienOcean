@@ -1771,6 +1771,20 @@
    "bytes": 315508,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v68 table 5 at mid, sized to kf_table_5, kf_paint nemo AO_TABLE_TOP=hold"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bank_foot3.glb",
+   "md5": "e39f9e3207f966dfde24baa36795d35c",
+   "bytes": 8224156,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS bank_soft 3 (any roof lowers the bank) w 1.7 reach 1.9 (foot3: arch h .34, Bommie_3 h .30); drawn with dress_cell conform"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_bank_foot3.glb",
+   "md5": "702ca05c1da7aaba6a7c93e262039775",
+   "bytes": 2152348,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS bank_soft 3 (any roof lowers the bank) w 1.7 reach 1.9 (foot3: arch h .34, Bommie_3 h .30); drawn with dress_cell conform"
   }
  ]
 }

@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, scene integrator): A32 foot3 sand bank (won blind vs foot2, both runs)
+- world_dress/lagoon_keyframe.json 1.2.0: foot3 banks (surfaces b7e67e4): higher arch bank (h 0.34, w 1.7, reach 1.9 m) and
+  Bommie_3 (h 0.30), the bank lowered under any roof (bank_soft 3); pieces SB_Skirt_0_v18c_bank_foot3 / SB_Skirt_3_bank_foot3
+  in assets.lock. dress_cell: items seated on a conformed skirt follow its laid surface (reseat). export_pieces = the surfaces
+  builder of fill3 / foot2 / foot3 (skirt_fill, bank_w / bank_reach / bank_soft per item).
+- Blind: foot3 vs foot2+reseat won player/key/gate/wide in both label runs (school tie): foot2's arch stood on squared pillar
+  feet over a dark undercut slot; foot3 buries them with a soft drift seam. Reseat alone vs A31 was a tie. Holds: dark lumpy
+  gate sill, plain shaded bank face, the table coral's stalk foot buried by the reseat. Record
+  papers/process/coherence/style_a1/a43/critic_fable_a43_foot3.md.
+
 ## 0.6.0-dev (14 Dec 2026, scene integrator): style A game baseline A31 lands in main (AO_STYLE=nemo)
 - The style A blind chain (plans/look/STYLE_AB.md, A1..A31; each round won a label-swapped blind pair, records in
   papers/process/coherence/style_a1/) ran on the integrator's tree. Main already had most of it through the look, fish and

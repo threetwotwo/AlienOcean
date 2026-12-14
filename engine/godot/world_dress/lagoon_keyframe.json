@@ -1,5 +1,5 @@
 {
- "version": "1.1.0",
+ "version": "1.2.0",
  "name": "lagoon_keyframe",
  "intent": "The approved key frame (15 Nov, Blender) as a place in the open-world lagoon: a weathered head with a gate (focal point, upper left third), warm coral heads leading in from the near sand (table coral as the colour accent), the grown meadow framing the right edge, open sand and a clear blue lane for the fish school. Restrained, Japanese garden: three rock masses (focal arch, one behind, one far), five coral heads, one meadow bed, the rest is sand and water.",
  "frame": "key frame layout metres (Blender: x right, y forward, z up). godot = anchor_yaw * (x, z, -y) + anchor",
@@ -25,15 +25,16 @@
     0.0
    ],
    "rot": 5.18,
-   "with": "SB_Skirt_0_v18c_bank_foot2",
+   "with": "SB_Skirt_0_v18c_bank_foot3",
    "role": "focal head: Rock's heads_v18c arch, gate facing the key camera",
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): the layout_arch_g place; sand banked 0.12 at its foot (habitat.bank), no gate fall or chips in v7 (chips=0, no seat dir)",
-   "bank": 0.22,
-   "bank_w": 1.4,
-   "bank_reach": 1.6,
-   "bank_soft": true,
+   "bank": 0.34,
+   "bank_w": 1.7,
+   "bank_reach": 1.9,
+   "bank_soft": 3,
    "conform": true,
-   "why_foot2": "candidate foot2 (14 Dec, lead A29: foot1 lost on three seams): lower wider bank (h 0.22, w 1.4 m, reach 1.6 m), roof cut blended (bank_soft: no threshold slab), and the skirt laid on the real floor at seat time (dress_cell conform: bank height over the floor under each vertex, edge = the bank's smooth zero contour sunk under the floor, normals blended to the floor's)"
+   "why_foot2": "candidate foot2 (14 Dec, lead A29: foot1 lost on three seams): lower wider bank (h 0.22, w 1.4 m, reach 1.6 m), roof cut blended (bank_soft: no threshold slab), and the skirt laid on the real floor at seat time (dress_cell conform: bank height over the floor under each vertex, edge = the bank's smooth zero contour sunk under the floor, normals blended to the floor's)",
+   "why_foot3": "candidate foot3 (14 Dec, lead A33 after foot2 won): higher bank to break the arch's stalk read (h 0.34, w 1.7 m, reach 1.9 m, conform keeps the seamless edge); gate sill falls earlier and smoothly (bank_soft 2: lighter, no facets); items seated on the ramp follow the laid surface (dress_cell reseated_on_conform)"
   },
   {
    "p": "SB_Bommie_2",
@@ -55,15 +56,16 @@
     0.0
    ],
    "rot": 2.4,
-   "with": "SB_Skirt_3_bank_foot2",
+   "with": "SB_Skirt_3_bank_foot3",
    "role": "left mass behind",
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args)",
-   "bank": 0.25,
-   "bank_w": 1.4,
-   "bank_reach": 1.6,
-   "bank_soft": true,
+   "bank": 0.3,
+   "bank_w": 1.7,
+   "bank_reach": 1.9,
+   "bank_soft": 3,
    "conform": true,
-   "why_foot2": "candidate foot2 (14 Dec, lead A29: foot1 lost on three seams): lower wider bank (h 0.25, w 1.4 m, reach 1.6 m), roof cut blended (bank_soft: no threshold slab), and the skirt laid on the real floor at seat time (dress_cell conform: bank height over the floor under each vertex, edge = the bank's smooth zero contour sunk under the floor, normals blended to the floor's)"
+   "why_foot2": "candidate foot2 (14 Dec, lead A29: foot1 lost on three seams): lower wider bank (h 0.25, w 1.4 m, reach 1.6 m), roof cut blended (bank_soft: no threshold slab), and the skirt laid on the real floor at seat time (dress_cell conform: bank height over the floor under each vertex, edge = the bank's smooth zero contour sunk under the floor, normals blended to the floor's)",
+   "why_foot3": "candidate foot3 (14 Dec, lead A33 after foot2 won): higher bank to break the arch's stalk read (h 0.30, w 1.7 m, reach 1.9 m, conform keeps the seamless edge); gate sill falls earlier and smoothly (bank_soft 2: lighter, no facets); items seated on the ramp follow the laid surface (dress_cell reseated_on_conform)"
   },
   {
    "p": "SB_Bommie_1",
