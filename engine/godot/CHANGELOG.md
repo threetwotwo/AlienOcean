@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, style A round A7b, WON blind): a pale pectoral instead of a dark tick on every fish
+- Lead's A31 hold: the pectoral was an identical dark tick on every fish ("a row of stamped commas"). fin_flank 0.5 (nemo fins):
+  fins over the flank, ahead of the anal fin (fin_flank_x), take the flank's light in its tint. Blind A51 (clean shots 0.5.2):
+  WON both label runs, 7.1 v 6.7 and 6.7 v 6.3; 0.26 % of the frame moved (fish only). School view vs A6b: C5px 2.10 -> 2.10 x.
+- The shader also carries tone_spread (per-fish value, default 0 = off): A7a (diffuse only) measured a tie and is not on.
+
 ## 0.6.0-dev (14 Dec 2026, sand thread round 1): the sea floor is wet sand, not dry paint
 - Gary 14 Dec 06:10Z "warmer ... inviting, alive and soft". The ground paint (BIBLE sand f0e1c0) is dry sand; under water the
   floor now takes the wet law (look/wet_ground.gdshaderinc, Lekner & Dorf 1988, a 0.48): ground_surface, the far sand tiers
