@@ -5769,11 +5769,14 @@ const GRADE_LEAN := 0.42       # rad of trunk lean per rad of the ground's angle
 const GRADE_LEAN_HL := 0.22    # s: its half-life
 var grade_lean = BM.CritSpring1D.new(0.0)     # rad: the trunk's lean into the climb, from the hips
 var grade_lean_gain := 1.0     # tests: 0 plants the upright trunk (stress --fault nolean)
+const PUSH_MAX := 0.38      # rad: the most the foot left below rolls onto its ball to push her up a step
+var push_off := true
 var slope_gait := true         # tests: false plants the flat-ground-only walk (stress --fault flatslope)
 var slope_tilt := true         # tests: false, the heel's rise as on level ground (stress --fault notilt)
 var plane_k := 0.0             # the slope of the ground's plane under her along her pelvis' heading (0 without slope_gait)
 var support_line := true       # tests: false plants the floor under her centre (stress --fault stairstep)
 var _sup := {}
+var _sup_w := 0.0     # how far the pelvis is on the support line (1 going up it, 0 level or going down)
 const SUP_MIN_SPAN := 0.10     # m: feet (or a swing's two ends) nearer than this along the ground span no line
 func _support_line(fl: Dictionary, fr: Dictionary, get_floor, get_normal, floor_here: float) -> Dictionary:
 	if fl.stepping and fr.stepping: return {}
@@ -5783,8 +5786,15 @@ func _support_line(fl: Dictionary, fr: Dictionary, get_floor, get_normal, floor_
 		var sw: Dictionary = fl if fl.stepping else fr
 		var st: Dictionary = fr if fl.stepping else fl
 		a = sw.from; b = sw.to
-		ga = _foot_ground(get_floor, get_normal, a, floor_here); gb = _foot_ground(get_floor, get_normal, b, floor_here)
-		anchor = Vector3(st.pos.x, _foot_ground(get_floor, get_normal, st.pos, floor_here), st.pos.z)
+		# (each ground is a step from the one before it on her way, not from the floor under her centre: the foot she
+		# stands on from that floor, the ground the other left from the stance foot's, its landing from the ground it
+		# left. Judged from the floor under her centre, a landing two treads over the foot's last tread, 34 cm, was
+		# "more than a step" for the first third of every swing up a flight, 40 cm over the floor her centre was still
+		# on: the line lay level through the stance foot's tread and the pelvis was sent 10 cm up it and back, a 25 mm
+		# drop each step)
+		var g_st := _foot_ground(get_floor, get_normal, st.pos, floor_here)
+		ga = _foot_ground(get_floor, get_normal, a, g_st); gb = _foot_ground(get_floor, get_normal, b, ga)
+		anchor = Vector3(st.pos.x, g_st, st.pos.z)
 	else:
 		a = fl.pos; b = fr.pos
 		ga = _foot_ground(get_floor, get_normal, a, floor_here); gb = _foot_ground(get_floor, get_normal, b, floor_here)
@@ -6050,7 +6060,15 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				# ramp that line is the floor itself; on a flight it is the flight's slope, so the pelvis rises with her
 				# travel, not with the risers
 				_sup = _support_line(loco.footL, loco.footR, get_floor, get_normal, floor_here)
-				if not _sup.is_empty(): tgt_dg = _sup_at(_sup, s.pos.x, s.pos.z, NAN) - floor_here
+				# (the line is how her legs carry her UP: the stance leg extends and the pelvis rises along it. Going down
+				# the pelvis stays over the leg she stands on until the other foot has the lower ground (the rule above):
+				# brought down the line with a foot still on its way off a 30 cm step, the stance leg was folded under
+				# her and its sole pushed 2 cm into the step, B12/B38 at 30 Hz)
+				_sup_w = 0.0
+				if not _sup.is_empty():
+					var vh := Vector2(s.shore_vel_xz.x, s.shore_vel_xz.y)
+					if vh.length() > 0.05: _sup_w = smoothstep(0.02, 0.10, float(_sup.k) * (_sup.d as Vector2).dot(vh.normalized()))
+					tgt_dg = lerpf(tgt_dg, _sup_at(_sup, s.pos.x, s.pos.z, NAN) - floor_here, _sup_w)
 		support_dg = lerpf(support_dg, tgt_dg, BM.expk(14.0, sdt))
 		hip_h += support_dg
 	if not thalassa_exact and get_floor != null:
@@ -6103,6 +6121,25 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					a_up = po2.y
 					fp2 += Vector3(-sin(fst2.yaw), 0, -cos(fst2.yaw)) * po2.x
 				var horiz := Vector2(hip2.x - fp2.x, hip2.z - fp2.z).length()
+				# PUSH OFF UP A STEP (motion 10 r1; known open: "the stair pelvis yield is taken at once"). Going up, the
+				# foot left on the lower ground is under a hip that climbs away from it: a person comes up on the ball of
+				# that foot (the ankle pushes her up the riser), and the leg holds. Hers stayed flat, so the pelvis rode
+				# the top of that leg's arc and was yielded down along it every double support (18 mm down while the
+				# ground under her rose 55). The roll its leg lacks is asked of the placer (push_pk), which draws it and
+				# with it this ankle's own rise (a_up above) the next tick
+				# (a push up the step she is walking up: not while she turns on that foot. Turning round at the top of a
+				# 15 deg ramp at 120 Hz the foot she pivoted on was rolled 34 deg for the hip leaving it sideways, and slid
+				# 33 mm; and no further than people's ankles push on stairs, PUSH_MAX)
+				var pk_k := "L" if side < 0 else "R"
+				var push := 0.0
+				if push_off and not fst2.stepping and horiz < reach:
+					var oth_f: Dictionary = loco.footR if side < 0 else loco.footL
+					var g_o: float = float(world_foot_placer.feet["R" if side < 0 else "L"].g1) if oth_f.stepping else get_floor.call(oth_f.pos.x, oth_f.pos.z)
+					var behind: float = Vector2(hip2.x - fp2.x, hip2.z - fp2.z).dot(Vector2(pelv_fwd.x, pelv_fwd.z))
+					if is_finite(g_o) and behind > 0.0:
+						var lack: float = a_up + hip2.y - (g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz))
+						push = asin(clampf(lack / (0.11 + fd_ball), 0.0, sin(PUSH_MAX))) * smoothstep(0.03, 0.08, g_o - g2) * smoothstep(0.15, 0.40, Vector2(pelv_fwd.x, pelv_fwd.z).dot(s.shore_vel_xz)) * (1.0 - smoothstep(0.6, 1.6, absf(float(s.shore_yaw_rate))))
+				world_foot_placer.push_pk[pk_k] = push
 				if horiz >= reach: continue
 				var max_y := g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz)
 				need = maxf(need, hip2.y - max_y)
@@ -6529,8 +6566,9 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							# Carried up a whole riser the tick her centre would cross it, the foot she stood on up a flight was
 							# always "out of reach in 0.2 s": every swing on the stairs was cut to the shortest there is, 0.18 s,
 							# and she waited the rest of each step out with both feet down)
-							if _sup.is_empty(): hp.y += clampf(gp - floor_here, -0.36, 0.36)
-							else: hp.y += clampf(_sup_at(_sup, s.pos.x + trav.x, s.pos.z + trav.z, gp) - _sup_at(_sup, s.pos.x, s.pos.z, _ground_floor_was), -0.36, 0.36)
+							var rise_t: float = gp - floor_here
+							if _sup_w > 0.0: rise_t = lerpf(rise_t, _sup_at(_sup, s.pos.x + trav.x, s.pos.z + trav.z, gp) - _sup_at(_sup, s.pos.x, s.pos.z, _ground_floor_was), _sup_w)
+							hp.y += clampf(rise_t, -0.36, 0.36)
 					var ft_t := ft
 					if run_g < 1.0:
 						# (motion hybrid lever 2) walking, the trailing foot rolls onto its ball as the shank leans past the

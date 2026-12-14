@@ -29,6 +29,22 @@
 ##                   two phalanges, the two neck bones), and while she stands still (B1) the standing spans (pelvis-waist,
 ##                   waist-chest, chest-neck, the shoulders' and hips' half widths). Planted fault --fault lengths (the rig
 ##                   keeps Thalassa's 1.38 m lengths: the table not applied)
+##  J130-J135 climbing (motion 10 r1, stairs and slopes as a gait) while she walks UP ground that rises under her
+##                   (stairs and ramp cases: the floor CL_SPAN before and behind her pelvis along her travel rises steeper
+##                   than CL_GRADE and rises on both sides of her (not coming onto it or over its top), she moves faster than 0.3 m/s and turns slower than CL_TURN, not airborne, after CL_GRACE), from the drawn pose and
+##                   the world's own floor (rays), nothing from the rig's plan but which foot is swinging:
+##                   J130 one foot, one tread: her two planted feet never share a level (their grounds within 2 cm, which
+##                   on stairs is one tread and on a ramp is feet side by side) for more than CL_PAIR_S in all, and no
+##                   landing is beside or below the other foot (where the ground goes on up) or more than CL_RISE_MAX x leg above it (two risers at once)
+##                   J131 no pause on a tread: both feet planted at most CL_DS_S at a time
+##                   J132 the pelvis keeps rising: its climb rate (over CL_WIN) stays above CL_STALL x the ground's own
+##                   (speed x grade) but for CL_STALL_S at a time
+##                   J133 pelvis drop rate: going up, the pelvis never comes down more than CL_DROP within CL_WIN
+##                   J134 trunk into the climb: the pelvis-to-neck line leans into her travel by CL_LEAN_LO..CL_LEAN_HI x
+##                   the ground's angle (mean, once CL_LEAN_GRACE into the climb)
+##                   J135 stride: her steps along the ground (landing to landing) average at least CL_STEP x leg
+##                   Planted faults: --fault stairpair (J130, J131), stairstep (J132, J133), nolean (J134), flatslope
+##                   (J135), climbmain (all of them off: main's B37 and B14 30 deg before the lever)
 ##  J3 hinge range   elbow 0..142 deg, knee 0..132 deg flex (Thalassa limits + 1 deg); a hinge never flips its bend
 ##                   direction in one tick while bent more than 20 deg; knees never point backwards (> 3 cm)
 ##  J4 neck range    neck yaw / pitch inside the solve_head limits; head never faces more than 100 deg from the chest
@@ -190,6 +206,21 @@ static var FOREARM: float = LEN.forearm_len
 static var THIGH: float = LEN.thigh_len
 static var SHIN: float = LEN.shin_len
 const LEN_TOL := 0.03        # J120
+const CL_SPAN := 0.45        # J130-J135: the floor this far before and behind her gives the grade she is on
+const CL_GRADE := 0.20
+const CL_GRACE := 0.40
+const CL_TURN := 0.6          # rad/s: turning faster she is turning round on the slope, not climbing it
+const CL_WIN := 0.10         # the pelvis's rates are taken over this long (two ticks at 20 Hz)
+const CL_PAIR_S := 0.10      # J130
+const CL_RISE_MAX := 0.36    # J130 (x leg: two stair risers are 0.48)
+const CL_DS_S := 0.20        # J131
+const CL_STALL := 0.25       # J132
+const CL_STALL_S := 0.20
+const CL_DROP := 0.015       # J133
+const CL_LEAN_LO := 0.25     # J134
+const CL_LEAN_HI := 0.75
+const CL_LEAN_GRACE := 0.80
+const CL_STEP := 0.36        # J135
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
 const SPAN_ABS := 0.015
@@ -748,6 +779,9 @@ func _start_next() -> bool:
 	if fault == "stairstep": rig.support_line = false     # planted: the pelvis takes the floor under her centre between her feet's grounds (a burst at every riser)
 	if fault == "nolean": rig.grade_lean_gain = 0.0     # planted: the trunk does not read the grade (upright up a hill)
 	if fault == "flatslope": rig.slope_gait = false     # planted: the people-measured walk on horizontal ground only (the flat-foot shuffle up a ramp)
+	if fault == "nopush": rig.push_off = false     # planted: the foot left on the lower tread stays flat (the pelvis rides its leg's arc down)
+	if fault == "climbmain":     # planted: all of the lever off (main's stairs and ramp)
+		rig.world_foot_placer.stair_alt = false; rig.support_line = false; rig.grade_lean_gain = 0.0; rig.slope_gait = false; rig.slope_tilt = false; rig.push_off = false
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
 	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
@@ -1180,6 +1214,7 @@ func _check(p: Dictionary, dt: float) -> void:
 		prev["ankle" + side] = ankle
 		sup_gap[side] = lowest_gap
 	_check_support(p, dt, walking, sup_gap)
+	_climb_row(p, dt, walking)     # (motion 10 r1) J130-J135
 	# J8 self contact
 	var L: Dictionary = p.legL.ik
 	var R: Dictionary = p.legR.ik
@@ -1829,6 +1864,102 @@ func _elbow_end() -> String:
 	if not rec.has("elb"): return ""
 	var eb: Dictionary = rec.elb
 	return "; elbow side worst %.0f deg (range %.0f) %s at %.2f s, %d ticks past it, the rig's limit turned %.0f deg at most" % [eb.worst, float(eb.get("lim", 0.0)), eb.k, eb.t, eb.n, eb.turn]
+
+## J130-J135 climbing (motion 10 r1): stairs and slopes as a gait, see the header
+func _climb_floor(x: float, z: float, y: float) -> float:
+	var h: Dictionary = wq.ray_down(x, z, y + 0.4, 3.0)
+	return float(h.position.y) if not h.is_empty() else NAN
+
+func _climb_row(p: Dictionary, dt: float, walking: bool) -> void:
+	if not (cur.kind in ["stairs", "ramp"]) or cur.opts.has("act"): return
+	var pl = rig.world_foot_placer
+	var sw = body.motor.swimmer
+	if not rec.has("cl"): rec.cl = {"calm": 0.0, "t": 0.0, "pair": 0.0, "ds": 0.0, "ds_max": 0.0, "stall": 0.0, "stall_max": 0.0, "drop": 0.0,
+		"lean_s": 0.0, "slope_s": 0.0, "lean_t": 0.0, "step_s": 0.0, "step_n": 0, "land_bad": 0, "hist": [], "step": {"L": false, "R": false}, "last": {}}
+	var c: Dictionary = rec.cl
+	var pv: Vector3 = p.pelvisPos
+	var hist: Array = c.hist
+	hist.append([t, pv])
+	while hist.size() > 2 and t - float(hist[1][0]) >= CL_WIN - 1e-6: hist.pop_front()
+	var span: float = t - float(hist[0][0])
+	var vel: Vector3 = (pv - hist[0][1]) / span if span > 1e-6 else Vector3.ZERO
+	var hs: float = Vector2(vel.x, vel.z).length()
+	var grade := 0.0
+	var u := Vector2.ZERO
+	if hs > 0.3 and span >= CL_WIN - 1e-6:
+		u = Vector2(vel.x, vel.z) / hs
+		var g1: float = _climb_floor(pv.x + u.x * CL_SPAN, pv.z + u.y * CL_SPAN, pv.y)
+		var g0: float = _climb_floor(pv.x - u.x * CL_SPAN, pv.z - u.y * CL_SPAN, pv.y)
+		var gm: float = _climb_floor(pv.x, pv.z, pv.y)
+		# (the ground rises both behind her and ahead: coming onto a flight or over its top is not the climb these judge)
+		if is_finite(g0) and is_finite(g1) and is_finite(gm) and minf(g1 - gm, gm - g0) > CL_GRADE * CL_SPAN * 0.5: grade = (g1 - g0) / (2.0 * CL_SPAN)
+	var climbing: bool = walking and not sw.shore_is_airborne and grade > CL_GRADE and absf(float(sw.shore_yaw_rate)) < CL_TURN
+	c.calm = c.calm + dt if climbing else 0.0
+	var leg: float = p.legL.ik.root.distance_to(p.legL.ik.mid) + p.legL.ik.mid.distance_to(p.legL.ik.eff)
+	var gnd := {}
+	for side in ["L", "R"]:
+		var a: Vector3 = p["leg" + side].ik.eff
+		gnd[side] = _climb_floor(a.x, a.z, a.y)
+	if c.calm <= CL_GRACE:
+		c.ds = 0.0; c.stall = 0.0; c.last = {}
+		for side in ["L", "R"]: c.step[side] = bool(pl.feet[side].stepping)
+		return
+	c.t += dt
+	# J130, J131: the feet
+	var both: bool = not pl.feet.L.stepping and not pl.feet.R.stepping
+	c.ds = c.ds + dt if both else 0.0
+	c.ds_max = maxf(c.ds_max, c.ds)
+	if both and absf(float(gnd.L) - float(gnd.R)) < 0.02:
+		c.pair += dt
+		if c.pair > CL_PAIR_S + 1e-6: _fail("J130", "climbing with both feet planted on one level %.2f s (at most %.2f)" % [c.pair, CL_PAIR_S])
+	if c.ds > CL_DS_S + 1e-6: _fail("J131", "climbing, both feet planted %.2f s (at most %.2f)" % [c.ds, CL_DS_S])
+	for side in ["L", "R"]:
+		var f = pl.feet[side]
+		if c.step[side] and not f.stepping:     # a landing
+			var o: String = "R" if side == "L" else "L"
+			var rise: float = float(gnd[side]) - float(gnd[o])
+			# (beside the other foot is a fault only where there was a step up to take: the ground goes on rising ahead
+			# of the foot she stands on. At the top of the flight her feet do come together)
+			var oa: Vector3 = p["leg" + o].ik.eff
+			var on_up: bool = _climb_floor(oa.x + u.x * 0.5 * leg, oa.z + u.y * 0.5 * leg, oa.y) > float(gnd[o]) + 0.02
+			if not pl.feet[o].stepping and ((rise < 0.02 and on_up) or rise > CL_RISE_MAX * leg):
+				c.land_bad += 1
+				_fail("J130", "climbing, foot%s landed %.0f mm %s the other foot (one step up at a time, at most %.0f)" % [side, absf(rise) * 1000.0, "above" if rise > 0.0 else "below", CL_RISE_MAX * leg * 1000.0])
+			var spot := Vector3(f.planted.x, float(gnd[side]), f.planted.z)
+			if not c.last.is_empty() and c.last.side != side:
+				var dv: Vector3 = spot - c.last.spot
+				c.step_s += Vector2(dv.x * u.x + dv.z * u.y, dv.y).length(); c.step_n += 1     # (along her travel and up: not the feet's width apart)
+			c.last = {"side": side, "spot": spot}
+		c.step[side] = bool(f.stepping)
+	# J132, J133: the pelvis against the ground's own rise
+	var own: float = hs * grade
+	c.stall = c.stall + dt if vel.y < CL_STALL * own else 0.0
+	c.stall_max = maxf(c.stall_max, c.stall)
+	if c.stall > CL_STALL_S + 1e-6: _fail("J132", "climbing, the pelvis rose slower than %.0f %% of the ground's own rate for %.2f s (at most %.2f)" % [CL_STALL * 100.0, c.stall, CL_STALL_S])
+	var drop: float = -vel.y * span
+	c.drop = maxf(c.drop, drop)
+	if drop > CL_DROP: _fail("J133", "climbing, the pelvis dropped %.0f mm in %.2f s (at most %.0f)" % [drop * 1000.0, span, CL_DROP * 1000.0])
+	# J134: the trunk's lean into her travel, against the ground's angle
+	if c.calm > CL_LEAN_GRACE:
+		var tr: Vector3 = p.neckPos - p.pelvisPos
+		c.lean_s += atan2(tr.x * u.x + tr.z * u.y, tr.y) * dt
+		c.slope_s += atan(grade) * dt
+		c.lean_t += dt
+
+func _climb_end() -> String:
+	if not rec.has("cl") or float(rec.cl.t) <= 0.0: return ""
+	var c: Dictionary = rec.cl
+	var leg: float = rig.thigh_len + rig.shin_len
+	var txt := ", climb %.1f s: paired %.2f s, both down %.2f s, pelvis stall %.2f s drop %.0f mm" % [c.t, c.pair, c.ds_max, c.stall_max, c.drop * 1000.0]
+	if float(c.lean_t) > 0.5:
+		var r: float = float(c.lean_s) / maxf(1e-6, float(c.slope_s))
+		txt += ", lean %.1f deg = %.2f x the ground's %.1f" % [rad_to_deg(c.lean_s / c.lean_t), r, rad_to_deg(c.slope_s / c.lean_t)]
+		if r < CL_LEAN_LO or r > CL_LEAN_HI: _fail("J134", "climbing, the trunk leans %.1f deg into ground of %.1f deg (%.2f x, %.2f..%.2f asked)" % [rad_to_deg(c.lean_s / c.lean_t), rad_to_deg(c.slope_s / c.lean_t), r, CL_LEAN_LO, CL_LEAN_HI])
+	if int(c.step_n) >= 3:
+		var m: float = float(c.step_s) / float(c.step_n)
+		txt += ", steps %d mean %.2f m (%.2f x leg)" % [c.step_n, m, m / leg]
+		if m < CL_STEP * leg: _fail("J135", "climbing, her steps average %.2f m along the ground (%.2f x leg, at least %.2f)" % [m, m / leg, CL_STEP])
+	return txt
 
 func _support_end() -> String:
 	if not rec.has("sup"): return ""
@@ -3015,6 +3146,7 @@ func _end_case() -> void:
 	if cur.opts.has("act"): brain_txt += _act_end()
 	brain_txt += _rf_end()     # (reflex)
 	brain_txt += _support_end()
+	brain_txt += _climb_end()     # (motion 10 r1) J130-J135
 	brain_txt += _elbow_end()     # (r6 elbows) J94
 	brain_txt += _finger_end()     # (fingers 0.1) J99
 	brain_txt += _girdle_end()     # (spine r2) J100

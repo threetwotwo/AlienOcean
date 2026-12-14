@@ -214,6 +214,7 @@ func set_foot(d_heel: float, d_toe: float, d_ball: float, d_ank: float, d_r: flo
 	sole_print = [Vector2(-0.035 - d_heel, 0.0), Vector2(-0.03 - d_heel, 0.03), Vector2(-0.03 - d_heel, -0.03), Vector2(0.07, 0.035 + d_r), Vector2(0.07, -0.035 - d_r),
 		Vector2(0.15 + d_toe, 0.03), Vector2(0.15 + d_toe, -0.03), Vector2(0.203 + d_toe, 0.0)]
 var rocker_gain := 1.0         # tests: 0 plants the flat foot (stress --fault flatfoot)
+var push_pk := {"L": 0.0, "R": 0.0}     # rad: the roll onto its ball a planted foot below her next one needs for its leg to hold (the rig sets it)
 var rocker_level := 1.0        # level walking ground under and around her (the rig eases it in): the roll was measured
                                # on level walks; stairs, steps and kerbs keep the flat foot they were tuned with
 func rocker_w() -> float:
@@ -897,6 +898,15 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 					f.lean_pk = -late_peel
 					late_peel = minf(late_peel, -preswing_roll(key, -late_peel) * rocker_gain)
 					pre_tgt = late_peel
+				peel_k = 16.0
+			# PUSH OFF UP A STEP (motion 10 r1): the foot she leaves on the lower tread comes up on its ball by what its
+			# leg lacks to her hip (the rig's measure, push_pk: body_rig PELVIS PLAN). It stayed flat (the heel's rise was
+			# level walking's alone), so each step up the pelvis came to the top of that leg's arc and sank along it
+			# through the double support
+			var ppk: float = float(push_pk[key]) * (1.0 - rc)
+			if ppk > -late_peel:
+				late_peel = -ppk
+				pre_tgt = late_peel
 				peel_k = 16.0
 			if rc > 0.0 and speed > 0.18 and trail_fwd < -0.03:
 				# running, she pushes off the ball of the foot: the heel comes right up behind her (that is what lets a
