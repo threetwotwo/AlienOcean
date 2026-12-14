@@ -1072,6 +1072,16 @@ static func _dir_slerp(a: Vector3, b: Vector3, t: float) -> Vector3:
 	else: r = an.slerp(bn, t)
 	return r * lerpf(la, lb, t)
 
+## a leg's shin frame from its solved chain (y along the shin, x the knee's hinge), for a foot frame held against it
+static func _shin_basis(ik: Dictionary) -> Basis:
+	var y: Vector3 = ((ik.eff as Vector3) - (ik.mid as Vector3)).normalized()
+	var th: Vector3 = (ik.mid as Vector3) - (ik.root as Vector3)
+	var x: Vector3 = ik.bendAxis if ik.has("bendAxis") else th.cross(y)
+	x -= y * x.dot(y)
+	if x.length() < 1e-4: x = y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT)
+	x = x.normalized()
+	return Basis(x, y, x.cross(y))
+
 static func _bslerp(a: Basis, b: Basis, t: float) -> Basis:
 	return Basis(a.orthonormalized().get_rotation_quaternion().slerp(b.orthonormalized().get_rotation_quaternion(), t))
 
@@ -1166,6 +1176,15 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		if kw > 0.0: kdir = _dir_slerp(kdir.normalized(), o.knee_dir, kw)     # a knee raised over a lifted foot
 		var ik := BM.two_bone(hip, tgt, hip + kdir, thigh_len, shin_len, 0.992, 0.04, 132.0)
 		var fb := _bslerp(a[k].finMat.basis.orthonormalized(), b[k].finMat.basis.orthonormalized(), fws[i])
+		if o.get("legs_local", false) and not thalassa_exact:
+			# ROOT (drawn frames, every ride's latch and release, B51a-h B52 B53 B54 B96: the foot turned 80-115 deg and its
+			# ball went 14-21 cm in one tick): free legs are blended in the pelvis's frame (the ankle above), but the
+			# foot's frame was blended in the WORLD, between two poses whose bodies point different ways (the swim pose
+			# and the pose on the creature). The two world frames are then up to half a turn apart: the blend took the
+			# foot the short way round between them, through its own shin, and where they passed half a turn apart the
+			# short way changed sides between two ticks. A free foot belongs to its shin: what is blended is the ankle's
+			# own bend (each pose's foot frame against its shin, both inside the ankle's range), laid on the shin drawn
+			fb = _shin_basis(ik) * _bslerp(_shin_basis(A).transposed() * a[k].finMat.basis.orthonormalized(), _shin_basis(B).transposed() * b[k].finMat.basis.orthonormalized(), fws[i])
 		legs[k] = {"ik": ik, "finMat": Transform3D(fb, ik.eff), "finDir": fb.y}
 	var hm_a: Dictionary = a.headMotion
 	var hm_b: Dictionary = b.headMotion
