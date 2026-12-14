@@ -6268,7 +6268,11 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# is a keeper). Open: a descent gait of its own)
 			var v_h := Vector2(s.shore_vel_xz.x, s.shore_vel_xz.y)
 			var grad_h := Vector2(-n_here.x / n_here.y, -n_here.z / n_here.y)
-			var g_trav: float = grad_h.dot(v_h.normalized()) if v_h.length() > 0.2 else 0.0
+			# (standing she goes neither up nor down: the walk is level ground's, as it is standing anywhere. Read as "not
+			# going up", the level ran out over the 0.3 s after she stopped on a slope, and a step begun in it, turning on
+			# the spot, had the slope walk's time and the flat-footed step's path: on its landing 0.12 s before its swing
+			# ended, monkey seed 2000 J76)
+			var g_trav: float = grad_h.dot(v_h.normalized()) if v_h.length() > 0.2 else 1.0
 			# (and where her turn takes her within the step she is planning, by the placer's own arc (foot_placer arc_at):
 			# turning round on the ramp at 3.5 rad/s she was still moving up it when the first stride DOWN was planned)
 			var a_td: float = float(s.shore_yaw_rate) * 0.45

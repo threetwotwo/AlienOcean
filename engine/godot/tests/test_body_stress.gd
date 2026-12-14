@@ -43,7 +43,8 @@
 ##                   J134 trunk into the climb: the pelvis-to-neck line leans into her travel by CL_LEAN_LO..CL_LEAN_HI x
 ##                   the ground's angle (mean, once CL_LEAN_GRACE into the climb)
 ##                   J135 stride: her steps along the ground (landing to landing) average at least CL_STEP x leg
-##                   Planted faults: --fault stairpair (J130, J131), stairstep (J132, J133), nolean (J134), flatslope
+##                   Planted faults: --fault stairpair (J130, J131: at BS_ZOFF=0.45, 20 and 60 Hz), stairstep (J131), nopush
+##                   (J133), nolean (J134), flatslope and notilt
 ##                   (J135), climbmain (all of them off: main's B37 and B14 30 deg before the lever)
 ##  J3 hinge range   elbow 0..142 deg, knee 0..132 deg flex (Thalassa limits + 1 deg); a hinge never flips its bend
 ##                   direction in one tick while bent more than 20 deg; knees never point backwards (> 3 cm)
