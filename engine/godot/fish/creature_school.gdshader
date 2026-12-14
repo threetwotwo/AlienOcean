@@ -396,7 +396,7 @@ void fragment() {
 	if (cl_finfl > 0.0 && silver <= 0.0 && cl_wpos.y < water_y) {
 		// round A7: a fin over the flank takes the flank's light (fin_flank), in the flank tint, faded off the outline
 		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
-		EMISSION += cl_finfl * face * mix(belly_tint, flank_tint, flank_mint) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
+		EMISSION += cl_finfl * face * mix(belly_tint, flank_tint, flank_mint) * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
 	}
 	if (mir_spread > 0.0 && silver > 0.0 && cl_wpos.y < water_y) {
 		// round A6: the flank's platelet scatter (see mir_spread): the side's own share of the water's light (a vertical platelet:
@@ -428,5 +428,9 @@ void fragment() {
 		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
 		SPECULAR = 0.0;
 	}
+	// round A7c: the per-fish value reaches the whole lit coat. At school distance a trevally's drawn value is mostly its silver
+	// mirror and the water light it carries (EMISSION), so tone_spread on the diffuse alone measured a tie (lead, A7a: fish pixels
+	// moved 1.4 levels mean, 8 max).
+	EMISSION *= cl_tone;
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 }

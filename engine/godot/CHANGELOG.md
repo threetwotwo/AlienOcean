@@ -1,5 +1,9 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, style A round A7c): the per-fish value reaches the mirror
+- A7a measured a tie (lead, clean 0.5.2 run: fish pixels moved 1.4 levels mean, 8 max): at school distance the drawn value is mostly
+  the silver mirror and the water light in EMISSION, not the diffuse. tone_spread now scales EMISSION too (the whole lit coat).
+
 ## 0.6.0-dev (14 Dec 2026, style A round A7b): a pale pectoral instead of a dark tick on every fish
 - Lead's A31 hold: the pectoral is an identical dark tick on every fish (A6b lifted the flank under it; the unlit fin drew the
   stamp). fin_flank 0.5 (nemo fins): fins over the flank, ahead of the anal fin (fin_flank_x), take the flank's light in its tint.
