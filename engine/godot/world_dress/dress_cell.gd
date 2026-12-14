@@ -43,6 +43,7 @@ func _style_light(m: ShaderMaterial) -> void:
 	if seam: m.set_shader_parameter("skirt_crease", 1.0)
 var seam := OS.get_environment("AO_SEAM") == "1"   # trial (13 Dec): contact shade where rock meets sand (skirt UV2 + rock crease), until it beats A9 blind
 var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)
+var seat_span := Vector2(20.0, 20.0)   # seat rays from anchor y + x down to anchor y - y (was a fixed 20 .. -20 m: every place had to sit at y 0)
 var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
 var _tex := {}
@@ -128,7 +129,8 @@ func setup(manifest_path: String, pieces: String) -> void:
 		var k := kf(a.get("keyframe_sun", [0.0, 1.0, 1.0]))
 		if Vector2(s.x, s.z).length() > 0.01 and Vector2(k.x, k.z).length() > 0.01:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
-	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), 0.0, float(a.get("z", 0.0))))
+	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), float(a.get("y", 0.0)), float(a.get("z", 0.0))))
+	seat_span = Vector2(float(manifest.get("seat_from", 20.0)), float(manifest.get("seat_to", 20.0)))   # m over / under the anchor the seat rays run (a place in a room or tank: under its ceiling)
 	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED); _seabed.set_shader_parameter("skirt_k", skirt_k); _style_light(_seabed)
 	# ON by default since 11 Dec (lagoon surfaces thread): the baked maps (assets.lock.json -> res://assets/world/lagoon_baked) when they are
 	# fetched; AO_SURF_BAKE=0 = off (vertex paint only), AO_SURF_BAKE=<dir> = another bake.
@@ -301,7 +303,8 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var probe: Vector3 = h.global_position
 		var bb := _aabb_world(h)
 		if keep: probe = bb.get_center()
-		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, 20.0, probe.z), Vector3(probe.x, -20.0, probe.z))
+		var ay := anchor_xform.origin.y
+		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, ay + seat_span.x, probe.z), Vector3(probe.x, ay - seat_span.y, probe.z))
 		q.collide_with_areas = false
 		var excl := []
 		var hard := String(e.item.get("seat", "")) == "hard"   # rests on whatever hard ground is under it: rock (seated above) or sand (key frame v7)
@@ -324,7 +327,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var g := []
 		for key in ["at", "look"]:
 			var w := to_world(manifest.cams[cn][key])
-			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, 20.0, w.z), Vector3(w.x, -20.0, w.z))
+			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, anchor_xform.origin.y + seat_span.x, w.z), Vector3(w.x, anchor_xform.origin.y - seat_span.y, w.z))
 			q2.exclude = excl2; q2.collide_with_areas = false
 			var hit2 := space.intersect_ray(q2)
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)
@@ -344,7 +347,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		for e in items:
 			if e.kind == "skirt" or not e.has("seat_rid") or not conf_gy.has(e.seat_rid): continue
 			var pr: Vector3 = e.seat_probe
-			var q3 := PhysicsRayQueryParameters3D.create(Vector3(pr.x, 20.0, pr.z), Vector3(pr.x, -20.0, pr.z)); q3.exclude = excl2; q3.collide_with_areas = false
+			var q3 := PhysicsRayQueryParameters3D.create(Vector3(pr.x, anchor_xform.origin.y + seat_span.x, pr.z), Vector3(pr.x, anchor_xform.origin.y - seat_span.y, pr.z)); q3.exclude = excl2; q3.collide_with_areas = false
 			var h3 := space.intersect_ray(q3)
 			if h3.is_empty(): continue
 			var dd := float(h3.position.y) - float(conf_gy[e.seat_rid])
@@ -358,7 +361,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 func on_sand(v: Array) -> Vector3:
 	var w := to_world(v)
 	if _space == null: return w
-	var q := PhysicsRayQueryParameters3D.create(Vector3(w.x, 20.0, w.z), Vector3(w.x, -20.0, w.z))
+	var q := PhysicsRayQueryParameters3D.create(Vector3(w.x, anchor_xform.origin.y + seat_span.x, w.z), Vector3(w.x, anchor_xform.origin.y - seat_span.y, w.z))
 	q.exclude = _excl; q.collide_with_areas = false
 	var hit := _space.intersect_ray(q)
 	return w if hit.is_empty() else w + Vector3.UP * (float(hit.position.y) - anchor_xform.origin.y)
