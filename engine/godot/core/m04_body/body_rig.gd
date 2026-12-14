@@ -1012,7 +1012,7 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 	# legs into its wake, and no pitch. What is left of the turn when the latch ends (and the pose's own motion on the
 	# creature, which the pull trails) is brought to nothing holding on (_mp_rf). Then the ride pose as it is (round
 	# 1's carry, below)
-	var mp_live: bool = not thalassa_exact and not mode_pitch_fault and s.has_method("feel_attitude")
+	var mp_live: bool = not thalassa_exact and not mode_pitch_fault and not mode_entry_fault and s.has_method("feel_attitude")
 	if mp_live and first and a.phase == "latch":
 		_mp_rd = true; _mp_off = false; _mp_on = false; _mp_slave = false
 		# (from the trunk as it was drawn: the swim pose's pitch and the layers that ride on it)
@@ -5642,7 +5642,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	_ml_swim(swim_pose, dt, s.pos)
 	if gwb <= 0.005: _head_land_live = false     # (posture)
 	if gwb > 0.005:
-		if not _ml_walk_live and not thalassa_exact and not mode_pitch_fault:
+		if not _ml_walk_live and not thalassa_exact and not mode_pitch_fault and not mode_entry_fault:
 			# (motion10 r2, mode legs) the walk pose's first solve after the water plants her feet anew on the ground it is
 			# given, which is let down under the real one while she stands up (m02 shore_rise_lag), 0.3-0.4 m under the
 			# floor (B17 21.8 s); from its second solve they stand on the floor. A weight of 4 % hid that step; the legs'
@@ -5657,7 +5657,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			# still to rise (none once she stands: the walk pose as it is)
 			walk = _mp_hinge(walk, _mp_x - _mp_goal)
 			if bool(s.shore_grounded) and s.has_method("feel_attitude"): s.feel_attitude(_mp_x, _mp_v)
-		elif not bool(s.shore_grounded) and not thalassa_exact and not mode_pitch_fault:
+		elif not bool(s.shore_grounded) and not thalassa_exact and not mode_pitch_fault and not mode_entry_fault:
 			# (motion10 r2) off the ground the one trunk pitch is the water's (body_pitch): the walk pose, while any of it
 			# still shows, is drawn at it too, so the blend to the swim carries no pitch either way
 			walk = _mp_hinge(walk, body_pitch - _mp_goal)
@@ -5702,6 +5702,8 @@ const MP_TAU := 0.05
 const MP_SUB := 1.0 / 120.0
 const MP_FREE := 0.9      # ground_walk_blend from which the swim pose's own pitch is its own again
 const MP_DONE := Vector2(0.002, 0.01)     # rad, rad/s: within these of the walk's own trunk she stands (the walk pose as it is from then)
+var mode_entry_fault := false      # planted fault (tests --fault modeentry): round 1's structure. The one trunk pitch leaving the water only; wading in
+                                   # and taking hold of a creature a blend weight is the turn, and the legs change generator on one (J136-J138)
 var mode_pitch_fault := false      # planted fault (tests --fault modesnap): main's structure, each pose its own trunk
 var _mp_on := false                # her legs are standing her up: the walk pose is hinged to _mp_x
 var _mp_seen := false              # she was on the ground last step
@@ -5749,7 +5751,7 @@ func _mp_stand(dt: float, s) -> bool:
 			# spring already is that trunk
 			# (not when the walk pose is gone the same tick, ground_walk_blend 0: the game moved her and the motor started
 			# again, B41. No change of hers: the swim pose as it is)
-			if not _mp_slave and gwb > 0.005:
+			if not _mp_slave and gwb > 0.005 and not mode_entry_fault:
 				if not _mp_on:
 					_mp_x = _mp_goal if is_finite(_mp_goal) else PI * 0.5
 					_mp_v = _mp_goal_v
@@ -5772,7 +5774,7 @@ func _mp_stand(dt: float, s) -> bool:
 	# change to the swim starts from there. Without it a wave that lifts her off in the shallows (B18 22.0 s) found her
 	# plumb, her eye 0.9 m over the floor, with no trunk rate that could lay her along it before her legs met it.
 	var lean_k := 0.0
-	if grounded and bool(s.config.has_surface) and not bool(s.shore_is_airborne) and is_finite(s.shore_water_depth):
+	if grounded and bool(s.config.has_surface) and not bool(s.shore_is_airborne) and is_finite(s.shore_water_depth) and not mode_entry_fault:
 		lean_k = smoothstep(float(s.config.wade_enter_depth) - MP_LEAN_D, float(s.config.wade_exit_depth), float(s.shore_water_depth))
 	if not _mp_slave: _mp_lean_p = pitch_spring.val
 	if grounded and not _mp_on and lean_k > 0.0 and is_finite(_mp_goal):
@@ -5910,6 +5912,7 @@ func _mp_hinge_held(p: Dictionary, ang: float) -> Dictionary:
 ## JUDGEMENT (not measured on people): ML_T 0.55 s (the critique's 0.3-0.5 s for the swing, and the foot down at its end).
 const ML_T := 0.55
 const ML_VTAU := 0.06
+const ML_VIN := 0.6                # share of ML_T from which the goal's own speed is matched in full
 const ML_TP := 1.0                 # s: after the game moved her the blend's legs are the weight's (ground_walk_blend is home in 0.7 s)
 const ML_TELEPORT := 1.0           # m in one step: the game moved her (as solve_walk_wade's ground_follow)
 const ML_VG_MAX := 6.0             # m/s: no goal of a leg moves faster of its own (a sprint's swinging foot against the ground: twice her speed)
@@ -5997,6 +6000,11 @@ func _ml_go(key: float, g: Vector3, p0: Vector3, v0: Vector3, vg0: Vector3, have
 	q.g = g; q.vg = vg
 	var k := 0.0
 	if rem > dt + 1e-6:
+		# (far from the goal the part aims at where the goal is; its motion is matched as the part closes on it, all of it
+		# from ML_VIN of the way: the walk pose's feet in its first tenths of a second after the water are a placer finding
+		# its stance, 4 m/s back and forth under her, B18 22.8 s, and a leg sent after that swings past its plant)
+		# (a leg: her hips' goal is carried at her own speed, which they have)
+		if key != 0.0: vg *= smoothstep(0.0, ML_VIN, (float(q.t) - dt) / maxf(1e-3, float(q.T)))
 		# a step ago, told from the goal as it moves now: e the part's place from it, ev its speed against it
 		var e: Vector3 = (q.p as Vector3) - (g - vg * dt)
 		var ev: Vector3 = (q.v as Vector3) - vg
@@ -7537,7 +7545,7 @@ static func _blend_waist(p: Vector3, c: Vector3, w: Vector3, l1: float, l2: floa
 
 func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real := true, get_floor = null, grounded := true, dt := 0.0) -> Dictionary:
 	var t := smoothstep(0.0, 1.0, clampf(t_raw, 0.0, 1.0))
-	var ml_on := not thalassa_exact and not mode_pitch_fault and dt > 0.0 and _ml_tp <= 0.0
+	var ml_on := not thalassa_exact and not mode_pitch_fault and not mode_entry_fault and dt > 0.0 and _ml_tp <= 0.0
 	if ml_on: _ml_begin(grounded, t_raw, dt)
 	var pelvis_pos: Vector3 = sp.pelvisPos.lerp(wp.pelvisPos, t)
 	var waist_pos: Vector3 = sp.waistPos.lerp(wp.waistPos, t)

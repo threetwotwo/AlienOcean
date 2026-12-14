@@ -348,7 +348,7 @@ func request_ride(rd, s) -> bool:
 	start_yaw = s.yaw
 	start_pitch = s.pitch
 	latch_dur = LATCH_DUR.get(sp, 1.02)
-	if not bool(s.config.get("thalassa_exact", false)) and not bool(s.config.get("mode_pitch_fault", false)):
+	if not bool(s.config.get("thalassa_exact", false)) and not bool(s.config.get("mode_pitch_fault", false)) and not bool(s.config.get("mode_entry_fault", false)):
 		# (motion10 r2; critique r1 N4, B51d f10-f22: "ride mount tips upright to prone in about 10 frames") the latch
 		# lasts as long as her body takes to come round behind her hands: from the attitude she floats at to the
 		# creature's line, turning as her hips turn her (the body's one trunk pitch state, body_rig _ride_step: LATCH_TURN at

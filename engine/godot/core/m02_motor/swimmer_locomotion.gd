@@ -53,6 +53,7 @@ var config := {
 	"wade_enter_depth": 1.04, "wade_exit_depth": 1.14,
 	"floor_skim": 0.265,       # (lever 1b) m: FLOOR_SKIM on this body: the body sets it from its arm's reach (adapters/godot/player_body.gd)
 	"thalassa_exact": false,   # true: the JS exactly (golden test); false: the FIX lines below run
+	"mode_entry_fault": false, # (motion10 r2) planted fault: a ride's latch its one time whatever she has to turn (tests --fault modeentry)
 	"mode_pitch_fault": false, # (motion10 r1) planted fault: main's structure, her attitude set plumb the tick she grounds and frozen through a ride (tests --fault modesnap)
 	# the kick (M02 kick oscillator, off when exact; see "kick oscillator" below)
 	"kick_drive": true,

@@ -775,6 +775,8 @@ func _start_next() -> bool:
 	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
 	if fault == "modesnap":     # (motion10 r1) planted: each mode's pose owns the trunk's pitch and a blend weight switches it (main's structure: J130 / J131)
 		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
+	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)
+		rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
 	Rig.PoseRide.hand_cross_fault = fault == "ridehand"     # (motion10 r1) planted: a ride's free hand as it was, its side from a cross product that turns over as she peels off, its frame blended in the world (tests/check_drawn.py D2 must FAIL on B54b, B54c)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
@@ -1630,7 +1632,7 @@ func _girdle_row(p: Dictionary) -> void:
 		var r: Array = rec.gd[k]
 		r[0] = Vector3(minf(r[0].x, q.x), minf(r[0].y, q.y), minf(r[0].z, q.z)); r[1] = Vector3(maxf(r[1].x, q.x), maxf(r[1].y, q.y), maxf(r[1].z, q.z))
 
-# ---------------------------------------------------------------- (motion10 r1) J136, every case
+# ---------------------------------------------------------------- (motion10 r1, r2) J136-J138, every case
 ## Critique r0 fault 1 (plans/girl_body/motion10/r0/critique_r0.md): "mode changes snap the whole body upright in 3 to 8
 ## frames": B17 f653-f656 (prone swim to standing, 0.1 s), B51d f853-f861 (the dolphin's release), B25 f254-f258 (40 deg at
 ## the surface). The reference keeps momentum through every change: the trunk pitches over 0.6-1.0 s.
@@ -1650,12 +1652,27 @@ func _girdle_row(p: Dictionary) -> void:
 ##                   critique praises (B90, B91: "the sit and lie transitions are smooth") reads 484-513 on main and
 ##                   the least of main's faults 697 (B22's breach); main's three named faults read 2900 (B17),
 ##                   970 (B51d), 930 (B25). The line is between the two.
-##                   GATED: grounding (swim to stand), a ride's release and after, sitting down, sitting, standing up.
+##                   GATED (motion10 r2: entries as well as exits, critique r1 N3, N4): grounding (swim to stand),
+##                   leaving the ground (wade to swim: 281 deg/s on main, B17), a ride's latch (123-194 deg/s on main),
+##                   its ride, its release and after, sitting down, sitting, standing up. A tick inside a gated
+##                   change's window is judged whatever open change begins in it (leaving the ground her eye is over
+##                   the water for a moment).
 ##                   OPEN, measured and printed in every case's line ("open mode changes"), not yet judged, each a
-##                   fault that stands (motion10 r1 pitch/progress.md): her eye through the surface (B25 172 deg/s,
-##                   930 deg/s2; B22, B27, B47), a ride's latch (123-162 deg/s), lying down and rising (126 deg/s),
-##                   and wade to swim (281 deg/s: the lunge the critique calls believable). An open phase stays open
-##                   MC_OPEN_END after it ends.
+##                   fault that stands (motion10 r2 mode/progress.md): her eye through the surface alone (B25 150 deg/s;
+##                   B22, B27, B47), lying down and rising (126 deg/s). An open phase stays open MC_OPEN_END after it
+##                   ends.
+## J138 mode legs    (motion10 r2; critique r1 N2 "swim to stand: legs snap under the body in 2 frames", B17 f653-f655)
+##                   through a gated change (to MC_LEG_AFTER after it: later the gait's own steps fill the window) each
+##                   drawn thigh's line, told in the pelvis' own frame, turns under MC_HIP (the critique's 400 deg/s;
+##                   main 527 at B17's stand-up, the walk's own steps up to 325), and each knee's bend changes under
+##                   MC_KNEE. The same fixed window (MC_W), so rate-fair as J136.
+##                   MC_KNEE bounds the knee and does not tell main from this: a leg that comes under her from trailing
+##                   behind, hips a hand above the floor, folds and opens again (527 deg/s, B17 22.05 s; main's weight
+##                   switch 452), and the walk's own step in the same case reaches 525. The critique's 400 is under the
+##                   gait's own.
+##                   Planted for r2's (the entries, J138): --fault modeentry (rig.mode_entry_fault / the motor's config
+##                   mode_entry_fault: round 1's structure. Wading in and taking hold a blend weight is the turn, and
+##                   the legs change generator on one).
 ##                   Planted: --fault modesnap (rig.mode_pitch_fault / the motor's config mode_pitch_fault: each mode's
 ##                   pose owns the trunk's pitch again and a blend weight switches it, main's structure).
 const MC_W := 0.1
@@ -1665,7 +1682,7 @@ const MC_BEFORE := 0.25
 const MC_AFTER := 1.5
 const MC_SETTLE := 0.75
 const MC_HIP := 400.0
-const MC_KNEE := 9999.0     # (set below from the suite's numbers)
+const MC_KNEE := 600.0
 const MC_LEG_AFTER := 0.75    # s: a change's legs are judged until this long after it (ML_T 0.55 s and a margin; later the gait's own steps are in the window)
 const MC_OPEN_END := 0.5      # s: an open phase (a latch, lying down, rising) is open until this long after it ends
 func _mc_row(p: Dictionary) -> void:
