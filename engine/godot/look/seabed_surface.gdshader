@@ -58,6 +58,7 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
+	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	ALBEDO = COLOR.rgb * tier_tint;
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
@@ -66,6 +67,7 @@ void fragment() {
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;
+	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
 		ALBEDO *= w_fill_ratio(z, up);
@@ -74,11 +76,18 @@ void fragment() {
 		AO = 0.0;                  // no Godot ambient on top
 	}
 	if (glow_k > 0.0) EMISSION += glow_k * COLOR.rgb * (water_es0 + water_ek0) / PI;   // nits (the surface's white daylight, sun + sky)
+	EMISSION += nemo_b * screen_ao(SCREEN_UV);
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
-	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
+	// style A (critic A11: rock tops "a flat grey-green lump", no net or warm light on them): up-facing faces of the dress pieces keep
+	// most of their net at distance and take a warm top light (v7c's lit sage tops); the floor (ground_surface) is unchanged
+	float ndl_r = dot(NORMAL, LIGHT);
+	float top_r = (water_style > 0.5 && water_style < 1.5) ? clamp((ndl_r - 0.15) / 0.5, 0.0, 1.0) : 0.0;
+	float far_r = caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz));
+	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
+	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r);
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
 	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;

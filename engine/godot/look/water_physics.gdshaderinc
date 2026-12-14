@@ -42,6 +42,19 @@ global uniform float water_glow_k;
 global uniform float water_eye_floor;   // m: the seabed under the eye (WorldRoot, from core/world/bathymetry.gd); 0 = the lagoon floor
 global uniform float water_unified;  // 1 = the unified water test (WorldRoot.WATER_UNIFIED)
 global uniform float water_fog_k;    // the water's own brightness dial, every depth (1 = today's look; AO_FOG_K)
+global uniform float water_style;    // style candidate (Gary 12 Dec two-style comparison, plans/look/STYLE_AB.md): 0 today, 1 nemo (style A)
+global uniform vec4 water_caus_pool0;  // v8 lever (AO_POOLS): an authored caustic pool, xy = world x,z, z = radius m (0 = off), w = net strength outside the pools
+global uniform vec4 water_caus_pool1;  // a second pool (z = 0: none); w = the net's gain inside the pools
+global uniform float water_fog_spectral;   // v8 lever (AO_FOG_SPECTRAL): extra per-channel loss on the eye's path toward the far water, 0 = off, 1 = brief
+global uniform vec2 water_snell;   // v8 lever (AO_SNELL_K, AO_SUN_DISC_K): x = Snell's window sky gain, y = the sun's disc through it; (1, 1) = physical
+global uniform vec3 water_shade_tint;   // v8 lever (AO_SHADE_TINT): surfaces in shade (darker than lit sand) x this before the water path (underwater_view): lilac / blue-violet shade; (1,1,1) = today
+global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun under water x this: cream light; (1,1,1) = today
+global uniform float water_sand_warm;   // warm sand (Gary 14 Dec; won blind as A27, default k = 1, AO_SAND_WARM=0 = before): sun under water cream-gold (WorldRoot.shade_tint), style A near cool tint eased off by k
+global uniform float water_mirror_on;   // 1 = the planar mirror is drawn this frame (adapters/godot/sea_mirror.gd, AO_MIRROR_PLANAR)
+// the planar mirror's clip (fragment only): its cameras see layer 20 (the main camera never does) and must not draw the world
+// above the still level (it sits between the mirrored eye and the plane)
+#define MIRROR_CLIP(wp) if (water_mirror_on > 0.5 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u && (wp).y > water_y + 0.02) discard;
+global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)
@@ -168,7 +181,7 @@ float w_floor_dist(vec3 d, float z0) {
 }
 vec3 w_floor_nits() {
 	float H = max(water_y - water_floor_y, 0.05);
-	return (water_es0 * w_Td(H) + water_ek0 * w_Tu(H)) * water_sand.rgb / PI;
+	return (water_es0 * w_Td(H) + water_ek0 * w_Tu(H)) * water_sand.rgb * water_sand_k / PI;   // x water_sand_k: the far stand-in floor matches the drawn one (v8 lever)
 }
 // irradiance on the flat sand (lux per band)
 vec3 w_EH() {
@@ -203,6 +216,20 @@ global uniform float water_zref;
 // fp32) 0 / 0 was NaN on the girl (deep water fix, 5 Dec). Floored at 2e-4, not lower: Godot keeps albedo at half precision
 // on the way to the light sum (smallest normal 6e-5), and a smaller ratio lost a channel (torch-lit balls read cyan deep down);
 // 2e-4 of the 2 m fill is 12 stops under it, black on screen.
+// STYLE A (nemo) shared sand bounce (coherence lead, 13 Dec): an explicit fill from the lit sand below on down-facing faces, the
+// same for rock lips, ground, bodies (GI's bounce under an overhang was too weak: the arch-top lip read L* 20). Nits, x ALBEDO
+// into EMISSION, as w_fill. ny = the world normal's y. 0 outside style A.
+vec3 w_nemo_bounce(float z, float ny) {
+	if (water_style < 0.5 || water_style > 1.5) return vec3(0.0);
+	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
+	if (z > H + 10.0) return vec3(0.0);
+	vec3 eh = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
+	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	// (A10 critic: a pale band across undercuts just above the sand) none in the last metre above the floor: bases and
+	// contact shadows stay dark, as in v7c; the callers also scale it by their own AO
+	float hf = smoothstep(0.2, 1.4, H - z);
+	return 0.6 * eu / PI * smoothstep(0.1, 1.0, -ny) * hf * (1.0 - smoothstep(H, H + 10.0, z));
+}
 vec3 w_fill_ratio(float z, float up) {
 	if (water_amb_sky > 0.5) return max(w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
 	return max(w_fill(z, up) / max(water_amb_ref, vec3(1e-9)), vec3(2e-4));
@@ -215,4 +242,14 @@ global uniform vec4 water_lamp;
 vec3 w_lamp_k(vec3 wpos) {
 	if (water_lamp.w < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	return exp(-(water_a + water_b) * length(wpos - water_lamp.xyz));
+}
+
+// STYLE A (nemo, water_style 1, round A1 toward v7c): a grade on the finished colour. Cool near-white near (v7c sand b* 4),
+// a clean deep blue with distance: one smooth gradient, no saturation step at the horizon (no violet: red not lifted over green)
+vec3 w_nemo(vec3 c, float L) {
+	float f = smoothstep(0.0, 1.0, 1.0 - exp(-L / 40.0));
+	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	vec3 cool = c * mix(vec3(0.93, 1.0, 1.06), vec3(1.0), water_sand_warm);   // AO_SAND_WARM: the near cool tint eased off (Gary 14 Dec: warmer, inviting sand)
+	vec3 blue = mix(c, vec3(l) * vec3(0.05, 1.25, 1.30), 0.8) * 0.85;   // A1: far hue held to v7c's bluest tone (~43/-16/-20), no added chroma
+	return max(mix(cool, blue, f), vec3(0.0));
 }

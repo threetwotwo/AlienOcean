@@ -37,13 +37,32 @@ JAW_DEEP = (0.15, 0.35)   # DEFAULT: the jaw's round is built where the jaw is a
 JAW_N_RUN = 0.03   # DEFAULT: length (SL) over which the round's exponent is faired along the jaw
 JAW_K_MIN = 0.2    # DEFAULT: the lower jaw narrows a traced section to no less than this share (a record ramus inside the midline;
                    # the triggerfish's beak jaw is 0.21 of its traced section: 0.35 left it 44 % too wide, JW1)
-TAIL_CLOSE = 0.034 # DEFAULT (SL): the stretch in front of the body's end over which its half-width closes onto the caudal fin's plane (from about where
-                  # the stalk is lowest, trevally 3.1 % SL; the cage's last ring spacing + TAIL_TIP)
-TAIL_TIP = 0.004  # DEFAULT (SL): ... and is closed over the last of it (the cage's tail cap, template.X1)
-TAIL_SLOPE = 1.2  # DEFAULT: ... and no steeper than this (half-width over length; 50 deg to the fin's plane: a shoulder under checks' fold limit of 60)
-TAIL_ROUND = 1.0  # DEFAULT: the body's end, seen from the side, rounds over this many times the height it gives up (a round corner) ...
-TAIL_END_H = 0.6  # DEFAULT: ... down to this share of the stalk's half-height at its end (the caudal fin's root row stands inside it)
-TAIL_ROUND_MAX = 0.03  # DEFAULT (SL): ... over no more than this length (a deep stalk: damsel, batfish)
+TAIL_TIP = 0.004  # DEFAULT (SL): the body's trailing edge lies this far in front of its end (the cage's last ring, template.X1, where the two
+                  # flanks meet on the caudal fin's plane)
+TAIL_RUN_MIN = 0.06  # DEFAULT (SL): the peduncle closes onto the caudal fin's plane over at least the body's last 6 % SL (critique r0 fault 2:
+                     # "over the last 6 % of body length the cross-section area falls smoothly"). Closed over the last 3.4 % SL as a wedge
+                     # (TAIL_CLOSE, round 1 of 0.7.0) it was one ring band of the cage: trevally's half-width 1.09 -> 0.19 % SL and its area
+                     # -88 % between two rings 2.9 % SL apart, damsel's 4.4 -> 0.19 % SL: "a flat boxy stub where the caudal is glued on"
+TAIL_STEP = 0.15     # DEFAULT: ... and its area falls by no more than this share of the peduncle's own section (the area TAIL_RUN_MIN in
+                     # front of the trailing edge) per TAIL_SLICE (the critique's measurable check). Read against each slice's own area
+                     # the check forbids a closed end within 6 % SL (the end would keep 0.85^12 = 14 % of the section: damsel's trailing
+                     # ring 2 % SL thick), and the only profile that meets it, a constant rate in log space, stands at 62 deg where a
+                     # wide stalk starts closing: the shoulder the check is there to catch
+TAIL_SLICE = 0.005   # DEFAULT (SL): ... (0.5 % SL slices)
+TAIL_SLOPE = 1.2     # DEFAULT: ... and the half-width and the outline fall no steeper than this along the body over that window (50 deg,
+                     # 0.7.0's wedge limit; the critique's "no body face within 30 deg of facing straight back" is 60)
+TAIL_STEP_FIT = 0.8  # DEFAULT: the run is sized for this share of TAIL_STEP on the form: the cage carries the curve on rings
+                     # template.TAIL_RING apart, and a chord between two rings steps a little more than the curve under it
+TAIL_RUN_MAX = 0.15  # DEFAULT (SL): ... over no more than this
+TAIL_W_SHARE = 1.0  # DEFAULT: the half-width comes in to HW_MIN over this first share of the run, the height over all of it: the
+                     # stalk is a thin blade at the trailing edge, its area still falling to the edge (TAIL_STEP). Both closed at the
+                     # edge itself most of the narrowing in width fell in the run's last 2 %: the last band a 33-43 deg chisel, a flat
+                     # face at the end in the caudal close-up (round 1 grey read). (A blade of constant section in front of the edge
+                     # cannot meet TAIL_STEP: the window's area would have to fall to the blade's in what is left of it)
+TAIL_END_H = 0.45  # DEFAULT: the stalk's half-height comes in to this share of the traced at the trailing edge (the caudal fin's root
+                  # row, fins.TAIL_ROOT_DEPTH in front of the edge, stands inside the skin and its membrane fills the corners). At 0.6
+                  # the side view ended in a vertical edge most of the stalk's height (the "boxy" read, round 1 caudal close-up); at
+                  # 0.45 TJ1's largest step is 0.118-0.134 (limit 0.15) on the four fish, at 0.35 the damsel's form alone is past it
 HW_MIN = 0.002    # DEFAULT: least half-width of a cross-section (SL). A traced top view can close to a point at the snout
                   # while the side view still has height there; a zero width is a section with no inside (the loft divided by it)
 NOSE_ROUND = 1.0   # DEFAULT: radius of the snout tip seen from above, x half the snout's height at x = 0 (as round from above as it is blunt from the side)
@@ -98,6 +117,8 @@ ROOF_EDGE = 0.25             # DEFAULT (x eye radius): where the swelling reache
                              # record with a traced section.)
 U_EDGE = 1 - 1e-9            # DEFAULT: the section's edge (normalised height) at which a width factor is held; past it lies the outline. (At
                              # 0.999, PR #109, a swelling that reached the outline was cut off there as a lid up to 0.2 % SL wide)
+ROOT_TOL = 1e-8       # DEFAULT: _ray_root stops early once every ray's residual (t x rnorm - 1: a share of the radius) is under it
+                     # (1e-9 SL on a 0.1 SL head: FM1's normals over 5e-6 SL see 0.01 deg of it)
 LOFT_ITERS = 12      # DEFAULT: false-position steps of loft_point through the swelling round the eye; against 40 bisections on the 28 traced fish the worst difference is 4e-7 SL
 HW_FAIR_TOL = 0.002   # DEFAULT: a half-width knot is faired by at most this (SL). A top view traced from a photo carries the trace's
                       # jitter (about 0.3 of 170 record units, 0.18 % SL, at knots 2 % SL apart): through the knots as they stand the
@@ -142,6 +163,16 @@ PLATE_TUCK = 0.5        # DEFAULT: where a plate runs on under another's free ma
                         # share of the upper plate's step at that margin and runs out one bevel under it: the margin reads as the upper
                         # bone's step down onto the lower one. Faded to nothing on the margin itself, the skin behind it fell to the
                         # bare body and rose again: a groove along the preopercle's lower limb, read as a pouch under the jaw (export r12)
+LOBE_OVER = 0.15        # DEFAULT: the pectoral's fleshy base reaches this much past the root line's ends (0.35 parked mound, r7fins: with
+                        # LOBE_FRONT 0.4 it stood round the root as a glossy dome in front of the trevally's fin, r2 second build)
+LOBE_FULL = 1.2         # DEFAULT: the lobe stands this much fuller than the fin's rise over its base, so the base lies in it (no daylight)
+LOBE_FALL = 0.7         # DEFAULT: it rises from every edge as a round over this share of the base band's depth (all its edges buried:
+                        # a free rear margin, a bevelled wall under the fin, showed through the membrane as a pad with a shiny rim, trevally r2 first build)
+LOBE_FRONT = 0.1        # DEFAULT: ... and runs out in front of the root line over this share of its half-length (0.8 parked: the mound
+                        # read as a lump in front of the fin; the wedge needs only to start under the fin's root)
+LOBE_BASE = 0.12        # DEFAULT: its depth behind the root line, a share of the fin's reach: the fin's base band (record baseBand.w; fins.PAIR_BASE)
+LOBE_MIN, LOBE_MAX = 0.003, 0.01   # DEFAULTS (SL): its step (what the fin rises over its base at its rest angle: sin(angle) / 2 of the
+                        # base's depth) is kept within these
 PLATE_P = 4.0           # DEFAULT: where plates overlap their thicknesses join as a p-norm: the thicker one, with a round fillet
 MAXILLA_STEP = 0.6      # DEFAULT: the maxilla's step, a share of the gill cover's (record cover.step; it was the plate call's own 0.6)
 MAXILLA_END_H = 0.6     # DEFAULT: behind the mouth corner the maxilla runs on as a blade this share of its height (mouth.maxilla_h) tall at its end
@@ -175,6 +206,43 @@ FOOT_IT = 2             # DEFAULT: rounds of the foot's correction on the tangen
                         # 0.1 % SL under the skin up to 0.6 % SL from its nearest skin point (95th percentile 0.37 % SL, moorish idol; LP2
                         # failed on the moorish idol, triggerfish, blenny, trumpetfish). Against a brute-force search round the lips: the
                         # Newton step alone 0.05 % SL at the 95th percentile, one round 0.014-0.027, two 0.010-0.015, three 0.009-0.010
+# the face from the front, built as jaws (critic loop round 3). Structure rule: seen from the front the mouth is two bone arcs, the
+# premaxilla's over the dentary's, each round in plan (owner's skull_3: both arcs a U, never a V). The lip loop lies on the loft at the
+# mouth line's height, and for a straight mouth line (y falling evenly with x) the front view of the mouth IS its plan: z(x) along the
+# line. The traced top view is the head's widest outline, a straight wedge in front of the eye on the snapper and grouper (the nose's
+# round, NOSE_ROUND, ends 2 % SL behind the tip): lips laid on it run from the tip as straight lines, a V from the front (critiques
+# r0-r2 fault 7; on the snapper and grouper the cage's lower lip of two chords was the larger part of it, cage/mouth.py plan). The record draws each jaw's arc with its width (jaw.premax, lips.upEdge, jaw.dentary: x, y, z): quarter
+# ellipses in plan. At the mouth line the section is widened to that arc, scaled to the loft's own width where the line is widest.
+JP_P = 2.0              # DEFAULT: the arc's superellipse exponent in plan, z = W (1 - (1 - s)^p)^(1/p), s from tip to corner, where the record
+                        # draws no jaw with width (2: a quarter ellipse; the four test records' premaxillae fit 1.8-2.4)
+JP_P_FIT = (1.4, 3.0)   # DEFAULT: the exponent fitted to the record's lines is held in this range (1: the wedge; past 3 a box front)
+JP_H = 1.0              # DEFAULT: above and below the mouth line the widening runs out over this share of the way to the section's edge
+JP_SOFT = 0.28          # DEFAULT: the widening starts from the loft's width with a C1 cubic over this share (cap_smooth): no crease where it begins
+                        # (0.08: FM1 ripple 1.6 deg on the flank line of the tests' stress trevally; 0.35: one crossing face at the damsel's corner)
+JP_RUN = 0.012          # DEFAULT (SL): the widening is looked for this far past the arc's end (it is nothing there: the arc meets the loft level)
+JP_MAX = 2.5            # DEFAULT: the most the jaw's arc widens a section (the loft_point root's bracket). The damsel's steep mouth line runs low on
+                        # a narrow snout and asks 1.8-2 there: held at 1.5 its lips swelled at the tip and pinched behind it, a 104-107 deg corner
+                        # from the front and in plan (FJ1, FJ5), in the form itself. (2.5 gave the damsel 13 crossing faces with round 3's mouth
+                        # cage; with each lip its own columns, none.) Snapper asks 1.5, grouper 1.36, trevally 1.07
+# Structure rule: the head's top is the skull's roof under skin, round from the front (the critic's "keel ridge on top of the head" on the
+# trevally and snapper: one traced trunk section, its ridge carried to the snout, and a superellipse under 2 on the damsel, n 1.6, whose
+# crown has no radius at all). In the head the section's crown is at least a circle of CROWN_R x its half-width: the section is widened
+# under its dorsal edge to that circle where it is narrower (C1 cap), whole to the gill cover's rear line, run out over CROWN_RUN.
+CROWN_R = 0.5           # DEFAULT: least radius of the head's crown from the front, x the section's half-width (critic: no corner sharper than
+                        # 30 deg over a 1 % SL window: a radius of 1.9 % SL; half-widths at the eye 4-8 % SL on the four test fish)
+CROWN_A = 0.4           # DEFAULT: ... and of CROWN_A x its half-height (never past the half-width): the cage's columns stand 10 deg apart round
+                        # the head's section centre (plain angle, template 36 columns), so the first column off the midline lies 0.17 x the
+                        # half-height across, and a crown carries a turn under 30 deg at that vertex only with a radius of 1.9 such spacings
+CROWN_RUN = 0.06        # DEFAULT (SL): behind the gill cover's rear line the crown hands back to the traced section over this length. At
+                        # 0.2 the crown still stood at 0.4 SL, past the gill cover (traced cross-section test); shorter than FM1_WINDOW it
+                        # rippled the back's line 2.0 deg (FM1, proof record) only while each station's radius jumped on its own: with
+                        # CROWN_SMOOTH the 0.06 hand-back reads 0.27 deg there (trevally, grouper, damsel pass; snapper 1.57 as in round 2)
+CROWN_SMOOTH = 0.03     # DEFAULT (SL): the crown's radius, as a share of its default, is carried along the body as its mean over this length
+CROWN_SOFT = 0.45       # DEFAULT: the crown's widening starts from the loft's width with a C1 cubic over this share (0.15 left a crease
+                        # of 9.6-18 deg over FM1_STEP where the circle crossed the grouper's snout roof; 0.45 gave 6.6)
+CROWN_CROSS = 55.0      # DEFAULT (deg): the most the crown's circle may cross the bare edge at (the C1 cap over CROWN_SOFT rounds a
+                        # crossing this steep over more than FM1_STEP's 8 deg)
+CROWN_WALL = 2.0        # the crown's circle reaches two radii under the edge (its diameter): no ray below that is solved with it
 RICTAL_R = 0.35         # DEFAULT: the rictal fold's radius, as a share of the lower of the two lips at the corner, when the record has no
                         # mouth.rictalFold.r. The cage sinks the corner spoke's crest vertex by it (cage/mouth.py): the two lips end on the
                         # corner and their folds run together into the short fold behind it
@@ -318,41 +386,52 @@ class Form:
         _nose2 = lambda x: 2 * _R * x * (1 - np.clip(x / max(_R, 1e-9), 0, 1)) ** 3
         self.HW = lambda x: np.maximum(np.sqrt(_hw(x) ** 2 + _nose2(np.clip(np.asarray(x, float), 0, None))) if _R > 2 * HW_MIN else _hw(x), HW_MIN)
         self.XEND = O['top'][-1][0]
-        # the tail root closes onto the caudal fin's plane: over the last TAIL_CLOSE of the body the half-width runs down, as a
-        # wedge, to the least a section can have, and keeps it over the last TAIL_TIP (the fin's root itself). Carried at the
-        # traced width to its end the stalk was a blunt disc (trevally 1.2 % SL wide, damsel 8.8) round a fin with no thickness,
-        # and where the side outline flares into the fin's base the disc's rim stood round the fin as an open cup (rubric round
-        # of 4 Dec, every build). The wedge is straight (the cage's last two rings carry it without a chord), eased in over its
-        # first fifth, and no steeper than TAIL_SLOPE to the fin's plane: a stalk wider than that leaves room for starts closing
-        # further forward (pufferfish, 9.4 % SL each side: closed over 3.4 % SL its end was a chisel with a shoulder of 72 deg
-        # all round, 20 folds)
-        _hwt = self.HW; _xe = self.XEND
-        _tc = TAIL_CLOSE
-        for _ in range(4):                 # the widest the stalk is over the stretch that closes (it can flare into the fin's base)
-            _tc = max(TAIL_CLOSE, TAIL_TIP + (float(np.max(_hwt(np.linspace(_xe - _tc, _xe, 24)))) - HW_MIN) / TAIL_SLOPE)
-        self.tail_close = _tc
-        def _hw_closed(x):
-            h = _hwt(x); t = np.clip((np.asarray(x, float) - (_xe - _tc)) / (_tc - TAIL_TIP), 0, 1)
-            c = np.where(t < 0.2, t * t / 0.4, t - 0.1) / 0.9; return h + (np.minimum(h, HW_MIN) - h) * c
-        self.HW = _hw_closed
-        # ... and seen from the side the body's end is round, not cut off: over the last TAIL_ROUND of the stalk's half-height (as far
-        # forward as down: a round corner) the outline comes in towards the section's middle to TAIL_END_H of the stalk's half-height,
-        # as a quarter ellipse ending on the cage's last ring (TAIL_TIP before the end), and the caudal fin's membrane fills the corners (fins: its root row lies forward of the round). At the
-        # traced height to its end the stalk met the fin on a straight upright line: "box-cut peduncle, a collar face at the tail
-        # root, on all fish" (ceiling round 4, 5 Dec)
-        _t1, _b1 = self._TOP0, self._BOT0; _ah = 0.5 * float(_t1(_xe) - _b1(_xe))
-        self.tail_round = _tr = min(TAIL_ROUND * (1 - TAIL_END_H) * _ah, TAIL_ROUND_MAX)
-        def _rnd(x):
-            u = np.clip((np.asarray(x, float) - (_xe - TAIL_TIP - _tr)) / max(_tr, 1e-9), 0, 1); return 1 - (1 - TAIL_END_H) * (1 - np.sqrt(np.clip(1 - u * u, 0, 1)))
-        def _rounded(own, sgn, x0=_xe - TAIL_TIP - _tr):
-            def f(x):       # the outline itself in front of the round (the trunk's outlines are called often: P9)
+        # the tail root closes onto the caudal fin's plane. Carried at the traced width to its end the stalk was a blunt disc
+        # (trevally 1.2 % SL wide, damsel 8.8) round a fin with no thickness, an open cup at the fin's root (rubric round of 4 Dec);
+        # closed as a wedge over the last 3.4 % SL (0.7.0, TAIL_CLOSE / TAIL_SLOPE) and rounded seen from the side over the last
+        # 3 % (TAIL_ROUND) it was one band of the cage: a flat boxy stub with the caudal glued on (critique r0 fault 2, all four fish)
+        _hwt = self.HW; _xe = self.XEND; _t1, _b1 = self._TOP0, self._BOT0
+        # structure rule: the peduncle narrows into the fin. Over the run in front of the trailing edge (TAIL_TIP before the end)
+        # the section's half-width comes in to HW_MIN (over the run's first TAIL_W_SHARE: a thin blade at the edge) and its
+        # half-height to TAIL_END_H of the traced, smooth blends (_closing). The run is the shortest (never under TAIL_RUN_MIN)
+        # whose area steps stay under TAIL_STEP_FIT x TAIL_STEP of the window's first section per TAIL_SLICE and whose outlines
+        # fall no steeper than TAIL_SLOPE: a wide stalk (damsel, snapper) closes from further forward
+        _xt = _xe - TAIL_TIP
+        def _ease(t):
+            t = np.clip(t, 0, 1); return t * t * (3 - 2 * t)
+        def _closing(L):
+            # a blend from the traced value to the end value, smooth at both ends: at a share s of the run the trace weighs 1 - s,
+            # so what the trace does in the run's last slices (a top view cut where the fin starts, a side view flaring into the
+            # fin's base) fades out with the trace itself, and the trailing edge meets the fin's plane flat (a sheath, no chisel)
+            hh_end = TAIL_END_H * 0.5 * float(_t1(_xt) - _b1(_xt)); x0 = _xt - L      # the run: x0 .. the trailing edge
+            def fw(x):
+                s_ = _ease((np.asarray(x, float) - x0) / (TAIL_W_SHARE * L)); h = np.maximum(_hwt(x), HW_MIN); return ((1 - s_) * h + s_ * HW_MIN) / h
+            def fh(x):
+                s_ = _ease((np.asarray(x, float) - x0) / L); h = np.maximum(0.5 * (_t1(x) - _b1(x)), 1e-6); return ((1 - s_) * h + s_ * hh_end) / h
+            return fw, fh
+        def _worst(L):
+            xs = np.arange(_xt, _xt - TAIL_RUN_MIN - TAIL_SLICE / 2, -TAIL_SLICE)[::-1]; fw, fh = _closing(L)      # the critique's window: the last TAIL_RUN_MIN
+            A = np.maximum(_hwt(xs) * fw(xs), HW_MIN) * np.maximum(_t1(xs) - _b1(xs), 1e-6) * fh(xs)
+            xf = np.linspace(_xt - max(TAIL_RUN_MIN, L), _xt, 600); hw = _hwt(xf) * fw(xf); c = 0.5 * (_t1(xf) + _b1(xf)); hh = 0.5 * (_t1(xf) - _b1(xf)) * fh(xf)
+            # (the slope over the whole run and blade, the steps over the critique's window)
+            sl = max(np.max(np.abs(np.diff(hw))), np.max(np.abs(np.diff(c + hh))), np.max(np.abs(np.diff(c - hh)))) / (xf[1] - xf[0])
+            return max(float(np.max(np.abs(np.diff(A)))) / float(A[0]) / (TAIL_STEP_FIT * TAIL_STEP), sl / TAIL_SLOPE)
+        _Ls = np.arange(TAIL_RUN_MIN, TAIL_RUN_MAX + 1e-9, TAIL_SLICE); _ws = [_worst(L_) for L_ in _Ls]
+        _ok = [L_ for L_, w_ in zip(_Ls, _ws) if w_ <= 1.0]
+        _Lr = float(_ok[0]) if _ok else float(_Ls[int(np.argmin(_ws))])     # the shortest run that meets both, else the best one
+        self.tail_close = _Lr + TAIL_TIP; self.tail_run = _Lr; self.tail_step = round(_worst(_Lr), 3)     # (_Lr: _L is the nose cap's, read late by _cap)
+        _fw, _fh = _closing(_Lr)
+        self.HW = lambda x: np.maximum(_hwt(x) * _fw(x), HW_MIN)
+        self.tail_round = 0.0
+        def _closed(own, sgn, x0=_xt - _Lr):
+            def f(x):       # the outline itself in front of the run (the trunk's outlines are called often: P9)
                 x = np.asarray(x, float); y = np.array(own(x), float); m = x > x0
                 if not m.any(): return y if x.ndim else y[()]
-                xm = x[m] if x.ndim else x; t, b = _t1(xm), _b1(xm); r = 0.5 * (t + b) + sgn * 0.5 * (t - b) * _rnd(xm)
+                xm = x[m] if x.ndim else x; t, b = _t1(xm), _b1(xm); r = 0.5 * (t + b) + sgn * 0.5 * (t - b) * _fh(xm)
                 if x.ndim: y[m] = r; return y
                 return np.float64(r)
             return f
-        if _tr > 1e-4: self._TOP0, self._BOT0 = _rounded(_t1, 1.0), _rounded(_b1, -1.0)
+        self._TOP0, self._BOT0 = _closed(_t1, 1.0), _closed(_b1, -1.0)
         self.SECT = self._sections(O.get('sections'))
         self.EY = EY = rec['eye']; self.CV = CV = rec['cover']; self.MO = MO = rec['mouth']
         # structure rule: the jaws enclose the mouth. A traced outline can leave the mouth line in the open (an upper lip
@@ -368,6 +447,7 @@ class Form:
         _xm = np.linspace(0, self._seam[-1, 0], 60)
         self.JAW_LIFT = float(max(np.max(self.TOP(_xm) - np.maximum(self._top_orbit(_xm), _top(_xm))), np.max(np.minimum(self._BOT0(_xm), _bot(_xm)) - self.BOT(_xm)), 0.0))    # past the record's own outline (the round front lies inside it)
         self._jaw = self._jaw_profile(rec)
+        self._crown = self._jp = None; self._crown = self._crown_table(rec); self._jp = self._jaw_plan(rec)
         self._orb = None; self.ORBIT = self._orbit()
         self.rear, self.preop = smooth_curve(CV['rear']), smooth_curve(CV['preop'])
         self.ring_x = float(np.mean([p[0] for p in smooth_curve(CV['edge_all'])]))      # where the slit's ring goes (see record.py)
@@ -417,10 +497,11 @@ class Form:
         CV, MO = self.CV, self.MO; xj, yj = rec['jaw_joint']; step = CV['step']; out = []
         side = lambda pts: np.c_[np.clip([p[0] for p in pts], 0, self.XEND), self.th_side([p[0] for p in pts], np.array([p[1] for p in pts]))]
 
-        def plate(name, t0, free, buried, source, ridge=None, under=(), tuck=0.0, limb=None):
+        def plate(name, t0, free, buried, source, ridge=None, under=(), tuck=0.0, limb=None, flesh=False):
             """free, buried: lists of (x, theta) polylines that together close the outline, given in order round it. under: buried
             stretches that run on under another plate's free margin (offset one bevel under it); tuck: the share of this plate's
-            step kept at that margin."""
+            step kept at that margin. flesh: a swelling of the scaled skin, not bone (the pectoral's fleshy base): the coat keeps its
+            scales and its sheen over it (maps.py)."""
             runs = sorted([(k, 0, np.asarray(a, float)) for k, a in free] + [(k, 1, np.asarray(a, float)) for k, a in buried]
                           + [(k, 2, np.asarray(a, float)) for k, a in under], key=lambda r: r[0])
             poly = np.concatenate([r[2] for r in runs]); P3 = lambda a: self.loft_point(a[:, 0], a[:, 1])
@@ -434,7 +515,7 @@ class Form:
             if ridge is not None: t0 = min(t0, ridge * PLATE_SLOPE / 1.5)        # a narrow ridge is a low one: its flanks keep to the same slope
             out.append(dict(name=name, step=float(t0), poly=poly, free=[P3(r[2]) for r in runs if r[1] == 0], buried=[P3(r[2]) for r in runs if r[1] == 1],
                             under=[P3(r[2]) for r in runs if r[1] == 2], tuck=float(tuck),
-                            bevel=max(PLATE_CHAMFER, 1.5 * t0 / PLATE_SLOPE), ridge=ridge, source=source, limb=limb))
+                            bevel=max(PLATE_CHAMFER, 1.5 * t0 / PLATE_SLOPE), ridge=ridge, source=source, limb=limb, flesh=bool(flesh)))
 
         # gill V: from the cover's lower corner the free edge runs straight (seen from below) to the isthmus at the apex.
         # A cover whose corner stays above the membrane's top ray has no free membrane: a side slit only (puffers).
@@ -535,7 +616,58 @@ class Form:
                 low = np.r_[low, np.c_[xo, np.maximum(self.th_below(xo, np.full(2, l_[-1, 2])), up[-2:, 1])]]
             plate('mandible', step * PLATE_MANDIBLE, [], [(0, np.r_[up, low[::-1], up[:1]])], 'lower jaw rami: record jaw.dentary + jaw.mandibleLow (to the jaw joint, running out one ridge-width behind it), a round ridge between the two lines',
                   ridge=ridge)
+        # the pectoral fin's fleshy base (critic loop round 2; HP-FINBASE-1, port of the parked mound plans/fish_restart/r7fins/parked/):
+        # the rays root in the radials and their muscles under the shoulder girdle's skin, a lobe of the body, not of the fin sheet
+        # (a lobe on the sheet was refused by PF4, 4 Dec). It fills the wedge under the fin's base: from nothing in front of the
+        # root line it rises across it to its step at the end of the base band, where the fin leaves it, and falls there over a
+        # free margin's bevel under the fin. The fin's root row lies inside it, and the rays come out of its rear slope. Parked
+        # before as a round mound ahead of a fin that lay flat on the flank, it read as a lump in front of the fin
+        self.LOBE = lobe = self.fin_lobe(rec)
+        if lobe is not None:
+            plate('pectoral base', lobe['step'], [], [(0, side(np.r_[lobe['front'], lobe['rear'][1:]]))],
+                  f"fleshy base of the pectoral fin: record skeleton.pectoral {lobe['source']}; {lobe['step'] * 100:.2f} % SL high under the fin's base band, "
+                  f"from {lobe['fore'] * 100:.1f} % SL in front of the root line to {lobe['over'] * 100:.1f} % SL behind it, a round rise {lobe['ridge'] * 100:.1f} % SL wide "
+                  "(DEFAULTS LOBE_OVER, LOBE_FRONT, LOBE_BASE, LOBE_FALL; step = what the fin rises over its base at its rest angle, fins.PAIR_REST_OUT)",
+                  ridge=lobe['ridge'], flesh=True)
         return out
+
+    def fin_lobe(self, rec):
+        """the pectoral fin's fleshy base in the side view: dict front (top end of the root row round its front to the bottom end),
+        rear (bottom end round the rear to the top: the fin's own base band, LOBE_FALL further along each ray), step, fore / over
+        (how far it reaches in front of the root row and along the rays behind it), ridge, source. The footprint is the fin's own:
+        the builder's flat sheet (fins.ray_grid and fins.insertion on the record's outline, folded as fins.paired_sheet folds it),
+        so the lobe lies under the base band wherever the rays leave it (an outline drawn round the root line alone missed the
+        rays that leave the base upward: the grouper's leading rays stood 0.37 % SL off the skin). None: no pectoral fin, or the
+        planted fault 'nolobe'."""
+        F = rec.get('fins') or {}; f = F.get('pectoral')
+        if not f or not f.get('edge') or not f.get('base_line') or F.get('fault') == 'nolobe': return None
+        from .fins import PAIR_REST_OUT, PAIR_HUG, rest_offset, flat_fan   # (fins reads the form)
+        bw = f.get('base_w', LOBE_BASE)
+        G = flat_fan(f)['G'][..., :2]       # the builder's own flat sheet: the ray fan on its bowed row of heads (critic loop round 5)
+        reach = float(np.linalg.norm(G - G[0, :1], axis=-1).max()); band = bw * reach; R0 = G[0]
+        if np.linalg.norm(R0[-1] - R0[0]) < 1e-4: return None
+        # the fin's rest angle as the builder sets it (fins.paired_sheet: the record's out clamped, lowered until the exit stands no
+        # further off than the tip will; the front-view width rule, which needs the draped fin, is left to the builder)
+        out_ = float(np.clip(float(f.get('out', 30.0)), *PAIR_REST_OUT))
+        while out_ > PAIR_REST_OUT[0] and rest_offset(np.zeros(1), reach, band, np.radians(out_), bw)[1] > PAIR_HUG: out_ -= 1.0
+        rise = 0.5 * np.sin(np.radians(out_))                         # the fin's rise over its base at its rest angle
+        step = float(np.clip(LOBE_FULL * rise * band, LOBE_MIN, LOBE_MAX)); ridge = LOBE_FALL * band; over = band + ridge
+        # rear: along each ray (grid column) `over` from its root; the ends turn round past the root's two ends
+        rear = []
+        for j in range(G.shape[1]):
+            s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(G[:, j], axis=0), axis=1))]; d = min(over, 0.6 * s_[-1])
+            rear.append([np.interp(d, s_, G[:, j, 0]), np.interp(d, s_, G[:, j, 1])])
+        rear = np.array(rear); cr = (R0[-1] - R0[0]) / np.linalg.norm(R0[-1] - R0[0]); n_ = np.array([-cr[1], cr[0]]); n_ = n_ if (rear.mean(0) - R0.mean(0)) @ n_ > 0 else -n_
+        fore = LOBE_FRONT * 0.5 * float(np.linalg.norm(R0[-1] - R0[0])); ext = LOBE_OVER * 0.5 * float(np.linalg.norm(R0[-1] - R0[0]))
+        front = np.r_[[R0[0] - ext * cr], R0 - fore * n_, [R0[-1] + ext * cr]]
+        rear = np.r_[rear[::-1]]
+        # the round rise lies outside the footprint: the outline is the footprint grown by the rise's width (vertex normals), so the
+        # lobe stands whole under the leading and last rays too (drawn on the footprint, those rays lay on its outline: 0 high)
+        P_ = np.r_[front, rear]; nf = len(front); sgn = np.sign(np.sum(P_[:, 0] * np.roll(P_[:, 1], -1) - np.roll(P_[:, 0], -1) * P_[:, 1]))
+        tn = np.roll(P_, -1, 0) - np.roll(P_, 1, 0); nv = np.c_[tn[:, 1], -tn[:, 0]] * sgn; nv /= np.linalg.norm(nv, axis=1, keepdims=True) + 1e-12
+        P_ = P_ + ridge * nv; front, rear = P_[:nf], P_[nf:]
+        return dict(front=front, rear=rear, step=step, over=over, ridge=ridge, fore=fore, root=np.array([R0[0], R0[-1]]),
+                    source='base_line (traced)' if not f.get('synth') else 'base + span (outline drawn from them)')
 
     def isthmus_th(self, x, room=0.012):
         """the angle nearest the ventral midline that still leaves `room` (SL) of skin to it: on a keeled belly a small |z|
@@ -656,6 +788,21 @@ class Form:
         at = lambda k: np.where(end, np.sqrt(S['w'][k, i] ** 2 * (1 - f) + S['w'][k, i + 1] ** 2 * f), S['w'][k, i] * (1 - f) + S['w'][k, i + 1] * f)
         k, k1, t = self._station(x); return np.maximum((1 - t) * at(k) + t * at(k1), 1e-6)
 
+    def _wnorm0_c1(self, x, s):
+        """_wnorm0 with a C1 run across the table's cells (Catmull-Rom on the squared width, so the cells at the edges still close
+        as a root, as _wnorm0's do): the crown's factor is a ratio over the bare width, and the bare table's linear cells put a
+        slope step in it at every knot (a 6 deg kink, FM1 10.8 deg on the grouper's crown; the root cells alone, 4 deg at the edge)."""
+        if self.SECT is None: return self._wnorm0(x, s)
+        S = self.SECT; x, s = np.broadcast_arrays(np.asarray(x, float), s); ns = len(S['s'])
+        q = (np.clip(s, -1, 1) + 1) / 2 * (ns - 1); i = np.clip(q.astype(int), 0, ns - 2); f = q - i
+        im, ip = np.clip(i - 1, 0, ns - 1), np.clip(i + 2, 0, ns - 1); W2 = S['w'] ** 2
+        def at(k):
+            p0, p1, p2, p3 = W2[k, im], W2[k, i], W2[k, i + 1], W2[k, ip]
+            # at the table's ends the outer neighbour is the end knot mirrored (a straight run of w^2 there: the root's own shape)
+            p0 = np.where(i == 0, 2 * p1 - p2, p0); p3 = np.where(i == ns - 2, 2 * p2 - p1, p3)
+            return np.sqrt(np.maximum(0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3), 0))
+        k, k1, t = self._station(x); return np.maximum((1 - t) * at(k) + t * at(k1), 1e-6)
+
     def sec(self, x):
         t, b, w = self.TOP(x), self.BOT(x), self.HW(x)
         return (t + b) / 2, (t - b) / 2, w
@@ -664,13 +811,14 @@ class Form:
         """exact point of the record loft at body coords (x, theta)."""
         c, a, b = self.sec(x); dy, dz = np.cos(th), np.sin(th) / self._asp(x, a, b)
         rho = rho0 = 1 / self._rnorm0(x, dy / a, dz / b)
+        fin = self._head_rays(x, dy, a, b, c, rho0)
         if self._orb is not None:
             # the swelling round the eye (and the head's turn) change the section's width by a factor that changes with height,
             # so the skin along a ray from the section centre is a root, looked for between the narrowest the turn may make
             # the section and the section's own limits (the outline's height, the half-width plus the bulge). Only sections
             # the swelling reaches are searched (PR #109 searched the whole head: form + cage took twice as long)
             x_, rho = np.broadcast_arrays(np.asarray(x, float), rho); rho = rho.copy()
-            m = np.abs(x_ - self.ex) < self._orb['far'] * self.er
+            m = (np.abs(x_ - self.ex) < self._orb['far'] * self.er) & ~fin   # (the head's last pass, below, solves its own rays)
             if m.any():
                 bc = lambda v: np.broadcast_to(v, x_.shape)[m]
                 xm, u, v, cm, am, bm = x_[m], bc(dy / a), bc(dz / b), bc(c), bc(a), bc(b)
@@ -689,7 +837,7 @@ class Form:
             # (every ray that meets the mouth line's height before the bare loft: not only downward ones, the mouth line can
             # stand above the section's centre)
             lo0 = 0.9 * min(JAW_K_MIN, HOLD_K[0]) * np.broadcast_to(rho0, x_.shape); cb = np.broadcast_to(c, x_.shape)
-            m = np.array(x_ < self._jaw['xe'] + JAW_RUN, ndmin=1).reshape(x_.shape)
+            m = np.array(x_ < self._jaw['xe'] + JAW_RUN, ndmin=1).reshape(x_.shape) & ~fin
             if m.any():
                 r0b = np.broadcast_to(rho0, x_.shape)
                 m = m & ((cb + np.minimum(lo0 * dyb, r0b * dyb)) < self._jaw_lines(x_)[0])
@@ -698,7 +846,37 @@ class Form:
                 xm, u, v, cab = x_[m], bc(dy / a), bc(dz / b), (bc(c), bc(a), bc(b))
                 hi_ = r0 * (max(HOLD_K[1], 1.0) if self._orb is not None else 1.0001)
                 rho[m] = self._ray_root(lambda t: t * self._rnorm0(xm, u, v / self._tissue(xm, t * u, cab)) - 1, 0.9 * min(JAW_K_MIN, HOLD_K[0]) * r0, hi_)
+        if fin.any():
+            # the crown and the jaws' arcs widen the section: on the rays they can reach (_head_rays) the skin is the root of the
+            # whole width factor, between the narrowest the lower jaw may make the section and the widest the arcs, the crown or the
+            # eye's swelling may (never past the outline's height). These rays skip the passes above (each solved the same factor
+            # in a narrower bracket: twice the loft calls, P9 122 s against 55 s on the trevally)
+            x_, rho = np.broadcast_arrays(np.asarray(x, float), rho); rho = rho.copy(); m = fin
+            bc = lambda v: np.broadcast_to(v, x_.shape)[m]; r0 = np.broadcast_to(rho0, x_.shape)[m]
+            xm, u, v, cab = x_[m], bc(dy / a), bc(dz / b), (bc(c), bc(a), bc(b))
+            lo_ = 0.9 * min(JAW_K_MIN, HOLD_K[0]) * r0; hi_ = r0 * max(JP_MAX, HOLD_K[1], 1 / max(CROWN_R, 1e-3))
+            if self._orb is not None:
+                hi_ = np.maximum(hi_, (max(HOLD_K[1], 1) + (self._orb['past'] + self._orb.get('roll', 0.0)) / cab[2]) / np.maximum(np.abs(v), 1e-9))
+            hi_ = np.maximum(np.minimum(hi_, 1 / np.maximum(np.abs(u), 1e-9)), r0)
+            rho[m] = self._ray_root(lambda t: t * self._rnorm0(xm, u, v / self._tissue(xm, t * u, cab)) - 1, lo_, hi_)
         return np.stack([x, c + rho * dy, rho * dz], -1)
+
+    def _head_rays(self, x, dy, a, b, c, rho0):
+        """the rays the crown or the jaws' arcs can reach (P9: the head's rays are most of the cage build's loft calls): every ray in
+        front of the arcs' end, and behind it, to the crown's end, the rays that can rise into the crown's band under the dorsal
+        edge (u over 1 - CROWN_WALL radii / the half-height) within the bracket. Any other ray meets factors of 1 all along its
+        bracket. (A ray skipped where both factors were 1 at the root found so far was left at the end of a smaller bracket: FM1
+        creases of 70-110 deg; the band over 1 - one radius only left out the rays under it: a 6 deg kink on the grouper.)"""
+        x_ = np.broadcast_arrays(np.asarray(x, float), rho0)[0]; fin = np.zeros(x_.shape, bool)
+        xz = max(self._crown['x2'] if self._crown else 0.0, self._jp['xe'] if self._jp else 0.0)
+        m = x_ < xz
+        if not m.any(): return fin
+        a_, b_ = (np.broadcast_to(v_, x_.shape)[m] for v_ in (a, b)); r0m = np.broadcast_to(rho0, x_.shape)[m]
+        kx = max(JP_MAX, HOLD_K[1], 1 / max(CROWN_R, 1e-3)); ud = np.broadcast_to(dy / a, x_.shape)[m]
+        umin = 1 - CROWN_WALL * np.minimum(b_, np.maximum(CROWN_R * b_, CROWN_A * a_)) / a_
+        cand = (x_[m] < (self._jp['xe'] if self._jp else -1.0))
+        if self._crown: cand = cand | ((x_[m] < self._crown['x2']) & (ud > 0) & (r0m * kx * ud > umin))
+        fin[m] = cand; return fin
 
     @staticmethod
     def _ray_root(f, lo, hi, n=LOFT_ITERS):
@@ -716,6 +894,9 @@ class Form:
             flo, fhi = np.where(out, np.where(side == 1, 0.5 * flo, flo), ft), np.where(out, ft, np.where(side == -1, 0.5 * fhi, fhi))
             lo, hi, side = np.where(out, lo, t), np.where(out, t, hi), np.where(out, 1, -1)
             hit = np.abs(ft) < 1e-12; lo, hi = np.where(hit, t, lo), np.where(hit, t, hi)   # found: stay there
+            # every ray within ROOT_TOL of its skin (a share of its radius): done (P9: the head's pass
+            # solves most of the cage build's rays, and false position is there in 5 to 7 of the LOFT_ITERS steps)
+            if np.all(np.abs(ft) < ROOT_TOL): break
         return t
 
     def theta_of(self, x, y, z):
@@ -734,6 +915,20 @@ class Form:
     def z_on(self, x, y):
         """flank z of the loft at side-view point (x, y)."""
         c, a_, b_ = self.sec(x); return b_ * self.wnorm(x, (y - c) / a_)
+
+    def skin_z(self, x, y, plates=True):
+        """the skin's z on the left flank at side-view point (x, y): the loft with its plates (the fleshy pectoral base
+        included). Points off the side outline are read on it."""
+        x = np.clip(np.asarray(x, float), 1e-6, self.XEND - 1e-6); y = np.clip(np.asarray(y, float), self.BOT(x) + 1e-5, self.TOP(x) - 1e-5)
+        z = np.abs(self.z_on(x, y)); T = self.plates(np.stack([x, y, z], -1))[0] if plates and self.PLATES else 0.0
+        return z + T
+
+    def skin_point(self, x, y, e=1e-3, plates=True):
+        """the skin point over side-view point (x, y) on the left flank and its outward unit normal (from the skin's height field)."""
+        x, y = np.asarray(x, float), np.asarray(y, float); h = self.skin_z(x, y, plates)
+        hx = (self.skin_z(x + e, y, plates) - self.skin_z(x - e, y, plates)) / (2 * e); hy = (self.skin_z(x, y + e, plates) - self.skin_z(x, y - e, plates)) / (2 * e)
+        N = np.stack([-hx, -hy, np.ones_like(h)], -1); N /= np.linalg.norm(N, axis=-1, keepdims=True)
+        return np.stack([x, y, h], -1), N
 
     def radial(self, p):
         """unit direction from the section centre line to p, in the section plane."""
@@ -927,8 +1122,127 @@ class Form:
         n = self._orb['n']; return np.array([n[0], n[1], sg * n[2]])
 
     def _tissue(self, x, u, cab=None):
-        """the section's width factor at (x, u): the eye's (swelling and head turn) times the lower jaw's."""
-        return self._tissue_eye(x, u, cab) * self._jaw_k(x, u, cab)
+        """the section's width factor at (x, u): the eye's (swelling and head turn) times the lower jaw's, the crown's and the jaws'
+        arc in plan."""
+        if cab is None:     # the sections once for all four factors (each looked them up again: P9)
+            x, u = np.broadcast_arrays(np.asarray(x, float), np.asarray(u, float)); cab = self.sec(x)
+        ke = self._tissue_eye(x, u, cab)
+        return ke * self._jaw_k(x, u, cab) * self._crown_k(x, u, cab, ke) * self._plan_k(x, u, cab)
+
+    def _zone_cab(self, x, u, cab, xmax):
+        x, u = np.broadcast_arrays(np.asarray(x, float), np.clip(np.asarray(u, float), -U_EDGE, U_EDGE)); m = x < xmax
+        if not m.any(): return x, u, m, None
+        c, a, b = self.sec(x[m]) if cab is None else (np.broadcast_to(v_, x.shape)[m] for v_ in cab)
+        return x, u, m, (c, a, b)
+
+    def _crown_table(self, rec):
+        """where the head's crown is held round: whole to the gill cover's rear line, run out over CROWN_RUN."""
+        if CROWN_R <= 0: return None
+        xr = float(np.mean([p[0] for p in rec['cover']['rear']])); x2 = min(xr + CROWN_RUN, self.XEND)
+        xs = np.linspace(0.0, x2, 241); c, a, b = self.sec(xs); R0 = np.minimum(b, np.maximum(CROWN_R * b, CROWN_A * a))
+        # per x the radius is the largest under the default one whose circle crosses the bare edge above its own equator (below it
+        # the circle is inside the section and hands back) at no more than CROWN_CROSS, the angle the C1 cap can round. A fixed radius
+        # carried down as a wall stood a tombstone on the damsel's tall n 1.6 arch (shoulders from the front); on the grouper's
+        # snout, a narrow ridge on a shallow roof, the circle crossed the roof at 75 deg: a crease of 18 deg over FM1_STEP
+        dg = np.linspace(0.002, CROWN_WALL, 400)
+        def fits(R):
+            D = R[:, None] * dg[None, :]; A = np.maximum(a, 1e-9)[:, None]; X = np.broadcast_to(xs[:, None], D.shape)
+            z0 = b[:, None] * self._wnorm0_c1(X, np.clip(1 - D / A, -1, 1))
+            zc = np.sqrt(np.clip(2 * R[:, None] * D - D * D, 0, None))
+            out = zc > z0; cross = out[:, :-1] & ~out[:, 1:]; has = cross.any(1); j = np.argmax(cross, 1); rows = np.arange(len(R))
+            hd = np.maximum(D[:, 1] - D[:, 0], 1e-12); s0 = (z0[rows, j + 1] - z0[rows, j]) / hd
+            sc = (zc[rows, j + 1] - zc[rows, j]) / hd
+            ang = np.degrees(np.abs(np.arctan(s0) - np.arctan(sc)))
+            # the angle between the two edges in the section: z against depth, slopes dz/dd (the wall is dz/dd 0)
+            # crossing on the circle itself, above its equator: a crossing on the wall (both edges near vertical, a small angle) stood
+            # a cap wider than the head on a neck, notched where the wall met the bare edge (the damsel, the trevally behind the eye)
+            return has & (ang <= CROWN_CROSS) & (R > 0) & (dg[j] < 0.98)
+        # the largest fitting radius on a grid down from the default (the fit is not monotone in R: bisection landed on wall crossings)
+        lo = np.zeros_like(R0)
+        for q in np.linspace(1.0, 0.05, 39):
+            f = fits(q * R0) & (lo == 0); lo[f] = q * R0[f]
+        # each x's radius is found on its own, on that grid: along the body its share of the default jumped by up to 0.18 from one
+        # station to the next (the tests' jittered beryx: 0.85, 0.975, 0.8), a ripple on the back's line (FM1 1.51 deg). The share
+        # is carried along the body as its mean over CROWN_SMOOTH
+        n_ = max(1, int(round(CROWN_SMOOTH / max(xs[1] - xs[0], 1e-9)))) | 1; q_ = lo / np.maximum(R0, 1e-12)
+        q_ = np.convolve(np.pad(q_, n_ // 2, mode='edge'), np.ones(n_) / n_, mode='valid')
+        return dict(x1=xr, x2=x2, xs=xs, R=q_ * R0)
+
+    def _crown_k(self, x, u, cab=None, ke=1.0):
+        """the crown's width factor at (x, u): under the dorsal edge the bare section is at least as wide as a circle of CROWN_R x the
+        half-width standing on that edge, away from the eye's swelling."""
+        Ct = self._crown
+        if Ct is None: return 1.0
+        x, u, m, cab_ = self._zone_cab(x, u, cab, Ct['x2']); k = np.ones(x.shape)
+        if cab_ is None: return k
+        c, a, b = cab_; um = u[m]; xm = x[m]; Rc = np.minimum(np.minimum(b, np.maximum(CROWN_R * b, CROWN_A * a)), np.interp(xm, Ct['xs'], Ct['R'])); d = a * (1 - um)
+        # the whole circle, down to its foot two radii under the edge: the radius table holds its crossing with the bare edge above
+        # its equator, so under it the circle is inside the bare section and the factor is 1 well before the foot (a circle cut off
+        # at one radius jumped back to 1: FM1 creases of 70-110 deg; carried down as a wall it stood a tombstone on the damsel)
+        near = d < CROWN_WALL * Rc      # (under the circle's foot the factor is 1: no table lookups there, P9)
+        if not near.any(): return k
+        z0 = np.maximum(b[near] * self._wnorm0_c1(xm[near], um[near]), 1e-9); dn = d[near]; R_ = Rc[near]
+        zc = np.sqrt(np.clip(2 * R_ * dn - dn * dn, 0, None)); r = zc / z0
+        kk = -cap_smooth(-r, -1.0, CROWN_SOFT); wx = sstep((Ct['x2'] - xm[near]) / max(Ct['x2'] - Ct['x1'], 1e-9))
+        # the orbit's swelling is built on the bare loft (the eye's plane, the rim's height): the crown keeps off it, whole from the
+        # skin ring's outer edge (RING_R) out, nothing inside the swelling's reach. Carried into it, the crown lifted the skin round a
+        # high eye's rim off the eye's plane (FJ3 0.79 % SL on the damsel) and creased the swelling (FM1 orbit 67 deg, proof record)
+        # (Keyed on the eye itself, not on the swelling being built: the loft without the swelling, EA3's reference, kept the crown on
+        # the orbit, and the swelling's rise over it read the crown's fade: the planted brow bump, 0.025 eye radii, passed)
+        if getattr(self, 'er', 0) > 0:
+            ro = np.hypot(xm[near] - self.ex, c[near] + a[near] * um[near] - self.eyy) / self.er
+            wx = wx * sstep((ro - SWELL_REACH) / (RING_R[1] - SWELL_REACH))
+        kn = np.ones(xm.shape); kn[near] = 1 + (kk - 1) * wx; k[m] = kn
+        return k
+
+    def _jaw_plan(self, rec):
+        """the jaws' arcs in plan (see JP_P): the exponent fitted to the record's premaxilla (upper arc: jaw.premax, else lips.upEdge)
+        and dentary (lower arc), and per x the widening the arc asks for at the mouth line, as a share over the loft's width there."""
+        raw = rec.get('head_raw', {}); J = raw.get('jaw') or {}; L = raw.get('lips') or {}
+        def fit(pts):
+            if not pts or len(pts) < 3: return JP_P, False
+            P = np.array(pts, float); P = P[np.argsort(P[:, 0])]
+            if P.shape[1] < 3 or np.ptp(P[:, 0]) < 1e-9 or P[:, 2].max() < 1e-9: return JP_P, False
+            s_ = (P[:, 0] - P[0, 0]) / np.ptp(P[:, 0]); g = np.clip(P[:, 2] / P[:, 2].max(), 0, 1)
+            ps = np.linspace(*JP_P_FIT, 81); err = [float(np.sum((np.clip(1 - (1 - s_) ** p_, 0, 1) ** (1 / p_) - g) ** 2)) for p_ in ps]
+            return float(ps[int(np.argmin(err))]), True
+        p_up, f_up = fit(J.get('premax') or L.get('upEdge')); p_lo, f_lo = fit(J.get('dentary'))
+        ml = self._seam; x0, xc = float(ml[0, 0]), float(ml[-1, 0])
+        if xc - x0 < 4 * HW_MIN: return None
+        X = np.linspace(0.0, xc + JP_RUN, 200); ys, _ = self._seam_y(X); c, a, b = self.sec(X)
+        uz = np.clip((ys - c) / a, -U_EDGE, U_EDGE)
+        zl = b * self._wnorm0(X, uz) * self._crown_k(X, uz)            # the loft at the mouth line (no eye: the swelling ends at the upper jaw)
+        # the arc runs from the tip to where the mouth line is widest (the corner, or before it where the line runs down into a head
+        # that narrows toward the throat: snapper, grouper; seen from the front the line beyond that point turns under, on the
+        # head's side), and there meets the loft with no slope of its own (the arc's end and the loft's widest both turn level)
+        jm = X <= xc; im = int(np.argmax(np.where(jm, zl, -1.0))); xm, Wm = float(X[im]), float(zl[im])
+        out = dict(xc=xc, x0=x0, xm=xm, p_up=p_up, p_lo=p_lo, fitted=(f_up, f_lo), Wm=Wm)
+        if xm - x0 < 4 * HW_MIN: return None
+        for key, p_ in (('A_up', p_up), ('A_lo', p_lo)):
+            s_ = np.clip((X - x0) / (xm - x0), 0, 1); W = np.where(X <= xm, Wm * np.clip(1 - (1 - s_) ** p_, 0, 1) ** (1 / p_), 0.0)
+            r = -cap_smooth(-(W / np.maximum(zl, 1e-9)), -1.0, JP_SOFT); r = np.minimum(r, JP_MAX)
+            out[key] = PchipInterpolator(X, r - 1, extrapolate=False)
+        out['xe'] = xm + JP_RUN
+        return out
+
+    def _plan_k(self, x, u, cab=None):
+        """the jaws' arcs' width factor at (x, u): whole at the mouth line, running out over JP_H of the half-height above (upper arc)
+        and below (lower arc)."""
+        Jp = self._jp
+        if Jp is None: return 1.0
+        x, u, m, cab_ = self._zone_cab(x, u, cab, Jp['xe']); k = np.ones(x.shape)
+        if cab_ is None: return k
+        c, a, b = cab_; xm = x[m]; y = c + a * u[m]; ys, _ = self._seam_y(xm); dy = y - ys; up = dy >= 0
+        # one arc for both jaws at the line (the premaxilla's: what the front view sees; under it the lower jaw's own round shell,
+        # _jaw_k, takes the section in to the rami). Two arcs, one each side of the line, were a step in the width along the mouth
+        # line (FM1 68 deg on the stress trevally)
+        A = np.nan_to_num(Jp['A_up'](xm))
+        # over the whole height above the line (to the dorsal edge) and below it (to the ventral edge): the snout over the upper jaw
+        # and the chin under the lower one are carried with them. Run out over half the half-height, the widening was a band along
+        # the mouth, wider than the head above and below it (a lip roll from the front, and rays that cross the skin twice)
+        room = np.maximum(np.where(up, c + a - ys, ys - (c - a)), 1e-6)
+        k[m] = 1 + np.maximum(A, 0) * sstep(1 - np.abs(dy) / (JP_H * room))
+        return k
 
     # ---- the lower jaw. Structure rule: under the mouth the head is the lower jaw, skin over two rami that meet at the chin.
     # Seen from the front each ramus is the record's dentary line (outer, its half-width z) over the mandible's lower edge

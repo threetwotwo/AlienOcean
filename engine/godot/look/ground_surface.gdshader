@@ -69,6 +69,9 @@ varying vec3 wpos;
 uniform float substrate_on = 0.0;
 varying vec2 substrate;
 varying vec3 wnorm;
+varying vec3 v_rn;      // the shading normal with the ripple relief (view space), for the sun in light()
+varying vec3 v_sun_k;   // ripple fill: the sun's paint / the fill's paint (1 off sand): the sun keeps the ripple tone the fill loses
+varying float v_up;     // the fill's up share (fragment), so light() takes back out the same fill ratio ALBEDO carries
 // The streamed ground's LIVE tier (adapters/godot/terrain_cells.gd use_ground; all-angles look 5 Dec): the same CDLOD morph as
 // look/seabed_surface.gdshader (vertices in world space slide onto the FAR grid over morph_band from morph_eye), and over the same
 // band this material's detail fades to the vertex paint, which is what the FAR tier draws: the hand-over is seamless in shape and
@@ -97,6 +100,7 @@ void vertex() {
 	substrate = substrate_on > 0.5 ? clamp(CUSTOM2.xy, 0.0, 1.0) : vec2(1.0, 0.0);
 }
 void fragment() {
+	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	vec3 P = vec3(wpos.x, -wpos.z, wpos.y);
 	vec3 N = normalize(vec3(wnorm.x, -wnorm.z, wnorm.y));
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);
@@ -126,25 +130,46 @@ void fragment() {
 	}
 	vec3 ng = normalize(vec3(S.n.x, S.n.z, -S.n.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(ng, 0.0)).xyz);
+	v_rn = NORMAL;
+	// RIPPLE FILL (look thread 13 Dec, won blind vs A22-TAA on player/key/wide, gate tie, atoll same): under fill-only light (Godot's
+	// ambient, SSIL, AO, the water's diffuse fill, the sand bounce) the sand ripples' relief, tone and AO read as straight even stripes
+	// (table-shadow bands); in sun the light net hides them. Root: the fill took the ripple-shaded normal/paint/AO. Now the one ground
+	// blend (WorldSurface.ush GroundBlend) also hands back its sand normal, paint and AO without the ripple term (WsG rfN/rfAlb/rfAo),
+	// the fill uses those, and light() gives the sun the full relief (v_rn) and the ripple tone (v_sun_k). Rock, debris and grain stay.
+	vec3 nf = ng; float ao_f = S.ao; v_sun_k = vec3(1.0);
+	if (Wg.rfOk > 0.5) {
+		nf = normalize(vec3(Wg.rfN.x, Wg.rfN.z, -Wg.rfN.y));
+		NORMAL = normalize((VIEW_MATRIX * vec4(nf, 0.0)).xyz);
+		vec3 a_sun = ALBEDO;
+		ALBEDO = mix(Wg.rfAlb, COLOR.rgb, mfade);
+		v_sun_k = a_sun / max(ALBEDO, vec3(1e-3));
+		ao_f = Wg.rfAo;
+		AO *= ao_f / max(S.ao, 1e-3);
+	}
 	// the water's diffuse light (as seabed_surface): sky from above, sand from below, through the depth
 	float z = max(water_y - wpos.y, 0.0);
-	float up = 0.5 + 0.5 * ng.y;
+	float up = 0.5 + 0.5 * nf.y;
+	v_up = up;
+	if (water_sand_k != 1.0)   // v8 lever (AO_SAND_K, value plan: the lit sand was a third of the key frame near white): the floor's paint x k, full inside the caustic pools (the light mass lives there)
+		ALBEDO *= mix(water_sand_k, 1.0, max(caus_pool1(wpos, water_caus_pool0), caus_pool1(wpos, water_caus_pool1)));
+	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {   // the fill through Godot's ambient (occluded by SSAO / SSIL / AO); light() divides the ratio back out
 		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
 		ALBEDO *= w_fill_ratio(z, up);
 	} else {
-		EMISSION = ALBEDO * S.ao * w_fill(z, up);   // nits; Godot applies the exposure
+		EMISSION = ALBEDO * ao_f * w_fill(z, up);   // nits; Godot applies the exposure
 		AO = 0.0;                  // no Godot ambient on top
 	}
+	EMISSION += nemo_b * ao_f * screen_ao(SCREEN_UV);
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	// the sun's beam at this depth, with the light net (look/sun_under.gdshaderinc, one copy with the creatures)
-	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
+	vec3 sun_k = (LIGHT_IS_DIRECTIONAL ? sun_under(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * caus_face(dot(v_rn, LIGHT)) * caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz)) * caus_pool(wpos)) : w_lamp_k(wpos));   // LIGHT_UNDER with the relief normal
 	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, v_up);   // ALBEDO carries the fill ratio: take it back out
+	DIFFUSE_LIGHT += clamp(dot(v_rn, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;
 	if (jewel_spec.r + jewel_spec.g + jewel_spec.b > 0.0)   // the grain's mirror, not the sand's diffuse: undo Godot's x ALBEDO (which carries the fill ratio too)
-		DIFFUSE_LIGHT += jewel_spec * clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
-	DIFFUSE_LIGHT += glint_w * glint_k * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)
+		DIFFUSE_LIGHT += jewel_spec * clamp(dot(v_rn, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR * sun_k / max(ALBEDO, vec3(0.02));
+	DIFFUSE_LIGHT += glint_w * glint_k * ATTENUATION * LIGHT_COLOR / PI * sun_k * v_sun_k / fr;   // the facet mirrors the sun (shadow and light net act on it)
 }

@@ -11,8 +11,175 @@ import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
 from .coat import grown as grown_coat
+from . import ao_style
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
+
+
+SS_OFF = (-0.75, -0.25, 0.25, 0.75)   # DEFAULT: sub-texel read offsets (texels) of the scale lattice, a 4 x 4 box filter 2 texels wide, so an
+                                      # edge steps at most half its height between neighbouring texels (round 6 anti-aliasing; 2 x 2 at +-0.25 left whole steps)
+NYQ_LO, NYQ_HI = 4.0, 8.0   # DEFAULT: texels per scale under which the scale relief is gone / over which it is whole (sampling limit with margin)
+SCALE_FADE_SL = 0.06     # DEFAULT (SL): width over which the scaled skin starts across the gill opening (was a 0.03 ramp starting at it)
+HEAD_SEAM_DE = 4.0       # DEFAULT: the head region's colour change per 0.01 SL across the gill opening at most this (CC5 limit 5 with margin)
+SLICK_RELIEF = 0.5       # DEFAULT: share of the scale relief and pocket shade on slick (cycloid, embedded) skin, against rough (ctenoid) skin
+HBAR = 0.61              # mean of the scale lattice's height over the skin (scale_lattice on a uniform sample of the lattice: 0.610)
+
+
+def scale_lattice(a_, b_):
+    """the scale row lattice (row rule): a_ along the body in scale lengths, b_ round it in rows (offset by half a scale every other row).
+    -> (h, SID): the exposed height of the scale on top (the most anterior covering scale, 0 at its front edge rising to 1 at its free
+    edge) and that scale's id."""
+    best = np.full(a_.shape, 1e9); h = np.zeros(a_.shape); SID = np.zeros(a_.shape)
+    for dk in (-1, 0, 1):
+        k = np.floor(b_) + dk; off = 0.5 * (np.mod(k, 2))
+        for dj in (-1, 0, 1):
+            jx = np.floor(a_ - off) + dj + off
+            du = a_ - jx; dv = (b_ - (k + 0.5)) * 0.82
+            rr = np.sqrt(du ** 2 + dv ** 2); cov = rr < 0.78
+            take = cov & (jx < best)                       # the most anterior covering scale lies on top
+            best = np.where(take, jx, best); h = np.where(take, np.clip((du + 0.78) / 1.56, 0, 1) ** 1.6, h)
+            SID = np.where(take, jx * 7919.0 + k * 104729.0, SID)
+    return h, SID
+
+
+def texel_grad(v, M):
+    """per-texel derivative of a skin quantity v (values at the mask's texels) along the texture's x and y, central where both
+    neighbours are skin, one-sided at a chart's edge, 0 where the texel has no skin neighbour. -> (d/dx, d/dy) at the mask's texels."""
+    A = np.full(M.shape, np.nan); A[M] = v; out = []
+    for ax in (1, 0):
+        p = np.roll(A, -1, ax); m = np.roll(A, 1, ax)
+        if ax == 1: p[:, -1] = np.nan; m[:, 0] = np.nan
+        else: p[-1, :] = np.nan; m[0, :] = np.nan
+        d = np.where(np.isfinite(p) & np.isfinite(m), (p - m) / 2, np.where(np.isfinite(p), p - A, np.where(np.isfinite(m), A - m, 0.0)))
+        out.append(np.nan_to_num(d[M]))
+    return out
+
+
+def lstar(rgb):
+    """CIE L* of linear sRGB rows."""
+    Y = np.asarray(rgb, float) @ np.array([0.2126, 0.7152, 0.0722])
+    return np.where(Y > 0.008856, 116 * np.cbrt(np.maximum(Y, 0)) - 16, 903.3 * Y)
+
+
+def lab_rows(rgb):
+    """CIE Lab (D65) of linear sRGB rows."""
+    M_ = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+    XYZ = np.asarray(rgb, float) @ M_.T / np.array([0.95047, 1.0, 1.08883])
+    f = np.where(XYZ > 0.008856, np.cbrt(np.maximum(XYZ, 0)), 7.787 * XYZ + 16 / 116)
+    return np.stack([116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])], -1)
+
+
+def dark_layer(L, g, cells_rgb, PA):
+    """a melanophore layer: its marks are darker than the back they lie on (record lab, else the cells' melanin share)."""
+    from .coat.grown import mark_rgb
+    try: m = mark_rgb(L, g, cells_rgb)
+    except Exception: return False
+    return float(lstar(np.asarray(m)[None])[0]) < float(lstar(np.asarray(PA['back'])[None])[0]) - 3
+
+
+def _hash01(ids, seed):
+    return np.mod(np.sin(ids * 12.9898 + 78.233 * (seed + 1)) * 43758.5453, 1.0)
+
+
+def seat_scales(core, SID, SIDS, w, tone_sd=0.15, seed=7):
+    """seat "scale" (Paint r8 grow_rd.js, ported to the maker's scale lattice): the drawn marks are read per scale (mean cover over the
+    scale's exposed plate on scaled skin, w > 0.5); the scales whose mean is highest are switched on, as many as carry the drawn marks'
+    area (cover kept), each at the r8 tone 0.65 + 0.35 smoothstep(thr, thr + 0.15, mean) less tone_sd x a per-scale draw. A texel takes
+    the mean over its sub-texel lattice reads (anti-aliased plate margins); on naked skin (w 0) the unseated marks stay.
+    -> (core, info)"""
+    on = (w > 0.5) & (SID != 0)
+    if on.sum() < 10: return core, dict(scales=0, on=0)
+    ids, inv = np.unique(SID[on], return_inverse=True)
+    sm = np.bincount(inv, core[on]); cnt = np.bincount(inv).astype(float); g = sm / cnt
+    o_ = np.argsort(-g); n_on = int(np.searchsorted(np.cumsum(cnt[o_]), sm.sum()))    # whole scales, highest mean first, until they hold the drawn area
+    if n_on <= 0: return core * (1 - w), dict(scales=len(ids), on=0)
+    thr = g[o_][min(n_on, len(g)) - 1]
+    sst = lambda a, b, v: np.clip((v - a) / max(b - a, 1e-9), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / max(b - a, 1e-9), 0, 1))
+    tone = np.where((g >= thr) & (g > 0.02), np.minimum(1, 0.65 + 0.35 * sst(thr, thr + 0.15, g)) * (1 - tone_sd * _hash01(ids, seed)), 0.0)
+    acc = np.zeros(len(core))
+    for S_ in SIDS:
+        k = np.clip(np.searchsorted(ids, S_), 0, len(ids) - 1); acc += np.where(ids[k] == S_, tone[k], 0.0) / len(SIDS)
+    return acc * w + core * (1 - w), dict(scales=int(len(ids)), on=int((tone > 0).sum()), thr=float(thr))
+
+
+def scale_partial(core, SID, w):
+    """share of the marked scales (mean cover over the plate >= 0.1 of the layer's top) that are only partly covered (mean < 0.5 of the
+    top): a mark seated on scales covers its scales whole; a disc laid over the lattice cuts most of the scales it touches."""
+    on = (w > 0.5) & (SID != 0)
+    if on.sum() < 10: return None
+    ids, inv = np.unique(SID[on], return_inverse=True); g = np.bincount(inv, core[on]) / np.bincount(inv)
+    top = np.percentile(g[g > 0], 95) if (g > 0).any() else 0
+    if top <= 0: return None
+    mk = g >= 0.1 * top
+    return float(((g < 0.5 * top) & mk).sum() / max(mk.sum(), 1))
+
+
+def skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=None, col_ground=None, off_bone=None):
+    """round 6 skin coat stats: the back band's mean Lab, with and without the marks (CC4: hs 0.5..0.8, x 0.3..0.75), the ground's colour and
+    material profile across the gill opening (CC5, gill_profile; skin off the bones: a bone's measured colour ends at its own outline, an
+    anatomical edge, the gill cover's free edge, not a seam), the height map's steps between neighbouring texels where the relief is whole
+    (CC6, and the same for the centre-only read h_c, the old drawing), and the fewest texels per scale where relief is drawn."""
+    x = P[:, 0]; g_ = rec['gill_u']; out = {}
+    bk = (hs > 0.5) & (hs < 0.8) & (x > 0.3) & (x < 0.75)
+    if bk.sum() > 20:
+        out['back_lab'] = lab_rows(col[bk].mean(0)[None])[0].round(2).tolist()
+        if col_ground is not None: out['back_lab_ground'] = lab_rows(col_ground[bk].mean(0)[None])[0].round(2).tolist()
+    out['gill_profile'] = gill_profile(col if col_ground is None else col_ground, metal, rough, x, hs, g_, off_bone)
+    def steps(H_):
+        A = np.zeros(M.shape); A[M] = H_; W = np.zeros(M.shape, bool); W[M] = amp > 0.5 * max(float(amp.max()), 1e-9); d = np.zeros(M.shape)
+        for ax in (0, 1):
+            dd = np.abs(np.diff(A, axis=ax)); ok = np.diff(W.astype(int), axis=ax) == 0
+            ok &= (np.take(W, range(0, M.shape[ax] - 1), axis=ax))
+            pad = [(0, 0), (0, 0)]; pad[ax] = (0, 1); d = np.maximum(d, np.pad(np.where(ok, dd, 0), pad))
+        return float((d[W] > STEP_MAX * 0.55).mean()) if W.any() else None
+    an = np.maximum(amp, 1e-9)        # steps against the local full step (0.55 x amp)
+    out['relief_step_share'] = steps(h / an * 0.55)
+    if h_c is not None: out['relief_step_share_centre_read'] = steps(h_c / an * 0.55)
+    out['relief_min_texels_per_scale'] = float(per[amp > 0.05].min()) if (amp > 0.05).any() else None
+    return out
+
+
+def gill_profile(cg, metal, rough, x, hs, g_, off_bone=None, n_min=10):
+    """CC5's profile across the gill opening: 0.005 SL bins of x over gill_u -+ 0.06, each split into 0.05 bands of section height (belly
+    side hs -0.85..-0.15, back side 0.15..0.85), skin off the bones only; per cell the mean Lab, metalness, roughness and count. Bins are
+    compared band by band (checks.coat_skin_checks), so a bin whose skin sits at another height (the throat ahead of the gill opening, the
+    flank behind it) is not read as a step."""
+    ok = np.ones(len(x), bool) if off_bone is None else np.asarray(off_bone, bool)
+    edges = np.arange(g_ - 0.06, g_ + 0.06 + 1e-9, 0.005); prof = {}
+    xi = np.floor((x - edges[0]) / 0.005).astype(int)
+    for side, (lo, hi) in (('belly', (-0.85, -0.15)), ('back', (0.15, 0.85))):
+        nb_ = int(round((hi - lo) / 0.05)); hj = np.floor((hs - lo) / 0.05).astype(int)
+        m = ok & (xi >= 0) & (xi < len(edges) - 1) & (hs > lo) & (hs < hi) & (hj >= 0) & (hj < nb_)
+        rows = []
+        for i in range(len(edges) - 1):
+            cells = []
+            for j in range(nb_):
+                c = m & (xi == i) & (hj == j)
+                cells.append(lab_rows(cg[c].mean(0)[None])[0].round(2).tolist() + [round(float(metal[c].mean()), 3), round(float(rough[c].mean()), 3), int(c.sum())] if c.sum() >= n_min else None)
+            rows.append([round(float(edges[i] + 0.0025), 4), cells])
+        prof[side] = rows
+    return prof
+
+
+STEP_MAX = 0.6   # DEFAULT: a height step between neighbouring texels over this share of a scale's full step (0.55 H) is a hard edge (CC6)
+
+
+CREST_FLOOR = 0.05   # DEFAULT: a grown mark is the connected skin where its core is over this share (crest_whole)
+
+
+def crest_whole(core, M, side=None):
+    """level "crest" drawn whole (round 6): each grown mark (connected atlas texels with core over CREST_FLOOR, split where the skin's two
+    sides meet) is scaled so its own crest reaches full tone; its outline is the field's. The solver's crest level is followed by a cover
+    threshold with a soft window, and at a small cover (trevally flecks, cover 0.015) the window's top lay over the crests: the flecks were
+    drawn at 0.41 of their tone on the back (median crest), faint grey smudges (Fable 11 Dec; export r19 'small dark flecks' wanted). A
+    pigment mark is all or nothing (grow_rd.js v33): every mark grown is drawn at full tone at its crest; where marks should be fewer
+    (belly, face) the solve grows fewer (zones' density_rel, regions), not paler ones."""
+    from scipy import ndimage as _nd
+    I = np.zeros(M.shape); I[M] = core; lb, n = _nd.label(I > CREST_FLOOR)
+    if n == 0: return core
+    pk = np.asarray(_nd.maximum(I, lb, range(1, n + 1)), float)
+    gain = np.r_[1.0, 1.0 / np.maximum(pk, 1e-6)]
+    return np.clip(core * gain[lb[M]], 0, 1)
 
 
 def raster(faces, fuv, V, VN, res):
@@ -108,6 +275,9 @@ def bake_body(B, uvr, res, out, fins=None):
     ok_ = M & np.roll(M, 1, 0) & np.roll(M, -1, 0) & np.roll(M, 1, 1) & np.roll(M, -1, 1)
     TA = np.linalg.norm(np.cross(du_, dv_), axis=-1)[M]; TOK = ok_[M]
     _, PID, PW = form.plates(P)          # which bone lies under the skin, and its share of that bone's step (0 at its outline)
+    # a fleshy plate (the pectoral's base) is scaled skin, not bone: no head skin, no duller sheen over it (r2: the damsel's base
+    # came out a bare pad in front of the fin, its outline drawn by the scales stopping round it)
+    fl_ = np.array([0] + [bool(p_.get('flesh')) for p_ in form.PLATES], bool)[PID]; PID = np.where(fl_, 0, PID); PW = np.where(fl_, 0.0, PW)
     # fine relief = UV-space height (scales by row rule from the record count, lateral line); never in the SDF
     x = P[:, 0]; th = form.theta_of(P[:, 0], P[:, 1], P[:, 2]); arc = chart.arc_of(x, th)
     SC = rec['scales']; sp0 = 1.0 / max(SC['lateral_line'], 1.0)    # 0 rows = naked skin: relief zeroed below
@@ -115,21 +285,39 @@ def bake_body(B, uvr, res, out, fins=None):
     fh = arc / np.maximum(cap, 1e-6)                       # 0 dorsal .. 1 ventral
     area = 1 - 0.22 * np.exp(-((fh - 0.9) / 0.12) ** 2) - 0.2 * np.clip((x - 0.8) / 0.15, 0, 1) - 0.18 * np.exp(-((fh - 0.02) / 0.06) ** 2)
     sp = sp0 * area                                         # body-area pass: smaller scales on belly, tail root, back ridge
-    a_ = x / sp; b_ = arc / (sp * 0.82)
-    best = np.full(x.shape, 1e9); h = np.zeros(x.shape); SID = np.zeros(x.shape)
-    for dk in (-1, 0, 1):
-        k = np.floor(b_) + dk; off = 0.5 * (np.mod(k, 2))
-        for dj in (-1, 0, 1):
-            jx = np.floor(a_ - off) + dj + off
-            du = a_ - jx; dv = (b_ - (k + 0.5)) * 0.82
-            rr = np.sqrt(du ** 2 + dv ** 2); cov = rr < 0.78
-            take = cov & (jx < best)                       # the most anterior covering scale lies on top
-            best = np.where(take, jx, best); h = np.where(take, np.clip((du + 0.78) / 1.56, 0, 1) ** 1.6, h)
-            SID = np.where(take, jx * 7919.0 + k * 104729.0, SID)
-    on_head = (PID > 0) | (x < rec['gill_u'])   # head = in front of the record's gill opening
-    if SC['lateral_line'] <= 0: h = np.zeros_like(h)
-    h = h * (~on_head) * np.clip((x - rec['gill_u']) / 0.03, 0, 1) * np.clip((0.985 - x / XEND) / 0.03, 0, 1)
+    la_ = x / sp; lb_ = arc / (sp * 0.82)
+    # anti-aliased relief (critic loop round 6, Fable 11 Dec "texel stair-stepping on scale outlines"; LESSONS normals 9 Nov "let the edge
+    # ease with texels per scale"): the scale on top switches with a step at every scale's free edge, and read once per texel centre that step
+    # was drawn as a staircase. The lattice is read at SS x SS points inside each texel (its own UV derivatives) and averaged (a box filter),
+    # and where a scale spans fewer than NYQ_LO texels in any direction (stretched or crowded charts: snapper streaks, the belly keel's
+    # sparkle) its relief and pigment fade to their mean, so no pattern finer than the texture can carry is drawn.
+    ga, gb = texel_grad(la_, M), texel_grad(lb_, M)
+    h = np.zeros(x.shape); SIDS = []
+    for oy in SS_OFF:
+        for ox in SS_OFF:
+            hk, sid_k = scale_lattice(la_ + ox * ga[0] + oy * ga[1], lb_ + ox * gb[0] + oy * gb[1])
+            h += hk / len(SS_OFF) ** 2; SIDS.append(sid_k)
+    SID = scale_lattice(la_, lb_)[1]
+    per = 1.0 / np.maximum(np.maximum(np.hypot(*ga), np.hypot(*gb)), 1e-9)      # texels per scale (the shorter way)
+    nyq = np.clip((per - NYQ_LO) / (NYQ_HI - NYQ_LO), 0, 1); nyq = nyq * nyq * (3 - 2 * nyq)
+    # scaled skin starts gradually behind the head (round 6: the scales stopped over 0.03 SL at the gill opening and on every bone's outline,
+    # and the pigment, sheen and occlusion that ride on the relief stopped with them: the hard vertical head/body seam). The relief fades in
+    # over SCALE_FADE_SL across the gill opening and over each bone's own step (PW, 0 at its outline); every material term that rides on the
+    # relief reads hh = HBAR + (h - HBAR) x amp, whose mean is the same on scaled and naked skin, so the scales' end draws no line.
+    g_ = rec['gill_u']; sw = np.clip((x - (g_ - SCALE_FADE_SL / 2)) / SCALE_FADE_SL, 0, 1); sw = sw * sw * (3 - 2 * sw)
+    sw = sw * (1 - np.clip(PW, 0, 1))
+    if SC['lateral_line'] <= 0: sw = np.zeros_like(sw)
+    sw = sw * np.clip((0.985 - x / XEND) / 0.03, 0, 1)
+    # slick (cycloid) skin (record scales.grow.touch, SCALES.md 4E): thin, smooth free edges sunk in the skin: half the edge relief and pocket
+    # (round 6: the trevally's 'small, embedded' scales read as deep-cut tiles)
+    tch = str(SC.get('touch') or '').lower(); rk = SLICK_RELIEF if 'slick' in tch else 1.0
+    amp = sw * nyq * rk
+    LK = rec.get('_look')                                 # AO_STYLE candidate (ao_style.py); None = today's coat
+    if LK: amp = amp * LK['relief']
+    hh = HBAR + (h - HBAR) * amp                          # mean-neutral relief for the material terms
+    h = h * amp                                           # the height map itself (normal bake): no relief where amp is 0
     ll = np.exp(-((fh - SC['ll_frac'] * (1 + 0.6 * np.clip((x - 0.55) / 0.4, 0, 1))) / 0.006) ** 2) * (x > 0.3)
+    if LK: ll = ll * LK['relief']
     PA = rec['paint']; c_, a_, _ = form.sec(np.clip(x, 0, XEND)); hs = np.clip((P[:, 1] - c_) / a_, -1, 1)   # section height: -1 belly .. 1 back
     # countershade line (record paint.ground.line, soft; Paint's rule: back weight = smoothstep over line -+ soft / 2 in section height)
     wb = np.clip((hs - (PA['line'] - PA['soft'] / 2)) / max(PA['soft'], 1e-6), 0, 1); wb = wb * wb * (3 - 2 * wb)
@@ -137,15 +325,28 @@ def bake_body(B, uvr, res, out, fins=None):
     # 125 specks and 44 deg at the 1st percentile on the trevally; it needs its own normal term, not the height map)
     H = np.zeros((res, res)); H[M] = h * 0.55 + ll * 0.5
     np.save(os.path.join(out, 'body_height.npy'), H.astype(np.float32))
+    # the scale pockets' occlusion share for the export (blender/export_glb.py): 1 - hh, mean-neutral like the pigment (round 6: the export
+    # darkened only where H > 0, so the occlusion stopped with the scales at the gill opening)
+    PK = np.zeros((res, res)); PK[M] = 1 - hh; np.save(os.path.join(out, 'body_pocket.npy'), PK.astype(np.float32))
     # coat ground: the record's back over its belly through the countershade line (grown marks are laid over it below)
     c_back, c_bel = np.array(PA['back']), np.array(PA['belly'])
     col = c_back * wb[:, None] + c_bel * (1 - wb)[:, None]
+    if LK: col, w_back, w_bel = ao_style.ground(PA, LK, hs, wb)      # nemo: blue-green back over a mirror; abzu: three flat zones
+    if LK: col = ao_style.band(LK, col, fh, x, SC['ll_frac'])        # abzu: one bold band on the lateral line's course
     # head regions (record paint.ground.regions): 'head' fades in ahead of the gill opening below the countershade line, a plate's name over that bone (by its share
     # of the bone's step: 0 at the outline, 1 on the plate)
-    for nm, R_ in (PA.get('regions') or {}).items():
+    COAT_STATS_HEAD = {}
+    for nm, R_ in ((PA.get('regions') or {}).items() if not LK or LK['regions'] else ()):
         if nm == 'head':   # the cheek and the throat, under the countershade line: the nape keeps the back's colour (a head colour
             # laid over the whole head ahead of the gill opening cut the dark back with a vertical seam, trevally 29 Nov)
-            w_ = np.clip((rec['gill_u'] - x) / max(R_['soft'], 1e-6) + 0.5, 0, 1) * (1 - wb)
+            # Round 6: it turns into the body's colour over at least the band where the scaled skin starts (SCALE_FADE_SL), and wider the more
+            # it differs from the ground behind the gill opening, so no 0.01 SL carries more than HEAD_SEAM_DE (CC5): the record's soft
+            # (0.02-0.03 SL, by eye) drew the head colour as a vertical line at gill_u on the snapper and grouper (dE 22-25 across it).
+            bd_ = (x > rec['gill_u']) & (x < rec['gill_u'] + 0.03) & (wb < 0.5)
+            dE_ = float(np.linalg.norm(lab_rows(np.array(R_['rgb'])[None] * PA.get('mirror_gain', 1.0) ** float(PA.get('silvery', False)))[0] - lab_rows(col[bd_].mean(0)[None])[0])) if bd_.sum() > 10 else 0.0
+            soft_ = max(R_['soft'], SCALE_FADE_SL, 1.5 * dE_ / HEAD_SEAM_DE * 0.01)
+            w_ = np.clip((rec['gill_u'] - x) / soft_ + 0.5, 0, 1) * (1 - wb)
+            COAT_STATS_HEAD.update(head_soft_SL=round(soft_, 4), head_dE=round(dE_, 1))
         else:
             ids_ = [i + 1 for i, p_ in enumerate(form.PLATES) if p_['name'].replace(' ', '_') == nm.replace(' ', '_')]
             if not ids_: continue
@@ -153,18 +354,26 @@ def bake_body(B, uvr, res, out, fins=None):
             # the plate's measured colour on its own side of the countershade line (record.region_side): a belly-like median covers
             # the bone below the line, a back-like one above it, a colour unlike both the whole bone
             k_ = float(R_.get('side', 0.0)); w_ = w_ * (1 - max(k_, 0) * wb - max(-k_, 0) * (1 - wb))
-        w_ = w_ * w_ * (3 - 2 * w_); col = col * (1 - w_[:, None]) + np.array(R_['rgb'])[None, :] * w_[:, None]
+        # a region measured on silvery skin is a mirror read in the same photos as belly_L (what it reflected there), not the strobe-lit
+        # mirror the belly is painted with (mirror_L): on the mirror (1 - wb) its colour takes the belly's own gain to the mirror frame
+        # (record.py mirror_gain). Round 6: the trevally's head (L* 69 in the photos' frame) beside its mirror belly (92) drew the hard
+        # vertical head/body seam at the gill opening.
+        rg_ = np.array(R_['rgb'])[None, :] * (1 + (PA.get('mirror_gain', 1.0) - 1) * (1 - wb))[:, None]
+        rg_ = np.clip(rg_, 0, 1)
+        w_ = w_ * w_ * (3 - 2 * w_); col = col * (1 - w_[:, None]) + rg_ * w_[:, None]
+    COAT_STATS = dict(layers=[], texels=texel_stats(P, TA, TOK, rec, form), **COAT_STATS_HEAD); col_g0 = None
     IR = PA.get('irid')
-    if IR and IR['share'] > 0:
+    if IR and IR['share'] > 0 and not (LK and LK.get('zones')):
         # blue iridophore layer over the back (record paint.ground.irid, "suffused with blue"): each scale's plates catch their own
         # share of blue, 2 share u with u uniform per scale, whose mean is the record's share of blue back pixels: a wash that
         # varies scale to scale (all-or-none or long-tailed shares read as stuck-on blue chips on the render). Where no scale is
         # drawn (head, fin roots) the layer is its mean, share. It fades in above lower_hs over half the countershade soft width.
         wi = np.clip((hs - IR['lower_hs']) / max(PA['soft'] / 2, 1e-6), 0, 1); wi = wi * wi * (3 - 2 * wi)
         r3 = np.mod(np.sin(SID * 93.9898 + 47.233) * 15731.743, 1.0)
-        scaled = (h > 0) & (SID != 0)
-        q = np.where(scaled, np.minimum(2 * IR['share'] * r3, 1.0), IR['share'])
+        # where the scales fade out (head, bone, a chart too coarse for them) the per-scale share fades to its mean (round 6: was a switch at h > 0)
+        q = IR['share'] + (np.minimum(2 * IR['share'] * r3, 1.0) - IR['share']) * amp
         col = col + (np.array(IR['ic'])[None, :] - col) * (q * wi)[:, None]
+    col_g0 = col.copy()      # the ground (with its regions and iridophores), before the marks: CC4
     # coat marks grown on the skin (record paint.marks kind grown; Paint round 11's solver, coat/grown.py): solved on the skin mesh, read at
     # every texel, laid over the ground by their coverage
     if PA.get('grown'):
@@ -177,6 +386,19 @@ def bake_body(B, uvr, res, out, fins=None):
         G = grown_coat.grow(PA['grown'], V, np.array(T3), P, form, chart, rec, cache=os.environ.get('GRD_CACHE') or os.path.join(out, 'grown_cache'),
                             fin=FP[:3] if FP else None)
         nb = len(P)
+        # seat "scale" (Paint r8, advisor HP-PAINT-1 A, ported round 6): a reflector mark (iridophores in the scale pockets) is a property of whole
+        # scales; drawn as the reaction's discs it read as stamped droplets that ignore the scales (Fable 11 Dec C-a, export r19 item 5)
+        SEAT = {}
+        for li, (L, g) in enumerate(zip(PA['grown'], G)):
+            if L.get('level') == 'crest' and g['cls'] in ('spots',):
+                g['core'] = np.r_[crest_whole(g['core'][:nb], M, P[:, 1] - form.sec(np.clip(P[:, 0], 0, XEND))[0]), g['core'][nb:]]
+        for li, (L, g) in enumerate(zip(PA['grown'], G)):
+            if L.get('seat') == 'scale':
+                c0 = g['core'][:nb].copy(); c1, inf = seat_scales(c0, SID, SIDS, sw, float(L.get('tone_sd', 0.15)), int(L.get('seed', 7)))
+                g['core'] = np.r_[c1, g['core'][nb:]]; SEAT[li] = dict(inf, partial_unseated=scale_partial(c0, SID, sw), partial=scale_partial(c1, SID, sw),
+                                                                     scale_d_SL=float(2 * np.sqrt(0.82 * sp0 ** 2 / np.pi)))   # one scale's plate, as a disc (CT5's floor)
+        if LK: ao_style.soften(PA['grown'], G, nb, P)      # style marks: a soft edge (ao_style.py nemo marks)
+        col_g = col.copy()
         col = grown_coat.paint(col, [dict(g, core=g['core'][:nb], ring=None if g['ring'] is None else g['ring'][:nb]) for g in G], cells_rgb, P, PA['grown'])
         # coat stats for the coat checks (checks.py coat_checks: CT2 face calm, CT3 fins carry a fins-true layer)
         E_ = rec['eye']; R_ = E_['d'] / 2; de = np.sqrt((P[:, 0] - E_['x']) ** 2 + (P[:, 1] - E_['y']) ** 2 + (np.abs(P[:, 2]) - abs(E_.get('z', 0.0))) ** 2)
@@ -189,10 +411,21 @@ def bake_body(B, uvr, res, out, fins=None):
                 IMG = np.zeros((res, res), bool); IMG[M] = g['core'][:nb] > 0.5
                 a_fl = float(np.median(TA[TOK & flank]))          # skin area of a flank texel (SL^2); texels at the atlas edge take it
                 AI = np.zeros((res, res)); AI[M] = np.where(TOK, TA, a_fl); dia = mark_diameter(IMG, AI, 3 * a_fl)
-            CS.append(dict(cls=g['cls'], diameter_SL=dia, fins=bool(L.get('fins')), areas=L.get('areas', True), face=float(a_[face].mean()) if face.any() else None, head=float(a_[head].mean()) if head.any() else None,
+            mk = g['core'][:nb] > 0.5; ctr = None
+            if mk.sum() >= 10:      # the marks' built lightness against the ground they lie on (CC2), CIE L* of the base colour: each mark
+                # (connected texels over 0.5 on the atlas) by its most expressed texel (its centre), median over the marks
+                from scipy import ndimage as _nd
+                pf = (0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR)
+                IMG = np.zeros((res, res), bool); IMG[M] = mk; lbl_, n_ = _nd.label(IMG)
+                CI = np.zeros((res, res)); CI[M] = g['core'][:nb]; LA = np.zeros((res, res)); LA[M] = lstar(col * pf[:, None]); LG = np.zeros((res, res)); LG[M] = lstar(col_g * pf[:, None])
+                pk_ = _nd.maximum_position(CI, lbl_, range(1, n_ + 1)); pk_ = np.array(pk_).T
+                HS = np.zeros((res, res)); HS[M] = hs; pk_ = tuple(pk_[:, HS[tuple(pk_)] > PA['line']])    # marks above the countershade line (the measured upper flank)
+                if len(pk_[0]) < 5: pk_ = tuple(np.array(_nd.maximum_position(CI, lbl_, range(1, n_ + 1))).T)
+                ctr = dict(L_ground=float(np.median(LG[pk_])), L_mark=float(np.median(LA[pk_])), core_peak=float(np.median(CI[pk_])), n=int(n_), dark=bool(dark_layer(L, g, cells_rgb, PA)))
+            CS.append(dict(cls=g['cls'], diameter_SL=dia, contrast=ctr, seat=SEAT.get(len(CS)), fins=bool(L.get('fins')), areas=L.get('areas', True), face=float(a_[face].mean()) if face.any() else None, head=float(a_[head].mean()) if head.any() else None,
                            flank=float(a_[flank].mean()) if flank.any() else None, fin=float(np.maximum(g['core'][nb:], 0).mean()) if FP and len(g['core']) > nb else None))
         import json as _json
-        _json.dump(dict(layers=CS, texels=texel_stats(P, TA, TOK, rec, form)), open(os.path.join(out, 'coat_stats.json'), 'w'), indent=1)
+        COAT_STATS['layers'] = CS; COAT_STATS['texels'] = texel_stats(P, TA, TOK, rec, form)
         if FP:
             fb = np.asarray(Image.open(os.path.join(out, 'fin_base.png')).convert('RGBA'), float)[::-1] / 255.0
             lin = np.where(fb[..., :3] <= 0.04045, fb[..., :3] / 12.92, ((fb[..., :3] + 0.055) / 1.055) ** 2.4)
@@ -200,12 +433,19 @@ def bake_body(B, uvr, res, out, fins=None):
             fc = grown_coat.paint(fc, [dict(g, core=g['core'][nb:], ring=None if g['ring'] is None else g['ring'][nb:]) for g in G], cells_rgb, FP[2], PA['grown'])
             lin[yy, xx] = fc; fb[..., :3] = np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * np.clip(lin, 0, 1) ** (1 / 2.4) - 0.055)
             Image.fromarray((np.clip(fb[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
-    col = col * (0.86 + 0.14 * h[:, None])                  # scale-pocket pigment only
+    col = col * (0.86 + 0.14 * hh[:, None]) / (0.86 + 0.14 * HBAR)   # scale-pocket pigment only, mean-neutral (naked skin = a scale's mean)
     mt = PA['metal']; metal = mt['back'] * wb + mt['belly'] * (1 - wb)
     # skin over bone is duller, by the bone's share of its step: it runs out with the bone, so a buried outline draws no line
-    metal = metal * (0.75 + 0.25 * h) * (1 - 0.2 * PW) if not PA.get('silvery') else metal * (1 - 0.2 * PW)
+    metal = metal * (0.75 + 0.25 * hh) / (0.75 + 0.25 * HBAR) * (1 - 0.2 * PW) if not PA.get('silvery') else metal * (1 - 0.2 * PW)
     rough0 = PA['rough'] * wb + (PA.get('rough_mirror', PA['rough']) if PA.get('silvery') else PA['rough']) * (1 - wb)
-    rough = rough0 + 0.18 * (1 - h) * (h > 0) * (wb if PA.get('silvery') else 1) + 0.1 * PW
+    rough = rough0 + 0.18 * (1 - hh) * (wb if PA.get('silvery') else 1) + 0.1 * PW
+    if LK: metal, rough = ao_style.material(LK, w_back, w_bel, PW)
+    if LK and PA.get('grown') and G: metal = ao_style.pigment_metal(metal, PA['grown'], G, nb)    # melanophores over the mirror
+    # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),
+    # relief steps and sampling (CC6)
+    COAT_STATS.update(skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=scale_lattice(la_, lb_)[0] * amp, col_ground=col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], off_bone=(PID == 0) | (PW < 0.02)))
+    import json as _json
+    _json.dump(COAT_STATS, open(os.path.join(out, 'coat_stats.json'), 'w'), indent=1)
 
     def img(a, fill):
         o = np.zeros((res, res) + a.shape[1:]) + fill; o[M] = a; return o

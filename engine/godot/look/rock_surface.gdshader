@@ -69,6 +69,7 @@ float near_curve(float d) {   // kf_family _near4 with a 2-tuple: 1 to near0, ne
 }
 
 void fragment() {
+	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	vec3 alb = texture(bake_bc, UV).rgb;
 	float d = length(wpos - CAMERA_POSITION_WORLD);
 	float nk = near_curve(d) * amount;
@@ -95,6 +96,7 @@ void fragment() {
 	float aob = texture(bake_ao, UV).r;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;
+	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		AO = min(min(AO, screen_ao(SCREEN_UV)), aob);
 		ALBEDO *= w_fill_ratio(z, up);
@@ -102,11 +104,18 @@ void fragment() {
 		EMISSION = ALBEDO * w_fill(z, up) * aob;
 		AO = 0.0;
 	}
+	EMISSION += nemo_b * aob * screen_ao(SCREEN_UV);
 }
 
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
-	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength);
+	// style A (critic A11: rock tops "a flat grey-green lump", no net or warm light on them): up-facing faces of the dress pieces keep
+	// most of their net at distance and take a warm top light (v7c's lit sage tops); the floor (ground_surface) is unchanged
+	float ndl_r = dot(NORMAL, LIGHT);
+	float top_r = (water_style > 0.5 && water_style < 1.5) ? clamp((ndl_r - 0.15) / 0.5, 0.0, 1.0) : 0.0;
+	float far_r = caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz));
+	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
+	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r);
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);
 	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;

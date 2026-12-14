@@ -12,6 +12,7 @@
 extends CharacterBody3D
 
 const Motor := preload("res://core/m02_motor/player_motor.gd")
+const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 
 var motor = Motor.new()
@@ -45,6 +46,8 @@ func _init() -> void:
 	collision_layer = 2
 	collision_mask = 1
 	motor.swimmer.config.step_lag = 0.37        # stress J5: climb a ledge over ~0.15 s, not one tick (< step_height + 2 cm)
+	# (Route A lever 1b) the skim from the drawn body's arm (core/m04_body/body_lengths.gd floor_skim: 0.265 -> 0.249 m on the measured girl)
+	motor.swimmer.config.floor_skim = BodyLengths.floor_skim(Motor.Swimmer.FLOOR_SKIM)
 	_env_dict = {"floor_height": _floor_height, "terrain_normal": _terrain_normal, "local_surface": _local_surface,
 		"water_current": _water_current, "resolve_collisions": _resolve, "stand_blocked": _stand_blocked,
 		"floor_under": _floor_under, "ceiling_height": _ceiling_height}
