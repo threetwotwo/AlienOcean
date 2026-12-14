@@ -2807,6 +2807,27 @@
    "bytes": 312512,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony_v88.js sponge mid (coral thread, lead decal fault) + kf_paint AO_CORAL_PAL=v88"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v89.glb",
+   "md5": "0def8043d573dcfd5002a4af5414efa0",
+   "bytes": 279916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v89.js staghorn id 1 x1.0045 / id 3 x0.5556, finger kf_finger_4 x0.7436, mid (buried key, no base disc) + kf_paint AO_CORAL_PAL=v89 (= v88)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v89.glb",
+   "md5": "90cae4e6c02da8d1bed5ff34049c5416",
+   "bytes": 287416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v89.js staghorn id 1 x1.0045 / id 3 x0.5556, finger kf_finger_4 x0.7436, mid (buried key, no base disc) + kf_paint AO_CORAL_PAL=v89 (= v88)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v89.glb",
+   "md5": "71023ad62605577130f0ee4cfb9e1e8b",
+   "bytes": 289728,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v89.js staghorn id 1 x1.0045 / id 3 x0.5556, finger kf_finger_4 x0.7436, mid (buried key, no base disc) + kf_paint AO_CORAL_PAL=v89 (= v88)"
   }
  ]
 }
