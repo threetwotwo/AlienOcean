@@ -1,0 +1,131 @@
+{
+ "format": "rock-pillars-layout/1",
+ "source": "world/rock/pillars/layout.py v1 for Caves plan_B room pillars (9 Nov)",
+ "chamber": {
+  "c": [
+   -10,
+   -95
+  ],
+  "size": [
+   30,
+   26
+  ],
+  "yaw_deg": 10,
+  "floor_z": -11.5,
+  "rim_z": -3.5,
+  "old_roof_z": -2
+ },
+ "keep_clear": {
+  "x": [
+   -14,
+   -4
+  ],
+  "y": [
+   -86,
+   -80
+  ],
+  "why": "south arm swim line"
+ },
+ "note": "foot_z is nominal: columns are grown from 1.5 m below it and tuck under your basin floor, so cut the floor only inside footprint_r circles. Height = top_z - foot_z. Lean <= 4 deg, drip flutes on the sides; a stub = one bed of old roof (thick m) on top, pointing dir_deg (0 = east, 90 = north).",
+ "pillars": [
+  {
+   "id": "pillar_0",
+   "x": -20.8,
+   "y": -91.32,
+   "foot_z": -11.5,
+   "top_z": -2.1,
+   "waist_d": 2.4,
+   "foot_d": 4.6,
+   "top_d": 4.2,
+   "footprint_r": 2.6,
+   "roof_stub": {
+    "dir_deg": 200,
+    "len": 3.5,
+    "thick": 1.2
+   },
+   "stump": false
+  },
+  {
+   "id": "pillar_1",
+   "x": -20.54,
+   "y": -101.43,
+   "foot_z": -11.5,
+   "top_z": -2.9,
+   "waist_d": 1.8,
+   "foot_d": 3.6,
+   "top_d": 3.2,
+   "footprint_r": 2.1,
+   "roof_stub": null,
+   "stump": false
+  },
+  {
+   "id": "pillar_2",
+   "x": -11.3,
+   "y": -104.88,
+   "foot_z": -11.5,
+   "top_z": -2.4,
+   "waist_d": 2.9,
+   "foot_d": 5.0,
+   "top_d": 4.4,
+   "footprint_r": 2.8,
+   "roof_stub": null,
+   "stump": false
+  },
+  {
+   "id": "pillar_3",
+   "x": -2.7,
+   "y": -101.84,
+   "foot_z": -11.5,
+   "top_z": -2.8,
+   "waist_d": 1.6,
+   "foot_d": 3.2,
+   "top_d": 3.0,
+   "footprint_r": 1.9,
+   "roof_stub": null,
+   "stump": false
+  },
+  {
+   "id": "pillar_4",
+   "x": 1.5,
+   "y": -93.99,
+   "foot_z": -11.5,
+   "top_z": -2.0,
+   "waist_d": 2.6,
+   "foot_d": 4.8,
+   "top_d": 4.6,
+   "footprint_r": 2.7,
+   "roof_stub": {
+    "dir_deg": 150,
+    "len": 2.8,
+    "thick": 1.1
+   },
+   "stump": false
+  },
+  {
+   "id": "pillar_5",
+   "x": -1.43,
+   "y": -88.92,
+   "foot_z": -11.5,
+   "top_z": -2.6,
+   "waist_d": 2.0,
+   "foot_d": 3.8,
+   "top_d": 3.4,
+   "footprint_r": 2.2,
+   "roof_stub": null,
+   "stump": false
+  },
+  {
+   "id": "pillar_6",
+   "x": -9.28,
+   "y": -93.35,
+   "foot_z": -11.5,
+   "top_z": -6.5,
+   "waist_d": 1.5,
+   "foot_d": 3.0,
+   "top_d": 2.2,
+   "footprint_r": 1.8,
+   "roof_stub": null,
+   "stump": true
+  }
+ ]
+}
