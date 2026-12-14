@@ -231,10 +231,12 @@ G.cols0 = cols.map(c => ({ r0: c.r }));     // pre-seat sizes for the rule 4 lin
 // further than nearRock m from a rock piece: settlement falls off away from the reef).
 if (P.pavement && skin.floor_from > 0) { const PV = P.pavement, FG = 0.25, fk = (x, y) => Math.floor(x / FG) + ',' + Math.floor(y / FG), FZ = new Map(), RZ = new Set();
   for (let t = skin.floor_from * 3; t < idx.length; t += 3) for (let v = 0; v < 3; v++) { const o = idx[t + v] * 3, k = fk(pos[o], pos[o + 1]); FZ.set(k, Math.max(FZ.get(k) ?? -1e9, pos[o + 2])); }
-  for (let t = ROCK_FROM * 3; t < skin.floor_from * 3; t += 3) { const o = idx[t] * 3; RZ.add(Math.floor(pos[o]) + ',' + Math.floor(pos[o + 1])); }
-  const near = c => { const R = Math.ceil(PV.nearRock ?? 1.5); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (RZ.has((Math.floor(c.x) + a) + ',' + (Math.floor(c.y) + b))) return true; return false; };
+  const RG = 0.25; for (let t = ROCK_FROM * 3; t < skin.floor_from * 3; t += 3) { const o = idx[t] * 3; if (pos[o + 2] < (FZ.get(fk(pos[o], pos[o + 1])) ?? -1e9) + 0.05) continue; RZ.add(Math.floor(pos[o] / RG) + ',' + Math.floor(pos[o + 1] / RG)); }     // rock above the floor only
+  const near = c => { const R = Math.ceil((PV.nearRock ?? 1.5) / RG); for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) if (a * a + b * b <= R * R && RZ.has((Math.floor(c.x / RG) + a) + ',' + (Math.floor(c.y / RG) + b))) return true; return false; };
+  const CLR = (PV.clear || []).map(q => q.slice()), inClear = c => { const q = toLay(c.x, c.y); return CLR.some(r => Math.hypot(q[0] - r[0], q[1] - r[1]) < r[2]); };     // layout circles kept empty (lead r7n: wide foreground centre)
   const KS = new Set(PV.kinds), rep = { on: 0, kind: 0, thin: 0, capped: 0 };
   cols = cols.filter((c, i) => { const z = FZ.get(fk(c.x, c.y)); if (z == null || Math.abs(c.z - z) > 0.12 || c.accent) return true; rep.on++;
+    if (inClear(c) || (PV.farKeep === 0 && !near(c))) { rep.thin++; return false; }     // r7n: pavement colonies attach to the rock-foot aprons, not islands on the slab
     if (!KS.has(c.k)) { const KL = PV.kinds, w = PV.remapWeight || {}, T = KL.reduce((a, k) => a + (w[k] ?? 1), 0); let u = hash(Math.round(c.x * 100), Math.round(c.y * 100), 11) * T; c.k = KL.find(k => (u -= (w[k] ?? 1)) < 0) || KL[0]; rep.kind++; }     // the spot is fair settlement; what settles on open pavement is a pavement kind
     if (hash(Math.round(c.x * 100), Math.round(c.y * 100), 7) > (near(c) ? PV.keep : PV.keep * (PV.farKeep ?? 0.4))) { rep.thin++; return false; }
     if (c.r > PV.maxR) { c.r = PV.maxR; rep.capped++; } return true; });

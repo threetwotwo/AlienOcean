@@ -2536,28 +2536,24 @@
   "note_r16": "13 Dec (Reef life, world rule R16 hard ground, Gary): wall_whip + leather dropped from the sand kinds (they rooted in open sand: 132 of 153 sand-rooted colonies in v057); seat.hardGround drops any non-exempt colony whose seated foot is under 80 % rock (0.6 left 4 seam colonies whose base sank to the sand at a rock foot) (surfgrow.js HARD GROUND). Audit: tools/reef/substrate.py <skin> <grow>.",
   "pavement": {
    "kinds": [
-    "crust",
-    "boulder",
-    "brain",
-    "leather",
-    "cup_coral",
-    "finger",
-    "sponge"
+    "crust"
    ],
-   "maxR": 0.22,
-   "keep": 0.6,
-   "farKeep": 0.5,
-   "nearRock": 1.5,
+   "maxR": 0.2,
+   "keep": 0.35,
+   "farKeep": 0,
+   "nearRock": 0.7,
    "remapWeight": {
-    "crust": 1,
-    "boulder": 1.5,
-    "brain": 1.5,
-    "leather": 2,
-    "cup_coral": 0.5,
-    "finger": 1,
-    "sponge": 1
-   }
+    "crust": 1
+   },
+   "clear": [
+    [
+     0.48,
+     1.64,
+     0.9
+    ]
+   ]
   },
-  "note_pavement": "13 Dec (Reef life, layered floor, lead r7h ask): pavement class: on the floor's exposed pavement only low/small kinds, drawn <= ~0.5 m, half kept near rock, 20 % further out. Active only with a --floor skin (floor_from)."
+  "note_pavement": "13 Dec (Reef life, layered floor, lead r7h ask): pavement class: on the floor's exposed pavement only low/small kinds, drawn <= ~0.5 m, half kept near rock, 20 % further out. Active only with a --floor skin (floor_from).",
+  "note_pavement_r7n": "14 Dec (lead r7n lost: pavement boulders/brains read as stamped 'plums', a second colour family on the sand): pavement = low crust only, within 0.7 m of rock above the floor (aprons), half kept, wide foreground centre [0.48, 1.64] r .9 kept empty."
  }
 }

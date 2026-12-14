@@ -27,6 +27,23 @@ while i < len(a):
         ks = None
         if val.rsplit(':', 1)[1][:1].isalpha(): val, kk = val.rsplit(':', 1); ks = set(kk.split(','))     # --add <grow>:x,y,r:<kind,...> takes only those kinds (one accent group as its own lever)
         src, c = val.rsplit(':', 1); x, y, R = circ(c); inn = [r for r in rows(json.load(open(src))) if inside(r, x, y, R) and (ks is None or r[0] in ks)]; cols += inn; log['add ' + c + (' ' + ','.join(sorted(ks)) if ks else '')] = len(inn)
+    elif op == '--thin':     # --thin x,y,r:share:nzmax:zmin  drop share of the colonies in the circle whose normal nz < nzmax and base z (layout, m) > zmin (hashed, stable)
+        c, sh, nzm, zmin = val.split(':'); x, y, R = circ(c); sh, nzm, zmin = float(sh), float(nzm), float(zmin); n0 = len(cols)
+        hsh = lambda r: (int(abs(r[1]) * 1000) * 73856093 ^ int(abs(r[2]) * 1000) * 19349663) % 1000 / 1000
+        cols = [r for r in cols if not (inside(r, x, y, R) and r[6] < nzm and r[3] + base.get('surface_y', 2.4) > zmin and hsh(r) < sh)]; log['thin ' + val] = n0 - len(cols)
+    elif op == '--scale':     # --scale x,y,r:q:factor  colonies in the circle at or above the q quantile of drawn size grow by factor (hero colonies bolder)
+        c, q, f = val.split(':'); x, y, R = circ(c); q, f = float(q), float(f); inn = [r for r in cols if inside(r, x, y, R) and r[0] not in ('halimeda', 'crust')]
+        if inn:
+            th = sorted(r[7] for r in inn)[int(q * (len(inn) - 1))]; nsc = 0
+            for r in inn:
+                if r[7] >= th: r[7] = round(r[7] * f, 4); nsc += 1
+            log['scale ' + val] = nsc
+    elif op == '--grass':     # --grass <fields.npz>  sand dwellers only inside the floor's seagrass pockets (grass_ok >= 0.5; lead r7n: sprigs on bare sand)
+        import numpy as np; F_ = np.load(val); b0 = F_['bounds']; rs = float(F_['res']); go = F_['grass_ok']; n0 = len(cols)
+        def gok(r):
+            lx, ly = lay(r[1], r[2]); j, i = int((lx - b0[0]) / rs), int((ly - b0[1]) / rs)
+            return 0 <= i < go.shape[0] and 0 <= j < go.shape[1] and go[i, j] >= 0.5
+        cols = [r for r in cols if r[0] not in ('halimeda', 'turtle_grass', 'seagrass') or gok(r)]; log['grass'] = n0 - len(cols)
     elif op == '--skin':     # re-check every kept colony on the CURRENT skin (layout items move between rounds; locked lists come from older skins):
         # world rule R16 hard ground (substrate.py: sand-rooted non-sand-dwellers go), keep_free spheres of placed items (centre inside the item bounds radius goes; skin 13 Dec: items seated hard like the rig)
         # and floating (no skin within 0.35 m goes). Crust is exempt from the keep check: a draped encruster at an item's foot is its collar (lead r7m grounding ask), not a clash
