@@ -57,7 +57,7 @@ def bedrock(G, rock, d_rock, r_eq_near, W, hills, U, rng, cam_xy, base=0.0):
     ben = ndimage.gaussian_filter(ben - ben.mean(), 0.06 / res)                  # risers soften over ~12 cm
     ben *= 0.6 * _sst(3.5, 1.0, d_rock) + 0.4                                     # strongest near the reef
     sw = np.zeros(shp)
-    for (x, y) in hills: sw = np.maximum(sw, 0.08 * np.exp(-((G.X - x) ** 2 + (G.Y - y) ** 2) / (2 * 0.8 ** 2)))
+    for (x, y) in hills: sw = np.maximum(sw, 0.14 * np.exp(-((G.X - x) ** 2 + (G.Y - y) ** 2) / (2 * 1.0 ** 2)))   # r14: a broad hard rise under each free colony (critic r13: colonies on bare sand)
     # talus: 8-15 cm at the contact, lee-biased, gone by ~1.2 rock radii
     reach = np.clip(1.2 * r_eq_near, 0.5, 1.5)
     env = np.clip(1 - d_rock / reach, 0, 1) ** 1.3 * (0.75 + 0.5 * W) * (~rock)
@@ -91,11 +91,11 @@ def transport(B, S, vx, vy, tau, res, steps=70, c=0.0016, diff=0.25, repose=0.55
     return t
 
 
-def solve(B, tau, W, vx, vy, res, near, rock, target=0.15, a=0.06, b=0.06, log=print):
+def solve(B, tau, W, vx, vy, res, near, rock, target=0.15, a=0.06, b=0.06, extra=0.0, log=print):
     """bisect the sand budget L0 so the exposed share (t < 1 cm) of the floor near the cameras hits target"""
     # sand fills the bedrock's lows: its level follows B smoothed over ~1.2 m (exposure at local highs: foot ramps, bench edges), lowered
     # along scour lanes, raised in the wake (veneers of a few cm, not a dune field)
-    S0 = ndimage.gaussian_filter(B, 1.2 / res) - a * ndimage.gaussian_filter(tau, 0.5 / res) + b * W
+    S0 = ndimage.gaussian_filter(B, 1.2 / res) - a * ndimage.gaussian_filter(tau, 0.5 / res) + b * W + extra
     m = near & ~rock
     lo, hi = -0.3, 0.3
     t = None

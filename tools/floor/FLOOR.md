@@ -159,3 +159,13 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Measured: pav/fine luminance in frame .85 (wide), .85 (player); albedo (.76,.72,.65) had landed at sand value (.92-.98).
 - Grid checks: exposed near cams 7.5 m2, 67 % touching feet (bar 90), 2 big components aspect 3.4/2.3 along flow, edge feathered 21 %
   (bar 50-60), crisp 15 % (bar 20-35), crisp up-current 41 % (bar 80). R16 26/26. Frames f16b key, f16c wide/player.
+
+## 0.14.0 (round 14; critic fable_v8_floor_r13_pair.md: 0.13 split, both runs ask 0.13 relief + 0.8 layers)
+- 0.13 veneer kept; its exposure (t < 1.2 cm, within 9 m of cameras, closed .25 m / opened .12 m, lobes >= .5 m2) + every footprint
+  becomes raised limestone PLATES (plates.py, one per outline): 3-8 cm proud, undercut down-current, sand feathered 20-40 cm over the
+  up-current edge, grey-green (rock x1.05, .95/1.03/.94). Colony swell .14 m sigma 1 m so free colonies sit on lobes, not in bowls.
+- Up-current scour moat (-5 cm face_up, .3 m) in the sand level; lee drift capped at 4 cm + 18 % of rock height.
+- Aprons: 3-5 soft cobbles (p 3.5-4.5, .18-.30 m, 40-55 % buried) in the up-current moat; rock-mesh clasts removed (pawn/stub).
+- Mounds only on flat sand (slope < 3 deg). Footprints forced bare after plates; v13 hard includes footprints (R16 26/26).
+- Measured: plate/fine-sand luminance in frame .89 wide, .88 player (target .85-.90). View pav key .25 wide .32 player .19.
+- Frames f17a key/player/wide.

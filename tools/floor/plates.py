@@ -115,7 +115,7 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7),
     rl = lip * (0.012 + 0.012 * np.clip(0.5 + _noise1(s_, rng, 0.4) / 2, 0, 1))   # r12: lip scales with the plate's thickness (1-3x)
     th = np.linspace(0, np.pi / 2, 5)[1:]
     prof = [(0.03, -foot), (0.018, -0.045), (0.0, -0.02)] + [(None, k) for k in range(len(th))]
-    fu = np.asarray(flow, float) / (np.linalg.norm(flow) + 1e-9); lee = np.clip(-(nrm @ fu), 0, 1)   # r12 (critic r11): hard undercut on the UP-current edge (the scoured third)
+    fu = np.asarray(flow, float) / (np.linalg.norm(flow) + 1e-9); lee = np.clip(nrm @ fu, 0, 1)   # r14 (critic r13): undercut down-current
     under = [0.01 + 0.03 * lee, 0.004 + 0.022 * lee, 0.0] + [rl * (1 - np.cos(t_)) for t_ in th]
     dzs = [-foot, np.minimum(-0.045, -rl - 0.02), -rl - 0.004] + [-rl * (1 - np.sin(t_)) for t_ in th]
     rings = [outer - nrm * np.asarray(o_)[..., None] if np.ndim(o_) else outer - nrm * o_ for o_ in under]
