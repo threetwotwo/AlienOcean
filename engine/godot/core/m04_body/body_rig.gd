@@ -1175,6 +1175,15 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		arms[k] = ik
 		var hk := "handLMat" if k == "armL" else "handRMat"
 		var hbas := _bslerp(ra * a[hk].basis.orthonormalized(), b[hk].basis.orthonormalized(), t)
+		if o.get("legs_local", false) and not thalassa_exact and not PoseRide.hand_cross_fault:
+			# (motion10 r1) ROOT, the same as the free foot's below (drawn frames, a ride's release, B54b/c 7.97 s: the hand
+			# turned 63 deg in one tick on main, 82-91 with her let go lying as she rode): the hand's frame was blended in
+			# the WORLD, between two poses whose bodies point different ways. The blend took it the short way round between
+			# two frames up to half a turn apart, through its own forearm (the wrist's range then turned it back to the
+			# nearer stop), and where they passed half a turn apart the short way changed sides between two ticks. A free
+			# hand belongs to its forearm: what is blended is the wrist's own bend (each pose's hand frame against its
+			# forearm), laid on the forearm drawn
+			hbas = _shin_basis(ik) * _bslerp(_shin_basis(a[k]).transposed() * a[hk].basis.orthonormalized(), _shin_basis(b[k]).transposed() * b[hk].basis.orthonormalized(), t)
 		if absf(lean) > 1e-5: hbas = Basis(pb.x.normalized(), -lean) * hbas
 		hands[hk] = Transform3D(hbas, ik.eff)
 	var feet: Array = o.get("feet", [])
