@@ -138,3 +138,9 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 
 ## 0.11.1 (robustness; lead layout v0.4.20 pair: 0.5 m colony move split one plate into 4-6)
 - Colony groups by union-find (link 3.0 m; the old first-match loop never merged groups a later colony bridged); plate outlines within 0.5 m close into one (buffer .25/-.25). Plus 0.11.0 has no Voronoi split. Test: fg staghorn moved 0.5 m -> 4 plates both ways (0.11.0: 4 -> 5).
+
+## 0.12.0 (round 12, vs r7x; critic fable_v8_floor_r11_pair.md, 0.11.0 split)
+- Plates only in scour zones (tau > p65 closed, gate chan, colony needs): 0.7 % of grid (0.11: 2.8 %), proud 2/3/4.5/6 cm with lip scaled to it, three-scale per-plate outline rhythm, no edge chips, ~2/3 of each rim under sand drift and the up-current third bare with the undercut, colour rock x0.95 cooler (0.8.0 lilac-grey family), 1-3 solution pits 10-18 cm / 2.5 cm on plates > 1 m2.
+- Aprons: 3-4 large + 8-12 medium + 10-16 small within 1.5 rock radii (.5-1.4 m), cobbles p4-5 sunk 30-50 % at x0.82 rock value, 40 % of the smaller pieces dead coral branch fragments (L/7 thick), darker.
+- Coarse shell band ~0.5 m round every apron (hash + warm); ripple strength in 1.5 m bands over open sand. Sand colour untouched.
+- Check frames f15a key/player/school. R16 26/26.

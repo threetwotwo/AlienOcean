@@ -53,13 +53,14 @@ def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=
         # holes inside the plan are the mask's own (eg a rock foot): keep them
         ring, s = _resample(np.asarray(orient(p, 1.0).exterior.coords)[:-1], 0.025)
         amp = rng.uniform(*bite)   # r8: multi-scale broken edge (r7's single 0.3 m wave repeated as a scallop): 0.9 m swing + 0.17 m + chips
-        ring = ring + _normals(ring) * (1.3 * amp * _noise1(s, rng, 0.9) + 0.5 * amp * _noise1(s, rng, 0.17))[:, None]
+        lam_ = rng.uniform(0.6, 1.4)   # r12 (critic r11: one scallop rhythm): per-plate wavelengths, three scales
+        ring = ring + _normals(ring) * (1.6 * amp * _noise1(s, rng, 2.3 * lam_) + 1.0 * amp * _noise1(s, rng, 0.9 * lam_) + 0.35 * amp * _noise1(s, rng, 0.21 * lam_))[:, None]
         q = Polygon(ring).buffer(0)   # r9 (critic r8: tan sand holes with a crisp lip): no holes; a plate runs on under a rock foot
         q = q.buffer(-open_r).buffer(open_r)       # round the corners (soft broken edges, no spikes)
         from shapely.geometry import Point
         bd = q.exterior if q.geom_type == 'Polygon' else None
         if bd is not None:
-            for _ in range(int(bd.length / 0.8)):
+            for _ in range(0):   # r12 (critic r11: crenellated cut-outs): no edge chips
                 pt = bd.interpolate(rng.uniform(0, bd.length)); q = q.difference(Point(pt.x, pt.y).buffer(rng.uniform(0.05, 0.14), 6))
             q = q.buffer(0)
         for g in getattr(q, 'geoms', [q]):
@@ -97,7 +98,7 @@ def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=
     return out_plan, plates
 
 
-def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7)):
+def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7), lip=1.0):
     """ztop(x, y) -> top height (array). Returns V (n,3), F (m,3), C (n,3) linear colour, from col_fn(x, y, z, kind) kind 0 top 1 side"""
     from shapely.geometry.polygon import orient
     from shapely.geometry import Point
@@ -111,10 +112,10 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7))
     # r9 (critic r8: no thickness, cut-paper outline): a SOFT ERODED LIP = a quarter-round of radius rl 2-3.6 cm (varying along the rim at
     # ~0.4 m) from the riser into the top, so the edge catches light above and shades below; undercut only on the down-current edge
     s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(outer, axis=0).T))]   # arc length
-    rl = 0.03 + 0.015 * np.clip(0.5 + _noise1(s_, rng, 0.4) / 2, 0, 1)   # r11 (critic r10): a 3-4.5 cm bevelled lip
+    rl = lip * (0.012 + 0.012 * np.clip(0.5 + _noise1(s_, rng, 0.4) / 2, 0, 1))   # r12: lip scales with the plate's thickness (1-3x)
     th = np.linspace(0, np.pi / 2, 5)[1:]
     prof = [(0.03, -foot), (0.018, -0.045), (0.0, -0.02)] + [(None, k) for k in range(len(th))]
-    fu = np.asarray(flow, float) / (np.linalg.norm(flow) + 1e-9); lee = np.clip(nrm @ fu, 0, 1)   # r8: undercut only on the down-current edge
+    fu = np.asarray(flow, float) / (np.linalg.norm(flow) + 1e-9); lee = np.clip(-(nrm @ fu), 0, 1)   # r12 (critic r11): hard undercut on the UP-current edge (the scoured third)
     under = [0.01 + 0.03 * lee, 0.004 + 0.022 * lee, 0.0] + [rl * (1 - np.cos(t_)) for t_ in th]
     dzs = [-foot, np.minimum(-0.045, -rl - 0.02), -rl - 0.004] + [-rl * (1 - np.sin(t_)) for t_ in th]
     rings = [outer - nrm * np.asarray(o_)[..., None] if np.ndim(o_) else outer - nrm * o_ for o_ in under]
