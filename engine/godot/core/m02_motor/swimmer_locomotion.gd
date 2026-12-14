@@ -727,6 +727,8 @@ var att_roll := 0.0                          # rad: her bank (as body_rig's body
 var att_roll_rate := 0.0                     # rad/s
 var att_roll_acc := 0.0                      # rad/s2: its last change of rate (the rig's roll spring is fed it)
 var att_steer := 0.0                         # 0..1: she steers (the stick held, in the water)
+const ATT_STEER_S := Vector2(0.05, 0.03)       # s: her steering's effort follows att_steer with these time constants, coming on and letting go (see _update_swim)
+var _steer_w := 0.0                          # 0..1: her steering's effort now
 var att_turn_auth := 1.0                     # (swim r11) 0..1: how far her bank holds the turn she means (her heading's and her travel's authority to turn; 1 at rest and when not steering)
 var _view_rate := 0.0                        # rad/s: the view's turn, eased (what her steering feeds forward)
 var _view_yaw0 := NAN
@@ -1305,7 +1307,7 @@ func set_pose(p: Vector3, y: float, pt: float) -> void:
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
 	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; att_live = 1.0     # (attitude) placed, she floats
 	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0; _launch_palms = false; att_pivot_w = 0.0
-	att_yaw = y; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = y; _view_rate = 0.0     # (swim r9)
+	att_yaw = y; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _steer_w = 0.0; _view_yaw0 = y; _view_rate = 0.0     # (swim r9)
 	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0     # (lever 5)
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
@@ -1443,7 +1445,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 			_kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
 			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
-			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
+			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _steer_w = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
 			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
 		_breach_t = -1.0
@@ -2143,7 +2145,17 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			att_live = lerpf(att_live, 1.0 if underwater else 0.0, exp_k(4.0, h))
 			# (swim r9) her heading and bank: she steers while the stick is held in the water (see the block; swim r10: the
 			# view's turn and her steering are taken once a tick, before the sub-steps)
-			_att_turn_step(h, att_steer, yaw_i, _view_rate, underwater)
+			# ROOT (drawn frames, check_drawn D1: B44 at 8.00 s, head 33 mm and spine_03 16 mm against the pelvis in one tick
+			# as the stick came on with the view 30 deg off her heading): att_steer is a switch, so her heading's servo came on
+			# whole in one tick (0 -> 22 rad/s2) and went off whole as she let go. The rig bows her spine and twists her hips
+			# by her turn's RATE (body_rig carve_lat, pelv_twist), so a step of her turn's acceleration is a step of their
+			# speed: her waist left her line at 1 m/s from rest in one tick, her pelvis' frame turning 5.7 deg a tick. Her
+			# steering is an effort that builds and lets go over ATT_STEER_S: her turn's acceleration is continuous
+			# (letting go is quicker than taking hold, ATT_STEER_S.y: eased out over 0.08 s her turn ran on, J71 turn exit
+			# head_rate_rise 1.19 at 120 Hz against 1.15. B44's arm solver is touchy to these: at 0.04 / 0.04, 0.06 / 0.04 and
+			# 0.10 / 0.05 its left elbow's bend flips for one tick at 6.80 s at 20 Hz, J3; a latent fault of the arm's)
+			_steer_w += (att_steer - _steer_w) * (1.0 - exp(-h / (ATT_STEER_S.x if att_steer > _steer_w else ATT_STEER_S.y)))
+			_att_turn_step(h, _steer_w, yaw_i, _view_rate, underwater)
 			# (swim r8) she turns about her centre of mass, ATT_PIVOT behind her eye (the motor's place) along her body: in
 			# open water, where the rig draws her pitch from this attitude (off the sand and the surface's tread it levels
 			# her itself, as body_rig near_bottom: the clearance she will have 0.9 s on, sinking)
