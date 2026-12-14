@@ -20,11 +20,14 @@ from .fins import build_fins, ray_json, RAYFIT
 from .checks import LOD0_TRIS, EYE_TRIS_MAX
 from . import rig as RIG
 from .eye_look import maps as eye_maps
+from . import ao_style
 
 
-def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None):
+def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, style=None, ao=None):
     T0 = time.time(); os.makedirs(out, exist_ok=True)
-    rec = adapt(record_path, style)
+    LK = ao_style.profile(ao)           # AO_STYLE candidate coat (ao_style.py: env AO_STYLE or ao); None = today's build, unchanged
+    rec = adapt(record_path, ao_style.record_style(LK, style) if LK else style)   # a style's form knobs (nemo: eye) ride record.stylize
+    if LK: ao_style.apply_record(rec, LK); rec['_look'] = LK
     form = Form(rec)
     chart = Chart(form)
     B = build_cage(form, chart, rec, debug_dir=out if debug else None)
@@ -32,7 +35,8 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     # fins before the body bake: a grown coat layer with fins true solves body and fin cards together (coat/grown.py), and paints the fin atlas
     # the fin rays get what LOD0's triangle budget leaves after the body and both eyes (fins.fit_rays)
     nq0 = sum(len(f) == 4 for f in B.mesh.faces); nt0 = sum(len(f) == 3 for f in B.mesh.faces)
-    fins = build_fins(form, rec, out, tris_left=LOD0_TRIS - (2 * nq0 + nt0) - len(B.eye['rims']) * EYE_TRIS_MAX)
+    # a style candidate draws no ray tubes (sub-pixel lines at the game cameras: H2); its rays live in the fin atlas only
+    fins = build_fins(form, rec, out, tris_left=0 if LK else LOD0_TRIS - (2 * nq0 + nt0) - len(B.eye['rims']) * EYE_TRIS_MAX)
     t_b = time.time()
     map_prov = bake_body(B, uvr, res, out, fins=fins)
     t_bake = time.time() - t_b
@@ -58,14 +62,14 @@ def write(B, uvr, fins, eyes, rec, form, map_prov, out, stats):
                     gill_flaps=[list(map(int, s['A'])) for s in G.slits], gill_rows=[[list(map(int, r)) for r in s['rows']] for s in G.slits], jaw_joint=rec['jaw_joint'], opercle_hinge=rec['opercle_hinge'],
                     gill_v=dict(edge=[[float(x), float(form.vedge_z(x))] for x in np.linspace(form.vedge['xa'], form.vedge['xc'], 16)], under=form.vunder, apex=G.apex) if G.apex else None)   # the built gill V: pose.cover_weights, pose.flare
     json.dump(dict(faces=[list(map(int, f)) for f in mesh.faces], ftag=mesh.ftag, uv=[u.tolist() for u in uvr['face_uv']],
-                   fins={k: dict(V=v['V'].tolist(), F=v['F'], UV=v['UV'].tolist(), T=v['T'], R=ray_json(v)) for k, v in fins.items()},
+                   fins={k: dict(V=v['V'].tolist(), F=v['F'], UV=v['UV'].tolist(), T=v['T'], R=ray_json(v), **({'fan': v['fan_grid']} if v.get('fan_grid') else {})) for k, v in fins.items()},
                    s_uv=float(uvr['s_uv']), rolls=B.rolls(), junctions=B.junctions(), commissures=B.commissures, openings=openings,
-                   sharp=[[int(a), int(b)] for a, b in B.sharp], sink=sorted(int(v) for v in B.sink), walls=sorted(int(v) for v in getattr(B, 'walls', ())), plate_rows=B.plates.rows, nostrils=B.nostrils,
+                   sharp=[[int(a), int(b)] for a, b in B.sharp], tail_edge=[int(v) for v in B.tail_ring], sink=sorted(int(v) for v in B.sink), walls=sorted(int(v) for v in getattr(B, 'walls', ())), plate_rows=B.plates.rows, nostrils=B.nostrils,
                    eyes=[dict(c=e['c'].tolist(), n=e['n'].tolist(), r=e['r'], r_side=e['r_side'], side=e['side'], optics=e['optics'], shells=e['shells'], uv=e['uv']) for e in eyes],
                    eye=form.EY, SL_mm=rec['SL_mm'], xend=form.XEND, bones=rec['bones'], head_end=RIG.head_end(rec), species=rec['species'], style=rec.get('style', {}), hamp=HAMP,
                    input_faults=rec['input_faults'], inputs=rec['provenance'], defaults_used=rec['defaults_used'],
                    parts=dict(eyes=len(B.eye['rims']), fins=sorted(fins.keys())), form_rules=dict(paired_fins=getattr(form, 'PAIRED', {}), orbit_lift_pctSL=round(form.ORBIT_LIFT * 100, 2), jaw_lift_pctSL=round(form.JAW_LIFT * 100, 2), orbit=form.ORBIT),
                    uv_relax={str(k): v for k, v in uvr['uv_relax'].items()},
                    provenance=form.provenance() + map_prov,
-                   stats=stats),
+                   stats=stats, **({'ao_style': rec['ao_style']} if rec.get('ao_style') else {})),
               open(os.path.join(out, 'cage.json'), 'w'))

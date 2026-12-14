@@ -26,9 +26,15 @@
 ##      accelerations go through the Katz split
 ##   D9 graded alarm (schoollab v31): only the actor's own startles and the first burst_hops (1) hops of the wave burst;
 ##      later hops are agitated (AGITATED 0.45: a turn away and 1.35 x speed); burst_hops < 0 = school.py (the golden)
-##   D10 real senses (11 Dec, fish_senses.gd): each fish's awareness of each actor comes from vision (water clarity, light,
+##   D11 real senses (11 Dec, fish_senses.gd): each fish's awareness of each actor comes from vision (water clarity, light,
 ##      her lamp, the blind cone behind), the lateral line (her moving water, close) and hearing (her noise); every
 ##      reaction to her (making way, circling, the ring, escort, startles) is scaled by it. senses = false: omniscient
+##   D10 a lead path (v8 life, 13 Dec 2026): a few INFORMED fish (Couzin et al. 2005, "Effective leadership and decision-making
+##      in animal groups on the move": ~5-10 % informed fish steer a whole school) pursue a point that travels a closed path
+##      (p.path, BL from origin; p.path_v BL/s; p.lead_n fish; gain g_lead; pursuit point lead_ahead BL ahead), easing their speed
+##      to keep that distance; the rest only school, and the home tether (R_home) follows the travelling point, so a straggler
+##      comes back. The school strings out behind its leaders and bends where the path turns (the comma a real school draws as it
+##      turns). No path = no change (every rule above, the golden trace and its random sequence are untouched).
 extends RefCounted
 
 const Rng := preload("res://core/m31_school/school_rng.gd")
@@ -49,17 +55,17 @@ var flow := Vector3.ZERO        # BL/s, the water current at the school
 var actors: Array = []          # M08 perceived actors: [{pos: Vector3 m, vel: Vector3 m/s, radius: m, kind: "player"|"predator",
                                 #   optional axis: Vector3, half_len: m (a capsule)}]
 var water_c := 0.2              # beam attenuation at green, 1/m (fish_senses: sighting range 4.8 / c = 24 m)
-var senses := true              # D10: fish react to an actor only once they sense it (false = omniscient, the golden)
-var aware := {}                 # D10: actor id -> PackedFloat64Array(N) awareness 0..1 per fish
-var _noise_prev := {}           # D10: actor id -> last step's noise source level (sound onsets)
-var occ_rays := 4               # D10 occlusion: line-of-sight rays per actor per step (main thread), round robin over the
+var senses := true              # D11: fish react to an actor only once they sense it (false = omniscient, the golden)
+var aware := {}                 # D11: actor id -> PackedFloat64Array(N) awareness 0..1 per fish
+var _noise_prev := {}           # D11: actor id -> last step's noise source level (sound onsets)
+var occ_rays := 4               # D11 occlusion: line-of-sight rays per actor per step (main thread), round robin over the
                                 #   school: every fish re-tested every N / occ_rays steps (120 fish: 1 s)
 var _occ := {}                  # actor id -> PackedByteArray(N): 1 = rock between her and that fish (vision blocked)
 var _occ_cursor := {}           # actor id -> next fish to test
 var _occ_now: Array = []        # this step's _occ per actor index (empty = none tested)
 var occ_cast := 0               # rays cast in the last world_queries (diagnostics, the budget check)
-var _aw := PackedFloat64Array() # D10: this step's awareness, actor-major [ai * N + i] (written in place, no copies)
-var _sense_pre: Array = []      # D10: per actor fish_senses.prepare() numbers for this step
+var _aw := PackedFloat64Array() # D11: this step's awareness, actor-major [ai * N + i] (written in place, no copies)
+var _sense_pre: Array = []      # D11: per actor fish_senses.prepare() numbers for this step
 var by_sound := 0               # fish startled by a sound onset this step
 var spheres: Array = []         # [(centre BL, radius BL)]: test obstacles (school.py's own), world rocks come from env
 
@@ -101,6 +107,11 @@ var _floor_y := PackedFloat64Array()   # floor under the fish (BL, relative to o
 var _surf_y := 1.0e9                   # water surface (BL, relative to origin)
 var hits := 0                          # swept-segment guard catches (a fish that would have entered rock)
 
+# D10 lead path (arc-length table of the closed path, BL)
+var _path := PackedVector3Array()
+var _path_s := PackedFloat64Array()     # cumulative arc length at each vertex; last = the loop's length
+var lead_pt := Vector3.ZERO             # the travelling point now (BL from origin): the tether's home while a path is set
+
 ## p: species parameters (school_species.gd fills defaults). seed: the school's seed.
 func setup(params: Dictionary, n: int, seed_: int, body_m: float, origin_m: Vector3, home_rel_bl = null) -> void:
 	p = params.duplicate()
@@ -134,7 +145,62 @@ func setup(params: Dictionary, n: int, seed_: int, body_m: float, origin_m: Vect
 		_wall_n[i] = Vector3.UP
 		_floor_y[i] = -INF
 	x_prev = x.duplicate()
+	set_path(p.get("path", []))
 	assert(p.look_R >= p.env_period * p.burst_v * dt, "look_R must cover a burst between world queries")
+
+## D10: the lead path, closed polyline in BL from origin ([] = none). Samples are taken on arc length, so the point moves evenly.
+func set_path(pts: Array) -> void:
+	_path = PackedVector3Array(); _path_s = PackedFloat64Array()
+	if pts.size() < 3: return
+	var acc := 0.0
+	for q in pts.size() + 1:
+		var v: Vector3 = pts[q % pts.size()]
+		if q > 0: acc += v.distance_to(_path[q - 1])
+		_path.append(v); _path_s.append(acc)
+	p.path = pts
+	lead_pt = path_at(p.get("path_phase", 0.0))
+
+func has_path() -> bool:
+	return _path.size() >= 4
+
+func path_length() -> float:
+	return _path_s[_path_s.size() - 1] if has_path() else 0.0
+
+## The point at arc length s along the closed path (wraps), BL from origin.
+func path_at(s_: float) -> Vector3:
+	if not has_path(): return Vector3.ZERO
+	var L_ := path_length()
+	var u := fposmod(s_, L_)
+	var lo := 0; var hi := _path_s.size() - 1
+	while hi - lo > 1:
+		var mid := (lo + hi) >> 1
+		if _path_s[mid] <= u: lo = mid
+		else: hi = mid
+	var seg := maxf(_path_s[hi] - _path_s[lo], 1e-9)
+	return _path[lo].lerp(_path[hi], (u - _path_s[lo]) / seg)
+
+## Where the path's travelling point is at sim time t_ (arc length, BL).
+func path_s_at(t_: float) -> float:
+	return float(p.get("path_phase", 0.0)) + float(p.get("path_v", p.v0)) * t_
+
+## D10 start: the school strung out BEHIND its starting point along the path (length len_bl), heading along it, so the first
+## seconds show a school on its way, not a cloud turning to find the path. Uses the school's own random stream (only schools
+## with a path call this; the golden never does).
+func spawn_on_path(len_bl: float, width_bl: float) -> void:
+	if not has_path(): return
+	var s0 := path_s_at(0.0)
+	for i in N:
+		var u: float = rng.uniform()
+		if i < int(p.get("lead_n", 0)): u *= 0.12     # the informed fish start at the head
+		var sp: float = s0 - u * len_bl
+		var c := path_at(sp)
+		var tg := (path_at(sp + 0.5) - path_at(sp - 0.5)).normalized()
+		var side := tg.cross(Vector3.UP).normalized()
+		var w: float = width_bl * (1.0 - 0.6 * u)          # the tail thinner than the head
+		x[i] = c + side * (rng.normal() * w * 0.5) + Vector3.UP * (rng.normal() * w * 0.2)
+		e[i] = (tg + Vector3(rng.normal(), rng.normal() * 0.1, rng.normal()) * 0.15).normalized()
+	x_prev = x.duplicate()
+	lead_pt = path_at(s0)
 	assert(2.0 * p.overlap <= p.grid_cell, "D7 close pairs are collected from grid ring 1 (d < grid_cell)")
 
 ## Overwrite the state (golden traces): arrays in BL / BL/s.
@@ -182,7 +248,8 @@ func _build_grid(cs: float) -> void:
 		else: _grid[k] = PackedInt32Array([i])
 
 # ---------------------------------------------------------------- one step
-## env (all optional, metres): floor_height(x, z) -> float (-INF none), water_y(x, z, t) -> float,
+## env (all optional, metres): floor_height(x, z) -> float (-INF none), floor_below(x, y, z) -> float (the floor under that point;
+##   preferred), water_y(x, z, t) -> float,
 ##   nearest_surface(p, r) -> {dist, normal, point} or {}, segment_hit(a, b) -> {point, normal} or {}, current(p, t) -> Vector3
 func step(env: Dictionary = {}) -> void:
 	var kk: int = p.k
@@ -376,8 +443,19 @@ func step(env: Dictionary = {}) -> void:
 			var sl := pre[2]
 			pre.append(1.0 if sl - float(_noise_prev.get(String(actors[ai].get("id", "a%d" % ai)), sl)) >= 15.0 else 0.0)
 			_sense_pre.append(pre)
+	# D10 lead path: the travelling point (the tether's home) and the leaders' pursuit point
+	var lead_on := has_path()
+	var lead_n: int = int(p.get("lead_n", 0)) if lead_on else 0
+	var lead_tgt := Vector3.ZERO
+	var lead_ahead: float = p.get("lead_ahead", 6.0)
+	if lead_on:
+		var s_now := path_s_at(t)
+		lead_pt = path_at(s_now)
+		lead_tgt = path_at(s_now + lead_ahead)
+		p.home = lead_pt
 	for i in N:
 		var xi := x[i]
+		var lk := 1.0      # D10: a leader's speed factor (1 for every other fish)
 		var ei := e[i]
 		var Si := S[i]
 		# keep off the floor and the surface, level the pitch (school.py's depth band, measured from the real floor)
@@ -408,6 +486,14 @@ func step(env: Dictionary = {}) -> void:
 			var dh := Vector2(hv.x, hv.z).length()
 			var pull := hv.normalized() * clampf((dh - p.R_home) / p.R_home, 0.0, 3.0) * (1.0 - 0.92 * obs_attr)
 			Si += (pull - ei * pull.dot(ei)) * 0.9
+		# D10: an informed fish pursues the point ahead on the path, and eases its speed to keep lead_ahead from it
+		if i < lead_n:
+			var lv := lead_tgt - xi
+			var ld := lv.length()
+			if ld > 1e-6:
+				var fl: Vector3 = lv / ld * float(p.get("g_lead", 1.0))
+				Si += fl - ei * fl.dot(ei)
+				lk = clampf(ld / lead_ahead, 0.7, 1.25)
 		# test spheres (school.py) and the world's rocks (D4): a push that fades over 1 BL from the surface
 		for sph in spheres:
 			var ov: Vector3 = xi - sph[0]
@@ -436,7 +522,7 @@ func step(env: Dictionary = {}) -> void:
 		for ai in actors.size():
 			var a: Dictionary = actors[ai]
 			var ap: Vector3 = _closest_on_actor(a, xi)
-			# D10: what this fish senses of her (fish_senses.gd); no reaction until it has
+			# D11: what this fish senses of her (fish_senses.gd); no reaction until it has
 			var rf := 1.0
 			var aw_i := 1.0
 			if senses:
@@ -583,7 +669,7 @@ func step(env: Dictionary = {}) -> void:
 		e[i] = en
 		turn_rate[i] = w
 		# speed
-		var vt: float = p.burst_v if burst else maxf(v0i[i] * (1.35 if agit else 1.0), flee_v)
+		var vt: float = p.burst_v if burst else maxf(v0i[i] * (1.35 if agit else 1.0) * lk, flee_v)
 		dvv[i] += (vt - v[i]) / (0.12 if burst else (p.tau_v if flee_v <= v0i[i] else p.flee_tau))
 		v[i] = clampf(v[i] + dvv[i] * dt, p.vmin * p.v0, p.burst_v + 2.0)
 	if senses:
@@ -678,6 +764,7 @@ func _closest_on_actor(a: Dictionary, q: Vector3) -> Vector3:
 func world_queries(env: Dictionary) -> void:
 	_occlusion_rays(env.get("segment_hit"))
 	var fh = env.get("floor_height")
+	var fb = env.get("floor_below")     # optional (x, y, z) -> the first floor BELOW that point (preferred over floor_height)
 	var wy = env.get("water_y")
 	var ns = env.get("nearest_surface")
 	var cur = env.get("current")
@@ -690,7 +777,10 @@ func world_queries(env: Dictionary) -> void:
 	for i in N:
 		if (i + steps) % per != 0: continue
 		var wpos := origin + x[i] * bl
-		if fh != null:
+		if fb != null:      # the floor under the fish itself (a lintel or a table plate above it is not its floor)
+			var f2: float = fb.call(wpos.x, wpos.y, wpos.z)
+			_floor_y[i] = (f2 - origin.y) / bl if f2 > -INF else -INF
+		elif fh != null:
 			var f: float = fh.call(wpos.x, wpos.z)
 			_floor_y[i] = (f - origin.y) / bl if f > -INF else -INF
 		if ns != null:
@@ -703,7 +793,7 @@ func world_queries(env: Dictionary) -> void:
 				_wall_pt[i] = (hit.point - origin) / bl
 				_wall_n[i] = hit.normal
 
-## D10 occlusion (main thread, physics): occ_rays rays per actor from her to the next fish in turn; a hit = rock between
+## D11 occlusion (main thread, physics): occ_rays rays per actor from her to the next fish in turn; a hit = rock between
 ## them, so that fish cannot see her (the lateral line and hearing go round rock). Only actors within the school's sight.
 func _occlusion_rays(seg) -> void:
 	occ_cast = 0

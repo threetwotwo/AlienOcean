@@ -16,7 +16,7 @@
 ##   G9 leaks        node count flat after warm-up; registry size constant through add/remove churn
 ##   G11 fish senses each school's light is FishSenses.light_level(the sky's light on the sea, its depth) and within
 ##                   0..1; the sky light used is the sky the last tick left (exact); the player's view carries her noise (88-150 dB);
-##                   R2's dawn raises the schools' light (M31 D10, thread "Make fish notice the girl")
+##                   R2's dawn raises the schools' light (M31 D11, thread "Make fish notice the girl")
 ##   G10 contract    no late registry writes; unknown plug mounts refused; pause runs only clock + world, nothing moves;
 ##                   mean tick under 5 ms (cloud CPU, headless; the fish schools' own phase is reported, not counted:
 ##                   the school module owns its budget)

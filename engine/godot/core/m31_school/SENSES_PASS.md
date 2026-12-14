@@ -1,7 +1,7 @@
-# M31 fish senses (D10): pass checks, written before the build (R16)
+# M31 fish senses (D11): pass checks, written before the build (R16)
 
 Owner: thread "Make fish notice the girl" (11 Dec 2026). Module: `core/m31_school/fish_senses.gd`, wired into
-`school_sim.gd` as D10. Test: `tests/test_fish_senses.gd` (`tests/run_fish_senses.sh`). The school checks S1-S19
+`school_sim.gd` as D11. Test: `tests/test_fish_senses.gd` (`tests/run_fish_senses.sh`). The school checks S1-S19
 (PASS.md) must still pass with senses on (S1 golden runs with senses off: school.py is omniscient).
 
 Principle (old design v0.9 §1.5, DESIGN.md §7): fish know about the girl only through real senses. No fish reacts to her

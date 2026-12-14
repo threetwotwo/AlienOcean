@@ -47,9 +47,8 @@ def split_from_corners(B):
         for k, v in enumerate(ch): rank.setdefault(v, k)
     # the mouth corner's spoke carries the corner out over the skin: every loop turns back on itself there, and the
     # diagonal that skips the spoke vertex leaves a sliver along the spoke (trevally: 0.9e-6 SL2, flipped at gape 10)
-    NT = len(B.mouth.MROWS[0])
-    for j in (B.mouth.jr, NT - B.mouth.jr):
-        for k, r in enumerate(B.mouth.MROWS): rank.setdefault(int(r[j]), k)
+    for k, r in enumerate(B.mouth.MROWS):           # (the last row is the head ring: the template's columns, not the lips')
+        for j in (B.mouth.jr, len(r) - B.mouth.jr): rank.setdefault(int(r[j]), k)
     faces = B.mesh.faces
     for k, f in enumerate(faces):
         c = [(rank[v], i) for i, v in enumerate(f) if v in rank]
@@ -82,12 +81,12 @@ def snap(P, N, f, reach=None, it=22):
 
 
 def snap_to_form(B, V):
-    """local feature snap onto the full form. Interiors and the tail pole do not move. Rims, orbit linings and the first lip
+    """local feature snap onto the full form. Interiors and the trailing edge do not move. Rims, orbit linings and the first lip
     loop follow the snap of their neighbours (harmonic fill of the offset field), so an unsnapped ring never sits below a
     snapped one (the eye-front fold, round 3). Returns (V, VN)."""
     mesh, M, E = B.mesh, B.mouth, B.eye; faces, ftag = mesh.faces, mesh.ftag
     VN = vnormals(V, faces)
-    feat = np.array([True] * len(V)); feat[[B.tail]] = False
+    feat = np.array([True] * len(V)); feat[list(B.tail_ring)] = False      # the trailing edge lies on the fin's plane (template.build_tail_edge)
     inner = set(v for f, t in zip(faces, ftag) if t in INNER_TAGS for v in f)          # cavity, passages, lips, slit lips
     feat[list(inner)] = False
     for _, t_ in E['tucks']: feat[t_] = False     # the orbit lining lies inside the socket (v0.2.0 had 21 folds from snapping it)

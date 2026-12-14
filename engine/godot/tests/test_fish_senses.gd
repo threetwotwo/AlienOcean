@@ -1,4 +1,4 @@
-## M31 fish senses (D10): pass checks F1-F11 (core/m31_school/SENSES_PASS.md). Engine-free: the sim runs in open water
+## M31 fish senses (D11): pass checks F1-F11 (core/m31_school/SENSES_PASS.md). Engine-free: the sim runs in open water
 ## (no env), so this is the fast loop; the school harness (tests/test_school.gd) runs S1-S19 on Jolt with senses on.
 ## Run: godot --headless --path . --script res://tests/test_fish_senses.gd -- [--out f.json]
 extends SceneTree

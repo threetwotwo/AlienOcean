@@ -1,6 +1,76 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (12 Dec 2026, M31 D10 round 3): rock blocks the fish's sight of her
+## 0.6.0-dev (14 Dec 2026, fish thread): fixed school clock for cost lines
+- FishSchool.restart(t, dt): the school starts again from its seed, as at _ready, and is stepped t s at a fixed dt (drawn each step).
+- perf_runner --school-t S: at each station (after its teleport) every school restarts and steps S s, so the fish in view are the
+  same in every run of a tree. Before, the schools ran on frame time from game start: A25 run twice moved keyframe_view's main
+  triangles 878,387 -> 967,355 (+10 %) and crossed two cost-line bars on an unchanged tree. With --school-t 20, two runs of
+  keyframe_view: 1,468,224 vs 1,466,709 triangles (0.1 %; the fish still swim during settle and measure).
+- cost_line.sh 0.2.0 passes --school-t 20 by default (COSTLINE_SCHOOL_T=off = the old clock, to compare with a pre-0.2.0 base).
+- S27 check (tests/test_school.gd): restart vs restart 0.0, restart vs a fresh school 0.0, planted step-on caught.
+## 0.6.0-dev (13 Dec 2026, style A lever a2): fish under a table coral or the arch's lintel keep their depth
+- Before: a fish's floor was the first face hit from 40 m ABOVE its home, so under a table plate or the arch's lintel that top face
+  was its floor and the depth band lifted it into the underside (S25: 90 % of fish-steps under a plate pressed within 0.15 m of
+  it; the swept guard kept them out of the rock, so they lay against it). After: the floor is the first face below the fish
+  (env floor_below; school_node._floor_below tries the old ray first and casts from the fish only when that face is above it, so
+  open-water fish are bit-identical). S25: 0 %.
+- Moves the baseline's school 0 slightly (a few of its fish swim under kf_table_5): life_probe school view box 200-774 -> 198-776 px.
+
+
+## 0.6.0-dev (14 Dec 2026, cost lever for a + b): fish too small on screen cast no shadow
+- Cost line A24+A25 (lead, c900449): keyframe_view shadow tris 531k -> 653k (+23 %). school_node shadow_px 16: a fish under 16
+  rendered px long (the lod_px measure) leaves the shadow proxy. Cloud perf runner, same checkout, 480x270: keyframe_view shadow
+  tris 673,455 -> 421,169 (-37 %, below A23); main draws/tris unchanged (162 / 980,840); floor_look_down unchanged.
+- Main draws (+17 / +22) are not touched: they are the wrasse's LOD0 surfaces in each pass plus the arch school's LOD2.
+
+## 0.6.0-dev (13 Dec 2026, v8 second species): sergeant major (Abudefduf vaigiensis) shipped for the schools
+- New export assets/creatures/abudefduf_vaigiensis (maker record damsel.json, body 0.11 m, LOD0 13.4k tris, 5 collision hulls,
+  rig checks RG1-RG3 pass) and school record 'damsel' (20 fish, home 0.8 m, coat = record's yellow back + five bars under style A
+  light terms: STAND-IN coat). S24 checks a group hangs over its coral. Not placed in lagoon_keyframe.json (the coherence lead
+  places it in the v8 layout). Known maker gate gaps shared with the other finished fish: OP3, GP1, GP3, UJ1, MX1, SR1, P8; coat:
+  the lower bar ends break into dots.
+
+## 0.6.0-dev (13 Dec 2026, style A lever b): the hero wrasse drawn with its coat (no more white fish)
+- Before: in PR 327's renders the hero wrasse was a flat pure-white silhouette (critics: "a missing material", odd one out, key and
+  wide capped at 6). After: it draws its warm coat, lit like the trevally (key view crop, before/after in the PR).
+- ROOT (two faults, one effect): (1) the project files store adds a C2PA provenance chunk (caBX, +5770 bytes, same pixels) to every
+  PNG uploaded to it, so the far LOD atlas's lock md5 (taken from the maker's file) never matched and tools/fetch_assets.py refused
+  it; (2) Godot's glTF importer links the far atlas (named in the material's extras, "beside the GLB") only if the PNG exists when
+  the GLB is FIRST imported, and keeps that result. A ~50 px wrasse is drawn at LOD1, so it took the glTF default white albedo.
+  Fixed where each starts: fetch_assets accepts a store PNG whose bytes minus caBX equal the lock md5 and writes the maker's bytes
+  back (checked on all six caranx_melampygus_nemo and thalassoma_lunare atlases); fish/creature_school_mesh.gd loads the atlas the
+  export names (alien_ocean.textures) whenever the import did not link one, and reports a named file that is missing.
+- Same fault on any machine that imported caranx_melampygus_nemo before its atlas was fetched: its far fish drew untextured too.
+  Where the import did link it, nothing changes (an imported texture is kept as it is).
+- S23 (no white fish): every LOD surface of every shipped school asset and style candidate has a coat texture; fails on the old
+  code (caranx_melampygus_nemo + thalassoma_lunare LOD1/LOD2), planted fault caught.
+- lagoon_keyframe.json: school 3 = hero wrasse (count 1, home [0.15, 2.3, 0.4], tether 0.45 m, host kf_table_5; v8 fields round 2).
+  Its coat is the record's warm round-6 coat under style A light terms: STAND-IN until a style A wrasse coat is grown.
+
+## 0.6.0-dev (13 Dec 2026, style A lever a): a juvenile trevally school through the open arch (split from PR 327)
+- Before (baseline A22): the key, wide and gate coherence views show no fish; the school view shows the two fixed trevally schools.
+  After: 120 juvenile trevally (0.2 m) on a ~42 m loop through the gate and round BEHIND the arch, seen through the opening in key,
+  wide and gate at the shot (life_probe t 6 s: key 58 of 120 seen at 13.6 m, wide 47 at 13.1 m, gate 63 at 10.7 m; school view: 46
+  far fish at 18.7 m behind school 0). Schools 0 and 1 are the baseline's, bit for bit (life_probe numbers identical to A4 / PR 329:
+  school camera pose, boxes, depths), so the school camera does not move. The lead's split of PR 327 (life round 2 lost key/wide/school
+  on the white wrasse and school 0; the arch school won the gate): plans/look/v8_life/v8_schools_fields.md.
+- M31 D11 lead path (core/m31_school/school_sim.gd): a few informed fish (Couzin et al. 2005) pursue a point travelling a closed path
+  and ease their speed to keep with it; the rest only school; the home tether follows the travelling point. The school strings out
+  behind its leaders and bends where the path turns (the comma). No path = no change (golden trace unchanged). S21 checks it.
+- FishSchool: path, path_speed_m, path_phase_m, lead_frac, home_radius_m, curious, spawn_len_m, a per-species look (school_species.json
+  'look', 'look_in_style'.<style> for a species without that style's export).
+- Fish placement is ONE manifest field shared with the coherence tools' v8 layouts: the dress manifest's `schools` (TestLevel
+  manifest_schools -> DressCell.school_configs). Each entry: home (required), frame ("world" = home in world metres; default the
+  layout frame through DressCell.to_world), species, count, size (body m), seed, path (+ path_phase_m, path_speed_m, lead_frac), tether,
+  curious, spawn_len_m, anchor + host (a hero's coral). No `schools` (or no manifest): the two trevally schools at the fixed homes.
+- world_dress/lagoon_keyframe.json `schools`: 0 and 1 = the fixed homes (frame world, seeds 1 and 2, record count and tether); 2 = the
+  arch school (seed 3). The hero wrasse is NOT in this lever (lever b: it renders flat white under AO_STYLE=nemo); its species record
+  and export lock entries ride along unused.
+- Not in this lever: the fish floor under overhangs (a school 0 fish under a table plate takes the plate's top for its floor) =
+  its own lever (it moves school 0 slightly).
+- tools/life_probe.gd: headless: fish per coherence camera (in frustum / seen past rock) at the shot's moment, a ray-cast depth
+  picture per view with the fish on it, a layout-frame plan with rock at fish height and the school paths.
+## 0.6.0-dev (12 Dec 2026, M31 D11 round 3): rock blocks the fish's sight of her
 - school_sim world_queries (main thread): occ_rays (4) line-of-sight rays per actor per step from her to the next fish in
   turn, through the school's own segment_hit; a hit hides her from that fish's vision (lateral line and hearing still go
   round rock). Skipped for actors beyond any fish's sight. A 120-fish school is re-tested every second.
@@ -10,7 +80,7 @@
   schools' main thread S10 0.82 vs 0.87 ms; senses +0.24 ms per 120-fish step on the worker. A staggered sense update
   was tried and dropped (awareness jumped 0.33 a step, failing F7).
 
-## 0.6.0-dev (12 Dec 2026, M31 D10 round 2): the fish see by the sky's light and hear her breath and splashes
+## 0.6.0-dev (12 Dec 2026, M31 D11 round 2): the fish see by the sky's light and hear her breath and splashes
 - fish_senses.light_level: the sky clock's light on the sea (lux) down to the school (Beer-Lambert, Kd = a + bb at green,
   0.06 /m here) mapped over fish vision's 5 decades (starlight 0 .. 100 lux 1; full moon 0.25). game_root sets every
   school's sim.light each tick from the sky the last tick left (before: never set, so schools always saw as at noon,
@@ -21,7 +91,7 @@
 - Checks F12, F13 (test_fish_senses.gd) and G11 (test_game_root.gd: all 4 cases pass at 30/60/120 fps, rates agree 0 cm).
 - No lamp yet in the game (only the test level's AO_TEST_LAMP light): actor field "lamp" is ready for it.
 
-## 0.6.0-dev (11 Dec 2026, M31 D10): fish notice the girl only through real senses
+## 0.6.0-dev (11 Dec 2026, M31 D11): fish notice the girl only through real senses
 - New core/m31_school/fish_senses.gd: vision (sighting range 4.8 / c from the water's beam attenuation, her size, her
   motion, ambient light, her lamp, the 60 deg blind cone behind), lateral line (her moving water, 1.5 source lengths x
   cube root of speed, all round, dark too, nothing when she is still), hearing (20 log r spreading against a 95 dB
@@ -69,6 +139,18 @@
   pushing on a steep ramp jittered the hands otherwise).
 - Still out of the people bands (INFO): walk cadence/stride (short quick steps), foot pitch (no heel strike/push-off),
   pelvis bob and list, run elbows too open. Next lever: the foot rocker and real double support.
+## 0.12.0-dev (4 Dec 2026, M12 streaming 0.2.0): the 4 x 4 km island world, streamed with no loading
+- AO_WORLD=island: the eroded atoll (World Sketch erosion grids, island 600 m at 1 m + flank 3.2 km at 8 m, falling to the
+  abyss past the flank) is one height record, core/world/world_height.gd; IslandTerrain now reads the same record.
+- TerrainCells: three CDLOD tiers (live 64 m at 2 m with height-map collision, far 256 m at 8 m, horizon 1 km at 32 m over the
+  whole world), each vertex carrying the coarser tier's height/normal/colour; the seabed shader morphs over a band so tiers
+  meet on identical geometry (no skirts, no cracks). Holes by in-place index writes. Builds on WorkerThreadPool; the main
+  thread adds cells within 0.8 ms. CellStreamer replans only after 2 m of travel (was every frame: 22-30 ms spikes).
+- ROOT (core): a cell could sit in both the live and far sets (801 pops in the old route test). ROOT (seams): live reach +
+  cell diagonal must stay inside the far morph band; far nodes are 256 m and setup refuses numbers that break it.
+- Water reads the world record through a 16 m depth map (water_depth_map global, sea_bathy).
+- Checks (tests/run_streaming.sh): S1 extent, S2 main-thread cost, S3 pop vs fog, S4 seams, S6 precision (no floating origin
+  needed), S7 budget, island world in GameRoot, planted faults; S5 10-minute memory soak.
 
 ## 0.6.0-dev (28 Nov 2026, M04 limb reflexes 0.1): hands and feet that feel the world, under the one brain
 - Gary 28 Nov: "add additional brains to hands and feet so everything moves more coherently and is context aware of the

@@ -17,6 +17,7 @@ var mesh_instance: MeshInstance3D
 var under_mat: ShaderMaterial
 var top_mat: ShaderMaterial
 var floor_map: SeaFloorMap
+var mirror: SeaMirror
 static var _globals_done := false
 ## the still level (m, Godot y) the sea is drawn at, set with the water_y global (GameRoot); NAN = not known, both sides drawn
 static var level := NAN
@@ -48,6 +49,7 @@ func _init() -> void:
 	mesh_instance.layers = 1 << (SeaFloorMap.SEA_LAYER - 1)   # never in the floor map's captures
 	add_child(mesh_instance)
 	floor_map = SeaFloorMap.new(); add_child(floor_map)
+	if SeaMirror.ON: mirror = SeaMirror.new(floor_map); add_child(mirror)   # lever AO_MIRROR_PLANAR=1: the underside's mirror as a planar reflection
 	# the tank's spray and spume off the breaking crests (SeaSpray: the sprite kit; drawn after the sea's top side)
 	add_child(SeaSpray.new())
 

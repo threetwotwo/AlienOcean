@@ -37,7 +37,7 @@ any module uses it.
 | m02_motor | swim / wade / walk locomotion, layered moves | core/swimmer-physics.js, core/mover.js |
 | m03_camera | no-cut camera | core/cinematic-camera.js |
 | m04_body | body rig: springs, IK, foot placement, swim and walk poses; character brain (gaze, glances, sound turns, hand touch, breath) and its sense context (POIs, line of sight; adapter: adapters/godot/brain_senses.gd) | core/ik-rig.js, ik-solvers.js, procedural-locomotion.js, ik-poses-world.js, physics-control.js, character-brain.js, style/runtime-senses.js (in progress) |
-| m12_streaming | open-world cell streamer (engine thread) | |
+| m12_streaming | open-world cell streamer 0.2.0 (live/far rings, replan on move), terrain mesher (CDLOD tiers, holes); plan + checks PLAN.md | |
 | m29_water_physics | buoyancy | |
 | m31_school | fish schools: the Nov 1 schooling paper's rules (numpy school.py port, golden-checked) + M08 perceived actors (school thread) | research/schooling/school.py (not Thalassa) |
 | m32_game | game root: actor registry, feature mounts (adapter: adapters/godot/game_root.gd, actor_rig.gd, game_services.gd; scene scenes/game.tscn) | style/runtime.js updateSimulation tick order, runtime-senses.js POI records, core/feature-mounts.js |
