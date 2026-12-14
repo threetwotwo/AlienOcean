@@ -58,6 +58,11 @@ def pull(lab, pal, s, cap, sigma, lw=0.5):
 
 def build(a):
     pal = palette(a.target); n = a.n
+    if a.warm_light:   # Gary 14 Dec "warmer sand, inviting, alive and soft": the target's light, low-chroma centres (lit sand) move to cream-gold
+        lmin, da, db = (float(v) for v in a.warm_light.split(','))
+        sel = (pal[:, 0] > lmin) & (np.hypot(pal[:, 1], pal[:, 2]) < 25.0)
+        pal[sel, 1] += da; pal[sel, 2] += db
+        print('warm_light: %d of %d centres moved by a* %+.1f b* %+.1f' % (sel.sum(), len(pal), da, db))
     g = (np.arange(n) + 0.5) / n * 255.0                                  # texel centres: Godot samples the LUT at uvw = colour, no half-texel offset
     r, gg, b = np.meshgrid(g, g, g, indexing='ij')                      # lut[r,g,b]
     rgb = np.stack([r, gg, b], -1)
@@ -89,6 +94,7 @@ if __name__ == '__main__':
     b = sp.add_parser('build'); b.add_argument('target'); b.add_argument('out')
     b.add_argument('--n', type=int, default=33); b.add_argument('--s', type=float, default=0.6)
     b.add_argument('--cap', type=float, default=8.0); b.add_argument('--sigma', type=float, default=7.0)
+    b.add_argument('--warm_light', default='', help='Lmin,da,db: shift the light low-chroma palette centres (lit sand) by (a*, b*)')
     p = sp.add_parser('apply'); p.add_argument('lut'); p.add_argument('inp'); p.add_argument('outp')
     a = ap.parse_args()
     if a.cmd == 'build': build(a)
