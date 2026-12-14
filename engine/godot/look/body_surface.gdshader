@@ -8,6 +8,7 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/body_masks.gdshaderinc"
 
 uniform float roughness_base : hint_range(0.0, 1.0) = 0.6;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
@@ -21,12 +22,13 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
-	ALBEDO = COLOR.rgb * tint;
+	ALBEDO = (masks_in_color ? body_masks_standin_albedo(COLOR.rgb) : COLOR.rgb) * tint;
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	// the same normal light() reads (NORMAL, flipped on back faces: cull_disabled), so the fill ratio light() divides out is the
 	// one ALBEDO carries; the vertex normal differed on back faces and down-facing skin glowed deep down (5 Dec)
 	float up = 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
 	if (water_fill_ao > 0.5) {
 		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
 		vec3 fr = w_fill_ratio(z, up);
@@ -38,13 +40,14 @@ void fragment() {
 		EMISSION = ALBEDO * w_fill(z, up);
 		AO = 0.0;
 	}
+	EMISSION += nemo_b * screen_ao(SCREEN_UV);
 }
 void light() {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float px = length(wpos - INV_VIEW_MATRIX[3].xyz) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
-	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }   // a local light (the test lamp): only the water between
+	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = w_box_level(wpos) > -1e8 ? caustic_sun(wpos, w_box_level(wpos) - wpos.y, vec3(0.0, 1.0, 0.0), px, TIME, caustic_strength) : 1.0; }   // a local light (the test lamp): only the water between
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);
 	float ndl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);

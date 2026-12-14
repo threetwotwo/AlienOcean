@@ -1,0 +1,35 @@
+{
+    "clothes": [],
+    "color_adjustments": {},
+    "expressions": [],
+    "eyebrows": "",
+    "eyelashes": "",
+    "eyes": "",
+    "eyes_material_settings": {},
+    "eyes_material_type": "MAKESKIN",
+    "hair": "",
+    "makeup": [],
+    "phenotype": {
+        "age": 0.2083333283662796,
+        "cupsize": 0.5,
+        "firmness": 0.5,
+        "gender": 0.0,
+        "height": 0.650390625,
+        "muscle": 0.5,
+        "proportions": 0.5,
+        "race": {
+            "african": 0.3333333432674408,
+            "asian": 0.3333333432674408,
+            "caucasian": 0.3333333432674408
+        },
+        "weight": 0.5
+    },
+    "proxy": "",
+    "rig": "game_engine",
+    "skin_material_settings": {},
+    "skin_material_type": "NONE",
+    "skin_mhmat": "",
+    "targets": [],
+    "teeth": "",
+    "tongue": ""
+}

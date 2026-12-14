@@ -579,7 +579,24 @@ GATED_R11_SETTLE = {
 INFO_R11_SETTLE = ("st_cross_ok", "st_cross_gap_s", "st_cross_diff")
 
 
+# (model-agnostic, Gary 13 Dec 21:55Z "nothing breaks when some newer model is used") the bands in metres of the arm's
+# reach were derived on the body the swim was tuned on (Thalassa's, upper arm 0.245 + forearm 0.228 m; see W_FRONT_R10);
+# on any body they scale by the dump's arm_k (that body's arms against those), as the rig's authored hand places do
+# (body_rig arm_place). Lengths in heights take the dump's own stature. Dumps without a body record are Thalassa's.
+ARM_M = {"w_below_lo", "w_below_hi", "w_front_lo", "w_front_hi", "w_out_hi", "wrist_pp_min"}
+ARM_K = 1.0
+
+
+def body_of(p):
+    """the dump's body record: (stature m, arm_k); Thalassa's (1.38, 1.0) if it has none"""
+    global HEIGHT, ARM_K
+    b = json.load(open(p)).get("body") or {}
+    HEIGHT = float(b.get("stature", 1.38)); ARM_K = float(b.get("arm_k", 1.0))
+    return HEIGHT, ARM_K
+
+
 def _gate(tag, m, checks):
+    checks = {k: ((v[0] * ARM_K, v[1] * ARM_K) + tuple(v[2:]) if k in ARM_M else v) for k, v in checks.items()}
     ok = True
     for k, (lo, hi, why) in checks.items():
         v = m.get(k)
@@ -596,6 +613,7 @@ def main(d, tick):
     if not os.path.exists(p):
         print("J71 swim: no dump %s" % p)
         return 1
+    body_of(p)
     for w, (t0, t1) in WINDOWS.items():
         s, dt = swim.load_rig("%s:%s:%s" % (p, t0, t1))
         m = swim.abzu(s, dt, HEIGHT)
@@ -855,7 +873,11 @@ def rates(da, ra, db, rb):
 # hands, knees and toes landing together, and rested propped on her arms) the dive onto the sand on B91's dump: the
 # descend button half pressed 0-4 s (as the game reads L2), the stick at 0.3 4-8 s with the view 17 deg down, let go
 # 8-12 s. tools/mocap/swim.py descent(): heights are her centre of mass's over the sand
-REST_DESCENT = (12.0, 16.0)    # (r2) B91 runs 16 s: let go at 8 s she coasts with her legs long (the fold waits for 0.8 m/s: fault 5) and folds into her trim 2.3-3.5 s on; her arms reach forward into the float arms as she slows. At rest from 4 s on: 12-16 s (the fin flutter's 2-4 s needs the room)
+REST_DESCENT = (16.0, 20.0)    # (r2) B91 runs 16 s: let go at 8 s she coasts with her legs long (the fold waits for 0.8 m/s: fault 5) and folds into her trim 2.3-3.5 s on; her arms reach forward into the float arms as she slows. At rest from 4 s on: 12-16 s (the fin flutter's 2-4 s needs the room)
+# (hover legs: RE-BASED 12-16 -> 16-20 s, B91 runs 20 s) her trim's legs trail now (m02 TRIM_LEGS 30 deg): across her travel
+# they are ~0.25 of broadside, the frog trim's shins ~0.55 (m02 legs_broadside, DRIFT_LEGS), so they brake her coast about
+# half as much: at 12 s she still drifted 0.54 m/s (frog trim 0.45) and 0.28 at 15.5 s (0.08), her arms still reaching
+# forward into the float arms (rest_wrist_under_max 0.151 at 20 / 30 Hz). Her coast ends ~4 s later: rest 16-20 s
 GATED_DESCENT = {
     "last1m_fwd_over_vert": (1.0, INF, "over the descent's last metre her forward speed is at least her vertical speed: she glides down onto the sand, she does not drop (round 8: 0.15)"),
     "last05_vy_max": (0.0, 0.5, "over its last 0.5 m she comes down at 0.5 m/s or less (round 8: 1.65)"),
@@ -866,9 +888,16 @@ GATED_DESCENT = {
     "tip_humps": (1, 1, "... in one bell"),
     "rest_trunk_lo": (80.0, 95.0, "let go, she rests hovering in a diver's trim: her trunk 80-95 deg from plumb ..."),
     "rest_trunk_hi": (80.0, 95.0, "... all through the rest"),
-    "rest_knee_lo": (70.0, 100.0, "... her knees bent 70-100 deg ..."),
-    "rest_knee_hi": (70.0, 100.0, "... all through it (round 8: 52-66, tapping the sand)"),
-    "rest_feet_up": (0.05, INF, "... her feet up (the ankles over the knees)"),
+    # (hover legs, Gary 11 Dec "hands only"; RE-BASED from 70-100 deg, the technical diver's frog-kick trim, knees at 90 and
+    # the shins straight up, which the new posture contradicts) a skin diver's slow low hover trails her legs out behind,
+    # nearly in her line: knees bent slightly, 20-45 deg in the reference (hover_legs/hover_legs.md), the fins a little
+    # raised. The band's floor is 15 (20 less the 5 deg the fin flick and each leg's own fold may take off it), its top
+    # 45 (the reference's); round 8's 52-66 (tapping the sand) and the old 84 both fail. The trim goal: m02 TRIM_LEGS.y 30 deg
+    "rest_knee_lo": (15.0, 45.0, "... her knees bent slightly, 15-45 deg (the legs trail; was 70-100, the shins up) ..."),
+    "rest_knee_hi": (15.0, 45.0, "... all through it (round 8: 52-66, tapping the sand; the frog trim before hover legs: 84)"),
+    "rest_feet_up": (0.05, INF, "... her feet a little up (the ankles over the knees: a 30 deg knee on a level thigh lifts the ankle ~0.16 m)"),
+    "rest_shin_trunk_max": (-INF, 35.0, "(hover legs) ... her shins within 35 deg of the trunk's line, trailing (the frog trim before: 82, straight up)"),
+    "rest_toe_min": (0.10, INF, "(hover legs) ... and her toes 0.10 m or more over the sand"),
     "rest_wrist_min": (0.15, INF, "... and her hands 15 cm or more off the sand (round 8: 2 cm, propped on them)"),
     "wrists_after_min": (0.15, INF, "let go, she does not come back onto her hands (from 1 s after letting go) ..."),
     "com_after_min": (0.30, INF, "... and stays hovering: her centre 0.3 m or more over the sand"),
@@ -922,6 +951,7 @@ def descent(d, tick):
     if not os.path.exists(p):
         print("J71 descent: no dump %s" % p)
         return 1
+    body_of(p)
     s, dt = swim.load_rig("%s:0:99" % p)
     m = swim.descent(s, dt, rest=REST_DESCENT)
     if "error" in m:

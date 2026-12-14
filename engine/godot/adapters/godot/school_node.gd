@@ -36,6 +36,7 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 @export var shadow_px := 16.0
 @export var look := {}                  # shader overrides (back_colour, stripe, ...)
 @export var collision_mask := 1
+@export var overrides := {}             # record values replaced for this school only (e.g. depth_lo/depth_hi/R_home in a small tank)
 @export var bank_gain := 1.0            # art multiplier on Thalassa's roll law (wildlife-ecosystem.js: 0.22 x yaw rate, cap 0.40 rad)
 ## D10 lead path (v8 life, 13 Dec 2026; core/m31_school/school_sim.gd): a closed path in world metres that a few informed fish
 ## follow; the school strings out behind them and bends where the path turns. [] = none (the school stays round its home).
@@ -45,7 +46,6 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 @export var lead_frac := 0.1            # share of informed fish (Couzin et al. 2005: ~5-10 % steer a school)
 @export var home_radius_m := -1.0       # tether radius round home (or the path's travelling point), metres; < 0 = the record's
 @export var spawn_len_m := -1.0         # a path school starts strung out over this length behind its head; <= 0 = from its count
-var params_over := {}                    # tests: raw sim parameter overrides (BL units), e.g. {"band_fit": false}
 @export var curious := -1.0             # calm-diver circling (Thalassa) gain; < 0 = the record's. A school on its way (a path) may set 0
 
 var sim
@@ -125,8 +125,7 @@ func _ready() -> void:
 	if use_asset and CreatureMesh.available(aid):
 		asset = CreatureMesh.load_species(aid, look)
 		if not asset.is_empty() and body_m <= 0.0: body_m = asset.bl_m     # body length from the glb (agreed with the maker)
-	params = Species.params(species_id, body_m)
-	params.merge(params_over, true)
+	params = Species.params(species_id, body_m, overrides)   # a place's own limits (a small tank's depth band, keys as the record: _m = metres)
 	if home_radius_m >= 0.0: params.R_home = home_radius_m / params.bl_m
 	if curious >= 0.0: params.curious = curious
 	if not tethered: params.R_home = 0.0
@@ -206,7 +205,10 @@ func _spawn_outside_rock() -> void:
 	sim.x_prev = sim.x.duplicate()
 
 func env() -> Dictionary:
+	# floor rays start above the home but never more than 0.5 m over the water there: a fish is never above its
+	# water, and a roof over the water (a tank's room, a cave ceiling over a pool) must not read as the floor
 	wq.top = home.y + 40.0
+	if water_y != null: wq.top = minf(wq.top, float(water_y.call(home.x, home.z, 0.0)) + 0.5)
 	var d := {"floor_height": wq.floor_height, "floor_below": _floor_below, "nearest_surface": wq.nearest_surface, "segment_hit": seg_fn}
 	if water_y != null: d["water_y"] = water_y
 	if current != null: d["current"] = current
@@ -562,3 +564,23 @@ static func fish_basis(fwd: Vector3, bank: float) -> Basis:
 
 func metrics() -> Dictionary:
 	return sim.metrics()
+
+## Start the school again from its seed, as at _ready, and step it t_s seconds at a fixed dt (drawn each step, so the drawn
+## heading, bank and swim phrases are where they would be). The fish then stand exactly where they stood the last time the same
+## school was restarted to the same time, whatever the frame rate and however long the program has run. perf_runner
+## --school-t (fixed school clock, 14 Dec): the schools simulate on frame time from game start, so at a late station the 120-fish
+## arch school was wherever the earlier stations' lavapipe frame times had put it, and one tree's cost line moved its fish
+## triangles by ~10 % between runs. The actors the game last handed it (the girl) stay as they are.
+func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	for c in get_children():
+		remove_child(c); c.free()      # the MultiMeshes and the shadow proxy: _ready builds them again
+	_mm.clear()
+	_acc = 0.0; _look_t = 0.0; _lod = PackedByteArray(); _perceive_last = {}; _actors_next = []
+	_bank = PackedFloat64Array(); _swim_ph = PackedFloat64Array(); _bc_t = PackedFloat64Array(); _bc_k = PackedFloat64Array()
+	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array()
+	look_u = PackedFloat64Array(); look_amp = PackedFloat64Array(); look_coast = PackedByteArray()
+	_cur = PackedVector3Array(); _ecur = PackedVector3Array(); _ph_cur = PackedFloat64Array()
+	_ready()
+	for k in roundi(t_s / dt): advance(dt)
+	sync()

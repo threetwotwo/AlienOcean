@@ -433,6 +433,33 @@ func _run() -> void:
 			_add("S20", "school fish textures clean at distance: every texture has mipmaps, no hashed fin web (BLEND fins cut at BLEND_CUT); planted no-mip + hashed fin caught",
 				got.no_mips.is_empty() and int(got.hashed_fins) == 0 and got.fin_cuts.size() > 0 and caught,
 				{"textures": got.textures, "no_mips": got.no_mips, "hashed_fins": got.hashed_fins, "fin_cuts": got.fin_cuts, "planted_caught": caught})
+	# S27: fixed school clock (perf_runner --school-t, 14 Dec): restart(t) puts every fish (sim and drawn heading) exactly where
+	# the same school restarted to the same time stood, whatever ran before; and where a fresh school stepped t at that dt stands.
+	# Planted: the same school stepped on without a restart must differ (the check can see a move).
+	if _want("S27"):
+		_new_world(); await _settle_physics()
+		var snap := func(sc: FishSchool) -> Array: return [sc.sim.x.duplicate(), sc.look_fwd.duplicate()]
+		var far := func(a: Array, b: Array) -> float:
+			var m := 0.0
+			for j in 2:
+				for i in (a[j] as PackedVector3Array).size(): m = maxf(m, (a[j][i] as Vector3).distance_to(b[j][i]))
+			return m
+		var s := _school("trevally", 60, 5, Vector3(0, -12, 0), true, true)
+		for k in 180: s.advance(1.0 / 60.0)
+		s.restart(2.0)
+		var a: Array = snap.call(s)
+		for k in 77: s.advance(1.0 / 45.0)
+		s.sync()
+		var moved: float = far.call(a, snap.call(s))
+		s.restart(2.0)
+		var b: Array = snap.call(s)
+		var f := _school("trevally", 60, 5, Vector3(0, -12, 0), true, true)
+		for k in 120: f.advance(1.0 / 60.0)
+		f.sync()
+		var c: Array = snap.call(f)
+		var d_ab: float = far.call(a, b); var d_ac: float = far.call(a, c)
+		_add("S27", "fixed school clock: restart(t) puts every fish (sim position, drawn heading) where the same school restarted to t stood and where a fresh school stepped t stands; stepping on without it moves them (planted)",
+			d_ab == 0.0 and d_ac < 1e-6 and moved > 1e-3, {"restart_vs_restart": d_ab, "restart_vs_fresh": d_ac, "planted_move": snappedf(moved, 0.0001)})
 	# S23 (fish lever b, 13 Dec 2026): no white fish. PR 327's hero wrasse drew flat white because its far LODs had no coat texture
 	# (the GLB was imported before its far atlas arrived, and the importer never relinks). Every school asset shipped (each species'
 	# asset and its style candidates) must give every opaque LOD surface a coat texture. Planted: a far surface without one is caught.
@@ -625,7 +652,7 @@ func _run() -> void:
 			s.species_id = "trevally"; s.count = 160; s.seed_ = 4; s.home = Vector3(0, -18.8, 0); s.tethered = true; s.threaded = true
 			s.use_asset = false; s.body_m = 0.52113; s.process_mode = Node.PROCESS_MODE_DISABLED
 			s.water_y = func(_x, _z, _t): return -17.6
-			s.params_over = {"band_fit": fit}
+			s.overrides = {"band_fit": fit}
 			world.add_child(s)
 			var rec := await _run_school(s, 40.0, 1.0 / 30.0)
 			var sim = s.sim
@@ -798,6 +825,30 @@ func _run() -> void:
 		if not s10_ok and OS.get_environment("AO_TIMING_GATE") != "1": print("REPORT S10 over its cloud limit (not gating; AO_TIMING_GATE=1 gates)")
 		_add("S10", "cost, 120 fish (cloud CPU): worker step <= 6 ms, main thread mean <= 0.8 ms, p95 <= 1.5 ms a frame (reported; gates with AO_TIMING_GATE=1)", s10_ok or OS.get_environment("AO_TIMING_GATE") != "1",
 			{"step_ms_mean": snappedf(rec.step_ms, 0.01), "main_ms_mean": snappedf(rec.main_ms_mean, 0.01), "main_ms_p95": snappedf(rec.main_ms_p95, 0.01), "main_ms_max": snappedf(rec.main_ms_max, 0.01), "wait_ms_mean_headless": snappedf(rec.wait_sum / maxf(rec.frames, 1), 0.01)})
+	# S28 (fish senses round 3): the occlusion rays on real Jolt. A rock wall between a hovering girl and half the school:
+	# the rays find it (some fish hidden, none hidden with the wall gone) and cost <= 0.05 ms a frame on the main thread
+	if _want("S28"):
+		var res20 := {}
+		var main := {"on": [], "off": []}
+		for rep in 2:
+			for mode in ["on", "off", "nowall"]:
+				_new_world()
+				if mode != "nowall": _rock(Vector3(5, -8, 0), Vector3(1.0, 8.0, 6.0))      # wall from x 4.5 to 5.5, z -3..3
+				await _settle_physics()
+				var s := _school("lagoon_baitfish", 120, 2, Vector3(0, -8, 0), true, true)
+				s.sim.occ_rays = 0 if mode == "off" else 4
+				var gp := Vector3(9, -8, 0)
+				var still := func(_tt: float) -> Array: return [{"id": "girl", "pos": gp, "vel": Vector3.ZERO, "radius": 0.25, "axis": Vector3.UP, "half_len": 0.44, "kind": "player"}]
+				var rec := await _run_school(s, 6.0, 1.0 / 60.0, still)
+				var oc = s.sim._occ.get("girl", PackedByteArray())
+				var hidden := 0
+				for b in oc: hidden += b
+				if mode != "nowall": main[mode].append(rec.main_ms_mean)
+				res20["%s_hidden" % mode] = hidden
+		var d_ms: float = (main.on[0] + main.on[1] - main.off[0] - main.off[1]) / 2.0
+		res20["main_ms_on"] = main.on; res20["main_ms_off"] = main.off; res20["added_ms"] = snappedf(d_ms, 0.001)
+		_add("S28", "occlusion rays on Jolt: fish behind the wall are hidden from her, none with no wall; <= 0.05 ms a frame on the main thread",
+			res20.on_hidden > 0 and res20.nowall_hidden == 0 and d_ms <= 0.05, res20)
 	# monkey runs: random reefs, species, actor paths, frame rates; invariants S3-S5 throughout
 	for mrun in range(monkey_from, monkey_from + monkey_runs):
 		rng.seed = 1000 + mrun

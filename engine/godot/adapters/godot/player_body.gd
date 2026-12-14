@@ -6,12 +6,14 @@
 ##   resolve_collisions: CharacterBody3D.move_and_slide with the real shapes (standing capsule 1.38 m, swim sphere
 ##     r 0.42 at the eye). Thalassa's radius 0.55 sphere does not fit the 1.0 m cave a child can swim through (T5).
 ##   stand_blocked: grounding is refused while the standing capsule would not fit (low ceilings over shallows).
+##   wall_ahead: a test move of the swim sphere along her travel (the swim brakes for rock in her way).
 ##   floor_under / ceiling_height: Jolt rays down from a given height and up from the eye's (lever 5: the swim's hover
 ##     over the floor, under a ceiling).
 ## Body origin = feet (eye - 1.24 standing, eye - 0.42 swimming); eye_point() is the swimmer's eye, continuous.
 extends CharacterBody3D
 
 const Motor := preload("res://core/m02_motor/player_motor.gd")
+const BodyLengths := preload("res://core/m04_body/body_lengths.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 
 var motor = Motor.new()
@@ -45,9 +47,11 @@ func _init() -> void:
 	collision_layer = 2
 	collision_mask = 1
 	motor.swimmer.config.step_lag = 0.37        # stress J5: climb a ledge over ~0.15 s, not one tick (< step_height + 2 cm)
+	# (Route A lever 1b) the skim from the drawn body's arm (core/m04_body/body_lengths.gd floor_skim: 0.265 -> 0.249 m on the measured girl)
+	motor.swimmer.config.floor_skim = BodyLengths.floor_skim(Motor.Swimmer.FLOOR_SKIM)
 	_env_dict = {"floor_height": _floor_height, "terrain_normal": _terrain_normal, "local_surface": _local_surface,
 		"water_current": _water_current, "resolve_collisions": _resolve, "stand_blocked": _stand_blocked,
-		"floor_under": _floor_under, "ceiling_height": _ceiling_height}
+		"floor_under": _floor_under, "ceiling_height": _ceiling_height, "wall_ahead": _wall_ahead}
 
 func _stand_center() -> float:
 	return step_height + (1.38 - step_height) * 0.5
@@ -107,6 +111,14 @@ func _ceiling_height(x: float, z: float) -> float:
 	var from := Vector3(x, motor.swimmer.pos.y, z)
 	var h: Dictionary = wq.ray(from, from + Vector3.UP * 3.0)
 	return (h.position as Vector3).y if not h.is_empty() else INF
+
+## env.wall_ahead: what the swim sphere meets moving 'motion' from where it is ({} nothing): how far it travels first
+## and the surface's normal there (the motor brakes for rock in her way: swimmer_locomotion WALL_BRAKE)
+func _wall_ahead(motion: Vector3) -> Dictionary:
+	if not swimming_shape or not is_inside_tree(): return {}
+	var kc := KinematicCollision3D.new()
+	if not test_move(global_transform, motion, kc, safe_margin): return {}
+	return {"d": kc.get_travel().length(), "n": kc.get_normal(), "skin": safe_margin}
 
 func _wq_make() -> void:
 	if wq == null:

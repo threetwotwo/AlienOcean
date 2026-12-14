@@ -357,6 +357,7 @@ void fragment() {
 	cl_dalb = ALBEDO;
 	ALBEDO *= cl_fill;
 	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles)
+	EMISSION += w_box_reflection(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz, (INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz, ALBEDO, METALLIC, AO);
 	if (belly_lift > 0.0) {
 		// round A4: the belly's soft share of the water's light around its facing, veiled by the water to the eye (see belly_lift).
 		// Its mask and colour are the coat's at body scale (belly_bias mips): the specks, the mirror zone's edge and the countershade

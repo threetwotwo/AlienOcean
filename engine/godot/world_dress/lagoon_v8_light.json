@@ -1,0 +1,45 @@
+{
+	"version": "0.1.0",
+	"name": "lagoon_v8_light",
+	"intent": "v8 light levers (look thread 13 Dec) for plans/look/v8/lagoon_v8.json: a 4 m caustic pool on the sand before the focal bommie (AO_POOLS) and soft shafts in the arch's gate (AO_SHAFTS). The layout's owner may move these into lagoon_v8.json itself (AO_POOLS=1 / AO_SHAFTS=1 then read the dress manifest).",
+	"frame": "key frame layout metres, same anchor as lagoon_v8.json",
+	"anchor": {
+		"x": 24.0,
+		"z": 20.0,
+		"yaw_deg": 0.0,
+		"match_sun_hour": 12.0,
+		"keyframe_sun": [
+			-0.155,
+			0.207,
+			0.966
+		]
+	},
+	"pools": [
+		{
+			"what": "key: the lit pool on the sand before the focal bommie v8_bommie_T3_r3 at [-1.1, 4.3] (Fable v8 r2: no pool before the bommie)",
+			"at": [
+				-0.9,
+				2.9
+			],
+			"r": 2.0
+		}
+	],
+	"pool_outside": 0.5,
+	"pool_inside": 1.35,
+	"shafts": [
+		{
+			"what": "the gate of the arch (SB_Bommie_0_v18c), as the gate camera frames it",
+			"at": [
+				1.1,
+				9.6
+			],
+			"r": 0.8,
+			"n": 5,
+			"w": [
+				0.35,
+				0.8
+			],
+			"depth": 2.4
+		}
+	]
+}

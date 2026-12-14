@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "bb9de27c3f587e70f06198483901f987",
-   "bytes": 629917,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "25bdfd16e3204d337f8586514bd57d97",
+   "bytes": 625919,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "f01d597d3384b2dbb5930004ce5c3c69",
-   "bytes": 636161,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "bd63b4bc413bae5c993fc6d9dea752b8",
+   "bytes": 630437,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "2b7f9a137fbc059376f1793a192cc040",
-   "bytes": 631429,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "c67231b1759a8a95ceeda60ac79da52a",
+   "bytes": 626860,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "c9376f24e90e0a143945f9a23ea3d5bd",
-   "bytes": 531432,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "2a97c5ee875b7de8bb885acf6515d848",
+   "bytes": 528106,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "446d5d5c3e72b8f53c4972cced95ce68",
-   "bytes": 534473,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "16433c6b4a21a42a5f90f3dba99c7b91",
+   "bytes": 530784,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "67c247007a2ea2a5cded028136c83577",
-   "bytes": 533018,
-   "store": "project files plans/look_refs/e32b880_girl268/",
-   "built_by": "LC1 renders (waterline_shots.gd), main e32b880, 11 Dec: same water look as 06c0a38; the girl pose/height from PR #268 (girl mocap, merged before #297 whose refs were made without it). Confirmed: 7104d3b (#297 tip, no #268) passes the old refs at dE <= 1.1"
+   "md5": "59b16c6da468c7809afe3cf0ee3f17e7",
+   "bytes": 529707,
+   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
+   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -863,18 +863,25 @@
    "built_by": "seabed/unreal_port/sand_flow_map_v2.py (Terrain, 14 Nov; from island/lagoon/floor_v4 flow)"
   },
   {
+   "path": "engine/godot/assets/girl/route_a/girl_body.glb",
+   "md5": "6585c7d502b8e923cf6623172a88e643",
+   "bytes": 2182208,
+   "store": "project files plans/girl_body/route_a/lever2/",
+   "built_by": "engine/godot/tools/girl_route_a/export_body.py"
+  },
+  {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "0afbd4f10cf25746ae5f2f8e5cdd1388",
-   "bytes": 608,
-   "store": "project files assets/world/island/",
-   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+   "md5": "1d5af06387fb235d4546f7a2e6dff6b7",
+   "bytes": 27082,
+   "store": "project files assets/world/island_r21/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3 + R21 Outer Wall grown as coral generations: grow.framework, plates + size spread, unsupported rock falls; R18 Arch, R19/R20 caves + pillars)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "3fb07929199a9bd7d311702c35efc965",
+   "md5": "ac8564cb483f44870ebb9f6ef12ff086",
    "bytes": 720000,
-   "store": "project files assets/world/island/",
-   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+   "store": "project files assets/world/island_r21/",
+   "built_by": "tools/worldmaker (ground recessed under the R21 framework Wall; S2b reef flat, S3h heads ground)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -885,10 +892,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/substrate_1m.rgba",
-   "md5": "38593ae04c47cb9120d292fde26d7a3a",
+   "md5": "71757e222a81e5943a1e63b61bb382a2",
    "bytes": 1440000,
-   "store": "project files assets/world/island/",
-   "built_by": "tools/world/export_substrate.js (World Sketch gen.js zones + erosion bake 29 cover: R zone, G loose x2/255 m, B hard /255, A shelter /255; rows +z)"
+   "store": "project files assets/world/island_r12/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish.glb",
@@ -1057,6 +1064,34 @@
    "bytes": 142670,
    "store": "project files assets/creatures/abudefduf_vaigiensis/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/island/rock_wall.bin",
+   "built_by": "tools/worldmaker (S3 rock, level design R21: Outer Wall grown as coral generations, Fable design plans/level_design/r21; won blind vs R14) + R18 place rock (The Arch)",
+   "md5": "347e4eb27f19204624e72882e5ec47f3",
+   "bytes": 8286620,
+   "store": "project files assets/world/island_r21/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/cave_rock.bin",
+   "built_by": "tools/worldmaker (S3c caves, level design R19: the Caves thread's locked rock set build_r16/standin_v18b ported as rock pieces) + R20 Drowned Pillars (Rock thread builder, ported)",
+   "md5": "dfdd21c101867b12e86962e3e2d3e2d1",
+   "bytes": 117428644,
+   "store": "project files assets/world/island_r20/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/coral_heads.bin",
+   "built_by": "tools/worldmaker (S3 heads, Giant Heads forest v56 builder, level design R5)",
+   "md5": "a1413f9b33f6f7e22b8e2d27ec02af2c",
+   "bytes": 108015792,
+   "store": "project files assets/world/island_r14/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/clasts.bin",
+   "built_by": "tools/worldmaker (S3 heads rubble clasts, Debris maker pieces, level design R7)",
+   "md5": "9f335418a24a00e389badc8d7b7473f3",
+   "bytes": 145524,
+   "store": "project files assets/world/island_r7/"
   }
  ]
 }

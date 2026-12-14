@@ -11,7 +11,7 @@ Order (each step names what it reads and writes on the builder):
   eye        eye patches + orbit tucks                            -> B.eye
   mouth      loops round the lips, cavity, pharynx dome, gill holes (gill.holes) -> B.mouth
   gill       slits + passages to the cavity holes                 -> B.gill.slits
-  cap        tail-root pole                                       -> B.tail
+  tail edge  the last ring's flanks welded on the fin's plane         -> B.tail_ring
   small      nostril pits in the skin cells under the record's nostrils -> B.nostrils
   finish     winding, snap onto the full form                     -> V, VN
 """
@@ -41,7 +41,7 @@ class CageBuilder:
         mouth.build_cavity(self)
         gill.build_slits(self)
         self.commissures = commissures(self)
-        template.build_tail_cap(self)
+        template.build_tail_edge(self)
         small.build_nostrils(self)
         V = np.array(self.mesh.verts, float)
         finish.orient(self, V)
@@ -64,7 +64,7 @@ def commissures(B):
     passage is a flat duct, like the real opercular chamber), and along a ventral leg the first passage row, where the
     flap's lining turns back under the flap."""
     M, NT = B.mouth, B.T.NT
-    out = [[int(M.CROWS[c_][jc]) for c_ in range(0, 4)] for jc in (M.jr, NT - M.jr)]
+    out = [[int(r[M.jr]) for r in M.CROWS[:4]], [int(r[len(r) - M.jr]) for r in M.CROWS[:4]]]     # rows of the lips' columns, then T's (mouth.plan)
     for s in B.gill.slits:
         L_ = len(s['loop'])
         for e_ in (0, L_ // 2): out.append([int(r[e_]) for r in s['rows']])

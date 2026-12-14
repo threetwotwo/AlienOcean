@@ -1,0 +1,855 @@
+{
+ "version": "0.4.8",
+ "name": "lagoon_v8",
+ "intent": "v8 ceiling key frames (Gary 13 Dec 09:48Z: coral garden reference, complexity, verticality, biodiversity): a garden of islands in a sand sea; stage 1 massing of plans/look/v8/V8_BRIEF.md with existing heads as labelled stand-ins until surfaces grows the real heads.",
+ "frame": "key frame layout metres (Blender: x right, y forward, z up). godot = anchor_yaw * (x, z, -y) + anchor",
+ "source": "world_dress/lagoon_keyframe.json (v7c) + plans/look/v8/V8_BRIEF.md + WORLD_RULES.md v0.1; generator /home/user/coh/v8/layout_v8.py",
+ "anchor": {
+  "x": 24.0,
+  "z": 20.0,
+  "yaw_deg": 0.0,
+  "match_sun_hour": 12.0,
+  "keyframe_sun": [
+   -0.155,
+   0.207,
+   0.966
+  ]
+ },
+ "seat": "every item is dropped onto the drawn ground under its own footprint (ray to the floor collision), as habitat.seat_blades did",
+ "items": [
+  {
+   "p": "SB_Bommie_0_v18c",
+   "at": [
+    -2.9,
+    10.6,
+    0.0
+   ],
+   "rot": 5.18,
+   "with": [
+    "SB_Skirt_0_v18c"
+   ],
+   "role": "focal head: Rock's heads_v18c arch, gate facing the key camera",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): the layout_arch_g place; sand banked 0.12 at its foot (habitat.bank), no gate fall or chips in v7 (chips=0, no seat dir)"
+  },
+  {
+   "p": "v8_head_S24a_r5c",
+   "at": [
+    -10.1,
+    15.8,
+    0.0
+   ],
+   "rot": 2.4,
+   "with": "v8_head_S24a_r5_skirt",
+   "role": "left mass behind",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args); v8: top 2.36 -> 2.19 m so the key view holds two surface forms (arch + H2, rule 2); v0.3: grown head v8_head_S24a_r1 (skyline 2.2 m, left mass); v0.3.3: r3; v0.4.3: R1 lane to the arch 3 m; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "s": 0.92
+  },
+  {
+   "p": "v8_head_S09_r5c",
+   "at": [
+    -13.0,
+    21.0,
+    0.0
+   ],
+   "rot": 1.0,
+   "with": "v8_head_S09_r5_skirt",
+   "role": "far head",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args) rocks_far; v0.3: grown head v8_head_S09_r1 (skyline 0.9 m, far left); v0.3.3: r3; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "s": 1.0
+  },
+  {
+   "p": "v8_head_S18_r5c",
+   "at": [
+    8.5,
+    23.0,
+    0.0
+   ],
+   "rot": 4.0,
+   "with": "v8_head_S18_r5_skirt",
+   "role": "far head",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args) rocks_far; v0.3: grown head v8_head_S18_r1 (skyline 1.8 m, far right); v0.3.3: r3; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "s": 1.0
+  },
+  {
+   "p": "v8_head_S24b_r5c",
+   "at": [
+    -2.5,
+    31.0,
+    0.0
+   ],
+   "rot": 0.4,
+   "s": 0.92,
+   "role": "far head",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args) rocks_far (the v7 rig maps every SB_Bommie_0 to the v18c head); v8: scaled 1.3 -> 0.56 so its top (2.2 m) stays under the 2.4 m surface (rule 2 max two surface forms per view; it stood 2.7 m above water); v0.3: grown head v8_head_S24b_r1 (skyline 2.16 m, far head); v0.3.3: r3; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_S24b_r5_skirt"
+  },
+  {
+   "p": "SB_Bommie_4",
+   "at": [
+    -0.8,
+    3.4,
+    -0.5
+   ],
+   "rot": 4.0,
+   "s": 0.9,
+   "bank": 0.12,
+   "with": "SB_Skirt_4_bank",
+   "role": "patch rock: low reef pavement under the table and boulder colonies, 0.28 m above the sand",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args) patch_rocks (blind critique r1: corals anchored on rock, not props on sand); sunk 0.5 as the rig; its foot under sand banked against it (habitat.bank h 0.12, the rig's bank arg) as SB_Skirt_4_bank, as the rig's drawn floor did (r10 without the bank showed the wide foot as a pancake)"
+  },
+  {
+   "p": "kf_table_5_v68_ct",
+   "at": [
+    -0.5,
+    2.9,
+    -0.04
+   ],
+   "rot": 0.0,
+   "seat": "hard",
+   "role": "colour accent, warm table coral",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm; v0.4.3: candidate v68 (stout stalk); v0.4.7: cream-teal (non-focal)"
+  },
+  {
+   "p": "kf_brain_2",
+   "at": [
+    -2.45,
+    3.1,
+    -0.04
+   ],
+   "rot": 0.0,
+   "seat": "hard",
+   "role": "near left coral head",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm"
+  },
+  {
+   "p": "kf_staghorn_3_v65",
+   "at": [
+    0.6,
+    5.4,
+    -0.04
+   ],
+   "rot": 0.0,
+   "seat": "hard",
+   "role": "branching coral, mid",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm; v0.4.3: candidate v65"
+  },
+  {
+   "p": "kf_finger_4",
+   "at": [
+    -1.6,
+    3.7,
+    1.15
+   ],
+   "rot": 0.0,
+   "role": "finger coral, left",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): ray-seated on whatever hard ground lies under it (rock or sand), sunk 4 cm; v0.4.1: 0.7 m upright crown on the T3 top; v0.4.8: off the top to the 1.1 m front shelf",
+   "s": 1.6
+  },
+  {
+   "p": "kf_staghorn_c3_v65",
+   "at": [
+    -3.6,
+    5.2,
+    -0.04
+   ],
+   "rot": 0.9,
+   "seat": "hard",
+   "role": "cluster small: staghorn 0.5 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.3: staghorn on the left apron; v0.4.3: candidate v65"
+  },
+  {
+   "p": "kf_table_c4_ct",
+   "at": [
+    0.2,
+    3.0,
+    -0.04
+   ],
+   "rot": 3.0,
+   "role": "cluster small: table 0.6 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.3: cream table below the crown on the 0.6 m shelf (brief: two tables below); v0.4: second table below the crown, on the patch rock; v0.4.5: cream-teal (non-focal)",
+   "seat": "hard"
+  },
+  {
+   "p": "kf_staghorn_c1_v65",
+   "at": [
+    0.4,
+    5.9,
+    -0.04
+   ],
+   "rot": 2.3,
+   "seat": "hard",
+   "role": "cluster medium: staghorn 0.9 m",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.3: staghorn thicket on the apron, right foot (rule 5 apron); v0.4.3: candidate v65"
+  },
+  {
+   "p": "kf_table_c4",
+   "at": [
+    -1.15,
+    4.35,
+    -0.05
+   ],
+   "rot": 2.6,
+   "role": "crown table on tier 3 (the one warm accent, rule 11)",
+   "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.4: crown from the table the critic called the template (c3 read as a thin ragged plank), 1.1 m; v0.4.8: crown on the T3 top (1.45 m), seat hard (Fable r4)",
+   "s": 1.9,
+   "seat": "hard",
+   "tilt": [
+    0.45,
+    -1.312
+   ]
+  },
+  {
+   "p": "kf_coral_rubble",
+   "at": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": 0.0,
+   "role": "coral rubble aprons",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): Debris Maker coral_apron.py v2 aprons from coral_rubble_kit_v3, each piece resting on rock top or sand, baked in key-frame metres (place origin)"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_0_1",
+   "at": [
+    12.0,
+    -1.2,
+    0.0
+   ],
+   "rot": 0,
+   "keep": 1,
+   "role": "grown meadow tile",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades)"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_1_1",
+   "at": [
+    12.0,
+    -1.2,
+    0.0
+   ],
+   "rot": 0,
+   "keep": 1,
+   "role": "grown meadow tile",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades)"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_2_0",
+   "at": [
+    12.0,
+    -1.2,
+    0.0
+   ],
+   "rot": 0,
+   "keep": 1,
+   "role": "grown meadow tile",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades)"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_2_1",
+   "at": [
+    12.0,
+    -1.2,
+    0.0
+   ],
+   "rot": 0,
+   "keep": 1,
+   "role": "grown meadow tile",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades)"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_1_2_r",
+   "at": [
+    4.7,
+    7.9,
+    0.0
+   ],
+   "rot": 0.7,
+   "role": "placed seagrass tile, recentred on its place (v7 add_glb recentre=True)",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades); v0.4: back and right, out of the gate view centre (Fable r2 #5), 1 m halo to T3 and H2; v0.4.3: +0.9 m east for the T3 halo (R8); v0.4.8: 2 m further back (Fable r4: meadow <= 15 % of key/gate)"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_2_1_L1_r",
+   "at": [
+    -1.0,
+    13.0,
+    0.0
+   ],
+   "rot": 2.1,
+   "role": "placed seagrass tile, recentred on its place (v7 add_glb recentre=True)",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades)"
+  },
+  {
+   "p": "kf_LG_seagrass_m1_1_0_r",
+   "at": [
+    -11.6,
+    10.6,
+    0.0
+   ],
+   "rot": 1.3,
+   "role": "placed seagrass tile, recentred on its place (v7 add_glb recentre=True)",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades); v8: moved to the far side of H1 (rule 8 halo); v0.4.3: out of the new left head halo (R8)"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_1_1_L1_r",
+   "at": [
+    5.5,
+    15.5,
+    0.0
+   ],
+   "rot": 4.0,
+   "role": "placed seagrass tile, recentred on its place (v7 add_glb recentre=True)",
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades)"
+  },
+  {
+   "p": "v8_head_N1_r5c",
+   "at": [
+    -1.8,
+    2.2,
+    0.0
+   ],
+   "rot": 2.0,
+   "s": 1.1,
+   "role": "N1: key foreground frame, low dark mass at the left 18 %",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); rule 9 foreground mass within 3 m; STAND-IN massing piece until the grown head lands; v0.3: grown head v8_head_N1_r1; v0.3.3: r3; v0.4: left 18 % of the key frame, 0.77 m (Fable r2 #2); v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_N1_r5_skirt"
+  },
+  {
+   "p": "v8_bommie_T3_r5c",
+   "at": [
+    -1.1,
+    4.3,
+    0.0
+   ],
+   "rot": 2.2,
+   "s": 0.85,
+   "role": "focal bommie: one 3-tier stack, crown table on its upper ledge",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); rule 3 tiers; STAND-IN massing piece until the grown head lands; v0.3: grown head v8_bommie_T3_r1 (one stack, ledges 0.58/0.98/1.23, top 1.8 m); v0.3.3: r3; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_bommie_T3_r5_skirt"
+  },
+  {
+   "p": "v8_head_H2_r5c",
+   "at": [
+    5.7,
+    9.2,
+    0.0
+   ],
+   "rot": 0.5,
+   "s": 1.0,
+   "role": "H2: right side vertical to the surface (microatoll head)",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); rule 2 column fill, rule 8 halo; STAND-IN massing piece until the grown head lands; v0.3: grown head v8_head_H2_r1 (microatoll, flat top 2.3 m); v0.3.3: r3; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_H2_r5_skirt"
+  },
+  {
+   "p": "v8_head_H1_r5c",
+   "at": [
+    -7.5,
+    1.0,
+    0.0
+   ],
+   "rot": 1.7,
+   "s": 0.93,
+   "role": "H1: player view left vertical, 8 m from the swimmer",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); rule 2 column fill, rule 9 side verticals; STAND-IN massing piece until the grown head lands; v0.3: grown head v8_head_H1_r1 (top 2.23 m: under the surface rule); v0.3.3: r3; v0.4: nearer the swimmer (Fable r2 #3), lane edge clear 0.3 m; v0.4.3: ~8.4 m from the player camera (Fable r2: 8 m), 36 deg left, 3 m lane to N1 (R1); v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_H1_r5_skirt"
+  },
+  {
+   "p": "v8_pinnacle_P1_r5c",
+   "at": [
+    0.8,
+    18.5,
+    0.0
+   ],
+   "rot": 3.0,
+   "s": 0.92,
+   "role": "P1: pinnacle silhouette beyond the gate, 15 m",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); rule 13 opening; STAND-IN massing piece until the grown head lands; v0.3: grown head v8_pinnacle_P1_r1; v0.3.3: r3; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_pinnacle_P1_r5_skirt"
+  },
+  {
+   "p": "v8_pinnacle_P2_r5c",
+   "at": [
+    3.35,
+    33.56,
+    0.0
+   ],
+   "rot": 0.9,
+   "s": 0.92,
+   "role": "P2: pinnacle silhouette beyond the gate, 30 m",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); rule 13 opening; STAND-IN massing piece until the grown head lands; v0.3: grown head v8_pinnacle_P2_r1; v0.3.3: r3; v0.4.3: R1 lane to S24b 3 m; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_pinnacle_P2_r5_skirt"
+  },
+  {
+   "p": "v8_head_S14_r5c",
+   "at": [
+    9.0,
+    14.3,
+    0.0
+   ],
+   "rot": 1.1,
+   "s": 1.0,
+   "role": "S14: skyline 1.4 m behind H2, the 20 m cell east of the arch gets its mid form; 1.4 m clear of the far-right meadow (rule 8)",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); rule 2 column fill (50-75 % form per cell); v0.3.3: r3; v0.4.3: R1 lane to H2 3 m; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_S14_r5_skirt"
+  },
+  {
+   "p": "kf_cathedral_spire_1_v73",
+   "at": [
+    -3.7,
+    6.4,
+    0.0
+   ],
+   "rot": 0.4,
+   "s": 1.1,
+   "role": "cathedral spire 1: key frame left side vertical, lee of T3",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); brief KEY side verticals; palette kind 3; v0.4.4: v73 domed columns"
+  },
+  {
+   "p": "kf_cathedral_spire_2_v73",
+   "at": [
+    -3.35,
+    7.05,
+    0.0
+   ],
+   "rot": 2.1,
+   "s": 1.1,
+   "role": "cathedral spire 2: key frame left side vertical, lee of T3",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); brief KEY side verticals; palette kind 3; v0.4.4: v73 domed columns"
+  },
+  {
+   "p": "kf_cathedral_spire_3_v73",
+   "at": [
+    -4.05,
+    7.35,
+    0.0
+   ],
+   "rot": 4.0,
+   "s": 1.1,
+   "role": "cathedral spire 3: key frame left side vertical, lee of T3",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); brief KEY side verticals; palette kind 3; v0.4.4: v73 domed columns"
+  },
+  {
+   "p": "kf_staghorn_c3_v65",
+   "at": [
+    -1.75,
+    2.3,
+    0.72
+   ],
+   "rot": 1.3,
+   "s": 1.0,
+   "role": "N1 staghorn silhouette against the bright sand (brief KEY fg)",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); brief KEY; Fable r2 #2; v0.4.3: candidate v65"
+  },
+  {
+   "p": "v8_head_S18_r5c",
+   "at": [
+    -10.25,
+    6.76,
+    0.0
+   ],
+   "rot": 1.7,
+   "s": 1.0,
+   "role": "mid/far head: player view left skyline, 13 m",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); R1 cover (WORLD_RULES v0.2); v0.4.3; v0.4.4: r5 (form lever 1 + seats); v0.4.4: R1 lane with r5 footprints; v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_S18_r5_skirt"
+  },
+  {
+   "p": "v8_head_S24a_r5c",
+   "at": [
+    13.4,
+    18.1,
+    0.0
+   ],
+   "rot": 2.9,
+   "s": 0.9,
+   "role": "mid/far head: gate / key_arch right skyline",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); R1 cover (WORLD_RULES v0.2); v0.4.3; v0.4.4: r5 (form lever 1 + seats); v0.4.4: R1 lane with r5 footprints; v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_S24a_r5_skirt"
+  },
+  {
+   "p": "v8_head_H2_r5c",
+   "at": [
+    -7.0,
+    25.0,
+    0.0
+   ],
+   "rot": 4.1,
+   "s": 0.9,
+   "role": "mid/far head: far skyline between S09 and S24b",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); R1 cover (WORLD_RULES v0.2); v0.4.3; v0.4.4: r5 (form lever 1 + seats); v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_H2_r5_skirt"
+  },
+  {
+   "p": "v8_head_S14_r5c",
+   "at": [
+    5.4,
+    28.2,
+    0.0
+   ],
+   "rot": 0.8,
+   "s": 0.8,
+   "role": "mid/far head: far skyline right of P1",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); R1 cover (WORLD_RULES v0.2); v0.4.3; v0.4.4: r5 (form lever 1 + seats); v0.4.4: R1 lane with r5 footprints; v0.4.5: r5c colour (crust + lit tops)",
+   "with": "v8_head_S14_r5_skirt"
+  },
+  {
+   "p": "kf_staghorn_c1_v65",
+   "at": [
+    0.9,
+    1.6,
+    -0.04
+   ],
+   "rot": 2.0,
+   "s": 1.0,
+   "role": "near thicket on the rubble: wide / player foreground (R9)",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); R9 (WORLD_RULES v0.2); Fable r2 #3; v0.4.3",
+   "seat": "hard"
+  }
+ ],
+ "keep_clear": [
+  {
+   "what": "fish school volume (v7 school_v7: 40 juvenile trevally)",
+   "at": [
+    2.2,
+    7.6,
+    1.5
+   ],
+   "size": [
+    1.1,
+    0.55,
+    0.28
+   ],
+   "heading": 0.35,
+   "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args) school_v7, against open water above the sand lane; v8: at the key view school (school 1)"
+  },
+  {
+   "what": "swim lane / sight line",
+   "from": [
+    0.5,
+    0.5
+   ],
+   "to": [
+    -5.8,
+    7.0
+   ],
+   "w": 1.6,
+   "why": "; v8: lane ends between H1 and T3"
+  },
+  {
+   "what": "swim lane through the gate side",
+   "from": [
+    -5.3,
+    7.6
+   ],
+   "to": [
+    -5.5,
+    12.5
+   ],
+   "w": 1.4
+  }
+ ],
+ "hero": {
+  "at": [
+   0.3,
+   1.05,
+   0.84
+  ],
+  "rot": 3.85
+ },
+ "cams": {
+  "key": {
+   "at": [
+    0.0,
+    0.0,
+    1.05
+   ],
+   "look": [
+    -0.25,
+    3.0,
+    0.58
+   ],
+   "vfov": 44,
+   "note": "the approved key frame camera (scene.py cam slice)"
+  },
+  "key_arch": {
+   "at": [
+    0.0,
+    0.0,
+    1.05
+   ],
+   "look": [
+    -0.1,
+    6.5,
+    0.85
+   ],
+   "vfov": 44,
+   "note": "key frame with the gate on the right third (Style 21 Nov)"
+  },
+  "gate": {
+   "at": [
+    1.19,
+    3.32,
+    0.95
+   ],
+   "look": [
+    1.57,
+    11.2,
+    1.05
+   ],
+   "vfov": 50,
+   "note": "through the gate (pre-r7 gate camera moved with the head to its v7 place; r11 turned 10 deg left: r10 framed the hole left of centre)"
+  },
+  "wide": {
+   "at": [
+    1.6,
+    -0.6,
+    1.15
+   ],
+   "look": [
+    -2.9,
+    8.4,
+    0.75
+   ],
+   "vfov": 46
+  }
+ },
+ "water_z": 2.4,
+ "flow": [
+  0.7,
+  -0.7
+ ],
+ "girl_lane": {
+  "from": [
+   0.5,
+   -1.5,
+   1.0
+  ],
+  "to": [
+   -5.8,
+   7.0,
+   1.0
+  ],
+  "why": "v8: between H1 and the tier stack (brief GIRL: opening blue lane H1-massif)"
+ },
+ "cams_v8": {
+  "player": {
+   "at": [
+    0.5,
+    -1.5,
+    1.5
+   ],
+   "look": [
+    -4.859082065617975,
+    5.73050754884965,
+    0.9
+   ],
+   "vfov": 60
+  },
+  "school": {
+   "at": [
+    4.25,
+    0.10288568297002643,
+    1.2
+   ],
+   "look": [
+    6.5,
+    4.0,
+    1.5
+   ],
+   "vfov": 50,
+   "note": "v0.4.2: heading 60 deg, layered heads on the left, open gap right"
+  }
+ },
+ "schools": [
+  {
+   "id": "open_lagoon_trevally",
+   "species": "trevally",
+   "count": 300,
+   "seed": 1,
+   "home": [
+    6.5,
+    4.0,
+    1.5
+   ],
+   "path": [
+    [
+     6.5,
+     4.0,
+     1.5
+    ],
+    [
+     4.8,
+     4.6,
+     1.5
+    ],
+    [
+     4.0,
+     2.6,
+     1.4
+    ],
+    [
+     6.0,
+     0.0,
+     1.3
+    ],
+    [
+     14.0,
+     -1.5,
+     1.3
+    ],
+    [
+     20.0,
+     1.0,
+     1.3
+    ],
+    [
+     20.0,
+     6.0,
+     1.3
+    ],
+    [
+     14.0,
+     6.5,
+     1.4
+    ]
+   ],
+   "path_phase_m": 0.0,
+   "tether": 6.0,
+   "lead_frac": 0.08,
+   "curious": 0.0,
+   "spawn_len_m": 9.0,
+   "why": "v8 SCHOOL (school 0 drives the school camera): open lagoon east of T3, H2/S14/S18 as fog layers behind; fish thread loop (v8_schools_fields.md)"
+  },
+  {
+   "id": "arch_trevally",
+   "species": "trevally",
+   "count": 120,
+   "size": 0.18,
+   "seed": 2,
+   "home": [
+    2.2,
+    7.6,
+    1.5
+   ],
+   "path": [
+    [
+     1.4,
+     11.5,
+     0.9
+    ],
+    [
+     1.8,
+     9.6,
+     1.1
+    ],
+    [
+     2.2,
+     7.6,
+     1.5
+    ],
+    [
+     1.6,
+     6.6,
+     1.6
+    ],
+    [
+     0.2,
+     6.8,
+     1.6
+    ],
+    [
+     -1.8,
+     7.0,
+     1.5
+    ],
+    [
+     -4.0,
+     6.6,
+     1.5
+    ],
+    [
+     -6.5,
+     7.4,
+     1.3
+    ],
+    [
+     -7.6,
+     10.0,
+     1.2
+    ],
+    [
+     -6.5,
+     14.5,
+     1.1
+    ],
+    [
+     -3.0,
+     16.5,
+     1.0
+    ],
+    [
+     1.0,
+     15.5,
+     0.9
+    ],
+    [
+     1.6,
+     13.5,
+     0.9
+    ]
+   ],
+   "tether": 5.0,
+   "lead_frac": 0.1,
+   "curious": 0.0,
+   "why": "v8 KEY: school out of the gate, between T3 and H2; juveniles 0.18 m on the arch loop, front leg off T3 (fish thread)"
+  },
+  {
+   "id": "hero_wrasse",
+   "species": "wrasse",
+   "count": 1,
+   "seed": 102,
+   "home": [
+    0.2,
+    1.9,
+    0.4
+   ],
+   "tether": 0.45,
+   "anchor": [
+    -0.5,
+    2.9,
+    0.4
+   ],
+   "host": "kf_table_5_v68_ct",
+   "why": "v8 KEY hero wrasse, right third ~1.9 m from the key camera, lives at the low table (rule 14: within 1.5 m of its host); coat a labelled stand-in"
+  }
+ ],
+ "pools": [
+  {
+   "what": "key: the lit pool on the sand before the focal bommie v8_bommie_T3_r3 at [-1.1, 4.3] (Fable v8 r2: no pool before the bommie)",
+   "at": [
+    -0.9,
+    2.9
+   ],
+   "r": 2.0
+  }
+ ],
+ "pool_outside": 0.5,
+ "pool_inside": 1.35,
+ "shafts": [
+  {
+   "what": "the gate of the arch (SB_Bommie_0_v18c), as the gate camera frames it",
+   "at": [
+    1.1,
+    9.6
+   ],
+   "r": 0.8,
+   "n": 5,
+   "w": [
+    0.35,
+    0.8
+   ],
+   "depth": 2.4
+  }
+ ],
+ "light_source": "look thread lagoon_v8_light.json 0.1.0 (AO_SHAFTS=1 AO_POOLS=1 read them from this manifest)"
+}

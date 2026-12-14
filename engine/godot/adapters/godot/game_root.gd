@@ -33,11 +33,15 @@ const InputReaderScript := preload("res://adapters/godot/input_reader.gd")
 const StreamLoader := preload("res://adapters/godot/stream_loader.gd")
 const WorldQuery := preload("res://adapters/godot/world_query.gd")
 const Packet := preload("res://core/m01_input/input_packet.gd")
+const FishSenses := preload("res://core/m31_school/fish_senses.gd")
+const GirlNoise := preload("res://core/m31_school/girl_noise.gd")
+const WaterOptics := preload("res://core/world/water_optics.gd")
 
 @export var start_hour := 12.0                 # hour of the day on the first game day (start_day); >= 24 = a clock hour
 @export var start_day := SkyClock.START_DAY     # the clock day the game opens on (checks pin their own: AO_DAY)
 @export var hours_per_second := 0.0            # 0 = the time of day holds
 @export var tide_on := true
+@export var interior_lux := 0.0               # > 0: an indoor place; the eye meters this light (lux), not the sky (WorldRoot)
 @export var pieces_dir := ""                   # lagoon world pieces (GLB, world coordinates); "" = a flat stand-in floor
 @export var worldtex_dir := ""                 # the shared ground material's textures (AO_WORLDTEX)
 @export var dress_manifest := ""               # an authored place (world_dress/<name>.json) and its pieces
@@ -50,7 +54,7 @@ const Packet := preload("res://core/m01_input/input_packet.gd")
 @export var spawn_swim := true
 @export var blockout := false                  # build the blockout gym (blockout/blockout_gym.gd) instead of the lagoon; F6 = next station
 @export var blockout_station := ""             # start at this station (label or kind), "" = the first
-@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, path, path_speed, path_phase, lead_frac, home_r, body_m}] (TestLevel: the dress manifest's `schools`)
+@export var schools: Array = []                # [{species, home: Vector3, count, seed, tethered, path, path_speed, path_phase, lead_frac, home_r, body_m, water_y: Callable (enclosed water; default the world water), current, params: {record overrides}}] (TestLevel: the dress manifest's `schools`)
 @export var school_sense_radius := 24.0        # how far a school looks for actors around its home (m)
 @export var use_camera := true
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
@@ -70,6 +74,11 @@ var cam: Camera3D = null
 var reader = null
 var input_source := Callable()                 # (t) -> InputPacket; set by tests/films, else the InputReader
 var school_nodes: Array = []
+var fish_lux := 10000.0                         # M31 D11: the light on the sea the schools were given this tick (lux)
+var girl_noise_db := 88.0                       # M31 D11: her noise the fish hear (dB re 1 uPa at 1 m), each tick
+var _girl_noise := GirlNoise.new()
+var _fish_kd := FishSenses.kd(WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k))   # 1/m at green
+var _fish_water_c := FishSenses.beam_c(WaterOptics.optics(WaterOptics.LOOK_SET.cdom, WaterOptics.LOOK_SET.scat_k))   # 1/m at green
 var bubbles: Node = null                       # Bubbles plug (bubbles thread)
 var lagoon: Node3D
 var sea: Node3D = null
@@ -92,7 +101,7 @@ func _ready() -> void:
 	clock = SimClock.new(h0, 1.0 / Engine.physics_ticks_per_second)
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
-	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.hours = h0
+	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0
 	add_child(world_root)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	_build_lagoon()
@@ -153,12 +162,23 @@ func add_school(cfg: Dictionary) -> Node:
 	if cfg.has("curious"): s.curious = float(cfg.curious)
 	if cfg.has("spawn_len"): s.spawn_len_m = float(cfg.spawn_len)
 	if cfg.has("body_m"): s.body_m = float(cfg.body_m)     # e.g. a juvenile school of a species whose export is the adult
-	s.water_y = world_root.water.water_y
-	s.current = world_root.water.current
+	s.overrides = cfg.get("params", {})
+	s.water_y = cfg.get("water_y", world_root.water.water_y)   # an enclosed water (a tank, a pool) gives its own surface
+	s.current = cfg.get("current", world_root.water.current)   # and its own current: a tank's still water, not the lagoon's tide (fish drifted to one tank wall)
 	s.process_mode = Node.PROCESS_MODE_DISABLED      # the game root steps it, in tick order
 	add_child(s)
 	school_nodes.append(s)
 	return s
+
+## Her noise for the fish (M31 D11): speed, the breath clock's exhales under water, splashes at the surface.
+func _update_girl_noise(step_dt: float) -> void:
+	if girl == null or girl.body == null or girl.brig == null: return
+	var sw = girl.body.motor.swimmer
+	var bo: Dictionary = girl.brig.brain_out
+	var head: Vector3 = girl.pose.headMat.origin if girl.pose.has("headMat") else girl.centre()
+	var under := head.y < world_root.water.water_y(head.x, head.z, clock.t) - 0.03
+	girl_noise_db = _girl_noise.update(step_dt, (sw.vel as Vector3).length(), int(girl.brig.underwater_exhales),
+		float(bo.get("breathPhase", 0.0)), under, float(sw.splash_cooldown))
 
 static func _global_script(cls: String) -> Script:
 	for c in ProjectSettings.get_global_class_list():
@@ -206,9 +226,24 @@ func _physics_process(_delta: float) -> void:
 	_mark("actors", tp)
 	# fauna
 	tp = Time.get_ticks_usec()
+	_update_girl_noise(dt)
 	if mounts.is_mounted("fauna"):
 		for s in school_nodes:
-			s.actors = actors.perceived(s.home, school_sense_radius)
+			# M31 D11: the fish sense her through the water (clarity -> vision range) and hear her (noise from her speed);
+			# the registry's views are shared and never edited, so the player's is copied before the noise is added
+			var seen := actors.perceived(s.home, school_sense_radius)
+			for k in seen.size():
+				if seen[k].kind == "player":
+					var pv: Dictionary = seen[k].duplicate()
+					pv["noise_db"] = girl_noise_db
+					seen[k] = pv
+			if s.sim != null:
+				s.sim.water_c = _fish_water_c
+				# the light the school sees: the sky clock's light on the sea, down through the water to the school
+				var wy: float = world_root.water.water_y(s.home.x, s.home.z, clock.t)
+				fish_lux = float(world_root.state.get("total", 10000.0))      # last tick's sky (the world phase comes after)
+				s.sim.light = FishSenses.light_level(fish_lux, wy - s.home.y, _fish_kd)
+			s.actors = seen
 			s.advance(dt, false)                  # step only; drawn once per rendered frame in _process
 	_mark("fauna", tp)
 	# plugs
@@ -252,6 +287,7 @@ func _world_phase(tp: int) -> void:
 			world_root.hours = clock.hours
 			world_root.apply(eye_y)
 			_applied_hours = clock.hours; _applied_under = under; _applied_deep = deep_step
+		if cam != null: world_root.view_adapt(-cam.global_transform.basis.z.y, get_physics_process_delta_time())   # the eye adapts to what it faces
 	SeaSurface.level = world_root.water.level
 	RenderingServer.global_shader_parameter_set("water_y", world_root.water.level)   # the drawn sea = the gameplay level, every tick
 	if mounts.is_mounted("streaming"):
@@ -293,9 +329,14 @@ func _shot_for(mode: String) -> String:
 ## (the record dips under their tiles). Without the record the game keeps the lagoon and its reef ring.
 var world_height: WorldHeight = null
 var terrain: TerrainCells = null
+var rock_pieces: RockPieces = null
+var coral_pieces: CoralPieces = null
+var cave_pieces: RockPieces = null
+var clast_field: ClastField = null
 func _open_world() -> void:
 	var w := WorldHeight.new(); w.surface_y = LagoonWaterField.SURFACE_Y
 	w.keep_under = Rect2()                      # no lagoon slice tiles in the open world (two levels): no dip
+	if OS.get_environment("AO_WORLD_DIR") != "": world_dir = OS.get_environment("AO_WORLD_DIR")   # A/B shots of another World Maker export
 	if not w.load_dir(world_dir):
 		push_warning("GameRoot: no world height record in %s, keeping the lagoon world" % world_dir); world = ""
 		if pieces_dir == "" or not DirAccess.dir_exists_absolute(pieces_dir): _flat_floor()
@@ -305,6 +346,20 @@ func _open_world() -> void:
 	streamer.use_terrain(terrain, w)
 	if _ground is ShaderMaterial and OS.get_environment("AO_LIVE_PAINT") != "1": terrain.use_ground(_ground)   # the lagoon floor's material on the streamed ground near her
 	terrain.build_horizon()
+	# World Maker S3 rock (level design R4): the 3-D Wall face over the recessed ground, in the live tier's material
+	if not w.rock.is_empty():
+		rock_pieces = RockPieces.new(); rock_pieces.name = "Rock"; streamer.add_child(rock_pieces)
+		rock_pieces.build(w, terrain.painter, terrain.mats.live)
+	# World Maker S3 caves (level design R19): the Caves thread's locked rock set (Rift, Blue Hole, skylights, Pillars chamber)
+	if not w.caves.is_empty():
+		cave_pieces = RockPieces.new(); cave_pieces.name = "Caves"; streamer.add_child(cave_pieces)
+		cave_pieces.build(w, terrain.painter, terrain.mats.live, w.caves)
+	# World Maker S3 heads (level design R5): the approved Giant Heads coral-tree forest, grown on the drawn ground
+	if not w.heads.is_empty():
+		coral_pieces = CoralPieces.new(); coral_pieces.name = "Heads"; streamer.add_child(coral_pieces)
+		coral_pieces.build(w)
+		clast_field = ClastField.new(); clast_field.name = "Clasts"; streamer.add_child(clast_field)
+		clast_field.build(w)
 	world_root.set_depth_map(w)
 	world_root.use_world_height(w)   # the eye floor for god rays and the deep grade from the world record (water thread)
 
@@ -360,7 +415,16 @@ var _dress: DressCell = null
 func seat_dress() -> Dictionary:
 	if _dress == null: return {}
 	var space := get_world_3d().direct_space_state
-	return {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
+	var r := {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
+	# lever (look thread 13 Dec, A22 critics: even stripes across the thin v68 table plate's shadow): the shadow map sees through
+	# a thin single-sided plate in bands; dress pieces cast from both faces. AO_SHADOW_2SIDED=1
+	if OS.get_environment("AO_SHADOW_2SIDED") == "1":
+		var n2 := 0
+		for gi in _dress.find_children("*", "GeometryInstance3D", true, false):
+			if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
+				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; n2 += 1
+		r["shadow_2sided"] = n2
+	return r
 
 func _flat_floor() -> void:
 	## stand-in floor when no pieces are given (headless tests): open sand at y 0 under the 4 m lagoon

@@ -5,6 +5,8 @@
 ##   floor_height(x, z) -> float (or -INF)      terrain_normal(x, z) -> Vector3
 ##   local_surface(pos) -> {enclosed: bool, surface_y: float} or {}   water_current(pos, t) -> Vector3
 ##   resolve_collisions(pos, vel, radius, grounded) -> {pos, vel, impact}   on_splash(pos, impact, into_water)
+##   wall_ahead(motion) -> {d: m her swim shape travels along motion before it meets something, n: its normal,
+##     skin: m off the surface at which the adapter's collision holds her} or {}
 ##   floor_under(x, z, from_y) -> float (or -INF), ceiling_height(x, z) -> float (or INF): the first surface under a height
 ##     and over her eye's (lever 5: the floor she sees; without them the floor plan goes by floor_height alone)
 ## Input dictionary (Thalassa's ensureInput): forward, right, up (-1..1), yaw_delta, pitch_delta (rad this tick),
@@ -21,6 +23,24 @@ extends RefCounted
 
 const LN2 := 0.6931471805599453
 
+const SHORE_EYE_W := 16.0       # rad/s: on her feet the eye follows its standing height critically damped at this (a 30 cm step: 90 % in 0.24 s, 77 m/s2 at most; see _update_shore; body_rig ground_follow goes by it too)
+var _shore_eye_v := 0.0         # m/s: its speed in that follow
+var _shore_slope := 0.0         # m/s: the floor's rise under her as she walks a slope (eased; a step of the floor is not a slope)
+
+## (drawn frames) the floor's rate of rise under a walker, eased over 0.04 s: 'd_floor' its change this tick, 'v' her
+## speed over the ground. A change steeper than she could walk (60 deg) is a step, a ledge: no slope
+static func slope_rate(rate: float, d_floor: float, v: float, dt: float) -> float:
+	var raw := d_floor / dt if absf(d_floor) <= v * dt * 1.75 + 1e-4 else 0.0
+	return rate + (raw - rate) * (1.0 - exp(-dt / 0.04))
+
+## (drawn frames) x and its speed v follow 'goal' critically damped at w rad/s over dt (exact): Vector2(x, v).
+## A slope's follow trails it by 2 / w s; lead the goal by rate x (2 / w - 1 / 18) and it trails a slope as the first
+## order 18 /s follow it replaces did (the legs and the feet's checks are tuned to that), while a step is eased
+static func follow_crit(x: float, v: float, goal: float, w: float, dt: float) -> Vector2:
+	var e := x - goal
+	var tmp := (v + w * e) * dt
+	var ex := exp(-w * dt)
+	return Vector2(goal + (e + tmp) * ex, (v - w * tmp) * ex)
 const SHORE_RISE_RATE := 6.0    # 1/s: standing up from a swim onto a ledge (the eye follows its standing height at this rate)
 var config := {
 	"radius": 0.55, "cruise_speed": 3.4, "sprint_speed": 5.0, "steer_rate": 4.8, "sprint_steer_rate": 6.0,
@@ -31,6 +51,7 @@ var config := {
 	"walk_speed": 1.38, "jog_speed": 2.45, "crouch_speed": 0.82, "wade_min_speed_scale": 0.64,
 	"step_lag": 0.04, "walk_off_drop": 0.36, "eye_height": 1.24, "crouch_eye_drop": 0.30, "jump_gravity": 9.81, "jump_speed": 3.15,
 	"wade_enter_depth": 1.04, "wade_exit_depth": 1.14,
+	"floor_skim": 0.265,       # (lever 1b) m: FLOOR_SKIM on this body: the body sets it from its arm's reach (adapters/godot/player_body.gd)
 	"thalassa_exact": false,   # true: the JS exactly (golden test); false: the FIX lines below run
 	# the kick (M02 kick oscillator, off when exact; see "kick oscillator" below)
 	"kick_drive": true,
@@ -116,6 +137,11 @@ var last_bump := 0.0
 var breach_armed := true    # a breach launch needs a dive below BREACH_ARM_DEPTH since the last one (see _update_swim)
 const BREACH_ARM_DEPTH := 0.9
 const BREACH_BAND := 0.35   # m: a breach launches while her eye is under this height over the water (see _update_swim)
+const WALL_BRAKE := 15.0     # m/s2: she brakes this hard at most for rock in her way (3.2 m/s: 0.34 m, 0.21 s; see _update_swim)
+const WALL_SEE_V := 0.3      # m/s: under this she does not look (a touch at this speed is no stop)
+const BREACH_PUSH_S := 0.20 # s: the breach's push (her last kick through the surface) gives its speed over this (see _update_swim)
+var _breach_t := -1.0       # s into a breach's push and rise (-1: none)
+var _breach_acc := 0.0      # m/s2: the push's lift while it lasts
 ## (swim r11) ROOT of the entry from a jump (monkey seed 2001, 13.9 s: into the water at 8.4 m/s from the beach): the
 ## water did not brake a plunge, only her steering's servo and the swim's speed cap did (let go, nothing: a body upright
 ## and plunging feet first is streamlined to her drift, drift_c 12.5 m, 5 m/s2 at 8 m/s), and the swim did not know the
@@ -263,7 +289,16 @@ func _kick_step(sdt: float, want: bool, boost: bool, press: bool, throttle: floa
 	kick_live = want
 	if not want:     # (swim r5) a push-off let go of: the gather eases out
 		launch_t = -1.0
-		_tip_t = -1.0     # (swim r8) and so does its planned tip
+		# (swim r8) and so does its planned tip.
+		# ROOT (drawn frames, check_drawn D1: B27 at 1.04 s, head and neck 24 mm against the pelvis in one tick as she left
+		# the water 1.03 s into a push-off's tip): a tip cut short (the stick let go, the surface) was dropped with its
+		# published progress, which stepped from where it was (0.5) to 1, and the rig brought the kick's wave into her
+		# trunk by it in that tick (_sw_wave_w 0.09 -> 0.60). r3c eased the progress on when a tip ended on its own; a tip
+		# cut short ends the same way (and this ran every tick she was not kicking, so it also cut that ease short)
+		if _tip_t >= 0.0:
+			_tip_fin_d = wrapf(_tip_goal - _tip_from, -PI, PI)
+			_tip_fin_rem = clampf(wrapf(_tip_goal - att_pitch, -PI, PI) * signf(_tip_fin_d), 0.0, absf(_tip_fin_d))
+			_tip_t = -1.0; _tip_fin = 0.0
 		launch_tuck = maxf(0.0, launch_tuck - sdt / 0.30)
 	return kick_thrust(amp_ref, hz_goal) if want else 0.0
 # ---- kick oscillator (END)
@@ -383,6 +418,12 @@ var att_pivot_w := 0.0                   # 0..1: she turns about her centre of m
 var _tip_t := -1.0                       # s into the push-off's tip (-1: none; swim r9: its clock only, there is no plan)
 var _tip_from := 0.0                     # rad: her pitch when it began
 var _tip_goal := 0.0                     # rad: the line she asked for then
+var _tip_fin := -1.0                     # (r3c) s since the tip ended on its own (-1: none): its published progress eases on to 1 over TIP_FIN_T
+var _tip_fin_rem := 0.0                  # rad: (r3c) the turn it had left then, toward its line (signed as its turn)
+var _tip_fin_d := 0.0                    # rad: (r3c) and its whole turn
+const TIP_FIN_T := 0.25                  # s (r3c, B91d: a small tip, kneel 0.12 rad to level, ended on its clock at progress 0.91; the rig's
+                                         # tip_progress readers stepped with it, the left hand 14.8 m/s against the pelvis at 120 Hz.
+                                         # The motor's tip still ends where it did: only what it publishes eases on)
 var _leg_knee_w := 1.0                   # (swim r9) her knees' share of her hold on her legs (LAUNCH_KNEE_SHARE while her hips drive)
 var _k_line := 0.0                       # (swim r10) 0..1: her hold on her line (her kick's steering; let go, it eases out over ATT_LET_S)
 var _pike_k := 0.0                       # (swim r10) 0..1: let go, how firmly she keeps her knees long as her hips fold (SETTLE_KNEE)
@@ -413,6 +454,13 @@ func _leg_goal(k_att: float) -> Vector3:
 		# round (DIVE_EXT, how far she has turned) she drives her legs up behind her into her line
 		var ex := smoothstep01(DIVE_EXT.x, DIVE_EXT.y, _tip_from - att_pitch)
 		return Vector3(lerpf(DIVE_PIKE.x, LEG_KICK.x, ex), lerpf(DIVE_PIKE.y, LEG_KICK.y, ex), 1.0)
+	if launch_t >= 0.0 and _launch_palms:
+		# (r4 launch) off her palms: she gathers (LAUNCH_GATHER, in over LAUNCH_GATHER_S from the stick), then her first
+		# downbeat sweeps the gather out into her line over PALM_PUSH (a minimum-jerk drive), firmly
+		var gw := smoothstep01(0.0, LAUNCH_GATHER_S, maxf(0.0, _gather_t))
+		var lu := clampf((launch_t - LAUNCH_SWEEP_AT) / PALM_PUSH, 0.0, 1.0)
+		var mj := lu * lu * lu * (10.0 + lu * (-15.0 + 6.0 * lu))
+		return Vector3(lerpf(LAUNCH_GATHER.x, LEG_KICK.x, mj), lerpf(LAUNCH_GATHER.y, LEG_KICK.y, mj), lerpf(LAUNCH_GATHER.z * gw, 1.0, smoothstep01(0.0, 0.3, lu)))
 	if launch_t >= 0.0:
 		# (swim r9) her hips drive her legs into her line, in over LAUNCH_HIP_S; her knees follow through the chain
 		var kw := smoothstep01(LAUNCH_SWEEP_AT, LAUNCH_SWEEP_AT + LAUNCH_PUSH, launch_t)
@@ -443,6 +491,7 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 		var su := _tip_t / LAUNCH_STROKE.x
 		stroke = LAUNCH_STROKE.y * 6.0 * su * (1.0 - su) / LAUNCH_STROKE.x
 		stroke_w = sin(PI * su)
+		if _launch_palms: stroke = 0.0     # (push lift) pushed off her palms her arms do not stroke her off (they peel and sweep back as she goes): her legs start her
 	var ls := LEG_LEN.y + LEG_LEN.z
 	for i in n:
 		var acc := 0.0
@@ -534,11 +583,33 @@ func dive_turn_left() -> float:
 
 ## 0..1: how far through the push-off's tip she is (its share of the turn from where she floated to the line she asked
 ## for; 1 when there is none). Swim r9: measured, not planned
-func tip_progress() -> float:
-	if _tip_t < 0.0: return 1.0
+func tip_progress(min_span := 0.0) -> float:
+	# (r3c) min_span: the share counted over at least this many rad (the turn left over it), so a reader that eases over its
+	# last share does not race through it on a small tip (B91c/d: kneel 0.12 rad to level, the last 16 % in 0.05 s)
+	if _tip_t < 0.0:
+		# (r3c) ended on its own short of 1: eased on to 1 over TIP_FIN_T, so nothing that reads it steps as it ends
+		if _tip_fin < 0.0 or absf(_tip_fin_d) < 1e-3: return 1.0
+		var pe := clampf(1.0 - _tip_fin_rem / maxf(absf(_tip_fin_d), min_span), 0.0, 1.0)
+		return lerpf(pe, 1.0, smoothstep01(0.0, TIP_FIN_T, _tip_fin))
 	var d := wrapf(_tip_goal - _tip_from, -PI, PI)
 	if absf(d) < 1e-3: return 1.0
-	return clampf(wrapf(att_pitch - _tip_from, -PI, PI) / d, 0.0, 1.0)
+	var span := maxf(absf(d), min_span)
+	return clampf(1.0 - wrapf(_tip_goal - att_pitch, -PI, PI) * signf(d) / span, 0.0, 1.0)
+
+## (r4 launch) s: the push-off's sweep, her first downbeat (off her palms PALM_PUSH, else LAUNCH_PUSH)
+func _launch_push() -> float:
+	return PALM_PUSH if _launch_palms else LAUNCH_PUSH
+
+## (r4 launch) s since her first downbeat of a push-off began (-1: none, or the push-off is over): tests read it (J90)
+func launch_downbeat() -> float:
+	return launch_t - LAUNCH_SWEEP_AT if launch_t >= LAUNCH_SWEEP_AT else -1.0
+
+## (r5 approach) read only, for tests (J92): a leg downbeat is under way (she kicks her way forward and her feet sweep
+## down: the half of the wave whose sweep rate kick_thrust squares is toward her belly), or her push-off's sweep
+func kick_down() -> bool:
+	if launch_downbeat() >= 0.0: return true
+	if not kick_live or kick_amp < 0.05: return false
+	return cos(kick_warp(TAU * (kick_ph - KICK_FOOT_LAG))) < 0.0
 
 ## s into the push-off's tip (-1: none): the rig's arms pull back on it and ride the tip (body_rig, swim r8)
 func tip_time() -> float:
@@ -562,7 +633,7 @@ func _trim_fold_step(h: float, w_t: float) -> void:
 	if _fin_t >= 0.0:
 		_fin_t += h
 		if _fin_t >= FIN_FLICK.y: _fin_t = -1.0; _fin_side = -_fin_side
-	elif _trim_leg_w > 0.85:
+	elif _trim_leg_w > 0.85 and _release_t < 0.0:     # (living hover: none starts as she swims out of her trim)
 		_fin_next -= h
 		if _fin_next <= 0.0:
 			_fin_t = 0.0
@@ -574,11 +645,20 @@ func _trim_fold_step(h: float, w_t: float) -> void:
 func leg_knee_side(side: float) -> float:
 	var f := trim_fold.x if side < 0.0 else trim_fold.y
 	var k := (f - _trim_leg_w) * (TRIM_LEGS.y - LEG_KICK.y) * clampf(floor_trim, 0.0, 1.0)
+	# (living hover; critique fault 8: knees L - R 1.4-1.7 deg, both trailing alike) each leg settles at its own bend:
+	# the leg that folded first (it was on its upbeat as she slowed, _fold_lead) lies TRIM_KNEE_SPLIT more bent than the
+	# other; and a fin's flick is a small kick from the knee too (FIN_KNEE), one leg at a time
+	var lead := 1.0 if side == _fold_lead else -1.0
+	k += (TRIM_KNEE_SPLIT * (0.25 if lead > 0.0 else -0.75)) * clampf(floor_trim, 0.0, 1.0) * clampf(f, 0.0, 1.0)     # (the straighter leg gives most of it: J77's shins stay within 35 deg)
+	if _fin_t >= 0.0 and side == _fin_side: k += FIN_KNEE * 0.5 * (1.0 - cos(TAU * _fin_t / FIN_FLICK.y)) * clampf(floor_trim, 0.0, 1.0)
+	# leaving her trim, her legs start one after the other: the leg that folded second trails the chain's knee by
+	# TRIM_LEG_LEAD (its own take-up of the kick, critique fault 2: "both knees pass 3 deg of change on the same tick")
+	if side != _fold_lead and _release_t >= 0.0: k += (_knee_trail - leg_k) * (1.0 - smoothstep01(0.6, 1.2, _release_t))
 	return k * (1.0 - _leg_hold)
 
-## rad: her foot 'side''s fin flick at the ankle (+ toward flexed: lying in trim her foot rests pointed, at its stop), one at a time (FIN_*): her knees bent 80 deg in
-## trim, her shins stand up behind her and her fins lie back level; a flick of the ankle sweeps the fin up and down
-## across her line (one of the knee swept the toe along it, 1 cm across)
+## rad: her foot 'side''s fin flick at the ankle (+ toward flexed: lying in trim her foot rests pointed, at its stop), one at a time (FIN_*): in
+## trim her legs trail behind her, knees soft (TRIM_LEGS, 30 deg), her pointed feet lying back along her shins a little
+## over her line; a flick of the ankle sweeps the foot down and up across her line, a gentle fin flutter (J71 flutter_*)
 func fin_flick(side: float) -> float:
 	if _fin_t < 0.0 or side != _fin_side: return 0.0
 	return FIN_FLICK.x * 0.5 * (1.0 - cos(TAU * _fin_t / FIN_FLICK.y)) * clampf(floor_trim, 0.0, 1.0)
@@ -614,7 +694,7 @@ func _att_head_first() -> float:
 ## 1/s: what slows her drift besides speed squared over drift_c: nearly at rest her sculling hands still her
 func drift_rate(v: float) -> float:
 	var c := config
-	return float(c.drift_still) * (1.0 - smoothstep01(c.drift_still_v.x, c.drift_still_v.y, v))
+	return float(c.drift_still) * (1.0 - smoothstep01(c.drift_still_v.x, c.drift_still_v.y, v)) * (1.0 + (TRIM_STILL - 1.0) * clampf(floor_trim, 0.0, 1.0) * (0.0 if c.thalassa_exact else feel_scull))
 
 ## 0 .. 1: her legs' breadth across her travel (her thighs' and shins' sines off it, by their lengths)
 func legs_broadside() -> float:
@@ -669,6 +749,8 @@ var att_roll := 0.0                          # rad: her bank (as body_rig's body
 var att_roll_rate := 0.0                     # rad/s
 var att_roll_acc := 0.0                      # rad/s2: its last change of rate (the rig's roll spring is fed it)
 var att_steer := 0.0                         # 0..1: she steers (the stick held, in the water)
+const ATT_STEER_S := Vector2(0.05, 0.03)       # s: her steering's effort follows att_steer with these time constants, coming on and letting go (see _update_swim)
+var _steer_w := 0.0                          # 0..1: her steering's effort now
 var att_turn_auth := 1.0                     # (swim r11) 0..1: how far her bank holds the turn she means (her heading's and her travel's authority to turn; 1 at rest and when not steering)
 var _view_rate := 0.0                        # rad/s: the view's turn, eased (what her steering feeds forward)
 var _view_yaw0 := NAN
@@ -745,12 +827,12 @@ func _att_turn_step(sdt: float, steer: float, view_yaw: float, view_rate: float,
 ##  - whatever moves her toward it (a drift, a descent let go), she does not run into it: her centre's speed toward the
 ##    plane is held to what her height over it allows (FLOOR_T and the glide slope at her speed), under it she rises to it
 ##  - let go within reach of the sand (FLOOR_ZONE: where the float's righting would bring her feet to it) and lying
-##    along it, she keeps her trim: level along the floor (her line's hold), knees bent, feet up (TRIM_LEGS; her hold on
+##    along it, she keeps her trim: level along the floor (her line's hold), legs trailing, knees soft, feet a little up (TRIM_LEGS; her hold on
 ##    her legs passes from the kick to the trim with no gap, and no after-kick swings them at the sand), instead of
 ##    righting into the float, and she holds her depth (pressing, she settles onto the skim). Upright there she floats
 ##    as before (TRIM_UP)
 const FLOOR_BODY := Vector2(0.20, 0.40)   # m: her body's centre under her eye: 0.20 down, and 0.40 down her line (the rig hangs her neck 0.22 m under the eye, body_rig raw_neck: B91 upright 0.61 under it, level 0.17)
-const FLOOR_SKIM := 0.32                  # m: her centre over the sand while she presses toward it with the descend button (her shoulders ~0.34: the touch reflex's palm reaches the sand from 0.41, limb_reflex REACH_IN; her bent knees ~0.22, the swim sphere's 0.42 at her eye clear of it)
+const FLOOR_SKIM := 0.265                 # m: her centre over the sand while she presses toward it with the descend button (lever 5 r3: 0.32 -> 0.265, her shoulders 0.25 m off the sand on the drawn body, B91b 0.248-0.264 at 20-120 Hz; her knees' flesh 0.043 and her toes 0.065 clear at the least as her legs sink a little while she runs, the rig's sand fold keeping her feet up, body_rig swim_fold; the swim sphere's 0.42 at her eye 0.065 clear. Lower, the sphere: it meets the sand at her centre 0.21, her shoulders 0.19; and her knees, 4 cm lower, would meet it first)
 const FLOOR_HOVER := 0.50                 # m: ... and otherwise (gliding, hovering: her shoulders 0.48-0.52, out of the touch's reach, 0.41, by more than the view's idle heave the rig draws her with, 0.065; level, her eye 0.70 m up, the swim sphere's 0.42 well clear)
 const FLOOR_PRESS_HL := 0.35              # s: the plane follows her press at this half-life (no step)
 const FLOOR_LOOK := Vector2(2.0, 1.0)     # m, s: her flare aims at the plane this far ahead: at least x, or y seconds of her speed (B91, 1.4 m/s, on the drawn body: 0.44 m/s down at most over the last 0.5 m, forward at least 1.2 x down over the last metre; 1.6 m let it come down at 0.52 and 1.0 x)
@@ -784,7 +866,14 @@ const DIVE_EXT := Vector2(0.95, 1.55)     # rad she has turned from the hover ov
 const DIVE_STROKE := 0.28                 # her arms' pull leaving the hover for a dive: its push's share of the asked speed (the stick's push-off: LAUNCH_STROKE.z)
 var _dive_po := false                     # her push-off is a dive's (the line her push carries her along bends with her: _dive_bend)
 const TRIM_UP := Vector2(0.70, 1.15)      # rad: her pitch over which she is upright there (no trim: the float rights her)
-const TRIM_LEGS := Vector3(-0.16, 1.45, 0.55)   # her legs in trim: hips (rad: her thighs on her trunk's line; lever 5 r2: the 12-13 deg sag critique_descent fault 2 saw was the leg solver's hip limit laid on the ankle's line, BM.leg hipExtOnThigh), knees (rad, 83 deg: the feet up), and the share of her muscle's hold (LEG_TONE)
+## (hover legs, Gary 11 Dec "hands only": hovering low over the sand her palms rest on it lightly, her knees never touch)
+## ROOT of the knees bent 84 deg and the shins straight up in the hover (B91 / B91c, J77): this goal asked for the
+## technical diver's frog-kick trim (knees and ankles at 90 deg, fins over the body and parallel to the bottom, as DAN's
+## "mastering proper trim" teaches for a diver in fins and a rig). She is a skin diver, barefoot, gear-free: in a slow,
+## low hover her legs trail out behind her nearly in her line, the knees soft, 20-45 deg, the feet a little raised, and a
+## fin's flick now and then (hover_legs.md). So her trim's knee goal is 0.52 rad (30 deg: inside 20-45, the J77 shin
+## band's 35 off the trunk with room for the flick and her legs' own folds, leg_knee_side). Her thighs stay on her line
+const TRIM_LEGS := Vector3(-0.16, 0.52, 0.55)   # her legs in trim: hips (rad: her thighs on her trunk's line; lever 5 r2: the 12-13 deg sag critique_descent fault 2 saw was the leg solver's hip limit laid on the ankle's line, BM.leg hipExtOnThigh), knees (rad, 30 deg: the legs trail, the feet a little raised; hover legs: was 1.45, 83 deg, the shins straight up), and the share of her muscle's hold (LEG_TONE)
 const FLOOR_OWN_K := 3.0                  # 1/s: floor_own follows her kicking or keeping her trim at this rate
 var floor_seen := -INF                    # m: the floor she sees: under her eye, and ahead along her heading
 var floor_h := INF                        # m: her centre over the plane she means (signed)
@@ -795,6 +884,7 @@ var _floor_zone := 0.0                    # 0..1: within FLOOR_ZONE
 var _floor_slope := 0.0                   # rad: the floor's pitch along her heading (her trim's level)
 var _floor_plane_y := -INF                # m: the plane's height this tick
 var _floor_ceil := INF                    # m: the ceiling she sees (over her eye, here and ahead; INF none)
+var _floor_rate_trav := 0.0               # m/s: (r3b) its share from her travel over the floor's slope (the flare line's g_min reads only this: never a move of the plane of its own over her travel)
 var _floor_rate := 0.0                    # m/s, + up: the plane's own vertical speed as she travels over the floor's slope (the floor servos' velocity feed-forward)
 var _trim_leg_w := 0.0                    # 0..1: her legs' take-up of their trim (the mean of trim_fold)
 ## (lever 5 r2, critique_descent fault 5: let go at speed the trim's knees bent at once, heels up mid-glide at 1.3 m/s,
@@ -802,14 +892,283 @@ var _trim_leg_w := 0.0                    # 0..1: her legs' take-up of their tri
 ## speed. A diver keeps her legs long in her streamline while she still runs (the flow lays them along her line) and
 ## folds them as she slows: each leg its own, the one on its upbeat at the let-go first (TRIM_FOLD_LAG behind it the
 ## other). trim_fold is each leg's take-up (x left, y right), a critically damped follow of its gate (no step in its rate)
+## (hover legs) keeping her trim, her sculling hands still her drift by this many times the float's (drift_rate).
+## (living hover: DERIVED, was 2.0 calibrated to the frog trim's stop time) In trim her sculls lie level in front of her
+## and sweep along her travel (body_rig sc_lv), the float's sweep across it, SW_TRIM_SCULL (1.3) times as wide. A hand
+## sweeping at u through water that drifts by at v << u meets a drag ~ (u + v)|u + v| along its sweep, whose share in v
+## averages 2 |u| v; swept across the drift its drag in v is |w| v with |w| ~ |u|: the same hand stills twice as hard
+## sweeping along the drift, and 1.3 x as hard again for the wider sweep. Her resting palms damp the rest (SUP_*), so the
+## old need (the frog trim's raised shins had braked her; trailing legs hardly do, and her drift walked her resting palms
+## off the sand, hover_legs.md) is met by the hands that touch, not by a stronger stilling
+const TRIM_STILL := 2.0 * 1.3
+# ---- (living hover, BEGIN; Gary 11 Dec "Not robotic"; natural_critique.md faults 4 and 5) her held hover lives and feels
+## its hands. ROOT of the frozen hover (fault 4): the drift's dead-band snap (speed under 0.04 m/s -> 0) pinned her and
+## nothing moved her after it. ROOT of the body that does not answer its hands (fault 5): nothing fed the palms' contact
+## to the motor. Now (off when thalassa_exact):
+##  - no snap: the drift dies on the water's drag and her sculls' stilling alone, never to an exact rest
+##  - her breath is buoyancy: the body (body_rig, from the brain's breath clock) feeds its breath (feel_body), and her
+##    lungs' change of volume lifts her on the inhale and lets her sink on the exhale (BR_BUOY), against her trim's depth
+##    hold: a few mm of bob on the breath, in time with it
+##  - her palms are felt (feel_body: each hand's reflex contact, the point on the sand, its shoulder): a resting palm is a
+##    light strut from the sand to its shoulder, its rest length the arm's as it touched; its tone comes in over SUP_CATCH
+##    (the arm takes the load), it damps her drift (SUP_DAMP: the palm does not slide) and it swings her over her hand as
+##    her breath lifts and lowers her (the strut holds the arm's length, not its angle). As a palm lands that hand stops
+##    sculling: its lift is gone at once (SUP_SINK), and she settles onto the palm until her depth hold re-trims
+##    (SUP_RETRIM) and the arm's tone catches her: a settle of a few mm, then back
+##  - swimming off from resting palms her first act is the fingertips' push (SUP_PUSH): the palms press the sand and lift
+##    her shoulders (a nose-up couple about her centre, the palms ahead of it), and only then her stroke and kick start her
+const BR_BUOY := 0.025                    # m/s2 per unit of breath (centred, -1 exhaled .. 1 full, x its depth): a child's resting tidal swing of ~0.15 L each way over ~38 kg in the water (1000 x 9.81 x 0.00015 / 38)
+const SUP_TONE := Vector2(40.0, 8.0)      # (RE-TUNED after the one-felt-hand merge, 15/5 -> 40/8: the second palm now lands 0.6 s after the first and its dip cut the first's recovery, J83 back 0.7 of 3.3 mm; the arm's tone brings her back within the first's settle) a resting palm's push at full tone: 1/s2 per m her shoulders are under where they were as it touched, and 1/s of damping (the sand pushes, it does not pull: on the exhale she rests on her palms, on the inhale she floats off their load)
+const SUP_HOLD := 12.0                    # 1/s2 per m: across the sand, the arm's tone on its length (palm to shoulder) as it touched: she swings over her palm on its arc as she bobs, and is not walked off it
+const SUP_CATCH := 0.35                   # s: the arm's tone comes in over this as the palm takes the sand
+const SUP_DAMP := 1.2                     # 1/s per resting palm at full tone: its hold on her drift across the sand
+const SUP_SINK := 0.38                    # m/s2: the lift a sculling hand gave (and her hold carried), lost as it comes to rest on the sand: at most twice this with both palms down (~14 N over her ~38 kg in the water; 0.25 -> 0.38 with the stiffer tone, which takes some of the settle)
+const SUP_RETRIM := 0.50                  # s: the dip as that hand takes the load and her hold re-trims for it (sin2: it comes and goes smoothly)
+const SUP_PUSH := Vector2(0.24, 0.025)    # leaving resting palms: s the fingertips' push lasts before her stroke and kick, and the nose-up it turns her (rad, min-jerk over the push; push lift 2: was a 3.4 x sin(2 pi u) rad/s2 couple, which the water's damping turned back 0.008 rad by the push's end, the shoulders sinking ~2.5 mm as the palms were to peel)
+# ---- (push lift; natural_critique_r2 T1 and T2, Gary 11 Dec "as natural as possible, not robotic") she pushes off her
+## palms, and a hand on its fingertips carries little of her. ROOT of the push that did not lift her (B91c: her chest rose
+## 1-2 mm in the 0.24 s push with the palms held, 17 mm once they let go): the push was only a nose-up couple, and while
+## a palm rested the things that keep her on it held her through it: the depth hold at the rest plane (let go, her
+## vertical speed servoed to none over it), the strut's damping of her drift (SUP_DAMP) and its hold on the arm's length
+## (SUP_HOLD), which pulled her shoulder back to the palm as the arm opened. Her rise came only when the palms left,
+## from the plane jumping to her hover height: the effect after its cause was gone. Now, from the push's start (or the
+## reflex holding a palm for it, limb_reflex out[k].push_hold) until no palm rests (_push_free):
+##  - the strut lets go (no tone, damping or length hold) and her depth hold waits (her hands press the sand, they do
+##    not scull): the arm is pushing, not holding
+##  - the palms push her away from them along each arm (palm to shoulder, by each hand's load: up and back, and out from
+##    the flat palm), latched as the push starts (_push_line): SUP_PUSH_LIFT of travel on a smooth plateau of speed over
+##    SUP_PUSH.x, and the push turns her nose up SUP_PUSH.y; both are followed (SUP_PUSH_K), so she comes to rest on her
+##    opened arms as the push ends whatever the tick
+##  - pushed up, the palms still on the sand hold her there until the reflex peels them: her turn and her height
+##    (SUP_PUSH_K) and her travel (SUP_ANCHOR, by their load); once the first has peeled she leans on forward over the
+##    other (SUP_CREEP, taken up at SUP_CREEP_K)
+##  - pushed off her palms her arms do not stroke her off (they peel and the rig sweeps them back as she goes) and her
+##    legs wait for her hands: their first downbeat comes SUP_KICK_AT after the last palm leaves the sand
+## and each resting hand's weight (SUP_TONE, SUP_DAMP, SUP_HOLD, the push and the settle as it lands, SUP_SINK) is its
+## load: a flat palm 1, a hand on its fingertips only SUP_TIP_LOAD, a palm part rolled between (limb_reflex out roll, tip)
+## (push lift 2; J78 push: the elbows opened 4.6-7.3 deg of the 8 asked) ROOT: the palm is planted, so an elbow opens only
+## as her shoulder moves away from it along the arm, and the old push went mostly up (between the sand's normal and the
+## arm), a 64 deg arm taking ~0.44 of a rise; and it was open loop: sin(2 pi u) on her speed, with the water's drag eating
+## the up half, ended sinking (-0.012 m/s) and her chest fell back from 10.6 to 7 mm before the first palm peeled. Now the
+## push is along the arms, followed, and held: B91c the arms lengthen 11-12 mm (the reflex's peel waits for 10), elbows
+## open 9-15 deg, chest up 11-12 mm when she moves off (J83 5-15)
+## (r8 push; fingers_spine s2_trunk, critique_trunk 3: "the arms push from a fixed torso") ROOT: the push path fixed her
+## chest's rise at ~11 mm, nearly all of it the nose-up (the arm lies 64 deg off plumb, so 8 mm along it rose 3.5 mm), and
+## the arms' whole lengthening (12.6 mm) was the elbows': a shoulder blade sharing the push (serratus) could only take its
+## travel out of the elbows (tried in body_rig: +5 mm of girdle, J78 elbow 8 -> 7.1 deg). In a real push the chest rises
+## ~20-25 mm on elbows and shoulder blades together. Now the push also lifts her straight up (SUP_PUSH_RISE: a rise
+## lengthens a 64 deg arm only ~0.44 of itself, so it raises her chest more per mm of arm than the arm's own line does), on
+## the same followed speed plateau, all before the first palm peels (the reflex peels only once the motor's push is done):
+## B91c chest +22.3-23.1 mm at the first peel, B91d +21.1-22.0 (20-120 Hz), the arms lengthen ~18 mm, the elbows open 15-18 deg,
+## so a girdle's few mm of protraction can come on top with the elbows still past 8 deg (J78 push)
+const SUP_PUSH_LIFT := 0.010               # m: her travel along the arms over the push (one palm's whole load; a fingertip hand SUP_TIP_LOAD of it): its speed ramps over SUP_PUSH_RAMP of the push at each end (r8 push: 0.008 -> 0.010)
+const SUP_PUSH_RISE := 0.011               # m: (r8 push) her travel straight up over the push, with SUP_PUSH_LIFT on one speed plateau (by the hands' load as it): peak ~0.095 m/s, under the 0.10 at which J78 and the reflex count her moving (J83 now counts the move off along her heading: the push goes up and back)
+const SUP_PUSH_RAMP := 0.25               # share of the push its speed takes to come up (sin2), and to go
+const SUP_PUSH_K := Vector2(40.0, 10.0)   # 1/s: the push's speed and turn are followed at x; her pitch is pulled to its line at y (the push's nose-up, held while a palm stays on the sand)
+const SUP_KICK_AT := 0.12                 # s: her legs' first downbeat comes this long after her last palm leaves the sand (pushed off her palms: their stroke waits for her hands; push lift 2: 0.08 -> 0.12 once the wait really held, below: at 0.08 her kick ran the second wrist off the sand at 0.46-0.49 m/s at 20 Hz, J78 0.5)
+const SUP_ANCHOR := 25.0                  # 1/s: after the push, while both palms are still on the sand, her travel goes to rest at this, by the hands' load (J57: no palm on the sand past 0.35 m/s; J78: the second palm peels at 0.5 m/s or slower against its shoulder)
+const SUP_CREEP := 0.11                   # m/s: pushed up, once the first palm has peeled she leans on forward over the other (her arm swings over it) until it peels: she is moving (J78: the first peeled wrist under 80 mm until she is). (push lift 2: 0.145, taken up by the fingertip hand's load, 0.25 x SUP_ANCHOR: she was still gaining, 0.13-0.17 m/s, as the second hand peeled, and its first ticks off the sand went with her, J57 R slide 10 mm at 30 Hz; now 6-8 mm)
+const SUP_CREEP_K := 25.0                 # 1/s: her lean takes up SUP_CREEP at this (wrist up 36-42 mm before she moves, J78 80)
+const SUP_TIP_LOAD := 0.25                # a hand resting on its fingertips only carries this share of a flat palm's (the second hand of a touch, limb_reflex TOUCH_TIP_ROLL: J78 rest, at most one palm takes her)
+var feel_scull := 1.0                     # 0..1: (living hover) the share of her hands that scull (a hand the reflex has taken to the sand, reaching or resting, does not): her trim's stilling is theirs
+var feel_breath := 0.0                    # the body's breath (centred x depth; body_rig feeds it each frame)
+var feel_palms := []                      # per hand (L, R): {"on": a palm rests on the sand, "pt": the point (world), "sh": its shoulder (world); push lift: "tact", "roll", "tip", "push_hold" from limb_reflex out}
+var _feel_pos := Vector3.ZERO             # her eye's place when the body last fed them (the shoulders move with her since)
+var _sup := [{"on": false, "t": 0.0, "y0": 0.0, "l0": 0.0, "load": 1.0, "hold": false, "tip": false}, {"on": false, "t": 0.0, "y0": 0.0, "l0": 0.0, "load": 1.0, "hold": false, "tip": false}]
+var _push_d := Vector3.ZERO               # (push lift) the line her palms push her along, by their load (as the push began: _push_line)
+var _push_p0 := 0.0                       # (push lift 2) rad: her pitch as the push began (the push turns her nose up from it)
+var _launch_palms := false               # (push lift) this push-off started from her palms (her legs start her; no arms' stroke)
+## (r4 launch; natural_critique_r3 R2: "the launch surge on stiff legs", 0.13 -> 1.46 m/s in 0.4 s, 5.1 m/s2, on one downbeat
+## with the knees at 10-14 deg; Gary 11 Dec "as natural as possible, not robotic") ROOT: off her palms her speed was the
+## stick's, not her legs': the sweep pushed LAUNCH_SHARE of the asked speed whatever the legs drew, and the catch-up servo
+## (the STAND-IN) pulled her on toward it from the sweep's middle, while her legs, driven into her line (LAUNCH_KNEE_SHARE
+## of their hold, LEG_KICK) through the legs' wait, had straightened to 14 deg before the downbeat: no bend to kick from.
+## Off her palms now she gathers as she pushes and peels (LAUNCH_GATHER: her knees drawn up, the shins rising behind
+## her, through m02's leg chain, which the rig draws), and her first downbeat is that gather swept out into her line
+## over PALM_PUSH (a minimum-jerk drive of the chain's goal): its push is LAUNCH_KICK_K per rad of the chain's knee
+## actually swept (x her line's share), so the speed is sized by the kick she shows. The kick's wave then takes her on;
+## the catch-up servo is held off through the sweep and comes back capped (PALM_CATCH: a slow build she can kick for,
+## lifted over its time), so she reaches her cruise over a few beats. The arms' stroke launch (out of an open-water hover)
+## is unchanged
+const LAUNCH_GATHER := Vector3(0.05, 1.00, 0.85)   # her gather off her palms: hips (rad, + thighs toward her belly: a touch), knees (rad, 57 deg: the shins up behind her), the share of her hold (LEG_TONE)
+const LAUNCH_GATHER_S := 0.30             # s: from the stick her gather comes in over this (with the push, the peel)
+const PALM_PUSH := 0.45                   # s: her first downbeat off her palms: the gather swept out into her line (LAUNCH_PUSH 0.38 is the arms' launch's)
+const PALM_HAND := Vector2(0.35, 1.0)      # (r7 ceiling, J95) her legs pass from the chain's (the gather drawn) to her kick's hold over this share of that downbeat (smooth)
+const LAUNCH_KICK_K := 0.62               # m/s per rad of her knee swept out in that downbeat (x att_along): ~0.5 m/s from her gather
+const PALM_CATCH := Vector2(1.4, 1.0)     # (r4 launch; r5 approach: retired for PALM_SERVO) the catch-up servo after that downbeat: her speed rises at most this many m/s2 with it at first (its pull and her beats' together), the cap growing e-fold every this many s
+## (r5 approach; natural_critique_r4 R3: "the last two-thirds of the launch speed is not made by a stroke": 0.56 -> 1.70
+## m/s on PALM_CATCH's servo with her legs straight, its acceleration climbing to 2.3 m/s2, then gone within 0.1 s, as
+## if it had hit a set speed) ROOT: the arms' pull the rig draws after the sweep (body_rig _fl_step) gave no thrust (it
+## only coincided), and the servo filled in between her beats up to a cap that grew e-fold a second, which is a tow.
+## Now each drawn pull pushes her: ARM_PULL_K per m its hand sweeps along its arc (the rig's own sweep, felt: feel_body
+## "pull", reaching her over ARM_PULL_T), so the pulse follows the hand's speed, as LAUNCH_KICK_K does the
+## knee's. The servo is held off while the swim-off's pulls are still to come or under way (the rig says), then comes
+## in over PALM_EASE_T and never pulls her faster than PALM_SERVO: what the speed still lacks her leg beats make, one
+## surge each, until PALM_HOLD s after the sweep, when the servo is the cruise's again (by then her beats have all but
+## brought her to it, so there is little left to pull)
+const ARM_PULL_K := 0.22                  # m/s per m a pulling hand sweeps along its arc (x her line's share): a hand sweeps ~1.3 m from in front to its trail, ~0.29 m/s a pull. (r7 ceiling, fault 4; J97: 0.10 -> 0.22. ROOT of the speed arriving after the stroke: at 0.13 m/s a pull, behind ARM_PULL_T 0.15 s, the pulls hardly moved her, 0.53 -> 0.59 m/s while the left hand swept at 1.8 m/s, and the beat after the sweep made the swim-off's surge, 1.9 m/s2 with both hands nearly still)
+const BEAT_PULL_CUT := 0.4                # (r7 ceiling, J97) of her beats' push off her palms, this share is held back while her arms' pulls are to come or under way
+const BEAT_PULL_T := 0.15                 # s: that share comes and goes over this (first order)
+var _pull_w := 0.0                        # 0..1: (r7 ceiling) her arms' pulls to come or under way, eased (BEAT_PULL_T)
+const BEAT_GIVE_T := 0.15                 # s: (r7 ceiling: split from ARM_PULL_T) her first beats off her palms reach her speed over this (the r5 approach give, unchanged)
+const ARM_PULL_T := 0.08                  # s: each frame's pull reaches her speed over this (first order: the water's give on her hand and arm), so a pull's push swells and fades with it (r7 ceiling: 0.15 -> 0.08, the push with the hand's sweep, not after it; her beats keep BEAT_GIVE_T)
+const PALM_SERVO := 0.25                  # m/s2: the catch-up servo after the pulls at most (0.05 m/s in 0.2 s: test J92 0.10)
+const PALM_EASE_T := 1.0                  # s: it comes in over this once the pulls are through
+const PALM_HOLD := 5.0                    # s after the sweep: the servo is the cruise's again
+var _arm_dv := 0.0                        # (r5 approach) m/s of the pulls' push still to give
+var _beat_dv := 0.0                       # (r5 approach) m/s of her beats' push still to reach her, off her palms (ARM_PULL_T)
+var _pull_pending := false                # (r5 approach) the swim-off's arm pulls are still to come or under way (the rig's _fl, felt)
+var _palm_ease := 0.0                     # s since the pulls were through (PALM_EASE_T)
+var _gather_t := -1.0                     # (r4 launch) s into her gather off her palms (-1: none)
+var _lk_prev := 0.0                       # (r4 launch) her chain's knee last sub-step (the downbeat's push is what it sweeps out)
+var _palm_after := -1.0                   # (r4 launch) s since her downbeat off her palms ended (-1: none): PALM_CATCH
+var _push_free := false                   # (push lift) from the push's start (or the reflex holding a palm for it) until no palm rests: the strut and the rest plane let her go
+var _dips := []                          # (r6 elbows, J82) the settles onto palms that just landed, one per palm: [s into it, its depth m/s2 (the lift lost)]
+var _push_t := -1.0                       # s into the fingertips' push (-1: none)
+## (r3 flow; natural_critique_r2 T1) read only, for the hand reflex (limb_reflex) and the rig: the s left of the
+## fingertips' push (SUP_PUSH.x .. 0; 0 when no push runs), and whether her palms support her (a palm the motor feels on
+## the sand). The reflex holds the resting palms planted through the push it reads here
+var push_t: float:
+	get: return maxf(0.0, SUP_PUSH.x - _push_t) if _push_t >= 0.0 else 0.0
+var sup_on: bool:
+	get: return _sup[0].on or _sup[1].on
+var _had_input := false
+var _rest_plane_y := INF                  # m: (resting on her palms she means to stay at the height she came to rest at: the plane as the first palm took the sand; INF when no palm rests and no push is under way. The let-go of the descend button does not lift her off her hands; leaving them does)
+const RECOIL_T := 0.10                    # s: the trunk takes her limbs' recoil over this (the girdle's and the spine's give: a reflex's quick reach is not a one-tick kick to her trunk)
+var _recoil := Vector3.ZERO               # m/s: her limbs' momentum against her trunk gained since the last tick (body_rig), as a share of her whole body's: the trunk takes it back (her centre does not move by her own limbs)
+
+## (living hover) the body tells the motor what it feels: its breath (centred -1..1 x depth) and its palms (per hand
+## {"on", "pt", "sh"}). Read on the next tick
+func feel_body(breath: float, palms: Array, recoil := Vector3.ZERO, scull := 1.0, pull := {}) -> void:
+	# (r5 approach) the swim-off's arm pulls: what their hands swept along their arcs over the frame (ARM_PULL_K)
+	var swept: float = float(pull.get("swept", 0.0))
+	if swept > 0.0 and not bool(config.thalassa_exact):
+		_arm_dv += ARM_PULL_K * swept
+	_pull_pending = bool(pull.get("pending", false))
+	feel_scull = scull
+	feel_breath = breath
+	feel_palms = palms
+	_feel_pos = pos
+	_recoil += recoil
+
+## (living hover) 0..2: the palms resting on the sand, weighed by their tone
+func support_w() -> float:
+	var w := 0.0
+	for sp in _sup:
+		if sp.on: w += smoothstep01(0.0, SUP_CATCH, sp.t)
+	return w
+
+## (living hover) once a tick: which palms rest (from the body's last feel), their onsets
+func _sup_sense() -> void:
+	for i in 2:
+		var on := false
+		var fp: Dictionary = feel_palms[i] if i < feel_palms.size() else {}
+		if not fp.is_empty() and fp.get("on", false): on = true
+		var sp: Dictionary = _sup[i]
+		# (push lift) the hand's load (a flat palm 1, on its fingertips SUP_TIP_LOAD; a hand the reflex does not lay on
+		# its fingertips, a brush, is a palm) and whether the reflex holds it for the push
+		var ld: float = _sup_load(fp) if on else 0.0
+		if on and not sp.on:
+			sp.t = 0.0
+			sp.y0 = pos.y
+			sp.l0 = ((fp.sh as Vector3) + (pos - _feel_pos) - (fp.pt as Vector3)).length()
+			# (its sculling lift goes as it takes the load: a smooth dip, no step in her speed. push lift: she settles onto it
+			# by the weight it takes; a hand on its fingertips takes little of her, B91c J83: the second hand's full dip, on
+			# its tips, cut short her rise back from the first's)
+			# (r6 elbows; J82 at 20 Hz, B91c: her speed stepped 0.0116 m/s on the tick the fingertip hand landed) ROOT: a
+			# palm landing while the last one's dip still ran restarted that one dip: in its first half its depth jumped by
+			# the new palm's share, in its second half its clock went back to 0 with what was left added to the depth, so
+			# the sink fell from 0.32 to 0.03 m/s2 between two 20 Hz ticks (speed step 0.0090 m/s at 4f978b0, 0.0116 on the reflex r4 branch; J82 0.01).
+			# Each palm's dip is its own now, from its own landing, and the dips add: each comes in from nothing over
+			# SUP_RETRIM's sin2, stepped on the sub-step's time (no step at any tick rate; the sum held to 2 SUP_SINK)
+			_dips.append([0.0, SUP_SINK * ld])
+		sp.on = on
+		sp.load = ld
+		sp.tip = on and bool(fp.get("tip", false))
+		sp.hold = on and bool(fp.get("push_hold", false))
+	var rest: bool = _sup[0].on or _sup[1].on
+	if rest and (_push_t >= 0.0 or _sup[0].hold or _sup[1].hold): _push_free = true
+	elif not rest and _push_t < 0.0: _push_free = false
+	if rest and not is_finite(_rest_plane_y) and is_finite(_floor_plane_y): _rest_plane_y = _floor_plane_y
+	elif not rest and _push_t < 0.0: _rest_plane_y = INF
+
+## (push lift) 0..1: the share of her weight a resting hand can take (the body's feel of it: limb_reflex out roll, tip)
+func _sup_load(fp: Dictionary) -> float:
+	if not bool(fp.get("tact", false)): return 1.0
+	if bool(fp.get("tip", false)): return SUP_TIP_LOAD
+	return lerpf(SUP_TIP_LOAD, 1.0, clampf(float(fp.get("roll", 1.0)), 0.0, 1.0))
+
+## (push lift) 0..1: the weight her resting hands carry now (by their load)
+func _rest_load() -> float:
+	var w := 0.0
+	for sp in _sup:
+		if sp.on: w += float(sp.load)
+	return minf(1.0, w)
+
+## (push lift) the line her resting palms push her along, at one palm's whole load (less on lighter hands): each palm
+## pushes her away along its arm (palm to shoulder: the palm does not slide), by the weight the hand can take (a flat
+## palm 1, a hand on its fingertips SUP_TIP_LOAD; push lift 2: not its load this tick, which the reflex's heel unload
+## dips as her breath lifts her, B91d 0.62 at the stick); her shoulders as the body last felt them, moved with her since
+func _push_line() -> Vector3:
+	var d := Vector3.ZERO
+	var w := 0.0
+	for i in 2:
+		var sp: Dictionary = _sup[i]
+		if not sp.on or i >= feel_palms.size(): continue
+		var fp: Dictionary = feel_palms[i]
+		var a: Vector3 = (fp.sh as Vector3) + (pos - _feel_pos) - (fp.pt as Vector3)
+		if a.length() < 1e-3: continue
+		var lw: float = SUP_TIP_LOAD if bool(sp.tip) else 1.0
+		d += a.normalized() * lw
+		w += lw
+	return d / maxf(1.0, w)
+
+## (living hover) one sub-step of her breath's buoyancy and her palms' support (her trim, drifting, under water)
+func _hover_step(h: float, w_t: float) -> void:
+	var sink := 0.0
+	for dp in _dips:
+		sink += float(dp[1]) * pow(sin(PI * float(dp[0]) / SUP_RETRIM), 2.0)
+		dp[0] = float(dp[0]) + h
+	sink = minf(sink, 2.0 * SUP_SINK)
+	_dips = _dips.filter(func(dp): return float(dp[0]) < SUP_RETRIM)
+	vel.y += (BR_BUOY * feel_breath * w_t - sink) * h
+	for i in 2:
+		var sp: Dictionary = _sup[i]
+		if not sp.on: continue
+		sp.t += h
+		if _push_free: continue     # (push lift) pushing off it, the arm does not hold her: no tone, no damping, no hold on its length
+		var k := smoothstep01(0.0, SUP_CATCH, sp.t) * float(sp.load)
+		var dy: float = float(sp.y0) - pos.y
+		vel.y += maxf(0.0, SUP_TONE.x * k * dy - SUP_TONE.y * k * vel.y) * h     # (the sand pushes, it does not pull)
+		# across the sand the palm holds (it does not slide) and the arm keeps its length (its tone): she swings over her
+		# hand, her shoulder on the arc about the palm, as her breath lifts and lowers her and as she settles
+		var fp: Dictionary = feel_palms[i]
+		var d: Vector3 = (fp.sh as Vector3) + (pos - _feel_pos) - (fp.pt as Vector3)
+		var dh := Vector3(d.x, 0.0, d.z)
+		var damp := exp(-SUP_DAMP * k * h)
+		vel.x *= damp; vel.z *= damp
+		if dh.length() > 1e-3:
+			var acc := dh.normalized() * (SUP_HOLD * k * (float(sp.l0) - d.length()))
+			vel.x += acc.x * h; vel.z += acc.z * h
+# ---- (living hover, END)
 const TRIM_FOLD_V := Vector2(0.78, 0.92)  # m/s: below x her legs may fold into trim; back over y (a push, a current) they lengthen again
-const TRIM_FOLD_LAG := 0.40               # s: the second leg's fold follows the first's by this
+const TRIM_FOLD_LAG := 0.15               # s: the second leg's fold follows the first's by this (hover legs: 0.40 -> 0.55; living hover: 0.55 -> 0.15. RE-TUNED: hover legs' 0.55 was read with the rig's drawn leg float (body_rig float_wave, a 5.5 s sine, right leg off the left) still riding the fold; in B91 its phase there held the lead leg straighter, which the long lag made up. The float now dies out as she takes her trim (body_rig FW_DECAY), and the folds alone read 0.33-0.43 s apart at 0.55. J71 fold_lr_offset 0.1-0.25: 0.10 -> 0.13 s, 0.20 -> 0.23, 0.30 -> 0.27 at 30 Hz (the trailing leg's rise is held by the stream's hold on its shin until its own fold, body_rig sl_w); 0.15 reads 0.16-0.20 at 20-120 Hz)
+const TRIM_ROOM := Vector2(0.32, 0.50)    # m: (r7 ceiling, J96) her centre over the sand: under x she holds her legs in her line in full even running (no room under her for them to sink), over y her running hold is TRIM_RUN_HOLD's
+const TRIM_ROOM_KNEE := 0.5               # (r7 ceiling, J96) of her trim's knee (TRIM_LEGS.y) she bends them so far, running low over the sand: soft knees (~16 deg)
 const TRIM_RUN_HOLD := 0.25               # her hold on her legs while she still runs, of her trim's (TRIM_LEGS.z): they sink a little under her line, her drag's brake (drift_len: DRIFT_LEGS), her knees long (SETTLE_KNEE)
 const TRIM_FOLD_W := 3.6                  # rad/s: each leg's take-up (critically damped: half way in 0.47 s; round 1's ease had a 0.45 s half-life)
+var trim_room := 0.0                      # (r7 ceiling, J96) 0..1: low over the sand she holds her legs in her line however fast she runs (TRIM_ROOM; the rig frees her held shins from the stream's hold by it)
 var trim_fold := Vector2.ZERO             # 0..1 each: her legs' take-up of their trim (x left, y right)
 var _trim_fold_v := Vector2.ZERO          # /s: their rates
 var _fold_t := -1.0                       # s since she slowed under TRIM_FOLD_V.x in trim (-1: not)
 var _fold_lead := -1.0                    # -1 her left leg folds first, +1 her right
+const TRIM_KNEE_SPLIT := 0.09             # rad: (living hover) the leg that folded first lies this much more bent than the other in trim (5.2 deg: knees ~31 and ~25, inside J77's 45)
+const FIN_KNEE := 0.04                    # rad: (living hover) a fin's flick bends its knee this much at its height (a small kick from the knee)
+const TRIM_LEG_LEAD := 0.20               # s: (living hover) leaving her trim, the second leg's knee trails the chain's by this (first order)
+var _knee_trail := 0.0                    # rad: the chain's knee, trailed by TRIM_LEG_LEAD (two stages)
+var _knee_trail0 := 0.0                   # rad: its first stage
+var _release_t := -1.0                    # s since she started to swim out of her trim (-1: none, or long since)
+var _going_was := false
 ## (lever 5 r2, critique_descent fault 2: "a bed with the heels up", her trim never moved) her fins' flutter: holding a
 ## trim a diver corrects it with a small flick of one fin, now one, now the other, every few seconds. STAND-IN: the
 ## flicks keep a clock (FIN_GAP, a seeded draw); their root is the trim's slow imbalance (her breath's buoyancy, the
@@ -840,10 +1199,14 @@ func _dive_bend(d: Vector3) -> Vector3:
 func body_centre_y() -> float:
 	return pos.y - FLOOR_BODY.x - FLOOR_BODY.y * sin(att_pitch)
 
+## m: the plane over the floor she sees, before the surface's or a ceiling's cap: her press's skim .. her hover
+func _floor_plane_free() -> float:
+	return floor_seen + lerpf(FLOOR_HOVER, float(config.floor_skim), floor_press)
+
 ## m: the plane she means to level at: the floor she sees, her press's skim .. her hover over it, and never so high that
 ## her eye would be in the tread's band (shallows) or against a ceiling (a cave, a tube)
 func _floor_plane(surf_y: float) -> float:
-	var pl := floor_seen + lerpf(FLOOR_HOVER, FLOOR_SKIM, floor_press)
+	var pl := _floor_plane_free()
 	if config.has_surface:
 		pl = minf(pl, surf_y - FLOOR_TREAD - FLOOR_BODY.x - FLOOR_BODY.y * sin(att_pitch))
 	if is_finite(_floor_ceil):
@@ -876,7 +1239,9 @@ func _floor_line(a_st: Vector3, up: float, fwd_h: Vector3, spd: float, lean_w: f
 		# falls along her way (_floor_rate over her speed: unfed, the aim ran parallel to a falling floor, never closing)
 		var h_aim := floor_h - sin(att_pitch) * _floor_turn() + minf(0.0, floor_centre_vy() - _floor_rate) / float(config.steer_rate)
 		var look := maxf(FLOOR_LOOK.x, FLOOR_LOOK.y * spd)
-		var g_min := atan2(look * _floor_rate / maxf(Vector2(vel.x, vel.z).length(), 1e-3) - maxf(h_aim, 0.0), look)
+		# (r3b: the floor's slope's share of the plane's speed only, _floor_rate_trav: a move of the plane of its own (r3's
+		# settle rose it at a standstill), divided by her near-zero travel, pitched her line 60 deg up as she swam off)
+		var g_min := atan2(look * _floor_rate_trav / maxf(Vector2(vel.x, vel.z).length(), 1e-3) - maxf(h_aim, 0.0), look)
 		if atan2(a.y, hz.length()) < g_min or _dive_low:
 			var hd := hz.normalized() if hz.length() > 1e-4 else Vector2(fwd_h.x, fwd_h.z)
 			var m := minf(a.length(), maxf(a_st.length(), 0.0 if _dive_low else a.length()))
@@ -905,6 +1270,7 @@ func _floor_sense(sdt: float, env: Dictionary, up: float, fy_here: float, n_here
 		floor_h = INF; _floor_zone = 0.0; _floor_slope = 0.0; _floor_rate = 0.0
 		return
 	_floor_plane_y = _floor_plane(surf_y)
+	if not config.thalassa_exact and is_finite(_rest_plane_y): _floor_plane_y = minf(_floor_plane_y, _rest_plane_y)     # (living hover) resting on her palms she keeps the height she came to rest at
 	floor_h = body_centre_y() - _floor_plane_y
 	# the plane moves as she travels over a sloping floor: at the floor's own slope at the point that sets it (under her,
 	# or ahead), along her travel (velocity feed-forward for the servos that hold her to it: unfed, they trailed a rising
@@ -916,7 +1282,8 @@ func _floor_sense(sdt: float, env: Dictionary, up: float, fy_here: float, n_here
 	var vh := Vector2(vel.x, vel.z)
 	var r_max := vh.length() * tan(0.5)
 	_floor_rate = clampf(-(n.x * vel.x + n.z * vel.z) / maxf(n.y, 0.05), -r_max, r_max)
-	if _floor_plane_y < floor_seen + lerpf(FLOOR_HOVER, FLOOR_SKIM, floor_press) - 1e-4: _floor_rate = 0.0
+	_floor_rate_trav = _floor_rate
+	if _floor_plane_y < _floor_plane_free() - 1e-4: _floor_rate = 0.0; _floor_rate_trav = 0.0
 	_floor_zone = 1.0 - smoothstep01(FLOOR_ZONE.x, FLOOR_ZONE.y, body_centre_y() - floor_seen)
 	_floor_slope = clampf(atan2(fy_ahead - fy_here, look), -0.5, 0.5) if (is_finite(fy_ahead) and is_finite(fy_here)) else 0.0
 
@@ -961,12 +1328,12 @@ static func right_of(y: float) -> Vector3:
 func set_pose(p: Vector3, y: float, pt: float) -> void:
 	pos = p; yaw = y; pitch = pt; target_yaw = y; target_pitch = pt; roll = 0.0
 	att_pitch = att_float_pitch(1.0); att_rate = 0.0; att_fold = 1.0; att_live = 1.0     # (attitude) placed, she floats
-	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; att_pivot_w = 0.0
-	att_yaw = y; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = y; _view_rate = 0.0     # (swim r9)
-	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0     # (lever 5)
+	leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0; _launch_palms = false; att_pivot_w = 0.0
+	att_yaw = y; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _steer_w = 0.0; _view_yaw0 = y; _view_rate = 0.0     # (swim r9)
+	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0     # (lever 5)
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
-	shore_rise_lag = 0.0
+	shore_rise_lag = 0.0; _breach_t = -1.0; _shore_eye_v = 0.0
 	shore_jump_anticip = 0.0; shore_jump_offset = 0.0; shore_jump_vel_y = 0.0; shore_dive_arc_timer = 0.0
 
 func apply_look(yaw_delta: float, pitch_delta: float) -> void:
@@ -1058,7 +1425,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		var feet_near_floor: bool = pos.y <= raw_floor_y + c.eye_height + 0.44
 		var room: bool = not (env.has("stand_blocked") and env.stand_blocked.call(pos, raw_floor_y))   # adapter addition
 		if water_depth <= c.wade_enter_depth and feet_near_floor and not wants_swim_dive and room:
-			shore_grounded = true
+			shore_grounded = true; _shore_eye_v = 0.0; _shore_slope = 0.0
 			shore_vel_xz = Vector2(vel.x, vel.z); shore_accel_xz = Vector2.ZERO; shore_desired_vel_xz = Vector2(vel.x, vel.z)
 			var above_eye: float = pos.y - (raw_floor_y + c.eye_height)
 			if above_eye > 0.08 and vel.y > -4.0:
@@ -1099,10 +1466,11 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		if not c.thalassa_exact:
 			_kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
-			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0
-			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
-			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
+			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
+			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _steer_w = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
+			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
+		_breach_t = -1.0
 		_update_shore(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_just_pressed, water_depth, raw_floor_y, surf_y)
 		return
 	_update_swim(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_held, enclosed, surf_y)
@@ -1199,6 +1567,7 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 			var imp2 := absf(shore_jump_vel_y)
 			shore_jump_offset = 0.0; shore_jump_vel_y = 0.0; shore_is_airborne = false; shore_just_landed = true
 			shore_landing_impact = clampf(imp2 / 3.4, 0.28, 1.0)
+	var floor_was := shore_floor_y
 	shore_floor_y = eff_floor
 	if env.has("terrain_normal"):
 		shore_floor_normal = env.terrain_normal.call(pos.x, pos.z)
@@ -1224,7 +1593,20 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 		if shore_rise_lag > 0.0:
 			shore_rise_lag *= 1.0 - exp_k(SHORE_RISE_RATE, sdt)
 			if shore_rise_lag < 0.005: shore_rise_lag = 0.0
-		pos.y = lerpf(pos.y, target_eye_y, exp_k(SHORE_RISE_RATE if shore_rise_lag > 0.0 else 18.0, sdt))
+		if c.thalassa_exact:
+			pos.y = lerpf(pos.y, target_eye_y, exp_k(SHORE_RISE_RATE if shore_rise_lag > 0.0 else 18.0, sdt))
+		else:
+			# ROOT (drawn frames, check_drawn D1: B12, a 30 cm step up at 3.87 s and down at 7.10 s, her pelvis and all of her
+			# 45-48 mm in one tick at 60 Hz, 211 mm at 20 Hz; B37's stairs 25-28 mm on every tread): on her feet the eye, and
+			# the ground the rig stands her on (body_rig ground_follow, the same follow), went to the floor's height first
+			# order (18 /s), so a step of the floor under her was a step of her SPEED: 0.3 m x 18 /s, 4.5-5.4 m/s upward from
+			# rest in one tick. A body rises onto a step with its legs: its height follows critically damped (SHORE_EYE_W),
+			# with a speed of its own, so its acceleration is finite
+			if was_air: _shore_eye_v = 0.0     # (landed: the fall's speed is the landing's to take up, shore_landing_impact)
+			var ew := 2.0 * SHORE_RISE_RATE if shore_rise_lag > 0.0 else SHORE_EYE_W
+			_shore_slope = slope_rate(_shore_slope, eff_floor - floor_was, shore_vel_xz.length(), sdt) if is_finite(floor_was) else 0.0
+			var ef := follow_crit(pos.y, _shore_eye_v, target_eye_y + _shore_slope * (2.0 / ew - 1.0 / 18.0), ew, sdt)
+			pos.y = ef.x; _shore_eye_v = ef.y
 	vel = Vector3(shore_vel_xz.x, shore_jump_vel_y if shore_is_airborne else 0.0, shore_vel_xz.y)
 	# slide against rocks and hulls without overriding the standing eye height
 	var saved_y := pos.y
@@ -1264,6 +1646,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 	# FIX (Gary 28 Nov: after a breach, holding ascend dithered in and out of the band for seconds): once a breach is
 	# spent, holding ascend treads with the head out until she dives again
 	var treading: bool = in_band and not wants_dive and (enclosed or not jump_held or (not c.thalassa_exact and not breach_armed))
+	# (drawn frames) rising through the band on a breach's push she is launching, not treading (the push below)
+	if not c.thalassa_exact and _breach_t >= 0.0 and not enclosed: treading = false
 	var underwater: bool = (not c.has_surface) or pos.y < surf_y - 0.15 or treading
 	surface_tread_blend = lerpf(surface_tread_blend, 1.0 if treading else 0.0, exp_k(6.5 if treading else 8.0, sdt))
 	if surface_tread_blend < 0.004: surface_tread_blend = 0.0
@@ -1288,6 +1672,22 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 	var al := a.length()
 	var has_input := al > 0.05
 	input_mag = lerpf(input_mag, clampf(al, 0.0, 1.0) if has_input else 0.0, exp_k(5.5, sdt))
+	if not c.thalassa_exact:
+		# (living hover) leaving resting palms, the fingertips' push comes first: her stroke and kick wait for it (the
+		# reflex lifts the palms on the stick, input_mag above, as they push)
+		_sup_sense()
+		# (her limbs' recoil: in her hover, drifting in her trim, the trunk answers her limbs' own moves, the reach to the
+		# sand, the hands' scull, a fin flick, a look; swimming, the rig draws its own recoil on the kick's wave)
+		# (the trunk takes it through the shoulder girdle and the spine, which give: over RECOIL_T, its sum kept)
+		var rk := exp_k(1.0 / RECOIL_T, sdt)
+		if underwater and not has_input: vel -= _recoil * rk * clampf(floor_trim, 0.0, 1.0)
+		_recoil *= 1.0 - rk
+		if has_input and not _had_input and underwater and _push_t < 0.0 and support_w() > 0.5: _push_t = 0.0; _push_d = _push_line(); _push_p0 = att_pitch
+		_had_input = has_input
+		if _push_t >= 0.0:
+			if _push_t < SUP_PUSH.x and has_input:
+				has_input = false; a = Vector3.ZERO; al = 0.0
+			else: _push_t = -1.0
 	if al > 1.0: a /= al
 	var spr := in_boost and has_input and underwater
 	sprinting = spr
@@ -1331,6 +1731,25 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 		att_steer = 1.0 if (has_input and underwater) else 0.0
 		fy_pv = _floor_y(env, pos.x, pos.z)
 	var a0 := a
+	# ROOT (drawn frames, check_drawn D1: B29 at 3.50 s, her pelvis and all of her 47 mm in one tick at 60 Hz; B28 at
+	# 3.65 s 34 mm; B29 at 5.07 s): rock was only a collision. She swam into it at full speed and the resolve took the
+	# speed into it away in the tick they met (3.2 m/s -> 0 head on at the 0.8 m cave's mouth; 1.5 m/s turned upward on
+	# the tube's lip). A swimmer sees the rock she swims at and does not run into it: as with the floor (FLOOR_T), her
+	# speed toward what lies in her way is held to what her distance from it lets her brake from, WALL_BRAKE (her hands
+	# and legs against the water): she arrives slowly, or turns along it. The adapter says what her swim sphere would
+	# meet along her travel within her braking distance (env.wall_ahead); the plane is kept through the tick's sub-steps
+	var wall_n := Vector3.ZERO
+	var wall_d := 0.0
+	var wall_p0 := pos
+	if not c.thalassa_exact and underwater and env.has("wall_ahead"):
+		var w_spd := vel.length()
+		if w_spd > WALL_SEE_V:
+			var w_hit: Dictionary = env.wall_ahead.call(vel / w_spd * (w_spd * w_spd / (2.0 * WALL_BRAKE) + w_spd * sdt + 0.05))
+			if not w_hit.is_empty():
+				wall_n = w_hit.n
+				# m along the normal, to where her shape rests against it (the adapter's skin: a body that comes to its skin
+				# with speed left is put back out by it in one tick, 10 mm on the tube's lip and its roof, B28 at 3.72 and 3.95 s)
+				wall_d = maxf(0.0, float(w_hit.d) * maxf(0.0, -(vel / w_spd).dot(wall_n)) - float(w_hit.get("skin", 0.0)))
 	for i_sub in n_sub:
 		var first := i_sub == 0
 		var yaw_i := yaw     # the view's heading at this sub-step's start (it turns at _view_rate through the tick)
@@ -1351,6 +1770,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				vel.y = -(max_spd + e_x / (1.0 + k_e * wet * e_x * h))
 		var vy_in := vel.y
 		if underwater:
+			_breach_t = -1.0     # (back in the water a breach's arc is over)
 			if c.classic_drag:
 				vel += a * (38.0 if spr else 27.0) * h
 				vel *= exp(-3.45 * h)
@@ -1381,7 +1801,11 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					if not c.thalassa_exact and att_turn_auth < 1.0 and perp.length_squared() > 1e-8:
 						auth_c = lerpf(1.0, att_turn_auth, pow(perp.dot(_yaw_axis(dir)), 2.0) / perp.length_squared())
 					var carve_k := exp_k(c.carve_redirect * 8.5 * auth_c, h)
-					var aligned := lerpf(maxf(0.0, v_dot), cur_spd, carve_k)
+					# ROOT (drawn frames, check_drawn D1: B25 at 4.00 s, pelvis 16 mm in one tick as her line turned 97 deg, from a
+					# dive to a rise): asked a line a little over a right angle from her travel (opposing under 0.15), the carve
+					# took her speed along it as max(0, v_dot): the part against her new line, up to 0.15 of her speed
+					# (0.52 of 4.6 m/s here), was dropped in one tick. The carve turns the speed she has at its own rate
+					var aligned := lerpf(maxf(0.0, v_dot) if c.thalassa_exact else v_dot, cur_spd, carve_k)
 					vel = dir * aligned + perp * (1.0 - carve_k * 0.65)
 				var rate: float = (c.sprint_steer_rate if spr else c.steer_rate) + opposing * c.reversal_boost
 				# (kick oscillator) forward travel is the wave's: along her heading the feet's sweep pushes (by the wave's size
@@ -1398,7 +1822,19 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var kicking: bool = not c.thalassa_exact and c.kick_drive and (in_fwd > 0.1 or dive_kick) and (opposing < 0.15 or kick_live) and surface_tread_blend < 0.5
 				var was_live := kick_live
 				var amp0 := _kick_amp_x     # (swim r6) the wave's size before this tick's step (the push-off's phase is set from rest)
-				var drive: float = _kick_step(h, kicking, spr, first and _in(inp, "boost_just_pressed", false), throttle) if not c.thalassa_exact else 0.0
+				var legs_wait: bool = _launch_palms and _push_free and launch_t >= 0.0     # (push lift) pushed off her palms her legs wait for her hands to leave the sand (their wave does not build under the held launch)
+				var lt_hold := launch_t
+				var drive: float = _kick_step(h, kicking and not legs_wait, spr, first and _in(inp, "boost_just_pressed", false), throttle) if not c.thalassa_exact else 0.0
+				# (push lift 2) ROOT of a swim-off that went by the tick: the wait's kick step let go of the push-off (a kick
+				# not wanted resets launch_t and the tip), so the next sub-step began it again, every other sub-step. Which
+				# of the two the last palm's leaving fell on decided her launch: held from her palms (first downbeat
+				# SUP_KICK_AT on, no arms' stroke) or begun afresh (the arms' stroke push, the downbeat 0.45 s on). It fell
+				# on the fresh one at 20-120 Hz in B91c/B91d, so the downbeat came 0.45 s late, and by the sub-step's
+				# parity it raced the reflex's seabed brush, J52 B91d 120 Hz. The wait holds the launch's clock and its tip
+				if legs_wait:
+					launch_t = lt_hold; _tip_t = 0.0; _tip_fin = -1.0; _tip_from = att_pitch
+				if _gather_t >= 0.0: _gather_t += h     # (r4 launch) her gather's clock (it runs through the legs' wait)
+				if not kicking: _palm_after = -1.0; _arm_dv = 0.0; _beat_dv = 0.0
 				if kicking:
 					var v_top: float = (base_max + dive_bonus + slip_bonus) * throttle
 					var v_par: float = vel.dot(dir)
@@ -1422,9 +1858,13 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					# before the step; the phase puts the feet at the top of their rise as the sweep ends (gather + sweep at
 					# the beat's mean while it rises, ~0.68 Hz)
 					if launch_t < 0.0 and not was_live and v_par < float(c.launch_below):
-						launch_t = 0.0
-						_tip_t = 0.0; _tip_from = att_pitch; _tip_goal = asin(clampf(dir_line.y, -1.0, 1.0))     # (swim r9) her tip's clock, from where she floats
-						if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_SWEEP_AT + LAUNCH_PUSH)
+						# (push lift) pushing off resting palms her hands are on the sand, not stroking: her legs start her (the
+						# launch's clock starts SUP_KICK_AT short of its sweep and waits there until her last palm leaves the sand)
+						_launch_palms = _push_free and not c.thalassa_exact
+						launch_t = maxf(0.0, LAUNCH_SWEEP_AT - SUP_KICK_AT) if _launch_palms else 0.0
+						_gather_t = 0.0 if _launch_palms else -1.0; _lk_prev = leg_k; _palm_after = -1.0     # (r4 launch)
+						_tip_t = 0.0; _tip_fin = -1.0; _tip_from = att_pitch; _tip_goal = asin(clampf(dir_line.y, -1.0, 1.0))     # (swim r9) her tip's clock, from where she floats
+						if amp0 < 0.03: kick_ph = floorf(kick_ph) + 1.0 + KICK_FOOT_LAG + 0.296 - 0.68 * (LAUNCH_SWEEP_AT + _launch_push() - launch_t)
 						# (lever 5 r2) a dive's push-off: her push's line bends with her (_dive_bend), and her phrase starts here
 						_dive_po = dive_kick
 						if _dive_po:
@@ -1441,14 +1881,24 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var perp2: Vector3 = vel - dir * v_par
 					if launch_t >= 0.0:
 						launch_t += h
-						var lu := clampf((launch_t - LAUNCH_SWEEP_AT) / LAUNCH_PUSH, 0.0, 1.0)
+						if _launch_palms and _push_free and launch_t > LAUNCH_SWEEP_AT - SUP_KICK_AT:
+							# (push lift) her first downbeat waits for her hands to leave the sand (it ran her over the second palm,
+							# J78 peel 0.55 m/s, J57), and the kick's wave waits with it (its feet top their rise as the sweep ends)
+							kick_ph -= kick_hz * (launch_t - (LAUNCH_SWEEP_AT - SUP_KICK_AT))
+							launch_t = LAUNCH_SWEEP_AT - SUP_KICK_AT
+						var lu := clampf((launch_t - LAUNCH_SWEEP_AT) / _launch_push(), 0.0, 1.0)
 						launch_tuck = 0.0     # (swim r9: no gather)
-						if launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * h
+						if _launch_palms:
+							# (r4 launch) her first downbeat's push: what her knee sweeps out of the gather into her line
+							if launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_KICK_K * maxf(0.0, _lk_prev - leg_k) * along
+						elif launch_t > LAUNCH_SWEEP_AT: v_par += LAUNCH_SHARE * v_top * 6.0 * lu * (1.0 - lu) / LAUNCH_PUSH * along * h
 						if launch_t < LAUNCH_STROKE.x:     # (swim r9) her arms' stroke's push (its couple turns her: the attitude)
 							var gu := launch_t / LAUNCH_STROKE.x
-							v_par += (DIVE_STROKE if _dive_po else LAUNCH_STROKE.z) * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * h     # (lever 5 r2: a dive's, a full pull)
-						servo = smoothstep01(0.5, 1.0, lu)
-						if lu >= 1.0: launch_t = -1.0; launch_tuck = 0.0
+							if not _launch_palms: v_par += (DIVE_STROKE if _dive_po else LAUNCH_STROKE.z) * v_top * 6.0 * gu * (1.0 - gu) / LAUNCH_STROKE.x * h     # (lever 5 r2: a dive's, a full pull; push lift: not off her palms, which peel one by one: their stroke's push came on at its peak as the second let go, 4 m/s2, J78 peel 0.55 m/s)
+						servo = smoothstep01(0.5, 1.0, lu) if not _launch_palms else 0.0     # (r4 launch: off her palms her legs start her, no catch-up through the sweep)
+						if lu >= 1.0:
+							if _launch_palms: _palm_after = 0.0
+							launch_t = -1.0; launch_tuck = 0.0; _gather_t = -1.0
 					# (swim r11) her travel off her line comes round as her bank holds the turn (its yaw part; climbing and diving
 					# at the steering's own rate)
 					var p_lat := _yaw_axis(dir) * perp2.dot(_yaw_axis(dir))
@@ -1456,7 +1906,23 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var glide_c: float = c.glide_c
 					# the speed the wave holds her at (its mean thrust against the drag there), a boost press' burst on top
 					var v_goal: float = v_top * (c.kick_over.y if spr else c.kick_over.x) + kick_bonus
-					v_par += v_goal * v_goal / glide_c * drive * along * h
+					var dv_beat: float = v_goal * v_goal / glide_c * drive * along * h
+					if _palm_after >= 0.0 or _beat_dv > 0.0:
+						# (r5 approach) off her palms, her first beats reach her through the water's give too (ARM_PULL_T), as her
+						# pulls do: the beat after her sweep, which carries her on, swells and fades over ~0.4 s (its push at once,
+						# 0.6 -> 1.27 m/s at 2.8 m/s2, fell to nothing in 0.2 s, test J92). Once the swim-off's servo is the
+						# cruise's again (PALM_HOLD) her beats push at once, as in her cruise
+						# (r7 ceiling, fault 4; J97) while her arms' pulls are to come or under way her legs' beats steady her more
+						# than they drive (BEAT_PULL_CUT, eased: _pull_w): the pulls she shows are what take her on (the beat after
+						# the sweep landed on the pulls' end, 1.9 m/s2 with both hands nearly still)
+						_pull_w += ((1.0 if _pull_pending else 0.0) - _pull_w) * (1.0 - exp(-h / BEAT_PULL_T))
+						if _palm_after >= 0.0: _beat_dv += dv_beat * (1.0 - BEAT_PULL_CUT * _pull_w); dv_beat = 0.0
+						var dv_b := _beat_dv * (1.0 - exp(-h / BEAT_GIVE_T)) if _palm_after >= 0.0 else _beat_dv
+						dv_beat += dv_b; _beat_dv -= dv_b
+					v_par += dv_beat
+					if _arm_dv > 0.0:     # (r5 approach) her arms' pulls (ARM_PULL_K)
+						var dv_a := _arm_dv * (1.0 - exp(-h / ARM_PULL_T)) if _arm_dv > 1e-4 else _arm_dv
+						v_par += dv_a * along; _arm_dv -= dv_a
 					# STAND-IN (the catch-up servo). Root: with the water's drag alone her speed answers the stick in C / 2v
 					# (over a second), and the game's launch out of a hover and its recovery after a bump were tuned on
 					# Thalassa's servo (m02 steer_rate; tests T3, the hover-to-cruise feel). Far under the asked speed (10 %
@@ -1478,9 +1944,20 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					# downbeat by 0.2 s (swim.py po_steps_unled 1 of 2, INFO): open. Removal as above, and the push-off's
 					# camera re-based on the beats' surges
 					var al_s: float = pow(along, LAUNCH_SERVO_LINE) if _tip_t >= 0.0 else along
-					if v_par < v_top: v_par += (v_top - v_par) * exp_k(rate * catch_up * servo * al_s, h)     # (attitude: as far as her body lies in her line)
+					if v_par < v_top:
+						var dv_c: float = (v_top - v_par) * exp_k(rate * catch_up * servo * al_s, h)     # (attitude: as far as her body lies in her line)
+						if _palm_after >= 0.0:
+							# (r5 approach) after her downbeat off her palms: none while her arms' pulls are to come or under
+							# way, then in over PALM_EASE_T to PALM_SERVO at most (the speed is her strokes')
+							if _pull_pending: _palm_ease = 0.0
+							else: _palm_ease += h
+							dv_c = minf(dv_c, PALM_SERVO * smoothstep01(0.0, PALM_EASE_T, _palm_ease) * h)
+							_palm_after += h
+							if _palm_after > PALM_HOLD: _palm_after = -1.0
+						v_par += dv_c
 					if v_par > 0.0: v_par /= 1.0 + v_par * h / glide_c     # water's drag, speed squared (exact for this step)
 					vel = dir * v_par + perp2
+					_lk_prev = leg_k
 				else:
 					vel += (tv - vel) * exp_k(rate, h)
 				var new_spd := get_speed()
@@ -1525,7 +2002,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					var v_lat1 := v_lat / (1.0 + cur * h * maxf(0.0, (1.0 + DRIFT_BROAD) / float(c.drift_c) - 1.0 / dl))
 					vel += rh * (v_lat1 - v_lat)
 					vel *= v1 / cur
-				if get_speed() < 0.04: vel = Vector3.ZERO
+				if c.thalassa_exact and get_speed() < 0.04: vel = Vector3.ZERO     # (living hover: the exact path's dead-band only; off it the drift dies on the water and her hands, never snapped to rest)
 			# buoyant treading: holds the head at the waterline with a wave bob
 			if treading and c.thalassa_exact:
 				vel.y += ((tread_y - pos.y) * 16.5 - vel.y * 5.8) * h
@@ -1556,9 +2033,44 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# diver's depth: her sculling hands' lift and her neutral buoyancy, trimmed by breath. Root: the motor has no
 				# vertical force from her hands (the rig draws the trim's sculls, body_rig SW_TRIM_SCULL, as a pose) and no
 				# breath-varied buoyancy (m29); with them this servo would be the sculls' lift answering her depth error
-				if floor_trim > 0.0 and not has_input:
+				if floor_trim > 0.0 and not has_input and not _push_free:     # (push lift: pushing off her palms her hands press the sand, they do not scull; the rest plane does not hold her down on them)
 					var vg := (_floor_rate - fh_now / FLOOR_T) * (1.0 if fh_now < 0.0 else floor_press)
 					vel.y += (vg - vel.y) * exp_k(FLOOR_HOLD_K * floor_trim, h)
+			if not c.thalassa_exact and underwater and not has_input and not treading: _hover_step(h, clampf(floor_trim, 0.0, 1.0))     # (living hover)
+			if not c.thalassa_exact and _push_t >= 0.0:
+				# (living hover) the fingertips' push: her shoulders lifted, her nose up SUP_PUSH.y on a minimum-jerk curve,
+				# followed (push lift 2)
+				var pu := clampf(_push_t / SUP_PUSH.x, 0.0, 1.0)
+				var mj := pu * pu * pu * (10.0 + pu * (-15.0 + 6.0 * pu))
+				var p_rate := SUP_PUSH.y * 30.0 * pu * pu * (1.0 - pu) * (1.0 - pu) / SUP_PUSH.x + SUP_PUSH_K.y * (_push_p0 + SUP_PUSH.y * mj - att_pitch)
+				att_rate += (p_rate - att_rate) * exp_k(SUP_PUSH_K.x, h)
+				# (push lift) and her palms push her away from them along her opening arms, which then come to their stop and
+				# hold her there (push lift 2: her speed along the line followed on its plateau; across it she is free; r8
+				# push: the line is the arms' and straight up, SUP_PUSH_LIFT and SUP_PUSH_RISE, her chest up ~22 mm)
+				var pdl := _push_d.length()
+				if pdl > 1e-4:
+					var pdn := _push_d / pdl
+					var g := 1.0
+					if pu < SUP_PUSH_RAMP: g = pow(sin(0.5 * PI * pu / SUP_PUSH_RAMP), 2.0)
+					elif pu > 1.0 - SUP_PUSH_RAMP: g = pow(sin(0.5 * PI * (1.0 - pu) / SUP_PUSH_RAMP), 2.0)
+					var pv := (pdn * SUP_PUSH_LIFT + Vector3.UP * SUP_PUSH_RISE) * pdl
+					var pvl := pv.length()
+					pv /= pvl
+					var vd := pvl * g / ((1.0 - SUP_PUSH_RAMP) * SUP_PUSH.x)
+					vel += pv * ((vd - vel.dot(pv)) * exp_k(SUP_PUSH_K.x, h))
+				_push_t += h
+			elif not c.thalassa_exact and _push_free and sup_on:
+				# (push lift) pushed up, the palm still on the sand holds her trunk where the push left it, until it peels
+				# (push lift 2: her pitch held on the push's line; damping her turn alone let buoyancy's couple turn her back)
+				att_rate += (SUP_PUSH_K.y * (_push_p0 + SUP_PUSH.y - att_pitch) - att_rate) * exp_k(SUP_PUSH_K.x, h)
+				# (and her travel: the hands still down hold it by their weight, a hand on its fingertips little; once the first
+				# has peeled she leans on over the hand still down, forward at SUP_CREEP, its arm swinging over it; and her
+				# height: she rests on her straight arms, push lift 2, she sank back 3-4 mm as they were to peel)
+				var both: bool = _sup[0].on and _sup[1].on
+				var ka := 1.0 - exp(-(SUP_ANCHOR * _rest_load() if both else SUP_CREEP_K) * h)
+				var cr := forward(yaw, 0.0) * (0.0 if both else SUP_CREEP)
+				vel.x += (cr.x - vel.x) * ka; vel.z += (cr.z - vel.z) * ka
+				vel.y -= vel.y * ka
 			if has_input:
 				swim_phase += h * (10.6 if spr else 6.2)
 		else:
@@ -1566,10 +2078,31 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# above water: buoyant arc, gravity plunge, dolphin breach
 			vel.x += a.x * (4.5 if enclosed else 10.0) * h
 			vel.z += a.z * (4.5 if enclosed else 10.0) * h
-			vel.y -= 15.5 * h
-			if not enclosed and pos.y < surf_y + BREACH_BAND and jump_held and (c.thalassa_exact or breach_armed):
-				vel.y = maxf(vel.y, 5.8)
-				if not c.thalassa_exact and vel.y >= 5.8 - 1e-4: breach_armed = false
+			if c.thalassa_exact:
+				vel.y -= 15.5 * h
+				if not enclosed and pos.y < surf_y + BREACH_BAND and jump_held:
+					vel.y = maxf(vel.y, 5.8)
+			else:
+				# ROOT (drawn frames, check_drawn D1: B25 at 7.72 s and B27 at 1.03 s, the pelvis and the whole body with it 47 mm
+				# in one tick at 60 Hz): the breach SET her speed, vel.y = max(vel.y, 5.8): 2.8 -> 5.8 m/s in one tick, 180 m/s2
+				# at 60 Hz, and then the tread's spring took her in the band she was still rising through (its damping, 5.8 /s
+				# on 5.8 m/s: her top 1.05 m over the water at 20 Hz, 0.88 at 60, 0.83 at 120). The breach is her last kick
+				# through the surface: a push that lifts her over BREACH_PUSH_S (a body's push has a duration), sized so that her
+				# arc tops out where the one-tick launch's did from here with no tread in its way (energy: over the push she
+				# rises v0 T + N T / 2 and leaves it at v0 + N, N its gain net of her weight; v0 + N = w solves
+				# w2 + g T w + g T v0 = 5.8 2). The same arc at every tick rate, and she is not treading while it carries her up
+				if _breach_t < 0.0 and not enclosed and pos.y < surf_y + BREACH_BAND and jump_held and breach_armed:
+					breach_armed = false
+					var gt := 15.5 * BREACH_PUSH_S
+					var w := 0.5 * (-gt + sqrt(maxf(0.0, gt * gt - 4.0 * (gt * vel.y - 5.8 * 5.8))))
+					if w > vel.y:
+						_breach_t = 0.0
+						_breach_acc = (w - vel.y) / BREACH_PUSH_S + 15.5
+				if _breach_t >= 0.0:
+					vel.y += _breach_acc * clampf(BREACH_PUSH_S - _breach_t, 0.0, h)
+					_breach_t += h
+					if _breach_t >= BREACH_PUSH_S and vel.y <= 0.0: _breach_t = -1.0
+				vel.y -= 15.5 * h
 			var air_drag := exp(-0.8 * h)
 			vel.x *= air_drag; vel.z *= air_drag
 			# airtime is brief in Thalassa's open sea; held under a ledge at the surface it is not, and 10 m/s2 with 0.8
@@ -1587,19 +2120,28 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# (swim r9) pushing off, her kick's steering comes with her first downbeat: the arms' stroke starts her tip alone
 			# (round 9's first try steered from the stick, the kick's critically damped pull toward her line with the stroke
 			# on top: 75 deg/s 0.6 s in, 10 -> 80 deg in 1.07 s)
-			if launch_t >= 0.0: k_att *= smoothstep01(LAUNCH_STEER.x, LAUNCH_SWEEP_AT + LAUNCH_PUSH, launch_t)
+			if launch_t >= 0.0: k_att *= smoothstep01(LAUNCH_STEER.x, LAUNCH_SWEEP_AT + _launch_push(), launch_t)
 			if _tip_t >= 0.0 and a.length() > 1e-3: k_att *= lerpf(LAUNCH_STEER.y, 1.0, att_along(a.normalized()))
 			var goal := asin(clampf(a.y / a.length(), -1.0, 1.0)) if a.length() > 1e-3 else att_pitch
 			if _tip_t >= 0.0:
 				_tip_t += h
-				if _tip_t >= 3.5 or (_tip_t > LAUNCH_STROKE.x and absf(wrapf(goal - att_pitch, -PI, PI)) < 0.05): _tip_t = -1.0     # (swim r9) the tip's clock runs until she lies in her line
+				if _tip_t >= 3.5 or (_tip_t > LAUNCH_STROKE.x and absf(wrapf(goal - att_pitch, -PI, PI)) < 0.05):     # (swim r9) the tip's clock runs until she lies in her line
+					_tip_fin_d = wrapf(_tip_goal - _tip_from, -PI, PI)     # (r3c) where it ended, for its published progress to ease on from
+					_tip_fin_rem = clampf(wrapf(_tip_goal - att_pitch, -PI, PI) * signf(_tip_fin_d), 0.0, absf(_tip_fin_d))
+					_tip_t = -1.0; _tip_fin = 0.0
+			elif _tip_fin >= 0.0:
+				_tip_fin += h
+				if _tip_fin >= TIP_FIN_T: _tip_fin = -1.0
 			var att0 := att_pitch
 			# (lever 5) let go over the sand (FLOOR_ZONE) and lying along it, she keeps her trim: her line's hold goes on, its
 			# goal the floor's level along her heading (as her kick gives way, the hold passes to the trim: no gap for
 			# buoyancy's couple to nod her up). Upright there (TRIM_UP) the float rights her as before
 			var w_t := 0.0
 			if underwater and is_finite(floor_h):
-				w_t = _floor_zone * (1.0 - smoothstep01(TRIM_UP.x, TRIM_UP.y, att_pitch)) * (1.0 - k_att) * (1.0 - clampf(surface_tread_blend, 0.0, 1.0))
+				# (r4 rate) the zone from her centre now, against the floor sensed this tick (_floor_sense runs once a tick): the
+				# tick's _floor_zone held her trim's onset to the tick, and the trim fold's lead leg, chosen on the substep the
+				# trim comes in as she slows past TRIM_FOLD_V.x, went by the tick rate (B91b: 20 Hz a tick late, past it)
+				w_t = (1.0 - smoothstep01(FLOOR_ZONE.x, FLOOR_ZONE.y, body_centre_y() - floor_seen)) * (1.0 - smoothstep01(TRIM_UP.x, TRIM_UP.y, att_pitch)) * (1.0 - k_att) * (1.0 - clampf(surface_tread_blend, 0.0, 1.0))
 			floor_trim = w_t
 			var k_hold := k_att + w_t
 			if w_t > 1e-4: goal = (k_att * goal + w_t * _floor_slope) / k_hold
@@ -1614,20 +2156,65 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# into the float, whose legs are relaxed (lever 5: and not in trim, whose knees are bent)
 			_pike_k = SETTLE_KNEE.y * (1.0 - smoothstep01(SETTLE_KNEE_UP.x, SETTLE_KNEE_UP.y, att_pitch)) * (1.0 - w_t * _trim_leg_w) if (underwater and not kick_live and launch_t < 0.0) else 0.0
 			var lg := _leg_goal(k_att)
-			_leg_hold = lg.z if not pushing_off() else 0.0     # (lever 5 r2: a dive's push-off's legs are the chain's to its end, pushing_off)
+			# (lever 5 r2: a dive's push-off's legs are the chain's to its end, pushing_off)
+			# (r7 ceiling, fault 1; J95) ROOT of the legs snapping straight in one tick at the end of the kick-off (B91c 19.57 s,
+			# right knee 27 -> 11 deg in one 8 ms tick at 120 Hz): off her palms the legs were the chain's (hold 0) to the
+			# sweep's last sub-step and the kick's (hold = lg.z, ~1) from the next, so the chain's knee still lagging her
+			# kicking line (0.15 rad, the sweep's minimum-jerk drive ends before the chain does) vanished from the drawing at
+			# once. The hand-over now runs through the sweep's second half (PALM_HAND: smooth, 0 -> 1 on the sweep's own
+			# clock), so the drawn knee straightens with the sweep; at its end the hold is lg.z as before
+			var po_w := 0.0
+			if launch_t >= 0.0 and _launch_palms and not (_dive_po and _tip_t >= 0.0):
+				po_w = smoothstep01(PALM_HAND.x, PALM_HAND.y, (launch_t - LAUNCH_SWEEP_AT) / PALM_PUSH)
+			_leg_hold = lg.z if not pushing_off() else lg.z * po_w
 			# (lever 5) in trim she holds her legs (TRIM_LEGS): her hold passes from the kick to the trim with no gap (a gap
 			# let her relaxed hips fold her thighs under her, her toes swinging down to the sand as she let go), and her knees
 			# bend into it gently as she slows, each leg its own, the feet coming up (_trim_fold_step). The rig draws the chain's bend (_leg_hold is the kick's)
 			_trim_fold_step(h, w_t)
+			# (living hover) two first-order stages of half the lead each: the trailing knee keeps its bend a beat, then follows
+			# (one stage set off on the same tick as the chain, only slower, and a fin's flick ending then read as its start)
+			_knee_trail0 += (leg_k - _knee_trail0) * exp_k(2.0 / TRIM_LEG_LEAD, h)
+			_knee_trail += (_knee_trail0 - _knee_trail) * exp_k(2.0 / TRIM_LEG_LEAD, h)
+			var going := launch_t >= 0.0 or kick_live
+			if going and not _going_was and _trim_leg_w > 0.5:     # (she starts to swim out of her trim)
+				_release_t = 0.0
+				# a flick of the trailing leg's fin under way is kept in that knee's bend, to be let go with it (cut off, the
+				# knee fell from its flick as the other took up the kick: the two started as one)
+				if _fin_t >= 0.0 and _fin_side != _fold_lead:
+					var fk := FIN_KNEE * 0.5 * (1.0 - cos(TAU * _fin_t / FIN_FLICK.y)) * clampf(floor_trim, 0.0, 1.0)
+					_knee_trail0 += fk; _knee_trail += fk
+					_fin_t = -1.0; _fin_side = -_fin_side
+			elif _release_t >= 0.0:
+				_release_t += h
+				if _release_t > 1.2: _release_t = -1.0
+			_going_was = going
+			if w_t <= 1e-4: trim_room = 0.0
 			if w_t > 1e-4:
-				var zt := TRIM_LEGS.z * w_t * lerpf(TRIM_RUN_HOLD, 1.0, _trim_leg_w)     # (lever 5 r2: still running she holds her legs only lightly, long, and they sink a little under her line; she takes them into her trim as she folds them, _trim_fold_step)
-				var kn := lerpf(lg.y, TRIM_LEGS.y, _trim_leg_w)
+				# (r7 ceiling, fault 2; J96) ROOT of B44's legs dropping onto the sand as she lets go at a run low over it (toes
+				# 325 -> 66 mm, knees to 70-87 mm over the sand): still running her hold on her legs is light (TRIM_RUN_HOLD,
+				# they sink a little under her line, her drag's brake), and with her centre 0.27 m over the sand there is no
+				# room under her for them to sink into: the weight dropped them until the sand held them. Low over the sand
+				# she holds them in her line as her trim does (TRIM_ROOM: her centre's height, smooth), however fast she runs
+				var room_w := 1.0 - smoothstep01(TRIM_ROOM.x, TRIM_ROOM.y, body_centre_y() - floor_seen) if is_finite(floor_seen) else 0.0
+				trim_room = room_w
+				var zt := TRIM_LEGS.z * w_t * lerpf(TRIM_RUN_HOLD, 1.0, maxf(_trim_leg_w, room_w))     # (lever 5 r2: still running she holds her legs only lightly, long, and they sink a little under her line; she takes them into her trim as she folds them, _trim_fold_step)
+				var kn := lerpf(lg.y, TRIM_LEGS.y, maxf(_trim_leg_w, TRIM_ROOM_KNEE * room_w))     # (r7 ceiling: and low over the sand her knees soft, not a plank)
 				lg = Vector3((lg.z * lg.x + zt * TRIM_LEGS.x) / (lg.z + zt), (lg.z * lg.y + zt * kn) / (lg.z + zt), minf(1.0, lg.z + zt))
 			_att_step(h, _k_line, goal, underwater, lg)
 			att_live = lerpf(att_live, 1.0 if underwater else 0.0, exp_k(4.0, h))
 			# (swim r9) her heading and bank: she steers while the stick is held in the water (see the block; swim r10: the
 			# view's turn and her steering are taken once a tick, before the sub-steps)
-			_att_turn_step(h, att_steer, yaw_i, _view_rate, underwater)
+			# ROOT (drawn frames, check_drawn D1: B44 at 8.00 s, head 33 mm and spine_03 16 mm against the pelvis in one tick
+			# as the stick came on with the view 30 deg off her heading): att_steer is a switch, so her heading's servo came on
+			# whole in one tick (0 -> 22 rad/s2) and went off whole as she let go. The rig bows her spine and twists her hips
+			# by her turn's RATE (body_rig carve_lat, pelv_twist), so a step of her turn's acceleration is a step of their
+			# speed: her waist left her line at 1 m/s from rest in one tick, her pelvis' frame turning 5.7 deg a tick. Her
+			# steering is an effort that builds and lets go over ATT_STEER_S: her turn's acceleration is continuous
+			# (letting go is quicker than taking hold, ATT_STEER_S.y: eased out over 0.08 s her turn ran on, J71 turn exit
+			# head_rate_rise 1.19 at 120 Hz against 1.15. B44's arm solver is touchy to these: at 0.04 / 0.04, 0.06 / 0.04 and
+			# 0.10 / 0.05 its left elbow's bend flips for one tick at 6.80 s at 20 Hz, J3; a latent fault of the arm's)
+			_steer_w += (att_steer - _steer_w) * (1.0 - exp(-h / (ATT_STEER_S.x if att_steer > _steer_w else ATT_STEER_S.y)))
+			_att_turn_step(h, _steer_w, yaw_i, _view_rate, underwater)
 			# (swim r8) she turns about her centre of mass, ATT_PIVOT behind her eye (the motor's place) along her body: in
 			# open water, where the rig draws her pitch from this attitude (off the sand and the surface's tread it levels
 			# her itself, as body_rig near_bottom: the clearance she will have 0.9 s on, sinking)
@@ -1641,6 +2228,12 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			if _tip_t < 0.0: att_pivot_w *= 1.0 - k_att
 			var fh0 := forward(yaw_i, 0.0)
 			pos += (fh0 * (cos(att_pitch) - cos(att0)) + Vector3.UP * (sin(att_pitch) - sin(att0))) * (ATT_PIVOT * att_pivot_w)
+		if wall_n != Vector3.ZERO and underwater:
+			var w_vn := -vel.dot(wall_n)
+			if w_vn > 0.0:
+				var w_left := maxf(0.0, wall_d + (pos - wall_p0).dot(wall_n))
+				var w_max := sqrt(2.0 * WALL_BRAKE * w_left)
+				if w_vn > w_max: vel += wall_n * (w_vn - w_max)
 		pos += vel * h
 	if not c.thalassa_exact: att_roll_acc = (att_roll_rate - rr0) / sdt     # (swim r9: the rig's roll spring is fed it; swim r10: over the whole tick)
 	if not c.thalassa_exact and (not c.has_surface or pos.y < surf_y - BREACH_ARM_DEPTH):

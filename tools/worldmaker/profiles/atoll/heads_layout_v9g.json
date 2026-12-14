@@ -1,0 +1,1114 @@
+{
+ "schema": "giant-heads-layout/1",
+ "pin": [
+  120,
+  80,
+  16
+ ],
+ "hls_z": -0.7,
+ "keep_clear": [
+  {
+   "id": "heads_skylight",
+   "x": 120,
+   "y": 80,
+   "open_r": 4,
+   "clear_r": 6,
+   "overhang_ok": "dominant lip may reach r 4.5 above ground+1 m (Caves 04:55Z)"
+  },
+  {
+   "id": "curtain_crack",
+   "x": 100,
+   "y": 74,
+   "open_r": 3.6,
+   "clear_r": 5.6
+  }
+ ],
+ "heads": [
+  {
+   "id": "head_0",
+   "x": 121,
+   "y": 96,
+   "r": 9,
+   "ecc": 1.3,
+   "axis_deg": 15,
+   "top": "hls",
+   "lobes": 8,
+   "dominant": true,
+   "reach": {
+    "x": 119.5,
+    "y": 88,
+    "r": 3.4,
+    "foot_shift": [
+     0,
+     1.6
+    ]
+   },
+   "tier": 0,
+   "clump": "hero"
+  },
+  {
+   "id": "head_1",
+   "x": 93.1,
+   "y": 65.0,
+   "r": 4.6,
+   "ecc": 1.05,
+   "axis_deg": 357,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "west",
+   "frame": 1,
+   "nudged": 1
+  },
+  {
+   "id": "head_2",
+   "x": 101.6,
+   "y": 52,
+   "r": 5.8,
+   "ecc": 1.11,
+   "axis_deg": 142,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "south",
+   "frame": 1
+  },
+  {
+   "id": "head_3",
+   "x": 83.9,
+   "y": 88.2,
+   "r": 8,
+   "ecc": 1.03,
+   "axis_deg": 236,
+   "top": "hls",
+   "lobes": 6,
+   "clump": "west",
+   "elder": 1
+  },
+  {
+   "id": "head_4",
+   "x": 136.4,
+   "y": 62.4,
+   "r": 8.2,
+   "ecc": 1.03,
+   "axis_deg": 108,
+   "top": "hls",
+   "lobes": 6,
+   "clump": "south",
+   "elder": 1
+  },
+  {
+   "id": "head_5",
+   "x": 145.3,
+   "y": 96.7,
+   "r": 7.4,
+   "ecc": 1.03,
+   "axis_deg": 329,
+   "top": "hls",
+   "lobes": 6,
+   "clump": "hero",
+   "elder": 1
+  },
+  {
+   "id": "head_6",
+   "x": 133.6,
+   "y": 104.9,
+   "r": 7.6,
+   "ecc": 1.06,
+   "axis_deg": 332,
+   "top": "hls",
+   "lobes": 6,
+   "clump": "hero",
+   "nudged": 1
+  },
+  {
+   "id": "head_7",
+   "x": 73.2,
+   "y": 79.2,
+   "r": 7,
+   "ecc": 1.02,
+   "axis_deg": 279,
+   "top": "hls",
+   "lobes": 6,
+   "clump": "west"
+  },
+  {
+   "id": "head_8",
+   "x": 120.2,
+   "y": 110.3,
+   "r": 6.8,
+   "ecc": 1.08,
+   "axis_deg": 355,
+   "top": "hls",
+   "lobes": 6,
+   "clump": "hero"
+  },
+  {
+   "id": "head_9",
+   "x": 131.7,
+   "y": 49.1,
+   "r": 6.4,
+   "ecc": 1.11,
+   "axis_deg": 243,
+   "top": "hls",
+   "lobes": 6,
+   "clump": "south"
+  },
+  {
+   "id": "head_10",
+   "x": 155.8,
+   "y": 88,
+   "r": 6.2,
+   "ecc": 1.16,
+   "axis_deg": 288,
+   "top": "hls",
+   "lobes": 6,
+   "clump": "hero"
+  },
+  {
+   "id": "head_11",
+   "x": 70.2,
+   "y": 91,
+   "r": 5.8,
+   "ecc": 1.1,
+   "axis_deg": 173,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "west"
+  },
+  {
+   "id": "head_12",
+   "x": 109.7,
+   "y": 88.2,
+   "r": 5.6,
+   "ecc": 1.11,
+   "axis_deg": 191,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero"
+  },
+  {
+   "id": "head_13",
+   "x": 74.0,
+   "y": 69.9,
+   "r": 5.4,
+   "ecc": 1.18,
+   "axis_deg": 96,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "west",
+   "nudged": 1
+  },
+  {
+   "id": "head_14",
+   "x": 106.3,
+   "y": 42.7,
+   "r": 5.2,
+   "ecc": 1.23,
+   "axis_deg": 99,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "south"
+  },
+  {
+   "id": "head_15",
+   "x": 159.1,
+   "y": 77.4,
+   "r": 5,
+   "ecc": 1.16,
+   "axis_deg": 343,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero"
+  },
+  {
+   "id": "head_16",
+   "x": 85.6,
+   "y": 65.8,
+   "r": 4.8,
+   "ecc": 1.09,
+   "axis_deg": 199,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "west"
+  },
+  {
+   "id": "head_17",
+   "x": 135.7,
+   "y": 92.6,
+   "r": 4.6,
+   "ecc": 1.1,
+   "axis_deg": 147,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero",
+   "nudged": 1
+  },
+  {
+   "id": "head_18",
+   "x": 142.0,
+   "y": 111.0,
+   "r": 4.4,
+   "ecc": 1.2,
+   "axis_deg": 229,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero",
+   "nudged": 1
+  },
+  {
+   "id": "head_19",
+   "x": 94.1,
+   "y": 82.3,
+   "r": 4.2,
+   "ecc": 1.17,
+   "axis_deg": 29,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "west",
+   "nudged": 1
+  },
+  {
+   "id": "head_20",
+   "x": 125.8,
+   "y": 57.8,
+   "r": 4,
+   "ecc": 1.14,
+   "axis_deg": 88,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "south"
+  },
+  {
+   "id": "head_21",
+   "x": 129.1,
+   "y": 86.5,
+   "r": 3.8,
+   "ecc": 1.02,
+   "axis_deg": 335,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero",
+   "nudged": 1
+  },
+  {
+   "id": "head_22",
+   "x": 83.9,
+   "y": 77.2,
+   "r": 3.8,
+   "ecc": 1.14,
+   "axis_deg": 265,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "west"
+  },
+  {
+   "id": "head_23",
+   "x": 115.8,
+   "y": 119.8,
+   "r": 3.6,
+   "ecc": 1.09,
+   "axis_deg": 330,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero"
+  },
+  {
+   "id": "head_24",
+   "x": 89.8,
+   "y": 96.9,
+   "r": 3.6,
+   "ecc": 1.18,
+   "axis_deg": 216,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "west"
+  },
+  {
+   "id": "head_25",
+   "x": 157.4,
+   "y": 70,
+   "r": 3.4,
+   "ecc": 1.13,
+   "axis_deg": 173,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero"
+  },
+  {
+   "id": "head_26",
+   "x": 125.8,
+   "y": 65.5,
+   "r": 3.4,
+   "ecc": 1.21,
+   "axis_deg": 158,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "south"
+  },
+  {
+   "id": "head_27",
+   "x": 108.3,
+   "y": 97.3,
+   "r": 3.4,
+   "ecc": 1.09,
+   "axis_deg": 244,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero"
+  },
+  {
+   "id": "head_28",
+   "x": 73.7,
+   "y": 98.6,
+   "r": 3.2,
+   "ecc": 1.17,
+   "axis_deg": 303,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "west"
+  },
+  {
+   "id": "head_29",
+   "x": 110.8,
+   "y": 114.9,
+   "r": 3.2,
+   "ecc": 1.17,
+   "axis_deg": 204,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero"
+  },
+  {
+   "id": "head_32",
+   "x": 154.7,
+   "y": 59.2,
+   "r": 3.5,
+   "ecc": 1,
+   "axis_deg": 121,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero",
+   "outlier": 1
+  },
+  {
+   "id": "head_33",
+   "x": 103.4,
+   "y": 107.2,
+   "r": 3.7,
+   "ecc": 1.19,
+   "axis_deg": 274,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero",
+   "outlier": 1
+  },
+  {
+   "id": "head_34",
+   "x": 100.4,
+   "y": 92.5,
+   "r": 4.6,
+   "ecc": 1.01,
+   "axis_deg": 143,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero",
+   "infill": 1
+  },
+  {
+   "id": "head_35",
+   "x": 132,
+   "y": 73.2,
+   "r": 4,
+   "ecc": 1.18,
+   "axis_deg": 204,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "south",
+   "infill": 1
+  },
+  {
+   "id": "head_36",
+   "x": 118.4,
+   "y": 68.4,
+   "r": 4.4,
+   "ecc": 1.17,
+   "axis_deg": 269,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "south",
+   "infill": 1
+  },
+  {
+   "id": "head_37",
+   "x": 136.7,
+   "y": 85.1,
+   "r": 3.8,
+   "ecc": 1.16,
+   "axis_deg": 140,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero",
+   "infill": 1
+  },
+  {
+   "id": "head_30",
+   "x": 140.5,
+   "y": 79.0,
+   "r": 4.2,
+   "ecc": 1.1,
+   "axis_deg": 40,
+   "top": "hls",
+   "lobes": 5,
+   "clump": "hero",
+   "infill": 1,
+   "refill": 1
+  }
+ ],
+ "note": "forest in clumps, seed 21 (canopy/compose_clumps.js): entry lane from Terrain's ramp between two framing trees into a glade beside the cave mouth; three clumps with touching crowns; lanes stay inside the round canopy | nudged off thin cave roof (canopy/nudge_roof.py, Caves thin_roof_cells.json) | head_30 and head_31 (young, r 3.2, on thin roof by the curtain crack and skylight, no clear spot within 5 m) left out | nudged off thin cave roof (canopy/nudge_roof.py, Caves thin_roof_cells.json)",
+ "canopy": true,
+ "crown_clear": [
+  {
+   "id": "glade",
+   "x": 109.2,
+   "y": 62.7,
+   "open_r": 8,
+   "clear_r": 8
+  },
+  {
+   "id": "pocket_0",
+   "x": 139.7,
+   "y": 73.1,
+   "open_r": 3.8,
+   "clear_r": 3.8
+  },
+  {
+   "id": "pocket_1",
+   "x": 94.8,
+   "y": 100.7,
+   "open_r": 3.4,
+   "clear_r": 3.4
+  },
+  {
+   "id": "lane_entry_0",
+   "x": 70.5,
+   "y": 52.4,
+   "open_r": 3,
+   "clear_r": 3
+  },
+  {
+   "id": "lane_entry_1",
+   "x": 72,
+   "y": 52.5,
+   "open_r": 2.97,
+   "clear_r": 2.97
+  },
+  {
+   "id": "lane_entry_2",
+   "x": 73.5,
+   "y": 52.4,
+   "open_r": 2.95,
+   "clear_r": 2.95
+  },
+  {
+   "id": "lane_entry_3",
+   "x": 75.1,
+   "y": 52.3,
+   "open_r": 2.92,
+   "clear_r": 2.92
+  },
+  {
+   "id": "lane_entry_4",
+   "x": 76.7,
+   "y": 52.1,
+   "open_r": 2.89,
+   "clear_r": 2.89
+  },
+  {
+   "id": "lane_entry_5",
+   "x": 78.2,
+   "y": 52.1,
+   "open_r": 2.86,
+   "clear_r": 2.86
+  },
+  {
+   "id": "lane_entry_6",
+   "x": 79.7,
+   "y": 52.3,
+   "open_r": 2.84,
+   "clear_r": 2.84
+  },
+  {
+   "id": "lane_entry_7",
+   "x": 81.1,
+   "y": 52.8,
+   "open_r": 2.81,
+   "clear_r": 2.81
+  },
+  {
+   "id": "lane_entry_8",
+   "x": 82.5,
+   "y": 53.5,
+   "open_r": 2.78,
+   "clear_r": 2.78
+  },
+  {
+   "id": "lane_entry_9",
+   "x": 83.9,
+   "y": 54.3,
+   "open_r": 2.75,
+   "clear_r": 2.75
+  },
+  {
+   "id": "lane_entry_10",
+   "x": 85.2,
+   "y": 55.2,
+   "open_r": 2.73,
+   "clear_r": 2.73
+  },
+  {
+   "id": "lane_entry_11",
+   "x": 86.6,
+   "y": 56,
+   "open_r": 2.7,
+   "clear_r": 2.7
+  },
+  {
+   "id": "lane_entry_12",
+   "x": 88,
+   "y": 56.6,
+   "open_r": 2.67,
+   "clear_r": 2.67
+  },
+  {
+   "id": "lane_entry_13",
+   "x": 89.5,
+   "y": 57,
+   "open_r": 2.65,
+   "clear_r": 2.65
+  },
+  {
+   "id": "lane_entry_14",
+   "x": 91,
+   "y": 57,
+   "open_r": 2.62,
+   "clear_r": 2.62
+  },
+  {
+   "id": "lane_entry_15",
+   "x": 92,
+   "y": 57,
+   "open_r": 2.6,
+   "clear_r": 2.6
+  },
+  {
+   "id": "lane_entry_16",
+   "x": 93.2,
+   "y": 58,
+   "open_r": 2.57,
+   "clear_r": 2.57
+  },
+  {
+   "id": "lane_entry_17",
+   "x": 94.5,
+   "y": 59,
+   "open_r": 2.53,
+   "clear_r": 2.53
+  },
+  {
+   "id": "lane_entry_18",
+   "x": 95.8,
+   "y": 59.7,
+   "open_r": 2.5,
+   "clear_r": 2.5
+  },
+  {
+   "id": "lane_entry_19",
+   "x": 97.3,
+   "y": 60.1,
+   "open_r": 2.47,
+   "clear_r": 2.47
+  },
+  {
+   "id": "lane_entry_20",
+   "x": 98.8,
+   "y": 60.3,
+   "open_r": 2.43,
+   "clear_r": 2.43
+  },
+  {
+   "id": "lane_entry_21",
+   "x": 100.4,
+   "y": 60.2,
+   "open_r": 2.4,
+   "clear_r": 2.4
+  },
+  {
+   "id": "lane_entry_22",
+   "x": 102,
+   "y": 60.1,
+   "open_r": 2.37,
+   "clear_r": 2.37
+  },
+  {
+   "id": "lane_entry_23",
+   "x": 103.6,
+   "y": 60.1,
+   "open_r": 2.34,
+   "clear_r": 2.34
+  },
+  {
+   "id": "lane_entry_24",
+   "x": 105.1,
+   "y": 60.3,
+   "open_r": 2.3,
+   "clear_r": 2.3
+  },
+  {
+   "id": "lane_entry_25",
+   "x": 106.5,
+   "y": 60.9,
+   "open_r": 2.27,
+   "clear_r": 2.27
+  },
+  {
+   "id": "lane_entry_26",
+   "x": 107.8,
+   "y": 61.7,
+   "open_r": 2.24,
+   "clear_r": 2.24
+  },
+  {
+   "id": "lane_entry_27",
+   "x": 109.1,
+   "y": 62.6,
+   "open_r": 2.2,
+   "clear_r": 2.2
+  },
+  {
+   "id": "lane_to_skylight_28",
+   "x": 109.2,
+   "y": 62.7,
+   "open_r": 1.9,
+   "clear_r": 1.9
+  },
+  {
+   "id": "lane_to_skylight_29",
+   "x": 110.4,
+   "y": 63.8,
+   "open_r": 1.88,
+   "clear_r": 1.88
+  },
+  {
+   "id": "lane_to_skylight_30",
+   "x": 111.4,
+   "y": 64.9,
+   "open_r": 1.86,
+   "clear_r": 1.86
+  },
+  {
+   "id": "lane_to_skylight_31",
+   "x": 112.1,
+   "y": 66.2,
+   "open_r": 1.83,
+   "clear_r": 1.83
+  },
+  {
+   "id": "lane_to_skylight_32",
+   "x": 112.7,
+   "y": 67.7,
+   "open_r": 1.81,
+   "clear_r": 1.81
+  },
+  {
+   "id": "lane_to_skylight_33",
+   "x": 113,
+   "y": 69.2,
+   "open_r": 1.79,
+   "clear_r": 1.79
+  },
+  {
+   "id": "lane_to_skylight_34",
+   "x": 113.3,
+   "y": 70.8,
+   "open_r": 1.77,
+   "clear_r": 1.77
+  },
+  {
+   "id": "lane_to_skylight_35",
+   "x": 113.6,
+   "y": 72.4,
+   "open_r": 1.75,
+   "clear_r": 1.75
+  },
+  {
+   "id": "lane_to_skylight_36",
+   "x": 114.1,
+   "y": 73.8,
+   "open_r": 1.72,
+   "clear_r": 1.72
+  },
+  {
+   "id": "lane_to_skylight_37",
+   "x": 114.8,
+   "y": 75.1,
+   "open_r": 1.7,
+   "clear_r": 1.7
+  },
+  {
+   "id": "lane_to_skylight_38",
+   "x": 115.8,
+   "y": 76.3,
+   "open_r": 1.68,
+   "clear_r": 1.68
+  },
+  {
+   "id": "lane_to_skylight_39",
+   "x": 116.9,
+   "y": 77.4,
+   "open_r": 1.66,
+   "clear_r": 1.66
+  },
+  {
+   "id": "lane_to_skylight_40",
+   "x": 118.2,
+   "y": 78.4,
+   "open_r": 1.63,
+   "clear_r": 1.63
+  },
+  {
+   "id": "lane_to_skylight_41",
+   "x": 119.4,
+   "y": 79.4,
+   "open_r": 1.61,
+   "clear_r": 1.61
+  },
+  {
+   "id": "lane_to_cave_mouth_42",
+   "x": 109.2,
+   "y": 62.7,
+   "open_r": 1.8,
+   "clear_r": 1.8
+  },
+  {
+   "id": "lane_to_cave_mouth_43",
+   "x": 108.2,
+   "y": 63.8,
+   "open_r": 1.78,
+   "clear_r": 1.78
+  },
+  {
+   "id": "lane_to_cave_mouth_44",
+   "x": 107.4,
+   "y": 65.1,
+   "open_r": 1.76,
+   "clear_r": 1.76
+  },
+  {
+   "id": "lane_to_cave_mouth_45",
+   "x": 106.9,
+   "y": 66.7,
+   "open_r": 1.74,
+   "clear_r": 1.74
+  },
+  {
+   "id": "lane_to_cave_mouth_46",
+   "x": 106.4,
+   "y": 68.2,
+   "open_r": 1.72,
+   "clear_r": 1.72
+  },
+  {
+   "id": "lane_to_cave_mouth_47",
+   "x": 105.8,
+   "y": 69.7,
+   "open_r": 1.7,
+   "clear_r": 1.7
+  },
+  {
+   "id": "lane_to_cave_mouth_48",
+   "x": 105,
+   "y": 70.9,
+   "open_r": 1.68,
+   "clear_r": 1.68
+  },
+  {
+   "id": "lane_to_cave_mouth_49",
+   "x": 103.9,
+   "y": 71.9,
+   "open_r": 1.66,
+   "clear_r": 1.66
+  },
+  {
+   "id": "lane_to_cave_mouth_50",
+   "x": 102.5,
+   "y": 72.7,
+   "open_r": 1.63,
+   "clear_r": 1.63
+  },
+  {
+   "id": "lane_to_cave_mouth_51",
+   "x": 101,
+   "y": 73.5,
+   "open_r": 1.61,
+   "clear_r": 1.61
+  },
+  {
+   "id": "lane_east_52",
+   "x": 120,
+   "y": 80,
+   "open_r": 1.5,
+   "clear_r": 1.5
+  },
+  {
+   "id": "lane_east_53",
+   "x": 121.3,
+   "y": 79.3,
+   "open_r": 1.52,
+   "clear_r": 1.52
+  },
+  {
+   "id": "lane_east_54",
+   "x": 122.8,
+   "y": 78.8,
+   "open_r": 1.54,
+   "clear_r": 1.54
+  },
+  {
+   "id": "lane_east_55",
+   "x": 124.3,
+   "y": 78.6,
+   "open_r": 1.56,
+   "clear_r": 1.56
+  },
+  {
+   "id": "lane_east_56",
+   "x": 125.9,
+   "y": 78.6,
+   "open_r": 1.59,
+   "clear_r": 1.59
+  },
+  {
+   "id": "lane_east_57",
+   "x": 127.5,
+   "y": 78.7,
+   "open_r": 1.61,
+   "clear_r": 1.61
+  },
+  {
+   "id": "lane_east_58",
+   "x": 129.1,
+   "y": 78.7,
+   "open_r": 1.63,
+   "clear_r": 1.63
+  },
+  {
+   "id": "lane_east_59",
+   "x": 130.6,
+   "y": 78.5,
+   "open_r": 1.65,
+   "clear_r": 1.65
+  },
+  {
+   "id": "lane_east_60",
+   "x": 132,
+   "y": 78,
+   "open_r": 1.67,
+   "clear_r": 1.67
+  },
+  {
+   "id": "lane_east_61",
+   "x": 133.4,
+   "y": 77.3,
+   "open_r": 1.69,
+   "clear_r": 1.69
+  },
+  {
+   "id": "lane_east_62",
+   "x": 134.6,
+   "y": 76.4,
+   "open_r": 1.72,
+   "clear_r": 1.72
+  },
+  {
+   "id": "lane_east_63",
+   "x": 135.9,
+   "y": 75.4,
+   "open_r": 1.74,
+   "clear_r": 1.74
+  },
+  {
+   "id": "lane_east_64",
+   "x": 137.1,
+   "y": 74.4,
+   "open_r": 1.76,
+   "clear_r": 1.76
+  },
+  {
+   "id": "lane_east_65",
+   "x": 138.4,
+   "y": 73.6,
+   "open_r": 1.78,
+   "clear_r": 1.78
+  },
+  {
+   "id": "lane_north_66",
+   "x": 100,
+   "y": 74,
+   "open_r": 1.6,
+   "clear_r": 1.6
+  },
+  {
+   "id": "lane_north_67",
+   "x": 99.8,
+   "y": 75.5,
+   "open_r": 1.61,
+   "clear_r": 1.61
+  },
+  {
+   "id": "lane_north_68",
+   "x": 99.9,
+   "y": 77,
+   "open_r": 1.62,
+   "clear_r": 1.62
+  },
+  {
+   "id": "lane_north_69",
+   "x": 100,
+   "y": 78.6,
+   "open_r": 1.63,
+   "clear_r": 1.63
+  },
+  {
+   "id": "lane_north_70",
+   "x": 100.1,
+   "y": 80.1,
+   "open_r": 1.64,
+   "clear_r": 1.64
+  },
+  {
+   "id": "lane_north_71",
+   "x": 100.2,
+   "y": 81.7,
+   "open_r": 1.66,
+   "clear_r": 1.66
+  },
+  {
+   "id": "lane_north_72",
+   "x": 100.1,
+   "y": 83.2,
+   "open_r": 1.67,
+   "clear_r": 1.67
+  },
+  {
+   "id": "lane_north_73",
+   "x": 99.7,
+   "y": 84.7,
+   "open_r": 1.68,
+   "clear_r": 1.68
+  },
+  {
+   "id": "lane_north_74",
+   "x": 99.2,
+   "y": 86.1,
+   "open_r": 1.69,
+   "clear_r": 1.69
+  },
+  {
+   "id": "lane_north_75",
+   "x": 98.4,
+   "y": 87.4,
+   "open_r": 1.7,
+   "clear_r": 1.7
+  },
+  {
+   "id": "lane_north_76",
+   "x": 97.5,
+   "y": 88.8,
+   "open_r": 1.71,
+   "clear_r": 1.71
+  },
+  {
+   "id": "lane_north_77",
+   "x": 96.7,
+   "y": 90.2,
+   "open_r": 1.72,
+   "clear_r": 1.72
+  },
+  {
+   "id": "lane_north_78",
+   "x": 95.9,
+   "y": 91.5,
+   "open_r": 1.73,
+   "clear_r": 1.73
+  },
+  {
+   "id": "lane_north_79",
+   "x": 95.2,
+   "y": 92.9,
+   "open_r": 1.74,
+   "clear_r": 1.74
+  },
+  {
+   "id": "lane_north_80",
+   "x": 94.8,
+   "y": 94.4,
+   "open_r": 1.75,
+   "clear_r": 1.75
+  },
+  {
+   "id": "lane_north_81",
+   "x": 94.6,
+   "y": 95.9,
+   "open_r": 1.77,
+   "clear_r": 1.77
+  },
+  {
+   "id": "lane_north_82",
+   "x": 94.6,
+   "y": 97.4,
+   "open_r": 1.78,
+   "clear_r": 1.78
+  },
+  {
+   "id": "lane_north_83",
+   "x": 94.7,
+   "y": 98.9,
+   "open_r": 1.79,
+   "clear_r": 1.79
+  },
+  {
+   "id": "lane_north_84",
+   "x": 94.8,
+   "y": 100.5,
+   "open_r": 1.8,
+   "clear_r": 1.8
+  }
+ ],
+ "basin": {
+  "x": 118,
+  "y": 83,
+  "a": 50,
+  "b": 42
+ },
+ "floor": {
+  "ground": "/mnt/project-files/world/engine_ui/standins/engine_ground_standin_v5_0p5m.f32",
+  "z": -10.63,
+  "area_m2": 5928,
+  "centre": [
+   116.1,
+   81.6
+  ]
+ },
+ "ramp": {
+  "x": 92,
+  "y": 57,
+  "from": [
+   50,
+   48
+  ]
+ },
+ "glade": {
+  "x": 109.2,
+  "y": 62.7,
+  "r": 8
+ }
+}
