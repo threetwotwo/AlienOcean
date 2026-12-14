@@ -57,8 +57,22 @@ done
 python3 -c "import json,sys; d=json.load(open('$OUT/m03_fault.json')); sys.exit(0 if not all(x['ok'] for x in d['results']) else 1)" && echo "M03 planted fault caught" || { echo "M03 PLANTED FAULT NOT CAUGHT"; rc=1; }
 python3 tests/compare_rates.py "$OUT" m03 || rc=1
 echo "== M04 body stress (every limb, every frame; KNOWN open cases listed in the test)"
-"$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 > "$OUT/m04_60.txt" 2>&1 || rc=1
+rm -rf "$OUT/m04_skel_60"
+BS_SKEL_DUMP="$OUT/m04_skel_60" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 > "$OUT/m04_60.txt" 2>&1 || rc=1
 grep -E "^(FAIL|XPASS)|^ +J[0-9]|M04 body stress tick" "$OUT/m04_60.txt"
+# D1-D4 (Gary 13 Dec: the checks missed stair limb snaps, the dolphin head teleport, jitter, backward elbows): the same run's
+# DRAWN frames, judged as a viewer sees them (tests/check_drawn.py); open faults are a ratchet baseline (no case may get
+# worse or grow a new kind). Planted: a knee step, a head teleport, an arm frame flip, a jittering hand, a hand rolled
+# 180 deg (in a dump), and the rig's forearm stop switched off (--fault forearm, in the game) must each FAIL
+python3 tests/check_drawn.py "$OUT/m04_skel_60" --baseline tests/check_drawn_baseline.json --tag standin60 | grep -E "^FAIL|^    D" | head -20
+python3 tests/check_drawn.py "$OUT/m04_skel_60" --baseline tests/check_drawn_baseline.json --tag standin60 > /dev/null || { echo "M04 DRAWN FRAMES FAILED"; rc=1; }
+for f in snap head flip jitter twist; do
+  if python3 tests/check_drawn.py "$OUT/m04_skel_60/B24_60.skel.json" --fault $f > /dev/null; then echo "M04 DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "M04 drawn planted fault $f caught"; fi
+done
+rm -rf "$OUT/m04_skel_fault"
+BS_SKEL_DUMP="$OUT/m04_skel_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault forearm --only B26 > /dev/null 2>&1
+if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_drawn_baseline.json --tag standin60 > /dev/null; then echo "M04 DRAWN PLANTED FAULT forearm NOT CAUGHT"; rc=1; else echo "M04 drawn planted fault forearm caught"; fi
+rm -rf "$OUT/m04_skel_60" "$OUT/m04_skel_fault"
 # (clip: limbs no longer pushed clear of rock. Walls and caves, B2x, no longer press a limb into rock at all: the leg fold
 # and the foothold rays keep them clear, and B2x passed with it planted. The push is what holds her head off the low
 # upper bunk, B50b: J6 there)

@@ -29,6 +29,7 @@ class Foot:
 	var toe_pitch := 0.0
 	var lean_pk := 0.0     # the roll its lean alone gave it, last planted tick
 	var pre_prev := NAN    # its pre-swing roll's planned pitch, last tick (NAN: not in it)
+	var pre_t := 0.0       # s it has been in its pre-swing roll (0: not in it)
 	var toe0 := 0.0     # toe pitch at take-off (the swing's own pitch blends in from it)
 	var heel_kick := 0.0
 	var down_t := 0.0     # s since it touched down (the run's stance clock)
@@ -77,6 +78,7 @@ const FORCED_MIN := 0.0
 const FORCED_HARD := 0.03     # any request counts; the rig discounts a just-landed foot so the other goes first
 var ttl := {"L": INF, "R": INF}     # set by the rig: s until her hip, as it moves now, takes a planted foot out of the leg's reach
 var forced := {"L": 0.0, "R": 0.0}     # set by the rig: how far (m) a planted foot is from where the leg can hold it
+var out_at := {"L": 0.0, "R": 0.0}     # set by the rig with ttl: how far (m) out of reach a planted foot would be, her hip carried on as it moves now through the other foot's shortest swing (DUR_MIN)
 ## SWING PLAN (motion hybrid lever 2b, root of the step-edge faults: Fable review 4 Dec). A step over an edge had no
 ## single owner: the placer's clock planted the foot when its time was up, wherever it was (6-32 cm in the air on 12 of
 ## 21 failing phase-sweep runs), while six stages in the rig (swing floor hull, held lift, go-ahead search, land drop,
@@ -263,7 +265,14 @@ func preswing_roll(key: String, pk: float, tau := 0.0) -> float:
 	## between CONTACTS, and the other foot is in contact pre_lead before its swing ends (the eased end, see
 	## WALK_CREEP_OUT): the roll had the 0.084 s left after that instead of the 0.12 s, and through the first 0.036 s of
 	## the double support the leg stretched to hold a foot rolled by its lean only. The roll runs contact to toe-off
-	return lerpf(pk, maxf(pk, ROCKER_MAX), walk_lvl_last * smoothstep(-pre_lead, pre_roll_s, _since_weight(key, tau)))
+	## ROOT (drawn frames, B2 walking on from a stand: the first foot's roll 0 -> 37 deg in two ticks, ankle 4-5 cm a tick):
+	## the roll's clock is the double support's, counted from the other foot's contact, and the planted foot takes the
+	## roll only while it is the trailing one (stance: preswing_on and behind her hip). From a stand that contact was
+	## seconds ago: the clock had run out, and the tick the foot came to trail her hip the whole roll was due at once
+	## (it came in at the pace of her speed crossing the walk's threshold, walk_lvl 0 -> 1 in a few ticks). A roll
+	## takes its time from when it begins: the other foot's contact or this foot's own start of it (pre_t), whichever
+	## came last. Walking on, the two are the same moment (the foot trails before the other lands) and nothing changes
+	return lerpf(pk, maxf(pk, ROCKER_MAX), walk_lvl_last * smoothstep(-pre_lead, pre_roll_s, minf(_since_weight(key, tau), feet[key].pre_t + tau - pre_lead)))
 func preswing_on(key: String) -> bool:
 	## the planted foot `key` is the trailing one of a double support by the walk's plan: the other foot is in contact
 	## in front (landed last, or within pre_lead of its swing's end)
@@ -453,6 +462,18 @@ func _stance_of(side: String, rem: float):
 	if not o.stepping: return o.planted
 	# the other foot is in the air too: she stands on it then if it lands first
 	return Vector3(o.to.x, o.to.y, o.to.z) if (1.0 - o.t) * o.dur < rem else null
+
+## where the other foot is when foot `side` lands `rem` s from now: on the ground where it stands (or just off it: a
+## running stance foot leaves a flight before this one lands, and has not gone far), on its landing if it is down
+## first, on its way there if not. For the room the two legs need beside each other (update, SIDE_SEP), whatever she
+## stands on then (_stance_of, which is nothing while she runs or is in the air)
+func _other_at(side: String, rem: float) -> Vector3:
+	var o: Foot = feet["R" if side == "L" else "L"]
+	if not o.stepping: return o.planted
+	var left: float = (1.0 - o.t) * o.dur
+	if left <= rem: return o.to
+	var u := clampf(o.t + rem / maxf(o.dur, 1e-3), 0.0, 1.0)
+	return o.from.lerp(o.to, u * u * u * (u * (u * 6.0 - 15.0) + 10.0))
 
 ## SWING PLAN, the part that needs this tick's hip (called by the rig for a swinging foot on the ground, once the pelvis
 ## is placed). `hold` (ankle: Vector3) -> Vector3 is the leg: the nearest spot to `ankle` it can hold the ankle at (at
@@ -751,15 +772,20 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# leading one, it does not land on it. Strafing at 1.8 m/s the lead carried the trailing foot onto the planted
 			# one's spot (1 cm apart, legs through each other, J8, monkey seed 2001). Two feet's half widths apart,
 			# SIDE_SEP, in the pelvis' frame at touch-down; a spot ahead of or behind the stance foot is free
-			var stn = _stance_of(side, rem) if walk_sup else null
-			if stn != null:
-				var hx := -sin(pyw); var hz := -cos(pyw)     # her heading then
-				var dx: float = ppx + ox - stn.x; var dz: float = ppz + oz - stn.z
-				var along: float = dx * hx + dz * hz
-				var side_d: float = (dx * prx + dz * prz) * sg
-				var want: float = SIDE_SEP * (1.0 - smoothstep(0.10, 0.22, absf(along)))
-				if side_d < want:
-					ox += prx * sg * (want - side_d); oz += prz * sg * (want - side_d)
+			# ROOT (J8, monkey seed 2001 again, shins 22-23 mm into each other): the room is for the other LEG, wherever it
+			# is as this foot lands, and was kept from the foot she stands on then, by the walk's support state: nothing
+			# once she ran or was taking up a landing. Strafing up to a run (1.9 m/s, the run's cycle begun in the
+			# trailing foot's swing) the rule let go mid-swing and the landing slid 9 cm on, onto the leading foot, which
+			# was only just leaving the ground; landing from a jump in a turn, both feet stepping out, one came down in
+			# the other's way
+			var stn: Vector3 = _other_at(side, rem)
+			var hx := -sin(pyw); var hz := -cos(pyw)     # her heading then
+			var dx: float = ppx + ox - stn.x; var dz: float = ppz + oz - stn.z
+			var along: float = dx * hx + dz * hz
+			var side_d: float = (dx * prx + dz * prz) * sg
+			var want: float = SIDE_SEP * (1.0 - smoothstep(0.10, 0.22, absf(along)))
+			if side_d < want:
+				ox += prx * sg * (want - side_d); oz += prz * sg * (want - side_d)
 		return Vector3(ppx + ox, lp.y, ppz + oz)
 
 	# (for the foothold check: where this leg's hip is when its foot lands `rem` s from now, and the foot she stands on)
@@ -788,7 +814,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# pre-swing (people: knee 5 -> 40 deg, foot rolled to ~60 deg while the other foot takes the weight): once
 				# the other foot is down in front, the trailing foot rolls on over its ball (the ball stays put, the knee
 				# bends) over people's double-support time, and leaves the ground at its most rolled
-				if preswing_on(key) and trail_fwd < 0.0:
+				f.pre_t = f.pre_t + sdt if (preswing_on(key) and trail_fwd < 0.0) else 0.0
+				if f.pre_t > 0.0:
 					f.lean_pk = -late_peel
 					late_peel = minf(late_peel, -preswing_roll(key, -late_peel) * rocker_gain)
 					pre_tgt = late_peel
@@ -933,6 +960,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			if wl > 0.0:
 				# (the pre-swing roll goes on through the eased start, the toes still on the ground: by the same rule)
 				if is_finite(f.pre_prev) and not feet[ok_].stepping and last_stepped == ok_:
+					f.pre_t += sdt
 					var pre_now: float = minf(f.pre_prev, -preswing_roll(key, f.lean_pk) * rocker_gain)
 					f.toe0 += pre_now - f.pre_prev
 					f.pre_prev = pre_now
@@ -1261,6 +1289,16 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var f_first := "L" if forced.L >= forced.R else "R"
 		if minf(ttl.L, ttl.R) < 0.30 and ttl.L != ttl.R and forced.L > FORCED_MIN and forced.R > FORCED_MIN:
 			f_first = "L" if ttl.L < ttl.R else "R"     # both ask: the leg that runs out of reach sooner goes first
+		elif ttl.L == ttl.R and ttl.L < 0.30 and forced.L == forced.R and forced.L > FORCED_MIN and out_at.L != out_at.R:
+			# ROOT (B12, turning on top of the 10 cm step, stance foot dragged 4-10 cm; at 30 Hz, and at 90 Hz before the
+			# eye's follow moved the phase): both ask, neither leg has any time left (ttl 0 and 0: a time says nothing
+			# past "now"), and the amounts are the one label of a request made ahead of time (0.026 each), so neither
+			# rule had an answer and the order fell to L, always. In a turn begun as the left foot landed, that foot
+			# (ahead of her, 3 cm past its box's inner edge and staying there) went again on the spot, and the right foot,
+			# behind her and leaving its box at 0.8 m/s, stood through that swing: 16 cm out by its end. With nothing
+			# else to tell them apart, the foot that would be further out by the end of the other's shortest swing goes
+			# first (two feet measured out now keep the order of their amounts: the landing from a drop, B94)
+			f_first = "L" if out_at.L > out_at.R else "R"
 		var f_other := "R" if f_first == "L" else "L"
 		# SUPPORT (walking has no flight; critique round 4: both feet swinging 0.4-0.7 s a case on steps, ramps and stairs).
 		# Support is a state: double (both feet landed) -> single (one swings) -> double. Contact is the event that
@@ -1319,10 +1357,13 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				if ttl[nk] <= 2.0 * sdt + 0.015: tw = 0.0
 				# and once its pre-swing roll is done (the other foot has had the weight a double support's time)
 				if walk_lvl > 0.5 and last_stepped == ok and feet[ok].down_t >= pre_wait: tw = 0.0
+			# (and by the legs' reach, as a foot that asks: by_reach. Monkey seed 2000, turning at 2.8 rad/s: the foot
+			# that had just landed was a turn's worth from its spot and went again, by the distance rule below, 0.02 s
+			# after it came down; the other, 0.05 s from the end of its reach, stood through that swing: dragged 6 cm)
 			if ne / maxf(tw, 1e-4) + ny / config.turnTriggerRad >= 1.0:
-				trigger.call(nk, false)
+				trigger.call(by_reach.call(nk), false)
 			elif oe / (trig * 1.25) + oy / config.turnTriggerRad >= 1.0:
-				trigger.call(ok, false)
+				trigger.call(by_reach.call(ok), false)
 		elif run_cyc:
 			# running: the foot on the ground lifts when its stance time is up (or its leg is about to run out of
 			# reach: sideways or backwards it holds a foot for less), with the other still in the air a flight's length from landing. Not when it has fallen far enough

@@ -25,7 +25,16 @@ static func table() -> Dictionary:
 
 ## "measured" (the MPFB body) or "thalassa" (the port's 1.38 m body)
 static func values(thalassa: bool = false) -> Dictionary:
-	return table().get("thalassa" if thalassa else "measured", {})
+	var v: Dictionary = table().get("thalassa" if thalassa else "measured", {})
+	if not thalassa and OS.get_environment("AO_BODY_ODD") == "1" and not v.is_empty():
+		# (tests, Gary 13 Dec "model agnostic, so nothing breaks when some newer model is used") an odd-proportioned
+		# body: long legs and arms, a short trunk, a long neck, broad shoulders. Every check runs on it as on the others
+		v = v.duplicate(true)
+		for k in ODD:
+			if v.has(k): v[k] = float(v[k]) * float(ODD[k])
+	return v
+const ODD := {"thigh_len": 1.12, "shin_len": 1.10, "upper_arm_len": 1.10, "forearm_len": 1.12, "pelvis_waist_len": 0.90,
+	"waist_chest_len": 0.92, "neck_len": 1.15, "shoulder_half_w": 1.10}
 
 ## the stand-in head's own point p (Thalassa's head, head local) on the measured head: scaled about the joint, its
 ## chin as far under the joint (the skull base) as the measured body's

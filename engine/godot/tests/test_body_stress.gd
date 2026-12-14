@@ -439,6 +439,10 @@ const FILM_BACK_PITCH := Vector2(0.25, 0.75)
 const FILM_BACK_K := 3.0
 var film_bk := Vector2.ZERO                   # the widening's share, and its rate
 var film_back := 1.0                          # the camera's distance now, over its 2.6 m
+## (model-agnostic) the films' 2.6 m framed Thalassa's 1.38 m body: on any body the camera stands off in proportion to
+## its stature, so the frame holds the same body (J71 film headroom: the 1.45 m MPFB girl's head 24 px under the crop line)
+func _film_scale() -> float:
+	return (float(rig.stature_m) / 1.38) if rig != null else 1.0
 var film_motes: MultiMeshInstance3D = null     # (swim r5) world-fixed motes round the camera: what her speed and heave read against
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
@@ -736,6 +740,7 @@ func _start_next() -> bool:
 	if fault == "elbowfree": rig.elbow_limit_on = false     # (r6 elbows) planted: the arms as their callers' poles drew them, no anatomical limit (the state before r6: J94)
 	if fault in ["paddle", "fingerclip"]: rig.fingers.fault = fault     # (fingers 0.1) planted: the mitt (J99 free curl), no surface stop (J99 pads in the sand)
 	if fault == "elbowflip": rig.elbow_fault = true     # (r6 elbows) planted: every drawn elbow mirrored across its shoulder-to-wrist line (J94)
+	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
@@ -758,7 +763,7 @@ func _start_next() -> bool:
 	if fault == "clip": renv.erase("nearest_surface")   # planted: limbs no longer pushed clear of rock
 	t = 0.0
 	t_n = 0
-	film_back = 1.0
+	film_back = _film_scale()
 	warm = 2
 	_new_rec()
 	return true
@@ -835,6 +840,8 @@ func _physics_process(dt: float) -> bool:
 	if film == "" and cur.kind == "pool" and OS.has_environment("BS_STICK_DUMP") and int(rec.ticks) % maxi(1, tick / 30) == 0:
 		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))     # (swim r6) the close camera, unrendered, for J71
 	if OS.has_environment("BS_STICK_DUMP"): _stick_row(pose)     # (motion hybrid) landmarks for tools/mocap/gait.py
+	if OS.has_environment("BS_SKEL_DUMP"): _skel_row(pose)       # (drawn frames) every drawn bone's whole frame, for tests/check_drawn.py
+	if OS.has_environment("BS_VAR_DUMP"): _var_row(pose, s)      # (drawn frames) every number of the motor, the rig and the pose, to find what stepped
 	if film != "" and film_turn >= 0.0:
 		if t >= film_turn and turn_k < 0: _turn_start(pose)
 	elif film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
@@ -2282,7 +2289,7 @@ func _film_follow(pose: Dictionary, fdt: float) -> void:
 		film_iy = _cd_exact(film_iy, bc.y - FILM_IDLE_DROP, lerpf(FILM_IDLE_W, FILM_IDLE_W_FAR, smoothstep(FILM_IDLE_BAND.x, FILM_IDLE_BAND.y, iy_e)), fdt)
 		var wi := clampf(film_idle.x, 0.0, 1.0)
 		film_bk = _cd_exact(film_bk, smoothstep(FILM_BACK_PITCH.x, FILM_BACK_PITCH.y, absf(float(sw_m.att_pitch))), FILM_BACK_K, fdt)
-		film_back = 1.0 + FILM_BACK * clampf(film_bk.x, 0.0, 1.0)
+		film_back = _film_scale() * (1.0 + FILM_BACK * clampf(film_bk.x, 0.0, 1.0))
 		vff.y = lerpf(vff.y, film_iy.y, wi)
 		var aff: Vector3 = (vff - film_vff) / fdt
 		film_vff = vff
@@ -2879,6 +2886,61 @@ const STICK_BONES := {"pelvis": "pelvis", "chest": "spine_03", "neck": "neck_low
 	"hipL": "thigh_l", "hipR": "thigh_r", "kneeL": "calf_l", "kneeR": "calf_r", "ankleL": "foot_l", "ankleR": "foot_r",
 	"toeL": "ball_l", "toeR": "ball_r", "shoulderL": "upperarm_l", "shoulderR": "upperarm_r",
 	"elbowL": "lowerarm_l", "elbowR": "lowerarm_r", "wristL": "hand_l", "wristR": "hand_r", "waist": "spine_01"}     # (swim abzu: + waist, and the nose below)
+## BS_SKEL_DUMP=<dir>: each case writes <dir>/<id>_<tick>.skel.json = {"dt", "case", "bones": [names], "rows": [[t, per
+## bone: origin xyz, basis x xyz, y xyz, z xyz]]}: the frames the body mesh is skinned to (pose.skel, what mannequin.gd
+## hands body_model.gd / body_skin.gd), not the IK points the J checks read
+func _skel_row(pose: Dictionary) -> void:
+	if not pose.has("skel"): return
+	var sk: Dictionary = pose.skel
+	if not rec.has("skel_names"):
+		var nm := []
+		for k in sk:
+			if sk[k] is Transform3D: nm.append(k)
+		rec.skel_names = nm
+		rec.skel = []
+	var row := [snappedf(t, 0.0001)]
+	for k in rec.skel_names:
+		var x: Transform3D = sk.get(k, Transform3D())
+		var b := x.basis
+		for v in [x.origin, b.x, b.y, b.z]:
+			row.append(snappedf(v.x, 0.00001)); row.append(snappedf(v.y, 0.00001)); row.append(snappedf(v.z, 0.00001))
+	rec.skel.append(row)
+
+## (drawn frames) a debugging aid: every float and vector the swimmer, the rig and the pose hold, every tick
+## (BS_VAR_DUMP=<dir>; tests/tools: a one-tick step in a drawn bone is traced to the state that stepped with it)
+func _var_row(pose: Dictionary, s) -> void:
+	var row := {"t": snappedf(t, 0.0001)}
+	for pair in [["s", s], ["r", rig]]:
+		var o: Object = pair[1]
+		for pr in o.get_property_list():
+			if int(pr.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0: continue
+			_var_put(row, pair[0] + "." + pr.name, o.get(pr.name), 0)
+	_var_put(row, "p", pose, 0)
+	if not rec.has("vars"): rec.vars = []
+	rec.vars.append(row)
+
+func _var_put(row: Dictionary, k: String, v, depth: int) -> void:
+	if v is float or v is int: row[k] = v
+	elif v is bool: row[k] = 1 if v else 0
+	elif v is Vector3: row[k + ".x"] = v.x; row[k + ".y"] = v.y; row[k + ".z"] = v.z
+	elif v is Vector2: row[k + ".x"] = v.x; row[k + ".y"] = v.y
+	elif v is Dictionary and depth < 2 and k != "p.skel":
+		for kk in v: _var_put(row, k + "." + str(kk), v[kk], depth + 1)
+
+func _var_write() -> void:
+	if not rec.has("vars"): return
+	var d := OS.get_environment("BS_VAR_DUMP")
+	DirAccess.make_dir_recursive_absolute(d)
+	var f := FileAccess.open("%s/%s_%d.vars.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
+	f.store_string(JSON.stringify(rec.vars)); f.close()
+
+func _skel_write() -> void:
+	if not rec.has("skel"): return
+	var d := OS.get_environment("BS_SKEL_DUMP")
+	DirAccess.make_dir_recursive_absolute(d)
+	var f := FileAccess.open("%s/%s_%d.skel.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "bones": rec.skel_names, "rows": rec.skel, "body": _body_record()})); f.close()
+
 func _stick_row(pose: Dictionary) -> void:
 	if not pose.has("skel"): return
 	var sk: Dictionary = pose.skel
@@ -2908,16 +2970,25 @@ func _stick_reflex() -> Array:
 	for k in ["L", "R"]: r.append(snappedf(float((o.get(k, {}) as Dictionary).get("w", 0.0)), 0.001))
 	return r
 
+## (model-agnostic, Gary 13 Dec) the loaded body's own lengths with the dump: the checks (check_swim_calib.py,
+## check_gait_calib.py) scale their metre bands by these, never by one body's numbers
+func _body_record() -> Dictionary:
+	if rig == null: return {}
+	return {"stature": rig.stature_m, "upper_arm": rig.upper_arm_len, "forearm": rig.forearm_len, "thigh": rig.thigh_len,
+		"shin": rig.shin_len, "arm_k": rig.arm_k, "arm_t": [rig.ARM_T.x, rig.ARM_T.y], "stature_t": 1.38}
+
 func _stick_write() -> void:
 	if not rec.has("stick"): return
 	var d := OS.get_environment("BS_STICK_DUMP")
 	DirAccess.make_dir_recursive_absolute(d)
 	var f := FileAccess.open("%s/%s_%d.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
 	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "names": STICK_BONES.keys() + ["nose", "crown"], "rows": rec.stick, "mot": rec.get("mot", []),
-		"cam": rec.cam})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz, ...; (swim r10) column 17: its distance over 2.6 m, FILM_BACK]
+		"cam": rec.cam, "body": _body_record()})); f.close()     # (swim r6) cam: the close camera each film frame, [t, target xyz, line of sight xyz, ...; (swim r10) column 17: its distance over 2.6 m, FILM_BACK]
 
 func _end_case() -> void:
 	_stick_write()
+	_var_write()
+	_skel_write()
 	if film_dev.size() > 0:
 		# (swim r6; critique r5 fault 7: "body centre within 60 px of its place through release and re-start") the film's
 		# own check, film path only: the worst over the case, and in each 5 s of it
@@ -3739,6 +3810,15 @@ const RF_W_RATE := 5.3
 const RF_FOOT_RATE := 12.5
 const RF_FOLD_RATE := 40.0
 const RF_SUP_GRACE := 0.6
+## (model-agnostic) a case that says "in_reach" holds the reflexes back with something to reach for: over the act a hand
+## senses a surface within its reach (limb_reflex out.sensed) for at least RF_SUP_REACH s in all (a touch's notice, 0.22-0.35
+## s, and the start of its weight). ROOT of the planted fault "leak" passing B97 on the Route A body: the fault let only
+## the right hand go, and on this body the bunk leaves the right hand nothing for long enough (the upper bunk is within
+## its 0.84 of an arm for 0.2 s as she lies down and 0.2 s as she rises: an arm of 0.424 m, Thalassa's was 0.473) while
+## her left hand has the pillow's side beside it (0.6 of an arm) for the 4 s she lies there. The fault now lets either
+## hand go, as a real leak would, and a body or a bunk that leaves neither hand anything fails here instead of passing
+## with nothing tested
+const RF_SUP_REACH := 0.5
 const RF_TOE_SINK := 0.005
 static var RF_PALM: Vector3 = BodyLengths.hand_pt(Vector3(0, 0.045, -0.016))     # (Route A lever 1: Thalassa's hand's points on the measured hand)
 # J78 natural touch (see the header)
@@ -3917,14 +3997,14 @@ func _rf_cases() -> void:
 	_act_case("B96 reflex: riding a dolphin, reflexes off", "ride", {"species": "dolphin", "start": Vector3.ZERO, "mode": swim}, 12.0,
 		[["", 0.15, "ride"], ["ride", 6.0, "release"]], {"ride": {"from": "side"}, "expect": ["ride", "release", "free"], "reflex": {"off_act": true}})
 	_act_case("B97 reflex: seated and lying under a low upper bunk, reflexes off", "bunk", {"start": Vector3(0, 0.05, 1), "clear": 0.68}, 16.0,
-		[["", 0.3, "sit"], ["lying", 3.0, "stand"]], {"rest": "bunk", "expect": ["seated", "lying", "free"], "reflex": {"off_act": true}})
+		[["", 0.3, "sit"], ["lying", 3.0, "stand"]], {"rest": "bunk", "expect": ["seated", "lying", "free"], "reflex": {"off_act": true, "in_reach": true}})
 
 func _rf_check(p: Dictionary, dt: float) -> void:
 	var o: Dictionary = rig.reflex_out
 	if o.is_empty() or dt <= 0.0: return
 	var spec: Dictionary = cur.opts.get("reflex", {})
 	if not rec.has("rf"):
-		rec.rf = {"onset": {}, "peak": {}, "peak_rel": {}, "prev": {}, "sup_t": 0.0, "d_max": 0.0, "touch_ticks": 0, "pen_run": {}, "toe_run": {}, "max_w": 0.0}
+		rec.rf = {"onset": {}, "peak": {}, "peak_rel": {}, "prev": {}, "sup_t": 0.0, "sup_reach": 0.0, "d_max": 0.0, "touch_ticks": 0, "pen_run": {}, "toe_run": {}, "max_w": 0.0}
 	var rf: Dictionary = rec.rf
 	if spec.has("trip") and t >= float(spec.trip) and not rf.has("tripped") and rig.reflex != null:
 		rig.reflex.stumble(1.0)
@@ -4007,6 +4087,7 @@ func _rf_check(p: Dictionary, dt: float) -> void:
 	else:
 		rf.sup_t = 0.0
 	for k in ["L", "R"]: rf.prev["s" + k] = o[k].w
+	if body.motor.act.active() and (o.sensed.L != "" or o.sensed.R != ""): rf.sup_reach += dt
 	if spec.get("off_act", false) and body.motor.act.active() and any_w > 0.01:
 		_fail("J52", "a reflex moved a hand (w %.2f) while %s" % [any_w, body.motor.act.kind])
 	# J55: toes over lips and edges
@@ -4572,6 +4653,8 @@ func _rf_end() -> String:
 			"both": got = maxf(tl, tr)
 			_: got = minf(minf(tl, tr), tf)
 		if got > by: _fail("J54", "no %s (%s) by t=%.1f" % [kind, side, by])
+	if spec.get("in_reach", false) and rf.sup_reach < RF_SUP_REACH:
+		_fail("J52", "a hand had a surface in its reach for %.2f s of the act (at least %.1f): nothing for the brain to hold back, the case proves nothing on this body" % [rf.sup_reach, RF_SUP_REACH])
 	var on := []
 	for k in rf.onset: on.append("%s %.2f s" % [k, rf.onset[k]])
 	rec.reflex = {"onset": rf.onset, "peak": {}, "peak_rel": {}}
@@ -5003,7 +5086,11 @@ func _living_row(p: Dictionary) -> void:
 	var o: Dictionary = rig.reflex_out
 	var hb: Basis = (sk["head"] as Transform3D).basis
 	var fz: Vector3 = (hb * Vector3(0, 0, -1)).normalized()
-	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": (sk["spine_03"] as Transform3D).origin.y,
+	# (touch fix, model-agnostic) J83's chest height is read at the rib cage's breathing pivot (body_rig breath_pivot), the
+	# point of the chest her breath does not move: on Thalassa's skeleton that IS spine_03's origin, where it was read; on
+	# the measured one the pivot keeps its place in the trunk, 0.066 m up spine_03, and the origin under it swings 3.3 mm
+	# against each breath, which read as a settle of 5.5 mm with 1.4 back (B91c; at the pivot 4.0 and 3.1, main 3.8 and 3.4)
+	var r := {"t": t, "pel": (sk["pelvis"] as Transform3D).origin, "ch": ((sk["spine_03"] as Transform3D) * (rig.breath_pivot() as Vector3)).y,
 		"tr": rad_to_deg(((sk["spine_03"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).angle_to(Vector3.UP)),
 		"nose": rad_to_deg(asin(clampf(fz.y, -1.0, 1.0))), "v": sw.vel.length(), "vh": Vector2(sw.vel.x, sw.vel.z).length(), "vf": sw.vel.dot(sw.forward(sw.yaw, 0.0)),
 		"c": bool((o.get("L", {}) as Dictionary).get("contact", false)) or bool((o.get("R", {}) as Dictionary).get("contact", false)),
