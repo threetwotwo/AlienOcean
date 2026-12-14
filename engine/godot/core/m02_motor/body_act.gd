@@ -73,7 +73,8 @@ var release_from := Vector3.ZERO     # the creature's velocity as she let go (he
 var release_carry := Vector3.ZERO    # the share of it she keeps (release_vel's)
 var release_push := Vector3.ZERO     # her push up and out (release_vel's)
 const RELEASE_PUSH := 0.10           # of the release: her push off the creature comes in over this (0.08 s on a dolphin)
-const LATCH_TURN := Vector3(1.833, 5.236, 0.35)     # rad/s, rad/s2 (body_rig MP_RATE, MP_ACC), s
+const LATCH_TURN := 1.5       # rad/s (body_rig MP_RD_RATE)
+const LATCH_SETTLE := 0.75    # s: her hips start and stop the turn (body_rig MP_ACC, MP_W)
 var latch_dur := 1.02
 var release_dur := 0.82
 var cooldown := 0.0
@@ -350,13 +351,13 @@ func request_ride(rd, s) -> bool:
 	if not bool(s.config.get("thalassa_exact", false)) and not bool(s.config.get("mode_pitch_fault", false)):
 		# (motion10 r2; critique r1 N4, B51d f10-f22: "ride mount tips upright to prone in about 10 frames") the latch
 		# lasts as long as her body takes to come round behind her hands: from the attitude she floats at to the
-		# creature's line at what her trunk can turn (LATCH_TURN: the body's one trunk pitch state, body_rig MP_RATE and
-		# MP_ACC, a ramp up, a run and a ramp down), with LATCH_TURN.z to spare. Lying along its line already (swimming
-		# beside it) that is under the latch's own time and nothing changes; from an upright float beside a dolphin it
-		# is 1.5 s. It was the one time whatever she had to turn: 97 deg in 1.02 s (B51d), 194 deg/s over 0.1 s
+		# creature's line, turning as her hips turn her (the body's one trunk pitch state, body_rig _ride_step: LATCH_TURN at
+		# its fastest, LATCH_SETTLE to start and stop; what is still left of it when the latch ends she makes holding on).
+		# Lying along its line already (swimming beside it) that is under the latch's own time and nothing changes; from
+		# an upright float beside a dolphin it is 1.7 s. It was the one time whatever she had to turn: 97 deg in 1.02 s (B51d), 194 deg/s
 		var cf: Vector3 = -(tf.basis.z.normalized())
 		var turn := absf(float(s.att_pitch) - asin(clampf(cf.y, -1.0, 1.0)))
-		latch_dur = maxf(latch_dur, turn / LATCH_TURN.x + LATCH_TURN.x / LATCH_TURN.y + LATCH_TURN.z)
+		latch_dur = maxf(latch_dur, turn / LATCH_TURN + LATCH_SETTLE)
 	release_dur = RELEASE_DUR.get(sp, 0.82)
 	kind = "ride"
 	want = ""

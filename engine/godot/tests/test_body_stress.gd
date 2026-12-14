@@ -1742,7 +1742,7 @@ func _mc_end() -> String:
 		# (r2) a tick inside a GATED change's window is judged, whatever open change began after it (leaving the
 		# ground her eye is over the water for a moment: "air" at the same tick, B17 11.4 s)
 		var ej := ei
-		while cl[0] != 0 and ej > 0 and x <= float(evs[ej - 1][0]) + MC_AFTER:
+		while cl[0] != 0 and str(e[1]).begins_with("air ") and ej > 0 and x <= float(evs[ej - 1][0]) + MC_AFTER:
 			ej -= 1
 			var cj: Array = _mc_class(evs[ej][1])
 			if cj[0] == 0 and x <= float(evs[ej][0]) + float(cj[1]):

@@ -1003,19 +1003,28 @@ func _curl_under(p: Dictionary, env: Dictionary) -> void:
 func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) -> Dictionary:
 	var prev_swim = _last_raw
 	# (motion10 r2, mode pitch both ways; critique r1 N4, B51d f10-f22: "ride mount tips upright to prone in about 10
-	# frames", 194 deg/s over 0.1 s) taking hold, the one trunk pitch goes on from the float's (her hands go to the grip;
-	# her body comes round behind them as the creature tows it, by the same law as every other change: _mp_pull) to the
-	# ride pose's own, and both poses under the latch's blend are drawn at it: the swim pose (_mp_hold, below) and the
-	# ride pose, hinged about her grip (_mp_hinge_grip). Met, the ride pose is its own (round 1's carry, below)
+	# frames", 194 deg/s over 0.1 s) ROOT: the latch drew blend_chain(the float, the ride pose, its weight): the weight
+	# was the turn, whatever she had to turn, in the latch's one time. Taking hold, the one trunk pitch goes on from the
+	# float's, pitch and rate, and is pulled to the ride pose's own by the same hips as everywhere (_mp_pull, at
+	# MP_RD_RATE at most; the latch lasts as long as that takes, m02 body_act LATCH_TURN). The swim pose under the
+	# latch's blend is drawn at it (_mp_hold), and the blend's trunk is hinged over her hips to it (below; her hands the
+	# blend's own in the world, lean_hold), so the weight carries her to the creature, her hands to its grips and her
+	# legs into its wake, and no pitch. What is left of the turn when the latch ends (and the pose's own motion on the
+	# creature, which the pull trails) is brought to nothing holding on (_mp_rf). Then the ride pose as it is (round
+	# 1's carry, below)
 	var mp_live: bool = not thalassa_exact and not mode_pitch_fault and s.has_method("feel_attitude")
 	if mp_live and first and a.phase == "latch":
 		_mp_rd = true; _mp_off = false; _mp_on = false; _mp_slave = false
-		_mp_x = body_pitch; _mp_v = pitch_spring.vel; _mp_acc = 0.0
-		_mp_ride = NAN; _mp_ride_v = 0.0
-	if not mp_live or not (a.phase == "latch" or a.phase == "ride"): _mp_hold = false
-	elif _mp_rd:
-		if is_finite(_mp_ride): _mp_pull(dt, _mp_ride, _mp_ride_v)
-		_mp_hold = true
+		# (from the trunk as it was drawn: the swim pose's pitch and the layers that ride on it)
+		_mp_x = _mp_pitch_of(prev_swim, BM.fwd(body_yaw, 0.0)) if prev_swim != null else body_pitch
+		_mp_v = pitch_spring.vel; _mp_acc = 0.0
+		_mp_ride = NAN; _mp_ride_v = 0.0; _mp_ride_r = 0.0
+	var rf_new: bool = mp_live and _mp_rd and a.phase == "ride"     # (held: what is left of the turn, on the creature)
+	if rf_new: _mp_rf = MP_RF_T
+	if not mp_live or a.phase != "latch": _mp_rd = false
+	if not mp_live or a.phase != "ride": _mp_rf = 0.0
+	if _mp_rd and is_finite(_mp_ride): _mp_pull(dt, _mp_ride, _mp_ride_v, MP_RD_RATE)
+	if _mp_rd: _mp_hold = true
 	var sw := _live_base(dt, s, t, env, sense)
 	_mp_hold = false
 	if not _act.has("begun"):
@@ -1032,34 +1041,36 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 		# the one trunk pitch is set to it, so she lets go lying as she rode, and the water takes her on from there
 		# (streamlined at the creature's speed: the stream holds her line, and she rises as she slows, m02 attitude)
 		var th := _mp_pitch_of(R, BM.fwd(body_yaw, 0.0))
-		if _mp_rd:
-			# (r2) still coming round to the ride pose's pitch: the ride pose drawn at the one trunk pitch, the motor told it
-			if a.phase == "latch" or a.phase == "ride":
-				# (its rate over ML_VTAU: the creature moves once a frame and the rig may step twice in it)
-				if is_finite(_mp_ride) and dt > 1e-5: _mp_ride_v = lerpf(_mp_ride_v, clampf(BM.wrap_pi(th - _mp_ride) / dt, -MP_RATE, MP_RATE), 1.0 - exp(-dt / ML_VTAU))
-				_mp_ride = th
-				if a.phase == "ride" and absf(_mp_x - th) < MP_DONE.x * 4.0 and absf(_mp_v - _mp_ride_v) < MP_DONE.y * 4.0:
-					_mp_rd = false     # met: the ride pose as it is
+		if _mp_rd or _mp_rf > 0.0:
+			# (r2) coming round to the ride pose's pitch (its rate over ML_VTAU: the creature moves once a frame and the
+			# rig may step twice in it): the motor is told the pitch she has
+			var raw := clampf(BM.wrap_pi(th - _mp_ride) / dt, -MP_RATE, MP_RATE) if (is_finite(_mp_ride) and dt > 1e-5) else 0.0
+			_mp_ride_v = lerpf(_mp_ride_v, raw, 1.0 - exp(-dt / ML_VTAU))
+			var r2 := (raw + _mp_ride_r) * 0.5     # (over two steps: a frame's two)
+			_mp_ride_r = raw
+			_mp_ride = th
+			if _mp_rf > 0.0:
+				# (the latch is over and she holds on: the ride pose is the creature's from here, and what her trunk still
+				# is apart from it, in place and in speed, is brought to nothing over MP_RF_T, as the legs' is: _ml_go)
+				if rf_new:
+					_mp_e = BM.wrap_pi(_mp_x + _mp_v * dt - th); _mp_ev = _mp_v - r2
 				else:
-					# (under the latch's blend the swim pose's trunk is the one that is drawn: the state and the layers that
-					# ride on it, her spine's lag behind a turn among them. The ride pose is drawn at that, and the state
-					# goes on from it when the ride pose is all that is drawn)
-					var swp := _mp_pitch_of(sw, BM.fwd(body_yaw, 0.0))
-					if a.phase == "latch": _mp_swp = swp - _mp_x
-					R = _mp_hinge_grip(R, _mp_x + _mp_swp - th, BM.fwd(body_yaw, 0.0))
-					if a.phase == "ride":
-						if first: _mp_x += _mp_swp
-						_mp_swp = 0.0
-						_ride_legs_clear(R, PoseRide.ride_env(a.rider, env))
-					s.feel_attitude(_mp_x, _mp_v, a.phase == "ride", s.yaw)
-					pitch_spring.val = _mp_x; pitch_spring.vel = _mp_v; body_pitch = _mp_x
-					_sf_pitch_tgt = NAN; _sf_pitch_att = NAN; _sf_pitch_tv = 0.0
-			else:
-				# she lets go before she has come round: the water takes her on from the pitch she has (the swim pose's
-				# spring, set to it each step above), and the ride pose under the release's blend is drawn at it
-				if first: s.feel_attitude(body_pitch, pitch_spring.vel, true, s.yaw)
-				R = _mp_hinge_grip(R, body_pitch - th, BM.fwd(body_yaw, 0.0))
-				_mp_ride = NAN
+					var rem := _mp_rf + dt
+					var q2 := rem * rem
+					var a5 := -(_mp_acc * q2 + _mp_ev * (6.0 * rem) + _mp_e * 12.0) / (2.0 * q2 * q2 * rem)
+					var a4 := (_mp_acc * (3.0 * q2) + _mp_ev * (16.0 * rem) + _mp_e * 30.0) / (2.0 * q2 * q2)
+					var a3 := -(_mp_acc * (3.0 * q2) + _mp_ev * (12.0 * rem) + _mp_e * 20.0) / (2.0 * q2 * rem)
+					var e1 := ((((a5 * dt + a4) * dt + a3) * dt + _mp_acc * 0.5) * dt + _mp_ev) * dt + _mp_e
+					var v1 := (((a5 * (5.0 * dt) + a4 * 4.0) * dt + a3 * 3.0) * dt + _mp_acc) * dt + _mp_ev
+					_mp_acc = ((a5 * (20.0 * dt) + a4 * 12.0) * dt + a3 * 6.0) * dt + _mp_acc
+					_mp_e = e1; _mp_ev = v1
+				_mp_rf -= dt
+				if _mp_rf <= 1e-6: _mp_rf = 0.0; _mp_e = 0.0; _mp_ev = 0.0; _mp_acc = 0.0
+				_mp_x = th + _mp_e; _mp_v = r2 + _mp_ev
+			s.feel_attitude(_mp_x, _mp_v, _mp_rf > 0.0, s.yaw)
+			pitch_spring.val = _mp_x; pitch_spring.vel = _mp_v; body_pitch = _mp_x
+			_sf_pitch_tgt = NAN; _sf_pitch_att = NAN; _sf_pitch_tv = 0.0
+			if _mp_rf > 0.0: R = _mp_hinge_held(R, _mp_e)
 		elif a.phase == "ride":
 			var rate := clampf(BM.wrap_pi(th - _mp_ride) / dt, -MP_RATE, MP_RATE) if (is_finite(_mp_ride) and dt > 1e-5) else 0.0
 			_mp_ride = th
@@ -1073,7 +1084,12 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 		"latch":
 			# FIX (Thalassa pops at both ends of a ride): its ride pose takes the creature's frame from the first latch
 			# frame and the swim pose comes back at the last release frame; both are blended here
-			var p := blend_chain(sw, R, BodyAct.quintic(a.u()), {"mode": "ride_latch", "legs_local": true, "hands_local": true})
+			var lo := {"mode": "ride_latch", "legs_local": true, "hands_local": true, "lean_hold": _mp_rd}
+			var p := blend_chain(sw, R, BodyAct.quintic(a.u()), lo)
+			if _mp_rd:
+				# (r2) the blend's trunk at the one trunk pitch, which is the ride pose's own as the latch ends
+				lo["lean"] = BM.wrap_pi(_mp_pitch_of(p, BM.fwd(body_yaw, 0.0)) - _mp_x)
+				p = blend_chain(sw, R, BodyAct.quintic(a.u()), lo)
 			p.holdW = R.holdW
 			p.grips = R.grips
 			_ride_legs_clear(p, PoseRide.ride_env(a.rider, env))
@@ -1190,6 +1206,10 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 		arm_t[k] = [ta.lerp(tb, t), _dir_slerp(qa, qb, t)]
 	# lean: the trunk hinged forward over the hips (about her right)
 	var lean: float = o.get("lean", 0.0)
+	# (motion10 r2) lean_hold: the hands are b's in the world by the blend's weight, whatever the lean (taking hold of a
+	# creature her hands reach its grips while her trunk is still coming round behind them)
+	var lean_hold: float = t if o.get("lean_hold", false) else 0.0
+	var chest0 := chest; var cb0 := cb
 	if absf(lean) > 1e-5:
 		var lr := Basis(pb.x.normalized(), -lean)
 		waist = pelvis + lr * (waist - pelvis)
@@ -1204,6 +1224,7 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 	for k in ["armL", "armR"]:
 		var s_: Vector3 = sh["shoulderL" if k == "armL" else "shoulderR"]
 		var tgt: Vector3 = chest + cb * arm_t[k][0]
+		if lean_hold > 0.0: tgt = tgt.lerp(chest0 + cb0 * arm_t[k][0], lean_hold)
 		var edir: Vector3 = cb * arm_t[k][1]
 		var ew: float = o.get("elbow_w", 0.0)
 		if ew > 0.0: edir = _dir_slerp(edir.normalized(), o.elbow_dir, ew)     # elbows tucked toward a direction
@@ -1228,7 +1249,7 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 			# hand belongs to its forearm: what is blended is the wrist's own bend (each pose's hand frame against its
 			# forearm), laid on the forearm drawn
 			hbas = _shin_basis(ik) * _bslerp(_shin_basis(a[k]).transposed() * a[hk].basis.orthonormalized(), _shin_basis(b[k]).transposed() * b[hk].basis.orthonormalized(), t)
-		if absf(lean) > 1e-5: hbas = Basis(pb.x.normalized(), -lean) * hbas
+		if absf(lean) > 1e-5: hbas = Basis(pb.x.normalized(), -lean * (1.0 - lean_hold)) * hbas
 		hands[hk] = Transform3D(hbas, ik.eff)
 	var feet: Array = o.get("feet", [])
 	var fws: Array = o.get("feet_w", [t, t])
@@ -5692,8 +5713,14 @@ var _mp_goal := NAN                # rad: the walk pose's own trunk pitch, last 
 var _mp_goal_v := 0.0              # rad/s: and its rate
 const MP_LEAN_D := 0.10            # m under wade_enter_depth: from there she leans into the water (JUDGEMENT: shoulder deep on this body)
 var _mp_lean_p := 0.5              # rad: the pitch the water will have her at (the swim pose's own, hidden under the walk)
-var _mp_rd := false                # (r2) she has taken hold of a creature: _mp_x follows the ride pose's own pitch until it meets it
-var _mp_swp := 0.0                 # rad: the drawn swim trunk's pitch over _mp_x under a latch's blend
+const MP_RD_RATE := 1.5            # rad/s: taking hold her trunk comes round behind her hands no faster (m02 body_act LATCH_TURN; the drawn
+                                   # trunk line turns up to a sixth faster than the state: the spine's own layers and the creature's motion ride on it)
+const MP_RF_T := 0.6               # s (JUDGEMENT)
+var _mp_e := 0.0                   # rad, rad/s: her trunk's pitch apart from the ride pose's, and its rate
+var _mp_ev := 0.0
+var _mp_ride_r := 0.0              # rad/s: the ride pose's pitch rate, the last step alone
+var _mp_rf := 0.0                  # s left: (r2) riding, what was left of that turn when the latch ended is still being made (the pose hinged over her hips to _mp_x, hands on the grips)
+var _mp_rd := false                # (r2) she is taking hold of a creature: _mp_x meets the ride pose's own pitch as the latch ends
 var _mp_hold := false              # (r2) this step the swim pose is drawn at _mp_x (under a latch's blend)
 var _mp_ride_v := 0.0              # rad/s: the ride pose's trunk pitch rate, last step
 var _mp_off := false               # (r2) she has left the ground: _mp_x follows the swim's own pitch until it meets it
@@ -5778,12 +5805,12 @@ func _mp_stand(dt: float, s) -> bool:
 ## pulled to the new mode's own pitch (the goal it sets: 'g', its rate 'gv') by the same hips (MP_W, MP_ACC, MP_RATE,
 ## MP_TAU; the goal's own speed fed forward, so a moving goal is met, not trailed). Every pose that shows is drawn at
 ## it. Met (MP_DONE), the mode's pose is its own again.
-func _mp_pull(dt: float, g: float, gv: float) -> void:
+func _mp_pull(dt: float, g: float, gv: float, rate := MP_RATE) -> void:
 	var n := maxi(1, ceili(dt / MP_SUB - 1e-6))
 	var h := dt / float(n)
 	for i in n:
 		var want := clampf(-MP_W * MP_W * (_mp_x - g) - 2.0 * MP_W * (_mp_v - gv), -MP_ACC, MP_ACC)
-		want = clampf(want, (-MP_RATE - _mp_v) * 8.0, (MP_RATE - _mp_v) * 8.0)
+		want = clampf(want, (-rate - _mp_v) * 8.0, (rate - _mp_v) * 8.0)
 		_mp_acc += (want - _mp_acc) * (1.0 - exp(-h / MP_TAU))
 		_mp_v += _mp_acc * h
 		_mp_x += _mp_v * h
@@ -5801,61 +5828,21 @@ func _mp_follow(dt: float, s) -> bool:
 		return false
 	return true
 
-## a ride pose p with her whole body turned by 'ang' rad (+ nose up) about her grip, level across her heading 'fwd':
-## a hand that is on its grip stays there (its arm re-solved from the moved shoulder), a free hand goes with her
-func _mp_hinge_grip(p: Dictionary, ang: float, fwd: Vector3) -> Dictionary:
-	if absf(ang) < 1e-6 or not p.has("grips"): return p
-	var ax := Vector3(fwd.x, 0.0, fwd.z).cross(Vector3.UP)
-	if ax.length() < 1e-5: return p
-	var rot := Basis(ax.normalized(), ang)
-	var on := {}
-	var c := Vector3.ZERO; var nc := 0
-	for k in ["L", "R"]:
-		var hm: Transform3D = p["hand" + k + "Mat"]
-		on[k] = hm.origin.distance_to(p.grips[k] as Vector3) < 0.12
-		if on[k]:
-			c += p.grips[k] as Vector3; nc += 1
-	c = c / float(nc) if nc > 0 else ((p.grips.L as Vector3) + (p.grips.R as Vector3)) * 0.5
-	var o := p.duplicate()
-	for k in ["chestPos", "pelvisPos", "neckPos", "waistPos", "shoulderL", "shoulderR", "clavicleL", "clavicleR", "hipL", "hipR"]:
-		o[k] = c + rot * ((p[k] as Vector3) - c)
-	for k in ["headMat", "chestMat", "pelvisMat", "torchMat"]:
-		var x: Transform3D = p[k]
-		o[k] = Transform3D(rot * x.basis, c + rot * (x.origin - c))
-	for k in ["L", "R"]:
-		var a0: Dictionary = p["arm" + k]
-		var a1: Dictionary
-		var sh: Vector3 = c + rot * ((a0.root as Vector3) - c)
-		if on[k]:
-			a1 = BM.two_bone(sh, a0.eff, c + rot * ((a0.mid as Vector3) - c), upper_arm_len, forearm_len, 0.999, 0.02, 150.0)
-			for q in a0:
-				if not a1.has(q): a1[q] = a0[q]
-		else:
-			a1 = a0.duplicate()
-			for q in ["root", "mid", "eff"]: a1[q] = c + rot * ((a0[q] as Vector3) - c)
-			for q in ["bendAxis", "dir"]:
-				if a0.has(q): a1[q] = rot * (a0[q] as Vector3)
-			var hx: Transform3D = p["hand" + k + "Mat"]
-			o["hand" + k + "Mat"] = Transform3D(rot * hx.basis, c + rot * (hx.origin - c))
-		o["arm" + k] = a1
-	for k in ["legL", "legR"]:
-		var lg: Dictionary = (p[k] as Dictionary).duplicate()
-		var ik: Dictionary = (lg.ik as Dictionary).duplicate()
-		for q in ["root", "mid", "eff"]: ik[q] = c + rot * ((ik[q] as Vector3) - c)
-		for q in ["bendAxis", "dir"]:
-			if ik.has(q): ik[q] = rot * (ik[q] as Vector3)
-		lg.ik = ik
-		var fm: Transform3D = lg.finMat
-		lg.finMat = Transform3D(rot * fm.basis, c + rot * (fm.origin - c))
-		if lg.has("finDir"): lg.finDir = rot * (lg.finDir as Vector3)
-		o[k] = lg
-	for k in ["bodyBack", "bodyAxisY", "bodyRight"]:
-		o[k] = rot * (p[k] as Vector3)
-	var hmo: Dictionary = (p.headMotion as Dictionary).duplicate()
-	hmo.pos = c + rot * ((hmo.pos as Vector3) - c)
-	hmo.fwd = rot * (hmo.fwd as Vector3)
-	o.headMotion = hmo
-	return o
+## the one trunk pitch to goal 'g' (its rate 'gv'), met when 'rem' s (as of a step ago) are up: the smoothest turn that
+## gets there (place, speed and change of speed met: a quintic, planned again each step from the pitch she has)
+func _mp_meet(dt: float, g: float, gv: float, rem: float) -> void:
+	if rem <= dt + 1e-6:
+		_mp_x = g; _mp_v = gv; _mp_acc = 0.0
+		return
+	var e := BM.wrap_pi(_mp_x - (g - gv * dt)); var ev := _mp_v - gv; var ea := _mp_acc
+	var r2 := rem * rem
+	var a5 := -(ea * r2 + ev * (6.0 * rem) + e * 12.0) / (2.0 * r2 * r2 * rem)
+	var a4 := (ea * (3.0 * r2) + ev * (16.0 * rem) + e * 30.0) / (2.0 * r2 * r2)
+	var a3 := -(ea * (3.0 * r2) + ev * (12.0 * rem) + e * 20.0) / (2.0 * r2 * rem)
+	var h := dt
+	_mp_x = g + ((((a5 * h + a4) * h + a3) * h + ea * 0.5) * h + ev) * h + e
+	_mp_v = gv + (((a5 * (5.0 * h) + a4 * 4.0) * h + a3 * 3.0) * h + ea) * h + ev
+	_mp_acc = ((a5 * (20.0 * h) + a4 * 12.0) * h + a3 * 6.0) * h + ea
 
 ## pose p with her trunk, arms and head turned by 'ang' rad (+ back toward plumb and past it) about her hips' line
 func _mp_hinge(p: Dictionary, ang: float) -> Dictionary:
@@ -5883,6 +5870,21 @@ func _mp_hinge(p: Dictionary, ang: float) -> Dictionary:
 	hm.pos = c + rot * ((hm.pos as Vector3) - c)
 	hm.fwd = rot * (hm.fwd as Vector3)
 	o.headMotion = hm
+	return o
+
+## as _mp_hinge, her hands kept where they hold (a ride's grips): the arms reach them from the turned shoulders
+func _mp_hinge_held(p: Dictionary, ang: float) -> Dictionary:
+	if absf(ang) < 1e-6: return p
+	var o := _mp_hinge(p, ang)
+	for k in ["armL", "armR"]:
+		var a0: Dictionary = p[k]
+		var a1: Dictionary = o[k]
+		var ik := BM.two_bone(a1.root, a0.eff, (a1.mid as Vector3), upper_arm_len, forearm_len, 0.985, 0.04, 142.0)
+		o[k] = ik
+	for k in ["handLMat", "handRMat", "torchMat"]:
+		o[k] = p[k]
+	o.handLMat = Transform3D((p.handLMat as Transform3D).basis, o.armL.eff)
+	o.handRMat = Transform3D((p.handRMat as Transform3D).basis, o.armR.eff)
 	return o
 # ---- (motion10 r1) mode pitch (END)
 
