@@ -1,12 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
-## 0.6.0-dev (14 Dec 2026, scene integrator): A36 movers' shadows keep a darker core (scatter 0.4 -> 0.25)
-- adapters/godot/mover_shade.gd SCATTER default 0.25 (look thread): clear lagoon water scatters about 0.2-0.25 of the beam
-  over a 2-3 m path (b ~0.08/m), so a low caster keeps a darker core. AO_SHADE_SCATTER=0.4 brings back A33-A35.
-- Blind: school camera preferred in both label runs (6.9 v 6.3, 7.0 v 6.9; the other views move under 13 levels on a few
-  pixels). Both critics: the pools now tie the school to the floor a little better, but still share the caustic troughs'
-  size and rhythm, so they read as darker ripple rather than cast shadow (shape, not darkness, is the next lever). Record
-  papers/process/coherence/style_a1/a50/critic_fable_a50_scatter.md.
+## 0.6.0-dev (14 Dec 2026, scene integrator): coherence_shots 0.5.2; movers' shadow scatter stays 0.4
+- tools/coherence_shots.gd 0.5.2: AO_COH_VIEWS saves a subset but runs every view, so each view is shot at the full run's frame.
+  Shader TIME (grass sway, caustics, swim waves) and the TAA jitter phase run on the frame count even while the game is paused; a
+  gate,wide-only run differed from the full run on 24 % of the gate frame with no change. Pairs rendered from view subsets before
+  this (school-only fish levers, scatter, tiny shells) compared frames shot at different moments.
+- Scatter 0.4 -> 0.25 (look lever AO_SHADE_SCATTER) first won a subset-run pair, which the clock fault confounded; on full runs it
+  moves 0.16 % of the school view (max 16 levels): tie by measurement, cost unchanged, so not adopted (default stays 0.4).
 
 ## 0.6.0-dev (14 Dec 2026, scene integrator): A35 stalked corals keep their grown seat
 - world_dress/dress_cell.gd (surfaces thread 9c91a23): when a conformed skirt is laid and seated items follow it (A32 reseat), a
