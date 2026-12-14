@@ -200,11 +200,10 @@ const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.0}}     # (
 ## was the value focus. Suit value back ~halfway toward A3 (0.47x A4, same hue), A21's soft sheen/roughness and the coral
 ## stripe kept, and a softer, wider water rim (falloff power 3 -> 2, x1.4: 0.25 -> 0.35, as the lead ran it) so the darker body keeps an edge in shade.
 static var SUIT := OS.get_environment("AO_GIRL_SUIT")
-## a23 (14 Dec, critic_fable_a31_vs_a1, 4th re-check running preferring A1's suit): A31's pale cyan suit is the water's hue AND
-## value. Hue back to A1's teal-slate (green = blue, off the water's cyan), value ~1.4x A1 (darker than a22), matte (A1's
-## roughness 0.85, sheen 0.35 -> 0.18), and the coral stripe a value step darker so it is quieter than the reef's coral.
+## a23 (14 Dec) WON blind vs A32 in both runs (papers/process/coherence/style_a1/a46/critic_fable_a46_suit.md) and is now the
+## shader's default. a32 keeps the suit it replaced (A4 value, A5 sheen, A2 trim) for before/after pairs.
 const SUIT_PARAMS := {"a22": {"suit_col": Vector3(0.0225, 0.106, 0.150), "water_rim_k": 0.35, "water_rim_pow": 2.0},
-	"a23": {"suit_col": Vector3(0.018, 0.086, 0.090), "suit_roughness": 0.85, "sheen_k": 0.18, "panel_col": Vector3(0.26, 0.13, 0.09)}}
+	"a32": {"suit_col": Vector3(0.048, 0.225, 0.320), "suit_roughness": 0.75, "sheen_k": 0.35, "panel_col": Vector3(0.36, 0.17, 0.11)}}
 func _water_material() -> void:
 	water_mat_done = true
 	# WorldRoot.declare_globals sets this meta once the water_* globals exist (global_shader_parameter_get_list is an
