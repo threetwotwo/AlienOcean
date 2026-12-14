@@ -27,6 +27,7 @@ school lab schoollab v1-v87 (schools/). Run: `tests/run_school.sh` (all) or the 
 | S19 | Shallow water | 160 trevally at 52 cm in 4 m of water (floor y -20, surface -16), 40 s | nobody within 0.75 m of the surface or 0.4 m of the floor, NND >= 0.9 BL (28 Nov: 1.74 m from both, NND 0.98) | S19 |
 | S21 | Lead path (D10, v8 life 13 Dec 2026) | 120 juvenile trevally (0.18 m) on a closed 30 m loop round a rock, 60 s: largest group, share within 3 m of the path, plan long/short axis, school centre to the travelling point (median), fish in rock | >= 85 % one group; >= 80 % near the path; aspect >= 1.5 (strung out, not a ball); centre <= 5 m behind; 0 in rock (13 Dec: 0.91, 100 %, 3.7, 3.9 m, 0; --fault: 2941 inside) | S21 |
 | S22 | Hero fish (count 1, v8 life) | one wrasse, home tether 0.6 m beside a rock, 60 s: farthest from home, distance swum, in rock | <= 1.5 m (V8 brief rule 14: small fish within 1.5 m of their host); > 3 m swum; 0 in rock (13 Dec: 1.28 m, 12 m, 0) | S22 |
+| S23 | No white fish (fish lever b, 13 Dec 2026) | every shipped school asset (each record's asset and its _nemo/_abzu candidates), all LODs | every non-cornea surface samples a coat texture; planted untextured far surface caught (13 Dec: 3 assets, 31 surfaces, 0 untextured; before the fix caranx_melampygus_nemo and thalassoma_lunare LOD1/LOD2 had none) | S23 |
 | Planted fault | swept guard and rock push off | S3 must FAIL | caught | --fault |
 | Monkeys | random reefs, species, sizes, actor paths, 30/60/120 fps, threaded or not | S3-S5 every step | all pass | --monkey N |
 
