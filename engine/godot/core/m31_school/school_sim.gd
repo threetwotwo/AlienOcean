@@ -423,12 +423,28 @@ func step(env: Dictionary = {}) -> void:
 		var fy := _floor_y[i]
 		var zlo := -1.0e9
 		var zhi := 1.0e9
+		var mg := 2.0      # BL: soft edge of the band
+		var fitted := false
 		if fy > -INF:
 			zlo = fy + p.depth_lo; zhi = fy + p.depth_hi
-		zhi = minf(zhi, _surf_y - p.surface_clear)
+			# A8 depth stacking: in water shallower than the band needs (the 2.4 m lagoon is ~4.7 trevally BL against
+			# 3 + 3 BL of clearance + 2 BL edges), the floor and surface clearances shrink in proportion so the band keeps
+			# 55 % of the column free, with edges a quarter of the band. Before, zlo > zhi turned both edges into one stiff
+			# spring that pressed every fish to a single height: one flat sheet (lead's G3 critics, 14 Dec).
+			var col := _surf_y - fy
+			var lo_c: float = p.depth_lo
+			var hi_c: float = p.surface_clear
+			if p.get("band_fit", true) and _surf_y < 1.0e8 and lo_c + hi_c > 0.45 * col and col > 0.0:
+				var k := 0.45 * col / (lo_c + hi_c)
+				zlo = fy + lo_c * k
+				zhi = minf(zhi, _surf_y - hi_c * k)
+				mg = clampf(0.25 * (zhi - zlo), 0.25, 2.0)
+				fitted = true
+		if not fitted:
+			zhi = minf(zhi, _surf_y - p.surface_clear)
 		if p.has("abs_depth"):     # golden traces: school.py's absolute band
-			zlo = p.abs_depth[0]; zhi = p.abs_depth[1]
-		var up := maxf((zlo + 2.0 - y) / 2.0, 0.0) - maxf((y - (zhi - 2.0)) / 2.0, 0.0)
+			zlo = p.abs_depth[0]; zhi = p.abs_depth[1]; mg = 2.0
+		var up := maxf((zlo + mg - y) / mg, 0.0) - maxf((y - (zhi - mg)) / mg, 0.0)
 		Si.y += 1.5 * up - 0.8 * ei.y
 		# silent observation (Thalassa wildlife-ecosystem.js B): an observing girl draws the school onto a viewing ring and
 		# the home pull gives way (no tug-of-war)

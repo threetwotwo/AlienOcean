@@ -613,6 +613,39 @@ func _run() -> void:
 		var inv := _invariants(rec, sim.p)
 		_add("S19", "shallow water (4 m, 52 cm trevally): nobody within 0.75 m of the surface or 0.4 m of the floor, spacing NND >= 0.9 BL (not a flat clump)", near_surf == 0 and near_floor == 0 and m.nnd_med >= 0.9 and inv.S4 and inv.S5,
 			{"near_surface": near_surf, "near_floor": near_floor, "min_below_surface_m": snappedf(dmin_s, 0.01), "min_above_floor_m": snappedf(dmin_f, 0.01), "nnd_med_BL": snappedf(m.nnd_med, 0.01), "P": snappedf(m.P, 0.01)})
+	# S28 depth stacking (A8, 14 Dec: the lead's critics read the lagoon school as "one flat sheet at one height"). 160 trevally
+	# (52 cm) in 2.4 m of water, the lagoon's depth (floor y -20, surface y -17.6), 40 s: the school must use the column
+	# (fish y p10-p90 >= 0.3 m, the school's own thickness; the collapsed band pressed every fish to one height: 0.02 m on a flat floor) while nobody comes within
+	# 0.3 m of the surface or the floor. Planted fault (band_fit off = the old band) must fail it.
+	if _want("S28"):
+		var res := {}
+		for fit in [true, false]:
+			_new_world(); await _settle_physics()
+			var s := FishSchool.new()
+			s.species_id = "trevally"; s.count = 160; s.seed_ = 4; s.home = Vector3(0, -18.8, 0); s.tethered = true; s.threaded = true
+			s.use_asset = false; s.body_m = 0.52113; s.process_mode = Node.PROCESS_MODE_DISABLED
+			s.water_y = func(_x, _z, _t): return -17.6
+			s.params_over = {"band_fit": fit}
+			world.add_child(s)
+			var rec := await _run_school(s, 40.0, 1.0 / 30.0)
+			var sim = s.sim
+			var ys := []
+			var near := 0
+			for i in sim.N:
+				var wp: Vector3 = sim.world_pos(i)
+				ys.append(wp.y)
+				if -17.6 - wp.y < 0.3 or wp.y + 20.0 < 0.3: near += 1
+			ys.sort()
+			var th: float = ys[int(0.9 * ys.size())] - ys[int(0.1 * ys.size())]
+			var m: Dictionary = sim.metrics()
+			var inv := _invariants(rec, sim.p)
+			res["fit" if fit else "old"] = {"thick_p10_90_m": snappedf(th, 0.01), "near_edge": near, "y_med": snappedf(ys[ys.size() / 2] + 20.0, 0.01),
+				"nnd_med_BL": snappedf(m.nnd_med, 0.01), "ok_inv": inv.S4 and inv.S5}
+			s.queue_free(); await process_frame
+		var f: Dictionary = res.fit
+		var o: Dictionary = res.old
+		_add("S28", "depth stacking in the 2.4 m lagoon: the school uses the column (fish y p10-p90 >= 0.3 m), nobody within 0.3 m of surface or floor; the old collapsed band (planted) fails",
+			f.thick_p10_90_m >= 0.3 and f.near_edge == 0 and f.ok_inv and not (o.thick_p10_90_m >= 0.3 and o.near_edge == 0), res)
 	# S21 lead path (D10, v8 life 13 Dec 2026): 120 juvenile trevally (0.18 m) on a closed 30 m loop round a rock, 60 s: one
 	# school (largest group), strung along the path (80 % of fish within 3 m of it: the body cuts the corners a little, as a real
 	# school does; long axis / short axis >= 1.5 in plan: not a ball), its centre keeping with the travelling point (median <= 5 m,
