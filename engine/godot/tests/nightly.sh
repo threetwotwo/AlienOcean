@@ -31,6 +31,7 @@ suite fft_sea $XVFB "$G" --path . --rendering-driver vulkan --script res://tests
 suite bloom env OUT="$OUT" bash tests/run_bloom.sh
 suite cortao env OUT="$OUT" bash tests/run_cortao.sh
 suite look_check env OUT="$OUT/look" bash tests/run_look_check.sh
+suite drawn env OUT="$OUT" bash tests/run_drawn.sh
 suite soak env OUT="$OUT" bash tests/run_soak.sh
 echo "== NIGHTLY $(git rev-parse --short HEAD) $(git log -1 --format=%s | cut -c1-70)"
 for l in "${lines[@]}"; do echo "$l"; done

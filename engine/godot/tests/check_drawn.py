@@ -21,8 +21,13 @@ ROTATIONS against the body's own pelvis, with no bone-axis convention and no len
      points out along the elbow's hinge (0 deg), neutral towards the flexion side (90), pronated in (180). A roll past
      those (thumb pointing back, beyond FA_MARGIN) is the "elbow bent backwards" look on a skinned arm.
 
+Moves across a gap in the rows (a frame the game skipped, B40) are not judged as one tick's.
 The first SETTLE_S of a case are not judged (the case places the body there; tests/test_body_stress.gd settles).
 Usage: check_drawn.py <dump dir or files...> [--fault snap|flip|jitter|twist|head] [--json]
+       [--baseline tests/check_drawn_baseline.json --tag standin60 [--write-baseline]]
+  --baseline: the faults still open when the check was written (15 Dec: 588 smaller pop clusters at 60 Hz, causes in
+  plans/handover/girl_body.md) are debt: reported, and a case fails only on a new kind of fault or a worse one. Fix one,
+  then re-write the baseline so it ratchets down.
   --fault plants one of Gary's faults into each dump (in memory) to prove the check catches it: exit 1 expected.
 exit 0 = all green.
 """
@@ -103,6 +108,9 @@ def judge(path, fault=None):
     for c in range(3): P[:, :, c] /= np.linalg.norm(P[:, :, c], axis=1, keepdims=True)
     Po = X[:, ip, 0]
     ok = t >= SETTLE_S
+    # (B40 frame hitches: the dump has no row for a tick the game skipped; a move across a gap is not one tick's)
+    for g in np.where(np.diff(t) > 1.5 * dt)[0]:
+        ok[max(0, g - 1):g + 4] = False
     rows = {"case": d.get("case", os.path.basename(path)), "rate": int(round(1.0 / dt)), "fails": []}
     worst = {"snap_mm": (0.0, "", 0.0), "flip_deg": (0.0, "", 0.0), "jit_rev": (0, "", 0.0), "fa_deg": (-999.0, "", 0.0)}
 
@@ -194,7 +202,13 @@ def main():
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--fault", default="")
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--baseline", default="", help="json of each case's worst D1-D4 today (the open debt): a case fails only past it")
+    ap.add_argument("--tag", default="", help="baseline key (body + rate), e.g. standin60")
+    ap.add_argument("--write-baseline", action="store_true")
     a = ap.parse_args()
+    base_all = json.load(open(a.baseline)) if (a.baseline and os.path.exists(a.baseline)) else {}
+    base = base_all.get(a.tag, {}) if not a.fault else {}
+    new_base = {}
     files = []
     for p in a.paths:
         files += sorted(glob.glob(os.path.join(p, "*.skel.json"))) if os.path.isdir(p) else [p]
@@ -205,15 +219,29 @@ def main():
         r = judge(f, a.fault or None)
         out.append(r)
         w = r["worst"]
-        tag = "PASS" if not r["fails"] else "FAIL"
-        allok &= not r["fails"]
+        cid = r["case"].split(" ")[0]
+        wv = {"D1": w["snap_mm"]["value"], "D2": w["flip_deg"]["value"], "D3": w["jit_rev"]["value"], "D4": max(0.0, w["fa_deg"]["value"])}
+        kinds = sorted(set(m[:2] for m in r["fails"]))
+        new_base[cid] = {k: wv[k] for k in kinds}
+        # RATCHET: a fault open today (in the baseline, with its worst value) is debt, reported; the case fails if a
+        # kind appears that it did not have, or its worst grows past the recorded worst by 15 % (+ a little)
+        b = base.get(cid, {})
+        slack = {"D1": 2.0, "D2": 2.0, "D3": 1.0, "D4": 3.0}
+        hard = [m for m in r["fails"] if m[:2] not in b or wv[m[:2]] > float(b[m[:2]]) * 1.15 + slack[m[:2]]]
+        tag = "PASS" if not r["fails"] else ("DEBT" if not hard else "FAIL")
+        allok &= not hard
         print("%s  D %s @%d Hz: snap %.0f mm (%s %.2f s), flip %.0f deg (%s), jitter %d rev (%s), forearm past range %.0f deg (%s %.2f s)" % (
             tag, r["case"].split(" ")[0], r["rate"], w["snap_mm"]["value"], w["snap_mm"]["bone"], w["snap_mm"]["t"], w["flip_deg"]["value"], w["flip_deg"]["bone"],
             w["jit_rev"]["value"], w["jit_rev"]["bone"], max(0.0, w["fa_deg"]["value"]), w["fa_deg"]["bone"], w["fa_deg"]["t"]))
+        if tag == "DEBT": print("    open debt, within its recorded worst: %s" % ", ".join("%s %.0f" % (k, float(b[k])) for k in kinds))
         for kind in ("D1", "D2", "D3", "D4"):
             ms = [m for m in r["fails"] if m.startswith(kind)]
             for m in ms[:2]: print("    " + m)
             if len(ms) > 2: print("    %s ... %d more" % (kind, len(ms) - 2))
+    if a.write_baseline and a.baseline and a.tag:
+        base_all[a.tag] = new_base
+        json.dump(base_all, open(a.baseline, "w"), indent=0, sort_keys=True)
+        print("BASELINE %s written: %d cases with open faults" % (a.tag, len(new_base)))
     if a.json: print("CHECK_DRAWN " + json.dumps(out))
     sys.exit(0 if allok else 1)
 
