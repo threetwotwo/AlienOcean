@@ -5,6 +5,8 @@
 ##   floor_height(x, z) -> float (or -INF)      terrain_normal(x, z) -> Vector3
 ##   local_surface(pos) -> {enclosed: bool, surface_y: float} or {}   water_current(pos, t) -> Vector3
 ##   resolve_collisions(pos, vel, radius, grounded) -> {pos, vel, impact}   on_splash(pos, impact, into_water)
+##   wall_ahead(motion) -> {d: m her swim shape travels along motion before it meets something, n: its normal,
+##     skin: m off the surface at which the adapter's collision holds her} or {}
 ##   floor_under(x, z, from_y) -> float (or -INF), ceiling_height(x, z) -> float (or INF): the first surface under a height
 ##     and over her eye's (lever 5: the floor she sees; without them the floor plan goes by floor_height alone)
 ## Input dictionary (Thalassa's ensureInput): forward, right, up (-1..1), yaw_delta, pitch_delta (rad this tick),
@@ -117,6 +119,8 @@ var last_bump := 0.0
 var breach_armed := true    # a breach launch needs a dive below BREACH_ARM_DEPTH since the last one (see _update_swim)
 const BREACH_ARM_DEPTH := 0.9
 const BREACH_BAND := 0.35   # m: a breach launches while her eye is under this height over the water (see _update_swim)
+const WALL_BRAKE := 15.0     # m/s2: she brakes this hard at most for rock in her way (3.2 m/s: 0.34 m, 0.21 s; see _update_swim)
+const WALL_SEE_V := 0.3      # m/s: under this she does not look (a touch at this speed is no stop)
 const BREACH_PUSH_S := 0.20 # s: the breach's push (her last kick through the surface) gives its speed over this (see _update_swim)
 var _breach_t := -1.0       # s into a breach's push and rise (-1: none)
 var _breach_acc := 0.0      # m/s2: the push's lift while it lasts
@@ -1695,6 +1699,25 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 		att_steer = 1.0 if (has_input and underwater) else 0.0
 		fy_pv = _floor_y(env, pos.x, pos.z)
 	var a0 := a
+	# ROOT (drawn frames, check_drawn D1: B29 at 3.50 s, her pelvis and all of her 47 mm in one tick at 60 Hz; B28 at
+	# 3.65 s 34 mm; B29 at 5.07 s): rock was only a collision. She swam into it at full speed and the resolve took the
+	# speed into it away in the tick they met (3.2 m/s -> 0 head on at the 0.8 m cave's mouth; 1.5 m/s turned upward on
+	# the tube's lip). A swimmer sees the rock she swims at and does not run into it: as with the floor (FLOOR_T), her
+	# speed toward what lies in her way is held to what her distance from it lets her brake from, WALL_BRAKE (her hands
+	# and legs against the water): she arrives slowly, or turns along it. The adapter says what her swim sphere would
+	# meet along her travel within her braking distance (env.wall_ahead); the plane is kept through the tick's sub-steps
+	var wall_n := Vector3.ZERO
+	var wall_d := 0.0
+	var wall_p0 := pos
+	if not c.thalassa_exact and underwater and env.has("wall_ahead"):
+		var w_spd := vel.length()
+		if w_spd > WALL_SEE_V:
+			var w_hit: Dictionary = env.wall_ahead.call(vel / w_spd * (w_spd * w_spd / (2.0 * WALL_BRAKE) + w_spd * sdt + 0.05))
+			if not w_hit.is_empty():
+				wall_n = w_hit.n
+				# m along the normal, to where her shape rests against it (the adapter's skin: a body that comes to its skin
+				# with speed left is put back out by it in one tick, 10 mm on the tube's lip and its roof, B28 at 3.72 and 3.95 s)
+				wall_d = maxf(0.0, float(w_hit.d) * maxf(0.0, -(vel / w_spd).dot(wall_n)) - float(w_hit.get("skin", 0.0)))
 	for i_sub in n_sub:
 		var first := i_sub == 0
 		var yaw_i := yaw     # the view's heading at this sub-step's start (it turns at _view_rate through the tick)
@@ -2169,6 +2192,12 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			if _tip_t < 0.0: att_pivot_w *= 1.0 - k_att
 			var fh0 := forward(yaw_i, 0.0)
 			pos += (fh0 * (cos(att_pitch) - cos(att0)) + Vector3.UP * (sin(att_pitch) - sin(att0))) * (ATT_PIVOT * att_pivot_w)
+		if wall_n != Vector3.ZERO and underwater:
+			var w_vn := -vel.dot(wall_n)
+			if w_vn > 0.0:
+				var w_left := maxf(0.0, wall_d + (pos - wall_p0).dot(wall_n))
+				var w_max := sqrt(2.0 * WALL_BRAKE * w_left)
+				if w_vn > w_max: vel += wall_n * (w_vn - w_max)
 		pos += vel * h
 	if not c.thalassa_exact: att_roll_acc = (att_roll_rate - rr0) / sdt     # (swim r9: the rig's roll spring is fed it; swim r10: over the whole tick)
 	if not c.thalassa_exact and (not c.has_surface or pos.y < surf_y - BREACH_ARM_DEPTH):
