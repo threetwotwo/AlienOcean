@@ -6380,6 +6380,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		if not thalassa_exact:
 			var fk5 := "L" if side < 0 else "R"
 			var tl := INF
+			var out_d := 0.0     # (how far out of reach this foot is after the other's shortest swing: orders two feet with no time left)
 			if not fst.stepping and not s.shore_is_airborne and s.shore_vel_xz.length() > 0.15:
 				var v3 := Vector3(s.shore_vel_xz.x, 0, s.shore_vel_xz.y)
 				var run_g: float = loco.get("runGait", 0.0)
@@ -6456,7 +6457,9 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						if miss_at.call(md) > TOL: hi = md
 						else: lo = md
 					tl = lo
+				if tl < FootPlacer.DUR_MIN: out_d = maxf(0.0, miss_at.call(FootPlacer.DUR_MIN))
 			world_foot_placer.ttl[fk5] = tl
+			world_foot_placer.out_at[fk5] = out_d
 		if not thalassa_exact and not fst.stepping and not s.shore_is_airborne:
 			# (the same look ahead through the leg itself: its length, hip extension and rotation limits)
 			var oth2: Dictionary = loco.footR if side < 0 else loco.footL
