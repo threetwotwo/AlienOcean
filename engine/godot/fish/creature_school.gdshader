@@ -83,6 +83,36 @@ uniform float fin_see = 0.0;
 // there: a dark rim of far water round every fin, and far fins (deeper mips) went dark whole: the school's high-contrast fin edges
 // (fish C5px: fin_see off 1.70 -> 1.27 x target, quick render). Coverage is the cut's job, not the film's.
 uniform float fin_see_alpha_min = 0.0;
+// Round A3 (school camera at 7.3 m, fish 30-60 px long: fish C5px 2.75 x target, "small fish are mostly outline"): detail under a
+// pixel is prefiltered by the pixel's own footprint (screen-space derivatives), as a painter draws a far fish as a few soft values.
+// All 0 = today's.
+// px_aa: specular AA. The sun's lobe takes the normal's spread inside the pixel as extra roughness (Kaplanyan-Hoffman / Tokuyoshi
+//   kernel: a^2 += min(2 x px_aa x sigma^2 |dN|^2, 0.18), the same filter as Godot's screen-space roughness limiter, which this
+//   light() bypasses), and the dielectric water reflection's grazing Fresnel is capped by that roughness (Lagarde's rough Schlick):
+//   the 1 px bright rim on every silhouette and the sub-pixel glints on the curving back were aliasing (fish C5px x target: sun lobe +
+//   dielectric reflection 0.19 of 2.75).
+uniform float px_aa = 0.0;
+// mirror_aa: the silver mirror's normal loses its vertical part as its turn per pixel (fwidth of the platelet normal) grows from
+//   mirror_aa_px.x to .y rad/px: on a small fish the flank and the belly keel (whose platelet normal turns 90 deg inside a pixel row)
+//   reflect the level water as one sheet instead of a white sunlit-sand line along each keel and a hard-edged bright belly patch
+//   (the mirror was 0.49 of the school's 2.75 x). A near fish (<= ~0.03 rad/px) keeps its full mirror.
+uniform float mirror_aa = 0.0;
+uniform vec2 mirror_aa_px = vec2(0.04, 0.2);
+// tex_bias: mip bias of the coat's maps (colour, metal, roughness): a speck, the eye ring and the countershade line under two pixels
+//   are drawn as their average, not a pin dot that falls between pixels (body albedo detail was 0.23 of the 2.75 x). A texture shown
+//   magnified (near fish) is unchanged: the bias only acts once the map is minified.
+uniform float tex_bias = 0.0;
+// px_small: the fish's own size on screen as a detail LOD (0 = off). small = 0 for a fish longer than px_small_len.x rendered px, 1
+//   at px_small_len.y and shorter (the instance's length / its distance x the projection: per fish, smooth, no derivative blocks).
+//   A small fish draws only what it can hold: the mirror reflects the level water as one sheet (its normal's vertical part gone, no
+//   grazing Fresnel rise), the dielectric reflection without its grazing rim, the sun's highlight broad and soft (roughness at least
+//   px_small_rough: the critic's "soft broad highlights"), the coat's maps px_small_bias mips softer. A near fish is unchanged.
+uniform float px_small = 0.0;
+uniform vec2 px_small_len = vec2(240.0, 80.0);
+uniform float px_small_bias = 1.0;
+uniform float px_small_rough = 0.6;
+uniform float px_small_see = 0.0;   // (fins) the see-through's gain at small size: fin_see x (1 + this x small)
+varying float cl_small;
 varying vec3 cl_pn;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
@@ -150,6 +180,9 @@ void vertex() {
 	NORMAL = normalize(vec3(NORMAL.x * c - NORMAL.z * sn, NORMAL.y, NORMAL.x * sn + NORMAL.z * c));
 	TANGENT = normalize(vec3(TANGENT.x * c - TANGENT.z * sn, TANGENT.y, TANGENT.x * sn + TANGENT.z * c));
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;   // the swum position (look/creature_light.gdshaderinc)
+	// px_small: this fish's length in rendered px (the mesh is one body length, scaled by the instance)
+	float fish_px = length(MODEL_MATRIX[0].xyz) * PROJECTION_MATRIX[1][1] * 0.5 * VIEWPORT_SIZE.y / max(length((VIEW_MATRIX * vec4(MODEL_MATRIX[3].xyz, 1.0)).xyz), 1e-3);
+	cl_small = px_small * (1.0 - smoothstep(px_small_len.y, px_small_len.x, fish_px));
 	// the platelets' mirror normal: the vertical part laid flat by `platelet`; on the belly's keel and the back's ridge (no side
 	// left in the normal) the mirror faces the fish's own side (object z), as the platelets there do
 	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + (NORMAL.z >= 0.0 ? 0.08 : -0.08));
@@ -158,16 +191,26 @@ void vertex() {
 
 void fragment() {
 	vec4 col = albedo;
-	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV);
+	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV, tex_bias + px_small_bias * cl_small);
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 	BACKLIGHT = backlight_rgb;
-	cl_bl = cl_backlight * (1.0 + membrane * (1.0 - col.a));
+	// the membrane's thinness, not the outline's coverage (round A3: as fin_see_alpha_min for the see-through; the mipped cut edge,
+	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
+	cl_bl = cl_backlight * (1.0 + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	float m = metallic; float r = roughness;
-	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV).b; r *= texture(roughness_tex, UV).g; }
+	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, UV, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
 	ROUGHNESS = r;
+	float aa_a2 = 0.0;   // px_aa: the normal's spread in this pixel as GGX alpha^2 (0 = off)
+	if (px_aa > 0.0) {
+		vec3 dnx = dFdx(NORMAL); vec3 dny = dFdy(NORMAL);
+		aa_a2 = min(px_aa * 2.0 * 0.15915 * (dot(dnx, dnx) + dot(dny, dny)), 0.18);
+		float r0 = max(r, cl_spec_rough_min);
+		ROUGHNESS = sqrt(sqrt(r0 * r0 * r0 * r0 + aa_a2));
+	}
+	if (cl_small > 0.0) ROUGHNESS = max(ROUGHNESS, px_small_rough * cl_small);
 	float sv = 0.0; vec3 mir = vec3(0.0);
 	if (silver > 0.0) {
 		// melanophores lie over the reflectors (the dark specks and the dark back block the mirror): the share falls with the
@@ -198,14 +241,20 @@ void fragment() {
 	if (sv > 0.0) {
 		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		vec3 pn = normalize(cl_pn);
+		if (mirror_aa > 0.0) {
+			// a mirror normal turning faster than the pixel can hold: its vertical part goes, the level water is what it reflects
+			float k = max(mirror_aa * smoothstep(mirror_aa_px.x, mirror_aa_px.y, length(fwidth(pn))), cl_small);
+			pn = normalize(vec3(pn.x, pn.y * (1.0 - k), pn.z) + vec3(0.0, 1e-4, 0.0));
+		}
 		if (dot(pn, vw) < 0.0) pn = -pn;   // the inner face (cull disabled)
 		float nv = clamp(dot(pn, vw), 0.0, 1.0);
 		vec3 f = mir * silver_gain;
-		f += (1.0 - f) * pow(1.0 - nv, 5.0);
+		f += (1.0 - f) * pow(1.0 - nv, 5.0) * (1.0 - cl_small);
 		EMISSION = sv * f * creature_water_env(cl_wpos, reflect(-vw, pn));
 	}
 	if (fin_see > 0.0) {
-		float see = clamp(fin_see * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9);
+		// px_small_see: a small fish's membrane shows more of the water behind (a thin film under a pixel is mostly what is behind it)
+		float see = clamp(fin_see * (1.0 + px_small_see * cl_small) * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9);
 		ALBEDO *= 1.0 - see;
 		EMISSION += see * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
 	}
@@ -227,7 +276,9 @@ void fragment() {
 		// the dorsal silhouette mirrored the bright water above and the dark back read pale, a blue stripe left on the flank)
 		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
 		float nv = clamp(dot(wn, vw), 0.0, 1.0);
-		float fd = (0.02 + 0.98 * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_own * 2.0;
+		// px_aa: the grazing rise capped by the pixel's roughness (rough Schlick: f0 + (max(1 - a, f0) - f0) (1 - n.v)^5)
+		float fg = mix(px_aa > 0.0 ? max(1.0 - sqrt(aa_a2 + 1e-6) * 2.0, 0.02) : 1.0, 0.02, cl_small);
+		float fd = (0.02 + (fg - 0.02) * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_own * 2.0;
 		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
 		SPECULAR = 0.0;
 	}

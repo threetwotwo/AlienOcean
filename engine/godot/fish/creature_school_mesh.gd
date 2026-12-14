@@ -54,8 +54,19 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     back; H6, no other class has one); the sun's lobe on roughness >= 0.38 (cl_spec_rough_min: a clipped white oval on the
 ##     back before); the fin film reads the membrane's alpha, not the outline's coverage (fin_see_alpha_min 0.62: a dark far-water
 ##     rim round every fin in the 32 px atlas and its mips), at 1.2 x (translucent blue, not navy).
-const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38}
-const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25}
+##   Round A3 (school camera at 7.3 m, fish 30-60 px long: LC4 fish C5px 2.62 x; one-term-off renders: the silver mirror 0.49 of the
+##     2.75 x, the coat's maps under 2 px 0.23 + 0.21, the fins 0.10-0.20, the dielectric's grazing rim 0.11, the sun lobe 0.08; the
+##     fish's own shape and light with all of them off 1.05 x): what a small fish can't hold is prefiltered by its footprint. px_aa:
+##     specular AA (the normal's spread in the pixel as roughness, Godot's limiter kernel, which our light() bypasses; the grazing
+##     Fresnel capped by it); mirror_aa: the mirror normal loses its vertical part where it turns faster than a pixel (the keel's
+##     white sunlit-sand line); px_small: per fish, by its rendered length (240 -> 80 px), the level-water mirror sheet, no grazing
+##     rims, a broad soft sun highlight, +2 mips on the coat, and on the fins twice the see-through (px_small_see: a film under a pixel is
+##     mostly what is behind it; fins lit as the body instead were worse, 1.92 x); tex_bias 1: the coat's maps a mip softer once
+##     minified. Fins: the light through the membrane reads the membrane's alpha, not the cut edge's coverage. 2.75 -> 1.50 x.
+const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
+	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0}
+const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
+	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
