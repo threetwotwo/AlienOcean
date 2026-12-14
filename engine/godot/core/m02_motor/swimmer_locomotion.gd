@@ -53,6 +53,7 @@ var config := {
 	"wade_enter_depth": 1.04, "wade_exit_depth": 1.14,
 	"floor_skim": 0.265,       # (lever 1b) m: FLOOR_SKIM on this body: the body sets it from its arm's reach (adapters/godot/player_body.gd)
 	"thalassa_exact": false,   # true: the JS exactly (golden test); false: the FIX lines below run
+	"mode_pitch_fault": false, # (motion10 r1) planted fault: main's structure, her attitude dropped in the air and set plumb the tick she grounds (tests --fault modesnap)
 	# the kick (M02 kick oscillator, off when exact; see "kick oscillator" below)
 	"kick_drive": true,
 	"glide_c": 9.0,            # m: the glide factor while she kicks (dv/dt = -v^2 / C): a diver's is ~4 m. It sets how far her speed falls between down-kicks (the surge)
@@ -433,6 +434,45 @@ var _leg_hold := 0.0                     # 0..1: how firmly she holds her legs i
 func att_pitch_rate() -> float:
 	return att_rate
 
+## (motion10 r1; critique r0 fault 1: "mode changes snap the whole body upright in 3 to 8 frames") ROOT: her attitude was
+## a state of the motor in open water only. The tick she grounded it was SET plumb and at rest (att_pitch = PI/2,
+## att_rate = 0), through a ride it stood frozen at whatever she floated at before the latch, and in the air the rig was
+## told it was not hers (att_live 0). Each of those modes' poses drew its own trunk and a blend weight carried her from
+## one to the next (body_rig). Her attitude is one state through every mode now: where the motor does not move it itself
+## (her legs stand her up on the ground, a creature she holds carries her) the body tells it what it is (as feel_body:
+## the rig draws the one trunk pitch, body_rig "mode pitch"), so the water takes her on from the attitude and the turn
+## she has, whatever she did before.
+## 'pitch' rad, 'rate' rad/s. 'held' (a ride): the creature carries her streamlined, her legs along her line, facing as
+## it does ('heading' rad).
+var _att_felt := false
+## (motion10 r1; critique r0 fault 1, B25 f254-f258: "about 40 deg of pitch in 4 frames at the surface") in the air the
+## rig laid her along her velocity at once (the breach's arc, Abzu's diver: out and over, in head first), 172 deg/s at
+## the top of a slow breach with nothing turning her. The arc is her goal still, and her body makes the turn: out of
+## the water she turns herself toward her travel (piking, her legs' swing against her trunk's) with a critically damped
+## pull (x rad/s), as hard (y rad/s2) and as fast (z rad/s) as her body can turn itself, taken up over AIR_TURN_TAU.
+## A breach at speed (its arc turns about g cos / v, 100 deg/s at 4.5 m/s) she follows and meets the water along her
+## line; a slow pop-up's tighter arc she only begins. JUDGEMENT: the limits are the stand-up's (body_rig MP_*).
+const AIR_TURN := Vector3(5.5, 5.236, 1.833)
+const AIR_TURN_TAU := 0.05
+const AIR_LEAD := 0.30                    # s: she turns toward where her fall will point this far on (a critically damped pull trails a steadily turning goal by 2 / x = 0.36 s)
+const AIR_FALL := 15.5                    # m/s2: her fall out of the water (_update_swim's, Thalassa's)
+const AIR_TURN_V := 0.5                   # m/s: under this she has no travel to turn into
+var _air_acc := 0.0
+const WET_LEN := 1.18                     # m: her line from her eye to her feet (config eye_height less her feet's height): her share in the water is its share under the surface
+const WET_TOP := 0.15                     # m: her head's top over her eye (and half her body's depth, lying level): under it she is wholly in the water (as the motor's own "underwater")
+const ATT_TAKE_S := 0.12                  # s: her hold on her line and her legs builds over this at the fastest (a muscle's rise to full effort; JUDGEMENT)
+var _k_take := 0.0
+var att_wet := 1.0                        # 0..1: her share in the water now (1 under it and on the ground; the rig reads it: what falls with her bends nothing)
+func feel_attitude(pitch: float, rate: float, held := false, heading := NAN) -> void:
+	if bool(config.thalassa_exact) or bool(config.mode_pitch_fault): return
+	att_pitch = pitch; att_rate = rate
+	_att_felt = true
+	if held:
+		leg_h = LEG_KICK.x; leg_k = LEG_KICK.y; _leg_hv = 0.0; _leg_kv = 0.0; att_fold = 0.0
+		att_live = 1.0; _tip_t = -1.0; _tip_fin = -1.0
+		if is_finite(heading):
+			att_yaw = heading; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; _view_yaw0 = heading
+
 ## the float's pitch (rad) for a fold f: plumb, leaning forward as the legs fold
 static func att_float_pitch(f: float) -> float:
 	return PI * 0.5 - ATT_FLOAT_LEAN * f
@@ -471,7 +511,7 @@ func _leg_goal(k_att: float) -> Vector3:
 ## steps her attitude and her legs over sdt (see the block's notes). 'kick' 0..1: how far she has taken up the kick she
 ## asks for; 'goal' rad: the pitch of the line she asks for; 'water' false in the air (no buoyancy, no flow: she keeps
 ## her turn); 'lg' her legs' goal (_leg_goal)
-func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = Vector3.ZERO) -> void:
+func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = Vector3.ZERO, wet := 1.0) -> void:
 	var spd := vel.length()
 	var trav := _att_trav()
 	# m/s: the flow along her body, head first. Taken in the upright plane of her travel: the rig draws her heading after
@@ -493,10 +533,26 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 		stroke_w = sin(PI * su)
 		if _launch_palms: stroke = 0.0     # (push lift) pushed off her palms her arms do not stroke her off (they peel and sweep back as she goes): her legs start her
 	var ls := LEG_LEN.y + LEG_LEN.z
+	# (motion10 r1) 'wet' 0..1: the share of her body in the water (see WET_LEN): the water's forces act by it, her own
+	# turn in the air by the rest
+	var dry := 1.0 - wet if water else 1.0
+	var air_turn: bool = dry > 0.0 and not bool(config.mode_pitch_fault) and spd > AIR_TURN_V
+	if not air_turn: _air_acc = 0.0
+	# (she leads her arc: her travel AIR_LEAD on, falling as she will)
+	var air_goal := trav
+	if air_turn:
+		var vh := Vector2(vel.x, vel.z).length() * hf
+		air_goal = atan2(vel.y - AIR_FALL * AIR_LEAD, maxf(vh, 1e-3)) if vh > 1e-3 else trav
 	for i in n:
 		var acc := 0.0
 		if not water:
 			acc -= ATT_DAMP.x * att_rate     # (in the air no water turns her; the still water's damping keeps a turn from running on)
+			if air_turn:
+				# (motion10 r1) and she turns herself into her arc (see AIR_TURN): her own pull, as fast as her body can
+				var want := clampf(-AIR_TURN.x * AIR_TURN.x * wrapf(att_pitch - air_goal, -PI, PI) - 2.0 * AIR_TURN.x * att_rate, -AIR_TURN.y, AIR_TURN.y)
+				want = clampf(want, (-AIR_TURN.z - att_rate) * 8.0, (AIR_TURN.z - att_rate) * 8.0)
+				_air_acc += (want - _air_acc) * (1.0 - exp(-h / AIR_TURN_TAU))
+				acc = _air_acc
 			att_rate += acc * h
 			att_pitch += att_rate * h
 			_leg_hv *= exp(-LEG_C.x * h); _leg_kv *= exp(-LEG_C.y * h)
@@ -536,6 +592,7 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 			tau_k += _cross2(p - knee, fv)
 			wt_h += _cross2(p - rh, gv)
 			wt_k += _cross2(p - knee, gv)
+		tau_h *= wet; tau_k *= wet; wt_h *= wet; wt_k *= wet     # (motion10 r1) the water's on her legs, by her share in it
 		# the joints: relaxed pulls, damping, soft stops, her muscle
 		var relax := 1.0 - clampf(lg.z, 0.0, 1.0)
 		var jh := LEG_K.x * (LEG_REST.x - leg_h) * relax - LEG_C.x * _leg_hv
@@ -551,13 +608,18 @@ func _att_step(sdt: float, kick: float, goal: float, water: bool, lg: Vector3 = 
 		var fold := clampf(leg_h / LEG_FOLD_H, 0.0, 1.0)
 		var cw := c_w - ATT_DAMP.y * v_ax * ATT_DAMP_FOLD * fold + (0.0 if _tip_t >= 0.0 else ATT_DAMP_FLOAT * fold * fold * (1.0 - kick))     # (swim r9) her balance in the float (swim r10: the flow's damping eases as her legs fold out of its line, ATT_DAMP_FOLD)
 		var bu: float = ATT_BUOY_TIP if (launch_t >= 0.0 or _tip_t >= 0.0) else ATT_BUOY     # (swim r10) pushing off, round 9's couple (ATT_BUOY_TIP)
-		acc += bu * (1.0 - (1.0 - ATT_BUOY_FOLD * ATT_BUOY / bu) * fold) * cos(th + ATT_FLOAT_LEAN * fold) * (1.0 - maxf(kick, stroke_w))
-		acc -= ATT_HOLD * (1.0 - ATT_HOLD_FOLD * fold) * v_ax * v_ax * sin(th - trav)
-		acc -= cw * om
+		acc += bu * (1.0 - (1.0 - ATT_BUOY_FOLD * ATT_BUOY / bu) * fold) * cos(th + ATT_FLOAT_LEAN * fold) * (1.0 - maxf(kick, stroke_w)) * wet
+		acc -= ATT_HOLD * (1.0 - ATT_HOLD_FOLD * fold) * v_ax * v_ax * sin(th - trav) * wet
+		acc -= (cw * wet + ATT_DAMP.x * dry) * om
 		if kick > 0.0:     # (the water's own damping counts toward the steering's: she adds only what it lacks)
-			acc += kick * (ATT_KICK * ATT_KICK * clampf(wrapf(goal - th, -PI, PI), -ATT_KICK_ERR, ATT_KICK_ERR) - maxf(0.0, 2.0 * ATT_KICK - cw) * om)
+			acc += kick * (ATT_KICK * ATT_KICK * clampf(wrapf(goal - th, -PI, PI), -ATT_KICK_ERR, ATT_KICK_ERR) - maxf(0.0, 2.0 * ATT_KICK - cw) * om) * wet
 		acc -= ATT_REACT * (jh + lg.z * wt_h)     # (carrying her legs' weight is part of holding her line against the couple, above)
-		acc -= stroke     # (swim r9) her arms' stroke turns her forward
+		acc -= stroke * wet     # (swim r9) her arms' stroke turns her forward
+		if air_turn:     # (motion10 r1) the share of her out of the water: her own turn into her arc (AIR_TURN)
+			var want := clampf(-AIR_TURN.x * AIR_TURN.x * wrapf(th - air_goal, -PI, PI) - 2.0 * AIR_TURN.x * om, -AIR_TURN.y, AIR_TURN.y)
+			want = clampf(want, (-AIR_TURN.z - om) * 8.0, (AIR_TURN.z - om) * 8.0)
+			_air_acc += (want - _air_acc) * (1.0 - exp(-h / AIR_TURN_TAU))
+			acc += _air_acc * dry
 		# the legs' turning (per the leg's inertia; the trunk's own turning drags only through the joints, and the knee,
 		# moving with the thigh, carries the shin)
 		var phit := tau_h + jh
@@ -1466,7 +1528,12 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		if not c.thalassa_exact:
 			_kick_step(sdt, false, false, false, 0.0)     # (kick oscillator)
 			# (attitude) standing or wading she is upright on her legs: the rig poses her from the ground, not from here
-			att_pitch = PI * 0.5; att_rate = 0.0; att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
+			# (motion10 r1) her pitch is the one her legs are standing her up at (feel_attitude, from the body): plumb only
+			# where no body tells it (the motor alone)
+			if not _att_felt: att_pitch = PI * 0.5; att_rate = 0.0
+			att_wet = 1.0
+			_att_felt = false
+			att_fold = 1.0; leg_h = LEG_FOLD_H; leg_k = 0.72; _leg_hv = 0.0; _leg_kv = 0.0; _tip_t = -1.0; _tip_fin = -1.0
 			att_yaw = yaw; att_yaw_rate = 0.0; att_roll = 0.0; att_roll_rate = 0.0; att_roll_acc = 0.0; att_steer = 0.0; _steer_w = 0.0; _view_yaw0 = yaw     # (swim r9) on her feet she faces as the walk does
 			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
@@ -2117,6 +2184,14 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 			# (attitude) her body's pitch, from the water's forces and her kick (see the attitude block). Kicking her way
 			# forward she steers into the line she asks for (the input's direction), firmly once the kick is taken up at all.
 			var k_att := smoothstep01(0.0, 0.35, _kick_amp_x) if kick_live else 0.0
+			# (motion10 r1; B25 8.55 s, B27, B47: meeting the water again her pitch rate changed 1400 deg/s2) ROOT: kick_live
+			# is a switch, and her kick's size runs on through the air (the after-kick), so the tick she met the water her
+			# hold on her line and on her legs came on whole (0 -> 1): her legs, held stiff across a 6 m/s flow, turned her
+			# trunk at 15 rad/s2 (ATT_REACT). Her hold is an effort that builds (as her steering's, ATT_STEER_S): taken up
+			# over ATT_TAKE_S at the fastest. Her kick's own start rises slower than that and is as it was
+			if not bool(c.mode_pitch_fault):
+				k_att = minf(k_att, _k_take + h / ATT_TAKE_S)
+				_k_take = k_att
 			# (swim r9) pushing off, her kick's steering comes with her first downbeat: the arms' stroke starts her tip alone
 			# (round 9's first try steered from the stick, the kick's critically damped pull toward her line with the stroke
 			# on top: 75 deg/s 0.6 s in, 10 -> 80 deg in 1.07 s)
@@ -2200,8 +2275,23 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				var zt := TRIM_LEGS.z * w_t * lerpf(TRIM_RUN_HOLD, 1.0, maxf(_trim_leg_w, room_w))     # (lever 5 r2: still running she holds her legs only lightly, long, and they sink a little under her line; she takes them into her trim as she folds them, _trim_fold_step)
 				var kn := lerpf(lg.y, TRIM_LEGS.y, maxf(_trim_leg_w, TRIM_ROOM_KNEE * room_w))     # (r7 ceiling: and low over the sand her knees soft, not a plank)
 				lg = Vector3((lg.z * lg.x + zt * TRIM_LEGS.x) / (lg.z + zt), (lg.z * lg.y + zt * kn) / (lg.z + zt), minf(1.0, lg.z + zt))
-			_att_step(h, _k_line, goal, underwater, lg)
-			att_live = lerpf(att_live, 1.0 if underwater else 0.0, exp_k(4.0, h))
+			# (motion10 r1; B25 8.5 s: meeting the water after a breach her pitch rate changed 1400 deg/s2) ROOT: the water was
+			# a switch on her EYE (under the surface, or in the tread's band over it): the tick it closed, the stream's hold
+			# (60 rad/s2 at 5 m/s, 33 deg off her line) and the flow on her legs came on whole, with her eye still 0.26 m
+			# over the water. The water acts on what is IN it: her share under the surface (her line from her eye to her
+			# feet), so its forces come in as she enters and go as she leaves
+			var wet := 1.0
+			if not bool(c.mode_pitch_fault) and c.has_surface and not enclosed and pos.y > surf_y - WET_TOP:
+				var y_lo := pos.y - maxf(WET_TOP, WET_LEN * sin(att_pitch))
+				wet = clampf((surf_y - y_lo) / (pos.y + WET_TOP - y_lo), 0.0, 1.0)
+			_att_step(h, _k_line, goal, (underwater or wet > 0.0) if not bool(c.mode_pitch_fault) else underwater, lg, wet if (underwater or wet > 0.0) else 1.0)
+			att_wet = 1.0 if bool(c.mode_pitch_fault) else (wet if (underwater or wet > 0.0) else 0.0)
+			# (motion10 r1; critique r0 fault 1, B25 f254-f258: "pitch falls about 40 degrees in 4 frames as she meets the
+			# surface") ROOT: out of the water her attitude was handed to the rig (att_live to 0 at 4 /s), whose levelling
+			# lays her along her velocity: at the top of a breach that turns nose-down as fast as she falls, 172 deg/s with
+			# nothing to turn her. In the air she keeps the attitude and the turn she left the water with (_att_step, water
+			# false): it is hers there too
+			att_live = lerpf(att_live, 1.0 if (underwater or not bool(c.mode_pitch_fault)) else 0.0, exp_k(4.0, h))
 			# (swim r9) her heading and bank: she steers while the stick is held in the water (see the block; swim r10: the
 			# view's turn and her steering are taken once a tick, before the sub-steps)
 			# ROOT (drawn frames, check_drawn D1: B44 at 8.00 s, head 33 mm and spine_03 16 mm against the pelvis in one tick

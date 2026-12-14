@@ -741,6 +741,8 @@ func _start_next() -> bool:
 	if fault in ["paddle", "fingerclip"]: rig.fingers.fault = fault     # (fingers 0.1) planted: the mitt (J99 free curl), no surface stop (J99 pads in the sand)
 	if fault == "elbowflip": rig.elbow_fault = true     # (r6 elbows) planted: every drawn elbow mirrored across its shoulder-to-wrist line (J94)
 	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
+	if fault == "modesnap":     # (motion10 r1) planted: each mode's pose owns the trunk's pitch and a blend weight switches it (main's structure: J130 / J131)
+		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
@@ -1609,7 +1611,7 @@ func _girdle_row(p: Dictionary) -> void:
 ##                   pose owns the trunk's pitch again and a blend weight switches it, main's structure).
 const MC_W := 0.1
 const MC_RATE := 120.0
-const MC_ACC := 450.0
+const MC_ACC := 600.0
 const MC_BEFORE := 0.25
 const MC_AFTER := 1.5
 const MC_SETTLE := 0.75
