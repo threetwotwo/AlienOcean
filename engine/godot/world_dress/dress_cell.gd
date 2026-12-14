@@ -30,9 +30,63 @@ const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / t
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
 var baked_dir := ""
+var seat_span := Vector2(20.0, 20.0)   # seat rays from anchor y + x down to anchor y - y (was a fixed 20 .. -20 m: every place had to sit at y 0)
 var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
 var _tex := {}
+
+## The place's fish (v8 life, 13 Dec 2026): the manifest's `schools` -> GameRoot school configs in world metres, one per entry,
+## in order (school 0 is the one the school camera and the "Trevally school" teleport use). One field shared with the coherence
+## tools' v8 layouts (lagoon_v8.json: home only). Layout frame as every item (x right, y forward, z up), every point through
+## to_world (home, path points, anchor). An entry: {home: [x, y, z] (required), species (trevally), count (the record's), size (body
+## length m; the export's), seed (index + 1), path: [[x, y, z], ...] closed (school_sim.gd D10), path_phase_m (the head's metres
+## along the path at t = 0; default home's nearest point on the path; a path school's home is that point), path_speed_m, lead_frac,
+## tether (radius m round home or the travelling point; the record's), curious, spawn_len_m, anchor: [x, y, z] (a hero's host),
+## host (that item's piece), id, frame ("world": home in world metres, no to_world)}. [] when the manifest has none (the caller keeps its own; adapters/godot/test_level/test_level.gd).
+func school_configs() -> Array:
+	var out := []
+	for sc in manifest.get("schools", []):
+		# frame "world": home in world metres (Godot x, y up, z), e.g. a school kept exactly where a level's fixed home put it
+		var h0: Array = sc.get("home", [0.0, 0.0, 1.5])
+		var home: Vector3 = Vector3(float(h0[0]), float(h0[1]), float(h0[2])) if String(sc.get("frame", "")) == "world" else to_world(h0)
+		var cfg := {"species": String(sc.get("species", "trevally")), "seed": int(sc.get("seed", out.size() + 1)), "id": String(sc.get("id", ""))}
+		if sc.has("count"): cfg["count"] = int(sc.count)
+		if sc.has("size"): cfg["body_m"] = float(sc.size)
+		if sc.has("tether"): cfg["home_r"] = float(sc.tether)
+		if sc.has("anchor"): cfg["anchor"] = to_world(sc.anchor)
+		if sc.has("host"): cfg["host"] = String(sc.host)
+		if sc.has("curious"): cfg["curious"] = float(sc.curious)
+		if sc.has("spawn_len_m"): cfg["spawn_len"] = float(sc.spawn_len_m)
+		var pts := PackedVector3Array()
+		for v in sc.get("path", []): pts.append(to_world(v))
+		if pts.size() >= 3:
+			var ph: float = float(sc.path_phase_m) if sc.has("path_phase_m") else _path_arc(pts, home)
+			cfg["path"] = pts; cfg["path_phase"] = ph; home = _path_point(pts, ph)
+			if sc.has("path_speed_m"): cfg["path_speed"] = float(sc.path_speed_m)
+			if sc.has("lead_frac"): cfg["lead_frac"] = float(sc.lead_frac)
+		cfg["home"] = home
+		out.append(cfg)
+	return out
+
+## Metres along the closed path to the point on it nearest p.
+static func _path_arc(pts: PackedVector3Array, p: Vector3) -> float:
+	var best := INF; var at := 0.0; var run := 0.0
+	for q in pts.size():
+		var a := pts[q]; var b := pts[(q + 1) % pts.size()]
+		var c := Geometry3D.get_closest_point_to_segment(p, a, b)
+		if c.distance_to(p) < best: best = c.distance_to(p); at = run + a.distance_to(c)
+		run += a.distance_to(b)
+	return at
+
+static func _path_point(pts: PackedVector3Array, s_: float) -> Vector3:
+	var L_ := 0.0
+	for q in pts.size(): L_ += pts[q].distance_to(pts[(q + 1) % pts.size()])
+	var u := fposmod(s_, maxf(L_, 1e-6))
+	for q in pts.size():
+		var d := pts[q].distance_to(pts[(q + 1) % pts.size()])
+		if u <= d: return pts[q].lerp(pts[(q + 1) % pts.size()], u / maxf(d, 1e-9))
+		u -= d
+	return pts[0]
 
 static func load_manifest(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
@@ -57,7 +111,8 @@ func setup(manifest_path: String, pieces: String) -> void:
 		var k := kf(a.get("keyframe_sun", [0.0, 1.0, 1.0]))
 		if Vector2(s.x, s.z).length() > 0.01 and Vector2(k.x, k.z).length() > 0.01:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
-	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), 0.0, float(a.get("z", 0.0))))
+	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), float(a.get("y", 0.0)), float(a.get("z", 0.0))))
+	seat_span = Vector2(float(manifest.get("seat_from", 20.0)), float(manifest.get("seat_to", 20.0)))   # m over / under the anchor the seat rays run (a place in a room or tank: under its ceiling)
 	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED)
 	var b := OS.get_environment("AO_SURF_BAKE")
 	baked_dir = "res://assets/world/lagoon_baked" if b == "1" else b
@@ -184,7 +239,8 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var probe: Vector3 = h.global_position
 		var bb := _aabb_world(h)
 		if keep: probe = bb.get_center()
-		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, 20.0, probe.z), Vector3(probe.x, -20.0, probe.z))
+		var ay := anchor_xform.origin.y
+		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, ay + seat_span.x, probe.z), Vector3(probe.x, ay - seat_span.y, probe.z))
 		q.collide_with_areas = false
 		var excl := []
 		var hard := String(e.item.get("seat", "")) == "hard"   # rests on whatever hard ground is under it: rock (seated above) or sand (key frame v7)
@@ -204,7 +260,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var g := []
 		for key in ["at", "look"]:
 			var w := to_world(manifest.cams[cn][key])
-			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, 20.0, w.z), Vector3(w.x, -20.0, w.z))
+			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, anchor_xform.origin.y + seat_span.x, w.z), Vector3(w.x, anchor_xform.origin.y - seat_span.y, w.z))
 			q2.exclude = excl2; q2.collide_with_areas = false
 			var hit2 := space.intersect_ray(q2)
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)

@@ -41,6 +41,11 @@ uniform float fine3 = 1.0;              // v89: the finest cascade, underside on
 uniform float sun_size = 1.0;           // x the real sun's disc (0.533 deg)
 uniform float mirror_k = 1.0;
 #include "res://look/sea_floor_map.gdshaderinc"
+// the planar mirror (adapters/godot/sea_mirror.gd, lever AO_MIRROR_PLANAR): radiance and water path seen from the eye mirrored in the level
+global uniform sampler2D water_mirror_tex : filter_linear;
+global uniform sampler2D water_mirror_path : filter_linear;
+global uniform mat4 water_mirror_vp;
+vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
 varying vec2 still;
 varying vec3 wi;                        // island world point
@@ -148,7 +153,42 @@ void fragment() {
 	vec3 f_lit = sea_bathy_sand(H);                       // the still sand's radiance (v67; FloorNet 8: the net as its mean)
 	float R = 1.0 - tr;
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
-	if (water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
+	if (water_mirror_on > 0.5 && R > 0.06) {
+		// PLANAR MIRROR (look thread 14 Dec; the floor map's march gave the rock's mirror a yes/no silhouette on a ~19 cm grid and the
+		// top's colour on its flanks: the "shelf" / "second rock" of six blind rounds). This surface point, flattened to the level,
+		// projects in the mirrored camera to where the reflected ray goes on; the ripple offset grows with the path (0 at the contact,
+		// so a rock and its image meet at the waterline), and the picture is read over a disc that widens with the path
+		vec3 pg = sea_gdt(vec3(wi.xy, water_y));
+		vec2 uv0 = mirror_uv(pg);
+		vec2 q0 = textureLod(water_mirror_path, uv0, 0.0).rg; float a0 = q0.g > 0.5 ? q0.r : 0.0;
+		float p0 = a0 > 1e-3 ? -8.0 * log(a0) : 30.0;
+		vec3 Rf = reflect(I, vec3(0.0, 0.0, -1.0));
+		vec2 uvc = mirror_uv(pg + sea_gdt(Rr - Rf) * min(p0, 20.0));
+		vec2 px = 1.0 / vec2(textureSize(water_mirror_tex, 0));
+		float rad = 0.5 + 1.0 * clamp(p0 / 12.0, 0.0, 1.0);
+		vec3 m_sum = vec3(0.0); float m_cov = 0.0, m_pa = 0.0;
+		for (int k = 0; k < 5; k++) {
+			vec2 o = k == 0 ? vec2(0.0) : vec2(cos(float(k) * 1.5708 + 0.785), sin(float(k) * 1.5708 + 0.785)) * rad;
+			vec2 uk = clamp(uvc + o * px, vec2(0.001), vec2(0.999));
+			vec4 mt = textureLod(water_mirror_tex, uk, 0.0);
+			vec2 pq = textureLod(water_mirror_path, uk, 0.0).rg;   // r = exp(-path/8), g = 1 where the mirror sees the water-world
+			float ok = step(0.5, pq.g); float pa = pq.r * ok;
+			m_sum += mt.rgb * ok; m_cov += ok; m_pa += pa;
+		}
+		m_cov /= 5.0; m_pa /= 5.0;
+		float f_fd = water_style > 0.5 && water_style < 1.5 ? 1.0 - smoothstep(30.0, 70.0, length(wi - cam)) : 1.0;
+		// as the floor map's mirror: the reflection fades out over an 18-30 m path and at the critical angle's edge. The capture's
+		// path tops out at ~55 m (8-bit-safe exp), so a far floor kept at that path took a shorter, darker glow than the open
+		// mirror (H / down) beside it: the dark band along the far edge of the underside
+		float m_p = -8.0 * log(clamp(m_pa / max(m_cov, 1e-3), 1e-4, 1.0));
+		f_fd *= clamp((30.0 - m_p) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
+		float cov = m_cov * f_fd;
+		if (m_cov > 1e-3) {
+			f_lit = mix(f_lit, m_sum / (5.0 * m_cov), cov);
+			uL = mix(uL, m_p, cov);
+		}
+		f_on = cov;
+	} else if (water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
 		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
 		if (water_style > 0.5 && water_style < 1.5) f_fd *= 1.0 - smoothstep(30.0, 70.0, length(wi - cam));   // style A: the reef's reflection fades into the bare mirror far off
 		float f_tm = min((H + 1.0) / down, 30.0);
