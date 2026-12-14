@@ -2856,6 +2856,27 @@
    "bytes": 921028,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "export_pieces SKIRT_FILL=1 BANKS with bank_w/bank_reach (foot1: arch h .30, Bommie_3 h .35, w 1.0, reach 1.2) on lagoon_keyframe_foot1.json; SB_Skirt_4_bank regen = baseline md5"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v93.glb",
+   "md5": "6e2ff228ca481fbb3968488ec905b9e8",
+   "bytes": 284724,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v93.js staghorn_thicket mid natural size (coral thread) + kf_paint AO_CORAL_PAL=v93"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v93.glb",
+   "md5": "e3245ecb5f32571c1ea0fc108bcf3714",
+   "bytes": 283752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v93.js staghorn_thicket mid natural size (coral thread) + kf_paint AO_CORAL_PAL=v93"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v93.glb",
+   "md5": "cd00d740ace0b0b9b916794adb37a020",
+   "bytes": 280188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v93.js staghorn_thicket mid natural size (coral thread) + kf_paint AO_CORAL_PAL=v93"
   }
  ]
 }
