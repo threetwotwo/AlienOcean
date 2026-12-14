@@ -514,3 +514,23 @@ static func fish_basis(fwd: Vector3, bank: float) -> Basis:
 
 func metrics() -> Dictionary:
 	return sim.metrics()
+
+## Start the school again from its seed, as at _ready, and step it t_s seconds at a fixed dt (drawn each step, so the drawn
+## heading, bank and swim phrases are where they would be). The fish then stand exactly where they stood the last time the same
+## school was restarted to the same time, whatever the frame rate and however long the program has run. perf_runner
+## --school-t (fixed school clock, 14 Dec): the schools simulate on frame time from game start, so at a late station the 120-fish
+## arch school was wherever the earlier stations' lavapipe frame times had put it, and one tree's cost line moved its fish
+## triangles by ~10 % between runs. The actors the game last handed it (the girl) stay as they are.
+func restart(t_s := 0.0, dt := 1.0 / 60.0) -> void:
+	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	for c in get_children():
+		remove_child(c); c.free()      # the MultiMeshes and the shadow proxy: _ready builds them again
+	_mm.clear()
+	_acc = 0.0; _look_t = 0.0; _lod = PackedByteArray(); _perceive_last = {}; _actors_next = []
+	_bank = PackedFloat64Array(); _swim_ph = PackedFloat64Array(); _bc_t = PackedFloat64Array(); _bc_k = PackedFloat64Array()
+	look_fwd = PackedVector3Array(); look_yaw = PackedFloat64Array(); look_v = PackedFloat64Array(); look_bend = PackedFloat64Array()
+	look_u = PackedFloat64Array(); look_amp = PackedFloat64Array(); look_coast = PackedByteArray()
+	_cur = PackedVector3Array(); _ecur = PackedVector3Array(); _ph_cur = PackedFloat64Array()
+	_ready()
+	for k in roundi(t_s / dt): advance(dt)
+	sync()

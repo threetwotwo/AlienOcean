@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, fish thread): fixed school clock for cost lines
+- FishSchool.restart(t, dt): the school starts again from its seed, as at _ready, and is stepped t s at a fixed dt (drawn each step).
+- perf_runner --school-t S: at each station (after its teleport) every school restarts and steps S s, so the fish in view are the
+  same in every run of a tree. Before, the schools ran on frame time from game start: A25 run twice moved keyframe_view's main
+  triangles 878,387 -> 967,355 (+10 %) and crossed two cost-line bars on an unchanged tree. With --school-t 20, two runs of
+  keyframe_view: 1,468,224 vs 1,466,709 triangles (0.1 %; the fish still swim during settle and measure).
+- cost_line.sh 0.2.0 passes --school-t 20 by default (COSTLINE_SCHOOL_T=off = the old clock, to compare with a pre-0.2.0 base).
+- S27 check (tests/test_school.gd): restart vs restart 0.0, restart vs a fresh school 0.0, planted step-on caught.
+
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
 - J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
   swimming papers measure the dolphin kick (sources and bands: plans/girl_body/motion_hybrid/lever4/swim.md). Before: 14
