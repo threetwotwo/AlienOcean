@@ -163,6 +163,31 @@ uniform float cs_back_dark = 0.0;
 uniform float cs_flash = 0.0;
 uniform vec2 cs_flash_cos = vec2(0.38, 0.56);
 varying vec3 cl_side;
+// Round A6 (blind A29, A5 won the school view; critics: "a broad soft pale flank on every fish: dark back, light silver side, pale
+// belly; the coat a step lighter toward silver-mint; glints a small extra: soft-edged, capped below white, fading with distance").
+// Measured (school view, TAA, per fish: back / flank / belly = upper 30 % / middle / lower 30 % of each screen column's run): A26
+// flank - back 6.2 L*, fish L* max 79, fish C5px 1.74 x.
+// glint_cap: the flash (cs_flash) never outshines glint_cap x the downwelling on an up-facing white at the fish's depth, and fades with
+//   the water between fish and eye (x exp(-(a + b) d), as belly_fog) and with the fish's footprint (glint_small x cl_small); its
+//   onset is wider (cs_flash_cos 0.3 -> 0.62): soft, below white, a far fish's flash sinks into the school's value. 0 = no cap (A5).
+//   Alone: fish L* max 79 -> 59, C5px 1.74 -> 1.60 x (the hard flashes were pixel energy too).
+// mir_spread: the silver flank is not a perfect mirror either (see belly_lift): its platelets scatter a few degrees about the vertical,
+//   so the side also returns the water's light averaged over the side's own half-space (creature_fill_veiled at up 0.5), not only the
+//   one level ray of A3's small-fish sheet (the horizon's dark water column = the value of the water behind the fish). It rides on
+//   the flank band (cl_flank: smooth, from the object normal, from the belly's turn up to where the back starts), on the mirror at
+//   body scale, faded off the outline (belly_face) so no bright rim is drawn on the fish behind. 0 = A5's.
+//   Trials: following the smooth facing lit only the lower flank (a dark mid stripe, C5 2.68 x); 0.5-0.6 at body scale: flank - back
+//   8.0 L*, C5 2.2 x (the added energy sits round each fish's dark flank mark and on fish-over-fish edges: the value separation the
+//   critics asked for); unmasked by the mirror map (an even band, brighter) 3.1 x (dropped).
+// flank_mint: the flank's share leans this far toward flank_tint (silver-mint, lighter than the coat's cool silver).
+uniform float mir_spread = 0.0;
+uniform vec2 flank_lo = vec2(-0.85, -0.4);   // object normal.y where the flank band starts / is full (from the belly)
+uniform vec2 flank_hi = vec2(0.15, 0.5);      // where it fades into the back
+uniform float flank_mint = 0.0;
+uniform vec3 flank_tint : source_color = vec3(0.84, 0.93, 0.89);
+uniform float glint_cap = 0.0;
+uniform float glint_small = 0.7;
+varying float cl_flank;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -214,6 +239,7 @@ float lateral(float s, float ph, float U, float amp, float bend) {
 void vertex() {
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
+	cl_flank = smoothstep(flank_lo.x, flank_lo.y, normalize(NORMAL).y) * (1.0 - smoothstep(flank_hi.x, flank_hi.y, normalize(NORMAL).y));
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
@@ -304,11 +330,18 @@ void fragment() {
 		vec3 f = mir * silver_gain;
 		f += (1.0 - f) * pow(1.0 - nv, 5.0) * (1.0 - cl_small);
 		vec3 env = creature_water_env(cl_wpos, reflect(-vw, pn));
+		float zw = max(water_y - cl_wpos.y, 0.0);
 		if (cs_flash > 0.0 && cl_wpos.y < water_y) {
 			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
 			vec3 sd = normalize(cl_side); sd = dot(sd, vw) < 0.0 ? -sd : sd;
 			float fc = smoothstep(cs_flash_cos.x, cs_flash_cos.y, dot(reflect(-vw, sd), normalize(water_sun_w)));
-			env += cs_flash * fc * water_es0 * w_Td(max(water_y - cl_wpos.y, 0.0)) / PI;
+			vec3 fl = cs_flash * fc * water_es0 * w_Td(zw) / PI;
+			if (glint_cap > 0.0) {
+				// round A6: soft, below white, fading with the water to the eye and with the fish's footprint (see glint_cap)
+				fl *= exp(-(water_a + water_b) * length(cl_wpos - INV_VIEW_MATRIX[3].xyz)) * (1.0 - glint_small * cl_small);
+				fl = min(fl, glint_cap * creature_fill_veiled(zw, 1.0));
+			}
+			env += fl;
 		}
 		EMISSION = sv * f * env;
 	}
@@ -343,6 +376,18 @@ void fragment() {
 			vec3 Tv = exp(-(water_a + water_b) * length(cl_wpos - INV_VIEW_MATRIX[3].xyz) * belly_fog);
 			EMISSION += belly_lift * face * svb * cl_belly * cb * eb * Tv;
 		}
+	}
+	if (mir_spread > 0.0 && silver > 0.0 && cl_wpos.y < water_y) {
+		// round A6: the flank's platelet scatter (see mir_spread): the side's own share of the water's light (a vertical platelet:
+		// creature_fill_veiled at up 0.5, one value for the whole side; t1, following the smooth facing, lit only the lower flank and
+		// left a dark mid stripe), on the mirror at body scale (belly_bias mips: the coat's countershade line and specks are not
+		// redrawn as a brighter pattern), in the mirror's colour leaning to silver-mint
+		vec3 cb = albedo.rgb * (use_albedo_tex > 0.5 ? texture(albedo_tex, UV, belly_bias).rgb : vec3(1.0));
+		float svb = clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV, belly_bias).b : 1.0), 0.0, 1.0);
+		cb = mix(cb, flank_tint, flank_mint);
+		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
+		vec3 es = creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
+		EMISSION += mir_spread * face * cl_flank * svb * cb * es;
 	}
 	if (cl_own_fill > 0.5) {
 		// the fill from this model alone (look/creature_light cl_own_fill): nits, the sand's bounce veiled (cl_veil_bounce)
