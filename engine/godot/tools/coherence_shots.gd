@@ -11,6 +11,9 @@
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
 ## 0.5.0 (13 Dec): MSAA off by default. With 4x MSAA every silhouette against water got a dotted 1-px bright rim and rock detail
 ##        read softer; the game has no MSAA (FSR1 + TAA). Key A/B: papers/process/coherence/style_a1/a15/msaa_rim_ab.png.
+## 0.5.2 (14 Dec): AO_COH_VIEWS no longer drops views from the run: every view is still set up and waited out, only the
+##   listed ones are saved. Shader TIME (grass sway, caustics, swim waves) and the TAA jitter phase run on the frame count, so a
+##   subset run shot its views at other times than the full run: 24 % of the gate frame differed with no change (gate,wide alone).
 ## 0.5.1 (13 Dec): AO_TAA=1 turns TAA on (the game on the Mac runs FSR1 + TAA); every blind pair since A22 renders with it. AO_AO picks the AO mode.
 ## FIXED SHOT SETTINGS (12 Dec, after the aquarium thread found cloud previews shot before TAA settles): settle 48 frames per
 ## view, no MSAA (0.5.0; AO_MSAA=4 for 4x), rendered at 1.5x and filtered down (AO_COH_SS). Every coherence/style critique uses these.
@@ -52,6 +55,7 @@ var out := ""
 var dc: DressCell
 var views := []            # [name, kind, a, b, vfov]
 var vi := -1
+var want_views := PackedStringArray()   # AO_COH_VIEWS: the views saved (empty = all); all views are still run (0.5.2)
 var stage := ""
 var wait := 0
 var settle := 24
@@ -122,7 +126,8 @@ func _wait_ready() -> void:
 	var away := kc - home; away.y = 0.0; away = away.normalized()
 	all.append(["school", "fixed", home + away * 4.5 + Vector3(0, -0.3, 0), home, 50.0])
 	for v in all:
-		if want.is_empty() or v[0] in want: views.append(v)
+		views.append(v)   # 0.5.2: every view runs, so each is shot at the same frame (TIME, TAA jitter) as in a full run
+	want_views = want
 	stage = "swim"
 
 func _input(t: float):
@@ -144,7 +149,8 @@ func _process(_d: float) -> bool:
 		"beauty", "mask", "depth":
 			wait -= 1
 			if wait == 0:
-				RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
+				if want_views.is_empty() or views[vi][0] in want_views:
+					RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
 			elif wait < -2:
 				_advance()
 	return false
