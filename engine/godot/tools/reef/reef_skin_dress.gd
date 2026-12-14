@@ -142,7 +142,7 @@ func _run() -> void:
 		for cx in range(cmin.x, cmax.x + 1): cores.append([cx, cz])
 	# hand-placed hero colonies (kf_ coral items: the coherence lead's crown table etc. on T3's shelves): their spots stay free of grown
 	# colonies (grow_cells skips samples within r + 0.3 m of each); r from the piece's drawn bounds
-	var keep_free := []
+	var keep_free := []; var seated_n := 0
 	for e in d.items:
 		var p := String(e.p)
 		if not p.begins_with("kf_") or "seagrass" in p or "rubble" in p: continue
@@ -151,7 +151,15 @@ func _run() -> void:
 			if mi is MeshInstance3D:
 				var b2: AABB = (mi as MeshInstance3D).global_transform * (mi as MeshInstance3D).get_aabb(); bb = b2 if first else bb.merge(b2); first = false
 		if first: continue
-		var c: Vector3 = sg.call(bb.get_center()); keep_free.append([c.x, c.y, c.z, maxf(bb.size.x, bb.size.z) * 0.5])
+		# SEAT 'hard' like the rig (scene_v8 / dress seat rules: highest rock hit at the item's x, y + its at z). The dry run leaves items at
+		# the sand, so their keep spheres sat under the rock tops and the colonies they guard (crown table, branch coral on N1) were not kept
+		# clear, while bald rock round them was (r7h: key-left head N1 had 0 colonies; v061 spires inside the crown's teal branch coral).
+		var lift := 0.0
+		if String(e.item.get("seat", "")) == "hard":
+			var o3: Vector3 = (e.node as Node3D).global_position
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(o3.x, 30.0, o3.z), Vector3(o3.x, -5.0, o3.z)))
+			if not hit.is_empty(): lift = (hit.position as Vector3).y + float(e.item.at[2]) - o3.y; seated_n += 1
+		var c: Vector3 = sg.call(bb.get_center() + Vector3(0, lift, 0)); keep_free.append([c.x, c.y, c.z, maxf(bb.size.x, bb.size.z) * 0.5])
 	# --keep "x,y,z,r;..." (layout metres): extra spots the coherence lead asks to keep clear (v0.4.8: T3 top within 0.6 m of [-1.15, 4.35])
 	for kk in String(args.keep).split(";", false):
 		var v := kk.split_floats(",")
@@ -173,7 +181,7 @@ func _run() -> void:
 	var out := {"format": "reef-skin/1", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": sy, "cell": cell,
 		"cores": cores, "cells": [], "step": 1.0, "split": "dress manifest: sand grid then skirts (ground), rock pieces from rock_from",
 		"rock_from": rock_from, "floor_from": (rock_from + kept_pieces) if FL != "" else -1, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
-		"stand_in": ("layered floor " + FL) if FL != "" else "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "accents": accents}
+		"stand_in": ("layered floor " + FL) if FL != "" else "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "keep_seated_hard": seated_n, "accents": accents}
 	var f := FileAccess.open(String(args.out), FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
 	print("REEF_SKIN_DRESS ", JSON.stringify(counts), " floor ", FL, " ground grid %dx%d rock_from %d tris %d cores %s" % [nx, nz, rock_from, idx.size() / 3, str(cores)])
 	quit(0)

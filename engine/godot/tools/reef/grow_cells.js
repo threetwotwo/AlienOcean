@@ -34,6 +34,12 @@ const inArea = (x, y) => cores.some(c => x >= c.x0 && x < c.x1 && y >= c.y0 && y
 // surface samples: stratified by area over the drawn triangles (SurfGrow wants ~0.5 m apart, area 0.25 m2 each), so a 30 m wall
 // gets as many samples per m2 of rock as the crest (a height-field grid would give a steep face almost none)
 const DENS = 1 / P.area, pts = [];
+// REGION SETTLEMENT (env REGION_DENS "x,y,r,mult;..." in the LAYOUT frame, Reef life r7h ask "dress the bald key-left head to 30-40 %"): a named
+// region's rock gets mult x the settlement samples (more larvae land where the current wraps a head), so its cover is not sample-starved.
+// One region per round (region locks): the composer takes only that circle from this grow.
+const RD = (process.env.REGION_DENS || '').split(';').filter(Boolean).map(s => s.split(',').map(Number)), LY = 0.92806851863861;
+const toLay = (x, y) => { const gx = x - 24, gz = -y - 20, c = Math.cos(-LY), s = Math.sin(-LY); return [c * gx + s * gz, -(-s * gx + c * gz)]; };
+const densAt = (x, y) => { if (!RD.length) return 1; const q = toLay(x, y); for (const r of RD) if (Math.hypot(q[0] - r[0], q[1] - r[1]) < r[2]) return r[3]; return 1; };
 const KEEP = skin.keep_free || [];
 const ROCK_FROM = skin.rock_from ?? Infinity, ROCK_UNDER = P.rock_under ?? 0.05;     // reef_skin 0.2.0: triangles from rock_from on are the 3-D rock
 for (let t = 0; t < idx.length; t += 3) {
@@ -44,7 +50,7 @@ for (let t = 0; t < idx.length; t += 3) {
   if (t / 3 < ROCK_FROM) { if (nz < 0) { nx = -nx; ny = -ny; nz = -nz; } }     // a height field: the face looks up into the water
   else if (nz < ROCK_UNDER) continue;     // World Maker rock (true outward normals): roofs and undersides stay bare (shade; round 4 critique)
   const cx = pos[a] + (ux + vx) / 3, cy = pos[a + 1] + (uy + vy) / 3; if (!inArea(cx, cy)) continue;
-  const want = A2 / 2 * DENS, n = Math.floor(want) + (hash(t, 1, 3) < want - Math.floor(want) ? 1 : 0);
+  const want = A2 / 2 * DENS * (t / 3 >= ROCK_FROM ? densAt(pos[a], pos[a + 1]) : 1), n = Math.floor(want) + (hash(t, 1, 3) < want - Math.floor(want) ? 1 : 0);
   for (let s = 0; s < n; s++) { let r1 = hash(t, s, 5), r2 = hash(t, s, 7); if (r1 + r2 > 1) { r1 = 1 - r1; r2 = 1 - r2; }
     const x = pos[a] + r1 * ux + r2 * vx, y = pos[a + 1] + r1 * uy + r2 * vy, z = pos[a + 2] + r1 * uz + r2 * vz; if (!inArea(x, y)) continue;
     if (KEEP.length && KEEP.some(k => (x - k[0]) ** 2 + (y - k[1]) ** 2 + (z - k[2]) ** 2 < (k[3] + 0.3) ** 2)) continue;     // a hand-placed hero colony's spot (skin keep_free; the 0.3 m margin is for GROWN colonies, accents use their own samples)
@@ -151,6 +157,7 @@ const o = Object.assign({}, P.run, { swellFrom: swell, fitR: P.seat_fit ? p => p
   bare: p => p[2] > -P.bare_above_m || p[7] > P.bare_loose_m });     // sand (loose cover over bare_loose_m) and the surf zone stay bare
 const FAULT = process.env.FAULT || '';     // planted fault 'no_standoff': growth may touch and overlap (R2 must catch it)
 if (FAULT === 'no_standoff') { o.standoff = 1; o.contact = 0.4; }
+if (process.env.DUMP_PTS) fs.writeFileSync(process.env.DUMP_PTS, JSON.stringify(pts.map(p => p.slice(0, 12))));
 const t0 = Date.now(), G = SG.run(pts, o);
 if (process.env.DUMP_PRE) require("fs").writeFileSync(process.env.DUMP_PRE, JSON.stringify(G.cols));
 let cols = G.cols;

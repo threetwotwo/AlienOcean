@@ -28,12 +28,12 @@ while i < len(a):
         if val.rsplit(':', 1)[1][:1].isalpha(): val, kk = val.rsplit(':', 1); ks = set(kk.split(','))     # --add <grow>:x,y,r:<kind,...> takes only those kinds (one accent group as its own lever)
         src, c = val.rsplit(':', 1); x, y, R = circ(c); inn = [r for r in rows(json.load(open(src))) if inside(r, x, y, R) and (ks is None or r[0] in ks)]; cols += inn; log['add ' + c + (' ' + ','.join(sorted(ks)) if ks else '')] = len(inn)
     elif op == '--skin':     # re-check every kept colony on the CURRENT skin (layout items move between rounds; locked lists come from older skins):
-        # world rule R16 hard ground (substrate.py: sand-rooted non-sand-dwellers go), keep_free spheres of placed items (centre inside r + 0.1 m goes)
+        # world rule R16 hard ground (substrate.py: sand-rooted non-sand-dwellers go), keep_free spheres of placed items (centre inside the item bounds radius goes; skin 13 Dec: items seated hard like the rig)
         # and floating (no skin within 0.35 m goes)
         import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from substrate import Ground, SAND_OK
         sk = json.load(open(val)); G = Ground(sk); KF = sk.get('keep_free', []); why = {'sand': 0, 'keep': 0, 'none': 0}; kept = []
         for r in cols:
-            if not r[0] in SAND_OK and any((r[1] - k[0]) ** 2 + (r[2] - k[1]) ** 2 + (r[3] - k[2]) ** 2 < (k[3] + 0.1) ** 2 for k in KF): why['keep'] += 1; continue
+            if not r[0] in SAND_OK and any((r[1] - k[0]) ** 2 + (r[2] - k[1]) ** 2 + (r[3] - k[2]) ** 2 < k[3] ** 2 for k in KF): why['keep'] += 1; continue
             v, _ = G.verdict(r)
             if v == 'none' or (v == 'sand' and r[0] not in SAND_OK): why[v] += 1; continue
             kept.append(r)
