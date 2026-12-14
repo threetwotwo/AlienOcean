@@ -365,9 +365,10 @@ func set_agx(on: bool) -> void:
 const STYLE_A_LUT := "res://look/lut/style_a_v7c.png"
 func _apply_style_lut() -> void:
 	if STYLE != "nemo" or OS.get_environment("AO_STYLE_LUT") == "0": return
-	var tex := load(STYLE_A_LUT) as Texture2D
-	var img: Image = tex.get_image() if tex != null else Image.load_from_file(ProjectSettings.globalize_path(STYLE_A_LUT))
-	if img == null: push_error("WorldRoot: style LUT %s did not load" % STYLE_A_LUT); return
+	var lut_path := OS.get_environment("AO_STYLE_LUT") if OS.get_environment("AO_STYLE_LUT").begins_with("res://") else STYLE_A_LUT   # AO_STYLE_LUT=res://... = another table (test)
+	var tex := load(lut_path) as Texture2D
+	var img: Image = tex.get_image() if tex != null else Image.load_from_file(ProjectSettings.globalize_path(lut_path))
+	if img == null: push_error("WorldRoot: style LUT %s did not load" % lut_path); return
 	if img.is_compressed(): img.decompress()
 	img.convert(Image.FORMAT_RGB8)
 	var n := img.get_height()
