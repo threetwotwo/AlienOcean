@@ -3101,6 +3101,34 @@
    "bytes": 276116,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony_v97.js (md5 9f72cb79) staghorn_crown 1-3 + brain_dome 1-3 (numeric ids, natural size) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v97 (VC_DIRECT staghorn/brain/finger)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v98.glb",
+   "md5": "46239687266695ea762272a4b50523eb",
+   "bytes": 279916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v98.js (md5 c133a7f3) staghorn_crown_1/2/3 = colony ids 3/6/1 (base/alt0/alt1) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v98 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_1_v98.glb",
+   "md5": "26638723698441fa0c6ada604a56d32c",
+   "bytes": 276116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v98.js (md5 c133a7f3) staghorn_crown_1/2/3 = colony ids 3/6/1 (base/alt0/alt1) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v98 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_2_v98.glb",
+   "md5": "48c358b58db62cc76da717d819d786fe",
+   "bytes": 280148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v98.js (md5 c133a7f3) staghorn_crown_1/2/3 = colony ids 3/6/1 (base/alt0/alt1) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v98 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_3_v98.glb",
+   "md5": "740a08d32517953da0e507e92f12f955",
+   "bytes": 278796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v98.js (md5 c133a7f3) staghorn_crown_1/2/3 = colony ids 3/6/1 (base/alt0/alt1) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v98 (VC_DIRECT)"
   }
  ]
 }
