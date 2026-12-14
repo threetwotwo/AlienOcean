@@ -54,6 +54,7 @@ void vertex() {
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
 }
 void fragment() {
+	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	ALBEDO = COLOR.rgb * tier_tint;
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches

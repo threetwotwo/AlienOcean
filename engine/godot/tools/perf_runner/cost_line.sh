@@ -1,5 +1,5 @@
 #!/bin/bash
-# Cost line 0.1.0 (60 fps thread, 13 Dec 2026): a cloud cost line for the build checked out here, compared with a baseline.
+# Cost line 0.2.0 (60 fps thread, 13 Dec 2026; fixed school clock 14 Dec): a cloud cost line for the build checked out here, compared with a baseline.
 # Runs the perf runner on 4 stations (Vulkan, per-pass GPU timestamps, 480x270, no toggles) and tools/ws_cost.gd (ground
 # shader reads/hashes per floor pixel), then tools/perf_runner/cost_line.py. About 30-40 min on a 4-core cloud machine.
 # Usage: GODOT=... tools/perf_runner/cost_line.sh <out dir> [base cost_line.json]
@@ -14,7 +14,11 @@ G=${GODOT:?set GODOT}; X=${XVFB:-}
 SHA=$(git rev-parse --short HEAD)
 STATIONS=${COSTLINE_STATIONS:-keyframe_view,floor_look_down,openwater_look_down,open_ocean_level}
 export AO_SAND_BAKE=${AO_SAND_BAKE:-1}
-DRIVER=vulkan PROFILES=480x270 OUT="$OUT/perf" AO_TIMEOUT=${AO_TIMEOUT:-3000} GODOT="$G" $X bash tools/perf_runner/run_perf.sh --no-toggles --only "$STATIONS" > "$OUT/perf.log" 2>&1
+# 0.2.0 (14 Dec): fixed school clock: every station sees the schools SCHOOL_T s after their start (perf_runner --school-t), so two
+# runs of one tree draw the same fish; COSTLINE_SCHOOL_T=off for the old frame-time clock (to compare with a pre-0.2.0 base)
+SCHOOL_T=${COSTLINE_SCHOOL_T:-20}
+ST=(); [ "$SCHOOL_T" != off ] && ST=(--school-t "$SCHOOL_T")
+DRIVER=vulkan PROFILES=480x270 OUT="$OUT/perf" AO_TIMEOUT=${AO_TIMEOUT:-3000} GODOT="$G" $X bash tools/perf_runner/run_perf.sh --no-toggles --only "$STATIONS" ${ST[@]+"${ST[@]}"} > "$OUT/perf.log" 2>&1
 R=$(ls "$OUT"/perf/480x270/results.json 2>/dev/null) || { echo "COSTLINE FAIL: no perf results (see $OUT/perf.log)"; exit 2; }
 $X "$G" --path . --resolution 960x540 --script res://tools/ws_cost.gd -- "$OUT/ws_cost" > "$OUT/ws_cost.log" 2>&1
 grep -q "^WSCOST tp" "$OUT/ws_cost.log" || { echo "COSTLINE FAIL: no ws_cost lines (see $OUT/ws_cost.log)"; exit 2; }
