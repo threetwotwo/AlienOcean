@@ -68,13 +68,15 @@ CORAL_PAL['v86'] = dict(CORAL_PAL['v84'], cathedral=('#5e8c90', '#a8b2dc'))   # 
 CORAL_PAL['v88'] = dict(CORAL_PAL['v86'], sponge=('#aaa2c4', '#928ab0'))   # colony.js v88 (lead: sponge read as a decal): value near rock + one step
 CORAL_PAL['v89'] = dict(CORAL_PAL['v88'])   # colony.js v89: staghorn/finger buried key (no base disc), colours as v88
 CORAL_PAL['v93'] = dict(CORAL_PAL['v89'], staghorn=('#c8bca2', '#ece4d0'))   # colony.js v93 staghorn_thicket (piece kf_staghorn_thicket_*, kind word 'staghorn'): sand base -> pale tips
-PAL_GROOVE = {'v84': {'cathedral': '#5e7474', 'brain': '#7e6046'}, 'v86': {'brain': '#7e6046'}, 'v88': {'brain': '#7e6046'}, 'v89': {'brain': '#7e6046'}, 'v93': {'brain': '#7e6046', 'staghorn': '#9a8e76'}}.get(os.environ.get('AO_CORAL_PAL', ''), {})
-PAL_HGRAD = {'v86': ('cathedral',), 'v88': ('cathedral',), 'v89': ('cathedral',), 'v93': ('cathedral',)}.get(os.environ.get('AO_CORAL_PAL', ''), ())   # v86: base -> crown blend over the whole height (colony.js height gradient), no tip band   # colony.js v84 colours.groove (the shade colour in recesses)
-if os.environ.get('AO_CORAL_PAL', '') in ('v81', 'v82', 'v83', 'v84', 'v86', 'v88', 'v89', 'v93'):
+CORAL_PAL['v94'] = dict(CORAL_PAL['v93'])   # colony.js v94 staghorn family (thicket/table/clump/rubble)
+VC_DIRECT = {'v94': ('staghorn',)}.get(os.environ.get('AO_CORAL_PAL', ''), ())   # v94: the colony's own COLOR_0 IS the paint (part 6 holdfast = dead-limestone foot, 34 % lavender alt by seed, rubble limestone): kf_paint's kind gradient would turn the foot back into tissue
+PAL_GROOVE = {'v84': {'cathedral': '#5e7474', 'brain': '#7e6046'}, 'v86': {'brain': '#7e6046'}, 'v88': {'brain': '#7e6046'}, 'v89': {'brain': '#7e6046'}, 'v93': {'brain': '#7e6046', 'staghorn': '#9a8e76'}, 'v94': {'brain': '#7e6046'}}.get(os.environ.get('AO_CORAL_PAL', ''), {})
+PAL_HGRAD = {'v86': ('cathedral',), 'v88': ('cathedral',), 'v89': ('cathedral',), 'v93': ('cathedral',), 'v94': ('cathedral',)}.get(os.environ.get('AO_CORAL_PAL', ''), ())   # v86: base -> crown blend over the whole height (colony.js height gradient), no tip band   # colony.js v84 colours.groove (the shade colour in recesses)
+if os.environ.get('AO_CORAL_PAL', '') in ('v81', 'v82', 'v83', 'v84', 'v86', 'v88', 'v89', 'v93', 'v94'):
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#e4682c'}
 if os.environ.get('AO_CORAL_PAL', '') == 'v80':
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#b23e14'}
-PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v86', 'v88', 'v89', 'v93')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
+PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v86', 'v88', 'v89', 'v93', 'v94')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):
@@ -217,6 +219,7 @@ def coral_colours(kind):
     return dict(base=base, tip=mixh(base, '#ffffff', 0.30), groove=mixh(base, '#000000', 0.25), crown=mixh(base, '#ffffff', 0.15))
 
 def coral(kind, V, N, E, vc=None, edge=None):
+    if kind in VC_DIRECT and vc is not None: return np.clip(vc[:, :3], 0, 1).astype(float)
     K = CORAL_KINDS[kind]; C = coral_colours(kind); Z = zones(V, N, E); k = CORAL_SAT
     if kind == 'table': k *= TABLE_SAT
     ct = kind == 'table' and os.environ.get('AO_TABLE_COL') == 'creamteal'   # V8 brief palette 4: non-focal tables cream-teal, orange only at the focal crown

@@ -2891,6 +2891,90 @@
    "bytes": 1767064,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "export_pieces SKIRT_FILL=1 BANKS bank_w 1.4 reach 1.6 bank_soft (foot2: arch h .22, Bommie_3 h .25); drawn with dress_cell conform"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_1_v94.glb",
+   "md5": "11be2400ff399f861b8a10c53db95e02",
+   "bytes": 279696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_2_v94.glb",
+   "md5": "274bc5e2d4fc673f1e59ca5f4f8be517",
+   "bytes": 277484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_3_v94.glb",
+   "md5": "f9f939b3a7addcdd9961dbdd483b4115",
+   "bytes": 280324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_rubble_1_v94.glb",
+   "md5": "45073a97e4beb7ec5c6c74801ced25d8",
+   "bytes": 298264,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_rubble_2_v94.glb",
+   "md5": "8fb47076eaf50d8c815da69449248000",
+   "bytes": 298708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_rubble_3_v94.glb",
+   "md5": "328fc735849b581cb51ae65ad78652b6",
+   "bytes": 289420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_1_v94.glb",
+   "md5": "32560aa7947b4938fa8831ca3851a4e8",
+   "bytes": 279388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_2_v94.glb",
+   "md5": "e8c3fbb4d9cc41387ec587c5e6ca9d86",
+   "bytes": 279208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_3_v94.glb",
+   "md5": "85100b739bae8d61865576e2b52bece1",
+   "bytes": 278232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v94.glb",
+   "md5": "67fff6fd96655a48d967f03b8b0cd00d",
+   "bytes": 281228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v94.glb",
+   "md5": "199c3f483426bc1faf2e08417d5d994e",
+   "bytes": 281572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v94.glb",
+   "md5": "6466efef6f5d7c4ac4d1069f83d6a3c2",
+   "bytes": 284432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
   }
  ]
 }
