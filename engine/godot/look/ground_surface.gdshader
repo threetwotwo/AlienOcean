@@ -112,7 +112,7 @@ void fragment() {
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
 	ROUGHNESS = S.rough;
-	glint_w = glit > 0.0 ? clamp((0.55 - S.rough) / 0.27, 0.0, 1.0) * mix(1.0, glint_hot, smoothstep(0.24, 0.16, S.rough)) : 0.0;   // GroundBlend marks a glinting facet by pulling its roughness to 0.28 (sand 0.9, debris 0.55): that pull is the glint weight
+	glint_w = glit > 0.0 ? S.glint * mix(1.0, glint_hot, S.ghot) : 0.0;   // the glint's light, energy-kept (14 Dec, glint bugs): the dot's share of its grain's fixed mirror light (WorldSurface Glitter ge), no longer decoded from the roughness pull (which lit every far 1-3 px dot like a near one)
 	AO = S.ao;
 	jewel_spec = vec3(0.0);
 	vec2 xc = P.xy * 100.0, xdx = dFdx(xc), xdy = dFdy(xc);   // derivatives outside the branch (undefined inside non-uniform flow)

@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, sand thread): glint bug - far sand glints keep their grain's light
+- Gary 14 Dec: big white dots over the far sand ("glint bugs"). Root: WorldSurface Glitter drew each glint as a 1-3 px dot
+  lit the same at any distance (hot ones 100x the sand), so 10-25 m dots stayed white through the water haze and bloomed.
+  Fix in the source (WorldSurface.ush master in the project files, regenerated): the grain's mirror light is fixed and spread
+  over the dot's real ground area (GL_AREF = one dot at the 1.5 m hand-over), N grains per cell send N; ground_surface reads
+  the energy (S.glint, S.ghot) instead of decoding it from the roughness pull. Player view: 25 dots gone (18 beyond 8 m),
+  0 new. Picture plans/sand/glint_dots_fix_14dec.jpg; plan plans/sand/SAND_10.md.
+
 ## 0.6.0-dev (4 Dec 2026, M04 motion hybrid lever 4): the swim measured against people's underwater kick
 - J71 swim calibration (tests/check_swim_calib.py + tools/mocap/swim.py): B101's cruise and sprint measured the way the
   swimming papers measure the dolphin kick (sources and bands: plans/girl_body/motion_hybrid/lever4/swim.md). Before: 14
