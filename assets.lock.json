@@ -2786,6 +2786,27 @@
    "bytes": 308532,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony_v86.js cathedral_spire mid (coral thread, lead crown pair) + kf_paint AO_CORAL_PAL=v86 (PAL_HGRAD full-height base->crown blend)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_1_v88.glb",
+   "md5": "c09b6ef5b3fcce81fd22321d37dae2ea",
+   "bytes": 307740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v88.js sponge mid (coral thread, lead decal fault) + kf_paint AO_CORAL_PAL=v88"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_2_v88.glb",
+   "md5": "b8d8a2e857725dec01d78811b73e42f5",
+   "bytes": 309880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v88.js sponge mid (coral thread, lead decal fault) + kf_paint AO_CORAL_PAL=v88"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_3_v88.glb",
+   "md5": "514626a03ac80fd053286379a23fa5e0",
+   "bytes": 312512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v88.js sponge mid (coral thread, lead decal fault) + kf_paint AO_CORAL_PAL=v88"
   }
  ]
 }
