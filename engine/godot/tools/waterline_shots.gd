@@ -27,6 +27,9 @@ func _initialize() -> void:
 	# the approved-look check (AO_LC) pins its clock: day 0 noon, the day and tide its refs were taken at, so a change of the
 	# game's opening day (SkyClock.START_DAY, a moonlit first night since #267) can't move the frames
 	if OS.get_environment("AO_LC") != "" and OS.get_environment("AO_DAY") == "": OS.set_environment("AO_DAY", "0")
+	# ... and its render scale: the refs were drawn at 0.5; Quality's 0.42 (Gary's pick 14 Dec) is a resolution choice made on its
+	# own same-moment shots, so the lock keeps judging the look at the scale its refs were taken at
+	if OS.get_environment("AO_LC") != "" and OS.get_environment("AO_SCALE") == "": OS.set_environment("AO_SCALE", "0.5")
 	var main = load("res://scenes/test_level.tscn").instantiate()
 	root.add_child(main)
 	_run.call_deferred(main)
