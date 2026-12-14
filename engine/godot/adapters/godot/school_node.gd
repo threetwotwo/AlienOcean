@@ -45,6 +45,7 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 @export var lead_frac := 0.1            # share of informed fish (Couzin et al. 2005: ~5-10 % steer a school)
 @export var home_radius_m := -1.0       # tether radius round home (or the path's travelling point), metres; < 0 = the record's
 @export var spawn_len_m := -1.0         # a path school starts strung out over this length behind its head; <= 0 = from its count
+@export var depth_m := Vector2(-1.0, -1.0)   # the depth band in metres: (above the floor, under the surface); < 0 = the record's (in BL)
 @export var curious := -1.0             # calm-diver circling (Thalassa) gain; < 0 = the record's. A school on its way (a path) may set 0
 
 var sim
@@ -127,6 +128,8 @@ func _ready() -> void:
 	params = Species.params(species_id, body_m)
 	if home_radius_m >= 0.0: params.R_home = home_radius_m / params.bl_m
 	if curious >= 0.0: params.curious = curious
+	if depth_m.x >= 0.0: params.depth_lo = depth_m.x / params.bl_m
+	if depth_m.y >= 0.0: params.surface_clear = depth_m.y / params.bl_m
 	if not tethered: params.R_home = 0.0
 	var n: int = count if count > 0 else params.school_size
 	if path.size() >= 3:

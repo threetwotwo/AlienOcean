@@ -55,6 +55,7 @@ func school_configs() -> Array:
 		if sc.has("anchor"): cfg["anchor"] = to_world(sc.anchor)
 		if sc.has("host"): cfg["host"] = String(sc.host)
 		if sc.has("curious"): cfg["curious"] = float(sc.curious)
+		if sc.has("depth_m"): cfg["depth_m"] = sc.depth_m
 		if sc.has("spawn_len_m"): cfg["spawn_len"] = float(sc.spawn_len_m)
 		var pts := PackedVector3Array()
 		for v in sc.get("path", []): pts.append(to_world(v))

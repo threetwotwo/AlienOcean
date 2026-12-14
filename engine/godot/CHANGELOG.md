@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, fish thread): school 0 down toward the sand (grounding lever G3, fish half)
+- Root: the trevally record's open-water depth band (3 BL off the floor, 3 BL under the surface, 2 BL soft edges) cannot fit the
+  2.4 m lagoon (4.6 BL), so every lagoon school sat mid-water (y ~1.18) whatever its home said.
+- School entries take `depth_m` [above floor, under surface] in metres (dress_cell -> game_root -> FishSchool.depth_m); in a band
+  narrower than 8 BL the soft edges take a quarter of it (>= 0.5 BL). An empty band keeps the old 2 BL edges (schools 1/arch unchanged).
+- lagoon_keyframe school 0: home y 1.8 -> 0.8, depth_m [0.45, 1.45]: fish y p10/50/90 1.07/1.18/1.48 -> 0.76/0.87/1.01 m (life_probe
+  t 6 s). Pairs with the lead's AO_COH_SCHOOL_PITCH so sand lies behind the school. Study: plans/fish_style_a/school_grounding_refs.md.
+- D7g (depth_m pass-through); run_school.sh green (S19 shallow water unchanged).
+
 ## 0.6.0-dev (13 Dec 2026, style A lever a2): fish under a table coral or the arch's lintel keep their depth
 - Before: a fish's floor was the first face hit from 40 m ABOVE its home, so under a table plate or the arch's lintel that top face
   was its floor and the depth band lifted it into the underside (S25: 90 % of fish-steps under a plate pressed within 0.15 m of

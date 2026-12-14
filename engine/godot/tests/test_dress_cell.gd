@@ -92,10 +92,11 @@ func _schools_checks() -> void:
 	f = FileAccess.open(DIR + "/ts2.json", FileAccess.WRITE); f.store_string(JSON.stringify(man2)); f.close()
 	var c2: Array = TestLevel.manifest_schools(DIR + "/ts2.json", ProjectSettings.globalize_path(DIR))
 	check("D7e no path_phase_m: the phase is home's nearest point on the path", c2.size() == 3 and is_equal_approx(c2[0].path_phase, 14.0), str(c2[0].get("path_phase") if c2.size() > 0 else c2))
-	var man3 := {"name": "ts3", "anchor": {"x": 10.0, "z": -4.0, "yaw_deg": 90.0}, "items": [], "schools": [{"frame": "world", "home": [21.5, 1.8, 12.5], "seed": 1}]}
+	var man3 := {"name": "ts3", "anchor": {"x": 10.0, "z": -4.0, "yaw_deg": 90.0}, "items": [], "schools": [{"frame": "world", "home": [21.5, 1.8, 12.5], "seed": 1, "depth_m": [0.45, 1.45]}]}
 	f = FileAccess.open(DIR + "/ts3.json", FileAccess.WRITE); f.store_string(JSON.stringify(man3)); f.close()
 	var c3: Array = TestLevel.manifest_schools(DIR + "/ts3.json", ProjectSettings.globalize_path(DIR))
 	check("D7f frame world: home kept in world metres exactly (no to_world)", c3.size() == 1 and c3[0].home == Vector3(21.5, 1.8, 12.5) and c3[0].seed == 1, str(c3))
+	check("D7g depth_m: the school's depth band in metres passes through to the school config", c3.size() == 1 and c3[0].has("depth_m") and is_equal_approx(float(c3[0].depth_m[0]), 0.45) and is_equal_approx(float(c3[0].depth_m[1]), 1.45), str(c3))
 	var fb: Array = TestLevel.manifest_schools(DIR + "/t.json", ProjectSettings.globalize_path(DIR))
 	var fb0: Array = TestLevel.manifest_schools("", "")
 	var fb_ok := func(x: Array) -> bool: return x.size() == 2 and x[0].species == "trevally" and (x[0].home as Vector3).is_equal_approx(Vector3(21.5, 1.8, 12.5)) and (x[1].home as Vector3).is_equal_approx(Vector3(28, 2.2, 15)) and x[1].seed == 2

@@ -151,6 +151,7 @@ func add_school(cfg: Dictionary) -> Node:
 	s.lead_frac = float(cfg.get("lead_frac", 0.1))
 	s.home_radius_m = float(cfg.get("home_r", -1.0))
 	if cfg.has("curious"): s.curious = float(cfg.curious)
+	if cfg.has("depth_m"): s.depth_m = Vector2(float(cfg.depth_m[0]), float(cfg.depth_m[1]))   # metres off the floor / under the surface
 	if cfg.has("spawn_len"): s.spawn_len_m = float(cfg.spawn_len)
 	if cfg.has("body_m"): s.body_m = float(cfg.body_m)     # e.g. a juvenile school of a species whose export is the adult
 	s.water_y = world_root.water.water_y

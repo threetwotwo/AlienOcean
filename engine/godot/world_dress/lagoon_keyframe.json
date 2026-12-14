@@ -395,10 +395,14 @@
    "frame": "world",
    "home": [
     21.5,
-    1.8,
+    0.8,
     12.5
    ],
-   "why": "the baseline's school 0 (TestLevel FIXED_HOMES[0], world metres, record count and tether): the school camera's school. Kept exactly so the school view does not change (lead, 13 Dec)."
+   "depth_m": [
+    0.45,
+    1.45
+   ],
+   "why": "the baseline's school 0 (TestLevel FIXED_HOMES[0], world metres, record count and tether): the school camera's school. Lever G3 (14 Dec, school grounding study plans/fish_style_a/school_grounding_refs.md; Gary: ground the school): lowered toward the sand, as lagoon trevally cruise (refs A/B/F). Its depth band in metres (0.45 m off the floor, 1.45 m under the surface): the record's open-water band (3 BL off the floor, 3 BL under the surface, 2 BL soft edges) cannot fit the 2.4 m lagoon and held every fish mid-water (y 1.18 whatever the home). Fish y p10/50/90 1.07/1.18/1.48 -> 0.76/0.87/1.01 m (life_probe, t 6 s). Paired with the lead's school camera pitch (AO_COH_SCHOOL_PITCH) so sand lies behind the school."
   },
   {
    "id": "lagoon_trevally_1",

@@ -428,7 +428,12 @@ func step(env: Dictionary = {}) -> void:
 		zhi = minf(zhi, _surf_y - p.surface_clear)
 		if p.has("abs_depth"):     # golden traces: school.py's absolute band
 			zlo = p.abs_depth[0]; zhi = p.abs_depth[1]
-		var up := maxf((zlo + 2.0 - y) / 2.0, 0.0) - maxf((y - (zhi - 2.0)) / 2.0, 0.0)
+		# the band's soft edges (2 BL): in a band narrower than 8 BL they take a quarter of it each (>= 0.5 BL), so a shallow lagoon's
+		# band (depth_m) holds the school where it says; with 2 BL edges a band under ~4 BL pushed every fish to its middle. An
+		# empty band (floor and surface clearances overlap) keeps the 2 BL edges: the school sits mid-water, as before.
+		var mg := 2.0
+		if zhi - zlo > 0.0 and zhi - zlo < 8.0: mg = clampf(0.25 * (zhi - zlo), 0.5, 2.0)
+		var up := maxf((zlo + mg - y) / mg, 0.0) - maxf((y - (zhi - mg)) / mg, 0.0)
 		Si.y += 1.5 * up - 0.8 * ei.y
 		# silent observation (Thalassa wildlife-ecosystem.js B): an observing girl draws the school onto a viewing ring and
 		# the home pull gives way (no tug-of-war)
