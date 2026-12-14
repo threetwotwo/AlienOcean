@@ -38,7 +38,7 @@ from scipy.sparse.linalg import spsolve
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rubble_rule as RR
 
-VERSION = '0.12.0'
+VERSION = '0.12.1'
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -558,7 +558,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
             zz = ndimage.gaussian_filter(z, 0.02 / res); z = np.where(d_out < 0.6, zz, z)
         log(f'plates: {len(plates_meta)} from {len(plan_polys)} outlines, {plate_m.mean()*100:.1f} % of the grid')
     # ghost-shrimp mounds + pits on calm deep open sand
-    calm = (tau < 0.95) & (t > 0.08) & (d_rock > 1.5)
+    calm = (tau < 0.95) & (t > 0.08) & (d_rock > 1.5) & (ndimage.distance_transform_edt(~plan_m) * res > 1.0)   # r12b (critics r11: pale sand ovals + scalloped pits ON the plates = these mounds poking through)
     cand = np.argwhere(calm[::10, ::10]) * 10; rr = random.Random(seed)
     rr.shuffle(cand_l := cand.tolist()); M = []
     for (i, j) in cand_l:
@@ -571,7 +571,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         sl = (slice(max(0, int((my - r0 - G.y0) / res) - 1), int((my + r0 - G.y0) / res) + 2), slice(max(0, int((mx - r0 - G.x0) / res) - 1), int((mx + r0 - G.x0) / res) + 2))
         d = np.hypot(G.X[sl] - mx, G.Y[sl] - my) / r0
         mound[sl] += hh * np.clip(1 - d, 0, 1) ** 1.6 - hh * cr * np.exp(-(d / 0.16) ** 2)
-    z = z + mound * sstep(0.05, 0.1, t)
+    z = z + mound * sstep(0.05, 0.1, t) * (ndimage.distance_transform_edt(~plan_m) * res > 0.6)
     log(f'layers: pavement + veneer, {nslab} slabs from {len(hills)} free colonies, {len(M)} mounds ({time.time()-t0:.0f} s)')
     # L1 rubble as aprons (critic r1: no loose scatter): each break drops a CLUSTER of 5-9 pieces in three sizes (head, fist, knuckle),
     # the biggest against the rock, which settles as one along the current and slope (rubble_rule v11 settle law) and is kept only

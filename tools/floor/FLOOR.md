@@ -144,3 +144,6 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Aprons: 3-4 large + 8-12 medium + 10-16 small within 1.5 rock radii (.5-1.4 m), cobbles p4-5 sunk 30-50 % at x0.82 rock value, 40 % of the smaller pieces dead coral branch fragments (L/7 thick), darker.
 - Coarse shell band ~0.5 m round every apron (hash + warm); ripple strength in 1.5 m bands over open sand. Sand colour untouched.
 - Check frames f15a key/player/school. R16 26/26.
+
+## 0.12.1
+- ROOT of the critics' "pale sand oval + scalloped pit" on plates (player bottom centre, wide left): ghost-shrimp mounds (and their burrow pit) were added to the sand field AFTER the plates, so a mound poked up through a plate as a pale oval. Mounds now keep 1 m off any plate outline and never lift sand within 0.6 m of one.
