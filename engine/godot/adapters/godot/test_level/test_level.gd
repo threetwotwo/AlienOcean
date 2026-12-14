@@ -1,6 +1,6 @@
 ## TestLevel 0.1.0 (adapters/godot/test_level; test level thread, 28 Nov 2026): the playtest scene Gary opens on his Mac (T1 of
 ## plans/test_level/PLAN.md in the project files). It builds the shared GameRoot (no second loop or clock) with the dressed
-## key-frame lagoon, two trevally schools, the sea, sky and water light, and gives every system a switch, a teleport list and
+## key-frame lagoon, its fish (the place's `schools`: trevally schools, a hero wrasse), the sea, sky and water light, and gives every system a switch, a teleport list and
 ## an issue report. The debug panel (debug_panel.gd) is only a view on this node: everything here runs headless for the test
 ## (tests/test_test_level.gd), so the cloud checks the same switches Gary flips.
 ##
@@ -14,6 +14,7 @@ const DEFAULT_PIECES := "res://assets/world/lagoon_base"
 const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
 const DEFAULT_DRESS := "res://world_dress/lagoon_keyframe.json"
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
+const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
 const DAY_SPEEDS := {"hold": 0.0, "24 min day": 24.0 / (24.0 * 60.0), "2 min day": 24.0 / 120.0}
 const FRAME_HISTORY := 600
@@ -49,8 +50,9 @@ func _ready() -> void:
 	game.world = e.call("AO_WORLD")                  # AO_WORLD=island: the streamed 4 x 4 km open world (milestone 0.12.0)
 	game.start_day = int(e.call("AO_DAY", str(SkyClock.START_DAY)))   # look checks pin day 0 (their refs' tide)
 	game.spawn_feet = Vector3(24.0, 1.2, 22.0)      # just behind the key-frame camera (anchor 24, 20), swimming
-	for i in 2:
-		game.schools.append({"species": "trevally", "home": [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)][i], "seed": i + 1})
+	# the fish: the dress manifest's `schools` (homes, paths, counts, sizes, species, tethers; v8 life 13 Dec: the open-lagoon school,
+	# the arch school on its path, the hero wrasse by its coral); without them, the two trevally schools at the fixed homes
+	game.schools.append_array(manifest_schools(game.dress_manifest, dp))
 	game.input_source = _read_input
 	add_child(game)
 	if game.reader == null:                          # input_source set, so GameRoot made no reader: the level owns one
@@ -188,9 +190,26 @@ func interact_targets() -> Array:
 			out.append({"id": "school:%d" % i, "pos": best, "verb": "Sample DNA", "range": 3.0, "hold": 0.8})
 	return out
 
+## The level's fish: one GameRoot school config per entry of the dress manifest's `schools` (world_dress/dress_cell.gd
+## school_configs: every point through DressCell.to_world), or, when there is no manifest or it has no `schools`, the two trevally
+## schools at FIXED_HOMES (world metres).
+static func manifest_schools(manifest_path: String, pieces: String) -> Array:
+	var out := []
+	if manifest_path != "":
+		var dcs := DressCell.new(); dcs.setup(manifest_path, pieces)
+		out = dcs.school_configs()
+		dcs.free()
+	if out.is_empty():
+		for i in FIXED_HOMES.size(): out.append({"species": "trevally", "home": FIXED_HOMES[i], "seed": i + 1})
+	return out
+
 func _on_interact(id: String) -> void:
 	samples[id] = samples.get(id, 0) + 1
-	ui.toast("Trevally sample logged  (%d from this school)" % samples[id])
+	var i := int(id.get_slice(":", 1))
+	var sp: String = game.school_nodes[i].species_id if i < game.school_nodes.size() else "trevally"
+	var label: String = {"trevally": "Trevally", "wrasse": "Moon wrasse"}.get(sp, sp.capitalize())
+	var one: bool = i < game.school_nodes.size() and game.school_nodes[i].sim != null and game.school_nodes[i].sim.N == 1
+	ui.toast("%s sample logged  (%d from this %s)" % [label, samples[id], "fish" if one else "school"])
 
 func _asset_dir(p: String) -> String:
 	if DirAccess.dir_exists_absolute(p): return p
