@@ -839,6 +839,7 @@ func _physics_process(dt: float) -> bool:
 	if film == "" and cur.kind == "pool" and OS.has_environment("BS_STICK_DUMP") and int(rec.ticks) % maxi(1, tick / 30) == 0:
 		_film_follow(pose, float(maxi(1, tick / 30)) / float(tick))     # (swim r6) the close camera, unrendered, for J71
 	if OS.has_environment("BS_STICK_DUMP"): _stick_row(pose)     # (motion hybrid) landmarks for tools/mocap/gait.py
+	if OS.has_environment("BS_SKEL_DUMP"): _skel_row(pose)       # (drawn frames) every drawn bone's whole frame, for tests/check_drawn.py
 	if film != "" and film_turn >= 0.0:
 		if t >= film_turn and turn_k < 0: _turn_start(pose)
 	elif film != "" and int(rec.ticks) % maxi(1, tick / (30 if film_close else 15)) == 0:
@@ -2883,6 +2884,33 @@ const STICK_BONES := {"pelvis": "pelvis", "chest": "spine_03", "neck": "neck_low
 	"hipL": "thigh_l", "hipR": "thigh_r", "kneeL": "calf_l", "kneeR": "calf_r", "ankleL": "foot_l", "ankleR": "foot_r",
 	"toeL": "ball_l", "toeR": "ball_r", "shoulderL": "upperarm_l", "shoulderR": "upperarm_r",
 	"elbowL": "lowerarm_l", "elbowR": "lowerarm_r", "wristL": "hand_l", "wristR": "hand_r", "waist": "spine_01"}     # (swim abzu: + waist, and the nose below)
+## BS_SKEL_DUMP=<dir>: each case writes <dir>/<id>_<tick>.skel.json = {"dt", "case", "bones": [names], "rows": [[t, per
+## bone: origin xyz, basis x xyz, y xyz, z xyz]]}: the frames the body mesh is skinned to (pose.skel, what mannequin.gd
+## hands body_model.gd / body_skin.gd), not the IK points the J checks read
+func _skel_row(pose: Dictionary) -> void:
+	if not pose.has("skel"): return
+	var sk: Dictionary = pose.skel
+	if not rec.has("skel_names"):
+		var nm := []
+		for k in sk:
+			if sk[k] is Transform3D: nm.append(k)
+		rec.skel_names = nm
+		rec.skel = []
+	var row := [snappedf(t, 0.0001)]
+	for k in rec.skel_names:
+		var x: Transform3D = sk.get(k, Transform3D())
+		var b := x.basis
+		for v in [x.origin, b.x, b.y, b.z]:
+			row.append(snappedf(v.x, 0.00001)); row.append(snappedf(v.y, 0.00001)); row.append(snappedf(v.z, 0.00001))
+	rec.skel.append(row)
+
+func _skel_write() -> void:
+	if not rec.has("skel"): return
+	var d := OS.get_environment("BS_SKEL_DUMP")
+	DirAccess.make_dir_recursive_absolute(d)
+	var f := FileAccess.open("%s/%s_%d.skel.json" % [d, cur.name.split(" ")[0], tick], FileAccess.WRITE)
+	f.store_string(JSON.stringify({"dt": 1.0 / float(tick), "case": cur.name, "bones": rec.skel_names, "rows": rec.skel, "body": _body_record()})); f.close()
+
 func _stick_row(pose: Dictionary) -> void:
 	if not pose.has("skel"): return
 	var sk: Dictionary = pose.skel
@@ -2929,6 +2957,7 @@ func _stick_write() -> void:
 
 func _end_case() -> void:
 	_stick_write()
+	_skel_write()
 	if film_dev.size() > 0:
 		# (swim r6; critique r5 fault 7: "body centre within 60 px of its place through release and re-start") the film's
 		# own check, film path only: the worst over the case, and in each 5 s of it

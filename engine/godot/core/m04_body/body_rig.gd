@@ -372,8 +372,14 @@ func push_clear(pt: Vector3, radius: float, surf, max_push := 0.55) -> Vector3:
 			var q_solid = surf.get("point_solid")
 			if not hit.is_empty() and hit.has("normal") and q_solid != null and q_solid.call(o):
 				# FIX (stress B42 at 30 Hz): a point buried deeper than its radius (one long tick sweeping a trailing
-				# foot into a wall) was left inside: out along the contact normal past the surface instead
-				o += hit.normal * (radius + hit.dist)
+				# foot into a wall) was left inside: out along the contact normal past the surface instead.
+				# (Gary 13 Dec "head teleporting/bobbing while riding dolphin") the world's query gives the buried
+				# point's distance unsigned, the ridden creature's signed (negative inside, pose_ride creature_surface,
+				# hit.signed): read signed as unsigned, a neck 5 cm inside the dolphin went out radius - 5 cm, then
+				# radius + 5 cm a tick later once it crossed: the skull jumped 10 cm twice a second with the creature's
+				# own swim (B51h, head 6 m/s against the pelvis, check_drawn D2). Signed, radius - dist is the one push
+				# either side of the surface, continuous through it
+				o += hit.normal * ((radius - hit.dist) if hit.get("signed", false) else (radius + hit.dist))
 				moved = true
 			elif not hit.is_empty() and hit.dist < radius and hit.has("normal"):
 				o += hit.normal * (radius - hit.dist)

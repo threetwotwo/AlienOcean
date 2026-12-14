@@ -53,29 +53,35 @@ func begin(swim_pose, sv: Vector3, grip_l: Vector3, grip_r: Vector3) -> void:
 	prev_yaw = NAN
 	yaw_rate = 0.0
 
+const NECK_R := 0.095     # m: the neck's (and the skull base's) clearance from the creature
+
 static func quintic(x: float) -> float:
 	var t := clampf(x, 0.0, 1.0)
 	return t * t * t * (t * (t * 6.0 - 15.0) + 10.0)
 
 # ---------------------------------------------------------------- the creature's live surface (ADAPT surface)
 ## Signed distance to the stand-in's body near p: {dist, normal, point} (dist < 0 inside), {} when far.
-static func creature_surface(rd, p: Vector3, r: float) -> Dictionary:
-	return rd.surface(p, r) if rd.has_method("surface") else {}
+static func creature_surface(rd, p: Vector3, r: float, side := 0.0) -> Dictionary:
+	if not rd.has_method("surface"): return {}
+	return rd.surface(p, r, side) if side != 0.0 else rd.surface(p, r)
 
 ## The no-clip env for the ride: the world's surfaces and the creature's, nearest first.
-static func ride_env(rd, env: Dictionary) -> Dictionary:
+## side (the rider's flank, act.ride_side; 0: none): the creature's thin fins are walls with one side, hers (see the
+## stand-in's surface): a body point that reaches into a fin goes out on her side, whichever face is nearer
+static func ride_env(rd, env: Dictionary, side := 0.0) -> Dictionary:
 	var wq = env.get("nearest_surface")
 	var solid = env.get("point_solid")
 	var near := func(p: Vector3, r: float, filter = null) -> Dictionary:
 		var a: Dictionary = wq.call(p, r, filter) if wq != null else {}
-		var b := creature_surface(rd, p, r)
+		var b := creature_surface(rd, p, r, side)
 		if not b.is_empty() and b.dist > r: b = {}
+		if not b.is_empty(): b["signed"] = true     # (its dist is negative inside: body_rig push_clear reads it so)
 		if a.is_empty(): return b
 		if b.is_empty(): return a
 		return b if b.dist < a.dist else a
 	var inside := func(p: Vector3) -> bool:
 		if solid != null and solid.call(p): return true
-		var b := creature_surface(rd, p, 0.0)
+		var b := creature_surface(rd, p, 0.0, side)
 		return not b.is_empty() and b.dist < 0.0
 	return {"floor_height": env.get("floor_height"), "nearest_surface": near, "point_solid": inside}
 
@@ -271,7 +277,24 @@ func solve(dt: float, act, s, total_time: float, env: Dictionary) -> Dictionary:
 	# reach (0.146 m out, for her 0.118 neck) and then set at the body's neck length past it, unchecked: on the measured
 	# 0.208 m neck the skull went 6 cm beyond the cleared point. The ride reach is the body's neck in proportion
 	var nk_k: float = rig.neck_len / 0.118
-	var neck_pos: Vector3 = rig.push_clear(chest_pos + chest_axis_y * (0.146 * nk_k) + chest_z * (0.032 + maxf(0.0, sm_p) * 0.022) + chest_x * (sin(sm_y) * 0.018), 0.095, surf, 0.35)
+	# (Gary 13 Dec "head teleporting/bobbing while riding dolphin") ROOT: only the reach along the chest was scaled, so on
+	# the long measured neck the neck's lift off the chest (its extension, 0.032 + 0.022 m over 0.146) and its turn kept
+	# Thalassa's metres: the neck lay 7 deg flatter than authored and the skull base sank 3.5 cm into the dolphin's back
+	# and fin, where the push out of the two (equally deep) swapped every few beats (B51h: the head 6 m/s against her
+	# pelvis twice a second, check_drawn D2). The whole authored neck point scales by the neck, so its angles are hers
+	# Then (the same report) a neck still reaching the fin was pushed out of the nearest surface, and inside both the
+	# fin and the back that was either, by turns: her head went out 8 cm to a flank one tick and up the next. A rider puts
+	# her head beside the fin she holds: the neck moves out along one way, her side and up, by as much as the distance to
+	# the creature (one continuous distance: the nearest of its parts, the fin a wall on her side, ride_env side) leaves
+	# short of the neck's radius; the push after it is the world's
+	var neck_raw: Vector3 = chest_pos + (chest_axis_y * 0.146 + chest_z * (0.032 + maxf(0.0, sm_p) * 0.022) + chest_x * (sin(sm_y) * 0.018)) * nk_k
+	var nk_side: float = float(act.ride_side) if act.ride_side != 0 else 1.0
+	var nk_out: Vector3 = (chest_x * nk_side * 0.8 + chest_z * 0.6).normalized()
+	for _i in 6:
+		var nh: Dictionary = creature_surface(rd, neck_raw, NECK_R + 0.03, nk_side)
+		if nh.is_empty() or float(nh.dist) >= NECK_R: break
+		neck_raw += nk_out * (NECK_R - float(nh.dist))     # (by the distance alone, continuous: the nearest part's normal is not)
+	var neck_pos: Vector3 = rig.push_clear(neck_raw, NECK_R, surf, 0.35)
 	# FIX (stress J2): the neck kept at the standing 0.118 from the chest (Thalassa's ride neck is 0.15 out)
 	neck_pos = chest_pos + (neck_pos - chest_pos).normalized() * rig.neck_len
 	var head_pos: Vector3 = neck_pos + head_y * -0.008 + head_fwd * -0.004
