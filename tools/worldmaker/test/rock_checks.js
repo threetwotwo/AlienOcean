@@ -37,7 +37,9 @@ if (pre) {   // regrow from the pre-rock ground, measure the seam on the exporte
   else console.log('INFO envelope off: E1 flat ' + Math.round(flat) + ' m2, E5 end ' + Math.round(endMax) + ' m2'); }
 ok(seamOut === 0, 'K3 seam: drawn ground samples outside rock ' + seamOut + ' (0)');
 ok(trench === 0, 'K3b no trench: ground lowered > 0.1 m within 2 m outside the rock ' + trench + ' (0; was 1,749 before the 7 m skirt, reef life R1 11 Dec)');
-ok(m.roof_m2 >= 600 && m.roof_m2 <= 1200, 'K4 notch roofs ' + m.roof_m2 + ' m2 (600-1200)');
+// K4 roofs: the R4 notch roofs 600-1200 m2; a framework wall (R21) also roofs every plate shelf and head belly the critics asked for
+// (round 2 blind win: plates tie the lobes into one wall), so its bound is 600-2600 m2 with the overhang share F7 (wall_form.js) 0.12-0.30
+{ const hi = d.rock.framework ? 2600 : 1200; ok(m.roof_m2 >= 600 && m.roof_m2 <= hi, 'K4 roofs ' + m.roof_m2 + ' m2 (600-' + hi + (d.rock.framework ? ', framework wall' : '') + ')'); }
 const lv = (m.roof_levels || []).map(x => x[0]); const near = z => lv.some(v => Math.abs(v - z) <= 2.5);
 ok([-22, -37, -52].filter(near).length === 3, 'K4 roof levels at the three stillstands: ' + JSON.stringify(lv));
 ok(m.lit_tops_m2 >= 250, 'K5 lit ledge tops ' + m.lit_tops_m2 + ' m2 (>= 250)');

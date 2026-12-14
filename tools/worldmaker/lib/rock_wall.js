@@ -150,8 +150,8 @@ function grow(W, o) {
   // (alongF maxima, at least spurGap apart). Its outward reach follows the light (deepest short, widest near the top, so it
   // leans out), its cross-section is a rounded lobe whose width also follows the light, and its axis wanders a little with
   // depth. The voxel accretion below then only roughens it (few steps).
-  const spurs = [];
-  if (gr.spurs) { const cand = []; for (let j = 2; j < ny - 2; j++) { const y = Y(j); if (y < o.ends[0] + 6 || y > o.ends[1] - 6) continue; if (alongF[j] > gr.spurMin && alongF[j] >= alongF[j - 1] && alongF[j] >= alongF[j + 1]) cand.push([alongF[j], y]); }
+  const spurs = [], FW = gr.framework ? Object.assign({ gens: 5, rLo: 1.5, rK: 2.0, space: 0.8, cement: 2, lo: [-48, -26], hi0: -30, plateZ: -25, plate: 0.5, feed: 1.0, reachK: 1.3, zMin: -42, zMax: -9, out: 0.4, up: 0.2, sizeSig: 0, plateShare: 0, plateW: 1.4, plateH: 0.4, prune: false, chutes: null }, gr.framework) : null;
+  if (gr.spurs && !FW) { const cand = []; for (let j = 2; j < ny - 2; j++) { const y = Y(j); if (y < o.ends[0] + 6 || y > o.ends[1] - 6) continue; if (alongF[j] > gr.spurMin && alongF[j] >= alongF[j - 1] && alongF[j] >= alongF[j + 1]) cand.push([alongF[j], y]); }
     cand.sort((a, b) => b[0] - a[0]); for (const [f, y] of cand) if (spurs.every(sp => Math.abs(sp.y - y) >= gr.spurGap)) spurs.push({ y, f: Math.min(1.6, f), lean: hash3(Math.round(y * 10), 3, 0, o.seed) < 0.5 ? -1 : 1 });
     for (const sp of spurs) { const P = gr.prow; if (P && Math.abs(sp.y - P.y) < P.r) sp.prow = true; }
     for (const sp of spurs) { const jr = Math.max(0, Math.min(ny - 1, Math.round((sp.y - by0) / cs - 0.5))); sp.zc = EV ? zcJ[jr] : gr.top;
@@ -175,19 +175,63 @@ function grow(W, o) {
             const c = j * nx + i, qq = k * NXY + c; R[qq] = Math.max(R[qq], Math.min(1, Math.max(0, (1 - q) * hk))); } } } } }
   const gain = new Float32Array(N), WU = [gr.wOut, gr.wIn, gr.wSide, gr.wSide, gr.wUp, gr.wDown];   // rock at -x (grow out, east), +x, -y, +y, below (grow up), above
   const NBr = [-1, 1, -nx, nx, -NXY, NXY];   // neighbour of an air cell that holds the feeding rock
-  for (let st = 0; st < gr.steps; st++) { exposure(); gain.fill(0);
+  const cement = (steps, capped) => { for (let st = 0; st < steps; st++) { exposure(); gain.fill(0);
     for (let k = 1; k < nz - 1; k++) { const z = Z(k); if ((EV ? z > zcMax : z > gr.top) || z < gr.bottom) continue; const light = Math.exp((Math.min(z, gr.top) - gr.top) / gr.efold) * sm((z - gr.bottom) / 4);
       for (let j = 1; j < ny - 1; j++) { const y = Y(j); if (y < o.ends[0] || y > o.ends[1]) continue; const fx = face0[j * nz + k]; if (isNaN(fx)) continue; const rl = EV ? rollS((z - zfE) / (zcJ[j] - zfE)) : 1; if (rl <= 0) continue;
         // a buttress is a body, not a panel: its reach swells and narrows with depth (coral heads stacked on heads), so the
         // front is rounded in both directions and leans out toward the light; the prow keeps its extra reach
         const fj = alongF[j], rj = reachJ[j] * (gr.bodyMin + (1 - gr.bodyMin) * sm(0.5 + 0.9 * fbm3(0, y * 0.8, z * 0.5, gr.bodyLam, o.seed + 87, 2))) * (0.55 + 0.45 * sm((z - gr.bottom) / 18));
         for (let i = 1; i < nx - 1; i++) { const c = j * nx + i, q = k * NXY + c; if (R[q] >= 1) continue;
-          const de = X(i) - fx; if (de > rj) continue; const reachF = 1 - sm((de - 0.5 * rj) / (0.5 * rj));
+          const de = X(i) - fx; if (capped && de > rj) continue; const reachF = capped ? 1 - sm((de - 0.5 * rj) / (0.5 * rj)) : 1;
           let g = 0, hit = false; for (let e = 0; e < 6; e++) { const r = q + NBr[e]; if (R[r] <= 0.5) continue; hit = true; g += WU[e] * open[r]; }
           if (!hit || g <= 0) continue;
           const facing = Math.max(0, nxh[c] * sx + nyh[c] * sy);
           gain[q] = light * rl * fj * reachF * (0.35 + 0.65 * facing) * Math.pow(Math.min(1, g / gr.gnorm), gr.gpow); } } }
-    for (let k = 1; k < nz - 1; k++) for (let c = 0; c < NXY; c++) { const q = k * NXY + c; if (gain[q] > 0) R[q] = Math.min(1, R[q] + gr.rate * gain[q]); } }
+    for (let k = 1; k < nz - 1; k++) for (let c = 0; c < NXY; c++) { const q = k * NXY + c; if (gain[q] > 0) R[q] = Math.min(1, R[q] + gr.rate * gain[q]); } } };
+  // R21 FRAMEWORK (Fable design plans/level_design/r21/design_review.md): the face is grown as coral generations instead of
+  // swept spur bodies joined by a hard max (the full-height creases, no 2-6 m tier). Deepest first as the sea rose, each generation
+  // recruits dome heads (plates below plateZ) on the current surface where light x swell facing x recruitment x openness feed
+  // them (proud rock gets most, so heads stack on heads and spurs EMERGE), deposits them as a soft SUM (fillets, not creases),
+  // never fills air under rock (rock_head.py keep mask: notches and roofs stay open), then cements with a few uncapped accretion steps.
+  let fwHeads = 0, fwPruned = 0;
+  // R21 round 3 CHUTES (both round-2 critics: all convex, no vertical grooves or concave faces): where recruitment is poorest
+  // (alongF lows between the spurs) sand drains down the face; it abrades the rock and keeps larvae off, so grooves run down between
+  // the buttresses. chuteK(y, z): low alongF, the groove axis wandering a little with depth
+  const CH = FW && FW.chutes ? Object.assign({ lo: 0.25, hi: 0.55, wander: 1.5, lam: 10, w: 2.5, steps: 20, depth: 3 }, FW.chutes) : null;
+  const chuteAt = (j, z) => { if (!CH) return 0; const y = Y(j) + CH.wander * fbm3(0, Y(j), z, CH.lam, o.seed + 131, 2), jj = Math.max(0, Math.min(ny - 1, Math.round((y - by0) / cs - 0.5)));
+    const e = endEnv(Y(jj)); if (e < 0.98) return 0; return (1 - sm((alongF[jj] / e - CH.lo) / (CH.hi - CH.lo))) * sm((e - 0.98) / 0.02); };   // no chutes where the wall fades out (its ends: alongF is low there by the taper, not by poor recruitment; E5)
+  if (FW) { const sp2 = (4 / cs) | 0, dep = new Float32Array(N);
+    for (let g = 0; g < FW.gens; g++) { const tg = FW.gens > 1 ? g / (FW.gens - 1) : 1, lo = FW.lo[0] + tg * (FW.lo[1] - FW.lo[0]), hi = FW.hi0 + tg * (zcMax - FW.hi0);
+      exposure(); const acc = [], H = new Map(), hk = (x, y, z) => Math.floor(x / 4) + ',' + Math.floor(y / 4) + ',' + Math.floor(z / 4);
+      for (let k = 1; k < nz - 1; k++) { const z = Z(k); if (z < Math.max(lo, FW.zMin) || z > Math.min(hi, FW.zMax)) continue; const light = Math.exp((Math.min(z, gr.top) - gr.top) / gr.efold);
+        for (let j = 1; j < ny - 1; j++) { const y = Y(j), fx = face0[j * nz + k]; if (isNaN(fx)) continue; const rl = EV ? rollS((z - zfE) / (zcJ[j] - zfE)) : 1; if (rl <= 0) continue; const ee = endEnv(y);
+          for (let i = 1; i < nx - 1; i++) { const c = j * nx + i, q = k * NXY + c; if (live[c] <= 0 || R[q] < 0.5 || open[q] <= 0) continue;
+            const de = X(i) - fx, reachF = 1 - sm(de / (FW.reachK * reachJ[j])), facing = Math.max(0, nxh[c] * sx + nyh[c] * sy);
+            const feed = (1 - chuteAt(j, z)) * FW.feed * light * (0.35 + 0.65 * facing) * (0.15 + 0.85 * Math.min(1, alongF[j])) * Math.pow(open[q], 1.5) * rl * ee * live[c] * reachF;
+            if (hash3(i, j, k, o.seed + 1000 + g) >= feed) continue;
+            // R21 round 2 (both critics: near-uniform lobes = a bubble pile): head size spreads by recruitment luck and feed (sizeSig, log scale),
+            // and some heads grow as plates (plateShare: wide, thin, reaching out: the shelves that tie lobes into one wall)
+            const x = X(i), hs = 2 * hash3(i, j, k, o.seed + 1500 + g) - 1, r = (FW.rLo + FW.rK * light) * Math.exp(FW.sizeSig * (hs + 0.5 * (Math.min(1, alongF[j]) - 0.5))); let clash = false;
+            for (let a = -1; a <= 1 && !clash; a++) for (let bb = -1; bb <= 1 && !clash; bb++) for (let cc = -1; cc <= 1 && !clash; cc++) { const L = H.get((Math.floor(x / 4) + a) + ',' + (Math.floor(y / 4) + bb) + ',' + (Math.floor(z / 4) + cc)); if (L) for (const h2 of L) if (Math.hypot(h2.x - x, h2.y - y, h2.z - z) < FW.space * Math.max(r, h2.r)) { clash = true; break; } }
+            if (clash) continue; const hd = { x, y, z, r, i, j, k, plate: hash3(i, j, k, o.seed + 1700 + g) < FW.plateShare }; acc.push(hd); const kk = hk(x, y, z); if (H.has(kk)) H.get(kk).push(hd); else H.set(kk, [hd]); } } }
+      // deposit: centre out along the field gradient and up; a dome above plateZ, a flattened plate below (shingles, overhangs)
+      dep.fill(0);
+      for (const hd of acc) { const q0 = hd.k * NXY + hd.j * nx + hd.i; let gx = R[q0 - 1] - R[q0 + 1], gy = R[q0 - nx] - R[q0 + nx], gz = R[q0 - NXY] - R[q0 + NXY]; const gl = Math.hypot(gx, gy, gz) || 1; gx /= gl; gy /= gl; gz /= gl;
+        const r = hd.plate ? hd.r * FW.plateW : hd.r, rz = hd.plate ? FW.plateH * hd.r : hd.z < FW.plateZ ? FW.plate * r : r, cx = hd.x + FW.out * r * gx, cy = hd.y + FW.out * r * gy, cz = hd.z + FW.out * r * gz + (hd.plate ? 0 : FW.up * r);
+        const i0 = Math.max(1, Math.floor((cx - r - bx0) / cs)), i1 = Math.min(nx - 2, Math.ceil((cx + r - bx0) / cs)), j0 = Math.max(1, Math.floor((cy - r - by0) / cs)), j1 = Math.min(ny - 2, Math.ceil((cy + r - by0) / cs)), k0 = Math.max(1, Math.floor((cz - rz - bz0) / cs)), k1 = Math.min(nz - 2, Math.ceil((cz + rz - bz0) / cs));
+        for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * nx + i; if (live[c] <= 0) continue; const ex = (X(i) - cx) / r, ey = (Y(j) - cy) / r, ez = (Z(k) - cz) / rz, dist = Math.sqrt(ex * ex + ey * ey + ez * ez) * r;
+          const v = Math.max(0, Math.min(1, (r - dist) / (2 * cs))); if (v > 0) dep[k * NXY + c] += v * live[c]; } }
+      for (let q = NXY; q < N - NXY; q++) { if (dep[q] <= 0) continue; if (R[q] < 0.5 && R[q + NXY] >= 0.5) continue; R[q] = Math.min(1, R[q] + dep[q]); }   // keep mask: air under rock stays open
+      fwHeads += acc.length; cement(FW.cement, false); }
+    if (CH) { const Wc = new Float32Array(N);   // abrasion: only the face and what grew on it (x past the old face - depth), never the reef top
+      for (let k = 1; k < nz - 1; k++) { const z = Z(k); if (z > zcMax - 1 || z < gr.bottom - 14) continue; for (let j = 1; j < ny - 1; j++) { const fx = face0[j * nz + k]; if (isNaN(fx)) continue; const ck = chuteAt(j, z); if (ck <= 0.02) continue;
+          for (let i = 1; i < nx - 1; i++) { const c = j * nx + i; if (live[c] <= 0 || X(i) < fx - CH.depth) continue; Wc[k * NXY + c] = 22 * ck * live[c]; } } }
+      dissolve(Wc, CH.steps); }
+    // unsupported rock falls (critics: cap pieces read as detached, r01): solid not connected to the old rock (at or under T0) is removed
+    if (FW.prune) { const seen = new Uint8Array(N), st = []; for (let k = 0; k < nz; k++) for (let c = 0; c < NXY; c++) { const q = k * NXY + c; if (R[q] >= 0.5 && Z(k) <= T0[c]) { seen[q] = 1; st.push(q); } }
+      while (st.length) { const q = st.pop(); for (let e = 0; e < 6; e++) { const r2 = q + NB[e]; if (r2 >= 0 && r2 < N && !seen[r2] && R[r2] >= 0.5) { seen[r2] = 1; st.push(r2); } } }
+      for (let q = 0; q < N; q++) if (R[q] >= 0.5 && !seen[q]) { fwPruned += R[q] * cs * cs * cs; R[q] = 0; } } }
+  else cement(gr.steps, true);
   // 5. bioerosion along the window joint: a vertical plane across the prow (normal along y), in a soft bed at window.z
   const wn = o.window; if (wn) { const W2 = new Float32Array(N);
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const c = j * nx + i, x = X(i), y = Y(j); if (dOut[c] > 0.5 && G[c] > Z(0)) {
@@ -204,7 +248,7 @@ function grow(W, o) {
   // 7. smoothing (the voxel staircase), then surface nets
   let S = R; for (let p = 0; p < o.smooth; p++) { const S2 = new Float32Array(N); for (let q = 0; q < N; q++) { const k = (q / NXY) | 0, c = q - k * NXY, i = c % nx, j = (c - i) / nx;
       if (i < 1 || j < 1 || k < 1 || i >= nx - 1 || j >= ny - 1 || k >= nz - 1) { S2[q] = S[q]; continue; } let s = 4 * S[q]; for (let e = 0; e < 6; e++) s += S[q + NB[e]]; S2[q] = s / 10; } S = S2; }
-  return { S, spurs, grid: { nx, ny, nz, cs, x0: bx0, y0: by0, z0: bz0 }, G, band, dOut, lipX, conv, alongF, fallen_m3: +fallen.toFixed(1), ms: Date.now() - t0, opts: o };
+  return { S, spurs, framework_heads: fwHeads, framework_pruned_m3: +fwPruned.toFixed(1), grid: { nx, ny, nz, cs, x0: bx0, y0: by0, z0: bz0 }, G, band, dOut, lipX, conv, alongF, fallen_m3: +fallen.toFixed(1), ms: Date.now() - t0, opts: o };
 }
 
 // the understorey of a column: the top of the lowest solid run (what you see with every overhang taken away)
@@ -335,4 +379,21 @@ function seam(r, W2) {
     const e = r.G[c] - W2.drawn(x, -y, 2, W2.LIVE_OX, W2.LIVE_OZ); if (e > 0.10) { tr++; worst = Math.max(worst, e); if (twhere.length < 5) twhere.push([+x.toFixed(2), +y.toFixed(2), +e.toFixed(2)]); } }
   return { outside: bad, samples: n, where, trench: tr, trench_samples: tn, trench_worst: +worst.toFixed(2), trench_where: twhere };
 }
-module.exports = { seam, coarsen, split, measure, grow, mesh, recess, understorey, solidAt, DEF, fbm3, hash3 };
+// engine fit (R21, Fable design 2): when a framework wall overflows its triangle budget, QEM-decimate to the cap with open rims
+// frozen (tile and box edges stay put, so K2 and the seams hold); flat stretches pay, heads keep their triangles. Off when no cap.
+function fit(m, cap) {
+  const nt0 = m.idx.length / 3; if (!cap || nt0 <= cap) return m;
+  const { decimate } = require("./heads/decimate.js"), nv0 = m.pos.length / 3, E = new Map();
+  for (let t = 0; t < m.idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = m.idx[t + e], b = m.idx[t + (e + 1) % 3], k = a < b ? a * 4294967296 + b : b * 4294967296 + a; E.set(k, (E.get(k) || 0) + 1); }
+  const fr = new Uint8Array(nv0); for (const [k, c] of E) if (c === 1) { fr[Math.floor(k / 4294967296)] = 1; fr[k % 4294967296] = 1; }
+  const r = decimate(m.pos, m.idx, cap, 3, fr), used = new Int32Array(r.P.length / 3).fill(-1); let n = 0;
+  for (const v of r.I) if (used[v] < 0) used[v] = n++;
+  const pos = new Float32Array(n * 3), idx = new Uint32Array(r.I.length), nor = new Float32Array(n * 3);
+  for (let v = 0; v < used.length; v++) if (used[v] >= 0) for (let e = 0; e < 3; e++) pos[used[v] * 3 + e] = r.P[v * 3 + e];
+  for (let q = 0; q < r.I.length; q++) idx[q] = used[r.I[q]];
+  for (let t = 0; t < idx.length; t += 3) { const a = idx[t] * 3, b = idx[t + 1] * 3, c = idx[t + 2] * 3, ux = pos[b] - pos[a], uy = pos[b + 1] - pos[a + 1], uz = pos[b + 2] - pos[a + 2], wx = pos[c] - pos[a], wy = pos[c + 1] - pos[a + 1], wz = pos[c + 2] - pos[a + 2];
+    const nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; for (const q of [a, b, c]) { nor[q] += nx; nor[q + 1] += ny; nor[q + 2] += nz; } }
+  for (let v = 0; v < n; v++) { const l = Math.hypot(nor[3 * v], nor[3 * v + 1], nor[3 * v + 2]) || 1; nor[3 * v] /= l; nor[3 * v + 1] /= l; nor[3 * v + 2] /= l; }
+  return { pos, nor, idx };
+}
+module.exports = { fit, seam, coarsen, split, measure, grow, mesh, recess, understorey, solidAt, DEF, fbm3, hash3 };
