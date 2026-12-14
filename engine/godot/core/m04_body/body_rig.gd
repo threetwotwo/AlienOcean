@@ -2169,6 +2169,14 @@ func _forearm_roll(skel: Dictionary, dt: float) -> void:
 		# (a straight arm has no hinge to measure against: the stop eases in as the elbow bends, 3 -> 8 deg)
 		var w := smoothstep(0.05, 0.14, bend)
 		var r: Vector3 = hx.basis.x.normalized() * -side     # the thumb side of the hand (rig hand frame)
+		# ROOT (B90 at 60 Hz, 5.95 s: the stop turned a hand 90 deg in one tick as a wall touch handed it back): the roll is
+		# read from the thumb side's part ACROSS the forearm. A hand between a reflex's frame and the stroke's can stand
+		# with its thumb side along the forearm (the wrist bent 80-100 deg sideways; r.f 0.99): its part across is a sliver
+		# whose direction swings 130 deg with a few degrees of hand, and the stop followed it. The roll about the forearm
+		# is only a measure while the thumb side stands off the forearm's line: the stop fades out as it lies down along it
+		# (17 -> 37 deg off it). (That wrist itself is a fault of the blend, not a roll: see the arms worker's report.)
+		var r_f := r.dot((W - E).normalized()) if (W - E).length() > 1e-5 else 0.0
+		w *= smoothstep(0.3, 0.6, sqrt(maxf(0.0, 1.0 - r_f * r_f)))
 		var pu := _fa_phi(S, E, W, r, side) if w > 0.0 else NAN
 		var tgt := pu
 		if is_finite(pu):

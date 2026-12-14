@@ -50,6 +50,7 @@ const FOOT_W_RATE := 12.0    # 1/s: foot reflexes are quicker
 const CONTACT_W := 0.985     # weight at which the palm is on the surface
 const NOTICE := 0.22         # s the eyes are on a surface before the hand goes (JS 0.30 at a glide; she is slower here)
 const COOLDOWN := 0.55       # s after a touch lets go before the same hand may touch again (JS 0.70)
+const HAND_TURN_MAX := 12.0   # rad/s: and no faster than turns the hand this fast between the animation's frame and the reflex's (690 deg/s: a quick reach's forearm; the fingertips then pass at 2 m/s)
 const TGT_HL := 0.07         # s: target smoothing (re-aim, guard -> contact, balance -> catch)
 const SUB := 1.0 / 120.0
 const BEHIND := 0.14         # m: a touched point this far behind the shoulder (along her travel) is let go
@@ -818,6 +819,18 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 			var w0 := clampf(h.w, 0.0, 0.98)
 			path = maxf(gap_d, (_blend_hand(sh, a0, b0, w0 + 0.02, h.nudge_s) - _blend_hand(sh, a0, b0, w0, h.nudge_s)).length() / 0.02)
 		var w_rate: float = minf(W_RATE, vmax / maxf(path, 1e-3))
+		# ROOT (drawn checks D2 at 20 Hz: B92 hand_l 90 deg and hand_r 86, B10 hand_l 90 in one tick; the same 1400 deg/s at
+		# any rate): the weight's rate was capped by how fast it MOVES the hand (HAND_VMAX) and by nothing for how fast
+		# it TURNS it. Standing by a wall the hand at her thigh is a few cm from its place on the wall and 166 deg from
+		# the palm's frame: the weight ran at W_RATE and the frame, turned over the weight's first 0.6, came round in
+		# 0.12 s. The weight goes no faster than turns the hand HAND_TURN_MAX (the turn's steepest share of the weight,
+		# pose and drawn pass together: 1.9 / the turn's span)
+		if h.kind != "":
+			var t_span: float = TOUCH_TURN_W if h.tact else 0.6
+			if h.w < t_span and h.goal > h.w:     # (a reach; let go, the stroke takes the hand at its own pace)
+				var q_rel: Quaternion = (h.turn_p as Quaternion) if h.turn_p != null else _turn_carried(Quaternion((pose["hand" + k + "Mat"] as Transform3D).basis.orthonormalized()), Quaternion(h.basis.orthonormalized()), 0.0, null)
+				var t_ang := 2.0 * atan2(Vector3(q_rel.x, q_rel.y, q_rel.z).length(), q_rel.w)
+				if t_ang > 1e-3: w_rate = minf(w_rate, HAND_TURN_MAX * t_span / (1.9 * t_ang))
 
 		var tgt_rel := h.kind in POSE or h.rel
 		if h.nudge_s == Vector3.INF: h.nudge_s = h.pole_nudge; h.nudge_v = Vector3.ZERO
