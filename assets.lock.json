@@ -871,17 +871,17 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "143c2814f94cfa1069f413a7d82878aa",
-   "bytes": 26168,
-   "store": "project files assets/world/island_r20/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12 reef flat + R14 wall envelope + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts) + R18 place rock (The Arch, Unreal-era arch builder on the game ground) + R19 caves (locked Caves set, ground pushed under the sheet in its cells)"
+   "md5": "1d5af06387fb235d4546f7a2e6dff6b7",
+   "bytes": 27082,
+   "store": "project files assets/world/island_r21/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3 + R21 Outer Wall grown as coral generations: grow.framework, plates + size spread, unsupported rock falls; R18 Arch, R19/R20 caves + pillars)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "0212033b03b0fe4a51ee3d9e651fcd90",
+   "md5": "ac8564cb483f44870ebb9f6ef12ff086",
    "bytes": 720000,
-   "store": "project files assets/world/island_r19/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest) + R18 place rock (The Arch, Unreal-era arch builder on the game ground) + R19 caves (locked Caves set, ground pushed under the sheet in its cells)"
+   "store": "project files assets/world/island_r21/",
+   "built_by": "tools/worldmaker (ground recessed under the R21 framework Wall; S2b reef flat, S3h heads ground)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -1067,10 +1067,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
-   "built_by": "tools/worldmaker (S3 rock, level design R4) + R18 place rock (The Arch, Unreal-era arch builder on the game ground)",
-   "md5": "6d39ef52ee763a6ce6dba5ac71299974",
-   "bytes": 7699340,
-   "store": "project files assets/world/island_r18/"
+   "built_by": "tools/worldmaker (S3 rock, level design R21: Outer Wall grown as coral generations, Fable design plans/level_design/r21; won blind vs R14) + R18 place rock (The Arch)",
+   "md5": "347e4eb27f19204624e72882e5ec47f3",
+   "bytes": 8286620,
+   "store": "project files assets/world/island_r21/"
   },
   {
    "path": "engine/godot/assets/world/island/cave_rock.bin",

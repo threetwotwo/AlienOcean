@@ -151,7 +151,7 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
     const pieces = [], tile = 64, parts = [];
     const rc1 = Object.assign(RW.coarsen(r), { wall: true });
     for (const [lod, field] of [[0, r], [1, rc1]].concat(...placeR.map((pr, q) => [[0, Object.assign(pr, { place: placeMeas[q].name })], [1, Object.assign(RW.coarsen(pr), { place: placeMeas[q].name })]]))) {
-      const m = RW.mesh(field, gz, 1.0);
+      const m0 = RW.mesh(field, gz, 1.0), wc = man.rock.wall, m = field.place ? m0 : RW.fit(m0, lod === 0 ? wc.cap_l0 : wc.cap_l1);   // R21: wall caps (off when unset = today's bytes)
       for (const pc of RW.split(m, tile)) { const nv = pc.pos.length / 3, nt = pc.idx.length / 3, pad = (4 - nv % 4) % 4, b = Buffer.alloc(20 + nv * 24 + nt * 12 + nv + pad);
         b.writeInt32LE(lod, 0); b.writeInt32LE(pc.tx, 4); b.writeInt32LE(pc.ty, 8); b.writeUInt32LE(nv, 12); b.writeUInt32LE(nt, 16); let o = 20;
         for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.pos[i], o); for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.nor[i], o); for (let i = 0; i < nt * 3; i++, o += 4) b.writeUInt32LE(pc.idx[i], o);
@@ -160,10 +160,10 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
         parts.push(b); pieces.push({ lod, tx: pc.tx, ty: pc.ty, tris: nt, part: field === r || field.wall ? undefined : (field.place || undefined) }); } }
     const head = Buffer.alloc(8); head.write("AORP", 0); head.writeUInt32LE(parts.length, 4);
     const file = { name: "rock_wall.bin", bytes: Buffer.concat([head, ...parts]) };
-    const meas = RW.measure(r, W2); meas.tris_l1 = pieces.filter(p => p.lod === 1 && !p.part).reduce((a, p) => a + p.tris, 0);
+    const meas = RW.measure(r, W2); meas.tris_l1 = pieces.filter(p => p.lod === 1 && !p.part).reduce((a, p) => a + p.tris, 0); meas.tris_l0 = pieces.filter(p => p.lod === 0 && !p.part).reduce((a, p) => a + p.tris, 0);   // as written (after any R21 cap)
     for (let q = 0; q < placeR.length; q++) { const k3 = RW.seam(placeR[q], W2), nm = placeMeas[q].name; Object.assign(placeMeas[q], { seam_outside: k3.outside, trench: k3.trench, tris_l0: pieces.filter(p => p.lod === 0 && p.part === nm).reduce((a, p) => a + p.tris, 0), tris_l1: pieces.filter(p => p.lod === 1 && p.part === nm).reduce((a, p) => a + p.tris, 0) }); }
     if (placeR.length) meas.places = placeMeas;
-    return { island, pieces, file, recess: { cells: rc.cells.length, iters: rc.iters, worst_m: rc.worst }, meas, fallen: r.fallen_m3 };
+    return { island, pieces, file, recess: { cells: rc.cells.length, iters: rc.iters, worst_m: rc.worst }, meas, fallen: r.fallen_m3, framework: r.framework_heads ? { heads: r.framework_heads, pruned_m3: r.framework_pruned_m3 } : undefined };
   };
   const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
   const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
@@ -173,7 +173,7 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
     note: "'AORP', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (64 m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices, u8 sky per vertex (255 = nothing solid overhead) padded to 4 bytes; lod 0 = 0.5 m field (near), lod 1 = 1 m (far and the collision); the island grid is recessed under the rock (recess_cells), never holed",
     views: man.rock.wall.views || [],
     envelope: (man.rock.wall.grow && man.rock.wall.grow.envelope) ? true : undefined, ends: man.rock.wall.ends || undefined,   // R14: the wall's growth envelope on (checks E1/E5)
-    tile_m: 64, recess_cells: v.recess.cells, recess: v.recess, fallen_m3: v.fallen, measures: v.meas,
+    tile_m: 64, recess_cells: v.recess.cells, recess: v.recess, fallen_m3: v.fallen, framework: v.framework, measures: v.meas,
     pieces: v.pieces };
   return { island: v.island, file: v.file, desc, libMd5 };
 }
