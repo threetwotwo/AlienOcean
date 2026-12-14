@@ -64,6 +64,10 @@ var start_yaw := 0.0
 var start_pitch := 0.0
 var anchor := Vector3.ZERO
 var release_vel := Vector3.ZERO
+var release_from := Vector3.ZERO     # the creature's velocity as she let go (hers until then)
+var release_carry := Vector3.ZERO    # the share of it she keeps (release_vel's)
+var release_push := Vector3.ZERO     # her push up and out (release_vel's)
+const RELEASE_PUSH := 0.10           # of the release: her push off the creature comes in over this (0.08 s on a dolphin)
 var latch_dur := 1.02
 var release_dur := 0.82
 var cooldown := 0.0
@@ -428,7 +432,13 @@ func _step_ride(dt: float, s) -> bool:
 			var rt := u()
 			var push := smoothstep(0.0, 0.24, rt)
 			var glide := lerpf(1.0, 0.52, smoothstep(0.28, 1.0, rt))
-			var cur := release_vel * (lerpf(0.45, 1.0, push) * glide)
+			# ROOT (drawn frames, check_drawn D1: every dolphin ride's release, B51a at 7.20 s, her pelvis and all of her
+			# 28 mm in one tick at 60 Hz): letting go, her speed was SET to 0.45 of the release's (4.35 -> 1.48 m/s in one
+			# tick; Thalassa's releaseRide). She lets go with the creature's own speed, hers until then (release_from), and
+			# her push up and out and the water take it to the release's over the same 0.24 of it
+			# (her push off it comes at once, over RELEASE_PUSH of the release: eased in as slowly as the water's brake she
+			# stayed on its back while her legs came off their hold, a foot 13-34 mm in it, J15 B51h / B54a / B52a)
+			var cur := (release_from.lerp(release_carry, push) + release_push * smoothstep(0.0, RELEASE_PUSH, rt)) * glide
 			s.pos += cur * dt
 			s.vel = cur
 			if rt >= 1.0:
@@ -449,7 +459,10 @@ func _begin_release() -> void:
 	var dir := (fwd * fwd_push + up * 0.72 + right * side_push + Vector3(0, 0.16, 0)).normalized()
 	var cv: Vector3 = rider.velocity
 	var k := 0.25 if is_tail else 0.48
-	release_vel = Vector3(cv.x * k, cv.y * 0.25, cv.z * k) + dir * 1.95
+	release_carry = Vector3(cv.x * k, cv.y * 0.25, cv.z * k)
+	release_push = dir * 1.95
+	release_vel = release_carry + release_push
+	release_from = cv
 	_go("release")
 
 # ---------------------------------------------------------------- tick
