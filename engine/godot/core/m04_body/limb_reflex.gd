@@ -541,6 +541,14 @@ func _fingers(kind: String, side: float, sh: Vector3, pt: Vector3, n: Vector3, f
 	if f.length() < 1e-3: f = n.cross(fr.right)
 	return f.normalized()
 
+## where the elbow hangs for a kind: a nudge on the pole (the elbow keeps the bend the arm already has)
+static func _kind_nudge(kind: String, side: float, fr: Dictionary, tact: bool, n: Vector3) -> Vector3:
+	var side_v: Vector3 = fr.right * side
+	match kind:
+		"wall_touch": return -Vector3.UP * 0.20 + side_v * 0.08
+		"ceiling_brace": return side_v * 0.25 + fr.fwd * 0.06
+	return (n * 0.22 - fr.axis * 0.08 - side_v * 0.06) if tact else (-fr.axis * 0.15 + side_v * 0.10)     # (a resting arm's elbow up and back, not out: natural_critique F1)
+
 # ------------------------------------------------------------------ step
 ## Once a frame, after the rig's steps and before its skeleton pass. Returns the pose with the reflexing arms re-solved.
 func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) -> Dictionary:
@@ -789,11 +797,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 							h.tilt_off = tip + Basis(ax, tilt) * (h.tgt - tip) - h.tgt
 					h.basis = Basis(ax, tilt * relax) * h.basis
 			# the elbow keeps the bend the arm already has (no flip); a nudge to where it hangs for this kind
-			var side_v: Vector3 = fr.right * side
-			match h.kind:
-				"wall_touch": h.pole_nudge = -Vector3.UP * 0.20 + side_v * 0.08
-				"ceiling_brace": h.pole_nudge = side_v * 0.25 + fr.fwd * 0.06
-				_: h.pole_nudge = (h.n * 0.22 - fr.axis * 0.08 - side_v * 0.06) if h.tact else (-fr.axis * 0.15 + side_v * 0.10)     # (a resting arm's elbow up and back, not out: natural_critique F1)
+			h.pole_nudge = _kind_nudge(h.kind, side, fr, h.tact, h.n)
 			if h.phase in ["noticing", "reaching"] or (h.phase == "contact" and h.episode_t < 0.9):
 				glance = h.pt; glance_w = 1.0     # the eyes go to what the hand is going for, before it goes
 		h.reach = (h.tgt - sh).length() if h.kind != "" else INF

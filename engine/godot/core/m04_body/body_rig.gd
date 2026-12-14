@@ -2195,6 +2195,10 @@ func _forearm_roll(skel: Dictionary, dt: float) -> void:
 		if reflex != null and _reflex_on():
 			var rh = reflex.hands[sd.to_upper()]
 			if rh.kind != "": hold = clampf(rh.w * 4.0, 0.0, 1.0)     # (reaching too: a palm on its way to a wall rolled into it, B90 J50)
+			# (a palm that has let go is held by nothing: handed back, its roll is the forearm's again by the share the
+			# reflex has given up. Held at 4 w it stayed the reflex's until a quarter weight, and the turn back to the
+			# stroke's hand ran 28-75 deg past the stop for 0.1-0.3 s with only the elbow's swing to answer it, B90 D4)
+			if rh.phase == "withdrawing": hold = minf(hold, rh.w * rh.w)
 		var n := (W - S).normalized()
 		var th_want := 0.0
 		if is_finite(pu) and hold > 1e-4 and absf(tgt - pu) > 1e-5:
