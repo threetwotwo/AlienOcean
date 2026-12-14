@@ -2185,6 +2185,7 @@ var elbow_limit_on := true               # tests (J94): false = the arms as thei
 const FA_RANGE := Vector2(-0.087, 3.229)     # rad: -5 .. 185 deg (people: supination 85, pronation 80-90 from neutral)
 const FA_RATE := 8.0                         # rad/s the roll may be carried round to a stop
 var fa_prev := {"l": NAN, "r": NAN}
+var fa_held := {"l": false, "r": false}      # a stop holds the hand (or is letting it back into its range at FA_RATE)
 var forearm_limit_on := true                 # tests: false plants the old unlimited roll (check_drawn --fault)
 func _forearm_roll(skel: Dictionary, dt: float) -> void:
 	if thalassa_exact or not forearm_limit_on: return
@@ -2199,16 +2200,33 @@ func _forearm_roll(skel: Dictionary, dt: float) -> void:
 		# (a straight arm has no hinge to measure against: the stop eases in as the elbow bends, 3 -> 8 deg)
 		var w := smoothstep(0.05, 0.14, bend)
 		var r: Vector3 = hx.basis.x.normalized() * -side     # the thumb side of the hand (rig hand frame)
+		# ROOT (B90 at 60 Hz, 5.95 s: the stop turned a hand 90 deg in one tick as a wall touch handed it back): the roll is
+		# read from the thumb side's part ACROSS the forearm. A hand between a reflex's frame and the stroke's can stand
+		# with its thumb side along the forearm (the wrist bent 80-100 deg sideways; r.f 0.99): its part across is a sliver
+		# whose direction swings 130 deg with a few degrees of hand, and the stop followed it. The roll about the forearm
+		# is only a measure while the thumb side stands off the forearm's line: the stop fades out as it lies down along it
+		# (17 -> 37 deg off it). (That wrist itself is a fault of the blend, not a roll: see the arms worker's report.)
+		var r_f := r.dot((W - E).normalized()) if (W - E).length() > 1e-5 else 0.0
+		w *= smoothstep(0.3, 0.6, sqrt(maxf(0.0, 1.0 - r_f * r_f)))
 		var pu := _fa_phi(S, E, W, r, side) if w > 0.0 else NAN
 		var tgt := pu
 		if is_finite(pu):
 			var pc := clampf(pu, FA_RANGE.x, FA_RANGE.y)
 			var prev: float = fa_prev[sd]
+			var past := pu < FA_RANGE.x or pu > FA_RANGE.y
 			if is_finite(prev):
-				if pu < FA_RANGE.x or pu > FA_RANGE.y:     # (past a stop: the stop it came to, not the nearer one across the back)
+				if past:     # (past a stop: the stop it came to, not the nearer one across the back)
 					pc = FA_RANGE.x if absf(prev - FA_RANGE.x) < absf(prev - FA_RANGE.y) else FA_RANGE.y
-				pc = prev + clampf(pc - prev, -FA_RATE * dt, FA_RATE * dt)
+				# ROOT (drawn checks D2: B44 at 60 Hz, hand_r turned 118 deg in one tick at 8.23 s with the reflex idle): FA_RATE
+				# was put on every change of the roll, and the roll is measured against the elbow's hinge. A nearly straight
+				# arm's elbow swings round the arm in a tick or two (a few cm of elbow), the hinge with it, and a hand that
+				# kept still in the world was then DRAGGED round after the hinge at FA_RATE: the stop itself made the flip.
+				# The rate is for the one thing it was written for, a hand the stop holds coming off it (above all round
+				# to the other stop): a hand inside its range that no stop held last tick is left as its builder turned it.
+				if fa_held[sd]: pc = prev + clampf(pc - prev, -FA_RATE * dt, FA_RATE * dt)
+			fa_held[sd] = past or absf(pc - pu) > 1e-4
 			tgt = pu + (pc - pu) * w
+		else: fa_held[sd] = false
 		# a hand the reflex holds on a surface (or reaches for one) keeps its palm: for the held share the upper arm turns
 		# about the shoulder-to-wrist line (the elbow swings round, as a person's humerus rotates), the forearm rolls for the
 		# rest. The swing is carried (FA_SWING_RATE) both ways: it set in and let go in one tick, the arm jumped 22 cm (B90)
@@ -2216,6 +2234,10 @@ func _forearm_roll(skel: Dictionary, dt: float) -> void:
 		if reflex != null and _reflex_on():
 			var rh = reflex.hands[sd.to_upper()]
 			if rh.kind != "": hold = clampf(rh.w * 4.0, 0.0, 1.0)     # (reaching too: a palm on its way to a wall rolled into it, B90 J50)
+			# (a palm that has let go is held by nothing: handed back, its roll is the forearm's again by the share the
+			# reflex has given up. Held at 4 w it stayed the reflex's until a quarter weight, and the turn back to the
+			# stroke's hand ran 28-75 deg past the stop for 0.1-0.3 s with only the elbow's swing to answer it, B90 D4)
+			if rh.phase == "withdrawing": hold = minf(hold, rh.w * rh.w)
 		var n := (W - S).normalized()
 		var th_want := 0.0
 		if is_finite(pu) and hold > 1e-4 and absf(tgt - pu) > 1e-5:
@@ -2273,6 +2295,7 @@ func _fa_phi(S: Vector3, E: Vector3, W: Vector3, r_thumb: Vector3, side: float) 
 	var mid := (FA_RANGE.x + FA_RANGE.y) * 0.5
 	return mid + wrapf(atan2(r.dot(a), r.dot(h)) - mid, -PI, PI)
 
+var _dbg_t := 0.0
 func _elbow_side(skel: Dictionary) -> void:
 	if thalassa_exact: return     # (the Thalassa port's own arms, as its golden traces have them)
 	var cb: Basis = (skel["spine_03"] as Transform3D).basis.orthonormalized()
@@ -2982,6 +3005,8 @@ var _pd_carry := 0.0                             # 0..1: (r3 flow, T5) the arm i
 var _pd_elbow_rest := PD_ELBOW.x                 # rad: (living hover) the relaxed elbow's bend lifted off the flank this frame (PD_ELBOW.x; keeping her trim HV_TRIM_ELBOW)
 const PD_ELBOW_LOW := 0.30                     # rad: (swim r10) a relaxed elbow's bend while the upper arm hangs along the flank (17 deg: the arm trails soft, critique r9 fault 1 (d): 10-30)
 const PD_ELBOW_UP := Vector2(0.26, 0.61)       # rad: (swim r10) the upper arm's lift off the trunk's line over which a relaxed elbow's bend goes from PD_ELBOW_LOW to PD_ELBOW.x (15-35 deg: a soft arm's hand passes the hip line at ~25 deg; the float's upper arm is 35-55 deg up)
+const PD_POLE_TURN := 8.0                      # rad/s: the most a straightened arm's elbow side turns about the arm toward the drawn pose's (limb_reflex BEND_TURN: the same turn, handing an elbow back)
+const PD_ELBOW_TURN := 20.0                    # rad/s: the most the drawn elbow's side follows the pendulum's own elbow about the arm (the upper arm's turn about its own line: measured over B20/B21/B31/B44/B101 the pendulum's elbow goes round under 1000 deg/s but where it passes through the arm's line)
 const PD_SWIVEL := 20.0                        # 1/s2: the upper arm turns its elbow toward the drawn pose's side (its bend kept)
 const PD_TORSO := Vector4(0.115, 0.145, 0.090, 0.040)   # m: the trunk's half width at the chest and at the hips, its half depth; an arm's radius
 # (swim r9: PD_SCULL, round 8's take-up of the float's scull over a window of her pitch, is gone: it switched the
@@ -3016,6 +3041,7 @@ var _pd_pas := {}                              # side -> 0..1: how far the arm i
 var _pd_frame := 0.0                           # s: the frame the pendulum steps (update_swim's whole frame: its catch-up sub-steps see the frame's end state)
 var _pd_tk := {}                               # side -> her take-up of the arm: s into it, the arm's elbow and wrist in the chest's frame when it began (null: none)
 var _pd_act := {}                              # side -> her act on the arm last step (0 let go .. 1)
+var _po_tip := {}                              # side -> her tip as the pull last saw it live (s into it, the time, the pull's share of the arm): a tip cut short hands the arm back from there
 var _po_from := {}                             # side -> (swim r10) the arm (wrist, elbow, in the chest's frame) as her push-off's pull began
 var _pd_kt := {}                               # side -> (swim r10) her tone on the arm last step (a rise from relaxed starts her take-up)
 var _pd_sc := {}                               # side -> (swim r10) the scull's share last step (her take-up starts as it rises)
@@ -3070,10 +3096,25 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 		var pl_rel := pole - sh
 		var c_t := 2.0 * sqrt(k_tone)
 		var t_dn := (p_rel - c_rel).normalized()     # (swim r10) the trunk's line, down (the upper arm's lift is off it)
+		# ROOT (drawn checks D3: B21 tight turns, the right hand reversed 10 times in 0.5 s at 20 and at 60 Hz, the elbow's
+		# bend 13 -> 18 -> 15 -> 19 deg tick to tick): the sub-steps carried the shoulder along the frame (s_j) but took the
+		# TRUNK the arm is kept out of (_pd_torso) as it stands at the frame's end. Turning 1.5 rad/s the hip's flank
+		# swings 1-3 cm a frame under a trailing wrist: the whole of it came in the frame's first sub-step, and a
+		# penetration taken out in one sub-step is a speed (3 cm in 1/240 s: 7 m/s). The wrist was thrown off the hip, came
+		# back on her tone 0.1 s later and was thrown again: a limit cycle at any tick rate. The trunk turns through the
+		# frame with the shoulder (its frame from the last step's to this one's, sub-step by sub-step).
+		var c_rel0: Vector3 = st.get("cr", c_rel)
+		var p_rel0: Vector3 = st.get("pr", p_rel)
+		var br0: Vector3 = st.get("br", b_right)
+		var bb0: Vector3 = st.get("bb", b_belly)
 		var d_min := sqrt(a_len * a_len + b_len * b_len - 2.0 * a_len * b_len * cos(PI - deg_to_rad(138.0)))
 		for j in n:
 			var f := float(j + 1) / n
 			var s_j := sh0.lerp(sh, f)
+			var cr_j := c_rel0.lerp(c_rel, f)
+			var pr_j := p_rel0.lerp(p_rel, f)
+			var br_j := br0.lerp(b_right, f).normalized()
+			var bb_j := bb0.lerp(b_belly, f).normalized()
 			var ua := (e - s_j).normalized()
 			var fa := (w - e).normalized()
 			# the flow across each segment (its middle's speed through the water)
@@ -3130,14 +3171,15 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 				wp -= corr * 0.65
 				var q := wp - s_j
 				if q.length() < d_min: wp = s_j + q.normalized() * d_min
-				ep = ep.lerp(_pd_torso(ep, s_j + c_rel, s_j + p_rel, b_right, b_belly, side), on)
-				wp = wp.lerp(_pd_torso(wp, s_j + c_rel, s_j + p_rel, b_right, b_belly, side), on)
+				ep = ep.lerp(_pd_torso(ep, s_j + cr_j, s_j + pr_j, br_j, bb_j, side), on)
+				wp = wp.lerp(_pd_torso(wp, s_j + cr_j, s_j + pr_j, br_j, bb_j, side), on)
 			ep = s_j + (ep - s_j).normalized() * a_len
 			ev = (ep - e) / h
 			wv = (wp - w) / h
 			e = ep
 			w = wp
 	st.e = e; st.w = w; st.ev = ev; st.wv = wv; st.sh = sh; st.tw = tw; st.te = te; st.t = t_now
+	st.cr = chest - sh; st.pr = pelvis - sh; st.br = b_right; st.bb = b_belly
 	_pd[side] = st
 	# the solver's pole from the elbow (the drawn pose's while the arm is all but straight)
 	var u2 := (w - sh).normalized()
@@ -3146,7 +3188,42 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 	# (r3 flow, T5) an arm she carries clear of the sand that the stream all but straightens keeps the elbow's side it had
 	# (the drawn pole there is the hover's or the trail's, swinging across as the arm sweeps: the bend flipped)
 	if _pd_carry > 0.0 and st.has("pk"): pole_out = pole.lerp(sh + (st.pk as Vector3), _pd_carry)
-	if off.length() > 1e-5: pole_out = pole_out.lerp(e + off.normalized() * 0.30, smoothstep(0.01, 0.04, off.length()))
+	# ROOT (drawn checks D2: B44 at 60 Hz, the right upper arm's and forearm's frames turned 115-120 deg in one tick at
+	# 8.23 s, the hand's roll with them): as the stream straightened the arm (the elbow under 4 cm off the shoulder-wrist
+	# line) the pole went from the pendulum's own elbow side to the drawn pose's along a straight line between the two
+	# POINTS. With the drawn pole on the other side of the arm that line runs through the arm itself: the pole's side
+	# shrank to nothing and came out opposite, and the bend plane (every arm bone's frame about its own line) flipped in
+	# a tick. The elbow's side is a DIRECTION about the shoulder-wrist line, carried from the last frame: the pendulum's
+	# own elbow sets it by how far that elbow stands off the line, and for the rest it TURNS about the line toward the
+	# drawn pole's side at most PD_POLE_TURN (round the arm, never through it; the way round once begun is kept).
+	var pd_d := pole_out - sh
+	pd_d -= u2 * pd_d.dot(u2)
+	var pw := smoothstep(0.01, 0.04, off.length())
+	var dir0: Vector3 = st.get("pdir", Vector3.ZERO)
+	dir0 -= u2 * dir0.dot(u2)
+	if on <= 0.0 or dir0.length() < 1e-4 or thalassa_exact:     # (no side carried yet: as it was)
+		if off.length() > 1e-5: pole_out = pole_out.lerp(e + off.normalized() * 0.30, pw)
+		var d_new := pole_out - sh
+		d_new -= u2 * d_new.dot(u2)
+		st.pdir = d_new.normalized() if d_new.length() > 1e-4 else Vector3.ZERO
+		st.pa = 0.0
+	else:
+		dir0 = dir0.normalized()
+		var a_p := 0.0     # rad about the arm's line from the carried side to the pendulum's elbow, and to the drawn pole's side
+		if off.length() > 1e-5: a_p = atan2(dir0.cross(off).dot(u2), dir0.dot(off))
+		var a_d := 0.0
+		if pd_d.length() > 1e-4:
+			a_d = atan2(dir0.cross(pd_d).dot(u2), dir0.dot(pd_d))
+			a_d += TAU * roundf((float(st.get("pa", 0.0)) - a_d) / TAU)     # (the way round it was already turning)
+		var a_step := clampf(a_d, -PD_POLE_TURN * dt, PD_POLE_TURN * dt)
+		st.pa = a_d - a_step
+		# (and the pendulum's elbow is a free point on two rods: stretched straight it passes THROUGH the shoulder-wrist line
+		# and bends out the far side, 6600-7800 deg/s about the arm at 2-4 cm off it, B44 8.2 s. A person's elbow is a hinge
+		# and comes round by the upper arm turning about its own line: followed at PD_ELBOW_TURN at most)
+		a_p = clampf(a_p, -PD_ELBOW_TURN * dt, PD_ELBOW_TURN * dt)
+		var dir1 := dir0.rotated(u2, a_p * pw + a_step * (1.0 - pw))
+		st.pdir = dir1
+		pole_out = e + dir1 * 0.30
 	st.pk = pole_out - sh
 	return {"w": w, "e": e, "pole": pole_out}
 
@@ -4539,9 +4616,26 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var po_w := 0.0
 			var po_act := 0.0
 			var pt: float = s.tip_time()
+			# ROOT (drawn checks D1: B44 at 2.62 s, B91/B91b/B91x at 2.7 s, both forearms and hands 24-37 mm in one tick, 48 mm
+			# a tick from rest): the pull hands the arm back over the tip's last 16 % (po_own), and a tip the motor ENDS short
+			# of that (tip_time -1 with po_own still 1: she slowed or dived before she was level) dropped the pull's whole
+			# share in that tick: the aim jumped 15-20 cm from the pull's finish to the held trail and her tone (PD_K.x) took
+			# the arm there in three ticks. A tip that ends with the pull still holding the arm hands it back over
+			# PD_HANDOFF_S (the pull's clock runs on from where the tip left it)
+			var po_rel := 1.0
+			var po_cut := false
+			if pt < 0.0 and _po_tip.has(side):
+				var po_el: float = total_time - float(_po_tip[side].t)
+				if pd_on > 0.0 and po_el >= 0.0 and po_el < PD_HANDOFF_S and float(_po_tip[side].own) > 1e-3:
+					pt = float(_po_tip[side].pt) + po_el
+					po_rel = 1.0 - smoothstep(0.0, PD_HANDOFF_S, po_el)
+					po_cut = true
+				else: _po_tip.erase(side)
 			if pd_on > 0.0 and pt >= 0.0:
 				var po_p := smoothstep(0.0, PO_PULL_S, pt)
 				var po_own := 1.0 - smoothstep(0.84, 1.0, s.tip_progress(PO_OWN_SPAN))     # (r3c: over PO_OWN_SPAN at least)
+				if po_cut: po_own = float(_po_tip[side].own) * po_rel
+				else: _po_tip[side] = {"pt": pt, "t": total_time, "own": po_own}
 				po_w = po_p * po_own
 				po_act = 1.0 - smoothstep(PO_PULL_S, PO_PULL_S + 0.35, pt)
 				# (swim r10; critique r9 fault 1: after the pull both arms stopped with the upper arm out 39-53 deg, the
@@ -6842,6 +6936,15 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 	var leg_l: Dictionary = leg.call(hip_l, sp.legL, wp.legL, -1.0)
 	var leg_r: Dictionary = leg.call(hip_r, sp.legR, wp.legR, 1.0)
 	var hb := func(ik: Dictionary, side: float) -> Transform3D:
+		if not thalassa_exact:
+			# ROOT (drawn checks D2: B17 at 12.27 and 21.8 s, B41 at 4.75 s, both hands turned 41-61 deg in one tick with the
+			# reflex idle; it showed once the forearm's stop no longer dragged every hand at FA_RATE): the blend built its
+			# own hand frame (the forearm's line and a fixed back), which is neither the swim pose's hand nor the walk
+			# pose's, so the hand turned in the one tick the blend took over from the swim pose and again as it handed over
+			# to the walk pose. As the chest and pelvis frames below: the hand turns from the swim pose's to the walk
+			# pose's (equal to each at the ends), on the blended wrist.
+			var hk := "handLMat" if side < 0.0 else "handRMat"
+			return Transform3D(Basis(Quaternion(_ortho(sp[hk].basis)).slerp(Quaternion(_ortho(wp[hk].basis)), t)), ik.eff)
 		var fd := BM.nrm(ik.eff - ik.mid)
 		var zb := BM.nrm(right * (side * 0.65) + ortho_back * 0.55)
 		var xa := BM.nrm(fd.cross(zb))
