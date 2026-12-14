@@ -57,3 +57,12 @@ Critic asks -> root change in the builder:
 - (e) sand skirt at side/lee feet (blurred: nearest-rock field jumps made creases), scoured up-current foot kept; final floor smoothed 8 cm.
 r5 per view pav/rub/hash/fine: key 10/7/37/47, gate 12/6/42/40, wide 18/7/33/45, player 12/6/31/53. R16 26/26. Hash runs over its band
 on purpose (the critic asked for a broad band); lever band outer edge.
+
+## Round 3 (0.3.0, critic r2 asks: fable_v8_floor_r2_pair.md)
+- Rubble colour root: rock COLOR_0 is linear; r2 raised it to 2.2 again (near-black chips). Now rock family, half-way to the rock median, 25 % less chroma, never below the rock median value.
+- Aprons: no colony clusters; edge clusters only within one rock radius (apron_rock_r, capped 1.5 m), graded (smaller outward), knuckles tight.
+- Pavement = broad slabs only: metaball over free colonies (slab_sigma .95) + hero rock (hero_sigma 1.3, roles 'focal bommie') + gate lane; 11 cm proud, sand laps the edges; stripped hollows elsewhere keep a 3 cm coarse lag (hash), warped (scour_warp) so they aren't discs.
+- Rock bases buried 7 % of height in a sand skirt (bury, bury_r).
+- Seagrass: piece lookup now falls back from the style dir to the store (the bed never loaded in r1-r2); darker pocket, ragged edge, 250 stray shoots (shoots.glb, rig material 'grass').
+- rig_floor 0.3.0: neutral limestone grey a value step under the sand; hash a value step darker, not warmer; lighter rubble gaps.
+- r6 view pav/rub/hash/fine: key 43/4/26/27, gate 23/4/38/36, wide 52/2/22/23, player 35/2/24/39, school 0/1/34/64. R16 26/26.

@@ -1,4 +1,4 @@
-"""rig_floor 0.1.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
+"""rig_floor 0.3.0: load a layered_floor.py output into a Blender scene (the v8 key-frame rig, scene_v8.py; any Cycles/EEVEE scene).
 
 add(dir, sandm, vc_material=None, hide=None) -> dict(soft=obj, hard=obj, rubble=obj, hard_objs=[...])
   - floor_soft.glb + floor_hard.glb: one continuous floor split by substrate. Both take M_FloorLayers, a copy of the scene's sand material
@@ -72,25 +72,26 @@ def floor_material(sandm, flow):
         return n.outputs[2]
     def lin(c): return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c)
     # pavement: pale limestone with a turf / coralline patina at 0.2-1 m, solution pits darker
-    nz = node('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 1.6; nz.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], nz.inputs['Vector'])
+    nz = node('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 3.0; nz.inputs['Detail'].default_value = 4.0; L.new(geo.outputs['Position'], nz.inputs['Vector'])
     pit = node('ShaderNodeTexVoronoi', feature='SMOOTH_F1'); pit.inputs['Scale'].default_value = 9.0; L.new(geo.outputs['Position'], pit.inputs['Vector'])
-    patina = mixc(nz.outputs['Fac'], lin((0.74, 0.75, 0.71)), lin((0.62, 0.65, 0.60)))   # limestone: cooler and 15-20 % darker than the sand (critic r1 ask b), turf-grey patina
-    pinkk = math_('GREATER_THAN', nz.outputs['Fac'], 0.66)
-    patina = mixc(math_('MULTIPLY', pinkk, 0.5), patina, lin((0.76, 0.66, 0.66)))
-    pavc = mixc(math_('MULTIPLY', math_('LESS_THAN', pit.outputs['Distance'], 0.18), 0.45), patina, lin((0.36, 0.36, 0.30)))
+    # r3 (critic r2): cooler grey, ONE value step darker than the sand; pits and coralline mild (nothing darker than rock shadows)
+    patina = mixc(nz.outputs['Fac'], lin((0.67, 0.66, 0.62)), lin((0.53, 0.54, 0.50)))   # neutral limestone grey (cool grey read blue under water, r3a)
+    pinkk = math_('GREATER_THAN', nz.outputs['Fac'], 0.68)
+    patina = mixc(math_('MULTIPLY', pinkk, 0.3), patina, lin((0.70, 0.63, 0.63)))
+    pavc = mixc(math_('MULTIPLY', math_('LESS_THAN', pit.outputs['Distance'], 0.18), 0.35), patina, lin((0.52, 0.53, 0.50)))
     # shell hash: the sand, coarser and paler, with whole-shell flecks 1-3 cm (bright) and a few dark grains
     fl = node('ShaderNodeTexVoronoi'); fl.inputs['Scale'].default_value = 45.0; fl.inputs['Randomness'].default_value = 1.0; L.new(geo.outputs['Position'], fl.inputs['Vector'])
     fle = math_('LESS_THAN', fl.outputs['Distance'], 0.22)
     one = math_('ADD', fl.outputs['Distance'], 1e9); one = math_('GREATER_THAN', one, 0.0)   # constant 1 as a socket
-    hashc = mixc(math_('MULTIPLY', fle, 0.45), mixc(math_('MULTIPLY', one, 0.55), sand_col, lin((0.80, 0.70, 0.54))), lin((0.93, 0.90, 0.82)))   # coarse shell sand: darker and warmer than the fine sand (critic r1 ask c)
+    hashc = mixc(math_('MULTIPLY', fle, 0.3), mixc(math_('MULTIPLY', one, 0.5), sand_col, lin((0.74, 0.71, 0.63))), lin((0.90, 0.88, 0.82)))   # coarse shell sand: a value step darker, NOT warmer (r2: a second warm vs the orange accent)
     # under the rubble pieces: sand caught between them, darkened by the pieces' shade
-    rubc = mixc(math_('MULTIPLY', one, 0.55), sand_col, lin((0.50, 0.49, 0.40)))
+    rubc = mixc(math_('MULTIPLY', one, 0.45), sand_col, lin((0.62, 0.60, 0.54)))
     # weighted sum
     def scale(c, w):
         n = node('ShaderNodeVectorMath', operation='SCALE'); L.new(c, n.inputs[0]); L.new(w, n.inputs['Scale']); return n.outputs[0]
     def add(a, b_):
         n = node('ShaderNodeVectorMath', operation='ADD'); L.new(a, n.inputs[0]); L.new(b_, n.inputs[1]); return n.outputs[0]
-    bedc = mixc(math_('MULTIPLY', one, 0.6), sand_col, lin((0.62, 0.58, 0.46)))   # organic sediment under the meadow
+    bedc = mixc(math_('MULTIPLY', one, 0.65), sand_col, lin((0.56, 0.54, 0.44)))   # organic sediment pocket under the meadow (r3: darker)
     finec = mixc(sepb.outputs[2], sand_col, bedc)
     col = add(add(scale(pavc, pav), scale(rubc, rub)), add(scale(hashc, hsh), scale(finec, fine)))
     L.new(col, b.inputs['Base Color'])
@@ -121,4 +122,11 @@ def add(d, sandm, vc_material=None, hide=None, flow=(0.7, -0.7)):
             o.data.materials.clear()
             if vc_material: o.data.materials.append(vc_material('rubble', attr, None))
             o.name = 'floor_rubble'; out['rubble'] = o; out['hard_objs'].append(o)
+    p = os.path.join(d, 'shoots.glb')   # stray seagrass shoots in the meadow fringe (r3)
+    if os.path.exists(p):
+        for o in _import(p):
+            attr = o.data.color_attributes[0].name if len(o.data.color_attributes) else ''
+            o.data.materials.clear()
+            if vc_material: o.data.materials.append(vc_material('grass', attr, None))
+            o.name = 'floor_shoots'; out['shoots'] = o
     return out
