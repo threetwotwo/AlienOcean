@@ -29,6 +29,7 @@ class Foot:
 	var toe_pitch := 0.0
 	var lean_pk := 0.0     # the roll its lean alone gave it, last planted tick
 	var pre_prev := NAN    # its pre-swing roll's planned pitch, last tick (NAN: not in it)
+	var pre_t := 0.0       # s it has been in its pre-swing roll (0: not in it)
 	var toe0 := 0.0     # toe pitch at take-off (the swing's own pitch blends in from it)
 	var heel_kick := 0.0
 	var down_t := 0.0     # s since it touched down (the run's stance clock)
@@ -263,7 +264,14 @@ func preswing_roll(key: String, pk: float, tau := 0.0) -> float:
 	## between CONTACTS, and the other foot is in contact pre_lead before its swing ends (the eased end, see
 	## WALK_CREEP_OUT): the roll had the 0.084 s left after that instead of the 0.12 s, and through the first 0.036 s of
 	## the double support the leg stretched to hold a foot rolled by its lean only. The roll runs contact to toe-off
-	return lerpf(pk, maxf(pk, ROCKER_MAX), walk_lvl_last * smoothstep(-pre_lead, pre_roll_s, _since_weight(key, tau)))
+	## ROOT (drawn frames, B2 walking on from a stand: the first foot's roll 0 -> 37 deg in two ticks, ankle 4-5 cm a tick):
+	## the roll's clock is the double support's, counted from the other foot's contact, and the planted foot takes the
+	## roll only while it is the trailing one (stance: preswing_on and behind her hip). From a stand that contact was
+	## seconds ago: the clock had run out, and the tick the foot came to trail her hip the whole roll was due at once
+	## (it came in at the pace of her speed crossing the walk's threshold, walk_lvl 0 -> 1 in a few ticks). A roll
+	## takes its time from when it begins: the other foot's contact or this foot's own start of it (pre_t), whichever
+	## came last. Walking on, the two are the same moment (the foot trails before the other lands) and nothing changes
+	return lerpf(pk, maxf(pk, ROCKER_MAX), walk_lvl_last * smoothstep(-pre_lead, pre_roll_s, minf(_since_weight(key, tau), feet[key].pre_t + tau - pre_lead)))
 func preswing_on(key: String) -> bool:
 	## the planted foot `key` is the trailing one of a double support by the walk's plan: the other foot is in contact
 	## in front (landed last, or within pre_lead of its swing's end)
@@ -788,7 +796,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# pre-swing (people: knee 5 -> 40 deg, foot rolled to ~60 deg while the other foot takes the weight): once
 				# the other foot is down in front, the trailing foot rolls on over its ball (the ball stays put, the knee
 				# bends) over people's double-support time, and leaves the ground at its most rolled
-				if preswing_on(key) and trail_fwd < 0.0:
+				f.pre_t = f.pre_t + sdt if (preswing_on(key) and trail_fwd < 0.0) else 0.0
+				if f.pre_t > 0.0:
 					f.lean_pk = -late_peel
 					late_peel = minf(late_peel, -preswing_roll(key, -late_peel) * rocker_gain)
 					pre_tgt = late_peel
@@ -933,6 +942,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			if wl > 0.0:
 				# (the pre-swing roll goes on through the eased start, the toes still on the ground: by the same rule)
 				if is_finite(f.pre_prev) and not feet[ok_].stepping and last_stepped == ok_:
+					f.pre_t += sdt
 					var pre_now: float = minf(f.pre_prev, -preswing_roll(key, f.lean_pk) * rocker_gain)
 					f.toe0 += pre_now - f.pre_prev
 					f.pre_prev = pre_now

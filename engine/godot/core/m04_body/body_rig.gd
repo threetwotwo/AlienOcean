@@ -74,6 +74,18 @@ func _pivot_off(tp: float) -> Vector2:
 	var bly := 0.11 + fd_ball; var slz := 0.048 + fd_ank; var hlb := 0.026 + fd_heel     # (lever 3a: this foot's plate)
 	if tp < 0.0: return Vector2(bly * (1.0 - cos(tp)) - slz * sin(tp), -bly * sin(tp) - slz * (1.0 - cos(tp)))
 	return Vector2(hlb * (cos(tp) - 1.0) - slz * sin(tp), hlb * sin(tp) - slz * (1.0 - cos(tp)))
+func _swing_pivot(foot_k: String, t: float, tp: float, sfw: Vector3, roll_w: float) -> Vector3:
+	## where a swinging foot's ankle is drawn from the swing plan's spot (the plan is the ball's path, the flat foot's
+	## ankle spot): what is left of the planted pivot offset (faded over the swing's first third) and, walking on level
+	## ground, where the foot's pitch about its ball puts the ankle. One rule for the drawn ankle (shore_leg) and for
+	## the leg the plan is made with (the swing's hold)
+	var fade_c: float = 1.0 - smoothstep(0.0, 0.35, t)
+	var adj: Vector3 = pivot_carry[foot_k] * fade_c
+	if roll_w > 0.0:
+		var o_now: Vector2 = _pivot_off(clampf(tp, -FootPlacer.ROCKER_MAX, FootPlacer.WALK_HEEL_STRIKE))
+		var o_was: Vector2 = _pivot_off(pivot_tp[foot_k]) * fade_c
+		adj += (Vector3(sfw.x, 0, sfw.z) * (o_now.x - o_was.x) + Vector3.UP * (o_now.y - o_was.y)) * roll_w
+	return adj
 var plant_fresh := {"L": true, "R": true}
 const SWIM_SOLE_CLEAR := 0.015
 const SWIM_WALL_CLEAR := 0.22    # swimming: the legs start tucking away from a rock face this far off it (foot half-width 3.5 cm,
@@ -6019,8 +6031,25 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var st_on: bool = not st_o.stepping and not s.shore_is_airborne
 			var st_p: Vector3 = st_o.pos
 			var pr_h := Vector3.DOWN.cross(pf_h) * side
+			# ROOT (drawn frames, the ball 3 cm and the ankle 4.5 cm up in the take-off tick of every walking step, then
+			# still: Gary's "limbs snapping"): the plan was made with a leg the foot is not drawn with. The swing's plan is
+			# the ball's path (its spot is where the ankle of a FLAT foot would be), and the ankle is drawn where the
+			# foot's pitch about its ball puts it from there (_swing_pivot: rolled at toe-off, up to 10 cm ahead of and 9 cm
+			# above the flat spot, so nearer the hip). The hold asked whether the leg reaches the FLAT spot: at toe-off, the
+			# trailing leg near full stretch, it does not (0.726 m of a 0.695 m reach, B2), so the hold raised the plan's
+			# sole 3.1 cm in the first swing tick, and the pivot offset then went on top of that. Planted, the same leg was
+			# solved to the pivoted ankle (ft + adj) and reached it. The hold is asked for the ankle that is drawn
+			var sw_piv := Vector3.ZERO
+			if fst.stepping and not s.shore_is_airborne and get_floor != null:
+				var fwf0 := Vector3(-sin(fst.yaw), 0, -cos(fst.yaw))
+				var fn0: Vector3 = get_normal.call(fst.pos.x, fst.pos.z) if get_normal != null else s.shore_floor_normal
+				if fn0.y < 0.56: fn0 = s.shore_floor_normal
+				var spj0 := fwf0 - fn0 * fwf0.dot(fn0)
+				var rw0: float = world_foot_placer.rocker_w() * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
+				if pivot_carry[sw_key].length() > 1e-4 or rw0 > 0.0:
+					sw_piv = _swing_pivot(sw_key, fst.t, fst.toePitch, BM.nrm(spj0) if spj0.length() > 1e-4 else fwf0, rw0)
 			hold = func(p: Vector3) -> Vector3:
-				var q := _leg_hold(hip, p, side, pf_h, ext0, a0, abd0, thigh_len, shin_len, reach0, add0)
+				var q := _leg_hold(hip, p + sw_piv, side, pf_h, ext0, a0, abd0, thigh_len, shin_len, reach0, add0) - sw_piv
 				if st_on:
 					var need_x: float = SWING_PASS * (1.0 - smoothstep(0.10, 0.24, absf((q - st_p).dot(pf_h)))) - (q - st_p).dot(pr_h)
 					if need_x > 0.0: q += pr_h * need_x
@@ -6415,12 +6444,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# the carried offset still fades)
 			var roll_w: float = world_foot_placer.rocker_w() * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
 			if fst.stepping and not s.shore_is_airborne and (pivot_carry[foot_k].length() > 1e-4 or roll_w > 0.0):
-				var fade_c: float = 1.0 - smoothstep(0.0, 0.35, fst.t)
-				adj = pivot_carry[foot_k] * fade_c
-				if roll_w > 0.0:
-					var o_now: Vector2 = _pivot_off(clampf(fst.toePitch, -FootPlacer.ROCKER_MAX, FootPlacer.WALK_HEEL_STRIKE))
-					var o_was: Vector2 = _pivot_off(pivot_tp[foot_k]) * fade_c
-					adj += (Vector3(sfw.x, 0, sfw.z) * (o_now.x - o_was.x) + Vector3.UP * (o_now.y - o_was.y)) * roll_w
+				adj = _swing_pivot(foot_k, fst.t, fst.toePitch, sfw, roll_w)
 				pivot_off[foot_k] = adj
 				if adj.length() > 1e-4:
 					solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
