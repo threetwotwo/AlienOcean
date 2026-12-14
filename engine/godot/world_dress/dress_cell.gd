@@ -271,6 +271,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		if e.kind != "skirt" and e.kind != "grass":   # the sand it was seated on, for the sediment skirt
 			for mi in h.find_children("*", "MeshInstance3D", false, false): (mi as MeshInstance3D).set_instance_shader_parameter("seat_y", gy)
 		h.global_position.y += dy; rep.seated += 1; rep.dy.append(snappedf(dy, 0.001)); moved[h.get_node("Body").get_rid()] = dy
+		e["seat_rid"] = hit.rid; e["seat_probe"] = probe
 	# cameras stand on the sand like the items: the key frame's heights (cam 1.05 m, look 0.58 m) are over ITS sand (z 0). r7: on the
 	# drawn floor (0.17 m under the anchor here) an anchor-relative camera stood 1.22 m up, so the near corals sat ~7 % low in frame.
 	var excl2 := []
@@ -286,9 +287,25 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		_cam_ground[cn] = g
 	rep["cam_ground"] = _cam_ground
 	var nconf := 0
+	var conf_gy := {}   # conformed skirt body RID -> the sand height it was built over (its seat)
 	for e in items:
-		if e.kind == "skirt" and e.item.get("conform", false): nconf += _conform_skirt(e, space, excl2)
-	if nconf: rep["conformed_verts"] = nconf
+		if e.kind == "skirt" and e.item.get("conform", false):
+			nconf += _conform_skirt(e, space, excl2)
+			conf_gy[e.node.get_node("Body").get_rid()] = e.node.global_position.y - (float(e.item.at[2]) if e.item.at.size() > 2 else 0.0)
+	if nconf:
+		rep["conformed_verts"] = nconf
+		# foot3 (lead A33: stones and the coral lump re-seated on the ramp looked perched): an item seated on a conformed skirt sat on its
+		# un-laid surface; the laid surface there moved by (floor under it - the skirt's seat), the same shift _conform_skirt gave its vertices
+		var res := []
+		for e in items:
+			if e.kind == "skirt" or not e.has("seat_rid") or not conf_gy.has(e.seat_rid): continue
+			var pr: Vector3 = e.seat_probe
+			var q3 := PhysicsRayQueryParameters3D.create(Vector3(pr.x, 20.0, pr.z), Vector3(pr.x, -20.0, pr.z)); q3.exclude = excl2; q3.collide_with_areas = false
+			var h3 := space.intersect_ray(q3)
+			if h3.is_empty(): continue
+			var dd := float(h3.position.y) - float(conf_gy[e.seat_rid])
+			e.node.global_position.y += dd; res.append(snappedf(dd, 0.001))
+		rep["reseated_on_conform"] = res
 	if join: rep["join"] = _bake_join(space)
 	_space = space; _excl = excl2
 	return rep

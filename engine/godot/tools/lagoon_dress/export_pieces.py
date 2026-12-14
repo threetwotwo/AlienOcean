@@ -53,6 +53,7 @@ def skirt_fill(V, GX, GY, d, Hb, foot_h=0.35, reach=0.6, soft=False):
     # fill3 (A20 wide: a dark sliver where the arch's upper mass overhangs a leg's outer foot): only an ENCLOSED roof (the gate: roof over half
     # of a 0.65 m neighbourhood) limits the fill; a bulge over the outer foot does not
     from scipy.ndimage import uniform_filter
+    under_raw = under.copy()
     encl = uniform_filter(under.astype(float), size=13, mode='constant')
     under = under & (encl > 0.5)
     r = np.where(under, 0.2, reach)
@@ -60,8 +61,16 @@ def skirt_fill(V, GX, GY, d, Hb, foot_h=0.35, reach=0.6, soft=False):
     H = np.where(d < 0, Hb * np.clip(1 - (df - 0.15) / 0.45, 0, 1), Hb)
     if soft:   # foot2 (14 Dec, lead A29 gate: "a grey hard-edged slab / straight dark shelf in the arch threshold"): the roof cut was a step
         # (full bank one cell, apron the next); here the bank fades over the roof's enclosure ramp (blurred twice), so the threshold slopes
-        u = uniform_filter(np.clip((encl - 0.3) / 0.4, 0, 1) * (under | (encl > 0.3)), size=9, mode='nearest')
-        H = H * (1 - u) + u * H * np.clip(1 - df / 0.2, 0, 1)
+        if soft == 3:   # foot3b: any roof overhead (not only the enclosed gate) lowers the bank, smoothly: the sill under the arch's lip stays low
+            u = uniform_filter(np.clip((uniform_filter(under_raw.astype(float), size=13, mode='constant') - 0.05) / 0.3, 0, 1), size=9, mode='nearest')
+            t = np.clip(1 - df / 0.45, 0, 1); H = H * (1 - u) + u * H * t * t * (3 - 2 * t)
+        elif soft == 2:   # foot3 (lead A33: the gate sill read as a dark lump in full shadow, faceted at its left end): the bank starts to fall
+            # earlier at the roof's edge and falls smoothly over 0.45 m from the foot (was a 0.2 m linear ramp on the 5 cm grid = 2-3 steps)
+            u = uniform_filter(np.clip((encl - 0.15) / 0.4, 0, 1) * (under | (encl > 0.15)), size=13, mode='nearest')
+            t = np.clip(1 - df / 0.45, 0, 1); H = H * (1 - u) + u * H * t * t * (3 - 2 * t)
+        else:   # foot2
+            u = uniform_filter(np.clip((encl - 0.3) / 0.4, 0, 1) * (under | (encl > 0.3)), size=9, mode='nearest')
+            H = H * (1 - u) + u * H * np.clip(1 - df / 0.2, 0, 1)
         return (e < reach) | (u > 0.01), H, np.where(u > 0.01, np.minimum(e, reach * 0.5), e)
     H = np.where(under, H * np.clip(1 - df / 0.2, 0, 1), H)
     return e < reach, H, e
@@ -398,7 +407,7 @@ if MANIFEST:
         GX, GY = np.meshgrid(xs, ys); Hb = habitat.bank(GX.ravel(), GY.ravel(), [((c[0], c[1]), hr, rf)], h=hb_, w=bw_).reshape(GX.shape)
         d = np.hypot(GX - c[0], GY - c[1]) - np.array([hr(a) for a in np.arctan2(GY - c[1], GX - c[0]).ravel()]).reshape(GX.shape)
         live = (d < br_) if SKIRT_FILL else ((d > -0.3) & (d < br_))
-        if SKIRT_FILL: live, Hb, d = skirt_fill(V0, GX, GY, d, Hb, reach=br_, soft=bool(it.get('bank_soft')))
+        if SKIRT_FILL: live, Hb, d = skirt_fill(V0, GX, GY, d, Hb, reach=br_, soft=int(it.get('bank_soft', 0)))
         idx = -np.ones(GX.shape, int); idx[live] = np.arange(live.sum())
         Vk = np.stack([GX[live], GY[live], Hb[live] - 0.005 - EDGE_DROP * np.clip((d[live] - (br_ - 0.15)) / 0.15, 0, 1)], 1); Fk = []
         for r_ in range(GX.shape[0] - 1):
