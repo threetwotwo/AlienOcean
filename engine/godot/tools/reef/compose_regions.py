@@ -13,7 +13,7 @@ def lay(X, Y):
 def rows(g): return [r for k in g['cells'] for r in g['cells'][k]]
 def inside(r, x, y, R): p = lay(r[1], r[2]); return math.hypot(p[0] - x, p[1] - y) < R
 def circ(s): x, y, R = map(float, s.split(',')); return x, y, R
-a = sys.argv[1:]; out, base = a[0], json.load(open(a[1])); cols = rows(base); log = {'base': len(cols)}
+a = sys.argv[1:]; out, base = a[0], json.load(open(a[1])); cols = rows(base); log = {'base': len(cols)}; SCHOOL_ROOM = []
 i = 2
 while i < len(a):
     op, val = a[i], a[i + 1]; i += 2
@@ -44,13 +44,17 @@ while i < len(a):
             lx, ly = lay(r[1], r[2]); j, i = int((lx - b0[0]) / rs), int((ly - b0[1]) / rs)
             return 0 <= i < go.shape[0] and 0 <= j < go.shape[1] and go[i, j] >= 0.5
         cols = [r for r in cols if r[0] not in ('halimeda', 'turtle_grass', 'seagrass') or gok(r)]; log['grass'] = n0 - len(cols)
+    elif op == '--school_room':     # --school_room x,y,r  inside this circle school volumes (keep spheres r >= 1.4, manifest schools 1.5 m) don't remove colonies: an authored
+        # region round dresses a rock that already stands inside the school's sphere (lead 14 Dec school head: v067 brain/finger fell to the school keep). Item spheres still apply
+        SCHOOL_ROOM.append(circ(val)); log['school_room ' + val] = 1
     elif op == '--skin':     # re-check every kept colony on the CURRENT skin (layout items move between rounds; locked lists come from older skins):
         # world rule R16 hard ground (substrate.py: sand-rooted non-sand-dwellers go), keep_free spheres of placed items (centre inside the item bounds radius goes; skin 13 Dec: items seated hard like the rig)
         # and floating (no skin within 0.35 m goes). Crust is exempt from the keep check: a draped encruster at an item's foot is its collar (lead r7m grounding ask), not a clash
         import os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from substrate import Ground, SAND_OK
         sk = json.load(open(val)); G = Ground(sk); KF = sk.get('keep_free', []); why = {'sand': 0, 'keep': 0, 'none': 0}; kept = []
         for r in cols:
-            if not r[0] in SAND_OK and r[0] != 'crust' and any((r[1] - k[0]) ** 2 + (r[2] - k[1]) ** 2 + (r[3] - k[2]) ** 2 < k[3] ** 2 for k in KF): why['keep'] += 1; continue
+            room = any(inside(r, *c) for c in SCHOOL_ROOM)
+            if not r[0] in SAND_OK and r[0] != 'crust' and any((r[1] - k[0]) ** 2 + (r[2] - k[1]) ** 2 + (r[3] - k[2]) ** 2 < k[3] ** 2 and not (room and k[3] >= 1.4) for k in KF): why['keep'] += 1; continue
             v, _ = G.verdict(r)
             if v == 'none' or (v == 'sand' and r[0] not in SAND_OK): why[v] += 1; continue
             kept.append(r)
