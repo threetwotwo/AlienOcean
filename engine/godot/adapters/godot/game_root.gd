@@ -401,7 +401,8 @@ func _build_lagoon() -> void:
 			var reef := ReefTerrain.new(); reef.name = "Reef"; lagoon.add_child(reef)
 			reef.build(world_root.bathymetry(), LagoonWaterField.SURFACE_Y)   # the mean level (the seabed does not follow the tide)
 	if pieces_dir != "" and OS.get_environment("AO_SHELLS") != "0":   # the Debris Maker's shell beds on open sand (sand audit 29 Nov); AO_SHELLS=0 = off
-		var shells := ShellBedView.new(); shells.name = "ShellBeds"; lagoon.add_child(shells)
+		var shells := ShellBedView.new(); shells.name = "ShellBeds"; lagoon.add_child(shells); _shells = shells
+		shells.hold = dress_manifest != "" and OS.get_environment("AO_SHELL_HOLD") != "0"   # laid once seat_dress() has seated the dressing (ShellBedView 0.2.0)
 	if dress_manifest != "":
 		var dress := DressCell.new(); dress.setup(dress_manifest, dress_pieces)
 		dress.ground_material = _ground
@@ -410,6 +411,7 @@ func _build_lagoon() -> void:
 
 var _ground: Material = null
 var _dress: DressCell = null
+var _shells: ShellBedView = null
 
 ## Seat the authored place on the floor (needs one physics frame for the floor collision to exist).
 func seat_dress() -> Dictionary:
@@ -424,6 +426,7 @@ func seat_dress() -> Dictionary:
 			if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; n2 += 1
 		r["shadow_2sided"] = n2
+	if _shells: _shells.release()   # the ground is final now: the shell beds seat on the laid skirts and banks, not the bare floor under them
 	return r
 
 func _flat_floor() -> void:

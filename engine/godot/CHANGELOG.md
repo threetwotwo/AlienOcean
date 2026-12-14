@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, sand thread): shells lie on the finished ground (ShellBedView 0.2.0)
+- Style A chain (A35 gate): two bright specks on the gate sill. Root: ShellBedView laid its tiles on the first physics frame,
+  before GameRoot.seat_dress() seated the dressing and laid the sand skirts and banks (foot3 sill), so shells sat on the bare
+  floor under them and poked through. Fix: GameRoot holds the shell beds until seat_dress() is done (ShellBedView.hold/release);
+  AO_SHELL_HOLD=0 = as before, for pairs. A first idea (a settling rule rolling shells off convex highs) moved none and was dropped.
+
 ## 0.6.0-dev (14 Dec 2026, sand thread round 1): the sea floor is wet sand, not dry paint
 - Gary 14 Dec 06:10Z "warmer ... inviting, alive and soft". The ground paint (BIBLE sand f0e1c0) is dry sand; under water the
   floor now takes the wet law (look/wet_ground.gdshaderinc, Lekner & Dorf 1988, a 0.48): ground_surface, the far sand tiers
