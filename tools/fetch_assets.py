@@ -10,9 +10,10 @@ Usage: python3 tools/fetch_assets.py [--root /mnt/project-files] [--check] [--re
             THE STORE, then exit. Use it after uploading: the project files store re-encodes PNGs on upload (same pixels,
             different bytes; 28-29 Nov look refs), so an md5 taken from the local file never matches what fetch reads.
 A store is written like "project files assets/world/lagoon_keyframe/": the part after "project files " is a folder under --root.
-Files already present with the right md5 are left alone. Exit 0 = every file present and matching.
+Files already present with the right md5 are left alone. A PNG whose store copy only gained the store's C2PA provenance chunk
+(caBX) is written without it, md5-checked against the lock. Exit 0 = every file present and matching.
 """
-import argparse, hashlib, json, os, shutil, sys
+import argparse, hashlib, json, os, shutil, struct, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -23,6 +24,28 @@ def md5(p):
         for b in iter(lambda: f.read(1 << 20), b""):
             h.update(b)
     return h.hexdigest()
+
+
+def png_without_provenance(p):
+    """The PNG's bytes with every C2PA provenance chunk (caBX) removed, or None if p is not a PNG or has none.
+
+    13 Dec 2026 (fish thread, lever b): the project files store adds a C2PA chunk to every PNG uploaded to it (same pixels, +5770
+    bytes), so a lock md5 taken from the maker's file never matched the store copy; fetch refused the file, the far LOD atlas was
+    missing and the wrasse's LOD1/LOD2 drew white (glTF default albedo). Removing that chunk gives the maker's bytes back exactly
+    (checked on all six caranx_melampygus_nemo and thalassoma_lunare far atlases)."""
+    with open(p, "rb") as fh:
+        b = fh.read()
+    if b[:8] != b"\x89PNG\r\n\x1a\n":
+        return None
+    out, i, cut = [b[:8]], 8, False
+    while i + 8 <= len(b):
+        n, t = struct.unpack(">I4s", b[i:i + 8])
+        if t == b"caBX":
+            cut = True
+        else:
+            out.append(b[i:i + 12 + n])
+        i += 12 + n
+    return b"".join(out) if cut else None
 
 
 def main():
@@ -59,6 +82,14 @@ def main():
             bad += 1
             continue
         if md5(src) != f["md5"]:
+            # the store's provenance chunk (see png_without_provenance): the maker's bytes back, md5-checked
+            raw = png_without_provenance(src)
+            if raw is not None and hashlib.md5(raw).hexdigest() == f["md5"]:
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                with open(dst, "wb") as fh:
+                    fh.write(raw)
+                copied += 1
+                continue
             print("MD5 MISMATCH %s (source %s differs from the lock)" % (f["path"], src))
             bad += 1
             continue
