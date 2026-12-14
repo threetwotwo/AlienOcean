@@ -125,3 +125,13 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   plates join the reef feet (mask adds d_rock < .35 m where slab > .15).
 - Open sand: open_swell .09 at 2.8 m (fades within 2.5 m of rock and on the dune), ripples .55 everywhere open + crests.
 - Check frames f13b_key/school, f13a_player (manifest 0.4.18). R16 26/26.
+
+## 0.11.0 (round 11, vs r7x; critic fable_v8_floor_r10_pair.md: 0.10.0 lost, lighter plates = one sand sheet)
+- Plates: 0.8.0 value step (rock x1.1, warm 1.05/1/.90), no pink crust, one continuous plate per outline (no Voronoi crack lines),
+  3-4.5 cm bevelled lip, run under every stack/boulder within 7 m of a camera (d_rock < .5). Knuckles off (pads).
+- Aprons at EVERY rock foot within 12 m of a camera: 3 large (.24-.34) at the contact + 8-12 medium (.10-.18) within .5 m, thick
+  fragments (.32-.45 L, no tiles), 40-55 % buried; warm coarse shell band .3-1 m; sand fillet >= 6 cm up every rock.
+- Relief MEASURED: open-sand long-wave relief was already 33-40 cm p5-p95 (std ~.11 m) but slopes ~2 deg (~3 % shading under the
+  high sun) -> relief reads by SLOPE, not height. Added megaripples (2.2 m, 9 cm, 12 % lee slip face): open-sand slope p50 4.9,
+  p95 15.9 deg, 16 % of cells over 10 deg (r8: slope std 1.7 deg). Long swells 6 m, .075.
+- Check frames f14a key/player/wide, f14b wide/school. R16 26/26.
