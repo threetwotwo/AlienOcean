@@ -98,7 +98,7 @@ const BC_BEATS := 2.0                    # beats per burst (export r2: below U_m
 
 func _ready() -> void:
 	SeaFloorMap.mark_mover(self)   # moves: never frozen into the sea floor map (the water drew stale copies, Gary 28 Nov)
-	var aid: String = Species.params(species_id).get("asset", "")
+	var aid: String = CreatureMesh.styled_id(Species.params(species_id).get("asset", ""))   # AO_STYLE candidate when shipped (fish/creature_school_mesh.gd)
 	if use_asset and CreatureMesh.available(aid):
 		asset = CreatureMesh.load_species(aid, look)
 		if not asset.is_empty() and body_m <= 0.0: body_m = asset.bl_m     # body length from the glb (agreed with the maker)

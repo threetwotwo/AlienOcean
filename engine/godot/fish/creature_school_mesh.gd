@@ -17,6 +17,58 @@ static func dir_of(species: String) -> String:
 static func available(species: String) -> bool:
 	return species != "" and ResourceLoader.exists(dir_of(species) + LOD_FILES[0])
 
+## Style candidates (plans/look/STYLE_AB.md, 12 Dec): env AO_STYLE=nemo|abzu, read for the fish HERE only. A style's export is
+## shipped beside today's as <species>_<style> (the maker's ao_style.py candidates); unset, unknown or not shipped = today's asset.
+const STYLES := ["nemo", "abzu"]
+static func style() -> String:
+	var s := OS.get_environment("AO_STYLE").strip_edges().to_lower()
+	return s if s in STYLES else ""
+
+## The asset folder a school loads for a species: its style candidate when AO_STYLE names one that is shipped, else its own.
+static func styled_id(species: String) -> String:
+	var s := style()
+	if s != "" and available(species + "_" + s): return species + "_" + s
+	return species
+
+## Each style's light model per export material (after the export's own values, so these win). Round 2 (Gary 14:48Z: "they must not
+## look like the same game"):
+##   abzu: the water's light from above as one flat field on the whole body (cl_flat: no sand bounce from below, which lit the
+##     bellies cream) at 0.6 (cl_amb: at 1 it burnt the flank's blue to white); the sun in two bands (cl_bands, shade band cl_shade);
+##     no specular, no normal map (flat painted fields, H6/H7); the light net soft and faint (caustic_strength 0.3); no screen AO on
+##     the fill (cl_sao 0: the shade is the band) and no received sun shadow in the lit band (cl_shadow 0: fish-under-fish penumbra
+##     is per-pixel noise in a still; round 2c showed it as a blue speckle over the flanks).
+const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular_amt": 0.0, "use_normal_tex": 0.0, "caustic_strength": 0.3, "cl_sao": 0.0, "cl_amb": 0.6, "cl_shadow": 0.0}
+##   nemo (style A, refined 12 Dec after Gary's pick). ROOT CAUSE of the cream / white bellies: Godot's GI lit the fish from below
+##     with the real sunlit sand, unveiled (the art light's neutral loss), SSIL added the neighbouring cream fish, and its GI
+##     reflection mirrored the same sand; a metal took f0 = ALBEDO, which carries the fill ratio (> 1 shallow: clipped white). Every
+##     VIEW of that sand passes the water's blue-green loss, so the fish read warmer than the floor under them. Fix, in the light
+##     model: cl_own_fill (the fill from the water model alone, as the seabed's emission path; Godot's GI / SSIL / reflection see
+##     nothing), cl_veil_bounce (the bounce from below = the sand as seen through the water, the view's own model), silver (the
+##     metal map drawn as a dielectric + the mirror's reflection of the water along the platelet-reflected ray: the flank and belly
+##     mirror the level water, Denton's camouflage; melanophores mask it on specks and back). Restrained sheen: the sun's highlight
+##     takes half the mirror's f0 (silver_sun) on 0.6 x the export's roughness, a faint film tint on the mirror only (irid 0.12),
+##     screen AO at 0.4 (its still noise read as grain). Fins: the water behind shows through the membrane's see-through (fin_see).
+##   Round A2 (blind Fable A1, school 5.2: "tail-root speckle, plastic white highlights"; fish C5px 1.68 x target, now 1.09):
+##     the received sun shadow keeps 0.25 of its depth (cl_shadow: the soft filter's per-pixel penumbra noise where fish shade
+##     fish was the speckle); no rim (cl_rim 0: its white line on every silhouette and fin edge was the plastic streak along the
+##     back; H6, no other class has one); the sun's lobe on roughness >= 0.38 (cl_spec_rough_min: a clipped white oval on the
+##     back before); the fin film reads the membrane's alpha, not the outline's coverage (fin_see_alpha_min 0.62: a dark far-water
+##     rim round every fin in the 32 px atlas and its mips), at 1.2 x (translucent blue, not navy).
+const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38}
+const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25}
+const STYLE_LOOK := {
+	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
+	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
+		"eye": {"roughness": 0.06, "specular_amt": 1.0, "cl_veil_bounce": 1.0}, "cornea": {"roughness": 0.03, "specular_amt": 1.0, "cl_veil_bounce": 1.0}},
+}
+
+## The style an export was drawn in (material extras alien_ocean.style, maker ao_style.py), "" for today's exports.
+static func _style_extras(src: Material) -> String:
+	if src == null or not src.has_meta("extras"): return ""
+	var x = src.get_meta("extras")
+	if typeof(x) != TYPE_DICTIONARY or not x.has("alien_ocean") or typeof(x.alien_ocean) != TYPE_DICTIONARY: return ""
+	return String(x.alien_ocean.get("style", ""))
+
 static func _all(n: Node) -> Array:
 	var a := [n]
 	for c in n.get_children(): a += _all(c)
@@ -155,9 +207,22 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 		sm.shader = ambient_shader(); sm.set_shader_parameter("specular_amt", float(inside.get("specular", 0.0)))
 	# school fish: dark back over the maker's one-colour coat (see the shader's countershade note); look can override
 	# the far LODs' one-atlas surfaces (body_far, fins_far: maker EXP-LOD-1) take it too, or the back pales at the LOD switch
-	if not swim.is_empty() and String(src.resource_name if src else "") in ["body", "fins", "body_far", "fins_far"]:
+	var sty := _style_extras(src)
+	var mname := String(src.resource_name if src else "")
+	if sty == "" and not swim.is_empty() and mname in ["body", "fins", "body_far", "fins_far"]:
 		sm.set_shader_parameter("countershade", 0.9); sm.set_shader_parameter("flank_silver", 0.6)
 	_backlight_extras(src, sm)
+	if sty != "":
+		# a style candidate's coat carries its own countershade and silver (no shader back/flank paint over it); its fins are lit
+		# through (cl_backlight: the export's backlight share, plus the membrane's see-through on nemo); abzu: two light bands, no
+		# specular but the eye's (H6, H7)
+		var x: Dictionary = src.get_meta("extras").alien_ocean
+		if mname in ["fins", "fins_far"]:
+			sm.set_shader_parameter("cl_backlight", float(x.get("backlight", {}).get("share", 0.45)))
+			if sty == "nemo": sm.set_shader_parameter("membrane", 2.0)
+		if sty == "abzu":
+			sm.set_shader_parameter("cl_bands", 1.0)
+			if mname in ["body", "fins", "body_far", "fins_far"]: sm.set_shader_parameter("specular_amt", 0.0)
 	if src is StandardMaterial3D:
 		var s3: StandardMaterial3D = src
 		sm.set_shader_parameter("albedo", s3.albedo_color)
@@ -186,6 +251,10 @@ static func _material(src: Material, swim: Dictionary, look: Dictionary) -> Shad
 			sm.set_shader_parameter("metallic", 0.0); sm.set_shader_parameter("use_mr_tex", 0.0)
 			var ao_t: Texture2D = s3.ao_texture if s3.ao_texture else s3.roughness_texture   # ORM: red = occlusion
 			if ao_t: sm.set_shader_parameter("ao_tex", mipped(ao_t)); sm.set_shader_parameter("use_ao_tex", 1.0)
+	# a style candidate's far fins (MASK at 0.5) cut at the near fins' BLEND_CUT: its see-through membranes (alpha ~0.7) mip-mapped
+	# in the small far atlas fell under 0.5 in patches, a cloud of dark specks over the school's backs
+	if sty != "" and mname == "fins_far": sm.set_shader_parameter("alpha_cut", BLEND_CUT)
+	for k in STYLE_LOOK.get(sty, {}).get(mname, {}): sm.set_shader_parameter(k, STYLE_LOOK[sty][mname][k])
 	# three envelope tables at env_u (wave.envelopes_by_speed, r2); an older export has one table, used at every speed
 	var w: Dictionary = swim.get("wave", {})
 	var sets: Array = []

@@ -48,6 +48,42 @@ uniform float specular_amt = 0.5;
 uniform int alpha_mode = 0;          // 0 opaque, 1 mask, 2 blend (hashed)
 uniform float alpha_cut = 0.5;
 uniform sampler2D ao_tex : hint_default_white, filter_linear_mipmap;
+// Style candidates (AO_STYLE nemo/abzu, fish/creature_school_mesh.gd): the fin membrane's see-through share (1 - its atlas alpha)
+// adds to the light through it (look/creature_light.gdshaderinc cl_backlight). 0 = today's.
+uniform float membrane = 0.0;
+// nemo: thin-film iridescence (guanine platelets): the coat's colour turns through blue-green-violet with the view angle, this
+// share on the back (cl_up) and irid_flank of it on the flank; nemo eyes: a wet cornea's catch light. 0 = today's.
+uniform float irid = 0.0;
+uniform float irid_flank = 0.33;   // the flank's share of irid (the back takes all of it)
+// the screen AO's share on the fill (abzu 0: flat painted fields, its shade is the band; the still's AO noise read as grain). 1 = today's.
+uniform float cl_sao = 1.0;
+// the ambient's (water fill's) share: rides in cl_fill, which the direct light divides back out, so only the fill changes. 1 = today's.
+uniform float cl_amb = 1.0;
+varying float cl_up;
+// nemo silver (style A refine, 12 Dec; 0 = today's): the coat's metal map marks the guanine mirror (flank, belly), drawn as a
+// DIELECTRIC body (Godot's metal took f0 = ALBEDO, and ALBEDO carries the fill ratio, so near shallow fish clipped white, and its GI
+// reflection mirrored the sunlit cream sand) plus the mirror's own reflection of the WATER: emission = share x Fresnel(mirror) x
+// creature_water_env along the reflected ray, i.e. the set's floor and veil as the view draws them (look/creature_light).
+// Fish silver platelets stand near vertical in the skin whatever the body's curve (Denton & Nicol 1965), so the belly reflects
+// like a vertical mirror: the level water's light, the camouflage, not the sand straight under it. platelet = the share of the
+// mirror normal's vertical part laid flat (object space, rides with the fish). silver_diffuse = the diffuse a full mirror keeps;
+// silver_sun = the mirror's share in the sun's specular f0 (a restrained highlight); silver_gain = the mirror's reflectance scale.
+uniform float silver = 0.0;
+uniform float silver_diffuse = 0.3;
+uniform float silver_sun = 0.5;
+uniform float silver_gain = 1.0;
+uniform float platelet = 0.92;
+// fin_see (nemo fins; 0 = today's): a membrane's see-through share (fin_see x (1 - its atlas alpha), the export's thin film) shows the
+// water behind it along the view ray (creature_water_env, the set's own veil and floor) in place of that share of its lit colour.
+// A MultiMesh can't sort its fish for real blending (fin alpha is a cut-out, see alpha_mode), so the see-through draws the water.
+uniform float fin_see = 0.0;
+// fin_see_alpha_min (round A2; 0 = today's): the see-through reads the membrane's alpha no lower than this. The fin atlas alpha is
+// both the membrane's thinness (~0.63-0.75) and the outline's coverage (falling to 0, cut at BLEND_CUT); in the small style atlas
+// (32 px at 256 px/m) and its mips the outline texels mix with the empty ones (alpha 0.25-0.4), so the see-through ran to its 0.9 cap
+// there: a dark rim of far water round every fin, and far fins (deeper mips) went dark whole: the school's high-contrast fin edges
+// (fish C5px: fin_see off 1.70 -> 1.27 x target, quick render). Coverage is the cut's job, not the film's.
+uniform float fin_see_alpha_min = 0.0;
+varying vec3 cl_pn;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -98,6 +134,7 @@ float lateral(float s, float ph, float U, float amp, float bend) {
 
 void vertex() {
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
+	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
 	float U = INSTANCE_CUSTOM.g;
@@ -113,6 +150,10 @@ void vertex() {
 	NORMAL = normalize(vec3(NORMAL.x * c - NORMAL.z * sn, NORMAL.y, NORMAL.x * sn + NORMAL.z * c));
 	TANGENT = normalize(vec3(TANGENT.x * c - TANGENT.z * sn, TANGENT.y, TANGENT.x * sn + TANGENT.z * c));
 	cl_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;   // the swum position (look/creature_light.gdshaderinc)
+	// the platelets' mirror normal: the vertical part laid flat by `platelet`; on the belly's keel and the back's ridge (no side
+	// left in the normal) the mirror faces the fish's own side (object z), as the platelets there do
+	vec3 pn_o = vec3(NORMAL.x, NORMAL.y * (1.0 - platelet), NORMAL.z + (NORMAL.z >= 0.0 ? 0.08 : -0.08));
+	cl_pn = (MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz;
 }
 
 void fragment() {
@@ -121,16 +162,74 @@ void fragment() {
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 	BACKLIGHT = backlight_rgb;
+	cl_bl = cl_backlight * (1.0 + membrane * (1.0 - col.a));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV).b; r *= texture(roughness_tex, UV).g; }
 	METALLIC = m;
 	ROUGHNESS = r;
+	float sv = 0.0; vec3 mir = vec3(0.0);
+	if (silver > 0.0) {
+		// melanophores lie over the reflectors (the dark specks and the dark back block the mirror): the share falls with the
+		// coat's luminance (round 3 close-up: dark specks mirrored the water through the film tint and read brown)
+		sv = clamp(silver * m, 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
+		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
+		mir = ALBEDO;
+		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
+	}
 	SPECULAR = specular_amt;
 	if (use_ao_tex > 0.5) AO = texture(ao_tex, UV).r;
 	if (use_normal_tex > 0.5) { NORMAL_MAP = texture(normal_tex, UV).rgb; NORMAL_MAP_DEPTH = normal_scale; }
-	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	if (irid > 0.0) {
+		float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		// facing: blue silver, half-turned: violet-rose, grazing: teal (the film's hue at the coat's own luminance)
+		vec3 film = nv > 0.5 ? mix(vec3(0.62, 0.42, 0.95), vec3(0.3, 0.52, 1.0), nv * 2.0 - 1.0) : mix(vec3(0.12, 0.78, 0.72), vec3(0.62, 0.42, 0.95), nv * 2.0);
+		float y = dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722));
+		film = min(film * y / dot(film, vec3(0.2126, 0.7152, 0.0722)), vec3(1.0));
+		float ik = clamp(irid * (irid_flank + (1.0 - irid_flank) * cl_up), 0.0, 1.0);
+		if (silver > 0.0) {
+			// silver: the film tints what the mirror reflects (a sheen), the coat's own colour stays
+			float my = dot(mir, vec3(0.2126, 0.7152, 0.0722));
+			vec3 mf = film * my / max(dot(film, vec3(0.2126, 0.7152, 0.0722)), 1e-4);
+			mir = mix(mir, min(mf, vec3(1.0)), ik);
+		} else ALBEDO = mix(ALBEDO, film, ik);
+	}
+	cl_mir = vec4(mir, sv * silver_sun);
+	if (sv > 0.0) {
+		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		vec3 pn = normalize(cl_pn);
+		if (dot(pn, vw) < 0.0) pn = -pn;   // the inner face (cull disabled)
+		float nv = clamp(dot(pn, vw), 0.0, 1.0);
+		vec3 f = mir * silver_gain;
+		f += (1.0 - f) * pow(1.0 - nv, 5.0);
+		EMISSION = sv * f * creature_water_env(cl_wpos, reflect(-vw, pn));
+	}
+	if (fin_see > 0.0) {
+		float see = clamp(fin_see * (1.0 - max(col.a, fin_see_alpha_min)), 0.0, 0.9);
+		ALBEDO *= 1.0 - see;
+		EMISSION += see * creature_water_env(cl_wpos, -normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz));
+	}
+	cl_n = NORMAL;
+	if (cl_flat > 0.0) NORMAL = normalize(mix(NORMAL, normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz), cl_flat));
+	cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz) * cl_amb;
+	cl_dalb = ALBEDO;
 	ALBEDO *= cl_fill;
-	AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
+	AO = min(AO, mix(1.0, screen_ao(SCREEN_UV), cl_sao));   // CORTAO when on (look/screen_ao.gdshaderinc); cl_sao its share (styles)
+	if (cl_own_fill > 0.5) {
+		// the fill from this model alone (look/creature_light cl_own_fill): nits, the sand's bounce veiled (cl_veil_bounce)
+		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
+		float z = max(water_y - cl_wpos.y, 0.0);
+		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 + 0.5 * wn.y) * cl_amb : water_amb_ref;
+		EMISSION += cl_dalb * fl * AO;
+		ALBEDO = vec3(0.0);
+		// the dielectric's own reflection of the water where the mirror isn't, in place of Godot's GI reflection (SPECULAR 0). Skin
+		// in water: the index step is small (~1.33 -> ~1.4), so it is weak (f0 0.02, the grazing rise at 0.35; at air's full Schlick
+		// the dorsal silhouette mirrored the bright water above and the dark back read pale, a blue stripe left on the flank)
+		vec3 vw = normalize((INV_VIEW_MATRIX * vec4(VIEW, 0.0)).xyz);
+		float nv = clamp(dot(wn, vw), 0.0, 1.0);
+		float fd = (0.02 + 0.98 * pow(1.0 - nv, 5.0)) * 0.35 * cl_spec_own * 2.0;
+		EMISSION += (1.0 - sv) * fd * creature_water_env(cl_wpos, reflect(-vw, dot(wn, vw) < 0.0 ? -wn : wn)) * AO;
+		SPECULAR = 0.0;
+	}
 	ALBEDO = creature_debug_albedo(ALBEDO, TIME, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE);
 }
