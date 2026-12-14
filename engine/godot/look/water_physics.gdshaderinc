@@ -50,6 +50,7 @@ global uniform vec2 water_snell;   // v8 lever (AO_SNELL_K, AO_SUN_DISC_K): x = 
 global uniform vec3 water_shade_tint;   // v8 lever (AO_SHADE_TINT): surfaces in shade (darker than lit sand) x this before the water path (underwater_view): lilac / blue-violet shade; (1,1,1) = today
 global uniform vec3 water_lit_tint;     // v8 lever (AO_SHADE_TINT): the sun under water x this: cream light; (1,1,1) = today
 global uniform float water_mirror_contact;   // lever (AO_MIRROR_CONTACT=m): style A mirror hits count by depth into the rock (0..m), short paths keep the rock's value; 0 = today
+global uniform float water_sand_warm;   // lever (AO_SAND_WARM=k, Gary 14 Dec warmer sand): sun under water cream-gold (WorldRoot.shade_tint) and style A's near cool tint eased off by k; 0 = today
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
@@ -245,7 +246,7 @@ vec3 w_lamp_k(vec3 wpos) {
 vec3 w_nemo(vec3 c, float L) {
 	float f = smoothstep(0.0, 1.0, 1.0 - exp(-L / 40.0));
 	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-	vec3 cool = c * vec3(0.93, 1.0, 1.06);
+	vec3 cool = c * mix(vec3(0.93, 1.0, 1.06), vec3(1.0), water_sand_warm);   // AO_SAND_WARM: the near cool tint eased off (Gary 14 Dec: warmer, inviting sand)
 	vec3 blue = mix(c, vec3(l) * vec3(0.05, 1.25, 1.30), 0.8) * 0.85;   // A1: far hue held to v7c's bluest tone (~43/-16/-20), no added chroma
 	return max(mix(cool, blue, f), vec3(0.0));
 }
