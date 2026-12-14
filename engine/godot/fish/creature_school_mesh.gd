@@ -77,9 +77,12 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##   Round A6a (A26 critics: "pin-sharp highlights", glints "soft-edged, capped below white, fading with distance"): glint_cap 2 (the
 ##     flash under 2 x the downwelling on an up-facing white, veiled by the water to the eye, x (1 - 0.7 small)), onset cos 0.3-0.62.
 ##     School view: fish L* max 79 -> 59, C5px 1.74 -> 1.60 x.
+##   Round A6b (A26 critics: "a broad soft pale flank on every fish: dark back, light silver side, pale belly; the coat a step lighter
+##     toward silver-mint"): mir_spread 0.5 (the flank's platelet scatter: the side's own share of the water's light, at body scale),
+##     flank_mint 0.5 (that share leans to silver-mint).
 const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
 	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4, "cs_back_dark": 0.75, "cs_flash": 1.0,
-	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62)}
+	"glint_cap": 2.0, "cs_flash_cos": Vector2(0.3, 0.62), "mir_spread": 0.5, "flank_mint": 0.5}
 const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
 	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35}
 const STYLE_LOOK := {
