@@ -63,10 +63,16 @@ const _ABZU_BODY := {"cl_bands": 1.0, "cl_flat": 0.9, "cl_shade": 0.3, "specular
 ##     rims, a broad soft sun highlight, +2 mips on the coat, and on the fins twice the see-through (px_small_see: a film under a pixel is
 ##     mostly what is behind it; fins lit as the body instead were worse, 1.92 x); tex_bias 1: the coat's maps a mip softer once
 ##     minified. Fins: the light through the membrane reads the membrane's alpha, not the cut edge's coverage. 2.75 -> 1.50 x.
+##   Round A4 (blind A19: A3 won, but "flatter, darker, weak silver and belly lift"): A3's flat mirror sheet left a small fish's silver
+##     belly mirroring only the level water (the frame's darkest band) on 0.15 diffuse. belly_lift 0.4: the belly's soft share of
+##     the water model's own light around its facing (downwelling x up + the sand's veiled bounce x (1 - up)), rising toward the
+##     belly, coat mask/colour at body scale, off the outline, veiled again by the water to the eye (far fish stay calm); the lower
+##     fins take a share (belly_fin 0.35: alone, the dark pectorals over the lifted flank cost the pixel energy the lift saved).
+##     School view (MSAA off): belly band +1.3 L* (38 % of A2 - A3; 14 % on A2's hard keel/edge pixels), fish C5px 1.62 -> 1.60 x.
 const _NEMO_BODY := {"roughness": 0.6, "silver": 1.0, "silver_diffuse": 0.15, "cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "irid": 0.12, "irid_flank": 1.0, "cl_rim": 0.0, "specular_amt": 0.5, "cl_sao": 0.4, "cl_shadow": 0.25, "cl_spec_rough_min": 0.38,
-	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0}
+	"px_aa": 1.0, "mirror_aa": 1.0, "tex_bias": 1.0, "px_small": 1.0, "px_small_bias": 2.0, "belly_lift": 0.4}
 const _NEMO_FINS := {"cl_veil_bounce": 1.0, "cl_own_fill": 1.0, "cl_spec_own": 0.3, "fin_see": 1.2, "fin_see_alpha_min": 0.62, "cl_rim": 0.0, "specular_amt": 0.3, "cl_sao": 0.4, "cl_shadow": 0.25,
-	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0}
+	"px_aa": 1.0, "px_small": 1.0, "px_small_bias": 0.0, "px_small_see": 1.0, "belly_lift": 0.4, "belly_fin": 0.35}
 const STYLE_LOOK := {
 	"abzu": {"body": _ABZU_BODY, "body_far": _ABZU_BODY, "fins": _ABZU_BODY, "fins_far": _ABZU_BODY},
 	"nemo": {"body": _NEMO_BODY, "body_far": _NEMO_BODY, "fins": _NEMO_FINS, "fins_far": _NEMO_FINS,
