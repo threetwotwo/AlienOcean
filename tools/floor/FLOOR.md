@@ -135,3 +135,6 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   high sun) -> relief reads by SLOPE, not height. Added megaripples (2.2 m, 9 cm, 12 % lee slip face): open-sand slope p50 4.9,
   p95 15.9 deg, 16 % of cells over 10 deg (r8: slope std 1.7 deg). Long swells 6 m, .075.
 - Check frames f14a key/player/wide, f14b wide/school. R16 26/26.
+
+## 0.11.1 (robustness; lead layout v0.4.20 pair: 0.5 m colony move split one plate into 4-6)
+- Colony groups by union-find (link 3.0 m; the old first-match loop never merged groups a later colony bridged); plate outlines within 0.5 m close into one (buffer .25/-.25). Plus 0.11.0 has no Voronoi split. Test: fg staghorn moved 0.5 m -> 4 plates both ways (0.11.0: 4 -> 5).

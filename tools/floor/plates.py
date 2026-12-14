@@ -45,7 +45,7 @@ def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=
         if p.area < 0.3: continue
         polys.append(p)
     plan = unary_union(polys)
-    plan = plan.buffer(0)
+    plan = plan.buffer(0.25).buffer(-0.25)   # r11b: outlines within 0.5 m close into one plate (no near-touching slab clusters)
     out_plan = []
     geoms = getattr(plan, 'geoms', [plan])
     for p in geoms:

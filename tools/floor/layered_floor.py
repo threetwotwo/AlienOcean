@@ -38,7 +38,7 @@ from scipy.sparse.linalg import spsolve
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rubble_rule as RR
 
-VERSION = '0.11.0'
+VERSION = '0.11.1'
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -63,6 +63,7 @@ P = dict(
     plates=True,         # r7 (Fable method answer): pavement = its own plate meshes (plates.py) in the rock material, not a heightfield tint
     plate_proud=(0.03, 0.06),   # m: plate top over the local sand (r9 critic: 3-6 cm)
     plate_down=(0.3, 0.75),      # m: a free colony's plate runs down-current of it (seeds at these offsets): never concentric (r6 gate tyre)
+    plate_link=3.0,      # m: colonies this close share one plate (union-find; r11b)
     knuckles=False,      # r9 limestone bosses under open-floor colonies (r10 critics: pillow pads)
     mega_l=2.2, mega_h=0.09,   # r11: megaripple wavelength and crest height (m), steep lee faces
     open_swell=0.075,    # m: r11 long-wave sand swells (6 m; +-1 std = 15 cm crest to trough); r10 had 2.8 m
@@ -370,11 +371,18 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     if P['plates']:
         # r8 (critic r7: plates all one size): colonies within 2.5 m share one plate, larger with their number; one big sheet runs from the
         # focal stack's foot to the nearest group (the key foreground)
-        grp = []
-        for (x, y) in hills:
-            for g_ in grp:
-                if any(math.hypot(x - a, y - b) < 2.5 for a, b in g_): g_.append((x, y)); break
-            else: grp.append([(x, y)])
+        # r11b (lead, layout v0.4.20 pair: a 0.5 m colony move split one plate into 4-6 = 'crazy paving'): single-linkage groups by
+        # union-find (the old first-match loop never merged two groups a later colony bridged), link 3.0 m
+        par = list(range(len(hills)))
+        def fnd(i):
+            while par[i] != i: par[i] = par[par[i]]; i = par[i]
+            return i
+        for i_ in range(len(hills)):
+            for j_ in range(i_):
+                if math.hypot(hills[i_][0] - hills[j_][0], hills[i_][1] - hills[j_][1]) < P['plate_link']: par[fnd(i_)] = fnd(j_)
+        gd = {}
+        for i_, h_ in enumerate(hills): gd.setdefault(fnd(i_), []).append(h_)
+        grp = list(gd.values())
         seeds = []
         for g_ in grp:
             sg = P['slab_sigma'] * (1 + 0.25 * (len(g_) - 1) ** 0.5)
