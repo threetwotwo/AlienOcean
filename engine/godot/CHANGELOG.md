@@ -1,10 +1,16 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, style A round A7b): a pale pectoral instead of a dark tick on every fish
+- Lead's A31 hold: the pectoral is an identical dark tick on every fish (A6b lifted the flank under it; the unlit fin drew the
+  stamp). fin_flank 0.5 (nemo fins): fins over the flank, ahead of the anal fin (fin_flank_x), take the flank's light in its tint.
+- School view (A7a + A7b vs A6b, same fish): flank - back 7.6 -> 7.9, median L* 39.0 -> 39.4, C5px 2.10 -> 2.10 x. All lower
+  fins at 0.5 (t7a) lit the anal fin's spines into a white fringe, C5 2.40 x: fin_flank_x keeps it off them.
+
 ## 0.6.0-dev (14 Dec 2026, style A round A7a): each fish its own value
 - Lead's A31 holds (both critics): every trevally the same value, a stamped school. creature_school tone_spread: each fish's coat
   value x (1 +- 0.15) from a hash of its drawn scale (constant per fish, same in every LOD). Nemo body + fins 0.15.
-- School view vs A6b (same fish, same pixels): median L* 39.0 -> 41.8, flank - back 7.6 -> 8.1, C5px 2.10 -> 2.40 x (the spread
-  itself; trial t7a also had A7b's fin term on). fin_flank (A7b) is in the shader, off here.
+- School view vs A6b (same fish, same pixels): median L* 39.0 -> 41.8, flank - back 7.6 -> 8.1, C5px 2.10 -> 2.40 x (trial t7a also
+  had the fin term on all lower fins; that, not the spread, made the C5 rise: see A7b). fin_flank (A7b) is in the shader, off here.
 
 ## 0.6.0-dev (13 Dec 2026, style A lever a2): fish under a table coral or the arch's lintel keep their depth
 - Before: a fish's floor was the first face hit from 40 m ABOVE its home, so under a table plate or the arch's lintel that top face
