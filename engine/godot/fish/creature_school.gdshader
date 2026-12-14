@@ -188,6 +188,17 @@ uniform vec3 flank_tint : source_color = vec3(0.84, 0.93, 0.89);
 uniform float glint_cap = 0.0;
 uniform float glint_small = 0.7;
 varying float cl_flank;
+// Round A7 (blind A36, A6b won; both critics: "every fish is the same value: stamped"; "the pectoral is an identical dark tick on
+// every fish"). tone_spread: each fish's coat value x (1 +- tone_spread), from a hash of its drawn scale (per fish and constant:
+// the sim's size x the drawn size factor; the same in every LOD, so no flicker when a fish changes LOD). 0 = off.
+// fin_flank: the fins lying over the flank (the sickle pectoral; below fin_flank_y, so not the dorsal) take this share of the
+// flank's light (mir_spread's, in the flank tint): a bluefin trevally's pectoral is a pale translucent sickle, not a dark tick
+// (A6b lifted the flank under it, so the unlit fin drew the stamp). 0 = off.
+uniform float tone_spread = 0.0;
+uniform float fin_flank = 0.0;
+uniform vec2 fin_flank_y = vec2(0.12, 0.06);   // object y (body lengths) where the fin share starts / is full, going down
+varying float cl_tone;
+varying float cl_finfl;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -240,6 +251,9 @@ void vertex() {
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
 	cl_flank = smoothstep(flank_lo.x, flank_lo.y, normalize(NORMAL).y) * (1.0 - smoothstep(flank_hi.x, flank_hi.y, normalize(NORMAL).y));
+	float sc_hash = fract(sin(length(MODEL_MATRIX[0].xyz) * 9173.31) * 43758.5453);
+	cl_tone = 1.0 + tone_spread * (2.0 * sc_hash - 1.0);
+	cl_finfl = fin_flank * smoothstep(fin_flank_y.x, fin_flank_y.y, VERTEX.y);
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
@@ -277,6 +291,7 @@ void fragment() {
 	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
 	cl_bl = cl_backlight * (1.0 + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
+	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, UV, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
@@ -376,6 +391,11 @@ void fragment() {
 			vec3 Tv = exp(-(water_a + water_b) * length(cl_wpos - INV_VIEW_MATRIX[3].xyz) * belly_fog);
 			EMISSION += belly_lift * face * svb * cl_belly * cb * eb * Tv;
 		}
+	}
+	if (cl_finfl > 0.0 && silver <= 0.0 && cl_wpos.y < water_y) {
+		// round A7: a fin over the flank takes the flank's light (fin_flank), in the flank tint, faded off the outline
+		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
+		EMISSION += cl_finfl * face * mix(belly_tint, flank_tint, flank_mint) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
 	}
 	if (mir_spread > 0.0 && silver > 0.0 && cl_wpos.y < water_y) {
 		// round A6: the flank's platelet scatter (see mir_spread): the side's own share of the water's light (a vertical platelet:
