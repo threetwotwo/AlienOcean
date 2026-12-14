@@ -38,7 +38,7 @@ from scipy.sparse.linalg import spsolve
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rubble_rule as RR
 
-VERSION = '0.8.0'
+VERSION = '0.9.0'
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -61,9 +61,9 @@ P = dict(
     # platform, 2-4 m across, < 15 cm proud, where the current strips the veneer (gate lane) and round the hero rock; every colony that
     # roots on the open floor stands on one. A metaball field over those seeds: neighbours within ~2.5 m merge into one slab.
     plates=True,         # r7 (Fable method answer): pavement = its own plate meshes (plates.py) in the rock material, not a heightfield tint
-    plate_proud=(0.03, 0.08),   # m: plate top over the local sand
+    plate_proud=(0.03, 0.06),   # m: plate top over the local sand (r9 critic: 3-6 cm)
     plate_down=(0.3, 0.75),      # m: a free colony's plate runs down-current of it (seeds at these offsets): never concentric (r6 gate tyre)
-    dune_h=0.066,        # r8: round 3's foreground dune (its 11 cm slab raise, as SAND) at 60 % height, lobed edge (critic r7: the only real relief)
+    dune_h=0.11,         # r9 (critic r8: 60 % = 6.6 cm did not read): round 3's full height. r8: round 3's foreground dune (its 11 cm slab raise, as SAND) at 60 % height, lobed edge (critic r7: the only real relief)
     slab_sigma=0.45,     # m: metaball radius of a free colony's seed (alone: a slab ~2.3 m across)
     hero_sigma=1.4,      # m: of the hero rock's seed (a slab ring ~1 m round its foot)
     hero_roles=('focal bommie', 'player centre-left'),   # manifest roles whose rock gets the pavement ring (r4: hero foot in key/wide, player centre)
@@ -75,7 +75,7 @@ P = dict(
     slab_gate=1.0,       # weight of the gate lane (chan) in the slab field
     slab_h=0.08,         # m: slab top over the surrounding sand (+-30 % undulation; bar < 0.15)
     slab_lap=0.035,      # m: sand laps the slab edges up to this (+- noise at 0.35 m): a ragged waterline, not a ring
-    bury=0.07,           # rock bases buried by this share of the rock's height in a sand skirt (critic r2: 5-10 %)
+    bury=0.12,           # r9 (critic r8: rocks sunk 10-15 %); was .07. rock bases buried by this share of the rock's height in a sand skirt (critic r2: 5-10 %)
     bury_r=0.5,          # m: the skirt's fall-off
     cracks=3,            # r4: Voronoi seeds per slab: its cracks are their borders (2-3 soft-bevelled cracks), 4 cm deep, holding pale sand
     potholes=(1, 2),     # solution basins per slab, r 0.15-0.3 m, 6 cm deep, sand-filled
@@ -210,7 +210,7 @@ def plate_top(d, x, y):
 def flat_piece(r, L, dip, axis, bury):
     """plates.poly_block, turned at random about z, then dipped by dip deg so its end toward -axis (up-current) goes down, buried"""
     import plates as PL
-    V, F = PL.poly_block(r, L, thick=r.uniform(0.25, 0.4))
+    V, F = PL.poly_block(r, L, thick=r.uniform(0.45, 0.6), pexp=r.uniform(5.0, 6.0))   # r9 (critic r8: wedge shards): rounded bevelled cobbles
     a = r.uniform(0, 2 * math.pi); c, s = math.cos(a), math.sin(a); V = V @ np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]]).T
     ax = np.array([-axis[1], axis[0], 0.0]); ax /= np.linalg.norm(ax) + 1e-9; th = math.radians(dip)
     K = np.array([[0, -ax[2], ax[1]], [ax[2], 0, -ax[0]], [-ax[1], ax[0], 0]]); R = np.eye(3) + math.sin(th) * K + (1 - math.cos(th)) * K @ K
@@ -229,6 +229,9 @@ def piece_colours(V, F, base_c, rc_med, r):
     side = np.abs(n[:, 2]) < 0.5; C[side] *= 0.97
     dust = (n[:, 2] > 0.5) & (V[:, 2] < 0.03); C[dust] = 0.65 * C[dust] + 0.35 * np.array(SAND0) ** 2.2
     return np.clip(C, 0, 1)
+
+def plate_lin(rcm):
+    return np.clip(np.asarray(rcm, float) * 1.4 * np.array((1.04, 1.0, 0.92)), 0, 1)
 
 def desat(c, k):
     l = float(np.dot(c, (0.2126, 0.7152, 0.0722))); return l + k * (np.asarray(c) - l)
@@ -379,7 +382,7 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     t = np.clip(P['pave_d'] * keep + (zps - zp), 0, None)  # the veneer levels toward a smooth bed: hollows fill first, platform crests break through
     t *= 1 + P['swale'] / P['pave_d'] * smooth_noise(G, rng, 7.0, 2) * keep
     t += P['tail_h'] * W * (1 - sstep(0.4, 1.0, tau)) * (~rock)
-    bury = np.clip(P['bury'] * h_near, 0.03, 0.14)    # r3: rock bases sit 5-10 % deep in a sand skirt (the up-current foot half that: scoured)
+    bury = np.clip(P['bury'] * h_near, 0.03, 0.22)    # r3: rock bases sit 5-10 % deep in a sand skirt (the up-current foot half that: scoured)
     d_lob = d_rock * np.clip(1 + 0.35 * smooth_noise(G, rng, 0.5, 2) / 0.6, 0.4, 1.8)   # r7: the foot bank's edge in 0.5 m lobes (r3's was knife-straight)
     t += ndimage.gaussian_filter(bury * np.exp(-d_lob / P['bury_r']) * (1 - 0.5 * face_up) * (~rock), 0.3 / res)   # blurred: face_up jumps where the nearest rock changes (r2 creases)
     # r8: round 3's dune: its slab metaball (seeds at the colonies, sigma .95; hero 1.3; thresholds .55-.72) as a sand swell at 60 % height,
@@ -474,11 +477,10 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
             d_out = ndimage.distance_transform_edt(~plan_m) * res; d_in = ndimage.distance_transform_edt(plan_m) * res
             pg_ = ndimage.gaussian_filter(plan_m.astype(float), 0.15 / res); gyp, gxp = np.gradient(pg_, res); glp = np.hypot(gxp, gyp) + 1e-6
             upf_p = np.clip((gxp * u[0] + gyp * u[1]) / glp, 0, 1); lee_p = np.clip(-(gxp * u[0] + gyp * u[1]) / glp, 0, 1)
-            tw = sstep(0.15, 0.45, lee_p + 0.4 * smooth_noise(G, rng, 0.5, 2) / 0.6) * ~need_d     # sand tongues on ~30-40 % of the rim (lee, far)
+            tw = sstep(0.2, 0.5, upf_p + 0.6 * smooth_noise(G, rng, 0.6, 2) / 0.6 - 0.35) * ~need_d     # r9 (critic r8): sand feathered over the UP-current rim (it banks against the step)
             reach_t = 0.15 + 0.25 * np.clip(0.5 + smooth_noise(G, rng, 0.3, 2) / 0.6, 0, 1)   # r8: sand feathers 15-40 cm over the rim
             z_in = np.maximum(np.where(plate_m, ztn - 0.015, ztn - 0.035), ztn + 0.012 - 0.07 * np.clip(d_in / reach_t, 0, 1) - (1 - tw) * 0.3)
             z_out = np.maximum(z, ztn + 0.005 - 0.045 * sstep(0.0, 0.35, d_out) - (1 - tw) * 0.3)
-            z_out = z_out - 0.025 * (1 - sstep(0.05, 0.22, d_out)) * upf_p * (1 - tw) * (d_out > 0)   # up-current moat
             near = d_out < 0.5
             z = np.where(plan_m, z_in, np.where(near, z_out, z))
             zz = ndimage.gaussian_filter(z, 0.02 / res); z = np.where(d_out < 0.6, zz, z)
@@ -546,7 +548,8 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         _, kc = tree.query([fx, fy]); base_c = RCs[kc]; mine = []
         near_cam = min(math.hypot(c[0] - fx, c[1] - fy) for c in cam_at) < 4.0
         # r8 (critic r7: too few, too even): dense at the contact, gone within ~0.5 m, spread along the foot +-0.9 m
-        tiers = ((2, 3, 0.24, 0.32, 0.0, 0.12), (6, 9, 0.09, 0.14, 0.0, 0.30), (14, 20, 0.03, 0.05, 0.03, 0.5) if near_cam else (0, 0, 0, 0, 0, 0))
+        # r9 (critic r8): a graded cobble skirt 0.5-1 m (large at the rock, fining out), every piece touching the cluster (no lone pebbles)
+        tiers = ((3, 4, 0.22, 0.30, 0.0, 0.10), (6, 9, 0.12, 0.18, 0.05, 0.35), (8, 12, 0.06, 0.10, 0.2, 0.7) if near_cam else (0, 0, 0, 0, 0, 0))
         kfoot = ks[np.hypot(Ex[ks] - fx, Ey[ks] - fy) < 0.9]
         for ti_, (n_lo, n_hi, L_lo, L_hi, d_lo, d_hi) in enumerate(tiers):
             for _ in range(arr.randint(n_lo, n_hi)):
@@ -555,20 +558,35 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
                     ke = kfoot[arr.randrange(len(kfoot))] if len(kfoot) else k0
                     px_, py_ = Ex[ke] + on_[0][ke] * d_, Ey[ke] + on_[1][ke] * d_
                     pi_, pj_ = [int(round(v)) for v in G.ij(px_, py_)]
-                    if not (0 <= pi_ < G.ny and 0 <= pj_ < G.nx) or rock[pi_, pj_] or d_rock[pi_, pj_] > 0.6: continue
+                    if not (0 <= pi_ < G.ny and 0 <= pj_ < G.nx) or rock[pi_, pj_] or d_rock[pi_, pj_] > 0.9: continue
                     if any(math.hypot(px_ - a_, py_ - b_) < 0.45 * (L_ + l_) for a_, b_, l_ in mine): continue
+                    if ti_ > 0 and not any(math.hypot(px_ - a_, py_ - b_) < 0.75 * (L_ + l_) for a_, b_, l_ in mine): continue
                     break
                 else: continue
                 mine.append((px_, py_, L_))
                 # r7 (Fable): flattened angular-soft pieces (soft-min polyhedron), laid flat and imbricated: dipping 8-20 deg up-current,
                 # one in five of the largest leaning 30-50 deg on the foot; 40-60 % of the thickness buried; no per-piece drift
-                lean = ti_ == 0 and arr.random() < 0.2
-                axis = np.array([ox, oy]) if lean else np.array([u[0], u[1]])
-                V, F_ = flat_piece(arr, L_, dip=arr.uniform(30, 50) if lean else arr.uniform(8, 20), axis=axis, bury=arr.uniform(0.4, 0.6))
+                V, F_ = flat_piece(arr, L_, dip=arr.uniform(5, 15), axis=np.array([u[0], u[1]]), bury=arr.uniform(0.4, 0.6))   # r9: no leaning wedges
                 pieces.append(dict(x=px_, y=py_, yaw=0.0, V=V, F=F_, vcol=piece_colours(V, F_, base_c, rc_med, arr), size=L_, age=0,
                                    zf=float(G.sample(z, px_, py_)[0]), nodrift=True))
         built.append((round(float(fx), 1), round(float(fy), 1), it.get('role', '')[:24]))
     log(f'built aprons: {built}')
+    # r9 (critic r8: gate fan/whip foot, fg staghorn and blue coral read as on sand): a limestone KNUCKLE under every colony that roots
+    # on the open floor: a rounded flat-topped boss a little wider than its footprint, 8-10 cm over the sand, the colony seats on it
+    kn = []; krr = random.Random(seed + 43)
+    for (pn_, at_, (fi_, fj_)) in feet:
+        if G.sample(top, at_[0], at_[1])[0] > 0.05 or not len(fi_): continue
+        fx_, fy_ = float(G.xs[fj_].mean()), float(G.ys[fi_].mean()); rf_ = math.sqrt(len(fi_) * res * res / math.pi)
+        L_ = float(np.clip(2 * rf_ + 0.3, 0.4, 1.2)); th_ = 0.3; pr_ = krr.uniform(0.06, 0.08)
+        import plates as PL
+        V, F_ = PL.poly_block(krr, L_, thick=th_, pexp=4.0)
+        V[:, 2] -= V[:, 2].max() - pr_
+        _, kc = tree.query([fx_, fy_])
+        kc_ = np.tile(plate_lin(rc_med), (len(V), 1)); kc_[V[:, 2] < pr_ - 0.03] *= 0.92                # the plates' limestone, not a loose stone
+        pieces.append(dict(x=fx_, y=fy_, yaw=0.0, V=V, F=F_, vcol=kc_, size=L_, age=0,
+                           zf=float(G.sample(z, fx_, fy_)[0]), nodrift=True, knuckle=True))
+        kn.append((pn_, round(L_, 2)))
+    log(f'knuckles: {kn}')
     src = []   # r4's massed aprons at camera-visible lee feet: tools/floor 0.4.0 in git history
     vmag = np.hypot(vx, vy) + 1e-6
     taken = np.zeros((G.ny // 2 + 1, G.nx // 2 + 1), bool)
@@ -690,12 +708,13 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
                 if all(math.hypot(x_ - a, y_ - b) > 1.0 for a, b in got): got.append((x_, y_))
                 if len(got) >= srr.randint(2, 3): break
             tufts += got
-        for (tx0, ty0) in tufts:   # r6: irregular clumps (2-4 sub-clumps of 6-18 blades, 5-15 cm), 20 % less saturated
-          for _sc in range(srr.randint(2, 4)):
-           sx0, sy0, sr = tx0 + srr.gauss(0, 0.18), ty0 + srr.gauss(0, 0.18), srr.uniform(0.05, 0.15)
-           for _ in range(srr.randint(6, 18)):
+        for ti_, (tx0, ty0) in enumerate(tufts):   # r6: irregular clumps (2-4 sub-clumps of 6-18 blades, 5-15 cm), 20 % less saturated
+          ts_ = (1.5, 0.55, 0.9, 0.4, 1.2)[ti_ % 5] * srr.uniform(0.85, 1.15)   # r9 (critic r8: equal-size clones): one big, small, mid per pocket
+          for _sc in range(max(1, int(round(srr.randint(2, 4) * ts_)))):
+           sx0, sy0, sr = tx0 + srr.gauss(0, 0.18 * ts_), ty0 + srr.gauss(0, 0.18 * ts_), srr.uniform(0.05, 0.15) * ts_ ** 0.5
+           for _ in range(max(3, int(srr.randint(6, 18) * ts_))):
             rr_ = sr * math.sqrt(srr.random()); aa_ = srr.uniform(0, 2 * math.pi)
-            shoots.append(dict(x=sx0 + rr_ * math.cos(aa_), y=sy0 + rr_ * math.sin(aa_), h=srr.uniform(0.18, 0.42) * (1 - 0.5 * rr_ / sr),
+            shoots.append(dict(x=sx0 + rr_ * math.cos(aa_), y=sy0 + rr_ * math.sin(aa_), h=srr.uniform(0.18, 0.42) * (1 - 0.5 * rr_ / sr) * ts_ ** 0.6,
                                yaw=math.atan2(u[1], u[0]) + srr.gauss(0, 0.5), lean=srr.uniform(0.15, 0.5), col=desat(np.clip(gc * srr.uniform(1.15, 1.4), 0, 1), 0.8)))   # r4: r3's thin dark sprigs read black
     log(f'seagrass fringe: {len(shoots)} stray shoots')
     grass_ok = (tau < 0.8) & (t > 0.1) & (d_rock > 1.5) & (pav < 0.1) & (rubc < 0.1)
@@ -784,17 +803,21 @@ def outputs(G, F, pieces, meta, rock, out, mesh_step=1):
     if pl:
         import plates as PL
         prng = random.Random(meta['seed'] + 71); nrng = np.random.default_rng(meta['seed'] + 71)
-        crust_lin = np.array((0.60, 0.52, 0.54)) ** 2.2; turf_lin = np.array((0.44, 0.44, 0.34)) ** 2.2
+        # r9 (critic r8: lilac-grey, cooler than the rock = reads as caustic shade): warm light limestone in the rocks' family, the rock
+        # median lifted 40 % (+0.3 stop over r8), blue cut 8 %; the pink coralline crust (the lilac) becomes faint cream
+        top_lin = plate_lin(rcm)   # (a third of the way to sand = invisible: the plates must stay their own material by hue + edge)
+        crust_lin = np.array((0.86, 0.80, 0.66)) ** 2.2; turf_lin = np.array((0.44, 0.44, 0.34)) ** 2.2
+        print('plates: rock median', rcm.round(3), '-> top', top_lin.round(3))
         cg = nrng.standard_normal((400, 400)); cg = ndimage.gaussian_filter(cg, 2.0); cg = (cg - cg.mean()) / cg.std()   # crust ~16 % of tops
         def crust(x, y):   # hard-edged patches 10-30 cm over ~25 % of tops (noise on a 5 cm lattice)
-            return ndimage.map_coordinates(cg, [np.mod(y / 0.05, 399), np.mod(x / 0.05, 399)], order=1, mode='wrap') > 1.0
+            return ndimage.map_coordinates(cg, [np.mod(y / 0.05, 399), np.mod(x / 0.05, 399)], order=1, mode='wrap') > 1.3
         Vs = []; Fs = []; Cs = []; o = 0
         for pg, d in pl:
             def col_fn(x, y, zz, kind, d=d):
-                C = np.tile(np.clip(rcm * 1.1 * np.array((1.04, 1.0, 0.94)), 0, 1), (len(x), 1))   # r8: a little lighter and warmer
+                C = np.tile(top_lin, (len(x), 1))
                 if kind == 1: return C * 0.92
                 low = (plate_top(dict(d, pits=[]), x, y) - zz) > 0.004
-                cm = crust(x, y) & ~low; C[cm] = crust_lin * (float(np.dot(rcm, (0.2126, 0.7152, 0.0722))) / float(np.dot(crust_lin, (0.2126, 0.7152, 0.0722))))
+                cm = crust(x, y) & ~low; C[cm] = 0.5 * C[cm] + 0.5 * crust_lin * (float(np.dot(top_lin, (0.2126, 0.7152, 0.0722))) / float(np.dot(crust_lin, (0.2126, 0.7152, 0.0722))))
                 C[low] = 0.5 * C[low] + 0.5 * turf_lin
                 return np.clip(C, 0, 1)
             try: V, Fp, Cp = PL.plate_mesh(pg, lambda x, y, d=d: plate_top(d, x, y), prng, col_fn, flow=meta.get('flow', (0.7, -0.7)))

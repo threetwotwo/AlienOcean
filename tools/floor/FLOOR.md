@@ -104,3 +104,14 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Plates: proud 3-8 cm; multi-scale broken outline (0.9 m + 0.17 m + edge chips; r7's single 0.3 m wave repeated as a scallop); undercut only down-current; sand feathered 15-40 cm over ~30-50 % of the rim; no dishes; colour rock x1.1 warmer. Sizes vary: colonies within 2.5 m share one plate; one sheet from the focal stack's foot to the nearest colony group.
 - Aprons dense at the contact: 2-3 x .24-.32, 6-9 x .09-.14, 14-20 x .03-.05 (near cameras), along the foot +-0.9 m, gone by ~0.5 m; never darker than the rock.
 - r11 view pav/rub/hash/fine: key 27/3/42/30, gate 25/0/42/35, wide 35/1/34/30, player 30/4/35/33, school 0/2/33/65. R16 26/26.
+
+## 0.9.0 (round 9, vs r7x; critic fable_v8_floor_r8_pair.md)
+- Pavement: rock median x1.4, blue x0.92 (in frame +5 % over r8, warmer); pink crust -> faint cream (10 %); plate lip = quarter round
+  r 2-3.6 cm (varies along the rim), undercut only down-current; plates have no holes (run on under rock feet); sand feathered over
+  ~40 % of the UP-current rim (patchy, so the lip still shows toward cameras down-current), no moat. Proud 3-6 cm.
+  Lesson: a third of the way to sand hue made the plates vanish (f12a); keep the rock hue, lift value only.
+- Aprons: graded cobbles (soft-min p 5-6, thick .45-.6, 2.5 % weathering), 3-4 large at the contact, 6-9 mid, 8-12 small out to .7 m,
+  each later piece touching the cluster; no leaning wedges. Rock bury .12 (cap .22).
+- Relief: dune_h .11 (round 3 height). Knuckles: limestone boss under every colony on the open floor (footprint + .3 m, 6-8 cm proud,
+  plate colour); colonies seat on them via the rubble hard_obj. Tufts: per-pocket scale 0.4-1.5.
+- Local check frames f12b_* (manifest 0.4.18, no reef). R16 26/26.

@@ -54,7 +54,7 @@ def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=
         ring, s = _resample(np.asarray(orient(p, 1.0).exterior.coords)[:-1], 0.025)
         amp = rng.uniform(*bite)   # r8: multi-scale broken edge (r7's single 0.3 m wave repeated as a scallop): 0.9 m swing + 0.17 m + chips
         ring = ring + _normals(ring) * (1.3 * amp * _noise1(s, rng, 0.9) + 0.5 * amp * _noise1(s, rng, 0.17))[:, None]
-        q = Polygon(ring, [h.coords for h in p.interiors]).buffer(0)
+        q = Polygon(ring).buffer(0)   # r9 (critic r8: tan sand holes with a crisp lip): no holes; a plate runs on under a rock foot
         q = q.buffer(-open_r).buffer(open_r)       # round the corners (soft broken edges, no spikes)
         from shapely.geometry import Point
         bd = q.exterior if q.geom_type == 'Polygon' else None
@@ -66,7 +66,7 @@ def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=
             if g.area >= 0.3: out_plan.append(g)
     if keep_out is not None and not keep_out.is_empty:   # every colony footprint (+ margin) lies inside a plate, whatever the bite took
         u_ = unary_union(out_plan + [keep_out]).buffer(0)
-        out_plan = [g for g in getattr(u_, 'geoms', [u_]) if g.area >= 0.05]
+        out_plan = [Polygon(g.exterior) for g in getattr(u_, 'geoms', [u_]) if g.area >= 0.05]
     plates = []
     for p in out_plan:
         # Voronoi split: seeds ~1.2 m apart, jittered
@@ -108,14 +108,20 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7))
     outer, _ = _resample(np.asarray(p.exterior.coords)[:-1], step)
     nrm = _normals(outer)
     # section from the buried foot to the top edge: (inward offset m, height relative to local top m)
-    prof = [(0.03, -foot), (0.018, -0.045), (0.0, -0.02), (0.006, -0.006), (0.02, 0.0)]
+    # r9 (critic r8: no thickness, cut-paper outline): a SOFT ERODED LIP = a quarter-round of radius rl 2-3.6 cm (varying along the rim at
+    # ~0.4 m) from the riser into the top, so the edge catches light above and shades below; undercut only on the down-current edge
+    s_ = np.r_[0, np.cumsum(np.hypot(*np.diff(outer, axis=0).T))]   # arc length
+    rl = 0.02 + 0.016 * np.clip(0.5 + _noise1(s_, rng, 0.4) / 2, 0, 1)
+    th = np.linspace(0, np.pi / 2, 5)[1:]
+    prof = [(0.03, -foot), (0.018, -0.045), (0.0, -0.02)] + [(None, k) for k in range(len(th))]
     fu = np.asarray(flow, float) / (np.linalg.norm(flow) + 1e-9); lee = np.clip(nrm @ fu, 0, 1)   # r8: undercut only on the down-current edge
-    under = [0.01 + 0.03 * lee, 0.004 + 0.022 * lee, 0.0, 0.006, 0.02]
+    under = [0.01 + 0.03 * lee, 0.004 + 0.022 * lee, 0.0] + [rl * (1 - np.cos(t_)) for t_ in th]
+    dzs = [-foot, np.minimum(-0.045, -rl - 0.02), -rl - 0.004] + [-rl * (1 - np.sin(t_)) for t_ in th]
     rings = [outer - nrm * np.asarray(o_)[..., None] if np.ndim(o_) else outer - nrm * o_ for o_ in under]
     zt = ztop(outer[:, 0], outer[:, 1])
     V = []; F = []; C = []
-    for k, (o, dz) in enumerate(prof):
-        R = rings[k]; V.append(np.c_[R, zt + dz]); C.append(col_fn(R[:, 0], R[:, 1], zt + dz, 1 if k < len(prof) - 1 else 0))
+    for k in range(len(prof)):
+        R = rings[k]; dz = dzs[k]; V.append(np.c_[R, zt + dz]); C.append(col_fn(R[:, 0], R[:, 1], zt + dz, 1 if k < 3 else 0))
     n = len(outer)
     for k in range(len(prof) - 1):
         a0, b0 = k * n, (k + 1) * n
@@ -123,7 +129,7 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7))
             j = (i + 1) % n
             F.append([a0 + i, a0 + j, b0 + j]); F.append([a0 + i, b0 + j, b0 + i])
     # top: the top-edge ring + a 2.5 cm grid inside it, Delaunay, triangles inside the ring only
-    top = rings[-1]; inner = p.buffer(-0.02 - step)
+    top = rings[-1]; inner = p.buffer(-0.05 - step)
     x0, y0, x1, y1 = p.bounds
     gx, gy = np.meshgrid(np.arange(x0, x1, step) + rng.uniform(0, step), np.arange(y0, y1, step) + rng.uniform(0, step))
     gp = np.c_[gx.ravel(), gy.ravel()]
@@ -156,12 +162,12 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7))
     return V, F, C
 
 
-def poly_block(r, L, thick=0.3):
+def poly_block(r, L, thick=0.3, pexp=None):
     """soft-min polyhedron: r(n) = (sum_k max(n.p_k, 0)^p / d_k^p)^(-1/p); top/bottom tilted 5-10 deg at d = thick/2 L, 4-6 sides at
     0.35-0.5 L >= 50 deg apart, tilted +-15 deg; p by size (10 at 30 cm .. 6 at 4 cm); 3 % low-frequency noise. Returns V (z up, centred), F."""
     import trimesh
     m = trimesh.creation.icosphere(subdivisions=3 if L > 0.2 else 2); N = np.asarray(m.vertices).copy(); F = np.asarray(m.faces).copy()
-    pexp = 6 + 4 * min(1.0, max(0.0, (L - 0.04) / 0.26))
+    pexp = pexp or 6 + 4 * min(1.0, max(0.0, (L - 0.04) / 0.26))
     planes = []
     for sgn in (1, -1):
         t = math.radians(r.uniform(5, 10)); a = r.uniform(0, 2 * math.pi)
@@ -180,4 +186,6 @@ def poly_block(r, L, thick=0.3):
     rad = acc ** (-1 / pexp)
     k = np.array([r.gauss(0, 1) for _ in range(3)]); k /= np.linalg.norm(k)
     rad *= 1 + 0.03 * np.cos(2.2 * (N @ k) + r.uniform(0, 6.3))
+    k2 = np.array([r.gauss(0, 1) for _ in range(3)]); k2 /= np.linalg.norm(k2)
+    rad *= 1 + 0.025 * np.cos(5.5 * (N @ k2) + r.uniform(0, 6.3))   # r9: weathered, not a river egg
     return N * rad[:, None], F
