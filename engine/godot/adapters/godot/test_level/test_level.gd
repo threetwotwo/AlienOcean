@@ -140,9 +140,15 @@ func set_preset(name: String, save := true) -> void:
 
 ## Output resolution levers for benches (Gary 28 Nov 17:04Z: "how about rendering it in 1440p?", "1080p?"):
 ## AO_RENDER_SIZE=2560x1440 draws the game at that size inside the full-screen window (stretched to fit, aspect kept, so a 16:9
-## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default 0.5 with half_res).
-## the 3D render scale the half_res switch uses (AO_SCALE, else 0.5)
-var half_scale := clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0) if OS.get_environment("AO_SCALE") != "" else 0.5
+## size shows thin bars on the Mac's 16:10 screen); AO_SCALE=0.67 sets the 3D render scale (default per preset with half_res).
+## the 3D render scale the half_res switch uses: AO_SCALE when set, else the preset's. Quality 0.42 (Gary's pick 14 Dec 06:11Z,
+## Style choices "Quality preset: how many pixels the game draws": 0.42 + FSR 1 + TAA, about 30 % fewer pixels than 0.5,
+## same-moment shots plans/style_choices/img/render_scale/); Performance 0.5 of its 1080p canvas, as before.
+const QUALITY_SCALE := 0.42
+var half_scale: float:
+	get:
+		if OS.get_environment("AO_SCALE") != "": return clampf(float(OS.get_environment("AO_SCALE")), 0.25, 1.0)
+		return QUALITY_SCALE if preset == "quality" else 0.5
 
 func _render_size_override() -> void:
 	var rs := OS.get_environment("AO_RENDER_SIZE")
@@ -154,7 +160,7 @@ func _render_size_override() -> void:
 			win.content_scale_aspect = Window.CONTENT_SCALE_ASPECT_KEEP
 			win.content_scale_size = Vector2i(w, h)
 			print("RENDER SIZE %dx%d (window %s)" % [w, h, str(win.size)])
-	if half_scale != 0.5:
+	if OS.get_environment("AO_SCALE") != "" and half_scale != 0.5:
 		set_toggle("half_res", true)     # half_res draws at half_scale, also when a bench station switches it on again
 		print("RENDER SCALE %.2f" % get_viewport().scaling_3d_scale)
 
