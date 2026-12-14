@@ -50,7 +50,7 @@ static func make_material(dir: String) -> ShaderMaterial:
 	return m
 
 ## Layered floor lever (floor thread 13 Dec): AO_FLOOR_FIELDS=<dir with game_fields.png + game_fields.json from tools/floor/layered_floor.py>.
-## The ground material then takes its sand share and hard substrate from the grown floor (pavement, rubble aprons) instead of all sand.
+## The sand paint is tinted (soft, low contrast, light untouched) where the floor is pavement (x AO_FLOOR_PAV "r,g,b") or shell hash (x AO_FLOOR_HASH).
 static func _floor_fields(m: ShaderMaterial, dir: String) -> void:
 	if dir == "": return
 	var img := Image.load_from_file(dir.path_join("game_fields.png"))
@@ -60,3 +60,6 @@ static func _floor_fields(m: ShaderMaterial, dir: String) -> void:
 	m.set_shader_parameter("floorFields", ImageTexture.create_from_image(img))
 	m.set_shader_parameter("floor_box", Vector4(b[0], b[1], b[2], b[3]))
 	m.set_shader_parameter("floor_on", 1.0)
+	for k in [["AO_FLOOR_PAV", "floor_pav"], ["AO_FLOOR_HASH", "floor_hash"]]:
+		var v := OS.get_environment(k[0]).split(",")
+		if v.size() == 3: m.set_shader_parameter(k[1], Vector3(float(v[0]), float(v[1]), float(v[2])))

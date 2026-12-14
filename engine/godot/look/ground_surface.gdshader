@@ -54,6 +54,11 @@ uniform float share = 1.0;           // sand share where the mesh carries none (
 uniform sampler2D floorFields : filter_linear, repeat_disable;
 uniform vec4 floor_box = vec4(0.0, 0.0, 1.0, 1.0);
 uniform float floor_on = 0.0;
+// A26 lost ("a decal from another game"): share < 0.5 flipped texels into GroundBlend's ROCK branch (wall tile + cavity dark) with a
+// crisp 0.47-0.53 cut. The floor's layers now stay IN the sand branch and only tint its paint: low contrast, soft (blurred taps),
+// warm, in the sand family; light and caustics untouched. Pavement x floor_pav, coarse shell hash x floor_hash.
+uniform vec3 floor_pav = vec3(0.86, 0.84, 0.80);
+uniform vec3 floor_hash = vec3(0.95, 0.92, 0.86);
 uniform float share_vertex = 0.0;    // 1: the sand share is the vertex colour's alpha (the streamed ground: TerrainPaint's reef zones)
 // Sand glitter (sand audit, 28 Nov): the Better-sand Glitter (WorldSurface.ush, GLITTER_RECIPE.md) was built but never called (glit 0,
 // sun straight up) and this material has no specular, so a facet that mirrors the sun could not show. glit = grains per pixel-cell
@@ -110,10 +115,14 @@ void fragment() {
 	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }
+	vec4 ffw = vec4(0.0);
 	if (floor_on > 0.5) {
 		vec2 fuv = (P.xy - floor_box.xy) / floor_box.zw;
 		if (all(greaterThanEqual(fuv, vec2(0.0))) && all(lessThanEqual(fuv, vec2(1.0)))) {
-			vec4 ff = texture(floorFields, fuv); G.share = min(G.share, ff.r); G.hard = ff.g; G.frame = 0.0;
+			vec2 o = 0.3 / floor_box.zw;   // 0.3 m taps: a soft edge, no cut-out
+			ffw = 0.2 * (texture(floorFields, fuv) + texture(floorFields, fuv + vec2(o.x, 0.0)) + texture(floorFields, fuv - vec2(o.x, 0.0))
+				+ texture(floorFields, fuv + vec2(0.0, o.y)) + texture(floorFields, fuv - vec2(0.0, o.y)));
+			ffw.a = 1.0;
 		}
 	}
 	G.open0 = vec3(1e5); G.open1 = vec3(1e5); G.floorZ = 0.; G.rockT = 0.30; G.noRipple = 0.; G.haze = 0.;
@@ -123,6 +132,7 @@ void fragment() {
 	G.cRubA = cRubA; G.cRubB = cRubB; G.cRubMid = cRubMid; G.mRock = mRock; G.mTurf = mTurf; G.mCrust = mCrust; G.mGrain = mGrain;
 	WsSurf S = GroundBlend(Wg, P, N, fp, G, rBC, rN, rORM, tBC, tN, tORM, cBC, cN, cORM, gBC, gN, gM, dBC, dN, dM, fA, fB, fC, fD);
 	ALBEDO = mix(S.alb, COLOR.rgb, mfade);   // streamed ground: fade to the FAR tier's paint over the morph band
+	if (ffw.a > 0.5) ALBEDO *= mix(vec3(1.0), floor_pav, smoothstep(0.15, 0.9, ffw.g)) * mix(vec3(1.0), floor_hash, ffw.b);
 	ROUGHNESS = S.rough;
 	glint_w = glit > 0.0 ? clamp((0.55 - S.rough) / 0.27, 0.0, 1.0) * mix(1.0, glint_hot, smoothstep(0.24, 0.16, S.rough)) : 0.0;   // GroundBlend marks a glinting facet by pulling its roughness to 0.28 (sand 0.9, debris 0.55): that pull is the glint weight
 	AO = S.ao;
