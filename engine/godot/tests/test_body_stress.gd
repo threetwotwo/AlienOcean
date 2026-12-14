@@ -4,7 +4,10 @@
 ## Run: godot --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- [--tick 60] [--monkey 2]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|slouch] [--out /tmp/b.json]
 ##        [--monkey-secs 60] [--only B7] [--fault len|flip|clip|jitter|breathjump|plank|stiffoot|swimcalib|floorblind] [--out /tmp/b.json]
-##        films: --film <dir> [--close | --front | --head | --legs] [--turn T]
+##        films: --film <dir> [--close | --front | --head | --legs | --side | --top | --above] [--turn T]
+##        --above (motion10 r2 film): the whole body from straight above, the picture's top fixed to world -z (turns read
+##        against the world: B21). Every film draws the level with a world-space grid (FILM_GRID_*); the plain --close and
+##        --front cameras keep her whole body in frame and step clear of level geometry (_film_guard)
 ##        --turn T (Route A lever 2; RUBRIC_GIRL T1-T8): no film, only a turnaround at t = T s: the sim holds while eight stills
 ##        are shot round her in a void (front, back, side_l, side_r, top, bottom, q_above, q_below; 2.4 m, fov 38, her pelvis'
 ##        heading), <dir>/<case>/turn_<view>.png (the case then ends early: its checks are not a test result in this mode)
@@ -476,6 +479,13 @@ var film_back := 1.0                          # the camera's distance now, over 
 func _film_scale() -> float:
 	return (float(rig.stature_m) / 1.38) if rig != null else 1.0
 var film_motes: MultiMeshInstance3D = null     # (swim r5) world-fixed motes round the camera: what her speed and heave read against
+var film_above := false     # --above: (motion10 r2 film) the whole body from straight above, world-fixed (picture top = world -z)
+var film_above_c := Vector3.INF     # its smoothed target and height
+var film_above_h := 0.0
+var film_gofs := Vector3.ZERO     # (motion10 r2 film) _film_guard: the framing shift now (world m), smoothed
+var film_gk := 1.0                # its pull-back factor on the camera's distance
+var film_gsel := Vector2.ZERO     # the clear view chosen: (degrees raised, degrees swung about the vertical) off the plain camera
+var film_gdir := Vector2.ZERO     # and the one drawn (eased toward the chosen one)
 var film_legs := false      # --legs: (swim mix) the close camera tight on the legs and feet, side-on, 720p (knees, ankles, toes)
 var shard := Vector2i(0, 1)
 var mq
@@ -503,6 +513,7 @@ func _initialize() -> void:
 			"--top": film_trunk = "top"; film_close = true
 			"--front": film_front = true; film_close = true     # (posture) the close camera from three-quarter front
 			"--legs": film_legs = true; film_close = true     # (swim mix) tight on the legs and feet
+			"--above": film_above = true; film_close = true     # (motion10 r2 film) the whole body from straight above, world-fixed
 			"--turn": film_turn = float(a[i + 1]); film_close = true
 			"--shard":
 				var sp: PackedStringArray = a[i + 1].split("/")
@@ -522,6 +533,13 @@ func _initialize() -> void:
 	if film != "":
 		root.size = Vector2i(1280, 720) if film_close else Vector2i(800, 450)     # (close films at 720p: Gary wants big body shots, 1280x720 or larger)
 		var rock := StandardMaterial3D.new(); rock.albedo_color = Color(0.78, 0.72, 0.6); rock.roughness = 0.95
+		# (motion10 r2 film; critique r1 "flat ground has no texture: foot slide cannot be measured") a world-space grid on
+		# every level surface, films only: 10 cm checks, a line each 50 cm and a darker one each metre, laid by world
+		# position (triplanar), so a planted foot reads against the ground and steps, treads, ramps and walls carry it too
+		rock.albedo_texture = _film_grid_tex()
+		rock.uv1_triplanar = true; rock.uv1_world_triplanar = true; rock.uv1_triplanar_sharpness = 8.0
+		rock.uv1_scale = Vector3.ONE / FILM_GRID_TILE
+		rock.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 		Worlds.visual_material = rock
 		var cl := CanvasLayer.new(); root.add_child(cl)
 		label = Label.new(); label.position = Vector2(12, 8); label.add_theme_font_size_override("font_size", 17)
@@ -2298,18 +2316,29 @@ func _film_setup() -> void:
 	e.tonemap_mode = Environment.TONE_MAPPER_AGX
 	if under:
 		e.fog_enabled = true; e.fog_light_color = Color(0.08, 0.35, 0.45); e.fog_density = 0.03
+		# (motion10 r2 film; critique r1: "B90 is fog ... the wall and the hand contact do not [show]") by a rock face the
+		# haze is thinned, the water's surface casts no shadow and a fill light from the open water (the sun is behind
+		# the wall there: her body and the wall's face were both in its shadow, a flat silhouette on a flat face) lights
+		# her and the face, its shadows marking where her hands meet the rock
+		if cur.kind == "swim_wall":
+			e.fog_density = FILM_WALL_FOG
+			var fill := DirectionalLight3D.new(); fill.light_energy = 1.1; fill.light_intensity_lux = PI * 1.0; fill.shadow_enabled = true
+			world.add_child(fill); fill.look_at_from_position(Vector3.ZERO, Vector3(0.75, -0.55, -0.35), Vector3.UP)
 	we.environment = e; world.add_child(we)
 	if env.level > -999.0:
 		var sf := MeshInstance3D.new(); var sb := BoxMesh.new(); sb.size = Vector3(60, 0.04, 120); sf.mesh = sb
 		var sfm := StandardMaterial3D.new(); sfm.albedo_color = Color(0.75, 0.92, 1.0, 0.45); sfm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		sfm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; sfm.cull_mode = BaseMaterial3D.CULL_DISABLED; sf.material_override = sfm
 		sf.position = Vector3(0, env.level, -20); world.add_child(sf)
+		if cur.kind == "swim_wall": sf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var sun := DirectionalLight3D.new(); sun.rotation_degrees = Vector3(-55, 35, 0); sun.light_energy = 1.4; sun.light_intensity_lux = PI * 1.2; sun.shadow_enabled = true; world.add_child(sun)
 	cam = Camera3D.new(); cam.fov = 45.0; world.add_child(cam); cam.current = true
 	film_case_dir = "%s/%s" % [film, cur.name.split(" ")[0] + ("_" + cur.name.split(" ")[2] if cur.name.begins_with("B12") or cur.name.begins_with("B14") else "")]
 	DirAccess.make_dir_recursive_absolute(film_case_dir)
 	frame_i = 0
 	film_snd = []
+	film_gofs = Vector3.ZERO; film_gk = 1.0; film_gsel = Vector2.ZERO; film_gdir = Vector2.ZERO
+	film_above_c = Vector3.INF; film_above_h = 0.0
 
 func _film_frame(pose: Dictionary) -> void:
 	mq.apply(pose, true)
@@ -2351,8 +2380,12 @@ func _film_frame(pose: Dictionary) -> void:
 			tgt = film_hands_c
 			cp = tgt + (cam_side * 1.9 if film_trunk == "side" else Vector3(0, 2.0, 0) + Vector3.UP.cross(cam_side) * 0.15)
 			cam.fov = 45.0
+		if not (film_legs or film_hands or film_trunk != "" or film_above) and pose.has("skel"):
+			var gd: Array = _film_guard(pose, tgt, cp)     # (motion10 r2 film) her whole body in frame, the camera clear of the level
+			tgt = gd[0]; cp = gd[1]
 		cam.global_position = cp     # (swim wave4: placed from the low-passed target; the old per-frame ease toward it trailed her travel and is not needed)
 		cam.look_at(tgt)
+		if film_above and pose.has("skel"): _film_above(pose)
 		var fails0: String = "  ".join(rec.fail.map(func(f): return f.substr(0, f.find(" at t="))))
 		label.text = "%s\nt = %.1f s   %s   %s" % [cur.name, t, pose.mode, "all checks holding" if fails0 == "" else "FAILING: " + fails0]
 		RenderingServer.frame_post_draw.connect(_film_save.bind("%s/f%05d.png" % [film_case_dir, frame_i]), CONNECT_ONE_SHOT)
@@ -2647,6 +2680,161 @@ func _film_motes(tgt: Vector3) -> void:
 				var jit := Vector3(fposmod(hsh * 7.13, 1.0) - 0.5, 0.0, fposmod(hsh * 3.71, 1.0) - 0.5) * 0.9     # (no jitter in height: the rows are level lines)
 				film_motes.multimesh.set_instance_transform(k, Transform3D(Basis(), Vector3(g) * MOTE_STEP + jit * MOTE_STEP))
 				k += 1
+
+## (motion10 r2 film) the film's ground grid: one tile FILM_GRID_TILE m square, drawn by world position (triplanar): 10 cm
+## checks a few percent apart in tone, a thin line each 50 cm and a darker, wider one each metre. Films only: the
+## simulation's level is the same blockout boxes, only their picture carries it.
+const FILM_GRID_TILE := 1.0      # m a tile
+const FILM_GRID_PX := 400        # texels a tile (4 a cm)
+const FILM_WALL_FOG := 0.006     # (motion10 r2 film) the film's haze by a rock face (B90), against 0.03 in open water
+func _film_grid_tex() -> ImageTexture:
+	var n := FILM_GRID_PX
+	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
+	var cell := n / 10
+	for y in n:
+		for x in n:
+			var v := 1.0 if ((x / cell) + (y / cell)) % 2 == 0 else 0.86
+			var dx := mini(x, n - 1 - x); var dy := mini(y, n - 1 - y)     # to the metre line (the tile's edge)
+			var hx := absi(x - n / 2); var hy := absi(y - n / 2)            # to the 50 cm line
+			if dx < 3 or dy < 3: v = 0.42
+			elif hx < 2 or hy < 2: v = 0.62
+			img.set_pixel(x, y, Color(v, v, v))
+	img.generate_mipmaps()
+	return ImageTexture.create_from_image(img)
+
+## (motion10 r2 film; critique r1: "the camera loses her at both landings (B38 f52-f58, B94 f58-f66) and goes inside
+## geometry in B14 f228-f240", "at the top of the stairs (B37 f174-f198) the camera swings below the platform edge and
+## hides her legs") the plain close and front cameras, made safe after they are placed: (1) framing, off the swim pool's
+## dolly (its framing is J71's): her crown, hands, knees and feet are kept inside the picture's safe area (the caption's
+## band left clear at the top) by shifting the camera with its target, eased in and taken at once when she would leave
+## it, and by standing back when her body is taller or longer than the area; (2) clearance: the camera's place must not be
+## in rock, and the lines from her crown, pelvis, knees and feet to it (and from the target to four points 0.3 m round
+## it, so the lens is not at a face) must be open; when they are not, the nearest open view is taken, raised (up to 70
+## degrees) or swung about the vertical (a swing is preferred: a raised view foreshortens the legs), its choice held
+## (hysteresis) and eased in. Returns [target, camera place].
+const FILM_SAFE := Vector4(0.88, 0.88, 0.74, 0.82)     # share of the half picture kept: left, right, top (the caption), bottom
+const FILM_G_RATE := 7.0     # degrees a film frame the guard's view turns at most (210 deg/s; twice that while its view is shut)
+const FILM_G_ELEV := [0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0]
+const FILM_G_YAW := [0.0, 20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 90.0, -90.0, 120.0, -120.0, 180.0]
+func _film_guard(pose: Dictionary, tgt: Vector3, cp: Vector3) -> Array:
+	var sk: Dictionary = pose.skel
+	var hd: Transform3D = sk["head"]
+	var crown: Vector3 = hd.origin + hd.basis.y.normalized() * 0.20
+	var pts: Array = [crown]
+	for b in ["pelvis", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r", "hand_l", "hand_r", "lowerarm_l", "lowerarm_r"]:
+		pts.append((sk[b] as Transform3D).origin)
+	var keys: Array = [crown, pts[1], pts[2], pts[3], pts[4] + Vector3(0, 0.03, 0), pts[5] + Vector3(0, 0.03, 0), pts[6] + Vector3(0, 0.03, 0), pts[7] + Vector3(0, 0.03, 0)]
+	var framing: bool = cur.kind != "pool"
+	if framing:
+		var r0: Array = _film_fit(pts, tgt, cp)     # [shift, pull-back factor] the plain camera needs
+		film_gk = maxf(r0[1], lerpf(film_gk, r0[1], 0.08))     # stand back at once, come in slowly
+		film_gofs = film_gofs.lerp(r0[0], 0.25)
+		cp = tgt + (cp - tgt) * film_gk
+		tgt += film_gofs; cp += film_gofs
+	# clearance
+	var d0: Vector3 = cp - tgt
+	var dist := d0.length()
+	var dn := d0 / dist
+	var cands: Array = []
+	for e in FILM_G_ELEV:
+		for y in FILM_G_YAW:
+			var sc: float = 2.5 * e + 0.8 * absf(y) + 0.3 * (absf(e - film_gsel.x) + absf(wrapf(y - film_gsel.y, -180.0, 180.0)))
+			cands.append([sc, e, y])
+	cands.sort_custom(func(a, b): return a[0] < b[0])
+	var sel := film_gsel
+	var found := false
+	for c in cands:
+		if _film_clear(keys, tgt, tgt + _film_turn_dir(dn, c[1], c[2]) * dist):
+			sel = Vector2(c[1], c[2]); found = true
+			break
+	if found: film_gsel = sel
+	# ease toward the choice, faster if the eased view itself is shut, at most FILM_G_RATE degrees a frame (a swing is
+	# a walk round her, not a cut); a long swing goes the way round whose views are open
+	var dy := wrapf(film_gsel.y - film_gdir.y, -180.0, 180.0)
+	if absf(dy) > 30.0:
+		var alt := dy - signf(dy) * 360.0
+		var open_a := true; var open_b := true
+		for fr in [0.25, 0.5, 0.75]:
+			open_a = open_a and _film_clear(keys, tgt, tgt + _film_turn_dir(dn, film_gsel.x, film_gdir.y + dy * fr) * dist)
+			open_b = open_b and _film_clear(keys, tgt, tgt + _film_turn_dir(dn, film_gsel.x, film_gdir.y + alt * fr) * dist)
+		if open_b and not open_a: dy = alt
+	var shut := not _film_clear(keys, tgt, tgt + _film_turn_dir(dn, film_gdir.x, film_gdir.y) * dist)
+	var ez := 0.6 if shut else 0.25
+	var rate: float = FILM_G_RATE * (2.0 if shut else 1.0)
+	film_gdir = Vector2(film_gdir.x + clampf((film_gsel.x - film_gdir.x) * ez, -rate, rate), wrapf(film_gdir.y + clampf(dy * ez, -rate, rate), -180.0, 180.0))
+	cp = tgt + _film_turn_dir(dn, film_gdir.x, film_gdir.y) * dist
+	if framing:     # the view turned: hold the frame once more, hard (no ease)
+		var r1: Array = _film_fit(pts, tgt, cp)
+		if r1[1] > 1.0: cp = tgt + (cp - tgt) * r1[1]
+		tgt += r1[0]; cp += r1[0]
+	return [tgt, cp]
+
+## (motion10 r2 film) the camera's line of sight 'dn' (target to camera) swung 'yaw' degrees about the vertical and
+## raised 'elev' degrees (to 80 at most)
+func _film_turn_dir(dn: Vector3, elev: float, yaw: float) -> Vector3:
+	var d := dn.rotated(Vector3.UP, deg_to_rad(yaw))
+	var h := Vector3(d.x, 0.0, d.z)
+	var a := minf(asin(clampf(d.y, -1.0, 1.0)) + deg_to_rad(elev), deg_to_rad(80.0))
+	if h.length() < 1e-4: return d
+	return h.normalized() * cos(a) + Vector3.UP * sin(a)
+
+## (motion10 r2 film) the camera at 'c' is out of rock and sees each key point, and the lens has 0.3 m round it
+func _film_clear(keys: Array, tgt: Vector3, c: Vector3) -> bool:
+	if renv.point_solid.call(c): return false
+	for k in keys:
+		if not (renv.ray.call(k, c) as Dictionary).is_empty():
+			return false
+	var f := (tgt - c).normalized()
+	var r := f.cross(Vector3.UP)
+	if r.length() < 1e-3: r = Vector3.RIGHT
+	r = r.normalized()
+	var u := r.cross(f)
+	for o in [r, -r, u, -u]:
+		if not (renv.ray.call(tgt, c + o * 0.3) as Dictionary).is_empty(): return false
+	return true
+
+## (motion10 r2 film) how the camera (cp looking at tgt, the picture 16:9 at cam.fov) must move to hold the points in
+## FILM_SAFE: [a world shift for the camera and its target, a factor on its distance (1 = none)]
+func _film_fit(pts: Array, tgt: Vector3, cp: Vector3) -> Array:
+	var f := (tgt - cp).normalized()
+	var r := f.cross(Vector3.UP).normalized()
+	var u := r.cross(f)
+	var tv := tan(deg_to_rad(cam.fov * 0.5))
+	var th := tv * 1280.0 / 720.0
+	var lo := Vector2(INF, INF); var hi := Vector2(-INF, -INF)
+	for p in pts:
+		var q: Vector3 = p - cp
+		var dz := maxf(q.dot(f), 0.2)
+		var x := q.dot(r) / dz; var y := q.dot(u) / dz
+		lo = Vector2(minf(lo.x, x), minf(lo.y, y)); hi = Vector2(maxf(hi.x, x), maxf(hi.y, y))
+	var D := (tgt - cp).length()
+	var k := maxf(1.0, maxf((hi.x - lo.x) / (th * (FILM_SAFE.x + FILM_SAFE.y)), (hi.y - lo.y) / (tv * (FILM_SAFE.z + FILM_SAFE.w))) * 1.04)
+	# the shift at the target's depth, once stood back by k (her extent in the picture shrinks by k about the target)
+	lo /= k; hi /= k
+	var sx := 0.0; var sy := 0.0
+	if hi.x > th * FILM_SAFE.y: sx = hi.x - th * FILM_SAFE.y
+	elif lo.x < -th * FILM_SAFE.x: sx = lo.x + th * FILM_SAFE.x
+	if hi.y > tv * FILM_SAFE.z: sy = hi.y - tv * FILM_SAFE.z
+	elif lo.y < -tv * FILM_SAFE.w: sy = lo.y + tv * FILM_SAFE.w
+	return [(r * sx + u * sy) * D * k, k]
+
+## (motion10 r2 film; critique r1: "B21 is shot from behind and above; the turn is strongly foreshortened") --above: her
+## whole body from straight above, the picture's top fixed to world -z so each turn reads against the pool floor's grid
+## and the motes, centred on her body's centre (eased) at a height that holds her whole length with a margin (it rises
+## at once and comes down slowly)
+func _film_above(pose: Dictionary) -> void:
+	var sk: Dictionary = pose.skel
+	var c := _film_centre(pose)
+	film_above_c = c if film_above_c == Vector3.INF else film_above_c.lerp(c, 0.3)
+	var ext := 0.0
+	for b in ["head", "ball_l", "ball_r", "hand_l", "hand_r", "foot_l", "foot_r"]:
+		var q: Vector3 = (sk[b] as Transform3D).origin - film_above_c
+		ext = maxf(ext, Vector2(q.x, q.z).length())
+	cam.fov = 45.0
+	var need := (ext + 0.2) / (tan(deg_to_rad(cam.fov * 0.5)) * 0.85) + 0.3
+	need = maxf(need, 2.2)
+	film_above_h = need if need > film_above_h else lerpf(film_above_h, need, 0.03)
+	cam.global_transform = Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), film_above_c + Vector3(0, film_above_h, 0))
 
 func _film_head(pose: Dictionary) -> void:
 	# (head upgrade: tighter) near front of her face, 0.8 m out, the face filling the frame so the eyes, lids and jaw
