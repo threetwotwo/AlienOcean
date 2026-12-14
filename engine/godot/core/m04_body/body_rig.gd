@@ -1312,6 +1312,7 @@ const NEUTRAL_ON_MESH := 0.5
 var neutral_spine_w := 1.0     # tests: 1 under the mesh plants the doubled curve (stress --fault swayback, J144)
 var posture := true
 var stand_lean_fault := 0.0     # tests: the trunk carried this far (rad) off its lean (stress --fault leanback, J143)
+var ttl_accel := true      # tests: false carries her on at this tick's speed in the stance look ahead (stress --fault ttlflat)
 var skel_dt_fault := false     # tests: the skeleton pass on the last sub-step's dt again (stress --fault noodle)
 var _head_land_live := false     # the walk pose was solved last step (its springs start from their targets when it comes in)
 
@@ -6717,11 +6718,28 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				var d0_t: float = BM.wrap_pi(pelv_yaw - fst.yaw)
 				var rlo_t: float = minf(d0_t, -PELV_YAW_EXT if side < 0.0 else -PELV_YAW_INT)
 				var rhi_t: float = maxf(d0_t, PELV_YAW_INT if side < 0.0 else PELV_YAW_EXT)
+				# ROOT (motion 10 r2, B81 starting a run from standing: the pelvis fell 9 cm in three ticks and the knee of
+				# the leg she stood on snapped 5-10 cm, tests/check_drawn.py D1): the look ahead carried her on at this
+				# tick's SPEED. Speeding up, every tick's answer was shorter than the last by more than the tick (0.70, 0.58,
+				# 0.48, 0.40, 0.35, 0.20 s left on six ticks running, the clock taking 0.017 off each): the first swing,
+				# timed for a foot that would hold 0.7 s, found out half way that it had 0.13 s, was thrown forward at twice
+				# its pace and took the pelvis down with it to a landing two thirds of a metre from the foot behind her.
+				# She is carried on as she is moving: at the speed she has, gaining what her legs are giving her now
+				# (the motor's acceleration, as measured) until she is at the speed she is asked for
+				var dv_t: Vector2 = s.shore_desired_vel_xz - s.shore_vel_xz
+				var dvl_t: float = dv_t.length()
+				var acc_t: float = maxf(0.0, s.shore_accel_xz.dot(dv_t) / dvl_t) if (ttl_accel and dvl_t > 0.05) else 0.0
+				var dir_t := Vector3(dv_t.x, 0, dv_t.y) / dvl_t if acc_t > 0.0 else Vector3.ZERO
 				var miss_at := func(tau: float) -> float:
 					var a_t := yr_t * tau
 					var sn_t := tau if absf(a_t) < 1e-3 else sin(a_t) / yr_t
 					var cs_t := 0.5 * a_t * tau if absf(a_t) < 1e-3 else (1.0 - cos(a_t)) / yr_t
-					var trav := Vector3(v3.x * sn_t + v3.z * cs_t, 0, -v3.x * cs_t + v3.z * sn_t)
+					var vm := v3
+					if acc_t > 0.0 and tau > 1e-4:
+						# (her mean velocity over tau: speeding up or slowing at acc_t until she has the speed asked for)
+						var tm := minf(tau, dvl_t / acc_t)
+						vm = v3 + dir_t * (acc_t * tm * (tau - 0.5 * tm) / tau)
+					var trav := Vector3(vm.x * sn_t + vm.z * cs_t, 0, -vm.x * cs_t + vm.z * sn_t)
 					var da_t := clampf(d0_t + a_t, rlo_t, rhi_t) - d0_t
 					var pf_t: Vector3 = pelv_fwd.rotated(Vector3.UP, da_t)
 					var pr_t: Vector3 = pelv_right_base.rotated(Vector3.UP, da_t)

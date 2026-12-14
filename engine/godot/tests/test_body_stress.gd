@@ -186,6 +186,11 @@
 ##                        at most LD_ARM_CORR). Medians over the windows
 ##                   J143 standing still (LD_STAND_S in): the shoulder joints within LD_STAND (2 cm) fore-aft of the hip
 ##                        joints. (Main passes this one: by the joints she stood plumb before the lever. Kept as a guard.)
+##                   J145 setting off from a stand (the first LD_START_S s after the stick, on level ground, straight
+##                        on), the foot in the air is not thrown forward: its pace against her hips, taken over
+##                        LD_START_WIN, rises by no more than LD_START_ACC m/s2 from one span to the next. Main: the
+##                        rig's stance look ahead carried her on at this tick's speed, so speeding up the first swing
+##                        learned half way that it had half the time it was planned for (--fault ttlflat)
 ##                   J144 (only under AO_GIRL_BODY=mpfb, as J121) standing still, the drawn pelvis and rib cage
 ##                        (spine_03) are within LD_REST_TILT deg of the attitude the mesh was modelled standing in (its
 ##                        bind frames): the rig's neutral spine was the stand-in's, added whole to a mesh that carries
@@ -271,6 +276,9 @@ const LD_ARM_WIN := 1.1      # J142: s
 const LD_STAND_S := 1.0      # J143: s standing still before it is judged
 const LD_STAND := 0.02       # J143: m: shoulders fore-aft of the hips
 const LD_REST_TILT := 4.0    # J144: deg: standing, the pelvis and the rib cage this near the attitude the mesh was modelled standing in
+const LD_START_S := 0.8      # J145: s: setting off from a stand, this long from the stick is the start
+const LD_START_WIN := 1.0 / 30.0     # J145: s: the pace of the foot in the air against her hips is taken over this long (a tick at 20 and 30 Hz)
+const LD_START_ACC := 70.0   # J145: m/s2: and it does not rise by more than this from one such span to the next (B81 at 60 Hz: 44 with the look ahead on her acceleration, 105 at this tick's speed; at 30 Hz 36 / 56, at 20 and 120 Hz the planted fault does not show here: the lurch is a matter of which tick the swing learns of it)
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
 const SPAN_ABS := 0.015
@@ -844,6 +852,7 @@ func _start_next() -> bool:
 	if fault == "armstroll" or fault == "landmain": rig.world_foot_placer.key_amp = false     # planted: the stroll's arm swing at every walking speed (J142)
 	if fault == "swayback": rig.neutral_spine_w = 1.0     # (motion 10 r2) planted: the stand-in's whole neutral spine on the real body's mesh (main: J144, under AO_GIRL_BODY=mpfb)
 	if fault == "leanback": rig.stand_lean_fault = -0.10     # planted: the trunk carried 6 deg back of plumb (J143)
+	if fault == "ttlflat": rig.ttl_accel = false     # planted: the stance look ahead at this tick's speed (the run start lurch, J145)
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
 	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
@@ -2139,7 +2148,7 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 	if cur.opts.has("act") or cur.opts.has("teleport"): return
 	var sw = body.motor.swimmer
 	if not rec.has("ld"): rec.ld = {"hist": [], "des": 0.0, "stop": {}, "stops": [], "run_calm": 0.0, "run_t": 0.0, "fl_t": 0.0, "ds_t": 0.0,
-		"walk_calm": 0.0, "arm": {"L": [], "R": []}, "arm_t0": -1.0, "arm_wins": [], "still": 0.0, "st_t": 0.0, "st_s": 0.0, "st_worst": 0.0, "up": {"L": false, "R": false}}
+		"walk_calm": 0.0, "arm": {"L": [], "R": []}, "arm_t0": -1.0, "arm_wins": [], "still": 0.0, "st_t": 0.0, "st_s": 0.0, "st_worst": 0.0, "up": {"L": false, "R": false}, "start_t": -9.0, "sw": {"L": [], "R": []}, "start_acc": 0.0, "start_at": 0.0}
 	var c: Dictionary = rec.ld
 	var pv: Vector3 = p.pelvisPos
 	var hist: Array = c.hist
@@ -2194,6 +2203,27 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 					if float(stp.ahead) < LD_PLANT_AHEAD * leg: _fail("J140", "stopping from a run, no braking plant: the furthest landing %.2f m ahead of the hips (at least %.2f)" % [stp.ahead, LD_PLANT_AHEAD * leg])
 					if float(stp.lean) > -LD_BRAKE_LEAN: _fail("J140", "stopping from a run, the trunk never leaned back to brake (least %.1f deg, %.1f behind plumb asked)" % [stp.lean, LD_BRAKE_LEAN])
 				c.stop = {}
+	# J145: setting off from a stand, the foot in the air against her hips
+	if on_land and des > 0.5 and float(c.des) < 0.05 and hs < 0.3: c.start_t = t
+	var starting: bool = on_land and straight and des > 0.5 and t - float(c.start_t) <= LD_START_S and not cur.opts.has("hits")
+	for side in ["L", "R"]:
+		var q: Array = c.sw[side]
+		if not starting or not off[side]:
+			q.clear()
+			continue
+		var an: Vector3 = p["leg" + side].ik.eff
+		q.append([t, (an.x - hip.x) * F.x + (an.z - hip.z) * F.z])
+		# the newest two spans of at least LD_START_WIN each (whole ticks)
+		var i1 := q.size() - 1
+		var i0 := i1
+		while i0 > 0 and float(q[i1][0]) - float(q[i0][0]) < LD_START_WIN - 1e-6: i0 -= 1
+		var im := i0
+		while im > 0 and float(q[i0][0]) - float(q[im][0]) < LD_START_WIN - 1e-6: im -= 1
+		var s1: float = float(q[i1][0]) - float(q[i0][0]); var s0: float = float(q[i0][0]) - float(q[im][0])
+		if s1 >= LD_START_WIN - 1e-6 and s0 >= LD_START_WIN - 1e-6:
+			var acc: float = ((float(q[i1][1]) - float(q[i0][1])) / s1 - (float(q[i0][1]) - float(q[im][1])) / s0) / (0.5 * (s0 + s1))
+			if acc > float(c.start_acc): c.start_acc = acc; c.start_at = t
+			while im > 0: q.pop_front(); im -= 1
 	for side in ["L", "R"]:
 		if off[side]: c.up[side] = true
 		elif down[side]: c.up[side] = false
@@ -2273,6 +2303,9 @@ func _land_end() -> String:
 		if m_tr < LD_ARM: _fail("J142", "walking, the wrists travel %.2f m fore-aft (%.2f x leg, at least %.2f)" % [m_tr * leg, m_tr, LD_ARM])
 		if m_bk < LD_ARM_BACK: _fail("J142", "walking, the wrists never pass behind the hips (%.2f m behind, at least %.2f)" % [m_bk * leg, LD_ARM_BACK * leg])
 		if m_cr > LD_ARM_CORR: _fail("J142", "walking, the wrist does not swing against its own foot (correlation %.2f, at most %.2f)" % [m_cr, LD_ARM_CORR])
+	if float(c.start_acc) > 0.0:
+		txt += " start: swing foot gains %.0f m/s2 against the hips (%.2f s)" % [c.start_acc, c.start_at]
+		if float(c.start_acc) > LD_START_ACC: _fail("J145", "setting off from a stand, the foot in the air is thrown forward: its pace against her hips rises %.0f m/s2 at %.2f s (at most %.0f)" % [c.start_acc, c.start_at, LD_START_ACC])
 	if float(c.st_t) > 0.0:
 		txt += " stand %.1f s: shoulders %.1f cm fore of the hips (worst %.1f)" % [c.st_t, float(c.st_s) / float(c.st_t) * 100.0, float(c.st_worst) * 100.0]
 		if c.has("rt_pelvis"): txt += ", off the mesh's own stance: pelvis %+.1f deg, rib cage %+.1f deg" % [c.rt_pelvis, c.rt_spine_03]
