@@ -25,6 +25,9 @@ var thalassa_exact := false:
 		brain = QuietBrain.new() if v else CharacterBrain.new()
 		BodyLengths.apply(self, v)     # (Route A lever 1) the golden traces run on Thalassa's body
 var ground_follow := NAN
+var _ground_follow_v := 0.0     # m/s: its speed (the follow is critically damped: solve_walk_wade)
+var _ground_slope := 0.0        # m/s: the floor's rise under her on a slope (m02 slope_rate)
+var _ground_floor_was := NAN    # m: the floor under her last step
 var noclip_off := {}
 var _step_dt := 1.0 / 60.0
 const NOCLIP_RATE := 3.0
@@ -5656,9 +5659,15 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# for a teleport); in the air that is a drop, and the snap skipped the re-base below: the pelvis fell 1.5 m in a tick
 		var far_air: bool = not thalassa_exact and s.shore_is_airborne and not is_nan(ground_follow)
 		if is_nan(ground_follow) or (absf(floor_here - ground_follow) > 1.0 and not far_air):
-			ground_follow = floor_here
+			ground_follow = floor_here; _ground_follow_v = 0.0
 		else:
-			ground_follow = lerpf(ground_follow, floor_here, BM.expk(18.0, sdt))
+			# (drawn frames) ROOT of the pelvis' pop on a step (see m02 SHORE_EYE_W: B12, 45-48 mm in one tick): followed
+			# first order, a step of the floor was a step of the ground's speed under her, 0.3 m x 18 /s. Critically damped,
+			# as the motor's eye
+			var gw: float = s.SHORE_EYE_W
+			_ground_slope = s.slope_rate(_ground_slope, floor_here - _ground_floor_was, Vector2(s.vel.x, s.vel.z).length(), sdt) if (is_finite(_ground_floor_was) and not s.shore_is_airborne) else 0.0
+			var gf: Vector2 = s.follow_crit(ground_follow, _ground_follow_v, floor_here + _ground_slope * (2.0 / gw - 1.0 / 18.0), gw, sdt)
+			ground_follow = gf.x; _ground_follow_v = gf.y
 			if not s.shore_is_airborne:
 				ground_follow = clampf(ground_follow, floor_here - lag, floor_here + lag)
 			elif not is_nan(gf_prev):
@@ -5671,6 +5680,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# edge; re-base it on the smoothed ground so ground + offset stays her continuous height
 		if s.shore_is_airborne:
 			air_offset = s.shore_jump_offset + (floor_here - ground_follow)
+		_ground_floor_was = floor_here
 		floor_here = ground_follow
 	var ground := Vector3(s.pos.x, floor_here, s.pos.z)
 	var fs_cb = null

@@ -23,6 +23,24 @@ extends RefCounted
 
 const LN2 := 0.6931471805599453
 
+const SHORE_EYE_W := 16.0       # rad/s: on her feet the eye follows its standing height critically damped at this (a 30 cm step: 90 % in 0.24 s, 77 m/s2 at most; see _update_shore; body_rig ground_follow goes by it too)
+var _shore_eye_v := 0.0         # m/s: its speed in that follow
+var _shore_slope := 0.0         # m/s: the floor's rise under her as she walks a slope (eased; a step of the floor is not a slope)
+
+## (drawn frames) the floor's rate of rise under a walker, eased over 0.04 s: 'd_floor' its change this tick, 'v' her
+## speed over the ground. A change steeper than she could walk (60 deg) is a step, a ledge: no slope
+static func slope_rate(rate: float, d_floor: float, v: float, dt: float) -> float:
+	var raw := d_floor / dt if absf(d_floor) <= v * dt * 1.75 + 1e-4 else 0.0
+	return rate + (raw - rate) * (1.0 - exp(-dt / 0.04))
+
+## (drawn frames) x and its speed v follow 'goal' critically damped at w rad/s over dt (exact): Vector2(x, v).
+## A slope's follow trails it by 2 / w s; lead the goal by rate x (2 / w - 1 / 18) and it trails a slope as the first
+## order 18 /s follow it replaces did (the legs and the feet's checks are tuned to that), while a step is eased
+static func follow_crit(x: float, v: float, goal: float, w: float, dt: float) -> Vector2:
+	var e := x - goal
+	var tmp := (v + w * e) * dt
+	var ex := exp(-w * dt)
+	return Vector2(goal + (e + tmp) * ex, (v - w * tmp) * ex)
 const SHORE_RISE_RATE := 6.0    # 1/s: standing up from a swim onto a ledge (the eye follows its standing height at this rate)
 var config := {
 	"radius": 0.55, "cruise_speed": 3.4, "sprint_speed": 5.0, "steer_rate": 4.8, "sprint_steer_rate": 6.0,
@@ -1315,7 +1333,7 @@ func set_pose(p: Vector3, y: float, pt: float) -> void:
 	floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _fin_next = 1.0; _dive_low = false; floor_h = INF; floor_press = 0.0     # (lever 5)
 	shore_grounded = false; ground_walk_blend = 0.0; wade_blend = 0.0; shore_is_airborne = false
 	shore_jump_queued = false; shore_jump_pending_dive = false; shore_jump_anticip_timer = 0.0
-	shore_rise_lag = 0.0; _breach_t = -1.0
+	shore_rise_lag = 0.0; _breach_t = -1.0; _shore_eye_v = 0.0
 	shore_jump_anticip = 0.0; shore_jump_offset = 0.0; shore_jump_vel_y = 0.0; shore_dive_arc_timer = 0.0
 
 func apply_look(yaw_delta: float, pitch_delta: float) -> void:
@@ -1407,7 +1425,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 		var feet_near_floor: bool = pos.y <= raw_floor_y + c.eye_height + 0.44
 		var room: bool = not (env.has("stand_blocked") and env.stand_blocked.call(pos, raw_floor_y))   # adapter addition
 		if water_depth <= c.wade_enter_depth and feet_near_floor and not wants_swim_dive and room:
-			shore_grounded = true
+			shore_grounded = true; _shore_eye_v = 0.0; _shore_slope = 0.0
 			shore_vel_xz = Vector2(vel.x, vel.z); shore_accel_xz = Vector2.ZERO; shore_desired_vel_xz = Vector2(vel.x, vel.z)
 			var above_eye: float = pos.y - (raw_floor_y + c.eye_height)
 			if above_eye > 0.08 and vel.y > -4.0:
@@ -1549,6 +1567,7 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 			var imp2 := absf(shore_jump_vel_y)
 			shore_jump_offset = 0.0; shore_jump_vel_y = 0.0; shore_is_airborne = false; shore_just_landed = true
 			shore_landing_impact = clampf(imp2 / 3.4, 0.28, 1.0)
+	var floor_was := shore_floor_y
 	shore_floor_y = eff_floor
 	if env.has("terrain_normal"):
 		shore_floor_normal = env.terrain_normal.call(pos.x, pos.z)
@@ -1574,7 +1593,20 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 		if shore_rise_lag > 0.0:
 			shore_rise_lag *= 1.0 - exp_k(SHORE_RISE_RATE, sdt)
 			if shore_rise_lag < 0.005: shore_rise_lag = 0.0
-		pos.y = lerpf(pos.y, target_eye_y, exp_k(SHORE_RISE_RATE if shore_rise_lag > 0.0 else 18.0, sdt))
+		if c.thalassa_exact:
+			pos.y = lerpf(pos.y, target_eye_y, exp_k(SHORE_RISE_RATE if shore_rise_lag > 0.0 else 18.0, sdt))
+		else:
+			# ROOT (drawn frames, check_drawn D1: B12, a 30 cm step up at 3.87 s and down at 7.10 s, her pelvis and all of her
+			# 45-48 mm in one tick at 60 Hz, 211 mm at 20 Hz; B37's stairs 25-28 mm on every tread): on her feet the eye, and
+			# the ground the rig stands her on (body_rig ground_follow, the same follow), went to the floor's height first
+			# order (18 /s), so a step of the floor under her was a step of her SPEED: 0.3 m x 18 /s, 4.5-5.4 m/s upward from
+			# rest in one tick. A body rises onto a step with its legs: its height follows critically damped (SHORE_EYE_W),
+			# with a speed of its own, so its acceleration is finite
+			if was_air: _shore_eye_v = 0.0     # (landed: the fall's speed is the landing's to take up, shore_landing_impact)
+			var ew := 2.0 * SHORE_RISE_RATE if shore_rise_lag > 0.0 else SHORE_EYE_W
+			_shore_slope = slope_rate(_shore_slope, eff_floor - floor_was, shore_vel_xz.length(), sdt) if is_finite(floor_was) else 0.0
+			var ef := follow_crit(pos.y, _shore_eye_v, target_eye_y + _shore_slope * (2.0 / ew - 1.0 / 18.0), ew, sdt)
+			pos.y = ef.x; _shore_eye_v = ef.y
 	vel = Vector3(shore_vel_xz.x, shore_jump_vel_y if shore_is_airborne else 0.0, shore_vel_xz.y)
 	# slide against rocks and hulls without overriding the standing eye height
 	var saved_y := pos.y
