@@ -2252,6 +2252,7 @@ func _fa_phi(S: Vector3, E: Vector3, W: Vector3, r_thumb: Vector3, side: float) 
 	var mid := (FA_RANGE.x + FA_RANGE.y) * 0.5
 	return mid + wrapf(atan2(r.dot(a), r.dot(h)) - mid, -PI, PI)
 
+var _dbg_t := 0.0
 func _elbow_side(skel: Dictionary) -> void:
 	if thalassa_exact: return     # (the Thalassa port's own arms, as its golden traces have them)
 	var cb: Basis = (skel["spine_03"] as Transform3D).basis.orthonormalized()
@@ -3052,10 +3053,25 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 		var pl_rel := pole - sh
 		var c_t := 2.0 * sqrt(k_tone)
 		var t_dn := (p_rel - c_rel).normalized()     # (swim r10) the trunk's line, down (the upper arm's lift is off it)
+		# ROOT (drawn checks D3: B21 tight turns, the right hand reversed 10 times in 0.5 s at 20 and at 60 Hz, the elbow's
+		# bend 13 -> 18 -> 15 -> 19 deg tick to tick): the sub-steps carried the shoulder along the frame (s_j) but took the
+		# TRUNK the arm is kept out of (_pd_torso) as it stands at the frame's end. Turning 1.5 rad/s the hip's flank
+		# swings 1-3 cm a frame under a trailing wrist: the whole of it came in the frame's first sub-step, and a
+		# penetration taken out in one sub-step is a speed (3 cm in 1/240 s: 7 m/s). The wrist was thrown off the hip, came
+		# back on her tone 0.1 s later and was thrown again: a limit cycle at any tick rate. The trunk turns through the
+		# frame with the shoulder (its frame from the last step's to this one's, sub-step by sub-step).
+		var c_rel0: Vector3 = st.get("cr", c_rel)
+		var p_rel0: Vector3 = st.get("pr", p_rel)
+		var br0: Vector3 = st.get("br", b_right)
+		var bb0: Vector3 = st.get("bb", b_belly)
 		var d_min := sqrt(a_len * a_len + b_len * b_len - 2.0 * a_len * b_len * cos(PI - deg_to_rad(138.0)))
 		for j in n:
 			var f := float(j + 1) / n
 			var s_j := sh0.lerp(sh, f)
+			var cr_j := c_rel0.lerp(c_rel, f)
+			var pr_j := p_rel0.lerp(p_rel, f)
+			var br_j := br0.lerp(b_right, f).normalized()
+			var bb_j := bb0.lerp(b_belly, f).normalized()
 			var ua := (e - s_j).normalized()
 			var fa := (w - e).normalized()
 			# the flow across each segment (its middle's speed through the water)
@@ -3112,14 +3128,15 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 				wp -= corr * 0.65
 				var q := wp - s_j
 				if q.length() < d_min: wp = s_j + q.normalized() * d_min
-				ep = ep.lerp(_pd_torso(ep, s_j + c_rel, s_j + p_rel, b_right, b_belly, side), on)
-				wp = wp.lerp(_pd_torso(wp, s_j + c_rel, s_j + p_rel, b_right, b_belly, side), on)
+				ep = ep.lerp(_pd_torso(ep, s_j + cr_j, s_j + pr_j, br_j, bb_j, side), on)
+				wp = wp.lerp(_pd_torso(wp, s_j + cr_j, s_j + pr_j, br_j, bb_j, side), on)
 			ep = s_j + (ep - s_j).normalized() * a_len
 			ev = (ep - e) / h
 			wv = (wp - w) / h
 			e = ep
 			w = wp
 	st.e = e; st.w = w; st.ev = ev; st.wv = wv; st.sh = sh; st.tw = tw; st.te = te; st.t = t_now
+	st.cr = chest - sh; st.pr = pelvis - sh; st.br = b_right; st.bb = b_belly
 	_pd[side] = st
 	# the solver's pole from the elbow (the drawn pose's while the arm is all but straight)
 	var u2 := (w - sh).normalized()
