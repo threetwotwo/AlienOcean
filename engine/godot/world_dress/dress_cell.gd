@@ -290,6 +290,7 @@ func _aabb_world(holder: Node3D) -> AABB:
 	return out
 
 var _moved := {}
+var stalk_keep := OS.get_environment("AO_STALK_KEEP") != "0"   # on since baseline A35 (14 Dec, won blind vs A32 both runs, critic_fable_a48_stalk_keep): stalked corals keep their seat when their skirt is laid (see seat()); AO_STALK_KEEP=0 off for pairs
 var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lever 1): rock foot blends into the real ground height (join_f)
 
 ## Drops every item onto the ground under it. Items whose origin is their base (rocks, corals) are seated at the origin; tiles that
@@ -351,6 +352,15 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 			var h3 := space.intersect_ray(q3)
 			if h3.is_empty(): continue
 			var dd := float(h3.position.y) - float(conf_gy[e.seat_rid])
+			# A43 (reseat alone tied: stones bedded, but the stalked table lost its flared foot into the sand): a STALKED piece (its foot,
+			# the verts within 3 cm of its lowest point, spans < 40 % of its plan) keeps its seat: its flare was grown to meet the bank as
+			# seated (the laid surface under its ring is as low as under its origin, so a foot-ring rule gave the same 5 cm drop); wide
+			# pieces (stones, rubble, mounds) take the shift and bed in
+			var foot := _foot_points(e.node) if stalk_keep else []
+			if foot.size() > 0:
+				var bb4 := _aabb_world(e.node); var lo := Vector2(1e9, 1e9); var hi := Vector2(-1e9, -1e9)
+				for fp in foot: lo = Vector2(minf(lo.x, fp.x), minf(lo.y, fp.z)); hi = Vector2(maxf(hi.x, fp.x), maxf(hi.y, fp.z))
+				if maxf(hi.x - lo.x, hi.y - lo.y) < 0.4 * maxf(bb4.size.x, bb4.size.z): dd = 0.0
 			e.node.global_position.y += dd; res.append(snappedf(dd, 0.001))
 		rep["reseated_on_conform"] = res
 	if join: rep["join"] = _bake_join(space)
@@ -395,6 +405,25 @@ func cam(name_: String) -> Array:
 ## items excluded); where the bank has run out (height <= 0, the skirt's own edge drop) it sinks 3 cm under the floor, so the visible edge
 ## is the bank's smooth zero contour, not the grid boundary. Normals: the deformed mesh's own, blended to the floor normal as the bank height
 ## goes to 0 (no crease where it meets the floor). The concave collision takes the same faces.
+## up to 16 world points of a piece's foot: its visual vertices within 3 cm of its lowest point
+func _foot_points(holder: Node3D) -> Array:
+	var pts := []; var lowy := 1e9
+	for mi in holder.get_children():
+		if mi is MeshInstance3D: lowy = minf(lowy, (mi.global_transform * mi.get_aabb()).position.y)
+	for mi in holder.get_children():
+		if not (mi is MeshInstance3D): continue
+		var xf: Transform3D = mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			var v: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+			for w in v:
+				var p := xf * w
+				if p.y < lowy + 0.03: pts.append(p)
+	if pts.size() > 16:
+		var step := pts.size() / 16.0; var out := []
+		for k in 16: out.append(pts[int(k * step)])
+		return out
+	return pts
+
 func _conform_skirt(e: Dictionary, space: PhysicsDirectSpaceState3D, excl: Array) -> int:
 	var h: Node3D = e.node
 	var gy0 := h.global_position.y - float(e.item.at[2]) if e.item.at.size() > 2 else h.global_position.y   # the sand under the item origin
