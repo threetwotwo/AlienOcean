@@ -284,7 +284,7 @@ var _glb_n := 0
 var _glb_inv := Transform3D.IDENTITY
 var _glb_cams: Array[Vector3] = []
 var _glb_lv := {}
-func _glb_add(name: String, xf: Transform3D, tone := 1.0, desat := 0.0) -> void:
+func _glb_add(name: String, xf: Transform3D, tone := 1.0, desat := 0.0, tint := Color(1, 1, 1)) -> void:
 	if _glb_st == null:
 		_glb_st = SurfaceTool.new(); _glb_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		if String(args.get("manifest", "")) != "":
@@ -307,14 +307,15 @@ func _glb_add(name: String, xf: Transform3D, tone := 1.0, desat := 0.0) -> void:
 	var dk := String(args.get("drape", "")).split(",", false)
 	for k in dk:
 		if name.begins_with(k + "_t"): m = _drape(m, xf); break
-	if tone != 1.0 or desat != 0.0: m = _toned(m, tone, desat)
+	if tone != 1.0 or desat != 0.0 or tint != Color(1, 1, 1): m = _toned(m, tone, desat, tint)
 	for si in m.get_surface_count(): _glb_st.append_from(m, si, _glb_inv * xf)     # baked into the vertices (no node transform to honour)
 	_glb_n += 1
 
-## TONE (optional row fields 9-10: value multiplier, desaturation 0-1; Reef life lagoon v8 14 Dec, lead v074 pair ask 2): photoacclimation. A colony
+## TONE (optional row fields 9-10: value multiplier, desaturation 0-1; 11-13: RGB tint = colour variation within a species (lead v076 pair: one
+## cluster toward violet, one toward teal); Reef life lagoon v8 14 Dec, lead v074 pair ask 2): photoacclimation. A colony
 ## in a niche or under a ledge holds more pigment per area (zooxanthellae and chlorophyll rise as light falls: Falkowski & Dubinsky 1981), so it
 ## reads darker and less bright than the same species in sun. GLB only; rows without the fields are untouched (byte-identical builds).
-func _toned(m: Mesh, tone: float, desat: float) -> ArrayMesh:
+func _toned(m: Mesh, tone: float, desat: float, tint := Color(1, 1, 1)) -> ArrayMesh:
 	var out := ArrayMesh.new()
 	for si in m.get_surface_count():
 		var a := m.surface_get_arrays(si)
@@ -323,7 +324,7 @@ func _toned(m: Mesh, tone: float, desat: float) -> ArrayMesh:
 			var c2 := PackedColorArray(); c2.resize(cs.size())
 			for i in cs.size():
 				var c: Color = cs[i]; var l := 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
-				c2[i] = Color(lerpf(c.r, l, desat) * tone, lerpf(c.g, l, desat) * tone, lerpf(c.b, l, desat) * tone, c.a)
+				c2[i] = Color(lerpf(c.r, l, desat) * tone * tint.r, lerpf(c.g, l, desat) * tone * tint.g, lerpf(c.b, l, desat) * tone * tint.b, c.a)
 			a[Mesh.ARRAY_COLOR] = c2
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	return out
@@ -470,7 +471,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			if m0: pd = p + ng * maxf(0.0, -m0.get_aabb().position.y * s - 0.01)
 		var xf := Transform3D(basis, pd - cen_c)
 		pos.append(p); rads.append(rad); nrms.append(ng)
-		if String(args.get("glb", "")) != "": _glb_add(name, Transform3D(basis, pd), float(r[8]) if r.size() > 8 else 1.0, float(r[9]) if r.size() > 9 else 0.0)
+		if String(args.get("glb", "")) != "": _glb_add(name, Transform3D(basis, pd), float(r[8]) if r.size() > 8 else 1.0, float(r[9]) if r.size() > 9 else 0.0, Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1))
 		if not kind in knames: knames.append(kind)
 		kids.append(knames.find(kind)); fzs.append(float(fuse.get(kind, 0.0)))
 		if not name in ol_names: ol_names.append(name)
