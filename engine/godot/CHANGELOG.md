@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, cost lever for a + b): fish too small on screen cast no shadow
+- Cost line A24+A25 (lead, c900449): keyframe_view shadow tris 531k -> 653k (+23 %). school_node shadow_px 16: a fish under 16
+  rendered px long (the lod_px measure) leaves the shadow proxy. Cloud perf runner, same checkout, 480x270: keyframe_view shadow
+  tris 673,455 -> 421,169 (-37 %, below A23); main draws/tris unchanged (162 / 980,840); floor_look_down unchanged.
+- Main draws (+17 / +22) are not touched: they are the wrasse's LOD0 surfaces in each pass plus the arch school's LOD2.
+
 ## 0.6.0-dev (13 Dec 2026, style A lever b): the hero wrasse drawn with its coat (no more white fish)
 - Before: in PR 327's renders the hero wrasse was a flat pure-white silhouette (critics: "a missing material", odd one out, key and
   wide capped at 6). After: it draws its warm coat, lit like the trevally (key view crop, before/after in the PR).
