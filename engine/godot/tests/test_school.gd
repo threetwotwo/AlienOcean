@@ -433,6 +433,33 @@ func _run() -> void:
 			_add("S20", "school fish textures clean at distance: every texture has mipmaps, no hashed fin web (BLEND fins cut at BLEND_CUT); planted no-mip + hashed fin caught",
 				got.no_mips.is_empty() and int(got.hashed_fins) == 0 and got.fin_cuts.size() > 0 and caught,
 				{"textures": got.textures, "no_mips": got.no_mips, "hashed_fins": got.hashed_fins, "fin_cuts": got.fin_cuts, "planted_caught": caught})
+	# S27: fixed school clock (perf_runner --school-t, 14 Dec): restart(t) puts every fish (sim and drawn heading) exactly where
+	# the same school restarted to the same time stood, whatever ran before; and where a fresh school stepped t at that dt stands.
+	# Planted: the same school stepped on without a restart must differ (the check can see a move).
+	if _want("S27"):
+		_new_world(); await _settle_physics()
+		var snap := func(sc: FishSchool) -> Array: return [sc.sim.x.duplicate(), sc.look_fwd.duplicate()]
+		var far := func(a: Array, b: Array) -> float:
+			var m := 0.0
+			for j in 2:
+				for i in (a[j] as PackedVector3Array).size(): m = maxf(m, (a[j][i] as Vector3).distance_to(b[j][i]))
+			return m
+		var s := _school("trevally", 60, 5, Vector3(0, -12, 0), true, true)
+		for k in 180: s.advance(1.0 / 60.0)
+		s.restart(2.0)
+		var a: Array = snap.call(s)
+		for k in 77: s.advance(1.0 / 45.0)
+		s.sync()
+		var moved: float = far.call(a, snap.call(s))
+		s.restart(2.0)
+		var b: Array = snap.call(s)
+		var f := _school("trevally", 60, 5, Vector3(0, -12, 0), true, true)
+		for k in 120: f.advance(1.0 / 60.0)
+		f.sync()
+		var c: Array = snap.call(f)
+		var d_ab: float = far.call(a, b); var d_ac: float = far.call(a, c)
+		_add("S27", "fixed school clock: restart(t) puts every fish (sim position, drawn heading) where the same school restarted to t stood and where a fresh school stepped t stands; stepping on without it moves them (planted)",
+			d_ab == 0.0 and d_ac < 1e-6 and moved > 1e-3, {"restart_vs_restart": d_ab, "restart_vs_fresh": d_ac, "planted_move": snappedf(moved, 0.0001)})
 	# S23 (fish lever b, 13 Dec 2026): no white fish. PR 327's hero wrasse drew flat white because its far LODs had no coat texture
 	# (the GLB was imported before its far atlas arrived, and the importer never relinks). Every school asset shipped (each species'
 	# asset and its style candidates) must give every opaque LOD surface a coat texture. Planted: a far surface without one is caught.
