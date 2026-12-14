@@ -871,17 +871,17 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "0afbd4f10cf25746ae5f2f8e5cdd1388",
-   "bytes": 608,
-   "store": "project files assets/world/island/",
-   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+   "md5": "143c2814f94cfa1069f413a7d82878aa",
+   "bytes": 26168,
+   "store": "project files assets/world/island_r20/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 + R12 reef flat + R14 wall envelope + record v21, the Gate pass shaped by flow + flood-tide shoal; S3 rock 7 m skirt, rock-mesh/2 + S3 heads + ground + rubble clasts) + R18 place rock (The Arch, Unreal-era arch builder on the game ground) + R19 caves (locked Caves set, ground pushed under the sheet in its cells)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
-   "md5": "3fb07929199a9bd7d311702c35efc965",
+   "md5": "0212033b03b0fe4a51ee3d9e651fcd90",
    "bytes": 720000,
-   "store": "project files assets/world/island/",
-   "built_by": "plans/water_surface/reef_nov28/island_to_godot.py (from world/erosion/handover bake 29; copy of world/erosion/handover/godot/)"
+   "store": "project files assets/world/island_r19/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest) + R18 place rock (The Arch, Unreal-era arch builder on the game ground) + R19 caves (locked Caves set, ground pushed under the sheet in its cells)"
   },
   {
    "path": "engine/godot/assets/world/island/flank_8m_dm.i16",
@@ -892,10 +892,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/substrate_1m.rgba",
-   "md5": "38593ae04c47cb9120d292fde26d7a3a",
+   "md5": "71757e222a81e5943a1e63b61bb382a2",
    "bytes": 1440000,
-   "store": "project files assets/world/island/",
-   "built_by": "tools/world/export_substrate.js (World Sketch gen.js zones + erosion bake 29 cover: R zone, G loose x2/255 m, B hard /255, A shelter /255; rows +z)"
+   "store": "project files assets/world/island_r12/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3.0 R6: S3 rock + S3 heads incl. the ground under the forest)"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish.glb",
@@ -1064,6 +1064,34 @@
    "bytes": 142670,
    "store": "project files assets/creatures/abudefduf_vaigiensis/",
    "built_by": "creatures/maker: python -m creature_maker glb"
+  },
+  {
+   "path": "engine/godot/assets/world/island/rock_wall.bin",
+   "built_by": "tools/worldmaker (S3 rock, level design R4) + R18 place rock (The Arch, Unreal-era arch builder on the game ground)",
+   "md5": "6d39ef52ee763a6ce6dba5ac71299974",
+   "bytes": 7699340,
+   "store": "project files assets/world/island_r18/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/cave_rock.bin",
+   "built_by": "tools/worldmaker (S3c caves, level design R19: the Caves thread's locked rock set build_r16/standin_v18b ported as rock pieces) + R20 Drowned Pillars (Rock thread builder, ported)",
+   "md5": "dfdd21c101867b12e86962e3e2d3e2d1",
+   "bytes": 117428644,
+   "store": "project files assets/world/island_r20/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/coral_heads.bin",
+   "built_by": "tools/worldmaker (S3 heads, Giant Heads forest v56 builder, level design R5)",
+   "md5": "a1413f9b33f6f7e22b8e2d27ec02af2c",
+   "bytes": 108015792,
+   "store": "project files assets/world/island_r14/"
+  },
+  {
+   "path": "engine/godot/assets/world/island/clasts.bin",
+   "built_by": "tools/worldmaker (S3 heads rubble clasts, Debris maker pieces, level design R7)",
+   "md5": "9f335418a24a00e389badc8d7b7473f3",
+   "bytes": 145524,
+   "store": "project files assets/world/island_r7/"
   }
  ]
 }
