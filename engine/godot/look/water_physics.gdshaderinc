@@ -239,7 +239,51 @@ vec3 w_fill_ratio(float z, float up) {
 // attenuation (a + b). Godot's light() gives no light position, so the one lamp WorldRoot tracks (water_lamp: xyz, w 1 =
 // on; the test lamp, AO_TEST_LAMP) sets d; other local lights get no water loss yet (d = 0).
 global uniform vec4 water_lamp;
+// Enclosed waters (an aquarium tank, a pool; adapters/godot/water_volume.gd, up to two): box min (xyz, w 1 = on) and max
+// (xyz, w = its still surface). A point inside one is under THAT surface, wherever the world's sea is.
+global uniform vec4 water_box0_min;
+global uniform vec4 water_box0_max;
+global uniform vec4 water_box1_min;
+global uniform vec4 water_box1_max;
+global uniform vec4 water_box2_min;
+global uniform vec4 water_box2_max;
+// each enclosed water's own scattered light (rgb nits: the single-scatter radiance over the tank's mean chord, the term the
+// water volume draws and the tank's ambient uses), for what reflects the water (a silver fish's flank)
+global uniform vec4 water_box0_light;
+global uniform vec4 water_box1_light;
+global uniform vec4 water_box2_light;
+float w_box_level(vec3 p) {   // the surface of the enclosed water holding p, or -1e9 (none)
+	if (water_box0_min.w > 0.5 && all(greaterThanEqual(p, water_box0_min.xyz)) && p.x <= water_box0_max.x && p.z <= water_box0_max.z && p.y <= water_box0_max.w) return water_box0_max.w;
+	if (water_box1_min.w > 0.5 && all(greaterThanEqual(p, water_box1_min.xyz)) && p.x <= water_box1_max.x && p.z <= water_box1_max.z && p.y <= water_box1_max.w) return water_box1_max.w;
+	if (water_box2_min.w > 0.5 && all(greaterThanEqual(p, water_box2_min.xyz)) && p.x <= water_box2_max.x && p.z <= water_box2_max.z && p.y <= water_box2_max.w) return water_box2_max.w;
+	return -1e9;
+}
+// The water's light seen from p along dir inside an enclosed water, in nits for EMISSION (Godot's camera exposure applies
+// to emission itself; measured 12 Dec: x water_exposure left it ~100x too dim), or -1 (not in one): brighter looking up
+// toward the lit surface (the in-scatter there is nearer the light), dimmer looking down (cosine-weighted share of the
+// mean chord term; mean over the sphere = 1), dimmed by Kd with depth.
+vec3 w_box_radiance(vec3 p, vec3 dir) {
+	vec4 L = vec4(-1.0);
+	if (water_box0_min.w > 0.5 && all(greaterThanEqual(p, water_box0_min.xyz)) && p.x <= water_box0_max.x && p.z <= water_box0_max.z && p.y <= water_box0_max.w) L = vec4(water_box0_light.rgb, water_box0_max.w);
+	else if (water_box1_min.w > 0.5 && all(greaterThanEqual(p, water_box1_min.xyz)) && p.x <= water_box1_max.x && p.z <= water_box1_max.z && p.y <= water_box1_max.w) L = vec4(water_box1_light.rgb, water_box1_max.w);
+	else if (water_box2_min.w > 0.5 && all(greaterThanEqual(p, water_box2_min.xyz)) && p.x <= water_box2_max.x && p.z <= water_box2_max.z && p.y <= water_box2_max.w) L = vec4(water_box2_light.rgb, water_box2_max.w);
+	if (L.w < -0.5 && L.x < 0.0) return vec3(-1.0);
+	return L.rgb * (0.4 + 1.2 * clamp(0.5 + 0.5 * dir.y, 0.0, 1.0)) * w_Td(max(L.w - p.y, 0.0));
+}
+// Inside an enclosed water (a tank) a surface (a creature's skin) reflects the water's own light: Godot's reflection there comes from no
+// probe and reads black, so mirror-flanked fish turned into black silhouettes (aquarium coherence critique, 12 Dec). Returns
+// the emission to add: the tank water radiance along the reflection x Fresnel (dielectric) or albedo (metal) x AO. Zero
+// outside a tank (the lagoon keeps its own sky / SDFGI reflections).
+vec3 w_box_reflection(vec3 wpos, vec3 wnormal, vec3 wview, vec3 alb, float metal, float ao) {
+	vec3 nw = normalize(wnormal); vec3 vw = normalize(wview);
+	vec3 env = w_box_radiance(wpos, reflect(-vw, nw));
+	if (env.x < 0.0) return vec3(0.0);
+	float fres = 0.04 + 0.96 * pow(1.0 - clamp(dot(nw, vw), 0.0, 1.0), 5.0);
+	return env * mix(vec3(fres), alb, metal) * ao;
+}
 vec3 w_lamp_k(vec3 wpos) {
+	float lv = w_box_level(wpos);
+	if (lv > -1e8) return w_Td(max(lv - wpos.y, 0.0));   // a lamp over an enclosed water: down through its surface, dimmed by Kd
 	if (water_lamp.w < 0.5 || wpos.y >= water_y) return vec3(1.0);
 	return exp(-(water_a + water_b) * length(wpos - water_lamp.xyz));
 }

@@ -31,6 +31,7 @@ var MARKERS := {
 
 var species := ""
 var scale_k := 1.0
+var path_override := {}      # {L, R, H, bank}: replaces the species' own loop (a tank is smaller than open water)
 var prof := {}
 var omega := 0.0
 var _segs: Array = []        # [node, u]
@@ -145,7 +146,8 @@ func _build_species(mat: Material) -> void:
 	LENGTH = float(prof.length) * scale_k
 	RADIUS = float(prof.r) * LENGTH
 	speed = float(prof.speed)
-	var pp: Dictionary = prof.path
+	var pp: Dictionary = prof.path.duplicate()
+	pp.merge(path_override, true)
 	L = float(pp.L) * maxf(1.0, scale_k); R = float(pp.R) * maxf(1.0, scale_k); H = float(pp.H); BANK = deg_to_rad(float(pp.bank))
 	omega = float(prof.w0) + float(prof.w1) * speed
 	var len := LENGTH

@@ -36,6 +36,7 @@ const SHADER := preload("res://fish/school_fish.gdshader")
 @export var shadow_px := 16.0
 @export var look := {}                  # shader overrides (back_colour, stripe, ...)
 @export var collision_mask := 1
+@export var overrides := {}             # record values replaced for this school only (e.g. depth_lo/depth_hi/R_home in a small tank)
 @export var bank_gain := 1.0            # art multiplier on Thalassa's roll law (wildlife-ecosystem.js: 0.22 x yaw rate, cap 0.40 rad)
 ## D10 lead path (v8 life, 13 Dec 2026; core/m31_school/school_sim.gd): a closed path in world metres that a few informed fish
 ## follow; the school strings out behind them and bends where the path turns. [] = none (the school stays round its home).
@@ -124,7 +125,7 @@ func _ready() -> void:
 	if use_asset and CreatureMesh.available(aid):
 		asset = CreatureMesh.load_species(aid, look)
 		if not asset.is_empty() and body_m <= 0.0: body_m = asset.bl_m     # body length from the glb (agreed with the maker)
-	params = Species.params(species_id, body_m)
+	params = Species.params(species_id, body_m, overrides)   # a place's own limits (a small tank's depth band, keys as the record: _m = metres)
 	if home_radius_m >= 0.0: params.R_home = home_radius_m / params.bl_m
 	if curious >= 0.0: params.curious = curious
 	if not tethered: params.R_home = 0.0
@@ -204,7 +205,10 @@ func _spawn_outside_rock() -> void:
 	sim.x_prev = sim.x.duplicate()
 
 func env() -> Dictionary:
+	# floor rays start above the home but never more than 0.5 m over the water there: a fish is never above its
+	# water, and a roof over the water (a tank's room, a cave ceiling over a pool) must not read as the floor
 	wq.top = home.y + 40.0
+	if water_y != null: wq.top = minf(wq.top, float(water_y.call(home.x, home.z, 0.0)) + 0.5)
 	var d := {"floor_height": wq.floor_height, "floor_below": _floor_below, "nearest_surface": wq.nearest_surface, "segment_hit": seg_fn}
 	if water_y != null: d["water_y"] = water_y
 	if current != null: d["current"] = current

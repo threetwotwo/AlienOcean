@@ -1,0 +1,8 @@
+{
+  "schema": "sandbox-registry/1",
+  "sandboxes": [
+    {"id": "aquarium", "slot": "S1", "scene": "res://sandboxes/aquarium/aquarium.tscn", "test": "tests/run_aquarium.sh", "run": "run_aquarium.command", "carries": ["0.8"]},
+    {"id": "test_level", "slot": "S0", "scene": "res://scenes/test_level.tscn", "test": "tests/run_test_level.sh", "run": "run_test_level.command", "carries": ["0.6"]},
+    {"id": "blockout", "slot": "S0", "scene": "res://scenes/game.tscn (AO_BLOCKOUT=1)", "test": "tests/run_blockout.sh", "run": "run_blockout.command", "carries": ["0.9"]}
+  ]
+}
