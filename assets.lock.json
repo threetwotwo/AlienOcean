@@ -2975,6 +2975,69 @@
    "bytes": 284432,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_1_v95.glb",
+   "md5": "8d6b5bbb3ee83b2a12ac5a04fa32c2cf",
+   "bytes": 279696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_2_v95.glb",
+   "md5": "6d0f78b2f2d237bf5edc48267990c6ca",
+   "bytes": 284364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_3_v95.glb",
+   "md5": "e11e29b541ba732a35c335ca66a20d0c",
+   "bytes": 280324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_1_v95.glb",
+   "md5": "b699df48caea69f8463fda801698e63e",
+   "bytes": 279388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_2_v95.glb",
+   "md5": "72cabe45a7d84e2eeb389804b5bc92a7",
+   "bytes": 279312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_3_v95.glb",
+   "md5": "bb783d938347c551add9dce7963c6888",
+   "bytes": 278232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v95.glb",
+   "md5": "30a082382f4b642e46796232031cb502",
+   "bytes": 281228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v95.glb",
+   "md5": "545f0575af9d7df2709ba6322286112f",
+   "bytes": 281572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v95.glb",
+   "md5": "9055bbc1e1c29dbc4de7f04e5eb6cdc2",
+   "bytes": 284432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
   }
  ]
 }
