@@ -1769,7 +1769,11 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					if not c.thalassa_exact and att_turn_auth < 1.0 and perp.length_squared() > 1e-8:
 						auth_c = lerpf(1.0, att_turn_auth, pow(perp.dot(_yaw_axis(dir)), 2.0) / perp.length_squared())
 					var carve_k := exp_k(c.carve_redirect * 8.5 * auth_c, h)
-					var aligned := lerpf(maxf(0.0, v_dot), cur_spd, carve_k)
+					# ROOT (drawn frames, check_drawn D1: B25 at 4.00 s, pelvis 16 mm in one tick as her line turned 97 deg, from a
+					# dive to a rise): asked a line a little over a right angle from her travel (opposing under 0.15), the carve
+					# took her speed along it as max(0, v_dot): the part against her new line, up to 0.15 of her speed
+					# (0.52 of 4.6 m/s here), was dropped in one tick. The carve turns the speed she has at its own rate
+					var aligned := lerpf(maxf(0.0, v_dot) if c.thalassa_exact else v_dot, cur_spd, carve_k)
 					vel = dir * aligned + perp * (1.0 - carve_k * 0.65)
 				var rate: float = (c.sprint_steer_rate if spr else c.steer_rate) + opposing * c.reversal_boost
 				# (kick oscillator) forward travel is the wave's: along her heading the feet's sweep pushes (by the wave's size
