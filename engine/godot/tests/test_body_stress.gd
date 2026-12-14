@@ -974,7 +974,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	if p.has("skel"): _elbow_row(p.skel)     # (r6 elbows) J94: every case, every tick, both elbows on their anatomical side
 	if p.has("skel"): _finger_row(p, dt)     # (fingers 0.1) J99: every case, every tick, the drawn fingers
 	if p.has("skel"): _girdle_row(p)     # (spine r2) J100: the shoulder girdle against the rib cage
-	if p.has("skel"): _mc_row(p)     # (motion10 r1) J130: the trunk's pitch through every change of mode
+	if p.has("skel"): _mc_row(p)     # (motion10 r1) J136: the trunk's pitch through every change of mode
 	if not rec.modes.has(mode): rec.modes.append(mode)
 	# J12 (Mac breach test at the 2.4 m lagoon): holding ascend kept relaunching her off the water, a 20 m skim. A breach
 	# is one arc: her eye may be out of the water (swimming, not standing or walking) for at most BREACH_AIR_MAX at a time
@@ -1630,11 +1630,11 @@ func _girdle_row(p: Dictionary) -> void:
 		var r: Array = rec.gd[k]
 		r[0] = Vector3(minf(r[0].x, q.x), minf(r[0].y, q.y), minf(r[0].z, q.z)); r[1] = Vector3(maxf(r[1].x, q.x), maxf(r[1].y, q.y), maxf(r[1].z, q.z))
 
-# ---------------------------------------------------------------- (motion10 r1) J130, every case
+# ---------------------------------------------------------------- (motion10 r1) J136, every case
 ## Critique r0 fault 1 (plans/girl_body/motion10/r0/critique_r0.md): "mode changes snap the whole body upright in 3 to 8
 ## frames": B17 f653-f656 (prone swim to standing, 0.1 s), B51d f853-f861 (the dolphin's release), B25 f254-f258 (40 deg at
 ## the surface). The reference keeps momentum through every change: the trunk pitches over 0.6-1.0 s.
-## J130 / J131 mode pitch (J130 its rate, J131 its change of rate)   what a viewer sees: the drawn trunk's line (pelvis to the base of the neck) in the WORLD, its pitch
+## J136 / J137 mode pitch (J136 its rate, J137 its change of rate)   what a viewer sees: the drawn trunk's line (pelvis to the base of the neck) in the WORLD, its pitch
 ##                   over the horizon (carried on through plumb, so a body tipping over backwards does not fold the
 ##                   angle). Through every change of mode (MC_BEFORE before it to MC_AFTER after it) its rate stays under
 ##                   MC_RATE and its change of rate under MC_ACC. The changes: she grounds or leaves the ground (swim to
@@ -1727,9 +1727,9 @@ func _mc_end() -> String:
 		if absf(r) > absf(float(wr[c][0])): wr[c] = [r, x, e[1]]
 		if absf(ac) > absf(float(wa[c][0])): wa[c] = [ac, x, e[1]]
 	if absf(float(wr[0][0])) > MC_RATE:
-		t = float(wr[0][1]); _fail("J130", "trunk pitches %.0f deg/s in the world through a change of mode (%s; at most %.0f)" % [wr[0][0], wr[0][2], MC_RATE])
+		t = float(wr[0][1]); _fail("J136", "trunk pitches %.0f deg/s in the world through a change of mode (%s; at most %.0f)" % [wr[0][0], wr[0][2], MC_RATE])
 	if absf(float(wa[0][0])) > MC_ACC:
-		t = float(wa[0][1]); _fail("J131", "trunk's pitch rate changes %.0f deg/s2 through a change of mode (%s; at most %.0f)" % [wa[0][0], wa[0][2], MC_ACC])
+		t = float(wa[0][1]); _fail("J137", "trunk's pitch rate changes %.0f deg/s2 through a change of mode (%s; at most %.0f)" % [wa[0][0], wa[0][2], MC_ACC])
 	t = t_end
 	if OS.has_environment("BS_MC"):
 		for e in evs: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
@@ -3262,7 +3262,7 @@ func _end_case() -> void:
 	brain_txt += _elbow_end()     # (r6 elbows) J94
 	brain_txt += _finger_end()     # (fingers 0.1) J99
 	brain_txt += _girdle_end()     # (spine r2) J100
-	brain_txt += _mc_end()     # (motion10 r1) J130
+	brain_txt += _mc_end()     # (motion10 r1) J136
 	if cur.name.begins_with("B44 "): brain_txt += _lowtrail_end()     # (r7 ceiling) J96
 	if cur.opts.has("letgo"): brain_txt += _letgo_end()     # (lever 5 round 2)
 	if cur.opts.has("seabed"): brain_txt += _seabed_end()     # (rethink L1)
