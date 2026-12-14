@@ -2828,6 +2828,20 @@
    "bytes": 289728,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony_v89.js staghorn id 1 x1.0045 / id 3 x0.5556, finger kf_finger_4 x0.7436, mid (buried key, no base disc) + kf_paint AO_CORAL_PAL=v89 (= v88)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bank_lid2.glb",
+   "md5": "d56c1007fedb8805072d0849a11c21ae",
+   "bytes": 3666968,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS (sunk-rock bank rule, fill3) on lagoon_keyframe_lid2.json (arch/Bommie_3 at.z -0.4); regenerated SB_Skirt_4_bank matches baseline fill3 exactly"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_bank_lid2.glb",
+   "md5": "80a4746862a70c82581db8aec208d6bb",
+   "bytes": 442188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS (sunk-rock bank rule, fill3) on lagoon_keyframe_lid2.json (arch/Bommie_3 at.z -0.4); regenerated SB_Skirt_4_bank matches baseline fill3 exactly"
   }
  ]
 }
