@@ -168,6 +168,32 @@
 ##                   are not on one clock (a second hand notices NT_LAG or more after the first); a tactile palm never
 ##                   goes before it is down nor lifts while she is still (under NT_STILL, the stick let go); the head turns
 ##                   NT_HEAD deg or more toward the touch between the eyes noticing it and the hand going
+##  J140-J143 land (motion 10 r2, critique r1 levers 2 and 3: momentum, a run with flight, arm swing, carriage) every case
+##                   that is not an act or a teleport, on level ground (the floor 0.45 m before and behind her within 3 cm,
+##                   by rays), on her feet, not wading, crouching or taking up a landing. All from the drawn pose: the
+##                   pelvis' speed over LD_WIN (0.10 s at any tick rate), the drawn soles' lowest points over the floor
+##                   (J7's own gaps), the ankles, wrists, hips and shoulders. From the motor only: whether the stick is held
+##                   J140 the stop: from the tick the stick is let go at more than LD_STOP_MIN until her pelvis moves
+##                        slower than LD_STOP_END, she travels at least v0^2 / (2 x LD_BRAKE_G g) (no harder than 0.6 g);
+##                        from a run (speed / sqrt(g leg) >= LD_RUN_FR) at least LD_PLANTS feet come down on the way, one
+##                        of them at least LD_PLANT_AHEAD x leg ahead of her hips (a braking plant), and her trunk
+##                        (pelvis to neck) comes at least LD_BRAKE_LEAN deg behind plumb
+##                   J141 the run's flight: while she runs straight (>= LD_RUN_FR, 0.5 s in), both soles show daylight
+##                        (lowest point over LD_OFF, 3 cm) for at least LD_FLIGHT of the time, and are never both down
+##                   J142 the arms at a full walk (speed / sqrt(g leg) in LD_WALK_FR, forwards, 0.5 s in), over windows of
+##                        LD_ARM_WIN: each wrist travels at least LD_ARM x leg fore-aft against the hips, passes at least
+##                        LD_ARM_BACK x leg behind the hip joints, and moves against its own side's ankle (correlation
+##                        at most LD_ARM_CORR). Medians over the windows
+##                   J143 standing still (LD_STAND_S in): the shoulder joints within LD_STAND (2 cm) fore-aft of the hip
+##                        joints. (Main passes this one: by the joints she stood plumb before the lever. Kept as a guard.)
+##                   J144 (only under AO_GIRL_BODY=mpfb, as J121) standing still, the drawn pelvis and rib cage
+##                        (spine_03) are within LD_REST_TILT deg of the attitude the mesh was modelled standing in (its
+##                        bind frames): the rig's neutral spine was the stand-in's, added whole to a mesh that carries
+##                        its own (critique r1 N6). Planted fault --fault swayback (the whole neutral spine: main)
+##                   Planted faults: --fault nobrake (the stick's lag alone, no braking plant, no lean: J140), runmain
+##                   (the hand-set run clock: J141; and J70's run flight in tests/check_gait_calib.py), armstroll (the
+##                   measured stroll's arm swing at every speed: J142), leanback (the trunk carried 6 deg back: J143),
+##                   landmain (the first three together: main's B2 / B4 / B62 before the lever)
 ##  J74-J76 support (every case, walking on land: shore pose, not airborne, not the run gait (placer run_w <= 0.5), not while
 ##                   a jump's landing is taken up, SUP_GRACE after any of those; body_rig / foot_placer SUPPORT)
 ##             J74 support  walking has no flight: a tick with no foot in contact (both placer feet swinging, or both
@@ -244,6 +270,7 @@ const LD_ARM_CORR := -0.5    # J142: wrist against the same side's ankle, fore-a
 const LD_ARM_WIN := 1.1      # J142: s
 const LD_STAND_S := 1.0      # J143: s standing still before it is judged
 const LD_STAND := 0.02       # J143: m: shoulders fore-aft of the hips
+const LD_REST_TILT := 4.0    # J144: deg: standing, the pelvis and the rib cage this near the attitude the mesh was modelled standing in
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
 const SPAN_ABS := 0.015
@@ -810,8 +837,12 @@ func _start_next() -> bool:
 		rig.world_foot_placer.stair_alt = false; rig.support_line = false; rig.grade_lean_gain = 0.0; rig.slope_gait = false; rig.slope_tilt = false; rig.push_off = false
 	if fault == "nobrake" or fault == "landmain":     # (motion 10 r2) planted: main's stop: the stick's lag alone, no braking plant, no lean back (J140)
 		body.motor.swimmer.config.land_accel = 0.0; rig.world_foot_placer.brake_lead = 0.0; rig.world_foot_placer.acc_lean = 0.006
+	if fault == "nolead": rig.world_foot_placer.brake_lead = 0.0     # (the three parts of nobrake, one at a time)
+	if fault == "nocap": body.motor.swimmer.config.land_accel = 0.0
+	if fault == "noacclean": rig.world_foot_placer.acc_lean = 0.006
 	if fault == "runmain" or fault == "landmain": rig.world_foot_placer.run_people = false     # planted: the hand-set run clock (J141)
 	if fault == "armstroll" or fault == "landmain": rig.world_foot_placer.key_amp = false     # planted: the stroll's arm swing at every walking speed (J142)
+	if fault == "swayback": rig.neutral_spine_w = 1.0     # (motion 10 r2) planted: the stand-in's whole neutral spine on the real body's mesh (main: J144, under AO_GIRL_BODY=mpfb)
 	if fault == "leanback": rig.stand_lean_fault = -0.10     # planted: the trunk carried 6 deg back of plumb (J143)
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
@@ -2206,6 +2237,16 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 		var off_f: float = (sh - hip).dot(F)
 		c.st_t += dt; c.st_s += off_f * dt
 		if absf(off_f) > absf(float(c.st_worst)): c.st_worst = off_f
+		# J144 (only with the body's own mesh, as J121): the pelvis and the rib cage against the mesh's own standing attitude
+		if OS.get_environment("AO_GIRL_BODY") == "mpfb" and not BodyLengths.foot_plate().is_empty() and p.has("skel") and _fm_load():
+			for bn in ["pelvis", "spine_03"]:
+				var bx: Transform3D = p.skel[bn]
+				var br := bx.basis.x.normalized(); br.y = 0.0; br = br.normalized()
+				var ry: Vector3 = (fm_mesh.rest[bn] as Transform3D).basis.y.normalized()     # (the bind's front is -z)
+				var d: float = _tilt(bx.basis.y.normalized(), Vector3.UP.cross(br)) - rad_to_deg(atan2(-ry.z, ry.y))
+				var key: String = "rt_" + bn
+				if absf(d) > absf(float(c.get(key, 0.0))): c[key] = d
+				if absf(d) > LD_REST_TILT: _fail("J144", "standing, the %s is tipped %.1f deg %s of the attitude its mesh was modelled standing in (at most %.1f)" % ["pelvis" if bn == "pelvis" else "rib cage", absf(d), "forward" if d > 0.0 else "back", LD_REST_TILT])
 		if absf(off_f) > LD_STAND: _fail("J143", "standing, shoulders %.1f cm %s the hips (at most %.1f)" % [absf(off_f) * 100.0, "ahead of" if off_f > 0.0 else "behind", LD_STAND * 100.0])
 
 func _land_end() -> String:
@@ -2234,6 +2275,7 @@ func _land_end() -> String:
 		if m_cr > LD_ARM_CORR: _fail("J142", "walking, the wrist does not swing against its own foot (correlation %.2f, at most %.2f)" % [m_cr, LD_ARM_CORR])
 	if float(c.st_t) > 0.0:
 		txt += " stand %.1f s: shoulders %.1f cm fore of the hips (worst %.1f)" % [c.st_t, float(c.st_s) / float(c.st_t) * 100.0, float(c.st_worst) * 100.0]
+		if c.has("rt_pelvis"): txt += ", off the mesh's own stance: pelvis %+.1f deg, rib cage %+.1f deg" % [c.rt_pelvis, c.rt_spine_03]
 	return (", land:" + txt) if txt != "" else ""
 
 func _support_end() -> String:

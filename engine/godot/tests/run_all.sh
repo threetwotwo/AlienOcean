@@ -113,6 +113,14 @@ done
 rm -rf "$OUT/m04_stick_fault"
 BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault armlag --only B81 >/dev/null 2>&1
 if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT armlag NOT CAUGHT"; rc=1; else echo "M04 planted fault armlag caught"; fi
+# J140-J143 land locomotion (motion 10 r2: momentum, a run with flight, arm swing, carriage): main's behaviour planted
+# must fail each (landmain = nobrake + runmain + armstroll on B4 and B2; leanback on B1; the run's flight in J70)
+for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand"; do
+  if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" >/dev/null 2>&1; then echo "M04 PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 planted fault ${fc%%:*} caught"; fi
+done
+rm -rf "$OUT/m04_stick_fault"
+BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault runmain --only B81 >/dev/null 2>&1
+if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT runmain (J70 flight) NOT CAUGHT"; rc=1; else echo "M04 planted fault runmain (J70 flight) caught"; fi
 # J71 swim (motion hybrid lever 4b): B101's hover, cruise, boost and turn measured against the art direction, Abzu's diver
 # (tools/mocap/swim.py), at 20 and 120 Hz; planted fault swimcalib (no recoil, no tip, arms not held back) must fail it
 for r in 20 120; do

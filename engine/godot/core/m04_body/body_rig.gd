@@ -248,6 +248,7 @@ func _lengths_changed(_v: Dictionary, thalassa: bool) -> void:
 	leg_k = (thigh_len + shin_len) / LEG_T
 	world_foot_placer.config.stanceHalfWidth = hip_half_w
 	set_foot({} if thalassa else BodyLengths.foot_plate())     # (lever 3a) the mesh's own foot under AO_GIRL_BODY=mpfb
+	neutral_spine_w = 1.0 if (thalassa or BodyLengths.foot_plate().is_empty()) else NEUTRAL_ON_MESH     # (motion 10 r2) see NEUTRAL_ON_MESH
 	# the standing hip over the ankle: Thalassa's 0.726 - 0.052 for her 0.680 leg, in proportion
 	world_foot_placer.config.hipHeightStand = float(world_foot_placer.config.ankleHeight) + (0.726 - 0.052) * (thigh_len + shin_len) / 0.680
 	world_foot_placer.config.legTotal = thigh_len + shin_len
@@ -1299,6 +1300,16 @@ const NEUTRAL := {
 	"knee_margin": 0.008,   # and the leg solve's soft zone before its reach stop (moving: 0.012)
 	"stand_rise": 0.004,    # m: the hips carried this much higher standing still
 }
+## SWAY-BACK ON THE REAL BODY (motion 10 r2, critique r1 N6: "shoulders behind the hips, pelvis pushed forward, belly
+## leading ... the mannequin hid how strong this is"). By the joints she stands plumb (shoulder joints 0.5 cm behind the
+## hip joints). ROOT: the neutral spine above (pelvis tipped 4.6 deg forward, the rib cage 6.9 deg back) was drawn for
+## the stand-in, whose trunk is straight rods; the MPFB mesh is modelled STANDING, its flesh already carries a spine's
+## curve with its bones upright (girl_body_bind.json: the pelvis' and spine_03's rest frames are plumb). Posed by the
+## rig, that mesh has the curve twice. A body with its own mesh takes only this share of the neutral spine's angles:
+## the least that keeps the posture bands the rig is held to (J33: pelvis tilt 2-9 deg, chest 2-9 deg back), until the
+## mesh's own curve is measured at export and the remainder taken from that.
+const NEUTRAL_ON_MESH := 0.5
+var neutral_spine_w := 1.0     # tests: 1 under the mesh plants the doubled curve (stress --fault swayback, J144)
 var posture := true
 var stand_lean_fault := 0.0     # tests: the trunk carried this far (rad) off its lean (stress --fault leanback, J143)
 var skel_dt_fault := false     # tests: the skeleton pass on the last sub-step's dt again (stress --fault noodle)
@@ -6354,9 +6365,9 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 	var contra := -hip_lat * 0.46
 	# (posture) the neutral spine: each segment's lean starts from its neutral angle (a gentle S), not from plumb
 	var pw := 1.0 if _posture_on() else 0.0
-	var la1: float = lean * 0.45 + NEUTRAL.lumbar * pw
-	var la2: float = lean + NEUTRAL.thoracic * pw
-	var la3: float = lean * 1.15 + NEUTRAL.chest * pw
+	var la1: float = lean * 0.45 + NEUTRAL.lumbar * pw * neutral_spine_w
+	var la2: float = lean + NEUTRAL.thoracic * pw * neutral_spine_w
+	var la3: float = lean * 1.15 + NEUTRAL.chest * pw * neutral_spine_w
 	if not thalassa_exact and get_floor != null:
 		# TRUNK INTO THE CLIMB (motion 10 r1, critique r0 F2 / F3: "trunk vertical on a 30 degree slope", "stands fully
 		# upright" on the stairs). ROOT: nothing in the pose read the ground's grade: the trunk's lean came from her
@@ -7089,7 +7100,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var rest_w := 0.0
 			if _posture_on():
 				rest_w = 1.0 - smoothstep(0.05, 0.60, float(loco.speed))
-				fl += NEUTRAL.sh_flex - neutral_trunk_open()
+				fl += NEUTRAL.sh_flex - neutral_trunk_open() * neutral_spine_w
 				abd = lerpf(maxf(abd, 0.10), NEUTRAL.sh_abd, rest_w)
 				elb = lerpf(elb, NEUTRAL.elbow, rest_w)
 			if gk_w > 0.0: fl = lerpf(fl, fl_key, gk_w)     # (lever 3) people's arm, the posture's own offsets included
@@ -7101,7 +7112,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var trunk_up := (raw_neck - waist_pos).normalized()
 			var dn := -trunk_up
 			if rest_w > 0.0:     # (posture) at rest the arm hangs plumb (gravity), whatever the trunk's lean; the swing is about the trunk
-				var plumb := (Basis(chest_right.normalized(), neutral_trunk_open()) * -up).normalized()
+				var plumb := (Basis(chest_right.normalized(), neutral_trunk_open() * neutral_spine_w) * -up).normalized()
 				dn = dn.lerp(plumb, rest_w * (1.0 - air_b)).normalized()
 			var ua := (Basis(chest_right.normalized(), fl) * dn).normalized()                 # flexion swings it forward (right x down = fwd)
 			ua = (Basis(chest_fwd.normalized(), -side * abd) * ua).normalized()                # abduction: out to her side (fwd x down = -right)

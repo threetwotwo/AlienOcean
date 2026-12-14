@@ -15,8 +15,9 @@ GATED = {
     "list_rng": (1.0, 1.0),      # lever 3 (key poses): pelvis list range, deg (her swing hip drops, as people's)
     "twist_rng": (1.5, 1.5),     # lever 3: chest against pelvis yaw range, deg
     "elbow_mean": (3.0, 3.0),    # lever 3: elbow flexion, deg (walk ~32, run ~109)
+    "flight": (0.0, 0.03),       # motion 10 r2 (a run with flight): share of the cycle with no foot on the ground (walk 0, run 0.43-0.60)
 }
-INFO = ["cadence_fr", "stride", "double", "flight", "knee_loading", "knee_swing_peak", "bob_rng", "footL_rng", "lean_mean"]
+INFO = ["cadence_fr", "stride", "double", "knee_loading", "knee_swing_peak", "bob_rng", "footL_rng", "lean_mean"]
 
 
 def main(d, tick):

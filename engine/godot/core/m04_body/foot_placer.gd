@@ -145,9 +145,9 @@ const RUN_KNEE_BEND := 0.017    # m the pelvis rides below standing at touch-dow
 const RUN_TRACK := 40.0         # rad/s: how fast the pelvis is brought back onto the stance bounce when something threw it off
 var brake_lead := 0.6         # (motion10 r2) share of the inverted pendulum's lead (g x / h) a landing takes for her acceleration; tests: 0 plants the old landing (stress --fault nobrake)
 const BRAKE_LEAD_MAX := 0.22    # m: the most a braking foot is planted further ahead
-const BRAKE_LEAD_BACK := 0.10   # m: and the most a foot is held back as she speeds up
-const BRAKE_LEAD_SIDE := 0.06   # m
 const ACC_LEAN := 0.030         # rad per m/s^2: the trunk leans into her acceleration (back as she brakes, forward as she starts): about a third of the pendulum's angle
+const ACC_LEAN_AMAX := 6.5      # m/s^2: the most her legs give (the motor's land_accel)
+const ACC_LEAN_RUN := Vector2(1.5, 2.2)     # m/s: the speed she wants between which the lean into a start comes in (the run blend's own band)
 var acc_lean := ACC_LEAN        # tests: the old 0.006 (stress --fault nobrake)
 var key_amp := true            # (motion10 r2) the walk's arm swing and trunk turn grow with her speed; tests: false plants the stroll's at every speed (stress --fault armstroll)
 const KEY_AMP_MAX := 1.9
@@ -865,12 +865,18 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# came down CLOSER under her, the opposite of what stops a body. A body over a foot is an inverted
 			# pendulum: it is slowed by a foot ahead of it and sped up by one behind (a = g x / h). The landing is
 			# moved against her acceleration by the share of that the leg takes (the trunk's lean takes the rest):
-			# stopping from a run the foot is planted well ahead of the hips, starting it lands under or behind them
+			# stopping from a run the foot is planted well ahead of the hips
 			var hip_hh: float = config.hipHeightStand
-			var bx: float = clampf(-(ax * tfx + az * tfz) * hip_hh / config.gravity * brake_lead, -BRAKE_LEAD_BACK, BRAKE_LEAD_MAX)
-			var bz: float = clampf(-(ax * trx + az * trz) * hip_hh / config.gravity * brake_lead, -BRAKE_LEAD_SIDE, BRAKE_LEAD_SIDE)
-			var bw: float = smoothstep(0.25, 0.60, maxf(speed, des_speed))     # (a body under way: standing she only settles her feet)
-			lx += (tfx * bx + trx * bz) * bw; lz += (tfz * bx + trz * bz) * bw
+			# (only the braking side, along her travel: speeding up and cutting sideways the stick already leads the
+			# landing through the travel it foresees (desiredVel), and holding the foot back as well made the first steps
+			# of a start and every cut of a zigzag land short and be taken again: knee pops of 25-65 mm a tick, B11 / B6 /
+			# B48, tests/check_drawn.py D1)
+			var vn := Vector2(evx, evz)
+			var vl2 := vn.length()
+			if vl2 > 0.25:
+				vn /= vl2
+				var bx: float = clampf(-(ax * vn.x + az * vn.y) * hip_hh / config.gravity * brake_lead, 0.0, BRAKE_LEAD_MAX) * smoothstep(0.25, 0.60, vl2)
+				lx += vn.x * bx; lz += vn.y * bx
 		var ox := lx + trx * (sg * hw) + tfx * idle_stag
 		var oz := lz + trz * (sg * hw) + tfz * idle_stag
 		if lat_reach != null:
@@ -1692,7 +1698,19 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		else:
 			air_lean = -air_launch * 0.065 + (0.11 if j.style == "standing_tuck" else 0.045) * air_apex + air_desc * 0.085
 	var max_lean := 0.56 if (is_air and j.style == "shore_dive") else 0.36
-	var tgt_lean_fwd := clampf(v_fwd * lerpf(0.032, 0.088, rb) + rb * 0.058 + crouch * 0.17 - braking * 0.10 + anticip_lean + land_lean + air_lean + a_fwd * (acc_lean if target_filter != null else 0.006) - ship_pitch * 0.34, -0.16, max_lean)
+	# (motion 10 r2) the trunk leans into the acceleration her LEGS give her (ACC_LEAN): what the motor's velocity does
+	# in the air, as she lands or against a wall is not that (the measured acceleration spikes to its 18 m/s^2 clamp
+	# there: half a radian of lean in a tick, the arms thrown round with it, B94's landing), so there, and for
+	# anything past what legs give, it is the old small term
+	var a_legs := clampf(a_fwd, -ACC_LEAN_AMAX, ACC_LEAN_AMAX)
+	# (speeding up, the lean forward is the start of a RUN: setting off at a walk she is at her pace within a step and
+	# a half and the trunk stays as it walks. Leaning 8 deg into every walk's first step also moved each case's step
+	# phase, and B94's landing off the ledge came out on its arm-frame flip: tests/check_drawn.py D2, 117 deg against
+	# a recorded 56; that flip is the landing's own debt and depends on the phase she arrives with)
+	if a_legs > 0.0: a_legs *= smoothstep(ACC_LEAN_RUN.x, ACC_LEAN_RUN.y, des_speed)
+	var acc_w: float = (0.0 if (is_air or target_filter == null) else 1.0 - clampf(land_rec * 2.0, 0.0, 1.0))
+	var acc_lean_t: float = lerpf(a_fwd * 0.006, a_legs * acc_lean, acc_w)
+	var tgt_lean_fwd := clampf(v_fwd * lerpf(0.032, 0.088, rb) + rb * 0.058 + crouch * 0.17 - braking * 0.10 + anticip_lean + land_lean + air_lean + acc_lean_t - ship_pitch * 0.34, -0.16, max_lean)
 	var air_bank := 0.0
 	if is_air:
 		air_bank = clampf(-j.launchVelRight * 0.055, -0.14, 0.14) if j.style == "side_hop" else clampf(-j.leadSide * 0.034 * air_apex + j.varTwist * 0.024 * air_apex, -0.11, 0.11)
