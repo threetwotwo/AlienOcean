@@ -15,16 +15,21 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layered_floor as LF
 import veneer as VN
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 P = dict(
     rock_kinds=LF.P['rock_kinds'],
-    cuesta=[(0.07, 4.5), (0.045, 2.6)],   # (riser h m, spacing L m) per set; the second set = inner terrace
+    cuesta=[(0.06, 5.5), (0.035, 3.2)],  # dips ~1.1 cm/m each (Fable: ~1 cm/m so sand meets the dip under 1 deg)   # (riser h m, spacing L m) per set; the second set = inner terrace
     riser_w=0.09,                         # riser width (m): rises over 8-10 cm, falls over the rest (dip slope down-current)
-    cuesta_n=1.5,                         # N weight in the saw phase (offset segments joined by flow-parallel walls)
+    cuesta_n=1.2,                         # broad-N weight before the staircase (levels per unit std)
+    cuesta_q=0.2,                         # phase jump per stair level (periods): offset segments joined by flow-parallel walls
+    cuesta_w=0.6,                         # correlation length (m) of the streamline-coordinate noise that offsets cuesta segments
     joint=(1.2, 2.5, 0.04, 0.025),        # joint spacing range (m), width, depth
-    sand_along=2.5, sand_across=0.4,      # streamline average of B for the sand level (+- along, across, m)
+    sand_along=5.5, sand_across=0.4,      # +-5.5 m = one full period of the main cuesta set, so the level does not keep its saw
+    crag_h=0.10,
+    chk_foot=0.6,                         # checks: rock-foot band excluded from pavement outlines (m)      # streamline average of B for the sand level (+- along, across, m)
     exposed=0.18,                         # exposed share of the open floor (t < 1 cm), WHOLE floor (no camera gating)
     tau_a=0.06,
+    sand_smooth=0.12,                     # sand level smoothing (m), sand-covered cells only
 )
 
 def lic(G, vx, vy, field, half, step_m, across):
@@ -42,6 +47,24 @@ def lic(G, vx, vy, field, half, step_m, across):
     out = acc / n
     return ndimage.gaussian_filter(out, across / G.r) if across > 0 else out
 
+def upstream_q(G, vx, vy, U, dist=6.0, step_m=0.1):
+    """across-flow coordinate of the point `dist` m UPSTREAM along the streamline (~ stream function psi): constant along a
+    streamline wherever the inflow is uniform, so a noise of q gives offsets that change only ACROSS the flow"""
+    v = np.hypot(vx, vy) + 1e-9; ux, uy = vx / v, vy / v
+    pi, pj = np.mgrid[0:G.ny, 0:G.nx].astype(float)
+    for _ in range(int(dist / step_m)):
+        ii = np.clip(pi, 0, G.ny - 1); jj = np.clip(pj, 0, G.nx - 1)
+        dx = ndimage.map_coordinates(ux, [ii, jj], order=1, mode='nearest'); dy = ndimage.map_coordinates(uy, [ii, jj], order=1, mode='nearest')
+        pj = pj - dx * step_m / G.r; pi = pi - dy * step_m / G.r
+    X = G.x0 + pj * G.r; Y = G.y0 + pi * G.r; u = np.asarray(U, float) / np.hypot(*U)
+    return -X * u[1] + Y * u[0]
+
+def noise1d(q, w, rng):
+    """smooth unit noise of q with correlation length ~w (m): cubic interpolation of a random lattice"""
+    q0 = np.floor(q.min() / w) - 2; n = int(np.ceil((q.max() - q.min()) / w)) + 6
+    lat = rng.standard_normal(n)
+    return ndimage.map_coordinates(lat, [(q / w - q0).ravel()], order=3, mode='nearest').reshape(q.shape) / 0.75
+
 def flow_frame(G, solid, U, rng, coarse=0.1):
     """-> sp, vx, vy, s (distance along the current, m), N (streak noise ~unit std): lever 0"""
     step = max(1, int(round(coarse / G.r)))
@@ -52,7 +75,10 @@ def flow_frame(G, solid, U, rng, coarse=0.1):
     zf = lambda A: ndimage.zoom(A, (Gc.ny / G.ny, Gc.nx / G.nx), order=1)[:Gc.ny, :Gc.nx]
     wn = rng.standard_normal((Gc.ny, Gc.nx))
     Nc = lic(Gc, zf(vx), zf(vy), wn, 3.0, coarse, 0.1)
-    Nc = (Nc - Nc.mean()) / (Nc.std() + 1e-9)
+    # normalise on WATER cells only: rock cells have no flow, so their noise is never averaged (std 1 vs ~0.1 in water);
+    # normalising over all cells left N ~0.1 std on the open floor = straight unbroken risers (0.1.0 root of aspect ~1)
+    wc = zf(solid.astype(float)) < 0.5
+    Nc = (Nc - Nc[wc].mean()) / (Nc[wc].std() + 1e-9); Nc[~wc] = 0.0
     N = ndimage.zoom(Nc, (G.ny / Nc.shape[0], G.nx / Nc.shape[1]), order=3)[:G.ny, :G.nx]
     return sp, vx, vy, s, N
 
@@ -79,7 +105,22 @@ def potential_flow_phi(G, solid, U, step):
     _, (fi, fj) = ndimage.distance_transform_edt(s, return_indices=True); phx = phi[fi, fj]
     gy_, gx_ = np.gradient(phx, h)
     sp = np.hypot(gx_, gy_) / max(np.hypot(*U), 1e-9); sp[s] = 0.0
+    # stream function psi (v_x = dpsi/dy, v_y = -dpsi/dx) by least squares over water edges: constant along every streamline,
+    # so offsets that are a function of psi change only ACROSS the flow (an upstream trace jumps in rock wakes)
+    vxm, vym = np.where(s, 0, gx_), np.where(s, 0, gy_)
+    er, ec, ev, eb = [], [], [], []; ne = 0
+    for di, dj in ((0, 1), (1, 0)):
+        a = fl[:ny - di, :nx - dj] & fl[di:, dj:]; I0, J0 = np.nonzero(a)
+        k0 = idx[I0, J0]; k1 = idx[I0 + di, J0 + dj]; m = len(k0)
+        if dj: rhs_e = -h * 0.5 * (vym[I0, J0] + vym[I0, J0 + 1])
+        else: rhs_e = h * 0.5 * (vxm[I0, J0] + vxm[I0 + 1, J0])
+        rr = np.arange(ne, ne + m); er += [rr, rr]; ec += [k1, k0]; ev += [np.ones(m), -np.ones(m)]; eb.append(rhs_e); ne += m
+    A2 = sparse.csr_matrix((np.concatenate(ev), (np.concatenate(er), np.concatenate(ec))), shape=(ne, n))
+    b2 = np.concatenate(eb); M = (A2.T @ A2).tolil(); M[0, 0] += 1.0; psi = np.zeros(s.shape)
+    psi[fl] = spsolve(M.tocsc(), A2.T @ b2)
+    psx = psi[fi, fj]
     Z = lambda A: ndimage.zoom(A, (G.ny / ny, G.nx / nx), order=1)[:G.ny, :G.nx]
+    potential_flow_phi.psi = ndimage.zoom(psx, (G.ny / ny, G.nx / nx), order=3)[:G.ny, :G.nx]
     return Z(sp), Z(np.where(s, 0, gx_)), Z(np.where(s, 0, gy_)), ndimage.zoom(phx, (G.ny / ny, G.nx / nx), order=3)[:G.ny, :G.nx]
 
 def saw(x, wr):
@@ -88,14 +129,26 @@ def saw(x, wr):
     up = LF.sstep(0, wr, f); fall = np.clip((1 - f) / (1 - wr), 0, 1)
     return np.where(f < wr, up, fall)
 
+def stair(x, n=3):
+    """soft staircase: integer steps with flat treads; n passes of x - sin(2 pi x) / 2 pi sharpen the walls"""
+    for _ in range(n): x = x - np.sin(2 * math.pi * x) / (2 * math.pi)
+    return x
+
+def broad(N, G, wc, across):
+    """streak noise widened across the flow (isotropic blur << the 6 m along-flow length), renormalised on water"""
+    Nb = ndimage.gaussian_filter(N, across / G.r); Nb = (Nb - Nb[wc].mean()) / (Nb[wc].std() + 1e-9); Nb[~wc] = 0.0
+    return Nb
+
 def bedrock17(G, rock, d_rock, s, N, U, BP, hills):
     """B = foot ramp + cuestas (risers facing up-current) + joints + low outcrops under free colonies (analytic in s, N, x, y)"""
     u = np.asarray(U, float) / np.hypot(*U)
     ramp = 0.06 - 0.024 * np.minimum(d_rock, 2.5)
     ben = np.zeros_like(s)
     for k, (h, L) in enumerate(P['cuesta']):
-        Nk = N if k == 0 else -N
-        ben += h * saw(s / L + P['cuesta_n'] * Nk * (0.6 if k else 1.0) + BP['ph'][k], P['riser_w'] / L)
+        # phase offset = soft STAIRCASE of the broad streak noise: segments ~0.5-1.5 m across, each a clean saw along the flow,
+        # joined by flow-parallel walls where the level changes (0.1.0 used 1.5*N raw at 0.25 m across = a riser every streak)
+        off = stair(P['cuesta_n'] * N[k]) * P['cuesta_q']
+        ben += h * saw(s / L + off + BP['ph'][k], P['riser_w'] / L)
     ben -= sum(h for h, L in P['cuesta']) * 0.5
     jn = np.zeros_like(s); smin, smax, jw, jd = P['joint']
     wob = ndimage.map_coordinates(ndimage.gaussian_filter(BP['wob'], 1.5), [np.mod(G.Y / 0.8, 63), np.mod(G.X / 0.8, 63)], order=3, mode='wrap')
@@ -107,7 +160,11 @@ def bedrock17(G, rock, d_rock, s, N, U, BP, hills):
     sw = np.zeros_like(s)
     for (x, y) in hills:
         aa = (G.X - x) * u[0] + (G.Y - y) * u[1]; bb = -(G.X - x) * u[1] + (G.Y - y) * u[0]
-        sw = np.maximum(sw, 0.10 * np.exp(-(aa / 1.1) ** 2 / 2 - (bb / 0.5) ** 2 / 2))
+        # crag and tail: steep up-current face (0.25 m), long down-current tail (1.6 m), so the outcrop's edges face the way
+        # the cuestas' do (a symmetric gaussian made crisp edges on its lee side)
+        sa = np.where(aa < 0, 0.25, 1.6)
+        sw = np.maximum(sw, P['crag_h'] * np.exp(-(aa / sa) ** 2 / 2 - (bb / 0.5) ** 2 / 2))
+    bedrock17.sw = sw
     return ramp + ben - jn + sw, ben, jn
 
 def build17(man, pdir, out, bounds, res, seed=1, log=print):
@@ -135,7 +192,10 @@ def build17(man, pdir, out, bounds, res, seed=1, log=print):
     tau = ndimage.gaussian_filter(sp ** 2, 0.15 / Gc.r)
     hills = [tuple(it['at'][:2]) for it in colonies if Gc.sample(topc, *it['at'][:2])[0] < 0.05]
     brng = np.random.default_rng(seed + 5); BP = bed_params(brng, U)
-    Bc = bedrock17(Gc, rockc, drc, s, N, U, BP, hills)[0]
+    q = potential_flow_phi.psi / max(np.hypot(*U), 1e-9)   # metres across the current, constant along streamlines
+    nrng = np.random.default_rng(seed + 9)
+    Nb = np.stack([noise1d(q, P['cuesta_w'], nrng) for _ in P['cuesta']])   # per cuesta set, a noise of the streamline coordinate
+    Bc = bedrock17(Gc, rockc, drc, s, Nb, U, BP, hills)[0]
     S0 = lic(Gc, vx, vy, np.where(rockc, Bc + 0.1, Bc), P['sand_along'], 0.1, P['sand_across']) - P['tau_a'] * tau
     m = ~rockc; lo, hi = -0.3, 0.3
     for _ in range(12):
@@ -145,17 +205,27 @@ def build17(man, pdir, out, bounds, res, seed=1, log=print):
         else: hi = L0
     Sc = Bc + tc
     log(f'sand: L0 {L0:.3f}, exposed {sh*100:.1f} % of the whole floor ({time.time()-t0:.0f} s)')
-    # detail grid
+    np.savez_compressed(os.path.join(out, 'coarse17.npz'), rock=rockc, d_rock=drc, t=tc, B=Bc, bounds=np.array(fb), res=Gc.r,
+                        hills=np.array(hills).reshape(-1, 2))
+    # detail grid. Coarse arrays are read with the COARSE grid's world->index map (0.1.0 used the detail grid's map, so the tile
+    # showed a 4x-shrunk patch of the lagoon away from its bounds: s grew 3.7 m per metre and the cuestas came out 4x too close)
     G = LF.Grid(bounds, res) if bounds else Gc
-    smp0 = lambda A, o=1: G.sample(A, G.X.ravel(), G.Y.ravel(), order=o).reshape(G.ny, G.nx)
+    smp0 = lambda A, o=1: Gc.sample(A, G.X.ravel(), G.Y.ravel(), order=o).reshape(G.ny, G.nx)
     top, rock, d_rock = (smp0(topc), smp0(rockc.astype(float)) > 0.5, smp0(drc)) if bounds else (topc, rockc, drc)   # rock outline from the 5 cm raster (a 1 cm splat raster has holes)
-    smp = lambda A, o=1: G.sample(A, G.X.ravel(), G.Y.ravel(), order=o).reshape(G.ny, G.nx) if bounds else A
+    smp = lambda A, o=1: Gc.sample(A, G.X.ravel(), G.Y.ravel(), order=o).reshape(G.ny, G.nx) if bounds else A
     sF, NF = (smp(s, 3), smp(N, 3)) if bounds else (s, N)
-    B, ben, jn = bedrock17(G, rock, d_rock, sF, NF, U, BP, hills)
-    S = smp(Sc, 3) if bounds else Sc   # the sand surface is smooth at 5 cm; the detail bed shows above it and is dusted in its lows
+    NbF = np.stack([smp(a, 3) for a in Nb]) if bounds else Nb
+    B, ben, jn = bedrock17(G, rock, d_rock, sF, NbF, U, BP, hills)
+    # sand LEVEL: Sc = Bc + tc copies the coarse bed wherever the sand is thin, so the 5 cm joints/risers came back as 3-5 cm
+    # bumps in the fine sand surface. The level is taken from sand-covered cells only (normalised convolution, 0.12 m), which
+    # also carries it across bare cells at the edge height; the fine bed then shows above it with its own riser and dip slope.
+    wsd = ((tc > 0.004) & ~rockc).astype(float); k = P['sand_smooth'] / Gc.r
+    Lc = ndimage.gaussian_filter(Sc * wsd, k) / np.maximum(ndimage.gaussian_filter(wsd, k), 1e-6)
+    Lc = np.where(ndimage.gaussian_filter(wsd, k) > 1e-4, Lc, Bc)
+    S = smp(Lc, 3) if bounds else Lc
     z = np.maximum(B, S); z, t = slump(G, z, B, rock)
     expo = (t < 0.01) & ~rock
-    F = dict(z=z, zp=B, t=t, s=sF, N=NF, sp=smp(sp), vx=smp(vx), vy=smp(vy), tau=smp(tau), rock=rock, top=top, expo=expo, ben=ben)
+    F = dict(z=z, zp=B, t=t, s=sF, N=NF, sp=smp(sp), vx=smp(vx), vy=smp(vy), tau=smp(tau), rock=rock, top=top, expo=expo, ben=ben, jn=jn, crag=bedrock17.sw, d_rock=d_rock)
     log(f'detail {G.nx}x{G.ny} at {res} m ({time.time()-t0:.0f} s)')
     return G, F, dict(version=VERSION, bounds=bounds, res=res, U=U, hills=hills, L0=L0, exposed=sh)
 
@@ -177,7 +247,13 @@ def slump(G, z, B, rock, rep=0.62):
 
 # ---------------- checks (lever 0 + 1) ----------------
 def checks17(G, F, U):
-    r = {}; res = G.r; expo = F['expo']; rock = F['rock']; vx, vy = F['vx'], F['vy']
+    r = {}; res = G.r; rock = F['rock']; vx, vy = F['vx'], F['vy']
+    expo = ((np.clip(F['t'] - F['jn'], 0, None) < 0.01) & ~rock) if 'jn' in F else F['expo']   # joint-free pavement mask
+    # PAVEMENT zone = open floor outside the rock-foot band (0.6 m) and colony crags (> 2 cm): those zones get the rubble aprons
+    # (levers 2 + 4), so their sand forms (horseshoe scour, lee drift) are judged there, not as pavement outlines
+    pz = (F['d_rock'] > P['chk_foot']) & (F['crag'] < 0.02) if 'crag' in F else ~rock
+    r['pavement_zone_share'] = round(float(pz.sum() / max(1, (~rock).sum())), 2)
+    expo = expo & pz
     # 0: streak long axis vs local flow (structure tensor of N, 0.6 m window)
     gy, gx = np.gradient(F['N'], res); w = 0.6 / res
     Jxx = ndimage.gaussian_filter(gx * gx, w); Jyy = ndimage.gaussian_filter(gy * gy, w); Jxy = ndimage.gaussian_filter(gx * gy, w)
@@ -207,22 +283,33 @@ def checks17(G, F, U):
     r['expo_aspect_median'] = round(float(np.median(asp)), 2) if asp else None
     r['expo_axis_vs_flow_median_deg'] = round(float(np.median(axd)), 1) if axd else None
     r['outline_curv_cv_median'] = round(float(np.median(cvs)), 2) if cvs else None
-    # edges: at exposure boundary, which side faces the current; crisp (sand rises > 2 cm within 10 cm) vs feather
-    edge = expo & ~ndimage.binary_erosion(expo)
-    gyE, gxE = np.gradient(ndimage.gaussian_filter(expo.astype(float), 2), res)
+    # edges. face = outward normal . flow: < 0 = the edge looks UP-current (the riser side), > 0 = down-current (dip side).
+    # (0.1.0 read the sign the other way round, so both facing numbers were inverted.) Facing ratios count front/back edges only
+    # (|face| > 0.5); side walls along the flow are neither. Joints are sand-filled 2.5 cm lines INSIDE pavement: the edge mask
+    # is taken on the joint-free bed (t + jn), so a joint does not count as a pavement edge (measurement only, geometry unchanged).
+    expo_e = expo
+    edge = expo_e & ~ndimage.binary_erosion(expo_e)
+    gyE, gxE = np.gradient(ndimage.gaussian_filter(expo_e.astype(float), 2), res)
     nl = np.hypot(gxE, gyE) + 1e-9
-    face = -(gxE * vx + gyE * vy) / nl / (np.hypot(vx, vy) + 1e-9)   # >0: the edge's outward normal points UP-current
-    k10 = max(1, int(0.10 / res)); tmax = ndimage.maximum_filter(F['t'], size=2 * k10 + 1)
-    crisp = edge & (tmax > 0.02); feath = edge & ~crisp
+    face = -(gxE * vx + gyE * vy) / nl / (np.hypot(vx, vy) + 1e-9)
+    # crisp / feather by sand thickness sampled OUTWARD along the edge normal (Fable r17 sec 1.5): crisp = >= 2 cm within 0.10 m
+    # (a riser with sand half way up); feather = still < 2 cm at 0.30 m (a film thinning over 0.5-1.5 m); between = soft.
+    edge &= ndimage.binary_erosion(pz, iterations=2)
+    I, J = np.nonzero(edge); nox = (-gxE / nl)[I, J]; noy = (-gyE / nl)[I, J]
+    tj = np.clip(F['t'] - F.get('jn', 0), 0, None)
+    tout = lambda d: ndimage.map_coordinates(tj, [I + noy * d / res, J + nox * d / res], order=1, mode='nearest')
+    crisp1 = tout(0.10) >= 0.02; feath1 = tout(0.30) < 0.02
+    crisp = np.zeros_like(edge); crisp[I, J] = crisp1; feath = np.zeros_like(edge); feath[I, J] = feath1
     ne = max(1, edge.sum())
-    r['edge_crisp_share'] = round(float(crisp.sum() / ne), 2)
-    r['crisp_facing_up'] = round(float((face[crisp] > 0).mean()), 2) if crisp.any() else None
-    r['feather_facing_down'] = round(float((face[feath] < 0).mean()), 2) if feath.any() else None
-    # lip height: B riser seen at crisp edges (sand top minus exposed bedrock within 15 cm)
+    r['edge_crisp_share'] = round(float(crisp.sum() / ne), 2)      # bar 0.20-0.35
+    r['edge_feather_share'] = round(float(feath.sum() / ne), 2)    # bar >= 0.50
+    cf = crisp & (np.abs(face) > 0.5); ff = feath & (np.abs(face) > 0.5)
+    r['crisp_facing_up'] = round(float((face[cf] < 0).mean()), 2) if cf.any() else None      # bar >= 0.8
+    r['feather_facing_down'] = round(float((face[ff] > 0).mean()), 2) if ff.any() else None  # bar >= 0.8
     k15 = max(1, int(0.15 / res)); zmax = ndimage.maximum_filter(F['z'], size=2 * k15 + 1)
     lip = (zmax - F['z'])[crisp]
     r['lip_median_cm'] = round(float(np.median(lip)) * 100, 1) if crisp.any() else None
-    r['exposed_share'] = round(float(expo.sum() / max(1, (~rock).sum())), 3)
+    r['exposed_share'] = round(float(F['expo'].sum() / max(1, (~rock).sum())), 3)
     return r
 
 def main():
