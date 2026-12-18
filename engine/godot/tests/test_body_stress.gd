@@ -1815,6 +1815,7 @@ func _mc_end() -> String:
 		for e in evs:
 			if not str(e[1]).begins_with("act ") or int(_mc_class(e[1])[0]) != 0: continue
 			if mc.has("tp") and absf(float(e[0]) - float(mc.tp)) < 1.0: continue
+			if float(e[0]) < MC_SETTLE + MC_W: continue     # (as J136: the case's start, her body still settling where it was put down; B48-B50's approach begins at 0.33 s)
 			var k := ts.bsearch(float(e[0]) - 1e-6)
 			if k < 2 or k > ts.size() - 2: continue
 			var a1 := rad_to_deg((pq[k - 1] as Quaternion).angle_to(pq[k]))

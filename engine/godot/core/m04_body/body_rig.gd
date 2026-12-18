@@ -3434,6 +3434,7 @@ var _br_rest := 0.0
 var _sw_wave_w := 0.0                              # 0..1: the share of a full cruise kick's wave in her trunk now (the breath's bend gives way to it, _breath_body)
 var _br_pw := 0.0
 var _br_leg := {-1.0: 0.0, 1.0: 0.0}
+const SW_SAG_W := 48.0                              # rad/s: (motion10 r2) how fast the chain's sag shows as her tone lets go (critically damped: there in 0.1 s. The flow has her let-go legs at once, the stream's hold on the shin within a frame at a cruise, SW_SHIN_LAY; at her tone's own 16 the cruise's upbeat stood on over her knees, J71 st_shin_max +0.1 / +0.2)
 const SW_LETGO_W := 16.0                            # rad/s: (swim r9 finish) how fast her legs' tone lets go of the kicking line as she stops kicking (critically damped, exact at any step: m02's hold falls in one tick)
 const SW_SHIN_LAY := 0.02                           # m of her travel: the stream lays a let-go shin into its line over this (an e-fold: at 3 m/s within 20 ms, three of them; at rest never, her tone's SW_LETGO_W does)
 var _sw_lay := 0.0                                  # 0..1: the stream's hold on her let-go shin (SW_SHIN_LAY)
@@ -4178,8 +4179,9 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var sg_goal: float = 1.0 - s._leg_hold
 		if _sw_sag.x < 0.0: _sw_sag = Vector2(sg_goal, 0.0)
 		var sg_e: float = _sw_sag.x - sg_goal
-		var sg_k: float = _sw_sag.y + SW_LETGO_W * sg_e
-		_sw_sag = Vector2(sg_goal + (sg_e + sg_k * dt) * lg_ex, (_sw_sag.y - SW_LETGO_W * sg_k * dt) * lg_ex)
+		var sg_k: float = _sw_sag.y + SW_SAG_W * sg_e
+		var sg_ex := exp(-SW_SAG_W * dt)
+		_sw_sag = Vector2(sg_goal + (sg_e + sg_k * dt) * sg_ex, (_sw_sag.y - SW_SAG_W * sg_k * dt) * sg_ex)
 		# (J71) ROOT of the feet over the knees for 0.07 s as she lets go at a cruise (st_shin_max +1.1 deg at 20 Hz, +2.2 at
 		# 120; 0 at most): the stream's hold on the let-go shin (sl_w, at the legs) came in with her tone's ease (r7
 		# ceiling, J96: taken at once it dropped B44's toes 216 mm in 33 ms, low over the sand at a walk's pace), 19 % of it
@@ -6171,7 +6173,9 @@ func _ml_go(key: float, g: Vector3, p0: Vector3, v0: Vector3, vg0: Vector3, have
 			if not mode_leg_time_fault:
 				# (against the goal as it moves, and as if it stood: the goal's speed on the change's tick is one step's
 				# difference of a pose that has just changed its own mode, B18 11.9 s)
-				while T < cap and maxf(_ml_peak(e0, ev0, T), _ml_peak(e0, v0, T)) > ML_V: T += 0.05
+				# (a leg's: her hips' move keeps ML_T. Longer, stepping off a ledge 2.4 m over the water they trailed her fall
+				# by more and came back 0.12 m in a tick against her eye, monkey seed 2001 14.08 s, J5)
+				while key != 0.0 and T < cap and maxf(_ml_peak(e0, ev0, T), _ml_peak(e0, v0, T)) > ML_V: T += 0.05
 			T = clampf(minf(T, cap if on_g else 0.9 * _ml_rem), 1e-3, cap)
 		_ml_st[key] = {"p": p0, "v": v0, "a": Vector3.ZERO, "g": g - vg0 * dt, "vg": vg0, "T": T, "t": -dt, "w0": (w_was - wd) if have else 0.0, "tf": wd,
 			"Tmax": (T if mode_leg_time_fault else (ML_TMAX if _ml_g == 1 else maxf(T, 0.9 * _ml_rem)))}
