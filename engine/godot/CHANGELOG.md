@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, sand thread): shells lie on the finished ground (ShellBedView 0.2.0)
+- Style A chain (A35 gate): two bright specks on the gate sill. Root: ShellBedView laid its tiles on the first physics frame,
+  before GameRoot.seat_dress() seated the dressing and laid the sand skirts and banks (foot3 sill), so shells sat on the bare
+  floor under them and poked through. Fix: GameRoot holds the shell beds until seat_dress() is done (ShellBedView.hold/release);
+  AO_SHELL_HOLD=0 = as before, for pairs. A first idea (a settling rule rolling shells off convex highs) moved none and was dropped.
+
 ## 0.6.0-dev (14 Dec 2026, style A lever A8, WON blind A52 7.1 v 6.7 / 7.0 v 6.4): schools stack in depth in shallow water instead of lying in one flat sheet
 - Root: the depth band (depth_lo off the floor, surface_clear under the surface, 2 BL soft edges) needs ~8-10 BL of water; the
   2.4 m lagoon is 4.7 trevally BL, so zlo > zhi and both edges became one stiff spring pressing every fish to a single height
