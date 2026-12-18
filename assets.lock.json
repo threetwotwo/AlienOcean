@@ -3367,6 +3367,27 @@
    "bytes": 281564,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v100 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v100 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v101.glb",
+   "md5": "56ec04fafa898b82452c89cde31fbb0c",
+   "bytes": 282336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v101 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v101 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v101.glb",
+   "md5": "ef23f05b6fffc78340793ae0d140731b",
+   "bytes": 280992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v101 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v101 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v101.glb",
+   "md5": "25a0692de1f2109c55ebaa8789e6bf8b",
+   "bytes": 281864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v101 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v101 (coral shapes thread)"
   }
  ]
 }
