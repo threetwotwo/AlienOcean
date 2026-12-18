@@ -55,6 +55,7 @@ global uniform float water_mirror_on;   // 1 = the planar mirror is drawn this f
 // above the still level (it sits between the mirrored eye and the plane)
 #define MIRROR_CLIP(wp) if (water_mirror_on > 0.5 && (CAMERA_VISIBLE_LAYERS & (1u << 19u)) != 0u && (wp).y > water_y + 0.02) discard;
 global uniform float water_sand_k;   // v8 lever (AO_SAND_K): the floor's paint x this outside the caustic pools; 1 = today
+global uniform float water_ripple_off;   // test lever (AO_RIPPLE_OFF=1): the sand's ripples off (world_surface G.noRipple); 0 = today
 global uniform float water_glow_ms;  // 1 = forward scattering kept on the ray (similarity relation), 0 = all scattering lost (as ported)
 global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)
