@@ -60,6 +60,10 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if game.dress_manifest != "": game.seat_dress()
+	# reef cells (reef life thread 18 Dec, gap 6 "70 % bare sand"): AO_REEF_DIR=<dir of ReefCell .scn> + AO_REEF_LIB=<their lib> draws the
+	# grown lagoon reef (tools/reef/build_cells.gd --world flat --manifest lagoon_v8, the colonies the v8 blind rounds judged) with
+	# its measured detail tiers; off by default until the lagoon_v8 dressing + reef pass the budget checks and the blind pair
+	_add_reef_cells(e.call("AO_REEF_DIR"), e.call("AO_REEF_LIB"))
 	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (AO_GRASS=0 = the tiles). GameRoot owns it since 12 Dec.
 	grass = game.adopt_grass()
 	_make_teleports()
@@ -211,6 +215,17 @@ func _on_interact(id: String) -> void:
 	var label: String = {"trevally": "Trevally", "wrasse": "Moon wrasse"}.get(sp, sp.capitalize())
 	var one: bool = i < game.school_nodes.size() and game.school_nodes[i].sim != null and game.school_nodes[i].sim.N == 1
 	ui.toast("%s sample logged  (%d from this %s)" % [label, samples[id], "fish" if one else "school"])
+
+var reef_cells: Array[ReefCell] = []
+func _add_reef_cells(dir: String, lib: String) -> void:
+	if dir == "" or not DirAccess.dir_exists_absolute(dir): return
+	if lib != "": ReefCell.MATS = [lib.path_join("reef.tres")]
+	var root := Node3D.new(); root.name = "ReefCells"; game.add_child(root)
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".scn"): continue
+		var c := (load(dir.path_join(f)) as PackedScene).instantiate() as ReefCell
+		c.name = "Reef_" + f.get_basename(); root.add_child(c); reef_cells.append(c)
+	print("REEF CELLS %d from %s" % [reef_cells.size(), dir])
 
 func _asset_dir(p: String) -> String:
 	if DirAccess.dir_exists_absolute(p): return p

@@ -10,7 +10,7 @@
 class_name ReefCell
 extends Node3D
 
-const MATS := ["res://assets/world/reef/lib/reef.tres"]   # one material: each MultiMesh carries its own detail window (instance uniform reef_win)
+static var MATS := ["res://assets/world/reef/lib/reef.tres"]   # one material (a loader may point it at its own lib before the first cell: test_level AO_REEF_LIB): each MultiMesh carries its own detail window (instance uniform reef_win)
 const BUDGET_MS := 0.3
 @export var shapes: Array[Shape3D] = []            # shared hull shapes (mesh frame) + one unit sphere
 @export var hard_xf: PackedFloat32Array            # 13 floats a hard colony: basis columns (9, scaled), origin (3), shape index
@@ -56,6 +56,7 @@ var pick_all := false                              # planted fault (tests/test_r
 
 func _ready() -> void:
 	if _mats.is_empty():
+		if OS.get_environment("AO_REEF_LIB") != "": MATS = [OS.get_environment("AO_REEF_LIB").path_join("reef.tres")]
 		for p in MATS: _mats.append(load(p))
 	var t := _terrain()
 	if t != null:

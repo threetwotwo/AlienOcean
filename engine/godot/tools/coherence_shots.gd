@@ -98,7 +98,7 @@ func _wait_ready() -> void:
 	g = lvl.game
 	# v8 (13 Dec): reef cells grown for this manifest by reef life (tools/reef, preset lagoon_v8), loaded when AO_REEF_DIR names their folder
 	var reef_dir := OS.get_environment("AO_REEF_DIR")
-	if reef_dir != "":
+	if reef_dir != "" and lvl.reef_cells.is_empty():   # 18 Dec: TestLevel loads them itself now (AO_REEF_DIR + AO_REEF_LIB)
 		for f in DirAccess.get_files_at(reef_dir):
 			if f.ends_with(".scn"): root.add_child(load(reef_dir.path_join(f)).instantiate())
 		print("COH reef cells from ", reef_dir)
