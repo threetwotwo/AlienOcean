@@ -3484,6 +3484,18 @@ func _var_row(pose: Dictionary, s) -> void:
 			if int(pr.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0: continue
 			_var_put(row, pair[0] + "." + pr.name, o.get(pr.name), 0)
 	_var_put(row, "p", pose, 0)
+	# (the land gait's own state: the placer's numbers and each foot's)
+	var fp = rig.get("world_foot_placer")
+	if fp != null:
+		for pr in fp.get_property_list():
+			if int(pr.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0: continue
+			if pr.name in ["config", "jump", "sole_print"]: continue
+			_var_put(row, "f." + pr.name, fp.get(pr.name), 1)
+		for fk in ["L", "R"]:
+			var fo: Object = fp.feet[fk]
+			for pr in fo.get_property_list():
+				if int(pr.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE == 0: continue
+				_var_put(row, "f.%s.%s" % [fk, pr.name], fo.get(pr.name), 2)
 	if not rec.has("vars"): rec.vars = []
 	rec.vars.append(row)
 
@@ -3492,7 +3504,7 @@ func _var_put(row: Dictionary, k: String, v, depth: int) -> void:
 	elif v is bool: row[k] = 1 if v else 0
 	elif v is Vector3: row[k + ".x"] = v.x; row[k + ".y"] = v.y; row[k + ".z"] = v.z
 	elif v is Vector2: row[k + ".x"] = v.x; row[k + ".y"] = v.y
-	elif v is Dictionary and depth < 2 and k != "p.skel":
+	elif v is Dictionary and depth < 3 and k != "p.skel":
 		for kk in v: _var_put(row, k + "." + str(kk), v[kk], depth + 1)
 
 func _var_write() -> void:

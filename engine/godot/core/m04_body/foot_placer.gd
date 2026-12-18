@@ -15,6 +15,9 @@ var config := {
 
 class Foot:
 	var planted := Vector3(0, -0.85, 0)
+	var vault_pk := 0.0             # (the walk's vault) m: what this foot's swing asks of the hip at its furthest reach
+	var vault_at := Vector2.ZERO    # where her hip is then (world xz)
+	var vault_t := 2.0              # the swing's clock when that was last read
 	var from := Vector3(0, -0.85, 0)
 	var to := Vector3(0, -0.85, 0)
 	var cur := Vector3(0, -0.85, 0)
@@ -146,6 +149,50 @@ const RUN_LAND_AHEAD := 0.13    # m: the ankle lands this far ahead of the hip
 const RUN_SWING_H := 0.29       # m: heel recovery, the swing ankle comes up towards the seat
 const RUN_KNEE_BEND := 0.017    # m the pelvis rides below standing at touch-down and take-off (knee about 20 deg)
 const RUN_TRACK := 40.0         # rad/s: how fast the pelvis is brought back onto the stance bounce when something threw it off
+## THE WALK'S VAULT (motion 10 r2b). Walking at 1.38 m/s her pelvis fell 5-6 cm at 1.1 m/s into every step and came back
+## over the next third of a second: a sawtooth, and with it the knee of the leg she landed on shook (tests/check_drawn.py
+## D3, calf reversals at the limit in every walking case). ROOT: a walk had no height of its own. The pelvis stood at
+## standing height until the swinging leg, thrown 0.33 m ahead of the hip, ran out of length; then the rig's reach
+## safety (body_rig pelvis_yield: "the pelvis is where its planted legs reach", taken at once) brought it down as
+## fast as the foot went out, and gave it back at its own slow rate (8 /s) with no regard for where the legs were.
+## The dip the placer did plan (geom_drop, for planted feet only) went through two lags (the leg spring and the
+## pelvis spring, a fifth of a second each) and arrived as a centimetre.
+## A walker vaults over the leg she stands on: the hip is highest over the stance foot, falls as she passes it, is
+## lowest where the next foot takes the weight and rises over that one. Its height is a function of WHERE the hip is
+## between the two footholds it is passing (the one behind and the one ahead: a planted foot, or where a swinging
+## foot left and where it will land), so it has no clock and no lag, and is level over each foothold whatever the
+## step's length (one foothold's fall joins the next one's rise with no step in height or pace). How far it falls is
+## what the leg coming forward asks at its furthest reach, read from that swing's own plan (the rest of its way,
+## its lift, the heel-first foot it lands on) with the hip carried on as she moves; where between the footholds that
+## is, is where the curve is lowest. So the pelvis is down before the foot is out, in one fall from mid stance, and
+## the reach safety has nothing left to take (yield 0.0-0.3 cm through a walk, was 7.4).
+## And the fall is no deeper than people's: the landing is laid out no further ahead than a leg reaches under a hip
+## that dips WALK_BOB_MAX (vault_reach; it was a hand-set 0.285 m, 0.40 leg: with the 4-5 cm an eased swing's end
+## runs on ahead of a walking hip, a dip of 0.105 leg)
+var vault_on := true     # tests: false plants the pelvis the reach safety drops (stress --fault novault)
+var vault_y := 0.0         # m: the vault's height below standing this tick (<= 0)
+const VAULT_SCAN := 8      # points of the swing's remaining plan the furthest reach is read at
+const VAULT_REACH := 0.985     # share of the leg's length a walking leg stretches to (body_rig: reach, moving)
+const VAULT_MARGIN := 0.002    # m the plan keeps under the leg's reach
+const WALK_BOB_MAX := 0.075    # leg: the most the hip joint falls from mid stance into a step (people's walks, tools/mocap gait bands: bob 0.026-0.046 leg of the smoothed pelvis at a stroll, about 0.065 at the hip joint; a fifth more for the full walk's longer stride)
+const VAULT_LATE := 0.082      # share of her travel over a swing its eased end runs on ahead of the hip (a smootherstep's last eighth goes slower than she does: 2/3 x sqrt(1 / (30 x 2.2)), the way being 2.2 times her travel in the swing)
+const VAULT_CARRY_HL := 0.05   # s: half-life over which a change of footholds eases out
+var vault_id := ""             # the feet whose footholds she is between (ahead, behind)
+var vault_plan := NAN          # the plan's fall last tick
+var vault_carry := Vector2.ZERO     # what a change of footholds left to ease out (m, m/s)
+var vault_bp := Vector2(NAN, NAN)   # the foothold behind her (world xz)
+var fd_heel := 0.0
+func heel_pivot(tp: float) -> Vector2:
+	## where the ankle is (forward, up) from its flat stand on a foot pitched tp toe up about its heel (body_rig _pivot_off)
+	var slz := 0.048 + fd_ank; var hlb := 0.026 + fd_heel
+	return Vector2(hlb * (cos(tp) - 1.0) - slz * sin(tp), hlb * sin(tp) - slz * (1.0 - cos(tp)))
+func vault_reach(k := 0.0) -> float:
+	## how far ahead of its hip (m) a walking foot's ankle spot may be for a hip WALK_BOB_MAX below standing, on ground
+	## that rises k m per m ahead of her (the foot ahead stands that much higher: (hh - k a)^2 + a^2 = reach^2)
+	var leg_t: float = config.legTotal
+	var hh: float = config.hipHeightStand - config.ankleHeight - WALK_BOB_MAX * leg_t
+	var rr: float = leg_t * leg_t * VAULT_REACH * VAULT_REACH
+	return (hh * k + sqrt(maxf(0.0, hh * hh * k * k - (1.0 + k * k) * (hh * hh - rr)))) / (1.0 + k * k) - heel_pivot(WALK_HEEL_STRIKE).x
 var swing_clock := true       # (motion10 r2) a swing keeps the clock (walk or run) it was begun on; tests: false hands it to the other mid-flight (stress --fault clockswap)
 var gait_fore := true         # (motion10 r2) a landing is laid out, and a swing timed, for the gait she will be in when it lands (rc_at); tests: false
 var swing_pace := true        # (motion10 r2) a swing's phase pace is a state; tests: false steps it the tick the swing is re-timed (stress --fault pacestep)
@@ -233,7 +280,7 @@ var fd_ank := 0.0
 ## edges, the toe corners, the toe's tip
 var sole_print: Array = [Vector2(-0.035, 0.0), Vector2(-0.03, 0.03), Vector2(-0.03, -0.03), Vector2(0.07, 0.035), Vector2(0.07, -0.035), Vector2(0.15, 0.03), Vector2(0.15, -0.03), Vector2(0.203, 0.0)]
 func set_foot(d_heel: float, d_toe: float, d_ball: float, d_ank: float, d_r: float) -> void:
-	fd_ball = d_ball; fd_ank = d_ank
+	fd_ball = d_ball; fd_ank = d_ank; fd_heel = d_heel
 	config.ankleHeight = 0.052 + d_ank
 	rocker_ball = ROCKER_BALL + Vector2(d_ball, d_ank)
 	rocker_heel = ROCKER_HEEL + Vector2(d_heel, d_ank)
@@ -912,12 +959,21 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var lx: float = (arc2[1] - arc[1]) + trx * (-ship_roll * 0.06) + tfx * (ship_pitch * 0.04)
 		var lz: float = (arc2[2] - arc[2]) + trz * (-ship_roll * 0.06) + tfz * (ship_pitch * 0.04)
 		var ll := Vector2(lx, lz).length()
-		if ll > max_reach and ll > 1e-4:
-			lx = lx / ll * max_reach; lz = lz / ll * max_reach
+		var reach_l := max_reach
+		if vault_on and walk_lvl > 0.0:
+			# (THE WALK'S VAULT, below: no further ahead than the leg reaches under a hip that dips no more than people's)
+			var sw_t: float = minf(planned, feet[side].dur) if feet[side].stepping else planned
+			var k_g := 0.0     # (m the ground rises per m along her travel)
+			if normal_at != null and speed > 0.2:
+				var n_g: Vector3 = normal_at.call(lp.x, lp.z)
+				if n_g.y >= 0.56: k_g = -(n_g.x * vx + n_g.z * vz) / (n_g.y * speed)
+			reach_l = lerpf(max_reach, minf(max_reach, vault_reach(k_g) - VAULT_LATE * speed * sw_t), walk_lvl)
+		if ll > reach_l and ll > 1e-4:
+			lx = lx / ll * reach_l; lz = lz / ll * reach_l
 		var rc_l: float = rc_at.call(rem)
 		if rc_l > 0.0 and ll > 1e-4:
 			# running, the foot comes down just ahead of the hip (it was half a swing of travel ahead: 36 cm, a braking reach)
-			var l0 := minf(ll, max_reach)
+			var l0 := minf(ll, reach_l)
 			var l1 := lerpf(l0, minf(l0, RUN_LAND_AHEAD), rc_l)
 			lx *= l1 / l0; lz *= l1 / l0
 		if target_filter != null and brake_lead > 0.0:
@@ -1718,7 +1774,82 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			need_w = maxf(need_w, base_hip - ra.y - sqrt(maxf(0.20, (leg_total * 0.994) * (leg_total * 0.994) - minf(d_w, 0.45) * minf(d_w, 0.45))))
 		# (level walking only, like the roll: on stairs, steps and kerbs the swinging foot still holds the crouch)
 		geom_drop = lerpf(geom_drop, maxf(0.0, need_w), (1.0 - rc) * rocker_level)
-	com_drop_last = geom_drop
+	# THE WALK'S VAULT (motion 10 r2b, see walk_vault): the footholds her hip is between along her travel, the one ahead's
+	# swing read for its furthest reach, and the fall and rise between them
+	var vault_d := 0.0
+	if vault_on and target_filter != null and walk_lvl > 0.0 and speed > 0.05:
+		var vdx := vx / speed; var vdz := vz / speed
+		var s_a := INF; var s_b := -INF; var k_a := ""; var k_b := ""
+		var p_b := Vector2.ZERO
+		for key in ["L", "R"]:
+			var f: Foot = feet[key]
+			var spots: Array = [f.from, f.to] if f.stepping else [f.planted]
+			for sp in spots:
+				var sv: float = (sp.x - lp.x) * vdx + (sp.z - lp.z) * vdz
+				if sv > 0.0:
+					if sv < s_a: s_a = sv; k_a = key
+				elif sv > s_b: s_b = sv; k_b = key; p_b = Vector2(sp.x, sp.z)
+		# (the foothold behind her is the last one she passed: when the foot that stood there has landed ahead of her
+		# again before she passed the other, it is still where she is coming from)
+		if k_b != "": vault_bp = p_b
+		elif is_finite(vault_bp.x):
+			s_b = minf(0.0, (vault_bp.x - lp.x) * vdx + (vault_bp.y - lp.z) * vdz); k_b = vault_id.substr(1, 1)
+		var reach_v: float = leg_total * VAULT_REACH
+		var nd0: float = maxf(0.0, base_hip - reach_v)
+		var restart := false
+		for key in ["L", "R"]:
+			var fa: Foot = feet[key]
+			if not fa.stepping: fa.vault_t = 2.0; continue
+			# the leg coming forward: what its plan asks of the hip from here to its landing, and where her hip is then
+			var hipv: Vector2 = hip_l if key == "L" else hip_r
+			var best := 0.0; var best_tau := 0.0
+			for i in VAULT_SCAN + 1:
+				var uu: float = lerpf(fa.t, 1.0, float(i) / float(VAULT_SCAN))
+				var tau: float = (uu - fa.t) * fa.dur
+				var uw_s := clampf((uu - fa.h_up) / maxf(0.05, 1.0 - fa.h_lead - fa.h_up), 0.0, 1.0)
+				var uh_s := uw_s * uw_s * uw_s * (uw_s * (uw_s * 6.0 - 15.0) + 10.0)
+				var dxs: float = lerpf(fa.from.x, fa.to.x, uh_s) - (hipv.x + vx * tau)
+				var dzs: float = lerpf(fa.from.z, fa.to.z, uh_s) - (hipv.y + vz * tau)
+				# (the leg coming forward: behind her hip the foot is the trailing leg's, held by its roll and its knee)
+				if dxs * vdx + dzs * vdz <= 0.0: continue
+				var piv: Vector2 = heel_pivot(WALK_HEEL_STRIKE * smoothstep(0.50, 0.95, uu) * walk_lvl)
+				var sl_s := sin(PI * pow(uu, 0.86))
+				var d_s: float = minf(maxf(0.0, Vector2(dxs, dzs).length() + piv.x), 0.45)
+				# (the sole's height over the ground her hip is over then: on a slope the foot ahead of her is on higher ground)
+				var up_s: float = sl_s * sl_s * fa.height
+				if ground_at != null:
+					var g_h: float = ground_at.call(hipv.x + vx * tau, hipv.y + vz * tau, fa.g0)
+					if is_finite(g_h) and is_finite(fa.g1): up_s += clampf(lerpf(fa.g0, fa.g1, smoothstep(0.05, 0.45, uu) if fa.g1 > fa.g0 else smoothstep(0.30, 0.90, uu)) - g_h, -0.36, 0.36)
+				var nd: float = base_hip - (up_s + piv.y) - sqrt(maxf(0.04, reach_v * reach_v - d_s * d_s))
+				if nd > best: best = nd; best_tau = tau
+			# (past its furthest reach the swing has no more to say: what it asked there stands until it has landed and she is over it)
+			if best_tau > 0.0 or fa.t < fa.vault_t:
+				if fa.t < fa.vault_t and key == k_a: restart = true
+				fa.vault_pk = best
+				fa.vault_at = Vector2(lp.x + vx * best_tau, lp.z + vz * best_tau)
+			fa.vault_t = fa.t
+		if s_a < INF and s_b > -INF:
+			var span := maxf(s_a - s_b, 1e-4)
+			var xi := -s_b / span
+			var fb: Foot = feet[k_a]
+			var xi_pk: float = clampf((((fb.vault_at.x - lp.x) * vdx + (fb.vault_at.y - lp.z) * vdz) - s_b) / span, 0.2, 0.8)
+			var amp: float = maxf(0.0, fb.vault_pk + VAULT_MARGIN - nd0)
+			var sh: float = sin(0.5 * PI * xi / xi_pk) if xi < xi_pk else cos(0.5 * PI * (xi - xi_pk) / (1.0 - xi_pk))
+			vault_d = amp * sh * sh
+		# a change of footholds that is not her passing one (a short step put down between them, a foot gone again from
+		# ahead of her) moves the plan, never the pelvis: the difference is carried and eased out (as a swing's change
+		# of landing is, SWING_PLAN_HL)
+		var vid := k_a + k_b
+		if (vid != vault_id or restart) and is_finite(vault_plan): vault_carry.x += vault_plan - vault_d
+		vault_id = vid; vault_plan = vault_d
+		vault_carry = BM.Crit.step(vault_carry.x, vault_carry.y, 0.0, 0.0, VAULT_CARRY_HL, sdt)
+		vault_d = maxf(0.0, vault_d + vault_carry.x)
+		vault_d = (vault_d + nd0) * walk_lvl
+		geom_drop = lerpf(geom_drop, 0.0, walk_lvl)
+	else:
+		vault_id = ""; vault_plan = NAN; vault_carry = Vector2.ZERO; vault_bp = Vector2(NAN, NAN)
+	vault_y = -vault_d
+	com_drop_last = geom_drop + vault_d
 	var walk_vault := (1.0 - rb) * swing_bell * 0.011 * move_w * ((1.0 - rocker_level) if target_filter != null else 1.0)
 	var target_com := jump_offset if is_air else (walk_vault - rb * 0.024 - crouch * 0.225 - braking * 0.014 - anticip_dip - geom_drop)
 	var g: float = config.gravity
@@ -1804,6 +1935,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	# (running, the pelvis follows the bounce closely: at the walk's half-life it lagged a third of a stance behind it;
 	# not while a jump's landing is being taken up, which the slower spring spreads over several ticks)
 	var pelvis_off: Vector3 = pelvis_offset_spring.step(Vector3(com_lat, com_y, 0.0), 0.055 if is_air else lerpf(0.095, 0.028, rc * (1.0 - clampf(j.landRecovery, 0.0, 1.0))), sdt)
+	pelvis_off.y += vault_y
 	var air_proll := clampf(j.leadSide * (0.048 * air_apex + 0.025 * air_launch) + j.varTwist * 0.018 * air_apex, -0.09, 0.09) if is_air else 0.0
 	var list_goal := air_proll if is_air else (-stance * lerpf(0.040, 0.052, rb) * move_w * swing_bell)
 	var kp_rate := gait_w / gait_T
