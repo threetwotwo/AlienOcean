@@ -6343,16 +6343,17 @@ func _ml_go(key: float, g: Vector3, p0: Vector3, v0: Vector3, vg0: Vector3, have
 			"Tmax": (T if mode_leg_time_fault else (ML_TMAX if _ml_g == 1 else maxf(T, 0.9 * _ml_rem)))}
 	var q: Dictionary = _ml_st[key]
 	if key == 0.0 and _ml_g >= 0 and not mode_hip_clock_fault:
-		# ONE CLOCK FOR HIPS AND LEGS (merged round 2: B17 J138, a knee opening 615-668 deg/s at 22.05 s, 0.25 s after she
-		# grounded at 3.4 m/s). ROOT: on the ground her hips came to the walk pose's in ML_T while a leg whose way needs
-		# more (ML_V: a trailing foot to bring 0.9 m forward against a goal carried on at her speed) took its own longer
-		# time. Her hips rose 2.3 m/s and went on over a foot still 0.4 m behind them: the hip-to-ankle line grew at
-		# 1.8 m/s until the leg was at its full length and the knee met its stop (44 -> 26 deg in one tick). It is the
-		# legs that stand her up: her hips arrive when her legs do. Two smooth moves of one shape over one time keep the
-		# line between their ends between where it starts (a trailing leg, within its length) and where it ends (standing),
-		# so the leg is never stretched past itself. (stress --fault hipclock plants the hips' own ML_T)
-		for lk in [-1.0, 1.0]:
-			if _ml_st.has(lk): q.T = clampf(maxf(float(q.T), float(_ml_st[lk].T)), float(q.T), ML_TMAX if _ml_g == 1 else maxf(float(q.T), 0.9 * _ml_rem + float(q.t)))
+		# HIPS RISE AS FAST AS THE LEGS UNDER THEM LET THEM (merged round 2: B17 J138, a knee opening 615-668 deg/s at
+		# 22.05 s, 0.25 s after she grounded at 3.4 m/s). ROOT: her hips came to the new mode's in ML_T while a leg whose
+		# way needs more (ML_V: a trailing foot to bring 0.9 m forward to a goal carried on at her speed) took its own
+		# longer time; the two states knew nothing of each other. Her hips rose 2.3 m/s and went on over a foot still
+		# 0.4 m behind them, the hip-to-ankle line grew at 1.8 m/s until the leg was at its full length and the knee met
+		# its stop (44 -> 26 deg in one tick). A leg is no longer than it is: the hips' move is planned with the legs'
+		# planned moves and lasts as long as it must for her hips to stay within her legs' reach of her ankles all the way
+		# (no longer: hips that waited for every leg, B18, crouched over a planted foot a whole second). Off the ground too,
+		# done before the blend is. (stress --fault hipclock plants the hips' own ML_T)
+		var cap_h: float = ML_TMAX if _ml_g == 1 else maxf(float(q.T), 0.9 * _ml_rem + float(q.t))
+		while float(q.T) + 0.05 <= cap_h and _ml_overreach(q, dt): q.T = float(q.T) + 0.05
 	var rem: float = float(q.T) - float(q.t)      # s left, a step ago
 	q.t = float(q.t) + dt
 	# the goal's own speed, eased (ML_VTAU): a goal that jumps is no speed
@@ -6417,6 +6418,40 @@ static func _ml_peak(e0: Vector3, ev0: Vector3, T: float) -> float:
 		var h := T * float(j) / 10.0
 		pk = maxf(pk, ((((a5 * (5.0 * h) + a4 * 4.0) * h + a3 * 3.0) * h) * h + ev0).length())
 	return pk
+
+## where a part's planned move puts it tau from now (its state q as it stood a step ago, on the goal carried on at its speed)
+static func _ml_at(q: Dictionary, tau: float) -> Vector3:
+	var rem: float = maxf(1e-3, float(q.T) - float(q.t))
+	var g: Vector3 = q.g; var vg: Vector3 = q.vg
+	var e: Vector3 = (q.p as Vector3) - g; var ev: Vector3 = (q.v as Vector3) - vg; var ea: Vector3 = q.a
+	var h := minf(tau, rem)
+	var r2 := rem * rem
+	var a5 := -(ea * r2 + ev * (6.0 * rem) + e * 12.0) / (2.0 * r2 * r2 * rem)
+	var a4 := (ea * (3.0 * r2) + ev * (16.0 * rem) + e * 30.0) / (2.0 * r2 * r2)
+	var a3 := -(ea * (3.0 * r2) + ev * (12.0 * rem) + e * 20.0) / (2.0 * r2 * rem)
+	var eh: Vector3 = ((((a5 * h + a4) * h + a3) * h + ea * 0.5) * h + ev) * h + e
+	return g + vg * tau + eh
+
+## the hips' move as planned (q) takes them further from a grounded leg's planned ankle than the leg reaches
+func _ml_overreach(q: Dictionary, _dt: float) -> bool:
+	if _ml_g != 1: return _ml_overreach_air(q)
+	var reach: float = (thigh_len + shin_len) * 0.97 + hip_half_w
+	var rem: float = float(q.T) - float(q.t)
+	for lk in [-1.0, 1.0]:
+		if not _ml_st.has(lk): continue
+		var ql: Dictionary = _ml_st[lk]
+		for j in range(1, 9):
+			var tau := rem * float(j) / 8.0
+			if _ml_at(q, tau).distance_to(_ml_at(ql, tau)) > reach: return true
+	return false
+
+## off the ground a leg is told from her hip (its state is the ankle from it): the hips' own pace sets nothing there,
+## but a leg still on its way when her hips are home is drawn from hips that have stopped: the hips go on as long as
+## the legs do (the blend's end is the cap)
+func _ml_overreach_air(q: Dictionary) -> bool:
+	for lk in [-1.0, 1.0]:
+		if _ml_st.has(lk) and float(_ml_st[lk].T) > float(q.T) + 1e-4: return true
+	return false
 
 ## a leg or her hips are still on their way to the ground's own (the blend of the two poses goes on for them)
 func _ml_busy() -> bool:
