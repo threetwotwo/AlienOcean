@@ -314,6 +314,7 @@ const LD_GROUND_DEC := 12.0  # J147: m/s2: the most her eye slows over the LD_WI
 const LD_ARRIVE_S := 0.6     # J148: s after grounding out of a swim (at more than LD_GROUND_MIN)
 const LD_ARRIVE_V := 6.5     # J148: m/s: the fastest an ankle moves against her pelvis in that time
 const LD_SINK_START := 0.90  # J146: m/s: setting off at a run from a stand (the same LD_START_S), the fastest her pelvis comes down, over LD_START_WIN (B81 at 20/30/60/120 Hz: 0.49-0.66; with the first landing laid out as a walk's at speed 1.23-1.62)
+const LD_TRAVEL_TURN := 1.0   # J149: rad/s: her travel's direction turning less than this over 0.3 s is a steady walk (wandering as she walks: 0.4-0.9; strafing round a circle: 1.2-2.0)
 const LD_HEEL_LAG := 0.03    # J150: rad: walking, how far a planted foot's drawn heel rise is behind the roll its lean asks
 const LD_PHASE_TAKE := 11.0  # J151: /s: walking, the share of a contact's phase error taken up in its first tick, per s (eased in: 3.5-9.3 at 120-20 Hz; taken at once by an exponential: 12.6-18.4)
 const LD_WALK_SINK := 0.85   # J149: m/s: walking on at a steady pace on level ground, the fastest her pelvis comes down, over LD_START_WIN
@@ -2339,7 +2340,16 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 	# (where the walk is the measured gait whole: level ground as far as the rig looks, 0.45 m behind her to 1.35 m ahead,
 	# and dry. Coming up to a step, a ramp or a stool, and wading, she walks the older flat-footed steps, which have no
 	# vault yet and still drop 1.0-1.6 m/s into each step, as on main: motion10/r2/land/progress.md, round 2b, open)
-	if c.walk_calm > 0.5 and float(rig.world_foot_placer.walk_lvl_last) >= 0.999:
+	# (and steady: her travel's own direction not swinging round either. Strafing round a circle her facing is still and
+	# her travel turns 1.2-2.0 rad/s: each swing's landing is moved through its flight, and the plan with it. There the
+	# pelvis still comes down up to 0.88 m/s on the odd body, 1.29 without the vault: open)
+	# (her travel's turn over 0.3 s: one tick's is noise at a frame hitch)
+	if not c.has("v_hist"): c.v_hist = []
+	var vh: Array = c.v_hist
+	vh.append([t, atan2(vel.x, vel.z)])
+	while vh.size() > 2 and t - float(vh[1][0]) >= 0.3 - 1e-6: vh.pop_front()
+	var v_turn: float = absf(wrapf(float(vh[-1][1]) - float(vh[0][1]), -PI, PI)) / maxf(t - float(vh[0][0]), dt)
+	if c.walk_calm > 0.5 and v_turn < LD_TRAVEL_TURN and float(rig.world_foot_placer.walk_lvl_last) >= 0.999:
 		var wy: Array = c.wy
 		wy.append([t, pv.y - gm])
 		while wy.size() > 2 and t - float(wy[1][0]) >= LD_START_WIN - 1e-6: wy.pop_front()
