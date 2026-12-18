@@ -207,6 +207,15 @@ uniform vec2 fin_flank_x = vec2(-0.02, 0.08);  // object x (head +0.5): fins ahe
 // chromatophores over it (the back) and from what it reflects, never from the mirror. mirror_neutral: the share by which every
 // silver term's reflectance is its coat colour's luminance (flat) instead of the colour itself. 0 = today's.
 uniform float mirror_neutral = 0.0;
+// mirror_lobe (round A12b, Fable advisor 18 Dec): the silver is a ROUGH mirror. Carangid platelets scatter a few degrees about the
+// vertical and a curved flank turns inside a pixel, so a pixel's mirror holds the MEAN of the water's light over a vertical fan of
+// reflected rays, not the light along the one level ray (mirror_aa / px_small lay the normal level: the level ray is nearly the
+// darkest direction in the field, the water behind the fish by construction). The fan: 5 taps (1 2 3 2 1) in elevation about the
+// reflected ray, half-width mirror_lobe rad + mirror_lobe_px x the platelet normal's turn in the pixel (fwidth) + mirror_lobe_small x
+// cl_small. It is the wide limit that mir_spread (and belly_lift's mirror share) drew with masks. 0 = today's single ray.
+uniform float mirror_lobe = 0.0;
+uniform float mirror_lobe_px = 1.0;
+uniform float mirror_lobe_small = 0.0;
 varying float cl_tone;
 varying float cl_finfl;
 uniform float use_ao_tex = 0.0;
@@ -355,7 +364,19 @@ void fragment() {
 		float nv = clamp(dot(pn, vw), 0.0, 1.0);
 		vec3 f = mir * silver_gain;
 		f += (1.0 - f) * pow(1.0 - nv, 5.0) * (1.0 - cl_small);
-		vec3 env = creature_water_env(cl_wpos, reflect(-vw, pn));
+		vec3 rr = reflect(-vw, pn);
+		vec3 env;
+		if (mirror_lobe > 0.0) {
+			// round A12b: the rough mirror's vertical fan (see mirror_lobe)
+			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn))) + mirror_lobe_small * cl_small, 1.2);
+			vec2 hz = normalize(rr.xz + vec2(1e-5, 0.0)); float el = asin(clamp(rr.y, -1.0, 1.0));
+			env = vec3(0.0);
+			for (int i = -2; i <= 2; i++) {
+				float e = clamp(el + float(i) * 0.5 * w, -1.55, 1.55);
+				env += (3.0 - abs(float(i))) * creature_water_env(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)));
+			}
+			env /= 9.0;
+		} else env = creature_water_env(cl_wpos, rr);
 		float zw = max(water_y - cl_wpos.y, 0.0);
 		if (cs_flash > 0.0 && cl_wpos.y < water_y) {
 			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
