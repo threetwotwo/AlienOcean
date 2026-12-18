@@ -3437,6 +3437,55 @@
    "bytes": 287104,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v104 table id 4 morph gold, mid, scaled to kf_table_c4 plan extent (0.626 m), coral_scene.py paint AO_CORAL_PAL=v104 VC_DIRECT table (coral shapes thread, aquarium focal accent)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v105.glb",
+   "md5": "199c37fbcbc2a6e9e910362b267b4810",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v105 (coral shapes, game v8 pair: graded fan ribs, cool fans, mint staghorn)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v105.glb",
+   "md5": "62294932ef9eb8771541e5ae0ed243ae",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v105 (coral shapes, game v8 pair: graded fan ribs, cool fans, mint staghorn)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v105.glb",
+   "md5": "35c2a40ea6ab4074d34a70391c2c1841",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v105 (coral shapes, game v8 pair: graded fan ribs, cool fans, mint staghorn)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v105.glb",
+   "md5": "b07d4c4911fc8fe40a0eaf1c123bc7a5",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v105 (coral shapes, game v8 pair: graded fan ribs, cool fans, mint staghorn)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v105.glb",
+   "md5": "85e8782f09856ee6b3ba98155291ec8d",
+   "bytes": 284568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v105 (coral shapes, game v8 pair: graded fan ribs, cool fans, mint staghorn)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v105.glb",
+   "md5": "f2c11082a4abec4a7cba02c6fe349178",
+   "bytes": 286772,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v105 (coral shapes, game v8 pair: graded fan ribs, cool fans, mint staghorn)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v105.glb",
+   "md5": "8675b54b826b4847eddff0e59df9b7e9",
+   "bytes": 291184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v105 (coral shapes, game v8 pair: graded fan ribs, cool fans, mint staghorn)"
   }
  ]
 }
