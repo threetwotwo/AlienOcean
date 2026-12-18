@@ -197,6 +197,7 @@ function grow(W, o) {
   // R21 round 3 CHUTES (both round-2 critics: all convex, no vertical grooves or concave faces): where recruitment is poorest
   // (alongF lows between the spurs) sand drains down the face; it abrades the rock and keeps larvae off, so grooves run down between
   // the buttresses. chuteK(y, z): low alongF, the groove axis wandering a little with depth
+  const LIP = FW && FW.lip ? Object.assign({ out: 0.9, drop: 0, edge: 2 }, FW.lip) : null;
   const CH = FW && FW.chutes ? Object.assign({ lo: 0.25, hi: 0.55, wander: 1.5, lam: 10, w: 2.5, steps: 20, depth: 3 }, FW.chutes) : null;
   const chuteAt = (j, z) => { if (!CH) return 0; const y = Y(j) + CH.wander * fbm3(0, Y(j), z, CH.lam, o.seed + 131, 2), jj = Math.max(0, Math.min(ny - 1, Math.round((y - by0) / cs - 0.5)));
     const e = endEnv(Y(jj)); if (e < 0.98) return 0; return (1 - sm((alongF[jj] / e - CH.lo) / (CH.hi - CH.lo))) * sm((e - 0.98) / 0.02); };   // no chutes where the wall fades out (its ends: alongF is low there by the taper, not by poor recruitment; E5)
@@ -217,10 +218,16 @@ function grow(W, o) {
       // deposit: centre out along the field gradient and up; a dome above plateZ, a flattened plate below (shingles, overhangs)
       dep.fill(0);
       for (const hd of acc) { const q0 = hd.k * NXY + hd.j * nx + hd.i; let gx = R[q0 - 1] - R[q0 + 1], gy = R[q0 - nx] - R[q0 + nx], gz = R[q0 - NXY] - R[q0 + NXY]; const gl = Math.hypot(gx, gy, gz) || 1; gx /= gl; gy /= gl; gz /= gl;
-        const r = hd.plate ? hd.r * FW.plateW : hd.r, rz = hd.plate ? FW.plateH * hd.r : hd.z < FW.plateZ ? FW.plate * r : r, cx = hd.x + FW.out * r * gx, cy = hd.y + FW.out * r * gy, cz = hd.z + FW.out * r * gz + (hd.plate ? 0 : FW.up * r);
+        const r = hd.plate ? hd.r * FW.plateW : hd.r, rz = hd.plate ? FW.plateH * hd.r : hd.z < FW.plateZ ? FW.plate * r : r;
+        // R22 LIPS (both R21 critics: fat lens ledges, a convex bubble pile): a plate grows as a real plating colony does, out over open
+        // water toward the light, flat underneath (its own shade: nothing grows or settles under it), so the lip has a thin edge and a
+        // sharp undercut. The plate is pushed out along the HORIZONTAL outward gradient (lip.out x r) and only its top half is laid.
+        const lp = hd.plate && LIP, hl = lp ? Math.hypot(gx, gy) || 1 : 1, ox = lp ? LIP.out * gx / hl : FW.out * gx, oy = lp ? LIP.out * gy / hl : FW.out * gy;
+        const cx = hd.x + ox * r, cy = hd.y + oy * r, cz = hd.z + (lp ? LIP.drop * r : FW.out * r * gz + (hd.plate ? 0 : FW.up * r));
         const i0 = Math.max(1, Math.floor((cx - r - bx0) / cs)), i1 = Math.min(nx - 2, Math.ceil((cx + r - bx0) / cs)), j0 = Math.max(1, Math.floor((cy - r - by0) / cs)), j1 = Math.min(ny - 2, Math.ceil((cy + r - by0) / cs)), k0 = Math.max(1, Math.floor((cz - rz - bz0) / cs)), k1 = Math.min(nz - 2, Math.ceil((cz + rz - bz0) / cs));
         for (let k = k0; k <= k1; k++) for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * nx + i; if (live[c] <= 0) continue; const ex = (X(i) - cx) / r, ey = (Y(j) - cy) / r, ez = (Z(k) - cz) / rz, dist = Math.sqrt(ex * ex + ey * ey + ez * ez) * r;
-          const v = Math.max(0, Math.min(1, (r - dist) / (2 * cs))); if (v > 0) dep[k * NXY + c] += v * live[c]; } }
+          let v = Math.max(0, Math.min(1, (r - dist) / (2 * cs))); if (lp && ez < 0) v = 0;   // flat underside
+          if (lp) v = Math.min(1, v * LIP.edge); if (v > 0) dep[k * NXY + c] += v * live[c]; } }
       for (let q = NXY; q < N - NXY; q++) { if (dep[q] <= 0) continue; if (R[q] < 0.5 && R[q + NXY] >= 0.5) continue; R[q] = Math.min(1, R[q] + dep[q]); }   // keep mask: air under rock stays open
       fwHeads += acc.length; cement(FW.cement, false); }
     if (CH) { const Wc = new Float32Array(N);   // abrasion: only the face and what grew on it (x past the old face - depth), never the reef top
@@ -261,6 +268,12 @@ function insideIso(r, x, y, z) {
   const { nx, ny, nz, cs, x0, y0, z0 } = r.grid, i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs);
   if (i < 0 || j < 0 || i >= nx || j >= ny) return false; const f = (z - z0) / cs - 0.5, k = Math.floor(f), t = f - k, NXY = nx * ny;
   if (k < 0) return true; if (k >= nz - 1) return false; const c = j * nx + i; return r.S[k * NXY + c] * (1 - t) + r.S[(k + 1) * NXY + c] * t >= 0.5; }
+// R22 pond (Fable r22 review: sand on every convex crown = the 'sliced caps'): mean field over a 1.5 m cube round the point; a flat
+// face reads ~0.5, a convex crown less, a ledge back / saddle / chute floor more. pond 0..1 = where sediment settles and stays.
+function pond(r, x, y, z) {
+  const { nx, ny, nz, cs, x0, y0, z0 } = r.grid, S = r.S, NXY = nx * ny, R = Math.round(1.5 / cs), i0 = Math.floor((x - x0) / cs), j0 = Math.floor((y - y0) / cs), k0 = Math.floor((z - z0) / cs);
+  let s = 0, n = 0; for (let k = k0 - R; k <= k0 + R; k++) for (let j = j0 - R; j <= j0 + R; j++) for (let i = i0 - R; i <= i0 + R; i++) { n++; if (i < 0 || j < 0 || i >= nx || j >= ny || k >= nz) continue; s += k < 0 ? 1 : S[k * NXY + j * nx + i]; }
+  const m = s / n, t = Math.max(0, Math.min(1, (m - 0.40) / 0.12)); return t * t * (3 - 2 * t); }
 function solidAt(r, x, y, z) {
   const { nx, ny, nz, cs, x0, y0, z0 } = r.grid, i = Math.floor((x - x0) / cs), j = Math.floor((y - y0) / cs), k = Math.floor((z - z0) / cs);
   if (i < 0 || j < 0 || i >= nx || j >= ny || k >= nz) return false; if (k < 0) return true; return r.S[k * nx * ny + j * nx + i] >= 0.5; }
@@ -396,4 +409,4 @@ function fit(m, cap) {
   for (let v = 0; v < n; v++) { const l = Math.hypot(nor[3 * v], nor[3 * v + 1], nor[3 * v + 2]) || 1; nor[3 * v] /= l; nor[3 * v + 1] /= l; nor[3 * v + 2] /= l; }
   return { pos, nor, idx };
 }
-module.exports = { fit, seam, coarsen, split, measure, grow, mesh, recess, understorey, solidAt, DEF, fbm3, hash3 };
+module.exports = { fit, seam, coarsen, split, measure, grow, mesh, recess, understorey, solidAt, pond, DEF, fbm3, hash3 };
