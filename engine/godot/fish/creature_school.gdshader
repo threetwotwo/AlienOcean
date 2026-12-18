@@ -214,6 +214,9 @@ uniform float mirror_neutral = 0.0;
 // reflected ray, half-width mirror_lobe rad + mirror_lobe_px x the platelet normal's turn in the pixel (fwidth) + mirror_lobe_small x
 // cl_small. It is the wide limit that mir_spread (and belly_lift's mirror share) drew with masks. 0 = today's single ray.
 uniform float mirror_lobe = 0.0;
+// mir_spread_open (A12c): the share by which mir_spread's flank band and outline fade are lifted, leaving only the mirror map (svb) to place it.
+// Diagnostic 18 Dec: with both masks and svb at 1 the flank rose +8 L* (the masks ate ~4x of the term). 0 = today's.
+uniform float mir_spread_open = 0.0;
 uniform float mirror_lobe_px = 1.0;
 uniform float mirror_lobe_small = 0.0;
 varying float cl_tone;
@@ -443,7 +446,7 @@ void fragment() {
 		cb = mix(cb, vec3(dot(cb, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12
 		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
 		vec3 es = creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
-		EMISSION += mir_spread * face * cl_flank * svb * cb * es;
+		EMISSION += mir_spread * mix(face * cl_flank, 1.0, mir_spread_open) * svb * cb * es;
 	}
 	if (cl_own_fill > 0.5) {
 		// the fill from this model alone (look/creature_light cl_own_fill): nits, the sand's bounce veiled (cl_veil_bounce)
