@@ -3854,17 +3854,39 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	# stroke (round 7's settle let go in a turn: her drift across the turning view leaned the float's target back 4 deg
 	# as she folded, and its easing with her speed rode on the rise, +2-3 deg/s on its peak)
 	_sf_active = lerpf(_sf_active, 1.0 - sf_passive, BM.expk(SF_ACTIVE_RATE, dt))
+	var st_lean := (reverse_blend * 0.88 - str_abs * 0.24) * (1.0 if thalassa_exact else _sf_active)
 	# (motion10 r2b; monkey seed 2001, 54.5 s: backing up out of the water she tipped over backwards in the air, her
-	# trunk 117 deg) ROOT: a stroke's lean is the water's answer to the stroke (backing, the float leans back 50 deg
-	# against it), and it was drawn by her speed against her view alone, water or none. Breaching backwards the rig's
-	# upright took her pitch's goal from the motor's attitude (m02 att_live falls over the water) with the whole of the
-	# backing lean on it: 85 -> 128 deg in 0.2 s, over the water, where nothing leans her. The strokes' leans (backing,
-	# strafing, the pure dive's and rise's) have the share of her trunk that is in the water to push on (_stroke_wet:
-	# all of it with her eye under, none once her hips are out; by her place, so it has no step and no rate of its own)
+	# trunk 117 deg; and the new case B27c: fallen into the water backing, her trunk 85 -> 122 deg at 153 deg/s)
+	# ROOT: the strokes' leans (backing, strafing, the pure dive's and rise's) are pose blends on her speed against her
+	# view (each eased at 3.4-3.6 /s: no inertia), laid on the motor's attitude in open water and on the tread's
+	# upright at the surface and over it, water or none. So (1) breaching backwards the rig's upright took her pitch's
+	# goal from the motor's attitude (m02 att_live falls over the water) with the whole backing lean on it, 85 -> 128
+	# deg in 0.2 s, over the water, where nothing leans her, and a fall's speed read as a diving stroke; (2) a backing
+	# stroke taken up at speed turned her trunk 50 deg at the blend's rate, fed to her pitch as a motion.
+	# A stroke's lean is the water's answer to the stroke, and her body's to make. So the leans are ONE state, pulled
+	# to the blends' sum by what her body can give afloat (SP_ACC, SP_RATE; the sum's own speed fed forward: a lean
+	# that moves within that is met, not trailed), and both the sum and what is drawn of the state go by the share of
+	# her trunk that is in the water to push on (_stroke_wet: by her place, so it has no rate of its own): over the
+	# water her goal carries no lean, and back in it the lean is made again from none
 	var wet := _stroke_wet(s)
-	var st_lean := (reverse_blend * 0.88 - str_abs * 0.24) * (1.0 if thalassa_exact else _sf_active * wet)
-	pure_dive *= wet; pure_rise *= wet
-	var open_up := base_up - look_torso * (1.0 - tread * 0.45) + st_lean - pure_dive * 0.72 + pure_rise * 0.14 + (sin(total_time * 0.55) if thalassa_exact else _breath_wave()) * lerpf(0.025, 0.015, sa_idle)     # (breath: buoyant chest rises on the inhale; swim flow: the hover's sways are small)
+	var lay := st_lean - pure_dive * 0.72 + pure_rise * 0.14
+	if not thalassa_exact and not surf_pull_fault and not mode_pitch_fault:
+		lay *= wet
+		if not is_finite(_lay_g): _lay_x = lay; _lay_v = 0.0; _lay_a = 0.0; _lay_g = lay
+		var lgv := (lay - _lay_g) / dt if dt > 1e-5 else 0.0
+		_lay_g = lay
+		var ln := maxi(1, ceili(dt / MP_SUB - 1e-6))
+		var lh := dt / float(ln)
+		for i in ln:
+			var gi := lay - lgv * (dt - lh * float(i + 1))
+			var want := clampf(-MP_W * MP_W * (_lay_x - gi) - 2.0 * MP_W * (_lay_v - lgv), -SP_ACC, SP_ACC)
+			want = clampf(want, (-SP_RATE - _lay_v) * 8.0, (SP_RATE - _lay_v) * 8.0)
+			_lay_a += (want - _lay_a) * (1.0 - exp(-lh / MP_TAU))
+			_lay_v += _lay_a * lh
+			_lay_x += _lay_v * lh
+		lay = _lay_x
+	lay *= wet
+	var open_up := base_up - look_torso * (1.0 - tread * 0.45) + lay + (sin(total_time * 0.55) if thalassa_exact else _breath_wave()) * lerpf(0.025, 0.015, sa_idle)     # (breath: buoyant chest rises on the inhale; swim flow: the hover's sways are small)
 	var seabed_horiz := terrain_pitch + 0.06 + (sin(total_time * 0.55) if thalassa_exact else _breath_wave()) * 0.018
 	var upright := lerpf(open_up, seabed_horiz, near_bottom)
 	var swim_pitch_goal := lerpf(clampf(vel_pitch, -1.36, 1.32), 0.34, tread_p)
@@ -5857,6 +5879,10 @@ var _mp_ride := NAN                # rad: the ride pose's trunk pitch, last step
 var surf_pull_fault := false    # planted fault (tests --fault surfpull): at the surface the pitch spring pulls with all its stiffness (main's)
 const SP_ACC := 3.5             # rad/s2: afloat, what her body can turn her trunk with (JUDGEMENT: 200 deg/s2; MP_ACC, her hips with her feet on the ground, is 300)
 const SP_RATE := 1.4            # rad/s: and how fast (JUDGEMENT: 80 deg/s; MP_RATE, standing up, is 105)
+var _lay_x := 0.0               # rad, rad/s, rad/s2: the strokes' and the look's lean on her float, as a state (see 'lay')
+var _lay_v := 0.0
+var _lay_a := 0.0
+var _lay_g := NAN               # rad: the blends' sum a step ago
 const TREAD_W := 13.0           # rad/s: the rig's tread share follows the motor's (twice the motor's own rate: 0.15 s behind it)
 var _tread_x = BM.CritSpring1D.new(0.0)
 var tread_step_fault := false   # planted fault (tests --fault treadstep): the rig's tread share is the motor's eased one as it is (round 2's)

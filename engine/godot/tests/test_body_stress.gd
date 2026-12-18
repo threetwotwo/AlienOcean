@@ -604,6 +604,15 @@ func _define_cases() -> void:
 	_case("B26 tread in waves", "pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM, "waves": 0.5}, 14.0, func(_t): return _pk())
 	_case("B27 breach chain at the surface", "pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM}, 14.0, func(_t):
 		var k = _pk(Vector2(0, 1)); k.thrust = 1.0; k.ascend = true; return k)
+	# (motion10 r2b; monkey seed 2001, 53.3-57 s and 13.4-14.5 s, as cases of their own) from a dive, backing up out
+	# of the water with the view down (she rises backwards and breaches before her attitude has come upright), the view turned about as she falls back in (her
+	# travel is forward then, along the surface) and back again; and a fall into the water from 2.5 m, backing, the view swept down through it
+	_case("B27b dive, back up out of the water, fall back in", "pool", {"start": Vector3(0, -2.6, 0), "mode": Motor.Mode.SWIM}, 9.0, func(tt):
+		var k = _pk(Vector2(0, 1 if tt < 2.6 else (0 if (tt > 4.0 and tt < 4.9) else -1)), PI * (smoothstep(4.3, 5.2, tt) - smoothstep(5.7, 6.6, tt)), -0.75 if tt < 2.6 else lerpf(-0.55, 0.65, clampf((tt - 4.2) / 0.5, 0.0, 1.0)))
+		k.ascend = tt >= 2.6 and tt < 4.2
+		return k)
+	_case("B27c fall into the water from 2.5 m, backing", "pool", {"start": Vector3(0, 2.5, 0), "mode": Motor.Mode.SWIM}, 7.0, func(tt):
+		return _pk(Vector2(0, -1), 0.0, lerpf(0.6, -0.75, clampf((tt - 0.25) / 0.45, 0.0, 1.0))))
 	_case("B28 cave 1.0 m: through the tube", "cave", {"s": 1.0, "start": Vector3(0, -10.42, 2), "mode": Motor.Mode.SWIM}, 14.0,
 		func(_t): return _pk(Vector2(0, 1)), {"tight": true, "wave": [{"name": "tube", "kind": "report", "t": [3.0, 9.0]}]})
 	_case("B29 cave 0.8 m: face against the mouth", "cave", {"s": 0.8, "start": Vector3(0, -10.42, 2), "mode": Motor.Mode.SWIM}, 10.0,
@@ -1860,6 +1869,7 @@ func _mc_end() -> String:
 		t = float(wp[1]); _fail("J139", "her pelvis turns %.1f deg more in the tick her activity changes than in the ticks beside it (%s; at most %.1f)" % [wp[0], wp[2], MC_STEP])
 	t = t_end
 	if OS.has_environment("BS_MC"):
+		print("      MC %s gated worst: rate %.0f deg/s at %.2f (%s), change %.0f deg/s2 at %.2f (%s), hip %.0f, knee %.0f" % [cur.name.split(" ")[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2], wh[0], wk[0]])
 		for e in evs: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
 	var txt := "; mode changes: %d, trunk pitch rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2]]
 	if pq.size() == ts.size() and float(wp[0]) > 0.0: txt += ", pelvis step %.1f deg at %.2f s" % [wp[0], wp[1]]
