@@ -219,6 +219,28 @@
 ##                        taken up in the contact's own tick at most LD_PHASE_TAKE per s (B2: 9.3/8.5/5.9/3.5 at
 ##                        20/30/60/120 Hz; --fault gaitsnap, an exponential's first tick: 12.6/14.6/17.0/18.4, every
 ##                        pose keyed to the phase set off at once, a fingertip 23 mm in a tick)
+##                   J152-J158 the drawn joints do not snap where round 2 left them snapping (motion 10 r2 drawn;
+##                        _snap_row). A snap is tests/check_drawn.py's D1, taken in the game: how far a drawn joint
+##                        is, at one tick, from the middle of its places a tick before and after (knees, ankles and
+##                        heels against the pelvis, an elbow against its shoulder, the pelvis and the feet in the
+##                        world), at most SN_LIM (base + m/s2 x dt2), each only in the spell its root acted in, from
+##                        SN_MIN_TICK Hz up. Suite's worst at 60/120 Hz, and with the root planted at 60 Hz:
+##                        J152 in the two ticks after the walk's weight for level ground changes while she walks
+##                             (28/19 mm; --fault lvlfade, eased by the clock with a foot in the air: B14 44 and 38)
+##                        J154 0.15 s from leaving the ground without a jump (19/14; --fault airstop, the swing's
+##                             speed dropped by the air follower: B94 63, B39 46)
+##                        J155 an elbow as its reflex's weight runs out under SN_TAIL_W (10/6; --fault tailcut, cut
+##                             off at 2 % with the reflex's own elbow solve: B93 19)
+##                        J156 the pelvis' height walking on level ground, any turn (30/16; --fault vaulthole, a
+##                             hole in the vault's order of bells: B12 30 cm 40)
+##                        J157 an elbow with no reflex on it, on the ground (26/17; --fault armstop, the arm's rest
+##                             weight read from this tick's speed at a wall: B15 50)
+##                        J158 the feet in the two ticks after the wading blend's legs take or leave the ground
+##                             (6/5; --fault blendplane, every foot on one level plane under her centre: B18 30)
+##                        (J153, the pre-swing roll's first tick, --fault prestall, and a lifting foot's roll at the
+##                        level's take, --fault rollstop, are 23 against 14 mm and 24 against 10 on their cases but
+##                        not apart from other cases' clean worst: both are proven in tests/run_all.sh by
+##                        tests/check_drawn.py on their case's drawn frames, as is every fault above)
 ##                   J147 grounding out of a swim (at more than LD_GROUND_MIN) she keeps her speed: her eye, which
 ##                        is the camera, slows by no more than LD_GROUND_DEC over the next LD_WIN. Before: the
 ##                        standing capsule was put into the sloping floor that tick and the slide took the beach for
@@ -2596,9 +2618,9 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 		if absf(off_f) > LD_STAND: _fail("J143", "standing, shoulders %.1f cm %s the hips (at most %.1f)" % [absf(off_f) * 100.0, "ahead of" if off_f > 0.0 else "behind", LD_STAND * 100.0])
 
 ## (motion 10 r2 drawn) J152-J158: the drawn joints do not snap where round 2's roots were. A snap is what
-## tests/check_drawn.py calls D1: a joint (against the pelvis, an elbow against its shoulder, the pelvis in the world)
-## that is, at one tick, SN_K x further from the middle of its places a tick before and a tick after than a steady
-## SN_ACC m/s2 would put it (plus SN_BASE). Each is taken only in the spell its root acted in.
+## tests/check_drawn.py calls D1: how far a joint (against the pelvis, an elbow against its shoulder, the pelvis and
+## the feet in the world) is, at one tick, from the middle of its places a tick before and a tick after. Each is taken
+## only in the spell its root acted in, and judged against SN_LIM from SN_MIN_TICK Hz up.
 func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
 	if cur.opts.has("teleport") or not p.has("skel"): return
 	var sk: Dictionary = p.skel
