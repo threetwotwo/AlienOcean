@@ -72,7 +72,6 @@ varying vec3 wpos;
 // substrate record per vertex (5 Dec, streaming thread): CUSTOM2.x = hard (bare hard rock 0..1), CUSTOM2.y = frame (living reef framework 0..1),
 // from WorldHeight.substrate_at. substrate_on = 0 (the lagoon tiles, no channel): hard 1, frame 0 = the look before.
 uniform float substrate_on = 0.0;
-uniform float edge_k = 0.0;   // 1: sand edge by the share's own rate (pixel feather, metric shoreline wander, thinning film; WorldSurface GroundBlend gEdgeK, surfaces thread 18 Dec), trial AO_SAND_EDGE=1
 uniform float rub_on = 1.0;   // 0: coarse hard ground off (A/B; GroundBlend G.rub, surfaces thread 11 Dec)
 varying vec2 substrate;
 varying vec3 wnorm;
@@ -112,7 +111,7 @@ void fragment() {
 	vec3 N = normalize(vec3(wnorm.x, -wnorm.z, wnorm.y));
 	vec3 rel = wpos - CAMERA_POSITION_WORLD; float l = length(rel); vec3 v = rel / max(l, 1e-3);
 	float fp = l * max(length(dFdx(v)), length(dFdy(v)));
-	WsG Wg = wsNewG(); Wg.gEdgeK = edge_k;
+	WsG Wg = wsNewG();
 	WsGround G; G.kind = 0.; G.share = share_vertex > 0.5 ? COLOR.a : share; G.flow = vec2(0.); G.trough = 0.; G.crest = 0.; G.vc = COLOR.rgb; G.hard = substrate.x; G.frame = substrate.y;
 	G.rub = rub_on * (substrate_on > 0.5 ? smoothstep(0.35, 0.60, substrate.x) * (1.0 - smoothstep(0.70, 0.95, G.share)) : 0.0);   // coarse hard ground: the record's bare hard reef under a thin loose film (TerrainPaint: share rises with loose cover), never the lagoon floor (no substrate)
 	if (flow_on > 0.5) { vec4 sf = texture(sandFlow, WS_MAPUV(P.xy)); G.flow = sf.rg * 2.0 - 1.0; G.trough = sf.b; G.crest = sf.a; }

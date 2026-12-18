@@ -55,7 +55,6 @@ static func make_material(dir: String) -> ShaderMaterial:
 	if imgs.has("gBC"): m.set_shader_parameter("mGrain", mean_lin(imgs.gBC, false))
 	# style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A, unset = today): the ground under the style's light law
 	# (look/style_light.gdshaderinc)
-	if OS.get_environment("AO_SAND_EDGE") == "1": m.set_shader_parameter("edge_k", 1.0)   # trial (surfaces thread 18 Dec): sand edge by the share's rate, until it wins blind
 	var st := OS.get_environment("AO_STYLE")
 	if st == "nemo":
 		m.set_shader_parameter("wrap_k", 0.25); m.set_shader_parameter("caustic_strength", 1.4)   # crisp, bright light net
