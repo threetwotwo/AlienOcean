@@ -17,6 +17,7 @@ var items: Array = []        # [{node, body, item, aabb}]
 var cache := {}              # piece -> generated scene (template)
 var stats := {"items": 0, "tris": 0, "hulls": 0, "concave": 0, "soft": 0, "missing": []}
 var _seabed: ShaderMaterial
+var _sheet_mat: ShaderMaterial = null
 var _space: PhysicsDirectSpaceState3D = null
 var _excl: Array = []
 var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] (seat() fills it)
@@ -213,6 +214,9 @@ func _material_for(kind: String, p := "") -> Material:
 	if kind == "skirt":
 		if ground_material: return ground_material
 		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); m.set_shader_parameter("skirt_k", 0.0); return m
+	if p.begins_with("kf_fan"):   # sea fans: membrane vertices (COLOR.a 0.5, kf_paint from colony.js v79 sheet) get back-light transmission
+		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0)
+		return _sheet_mat
 	return _seabed
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
@@ -227,8 +231,9 @@ func build() -> void:
 	print("DRESS ", name, " ", stats)
 
 func _kind(p: String) -> String:
-	if p.begins_with("SB_Skirt"): return "skirt"
-	if p.begins_with("SB_"): return "rock"
+	# one rule shared with the level tool's rules.js (v8 heads, 13 Dec): skirts first, then rock heads (kit SB_ and grown v8_ heads)
+	if p.begins_with("SB_Skirt") or p.ends_with("_skirt") or "_skirt_" in p: return "skirt"
+	if p.begins_with("SB_") or p.begins_with("v8_head_") or p.begins_with("v8_bommie_") or p.begins_with("v8_pinnacle_"): return "rock"
 	if "seagrass" in p: return "grass"
 	return "coral"
 
@@ -250,7 +255,11 @@ func _add(it: Dictionary, p: String) -> void:
 	var inst := tpl.duplicate() as Node3D
 	var holder := Node3D.new(); holder.name = "%s_%d" % [p, items.size()]
 	var s := float(it.get("s", 1.0))
-	holder.transform = Transform3D(anchor_xform.basis * Basis(Vector3.UP, float(it.get("rot", 0.0))).scaled(Vector3.ONE * s), to_world(it.at))
+	var b := Basis(Vector3.UP, float(it.get("rot", 0.0)))
+	if it.has("tilt"):   # layout v0.4.8 "tilt": [angle, azimuth] (rad): up leans by angle toward layout azimuth atan2(dy, dx), after rot, about the seat point (same as rig scene_v8.py)
+		var az := float(it.tilt[1])
+		b = Basis(kf([-sin(az), cos(az), 0.0]).normalized(), float(it.tilt[0])) * b
+	holder.transform = Transform3D(anchor_xform.basis * b.scaled(Vector3.ONE * s), to_world(it.at))
 	add_child(holder)
 	var body: CollisionObject3D = null
 	if kind == "grass":

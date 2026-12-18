@@ -18,11 +18,24 @@ import kf_paint
 def clear():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
+def sheet_mask(glb, V):
+    """colony.js v79 writes extras.sheet.firstVertex: GLB vertices from there on are the membrane. Blender's importer may reorder or
+    split vertices, so the membrane is found by position (each Blender vertex within 0.1 mm of a membrane vertex; glTF y-up -> z-up)."""
+    import json, struct
+    b = open(glb, 'rb').read(); jl = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + jl])
+    fv = ((J.get('extras') or {}).get('sheet') or {}).get('firstVertex')
+    if fv is None: return None
+    a = J['accessors'][J['meshes'][0]['primitives'][0]['attributes']['POSITION']]; v = J['bufferViews'][a['bufferView']]
+    P = np.frombuffer(b[20 + jl + 8:], np.float32, count=a['count'] * 3, offset=v.get('byteOffset', 0) + a.get('byteOffset', 0)).reshape(-1, 3)
+    M = P[fv:][:, [0, 2, 1]] * np.array([1, -1, 1])   # glTF (x, y up, z) -> Blender (x, -z, y)
+    from scipy.spatial import cKDTree
+    d, _ = cKDTree(M).query(V); return d < 1e-4
+
 def paint(new_dir, old_dir, out_dir):
     os.makedirs(out_dir, exist_ok=True)
     for f in sorted(os.listdir(new_dir)):
         if not (f.startswith('kf_') and f.endswith('.glb')): continue
-        p = f[:-4]; kind = p.split('_')[1]
+        p = f[:-4]; kind = 'fan_hero' if p.startswith('kf_fan_hero') else 'whip' if p.startswith('kf_wall_whip') else p.split('_')[1]
         clear()
         old = os.path.join(old_dir, f); fresh = not os.path.exists(old)   # a new piece (cluster colonies): one convex hull, made below
         if not fresh: bpy.ops.import_scene.gltf(filepath=old)
@@ -53,7 +66,8 @@ def paint(new_dir, old_dir, out_dir):
         edge = None
         if '_EDGE' in me.attributes and me.attributes['_EDGE'].domain == 'POINT':   # colony.js margin ramp (export with AO_EDGE=1)
             edge = np.empty(n, np.float32); me.attributes['_EDGE'].data.foreach_get('value', edge)
-        rgba = kf_paint.paint(kind, V, N, E, vc=vc, edge=edge)
+        sheet = sheet_mask(os.path.join(new_dir, f), V)   # colony.js v79: membrane vertices (extras.sheet.firstVertex)
+        rgba = kf_paint.paint(kind, V, N, E, vc=vc, edge=edge, sheet=sheet)
         for x in list(me.color_attributes): me.color_attributes.remove(x)
         b = me.color_attributes.new('kf_paint', 'FLOAT_COLOR', 'POINT'); b.data.foreach_set('color', rgba.astype(np.float32).ravel())
         me.color_attributes.active_color = b; me.color_attributes.render_color_index = 0

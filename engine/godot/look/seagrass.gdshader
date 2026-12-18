@@ -31,6 +31,7 @@ uniform vec3 col_old : source_color = vec3(0.50, 0.52, 0.28);    // aged, epiphy
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 // key frame look (tools/lagoon_dress/kf_paint.py grass + the rig's add_sway): every blade droops, pale margins, browning tips
 uniform float droop = 0.75;   // tape grass lies over downstream: arches, not spikes           // share of blade length the tip hangs over at rest (stiffness 1); the key frame meadow droops
+uniform vec3 backlight_tint = vec3(0.55, 0.75, 0.30);   // light through the blade (A18: looking toward the sun, gate view, this yellow tint turned the meadow tan)
 uniform float root_dust = 0.0;          // share of sand tint on the lowest ~10 % of the blade (blind A11: dark stubs on the sand)
 uniform vec3 root_dust_c : source_color = vec3(0.62, 0.60, 0.48);
 uniform float tile_col_mix = 0.35;     // how much the dressing's own vertex colour sets the base (0 = palette only)
@@ -129,7 +130,7 @@ void fragment() {
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.15;
 	RIM = 0.35; RIM_TINT = 0.6;                                     // velvet sheen at grazing angles
-	BACKLIGHT = c * vec3(0.55, 0.75, 0.30) * (0.3 + 0.7 * h01);   // light through the blade
+	BACKLIGHT = c * backlight_tint * (0.3 + 0.7 * h01);   // light through the blade
 	AO = mix(0.6, 1.0, smoothstep(0.0, 0.7, h01));                 // the meadow's own shade at the roots
 	AO_LIGHT_AFFECT = 0.6;
 	float z = max(water_y - wpos.y, 0.0);
