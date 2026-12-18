@@ -261,6 +261,7 @@ func _lengths_changed(_v: Dictionary, thalassa: bool) -> void:
 	leg_k = (thigh_len + shin_len) / LEG_T
 	world_foot_placer.config.stanceHalfWidth = hip_half_w
 	set_foot({} if thalassa else BodyLengths.foot_plate())     # (lever 3a) the mesh's own foot under AO_GIRL_BODY=mpfb
+	neutral_spine_w = 1.0 if (thalassa or BodyLengths.foot_plate().is_empty()) else NEUTRAL_ON_MESH     # (motion 10 r2) see NEUTRAL_ON_MESH
 	# the standing hip over the ankle: Thalassa's 0.726 - 0.052 for her 0.680 leg, in proportion
 	world_foot_placer.config.hipHeightStand = float(world_foot_placer.config.ankleHeight) + (0.726 - 0.052) * (thigh_len + shin_len) / 0.680
 	world_foot_placer.config.legTotal = thigh_len + shin_len
@@ -1409,7 +1410,19 @@ const NEUTRAL := {
 	"knee_margin": 0.008,   # and the leg solve's soft zone before its reach stop (moving: 0.012)
 	"stand_rise": 0.004,    # m: the hips carried this much higher standing still
 }
+## SWAY-BACK ON THE REAL BODY (motion 10 r2, critique r1 N6: "shoulders behind the hips, pelvis pushed forward, belly
+## leading ... the mannequin hid how strong this is"). By the joints she stands plumb (shoulder joints 0.5 cm behind the
+## hip joints). ROOT: the neutral spine above (pelvis tipped 4.6 deg forward, the rib cage 6.9 deg back) was drawn for
+## the stand-in, whose trunk is straight rods; the MPFB mesh is modelled STANDING, its flesh already carries a spine's
+## curve with its bones upright (girl_body_bind.json: the pelvis' and spine_03's rest frames are plumb). Posed by the
+## rig, that mesh has the curve twice. A body with its own mesh takes only this share of the neutral spine's angles:
+## the least that keeps the posture bands the rig is held to (J33: pelvis tilt 2-9 deg, chest 2-9 deg back), until the
+## mesh's own curve is measured at export and the remainder taken from that.
+const NEUTRAL_ON_MESH := 0.5
+var neutral_spine_w := 1.0     # tests: 1 under the mesh plants the doubled curve (stress --fault swayback, J144)
 var posture := true
+var stand_lean_fault := 0.0     # tests: the trunk carried this far (rad) off its lean (stress --fault leanback, J143)
+var ttl_accel := true      # tests: false carries her on at this tick's speed in the stance look ahead (stress --fault ttlflat)
 var skel_dt_fault := false     # tests: the skeleton pass on the last sub-step's dt again (stress --fault noodle)
 var _head_land_live := false     # the walk pose was solved last step (its springs start from their targets when it comes in)
 
@@ -6777,7 +6790,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			world_foot_placer.normal_at = func(x: float, z: float) -> Vector3:
 				return get_normal.call(x, z)
 	var loco: Dictionary = world_foot_placer.update(sdt, {
-		"localPos": ground, "velLocal": s.shore_vel_xz, "accelLocal": s.shore_accel_xz, "desiredVelLocal": s.shore_desired_vel_xz,
+		"localPos": ground, "waterDepth": (s.shore_water_depth if not thalassa_exact else 0.0), "legsCarry": (s.ground_walk_blend if s.shore_grounded else 1.0), "legCap": (0.0 if thalassa_exact else float(s.shore_leg_cap)), "legK": (0.0 if thalassa_exact else float(s.shore_leg_k)), "velLocal": s.shore_vel_xz, "accelLocal": s.shore_accel_xz, "desiredVelLocal": s.shore_desired_vel_xz,
 		"localYaw": yaw, "yawRate": s.shore_yaw_rate, "vesselId": "world_shore", "shipRoll": 0.0, "shipPitch": 0.0, "impactShake": 0.0,
 		"isAirborne": s.shore_is_airborne, "jumpOffset": air_offset, "jumpVelY": s.shore_jump_vel_y,
 		"jumpAnticipDip": s.shore_jump_anticip * 0.052, "jumpAnticip": s.shore_jump_anticip, "isDiveJump": s.shore_dive_arc_timer > 0.0,
@@ -6891,7 +6904,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 	var chest_back := -chest_fwd
 	var look_spine := clampf(-look_pitch * 0.22, -0.20, 0.22)
 	var wade_lean := wade_b * clampf(loco.speed / 1.4, 0.0, 1.0) * 0.075
-	var lean: float = clampf(loco.spineLeanFwd + bo.anticipationLean + look_spine + wade_lean, -0.20, 0.36)
+	var lean: float = clampf(loco.spineLeanFwd + bo.anticipationLean + look_spine + wade_lean, -0.20, 0.36) + stand_lean_fault
 	var b_cen: float = bo.get("breathCentered", 0.0)
 	var b_amp: float = bo.get("breathAmp", 1.0)
 	if b_amp == 0.0: b_amp = 1.0
@@ -7072,9 +7085,9 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 	var contra := -hip_lat * 0.46
 	# (posture) the neutral spine: each segment's lean starts from its neutral angle (a gentle S), not from plumb
 	var pw := 1.0 if _posture_on() else 0.0
-	var la1: float = lean * 0.45 + NEUTRAL.lumbar * pw
-	var la2: float = lean + NEUTRAL.thoracic * pw
-	var la3: float = lean * 1.15 + NEUTRAL.chest * pw
+	var la1: float = lean * 0.45 + NEUTRAL.lumbar * pw * neutral_spine_w
+	var la2: float = lean + NEUTRAL.thoracic * pw * neutral_spine_w
+	var la3: float = lean * 1.15 + NEUTRAL.chest * pw * neutral_spine_w
 	if not thalassa_exact and get_floor != null:
 		# TRUNK INTO THE CLIMB (motion 10 r1, critique r0 F2 / F3: "trunk vertical on a 30 degree slope", "stands fully
 		# upright" on the stairs). ROOT: nothing in the pose read the ground's grade: the trunk's lean came from her
@@ -7424,11 +7437,34 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				var d0_t: float = BM.wrap_pi(pelv_yaw - fst.yaw)
 				var rlo_t: float = minf(d0_t, -PELV_YAW_EXT if side < 0.0 else -PELV_YAW_INT)
 				var rhi_t: float = maxf(d0_t, PELV_YAW_INT if side < 0.0 else PELV_YAW_EXT)
+				# ROOT (motion 10 r2, B81 starting a run from standing: the pelvis fell 9 cm in three ticks and the knee of
+				# the leg she stood on snapped 5-10 cm, tests/check_drawn.py D1): the look ahead carried her on at this
+				# tick's SPEED. Speeding up, every tick's answer was shorter than the last by more than the tick (0.70, 0.58,
+				# 0.48, 0.40, 0.35, 0.20 s left on six ticks running, the clock taking 0.017 off each): the first swing,
+				# timed for a foot that would hold 0.7 s, found out half way that it had 0.13 s, was thrown forward at twice
+				# its pace and took the pelvis down with it to a landing two thirds of a metre from the foot behind her.
+				# She is carried on as she is moving: at the speed she has, gaining what her legs are giving her now
+				# (the motor's acceleration, as measured) until she is at the speed she is asked for
+				var dv_t: Vector2 = s.shore_desired_vel_xz - s.shore_vel_xz
+				var dvl_t: float = dv_t.length()
+				# (while her legs are giving all they give: the motor's bounded change, m02 shore_leg_accel. Under it her speed
+				# closes on the one asked for along a lag, fastest at first: carried on at that first rate "until she has
+				# the speed" she was foreseen 0.76 of the change on over a walk's swing where she gains 0.58 of it, every
+				# walk's start and every change of pace on stairs and slopes had its swings hurried for a stance foot that
+				# held (knee pops in a dozen cases: B10, B11, B14, B39, B48, B49, B65, tests/check_drawn.py D1). There the
+				# look ahead is as it was)
+				var acc_t: float = float(s.shore_leg_accel) if (ttl_accel and dvl_t > 0.05) else 0.0
+				var dir_t := Vector3(dv_t.x, 0, dv_t.y) / dvl_t if acc_t > 0.0 else Vector3.ZERO
 				var miss_at := func(tau: float) -> float:
 					var a_t := yr_t * tau
 					var sn_t := tau if absf(a_t) < 1e-3 else sin(a_t) / yr_t
 					var cs_t := 0.5 * a_t * tau if absf(a_t) < 1e-3 else (1.0 - cos(a_t)) / yr_t
-					var trav := Vector3(v3.x * sn_t + v3.z * cs_t, 0, -v3.x * cs_t + v3.z * sn_t)
+					var vm := v3
+					if acc_t > 0.0 and tau > 1e-4:
+						# (her mean velocity over tau: speeding up or slowing at acc_t until she has the speed asked for)
+						var tm := minf(tau, dvl_t / acc_t)
+						vm = v3 + dir_t * (acc_t * tm * (tau - 0.5 * tm) / tau)
+					var trav := Vector3(vm.x * sn_t + vm.z * cs_t, 0, -vm.x * cs_t + vm.z * sn_t)
 					var da_t := clampf(d0_t + a_t, rlo_t, rhi_t) - d0_t
 					var pf_t: Vector3 = pelv_fwd.rotated(Vector3.UP, da_t)
 					var pr_t: Vector3 = pelv_right_base.rotated(Vector3.UP, da_t)
@@ -7807,7 +7843,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var rest_w := 0.0
 			if _posture_on():
 				rest_w = 1.0 - smoothstep(0.05, 0.60, float(loco.speed))
-				fl += NEUTRAL.sh_flex - neutral_trunk_open()
+				fl += NEUTRAL.sh_flex - neutral_trunk_open() * neutral_spine_w
 				abd = lerpf(maxf(abd, 0.10), NEUTRAL.sh_abd, rest_w)
 				elb = lerpf(elb, NEUTRAL.elbow, rest_w)
 			if gk_w > 0.0: fl = lerpf(fl, fl_key, gk_w)     # (lever 3) people's arm, the posture's own offsets included
@@ -7819,7 +7855,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var trunk_up := (raw_neck - waist_pos).normalized()
 			var dn := -trunk_up
 			if rest_w > 0.0:     # (posture) at rest the arm hangs plumb (gravity), whatever the trunk's lean; the swing is about the trunk
-				var plumb := (Basis(chest_right.normalized(), neutral_trunk_open()) * -up).normalized()
+				var plumb := (Basis(chest_right.normalized(), neutral_trunk_open() * neutral_spine_w) * -up).normalized()
 				dn = dn.lerp(plumb, rest_w * (1.0 - air_b)).normalized()
 			var ua := (Basis(chest_right.normalized(), fl) * dn).normalized()                 # flexion swings it forward (right x down = fwd)
 			ua = (Basis(chest_fwd.normalized(), -side * abd) * ua).normalized()                # abduction: out to her side (fwd x down = -right)

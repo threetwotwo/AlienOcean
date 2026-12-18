@@ -52,8 +52,11 @@ var config := {
 	"step_lag": 0.04, "walk_off_drop": 0.36, "eye_height": 1.24, "crouch_eye_drop": 0.30, "jump_gravity": 9.81, "jump_speed": 3.15,
 	"wade_enter_depth": 1.04, "wade_exit_depth": 1.14,
 	"floor_skim": 0.265,       # (lever 1b) m: FLOOR_SKIM on this body: the body sets it from its arm's reach (adapters/godot/player_body.gd)
+	"land_accel": 6.5,         # (motion10 r2) m/s^2: the most her legs change her velocity on land, speeding up or turning (0.66 g)
+	"land_brake": 4.5,         # (motion10 r2) m/s^2: and coming to a stop with the stick let go (0.46 g: two to three steps from a run)
 	"thalassa_exact": false,   # true: the JS exactly (golden test); false: the FIX lines below run
 	"mode_entry_fault": false, # (motion10 r2) planted fault: a ride's latch its one time whatever she has to turn (tests --fault modeentry)
+	"ground_stop_fault": false, # (motion10 r2) planted fault: the standing capsule put into the sloping floor the tick she grounds (adapters/godot/player_body.gd; tests --fault groundstop)
 	"mode_pitch_fault": false, # (motion10 r1) planted fault: main's structure, her attitude set plumb the tick she grounds and frozen through a ride (tests --fault modesnap)
 	# the kick (M02 kick oscillator, off when exact; see "kick oscillator" below)
 	"kick_drive": true,
@@ -118,6 +121,9 @@ var shore_floor_y := -INF
 var shore_floor_normal := Vector3.UP
 var shore_vel_xz := Vector2.ZERO
 var shore_accel_xz := Vector2.ZERO
+var shore_leg_accel := 0.0     # (motion10 r2) m/s^2: the rate her legs are changing her velocity at while that is all they give (land_accel / land_brake binding this step), else 0: for the body's look ahead
+var shore_leg_cap := 0.0       # m/s^2: the bound itself, as it stands for what she is asked now (0: none), and
+var shore_leg_k := 0.0         # 1/s: the rate her velocity closes on the one asked for under that bound (the lag): the law the body foresees her by
 var shore_desired_vel_xz := Vector2.ZERO
 var climb_scale := 1.0     # speed scale while climbing or descending (stairs, steep ramps)
 var shore_jump_offset := 0.0
@@ -1548,7 +1554,22 @@ func _update_shore(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, 
 	var prev_v := shore_vel_xz
 	var hl := lerpf(0.135, 0.21, wade_blend) if target_spd > 0.05 else lerpf(0.125, 0.16, wade_blend)
 	var kv := 1.0 - exp((-LN2 * sdt) / maxf(1e-4, hl))
+	shore_leg_k = LN2 / maxf(1e-4, hl); shore_leg_cap = 0.0
 	shore_vel_xz = prev_v.lerp(des, kv)
+	if not c.thalassa_exact and not shore_is_airborne and float(c.get("land_accel", 0.0)) > 0.0:
+		# MOMENTUM (motion 10 r2, critique F5: "she stops like a cursor", sprint to feet together in 4 frames). ROOT: on
+		# land her velocity was a first-order lag on the stick and nothing else (half-life 0.125 s): let go at a run it
+		# fell 13.6 m/s^2 in the first tick (1.4 g, more than feet on the ground can give) and she was at a walk within
+		# 0.1 s and 15 cm, before a foot could be put down to do it; starting, the same the other way. A body on legs
+		# has momentum: its velocity changes only as fast as the foot on the ground can push (a bounded acceleration,
+		# land_accel / land_brake). The lag still shapes the end of the change (the settle); the feet and the trunk
+		# take the acceleration from here (foot_placer: the landing's lead, the trunk's lean)
+		var a_cap: float = float(c.land_brake if target_spd <= 0.05 else c.land_accel) * sdt
+		var dvv := shore_vel_xz - prev_v
+		shore_leg_accel = 0.0; shore_leg_cap = a_cap / sdt
+		if dvv.length() > a_cap:
+			shore_vel_xz = prev_v + dvv * (a_cap / dvv.length())
+			shore_leg_accel = a_cap / sdt
 	if target_spd < 0.01 and shore_vel_xz.length() < 0.03:
 		shore_vel_xz = Vector2.ZERO
 

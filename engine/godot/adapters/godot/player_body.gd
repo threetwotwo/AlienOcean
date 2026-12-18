@@ -159,6 +159,17 @@ func _set_swim_shape(on: bool) -> void:
 	col.shape = swim_shape if on else stand_shape
 	col.position = Vector3(0, swim_shape.radius, 0) if on else Vector3(0, _stand_center(), 0)
 	global_position = eye - Vector3(0, _eye_off(), 0)
+	if not on and not bool(motor.swimmer.config.get("ground_stop_fault", false)):
+		# MOMENTUM THROUGH GROUNDING (motion10 r2; critique r0 fault 1: "Abzu's diver keeps momentum through every
+		# change"; found by the mode-change lever, plans/girl_body/motion10/r2/mode/adapter_momentum.diff). ROOT of her
+		# dead stop the tick she grounds (B17 21.8 s: swimming in at 3.4 m/s, her eye stood still that tick and started
+		# again from nothing; the body drawn over it hid the stop by sliding its hips under the eye in 0.2 s): grounding
+		# with her eye under standing height (m02 shore_rise_lag) the standing body is carried on the floor
+		# (_stand_feet_y, _lift), but the tick the shape changed it was put at eye - 1.24, up to 0.4 m INTO the sloping
+		# floor, and the slide below took the beach she was swimming up for a wall and removed all her speed. It starts
+		# on the floor too. (tests: stress --fault groundstop plants the old placing)
+		global_position.y = _stand_feet_y(eye.y)
+		_lift = global_position.y - (eye.y - 1.24)
 
 ## env.resolve_collisions: slide the body from where it is to the eye position the core wants.
 func _resolve(pos: Vector3, vel: Vector3, _r: float, grounded: bool) -> Dictionary:
