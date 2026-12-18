@@ -177,8 +177,7 @@ const VAULT_MARGIN := 0.002    # m the plan keeps under the leg's reach
 const WALK_BOB_MAX := 0.075    # leg: the most the hip joint falls from mid stance into a step (people's walks, tools/mocap gait bands: bob 0.026-0.046 leg of the smoothed pelvis at a stroll, about 0.065 at the hip joint; a fifth more for the full walk's longer stride)
 const VAULT_LATE := 0.082      # share of her travel over a swing its eased end runs on ahead of the hip (a smootherstep's last eighth goes slower than she does: 2/3 x sqrt(1 / (30 x 2.2)), the way being 2.2 times her travel in the swing)
 const VAULT_CARRY_HL := 0.05   # s: half-life over which a change of footholds eases out
-var vault_id := ""             # the feet whose footholds she is between (ahead, behind)
-var vault_plan := NAN          # the plan's fall last tick
+var vault_prm: Array = []      # last tick's plan: the footholds ahead and behind (world xz), the fall, where it is lowest
 var vault_carry := Vector2.ZERO     # what a change of footholds left to ease out (m, m/s)
 var vault_bp := Vector2(NAN, NAN)   # the foothold behind her (world xz)
 var fd_heel := 0.0
@@ -1780,36 +1779,40 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	if vault_on and target_filter != null and walk_lvl > 0.0 and speed > 0.05:
 		var vdx := vx / speed; var vdz := vz / speed
 		var s_a := INF; var s_b := -INF; var k_a := ""; var k_b := ""
-		var p_b := Vector2.ZERO
+		var p_a := Vector2.ZERO; var p_b := Vector2.ZERO
 		for key in ["L", "R"]:
 			var f: Foot = feet[key]
-			var spots: Array = [f.from, f.to] if f.stepping else [f.planted]
-			for sp in spots:
+			# (a swinging foot's footholds: where it will land and, once she has passed it, where it left. The spot a foot
+			# left ahead of her is no foothold: she will not stand over it)
+			var spots: Array = [f.to, f.from] if f.stepping else [f.planted]
+			for i_s in spots.size():
+				var sp: Vector3 = spots[i_s]
 				var sv: float = (sp.x - lp.x) * vdx + (sp.z - lp.z) * vdz
 				if sv > 0.0:
-					if sv < s_a: s_a = sv; k_a = key
+					if i_s == 1: continue
+					if sv < s_a: s_a = sv; k_a = key; p_a = Vector2(sp.x, sp.z)
 				elif sv > s_b: s_b = sv; k_b = key; p_b = Vector2(sp.x, sp.z)
 		# (the foothold behind her is the last one she passed: when the foot that stood there has landed ahead of her
 		# again before she passed the other, it is still where she is coming from)
 		if k_b != "": vault_bp = p_b
-		elif is_finite(vault_bp.x):
-			s_b = minf(0.0, (vault_bp.x - lp.x) * vdx + (vault_bp.y - lp.z) * vdz); k_b = vault_id.substr(1, 1)
+		elif is_finite(vault_bp.x): p_b = vault_bp; k_b = "-"
 		var reach_v: float = leg_total * VAULT_REACH
 		var nd0: float = maxf(0.0, base_hip - reach_v)
-		var restart := false
 		for key in ["L", "R"]:
 			var fa: Foot = feet[key]
 			if not fa.stepping: fa.vault_t = 2.0; continue
 			# the leg coming forward: what its plan asks of the hip from here to its landing, and where her hip is then
 			var hipv: Vector2 = hip_l if key == "L" else hip_r
-			var best := 0.0; var best_tau := 0.0
+			var best := 0.0; var best_tau := 0.0; var best_at := Vector2(lp.x, lp.z)
 			for i in VAULT_SCAN + 1:
 				var uu: float = lerpf(fa.t, 1.0, float(i) / float(VAULT_SCAN))
 				var tau: float = (uu - fa.t) * fa.dur
 				var uw_s := clampf((uu - fa.h_up) / maxf(0.05, 1.0 - fa.h_lead - fa.h_up), 0.0, 1.0)
 				var uh_s := uw_s * uw_s * uw_s * (uw_s * (uw_s * 6.0 - 15.0) + 10.0)
-				var dxs: float = lerpf(fa.from.x, fa.to.x, uh_s) - (hipv.x + vx * tau)
-				var dzs: float = lerpf(fa.from.z, fa.to.z, uh_s) - (hipv.y + vz * tau)
+				# (her hip then, as the landing's own layout foresees it: arc_at)
+				var arc_s: Array = arc_at.call(tau)
+				var dxs: float = lerpf(fa.from.x, fa.to.x, uh_s) - (hipv.x + float(arc_s[1]))
+				var dzs: float = lerpf(fa.from.z, fa.to.z, uh_s) - (hipv.y + float(arc_s[2]))
 				# (the leg coming forward: behind her hip the foot is the trailing leg's, held by its roll and its knee)
 				if dxs * vdx + dzs * vdz <= 0.0: continue
 				var piv: Vector2 = heel_pivot(WALK_HEEL_STRIKE * smoothstep(0.50, 0.95, uu) * walk_lvl)
@@ -1818,36 +1821,45 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# (the sole's height over the ground her hip is over then: on a slope the foot ahead of her is on higher ground)
 				var up_s: float = sl_s * sl_s * fa.height
 				if ground_at != null:
-					var g_h: float = ground_at.call(hipv.x + vx * tau, hipv.y + vz * tau, fa.g0)
+					var g_h: float = ground_at.call(hipv.x + float(arc_s[1]), hipv.y + float(arc_s[2]), fa.g0)
 					if is_finite(g_h) and is_finite(fa.g1): up_s += clampf(lerpf(fa.g0, fa.g1, smoothstep(0.05, 0.45, uu) if fa.g1 > fa.g0 else smoothstep(0.30, 0.90, uu)) - g_h, -0.36, 0.36)
 				var nd: float = base_hip - (up_s + piv.y) - sqrt(maxf(0.04, reach_v * reach_v - d_s * d_s))
-				if nd > best: best = nd; best_tau = tau
+				if nd > best: best = nd; best_tau = tau; best_at = Vector2(lp.x + float(arc_s[1]), lp.z + float(arc_s[2]))
 			# (past its furthest reach the swing has no more to say: what it asked there stands until it has landed and she is over it)
 			if best_tau > 0.0 or fa.t < fa.vault_t:
-				if fa.t < fa.vault_t and key == k_a: restart = true
-				fa.vault_pk = best
-				fa.vault_at = Vector2(lp.x + vx * best_tau, lp.z + vz * best_tau)
+				# (and what a swing has asked it goes on asking: a swing hurried for the foot she stands on has its landing
+				# drawn back and its time cut tick by tick, each tick's reading a little less than the reach it comes to)
+				fa.vault_pk = best if fa.t < fa.vault_t else maxf(fa.vault_pk, best)
+				fa.vault_at = best_at
 			fa.vault_t = fa.t
-		if s_a < INF and s_b > -INF:
-			var span := maxf(s_a - s_b, 1e-4)
-			var xi := -s_b / span
+		# the fall and rise between two footholds (ahead pa, behind pb), lowest by `am` where her hip is at `at`
+		var bell := func(pa: Vector2, pb: Vector2, am: float, at: Vector2) -> float:
+			var sa: float = (pa.x - lp.x) * vdx + (pa.y - lp.z) * vdz
+			var sb: float = (pb.x - lp.x) * vdx + (pb.y - lp.z) * vdz
+			if sa <= 0.0 or sb >= 0.0 or am <= 0.0: return 0.0
+			var span: float = sa - sb
+			var xi: float = -sb / span
+			var xp: float = clampf((((at.x - lp.x) * vdx + (at.y - lp.z) * vdz) - sb) / span, 0.2, 0.8)
+			var sh: float = sin(0.5 * PI * xi / xp) if xi < xp else cos(0.5 * PI * (xi - xp) / (1.0 - xp))
+			return am * sh * sh
+		var prm: Array = []
+		if k_a != "" and k_b != "":
 			var fb: Foot = feet[k_a]
-			var xi_pk: float = clampf((((fb.vault_at.x - lp.x) * vdx + (fb.vault_at.y - lp.z) * vdz) - s_b) / span, 0.2, 0.8)
-			var amp: float = maxf(0.0, fb.vault_pk + VAULT_MARGIN - nd0)
-			var sh: float = sin(0.5 * PI * xi / xi_pk) if xi < xi_pk else cos(0.5 * PI * (xi - xi_pk) / (1.0 - xi_pk))
-			vault_d = amp * sh * sh
-		# a change of footholds that is not her passing one (a short step put down between them, a foot gone again from
-		# ahead of her) moves the plan, never the pelvis: the difference is carried and eased out (as a swing's change
-		# of landing is, SWING_PLAN_HL)
-		var vid := k_a + k_b
-		if (vid != vault_id or restart) and is_finite(vault_plan): vault_carry.x += vault_plan - vault_d
-		vault_id = vid; vault_plan = vault_d
+			prm = [p_a, p_b, maxf(0.0, fb.vault_pk + VAULT_MARGIN - nd0), fb.vault_at]
+			vault_d = bell.call(prm[0], prm[1], prm[2], prm[3])
+		# the pelvis moves along the plan; a change of plan (a landing followed to a new spot, a swing re-timed, a
+		# short step put down between the two footholds, a new reading of the furthest reach) moves the plan, never the
+		# pelvis: what the change made of this tick's height is carried and eased out (as a swing's change of
+		# landing is, SWING_PLAN_HL). Passing a foothold is no change: the plan is level there on both sides
+		if not vault_prm.is_empty():
+			vault_carry.x += bell.call(vault_prm[0], vault_prm[1], vault_prm[2], vault_prm[3]) - vault_d
+		vault_prm = prm
 		vault_carry = BM.Crit.step(vault_carry.x, vault_carry.y, 0.0, 0.0, VAULT_CARRY_HL, sdt)
 		vault_d = maxf(0.0, vault_d + vault_carry.x)
 		vault_d = (vault_d + nd0) * walk_lvl
 		geom_drop = lerpf(geom_drop, 0.0, walk_lvl)
 	else:
-		vault_id = ""; vault_plan = NAN; vault_carry = Vector2.ZERO; vault_bp = Vector2(NAN, NAN)
+		vault_prm = []; vault_carry = Vector2.ZERO; vault_bp = Vector2(NAN, NAN)
 	vault_y = -vault_d
 	com_drop_last = geom_drop + vault_d
 	var walk_vault := (1.0 - rb) * swing_bell * 0.011 * move_w * ((1.0 - rocker_level) if target_filter != null else 1.0)
