@@ -976,6 +976,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var lz: float = (arc2[2] - arc[2]) + trz * (-ship_roll * 0.06) + tfz * (ship_pitch * 0.04)
 		var ll := Vector2(lx, lz).length()
 		var reach_l := max_reach
+		var rc_l: float = rc_at.call(rem, brake_walk)
 		if vault_on and walk_lvl > 0.0:
 			# (THE WALK'S VAULT, below: no further ahead than the leg reaches under a hip that dips no more than people's)
 			var sw_t: float = minf(planned, feet[side].dur) if feet[side].stepping else planned
@@ -983,10 +984,9 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			if normal_at != null and speed > 0.2:
 				var n_g: Vector3 = normal_at.call(lp.x, lp.z)
 				if n_g.y >= 0.56: k_g = -(n_g.x * vx + n_g.z * vz) / (n_g.y * speed)
-			reach_l = lerpf(max_reach, minf(max_reach, vault_reach(k_g) - VAULT_LATE * speed * sw_t), walk_lvl)
+			reach_l = lerpf(max_reach, minf(max_reach, vault_reach(k_g) - VAULT_LATE * speed * sw_t), walk_lvl * (1.0 - maxf(rc_l, smoothstep(1.52, 2.15, des_speed) * (1.0 - crouch) * (1.0 if speed < des_speed else 0.0))))     # (a walk's: see the vault)
 		if ll > reach_l and ll > 1e-4:
 			lx = lx / ll * reach_l; lz = lz / ll * reach_l
-		var rc_l: float = rc_at.call(rem, brake_walk)
 		if rc_l > 0.0 and ll > 1e-4:
 			# running, the foot comes down just ahead of the hip (it was half a swing of travel ahead: 36 cm, a braking reach)
 			var l0 := minf(ll, reach_l)
@@ -1113,7 +1113,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# half of ROCKER_MAX by lift-off, and the look ahead counts on all of it. The follower gets the curve's own
 			# motion, as the arm swing's does (lever 1), and carries only what is left over: where the roll starts)
 			if is_finite(pre_tgt) and is_finite(f.pre_prev): f.toe_pitch += pre_tgt - f.pre_prev
-			elif lean_ff and target_filter != null and not is_finite(pre_tgt) and is_finite(f.lean_prev): f.toe_pitch += clampf(late_peel - f.lean_prev, -LEAN_FF * sdt, LEAN_FF * sdt)
+			elif lean_ff and target_filter != null and not is_finite(pre_tgt) and is_finite(f.lean_prev): f.toe_pitch += clampf(late_peel - f.lean_prev, -LEAN_FF * sdt, LEAN_FF * sdt) * (1.0 - rc)
 			f.lean_prev = NAN if is_finite(pre_tgt) else late_peel
 			f.pre_prev = pre_tgt
 			f.toe_pitch = lerpf(f.toe_pitch, late_peel, BM.expk(peel_k, sdt))
@@ -1901,8 +1901,12 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		vault_prm = prm
 		vault_carry = BM.Crit.step(vault_carry.x, vault_carry.y, 0.0, 0.0, VAULT_CARRY_HL, sdt)
 		vault_d = maxf(0.0, vault_d + vault_carry.x)
-		vault_d = (vault_d + nd0) * walk_lvl
-		geom_drop = lerpf(geom_drop, 0.0, walk_lvl)
+		# (a walk's: a run has its flight and its own knee bend, above. Laid over a run too, B4 at 20 Hz lost a hundredth
+		# of its flight, J141 24.6 % against 25)
+		# (nor the steps she sets off at a run with, which are on their way to it: the pace she asks for is a run's)
+		var rc_v: float = maxf(rc, smoothstep(1.52, 2.15, des_speed) * (1.0 - crouch) * (1.0 if speed < des_speed else 0.0))
+		vault_d = (vault_d + nd0) * walk_lvl * (1.0 - rc_v)
+		geom_drop = lerpf(geom_drop, 0.0, walk_lvl * (1.0 - rc_v))
 	else:
 		vault_prm = []; vault_carry = Vector2.ZERO; vault_bp = Vector2(NAN, NAN)
 	vault_y = -vault_d

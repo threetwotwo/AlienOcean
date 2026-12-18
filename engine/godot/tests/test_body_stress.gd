@@ -2354,7 +2354,7 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 	if walk_now:
 		for side in ["L", "R"]:
 			var ff = fpl.feet[side]
-			if not ff.stepping and is_finite(ff.lean_prev) and float(ff.lean_prev) < -0.02 and float(ff.toe_pitch) <= 0.0:
+			if not ff.stepping and float(fpl.run_blend) < 0.30 and is_finite(ff.lean_prev) and float(ff.lean_prev) < -0.02 and float(ff.toe_pitch) <= 0.0:     # (a walk's roll: with the run coming in the heel is the push-off's)
 				var hl: float = float(ff.toe_pitch) - float(ff.lean_prev)
 				if hl > float(c.hlag[0]): c.hlag = [hl, t]
 	# (the tick a foot meets the ground the phase has a new error to take up: the share of it taken in that tick, per s)
