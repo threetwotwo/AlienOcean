@@ -673,6 +673,49 @@ func _run() -> void:
 		var o: Dictionary = res.old
 		_add("S29", "depth stacking in the 2.4 m lagoon: the school uses the column (fish y p10-p90 >= 0.3 m), nobody within 0.3 m of surface or floor; the old collapsed band (planted) fails",
 			f.thick_p10_90_m >= 0.3 and f.near_edge == 0 and f.ok_inv and not (o.thick_p10_90_m >= 0.3 and o.near_edge == 0), res)
+	# S30 spacing structure (A9, the A52 critics: "you can still see rows in the stack"). 160 trevally (52 cm) in the 2.4 m lagoon
+	# (as S29), 40 s: no lattice (nearest-neighbour distance CV >= 0.22) and a packed core (median NND of the inner half of the
+	# fish, by plan distance from the centre, <= 0.85 x the outer half's); the record's even spacing (planted: d0_spread and
+	# core_pack 0) fails it. Invariants S4/S5 hold.
+	if _want("S30"):
+		var res := {}
+		for on in [true, false]:
+			_new_world(); await _settle_physics()
+			var s := FishSchool.new()
+			s.species_id = "trevally"; s.count = 160; s.seed_ = 4; s.home = Vector3(0, -18.8, 0); s.tethered = true; s.threaded = true
+			s.use_asset = false; s.body_m = 0.52113; s.process_mode = Node.PROCESS_MODE_DISABLED
+			s.water_y = func(_x, _z, _t): return -17.6
+			if not on: s.overrides = {"d0_spread": 0.0, "core_pack": 0.0}
+			world.add_child(s)
+			var rec := await _run_school(s, 40.0, 1.0 / 30.0)
+			var sim = s.sim
+			var c := Vector3.ZERO
+			for i in sim.N: c += sim.x[i]
+			c /= sim.N
+			var nn := []; var rr := []
+			for i in sim.N:
+				var dm := INF
+				for j in sim.N:
+					if j != i: dm = minf(dm, (sim.x[i] - sim.x[j]).length())
+				nn.append(dm); rr.append(Vector2(sim.x[i].x - c.x, sim.x[i].z - c.z).length())
+			var mean := 0.0
+			for v in nn: mean += v
+			mean /= nn.size()
+			var var_ := 0.0
+			for v in nn: var_ += (v - mean) * (v - mean)
+			var cvv := sqrt(var_ / nn.size()) / mean
+			var order := range(sim.N); order.sort_custom(func(a, b): return rr[a] < rr[b])
+			var inner := []; var outer := []
+			for k in order.size(): (inner if k < order.size() / 2 else outer).append(nn[order[k]])
+			inner.sort(); outer.sort()
+			var inv := _invariants(rec, sim.p)
+			res["on" if on else "even"] = {"nnd_cv": snappedf(cvv, 0.001), "core_edge_nnd": snappedf(inner[inner.size() / 2] / outer[outer.size() / 2], 0.001),
+				"nnd_med_BL": snappedf(sim.metrics().nnd_med, 0.01), "ok_inv": inv.S4 and inv.S5}
+			s.queue_free(); await process_frame
+		var a: Dictionary = res.on
+		var b: Dictionary = res.even
+		_add("S30", "spacing structure: no lattice (NND CV >= 0.22) and a packed core (inner NND <= 0.85 x outer); the even spacing (planted) fails",
+			a.nnd_cv >= 0.22 and a.core_edge_nnd <= 0.85 and a.ok_inv and not (b.nnd_cv >= 0.22 and b.core_edge_nnd <= 0.85), res)
 	# S21 lead path (D10, v8 life 13 Dec 2026): 120 juvenile trevally (0.18 m) on a closed 30 m loop round a rock, 60 s: one
 	# school (largest group), strung along the path (80 % of fish within 3 m of it: the body cuts the corners a little, as a real
 	# school does; long axis / short axis >= 1.5 in plan: not a ball), its centre keeping with the travelling point (median <= 5 m,

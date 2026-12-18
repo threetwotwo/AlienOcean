@@ -275,6 +275,11 @@ func step(env: Dictionary = {}) -> void:
 		br_yd += ydd * dt; br_y += br_yd * dt
 		ou = br_y
 	var d0 := d0b * clampf(1.0 + br * ou, 0.5, 1.5)     # breathing, bounded (an unbounded oscillator could blow up)
+	var d0_spread: float = p.get("d0_spread", 0.0)
+	var core_pack: float = p.get("core_pack", 0.0)
+	var core_R: float = maxf(float(p.get("core_R", 4.0)), 0.5)
+	var sp_on := d0_spread > 0.0 or core_pack > 0.0
+	var sc_c := _centre() if core_pack > 0.0 else Vector3.ZERO
 	var aT: float = p.alert_T
 	if not env.is_empty():
 		world_queries(env)
@@ -361,6 +366,14 @@ func step(env: Dictionary = {}) -> void:
 		var ali_gain: float = p.g_ali * (1.0 + p.alert_ali * al)
 		# personal space: scared fish pack closer (behaviour v3, D5); calm = 1 keeps the species' d0
 		var d0i := d0 * lerpf(p.d0_scared_k, 1.0, calm[i])
+		# A9 spacing structure (14 Dec critics: "rows in the stack"; refs: a school is densest in its core, loose at the edge,
+		# and no two fish keep quite the same distance): each fish its own spacing (d0_spread, a fixed per-fish factor from its
+		# index, no random draw so the golden traces hold) and a packed core (core_pack: spacing x (1 - core_pack) at the centre,
+		# x 1 at core_R from it). Both 0 = the paper's even spacing.
+		if sp_on:
+			d0i *= 1.0 + d0_spread * (2.0 * fposmod(float(i) * 0.618034 + 0.31, 1.0) - 1.0)
+			if core_pack > 0.0:
+				d0i *= lerpf(1.0 - core_pack, 1.0, clampf(Vector2(xi.x - sc_c.x, xi.z - sc_c.z).length() / core_R, 0.0, 1.0))
 		for q in cnt:
 			var j := idx[q]
 			var d := dk[q]

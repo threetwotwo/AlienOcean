@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (18 Dec 2026, style A lever A9): no rows in the school, a packed core
+- The A52 critics (A8 depth stack): "you can still see rows in the stack". Measured: 160 trevally in the 2.4 m lagoon keep a near
+  lattice, nearest-neighbour distance CV 0.095, core as loose as the edge (inner/outer NND 0.92). Every fish shared one d0.
+- school_sim: d0_spread (each fish its own spacing, a fixed factor from its index, no random draw: golden traces hold) and
+  core_pack / core_R (spacing x (1 - core_pack) at the plan centre, x 1 at core_R). Trevally record: 0.4, 0.35, 4 BL.
+  New S30: NND CV 0.095 -> 0.254, inner/outer NND 0.92 -> 0.67, NND median 1.01 -> 0.98 BL; even spacing (planted) fails.
+
 ## 0.6.0-dev (14 Dec 2026, style A lever A8, WON blind A52 7.1 v 6.7 / 7.0 v 6.4): schools stack in depth in shallow water instead of lying in one flat sheet
 - Root: the depth band (depth_lo off the floor, surface_clear under the surface, 2 BL soft edges) needs ~8-10 BL of water; the
   2.4 m lagoon is 4.7 trevally BL, so zlo > zhi and both edges became one stiff spring pressing every fish to a single height

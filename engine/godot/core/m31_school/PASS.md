@@ -33,6 +33,7 @@ school lab schoollab v1-v87 (schools/). Run: `tests/run_school.sh` (all) or the 
 | S24 | Second species group (v8, 13 Dec 2026) | 20 sergeant majors (record damsel, stand-in sim, home 0.8 m) over a 1.2 m rock, 60 s after 10 s settle | centre <= 1.2 m from home, <= 10 % beyond 2 m, 0 in rock, NND >= 0.3 BL (13 Dec: 1.13 m, 0 %, 0, 0.04 m) | S24 |
 | S25 | Floor under an overhang (13 Dec 2026) | 40 juvenile trevally (0.2 m) round a home under a 2.4 m table-like plate (underside 1.2 m over the sand), 30 s | <= 5 % of fish-steps under the plate within 0.15 m of its underside, 0 in rock (13 Dec: 0.0 %; before the fix 90.3 %) | S25 |
 | S26 | Drawn pitch in a lagoon school (13 Dec 2026, A24 critic "near-vertical fish") | 160 trevally tethered in 2.4 m of water, smooth drawing, 40 s | drawn pitch max <= sim cap + 6 deg offset (13 Dec: drawn max 15.9, p99 8.0; sim max 15.1). Same at the coherence shot: life_probe 0.3.0 pitch/roll per school, all schools <= 11 deg pitch, <= 13 deg roll | S26 |
+| S30 | Spacing structure (A9, 18 Dec 2026) | 160 trevally (52 cm) in 2.4 m of water, 40 s | NND CV >= 0.22 (no lattice), inner-half NND <= 0.85 x outer half (packed core); planted even spacing fails (18 Dec: 0.254, 0.67; even 0.095, 0.92) | S30 |
 | Planted fault | swept guard and rock push off | S3 must FAIL | caught | --fault |
 | Monkeys | random reefs, species, sizes, actor paths, 30/60/120 fps, threaded or not | S3-S5 every step | all pass | --monkey N |
 
