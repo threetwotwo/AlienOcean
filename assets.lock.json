@@ -899,43 +899,43 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish.glb",
-   "md5": "51132ad2868857005dfeb61f8631b42c",
-   "bytes": 2179788,
+   "md5": "4824f66e666c0af43e159515cb89b6c7",
+   "bytes": 2162004,
    "store": "project files assets/creatures/caranx_melampygus_abzu/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_LOD1.glb",
-   "md5": "f841a1e1307773297cadb84df6971d80",
+   "md5": "60de5daf50a7c2172aaed7bb529f1dd6",
    "bytes": 248808,
    "store": "project files assets/creatures/caranx_melampygus_abzu/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_LOD2.glb",
-   "md5": "81f01daa45f725bed52b739b8188511e",
+   "md5": "9e9897819ac31568d636b6813cd0aa97",
    "bytes": 153888,
    "store": "project files assets/creatures/caranx_melampygus_abzu/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_far_base.png",
-   "md5": "60a4a8af103305408b47a3c3e85d97f3",
-   "bytes": 14852,
+   "md5": "c90d962435ca831003512c1ddfe24b88",
+   "bytes": 10027,
    "store": "project files assets/creatures/caranx_melampygus_abzu/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_far_normal.png",
-   "md5": "53bbeccec35133d915e51a335f0c23b5",
-   "bytes": 10227,
+   "md5": "88a8600f6fb2ff44091684c5c1c1337e",
+   "bytes": 7811,
    "store": "project files assets/creatures/caranx_melampygus_abzu/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_abzu/fish_far_orm.png",
-   "md5": "936482ea2d3ef5fe191907c80d3ff4f4",
-   "bytes": 9084,
+   "md5": "897885b2aaa099ae7f8faa1c54eee6be",
+   "bytes": 7894,
    "store": "project files assets/creatures/caranx_melampygus_abzu/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
