@@ -17,12 +17,14 @@ var items: Array = []        # [{node, body, item, aabb}]
 var cache := {}              # piece -> generated scene (template)
 var stats := {"items": 0, "tris": 0, "hulls": 0, "concave": 0, "soft": 0, "missing": []}
 var _seabed: ShaderMaterial
+var _sheet_mat: ShaderMaterial = null
 var _space: PhysicsDirectSpaceState3D = null
 var _excl: Array = []
 var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] (seat() fills it)
-## Baked surfaces (Audit lagoon slice gaps thread, 28 Nov): AO_SURF_BAKE = a folder from tools/lagoon_dress/bake_surfaces.py
-## ("1" = res://assets/world/lagoon_baked). A piece with maps there loads that folder's GLB (it carries the bake's UVs) and draws in
-## look/rock_surface.gdshader (key frame material per texel + near grain); every other piece keeps the seabed material. Off by default.
+## Baked surfaces (Audit lagoon slice gaps thread, 28 Nov; on by default from 11 Dec): maps from tools/lagoon_dress/bake_surfaces.py in
+## res://assets/world/lagoon_baked (AO_SURF_BAKE=0 off, =<dir> another folder). A piece with maps there loads that folder's GLB (it carries
+## the bake's UVs) and draws in look/rock_surface.gdshader (its vertex paint + baked form normal and AO + near grain); every other
+## piece keeps the seabed material.
 const ROCK := "res://look/rock_surface.gdshader"
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
@@ -30,6 +32,18 @@ const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / t
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
 var baked_dir := ""
+## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A 12 Dec, abzu dropped; unset = today): pieces built by export_pieces/coral_scene with the
+## same AO_STYLE live in <pieces>/style_<name>/ (only the pieces the style changes; the rest load as today). A style piece takes its
+## bake only from <pieces>/style_<name>/baked/ (a default bake belongs to the default mesh).
+var style := OS.get_environment("AO_STYLE")
+var style_dir := ""
+## the style's light law (look/style_light.gdshaderinc) on every dress material
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6, "ao_albedo_k": 0.0}}
+func _style_light(m: ShaderMaterial) -> void:
+	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
+	if seam: m.set_shader_parameter("skirt_crease", 1.0)
+var seam := OS.get_environment("AO_SEAM") == "1"   # trial (13 Dec): contact shade where rock meets sand (skirt UV2 + rock crease), until it beats A9 blind
+var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)
 var seat_span := Vector2(20.0, 20.0)   # seat rays from anchor y + x down to anchor y - y (was a fixed 20 .. -20 m: every place had to sit at y 0)
 var tex_dir := ""
 var _baked := {}             # piece -> ShaderMaterial (or null: no maps)
@@ -102,6 +116,11 @@ func to_world(v: Array) -> Vector3:
 
 func setup(manifest_path: String, pieces: String) -> void:
 	manifest = load_manifest(manifest_path); pieces_dir = pieces
+	if OS.get_environment("AO_DRESS_CAMS") != "":   # extra cameras for checks (a JSON of cams in the key frame's frame, as "cams" here)
+		var extra := load_manifest(OS.get_environment("AO_DRESS_CAMS"))
+		var cams: Dictionary = manifest.get("cams", {})
+		for k in extra: cams[k] = extra[k]
+		manifest["cams"] = cams
 	name = String(manifest.get("name", "dress"))
 	var a: Dictionary = manifest.get("anchor", {})
 	var yaw := deg_to_rad(float(a.get("yaw_deg", 0.0)))
@@ -113,42 +132,70 @@ func setup(manifest_path: String, pieces: String) -> void:
 			yaw = atan2(-s.z, s.x) - atan2(-k.z, k.x)
 	anchor_xform = Transform3D(Basis(Vector3.UP, yaw), Vector3(float(a.get("x", 0.0)), float(a.get("y", 0.0)), float(a.get("z", 0.0))))
 	seat_span = Vector2(float(manifest.get("seat_from", 20.0)), float(manifest.get("seat_to", 20.0)))   # m over / under the anchor the seat rays run (a place in a room or tank: under its ceiling)
-	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED)
+	_seabed = ShaderMaterial.new(); _seabed.shader = load(SEABED); _seabed.set_shader_parameter("skirt_k", skirt_k); _style_light(_seabed)
+	# ON by default since 11 Dec (lagoon surfaces thread): the baked maps (assets.lock.json -> res://assets/world/lagoon_baked) when they are
+	# fetched; AO_SURF_BAKE=0 = off (vertex paint only), AO_SURF_BAKE=<dir> = another bake.
 	var b := OS.get_environment("AO_SURF_BAKE")
-	baked_dir = "res://assets/world/lagoon_baked" if b == "1" else b
+	if b == "" or b == "1": b = "res://assets/world/lagoon_baked" if DirAccess.dir_exists_absolute("res://assets/world/lagoon_baked") else ""
+	baked_dir = "" if b == "0" else b
+	if style != "":
+		style_dir = pieces.path_join("style_" + style)
+		if OS.get_environment("AO_STYLE_DIR") != "": style_dir = OS.get_environment("AO_STYLE_DIR")   # a trial piece set (same layout as style_<s>/, with baked/) judged blind before it is installed
+		if not DirAccess.dir_exists_absolute(style_dir): style_dir = ""
 	tex_dir = OS.get_environment("AO_WORLDTEX") if OS.get_environment("AO_WORLDTEX") != "" else "res://assets/world/worldtex"
 
 func _template(p: String) -> Node3D:
 	if cache.has(p): return cache[p]
 	var path := pieces_dir.path_join(p + ".glb")
-	if _baked_material(p) != null: path = baked_dir.path_join(p + ".glb")   # the baked copy carries the bake's UVs
+	if _style_piece(p): path = style_dir.path_join(p + ".glb")
+	if _baked_material(p) != null: path = _bake_dir(p).path_join(p + ".glb")   # the baked copy carries the bake's UVs
 	var sc := GlbLoader.load_scene(path)    # imported GLBs bring their LODs and shadow meshes
 	if sc == null:
 		stats.missing.append(p); cache[p] = null; return null
 	cache[p] = sc
 	return cache[p]
 
-func _image_tex(path: String, srgb_mips := true) -> Texture2D:
+## A map from disk, with mips, VRAM-compressed where the GPU has BC (Mac and desktop: S3TC/RGTC): normal maps as two-channel RGTC,
+## the rest as DXT1/5. Uncompressed RGBA8 cost 4-8x the memory (an 2048 map 22 MB with mips; compressed 3-5 MB).
+func _image_tex(path: String, normal := false) -> Texture2D:
 	if _tex.has(path): return _tex[path]
 	var img := Image.load_from_file(path)
 	if img == null: _tex[path] = null; return null
-	img.generate_mipmaps()
+	img.generate_mipmaps(normal)
+	if RenderingServer.get_rendering_device() != null and OS.get_environment("AO_TEX_RAW") != "1":
+		img.compress(Image.COMPRESS_S3TC, Image.COMPRESS_SOURCE_NORMAL if normal else Image.COMPRESS_SOURCE_GENERIC)
+	var k := "tex_mb_bake" if (baked_dir != "" and path.begins_with(baked_dir)) or path.contains("/baked/") else "tex_mb_tiles"   # texture memory (pass check: baked maps <= 32 MB)
+	stats[k] = float(stats.get(k, 0.0)) + img.get_data_size() / 1.0e6
 	_tex[path] = ImageTexture.create_from_image(img)
 	return _tex[path]
+
+func _style_piece(p: String) -> bool:
+	return style_dir != "" and FileAccess.file_exists(style_dir.path_join(p + ".glb"))
+
+## Where the piece's bake lives: its style's own bake for a style piece, else the default bake ("" = none).
+func _bake_dir(p: String) -> String:
+	if baked_dir == "": return ""
+	if _style_piece(p): return style_dir.path_join("baked")
+	return baked_dir
 
 ## The piece's baked material, or null when baking is off or the piece has no maps.
 func _baked_material(p: String) -> ShaderMaterial:
 	if _baked.has(p): return _baked[p]
 	_baked[p] = null
-	if baked_dir == "" or not FileAccess.file_exists(baked_dir.path_join("T_%s_BC.png" % p)) \
-			or not FileAccess.file_exists(baked_dir.path_join(p + ".glb")): return null
+	var bd := _bake_dir(p)
+	# a style bake folder may hold only the re-painted GLB (same UVs as the default bake): its maps then come from the default bake
+	var md := bd if bd != "" and FileAccess.file_exists(bd.path_join("T_%s_N.png" % p)) else baked_dir
+	if bd == "" or not FileAccess.file_exists(md.path_join("T_%s_N.png" % p)) \
+			or not FileAccess.file_exists(md.path_join("T_%s_ORM.png" % p)) \
+			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
 	var key := "rock" if p.begins_with("SB_Bommie") else ""
 	for k in DETAIL:
 		if k != "rock" and k in p: key = k
 	if key == "": return null
-	var m := ShaderMaterial.new(); m.shader = load(ROCK)
-	for t in [["bake_bc", "BC"], ["bake_n", "N"], ["bake_ao", "AO"], ["bake_r", "R"]]:
-		m.set_shader_parameter(t[0], _image_tex(baked_dir.path_join("T_%s_%s.png" % [p, t[1]])))
+	var m := ShaderMaterial.new(); m.shader = load(ROCK); m.set_shader_parameter("skirt_k", skirt_k); _style_light(m)
+	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
+	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
+	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
 	var dt: Array = DETAIL[key]
 	var b_name: String = dt[3] if dt[3] != "" else dt[0]
 	m.set_shader_parameter("det_a_bc", _image_tex(tex_dir.path_join("T_%s_BC.png" % dt[0])))
@@ -166,12 +213,17 @@ func _material_for(kind: String, p := "") -> Material:
 	if bm != null: return bm
 	if kind == "skirt":
 		if ground_material: return ground_material
-		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); return m
+		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); m.set_shader_parameter("skirt_k", 0.0); return m
+	if p.begins_with("kf_fan"):   # sea fans: membrane vertices (COLOR.a 0.5, kf_paint from colony.js v79 sheet) get back-light transmission
+		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0)
+		return _sheet_mat
 	return _seabed
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.
 func build() -> void:
+	var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)   # optional item groups ("opt" in the manifest), off unless named: trial levers wait for a blind pairwise win before they draw by default
 	for it in manifest.get("items", []):
+		if it.has("opt") and not (String(it.opt) in opts): continue
 		_add(it, String(it.p))
 		if it.has("with"):   # companion pieces sharing the item's transform (sand skirt, rubble foot): one name or a list
 			var w = it["with"]
@@ -179,19 +231,35 @@ func build() -> void:
 	print("DRESS ", name, " ", stats)
 
 func _kind(p: String) -> String:
-	if p.begins_with("SB_Skirt"): return "skirt"
-	if p.begins_with("SB_"): return "rock"
+	# one rule shared with the level tool's rules.js (v8 heads, 13 Dec): skirts first, then rock heads (kit SB_ and grown v8_ heads)
+	if p.begins_with("SB_Skirt") or p.ends_with("_skirt") or "_skirt_" in p: return "skirt"
+	if p.begins_with("SB_") or p.begins_with("v8_head_") or p.begins_with("v8_bommie_") or p.begins_with("v8_pinnacle_"): return "rock"
 	if "seagrass" in p: return "grass"
 	return "coral"
 
+## Candidate pieces under versioned names (gap plan rule, Gary 13 Dec 08:33Z: store pieces are never replaced in place while a
+## baseline uses them): AO_PIECE_SWAP="kf_table_5=kf_table_5_v64,SB_Skirt_0=SB_Skirt_0_fill" draws the candidate in the baseline's place.
+var _swap := _parse_swap(OS.get_environment("AO_PIECE_SWAP"))
+static func _parse_swap(s: String) -> Dictionary:
+	var d := {}
+	for kv in s.split(",", false):
+		var ab := kv.split("=")
+		if ab.size() == 2: d[ab[0].strip_edges()] = ab[1].strip_edges()
+	return d
+
 func _add(it: Dictionary, p: String) -> void:
+	p = String(_swap.get(p, p))
 	var tpl := _template(p)
 	if tpl == null: return
 	var kind := _kind(p)
 	var inst := tpl.duplicate() as Node3D
 	var holder := Node3D.new(); holder.name = "%s_%d" % [p, items.size()]
 	var s := float(it.get("s", 1.0))
-	holder.transform = Transform3D(anchor_xform.basis * Basis(Vector3.UP, float(it.get("rot", 0.0))).scaled(Vector3.ONE * s), to_world(it.at))
+	var b := Basis(Vector3.UP, float(it.get("rot", 0.0)))
+	if it.has("tilt"):   # layout v0.4.8 "tilt": [angle, azimuth] (rad): up leans by angle toward layout azimuth atan2(dy, dx), after rot, about the seat point (same as rig scene_v8.py)
+		var az := float(it.tilt[1])
+		b = Basis(kf([-sin(az), cos(az), 0.0]).normalized(), float(it.tilt[0])) * b
+	holder.transform = Transform3D(anchor_xform.basis * b.scaled(Vector3.ONE * s), to_world(it.at))
 	add_child(holder)
 	var body: CollisionObject3D = null
 	if kind == "grass":
@@ -212,6 +280,8 @@ func _add(it: Dictionary, p: String) -> void:
 		else:
 			var vis := MeshInstance3D.new(); vis.name = n; vis.mesh = mi.mesh; vis.transform = xf
 			for si in vis.mesh.get_surface_count(): vis.set_surface_override_material(si, mat)
+			if kind == "skirt" and seam and vis.mesh is ArrayMesh and (vis.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2) != 0:
+				vis.set_instance_shader_parameter("contact_k", 1.0)   # the skirt's UV2.x contact shade; a skirt without UV2 (older export) stays unshaded, never black
 			holder.add_child(vis); stats.tris += vis.mesh.get_faces().size() / 3
 			if kind == "grass":   # soft volume: the tile's own box (swim-through)
 				var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var bb: AABB = vis.mesh.get_aabb()
@@ -228,11 +298,15 @@ func _aabb_world(holder: Node3D) -> AABB:
 			out = bb if first else out.merge(bb); first = false
 	return out
 
+var _moved := {}
+var stalk_keep := OS.get_environment("AO_STALK_KEEP") != "0"   # on since baseline A35 (14 Dec, won blind vs A32 both runs, critic_fable_a48_stalk_keep): stalked corals keep their seat when their skirt is laid (see seat()); AO_STALK_KEEP=0 off for pairs
+var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lever 1): rock foot blends into the real ground height (join_f)
+
 ## Drops every item onto the ground under it. Items whose origin is their base (rocks, corals) are seated at the origin; tiles that
 ## keep their own offsets (meadow beds) are seated by their footprint's lowest point, 1.5 cm into the sand (habitat.seat_blades).
 func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 	var rep := {"seated": 0, "no_ground": 0, "dy": []}
-	var moved := {}   # body RID -> dy this pass: the physics space still holds bodies where they were until the next physics step
+	var moved := _moved   # body RID -> dy this pass: the physics space still holds bodies where they were until the next physics step
 	for e in items:
 		var h: Node3D = e.node
 		var keep: bool = int(e.item.get("keep", 0)) == 1
@@ -251,7 +325,10 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		if hit.is_empty(): rep.no_ground += 1; continue
 		var gy: float = hit.position.y + float(moved.get(hit.rid, 0.0))   # a rock seated earlier in this pass: its surface under a vertical ray moved by its dy
 		var dy := (gy - sink - bb.position.y) if keep else (gy + float(e.item.at[2]) - h.global_position.y)
+		if e.kind != "skirt" and e.kind != "grass":   # the sand it was seated on, for the sediment skirt
+			for mi in h.find_children("*", "MeshInstance3D", false, false): (mi as MeshInstance3D).set_instance_shader_parameter("seat_y", gy)
 		h.global_position.y += dy; rep.seated += 1; rep.dy.append(snappedf(dy, 0.001)); moved[h.get_node("Body").get_rid()] = dy
+		e["seat_rid"] = hit.rid; e["seat_probe"] = probe
 	# cameras stand on the sand like the items: the key frame's heights (cam 1.05 m, look 0.58 m) are over ITS sand (z 0). r7: on the
 	# drawn floor (0.17 m under the anchor here) an anchor-relative camera stood 1.22 m up, so the near corals sat ~7 % low in frame.
 	var excl2 := []
@@ -266,6 +343,36 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)
 		_cam_ground[cn] = g
 	rep["cam_ground"] = _cam_ground
+	var nconf := 0
+	var conf_gy := {}   # conformed skirt body RID -> the sand height it was built over (its seat)
+	for e in items:
+		if e.kind == "skirt" and e.item.get("conform", false):
+			nconf += _conform_skirt(e, space, excl2)
+			conf_gy[e.node.get_node("Body").get_rid()] = e.node.global_position.y - (float(e.item.at[2]) if e.item.at.size() > 2 else 0.0)
+	if nconf:
+		rep["conformed_verts"] = nconf
+		# foot3 (lead A33: stones and the coral lump re-seated on the ramp looked perched): an item seated on a conformed skirt sat on its
+		# un-laid surface; the laid surface there moved by (floor under it - the skirt's seat), the same shift _conform_skirt gave its vertices
+		var res := []
+		for e in items:
+			if e.kind == "skirt" or not e.has("seat_rid") or not conf_gy.has(e.seat_rid): continue
+			var pr: Vector3 = e.seat_probe
+			var q3 := PhysicsRayQueryParameters3D.create(Vector3(pr.x, anchor_xform.origin.y + seat_span.x, pr.z), Vector3(pr.x, anchor_xform.origin.y - seat_span.y, pr.z)); q3.exclude = excl2; q3.collide_with_areas = false
+			var h3 := space.intersect_ray(q3)
+			if h3.is_empty(): continue
+			var dd := float(h3.position.y) - float(conf_gy[e.seat_rid])
+			# A43 (reseat alone tied: stones bedded, but the stalked table lost its flared foot into the sand): a STALKED piece (its foot,
+			# the verts within 3 cm of its lowest point, spans < 40 % of its plan) keeps its seat: its flare was grown to meet the bank as
+			# seated (the laid surface under its ring is as low as under its origin, so a foot-ring rule gave the same 5 cm drop); wide
+			# pieces (stones, rubble, mounds) take the shift and bed in
+			var foot := _foot_points(e.node) if stalk_keep else []
+			if foot.size() > 0:
+				var bb4 := _aabb_world(e.node); var lo := Vector2(1e9, 1e9); var hi := Vector2(-1e9, -1e9)
+				for fp in foot: lo = Vector2(minf(lo.x, fp.x), minf(lo.y, fp.z)); hi = Vector2(maxf(hi.x, fp.x), maxf(hi.y, fp.z))
+				if maxf(hi.x - lo.x, hi.y - lo.y) < 0.4 * maxf(bb4.size.x, bb4.size.z): dd = 0.0
+			e.node.global_position.y += dd; res.append(snappedf(dd, 0.001))
+		rep["reseated_on_conform"] = res
+	if join: rep["join"] = _bake_join(space)
 	_space = space; _excl = excl2
 	return rep
 
@@ -273,7 +380,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 func on_sand(v: Array) -> Vector3:
 	var w := to_world(v)
 	if _space == null: return w
-	var q := PhysicsRayQueryParameters3D.create(Vector3(w.x, 20.0, w.z), Vector3(w.x, -20.0, w.z))
+	var q := PhysicsRayQueryParameters3D.create(Vector3(w.x, anchor_xform.origin.y + seat_span.x, w.z), Vector3(w.x, anchor_xform.origin.y - seat_span.y, w.z))
 	q.exclude = _excl; q.collide_with_areas = false
 	var hit := _space.intersect_ray(q)
 	return w if hit.is_empty() else w + Vector3.UP * (float(hit.position.y) - anchor_xform.origin.y)
@@ -297,3 +404,113 @@ func cam(name_: String) -> Array:
 	var c: Dictionary = manifest.cams[name_]
 	var g: Array = _cam_ground.get(name_, [0.0, 0.0])   # heights over the sand once seat() has run
 	return [to_world(c.at) + Vector3.UP * g[0], to_world(c.look) + Vector3.UP * g[1], float(c.vfov)]
+
+## JOIN: per seated rock, the drawn ground height under it (floor + sand skirts; rocks, corals and grass skipped) on a 5 cm grid over
+## its footprint + 0.3 m, into a per-instance copy of its material (ground_h / ground_rect / join_k). Run after seat(): bodies seated in
+## this pass are still at their old place in the physics space, so a hit on a skirt adds that skirt's dy (as seat() does).
+## foot2 (14 Dec, lead A29: foot1's bank met the floor in a stair-stepped dark seam = the skirt's 5 cm grid edge lying near-coplanar with the
+## drawn floor, whose relief the piece never saw): an item with "conform": true has its sand skirt laid ON the real floor at seat time. Each
+## skirt vertex keeps its bank height above the sand it was built on (piece frame z over the item's seat) but over the floor under it (a ray,
+## items excluded); where the bank has run out (height <= 0, the skirt's own edge drop) it sinks 3 cm under the floor, so the visible edge
+## is the bank's smooth zero contour, not the grid boundary. Normals: the deformed mesh's own, blended to the floor normal as the bank height
+## goes to 0 (no crease where it meets the floor). The concave collision takes the same faces.
+## up to 16 world points of a piece's foot: its visual vertices within 3 cm of its lowest point
+func _foot_points(holder: Node3D) -> Array:
+	var pts := []; var lowy := 1e9
+	for mi in holder.get_children():
+		if mi is MeshInstance3D: lowy = minf(lowy, (mi.global_transform * mi.get_aabb()).position.y)
+	for mi in holder.get_children():
+		if not (mi is MeshInstance3D): continue
+		var xf: Transform3D = mi.global_transform
+		for si in mi.mesh.get_surface_count():
+			var v: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+			for w in v:
+				var p := xf * w
+				if p.y < lowy + 0.03: pts.append(p)
+	if pts.size() > 16:
+		var step := pts.size() / 16.0; var out := []
+		for k in 16: out.append(pts[int(k * step)])
+		return out
+	return pts
+
+func _conform_skirt(e: Dictionary, space: PhysicsDirectSpaceState3D, excl: Array) -> int:
+	var h: Node3D = e.node
+	var gy0 := h.global_position.y - float(e.item.at[2]) if e.item.at.size() > 2 else h.global_position.y   # the sand under the item origin
+	var n := 0
+	for mi in h.get_children():
+		if not (mi is MeshInstance3D): continue
+		var src: Mesh = mi.mesh
+		var out := ArrayMesh.new()
+		for si in src.get_surface_count():
+			var arr := src.surface_get_arrays(si)
+			var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]; var nm: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
+			var xf: Transform3D = mi.global_transform; var ix := xf.affine_inverse()
+			var hk := PackedFloat32Array(); hk.resize(v.size()); var fnrm := PackedVector3Array(); fnrm.resize(v.size())
+			for i in v.size():
+				var p := xf * v[i]
+				var q := PhysicsRayQueryParameters3D.create(Vector3(p.x, p.y + 4.0, p.z), Vector3(p.x, p.y - 4.0, p.z))
+				q.exclude = excl; q.collide_with_areas = false
+				var hit := space.intersect_ray(q)
+				var fy := gy0; var fn := Vector3.UP
+				if not hit.is_empty(): fy = float(hit.position.y); fn = hit.normal
+				var hb := p.y - gy0
+				var y := fy + (hb if hb > 0.0 else -0.03)
+				v[i] = ix * Vector3(p.x, y, p.z); hk[i] = hb; fnrm[i] = (ix.basis * fn).normalized()
+			arr[Mesh.ARRAY_VERTEX] = v
+			var tmp := ArrayMesh.new(); tmp.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			var st := SurfaceTool.new(); st.create_from(tmp, 0); st.generate_normals()
+			var arr2 := st.commit_to_arrays()
+			# SurfaceTool keeps vertex order for indexed input; guard anyway
+			if (arr2[Mesh.ARRAY_VERTEX] as PackedVector3Array).size() == v.size():
+				var gn: PackedVector3Array = arr2[Mesh.ARRAY_NORMAL]
+				for i in v.size():
+					var w := 1.0 - smoothstep(0.0, 0.06, hk[i])
+					gn[i] = gn[i].lerp(fnrm[i], w).normalized()
+				arr[Mesh.ARRAY_NORMAL] = gn
+			out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			n += v.size()
+		var mats := []
+		for si in src.get_surface_count(): mats.append(mi.get_surface_override_material(si))
+		mi.mesh = out
+		for si in out.get_surface_count(): mi.set_surface_override_material(si, mats[si])
+		var body := h.get_node_or_null("Body")
+		if body:
+			for cs in body.get_children():
+				if cs is CollisionShape3D and cs.shape is ConcavePolygonShape3D:
+					var sh := ConcavePolygonShape3D.new(); var f := out.get_faces()
+					var t: Transform3D = cs.transform.affine_inverse() * mi.transform
+					for k in f.size(): f[k] = t * f[k]
+					sh.set_faces(f); cs.shape = sh
+	return n
+
+func _bake_join(space: PhysicsDirectSpaceState3D, cell := 0.05) -> Dictionary:
+	var out := {"rocks": 0, "rays": 0, "miss": 0}
+	var excl := []
+	for x in items:
+		if x.kind != "skirt": excl.append(x.node.get_node("Body").get_rid())
+	for e in items:
+		if e.kind != "rock": continue
+		var bb := _aabb_world(e.node).grow(0.3)
+		var nx := int(ceil(bb.size.x / cell)) + 1; var nz := int(ceil(bb.size.z / cell)) + 1
+		var img := Image.create(nx, nz, false, Image.FORMAT_RF)
+		var top := bb.end.y + 1.0; var bot := bb.position.y - 3.0
+		for j in nz:
+			for i in nx:
+				var x := bb.position.x + i * cell; var z := bb.position.z + j * cell
+				var q := PhysicsRayQueryParameters3D.create(Vector3(x, top, z), Vector3(x, bot, z)); q.exclude = excl; q.collide_with_areas = false
+				var hit := space.intersect_ray(q); out.rays += 1
+				var gy := bot
+				if hit.is_empty(): out.miss += 1
+				else: gy = float(hit.position.y) + float(_moved.get(hit.rid, 0.0))
+				img.set_pixel(i, j, Color(gy, 0, 0))
+		var tex := ImageTexture.create_from_image(img)
+		for mi in e.node.get_children():
+			if mi is MeshInstance3D:
+				for si in mi.mesh.get_surface_count():
+					var m = mi.get_surface_override_material(si)
+					if m is ShaderMaterial:
+						var m2: ShaderMaterial = m.duplicate()
+						m2.set_shader_parameter("ground_h", tex); m2.set_shader_parameter("ground_rect", Vector4(bb.position.x - 0.5 * cell, bb.position.z - 0.5 * cell, nx * cell, nz * cell))
+						m2.set_shader_parameter("join_k", 1.0); mi.set_surface_override_material(si, m2)
+		out.rocks += 1
+	return out

@@ -14,12 +14,21 @@ render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
 // Better sand colour lock (SD2, Gary-approved design 14 Nov; passed in Unreal: #cbc8c2 vs lock #cdcac4): bare sand takes the
 // locked colour, darker sorted sand #c8c4bb in the paint's darker patches. Floor pieces only (sand_lock 1).
+instance uniform float contact_k = 0.0;   // skirts: occlusion by the rock in UV2.x (see ground_surface)
 uniform float sand_lock : hint_range(0.0, 1.0) = 0.0;
 uniform vec3 sand_c : source_color = vec3(0.941, 0.882, 0.753);    // #f0e1c0 (key frame sand, Gary card 28 Nov; was #cdcac4)
 uniform vec3 sand_d : source_color = vec3(0.890, 0.800, 0.635);    // #e3cca2 (was #c8c4bb)
 uniform float roughness_base : hint_range(0.0, 1.0) = 0.92;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
+#include "res://look/sediment_skirt.gdshaderinc"
+#include "res://look/style_light.gdshaderinc"
 varying vec3 wpos;
+varying float v_sheet;
+uniform float sheet_k = 0.0;       // 1 on sea fan pieces (dress_cell): vertices painted with COLOR.a 0.5 are the colony's membrane (colony.js v79 sheet)
+uniform float sheet_trans : hint_range(0.0, 2.0) = 0.5;   // back-light through the membrane (x the front sun term), on the pixels it covers
+uniform float sheet_cov : hint_range(0.0, 1.0) = 0.4;     // membrane coverage (lead v8 r6: a dithered 40 % veil, one value for all fans, not an opaque sheet)
+uniform float sheet_cov_far : hint_range(0.0, 1.0) = 0.2; // Fable v8 r7b: at 40 % the veil closes into paddles at 4-8 m (each pixel averages more membrane)
+uniform vec2 sheet_far_m = vec2(2.0, 4.0);                // coverage eases from sheet_cov to sheet_cov_far over this view distance (m)
 varying vec3 wnorm;
 
 // Instanced pieces that stream in (shell beds, adapters/godot/shell_bed_view.gd): within fade_r of the eye they stand full size, over the
@@ -40,6 +49,7 @@ uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools
 uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
 
 void vertex() {
+	v_sheet = sheet_k * clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
 	if (morph_band.y > 0.0) {
 		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float m = clamp((length(w0.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);
@@ -60,12 +70,19 @@ void vertex() {
 }
 void fragment() {
 	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
+	if (v_sheet > 0.5) {   // membrane: screen-space dither (interleaved gradient noise) keeps sheet_cov of its pixels; stays in the opaque pass
+		float ign = fract(52.9829189 * fract(dot(FRAGCOORD.xy, vec2(0.06711056, 0.00583715))));
+		float cov = mix(sheet_cov, sheet_cov_far, smoothstep(sheet_far_m.x, sheet_far_m.y, length(wpos - CAMERA_POSITION_WORLD)));
+		if (ign >= cov) discard;
+	}
 	ALBEDO = COLOR.rgb * tier_tint;
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);
 		ALBEDO = wet_albedo(ALBEDO, sand_lock * water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // the far sand tiers are wet under water too (look/wet_ground.gdshaderinc), so the near floor fades into the same sand
 	}
+	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
+	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;
@@ -92,5 +109,7 @@ void light() {
 	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r);
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
-	DIFFUSE_LIGHT += clamp(dot(NORMAL, LIGHT), 0.0, 1.0) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
+	if (v_sheet > 0.0)   // thin membrane: the sun on the far side shows through (wrapped back-light), so a fan against the light glows
+		DIFFUSE_LIGHT += v_sheet * sheet_trans * clamp(0.25 - dot(NORMAL, LIGHT), 0.0, 1.0) / 1.25 * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 }

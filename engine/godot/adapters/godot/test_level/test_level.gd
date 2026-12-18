@@ -60,13 +60,8 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if game.dress_manifest != "": game.seat_dress()
-	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (switch "grass_v2"; off = the tiles as before)
-	grass = GrassField.new(); grass.name = "Grass"; add_child(grass)
-	grass.girl_fn = func(): return game.girl.centre()
-	grass.girl_capsule_fn = func(): return [game.girl.capsule.centre, game.girl.capsule.axis, game.girl.capsule.half_len] if not game.girl.pose.is_empty() else [game.girl.centre(), Vector3.UP, 0.3]
-	grass.schools = game.school_nodes
-	grass.adopt(game.lagoon)
-	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
+	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (AO_GRASS=0 = the tiles). GameRoot owns it since 12 Dec.
+	grass = game.adopt_grass()
 	_make_teleports()
 	# player UI 0.1.0: pause (Options / Esc), interact (Square / X / E, hold to sample a fish), rumble, remap
 	ui = PlayerUI.new(); ui.name = "PlayerUI"; ui.game = game; ui.reader = game.reader
