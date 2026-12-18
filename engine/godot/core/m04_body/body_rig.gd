@@ -3747,6 +3747,13 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var yaw_err := BM.wrap_pi(mv_yaw - body_yaw)
 	body_yaw = BM.wrap_pi(body_yaw + yaw_err * BM.expk(lerpf(3.6, 6.2, maxf(swim_blend, glide_blend)), dt) + (s.att_yaw_rate * dt * yw if not thalassa_exact else 0.0))     # (swim r9: the motor's turn fed forward)
 	var tread := clampf(s.surface_tread_blend, 0.0, 1.0)
+	# (r2b, B18 12.2-12.4 s: a thigh 427 deg/s, J138) the floor's guards below (raw_near, kick_near: the levelling and the
+	# kick's room near the sand, each given up as the tread stands her up) read the motor's share as it is. They are no
+	# layer of the tread's pose but a judgement of the room she has, and each has its own spring after it (0.28 s); on
+	# the share with inertia they held 0.15 s longer, thrown into shallow water by a wave the swim pose's legs folded
+	# forward for the floor (a foot's goal 0.5 m ahead of her hips, not 0.4 m behind) while her legs' move onto the swim
+	# pose was under way, and the move had to turn
+	var tread_m := tread
 	# (motion10 r2b; monkey seed 2001, 13.93 s: the tick the surface took her, falling in, the drawn trunk's pitch rate
 	# stepped 60 deg/s) ROOT: the tread's share is eased toward 1 at a rate (m02: 6.5 /s), a state with no inertia, so
 	# it starts with its full speed the tick the surface has her, and every layer of her pose that gives way to the
@@ -3794,7 +3801,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		# spine spring lag ~0.5 s), so she arrived still half upright with her hips at the sand and her legs in it.
 		# Judge the clearance she will have 0.9 s on, at the speed she is sinking.
 		clear_above += s.vel.y * 0.9
-	var raw_near := (1.0 - smoothstep(0.68, 1.95, clear_above)) * (1.0 - tread)
+	var raw_near := (1.0 - smoothstep(0.68, 1.95, clear_above)) * (1.0 - tread_m)
 	# (lever 5, the descent) near the sand the swimmer sees the floor and trims against it herself (m02 floor_own: while
 	# she kicks, or keeps her trim let go): her pitch and her legs stay the motor's there, and this levelling (a pose
 	# blend on the clearance 0.9 s on, which drew round 8's dive onto the sand as a fall) gives way to it
@@ -3809,7 +3816,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	# trail 5-8 cm under her hips and sweep 6-8 cm under that, so with 0.10 m of sole clearance a full kick needs her hips
 	# about 0.30 m up (KICK_ROOM; 0.75 m had it shrink with her fins 0.6 m clear)
 	var hip_clear := clear_above - (_kick_eye_dy if not thalassa_exact else 0.30)
-	kick_near = clampf(kick_near_spring.step((1.0 - smoothstep(KICK_ROOM.x, KICK_ROOM.y, hip_clear)) * (1.0 - tread), 0.28, dt), 0.0, 1.0) if not thalassa_exact else near_bottom
+	kick_near = clampf(kick_near_spring.step((1.0 - smoothstep(KICK_ROOM.x, KICK_ROOM.y, hip_clear)) * (1.0 - tread_m), 0.28, dt), 0.0, 1.0) if not thalassa_exact else near_bottom
 
 	var brh := BM.right(body_yaw)
 	var sfr := brh.cross(support_n)
