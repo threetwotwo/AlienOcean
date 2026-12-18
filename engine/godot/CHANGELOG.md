@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (14 Dec 2026, style A lever A8, WON blind A52 7.1 v 6.7 / 7.0 v 6.4): schools stack in depth in shallow water instead of lying in one flat sheet
+- Root: the depth band (depth_lo off the floor, surface_clear under the surface, 2 BL soft edges) needs ~8-10 BL of water; the
+  2.4 m lagoon is 4.7 trevally BL, so zlo > zhi and both edges became one stiff spring pressing every fish to a single height
+  (flat floor: fish y p10-p90 0.02 m). The lead's G3 critics (both runs) named "one flat sheet at one height" the next fish hold.
+- Fix (school_sim, every species): where the clearances take more than 45 % of the column, both shrink in proportion and the soft
+  edges become a quarter of the band (band_fit, default on; golden traces keep abs_depth). New S29: 2.4 m water, 160 trevally:
+  thickness 0.02 -> 0.44 m, nobody within 0.3 m of surface or floor; planted old band fails. The test sets band_fit through school_node.overrides.
 ## 0.6.0-dev (14 Dec 2026, style A round A7b, WON blind): a pale pectoral instead of a dark tick on every fish
 - Lead's A31 hold: the pectoral was an identical dark tick on every fish ("a row of stamped commas"). fin_flank 0.5 (nemo fins):
   fins over the flank, ahead of the anal fin (fin_flank_x), take the flank's light in its tint. Blind A51 (clean shots 0.5.2):
