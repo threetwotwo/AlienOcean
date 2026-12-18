@@ -1,5 +1,18 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (18 Dec 2026, aquarium sandbox round 6): tanks seen through real window optics; the gallery lit by its tanks
+- Root of the glass artifacts (doubled edges, offset sheets, mirror blobs): the water volume looked up what lay behind the glass
+  in the finished frame (screen-space refraction and mirror), wrong for anything off screen or hidden. Port view
+  (look/port_view.gdshaderinc): in a windowed tank seen from air every lit vertex moves onto its air ray (exact flat-port solve,
+  tools/probes/port_view_check.py) at its true water path; the water skips its lookups (AO_PORT_GEOM=0 = old path). Outside
+  tanks POSITION is the plain transform, so the lagoon draws as before. POSITION is written on every path (a partial write
+  collapsed every object outside a tank in the first build).
+- WaterVolume window light (window_light_k): diffuse spots outside the pane on room layer 2 from the window's luminance x area.
+- DressCell seat rays mask to layer 1 (static ground): a coral was seated on the manta blockout swimming over it.
+- Aquarium profile round 6: great tank 26 x 6 x 20 m, gallery lit only by its tanks, great lamps x0.65 (near sand 86.8 -> 82.0 L*),
+  display reef wall habitat with damsels and a wrasse, waterline behind the fascia, near-black walls; schools keep their record's
+  home radius. Checks in sandboxes/aquarium/PASS.md round 6.
+
 ## 0.6.0-dev (18 Dec 2026, scene integrator): style A is the game default (Gary 18 Dec 17:08Z "Style A should be the default now")
 - New adapters/godot/ao_style.gd (AoStyle.current()): the one place the game reads AO_STYLE. Unset = "nemo" (style A, baseline A35);
   AO_STYLE=off|none|legacy|today = the pre-flip look (what unset drew before); any other name passes through. The 12 game readers
