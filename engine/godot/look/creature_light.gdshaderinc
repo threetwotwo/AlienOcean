@@ -121,13 +121,19 @@ void light() {
 	vec3 cl_alb = ALBEDO / max(cl_fill, vec3(1e-6));
 	vec3 cl_N = cl_flat > 0.0 ? normalize(cl_n) : NORMAL;
 	float nl = clamp(dot(cl_N, LIGHT), 0.0, 1.0);
-	vec3 li = mix(1.0, ATTENUATION, cl_shadow) * LIGHT_COLOR * k;   // cl_shadow 1 = today's
+	// cl_shadow softens only the SUN's shadow. For a local light (omni / spot) Godot's ATTENUATION also holds the distance falloff and
+	// the spot cone, so mixing it toward 1 let a lamp light fish at any distance and from behind its cone (aquarium, 18 Dec: room spots
+	// aimed away from the tank turned the trevally blue; at night the dive light would reach fish outside its beam). Local lights
+	// take ATTENUATION whole; the sun is unchanged.
+	float att = LIGHT_IS_DIRECTIONAL ? mix(1.0, ATTENUATION, cl_shadow) : ATTENUATION;
+	vec3 li = att * LIGHT_COLOR * k;   // cl_shadow 1 = today's
 	float nd = nl;
 	if (cl_bands > 0.5) {
 		// two bands: lit, or shade (turned away OR in shadow, the shadow itself one of the two values): the shade band never drops
 		// to the shadow's own value, so the soft filter's penumbra and self-shadow noise in a dense school can't speckle flat paint
-		float lit = smoothstep(0.02, 0.22, dot(cl_N, LIGHT)) * mix(1.0, smoothstep(0.25, 0.75, dot(vec3(ATTENUATION), vec3(0.3333))), cl_shadow);
-		li = LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
+		// (sun only: a local light keeps its falloff / cone / shadow in li, as above)
+		float lit = smoothstep(0.02, 0.22, dot(cl_N, LIGHT)) * (LIGHT_IS_DIRECTIONAL ? mix(1.0, smoothstep(0.25, 0.75, dot(vec3(ATTENUATION), vec3(0.3333))), cl_shadow) : 1.0);
+		li = (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
 	}
 	if (cl_own_fill > 0.5) {
 		SPECULAR_LIGHT += cl_dalb * nd * li / PI;
