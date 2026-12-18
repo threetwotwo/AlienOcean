@@ -76,6 +76,15 @@ const STYLES := {
 		"par": {"col_root": Color(0.11, 0.19, 0.10), "col_mid": Color(0.31, 0.43, 0.24), "col_tip": Color(0.55, 0.63, 0.39),
 				"col_old": Color(0.58, 0.60, 0.40), "col_margin": Color(0.62, 0.68, 0.48), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
 				"thin_start": 2.5, "thin_end": 12.0}},
+	# G4 trial (18 Dec, Fable in-game gap 5 "seagrass hue flips green -> yellow between views"): measured grass Lab hue (coherence_shots
+	# masks) key 155 / wide 154 / girl 167 but gate 128: the near meadow shows G2's own olive-tan tips (col_tip/col_old/col_brown h 105-115)
+	# with little water between, the far one is greened by the water. The backlight is not it (sun overhead: a backlight-own-hue trial
+	# moved 0.01 % of pixels). G4 = G2's lightness and chroma at sea-green hues (Lab h 136-147: mid L43 C30 h147, tip L61 C32 h142, ageing h136-140), the hue the far
+	# meadow already shows through the water, so near and far blades read as one plant. (Halfway-to-A1 hues moved the gate only 128 -> 131.)
+	"nemo_g4": {"w": 0.030, "keep": 0.48, "n": [2, 3], "fan": 0.26, "gap": 0.012,
+		"par": {"col_root": Color(0.10, 0.20, 0.117), "col_mid": Color(0.25, 0.433, 0.283), "col_tip": Color(0.433, 0.617, 0.433),
+				"col_old": Color(0.45, 0.583, 0.433), "col_margin": Color(0.55, 0.683, 0.517), "tile_col_mix": 0.15, "saturation": 0.9, "min_px": 3.5,
+				"thin_start": 2.5, "thin_end": 12.0, "col_brown": Color(0.333, 0.45, 0.30)}},
 	# G3 trial (blind A11: G2 blade bases "card-cut squared" ending "in dark stubs on the sand"): nemo + root sheath taper and sand-dusted roots.
 	"nemo_g3": {"w": 0.030, "keep": 0.48, "n": [2, 3], "fan": 0.26, "gap": 0.012, "root_taper": 0.55,
 		"par": {"col_root": Color(0.11, 0.19, 0.10), "col_mid": Color(0.31, 0.43, 0.24), "col_tip": Color(0.55, 0.63, 0.39),

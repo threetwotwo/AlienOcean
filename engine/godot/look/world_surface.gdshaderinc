@@ -38,6 +38,7 @@ struct WsG {
   float gDbgMode;
   float gRex;
   float gStochOff;
+  float gEdgeK;
   float3 rfN;
   float3 rfAlb;
   float rfAo;
@@ -60,6 +61,7 @@ WsG wsNewG() { WsG Wg_;
   Wg_.gDbgMode = 0.;
   Wg_.gRex = 1.3;
   Wg_.gStochOff = 0.;
+  Wg_.gEdgeK = 0.;
   Wg_.rfN = float3(0.);
   Wg_.rfAlb = float3(0.);
   Wg_.rfAo = 1.;
@@ -433,15 +435,28 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
   // FILTERED PATCH EDGES (surfaces thread 12 Dec; coherence critique r13: pixel-edged blotches at 5-20 m). Every patch mask below is a
   // threshold on noise; a threshold narrower than a pixel's share of the field steps per pixel. The finest inputs (0.33 m field F03, the
   // 0.30 m rock tile height) fade to their mean as a pixel grows towards them, and every threshold band widens with the footprint.
-  float wb = 0.02 + 0.10*sat(Wg_, fp/0.10), kro = 1. - sat(Wg_, fp/0.02);   // kro: the tile's cm relief is a shoreline cue only within arm's reach; past ~1 cm pixels it frays the edge per pixel
+  float wb = 0.02 + 0.10*sat(Wg_, fp/0.10), kro = 1. - sat(Wg_, fp/0.02);
+  // SAND EDGE BY THE SHARE'S OWN RATE (surfaces thread 18 Dec; Fable in-game critique 5/5 + level tool r22: the atoll sand/rock edge hard
+  // and stair-stepped at 5-40 m). The share is per vertex (TerrainPaint) on 0.5-2 m triangles, so where it climbs 0 -> 1 inside one
+  // triangle (pond rims, flat tops) two faults follow: (a) the band +-wb is narrower than the share's step per PIXEL, so the edge is one
+  // hard pixel; (b) the noise pushes s by a fixed amount in SHARE units, which on a steep share is a few cm of ground, so the edge keeps
+  // the triangles' straight runs. Root fix in the rule itself: sw = the share's change per pixel (screen derivatives, taken here where
+  // flow is uniform) widens every sand threshold to at least one pixel; gm = the share's change per METRE scales the noise so the
+  // shoreline wanders ~EDGE_WANDER m of ground whatever the triangle size; and the sand side of the band is wider (EDGE_FILM in s),
+  // so the sand thins to a film over the rock towards its edge instead of stopping at a line. Off: G.edgeK = 0.
+  float sw = abs(ddx(shr)) + abs(ddy(shr));
+  float gm = sw / max(abs(ddx(P.x)) + abs(ddy(P.x)) + abs(ddx(P.y)) + abs(ddy(P.y)), 1e-5);   // share per metre (ground), ~
+  float ek = Wg_.gEdgeK;
+  float ew = 1. + ek*max(gm*0.6/0.50 - 1., 0.);   // noise reach x ew: the noise's +-0.5 of s spans >= 0.6 m of ground
+  float wbs = max(wb, ek*0.75*sw), film = ek*0.12;   // kro: the tile's cm relief is a shoreline cue only within arm's reach; past ~1 cm pixels it frays the edge per pixel
   // ONLY WHAT COUNTS (Optimise, 12 Nov): on pure sand (share 1, facing up) nothing of the rock is read or computed; where sand is only a dusting on a rock top, no ripples, debris or grains are computed.
   // exact bounds, not guesses: s = share + e*(noise +- 0.225 from the rock height); if even the lowest possible s is over the threshold the pixel is sand whatever the rock tile says
-  bool pureSand = up > 0.80 && shr + e*((F6 - 0.5)*0.45 - 0.535) > 0.531 + wb;
+  bool pureSand = up > 0.80 && shr + e*ew*((F6 - 0.5)*0.45 - 0.31) - e*0.225 > 0.531 + wbs + film;
   float F1 = 0.5, F1b = 0.5, F03 = 0.5, sandM = 1., ledge = 0.;
   if (!pureSand) {
     float2 f12 = fbm3v(Wg_, P/1.2 + 31.7); F1 = fbS(Wg_, f12.x); F1b = fbS(Wg_, f12.y);
     F03 = fb(Wg_, P/0.33 + 5.3 + 1.2*(float3(F1, F1b, F6) - 0.5)); F03 = lerp(0.5, F03, 1. - sat(Wg_, fp/0.12));
-    if (up > 0.80 && shr + e*((F1 - 0.5)*0.50 + (F6 - 0.5)*0.45 + (F03 - 0.5)*0.12 - 0.225) > 0.531 + wb) pureSand = true;
+    if (up > 0.80 && shr + e*ew*((F1 - 0.5)*0.50 + (F6 - 0.5)*0.45 + (F03 - 0.5)*0.12) - e*0.225 > 0.531 + wbs + film) pureSand = true;
   }
   if (!pureSand) {
     float wall = 1. - smoothstep(0.55, 0.80, up), seam = 0.;
@@ -457,8 +472,8 @@ WsSurf GroundBlend(inout WsG Wg_, float3 P, float3 N, float fp0, WsGround G,
     float3 rd = toLin(Wg_, rc)/G.mRock; rd = lerp(f3(Wg_, lum(Wg_, rd)), rd, 0.35); rd = lerp(f3(Wg_, 1.), rd, 0.8);
     // 1. sand share: the export's smooth per-vertex share, pushed about by world noise where it is undecided, then decided per pixel
     //    against the rock's own height, so sand lies in the rock's lows and the edge is a grown shoreline, never the 0.5 m raster
-    float s = shr + e*((F1 - 0.5)*0.50 + (F6 - 0.5)*0.45 + (F03 - 0.5)*0.12 + 0.45*(0.5 - ro.b)*kro);
-    sandM = smoothstep(0.47 - wb, 0.53 + wb, s) * smoothstep(0.50, 0.78, up);
+    float s = shr + e*ew*((F1 - 0.5)*0.50 + (F6 - 0.5)*0.45 + (F03 - 0.5)*0.12) + e*0.45*(0.5 - ro.b)*kro;
+    sandM = smoothstep(0.47 - wbs, 0.53 + wbs + film, s) * smoothstep(0.50, 0.78, up);
     // COST (12 Nov): where the pixel is wholly sand (sandM exactly 1) the sand below replaces every rock value, so nothing past the share is computed
     if (sandM < 1.) {
     // 2. rock: bare, darker in its cavities; on walls level beds that wander and pinch, and a few steep joints
