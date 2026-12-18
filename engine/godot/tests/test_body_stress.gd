@@ -873,7 +873,11 @@ func _start_next() -> bool:
 	if fault == "armstroll" or fault == "landmain": rig.world_foot_placer.key_amp = false     # planted: the stroll's arm swing at every walking speed (J142)
 	if fault == "swayback": rig.neutral_spine_w = 1.0     # (motion 10 r2) planted: the stand-in's whole neutral spine on the real body's mesh (main: J144, under AO_GIRL_BODY=mpfb)
 	if fault == "leanback": rig.stand_lean_fault = -0.10     # planted: the trunk carried 6 deg back of plumb (J143)
-	if fault == "ttlflat": rig.ttl_accel = false     # planted: the stance look ahead at this tick's speed (the run start lurch, J145)
+	if fault == "ttlflat":     # planted: the run start lurch as it was (J145): the stance look ahead at this tick's speed, and none of what has since been put under the first step of a run
+		# (motion 10 r2, second half: the look ahead alone now throws the foot 69 m/s2 at 60 Hz against 22 clean and 70
+		# allowed, because the start hold lands that step under her and the swing's pace is a state; with those and the
+		# swing's own clock off as well it is the behaviour the gate was built on, 105 m/s2)
+		rig.ttl_accel = false; rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false; rig.world_foot_placer.swing_pace = false
 	if fault == "startlunge": rig.world_foot_placer.start_hold = false     # planted: the first landing of a run laid out as a walk's at speed (the pelvis sinks to it, J146)
 	if fault == "landlurch":     # planted: the next three together (the branch before them: each one's timing depends on the others)
 		rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false; rig.world_foot_placer.swing_pace = false

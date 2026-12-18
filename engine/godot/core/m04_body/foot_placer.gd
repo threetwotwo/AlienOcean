@@ -1137,7 +1137,17 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# out. Solved anew on every tick's stance budget to the end, which moves a few ms a tick, a hundredth
 				# of a second over the two or three ticks left was a doubling of the pace and back, tick about: the foot
 				# came down in a stutter, B48a 14.4 s)
-				if left_t > PACE_COMMIT: f.pacc = 2.0 * ((1.0 - f.t) - f.pace * left_t) / (left_t * left_t)
+				# (what runs out is a pace nobody has re-timed: a landing moved by more than a tick is a new landing, however
+				# little is left. B12 at 30 Hz: stepping off the 10 cm step the foot she stood on had 0.25 s, then 0.07; the
+				# swing, with 0.05 s to go, ran on as set for a tick and was then thrown down in one (a tenth of its way),
+				# short of its spot, and went again at once while the other foot was dragged 39 mm)
+				var ph_left: float = 1.0 - f.t
+				var disc: float = f.pace * f.pace + 2.0 * f.pacc * ph_left
+				var left_was: float = (ph_left / maxf(f.pace, 1e-4)) if absf(f.pacc) < 1e-4 else ((sqrt(maxf(disc, 0.0)) - f.pace) / f.pacc)
+				if left_t > PACE_COMMIT: f.pacc = 2.0 * (ph_left - f.pace * left_t) / (left_t * left_t)
+				elif absf(left_t - left_was) > sdt:
+					var left_s: float = maxf(left_t, minf(left_was, 2.0 * sdt))
+					f.pacc = 2.0 * (ph_left - f.pace * left_s) / (left_s * left_s)
 				var pacc: float = f.pacc
 				t_raw = f.t + maxf(f.pace * sdt + 0.5 * pacc * sdt * sdt, 0.0)
 				f.pace = maxf(f.pace + pacc * sdt, 0.0)
