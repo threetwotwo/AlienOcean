@@ -208,6 +208,8 @@ class Hand:
 	var n := Vector3.UP
 	var fing := Vector3.FORWARD
 	var guard := false
+	var tail := false        # its hand-back is still running out (w not yet 0) under the kind it had: see _begin
+	var tail_rel := false    # ... whose target is held against the shoulder (a pose kind's)
 	var ts := Vector3.ZERO   # smoothed target (world for surface kinds, from the shoulder for pose kinds)
 	var tv := Vector3.ZERO
 	var ts_init := false
@@ -935,7 +937,17 @@ func _frame_carry(h: Hand, dt: float) -> Quaternion:
 		h.qs = ((Quaternion(off / ol, ol) if ol > 1e-9 else Quaternion()) * qg).normalized()
 	return h.qs
 
+func _tail(h: Hand) -> void:
+	if h.kind != "" and h.w >= 1e-4 and fault != "tailcut":
+		h.tail = true; h.tail_rel = h.kind in POSE or h.rel
 func _begin(h: Hand, kind: String, phase: String) -> void:
+	# (motion 10 r2 drawn, B93 walking on from under the ceiling: the elbow 36 mm in one tick at 9.25 s) ROOT: a hand
+	# was "done" at 2 % of its weight (the state machine's threshold, below), and done meant not drawn: what was left
+	# of the blend (2 % of the metre between a hanging hand and the ceiling: a centimetre of hand, three of the elbow
+	# of a nearly straight arm) and the reflex's own elbow solve were dropped in that tick. The state is free at 2 %;
+	# the drawing runs the weight out to nothing on the target it had (tail)
+	if kind == "": _tail(h)
+	else: h.tail = false
 	h.kind = kind; h.phase = phase; h.t = 0.0; h.episode_t = 0.0; h.notice_t = NOTICE; h.off_t = 0.0
 	if kind == "": h.goal = 0.0; h.guard = false; h.ts_init = false; h.rel = false; h.tact = false; h.tilt_off = Vector3.ZERO; h.tilt_s = -1.0
 
@@ -1076,6 +1088,7 @@ func _surface_state(h: Hand, c: Dictionary, allow: float, sh: Vector3, L: float,
 				if h.lift < top * 0.7: h.goal = 1.0
 			if h.w < 0.02:
 				h.phase = "cooldown"; h.cool = TOUCH_COOL if h.tact else COOLDOWN; h.t = 0.0
+				_tail(h)
 				h.kind = ""; h.guard = false; h.ts_init = false; h.rel = false; h.tact = false; h.tilt_off = Vector3.ZERO; h.tilt_s = -1.0
 				h.goal = 0.0
 
@@ -1213,7 +1226,7 @@ func stumble(strength: float) -> void:
 
 # ------------------------------------------------------------------ apply
 func _target_world(h: Hand, sh: Vector3) -> Vector3:
-	return sh + h.ts if (h.kind in POSE or h.rel) else h.ts + h.tilt_off
+	return sh + h.ts if (h.kind in POSE or h.rel or (h.tail and h.tail_rel)) else h.ts + h.tilt_off
 
 ## fend: whatever placed the hand (the animation, a reflex easing in or out), no point of the palm or fingers goes
 ## into the surface beside it. The hand is pushed out along the surface's normal by a soft floor: with c the clearance
@@ -1327,7 +1340,8 @@ static func _turn_part(rel: Quaternion, t: float) -> Quaternion:
 func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 	for k in ["L", "R"]:
 		var h: Hand = hands[k]
-		var live := h.w >= 1e-4 and h.kind != ""
+		if h.w < 1e-4: h.tail = false
+		var live := h.w >= 1e-4 and (h.kind != "" or h.tail)
 		var arm: Dictionary = pose["arm" + k]
 		var sh: Vector3 = pose["shoulder" + k]
 		var hm: Transform3D = pose["hand" + k + "Mat"]
@@ -1382,7 +1396,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 func pin_skeleton(rig, skel: Dictionary) -> void:
 	for k in ["L", "R"]:
 		var h: Hand = hands[k]
-		var live := h.w >= 1e-4 and h.kind != ""
+		var live := h.w >= 1e-4 and (h.kind != "" or h.tail)
 		var sd: String = k.to_lower()
 		var ua: Transform3D = skel["upperarm_" + sd]
 		var la: Transform3D = skel["lowerarm_" + sd]

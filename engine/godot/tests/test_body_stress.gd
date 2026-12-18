@@ -958,12 +958,16 @@ func _start_next() -> bool:
 	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
 	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
 	if fault == "lvlfade": rig.world_foot_placer.level_step = false     # planted: the level walk handed to the flat-footed steps by the clock, with a swing in flight (the landing moved and its time cut, the pelvis let down to it)
+	if fault == "prestall": rig.world_foot_placer.pre_join = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)
+	if fault == "airfold": rig.air_fold_fault = true     # planted: a folded swing leg loses its hip range the tick she leaves the ground (the foot pulled forward and let go again)
+	if fault == "airstop": rig.world_foot_placer.air_carry = false     # planted: a foot in flight stands still the tick she leaves the ground, then is drawn to its air pose from rest
+	if fault == "vaulthole": rig.world_foot_placer.vault_order = false     # planted: the vault plans no drop where a swing's furthest reach lies behind a foothold she has yet to pass (turning on the spot: the pelvis let go from the bottom of the fall)
 	if fault == "gaitsnap": rig.world_foot_placer.gait_ease = false     # planted: the gait phase's error at a contact taken up fastest in its first tick (the hands snap at each contact)
 	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)
 	if fault == "clockswap": rig.world_foot_placer.swing_clock = false     # planted: a swing in flight handed to the other clock (walk / run) the tick the gait changes (the braking plant's lurch, J146)
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
-	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch", "tailcut"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
 	if OS.has_environment("BS_NOFOLD"): rig.sand_fold = false     # (rethink L3) probe: no sand fold, the sand's contact alone keeps the legs out
 	if OS.has_environment("BS_NOSAND"): rig.sand_contact = false     # (rethink L3) probe: the legs as before lever 3
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare

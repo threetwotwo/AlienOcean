@@ -42,6 +42,9 @@ class Foot:
 	var pace := 0.0          # (motion10 r2) 1/s: how fast the swing's phase runs now (0: not begun), see swing_pace
 	var run_clock := false   # (motion10 r2) the swing was begun on the run's clock (a stance, then a flight), set at lift-off: see swing_clock
 	var unroll_w := 0.0      # how much of the level walk's unroll schedule this swing has, set at lift-off
+	var was := Vector3.ZERO  # where it was last tick, and how fast it moved (world, m/s)
+	var vel := Vector3.ZERO
+	var air_v := Vector3.ZERO     # the speed a swing had as she left the ground, run out in the air (see air_carry)
 	var lvl := 1.0           # the level-walk weight of this foot's step (its swing and the stand after it), taken at its lift-off
 	var lvl0 := 1.0          # the weight it left the ground with (its roll onto the ball was the step before's)
 	# (a swing is a point that moves: a change of landing spot never moves it. Fable review 4 Dec: the landing target
@@ -185,6 +188,7 @@ const VAULT_SLOPE := 0.40     # m per m of her travel: the steepest the plan fal
 const VAULT_CARRY_HL := 0.05   # s: half-life over which a change of footholds eases out
 var vault_prm: Array = []      # last tick's plan: the footholds ahead and behind (world xz), the fall, where it is lowest
 var vault_carry := Vector2.ZERO     # what a change of footholds left to ease out (m, m/s)
+var vault_order := true             # tests: false leaves the plan's hole (stress --fault vaulthole): no drop where the lowest point lies behind a foothold still ahead
 var vault_bp := Vector2(NAN, NAN)   # the foothold behind her (world xz)
 var fd_heel := 0.0
 func heel_pivot(tp: float) -> Vector2:
@@ -361,6 +365,9 @@ func foot_tilt(x: float, z: float, fyaw: float, hyaw: float) -> float:
 	if n.y < 0.56: return 0.0
 	return atan(-(n.x * -sin(fyaw) + n.z * -cos(fyaw)) / n.y) * smoothstep(0.70, 0.95, cos(BM.wrap_pi(fyaw - hyaw)))
 var lean_ff := true
+var air_carry := true    # (tests: false, stress --fault airstop) a swinging foot keeps its speed as she leaves the ground
+const AIR_CARRY_S := 0.06    # s: over which that speed runs out (the air pose's pull comes on over the same 60 ms)
+var pre_join := true     # (tests: false, stress --fault prestall) the roll's first tick carries on from the lean's last
 const LEAN_FF := 4.0
 var walk_lvl_last := 0.0     # level walking weight and planned swing time, last tick (for preswing_roll)
 var planned_last := 0.4
@@ -1135,6 +1142,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# half of ROCKER_MAX by lift-off, and the look ahead counts on all of it. The follower gets the curve's own
 			# motion, as the arm swing's does (lever 1), and carries only what is left over: where the roll starts)
 			if is_finite(pre_tgt) and is_finite(f.pre_prev): f.toe_pitch += pre_tgt - f.pre_prev
+			elif pre_join and lean_ff and target_filter != null and is_finite(pre_tgt) and is_finite(f.lean_prev) and ppk <= 0.0: f.toe_pitch += clampf(pre_tgt - f.lean_prev, -LEAN_FF * sdt, LEAN_FF * sdt) * (1.0 - rc)
 			elif lean_ff and target_filter != null and not is_finite(pre_tgt) and is_finite(f.lean_prev): f.toe_pitch += clampf(late_peel - f.lean_prev, -LEAN_FF * sdt, LEAN_FF * sdt) * (1.0 - rc)
 			f.lean_prev = NAN if is_finite(pre_tgt) else late_peel
 			f.pre_prev = pre_tgt
@@ -1435,6 +1443,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		for pair in [["L", -1.0], ["R", 1.0]]:
 			var f: Foot = feet[pair[0]]
 			var sg: float = pair[1]
+			if j.airTime <= sdt * 1.5: f.air_v = f.vel if (f.stepping and air_carry and target_filter != null) else Vector3.ZERO
 			f.stepping = false
 			f.t = 1.0
 			var lead: bool = sg == j.leadSide
@@ -1510,6 +1519,13 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# pelvis at 120 Hz off the ledge. The pull comes on over the first 60 ms)
 			ak *= lerpf(1.0, smoothstep(0.0, 0.06, j.airTime), j.launchRun)
 			f.cur = Vector3(lerpf(f.cur.x, tgt.x, ak), lerpf(f.cur.y, tgt.y, ak), lerpf(f.cur.z, tgt.z, ak))
+			# (motion 10 r2 drawn, B39 running off a ledge: the knee of the leg in flight stopped and turned in a tick)
+			# ROOT: a swing is a point that moves, and the air's follower is first order: it has no speed of its own.
+			# The foot coming up behind her at 2.5 m/s (heel recovery) stood still the tick she left the ground, and
+			# was then drawn to its air pose from rest. It leaves the ground with the speed it had, run out over
+			# AIR_CARRY_S while the air pose's pull comes on
+			f.cur += f.air_v * sdt
+			f.air_v *= exp(-sdt / AIR_CARRY_S)
 			f.planted = Vector3(f.cur.x, lp.y, f.cur.z)
 			f.yaw = BM.wrap_pi(f.yaw + BM.wrap_pi(fyaw - f.yaw) * BM.expk(10.0, sdt))
 			f.toe_pitch = lerpf(f.toe_pitch, toe, BM.expk(11.0, sdt))
@@ -1895,11 +1911,17 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			if sa <= 0.0 or am <= 0.0 or sa - sb < 1e-3: return 0.0
 			var span: float = sa - sb
 			var s_at: float = (at.x - lp.x) * vdx + (at.y - lp.z) * vdz
+			# (motion 10 r2 drawn, B12 turning on the step: the pelvis 6 cm up in one tick, calf 116 mm at 5.38 s) ROOT: the
+			# plan had a hole. The swing's furthest reach was read with her hip 12 mm past the foot she stood on; then
+			# she turned, and along her new travel that point lay BEHIND a foothold she had still 3 mm to go to: neither
+			# "falling to the lowest point ahead" nor "past the foothold, rising", so no drop at all, from the bottom
+			# of the fall. The lowest point is never before the foothold the fall starts from: it is at it
+			if vault_order and vault_early: s_at = maxf(s_at, sb)
 			var xp: float = clampf((s_at - sb) / span, 0.0, 0.8)
 			# (the fall, to the lowest point: from the foothold behind, or from sooner where the swing's furthest reach
 			# comes with her hip hardly past that foothold, a late or hurried step: no steeper than VAULT_SLOPE)
 			if not vault_early: xp = maxf(xp, 0.2)
-			if (s_at > 0.0 or not vault_early) and -sb < xp * span + 1e-6 and (vault_early or sb < 0.0):
+			if (s_at > 0.0 or not vault_early or (vault_order and sb >= 0.0)) and -sb < xp * span + 1e-6 and (vault_early or sb < 0.0):
 				var fall: float = maxf(xp * span, am * 0.5 * PI / VAULT_SLOPE) if vault_early else maxf(xp, 0.2) * span
 				var sf: float = sin(0.5 * PI * clampf(1.0 - (sb + xp * span) / fall, 0.0, 1.0))
 				return am * sf * sf
@@ -2202,6 +2224,10 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	j.wristLagR = lerpf(j.wristLagR, tgt_wr, BM.expk(10.5, sdt))
 	j.headLookDip = lerpf(j.headLookDip, tgt_dip, BM.expk(8.5, sdt))
 
+	for key in ["L", "R"]:
+		var fv: Foot = feet[key]
+		fv.vel = (fv.cur - fv.was) / maxf(sdt, 1e-4)
+		fv.was = fv.cur
 	var fl_: Foot = feet.L
 	var fr_: Foot = feet.R
 	return {

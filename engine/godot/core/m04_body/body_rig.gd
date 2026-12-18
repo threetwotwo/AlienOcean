@@ -62,6 +62,7 @@ const ADD_STANCE := 24.0     # deg
 const ADD_RATE := 150.0      # deg/s (as HIP_EXT_RATE)
 const SWING_PASS := 0.09     # m between the two ankles as the swing passes (two shins and 2 cm)
 var add_lim := {"L": ADD_SWING, "R": ADD_SWING}
+var air_fold_fault := false     # tests: the heel-recovery allowance ends with the swing (stress --fault airfold)
 var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground weight of the walking hip-extension hold
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
 var plant_off := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # where the contact touched down, against where the plant puts it
@@ -7425,9 +7426,15 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var want_e: float = 0.0 if fst.stepping or s.shore_is_airborne else lvl * clampf(fn.y * 4.0 - 3.0, 0.0, 1.0)
 			ext_hold[fk_e] = lerpf(float(ext_hold[fk_e]), want_e, BM.expk(8.0, sdt))
 			hip_ext = lerpf(hip_ext, lerpf(30.0, 46.0, air_b), float(ext_hold[fk_e]))
-		if not thalassa_exact and fst.stepping:
+		if not thalassa_exact and (fst.stepping or (s.shore_is_airborne and not air_fold_fault)):
 			# (run, heel recovery: the limit is on the line from hip to ankle. With the knee folded 110 deg that line
 			# points 40 deg back while the thigh hangs about straight down, so the folded swing leg is given more of it)
+			# (motion 10 r2 drawn, B39 running off a ledge with a foot folded behind her: D3, the knee 4-5 cm forward
+			# and back four times in 0.1 s) ROOT: the allowance was the SWING's, and a swing ends the tick she leaves the
+			# ground: the foot is still folded behind her (heelKick 0.8, let down over the next third of a second) and
+			# the air's own range (46 deg) comes in with the air blend. Between the two the limit sank (rate-limited
+			# below: 40 -> 36 deg over three ticks, and back) and pulled the folded foot 6-11 cm forward for four
+			# ticks. The allowance is the folded leg's, on the ground or off it
 			hip_ext = lerpf(hip_ext, maxf(hip_ext, 42.0), loco.get("runGait", 0.0) * clampf(fst.heelKick, 0.0, 1.0))
 		if not thalassa_exact:
 			# ROOT (B39 sprint off a ledge at 120 Hz): the limit is made of switched parts (the heel-recovery boost ends
