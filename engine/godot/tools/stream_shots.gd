@@ -287,7 +287,11 @@ func _next() -> void:
 func _tick() -> void:
 	if si < 0 or si >= shots.size(): return
 	wait += 1
-	if g.streamer == null or (g.streamer.pending.is_empty() and g.streamer.queue.is_empty()): settled += 1
+	var quiet: bool = g.streamer == null or (g.streamer.pending.is_empty() and g.streamer.queue.is_empty())
+	if quiet:   # reef cells too: each draws its colonies over frames and picks them on a worker (ReefCell.idle)
+		for c in _reef_cells(root):
+			if not c.idle(): quiet = false; break
+	if quiet: settled += 1
 	else: settled = 0
 	if settled < settle_n or wait < 20: return
 	var p: String = out.path_join(shots[si][0] + ".png")
@@ -300,3 +304,8 @@ func _tick() -> void:
 		else: nf += 1
 	print("SHOT %s (live %d, far %d, after %d frames)" % [p, nl, nf, wait])
 	_next()
+
+func _reef_cells(n: Node, out := []) -> Array:
+	if n is ReefCell: out.append(n)
+	for k in n.get_children(): _reef_cells(k, out)
+	return out
