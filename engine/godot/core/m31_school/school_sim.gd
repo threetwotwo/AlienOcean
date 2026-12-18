@@ -279,6 +279,9 @@ func step(env: Dictionary = {}) -> void:
 	var core_pack: float = p.get("core_pack", 0.0)
 	var core_R: float = maxf(float(p.get("core_R", 4.0)), 0.5)
 	var sp_on := d0_spread > 0.0 or core_pack > 0.0
+	var strag_share: float = p.get("straggler_share", 0.0)
+	var strag_att: float = p.get("straggler_att", 0.35)
+	var strag_space: float = p.get("straggler_space", 2.0)
 	var sc_c := _centre() if core_pack > 0.0 else Vector3.ZERO
 	var aT: float = p.alert_T
 	if not env.is_empty():
@@ -370,6 +373,11 @@ func step(env: Dictionary = {}) -> void:
 		# and no two fish keep quite the same distance): each fish its own spacing (d0_spread, a fixed per-fish factor from its
 		# index, no random draw so the golden traces hold) and a packed core (core_pack: spacing x (1 - core_pack) at the centre,
 		# x 1 at core_R from it). Both 0 = the paper's even spacing.
+		# A10 stragglers (A37 critics: "a few stragglers"): a fixed share of fish (by index hash, no random draw) answer their
+		# neighbours' pull at straggler_att x and keep straggler_space x the spacing, so they trail at the school's edge.
+		var gai := 1.0
+		if strag_share > 0.0 and calm[i] > 0.95 and fposmod(float(i) * 0.754877 + 0.13, 1.0) < strag_share:   # a startled straggler rejoins
+			gai = strag_att; d0i *= strag_space
 		if sp_on:
 			d0i *= 1.0 + d0_spread * (2.0 * fposmod(float(i) * 0.618034 + 0.31, 1.0) - 1.0)
 			if core_pack > 0.0:
@@ -381,7 +389,7 @@ func step(env: Dictionary = {}) -> void:
 			var cv := ei.dot(rh)
 			var w := wk[q] / wsum
 			var dla := d * inv_la
-			var fa: float = g_att * (d - d0i) / (1.0 + dla * dla) * (1.0 + eps * cv)
+			var fa: float = g_att * gai * (d - d0i) / (1.0 + dla * dla) * (1.0 + eps * cv)
 			if d < d0i: fa *= 3.0
 			var dll := d * inv_lal
 			var fl := ali_gain * (d + 0.3) * exp(-dll * dll) * 0.5 * (1.0 + cv)
