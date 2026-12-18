@@ -881,16 +881,6 @@ func _start_next() -> bool:
 	if fault == "groundstep": rig.world_foot_placer.arrive = false     # planted: the land gait steps from the tick she grounds, at her swim's speed
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)
-	if fault == "startlunge": rig.world_foot_placer.start_hold = false     # planted: the first landing of a run laid out as a walk's at speed (the pelvis sinks to it, J146)
-	if OS.has_environment("XF"):     # TEMP
-		for xf in OS.get_environment("XF").split(","):
-			if xf == "hold": rig.world_foot_placer.start_hold = false
-			if xf == "clock": rig.world_foot_placer.swing_clock = false
-			if xf == "fore": rig.world_foot_placer.gait_fore = false
-			if xf == "ttl": rig.ttl_accel = false
-			if xf == "pace": rig.world_foot_placer.swing_pace = false
-	if fault == "landlurch":     # planted: both of the next two (the branch before them: each one's timing depends on the other)
-		rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false
 	if fault == "clockswap": rig.world_foot_placer.swing_clock = false     # planted: a swing in flight handed to the other clock (walk / run) the tick the gait changes (the braking plant's lurch, J146)
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
