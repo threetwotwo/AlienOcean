@@ -1,16 +1,19 @@
-## Screen AO gate 0.1.0 (ao thread, 28 Nov 2026). CORTAO is the default AO (Gary, 28 Nov), so Godot's SSAO is off and only
+## Screen AO gate 0.1.1 (ao thread, 28 Nov 2026). CORTAO is the default AO (Gary, 28 Nov), so Godot's SSAO is off and only
 ## materials that apply AO = min(AO, screen_ao(SCREEN_UV)) (look/screen_ao.gdshaderinc) get ambient occlusion. A lit shader
 ## without it silently gets none. Checks:
-##   G1 every lit spatial shader (.gdshader, not unshaded) in the game folders calls screen_ao(
+##   G1 every lit spatial shader (.gdshader, not unshaded) in the game folders calls screen_ao(, except blended surfaces that
+##      write no depth (render_mode blend_* + depth_draw_never: the screen AO there is the occlusion of what is behind them)
 ##   G2 no game script builds a StandardMaterial3D / ORMMaterial3D unless it is unshaded (those can't read the screen AO)
 ## Game folders: adapters, blockout, fish, look, world_dress, scenes, core (tools/ and tests/ set up their own environments).
-## Planted fault: --fault noinc adds a lit shader without screen_ao to the scan, which must fail G1.
+## Planted faults: --fault noinc adds a lit shader without screen_ao to the scan, which must fail G1; --fault nodepth the same with
+## depth_draw_never but no blend (the glass exemption must not cover it).
 ## Run: godot --headless --path . --script res://tests/test_screen_ao_gate.gd [-- --fault noinc]     exit 0 = all green
 extends SceneTree
 
 const DIRS := ["res://adapters", "res://blockout", "res://fish", "res://look", "res://world_dress", "res://scenes", "res://core"]
 const OWN_ENV := ["res://scenes/probe_shot.gd"]   # standalone probe scene with its own default environment, not the game's
 const PLANTED := "shader_type spatial;\nrender_mode cull_back;\nvoid fragment() { ALBEDO = vec3(0.5); }\n"
+const PLANTED_NODEPTH := "shader_type spatial;\nrender_mode cull_back, depth_draw_never;\nvoid fragment() { ALBEDO = vec3(0.5); }\n"   # depth_draw_never without a blend mode: still needs screen AO
 
 func _walk(dir: String, ext: String, out: Array) -> void:
 	var d := DirAccess.open(dir)
@@ -24,6 +27,12 @@ static func lit_without_ao(src: String) -> bool:
 	if not src.contains("shader_type spatial"): return false
 	var rm := RegEx.new(); rm.compile("render_mode[^;]*unshaded")
 	if rm.search(src) != null: return false
+	# (look thread 18 Dec, nightly red on the aquarium glass): screen AO is computed from the opaque depth buffer, so at a blended
+	# surface that writes no depth (glass_pane, tube_glass: reflection-only skins) it is the occlusion of what lies BEHIND it.
+	# Such a surface can't take it; the gate covers lit surfaces that are in the depth buffer.
+	var rt := RegEx.new(); rt.compile("render_mode[^;]*depth_draw_never")
+	var rb := RegEx.new(); rb.compile("render_mode[^;]*blend_")
+	if rt.search(src) != null and rb.search(src) != null: return false
 	return not src.contains("screen_ao(")
 
 func _initialize() -> void:
@@ -38,6 +47,7 @@ func _initialize() -> void:
 	for p in shaders:
 		if lit_without_ao(FileAccess.get_file_as_string(p)): bad_sh.append(p)
 	if fault == "noinc" and lit_without_ao(PLANTED): bad_sh.append("<planted>")
+	if fault == "nodepth" and lit_without_ao(PLANTED_NODEPTH): bad_sh.append("<planted nodepth>")
 	var bad_gd: Array = []
 	var re := RegEx.new(); re.compile("(StandardMaterial3D|ORMMaterial3D)\\.new\\(\\)")
 	for p in scripts:
