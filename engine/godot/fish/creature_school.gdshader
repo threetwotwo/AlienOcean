@@ -189,8 +189,8 @@ uniform float glint_cap = 0.0;
 uniform float glint_small = 0.7;
 varying float cl_flank;
 // Round A7 (blind A36, A6b won; both critics: "every fish is the same value: stamped"; "the pectoral is an identical dark tick on
-// every fish"). tone_spread: each fish's coat value x (1 +- tone_spread), from a hash of its drawn scale (per fish and constant:
-// the sim's size x the drawn size factor; the same in every LOD, so no flicker when a fish changes LOD). 0 = off.
+// every fish"). tone_spread: each fish's coat value x (1 +- tone_spread), from a hash of its index in the school (per fish and
+// constant, the same in every LOD, so no flicker when a fish changes LOD). 0 = off.
 // fin_flank: the fins lying over the flank (the sickle pectoral; below fin_flank_y, so not the dorsal) take this share of the
 // flank's light (mir_spread's, in the flank tint): a bluefin trevally's pectoral is a pale translucent sickle, not a dark tick
 // (A6b lifted the flank under it, so the unlit fin drew the stamp). 0 = off.
@@ -252,7 +252,9 @@ void vertex() {
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
 	cl_flank = smoothstep(flank_lo.x, flank_lo.y, normalize(NORMAL).y) * (1.0 - smoothstep(flank_hi.x, flank_hi.y, normalize(NORMAL).y));
-	float sc_hash = fract(sin(length(MODEL_MATRIX[0].xyz) * 9173.31) * 43758.5453);
+	// the fish's id rides in INSTANCE_CUSTOM.r's whole turns (school_node: fposmod(phase, TAU) + TAU x (index % 16); the swim
+	// only takes sin of it). A7c measured nothing: MODEL_MATRIX's scale read ~0 here, so the old scale hash was one value for all.
+	float sc_hash = fract(floor(INSTANCE_CUSTOM.r / 6.2831853 + 0.001) * 0.618034 + 0.31);   // golden-ratio sequence: no large numbers (the sin x 43758 hash lost its fraction here: one value for every fish)
 	cl_tone = 1.0 + tone_spread * (2.0 * sc_hash - 1.0);
 	cl_finfl = fin_flank * smoothstep(fin_flank_y.x, fin_flank_y.y, VERTEX.y) * smoothstep(fin_flank_x.x, fin_flank_x.y, VERTEX.x);
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);

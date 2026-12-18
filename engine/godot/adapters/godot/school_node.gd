@@ -380,7 +380,8 @@ func _draw(alpha: float) -> void:
 		var mm: MultiMesh = mms[lod]
 		var k: int = counts[lod]
 		var xf := Transform3D(fish_basis(drawn_heading(i), _bank[i]).scaled(Vector3(r, r, r)), pos)
-		var cd := Color(_swim_ph[i], look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(_swim_ph[i], look_amp[i], look_bend[i], _d_s[i])
+		var phid := fposmod(_swim_ph[i], TAU) + TAU * float(i % 16)   # the swim phase, with the fish's id in its whole turns (per-fish tone)
+		var cd := Color(phid, look_u[i], look_bend[i], look_amp[i]) if has_asset else Color(phid, look_amp[i], look_bend[i], _d_s[i])
 		mm.set_instance_transform(k, xf)
 		mm.set_instance_custom_data(k, cd)
 		counts[lod] = k + 1
