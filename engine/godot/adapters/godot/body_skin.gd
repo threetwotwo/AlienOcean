@@ -24,7 +24,7 @@ const STANDIN_ROUGHNESS := 0.6
 ## UV.x skin (face, hands, feet), UV.y the suit's one warm accent (a stripe down each side of the torso and the outside of
 ## each limb), UV2.x a painted feature that keeps its vertex colour (eyes, lashes, mouth, brow, soles). STAND-IN (R15) paint,
 ## from bone weights and bone-local position.
-static var STYLE := OS.get_environment("AO_STYLE")
+static var STYLE := AoStyle.current()
 var style_masks := STYLE == "nemo"
 
 const BONES := ["pelvis", "spine_01", "spine_02", "spine_03", "neck_lower", "neck_upper", "head", "eye_l", "eye_r", "lid_l", "lid_r", "jaw",

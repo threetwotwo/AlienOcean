@@ -379,7 +379,7 @@ func _apply_lut(path: String) -> void:
 	print("coherence_shots: LUT %s (%d^3) on the game environment" % [path.get_file(), n])
 
 func _apply_style() -> void:
-	var st := OS.get_environment("AO_STYLE")
+	var st := AoStyle.current()
 	if OS.get_environment("AO_MSAA") == "4": root.msaa_3d = Viewport.MSAA_4X   # 0.5.0: MSAA off by default, as in the game (FSR1 + TAA, no MSAA); 4x drew a dotted bright rim on silhouettes against water
 	if OS.get_environment("AO_AO") != "" and g.world_root != null: g.world_root.set_ao(OS.get_environment("AO_AO"))   # ssao | cortao | off (as lagoon_shots)
 	_apply_lut(OS.get_environment("AO_COH_LUT"))

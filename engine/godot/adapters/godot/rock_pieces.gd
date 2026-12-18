@@ -1,4 +1,4 @@
-## Rock pieces 0.2.0 (0.2.0: native decode + paint on the worker threads, any rock-mesh/2 block (the caves, level design R19); 0.1.1: paint from the rock's own form, TerrainPaint.rock_paint with the builder's per-vertex sky; level design thread, 11 Dec 2026, round 4: the Wall face): draws the 3-D rock World Maker's S3 stage grew
+## Rock pieces 0.3.0 (0.3.0: reads rock-mesh/3, the builder's pond share per vertex for the sediment paint (level design R22); 0.2.0: native decode + paint on the worker threads, any rock-mesh/2 block (the caves, level design R19); 0.1.1: paint from the rock's own form, TerrainPaint.rock_paint with the builder's per-vertex sky; level design thread, 11 Dec 2026, round 4: the Wall face): draws the 3-D rock World Maker's S3 stage grew
 ## over the streamed ground (tools/worldmaker, lib/rock_wall.js; descriptor block "rock", format alien-ocean/rock-mesh/2: per-vertex sky bytes after the indices). The
 ## island grid under the rock was recessed by the same build (never holed), so the rock is the only surface there and the live
 ## ground and its collider need no change. Pieces sit on 64 m island tiles in two levels: lod 0 (0.5 m field) near, lod 1 (1 m
@@ -19,8 +19,10 @@ func build(w: WorldHeight, painter: TerrainPaint, ground: Material, block = null
 	if blk.is_empty() or not blk.has("file"): return false
 	var path := w.source_dir.path_join(String(blk.get("file", "")))
 	var b := FileAccess.get_file_as_bytes(path)
-	if String(blk.get("format", "")) != "alien-ocean/rock-mesh/2":
-		push_error("RockPieces: rock block format %s, this reader reads alien-ocean/rock-mesh/2" % blk.get("format", "")); return false
+	var fmt := String(blk.get("format", ""))
+	if fmt != "alien-ocean/rock-mesh/2" and fmt != "alien-ocean/rock-mesh/3":
+		push_error("RockPieces: rock block format %s, this reader reads alien-ocean/rock-mesh/2 and /3" % fmt); return false
+	var v3 := fmt.ends_with("/3")   # /3 (level design R22): the vertex byte = 0 under rock, else 128 + 127 x pond (sediment share); /2 = 0/255 sky
 	if b.size() < 8 or b.slice(0, 4).get_string_from_ascii() != "AORP":
 		push_error("RockPieces: %s is not a rock-mesh/2 file" % path); return false
 	var mat: Material = ground
@@ -49,9 +51,11 @@ func build(w: WorldHeight, painter: TerrainPaint, ground: Material, block = null
 		for v in nv:
 			var vp := Vector3(fp[3 * v] + ox, sy + fp[3 * v + 2], -fp[3 * v + 1] + oz); var vn := Vector3(fn[3 * v], fn[3 * v + 2], -fn[3 * v + 1])
 			verts[v] = vp; nrm[v] = vn
-			var sk := skb[v] / 255.0
-			col[v] = painter.rock_paint(vp, vn, sk)
-			var rc := painter.rock_cover(vn, sk); sub[2 * v] = rc.x; sub[2 * v + 1] = rc.y
+			var bv: int = skb[v]
+			var sk := (1.0 if bv >= 128 else 0.0) if v3 else bv / 255.0
+			var pd := (maxf(0.0, bv - 128.0) / 127.0) if v3 else 1.0
+			col[v] = painter.rock_paint(vp, vn, sk, pd)
+			var rc := painter.rock_cover(vn, sk, pd); sub[2 * v] = rc.x; sub[2 * v + 1] = rc.y
 		var idx: PackedInt32Array = q.idx
 		var ntq: int = q.nt
 		for t in ntq:   # the builder winds counter-clockwise seen from outside; Godot's front faces are clockwise

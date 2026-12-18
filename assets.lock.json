@@ -871,10 +871,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "1d5af06387fb235d4546f7a2e6dff6b7",
-   "bytes": 27082,
-   "store": "project files assets/world/island_r21/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3 + R21 Outer Wall grown as coral generations: grow.framework, plates + size spread, unsupported rock falls; R18 Arch, R19/R20 caves + pillars)"
+   "md5": "a61dbd6d0d80e676fc8cac73b12c3fd4",
+   "bytes": 27281,
+   "store": "project files assets/world/island_r22/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3 + R22 sediment pond paint (rock-mesh/3) + R21 Outer Wall grown as coral generations: grow.framework, plates + size spread, unsupported rock falls; R18 Arch, R19/R20 caves + pillars)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
@@ -941,43 +941,43 @@
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish.glb",
-   "md5": "10f840123446aba4aad27f22ecf4a7d0",
-   "bytes": 2211308,
+   "md5": "061d7f17429b28abc2cf62d2212ff749",
+   "bytes": 2203192,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD1.glb",
-   "md5": "07992a5769f56a75f8f20706033c607f",
-   "bytes": 251992,
+   "md5": "552d382adfd5a5ed1df9830c655ca7f0",
+   "bytes": 251936,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_LOD2.glb",
-   "md5": "408b1f10f7a5b8672c65305e2d73f1f0",
-   "bytes": 156092,
+   "md5": "1a4c75c6af8b27d2ab0be1eb8c7b1658",
+   "bytes": 156036,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_base.png",
-   "md5": "9c239372ad04e4c0b6f12beab9f623fb",
-   "bytes": 43808,
+   "md5": "6df3d40a08c3bebed482d502956eaeef",
+   "bytes": 49495,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_normal.png",
-   "md5": "77cd8f2e0c424dbd02ee826cec63dc56",
-   "bytes": 28770,
+   "md5": "fd77d7c585de86b497cb35797af03102",
+   "bytes": 34449,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
   {
    "path": "engine/godot/assets/creatures/caranx_melampygus_nemo/fish_far_orm.png",
-   "md5": "ec6e30f318114f1120b8ffda488747ce",
-   "bytes": 16638,
+   "md5": "3caaafdbea220fe1f1be6174c430589e",
+   "bytes": 22714,
    "store": "project files assets/creatures/caranx_melampygus_nemo/",
    "built_by": "creatures/maker: python -m creature_maker glb"
   },
@@ -1067,10 +1067,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
-   "built_by": "tools/worldmaker (S3 rock, level design R21: Outer Wall grown as coral generations, Fable design plans/level_design/r21; won blind vs R14) + R18 place rock (The Arch)",
-   "md5": "347e4eb27f19204624e72882e5ec47f3",
+   "built_by": "tools/worldmaker (S3 rock, level design R22: rock-mesh/3, per-vertex pond share for the sediment paint, Fable r22 review; geometry = R21 Outer Wall grown as coral generations) + R18 place rock (The Arch)",
+   "md5": "e8ca71b8a084f0ee056e43aa5b5a63d7",
    "bytes": 8286620,
-   "store": "project files assets/world/island_r21/"
+   "store": "project files assets/world/island_r22/"
   },
   {
    "path": "engine/godot/assets/world/island/cave_rock.bin",
