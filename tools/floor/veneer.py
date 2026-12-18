@@ -12,7 +12,7 @@ import math
 import numpy as np
 from scipy import ndimage
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 
 
 def _sst(a, b, x):
@@ -57,7 +57,9 @@ def bedrock(G, rock, d_rock, r_eq_near, W, hills, U, rng, cam_xy, base=0.0):
     ben = ndimage.gaussian_filter(ben - ben.mean(), 0.06 / res)                  # risers soften over ~12 cm
     ben *= 0.6 * _sst(3.5, 1.0, d_rock) + 0.4                                     # strongest near the reef
     sw = np.zeros(shp)
-    for (x, y) in hills: sw = np.maximum(sw, 0.14 * np.exp(-((G.X - x) ** 2 + (G.Y - y) ** 2) / (2 * 1.0 ** 2)))   # r14: a broad hard rise under each free colony (critic r13: colonies on bare sand)
+    for (x, y) in hills:   # r16 (critic r15: round coaster pads): a LOW OUTCROP under each free colony, long along the flow (1.3 x 0.6 m), lumpy
+        aa = (G.X - x) * u[0] + (G.Y - y) * u[1]; bb = -(G.X - x) * u[1] + (G.Y - y) * u[0]
+        sw = np.maximum(sw, 0.12 * np.exp(-(aa / 1.3) ** 2 / 2 - (bb / 0.6) ** 2 / 2) * (1 + 0.35 * ndimage.gaussian_filter(rng.standard_normal(shp), 0.25 / res) / 0.05 * 0.05))
     # talus: 8-15 cm at the contact, lee-biased, gone by ~1.2 rock radii
     reach = np.clip(1.2 * r_eq_near, 0.5, 1.5)
     env = np.clip(1 - d_rock / reach, 0, 1) ** 1.3 * (0.75 + 0.5 * W) * (~rock)
@@ -65,7 +67,10 @@ def bedrock(G, rock, d_rock, r_eq_near, W, hills, U, rng, cam_xy, base=0.0):
     d30 = _worley_domes(shp, res, rng, 0.30, u); d14 = _worley_domes(shp, res, rng, 0.14, u); d9 = _worley_domes(shp, res, rng, 0.09, u)
     w30 = _sst(0.16, 0.26, D); w9 = _sst(0.14, 0.10, D); w14 = np.clip(1 - w30 - w9, 0, 1)
     clast = w30 * d30 * 0.30 + w14 * d14 * 0.14 + w9 * d9 * 0.09                  # dome height ~ its own size x 0.45
-    R = env * (0.10 + 0.45 * clast) * _sst(0.0, 0.05, d_rock + 0.05)
+    # r17 (critic r16, wide 'zigzag cut-sand walls'): ROOT = Worley clast domes in a 5 cm HEIGHTFIELD: dome rims are vertical
+    # 15-40 cm faces the mesh stretches into pale cliffs. A heightfield cannot hold clasts; the clasts are rubble GEOMETRY
+    # (rubble.glb aprons). The bed keeps a smooth talus apron with gentle 2-4 cm lumps.
+    R = ndimage.gaussian_filter(env * (0.08 + 0.15 * clast) * _sst(0.0, 0.05, d_rock + 0.05), 0.08 / res) * (~rock)
     B = base + ramp + ben + sw + R
     return B, R, D, env
 

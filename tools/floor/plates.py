@@ -98,7 +98,7 @@ def plan_plates(G, mask, rng, keep_out=None, bite=(0.04, 0.08), lam=0.3, open_r=
     return out_plan, plates
 
 
-def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7), lip=1.0):
+def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7), lip=1.0, stepped=0.0):
     """ztop(x, y) -> top height (array). Returns V (n,3), F (m,3), C (n,3) linear colour, from col_fn(x, y, z, kind) kind 0 top 1 side"""
     from shapely.geometry.polygon import orient
     from shapely.geometry import Point
@@ -118,11 +118,16 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7),
     fu = np.asarray(flow, float) / (np.linalg.norm(flow) + 1e-9); lee = np.clip(nrm @ fu, 0, 1)   # r14 (critic r13): undercut down-current
     under = [0.01 + 0.03 * lee, 0.004 + 0.022 * lee, 0.0] + [rl * (1 - np.cos(t_)) for t_ in th]
     dzs = [-foot, np.minimum(-0.045, -rl - 0.02), -rl - 0.004] + [-rl * (1 - np.sin(t_)) for t_ in th]
+    if stepped:   # r16 (critic r15: 0.8's body): riser, one inner terrace (4-10 cm wide at half height), a second riser, hard top edge
+        p_ = stepped; tw_ = 0.04 + 0.06 * np.clip(0.5 + _noise1(s_, rng, 0.6) / 2, 0, 1); h1 = p_ * (0.4 + 0.2 * np.clip(0.5 + _noise1(s_, rng, 0.9) / 2, 0, 1))
+        under = [0.01 + 0.03 * lee, 0.004 + 0.02 * lee, 0.0 * lee, 0.004 + 0 * lee, tw_, tw_ + 0.003, tw_ + 0.006]
+        dzs = [-foot - p_, -p_ - 0.012 + 0 * lee, -p_ + 0 * lee, -p_ + h1 - 0.002, -p_ + h1, -0.003 + 0 * lee, 0 * lee]
+        prof = [None] * len(under)
     rings = [outer - nrm * np.asarray(o_)[..., None] if np.ndim(o_) else outer - nrm * o_ for o_ in under]
     zt = ztop(outer[:, 0], outer[:, 1])
     V = []; F = []; C = []
     for k in range(len(prof)):
-        R = rings[k]; dz = dzs[k]; V.append(np.c_[R, zt + dz]); C.append(col_fn(R[:, 0], R[:, 1], zt + dz, 1 if k < 3 else 0))
+        R = rings[k]; dz = dzs[k]; V.append(np.c_[R, zt + dz]); C.append(col_fn(R[:, 0], R[:, 1], zt + dz, 1 if k < len(prof) - 1 else 0))
     n = len(outer)
     for k in range(len(prof) - 1):
         a0, b0 = k * n, (k + 1) * n
@@ -130,7 +135,7 @@ def plate_mesh(poly, ztop, rng, col_fn, step=0.025, foot=0.15, flow=(0.7, -0.7),
             j = (i + 1) % n
             F.append([a0 + i, a0 + j, b0 + j]); F.append([a0 + i, b0 + j, b0 + i])
     # top: the top-edge ring + a 2.5 cm grid inside it, Delaunay, triangles inside the ring only
-    top = rings[-1]; inner = p.buffer(-0.05 - step)
+    top = rings[-1]; inner = p.buffer(-(0.11 if stepped else 0.05) - step)
     x0, y0, x1, y1 = p.bounds
     gx, gy = np.meshgrid(np.arange(x0, x1, step) + rng.uniform(0, step), np.arange(y0, y1, step) + rng.uniform(0, step))
     gp = np.c_[gx.ravel(), gy.ravel()]

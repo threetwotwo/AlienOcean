@@ -180,3 +180,9 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - Plates SUNK: top = median sand level round the plate minus 0-2.5 cm, lip .6 (thin), sand laps 5-12 cm over ~65 % of the rim and
   banks to the lip outside (20-45 cm), cracks (plates 1.8-2.6 m, 3-5 cm) filled with sand; colour rock x1.12 cooler.
 - Ripples back on open flats (t > 2.5-5 cm, > .25-.4 m from stone); cobble apron at the DOWN-current feet. R16 26/26. Frames f18b.
+
+## 0.16.0 (r16 ask: 0.15 relief + 0.8 pavement body), veneer 0.2.0
+- Plates: 3-6 cm stepped lip with one inner terrace and a hard top edge; sand laps the LEE side only; no halo round pavement; plate colour 12-15 % darker and cooler (frame: plate/fine 0.88 player and wide). Scoured lane from the gate past the free colonies (v13_exposed 0.15); pav share key .28, player .27, wide .36.
+- One rubble family: soft broken chunks in the rock's own colour, tiered 0.24-0.32 / 0.12-0.18 / 0.06-0.10 m over 0.5-1 m at down-current feet, every piece touching the cluster. Low outcrops (1.3 x 0.6 m along the flow) under free colonies instead of round pads.
+- One current: up-current scour bowl, lee drift tail, ripples only on open sand away from stone; shrimp mounds only on flat deep sand.
+- ROOT of the wide "zigzag cut-sand walls" (r16 critic): Worley clast domes written into the 5 cm floor heightfield (veneer talus R) made 15-40 cm vertical rims the mesh stretched into pale cliffs. A heightfield cannot hold clasts: the bed keeps a smooth talus apron (2-4 cm lumps) and the clasts are rubble geometry. Open-floor cells steeper than 0.8: 2,827 -> 578 (the rest are plate lips).
