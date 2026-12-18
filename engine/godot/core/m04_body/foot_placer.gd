@@ -202,6 +202,7 @@ var swing_pace := true        # (motion10 r2) a swing's phase pace is a state; t
 var wade_run := true          # (motion10 r2) no run gait with the water over her knees; tests: false (stress --fault waderun)
 var arrive := true            # (motion10 r2) until her legs carry her out of a swim her feet come with her; tests: false (stress --fault groundstep)
 const ARRIVE_CARRY := 0.97
+var arrive_layout_fault := false     # tests: the arriving feet laid out as a braking foot whatever her speed (stress --fault arrivelayout, J138 on B17)
 var arriving := false
 const PACE_COMMIT := 0.07     # s: with less than this left a swing's pace runs out as it was last set
 var start_hold := true        # (motion10 r2) a landing is held back by the acceleration she will have while she stands on it; tests: false plants the lunge (stress --fault startlunge)
@@ -1552,9 +1553,20 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		if arriving:
 			var vdir := Vector2(vx, vz) / speed if speed > 0.2 else Vector2(fwd_x, fwd_z)
 			var stag_a: float = clampf(speed * 0.08, 0.03, BRAKE_LEAD_MAX)
-			for pair in [["L", -1.0, 1.0], ["R", 1.0, -0.35]]:
+			# (merged round 2: B17 J138, a thigh 513 deg/s at 22.53 s, 0.7 s after she grounded at 3.4 m/s) ROOT: the legs
+			# took her with the feet laid out as a braking foot over a near-stop (lead 0.10 m, trail 0.04 m), while the
+			# land's momentum still carried her at 1.3 m/s. That is no stance a walker has at that speed: the lead foot
+			# had 0.2 s of reach left, so the first step was cut to DUR_MIN (0.65 m in 0.18 s, the swing at twice a walk's
+			# pace). As the legs take her weight they reach out to the double support of the gait she is going on in:
+			# each foot half a step from her hip, a step being what she travels in half a walk cycle (people's swing
+			# share 0.39), the lead foot inside the walk's reach. The trailing foot then steps first with a walk's swing.
+			var half_g: float = clampf(speed * air / (2.0 * 0.39) * 0.5, stag_a, maxf(stag_a, max_reach)) if not arrive_layout_fault else stag_a
+			var carry_w: float = smoothstep(0.0, ARRIVE_CARRY, float(s.get("legsCarry", 1.0)))
+			var lead_a: float = lerpf(stag_a, half_g, carry_w)
+			var trail_a: float = lerpf(0.35 * stag_a, half_g, carry_w)
+			for pair in [["L", -1.0, lead_a], ["R", 1.0, -trail_a]]:
 				var f: Foot = feet[pair[0]]
-				var pp := Vector3(lp.x + rgt_x * pair[1] * hw + vdir.x * stag_a * pair[2], lp.y, lp.z + rgt_z * pair[1] * hw + vdir.y * stag_a * pair[2])
+				var pp := Vector3(lp.x + rgt_x * pair[1] * hw + vdir.x * pair[2], lp.y, lp.z + rgt_z * pair[1] * hw + vdir.y * pair[2])
 				f.stepping = false; f.t = 1.0; f.planted = pp; f.cur = pp; f.from = pp; f.to = pp; f.to_raw = pp; f.down_t = 0.0
 				f.yaw = yaw; f.from_yaw = yaw; f.to_yaw = yaw; f.heel_kick = 0.0; f.toe_pitch = 0.0
 			forced = {"L": 0.0, "R": 0.0}

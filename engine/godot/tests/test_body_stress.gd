@@ -910,6 +910,9 @@ func _start_next() -> bool:
 		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
 	if fault == "ridelean": rig.ride_lean_fault = true     # (motion10 r2) planted: the turn left when a latch ends drawn as the hinge over the hip line (check_drawn D1 on B51a-h, B96: a snap the tick the latch ends)
 	if fault == "legtime": rig.mode_leg_time_fault = true     # (motion10 r2) planted: a leg's move through a change of mode takes ML_T whatever its way (J138 on B18 at 20 and 30 Hz)
+	if fault == "arrivelayout": rig.world_foot_placer.arrive_layout_fault = true     # (motion10 r2 merge) planted: the legs take her out of a swim on a braking foot's layout whatever her speed (J138 on B17: the first step cut to 0.18 s, a thigh 513 deg/s)
+	if fault == "legdrag": rig.mode_leg_drag_fault = true     # (motion10 r2 merge) planted: a leg leaving the ground keeps its swing's speed in the water as in air (J138 on B17 at 120 Hz: a thigh 436 deg/s wading in)
+	if fault == "hipclock": rig.mode_hip_clock_fault = true     # (motion10 r2 merge) planted: her hips stand her up in their own ML_T, her legs later (J138 on B17: the knee at its stop, 615 deg/s)
 	if fault == "airlean": rig.air_lean_fault = true     # (motion10 r2b) planted: the strokes' leans drawn over the water as in it (main's: J136 on the new case, a breach backing up)
 	if fault == "surfpull": rig.surf_pull_fault = true     # (motion10 r2b) planted: at the surface the pitch spring pulls with all its stiffness (main's)
 	if fault == "driftcarve": rig.drift_carve_fault = true     # (motion10 r2b) planted: the drift's curve on her spine is m of carve (J71 turn exit curve_held_s)

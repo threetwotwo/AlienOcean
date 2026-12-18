@@ -5859,6 +5859,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	}
 	var gwb := clampf(s.ground_walk_blend, 0.0, 1.0)
 	_ml_swim(swim_pose, dt, s.pos)
+	_ml_surf = float(s.config.surface_y) if bool(s.config.get("has_surface", true)) else INF     # (motion10 r2 merge) the water a leg leaving the ground moves in
 	if gwb <= 0.005: _head_land_live = false     # (posture)
 	if gwb > 0.005:
 		if not _ml_walk_live and not thalassa_exact and not mode_pitch_fault and not mode_entry_fault:
@@ -6235,6 +6236,10 @@ const ML_KNEE_UP := 0.20           # m: a knee holds her hips up by no more
 const ML_WAIT := 0.02              # s: the step the end waits by
 const ML_TMAX := 1.1               # s: a leg's move on the ground at the longest (JUDGEMENT: two of ML_T)
 const ML_V := 2.0                  # m/s: a swinging leg's speed against her hips (the wading step's own, measured: B17, B18 1.9-2.2)
+const ML_DRAG := 3.2                # 1/m: a leg swinging in water slows at ML_DRAG |u| u, u its ankle's speed through the water. A rod turning about the hip: drag torque 1/8 rho Cd w w^2 L^4 against inertia m L^2 / 3 gives du/dt = 3/8 rho Cd A u^2 / m; her leg A = 0.085 m2 broadside (thigh 0.11 x 0.36, shin 0.08 x 0.34, foot), Cd 1.1, m 11 kg (5.6 kg of leg and as much water carried with it): 3.2 (JUDGEMENT: estimated, not measured)
+var _ml_surf := INF                # the water's surface this step (INF: no surface, all water)
+var mode_leg_drag_fault := false   # planted fault (tests --fault legdrag): a leg leaving the ground keeps its swing's speed in the water as in air (J138 on B17 at 120 Hz)
+var mode_hip_clock_fault := false  # planted fault (tests --fault hipclock): her hips' move on the ground keeps its own ML_T whatever her legs need (J138 on B17)
 var mode_leg_time_fault := false   # planted fault (tests --fault legtime): a leg's move its one time whatever its way
 const ML_VIN := 0.6                # share of ML_T from which the goal's own speed is matched in full
 const ML_TP := 1.0                 # s: after the game moved her the blend's legs are the weight's (ground_walk_blend is home in 0.7 s)
@@ -6337,12 +6342,35 @@ func _ml_go(key: float, g: Vector3, p0: Vector3, v0: Vector3, vg0: Vector3, have
 		_ml_st[key] = {"p": p0, "v": v0, "a": Vector3.ZERO, "g": g - vg0 * dt, "vg": vg0, "T": T, "t": -dt, "w0": (w_was - wd) if have else 0.0, "tf": wd,
 			"Tmax": (T if mode_leg_time_fault else (ML_TMAX if _ml_g == 1 else maxf(T, 0.9 * _ml_rem)))}
 	var q: Dictionary = _ml_st[key]
+	if key == 0.0 and _ml_g >= 0 and not mode_hip_clock_fault:
+		# ONE CLOCK FOR HIPS AND LEGS (merged round 2: B17 J138, a knee opening 615-668 deg/s at 22.05 s, 0.25 s after she
+		# grounded at 3.4 m/s). ROOT: on the ground her hips came to the walk pose's in ML_T while a leg whose way needs
+		# more (ML_V: a trailing foot to bring 0.9 m forward against a goal carried on at her speed) took its own longer
+		# time. Her hips rose 2.3 m/s and went on over a foot still 0.4 m behind them: the hip-to-ankle line grew at
+		# 1.8 m/s until the leg was at its full length and the knee met its stop (44 -> 26 deg in one tick). It is the
+		# legs that stand her up: her hips arrive when her legs do. Two smooth moves of one shape over one time keep the
+		# line between their ends between where it starts (a trailing leg, within its length) and where it ends (standing),
+		# so the leg is never stretched past itself. (stress --fault hipclock plants the hips' own ML_T)
+		for lk in [-1.0, 1.0]:
+			if _ml_st.has(lk): q.T = clampf(maxf(float(q.T), float(_ml_st[lk].T)), float(q.T), ML_TMAX if _ml_g == 1 else maxf(float(q.T), 0.9 * _ml_rem + float(q.t)))
 	var rem: float = float(q.T) - float(q.t)      # s left, a step ago
 	q.t = float(q.t) + dt
 	# the goal's own speed, eased (ML_VTAU): a goal that jumps is no speed
 	var vg: Vector3 = (q.vg as Vector3).lerp((g - (q.g as Vector3)) / dt, 1.0 - exp(-dt / ML_VTAU)) if dt > 1e-5 else (q.vg as Vector3)
 	if vg.length() > ML_VG_MAX: vg = vg * (ML_VG_MAX / vg.length())
 	q.g = g; q.vg = vg
+	if key != 0.0 and _ml_g == 0 and not mode_leg_drag_fault and _ml_prev.has(key) and _ml_prev.has(0.0) and float((_ml_prev[key].w as Vector3).y) < _ml_surf:
+		# WATER HOLDS A LEG (merged round 2: B17 at 120 Hz, wading in: a thigh 436 deg/s in her hip 0.5 s after she floated
+		# off, the knee 616). ROOT: off the ground her leg's move carried the speed it was drawn with into the water as a
+		# leg in air keeps it: her right foot, mid-swing forward at 2.1 m/s when she lifted off, went on forward 0.2 s
+		# while the kick's ankle it was going to was swinging back under her pitching hips, and had to turn and chase it
+		# at 3.2 m/s (her hips against it) to arrive before the blend ended. A leg in water is braked by it (the water
+		# stands still; her hips move through it): its speed through the water falls at ML_DRAG |u| u, a continuous force,
+		# and the move goes on from the leg as the water left it. (Which tick she lifts off at decides where in its swing
+		# the leg is: the 120 Hz run caught it at its fastest.)
+		var flow: Vector3 = -(_ml_prev[0.0].vw as Vector3)     # the still water, seen from her hips
+		var u: Vector3 = (q.v as Vector3) - flow
+		q.v = (q.v as Vector3) - u * minf(1.0, ML_DRAG * u.length() * dt)
 	var k := 0.0
 	if rem > dt + 1e-6:
 		# (far from the goal the part aims at where the goal is; its motion is matched as the part closes on it, all of it
