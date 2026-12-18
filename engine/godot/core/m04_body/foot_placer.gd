@@ -171,6 +171,7 @@ const RUN_TRACK := 40.0         # rad/s: how fast the pelvis is brought back ont
 ## that dips WALK_BOB_MAX (vault_reach; it was a hand-set 0.285 m, 0.40 leg: with the 4-5 cm an eased swing's end
 ## runs on ahead of a walking hip, a dip of 0.105 leg)
 var brake_walk := false   # tests: true lays the braking plant out of a run as the walk's it will be by then (stress --fault stoplurch: 0.44 m ahead of her hip, the pelvis down to it, J146)
+var vault_early := true    # (tests: --fault vaultsteep) a late step's fall begins before the foothold
 var vault_on := true     # tests: false plants the pelvis the reach safety drops (stress --fault novault)
 var vault_y := 0.0         # m: the vault's height below standing this tick (<= 0)
 const VAULT_SCAN := 8      # points of the swing's remaining plan the furthest reach is read at
@@ -1860,8 +1861,9 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var xp: float = clampf((s_at - sb) / span, 0.0, 0.8)
 			# (the fall, to the lowest point: from the foothold behind, or from sooner where the swing's furthest reach
 			# comes with her hip hardly past that foothold, a late or hurried step: no steeper than VAULT_SLOPE)
-			if s_at > 0.0 and -sb < xp * span + 1e-6:
-				var fall: float = maxf(xp * span, am * 0.5 * PI / VAULT_SLOPE)
+			if not vault_early: xp = maxf(xp, 0.2)
+			if (s_at > 0.0 or not vault_early) and -sb < xp * span + 1e-6 and (vault_early or sb < 0.0):
+				var fall: float = maxf(xp * span, am * 0.5 * PI / VAULT_SLOPE) if vault_early else maxf(xp, 0.2) * span
 				var sf: float = sin(0.5 * PI * clampf(1.0 - (sb + xp * span) / fall, 0.0, 1.0))
 				return am * sf * sf
 			if sb >= 0.0: return 0.0

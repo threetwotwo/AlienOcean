@@ -205,6 +205,17 @@
 ##                        0.64/0.57/0.57/0.46 m/s; --fault novault, the pelvis dropped by the reach safety as the
 ##                        swinging leg runs out: 1.18/1.18/1.12/1.12). J146's stop has --fault stoplurch (the braking
 ##                        plant laid out as a walk's step: 1.79-2.08 m/s at the four rates, limit 1.30)
+##                        Where the walk is the measured gait whole (level ground as far as the rig looks, dry);
+##                        --fault vaultsteep: a late or hurried step's fall begun only at the foothold (B40 after a
+##                        frame hitch 1.60 m/s, B5 strafing round 1.39)
+##                   J150 the heel's rise (motion 10 r2b): walking, a planted foot's drawn heel rise is at most
+##                        LD_HEEL_LAG behind the roll its lean asks (B2 at the four rates: 0.006-0.018 rad; --fault
+##                        leanlag, the roll chased as if it stood still: 0.069-0.098, the trailing knee straightened
+##                        34 -> 21 deg in a tick at the walk's start, tests/check_drawn.py D1 calf 36-38 mm)
+##                   J151 the gait's phase (motion 10 r2b): the error a contact finds is eased in, the share of it
+##                        taken up in the contact's own tick at most LD_PHASE_TAKE per s (B2: 9.3/8.5/5.9/3.5 at
+##                        20/30/60/120 Hz; --fault gaitsnap, an exponential's first tick: 12.6/14.6/17.0/18.4, every
+##                        pose keyed to the phase set off at once, a fingertip 23 mm in a tick)
 ##                   J147 grounding out of a swim (at more than LD_GROUND_MIN) she keeps her speed: her eye, which
 ##                        is the camera, slows by no more than LD_GROUND_DEC over the next LD_WIN. Before: the
 ##                        standing capsule was put into the sloping floor that tick and the slide took the beach for
@@ -303,6 +314,8 @@ const LD_GROUND_DEC := 12.0  # J147: m/s2: the most her eye slows over the LD_WI
 const LD_ARRIVE_S := 0.6     # J148: s after grounding out of a swim (at more than LD_GROUND_MIN)
 const LD_ARRIVE_V := 6.5     # J148: m/s: the fastest an ankle moves against her pelvis in that time
 const LD_SINK_START := 0.90  # J146: m/s: setting off at a run from a stand (the same LD_START_S), the fastest her pelvis comes down, over LD_START_WIN (B81 at 20/30/60/120 Hz: 0.49-0.66; with the first landing laid out as a walk's at speed 1.23-1.62)
+const LD_HEEL_LAG := 0.03    # J150: rad: walking, how far a planted foot's drawn heel rise is behind the roll its lean asks
+const LD_PHASE_TAKE := 11.0  # J151: /s: walking, the share of a contact's phase error taken up in its first tick, per s (eased in: 3.5-9.3 at 120-20 Hz; taken at once by an exponential: 12.6-18.4)
 const LD_WALK_SINK := 0.85   # J149: m/s: walking on at a steady pace on level ground, the fastest her pelvis comes down, over LD_START_WIN
 const LD_SINK_STOP := 1.30   # J146: m/s: and stopping from a run (a run's own landing brings it down at 0.7-1.0; a swing handed to the walk's clock mid-flight, with that lunge's timing, 1.9)
 const LD_START_ACC := 70.0   # J145: m/s2: and it does not rise by more than this from one such span to the next (B81 at 60 Hz: 44 with the look ahead on her acceleration, 105 at this tick's speed; at 30 Hz 36 / 56, at 20 and 120 Hz the planted fault does not show here: the lurch is a matter of which tick the swing learns of it)
@@ -898,6 +911,7 @@ func _start_next() -> bool:
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
 	if fault == "novault": rig.world_foot_placer.vault_on = false     # planted: no height of the walk's own, the pelvis dropped by the reach safety as the swinging leg runs out (J149)
+	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
 	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
 	if fault == "gaitsnap": rig.world_foot_placer.gait_ease = false     # planted: the gait phase's error at a contact taken up fastest in its first tick (the hands snap at each contact)
 	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)
@@ -2334,6 +2348,23 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 			var wdn: float = (float(wy[0][1]) - (pv.y - gm)) / sp_w
 			if wdn > float(c.wsink[0]): c.wsink = [wdn, t]
 	else: c.wy.clear()
+	# J150: the planted foot's heel keeps up with its lean. J151: the gait's phase is not stepped at a contact
+	if not c.has("hlag"): c.hlag = [0.0, 0.0]; c.gp = NAN; c.gpace = NAN; c.gstep = [0.0, 0.0, 0.0]
+	var fpl = rig.world_foot_placer
+	if walk_now:
+		for side in ["L", "R"]:
+			var ff = fpl.feet[side]
+			if not ff.stepping and is_finite(ff.lean_prev) and float(ff.lean_prev) < -0.02 and float(ff.toe_pitch) <= 0.0:
+				var hl: float = float(ff.toe_pitch) - float(ff.lean_prev)
+				if hl > float(c.hlag[0]): c.hlag = [hl, t]
+	# (the tick a foot meets the ground the phase has a new error to take up: the share of it taken in that tick, per s)
+	var g_last: float = maxf(float(fpl.gait_last.L), float(fpl.gait_last.R))
+	if walk_now and float(fpl.gait_w) > 0.5 and is_finite(c.gp) and g_last != float(c.gpace):
+		var g_dc: float = wrapf(float(fpl.gait_p) - float(c.gp), -0.5, 0.5) - dt / float(fpl.gait_T)
+		var g_e0: float = float(fpl.gait_corr) + g_dc
+		if absf(g_e0) > 0.02 and g_dc / g_e0 / dt > float(c.gstep[0]): c.gstep = [g_dc / g_e0 / dt, t, g_e0]
+	c.gpace = g_last
+	c.gp = float(fpl.gait_p)
 	if c.walk_calm > 0.5:
 		if float(c.arm_t0) < 0.0: c.arm_t0 = t; c.arm = {"L": [], "R": []}
 		var u2 := Vector2(vel.x, vel.z) / maxf(hs, 1e-6)
@@ -2411,6 +2442,12 @@ func _land_end() -> String:
 	if c.has("wsink") and float(c.wsink[0]) > 0.0:
 		txt += " walk: pelvis falls at most %.2f m/s (%.2f s);" % [c.wsink[0], c.wsink[1]]
 		if float(c.wsink[0]) > LD_WALK_SINK: _fail("J149", "walking on, her pelvis drops into the step: %.2f m/s down at %.2f s (at most %.2f)" % [c.wsink[0], c.wsink[1], LD_WALK_SINK])
+	if c.has("hlag") and float(c.hlag[0]) > 0.0:
+		txt += " heel behind its lean at most %.3f rad (%.2f s);" % [c.hlag[0], c.hlag[1]]
+		if float(c.hlag[0]) > LD_HEEL_LAG: _fail("J150", "walking, a planted foot's heel rises late: %.3f rad behind the roll its lean asks at %.2f s (at most %.3f)" % [c.hlag[0], c.hlag[1], LD_HEEL_LAG])
+	if c.has("gstep") and float(c.gstep[0]) > 0.0:
+		txt += " gait phase: a contact's error taken up at most %.1f /s in its first tick (%.2f s, %.3f of a cycle);" % [c.gstep[0], c.gstep[1], c.gstep[2]]
+		if float(c.gstep[0]) > LD_PHASE_TAKE: _fail("J151", "walking, the gait's phase is stepped at a contact: its error (%.3f of a cycle at %.2f s) is taken up at %.1f /s in the first tick (at most %.1f)" % [c.gstep[2], c.gstep[1], c.gstep[0], LD_PHASE_TAKE])
 	for sk in ["start", "stop"]:
 		var lim: float = LD_SINK_START if sk == "start" else LD_SINK_STOP
 		if float(c.sink[sk][0]) > 0.0:
