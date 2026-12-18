@@ -13,6 +13,56 @@
   WON both label runs, 7.1 v 6.7 and 6.7 v 6.3; 0.26 % of the frame moved (fish only). School view vs A6b: C5px 2.10 -> 2.10 x.
 - The shader also carries tone_spread (per-fish value, default 0 = off): A7a (diffuse only) measured a tie and is not on.
 
+## 0.6.0-dev (14 Dec 2026, scene integrator): coherence_shots 0.5.2; movers' shadow scatter stays 0.4
+- tools/coherence_shots.gd 0.5.2: AO_COH_VIEWS saves a subset but runs every view, so each view is shot at the full run's frame.
+  Shader TIME (grass sway, caustics, swim waves) and the TAA jitter phase run on the frame count even while the game is paused; a
+  gate,wide-only run differed from the full run on 24 % of the gate frame with no change. Pairs rendered from view subsets before
+  this (school-only fish levers, scatter, tiny shells) compared frames shot at different moments.
+- Scatter 0.4 -> 0.25 (look lever AO_SHADE_SCATTER) first won a subset-run pair, which the clock fault confounded; on full runs it
+  moves 0.16 % of the school view (max 16 levels): tie by measurement, cost unchanged, so not adopted (default stays 0.4).
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): A35 stalked corals keep their grown seat
+- world_dress/dress_cell.gd (surfaces thread 9c91a23): when a conformed skirt is laid and seated items follow it (A32 reseat), a
+  STALKED piece (its foot, the verts within 3 cm of its lowest point, spans under 40 % of its plan) keeps its seat; wide pieces
+  (stones, rubble, mounds) still bed in. On by default; AO_STALK_KEEP=0 turns it off for pairs.
+- Blind: won player/key/gate/wide in both label runs vs A32 (school tie): the table coral keeps its flared foot meeting the
+  bank instead of a pale peg sunk 5 cm into the sand. Record papers/process/coherence/style_a1/a48/critic_fable_a48_stalk_keep.md.
+- A34 = girl suit A23 (main #344, critic_fable_a46_suit).
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): A33 movers' shadows by caster height on by default under style A
+- adapters/godot/mover_shade.gd (look thread 9c65b50): MoverShade.ON is now on whenever AO_STYLE=nemo (AO_MOVER_SHADE=0 turns
+  it off for pairs, =1 forces it on in any style). Movers (fish, the girl) stop casting into Godot's sun map; their shade is
+  a soft pool whose darkness falls with caster height (look/mover_shade.gdshaderinc in sun_under, every receiver).
+- Blind: mover shade vs M31 won player/key/wide/school in both label runs (gate tie): the stamped dash field and hard ring
+  shadows under schools become a soft pool and tint; grounding kept by static contacts. Record
+  papers/process/coherence/style_a1/a45/critic_fable_a45_mover_shade.md. Speed check skipped (Gary 14 Dec 14:36Z).
+- Girl suit A23 (teal-slate, matte) reaches this branch from main (#344, won blind vs A32, critic_fable_a46_suit).
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): A32 foot3 sand bank (won blind vs foot2, both runs)
+- world_dress/lagoon_keyframe.json 1.2.0: foot3 banks (surfaces b7e67e4): higher arch bank (h 0.34, w 1.7, reach 1.9 m) and
+  Bommie_3 (h 0.30), the bank lowered under any roof (bank_soft 3); pieces SB_Skirt_0_v18c_bank_foot3 / SB_Skirt_3_bank_foot3
+  in assets.lock. dress_cell: items seated on a conformed skirt follow its laid surface (reseat). export_pieces = the surfaces
+  builder of fill3 / foot2 / foot3 (skirt_fill, bank_w / bank_reach / bank_soft per item).
+- Blind: foot3 vs foot2+reseat won player/key/gate/wide in both label runs (school tie): foot2's arch stood on squared pillar
+  feet over a dark undercut slot; foot3 buries them with a soft drift seam. Reseat alone vs A31 was a tie. Holds: dark lumpy
+  gate sill, plain shaded bank face, the table coral's stalk foot buried by the reseat. Record
+  papers/process/coherence/style_a1/a43/critic_fable_a43_foot3.md.
+
+## 0.6.0-dev (14 Dec 2026, scene integrator): style A game baseline A31 lands in main (AO_STYLE=nemo)
+- The style A blind chain (plans/look/STYLE_AB.md, A1..A31; each round won a label-swapped blind pair, records in
+  papers/process/coherence/style_a1/) ran on the integrator's tree. Main already had most of it through the look, fish and
+  sand PRs; this brings the rest, so AO_STYLE=nemo alone draws A31 (plus main's wet sand and glint fix, PR 340):
+  - A29 warm palette table: STYLE_A_LUT = look/lut/style_a_v7c_warm.png (style_a_v7c.png = the table before).
+  - A30 sand bank at the arch and Bommie_3 feet (foot2): world_dress/lagoon_keyframe.json 1.1.0 carries the foot2 banks,
+    dress_cell lays conform skirts on the real floor at seat time; A21 fill3 skirts and A20 table v68 pieces now in assets.lock.
+  - Style light law (look/style_light: nemo wrap 0.25) on ground and far seabed, sand skirts' contact shade (contact_k) and
+    sediment skirt (look/sediment_skirt), coarse hard ground (G.rub), filtered patch edges, seagrass root dust, rock grain only
+    where its features read, rock/coral bake tools (bake_surfaces, kf_paint, export_pieces skirts, coral_scene, rock_bommie).
+  - GameRoot owns the seagrass field (adopt_grass), so shot tools draw the game's blades.
+  - coherence_shots 0.5.1: AO_TAA=1 (TAA as on the Mac; every blind pair since A22), AO_AO.
+  - v8 lagoon layout data v0.4.18 (corals on hard ground only, R16).
+- Lost levers stay out (mirror soft/bare/contact, G3 grass, seam trial off by default). Default style (AO_STYLE unset) unchanged.
+
 ## 0.6.0-dev (14 Dec 2026, sand thread round 1): the sea floor is wet sand, not dry paint
 - Gary 14 Dec 06:10Z "warmer ... inviting, alive and soft". The ground paint (BIBLE sand f0e1c0) is dry sand; under water the
   floor now takes the wet law (look/wet_ground.gdshaderinc, Lekner & Dorf 1988, a 0.48): ground_surface, the far sand tiers

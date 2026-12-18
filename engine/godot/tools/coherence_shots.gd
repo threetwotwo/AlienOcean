@@ -11,10 +11,14 @@
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
 ## 0.5.0 (13 Dec): MSAA off by default. With 4x MSAA every silhouette against water got a dotted 1-px bright rim and rock detail
 ##        read softer; the game has no MSAA (FSR1 + TAA). Key A/B: papers/process/coherence/style_a1/a15/msaa_rim_ab.png.
+## 0.5.2 (14 Dec): AO_COH_VIEWS no longer drops views from the run: every view is still set up and waited out, only the
+##   listed ones are saved. Shader TIME (grass sway, caustics, swim waves) and the TAA jitter phase run on the frame count, so a
+##   subset run shot its views at other times than the full run: 24 % of the gate frame differed with no change (gate,wide alone).
+## 0.5.1 (13 Dec): AO_TAA=1 turns TAA on (the game on the Mac runs FSR1 + TAA); every blind pair since A22 renders with it. AO_AO picks the AO mode.
 ## FIXED SHOT SETTINGS (12 Dec, after the aquarium thread found cloud previews shot before TAA settles): settle 48 frames per
 ## view, no MSAA (0.5.0; AO_MSAA=4 for 4x), rendered at 1.5x and filtered down (AO_COH_SS). Every coherence/style critique uses these.
 ## Env: AO_HOUR (default 10.5), AO_COH_SWIM (seconds the girl swims before the shots, default 6), AO_COH_SETTLE (frames per view
-##      before saving, default 48: SDFGI and TAA settle), AO_COH_SS (supersample factor, default 1.5), AO_MSAA=4 (4x MSAA; off by default since 0.5.0), AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
+##      before saving, default 48: SDFGI and TAA settle), AO_COH_SS (supersample factor, default 1.5), AO_MSAA=4 (4x MSAA; off by default since 0.5.0), AO_TAA=1 (TAA as the game, 0.5.1), AO_AO=ssao|cortao|off, AO_COH_VIEWS (comma list, default all), AO_COH_FAULT=flatgirl|warmrock
 ##      (planted faults for LC4: the girl drawn unshaded white; the rocks lit by their own warm unshaded colour).
 ##      AO_STYLE=abzu|nemo is read by the owners' systems (plans/look/STYLE_AB.md switch contract); with AO_COH_STUDY=1 this tool
 ##      also overrides materials with its own STYLE STUDY (a whole-frame MOCK for the style pick, labelled as such; AO_COH_STUDY_SKIP=
@@ -51,6 +55,7 @@ var out := ""
 var dc: DressCell
 var views := []            # [name, kind, a, b, vfov]
 var vi := -1
+var want_views := PackedStringArray()   # AO_COH_VIEWS: the views saved (empty = all); all views are still run (0.5.2)
 var stage := ""
 var wait := 0
 var settle := 24
@@ -98,6 +103,7 @@ func _wait_ready() -> void:
 			if f.ends_with(".scn"): root.add_child(load(reef_dir.path_join(f)).instantiate())
 		print("COH reef cells from ", reef_dir)
 	root.size = Vector2i(roundi(out_size.x * ss), roundi(out_size.y * ss))   # again: the game's window setup resets it
+	if OS.get_environment("AO_TAA") == "1": root.use_taa = true   # 0.5.1: TAA as in the game on the Mac (half_res -> FSR1 + TAA); blind pairs run with it (stipple/jaggies were judging-only, 13 Dec)
 	if lvl.ui != null: lvl.ui.visible = false       # the button prompts are not part of the picture
 	g.input_source = _input                          # the girl swims the lane (the game's pad otherwise)
 	# the girl's lane: the manifest's girl_lane when it has one (v8 layouts move heads into v7c's lane), else v7c's
@@ -120,7 +126,8 @@ func _wait_ready() -> void:
 	var away := kc - home; away.y = 0.0; away = away.normalized()
 	all.append(["school", "fixed", home + away * 4.5 + Vector3(0, -0.3, 0), home, 50.0])
 	for v in all:
-		if want.is_empty() or v[0] in want: views.append(v)
+		views.append(v)   # 0.5.2: every view runs, so each is shot at the same frame (TIME, TAA jitter) as in a full run
+	want_views = want
 	stage = "swim"
 
 func _input(t: float):
@@ -142,7 +149,8 @@ func _process(_d: float) -> bool:
 		"beauty", "mask", "depth":
 			wait -= 1
 			if wait == 0:
-				RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
+				if want_views.is_empty() or views[vi][0] in want_views:
+					RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
 			elif wait < -2:
 				_advance()
 	return false
@@ -254,6 +262,7 @@ func _override(s: String) -> void:
 	cam_env_saved = g.cam.environment; cam_comp_saved = g.cam.compositor
 	g.cam.environment = env; g.cam.compositor = Compositor.new()
 	root.use_taa = false
+	if OS.get_environment("AO_TAA") == "1": root.use_taa = true   # the mask/depth override turned it off
 	var mats := {}
 	for x in root.find_children("*", "GeometryInstance3D", true, false):
 		var p := str(x.get_path())
@@ -372,6 +381,7 @@ func _apply_lut(path: String) -> void:
 func _apply_style() -> void:
 	var st := OS.get_environment("AO_STYLE")
 	if OS.get_environment("AO_MSAA") == "4": root.msaa_3d = Viewport.MSAA_4X   # 0.5.0: MSAA off by default, as in the game (FSR1 + TAA, no MSAA); 4x drew a dotted bright rim on silhouettes against water
+	if OS.get_environment("AO_AO") != "" and g.world_root != null: g.world_root.set_ao(OS.get_environment("AO_AO"))   # ssao | cortao | off (as lagoon_shots)
 	_apply_lut(OS.get_environment("AO_COH_LUT"))
 	# the whole-scene study overrides only on request (AO_COH_STUDY=1): in round 2 the owners' own AO_STYLE candidates are shot
 	if OS.get_environment("AO_COH_STUDY") != "1" or (st != "abzu" and st != "nemo"): return

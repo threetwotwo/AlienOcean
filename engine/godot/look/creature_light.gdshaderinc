@@ -10,6 +10,9 @@
 //   cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); ALBEDO *= cl_fill;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
+// creatures are drawn into the mover shade map (adapters/godot/mover_shade.gd): they must not bind it (Vulkan drops the frame's
+// material sets: the water vanished), so they take no movers' shade (they keep the rocks' shadows from Godot's map)
+#define MS_NO_SHADE
 #include "res://look/sun_under.gdshaderinc"
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // NetK, as the seabed's (1 = the Unreal picture)
 uniform float cl_debug = 0.0;   // checks: 1 = show fract(world position), 2 = show the sun's net factor

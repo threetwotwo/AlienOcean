@@ -31,6 +31,8 @@ uniform vec3 col_old : source_color = vec3(0.50, 0.52, 0.28);    // aged, epiphy
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 // key frame look (tools/lagoon_dress/kf_paint.py grass + the rig's add_sway): every blade droops, pale margins, browning tips
 uniform float droop = 0.75;   // tape grass lies over downstream: arches, not spikes           // share of blade length the tip hangs over at rest (stiffness 1); the key frame meadow droops
+uniform float root_dust = 0.0;          // share of sand tint on the lowest ~10 % of the blade (blind A11: dark stubs on the sand)
+uniform vec3 root_dust_c : source_color = vec3(0.62, 0.60, 0.48);
 uniform float tile_col_mix = 0.35;     // how much the dressing's own vertex colour sets the base (0 = palette only)
 uniform float saturation = 1.0;       // kf_paint used 1.2; the Mac read lime and noisy (Gary 28 Nov), so the palette carries it
 uniform vec3 col_margin : source_color = vec3(0.851, 0.902, 0.627);   // #d9e6a0 leaf margins
@@ -122,6 +124,7 @@ void fragment() {
 	c = mix(c, col_brown, age * smoothstep(0.6, 1.0, h01) * 0.45);
 	float edge = 1.0 - smoothstep(0.0, 0.10, min(edge_u, 1.0 - edge_u));
 	c = mix(c, col_margin, 0.25 * edge);
+	c = mix(c, root_dust_c, root_dust * (1.0 - smoothstep(0.0, 0.15, h01)));
 	ALBEDO = c;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.15;
