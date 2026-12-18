@@ -65,7 +65,6 @@ var add_lim := {"L": ADD_SWING, "R": ADD_SWING}
 var rest_inertia := true     # tests: false reads the arm's rest from this tick's speed (stress --fault armstop)
 var _rest_w := NAN
 var blend_plane_fault := false     # tests: the wading blend's feet stand on one level plane under her centre (stress --fault blendplane)
-var air_fold_fault := false     # tests: the heel-recovery allowance ends with the swing (stress --fault airfold)
 var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground weight of the walking hip-extension hold
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
 var plant_off := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # where the contact touched down, against where the plant puts it
@@ -7429,7 +7428,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var want_e: float = 0.0 if fst.stepping or s.shore_is_airborne else lvl * clampf(fn.y * 4.0 - 3.0, 0.0, 1.0)
 			ext_hold[fk_e] = lerpf(float(ext_hold[fk_e]), want_e, BM.expk(8.0, sdt))
 			hip_ext = lerpf(hip_ext, lerpf(30.0, 46.0, air_b), float(ext_hold[fk_e]))
-		if not thalassa_exact and (fst.stepping or (s.shore_is_airborne and not air_fold_fault)):
+		if not thalassa_exact and fst.stepping:
 			# (run, heel recovery: the limit is on the line from hip to ankle. With the knee folded 110 deg that line
 			# points 40 deg back while the thigh hangs about straight down, so the folded swing leg is given more of it)
 			# (motion 10 r2 drawn, B39 running off a ledge with a foot folded behind her: D3, the knee 4-5 cm forward

@@ -937,6 +937,27 @@ func _frame_carry(h: Hand, dt: float) -> Quaternion:
 		h.qs = ((Quaternion(off / ol, ol) if ol > 1e-9 else Quaternion()) * qg).normalized()
 	return h.qs
 
+## A reflex's arm is solved anew each frame (its own bend carried and turned at BEND_TURN, the pole on its anatomical
+## side, the reach capped): at no weight that solve is still not the animation's arm, whose elbow a swim stroke swings
+## faster than ours follows. So its last END_W of weight is also the share of the solve that is drawn: the elbow comes
+## from and goes back to the animation's own without a step (B93's hand-back 36 mm, B90's 47 mm and 71 deg in a tick,
+## whenever the weight was cut). A fend is drawn whole.
+const END_W := 0.10
+func _end_u(h: Hand, fend: float) -> float:
+	if fault == "tailcut": return 1.0
+	return maxf(_ss(0.0, END_W, h.w), clampf(fend / 0.004, 0.0, 1.0))
+
+func _end_ease(root: Vector3, mid0: Vector3, eff0: Vector3, ik: Dictionary, u: float) -> void:
+	if u >= 1.0: return
+	var a0 := mid0 - root; var a1: Vector3 = (ik.mid as Vector3) - root
+	if a0.length() < 1e-5 or a1.length() < 1e-5: return
+	var mid := root + a0.normalized().slerp(a1.normalized(), u) * lerpf(a0.length(), a1.length(), u)
+	var f0 := eff0 - mid0; var f1: Vector3 = (ik.eff as Vector3) - (ik.mid as Vector3)
+	var aim := eff0.lerp(ik.eff, u) - mid
+	if aim.length() < 1e-5 or f0.length() < 1e-5: return
+	ik.mid = mid
+	ik.eff = mid + aim.normalized() * lerpf(f0.length(), f1.length(), u)
+
 func _tail(h: Hand) -> void:
 	if h.kind != "" and h.w >= 1e-4 and fault != "tailcut":
 		h.tail = true; h.tail_rel = h.kind in POSE or h.rel
@@ -1385,6 +1406,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 			(pose.bodyAxisY as Vector3).normalized(), -(pose.bodyBack as Vector3).normalized(), true)
 		var ik: Dictionary = BM.two_bone(sh, hpos, pole, rig.upper_arm_len, rig.forearm_len, 0.999, 0.0, 138.0)
 		h.mid_p = (ik.mid as Vector3) - sh
+		_end_ease(sh, arm.mid, arm.eff, ik, _end_u(h, 0.0))
 		for key in arm:
 			if not ik.has(key): ik[key] = arm[key]
 		pose["arm" + k] = ik
@@ -1434,6 +1456,7 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 		pole = BM.anat_pole(S, H, pole, cb_s.x * (-1.0 if k == "L" else 1.0), cb_s.y, -cb_s.x.cross(cb_s.y), true)
 		var ik: Dictionary = BM.two_bone(S, H, pole, l1, l2, 0.999, 0.0, 140.0)
 		if live: h.mid_s = (ik.mid as Vector3) - S
+		if live: _end_ease(S, la.origin, hx.origin, ik, _end_u(h, h.fend_s.length()))
 		var u0 := (la.origin - S).normalized(); var u1 := (ik.mid - S as Vector3).normalized()
 		var q1 := Quaternion(u0, u1) if u0.dot(u1) > -0.999 else Quaternion()
 		var f0 := Basis(q1) * (hx.origin - la.origin).normalized()

@@ -46,6 +46,8 @@ class Foot:
 	var vel := Vector3.ZERO
 	var air_v := Vector3.ZERO     # the speed a swing had as she left the ground, run out in the air (see air_carry)
 	var lvl := 1.0           # the level-walk weight of this foot's step (its swing and the stand after it), taken at its lift-off
+	var pre_lead0 := 0.0     # the pre-swing roll's clock as it left the ground (pre_lead, pre_roll_s)
+	var pre_roll0 := 0.12
 	var lvl0 := 1.0          # the weight it left the ground with (its roll onto the ball was the step before's)
 	# (a swing is a point that moves: a change of landing spot never moves it. Fable review 4 Dec: the landing target
 	# jumped 19-47 cm mid-swing on stairs and the stateless lerp(from, to, uh) teleported the foot, 33 m/s)
@@ -307,6 +309,7 @@ func rocker_w() -> float:
 	return rocker_gain * rocker_level
 var level_in := NAN            # the ground's level as the rig reads it this tick (body_rig lvl_walk; NAN: no rig has said)
 var _lvl_new := true           # she has just been put here: the level is the ground's as first read
+var roll_keep := true          # tests: false stops a lifting foot's roll the tick the level changes under it (stress --fault rollstop)
 var level_step := true         # tests: false plants the level eased in by the clock (stress --fault lvlfade)
 var _lvl_due := ""
 func _level_take(walking: bool, sdt: float) -> void:
@@ -375,6 +378,7 @@ var air_carry := true    # (tests: false, stress --fault airstop) a swinging foo
 const AIR_CARRY_S := 0.06    # s: over which that speed runs out (the air pose's pull comes on over the same 60 ms)
 var pre_join := true     # (tests: false, stress --fault prestall) the roll's first tick carries on from the lean's last
 const LEAN_FF := 4.0
+var walk_k_last := 0.0       # ... and that weight but for the ground's level (a foot in the air keeps the level it left the ground with, lvl0)
 var walk_lvl_last := 0.0     # level walking weight and planned swing time, last tick (for preswing_roll)
 var planned_last := 0.4
 func _since_weight(key: String, tau: float) -> float:
@@ -401,7 +405,13 @@ func preswing_roll(key: String, pk: float, tau := 0.0) -> float:
 	## (it came in at the pace of her speed crossing the walk's threshold, walk_lvl 0 -> 1 in a few ticks). A roll
 	## takes its time from when it begins: the other foot's contact or this foot's own start of it (pre_t), whichever
 	## came last. Walking on, the two are the same moment (the foot trails before the other lands) and nothing changes
-	return lerpf(pk, maxf(pk, ROCKER_MAX), walk_lvl_last * smoothstep(-pre_lead, pre_roll_s, minf(_since_weight(key, tau), feet[key].pre_t + tau - pre_lead)))
+	# (a foot that has left the ground goes on with the roll of the step it left from: with the level taken at its
+	# lift-off (level_step) the roll it was in the middle of, 10 deg a tick, stopped dead that tick, B49c 3.43 s)
+	var wl_k: float = walk_k_last * feet[key].lvl0 if (feet[key].stepping and level_step and roll_keep) else walk_lvl_last
+	var keep: bool = feet[key].stepping and level_step and roll_keep
+	var pl: float = feet[key].pre_lead0 if keep else pre_lead     # (and on the clock that roll began on)
+	var pr: float = feet[key].pre_roll0 if keep else pre_roll_s
+	return lerpf(pk, maxf(pk, ROCKER_MAX), wl_k * smoothstep(-pl, pr, minf(_since_weight(key, tau), feet[key].pre_t + tau - pl)))
 func preswing_on(key: String) -> bool:
 	## the planted foot `key` is the trailing one of a double support by the walk's plan: the other foot is in contact
 	## in front (landed last, or within pre_lead of its swing's end)
@@ -904,6 +914,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	pre_wait = maxf(0.0, pre_roll_s - WALK_CREEP_IN * planned)
 	pre_lead = WALK_CREEP_OUT * planned * walk_lvl
 	walk_lvl_last = walk_lvl; planned_last = planned
+	walk_k_last = (rocker_gain * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
 	var traj := trajectory(Vector2(lp.x, lp.z), Vector2(vx, vz), Vector2(dvx, dvz), 0.14, [planned * 0.50, planned, planned * 1.5])
 
 	var ship_roll: float = s.get("shipRoll", 0.0)
@@ -1673,6 +1684,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		f.run_clock = run_now and float(rc_at.call(f.dur, true)) > 0.5
 		f.unroll_w = (rocker_level * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
 		f.lvl0 = rocker_level; f.lvl = rocker_level
+		f.pre_lead0 = pre_lead; f.pre_roll0 = pre_roll_s
 		_lvl_due = key
 		if rb > 0.25:
 			com_vel_y = maxf(com_vel_y, rb * 0.29)

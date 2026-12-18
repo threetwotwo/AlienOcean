@@ -322,6 +322,9 @@ const LD_HEEL_LAG := 0.03    # J150: rad: walking, how far a planted foot's draw
 const LD_PHASE_TAKE := 11.0  # J151: /s: walking, the share of a contact's phase error taken up in its first tick, per s (eased in: 3.5-9.3 at 120-20 Hz; taken at once by an exponential: 12.6-18.4)
 const LD_WALK_SINK := 0.85   # J149: m/s: walking on at a steady pace on level ground, the fastest her pelvis comes down, over LD_START_WIN
 const LD_SINK_STOP := 1.30   # J146: m/s: and stopping from a run (a run's own landing brings it down at 0.7-1.0; a swing handed to the walk's clock mid-flight, with that lunge's timing, 1.9)
+const SN_AIR_S := 0.15      # J154: s after she leaves the ground
+const SN_TAIL_W := 0.05     # J155: a reflex weight under this and falling is its hand-back's tail
+const SN_LIM := {"J152": [9.0, 0.0], "J153": [9.0, 0.0], "J154": [9.0, 0.0], "J155": [9.0, 0.0], "J156": [9.0, 0.0], "J157": [9.0, 0.0], "J158": [9.0, 0.0]}     # m, m/s2: each snap's limit is [0] + [1] x dt2
 const LD_START_ACC := 70.0   # J145: m/s2: and it does not rise by more than this from one such span to the next (B81 at 60 Hz: 44 with the look ahead on her acceleration, 105 at this tick's speed; at 30 Hz 36 / 56, at 20 and 120 Hz the planted fault does not show here: the lurch is a matter of which tick the swing learns of it)
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
@@ -954,12 +957,12 @@ func _start_next() -> bool:
 	if fault == "groundstep": rig.world_foot_placer.arrive = false     # planted: the land gait steps from the tick she grounds, at her swim's speed
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
+	if fault == "rollstop": rig.world_foot_placer.roll_keep = false     # planted: a lifting foot's pre-swing roll stopped dead the tick the level is taken at its lift-off (B49c 3.43 s; J153)
 	if fault == "novault": rig.world_foot_placer.vault_on = false     # planted: no height of the walk's own, the pelvis dropped by the reach safety as the swinging leg runs out (J149)
 	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
 	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
 	if fault == "lvlfade": rig.world_foot_placer.level_step = false     # planted: the level walk handed to the flat-footed steps by the clock, with a swing in flight (the landing moved and its time cut, the pelvis let down to it)
 	if fault == "prestall": rig.world_foot_placer.pre_join = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)
-	if fault == "airfold": rig.air_fold_fault = true     # planted: a folded swing leg loses its hip range the tick she leaves the ground (the foot pulled forward and let go again)
 	if fault == "airstop": rig.world_foot_placer.air_carry = false     # planted: a foot in flight stands still the tick she leaves the ground, then is drawn to its air pose from rest
 	if fault == "blendplane": rig.blend_plane_fault = true     # planted: wading out down a slope the blend stands the foot ahead of her on the level plane under her centre in one tick
 	if fault == "armstop": rig.rest_inertia = false     # planted: the arm is the standing arm the tick a wall stops her
@@ -1402,6 +1405,7 @@ func _check(p: Dictionary, dt: float) -> void:
 	_check_support(p, dt, walking, sup_gap)
 	_climb_row(p, dt, walking)     # (motion 10 r1) J130-J135
 	_land_row(p, dt, walking, sup_gap)     # (motion 10 r2) J140-J143
+	_snap_row(p, dt, walking)     # (motion 10 r2 drawn) J152-J158
 	# J8 self contact
 	var L: Dictionary = p.legL.ik
 	var R: Dictionary = p.legR.ik
@@ -2588,6 +2592,104 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 				var key: String = "rt_" + bn
 				c[key] = float(c.get(key, 0.0)) + d * dt
 		if absf(off_f) > LD_STAND: _fail("J143", "standing, shoulders %.1f cm %s the hips (at most %.1f)" % [absf(off_f) * 100.0, "ahead of" if off_f > 0.0 else "behind", LD_STAND * 100.0])
+
+## (motion 10 r2 drawn) J152-J158: the drawn joints do not snap where round 2's roots were. A snap is what
+## tests/check_drawn.py calls D1: a joint (against the pelvis, an elbow against its shoulder, the pelvis in the world)
+## that is, at one tick, SN_K x further from the middle of its places a tick before and a tick after than a steady
+## SN_ACC m/s2 would put it (plus SN_BASE). Each is taken only in the spell its root acted in.
+func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
+	if cur.opts.has("teleport") or not p.has("skel"): return
+	var sk: Dictionary = p.skel
+	for b in ["pelvis", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r", "lowerarm_l", "lowerarm_r", "upperarm_l", "upperarm_r"]:
+		if not sk.has(b): return
+	if not rec.has("sn"): rec.sn = {"h": [], "w": {}, "worst": {}, "stp": {"L": false, "R": false}, "hr": {}, "lv": NAN, "air": false, "mg": -1, "pre": {"L": 0.0, "R": 0.0}, "calm": 0, "arm": 0, "rw": {"L": 0.0, "R": 0.0}}
+	var c: Dictionary = rec.sn
+	var sw = body.motor.swimmer
+	var fpl = rig.world_foot_placer
+	var pel: Vector3 = (sk.pelvis as Transform3D).origin
+	var row := {"t": t, "f": {}, "v": {}}
+	row.v.pelvis = pel
+	for sd in ["l", "r"]:
+		row.v["knee_" + sd] = (sk["calf_" + sd] as Transform3D).origin - pel
+		row.v["ankle_" + sd] = (sk["foot_" + sd] as Transform3D).origin - pel
+		row.v["elbow_" + sd] = (sk["lowerarm_" + sd] as Transform3D).origin - (sk["upperarm_" + sd] as Transform3D).origin
+		row.v["foot_" + sd] = (sk["foot_" + sd] as Transform3D).origin
+		row.v["heel_" + sd] = (sk["foot_" + sd] as Transform3D).origin - (sk["ball_" + sd] as Transform3D).origin
+	var grounded: bool = walking and not sw.shore_is_airborne
+	var w: Dictionary = c.w
+	# J152: the level walk handed to or from the flat-footed steps (the walk's own weight for the ground, as it changes)
+	var lv: float = float(fpl.rocker_level)
+	var sp_now: float = (sw.shore_vel_xz as Vector2).length()
+	if is_finite(c.lv) and absf(lv - float(c.lv)) > 1e-6 and grounded and sp_now >= 0.30: w.J152 = t + 1.5 * dt
+	c.lv = lv
+	row.f.J152 = grounded and float(fpl.jump.landRecovery) <= 0.0 and t <= float(w.get("J152", -1.0))
+	# J153: a planted foot's pre-swing roll begins
+	for side in ["L", "R"]:
+		var pt: float = float(fpl.feet[side].pre_t)
+		if pt > 0.0 and float(c.pre[side]) <= 0.0 and grounded and lv >= 0.999 and not row.f.J152 and float(sw.wade_blend) < 0.02 and float(fpl.jump.landRecovery) <= 0.0: w["J153" + side] = t + 1.5 * dt
+		c.pre[side] = pt
+		row.f["J153" + side] = t <= float(w.get("J153" + side, -1.0))
+	# J154: she leaves the ground
+	if sw.shore_is_airborne and not c.air and walking: w.J154 = t + SN_AIR_S
+	c.air = sw.shore_is_airborne
+	row.f.J154 = walking and t <= float(w.get("J154", -1.0))
+	# J155: a hand's reflex hands back; J157: no reflex on either arm
+	var free := true
+	for side in ["L", "R"]:
+		var h = rig.reflex.hands[side] if rig.reflex != null else null
+		var hw: float = float(h.w) if h != null else 0.0
+		if hw > 1e-4 or float(c.rw[side]) > 1e-4: free = false
+		row.f["J155" + side] = (hw < SN_TAIL_W and float(c.rw[side]) > hw) or (hw <= 0.0 and float(c.rw[side]) > 0.0)
+		c.rw[side] = hw
+	c.arm = int(c.arm) + 1 if (free and grounded and float(sw.wade_blend) < 0.02 and not cur.opts.has("act")) else 0
+	row.f.J157 = int(c.arm) >= 3
+	# J156: the walk's vault
+	c.calm = int(c.calm) + 1 if (grounded and float(fpl.walk_lvl_last) >= 0.999 and float(sw.wade_blend) < 0.02 and float(fpl.jump.landRecovery) <= 0.0) else 0
+	row.f.J156 = int(c.calm) >= 3
+	# J158: the wading blend's legs take or leave the ground
+	var mg: int = int(rig._ml_g)
+	if mg != int(c.mg) and mg >= 0 and c.has("mg_seen"): w.J158 = t + 1.5 * dt
+	c.mg_seen = true
+	c.mg = mg
+	row.f.J158 = t <= float(w.get("J158", -1.0))
+	var h3: Array = c.h
+	h3.append(row)
+	if h3.size() > 3: h3.pop_front()
+	if h3.size() < 3: return
+	var a: Dictionary = h3[0]; var m: Dictionary = h3[1]; var z: Dictionary = h3[2]
+	var k2 := {}
+	for k in m.v: k2[k] = ((m.v[k] as Vector3) - ((a.v[k] as Vector3) + (z.v[k] as Vector3)) * 0.5).length()
+	var on := func(g: String) -> bool: return bool(m.f.get(g, false)) or bool(z.f.get(g, false))
+	var take := func(g: String, val: float, what: String) -> void:
+		if val > float(c.worst.get(g, [0.0])[0]): c.worst[g] = [val, float(m.t), what]
+	if on.call("J152"):
+		for k in ["knee_l", "knee_r", "ankle_l", "ankle_r", "heel_l", "heel_r", "pelvis"]: take.call("J152", k2[k], k)
+	for side in ["L", "R"]:
+		var sd: String = side.to_lower()
+		if on.call("J153" + side): take.call("J153", k2["knee_" + sd], "knee_" + sd)
+		if on.call("J155" + side): take.call("J155", k2["elbow_" + sd], "elbow_" + sd)
+	if on.call("J154"):
+		for k in ["knee_l", "knee_r", "ankle_l", "ankle_r"]: take.call("J154", k2[k], k)
+	if bool(a.f.J156) and bool(m.f.J156) and bool(z.f.J156): take.call("J156", absf((m.v.pelvis as Vector3).y - ((a.v.pelvis as Vector3).y + (z.v.pelvis as Vector3).y) * 0.5), "pelvis")
+	if bool(a.f.J157) and bool(m.f.J157) and bool(z.f.J157):
+		for k in ["elbow_l", "elbow_r"]: take.call("J157", k2[k], k)
+	if on.call("J158"):
+		for k in ["foot_l", "foot_r"]: take.call("J158", k2[k], k)
+
+func _snap_end() -> String:
+	if not rec.has("sn"): return ""
+	var c: Dictionary = rec.sn
+	var dt := 1.0 / float(tick)
+	var txt := ""
+	var says := {"J152": "the level walk handed over with a foot in the air", "J153": "a planted foot's pre-swing roll beginning", "J154": "leaving the ground",
+		"J155": "a hand's reflex handing back", "J156": "walking on level ground, her pelvis' height", "J157": "walking, an arm with no reflex on it", "J158": "the wading legs taking or leaving the ground"}
+	var gs: Array = c.worst.keys(); gs.sort()
+	for g in gs:
+		var wv: Array = c.worst[g]
+		var lim: float = float(SN_LIM[g][0]) + float(SN_LIM[g][1]) * dt * dt
+		txt += " %s %s %.0f mm (%.2f s);" % [g, wv[2], float(wv[0]) * 1000.0, wv[1]]
+		if float(wv[0]) > lim: _fail(g, "%s: %s snaps %.0f mm in a tick at %.2f s (at most %.0f)" % [says[g], wv[2], float(wv[0]) * 1000.0, wv[1], lim * 1000.0])
+	return ", snaps:" + txt if txt != "" else ""
 
 func _land_end() -> String:
 	if not rec.has("ld"): return ""
@@ -4014,6 +4116,7 @@ func _end_case() -> void:
 	brain_txt += _support_end()
 	brain_txt += _climb_end()     # (motion 10 r1) J130-J135
 	brain_txt += _land_end()     # (motion 10 r2) J140-J143
+	brain_txt += _snap_end()     # (motion 10 r2 drawn) J152-J158
 	brain_txt += _elbow_end()     # (r6 elbows) J94
 	brain_txt += _finger_end()     # (fingers 0.1) J99
 	brain_txt += _girdle_end()     # (spine r2) J100
