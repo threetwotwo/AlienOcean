@@ -42,6 +42,8 @@ class Foot:
 	var pace := 0.0          # (motion10 r2) 1/s: how fast the swing's phase runs now (0: not begun), see swing_pace
 	var run_clock := false   # (motion10 r2) the swing was begun on the run's clock (a stance, then a flight), set at lift-off: see swing_clock
 	var unroll_w := 0.0      # how much of the level walk's unroll schedule this swing has, set at lift-off
+	var lvl := 1.0           # the level-walk weight of this foot's step (its swing and the stand after it), taken at its lift-off
+	var lvl0 := 1.0          # the weight it left the ground with (its roll onto the ball was the step before's)
 	# (a swing is a point that moves: a change of landing spot never moves it. Fable review 4 Dec: the landing target
 	# jumped 19-47 cm mid-swing on stairs and the stateless lerp(from, to, uh) teleported the foot, 33 m/s)
 	var uh_last := 0.0       # share of the way covered, last tick
@@ -299,6 +301,24 @@ var rocker_level := 1.0        # level walking ground under and around her (the 
                                # on level walks; stairs, steps and kerbs keep the flat foot they were tuned with
 func rocker_w() -> float:
 	return rocker_gain * rocker_level
+var level_in := 1.0            # the ground's level as the rig reads it this tick (body_rig lvl_walk)
+var level_step := true         # tests: false plants the level eased in by the clock (stress --fault lvlfade)
+var _lvl_due := ""
+func _level_take(walking: bool, sdt: float) -> void:
+	if not level_step or not walking:
+		rocker_level = lerpf(rocker_level, level_in, BM.expk(8.0, sdt))
+		for key in ["L", "R"]:
+			feet[key].lvl = rocker_level
+			if not feet[key].stepping or not level_step: feet[key].lvl0 = rocker_level
+	elif _lvl_due != "":
+		rocker_level = level_in
+		feet[_lvl_due].lvl = rocker_level
+	_lvl_due = ""
+func foot_w(key: String) -> float:
+	## the level-walk weight foot `key` is drawn with: a planted foot's is the step's; a swinging foot left the ground
+	## rolled as the step before had it, and lands as this one will (its pitch passes flat between the two)
+	var f: Foot = feet[key]
+	return rocker_gain * (lerpf(f.lvl0, rocker_level, smoothstep(0.35, 0.55, f.t)) if f.stepping else rocker_level)
 const WALK_LAND_AHEAD := 0.37  # share of the stance's travel the foot lands ahead of the hip (CMU walks: 0.17-0.28 leg ahead at contact, 0.29-0.42 behind at toe-off, share 0.34-0.40)
 const WALK_UNROLL := Vector2(0.15, 0.62)     # shares of the swing between which the rolled foot comes back to flat (CMU walks: most rolled just after toe-off, flat half a swing later)
 ## (lever 3) ROOT of the walk's double support a third too long and its toe-off a tenth of a cycle late (0.32-0.39 of
@@ -851,6 +871,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	else: gait = "turn_in_place" if absf(yaw_rate) > 0.30 else "idle"
 	last_gait_mode = gait
 
+	_level_take(not is_air and speed >= 0.30, sdt)
 	var walk_dur := lerpf(config.walkStepDur + 0.04, config.walkStepDur - 0.015, clampf(speed / 1.35, 0.0, 1.0))
 	if target_filter != null:
 		# (motion hybrid lever 2) on level walking ground a swing lasts what people's does: WALK_SWING_FR leg-pendulum
@@ -1288,9 +1309,10 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# and comes back to flat by mid-swing (blended over 45 % of the swing, not 25 %), and reaches the ground heel
 			# first, toe WALK_HEEL_STRIKE up, then the planted foot lowers about the heel
 			var wl: float = rocker_level * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)
-			if wl > 0.0:
-				# (the pre-swing roll goes on through the eased start, the toes still on the ground: by the same rule)
-				if is_finite(f.pre_prev) and not feet[ok_].stepping and last_stepped == ok_:
+			if maxf(wl, f.lvl0) > 0.0:
+				# (the pre-swing roll goes on through the eased start, the toes still on the ground: by the same rule;
+				# the roll is the step's it left the ground from, lvl0)
+				if f.lvl0 > 0.0 and is_finite(f.pre_prev) and not feet[ok_].stepping and last_stepped == ok_:
 					f.pre_t += sdt
 					var pre_now: float = minf(f.pre_prev, -preswing_roll(key, f.lean_pk) * rocker_gain)
 					f.toe0 += pre_now - f.pre_prev
@@ -1622,6 +1644,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		# its stance time at 0.26 m/s, both feet in the air at a walk, J74)
 		f.run_clock = run_now and float(rc_at.call(f.dur, true)) > 0.5
 		f.unroll_w = (rocker_level * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
+		f.lvl0 = rocker_level; f.lvl = rocker_level
+		_lvl_due = key
 		if rb > 0.25:
 			com_vel_y = maxf(com_vel_y, rb * 0.29)
 		if run_cyc and feet[ok2].stepping and j.landRecovery <= 0.3:
@@ -1807,7 +1831,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	# THE WALK'S VAULT (motion 10 r2b, see walk_vault): the footholds her hip is between along her travel, the one ahead's
 	# swing read for its furthest reach, and the fall and rise between them
 	var vault_d := 0.0
-	if vault_on and target_filter != null and walk_lvl > 0.0 and speed > 0.05:
+	var walk_k: float = (rocker_gain * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
+	if vault_on and target_filter != null and walk_k * maxf(feet.L.lvl, feet.R.lvl) > 0.0 and speed > 0.05:
 		var vdx := vx / speed; var vdz := vz / speed
 		var s_a := INF; var s_b := -INF; var k_a := ""; var k_b := ""
 		var p_a := Vector2.ZERO; var p_b := Vector2.ZERO
@@ -1887,6 +1912,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			for q in pr: v_p = maxf(v_p, bell.call(q[0], q[1], q[2], q[3]))
 			return v_p
 		var prm: Array = []
+		var lv_g := 0.0
 		for k_n in (["L", "R"] if k_a != "" else []):
 			# the footholds she is between, and the step after: the swinging foot's, from the planted foot ahead of her
 			var fb: Foot = feet[k_n]
@@ -1902,7 +1928,10 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# ago, is not asked again. Monkey seed 2001: the pelvis 13 cm down for a tick)
 			var d_cap: float = minf(q_a.distance_to(q_b), 0.45)
 			var am_cap: float = base_hip - sqrt(maxf(0.04, reach_v * reach_v - d_cap * d_cap))
-			prm.append([q_a, q_b, maxf(0.0, minf(fb.vault_pk, am_cap) + VAULT_MARGIN - nd0), fb.vault_at])
+			# (a fall and rise is the step's that asked it: by that foot's own level, see _level_take)
+			prm.append([q_a, q_b, maxf(0.0, minf(fb.vault_pk, am_cap) + VAULT_MARGIN - nd0) * fb.lvl, fb.vault_at])
+			lv_g = maxf(lv_g, fb.lvl)
+		if prm.is_empty(): lv_g = rocker_level
 		vault_d = plan.call(prm)
 		# the pelvis moves along the plan; a change of plan (a landing followed to a new spot, a swing re-timed, a
 		# short step put down between the two footholds, a new reading of the furthest reach) moves the plan, never the
@@ -1917,8 +1946,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		# of its flight, J141 24.6 % against 25)
 		# (nor the steps she sets off at a run with, which are on their way to it: the pace she asks for is a run's)
 		var rc_v: float = maxf(rc, smoothstep(1.52, 2.15, des_speed) * (1.0 - crouch) * (1.0 if speed < des_speed else 0.0))
-		vault_d = (vault_d + nd0) * walk_lvl * (1.0 - rc_v)
-		geom_drop = lerpf(geom_drop, 0.0, walk_lvl * (1.0 - rc_v))
+		vault_d = (vault_d + nd0 * lv_g) * walk_k * (1.0 - rc_v)
+		geom_drop = lerpf(geom_drop, 0.0, lv_g * walk_k * (1.0 - rc_v))
 	else:
 		vault_prm = []; vault_carry = Vector2.ZERO; vault_bp = Vector2(NAN, NAN)
 	vault_y = -vault_d

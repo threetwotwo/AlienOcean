@@ -957,6 +957,7 @@ func _start_next() -> bool:
 	if fault == "novault": rig.world_foot_placer.vault_on = false     # planted: no height of the walk's own, the pelvis dropped by the reach safety as the swinging leg runs out (J149)
 	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
 	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
+	if fault == "lvlfade": rig.world_foot_placer.level_step = false     # planted: the level walk handed to the flat-footed steps by the clock, with a swing in flight (the landing moved and its time cut, the pelvis let down to it)
 	if fault == "gaitsnap": rig.world_foot_placer.gait_ease = false     # planted: the gait phase's error at a contact taken up fastest in its first tick (the hands snap at each contact)
 	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)
 	if fault == "clockswap": rig.world_foot_placer.swing_clock = false     # planted: a swing in flight handed to the other clock (walk / run) the tick the gait changes (the braking plant's lurch, J146)

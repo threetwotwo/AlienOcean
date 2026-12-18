@@ -7226,7 +7226,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			if v_h.length() > 0.2: g_trav = minf(g_trav, grad_h.dot(v_td.normalized()))
 			lvl_walk *= lerpf(1.0, smoothstep(0.03, 0.10, g_trav), smoothstep(0.03, 0.10, grad_h.length()))
 		world_foot_placer.slope_rocker = slope_gait and slope_tilt
-		world_foot_placer.rocker_level = lerpf(world_foot_placer.rocker_level, lvl_walk, BM.expk(8.0, sdt))
+		world_foot_placer.level_in = lvl_walk
 	var shore_leg := func(side: float) -> Dictionary:
 		var hip := hip_l if side < 0 else hip_r
 		var fst: Dictionary = loco.footL if side < 0 else loco.footR
@@ -7263,7 +7263,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				var fn0: Vector3 = get_normal.call(fst.pos.x, fst.pos.z) if get_normal != null else s.shore_floor_normal
 				if fn0.y < 0.56: fn0 = s.shore_floor_normal
 				var spj0 := fwf0 - fn0 * fwf0.dot(fn0)
-				var rw0: float = world_foot_placer.rocker_w() * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
+				var rw0: float = world_foot_placer.foot_w(sw_key) * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
 				if pivot_carry[sw_key].length() > 1e-4 or rw0 > 0.0:
 					sw_piv = _swing_pivot(sw_key, fst.t, fst.toePitch, BM.nrm(spj0) if spj0.length() > 1e-4 else fwf0, rw0)
 			hold = func(p: Vector3) -> Vector3:
@@ -7406,7 +7406,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# tan it was capped at 32 deg rolled and 18 deg toe up; people walking roll ~62 deg and strike heel ~25 deg toe up
 			var tp_a: float = clampf(fst.toePitch, -FootPlacer.ROCKER_MAX, FootPlacer.WALK_HEEL_STRIKE)
 			# (level walking only, eased with it: stairs, steps and kerbs keep the drawing they were tuned with)
-			boot_fwd = BM.nrm(boot_fwd.lerp(BM.nrm(sfw * cos(tp_a) + fn * sin(tp_a)), world_foot_placer.rocker_w() * (1.0 - clampf(rb * 2.0, 0.0, 1.0))))     # (walking only: the run keeps its own)
+			boot_fwd = BM.nrm(boot_fwd.lerp(BM.nrm(sfw * cos(tp_a) + fn * sin(tp_a)), world_foot_placer.foot_w("L" if side < 0 else "R") * (1.0 - clampf(rb * 2.0, 0.0, 1.0))))     # (walking only: the run keeps its own)
 		var hip_ext := lerpf(lerpf(24.0, 30.0, rb), 46.0, air_b)
 		# (motion hybrid lever 2) the limit is on the hip-to-ankle line; walking, people hold a planted foot until that line is
 		# 27-30 deg behind them (CMU walks, tools/mocap), the knee bending and the heel rolling up at push-off. 24 deg cut the
@@ -7418,7 +7418,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		if not thalassa_exact:
 			var fk_e := "L" if side < 0 else "R"
 			var g_ft: float = get_floor.call(fx, fz) if get_floor != null else floor_here
-			var lvl: float = lvl_walk * (1.0 - smoothstep(0.01, 0.04, absf(g_ft - (floor_here + plane_k * Vector2(fx - s.pos.x, fz - s.pos.z).dot(Vector2(pelv_fwd.x, pelv_fwd.z)))))) if is_finite(g_ft) else 0.0
+			var lvl: float = world_foot_placer.rocker_level * (1.0 - smoothstep(0.01, 0.04, absf(g_ft - (floor_here + plane_k * Vector2(fx - s.pos.x, fz - s.pos.z).dot(Vector2(pelv_fwd.x, pelv_fwd.z)))))) if is_finite(g_ft) else 0.0
 			# the hold belongs to a planted foot: a swinging foot's weight eases to 0 and a landed foot's eases up from
 			# there, so the limit never switches at lift-off or touch-down (switched at touch-down, a foot landing on a
 			# lower tread took 0.6 of the hold back in one tick: knee pop stepping down at 120 Hz)
@@ -7705,7 +7705,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# forward (the foot stood still behind her for the swing's first 0.1 s). The swing is the ball's path: the
 			# ankle sits where the foot's pitch about its ball puts it, and comes down as the foot unrolls (the rest of
 			# the carried offset still fades)
-			var roll_w: float = world_foot_placer.rocker_w() * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
+			var roll_w: float = world_foot_placer.foot_w(foot_k) * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
 			if fst.stepping and not s.shore_is_airborne and (pivot_carry[foot_k].length() > 1e-4 or roll_w > 0.0):
 				adj = _swing_pivot(foot_k, fst.t, fst.toePitch, sfw, roll_w)
 				pivot_off[foot_k] = adj
