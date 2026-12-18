@@ -21,7 +21,7 @@ static func available(species: String) -> bool:
 ## shipped beside today's as <species>_<style> (the maker's ao_style.py candidates); unset, unknown or not shipped = today's asset.
 const STYLES := ["nemo", "abzu"]
 static func style() -> String:
-	var s := OS.get_environment("AO_STYLE").strip_edges().to_lower()
+	var s := AoStyle.current().strip_edges().to_lower()
 	return s if s in STYLES else ""
 
 ## The asset folder a school loads for a species: its style candidate when AO_STYLE names one that is shipped, else its own.
