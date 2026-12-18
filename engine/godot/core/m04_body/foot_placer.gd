@@ -169,6 +169,7 @@ const RUN_TRACK := 40.0         # rad/s: how fast the pelvis is brought back ont
 ## And the fall is no deeper than people's: the landing is laid out no further ahead than a leg reaches under a hip
 ## that dips WALK_BOB_MAX (vault_reach; it was a hand-set 0.285 m, 0.40 leg: with the 4-5 cm an eased swing's end
 ## runs on ahead of a walking hip, a dip of 0.105 leg)
+var brake_walk := false   # tests: true lays the braking plant out of a run as the walk's it will be by then (stress --fault stoplurch: 0.44 m ahead of her hip, the pelvis down to it, J146)
 var vault_on := true     # tests: false plants the pelvis the reach safety drops (stress --fault novault)
 var vault_y := 0.0         # m: the vault's height below standing this tick (<= 0)
 const VAULT_SCAN := 8      # points of the swing's remaining plan the furthest reach is read at
@@ -969,7 +970,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			reach_l = lerpf(max_reach, minf(max_reach, vault_reach(k_g) - VAULT_LATE * speed * sw_t), walk_lvl)
 		if ll > reach_l and ll > 1e-4:
 			lx = lx / ll * reach_l; lz = lz / ll * reach_l
-		var rc_l: float = rc_at.call(rem)
+		var rc_l: float = rc_at.call(rem, brake_walk)
 		if rc_l > 0.0 and ll > 1e-4:
 			# running, the foot comes down just ahead of the hip (it was half a swing of travel ahead: 36 cm, a braking reach)
 			var l0 := minf(ll, reach_l)
@@ -1845,7 +1846,12 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var prm: Array = []
 		if k_a != "" and k_b != "":
 			var fb: Foot = feet[k_a]
-			prm = [p_a, p_b, maxf(0.0, fb.vault_pk + VAULT_MARGIN - nd0), fb.vault_at]
+			# (between two footholds a leg is never asked to reach further than they are apart: a short step put down
+			# behind the foot she stands on leaves her 10 cm to go to it, and what that foot's own swing asked, a stride
+			# ago, is not asked again. Monkey seed 2001: the pelvis 13 cm down for a tick)
+			var d_cap: float = minf(p_a.distance_to(p_b), 0.45)
+			var am_cap: float = base_hip - sqrt(maxf(0.04, reach_v * reach_v - d_cap * d_cap))
+			prm = [p_a, p_b, maxf(0.0, minf(fb.vault_pk, am_cap) + VAULT_MARGIN - nd0), fb.vault_at]
 			vault_d = bell.call(prm[0], prm[1], prm[2], prm[3])
 		# the pelvis moves along the plan; a change of plan (a landing followed to a new spot, a swing re-timed, a
 		# short step put down between the two footholds, a new reading of the furthest reach) moves the plan, never the
@@ -1947,6 +1953,9 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	# (running, the pelvis follows the bounce closely: at the walk's half-life it lagged a third of a stance behind it;
 	# not while a jump's landing is being taken up, which the slower spring spreads over several ticks)
 	var pelvis_off: Vector3 = pelvis_offset_spring.step(Vector3(com_lat, com_y, 0.0), 0.055 if is_air else lerpf(0.095, 0.028, rc * (1.0 - clampf(j.landRecovery, 0.0, 1.0))), sdt)
+	# (the vault is what her legs ask below standing height: a pelvis already down by as much, crouched or taking up a
+	# landing, has given it. Crouched 22 cm and stepping, the fall was laid on top, and went as she jumped: monkey seed 2001 J5)
+	vault_y = minf(0.0, vault_y + maxf(0.0, -pelvis_off.y))
 	pelvis_off.y += vault_y
 	var air_proll := clampf(j.leadSide * (0.048 * air_apex + 0.025 * air_launch) + j.varTwist * 0.018 * air_apex, -0.09, 0.09) if is_air else 0.0
 	var list_goal := air_proll if is_air else (-stance * lerpf(0.040, 0.052, rb) * move_w * swing_bell)
