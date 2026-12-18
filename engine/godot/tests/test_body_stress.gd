@@ -898,6 +898,8 @@ func _start_next() -> bool:
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
 	if fault == "novault": rig.world_foot_placer.vault_on = false     # planted: no height of the walk's own, the pelvis dropped by the reach safety as the swinging leg runs out (J149)
+	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
+	if fault == "gaitsnap": rig.world_foot_placer.gait_ease = false     # planted: the gait phase's error at a contact taken up fastest in its first tick (the hands snap at each contact)
 	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)
 	if fault == "clockswap": rig.world_foot_placer.swing_clock = false     # planted: a swing in flight handed to the other clock (walk / run) the tick the gait changes (the braking plant's lurch, J146)
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
@@ -2320,7 +2322,10 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 	c.walk_calm = c.walk_calm + dt if walk_now else 0.0
 	# J149: the walk's vault. Walking on, the pelvis comes down into each step no faster than a fall from mid stance
 	if not c.has("wy"): c.wy = []; c.wsink = [0.0, 0.0]
-	if c.walk_calm > 0.5:
+	# (where the walk is the measured gait whole: level ground as far as the rig looks, 0.45 m behind her to 1.35 m ahead,
+	# and dry. Coming up to a step, a ramp or a stool, and wading, she walks the older flat-footed steps, which have no
+	# vault yet and still drop 1.0-1.6 m/s into each step, as on main: motion10/r2/land/progress.md, round 2b, open)
+	if c.walk_calm > 0.5 and float(rig.world_foot_placer.walk_lvl_last) >= 0.999:
 		var wy: Array = c.wy
 		wy.append([t, pv.y - gm])
 		while wy.size() > 2 and t - float(wy[1][0]) >= LD_START_WIN - 1e-6: wy.pop_front()

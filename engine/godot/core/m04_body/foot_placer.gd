@@ -178,6 +178,7 @@ const VAULT_REACH := 0.985     # share of the leg's length a walking leg stretch
 const VAULT_MARGIN := 0.002    # m the plan keeps under the leg's reach
 const WALK_BOB_MAX := 0.075    # leg: the most the hip joint falls from mid stance into a step (people's walks, tools/mocap gait bands: bob 0.026-0.046 leg of the smoothed pelvis at a stroll, about 0.065 at the hip joint; a fifth more for the full walk's longer stride)
 const VAULT_LATE := 0.082      # share of her travel over a swing its eased end runs on ahead of the hip (a smootherstep's last eighth goes slower than she does: 2/3 x sqrt(1 / (30 x 2.2)), the way being 2.2 times her travel in the swing)
+const VAULT_SLOPE := 0.40     # m per m of her travel: the steepest the plan falls, a steady walk's own (5 cm over 0.20-0.25 m of travel: 0.31-0.39)
 const VAULT_CARRY_HL := 0.05   # s: half-life over which a change of footholds eases out
 var vault_prm: Array = []      # last tick's plan: the footholds ahead and behind (world xz), the fall, where it is lowest
 var vault_carry := Vector2.ZERO     # what a change of footholds left to ease out (m, m/s)
@@ -1853,28 +1854,48 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var bell := func(pa: Vector2, pb: Vector2, am: float, at: Vector2) -> float:
 			var sa: float = (pa.x - lp.x) * vdx + (pa.y - lp.z) * vdz
 			var sb: float = (pb.x - lp.x) * vdx + (pb.y - lp.z) * vdz
-			if sa <= 0.0 or sb >= 0.0 or am <= 0.0: return 0.0
+			if sa <= 0.0 or am <= 0.0 or sa - sb < 1e-3: return 0.0
 			var span: float = sa - sb
+			var s_at: float = (at.x - lp.x) * vdx + (at.y - lp.z) * vdz
+			var xp: float = clampf((s_at - sb) / span, 0.0, 0.8)
+			# (the fall, to the lowest point: from the foothold behind, or from sooner where the swing's furthest reach
+			# comes with her hip hardly past that foothold, a late or hurried step: no steeper than VAULT_SLOPE)
+			if s_at > 0.0 and -sb < xp * span + 1e-6:
+				var fall: float = maxf(xp * span, am * 0.5 * PI / VAULT_SLOPE)
+				var sf: float = sin(0.5 * PI * clampf(1.0 - (sb + xp * span) / fall, 0.0, 1.0))
+				return am * sf * sf
+			if sb >= 0.0: return 0.0
 			var xi: float = -sb / span
-			var xp: float = clampf((((at.x - lp.x) * vdx + (at.y - lp.z) * vdz) - sb) / span, 0.2, 0.8)
-			var sh: float = sin(0.5 * PI * xi / xp) if xi < xp else cos(0.5 * PI * (xi - xp) / (1.0 - xp))
+			var sh: float = cos(0.5 * PI * clampf((xi - xp) / (1.0 - xp), 0.0, 1.0))
 			return am * sh * sh
+		var plan := func(pr: Array) -> float:
+			var v_p := 0.0
+			for q in pr: v_p = maxf(v_p, bell.call(q[0], q[1], q[2], q[3]))
+			return v_p
 		var prm: Array = []
-		if k_a != "" and k_b != "":
-			var fb: Foot = feet[k_a]
+		for k_n in (["L", "R"] if k_a != "" else []):
+			# the footholds she is between, and the step after: the swinging foot's, from the planted foot ahead of her
+			var fb: Foot = feet[k_n]
+			var q_a := p_a; var q_b := p_b
+			if k_n != k_a:
+				if not fb.stepping or feet[k_a].stepping: continue
+				var sv_n: float = (fb.to.x - lp.x) * vdx + (fb.to.z - lp.z) * vdz
+				if sv_n <= s_a: continue
+				q_a = Vector2(fb.to.x, fb.to.z); q_b = p_a
+			elif k_b == "": continue
 			# (between two footholds a leg is never asked to reach further than they are apart: a short step put down
 			# behind the foot she stands on leaves her 10 cm to go to it, and what that foot's own swing asked, a stride
 			# ago, is not asked again. Monkey seed 2001: the pelvis 13 cm down for a tick)
-			var d_cap: float = minf(p_a.distance_to(p_b), 0.45)
+			var d_cap: float = minf(q_a.distance_to(q_b), 0.45)
 			var am_cap: float = base_hip - sqrt(maxf(0.04, reach_v * reach_v - d_cap * d_cap))
-			prm = [p_a, p_b, maxf(0.0, minf(fb.vault_pk, am_cap) + VAULT_MARGIN - nd0), fb.vault_at]
-			vault_d = bell.call(prm[0], prm[1], prm[2], prm[3])
+			prm.append([q_a, q_b, maxf(0.0, minf(fb.vault_pk, am_cap) + VAULT_MARGIN - nd0), fb.vault_at])
+		vault_d = plan.call(prm)
 		# the pelvis moves along the plan; a change of plan (a landing followed to a new spot, a swing re-timed, a
 		# short step put down between the two footholds, a new reading of the furthest reach) moves the plan, never the
 		# pelvis: what the change made of this tick's height is carried and eased out (as a swing's change of
 		# landing is, SWING_PLAN_HL). Passing a foothold is no change: the plan is level there on both sides
-		if not vault_prm.is_empty():
-			vault_carry.x += bell.call(vault_prm[0], vault_prm[1], vault_prm[2], vault_prm[3]) - vault_d
+		# (and no plan is a plan of no drop: turning as she strafes her hip is between no two footholds for a swing)
+		vault_carry.x += plan.call(vault_prm) - vault_d
 		vault_prm = prm
 		vault_carry = BM.Crit.step(vault_carry.x, vault_carry.y, 0.0, 0.0, VAULT_CARRY_HL, sdt)
 		vault_d = maxf(0.0, vault_d + vault_carry.x)
