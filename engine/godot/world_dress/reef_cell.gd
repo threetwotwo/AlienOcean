@@ -81,8 +81,12 @@ func _exit_tree() -> void:
 	for r in _bodies: PhysicsServer3D.free_rid(r)
 	_bodies.clear()
 
+## The eye in this cell's own frame (the frame its seats and rows were built in): the material's morph_eye is in world space, and a
+## cell placed under a moved parent (an aquarium tank 20 m up in the sandbox hall) picked against the world eye and drew nothing.
 func _eye() -> Vector3:
-	if not _mats.is_empty() and _mats[0]: return (_mats[0] as ShaderMaterial).get_shader_parameter("morph_eye")
+	if not _mats.is_empty() and _mats[0]:
+		var e: Vector3 = (_mats[0] as ShaderMaterial).get_shader_parameter("morph_eye")
+		return global_transform.affine_inverse() * e if is_inside_tree() else e
 	return Vector3.ZERO
 
 ## The pick view: the camera's frustum widened by margin_deg on every side, as [right, up, forward, tan half-width, tan half-height]
@@ -97,7 +101,11 @@ static func view_of(cam: Camera3D, margin_deg: float, shrink := 1.0) -> Array:
 	return [b.x, b.y, -b.z, tan(minf(hh + m, 1.5)), tan(minf(hv + m, 1.5))]
 
 func _view() -> Array:
-	return view_of(get_viewport().get_camera_3d() if is_inside_tree() else null, TURN_DEG)
+	var v := view_of(get_viewport().get_camera_3d() if is_inside_tree() else null, TURN_DEG)
+	if v.size() == 5 and is_inside_tree():     # the view's axes in this cell's frame too (see _eye)
+		var ib := global_transform.basis.orthonormalized().inverse()
+		v[0] = ib * v[0]; v[1] = ib * v[1]; v[2] = ib * v[2]
+	return v
 
 func _sort(eye: Vector3) -> void:
 	var d := []
@@ -235,13 +243,13 @@ func fill(budget_ms: float) -> bool:
 			for i in range(h0, h1):
 				var o := i * 13
 				var b := Basis(Vector3(hard_xf[o], hard_xf[o + 1], hard_xf[o + 2]), Vector3(hard_xf[o + 3], hard_xf[o + 4], hard_xf[o + 5]), Vector3(hard_xf[o + 6], hard_xf[o + 7], hard_xf[o + 8]))
-				ps.body_add_shape(body, shapes[int(hard_xf[o + 12])].get_rid(), Transform3D(b, Vector3(hard_xf[o + 9], hard_xf[o + 10], hard_xf[o + 11])))
+				ps.body_add_shape(body, shapes[int(hard_xf[o + 12])].get_rid(), global_transform * Transform3D(b, Vector3(hard_xf[o + 9], hard_xf[o + 10], hard_xf[o + 11])))
 			ps.body_set_space(body, space); _bodies.append(body)
 		if s1 > s0:
 			var area := ps.area_create(); ps.area_attach_object_instance_id(area, get_instance_id()); ps.area_set_monitorable(area, true)
 			for i in range(s0, s1):
 				var o := i * 5
-				ps.area_add_shape(area, shapes[int(soft_xf[o + 4])].get_rid(), Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * soft_xf[o + 3]), Vector3(soft_xf[o], soft_xf[o + 1], soft_xf[o + 2])))
+				ps.area_add_shape(area, shapes[int(soft_xf[o + 4])].get_rid(), global_transform * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * soft_xf[o + 3]), Vector3(soft_xf[o], soft_xf[o + 1], soft_xf[o + 2])))
 			ps.area_set_space(area, space); _bodies.append(area)
 		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms: break
 	return _next >= _chunk_order.size()
