@@ -2646,7 +2646,7 @@ func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
 	var sp_now: float = (sw.shore_vel_xz as Vector2).length()
 	if is_finite(c.lv) and absf(lv - float(c.lv)) > 1e-6 and grounded and sp_now >= 0.30: w.J152 = t + 1.5 * dt
 	c.lv = lv
-	row.f.J152 = grounded and float(fpl.jump.landRecovery) <= 0.0 and t <= float(w.get("J152", -1.0))
+	row.f.J152 = grounded and float(fpl.jump.landRecovery) <= 0.0 and t <= float(w.get("J152", -1.0)) and not cur.opts.has("hits")     # (as J145-J151: not where she is bumped about, the monkey)
 	# J154: she leaves the ground
 	if sw.shore_is_airborne and not c.air and walking and float(sw.shore_jump_vel_y) <= 0.2: w.J154 = t + SN_AIR_S     # (walked or ran off an edge: a jump throws her legs)
 	c.air = sw.shore_is_airborne
@@ -2663,7 +2663,7 @@ func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
 	row.f.J157 = int(c.arm) >= 3
 	# J156: the walk's vault
 	c.calm = int(c.calm) + 1 if (grounded and float(fpl.walk_lvl_last) >= 0.999 and float(sw.wade_blend) < 0.02 and float(fpl.jump.landRecovery) <= 0.0) else 0
-	row.f.J156 = int(c.calm) >= 3
+	row.f.J156 = int(c.calm) >= 3 and not cur.opts.has("hits")
 	# J158: the wading blend's legs take or leave the ground
 	var mg: int = int(rig._ml_g)
 	if mg != int(c.mg) and mg >= 0 and c.has("mg_seen"): w.J158 = t + 1.5 * dt
