@@ -241,6 +241,19 @@ func _lengths_changed(_v: Dictionary, thalassa: bool) -> void:
 	# same metres (on the MPFB girl's shorter forearm the metres raised the upper arm 50.7 deg and the forearm 26.7 deg
 	# over the hover's bands: J71). 1 on Thalassa's body (thalassa_exact, the goldens)
 	arm_k = (upper_arm_len + forearm_len) / (ARM_T.x + ARM_T.y)
+	# (motion10 r2b; J71 turn-release arms arm_elbow_min 24-27 deg on the measured body, 30 or more) ROOT: in her take-up
+	# the float's bend comes in over PD_TAKE_BEND.y rad of the upper arm's lift, a span set on THALASSA's proportions:
+	# her soft arm (0.468 m, elbow at PD_ELBOW_LOW) on a trunk 0.399 m from shoulder to hips brings its hand level with
+	# the hips 31 deg off the trunk's line, and by then the bend was 31 deg (the art direction: "the elbow bends once the
+	# hand has passed the hip line", 30 or more floating past it, 35 at most before). The measured body's arm is 0.419 m
+	# on 0.384 m: its hand trails 3.5 cm under the line, not 7, and is level with the hips at 24 deg, a quarter of a
+	# second sooner, with the bend hardly begun (24 deg: a smoothstep on the lift starts slowly). The span goes with the
+	# lift at which THIS body's soft arm passes its own hip line (their ratio; 1 on Thalassa's lengths), and the bend
+	# comes in evenly over it (see the take-up). With it the forearm is forward as her trunk rights (J71 settle
+	# st_front_45 34.0-34.5 -> 35.3-36.1, 35 or more: the same lateness). OPEN: arm_elbow_min is 25.7-27.2, not 30
+	_pd_take_k = 1.0
+	if not thalassa:
+		_pd_take_k = _pd_pass_lift(upper_arm_len, forearm_len, PD_SH_UP + waist_chest_len + pelvis_waist_len) / _pd_pass_lift(ARM_T.x, ARM_T.y, PD_SH_UP + TRUNK_T)
 	# the swim wave's sizes (SW_Y: m each way at the neck, chest, waist, pelvis; SW_Y_LEG: knee, ankle) were authored on
 	# Thalassa's trunk (waist to chest 0.195, pelvis to waist 0.160) and leg (0.680): a size in metres on a shorter
 	# segment is a larger bend, so they scale by the segments they ride on (the wave's angles kept; J71 trunk_bend_pp)
@@ -3083,6 +3096,8 @@ const SF_BANK := 2.10                              # rad of roll per rad/s of tu
 var _sf_prate := BM.CritSpring1D.new(0.0)    # rad/s: the trunk's pitch rate, eased
 var _sf_bend := BM.CritSpring1D.new(0.0)     # rad: the head's side bend toward the look, streaming
 var _sf_line := 0.0                          # 0..1: the arms trail in the stream (the soft pass reads it)
+const SF_DRIFT_ANG := 0.07                    # rad (4 deg, JUDGEMENT: the middle of the art direction's "3-5 deg spine curve"): (motion10 r2b) the drift's curve on her spine at its full, the head end's line against the pelvis' line
+var drift_carve_fault := false               # planted fault (tests --fault driftcarve): the drift's curve on her spine is m of carve through the turn's shape and the chain (round 9's)
 var _sf_curve := 0.0                         # -1..1: (swim r9) the drift's curve toward where she drifts, held (SF_DRIFT_BEND; + her travel on her right)
 var _sf_side := 0.0                          # -1, 0, 1: (swim r9) the side she drifts to as she lets go (+ her right), kept until she steers again
 
@@ -3129,6 +3144,13 @@ const PD_WEIGHT := 0.40                        # m/s2: an arm's weight in the wa
 const PD_DAMP := 1.2                           # 1/s: the joints' damping (against the shoulder's travel)
 const PD_ELBOW := Vector2(1.25, 160.0)         # a relaxed elbow: its bend (rad: 80 deg, the neutral body posture's (swim r9: 1.45 floated the hover's at 92-101 against the posture's 70-100); swim r9: round 8's 0.87, 50 deg, opened the hover's low-tone scull to 50-66 deg against the posture's 70-100, critique r8 fault 2) and its give (1/s2, on the wrist: a 2 m/s stream along the arm opens it to ~35 deg, a 3 m/s one to ~20; 100 opened it to 20 at 2 m/s and the arm floated out of a turn release on a straight elbow, GATED_R7_ARMS)
 var _pd_carry := 0.0                             # 0..1: (r3 flow, T5) the arm is carried clear of the unfelt sand this frame (it keeps its elbow's side, _arm_pendulum)
+const PD_SH_UP := 0.044                         # m: the shoulder joint over the chest joint along the trunk (the swim pose's)
+var _pd_take_k := 1.0                           # (motion10 r2b) PD_TAKE_BEND.y on this body: the lift at which its soft arm's hand passes its hip line, over Thalassa's (_lengths_changed)
+var elbow_ramp_fault := false                   # planted fault (tests --fault elbowramp): the take-up's bend comes in over Thalassa's span of lift, eased in (round 10's)
+## the lift (rad, the shoulder -> wrist line off the trunk's line down) at which a soft arm's hand (elbow bent
+## PD_ELBOW_LOW) is level with the hips, l_sh m down the trunk from the shoulder
+static func _pd_pass_lift(a_len: float, b_len: float, l_sh: float) -> float:
+	return acos(clampf(l_sh / sqrt(a_len * a_len + b_len * b_len + 2.0 * a_len * b_len * cos(PD_ELBOW_LOW)), -1.0, 1.0))
 var _pd_elbow_rest := PD_ELBOW.x                 # rad: (living hover) the relaxed elbow's bend lifted off the flank this frame (PD_ELBOW.x; keeping her trim HV_TRIM_ELBOW)
 const PD_ELBOW_LOW := 0.30                     # rad: (swim r10) a relaxed elbow's bend while the upper arm hangs along the flank (17 deg: the arm trails soft, critique r9 fault 1 (d): 10-30)
 const PD_ELBOW_UP := Vector2(0.26, 0.61)       # rad: (swim r10) the upper arm's lift off the trunk's line over which a relaxed elbow's bend goes from PD_ELBOW_LOW to PD_ELBOW.x (15-35 deg: a soft arm's hand passes the hip line at ~25 deg; the float's upper arm is 35-55 deg up)
@@ -4340,7 +4362,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	# ---- swim wave END (torso)
 	neck_pos += body_back * sc_recoil     # (swim calib; zero when exact. swim abzu: the surge stand-in is gone, the motor's speed carries the kick)
 	var carve_lat := clampf(-yaw_vel * lerpf(0.036, 0.082, stream_mix), -0.115, 0.115) + cur_r * 0.042
+	# (motion10 r2b: the drift's curve on her spine is an ANGLE now, SF_DRIFT_ANG below; the m of carve stay her hips' side, sc_hip_side)
+	var carve_sp := carve_lat
 	if not thalassa_exact: carve_lat = clampf(carve_lat + SF_DRIFT_BEND.x * _sf_curve, -0.115, 0.115)     # (swim r6) drifting off her line, the body curves toward the drift (swim r9: held, SF_DRIFT_BEND)
+	if thalassa_exact or drift_carve_fault: carve_sp = carve_lat
 	# (swim abzu) in a turn the body curves toward where she is going (Abzu: "curve her body towards the direction of
 	# her drift"): Thalassa's offsets grew evenly down the spine (a straight trunk, swung); the waist now stays out
 	var cv := Vector3(0.32, 0.75, 1.15) if thalassa_exact else Vector3(0.32, 0.75, 1.15).lerp(Vector3(0.10, 0.40, 1.65), stream_mix)
@@ -4350,10 +4375,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	# neck, so it swung her whole line, neck to pelvis, 12 deg out of the turn's heading while she turned, and swung it
 	# back as the curve relaxed. A bend is about her middle: her line (neck to pelvis) keeps her heading (m02 att_yaw)
 	# and the curve bows the chest and waist off it, so relaxing it moves neither her line nor her heading
-	var carve_c := carve_lat * (cv.x + cv.y + cv.z) / 0.470 if not thalassa_exact else 0.0
-	var chest_pos := (neck_pos + spine_dir * 0.140) + (body_back * w_chest + body_right * (carve_lat * cv.x - carve_c * 0.140 - hip_sway * 0.25))
-	var waist_pos := (chest_pos + spine_dir * 0.175) + (body_back * w_waist + body_right * (carve_lat * cv.y - carve_c * 0.175 + hip_sway * 0.45))
-	var pelvis_pos := (waist_pos + spine_dir * 0.155) + (body_back * w_pelvis + body_right * (carve_lat * cv.z - carve_c * 0.155 + hip_sway))
+	var carve_c := carve_sp * (cv.x + cv.y + cv.z) / 0.470 if not thalassa_exact else 0.0
+	var chest_pos := (neck_pos + spine_dir * 0.140) + (body_back * w_chest + body_right * (carve_sp * cv.x - carve_c * 0.140 - hip_sway * 0.25))
+	var waist_pos := (chest_pos + spine_dir * 0.175) + (body_back * w_waist + body_right * (carve_sp * cv.y - carve_c * 0.175 + hip_sway * 0.45))
+	var pelvis_pos := (waist_pos + spine_dir * 0.155) + (body_back * w_pelvis + body_right * (carve_sp * cv.z - carve_c * 0.155 + hip_sway))
 	if not thalassa_exact: _kick_eye_dy = cam_pre.y - pelvis_pos.y
 	if not thalassa_exact:
 		# FIX (stress J2): Thalassa's swim spine used other segment lengths than her standing body (0.140 / 0.175 /
@@ -4385,6 +4410,31 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		waist_pos = neck_pos + d_rib * (waist_chest_len * rm + sqrt(maxf(neck_len * neck_len - waist_chest_len * waist_chest_len * (1.0 - rm * rm), 0.0)))
 		chest_pos = waist_pos - d_mid * waist_chest_len
 		pelvis_pos = waist_pos + BM.nrm(p_t - w_t) * pelvis_waist_len
+		if not drift_carve_fault and absf(_sf_curve) > 1e-5:
+			# (motion10 r2b; J71 turn exit curve_held_s 0.44-0.45 s on the measured body, at least 1) ROOT: the drift's
+			# curve was m of carve (SF_DRIFT_BEND.x, 5 mm) laid through the turn's carve shape (cv, which goes with
+			# stream_mix: as she slows and folds the same 5 mm bent her spine 2.8 -> 1.5 deg, while the curve itself was
+			# still held) and then through the chain above (on a body whose neck link is 0.208 m the head end's line,
+			# chest -> skull base, takes 0.72 of the authored tilt). So the angle her spine showed was the stream's and
+			# the body's, not the drift's: 3.9 deg a second after the release, under 2.5 half a second later, with her
+			# drift still 1.2 m/s. The art direction is an angle ("the 3-5 deg spine curve ... held for 1 s or more",
+			# critique r8 fault 3): it is drawn as one, on the body's own three links, whatever their lengths and
+			# whatever the stream: the head end's line (chest -> skull base) and the pelvis' line (waist -> pelvis) each
+			# turn half of it toward the drift, the mid-back's the little that keeps her pelvis on her line (r9: a bend
+			# about her middle moves neither her line nor her heading)
+			var th_d := SF_DRIFT_ANG * _sf_curve
+			var t_h := tan(th_d * 0.5)
+			var t_m := tan(th_d * 0.5 * (neck_len - pelvis_waist_len) / maxf(1e-4, waist_chest_len))
+			var u_top := BM.nrm(BM.nrm(chest_pos - neck_pos) - body_right * t_h)
+			var u_mid := BM.nrm(BM.nrm(waist_pos - chest_pos) + body_right * t_m)
+			var u_low := BM.nrm(BM.nrm(pelvis_pos - waist_pos) + body_right * t_h)
+			# (the pelvis stays where it was across her: the mid-back's turn takes up what the three sines leave, 1e-4 m)
+			var side_was := (pelvis_pos - neck_pos).dot(body_right)
+			var side_now := (u_top * neck_len + u_mid * waist_chest_len + u_low * pelvis_waist_len).dot(body_right)
+			u_mid = BM.nrm(u_mid + body_right * ((side_was - side_now) / maxf(1e-4, waist_chest_len)))
+			chest_pos = neck_pos + u_top * neck_len
+			waist_pos = chest_pos + u_mid * waist_chest_len
+			pelvis_pos = waist_pos + u_low * pelvis_waist_len
 	var sh_l_off := sin(arm_phase * 0.85 + 0.3) * 0.010 + swim_blend * 0.014
 	var sh_r_off := sin(arm_phase * 0.85 + 1.1) * 0.010 + swim_blend * 0.014
 	var nbp_roll := lerpf(0.036, 0.020, clampf(effort, 0.0, 1.0))
@@ -5043,7 +5093,16 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 						var tdn := (pelvis_pos - chest_pos).normalized()
 						var lift0 := e0.angle_to(tdn) + PD_TAKE_BEND.x
 						var lift1 := maxf(lift0 + 0.05, minf(lift0 + PD_TAKE_BEND.y, e1.angle_to(tdn)))
-						var rb := r0.lerp(r1, smoothstep(lift0, lift1, e_dir.angle_to(tdn)))
+						var rb_k := smoothstep(lift0, lift1, e_dir.angle_to(tdn))
+						if not thalassa_exact and not elbow_ramp_fault:
+							# (motion10 r2b: the span on this body's own hip line, _lengths_changed; and the forearm's turn goes
+							# with the upper arm's lift evenly, a share of bend for a share of lift: the lift itself starts from
+							# rest. Tried and dropped: the bend fastest at the lift's start, 1 - (1 - x)^2, which swung the arm's
+							# line 30.7 deg off her flank at 120 Hz, J71 arm_out_max; the bend by the hand's own place against the
+							# hip line, which feeds on itself, the bend lifting the hand: flung, 95-123 deg/s)
+							lift1 = maxf(lift0 + 0.05, minf(lift0 + PD_TAKE_BEND.y * _pd_take_k, e1.angle_to(tdn)))
+							rb_k = clampf((e_dir.angle_to(tdn) - lift0) / (lift1 - lift0), 0.0, 1.0)
+						var rb := r0.lerp(r1, rb_k)
 						rb -= e_dir * rb.dot(e_dir)
 						aim_e = sh + e_dir * upper_arm_len
 						aim_w = aim_e + (e_dir.rotated(rb.normalized(), rb.length()) if rb.length() > 1e-6 else e_dir) * forearm_len
