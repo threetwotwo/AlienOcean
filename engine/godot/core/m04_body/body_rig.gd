@@ -3693,6 +3693,13 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		if is_finite(_fall_v_was) and not air_line_fault and not mode_pitch_fault: fall_dv = float(s.fall_v) - _fall_v_was
 		_fall_v_was = float(s.fall_v)
 	var raw_acc := Vector3(clampf((s.vel.x - prev_vel.x) * inv_dt, -12, 12), clampf((s.vel.y - prev_vel.y - fall_dv) * inv_dt, -12, 12), clampf((s.vel.z - prev_vel.z) * inv_dt, -12, 12))
+	# (motion10 r2b; monkey seed 2001, 13.9 s: stepped off a ledge 2.4 m over the water, her trunk's line 700 deg/s2 as
+	# she met it) ROOT: round 2 took her weight's share out of what she feels over the water, and left the motor's own
+	# steering there in (it speeds her 5-7 m/s2 along her stick in the air): her hips hung 10 deg off her line against a
+	# push that nothing gave her, and swung back the tick the water had her. Over the water nothing pushes on her: what
+	# moves her there moves all of her alike. The push she feels is the water's, by the share of her trunk that is in it
+	# (_stroke_wet, as the strokes' leans)
+	raw_acc *= _stroke_wet(s)
 	var acc_k := BM.expk(4.2, dt)
 	if thalassa_exact or air_line_fault or mode_pitch_fault:
 		smooth_accel = Vector3(lerpf(smooth_accel.x, raw_acc.x, acc_k), lerpf(smooth_accel.y, raw_acc.y, acc_k), lerpf(smooth_accel.z, raw_acc.z, acc_k))
@@ -3740,6 +3747,14 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var yaw_err := BM.wrap_pi(mv_yaw - body_yaw)
 	body_yaw = BM.wrap_pi(body_yaw + yaw_err * BM.expk(lerpf(3.6, 6.2, maxf(swim_blend, glide_blend)), dt) + (s.att_yaw_rate * dt * yw if not thalassa_exact else 0.0))     # (swim r9: the motor's turn fed forward)
 	var tread := clampf(s.surface_tread_blend, 0.0, 1.0)
+	# (motion10 r2b; monkey seed 2001, 13.93 s: the tick the surface took her, falling in, the drawn trunk's pitch rate
+	# stepped 60 deg/s) ROOT: the tread's share is eased toward 1 at a rate (m02: 6.5 /s), a state with no inertia, so
+	# it starts with its full speed the tick the surface has her, and every layer of her pose that gives way to the
+	# tread (the wave at her hips, the strokes' leans, the float's lean) took a step in its SPEED of that layer x 6.5 /s
+	# (the same fault as the felt push's, above). The rig's share follows the motor's as a critically damped state
+	# (TREAD_W: its speed is continuous through the tick)
+	if not thalassa_exact and not tread_step_fault and not mode_pitch_fault:
+		tread = clampf(_tread_x.step(tread, 4.0 * 0.6931471805599453 / TREAD_W, dt), 0.0, 1.0)
 	var tread_p := maxf(tread, _air_take_step(dt, s))     # (motion10 r2) the surface's share of her pitch's goal: over the water too (see _air_take)
 	var water_cur: Vector3 = sense.waterCurrent if (sense != null and sense.get("waterCurrent") != null) else s.water_current
 	var str_abs := absf(strafe_blend)
@@ -3839,7 +3854,16 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	# stroke (round 7's settle let go in a turn: her drift across the turning view leaned the float's target back 4 deg
 	# as she folded, and its easing with her speed rode on the rise, +2-3 deg/s on its peak)
 	_sf_active = lerpf(_sf_active, 1.0 - sf_passive, BM.expk(SF_ACTIVE_RATE, dt))
-	var st_lean := (reverse_blend * 0.88 - str_abs * 0.24) * (1.0 if thalassa_exact else _sf_active)
+	# (motion10 r2b; monkey seed 2001, 54.5 s: backing up out of the water she tipped over backwards in the air, her
+	# trunk 117 deg) ROOT: a stroke's lean is the water's answer to the stroke (backing, the float leans back 50 deg
+	# against it), and it was drawn by her speed against her view alone, water or none. Breaching backwards the rig's
+	# upright took her pitch's goal from the motor's attitude (m02 att_live falls over the water) with the whole of the
+	# backing lean on it: 85 -> 128 deg in 0.2 s, over the water, where nothing leans her. The strokes' leans (backing,
+	# strafing, the pure dive's and rise's) have the share of her trunk that is in the water to push on (_stroke_wet:
+	# all of it with her eye under, none once her hips are out; by her place, so it has no step and no rate of its own)
+	var wet := _stroke_wet(s)
+	var st_lean := (reverse_blend * 0.88 - str_abs * 0.24) * (1.0 if thalassa_exact else _sf_active * wet)
+	pure_dive *= wet; pure_rise *= wet
 	var open_up := base_up - look_torso * (1.0 - tread * 0.45) + st_lean - pure_dive * 0.72 + pure_rise * 0.14 + (sin(total_time * 0.55) if thalassa_exact else _breath_wave()) * lerpf(0.025, 0.015, sa_idle)     # (breath: buoyant chest rises on the inhale; swim flow: the hover's sways are small)
 	var seabed_horiz := terrain_pitch + 0.06 + (sin(total_time * 0.55) if thalassa_exact else _breath_wave()) * 0.018
 	var upright := lerpf(open_up, seabed_horiz, near_bottom)
@@ -3933,6 +3957,19 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var ta := clampf((tvc - _sf_pitch_tv) / dt, -SF_PITCH_FA, SF_PITCH_FA) if dt > 1e-5 else 0.0
 		_sf_pitch_tv = tvc
 		sf_pitch_ff = (spine_damp * tvc + ta) * sf_eased
+	# (motion10 r2b; monkey seed 2001, 55.6 s: fallen back in at 4.5 m/s, the motor turns the fall into 2.8 m/s along the
+	# surface and her trunk went from the tread's upright to the surface swim's line at 146 deg/s) ROOT: at the surface
+	# and over it her pitch's goal is the rig's own (tb_rig: a pose blend between the tread's upright, the strokes'
+	# leans on it, and the surface swim's line, on her speed and on the tread's and the motor's shares, each eased at
+	# 3-8 /s), and this spring pulled her to it with all its stiffness: a goal that moved 65 deg in 0.25 s was a torque
+	# of 700-900 deg/s2 the same tick. In open water the goal is the motor's attitude, which has her inertia; on the
+	# ground her hips' pull is bounded (MP_ACC, MP_RATE). The same body here (SP_ACC, SP_RATE: afloat, less): where the goal is the rig's and the water
+	# is free about her (not by the sand or in the shallows: there the ground sets her line at once, and this spring's
+	# quickness is what keeps her feet off it), the spring's pull is what her body can give and no more.
+	var sp_lim := 0.0; var sp_rate := 0.0
+	if not thalassa_exact and not surf_pull_fault and not mode_pitch_fault:
+		var sp_free: float = (1.0 - sf_eased) * (1.0 - near_bottom) * level_w
+		if sp_free > 1e-3: sp_lim = SP_ACC / sp_free; sp_rate = SP_RATE / sp_free
 	if _mp_stand(dt, s) or _mp_hold:
 		# (motion10 r1, mode pitch) on the ground her legs stand her up: the one trunk pitch goes on from where the water
 		# had it, to the walk's own (see the block above _mp_stand), and the swim pose is drawn at it while it shows
@@ -3940,7 +3977,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		body_pitch = _mp_x
 		_sf_pitch_tv = 0.0
 	else:
-		body_pitch = pitch_spring.step(dt, target_body_pitch, pitch_ka, pitch_ke, spine_damp, sf_pitch_ff)
+		body_pitch = pitch_spring.step(dt, target_body_pitch, pitch_ka, pitch_ke, spine_damp, sf_pitch_ff, MP_SUB if sp_lim > 0.0 else 0.0, sp_lim, sp_rate)
 		# (motion10 r2, mode pitch both ways) off the ground, or taking hold of a creature, the one trunk pitch goes on
 		# from what she had to the water's own (pitch_spring: the goal the swim sets), see _mp_follow
 		if _mp_follow(dt, s): body_pitch = _mp_x
@@ -5817,6 +5854,17 @@ var _mp_ride := NAN                # rad: the ride pose's trunk pitch, last step
 ## over it until the motor's own share has come in under it), her arc's as before when she asks to dive (in head
 ## first, an explicit dive). She turns toward it from the tick she leaves the water, through the whole of her arc, and
 ## meets the surface as it will hold her.
+var surf_pull_fault := false    # planted fault (tests --fault surfpull): at the surface the pitch spring pulls with all its stiffness (main's)
+const SP_ACC := 3.5             # rad/s2: afloat, what her body can turn her trunk with (JUDGEMENT: 200 deg/s2; MP_ACC, her hips with her feet on the ground, is 300)
+const SP_RATE := 1.4            # rad/s: and how fast (JUDGEMENT: 80 deg/s; MP_RATE, standing up, is 105)
+const TREAD_W := 13.0           # rad/s: the rig's tread share follows the motor's (twice the motor's own rate: 0.15 s behind it)
+var _tread_x = BM.CritSpring1D.new(0.0)
+var tread_step_fault := false   # planted fault (tests --fault treadstep): the rig's tread share is the motor's eased one as it is (round 2's)
+var air_lean_fault := false     # planted fault (tests --fault airlean): the strokes' leans drawn over the water as in it (main's: monkey seed 2001 tips over backwards in a breach)
+## the share of her trunk in the water (1 her eye under it .. 0 her hips out of it), by her eye's height over it
+func _stroke_wet(s) -> float:
+	if thalassa_exact or air_lean_fault or not bool(s.config.has_surface) or bool(s.shore_grounded) or bool(s.shore_is_airborne): return 1.0
+	return 1.0 - smoothstep(0.0, pelvis_waist_len + waist_chest_len + neck_len, s.pos.y - float(s.config.surface_y))     # (her hips to her skull's base: the body's own lengths)
 var air_line_fault := false     # planted fault (tests --fault airline): over the water her pitch's goal is her velocity's line and her fall is felt as a push (round 1's)
 const DRIFT_KNEE := 0.6          # of the drift lean's limit: from here it eases onto the limit
 ## x held within +-lim: itself up to knee x lim, eased onto the limit beyond (value and slope continuous)

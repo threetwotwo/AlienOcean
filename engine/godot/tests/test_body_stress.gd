@@ -777,6 +777,9 @@ func _start_next() -> bool:
 		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
 	if fault == "ridelean": rig.ride_lean_fault = true     # (motion10 r2) planted: the turn left when a latch ends drawn as the hinge over the hip line (check_drawn D1 on B51a-h, B96: a snap the tick the latch ends)
 	if fault == "legtime": rig.mode_leg_time_fault = true     # (motion10 r2) planted: a leg's move through a change of mode takes ML_T whatever its way (J138 on B18 at 20 and 30 Hz)
+	if fault == "airlean": rig.air_lean_fault = true     # (motion10 r2b) planted: the strokes' leans drawn over the water as in it (main's: J136 on the new case, a breach backing up)
+	if fault == "surfpull": rig.surf_pull_fault = true     # (motion10 r2b) planted: at the surface the pitch spring pulls with all its stiffness (main's)
+	if fault == "treadstep": rig.tread_step_fault = true     # (motion10 r2b) planted: the rig's tread share is the motor's eased one as it is (round 2's)
 	if fault == "airline": rig.air_line_fault = true     # (motion10 r2) planted: over the water her pitch's goal is her velocity's line, her arc's (round 1's: J136 / J137 on B25, B27, B47)
 	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)
 		rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
@@ -1640,8 +1643,11 @@ func _girdle_row(p: Dictionary) -> void:
 ## frames": B17 f653-f656 (prone swim to standing, 0.1 s), B51d f853-f861 (the dolphin's release), B25 f254-f258 (40 deg at
 ## the surface). The reference keeps momentum through every change: the trunk pitches over 0.6-1.0 s.
 ## J136 / J137 mode pitch (J136 its rate, J137 its change of rate)   what a viewer sees: the drawn trunk's line (pelvis to the base of the neck) in the WORLD, its pitch
-##                   over the horizon (carried on through plumb, so a body tipping over backwards does not fold the
-##                   angle). Through every change of mode (MC_BEFORE before it to MC_AFTER after it) its rate stays under
+##                   in her own upright plane (the vertical plane square to her shoulders' line; summed by its steps,
+##                   so it runs on through plumb: a body tipping over backwards does not fold the angle. motion10 r2b:
+##                   round 1 read the line's height over the horizon and turned its sign when the level part of the
+##                   line reversed between two ticks, which a pass BESIDE plumb never does at 60 Hz: see _mc_row).
+##                   Through every change of mode (MC_BEFORE before it to MC_AFTER after it) its rate stays under
 ##                   MC_RATE and its change of rate under MC_ACC. The changes: she grounds or leaves the ground (swim to
 ##                   stand, wade to swim), her eye leaves or meets the water (a breach, a fall into the water), her body's
 ##                   activity changes phase (a ride's latch, ride, release; sitting down, lying down, rising).
@@ -1714,10 +1720,37 @@ func _mc_row(p: Dictionary) -> void:
 		var sh_: Vector3 = ((sk["foot_" + sd] as Transform3D).origin - (sk["calf_" + sd] as Transform3D).origin).normalized()
 		mc["h" + sd].append(pb.inverse() * th_)
 		mc["k" + sd].append(rad_to_deg(acos(clampf(th_.dot(sh_), -1.0, 1.0))))
-	# (through plumb the horizontal part of her line turns about: the pitch is carried on past 90 deg)
-	if h.dot(mc.h) < 0.0 and h.length() < 0.5 and (mc.h as Vector2).length() < 0.5: mc.sg = -float(mc.sg)
+	# (motion10 r2b) the pitch is told in her own upright plane: the vertical plane square to her shoulders' line (its
+	# heading 'f': level, a quarter turn from the line through her two shoulder joints), th = atan2(u.y, u . f), summed
+	# by its steps so it runs on through plumb and past it.
+	# REASON (monkey seed 2001, 54.5 and 55.6 s; her trunk going over backwards in a breach and coming back): round 1
+	# read the line's height over the horizon (atan2(u.y, |h|)) and turned its sign over the tick the level part of the
+	# line reversed between two samples. A body passes plumb BESIDE it, never through it (here 5 deg to the side, her
+	# spine's side bend and her bank): the level part then swings round over several ticks (az -63, -13, +30, +56 deg
+	# at 60 Hz) and never reverses between two of them, so no sign was turned and the angle folded at its top: a trunk
+	# going steadily 87 -> 96 -> 106 -> 112 deg read 85 -> 83 -> 73 -> 64, a reversal of its rate that was not in the
+	# picture (J137 -1547 deg/s2 there; the true figure was 714 a quarter second later). And whether the reversal was
+	# seen depended on the tick: at 20 Hz the same pass does reverse between two samples. In her own plane a pass
+	# beside plumb is what it is, a steady turn; the angle depends on no tick. Her shoulders' line and not her hips':
+	# her pelvis yaws under her trunk (0.5 rad here, treading and turning), which would turn the plane with it.
+	# With her shoulders' line near plumb (lying on her side, a barrel roll) the plane is kept as it was, and comes back
+	# the way round that goes on from it.
+	var xs := Vector3.ZERO
+	if sk.has("upperarm_r") and sk.has("upperarm_l"): xs = (sk["upperarm_r"] as Transform3D).origin - (sk["upperarm_l"] as Transform3D).origin
+	var f := Vector2(xs.z, -xs.x)
+	if not mc.has("f"): mc.f = Vector2.ZERO; mc.fs = 1.0; mc.held = true; mc.acc = 0.0; mc.pth = NAN
+	if xs.length() > 1e-6 and f.length() > 0.3 * xs.length():
+		f = f.normalized() * float(mc.fs)
+		if bool(mc.held) and (mc.f as Vector2).length() > 0.5 and f.dot(mc.f) < 0.0: mc.fs = -float(mc.fs); f = -f
+		mc.f = f; mc.held = false
+	else:
+		mc.held = true
+	var th_now := atan2(u.y, h.dot(mc.f)) if (mc.f as Vector2).length() > 0.5 else atan2(u.y, h.length())
+	if is_finite(mc.pth): mc.acc = float(mc.acc) + wrapf(th_now - float(mc.pth), -PI, PI)
+	else: mc.acc = th_now
+	mc.pth = th_now
 	mc.h = h
-	mc.t.append(t); mc.th.append(rad_to_deg(atan2(u.y, float(mc.sg) * h.length())))
+	mc.t.append(t); mc.th.append(rad_to_deg(float(mc.acc)))
 	var sw = body.motor.swimmer
 	var a = sw.get("act")
 	var key := {"ground": bool(sw.shore_grounded),
