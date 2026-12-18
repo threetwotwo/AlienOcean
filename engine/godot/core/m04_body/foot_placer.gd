@@ -15,6 +15,7 @@ var config := {
 
 class Foot:
 	var planted := Vector3(0, -0.85, 0)
+	var lean_prev := NAN
 	var vault_pk := 0.0             # (the walk's vault) m: what this foot's swing asks of the hip at its furthest reach
 	var vault_at := Vector2.ZERO    # where her hip is then (world xz)
 	var vault_t := 2.0              # the swing's clock when that was last read
@@ -248,6 +249,9 @@ var arm_swing_spring_l = BM.CritSpring3D.new()
 const GKP := preload("res://core/m04_body/gait_key_poses.gd")
 var gait_p := 0.0         # observer phase: share of the LEFT cycle since left foot contact
 var gait_T := 1.1         # s, one cycle (left contact to left contact), measured
+var gait_corr_v := 0.0
+var gait_ease := true     # (tests: --fault gaitsnap)
+const GAIT_CORR_HL := 0.088
 var gait_corr := 0.0      # phase error still to take up (spread over ~0.15 s, so the poses never jump)
 var gait_clock := 0.0
 var gait_last := {"L": -1.0, "R": -1.0}
@@ -333,6 +337,8 @@ func foot_tilt(x: float, z: float, fyaw: float, hyaw: float) -> float:
 	var n: Vector3 = normal_at.call(x, z)
 	if n.y < 0.56: return 0.0
 	return atan(-(n.x * -sin(fyaw) + n.z * -cos(fyaw)) / n.y) * smoothstep(0.70, 0.95, cos(BM.wrap_pi(fyaw - hyaw)))
+var lean_ff := true
+const LEAN_FF := 4.0
 var walk_lvl_last := 0.0     # level walking weight and planned swing time, last tick (for preswing_roll)
 var planned_last := 0.4
 func _since_weight(key: String, tau: float) -> float:
@@ -420,7 +426,15 @@ func _gait_contact(key: String) -> void:
 
 func _gait_tick(sdt: float) -> void:
 	gait_clock += sdt
+	# (motion 10 r2b) ROOT of the hand's snap at a contact (B11 at 1.20 s: fingertip 23 mm in a tick, elbow and wrist
+	# with it): the error was taken up by an exponential, whose fastest tick is its first (0.28 of the error at 60 Hz),
+	# so every pose keyed to the phase had its speed set in one tick at each contact. It is eased in and out over the
+	# same 0.15 s (critically damped; its rate carried through the next contact's new error)
 	var dc := gait_corr * (1.0 - exp(-sdt / 0.05))
+	if gait_ease:
+		var cr := BM.Crit.step(gait_corr, gait_corr_v, 0.0, 0.0, GAIT_CORR_HL, sdt)
+		dc = gait_corr - cr.x
+		gait_corr_v = cr.y
 	gait_corr -= dc
 	gait_p = fposmod(gait_p + sdt / gait_T + dc, 1.0)
 
@@ -455,7 +469,7 @@ func reset(lp: Vector3, yaw: float, vessel_id = null) -> void:
 	spine_lean_fwd_spring.reset(); spine_lean_lat_spring.reset(); spine_twist_spring.reset()
 	head_yaw_spring.reset(yaw); com_shift_lat_spring.reset()
 	arm_swing_spring_l.reset(); arm_swing_spring_r.reset()
-	gait_p = 0.0; gait_corr = 0.0; gait_w = 0.0; gait_last = {"L": -1.0, "R": -1.0}
+	gait_p = 0.0; gait_corr = 0.0; gait_corr_v = 0.0; gait_w = 0.0; gait_last = {"L": -1.0, "R": -1.0}
 	_arm_tgt_prev = [null, null]
 	support_cooldown = 0.0; stumble_energy = 0.0
 	jump.wasAirborne = false; jump.airTime = 0.0; jump.landRecovery = 0.0; jump.landImpact = 0.0
@@ -1097,6 +1111,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# half of ROCKER_MAX by lift-off, and the look ahead counts on all of it. The follower gets the curve's own
 			# motion, as the arm swing's does (lever 1), and carries only what is left over: where the roll starts)
 			if is_finite(pre_tgt) and is_finite(f.pre_prev): f.toe_pitch += pre_tgt - f.pre_prev
+			elif lean_ff and target_filter != null and not is_finite(pre_tgt) and is_finite(f.lean_prev): f.toe_pitch += clampf(late_peel - f.lean_prev, -LEAN_FF * sdt, LEAN_FF * sdt)
+			f.lean_prev = NAN if is_finite(pre_tgt) else late_peel
 			f.pre_prev = pre_tgt
 			f.toe_pitch = lerpf(f.toe_pitch, late_peel, BM.expk(peel_k, sdt))
 			return
