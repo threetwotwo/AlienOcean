@@ -3430,6 +3430,13 @@
    "bytes": 284124,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v103 mid scale 1: thicket_1/3 = staghorn_thicket ids kf_staghorn_thicket_N, thicket_2 = staghorn_antler id kf_staghorn_thicket_2; coral_scene.py paint AO_CORAL_PAL=v103 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_gold_4_v104.glb",
+   "md5": "af3f6a7f96786b4892b050a6acbb81e4",
+   "bytes": 287104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v104 table id 4 morph gold, mid, scaled to kf_table_c4 plan extent (0.626 m), coral_scene.py paint AO_CORAL_PAL=v104 VC_DIRECT table (coral shapes thread, aquarium focal accent)"
   }
  ]
 }
