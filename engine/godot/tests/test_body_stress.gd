@@ -775,6 +775,7 @@ func _start_next() -> bool:
 	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
 	if fault == "modesnap":     # (motion10 r1) planted: each mode's pose owns the trunk's pitch and a blend weight switches it (main's structure: J130 / J131)
 		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
+	if fault == "ridelean": rig.ride_lean_fault = true     # (motion10 r2) planted: the turn left when a latch ends drawn as the hinge over the hip line (check_drawn D1 on B51a-h, B96: a snap the tick the latch ends)
 	if fault == "legtime": rig.mode_leg_time_fault = true     # (motion10 r2) planted: a leg's move through a change of mode takes ML_T whatever its way (J138 on B18 at 20 and 30 Hz)
 	if fault == "airline": rig.air_line_fault = true     # (motion10 r2) planted: over the water her pitch's goal is her velocity's line, her arc's (round 1's: J136 / J137 on B25, B27, B47)
 	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)
@@ -1672,6 +1673,14 @@ func _girdle_row(p: Dictionary) -> void:
 ##                   behind, hips a hand above the floor, folds and opens again (527 deg/s, B17 22.05 s; main's weight
 ##                   switch 452), and the walk's own step in the same case reaches 525. The critique's 400 is under the
 ##                   gait's own.
+## J139 phase step   (motion10 r2; drawn frames, B51a-h, B96 at the tick a ride's latch ends: a foot's ball 88-173 mm in
+##                   one tick) the tick her activity changes phase (a ride's latch, ride, release; sitting down, up)
+##                   her drawn pelvis' frame turns no more than MC_STEP beyond what it turns in the tick before or
+##                   after: one pose handed to another must be the same body. Not a rate: a step is a step at any
+##                   tick. Planted: --fault ridelean (rig.ride_lean_fault: what is left of the turn when a latch ends
+##                   drawn as a hinge over the hip line where the latch drew a lean over the pelvis, set out from a
+##                   rate read over two rig steps, the pull not carried with the creature; also J137 on B51f at 20 Hz,
+##                   J15 on B51h at 120 Hz, check_drawn D1 on B51a-h and B96).
 ##                   Planted for r2's (the entries, J138): --fault modeentry (rig.mode_entry_fault / the motor's config
 ##                   mode_entry_fault: round 1's structure. Wading in and taking hold a blend weight is the turn, and
 ##                   the legs change generator on one).
@@ -1685,6 +1694,7 @@ const MC_AFTER := 1.5
 const MC_SETTLE := 0.75
 const MC_HIP := 400.0
 const MC_KNEE := 600.0
+const MC_STEP := 3.0          # deg (J139): a pelvis that turns smoothly at MC_ACC differs 1.5 deg between two 20 Hz ticks; the latch's end as round 2 first drew it stepped 6.7 (B51d) at any rate
 const MC_LEG_AFTER := 0.75    # s: a change's legs are judged until this long after it (ML_T 0.55 s and a margin; later the gait's own steps are in the window)
 const MC_OPEN_END := 0.5      # s: an open phase (a latch, lying down, rising) is open until this long after it ends
 func _mc_row(p: Dictionary) -> void:
@@ -1693,10 +1703,11 @@ func _mc_row(p: Dictionary) -> void:
 	var u: Vector3 = ((sk["neck_lower"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).normalized()
 	var h := Vector2(u.x, u.z)
 	if not rec.has("mc"): rec.mc = {"t": PackedFloat64Array(), "th": PackedFloat64Array(), "ev": [], "h": h, "sg": 1.0, "key": {},
-		"hl": PackedVector3Array(), "hr": PackedVector3Array(), "kl": PackedFloat64Array(), "kr": PackedFloat64Array()}
+		"hl": PackedVector3Array(), "hr": PackedVector3Array(), "kl": PackedFloat64Array(), "kr": PackedFloat64Array(), "pq": []}
 	var mc: Dictionary = rec.mc
 	# (motion10 r2, J138) each thigh's line in the pelvis' own frame, each knee's bend
 	var pb: Basis = (sk["pelvis"] as Transform3D).basis.orthonormalized()
+	mc.pq.append(pb.get_rotation_quaternion())     # (J139)
 	for sd in ["l", "r"]:
 		if not (sk.has("thigh_" + sd) and sk.has("calf_" + sd) and sk.has("foot_" + sd)): continue
 		var th_: Vector3 = ((sk["calf_" + sd] as Transform3D).origin - (sk["thigh_" + sd] as Transform3D).origin).normalized()
@@ -1797,10 +1808,27 @@ func _mc_end() -> String:
 		t = float(wh[1]); _fail("J138", "a thigh turns %.0f deg/s in the hip through a change of mode (%s; at most %.0f)" % [wh[0], wh[2], MC_HIP])
 	if absf(float(wk[0])) > MC_KNEE:
 		t = float(wk[1]); _fail("J138", "a knee bends %.0f deg/s through a change of mode (%s; at most %.0f)" % [wk[0], wk[2], MC_KNEE])
+	# (J139) the tick her activity changes phase: what her pelvis turns in it beyond the ticks either side of it
+	var pq: Array = mc.pq
+	var wp := [0.0, 0.0, ""]
+	if pq.size() == ts.size():
+		for e in evs:
+			if not str(e[1]).begins_with("act ") or int(_mc_class(e[1])[0]) != 0: continue
+			if mc.has("tp") and absf(float(e[0]) - float(mc.tp)) < 1.0: continue
+			var k := ts.bsearch(float(e[0]) - 1e-6)
+			if k < 2 or k > ts.size() - 2: continue
+			var a1 := rad_to_deg((pq[k - 1] as Quaternion).angle_to(pq[k]))
+			var a0 := rad_to_deg((pq[k - 2] as Quaternion).angle_to(pq[k - 1]))
+			var a2 := rad_to_deg((pq[k] as Quaternion).angle_to(pq[k + 1]))
+			var st := a1 - maxf(a0, a2)
+			if st > float(wp[0]): wp = [st, e[0], e[1]]
+	if float(wp[0]) > MC_STEP:
+		t = float(wp[1]); _fail("J139", "her pelvis turns %.1f deg more in the tick her activity changes than in the ticks beside it (%s; at most %.1f)" % [wp[0], wp[2], MC_STEP])
 	t = t_end
 	if OS.has_environment("BS_MC"):
 		for e in evs: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
 	var txt := "; mode changes: %d, trunk pitch rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2]]
+	if pq.size() == ts.size() and float(wp[0]) > 0.0: txt += ", pelvis step %.1f deg at %.2f s" % [wp[0], wp[1]]
 	if legs and n_ev[0] > 0: txt += ", hip rate max %.0f deg/s at %.2f s, knee rate max %.0f deg/s at %.2f s" % [wh[0], wh[1], wk[0], wk[1]]
 	if n_ev[1] > 0: txt += "; open mode changes: %d, rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[1], wr[1][0], wr[1][1], wr[1][2], wa[1][0], wa[1][1], wa[1][2]]
 	return txt

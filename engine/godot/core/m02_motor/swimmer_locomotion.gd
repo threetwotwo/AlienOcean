@@ -696,6 +696,11 @@ func fin_flick(side: float) -> float:
 func leg_sag() -> Vector2:
 	return Vector2(leg_h - LEG_KICK.x, leg_k - LEG_KICK.y) * (1.0 - _leg_hold)
 
+## rad: her legs off her kicking line as the flow has them (the chain's, whatever her hold: the body draws as much of it
+## as her tone has let go, body_rig _sw_sag)
+func leg_off() -> Vector2:
+	return Vector2(leg_h - LEG_KICK.x, leg_k - LEG_KICK.y)
+
 ## 0..1: the share of her push that carries her along the line 'dir' she asks for. Her legs push along her body (from
 ## an upright float a sweep pushes her up more than forward: the share is the cosine of her body off the line), and a
 ## body moving off its own line meets the drag of its breadth (ATT_ALONG_BROAD), so leaving a hover her speed comes as

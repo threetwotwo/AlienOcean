@@ -1018,12 +1018,12 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 		# (from the trunk as it was drawn: the swim pose's pitch and the layers that ride on it)
 		_mp_x = _mp_pitch_of(prev_swim, BM.fwd(body_yaw, 0.0)) if prev_swim != null else body_pitch
 		_mp_v = pitch_spring.vel; _mp_acc = 0.0
-		_mp_ride = NAN; _mp_ride_v = 0.0; _mp_ride_r = 0.0
+		_mp_ride = NAN; _mp_ride_v = 0.0; _mp_ride_r = 0.0; _mp_cw = 0.0
 	var rf_new: bool = mp_live and _mp_rd and a.phase == "ride"     # (held: what is left of the turn, on the creature)
 	if rf_new: _mp_rf = MP_RF_T
 	if not mp_live or a.phase != "latch": _mp_rd = false
 	if not mp_live or a.phase != "ride": _mp_rf = 0.0
-	if _mp_rd and is_finite(_mp_ride): _mp_pull(dt, _mp_ride, _mp_ride_v, MP_RD_RATE)
+	if _mp_rd and is_finite(_mp_ride): _mp_pull(dt, _mp_ride, _mp_ride_v * (1.0 - _mp_cw), MP_RD_RATE)
 	if _mp_rd: _mp_hold = true
 	var sw := _live_base(dt, s, t, env, sense)
 	_mp_hold = false
@@ -1044,6 +1044,7 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 		if _mp_rd or _mp_rf > 0.0:
 			# (r2) coming round to the ride pose's pitch (its rate over ML_VTAU: the creature moves once a frame and the
 			# rig may step twice in it): the motor is told the pitch she has
+			var th0 := _mp_ride
 			var raw := clampf(BM.wrap_pi(th - _mp_ride) / dt, -MP_RATE, MP_RATE) if (is_finite(_mp_ride) and dt > 1e-5) else 0.0
 			_mp_ride_v = lerpf(_mp_ride_v, raw, 1.0 - exp(-dt / ML_VTAU))
 			var r2 := (raw + _mp_ride_r) * 0.5     # (over two steps: a frame's two)
@@ -1052,8 +1053,14 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 			if _mp_rf > 0.0:
 				# (the latch is over and she holds on: the ride pose is the creature's from here, and what her trunk still
 				# is apart from it, in place and in speed, is brought to nothing over MP_RF_T, as the legs' is: _ml_go)
+				# Set against the pose as it was a step ago, which her pitch was carried with to here (below): no rate of
+				# the creature's is read
+				var rr := r2 if ride_lean_fault else _mp_ride_v
 				if rf_new:
-					_mp_e = BM.wrap_pi(_mp_x + _mp_v * dt - th); _mp_ev = _mp_v - r2
+					if ride_lean_fault or not is_finite(th0):
+						_mp_e = BM.wrap_pi(_mp_x + _mp_v * dt - th); _mp_ev = _mp_v - r2
+					else:
+						_mp_e = BM.wrap_pi(_mp_x - th0) + _mp_v * dt; _mp_ev = _mp_v
 				else:
 					var rem := _mp_rf + dt
 					var q2 := rem * rem
@@ -1066,9 +1073,22 @@ func _ride_step(dt: float, a, s, t: float, env: Dictionary, sense, first: bool) 
 					_mp_e = e1; _mp_ev = v1
 				_mp_rf -= dt
 				if _mp_rf <= 1e-6: _mp_rf = 0.0; _mp_e = 0.0; _mp_ev = 0.0; _mp_acc = 0.0
-				_mp_x = th + _mp_e; _mp_v = r2 + _mp_ev
-			s.feel_attitude(_mp_x, _mp_v, _mp_rf > 0.0, s.yaw)
-			pitch_spring.val = _mp_x; pitch_spring.vel = _mp_v; body_pitch = _mp_x
+				_mp_x = th + _mp_e; _mp_v = rr + _mp_ev
+			elif _mp_rd and not ride_lean_fault:
+				# (B51h at 120 Hz: J15 her head in the creature 0.4 s after the latch; B51f at 20 Hz: J137 -657 deg/s2 the
+				# tick the latch ends) ROOT: through the latch her pitch was pulled round to the ride pose's in the WORLD,
+				# by her hips alone (MP_ACC), while the creature she is taking hold of pitches under her as it swims (60
+				# deg/s within 0.15 s, B51h): the pull trailed it, the latch ended with her trunk 6-13 deg under or over
+				# the pose (under: into the creature's back), and what was left was set out from a rate of the creature's
+				# pitch read over two rig steps, which is a stair's where the rig steps three times a frame (20 Hz). As
+				# her hands take hold (the blend's weight, the one that brings them to the grips) the creature carries
+				# her: its pitch's change is hers by that share, and her hips pull round what is left against it. So at
+				# the latch's end her pitch moves with the creature's, and what is left is hers against it, no rate read
+				_mp_cw = BodyAct.quintic(a.u())
+				if is_finite(th0): _mp_x += _mp_cw * BM.wrap_pi(th - th0)
+			var v_all := _mp_v + (_mp_cw * _mp_ride_v if _mp_rd else 0.0)
+			s.feel_attitude(_mp_x, v_all, _mp_rf > 0.0, s.yaw)
+			pitch_spring.val = _mp_x; pitch_spring.vel = v_all; body_pitch = _mp_x
 			_sf_pitch_tgt = NAN; _sf_pitch_att = NAN; _sf_pitch_tv = 0.0
 			if _mp_rf > 0.0: R = _mp_hinge_held(R, _mp_e)
 		elif a.phase == "ride":
@@ -1210,6 +1230,7 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 	# creature her hands reach its grips while her trunk is still coming round behind them)
 	var lean_hold: float = t if o.get("lean_hold", false) else 0.0
 	var chest0 := chest; var cb0 := cb
+	var sh0: Dictionary = sh.duplicate()
 	if absf(lean) > 1e-5:
 		var lr := Basis(pb.x.normalized(), -lean)
 		waist = pelvis + lr * (waist - pelvis)
@@ -1248,7 +1269,19 @@ func blend_chain(a: Dictionary, b: Dictionary, t_raw: float, o := {}) -> Diction
 			# nearer stop), and where they passed half a turn apart the short way changed sides between two ticks. A free
 			# hand belongs to its forearm: what is blended is the wrist's own bend (each pose's hand frame against its
 			# forearm), laid on the forearm drawn
-			hbas = _shin_basis(ik) * _bslerp(_shin_basis(a[k]).transposed() * a[hk].basis.orthonormalized(), _shin_basis(b[k]).transposed() * b[hk].basis.orthonormalized(), t)
+			# (motion10 r2, B51f: a latch that ends in the middle of the creature's turn, the hand 42-47 deg in the tick it
+			# ends) with lean_hold the hand is b's in the world by the blend's weight, its frame as its place: the forearm
+			# the wrist's bend is laid on is the one the trunk would give it without the lean, by that weight (riding, the
+			# hand's frame is the grip's whatever is left of her turn: _mp_hinge_held)
+			var fa := _shin_basis(ik)
+			if lean_hold > 0.0 and absf(lean) > 1e-5 and not ride_lean_fault:
+				var s0: Vector3 = sh0["shoulderL" if k == "armL" else "shoulderR"]
+				var t0: Vector3 = chest0 + cb0 * arm_t[k][0]
+				var ed0: Vector3 = cb0 * arm_t[k][1]
+				if ew > 0.0: ed0 = _dir_slerp(ed0.normalized(), o.elbow_dir, ew)
+				var ik0 := BM.two_bone(s0, t0, BM.anat_pole(s0, t0, s0 + ed0, cb0.x * sgn_a, cb0.y, -cb0.x.cross(cb0.y)), upper_arm_len, forearm_len, 0.985, 0.04, 142.0)
+				fa = _bslerp(fa, _shin_basis(ik0), lean_hold)
+			hbas = fa * _bslerp(_shin_basis(a[k]).transposed() * a[hk].basis.orthonormalized(), _shin_basis(b[k]).transposed() * b[hk].basis.orthonormalized(), t)
 		if absf(lean) > 1e-5: hbas = Basis(pb.x.normalized(), -lean * (1.0 - lean_hold)) * hbas
 		hands[hk] = Transform3D(hbas, ik.eff)
 	var feet: Array = o.get("feet", [])
@@ -3405,6 +3438,7 @@ const SW_LETGO_W := 16.0                            # rad/s: (swim r9 finish) ho
 const SW_SHIN_LAY := 0.02                           # m of her travel: the stream lays a let-go shin into its line over this (an e-fold: at 3 m/s within 20 ms, three of them; at rest never, her tone's SW_LETGO_W does)
 var _sw_lay := 0.0                                  # 0..1: the stream's hold on her let-go shin (SW_SHIN_LAY)
 var _sw_letgo := Vector2(-1.0, 0.0)                 # (swim r9 finish) her legs let go of the kicking line (1) or held in it (0), and its rate (x < 0: not yet taken)
+var _sw_sag := Vector2(-1.0, 0.0)                   # (motion10 r2) how far her tone has let go of her legs for the chain's sag to show (0 held .. 1), and its rate (x < 0: not yet taken)
 const SW_LEG_LINE := 0.060                          # rad: the legs' mean line off the body axis, toward her back (the glide's line: no pike)
 const SW_WARP := Vector2(0.30, 0.55)                 # (swim r5) the up-kick's slowing (m02 kick_warp): the trunk, the legs (the motor's KICK_UP_SLOW: its thrust is the feet's)
 const SW_BOOST_KNEE := 0.6                          # (swim r7; critique r6 fault 6: the knee stayed near 25 deg at a boost's down-beat, "fluttering faster, not kicking harder") a boost kicks harder: its knee gives (1 + this) x the wave's bend (35 deg and more at the down-beat)
@@ -4136,6 +4170,16 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var lg_k: float = _sw_letgo.y + SW_LETGO_W * lg_e
 		var lg_ex := exp(-SW_LETGO_W * dt)
 		_sw_letgo = Vector2(lg_goal + (lg_e + lg_k * dt) * lg_ex, (_sw_letgo.y - SW_LETGO_W * lg_k * dt) * lg_ex)
+		# (motion10 r2; check_drawn D1, B25 8.67 s and B27 1.88 s: her feet 72-86 mm in one tick as she met the water after a
+		# breach, 100-112 once she fell back onto it across her travel) ROOT: the chain's sag off her kicking line was
+		# drawn by the motor's hold itself (m02 leg_sag: x (1 - _leg_hold)), and that hold is a switch (it falls in one
+		# tick as she stops kicking, above): let go while the flow had her legs 25 deg off her line, they were there the
+		# next tick. As her tone's other shares: the sag shows as far as her tone has let go, critically damped
+		var sg_goal: float = 1.0 - s._leg_hold
+		if _sw_sag.x < 0.0: _sw_sag = Vector2(sg_goal, 0.0)
+		var sg_e: float = _sw_sag.x - sg_goal
+		var sg_k: float = _sw_sag.y + SW_LETGO_W * sg_e
+		_sw_sag = Vector2(sg_goal + (sg_e + sg_k * dt) * lg_ex, (_sw_sag.y - SW_LETGO_W * sg_k * dt) * lg_ex)
 		# (J71) ROOT of the feet over the knees for 0.07 s as she lets go at a cruise (st_shin_max +1.1 deg at 20 Hz, +2.2 at
 		# 120; 0 at most): the stream's hold on the let-go shin (sl_w, at the legs) came in with her tone's ease (r7
 		# ceiling, J96: taken at once it dropped B44's toes 216 mm in 33 ms, low over the sand at a walk's pace), 19 % of it
@@ -5143,7 +5187,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				# 0 while she kicks; the knee's past the wave's own rest), turning the wave's thigh by the hips' sag and its
 				# shin by the knees' (laid on as a shift of the ankle, the wave's raised shin and the IK's shortened reach
 				# bent the knee 10-25 deg past the sum: the feet rose over the knees at 2 m/s, critique r7 fault 2b)
-				var sag_w: Vector2 = s.leg_sag() * (sf_att * (1.0 - near_bottom))
+				var sag_w: Vector2 = (s.leg_sag() if (air_line_fault or mode_pitch_fault or _sw_sag.x < 0.0) else s.leg_off() * clampf(_sw_sag.x, 0.0, 1.0)) * (sf_att * (1.0 - near_bottom))
 				# the wave's knee already rests bent (SC_KNEE_MIN + SA_KNEE_EPS / 2, 9 deg): the knee shows the motor's bend
 				# past that (a smooth max), not that bend twice
 				var kx := sag_w.y - SW_SAG_KNEE
@@ -5753,6 +5797,7 @@ var _mp_e := 0.0                   # rad, rad/s: her trunk's pitch apart from th
 var _mp_ev := 0.0
 var _mp_ride_r := 0.0              # rad/s: the ride pose's pitch rate, the last step alone
 var _mp_rf := 0.0                  # s left: (r2) riding, what was left of that turn when the latch ended is still being made (the pose hinged over her hips to _mp_x, hands on the grips)
+var _mp_cw := 0.0                  # 0..1: (r2) taking hold, the share of the creature's pitching that carries her (the latch's blend weight)
 var _mp_rd := false                # (r2) she is taking hold of a creature: _mp_x meets the ride pose's own pitch as the latch ends
 var _mp_hold := false              # (r2) this step the swim pose is drawn at _mp_x (under a latch's blend)
 var _mp_ride_v := 0.0              # rad/s: the ride pose's trunk pitch rate, last step
@@ -5957,9 +6002,40 @@ func _mp_hinge(p: Dictionary, ang: float) -> Dictionary:
 	o.headMotion = hm
 	return o
 
-## as _mp_hinge, her hands kept where they hold (a ride's grips): the arms reach them from the turned shoulders
+## her trunk leaned over her pelvis by 'ang', her hands kept where they hold (a ride's grips): the arms reach them from
+## the turned shoulders. (motion10 r2, drawn frames, every dolphin ride B51a-h B96 at the tick the latch ends: the spine
+## 24-40 mm and a foot's ball 88 mm in one tick, B51f 173 mm) ROOT: the latch's last tick drew the turn that is left as
+## blend_chain's lean (the trunk above the pelvis turned about the pelvis, the pelvis and her body's frame the ride
+## pose's own, on the creature) and the ride's first tick drew the same angle as _mp_hinge (pelvis, the body's frame
+## and all turned about the hip line): one angle, two different bodies, exchanged in one tick. This is the lean
+## blend_chain makes, on the ride pose, so the turn that is left is one body from the latch through the ride
 func _mp_hinge_held(p: Dictionary, ang: float) -> Dictionary:
 	if absf(ang) < 1e-6: return p
+	if ride_lean_fault: return _mp_hinge_held_r1(p, ang)
+	var pm: Transform3D = p.pelvisMat
+	var c: Vector3 = p.pelvisPos
+	var rot := Basis(pm.basis.x.normalized(), ang)
+	var o := p.duplicate()
+	for k in ["chestPos", "neckPos", "waistPos", "shoulderL", "shoulderR", "clavicleL", "clavicleR"]:
+		o[k] = c + rot * ((p[k] as Vector3) - c)
+	for k in ["headMat", "chestMat"]:
+		var x: Transform3D = p[k]
+		o[k] = Transform3D(rot * x.basis, c + rot * (x.origin - c))
+	for k in ["armL", "armR"]:
+		var a0: Dictionary = p[k]
+		var sk_: Vector3 = c + rot * ((a0.root as Vector3) - c)
+		o[k] = BM.two_bone(sk_, a0.eff, c + rot * ((a0.mid as Vector3) - c), upper_arm_len, forearm_len, 0.985, 0.04, 142.0)
+	o.handLMat = Transform3D((p.handLMat as Transform3D).basis, o.armL.eff)
+	o.handRMat = Transform3D((p.handRMat as Transform3D).basis, o.armR.eff)
+	o.bodyAxisY = ((o.neckPos as Vector3) - c).normalized()
+	var hm: Dictionary = (p.headMotion as Dictionary).duplicate()
+	hm.pos = c + rot * ((hm.pos as Vector3) - c)
+	hm.fwd = rot * (hm.fwd as Vector3)
+	o.headMotion = hm
+	return o
+
+var ride_lean_fault := false       # planted fault (tests --fault ridelean): the turn left at the latch's end drawn as round 2 first drew it (the hinge over the hip line)
+func _mp_hinge_held_r1(p: Dictionary, ang: float) -> Dictionary:
 	var o := _mp_hinge(p, ang)
 	for k in ["armL", "armR"]:
 		var a0: Dictionary = p[k]
