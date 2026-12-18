@@ -801,10 +801,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "eb344f83738024afb3cc43b9b340b6de",
-   "bytes": 767703,
-   "store": "project files plans/look_refs/06c0a38_meadow_fix/",
-   "built_by": "LC1 renders (look_check.py ref --update), 06c0a38 (PR #297), 6 Dec: Gary approved the waterline without the fake green meadow patch (seagrass ortho widening fix)"
+   "md5": "c80f4a914756737f33dd4c894030cd79",
+   "bytes": 749062,
+   "store": "project files plans/look_refs/268d9fc_style_a_default/",
+   "built_by": "LC1 renders (tools/school_film.gd above, look_check.py ref --update), main 268d9fc, 18 Dec: style A is the game default (PR 353, warm sand A27 + style A sand light through 2 m of water; look thread + key frame lead confirmed intended) + fish A12 (PR 356); 480 of 480 blocks changed, worst delta E 28.3"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
