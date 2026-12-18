@@ -38,7 +38,7 @@ from scipy.sparse.linalg import spsolve
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import rubble_rule as RR
 
-VERSION = '0.16.0'
+VERSION = '0.17.0'
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -959,6 +959,37 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
     rim = 0 * slab if P['plates'] else sstep(0.0, 0.1, slab) * (1 - sstep(0.35, 0.6, slab)) * sstep(0.005, 0.02, t) * (~rock)
     crev = 0 * slab if P['plates'] else sstep(0.2, 0.4, slab) * (1 - sstep(0.5, 0.8, slab)) * (1 - sstep(0.004, 0.015, t)) * (~rock)
     warm = np.maximum(warm, 2.8 * bed * (1 - bed) * (1 - pav))
+    # r17 (critic r16: saw-tooth facets / dark faceted skirt at the key + wide left boulder feet). ROOT: `rock` is the PLAN silhouette
+    # (any column with rock base < .25 m), so under a bulging boulder the floor stopped at the silhouette: inside it z stayed bedrock
+    # (t = 0, hard) while the sand outside drifted up 5-15 cm -> a 5 cm-cell staircase wall in hard colour, visible below the bulge
+    # from low cameras. The floor must run on under the rock as the same surface: every under-rock cell takes the nearest open cell's
+    # surface and layers (smoothed inside), so sand meets the rock body where it really touches, and the soft/hard split follows layers.
+    # r17 (critic r16, key left foot: flat sand bank with 10-12 cm vertical walls). ROOT: late hard masks (footprints swept to bedrock,
+    # plate rims, drift-to-lip) cut the sand AFTER it was smoothed, so a 10-20 cm sand bed could end in one 5 cm cell. Real sand cannot
+    # stand steeper than its angle of repose: it avalanches. Final pass: sand (t > 5 mm) is lowered, never below bedrock, until no
+    # sand cell stands above any open neighbour by more than tan(32 deg) x distance. Rock cells are not anchors (the sand meets the rock).
+    rep = 0.62; zz = z.astype(float).copy(); sandc = (t > 0.005) & ~rock
+    anch = np.where(rock, np.inf, zz)
+    for _ in range(30):
+        lo = anch.copy()
+        for di, dj in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            sh = np.roll(np.roll(anch, di, 0), dj, 1) + rep * res * math.hypot(di, dj); lo = np.minimum(lo, sh)
+        new_ = np.where(sandc, np.maximum(np.minimum(zz, lo), zp), zz)
+        if np.abs(new_ - zz).max() < 1e-4: break
+        zz = new_; anch = np.where(rock, np.inf, zz)
+    log(f'sand repose: lowered {int((z - zz > 0.005).sum())} cells (max {float((z - zz).max()):.3f} m)')
+    dz_rep = z - zz
+    for p_ in pieces:   # pieces seated before the slump sink with the sand they sat on
+        if 'zf' in p_: p_['zf'] = float(p_['zf'] - G.sample(dz_rep, [p_['x']], [p_['y']])[0])
+    z = zz; t = np.clip(z - zp, 0, None)
+    _, (ri_, rj_) = ndimage.distance_transform_edt(rock, return_indices=True)
+    def _under(f, smooth=True):
+        g = np.where(rock, f[ri_, rj_], f)
+        if smooth: g = np.where(rock, ndimage.gaussian_filter(g, 0.1 / res), g)
+        return g
+    z = _under(z); zp = np.minimum(_under(zp), z); t = np.clip(z - zp, 0, None)
+    pav, rubc, hash_, fine, ripple, warm = (_under(f_) for f_ in (pav, rubc, hash_, fine, ripple, warm))
+    hard = np.where(rock, np.maximum(_under(np.clip(pav + rubc, 0, 1)), need.astype(float)), hard)
     F = dict(z=z.astype(np.float32), zp=zp.astype(np.float32), t=t.astype(np.float32), tau=tau.astype(np.float32), speed=sp.astype(np.float32),
              wake=W.astype(np.float32), rock_top=top.astype(np.float32), pav=pav.astype(np.float32), rub=rubc.astype(np.float32),
              hash=hash_.astype(np.float32), fine=fine.astype(np.float32), ripple=ripple.astype(np.float32), grass_ok=grass_ok,
@@ -1016,7 +1047,7 @@ def outputs(G, F, pieces, meta, rock, out, mesh_step=1):
     W = np.stack([F['pav'], F['rub'], F['hash'], F['fine']], -1)[::st, ::st].reshape(-1, 4)
     A = alb[::st, ::st].reshape(-1, 3)
     # the floor runs on under every rock (no holes; the rock rests on it): cells inside a foot count hard
-    for nm, mfn in (('floor_soft', lambda s: (hq4 < 0.5) & ~rq4), ('floor_hard', lambda s: (hq4 >= 0.5) | rq4)):
+    for nm, mfn in (('floor_soft', lambda s: hq4 < 0.5), ('floor_hard', lambda s: hq4 >= 0.5)):   # r17: under-rock cells carry layers
         V, Fc, used = grid_mesh(G, F, mfn, st)
         if len(Fc) == 0: continue
         write_glb(os.path.join(out, nm + '.glb'), V, Fc, col=np.c_[A[used], np.ones(len(used))], extra=W[used], name=nm)
