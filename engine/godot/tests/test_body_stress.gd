@@ -775,6 +775,7 @@ func _start_next() -> bool:
 	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
 	if fault == "modesnap":     # (motion10 r1) planted: each mode's pose owns the trunk's pitch and a blend weight switches it (main's structure: J130 / J131)
 		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
+	if fault == "airline": rig.air_line_fault = true     # (motion10 r2) planted: over the water her pitch's goal is her velocity's line, her arc's (round 1's: J136 / J137 on B25, B27, B47)
 	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)
 		rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
 	Rig.PoseRide.hand_cross_fault = fault == "ridehand"     # (motion10 r1) planted: a ride's free hand as it was, its side from a cross product that turns over as she peels off, its frame blended in the world (tests/check_drawn.py D2 must FAIL on B54b, B54c)
@@ -1708,12 +1709,20 @@ func _mc_row(p: Dictionary) -> void:
 	var sw = body.motor.swimmer
 	var a = sw.get("act")
 	var key := {"ground": bool(sw.shore_grounded),
-		"air": bool(sw.config.has_surface) and not bool(sw.shore_grounded) and sw.pos.y > float(sw.config.surface_y),
+		"air": _mc_air(sw),
 		"act": (str(a.kind) + ":" + str(a.phase)) if (a != null and a.kind != "") else ""}
 	for k in key:
 		if mc.key.has(k) and mc.key[k] != key[k]: mc.ev.append([t, "%s %s -> %s" % [k, str(mc.key[k]), str(key[k])]])
 	mc.key = key
 	if cur.opts.has("teleport") and rec.has("teleported") and not mc.has("tp"): mc.tp = t
+
+## her eye over the water, off the ground: "" no; "jump" off her feet (the shore's own airborne state: the land's);
+## "fall" swimming, and the surface will take her when she is back (m02 tread_would); "dive" swimming, and she asks to
+## dive (the player's stick or view: in head first, an explicit dive)
+static func _mc_air(sw) -> String:
+	if not bool(sw.config.has_surface) or bool(sw.shore_grounded) or sw.pos.y <= float(sw.config.surface_y): return ""
+	if bool(sw.shore_is_airborne): return "jump"
+	return "fall" if (sw.get("tread_would") == null or bool(sw.tread_would)) else "dive"
 
 static func _mc_at3(ts: PackedFloat64Array, v: PackedVector3Array, x: float, k0: int) -> Vector3:
 	var k := clampi(k0, 0, ts.size() - 2)
@@ -1731,7 +1740,7 @@ static func _mc_at(ts: PackedFloat64Array, th: PackedFloat64Array, x: float, k0:
 
 ## the change's class: 0 gated; 1 open (reported: see the header), and how long after it it is judged
 static func _mc_class(ev: String) -> Array:
-	if ev.begins_with("air "): return [1, MC_AFTER]
+	if ev.begins_with("air "): return [0 if (ev == "air  -> fall" or ev == "air fall -> ") else 1, MC_AFTER]
 	for ph in ["rest:lie", "rest:rise"]:
 		if ev.ends_with("-> " + ph): return [1, MC_AFTER]
 		if ev.begins_with("act " + ph + " ->"): return [1, MC_OPEN_END]

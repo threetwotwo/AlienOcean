@@ -103,6 +103,10 @@ var glide_ratio := 0.0
 var input_mag := 0.0
 var turn_rate_smooth := 0.0
 var surface_tread_blend := 0.0
+var fall_v := 0.0            # (motion10 r2) m/s, summed and never reset: the speed her weight alone has given her, falling out of the water (all of her takes it alike: the body feels none of it, body_rig's felt acceleration)
+var tread_now := false      # (motion10 r2) the surface holds her this step (the tread's band, _update_swim's 'treading')
+var tread_bound := false    # (motion10 r2) and she is making for it: ascend held with her breach spent (under the band after a fall she comes back up into it)
+var tread_would := false    # (motion10 r2) and would, were her eye in the band: over the water, what she is falling back to (the body lies toward it, body_rig "air take")
 var water_current := Vector3.ZERO
 var surface_clock := 0.0
 # shoreline swim <-> wade <-> walk (no button press)
@@ -1498,6 +1502,7 @@ func update(dt: float, inp: Dictionary = {}, env: Dictionary = {}) -> void:
 			floor_trim = 0.0; floor_own = 0.0; _trim_leg_w = 0.0; trim_room = 0.0; trim_fold = Vector2.ZERO; _trim_fold_v = Vector2.ZERO; _fold_t = -1.0; _fin_t = -1.0; _dive_low = false; floor_h = INF     # (lever 5)
 			att_live = lerpf(att_live, 0.0, exp_k(4.0, sdt))
 		_breach_t = -1.0
+		tread_now = false; tread_would = false; tread_bound = false
 		_update_shore(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_just_pressed, water_depth, raw_floor_y, surf_y)
 		return
 	_update_swim(sdt, c, env, inp, in_fwd, in_right, in_up, in_boost, jump_held, enclosed, surf_y)
@@ -1678,6 +1683,9 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 	var underwater: bool = (not c.has_surface) or pos.y < surf_y - 0.15 or treading
 	surface_tread_blend = lerpf(surface_tread_blend, 1.0 if treading else 0.0, exp_k(6.5 if treading else 8.0, sdt))
 	if surface_tread_blend < 0.004: surface_tread_blend = 0.0
+	tread_now = treading
+	tread_would = c.has_surface and not wants_dive and (enclosed or not jump_held or (not c.thalassa_exact and not breach_armed))
+	tread_bound = tread_would and jump_held
 
 	var fwd := forward(yaw, pitch)
 	var right := right_of(yaw)
@@ -2120,6 +2128,8 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 				# w2 + g T w + g T v0 = 5.8 2). The same arc at every tick rate, and she is not treading while it carries her up
 				if _breach_t < 0.0 and not enclosed and pos.y < surf_y + BREACH_BAND and jump_held and breach_armed:
 					breach_armed = false
+					tread_would = c.has_surface and not wants_dive     # (motion10 r2) the arm spent, the surface takes her when she is back
+					tread_bound = tread_would
 					var gt := 15.5 * BREACH_PUSH_S
 					var w := 0.5 * (-gt + sqrt(maxf(0.0, gt * gt - 4.0 * (gt * vel.y - 5.8 * 5.8))))
 					if w > vel.y:
@@ -2130,6 +2140,7 @@ func _update_swim(sdt: float, c: Dictionary, env: Dictionary, inp: Dictionary, i
 					_breach_t += h
 					if _breach_t >= BREACH_PUSH_S and vel.y <= 0.0: _breach_t = -1.0
 				vel.y -= 15.5 * h
+				fall_v -= 15.5 * h
 			var air_drag := exp(-0.8 * h)
 			vel.x *= air_drag; vel.z *= air_drag
 			# airtime is brief in Thalassa's open sea; held under a ledge at the surface it is not, and 10 m/s2 with 0.8

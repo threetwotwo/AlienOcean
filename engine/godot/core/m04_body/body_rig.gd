@@ -3647,9 +3647,32 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var right_look := BM.right(s.yaw)
 	var fwd_horiz := BM.fwd(s.yaw, 0.0)
 	var inv_dt := 1.0 / dt if dt > 1e-4 else 0.0
-	var raw_acc := Vector3(clampf((s.vel.x - prev_vel.x) * inv_dt, -12, 12), clampf((s.vel.y - prev_vel.y) * inv_dt, -12, 12), clampf((s.vel.z - prev_vel.z) * inv_dt, -12, 12))
+	# (motion10 r2; B25 8.55-8.65 s: the drawn trunk 22 deg in 0.25 s as she met the water, 130 deg/s, her pitch's state
+	# turning 1) ROOT: her spine's lean, her hips' sag and her arms' trail answer this acceleration as a push on her, and
+	# out of the water it read her FALL as one: 15.5 m/s2 down through the whole arc (her hips 9 cm toward her belly, the
+	# trunk's line 12 deg off her pitch), where a body in free fall feels none: all of her falls together. The tick the
+	# water stopped her the push was gone and every lean swung back at once. What she feels is her change of speed less
+	# what her weight alone gave her (m02 fall_v)
+	var fall_dv := 0.0
+	if not thalassa_exact and s.get("fall_v") != null:
+		if is_finite(_fall_v_was) and not air_line_fault and not mode_pitch_fault: fall_dv = float(s.fall_v) - _fall_v_was
+		_fall_v_was = float(s.fall_v)
+	var raw_acc := Vector3(clampf((s.vel.x - prev_vel.x) * inv_dt, -12, 12), clampf((s.vel.y - prev_vel.y - fall_dv) * inv_dt, -12, 12), clampf((s.vel.z - prev_vel.z) * inv_dt, -12, 12))
 	var acc_k := BM.expk(4.2, dt)
-	smooth_accel = Vector3(lerpf(smooth_accel.x, raw_acc.x, acc_k), lerpf(smooth_accel.y, raw_acc.y, acc_k), lerpf(smooth_accel.z, raw_acc.z, acc_k))
+	if thalassa_exact or air_line_fault or mode_pitch_fault:
+		smooth_accel = Vector3(lerpf(smooth_accel.x, raw_acc.x, acc_k), lerpf(smooth_accel.y, raw_acc.y, acc_k), lerpf(smooth_accel.z, raw_acc.z, acc_k))
+		_acc_v = Vector3.ZERO
+	else:
+		# (motion10 r2; B25 8.55 s, B27, B47: the tick she met the water the drawn trunk's pitch rate stepped 90 deg/s) ROOT:
+		# the push she feels was eased toward the motor's change of speed at a rate (4.2 /s), a state with no inertia: a
+		# step in the force (the water's, the tick it has her: 20-30 m/s2) was a step in the SPEED of every lean that
+		# answers it (her spine's, her hips', her arms'). A body's lean has mass: the same lag (2 / FELT_W = 1 / 4.2 s) as a
+		# critically damped state, whose speed is continuous through a step of the force (solved exactly over the step)
+		var fe := smooth_accel - raw_acc
+		var fk := _acc_v + fe * FELT_W
+		var fx := exp(-FELT_W * dt)
+		smooth_accel = raw_acc + (fe + fk * dt) * fx
+		_acc_v = (_acc_v - fk * (FELT_W * dt)) * fx
 	var world_accel := smooth_accel
 	prev_vel = s.vel
 	var raw_yaw_vel := clampf(BM.wrap_pi(s.yaw - prev_yaw) * inv_dt, -3.5, 3.5)
@@ -3682,6 +3705,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var yaw_err := BM.wrap_pi(mv_yaw - body_yaw)
 	body_yaw = BM.wrap_pi(body_yaw + yaw_err * BM.expk(lerpf(3.6, 6.2, maxf(swim_blend, glide_blend)), dt) + (s.att_yaw_rate * dt * yw if not thalassa_exact else 0.0))     # (swim r9: the motor's turn fed forward)
 	var tread := clampf(s.surface_tread_blend, 0.0, 1.0)
+	var tread_p := maxf(tread, _air_take_step(dt, s))     # (motion10 r2) the surface's share of her pitch's goal: over the water too (see _air_take)
 	var water_cur: Vector3 = sense.waterCurrent if (sense != null and sense.get("waterCurrent") != null) else s.water_current
 	var str_abs := absf(strafe_blend)
 	var active_stroke := clampf(swim_blend * (1.0 - glide_blend * 0.65) + reverse_blend * 0.72 + str_abs * 0.55 + absf(vert_blend) * 0.50 + tread * 0.22, 0.0, 1.15)
@@ -3773,7 +3797,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var sf_lv := sf_stream * (1.0 - smoothstep(0.0, 0.3, clampf(s.ground_walk_blend, 0.0, 1.0)))
 		sa_idle = (1.0 - clampf(maxf(stream_speed * 1.6 * (1.0 - sf_att), sf_lv * lerpf(1.6, 1.0, maxf(sf_passive, sf_att))), 0.0, 1.0)) * (1.0 - tread) * (1.0 - near_bottom) \
 			* (1.0 - smoothstep(0.0, 0.3, clampf(s.ground_walk_blend, 0.0, 1.0))) * (1.0 - smoothstep(0.1, 0.6, reverse_blend + str_abs + absf(vert_blend)))
-		base_up = lerpf(SA_HOVER_PITCH, 1.48, tread)     # (swim abzu) the hover leans; Thalassa hung her bolt upright
+		base_up = lerpf(SA_HOVER_PITCH, 1.48, tread_p)     # (swim abzu) the hover leans; Thalassa hung her bolt upright
 		swim_tide = _sa_tide(total_time, 0.0)
 		base_up += SA_TIDE.x * swim_tide * sa_idle
 	# (swim r7) the backing and strafing strokes' leans are her strokes': let go, a drift across or against the view is no
@@ -3784,7 +3808,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var open_up := base_up - look_torso * (1.0 - tread * 0.45) + st_lean - pure_dive * 0.72 + pure_rise * 0.14 + (sin(total_time * 0.55) if thalassa_exact else _breath_wave()) * lerpf(0.025, 0.015, sa_idle)     # (breath: buoyant chest rises on the inhale; swim flow: the hover's sways are small)
 	var seabed_horiz := terrain_pitch + 0.06 + (sin(total_time * 0.55) if thalassa_exact else _breath_wave()) * 0.018
 	var upright := lerpf(open_up, seabed_horiz, near_bottom)
-	var swim_pitch_goal := lerpf(clampf(vel_pitch, -1.36, 1.32), 0.34, tread)
+	var swim_pitch_goal := lerpf(clampf(vel_pitch, -1.36, 1.32), 0.34, tread_p)
 	var safe_swim_pitch := lerpf(swim_pitch_goal, maxf(swim_pitch_goal, terrain_pitch + 0.05), near_bottom * 0.88)
 	var stream_mix := stream_speed
 	var sf_speed_mix := stream_mix     # (swim r6) the stream's share by her speed alone (the bank goes by it)
@@ -3828,7 +3852,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			else:
 				_sf_curve = lerpf(_sf_curve, signf(_sf_curve) * minf(absf(_sf_curve), cu_dw), BM.expk(SF_DRIFT_BEND.z, dt))
 		var lv := lv_goal
-		sf_eased = sf_att * (1.0 - near_bottom) * (1.0 - tread)
+		sf_eased = sf_att * (1.0 - near_bottom) * (1.0 - tread_p)
 		var tb_rig := lerpf(upright, safe_swim_pitch, lv)
 		# (swim r7) open water: her pitch is the motor's attitude; the hover's drawn layers (the look, the strokes' leans,
 		# the breath, the tide's sway: the upright pose's offsets from the float) ride on it as far as she has folded
@@ -3993,7 +4017,14 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	var swim_fluid := clampf(maxf(effort, stream_mix * 0.85), 0.0, 1.15)
 	var wave_amp := lerpf(0.022, 0.048, stream_mix) * (1.0 - glide_blend * 0.14) * (1.0 + sprint_blend * 0.22)
 	var drift_b := clampf(cur_b * 0.032 - acc_b * 0.012, -0.045, 0.045)
-	if not thalassa_exact: drift_b = clampf(cur_b * 0.032 - acc_b * 0.005 * lerpf(1.0, s.tip_progress(), clampf(s.att_live, 0.0, 1.0)), -0.045, 0.045)     # (swim abzu) the push off a hover threw the whole spine back 13 deg in 0.1 s (swim r8: not through the push-off's planned tip, m02 tip_progress: her legs drive it and she turns as one; the bend's 5 cm at the hips came as the sweep surged her and dipped the tip's rate, critique r7 fault 1)
+	if not thalassa_exact:
+		var db_raw: float = (cur_b * 0.032 - acc_b * 0.005 * lerpf(1.0, s.tip_progress(), clampf(s.att_live, 0.0, 1.0)))     # (swim abzu) the push off a hover threw the whole spine back 13 deg in 0.1 s (swim r8: not through the push-off's planned tip, m02 tip_progress: her legs drive it and she turns as one; the bend's 5 cm at the hips came as the sweep surged her and dipped the tip's rate, critique r7 fault 1)
+		# (motion10 r2; B27 2.15 and 2.22 s: the drawn trunk's pitch rate stepped 25 deg/s in one tick, twice) ROOT: this
+		# lean was cut off at its limit (a clamp): pushed past it (the water stopping her fall, 9 m/s2 felt) its speed went
+		# to nothing in one tick, and came back in one as the push eased. A spine nears the end of its give: the same
+		# lean up to DRIFT_KNEE of the limit, eased onto the limit beyond (its speed continuous)
+		drift_b = db_raw if (air_line_fault or mode_pitch_fault) else _soft_lim(db_raw, 0.045, DRIFT_KNEE)
+		drift_b = clampf(drift_b, -0.045, 0.045)
 	var w_chest := sin(kick_phase - 0.55) * wave_amp * 0.38 + drift_b * 0.25
 	var w_waist := sin(kick_phase - 1.30) * wave_amp * 0.90 + drift_b * 0.65
 	var w_pelvis := sin(kick_phase - 2.05) * wave_amp * 1.38 + drift_b * 1.15
@@ -5727,6 +5758,55 @@ var _mp_hold := false              # (r2) this step the swim pose is drawn at _m
 var _mp_ride_v := 0.0              # rad/s: the ride pose's trunk pitch rate, last step
 var _mp_off := false               # (r2) she has left the ground: _mp_x follows the swim's own pitch until it meets it
 var _mp_ride := NAN                # rad: the ride pose's trunk pitch, last step
+
+## (motion10 r2; critique r1 F1, B25 f250-f262: "surfacing: about 35 degrees up to 15 degrees down in 12 frames, peak
+## about 150 deg/s; reads as a porpoise over the surface") ROOT: the goal of her pitch where the motor's attitude is not
+## hers is the rig's levelling, which lays her along her VELOCITY: the stream's hold. Over the water there is no stream.
+## Her arc out of it (a breach: up at 45 deg, down at 40, 0.7 s) turned that goal 85 deg in the fall's half second and
+## her trunk after it (172 deg/s as she met the water), though the motor has already said where she is going: fallen
+## back, the surface takes her (its tread, unless she asks to dive: m02 tread_would), and the tread's line is the goal
+## her pitch has the moment its band has her. So over the water her goal is the one the water she is falling to will
+## give her: the surface's own line when it will take her (the tread's share of the goal, 1 from the time her eye is
+## over it until the motor's own share has come in under it), her arc's as before when she asks to dive (in head
+## first, an explicit dive). She turns toward it from the tick she leaves the water, through the whole of her arc, and
+## meets the surface as it will hold her.
+var air_line_fault := false     # planted fault (tests --fault airline): over the water her pitch's goal is her velocity's line and her fall is felt as a push (round 1's)
+const DRIFT_KNEE := 0.6          # of the drift lean's limit: from here it eases onto the limit
+## x held within +-lim: itself up to knee x lim, eased onto the limit beyond (value and slope continuous)
+static func _soft_lim(x: float, lim: float, knee: float) -> float:
+	var k := lim * knee
+	var ax := absf(x)
+	if ax <= k: return x
+	return signf(x) * (k + (lim - k) * tanh((ax - k) / (lim - k)))
+const FELT_W := 8.4             # rad/s: the felt push's take-up (its lag 2 / FELT_W: Thalassa's 4.2 /s ease)
+var _acc_v := Vector3.ZERO      # m/s3: the felt push's rate of change (smooth_accel's)
+var _fall_v_was := NAN          # m/s: the motor's fall_v a step ago (see the felt acceleration, _update_swim_step)
+var _air_take := 0.0            # 0..1: the surface's share of her pitch's goal while her eye is over it, and until the tread's own has come in
+var _air_t := 0.0               # s: how long her eye has been over the water
+const AIR_TAKE_RATE := Vector2(6.5, 8.0)     # /s (in), out: the motor's own for its tread share (m02 surface_tread_blend)
+const AIR_FALL := 15.5          # m/s2: her fall out of the water (m02 _update_swim's)
+func _air_take_step(dt: float, s) -> float:
+	if thalassa_exact or air_line_fault or mode_pitch_fault or s.get("tread_would") == null or not bool(s.config.has_surface) or bool(s.shore_grounded) or bool(s.shore_is_airborne):
+		_air_take = 0.0; _air_t = 0.0
+		return 0.0
+	var h: float = s.pos.y - float(s.config.surface_y)
+	if h <= 0.0: _air_t = 0.0
+	if not bool(s.tread_would):
+		_air_take = lerpf(_air_take, 0.0, BM.expk(AIR_TAKE_RATE.y, dt))
+	elif h > 0.0:
+		# the turn takes the whole of her arc: its share by the time she has been over the water of the time until her
+		# eye is back at it (her fall's, from her height and her speed now; a breach's push still lifting her makes it
+		# longer, and the share never goes back)
+		_air_t += dt
+		var rem: float = (s.vel.y + sqrt(maxf(0.0, s.vel.y * s.vel.y + 2.0 * AIR_FALL * h))) / AIR_FALL
+		_air_take = maxf(_air_take, smoothstep(0.0, 1.0, _air_t / maxf(_air_t + rem, 1e-4)))
+	elif not (bool(s.tread_now) or bool(s.tread_bound)):
+		# back under the water and the surface does not have her, nor is she making for it: the goal is the stream's again
+		# (held otherwise: the fall's plunge takes her eye through the tread's band and under it for a moment, B25 8.83 s,
+		# B27 2.05 s, and she comes back up into it)
+		_air_take = lerpf(_air_take, 0.0, BM.expk(AIR_TAKE_RATE.y, dt))
+	if _air_take < 0.004: _air_take = 0.0
+	return _air_take
 
 ## a pose's trunk pitch (rad, as body_pitch: 0 level along 'fwd', PI/2 plumb, past it leaning back)
 static func _mp_pitch_of(p: Dictionary, fwd: Vector3) -> float:
