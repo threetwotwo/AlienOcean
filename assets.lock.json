@@ -1605,60 +1605,11 @@
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
   },
   {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_fill.glb",
-   "md5": "cb6d74f6b3c42f99596c0d1555b920f8",
-   "bytes": 374980,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
-  },
-  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bom1.glb",
    "md5": "2aa3421d510998595f240cbd521b6a11",
    "bytes": 4321940,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_fill.glb",
-   "md5": "17aa78f9e1f7ec24fa5393e89eddda57",
-   "bytes": 5100552,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_1_fill.glb",
-   "md5": "84d10a8588bb426bf8ac2e70b6d95d50",
-   "bytes": 321648,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_2_fill.glb",
-   "md5": "4bbc8341b1ab2fcd29531d17069f27d0",
-   "bytes": 409384,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_fill.glb",
-   "md5": "a0f67c5b38d2dd278f883b4965883451",
-   "bytes": 761744,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_bank_fill.glb",
-   "md5": "628ec2af5e5f24f46cf728fc06adbde2",
-   "bytes": 347752,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_4_fill.glb",
-   "md5": "c7a8d000fb813e168a58c5c6d4d5ee22",
-   "bytes": 373884,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt (SKIRT_FILL=1)"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c_bom1.glb",
@@ -1701,27 +1652,6 @@
    "bytes": 288192,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v65 staghorn mid"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v64.glb",
-   "md5": "83f810e2b074025a574bb1f2f9d39ec5",
-   "bytes": 674552,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v64 table stalk + _EDGE rim"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v66.glb",
-   "md5": "654d9ac06dcb1aac097203cdffd56c14",
-   "bytes": 650516,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate: plans/coral_shapes/candidates/colony_v66.js (thinner rim) + kf_paint AO_TABLE_TOP=hold (chroma held on the lit top); AO_PIECE_SWAP kf_table_5=kf_table_5_v66"
-  },
-  {
-   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v67.glb",
-   "md5": "4abc7264f498caa061284f8e33fb5f06",
-   "bytes": 650520,
-   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
-   "built_by": "candidate: plans/coral_shapes/candidates/colony_v67.js (v66 + netSeal, plate holes closed) + kf_paint AO_TABLE_TOP=hold; AO_PIECE_SWAP kf_table_5=kf_table_5_v67"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bank_foot2.glb",
