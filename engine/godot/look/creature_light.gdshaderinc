@@ -60,6 +60,9 @@ uniform float cl_veil_bounce = 0.0;
 //   cl_spec_own, and the includer adds the dielectric's reflection of the water (creature_water_env) itself.
 uniform float cl_own_fill = 0.0;
 uniform float cl_spec_own = 0.5;
+// cl_env_tir (round A12): creature_water_env adds the surface's total-internal-reflection mirror of the water below outside Snell's
+// window (0 = today's: only the glow up to the surface).
+uniform float cl_env_tir = 0.0;
 varying vec3 cl_dalb;
 varying vec3 cl_wpos;
 varying vec3 cl_fill;
@@ -101,7 +104,17 @@ vec3 creature_water_env(vec3 wpos, vec3 r) {
 	if (r.y < -0.02) return creature_seen_floor(r, z);
 	vec3 lvl = w_glow(normalize(vec3(r.x, max(r.y, 0.0), r.z) + vec3(0.0, 1e-3, 0.0)), z, 1e4);
 	vec3 sky = water_ek0 * w_Tu(z) / (PI * 0.5625);
-	return lvl + sky * smoothstep(0.62, 0.70, r.y);
+	float win = smoothstep(0.62, 0.70, r.y);
+	if (cl_env_tir > 0.0 && r.y > 1e-3) {
+		// round A12 (fish thread, 18 Dec): outside Snell's window the surface is a total-internal-reflection mirror of the water
+		// below (the comment above always said so; the code returned only the glow up to the surface, so rays 10-38 deg up were
+		// darker than the level ray: a hole in the field). Add what the surface mirrors: the floor and glow seen from the surface
+		// along the mirrored ray, carried back down the path (exp(-(a + b) L), L = z / r.y).
+		vec3 rm = vec3(r.x, -r.y, r.z);
+		vec3 tir = creature_seen_floor(rm, 0.0) * exp(-(water_a + water_b) * z / r.y);
+		lvl += cl_env_tir * (1.0 - win) * tir;
+	}
+	return lvl + sky * win;
 }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
