@@ -1669,15 +1669,15 @@
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_bom1_N.png",
-   "md5": "92b0788da5573d928998fff6f066cc5c",
-   "bytes": 12493344,
+   "md5": "164d7366fd4abc590175282eff357083",
+   "bytes": 12499114,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
   },
   {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_bom1_ORM.png",
-   "md5": "756303347a9211d483d254cadd839cfe",
-   "bytes": 2192050,
+   "md5": "0acf402fdab4c81b2f503bfb4dc3cb61",
+   "bytes": 2197820,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): arch form regrown by tools/lagoon_dress/rock_bommie.py 0.1.0 (World Maker rock builder causes) + form bake"
   },
@@ -1785,6 +1785,1623 @@
    "bytes": 2152348,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "export_pieces SKIRT_FILL=1 BANKS bank_soft 3 (any roof lowers the bank) w 1.7 reach 1.9 (foot3: arch h .34, Bommie_3 h .30); drawn with dress_cell conform"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c_dn.glb",
+   "md5": "3f7b652dc32cc88e0c1283cea35ab02a",
+   "bytes": 2730804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c_dn2.glb",
+   "md5": "2ef82eac2f152e24dba565a53787e7ed",
+   "bytes": 2730804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn2): v18c arch; dn ORM + normal map low-passed to its form band (bake_surfaces denoise_n sigma 3) + vertex paint Laplacian-smoothed 4 iters (broad patches kept); Fable v8 r7b gate grain"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_fill3.glb",
+   "md5": "765bbac08b469275ac7123c1ba721297",
+   "bytes": 250796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bank_foot1.glb",
+   "md5": "6338f2c4115c8f440da46d960eb28c95",
+   "bytes": 6218312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS with bank_w/bank_reach (foot1: arch h .30, Bommie_3 h .35, w 1.0, reach 1.2) on lagoon_keyframe_foot1.json; SB_Skirt_4_bank regen = baseline md5"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_bank_lid2.glb",
+   "md5": "d56c1007fedb8805072d0849a11c21ae",
+   "bytes": 3666968,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS (sunk-rock bank rule, fill3) on lagoon_keyframe_lid2.json (arch/Bommie_3 at.z -0.4); regenerated SB_Skirt_4_bank matches baseline fill3 exactly"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_0_v18c_fill3.glb",
+   "md5": "0d2ebf687ec1982b0e6f76018961a04c",
+   "bytes": 4893072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_bank_foot1.glb",
+   "md5": "9ed4128a4167c51175814ebf2d85f43d",
+   "bytes": 921028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS with bank_w/bank_reach (foot1: arch h .30, Bommie_3 h .35, w 1.0, reach 1.2) on lagoon_keyframe_foot1.json; SB_Skirt_4_bank regen = baseline md5"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_bank_lid2.glb",
+   "md5": "80a4746862a70c82581db8aec208d6bb",
+   "bytes": 442188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "export_pieces SKIRT_FILL=1 BANKS (sunk-rock bank rule, fill3) on lagoon_keyframe_lid2.json (arch/Bommie_3 at.z -0.4); regenerated SB_Skirt_4_bank matches baseline fill3 exactly"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Skirt_3_fill3.glb",
+   "md5": "54494d045bf7a7b749e40e0b31289faa",
+   "bytes": 440796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): filled sand skirt v3 (fill2 + only an enclosed roof limits the fill: A20 wide sliver fixed, gate stays clean)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c_dn.glb",
+   "md5": "f0f1ffed2e81fd41d803cb0b51849b0a",
+   "bytes": 5470136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c_dn2.glb",
+   "md5": "5f1ff3aba03ed13e96347bfefe5a311d",
+   "bytes": 5470136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn2): v18c arch; dn ORM + normal map low-passed to its form band (bake_surfaces denoise_n sigma 3) + vertex paint Laplacian-smoothed 4 iters (broad patches kept); Fable v8 r7b gate grain"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_dn2_N.png",
+   "md5": "7336c81964fcbf32c49cca1ac37af10a",
+   "bytes": 1685491,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn2): v18c arch; dn ORM + normal map low-passed to its form band (bake_surfaces denoise_n sigma 3) + vertex paint Laplacian-smoothed 4 iters (broad patches kept); Fable v8 r7b gate grain"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_dn2_ORM.png",
+   "md5": "153c44f1a7b4ccff6560da0a5bfb15c4",
+   "bytes": 2035292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn2): v18c arch; dn ORM + normal map low-passed to its form band (bake_surfaces denoise_n sigma 3) + vertex paint Laplacian-smoothed 4 iters (broad patches kept); Fable v8 r7b gate grain"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_dn_N.png",
+   "md5": "d13d795ff5ecf1f95dcc16ea4ca8f452",
+   "bytes": 11069645,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_dn_ORM.png",
+   "md5": "153c44f1a7b4ccff6560da0a5bfb15c4",
+   "bytes": 2035292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP SB_Bommie_0_v18c=SB_Bommie_0_v18c_dn): v18c arch, same mesh/N; ORM AO + roughness denoised inside UV islands (bake_surfaces 0.5.0 denoise, sigma 2.5 texels; Fable v8 r5 fine rock speckle)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m1_1_0_r_g8.glb",
+   "md5": "e007d1bf7c29753b650b25d2cc9f0d84",
+   "bytes": 1385984,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m1_1_0_r_g9.glb",
+   "md5": "835adeacec5cddce9ea752ec332b0aaf",
+   "bytes": 2032000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_0_1_g8.glb",
+   "md5": "831c6032afc1273e47c072d3bb4abc2c",
+   "bytes": 453804,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_0_1_g9.glb",
+   "md5": "4d7fa79d68d19e16e15de2c0de1b4ad6",
+   "bytes": 683396,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_1_L1_r_g8.glb",
+   "md5": "5fc6b86b2e5558f85354a44f3ec215fa",
+   "bytes": 1339268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_1_L1_r_g9.glb",
+   "md5": "cf51fedea692f0bb93b06d90473bad7f",
+   "bytes": 1957692,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_1_g8.glb",
+   "md5": "3d01f548c7bf3b0413a4204f18b8c877",
+   "bytes": 5146864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_1_g9.glb",
+   "md5": "7f50af39e97377e767826712456cb707",
+   "bytes": 8490460,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_2_r_g8.glb",
+   "md5": "f2c86cb99d37797527ff07bc45da8b78",
+   "bytes": 162004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_1_2_r_g9.glb",
+   "md5": "5dfc2d9530159190ba758ccca427429b",
+   "bytes": 301960,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_0_g8.glb",
+   "md5": "624321b6c11cf3b8da830e1b83cbc4a3",
+   "bytes": 44392,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_0_g9.glb",
+   "md5": "0fe6fd191a983e0c00d7470252ce959d",
+   "bytes": 65712,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_1_L1_r_g8.glb",
+   "md5": "6f042e6278f67b9f3a157817b5c03534",
+   "bytes": 192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_1_L1_r_g9.glb",
+   "md5": "6f042e6278f67b9f3a157817b5c03534",
+   "bytes": 192,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_1_g8.glb",
+   "md5": "3bdcfa5f60145f28f65af0d8415c128e",
+   "bytes": 6078044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g8): tools/lagoon_dress/grass_trial.py 0.1.0 on the exported tile (Fable v8 r7c: sat x0.82 + 12 % toward teal, base darker, ~40 % of blades dropped by a 1.4 m clump field)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_LG_seagrass_m2_2_1_g9.glb",
+   "md5": "0d83c1b461108ab16c643cd8e6c4ea4b",
+   "bytes": 8731708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap kf_LG_seagrass_* -> *_g9): grass_trial.py 0.2.0 GRASS_DROP=0.12 (g8 colour + dark base; ~8 % of blades dropped overall vs 40 % in g8; r7d critic)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_2_v76.glb",
+   "md5": "9d63f2fa91e9f33e66a5fc56e0e9e53e",
+   "bytes": 389500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v76 brain teal-green (lead v8 r4 palette), same geometry as kf_brain_2, kf_paint AO_CORAL_PAL=v76"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_2_v77.glb",
+   "md5": "28e67edaf8a06312eb959c5c6ce6ccbd",
+   "bytes": 371548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v77 (bolder brain mid grooves; true teal brain, clearer teal finger), kf_paint AO_CORAL_PAL=v77 (brain groove pattern x1.0)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c4_v83.glb",
+   "md5": "e14f4617944e7190afdf58e31b392e6e",
+   "bytes": 364740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c4_v83b.glb",
+   "md5": "67b816063a1f102f1315bba397148097",
+   "bytes": 364744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): kf_brain_c4_v83 geometry, kf_paint AO_CORAL_PAL=v83 AO_BRAIN_FORM=1 (base x0.82, crown mix .22, value remap p5 .07 -> p95 .78: no clipped crown, groove shade; r7d ghost disc)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_c4_v84.glb",
+   "md5": "880f378203173d1e99c04f5dc0975fcc",
+   "bytes": 364740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_dome_1_v97.glb",
+   "md5": "3c7d3a0a746f2a9847ae35e3b0b6a8b7",
+   "bytes": 298096,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v97.js (md5 9f72cb79) staghorn_crown 1-3 + brain_dome 1-3 (numeric ids, natural size) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v97 (VC_DIRECT staghorn/brain/finger)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_dome_2_v97.glb",
+   "md5": "e856f42701527e5b7bb4680e6f43608f",
+   "bytes": 299220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v97.js (md5 9f72cb79) staghorn_crown 1-3 + brain_dome 1-3 (numeric ids, natural size) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v97 (VC_DIRECT staghorn/brain/finger)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_dome_3_v97.glb",
+   "md5": "b256e6e03efad430d354bd8107077733",
+   "bytes": 301476,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v97.js (md5 9f72cb79) staghorn_crown 1-3 + brain_dome 1-3 (numeric ids, natural size) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v97 (VC_DIRECT staghorn/brain/finger)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_1_v73.glb",
+   "md5": "48797dd6ff6a432e629b51dfc9bbedc9",
+   "bytes": 319696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_1_v84.glb",
+   "md5": "98d697a12a8a14ea738c3a8d659a1638",
+   "bytes": 319696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_1_v86.glb",
+   "md5": "11442431050697c77bc09bf0136ea3d3",
+   "bytes": 313404,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v86.js cathedral_spire mid (coral thread, lead crown pair) + kf_paint AO_CORAL_PAL=v86 (PAL_HGRAD full-height base->crown blend)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_2_v73.glb",
+   "md5": "2c3895cf1c233c9fac3368dfdb5ba312",
+   "bytes": 323300,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_2_v84.glb",
+   "md5": "6805d74eece45422c007e15e6458d811",
+   "bytes": 323300,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_2_v86.glb",
+   "md5": "0c63fe8e60097e673d4b5be21c22e7cb",
+   "bytes": 318976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v86.js cathedral_spire mid (coral thread, lead crown pair) + kf_paint AO_CORAL_PAL=v86 (PAL_HGRAD full-height base->crown blend)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_3_v73.glb",
+   "md5": "e9351056dbcb6cb3c2de1bebe0eb1bbc",
+   "bytes": 327312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_3_v84.glb",
+   "md5": "81e2c227ab81b416ceddc5f0cb7d151b",
+   "bytes": 327312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cathedral_spire_3_v86.glb",
+   "md5": "221ea5338e79d716f47e1690899b2492",
+   "bytes": 308532,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v86.js cathedral_spire mid (coral thread, lead crown pair) + kf_paint AO_CORAL_PAL=v86 (PAL_HGRAD full-height base->crown blend)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cup_1_v78.glb",
+   "md5": "250cb5f4eb55818815341815609a511a",
+   "bytes": 290164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cup_2_v78.glb",
+   "md5": "4dedfbb7a7a867cf2680c05d88e8067a",
+   "bytes": 285996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_cup_3_v78.glb",
+   "md5": "431b12b077edba66a11d5b0439d052e2",
+   "bytes": 288488,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v73.glb",
+   "md5": "6a8ca3e11e052c41e56ea2128d58814a",
+   "bytes": 274892,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v79.glb",
+   "md5": "cd0259bfbac03390810425a38271870d",
+   "bytes": 303028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v80.glb",
+   "md5": "8cabe5d6628e26dca9785b68ca5e9fb5",
+   "bytes": 303416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v73.glb",
+   "md5": "2c87b7258173d63beacd1cc908034b0b",
+   "bytes": 276220,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v79.glb",
+   "md5": "c9dd5c9b3dc61e825197c6837d0fb8d4",
+   "bytes": 298008,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v80.glb",
+   "md5": "2f1a3c8338c64cadb9015c68e73fe1a0",
+   "bytes": 304104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_3_v73.glb",
+   "md5": "464e3317e000eba0652d1ce6fdda2f61",
+   "bytes": 276660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral (colony.js v73 at mid, natural size, kf_paint nemo: fan deep violet open lattice, cathedral spire round-domed; supersedes _v71 spires)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_3_v79.glb",
+   "md5": "29ad61746fbe535f53b48ff00e6bcf36",
+   "bytes": 297596,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_3_v80.glb",
+   "md5": "18a5ef9e32ff8893c889808a832f864c",
+   "bytes": 304632,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v79.glb",
+   "md5": "ee99bc1a3621508f9ca6b11f0543462d",
+   "bytes": 299388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v80.glb",
+   "md5": "7e734ec614a3ce41b3f895ca596bd72d",
+   "bytes": 302684,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v81.glb",
+   "md5": "2c634858bb3bcc2e71ca77f3c8a10e58",
+   "bytes": 302684,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v81 hero fan, kf_paint AO_CORAL_PAL=v81 (membrane orange to its rim #e4682c)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v79.glb",
+   "md5": "cb05fceaf4300d67fb3586cfde48015f",
+   "bytes": 297820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v80.glb",
+   "md5": "0aaba58a318670e9ffe5e298a50edab6",
+   "bytes": 305860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v80 at mid (finer fan cells, membrane rim ring), kf_paint AO_CORAL_PAL=v80 (hero fan full orange; membrane ring from colony colour), game membrane = 40 % dithered coverage + back-light"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v81.glb",
+   "md5": "4451076ae79b1319d07addc8db0689fa",
+   "bytes": 305860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v81 hero fan, kf_paint AO_CORAL_PAL=v81 (membrane orange to its rim #e4682c)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v75.glb",
+   "md5": "3780a4995172a7ac0b2af78153af71aa",
+   "bytes": 283200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v77.glb",
+   "md5": "8b81d544d60882e523ab2a1e84efb7d9",
+   "bytes": 283200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v77 (bolder brain mid grooves; true teal brain, clearer teal finger), kf_paint AO_CORAL_PAL=v77 (brain groove pattern x1.0)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v89.glb",
+   "md5": "0def8043d573dcfd5002a4af5414efa0",
+   "bytes": 279916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v89.js staghorn id 1 x1.0045 / id 3 x0.5556, finger kf_finger_4 x0.7436, mid (buried key, no base disc) + kf_paint AO_CORAL_PAL=v89 (= v88)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v97.glb",
+   "md5": "1734fa54fac0b135eda2f2af15c05c9b",
+   "bytes": 279916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v97.js (md5 9f72cb79) staghorn_crown 1-3 + brain_dome 1-3 (numeric ids, natural size) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v97 (VC_DIRECT staghorn/brain/finger)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v98.glb",
+   "md5": "46239687266695ea762272a4b50523eb",
+   "bytes": 279916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v98.js (md5 c133a7f3) staghorn_crown_1/2/3 = colony ids 3/6/1 (base/alt0/alt1) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v98 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_1_v75.glb",
+   "md5": "593e88a9a28f4daff0a3037309eb370e",
+   "bytes": 304380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_1_v78.glb",
+   "md5": "1584722fe30f2286d0f0cd99658156e6",
+   "bytes": 304380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_1_v83.glb",
+   "md5": "8aa1ad3fe675bb25deac6ab0042172fe",
+   "bytes": 304380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_1_v88.glb",
+   "md5": "c09b6ef5b3fcce81fd22321d37dae2ea",
+   "bytes": 307740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v88.js sponge mid (coral thread, lead decal fault) + kf_paint AO_CORAL_PAL=v88"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_2_v75.glb",
+   "md5": "f8887833f58beb511127668d73f56ec9",
+   "bytes": 300148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_2_v78.glb",
+   "md5": "c64e1e42c9a5ea9d1a40e4087c9d0f3a",
+   "bytes": 300148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_2_v83.glb",
+   "md5": "e6d86ac047e4b1a975cd9d154690b93b",
+   "bytes": 300148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_2_v88.glb",
+   "md5": "b8d8a2e857725dec01d78811b73e42f5",
+   "bytes": 309880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v88.js sponge mid (coral thread, lead decal fault) + kf_paint AO_CORAL_PAL=v88"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_3_v75.glb",
+   "md5": "0a7a29ea3cc296406eb686348a03e694",
+   "bytes": 303060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_3_v78.glb",
+   "md5": "3fed411e15aface6bccdce30666d6281",
+   "bytes": 303060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v78 at mid, natural size (cups: colony ids 4, 2, kf_cup_3), kf_paint AO_CORAL_PAL=v78 (cup pale peach, sponge light lilac; lead r5 under-bench tier)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_3_v83.glb",
+   "md5": "c9a14ca493ad17e5a8b0fd5ea44768d5",
+   "bytes": 303060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v83 at mid (brain c4 = colony brain id 4 x0.4391; sponges natural size), kf_paint AO_CORAL_PAL=v83 (brain sand-cream, sponge lighter lilac)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_sponge_3_v88.glb",
+   "md5": "514626a03ac80fd053286379a23fa5e0",
+   "bytes": 312512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v88.js sponge mid (coral thread, lead decal fault) + kf_paint AO_CORAL_PAL=v88"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v75.glb",
+   "md5": "4d1af2c9831a53483c64d23f0f4f9f96",
+   "bytes": 288988,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v75.glb",
+   "md5": "2d675dad5bf86ef3339547d94932af5a",
+   "bytes": 287416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v89.glb",
+   "md5": "90cae4e6c02da8d1bed5ff34049c5416",
+   "bytes": 287416,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v89.js staghorn id 1 x1.0045 / id 3 x0.5556, finger kf_finger_4 x0.7436, mid (buried key, no base disc) + kf_paint AO_CORAL_PAL=v89 (= v88)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v75.glb",
+   "md5": "f52f5939fe23fd746d1392b8d8f99a3a",
+   "bytes": 289728,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v89.glb",
+   "md5": "71023ad62605577130f0ee4cfb9e1e8b",
+   "bytes": 289728,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v89.js staghorn id 1 x1.0045 / id 3 x0.5556, finger kf_finger_4 x0.7436, mid (buried key, no base disc) + kf_paint AO_CORAL_PAL=v89 (= v88)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_1_v94.glb",
+   "md5": "11be2400ff399f861b8a10c53db95e02",
+   "bytes": 279696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_1_v95.glb",
+   "md5": "8d6b5bbb3ee83b2a12ac5a04fa32c2cf",
+   "bytes": 279696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_2_v94.glb",
+   "md5": "274bc5e2d4fc673f1e59ca5f4f8be517",
+   "bytes": 277484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_2_v95.glb",
+   "md5": "6d0f78b2f2d237bf5edc48267990c6ca",
+   "bytes": 284364,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_3_v94.glb",
+   "md5": "f9f939b3a7addcdd9961dbdd483b4115",
+   "bytes": 280324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_clump_3_v95.glb",
+   "md5": "e11e29b541ba732a35c335ca66a20d0c",
+   "bytes": 280324,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_1_v97.glb",
+   "md5": "61cff0b5f7701e90c6a74d1ac0a7a5cd",
+   "bytes": 278796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v97.js (md5 9f72cb79) staghorn_crown 1-3 + brain_dome 1-3 (numeric ids, natural size) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v97 (VC_DIRECT staghorn/brain/finger)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_1_v98.glb",
+   "md5": "26638723698441fa0c6ada604a56d32c",
+   "bytes": 276116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v98.js (md5 c133a7f3) staghorn_crown_1/2/3 = colony ids 3/6/1 (base/alt0/alt1) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v98 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_2_v97.glb",
+   "md5": "c43a4fb8b1691fe1e9ecb56dec490d3e",
+   "bytes": 280704,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v97.js (md5 9f72cb79) staghorn_crown 1-3 + brain_dome 1-3 (numeric ids, natural size) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v97 (VC_DIRECT staghorn/brain/finger)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_2_v98.glb",
+   "md5": "48c358b58db62cc76da717d819d786fe",
+   "bytes": 280148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v98.js (md5 c133a7f3) staghorn_crown_1/2/3 = colony ids 3/6/1 (base/alt0/alt1) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v98 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_3_v97.glb",
+   "md5": "57e96d4754ca4d08e9125c616b2f2a00",
+   "bytes": 276116,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v97.js (md5 9f72cb79) staghorn_crown 1-3 + brain_dome 1-3 (numeric ids, natural size) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v97 (VC_DIRECT staghorn/brain/finger)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_crown_3_v98.glb",
+   "md5": "740a08d32517953da0e507e92f12f955",
+   "bytes": 278796,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v98.js (md5 c133a7f3) staghorn_crown_1/2/3 = colony ids 3/6/1 (base/alt0/alt1) + finger kf_finger_4 x0.7436, mid; kf_paint AO_CORAL_PAL=v98 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_rubble_1_v94.glb",
+   "md5": "45073a97e4beb7ec5c6c74801ced25d8",
+   "bytes": 298264,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_rubble_2_v94.glb",
+   "md5": "8fb47076eaf50d8c815da69449248000",
+   "bytes": 298708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_rubble_3_v94.glb",
+   "md5": "328fc735849b581cb51ae65ad78652b6",
+   "bytes": 289420,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_1_v94.glb",
+   "md5": "32560aa7947b4938fa8831ca3851a4e8",
+   "bytes": 279388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_1_v95.glb",
+   "md5": "b699df48caea69f8463fda801698e63e",
+   "bytes": 279388,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_2_v94.glb",
+   "md5": "e8c3fbb4d9cc41387ec587c5e6ca9d86",
+   "bytes": 279208,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_2_v95.glb",
+   "md5": "72cabe45a7d84e2eeb389804b5bc92a7",
+   "bytes": 279312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_3_v94.glb",
+   "md5": "85100b739bae8d61865576e2b52bece1",
+   "bytes": 278232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_table_3_v95.glb",
+   "md5": "bb783d938347c551add9dce7963c6888",
+   "bytes": 278232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v93.glb",
+   "md5": "6e2ff228ca481fbb3968488ec905b9e8",
+   "bytes": 284724,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v93.js staghorn_thicket mid natural size (coral thread) + kf_paint AO_CORAL_PAL=v93"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v94.glb",
+   "md5": "67fff6fd96655a48d967f03b8b0cd00d",
+   "bytes": 281228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v95.glb",
+   "md5": "30a082382f4b642e46796232031cb502",
+   "bytes": 281228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v93.glb",
+   "md5": "e3245ecb5f32571c1ea0fc108bcf3714",
+   "bytes": 283752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v93.js staghorn_thicket mid natural size (coral thread) + kf_paint AO_CORAL_PAL=v93"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v94.glb",
+   "md5": "199c3f483426bc1faf2e08417d5d994e",
+   "bytes": 281572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v95.glb",
+   "md5": "545f0575af9d7df2709ba6322286112f",
+   "bytes": 281572,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v93.glb",
+   "md5": "cd00d740ace0b0b9b916794adb37a020",
+   "bytes": 280188,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v93.js staghorn_thicket mid natural size (coral thread) + kf_paint AO_CORAL_PAL=v93"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v94.glb",
+   "md5": "6466efef6f5d7c4ac4d1069f83d6a3c2",
+   "bytes": 284432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v94.js (md5 310ea0b8) staghorn thicket/table/clump/rubble mid natural size + kf_paint AO_CORAL_PAL=v94 (VC_DIRECT: colony COLOR_0 is the paint)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v95.glb",
+   "md5": "9055bbc1e1c29dbc4de7f04e5eb6cdc2",
+   "bytes": 284432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v95.js (md5 74b46a13) staghorn thicket/table/clump mid natural size (table_2/clump_2 = colony id '2', lavender alt; others same ids as v94) + kf_paint AO_CORAL_PAL=v95 (VC_DIRECT)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68_ct.glb",
+   "md5": "7402ced3675e387321824add2be9ae3d",
+   "bytes": 315520,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 non-focal table: kf_table_5_v68 geometry, kf_paint nemo AO_TABLE_COL=creamteal"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68p2.glb",
+   "md5": "8227e50b134473c3f6f6545935b322c0",
+   "bytes": 315516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule; draw with AO_PIECE_SWAP=kf_table_5_v68=kf_table_5_v68p2): v68 repaint AO_TABLE_TOP=hold2 (A20 critics: lit-top saturation, deeper warm underside, varied rim)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68p3.glb",
+   "md5": "a68b59d57778af38b0dbada8b7843a2f",
+   "bytes": 315516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): table v68 geometry, kf_paint AO_TABLE_TOP=hold3 (A22: v68 orange hue at p2 weight, lighter-orange rim, no dark centre)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_5_v68p4.glb",
+   "md5": "85ad69c875a70758cd3b616163e3907a",
+   "bytes": 315516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name): table v68 geometry + v68 paint, kf_paint AO_TABLE_TOP=hold4 (A22 v68p3 blind: cream rim kept; its width 6-24 % and strength wander along the edge, fading where the margin faces down)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_c4_ct.glb",
+   "md5": "19410ab22cd2dc53b16183b4a2521b83",
+   "bytes": 286968,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 non-focal table: kf_table_c4 geometry, kf_paint nemo AO_TABLE_COL=creamteal (V8 brief: orange only at the focal crown)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_1_v71.glb",
+   "md5": "9eead36f246616c5fc6d1aab2f608da7",
+   "bytes": 288720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_1_v75.glb",
+   "md5": "c40490e1be2cf39cb58f47c22f11a38d",
+   "bytes": 289500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_1_v79.glb",
+   "md5": "ab27bb2c4182b8b8097597cc0463b3ed",
+   "bytes": 289500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_1_v84.glb",
+   "md5": "1682dbe8a0da0f9101d732d49b22a69f",
+   "bytes": 289500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_2_v71.glb",
+   "md5": "4bac455bdeebae51037488095d640a44",
+   "bytes": 292384,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_2_v75.glb",
+   "md5": "f56b378c5f3ed2b9856df431b035369e",
+   "bytes": 289076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_2_v79.glb",
+   "md5": "279d07dae83c7a9149d36bc3277d5297",
+   "bytes": 289076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_2_v84.glb",
+   "md5": "0c49daeef7f069f915b2c876e93c8c74",
+   "bytes": 289076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_3_v71.glb",
+   "md5": "bc33bccfff71189048f3180888142ce1",
+   "bytes": 289760,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 coral kind (colony.js v71 at mid, natural size, kf_paint nemo: cathedral pale blue-lilac / wall plates violet per V8_BRIEF palette); new piece for the v8 layout"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_3_v75.glb",
+   "md5": "8715b67dc7b3c07f8ec8d612ad288586",
+   "bytes": 294004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (gap plan rule, versioned name; draw with AO_PIECE_SWAP): colony.js v75 colour candidate (lead v8 r4 palette), same geometry as v65/v73 at mid, kf_paint AO_CORAL_PAL=v75"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_3_v79.glb",
+   "md5": "f477cb1ead6779affe31fa2fde875d5d",
+   "bytes": 294004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): colony.js v79 at mid, natural size; kf_paint AO_CORAL_PAL=v79 (fan violet-teal + translucent membrane flagged COLOR.a 0.5, fan_hero orange-coral, wall plates -30 % chroma)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_wall_plates_3_v84.glb",
+   "md5": "8053cde560946c8f4d6045d137bbfba2",
+   "bytes": 294004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony_v84.js colours (coral thread, lead r7g) + kf_paint AO_CORAL_PAL=v84 (groove colour in recesses); spires repainted on v73 geometry, plates/brain regrown same geometry"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5.glb",
+   "md5": "f66fafb038dadd83dc9d97139ecc1fc6",
+   "bytes": 1104480,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5_skirt.glb",
+   "md5": "02c6269f91f36c4a72cc622b2c4c5ed2",
+   "bytes": 1202884,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5c.glb",
+   "md5": "3af0aed8ddf64b7d054521b055614d90",
+   "bytes": 1104528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5c_skirt.glb",
+   "md5": "f6705004054236b6005ecb24eaca400f",
+   "bytes": 1202888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5d.glb",
+   "md5": "5f7b3a18785f1d4b97a4ebd95a1b7bd3",
+   "bytes": 1104528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5d_skirt.glb",
+   "md5": "4bc0f649a6757a0083f103644b97b4c2",
+   "bytes": 1202888,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r6.glb",
+   "md5": "4591c84f8a15544d89c273bebccf8c3f",
+   "bytes": 1087472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r6_skirt.glb",
+   "md5": "d957fdb49bd2e505e3d985c9144681d7",
+   "bytes": 1318268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5.glb",
+   "md5": "edf5269868b94de8e74c1401aa19b41c",
+   "bytes": 1277736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5_skirt.glb",
+   "md5": "d5a6f0ec8ce2a308dffc369666c3dd5d",
+   "bytes": 1222856,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5c.glb",
+   "md5": "e65a326e032765c99e65343727afce46",
+   "bytes": 1277788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5c_skirt.glb",
+   "md5": "1938b12de34740c712980e789bb12606",
+   "bytes": 1222860,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5d.glb",
+   "md5": "c2b377a90ce9e6ef8eb2bf538bc544d3",
+   "bytes": 1277788,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5d_skirt.glb",
+   "md5": "9c49ca222d11d0534f1710d357323bac",
+   "bytes": 1225060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r6.glb",
+   "md5": "dd2c016b82618ddff32b1cf6393954bd",
+   "bytes": 1306524,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r6_skirt.glb",
+   "md5": "aa5aec6f96fb1b6286ba02033e89ee3f",
+   "bytes": 1316580,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5.glb",
+   "md5": "fb54c0d94511afe55d3ea1c0c9d4e794",
+   "bytes": 1426780,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5_skirt.glb",
+   "md5": "ba96e3d053ba43d427505e90852790e3",
+   "bytes": 1428332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5c.glb",
+   "md5": "2f6cf7836b327febd985ea513ff7b18f",
+   "bytes": 1426828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5c_skirt.glb",
+   "md5": "64bdfabc97cd3e19822276fdf9db48f1",
+   "bytes": 1428336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5d.glb",
+   "md5": "ed5ab56397b79c268ff79125c6615e49",
+   "bytes": 1426828,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5d_skirt.glb",
+   "md5": "2c0787dc30cc0b47747c631dd24a16b5",
+   "bytes": 1428336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r6.glb",
+   "md5": "4720763417470fc45b784978fb1a5d89",
+   "bytes": 1414740,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r6_skirt.glb",
+   "md5": "5f410d7521729aaba65572f963d92d47",
+   "bytes": 1442840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5.glb",
+   "md5": "a5d0d96cb69ba96066df2cb4aa5f8743",
+   "bytes": 156356,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5_skirt.glb",
+   "md5": "02d03a879990b73ffd81a981151df855",
+   "bytes": 246468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5c.glb",
+   "md5": "650cda7e58ec5701cd0f3347413f36a6",
+   "bytes": 156372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5c_skirt.glb",
+   "md5": "de5000bed55d8f152574c12d20c3e245",
+   "bytes": 246472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5d.glb",
+   "md5": "c552a5f291928e16471a44cbd94a17e3",
+   "bytes": 156372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5d_skirt.glb",
+   "md5": "def54608698ba168ffce403270b02dc9",
+   "bytes": 246472,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r6.glb",
+   "md5": "f513b45bef15f01bedc2733feddc9b2a",
+   "bytes": 138028,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r6_skirt.glb",
+   "md5": "03fa6e45e2e7b665612b776a5ed40d38",
+   "bytes": 224924,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5.glb",
+   "md5": "4ccb96aab4931e6f5b7ebf01ed7e8cbf",
+   "bytes": 305076,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5_skirt.glb",
+   "md5": "f26352908be7ca655a96fa4a8500f908",
+   "bytes": 357164,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5c.glb",
+   "md5": "50fab8f4a4d0de695c796968d57b6c22",
+   "bytes": 305104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5c_skirt.glb",
+   "md5": "fc55b226209c8efbd2c9c404e24bba7a",
+   "bytes": 357168,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5d.glb",
+   "md5": "6b99e57cdf77cb2bc6fb6bd8952171ef",
+   "bytes": 305104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5d_skirt.glb",
+   "md5": "bc703eb60fc0fc8c6ed98b4af4a42aa5",
+   "bytes": 357168,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r6.glb",
+   "md5": "aa4bd0e32e3b0f49d6850568649b7b6b",
+   "bytes": 305584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r6_skirt.glb",
+   "md5": "bdfa0bce7f6a2b919d0a58afa8cced40",
+   "bytes": 344432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5.glb",
+   "md5": "e9427847ece50b7ccf5c25728de7de56",
+   "bytes": 880332,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5_skirt.glb",
+   "md5": "a4752bbf1f452f924f2e71291544e09c",
+   "bytes": 837180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5c.glb",
+   "md5": "0b437e454fddf73b3f128d39acb2e835",
+   "bytes": 880380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5c_skirt.glb",
+   "md5": "5b4948b4dbe30d6703089643f821cd77",
+   "bytes": 837184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5d.glb",
+   "md5": "2099b3a0a25bbe36982d4b4df55a7168",
+   "bytes": 880380,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5d_skirt.glb",
+   "md5": "c0f79834c2b59938fea174f5b4f44dfb",
+   "bytes": 838000,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r6.glb",
+   "md5": "76dcfef208ffd9fe08d9e492e020edec",
+   "bytes": 773268,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r6_skirt.glb",
+   "md5": "f99f7b3564b231102ca80a007be894a6",
+   "bytes": 802660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r6s.glb",
+   "md5": "7df4c8ec6af7a2c17fe9f0f923fb8e47",
+   "bytes": 829232,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r6s_skirt.glb",
+   "md5": "1ec5fcd719614a543bcfc73468455078",
+   "bytes": 738244,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5.glb",
+   "md5": "7b39ebb99ee5f7f0810037e9031652b7",
+   "bytes": 1025608,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5_skirt.glb",
+   "md5": "5e872084416b61003ba8e5cb87d93886",
+   "bytes": 973764,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5c.glb",
+   "md5": "164a53d93a743927f94f1f4086e9eddd",
+   "bytes": 1025656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5c_skirt.glb",
+   "md5": "423f9addf1ed321121804b6d7eb30ab3",
+   "bytes": 973768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5d.glb",
+   "md5": "d3ade00d4b8466063089fb9f02832659",
+   "bytes": 1025656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5d_skirt.glb",
+   "md5": "388716fb927fe4c8a953504ce469f486",
+   "bytes": 973768,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r6.glb",
+   "md5": "4447e35e7c6bdf7613b09e6551191f48",
+   "bytes": 958956,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r6_skirt.glb",
+   "md5": "9eba9c704b44bf29d7aa7f338866ba95",
+   "bytes": 1014936,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r6s.glb",
+   "md5": "f1e1ca060441cb20705ca18099716698",
+   "bytes": 984756,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r6s_skirt.glb",
+   "md5": "5676ac046e5741a41b0c7f1f1a58662a",
+   "bytes": 894720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5.glb",
+   "md5": "f296c9ee76882cdb4bfc860d7f45e7ae",
+   "bytes": 1312500,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5_skirt.glb",
+   "md5": "f0363cb58872cde64cebdf75876b64d0",
+   "bytes": 1323816,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5c.glb",
+   "md5": "a248c0bc18e589d5b43e78d8eadf68e6",
+   "bytes": 1312548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5c_skirt.glb",
+   "md5": "c0f9994018b2d29ed95b7ff1dc72a164",
+   "bytes": 1323820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5d.glb",
+   "md5": "d8e91bf82934da585c06de69db1ceea8",
+   "bytes": 1312548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5d_skirt.glb",
+   "md5": "aa9cb2e1234f81435df54d393338a202",
+   "bytes": 1323820,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r6.glb",
+   "md5": "7bbe5df6c3007b6e04960c7cca89af96",
+   "bytes": 1287868,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r6_skirt.glb",
+   "md5": "d17622e0a337850e96eb163d96dd0422",
+   "bytes": 1361032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r6s.glb",
+   "md5": "a4aadd75687755a87e5b2b1018c0e43e",
+   "bytes": 1247004,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r6s_skirt.glb",
+   "md5": "d7ba6426f428d61c4cb0e9e2bbc15c45",
+   "bytes": 1333012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5.glb",
+   "md5": "8df089f19c75a22f8b5702ec274b9dc8",
+   "bytes": 1247136,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5_skirt.glb",
+   "md5": "39eeb750afee5c09f640f662fb6dc722",
+   "bytes": 1507660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5c.glb",
+   "md5": "b0bc3f80e7fe463a3d4daac471799aa0",
+   "bytes": 1247184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5c_skirt.glb",
+   "md5": "a471c96ed04186709ad70ba75db7835c",
+   "bytes": 1507664,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5d.glb",
+   "md5": "ba5b6ab623aae97fb661d5b19ecd9d30",
+   "bytes": 1247184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5d_skirt.glb",
+   "md5": "925c85185f95b9ceb6c5c7e9fafd73fc",
+   "bytes": 1511272,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r6.glb",
+   "md5": "cf8944b4fd5e58fab65707a9dc892896",
+   "bytes": 1273504,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r6_skirt.glb",
+   "md5": "88f6e01b89ba167ef2e41fba39195a2d",
+   "bytes": 1576584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5.glb",
+   "md5": "b243058f77893b756a8404c9be26a084",
+   "bytes": 701180,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5_skirt.glb",
+   "md5": "3f750970c72d0b2e9aeed5d5663c6c46",
+   "bytes": 532368,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5c.glb",
+   "md5": "78245b60290fffe6d212a1acd6de4792",
+   "bytes": 701228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5c_skirt.glb",
+   "md5": "fbd62be49fa35ac7c406a6b09691f3de",
+   "bytes": 532372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5d.glb",
+   "md5": "08544cc49f5fbfc9f170bbe75690c1bd",
+   "bytes": 701228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5d_skirt.glb",
+   "md5": "acb5c19f02ff912c2fa74535a1ed9bd1",
+   "bytes": 533084,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r6.glb",
+   "md5": "b609c7b31d240114eaa5f789474f059d",
+   "bytes": 632468,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r6_skirt.glb",
+   "md5": "d17434a8fd1bbba70fc6105be6bb0fa9",
+   "bytes": 576700,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5.glb",
+   "md5": "de18ecd143636c7ea0d853b4f48278dd",
+   "bytes": 856400,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5_skirt.glb",
+   "md5": "052e20c4cfed7e14501319f6fb753522",
+   "bytes": 702848,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5 (rock_head.py 0.3.1: r4 form + seat platforms that weather as hardground, pinnacles one body; R3 pass on ledges.js ed98d0c): supersedes _r4 (r4 seat heads read as drums, P1 split)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5c.glb",
+   "md5": "5aa7b308b02ad4aa6cf11dc5ae14320a",
+   "bytes": 856452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5c_skirt.glb",
+   "md5": "87e120860ad16780b26b83cdad531e2d",
+   "bytes": 702852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "v8 grown head r5c = r5 geometry with AO_PAINT_TRIAL=v8 (lilac-rose crust ~65 %, lit tops +0.5 stop; V8 colour script trial, heads only)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5d.glb",
+   "md5": "f408bc04a27c1fd8709ea6404ef6cb88",
+   "bytes": 856452,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5d_skirt.glb",
+   "md5": "659a5fc1dfeb9906d9480bc7d092fd0b",
+   "bytes": 704656,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, AO_PIECE_SWAP r5c->r5d): v8 heads r5 form, kf_paint AO_PAINT_TRIAL=v8b (Fable v8 r4: crisp lilac-rose crust ~80 % over grey stone, no olive turf, lighter top plane, dark joints); export_pieces V8_HEADS V8_TAG=r5d"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r6.glb",
+   "md5": "224e7e54644d6da3eb74960a634f5e5a",
+   "bytes": 891392,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r6_skirt.glb",
+   "md5": "8fcac25e4590170694b658798e68c447",
+   "bytes": 710212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name, swap _r5c/_r5d -> _r6): rock_head.py 0.4.0 (benches tilted up to 0.2 m/m (pinnacles 0.3), thickness +-50-70 % round the head; pinnacles one spire, undercut 0.6) on the r5 args, reseeded until ledges.js passes + one body; kf_paint AO_PAINT_TRIAL=v8b (r5d crust); Fable v8 r7c pancakes/cairn"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P3_r6.glb",
+   "md5": "360bfa84a0643d90bcf7fe982494a9ba",
+   "bytes": 743340,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P3_r6_skirt.glb",
+   "md5": "f7bc59e6c9202b681fde3518cae73604",
+   "bytes": 533540,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
   }
  ]
 }
