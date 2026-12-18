@@ -198,6 +198,15 @@ uniform float tone_spread = 0.0;
 uniform float fin_flank = 0.0;
 uniform vec2 fin_flank_y = vec2(0.12, 0.06);   // object y (body lengths) where the fin share starts / is full, going down
 uniform vec2 fin_flank_x = vec2(-0.02, 0.08);  // object x (head +0.5): fins ahead of this only (pectoral + pelvic, not the anal fin's spines)
+// Round A12 (Fable blind in-game critique 18 Dec, gap 2: "style A fish come out the same blue as the water, no silver"). Measured on the
+// m38 school view: flank - water +1.4 L*, flank C* 23 vs water 26: the fish IS the water. Root: every silver term took the COAT's
+// colour as the mirror's reflectance (mir = ALBEDO; belly_lift / mir_spread at body scale; the fins' belly_tint) and the coat's mirror
+// zone is painted cool silver (0.78, 0.83, 0.88), so the water's own blue came back filtered through blue again, and A6b's flank_mint
+// leaned it to mint. A fish's silver is a guanine multilayer of mixed spacings: a broadband, spectrally flat mirror (Denton & Land
+// 1971; Jordan et al. 2012, "non-polarizing broadband multilayer reflectors in fish"); colour on a silver fish comes from the
+// chromatophores over it (the back) and from what it reflects, never from the mirror. mirror_neutral: the share by which every
+// silver term's reflectance is its coat colour's luminance (flat) instead of the colour itself. 0 = today's.
+uniform float mirror_neutral = 0.0;
 varying float cl_tone;
 varying float cl_finfl;
 uniform float use_ao_tex = 0.0;
@@ -312,6 +321,7 @@ void fragment() {
 		sv = clamp(silver * m, 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
 		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
 		mir = ALBEDO;
+		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12: a broadband mirror
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * cl_up;   // round A5: the dark blue-grey back
@@ -383,6 +393,7 @@ void fragment() {
 			cb = albedo.rgb * (use_albedo_tex > 0.5 ? texture(albedo_tex, UV, belly_bias).rgb : vec3(1.0));
 			svb = clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV, belly_bias).b : 1.0), 0.0, 1.0);
 		}
+		cb = mix(cb, vec3(dot(cb, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12
 		if (cl_wpos.y < water_y) {
 			float z = max(water_y - cl_wpos.y, 0.0);
 			vec3 wn = normalize(cl_wn);
@@ -397,7 +408,8 @@ void fragment() {
 	if (cl_finfl > 0.0 && silver <= 0.0 && cl_wpos.y < water_y) {
 		// round A7: a fin over the flank takes the flank's light (fin_flank), in the flank tint, faded off the outline
 		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
-		EMISSION += cl_finfl * face * mix(belly_tint, flank_tint, flank_mint) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
+		vec3 ft = mix(belly_tint, flank_tint, flank_mint);
+		EMISSION += cl_finfl * face * mix(ft, vec3(dot(ft, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
 	}
 	if (mir_spread > 0.0 && silver > 0.0 && cl_wpos.y < water_y) {
 		// round A6: the flank's platelet scatter (see mir_spread): the side's own share of the water's light (a vertical platelet:
@@ -407,6 +419,7 @@ void fragment() {
 		vec3 cb = albedo.rgb * (use_albedo_tex > 0.5 ? texture(albedo_tex, UV, belly_bias).rgb : vec3(1.0));
 		float svb = clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV, belly_bias).b : 1.0), 0.0, 1.0);
 		cb = mix(cb, flank_tint, flank_mint);
+		cb = mix(cb, vec3(dot(cb, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12
 		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
 		vec3 es = creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
 		EMISSION += mir_spread * face * cl_flank * svb * cb * es;
