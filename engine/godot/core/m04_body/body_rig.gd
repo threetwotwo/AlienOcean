@@ -6071,7 +6071,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			world_foot_placer.normal_at = func(x: float, z: float) -> Vector3:
 				return get_normal.call(x, z)
 	var loco: Dictionary = world_foot_placer.update(sdt, {
-		"localPos": ground, "velLocal": s.shore_vel_xz, "accelLocal": s.shore_accel_xz, "desiredVelLocal": s.shore_desired_vel_xz,
+		"localPos": ground, "waterDepth": (s.shore_water_depth if not thalassa_exact else 0.0), "legsCarry": (s.ground_walk_blend if s.shore_grounded else 1.0), "legCap": (0.0 if thalassa_exact else float(s.shore_leg_cap)), "legK": (0.0 if thalassa_exact else float(s.shore_leg_k)), "velLocal": s.shore_vel_xz, "accelLocal": s.shore_accel_xz, "desiredVelLocal": s.shore_desired_vel_xz,
 		"localYaw": yaw, "yawRate": s.shore_yaw_rate, "vesselId": "world_shore", "shipRoll": 0.0, "shipPitch": 0.0, "impactShake": 0.0,
 		"isAirborne": s.shore_is_airborne, "jumpOffset": air_offset, "jumpVelY": s.shore_jump_vel_y,
 		"jumpAnticipDip": s.shore_jump_anticip * 0.052, "jumpAnticip": s.shore_jump_anticip, "isDiveJump": s.shore_dive_arc_timer > 0.0,
@@ -6728,7 +6728,13 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				# (the motor's acceleration, as measured) until she is at the speed she is asked for
 				var dv_t: Vector2 = s.shore_desired_vel_xz - s.shore_vel_xz
 				var dvl_t: float = dv_t.length()
-				var acc_t: float = maxf(0.0, s.shore_accel_xz.dot(dv_t) / dvl_t) if (ttl_accel and dvl_t > 0.05) else 0.0
+				# (while her legs are giving all they give: the motor's bounded change, m02 shore_leg_accel. Under it her speed
+				# closes on the one asked for along a lag, fastest at first: carried on at that first rate "until she has
+				# the speed" she was foreseen 0.76 of the change on over a walk's swing where she gains 0.58 of it, every
+				# walk's start and every change of pace on stairs and slopes had its swings hurried for a stance foot that
+				# held (knee pops in a dozen cases: B10, B11, B14, B39, B48, B49, B65, tests/check_drawn.py D1). There the
+				# look ahead is as it was)
+				var acc_t: float = float(s.shore_leg_accel) if (ttl_accel and dvl_t > 0.05) else 0.0
 				var dir_t := Vector3(dv_t.x, 0, dv_t.y) / dvl_t if acc_t > 0.0 else Vector3.ZERO
 				var miss_at := func(tau: float) -> float:
 					var a_t := yr_t * tau

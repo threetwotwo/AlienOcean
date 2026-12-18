@@ -200,6 +200,12 @@
 ##                        swing was handed to the walk's clock mid-flight the tick her speed crossed the blend's half
 ##                        (--fault landlurch: both, as before; startlunge and clockswap are the two apart, and pacestep
 ##                        the swing's phase pace stepped by a re-timing: tests/check_drawn.py D1 on B6 has that one)
+##                   J147 grounding out of a swim (at more than LD_GROUND_MIN) she keeps her speed: her eye, which
+##                        is the camera, slows by no more than LD_GROUND_DEC over the next LD_WIN. Before: the
+##                        standing capsule was put into the sloping floor that tick and the slide took the beach for
+##                        a wall (--fault groundstop). With her speed kept, her feet come down with her until her legs
+##                        carry her (foot_placer `arriving`): J148, in the LD_ARRIVE_S after such a grounding no ankle moves
+##                        faster than LD_ARRIVE_V against her pelvis (--fault groundstep: the gait steps from the first tick)
 ##                   J144 (only under AO_GIRL_BODY=mpfb, as J121) standing still, the drawn pelvis and rib cage (each its mean over the time she stands, so over her breath)
 ##                        (spine_03) are within LD_REST_TILT deg of the attitude the mesh was modelled standing in (its
 ##                        bind frames): the rig's neutral spine was the stand-in's, added whole to a mesh that carries
@@ -287,6 +293,10 @@ const LD_STAND := 0.02       # J143: m: shoulders fore-aft of the hips
 const LD_REST_TILT := 4.0    # J144: deg: standing, the pelvis and the rib cage this near the attitude the mesh was modelled standing in
 const LD_START_S := 0.8      # J145: s: setting off from a stand, this long from the stick is the start
 const LD_START_WIN := 1.0 / 30.0     # J145: s: the pace of the foot in the air against her hips is taken over this long (a tick at 20 and 30 Hz)
+const LD_GROUND_MIN := 1.0   # J147: m/s: groundings out of a swim slower than this are not judged
+const LD_GROUND_DEC := 12.0  # J147: m/s2: the most her eye slows over the LD_WIN after she grounds (B17 60 Hz: 5; with the standing body put into the sloping floor, all of 3.4 m/s in a tick: 32)
+const LD_ARRIVE_S := 0.6     # J148: s after grounding out of a swim (at more than LD_GROUND_MIN)
+const LD_ARRIVE_V := 6.5     # J148: m/s: the fastest an ankle moves against her pelvis in that time
 const LD_SINK_START := 0.90  # J146: m/s: setting off at a run from a stand (the same LD_START_S), the fastest her pelvis comes down, over LD_START_WIN (B81 at 20/30/60/120 Hz: 0.49-0.66; with the first landing laid out as a walk's at speed 1.23-1.62)
 const LD_SINK_STOP := 1.30   # J146: m/s: and stopping from a run (a run's own landing brings it down at 0.7-1.0; a swing handed to the walk's clock mid-flight, with that lunge's timing, 1.9)
 const LD_START_ACC := 70.0   # J145: m/s2: and it does not rise by more than this from one such span to the next (B81 at 60 Hz: 44 with the look ahead on her acceleration, 105 at this tick's speed; at 30 Hz 36 / 56, at 20 and 120 Hz the planted fault does not show here: the lurch is a matter of which tick the swing learns of it)
@@ -867,8 +877,18 @@ func _start_next() -> bool:
 	if fault == "startlunge": rig.world_foot_placer.start_hold = false     # planted: the first landing of a run laid out as a walk's at speed (the pelvis sinks to it, J146)
 	if fault == "landlurch":     # planted: the next three together (the branch before them: each one's timing depends on the others)
 		rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false; rig.world_foot_placer.swing_pace = false
+	if fault == "groundstop": body.motor.swimmer.config.ground_stop_fault = true     # planted: the dead stop the tick she grounds out of a swim (J147)
+	if fault == "groundstep": rig.world_foot_placer.arrive = false     # planted: the land gait steps from the tick she grounds, at her swim's speed
+	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)
 	if fault == "startlunge": rig.world_foot_placer.start_hold = false     # planted: the first landing of a run laid out as a walk's at speed (the pelvis sinks to it, J146)
+	if OS.has_environment("XF"):     # TEMP
+		for xf in OS.get_environment("XF").split(","):
+			if xf == "hold": rig.world_foot_placer.start_hold = false
+			if xf == "clock": rig.world_foot_placer.swing_clock = false
+			if xf == "fore": rig.world_foot_placer.gait_fore = false
+			if xf == "ttl": rig.ttl_accel = false
+			if xf == "pace": rig.world_foot_placer.swing_pace = false
 	if fault == "landlurch":     # planted: both of the next two (the branch before them: each one's timing depends on the other)
 		rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false
 	if fault == "clockswap": rig.world_foot_placer.swing_clock = false     # planted: a swing in flight handed to the other clock (walk / run) the tick the gait changes (the braking plant's lurch, J146)
@@ -2167,7 +2187,7 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 	if cur.opts.has("act") or cur.opts.has("teleport"): return
 	var sw = body.motor.swimmer
 	if not rec.has("ld"): rec.ld = {"hist": [], "des": 0.0, "stop": {}, "stops": [], "run_calm": 0.0, "run_t": 0.0, "fl_t": 0.0, "ds_t": 0.0,
-		"walk_calm": 0.0, "arm": {"L": [], "R": []}, "arm_t0": -1.0, "arm_wins": [], "still": 0.0, "st_t": 0.0, "st_s": 0.0, "st_worst": 0.0, "up": {"L": false, "R": false}, "start_t": -9.0, "sw": {"L": [], "R": []}, "start_acc": 0.0, "start_at": 0.0, "py": [], "sink": {"start": [0.0, 0.0], "stop": [0.0, 0.0]}}
+		"walk_calm": 0.0, "arm": {"L": [], "R": []}, "arm_t0": -1.0, "arm_wins": [], "still": 0.0, "st_t": 0.0, "st_s": 0.0, "st_worst": 0.0, "up": {"L": false, "R": false}, "start_t": -9.0, "sw": {"L": [], "R": []}, "start_acc": 0.0, "start_at": 0.0, "py": [], "sink": {"start": [0.0, 0.0], "stop": [0.0, 0.0]}, "eye": [], "was_gr": true, "gr": {}, "gr_dec": [0.0, 0.0, 0.0], "ar_t": -9.0, "ar_prev": {}, "ar_v": [0.0, 0.0]}
 	var c: Dictionary = rec.ld
 	var pv: Vector3 = p.pelvisPos
 	var hist: Array = c.hist
@@ -2194,6 +2214,26 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 	for side in ["L", "R"]:
 		off[side] = float(gaps.get(side, 0.0)) > LD_OFF + SOLE_REST
 		down[side] = float(gaps.get(side, 0.0)) < LD_DOWN + SOLE_REST
+	# J147: grounding out of a swim she keeps her speed
+	var eh: Array = c.eye
+	eh.append([t, sw.pos])
+	while eh.size() > 2 and t - float(eh[1][0]) >= LD_WIN - 1e-6: eh.pop_front()
+	var e_span: float = t - float(eh[0][0])
+	var e_v: float = Vector2(sw.pos.x - eh[0][1].x, sw.pos.z - eh[0][1].z).length() / e_span if e_span >= LD_WIN - 1e-6 else 0.0
+	if sw.shore_grounded and not c.was_gr and e_v > LD_GROUND_MIN and not cur.opts.has("hits"): c.gr = {"t0": t, "v0": e_v}
+	if sw.shore_grounded and not c.was_gr and e_v > LD_GROUND_MIN and not cur.opts.has("hits"): c.ar_t = t
+	# J148: and her feet come down with her (no steps at her swim's speed)
+	for side in ["L", "R"]:
+		var rel_a: Vector3 = p["leg" + side].ik.eff - pv
+		if sw.shore_grounded and t - float(c.ar_t) <= LD_ARRIVE_S and c.ar_prev.has(side) and t - float(c.ar_t) > 1e-6:
+			var av: float = (rel_a - c.ar_prev[side]).length() / dt
+			if av > float(c.ar_v[0]): c.ar_v = [av, t]
+		c.ar_prev[side] = rel_a
+	c.was_gr = sw.shore_grounded
+	if not c.gr.is_empty() and t - float(c.gr.t0) >= LD_WIN - 1e-6:
+		var g_dec: float = (float(c.gr.v0) - e_v) / (t - float(c.gr.t0))
+		if g_dec > float(c.gr_dec[0]): c.gr_dec = [g_dec, c.gr.t0, c.gr.v0]
+		c.gr = {}
 	# J140: the stop
 	var stp: Dictionary = c.stop
 	if stp.is_empty():
@@ -2338,6 +2378,12 @@ func _land_end() -> String:
 	if float(c.start_acc) > 0.0:
 		txt += " start: swing foot gains %.0f m/s2 against the hips (%.2f s)" % [c.start_acc, c.start_at]
 		if float(c.start_acc) > LD_START_ACC: _fail("J145", "setting off from a stand, the foot in the air is thrown forward: its pace against her hips rises %.0f m/s2 at %.2f s (at most %.0f)" % [c.start_acc, c.start_at, LD_START_ACC])
+	if float(c.gr_dec[2]) > 0.0:
+		txt += " grounds from a swim at %.2f m/s (%.2f s): her eye slows %.1f m/s2;" % [c.gr_dec[2], c.gr_dec[1], c.gr_dec[0]]
+		if float(c.gr_dec[0]) > LD_GROUND_DEC: _fail("J147", "grounding out of a swim at %.2f m/s (%.2f s) she is stopped dead: her eye slows %.0f m/s2 over the next %.2f s (at most %.0f)" % [c.gr_dec[2], c.gr_dec[1], c.gr_dec[0], LD_WIN, LD_GROUND_DEC])
+	if float(c.ar_v[0]) > 0.0:
+		txt += " arriving, ankle against the pelvis at most %.1f m/s (%.2f s);" % [c.ar_v[0], c.ar_v[1]]
+		if float(c.ar_v[0]) > LD_ARRIVE_V: _fail("J148", "grounding out of a swim she takes steps at her swim's speed: an ankle moves %.1f m/s against her pelvis at %.2f s (at most %.1f)" % [c.ar_v[0], c.ar_v[1], LD_ARRIVE_V])
 	for sk in ["start", "stop"]:
 		var lim: float = LD_SINK_START if sk == "start" else LD_SINK_STOP
 		if float(c.sink[sk][0]) > 0.0:
