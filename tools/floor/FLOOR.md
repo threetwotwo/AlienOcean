@@ -213,3 +213,10 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   heights 0.10-0.24 m), tails 0.8 m (1.6 m made 3 m crag zones). Use man_v0421_floor.json (the ceiling's layout) for rig builds.
   In frame (plans/look/v8/floor_r9/f17_inframe/): smooth sand into rock feet clean; crag under the key fg staghorn now a bare hump;
   pavement lanes do not read at key/player (cameras look at foot bands + crag zones; lanes lie mostly outside; value step = lever 2).
+- 0.4.0 lever 2 BANDS: sigma = max of flow-distance bands (flow_distance: 8-neighbour relaxation, along-flow cost /1.6 down, /0.8 up)
+  from rock feet (w = 1.2 r_eq in 1.4-1.8 m), exposure edges (0.8 m, capped under the rubble cut = coarse lag only) and crag rims
+  (0.6 m), + 0.08 N. Rubble (> .6) lies ON any bed (wins over pavement), coarse .25-.6 (no ripples), fine below. Transect check
+  (checks_bands, tile -3,-5,3,1): 64 % of 11 rock-foot rays read rubble, coarse, fine in order (each >= .4 m); rubble p50 .69 m,
+  coarse .70 m; fails = rays running into colony crag bands. IN FRAME (key, view_value): pav .586, coarse .697, rubble .678 lum p50 ->
+  pavement/coarse = .84 (bar .80-.86) but rubble = coarse: the band's value needs its stones (lever 4); key view is ~75 % rubble class
+  (bommie cluster = feet + crags). fields.npz now carries rock_top for view_value.

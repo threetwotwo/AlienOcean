@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layered_floor as LF
 import veneer as VN
 
-VERSION = '0.3.1'
+VERSION = '0.4.0'
 P = dict(
     rock_kinds=LF.P['rock_kinds'],
     cuesta=[(0.08, 5.5)],                 # (riser h m, spacing L m): ONE set, dip 1.48 cm/m = 0.85 deg (r17b; successive risers in a lane = terrace)
@@ -32,6 +32,9 @@ P = dict(
     chk_foot=1.2,                         # pavement zone = farther than this from rock and off crags: L0 target + checks
     exposed=0.18,                         # exposed share (t < 1 cm) of the PAVEMENT ZONE (a surface-class mask, no camera gating)
     tau_a=0.03, tau_clip=(0.6, 1.4),      # shear term in the level (r17b: 0.06 x raw tau spanned 5 cm = all of the cuesta relief)
+    band_rock_w=(1.4, 1.8), band_down=1.6, band_up=0.8,   # stretch: rubble 0.45-0.6 m up-current, 0.9-1.2 m lee (Fable widths)
+    band_edge_w=0.8, band_crag_w=0.6, band_n=0.08,   # lever 2 sigma sources (m) and N break
+    band_cut=(0.25, 0.6),                 # coarse above the first cut, rubble above the second
     rib_a=0.10, rib_across=0.35, rib_lo=0.0, rib_hi=2.0,         # sand ribbons: the level DROPS by up to rib_a in starved lanes, -Nr in [0, 2] std (r17b K6)
     sand_smooth=0.12,                     # sand level smoothing (m), sand-covered cells only (0.30 refills the lanes)
 )
@@ -233,6 +236,7 @@ def build17(man, pdir, out, bounds, res, seed=1, log=print):
         r16.append(bool(not dsk.any() or np.percentile(tc[dsk], 90) <= 0.01))
     log(f'R16 crags: {sum(r16)}/{len(r16)} footprints bare after {it_ + 1} rounds; heights {[round(h[2], 2) for h in hills]}')
     Sc = Bc + tc
+    sigc = bands17(Gc, rockc, cragc, tc, N, vx, vy) if P.get('lever', 2) >= 2 else np.zeros_like(tc)
     log(f'sand: L0 {L0:.3f}, exposed {sh*100:.1f} % of the pavement zone ({time.time()-t0:.0f} s)')
     np.savez_compressed(os.path.join(out, 'coarse17.npz'), rock=rockc, d_rock=drc, t=tc, B=Bc, crag=cragc, vx=vx, vy=vy, s=s, bounds=np.array(fb), res=Gc.r,
                         hills=np.array(hills).reshape(-1, 2))
@@ -254,7 +258,7 @@ def build17(man, pdir, out, bounds, res, seed=1, log=print):
     S = smp(Lc, 3) if bounds else Lc
     z = np.maximum(B, S); z, t = slump(G, z, B, rock)
     expo = (t < 0.01) & ~rock
-    F = dict(z=z, zp=B, t=t, s=sF, N=NF, sp=smp(sp), vx=smp(vx), vy=smp(vy), tau=smp(tau), rock=rock, top=top, expo=expo, ben=ben, jn=jn, crag=bedrock17.sw, d_rock=d_rock)
+    F = dict(z=z, zp=B, t=t, s=sF, N=NF, sp=smp(sp), vx=smp(vx), vy=smp(vy), tau=smp(tau), rock=rock, top=top, expo=expo, ben=ben, jn=jn, crag=bedrock17.sw, d_rock=d_rock, sigma=smp(sigc))
     log(f'detail {G.nx}x{G.ny} at {res} m ({time.time()-t0:.0f} s)')
     return G, F, dict(version=VERSION, bounds=bounds, res=res, U=U, hills=hills, L0=L0, exposed=sh, r16=r16)
 
@@ -421,6 +425,49 @@ def checks17b(G, F, U):
     r['tile_components'] = [(round(c[0], 1), round(c[1], 1), round(c[2])) for c in sorted(cs, reverse=True)[:4]]
     return r
 
+def checks_bands(G, F, nper=24):
+    """lever 2: transects outward from each rock foot read rock, rubble, coarse, fine in order, each band >= 0.4 m (r17 sec 2)"""
+    rock = F['rock']; sg = F.get('sigma'); r = {}
+    if sg is None: return r
+    c1, c2 = P['band_cut']; pav = (F['t'] - F['jn']) < 0.01
+    cls = np.where(sg > c2, 1, np.where(sg > c1, 2, 3)); cls[pav & ~rock & (sg <= c2)] = 0   # 0 pavement, 1 rubble (on any bed), 2 coarse, 3 fine
+    lab, n = ndimage.label(rock); ok = []; widths = {1: [], 2: []}
+    gy, gx = np.gradient(ndimage.gaussian_filter(rock.astype(float), 3), G.r); nl = np.hypot(gx, gy) + 1e-9
+    for k in range(1, n + 1):
+        comp = lab == k
+        if comp.sum() * G.r ** 2 < 0.05: continue
+        edge = comp & ~ndimage.binary_erosion(comp); I, J = np.nonzero(edge)
+        if len(I) < nper: continue
+        sel = np.linspace(0, len(I) - 1, nper * 3).astype(int)[::3]
+        for i0, j0 in zip(I[sel], J[sel]):
+            nx_, ny_ = -gx[i0, j0] / nl[i0, j0], -gy[i0, j0] / nl[i0, j0]
+            d = np.arange(1, int(3.0 / G.r)) * G.r
+            ii = np.round(i0 + ny_ * d / G.r).astype(int); jj = np.round(j0 + nx_ * d / G.r).astype(int)
+            inside = (ii >= 0) & (ii < G.ny) & (jj >= 0) & (jj < G.nx)
+            if inside.sum() < len(d) * 0.9: continue
+            ii, jj = ii[inside], jj[inside]; rk = rock[ii, jj]
+            if rk[:int(0.15 / G.r)].any() and rk[int(0.15 / G.r):].any(): continue   # ray re-enters rock: skip
+            seq = cls[ii, jj][~rk]
+            if not len(seq): continue
+            runs = []; cur = seq[0]; ln = 0
+            for c in seq:
+                if c == cur: ln += 1
+                else: runs.append((cur, ln * G.r)); cur = c; ln = 1
+            runs.append((cur, ln * G.r))
+            big = [(c, l) for c, l in runs if l >= 0.08]                    # ignore flecks under 8 cm (N break)
+            order = [c for c, l in big if c != 0]
+            order = [c for q, c in enumerate(order) if q == 0 or c != order[q - 1]]   # a band split by pavement is still one band
+            mono = all(order[q] <= order[q + 1] for q in range(len(order) - 1))
+            w = {c: sum(l for cc, l in big if cc == c) for c in (1, 2)}
+            widths[1].append(w[1]); widths[2].append(w[2])
+            ok.append(mono and order[:3] == [1, 2, 3] and w[1] >= 0.4 and w[2] >= 0.4)
+            if os.environ.get('BAND_DEBUG'): print('transect', ok[-1], [(int(c), round(l, 2)) for c, l in big])
+    r['band_transects'] = len(ok)
+    r['band_transects_pass'] = round(float(np.mean(ok)), 2) if ok else None     # bar: all ordered; report share
+    r['band_rubble_w_p50'] = round(float(np.median(widths[1])), 2) if widths[1] else None
+    r['band_coarse_w_p50'] = round(float(np.median(widths[2])), 2) if widths[2] else None
+    return r
+
 BARS = dict(a_tile_pz_exposed=(0.12, 0.25), lane_aspect_aw_median=(3, None), lane_area_aspect_ge3=(0.6, None), lane_axis_aw_median_deg=(None, 20),
             lane_curv_cv_median=(1.0, None), d_crisp_in_up40=(0.9, None), e_wall_share=(None, 0.10), f_front_crisp=(0.5, None),
             g_front_lip_2_6cm=(0.4, None), h_noncrisp=(0.65, None), i_sand_slope_p95_deg=(None, 7), streak_vs_flow_p90_deg=(None, 15))
@@ -432,19 +479,62 @@ def verdict(r):
         out[k] = None if v is None else bool((lo is None or v >= lo) and (hi is None or v <= hi))
     return out
 
+# ---------------- lever 2: bands = one ordered coordinate sigma (Fable r17 sec 2) ----------------
+def flow_distance(G, src_w, vx, vy, max_norm=1.2):
+    """normalised flow distance d/w from sources: src_w = w (m) on source cells, 0 elsewhere. Steps cost |e| with the along-flow
+    part stretched: downstream / 2, upstream / 0.6 (so a band reaches 2x as far down-current and 0.6x up-current)"""
+    v = np.hypot(vx, vy) + 1e-9; ux, uy = vx / v, vy / v
+    D = np.where(src_w > 0, 0.0, np.inf); W = np.where(src_w > 0, src_w, 0.0)
+    dirs = [(di, dj) for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj]
+    for _ in range(400):
+        changed = False
+        for di, dj in dirs:
+            # candidate for p from neighbour q = p - e: displacement p - q = e = (dj, di) cells
+            Dn = np.roll(np.roll(D, di, 0), dj, 1); Wn = np.roll(np.roll(W, di, 0), dj, 1)
+            a = (dj * ux + di * uy) * G.r; c = (-dj * uy + di * ux) * G.r
+            cost = np.hypot(np.where(a > 0, a / P['band_down'], a / P['band_up']), c)
+            cand = Dn + cost / np.maximum(Wn, 1e-6)
+            better = (cand < D - 1e-9) & (cand < max_norm)
+            if better.any():
+                D = np.where(better, cand, D); W = np.where(better, Wn, W); changed = True
+        if not changed: break
+    return D
+
+def bands17(Gc, rockc, cragc, tc, N, vx, vy):
+    """sigma on the coarse grid: rock feet (w = 1.2 r_eq, 1.2-1.8 m), exposure edges (0.8 m), crags (0.8 m); broken by N"""
+    lab, n = ndimage.label(rockc); area = np.asarray(ndimage.sum(rockc, lab, range(1, n + 1))) * Gc.r ** 2
+    weq = np.clip(1.2 * np.sqrt(area / math.pi), *P['band_rock_w'])
+    foot = ndimage.binary_dilation(rockc) & ~rockc
+    _, (fi, fj) = ndimage.distance_transform_edt(~rockc, return_indices=True); near = lab[fi, fj]
+    src = np.zeros_like(tc); src[foot] = weq[near[foot] - 1]
+    sig = np.clip(1.0 - flow_distance(Gc, src, vx, vy), 0, 1)                     # rock feet: rubble, then coarse
+    expo = (tc < 0.01) & ~rockc; eedge = ndimage.binary_dilation(expo) & ~expo & ~rockc
+    # exposure edges shed coarse lag, not rubble: their sigma peaks just under the rubble cut
+    se = np.clip(1.0 - flow_distance(Gc, np.where(eedge, P['band_edge_w'], 0.0), vx, vy), 0, 1) * (P['band_cut'][1] - 0.02)
+    cr = (cragc > 0.02) & ~rockc
+    sc = np.clip(1.0 - flow_distance(Gc, np.where(cr & ~ndimage.binary_erosion(cr), P['band_crag_w'], 0.0), vx, vy), 0, 1)
+    sig = np.maximum(sig, np.maximum(se, sc)) + P['band_n'] * N
+    sig[rockc] = 1.0
+    return np.clip(sig, 0, 1.2)
+
 # ---------------- output stage: the key frame rig loads this like layered_floor (rig_floor.add) ----------------
 def outputs17(G, F, out, meta):
     """fields.npz (pav/rub/hash/fine weights, ripple, t, bed, z) + floor_soft.glb / floor_hard.glb (+ _w.npy). Lever 1 has two classes:
     pavement (dust fades in over 0-2 cm of sand, r17 sec 1.6) and fine sand; rubble/hash stay 0 until levers 2 and 4."""
     t = F['t']; rock = F['rock']
     pav = 1.0 - LF.sstep(0.0, 0.02, t); pav[rock] = 1.0
-    fine = 1.0 - pav; zero = np.zeros_like(t)
+    zero = np.zeros_like(t); sg = F.get('sigma', zero); c1, c2 = P['band_cut']
+    rubw = LF.sstep(c2 - 0.03, c2 + 0.03, sg); hashw = LF.sstep(c1 - 0.03, c1 + 0.03, sg) - rubw
+    # rubble lies ON the bed (sand or bare pavement) in its band; pavement shows elsewhere; coarse/fine split the sand
+    rub = np.where(rock, 0.0, rubw); pav = pav * (1 - rub); pav[rock] = 1.0
+    hsh = (1 - pav - rub) * np.clip(hashw, 0, 1); fine = np.clip(1.0 - pav - rub - hsh, 0, 1)
     ripple = np.where(rock, 0.0, LF.sstep(0.03, 0.08, t))   # rig ripples (SANDM) only on thick sand until lever 3 lands
-    flds = dict(z=F['z'], pav=pav, rub=zero, hash=zero, fine=fine, ripple=ripple, t=t, bed=F['zp'], hard=(pav > 0.5).astype(float))
+    ripple = ripple * fine / np.maximum(fine + hsh + rub, 1e-6)   # r17 sec 2.4: coarse sand has no ripples
+    flds = dict(z=F['z'], pav=pav, rub=rub, hash=hsh, fine=fine, ripple=ripple, sigma=sg, t=t, bed=F['zp'], rock_top=np.where(rock, F['top'], -9.0), hard=(pav > 0.5).astype(float))
     np.savez_compressed(os.path.join(out, 'fields.npz'), bounds=np.array((G.x0, G.y0, G.x0 + (G.nx - 1) * G.r, G.y0 + (G.ny - 1) * G.r), float), res=G.r, **flds)
     sand_lin = np.array((0.86, 0.80, 0.69)) ** 2.2; pav_lin = sand_lin * 0.68   # in-frame value targets r17 sec 2.3 (pavement x0.68)
-    A = (pav[..., None] * pav_lin + fine[..., None] * sand_lin).reshape(-1, 3)
-    W = np.stack([pav, zero, zero, fine], -1).reshape(-1, 4)
+    A = (pav[..., None] * pav_lin + rub[..., None] * sand_lin * 0.5 + hsh[..., None] * sand_lin * 0.82 + fine[..., None] * sand_lin).reshape(-1, 3)
+    W = np.stack([pav, rub, hsh, fine], -1).reshape(-1, 4)
     hq = flds['hard']; hq4 = (hq[:-1, :-1] + hq[:-1, 1:] + hq[1:, 1:] + hq[1:, :-1]) / 4
     for nm, mfn in (('floor_soft', lambda st: hq4 < 0.5), ('floor_hard', lambda st: hq4 >= 0.5)):
         V, Fc, used = LF.grid_mesh(G, F, mfn, 1)
@@ -464,7 +554,7 @@ def main():
     C = dict(np.load(os.path.join(a.out, 'coarse17.npz')))
     old = checks17(G, F, meta['U'])
     ck = dict(streak_vs_flow_p90_deg=old['streak_vs_flow_p90_deg'], exposed_share_tile=old['exposed_share'])
-    ck.update(checks_lanes(C)); ck.update(checks17b(G, F, meta['U'])); ck['pass'] = verdict(ck)
+    ck.update(checks_lanes(C)); ck.update(checks17b(G, F, meta['U'])); ck.update(checks_bands(G, F)); ck['pass'] = verdict(ck)
     meta['checks'] = ck
     if a.rig: outputs17(G, F, a.out, meta)
     np.savez_compressed(os.path.join(a.out, 'f17.npz'), **{k: v for k, v in F.items()})
