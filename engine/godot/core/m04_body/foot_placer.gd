@@ -312,9 +312,11 @@ var _lvl_new := true           # she has just been put here: the level is the gr
 var roll_keep := true          # tests: false stops a lifting foot's roll the tick the level changes under it (stress --fault rollstop)
 var level_step := true         # tests: false plants the level eased in by the clock (stress --fault lvlfade)
 var _lvl_due := ""
-func _level_take(walking: bool, sdt: float) -> void:
+func _level_take(walking: bool, sdt: float, fresh: bool) -> void:
 	if is_nan(level_in): return
-	if _lvl_new:
+	# (grounding out of a swim, until her legs carry her (arriving), she has no gait to keep either: held at what it was
+	# when she last walked, the first lift-off stepped it under feet that were coming down with her, B17/B18 at 20 Hz J138)
+	if _lvl_new or (fresh and level_step):
 		_lvl_new = false
 		rocker_level = level_in
 		for key in ["L", "R"]: feet[key].lvl = rocker_level; feet[key].lvl0 = rocker_level
@@ -895,7 +897,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	else: gait = "turn_in_place" if absf(yaw_rate) > 0.30 else "idle"
 	last_gait_mode = gait
 
-	_level_take(not is_air and speed >= 0.30, sdt)
+	_level_take(not is_air and speed >= 0.30, sdt, arrive and target_filter != null and float(s.get("legsCarry", 1.0)) < ARRIVE_CARRY and float(s.get("waterDepth", 0.0)) > 0.0)
 	var walk_dur := lerpf(config.walkStepDur + 0.04, config.walkStepDur - 0.015, clampf(speed / 1.35, 0.0, 1.0))
 	if target_filter != null:
 		# (motion hybrid lever 2) on level walking ground a swing lasts what people's does: WALK_SWING_FR leg-pendulum

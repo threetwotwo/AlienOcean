@@ -209,6 +209,8 @@ class Hand:
 	var fing := Vector3.FORWARD
 	var guard := false
 	var tail := false        # its hand-back is still running out (w not yet 0) under the kind it had: see _begin
+	var tail_tact := false   # ... a tactile palm's (the pose's arm holds short, the palm turns by TOUCH_TURN_W), tilted so
+	var tail_off := Vector3.ZERO
 	var tail_rel := false    # ... whose target is held against the shoulder (a pose kind's)
 	var ts := Vector3.ZERO   # smoothed target (world for surface kinds, from the shoulder for pose kinds)
 	var tv := Vector3.ZERO
@@ -830,7 +832,7 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 		# (a touch she chooses: a stumble's flick and a fall's catch are startles, as quick as their own weight makes them;
 		# slowed, B14's stumble at 20 Hz handed back half-way out and its elbow crossed the arm's line, J3)
 		if h.kind in SURF:
-			var t_span: float = TOUCH_TURN_W if h.tact else 0.6
+			var t_span: float = TOUCH_TURN_W if (h.tact or (h.tail and h.tail_tact)) else 0.6
 			if h.w < t_span and h.goal > h.w:     # (a reach; let go, the stroke takes the hand at its own pace)
 				var q_rel: Quaternion = (h.turn_p as Quaternion) if h.turn_p != null else _turn_carried(Quaternion((pose["hand" + k + "Mat"] as Transform3D).basis.orthonormalized()), Quaternion(h.basis.orthonormalized()), 0.0, null)
 				var t_ang := 2.0 * atan2(Vector3(q_rel.x, q_rel.y, q_rel.z).length(), q_rel.w)
@@ -848,7 +850,9 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 				h.wv = (nw - h.w) / hs if absf(nw - r.x) > 1e-9 else r.y
 				h.w = clampf(nw, 0.0, 1.0)
 			# the target, smoothed (pose kinds: from the shoulder, so a falling body does not leave it behind)
-			var goal_t: Vector3 = (h.tgt - sh) if tgt_rel else h.tgt
+			# (a hand-back running out, tail, keeps the target it had, in the frame it had it: its kind is gone, and read as
+			# a world point a target kept from the shoulder flew off 3 m in two ticks, B44 at 120 Hz J99)
+			var goal_t: Vector3 = h.ts if h.tail else ((h.tgt - sh) if tgt_rel else h.tgt)
 			for ax in 3:
 				var rr := BM.Crit.step(h.ts[ax], h.tv[ax], goal_t[ax], 0.0, TGT_HL, hs)
 				h.ts[ax] = rr.x; h.tv[ax] = rr.y
@@ -939,7 +943,7 @@ func _frame_carry(h: Hand, dt: float) -> Quaternion:
 
 ## A reflex's arm is solved anew each frame (its own bend carried and turned at BEND_TURN, the pole on its anatomical
 ## side, the reach capped): at no weight that solve is still not the animation's arm, whose elbow a swim stroke swings
-## faster than ours follows. So its last END_W of weight is also the share of the solve that is drawn: the elbow comes
+## faster than ours follows. So its last END_W of weight is also the share of the solve's elbow that is drawn: it comes
 ## from and goes back to the animation's own without a step (B93's hand-back 36 mm, B90's 47 mm and 71 deg in a tick,
 ## whenever the weight was cut). A fend is drawn whole.
 const END_W := 0.10
@@ -947,20 +951,21 @@ func _end_u(h: Hand, fend: float) -> float:
 	if fault == "tailcut": return 1.0
 	return maxf(_ss(0.0, END_W, h.w), clampf(fend / 0.004, 0.0, 1.0))
 
-func _end_ease(root: Vector3, mid0: Vector3, eff0: Vector3, ik: Dictionary, u: float) -> void:
+func _end_ease(root: Vector3, mid0: Vector3, ik: Dictionary, u: float) -> void:
+	# (the hand is where the reflex's weight put it; only the elbow's turn about the shoulder-hand line is shared out)
 	if u >= 1.0: return
-	var a0 := mid0 - root; var a1: Vector3 = (ik.mid as Vector3) - root
-	if a0.length() < 1e-5 or a1.length() < 1e-5: return
-	var mid := root + a0.normalized().slerp(a1.normalized(), u) * lerpf(a0.length(), a1.length(), u)
-	var f0 := eff0 - mid0; var f1: Vector3 = (ik.eff as Vector3) - (ik.mid as Vector3)
-	var aim := eff0.lerp(ik.eff, u) - mid
-	if aim.length() < 1e-5 or f0.length() < 1e-5: return
-	ik.mid = mid
-	ik.eff = mid + aim.normalized() * lerpf(f0.length(), f1.length(), u)
+	var ax: Vector3 = (ik.eff as Vector3) - root
+	if ax.length() < 1e-5: return
+	ax = ax.normalized()
+	var d1: Vector3 = (ik.mid as Vector3) - root; d1 -= ax * d1.dot(ax)
+	var d0: Vector3 = mid0 - root; d0 -= ax * d0.dot(ax)
+	if d1.length() < 1e-4 or d0.length() < 1e-4: return
+	var ang: float = d1.signed_angle_to(d0, ax)
+	ik.mid = root + ((ik.mid as Vector3) - root).rotated(ax, ang * (1.0 - u))
 
 func _tail(h: Hand) -> void:
 	if h.kind != "" and h.w >= 1e-4 and fault != "tailcut":
-		h.tail = true; h.tail_rel = h.kind in POSE or h.rel
+		h.tail = true; h.tail_rel = h.kind in POSE or h.rel; h.tail_tact = h.tact; h.tail_off = h.tilt_off
 func _begin(h: Hand, kind: String, phase: String) -> void:
 	# (motion 10 r2 drawn, B93 walking on from under the ceiling: the elbow 36 mm in one tick at 9.25 s) ROOT: a hand
 	# was "done" at 2 % of its weight (the state machine's threshold, below), and done meant not drawn: what was left
@@ -1247,7 +1252,7 @@ func stumble(strength: float) -> void:
 
 # ------------------------------------------------------------------ apply
 func _target_world(h: Hand, sh: Vector3) -> Vector3:
-	return sh + h.ts if (h.kind in POSE or h.rel or (h.tail and h.tail_rel)) else h.ts + h.tilt_off
+	return sh + h.ts if (h.kind in POSE or h.rel or (h.tail and h.tail_rel)) else h.ts + (h.tail_off if h.tail else h.tilt_off)
 
 ## fend: whatever placed the hand (the animation, a reflex easing in or out), no point of the palm or fingers goes
 ## into the surface beside it. The hand is pushed out along the surface's normal by a soft floor: with c the clearance
@@ -1371,7 +1376,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 		var hb := hm.basis.orthonormalized()
 		if live:
 			var tw := _target_world(h, sh)
-			if h.tact and (tw - sh).length() > (rig.upper_arm_len + rig.forearm_len) * TOUCH_POSE_REACH:
+			if (h.tact or (h.tail and h.tail_tact)) and (tw - sh).length() > (rig.upper_arm_len + rig.forearm_len) * TOUCH_POSE_REACH:
 				# (a resting palm is put for the drawn arm, whose shoulder the skeleton pass carries 2-3 cm nearer the sand
 				# than the pose's (sh_off): the pose's arm, from its own shoulder, would stand dead straight with its bend
 				# plane free, and that flipped in one tick as the palm lifted, J3. It holds short at TOUCH_POSE_REACH; the
@@ -1380,8 +1385,8 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 			hpos = _blend_hand(sh, hpos, tw, h.w, h.nudge_s)
 			# (flat before it arrives; a tactile hand turns over its whole reach, which ends where its lowering begins
 			# (TOUCH_OVER): turned by 0.6 its follower's palm swung 64 deg/s in the air as the weight came in, r4 R5)
-			h.turn_p = _turn_carried(Quaternion(hb), Quaternion(h.basis.orthonormalized()), _ss(0.0, TOUCH_TURN_W if h.tact else 0.6, h.w), h.turn_p)
-			hb = Basis(Quaternion(hb) * _turn_part(h.turn_p, _ss(0.0, TOUCH_TURN_W if h.tact else 0.6, h.w)))
+			h.turn_p = _turn_carried(Quaternion(hb), Quaternion(h.basis.orthonormalized()), _ss(0.0, TOUCH_TURN_W if (h.tact or (h.tail and h.tail_tact)) else 0.6, h.w), h.turn_p)
+			hb = Basis(Quaternion(hb) * _turn_part(h.turn_p, _ss(0.0, TOUCH_TURN_W if (h.tact or (h.tail and h.tail_tact)) else 0.6, h.w)))
 		else: h.turn_p = null
 		# (the pose is fended only under a reflex; a free hand is fended where it is drawn (pin_skeleton): the base swim
 		# stroke can dip the pose hand 20 cm into the seabed in a tick, which the skeleton pass smooths, and fending
@@ -1406,7 +1411,7 @@ func apply(rig, pose: Dictionary, _fr: Dictionary) -> Dictionary:
 			(pose.bodyAxisY as Vector3).normalized(), -(pose.bodyBack as Vector3).normalized(), true)
 		var ik: Dictionary = BM.two_bone(sh, hpos, pole, rig.upper_arm_len, rig.forearm_len, 0.999, 0.0, 138.0)
 		h.mid_p = (ik.mid as Vector3) - sh
-		_end_ease(sh, arm.mid, arm.eff, ik, _end_u(h, 0.0))
+		_end_ease(sh, arm.mid, ik, _end_u(h, 0.0))
 		for key in arm:
 			if not ik.has(key): ik[key] = arm[key]
 		pose["arm" + k] = ik
@@ -1434,7 +1439,7 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 			# follow-through's push is taken back as the palm arrives)
 			var ws := h.w * h.w * h.w
 			H = _blend_hand(S, H, _target_world(h, S), ws, h.nudge_s)
-			var tu_s := pow(_ss(0.0, TOUCH_TURN_W if h.tact else 0.6, h.w), 3.0)
+			var tu_s := pow(_ss(0.0, TOUCH_TURN_W if (h.tact or (h.tail and h.tail_tact)) else 0.6, h.w), 3.0)
 			h.turn_s = _turn_carried(Quaternion(hb0), Quaternion(h.basis.orthonormalized()), tu_s, h.turn_s)
 			hb = Basis(Quaternion(hb0) * _turn_part(h.turn_s, tu_s))
 		else: h.turn_s = null
@@ -1456,7 +1461,7 @@ func pin_skeleton(rig, skel: Dictionary) -> void:
 		pole = BM.anat_pole(S, H, pole, cb_s.x * (-1.0 if k == "L" else 1.0), cb_s.y, -cb_s.x.cross(cb_s.y), true)
 		var ik: Dictionary = BM.two_bone(S, H, pole, l1, l2, 0.999, 0.0, 140.0)
 		if live: h.mid_s = (ik.mid as Vector3) - S
-		if live: _end_ease(S, la.origin, hx.origin, ik, _end_u(h, h.fend_s.length()))
+		if live: _end_ease(S, la.origin, ik, _end_u(h, h.fend_s.length()))
 		var u0 := (la.origin - S).normalized(); var u1 := (ik.mid - S as Vector3).normalized()
 		var q1 := Quaternion(u0, u1) if u0.dot(u1) > -0.999 else Quaternion()
 		var f0 := Basis(q1) * (hx.origin - la.origin).normalized()

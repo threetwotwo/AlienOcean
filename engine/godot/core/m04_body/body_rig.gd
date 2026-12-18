@@ -64,6 +64,7 @@ const SWING_PASS := 0.09     # m between the two ankles as the swing passes (two
 var add_lim := {"L": ADD_SWING, "R": ADD_SWING}
 var rest_inertia := true     # tests: false reads the arm's rest from this tick's speed (stress --fault armstop)
 var _rest_w := NAN
+var lift_far_fault := false        # tests: the wading blend lifts a sole off the ground by its ankle's target, reached or not (stress --fault liftfar)
 var blend_plane_fault := false     # tests: the wading blend's feet stand on one level plane under her centre (stress --fault blendplane)
 var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground weight of the walking hip-extension hold
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
@@ -8138,6 +8139,11 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 					if all_own: lift = own
 				lift -= w_dig
 				if lift <= 0.001: break
+				# (motion 10 r2 drawn, B18 at 120 Hz: grounding at 3 m/s with a leg trailing at full stretch, its sole 12-39 mm
+				# in the beach for 0.8 s, J7) ROOT: the lift raised the ankle's TARGET, and a target the leg cannot reach is
+				# not where the ankle is: raised 4 cm it only turned the stretched leg a degree. The lift is the ankle's own,
+				# from where the leg has it
+				if not lift_far_fault and solved.ik.has("eff") and not bool(solved.ik.get("reached", true)): tgt = solved.ik.eff
 				tgt.y += lift
 				solved = BM.leg(hip, tgt, side, pd, pf, thigh_len, shin_len, bopts)
 		return {"ik": solved.ik, "finMat": solved.finMat, "finDir": solved.finDir}

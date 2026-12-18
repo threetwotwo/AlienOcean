@@ -324,7 +324,8 @@ const LD_WALK_SINK := 0.85   # J149: m/s: walking on at a steady pace on level g
 const LD_SINK_STOP := 1.30   # J146: m/s: and stopping from a run (a run's own landing brings it down at 0.7-1.0; a swing handed to the walk's clock mid-flight, with that lunge's timing, 1.9)
 const SN_AIR_S := 0.15      # J154: s after she leaves the ground
 const SN_TAIL_W := 0.05     # J155: a reflex weight under this and falling is its hand-back's tail
-const SN_LIM := {"J152": [9.0, 0.0], "J153": [9.0, 0.0], "J154": [9.0, 0.0], "J155": [9.0, 0.0], "J156": [9.0, 0.0], "J157": [9.0, 0.0], "J158": [9.0, 0.0]}     # m, m/s2: each snap's limit is [0] + [1] x dt2
+const SN_LIM := {"J152": [0.0187, 62.4], "J154": [0.015, 72.0], "J155": [0.0072, 26.4], "J156": [0.015, 72.0], "J157": [0.0173, 67.2], "J158": [0.0133, 9.6]}     # m, m/s2: each snap's limit is [0] + [1] x dt2 (J152 36/23 mm at 60/120 Hz, J154 35/20, J155 14.5/9, J156 35/20, J157 36/22, J158 16/14)
+const SN_MIN_TICK := 60     # J152-J158 are judged from this rate up: at 20 and 30 Hz one tick of an ordinary swing is itself 80-180 mm of second difference (tests/check_drawn.py allows 112 mm at 20 Hz), and a 3 cm snap cannot be told from it
 const LD_START_ACC := 70.0   # J145: m/s2: and it does not rise by more than this from one such span to the next (B81 at 60 Hz: 44 with the look ahead on her acceleration, 105 at this tick's speed; at 30 Hz 36 / 56, at 20 and 120 Hz the planted fault does not show here: the lurch is a matter of which tick the swing learns of it)
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
@@ -958,6 +959,7 @@ func _start_next() -> bool:
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
 	if fault == "rollstop": rig.world_foot_placer.roll_keep = false     # planted: a lifting foot's pre-swing roll stopped dead the tick the level is taken at its lift-off (B49c 3.43 s; J153)
+	if fault == "liftfar": rig.lift_far_fault = true     # planted: a stretched leg's sole left in the beach, the lift given to a target the leg cannot reach (B18 at 120 Hz, J7)
 	if fault == "novault": rig.world_foot_placer.vault_on = false     # planted: no height of the walk's own, the pelvis dropped by the reach safety as the swinging leg runs out (J149)
 	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
 	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
@@ -2602,7 +2604,7 @@ func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
 	var sk: Dictionary = p.skel
 	for b in ["pelvis", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r", "lowerarm_l", "lowerarm_r", "upperarm_l", "upperarm_r"]:
 		if not sk.has(b): return
-	if not rec.has("sn"): rec.sn = {"h": [], "w": {}, "worst": {}, "stp": {"L": false, "R": false}, "hr": {}, "lv": NAN, "air": false, "mg": -1, "pre": {"L": 0.0, "R": 0.0}, "calm": 0, "arm": 0, "rw": {"L": 0.0, "R": 0.0}}
+	if not rec.has("sn"): rec.sn = {"h": [], "w": {}, "worst": {}, "lv": NAN, "air": false, "mg": -1, "calm": 0, "arm": 0, "rw": {"L": 0.0, "R": 0.0}}
 	var c: Dictionary = rec.sn
 	var sw = body.motor.swimmer
 	var fpl = rig.world_foot_placer
@@ -2623,14 +2625,8 @@ func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
 	if is_finite(c.lv) and absf(lv - float(c.lv)) > 1e-6 and grounded and sp_now >= 0.30: w.J152 = t + 1.5 * dt
 	c.lv = lv
 	row.f.J152 = grounded and float(fpl.jump.landRecovery) <= 0.0 and t <= float(w.get("J152", -1.0))
-	# J153: a planted foot's pre-swing roll begins
-	for side in ["L", "R"]:
-		var pt: float = float(fpl.feet[side].pre_t)
-		if pt > 0.0 and float(c.pre[side]) <= 0.0 and grounded and lv >= 0.999 and not row.f.J152 and float(sw.wade_blend) < 0.02 and float(fpl.jump.landRecovery) <= 0.0: w["J153" + side] = t + 1.5 * dt
-		c.pre[side] = pt
-		row.f["J153" + side] = t <= float(w.get("J153" + side, -1.0))
 	# J154: she leaves the ground
-	if sw.shore_is_airborne and not c.air and walking: w.J154 = t + SN_AIR_S
+	if sw.shore_is_airborne and not c.air and walking and float(sw.shore_jump_vel_y) <= 0.2: w.J154 = t + SN_AIR_S     # (walked or ran off an edge: a jump throws her legs)
 	c.air = sw.shore_is_airborne
 	row.f.J154 = walking and t <= float(w.get("J154", -1.0))
 	# J155: a hand's reflex hands back; J157: no reflex on either arm
@@ -2666,7 +2662,6 @@ func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
 		for k in ["knee_l", "knee_r", "ankle_l", "ankle_r", "heel_l", "heel_r", "pelvis"]: take.call("J152", k2[k], k)
 	for side in ["L", "R"]:
 		var sd: String = side.to_lower()
-		if on.call("J153" + side): take.call("J153", k2["knee_" + sd], "knee_" + sd)
 		if on.call("J155" + side): take.call("J155", k2["elbow_" + sd], "elbow_" + sd)
 	if on.call("J154"):
 		for k in ["knee_l", "knee_r", "ankle_l", "ankle_r"]: take.call("J154", k2[k], k)
@@ -2681,14 +2676,14 @@ func _snap_end() -> String:
 	var c: Dictionary = rec.sn
 	var dt := 1.0 / float(tick)
 	var txt := ""
-	var says := {"J152": "the level walk handed over with a foot in the air", "J153": "a planted foot's pre-swing roll beginning", "J154": "leaving the ground",
+	var says := {"J152": "the level walk handed over with a foot in the air", "J154": "leaving the ground",
 		"J155": "a hand's reflex handing back", "J156": "walking on level ground, her pelvis' height", "J157": "walking, an arm with no reflex on it", "J158": "the wading legs taking or leaving the ground"}
 	var gs: Array = c.worst.keys(); gs.sort()
 	for g in gs:
 		var wv: Array = c.worst[g]
 		var lim: float = float(SN_LIM[g][0]) + float(SN_LIM[g][1]) * dt * dt
 		txt += " %s %s %.0f mm (%.2f s);" % [g, wv[2], float(wv[0]) * 1000.0, wv[1]]
-		if float(wv[0]) > lim: _fail(g, "%s: %s snaps %.0f mm in a tick at %.2f s (at most %.0f)" % [says[g], wv[2], float(wv[0]) * 1000.0, wv[1], lim * 1000.0])
+		if tick >= SN_MIN_TICK and float(wv[0]) > lim: _fail(g, "%s: %s snaps %.0f mm in a tick at %.2f s (at most %.0f)" % [says[g], wv[2], float(wv[0]) * 1000.0, wv[1], lim * 1000.0])
 	return ", snaps:" + txt if txt != "" else ""
 
 func _land_end() -> String:

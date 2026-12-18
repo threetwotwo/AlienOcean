@@ -72,6 +72,17 @@ done
 rm -rf "$OUT/m04_skel_fault"
 BS_SKEL_DUMP="$OUT/m04_skel_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault forearm --only B26 > /dev/null 2>&1
 if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_drawn_baseline.json --tag standin60 > /dev/null; then echo "M04 DRAWN PLANTED FAULT forearm NOT CAUGHT"; rc=1; else echo "M04 drawn planted fault forearm caught"; fi
+# (motion 10 r2 drawn) the roots of the rows round 2's land work left in the drawn frames, each planted in the game on the
+# case it showed in, must FAIL the same judgement (a new kind, or past the case's recorded worst): the level walk faded
+# by the clock with a foot in the air (lvlfade), a lifting foot's roll stopped at the level's take (rollstop), the
+# pre-swing roll's stalled first tick (prestall), a swing's speed dropped leaving the ground (airstop), the vault plan's
+# hole (vaulthole), the arm's rest read from this tick's speed (armstop), the wading blend's feet on one plane
+# (blendplane), a reflex arm cut off at 2 % weight (tailcut)
+for fc in "lvlfade:B14 ramp 30" "rollstop:B49c bench" "prestall:B92 reflex" "airstop:B94 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore" "tailcut:B93 reflex"; do
+  rm -rf "$OUT/m04_skel_fault"
+  BS_SKEL_DUMP="$OUT/m04_skel_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" > /dev/null 2>&1
+  if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_drawn_baseline.json --tag standin60 > /dev/null; then echo "M04 DRAWN PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 drawn planted fault ${fc%%:*} caught"; fi
+done
 rm -rf "$OUT/m04_skel_60" "$OUT/m04_skel_fault"
 # (clip: limbs no longer pushed clear of rock. Walls and caves, B2x, no longer press a limb into rock at all: the leg fold
 # and the foothold rays keep them clear, and B2x passed with it planted. The push is what holds her head off the low
