@@ -34,6 +34,8 @@ class Foot:
 	var heel_kick := 0.0
 	var down_t := 0.0     # s since it touched down (the run's stance clock)
 	var run_swing := 0.0     # how much of the run's swing (heel recovery) this swing has, set at lift-off
+	var pace := 0.0          # (motion10 r2) 1/s: how fast the swing's phase runs now (0: not begun), see swing_pace
+	var run_clock := false   # (motion10 r2) the swing was begun on the run's clock (a stance, then a flight), set at lift-off: see swing_clock
 	var unroll_w := 0.0      # how much of the level walk's unroll schedule this swing has, set at lift-off
 	# (a swing is a point that moves: a change of landing spot never moves it. Fable review 4 Dec: the landing target
 	# jumped 19-47 cm mid-swing on stairs and the stateless lerp(from, to, uh) teleported the foot, 33 m/s)
@@ -143,6 +145,10 @@ const RUN_LAND_AHEAD := 0.13    # m: the ankle lands this far ahead of the hip
 const RUN_SWING_H := 0.29       # m: heel recovery, the swing ankle comes up towards the seat
 const RUN_KNEE_BEND := 0.017    # m the pelvis rides below standing at touch-down and take-off (knee about 20 deg)
 const RUN_TRACK := 40.0         # rad/s: how fast the pelvis is brought back onto the stance bounce when something threw it off
+var swing_clock := true       # (motion10 r2) a swing keeps the clock (walk or run) it was begun on; tests: false hands it to the other mid-flight (stress --fault clockswap)
+var gait_fore := true         # (motion10 r2) a landing is laid out, and a swing timed, for the gait she will be in when it lands (rc_at); tests: false
+var swing_pace := true        # (motion10 r2) a swing's phase pace is a state; tests: false steps it the tick the swing is re-timed (stress --fault pacestep)
+var start_hold := true        # (motion10 r2) a landing is held back by the acceleration she will have while she stands on it; tests: false plants the lunge (stress --fault startlunge)
 var brake_lead := 0.6         # (motion10 r2) share of the inverted pendulum's lead (g x / h) a landing takes for her acceleration; tests: 0 plants the old landing (stress --fault nobrake)
 const BRAKE_LEAD_MAX := 0.22    # m: the most a braking foot is planted further ahead
 const ACC_LEAN := 0.030         # rad per m/s^2: the trunk leans into her acceleration (back as she brakes, forward as she starts): about a third of the pendulum's angle
@@ -621,6 +627,7 @@ func swing_solve(key: String, sdt: float, hip: Vector3, hold: Callable) -> Vecto
 			# DUR_MIN, a foot 1 cm from its foothold and 10 cm over it took 0.18 s more to come down, the foot she stood
 			# on waiting for it out of its leg's reach)
 			f.t = 0.0; f.wait = 0.0
+			f.pace = 0.0
 			f.dur = clampf(maxf(Vector2(cand.x - held.x, cand.z - held.z).length(), f.sole - g1n) / REPLAN_PACE, REPLAN_MIN, DUR_MIN)
 			f.uh_last = 0.0; f.off = Vector3.ZERO; f.off_uh = 0.0
 			f.height = minf(f.height, 0.02)     # (the arc of a move of a few cm: the swing's own lift is for a stride)
@@ -723,7 +730,17 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			st_run = step_t * (1.0 - fshare)
 			fl_run = step_t * fshare
 	run_w = rc
-	var run_cyc := rc > 0.5 and not is_air
+	# THE GAIT CHANGES AT A FOOTFALL (motion 10 r2). Which clock runs, the walk's (a foot lifts when the other is down) or
+	# the run's (a stance, then a flight), was a threshold on a blend, crossed on whatever tick her speed crossed it:
+	# the swing in flight that tick was handed to the other clock. Slowing out of a run, a swing with a tenth of a
+	# second of its flight left and the foot behind her at the end of its stance (as a run's is) came under the walk's
+	# rules: land a double support before the stance leg runs out (no time at all: cut from 0.50 s to DUR_MIN, the
+	# foot thrown 9 cm forward in a tick and the pelvis 4 cm down with it, B81 18.25 s), or the foot behind held on
+	# the ground past its leg's reach until the other was down. The run's clock runs on through every swing begun on
+	# it (run_clock, set at lift-off): the foot behind her leaves the ground as a run's does, the swing lands as it
+	# was thrown, and the next swing, begun under a half, is the walk's
+	var run_now := rc > 0.5 and not is_air
+	var run_cyc: bool = run_now or (swing_clock and not is_air and ((feet.L.stepping and feet.L.run_clock) or (feet.R.stepping and feet.R.run_clock)))
 	no_stance = is_air or run_cyc
 	# (and not while a landing is being taken up: coming down from a jump at speed is not yet a walk. Both feet land
 	# at the end of their reach and she travels on, so the first steps out are a hop-out, as a run's are. Held to the
@@ -825,6 +842,28 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var yr: Vector2 = yaw_reach
 		var d := BM.wrap_pi(byaw - pyw)
 		return BM.wrap_pi(pyw + (clampf(d, -yr.x, yr.y) if side == "L" else clampf(d, -yr.y, yr.x)))
+	# HER MOTION AT A LANDING (motion 10 r2). She changes speed at the rate her legs give (m02 land_accel), so over a swing
+	# she is on her way from the speed she has to the one she is asked for: what she gains, at the rate she is gaining it
+	# now, until she has it. gain_at: the speed gained between two times from now (m/s, along dq_dir)
+	var dq := Vector2(dvx - vx, dvz - vz)
+	var dql := dq.length()
+	var dq_dir := dq / dql if dql > 0.05 else Vector2.ZERO
+	var acc_q: float = maxf(0.0, ax * dq_dir.x + az * dq_dir.y) if start_hold else 0.0
+	var gain_at := func(t0: float, t1: float) -> float:
+		if acc_q <= 0.0: return 0.0
+		var t_q := dql / acc_q     # s until she has the speed asked for
+		return acc_q * maxf(0.0, minf(t1, t_q) - minf(t0, t_q))
+	# and the gait she lands in: the run's weight (rc) as it will be then, from the speed she will have (the run blend's
+	# own lag from here). A swing begun at a walk as she speeds up into a run lands in the run, a tenth of a second and
+	# half the blend later: laid out by the weight of the tick it was committed on, it came down a walk's reach ahead of
+	# her (0.32 m) at a run's speed, the same lunge one step on (B81 at 20 Hz, 12.45 s: pelvis 6 cm down in the tick)
+	var rc_at := func(rem: float, slowing := false) -> float:
+		# (the landing's layout asks only while she speeds up. Slowing out of a run the foot in the air lands as it was
+		# thrown: the braking plant is the run's landing moved ahead by the braking lead below. Laid out as the walk's it
+		# will be by then as well, it came down 0.44 m ahead of her hip and the pelvis 10 cm down to it in four ticks)
+		if not gait_fore or acc_q <= 0.0 or rem <= 0.0 or (not slowing and dq_dir.x * vx + dq_dir.y * vz <= 0.0): return rc
+		var v_q := Vector2(vx, vz) + dq_dir * float(gain_at.call(0.0, rem))
+		return smoothstep(0.30, 0.70, lerpf(rb, smoothstep(1.52, 2.15, v_q.length()) * (1.0 - crouch), 1.0 - exp(-6.5 * rem)))
 	var target_at := func(side: String, rem := 0.0) -> Vector3:
 		var sg := -1.0 if side == "L" else 1.0
 		var idle_stag := (1.0 - clampf(speed / 0.30, 0.0, 1.0)) * (-sg * 0.010)
@@ -854,10 +893,11 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		var ll := Vector2(lx, lz).length()
 		if ll > max_reach and ll > 1e-4:
 			lx = lx / ll * max_reach; lz = lz / ll * max_reach
-		if rc > 0.0 and ll > 1e-4:
+		var rc_l: float = rc_at.call(rem)
+		if rc_l > 0.0 and ll > 1e-4:
 			# running, the foot comes down just ahead of the hip (it was half a swing of travel ahead: 36 cm, a braking reach)
 			var l0 := minf(ll, max_reach)
-			var l1 := lerpf(l0, minf(l0, RUN_LAND_AHEAD), rc)
+			var l1 := lerpf(l0, minf(l0, RUN_LAND_AHEAD), rc_l)
 			lx *= l1 / l0; lz *= l1 / l0
 		if target_filter != null and brake_lead > 0.0:
 			# BRAKING STEPS (motion 10 r2, critique F5: "no braking plant", feet together 4 frames after a sprint). ROOT:
@@ -877,6 +917,20 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				vn /= vl2
 				var bx: float = clampf(-(ax * vn.x + az * vn.y) * hip_hh / config.gravity * brake_lead, 0.0, BRAKE_LEAD_MAX) * smoothstep(0.25, 0.60, vl2)
 				lx += vn.x * bx; lz += vn.y * bx
+				# THE FIRST STEP OF A RUN (motion 10 r2: setting off at a run from a stand the pelvis sank 7-8 cm in three
+				# ticks, B81 12.2 s). ROOT: the other half of the same law. Speeding up, the landing was laid out for
+				# her travel alone, as if she would cross it at a steady pace: 0.33-0.38 m ahead of the hip, the reach of a
+				# full walk at speed, with the foot she set off from already 0.30 m behind her (it stood under her and she
+				# has been driven on from it). A straight leg does not span that: the pelvis came down to it as the
+				# swinging foot arrived. A body that is being sped up has its foot under or behind it (a = g x / h again):
+				# the landing is held back by the acceleration she will STILL have while she stands on it (the speed
+				# she gains over that stance, as she is gaining it now and until she has the speed asked for). A walk
+				# is at its pace before its first foot is down (nothing held back: the walk's first step is as it was);
+				# a run from a stand comes down on a foot under her hip, driving
+				var gain_q: float = float(gain_at.call(rem, rem + ahead_t)) * maxf(0.0, dq_dir.x * vn.x + dq_dir.y * vn.y)
+				if gain_q > 0.0:
+					var hold_q: float = minf(gain_q / maxf(ahead_t, 0.05) * hip_hh / config.gravity * brake_lead, maxf(0.0, lx * vn.x + lz * vn.y))
+					lx -= vn.x * hold_q; lz -= vn.y * hold_q
 		var ox := lx + trx * (sg * hw) + tfx * idle_stag
 		var oz := lz + trz * (sg * hw) + tfz * idle_stag
 		if lat_reach != null:
@@ -973,7 +1027,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var budget: float = maxf(0.0, ttl[ok_] - (2.0 * sdt + 0.015) - pre_wait * walk_lvl)     # (walking: lands a double support before the stance leg runs out)
 			# running, the stance leg leaves the ground when its time is up or it runs out of reach: this foot lands a
 			# flight later
-			if run_cyc: budget = minf(ttl[ok_], maxf(0.0, st_run - feet[ok_].down_t)) + fl_run
+			# (a swing is timed by the clock it was begun on: see run_cyc)
+			if (f.run_clock if swing_clock else run_cyc): budget = minf(ttl[ok_], maxf(0.0, st_run - feet[ok_].down_t)) + fl_run
 			if (1.0 - f.t) * f.dur > budget:
 				f.dur = minf(f.dur, maxf(DUR_MIN, budget / maxf(1.0 - f.t, 0.05)))     # (only ever sooner: a move begun in the air is shorter than DUR_MIN already)
 		var rem_t := maxf(0.0, (1.0 - f.t) * f.dur)
@@ -1032,7 +1087,27 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		else:
 			f.to.y = lp.y
 		var dur_lo: float = REPLAN_MIN if f.replanned else DUR_MIN
-		var t_raw: float = f.t + sdt / maxf(dur_lo, f.dur)
+		var dur_e: float = maxf(dur_lo, f.dur)
+		var t_raw: float = f.t + sdt / dur_e
+		if swing_pace:
+			# A SWING'S CLOCK HAS INERTIA (motion 10 r2: "what structure re-times a swing mid-flight?"). ROOT: a swing is a
+			# curve over its phase, and the phase ran at 1 / dur. Everything that re-times a swing in flight (the stance
+			# budget when the foot she stands on turns out to hold for less; a flight cut short at take-off; the other
+			# foot landing with less reach than the swing was begun for) does it by writing dur: the phase's pace stepped
+			# that tick, and with it the pace of everything drawn from the phase at once, the foot's way along and its
+			# height (zigzagging at a run, B6 3.42 s: a swing 0.04 through learned it had 0.22 s, not 0.45; its ankle
+			# rose 5.6 cm that tick and 9.5 the next, the knee 59 mm in a tick). The pace is a state: what a re-timing
+			# changes is when the swing lands, and the pace gets there by the one steady change that lands it then
+			# (phase left = pace x time left + half the change x time left squared). A swing nobody re-times runs at
+			# 1 / dur as before
+			var left_t: float = (1.0 - f.t) * dur_e     # s to its landing, as timed now
+			if f.pace <= 0.0: f.pace = 1.0 / dur_e
+			if left_t > 1.5 * sdt:
+				var pacc: float = 2.0 * ((1.0 - f.t) - f.pace * left_t) / (left_t * left_t)
+				t_raw = f.t + maxf(f.pace * sdt + 0.5 * pacc * sdt * sdt, 0.0)
+				f.pace = maxf(f.pace + pacc * sdt, 0.0)
+				# (dur goes on meaning what every reader takes it for: (1 - t) x dur is the time to the landing)
+				if t_raw < 1.0: f.dur = (left_t - sdt) / (1.0 - t_raw)
 		f.t = minf(1.0, t_raw)
 		var u := f.t
 		# (SWING PLAN) stepping down, the foot is over the lower ground before it is let down onto it: the way along is
@@ -1388,12 +1463,17 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			f.cur.y = f.g0
 		f.toe0 = f.toe_pitch
 		f.t = 0.0
+		f.pace = 0.0
 		var sd := Vector2(f.to.x - f.from.x, f.to.z - f.from.z).length()
 		var bh := lerpf(config.walkStepHeight, config.runStepHeight, rb)
 		f.height = clampf(bh + sd * lerpf(0.022, 0.056, rb), 0.032, lerpf(0.055, 0.118, rb))
 		# (the steps that sort her feet out as she lands a jump stay low, as they were: the full swing comes back as she
 		# recovers, over the next two steps)
 		f.run_swing = rc * (1.0 - clampf(j.landRecovery * 1.6, 0.0, 1.0))
+		# (the clock of the gait it lands in: a swing begun just over a half as she brakes, landing at a walk, is the
+		# walk's. On the run's it kept the run's clock going to a standstill: the foot she stood on left the ground on
+		# its stance time at 0.26 m/s, both feet in the air at a walk, J74)
+		f.run_clock = run_now and float(rc_at.call(f.dur, true)) > 0.5
 		f.unroll_w = (rocker_level * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
 		if rb > 0.25:
 			com_vel_y = maxf(com_vel_y, rb * 0.29)

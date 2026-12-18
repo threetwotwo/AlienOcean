@@ -191,6 +191,15 @@
 ##                        LD_START_WIN, rises by no more than LD_START_ACC m/s2 from one span to the next. Main: the
 ##                        rig's stance look ahead carried her on at this tick's speed, so speeding up the first swing
 ##                        learned half way that it had half the time it was planned for (--fault ttlflat)
+##                   J146 changing pace her pelvis does not drop out from under her: its fastest fall, taken over
+##                        LD_START_WIN, is at most LD_SINK_START setting off at a run from a stand (the same LD_START_S;
+##                        a walk's start is not judged: the full walk comes down 5 cm into every step at 1.1 m/s, its
+##                        own bob) and LD_SINK_STOP stopping from a run (a run's own landing: 0.7-1.0 m/s). Before: the
+##                        first landing of a run was laid out as a walk's at speed, a third of a metre ahead of a hip
+##                        the foot behind had already been left by (the pelvis 7-8 cm down in three ticks), and a run's
+##                        swing was handed to the walk's clock mid-flight the tick her speed crossed the blend's half
+##                        (--fault landlurch: both, as before; startlunge and clockswap are the two apart, and pacestep
+##                        the swing's phase pace stepped by a re-timing: tests/check_drawn.py D1 on B6 has that one)
 ##                   J144 (only under AO_GIRL_BODY=mpfb, as J121) standing still, the drawn pelvis and rib cage (each its mean over the time she stands, so over her breath)
 ##                        (spine_03) are within LD_REST_TILT deg of the attitude the mesh was modelled standing in (its
 ##                        bind frames): the rig's neutral spine was the stand-in's, added whole to a mesh that carries
@@ -278,6 +287,8 @@ const LD_STAND := 0.02       # J143: m: shoulders fore-aft of the hips
 const LD_REST_TILT := 4.0    # J144: deg: standing, the pelvis and the rib cage this near the attitude the mesh was modelled standing in
 const LD_START_S := 0.8      # J145: s: setting off from a stand, this long from the stick is the start
 const LD_START_WIN := 1.0 / 30.0     # J145: s: the pace of the foot in the air against her hips is taken over this long (a tick at 20 and 30 Hz)
+const LD_SINK_START := 0.90  # J146: m/s: setting off at a run from a stand (the same LD_START_S), the fastest her pelvis comes down, over LD_START_WIN (B81 at 20/30/60/120 Hz: 0.49-0.66; with the first landing laid out as a walk's at speed 1.23-1.62)
+const LD_SINK_STOP := 1.30   # J146: m/s: and stopping from a run (a run's own landing brings it down at 0.7-1.0; a swing handed to the walk's clock mid-flight, with that lunge's timing, 1.9)
 const LD_START_ACC := 70.0   # J145: m/s2: and it does not rise by more than this from one such span to the next (B81 at 60 Hz: 44 with the look ahead on her acceleration, 105 at this tick's speed; at 30 Hz 36 / 56, at 20 and 120 Hz the planted fault does not show here: the lurch is a matter of which tick the swing learns of it)
 const BONE_TOL := 0.001
 const SPAN_TOL := 0.20
@@ -853,6 +864,14 @@ func _start_next() -> bool:
 	if fault == "swayback": rig.neutral_spine_w = 1.0     # (motion 10 r2) planted: the stand-in's whole neutral spine on the real body's mesh (main: J144, under AO_GIRL_BODY=mpfb)
 	if fault == "leanback": rig.stand_lean_fault = -0.10     # planted: the trunk carried 6 deg back of plumb (J143)
 	if fault == "ttlflat": rig.ttl_accel = false     # planted: the stance look ahead at this tick's speed (the run start lurch, J145)
+	if fault == "startlunge": rig.world_foot_placer.start_hold = false     # planted: the first landing of a run laid out as a walk's at speed (the pelvis sinks to it, J146)
+	if fault == "landlurch":     # planted: the next three together (the branch before them: each one's timing depends on the others)
+		rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false; rig.world_foot_placer.swing_pace = false
+	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)
+	if fault == "startlunge": rig.world_foot_placer.start_hold = false     # planted: the first landing of a run laid out as a walk's at speed (the pelvis sinks to it, J146)
+	if fault == "landlurch":     # planted: both of the next two (the branch before them: each one's timing depends on the other)
+		rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false
+	if fault == "clockswap": rig.world_foot_placer.swing_clock = false     # planted: a swing in flight handed to the other clock (walk / run) the tick the gait changes (the braking plant's lurch, J146)
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
 	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
@@ -2148,7 +2167,7 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 	if cur.opts.has("act") or cur.opts.has("teleport"): return
 	var sw = body.motor.swimmer
 	if not rec.has("ld"): rec.ld = {"hist": [], "des": 0.0, "stop": {}, "stops": [], "run_calm": 0.0, "run_t": 0.0, "fl_t": 0.0, "ds_t": 0.0,
-		"walk_calm": 0.0, "arm": {"L": [], "R": []}, "arm_t0": -1.0, "arm_wins": [], "still": 0.0, "st_t": 0.0, "st_s": 0.0, "st_worst": 0.0, "up": {"L": false, "R": false}, "start_t": -9.0, "sw": {"L": [], "R": []}, "start_acc": 0.0, "start_at": 0.0}
+		"walk_calm": 0.0, "arm": {"L": [], "R": []}, "arm_t0": -1.0, "arm_wins": [], "still": 0.0, "st_t": 0.0, "st_s": 0.0, "st_worst": 0.0, "up": {"L": false, "R": false}, "start_t": -9.0, "sw": {"L": [], "R": []}, "start_acc": 0.0, "start_at": 0.0, "py": [], "sink": {"start": [0.0, 0.0], "stop": [0.0, 0.0]}}
 	var c: Dictionary = rec.ld
 	var pv: Vector3 = p.pelvisPos
 	var hist: Array = c.hist
@@ -2224,6 +2243,19 @@ func _land_row(p: Dictionary, dt: float, walking: bool, gaps: Dictionary) -> voi
 			var acc: float = ((float(q[i1][1]) - float(q[i0][1])) / s1 - (float(q[i0][1]) - float(q[im][1])) / s0) / (0.5 * (s0 + s1))
 			if acc > float(c.start_acc): c.start_acc = acc; c.start_at = t
 			while im > 0: q.pop_front(); im -= 1
+	# J146: changing pace, the pelvis does not drop out from under her
+	var py: Array = c.py
+	# (a start is judged when it is the start of a run: the walk at full pace comes down 5 cm into every step of its own,
+	# at 1.1 m/s, its bob, which is not this gate's to judge)
+	var sink_k := "start" if (starting and des / sqrt(9.81 * leg) >= LD_RUN_FR) else ("stop" if (not c.stop.is_empty() and float(c.stop.fr0) >= LD_RUN_FR) else "")
+	if sink_k == "": py.clear()
+	else:
+		py.append([t, pv.y, sink_k])
+		while py.size() > 2 and t - float(py[1][0]) >= LD_START_WIN - 1e-6: py.pop_front()
+		var sp_y: float = t - float(py[0][0])
+		if sp_y >= LD_START_WIN - 1e-6 and py[0][2] == sink_k:
+			var vdn: float = (float(py[0][1]) - pv.y) / sp_y
+			if vdn > float(c.sink[sink_k][0]): c.sink[sink_k] = [vdn, t]
 	for side in ["L", "R"]:
 		if off[side]: c.up[side] = true
 		elif down[side]: c.up[side] = false
@@ -2306,6 +2338,11 @@ func _land_end() -> String:
 	if float(c.start_acc) > 0.0:
 		txt += " start: swing foot gains %.0f m/s2 against the hips (%.2f s)" % [c.start_acc, c.start_at]
 		if float(c.start_acc) > LD_START_ACC: _fail("J145", "setting off from a stand, the foot in the air is thrown forward: its pace against her hips rises %.0f m/s2 at %.2f s (at most %.0f)" % [c.start_acc, c.start_at, LD_START_ACC])
+	for sk in ["start", "stop"]:
+		var lim: float = LD_SINK_START if sk == "start" else LD_SINK_STOP
+		if float(c.sink[sk][0]) > 0.0:
+			txt += " %s: pelvis sinks at most %.2f m/s (%.2f s);" % [sk, c.sink[sk][0], c.sink[sk][1]]
+			if float(c.sink[sk][0]) > lim: _fail("J146", "%s, her pelvis drops out from under her: %.2f m/s down at %.2f s (at most %.2f)" % ["setting off at a run from a stand" if sk == "start" else "stopping from a run", c.sink[sk][0], c.sink[sk][1], lim])
 	if float(c.st_t) > 0.0:
 		txt += " stand %.1f s: shoulders %.1f cm fore of the hips (worst %.1f)" % [c.st_t, float(c.st_s) / float(c.st_t) * 100.0, float(c.st_worst) * 100.0]
 		if c.has("rt_pelvis") and float(c.st_t) >= LD_STAND_S:
