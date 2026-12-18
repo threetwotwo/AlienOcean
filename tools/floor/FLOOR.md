@@ -220,3 +220,10 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   coarse .70 m; fails = rays running into colony crag bands. IN FRAME (key, view_value): pav .586, coarse .697, rubble .678 lum p50 ->
   pavement/coarse = .84 (bar .80-.86) but rubble = coarse: the band's value needs its stones (lever 4); key view is ~75 % rubble class
   (bommie cluster = feet + crags). fields.npz now carries rock_top for view_value.
+- 0.4.1 lever 4 RUBBLE (behind --set lever=4, OFF by default): Fable r17 sec 4 as written (packed superellipsoids e 2.3-2.8, D 8-28 cm
+  graded by sigma, sep 0.42 (Di+Dj), matrix lift .5, sink .45). Checks: cover first 0.4 m .63 (bar .55), 166-397 per foot, D84/D16 2.26
+  (bar 3; dropping < 8 cm caps the range: conflict with no-camera-gating). IN FRAME (floor17d_rubble_vs08.jpg, f17d over f08): FAILS
+  hard: river-pebble cobble FIELDS over every foot + crag band, too big, too even, smooth eggs = the r9 "river-pebble ovals" fault
+  again (0.10 lesson: rubble = broken reef, fractured fragments + dead branches). Value: rubble .505 vs coarse .622 lum (.81) reads,
+  but the form is wrong. R4: the superellipsoid METHOD is the root (same fault twice) -> reuse 0.10's frag_piece/branch_piece forms,
+  band from rock feet only (not crags), D max ~15 cm, cover only in the first 0.4 m. Ask Fable before another rubble round.

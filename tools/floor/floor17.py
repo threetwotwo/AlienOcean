@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layered_floor as LF
 import veneer as VN
 
-VERSION = '0.4.0'
+VERSION = '0.4.1'
 P = dict(
     rock_kinds=LF.P['rock_kinds'],
     cuesta=[(0.08, 5.5)],                 # (riser h m, spacing L m): ONE set, dip 1.48 cm/m = 0.85 deg (r17b; successive risers in a lane = terrace)
@@ -35,6 +35,7 @@ P = dict(
     band_rock_w=(1.4, 1.8), band_down=1.6, band_up=0.8,   # stretch: rubble 0.45-0.6 m up-current, 0.9-1.2 m lee (Fable widths)
     band_edge_w=0.8, band_crag_w=0.6, band_n=0.08,   # lever 2 sigma sources (m) and N break
     band_cut=(0.25, 0.6),                 # coarse above the first cut, rubble above the second
+    rub_lift=0.5, rub_sink=0.45, rub_sep=0.42,         # lever 4: sand matrix lift (x clast height), clast sink fraction
     rib_a=0.10, rib_across=0.35, rib_lo=0.0, rib_hi=2.0,         # sand ribbons: the level DROPS by up to rib_a in starved lanes, -Nr in [0, 2] std (r17b K6)
     sand_smooth=0.12,                     # sand level smoothing (m), sand-covered cells only (0.30 refills the lanes)
 )
@@ -257,10 +258,15 @@ def build17(man, pdir, out, bounds, res, seed=1, log=print):
     Lc = np.where(ndimage.gaussian_filter(wsd, k) > 1e-4, Lc, Bc)
     S = smp(Lc, 3) if bounds else Lc
     z = np.maximum(B, S); z, t = slump(G, z, B, rock)
+    sigF = smp(sigc); pieces = []
+    if P.get('lever', 2) >= 4:   # OFF by default: 0.4.1 in-frame = river-pebble cobble fields (see FLOOR.md)
+        pieces, lift = rubble17(G, dict(sigma=sigF, rock=rock, z=z), np.random.default_rng(seed + 33))
+        z = z + lift; z, t = slump(G, z, B, rock)
+        log(f'rubble: {len(pieces)} clasts')
     expo = (t < 0.01) & ~rock
-    F = dict(z=z, zp=B, t=t, s=sF, N=NF, sp=smp(sp), vx=smp(vx), vy=smp(vy), tau=smp(tau), rock=rock, top=top, expo=expo, ben=ben, jn=jn, crag=bedrock17.sw, d_rock=d_rock, sigma=smp(sigc))
+    F = dict(z=z, zp=B, t=t, s=sF, N=NF, sp=smp(sp), vx=smp(vx), vy=smp(vy), tau=smp(tau), rock=rock, top=top, expo=expo, ben=ben, jn=jn, crag=bedrock17.sw, d_rock=d_rock, sigma=sigF)
     log(f'detail {G.nx}x{G.ny} at {res} m ({time.time()-t0:.0f} s)')
-    return G, F, dict(version=VERSION, bounds=bounds, res=res, U=U, hills=hills, L0=L0, exposed=sh, r16=r16)
+    return G, F, dict(version=VERSION, bounds=bounds, res=res, U=U, hills=hills, L0=L0, exposed=sh, r16=r16, _pieces=pieces)
 
 def bed_params(rng, U):
     """random draws of the bedrock (phases, joint spacings, wobble noise) made ONCE so both scales see the same bed"""
@@ -517,6 +523,60 @@ def bands17(Gc, rockc, cragc, tc, N, vx, vy):
     sig[rockc] = 1.0
     return np.clip(sig, 0, 1.2)
 
+# ---------------- lever 4: rubble = packed superellipsoid clasts in the rubble band (Fable r17 sec 4) ----------------
+def superellipsoid(a, b, c, e, rng, nu=16, nv=10):
+    """closed superellipsoid mesh (exponent e ~2.3-2.8 = rounded block), two 8 % lumps; -> V (n,3), F (m,3); base at z = -c"""
+    u = np.linspace(-math.pi, math.pi, nu, endpoint=False); v = np.linspace(-math.pi / 2, math.pi / 2, nv)
+    U_, V_ = np.meshgrid(u, v); p = 2.0 / e
+    sp = lambda w: np.sign(w) * np.abs(w) ** p
+    X = a * sp(np.cos(V_)) * sp(np.cos(U_)); Y = b * sp(np.cos(V_)) * sp(np.sin(U_)); Z = c * sp(np.sin(V_))
+    P_ = np.stack([X, Y, Z], -1).reshape(-1, 3)
+    for _ in range(2):
+        d = rng.normal(size=3); d /= np.linalg.norm(d); w = np.exp(-((P_ / [a, b, c] - d) ** 2).sum(1) / 0.5)
+        P_ = P_ * (1 + 0.08 * w)[:, None]
+    F_ = []
+    for i in range(nv - 1):
+        for j in range(nu):
+            k0 = i * nu + j; k1 = i * nu + (j + 1) % nu; k2 = k0 + nu; k3 = k1 + nu
+            F_ += [(k0, k1, k3), (k0, k3, k2)]
+    return P_, np.array(F_)
+
+def rubble17(G, F, rng):
+    """Poisson-disc pack in sigma > 0.6: D log-graded 28 cm (sigma 1) -> 6 cm (0.6), radius 0.55 D, big first; pieces < 8 cm are left
+    to the coarse flecks. Returns pieces + a sand-matrix lift (40-60 % of clast height inside the pack)"""
+    sg = F['sigma']; rock = F['rock']; c2 = P['band_cut'][1]
+    band = (sg > c2) & ~rock
+    D_of = lambda s_: np.exp(np.log(0.06) + (np.log(0.28) - np.log(0.06)) * np.clip((s_ - c2) / (1 - c2), 0, 1) ** 0.6)
+    I, J = np.nonzero(band)
+    if not len(I): return [], np.zeros_like(F['z'])
+    n = min(len(I), int(band.sum() * G.r ** 2 / 0.0025))          # ~1 candidate per 5 x 5 cm
+    pick = rng.choice(len(I), n, replace=False); ci, cj = I[pick], J[pick]
+    x = G.xs[cj] + rng.uniform(-.5, .5, n) * G.r; y = G.ys[ci] + rng.uniform(-.5, .5, n) * G.r
+    D = D_of(sg[ci, cj]) * rng.uniform(0.85, 1.15, n)
+    keep = D >= 0.08; x, y, D = x[keep], y[keep], D[keep]
+    o = np.argsort(-D); x, y, D = x[o], y[o], D[o]
+    cell = 0.16; grid = {}; acc = []
+    for k in range(len(D)):
+        gx, gy = int(x[k] // cell), int(y[k] // cell); ok = True
+        for dx in (-2, -1, 0, 1, 2):
+            for dy in (-2, -1, 0, 1, 2):
+                for q in grid.get((gx + dx, gy + dy), ()):
+                    if (x[q] - x[k]) ** 2 + (y[q] - y[k]) ** 2 < (P['rub_sep'] * (D[q] + D[k])) ** 2: ok = False; break
+                if not ok: break
+            if not ok: break
+        if ok: acc.append(k); grid.setdefault((gx, gy), []).append(k)
+    pieces = []; lift = np.zeros_like(F['z']); hsum = np.zeros_like(F['z'])
+    for k in acc:
+        a = D[k] / 2; b = a * rng.uniform(0.7, 0.8); c = a * rng.uniform(0.6, 0.75)
+        pieces.append(dict(x=float(x[k]), y=float(y[k]), a=a, b=b, c=c, e=float(rng.uniform(2.3, 2.8)), yaw=float(rng.uniform(0, 2 * math.pi)),
+                           tilt=rng.normal(0, 0.12, 2)))
+        i, j = G.ij(x[k], y[k]); i, j = int(round(i)), int(round(j))
+        if 0 <= i < G.ny and 0 <= j < G.nx: hsum[i, j] += 2 * c; lift[i, j] += 1
+    # sand matrix lifted to ~half the local clast height across the pack (one low mound with crowns)
+    k_ = 0.12 / G.r; den = ndimage.gaussian_filter(lift, k_); hm = ndimage.gaussian_filter(hsum, k_) / np.maximum(den, 1e-6)
+    cover = np.clip(den / max(den.max(), 1e-6) * 4, 0, 1)
+    return pieces, np.where(rock, 0.0, P['rub_lift'] * hm * cover * band)
+
 # ---------------- output stage: the key frame rig loads this like layered_floor (rig_floor.add) ----------------
 def outputs17(G, F, out, meta):
     """fields.npz (pav/rub/hash/fine weights, ripple, t, bed, z) + floor_soft.glb / floor_hard.glb (+ _w.npy). Lever 1 has two classes:
@@ -541,6 +601,22 @@ def outputs17(G, F, out, meta):
         if len(Fc) == 0: continue
         LF.write_glb(os.path.join(out, nm + '.glb'), V, Fc, col=np.c_[A[used], np.ones(len(used))], extra=W[used], name=nm)
         meta[nm + '_tris'] = int(len(Fc))
+    pcs = meta.pop('_pieces', [])
+    if pcs:
+        rng = np.random.default_rng(77); Vs = []; Fs = []; Cs = []; o = 0
+        rock_lin = np.array((0.52, 0.50, 0.46)) ** 2.2 * 0.85; dust_lin = sand_lin * 0.9
+        for pc in pcs:
+            big = pc['a'] * 2 > 0.12
+            V, Fm = superellipsoid(pc['a'], pc['b'], pc['c'], pc['e'], rng, *( (24, 14) if big else (12, 8) ))
+            cy, sy = math.cos(pc['yaw']), math.sin(pc['yaw']); tx, ty = pc['tilt']
+            V = np.c_[cy * V[:, 0] - sy * V[:, 1], sy * V[:, 0] + cy * V[:, 1], V[:, 2] + tx * V[:, 0] + ty * V[:, 1]]
+            zb = float(G.sample(F['z'], pc['x'], pc['y'])[0])
+            V = V + [pc['x'], pc['y'], zb + pc['c'] * (1 - 2 * P['rub_sink'])]
+            top = np.clip((V[:, 2] - V[:, 2].min()) / max(np.ptp(V[:, 2]), 1e-6), 0, 1) ** 3
+            C = rock_lin * (1 - 0.5 * top[:, None]) + dust_lin * 0.5 * top[:, None]
+            Vs.append(V); Fs.append(Fm + o); Cs.append(np.c_[C, np.ones(len(V))]); o += len(V)
+        LF.write_glb(os.path.join(out, 'rubble.glb'), np.vstack(Vs), np.vstack(Fs), col=np.vstack(Cs), name='floor_rubble')
+        meta['rubble_tris'] = int(sum(len(f) for f in Fs)); meta['rubble_n'] = len(pcs)
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('manifest'); ap.add_argument('pieces'); ap.add_argument('--out', required=True)
@@ -556,7 +632,28 @@ def main():
     ck = dict(streak_vs_flow_p90_deg=old['streak_vs_flow_p90_deg'], exposed_share_tile=old['exposed_share'])
     ck.update(checks_lanes(C)); ck.update(checks17b(G, F, meta['U'])); ck.update(checks_bands(G, F)); ck['pass'] = verdict(ck)
     meta['checks'] = ck
+    pcs = meta.get('_pieces', [])
+    if pcs:
+        Ds = np.array([2 * p_['a'] for p_ in pcs]); ck['rub_n'] = len(pcs)
+        ck['rub_D84_D16'] = round(float(np.percentile(Ds, 84) / np.percentile(Ds, 16)), 2)      # bar >= 3
+        near = (F['d_rock'] > 0) & (F['d_rock'] <= 0.4) & ~F['rock']
+        cov = np.zeros_like(F['z'])
+        for p_ in pcs:
+            i, j = G.ij(p_['x'], p_['y']); i, j = int(round(i)), int(round(j)); rr = int(math.ceil(p_['a'] / G.r))
+            if 0 <= i < G.ny and 0 <= j < G.nx:
+                sl = (slice(max(0, i - rr), min(G.ny, i + rr + 1)), slice(max(0, j - rr), min(G.nx, j + rr + 1)))
+                yy, xx = np.mgrid[sl]
+                cov[sl] = np.maximum(cov[sl], (((xx - j) * G.r / p_['a']) ** 2 + ((yy - i) * G.r / p_['b']) ** 2 <= 1).astype(float))
+        ck['rub_cover_first_0p4m'] = round(float(cov[near].mean()), 2) if near.any() else None     # bar >= 0.55
+        lab, n = ndimage.label(F['rock']); per = []
+        for k in range(1, n + 1):
+            comp = lab == k
+            if comp.sum() * G.r ** 2 < 0.5: continue
+            ring = ndimage.binary_dilation(comp, iterations=int(1.5 / G.r)) & ~comp
+            per.append(int(sum(1 for p_ in pcs if (lambda ij: 0 <= ij[0] < G.ny and 0 <= ij[1] < G.nx and ring[ij])(tuple(int(round(v)) for v in G.ij(p_['x'], p_['y']))))))
+        ck['rub_per_main_foot_min'] = min(per) if per else None; ck['rub_per_main_foot_p50'] = int(np.median(per)) if per else None   # bar >= 25
     if a.rig: outputs17(G, F, a.out, meta)
+    meta.pop('_pieces', None)
     np.savez_compressed(os.path.join(a.out, 'f17.npz'), **{k: v for k, v in F.items()})
     json.dump(meta, open(os.path.join(a.out, 'report17.json'), 'w'), indent=1, default=str)
     print(json.dumps(meta['checks'], indent=1))
