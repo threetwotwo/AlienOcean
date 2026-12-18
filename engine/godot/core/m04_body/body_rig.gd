@@ -64,6 +64,7 @@ const SWING_PASS := 0.09     # m between the two ankles as the swing passes (two
 var add_lim := {"L": ADD_SWING, "R": ADD_SWING}
 var rest_inertia := true     # tests: false reads the arm's rest from this tick's speed (stress --fault armstop)
 var _rest_w := NAN
+var blend_plane_fault := false     # tests: the wading blend's feet stand on one level plane under her centre (stress --fault blendplane)
 var air_fold_fault := false     # tests: the heel-recovery allowance ends with the swing (stress --fault airfold)
 var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground weight of the walking hip-extension hold
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
@@ -8089,7 +8090,14 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 		if on_ground:
 			# FIX (stress J6): the swim legs hang ~1.1 m below the eye, below the ground when she crouches or wades
 			# out; the blend never puts an ankle under the ground the walk pose stands on
-			tgt.y = maxf(tgt.y, wp.footCenter.y + 0.052 + fd_ank)
+			# (motion 10 r2 drawn, B18 wading out down the beach: the ankle 59 mm up, the knee 87-103 mm, in the tick the
+			# blend takes her legs, 11.88 s) ROOT: "the ground the walk pose stands on" was one level plane at the height
+			# under her CENTRE (footCenter). On a slope the foot ahead of her going down stands 4-6 cm under that plane, on
+			# the beach, where the walk pose had it; the blend stood it up on the plane at once (the ankle held over it
+			# here, then the sole lifted onto it below). A foot's ground is the ground under that foot; the plane only
+			# where the ground has no answer there
+			var g_ft: float = get_floor.call(tgt.x, tgt.z) if (get_floor != null and not blend_plane_fault) else NAN
+			tgt.y = maxf(tgt.y, (g_ft if (is_finite(g_ft) and absf(g_ft - float(wp.footCenter.y)) < 0.36) else float(wp.footCenter.y)) + 0.052 + fd_ank)
 		var dfs: Vector3 = l_s.get("finDir", pf)
 		var dfw: Vector3 = l_w.get("finDir", pf)
 		var bopts := {"softReach": 0.992, "softMargin": 0.04, "minFlexDeg": 6.0,
@@ -8105,12 +8113,13 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 				for sp_ in sole_pts:
 					if (sp_ as Vector3).y <= 0.11 + fd_ball: continue    # (the plate past the ball: the walk's bent toe)
 					var q: Vector3 = l_w.finMat * sp_
-					w_dig = maxf(w_dig, wp.footCenter.y - q.y)
-					if get_floor != null:
-						var fy: float = get_floor.call(q.x, q.z)
-						if is_finite(fy): w_dig = maxf(w_dig, fy - q.y)
+					# (by the foot's own ground, as the lift below: against the plane a foot standing down the slope from her
+					# "dug" by the slope's own fall, and that much of the swim foot's sole was left in the beach)
+					var fy_w: float = get_floor.call(q.x, q.z) if get_floor != null else NAN
+					if blend_plane_fault or not (is_finite(fy_w) and absf(fy_w - float(wp.footCenter.y)) < 0.36): w_dig = maxf(w_dig, wp.footCenter.y - q.y)
+					if is_finite(fy_w): w_dig = maxf(w_dig, fy_w - q.y)
 				w_dig *= smoothstep(0.5, 1.0, tf)
-			for _pass in 3:
+			for _pass in (3 if blend_plane_fault else 8):
 				var lowest := INF
 				for sp_ in sole_pts:
 					lowest = minf(lowest, (solved.finMat * sp_).y)
@@ -8119,10 +8128,15 @@ func blend_swim_walk(sp: Dictionary, wp: Dictionary, t_raw: float, ground_real :
 					# (Route A lever 1b) and the floor under each sole point itself: on a sloping shore the swim leg's foot,
 					# trailing the measured girl's longer leg (0.706 m, Thalassa 0.680) further from her, is over ground the
 					# walk pose's footCenter plane does not see (stress J7 B18: the sole 10-12 mm into the beach, 60/120 Hz)
+					# (and where every sole point has its own ground, that is the foot's ground: not the plane, see above)
+					var own := -INF; var all_own: bool = not blend_plane_fault
 					for sp_ in sole_pts:
 						var q: Vector3 = solved.finMat * sp_
 						var fy: float = get_floor.call(q.x, q.z)
+						if is_finite(fy) and absf(fy - float(wp.footCenter.y)) < 0.36: own = maxf(own, fy - q.y)
+						else: all_own = false
 						if is_finite(fy): lift = maxf(lift, fy - q.y)
+					if all_own: lift = own
 				lift -= w_dig
 				if lift <= 0.001: break
 				tgt.y += lift
