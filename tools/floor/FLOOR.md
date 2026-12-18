@@ -208,3 +208,8 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   are non-monotonic: stopped tuning. Open (Fable): feather .27 (lane flanks soft 4-6 deg) -> judge in lever 2's coarse band.
 - Rock + colony tile (-3,-5,3,1) stays for levers 2 and 4. bedforms.py (sand thread, 0.1.0) copied in, not wired (lever 3).
 - Tile view: plans/look/v8/floor_r9/floor17_t34_tile.png (top-down + key angle, matplotlib, class albedo; not a rig render).
+- 0.3.1: --rig output stage (fields.npz pav/fine/ripple/t/bed + floor_soft/hard.glb, whole lagoon at 5 cm; rig_floor loads it
+  unchanged). R16 crags: each free colony's crag height is raised from 10 cm until the process bares its 0.3 m footprint (9/10;
+  heights 0.10-0.24 m), tails 0.8 m (1.6 m made 3 m crag zones). Use man_v0421_floor.json (the ceiling's layout) for rig builds.
+  In frame (plans/look/v8/floor_r9/f17_inframe/): smooth sand into rock feet clean; crag under the key fg staghorn now a bare hump;
+  pavement lanes do not read at key/player (cameras look at foot bands + crag zones; lanes lie mostly outside; value step = lever 2).

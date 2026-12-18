@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layered_floor as LF
 import veneer as VN
 
-VERSION = '0.3.0'
+VERSION = '0.3.1'
 P = dict(
     rock_kinds=LF.P['rock_kinds'],
     cuesta=[(0.08, 5.5)],                 # (riser h m, spacing L m): ONE set, dip 1.48 cm/m = 0.85 deg (r17b; successive risers in a lane = terrace)
@@ -25,7 +25,9 @@ P = dict(
     cuesta_w=2.0,                         # correlation length (m) of the psi noise: at 0.6 m the bed was a wall field (r17b)
     joint=(1.2, 2.5, 0.04, 0.025),        # joint spacing range (m), width, depth
     sand_along=5.5, sand_across=0.4,      # streamline average of B for the sand level: +-one main period, so the level keeps no saw
-    crag_h=0.10,                          # colony crag-and-tail outcrop height (m)
+    crag_h=0.10,                          # colony crag-and-tail outcrop START height (m); bisected per colony until its footprint is bare
+    crag_tail=0.8, crag_w=0.4,            # crag tail length / half-width sigma (m) (1.6 m tails made 3 m crag zones round every colony)
+    crag_r=0.3, crag_max=0.45,            # footprint radius that must be exposed (R16), height cap (m)
     ramp_h=0.05, ramp_reach=1.2,          # rock-foot bed ramp (m, m)
     chk_foot=1.2,                         # pavement zone = farther than this from rock and off crags: L0 target + checks
     exposed=0.18,                         # exposed share (t < 1 cm) of the PAVEMENT ZONE (a surface-class mask, no camera gating)
@@ -160,12 +162,13 @@ def bedrock17(G, rock, d_rock, s, N, U, BP, hills):
         q = np.mod(a_ / BP['jsp'][q_] + 0.6 * wob + BP['jph'][q_], 1.0); dq = np.minimum(q, 1 - q) * BP['jsp'][q_]
         jn = np.maximum(jn, jd * (1 - LF.sstep(0, jw / 2, dq)))
     sw = np.zeros_like(s)
-    for (x, y) in hills:
+    for hl in hills:
+        x, y = hl[0], hl[1]; hh = hl[2] if len(hl) > 2 else P['crag_h']
         aa = (G.X - x) * u[0] + (G.Y - y) * u[1]; bb = -(G.X - x) * u[1] + (G.Y - y) * u[0]
         # crag and tail: steep up-current face (0.25 m), long down-current tail (1.6 m), so the outcrop's edges face the way
         # the cuestas' do (a symmetric gaussian made crisp edges on its lee side)
-        sa = np.where(aa < 0, 0.25, 1.6)
-        sw = np.maximum(sw, P['crag_h'] * np.exp(-(aa / sa) ** 2 / 2 - (bb / 0.5) ** 2 / 2))
+        sa = np.where(aa < 0, 0.25, P['crag_tail'])
+        sw = np.maximum(sw, hh * np.exp(-(aa / sa) ** 2 / 2 - (bb / P['crag_w']) ** 2 / 2))
     bedrock17.sw = sw
     return ramp + ben - jn + sw, ben, jn
 
@@ -212,6 +215,23 @@ def build17(man, pdir, out, bounds, res, seed=1, log=print):
         sh = float(((tc < 0.01) & m).sum() / m.sum())
         if sh > P['exposed']: lo = L0
         else: hi = L0
+    # R16 (Fable r17 sec 5.2): raise each colony's crag until the process itself exposes its footprint (no forced pads)
+    hills = [[x, y, P['crag_h']] for (x, y) in hills]; nfix = 0
+    for it_ in range(6):
+        bad = []
+        for k_, (x, y, hh) in enumerate(hills):
+            dsk = (Gc.X - x) ** 2 + (Gc.Y - y) ** 2 < P['crag_r'] ** 2
+            tm = float(np.percentile(tc[dsk & ~rockc], 90)) if (dsk & ~rockc).any() else 0.0
+            if tm > 0.01 and hh < P['crag_max']: bad.append(k_); hills[k_][2] = min(P['crag_max'], hh + tm + 0.01)
+        if not bad: break
+        nfix += len(bad)
+        Bc = bedrock17(Gc, rockc, drc, s, Nb, U, BP, hills)[0]; cragc = bedrock17.sw
+        tc = VN.transport(Bc, L0 + S0, vx, vy, tau, Gc.r)
+    r16 = []
+    for (x, y, hh) in hills:
+        dsk = ((Gc.X - x) ** 2 + (Gc.Y - y) ** 2 < P['crag_r'] ** 2) & ~rockc
+        r16.append(bool(not dsk.any() or np.percentile(tc[dsk], 90) <= 0.01))
+    log(f'R16 crags: {sum(r16)}/{len(r16)} footprints bare after {it_ + 1} rounds; heights {[round(h[2], 2) for h in hills]}')
     Sc = Bc + tc
     log(f'sand: L0 {L0:.3f}, exposed {sh*100:.1f} % of the pavement zone ({time.time()-t0:.0f} s)')
     np.savez_compressed(os.path.join(out, 'coarse17.npz'), rock=rockc, d_rock=drc, t=tc, B=Bc, crag=cragc, vx=vx, vy=vy, s=s, bounds=np.array(fb), res=Gc.r,
@@ -236,7 +256,7 @@ def build17(man, pdir, out, bounds, res, seed=1, log=print):
     expo = (t < 0.01) & ~rock
     F = dict(z=z, zp=B, t=t, s=sF, N=NF, sp=smp(sp), vx=smp(vx), vy=smp(vy), tau=smp(tau), rock=rock, top=top, expo=expo, ben=ben, jn=jn, crag=bedrock17.sw, d_rock=d_rock)
     log(f'detail {G.nx}x{G.ny} at {res} m ({time.time()-t0:.0f} s)')
-    return G, F, dict(version=VERSION, bounds=bounds, res=res, U=U, hills=hills, L0=L0, exposed=sh)
+    return G, F, dict(version=VERSION, bounds=bounds, res=res, U=U, hills=hills, L0=L0, exposed=sh, r16=r16)
 
 def bed_params(rng, U):
     """random draws of the bedrock (phases, joint spacings, wobble noise) made ONCE so both scales see the same bed"""
@@ -412,20 +432,41 @@ def verdict(r):
         out[k] = None if v is None else bool((lo is None or v >= lo) and (hi is None or v <= hi))
     return out
 
+# ---------------- output stage: the key frame rig loads this like layered_floor (rig_floor.add) ----------------
+def outputs17(G, F, out, meta):
+    """fields.npz (pav/rub/hash/fine weights, ripple, t, bed, z) + floor_soft.glb / floor_hard.glb (+ _w.npy). Lever 1 has two classes:
+    pavement (dust fades in over 0-2 cm of sand, r17 sec 1.6) and fine sand; rubble/hash stay 0 until levers 2 and 4."""
+    t = F['t']; rock = F['rock']
+    pav = 1.0 - LF.sstep(0.0, 0.02, t); pav[rock] = 1.0
+    fine = 1.0 - pav; zero = np.zeros_like(t)
+    ripple = np.where(rock, 0.0, LF.sstep(0.03, 0.08, t))   # rig ripples (SANDM) only on thick sand until lever 3 lands
+    flds = dict(z=F['z'], pav=pav, rub=zero, hash=zero, fine=fine, ripple=ripple, t=t, bed=F['zp'], hard=(pav > 0.5).astype(float))
+    np.savez_compressed(os.path.join(out, 'fields.npz'), bounds=np.array((G.x0, G.y0, G.x0 + (G.nx - 1) * G.r, G.y0 + (G.ny - 1) * G.r), float), res=G.r, **flds)
+    sand_lin = np.array((0.86, 0.80, 0.69)) ** 2.2; pav_lin = sand_lin * 0.68   # in-frame value targets r17 sec 2.3 (pavement x0.68)
+    A = (pav[..., None] * pav_lin + fine[..., None] * sand_lin).reshape(-1, 3)
+    W = np.stack([pav, zero, zero, fine], -1).reshape(-1, 4)
+    hq = flds['hard']; hq4 = (hq[:-1, :-1] + hq[:-1, 1:] + hq[1:, 1:] + hq[1:, :-1]) / 4
+    for nm, mfn in (('floor_soft', lambda st: hq4 < 0.5), ('floor_hard', lambda st: hq4 >= 0.5)):
+        V, Fc, used = LF.grid_mesh(G, F, mfn, 1)
+        if len(Fc) == 0: continue
+        LF.write_glb(os.path.join(out, nm + '.glb'), V, Fc, col=np.c_[A[used], np.ones(len(used))], extra=W[used], name=nm)
+        meta[nm + '_tris'] = int(len(Fc))
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('manifest'); ap.add_argument('pieces'); ap.add_argument('--out', required=True)
-    ap.add_argument('--bounds', required=True); ap.add_argument('--res', type=float, default=0.0125); ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--bounds', default=''); ap.add_argument('--rig', action='store_true', help='write fields.npz + floor glbs for rig_floor'); ap.add_argument('--res', type=float, default=0.0125); ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--set', action='append', default=[])
     a = ap.parse_args()
     for kv in a.set:
         k, v = kv.split('='); P[k] = json.loads(v)
-    man = json.load(open(a.manifest)); b = tuple(float(v) for v in a.bounds.split(','))
+    man = json.load(open(a.manifest)); b = tuple(float(v) for v in a.bounds.split(',')) if a.bounds else None
     G, F, meta = build17(man, a.pieces, a.out, b, a.res, a.seed)
     C = dict(np.load(os.path.join(a.out, 'coarse17.npz')))
     old = checks17(G, F, meta['U'])
     ck = dict(streak_vs_flow_p90_deg=old['streak_vs_flow_p90_deg'], exposed_share_tile=old['exposed_share'])
     ck.update(checks_lanes(C)); ck.update(checks17b(G, F, meta['U'])); ck['pass'] = verdict(ck)
     meta['checks'] = ck
+    if a.rig: outputs17(G, F, a.out, meta)
     np.savez_compressed(os.path.join(a.out, 'f17.npz'), **{k: v for k, v in F.items()})
     json.dump(meta, open(os.path.join(a.out, 'report17.json'), 'w'), indent=1, default=str)
     print(json.dumps(meta['checks'], indent=1))
