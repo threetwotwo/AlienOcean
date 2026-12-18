@@ -1,7 +1,7 @@
 {
- "version": "0.1.0",
+ "version": "0.3.0",
  "name": "aquarium_reef_display",
- "intent": "A close-up reef display at eye level: one rock reef densely grown with coral (table, brain, finger, staghorn at three heights) carrying a table coral as the focal point (left third), a brain and staghorn on the right, rubble leading in from the glass, seagrass softening both back corners, open sand and water in front for a small shoal. Seen from 1 m, so the coral surfaces and the ground material are what is being shown.",
+ "intent": "E4 (18 Dec, AQ18): one habitat, the sunlit flank of a lagoon bommie at eye level. A rock wall fills the back and wraps both back corners so no tank wall or corner shows; corals root on the rock (R16), rubble aprons at its foot, open sand in front for the shoal, one seagrass pocket. E4b: rocks raised to ~1.7 m against the back, corals on the front shoulders, no seagrass (its tuft read as dots at this scale). Supersedes the 0.1.0 single-rock diorama.",
  "frame": "metres from the tank's floor centre: x right, y away from the window, z up; godot = anchor * (x, z, -y)",
  "anchor": {
   "x": 0.0,
@@ -11,169 +11,191 @@
  "seat_to": 0.5,
  "items": [
   {
+   "p": "SB_Bommie_3",
+   "with": "SB_Skirt_3",
+   "at": [
+    -1.3,
+    1.0,
+    0.0
+   ],
+   "rot": 0.4,
+   "s": 0.64,
+   "role": "the wall's high left mass against the back, top ~1.7 m (water 1.86 m): no back wall shows above it"
+  },
+  {
+   "p": "SB_Bommie_2",
+   "with": "SB_Skirt_2",
+   "at": [
+    1.4,
+    1.0,
+    0.0
+   ],
+   "rot": 2.1,
+   "s": 0.8,
+   "role": "the wall's right mass, lower (one dominant, one answering)"
+  },
+  {
    "p": "SB_Bommie_4",
    "at": [
-    -0.4,
-    0.75,
+    0.1,
+    1.15,
     0.0
    ],
    "rot": 0.8,
-   "s": 0.75,
-   "role": "one rock reef across the back, rising to mid-water: the aquascape's spine, hides the back wall"
+   "s": 0.9,
+   "role": "saddle between the two masses"
+  },
+  {
+   "p": "SB_Bommie_3",
+   "at": [
+    -2.2,
+    0.75,
+    0.0
+   ],
+   "rot": 2.3,
+   "s": 0.6,
+   "role": "left corner tower: rock to ~1.6 m in the back-left corner"
+  },
+  {
+   "p": "SB_Bommie_3",
+   "at": [
+    2.25,
+    0.8,
+    0.0
+   ],
+   "rot": 4.1,
+   "s": 0.58,
+   "role": "right corner tower"
   },
   {
    "p": "kf_table_5",
    "at": [
-    -1.1,
-    0.2,
+    -1.2,
+    0.35,
     0.0
    ],
    "rot": 0.3,
-   "s": 0.8,
-   "role": "table on the shelf: the focal coral, highest point left third"
+   "s": 0.7,
+   "seat": "hard",
+   "role": "focal table on the left mass's front shoulder"
   },
   {
-   "p": "kf_brain_2",
+   "p": "kf_finger_4",
    "at": [
-    0.7,
-    -0.3,
+    -0.45,
+    0.75,
     0.0
    ],
-   "rot": 1.5,
-   "s": 0.8,
-   "role": "brain head right of centre, near the glass"
+   "rot": 0.1,
+   "s": 0.75,
+   "seat": "hard",
+   "role": "finger coral on the saddle"
   },
   {
    "p": "kf_staghorn_3",
    "at": [
-    1.5,
-    0.6,
+    1.55,
+    0.55,
     0.0
    ],
    "rot": 2.4,
-   "s": 0.9,
-   "role": "staghorn thicket behind the brain"
+   "s": 0.75,
+   "seat": "hard",
+   "role": "staghorn thicket on the right mass (the damsels' coral)"
+  },
+  {
+   "p": "kf_brain_2",
+   "at": [
+    0.75,
+    0.3,
+    0.0
+   ],
+   "rot": 1.5,
+   "s": 0.55,
+   "seat": "hard",
+   "role": "brain on the right mass's front shoulder"
+  },
+  {
+   "p": "kf_staghorn_3",
+   "at": [
+    -2.3,
+    0.35,
+    0.0
+   ],
+   "rot": 0.9,
+   "s": 0.5,
+   "seat": "hard",
+   "role": "thicket on the left corner rock"
+  },
+  {
+   "p": "kf_boulder_1",
+   "at": [
+    0.15,
+    0.7,
+    0.0
+   ],
+   "rot": 0.5,
+   "s": 0.45,
+   "seat": "hard",
+   "role": "boulder coral in the saddle"
+  },
+  {
+   "p": "kf_table_5",
+   "at": [
+    2.3,
+    0.3,
+    0.0
+   ],
+   "rot": 1.9,
+   "s": 0.42,
+   "seat": "hard",
+   "role": "small table on the right corner rock"
   },
   {
    "p": "kf_finger_4",
    "at": [
     -1.8,
-    -0.4,
+    0.6,
     0.0
    ],
-   "rot": 0.1,
-   "s": 0.8,
-   "role": "finger coral front left"
+   "rot": 2.0,
+   "s": 0.55,
+   "seat": "hard",
+   "role": "finger coral high on the left mass"
   },
   {
-   "p": "kf_boulder_1",
+   "p": "kf_brain_2",
    "at": [
     1.0,
     0.85,
     0.0
    ],
-   "rot": 2.0,
-   "s": 0.7,
-   "role": "boulder behind, between shelf and thicket"
+   "rot": 0.4,
+   "s": 0.4,
+   "seat": "hard",
+   "role": "small brain high on the right mass"
   },
   {
    "p": "kf_coral_rubble",
    "at": [
-    0.3,
-    -0.6,
+    -0.4,
+    0.05,
     0.0
    ],
    "rot": 0.7,
-   "s": 0.6,
-   "role": "rubble at the sand line, leads the eye in"
-  },
-  {
-   "p": "kf_LG_seagrass_m1_1_0_r",
-   "at": [
-    -1.6,
-    0.6,
-    0.0
-   ],
-   "rot": 0.0,
-   "s": 0.6,
-   "role": "seagrass back left corner, hides the corner"
-  },
-  {
-   "p": "kf_LG_seagrass_m2_1_1_L1_r",
-   "at": [
-    1.9,
-    0.35,
-    0.0
-   ],
-   "rot": 1.2,
-   "s": 0.6,
-   "role": "seagrass right, soft edge against the side glass"
-  },
-  {
-   "p": "kf_brain_2",
-   "at": [
-    -0.2,
-    0.15,
-    0.0
-   ],
-   "rot": 0.4,
-   "s": 0.55,
-   "role": "small brain at the foot of the reef, clusters with the table"
-  },
-  {
-   "p": "kf_finger_4",
-   "at": [
-    -0.6,
-    0.95,
-    0.0
-   ],
-   "rot": 1.9,
-   "s": 0.9,
-   "role": "finger coral on the reef's shoulder, breaks its outline"
-  },
-  {
-   "p": "kf_staghorn_3",
-   "at": [
-    0.4,
-    0.95,
-    0.0
-   ],
-   "rot": 0.9,
-   "s": 0.7,
-   "role": "staghorn behind the reef top, second height"
-  },
-  {
-   "p": "kf_table_5",
-   "at": [
-    1.1,
-    0.3,
-    0.0
-   ],
-   "rot": 2.8,
-   "s": 0.5,
-   "role": "small table answering the big one, right of centre"
-  },
-  {
-   "p": "kf_boulder_1",
-   "at": [
-    -1.5,
-    0.2,
-    0.0
-   ],
-   "rot": 0.6,
-   "s": 0.45,
-   "role": "low boulder tying the finger coral to the reef"
+   "s": 0.85,
+   "role": "rubble apron at the wall's foot"
   },
   {
    "p": "kf_coral_rubble",
    "at": [
-    -0.9,
-    -0.5,
+    1.2,
+    -0.1,
     0.0
    ],
-   "rot": 1.6,
-   "s": 0.5,
-   "role": "rubble at the glass, second lead-in"
+   "rot": 2.2,
+   "s": 0.65,
+   "role": "second rubble tongue"
   }
  ]
 }

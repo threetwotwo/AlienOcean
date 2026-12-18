@@ -5,6 +5,11 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Unreleased: level design R22, sediment settles on the Outer Wall (18 Dec)
+- World Maker writes rock-mesh/3: per vertex, 0 under rock or 128 + 127 x pond (mean field in a 1.5 m cube: flat tops ~0.5 keep their film, convex crowns shed it, ledge backs and hollows gather it). TerrainPaint 0.6.0 rock_paint/rock_cover take pond; RockPieces 0.3.0 reads /2 (caves, old rule) and /3. Fixes the "sliced caps" (a sand disc on every round crown, Fable r22 review). Blind vs R21: 5 of 8 (won crest_down and from_blue both runs, lost along_north both runs). Geometry unchanged.
+- Outer Wall plate lips lever (rock.wall.grow.framework.lip) added, off: lost blind. Wall camera r09 crest_down for the look thread's depth ramp.
+- Store assets/world/island_r22 (island.json, rock_wall.bin). Supersedes island_r21 for those two files. Notes plans/level_design/r22/notes.md.
+
 ## Unreleased: aquarium sandbox round 2 (11 Dec)
 - Aquarium (S1): a great window hall dressed with lagoon rock, coral, seagrass and the shared sand; a second space, a close-up reef display behind float glass with its own shoal; named shots (AO_AQ_VIEW).
 - Light inside enclosed water (shared shaders): lamps over a WaterVolume reach in dimmed by Kd with the light net; the water's scattered light is the ambient inside the box; the surface seen from below is total internal reflection of the tank with moving ripples (replaces the flat-band stand-in).

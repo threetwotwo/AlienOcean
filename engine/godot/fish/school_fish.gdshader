@@ -10,6 +10,7 @@ shader_type spatial;
 render_mode cull_disabled, depth_draw_opaque;
 #include "res://look/screen_ao.gdshaderinc"
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
 uniform vec3 back_colour : source_color = vec3(0.10, 0.22, 0.32);
 uniform vec3 flank_colour : source_color = vec3(0.78, 0.82, 0.86);
@@ -49,6 +50,7 @@ void vertex() {
 	obj_n = NORMAL;
 	zone_fin = COLOR.r;
 	zone_eye = COLOR.g;
+	PORT_VIEW((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 void fragment() {

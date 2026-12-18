@@ -12,6 +12,7 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, world_vertex_coords;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 
 #define PUSHERS 32
@@ -107,6 +108,7 @@ void vertex() {
 	VERTEX = wp;
 	// soft normal: the blade face bent toward up, so a meadow lights as a volume, not as 6 mm mirrors
 	NORMAL = normalize(mix(normalize(NORMAL), vec3(0.0, 1.0, 0.0), 0.72));   // velvet: the mass lights as one soft surface
+	PORT_VIEW(wp);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 void fragment() {

@@ -3,6 +3,8 @@
 // edge reads against the wall under it. Used by the kit's own meshes and by grey mode (blockout/grey_mode.gd).
 shader_type spatial;
 render_mode cull_back;
+#include "res://look/water_physics.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/screen_ao.gdshaderinc"
 
 uniform vec3 base : source_color = vec3(0.55, 0.55, 0.55);
@@ -16,6 +18,7 @@ varying vec3 wnrm;
 void vertex() {
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 float grid(vec2 p, float step_m, float width_m) {

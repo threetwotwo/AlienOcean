@@ -98,7 +98,7 @@ func _wait_ready() -> void:
 	g = lvl.game
 	# v8 (13 Dec): reef cells grown for this manifest by reef life (tools/reef, preset lagoon_v8), loaded when AO_REEF_DIR names their folder
 	var reef_dir := OS.get_environment("AO_REEF_DIR")
-	if reef_dir != "":
+	if reef_dir != "" and lvl.reef_cells.is_empty():   # 18 Dec: TestLevel loads them itself now (AO_REEF_DIR + AO_REEF_LIB)
 		for f in DirAccess.get_files_at(reef_dir):
 			if f.ends_with(".scn"): root.add_child(load(reef_dir.path_join(f)).instantiate())
 		print("COH reef cells from ", reef_dir)
@@ -379,7 +379,7 @@ func _apply_lut(path: String) -> void:
 	print("coherence_shots: LUT %s (%d^3) on the game environment" % [path.get_file(), n])
 
 func _apply_style() -> void:
-	var st := OS.get_environment("AO_STYLE")
+	var st := AoStyle.current()
 	if OS.get_environment("AO_MSAA") == "4": root.msaa_3d = Viewport.MSAA_4X   # 0.5.0: MSAA off by default, as in the game (FSR1 + TAA, no MSAA); 4x drew a dotted bright rim on silhouettes against water
 	if OS.get_environment("AO_AO") != "" and g.world_root != null: g.world_root.set_ao(OS.get_environment("AO_AO"))   # ssao | cortao | off (as lagoon_shots)
 	_apply_lut(OS.get_environment("AO_COH_LUT"))

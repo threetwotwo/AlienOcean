@@ -15,7 +15,13 @@
    7.0,
    7.0
   ],
-  "wall": 0.4
+  "wall": 0.4,
+  "floor": [
+   0.05,
+   0.05,
+   0.055,
+   0.55
+  ]
  },
  "tanks": [
   {
@@ -23,12 +29,12 @@
    "centre": [
     0.0,
     3.3,
-    -9.0
+    -14.5
    ],
    "size": [
-    16.0,
+    26.0,
     6.0,
-    9.0
+    20.0
    ],
    "fill": 0.95,
    "wall": 0.4,
@@ -59,37 +65,55 @@
      "at": [
       -4.5,
       1.2,
-      -1.5
+      4.0
      ],
-     "lm": 16000,
+     "lm": 10400,
      "angle": 55
     },
     {
      "at": [
       0.0,
       1.2,
-      -1.5
+      4.0
      ],
-     "lm": 16000,
+     "lm": 10400,
      "angle": 55
     },
     {
      "at": [
       4.5,
       1.2,
-      -1.5
+      4.0
      ],
-     "lm": 16000,
+     "lm": 10400,
      "angle": 55
     },
     {
      "at": [
       0.0,
       1.2,
-      2.5
+      8.0
      ],
-     "lm": 12000,
+     "lm": 7800,
      "angle": 60
+    },
+    {
+     "at": [
+      -8.0,
+      1.2,
+      4.0
+     ],
+     "lm": 10400,
+     "angle": 55
+    },
+    {
+     "at": [
+      8.0,
+      1.2,
+      4.0
+     ],
+     "lm": 10400,
+     "angle": 55
     }
    ],
    "gallery_span": [
@@ -106,7 +130,7 @@
      "species": "manta",
      "scale": 0.6,
      "x": -3.0,
-     "z": 1.0,
+     "z": 6.5,
      "y": 3.2,
      "t0": 9.0,
      "path": {
@@ -116,7 +140,8 @@
       "bank": 30.0
      }
     }
-   ]
+   ],
+   "window_light_k": 1.0
   },
   {
    "id": "display",
@@ -134,9 +159,9 @@
    "wall": 0.15,
    "clarity": 1.0,
    "back_colour": [
-    0.05,
-    0.13,
-    0.21
+    0.015,
+    0.022,
+    0.03
    ],
    "top_light_nits": [
     480.0,
@@ -150,7 +175,7 @@
      -2.3,
      0.75,
      2.3,
-     2.4
+     2.15
     ]
    },
    "gallery_span": [
@@ -297,7 +322,7 @@
    8.5,
    6.0
   ],
-  "lm": 200
+  "lm": 0
  },
  "schools": [
   {
@@ -334,18 +359,6 @@
    ]
   },
   {
-   "tank": "display",
-   "species": "lagoon_baitfish",
-   "count": 30,
-   "seed": 4,
-   "home": [
-    16.3,
-    1.5,
-    -6.0
-   ],
-   "params": {}
-  },
-  {
    "tank": "tunnel",
    "species": "open_scad",
    "count": 500,
@@ -366,13 +379,46 @@
     3.2,
     -11.0
    ]
+  },
+  {
+   "tank": "display",
+   "species": "lagoon_baitfish",
+   "count": 24,
+   "seed": 4,
+   "home": [
+    16.1,
+    1.35,
+    -5.6
+   ]
+  },
+  {
+   "tank": "display",
+   "species": "damsel",
+   "count": 14,
+   "seed": 7,
+   "home": [
+    17.5,
+    2.0,
+    -6.7
+   ]
+  },
+  {
+   "tank": "display",
+   "species": "wrasse",
+   "count": 1,
+   "seed": 8,
+   "home": [
+    14.8,
+    1.85,
+    -6.4
+   ]
   }
  ],
  "viewer": {
   "spawn_feet": [
-   1.8,
+   0.9,
    0.05,
-   1.2
+   -2.6
   ],
   "shot_eye": [
    -0.4,
@@ -411,6 +457,32 @@
      -12.0
     ],
     "fov": 72.0
+   },
+   "oblique": {
+    "eye": [
+     -5.5,
+     1.6,
+     0.6
+    ],
+    "look": [
+     3.0,
+     2.2,
+     -10.0
+    ],
+    "fov": 58.0
+   },
+   "vibe": {
+    "eye": [
+     -1.2,
+     1.55,
+     4.0
+    ],
+    "look": [
+     0.6,
+     2.3,
+     -9.0
+    ],
+    "fov": 55.0
    }
   }
  },
@@ -462,5 +534,6 @@
     }
    }
   }
- }
+ },
+ "_doc_round6": "Round 6 (18 Dec, aquarium 10/10 thread, plans/sandboxes/aquarium_habitats.md): great tank at show-tank proportions (26 x 6 x 20 m behind the same 12 m window, E2); the gallery lit only by its tanks (window_light_k, gallery lamp off, dark low-sheen floor, E5); great lamps x0.65 so the near sand sits in the style A band while the water glow is unchanged (E10; lamps and top_light are still independent art values until AQ6); display = one habitat, a bommie flank reef wall with damsels over their coral and a wrasse (E4), framed as reef displays are: waterline behind the fascia, near-black walls (E8)."
 }
