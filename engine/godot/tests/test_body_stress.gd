@@ -961,6 +961,7 @@ func _start_next() -> bool:
 	if fault == "prestall": rig.world_foot_placer.pre_join = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)
 	if fault == "airfold": rig.air_fold_fault = true     # planted: a folded swing leg loses its hip range the tick she leaves the ground (the foot pulled forward and let go again)
 	if fault == "airstop": rig.world_foot_placer.air_carry = false     # planted: a foot in flight stands still the tick she leaves the ground, then is drawn to its air pose from rest
+	if fault == "armstop": rig.rest_inertia = false     # planted: the arm is the standing arm the tick a wall stops her
 	if fault == "vaulthole": rig.world_foot_placer.vault_order = false     # planted: the vault plans no drop where a swing's furthest reach lies behind a foothold she has yet to pass (turning on the spot: the pelvis let go from the bottom of the fall)
 	if fault == "gaitsnap": rig.world_foot_placer.gait_ease = false     # planted: the gait phase's error at a contact taken up fastest in its first tick (the hands snap at each contact)
 	if fault == "pacestep": rig.world_foot_placer.swing_pace = false     # planted: a re-timed swing's phase steps to its new pace that tick (the knee pop zigzagging at a run, check_drawn D1 on B6)

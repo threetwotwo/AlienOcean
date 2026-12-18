@@ -305,10 +305,16 @@ var rocker_level := 1.0        # level walking ground under and around her (the 
                                # on level walks; stairs, steps and kerbs keep the flat foot they were tuned with
 func rocker_w() -> float:
 	return rocker_gain * rocker_level
-var level_in := 1.0            # the ground's level as the rig reads it this tick (body_rig lvl_walk)
+var level_in := NAN            # the ground's level as the rig reads it this tick (body_rig lvl_walk; NAN: no rig has said)
+var _lvl_new := true           # she has just been put here: the level is the ground's as first read
 var level_step := true         # tests: false plants the level eased in by the clock (stress --fault lvlfade)
 var _lvl_due := ""
 func _level_take(walking: bool, sdt: float) -> void:
+	if is_nan(level_in): return
+	if _lvl_new:
+		_lvl_new = false
+		rocker_level = level_in
+		for key in ["L", "R"]: feet[key].lvl = rocker_level; feet[key].lvl0 = rocker_level
 	if not level_step or not walking:
 		rocker_level = lerpf(rocker_level, level_in, BM.expk(8.0, sdt))
 		for key in ["L", "R"]:
@@ -420,7 +426,7 @@ var jump := {
 	"style": "standing_spring", "landStyle": "standing_spring", "landLeadSide": -1, "landRecovery": 0.0, "landImpact": 0.0,
 	"varTuck": 1.0, "varSplit": 1.0, "varArm": 1.0, "varTwist": 0.0, "varReach": 1.0, "varPhase": 0.0,
 	"airBlend": 0.0, "groundFootBlend": 1.0, "elbowFlare": 0.0, "wristLagL": 0.0, "wristLagR": 0.0, "headLookDip": 0.0,
-	"launchVelFwd": 0.0, "launchVelRight": 0.0, "launchRun": 0.0,
+	"launchVelFwd": 0.0, "launchVelRight": 0.0, "launchRun": 0.0, "launchFall": 0.0,
 }
 
 func _init(cfg := {}) -> void:
@@ -506,6 +512,7 @@ func reset(lp: Vector3, yaw: float, vessel_id = null) -> void:
 	jump.airBlend = 0.0; jump.groundFootBlend = 1.0; jump.elbowFlare = 0.0
 	jump.wristLagL = 0.0; jump.wristLagR = 0.0; jump.headLookDip = 0.0
 	initialized = true
+	_lvl_new = true
 	last_vessel_id = vessel_id
 
 func apply_deck_impulse(ax: float, az: float, intensity := 0.4) -> void:
@@ -1383,6 +1390,8 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		j.launchVelFwd = v_fwd
 		j.launchVelRight = v_right
 		j.launchRun = rc
+		# (she walked or ran off an edge: no jump sent her up)
+		j.launchFall = (1.0 - smoothstep(0.2, 1.0, jump_vel_y)) if (air_carry and target_filter != null) else 0.0
 		var seed: float = j.count * 1.61803398875 + absf(lp.x * 0.37 + lp.z * 0.53)
 		var u1 := _frac(seed * 1.0 + 0.13)
 		var u2 := _frac(seed * 1.73205 + 0.41)
@@ -1517,7 +1526,10 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			# (leaving the ground at a run the feet are far from their air pose, one trailing at full stretch: sent
 			# there at once it set off at 6 m/s in the first tick and the locked knee shot out, 14.6 m/s against the
 			# pelvis at 120 Hz off the ledge. The pull comes on over the first 60 ms)
-			ak *= lerpf(1.0, smoothstep(0.0, 0.06, j.airTime), j.launchRun)
+			# (motion 10 r2 drawn, B94 walking off a ledge: the foot she stood on 4.5 m/s in the first tick, knee 61-111 mm)
+			# the same at a walk: stepping off an edge the foot she stands on is as far from its air pose as a runner's.
+			# It was eased by the run blend alone. Whatever her gait, a foot no jump has pushed off is drawn in from rest
+			ak *= lerpf(1.0, smoothstep(0.0, 0.06, j.airTime), maxf(j.launchRun, j.launchFall))
 			f.cur = Vector3(lerpf(f.cur.x, tgt.x, ak), lerpf(f.cur.y, tgt.y, ak), lerpf(f.cur.z, tgt.z, ak))
 			# (motion 10 r2 drawn, B39 running off a ledge: the knee of the leg in flight stopped and turned in a tick)
 			# ROOT: a swing is a point that moves, and the air's follower is first order: it has no speed of its own.

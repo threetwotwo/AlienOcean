@@ -62,6 +62,8 @@ const ADD_STANCE := 24.0     # deg
 const ADD_RATE := 150.0      # deg/s (as HIP_EXT_RATE)
 const SWING_PASS := 0.09     # m between the two ankles as the swing passes (two shins and 2 cm)
 var add_lim := {"L": ADD_SWING, "R": ADD_SWING}
+var rest_inertia := true     # tests: false reads the arm's rest from this tick's speed (stress --fault armstop)
+var _rest_w := NAN
 var air_fold_fault := false     # tests: the heel-recovery allowance ends with the swing (stress --fault airfold)
 var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground weight of the walking hip-extension hold
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
@@ -7839,6 +7841,17 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 	var leg_l: Dictionary = shore_leg.call(-1.0)
 	var leg_r: Dictionary = shore_leg.call(1.0)
 
+	# (motion 10 r2 drawn, B10 / B15 walking into a wall or a 60 deg ramp: fingertips 49 mm, elbow 80-105 mm in a tick)
+	# ROOT: how far the arm rests in its neutral was read from this tick's SPEED, and a wall takes the capsule's speed
+	# in one tick (1.38 -> 0 m/s): the walking arm (elbow 33-40 deg, swung) was the standing arm (17 deg, plumb) a tick
+	# later. An arm has its own inertia: the rest weight is a state, and comes and goes no faster than her legs could
+	# change her speed through that band (the motor's land_brake / land_accel over 0.05-0.60 m/s, at the smoothstep's
+	# steepest): stops and starts her legs make are drawn as they were
+	var rest_goal: float = 1.0 - smoothstep(0.05, 0.60, float(loco.speed))
+	if rest_inertia and is_finite(_rest_w) and s.get("config") != null:
+		var a_cfg: float = float(s.config.get("land_brake" if rest_goal > _rest_w else "land_accel", 0.0))
+		if a_cfg > 0.0: rest_goal = move_toward(_rest_w, rest_goal, 1.5 * a_cfg / 0.55 * dt)
+	_rest_w = rest_goal
 	var shore_arm := func(side: float) -> Dictionary:
 		var sh := shoulder_l if side < 0 else shoulder_r
 		var sw: Vector3 = loco.armSwingL if side < 0 else loco.armSwingR
@@ -7912,7 +7925,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# comes in on top of it with her speed
 			var rest_w := 0.0
 			if _posture_on():
-				rest_w = 1.0 - smoothstep(0.05, 0.60, float(loco.speed))
+				rest_w = rest_goal
 				fl += NEUTRAL.sh_flex - neutral_trunk_open() * neutral_spine_w
 				abd = lerpf(maxf(abd, 0.10), NEUTRAL.sh_abd, rest_w)
 				elb = lerpf(elb, NEUTRAL.elbow, rest_w)
