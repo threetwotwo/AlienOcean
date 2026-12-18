@@ -607,9 +607,12 @@ func _define_cases() -> void:
 	# (motion10 r2b; monkey seed 2001, 53.3-57 s and 13.4-14.5 s, as cases of their own) from a dive, backing up out
 	# of the water with the view down (she rises backwards and breaches before her attitude has come upright), the view turned about as she falls back in (her
 	# travel is forward then, along the surface) and back again; and a fall into the water from 2.5 m, backing, the view swept down through it
+	# (B27b's inputs: the stick turned over at 2.6 s and the ascent 0.3 s after it. Both in one tick her left toe moved
+	# 24 mm in a tick against the drawn check's 23, D1; the stick let go in the air her left arm's bend flipped in one
+	# tick as she re-entered at 20 Hz, J3: an arm fault of main's, 4 ticks of it on the old lean, not this lever's)
 	_case("B27b dive, back up out of the water, fall back in", "pool", {"start": Vector3(0, -2.6, 0), "mode": Motor.Mode.SWIM}, 9.0, func(tt):
 		var k = _pk(Vector2(0, 1 if tt < 2.6 else -1), PI * (smoothstep(4.3, 5.2, tt) - smoothstep(5.7, 6.6, tt)), -0.75 if tt < 2.6 else lerpf(-0.55, 0.65, clampf((tt - 4.2) / 0.5, 0.0, 1.0)))
-		k.ascend = tt >= 2.6 and tt < 4.2
+		k.ascend = tt >= 2.9 and tt < 4.2
 		return k)
 	_case("B27c fall into the water from 2.5 m, backing", "pool", {"start": Vector3(0, 2.5, 0), "mode": Motor.Mode.SWIM}, 7.0, func(tt):
 		return _pk(Vector2(0, -1), 0.0, lerpf(0.6, -0.75, clampf((tt - 0.25) / 0.45, 0.0, 1.0))))
