@@ -118,7 +118,7 @@ static var storm_dim := float(OS.get_environment("AO_STORM_DIM")) if OS.get_envi
 static var storm_desat := float(OS.get_environment("AO_STORM_DESAT")) if OS.get_environment("AO_STORM_DESAT") != "" else 0.45
 ## Style candidates (Gary 12 Dec, two-style comparison, plans/look/STYLE_AB.md): AO_STYLE=nemo = style A (Gary picked A 12 Dec 20:12Z; abzu dropped), unset = today's look.
 ## Water's share (look thread): nemo = today's physical water (shallow haze full, the deep dial below the knee) + w_nemo grade. Env levers win.
-static var STYLE := OS.get_environment("AO_STYLE")
+static var STYLE := AoStyle.current()
 static var teal_trim := float(OS.get_environment("AO_TEAL")) if OS.get_environment("AO_TEAL") != "" else (0.0 if STYLE == "nemo" else 0.2)   # water hue 189 -> 194 deg at the key frame, sand unchanged
 const VIEW_FAR_M := 6000.0      # the camera's far plane, m: past it the sky draws the far sea (look/sky.gdshader)
 const GRADE_FAR_M := 40.0       # deep-only grade: whole by 40 m away (open water), none nearer than 10 m

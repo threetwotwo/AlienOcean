@@ -1,5 +1,20 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (18 Dec 2026, scene integrator): style A is the game default (Gary 18 Dec 17:08Z "Style A should be the default now")
+- New adapters/godot/ao_style.gd (AoStyle.current()): the one place the game reads AO_STYLE. Unset = "nemo" (style A, baseline A35);
+  AO_STYLE=off|none|legacy|today = the pre-flip look (what unset drew before); any other name passes through. The 12 game readers
+  (world_root, mannequin, body_skin, mover_shade, grass_field, caustics_map, world_textures, fft_sea, creature_school_mesh,
+  dress_cell, coherence_shots, aquarium_main) call it instead of OS.get_environment("AO_STYLE"). tests/test_ao_style_default.gd (+ planted fault) in run_all.
+- FALLBACK: pre-flip main = a7ef8ed (AO_STYLE unset drew the old look there; on this tree use AO_STYLE=off).
+- Offline asset builders (creatures/maker ao_style.py, tools/lagoon_dress kf_paint.py) are unchanged: unset still builds the base assets,
+  AO_STYLE=nemo builds the style A set the game loads.
+
+## 0.6.0-dev (14 Dec 2026, sand thread): shells lie on the finished ground (ShellBedView 0.2.0)
+- Style A chain (A35 gate): two bright specks on the gate sill. Root: ShellBedView laid its tiles on the first physics frame,
+  before GameRoot.seat_dress() seated the dressing and laid the sand skirts and banks (foot3 sill), so shells sat on the bare
+  floor under them and poked through. Fix: GameRoot holds the shell beds until seat_dress() is done (ShellBedView.hold/release);
+  AO_SHELL_HOLD=0 = as before, for pairs. A first idea (a settling rule rolling shells off convex highs) moved none and was dropped.
+
 ## 0.6.0-dev (14 Dec 2026, style A lever A8, WON blind A52 7.1 v 6.7 / 7.0 v 6.4): schools stack in depth in shallow water instead of lying in one flat sheet
 - Root: the depth band (depth_lo off the floor, surface_clear under the surface, 2 BL soft edges) needs ~8-10 BL of water; the
   2.4 m lagoon is 4.7 trevally BL, so zlo > zhi and both edges became one stiff spring pressing every fish to a single height

@@ -871,10 +871,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/island.json",
-   "md5": "1d5af06387fb235d4546f7a2e6dff6b7",
-   "bytes": 27082,
-   "store": "project files assets/world/island_r21/",
-   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3 + R21 Outer Wall grown as coral generations: grow.framework, plates + size spread, unsupported rock falls; R18 Arch, R19/R20 caves + pillars)"
+   "md5": "a61dbd6d0d80e676fc8cac73b12c3fd4",
+   "bytes": 27281,
+   "store": "project files assets/world/island_r22/",
+   "built_by": "tools/worldmaker/worldmaker.js build tools/worldmaker/profiles/atoll/world.json (World Maker 0.3 + R22 sediment pond paint (rock-mesh/3) + R21 Outer Wall grown as coral generations: grow.framework, plates + size spread, unsupported rock falls; R18 Arch, R19/R20 caves + pillars)"
   },
   {
    "path": "engine/godot/assets/world/island/island_1m_cm.i16",
@@ -1067,10 +1067,10 @@
   },
   {
    "path": "engine/godot/assets/world/island/rock_wall.bin",
-   "built_by": "tools/worldmaker (S3 rock, level design R21: Outer Wall grown as coral generations, Fable design plans/level_design/r21; won blind vs R14) + R18 place rock (The Arch)",
-   "md5": "347e4eb27f19204624e72882e5ec47f3",
+   "built_by": "tools/worldmaker (S3 rock, level design R22: rock-mesh/3, per-vertex pond share for the sediment paint, Fable r22 review; geometry = R21 Outer Wall grown as coral generations) + R18 place rock (The Arch)",
+   "md5": "e8ca71b8a084f0ee056e43aa5b5a63d7",
    "bytes": 8286620,
-   "store": "project files assets/world/island_r21/"
+   "store": "project files assets/world/island_r22/"
   },
   {
    "path": "engine/godot/assets/world/island/cave_rock.bin",

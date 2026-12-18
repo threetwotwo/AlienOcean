@@ -191,7 +191,7 @@ var water_mat_done := false
 ## Style A (plans/look/STYLE_AB.md switch: AO_STYLE=nemo, unset = look/body_surface.gdshader as today; Gary picked A 12 Dec,
 ## the abzu candidate dropped): the STAND-IN body's matte neoprene suit (look/body_style_nemo.gdshader; region masks from
 ## BodySkin) under the scene's nemo light law with the rock's own values (DressCell: wrap 0.25, light net 0.6).
-static var STYLE := OS.get_environment("AO_STYLE")
+static var STYLE := AoStyle.current()
 const STYLE_SHADER := {"nemo": "res://look/body_style_nemo.gdshader"}
 const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.0}}     # (A3) light net 1.0: at the rock's 0.6 the dark suit showed no dapple (the net multiplies the sun share, small on a dark matte body)
 ## Suit candidates on top of style A (AO_GIRL_SUIT=<name>, unset = the shader's defaults, today's A21 suit). Each is one lever

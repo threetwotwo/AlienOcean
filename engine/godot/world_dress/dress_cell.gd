@@ -35,7 +35,7 @@ var baked_dir := ""
 ## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A 12 Dec, abzu dropped; unset = today): pieces built by export_pieces/coral_scene with the
 ## same AO_STYLE live in <pieces>/style_<name>/ (only the pieces the style changes; the rest load as today). A style piece takes its
 ## bake only from <pieces>/style_<name>/baked/ (a default bake belongs to the default mesh).
-var style := OS.get_environment("AO_STYLE")
+var style := AoStyle.current()
 var style_dir := ""
 ## the style's light law (look/style_light.gdshaderinc) on every dress material
 const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6, "ao_albedo_k": 0.0}}

@@ -156,7 +156,10 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
         b.writeInt32LE(lod, 0); b.writeInt32LE(pc.tx, 4); b.writeInt32LE(pc.ty, 8); b.writeUInt32LE(nv, 12); b.writeUInt32LE(nt, 16); let o = 20;
         for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.pos[i], o); for (let i = 0; i < nv * 3; i++, o += 4) b.writeFloatLE(pc.nor[i], o); for (let i = 0; i < nt * 3; i++, o += 4) b.writeUInt32LE(pc.idx[i], o);
         // sky per vertex (u8 0/255): nothing solid straight above (from 0.6 m up): the paint's ledge-top test, done here where the field is
-        for (let v = 0; v < nv; v++, o++) { const x = pc.pos[3 * v], y = pc.pos[3 * v + 1]; let open = 255; for (let z = pc.pos[3 * v + 2] + 0.6; z < field.grid.z0 + field.grid.nz * field.grid.cs; z += field.grid.cs * 0.5) if (RW.solidAt(field, x, y, z)) { open = 0; break; } b.writeUInt8(open, o); }
+        // /3 (R22): an open vertex carries its POND share 128 + 127 x pond (sediment settles where the rock is up-facing AND hollow or
+        // sheltered: ledge backs, saddles, chute floors; a convex crown sheds it), 0 = rock overhead
+        for (let v = 0; v < nv; v++, o++) { const x = pc.pos[3 * v], y = pc.pos[3 * v + 1]; let open = true; for (let z = pc.pos[3 * v + 2] + 0.6; z < field.grid.z0 + field.grid.nz * field.grid.cs; z += field.grid.cs * 0.5) if (RW.solidAt(field, x, y, z)) { open = false; break; }
+          b.writeUInt8(open ? 128 + Math.round(127 * RW.pond(field, x, y, pc.pos[3 * v + 2])) : 0, o); }
         parts.push(b); pieces.push({ lod, tx: pc.tx, ty: pc.ty, tris: nt, part: field === r || field.wall ? undefined : (field.place || undefined) }); } }
     const head = Buffer.alloc(8); head.write("AORP", 0); head.writeUInt32LE(parts.length, 4);
     const file = { name: "rock_wall.bin", bytes: Buffer.concat([head, ...parts]) };
@@ -168,9 +171,9 @@ function s3(man, L, islandBytes, flankBytes, F, cacheDir) {
   const enc = v => JSON.stringify({ ...v, island: v.island.toString("base64"), file: { name: v.file.name, bytes: v.file.bytes.toString("base64") } });
   const decf = s => { const v = JSON.parse(s); v.island = Buffer.from(v.island, "base64"); v.file.bytes = Buffer.from(v.file.bytes, "base64"); return v; };
   const v = cacheDir ? cached(cacheDir, key, make, enc, decf) : make();
-  const desc = { format: "alien-ocean/rock-mesh/2",   // /2 (R4c): a u8 sky byte per vertex after the indices; readers refuse other layouts
+  const desc = { format: "alien-ocean/rock-mesh/3",   // /3 (R22): the u8 per vertex after the indices = 0 under rock, else 128 + 127 x pond; /2 (R4c, caves) = 0/255 sky
     file: v.file.name,
-    note: "'AORP', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (64 m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices, u8 sky per vertex (255 = nothing solid overhead) padded to 4 bytes; lod 0 = 0.5 m field (near), lod 1 = 1 m (far and the collision); the island grid is recessed under the rock (recess_cells), never holed",
+    note: "'AORP', u32 piece count, then per piece: i32 lod, i32 tx, i32 ty (64 m island tiles), u32 vertex count, u32 triangle count, f32 positions (island frame: x east, y north, z up, sea level 0), f32 normals, u32 indices, u8 per vertex (0 = rock overhead, else 128 + 127 x pond: the sediment share where the rock is up-facing and hollow) padded to 4 bytes; lod 0 = 0.5 m field (near), lod 1 = 1 m (far and the collision); the island grid is recessed under the rock (recess_cells), never holed",
     views: man.rock.wall.views || [],
     envelope: (man.rock.wall.grow && man.rock.wall.grow.envelope) ? true : undefined, ends: man.rock.wall.ends || undefined,   // R14: the wall's growth envelope on (checks E1/E5)
     tile_m: 64, recess_cells: v.recess.cells, recess: v.recess, fallen_m3: v.fallen, framework: v.framework, measures: v.meas,
