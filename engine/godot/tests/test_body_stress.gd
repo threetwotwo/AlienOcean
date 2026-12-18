@@ -608,7 +608,7 @@ func _define_cases() -> void:
 	# of the water with the view down (she rises backwards and breaches before her attitude has come upright), the view turned about as she falls back in (her
 	# travel is forward then, along the surface) and back again; and a fall into the water from 2.5 m, backing, the view swept down through it
 	_case("B27b dive, back up out of the water, fall back in", "pool", {"start": Vector3(0, -2.6, 0), "mode": Motor.Mode.SWIM}, 9.0, func(tt):
-		var k = _pk(Vector2(0, 1 if tt < 2.6 else (0 if (tt > 4.0 and tt < 4.9) else -1)), PI * (smoothstep(4.3, 5.2, tt) - smoothstep(5.7, 6.6, tt)), -0.75 if tt < 2.6 else lerpf(-0.55, 0.65, clampf((tt - 4.2) / 0.5, 0.0, 1.0)))
+		var k = _pk(Vector2(0, 1 if tt < 2.6 else -1), PI * (smoothstep(4.3, 5.2, tt) - smoothstep(5.7, 6.6, tt)), -0.75 if tt < 2.6 else lerpf(-0.55, 0.65, clampf((tt - 4.2) / 0.5, 0.0, 1.0)))
 		k.ascend = tt >= 2.6 and tt < 4.2
 		return k)
 	_case("B27c fall into the water from 2.5 m, backing", "pool", {"start": Vector3(0, 2.5, 0), "mode": Motor.Mode.SWIM}, 7.0, func(tt):

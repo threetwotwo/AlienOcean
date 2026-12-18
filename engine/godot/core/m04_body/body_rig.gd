@@ -3775,6 +3775,10 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 	# the share with inertia they held 0.15 s longer, thrown into shallow water by a wave the swim pose's legs folded
 	# forward for the floor (a foot's goal 0.5 m ahead of her hips, not 0.4 m behind) while her legs' move onto the swim
 	# pose was under way, and the move had to turn
+	# (and at 120 Hz 407 deg/s at 12.6 s with the guards alone on it) the swim pose's idle legs read it too (their reach,
+	# their bend, their place across: idle_s / idle_b / idle_r): through a change of mode the legs have their own state
+	# (_ml_go), which plans their move against the goal as it stands; a goal that kept changing 0.15 s longer under the
+	# share with inertia was a move planned twice. B18's thigh: 311-393 deg/s at 20 / 30 / 60 / 120 Hz
 	var tread_m := tread
 	# (motion10 r2b; monkey seed 2001, 13.93 s: the tick the surface took her, falling in, the drawn trunk's pitch rate
 	# stepped 60 deg/s) ROOT: the tread's share is eased toward 1 at a rate (m02: 6.5 /s), a state with no inertia, so
@@ -5261,7 +5265,7 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 		var lat_trail: float = side * 0.072 - strafe_blend * 0.22 - s.roll * 0.16 + carve_tail + org_lat
 		var tread_kick := sin(total_time * 2.8 + (PI if side > 0 else 0.0)) * 0.21 * side_amp
 		var idle_hover_b := lerpf(0.18 + kick_swing * 1.15, 0.02 + kick_swing * 0.82, near_bottom)
-		var idle_s := lerpf(leg_reach * 0.94, leg_reach * 0.97, maxf(tread, near_bottom))
+		var idle_s := lerpf(leg_reach * 0.94, leg_reach * 0.97, maxf(tread_m, near_bottom))
 		if not thalassa_exact:
 			# (swim wave4) the hover is a relaxed tread: the legs kick slowly in turn on the scull's clock, from the knee
 			# (each knee bends and straightens once a beat, the ankle swinging a little forward and back under her),
@@ -5286,8 +5290,8 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 				var mw := sf_att * (1.0 - near_bottom)
 				idle_hover_b = lerpf(idle_hover_b, thigh_len * sin(mh) + shin_len * sin(mh - mk), mw)
 				idle_s = lerpf(idle_s, thigh_len * cos(mh) + shin_len * cos(mh - mk), mw)
-		var idle_b := lerpf(idle_hover_b, 0.14 + tread_kick, tread)
-		var idle_r := lat_trail + tread * (side * 0.045 + cos(total_time * 2.8 + (PI if side > 0 else 0.0)) * 0.042)
+		var idle_b := lerpf(idle_hover_b, 0.14 + tread_kick, tread_m)
+		var idle_r := lat_trail + tread_m * (side * 0.045 + cos(total_time * 2.8 + (PI if side > 0 else 0.0)) * 0.042)
 		if not thalassa_exact: idle_r -= side * 0.040 * sa_idle     # (swim wave4) treading, the legs hang under the hips (Thalassa's and lever 4c's stood 0.4 m apart at the ankles)
 		var swim_mix := clampf(maxf(stream_mix * 1.15, near_bottom * 0.88), 0.0, 1.0)
 		var st_s := leg_reach
