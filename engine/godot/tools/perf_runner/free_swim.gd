@@ -101,6 +101,11 @@ func _run(main) -> void:
 	# landing 1 or 2 to a frame would do that): ticks per frame, and the CPU ms of process and physics each frame
 	var ticks := PackedByteArray(); var cpu_ms := PackedFloat32Array(); var tick_n := [0]
 	physics_frame.connect(func(): tick_n[0] += 1)
+	# 14 Dec: the sky's radiance cubemap is rebuilt when its material changes (WorldRoot: cube_eye after 8 m / 0.3 m of eye travel,
+	# sky_rev on every re-light): per frame 0 = no rebuild, 1 = the eye moved, 2 = a re-light, 3 = both, so spikes can be matched
+	var sky_mat: ShaderMaterial = lvl.game.world_root.sky_mat
+	var sky_key := [sky_mat.get_shader_parameter("cube_eye"), sky_mat.get_shader_parameter("sky_rev")]
+	var sky := PackedByteArray()
 	var mem := []
 	var P := Performance
 	var t0 := Time.get_ticks_usec()
@@ -130,6 +135,8 @@ func _run(main) -> void:
 		if fault == "freeze" and t > warmup_s + 3.0 and t < warmup_s + 8.0: f = 2.0   # planted: a frozen GPU's short frames
 		ms.append(f); prev = now
 		ticks.append(mini(tick_n[0], 255)); tick_n[0] = 0
+		var sk := [sky_mat.get_shader_parameter("cube_eye"), sky_mat.get_shader_parameter("sky_rev")]
+		sky.append((1 if sk[0] != sky_key[0] else 0) + (2 if sk[1] != sky_key[1] else 0)); sky_key = sk
 		cpu_ms.append_array([snappedf(P.get_monitor(P.TIME_PROCESS) * 1000.0, 0.01), snappedf(P.get_monitor(P.TIME_PHYSICS_PROCESS) * 1000.0, 0.01)])
 		var p := body.global_position
 		pos.append_array([snappedf(p.x, 0.01), snappedf(p.y, 0.01), snappedf(p.z, 0.01)])
@@ -154,12 +161,17 @@ func _run(main) -> void:
 		"window": [root.size.x, root.size.y], "render_scale": root.scaling_3d_scale,
 		"fullscreen": DisplayServer.window_get_mode() >= DisplayServer.WINDOW_MODE_FULLSCREEN,
 		"summary": res, "memory": mem, "frame_ms": Array(ms), "pos": Array(pos), "look": Array(look),
-		"ticks": Array(ticks), "cpu_ms": Array(cpu_ms)}
+		"ticks": Array(ticks), "cpu_ms": Array(cpu_ms), "sky_rebuild": Array(sky)}
 	var fo := FileAccess.open(out.path_join("free_swim.json"), FileAccess.WRITE)
 	fo.store_string(JSON.stringify(doc)); fo.close()
 	print("FREE_SWIM %s preset=%s frames=%d mean %.2f p99 %.2f worst %.1f ms (gate mean <= %.1f, p99 < %.1f) mem %+.1f %% frozen %d stuck %s -> %s" % [
 		"PASS" if res.ok else "FAIL", preset, res.frames, res.mean_ms, res.p99_ms, res.worst_ms, res.gate.mean, res.gate.p99,
 		res.mem_growth_pct, res.frozen_windows.size(), str(stuck_at >= 0.0), out.path_join("free_swim.json")])
+	var nsky := 0
+	var neye := 0; var game_s := 0.0
+	for b in sky: nsky += 1 if b > 0 else 0; neye += b & 1
+	for k in ticks: game_s += k / float(Engine.physics_ticks_per_second)
+	print("FREE_SWIM sky cubemap rebuilds %d (%d from eye travel) over %.0f game s (one every %.1f game s)" % [nsky, neye, game_s, game_s / maxf(nsky, 1)])
 	for pr in res.problems: print("FREE_SWIM problem: " + pr)
 	quit(0 if res.ok else 1)
 

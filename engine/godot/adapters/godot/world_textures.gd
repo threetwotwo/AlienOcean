@@ -26,6 +26,13 @@ static func mean_lin(img: Image, srgb: bool) -> Vector3:
 			s += Vector3(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2)) if srgb else Vector3(c.r, c.g, c.b)
 	return s / 4096.0
 
+## wet ground (look/wet_ground.gdshaderinc, same law and WET_A): dry albedo -> wet, k 0..1. AO_SAND_WET=0 turns it off (lever pair).
+const WET_A := 0.48
+static var wet_k := float(OS.get_environment("AO_SAND_WET")) if OS.get_environment("AO_SAND_WET") != "" else 1.0
+static func wet_albedo(a: Vector3, k: float) -> Vector3:
+	var w := Vector3((1.0 - WET_A) * a.x / (1.0 - WET_A * a.x), (1.0 - WET_A) * a.y / (1.0 - WET_A * a.y), (1.0 - WET_A) * a.z / (1.0 - WET_A * a.z))
+	return a.lerp(w, clampf(k, 0.0, 1.0))
+
 static func make_material(dir: String) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load("res://look/ground_surface.gdshader")
 	var imgs := {}
@@ -46,4 +53,11 @@ static func make_material(dir: String) -> ShaderMaterial:
 	if imgs.has("tBC"): m.set_shader_parameter("mTurf", mean_lin(imgs.tBC, true))
 	if imgs.has("cBC"): m.set_shader_parameter("mCrust", mean_lin(imgs.cBC, true))
 	if imgs.has("gBC"): m.set_shader_parameter("mGrain", mean_lin(imgs.gBC, false))
+	# style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A, unset = today): the ground under the style's light law
+	# (look/style_light.gdshaderinc)
+	var st := OS.get_environment("AO_STYLE")
+	if st == "nemo":
+		m.set_shader_parameter("wrap_k", 0.25); m.set_shader_parameter("caustic_strength", 1.4)   # crisp, bright light net
+		# near sand cool near-white (round A1 target L* 71-82, b* <= 8; the warm key frame sand read 12.7 b* in the frame)
+		m.set_shader_parameter("cSand", lin("f1e8d6")); m.set_shader_parameter("cSandD", lin("e4d9c3"))
 	return m

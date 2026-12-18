@@ -218,7 +218,16 @@ void main() {
 			// brighter than the bottom as under the old curve; then part of the green goes (p8.z) toward the picked blue
 			// floored so the net gain never drops below 1: the lift may only ever brighten (the abyss is never pushed to black;
 			// at dusk the stretch alone took every pixel under the pivot to zero, mood test 28 Nov)
-			float st = max(pow(min(max(ye, 1e-5) / 0.024, 1.0), P.p8.y * w), exp2(-P.p6.y * w));
+			// (deep water thread, 11 Dec: a hard ring round the light dome looking up from 250 m, once the open ocean's light
+			// reached that deep) the floor was a max(): where the stretch met it the curve's slope jumped from 1 + stretch to
+			// 1, so a smooth falloff of the water's light took a corner there and read as a disc's edge (AO_DEEP_LIFT=0: smooth).
+			// Now a smooth maximum (rounded over KR = 1 stop x w), so the falloff bends instead of breaking; then clamped at the
+			// floor (net gain >= 1) where the rounding's tail would dip under it. Above the pivot and far below the corner: as before.
+			float lst_s = P.p8.y * w * log2(min(max(ye, 1e-5) / 0.024, 1.0));   // the stretch, stops (<= 0)
+			float lfl = -P.p6.y * w;                                            // the floor, stops
+			float KR = 1.0 * w;
+			float lsm = 0.5 * (lst_s + lfl + sqrt((lst_s - lfl) * (lst_s - lfl) + KR * KR)) - 0.5 * (sqrt(lfl * lfl + KR * KR) + lfl);
+			float st = exp2(max(lsm, lfl));
 			g *= exp2(P.p6.y * w) * st;
 			g.g *= 1.0 - P.p8.z * w;
 		}

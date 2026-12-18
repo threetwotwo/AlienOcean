@@ -75,7 +75,10 @@ void fragment() {
 		float ocean = sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz));   // past the reef: the open ocean's water (as sea_top)
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray
 		// looks into is the water where it goes, not only where the eye is: from the crest out over the drop-off it is the ocean's
-		ocean = max(ocean, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz + d.xz * min(L, 300.0))));
+		// (look thread 12 Dec, coherence 'two waters': probed at the ray's end, min(L, 300 m), a level ray out through the reef pass
+		// took the ocean's water while the sand beside it fogged with the lagoon's: a bright band, hard-edged. The water that lights a
+		// ray is the water its glow forms in, within w_glow_reach of the eye, as the floor probe below)
+		ocean = max(ocean, sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz + d.xz * min(L, w_glow_reach()))));
 		vec3 glow;
 		// Is there a floor under this ray? Not when the eye is below the lagoon floor (down a reef wall), nor where the floor map
 		// round the eye holds nothing (open water past the drawn floor); outside the map the lagoon's floor plane is assumed, as
@@ -112,6 +115,13 @@ void fragment() {
 			glow = w_glow(d, z0, L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		}
+		if (depth > 1e-7 && dot(abs(water_shade_tint - vec3(1.0)), vec3(1.0)) > 1e-4) {
+			// v8 lever (brief: "coloured blue-violet shadows, sand lilac in shade"): what the eye sees in shade, darker than the lit sand
+			// at the floor, takes the shade tint before the water path is laid over it (r1 tinted the water's fill: under the water
+			// path and the grade it did not move the shade's hue, a* -17.7 -> -17.6 at 3x)
+			float ls = dot(scene, vec3(0.2126, 0.7152, 0.0722)) / max(dot(w_floor_nits() * water_exposure, vec3(0.2126, 0.7152, 0.0722)), 1e-6);
+			scene *= mix(vec3(1.0), water_shade_tint, 1.0 - smoothstep(0.25, 0.75, ls));
+		}
 		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
@@ -125,6 +135,22 @@ void fragment() {
 			vec3 gu = god_k > 0.5 ? max(god, -GOD_GAP_GLOW * w_unified(d, z0, Lu, oce)) : vec3(0.0);
 			ALBEDO = mix(ALBEDO, max(su * w_unified_T(Lu) + (w_unified(d, z0, Lu, oce) + gu) * water_exposure, vec3(0.0)), uw);
 		}
+		if (water_fog_spectral > 0.0 && god_k < 1.5) {   // also rays past the drawn geometry (no hard line where it ends)
+			// v8 lever (brief 13 Dec: "per-channel depth fog: reds gone by 8-10 m, far forms at half contrast, 3-4 readable fog layers"):
+			// each channel of what the ray sees is pulled toward the far water along the path at its own rate (red 6 % left by 9 m;
+			// green/blue half by 18 m, a quarter by 40 m), so distance reads as steps of colour and contrast. The far water is unchanged
+			float oce_f = sea_bathy_ss(20.0, 120.0, max(sea_bathy_depth(cam.xz), z0));
+			// toward the far water at the horizon for rays that look down (r2: their own endless glow, cut off at the floor, read darker
+			// than the sand haze round them: a dark band along the horizon)
+			vec3 dh = d.y < 0.0 ? normalize(vec3(d.x, 0.0, d.z)) : d;
+			vec3 far_f = mix(w_glow(dh, z0, 1e4), w_unified(dh, z0, 1e4, oce_f), uw) * water_exposure;
+			// r1 (exp 0.32/m) took the orange table's red already at 4 m and turned the near sand cyan: shaped by distance instead,
+			// near forms (< 1.5 m red, < 3 m green/blue) keep their colour
+			vec3 tx = vec3(1.0 - 0.94 * smoothstep(1.5, 9.0, L), vec2(1.0 - 0.5 * smoothstep(3.0, 18.0, L) - 0.25 * smoothstep(18.0, 40.0, L)));
+			tx = mix(vec3(1.0), tx, clamp(water_fog_spectral, 0.0, 1.5));
+			ALBEDO = max(far_f + (ALBEDO - far_f) * tx, vec3(0.0));
+		}
+		if (water_style > 0.5 && water_style < 1.5 && god_k < 1.5) ALBEDO = w_nemo(ALBEDO, depth <= 1e-7 ? 1e4 : L);   // style candidate nemo
 		}
 	}
 }

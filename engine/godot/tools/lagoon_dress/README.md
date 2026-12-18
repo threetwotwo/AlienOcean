@@ -9,6 +9,8 @@ Godot lagoon. PORT, DON'T REBUILD: every piece is an asset that already existed;
 | 1b paint | `tools/lagoon_dress/kf_paint.py` | the key frame material family (`kf_family.py`: palette, saturation, zones, one-gradient rules) evaluated per vertex |
 | 2 layout | `world_dress/<place>.json` | the authored composition: items, anchor in the world, keep-clear volumes (school space, lanes), cameras |
 | 3 build | `world_dress/dress_cell.gd` (`DressCell`) | builds the place: water-lit `look/seabed_surface` material, StaticBody3D + hulls, grass as soft Area3D, seats every item on the floor, checks keep-clear against real collision |
+| 4 surfaces | `tools/lagoon_dress/bake_surfaces.py` (bpy 5.3) | per rock/coral piece: Smart UV, the key frame family's form normal (N) and AO + roughness (ORM) baked; size from the piece's area; maps in project files `assets/world/lagoon_baked/` (assets.lock.json). The albedo stays the piece's COLOR_0 (kf_paint). DressCell draws baked pieces in `look/rock_surface.gdshader` (on by default; `AO_SURF_BAKE=0` off) |
+| check | `tools/lagoon_dress/surf_measure.py` | surface pass checks at the key camera against key frame v7c: value, form band, fine band (noise) per rock/coral region |
 | test | `tests/test_dress_cell.gd` | synthetic pieces: collision, seating, school space, axis map; planted fault must be caught |
 
 Sources (unchanged): reef kit v18 heads + sand skirts and their UCX hulls (`seabed/handover/reef_kit_v18/`), Rock's heads_v18c b0 arch

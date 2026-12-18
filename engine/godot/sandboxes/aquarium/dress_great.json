@@ -1,0 +1,122 @@
+{
+ "version": "0.1.0",
+ "name": "aquarium_great",
+ "intent": "The great tank's place, a Japanese garden behind glass: one dominant arch mass right of centre rising toward the surface and filling the right back corner, one lower answering mass in the left corner, coral heads leading in from the sill, a seagrass bed, and a wide open lane of sand and water on the left for the schools. Restrained: two rock masses, six coral heads, two meadows.",
+ "frame": "metres from the tank's floor centre: x right, y away from the window, z up; godot = anchor * (x, z, -y)",
+ "anchor": {
+  "x": 0.0,
+  "z": 0.0
+ },
+ "seat_from": 5.5,
+ "seat_to": 1.5,
+ "items": [
+  {
+   "p": "SB_Bommie_0_v18c",
+   "at": [
+    3.0,
+    1.6,
+    0.0
+   ],
+   "rot": 5.0,
+   "s": 0.8,
+   "with": [
+    "SB_Skirt_0_v18c"
+   ],
+   "role": "the one dominant mass: the arch, right of centre, risen near the waterline and running into the right back corner"
+  },
+  {
+   "p": "SB_Bommie_1",
+   "at": [
+    -6.8,
+    3.6,
+    0.0
+   ],
+   "rot": 2.4,
+   "s": 1.5,
+   "with": [
+    "SB_Skirt_1"
+   ],
+   "role": "a lower answering mass in the left back corner"
+  },
+  {
+   "p": "kf_table_5",
+   "at": [
+    -1.2,
+    -3.7,
+    0.0
+   ],
+   "rot": 0.4,
+   "role": "colour accent near the sill"
+  },
+  {
+   "p": "kf_brain_2",
+   "at": [
+    1.6,
+    -3.8,
+    0.0
+   ],
+   "rot": 1.1,
+   "role": "near head, right of the lane"
+  },
+  {
+   "p": "kf_staghorn_3",
+   "at": [
+    3.2,
+    -3.0,
+    0.0
+   ],
+   "rot": 2.0,
+   "role": "thicket before the right stone"
+  },
+  {
+   "p": "kf_finger_4",
+   "at": [
+    -3.6,
+    -3.9,
+    0.0
+   ],
+   "rot": 0.2,
+   "role": "near left"
+  },
+  {
+   "p": "kf_boulder_1",
+   "at": [
+    0.3,
+    -2.4,
+    0.0
+   ],
+   "rot": 0.0,
+   "role": "mid lane head"
+  },
+  {
+   "p": "kf_coral_rubble",
+   "at": [
+    2.8,
+    1.2,
+    0.0
+   ],
+   "rot": 0.7,
+   "role": "rubble apron in the lane's far end"
+  },
+  {
+   "p": "kf_LG_seagrass_m2_1_1_L1_r",
+   "at": [
+    -5.0,
+    -2.4,
+    0.0
+   ],
+   "rot": 0.0,
+   "role": "seagrass bed, left front"
+  },
+  {
+   "p": "kf_LG_seagrass_m1_1_0_r",
+   "at": [
+    5.3,
+    -3.3,
+    0.0
+   ],
+   "rot": 0.5,
+   "role": "seagrass tuft, right front"
+  }
+ ]
+}

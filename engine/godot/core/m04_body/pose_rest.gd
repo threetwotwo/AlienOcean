@@ -18,8 +18,7 @@ extends RefCounted
 
 const BM := preload("res://core/m04_body/body_math.gd")
 
-const PELVIS_W := 0.160       # standing spans (Thalassa solve_walk_wade), see FIX spine
-const WAIST_C := 0.195
+## the standing spans pelvis-waist and waist-chest are the rig's (pelvis_waist_len, waist_chest_len; Route A lever 1)
 const PELV_UP := 0.075        # pelvis above the seat top (Thalassa stool: -0.295 against the cushion top -0.37)
 const THIGH_DROP := 0.14      # rad: seated thigh slope down from the hip when the feet hang
 const SHIN_FWD := 0.21        # rad: hanging shin forward of vertical
@@ -103,9 +102,9 @@ func solve_seat(dt: float, seat: Transform3D, kind: String, t: float, o := {}) -
 	var neck_t := so * Vector3(ln.x, PELV_UP + 0.560 + breath, pz + (-0.07 if is_stool else -0.06) + ln.y)
 	# FIX spine: Thalassa's directions, the standing lengths
 	var pelvis := pelvis_t
-	var waist := pelvis + (waist_t - pelvis_t).normalized() * PELVIS_W
-	var chest := waist + (chest_t - waist_t).normalized() * WAIST_C
-	var neck_a: Vector3 = chest + (neck_t - chest_t).normalized() * rig.NECK_LEN
+	var waist: Vector3 = pelvis + (waist_t - pelvis_t).normalized() * rig.pelvis_waist_len
+	var chest: Vector3 = waist + (chest_t - waist_t).normalized() * rig.waist_chest_len
+	var neck_a: Vector3 = chest + (neck_t - chest_t).normalized() * rig.neck_len
 	# ADAPT duck: pitch the trunk forward about the hips (her right axis); the spine bends, the pelvis keeps its tilt
 	var waist0 := waist
 	var dk: float = o.get("duck", 0.0)
@@ -173,9 +172,12 @@ func duck_for(dt: float, seat: Transform3D, env: Dictionary) -> float:
 		var pelvis := so * Vector3(0, PELV_UP, 0.02)
 		var X := so.basis.x
 		var a := 0.0
+		# the skull's centre over the pelvis: Thalassa's 0.66 for her 0.355 + 0.118 trunk and neck and the skull 0.10 up the
+		# head, moved by this body's (Route A lever 1)
+		var sk_up: float = 0.66 + (rig.pelvis_waist_len + rig.waist_chest_len + rig.neck_len + (rig.head_pt(Vector3(0, 0.10, 0)) as Vector3).y) - (0.355 + 0.118 + 0.10)
 		while a <= 1.0:
 			var rb := Basis(X, -a)
-			var skull: Vector3 = pelvis + rb * (so.basis.y * 0.66 - so.basis.z * 0.05)
+			var skull: Vector3 = pelvis + rb * (so.basis.y * sk_up - so.basis.z * 0.05)
 			var hit: Dictionary = q.call(skull, 0.15, null)
 			if hit.is_empty() or hit.dist > 0.13:
 				break
@@ -201,10 +203,10 @@ func solve_lie(dt: float, lie: Transform3D, pillow: Transform3D, t: float, o := 
 	var U := lo.basis.y
 	var Lx := lo.basis.x                # her left
 	var pelvis := pelv_t
-	var waist := pelvis + (waist_t - pelv_t).normalized() * PELVIS_W
+	var waist: Vector3 = pelvis + (waist_t - pelv_t).normalized() * rig.pelvis_waist_len
 	var rb := Basis(Lx, incline)        # pillow guard incline (raises the upper body)
-	var chest := waist + rb * (chest_t - waist_t).normalized() * WAIST_C
-	var neck_a: Vector3 = chest + rb * (neck_t - chest_t).normalized() * rig.NECK_LEN
+	var chest: Vector3 = waist + rb * (chest_t - waist_t).normalized() * rig.waist_chest_len
+	var neck_a: Vector3 = chest + rb * (neck_t - chest_t).normalized() * rig.neck_len
 	var spine := (neck_a - pelvis).normalized()
 	var right := U.cross(spine).normalized()
 	var belly := spine.cross(right).normalized()
@@ -272,7 +274,7 @@ func _pillow_pen(head_mat: Transform3D, lo: Transform3D, pillow: Transform3D) ->
 	var pq := inv * pillow.origin
 	var worst := Vector2(0.0, 0.3)
 	for pr in SKULL_PROBES:
-		var q: Vector3 = inv * (head_mat * pr)
+		var q: Vector3 = inv * (head_mat * (rig.head_pt(pr) as Vector3))
 		var surf := 0.008
 		if absf(q.x - pq.x) < PILLOW_HALF.x + 0.02 and absf(q.z - pq.z) < PILLOW_HALF.y + 0.02:
 			surf = pq.y + 0.008

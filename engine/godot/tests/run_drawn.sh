@@ -1,0 +1,38 @@
+#!/bin/bash
+# Drawn-frame checks on the other bodies (Gary 13 Dec: "fixes model agnostic, so nothing breaks when some newer model is
+# used"): the body stress suite on the MPFB mesh (AO_GIRL_BODY=mpfb) and on an odd-proportioned body (AO_BODY_ODD=1),
+# 60 Hz, each 119/119 and its drawn frames within tests/check_drawn_baseline.json. run_all.sh does the stand-in.
+# ~30 min per body on a 4-core cloud machine (the two run side by side). exit 0 = green.
+set -u
+cd "$(dirname "$0")/.."
+G=${GODOT:?set GODOT to the Godot binary}
+OUT=${OUT:-/tmp}/drawn
+mkdir -p "$OUT"; rc=0
+run() {   # tag env...
+  local tag=$1; shift
+  rm -rf "$OUT/$tag"
+  env BS_SKEL_DUMP="$OUT/$tag" "$@" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 > "$OUT/$tag.txt" 2>&1
+}
+run mpfb60 AO_GIRL_BODY=mpfb &
+run odd60 AO_BODY_ODD=1 &
+wait
+for tag in mpfb60 odd60; do
+  grep "M04 body stress tick" "$OUT/$tag.txt"
+  # (the odd body's cases still open on 15 Dec, tests/odd_body_open.txt: grips, bunk elbows and ride releases tuned on
+  # one body's lengths; a case not on the list must pass, and a listed one that passes is reported to come off it)
+  python3 - "$OUT/$tag.txt" "$tag" <<'PY' || { echo "FAIL body stress $tag"; rc=1; }
+import re, sys
+txt = open(sys.argv[1]).read()
+m = re.search(r"M04 body stress tick \d+: (\d+)/(\d+) PASS", txt)
+fails = set(re.findall(r"^FAIL  (\S+)", txt, re.M))
+open_ = set(open("tests/odd_body_open.txt").read().split()) if sys.argv[2] == "odd60" else set()
+for c in sorted(fails - open_): print("FAIL %s %s (not on the open list)" % (sys.argv[2], c))
+for c in sorted(open_ - fails): print("XPASS %s %s: take it off tests/odd_body_open.txt" % (sys.argv[2], c))
+sys.exit(0 if m and not (fails - open_) else 1)
+PY
+  python3 tests/check_drawn.py "$OUT/$tag" --baseline tests/check_drawn_baseline.json --tag $tag | grep -E "^FAIL|^    D" | head -10
+  python3 tests/check_drawn.py "$OUT/$tag" --baseline tests/check_drawn_baseline.json --tag $tag > /dev/null || { echo "FAIL drawn frames $tag"; rc=1; }
+  rm -rf "$OUT/$tag"
+done
+echo "== DRAWN result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
+exit $rc

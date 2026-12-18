@@ -6,11 +6,13 @@ extends Node3D
 
 const BM := preload("res://core/m04_body/body_math.gd")
 
-const CERAMIC_LIGHT := Color(0.91, 0.90, 0.88)
-const CERAMIC_MID := Color(0.83, 0.84, 0.84)
-const JOINT_SLATE := Color(0.42, 0.49, 0.54)
-const SOLE_SLATE := Color(0.34, 0.41, 0.46)
-const FACE_BAND := Color(0.24, 0.30, 0.35)
+## STAND-IN (R15): the stand-in paint, a mid warm grey as the skinned body's (body_skin.gd, r6: the white ceramic was
+## the brightest thing on screen)
+const CERAMIC_LIGHT := Color(0.42, 0.40, 0.37)
+const CERAMIC_MID := Color(0.38, 0.37, 0.35)
+const JOINT_SLATE := Color(0.21, 0.245, 0.27)
+const SOLE_SLATE := Color(0.17, 0.20, 0.23)
+const FACE_BAND := Color(0.12, 0.15, 0.17)
 
 var mat := ShaderMaterial.new()   # look/standin_lit*.gdshader: vertex colour + roughness + the screen AO (CORTAO)
 var parts := {}
@@ -22,6 +24,10 @@ var alpha := 1.0
 var use_skin := true
 var skin_body = null
 const BodySkin := preload("res://adapters/godot/body_skin.gd")
+## (Route A lever 2) the switch: AO_GIRL_BODY=mpfb skins the girl's real body (the MPFB 2 mesh, adapters/godot/body_model.gd) to
+## the same skeleton; unset (or the body's files missing: python3 tools/fetch_assets.py) = the stand-in above, as before
+static var GIRL_BODY := OS.get_environment("AO_GIRL_BODY")
+const BodyModel := preload("res://adapters/godot/body_model.gd")
 
 class MB:
 	var st := SurfaceTool.new()
@@ -112,7 +118,7 @@ static func _limb(r_top: float, r_mid: float, r_bot: float) -> ArrayMesh:
 
 func _ready() -> void:
 	SeaFloorMap.mark_mover(self)   # moves: never frozen into the sea floor map (the water drew stale copies, Gary 28 Nov)
-	mat.shader = load("res://look/standin_lit_2sided.gdshader"); mat.set_shader_parameter("roughness_v", 0.62)
+	mat.shader = load("res://look/standin_lit_2sided.gdshader"); mat.set_shader_parameter("roughness_v", 0.6)
 	var meshes := {}
 	var jm := MB.new(); jm.sphere(Vector3.ZERO, Vector3.ONE * 0.92, 14, 10, JOINT_SLATE); joint_mesh = jm.mesh()
 	var head := MB.new()
@@ -182,6 +188,22 @@ func _joint(i: int, p: Vector3, r: float) -> void:
 ## globals, possibly after this node is ready, so the swap is made on the first apply that finds them. The tests' plain
 ## worlds have no water globals and keep the standard material.
 var water_mat_done := false
+## Style A (plans/look/STYLE_AB.md switch: AO_STYLE=nemo, unset = look/body_surface.gdshader as today; Gary picked A 12 Dec,
+## the abzu candidate dropped): the STAND-IN body's matte neoprene suit (look/body_style_nemo.gdshader; region masks from
+## BodySkin) under the scene's nemo light law with the rock's own values (DressCell: wrap 0.25, light net 0.6).
+static var STYLE := OS.get_environment("AO_STYLE")
+const STYLE_SHADER := {"nemo": "res://look/body_style_nemo.gdshader"}
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.0}}     # (A3) light net 1.0: at the rock's 0.6 the dark suit showed no dapple (the net multiplies the sun share, small on a dark matte body)
+## Suit candidates on top of style A (AO_GIRL_SUIT=<name>, unset = the shader's defaults, today's A21 suit). Each is one lever
+## for the coherence lead's blind pairwise run (gap plan rule: girl look lands only after a confirmed blind win).
+## a22 (13 Dec, critic_fable_a1_recheck_a21): A21's pale suit sat at the water/sand value and read as clay; A1's darker teal
+## was the value focus. Suit value back ~halfway toward A3 (0.47x A4, same hue), A21's soft sheen/roughness and the coral
+## stripe kept, and a softer, wider water rim (falloff power 3 -> 2, x1.4: 0.25 -> 0.35, as the lead ran it) so the darker body keeps an edge in shade.
+static var SUIT := OS.get_environment("AO_GIRL_SUIT")
+## a23 (14 Dec) WON blind vs A32 in both runs (papers/process/coherence/style_a1/a46/critic_fable_a46_suit.md) and is now the
+## shader's default. a32 keeps the suit it replaced (A4 value, A5 sheen, A2 trim) for before/after pairs.
+const SUIT_PARAMS := {"a22": {"suit_col": Vector3(0.0225, 0.106, 0.150), "water_rim_k": 0.35, "water_rim_pow": 2.0},
+	"a32": {"suit_col": Vector3(0.048, 0.225, 0.320), "suit_roughness": 0.75, "sheen_k": 0.35, "panel_col": Vector3(0.36, 0.17, 0.11)}}
 func _water_material() -> void:
 	water_mat_done = true
 	# WorldRoot.declare_globals sets this meta once the water_* globals exist (global_shader_parameter_get_list is an
@@ -189,10 +211,16 @@ func _water_material() -> void:
 	if not Engine.has_meta("water_globals"):
 		water_mat_done = false
 		return
-	var sm := ShaderMaterial.new(); sm.shader = load("res://look/body_surface.gdshader")
+	var sm := ShaderMaterial.new(); sm.shader = load(STYLE_SHADER.get(STYLE, "res://look/body_surface.gdshader"))
+	for k in STYLE_LIGHT.get(STYLE, {}): sm.set_shader_parameter(k, STYLE_LIGHT[STYLE][k])
+	if STYLE == "nemo":
+		for k in SUIT_PARAMS.get(SUIT, {}): sm.set_shader_parameter(k, SUIT_PARAMS[SUIT][k])
 	var stack: Array = [self]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
+		if n == skin_body and n.has_method("take_water_material"):     # (lever 2) the real body: its masks in vertex colour
+			n.take_water_material(sm)
+			continue
 		if n is MeshInstance3D: (n as MeshInstance3D).material_override = sm
 		stack.append_array(n.get_children())
 
@@ -201,7 +229,7 @@ func apply(pose: Dictionary, show_head := true) -> void:
 	var skinned: bool = use_skin and show_head and pose.has("skel")
 	if skinned:
 		if skin_body == null:
-			skin_body = BodySkin.new()
+			skin_body = BodyModel.new() if GIRL_BODY == "mpfb" and BodyModel.available() else BodySkin.new()
 			add_child(skin_body)
 			water_mat_done = false     # (the skin's mesh takes the water material too)
 		skin_body.visible = true

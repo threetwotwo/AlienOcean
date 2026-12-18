@@ -89,7 +89,30 @@ def model(C, V, raw_record, bone_list):
                 stations=st, breathing=rr.get('breathing'), finsRig={}, soft=[], src=dict(cage=C.get('species'), from_='creature_maker swim_clip'))
 
 
-def fin_lag(clip, C, bone_list, lag, flex, loop=True, flex_max=FLEX_MAX_DEG):
+PEC_FLICK_DEG = 10.0    # DEFAULT, ESTIMATE: a resting ray fan (the pectoral) lifts this far off its rest about its row of ray heads once a beat
+                        # and lays back (cruising body-caudal swimmers hold the pectorals adducted and flick them: Gary's aquarium clip,
+                        # refs/aquarium_dec11 s08-s13; Fable rubric 11 Dec M-c: "pectoral and pelvic identical in every swim frame")
+PEC_FAN_SHARE = 0.25    # DEFAULT, ESTIMATE: ... and its end rays open apart by this share of the fan's rest spread (first ray to last) about the
+                        # fin's normal at its base (a fan's own width sets how far it can open: a sickle opens a few degrees, a round
+                        # fan twenty: a fixed angle would double a sickle's spread), the rays
+                        # between by their place in the fan: the fan opens with the flick and closes back to rest (narrower), each ray
+                        # turning about its head. Opening only: closing past rest swings the lower rays up the flank into the body
+PEC_OPEN_FIRST = 0.5    # DEFAULT: the share of that opening the first ray takes (turning away from the last, up the flank); the last ray the
+                        # rest (down toward the belly: all of it there presses the lower rays into a round belly, grouper 0.15 % SL)
+
+
+def fan_axes(f, sg):
+    """a ray fan's axes (record frame, unit): its row of heads (first to last head) and its normal at the base (cells over the
+    base half, area-weighted, to the fin's own side), the last ray's head (the tip bone's pivot), the first and the last ray's tips."""
+    from .rig import fan_card
+    G = np.asarray(f['V'], float)[:fan_card(f)].reshape(-1, int(f['fan']['cols']), 3); hd = G[0, -1]
+    a = G[0, -1] - G[0, 0]; a /= np.linalg.norm(a) + 1e-15
+    h = max(2, len(G) // 2); n = np.cross(G[1:h, 1:] - G[:h - 1, :-1], G[1:h, :-1] - G[:h - 1, 1:]).reshape(-1, 3).sum(0)
+    n *= np.sign(n[2] * sg) or 1.0; n /= np.linalg.norm(n) + 1e-15
+    return a, n, hd, G[-1, 0], G[-1, -1]
+
+
+def fin_lag(clip, C, bone_list, lag, flex, loop=True, flex_max=FLEX_MAX_DEG, active=True):
     """the fin chains' frames, added to a body clip. clip = (names, rest, W, Q) of body_frames; bone_list holds rig.fin_bones (those
     with a 'fin' key); lag {fin: the tip's delay, in turns of the clip when it loops (one beat), else in keys}, flex {fin: share}.
     Rule, per chain bone b with tip point p (carried rigidly by the chain's spine bone) and u the unit line from the chain's root to
@@ -109,19 +132,46 @@ def fin_lag(clip, C, bone_list, lag, flex, loop=True, flex_max=FLEX_MAX_DEG):
         root = b
         while root['parent'] in by: root = by[root['parent']]
         ps = names.index(bj[root['parent']]); Rs = Rt.from_quat(Q[:, ps]); h0 = to(root['head']); hb, tb = to(b['head']), to(b['tail'])
-        ln = float(np.linalg.norm(tb - h0)); u = (tb - h0) / ln
-        carried = W[:, ps] + Rs.apply(tb - rest[ps])                                  # the tip, were the fin a board
-        k = int(round(lag[b['fin']] * (b['level'] + 1) / b['levels'] * n)) if loop else int(round(lag[b['fin']] * (b['level'] + 1) / b['levels']))
+        tl = tb
+        if b.get('fan'):                                                # a fan trails as one: both end rays turn by the trail of the fan's middle
+            pair = [c for c in fb if c['fin'] == b['fin']]; h0 = np.mean([to(c['head']) for c in pair], 0); tl = np.mean([to(c['tail']) for c in pair], 0)
+        ln = float(np.linalg.norm(tl - h0)); u = (tl - h0) / ln
+        carried = W[:, ps] + Rs.apply(tl - rest[ps])                                  # the tip, were the fin a board
+        lv = 1.0 if b.get('fan') else (b['level'] + 1) / b['levels']       # a fan's two end rays trail alike (they open only by the stroke)
+        k = int(round(lag[b['fin']] * lv * n)) if loop else int(round(lag[b['fin']] * lv))
         d = Rs.inv().apply(carried[back(k)] - carried)
-        om = flex[b['fin']] * (b['level'] + 1) / b['levels'] * np.cross(u, d) / ln; a = np.linalg.norm(om, axis=1, keepdims=True)
-        om = om * np.where(a > 1e-12, cap * np.tanh(a / cap) / np.maximum(a, 1e-12), 1.0); Rb = Rt.from_rotvec(om)
-        if b['parent'] in by: pl, pR, ph = st[b['parent']]; hl = pl + pR.apply(hb - ph)       # its head rides the bone before it
+        om = flex[b['fin']] * lv * np.cross(u, d) / ln; a = np.linalg.norm(om, axis=1, keepdims=True)
+        om = om * np.where(a > 1e-12, cap * np.tanh(a / cap) / np.maximum(a, 1e-12), 1.0)
+        dE = lambda v: np.array([-v[0], v[1], -v[2]]) / (np.linalg.norm(v) + 1e-15)      # record -> engine (a proper rotation)
+        if b.get('fan'):
+            fz = C['fins'][b['fin']]; sgf = 1.0 if b['fin'].endswith('_L') else -1.0; ax_, nz_, hd_, t0_, t1_ = fan_axes(fz, sgf)
+            def turn(p, axis, ang):
+                return Rt.from_rotvec(axis * ang).apply(p - hd_) + hd_
+            s_f = 1.0 if abs(turn(t0_, ax_, 0.05)[2]) > abs(t0_[2]) else -1.0          # (the head row's axis passes both pivots)
+            # a resting fan lies along the flank: the trail may lift it off the body but not press it in (the body stops it), so the
+            # trail's turn about the row of heads is kept only on the lifting side
+            ea = dE(ax_) * s_f; om = om - np.minimum(om @ ea, 0.0)[:, None] * ea[None]
+        Rb = Rt.from_rotvec(om); Rl = Rb
+        if b.get('fan') and active:
+            # the ray fan's own stroke (critic loop round 5): once a beat it lifts PEC_FLICK_DEG about its row of heads and opens its
+            # end rays apart by PEC_FAN_SHARE of its spread about its base normal, from rest and back (0.5 - 0.5 cos: rest at the loop's ends)
+            ang0 = lambda q: np.arccos(np.clip((q - hd_) @ (t0_ - hd_) / (np.linalg.norm(q - hd_) * np.linalg.norm(t0_ - hd_) + 1e-15), -1, 1))
+            s_o = 1.0 if ang0(turn(t1_, nz_, 0.05)) > ang0(t1_) else -1.0
+            G_ = np.asarray(fz['V'], float)[:rig.fan_card(fz)].reshape(-1, int(fz['fan']['cols']), 3); m_ = G_[0].mean(0)
+            sp_ = float(np.arccos(np.clip((t0_ - m_) @ (t1_ - m_) / (np.linalg.norm(t0_ - m_) * np.linalg.norm(t1_ - m_) + 1e-15), -1, 1)))   # rest spread (rad), as PR6 reads it
+            ph = np.arange(nF) / max(n, 1); st_ = 0.5 - 0.5 * np.cos(2 * np.pi * ph)
+            Rf = Rt.from_rotvec(np.outer(st_ * s_f * math.radians(PEC_FLICK_DEG), dE(ax_)))
+            hs = PEC_OPEN_FIRST if b['level'] == 0 else 1.0 - PEC_OPEN_FIRST; so = -s_o if b['level'] == 0 else s_o   # the end rays open apart
+            Rb = Rf * Rt.from_rotvec(np.outer(st_ * so * hs * PEC_FAN_SHARE * sp_, dE(nz_))) * Rb
+        if b['parent'] in by and not b.get('fan'): pl, pR, ph = st[b['parent']]; hl = pl + pR.apply(hb - ph)   # its head rides the bone before it
+        elif b.get('fan'): hl = np.broadcast_to(hb, (nF, 3))                          # a fan's end rays turn about their own heads, on the girdle
         else: hl = np.broadcast_to(h0, (nF, 3))
         st[b['name']] = (hl, Rb, hb)
         end = W[:, ps] + Rs.apply(hl + Rb.apply(tb - hb) - rest[ps])
         addN += [b['name'], b['name'] + '_end']; addR += [hb, tb]; addW += [W[:, ps] + Rs.apply(hl - rest[ps]), end]; addQ += [(Rs * Rb).as_quat()] * 2
-        meas[b['name']] = dict(flex_peak_deg=round(float(np.degrees(np.linalg.norm(Rb.as_rotvec(), axis=1).max())), 3),
-                               tip_lag_turns=round(_lag(carried, end, loop), 4) if loop else None,
+        meas[b['name']] = dict(flex_peak_deg=round(float(np.degrees(np.linalg.norm(Rl.as_rotvec(), axis=1).max())), 3),
+                               stroke_peak_deg=round(float(np.degrees(np.linalg.norm((Rb * Rl.inv()).as_rotvec(), axis=1).max())), 3),
+                               tip_lag_turns=round(_lag(carried, W[:, ps] + Rs.apply(((h0 + Rl.apply(tl - h0)) if b.get('fan') else (hl + Rl.apply(tb - hb))) - rest[ps]), loop), 4) if loop else None,   # (the trail alone; the stroke is the fin's own)
                                tip_swing_BL=round(float(np.ptp(end, 0).max() / 2 / L), 5), fin=b['fin'], level=b['level'])
     if not fb: return (names, rest, W, Q), meas
     return (names + addN, np.vstack([rest, np.array(addR)]), np.concatenate([W, np.stack(addW, 1)], 1), np.concatenate([Q, np.stack(addQ, 1)], 1)), meas
@@ -145,6 +195,77 @@ def joint_mats(clip):
         R = Rt.from_quat(np.asarray(Q)[:, i]).as_matrix(); M = np.zeros((len(R), 4, 4)); M[:, :3, :3] = R; M[:, 3, 3] = 1
         M[:, :3, 3] = np.asarray(W)[:, i] - R @ np.asarray(rest[i]); out[nm] = M
     return out
+
+
+PR6_OPEN_MIN = 0.10     # DEFAULT: over the swim loop a ray fan opens by at least this share of its rest spread and closes back to it (the fold
+                        # narrows the fan: rays turn about their heads)
+PR6_LEN_TOL = 0.05      # DEFAULT: ... while its first and last rays keep their lengths within this share (a fold, not a stretch) ...
+PR6_HEAD_MAX = 0.002    # DEFAULT (SL): ... and its row of heads stays within this of its rest place on the body (the heads sit on the girdle)
+PR7_MOVE_MIN = 0.02     # DEFAULT (SL): the fin's margin moves at least this far against the body between swim frames (Fable 11 Dec M-c: fins
+                        # rigid while swimming, pectoral and pelvic the same in every frame)
+PR7_IN_MAX = 0.001      # DEFAULT (SL): and no blade vertex (T >= 0.3) goes further than this deeper under the body's skin than at rest in
+                        # any key (its height over its own 3 nearest skin vertices' tangent planes, the same vertices posed in every key:
+                        # a nearest vertex re-picked per key jumps between the coarse cage's planes by ~0.4 % SL)
+
+
+def fan_stroke_check(C, V, M, bj, Wt=None, par=None):
+    """PR6, PR7 on the swim loop (numpy linear blend skinning of each ray fan's card through every key, in the frame of the spine
+    bone that carries its root): PR6 the fan opens by PR6_OPEN_MIN of its rest spread (angle first ray to last ray at the middle
+    of the heads) and closes back, its end rays keep their lengths, its heads stay put; PR7 its margin moves PR7_MOVE_MIN against
+    the body and its blade stays out of the skin (the skin skinned through the same keys by the body weights Wt, in the same frame;
+    without Wt the rest skin). Fins that are not ray fans are not read (no rows: {})."""
+    fans = [k for k, f in C['fins'].items() if f.get('fan')]
+    if not fans: return {}
+    m = C['SL_mm'] / 1000.0; to = lambda P: np.c_[-P[:, 0] * m, P[:, 1] * m, -P[:, 2] * m, np.ones(len(P))]; back = lambda Q: np.stack([-Q[..., 0], Q[..., 1], -Q[..., 2]], -1) / m
+    skin = sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t in SKIN_TAGS for v in f)); Vs = np.asarray(V, float)
+    VN = np.zeros_like(Vs)
+    for f, t in zip(C['faces'], C['ftag']):
+        if t in SKIN_TAGS and len(f) >= 3: VN[f] += np.cross(Vs[f[1]] - Vs[f[0]], Vs[f[2]] - Vs[f[0]])
+    VN /= np.linalg.norm(VN, axis=1, keepdims=True) + 1e-15; skin = np.asarray(skin)[::3]; Ps, Ns = Vs[skin], VN[skin]
+    Wj = {}
+    for nm, w in (Wt or {}).items():                                  # body weights onto the clip's joints (a head bone rides its spine bone)
+        while nm not in bj and par and nm in par: nm = par[nm]
+        if nm in bj: Wj[bj[nm]] = Wj.get(bj[nm], 0) + np.asarray(w)[skin]
+    def posed(sel):                                                   # skin points and normals through every key (record frame, rest when no weights)
+        Q, Nq = Ps[sel], Ns[sel]
+        if not Wj: return np.broadcast_to(Q, (1,) + Q.shape), np.broadcast_to(Nq, (1,) + Nq.shape)
+        Qh, Nh = to(Q), np.c_[-Nq[:, 0], Nq[:, 1], -Nq[:, 2], np.zeros(len(Nq))]
+        pq = sum(w[sel][None, :, None] * np.einsum('fij,vj->fvi', M[nm], Qh) for nm, w in Wj.items() if np.any(w[sel]))
+        pn = sum(w[sel][None, :, None] * np.einsum('fij,vj->fvi', M[nm], Nh) for nm, w in Wj.items() if np.any(w[sel]))
+        return pq, pn
+    rows = {}
+    for k in fans:
+        f = C['fins'][k]; n0 = rig.fan_card(f); nc = int(f['fan']['cols']); P = np.asarray(f['V'], float)[:n0]; T = np.asarray(f['T'], float)[:n0]
+        g = rig.fin_groups(C, k); Ph = to(P)
+        joint = lambda nm: bj.get(nm, nm)
+        sk = sum(np.asarray(w)[:n0][None, :, None] * np.einsum('fij,vj->fvi', M[joint(nm)], Ph)[..., :3] for nm, w in g.items() if np.any(w))
+        pb = f'spine_{rig.spine_index(C, float(P[:nc, 0].mean())):02d}'; Mi = np.linalg.inv(M[joint(pb)])
+        Pc = back(np.einsum('fij,fvj->fvi', Mi, np.concatenate([sk, np.ones(sk.shape[:2] + (1,))], -1))[..., :3])    # record frame, carried
+        G = np.concatenate([P[None], Pc]).reshape(len(Pc) + 1, -1, nc, 3); hd = P[:nc].mean(0)      # [0]: the rest card
+        a0, a1 = G[:, -1, 0] - hd, G[:, -1, -1] - hd
+        spread = np.degrees(np.arccos(np.clip((a0 * a1).sum(1) / (np.linalg.norm(a0, axis=1) * np.linalg.norm(a1, axis=1) + 1e-15), -1, 1)))
+        l0, l1 = np.linalg.norm(G[:, -1, 0] - G[:, 0, 0], axis=1), np.linalg.norm(G[:, -1, -1] - G[:, 0, -1], axis=1)
+        dlen = float(max(np.ptp(l0) / l0[0], np.ptp(l1) / l1[0])); head = float(np.linalg.norm(G[1:, 0] - P[:nc][None], axis=-1).max())
+        opn = float((spread.max() - spread[0]) / max(spread[0], 1e-9)); closes = bool(abs(spread[-1] - spread[0]) <= 0.02 * spread[0])
+        edge = T >= T.max() - 1e-6; move = float(np.linalg.norm(Pc[:, edge] - P[edge][None], axis=-1).max())
+        bl = T >= 0.3; near = np.linalg.norm(Ps[:, None] - P[None, bl], axis=-1).min(1) <= 2 * float(np.ptp(P, 0).max())
+        pq, pn = posed(near); depth = 0.0
+        jn = np.argsort(((P[bl][:, None, :] - Ps[near][None]) ** 2).sum(-1), axis=1)[:, :3]   # each blade point's skin patch: its 3 nearest
+        def plane(Q, Sq, Sn):                                         # skin vertices at rest, the same ones in every key; mean height over
+            return ((Q[:, None] - Sq[jn]) * Sn[jn]).sum(-1).mean(1)   # their tangent planes
+        d0 = np.minimum(plane(P[bl], Ps[near], Ns[near]), 0.0)        # at rest (the rest sheet's own stand-off is PB's and PF's)
+        for i in range(len(Pc)):                                      # each key against its own skin, carried into the root's frame
+            if len(pq) > 1:
+                Sq = back(np.einsum('ij,vj->vi', Mi[i], pq[i])); Sn = back(np.einsum('ij,vj->vi', Mi[i], pn[i]) * np.r_[1, 1, 1, 0]) * m
+                Sn /= np.linalg.norm(Sn, axis=1, keepdims=True) + 1e-15
+            else: Sq, Sn = Ps[near], Ns[near]
+            dd = np.minimum(plane(Pc[i, bl], Sq, Sn), 0.0) - d0          # how much further under the skin's plane than at rest
+            depth = max(depth, float(-min(0.0, dd.min())))
+        rows[k] = dict( spread_rest_deg=round(float(spread[0]), 1), spread_max_deg=round(float(spread.max()), 1), open_share=round(opn, 3), closes=closes,
+                       ray_len_change=round(dlen, 4), head_move_pctSL=round(head * 100, 3), margin_move_pctSL=round(move * 100, 2), under_skin_pctSL=round(depth * 100, 3))
+        rows[k]['PR6_pass'] = bool(opn >= PR6_OPEN_MIN and closes and dlen <= PR6_LEN_TOL and head <= PR6_HEAD_MAX)
+        rows[k]['PR7_pass'] = bool(move >= PR7_MOVE_MIN and depth <= PR7_IN_MAX)
+    return dict(PR6_fan=rows, PR6_pass=all(r['PR6_pass'] for r in rows.values()), PR7_pass=all(r['PR7_pass'] for r in rows.values()))
 
 
 def rig_checks(C, V, Wt, bone_list, SW, fin_fault=None, head=None):
@@ -173,12 +294,18 @@ def rig_checks(C, V, Wt, bone_list, SW, fin_fault=None, head=None):
         g = rig.fin_groups(C, k, fin_fault); T = np.asarray(C['fins'][k]['T'], float); edge = T >= T.max() - 1e-6
         last = [b['name'] for b in ch if b['level'] == max(c['level'] for c in ch)] if ch else []
         tw = float(sum(g.get(nm, np.zeros(len(T))) for nm in last)[edge].min()) if last else 0.0
+        if paired and C['fins'][k].get('fan') and len(ch) == 2:
+            # a ray fan's two bones are its two sides (rig.fin_bones): the edge is carried by the fin's own bones, the first ray's tip
+            # by the root bone and the last ray's by the tip bone (the planted 'rigid', all on the root bone, leaves the last ray to none)
+            nc_ = int(C['fins'][k]['fan']['cols']); n0_ = rig.fan_card(C['fins'][k]); gr, gt = g.get(f'fin_{k}_root', 0 * T), g.get(f'fin_{k}_tip', 0 * T)
+            tw = float(min((gr + gt)[edge].min(), gr[n0_ - nc_], gt[n0_ - 1]))
         ms = [fm.get(nm, {}) for nm in last]; flex = min((q.get('flex_peak_deg', 0.0) for q in ms), default=0.0); lagt = min((q.get('tip_lag_turns') or 0.0 for q in ms), default=0.0)
         row = dict(bones=[b['name'] for b in ch], edge_weight_min=round(tw, 3), flex_peak_deg=flex, tip_lag_turns=lagt)
         fmin = RG2_FLEX_MIN if paired else RG3_FLEX_MIN
         row['pass'] = bool(len(ch) >= (2 if paired else 3) and tw >= RG_TIP_W_MIN and flex >= fmin and lagt >= RG_LAG_MIN and flex <= FLEX_MAX_DEG + 1e-6)
         (rows2 if paired else rows3)[k] = row
-    R['RG2_paired'] = rows2; R['RG2_pass'] = all(r['pass'] for r in rows2.values())                 # a fish with no paired fins has none to flex
+    R['RG2_paired'] = rows2; R['RG2_pass'] = all(r['pass'] for r in rows2.values())
+    R.update(fan_stroke_check(C, V, M, bj, Wt, par))                 # a fish with no paired fins has none to flex
     R['RG3_caudal'] = rows3; R['RG3_pass'] = bool(rows3) and all(r['pass'] for r in rows3.values())
     R['RG_pass'] = bool(R['RG1_pass'] and R['RG2_pass'] and R['RG3_pass'])
     return R
@@ -241,7 +368,7 @@ def clips(C, V, raw_record, bone_list, checks=None, fin_fault=None):
     fl = G.get('finLife', {}); lag_p = float(g.get('pecLag', PAIRED_LAG_DEG)) / 360.0; lag_c = float((g.get('finLife') or fl).get('tailLag', CAUDAL_LAG))
     lag = {b['fin']: (lag_p if b['fin'].startswith(rig.PAIRED) else lag_c) for b in bone_list if b.get('fin')}
     flex = {k: (PAIRED_FLEX if k.startswith(rig.PAIRED) else CAUDAL_FLEX) * (0.0 if fin_fault == 'board' else 1.0) for k in lag}
-    body_swim = swim; swim, fin_meas = fin_lag(swim, C, bone_list, lag, flex)
+    body_swim = swim; swim, fin_meas = fin_lag(swim, C, bone_list, lag, flex, active=fin_fault not in ('board', 'nofold'))
     # one breath at rest
     Rb0 = run_engine(M, 0.0, 0.2, 30, 0.0, breath=True); br = float(Rb0['breathRate'])
     Tb = 1.0 / br; fpsb = max(24, math.ceil(KEY_HZ * Tb)) / Tb

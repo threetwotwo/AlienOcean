@@ -31,6 +31,9 @@ uniform vec3 col_old : source_color = vec3(0.50, 0.52, 0.28);    // aged, epiphy
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 // key frame look (tools/lagoon_dress/kf_paint.py grass + the rig's add_sway): every blade droops, pale margins, browning tips
 uniform float droop = 0.75;   // tape grass lies over downstream: arches, not spikes           // share of blade length the tip hangs over at rest (stiffness 1); the key frame meadow droops
+uniform vec3 backlight_tint = vec3(0.55, 0.75, 0.30);   // light through the blade (A18: looking toward the sun, gate view, this yellow tint turned the meadow tan)
+uniform float root_dust = 0.0;          // share of sand tint on the lowest ~10 % of the blade (blind A11: dark stubs on the sand)
+uniform vec3 root_dust_c : source_color = vec3(0.62, 0.60, 0.48);
 uniform float tile_col_mix = 0.35;     // how much the dressing's own vertex colour sets the base (0 = palette only)
 uniform float saturation = 1.0;       // kf_paint used 1.2; the Mac read lime and noisy (Gary 28 Nov), so the palette carries it
 uniform vec3 col_margin : source_color = vec3(0.851, 0.902, 0.627);   // #d9e6a0 leaf margins
@@ -107,6 +110,7 @@ void vertex() {
 }
 
 void fragment() {
+	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	vec3 c = mix(col_root, col_mid, smoothstep(0.0, 0.45, h01));
 	c = mix(c, mix(col_tip, col_old, step(0.72, age)), smoothstep(0.55, 1.0, h01));
 	c *= 0.8 + 0.4 * hue;
@@ -121,11 +125,12 @@ void fragment() {
 	c = mix(c, col_brown, age * smoothstep(0.6, 1.0, h01) * 0.45);
 	float edge = 1.0 - smoothstep(0.0, 0.10, min(edge_u, 1.0 - edge_u));
 	c = mix(c, col_margin, 0.25 * edge);
+	c = mix(c, root_dust_c, root_dust * (1.0 - smoothstep(0.0, 0.15, h01)));
 	ALBEDO = c;
 	ROUGHNESS = 0.7;
 	SPECULAR = 0.15;
 	RIM = 0.35; RIM_TINT = 0.6;                                     // velvet sheen at grazing angles
-	BACKLIGHT = c * vec3(0.55, 0.75, 0.30) * (0.3 + 0.7 * h01);   // light through the blade
+	BACKLIGHT = c * backlight_tint * (0.3 + 0.7 * h01);   // light through the blade
 	AO = mix(0.6, 1.0, smoothstep(0.0, 0.7, h01));                 // the meadow's own shade at the roots
 	AO_LIGHT_AFFECT = 0.6;
 	float z = max(water_y - wpos.y, 0.0);
@@ -143,7 +148,7 @@ void light() {
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
-	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }   // a local light (the test lamp): only the water between
+	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = w_box_level(wpos) > -1e8 ? caustic_sun(wpos, w_box_level(wpos) - wpos.y, vec3(0.0, 1.0, 0.0), px, TIME, caustic_strength) : 1.0; }   // a local light (the test lamp): only the water between
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
 	// wrapped diffuse (thin blades take light on both faces) + the backlight path Godot adds from BACKLIGHT
