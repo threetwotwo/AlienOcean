@@ -4,6 +4,7 @@
 extends Node
 
 const Tank := preload("res://sandboxes/aquarium/tank.gd")
+const SchoolSpecies := preload("res://core/m31_school/school_species.gd")
 
 var g: GameRoot
 var tank: Node3D
@@ -57,7 +58,9 @@ static func make_game(prof: Dictionary, t: Node3D) -> GameRoot:
 		# a tank is closed water: every school keeps to a home sized to its tank (open-water species carry no tether, so
 		# in a tank they swam until a wall stopped them and stayed there, out of the window's view)
 		var par: Dictionary = s.get("params", {}).duplicate()
-		if not par.has("R_home_m") and not par.has("R_home"):
+		# only species whose record carries no home of its own (18 Dec: the damsel's 0.8 m over its coral was overwritten)
+		var rec_home := float(SchoolSpecies.params(String(s.species)).get("R_home", 0.0))
+		if not par.has("R_home_m") and not par.has("R_home") and rec_home <= 0.0:
 			var ts: Vector3 = t.tank_size(String(s.get("tank", "")))
 			par["R_home_m"] = 0.25 * minf(ts.x, ts.z)
 		gr.schools.append({"species": String(s.species), "count": int(s.count), "seed": int(s.seed),

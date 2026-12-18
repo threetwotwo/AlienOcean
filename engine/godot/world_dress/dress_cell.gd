@@ -298,6 +298,9 @@ func _aabb_world(holder: Node3D) -> AABB:
 			out = bb if first else out.merge(bb); first = false
 	return out
 
+## Seat rays see the static world only (layer 1: sand, rock, terrain). Movers live on layer 2 (the girl, blockout riders,
+## creatures): 18 Dec an aquarium table coral was seated 3.37 m up on the manta blockout swimming over it at build time.
+const GROUND_MASK := 1
 var _moved := {}
 var stalk_keep := OS.get_environment("AO_STALK_KEEP") != "0"   # on since baseline A35 (14 Dec, won blind vs A32 both runs, critic_fable_a48_stalk_keep): stalked corals keep their seat when their skirt is laid (see seat()); AO_STALK_KEEP=0 off for pairs
 var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lever 1): rock foot blends into the real ground height (join_f)
@@ -316,6 +319,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var ay := anchor_xform.origin.y
 		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, ay + seat_span.x, probe.z), Vector3(probe.x, ay - seat_span.y, probe.z))
 		q.collide_with_areas = false
+		q.collision_mask = GROUND_MASK
 		var excl := []
 		var hard := String(e.item.get("seat", "")) == "hard"   # rests on whatever hard ground is under it: rock (seated above) or sand (key frame v7)
 		for x in items:
@@ -338,7 +342,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		for key in ["at", "look"]:
 			var w := to_world(manifest.cams[cn][key])
 			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, anchor_xform.origin.y + seat_span.x, w.z), Vector3(w.x, anchor_xform.origin.y - seat_span.y, w.z))
-			q2.exclude = excl2; q2.collide_with_areas = false
+			q2.exclude = excl2; q2.collide_with_areas = false; q2.collision_mask = GROUND_MASK
 			var hit2 := space.intersect_ray(q2)
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)
 		_cam_ground[cn] = g

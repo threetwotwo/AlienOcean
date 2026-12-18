@@ -234,6 +234,7 @@ uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three ta
 uniform int env_n = 0;
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
 #include "res://look/creature_light.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
 // the three tables blended at U: linear between the two nearest speeds, end tables held outside (export r2 rule)
 float row_a(int i, float u01, float u12, bool hi) { return hi ? mix(env_a1[i], env_a2[i], u12) : mix(env_a0[i], env_a1[i], u01); }
@@ -301,6 +302,7 @@ void vertex() {
 	cl_pn = (MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz;
 	cl_wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;   // the swum normal before any normal map (belly_lift's smooth facing)
 	cl_side = (MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz;   // round A5: the fish's own side (object z turned by the midline slope)
+	PORT_VIEW(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 void fragment() {
