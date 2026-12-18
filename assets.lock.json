@@ -3332,6 +3332,20 @@
    "bytes": 533540,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "rock_head.py 0.4.0 r7e (S14/S18/S24a tilt .07 bandvar .3 seat>=1.5; P3 spire seed 135) + export_pieces V8_HEADS AO_PAINT_TRIAL=v8b"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_dome_8_v99.glb",
+   "md5": "2df47cc3de185fd85e8f9fc13e45bcca",
+   "bytes": 303604,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "life/colony_maker colony_v99.js (md5 f3dc8022) brain_dome id at mid, scale 1 -> engine/godot/tools/lagoon_dress/coral_scene.py paint AO_STYLE=nemo AO_CORAL_PAL=v99 (18 Dec, lead layout v0.4.24)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_brain_dome_1_v99.glb",
+   "md5": "00f17d473765a359be5d954fcb4c777e",
+   "bytes": 298096,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "life/colony_maker colony_v99.js (md5 f3dc8022) brain_dome id at mid, scale 1 -> engine/godot/tools/lagoon_dress/coral_scene.py paint AO_STYLE=nemo AO_CORAL_PAL=v99 (18 Dec, lead layout v0.4.24)"
   }
  ]
 }

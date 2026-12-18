@@ -72,14 +72,15 @@ CORAL_PAL['v94'] = dict(CORAL_PAL['v93'])   # colony.js v94 staghorn family (thi
 CORAL_PAL['v95'] = dict(CORAL_PAL['v94'])   # colony.js v95: lighter holdfast foot + less pale staghorn tissue (colour only)
 CORAL_PAL['v97'] = dict(CORAL_PAL['v95'])   # colony.js v97: staghorn_crown, brain_dome (v96), finger -25 % sat
 CORAL_PAL['v98'] = dict(CORAL_PAL['v97'])   # colony.js v98: finger half v77 saturation, crown alts apart (colour only)
-VC_DIRECT = {'v94': ('staghorn',), 'v95': ('staghorn',), 'v97': ('staghorn', 'brain', 'finger'), 'v98': ('staghorn', 'brain', 'finger')}.get(os.environ.get('AO_CORAL_PAL', ''), ())   # v94: the colony's own COLOR_0 IS the paint (part 6 holdfast = dead-limestone foot, 34 % lavender alt by seed, rubble limestone): kf_paint's kind gradient would turn the foot back into tissue
-PAL_GROOVE = {'v84': {'cathedral': '#5e7474', 'brain': '#7e6046'}, 'v86': {'brain': '#7e6046'}, 'v88': {'brain': '#7e6046'}, 'v89': {'brain': '#7e6046'}, 'v93': {'brain': '#7e6046', 'staghorn': '#9a8e76'}, 'v94': {'brain': '#7e6046'}, 'v95': {'brain': '#7e6046'}, 'v97': {}, 'v98': {}}.get(os.environ.get('AO_CORAL_PAL', ''), {})
-PAL_HGRAD = {'v86': ('cathedral',), 'v88': ('cathedral',), 'v89': ('cathedral',), 'v93': ('cathedral',), 'v94': ('cathedral',), 'v95': ('cathedral',), 'v97': ('cathedral',), 'v98': ('cathedral',)}.get(os.environ.get('AO_CORAL_PAL', ''), ())   # v86: base -> crown blend over the whole height (colony.js height gradient), no tip band   # colony.js v84 colours.groove (the shade colour in recesses)
-if os.environ.get('AO_CORAL_PAL', '') in ('v81', 'v82', 'v83', 'v84', 'v86', 'v88', 'v89', 'v93', 'v94', 'v95', 'v97', 'v98'):
+CORAL_PAL['v99'] = dict(CORAL_PAL['v98'])   # colony.js v99: brain_dome ids 8 sage / 1 lavender-grey (shape + colony colour; paint = v98, VC_DIRECT brain)
+VC_DIRECT = {'v94': ('staghorn',), 'v95': ('staghorn',), 'v97': ('staghorn', 'brain', 'finger'), 'v98': ('staghorn', 'brain', 'finger'), 'v99': ('staghorn', 'brain', 'finger')}.get(os.environ.get('AO_CORAL_PAL', ''), ())   # v94: the colony's own COLOR_0 IS the paint (part 6 holdfast = dead-limestone foot, 34 % lavender alt by seed, rubble limestone): kf_paint's kind gradient would turn the foot back into tissue
+PAL_GROOVE = {'v84': {'cathedral': '#5e7474', 'brain': '#7e6046'}, 'v86': {'brain': '#7e6046'}, 'v88': {'brain': '#7e6046'}, 'v89': {'brain': '#7e6046'}, 'v93': {'brain': '#7e6046', 'staghorn': '#9a8e76'}, 'v94': {'brain': '#7e6046'}, 'v95': {'brain': '#7e6046'}, 'v97': {}, 'v98': {}, 'v99': {}}.get(os.environ.get('AO_CORAL_PAL', ''), {})
+PAL_HGRAD = {'v86': ('cathedral',), 'v88': ('cathedral',), 'v89': ('cathedral',), 'v93': ('cathedral',), 'v94': ('cathedral',), 'v95': ('cathedral',), 'v97': ('cathedral',), 'v98': ('cathedral',), 'v99': ('cathedral',)}.get(os.environ.get('AO_CORAL_PAL', ''), ())   # v86: base -> crown blend over the whole height (colony.js height gradient), no tip band   # colony.js v84 colours.groove (the shade colour in recesses)
+if os.environ.get('AO_CORAL_PAL', '') in ('v81', 'v82', 'v83', 'v84', 'v86', 'v88', 'v89', 'v93', 'v94', 'v95', 'v97', 'v98', 'v99'):
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#e4682c'}
 if os.environ.get('AO_CORAL_PAL', '') == 'v80':
     SHEET_HEX = {'fan': '#8fa6d0', 'fan_hero': '#f57a42'}; RIM_HEX = {'fan': '#4a5f8c', 'fan_hero': '#b23e14'}
-PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v86', 'v88', 'v89', 'v93', 'v94', 'v95', 'v97', 'v98')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
+PAL_VC = {k: {'brain': 1.0} for k in ('v77', 'v78', 'v79', 'v80', 'v81', 'v82', 'v83', 'v84', 'v86', 'v88', 'v89', 'v93', 'v94', 'v95', 'v97', 'v98', 'v99')}.get(os.environ.get('AO_CORAL_PAL', ''), {})   # v77: the brain's groove pattern at 1.0, not 1.4 (lead r5: x1.4 read as speckle; v77 grooves are bolder in the mesh)
 CORAL_PAL = CORAL_PAL.get(os.environ.get('AO_CORAL_PAL', ''), {})
 
 def lin(h, k=1.0):
