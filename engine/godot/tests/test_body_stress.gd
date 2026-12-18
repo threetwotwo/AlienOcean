@@ -622,6 +622,18 @@ func _define_cases() -> void:
 	_case("B26 tread in waves", "pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM, "waves": 0.5}, 14.0, func(_t): return _pk())
 	_case("B27 breach chain at the surface", "pool", {"start": Vector3(0, -1.2, 0), "mode": Motor.Mode.SWIM}, 14.0, func(_t):
 		var k = _pk(Vector2(0, 1)); k.thrust = 1.0; k.ascend = true; return k)
+	# (motion10 r2b; monkey seed 2001, 53.3-57 s and 13.4-14.5 s, as cases of their own) from a dive, backing up out
+	# of the water with the view down (she rises backwards and breaches before her attitude has come upright), the view turned about as she falls back in (her
+	# travel is forward then, along the surface) and back again; and a fall into the water from 2.5 m, backing, the view swept down through it
+	# (B27b's inputs: the stick turned over at 2.6 s and the ascent 0.3 s after it. Both in one tick her left toe moved
+	# 24 mm in a tick against the drawn check's 23, D1; the stick let go in the air her left arm's bend flipped in one
+	# tick as she re-entered at 20 Hz, J3: an arm fault of main's, 4 ticks of it on the old lean, not this lever's)
+	_case("B27b dive, back up out of the water, fall back in", "pool", {"start": Vector3(0, -2.6, 0), "mode": Motor.Mode.SWIM}, 9.0, func(tt):
+		var k = _pk(Vector2(0, 1 if tt < 2.6 else -1), PI * (smoothstep(4.3, 5.2, tt) - smoothstep(5.7, 6.6, tt)), -0.75 if tt < 2.6 else lerpf(-0.55, 0.65, clampf((tt - 4.2) / 0.5, 0.0, 1.0)))
+		k.ascend = tt >= 2.9 and tt < 4.2
+		return k)
+	_case("B27c fall into the water from 2.5 m, backing", "pool", {"start": Vector3(0, 2.5, 0), "mode": Motor.Mode.SWIM}, 7.0, func(tt):
+		return _pk(Vector2(0, -1), 0.0, lerpf(0.6, -0.75, clampf((tt - 0.25) / 0.45, 0.0, 1.0))))
 	_case("B28 cave 1.0 m: through the tube", "cave", {"s": 1.0, "start": Vector3(0, -10.42, 2), "mode": Motor.Mode.SWIM}, 14.0,
 		func(_t): return _pk(Vector2(0, 1)), {"tight": true, "wave": [{"name": "tube", "kind": "report", "t": [3.0, 9.0]}]})
 	_case("B29 cave 0.8 m: face against the mouth", "cave", {"s": 0.8, "start": Vector3(0, -10.42, 2), "mode": Motor.Mode.SWIM}, 10.0,
@@ -793,6 +805,16 @@ func _start_next() -> bool:
 	if fault == "forearm": rig.forearm_limit_on = false     # (drawn checks D4) planted: the hand rolls about the forearm with no stop (tests/check_drawn.py must FAIL)
 	if fault == "modesnap":     # (motion10 r1) planted: each mode's pose owns the trunk's pitch and a blend weight switches it (main's structure: J130 / J131)
 		rig.mode_pitch_fault = true; body.motor.swimmer.config.mode_pitch_fault = true
+	if fault == "ridelean": rig.ride_lean_fault = true     # (motion10 r2) planted: the turn left when a latch ends drawn as the hinge over the hip line (check_drawn D1 on B51a-h, B96: a snap the tick the latch ends)
+	if fault == "legtime": rig.mode_leg_time_fault = true     # (motion10 r2) planted: a leg's move through a change of mode takes ML_T whatever its way (J138 on B18 at 20 and 30 Hz)
+	if fault == "airlean": rig.air_lean_fault = true     # (motion10 r2b) planted: the strokes' leans drawn over the water as in it (main's: J136 on the new case, a breach backing up)
+	if fault == "surfpull": rig.surf_pull_fault = true     # (motion10 r2b) planted: at the surface the pitch spring pulls with all its stiffness (main's)
+	if fault == "driftcarve": rig.drift_carve_fault = true     # (motion10 r2b) planted: the drift's curve on her spine is m of carve (J71 turn exit curve_held_s)
+	if fault == "elbowramp": rig.elbow_ramp_fault = true     # (motion10 r2b) planted: the take-up's bend comes in over Thalassa's span of lift, eased in (J71 turn-release arms arm_elbow_min)
+	if fault == "treadstep": rig.tread_step_fault = true     # (motion10 r2b) planted: the rig's tread share is the motor's eased one as it is (round 2's)
+	if fault == "airline": rig.air_line_fault = true     # (motion10 r2) planted: over the water her pitch's goal is her velocity's line, her arc's (round 1's: J136 / J137 on B25, B27, B47)
+	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)
+		rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
 	Rig.PoseRide.hand_cross_fault = fault == "ridehand"     # (motion10 r1) planted: a ride's free hand as it was, its side from a cross product that turns over as she peels off, its frame blended in the world (tests/check_drawn.py D2 must FAIL on B54b, B54c)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
@@ -1648,13 +1670,16 @@ func _girdle_row(p: Dictionary) -> void:
 		var r: Array = rec.gd[k]
 		r[0] = Vector3(minf(r[0].x, q.x), minf(r[0].y, q.y), minf(r[0].z, q.z)); r[1] = Vector3(maxf(r[1].x, q.x), maxf(r[1].y, q.y), maxf(r[1].z, q.z))
 
-# ---------------------------------------------------------------- (motion10 r1) J136, every case
+# ---------------------------------------------------------------- (motion10 r1, r2) J136-J138, every case
 ## Critique r0 fault 1 (plans/girl_body/motion10/r0/critique_r0.md): "mode changes snap the whole body upright in 3 to 8
 ## frames": B17 f653-f656 (prone swim to standing, 0.1 s), B51d f853-f861 (the dolphin's release), B25 f254-f258 (40 deg at
 ## the surface). The reference keeps momentum through every change: the trunk pitches over 0.6-1.0 s.
 ## J136 / J137 mode pitch (J136 its rate, J137 its change of rate)   what a viewer sees: the drawn trunk's line (pelvis to the base of the neck) in the WORLD, its pitch
-##                   over the horizon (carried on through plumb, so a body tipping over backwards does not fold the
-##                   angle). Through every change of mode (MC_BEFORE before it to MC_AFTER after it) its rate stays under
+##                   in her own upright plane (the vertical plane square to her shoulders' line; summed by its steps,
+##                   so it runs on through plumb: a body tipping over backwards does not fold the angle. motion10 r2b:
+##                   round 1 read the line's height over the horizon and turned its sign when the level part of the
+##                   line reversed between two ticks, which a pass BESIDE plumb never does at 60 Hz: see _mc_row).
+##                   Through every change of mode (MC_BEFORE before it to MC_AFTER after it) its rate stays under
 ##                   MC_RATE and its change of rate under MC_ACC. The changes: she grounds or leaves the ground (swim to
 ##                   stand, wade to swim), her eye leaves or meets the water (a breach, a fall into the water), her body's
 ##                   activity changes phase (a ride's latch, ride, release; sitting down, lying down, rising).
@@ -1668,12 +1693,35 @@ func _girdle_row(p: Dictionary) -> void:
 ##                   critique praises (B90, B91: "the sit and lie transitions are smooth") reads 484-513 on main and
 ##                   the least of main's faults 697 (B22's breach); main's three named faults read 2900 (B17),
 ##                   970 (B51d), 930 (B25). The line is between the two.
-##                   GATED: grounding (swim to stand), a ride's release and after, sitting down, sitting, standing up.
+##                   GATED (motion10 r2: entries as well as exits, critique r1 N3, N4): grounding (swim to stand),
+##                   leaving the ground (wade to swim: 281 deg/s on main, B17), a ride's latch (123-194 deg/s on main),
+##                   its ride, its release and after, sitting down, sitting, standing up. A tick inside a gated
+##                   change's window is judged whatever open change begins in it (leaving the ground her eye is over
+##                   the water for a moment).
 ##                   OPEN, measured and printed in every case's line ("open mode changes"), not yet judged, each a
-##                   fault that stands (motion10 r1 pitch/progress.md): her eye through the surface (B25 172 deg/s,
-##                   930 deg/s2; B22, B27, B47), a ride's latch (123-162 deg/s), lying down and rising (126 deg/s),
-##                   and wade to swim (281 deg/s: the lunge the critique calls believable). An open phase stays open
-##                   MC_OPEN_END after it ends.
+##                   fault that stands (motion10 r2 mode/progress.md): her eye through the surface alone (B25 150 deg/s;
+##                   B22, B27, B47), lying down and rising (126 deg/s). An open phase stays open MC_OPEN_END after it
+##                   ends.
+## J138 mode legs    (motion10 r2; critique r1 N2 "swim to stand: legs snap under the body in 2 frames", B17 f653-f655)
+##                   through a gated change (to MC_LEG_AFTER after it: later the gait's own steps fill the window) each
+##                   drawn thigh's line, told in the pelvis' own frame, turns under MC_HIP (the critique's 400 deg/s;
+##                   main 527 at B17's stand-up, the walk's own steps up to 325), and each knee's bend changes under
+##                   MC_KNEE. The same fixed window (MC_W), so rate-fair as J136.
+##                   MC_KNEE bounds the knee and does not tell main from this: a leg that comes under her from trailing
+##                   behind, hips a hand above the floor, folds and opens again (527 deg/s, B17 22.05 s; main's weight
+##                   switch 452), and the walk's own step in the same case reaches 525. The critique's 400 is under the
+##                   gait's own.
+## J139 phase step   (motion10 r2; drawn frames, B51a-h, B96 at the tick a ride's latch ends: a foot's ball 88-173 mm in
+##                   one tick) the tick her activity changes phase (a ride's latch, ride, release; sitting down, up)
+##                   her drawn pelvis' frame turns no more than MC_STEP beyond what it turns in the tick before or
+##                   after: one pose handed to another must be the same body. Not a rate: a step is a step at any
+##                   tick. Planted: --fault ridelean (rig.ride_lean_fault: what is left of the turn when a latch ends
+##                   drawn as a hinge over the hip line where the latch drew a lean over the pelvis, set out from a
+##                   rate read over two rig steps, the pull not carried with the creature; also J137 on B51f at 20 Hz,
+##                   J15 on B51h at 120 Hz, check_drawn D1 on B51a-h and B96).
+##                   Planted for r2's (the entries, J138): --fault modeentry (rig.mode_entry_fault / the motor's config
+##                   mode_entry_fault: round 1's structure. Wading in and taking hold a blend weight is the turn, and
+##                   the legs change generator on one).
 ##                   Planted: --fault modesnap (rig.mode_pitch_fault / the motor's config mode_pitch_fault: each mode's
 ##                   pose owns the trunk's pitch again and a blend weight switches it, main's structure).
 const MC_W := 0.1
@@ -1682,27 +1730,83 @@ const MC_ACC := 600.0
 const MC_BEFORE := 0.25
 const MC_AFTER := 1.5
 const MC_SETTLE := 0.75
+const MC_HIP := 400.0
+const MC_KNEE := 600.0
+const MC_STEP := 3.0          # deg (J139): a pelvis that turns smoothly at MC_ACC differs 1.5 deg between two 20 Hz ticks; the latch's end as round 2 first drew it stepped 6.7 (B51d) at any rate
+const MC_LEG_AFTER := 0.75    # s: a change's legs are judged until this long after it (ML_T 0.55 s and a margin; later the gait's own steps are in the window)
 const MC_OPEN_END := 0.5      # s: an open phase (a latch, lying down, rising) is open until this long after it ends
 func _mc_row(p: Dictionary) -> void:
 	var sk: Dictionary = p.skel
 	if not (sk.has("neck_lower") and sk.has("pelvis")): return
 	var u: Vector3 = ((sk["neck_lower"] as Transform3D).origin - (sk["pelvis"] as Transform3D).origin).normalized()
 	var h := Vector2(u.x, u.z)
-	if not rec.has("mc"): rec.mc = {"t": PackedFloat64Array(), "th": PackedFloat64Array(), "ev": [], "h": h, "sg": 1.0, "key": {}}
+	if not rec.has("mc"): rec.mc = {"t": PackedFloat64Array(), "th": PackedFloat64Array(), "ev": [], "h": h, "sg": 1.0, "key": {},
+		"hl": PackedVector3Array(), "hr": PackedVector3Array(), "kl": PackedFloat64Array(), "kr": PackedFloat64Array(), "pq": []}
 	var mc: Dictionary = rec.mc
-	# (through plumb the horizontal part of her line turns about: the pitch is carried on past 90 deg)
-	if h.dot(mc.h) < 0.0 and h.length() < 0.5 and (mc.h as Vector2).length() < 0.5: mc.sg = -float(mc.sg)
+	# (motion10 r2, J138) each thigh's line in the pelvis' own frame, each knee's bend
+	var pb: Basis = (sk["pelvis"] as Transform3D).basis.orthonormalized()
+	mc.pq.append(pb.get_rotation_quaternion())     # (J139)
+	for sd in ["l", "r"]:
+		if not (sk.has("thigh_" + sd) and sk.has("calf_" + sd) and sk.has("foot_" + sd)): continue
+		var th_: Vector3 = ((sk["calf_" + sd] as Transform3D).origin - (sk["thigh_" + sd] as Transform3D).origin).normalized()
+		var sh_: Vector3 = ((sk["foot_" + sd] as Transform3D).origin - (sk["calf_" + sd] as Transform3D).origin).normalized()
+		mc["h" + sd].append(pb.inverse() * th_)
+		mc["k" + sd].append(rad_to_deg(acos(clampf(th_.dot(sh_), -1.0, 1.0))))
+	# (motion10 r2b) the pitch is told in her own upright plane: the vertical plane square to her shoulders' line (its
+	# heading 'f': level, a quarter turn from the line through her two shoulder joints), th = atan2(u.y, u . f), summed
+	# by its steps so it runs on through plumb and past it.
+	# REASON (monkey seed 2001, 54.5 and 55.6 s; her trunk going over backwards in a breach and coming back): round 1
+	# read the line's height over the horizon (atan2(u.y, |h|)) and turned its sign over the tick the level part of the
+	# line reversed between two samples. A body passes plumb BESIDE it, never through it (here 5 deg to the side, her
+	# spine's side bend and her bank): the level part then swings round over several ticks (az -63, -13, +30, +56 deg
+	# at 60 Hz) and never reverses between two of them, so no sign was turned and the angle folded at its top: a trunk
+	# going steadily 87 -> 96 -> 106 -> 112 deg read 85 -> 83 -> 73 -> 64, a reversal of its rate that was not in the
+	# picture (J137 -1547 deg/s2 there; the true figure was 714 a quarter second later). And whether the reversal was
+	# seen depended on the tick: at 20 Hz the same pass does reverse between two samples. In her own plane a pass
+	# beside plumb is what it is, a steady turn; the angle depends on no tick. Her shoulders' line and not her hips':
+	# her pelvis yaws under her trunk (0.5 rad here, treading and turning), which would turn the plane with it.
+	# With her shoulders' line near plumb (lying on her side, a barrel roll) the plane is kept as it was, and comes back
+	# the way round that goes on from it.
+	var xs := Vector3.ZERO
+	if sk.has("upperarm_r") and sk.has("upperarm_l"): xs = (sk["upperarm_r"] as Transform3D).origin - (sk["upperarm_l"] as Transform3D).origin
+	var f := Vector2(xs.z, -xs.x)
+	if not mc.has("f"): mc.f = Vector2.ZERO; mc.fs = 1.0; mc.held = true; mc.acc = 0.0; mc.pth = NAN
+	if xs.length() > 1e-6 and f.length() > 0.3 * xs.length():
+		f = f.normalized() * float(mc.fs)
+		if bool(mc.held) and (mc.f as Vector2).length() > 0.5 and f.dot(mc.f) < 0.0: mc.fs = -float(mc.fs); f = -f
+		mc.f = f; mc.held = false
+	else:
+		mc.held = true
+	var th_now := atan2(u.y, h.dot(mc.f)) if (mc.f as Vector2).length() > 0.5 else atan2(u.y, h.length())
+	if is_finite(mc.pth): mc.acc = float(mc.acc) + wrapf(th_now - float(mc.pth), -PI, PI)
+	else: mc.acc = th_now
+	mc.pth = th_now
 	mc.h = h
-	mc.t.append(t); mc.th.append(rad_to_deg(atan2(u.y, float(mc.sg) * h.length())))
+	mc.t.append(t); mc.th.append(rad_to_deg(float(mc.acc)))
 	var sw = body.motor.swimmer
 	var a = sw.get("act")
 	var key := {"ground": bool(sw.shore_grounded),
-		"air": bool(sw.config.has_surface) and not bool(sw.shore_grounded) and sw.pos.y > float(sw.config.surface_y),
+		"air": _mc_air(sw),
 		"act": (str(a.kind) + ":" + str(a.phase)) if (a != null and a.kind != "") else ""}
 	for k in key:
 		if mc.key.has(k) and mc.key[k] != key[k]: mc.ev.append([t, "%s %s -> %s" % [k, str(mc.key[k]), str(key[k])]])
 	mc.key = key
 	if cur.opts.has("teleport") and rec.has("teleported") and not mc.has("tp"): mc.tp = t
+
+## her eye over the water, off the ground: "" no; "jump" off her feet (the shore's own airborne state: the land's);
+## "fall" swimming, and the surface will take her when she is back (m02 tread_would); "dive" swimming, and she asks to
+## dive (the player's stick or view: in head first, an explicit dive)
+static func _mc_air(sw) -> String:
+	if not bool(sw.config.has_surface) or bool(sw.shore_grounded) or sw.pos.y <= float(sw.config.surface_y): return ""
+	if bool(sw.shore_is_airborne): return "jump"
+	return "fall" if (sw.get("tread_would") == null or bool(sw.tread_would)) else "dive"
+
+static func _mc_at3(ts: PackedFloat64Array, v: PackedVector3Array, x: float, k0: int) -> Vector3:
+	var k := clampi(k0, 0, ts.size() - 2)
+	while k > 0 and ts[k] > x: k -= 1
+	while k < ts.size() - 2 and ts[k + 1] < x: k += 1
+	var d := ts[k + 1] - ts[k]
+	return v[k].lerp(v[k + 1], clampf((x - ts[k]) / d, 0.0, 1.0)).normalized() if d > 1e-9 else v[k]
 
 static func _mc_at(ts: PackedFloat64Array, th: PackedFloat64Array, x: float, k0: int) -> float:
 	var k := clampi(k0, 0, ts.size() - 2)
@@ -1713,9 +1817,8 @@ static func _mc_at(ts: PackedFloat64Array, th: PackedFloat64Array, x: float, k0:
 
 ## the change's class: 0 gated; 1 open (reported: see the header), and how long after it it is judged
 static func _mc_class(ev: String) -> Array:
-	if ev.begins_with("air "): return [1, MC_AFTER]
-	if ev == "ground true -> false": return [1, MC_AFTER]
-	for ph in ["ride:latch", "rest:lie", "rest:rise"]:
+	if ev.begins_with("air "): return [0 if (ev == "air  -> fall" or ev == "air fall -> ") else 1, MC_AFTER]
+	for ph in ["rest:lie", "rest:rise"]:
 		if ev.ends_with("-> " + ph): return [1, MC_AFTER]
 		if ev.begins_with("act " + ph + " ->"): return [1, MC_OPEN_END]
 	return [0, MC_AFTER]
@@ -1730,6 +1833,8 @@ func _mc_end() -> String:
 	var n_ev := [0, 0]
 	var evs: Array = mc.ev
 	for e in evs: n_ev[int(_mc_class(e[1])[0])] += 1
+	var legs: bool = mc.hl.size() == ts.size() and mc.hr.size() == ts.size()
+	var wh := [0.0, 0.0, ""]; var wk := [0.0, 0.0, ""]
 	var ei := -1     # each tick belongs to the latest change whose window has begun (a stand-up that follows a lunge is the stand-up's)
 	for k in ts.size():
 		var x := ts[k]
@@ -1737,9 +1842,25 @@ func _mc_end() -> String:
 		if ei < 0 or x < MC_SETTLE + MC_W or x > t_end - MC_W: continue
 		var e: Array = evs[ei]
 		var cl: Array = _mc_class(e[1])
+		# (r2) a tick inside a GATED change's window is judged, whatever open change began after it (leaving the
+		# ground her eye is over the water for a moment: "air" at the same tick, B17 11.4 s)
+		var ej := ei
+		while cl[0] != 0 and str(e[1]).begins_with("air ") and ej > 0 and x <= float(evs[ej - 1][0]) + MC_AFTER:
+			ej -= 1
+			var cj: Array = _mc_class(evs[ej][1])
+			if cj[0] == 0 and x <= float(evs[ej][0]) + float(cj[1]):
+				e = evs[ej]; cl = cj
 		if x > float(e[0]) + float(cl[1]): continue
 		if mc.has("tp") and absf(x - float(mc.tp)) < 1.0: continue     # (B41: the game moved her 9 m, no motion of hers)
 		var c: int = cl[0]
+		if legs and c == 0 and x <= float(e[0]) + MC_LEG_AFTER:
+			for sd in ["l", "r"]:
+				var hv: PackedVector3Array = mc["h" + sd]
+				var hrate := rad_to_deg(_mc_at3(ts, hv, x - MC_W * 0.5, k).angle_to(_mc_at3(ts, hv, x + MC_W * 0.5, k))) / MC_W
+				var kv: PackedFloat64Array = mc["k" + sd]
+				var krate := (_mc_at(ts, kv, x + MC_W * 0.5, k) - _mc_at(ts, kv, x - MC_W * 0.5, k)) / MC_W
+				if hrate > float(wh[0]): wh = [hrate, x, e[1]]
+				if absf(krate) > absf(float(wk[0])): wk = [krate, x, e[1]]
 		var r := (_mc_at(ts, th, x + MC_W * 0.5, k) - _mc_at(ts, th, x - MC_W * 0.5, k)) / MC_W
 		var ac := (_mc_at(ts, th, x + MC_W, k) - 2.0 * th[k] + _mc_at(ts, th, x - MC_W, k)) / (MC_W * MC_W)
 		if absf(r) > absf(float(wr[c][0])): wr[c] = [r, x, e[1]]
@@ -1748,10 +1869,34 @@ func _mc_end() -> String:
 		t = float(wr[0][1]); _fail("J136", "trunk pitches %.0f deg/s in the world through a change of mode (%s; at most %.0f)" % [wr[0][0], wr[0][2], MC_RATE])
 	if absf(float(wa[0][0])) > MC_ACC:
 		t = float(wa[0][1]); _fail("J137", "trunk's pitch rate changes %.0f deg/s2 through a change of mode (%s; at most %.0f)" % [wa[0][0], wa[0][2], MC_ACC])
+	if float(wh[0]) > MC_HIP:
+		t = float(wh[1]); _fail("J138", "a thigh turns %.0f deg/s in the hip through a change of mode (%s; at most %.0f)" % [wh[0], wh[2], MC_HIP])
+	if absf(float(wk[0])) > MC_KNEE:
+		t = float(wk[1]); _fail("J138", "a knee bends %.0f deg/s through a change of mode (%s; at most %.0f)" % [wk[0], wk[2], MC_KNEE])
+	# (J139) the tick her activity changes phase: what her pelvis turns in it beyond the ticks either side of it
+	var pq: Array = mc.pq
+	var wp := [0.0, 0.0, ""]
+	if pq.size() == ts.size():
+		for e in evs:
+			if not str(e[1]).begins_with("act ") or int(_mc_class(e[1])[0]) != 0: continue
+			if mc.has("tp") and absf(float(e[0]) - float(mc.tp)) < 1.0: continue
+			if float(e[0]) < MC_SETTLE + MC_W: continue     # (as J136: the case's start, her body still settling where it was put down; B48-B50's approach begins at 0.33 s)
+			var k := ts.bsearch(float(e[0]) - 1e-6)
+			if k < 2 or k > ts.size() - 2: continue
+			var a1 := rad_to_deg((pq[k - 1] as Quaternion).angle_to(pq[k]))
+			var a0 := rad_to_deg((pq[k - 2] as Quaternion).angle_to(pq[k - 1]))
+			var a2 := rad_to_deg((pq[k] as Quaternion).angle_to(pq[k + 1]))
+			var st := a1 - maxf(a0, a2)
+			if st > float(wp[0]): wp = [st, e[0], e[1]]
+	if float(wp[0]) > MC_STEP:
+		t = float(wp[1]); _fail("J139", "her pelvis turns %.1f deg more in the tick her activity changes than in the ticks beside it (%s; at most %.1f)" % [wp[0], wp[2], MC_STEP])
 	t = t_end
 	if OS.has_environment("BS_MC"):
+		print("      MC %s gated worst: rate %.0f deg/s at %.2f (%s), change %.0f deg/s2 at %.2f (%s), hip %.0f, knee %.0f" % [cur.name.split(" ")[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2], wh[0], wk[0]])
 		for e in evs: print("      MC %s %.3f %s" % [cur.name.split(" ")[0], e[0], e[1]])
 	var txt := "; mode changes: %d, trunk pitch rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[0], wr[0][0], wr[0][1], wr[0][2], wa[0][0], wa[0][1], wa[0][2]]
+	if pq.size() == ts.size() and float(wp[0]) > 0.0: txt += ", pelvis step %.1f deg at %.2f s" % [wp[0], wp[1]]
+	if legs and n_ev[0] > 0: txt += ", hip rate max %.0f deg/s at %.2f s, knee rate max %.0f deg/s at %.2f s" % [wh[0], wh[1], wk[0], wk[1]]
 	if n_ev[1] > 0: txt += "; open mode changes: %d, rate max %.0f deg/s at %.2f s (%s), its change %.0f deg/s2 at %.2f s (%s)" % [n_ev[1], wr[1][0], wr[1][1], wr[1][2], wa[1][0], wa[1][1], wa[1][2]]
 	return txt
 
