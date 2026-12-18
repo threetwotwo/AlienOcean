@@ -15,21 +15,23 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import layered_floor as LF
 import veneer as VN
 
-VERSION = '0.2.0'
+VERSION = '0.3.0'
 P = dict(
     rock_kinds=LF.P['rock_kinds'],
-    cuesta=[(0.06, 5.5), (0.035, 3.2)],  # dips ~1.1 cm/m each (Fable: ~1 cm/m so sand meets the dip under 1 deg)   # (riser h m, spacing L m) per set; the second set = inner terrace
+    cuesta=[(0.08, 5.5)],                 # (riser h m, spacing L m): ONE set, dip 1.48 cm/m = 0.85 deg (r17b; successive risers in a lane = terrace)
     riser_w=0.09,                         # riser width (m): rises over 8-10 cm, falls over the rest (dip slope down-current)
-    cuesta_n=1.2,                         # broad-N weight before the staircase (levels per unit std)
-    cuesta_q=0.2,                         # phase jump per stair level (periods): offset segments joined by flow-parallel walls
-    cuesta_w=0.6,                         # correlation length (m) of the streamline-coordinate noise that offsets cuesta segments
+    cuesta_n=1.2,                         # stream-function noise weight before the staircase (levels per unit std)
+    cuesta_q=0.25,                        # phase jump per stair level (periods): walls ~2 cm
+    cuesta_w=2.0,                         # correlation length (m) of the psi noise: at 0.6 m the bed was a wall field (r17b)
     joint=(1.2, 2.5, 0.04, 0.025),        # joint spacing range (m), width, depth
-    sand_along=5.5, sand_across=0.4,      # +-5.5 m = one full period of the main cuesta set, so the level does not keep its saw
-    crag_h=0.10,
-    chk_foot=0.6,                         # checks: rock-foot band excluded from pavement outlines (m)      # streamline average of B for the sand level (+- along, across, m)
-    exposed=0.18,                         # exposed share of the open floor (t < 1 cm), WHOLE floor (no camera gating)
-    tau_a=0.06,
-    sand_smooth=0.12,                     # sand level smoothing (m), sand-covered cells only
+    sand_along=5.5, sand_across=0.4,      # streamline average of B for the sand level: +-one main period, so the level keeps no saw
+    crag_h=0.10,                          # colony crag-and-tail outcrop height (m)
+    ramp_h=0.05, ramp_reach=1.2,          # rock-foot bed ramp (m, m)
+    chk_foot=1.2,                         # pavement zone = farther than this from rock and off crags: L0 target + checks
+    exposed=0.18,                         # exposed share (t < 1 cm) of the PAVEMENT ZONE (a surface-class mask, no camera gating)
+    tau_a=0.03, tau_clip=(0.6, 1.4),      # shear term in the level (r17b: 0.06 x raw tau spanned 5 cm = all of the cuesta relief)
+    rib_a=0.10, rib_across=0.35, rib_lo=0.0, rib_hi=2.0,         # sand ribbons: the level DROPS by up to rib_a in starved lanes, -Nr in [0, 2] std (r17b K6)
+    sand_smooth=0.12,                     # sand level smoothing (m), sand-covered cells only (0.30 refills the lanes)
 )
 
 def lic(G, vx, vy, field, half, step_m, across):
@@ -142,7 +144,7 @@ def broad(N, G, wc, across):
 def bedrock17(G, rock, d_rock, s, N, U, BP, hills):
     """B = foot ramp + cuestas (risers facing up-current) + joints + low outcrops under free colonies (analytic in s, N, x, y)"""
     u = np.asarray(U, float) / np.hypot(*U)
-    ramp = 0.06 - 0.024 * np.minimum(d_rock, 2.5)
+    ramp = P['ramp_h'] * (1 - np.minimum(d_rock, P['ramp_reach']) / P['ramp_reach'])
     ben = np.zeros_like(s)
     for k, (h, L) in enumerate(P['cuesta']):
         # phase offset = soft STAIRCASE of the broad streak noise: segments ~0.5-1.5 m across, each a clean saw along the flow,
@@ -195,17 +197,24 @@ def build17(man, pdir, out, bounds, res, seed=1, log=print):
     q = potential_flow_phi.psi / max(np.hypot(*U), 1e-9)   # metres across the current, constant along streamlines
     nrng = np.random.default_rng(seed + 9)
     Nb = np.stack([noise1d(q, P['cuesta_w'], nrng) for _ in P['cuesta']])   # per cuesta set, a noise of the streamline coordinate
-    Bc = bedrock17(Gc, rockc, drc, s, Nb, U, BP, hills)[0]
-    S0 = lic(Gc, vx, vy, np.where(rockc, Bc + 0.1, Bc), P['sand_along'], 0.1, P['sand_across']) - P['tau_a'] * tau
-    m = ~rockc; lo, hi = -0.3, 0.3
+    Bc = bedrock17(Gc, rockc, drc, s, Nb, U, BP, hills)[0]; cragc = bedrock17.sw
+    _, (fi_, fj_) = ndimage.distance_transform_edt(rockc, return_indices=True)   # rock cells take the nearest water bed
+    S0 = lic(Gc, vx, vy, Bc[fi_, fj_], P['sand_along'], 0.1, P['sand_across']) - P['tau_a'] * np.clip(tau, *P['tau_clip'])
+    # sand RIBBONS (r17b build B): the level drops in starved lanes along the streak noise, so bedrock shows as flow-aligned
+    # lanes with a riser head; one-sided, so the visible sand stays nearly flat. A cuesta under a flat level alone exposes
+    # strips along the riser = across the flow (r17b K3: axis 55 deg).
+    if P['rib_a'] > 0:
+        Nr = broad(N, Gc, ~rockc, P['rib_across'])
+        S0 = S0 - P['rib_a'] * LF.sstep(P['rib_lo'], P['rib_hi'], -Nr)
+    m = ~rockc & (drc > P['chk_foot']) & (cragc < 0.02); lo, hi = -0.3, 0.3
     for _ in range(12):
         L0 = 0.5 * (lo + hi); tc = VN.transport(Bc, L0 + S0, vx, vy, tau, Gc.r)
         sh = float(((tc < 0.01) & m).sum() / m.sum())
         if sh > P['exposed']: lo = L0
         else: hi = L0
     Sc = Bc + tc
-    log(f'sand: L0 {L0:.3f}, exposed {sh*100:.1f} % of the whole floor ({time.time()-t0:.0f} s)')
-    np.savez_compressed(os.path.join(out, 'coarse17.npz'), rock=rockc, d_rock=drc, t=tc, B=Bc, bounds=np.array(fb), res=Gc.r,
+    log(f'sand: L0 {L0:.3f}, exposed {sh*100:.1f} % of the pavement zone ({time.time()-t0:.0f} s)')
+    np.savez_compressed(os.path.join(out, 'coarse17.npz'), rock=rockc, d_rock=drc, t=tc, B=Bc, crag=cragc, vx=vx, vy=vy, s=s, bounds=np.array(fb), res=Gc.r,
                         hills=np.array(hills).reshape(-1, 2))
     # detail grid. Coarse arrays are read with the COARSE grid's world->index map (0.1.0 used the detail grid's map, so the tile
     # showed a 4x-shrunk patch of the lagoon away from its bounds: s grew 3.7 m per metre and the cuestas came out 4x too close)
@@ -312,6 +321,97 @@ def checks17(G, F, U):
     r['exposed_share'] = round(float(F['expo'].sum() / max(1, (~rock).sum())), 3)
     return r
 
+# ---------------- revised checks (r17b): lanes on the coarse whole floor, edges on the fine tile ----------------
+def comp_shapes(lab, n, res, xs, ys, vx, vy, min_a=1.0, inset=None, curv=False):
+    """per component >= min_a m2: area, aspect, axis vs local flow (deg), outline curvature CV"""
+    from skimage import measure
+    out = []
+    objs = ndimage.find_objects(lab)
+    for k in range(1, n + 1):
+        sl = objs[k - 1]
+        if sl is None: continue
+        sub = lab[sl] == k; a = sub.sum() * res * res
+        if a < min_a: continue
+        if inset is not None and (sl[0].start < inset or sl[1].start < inset or sl[0].stop > lab.shape[0] - inset or sl[1].stop > lab.shape[1] - inset): continue
+        I, J = np.nonzero(sub); I = I + sl[0].start; J = J + sl[1].start
+        pts = np.c_[xs[J], ys[I]]; ev, evec = np.linalg.eigh(np.cov((pts - pts.mean(0)).T))
+        fv = np.array([vx[I, J].mean(), vy[I, J].mean()]); fv /= np.linalg.norm(fv) + 1e-9
+        cv = None
+        if curv:
+            cs = measure.find_contours(np.pad(sub.astype(float), 1), 0.5)
+            cc = max(cs, key=len)[::2] if cs else []
+            if len(cc) > 20:
+                d1 = np.gradient(cc, axis=0); d2 = np.gradient(d1, axis=0)
+                kap = np.abs(d1[:, 0] * d2[:, 1] - d1[:, 1] * d2[:, 0]) / (np.hypot(d1[:, 0], d1[:, 1]) ** 3 + 1e-9)
+                kap = ndimage.gaussian_filter1d(kap, 2, mode='wrap'); cv = float(kap.std() / (kap.mean() + 1e-9))
+        out.append((a, math.sqrt(ev[1] / max(ev[0], 1e-9)), math.degrees(math.acos(min(1, abs(float(evec[:, 1] @ fv))))), cv))
+    return out
+
+def checks_lanes(C):
+    """b, c (+ curvature CV): pavement-zone exposure components on the coarse whole floor, >= 1 m2, >= 3 m inside the domain"""
+    res = float(C['res']); b = C['bounds']; rock = C['rock']
+    pz = ~rock & (C['d_rock'] > P['chk_foot']) & (C['crag'] < 0.02); expo = (C['t'] < 0.01) & pz
+    lab, n = ndimage.label(expo)
+    xs = b[0] + np.arange(rock.shape[1]) * res; ys = b[1] + np.arange(rock.shape[0]) * res
+    cs = comp_shapes(lab, n, res, xs, ys, C['vx'], C['vy'], 1.0, int(3.0 / res), curv=True)
+    r = {'lane_components': len(cs)}
+    if cs:
+        A = np.array([c[0] for c in cs]); As = np.array([c[1] for c in cs]); Ax = np.array([c[2] for c in cs])
+        wmed = lambda v: float(v[np.argsort(v)][np.searchsorted(np.cumsum(A[np.argsort(v)]) / A.sum(), 0.5)])
+        r['lane_aspect_aw_median'] = round(wmed(As), 2)                     # bar >= 3
+        r['lane_area_aspect_ge3'] = round(float(A[As >= 3].sum() / A.sum()), 2)   # bar >= 0.60
+        r['lane_axis_aw_median_deg'] = round(wmed(Ax), 1)                    # bar <= 20
+        cv = [c[3] for c in cs if c[3] is not None]
+        r['lane_curv_cv_median'] = round(float(np.median(cv)), 2) if cv else None   # bar >= 1.0
+    r['pz_exposed_whole'] = round(float(expo.sum() / max(1, pz.sum())), 3)
+    return r
+
+def checks17b(G, F, U):
+    """a, d-i on the fine tile (fable_floor_method_r17b.md table)"""
+    r = {}; res = G.r; rock = F['rock']; vx, vy = F['vx'], F['vy']; v = np.hypot(vx, vy) + 1e-9; t = F['t']; z = F['z']
+    pz = (F['d_rock'] > P['chk_foot']) & (F['crag'] < 0.02) & ~rock
+    tj = np.clip(t - F['jn'], 0, None); expo = (tj < 0.01) & pz
+    lab, n = ndimage.label(expo)
+    if n:
+        sizes = ndimage.sum(expo, lab, range(1, n + 1)) * res * res
+        expo &= np.isin(lab, 1 + np.nonzero(sizes >= 0.3)[0]); lab, n = ndimage.label(expo)
+    r['a_tile_pz_exposed'] = round(float(expo.sum() / max(1, pz.sum())), 3)       # precondition 0.12-0.25
+    r['pz_share'] = round(float(pz.sum() / max(1, (~rock).sum())), 2)
+    edge = expo & ~ndimage.binary_erosion(expo) & ndimage.binary_erosion(pz, iterations=2)
+    edge[:3] = edge[-3:] = False; edge[:, :3] = edge[:, -3:] = False
+    gy, gx = np.gradient(ndimage.gaussian_filter(expo.astype(float), 2), res); nl = np.hypot(gx, gy) + 1e-9
+    I, J = np.nonzero(edge)
+    if not len(I): return r
+    nox = (-gx / nl)[I, J]; noy = (-gy / nl)[I, J]; fc = (-(gx * vx + gy * vy) / nl / v)[I, J]
+    so = lambda A, d: ndimage.map_coordinates(A, [I + noy * d / res, J + nox * d / res], order=1, mode='nearest')
+    crisp = so(tj, 0.10) >= 0.02; feath = so(tj, 0.30) < 0.02; front = fc < -0.5; side = np.abs(fc) <= 0.5
+    L = lab[I, J]; sv = F['s']
+    smin = np.asarray(ndimage.minimum(sv, lab, range(1, n + 1))); smax = np.asarray(ndimage.maximum(sv, lab, range(1, n + 1)))
+    pos = (sv[I, J] - smin[L - 1]) / np.maximum(smax[L - 1] - smin[L - 1], 1e-6)
+    k15 = int(0.15 / res); lip = ndimage.maximum_filter(z, size=2 * k15 + 1)[I, J] - so(z, 0.10)
+    r['d_crisp_in_up40'] = round(float((pos[crisp] < 0.4).mean()), 2) if crisp.any() else None   # >= 0.90
+    r['e_wall_share'] = round(float((crisp & side).mean()), 2)                                    # <= 0.10
+    r['f_front_crisp'] = round(float(crisp[front].mean()), 2) if front.any() else None            # >= 0.50
+    r['g_front_lip_2_6cm'] = round(float(((lip >= 0.02) & (lip <= 0.06))[front].mean()), 2) if front.any() else None   # >= 0.40
+    r['h_noncrisp'] = round(float((~crisp).mean()), 2)                                            # >= 0.65
+    r['h_feather'] = round(float(feath.mean()), 2); r['h_soft'] = round(float((~crisp & ~feath).mean()), 2)
+    sand = pz & (t > 0.03); gyz, gxz = np.gradient(ndimage.gaussian_filter(z, 4), res)
+    r['i_sand_slope_p95_deg'] = round(float(np.degrees(np.arctan(np.percentile(np.hypot(gxz, gyz)[sand], 95)))), 1) if sand.any() else None  # <= 7
+    lab2, n2 = ndimage.label(expo); cs = comp_shapes(lab2, n2, res, G.xs, G.ys, vx, vy, 1.0)
+    r['tile_components'] = [(round(c[0], 1), round(c[1], 1), round(c[2])) for c in sorted(cs, reverse=True)[:4]]
+    return r
+
+BARS = dict(a_tile_pz_exposed=(0.12, 0.25), lane_aspect_aw_median=(3, None), lane_area_aspect_ge3=(0.6, None), lane_axis_aw_median_deg=(None, 20),
+            lane_curv_cv_median=(1.0, None), d_crisp_in_up40=(0.9, None), e_wall_share=(None, 0.10), f_front_crisp=(0.5, None),
+            g_front_lip_2_6cm=(0.4, None), h_noncrisp=(0.65, None), i_sand_slope_p95_deg=(None, 7), streak_vs_flow_p90_deg=(None, 15))
+
+def verdict(r):
+    out = {}
+    for k, (lo, hi) in BARS.items():
+        v = r.get(k)
+        out[k] = None if v is None else bool((lo is None or v >= lo) and (hi is None or v <= hi))
+    return out
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('manifest'); ap.add_argument('pieces'); ap.add_argument('--out', required=True)
     ap.add_argument('--bounds', required=True); ap.add_argument('--res', type=float, default=0.0125); ap.add_argument('--seed', type=int, default=1)
@@ -321,7 +421,11 @@ def main():
         k, v = kv.split('='); P[k] = json.loads(v)
     man = json.load(open(a.manifest)); b = tuple(float(v) for v in a.bounds.split(','))
     G, F, meta = build17(man, a.pieces, a.out, b, a.res, a.seed)
-    meta['checks'] = checks17(G, F, meta['U'])
+    C = dict(np.load(os.path.join(a.out, 'coarse17.npz')))
+    old = checks17(G, F, meta['U'])
+    ck = dict(streak_vs_flow_p90_deg=old['streak_vs_flow_p90_deg'], exposed_share_tile=old['exposed_share'])
+    ck.update(checks_lanes(C)); ck.update(checks17b(G, F, meta['U'])); ck['pass'] = verdict(ck)
+    meta['checks'] = ck
     np.savez_compressed(os.path.join(a.out, 'f17.npz'), **{k: v for k, v in F.items()})
     json.dump(meta, open(os.path.join(a.out, 'report17.json'), 'w'), indent=1, default=str)
     print(json.dumps(meta['checks'], indent=1))

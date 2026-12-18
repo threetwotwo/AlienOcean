@@ -191,3 +191,20 @@ on purpose (the critic asked for a broad band); lever band outer edge.
 - ROOT 1 of the facets: `rock` is the plan silhouette, so under bulging boulders the floor stayed bedrock (t 0, hard) while sand outside drifted 5-15 cm higher -> a 5 cm-cell staircase wall in hard colour. Now z and every layer run on under the rock from the nearest open cell (smoothed inside); the soft/hard mesh split follows the layers, not the rock mask.
 - ROOT 2: late hard masks (footprints swept to bedrock, plate rims) cut sand after smoothing -> 10-20 cm vertical sand walls (key left, N1). Final angle-of-repose slump (tan 32 deg, never below bedrock, rock cells not anchors); pieces seated earlier sink with it. Steep open cells 584 -> 229, steep sand 6.
 - Method review (Fable r17, plans/look/v8/critic/fable_floor_method_r17.md): even lobes = isotropic blur + morphology + arc-length outline noise; next = one flow frame (phi, streamline noise) driving cuesta pavement, ordered bands, phase ripples; pass checks on a 6 x 6 m tile before any pair.
+
+## floor17 0.2.0-0.3.0 (18 Dec, fresh thread; Fable r17 + r17b)
+- 0.2.0 roots (implementation, 04637ff): detail tile read coarse arrays with the DETAIL grid's index map (showed a 4x-shrunk wrong
+  patch, s grew 3.7 m/m); N normalised over rock cells too (std ~0.1 on water); 1.5*N raw at 0.25 m = a riser per streak; sand
+  surface Sc = Bc + tc copied the 5 cm bed where thin (now level by normalised convolution over sand cells, 0.12 m); facing sign of
+  the edge check inverted. Cuesta offsets = soft staircase of a 1-D noise of the stream function psi (least squares from phi), so
+  walls are exactly flow-parallel (an upstream-trace coordinate jumped in rock wakes). Crag-and-tail colony outcrops.
+- 0.3.0 (Fable r17b, plans/look/v8/critic/fable_floor_method_r17b.md): L0 bisected on the PAVEMENT ZONE (> 1.2 m from rock, off
+  crags; a surface-class mask), tau term 0.03 x clip(tau, .6, 1.4), ramp 5 cm over 1.2 m, ONE cuesta set (8 cm / 5.5 m), psi noise
+  2.0 m, rock cells take the nearest water bed in the level average, SAND RIBBONS: S0 -= 0.10 sstep(0, 2, -Nr) (Nr = N widened
+  0.35 m). Revised checks (r17b table): lanes on the coarse whole floor, edges on the open tile 6.7,-5.7,12.7,0.3.
+- Result (t34): 11 of 12 pass: lanes aspect 4.4 (79 % of area >= 3), axis 9.9 deg, curvature CV 1.04, crisp in up-current 40 % 1.00,
+  walls 0, front crisp .56, non-crisp .90, sand slope p95 6.4 deg, streak 1.2 deg, tile exposure 18 %. FAILS g: front lip 2-6 cm .27
+  (bar .40; lane cores 5-8 cm, head corners < 2). Lower risers (6.5 cm) pass g (.40) but drop f to .36; riser width/rib profile sweeps
+  are non-monotonic: stopped tuning. Open (Fable): feather .27 (lane flanks soft 4-6 deg) -> judge in lever 2's coarse band.
+- Rock + colony tile (-3,-5,3,1) stays for levers 2 and 4. bedforms.py (sand thread, 0.1.0) copied in, not wired (lever 3).
+- Tile view: plans/look/v8/floor_r9/floor17_t34_tile.png (top-down + key angle, matplotlib, class albedo; not a rig render).
