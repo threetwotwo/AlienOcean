@@ -83,7 +83,7 @@ const STYLES := {
 				"thin_start": 2.5, "thin_end": 12.0, "root_dust": 0.65, "backlight_tint": Color(0.30, 0.62, 0.36),
 				"col_brown": Color(0.36, 0.44, 0.24)}},   # A18 gate view (meadow tan-yellow against the sun): green transmission + olive-green ageing
 }
-var style: Dictionary = STYLES.get((OS.get_environment("AO_GRASS_STYLE") if OS.get_environment("AO_GRASS_STYLE") != "" else OS.get_environment("AO_STYLE")).replace("nemo_g2", "nemo"), {})   # AO_GRASS_STYLE: a trial variant judged blind before it replaces the style's own (nemo_g2 = now nemo)
+var style: Dictionary = STYLES.get((OS.get_environment("AO_GRASS_STYLE") if OS.get_environment("AO_GRASS_STYLE") != "" else AoStyle.current()).replace("nemo_g2", "nemo"), {})   # AO_GRASS_STYLE: a trial variant judged blind before it replaces the style's own (nemo_g2 = now nemo)
 
 static func blade_mesh(segments := 6, blade_w := BLADE_W, root_taper := 0.0) -> ArrayMesh:
 	## one blade, 1 m tall (scaled per instance), BLADE_W wide at the root tapering to a point; a slight natural curl forward.
