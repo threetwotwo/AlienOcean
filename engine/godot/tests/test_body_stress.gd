@@ -992,7 +992,6 @@ func _start_next() -> bool:
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
 	if fault == "rollstop": rig.world_foot_placer.roll_keep = false     # planted: a lifting foot's pre-swing roll stopped dead the tick the level is taken at its lift-off (B49c 3.43 s; J153)
-	if fault == "yieldpull": rig.yield_fall = false     # (motion10 r2 reds) planted: her hips taken down to a swinging foot's sole plan at the plan's pace (B12 walking off a 30 cm step: 33 cm in five ticks; J160)
 	if fault == "holdlevel": rig.hold_ground = false     # (motion10 r2 reds) planted: a planted foot's contact held where it touched down by an ankle moved level, whatever the ground does under it (down a slope the sole is left in the air: J159; the measured body's B14 J121)
 	if fault == "liftfar": rig.lift_far_fault = true     # planted: a stretched leg's sole left in the beach, the lift given to a target the leg cannot reach (B18 at 120 Hz, J7)
 	if fault == "novault": rig.world_foot_placer.vault_on = false     # planted: no height of the walk's own, the pelvis dropped by the reach safety as the swinging leg runs out (J149)
