@@ -17,6 +17,11 @@
 ##  J1 finite        every joint and matrix finite
 ##  J2 bones rigid   upper arm, forearm, thigh, shin keep their length (1 mm); spine, neck, shoulder and hip
 ##                   widths stay within 20 % of the standing pose (both against the measured body's table: J120)
+##  J159 planted sole  (motion10 r2 reds) walking, a foot the placer has planted (from PLANT_AIR_S after its touch-down, she on the
+##                   ground) has its sole on the ground: the rig's plate's lowest point no more than PLANT_AIR_MAX over its rest
+##                   gap for PLANT_AIR_S. On every body (J121 judges the measured mesh's sole only while the plate is within 4 mm of
+##                   rest, so a plate that left the ground was not judged at all). --fault holdlevel (the planted hold moves the
+##                   ankle level down a slope: turning round on B14's 30 deg ramp the sole 16 mm over it) FAILS
 ##  J121 foot mesh  (Route A lever 3a; only under AO_GIRL_BODY=mpfb, when the rig stands on the MPFB mesh's foot) the mesh's
 ##                   sole and the rig's contact points are one: (a) once, in the rest pose: each of the rig's plate points
 ##                   (body_rig sole_pts) lies within FM_TOL (5 mm) of the mesh's sole (its nearest point on the foot's
@@ -368,6 +373,8 @@ const SLIDE_MAX := 0.03       # a planted foot: heel or ball may drift at most 3
 const HOVER_GAP := 0.03       # a planted foot: lowest sole point at most 3 cm above the ground...
 const HOVER_RUN := 6          # ...for more than this many ticks
 const SUP_OFF := 0.01         # J74: a sole this far above the ground is not in contact
+const PLANT_AIR_MAX := 0.007      # J159: m over its rest gap: the most a planted foot's sole stays off the ground (13 mm of daylight under the plate; the measured mesh's own bar, J121, is 10 mm while the plate is down)
+const PLANT_AIR_S := 0.05         # J159: s: for this long (and from this long after its touch-down)
 const SOLE_REST := 0.006      # the sole points here are 46 mm under the ankle, the rig's ankle stands 52 mm over the ground
 const HOVER_STILL := 0.005    # J76: m: headway towards its landing that counts (a foot waiting over its landing shakes +-3 mm)
 const SUP_GRACE := 0.30       # J74-J76: s after a flight, the run gait or a landing before walking is judged
@@ -985,6 +992,7 @@ func _start_next() -> bool:
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
 	if fault == "rollstop": rig.world_foot_placer.roll_keep = false     # planted: a lifting foot's pre-swing roll stopped dead the tick the level is taken at its lift-off (B49c 3.43 s; J153)
+	if fault == "holdlevel": rig.hold_ground = false     # (motion10 r2 reds) planted: a planted foot's contact held where it touched down by an ankle moved level, whatever the ground does under it (down a slope the sole is left in the air: J159; the measured body's B14 J121)
 	if fault == "liftfar": rig.lift_far_fault = true     # planted: a stretched leg's sole left in the beach, the lift given to a target the leg cannot reach (B18 at 120 Hz, J7)
 	if fault == "novault": rig.world_foot_placer.vault_on = false     # planted: no height of the walk's own, the pelvis dropped by the reach safety as the swinging leg runs out (J149)
 	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
@@ -1395,12 +1403,12 @@ func _check(p: Dictionary, dt: float) -> void:
 					if OS.has_environment("BS_SOLE"): print("    sole t=%.2f %s pt %d %s gap %.3f" % [t, side, soles.find(sp_), sp_.snappedf(0.001), gap])
 		if not rec.has("rig_gap"): rec.rig_gap = {}; rec.rig_slide = {}
 		rec.rig_gap[side] = lowest_gap     # (J121: the rig's own contact, which the mesh's is held to)
-		if OS.has_environment("BS_FM_DBG"): print("    rg t=%.3f %s rig gap %.1f stepping %s" % [t, side, lowest_gap * 1000.0, rig.world_foot_placer.feet[side].stepping])
 		if cur.opts.get("stand", false) and t > 1.0 and is_finite(lowest_gap):
 			_w("stand_gap", absf(lowest_gap))
 			if absf(lowest_gap) > STAND_GAP: _fail("J7", "standing sole%s %.0f mm off the floor" % [side, lowest_gap * 1000.0])
 		var ankle: Vector3 = p["leg" + side].ik.eff
 		var planted: bool = not rig.world_foot_placer.feet[side].stepping and not body.motor.swimmer.shore_is_airborne
+		if not (walking and planted and is_finite(lowest_gap)) and rec.has("hov_w"): rec.hov_w[side].clear()
 		if walking and planted and is_finite(lowest_gap):
 			# slide: from touchdown, how far the heel and the ball have each moved; she slides if both have
 			var heel: Vector3 = fin * Vector3(0, SOLE_HEEL - rig.fd_heel, -0.046 - rig.fd_ank)
@@ -1408,6 +1416,18 @@ func _check(p: Dictionary, dt: float) -> void:
 			# (a new plant is not a slide: with frames missed (B40 hitches) a whole step can lift and land between two
 			# drawn frames, so the stance restarts whenever the placer's time on the ground went back)
 			var fdt: float = rig.world_foot_placer.feet[side].down_t
+			# J159: a planted foot is on the ground (see the header)
+			if not rec.has("hov_w"): rec.hov_w = {"L": [], "R": []}; rec.hov = [0.0, 0.0, "L"]
+			var hw_: Array = rec.hov_w[side]
+			if fdt < PLANT_AIR_S: hw_.clear()     # (a touch-down is the swing's: J74 and the landing checks)
+			else:
+				hw_.append([t, lowest_gap - SOLE_REST])
+				while hw_.size() > 1 and t - float(hw_[1][0]) >= PLANT_AIR_S - 1e-6: hw_.pop_front()
+				if t - float(hw_[0][0]) >= PLANT_AIR_S - 1e-6:
+					var hov := INF
+					for hq in hw_: hov = minf(hov, float(hq[1]))
+					if hov > float(rec.hov[0]): rec.hov = [hov, t, side]
+					if hov > PLANT_AIR_MAX: _fail("J159", "planted foot%s: its sole %.0f mm over the ground for %.2f s (at most %.0f over its rest)" % [side, (hov + SOLE_REST) * 1000.0, PLANT_AIR_S, PLANT_AIR_MAX * 1000.0])
 			if rec.stance.has(side) and fdt < float(rec.stance[side].get("down_t", -1.0)):
 				rec.stance.erase(side)
 			if not rec.stance.has(side):
@@ -1738,7 +1758,6 @@ func _check_foot_mesh(p: Dictionary) -> void:
 			if not h.is_empty(): low = minf(low, q.y - h.position.y)
 		if is_finite(low):
 			_w("fm_ground", absf(low) * 1000.0)
-			if OS.has_environment("BS_FM_DBG"): print("    fm t=%.3f %s mesh low %.1f mm, rig gap %.1f" % [t, side, low * 1000.0, rg * 1000.0])
 			if absf(low) > FM_GROUND: _fail("J121", "planted foot%s: the mesh sole's lowest point %.0f mm %s the ground" % [side, absf(low) * 1000.0, "over" if low > 0.0 else "under"])
 		var heel: Vector3 = mp[0]; var ball: Vector3 = mp[7]     # the heel end; the ball (J7's two points)
 		var rh: Vector3 = rig_pts[sd][0]; var rb: Vector3 = rig_pts[sd][7]     # the rig's own, from the same moment
@@ -4161,6 +4180,7 @@ func _end_case() -> void:
 	var jerk_p50: float = jk[int(jk.size() * 0.50)] if jk.size() > 0 else 0.0
 	w["jerk_p95"] = jerk_p95
 	w["jerk_p50"] = jerk_p50
+	if rec.has("hov"): summary += ", planted sole over the ground at most %.1f mm (%s %.2f s)" % [float(rec.hov[0]) * 1000.0, rec.hov[2], rec.hov[1]]
 	if rec.has("fm"): summary += ", foot mesh (J121) rest %.1f skin %.1f ground %.1f slide %.1f mm" % [w.get("fm_rest", 0.0), w.get("fm_skin", 0.0), w.get("fm_ground", 0.0), w.get("fm_slide", 0.0)]
 	summary += ", jerk p50 %.0f p95 %.0f m/s3, jitter %d rev/%.1fs" % [jerk_p50, jerk_p95, w.get("jitter", 0), JIT_WIN] + brain_txt
 	if OS.has_environment("BS_JITBY"): summary += "\n        jitter by signal %s" % str(rec.get("jit_by", {}))

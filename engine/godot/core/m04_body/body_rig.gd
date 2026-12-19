@@ -1523,6 +1523,8 @@ var soft_ff := 1.0                # tests: 0 plants the old lag (stress --fault 
 var arm_corr_prev := {"L": NAN, "R": NAN}
 const ARM_CORR_RATE := 4.0
 var arm_thigh_drive := 1.0        # (motion hybrid lever 1) 1: the arm swings against the thigh; 0: against the foot (old)
+const HOLD_SLOPE_MAX := 1.48       # rise over run of the steepest ground she walks (its normal's y 0.56, Thalassa's): a planted contact held in place slides along no steeper ground
+var hold_ground := true            # (motion10 r2 reds) a planted foot's contact, held where it touched down, takes its ground's height with it; tests: false, the ankle is moved level (stress --fault holdlevel: the sole left in the air down a slope, J159)
 const PIVOT_REACH := 0.12         # m: the most a planted ankle is moved to hold its ball or heel in place (rolled to ROCKER_MAX the ankle is 10.6 cm ahead of where it stood; 0.08 let the ball slide back past 45 deg)
 const WALK_DS_DROP := 0.022       # m the hip sinks into a walk's double support (CMU walks: ~0.03 leg)
 var gait_key_w := 0.0             # (motion hybrid lever 3) how far people's key poses own the pose (placer's gait_w)
@@ -7876,6 +7878,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					# was lifted onto it, up to 14 cm in the tick it got there, and looked 2.5 cm ahead for more)
 				lift = minf(lift, 0.14 - adj.y)
 				var hv := Vector2.ZERO
+				var hold_dy := 0.0
 				if not fst.stepping and not s.shore_is_airborne:
 					var hb_: Vector3 = solved.finMat * heel_l
 					var bb_: Vector3 = solved.finMat * ball_l
@@ -7891,8 +7894,20 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						plant_off[foot_k] = (cur_c - anchor).limit_length(0.04) if fn.y < 0.985 else Vector2.ZERO     # (on a slope only: on level ground the flat-foot anchor is already where she touched down, and the held offset made an out-of-reach drag in the random run 5 mm worse)
 						plant_fresh[foot_k] = false
 					hv = (anchor + plant_off[foot_k] - cur_c).limit_length(PIVOT_REACH - Vector2(adj.x, adj.z).length())
+					# ROOT (motion10 r2 reds; the measured body's B14, turning round on a 30 deg ramp: the planted foot's sole
+					# 10 mm over the ground at 7.82 s, J121, and 15 mm by the time it stepped; the stand-in's the same, unjudged):
+					# the hold moves the ankle over the ground to keep the contact where it touched down (as the foot comes
+					# down from its heel strike, and as she spins on its ball: 38 mm in that stance), and it moved it LEVEL.
+					# Up the slope the lift above then raised the sole out of the ground; down the slope nothing brought it
+					# down (25 mm down a 30 deg ramp: 14 mm of air under the sole). The contact slides on the ground it is on:
+					# moved along, it takes that ground's change of height with it, both ways (a walkable slope's only: a
+					# tread's edge is no ground to slide down)
+					if hold_ground and get_floor != null and hv.length() > 1e-5:
+						var g_c0: float = get_floor.call(cur_c.x, cur_c.y)
+						var g_c1: float = get_floor.call(cur_c.x + hv.x, cur_c.y + hv.y)
+						if is_finite(g_c0) and is_finite(g_c1) and absf(g_c1 - g_c0) <= hv.length() * HOLD_SLOPE_MAX: hold_dy = g_c1 - g_c0
 				if lift <= 0.001 and hv.length() < 0.001: break
-				adj += Vector3(hv.x, maxf(0.0, lift), hv.y)
+				adj += Vector3(hv.x, maxf(0.0, lift) + hold_dy, hv.y)
 				solved = BM.leg(hip, ft + adj, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)
 			if _reflex_on():
 				# (reflex: stumble) a swinging toe that is in rock anyway (found too late to clear) catches: the limb
