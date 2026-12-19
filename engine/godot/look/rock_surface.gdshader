@@ -46,6 +46,7 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 #include "res://look/sediment_skirt.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
+#include "res://look/coral_grain.gdshaderinc"
 varying vec3 wpos;
 varying vec3 wnorm;
 varying vec3 opos;
@@ -109,6 +110,8 @@ void fragment() {
 		vec3 grad = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2);
 		NORMAL = normalize(abs(det) * NORMAL - grad);
 	}
+	{ vec4 cg = coral_grain(opos, normalize(onorm), px_m);     // coral grain 0.1.0: the colony's cm surface layer at every distance it reads (in-game critic 18 Dec gap 8)
+		if (cg_type != 0) { NORMAL = coral_grain_normal(NORMAL, cg.xyz, VIEW_MATRIX * MODEL_MATRIX); alb *= 1.0 - cg_cav * cg.w; } }
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
 	float ao_c = texture(bake_orm, UV).r;

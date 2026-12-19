@@ -23,6 +23,9 @@ uniform float roughness_base : hint_range(0.0, 1.0) = 0.92;
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // Unreal's NetK: x the saved net strength (1 = the Unreal picture)
 #include "res://look/sediment_skirt.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
+#include "res://look/coral_grain.gdshaderinc"
+varying vec3 cg_opos;
+varying vec3 cg_onorm;
 varying vec3 wpos;
 varying float v_sheet;
 uniform float sheet_k = 0.0;       // 1 on sea fan pieces (dress_cell): vertices painted with COLOR.a 0.5 are the colony's membrane (colony.js v79 sheet)
@@ -92,6 +95,7 @@ void vertex() {
 	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	cg_opos = VERTEX; cg_onorm = NORMAL;
 	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
@@ -108,6 +112,10 @@ void fragment() {
 		ALBEDO = wet_albedo(ALBEDO, sand_lock * water_sand_wet * smoothstep(0.0, 0.05, water_y - wpos.y));   // the far sand tiers are wet under water too (look/wet_ground.gdshaderinc), so the near floor fades into the same sand
 	}
 	ALBEDO *= mix(1.0, clamp(UV2.x, 0.0, 1.0), contact_k);
+	if (cg_type != 0) {     // coral grain 0.1.0 (coral pieces only, set per kind by dress_cell): the colony's cm surface layer (in-game critic 18 Dec gap 8)
+		vec4 cg = coral_grain(cg_opos, normalize(cg_onorm), max(length(dFdx(cg_opos)), length(dFdy(cg_opos))));
+		NORMAL = coral_grain_normal(NORMAL, cg.xyz, VIEW_MATRIX * MODEL_MATRIX); ALBEDO *= 1.0 - cg_cav * cg.w;
+	}
 	ALBEDO = sediment_skirt(ALBEDO, wpos, wnorm);
 	ROUGHNESS = roughness_base;
 	float z = max(water_y - wpos.y, 0.0);

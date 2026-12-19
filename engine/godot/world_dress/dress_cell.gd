@@ -31,6 +31,16 @@ const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / t
 	"table": ["CoralD_table", 0.15, 0.500, "", 0, 0, 0.6], "staghorn": ["CoralD_staghorn", 0.12, 0.500, "", 0, 0, 0.6],
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
+## Coral grain 0.1.0 (coral shapes thread, 18 Dec; in-game critic gap 8 "corals read as smooth blobs"): per coral kind the colony maker's
+## centimetre surface layer (colony.js KIND_SURF type3: 1 lumps, 2 tips; size and depth in mm) drawn by look/coral_grain.gdshaderinc.
+## CG_STYLE scales size and depth together (same slope) so the layer reads at game distance (Nemo: real structure, stated a little larger).
+## Round 2 (blind key A/B 18 Dec: lumps + cavity read as pockmarks/grime on the boulder, the plate rim beading read right): massive
+## corals take the corallite cells (type 2) instead of lumps, the brain is left to its meander mesh, cavity light (0.2).
+const CORAL_GRAIN := {"boulder": [2, 8, 2], "finger": [2, 7, 2], "cathedral": [2, 8, 2], "sponge": [1, 40, 6],
+	"table": [2, 9, 3], "staghorn": [2, 6, 1.5], "wall": [2, 9, 3], "cup": [2, 9, 2.5]}
+const CG_STYLE := 2.0
+const CG_SLOPE := 2.2   # extra relief over CG_STYLE: 1 = the real slope; the first key A/B at 1 moved the coral fine band only +8 % (boulder/table pits, brain unchanged)
+var _cg_mats := {}
 var baked_dir := ""
 ## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A 12 Dec, abzu dropped; unset = today): pieces built by export_pieces/coral_scene with the
 ## same AO_STYLE live in <pieces>/style_<name>/ (only the pieces the style changes; the rest load as today). A style piece takes its
@@ -205,8 +215,21 @@ func _baked_material(p: String) -> ShaderMaterial:
 	m.set_shader_parameter("tile_a", dt[1]); m.set_shader_parameter("mean_a", dt[2])
 	m.set_shader_parameter("tile_b", dt[4] if dt[3] != "" else dt[1]); m.set_shader_parameter("mean_b", dt[5] if dt[3] != "" else dt[2])
 	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key == "rock" else 0.0)
+	_cg_set(m, _cg_kind(p))
 	_baked[p] = m
 	return m
+
+## The piece's coral kind for the grain table ("" = not a coral piece): kf_<kind>_..., SB_ pieces are rock.
+func _cg_kind(p: String) -> String:
+	if not p.begins_with("kf_"): return ""
+	var k := p.split("_")[1] if p.split("_").size() > 1 else ""
+	return k if CORAL_GRAIN.has(k) else ""
+
+func _cg_set(m: ShaderMaterial, k: String) -> void:
+	if k == "" or OS.get_environment("AO_CORAL_GRAIN") == "0": return
+	var g: Array = CORAL_GRAIN[k]
+	m.set_shader_parameter("cg_type", int(g[0])); m.set_shader_parameter("cg_size", float(g[1]) * 0.001 * CG_STYLE)
+	m.set_shader_parameter("cg_depth", float(g[2]) * 0.001 * CG_STYLE * CG_SLOPE); m.set_shader_parameter("cg_cav", 0.2)
 
 func _material_for(kind: String, p := "") -> Material:
 	var bm := _baked_material(p) if p != "" else null
@@ -217,6 +240,10 @@ func _material_for(kind: String, p := "") -> Material:
 	if p.begins_with("kf_fan"):   # sea fans: membrane vertices (COLOR.a 0.5, kf_paint from colony.js v79 sheet) get back-light transmission
 		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0)
 		return _sheet_mat
+	var ck := _cg_kind(p)
+	if ck != "" and OS.get_environment("AO_CORAL_GRAIN") != "0":   # coral grain: one seabed copy per coral kind
+		if not _cg_mats.has(ck): _cg_mats[ck] = _seabed.duplicate(); _cg_set(_cg_mats[ck], ck)
+		return _cg_mats[ck]
 	return _seabed
 
 ## Builds every item (unseated: y from the manifest). Call seat() once the floor collision is in the physics space.

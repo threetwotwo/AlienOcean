@@ -11165,6 +11165,146 @@
    "bytes": 287964,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v100.glb",
+   "md5": "8e7f86e9a4fcb797930e4989d80fb078",
+   "bytes": 283312,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v100 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v100 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v100.glb",
+   "md5": "7a5953425077df0ddc4ac29fe6562f46",
+   "bytes": 282916,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v100 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v100 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v100.glb",
+   "md5": "327aef4b1dc7f2241ed743b4fb42565c",
+   "bytes": 281564,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v100 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v100 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v101.glb",
+   "md5": "56ec04fafa898b82452c89cde31fbb0c",
+   "bytes": 282336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v101 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v101 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v101.glb",
+   "md5": "ef23f05b6fffc78340793ae0d140731b",
+   "bytes": 280992,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v101 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v101 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v101.glb",
+   "md5": "25a0692de1f2109c55ebaa8789e6bf8b",
+   "bytes": 281864,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v101 staghorn_thicket mid scale 1 id kf_staghorn_thicket_N, coral_scene.py paint AO_CORAL_PAL=v101 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v102.glb",
+   "md5": "48c46cfb1bf3d23b2bfdb4ff8601c4ea",
+   "bytes": 285856,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v102 mid scale 1: thicket_1/3 = staghorn_thicket ids kf_staghorn_thicket_N, thicket_2 = staghorn_antler id kf_staghorn_thicket_2; coral_scene.py paint AO_CORAL_PAL=v102 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v102.glb",
+   "md5": "376daf772004ae25fa07dbdcf5b67055",
+   "bytes": 278024,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v102 mid scale 1: thicket_1/3 = staghorn_thicket ids kf_staghorn_thicket_N, thicket_2 = staghorn_antler id kf_staghorn_thicket_2; coral_scene.py paint AO_CORAL_PAL=v102 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v102.glb",
+   "md5": "8dc77af4a1cc5fd92a1d5c59160689df",
+   "bytes": 283952,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v102 mid scale 1: thicket_1/3 = staghorn_thicket ids kf_staghorn_thicket_N, thicket_2 = staghorn_antler id kf_staghorn_thicket_2; coral_scene.py paint AO_CORAL_PAL=v102 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_1_v103.glb",
+   "md5": "08f7f702cf10bc50b2ca3b687ca2eec0",
+   "bytes": 287932,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v103 mid scale 1: thicket_1/3 = staghorn_thicket ids kf_staghorn_thicket_N, thicket_2 = staghorn_antler id kf_staghorn_thicket_2; coral_scene.py paint AO_CORAL_PAL=v103 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_2_v103.glb",
+   "md5": "0693c78e5df3382d7077c70fc7a72797",
+   "bytes": 280032,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v103 mid scale 1: thicket_1/3 = staghorn_thicket ids kf_staghorn_thicket_N, thicket_2 = staghorn_antler id kf_staghorn_thicket_2; coral_scene.py paint AO_CORAL_PAL=v103 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_thicket_3_v103.glb",
+   "md5": "4824ef1eb0407fa2d044f61eda644908",
+   "bytes": 284124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v103 mid scale 1: thicket_1/3 = staghorn_thicket ids kf_staghorn_thicket_N, thicket_2 = staghorn_antler id kf_staghorn_thicket_2; coral_scene.py paint AO_CORAL_PAL=v103 (coral shapes thread)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_gold_4_v104.glb",
+   "md5": "af3f6a7f96786b4892b050a6acbb81e4",
+   "bytes": 287104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v104 table id 4 morph gold, mid, scaled to kf_table_c4 plan extent (0.626 m), coral_scene.py paint AO_CORAL_PAL=v104 VC_DIRECT table (coral shapes thread, aquarium focal accent)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v107.glb",
+   "md5": "0a5c8ffe838b93ec61a958c634d4a524",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v107.glb",
+   "md5": "c8d48e7e6d9f46d2e47d46851be19d97",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v107.glb",
+   "md5": "8a0b9b7efec9a0ae8585411ae9a31303",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v107.glb",
+   "md5": "0159bf9dd6870d918a094a4bc92421c6",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v107.glb",
+   "md5": "e6ea5b406561de7e868959262932a540",
+   "bytes": 279292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v107.glb",
+   "md5": "e642afed575fc8f0953b6c5a9dc218da",
+   "bytes": 280464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v107.glb",
+   "md5": "44c12f59f7bea396140edf4fea506112",
+   "bytes": 279880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
   }
  ]
 }
