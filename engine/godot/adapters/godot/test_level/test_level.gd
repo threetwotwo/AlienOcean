@@ -12,7 +12,11 @@ extends Node
 
 const DEFAULT_PIECES := "res://assets/world/lagoon_base"
 const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
-const DEFAULT_DRESS := "res://world_dress/lagoon_keyframe.json"
+## v8 default (key frame lead 18 Dec, after the in-game blind pair gv8: lagoon_v8 + reef beat lagoon_keyframe on all 5 views, both runs).
+## Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json AO_REEF_DIR=off (fallback main 0995612).
+const DEFAULT_DRESS := "res://world_dress/lagoon_v8.json"
+const DEFAULT_REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"   # ReefCell .scn grown for lagoon_v8 (reef life, cells_v080)
+const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_v8e"           # the lib those cells reference (meshes/*.res + reef.tres)
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
 const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
@@ -60,13 +64,14 @@ func _ready() -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	if game.dress_manifest != "": game.seat_dress()
-	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (switch "grass_v2"; off = the tiles as before)
-	grass = GrassField.new(); grass.name = "Grass"; add_child(grass)
-	grass.girl_fn = func(): return game.girl.centre()
-	grass.girl_capsule_fn = func(): return [game.girl.capsule.centre, game.girl.capsule.axis, game.girl.capsule.half_len] if not game.girl.pose.is_empty() else [game.girl.centre(), Vector3.UP, 0.3]
-	grass.schools = game.school_nodes
-	grass.adopt(game.lagoon)
-	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
+	# reef cells (reef life thread 18 Dec, gap 6 "70 % bare sand"): AO_REEF_DIR=<dir of ReefCell .scn> + AO_REEF_LIB=<their lib> draws the
+	# grown lagoon reef (tools/reef/build_cells.gd --world flat --manifest lagoon_v8, the colonies the v8 blind rounds judged) with
+	# its measured detail tiers. On by default with the lagoon_v8 dress (budget checks: tests/test_lagoon_reef.gd; blind pair gv8 18 Dec);
+	# only for the manifest the cells were grown on. AO_REEF_DIR=off draws none.
+	var rd: String = e.call("AO_REEF_DIR", DEFAULT_REEF_DIR if game.dress_manifest == DEFAULT_DRESS else "")
+	if rd != "off": _add_reef_cells(rd, e.call("AO_REEF_LIB", DEFAULT_REEF_LIB))
+	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (AO_GRASS=0 = the tiles). GameRoot owns it since 12 Dec.
+	grass = game.adopt_grass()
 	_make_teleports()
 	# player UI 0.1.0: pause (Options / Esc), interact (Square / X / E, hold to sample a fish), rumble, remap
 	ui = PlayerUI.new(); ui.name = "PlayerUI"; ui.game = game; ui.reader = game.reader
@@ -216,6 +221,17 @@ func _on_interact(id: String) -> void:
 	var label: String = {"trevally": "Trevally", "wrasse": "Moon wrasse"}.get(sp, sp.capitalize())
 	var one: bool = i < game.school_nodes.size() and game.school_nodes[i].sim != null and game.school_nodes[i].sim.N == 1
 	ui.toast("%s sample logged  (%d from this %s)" % [label, samples[id], "fish" if one else "school"])
+
+var reef_cells: Array[ReefCell] = []
+func _add_reef_cells(dir: String, lib: String) -> void:
+	if dir == "" or not DirAccess.dir_exists_absolute(dir): return
+	if lib != "": ReefCell.MATS = [lib.path_join("reef.tres")]
+	var root := Node3D.new(); root.name = "ReefCells"; game.add_child(root)
+	for f in DirAccess.get_files_at(dir):
+		if not f.ends_with(".scn"): continue
+		var c := (load(dir.path_join(f)) as PackedScene).instantiate() as ReefCell
+		c.name = "Reef_" + f.get_basename(); root.add_child(c); reef_cells.append(c)
+	print("REEF CELLS %d from %s" % [reef_cells.size(), dir])
 
 func _asset_dir(p: String) -> String:
 	if DirAccess.dir_exists_absolute(p): return p

@@ -60,7 +60,7 @@ const WaterOptics := preload("res://core/world/water_optics.gd")
 @export var use_sea := true                    # the drawn FFT sea needs a RenderingDevice (off headless)
 @export var with_mannequin := true
 @export var bubbles_on := true                 # air bubbles under water (adapters/godot/bubbles.gd, a plug: her exhales, kicks, plunges, creatures)
-@export var cells_dir := "res://test_world/cells"
+@export var cells_dir := "res://assets/world/reef/cells"   # streamed cell files (reef life: tools/reef/build_cells.gd)
 @export var apply_every_hours := 1.0 / 120.0   # re-light when the clock moved this far (30 game seconds), or the eye crossed the surface
 
 var services := GameServices.new()
@@ -401,7 +401,8 @@ func _build_lagoon() -> void:
 			var reef := ReefTerrain.new(); reef.name = "Reef"; lagoon.add_child(reef)
 			reef.build(world_root.bathymetry(), LagoonWaterField.SURFACE_Y)   # the mean level (the seabed does not follow the tide)
 	if pieces_dir != "" and OS.get_environment("AO_SHELLS") != "0":   # the Debris Maker's shell beds on open sand (sand audit 29 Nov); AO_SHELLS=0 = off
-		var shells := ShellBedView.new(); shells.name = "ShellBeds"; lagoon.add_child(shells)
+		var shells := ShellBedView.new(); shells.name = "ShellBeds"; lagoon.add_child(shells); _shells = shells
+		shells.hold = dress_manifest != "" and OS.get_environment("AO_SHELL_HOLD") != "0"   # laid once seat_dress() has seated the dressing (ShellBedView 0.2.0)
 	if dress_manifest != "":
 		var dress := DressCell.new(); dress.setup(dress_manifest, dress_pieces)
 		dress.ground_material = _ground
@@ -410,10 +411,12 @@ func _build_lagoon() -> void:
 
 var _ground: Material = null
 var _dress: DressCell = null
+var _shells: ShellBedView = null
 
-## Seat the authored place on the floor (needs one physics frame for the floor collision to exist).
+## Seat the authored place on the floor (needs one physics frame for the floor collision to exist), then the meadow's blades.
 func seat_dress() -> Dictionary:
-	if _dress == null: return {}
+	if _dress == null:
+		adopt_grass(); return {}
 	var space := get_world_3d().direct_space_state
 	var r := {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
 	# lever (look thread 13 Dec, A22 critics: even stripes across the thin v68 table plate's shadow): the shadow map sees through
@@ -424,7 +427,23 @@ func seat_dress() -> Dictionary:
 			if gi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_ON:
 				gi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED; n2 += 1
 		r["shadow_2sided"] = n2
+	if _shells: _shells.release()   # the ground is final now: the shell beds seat on the laid skirts and banks, not the bare floor under them
+	adopt_grass()
 	return r
+
+## The seagrass as the game draws it: GrassField's instanced blades (look/seagrass.gdshader) in place of the tile meshes. Owned here
+## since 12 Dec (was wired in TestLevel only, so every tool that builds GameRoot directly - coherence shots, game_film, nav_probe -
+## drew the old 6 mm tile blades the player never sees). Idempotent; AO_GRASS=0 = the tiles as before (A/B).
+var grass: GrassField = null
+func adopt_grass() -> GrassField:
+	if grass != null: return grass
+	grass = GrassField.new(); grass.name = "Grass"; add_child(grass)
+	grass.girl_fn = func(): return girl.centre()
+	grass.girl_capsule_fn = func(): return [girl.capsule.centre, girl.capsule.axis, girl.capsule.half_len] if not girl.pose.is_empty() else [girl.centre(), Vector3.UP, 0.3]
+	grass.schools = school_nodes
+	grass.adopt(lagoon)
+	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
+	return grass
 
 func _flat_floor() -> void:
 	## stand-in floor when no pieces are given (headless tests): open sand at y 0 under the 4 m lagoon

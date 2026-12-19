@@ -34,6 +34,12 @@ for f in branch early; do "$G" --headless --path . --script res://tests/test_sky
 echo "== Image quality (look: soft shadows, temporal upscaler)"
 "$G" --headless --path . --script res://tests/test_image_quality.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_image_quality.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_image_quality.gd -- --fault >/dev/null 2>&1 && { echo "IMAGE QUALITY PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Image quality planted fault caught"
+echo "== v8 default (18 Dec: lagoon_v8 + reef cells unless AO_DRESS / AO_REEF_DIR=off)"
+"$G" --headless --path . --script res://tests/test_v8_default.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_v8_default.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_v8_default.gd -- --fault >/dev/null 2>&1 && { echo "V8 DEFAULT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "V8 default planted fault caught"
+echo "== Style default (Gary 18 Dec: style A unless AO_STYLE=off)"
+env -u AO_STYLE "$G" --headless --path . --script res://tests/test_ao_style_default.gd 2>&1 | grep -E "PASS|FAIL"; env -u AO_STYLE "$G" --headless --path . --script res://tests/test_ao_style_default.gd >/dev/null 2>&1 || rc=1
+"$G" --headless --path . --script res://tests/test_ao_style_default.gd -- --fault >/dev/null 2>&1 && { echo "STYLE DEFAULT PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Style default planted fault caught"
 echo "== Marine snow drift"
 "$G" --headless --path . --script res://tests/test_marine_snow.gd 2>&1 | grep -E "PASS|FAIL"; "$G" --headless --path . --script res://tests/test_marine_snow.gd >/dev/null 2>&1 || rc=1
 "$G" --headless --path . --script res://tests/test_marine_snow.gd -- --fault >/dev/null 2>&1 && { echo "MARINE SNOW PLANTED FAULT NOT CAUGHT"; rc=1; } || echo "Marine snow planted fault caught"

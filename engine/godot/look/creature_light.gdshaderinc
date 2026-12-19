@@ -10,6 +10,9 @@
 //   cl_fill = creature_fill(cl_wpos, (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); ALBEDO *= cl_fill;
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/caustics.gdshaderinc"
+// creatures are drawn into the mover shade map (adapters/godot/mover_shade.gd): they must not bind it (Vulkan drops the frame's
+// material sets: the water vanished), so they take no movers' shade (they keep the rocks' shadows from Godot's map)
+#define MS_NO_SHADE
 #include "res://look/sun_under.gdshaderinc"
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;   // NetK, as the seabed's (1 = the Unreal picture)
 uniform float cl_debug = 0.0;   // checks: 1 = show fract(world position), 2 = show the sun's net factor
@@ -57,6 +60,9 @@ uniform float cl_veil_bounce = 0.0;
 //   cl_spec_own, and the includer adds the dielectric's reflection of the water (creature_water_env) itself.
 uniform float cl_own_fill = 0.0;
 uniform float cl_spec_own = 0.5;
+// cl_env_tir (round A12): creature_water_env adds the surface's total-internal-reflection mirror of the water below outside Snell's
+// window (0 = today's: only the glow up to the surface).
+uniform float cl_env_tir = 0.0;
 varying vec3 cl_dalb;
 varying vec3 cl_wpos;
 varying vec3 cl_fill;
@@ -92,13 +98,27 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 // camouflage); up: the glow to the surface plus the sky through Snell's window (48.6 deg half-angle: irradiance Ek over the cone,
 // radiance Ek / (pi sin^2 48.6)); outside the window the surface mirrors the water below, as the level glow.
 vec3 creature_water_env(vec3 wpos, vec3 r) {
+	// inside an enclosed water (an aquarium tank, above the world's water) the mirror sees that tank's light, not the lagoon's:
+	// this returned 0 there, so silver flanks in a tank reflected nothing and read black (19 Dec, aquarium vs Blender pair)
+	vec3 bx = w_box_radiance(wpos, normalize(r));
+	if (bx.x >= 0.0) return bx;
 	if (wpos.y >= water_y) return vec3(0.0);
 	float z = max(water_y - wpos.y, 0.0);
 	r = normalize(r);
 	if (r.y < -0.02) return creature_seen_floor(r, z);
 	vec3 lvl = w_glow(normalize(vec3(r.x, max(r.y, 0.0), r.z) + vec3(0.0, 1e-3, 0.0)), z, 1e4);
 	vec3 sky = water_ek0 * w_Tu(z) / (PI * 0.5625);
-	return lvl + sky * smoothstep(0.62, 0.70, r.y);
+	float win = smoothstep(0.62, 0.70, r.y);
+	if (cl_env_tir > 0.0 && r.y > 1e-3) {
+		// round A12 (fish thread, 18 Dec): outside Snell's window the surface is a total-internal-reflection mirror of the water
+		// below (the comment above always said so; the code returned only the glow up to the surface, so rays 10-38 deg up were
+		// darker than the level ray: a hole in the field). Add what the surface mirrors: the floor and glow seen from the surface
+		// along the mirrored ray, carried back down the path (exp(-(a + b) L), L = z / r.y).
+		vec3 rm = vec3(r.x, -r.y, r.z);
+		vec3 tir = creature_seen_floor(rm, 0.0) * exp(-(water_a + water_b) * z / r.y);
+		lvl += cl_env_tir * (1.0 - win) * tir;
+	}
+	return lvl + sky * win;
 }
 // checks (cl_debug 3 / 4, in fragment): the albedo shows (water_y / 8, the point's height / 8, 0) or the net factor / 2
 vec3 creature_debug_albedo(vec3 alb, float time_s, mat4 inv_view, mat4 proj, vec2 vp) {
@@ -118,13 +138,19 @@ void light() {
 	vec3 cl_alb = ALBEDO / max(cl_fill, vec3(1e-6));
 	vec3 cl_N = cl_flat > 0.0 ? normalize(cl_n) : NORMAL;
 	float nl = clamp(dot(cl_N, LIGHT), 0.0, 1.0);
-	vec3 li = mix(1.0, ATTENUATION, cl_shadow) * LIGHT_COLOR * k;   // cl_shadow 1 = today's
+	// cl_shadow softens only the SUN's shadow. For a local light (omni / spot) Godot's ATTENUATION also holds the distance falloff and
+	// the spot cone, so mixing it toward 1 let a lamp light fish at any distance and from behind its cone (aquarium, 18 Dec: room spots
+	// aimed away from the tank turned the trevally blue; at night the dive light would reach fish outside its beam). Local lights
+	// take ATTENUATION whole; the sun is unchanged.
+	float att = LIGHT_IS_DIRECTIONAL ? mix(1.0, ATTENUATION, cl_shadow) : ATTENUATION;
+	vec3 li = att * LIGHT_COLOR * k;   // cl_shadow 1 = today's
 	float nd = nl;
 	if (cl_bands > 0.5) {
 		// two bands: lit, or shade (turned away OR in shadow, the shadow itself one of the two values): the shade band never drops
 		// to the shadow's own value, so the soft filter's penumbra and self-shadow noise in a dense school can't speckle flat paint
-		float lit = smoothstep(0.02, 0.22, dot(cl_N, LIGHT)) * mix(1.0, smoothstep(0.25, 0.75, dot(vec3(ATTENUATION), vec3(0.3333))), cl_shadow);
-		li = LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
+		// (sun only: a local light keeps its falloff / cone / shadow in li, as above)
+		float lit = smoothstep(0.02, 0.22, dot(cl_N, LIGHT)) * (LIGHT_IS_DIRECTIONAL ? mix(1.0, smoothstep(0.25, 0.75, dot(vec3(ATTENUATION), vec3(0.3333))), cl_shadow) : 1.0);
+		li = (LIGHT_IS_DIRECTIONAL ? 1.0 : ATTENUATION) * LIGHT_COLOR * k; nd = mix(cl_shade, 1.0, lit);
 	}
 	if (cl_own_fill > 0.5) {
 		SPECULAR_LIGHT += cl_dalb * nd * li / PI;

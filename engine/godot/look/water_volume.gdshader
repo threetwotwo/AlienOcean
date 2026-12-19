@@ -29,6 +29,12 @@ uniform float clarity = 1.0;                 // multiplies the water's scatterin
 uniform float ripple_k = 3.0;               // x the base wavenumbers (1 = ~3 m waves; 3 = ~1 m, a show tank's pump chop)
 uniform float ripple = 0.06;                 // surface slope of the small ripples (mirror break-up from below)
 uniform bool show_path = false;              // check view: grey = metres of water / 10
+// port view (18 Dec): what lies in the water is already drawn where the bent light shows it (look/port_view.gdshaderinc moves
+// every lit vertex onto its air ray, depth = the true water path), so the screen's scene IS the refracted scene: no search.
+// The tunnel's tube takes the straight scene (from near its axis the cross-section has no refraction; the axial part is the
+// next step). The surface mirror seen from below reflects the tank analytically (floor / walls lit by the tank light), with no
+// screen lookups (they showed coral and rock as orange blobs in the mirror).
+uniform bool port_geom = false;
 
 const float N_WATER = 1.333;
 
@@ -114,7 +120,12 @@ void fragment() {
 	// through a tunnel's curved wall split into offset "sheets" (coherence critique 12 Dec). Still a labelled screen-space
 	// approximation: what is off screen or hidden behind something nearer can't be found.
 	vec3 scene_r = scene; float t_r = t_scene - tin;
-	if (!inside) {
+	bool port_done = port_geom && (in_tube || (glass_faces & f) != 0);
+	// the tube's contents are drawn straight (no port solve for a cylinder yet), so the water path runs along the straight ray
+	// too: with the refracted direction the box exit and the scene distance disagreed, every sideways ray "left through the
+	// surface" into the mirror and the whole view outside the tunnel went to flat water (first port render, 18 Dec)
+	if (port_geom && in_tube) rw = rd;
+	if (!inside && !port_done) {
 		float tg = max(t_scene - tin, 0.05);
 		for (int it = 0; it < 3; it++) {
 			vec3 q_w = (MODEL_MATRIX * vec4(p_in + rw * tg, 1.0)).xyz;
@@ -165,8 +176,16 @@ void fragment() {
 		vec3 rr = reflect(rw, ns); rr.y = min(rr.y, -1e-3);
 		float L2 = clamp(box_hit(p_s - off + rr * 1e-4, rr, hc).y, 0.0, 1e3);
 		vec3 s2 = vec3(0.0);
+		if (port_geom) {
+			// what the mirrored ray meets, analytically: the sand floor under the tank light (dimmed by Kd to the floor, a
+			// pale floor's share), or the dark painted walls (their scattered light is glow2's)
+			vec3 pe = p_s + rr * L2;
+			bool floor_hit = face_of(pe - off, hc) == 8;
+			float dfl = max(level_local - pe.y, 0.0);
+			s2 = floor_hit ? top_light * exp(-water_kd * dfl) * 0.35 * water_exposure : vec3(0.0);
+		}
 		vec4 clip2 = PROJECTION_MATRIX * VIEW_MATRIX * vec4((MODEL_MATRIX * vec4(p_s + rr * L2, 1.0)).xyz, 1.0);
-		if (clip2.w > 0.0) {
+		if (!port_geom && clip2.w > 0.0) {
 			vec2 uv2 = clip2.xy / clip2.w * 0.5 + 0.5;
 			if (all(greaterThan(uv2, vec2(0.0))) && all(lessThan(uv2, vec2(1.0)))) {
 				float d3 = texture(depth_tex, uv2).r;

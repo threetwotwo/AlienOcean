@@ -188,6 +188,39 @@ uniform vec3 flank_tint : source_color = vec3(0.84, 0.93, 0.89);
 uniform float glint_cap = 0.0;
 uniform float glint_small = 0.7;
 varying float cl_flank;
+// Round A7 (blind A36, A6b won; both critics: "every fish is the same value: stamped"; "the pectoral is an identical dark tick on
+// every fish"). tone_spread: each fish's coat value x (1 +- tone_spread), from a hash of its drawn scale (per fish and constant:
+// the sim's size x the drawn size factor; the same in every LOD, so no flicker when a fish changes LOD). 0 = off.
+// fin_flank: the fins lying over the flank (the sickle pectoral; below fin_flank_y, so not the dorsal) take this share of the
+// flank's light (mir_spread's, in the flank tint): a bluefin trevally's pectoral is a pale translucent sickle, not a dark tick
+// (A6b lifted the flank under it, so the unlit fin drew the stamp). 0 = off.
+uniform float tone_spread = 0.0;
+uniform float fin_flank = 0.0;
+uniform vec2 fin_flank_y = vec2(0.12, 0.06);   // object y (body lengths) where the fin share starts / is full, going down
+uniform vec2 fin_flank_x = vec2(-0.02, 0.08);  // object x (head +0.5): fins ahead of this only (pectoral + pelvic, not the anal fin's spines)
+// Round A12 (Fable blind in-game critique 18 Dec, gap 2: "style A fish come out the same blue as the water, no silver"). Measured on the
+// m38 school view: flank - water +1.4 L*, flank C* 23 vs water 26: the fish IS the water. Root: every silver term took the COAT's
+// colour as the mirror's reflectance (mir = ALBEDO; belly_lift / mir_spread at body scale; the fins' belly_tint) and the coat's mirror
+// zone is painted cool silver (0.78, 0.83, 0.88), so the water's own blue came back filtered through blue again, and A6b's flank_mint
+// leaned it to mint. A fish's silver is a guanine multilayer of mixed spacings: a broadband, spectrally flat mirror (Denton & Land
+// 1971; Jordan et al. 2012, "non-polarizing broadband multilayer reflectors in fish"); colour on a silver fish comes from the
+// chromatophores over it (the back) and from what it reflects, never from the mirror. mirror_neutral: the share by which every
+// silver term's reflectance is its coat colour's luminance (flat) instead of the colour itself. 0 = today's.
+uniform float mirror_neutral = 0.0;
+// mirror_lobe (round A12b, Fable advisor 18 Dec): the silver is a ROUGH mirror. Carangid platelets scatter a few degrees about the
+// vertical and a curved flank turns inside a pixel, so a pixel's mirror holds the MEAN of the water's light over a vertical fan of
+// reflected rays, not the light along the one level ray (mirror_aa / px_small lay the normal level: the level ray is nearly the
+// darkest direction in the field, the water behind the fish by construction). The fan: 5 taps (1 2 3 2 1) in elevation about the
+// reflected ray, half-width mirror_lobe rad + mirror_lobe_px x the platelet normal's turn in the pixel (fwidth) + mirror_lobe_small x
+// cl_small. It is the wide limit that mir_spread (and belly_lift's mirror share) drew with masks. 0 = today's single ray.
+uniform float mirror_lobe = 0.0;
+// mir_spread_open (A12c): the share by which mir_spread's flank band and outline fade are lifted, leaving only the mirror map (svb) to place it.
+// Diagnostic 18 Dec: with both masks and svb at 1 the flank rose +8 L* (the masks ate ~4x of the term). 0 = today's.
+uniform float mir_spread_open = 0.0;
+uniform float mirror_lobe_px = 1.0;
+uniform float mirror_lobe_small = 0.0;
+varying float cl_tone;
+varying float cl_finfl;
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
@@ -201,6 +234,7 @@ uniform vec3 env_u = vec3(1.0, 2.0, 3.0);   // the speeds (BL/s) of the three ta
 uniform int env_n = 0;
 // lit by the water physics like the seabed: the sun's beam at the fish's depth with the light net, the fill's depth change, GGX specular
 #include "res://look/creature_light.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 
 // the three tables blended at U: linear between the two nearest speeds, end tables held outside (export r2 rule)
 float row_a(int i, float u01, float u12, bool hi) { return hi ? mix(env_a1[i], env_a2[i], u12) : mix(env_a0[i], env_a1[i], u01); }
@@ -240,6 +274,9 @@ void vertex() {
 	cs_back = smoothstep(back_lo, back_hi, normalize(NORMAL).y) * countershade;
 	cl_up = smoothstep(-0.1, 0.6, normalize(NORMAL).y);
 	cl_flank = smoothstep(flank_lo.x, flank_lo.y, normalize(NORMAL).y) * (1.0 - smoothstep(flank_hi.x, flank_hi.y, normalize(NORMAL).y));
+	float sc_hash = fract(sin(length(MODEL_MATRIX[0].xyz) * 9173.31) * 43758.5453);
+	cl_tone = 1.0 + tone_spread * (2.0 * sc_hash - 1.0);
+	cl_finfl = fin_flank * smoothstep(fin_flank_y.x, fin_flank_y.y, VERTEX.y) * smoothstep(fin_flank_x.x, fin_flank_x.y, VERTEX.x);
 	cl_belly = belly_fin > 0.0 ? smoothstep(belly_y.x, belly_y.y, VERTEX.y) : smoothstep(belly_ny.x, belly_ny.y, normalize(NORMAL).y);
 	float s = 0.5 - VERTEX.x;
 	float ph = INSTANCE_CUSTOM.r;
@@ -265,6 +302,7 @@ void vertex() {
 	cl_pn = (MODEL_MATRIX * vec4(normalize(pn_o), 0.0)).xyz;
 	cl_wn = (MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz;   // the swum normal before any normal map (belly_lift's smooth facing)
 	cl_side = (MODEL_MATRIX * vec4(-sn, 0.0, c, 0.0)).xyz;   // round A5: the fish's own side (object z turned by the midline slope)
+	PORT_VIEW(cl_wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 void fragment() {
@@ -277,6 +315,7 @@ void fragment() {
 	// alpha 0.25-0.4, took the light through at up to 2.5 x: a pale dotted rim round every small fish's fins)
 	cl_bl = cl_backlight * (1.0 + membrane * (1.0 - max(col.a, fin_see_alpha_min)));
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
+	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float m = metallic; float r = roughness;
 	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, UV, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
@@ -296,6 +335,7 @@ void fragment() {
 		sv = clamp(silver * m, 0.0, 1.0) * smoothstep(0.02, 0.2, dot(ALBEDO, vec3(0.2126, 0.7152, 0.0722)));
 		METALLIC = m * (1.0 - clamp(silver, 0.0, 1.0));
 		mir = ALBEDO;
+		mir = mix(mir, vec3(dot(mir, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12: a broadband mirror
 		ALBEDO *= 1.0 - sv * (1.0 - silver_diffuse);
 	}
 	ALBEDO *= 1.0 - cs_back_dark * cl_up;   // round A5: the dark blue-grey back
@@ -329,7 +369,19 @@ void fragment() {
 		float nv = clamp(dot(pn, vw), 0.0, 1.0);
 		vec3 f = mir * silver_gain;
 		f += (1.0 - f) * pow(1.0 - nv, 5.0) * (1.0 - cl_small);
-		vec3 env = creature_water_env(cl_wpos, reflect(-vw, pn));
+		vec3 rr = reflect(-vw, pn);
+		vec3 env;
+		if (mirror_lobe > 0.0) {
+			// round A12b: the rough mirror's vertical fan (see mirror_lobe)
+			float w = min(mirror_lobe + mirror_lobe_px * length(fwidth(normalize(cl_pn))) + mirror_lobe_small * cl_small, 1.2);
+			vec2 hz = normalize(rr.xz + vec2(1e-5, 0.0)); float el = asin(clamp(rr.y, -1.0, 1.0));
+			env = vec3(0.0);
+			for (int i = -2; i <= 2; i++) {
+				float e = clamp(el + float(i) * 0.5 * w, -1.55, 1.55);
+				env += (3.0 - abs(float(i))) * creature_water_env(cl_wpos, vec3(hz.x * cos(e), sin(e), hz.y * cos(e)));
+			}
+			env /= 9.0;
+		} else env = creature_water_env(cl_wpos, rr);
 		float zw = max(water_y - cl_wpos.y, 0.0);
 		if (cs_flash > 0.0 && cl_wpos.y < water_y) {
 			// round A5: the fish's own side mirroring the sun's beam toward the eye (cs_flash)
@@ -367,6 +419,7 @@ void fragment() {
 			cb = albedo.rgb * (use_albedo_tex > 0.5 ? texture(albedo_tex, UV, belly_bias).rgb : vec3(1.0));
 			svb = clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV, belly_bias).b : 1.0), 0.0, 1.0);
 		}
+		cb = mix(cb, vec3(dot(cb, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12
 		if (cl_wpos.y < water_y) {
 			float z = max(water_y - cl_wpos.y, 0.0);
 			vec3 wn = normalize(cl_wn);
@@ -378,7 +431,13 @@ void fragment() {
 			EMISSION += belly_lift * face * svb * cl_belly * cb * eb * Tv;
 		}
 	}
-	if (mir_spread > 0.0 && silver > 0.0 && cl_wpos.y < water_y) {
+	if (cl_finfl > 0.0 && silver <= 0.0 && cl_wpos.y < water_y) {
+		// round A7: a fin over the flank takes the flank's light (fin_flank), in the flank tint, faded off the outline
+		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
+		vec3 ft = mix(belly_tint, flank_tint, flank_mint);
+		EMISSION += cl_finfl * face * mix(ft, vec3(dot(ft, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
+	}
+	if (mir_spread > 0.0 && silver > 0.0 && (cl_wpos.y < water_y || w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0)).x >= 0.0)) {
 		// round A6: the flank's platelet scatter (see mir_spread): the side's own share of the water's light (a vertical platelet:
 		// creature_fill_veiled at up 0.5, one value for the whole side; t1, following the smooth facing, lit only the lower flank and
 		// left a dark mid stripe), on the mirror at body scale (belly_bias mips: the coat's countershade line and specks are not
@@ -386,15 +445,22 @@ void fragment() {
 		vec3 cb = albedo.rgb * (use_albedo_tex > 0.5 ? texture(albedo_tex, UV, belly_bias).rgb : vec3(1.0));
 		float svb = clamp(silver * metallic * (use_mr_tex > 0.5 ? texture(metallic_tex, UV, belly_bias).b : 1.0), 0.0, 1.0);
 		cb = mix(cb, flank_tint, flank_mint);
+		cb = mix(cb, vec3(dot(cb, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12
 		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
 		vec3 es = creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
-		EMISSION += mir_spread * face * cl_flank * svb * cb * es;
+		vec3 bxs = w_box_radiance(cl_wpos, normalize(vec3(cl_wn.x, 0.0, cl_wn.z) + vec3(1e-4, 0.0, 0.0)));   // a tank: its light, level
+		if (bxs.x >= 0.0) es = bxs;
+		EMISSION += mir_spread * mix(face * cl_flank, 1.0, mir_spread_open) * svb * cb * es;
 	}
 	if (cl_own_fill > 0.5) {
 		// the fill from this model alone (look/creature_light cl_own_fill): nits, the sand's bounce veiled (cl_veil_bounce)
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		float z = max(water_y - cl_wpos.y, 0.0);
 		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 + 0.5 * wn.y) * cl_amb : water_amb_ref;
+		// inside an enclosed water (an aquarium tank, above the world's water) the fill is that tank's light along the normal, not
+		// the lagoon's reference: Godot's ambient (the tank's probe) sees ALBEDO 0 here, so fish in a dark tank read black (19 Dec)
+		vec3 bxf = w_box_radiance(cl_wpos, wn);
+		if (bxf.x >= 0.0) fl = bxf * cl_amb;
 		EMISSION += cl_dalb * fl * AO;
 		ALBEDO = vec3(0.0);
 		// the dielectric's own reflection of the water where the mirror isn't, in place of Godot's GI reflection (SPECULAR 0). Skin

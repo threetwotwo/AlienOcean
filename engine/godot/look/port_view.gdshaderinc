@@ -1,0 +1,71 @@
+// Port view 0.1.0 (sandbox thread, 18 Dec 2026): what an eye in air sees of a thing under water through a flat window
+// (an aquarium's acrylic, later Haven's windows, a sub's flat port), built the way the light really goes. The light from a point
+// P in the water bends twice (water -> pane -> air) on its way to the eye; the eye sees P along the AIR ray it arrives on.
+// So we move the drawn vertex onto that air ray (the per-vertex apparent position) instead of looking up a screen drawn with
+// straight rays: the screen-space search it replaces could only approximate a bent ray and broke into sheets, doubled fish
+// edges and mirrored blobs (aquarium rounds 2-6; advisor review 18 Dec, R4 "the method is the root").
+// Exact for the direction (screen position) of every vertex; the vertex is placed along the air ray at the straight entry
+// distance + the TRUE water path z / cos(theta_w), so the depth buffer holds the real water path for the water volume's fog
+// (look/water_volume.gdshader with port on skips its own refraction search). Lighting, shadows, caustics and every
+// world-position read stay at the true position: only POSITION (clip) moves. Off in the shadow pass (IN_SHADOW_PASS) and
+// whenever the eye is not in air in front of the window.
+// Needs water_physics.gdshaderinc first (water_box globals). Each enclosed water i: water_box{i}_port = (pane thickness m,
+// pane index, on, 0); the window is the box's +z face (adapters/godot/water_volume.gd windows "+z").
+// Use at the END of vertex(): PORT_VIEW(world position of VERTEX);
+global uniform vec4 water_box0_port;
+global uniform vec4 water_box1_port;
+global uniform vec4 water_box2_port;
+
+// 1-D Newton for s = sin(air angle): a s / sqrt(1 - s^2) + t s / sqrt(ng^2 - s^2) + z s / sqrt(nw^2 - s^2) = R.
+// f is increasing and convex in s, so Newton from a start with f > 0 (all the lateral run taken in air) closes in from above
+// without overshoot.
+float port_sin_air(float a, float t, float z, float R, float ng) {
+	const float NW = 1.333;
+	if (R < 1e-5) return 0.0;
+	float s = clamp(R / sqrt(R * R + a * a), 0.0, 0.9995);
+	for (int i = 0; i < 8; i++) {   // 8: exact to < 1 um over eye 0.3-8 m, depth 0-25 m, offset 0-20 m (offline Snell trace, 20,000 cases; 6 left 3.5 mm misses near grazing)
+		float s2 = s * s;
+		float qa = max(1.0 - s2, 1e-6); float qg = max(ng * ng - s2, 1e-6); float qw = max(NW * NW - s2, 1e-6);
+		float f = a * s * inversesqrt(qa) + t * s * inversesqrt(qg) + z * s * inversesqrt(qw) - R;
+		float df = a / (qa * sqrt(qa)) + t * ng * ng / (qg * sqrt(qg)) + z * NW * NW / (qw * sqrt(qw));
+		s = clamp(s - f / max(df, 1e-6), 0.0, 0.9995);
+	}
+	return s;
+}
+
+// in the box or its own walls, PORT_MARGIN m outside every face: a tank's walls and floor stand ON the box bounds, and a strict
+// test left their inner vertices half in, half out, so one triangle mixed bent and straight corners and smeared black wedges
+// across the window (first render, 18 Dec). Up to the box top, not the water level (walls rise past the surface); a blade tip
+// leaning through the window face is drawn on the face (z clamps to 0), not torn across the gallery. The air above the surface
+// is seen from a gallery only through the water, so bending it too costs nothing visible.
+const float PORT_MARGIN = 1.0;   // 0.6 still tore one long seagrass blade leaning past a display tank's side (18 Dec)
+bool port_in(vec3 p, vec4 mn, vec4 mx) {
+	return p.x >= mn.x - PORT_MARGIN && p.x <= mx.x + PORT_MARGIN && p.y >= mn.y - PORT_MARGIN && p.z >= mn.z - PORT_MARGIN && p.z <= mx.z + PORT_MARGIN && p.y <= mx.y + PORT_MARGIN;
+}
+// the apparent world position of p for an eye at e, or false (p not in a windowed water, or the eye not in air before the pane)
+bool port_apparent(vec3 p, vec3 e, out vec3 ap) {
+	ap = p;
+	vec4 mn; vec4 mx; vec4 po;
+	if (water_box0_port.z > 0.5 && water_box0_min.w > 0.5 && port_in(p, water_box0_min, water_box0_max)) { mn = water_box0_min; mx = water_box0_max; po = water_box0_port; }
+	else if (water_box1_port.z > 0.5 && water_box1_min.w > 0.5 && port_in(p, water_box1_min, water_box1_max)) { mn = water_box1_min; mx = water_box1_max; po = water_box1_port; }
+	else if (water_box2_port.z > 0.5 && water_box2_min.w > 0.5 && port_in(p, water_box2_min, water_box2_max)) { mn = water_box2_min; mx = water_box2_max; po = water_box2_port; }
+	else return false;
+	float zw = mx.z; float t = po.x;
+	float a = e.z - (zw + t);                     // eye to the pane's outer face
+	if (a <= 0.01) return false;                  // eye inside the pane, the water or behind it: no port
+	float z = max(zw - p.z, 0.0);                 // depth behind the water face
+	vec2 lat = p.xy - e.xy; float R = length(lat);
+	float s = port_sin_air(a, t, z, R, po.y);
+	float ca = sqrt(max(1.0 - s * s, 1e-6));
+	float sw = s / 1.333; float cw = sqrt(max(1.0 - sw * sw, 1e-6));
+	vec2 u = R > 1e-5 ? lat / R : vec2(0.0);
+	vec3 dir = vec3(u * s, -ca);                  // the air ray from the eye
+	ap = e + dir * ((a + t) / ca + z / cw);       // straight entry distance to the water face + the true water path
+	return true;
+}
+// POSITION is written on EVERY vertex, not only bent ones: a shader that writes POSITION on some paths leaves it unset on
+// the others (Godot does not fall back to its own transform), and those vertices collapse (18 Dec: every object outside a
+// windowed tank, and all of them with AO_PORT_GEOM=0 or the eye in the tunnel, vanished). wp must be the FINAL world vertex.
+// In the shadow pass the plain transform is right for spot, directional and cube omni shadows (Godot 4 applies normal bias at
+// lookup); an omni light in DUAL PARABOLOID shadow mode would get wrong casters (none in the project: omni default is cube).
+#define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if (!IN_SHADOW_PASS) port_apparent((wp), CAMERA_POSITION_WORLD, _pv_ap); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }

@@ -3,6 +3,7 @@
 // own depth (exp(-Kd (z - z_ref))) and lays the light net on it (look/caustics.gdshaderinc, Unreal lagoonwater v98: mean ~1, by
 // depth, slid by the refracted sun). Needs water_physics.gdshaderinc and caustics.gdshaderinc included first.
 // the size of a screen pixel on a surface at wpos, m (the net's reader widens its taps over it)
+#include "res://look/mover_shade.gdshaderinc"
 float sun_under_pixel_m(vec3 wpos, mat4 inv_view, mat4 proj, vec2 viewport) {
 	return length(wpos - inv_view[3].xyz) * 2.0 / (abs(proj[1][1]) * viewport.y);
 }
@@ -39,6 +40,7 @@ vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float cs = caustic_sun(wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
 	corr *= water_lit_tint;   // v8 lever: cream sunlight (1 = today)
+	corr *= mover_shade(wpos, time_s);   // lever AO_MOVER_SHADE: movers' shadows, darkness by caster height (look/mover_shade.gdshaderinc)
 	if (water_style > 0.5 && water_style < 1.5) return corr * cs * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), clamp(cs - 1.0, 0.0, 1.0));   // style A: warm bright ribbons (v7c), the mean unchanged in shade
 	return corr * cs;
 }
