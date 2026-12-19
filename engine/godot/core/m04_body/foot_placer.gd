@@ -208,6 +208,7 @@ var swing_clock := true       # (motion10 r2) a swing keeps the clock (walk or r
 var gait_fore := true         # (motion10 r2) a landing is laid out, and a swing timed, for the gait she will be in when it lands (rc_at); tests: false
 var swing_pace := true        # (motion10 r2) a swing's phase pace is a state; tests: false steps it the tick the swing is re-timed (stress --fault pacestep)
 var wade_run := true          # (motion10 r2) no run gait with the water over her knees; tests: false (stress --fault waderun)
+var leg_let_go := true        # (motion10 r2 b12) over its landing the sole's plan lets go of what the leg behind it asked, and the change is carried like any change of plan; tests: false, the sole is stepped down by it in one tick (stress --fault legsnap)
 var arrive := true            # (motion10 r2) until her legs carry her out of a swim her feet come with her; tests: false (stress --fault groundstep)
 const ARRIVE_CARRY := 0.97
 var arrive_layout_fault := false     # tests: the arriving feet laid out as a braking foot whatever her speed (stress --fault arrivelayout, J138 on B17)
@@ -703,8 +704,9 @@ func swing_solve(key: String, sdt: float, hip: Vector3, hold: Callable) -> Vecto
 	if not is_finite(g1n): g1n = f.g1
 	var hn: float = _swing_hull(f, at)
 	var ln: float = _leg_need(at, hip, maxf(f.g0, f.g1))
+	if leg_let_go and not is_finite(hn): ln = -INF
 	var p_new: float = _sole_plan(f, g1n, hn, ln)
-	var p_old: float = _sole_plan(f, f.g1, f.hull, f.legn) if is_finite(f.hull) else _sole_plan(f, f.g1, -INF, -INF)
+	var p_old: float = _sole_plan(f, f.g1, f.hull, f.legn) if (is_finite(f.hull) or leg_let_go) else _sole_plan(f, f.g1, -INF, -INF)
 	if f.replan:
 		# a new swing begun in the air (below): its plan starts from where the sole is
 		f.replan = false
