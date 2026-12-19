@@ -3163,6 +3163,8 @@ const PD_ELBOW := Vector2(1.25, 160.0)         # a relaxed elbow: its bend (rad:
 var _pd_carry := 0.0                             # 0..1: (r3 flow, T5) the arm is carried clear of the unfelt sand this frame (it keeps its elbow's side, _arm_pendulum)
 const PD_SH_UP := 0.044                         # m: the shoulder joint over the chest joint along the trunk (the swim pose's)
 var _pd_take_k := 1.0                           # (motion10 r2b) PD_TAKE_BEND.y on this body: the lift at which its soft arm's hand passes its hip line, over Thalassa's (_lengths_changed)
+const PD_TAKE_FOLD := Vector2(0.0, 0.052)
+var take_fold_fault := false
 var take_stale_fault := false                   # planted fault (tests --fault takestale)
 var elbow_ramp_fault := false                   # planted fault (tests --fault elbowramp): the take-up's bend comes in over Thalassa's span of lift, eased in (round 10's)
 ## the lift (rad, the shoulder -> wrist line off the trunk's line down) at which a soft arm's hand (elbow bent
@@ -5130,7 +5132,25 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 							# hip line, which feeds on itself, the bend lifting the hand: flung, 95-123 deg/s)
 							lift1 = maxf(lift0 + 0.05, minf(lift0 + PD_TAKE_BEND.y * _pd_take_k, e1.angle_to(tdn)))
 							rb_k = clampf((e_dir.angle_to(tdn) - lift0) / (lift1 - lift0), 0.0, 1.0)
+							if not take_fold_fault:
+								var fd := r1 - r0
+								var fq_a := fd.length_squared(); var fq_b := 2.0 * r0.dot(fd); var fq_c := r0.length_squared() - PD_TAKE_FOLD.x * PD_TAKE_FOLD.x
+								var k_f := 0.0
+								if fq_c < 0.0 and fq_a > 1e-8: k_f = clampf((-fq_b + sqrt(maxf(0.0, fq_b * fq_b - 4.0 * fq_a * fq_c))) / (2.0 * fq_a), 0.0, 1.0)
+								var fx := clampf(e0.angle_to(e_dir) / PD_TAKE_FOLD.y, 0.0, 1.0)
+								var k_fold := k_f * (1.0 - (1.0 - fx) * (1.0 - fx))
+								rb_k = k_fold + (1.0 - k_fold) * rb_k
 						var rb := r0.lerp(r1, rb_k)
+						if not thalassa_exact and not take_fold_fault:
+							var x_ := OS.get_environment("EL_S").to_float() if OS.has_environment("EL_S") else 2.0
+							rb = r0 * (1.0 - pow(rb_k, x_)) + r1 * rb_k
+							var c_ := OS.get_environment("EL_C").to_float() if OS.has_environment("EL_C") else 0.0
+							var n_ := OS.get_environment("EL_N").to_float() if OS.has_environment("EL_N") else 2.0
+							var m_ := OS.get_environment("EL_M").to_float() if OS.has_environment("EL_M") else 2.0
+							var rr := (rb - r0) * (-c_ * pow(1.0 - pow(rb_k, n_), m_))
+							if rr.length() > 1e-6:
+								var qr := Quaternion(rr.normalized(), rr.length())
+								e_dir = (qr * e_dir).normalized(); rb = qr * rb
 						rb -= e_dir * rb.dot(e_dir)
 						aim_e = sh + e_dir * upper_arm_len
 						aim_w = aim_e + (e_dir.rotated(rb.normalized(), rb.length()) if rb.length() > 1e-6 else e_dir) * forearm_len
