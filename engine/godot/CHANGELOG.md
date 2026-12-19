@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (19 Dec 2026, test thread): nightly adds swap so the cloud waterline render finishes
+- tests/nightly.sh turns on an 8 GB swap file (root only, only when no swap is on, removed at exit; AO_NIGHTLY_SWAP_GB=0 off).
+  The waterline render (LC1/LC3) peaks at ~13.6 GB RSS on the 15 GB cloud box: lavapipe compiles every lagoon pipeline with
+  LLVM on the CPU; Godot's own counters stay ~2.4 GB. Bisect: 9.8 GB on 12 Dec ead20e4, creeping with each merge, over 13 GB
+  from #314 (box light + lamp caustics inlined into creature/body/seagrass light()). With swap, main c69d34e: 6 frames, 14 min.
+  Not a game memory problem (a GPU compiles these elsewhere); fewer malloc arenas and jemalloc did not help.
+
 ## 0.6.0-dev (18 Dec 2026, key frame lead): the game lagoon is lagoon_v8 + its grown reef by default
 - Blind pair gv8 (two Fable critics, labels swapped, 5 views, style A, TAA): lagoon_v8 dress + reef cells_v080 beat
   lagoon_keyframe on all five views in both runs (plans/look/v8/critic/critic_gv8_game_v8_reef.md; gap 6 "70 % bare sand").
