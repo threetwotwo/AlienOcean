@@ -1,5 +1,5 @@
 {
- "version": "0.4.21",
+ "version": "0.4.22",
  "name": "lagoon_v8",
  "intent": "v8 ceiling key frames (Gary 13 Dec 09:48Z: coral garden reference, complexity, verticality, biodiversity): a garden of islands in a sand sea; stage 1 massing of plans/look/v8/V8_BRIEF.md with existing heads as labelled stand-ins until surfaces grows the real heads.",
  "frame": "key frame layout metres (Blender: x right, y forward, z up). godot = anchor_yaw * (x, z, -y) + anchor",
@@ -18,7 +18,7 @@
  "seat": "every item is dropped onto the drawn ground under its own footprint (ray to the floor collision), as habitat.seat_blades did",
  "items": [
   {
-   "p": "SB_Bommie_0_v18c",
+   "p": "SB_Bommie_0_v18c_k6",
    "at": [
     -2.9,
     10.6,
@@ -32,7 +32,7 @@
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): the layout_arch_g place; sand banked 0.12 at its foot (habitat.bank), no gate fall or chips in v7 (chips=0, no seat dir)"
   },
   {
-   "p": "v8_head_S24a_r5c",
+   "p": "v8_head_S24a_r5c_k6",
    "at": [
     -10.1,
     15.8,
@@ -45,7 +45,7 @@
    "s": 0.92
   },
   {
-   "p": "v8_head_S09_r5c",
+   "p": "v8_head_S09_r5c_k6",
    "at": [
     -13.0,
     21.0,
@@ -58,7 +58,7 @@
    "s": 1.0
   },
   {
-   "p": "v8_head_S18_r5c",
+   "p": "v8_head_S18_r5c_k6",
    "at": [
     8.5,
     23.0,
@@ -71,7 +71,7 @@
    "s": 1.0
   },
   {
-   "p": "v8_head_S24b_r5c",
+   "p": "v8_head_S24b_r5c_k6",
    "at": [
     -2.5,
     31.0,
@@ -84,7 +84,7 @@
    "with": "v8_head_S24b_r5_skirt"
   },
   {
-   "p": "SB_Bommie_4",
+   "p": "SB_Bommie_4_k6",
    "at": [
     -0.8,
     3.4,
@@ -303,7 +303,7 @@
    "why": "key frame v7c (Gary approved 28 Nov 04:35Z 'Approve, keep A brightness'; papers/process/art_bible/style_level/keyframe/v7/layout_v7.json, scene_v7.py v7c_args): seated by its own footprint (habitat.seat_blades)"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     -1.8,
     2.2,
@@ -316,7 +316,7 @@
    "with": "v8_head_N1_r5_skirt"
   },
   {
-   "p": "v8_bommie_T3_r5c",
+   "p": "v8_bommie_T3_r5c_k6",
    "at": [
     -1.1,
     4.3,
@@ -329,7 +329,7 @@
    "with": "v8_bommie_T3_r5_skirt"
   },
   {
-   "p": "v8_head_H2_r5c",
+   "p": "v8_head_H2_r5c_k6",
    "at": [
     5.7,
     9.2,
@@ -342,7 +342,7 @@
    "with": "v8_head_H2_r5_skirt"
   },
   {
-   "p": "v8_head_H1_r5c",
+   "p": "v8_head_H1_r5c_k6",
    "at": [
     -7.5,
     1.0,
@@ -355,7 +355,7 @@
    "with": "v8_head_H1_r5_skirt"
   },
   {
-   "p": "v8_pinnacle_P1_r5c",
+   "p": "v8_pinnacle_P1_r5c_k6",
    "at": [
     0.8,
     18.5,
@@ -368,7 +368,7 @@
    "with": "v8_pinnacle_P1_r5_skirt"
   },
   {
-   "p": "v8_pinnacle_P2_r5c",
+   "p": "v8_pinnacle_P2_r5c_k6",
    "at": [
     3.35,
     33.56,
@@ -381,7 +381,7 @@
    "with": "v8_pinnacle_P2_r5_skirt"
   },
   {
-   "p": "v8_head_S14_r5c",
+   "p": "v8_head_S14_r5c_k6",
    "at": [
     9.0,
     14.3,
@@ -446,7 +446,7 @@
    "seat": "hard"
   },
   {
-   "p": "v8_head_S18_r5c",
+   "p": "v8_head_S18_r5c_k6",
    "at": [
     -10.25,
     6.76,
@@ -459,7 +459,7 @@
    "with": "v8_head_S18_r5_skirt"
   },
   {
-   "p": "v8_head_S24a_r5c",
+   "p": "v8_head_S24a_r5c_k6",
    "at": [
     13.4,
     18.1,
@@ -472,7 +472,7 @@
    "with": "v8_head_S24a_r5_skirt"
   },
   {
-   "p": "v8_head_H2_r5c",
+   "p": "v8_head_H2_r5c_k6",
    "at": [
     -7.0,
     25.0,
@@ -485,7 +485,7 @@
    "with": "v8_head_H2_r5_skirt"
   },
   {
-   "p": "v8_head_S14_r5c",
+   "p": "v8_head_S14_r5c_k6",
    "at": [
     5.4,
     28.2,
@@ -537,7 +537,7 @@
    "seat": "hard"
   },
   {
-   "p": "v8_head_S09_r5c",
+   "p": "v8_head_S09_r5c_k6",
    "at": [
     9.91,
     5.76,
@@ -549,7 +549,7 @@
    "why": "v0.4.9: Fable r4/r5 school skyline in fog steps; v0.4.11: 10/16/22 m at 45/30/48 deg, right half of the school frame (Fable r6: right horizon empty, 15-40 m lost in fog); v0.4.12: 8/14/20 m (1.25x broke the 2.4 m surface: P1 2.76 m, S24b 2.94 m, rule 3 gaps)"
   },
   {
-   "p": "v8_pinnacle_P1_r5c",
+   "p": "v8_pinnacle_P1_r5c_k6",
    "at": [
     16.37,
     7.1,
@@ -562,7 +562,7 @@
    "with": "v8_pinnacle_P1_r5_skirt"
   },
   {
-   "p": "v8_head_S24b_r5c",
+   "p": "v8_head_S24b_r5c_k6",
    "at": [
     17.63,
     14.96,
@@ -587,7 +587,7 @@
    "seat": "hard"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     -3.4,
     1.4,
@@ -600,7 +600,7 @@
    "with": "v8_head_N1_r5_skirt"
   },
   {
-   "p": "v8_pinnacle_P3_r6",
+   "p": "v8_pinnacle_P3_r6_k6",
    "at": [
     -4.6,
     3.6,
@@ -691,7 +691,7 @@
    "seat": "hard"
   },
   {
-   "p": "v8_bommie_T3_r5c",
+   "p": "v8_bommie_T3_r5c_k6",
    "at": [
     5.73,
     3.86,
@@ -717,7 +717,7 @@
    "seat": "hard"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     -1.85,
     -0.65,
@@ -769,7 +769,7 @@
    "seat": "hard"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     0.4,
     5.9,
@@ -782,7 +782,7 @@
    "why": "v0.4.18: R16 hard ground: T3 right-foot staghorn thicket"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     0.9,
     1.62,
@@ -795,7 +795,7 @@
    "why": "v0.4.18: R16 hard ground: near staghorn cluster (key bottom right, wide centre)"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     -0.4,
     6.6,
@@ -808,7 +808,7 @@
    "why": "v0.4.18: R16 hard ground: gate hero fan knoll (sunlit left foreground)"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     -3.75,
     6.5,
@@ -821,7 +821,7 @@
    "why": "v0.4.18: R16 hard ground: cathedral spire knoll at the arch left foot"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     -1.0,
     0.55,
@@ -834,7 +834,7 @@
    "why": "v0.4.18: R16 hard ground: player lower-sand colony knoll"
   },
   {
-   "p": "v8_head_N1_r5c",
+   "p": "v8_head_N1_r5c_k6",
    "at": [
     0.0,
     1.2,
