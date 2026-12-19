@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (19 Dec 2026, key frame lead): salmon hero table plate (lagoon_v8 0.4.25)
+- Blind pair gt112 vs main (two Fable critics, labels swapped; key/wide): plate v112 preferred on both views in both runs
+  (plans/look/v8/critic/critic_gt112_table_v112.md). With the warm sun now on sand only, the old amber plate read as a flat
+  poster slab and drifted to mustard far away; v112 (kf_paint TABLE_HOLD v112) lands at hue ~30 like the ceiling's plate.
+  lagoon_v8.json: kf_table_c4 -> kf_table_c4_v112; 1 GLB locked (coral thread 85jie2 4705c8f). FALLBACK: main 2399072.
+
 ## 0.6.0-dev (19 Dec 2026, key frame lead): teal finger coral at the crown (lagoon_v8 0.4.24)
 - Blind pair gf111 vs main (two Fable critics, labels swapped; key/wide): the teal finger v111 preferred on both views in both runs
   (plans/look/v8/critic/critic_gf111_finger_v111.md). The old kinds_v27 finger in front of the orange table was yellow-olive on a
