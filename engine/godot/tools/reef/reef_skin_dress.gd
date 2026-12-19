@@ -11,6 +11,14 @@
 ##   stand-in; floor_hard.glb (exposed pavement) and rubble.glb are ROCK, so colonies seat on them (world rule R16 hard ground)
 extends SceneTree
 
+# keep radius factor per kf_ kind (1.0 when not listed): table 0.5 = stalk + inner canopy ring stay free, the canopy edge may be crowded
+const KEEP_FACTOR := {"table": 0.5}
+const KF_KINDS := ["tiered_table", "table", "staghorn_thicket", "staghorn", "brain_dome", "brain", "fan_hero", "fan", "finger", "boulder", "cathedral_spire", "wall_plates", "wall_whip", "cup_coral", "sponge", "leather", "crust", "plate"]
+static func _kf_kind(p: String) -> String:
+	var n := p.trim_prefix("kf_")
+	for k in KF_KINDS:
+		if n == k or n.begins_with(k + "_"): return k
+	return n.get_slice("_", 0)
 var args := {"manifest": "", "pieces": "", "out": "/tmp/skin_dress.json", "bounds": "", "cell": "64", "keep": "", "accent": "", "floor": "", "floor_rubble": "0"}
 
 func _init() -> void:
@@ -142,7 +150,7 @@ func _run() -> void:
 		for cx in range(cmin.x, cmax.x + 1): cores.append([cx, cz])
 	# hand-placed hero colonies (kf_ coral items: the coherence lead's crown table etc. on T3's shelves): their spots stay free of grown
 	# colonies (grow_cells skips samples within r + 0.3 m of each); r from the piece's drawn bounds
-	var keep_free := []; var seated_n := 0
+	var keep_free := []; var keep_items := []; var seated_n := 0
 	for e in d.items:
 		var p := String(e.p)
 		if not p.begins_with("kf_") or "seagrass" in p or "rubble" in p: continue
@@ -159,7 +167,13 @@ func _run() -> void:
 			var o3: Vector3 = (e.node as Node3D).global_position
 			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(o3.x, 30.0, o3.z), Vector3(o3.x, -5.0, o3.z)))
 			if not hit.is_empty(): lift = (hit.position as Vector3).y + float(e.item.at[2]) - o3.y; seated_n += 1
-		var c: Vector3 = sg.call(bb.get_center() + Vector3(0, lift, 0)); keep_free.append([c.x, c.y, c.z, maxf(bb.size.x, bb.size.z) * 0.5])
+		# per-kind keep factor (KEEP_FACTOR): a table keeps only its stalk + inner ring (0.5 x canopy half-extent; lead 19 Dec: real tables
+		# shade a ring under the canopy, but colonies crowd up to the stalk and the canopy edge); every other kind keeps its full bounds
+		var kf_kind := _kf_kind(p); var kfac := float(KEEP_FACTOR.get(kf_kind, 1.0))
+		var c: Vector3 = sg.call(bb.get_center() + Vector3(0, lift, 0)); keep_free.append([c.x, c.y, c.z, maxf(bb.size.x, bb.size.z) * 0.5 * kfac])
+		# the piece's drawn box (skin frame, seated) so compose/grow tools can keep colonies off and out from under its mesh (table canopies)
+		var lo: Vector3 = sg.call(bb.position + Vector3(0, lift, 0)); var hi: Vector3 = sg.call(bb.end + Vector3(0, lift, 0))
+		keep_items.append({"p": p, "kind": kf_kind, "keep_factor": kfac, "lo": [minf(lo.x, hi.x), minf(lo.y, hi.y), minf(lo.z, hi.z)], "hi": [maxf(lo.x, hi.x), maxf(lo.y, hi.y), maxf(lo.z, hi.z)]})
 	# --keep "x,y,z,r;..." (layout metres): extra spots the coherence lead asks to keep clear (v0.4.8: T3 top within 0.6 m of [-1.15, 4.35])
 	for kk in String(args.keep).split(";", false):
 		var v := kk.split_floats(",")
@@ -181,7 +195,7 @@ func _run() -> void:
 	var out := {"format": "reef-skin/1", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": sy, "cell": cell,
 		"cores": cores, "cells": [], "step": 1.0, "split": "dress manifest: sand grid then skirts (ground), rock pieces from rock_from",
 		"rock_from": rock_from, "floor_from": (rock_from + kept_pieces) if FL != "" else -1, "pos": Array(pos), "idx": Array(idx), "source": {"manifest": args.manifest, "pieces": args.pieces, "bounds_kf": bx},
-		"stand_in": ("layered floor " + FL) if FL != "" else "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "keep_seated_hard": seated_n, "accents": accents}
+		"stand_in": ("layered floor " + FL) if FL != "" else "flat sand at y 0, items unseated (dry run)", "counts": counts, "keep_free": keep_free, "keep_items": keep_items, "keep_seated_hard": seated_n, "accents": accents}
 	var f := FileAccess.open(String(args.out), FileAccess.WRITE); f.store_string(JSON.stringify(out)); f.close()
 	print("REEF_SKIN_DRESS ", JSON.stringify(counts), " floor ", FL, " ground grid %dx%d rock_from %d tris %d cores %s" % [nx, nz, rock_from, idx.size() / 3, str(cores)])
 	quit(0)
