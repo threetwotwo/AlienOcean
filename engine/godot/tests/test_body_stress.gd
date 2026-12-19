@@ -980,6 +980,8 @@ func _start_next() -> bool:
 		rig.world_foot_placer.start_hold = false; rig.world_foot_placer.swing_clock = false; rig.world_foot_placer.swing_pace = false
 	if fault == "groundstop": body.motor.swimmer.config.ground_stop_fault = true     # planted: the dead stop the tick she grounds out of a swim (J147)
 	if fault == "groundstep": rig.world_foot_placer.arrive = false     # planted: the land gait steps from the tick she grounds, at her swim's speed
+	if fault == "groundmain":     # (motion10 r2 reds) planted: main's grounding out of a swim, both of round 2's structures off: the land gait steps from the tick she grounds (groundstep) and her legs are drawn to it on the blend's weight (modeentry). J148. (Since the merge either one alone keeps her feet under her: with groundstep alone the legs' one state, _ml_go, brings them down at a swinging leg's speed, 1.4-2.3 m/s against 6.5)
+		rig.world_foot_placer.arrive = false; rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
 	if fault == "rollstop": rig.world_foot_placer.roll_keep = false     # planted: a lifting foot's pre-swing roll stopped dead the tick the level is taken at its lift-off (B49c 3.43 s; J153)
@@ -1393,6 +1395,7 @@ func _check(p: Dictionary, dt: float) -> void:
 					if OS.has_environment("BS_SOLE"): print("    sole t=%.2f %s pt %d %s gap %.3f" % [t, side, soles.find(sp_), sp_.snappedf(0.001), gap])
 		if not rec.has("rig_gap"): rec.rig_gap = {}; rec.rig_slide = {}
 		rec.rig_gap[side] = lowest_gap     # (J121: the rig's own contact, which the mesh's is held to)
+		if OS.has_environment("BS_FM_DBG"): print("    rg t=%.3f %s rig gap %.1f stepping %s" % [t, side, lowest_gap * 1000.0, rig.world_foot_placer.feet[side].stepping])
 		if cur.opts.get("stand", false) and t > 1.0 and is_finite(lowest_gap):
 			_w("stand_gap", absf(lowest_gap))
 			if absf(lowest_gap) > STAND_GAP: _fail("J7", "standing sole%s %.0f mm off the floor" % [side, lowest_gap * 1000.0])
@@ -1735,6 +1738,7 @@ func _check_foot_mesh(p: Dictionary) -> void:
 			if not h.is_empty(): low = minf(low, q.y - h.position.y)
 		if is_finite(low):
 			_w("fm_ground", absf(low) * 1000.0)
+			if OS.has_environment("BS_FM_DBG"): print("    fm t=%.3f %s mesh low %.1f mm, rig gap %.1f" % [t, side, low * 1000.0, rg * 1000.0])
 			if absf(low) > FM_GROUND: _fail("J121", "planted foot%s: the mesh sole's lowest point %.0f mm %s the ground" % [side, absf(low) * 1000.0, "over" if low > 0.0 else "under"])
 		var heel: Vector3 = mp[0]; var ball: Vector3 = mp[7]     # the heel end; the ball (J7's two points)
 		var rh: Vector3 = rig_pts[sd][0]; var rb: Vector3 = rig_pts[sd][7]     # the rig's own, from the same moment
@@ -4322,6 +4326,7 @@ func _posture_end() -> String:
 		if e2.z < POS_WALK_ELBOW_FRONT: _fail("J35", "walking elbow only closes to %.1f deg (min %.1f)" % [e2.z, POS_WALK_ELBOW_FRONT])
 	if rec.posture.has("run"):
 		var fa_r: Vector3 = _pstat("run", "fa_fwd")
+		txt += " run arms (J36): elbow mean %.1f max %.1f, forearm swings %.1f deg fore-aft;" % [_pstat("run", "elbow").x, _pstat("run", "elbow").z, fa_r.z - fa_r.y]
 		if fa_r.z - fa_r.y < POS_RUN_FA_SWING: _fail("J36", "running forearm swings only %.1f deg fore-aft (min %.1f): the arm lags" % [fa_r.z - fa_r.y, POS_RUN_FA_SWING])
 		if _pstat("run", "elbow").z > POS_RUN_ELBOW_TOP: _fail("J36", "running elbow whips to %.1f deg (max %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW_TOP])
 		if _pstat("run", "elbow").z < POS_RUN_ELBOW: _fail("J35", "running elbow only closes to %.1f deg (min %.1f)" % [_pstat("run", "elbow").z, POS_RUN_ELBOW])
