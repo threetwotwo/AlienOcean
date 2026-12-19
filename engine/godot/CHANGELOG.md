@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (18 Dec 2026, key frame lead): the game lagoon is lagoon_v8 + its grown reef by default
+- Blind pair gv8 (two Fable critics, labels swapped, 5 views, style A, TAA): lagoon_v8 dress + reef cells_v080 beat
+  lagoon_keyframe on all five views in both runs (plans/look/v8/critic/critic_gv8_game_v8_reef.md; gap 6 "70 % bare sand").
+- TestLevel.DEFAULT_DRESS = res://world_dress/lagoon_v8.json; reef cells load by default from res://assets/world/reef/cells_lagoon_v8
+  with the lib res://assets/world/reef/lib_v8e (only with that manifest). Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json
+  AO_REEF_DIR=off. coherence_shots follows AO_DRESS, else lagoon_v8.
+- tests/test_v8_default.gd (D1-D4: default dress, cells present, every cell reference resolves, lib material; --fault plants a
+  missing mesh) in run_all.sh. FALLBACK: main 0995612 (before this change).
+
 ## 0.6.0-dev (18 Dec 2026, aquarium sandbox round 6): tanks seen through real window optics; the gallery lit by its tanks
 - Root of the glass artifacts (doubled edges, offset sheets, mirror blobs): the water volume looked up what lay behind the glass
   in the finished frame (screen-space refraction and mirror), wrong for anything off screen or hidden. Port view
