@@ -1,4 +1,4 @@
-"""bake_surfaces.py 0.6.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
+"""bake_surfaces.py 0.6.1 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
 game textures for the dressed lagoon pieces.
 
 WHY (gap audit, 28 Nov): in the game every dress piece is drawn from its vertex colour only (kf_paint.py evaluates the key frame
@@ -205,7 +205,12 @@ def bake(o, mat, res, out, name, hero=None):
     ao = np.array(imgs['AO'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., 0]
     ro = np.array(imgs['R'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., 0]
     orm = bpy.data.images.new('%s_ORM' % name, res, res, alpha=False, float_buffer=False); orm.colorspace_settings.name = 'Non-Color'
-    sg = float(os.environ.get('BAKE_AO_SIGMA', 2.5))   # texels (rock 1 cm, coral 5 mm): 0 = off (pre-0.5.0 maps)
+    # 0.6.1 (19 Dec, v8 pair r2: "scratchy dark hatch" under the near mound's lip): the smoothing is a length on the rock, not a texel
+    # count. 2.5 texels was 2.5 cm at the 1 cm rock texel, but only 7.5 mm on the near mound's 3 mm map, so its AO noise read as hatching.
+    # BAKE_AO_SIGMA_M (default 0.025 m = the old 2.5 texels at 1 cm); BAKE_AO_SIGMA (texels) still overrides; 0 = off.
+    texel_m = math.sqrt(sum(p.area for p in o.data.polygons) * 1.6) / res
+    sg = float(os.environ['BAKE_AO_SIGMA']) if 'BAKE_AO_SIGMA' in os.environ else float(os.environ.get('BAKE_AO_SIGMA_M', 0.025)) / max(texel_m, 1e-6)
+    print('AO denoise sigma %.2f texels (texel %.1f mm)' % (sg, texel_m * 1000))
     ao = denoise(ao, ao > 0.0, sg); ro = denoise(ro, ao > 0.0, sg)
     px = np.ones((res, res, 4), np.float32); px[..., 0] = ao; px[..., 1] = ro; px[..., 2] = 0.0
     px[..., :3] = fill_empty(px[..., :3], ao > 0.0)
