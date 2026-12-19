@@ -205,6 +205,13 @@ func _next_view() -> void:
 		cam.global_position = v[2]
 		cam.look_at(v[3], Vector3.UP)
 		cam.fov = v[4]
+	# reef cells (reef life 19 Dec): paused, ReefCell never re-picks and the terrain never moves morph_eye, so every fixed view drew
+	# the colonies (and detail levels) picked for the girl's eye before the pause: give them this camera's eye and view now
+	if not lvl.reef_cells.is_empty():
+		var rc: Camera3D = g.cam
+		for m in ReefCell._mats: (m as ShaderMaterial).set_shader_parameter("morph_eye", rc.global_position)
+		var vw := ReefCell.view_of(rc, ReefCell.TURN_DEG)
+		for c in lvl.reef_cells: c.pick_now(c.global_transform.affine_inverse() * rc.global_position, vw)
 	# the schools cull their fish to the camera when they draw, and the game is paused here: redraw them for this camera, or only
 	# the fish the girl's view held are drawn (0.2.0 fixed views showed 0 fish; fish thread found it, 12 Dec)
 	for sn in g.school_nodes: sn.draw_now()
