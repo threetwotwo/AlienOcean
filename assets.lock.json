@@ -11214,6 +11214,398 @@
    "bytes": 279880,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S18_r5c_k6.glb",
+   "md5": "1d7d6ace4534014c9ec9033cd557e873",
+   "bytes": 1082852,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S18_r5c_k6.glb",
+   "md5": "f372a0506473f0a1932357baa389a719",
+   "bytes": 1341996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_r5c_k6_N.png",
+   "md5": "440f6182cf880514417d7a5e5a8bf269",
+   "bytes": 269628,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_r5c_k6_ORM.png",
+   "md5": "4f6426ae5b5ecd5fd7ee49590c89fd61",
+   "bytes": 183114,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P3_r6_k6.glb",
+   "md5": "1ae05e640fd0bde7d96e2c119ad7200a",
+   "bytes": 743756,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_pinnacle_P3_r6_k6.glb",
+   "md5": "4b3599b857b6cae569f48b79c0e8c2ed",
+   "bytes": 849976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_r6_k6_N.png",
+   "md5": "4cefdd408959ac5a3ec573654cbf7aa1",
+   "bytes": 3326590,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_r6_k6_ORM.png",
+   "md5": "9fc89e2bc436ae026c2323415eac8996",
+   "bytes": 461681,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_N1_r5c_k6.glb",
+   "md5": "ca291a0652ab35870c277757539c046f",
+   "bytes": 156372,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_N1_r5c_k6.glb",
+   "md5": "da7de91dc5e2a6af124809cb1bc474a0",
+   "bytes": 175072,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_r5c_k6_N.png",
+   "md5": "462ebe56f5f426d2e14151c997321dd9",
+   "bytes": 2494895,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_r5c_k6_ORM.png",
+   "md5": "3a2bbdd56dad9f333a8378c9e83cf942",
+   "bytes": 242747,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_4_k6.glb",
+   "md5": "efe7474749ba1ee52327500564a33b71",
+   "bytes": 935616,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_4_k6.glb",
+   "md5": "527eccc35e9b0a088ee62fdc4e14bbc8",
+   "bytes": 917556,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_4_k6_N.png",
+   "md5": "1bcf463eea00694ed984b04a59c06a01",
+   "bytes": 1201059,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_4_k6_ORM.png",
+   "md5": "788bec876ddadffb94a7f152910dc4b3",
+   "bytes": 296751,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S14_r5c_k6.glb",
+   "md5": "a1cf799e7b689b2989462c707408adb4",
+   "bytes": 903840,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S14_r5c_k6.glb",
+   "md5": "be80212d03575ce2b71ab1aa65fe14c9",
+   "bytes": 1081584,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_r5c_k6_N.png",
+   "md5": "07f9a460ec6bc3d1907f5e610be7bc55",
+   "bytes": 246138,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_r5c_k6_ORM.png",
+   "md5": "f2f4bac4b3c95d7406fafb6a06447005",
+   "bytes": 161195,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/SB_Bommie_0_v18c_k6.glb",
+   "md5": "b929b9f47738ab76c1a7fe1f98d46b35",
+   "bytes": 2732212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/SB_Bommie_0_v18c_k6.glb",
+   "md5": "2b03c93a8d389dcbd3dc646baea842ae",
+   "bytes": 4404336,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_k6_N.png",
+   "md5": "d13d795ff5ecf1f95dcc16ea4ca8f452",
+   "bytes": 11069645,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_SB_Bommie_0_v18c_k6_ORM.png",
+   "md5": "48d7bdc4faf055dbeeb5844adfdeabc0",
+   "bytes": 2985293,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P2_r5c_k6.glb",
+   "md5": "b5ecc13da3328cc7687a279d612deb18",
+   "bytes": 856548,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_pinnacle_P2_r5c_k6.glb",
+   "md5": "b7bddf46b33fb5d1bc9a4075955cdc3e",
+   "bytes": 1047876,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_r5c_k6_N.png",
+   "md5": "88eabde1c2b231220072551ca897dc7f",
+   "bytes": 248516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_r5c_k6_ORM.png",
+   "md5": "361b77d66275895e906bd955279e8889",
+   "bytes": 182561,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_bommie_T3_r5c_k6.glb",
+   "md5": "784280b3be37e4eaed7b73d3415ed199",
+   "bytes": 1104880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_bommie_T3_r5c_k6.glb",
+   "md5": "42e592c29503bdba73d9bba840c6370e",
+   "bytes": 1356012,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_r5c_k6_N.png",
+   "md5": "b1c4ec0e9dc27721a62e82586908484d",
+   "bytes": 774110,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_r5c_k6_ORM.png",
+   "md5": "330bd1098fa841dd855615d7b25113d7",
+   "bytes": 415611,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_pinnacle_P1_r5c_k6.glb",
+   "md5": "a7482ccc0a65086eba1751acfead7088",
+   "bytes": 701228,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_pinnacle_P1_r5c_k6.glb",
+   "md5": "46a77ccf86fa74b9973ec6ab9d898a83",
+   "bytes": 830800,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_r5c_k6_N.png",
+   "md5": "cfa586d80c9c9e2ea43ed723510ed239",
+   "bytes": 233842,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_r5c_k6_ORM.png",
+   "md5": "880be0ddb58a70915bdea5cb7218d8b3",
+   "bytes": 161906,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24a_r5c_k6.glb",
+   "md5": "13fb561a3d6165f7c2d7062f5744d1ca",
+   "bytes": 1376752,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S24a_r5c_k6.glb",
+   "md5": "c8031f5806b591cef8110b7fb7246adb",
+   "bytes": 1717928,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_r5c_k6_N.png",
+   "md5": "c17f1c33d94e080faf46c6733319ea30",
+   "bytes": 252717,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_r5c_k6_ORM.png",
+   "md5": "d37dd40e78dda05713b6f1bfecfb4925",
+   "bytes": 177265,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S24b_r5c_k6.glb",
+   "md5": "46c8256495287b1939f7c438aa9d71cd",
+   "bytes": 1255060,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S24b_r5c_k6.glb",
+   "md5": "91760baa3ba2e98ac1440f1280739aef",
+   "bytes": 1565736,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_r5c_k6_N.png",
+   "md5": "2491ac692aafbe9c24e46cc12571e4ac",
+   "bytes": 226722,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_r5c_k6_ORM.png",
+   "md5": "cfab60ec71fcce35916a66ff08b76607",
+   "bytes": 166432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H1_r5c_k6.glb",
+   "md5": "d3fda0fe2e3ede260fcfce051aaf5845",
+   "bytes": 1280508,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_H1_r5c_k6.glb",
+   "md5": "11a15ab78fba4e755b67a619b0d592f9",
+   "bytes": 1610996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_r5c_k6_N.png",
+   "md5": "76e33c852896fee064bb1b387d905f69",
+   "bytes": 803306,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_r5c_k6_ORM.png",
+   "md5": "85eaa7b9a9831ec2d39471febff32182",
+   "bytes": 463044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_H2_r5c_k6.glb",
+   "md5": "c519648f26496789beb4f35f5c56e9f8",
+   "bytes": 1470996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_H2_r5c_k6.glb",
+   "md5": "ba6636fcaee0d8ceb6767b9b1f3cbe19",
+   "bytes": 1858528,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_r5c_k6_N.png",
+   "md5": "66f14e27f90d25dd0e6e2368f260d7b2",
+   "bytes": 834855,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_r5c_k6_ORM.png",
+   "md5": "7201fbdc1a6d648e5c9e81476b88fa42",
+   "bytes": 438660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/v8_head_S09_r5c_k6.glb",
+   "md5": "c68649780545d5b6d7d58627dc5d0d7f",
+   "bytes": 305104,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S09_r5c_k6.glb",
+   "md5": "1f4207884921564b389aefefb98f2c77",
+   "bytes": 344200,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_r5c_k6_N.png",
+   "md5": "8795b2482cc4776307754cc95425d11f",
+   "bytes": 206985,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_r5c_k6_ORM.png",
+   "md5": "2a8752e3746d3a90a62a82ec2038ea90",
+   "bytes": 92152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
   }
  ]
 }
