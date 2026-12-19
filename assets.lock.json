@@ -3486,6 +3486,55 @@
    "bytes": 291184,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v105 (coral shapes, game v8 pair: graded fan ribs, cool fans, mint staghorn)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v106.glb",
+   "md5": "7a3e8f0f7a01668e41cb169227cfed23",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v106 (coral shapes, gc105 asks: violet/rose fans, cream tapered staghorns)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v106.glb",
+   "md5": "ddc3a2a9e1b18279c2c32723dc8f8933",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v106 (coral shapes, gc105 asks: violet/rose fans, cream tapered staghorns)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v106.glb",
+   "md5": "66a523b410305ebdfdbc17606a0b8ee9",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v106 (coral shapes, gc105 asks: violet/rose fans, cream tapered staghorns)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v106.glb",
+   "md5": "6caf467026af2d091801a879ac5c5967",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v106 (coral shapes, gc105 asks: violet/rose fans, cream tapered staghorns)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v106.glb",
+   "md5": "dd40991fd8414d5328507b8bcc818f25",
+   "bytes": 285696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v106 (coral shapes, gc105 asks: violet/rose fans, cream tapered staghorns)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v106.glb",
+   "md5": "5a4c24c30006ca11067d44825bd28319",
+   "bytes": 283148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v106 (coral shapes, gc105 asks: violet/rose fans, cream tapered staghorns)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v106.glb",
+   "md5": "696ed6123367e50348352a339126d827",
+   "bytes": 287964,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v106 (coral shapes, gc105 asks: violet/rose fans, cream tapered staghorns)"
   }
  ]
 }
