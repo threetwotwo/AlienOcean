@@ -32,18 +32,34 @@ const BUDGET_MS := 0.3
 @export var draw_src: Array[PackedFloat32Array] = []
 @export var draw_win: PackedVector3Array             # per entry: its detail window per metre of radius, 1 = last level (= reef_win)
 @export var draw_tier: PackedInt32Array
+@export var draw_tsq: PackedVector2Array            # per entry: sqrt(triangles) of its level and of the next (0 = last); the shading floor (build_cells 19 Dec)
 @export var centre := Vector3.ZERO                   # every entry's rows are relative to this (cell centre at sea level)
 const DRAW_BUDGET_MS := 0.25
 const END := 80.0
 const PICK_MARGIN := 0.75                          # the worker picks with this slack, so it reruns only every MOVE_M of eye travel (round 3: 1.5/1.0 gave the 20k close level 3x its drawn share)
 const MOVE_M := 0.5
 const TURN_DEG := 12.0                             # ... or every TURN_DEG/2 of view turn: the pick keeps a frustum this much wider than the camera's on every side
-const NEAR_KEEP := 4.0                             # colonies nearer than this are kept whatever the view (a fast turn never shows a hole)
+const NEAR_KEEP := 4.0
+## 19 Dec (in-game critic gc087: a 1 m leather on the gate wall drew as crumpled paper with flat facets): the measured windows bound the
+## SILHOUETTE error (<= 1 px at the lib's measuring view, 1920 px / 90 deg); a coarse level's normals and flat planes show long before
+## its outline does (leather_t45_c3_v1 level 2: p95 shape error 0.3 % of its size, yet 15-20 px facets at 9 m). So a level also may
+## not draw a colony wider on screen than SHADE_K x sqrt(its triangles) px (once it is over SHADE_MIN_PX wide), with the camera's own fov (a narrow key frame lens gets finer levels), in
+## pixels of a 540 px screen. Windows stay linear
+## in r, so it is one floor per MultiMesh (reef_win), recomputed when the camera's pixels per radian change.
+const SHADE_K := 1.0
+const SHADE_REF_H := 540.0                         # ... in pixels of a 540 px tall screen (screen fractions: a 1696 px screen at 1 px gave 3.3M drawn
+                                                   # triangles; at 540 px the floor costs 2.4x the outline windows, drawn 328k <= 400k)
+const SHADE_MIN_PX := 48.0                         # ... only while it is wider than this on screen (small colonies' coarse levels read fine: budget)
+const DRAW_R := 1.17                               # drawn radius / grown r (library "draw")                             # colonies nearer than this are kept whatever the view (a fast turn never shows a hole)
 static var _registered := false
 static var _eye_owner := 0
 static var _mats := []
 var _chunk_order := PackedInt32Array()             # fill chunks, nearest the eye first
 var _next := 0                                     # next chunk to fill
+var _tsq := PackedFloat32Array()                   # per entry: sqrt(its mesh's triangles), and its next level's (0 = last level)
+var _tsqn := PackedFloat32Array()
+var _win := PackedVector3Array()                   # per entry: draw_win with the shading floor for the current camera (= shader reef_win)
+var _fpx := 0.0                                    # the camera's pixels per radian the windows were made for
 var _rids: Array[RID] = []                         # rendering-server instance per draw_mm entry (RID() until made); round 5: one typed array, not an
                                                     # [rid, level, ids, src, win, mm] array per MultiMesh (1,400 of them cost ~1 ms of the main-thread add)
 var _made := 0                                     # entries with an instance so far
@@ -67,8 +83,10 @@ func _ready() -> void:
 		_eye_owner = get_instance_id()     # no streamed ground (a test scene): one cell drives the eye from the camera
 	_rids.resize(draw_mm.size()); _rids.fill(RID())
 	_sort(_eye())
+	_shade_init()
 	var v0 := _view()
-	_last_eye = _eye(); _last_fwd = v0[2] if v0.size() == 5 else Vector3.ZERO
+	_set_fpx(v0)
+	_last_eye = _eye(); _last_fwd = v0[2] if v0.size() >= 5 else Vector3.ZERO
 	_task = WorkerThreadPool.add_task(_pick.bind(_last_eye, v0), false, "reef pick")   # drawn when it is done (no main-thread spike)
 
 func _exit_tree() -> void:
@@ -98,11 +116,53 @@ static func view_of(cam: Camera3D, margin_deg: float, shrink := 1.0) -> Array:
 	var hh := atan(tan(hv) * vp.x / maxf(1.0, vp.y))
 	var m := deg_to_rad(margin_deg)
 	var b := cam.global_transform.basis
-	return [b.x, b.y, -b.z, tan(minf(hh + m, 1.5)), tan(minf(hv + m, 1.5))]
+	return [b.x, b.y, -b.z, tan(minf(hh + m, 1.5)), tan(minf(hv + m, 1.5)), SHADE_REF_H * 0.5 / tan(deg_to_rad(cam.fov * 0.5))]
+
+## A level's window per metre of radius with the shading floor (SHADE_K): it starts no nearer than where the colony is SHADE_K
+## sqrt(tris) px wide, and ends where the next level may start. The finest level always starts at 0 (no hole).
+static func shade_win(win: Vector3, tsq: float, tsqn: float, fpx: float) -> Vector3:
+	if fpx <= 0.0: return win
+	var a := 2.0 * DRAW_R * fpx / SHADE_K; var b := 2.0 * DRAW_R * fpx / SHADE_MIN_PX
+	var x := maxf(win.x, minf(a / tsq, b)) if win.x > 0.0 else 0.0
+	var y := win.y if win.z > 0.5 or tsqn <= 0.0 else maxf(win.y, minf(a / tsqn, b))
+	return Vector3(x, maxf(y, x), win.z)
+
+static var _tsq_of := {}                          # mesh path -> sqrt(triangles), shared by every cell (main thread)
+func _shade_init() -> void:
+	var n := draw_mm.size()
+	_tsq.resize(n); _tsqn.resize(n)
+	_win = draw_win.duplicate()
+	if draw_tsq.size() == n:
+		for m in n: _tsq[m] = draw_tsq[m].x; _tsqn[m] = draw_tsq[m].y
+		return
+	var paths := PackedStringArray(); paths.resize(n)
+	for m in n:
+		var me: Mesh = (draw_mm[m] as MultiMesh).mesh
+		var pth := me.resource_path; paths[m] = pth
+		if not _tsq_of.has(pth):
+			var c: int = me.surface_get_array_index_len(0) if me is ArrayMesh else 0
+			if c <= 0 and me is ArrayMesh: c = me.surface_get_array_len(0)
+			_tsq_of[pth] = sqrt(maxf(c / 3.0, 1.0))
+		_tsq[m] = _tsq_of[pth]
+	for m in n:
+		var t := draw_tier[m]
+		_tsqn[m] = 0.0 if draw_win[m].z > 0.5 else float(_tsq_of.get(paths[m].replace("_l%d." % t, "_l%d." % (t + 1)), _tsq[m] * 0.5))
+	_win = draw_win.duplicate()
+
+## Main thread only (no pick running): remakes the windows when the camera's pixels per radian moved > 5 %; true = changed.
+func _set_fpx(view: Array) -> bool:
+	if view.size() < 6 or _tsq.size() != draw_mm.size(): return false
+	var fpx: float = view[5]
+	if _fpx > 0.0 and absf(fpx / _fpx - 1.0) < 0.05: return false
+	_fpx = fpx
+	for m in draw_mm.size():
+		_win[m] = shade_win(draw_win[m], _tsq[m], _tsqn[m], fpx)
+		if m < _rids.size() and _rids[m].is_valid(): RenderingServer.instance_geometry_set_shader_parameter(_rids[m], "reef_win", _win[m])
+	return true
 
 func _view() -> Array:
 	var v := view_of(get_viewport().get_camera_3d() if is_inside_tree() else null, TURN_DEG)
-	if v.size() == 5 and is_inside_tree():     # the view's axes in this cell's frame too (see _eye)
+	if v.size() >= 5 and is_inside_tree():     # the view's axes in this cell's frame too (see _eye)
 		var ib := global_transform.basis.orthonormalized().inverse()
 		v[0] = ib * v[0]; v[1] = ib * v[1]; v[2] = ib * v[2]
 	return v
@@ -124,7 +184,7 @@ static func window(win: Vector3, r: float) -> Vector2:
 func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only this cell's own arrays, writes _picked
 	var n := seat.size()
 	var d := PackedFloat32Array(); d.resize(n)
-	var cull := view.size() == 5
+	var cull := view.size() >= 5
 	var rx: Vector3 = view[0] if cull else Vector3.ZERO; var uy: Vector3 = view[1] if cull else Vector3.ZERO; var fz: Vector3 = view[2] if cull else Vector3.ZERO
 	var th: float = view[3] if cull else 0.0; var tv: float = view[4] if cull else 0.0
 	for i in n:
@@ -135,7 +195,7 @@ func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only t
 		if z <= -g or absf(v.dot(rx)) > th * maxf(z, 0.0) + g * sqrt(1.0 + th * th) or absf(v.dot(uy)) > tv * maxf(z, 0.0) + g * sqrt(1.0 + tv * tv): d[i] = 1e9
 	var out := []
 	for m in draw_mm.size():
-		var ids: PackedInt32Array = draw_ids[m]; var src: PackedFloat32Array = draw_src[m]; var win: Vector3 = draw_win[m]
+		var ids: PackedInt32Array = draw_ids[m]; var src: PackedFloat32Array = draw_src[m]; var win: Vector3 = _win[m] if m < _win.size() else draw_win[m]
 		var buf := PackedFloat32Array(); buf.resize(src.size())
 		var k := 0; var st := 20 if (draw_mm[m] as MultiMesh).use_colors else 16   # row floats: transform 12 (+ colour 4) + custom 4
 		var lo := Vector3(1e9, 1e9, 1e9); var hi := -lo
@@ -153,8 +213,10 @@ func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only t
 ## Picks for this eye now (blocking; tests and the first draw use it).
 func pick_now(eye: Vector3, view := []) -> void:
 	if _task >= 0: WorkerThreadPool.wait_for_task_completion(_task); _task = -1
+	if _tsq.size() != draw_mm.size(): _shade_init()
 	make_draws(-1.0)
-	_pick(eye, view); _apply(); _last_eye = eye; _last_fwd = view[2] if view.size() == 5 else Vector3.ZERO
+	_set_fpx(view)
+	_pick(eye, view); _apply(); _last_eye = eye; _last_fwd = view[2] if view.size() >= 5 else Vector3.ZERO
 
 ## Makes rendering-server instances for up to budget_ms (budget < 0: all now); each takes the latest pick at once.
 func make_draws(budget_ms: float) -> bool:
@@ -164,7 +226,7 @@ func make_draws(budget_ms: float) -> bool:
 	var xf := global_transform * Transform3D(Basis.IDENTITY, centre)
 	var mat: Material = _mats[0]
 	while _made < _rids.size():
-		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = draw_win[_made]
+		var mm: MultiMesh = draw_mm[_made]; var win: Vector3 = _win[_made] if _made < _win.size() else draw_win[_made]
 		mm.instance_count = (draw_ids[_made] as PackedInt32Array).size(); mm.visible_instance_count = 0
 		var rid := rs.instance_create2(mm.get_rid(), scen)
 		rs.instance_set_transform(rid, xf)
@@ -197,7 +259,7 @@ func draws() -> Array:
 	var xf := global_transform * Transform3D(Basis.IDENTITY, centre)
 	for i in _rids.size():
 		var mm: MultiMesh = draw_mm[i]
-		out.append({"mm": mm, "tier": draw_tier[i], "win": draw_win[i], "ids": draw_ids[i], "src": draw_src[i], "visible": _rids[i].is_valid() and mm.visible_instance_count > 0, "xf": xf})
+		out.append({"mm": mm, "tier": draw_tier[i], "win": _win[i] if i < _win.size() else draw_win[i], "ids": draw_ids[i], "src": draw_src[i], "visible": _rids[i].is_valid() and mm.visible_instance_count > 0, "xf": xf})
 	return out
 
 func _process(_dt: float) -> void:
@@ -209,8 +271,9 @@ func _process(_dt: float) -> void:
 		WorkerThreadPool.wait_for_task_completion(_task); _task = -1; _apply()
 	elif _task < 0:
 		var v := _view()
-		var f: Vector3 = v[2] if v.size() == 5 else Vector3.ZERO
-		if eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < cos(deg_to_rad(TURN_DEG * 0.5)):
+		var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
+		var ch := _set_fpx(v)
+		if ch or eye.distance_to(_last_eye) > MOVE_M or f.dot(_last_fwd) < cos(deg_to_rad(TURN_DEG * 0.5)):
 			_last_eye = eye; _last_fwd = f
 			_task = WorkerThreadPool.add_task(_pick.bind(eye, v), false, "reef pick")
 	if _made < _rids.size(): make_draws(DRAW_BUDGET_MS)
@@ -222,7 +285,8 @@ func _process(_dt: float) -> void:
 func idle() -> bool:
 	if _task >= 0 or _made < _rids.size() or picks == 0: return false
 	var v := _view()
-	var f: Vector3 = v[2] if v.size() == 5 else Vector3.ZERO
+	var f: Vector3 = v[2] if v.size() >= 5 else Vector3.ZERO
+	if v.size() >= 6 and _fpx > 0.0 and absf(float(v[5]) / _fpx - 1.0) >= 0.05: return false
 	return _eye().distance_to(_last_eye) <= MOVE_M and f.dot(_last_fwd) >= cos(deg_to_rad(TURN_DEG * 0.5))
 
 ## Adds collision shapes for up to budget_ms (nearest the eye first); returns true when all are in. budget_ms < 0: all now.
