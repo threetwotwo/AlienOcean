@@ -38,7 +38,7 @@ const CLASSES := [
 	["fish", Color8(255, 0, 255), ["@school"]],
 	["shell", Color8(255, 128, 0), ["ShellBeds"]],
 	["grass", Color8(255, 255, 0), ["seagrass", "Grass"]],
-	["rock", Color8(0, 255, 0), ["SB_Bommie", "SB_Skirt", "rubble", "Rock", "Wall"]],
+	["rock", Color8(0, 255, 0), ["SB_Bommie", "SB_Skirt", "v8_head_", "v8_bommie_", "v8_pinnacle_", "rubble", "Rock", "Wall"]],
 	["coral", Color8(0, 0, 255), ["kf_", "LG_boulder", "LG_brain", "LG_finger", "LG_staghorn", "LG_table", "colony", "Coral"]],
 	["sand", Color8(255, 0, 0), ["LG_floor", "ReefSeabed", "Terrain", "terrain", "Seabed", "floor"]],
 ]
