@@ -250,7 +250,7 @@
 ##                        J161 (motion10 r2 b12) the knee and ankle of a foot stepping down, its swing's clock run out,
 ##                             as it comes down on its landing (at most 25/15 mm; B37 11/6; --fault legsnap, the sole
 ##                             stepped down in one tick by the leg's clearance of the tread behind it: B37 at 120 Hz
-##                             25, proved at 120 Hz, the rate whose phase leaves the foot waiting over its tread)
+##                             46, proved at 120 Hz, the rate whose phase leaves the foot waiting over its tread)
 ##                        (J153, the pre-swing roll's first tick, --fault prestall, and a lifting foot's roll at the
 ##                        level's take, --fault rollstop, are 23 against 14 mm and 24 against 10 on their cases but
 ##                        not apart from other cases' clean worst: both are proven in tests/run_all.sh by
