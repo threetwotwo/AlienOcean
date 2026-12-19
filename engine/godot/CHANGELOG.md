@@ -1,5 +1,55 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v106 fans + staghorns (lagoon_v8 0.4.20)
+- Blind pair gc106 vs v105 (two Fable critics, labels swapped; player/key/gate/wide): v106 preferred on all 4 views in both runs
+  (plans/look/v8/critic/critic_gc106_coral_v106.md). Dusty violet / rose fans separate from the olive rock; tapered cream-tip
+  staghorn replaces the flat-cut olive tubes. lagoon_v8.json: 11 names _v105 -> _v106; 7 GLBs locked. FALLBACK: main a2d3a31.
+
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v105 fans + staghorns in the game lagoon (lagoon_v8 0.4.19)
+- Blind pair gc105 (two Fable critics, labels swapped, 5 views, v8 default): the coral thread's v105 fans (solid membranes) and
+  thick mint staghorns beat the v65/v75/v81 pieces on player/key/gate/wide in both runs, school tie
+  (plans/look/v8/critic/critic_gc105_coral_v105.md). Old pieces read as wire-frame fans and an egg-yolk second warm accent.
+- lagoon_v8.json: 11 item names swapped to _v105 (same seats, scales, turns); generator plans/look/v8/layout_v8.py v0.4.19 block.
+  The 7 GLBs added to assets.lock.json (store project files assets/world/lagoon_keyframe/style_nemo/). FALLBACK: main before this PR.
+
+## 0.6.0-dev (19 Dec 2026, test thread): nightly adds swap so the cloud waterline render finishes
+- tests/nightly.sh turns on an 8 GB swap file (root only, only when no swap is on, removed at exit; AO_NIGHTLY_SWAP_GB=0 off).
+  The waterline render (LC1/LC3) peaks at ~13.6 GB RSS on the 15 GB cloud box: lavapipe compiles every lagoon pipeline with
+  LLVM on the CPU; Godot's own counters stay ~2.4 GB. Bisect: 9.8 GB on 12 Dec ead20e4, creeping with each merge, over 13 GB
+  from #314 (box light + lamp caustics inlined into creature/body/seagrass light()). With swap, main c69d34e: 6 frames, 14 min.
+  Not a game memory problem (a GPU compiles these elsewhere); fewer malloc arenas and jemalloc did not help.
+
+## 0.6.0-dev (18 Dec 2026, key frame lead): the game lagoon is lagoon_v8 + its grown reef by default
+- Blind pair gv8 (two Fable critics, labels swapped, 5 views, style A, TAA): lagoon_v8 dress + reef cells_v080 beat
+  lagoon_keyframe on all five views in both runs (plans/look/v8/critic/critic_gv8_game_v8_reef.md; gap 6 "70 % bare sand").
+- TestLevel.DEFAULT_DRESS = res://world_dress/lagoon_v8.json; reef cells load by default from res://assets/world/reef/cells_lagoon_v8
+  with the lib res://assets/world/reef/lib_v8e (only with that manifest). Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json
+  AO_REEF_DIR=off. coherence_shots follows AO_DRESS, else lagoon_v8.
+- tests/test_v8_default.gd (D1-D4: default dress, cells present, every cell reference resolves, lib material; --fault plants a
+  missing mesh) in run_all.sh. FALLBACK: main 0995612 (before this change).
+
+## 0.6.0-dev (18 Dec 2026, aquarium sandbox round 6): tanks seen through real window optics; the gallery lit by its tanks
+- Root of the glass artifacts (doubled edges, offset sheets, mirror blobs): the water volume looked up what lay behind the glass
+  in the finished frame (screen-space refraction and mirror), wrong for anything off screen or hidden. Port view
+  (look/port_view.gdshaderinc): in a windowed tank seen from air every lit vertex moves onto its air ray (exact flat-port solve,
+  tools/probes/port_view_check.py) at its true water path; the water skips its lookups (AO_PORT_GEOM=0 = old path). Outside
+  tanks POSITION is the plain transform, so the lagoon draws as before. POSITION is written on every path (a partial write
+  collapsed every object outside a tank in the first build).
+- WaterVolume window light (window_light_k): diffuse spots outside the pane on room layer 2 from the window's luminance x area.
+- DressCell seat rays mask to layer 1 (static ground): a coral was seated on the manta blockout swimming over it.
+- Aquarium profile round 6: great tank 26 x 6 x 20 m, gallery lit only by its tanks, great lamps x0.65 (near sand 86.8 -> 82.0 L*),
+  display reef wall habitat with damsels and a wrasse, waterline behind the fascia, near-black walls; schools keep their record's
+  home radius. Checks in sandboxes/aquarium/PASS.md round 6.
+
+## 0.6.0-dev (18 Dec 2026, scene integrator): style A is the game default (Gary 18 Dec 17:08Z "Style A should be the default now")
+- New adapters/godot/ao_style.gd (AoStyle.current()): the one place the game reads AO_STYLE. Unset = "nemo" (style A, baseline A35);
+  AO_STYLE=off|none|legacy|today = the pre-flip look (what unset drew before); any other name passes through. The 12 game readers
+  (world_root, mannequin, body_skin, mover_shade, grass_field, caustics_map, world_textures, fft_sea, creature_school_mesh,
+  dress_cell, coherence_shots, aquarium_main) call it instead of OS.get_environment("AO_STYLE"). tests/test_ao_style_default.gd (+ planted fault) in run_all.
+- FALLBACK: pre-flip main = a7ef8ed (AO_STYLE unset drew the old look there; on this tree use AO_STYLE=off).
+- Offline asset builders (creatures/maker ao_style.py, tools/lagoon_dress kf_paint.py) are unchanged: unset still builds the base assets,
+  AO_STYLE=nemo builds the style A set the game loads.
+
 ## 0.6.0-dev (14 Dec 2026, sand thread): shells lie on the finished ground (ShellBedView 0.2.0)
 - Style A chain (A35 gate): two bright specks on the gate sill. Root: ShellBedView laid its tiles on the first physics frame,
   before GameRoot.seat_dress() seated the dressing and laid the sand skirts and banks (foot3 sill), so shells sat on the bare
@@ -237,6 +287,22 @@
   pushing on a steep ramp jittered the hands otherwise).
 - Still out of the people bands (INFO): walk cadence/stride (short quick steps), foot pitch (no heel strike/push-off),
   pelvis bob and list, run elbows too open. Next lever: the foot rocker and real double support.
+## 0.12.0-dev (5 Dec 2026, reef life 0.1.0 pilot): grown reef life on the Wall, streamed with its cell
+- Port, not new rules: World Sketch's SurfGrow (settlement, stands, growth, crowding, death, cover caps; seat on the skin; L25
+  standoff 1.24) now grows on the ground the game DRAWS (tools/reef/reef_skin.gd writes the live 2 m triangles), so no colony
+  stands clear of it. The World Sketch wall sets were grown on rock meshes the game does not load (6 % of the Wall set within
+  1 m of the game's ground), so they are regrown, not copied. Substrate record keeps sand bare (loose cover > 0.12 m).
+- Meshes from the colony maker as it is (v28, Gary's 12 Nov regrown set), kind x tilt band (0/45/90) x 2 variants x its three
+  detail levels (2.5k / 300 / 80-500 tris), grown on a tilted seat (tools/reef/bake_kinds.js).
+- world_dress/reef_cell.gd: MultiMeshes per tier and mesh; a worker picks the instances each tier can show at the eye (size x
+  distance: 6 r / 25 r / 70 r, at most 80 m) so the GPU is given only those; the shader draws each one exactly in its window
+  and rides the ground's CDLOD morph (dy to the coarse ground per instance; TerrainCells.add_morph_material). Collision as data:
+  hard colonies' own hulls, soft ones (fans, whips, black coral) as swim-through spheres, one 8 m chunk a frame.
+- stream_loader 0.2.1: a cell's file part is instanced on a worker; .scn cells. GameRoot cells_dir = assets/world/reef/cells.
+- Pilot cell 2,-2 (crest, face and foot of the Wall): 8,084 colonies, 15 kinds. tests/test_reef_cell.gd R1 seated (0 floating
+  > 2 cm), R2 nothing drawn crosses, R6 worst view 84k drawn / 343k given / 58 calls, R7 0.4 ms to add, 1.7 MB, R8 collision
+  (worst chunk 0.55 ms). Planted faults seat_up, no_standoff, no_pick all caught.
+
 ## 0.12.0-dev (4 Dec 2026, M12 streaming 0.2.0): the 4 x 4 km island world, streamed with no loading
 - AO_WORLD=island: the eroded atoll (World Sketch erosion grids, island 600 m at 1 m + flank 3.2 km at 8 m, falling to the
   abyss past the flank) is one height record, core/world/world_height.gd; IslandTerrain now reads the same record.

@@ -38,7 +38,7 @@ const CLASSES := [
 	["fish", Color8(255, 0, 255), ["@school"]],
 	["shell", Color8(255, 128, 0), ["ShellBeds"]],
 	["grass", Color8(255, 255, 0), ["seagrass", "Grass"]],
-	["rock", Color8(0, 255, 0), ["SB_Bommie", "SB_Skirt", "rubble", "Rock", "Wall"]],
+	["rock", Color8(0, 255, 0), ["SB_Bommie", "SB_Skirt", "v8_head_", "v8_bommie_", "v8_pinnacle_", "rubble", "Rock", "Wall"]],
 	["coral", Color8(0, 0, 255), ["kf_", "LG_boulder", "LG_brain", "LG_finger", "LG_staghorn", "LG_table", "colony", "Coral"]],
 	["sand", Color8(255, 0, 0), ["LG_floor", "ReefSeabed", "Terrain", "terrain", "Seabed", "floor"]],
 ]
@@ -47,7 +47,7 @@ const CLASSES := [
 const CORAL_KINDS := [["staghorn", Color8(0, 60, 255), ["staghorn"]], ["brain", Color8(0, 120, 255), ["brain"]], ["table", Color8(0, 180, 255), ["table"]]]
 const HIDE := ["UnderwaterView", "Motes", "Bubbles", "_shadow", "SeaSurface", "GodRay"]
 
-const MANIFEST := "res://world_dress/lagoon_keyframe.json"
+var MANIFEST := OS.get_environment("AO_DRESS") if OS.get_environment("AO_DRESS") != "" else "res://world_dress/lagoon_v8.json"   # the game default (TestLevel.DEFAULT_DRESS, 18 Dec)
 var lvl: TestLevel
 var g: GameRoot
 var t0 := 0.0              # game clock when the girl starts her swim
@@ -98,7 +98,7 @@ func _wait_ready() -> void:
 	g = lvl.game
 	# v8 (13 Dec): reef cells grown for this manifest by reef life (tools/reef, preset lagoon_v8), loaded when AO_REEF_DIR names their folder
 	var reef_dir := OS.get_environment("AO_REEF_DIR")
-	if reef_dir != "":
+	if reef_dir != "" and reef_dir != "off" and lvl.reef_cells.is_empty():   # 18 Dec: TestLevel loads them itself now (AO_REEF_DIR + AO_REEF_LIB)
 		for f in DirAccess.get_files_at(reef_dir):
 			if f.ends_with(".scn"): root.add_child(load(reef_dir.path_join(f)).instantiate())
 		print("COH reef cells from ", reef_dir)
@@ -379,7 +379,7 @@ func _apply_lut(path: String) -> void:
 	print("coherence_shots: LUT %s (%d^3) on the game environment" % [path.get_file(), n])
 
 func _apply_style() -> void:
-	var st := OS.get_environment("AO_STYLE")
+	var st := AoStyle.current()
 	if OS.get_environment("AO_MSAA") == "4": root.msaa_3d = Viewport.MSAA_4X   # 0.5.0: MSAA off by default, as in the game (FSR1 + TAA, no MSAA); 4x drew a dotted bright rim on silhouettes against water
 	if OS.get_environment("AO_AO") != "" and g.world_root != null: g.world_root.set_ao(OS.get_environment("AO_AO"))   # ssao | cortao | off (as lagoon_shots)
 	_apply_lut(OS.get_environment("AO_COH_LUT"))

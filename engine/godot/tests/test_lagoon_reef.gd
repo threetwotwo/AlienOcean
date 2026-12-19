@@ -1,0 +1,76 @@
+## Lagoon reef budget 0.1.0 (reef life thread, 18 Dec 2026; gap 6 of the in-game critique: the game lagoon is ~70 % bare sand, the lever is
+## the v8 reef in the game). The flat-world reef cells (tools/reef/build_cells.gd --world flat --manifest lagoon_v8) drawn at the game's
+## own budget rows of tests/test_reef_cell.gd, at every camera of the dress manifest (all cells at once: the lagoon is one place):
+##   R6 triangles given <= 1.5M, drawn <= 400k, draw calls <= 350 (worst camera); R7 main-thread add <= 1 ms a cell, file <= 6 MB.
+## Seating (R1) is the build's own seat check (build_cells drops floaters; cells_report dropped_floating), so it is not repeated here.
+## No game, no renderer frames: it runs without the 9-11 GB game render (cloud lavapipe OOMs with game + reef).
+## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_lagoon_reef.gd -- \
+##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_v8e --manifest res://world_dress/lagoon_v8.json
+extends SceneTree
+
+const YAW := 0.92806851863861
+const ANCHOR := Vector2(24.0, 20.0)
+var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_v8e", "manifest": "res://world_dress/lagoon_v8.json"}
+var fails := 0
+
+func check(name: String, ok: bool, detail: String) -> void:
+	print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", name, detail])
+	if not ok: fails += 1
+
+static func to_world(v: Array) -> Vector3:   # key-frame layout frame (x, y, z up) -> world (the anchor and yaw of the lagoon dressing)
+	var c := cos(-YAW); var s := sin(-YAW)
+	var u := float(v[0]); var w := -float(v[1])
+	return Vector3(ANCHOR.x + c * u - s * w, float(v[2]), ANCHOR.y + s * u + c * w)
+
+func _init() -> void:
+	var a := OS.get_cmdline_user_args()
+	for i in range(0, a.size() - 1, 2): args[a[i].trim_prefix("--")] = a[i + 1]
+	ReefCell.MATS = [String(args.lib).path_join("reef.tres")]
+	_run.call_deferred()
+
+func _run() -> void:
+	var cells: Array[ReefCell] = []
+	var worst_add := 0.0; var worst_mb := 0.0; var cols := 0
+	for f in DirAccess.get_files_at(args.cells):
+		if not f.ends_with(".scn"): continue
+		var p := String(args.cells).path_join(f)
+		worst_mb = maxf(worst_mb, FileAccess.get_file_as_bytes(p).size() / 1048576.0)
+		var c := (load(p) as PackedScene).instantiate() as ReefCell
+		var t0 := Time.get_ticks_usec(); root.add_child(c); var ms := (Time.get_ticks_usec() - t0) / 1000.0
+		if not cells.is_empty(): worst_add = maxf(worst_add, ms)   # the first cell of a session also loads the material
+		cells.append(c); cols += (c.get("seat") as PackedVector3Array).size()
+	print("cells %d colonies %d" % [cells.size(), cols])
+	check("R7 main thread add (enter tree + ready) <= 1 ms a cell", worst_add <= 1.0, "worst %.2f ms" % worst_add)
+	check("R7 file <= 6 MB", worst_mb <= 6.0, "%.2f MB" % worst_mb)
+	await physics_frame
+	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args.manifest))
+	var cams: Dictionary = man.get("cams", {}).duplicate()
+	for k in man.get("cams_v8", {}): cams[k] = man.cams_v8[k]
+	var cam := Camera3D.new(); cam.far = 200.0; root.add_child(cam)
+	var worst := {"sub": 0, "drawn": 0, "calls": 0}
+	for k in cams:
+		var cd: Dictionary = cams[k]
+		var p := to_world(cd.at); var look := to_world(cd.look)
+		cam.fov = float(cd.get("vfov", 50.0)); cam.look_at_from_position(p, look, Vector3.UP)
+		var sub := 0; var drawn := 0; var calls := 0; var by_t := [0, 0, 0, 0, 0]
+		for c in cells:
+			c.pick_now(p, ReefCell.view_of(cam, ReefCell.TURN_DEG))
+			for mi in c.draws():
+				if not mi.visible: continue
+				var mm: MultiMesh = mi.mm
+				if mm.visible_instance_count == 0: continue
+				var gxf: Transform3D = mi.xf
+				var tr := mm.mesh.get_faces().size() / 3; var t := int(mi.tier)
+				calls += 1; sub += tr * mm.visible_instance_count; by_t[t] += tr * mm.visible_instance_count
+				for i in mm.visible_instance_count:
+					var o := (gxf * mm.get_instance_transform(i)).origin
+					var wd := ReefCell.window(mi.win, mm.get_instance_custom_data(i).r)
+					var dd := o.distance_to(p)
+					if dd >= wd.x and dd < wd.y and cam.is_position_in_frustum(o): drawn += tr
+		print("  cam %-9s given %8d (by tier %s) drawn %7d calls %4d" % [k, sub, str(by_t), drawn, calls])
+		worst.sub = maxi(worst.sub, sub); worst.drawn = maxi(worst.drawn, drawn); worst.calls = maxi(worst.calls, calls)
+	check("R6 reef triangles given <= 1.5M", worst.sub <= 1500000, str(worst))
+	check("R6 reef triangles drawn <= 400k", worst.drawn <= 400000, str(worst))
+	check("R6 reef draw calls <= 350", worst.calls <= 350, str(worst))
+	print("LAGOON REEF %s (%d failed)" % ["PASS" if fails == 0 else "FAIL", fails])
+	quit(1 if fails > 0 else 0)

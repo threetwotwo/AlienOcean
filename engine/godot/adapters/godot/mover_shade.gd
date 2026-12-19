@@ -17,7 +17,7 @@ const SHADE_LAYER := 19          # only the shade camera sees its pass quad (the
 const SIZE_M := 32.0             # the map's width around the eye, m
 const RES := 1024
 const BACK_M := 40.0           # the map's camera sits this far up the beam from the eye; depths are stored minus it (half-float precision)
-static var ON := OS.get_environment("AO_MOVER_SHADE") == "1" or (OS.get_environment("AO_MOVER_SHADE") != "0" and OS.get_environment("AO_STYLE") == "nemo")
+static var ON := OS.get_environment("AO_MOVER_SHADE") == "1" or (OS.get_environment("AO_MOVER_SHADE") != "0" and AoStyle.current() == "nemo")
 static var SCATTER := float(OS.get_environment("AO_SHADE_SCATTER")) if OS.get_environment("AO_SHADE_SCATTER") != "" else 0.4
 static var LOBE_DEG := float(OS.get_environment("AO_SHADE_LOBE")) if OS.get_environment("AO_SHADE_LOBE") != "" else 14.0
 var light: DirectionalLight3D

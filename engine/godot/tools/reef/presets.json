@@ -1,0 +1,2560 @@
+{
+ "_doc": "Reef life presets (tools/reef/grow_cells.js). One preset = one authored community for an area of the atoll; the colonies inside it are grown by SurfGrow. Values are World Sketch's own runs (world/reefcomp: wall_colonies_v4 source line, tools/pinnacle.js 'wall round 7', tools/canyon_walls.js, engine_import_v8 L25 standoff 1.24 + draw scale 1.17). wall_nz: faces steeper than this are wall (zone 1); top_depth: shallower flat ground is crest/reef top (zone 2), deeper is slope and foot (zone 3).",
+ "wall": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth)."
+ },
+ "wall_r5": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 30
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true
+ },
+ "wall_r6": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 30
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 1.6,
+    "face": 1,
+    "groove": 0.15
+   }
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few"
+ },
+ "wall_r6_base": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 30
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 1
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few"
+ },
+ "wall_r7": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 30
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 1.6,
+    "face": 1,
+    "groove": 0.15
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.3
+   }
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)"
+ },
+ "wall_r8": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 30
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 1.6,
+    "face": 1,
+    "groove": 0.15
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.45,
+    "hero": 1.8
+   }
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller"
+ },
+ "wall_ab_nemo": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "standW": 0.6
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 30
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 1.6,
+    "face": 1,
+    "groove": 0.15
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.5,
+    "hero": 1.8
+   }
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller",
+  "style": "A nemo (STYLE_AB.md): dense mixed clusters, clear hero, fuller lips"
+ },
+ "wall_ab_abzu": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "standW": 0.08
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 30
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 1.6,
+    "face": 1,
+    "groove": 0.15
+   },
+   "hot": {
+    "spacing": 18,
+    "sigma": 3.5,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.6,
+    "restCap": 0.12,
+    "hero": 2.4
+   }
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller",
+  "style": "B abzu (STYLE_AB.md): fewer larger masses, 1-2 kinds a cluster, ~70% bare"
+ },
+ "wall_r9c": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 1.6,
+    "face": 1,
+    "groove": 0.15
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   }
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller"
+ },
+ "wall_r9d": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall"
+   }
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 1.6,
+    "face": 1,
+    "groove": 0.15
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   }
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller"
+ },
+ "wall_r10b": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 0.6,
+    "plate": 0.6,
+    "sponge": 0.6,
+    "fan": 0.6,
+    "black_coral": 0.6,
+    "cup_coral": 0.6,
+    "wall_whip": 0.6,
+    "ribbon_fan": 0.6,
+    "glass_lantern": 0.6,
+    "whip_forest": 0.6,
+    "coil_tower": 0.6,
+    "table": 0.6,
+    "brain": 0.6,
+    "boulder": 0.6,
+    "staghorn": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 1.6,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall"
+   }
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 2.4,
+    "face": 0.3,
+    "groove": 0.15,
+    "top": 1
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   },
+   "lipQ": 0.7
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller"
+ },
+ "wall_r11d": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 1.1,
+    "plate": 1.1,
+    "sponge": 1.1,
+    "fan": 1.1,
+    "black_coral": 1.1,
+    "cup_coral": 1.1,
+    "wall_whip": 1.1,
+    "ribbon_fan": 1.1,
+    "glass_lantern": 1.1,
+    "whip_forest": 1.1,
+    "coil_tower": 1.1,
+    "table": 1.1,
+    "brain": 1.1,
+    "boulder": 1.1,
+    "staghorn": 1.1
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 2,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall"
+   },
+   "shade": {
+    "table": 1,
+    "plate": 1
+   }
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 2.4,
+    "face": 0.3,
+    "groove": 0.15,
+    "top": 1
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   },
+   "lipQ": 0.7
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller"
+ },
+ "arch_r1": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 1.1,
+    "plate": 1.1,
+    "sponge": 1.1,
+    "fan": 1.1,
+    "black_coral": 1.1,
+    "cup_coral": 1.1,
+    "wall_whip": 1.1,
+    "ribbon_fan": 1.1,
+    "glass_lantern": 1.1,
+    "whip_forest": 1.1,
+    "coil_tower": 1.1,
+    "table": 1.1,
+    "brain": 1.1,
+    "boulder": 1.1,
+    "staghorn": 1.1
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 2,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall"
+   },
+   "shade": {
+    "table": 1,
+    "plate": 1
+   }
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 2.4,
+    "face": 0.3,
+    "groove": 0.15,
+    "top": 1
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   },
+   "lipQ": 0.7
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller",
+  "rock_under": -1.01,
+  "_note_arch": "Arch round 1 (12 Dec): wall_r11d + rock undersides open (rock_under -1.01): the sky-view light already shades roofs, so roof kinds (cup coral, glass lantern) and shade feeders settle there; Fable arch critique: underside/pillars bare"
+ },
+ "arch_r2": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 1,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4
+   },
+   "capLog": {
+    "crust": 1.1,
+    "plate": 1.1,
+    "sponge": 1.1,
+    "fan": 1.1,
+    "black_coral": 1.1,
+    "cup_coral": 1.1,
+    "wall_whip": 1.1,
+    "ribbon_fan": 1.1,
+    "glass_lantern": 1.1,
+    "whip_forest": 1.1,
+    "coil_tower": 1.1,
+    "table": 1.1,
+    "brain": 1.1,
+    "boulder": 1.1,
+    "staghorn": 1.1
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "cup_coral": 0.6,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 2,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall"
+   },
+   "shade": {
+    "table": 1,
+    "plate": 1
+   }
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 2.4,
+    "face": 0.3,
+    "groove": 0.15,
+    "top": 1
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   },
+   "lipQ": 0.7
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller",
+  "rock_under": -1.01,
+  "_note_arch": "Arch round 1 (12 Dec): wall_r11d + rock undersides open (rock_under -1.01): the sky-view light already shades roofs, so roof kinds (cup coral, glass lantern) and shade feeders settle there; Fable arch critique: underside/pillars bare",
+  "scour": {
+   "sky": 0.45,
+   "nz": 0.6
+  }
+ },
+ "wall_r13": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 2.5,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4,
+    "cup_coral": 0.08
+   },
+   "capLog": {
+    "crust": 1.1,
+    "plate": 1.1,
+    "sponge": 1.1,
+    "fan": 1.1,
+    "black_coral": 1.1,
+    "cup_coral": 1.1,
+    "wall_whip": 1.1,
+    "ribbon_fan": 1.1,
+    "glass_lantern": 1.1,
+    "whip_forest": 1.1,
+    "coil_tower": 1.1,
+    "table": 1.1,
+    "brain": 1.1,
+    "boulder": 1.1,
+    "staghorn": 1.1
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 2,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall"
+   },
+   "shade": {
+    "table": 1,
+    "plate": 1
+   }
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 2.4,
+    "face": 0.3,
+    "groove": 0.15,
+    "top": 1
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   },
+   "lipQ": 0.7
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller",
+  "note_r13": "Reef life r13 (12 Dec): cup_coral maxR .08 (grown D 6-28 cm at maker v61; drawn was up to 1.9 m = finger knobs, coral shapes thread) + weight 2.5 (more, smaller cups); fuse.cup dropped (maker v51+ buds the cluster itself)"
+ },
+ "arch_r3": {
+  "source": "wall_colonies_v4 (Wall env ST=0.012 SPW=0.15 BCW=0.3 RFW=2 WWW=1.5) + pinnacle wall round 7 (agg 2.5, jitter 0.3, anchors 0.6) + canyon_walls top kinds (tables, plates, brains, heads on the crest)",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 1.2,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.6,
+   "standoff": 1,
+   "kinds": [
+    "crust",
+    "plate",
+    "sponge",
+    "fan",
+    "black_coral",
+    "cup_coral",
+    "wall_whip",
+    "ribbon_fan",
+    "glass_lantern",
+    "whip_forest",
+    "coil_tower",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn"
+   ],
+   "weight": {
+    "sponge": 0.15,
+    "black_coral": 0.3,
+    "ribbon_fan": 2,
+    "wall_whip": 1.5,
+    "fan": 1.3,
+    "crust": 1.2,
+    "coil_tower": 1.5,
+    "plate": 0.6,
+    "table": 1,
+    "brain": 1,
+    "boulder": 0.8,
+    "staghorn": 0.6,
+    "whip_forest": 1,
+    "cup_coral": 2.5,
+    "glass_lantern": 0.6
+   },
+   "maxR": {
+    "boulder": 1.2,
+    "table": 1.4,
+    "cup_coral": 0.08
+   },
+   "capLog": {
+    "crust": 1.1,
+    "plate": 1.1,
+    "sponge": 1.1,
+    "fan": 1.1,
+    "black_coral": 1.1,
+    "cup_coral": 1.1,
+    "wall_whip": 1.1,
+    "ribbon_fan": 1.1,
+    "glass_lantern": 1.1,
+    "whip_forest": 1.1,
+    "coil_tower": 1.1,
+    "table": 1.1,
+    "brain": 1.1,
+    "boulder": 1.1,
+    "staghorn": 1.1
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "black_coral": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "ribbon_fan": 1,
+    "glass_lantern": 1,
+    "whip_forest": 1,
+    "coil_tower": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 2,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall"
+   },
+   "shade": {
+    "table": 1,
+    "plate": 1
+   }
+  },
+  "round3": "5 Dec reef life round 3 (grow_stats checks: kind pair corr 5.4 > 1.5, cover CV 4 m 0.82 >= 0.5, top-size pile-up 4 % <= 5 %): standoff 1.17 + agg 8 + caps .32/.45/.25 = round 2 preset J; capLog 0.6 every kind (Coral Trait Database CV, SurfGrow's own rule) + vbg 1 (own growth rate) end the pile-up at one cap; fuse on clonal kinds (now honoured under standoff); capMax 1.6 (truncated lognormal: the untruncated tail grew 8 m tables and a 12 m plate; with it the widest is 4.1 m, pile-up 3 %, pair corr 5.35, cover CV 0.71)",
+  "round4": "11 Dec reef life round 4 lever: storms 1 + stormPatch 0.15 (grow_v58's lab values, ported to SurfGrow: fragile kinds break by motion, big ones keep their base) and crest weights table 1.6->1.0, brain 0.6->1.0, boulder 0.4->0.8, staghorn 0.3->0.6 (authored mix). Crest cover: table 84 % -> brain 45 / table 23 / whip forest 13 / crust 9 / staghorn 8 %. | lever 2 (11 Dec): standoff 1.0 contact growth + build_cells outline pass; lib7 (maker v33 tables). Fable critique: crest fixed, face lattice better, cups still stretched; next = clump onto relief (CE R<=0.7 per 10 m band, max/median D>=5, >=2 kinds per 5 m clump, cover 60/30/15% by depth).",
+  "sky": {
+   "rays": 24,
+   "reach": 30
+  },
+  "cover_depth": {
+   "max": 0.6,
+   "c0": 0.77,
+   "efold": 22
+  },
+  "round5": "11 Dec: World Maker 3-D Wall rock in the skin (reef_skin 0.2.0); light from measured sky view; cover cap by light per 10 m band",
+  "drop_unseated": true,
+  "relief": {
+   "R": 1.5,
+   "scale": 0.25,
+   "lo": 0.1,
+   "cap": {
+    "lip": 2.4,
+    "face": 0.3,
+    "groove": 0.15,
+    "top": 1
+   },
+   "hot": {
+    "spacing": 14,
+    "sigma": 3,
+    "base": 0.15,
+    "smooth": 4,
+    "spotCap": 1.8,
+    "restCap": 0.8,
+    "hero": 2.4
+   },
+   "lipQ": 0.7
+  },
+  "round6": "12 Dec: recruitment by relief (convexity): lips/crests take larvae, grooves few",
+  "round7": "12 Dec: focal clusters: larval supply gathered at retention hot spots (smoothed convexity maxima)",
+  "round8": "12 Dec: hero per cluster (full size x hero at spot heart), rest areas fuller",
+  "rock_under": -1.01,
+  "_note_arch": "Arch round 1 (12 Dec): wall_r11d + rock undersides open (rock_under -1.01): the sky-view light already shades roofs, so roof kinds (cup coral, glass lantern) and shade feeders settle there; Fable arch critique: underside/pillars bare",
+  "scour": {
+   "sky": 0.45,
+   "nz": 0.6
+  },
+  "note_r13": "Reef life r13 (12 Dec): cup_coral maxR .08 (grown D 6-28 cm at maker v61; drawn was up to 1.9 m = finger knobs, coral shapes thread) + weight 2.5 (more, smaller cups); fuse.cup dropped (maker v51+ buds the cluster itself)"
+ },
+ "lagoon_v8": {
+  "source": "lagoon v8 key frames (coherence lead, 13 Dec, plans/look/v8/V8_BRIEF.md): wall_r13 grow rules on the dress manifest rock (tools/reef/reef_skin_dress.gd); DRY RUN on massing stand-in heads",
+  "area": 0.25,
+  "wall_nz": 0.6,
+  "top_depth": 22,
+  "bare_above_m": 0.15,
+  "bare_loose_m": 0.12,
+  "draw_scale": 1.17,
+  "cover_cap": {
+   "1": 0.32,
+   "2": 0.45,
+   "3": 0.25
+  },
+  "run": {
+   "years": 600,
+   "dt": 2,
+   "settle": 0.012,
+   "area": 0.25,
+   "agg": 8,
+   "jitter": 0.3,
+   "anchors": 0.6,
+   "E": 0.25,
+   "standoff": 1,
+   "kinds": [
+    "wall_plates",
+    "sponge",
+    "cup_coral",
+    "wall_whip",
+    "table",
+    "brain",
+    "boulder",
+    "staghorn",
+    "finger",
+    "leather",
+    "cathedral_spire"
+   ],
+   "weight": {
+    "brain": 1.7,
+    "table": 2,
+    "staghorn": 2.5,
+    "boulder": 1,
+    "crust": 2.5,
+    "wall_whip": 1.5,
+    "fan": 0.6,
+    "plate": 0.6,
+    "sponge": 0.4,
+    "cup_coral": 6,
+    "wall_plates": 0.6,
+    "finger": 1.5,
+    "leather": 2.5,
+    "cathedral_spire": 0.4
+   },
+   "maxR": {
+    "boulder": 0.5,
+    "table": 0.7,
+    "cup_coral": 0.14,
+    "fan": 0.6,
+    "plate": 0.5,
+    "brain": 0.15,
+    "wall_plates": 0.25,
+    "sponge": 0.35
+   },
+   "capLog": {
+    "crust": 1.1,
+    "plate": 1.1,
+    "sponge": 1.1,
+    "fan": 1.1,
+    "cup_coral": 1.1,
+    "wall_whip": 1.1,
+    "table": 1.1,
+    "brain": 1.1,
+    "boulder": 1.1,
+    "staghorn": 1.1,
+    "wall_plates": 0.6
+   },
+   "vbg": {
+    "crust": 1,
+    "plate": 1,
+    "sponge": 1,
+    "fan": 1,
+    "cup_coral": 1,
+    "wall_whip": 1,
+    "table": 1,
+    "brain": 1,
+    "boulder": 1,
+    "staghorn": 1
+   },
+   "fuse": {
+    "sponge": 0.5,
+    "glass_lantern": 0.6,
+    "crust": 0.5
+   },
+   "capMax": 2,
+   "storms": 1,
+   "stormPatch": 0.15,
+   "face": {
+    "crust": "wall",
+    "brain": "top",
+    "sponge": "wall"
+   },
+   "shade": {
+    "table": 1,
+    "plate": 1
+   },
+   "depthFree": 1,
+   "lightWin": {
+    "table": [
+     0.7,
+     1
+    ],
+    "finger": [
+     0.7,
+     1
+    ],
+    "brain": [
+     0.4,
+     0.75
+    ],
+    "staghorn": [
+     0.4,
+     0.75
+    ],
+    "wall_plates": [
+     0.2,
+     0.5
+    ],
+    "sponge": [
+     0.2,
+     0.6
+    ],
+    "cup_coral": [
+     0,
+     0.45
+    ]
+   }
+  },
+  "sky": {
+   "rays": 24,
+   "reach": 12
+  },
+  "cover_depth": {
+   "max": 0.85,
+   "c0": 1,
+   "efold": 22
+  },
+  "drop_unseated": true,
+  "ground_loose": true,
+  "substrate": false,
+  "rock_under": -1.01,
+  "note": "Brief rules 4-8, 14 checks come next (REEF_V8 log line); finger/leather/microatoll/cathedral rows + grow_v58 sand kinds (halimeda, turtle grass) to follow",
+  "note_v02": "13 Dec manifest v0.2: relief/hot spots off (wall rules starved the heads: 171 colonies), cover cap .85; weights table/staghorn 2, brain .7 (brain was 52 %)",
+  "note_v03": "13 Dec manifest v0.3: table maxR .7, plate .5 (a 4 m table hung off a 2 m head; with capMax 2 the widest is ~3.3 m)",
+  "seat": {
+   "buryMax": 0.6,
+   "hd": {
+    "brain": 0.5,
+    "boulder": 0.6,
+    "table": 0.3,
+    "plate": 0.25,
+    "sponge": 0.45,
+    "staghorn": 0.6,
+    "fan": 1,
+    "wall_whip": 1.5,
+    "crust": 0.6,
+    "cup_coral": 0.35,
+    "wall_plates": 0.5,
+    "finger": 0.7,
+    "leather": 0.7,
+    "cathedral_spire": 1.5
+   },
+   "lowWater": 0.05,
+   "sandLaps": true,
+   "profile": {
+    "table": "table"
+   },
+   "base": {
+    "sponge": 0.6
+   },
+   "hardGround": {
+    "minRock": 0.8,
+    "exempt": [
+     "halimeda",
+     "turtle_grass",
+     "seagrass"
+    ]
+   }
+  },
+  "note_bury": "13 Dec: seat.buryMax .3 (SurfGrow BURY LIMIT, rough seats shrink to fit) + build_cells --lift_skirt 1 + skin inside faces dropped: reef vertices inside rock 64 % -> 12 % (buried.py parity check; coherence lead bar <= 15 %)",
+  "note_v033": "13 Dec manifest v0.3.3: brain weight 1.7 -> brain 45 % of cover (rule 6 band 40-50 %; 1.6 gave 40, 2.0 gave 52)",
+  "rules_v8": true,
+  "note_v041": "13 Dec manifest v0.4.1 (Fable r2: medium forms on the heads): v8 rows cathedral_spire/wall_plates/finger/leather (wall_plates replaces plate), rule 5 light bands (run.lightWin), seat lowWater .05 (no colony above low water: 3 whips + 1 table broke the surface), sandLaps (sand against a colony is sediment, only rock counts as relief), table profile (rock may fall away under the canopy: tables overhang rims), buryMax .3 -> .6 (medium 25 -> 80; buried re-measured)",
+  "sand": {
+   "halimeda": {
+    "d": [
+     0.05,
+     0.8
+    ],
+    "cover": 0.2,
+    "agg": 8,
+    "settle": 0.009,
+    "capLog": 0.75,
+    "capMax": 1.6,
+    "sink": 0.03
+   }
+  },
+  "note_sand": "13 Dec: sand kinds (rule 8 halo): halimeda on the apron 0.1-1.5 m from the rock foot (calcified, outlasts the grazed halo), turtle grass clumps past 2 m, own SurfGrow run per kind on the sand samples; not counted in rules 4/6 (ground layer)",
+  "relief": {
+   "R": 1,
+   "scale": 0.2,
+   "lo": 1,
+   "conserve": false
+  },
+  "seat_fit": {
+   "bury": 0.6,
+   "hd": 0.5
+  },
+  "clumps": {
+   "minFit": 0.75,
+   "spacing": 2,
+   "near": 1.5,
+   "rimShrink": 0.45,
+   "sandBand": 0.3,
+   "apronPerHead": true,
+   "shoulder": [
+    "sponge",
+    "sponge",
+    "brain"
+   ],
+   "heroMaxD": {
+    "sponge": 0.8
+   },
+   "other": "staghorn"
+  },
+  "note_v043": "13 Dec manifest v0.4.3 (rig r3: evenly spaced domes read as pebbles): CLUMPS (hearts = widest seats on the most convex rock, >= 2.5 m apart, zone hero kind, rivals held < .45 hero size after seating; relief = convexity only, lo 1 no supply change), zone mix (brain on shoulders only = face top, plates 3 + crust 2.5 on faces, staghorn 2.5 on aprons): domes 45 -> 5 % of cover, clump ratio p50 2.2, 8 big / 103 medium",
+  "note_v048": "13 Dec v0.4.8 (Fable r4): small tier (cups weight 6 + sponge on roofs light 0-.5 = under bench overhangs; wall_plates maxR .25), brain maxR .15 (drawn <= 0.7 m), apron staghorn heart per 8 m head patch (clumps.apronPerHead), halimeda settle .03 agg 1 (every bank)",
+  "note_v049": "13 Dec v0.4.9 (Fable r5): crust colonies out (maker crust .19/.12/.12 = the dark maroon blobs; rock crust is the surfaces paint), halimeda clumped at head feet (d .05-.8, agg 8, settle .008, capLog .45) and sunk 3 cm (no base disc), sea whips + leather as sparse sand kinds, cups maxR .08 -> .2 (under-bench tier 2-3x), gate accent = skin accents (lagoon_run ACCENT)",
+  "note_v049c": "13 Dec r8 (Fable r6): wall_plates weight 3 -> 1, capLog .6 (polka dots: fewer, mixed size); sponge back on shoulders (face any, light 0-.8, maxR .3 = drawn up to ~1.4 m, p50 ~.6); leather 2.5, whip 1.5; turtle_grass out of the sand run (chunky blades in a grid; the fine seagrass meadow tiles cover the sand); gate cup accent dropped (rendered dark) ; sponge heroes on shoulders (clumps.shoulder sponge,sponge,brain; heroMaxD sponge .8; seat.base sponge .6), wall_plates weight .6, clump spacing 2.0",
+  "faces_density": 25,
+  "faces_seat": {
+   "relief": 1.2,
+   "buryMax": 0.8
+  },
+  "faces": {
+   "crust": {
+    "cover": 0.3,
+    "capLog": 0.5,
+    "settle": 0.03,
+    "agg": 4
+   },
+   "wall_plates": {
+    "cover": 0.1,
+    "capMax": 0.3,
+    "capLog": 0.5
+   },
+   "sponge": {
+    "cover": 0.12,
+    "capMax": 0.4,
+    "capLog": 0.5,
+    "nz": [
+     -1,
+     0.6
+    ]
+   },
+   "cup_coral": {
+    "cover": 0.35,
+    "capMax": 0.5,
+    "capLog": 0.6,
+    "settle": 0.03,
+    "agg": 5,
+    "nz": [
+     -1,
+     0.3
+    ]
+   }
+  },
+  "note_v050": "r7a (coherence lead 13 Dec 16:35Z): tier faces bare grey -> FACE KINDS pass (own dense samples 25/m2 on rock walls nz .05-.6, zones 2 m, seated with faces_seat relief 2.5 buryMax 2; encrusters reach placed colonies at keep x .7): crust .3 + wall_plates .15. Rock face cover (tools face_cover.py, nz>=.05): gate 7->26 %, T3 5->16 %, bommie 4 1->21 %. Rule 6 now staghorn .28 (face layer dilutes). Staghorn thickets + bommie 4 dressing = skin accents (lagoon_run ACCENT, spaced clonal clusters, A[6] spacing).",
+  "note_v050b": "v050 build: faces_seat relief 2.5 / buryMax 2 + crust hd 1 buried 25 % of reef vertices (bar 15 %): stricter seat relief 1.2, buryMax .8, crust hd .6 keeps cover (T3 15, gate 26, bommie 4 18 %).",
+  "note_v050c": "v050b still buried 24.7 % (by kind: crust .38, cups .48, plates .32, whips .29; tools buried.py BY_KIND): a rigid crust mesh cannot drape a pancake rim, so crust hd .25 (near its real thinness) and faces buryMax .6 shrink it to the flat spots. ROOT (open): encrusters should conform to the host at build (drape vertices onto the skin), then the face cap can rise again.",
+  "note_v050d": "r7b (lead 17:43Z): fans dropped from the grower (layout items now), clumps.other staghorn + boulder maxR .5 (olive flat boulder at the gate waterline), face pass back to v050b seating with more cover (crust .45, plates .2, sponge .08 = drifts of three kinds); buried rises with it (rigid crusts on rims; root = drape encrusters at build).",
+  "note_v053": "r7c (lead 18:28Z): cups maxR .14 (largest violet cup read as a clam); gate wall clusters + lintel staghorns + school-sand head colonies are run ACCENTs (see memory).",
+  "accent_seat": {
+   "relief": 3,
+   "buryMax": 2,
+   "sinkMax": 0.35,
+   "dropUnseated": false
+  },
+  "note_v055": "r7e (lead 19:16Z): accents take only unused samples, upright kinds need nz >= .3 (whip loops / doubled staghorns); halimeda capLog .75 (cloned one scale); crown keep .55 (flat slab on the crown).",
+  "note_v056": "r7f (lead 19:49Z): undercut kinds (faces cup_coral nz -1..3 cover .35, sponge nz -1..6), plates .1 (planks on the school bommie), crust .3 (flat dark patches); build drape fills holes from the nearest node (dark square).",
+  "note_r16": "13 Dec (Reef life, world rule R16 hard ground, Gary): wall_whip + leather dropped from the sand kinds (they rooted in open sand: 132 of 153 sand-rooted colonies in v057); seat.hardGround drops any non-exempt colony whose seated foot is under 80 % rock (0.6 left 4 seam colonies whose base sank to the sand at a rock foot) (surfgrow.js HARD GROUND). Audit: tools/reef/substrate.py <skin> <grow>.",
+  "pavement": {
+   "kinds": [
+    "crust"
+   ],
+   "maxR": 0.2,
+   "keep": 0,
+   "farKeep": 0,
+   "nearRock": 0.7,
+   "remapWeight": {
+    "crust": 1
+   },
+   "clear": [
+    [
+     0.48,
+     1.64,
+     0.9
+    ]
+   ]
+  },
+  "note_pavement": "13 Dec (Reef life, layered floor, lead r7h ask): pavement class: on the floor's exposed pavement only low/small kinds, drawn <= ~0.5 m, half kept near rock, 20 % further out. Active only with a --floor skin (floor_from).",
+  "note_pavement_r7n": "14 Dec (lead r7n lost: pavement boulders/brains read as stamped 'plums', a second colour family on the sand): pavement = low crust only, within 0.7 m of rock above the floor (aprons), half kept, wide foreground centre [0.48, 1.64] r .9 kept empty.",
+  "note_pavement_r7p": "14 Dec r7p: pavement colonies off (keep 0) until the floor pavement reads (lead)"
+ }
+}

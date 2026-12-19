@@ -90,10 +90,13 @@ func reef_cover(p: Vector3, n: Vector3) -> Vector2:
 ## instead (design review B): sediment settles where the surface faces up and the sky above it is open (ledge tops gather a sand
 ## and rubble film, more the flatter they are); faces carry the living reef framework (turf and coralline crust, frame 1);
 ## undersides of roofs get no light-loving turf: crust only, darker (shade). sky: 1 = nothing overhead, 0 = under a roof.
-func rock_paint(p: Vector3, n: Vector3, sky: float) -> Color:
+## 0.6.0 (level design R22, Fable review: a sand disc on every convex crown, bounded by a normal isoline = the "sliced caps"):
+## sediment needs a place to settle, not just a flat face: pond (from the builder's field, rock-mesh/3) = up-facing AND hollow or
+## sheltered (ledge backs, saddles, chute floors); a convex crown sheds it and keeps its turf. pond 1 = the old slope-only rule.
+func rock_paint(p: Vector3, n: Vector3, sky: float, pond: float = 1.0) -> Color:
 	var base := paint(p, n)
 	var d := surface_y - p.y
-	var top := smoothstep(0.7, 0.92, n.y) * sky
+	var top := smoothstep(0.7, 0.92, n.y) * sky * pond
 	var sand := ReefTerrain.SAND_D.lerp(ReefTerrain.SAND_C, 0.35)
 	var face := ReefTerrain.ROCK.lerp(ReefTerrain.CRUST, 0.45).lerp(ReefTerrain.ROCK_CREV, 0.35 * _soft(p, 2.5))
 	var under := smoothstep(-0.2, -0.7, n.y)
@@ -104,9 +107,9 @@ func rock_paint(p: Vector3, n: Vector3, sky: float) -> Color:
 	return Color(col.x, col.y, col.z, maxf(share, base.a * top))
 
 ## (hard, frame) of 3-D rock: bare hard rock where nothing grows (roof undersides, fresh breaks), living framework on faces
-func rock_cover(n: Vector3, sky: float) -> Vector2:
+func rock_cover(n: Vector3, sky: float, pond: float = 1.0) -> Vector2:
 	var under := smoothstep(-0.2, -0.7, n.y)
-	var top := smoothstep(0.7, 0.92, n.y) * sky
+	var top := smoothstep(0.7, 0.92, n.y) * sky * pond
 	return Vector2(0.4 + 0.6 * under, (1.0 - top) * (1.0 - 0.5 * under))
 
 func _slope_paint(p: Vector3, n: Vector3) -> Color:

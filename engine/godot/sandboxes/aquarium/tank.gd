@@ -11,6 +11,10 @@ var water: WaterVolume          # the first tank's water (tests)
 var floor_y := 0.0
 var walls_on := true            # false = the tanks' walls and windows lose collision (the test's planted fault)
 var ground: Material = null
+## the gallery (floor, walls, ceiling, the wall round each window) is also on render layer 2: the windows' light reaches only it
+## (WaterVolume.window_light_mask); the shared creature light ignores a lamp's distance and cone in part (cl_shadow), so a
+## light in reach of the tank's fish lit them from behind
+const ROOM_LAYER := 2
 
 func build(p: Dictionary) -> void:
 	prof = p; floor_y = float(p.floor_y); name = "AquariumRoom"
@@ -19,16 +23,17 @@ func build(p: Dictionary) -> void:
 	var rm: Dictionary = p.room; var w := float(rm.wall)
 	var a := _v(rm.min); var b := _v(rm.max)
 	var dark := _mat(Color(0.06, 0.065, 0.075), 0.9)
-	_box(Vector3((a.x + b.x) / 2, a.y - w / 2, (a.z + b.z) / 2), Vector3(b.x - a.x, w, b.z - a.z), _mat(Color(0.11, 0.105, 0.1), 0.85), true)   # floor
-	_box(Vector3((a.x + b.x) / 2, b.y + w / 2, (a.z + b.z) / 2), Vector3(b.x - a.x, w, b.z - a.z), dark, true)                                  # ceiling
-	_box(Vector3(a.x - w / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), Vector3(w, b.y - a.y, b.z - a.z), dark, true)
-	_box(Vector3(b.x + w / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), Vector3(w, b.y - a.y, b.z - a.z), dark, true)
-	_box(Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, b.z + w / 2), Vector3(b.x - a.x, b.y - a.y, w), dark, true)
+	_box(Vector3((a.x + b.x) / 2, a.y - w / 2, (a.z + b.z) / 2), Vector3(b.x - a.x, w, b.z - a.z), _floor_mat(rm), true, true)   # floor
+	_box(Vector3((a.x + b.x) / 2, b.y + w / 2, (a.z + b.z) / 2), Vector3(b.x - a.x, w, b.z - a.z), dark, true, true)                                  # ceiling
+	_box(Vector3(a.x - w / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), Vector3(w, b.y - a.y, b.z - a.z), dark, true, true)
+	_box(Vector3(b.x + w / 2, (a.y + b.y) / 2, (a.z + b.z) / 2), Vector3(w, b.y - a.y, b.z - a.z), dark, true, true)
+	_box(Vector3((a.x + b.x) / 2, (a.y + b.y) / 2, b.z + w / 2), Vector3(b.x - a.x, b.y - a.y, w), dark, true, true)
 	var only := OS.get_environment("AO_AQ_TANKS")   # comma list of tank ids to build (fast single-space renders); "" = all
 	for t in p.tanks:
 		if only == "" or String(t.id) in only.split(","): tanks.append(_tank(t, dark))
 	water = tanks[0].water
 	var gl: Dictionary = p.gallery_lamp
+	if float(gl.lm) <= 0.0: return   # a room lit only by its tanks (lm 0)
 	var om := OmniLight3D.new(); om.position = _v(gl.pos); om.light_intensity_lumens = float(gl.lm); om.omni_range = 16.0
 	om.light_color = Color(0.7, 0.8, 1.0); add_child(om)
 
@@ -40,14 +45,16 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	# drawn by the water volume over the longer path to a wall, is all a far wall shows and no corner reads (AQ9). The
 	# seabed material drew its sand texture on the walls as a tile grid and the light net as curtains (rounds 4-5).
 	var bc: Array = t.get("back_colour", [0.03, 0.07, 0.10])
-	var back := StandardMaterial3D.new()
-	back.albedo_color = Color(float(bc[0]), float(bc[1]), float(bc[2])); back.roughness = 1.0; back.metallic_specular = 0.1
+	# drawn through the window's port view like the rest of the tank (look/port_wall.gdshader; subdivided faces)
+	var back := ShaderMaterial.new(); back.shader = load("res://look/port_wall.gdshader")
+	back.set_shader_parameter("albedo", Vector3(float(bc[0]), float(bc[1]), float(bc[2])))
 	var lo := c - s / 2; var hi := c + s / 2
 	# floor: sand in the ground material over a collider
 	var fl := StaticBody3D.new(); fl.position = Vector3(c.x, lo.y - tw / 2, c.z); add_child(fl)
 	var fcs := CollisionShape3D.new(); var fbs := BoxShape3D.new(); fbs.size = Vector3(s.x + 2 * tw, tw, s.z + 2 * tw); fcs.shape = fbs; fl.add_child(fcs)
 	if not walls_on: fl.collision_layer = 0
-	var fm := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(s.x, s.z); pm.subdivide_width = 48; pm.subdivide_depth = 32
+	var fm := MeshInstance3D.new(); var pm := PlaneMesh.new(); pm.size = Vector2(s.x, s.z)
+	pm.subdivide_width = int(ceil(s.x / 0.4)); pm.subdivide_depth = int(ceil(s.z / 0.4))   # the port view bends vertices, not faces: edges <= 0.4 m
 	fm.mesh = pm; fm.position = Vector3(0, tw / 2 + 0.001, 0)
 	fm.material_override = ground if ground else _mat(Color(0.62, 0.57, 0.48), 1.0); fl.add_child(fm)
 	_box(Vector3(lo.x - tw / 2, c.y, c.z), Vector3(tw, s.y, s.z), back, walls_on)
@@ -71,15 +78,19 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	# the gallery wall runs from the tank's edge or the span the profile gives it (neighbouring tanks meet without gaps)
 	var span: Array = t.get("gallery_span", [lo.x - tw, hi.x + tw])
 	var gl0 := float(span[0]); var gl1 := float(span[1])
-	_box(Vector3((gl0 + x0) / 2, (bot + top) / 2, zw), Vector3(x0 - gl0, top - bot, wd), gallery_wall, walls_on)       # left of the window
-	_box(Vector3((x1 + gl1) / 2, (bot + top) / 2, zw), Vector3(gl1 - x1, top - bot, wd), gallery_wall, walls_on)       # right
-	_box(Vector3((x0 + x1) / 2, (y1 + top) / 2, zw), Vector3(x1 - x0, top - y1, wd), gallery_wall, walls_on)                       # above
-	if y0 > bot + 0.01: _box(Vector3((x0 + x1) / 2, (bot + y0) / 2, zw), Vector3(x1 - x0, y0 - bot, wd), gallery_wall, walls_on)  # sill
+	_box(Vector3((gl0 + x0) / 2, (bot + top) / 2, zw), Vector3(x0 - gl0, top - bot, wd), gallery_wall, walls_on, true)       # left of the window
+	_box(Vector3((x1 + gl1) / 2, (bot + top) / 2, zw), Vector3(gl1 - x1, top - bot, wd), gallery_wall, walls_on, true)       # right
+	_box(Vector3((x0 + x1) / 2, (y1 + top) / 2, zw), Vector3(x1 - x0, top - y1, wd), gallery_wall, walls_on, true)                       # above
+	if y0 > bot + 0.01: _box(Vector3((x0 + x1) / 2, (bot + y0) / 2, zw), Vector3(x1 - x0, y0 - bot, wd), gallery_wall, walls_on, true)  # sill
 	var wv := WaterVolume.new(); wv.name = "Water_" + String(t.id)
 	wv.size = s; wv.fill = float(t.fill); wv.windows = ["+z"] if pane != null else []
 	wv.window_kind = String(win.kind); wv.window_thick = th; wv.clarity = float(t.clarity)
-	wv.top_light = _v(t.top_light_nits, false); wv.position = c
+	wv.top_light = _top_light(t, s); wv.position = c
 	wv.ripple = float(t.get("ripple", 0.06))
+	wv.window_light_k = float(t.get("window_light_k", 0.0)) if pane != null else 0.0   # the window lights the room (WaterVolume)
+	wv.window_rect = Vector4(x0, y0, x1, y1)
+	wv.window_light_mask = ROOM_LAYER
+	wv.window_light_net = float(t.get("window_light_net", 0.0)); wv.window_light_step = float(t.get("window_light_step", 3.0))
 	if t.has("tunnel"): wv.tube = _tunnel(t, c, s, lo, hi, wd)
 	add_child(wv)
 	var dress: DressCell = null
@@ -90,7 +101,7 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 		add_child(dress); dress.build()
 	for l in t.lamps:
 		var sp := SpotLight3D.new(); sp.position = c + Vector3(float(l.at[0]), s.y / 2 + float(l.at[1]), float(l.at[2])); sp.rotation_degrees = Vector3(-90, 0, 0)
-		sp.light_intensity_lumens = float(l.lm); sp.spot_range = s.y + 6.0; sp.spot_angle = float(l.get("angle", 45.0)); sp.shadow_enabled = true
+		sp.light_intensity_lumens = float(l.lm); sp.spot_range = s.y + 6.0; sp.spot_angle_attenuation = float(l.get("atten", 1.0)); sp.spot_angle = float(l.get("angle", 45.0)); sp.shadow_enabled = true
 		var lc: Array = t.get("lamp_colour", [1.0, 0.98, 0.94])
 		sp.light_color = Color(float(lc[0]), float(lc[1]), float(lc[2])); add_child(sp)
 		# the lamp's face (blockout disc), so the surface seen from below shows the lights in its Snell window as in a
@@ -104,6 +115,20 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	for gi in t.get("giants", []):
 		_giant(gi, c, lo)
 	return {"water": wv, "window": pane, "dress": dress, "cfg": t}
+
+## The light just under the water surface (nits) = what the tank's own lamps put on it: their lumens spread over the water's
+## area, as a diffuse radiance E / pi, in the lamp colour. A hand-set top_light_nits (300) against ~63k lm of lamps (39 nits) made
+## the water glow 8x brighter than its lamps could light it: the milky veil of every round to 18 Dec (19 Dec, Blender camera pair).
+## "top_light": "nits" keeps the authored top_light_nits (a tank with no lamps, e.g. a sky-lit pool).
+## Lamp "atten" = the spot's angle attenuation. STAND-IN (HARD_PROBLEMS "HP port-view-lights"): tank lamps use wide cones (80 deg,
+## atten 4) because Forward+ picks a pixel's lights by its screen tile and the port view moves the pixel; narrow cones drop out
+## on 32 px tile lines behind the glass. Root: lamps over enclosed water evaluated in our shaders. Remove once that lands.
+func _top_light(t: Dictionary, s: Vector3) -> Vector3:
+	if String(t.get("top_light", "lamps")) == "nits" or t.get("lamps", []).is_empty(): return _v(t.top_light_nits, false)
+	var lm := 0.0
+	for l in t.lamps: lm += float(l.lm)
+	var lc: Array = t.get("lamp_colour", [1.0, 0.98, 0.94])
+	return Vector3(float(lc[0]), float(lc[1]), float(lc[2])) * (lm / (s.x * s.z) / PI)
 
 ## A large animal for scale, as the shared blockout stand-in (blockout/blockout_rider.gd species, grey: labelled stand-in
 ## until the creature maker grows the species) swimming its loop sized to the tank, long straights along the window.
@@ -179,11 +204,19 @@ func seat_dress() -> Array:
 func _v(arr, on_floor := true) -> Vector3:
 	return Vector3(float(arr[0]), float(arr[1]) + (floor_y if on_floor else 0.0), float(arr[2]))
 
+## the gallery floor: the profile's paint (room.floor [r, g, b, roughness]); a low-sheen dark floor catches the window's light
+func _floor_mat(rm: Dictionary) -> StandardMaterial3D:
+	var f: Array = rm.get("floor", [0.11, 0.105, 0.1, 0.85])
+	return _mat(Color(float(f[0]), float(f[1]), float(f[2])), float(f[3]))
+
 func _mat(col: Color, rough: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new(); m.albedo_color = col; m.roughness = rough; return m
 
-func _box(c: Vector3, size: Vector3, mat: Material, collide: bool) -> void:
+func _box(c: Vector3, size: Vector3, mat: Material, collide: bool, room := false) -> void:
 	var mi := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = size; mi.mesh = bm; mi.material_override = mat
+	if room: mi.layers = 1 | ROOM_LAYER
+	if mat is ShaderMaterial:   # a tank wall seen through the port view: subdivided so its bent image stays smooth
+		bm.subdivide_width = int(ceil(size.x / 0.5)); bm.subdivide_height = int(ceil(size.y / 0.5)); bm.subdivide_depth = int(ceil(size.z / 0.5))
 	if collide:
 		var sb := StaticBody3D.new(); sb.position = c; add_child(sb); sb.add_child(mi)
 		var cs := CollisionShape3D.new(); var bs := BoxShape3D.new(); bs.size = size; cs.shape = bs; sb.add_child(cs)
