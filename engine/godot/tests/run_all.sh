@@ -115,10 +115,16 @@ done
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault breathjump --only B60 >/dev/null 2>&1; then echo "M04 PLANTED FAULT breathjump NOT CAUGHT"; rc=1; else echo "M04 planted fault breathjump caught"; fi
 # J30..J34 posture fault: the rig's posture switched off, the carriage before it (B80, idle stand)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault slouch --only B80 >/dev/null 2>&1; then echo "M04 PLANTED FAULT slouch NOT CAUGHT"; rc=1; else echo "M04 planted fault slouch caught"; fi
-# J36 elbows at a low frame rate (Gary's Mac, ~20 fps: the forearms whipped): B81 must pass at 20 Hz, and with the
-# skeleton springs back on one sub-step's time (--fault noodle) it must fail
+# J36 elbows at a low frame rate (Gary's Mac, ~20 fps: the forearms whipped): B81 must pass at 20 Hz
 "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --only B81 >/dev/null 2>&1 || { echo "M04 B81 at 20 Hz FAILED"; rc=1; }
-if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault noodle --only B81 >/dev/null 2>&1; then echo "M04 PLANTED FAULT noodle NOT CAUGHT"; rc=1; else echo "M04 planted fault noodle caught"; fi
+# The skeleton springs back on one sub-step's time (--fault noodle) must fail at 20 Hz. (motion10 r2 reds) On B91c, the
+# hands coming down on the sand and pushing off: J57 a palm lands at 0.65 m/s (0.30), J78 a wrist drops 37 mm in a frame
+# (7), the elbow turns 321 deg/s (150). It was planted on B81's run, where it left the arm lagging open (elbow mean 70-79,
+# J36 asks 95): since the arm's own swing is fed forward the starved springs only show what the BODY does to the arm (the
+# shoulder's jolts, read n^2 too hard), and round 2's land work took the jolt out of the run's landings (4268d53, the
+# swing's fall onto the ground): on B81 the fault now reads elbow mean 109.3 (clean 108.9), max 128.5 (130), no harm drawn
+"$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --only B91c >/dev/null 2>&1 || { echo "M04 B91c at 20 Hz FAILED"; rc=1; }
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault noodle --only B91c >/dev/null 2>&1; then echo "M04 PLANTED FAULT noodle NOT CAUGHT"; rc=1; else echo "M04 planted fault noodle caught"; fi
 # J70 gait calibration (motion hybrid): B81's walk and run measured like CMU mocap (tools/mocap) against people's bands,
 # at 20 and 120 Hz; planted fault armlag (the arm springs chase the swing as if it stood still) must fail it
 for r in 20 120; do
@@ -132,9 +138,18 @@ BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --s
 if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT armlag NOT CAUGHT"; rc=1; else echo "M04 planted fault armlag caught"; fi
 # J140-J143 land locomotion (motion 10 r2: momentum, a run with flight, arm swing, carriage): main's behaviour planted
 # must fail each (landmain = nobrake + runmain + armstroll on B4 and B2; leanback on B1; the run's flight in J70)
-for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand" "ttlflat:B81" "landlurch:B81" "groundstop:B17" "groundstep:B17" "stoplurch:B81" "novault:B2 walk" "vaultsteep:B40" "leanlag:B2 walk" "gaitsnap:B2 walk" "arrivelayout:B17" "lvlfade:B14 ramp 15" "airstop:B94 reflex" "tailcut:B93 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
+for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand" "ttlflat:B81" "landlurch:B81" "groundstop:B17" "stoplurch:B81" "novault:B2 walk" "vaultsteep:B40" "leanlag:B2 walk" "gaitsnap:B2 walk" "arrivelayout:B17" "lvlfade:B14 ramp 15" "airstop:B94 reflex" "tailcut:B93 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
   if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" >/dev/null 2>&1; then echo "M04 PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 planted fault ${fc%%:*} caught"; fi
 done
+# (motion10 r2 reds) J148, her feet come down with her grounding out of a swim: main's behaviour planted is BOTH of round 2's
+# structures off (--fault groundmain: the placer steps from the tick she grounds, groundstep, and the legs are drawn to it
+# on the blend's weight, modeentry): an ankle 10.1 m/s against her pelvis at 60 Hz (6.5 at most). Since the merge either
+# alone keeps her feet under her (groundstep alone 1.4-2.3 m/s at 20-120 Hz, the legs' one state brings them down;
+# modeentry alone 3.9), so groundstep by itself no longer fails anything. The J148 line itself must be there
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault groundmain --only B17 2>/dev/null | grep -q "^      J148 "; then echo "M04 planted fault groundmain caught"; else echo "M04 PLANTED FAULT groundmain NOT CAUGHT"; rc=1; fi
+# (motion10 r2 reds) J159, a planted foot's sole is on the ground: the planted hold moving the ankle level (--fault holdlevel)
+# leaves the sole 14 mm over B14's 30 deg ramp as she turns round on its ball
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault holdlevel --only "B14 ramp 30" 2>/dev/null | grep -q "^      J159 "; then echo "M04 planted fault holdlevel caught"; else echo "M04 PLANTED FAULT holdlevel NOT CAUGHT"; rc=1; fi
 # (motion10 r2 merge) a leg leaving the ground keeps its swing's speed in the water as in air: J138 on B17 wading in, at 120 Hz (the rate whose lift-off catches the leg at its fastest)
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault legdrag --only B17 >/dev/null 2>&1; then echo "M04 PLANTED FAULT legdrag NOT CAUGHT"; rc=1; else echo "M04 planted fault legdrag caught"; fi
 # (motion 10 r2 drawn: hipclock, the hips standing her up on their own clock, was caught on B17 at 60 Hz by a knee at 615 deg/s against 600; with the level taken as she arrives it is 557 there, and a hip at 415 against 400 at 120 Hz)
