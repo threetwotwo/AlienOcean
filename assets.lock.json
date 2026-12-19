@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "1083c5d174fd45630316ff3b2e3a0d6d",
-   "bytes": 45126,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "70438b4f5aa39e9a7c1e4eda76498e95",
+   "bytes": 42849,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "9348933f83a39c89c03f246850df75be",
-   "bytes": 190871,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "66395fc43a10074ac2a716051ab363f3",
+   "bytes": 182844,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "a31320feab9c5283d431f105564b50fa",
-   "bytes": 287897,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "ac0697018510392e8639faea095fb5ad",
+   "bytes": 265848,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "dd953c3c579c0c1cad5bc209985752be",
-   "bytes": 620856,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "ed7de825d165acd7db0c11e3f6e7f0d8",
+   "bytes": 553247,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "6edb10db37dfdfc580854c27530963d0",
-   "bytes": 2338,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "1259bd6835cd78d48ef785b7c2a15948",
+   "bytes": 2507,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
@@ -10815,6 +10815,405 @@
    "bytes": 11527,
    "store": "project files assets/world/reef/lib_v8e/meshes/",
    "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v105.glb",
+   "md5": "199c37fbcbc2a6e9e910362b267b4810",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v105 (solid fan membranes, thick mint staghorn); won in-game blind pair gc105 4/5 views both runs (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v105.glb",
+   "md5": "62294932ef9eb8771541e5ae0ed243ae",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v105 (solid fan membranes, thick mint staghorn); won in-game blind pair gc105 4/5 views both runs (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v105.glb",
+   "md5": "35c2a40ea6ab4074d34a70391c2c1841",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v105 (solid fan membranes, thick mint staghorn); won in-game blind pair gc105 4/5 views both runs (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v105.glb",
+   "md5": "b07d4c4911fc8fe40a0eaf1c123bc7a5",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v105 (solid fan membranes, thick mint staghorn); won in-game blind pair gc105 4/5 views both runs (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v105.glb",
+   "md5": "85e8782f09856ee6b3ba98155291ec8d",
+   "bytes": 284568,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v105 (solid fan membranes, thick mint staghorn); won in-game blind pair gc105 4/5 views both runs (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v105.glb",
+   "md5": "f2c11082a4abec4a7cba02c6fe349178",
+   "bytes": 286772,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v105 (solid fan membranes, thick mint staghorn); won in-game blind pair gc105 4/5 views both runs (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v105.glb",
+   "md5": "8675b54b826b4847eddff0e59df9b7e9",
+   "bytes": 291184,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v105 (solid fan membranes, thick mint staghorn); won in-game blind pair gc105 4/5 views both runs (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_r5c_N.png",
+   "md5": "b1c4ec0e9dc27721a62e82586908484d",
+   "bytes": 774110,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_bommie_T3_r5c_ORM.png",
+   "md5": "330bd1098fa841dd855615d7b25113d7",
+   "bytes": 415611,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_r5c_N.png",
+   "md5": "76e33c852896fee064bb1b387d905f69",
+   "bytes": 803306,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H1_r5c_ORM.png",
+   "md5": "85eaa7b9a9831ec2d39471febff32182",
+   "bytes": 463044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_r5c_N.png",
+   "md5": "66f14e27f90d25dd0e6e2368f260d7b2",
+   "bytes": 834855,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_H2_r5c_ORM.png",
+   "md5": "7201fbdc1a6d648e5c9e81476b88fa42",
+   "bytes": 438660,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_r5c_N.png",
+   "md5": "462ebe56f5f426d2e14151c997321dd9",
+   "bytes": 2494895,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_N1_r5c_ORM.png",
+   "md5": "3a2bbdd56dad9f333a8378c9e83cf942",
+   "bytes": 242747,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_r5c_N.png",
+   "md5": "8795b2482cc4776307754cc95425d11f",
+   "bytes": 206985,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S09_r5c_ORM.png",
+   "md5": "2a8752e3746d3a90a62a82ec2038ea90",
+   "bytes": 92152,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_r5c_N.png",
+   "md5": "07f9a460ec6bc3d1907f5e610be7bc55",
+   "bytes": 246138,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S14_r5c_ORM.png",
+   "md5": "f2f4bac4b3c95d7406fafb6a06447005",
+   "bytes": 161195,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_r5c_N.png",
+   "md5": "440f6182cf880514417d7a5e5a8bf269",
+   "bytes": 269628,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S18_r5c_ORM.png",
+   "md5": "4f6426ae5b5ecd5fd7ee49590c89fd61",
+   "bytes": 183114,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_r5c_N.png",
+   "md5": "c17f1c33d94e080faf46c6733319ea30",
+   "bytes": 252717,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24a_r5c_ORM.png",
+   "md5": "d37dd40e78dda05713b6f1bfecfb4925",
+   "bytes": 177265,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_r5c_N.png",
+   "md5": "2491ac692aafbe9c24e46cc12571e4ac",
+   "bytes": 226722,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_head_S24b_r5c_ORM.png",
+   "md5": "cfab60ec71fcce35916a66ff08b76607",
+   "bytes": 166432,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_r5c_N.png",
+   "md5": "cfa586d80c9c9e2ea43ed723510ed239",
+   "bytes": 233842,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P1_r5c_ORM.png",
+   "md5": "880be0ddb58a70915bdea5cb7218d8b3",
+   "bytes": 161906,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_r5c_N.png",
+   "md5": "88eabde1c2b231220072551ca897dc7f",
+   "bytes": 248516,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P2_r5c_ORM.png",
+   "md5": "361b77d66275895e906bd955279e8889",
+   "bytes": 182561,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_r6_N.png",
+   "md5": "4cefdd408959ac5a3ec573654cbf7aa1",
+   "bytes": 3326590,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/T_v8_pinnacle_P3_r6_ORM.png",
+   "md5": "9fc89e2bc436ae026c2323415eac8996",
+   "bytes": 461681,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_bommie_T3_r5c.glb",
+   "md5": "9cf9be4c51f91cb37c011fae32703009",
+   "bytes": 1650120,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_H1_r5c.glb",
+   "md5": "c5269050bd10726a6d3a6f3ce7622b2b",
+   "bytes": 1982708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_H2_r5c.glb",
+   "md5": "a3dd4c149fdbbaf70a8a44e2411343ad",
+   "bytes": 2286132,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_N1_r5c.glb",
+   "md5": "e9ac2d79832059da0e7e8547e3c57617",
+   "bytes": 194644,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S09_r5c.glb",
+   "md5": "d4ede46ca3e6b6652935a143c443e603",
+   "bytes": 385624,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S14_r5c.glb",
+   "md5": "d0c67e29b894bc7eb08cc4194189c4de",
+   "bytes": 1284044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S18_r5c.glb",
+   "md5": "0081072102a3f4deec6ab92ef594dc3a",
+   "bytes": 1620980,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S24a_r5c.glb",
+   "md5": "ff880bbc5bd445abeb5630fec5e7b196",
+   "bytes": 2108296,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_head_S24b_r5c.glb",
+   "md5": "d3347b5ce825dd545b609400eee315e0",
+   "bytes": 1922036,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_pinnacle_P1_r5c.glb",
+   "md5": "9f1ad8f1a0f90514b49616711c9645d2",
+   "bytes": 973124,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_pinnacle_P2_r5c.glb",
+   "md5": "1082024c2b08e822df28ef1f5b15dfab",
+   "bytes": 1248744,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/baked/v8_pinnacle_P3_r6.glb",
+   "md5": "5860888054e092ea5dcd33a158aa600e",
+   "bytes": 973052,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
+   "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v106.glb",
+   "md5": "7a3e8f0f7a01668e41cb169227cfed23",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v106.glb",
+   "md5": "ddc3a2a9e1b18279c2c32723dc8f8933",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v106.glb",
+   "md5": "66a523b410305ebdfdbc17606a0b8ee9",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v106.glb",
+   "md5": "6caf467026af2d091801a879ac5c5967",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v106.glb",
+   "md5": "dd40991fd8414d5328507b8bcc818f25",
+   "bytes": 285696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v106.glb",
+   "md5": "5a4c24c30006ca11067d44825bd28319",
+   "bytes": 283148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v106.glb",
+   "md5": "696ed6123367e50348352a339126d827",
+   "bytes": 287964,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v107.glb",
+   "md5": "0a5c8ffe838b93ec61a958c634d4a524",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v107.glb",
+   "md5": "c8d48e7e6d9f46d2e47d46851be19d97",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v107.glb",
+   "md5": "8a0b9b7efec9a0ae8585411ae9a31303",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v107.glb",
+   "md5": "0159bf9dd6870d918a094a4bc92421c6",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v107.glb",
+   "md5": "e6ea5b406561de7e868959262932a540",
+   "bytes": 279292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v107.glb",
+   "md5": "e642afed575fc8f0953b6c5a9dc218da",
+   "bytes": 280464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v107.glb",
+   "md5": "44c12f59f7bea396140edf4fea506112",
+   "bytes": 279880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
   }
  ]
 }

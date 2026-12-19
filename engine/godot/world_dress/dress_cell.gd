@@ -38,9 +38,12 @@ var baked_dir := ""
 var style := AoStyle.current()
 var style_dir := ""
 ## the style's light law (look/style_light.gdshaderinc) on every dress material
-const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6, "ao_albedo_k": 0.0}}
+## caustic_strength 1.4 = the ground's (WorldTextures.CAUS_ONE): one caustic net on sand, rock, coral and reef (look thread, blind pair gcaus
+## won 19 Dec, was 0.6). AO_CAUS_ONE=0 = the old 0.6 (test).
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.4, "ao_albedo_k": 0.0}}
 func _style_light(m: ShaderMaterial) -> void:
 	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
+	if style == "nemo" and OS.get_environment("AO_CAUS_ONE") == "0": m.set_shader_parameter("caustic_strength", 0.6)
 	if seam: m.set_shader_parameter("skirt_crease", 1.0)
 var seam := OS.get_environment("AO_SEAM") == "1"   # trial (13 Dec): contact shade where rock meets sand (skirt UV2 + rock crease), until it beats A9 blind
 var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)
@@ -188,7 +191,7 @@ func _baked_material(p: String) -> ShaderMaterial:
 	if bd == "" or not FileAccess.file_exists(md.path_join("T_%s_N.png" % p)) \
 			or not FileAccess.file_exists(md.path_join("T_%s_ORM.png" % p)) \
 			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
-	var key := "rock" if p.begins_with("SB_Bommie") else ""
+	var key := "rock" if _kind(p) == "rock" else ""   # the one kind rule (kit SB_ heads and grown v8 heads; was SB_Bommie only: v8 bakes never drew, 19 Dec)
 	for k in DETAIL:
 		if k != "rock" and k in p: key = k
 	if key == "": return null
