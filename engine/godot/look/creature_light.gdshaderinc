@@ -79,7 +79,7 @@ vec3 creature_seen_floor(vec3 d, float z) {
 vec3 creature_fill_veiled(float z, float up) {
 	vec3 f = w_fill(z, up);
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);   // as w_fill
-	vec3 eu_raw = (water_es0 * w_Td(H) + water_ek0 * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	vec3 eu_raw = (water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H)) * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	vec3 eu_v = PI * creature_seen_floor(normalize(vec3(0.35, -1.0, 0.0)), z);   // the lower hemisphere's mean ray (~70 deg down)
 	// only the sand's part of the fill changes; the deep water's upwelling past the floor (w_fill's eu_deep) stays
 	float k = cl_veil_bounce * (1.0 - smoothstep(H, H + 10.0, z));
@@ -107,7 +107,7 @@ vec3 creature_water_env(vec3 wpos, vec3 r) {
 	r = normalize(r);
 	if (r.y < -0.02) return creature_seen_floor(r, z);
 	vec3 lvl = w_glow(normalize(vec3(r.x, max(r.y, 0.0), r.z) + vec3(0.0, 1e-3, 0.0)), z, 1e4);
-	vec3 sky = water_ek0 * w_Tu(z) / (PI * 0.5625);
+	vec3 sky = water_ek0 * water_sky_hue * w_Tu(z) / (PI * 0.5625);
 	float win = smoothstep(0.62, 0.70, r.y);
 	if (cl_env_tir > 0.0 && r.y > 1e-3) {
 		// round A12 (fish thread, 18 Dec): outside Snell's window the surface is a total-internal-reflection mirror of the water
