@@ -419,11 +419,23 @@ static func _out_pole(sh: Vector3, pole: Vector3, side: float, chest_x: Vector3)
 	var od := (pole - sh).dot(chest_x) * side
 	return pole + chest_x * (side * (0.16 - od)) if od < 0.16 else pole
 
+static var hand_cross_fault := false
 ## Thalassa buildRideHand: flat on the grip, fingers along it (blended from the forearm while reaching / peeling)
 static func _hand_mat(ik: Dictionary, flat_dir: Vector3, g: Dictionary, side: int, flat_blend: float, chest_x: Vector3, chest_z: Vector3, dolphin: bool) -> Transform3D:
 	var fore: Vector3 = (ik.eff - ik.mid).normalized()
 	var hy := fore.lerp(flat_dir, flat_blend).normalized()
 	var n: Vector3 = g.normal
 	var zb := (n * 0.98 + chest_z * 0.06).normalized() if dolphin else (n * 0.96 + chest_x * (side * 0.14)).normalized()
-	var xa := hy.cross(zb).normalized()
+	# (motion10 r1) ROOT (drawn frames, a ride's release and latch, B54b/c 7.97 s: the hand rolled 150 deg about its own
+	# line in one tick, drawn at the blend's share, 44-63 deg on main): the hand's side was hy x zb, and peeling off the
+	# grip its line (hy, on its way to the forearm's) passes the grip's normal (zb): the cross product goes through
+	# nothing there and comes out the other way. The flat hand's frame is carried along instead: its side on the grip
+	# (flat_dir x zb, as before with the hand flat) turned by the turn that takes the flat line to the hand's line now
+	if hand_cross_fault:     # planted (tests --fault ridehand): the side from the cross product, as it was
+		var xf := hy.cross(zb).normalized()
+		return BM.basis_xf(ik.eff, xf, hy, xf.cross(hy))
+	var f0 := flat_dir.normalized()
+	var xa := f0.cross(zb).normalized()
+	if f0.dot(hy) < 0.999999: xa = (Quaternion(f0, hy) * xa).normalized()
+	xa = (xa - hy * xa.dot(hy)).normalized()
 	return BM.basis_xf(ik.eff, xa, hy, xa.cross(hy))
