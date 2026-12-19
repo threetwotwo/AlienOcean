@@ -1523,7 +1523,10 @@ var soft_ff := 1.0                # tests: 0 plants the old lag (stress --fault 
 var arm_corr_prev := {"L": NAN, "R": NAN}
 const ARM_CORR_RATE := 4.0
 var arm_thigh_drive := 1.0        # (motion hybrid lever 1) 1: the arm swings against the thigh; 0: against the foot (old)
+const YIELD_G := 9.81              # m/s2: her hips fall to a swinging foot's reach no faster
 const HOLD_SLOPE_MAX := 1.48       # rise over run of the steepest ground she walks (its normal's y 0.56, Thalassa's): a planted contact held in place slides along no steeper ground
+var yield_fall := true             # (motion10 r2 reds) the pelvis comes down to a swinging foot no faster than it falls; tests: false, with the foot's plan whatever its pace (stress --fault yieldpull: B12's step down, J160)
+var _yield_v := 0.0                 # m/s: how fast the yield last took her hips down
 var hold_ground := true            # (motion10 r2 reds) a planted foot's contact, held where it touched down, takes its ground's height with it; tests: false, the ankle is moved level (stress --fault holdlevel: the sole left in the air down a slope, J159)
 const PIVOT_REACH := 0.12         # m: the most a planted ankle is moved to hold its ball or heel in place (rolled to ROCKER_MAX the ankle is 10.6 cm ahead of where it stood; 0.08 let the ball slide back past 45 deg)
 const WALK_DS_DROP := 0.022       # m the hip sinks into a walk's double support (CMU walks: ~0.03 leg)
@@ -7126,6 +7129,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# stretched past its length: the foot floated up and dragged. A foot behind her gets up to 7 cm for its heel
 		# rising (the toe pivot), so ordinary walking is unchanged.
 		var need := 0.0
+		var need_pl := 0.0     # (the part of it planted feet ask)
 		var swing_now := {}     # each swinging foot's sole as its plan has it this tick
 		# (only while her legs stand on ground: off a ledge into the water, not airborne and not grounded either, the walk
 		# pose fades to the swim and its feet were set on the floor 1.7 m under her eye; the pelvis was brought down to
@@ -7192,6 +7196,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				if horiz >= reach: continue
 				var max_y := g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz)
 				need = maxf(need, hip2.y - max_y)
+				if not fst2.stepping: need_pl = maxf(need_pl, hip2.y - max_y)
 		need = maxf(need, 0.0)
 		# (SWING PLAN) and the pelvis is held up by her legs: it is no lower than either leg folds (knee at its limit).
 		# Asked down 25 cm for a foot on its way two treads down, the hip was 32 cm over the tread the other foot stood on
@@ -7220,6 +7225,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					continue
 				hip_floor = maxf(hip_floor, g4 + 0.052 + fd_ank + fold - ground.y)
 			need = minf(need, maxf(0.0, hip_h - hip_floor))
+			need_pl = minf(need_pl, need)
 		# (SWING PLAN) the yield is a height the pelvis is held down to: when the ground under her drops (her centre crossed
 		# the edge of the step it was lowered for) the hip has come down with it, and the yield goes by as much. Kept as an
 		# offset it was taken twice: 30 cm for the lead foot's landing, then 30 cm more as the ground dropped, and the
@@ -7243,7 +7249,21 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		if y_event: yield_carry = maxf(yield_carry, need - pelvis_yield)
 		# (while a step is being taken up the gap closes at that rate; it is never more than what is left of the step)
 		# (and the tick of the event itself the pelvis goes on as it was going: the whole step is carried)
+		var yield_was := pelvis_yield
 		pelvis_yield = maxf(need - minf(yield_carry, maxf(0.0, need - pelvis_yield) * (1.0 if y_event else exp(-25.0 * sdt))), lerpf(pelvis_yield, need, BM.expk(8.0, sdt)))
+		# ROOT (motion10 r2 reds; B12 walking off a 30 cm step: the pelvis 106 mm down in one tick at 7.12 s and 33 cm in
+		# five, 3.3 m/s from rest in 0.08 s, the knee she stood on 33 -> 130 deg; the measured body's calf 89 mm in a tick,
+		# tests/check_drawn.py D1; "the 30 cm step down drops the pelvis through the yield"). The pelvis is held where a
+		# SWINGING foot's leg reaches its sole plan, this tick, and that plan keeps the foot over the step's top until its
+		# heel is clear of the edge and then takes it down the whole riser in what is left of the swing: the yield took
+		# her hips down with it, at any pace. Nothing pulls her hips down: the leg she stands on lets them fall, and they
+		# fall no faster than a body does (from the speed they have, g). What a PLANTED foot needs is taken at once, as it
+		# was (J74: the hip is where its planted legs reach); to a swinging foot's plan her hips come down at that fall,
+		# and the foot, whose sole her hip limits, comes down with her and lands when its leg reaches (foot_placer)
+		if yield_fall and not s.shore_is_airborne and s.shore_grounded and not y_event:
+			var y_pl: float = maxf(need_pl - minf(yield_carry, maxf(0.0, need_pl - yield_was)), lerpf(yield_was, need_pl, BM.expk(8.0, sdt)))
+			pelvis_yield = clampf(yield_was + (_yield_v + YIELD_G * sdt) * sdt, minf(y_pl, pelvis_yield), pelvis_yield)
+		_yield_v = maxf(0.0, (pelvis_yield - yield_was) / sdt) if (sdt > 1e-5 and not s.shore_is_airborne) else 0.0
 		hip_h -= pelvis_yield
 	var slf: float = loco.spineLeanFwd
 	var sll: float = loco.spineLeanLat
