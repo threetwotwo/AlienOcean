@@ -188,7 +188,7 @@ func _baked_material(p: String) -> ShaderMaterial:
 	if bd == "" or not FileAccess.file_exists(md.path_join("T_%s_N.png" % p)) \
 			or not FileAccess.file_exists(md.path_join("T_%s_ORM.png" % p)) \
 			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
-	var key := "rock" if p.begins_with("SB_Bommie") else ""
+	var key := "rock" if _kind(p) == "rock" else ""   # the one kind rule (kit SB_ heads and grown v8 heads; was SB_Bommie only: v8 bakes never drew, 19 Dec)
 	for k in DETAIL:
 		if k != "rock" and k in p: key = k
 	if key == "": return null
