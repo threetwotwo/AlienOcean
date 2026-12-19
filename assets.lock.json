@@ -11627,6 +11627,13 @@
    "bytes": 283448,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v109 (coral shapes, gc108: v107 branching +30 % trunk, varied stems, lighter tips)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v111.glb",
+   "md5": "c28b9dfd594993280b50d1e2e78f1936",
+   "bytes": 280044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_paint v111 hold3 + colony.js v109 finger (coral shapes, lead gc110: pale peach hero plate, teal finger in front)"
   }
  ]
 }

@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (19 Dec 2026, key frame lead): teal finger coral at the crown (lagoon_v8 0.4.24)
+- Blind pair gf111 vs main (two Fable critics, labels swapped; key/wide): the teal finger v111 preferred on both views in both runs
+  (plans/look/v8/critic/critic_gf111_finger_v111.md). The old kinds_v27 finger in front of the orange table was yellow-olive on a
+  cantilevered slab; v111 takes the finger record's teal on the colony v109 skeleton, so the plate is the single warm accent.
+  lagoon_v8.json: kf_finger_4 -> kf_finger_4_v111; 1 GLB locked (coral thread 85jie2 098e810). FALLBACK: main b250cb8.
+
 ## 0.6.0-dev (19 Dec 2026, key frame lead): coral v109 staghorns (lagoon_v8 0.4.23)
 - Blind pair gc109 vs v107 (two Fable critics, labels swapped; key/gate/wide): v109 preferred on all 3 views in both runs
   (plans/look/v8/critic/critic_gc109_coral_v109.md). Staghorn keeps v107's forks with ~30 % thicker trunks, 6-10 stems per
