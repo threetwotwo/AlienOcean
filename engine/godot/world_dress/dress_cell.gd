@@ -44,7 +44,7 @@ const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.4, "ao_albe
 func _style_light(m: ShaderMaterial) -> void:
 	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
 	if style == "nemo" and OS.get_environment("AO_CAUS_ONE") == "0": m.set_shader_parameter("caustic_strength", 0.6)
-	if OS.get_environment("AO_SUN_WARM_SAND") == "1": m.set_shader_parameter("sun_tint_k", 0.0)   # lever: the warm sun tint stays on the sand
+	if style == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0": m.set_shader_parameter("sun_tint_k", 0.0)   # style A: the warm sun tint stays on the sand (blind pair gsunw won 19 Dec); AO_SUN_WARM_SAND=0 = old (test)
 	if seam: m.set_shader_parameter("skirt_crease", 1.0)
 var seam := OS.get_environment("AO_SEAM") == "1"   # trial (13 Dec): contact shade where rock meets sand (skirt UV2 + rock crease), until it beats A9 blind
 var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)

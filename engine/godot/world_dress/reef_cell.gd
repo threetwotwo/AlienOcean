@@ -78,7 +78,7 @@ func _ready() -> void:
 		# AO_CAUS_ONE=0 = the lib's own value (test)
 		if AoStyle.current() == "nemo" and OS.get_environment("AO_CAUS_ONE") != "0":
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("caustic_strength", WorldTextures.CAUS_ONE)
-		if OS.get_environment("AO_SUN_WARM_SAND") == "1":   # lever: the warm sun tint stays on the sand (sun_under.gdshaderinc sun_tint_k)
+		if AoStyle.current() == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0":   # style A: the warm sun tint stays on the sand (sun_under sun_tint_k; blind pair gsunw won 19 Dec); =0 old (test)
 			for m in _mats: (m as ShaderMaterial).set_shader_parameter("sun_tint_k", 0.0)
 	var t := _terrain()
 	if t != null:

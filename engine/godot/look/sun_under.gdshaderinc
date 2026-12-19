@@ -37,7 +37,7 @@ vec3 lamp_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 }
 // lever AO_SUN_WARM_SAND (look thread 19 Dec): Gary's warm sand (14 Dec, AO_SAND_WARM) is carried by the sun's tint, so every sunlit
 // rock and reef top took it too (critics: lit tops b* +8..+12 on lilac-grey paint). A material's share of the tint: 1 = all (today);
-// DressCell / ReefCell set 0 under the lever, so the warmth stays the sand's
+// DressCell / ReefCell set 0 in style A (default since blind pair gsunw, 19 Dec; AO_SUN_WARM_SAND=0 = old), so the warmth stays the sand's
 uniform float sun_tint_k = 1.0;
 vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);
