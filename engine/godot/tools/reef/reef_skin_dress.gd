@@ -14,6 +14,24 @@ extends SceneTree
 # keep radius factor per kf_ kind (1.0 when not listed): table 0.5 = stalk + inner canopy ring stay free, the canopy edge may be crowded
 const KEEP_FACTOR := {"table": 0.5}
 const KF_KINDS := ["tiered_table", "table", "staghorn_thicket", "staghorn", "brain_dome", "brain", "fan_hero", "fan", "finger", "boulder", "cathedral_spire", "wall_plates", "wall_whip", "cup_coral", "sponge", "leather", "crust", "plate"]
+# lowest and highest drawn mesh point per 5 cm column of a piece (skin frame): a colony may stand inside a reduced keep (table canopy ring)
+# only where its top stays under the piece's lowest point there, so nothing sits on the plate or pokes through it
+static func _under_grid(n: Node3D, lift: Vector3, sg: Callable, lo: Array, hi: Array, step := 0.05) -> Dictionary:
+	var nx := int(ceil((float(hi[0]) - float(lo[0])) / step)) + 1; var ny := int(ceil((float(hi[1]) - float(lo[1])) / step)) + 1
+	var zmin := PackedFloat32Array(); zmin.resize(nx * ny); zmin.fill(1e9); var zmax := PackedFloat32Array(); zmax.resize(nx * ny); zmax.fill(-1e9)
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		var m := mi as MeshInstance3D; var xf := m.global_transform
+		var fs := m.mesh.get_faces()     # sample every triangle at < step spacing (vertices alone leave holes under big canopy faces)
+		for t in range(0, fs.size(), 3):
+			var a: Vector3 = sg.call(xf * fs[t] + lift); var b: Vector3 = sg.call(xf * fs[t + 1] + lift); var c: Vector3 = sg.call(xf * fs[t + 2] + lift)
+			var ns := maxi(1, int(ceil(maxf(a.distance_to(b), maxf(b.distance_to(c), c.distance_to(a))) / (step * 0.7))))
+			for i in ns + 1:
+				for j in ns + 1 - i:
+					var q := a + (b - a) * (float(i) / ns) + (c - a) * (float(j) / ns)
+					var ix := int((q.x - float(lo[0])) / step); var iy := int((q.y - float(lo[1])) / step)
+					if ix < 0 or iy < 0 or ix >= nx or iy >= ny: continue
+					var k := iy * nx + ix; zmin[k] = minf(zmin[k], q.z); zmax[k] = maxf(zmax[k], q.z)
+	return {"x0": lo[0], "y0": lo[1], "step": step, "nx": nx, "ny": ny, "zmin": Array(zmin), "zmax": Array(zmax)}
 static func _kf_kind(p: String) -> String:
 	var n := p.trim_prefix("kf_")
 	for k in KF_KINDS:
@@ -173,7 +191,9 @@ func _run() -> void:
 		var c: Vector3 = sg.call(bb.get_center() + Vector3(0, lift, 0)); keep_free.append([c.x, c.y, c.z, maxf(bb.size.x, bb.size.z) * 0.5 * kfac])
 		# the piece's drawn box (skin frame, seated) so compose/grow tools can keep colonies off and out from under its mesh (table canopies)
 		var lo: Vector3 = sg.call(bb.position + Vector3(0, lift, 0)); var hi: Vector3 = sg.call(bb.end + Vector3(0, lift, 0))
-		keep_items.append({"p": p, "kind": kf_kind, "keep_factor": kfac, "lo": [minf(lo.x, hi.x), minf(lo.y, hi.y), minf(lo.z, hi.z)], "hi": [maxf(lo.x, hi.x), maxf(lo.y, hi.y), maxf(lo.z, hi.z)]})
+		var ki := {"p": p, "kind": kf_kind, "keep_factor": kfac, "lo": [minf(lo.x, hi.x), minf(lo.y, hi.y), minf(lo.z, hi.z)], "hi": [maxf(lo.x, hi.x), maxf(lo.y, hi.y), maxf(lo.z, hi.z)]}
+		if kfac < 1.0: ki["under"] = _under_grid(e.node as Node3D, Vector3(0, lift, 0), sg, ki.lo, ki.hi)
+		keep_items.append(ki)
 	# --keep "x,y,z,r;..." (layout metres): extra spots the coherence lead asks to keep clear (v0.4.8: T3 top within 0.6 m of [-1.15, 4.35])
 	for kk in String(args.keep).split(";", false):
 		var v := kk.split_floats(",")
