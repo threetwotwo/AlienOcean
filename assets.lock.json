@@ -11606,6 +11606,27 @@
    "bytes": 92152,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/lagoon_dress/repaint_pieces.py (kf_paint AO_ROCK_COOL 0.6 on the built piece; maps = the piece's bake under the new name; won blind grcool 19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v109.glb",
+   "md5": "cfb27c8414a85b2b82f9572b60e1d6bd",
+   "bytes": 286708,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v109 (coral shapes, gc108: v107 branching +30 % trunk, varied stems, lighter tips)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v109.glb",
+   "md5": "2a86efb3c82cd2e933740a42b6fc4ede",
+   "bytes": 280484,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v109 (coral shapes, gc108: v107 branching +30 % trunk, varied stems, lighter tips)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v109.glb",
+   "md5": "e9ab221d5c04bf06812a5f785ff1315f",
+   "bytes": 283448,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v109 (coral shapes, gc108: v107 branching +30 % trunk, varied stems, lighter tips)"
   }
  ]
 }
