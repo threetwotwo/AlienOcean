@@ -49,6 +49,18 @@ func _run() -> void:
 	for k in rep.get("cells", {}):
 		if int(rep.cells[k].get("seat_rays_min", 0)) < 4: unrooted.append(k)
 	check("R1 every cell built with the rooted-foot check (>= 4 of 7 seat rays touch)", not rep.is_empty() and unrooted.is_empty(), "cells without it: %s" % str(unrooted))
+	# R0 locked (19 Dec nightly red: v092 cells used 3 staghorn meshes the asset lock lacked, so a fresh fetch had null meshes):
+	# every lib mesh the cells reference, and every cell file, is in assets.lock.json (the lock is what a clean checkout gets)
+	var lock_txt := FileAccess.get_file_as_string("res://../../assets.lock.json")
+	var unlocked := []
+	for f in DirAccess.get_files_at(args.cells):
+		if not f.ends_with(".scn"): continue
+		var p := String(args.cells).path_join(f)
+		for dep in ResourceLoader.get_dependencies(p):
+			var path := dep.get_slice("::", 2) if dep.contains("::") else dep
+			if path.begins_with("res://assets/") and not lock_txt.contains("engine/godot/" + path.trim_prefix("res://")): unlocked.append(path)
+		if String(args.cells).begins_with("res://assets/world/reef/cells_lagoon_v8") and not lock_txt.contains("engine/godot/" + p.trim_prefix("res://")): unlocked.append(p)
+	check("R0 every mesh the cells use is in assets.lock.json", not lock_txt.is_empty() and unlocked.is_empty(), "%d unlocked: %s" % [unlocked.size(), str(unlocked.slice(0, 6))])
 	await physics_frame
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args.manifest))
 	var cams: Dictionary = man.get("cams", {}).duplicate()

@@ -3397,6 +3397,48 @@
    "built_by": "engine/godot/tools/reef/build_cells.gd + bake_kinds.js/measure_tiers.js (lib_v8e)"
   },
   {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c0_v1_l2.res",
+   "md5": "b5dc02c299ddac4b3b8deacb0d5c81cd",
+   "bytes": 22182,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c0_v1_l1.res",
+   "md5": "0773df8f49ce3a54bb951d966e9dcfb1",
+   "bytes": 45582,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c0_v1_l0.res",
+   "md5": "9c8dcb50ba44615dead96673db42521e",
+   "bytes": 360582,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v2_l2.res",
+   "md5": "d724f0ad7b4a0c3dbbb95f24927c77b2",
+   "bytes": 11526,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v2_l1.res",
+   "md5": "f915cfcaa27a9900ebdf6861d75141e5",
+   "bytes": 45726,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v2_l0.res",
+   "md5": "3229d0a2c2163f4bcedaedb2b674e31e",
+   "bytes": 360582,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
    "path": "engine/godot/assets/world/reef/lib_v8e/meshes/boulder_t0_c0_v0_l0.res",
    "md5": "fe16da4f3cef54e5dae89a04499f81e0",
    "bytes": 360724,
