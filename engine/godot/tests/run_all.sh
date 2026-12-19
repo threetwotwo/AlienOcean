@@ -213,6 +213,10 @@ for r in 20 120; do
   "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --only B9 --out "$OUT/m04_reflex_$r.json" > "$OUT/m04_reflex_$r.txt" 2>&1 || { echo "M04 reflex cases at $r Hz FAILED"; grep -E "^FAIL|^ +J[0-9]" "$OUT/m04_reflex_$r.txt"; rc=1; }
 done
 python3 tests/compare_reflex.py "$OUT/m04_reflex_20.json" "$OUT/m04_reflex_120.json" || rc=1
+# (motion10 r2) planted lvlsparse: the level walk read at four points 0.45 m apart; a kerb flickers the level with her
+# position and her feet swap lead at it between 20 and 120 Hz (J56 B95 650 ms)
+for r in 20 120; do "$G" --headless --fixed-fps $r --path . --script res://tests/test_body_stress.gd -- --tick $r --fault lvlsparse --only B95 --out "$OUT/m04_lvlsparse_$r.json" >/dev/null 2>&1; done
+if python3 tests/compare_reflex.py "$OUT/m04_lvlsparse_20.json" "$OUT/m04_lvlsparse_120.json" >/dev/null; then echo "M04 PLANTED FAULT lvlsparse NOT CAUGHT"; rc=1; else echo "M04 planted fault lvlsparse caught"; fi
 for fc in "reflexpop B92" "palm B92" "leak B97" "strut B91b" "robotouch B91c"; do
   read -r ff fcase <<< "$fc"
   if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --fault $ff --only $fcase >/dev/null 2>&1; then echo "M04 PLANTED FAULT $ff NOT CAUGHT"; rc=1; else echo "M04 planted fault $ff caught"; fi

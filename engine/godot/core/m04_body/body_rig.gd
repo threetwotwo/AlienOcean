@@ -6342,6 +6342,8 @@ const ML_KNEE_UP := 0.20           # m: a knee holds her hips up by no more
 const ML_WAIT := 0.02              # s: the step the end waits by
 const ML_TMAX := 1.1               # s: a leg's move on the ground at the longest (JUDGEMENT: two of ML_T)
 const ML_V := 2.0                  # m/s: a swinging leg's speed against her hips (the wading step's own, measured: B17, B18 1.9-2.2)
+const LEVEL_READ_STEP := 0.06   # m: the level walk's ground read along her path at least this often (a kerb's depth is 0.14 m and more)
+var level_read_sparse := false   # tests: true reads the old four points (stress --fault lvlsparse)
 const ML_DRAG := 3.2                # 1/m: a leg swinging in water slows at ML_DRAG |u| u, u its ankle's speed through the water. A rod turning about the hip: drag torque 1/8 rho Cd w w^2 L^4 against inertia m L^2 / 3 gives du/dt = 3/8 rho Cd A u^2 / m; her leg A = 0.085 m2 broadside (thigh 0.11 x 0.36, shin 0.08 x 0.34, foot), Cd 1.1, m 11 kg (5.6 kg of leg and as much water carried with it): 3.2 (JUDGEMENT: estimated, not measured)
 var _ml_surf := INF                # the water's surface this step (INF: no surface, all water)
 var mode_leg_drag_fault := false   # planted fault (tests --fault legdrag): a leg leaving the ground keeps its swing's speed in the water as in air (J138 on B17 at 120 Hz)
@@ -7336,7 +7338,15 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		if n_here.y < 0.56: n_here = Vector3.UP
 		plane_k = -(n_here.x * pelv_fwd.x + n_here.z * pelv_fwd.z) / n_here.y     # m of ground per m along her pelvis' heading
 		var g_c: float = _ground_floor_was if (slope_gait and is_finite(_ground_floor_was)) else floor_here
-		for dd in [-0.45, 0.45, 0.9, 1.35]:     # (a stride and a half ahead: the walk is back to the stair rules before she gets there)
+		# (a stride and a half ahead: the walk is back to the stair rules before she gets there.) The span is read along
+		# its whole length, LEVEL_READ_STEP apart, not at four points 0.45 m apart: a 14 cm kerb fell between the points
+		# for most of her approach, the level flickered 1/0/1 with her position (windows ~0.14 m), and the step that left
+		# the ground in a window walked on as level ground while one leaving a tick later (at 120 Hz) took the flat-footed
+		# step: her feet swapped lead at the kerb between 20 and 120 Hz (B95/B98 J56 650 ms, from 8d8ddc3 where each step
+		# keeps the level it lifted off with). Read whole, the level is a function of where she is, not of the samples
+		var dd_n: int = 4 if level_read_sparse else int(ceil(1.8 / LEVEL_READ_STEP)) + 1
+		for i in dd_n:
+			var dd: float = ([-0.45, 0.45, 0.9, 1.35][i] if level_read_sparse else -0.45 + 1.8 * float(i) / float(dd_n - 1))
 			var gq: float = get_floor.call(s.pos.x + pelv_fwd.x * dd, s.pos.z + pelv_fwd.z * dd)
 			dev = maxf(dev, absf(gq - (g_c + plane_k * dd)) if is_finite(gq) else 1.0)
 		lvl_walk = 1.0 - smoothstep(0.01, 0.04, dev)
