@@ -19,6 +19,19 @@ export GODOT
 export VK_ICD_FILENAMES=${VK_ICD_FILENAMES:-/opt/lavapipe/lvp_icd.json}
 export XVFB=${XVFB:-"xvfb-run -a"}
 G="$GODOT"
+# Swap for the cloud box (test thread, 19 Dec): the waterline render's first frame builds every lagoon pipeline on lavapipe
+# (LLVM on the CPU) and peaks at ~13.6 GB RSS on a 15 GB box with no swap, so the kernel killed it (nightly a7ef8ed: no
+# waterline frames for LC1/LC3). Bisect: 9.8 GB on 12 Dec ead20e4, creeping up with each merge, over the edge at #314.
+# Godot's own counters stay ~2.4 GB: the rest is the CPU driver's compile memory, which a GPU (the Mac) doesn't spend.
+# 8 GB of swap lets it finish (main c69d34e: 6 frames, 14 min, ~2 GB swapped). Only when root and no swap is on; removed
+# at exit. AO_NIGHTLY_SWAP_GB=0 turns it off.
+SWAP_GB=${AO_NIGHTLY_SWAP_GB:-8}; SWAPF=/tmp/ao_nightly_swap
+if [ "$SWAP_GB" -gt 0 ] && [ "$(id -u)" = 0 ] && [ -z "$(swapon --show --noheadings 2>/dev/null)" ]; then
+  if fallocate -l "${SWAP_GB}G" "$SWAPF" && chmod 600 "$SWAPF" && mkswap "$SWAPF" > /dev/null && swapon "$SWAPF"; then
+    trap 'swapoff "$SWAPF" 2>/dev/null; rm -f "$SWAPF"' EXIT
+    echo "swap: ${SWAP_GB} GB on for the cloud render"
+  else rm -f "$SWAPF"; echo "swap: could not add ${SWAP_GB} GB (the waterline render may run out of memory)"; fi
+fi
 python3 ../../tools/fetch_assets.py --root "${ASSET_ROOT:-/mnt/project-files}" > "$OUT/assets.txt" 2>&1 || echo "assets: $(tail -1 "$OUT/assets.txt")"
 "$G" --headless --path . --import > "$OUT/import.log" 2>&1
 rc=0; lines=()
