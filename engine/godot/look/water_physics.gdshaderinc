@@ -264,12 +264,17 @@ float w_box_level(vec3 p) {   // the surface of the enclosed water holding p, or
 // toward the lit surface (the in-scatter there is nearer the light), dimmer looking down (cosine-weighted share of the
 // mean chord term; mean over the sphere = 1), dimmed by Kd with depth.
 vec3 w_box_radiance(vec3 p, vec3 dir) {
-	vec4 L = vec4(-1.0);
-	if (water_box0_min.w > 0.5 && all(greaterThanEqual(p, water_box0_min.xyz)) && p.x <= water_box0_max.x && p.z <= water_box0_max.z && p.y <= water_box0_max.w) L = vec4(water_box0_light.rgb, water_box0_max.w);
-	else if (water_box1_min.w > 0.5 && all(greaterThanEqual(p, water_box1_min.xyz)) && p.x <= water_box1_max.x && p.z <= water_box1_max.z && p.y <= water_box1_max.w) L = vec4(water_box1_light.rgb, water_box1_max.w);
-	else if (water_box2_min.w > 0.5 && all(greaterThanEqual(p, water_box2_min.xyz)) && p.x <= water_box2_max.x && p.z <= water_box2_max.z && p.y <= water_box2_max.w) L = vec4(water_box2_light.rgb, water_box2_max.w);
+	vec4 L = vec4(-1.0); float wk = 0.0;
+	if (water_box0_min.w > 0.5 && all(greaterThanEqual(p, water_box0_min.xyz)) && p.x <= water_box0_max.x && p.z <= water_box0_max.z && p.y <= water_box0_max.w) { L = vec4(water_box0_light.rgb, water_box0_max.w); wk = water_box0_light.w; }
+	else if (water_box1_min.w > 0.5 && all(greaterThanEqual(p, water_box1_min.xyz)) && p.x <= water_box1_max.x && p.z <= water_box1_max.z && p.y <= water_box1_max.w) { L = vec4(water_box1_light.rgb, water_box1_max.w); wk = water_box1_light.w; }
+	else if (water_box2_min.w > 0.5 && all(greaterThanEqual(p, water_box2_min.xyz)) && p.x <= water_box2_max.x && p.z <= water_box2_max.z && p.y <= water_box2_max.w) { L = vec4(water_box2_light.rgb, water_box2_max.w); wk = water_box2_light.w; }
 	if (L.w < -0.5 && L.x < 0.0) return vec3(-1.0);
-	return L.rgb * (0.4 + 1.2 * clamp(0.5 + 0.5 * dir.y, 0.0, 1.0)) * w_Td(max(L.w - p.y, 0.0));
+	float z = max(L.w - p.y, 0.0);
+	// looking up, a mirror meets the lit underside of the surface (the lamps' light just under it, dimmed by Kd to this depth) over
+	// half that hemisphere, not the scattered glow: without it a silver fish in a lamp-lit tank reflected only the dark water and read
+	// black (19 Dec, game vs Blender at the same camera). wk = that light over the ambient (water_volume.gd)
+	float up = smoothstep(0.2, 0.9, dir.y);
+	return L.rgb * ((0.4 + 1.2 * clamp(0.5 + 0.5 * dir.y, 0.0, 1.0)) + 0.5 * wk * up) * w_Td(z);
 }
 // Inside an enclosed water (a tank) a surface (a creature's skin) reflects the water's own light: Godot's reflection there comes from no
 // probe and reads black, so mirror-flanked fish turned into black silhouettes (aquarium coherence critique, 12 Dec). Returns

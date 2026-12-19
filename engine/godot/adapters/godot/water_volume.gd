@@ -37,6 +37,14 @@ static var PORT_GEOM := OS.get_environment("AO_PORT_GEOM") != "0"
 var window_light_k := 0.0
 var window_light_mask := 0xFFFFF        # render layers the window light reaches (the composer puts the room on its own layer)
 var window_rect := Vector4.ZERO
+## Window light net (18 Dec, AQ16): the light leaving a lit tank carries the net its rippled surface focuses (visitors and the floor
+## in front of a show tank shimmer). window_light_net = the net's contrast on that light (0 = a plain wash); each spot projects one
+## shared cellular net (Godot spot projector), drifting slowly (each spot rolls on its own slow cycle). window_light_step = spot
+## spacing (m): 3 m drew separate pools on the floor in front of a 12 m pane, a real window is one continuous wash.
+var window_light_net := 0.0
+var window_light_step := 3.0
+var _wl: Array = []
+var _wl_t := 0.0
 
 func _ready() -> void:
 	name = "WaterVolume" if name == "" else name
@@ -77,7 +85,9 @@ func _ready() -> void:
 	_amb_nits = m * ambient_k
 	probe.ambient_color_energy = _amb_nits * WorldRoot.live_exposure
 	if slot >= 0:   # the same light for what mirrors the water (look/water_physics.gdshaderinc w_box_radiance)
-		RenderingServer.global_shader_parameter_set("water_box%d_light" % slot, Vector4(amb.x, amb.y, amb.z, 0.0) * ambient_k)
+		# w = the light just under the surface over the ambient (the lit surface a mirror sees looking up: w_box_radiance)
+		var ak := maxf(amb.y * ambient_k, 1e-6)
+		RenderingServer.global_shader_parameter_set("water_box%d_light" % slot, Vector4(amb.x * ambient_k, amb.y * ambient_k, amb.z * ambient_k, top_light.y / ak))
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.cull_mask = 0   # ambient only: the probe draws nothing into its cubemap (the glass and lights reflect by their own paths)
 	add_child(probe)
@@ -96,7 +106,10 @@ func _window_lights(a: Vector3, b: Vector3, c: Vector3) -> void:
 	var area := (window_rect.z - window_rect.x) * (window_rect.w - window_rect.y)
 	var peak := maxf(Lw.x, maxf(Lw.y, Lw.z))
 	if peak <= 0.0: return
-	var nx := maxi(int(round((window_rect.z - window_rect.x) / 3.0)), 1); var ny := maxi(int(round((window_rect.w - window_rect.y) / 3.0)), 1)
+	var nx := maxi(int(round((window_rect.z - window_rect.x) / window_light_step)), 1); var ny := maxi(int(round((window_rect.w - window_rect.y) / window_light_step)), 1)
+	var net_tex: Texture2D = null; var net_gain := 1.0
+	if window_light_net > 0.0:
+		var nt := _window_net(window_light_net); net_tex = nt[0]; net_gain = nt[1]
 	# just outside the pane's outer face, in the room: inside the water box the shared shaders took them for tank lamps and lit
 	# the fish blue from behind (round 1); out here the cone faces the room only
 	var zf := global_position.z + size.z * 0.5 + window_thick + 0.05
@@ -112,8 +125,29 @@ func _window_lights(a: Vector3, b: Vector3, c: Vector3) -> void:
 			sp.light_cull_mask = window_light_mask   # the room only: the light leaves the tank, it never lights what is in it
 			sp.light_color = Color(Lw.x / peak, Lw.y / peak, Lw.z / peak)
 			# Godot spot lumens act as an omni's (I = lm / 4 pi): I = L A / N  ->  lm = 4 pi L A / N, art-scaled by window_light_k
-			sp.light_intensity_lumens = 4.0 * PI * peak * area / float(nx * ny) * window_light_k
+			sp.light_intensity_lumens = 4.0 * PI * peak * area / float(nx * ny) * window_light_k * net_gain   # net_gain: the net's mean is 1
+			if net_tex != null:
+				sp.light_projector = net_tex
+				_wl.append([sp, sp.rotation, float(ix * 7 + iy * 3)])
 			add_child(sp)
+
+## The surface's light net as a projector: a cellular pattern whose bright ridges are the cell borders (FastNoiseLite cellular,
+## distance2 - distance), mixed with a flat share (1 - k). Returns [texture, gain]: the texture peaks at 1, gain lifts its mean to 1
+## so the net moves light around without changing the room's total.
+func _window_net(k: float) -> Array:
+	var fn := FastNoiseLite.new(); fn.noise_type = FastNoiseLite.TYPE_CELLULAR; fn.seed = 7
+	fn.cellular_return_type = FastNoiseLite.RETURN_DISTANCE2_SUB; fn.frequency = 0.06
+	var n := 256; var img := fn.get_image(n, n, false, false, true)
+	var vals := PackedFloat32Array(); vals.resize(n * n); var sum := 0.0; var hi := 0.0
+	for y in n:
+		for x in n:
+			var ridge := pow(clampf(1.0 - img.get_pixel(x, y).r, 0.0, 1.0), 6.0)   # thin bright lines on the borders
+			var v := (1.0 - k) + k * 3.0 * ridge
+			vals[y * n + x] = v; sum += v; hi = maxf(hi, v)
+	var out := Image.create(n, n, false, Image.FORMAT_L8)
+	for y in n:
+		for x in n: var g := vals[y * n + x] / hi; out.set_pixel(x, y, Color(g, g, g))
+	return [ImageTexture.create_from_image(out), hi / (sum / float(n * n))]
 
 ## The lit shaders' enclosed-water slots (look/water_physics.gdshaderinc water_box0/1): lamps over this water reach a point
 ## inside it through its surface (dimmed by Kd, with the light net). Three slots; a fourth volume draws but lamps ignore it.
@@ -153,5 +187,10 @@ func contains(p: Vector3) -> bool:
 # same nits -> buffer factor as the water shader (water_exposure, set by WorldRoot.apply when the exposure moves).
 # Round 4 fed nits straight in (energy ~45) and every rock inside the tank blew out white.
 func _process(_dt: float) -> void:
+	if not _wl.is_empty():     # the net drifts: each spot rolls and tips on its own slow cycle (s)
+		_wl_t += _dt; var t := _wl_t     # the frame clock (as the shaders' TIME), so fixed-fps shots repeat
+		for w in _wl:
+			var r0: Vector3 = w[1]; var ph: float = w[2]
+			(w[0] as SpotLight3D).rotation = r0 + Vector3(0.012 * sin(0.21 * t + ph), 0.0, 0.08 * sin(0.13 * t + 1.7 * ph))
 	if probe != null:
 		probe.ambient_color_energy = _amb_nits * WorldRoot.live_exposure

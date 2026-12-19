@@ -98,6 +98,10 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 // camouflage); up: the glow to the surface plus the sky through Snell's window (48.6 deg half-angle: irradiance Ek over the cone,
 // radiance Ek / (pi sin^2 48.6)); outside the window the surface mirrors the water below, as the level glow.
 vec3 creature_water_env(vec3 wpos, vec3 r) {
+	// inside an enclosed water (an aquarium tank, above the world's water) the mirror sees that tank's light, not the lagoon's:
+	// this returned 0 there, so silver flanks in a tank reflected nothing and read black (19 Dec, aquarium vs Blender pair)
+	vec3 bx = w_box_radiance(wpos, normalize(r));
+	if (bx.x >= 0.0) return bx;
 	if (wpos.y >= water_y) return vec3(0.0);
 	float z = max(water_y - wpos.y, 0.0);
 	r = normalize(r);
