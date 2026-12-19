@@ -90,6 +90,7 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	wv.window_light_k = float(t.get("window_light_k", 0.0)) if pane != null else 0.0   # the window lights the room (WaterVolume)
 	wv.window_rect = Vector4(x0, y0, x1, y1)
 	wv.window_light_mask = ROOM_LAYER
+	wv.window_light_net = float(t.get("window_light_net", 0.0)); wv.window_light_step = float(t.get("window_light_step", 3.0))
 	if t.has("tunnel"): wv.tube = _tunnel(t, c, s, lo, hi, wd)
 	add_child(wv)
 	var dress: DressCell = null
