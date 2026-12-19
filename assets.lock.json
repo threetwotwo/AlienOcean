@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "e5f5339fa16142572a139fbaae11363d",
+   "md5": "399ec34fc70b7eac106c1df20b2167dd",
    "bytes": 42849,
-   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v091/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v091.json = v080 + v089-v091 key-stack clusters and blue vases (compose_v089/090/091.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "81464f4534e9cf946063e3ebcf2e7209",
+   "md5": "8ca7c8e2aae997440f8ec1fffafd0e70",
    "bytes": 182844,
-   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v091/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v091.json = v080 + v089-v091 key-stack clusters and blue vases (compose_v089/090/091.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "bc9f6349f943e0f6f8b740058fa3b0cd",
+   "md5": "39e4c7dbadbd380776fb7d18a41a2e9f",
    "bytes": 265848,
-   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v091/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v091.json = v080 + v089-v091 key-stack clusters and blue vases (compose_v089/090/091.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "96cc7908da30d57fc668240f5454cee6",
-   "bytes": 554791,
-   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
+   "md5": "9588133505afd6c0bfd0783d1894becf",
+   "bytes": 559565,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v091/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v091.json = v080 + v089-v091 key-stack clusters and blue vases (compose_v089/090/091.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "b09c39655cd7af668ba6107feb357284",
-   "bytes": 2507,
-   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
+   "md5": "2f892d9d443478f12b8dd78947aeb3ab",
+   "bytes": 2503,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v091/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v091.json = v080 + v089-v091 key-stack clusters and blue vases (compose_v089/090/091.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
