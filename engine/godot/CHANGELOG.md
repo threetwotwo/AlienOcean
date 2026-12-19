@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v106 fans + staghorns (lagoon_v8 0.4.20)
+- Blind pair gc106 vs v105 (two Fable critics, labels swapped; player/key/gate/wide): v106 preferred on all 4 views in both runs
+  (plans/look/v8/critic/critic_gc106_coral_v106.md). Dusty violet / rose fans separate from the olive rock; tapered cream-tip
+  staghorn replaces the flat-cut olive tubes. lagoon_v8.json: 11 names _v105 -> _v106; 7 GLBs locked. FALLBACK: main a2d3a31.
+
 ## 0.6.0-dev (19 Dec 2026, key frame lead): coral v105 fans + staghorns in the game lagoon (lagoon_v8 0.4.19)
 - Blind pair gc105 (two Fable critics, labels swapped, 5 views, v8 default): the coral thread's v105 fans (solid membranes) and
   thick mint staghorns beat the v65/v75/v81 pieces on player/key/gate/wide in both runs, school tie
