@@ -924,7 +924,7 @@ static var rayleigh := Vector3(0.3, 0.405, 0.6) if OS.get_environment("AO_RAY") 
 ## sky alone, took only the water's cyan, where real shade under a blue sky is bluer than sunlit faces (critics 19 Dec: shade masses
 ## grey-green, want darker and bluer). The colour is the dome's at the zenith with unit luminance, as the ambient above water
 ## already uses (apply: dz), greyed by the cloud deck. (1, 1, 1) when off.
-static var SKY_HUE := OS.get_environment("AO_SKY_HUE") == "1"
+static var SKY_HUE := OS.get_environment("AO_SKY_HUE") == "1" or (AoStyle.current() == "nemo" and OS.get_environment("AO_SKY_HUE") != "0")   # style A default (blind pair gsky won 19 Dec); AO_SKY_HUE=0 = old
 func sky_hue(overcast: float) -> Vector3:
 	if not SKY_HUE or _dome_sun == Vector3.INF: return Vector3.ONE
 	var dz := dome(Vector3.UP, _dome_sun)
