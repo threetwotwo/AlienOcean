@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "1083c5d174fd45630316ff3b2e3a0d6d",
-   "bytes": 45126,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "70438b4f5aa39e9a7c1e4eda76498e95",
+   "bytes": 42849,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "9348933f83a39c89c03f246850df75be",
-   "bytes": 190871,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "66395fc43a10074ac2a716051ab363f3",
+   "bytes": 182844,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "a31320feab9c5283d431f105564b50fa",
-   "bytes": 287897,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "ac0697018510392e8639faea095fb5ad",
+   "bytes": 265848,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "dd953c3c579c0c1cad5bc209985752be",
-   "bytes": 620856,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "ed7de825d165acd7db0c11e3f6e7f0d8",
+   "bytes": 553247,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "6edb10db37dfdfc580854c27530963d0",
-   "bytes": 2338,
-   "store": "project files assets/world/reef/cells_lagoon_v8/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, lib lib_v8e)"
+   "md5": "1259bd6835cd78d48ef785b7c2a15948",
+   "bytes": 2507,
+   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
@@ -11116,6 +11116,104 @@
    "bytes": 973052,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v106.glb",
+   "md5": "7a3e8f0f7a01668e41cb169227cfed23",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v106.glb",
+   "md5": "ddc3a2a9e1b18279c2c32723dc8f8933",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v106.glb",
+   "md5": "66a523b410305ebdfdbc17606a0b8ee9",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v106.glb",
+   "md5": "6caf467026af2d091801a879ac5c5967",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v106.glb",
+   "md5": "dd40991fd8414d5328507b8bcc818f25",
+   "bytes": 285696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v106.glb",
+   "md5": "5a4c24c30006ca11067d44825bd28319",
+   "bytes": 283148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v106.glb",
+   "md5": "696ed6123367e50348352a339126d827",
+   "bytes": 287964,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v107.glb",
+   "md5": "0a5c8ffe838b93ec61a958c634d4a524",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v107.glb",
+   "md5": "c8d48e7e6d9f46d2e47d46851be19d97",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v107.glb",
+   "md5": "8a0b9b7efec9a0ae8585411ae9a31303",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v107.glb",
+   "md5": "0159bf9dd6870d918a094a4bc92421c6",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v107.glb",
+   "md5": "e6ea5b406561de7e868959262932a540",
+   "bytes": 279292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v107.glb",
+   "md5": "e642afed575fc8f0953b6c5a9dc218da",
+   "bytes": 280464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v107.glb",
+   "md5": "44c12f59f7bea396140edf4fea506112",
+   "bytes": 279880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v107 (colony_v107.js 2b574e02, AO_CORAL_PAL=v107: 8-stem forked staghorn with domed knuckle tips, midPrune; rose hero fan chroma); won in-game blind pair gc107 3/3 views both runs vs v106 (19 Dec)"
   }
  ]
 }

@@ -112,6 +112,8 @@ static func _tri_y(h: PackedFloat32Array, n: int, step: float, x0: float, z0: fl
 ## is drawn 2 DRAW r / D times the baked size and its error scales with it, so a window x r is its distance window.
 ## A size class's seeds share one chain (measure_tiers.js measured it on the class's first seed); every seed draws at every level.
 var _wins := {}
+var stretch_capped := 0
+const SEAT_RAYS_MIN := 4                 # of the 7 seat rays (centre + 6 at 0.3 r) that must touch the surface
 func _wins_of(key: String) -> Array:      # key = <kind>_t<tilt>_c<j> (library 2) or <kind>_t<tilt> (library 1)
 	if _wins.has(key): return _wins[key]
 	var ent: Dictionary = lib.meshes.get(key + "_v0", {})
@@ -164,6 +166,13 @@ func _place(idx: int, r: Array, sy: float) -> Dictionary:
 	# normal by its own seed, so one face is not one heading (critique round 1)
 	if kind in FREE_TURN: rs = Basis(n_sg, _hash(idx, 91) * TAU) * rs
 	var s := 2.0 * DRAW * rad / maxf(float(ent.D), 0.01)     # drawn 1.17 x the grown disc, as World Sketch drew (the standoff 1.24 and the seat foot assume it)
+	# 19 Dec (in-game critic gc087, gate "faceted grey colony" = leather 798 drawn 2.01x its largest grown class): a colony past its kind's
+	# largest grown class is drawn at most STRETCH_MAX x that mesh, so the maker's folds and facets are never blown up into crumpled paper;
+	# its radius follows (seat check, windows, outline all see the drawn size). Root of the gap: the maker's size ceiling per kind
+	# (cups 3.4x, leather 2.0x); off by default until its own blind pair (--stretch_max 1.6).
+	var smax := float(args.get("stretch_max", "0"))
+	if smax > 0.0 and s > smax:
+		s = smax; rad = s * maxf(float(ent.D), 0.01) / (2.0 * DRAW); stretch_capped += 1
 	return {"kind": kind, "rad": rad, "p": p, "n": n_sg, "tilt": tilt, "name": name, "wkey": wkey, "ent": ent, "rs": rs, "s": s, "a": a}
 
 var outline_report := {}
@@ -400,9 +409,14 @@ func _glb_write(path: String) -> void:
 	root.free()
 
 ## The test's R1 gap for one colony (1e9 = no surface met: the test skips those too).
-func _seat_gap(p: Vector3, n: Vector3, r: float) -> float:
+## How a colony sits on its seat: rays along its seat normal (from 0.5 m out to 1 m in) at the centre and 6 points at 0.3 r round
+## it, on the live ground + rock lod0. Returns [best gap (m, 1e9 = no surface under any ray), rays touching (|gap| <= tol)].
+## 19 Dec (Gary: "why are the corals floating / and not rooted on surfaces"): the check used to keep the best ray only and kept a colony
+## when NO ray hit anything (1e9 passed as "no data"): 125 of the v080 colonies had no surface under them at all, ~100 more touched
+## with one ray on a lip. Now a colony needs most of its foot on the surface (_build_cell: SEAT_RAYS_MIN of 7).
+func _seat_gap(p: Vector3, n: Vector3, r: float) -> Array:
 	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t)
-	var best := 1e9
+	var best := 1e9; var touch := 0; var tol := 0.03 + 0.1 * r
 	for q in 7:
 		var o := p
 		if q > 0: o += (t * cos(q * TAU / 6.0) + u * sin(q * TAU / 6.0)) * 0.3 * r
@@ -416,8 +430,10 @@ func _seat_gap(p: Vector3, n: Vector3, r: float) -> float:
 				for i in range(0, f.size(), 3):
 					var h = Geometry3D.segment_intersects_triangle(a, b, f[i], f[i + 1], f[i + 2])
 					if h != null: dmin = minf(dmin, a.distance_to(h))
-		if dmin < 1e8: best = minf(best, dmin - 0.5)
-	return best
+		if dmin < 1e8:
+			best = minf(best, dmin - 0.5)
+			if dmin - 0.5 <= tol: touch += 1      # sunk (negative gap) counts: SurfGrow buries up to .6 r on purpose
+	return [best, touch]
 
 func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var c := CellStreamer.coords(key)
@@ -440,6 +456,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var tris := [0, 0, 0, 0, 0]
 	var counts := {"colonies": cols.size(), "rigid": 0, "soft": 0, "tiers": [0, 0, 0, 0, 0], "dy_max": 0.0, "on_rock": 0}
 	if args.get("outline", "1") != "0" and lib.has("classes"): _outline_pass(cols, sy)
+	stretch_capped = 0
 	for idx in cols.size():
 		var r: Array = cols[idx]
 		var pl := _place(idx, r, sy)
@@ -458,8 +475,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		if absf(p.y - ly) > ROCK_CLEAR_M: counts.on_rock += 1
 		counts.dy_max = maxf(counts.dy_max, absf(dy))
 		var ng := _g(n_sg)
-		var sgap := _seat_gap(p, ng, rad) if args.get("seatcheck", "1") != "0" else 0.0
-		if sgap > 0.02 and sgap < 1e8:
+		var sg: Array = _seat_gap(p, ng, rad) if args.get("seatcheck", "1") != "0" else [0.0, 7]
+		var sgap: float = sg[0]
+		if sgap > 0.02 or int(sg[1]) < SEAT_RAYS_MIN:     # off its seat, nothing under it, or hanging off a lip
 			counts.dropped_floating = int(counts.get("dropped_floating", 0)) + 1; continue
 		var me := pos.size()
 		# --lift_skirt 1 (lagoon v8, 13 Dec): the maker's mesh reaches below its origin (a foot skirt, ~4 cm on a 17 cm brain = 23 % of its height)
@@ -521,7 +539,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		fill_chunks.append_array([(k2.x + 0.5) * FILL_M, (k2.y + 0.5) * FILL_M, hard_xf.size() / 13, soft_xf.size() / 5])
 	var nmmi := 0
 	var d_mm: Array[MultiMesh] = []; var d_ids: Array[PackedInt32Array] = []; var d_src: Array[PackedFloat32Array] = []
-	var d_win := PackedVector3Array(); var d_tier := PackedInt32Array()
+	var d_win := PackedVector3Array(); var d_tier := PackedInt32Array(); var d_tsq := PackedVector2Array()
 	for ck in groups:
 		var gr: Dictionary = groups[ck]
 		var t: int = gr.t
@@ -534,8 +552,11 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		mm.instance_count = 0      # ReefCell sizes it and fills only the instances in range (its worker picks them)
 		d_mm.append(mm); d_ids.append(gr.ids); d_src.append(src); d_win.append(gr.win); d_tier.append(t); nmmi += 1
 		tris[t] += mesh.get_faces().size() / 3 * gr.ids.size()
+		# sqrt(triangles) of this level and the next (0 = last): ReefCell's shading floor (19 Dec), baked so adding a cell reads no mesh
+		var tn := 0.0 if (gr.win as Vector3).z > 0.5 else sqrt(_mesh(gr.name, t + 1).get_faces().size() / 3.0)
+		d_tsq.append(Vector2(sqrt(mesh.get_faces().size() / 3.0), tn))
 	root.set("seat", pos); root.set("seat_n", nrms); root.set("radius", rads); root.set("kind", kids); root.set("fuse", fzs); root.set("ol_mesh", ol_mesh); root.set("ol_rs", ol_rs); root.set("ol_s", ol_s); root.set("ol_names", PackedStringArray(ol_names))
-	root.set("draw_mm", d_mm); root.set("draw_ids", d_ids); root.set("draw_src", d_src); root.set("draw_win", d_win); root.set("draw_tier", d_tier); root.set("centre", cen_c)
+	root.set("draw_mm", d_mm); root.set("draw_ids", d_ids); root.set("draw_src", d_src); root.set("draw_win", d_win); root.set("draw_tier", d_tier); root.set("draw_tsq", d_tsq); root.set("centre", cen_c)
 	root.set("shapes", shapes); root.set("hard_xf", hard_xf); root.set("soft_xf", soft_xf); root.set("fill_chunks", fill_chunks)
 	for nd in root.find_children("*", "", true, false): nd.owner = root
 	var ps := PackedScene.new(); ps.pack(root)
@@ -543,7 +564,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var err := ResourceSaver.save(ps, path)
 	root.free()
 	counts.mmi = nmmi; counts.tris_if_all_shown = tris; counts.file = path; counts.err = err
-	counts.outline = outline_report; counts.colonies = pos.size()
+	counts.outline = outline_report; counts.colonies = pos.size(); counts.stretch_capped = stretch_capped; counts.seat_rays_min = SEAT_RAYS_MIN if args.get("seatcheck", "1") != "0" else 0
 	counts.stretch = {"colonies": counts_stretch[0], "outside_0_8_1_25": counts_stretch[1], "over_1_6": counts_stretch[2]}     # critique r2 checks: <= 10 % outside, none over 1.6x
 	counts.bytes = FileAccess.get_file_as_bytes(path).size()
 	print("REEF_CELL ", key, " ", JSON.stringify(counts))
