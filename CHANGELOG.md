@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Dress seat order (20 Dec, key frame lead)
+- DressCell.seat(): items with seat "hard" are seated after every other item. In manifest order a colony listed before its rock or knoll seated on the rock's unseated spawn, then the rock moved (lagoon_v8: the colonies on the two small N1 knolls, the orange plate, the ledge table, the tan dome). Blind pair gseat won 3/3 views both runs (plans/look/v8/critic/critic_gseat_seat_order.md). Test D6b (test_dress_cell) fails before, passes after.
+
 ## Unreleased: level design R22, sediment settles on the Outer Wall (18 Dec)
 - World Maker writes rock-mesh/3: per vertex, 0 under rock or 128 + 127 x pond (mean field in a 1.5 m cube: flat tops ~0.5 keep their film, convex crowns shed it, ledge backs and hollows gather it). TerrainPaint 0.6.0 rock_paint/rock_cover take pond; RockPieces 0.3.0 reads /2 (caves, old rule) and /3. Fixes the "sliced caps" (a sand disc on every round crown, Fable r22 review). Blind vs R21: 5 of 8 (won crest_down and from_blue both runs, lost along_north both runs). Geometry unchanged.
 - Outer Wall plate lips lever (rock.wall.grow.framework.lip) added, off: lost blind. Wall camera r09 crest_down for the look thread's depth ramp.
