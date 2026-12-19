@@ -174,6 +174,16 @@ def rock(V, N, E, z0=0.0, W=None):
             col = mix(plane * 0.55, col, lin('#e6cfd6') * float(np.median(y)) / float(lin('#e6cfd6') @ Yw)) * (1.0 + 0.52 * plane)[:, None]
             joint = smooth(pt, 0.49, 0.45) * (1 - plane)
             col = col * (1.0 - 0.70 * joint)[:, None]
+        # COOL ROCK (19 Dec, v8 game pairs gv8/gbake, both critics every run: "rock one olive-khaki mid value" vs the ceiling's cool
+        # lavender-grey). Measured on main key/wide: shadow tint is the light (sand shadows are the same teal), but the khaki lit tops
+        # (L77 a-5 b+13) are this palette: tan base x warm sun. AO_ROCK_COOL=<k> moves every rock colour toward lilac-grey at its own
+        # value (hue only; the value split is the light's), keeping the orange sponge accent and half the moss turf. Stacks on any
+        # AO_PAINT_TRIAL (the v8 heads carry the v8 crust). Trial until it beats the v8 game default blind.
+        kc = float(os.environ.get('AO_ROCK_COOL', '0') or 0)
+        if kc > 0:
+            Yw = np.array([0.2126, 0.7152, 0.0722]); y = (col @ Yw)[:, None]
+            cg = sat(lin('#9c96aa'), 1.0); cg = cg / (cg @ Yw) * y
+            col = mix(np.clip(kc * (1 - 0.95 * spon) * (1 - 0.5 * turf), 0, 1), col, cg)
     col = mix(smooth(h, 0.0, 0.18, invert=True) * 0.85, col, foot)
     return col
 
