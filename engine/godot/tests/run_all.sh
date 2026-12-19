@@ -150,6 +150,12 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 # (motion10 r2 reds) J159, a planted foot's sole is on the ground: the planted hold moving the ankle level (--fault holdlevel)
 # leaves the sole 14 mm over B14's 30 deg ramp as she turns round on its ball
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault holdlevel --only "B14 ramp 30" 2>/dev/null | grep -q "^      J159 "; then echo "M04 planted fault holdlevel caught"; else echo "M04 PLANTED FAULT holdlevel NOT CAUGHT"; rc=1; fi
+# (motion10 r2 b12) J160, stepping down a riser her hips are lowered on the leg she stands on through the whole swing: brought
+# down by the swinging foot's sole plan alone (--fault steplunge) the knee she stands on snaps 65 mm in a tick off B12's
+# 30 cm step (40 at most). J161, over its landing the sole plan lets go of the leg's clearance as a carried change:
+# stepped down in one tick (--fault legsnap) the knee snaps 25 mm on B37's stairs at 120 Hz (15 at most)
+if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault steplunge --only "B12 step 30" 2>/dev/null | grep -q "^      J160 "; then echo "M04 planted fault steplunge caught"; else echo "M04 PLANTED FAULT steplunge NOT CAUGHT"; rc=1; fi
+if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault legsnap --only "B37 stairs" 2>/dev/null | grep -q "^      J161 "; then echo "M04 planted fault legsnap caught"; else echo "M04 PLANTED FAULT legsnap NOT CAUGHT"; rc=1; fi
 # (motion10 r2 merge) a leg leaving the ground keeps its swing's speed in the water as in air: J138 on B17 wading in, at 120 Hz (the rate whose lift-off catches the leg at its fastest)
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault legdrag --only B17 >/dev/null 2>&1; then echo "M04 PLANTED FAULT legdrag NOT CAUGHT"; rc=1; else echo "M04 planted fault legdrag caught"; fi
 # (motion 10 r2 drawn: hipclock, the hips standing her up on their own clock, was caught on B17 at 60 Hz by a knee at 615 deg/s against 600; with the level taken as she arrives it is 557 there, and a hip at 415 against 400 at 120 Hz)

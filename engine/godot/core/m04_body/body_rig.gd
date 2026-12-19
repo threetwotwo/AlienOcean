@@ -1525,7 +1525,7 @@ const ARM_CORR_RATE := 4.0
 var arm_thigh_drive := 1.0        # (motion hybrid lever 1) 1: the arm swings against the thigh; 0: against the foot (old)
 const HOLD_SLOPE_MAX := 1.48       # rise over run of the steepest ground she walks (its normal's y 0.56, Thalassa's): a planted contact held in place slides along no steeper ground
 var step_lower := true             # (motion10 r2 b12) stepping down she lowers herself on the leg she stands on through the whole swing; tests: false, her hips come down with the foot's sole plan alone (stress --fault steplunge)
-const STEP_LOWER_MIN := Vector2(0.03, 0.10)     # m: a landing this far under the ground the foot left is a step down
+const STEP_LOWER_MIN := Vector2(0.03, 0.10)     # m: a riser under this is ground she walks over; from this on a step she lowers herself down in full (measured over what her steepest walkable ground drops in 3 cm)
 const STEP_LOWER_T := Vector2(0.0, 0.9)         # of the swing: the lowering's span
 var hold_ground := true            # (motion10 r2 reds) a planted foot's contact, held where it touched down, takes its ground's height with it; tests: false, the ankle is moved level (stress --fault holdlevel: the sole left in the air down a slope, J159)
 const PIVOT_REACH := 0.12         # m: the most a planted ankle is moved to hold its ball or heel in place (rolled to ROCKER_MAX the ankle is 10.6 cm ahead of where it stood; 0.08 let the ball slide back past 45 deg)
@@ -7195,13 +7195,30 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				world_foot_placer.push_pk[pk_k] = push
 				if step_lower and fst2.stepping:
 					var fpl: FootPlacer.Foot = world_foot_placer.feet[pk_k]
-					var drop_w: float = smoothstep(STEP_LOWER_MIN.x, STEP_LOWER_MIN.y, float(fpl.g0) - float(fpl.g1))
-					if drop_w > 0.0 and is_finite(fpl.g1):
+					var drop_w := 0.0
+					if float(fpl.g0) - float(fpl.g1) > STEP_LOWER_MIN.x and is_finite(fpl.g1):
+						# (a step down is a RISER on the swing's way: ground that drops faster than any ground she walks. Down
+						# a slope, and over its crest, the sole's plan has no edge to wait behind and comes down with the ground)
+						var way_l := Vector2(fpl.to.x - fpl.from.x, fpl.to.z - fpl.from.z)
+						var n_w := int(ceil(way_l.length() / 0.03))
+						var g_w: float = fpl.g0
+						var ris := 0.0
+						for k_w in range(1, n_w + 1):
+							var g_k: float = get_floor.call(fpl.from.x + way_l.x * float(k_w) / float(n_w), fpl.from.z + way_l.y * float(k_w) / float(n_w))
+							if not is_finite(g_k): continue
+							ris = maxf(ris, g_w - g_k - HOLD_SLOPE_MAX * way_l.length() / float(n_w))
+							g_w = g_k
+						drop_w = smoothstep(0.0, STEP_LOWER_MIN.y - STEP_LOWER_MIN.x, ris)
+					if drop_w > 0.0:
 						var rem_l: float = maxf(0.0, (1.0 - fpl.t) * fpl.dur)
 						var hz_l := Vector2(hip2.x + s.shore_vel_xz.x * rem_l - fpl.to.x, hip2.z + s.shore_vel_xz.y * rem_l - fpl.to.z).length()
 						if hz_l < reach:
 							var land_y: float = float(fpl.g1) + 0.052 + fd_ank + sqrt(reach * reach - hz_l * hz_l)
-							need_low = maxf(need_low, (hip2.y - land_y) * drop_w * smoothstep(STEP_LOWER_T.x, STEP_LOWER_T.y, fpl.t))
+							# (down a slope the ground under her takes her hips down by itself on the way to the landing: only
+							# what is left over is hers to lower)
+							var n_l: Vector3 = get_normal.call(s.pos.x, s.pos.z) if get_normal != null else Vector3.UP
+							var fall_l: float = (n_l.x * s.shore_vel_xz.x + n_l.z * s.shore_vel_xz.y) * rem_l / maxf(0.3, n_l.y)
+							need_low = maxf(need_low, (hip2.y - maxf(0.0, fall_l) - land_y) * drop_w * smoothstep(STEP_LOWER_T.x, STEP_LOWER_T.y, fpl.t))
 				if horiz >= reach: continue
 				var max_y := g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz)
 				need = maxf(need, hip2.y - max_y)
