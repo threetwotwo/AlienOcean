@@ -113,6 +113,7 @@ static func _tri_y(h: PackedFloat32Array, n: int, step: float, x0: float, z0: fl
 ## A size class's seeds share one chain (measure_tiers.js measured it on the class's first seed); every seed draws at every level.
 var _wins := {}
 var stretch_capped := 0
+const SEAT_RAYS_MIN := 4                 # of the 7 seat rays (centre + 6 at 0.3 r) that must touch the surface
 func _wins_of(key: String) -> Array:      # key = <kind>_t<tilt>_c<j> (library 2) or <kind>_t<tilt> (library 1)
 	if _wins.has(key): return _wins[key]
 	var ent: Dictionary = lib.meshes.get(key + "_v0", {})
@@ -408,9 +409,14 @@ func _glb_write(path: String) -> void:
 	root.free()
 
 ## The test's R1 gap for one colony (1e9 = no surface met: the test skips those too).
-func _seat_gap(p: Vector3, n: Vector3, r: float) -> float:
+## How a colony sits on its seat: rays along its seat normal (from 0.5 m out to 1 m in) at the centre and 6 points at 0.3 r round
+## it, on the live ground + rock lod0. Returns [best gap (m, 1e9 = no surface under any ray), rays touching (|gap| <= tol)].
+## 19 Dec (Gary: "why are the corals floating / and not rooted on surfaces"): the check used to keep the best ray only and kept a colony
+## when NO ray hit anything (1e9 passed as "no data"): 125 of the v080 colonies had no surface under them at all, ~100 more touched
+## with one ray on a lip. Now a colony needs most of its foot on the surface (_build_cell: SEAT_RAYS_MIN of 7).
+func _seat_gap(p: Vector3, n: Vector3, r: float) -> Array:
 	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t)
-	var best := 1e9
+	var best := 1e9; var touch := 0; var tol := 0.03 + 0.1 * r
 	for q in 7:
 		var o := p
 		if q > 0: o += (t * cos(q * TAU / 6.0) + u * sin(q * TAU / 6.0)) * 0.3 * r
@@ -424,8 +430,10 @@ func _seat_gap(p: Vector3, n: Vector3, r: float) -> float:
 				for i in range(0, f.size(), 3):
 					var h = Geometry3D.segment_intersects_triangle(a, b, f[i], f[i + 1], f[i + 2])
 					if h != null: dmin = minf(dmin, a.distance_to(h))
-		if dmin < 1e8: best = minf(best, dmin - 0.5)
-	return best
+		if dmin < 1e8:
+			best = minf(best, dmin - 0.5)
+			if dmin - 0.5 <= tol: touch += 1      # sunk (negative gap) counts: SurfGrow buries up to .6 r on purpose
+	return [best, touch]
 
 func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var c := CellStreamer.coords(key)
@@ -467,8 +475,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		if absf(p.y - ly) > ROCK_CLEAR_M: counts.on_rock += 1
 		counts.dy_max = maxf(counts.dy_max, absf(dy))
 		var ng := _g(n_sg)
-		var sgap := _seat_gap(p, ng, rad) if args.get("seatcheck", "1") != "0" else 0.0
-		if sgap > 0.02 and sgap < 1e8:
+		var sg: Array = _seat_gap(p, ng, rad) if args.get("seatcheck", "1") != "0" else [0.0, 7]
+		var sgap: float = sg[0]
+		if sgap > 0.02 or int(sg[1]) < SEAT_RAYS_MIN:     # off its seat, nothing under it, or hanging off a lip
 			counts.dropped_floating = int(counts.get("dropped_floating", 0)) + 1; continue
 		var me := pos.size()
 		# --lift_skirt 1 (lagoon v8, 13 Dec): the maker's mesh reaches below its origin (a foot skirt, ~4 cm on a 17 cm brain = 23 % of its height)
@@ -555,7 +564,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var err := ResourceSaver.save(ps, path)
 	root.free()
 	counts.mmi = nmmi; counts.tris_if_all_shown = tris; counts.file = path; counts.err = err
-	counts.outline = outline_report; counts.colonies = pos.size(); counts.stretch_capped = stretch_capped
+	counts.outline = outline_report; counts.colonies = pos.size(); counts.stretch_capped = stretch_capped; counts.seat_rays_min = SEAT_RAYS_MIN if args.get("seatcheck", "1") != "0" else 0
 	counts.stretch = {"colonies": counts_stretch[0], "outside_0_8_1_25": counts_stretch[1], "over_1_6": counts_stretch[2]}     # critique r2 checks: <= 10 % outside, none over 1.6x
 	counts.bytes = FileAccess.get_file_as_bytes(path).size()
 	print("REEF_CELL ", key, " ", JSON.stringify(counts))

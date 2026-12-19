@@ -42,6 +42,13 @@ func _run() -> void:
 	print("cells %d colonies %d" % [cells.size(), cols])
 	check("R7 main thread add (enter tree + ready) <= 1 ms a cell", worst_add <= 1.0, "worst %.2f ms" % worst_add)
 	check("R7 file <= 6 MB", worst_mb <= 6.0, "%.2f MB" % worst_mb)
+	# R1 rooted (19 Dec, Gary "why are the corals floating"): every cell was built with the foot check on (build_cells _seat_gap: at
+	# least 4 of 7 rays along the seat normal touch rock or sand; a colony with nothing under it is dropped, not kept)
+	var rep: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(String(args.cells).path_join("cells_report.json"))) if FileAccess.file_exists(String(args.cells).path_join("cells_report.json")) else {}
+	var unrooted := []
+	for k in rep.get("cells", {}):
+		if int(rep.cells[k].get("seat_rays_min", 0)) < 4: unrooted.append(k)
+	check("R1 every cell built with the rooted-foot check (>= 4 of 7 seat rays touch)", not rep.is_empty() and unrooted.is_empty(), "cells without it: %s" % str(unrooted))
 	await physics_frame
 	var man: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(args.manifest))
 	var cams: Dictionary = man.get("cams", {}).duplicate()
