@@ -11305,6 +11305,27 @@
    "bytes": 279880,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v108.glb",
+   "md5": "c358a14d28e4898fb3118e227acf2940",
+   "bytes": 283512,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v108 (coral shapes, gc107 asks: staghorn girth, tip clusters, cool shadow side)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v108.glb",
+   "md5": "4688b505cc23b9753f4941952a1dbe0a",
+   "bytes": 289144,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v108 (coral shapes, gc107 asks: staghorn girth, tip clusters, cool shadow side)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v108.glb",
+   "md5": "043b6c6db112008c13635c1282800c6b",
+   "bytes": 282684,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v108 (coral shapes, gc107 asks: staghorn girth, tip clusters, cool shadow side)"
   }
  ]
 }
