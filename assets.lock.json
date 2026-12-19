@@ -11354,6 +11354,20 @@
    "bytes": 286976,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "kf_paint v110 hold3 (coral shapes, lead gsunw: hero table accent holds ~30 deg under neutral sun)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_c4_v111.glb",
+   "md5": "2ca55280798c2a22d381e33978bcbe1b",
+   "bytes": 286976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_paint v111 hold3 + colony.js v109 finger (coral shapes, lead gc110: pale peach hero plate, teal finger in front)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_finger_4_v111.glb",
+   "md5": "c28b9dfd594993280b50d1e2e78f1936",
+   "bytes": 280044,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_paint v111 hold3 + colony.js v109 finger (coral shapes, lead gc110: pale peach hero plate, teal finger in front)"
   }
  ]
 }
