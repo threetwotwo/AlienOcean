@@ -208,7 +208,6 @@ var swing_clock := true       # (motion10 r2) a swing keeps the clock (walk or r
 var gait_fore := true         # (motion10 r2) a landing is laid out, and a swing timed, for the gait she will be in when it lands (rc_at); tests: false
 var swing_pace := true        # (motion10 r2) a swing's phase pace is a state; tests: false steps it the tick the swing is re-timed (stress --fault pacestep)
 var wade_run := true          # (motion10 r2) no run gait with the water over her knees; tests: false (stress --fault waderun)
-var hip_lag := 0.0            # (motion10 r2 reds) m: how far her hips still have to fall to where the swinging foot's plan has them (the rig's, each step before swing_solve)
 var arrive := true            # (motion10 r2) until her legs carry her out of a swim her feet come with her; tests: false (stress --fault groundstep)
 const ARRIVE_CARRY := 0.97
 var arrive_layout_fault := false     # tests: the arriving feet laid out as a braking foot whatever her speed (stress --fault arrivelayout, J138 on B17)
@@ -765,7 +764,7 @@ func swing_solve(key: String, sdt: float, hip: Vector3, hold: Callable) -> Vecto
 		# fired 0 times in the full suite and the phase sweep at 20 / 30 / 60 / 120 Hz before it went)
 	f.short = short
 	f.held_off = Vector2(held.x - f.raw.x, held.z - f.raw.z)
-	f.landed = f.sole - g_land <= LAND_TOL and gap <= 0.02 and short <= LAND_XZ and hip_lag <= LAND_TOL     # (motion10 r2 reds: and her hips have come down to it, body_rig yield_fall)
+	f.landed = f.sole - g_land <= LAND_TOL and gap <= 0.02 and short <= LAND_XZ
 	return f.cur
 
 ## PELVIS PLAN: where a swinging foot's sole is planned THIS tick (world; called by the rig before the pelvis is placed,

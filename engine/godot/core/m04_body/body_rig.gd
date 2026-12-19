@@ -1524,7 +1524,6 @@ var arm_corr_prev := {"L": NAN, "R": NAN}
 const ARM_CORR_RATE := 4.0
 var arm_thigh_drive := 1.0        # (motion hybrid lever 1) 1: the arm swings against the thigh; 0: against the foot (old)
 const YIELD_G := 9.81              # m/s2: her hips fall to a swinging foot's reach no faster
-const YIELD_V0 := 0.3              # m/s: the pace an ordinary step's reach asks her hips down at (the need "growing 0.3 m/s", J74's note below): that much is the stance leg's give, not a fall
 const HOLD_SLOPE_MAX := 1.48       # rise over run of the steepest ground she walks (its normal's y 0.56, Thalassa's): a planted contact held in place slides along no steeper ground
 var yield_fall := true             # (motion10 r2 reds) the pelvis comes down to a swinging foot no faster than it falls; tests: false, with the foot's plan whatever its pace (stress --fault yieldpull: B12's step down, J160)
 var _yield_v := 0.0                 # m/s: how fast the yield last took her hips down
@@ -7261,16 +7260,10 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# fall no faster than a body does (from the speed they have, g). What a PLANTED foot needs is taken at once, as it
 		# was (J74: the hip is where its planted legs reach); to a swinging foot's plan her hips come down at that fall,
 		# and the foot, whose sole her hip limits, comes down with her and lands when its leg reaches (foot_placer)
-		var y_full := pelvis_yield     # (as the plan alone has it)
 		if yield_fall and not s.shore_is_airborne and s.shore_grounded and not y_event:
 			var y_pl: float = maxf(need_pl - minf(yield_carry, maxf(0.0, need_pl - yield_was)), lerpf(yield_was, need_pl, BM.expk(8.0, sdt)))
-			# (from an ordinary step's own pace: walking on level ground the need comes and goes at up to YIELD_V0 as each
-			# swing reaches for its landing, and the leg she stands on gives her that as it always has)
-			pelvis_yield = clampf(yield_was + (maxf(_yield_v, YIELD_V0) + YIELD_G * sdt) * sdt, minf(y_pl, pelvis_yield), pelvis_yield)
+			pelvis_yield = clampf(yield_was + (_yield_v + YIELD_G * sdt) * sdt, minf(y_pl, pelvis_yield), pelvis_yield)
 		_yield_v = maxf(0.0, (pelvis_yield - yield_was) / sdt) if (sdt > 1e-5 and not s.shore_is_airborne) else 0.0
-		# (and a swinging foot is not down until her hips have come down to it: foot_placer swing_solve. Called landed with
-		# them still on their way, it was planted 2-5 cm over its tread and the other foot lifted: B37 going down, J74)
-		world_foot_placer.hip_lag = maxf(0.0, y_full - pelvis_yield)
 		hip_h -= pelvis_yield
 	var slf: float = loco.spineLeanFwd
 	var sll: float = loco.spineLeanLat
