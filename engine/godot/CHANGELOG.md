@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v105 fans + staghorns in the game lagoon (lagoon_v8 0.4.19)
+- Blind pair gc105 (two Fable critics, labels swapped, 5 views, v8 default): the coral thread's v105 fans (solid membranes) and
+  thick mint staghorns beat the v65/v75/v81 pieces on player/key/gate/wide in both runs, school tie
+  (plans/look/v8/critic/critic_gc105_coral_v105.md). Old pieces read as wire-frame fans and an egg-yolk second warm accent.
+- lagoon_v8.json: 11 item names swapped to _v105 (same seats, scales, turns); generator plans/look/v8/layout_v8.py v0.4.19 block.
+  The 7 GLBs added to assets.lock.json (store project files assets/world/lagoon_keyframe/style_nemo/). FALLBACK: main before this PR.
+
 ## 0.6.0-dev (18 Dec 2026, key frame lead): the game lagoon is lagoon_v8 + its grown reef by default
 - Blind pair gv8 (two Fable critics, labels swapped, 5 views, style A, TAA): lagoon_v8 dress + reef cells_v080 beat
   lagoon_keyframe on all five views in both runs (plans/look/v8/critic/critic_gv8_game_v8_reef.md; gap 6 "70 % bare sand").
