@@ -12,7 +12,11 @@ extends Node
 
 const DEFAULT_PIECES := "res://assets/world/lagoon_base"
 const DEFAULT_WORLDTEX := "res://assets/world/worldtex"
-const DEFAULT_DRESS := "res://world_dress/lagoon_keyframe.json"
+## v8 default (key frame lead 18 Dec, after the in-game blind pair gv8: lagoon_v8 + reef beat lagoon_keyframe on all 5 views, both runs).
+## Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json AO_REEF_DIR=off (fallback main 0995612).
+const DEFAULT_DRESS := "res://world_dress/lagoon_v8.json"
+const DEFAULT_REEF_DIR := "res://assets/world/reef/cells_lagoon_v8"   # ReefCell .scn grown for lagoon_v8 (reef life, cells_v080)
+const DEFAULT_REEF_LIB := "res://assets/world/reef/lib_v8e"           # the lib those cells reference (meshes/*.res + reef.tres)
 const DEFAULT_DRESS_PIECES := "res://assets/world/lagoon_keyframe"
 const FIXED_HOMES := [Vector3(21.5, 1.8, 12.5), Vector3(28, 2.2, 15)]   # the two trevally schools when the dress manifest has no `schools`
 const SEA_STATES := ["lagoon", "B0", "B1", "B2", "B3", "B4", "B5", "B6", "B7", "B8", "B9", "B10", "B11", "B12"]
@@ -62,8 +66,10 @@ func _ready() -> void:
 	if game.dress_manifest != "": game.seat_dress()
 	# reef cells (reef life thread 18 Dec, gap 6 "70 % bare sand"): AO_REEF_DIR=<dir of ReefCell .scn> + AO_REEF_LIB=<their lib> draws the
 	# grown lagoon reef (tools/reef/build_cells.gd --world flat --manifest lagoon_v8, the colonies the v8 blind rounds judged) with
-	# its measured detail tiers; off by default until the lagoon_v8 dressing + reef pass the budget checks and the blind pair
-	_add_reef_cells(e.call("AO_REEF_DIR"), e.call("AO_REEF_LIB"))
+	# its measured detail tiers. On by default with the lagoon_v8 dress (budget checks: tests/test_lagoon_reef.gd; blind pair gv8 18 Dec);
+	# only for the manifest the cells were grown on. AO_REEF_DIR=off draws none.
+	var rd: String = e.call("AO_REEF_DIR", DEFAULT_REEF_DIR if game.dress_manifest == DEFAULT_DRESS else "")
+	if rd != "off": _add_reef_cells(rd, e.call("AO_REEF_LIB", DEFAULT_REEF_LIB))
 	# grass 0.1.0: instanced blades in place of the seagrass tile meshes (AO_GRASS=0 = the tiles). GameRoot owns it since 12 Dec.
 	grass = game.adopt_grass()
 	_make_teleports()
