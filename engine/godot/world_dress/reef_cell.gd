@@ -74,6 +74,10 @@ func _ready() -> void:
 	if _mats.is_empty():
 		if OS.get_environment("AO_REEF_LIB") != "": MATS = [OS.get_environment("AO_REEF_LIB").path_join("reef.tres")]
 		for p in MATS: _mats.append(load(p))
+		# style A: one caustic net strength on every surface, the ground's (look thread, blind pair gcaus won 19 Dec; the reef lib carries 1.0).
+		# AO_CAUS_ONE=0 = the lib's own value (test)
+		if AoStyle.current() == "nemo" and OS.get_environment("AO_CAUS_ONE") != "0":
+			for m in _mats: (m as ShaderMaterial).set_shader_parameter("caustic_strength", WorldTextures.CAUS_ONE)
 	var t := _terrain()
 	if t != null:
 		if not _registered:
