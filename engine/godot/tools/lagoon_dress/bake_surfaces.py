@@ -28,7 +28,10 @@ ROCK_FORM = os.environ.get('BAKE_ROCK_FORM', '0.3')   # v7c: KF_ROCK_FORM 0.3 (k
 
 def kind_of(name):
     n = name.lower()
-    if n.startswith('sb_bommie'): return 'rock'
+    # one rule with dress_cell._kind (and the level tool's rules.js): skirts are sand, kit SB_ heads and grown v8 heads/bommies/pinnacles
+    # are rock. Was 'sb_bommie' only, so no v8 rock piece was ever baked and the game drew them in plain vertex paint (18 Dec, v8 gv8 fault 2)
+    if n.startswith('sb_skirt') or n.endswith('_skirt') or '_skirt_' in n: return None
+    if n.startswith(('sb_bommie', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_')): return 'rock'
     for k in ('table', 'brain', 'boulder', 'staghorn', 'finger'):
         if k in n: return 'coral_' + k
     return None
