@@ -1,5 +1,5 @@
 {
- "version": "0.4.24",
+ "version": "0.4.25",
  "name": "lagoon_v8",
  "intent": "v8 ceiling key frames (Gary 13 Dec 09:48Z: coral garden reference, complexity, verticality, biodiversity): a garden of islands in a sand sea; stage 1 massing of plans/look/v8/V8_BRIEF.md with existing heads as labelled stand-ins until surfaces grows the real heads.",
  "frame": "key frame layout metres (Blender: x right, y forward, z up). godot = anchor_yaw * (x, z, -y) + anchor",
@@ -183,7 +183,7 @@
    "why": "bommie cluster (surfaces thread 13 Dec, coral shapes variants plans/coral_shapes/bommie_variants/README.md): one hero >= 2x the next, 2-3 mediums, smalls within 1.5 hero D, on the sand in front of the arch's left foot (y<=6.1: the arch footprint reaches y 6.5 there), behind the near coral group, clear of the swim lane and the gate camera's view; blind A11 (13 Dec 07:07Z) preferred it on all views: default; v0.3: staghorn thicket on the apron, right foot (rule 5 apron); v0.4.3: candidate v65; v0.4.18: R16 hard ground (on its outcrop)"
   },
   {
-   "p": "kf_table_c4",
+   "p": "kf_table_c4_v112",
    "at": [
     -1.15,
     4.35,
