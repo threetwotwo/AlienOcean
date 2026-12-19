@@ -127,23 +127,7 @@ def rock(V, N, E, z0=0.0, W=None):
     col = mix(topm, wall, top)
     col = mix(Z['Under'] * 0.35, col, wall_lo)
     foot = mixl(lin(PAL['sand']), wall_hi, 0.25)
-    if STYLE == 'nemo' and os.environ.get('AO_PAINT_TRIAL') == 'geo':
-        # GEO (18 Dec, Fable in-game critique gap 7 "rock colour noise-driven blotches"): every claim is driven by the rock's own form,
-        # none by the broad() plane-wave fields (they put olive/yellow patches and +-14 % value steps where the form has nothing).
-        # Same palette and layer order as the A1/r8 baseline below: moss turf on every lit top (up), olive shift with height (stands
-        # for exposure), value from convexity (pointiness: lit ridges lighter, creases darker, small), the orange sponge only in shaded
-        # concave pockets. Trial until it beats the baseline blind.
-        up = Z['Up']; pt = Z['P']
-        cv = np.clip((pt - 0.5) / 0.04, -1, 1)
-        col = col * (1.0 + 0.08 * cv)[:, None]
-        col = mix(smooth(h, 0.3, 2.2) * 0.30, col, sat(mixl(col, lin('#b0a07a', 0.6), 0.5), 1.1))
-        turf = smooth(up, 0.55, 0.85)
-        shade = smooth(up, -0.05, -0.35)
-        spon = shade * smooth(pt, 0.485, 0.465) * (1 - turf)
-        sp_c = lin('#b2704a')
-        col = mix(turf * 0.75, col, sat(lin('#6e7b48'), 0.95))
-        col = mix(spon * 0.55, col, sp_c)
-    elif STYLE == 'nemo':   # big painted variation (STYLE_AB A): +-14 % value and an olive <-> warm grey shift at ~2.5 m, on the walls and tops
+    if STYLE == 'nemo':   # big painted variation (STYLE_AB A): +-14 % value and an olive <-> warm grey shift at ~2.5 m, on the walls and tops
         P = V if W is None else W; b1 = broad(P, 2.5, 1); b2 = broad(P, 1.2, 2)
         col = col * (1.0 + 0.14 * b1 + 0.05 * b2)[:, None]
         col = mix(np.clip(0.5 + 0.5 * broad(P, 3.5, 3), 0, 1) * 0.35, col, sat(mixl(col, lin('#b0a07a', 0.6), 0.5), 1.1))
