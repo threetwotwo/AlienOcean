@@ -5,12 +5,12 @@
 ## Seating (R1) is the build's own seat check (build_cells drops floaters; cells_report dropped_floating), so it is not repeated here.
 ## No game, no renderer frames: it runs without the 9-11 GB game render (cloud lavapipe OOMs with game + reef).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_lagoon_reef.gd -- \
-##        --cells res://assets/world/reef/lagoon_v8 --lib res://assets/world/reef/lib_v8e --manifest res://world_dress/lagoon_v8.json
+##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_v8e --manifest res://world_dress/lagoon_v8.json
 extends SceneTree
 
 const YAW := 0.92806851863861
 const ANCHOR := Vector2(24.0, 20.0)
-var args := {"cells": "res://assets/world/reef/lagoon_v8", "lib": "res://assets/world/reef/lib_v8e", "manifest": "res://world_dress/lagoon_v8.json"}
+var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_v8e", "manifest": "res://world_dress/lagoon_v8.json"}
 var fails := 0
 
 func check(name: String, ok: bool, detail: String) -> void:

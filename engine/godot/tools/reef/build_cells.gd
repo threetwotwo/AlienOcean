@@ -433,7 +433,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var unit := SphereShape3D.new(); unit.radius = 1.0; shapes.append(unit)
 	var hard_by := {}; var soft_by := {}      # 16 m chunk -> rows (ReefCell fills the chunks nearest the eye first)
 	var groups := {}     # tier|mesh -> {t, name, ids}
-	var pos := PackedVector3Array(); var nrms := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var rows := []; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
+	var pos := PackedVector3Array(); var nrms := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var rows := []; var any_col := false; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
 	var lib2: bool = lib.has("classes")
 	var nvar := int(lib.get("variants", 1))
 	counts_stretch = [0, 0, 0]
@@ -477,8 +477,14 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		if not name in ol_names: ol_names.append(name)
 		ol_mesh.append(ol_names.find(name)); ol_s.append(s)
 		for q in [rs.x, rs.y, rs.z]: ol_rs.append_array([q.x, q.y, q.z])
+		# 18 Dec: the row's TONE x RGB tint (fields 9, 11-13) rides as the MultiMesh instance colour (Godot multiplies it into COLOR), so game
+		# cells draw the colours the blind rounds judged on the GLB (cells_v080 drew raw lib blue: in-game critic "near-black clumps").
+		# Desaturation (field 10) has no per-instance slot left in the cells (custom = r, dy, normal x z): GLB only.
+		var tn := float(r[8]) if r.size() > 8 else 1.0
+		var tc := Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1)
+		if r.size() > 8: any_col = true
 		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
-			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, rad, dy, ng.x, ng.z]))     # custom: r, morph dy, seat normal x z (y > 0: the ground faces up)
+			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, ng.x, ng.z]))     # colour; custom: r, morph dy, seat normal x z (y > 0: the ground faces up)
 		var wins := _wins_of(wkey)
 		for t in wins.size():
 			var wd := ReefCell.window(wins[t], rad)
@@ -521,8 +527,10 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		var t: int = gr.t
 		var mesh := _mesh(gr.name, t)
 		var src := PackedFloat32Array()
-		for q in (gr.ids as PackedInt32Array): src.append_array(rows[q])
-		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = mesh
+		for q in (gr.ids as PackedInt32Array):     # 20 floats a row with colours (a cell with any toned row), else the 16 of before (byte-identical cells)
+			var rw: PackedFloat32Array = rows[q]
+			src.append_array(rw if any_col else rw.slice(0, 12) + rw.slice(16, 20))
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = any_col; mm.use_custom_data = true; mm.mesh = mesh
 		mm.instance_count = 0      # ReefCell sizes it and fills only the instances in range (its worker picks them)
 		d_mm.append(mm); d_ids.append(gr.ids); d_src.append(src); d_win.append(gr.win); d_tier.append(t); nmmi += 1
 		tris[t] += mesh.get_faces().size() / 3 * gr.ids.size()

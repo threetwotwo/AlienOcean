@@ -1,5 +1,28 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v105 fans + staghorns in the game lagoon (lagoon_v8 0.4.19)
+- Blind pair gc105 (two Fable critics, labels swapped, 5 views, v8 default): the coral thread's v105 fans (solid membranes) and
+  thick mint staghorns beat the v65/v75/v81 pieces on player/key/gate/wide in both runs, school tie
+  (plans/look/v8/critic/critic_gc105_coral_v105.md). Old pieces read as wire-frame fans and an egg-yolk second warm accent.
+- lagoon_v8.json: 11 item names swapped to _v105 (same seats, scales, turns); generator plans/look/v8/layout_v8.py v0.4.19 block.
+  The 7 GLBs added to assets.lock.json (store project files assets/world/lagoon_keyframe/style_nemo/). FALLBACK: main before this PR.
+
+## 0.6.0-dev (19 Dec 2026, test thread): nightly adds swap so the cloud waterline render finishes
+- tests/nightly.sh turns on an 8 GB swap file (root only, only when no swap is on, removed at exit; AO_NIGHTLY_SWAP_GB=0 off).
+  The waterline render (LC1/LC3) peaks at ~13.6 GB RSS on the 15 GB cloud box: lavapipe compiles every lagoon pipeline with
+  LLVM on the CPU; Godot's own counters stay ~2.4 GB. Bisect: 9.8 GB on 12 Dec ead20e4, creeping with each merge, over 13 GB
+  from #314 (box light + lamp caustics inlined into creature/body/seagrass light()). With swap, main c69d34e: 6 frames, 14 min.
+  Not a game memory problem (a GPU compiles these elsewhere); fewer malloc arenas and jemalloc did not help.
+
+## 0.6.0-dev (18 Dec 2026, key frame lead): the game lagoon is lagoon_v8 + its grown reef by default
+- Blind pair gv8 (two Fable critics, labels swapped, 5 views, style A, TAA): lagoon_v8 dress + reef cells_v080 beat
+  lagoon_keyframe on all five views in both runs (plans/look/v8/critic/critic_gv8_game_v8_reef.md; gap 6 "70 % bare sand").
+- TestLevel.DEFAULT_DRESS = res://world_dress/lagoon_v8.json; reef cells load by default from res://assets/world/reef/cells_lagoon_v8
+  with the lib res://assets/world/reef/lib_v8e (only with that manifest). Old look: AO_DRESS=res://world_dress/lagoon_keyframe.json
+  AO_REEF_DIR=off. coherence_shots follows AO_DRESS, else lagoon_v8.
+- tests/test_v8_default.gd (D1-D4: default dress, cells present, every cell reference resolves, lib material; --fault plants a
+  missing mesh) in run_all.sh. FALLBACK: main 0995612 (before this change).
+
 ## 0.6.0-dev (18 Dec 2026, aquarium sandbox round 6): tanks seen through real window optics; the gallery lit by its tanks
 - Root of the glass artifacts (doubled edges, offset sheets, mirror blobs): the water volume looked up what lay behind the glass
   in the finished frame (screen-space refraction and mirror), wrong for anything off screen or hidden. Port view

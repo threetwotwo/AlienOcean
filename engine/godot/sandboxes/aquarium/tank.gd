@@ -85,11 +85,12 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	var wv := WaterVolume.new(); wv.name = "Water_" + String(t.id)
 	wv.size = s; wv.fill = float(t.fill); wv.windows = ["+z"] if pane != null else []
 	wv.window_kind = String(win.kind); wv.window_thick = th; wv.clarity = float(t.clarity)
-	wv.top_light = _v(t.top_light_nits, false); wv.position = c
+	wv.top_light = _top_light(t, s); wv.position = c
 	wv.ripple = float(t.get("ripple", 0.06))
 	wv.window_light_k = float(t.get("window_light_k", 0.0)) if pane != null else 0.0   # the window lights the room (WaterVolume)
 	wv.window_rect = Vector4(x0, y0, x1, y1)
 	wv.window_light_mask = ROOM_LAYER
+	wv.window_light_net = float(t.get("window_light_net", 0.0)); wv.window_light_step = float(t.get("window_light_step", 3.0))
 	if t.has("tunnel"): wv.tube = _tunnel(t, c, s, lo, hi, wd)
 	add_child(wv)
 	var dress: DressCell = null
@@ -100,7 +101,7 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 		add_child(dress); dress.build()
 	for l in t.lamps:
 		var sp := SpotLight3D.new(); sp.position = c + Vector3(float(l.at[0]), s.y / 2 + float(l.at[1]), float(l.at[2])); sp.rotation_degrees = Vector3(-90, 0, 0)
-		sp.light_intensity_lumens = float(l.lm); sp.spot_range = s.y + 6.0; sp.spot_angle = float(l.get("angle", 45.0)); sp.shadow_enabled = true
+		sp.light_intensity_lumens = float(l.lm); sp.spot_range = s.y + 6.0; sp.spot_angle_attenuation = float(l.get("atten", 1.0)); sp.spot_angle = float(l.get("angle", 45.0)); sp.shadow_enabled = true
 		var lc: Array = t.get("lamp_colour", [1.0, 0.98, 0.94])
 		sp.light_color = Color(float(lc[0]), float(lc[1]), float(lc[2])); add_child(sp)
 		# the lamp's face (blockout disc), so the surface seen from below shows the lights in its Snell window as in a
@@ -114,6 +115,20 @@ func _tank(t: Dictionary, gallery_wall: Material) -> Dictionary:
 	for gi in t.get("giants", []):
 		_giant(gi, c, lo)
 	return {"water": wv, "window": pane, "dress": dress, "cfg": t}
+
+## The light just under the water surface (nits) = what the tank's own lamps put on it: their lumens spread over the water's
+## area, as a diffuse radiance E / pi, in the lamp colour. A hand-set top_light_nits (300) against ~63k lm of lamps (39 nits) made
+## the water glow 8x brighter than its lamps could light it: the milky veil of every round to 18 Dec (19 Dec, Blender camera pair).
+## "top_light": "nits" keeps the authored top_light_nits (a tank with no lamps, e.g. a sky-lit pool).
+## Lamp "atten" = the spot's angle attenuation. STAND-IN (HARD_PROBLEMS "HP port-view-lights"): tank lamps use wide cones (80 deg,
+## atten 4) because Forward+ picks a pixel's lights by its screen tile and the port view moves the pixel; narrow cones drop out
+## on 32 px tile lines behind the glass. Root: lamps over enclosed water evaluated in our shaders. Remove once that lands.
+func _top_light(t: Dictionary, s: Vector3) -> Vector3:
+	if String(t.get("top_light", "lamps")) == "nits" or t.get("lamps", []).is_empty(): return _v(t.top_light_nits, false)
+	var lm := 0.0
+	for l in t.lamps: lm += float(l.lm)
+	var lc: Array = t.get("lamp_colour", [1.0, 0.98, 0.94])
+	return Vector3(float(lc[0]), float(lc[1]), float(lc[2])) * (lm / (s.x * s.z) / PI)
 
 ## A large animal for scale, as the shared blockout stand-in (blockout/blockout_rider.gd species, grey: labelled stand-in
 ## until the creature maker grows the species) swimming its loop sized to the tank, long straights along the window.

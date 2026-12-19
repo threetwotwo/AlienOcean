@@ -137,14 +137,14 @@ func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only t
 	for m in draw_mm.size():
 		var ids: PackedInt32Array = draw_ids[m]; var src: PackedFloat32Array = draw_src[m]; var win: Vector3 = draw_win[m]
 		var buf := PackedFloat32Array(); buf.resize(src.size())
-		var k := 0
+		var k := 0; var st := 20 if (draw_mm[m] as MultiMesh).use_colors else 16   # row floats: transform 12 (+ colour 4) + custom 4
 		var lo := Vector3(1e9, 1e9, 1e9); var hi := -lo
 		for j in ids.size():
 			var i := ids[j]; var r := radius[i]
 			var wd := window(win, r)
 			if not pick_all and (d[i] < wd.x - PICK_MARGIN or d[i] >= wd.y + PICK_MARGIN): continue
-			for q in 16: buf[k * 16 + q] = src[j * 16 + q]
-			var o := Vector3(src[j * 16 + 3], src[j * 16 + 7], src[j * 16 + 11])
+			for q in st: buf[k * st + q] = src[j * st + q]
+			var o := Vector3(src[j * st + 3], src[j * st + 7], src[j * st + 11])
 			lo = lo.min(o); hi = hi.max(o)
 			k += 1
 		out.append([buf, k, AABB(lo - Vector3.ONE * 2.0, hi - lo + Vector3.ONE * 4.0) if k > 0 else AABB()])

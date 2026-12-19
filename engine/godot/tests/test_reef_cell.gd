@@ -84,7 +84,7 @@ func _run() -> void:
 		var ids: PackedInt32Array = mmi.ids; var src: PackedFloat32Array = mmi.src
 		for j in ids.size():
 			if not nrm.has(ids[j]):
-				var nx := src[j * 16 + 14]; var nz := src[j * 16 + 15]
+				var st := 20 if (mmi.mm as MultiMesh).use_colors else 16; var nx := src[j * st + st - 2]; var nz := src[j * st + st - 1]
 				nrm[ids[j]] = Vector3(nx, sqrt(maxf(0.0, 1.0 - nx * nx - nz * nz)), nz)
 	var cols := []
 	var sn: PackedVector3Array = cell.get("seat_n")     # round 5: the true seat normal (the instance rows keep only x z, y taken as up)
