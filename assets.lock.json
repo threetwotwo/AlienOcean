@@ -11347,6 +11347,13 @@
    "bytes": 283448,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v109 (coral shapes, gc108: v107 branching +30 % trunk, varied stems, lighter tips)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_table_c4_v110.glb",
+   "md5": "52bf430d25cd5df79e5ce91c569e5b46",
+   "bytes": 286976,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "kf_paint v110 hold3 (coral shapes, lead gsunw: hero table accent holds ~30 deg under neutral sun)"
   }
  ]
 }
