@@ -11116,6 +11116,55 @@
    "bytes": 973052,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/baked/",
    "built_by": "engine/godot/tools/lagoon_dress/bake_surfaces.py 0.6.0 (BAKE_HIGH=1 BAKE_ROCK_FORM=0.5; N1 texel 3 mm, P3 5 mm, far heads resized to 512; record plans/lagoon_surfaces/v8_bake/r2/README.md)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v106.glb",
+   "md5": "7a3e8f0f7a01668e41cb169227cfed23",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v106.glb",
+   "md5": "ddc3a2a9e1b18279c2c32723dc8f8933",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v106.glb",
+   "md5": "66a523b410305ebdfdbc17606a0b8ee9",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v106.glb",
+   "md5": "6caf467026af2d091801a879ac5c5967",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v106.glb",
+   "md5": "dd40991fd8414d5328507b8bcc818f25",
+   "bytes": 285696,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v106.glb",
+   "md5": "5a4c24c30006ca11067d44825bd28319",
+   "bytes": 283148,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v106.glb",
+   "md5": "696ed6123367e50348352a339126d827",
+   "bytes": 287964,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "candidate (versioned name): coral thread v106 (colony_v106.js f7431a59, AO_CORAL_PAL=v106: dusty violet / rose fans, tapered cream-tip staghorn); won in-game blind pair gc106 4/4 views both runs vs v105 (19 Dec)"
   }
  ]
 }
