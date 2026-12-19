@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "70438b4f5aa39e9a7c1e4eda76498e95",
+   "md5": "e5f5339fa16142572a139fbaae11363d",
    "bytes": 42849,
-   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
+   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "66395fc43a10074ac2a716051ab363f3",
+   "md5": "81464f4534e9cf946063e3ebcf2e7209",
    "bytes": 182844,
-   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
+   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "ac0697018510392e8639faea095fb5ad",
+   "md5": "bc9f6349f943e0f6f8b740058fa3b0cd",
    "bytes": 265848,
-   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
+   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "ed7de825d165acd7db0c11e3f6e7f0d8",
-   "bytes": 553247,
-   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
+   "md5": "96cc7908da30d57fc668240f5454cee6",
+   "bytes": 554791,
+   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "1259bd6835cd78d48ef785b7c2a15948",
+   "md5": "b09c39655cd7af668ba6107feb357284",
    "bytes": 2507,
-   "store": "project files assets/world/reef/cells_lagoon_v8_g/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080g = v080f rows that stand on their foot (>= 4 of 7 seat rays))"
+   "store": "project files assets/world/reef/cells_lagoon_v8_s/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v080.json, skin_v058, lib lib_v8e; v080s = rooted feet + stretch cap 1.6)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
