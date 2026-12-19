@@ -3535,6 +3535,55 @@
    "bytes": 287964,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "colony.js v106 (coral shapes, gc105 asks: violet/rose fans, cream tapered staghorns)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v107.glb",
+   "md5": "0a5c8ffe838b93ec61a958c634d4a524",
+   "bytes": 279996,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_2_v107.glb",
+   "md5": "c8d48e7e6d9f46d2e47d46851be19d97",
+   "bytes": 279720,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_1_v107.glb",
+   "md5": "8a0b9b7efec9a0ae8585411ae9a31303",
+   "bytes": 277212,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_hero_2_v107.glb",
+   "md5": "0159bf9dd6870d918a094a4bc92421c6",
+   "bytes": 282176,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_3_v107.glb",
+   "md5": "e6ea5b406561de7e868959262932a540",
+   "bytes": 279292,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c1_v107.glb",
+   "md5": "e642afed575fc8f0953b6c5a9dc218da",
+   "bytes": 280464,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_staghorn_c3_v107.glb",
+   "md5": "44c12f59f7bea396140edf4fea506112",
+   "bytes": 279880,
+   "store": "project files assets/world/lagoon_keyframe/style_nemo/",
+   "built_by": "colony.js v107 (coral shapes, gc106 asks: dense knuckle-tipped staghorns, richer rose hero fan)"
   }
  ]
 }
