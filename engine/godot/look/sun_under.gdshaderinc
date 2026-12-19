@@ -35,11 +35,15 @@ vec3 lamp_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(lv - wpos.y, 0.0);
 	return w_Td(z) * caustic_sun(wpos, z, vec3(0.0, 1.0, 0.0), pixel_m, time_s, net_k);
 }
+// lever AO_SUN_WARM_SAND (look thread 19 Dec): Gary's warm sand (14 Dec, AO_SAND_WARM) is carried by the sun's tint, so every sunlit
+// rock and reef top took it too (critics: lit tops b* +8..+12 on lilac-grey paint). A material's share of the tint: 1 = all (today);
+// DressCell / ReefCell set 0 in style A (default since blind pair gsunw, 19 Dec; AO_SUN_WARM_SAND=0 = old), so the warmth stays the sand's
+uniform float sun_tint_k = 1.0;
 vec3 sun_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float cs = caustic_sun(wpos, water_y - wpos.y, water_sun_w, pixel_m, time_s, net_k);
-	corr *= water_lit_tint;   // v8 lever: cream sunlight (1 = today)
+	corr *= mix(vec3(1.0), water_lit_tint, sun_tint_k);   // v8 lever: cream sunlight (1 = today); sun_tint_k: this material's share of it
 	corr *= mover_shade(wpos, time_s);   // lever AO_MOVER_SHADE: movers' shadows, darkness by caster height (look/mover_shade.gdshaderinc)
 	if (water_style > 0.5 && water_style < 1.5) return corr * cs * mix(vec3(1.0), vec3(1.08, 1.0, 0.86), clamp(cs - 1.0, 0.0, 1.0));   // style A: warm bright ribbons (v7c), the mean unchanged in shade
 	return corr * cs;
