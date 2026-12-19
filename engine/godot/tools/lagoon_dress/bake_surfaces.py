@@ -1,4 +1,4 @@
-"""bake_surfaces.py 0.5.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
+"""bake_surfaces.py 0.6.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
 game textures for the dressed lagoon pieces.
 
 WHY (gap audit, 28 Nov): in the game every dress piece is drawn from its vertex colour only (kf_paint.py evaluates the key frame
@@ -28,7 +28,10 @@ ROCK_FORM = os.environ.get('BAKE_ROCK_FORM', '0.3')   # v7c: KF_ROCK_FORM 0.3 (k
 
 def kind_of(name):
     n = name.lower()
-    if n.startswith('sb_bommie'): return 'rock'
+    # one rule with dress_cell._kind (and the level tool's rules.js): skirts are sand, kit SB_ heads and grown v8 heads/bommies/pinnacles
+    # are rock. Was 'sb_bommie' only, so no v8 rock piece was ever baked and the game drew them in plain vertex paint (18 Dec, v8 gv8 fault 2)
+    if n.startswith('sb_skirt') or n.endswith('_skirt') or '_skirt_' in n: return None
+    if n.startswith(('sb_bommie', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_')): return 'rock'
     for k in ('table', 'brain', 'boulder', 'staghorn', 'finger'):
         if k in n: return 'coral_' + k
     return None
@@ -183,6 +186,17 @@ def bake(o, mat, res, out, name, hero=None):
     sc.cycles.samples = spp
     target('AO', False);  sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = 0.5; bpy.ops.object.bake(type='AO')
     files = {}
+    import numpy as np
+    if 'N' in imgs and os.environ.get('BAKE_N_CLEAN', '1') == '1':
+        # 0.6.0 (19 Dec, v8 blind pair: black specks along a mound's lip): selected-to-active rays at a concave lip or an island edge
+        # hit the high mesh's far side and write normals tilted past 70 deg (tangent z < 0.35, which no 10-30 cm form bump makes).
+        # Those texels are dropped and refilled from their valid neighbours (pull-push), then renormalised.
+        im = imgs['N']; v = np.array(im.pixels[:], dtype=np.float32).reshape(res, res, 4)[..., :3] * 2 - 1
+        cov = np.array(imgs['AO'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., 0] > 0.0 if 'AO' in imgs else np.ones((res, res), bool)
+        ok = cov & (v[..., 2] >= 0.35)
+        print('N clean: dropped %d of %d covered texels' % (int((cov & ~ok).sum()), int(cov.sum())))
+        v = fill_empty(v, ok); v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6)
+        px = np.ones((res, res, 4), np.float32); px[..., :3] = v * 0.5 + 0.5; im.pixels.foreach_set(px.ravel())
     for tag in ('BC', 'N'):
         if tag in imgs:
             im = imgs[tag]; im.filepath_raw = os.path.join(out, 'T_%s_%s.png' % (name, tag)); im.file_format = 'PNG'; im.save(); files[tag] = im.filepath_raw
