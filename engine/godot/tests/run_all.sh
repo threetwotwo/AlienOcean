@@ -152,6 +152,14 @@ python3 tests/check_swim_calib.py --rates "$OUT/m04_swim_20" 20 "$OUT/m04_swim_1
 rm -rf "$OUT/m04_swim_fault"
 BS_STICK_DUMP="$OUT/m04_swim_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swimcalib --only B101 >/dev/null 2>&1
 if python3 tests/check_swim_calib.py "$OUT/m04_swim_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT swimcalib NOT CAUGHT"; rc=1; else echo "M04 planted fault swimcalib caught"; fi
+# (motion10 r2 elbow) J71's arms as she lets go in the turn, planted at 20 Hz: takefold (the take-up's forearm blends straight
+# from the trail's fold to the float's on a shoulder that does not give: arm_elbow_min 25.2, 30 or more) and takestale (the
+# take-up starts from the arm's last place in the world against this tick's chest: st_el_rate_max 69.7, 60 at most)
+for ff in takefold takestale; do
+  rm -rf "$OUT/m04_swim_fault"
+  BS_STICK_DUMP="$OUT/m04_swim_fault" "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault $ff --only B101 >/dev/null 2>&1
+  if python3 tests/check_swim_calib.py "$OUT/m04_swim_fault" 20 >/dev/null; then echo "M04 PLANTED FAULT $ff NOT CAUGHT"; rc=1; else echo "M04 planted fault $ff caught"; fi
+done
 # J71 descent (lever 5): B91, the dive onto the sand (glides down, levels off clear of it, hovers in trim), at 20, 30, 60
 # and 120 Hz; planted fault floorblind (the motor does not see the floor: round 8's drop) must fail it
 for r in 20 30 60 120; do

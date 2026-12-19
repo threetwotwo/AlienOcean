@@ -254,7 +254,8 @@ func _lengths_changed(_v: Dictionary, thalassa: bool) -> void:
 	# second sooner, with the bend hardly begun (24 deg: a smoothstep on the lift starts slowly). The span goes with the
 	# lift at which THIS body's soft arm passes its own hip line (their ratio; 1 on Thalassa's lengths), and the bend
 	# comes in evenly over it (see the take-up). With it the forearm is forward as her trunk rights (J71 settle
-	# st_front_45 34.0-34.5 -> 35.3-36.1, 35 or more: the same lateness). OPEN: arm_elbow_min is 25.7-27.2, not 30
+	# st_front_45 34.0-34.5 -> 35.3-36.1, 35 or more: the same lateness). (motion10 r2 elbow: arm_elbow_min, 25.7-27.2
+	# with this, is the path's shape, see _tk_path)
 	_pd_take_k = 1.0
 	if not thalassa:
 		_pd_take_k = _pd_pass_lift(upper_arm_len, forearm_len, PD_SH_UP + waist_chest_len + pelvis_waist_len) / _pd_pass_lift(ARM_T.x, ARM_T.y, PD_SH_UP + TRUNK_T)
@@ -3163,9 +3164,12 @@ const PD_ELBOW := Vector2(1.25, 160.0)         # a relaxed elbow: its bend (rad:
 var _pd_carry := 0.0                             # 0..1: (r3 flow, T5) the arm is carried clear of the unfelt sand this frame (it keeps its elbow's side, _arm_pendulum)
 const PD_SH_UP := 0.044                         # m: the shoulder joint over the chest joint along the trunk (the swim pose's)
 var _pd_take_k := 1.0                           # (motion10 r2b) PD_TAKE_BEND.y on this body: the lift at which its soft arm's hand passes its hip line, over Thalassa's (_lengths_changed)
-const PD_TAKE_FOLD := Vector2(0.0, 0.052)
-var take_fold_fault := false
-var take_stale_fault := false                   # planted fault (tests --fault takestale)
+const PD_TAKE_STEP := 1.0 / 120.0             # s: (motion10 r2 elbow) her take-up's pace is stepped at this whatever the tick
+const PD_TAKE_DP := 0.002                      # of the move: the step on which the path's own turn is read
+const PD_TAKE_TRAIL := 4.0                     # (motion10 r2 elbow) the trail's own fold is let go by the float's share of bend to this power (kept while the hand comes up to the hip line, gone when the float's bend is in)
+const PD_TAKE_REACT := 0.35                    # (motion10 r2 elbow) the share of the forearm's fold that a soft shoulder gives back: the upper arm turns against the fold by this, most at 0.45 of the bend, none once it is in
+var take_fold_fault := false                    # planted fault (tests --fault takefold): the take-up's forearm blends straight from the trail's fold to the float's on a shoulder that does not give, its pace read a step late (round 11's)
+var take_stale_fault := false                   # planted fault (tests --fault takestale): the take-up starts from the arm's last place in the world read against this tick's chest, and the aim stands still in the world that tick
 var elbow_ramp_fault := false                   # planted fault (tests --fault elbowramp): the take-up's bend comes in over Thalassa's span of lift, eased in (round 10's)
 ## the lift (rad, the shoulder -> wrist line off the trunk's line down) at which a soft arm's hand (elbow bent
 ## PD_ELBOW_LOW) is level with the hips, l_sh m down the trunk from the shoulder
@@ -3221,6 +3225,120 @@ var _sc_rest := 1.0                            # 0..1: (swim r9) let go, how far
 var _tk_tdn := Vector3.ZERO                    # (swim r10) her trunk's line down last frame (her take-up's pace reads its turn)
 var _tk_w := 0.0                               # deg/s: (swim r10) her trunk's turn toward her belly (righting from prone turns it so)
 
+## her take-up's aim (swim r9-r11, motion10 r2: one path, so that its pace can read it): the elbow and the wrist pp (0..1)
+## of the way from where the arm was (te0, tw0) to the neutral posture (a[4], a[5]), the drawn place (a[6], a[7]) taken
+## over from 0.8; tt s into the move (the twist comes in with it). a: side, shoulder, te0, tw0, the posture's elbow and
+## wrist, the drawn elbow and wrist, the trunk's line down, her right
+func _tk_path(pp: float, tt: float, a: Array) -> Array:
+	var side: float = a[0]; var sh: Vector3 = a[1]; var te0: Vector3 = a[2]; var tw0: Vector3 = a[3]
+	var tdn: Vector3 = a[8]; var body_right: Vector3 = a[9]
+	var rw := smoothstep(0.8, 1.0, pp)     # (the drawn place, its handedness with it, once the arm is up: from 0.6 the right elbow went out as the hand still passed the hip on the front film)
+	var d_w: Vector3 = (a[5] as Vector3).lerp(a[7], rw); var d_e: Vector3 = (a[4] as Vector3).lerp(a[6], rw)
+	# (swim r9) ROOT of the let-go take-up's late swing (76 deg/s on screen; critique r8 fault 4 asks 60 at
+	# most): its aim ran a straight line in her chest's frame, from the hand at her side to the hand in
+	# front of her chest. Seen from the shoulder most of that line's turn comes at its end, where it
+	# passes nearest the shoulder: the last third of the move swung 60 % of the arm's turn, as her trunk
+	# turned fastest. The aim swings round the shoulder now (the reach eased between), its turn paced
+	# (swim r10; critique r9 fault 1: "the shoulder floats the upper arm forward first, and the elbow bends
+	# only after the hand has passed the hip line") the upper arm swings round the shoulder from where it was
+	# to the posture's; the forearm's turn off it (axis x angle, carried round with it) goes from the arm's own
+	# as the take-up began (the trail's: a soft bend, the elbow bowed out) to the posture's (the float's: 80
+	# deg, the elbow out and down) as the upper arm lifts off the trunk's line, as the relaxed elbow's bend
+	# does (_arm_pendulum, PD_ELBOW_UP). (Round 9's aim swung the hand round the shoulder with its reach
+	# eased between: near the straight arm a cm of reach is many degrees of bend, so the take-up's start
+	# straightened the trailing elbow 17 -> 6 deg and the reach's easing later folded it 25 -> 70 deg in
+	# 0.4 s; bent in the trail's plane the elbow went out with the hand at the hip)
+	var e0 := (te0 - sh).normalized()
+	var e1 := (d_e - sh).normalized()
+	var e_dir := e0.slerp(e1, pp)
+	var f0 := tw0 - te0
+	var f1 := d_w - d_e
+	var r0 := Quaternion(e0, e_dir) * (e0.cross(f0).normalized() * e0.angle_to(f0)) if e0.cross(f0).length() > 1e-6 else Vector3.ZERO
+	var r1 := Quaternion(e1, e_dir) * (e1.cross(f1).normalized() * e1.angle_to(f1)) if e1.cross(f1).length() > 1e-6 else Vector3.ZERO
+	# (the bend comes in from PD_ELBOW_UP.x of lift to the posture's own: all the way up, not all at once)
+	# (swim r10: over PD_TAKE_BEND past the trail's own lift, at most to the posture's: round 9's PD_ELBOW_UP
+	# with the posture's 40 deg lift left the elbow at 29-41 deg as the arm crossed plumb on screen,
+	# critique r9 fault 6 asks 45 or more)
+	var lift0 := e0.angle_to(tdn) + PD_TAKE_BEND.x
+	var lift1 := maxf(lift0 + 0.05, minf(lift0 + PD_TAKE_BEND.y, e1.angle_to(tdn)))
+	var rb_k := smoothstep(lift0, lift1, e_dir.angle_to(tdn))
+	if not thalassa_exact and not elbow_ramp_fault:
+		# (motion10 r2b: the span on this body's own hip line, _lengths_changed; and the forearm's turn goes
+		# with the upper arm's lift evenly, a share of bend for a share of lift: the lift itself starts from
+		# rest. Tried and dropped: the bend fastest at the lift's start, 1 - (1 - x)^2, which swung the arm's
+		# line 30.7 deg off her flank at 120 Hz, J71 arm_out_max; the bend by the hand's own place against the
+		# hip line, which feeds on itself, the bend lifting the hand: flung, 95-123 deg/s)
+		lift1 = maxf(lift0 + 0.05, minf(lift0 + PD_TAKE_BEND.y * _pd_take_k, e1.angle_to(tdn)))
+		rb_k = clampf((e_dir.angle_to(tdn) - lift0) / (lift1 - lift0), 0.0, 1.0)
+	var rb := r0.lerp(r1, rb_k)
+	if not thalassa_exact and not take_fold_fault:
+		# (motion10 r2 elbow; J71 turn-release arms arm_elbow_min 25-27 deg on the measured body, 30 or more) ROOT: where the
+		# hand comes level with the hips is geometry, not timing: this body's forearm (0.186 m under an elbow 0.221 m down
+		# the trunk, the hip line at 0.383) has to stand 30 deg off the trunk's line, whatever the pace. The elbow's bend
+		# there is the angle between that forearm and the upper arm, and two things in the path spent it:
+		# (1) the forearm's turn was a straight blend r0 -> r1 of two different folds: the trail's (18 deg in her frontal
+		# plane: the forearm laid in along her flank under an elbow that stands 8 cm out) and the float's (forward). The
+		# trail's was let go by the share the float's came in, so the hand swung OUT as it rose (2.4-4.3 cm by the hip
+		# line) toward the upper arm's own line: turn that brings the hand up and bends nothing. The trail's fold is kept
+		# while the float's comes in on top of it (the hand comes up along her flank), and is let go late (PD_TAKE_TRAIL).
+		# (2) the upper arm was carried on toward the float's from the first step (the elbow 0.7 cm forward by the hip
+		# line: 1.5 deg of bend lost) as if the shoulder were stiff. A forearm folding on a soft shoulder turns the upper
+		# arm back against it (the two swing about the elbow, the shoulder only floats): the upper arm gives back
+		# PD_TAKE_REACT of the fold her take-up has made, most with the hand at the hips, and none once the float's bend is
+		# in (the shoulder has the arm then): this is "the take-up holds the upper arm back while the elbow bends".
+		# With both the elbow passes the hip line at 32.2-32.8 deg at 20/30/60/120 Hz, both arms within 0.6 (30 or more
+		# past it, 35 at most before it). The bend's share (rb_k) is read on the path's own upper arm, before it gives:
+		# read after, the give feeds the bend that makes it.
+		# Tried and dropped: the fold first to a set bend over the first degrees of the move (the pace is by the line's
+		# turn, so the fold only came sooner, not further: 26.5); the give let go evenly, (1 - k^2) (its return ends in a
+		# corner as the bend is in: the right arm 63-72 deg/s on screen, st_swing_max)
+		rb = r0 * (1.0 - pow(rb_k, PD_TAKE_TRAIL)) + r1 * rb_k
+		var rr := (rb - r0) * (-PD_TAKE_REACT * (1.0 - rb_k * rb_k) * (1.0 - rb_k * rb_k))
+		if rr.length() > 1e-6:
+			var qr := Quaternion(rr.normalized(), rr.length())
+			e_dir = (qr * e_dir).normalized(); rb = qr * rb
+	rb -= e_dir * rb.dot(e_dir)
+	var aim_e := sh + e_dir * upper_arm_len
+	var aim_w := aim_e + (e_dir.rotated(rb.normalized(), rb.length()) if rb.length() > 1e-6 else e_dir) * forearm_len
+	# (swim r11; critique r10 fault 5: a forearm within 25 deg of straight down for 0.60 s (left) and 0.30 s
+	# (right) as her trunk passed 46-64 deg, "reads as hanging under gravity") ROOT: the forearm's turn from
+	# the trail's (back along her flank) to the float's (forward) lay in the bend's plane carried round with
+	# the upper arm, her sagittal plane, and her trunk's rise turns that plane through plumb while the bend
+	# comes in: in it the forearm has to pass straight down, at her trunk's and her own pace together (the
+	# 25 deg either side of plumb took 0.6 s, and her screen swing is capped at 60 deg/s, so no pace in that
+	# plane clears it). Her arm floats up as an arm in water does: the elbow leads and the hand trails out to
+	# the side, the forearm's turn going round the outside: the upper arm turns out about its own line
+	# (external rotation, the elbow's bend kept) as far as keeps the drawn forearm PD_TAKE_TWIST.y off
+	# plumb (no further: an arm already clear of it is left as drawn), PD_TAKE_TWIST.x at most; in with her
+	# take-up's pace, out as the scull's drawn place takes over (no step in the aim at either end)
+	var fa_d := aim_w - aim_e
+	var tw_ax := e_dir.cross(fa_d)
+	if tw_ax.length() > 1e-5 and fa_d.length() > 1e-5:
+		var tw_s := signf(tw_ax.dot(body_right * side))     # the turn that takes the hand out
+		var f_u := fa_d.normalized()
+		var f_par := e_dir * e_dir.dot(f_u)
+		var f_perp := f_u - f_par
+		# its share down after a turn psi about the upper arm: -f(psi).y = a + b cos psi + c sin psi
+		var t_a := -f_par.y
+		var t_b := -f_perp.y
+		var t_c := -(e_dir.cross(f_perp) * tw_s).y
+		var t_ct := cos(deg_to_rad(PD_TAKE_TWIST.y))
+		var tw_a := 0.0
+		if t_a + t_b > t_ct:
+			var t_r := maxf(1e-6, sqrt(t_b * t_b + t_c * t_c))
+			var t_q := (t_ct - t_a) / t_r
+			tw_a = deg_to_rad(PD_TAKE_TWIST.x) if t_q <= -1.0 else atan2(t_c, t_b) + acos(minf(1.0, t_q))     # the least turn that clears it
+		tw_a = clampf(tw_a, 0.0, deg_to_rad(PD_TAKE_TWIST.x)) * smoothstep(0.0, PD_TAKE_IN, tt) * (1.0 - smoothstep(0.8, 1.0, pp))
+		aim_w = aim_e + fa_d.rotated(e_dir, tw_a * tw_s)
+	return [aim_e, aim_w]
+
+## the take-up's line (the shoulder -> wrist line in her chest's frame, seen from her side, as the trunk's turn: an arm
+## reaching out and forward swings faster there than its line does)
+static func _tk_line(w: Vector3, sh: Vector3, c: Vector3, r: Vector3, a: Vector3, b: Vector3) -> Vector3:
+	var lw := _pd_local(w, c, r, a, b) - _pd_local(sh, c, r, a, b)
+	lw.x = 0.0
+	return lw
+
 static func _pd_local(p: Vector3, c: Vector3, r: Vector3, a: Vector3, b: Vector3) -> Vector3:
 	var q := p - c
 	return Vector3(q.dot(r), q.dot(a), q.dot(b))
@@ -3247,6 +3365,10 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 	var sh0: Vector3 = st.sh
 	var tw0: Vector3 = tw if aim_cut else st.tw
 	var te0: Vector3 = te if aim_cut else st.te
+	# (motion10 r2 elbow) ROOT (2) of the elbows going straight as her take-up begins: a cut aim has no speed to feed
+	# forward, and none was taken as NONE IN THE WORLD: the tone's damping (2 sqrt(k): 24 /s at the take-up's tone) braked
+	# the arm against the water for that tick while she carried on (0.8 m/s: the wrist 3.5 cm behind its aim after one 20
+	# Hz tick, 0.3 cm at 120 Hz). A cut aim keeps her shoulder's speed: it is hers
 	if aim_cut and not thalassa_exact and not take_stale_fault:
 		tw0 = tw - (sh - sh0); te0 = te - (sh - sh0)
 	var vsh := (sh - sh0) / dt
@@ -5065,6 +5187,12 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 						or (tk == null and not tk_slow and pt < 0.0 and k0 <= PD_TAKE_K and k_tone > 2.0 * PD_TAKE_K and pd_on > 0.3 and _pd.has(side)) \
 						or (tk != null and tk.slow and not tk_slow):
 					var st0: Dictionary = _pd[side]
+					# (motion10 r2 elbow) ROOT of both elbows going straight the tick her take-up begins (B101 47.90 s at 20 Hz: 18.5
+					# -> 12.7 deg in two ticks, -43 deg/s; 16.2 at 120 Hz: the two rates then took the arm up from different
+					# places, the upper arm 4 deg apart) (1) "where the arm is" was the pendulum's place in the WORLD a step ago
+					# read against THIS step's chest: at 0.8 m/s she has moved 4 cm in a 20 Hz tick, and the aim began that far
+					# behind the arm (the upper arm's lift 19.4 -> 12.8 deg). It is read in the frame the pendulum left it in.
+					# (2) see _arm_pendulum: on the tick the aim is cut it stood still in the world
 					var tk_c := chest_pos; var tk_r := body_right; var tk_a := body_axis_y; var tk_b := body_belly
 					if st0.has("cr") and not thalassa_exact and not take_stale_fault:
 						tk_c = (st0.sh as Vector3) + (st0.cr as Vector3); tk_r = st0.br; tk_b = st0.bb
@@ -5076,131 +5204,73 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 					tk = null; aim_cut = true     # let go again
 				if tk != null:
 					var tu := smoothstep(0.0, tk.d, tk.t)
-					if tk.slow:
-						# (swim r10) paced (PD_TAKE_PACE): her own lift is what the world's swing leaves, the shoulder -> wrist
-						# line's turn per unit of the move read off its last step (tk.k, deg; the bend makes it uneven); into
-						# the posture first, the scull's drawn place taken over at its end
-						if tk.k <= 0.0:
-							var w0s := _pd_local(_pd_world(tk.w, chest_pos, body_right, body_axis_y, body_belly), chest_pos, body_right, body_axis_y, body_belly) - _pd_local(sh, chest_pos, body_right, body_axis_y, body_belly)
-							var w1s := _pd_local(r_ik.eff, chest_pos, body_right, body_axis_y, body_belly) - _pd_local(sh, chest_pos, body_right, body_axis_y, body_belly)
-							w0s.x = 0.0; w1s.x = 0.0
-							tk.k = maxf(10.0, rad_to_deg(w0s.angle_to(w1s)) if w0s.length() > 1e-4 and w1s.length() > 1e-4 else 10.0)
-						var pc: Vector3 = PD_TAKE_PACE_R if side > 0.0 else PD_TAKE_PACE     # (swim r11) handed (PD_TAKE_PACE_R)
-						var pace := clampf(pc.x - maxf(0.0, _tk_w), pc.y, pc.z) * smoothstep(0.0, PD_TAKE_IN, tk.t)
-						if tk.p > 0.8: pace *= maxf(0.15, (1.0 - tk.p) / 0.2)
-						tk.p = minf(1.0, tk.p + pace * pd_dt / tk.k)
-						tu = tk.p
-						var rw := smoothstep(0.8, 1.0, tk.p)     # (the drawn place, its handedness with it, once the arm is up: from 0.6 the right elbow went out as the hand still passed the hip on the front film)
-						aim_w = r_ik.eff.lerp(aim_w, rw); aim_e = r_ik.mid.lerp(aim_e, rw)
 					var tw0 := _pd_world(tk.w, chest_pos, body_right, body_axis_y, body_belly)
 					var te0 := _pd_world(tk.e, chest_pos, body_right, body_axis_y, body_belly)
 					if tk.slow:
-						# (swim r9) ROOT of the let-go take-up's late swing (76 deg/s on screen; critique r8 fault 4 asks 60 at
-						# most): its aim ran a straight line in her chest's frame, from the hand at her side to the hand in
-						# front of her chest. Seen from the shoulder most of that line's turn comes at its end, where it
-						# passes nearest the shoulder: the last third of the move swung 60 % of the arm's turn, as her trunk
-						# turned fastest. The aim swings round the shoulder now (the reach eased between), its turn paced
-						# (swim r10; critique r9 fault 1: "the shoulder floats the upper arm forward first, and the elbow bends
-						# only after the hand has passed the hip line") the upper arm swings round the shoulder from where it was
-						# to the posture's; the forearm's turn off it (axis x angle, carried round with it) goes from the arm's own
-						# as the take-up began (the trail's: a soft bend, the elbow bowed out) to the posture's (the float's: 80
-						# deg, the elbow out and down) as the upper arm lifts off the trunk's line, as the relaxed elbow's bend
-						# does (_arm_pendulum, PD_ELBOW_UP). (Round 9's aim swung the hand round the shoulder with its reach
-						# eased between: near the straight arm a cm of reach is many degrees of bend, so the take-up's start
-						# straightened the trailing elbow 17 -> 6 deg and the reach's easing later folded it 25 -> 70 deg in
-						# 0.4 s; bent in the trail's plane the elbow went out with the hand at the hip)
-						var e0 := (te0 - sh).normalized()
-						var e1 := (aim_e - sh).normalized()
-						var e_dir := e0.slerp(e1, tu)
-						var f0 := tw0 - te0
-						var f1 := aim_w - aim_e
-						var r0 := Quaternion(e0, e_dir) * (e0.cross(f0).normalized() * e0.angle_to(f0)) if e0.cross(f0).length() > 1e-6 else Vector3.ZERO
-						var r1 := Quaternion(e1, e_dir) * (e1.cross(f1).normalized() * e1.angle_to(f1)) if e1.cross(f1).length() > 1e-6 else Vector3.ZERO
-						# (the bend comes in from PD_ELBOW_UP.x of lift to the posture's own: all the way up, not all at once)
-						# (swim r10: over PD_TAKE_BEND past the trail's own lift, at most to the posture's: round 9's PD_ELBOW_UP
-						# with the posture's 40 deg lift left the elbow at 29-41 deg as the arm crossed plumb on screen,
-						# critique r9 fault 6 asks 45 or more)
-						var tdn := (pelvis_pos - chest_pos).normalized()
-						var lift0 := e0.angle_to(tdn) + PD_TAKE_BEND.x
-						var lift1 := maxf(lift0 + 0.05, minf(lift0 + PD_TAKE_BEND.y, e1.angle_to(tdn)))
-						var rb_k := smoothstep(lift0, lift1, e_dir.angle_to(tdn))
-						if not thalassa_exact and not elbow_ramp_fault:
-							# (motion10 r2b: the span on this body's own hip line, _lengths_changed; and the forearm's turn goes
-							# with the upper arm's lift evenly, a share of bend for a share of lift: the lift itself starts from
-							# rest. Tried and dropped: the bend fastest at the lift's start, 1 - (1 - x)^2, which swung the arm's
-							# line 30.7 deg off her flank at 120 Hz, J71 arm_out_max; the bend by the hand's own place against the
-							# hip line, which feeds on itself, the bend lifting the hand: flung, 95-123 deg/s)
-							lift1 = maxf(lift0 + 0.05, minf(lift0 + PD_TAKE_BEND.y * _pd_take_k, e1.angle_to(tdn)))
-							rb_k = clampf((e_dir.angle_to(tdn) - lift0) / (lift1 - lift0), 0.0, 1.0)
-							if not take_fold_fault:
-								var fd := r1 - r0
-								var fq_a := fd.length_squared(); var fq_b := 2.0 * r0.dot(fd); var fq_c := r0.length_squared() - PD_TAKE_FOLD.x * PD_TAKE_FOLD.x
-								var k_f := 0.0
-								if fq_c < 0.0 and fq_a > 1e-8: k_f = clampf((-fq_b + sqrt(maxf(0.0, fq_b * fq_b - 4.0 * fq_a * fq_c))) / (2.0 * fq_a), 0.0, 1.0)
-								var fx := clampf(e0.angle_to(e_dir) / PD_TAKE_FOLD.y, 0.0, 1.0)
-								var k_fold := k_f * (1.0 - (1.0 - fx) * (1.0 - fx))
-								rb_k = k_fold + (1.0 - k_fold) * rb_k
-						var rb := r0.lerp(r1, rb_k)
-						if not thalassa_exact and not take_fold_fault:
-							var x_ := OS.get_environment("EL_S").to_float() if OS.has_environment("EL_S") else 2.0
-							rb = r0 * (1.0 - pow(rb_k, x_)) + r1 * rb_k
-							var c_ := OS.get_environment("EL_C").to_float() if OS.has_environment("EL_C") else 0.0
-							var n_ := OS.get_environment("EL_N").to_float() if OS.has_environment("EL_N") else 2.0
-							var m_ := OS.get_environment("EL_M").to_float() if OS.has_environment("EL_M") else 2.0
-							var rr := (rb - r0) * (-c_ * pow(1.0 - pow(rb_k, n_), m_))
-							if rr.length() > 1e-6:
-								var qr := Quaternion(rr.normalized(), rr.length())
-								e_dir = (qr * e_dir).normalized(); rb = qr * rb
-						rb -= e_dir * rb.dot(e_dir)
-						aim_e = sh + e_dir * upper_arm_len
-						aim_w = aim_e + (e_dir.rotated(rb.normalized(), rb.length()) if rb.length() > 1e-6 else e_dir) * forearm_len
-						# (swim r11; critique r10 fault 5: a forearm within 25 deg of straight down for 0.60 s (left) and 0.30 s
-						# (right) as her trunk passed 46-64 deg, "reads as hanging under gravity") ROOT: the forearm's turn from
-						# the trail's (back along her flank) to the float's (forward) lay in the bend's plane carried round with
-						# the upper arm, her sagittal plane, and her trunk's rise turns that plane through plumb while the bend
-						# comes in: in it the forearm has to pass straight down, at her trunk's and her own pace together (the
-						# 25 deg either side of plumb took 0.6 s, and her screen swing is capped at 60 deg/s, so no pace in that
-						# plane clears it). Her arm floats up as an arm in water does: the elbow leads and the hand trails out to
-						# the side, the forearm's turn going round the outside: the upper arm turns out about its own line
-						# (external rotation, the elbow's bend kept) as far as keeps the drawn forearm PD_TAKE_TWIST.y off
-						# plumb (no further: an arm already clear of it is left as drawn), PD_TAKE_TWIST.x at most; in with her
-						# take-up's pace, out as the scull's drawn place takes over (no step in the aim at either end)
-						var fa_d := aim_w - aim_e
-						var tw_ax := e_dir.cross(fa_d)
-						if tw_ax.length() > 1e-5 and fa_d.length() > 1e-5:
-							var tw_s := signf(tw_ax.dot(body_right * side))     # the turn that takes the hand out
-							var f_u := fa_d.normalized()
-							var f_par := e_dir * e_dir.dot(f_u)
-							var f_perp := f_u - f_par
-							# its share down after a turn psi about the upper arm: -f(psi).y = a + b cos psi + c sin psi
-							var t_a := -f_par.y
-							var t_b := -f_perp.y
-							var t_c := -(e_dir.cross(f_perp) * tw_s).y
-							var t_ct := cos(deg_to_rad(PD_TAKE_TWIST.y))
-							var tw_a := 0.0
-							if t_a + t_b > t_ct:
-								var t_r := maxf(1e-6, sqrt(t_b * t_b + t_c * t_c))
-								var t_q := (t_ct - t_a) / t_r
-								tw_a = deg_to_rad(PD_TAKE_TWIST.x) if t_q <= -1.0 else atan2(t_c, t_b) + acos(minf(1.0, t_q))     # the least turn that clears it
-							tw_a = clampf(tw_a, 0.0, deg_to_rad(PD_TAKE_TWIST.x)) * smoothstep(0.0, PD_TAKE_IN, tk.t) * (1.0 - smoothstep(0.8, 1.0, tk.p))
-							aim_w = aim_e + fa_d.rotated(e_dir, tw_a * tw_s)
+						# (swim r10) paced (PD_TAKE_PACE): her own lift is what the world's swing leaves, the shoulder -> wrist
+						# line's turn per unit of the move (tk.k, deg; the bend makes it uneven); into the posture first, the
+						# scull's drawn place taken over at its end
+						var tk_tdn := (pelvis_pos - chest_pos).normalized()
+						var tk_in := [side, sh, te0, tw0, r_ik.mid, r_ik.eff, aim_e, aim_w, tk_tdn, body_right]
+						var pc: Vector3 = PD_TAKE_PACE_R if side > 0.0 else PD_TAKE_PACE     # (swim r11) handed (PD_TAKE_PACE_R)
+						if thalassa_exact or take_fold_fault:
+							# (round 10's and 11's: the turn per unit of the move read off the last step and eased, PD_TAKE_K_EASE)
+							if tk.k <= 0.0:
+								var w0s := _pd_local(_pd_world(tk.w, chest_pos, body_right, body_axis_y, body_belly), chest_pos, body_right, body_axis_y, body_belly) - _pd_local(sh, chest_pos, body_right, body_axis_y, body_belly)
+								var w1s := _pd_local(r_ik.eff, chest_pos, body_right, body_axis_y, body_belly) - _pd_local(sh, chest_pos, body_right, body_axis_y, body_belly)
+								w0s.x = 0.0; w1s.x = 0.0
+								tk.k = maxf(10.0, rad_to_deg(w0s.angle_to(w1s)) if w0s.length() > 1e-4 and w1s.length() > 1e-4 else 10.0)
+							var pace := clampf(pc.x - maxf(0.0, _tk_w), pc.y, pc.z) * smoothstep(0.0, PD_TAKE_IN, tk.t)
+							if tk.p > 0.8: pace *= maxf(0.15, (1.0 - tk.p) / 0.2)
+							tk.p = minf(1.0, tk.p + pace * pd_dt / tk.k)
+						else:
+							# (motion10 r2 elbow) ROOT of an arm swinging past her pace (J71 st_swing_max 60-71 deg/s once the fold
+							# leads, see _tk_path): the turn per unit of the move was read off the LAST step's aim and eased
+							# (PD_TAKE_K_EASE, 0.05 s late), and it changes fast where the fold's share of the line's turn does (53
+							# -> 134 deg in 0.3 s, 400 -> 57 as the bend is in): the move ran a step ahead of its own pace each time
+							# it steepened (and hung, 57 -> 31 deg/s for 0.1 s, as it eased). It is read off the path itself now,
+							# where the move stands (the line a small step on against the line here), stepped at PD_TAKE_STEP
+							# whatever the tick
+							# (what else turns the line in her chest's frame, the posture laid level as her trunk rights, the twist coming
+							# in with time: the line where the move stood, now against a step ago, deg/s toward the move's own turn)
+							var l_0 := _tk_line(_tk_path(tk.p, tk.t, tk_in)[1], sh, chest_pos, body_right, body_axis_y, body_belly)
+							var l_1 := _tk_line(_tk_path(tk.p + PD_TAKE_DP, tk.t, tk_in)[1], sh, chest_pos, body_right, body_axis_y, body_belly)
+							var tk_sp := signf(l_0.y * l_1.z - l_0.z * l_1.y)
+							var tk_wt := 0.0
+							if tk.lw.length() > 1e-4 and l_0.length() > 1e-4:
+								tk_wt = tk_sp * rad_to_deg(atan2(tk.lw.y * l_0.z - tk.lw.z * l_0.y, tk.lw.dot(l_0))) / pd_dt
+							var tk_n := maxi(1, ceili(pd_dt / PD_TAKE_STEP - 1e-6))
+							var tk_h := pd_dt / tk_n
+							for tk_i in tk_n:
+								var tt: float = tk.t + tk_h * tk_i
+								var l_a := _tk_line(_tk_path(tk.p, tt, tk_in)[1], sh, chest_pos, body_right, body_axis_y, body_belly)
+								var l_b := _tk_line(_tk_path(tk.p + PD_TAKE_DP, tt, tk_in)[1], sh, chest_pos, body_right, body_axis_y, body_belly)
+								tk.k = clampf(rad_to_deg(l_a.angle_to(l_b)) / PD_TAKE_DP if l_a.length() > 1e-4 and l_b.length() > 1e-4 else 400.0, 5.0, 4000.0)
+								var pace_i := clampf(pc.x - maxf(0.0, _tk_w), pc.y, pc.z) * smoothstep(0.0, PD_TAKE_IN, tt)
+								if tk.p > 0.8: pace_i *= maxf(0.15, (1.0 - tk.p) / 0.2)
+								tk.p = minf(1.0, tk.p + maxf(0.0, pace_i - tk_wt * smoothstep(0.0, PD_TAKE_IN, tt)) * tk_h / tk.k)
+							tk.wt = tk_wt
+						tu = tk.p
+						var tk_o := _tk_path(tk.p, tk.t, tk_in)
+						aim_e = tk_o[0]; aim_w = tk_o[1]
 						# the elbow's side is the aim's (the pendulum turns its elbow toward it: the hold's pole was the trail's)
 						var ua_w := (aim_w - sh).normalized()
 						var e_off := (aim_e - sh) - ua_w * (aim_e - sh).dot(ua_w)
 						if e_off.length() > 1e-4: pole = aim_e + e_off.normalized() * 0.30
+						if not (thalassa_exact or take_fold_fault):
+							tk.lw = _tk_line(aim_w, sh, chest_pos, body_right, body_axis_y, body_belly)
+						else:
+							# (swim r10) the aim line's turn this step, in her chest's frame seen from her side, over the move's step: deg per unit
+							# (swim r11: the estimate eased 0.3 a step, three times slower in time at 20 Hz than at 60, so on its
+							# first guess (low) the take-up began fast at 20 Hz: the left arm 55 deg/s on screen at 48.4 s in B101
+							# against 48 at 60 Hz (51 now). It eases at PD_TAKE_K_EASE per second: 0.3 a step at 60 Hz, as before)
+							var lw := _tk_line(aim_w, sh, chest_pos, body_right, body_axis_y, body_belly)
+							var dp: float = tk.p - tk.get("p0", 0.0)
+							if tk.lw.length() > 1e-4 and dp > 1e-5:
+								tk.k = clampf(lerpf(tk.k, rad_to_deg(tk.lw.angle_to(lw)) / dp, BM.expk(PD_TAKE_K_EASE, pd_dt)), 5.0, 400.0)
+							tk.lw = lw; tk.p0 = tk.p
 					else:
 						aim_w = tw0.lerp(aim_w, tu); aim_e = te0.lerp(aim_e, tu)
-					if tk.slow:
-						# (swim r10) the aim line's turn this step, in her chest's frame seen from her side, over the move's step: deg per unit
-						var lw := _pd_local(aim_w, chest_pos, body_right, body_axis_y, body_belly) - _pd_local(sh, chest_pos, body_right, body_axis_y, body_belly)
-						lw.x = 0.0     # (seen from her side, as the trunk's turn: an arm reaching out and forward swings faster there than its line does)
-						var dp: float = tk.p - tk.get("p0", 0.0)
-						# (swim r11: the estimate eased 0.3 a step, three times slower in time at 20 Hz than at 60, so on its
-						# first guess (low) the take-up began fast at 20 Hz: the left arm 55 deg/s on screen at 48.4 s in B101
-						# against 48 at 60 Hz (51 now). It eases at PD_TAKE_K_EASE per second: 0.3 a step at 60 Hz, as before)
-						if tk.lw.length() > 1e-4 and dp > 1e-5:
-							tk.k = clampf(lerpf(tk.k, rad_to_deg(tk.lw.angle_to(lw)) / dp, BM.expk(PD_TAKE_K_EASE, pd_dt)), 5.0, 400.0)
-						tk.lw = lw; tk.p0 = tk.p
 					tk.t += pd_dt
 					if tk.t >= tk.d or (tk.slow and tk.p >= 0.999): tk = null
 				_pd_tk[side] = tk
