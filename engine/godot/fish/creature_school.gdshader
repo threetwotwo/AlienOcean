@@ -437,7 +437,7 @@ void fragment() {
 		vec3 ft = mix(belly_tint, flank_tint, flank_mint);
 		EMISSION += cl_finfl * face * mix(ft, vec3(dot(ft, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral) * cl_tone * creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
 	}
-	if (mir_spread > 0.0 && silver > 0.0 && cl_wpos.y < water_y) {
+	if (mir_spread > 0.0 && silver > 0.0 && (cl_wpos.y < water_y || w_box_radiance(cl_wpos, vec3(0.0, 1.0, 0.0)).x >= 0.0)) {
 		// round A6: the flank's platelet scatter (see mir_spread): the side's own share of the water's light (a vertical platelet:
 		// creature_fill_veiled at up 0.5, one value for the whole side; t1, following the smooth facing, lit only the lower flank and
 		// left a dark mid stripe), on the mirror at body scale (belly_bias mips: the coat's countershade line and specks are not
@@ -448,6 +448,8 @@ void fragment() {
 		cb = mix(cb, vec3(dot(cb, vec3(0.2126, 0.7152, 0.0722))), mirror_neutral);   // round A12
 		float face = smoothstep(belly_face.x, belly_face.y, abs(dot(normalize(cl_wn), normalize(INV_VIEW_MATRIX[3].xyz - cl_wpos))));
 		vec3 es = creature_fill_veiled(max(water_y - cl_wpos.y, 0.0), 0.5);
+		vec3 bxs = w_box_radiance(cl_wpos, normalize(vec3(cl_wn.x, 0.0, cl_wn.z) + vec3(1e-4, 0.0, 0.0)));   // a tank: its light, level
+		if (bxs.x >= 0.0) es = bxs;
 		EMISSION += mir_spread * mix(face * cl_flank, 1.0, mir_spread_open) * svb * cb * es;
 	}
 	if (cl_own_fill > 0.5) {
@@ -455,6 +457,10 @@ void fragment() {
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
 		float z = max(water_y - cl_wpos.y, 0.0);
 		vec3 fl = cl_wpos.y < water_y ? creature_fill_veiled(z, 0.5 + 0.5 * wn.y) * cl_amb : water_amb_ref;
+		// inside an enclosed water (an aquarium tank, above the world's water) the fill is that tank's light along the normal, not
+		// the lagoon's reference: Godot's ambient (the tank's probe) sees ALBEDO 0 here, so fish in a dark tank read black (19 Dec)
+		vec3 bxf = w_box_radiance(cl_wpos, wn);
+		if (bxf.x >= 0.0) fl = bxf * cl_amb;
 		EMISSION += cl_dalb * fl * AO;
 		ALBEDO = vec3(0.0);
 		// the dielectric's own reflection of the water where the mirror isn't, in place of Godot's GI reflection (SPECULAR 0). Skin

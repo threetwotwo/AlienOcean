@@ -85,7 +85,9 @@ func _ready() -> void:
 	_amb_nits = m * ambient_k
 	probe.ambient_color_energy = _amb_nits * WorldRoot.live_exposure
 	if slot >= 0:   # the same light for what mirrors the water (look/water_physics.gdshaderinc w_box_radiance)
-		RenderingServer.global_shader_parameter_set("water_box%d_light" % slot, Vector4(amb.x, amb.y, amb.z, 0.0) * ambient_k)
+		# w = the light just under the surface over the ambient (the lit surface a mirror sees looking up: w_box_radiance)
+		var ak := maxf(amb.y * ambient_k, 1e-6)
+		RenderingServer.global_shader_parameter_set("water_box%d_light" % slot, Vector4(amb.x * ambient_k, amb.y * ambient_k, amb.z * ambient_k, top_light.y / ak))
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.cull_mask = 0   # ambient only: the probe draws nothing into its cubemap (the glass and lights reflect by their own paths)
 	add_child(probe)
