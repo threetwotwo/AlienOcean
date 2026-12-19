@@ -2233,8 +2233,13 @@ def round9(path, t_push=6.0, t_turn_rel=47.0):
     out["st_right_on_s"] = round(((on[-1] if on else r0) - r0) * dt, 2)
     a20 = next((i for i in range(ip, n) if rate[i] <= 20.0), n - 1); a5 = next((i for i in range(a20, n) if rate[i] <= 5.0), n - 1)
     out["st_ease_s"] = round((a5 - a20) * dt, 2)
+    # (Gary 19 Dec 06:31Z, R14 card "Measure over a full breath"; AUDIT_LOG 19 Dec) the float is the median over the
+    # last 4 s: her trunk sways 1.8-1.9 deg with each hover breath, and a 1 s window read one phase of that sway as
+    # overshoot (the same dump cut 0-2 s sooner read 1.07-1.88; over 4 s 1.13-1.30). The 1.5 limit is unchanged
+    # (only st_over reads it: the card asked about the overshoot; the float's time and way below keep the 1 s end)
+    fin4 = float(np.median(ts[max(r0, n - int(4.0 / dt)):]))
     fin = float(np.median(ts[max(r0, n - int(1.0 / dt)):]))
-    out["st_over"] = round(float(fin - ts[ip:].min()), 1)
+    out["st_over"] = round(float(fin4 - ts[ip:].min()), 1)
     # (the critique's float: the trunk within 3 deg of its end and the centre of mass under 0.1 m/s, first; r9's own
     # first cut, within 10 deg and staying, passed 0.5 s early)
     ifl = next((i for i in range(r0, n) if abs(ts[i] - fin) < 3.0 and vc[i] < 0.1), n - 1)
