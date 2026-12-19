@@ -943,6 +943,7 @@ func _start_next() -> bool:
 	if fault == "surfpull": rig.surf_pull_fault = true     # (motion10 r2b) planted: at the surface the pitch spring pulls with all its stiffness (main's)
 	if fault == "driftcarve": rig.drift_carve_fault = true     # (motion10 r2b) planted: the drift's curve on her spine is m of carve (J71 turn exit curve_held_s)
 	if fault == "elbowramp": rig.elbow_ramp_fault = true     # (motion10 r2b) planted: the take-up's bend comes in over Thalassa's span of lift, eased in (J71 turn-release arms arm_elbow_min)
+	if fault == "takestale": rig.take_stale_fault = true     # (motion10 r2 elbow) planted: the take-up starts from the arm's last place in the world read against this tick's chest (J71 turn-release arms arm_elbow_min)
 	if fault == "treadstep": rig.tread_step_fault = true     # (motion10 r2b) planted: the rig's tread share is the motor's eased one as it is (round 2's)
 	if fault == "airline": rig.air_line_fault = true     # (motion10 r2) planted: over the water her pitch's goal is her velocity's line, her arc's (round 1's: J136 / J137 on B25, B27, B47)
 	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)

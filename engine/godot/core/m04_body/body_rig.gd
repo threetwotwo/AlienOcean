@@ -3163,6 +3163,7 @@ const PD_ELBOW := Vector2(1.25, 160.0)         # a relaxed elbow: its bend (rad:
 var _pd_carry := 0.0                             # 0..1: (r3 flow, T5) the arm is carried clear of the unfelt sand this frame (it keeps its elbow's side, _arm_pendulum)
 const PD_SH_UP := 0.044                         # m: the shoulder joint over the chest joint along the trunk (the swim pose's)
 var _pd_take_k := 1.0                           # (motion10 r2b) PD_TAKE_BEND.y on this body: the lift at which its soft arm's hand passes its hip line, over Thalassa's (_lengths_changed)
+var take_stale_fault := false                   # planted fault (tests --fault takestale)
 var elbow_ramp_fault := false                   # planted fault (tests --fault elbowramp): the take-up's bend comes in over Thalassa's span of lift, eased in (round 10's)
 ## the lift (rad, the shoulder -> wrist line off the trunk's line down) at which a soft arm's hand (elbow bent
 ## PD_ELBOW_LOW) is level with the hips, l_sh m down the trunk from the shoulder
@@ -3244,6 +3245,8 @@ func _arm_pendulum(side: float, sh: Vector3, tw: Vector3, te: Vector3, pole: Vec
 	var sh0: Vector3 = st.sh
 	var tw0: Vector3 = tw if aim_cut else st.tw
 	var te0: Vector3 = te if aim_cut else st.te
+	if aim_cut and not thalassa_exact and not take_stale_fault:
+		tw0 = tw - (sh - sh0); te0 = te - (sh - sh0)
 	var vsh := (sh - sh0) / dt
 	var vtw := (tw - tw0) / dt
 	var vte := (te - te0) / dt
@@ -5060,7 +5063,11 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 						or (tk == null and not tk_slow and pt < 0.0 and k0 <= PD_TAKE_K and k_tone > 2.0 * PD_TAKE_K and pd_on > 0.3 and _pd.has(side)) \
 						or (tk != null and tk.slow and not tk_slow):
 					var st0: Dictionary = _pd[side]
-					tk = {"t": -PD_TAKE_LAG if (tk_slow and side < 0.0) else 0.0, "e": _pd_local(st0.e, chest_pos, body_right, body_axis_y, body_belly), "w": _pd_local(st0.w, chest_pos, body_right, body_axis_y, body_belly),
+					var tk_c := chest_pos; var tk_r := body_right; var tk_a := body_axis_y; var tk_b := body_belly
+					if st0.has("cr") and not thalassa_exact and not take_stale_fault:
+						tk_c = (st0.sh as Vector3) + (st0.cr as Vector3); tk_r = st0.br; tk_b = st0.bb
+						tk_a = tk_r.cross(tk_b).normalized() * signf(body_axis_y.dot(body_right.cross(body_belly)))
+					tk = {"t": -PD_TAKE_LAG if (tk_slow and side < 0.0) else 0.0, "e": _pd_local(st0.e, tk_c, tk_r, tk_a, tk_b), "w": _pd_local(st0.w, tk_c, tk_r, tk_a, tk_b),
 						"slow": tk_slow, "d": PD_TAKE.y if tk_slow else (PD_TAKE.z if not thalassa_exact else PD_TAKE.y), "p": 0.0, "k": 0.0, "lw": Vector3.ZERO}
 					aim_cut = true
 				if tk != null and act < PD_TAKE.x * 0.5:
