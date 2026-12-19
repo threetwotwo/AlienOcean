@@ -169,8 +169,8 @@ func _place(idx: int, r: Array, sy: float) -> Dictionary:
 	# 19 Dec (in-game critic gc087, gate "faceted grey colony" = leather 798 drawn 2.01x its largest grown class): a colony past its kind's
 	# largest grown class is drawn at most STRETCH_MAX x that mesh, so the maker's folds and facets are never blown up into crumpled paper;
 	# its radius follows (seat check, windows, outline all see the drawn size). Root of the gap: the maker's size ceiling per kind
-	# (cups 3.4x, leather 2.0x); off by default until its own blind pair (--stretch_max 1.6).
-	var smax := float(args.get("stretch_max", "0"))
+	# (cups 3.4x, leather 2.0x); default 1.6 (in-game check c080s 19 Dec: correctness fix), --stretch_max 0 = off.
+	var smax := float(args.get("stretch_max", "1.6"))
 	if smax > 0.0 and s > smax:
 		s = smax; rad = s * maxf(float(ent.D), 0.01) / (2.0 * DRAW); stretch_capped += 1
 	return {"kind": kind, "rad": rad, "p": p, "n": n_sg, "tilt": tilt, "name": name, "wkey": wkey, "ent": ent, "rs": rs, "s": s, "a": a}
