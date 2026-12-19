@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (19 Dec 2026, key frame lead): coral v109 staghorns (lagoon_v8 0.4.23)
+- Blind pair gc109 vs v107 (two Fable critics, labels swapped; key/gate/wide): v109 preferred on all 3 views in both runs
+  (plans/look/v8/critic/critic_gc109_coral_v109.md). Staghorn keeps v107's forks with ~30 % thicker trunks, 6-10 stems per
+  colony and cool limbs to cream tips; reads as one mass in the reef's form language. lagoon_v8.json: 7 names _v107 -> _v109;
+  3 GLBs locked (coral thread 85jie2 774b096). v108 (thicker still) was split. FALLBACK: main d47017f.
+
 ## 0.6.0-dev (19 Dec 2026, key frame lead): coral v107 staghorns + fans (lagoon_v8 0.4.21)
 - Blind pair gc107 vs v106 (two Fable critics, labels swapped; key/gate/wide): v107 preferred on all 3 views in both runs
   (plans/look/v8/critic/critic_gc107_coral_v107.md). Forked, round-tipped staghorn colonies replace the flat-cut tubes.
