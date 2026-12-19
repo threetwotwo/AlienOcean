@@ -1524,6 +1524,9 @@ var arm_corr_prev := {"L": NAN, "R": NAN}
 const ARM_CORR_RATE := 4.0
 var arm_thigh_drive := 1.0        # (motion hybrid lever 1) 1: the arm swings against the thigh; 0: against the foot (old)
 const HOLD_SLOPE_MAX := 1.48       # rise over run of the steepest ground she walks (its normal's y 0.56, Thalassa's): a planted contact held in place slides along no steeper ground
+var step_lower := true             # (motion10 r2 b12) stepping down she lowers herself on the leg she stands on through the whole swing; tests: false, her hips come down with the foot's sole plan alone (stress --fault steplunge)
+const STEP_LOWER_MIN := Vector2(0.03, 0.10)     # m: a landing this far under the ground the foot left is a step down
+const STEP_LOWER_T := Vector2(0.0, 0.9)         # of the swing: the lowering's span
 var hold_ground := true            # (motion10 r2 reds) a planted foot's contact, held where it touched down, takes its ground's height with it; tests: false, the ankle is moved level (stress --fault holdlevel: the sole left in the air down a slope, J159)
 const PIVOT_REACH := 0.12         # m: the most a planted ankle is moved to hold its ball or heel in place (rolled to ROCKER_MAX the ankle is 10.6 cm ahead of where it stood; 0.08 let the ball slide back past 45 deg)
 const WALK_DS_DROP := 0.022       # m the hip sinks into a walk's double support (CMU walks: ~0.03 leg)
@@ -7126,6 +7129,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# stretched past its length: the foot floated up and dragged. A foot behind her gets up to 7 cm for its heel
 		# rising (the toe pivot), so ordinary walking is unchanged.
 		var need := 0.0
+		var need_low := 0.0     # (STEP DOWN) how far she has lowered herself on the leg she stands on, by the swing's clock
 		var swing_now := {}     # each swinging foot's sole as its plan has it this tick
 		# (only while her legs stand on ground: off a ledge into the water, not airborne and not grounded either, the walk
 		# pose fades to the swim and its feet were set on the floor 1.7 m under her eye; the pelvis was brought down to
@@ -7189,9 +7193,19 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						var lack: float = a_up + hip2.y - (g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz))
 						push = asin(clampf(lack / (0.11 + fd_ball), 0.0, sin(PUSH_MAX))) * smoothstep(0.03, 0.08, g_o - g2) * smoothstep(0.15, 0.40, Vector2(pelv_fwd.x, pelv_fwd.z).dot(s.shore_vel_xz)) * (1.0 - smoothstep(0.6, 1.6, absf(float(s.shore_yaw_rate))))
 				world_foot_placer.push_pk[pk_k] = push
+				if step_lower and fst2.stepping:
+					var fpl: FootPlacer.Foot = world_foot_placer.feet[pk_k]
+					var drop_w: float = smoothstep(STEP_LOWER_MIN.x, STEP_LOWER_MIN.y, float(fpl.g0) - float(fpl.g1))
+					if drop_w > 0.0 and is_finite(fpl.g1):
+						var rem_l: float = maxf(0.0, (1.0 - fpl.t) * fpl.dur)
+						var hz_l := Vector2(hip2.x + s.shore_vel_xz.x * rem_l - fpl.to.x, hip2.z + s.shore_vel_xz.y * rem_l - fpl.to.z).length()
+						if hz_l < reach:
+							var land_y: float = float(fpl.g1) + 0.052 + fd_ank + sqrt(reach * reach - hz_l * hz_l)
+							need_low = maxf(need_low, (hip2.y - land_y) * drop_w * smoothstep(STEP_LOWER_T.x, STEP_LOWER_T.y, fpl.t))
 				if horiz >= reach: continue
 				var max_y := g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz)
 				need = maxf(need, hip2.y - max_y)
+		need = maxf(need, need_low)
 		need = maxf(need, 0.0)
 		# (SWING PLAN) and the pelvis is held up by her legs: it is no lower than either leg folds (knee at its limit).
 		# Asked down 25 cm for a foot on its way two treads down, the hip was 32 cm over the tread the other foot stood on
