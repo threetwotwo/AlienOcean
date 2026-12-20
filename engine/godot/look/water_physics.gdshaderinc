@@ -222,6 +222,7 @@ global uniform float water_zref;
 // same for rock lips, ground, bodies (GI's bounce under an overhang was too weak: the arch-top lip read L* 20). Nits, x ALBEDO
 // into EMISSION, as w_fill. ny = the world normal's y. 0 outside style A.
 global uniform float water_nemo_bounce_k;   // lever AO_NEMO_BOUNCE=k (look thread 20 Dec): the explicit bounce x k (1 = today; SDFGI already carries the sand's bounce)
+global uniform float water_diag_albedo;   // AO_DIAG_ALBEDO=1: rock / seabed / ground draw their paint only (albedo pass, engine-gap step 2)
 global uniform float water_top_warm;   // lever AO_TOP_WARM=0 (engine-gap step 1, 20 Dec): style A's top terms on rock (warm top light, far boost of the net) off; 1 = today
 global uniform float water_bounce_cream;   // lever AO_BOUNCE_CREAM: 1 = the bounce carries the sand's cream sunlight, 0 = today
 vec3 w_nemo_bounce(float z, float ny) {

@@ -125,6 +125,7 @@ void fragment() {
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
+	vec3 diag_alb = ALBEDO;
 	if (water_fill_ao > 0.5) {
 		AO = min(min(AO, screen_ao(SCREEN_UV)), aob);
 		ALBEDO *= w_fill_ratio(z, up);
@@ -133,6 +134,7 @@ void fragment() {
 		AO = 0.0;
 	}
 	EMISSION += nemo_b * aob * screen_ao(SCREEN_UV);
+	if (water_diag_albedo > 0.5) { EMISSION = diag_alb * 0.5 / max(water_exposure, 1e-12); ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }   // AO_DIAG_ALBEDO=1 (engine-gap step 2): the paint alone, linear x 0.5, no light
 }
 
 void light() {
