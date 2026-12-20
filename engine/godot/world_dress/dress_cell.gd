@@ -314,7 +314,14 @@ var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lev
 func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 	var rep := {"seated": 0, "no_ground": 0, "dy": []}
 	var moved := _moved   # body RID -> dy this pass: the physics space still holds bodies where they were until the next physics step
-	for e in items:
+	# Hard-seat items go last: they rest on rock and skirts, so those must be seated first. In manifest order a colony listed before
+	# its knoll (lagoon_v8 items 56/58 before knolls 63/64) seated on the knoll's unseated spawn, and the knoll moved after (19 Dec).
+	var order := []
+	for pass_hard in [false, true]:
+		for e in items:
+			if (String(e.item.get("seat", "")) == "hard") == pass_hard:
+				order.append(e)
+	for e in order:
 		var h: Node3D = e.node
 		var keep: bool = int(e.item.get("keep", 0)) == 1
 		var probe: Vector3 = h.global_position
