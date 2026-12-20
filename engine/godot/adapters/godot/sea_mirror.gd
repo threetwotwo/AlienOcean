@@ -18,8 +18,9 @@ extends Node3D
 const MIRROR_LAYER := 20        # only the mirror cameras see this layer: the world shaders clip above the level when it is visible
 static var RES_K := float(OS.get_environment("AO_MIRROR_RES")) if OS.get_environment("AO_MIRROR_RES") != "" else 0.25   # capture size / main viewport size (per axis); AO_MIRROR_RES test switch (r3b: 0.125, the rough mirror needs no more and costs a quarter)
 const PATH_M := 8.0
-static var ON := OS.get_environment("AO_MIRROR_PLANAR") in ["1", "2", "3", "4"]
-static var R2 := OS.get_environment("AO_MIRROR_PLANAR") in ["2", "3", "4"]
+static var ON := OS.get_environment("AO_MIRROR_PLANAR") in ["1", "2", "3", "4", "5"]
+static var R2 := OS.get_environment("AO_MIRROR_PLANAR") in ["2", "3", "4", "5"]
+static var R5 := OS.get_environment("AO_MIRROR_PLANAR") == "5"   # r5: r4 + the energy-correct style A fade (look/sea_under)
 static var R4 := OS.get_environment("AO_MIRROR_PLANAR") == "4"   # r4: the r2 reading, style A's mirror dials (x0.4, hue pull) kept: only the method changes
 static var R3 := OS.get_environment("AO_MIRROR_PLANAR") == "3"   # r3: + the rough-mirror spread of the short waves (look/sea_under)   # r2 (look thread 20 Dec): see look/sea_under
 var _vps := []
@@ -40,7 +41,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("water_mirror_path", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_mirror_vp", rs.GLOBAL_VAR_TYPE_MAT4, Projection.IDENTITY)
 	rs.global_shader_parameter_add("water_mirror_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
-	rs.global_shader_parameter_add("water_mirror_r2", rs.GLOBAL_VAR_TYPE_FLOAT, 3.0 if R4 else (2.0 if R3 else (1.0 if R2 else 0.0)))
+	rs.global_shader_parameter_add("water_mirror_r2", rs.GLOBAL_VAR_TYPE_FLOAT, 4.0 if R5 else (3.0 if R4 else (2.0 if R3 else (1.0 if R2 else 0.0))))
 	Engine.set_meta("sea_mirror_globals", true)
 
 func _init(fm: SeaFloorMap = null) -> void:

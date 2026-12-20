@@ -151,7 +151,9 @@ void fragment() {
 	float H = max(sea_bathy_depth(vec2(wi.x, -wi.y)) + wi.z - water_y, 0.05);   // the floor beyond under this point
 	float down = max(-Rr.z, 0.02);
 	float uL = min(H / down, 400.0);
+	float uL0 = uL;                                       // r5: the open mirror's path (no object in it)
 	vec3 f_lit = sea_bathy_sand(H);                       // the still sand's radiance (v67; FloorNet 8: the net as its mean)
+	vec3 f_lit0 = f_lit;
 	float R = 1.0 - tr;
 	float f_on = 0.0;                                     // 0.4.2: the share of the mirror that met the floor map's floor
 	float pl_k = 0.0;                                     // r2: the share of the mirror that is the planar picture (true radiance: no style A dials)
@@ -255,6 +257,18 @@ void fragment() {
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
 		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - pl_k));
 	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? mix(0.4, 1.0, pl_k) : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
+	if (water_mirror_r2 > 3.5 && water_style > 0.5 && water_style < 1.5) {
+		// r5 (look thread 20 Dec, blind gmir4: the reflection read darker than the water column, "oil-slick noise"): style A's x0.4
+		// multiplied the reflected object's own light while its glow was already cut to the short path in front of it, so an object
+		// took away the water's light behind it and gave back 40 % of its own: a dark slab. Energy-correct form of the same softening:
+		// the object's true reflection (glow to it + its light through the path) faded 40 % in over the open mirror (what the mirror
+		// shows with no object), by the share that met an object. With no object in the mirror this is exactly today's open mirror
+		vec3 rg0 = sea_gdt(normalize(Rr));
+		vec3 f0 = mix(f_lit0, dot(f_lit0, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6);
+		vec3 u_bare = w_glow(rg0, 0.0, uL0) + f0 * exp(-c * uL0) * 0.4;
+		vec3 u_obj = glow + f_lit * exp(-c * uL);
+		u_mir = u_bare + f_on * 0.4 * (u_obj - u_bare);
+	}
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
 	// water's own light field, as the eye's own ray does there (look/underwater_view: w_deep_o past the lagoon floor). The
