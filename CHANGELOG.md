@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## LC1 waterline refs re-approved (20 Dec, key frame lead)
+- assets/look_refs wl_above_0-2 + wl_low_behind_0-2 re-approved on main b77b31e (nightly 8412cd4 RED: 34-37 delta E). Intended changes: lagoon_v8 default dress (near rock in wl_low_behind), girl teal suit, coral swaps, clearer water (381), sky hue (382). Store plans/look_refs/b77b31e_v8_default/; before/after look/v8_status/lc1_waterline_reapprove_dec20.jpg. School ref unchanged (nightly passed it). LOOK CHECK ALL GREEN incl. planted faults.
+
 ## Dress seat order (20 Dec, key frame lead)
 - DressCell.seat(): items with seat "hard" are seated after every other item. In manifest order a colony listed before its rock or knoll seated on the rock's unseated spawn, then the rock moved (lagoon_v8: the colonies on the two small N1 knolls, the orange plate, the ledge table, the tan dome). Blind pair gseat won 3/3 views both runs (plans/look/v8/critic/critic_gseat_seat_order.md). Test D6b (test_dress_cell) fails before, passes after.
 
