@@ -505,7 +505,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		var ng := _g(n_sg)
 		var sg: Array = _seat_gap(p, ng, rad) if args.get("seatcheck", "1") != "0" else [0.0, 7]
 		var sgap: float = sg[0]
-		if (sgap > 0.02 or int(sg[1]) < SEAT_RAYS_MIN) and args.get("reseat", "1") != "0" and sgap < 1e8:
+		if (sgap > 0.02 or int(sg[1]) < SEAT_RAYS_MIN) and args.get("reseat", "0") == "1" and sgap < 1e8:
 			# 20 Dec (engine gap: gate coral 54 % of Blender; 18 % of the gate's visible reef area was dropped, ~90 % of it "on a lip":
 			# seated, but fewer than 4 of 7 foot rays on rock): slide the colony back onto its surface instead of dropping it. Up to
 			# 0.75 r in 8 directions along its seat plane, re-seated on the surface under the new spot with the same sink; the first
