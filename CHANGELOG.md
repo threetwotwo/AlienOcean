@@ -5,6 +5,10 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Lagoon reef crown v098b (20 Dec, reef life)
+- cells_lagoon_v8 relocked v095b -> v098b (store assets/world/reef/cells_lagoon_v8_v098b/). The upper shelf round the key focal loses 9 small pieces whose cast shadows blotched the lit shelf top (staghorns 975/978, leathers 972-974, sponge 977, two crust chips). The vases beside the orange plate go darker blue at base size, the staghorns left of it teal, and the ledge table blue (was sage, which reads yellow in sun). The tall pale whip, the crown's vertical, stays. Blind pair gc098b won key and wide in both label-swapped runs (plans/look/v8/critic/critic_gc098b_crown.md). v098 (vases enlarged, whip removed) lost. test_lagoon_reef PASS (R0 0 unlocked, drawn 279k, 312 calls).
+- build_cells: the --reseat option (off) only moves upright colonies onto ledge tops; --dropped_out lists the colonies the rooted-foot check drops.
+
 ## Style A shallow haze at full strength (20 Dec, look thread)
 - WorldRoot: the lagoon (shallow) end of the water_fog_k lerp is 1.0 for style A too (was 0.75, set in style A rounds A1/A3). The 0.75 was an art dial with no physical meaning; it dimmed the far water band, key horizon 0.075 of lit sand vs the r7ap ceiling's 0.28. Engine-gap study measure: the rest of that gap is half the rig's scattering (SCAT 0.2, kept) and the missing total-reflection mirror term (next lever). Blind pair gfogk won key, wide, gate in both label-swapped runs, girl tie (plans/look/v8/critic/critic_gfogk_fog_k_shallow.md). Key L* p2/p50/p98 22/49/85 -> 25/50.5/85 (ceiling 23/50/81). The deep end (AO_FOG_K 0.5) is unchanged.
 
