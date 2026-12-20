@@ -370,13 +370,14 @@ func set_agx(on: bool) -> void:
 const STYLE_A_LUT := "res://look/lut/style_a_v7c_warm.png"
 func _diag_post() -> void:
 	## AO_DIAG_ALBEDO: no tone curve, glow, grade or post pass, so the frame holds the paint linearly (rock / seabed / ground shaders)
-	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; env.tonemap_exposure = 1.0
+	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; env.tonemap_exposure = 0.3 if DIAG_LINEAR else 1.0
 	env.glow_enabled = false; env.adjustment_enabled = false
 	if env.has_method("set_fog_enabled"): env.fog_enabled = false
 	for c in get_children():
-		if c is WorldEnvironment and (c as WorldEnvironment).compositor != null: (c as WorldEnvironment).compositor.compositor_effects = []
+		if c is WorldEnvironment and (c as WorldEnvironment).compositor != null:   # the linear capture keeps screen AO, god rays and waterline
+			(c as WorldEnvironment).compositor.compositor_effects = [cortao_fx, god_fx, waterline_fx] if DIAG_LINEAR and not DIAG_ALBEDO else []
 func _apply_style_lut() -> void:
-	if DIAG_ALBEDO: return
+	if DIAG_ALBEDO or DIAG_LINEAR: return
 	if STYLE != "nemo" or OS.get_environment("AO_STYLE_LUT") == "0": return
 	var lut_path := OS.get_environment("AO_STYLE_LUT") if OS.get_environment("AO_STYLE_LUT").begins_with("res://") else STYLE_A_LUT   # AO_STYLE_LUT=res://... = another table (test)
 	var tex := load(lut_path) as Texture2D
@@ -511,7 +512,7 @@ static var god_half := OS.get_environment("AO_GOD_HALF") != "0"
 var god_fx: GodRaysEffect
 
 func _process(_dt: float) -> void:
-	if DIAG_ALBEDO: _diag_post()
+	if DIAG_ALBEDO or DIAG_LINEAR: _diag_post()
 	if waterline_fx: waterline_fx.water_y = water.level
 	_sky_time = fmod(_sky_time + _dt, 3600.0)   # the stars' clock (look/sky.gdshader: the built-in time there would rebuild the cubemap every frame)
 	RenderingServer.global_shader_parameter_set(&"sky_time", _sky_time)
@@ -936,6 +937,8 @@ static var rayleigh := Vector3(0.3, 0.405, 0.6) if OS.get_environment("AO_RAY") 
 ## AO_DIAG_ALBEDO=1 (engine-gap step 2, measurement only): rock, seabed and ground draw their paint as linear x 0.5 emission (no light),
 ## with the water view, the post effects, glow and the tone curve off, so the PNG holds albedo x 0.5 (sRGB-encoded)
 static var DIAG_ALBEDO := OS.get_environment("AO_DIAG_ALBEDO") == "1"
+## AO_DIAG_LINEAR=1 (as the study's step 0 capture): the lit frame with the tone curve linear x 0.3 and no glow, grade or post pass
+static var DIAG_LINEAR := OS.get_environment("AO_DIAG_LINEAR") == "1"
 static var SKY_HUE := OS.get_environment("AO_SKY_HUE") == "1" or (AoStyle.current() == "nemo" and OS.get_environment("AO_SKY_HUE") != "0")   # style A default (blind pair gsky won 19 Dec); AO_SKY_HUE=0 = old
 static var SKY_HUE_IRR := OS.get_environment("AO_SKY_HUE_IRR") == "1"
 var _dome_rgb := Vector3.ONE
