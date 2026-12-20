@@ -376,6 +376,9 @@ func set_agx(on: bool) -> void:
 ## v7c's palette by at most 8 dE, L* kept. A 33 x 33 x 33 sRGB cube stored as 33 slices side by side. AO_STYLE_LUT=0 turns it off.
 ## A29 (won blind 14 Dec, look cec62cb, Gary 06:10Z warmer sand): the warm table, light low-chroma surfaces (lit sand most) a step
 ## toward cream-gold; style_a_v7c.png = the table before.
+## style_a_v7c_shade.png (test, engine-gap shade hue, tools in project files look/levers_dec20/shadelut.py): the warm table, then dark tones
+## (L* < 40 full, none above 58) chroma x0.76 and hue +3 deg toward r7ap's shade (key rock shade Lab 29/-14.3/-8.5 -> 29/-10.5/-7.0, rig 27/-10.5/-7.0).
+## Try with AO_STYLE_LUT=res://look/lut/style_a_v7c_shade.png
 const STYLE_A_LUT := "res://look/lut/style_a_v7c_warm.png"
 func _diag_post() -> void:
 	## AO_DIAG_ALBEDO: no tone curve, glow, grade or post pass, so the frame holds the paint linearly (rock / seabed / ground shaders)
