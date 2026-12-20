@@ -1011,6 +1011,7 @@ func _start_next() -> bool:
 	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
 	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
 	if fault == "lvlfade": rig.world_foot_placer.level_step = false     # planted: the level walk handed to the flat-footed steps by the clock, with a swing in flight (the landing moved and its time cut, the pelvis let down to it)
+	if fault == "lowjump": rig.step_lower_late = false     # planted: a landing that follows her over a step's edge part way through its swing lowers her by the share of the swing already gone, in one tick (B12 at 60 Hz: J160 52 mm)
 	if fault == "carrykick": rig.world_foot_placer.carry_soft = false     # planted: a change of the vault's footholds eases out in 0.05 s whatever its size (a stop's landing: 7 cm, the pelvis up 3 cm in a tick)
 	if fault == "latroll": rig.world_foot_placer.heel_rise = false     # planted: the trailing foot's roll onto its ball starts from rest at the other foot's contact (all of it in the double support's 0.12 s)
 	if fault == "prestall": rig.world_foot_placer.pre_join = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)

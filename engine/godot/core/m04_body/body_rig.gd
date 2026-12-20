@@ -1526,6 +1526,8 @@ var arm_thigh_drive := 1.0        # (motion hybrid lever 1) 1: the arm swings ag
 const HOLD_SLOPE_MAX := 1.48       # rise over run of the steepest ground she walks (its normal's y 0.56, Thalassa's): a planted contact held in place slides along no steeper ground
 var step_lower := true             # (motion10 r2 b12) stepping down she lowers herself on the leg she stands on through the whole swing; tests: false, her hips come down with the foot's sole plan alone (stress --fault steplunge)
 const STEP_LOWER_MIN := Vector2(0.03, 0.10)     # m: a riser under this is ground she walks over; from this on a step she lowers herself down in full (measured over what her steepest walkable ground drops in 3 cm)
+var step_lower_late := true        # (tests: false, stress --fault lowjump) a landing that becomes a step down part way through its swing lowers her from there on, not by the share of the swing already gone
+var _step_low_t0 := {"L": -1.0, "R": -1.0}     # where in its swing each foot's landing became a step down (-1: it has not)
 const STEP_LOWER_T := Vector2(0.1, 0.9)         # of the swing: the lowering's span (from the foot being off the ground: in the swing's first tenth its toes are still leaving it)
 var hold_ground := true            # (motion10 r2 reds) a planted foot's contact, held where it touched down, takes its ground's height with it; tests: false, the ankle is moved level (stress --fault holdlevel: the sole left in the air down a slope, J159)
 const PIVOT_REACH := 0.12         # m: the most a planted ankle is moved to hold its ball or heel in place (rolled to ROCKER_MAX the ankle is 10.6 cm ahead of where it stood; 0.08 let the ball slide back past 45 deg)
@@ -7195,6 +7197,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						var lack: float = a_up + hip2.y - (g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz))
 						push = asin(clampf(lack / (0.11 + fd_ball), 0.0, sin(PUSH_MAX))) * smoothstep(0.03, 0.08, g_o - g2) * smoothstep(0.15, 0.40, Vector2(pelv_fwd.x, pelv_fwd.z).dot(s.shore_vel_xz)) * (1.0 - smoothstep(0.6, 1.6, absf(float(s.shore_yaw_rate))))
 				world_foot_placer.push_pk[pk_k] = push
+				if not fst2.stepping: _step_low_t0[pk_k] = -1.0
 				if step_lower and fst2.stepping:
 					var fpl: FootPlacer.Foot = world_foot_placer.feet[pk_k]
 					var drop_w := 0.0
@@ -7212,6 +7215,13 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							g_w = g_k
 						drop_w = smoothstep(0.0, STEP_LOWER_MIN.y - STEP_LOWER_MIN.x, ris)
 					if drop_w > 0.0:
+						# ROOT (B12 at 60 Hz, 6.93 s, once the walk's phase moved: the pelvis down 83 mm in one tick, the
+						# knee she stood on 52): the lowering runs by the swing's clock from its lift-off, and this swing was
+						# begun for a landing on the step's top; 0.41 of the way through, the landing followed her over the
+						# edge, and she was lowered by the 0.41 already gone at once. She lowers herself from when the step
+						# down is hers to take: the span starts where in the swing the landing became one
+						if float(_step_low_t0[pk_k]) < 0.0: _step_low_t0[pk_k] = fpl.t
+						var lt0: float = maxf(STEP_LOWER_T.x, float(_step_low_t0[pk_k])) if step_lower_late else STEP_LOWER_T.x
 						var rem_l: float = maxf(0.0, (1.0 - fpl.t) * fpl.dur)
 						var hz_l := Vector2(hip2.x + s.shore_vel_xz.x * rem_l - fpl.to.x, hip2.z + s.shore_vel_xz.y * rem_l - fpl.to.z).length()
 						if hz_l < reach:
@@ -7220,7 +7230,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							# what is left over is hers to lower)
 							var n_l: Vector3 = get_normal.call(s.pos.x, s.pos.z) if get_normal != null else Vector3.UP
 							var fall_l: float = (n_l.x * s.shore_vel_xz.x + n_l.z * s.shore_vel_xz.y) * rem_l / maxf(0.3, n_l.y)
-							need_low = maxf(need_low, (hip2.y - maxf(0.0, fall_l) - land_y) * drop_w * smoothstep(STEP_LOWER_T.x, STEP_LOWER_T.y, fpl.t))
+							need_low = maxf(need_low, (hip2.y - maxf(0.0, fall_l) - land_y) * drop_w * smoothstep(lt0, maxf(STEP_LOWER_T.y, lt0 + 0.05), fpl.t))
 				if horiz >= reach: continue
 				var max_y := g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz)
 				need = maxf(need, hip2.y - max_y)
@@ -7703,7 +7713,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						hp.y -= WALK_DS_DROP * world_foot_placer.rocker_w() * (1.0 - run_g) * minf(1.0, tau / 0.15)
 						var pkw: float = FootPlacer.rocker_pk(-(ft - hp).dot(pf_t), maxf(0.2, hp.y - ft.y), world_foot_placer.foot_tilt(ft.x, ft.z, fst.yaw, yaw)) * world_foot_placer.rocker_w()
 						# (lever 3) and rolls on to its full pre-swing roll once the other foot is down, by the placer's own plan
-						if (ft - hp).dot(pf_t) < 0.0: pkw = world_foot_placer.preswing_roll(fk5, pkw, tau) * world_foot_placer.rocker_gain
+						if (ft - hp).dot(pf_t) < 0.0: pkw = world_foot_placer.preswing_roll(fk5, pkw, tau, true) * world_foot_placer.rocker_gain
 						var raw := world_foot_placer.rocker_ankle(pkw) * (1.0 - run_g)
 						ft_t = ft + up * raw.y + pf_t * raw.x
 					if run_g > 0.0:
@@ -7758,7 +7768,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				if rg2 < 1.0:     # (motion hybrid lever 2) judged with the foot rolled onto its ball, as it will be (rocker_pk)
 					var hp2 := hip + vh2
 					var pk2: float = FootPlacer.rocker_pk(-(ft - hp2).dot(pelv_fwd), maxf(0.2, hp2.y - ft.y), world_foot_placer.foot_tilt(ft.x, ft.z, fst.yaw, yaw)) * world_foot_placer.rocker_w()
-					if (ft - hp2).dot(pelv_fwd) < 0.0: pk2 = world_foot_placer.preswing_roll("L" if side < 0 else "R", pk2, look2) * world_foot_placer.rocker_gain
+					if (ft - hp2).dot(pelv_fwd) < 0.0: pk2 = world_foot_placer.preswing_roll("L" if side < 0 else "R", pk2, look2, true) * world_foot_placer.rocker_gain
 					var ra2 := world_foot_placer.rocker_ankle(pk2) * (1.0 - rg2)
 					ft2 = ft + up * ra2.y + pelv_fwd * ra2.x
 				var pr := BM.leg(hip + vh2, ft2, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)

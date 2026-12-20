@@ -192,6 +192,9 @@ var vault_prm: Array = []      # last tick's plan: the footholds ahead and behin
 var vault_carry := Vector2.ZERO     # what a change of footholds left to ease out (m, m/s)
 const VAULT_CARRY_ACC := 30.0  # m/s2: the most her hips gain on their way up as a change eases out (a hard push of the legs, 3 g)
 var vault_carry_hl := VAULT_CARRY_HL     # the half-life the change in hand eases out over
+var vault_wcarry := Vector2.ZERO    # what a fall of the walk's weight left to ease out (m, m/s), and its half-life
+var vault_wcarry_hl := VAULT_CARRY_HL
+var vault_w_last := 0.0             # the vault's weight (walking on, not running), last tick
 var carry_soft := true              # (tests: false, stress --fault carrykick) a large change of footholds eases out at VAULT_CARRY_ACC, not in VAULT_CARRY_HL whatever its size
 var vault_order := true             # tests: false leaves the plan's hole (stress --fault vaulthole): no drop where the lowest point lies behind a foothold still ahead
 var vault_bp := Vector2(NAN, NAN)   # the foothold behind her (world xz)
@@ -396,7 +399,7 @@ func _since_weight(key: String, tau: float) -> float:
 	if op.stepping: return tau - (1.0 - op.t) * op.dur
 	if last_stepped != key: return op.down_t + tau
 	return tau - maxf(0.0, pre_wait - feet[key].down_t) - planned_last     # (the other is yet to swing)
-func preswing_roll(key: String, pk: float, tau := 0.0) -> float:
+func preswing_roll(key: String, pk: float, tau := 0.0, plan := false) -> float:
 	## the roll (rad, heel up) of the planted trailing foot `key`, tau s from now, where its lean alone gives `pk`: once
 	## the other foot lands in front it rolls on over its ball to ROCKER_MAX, over the double support (people: knee 5 ->
 	## 40 deg, foot rolled to ~60 deg while the other foot takes the weight). One rule for the foot's own pitch and for
@@ -420,7 +423,9 @@ func preswing_roll(key: String, pk: float, tau := 0.0) -> float:
 	var keep: bool = feet[key].stepping and level_step and roll_keep
 	var pl: float = feet[key].pre_lead0 if keep else pre_rise     # (and on the clock that roll began on)
 	var pr: float = feet[key].pre_roll0 if keep else pre_roll_s
-	return lerpf(pk, maxf(pk, ROCKER_MAX), wl_k * smoothstep(-pl, pr, minf(_since_weight(key, tau), feet[key].pre_t + tau - pl)))
+	# (the look ahead counts on the roll from the other foot's contact on, as it did: see WALK_HEEL_RISE_S)
+	var p0: float = pre_lead if (plan and not keep) else pl
+	return lerpf(pk, maxf(pk, ROCKER_MAX), wl_k * smoothstep(-p0, pr, minf(_since_weight(key, tau), feet[key].pre_t + tau - pl)))
 func preswing_on(key: String) -> bool:
 	## the planted foot `key` is the trailing one of a double support by the walk's plan: the other foot is in contact
 	## in front (landed last, or within pre_lead of its swing's end)
@@ -2012,10 +2017,25 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		# of its flight, J141 24.6 % against 25)
 		# (nor the steps she sets off at a run with, which are on their way to it: the pace she asks for is a run's)
 		var rc_v: float = maxf(rc, smoothstep(1.52, 2.15, des_speed) * (1.0 - crouch) * (1.0 if speed < des_speed else 0.0))
-		vault_d = (vault_d + nd0 * lv_g) * walk_k * (1.0 - rc_v)
+		# ROOT (the same stop, B40 6.72 s, once the plan's change was eased: the pelvis up 10, 21 mm a tick and then
+		# stopped by the legs' reach, a knee 33 mm): the vault's weight is the walk's, which falls as her speed crosses
+		# 0.60-0.30 m/s: braking at 4 m/s2 that is 0.1 s, and the whole fall she was in (9 cm at a braking step's
+		# furthest reach) was let go with it, at over 1 m/s. What a fall of the weight takes from this tick's height
+		# is a change like a change of footholds: carried, and eased out as her legs lift her (VAULT_CARRY_ACC)
+		var w_v: float = walk_k * (1.0 - rc_v)
+		if carry_soft: vault_wcarry.x += (vault_d + nd0 * lv_g) * maxf(0.0, vault_w_last - w_v)
+		vault_w_last = w_v
+		vault_d = (vault_d + nd0 * lv_g) * w_v
 		geom_drop = lerpf(geom_drop, 0.0, lv_g * walk_k * (1.0 - rc_v))
 	else:
 		vault_prm = []; vault_carry = Vector2.ZERO; vault_bp = Vector2(NAN, NAN); vault_carry_hl = VAULT_CARRY_HL
+		vault_w_last = 0.0
+	if vault_wcarry.x > 0.0005 and not is_air and target_filter != null:
+		vault_wcarry_hl = maxf(vault_wcarry_hl, 4.0 * log(2.0) * sqrt(vault_wcarry.x / VAULT_CARRY_ACC))
+		vault_wcarry = BM.Crit.step(vault_wcarry.x, vault_wcarry.y, 0.0, 0.0, vault_wcarry_hl, sdt)
+		vault_d += maxf(0.0, vault_wcarry.x)
+	else:
+		vault_wcarry = Vector2.ZERO; vault_wcarry_hl = VAULT_CARRY_HL
 	vault_y = -vault_d
 	com_drop_last = geom_drop + vault_d
 	var walk_vault := (1.0 - rb) * swing_bell * 0.011 * move_w * ((1.0 - rocker_level) if target_filter != null else 1.0)
