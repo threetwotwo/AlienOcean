@@ -147,10 +147,12 @@ void fragment() {
 		AO = 0.0;
 	}
 	EMISSION += nemo_b * aob * screen_ao(SCREEN_UV);
-	if (water_diag_albedo > 0.5) { EMISSION = diag_alb * 0.5 / max(water_exposure, 1e-12); ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }   // AO_DIAG_ALBEDO=1 (engine-gap step 2): the paint alone, linear x 0.5, no light
+	if (water_diag_albedo > 0.5) { EMISSION = diag_alb * 0.5 / max(water_exposure, 1e-12); ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }
+	if (water_diag_albedo > 1.5) { EMISSION = vec3(0.0); ALBEDO = vec3(1.0); AO = 0.0; }   // AO_DIAG_ALBEDO=2: light() draws the sun's n.l alone   // AO_DIAG_ALBEDO=1 (engine-gap step 2): the paint alone, linear x 0.5, no light
 }
 
 void light() {
+	if (water_diag_albedo > 1.5) { if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += vec3(0.5 * clamp(dot(NORMAL, LIGHT), 0.0, 1.0)) / max(water_exposure, 1e-12); return; }   // AO_DIAG_ALBEDO=2: n.l, no shadow, linear x 0.5
 	float z = max(water_y - wpos.y, 0.0);
 	// style A (critic A11: rock tops "a flat grey-green lump", no net or warm light on them): up-facing faces of the dress pieces keep
 	// most of their net at distance and take a warm top light (v7c's lit sage tops); the floor (ground_surface) is unchanged
