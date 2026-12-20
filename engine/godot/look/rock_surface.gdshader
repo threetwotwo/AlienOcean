@@ -15,6 +15,8 @@ shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/fill_one.gdshaderinc"   // lever AO_FILL_ONE: the fill through the shapes that block it
+varying vec3 v_fill_k;   // AO_FILL_ONE: the fill's visibility ratio riding in ALBEDO, for light() to take back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
@@ -24,6 +26,7 @@ uniform sampler2D bake_n : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D bake_orm : hint_default_white, filter_linear_mipmap, repeat_disable;   // R = AO (0.5 m), G = roughness
 uniform float ao_albedo_k = 0.0;    // 0 = AO only in the fill (today); style nemo 0.85
 uniform float ao_albedo_pow = 1.6;
+uniform float ao_blur_m = 0.0;     // > 0: the paint's AO low-passed to this world size (m)
 uniform float use_bake_bc = 0.0;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
 uniform sampler2D det_a_orm : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -111,7 +114,13 @@ void fragment() {
 	}
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
+	// ao_blur_m > 0 (lever AO_AO_BLUR, gaoalb lost on the bake's fine grain/pits on open faces): read the AO for the paint low-passed to
+	// ~ao_blur_m in world metres (mip from the bake's own texel density, so 512 and 2048 bakes blur the same), keeping only concavities
 	float ao_c = texture(bake_orm, UV).r;
+	if (ao_blur_m > 0.0) {
+		float tpm = length(dFdx(UV) * vec2(textureSize(bake_orm, 0))) / max(length(dFdx(wpos)), 1e-6);
+		ao_c = textureLod(bake_orm, UV, clamp(log2(max(ao_blur_m * tpm, 1.0)), 0.0, 3.0)).r;
+	}
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf);
@@ -124,15 +133,22 @@ void fragment() {
 	float aob = orm.r;
 	float z = max(water_y - wpos.y, 0.0);
 	float up = 0.5 + 0.5 * wnorm.y;
-	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // style A shared sand bounce (0 otherwise)
+	v_fill_k = vec3(1.0);
+	vec3 fill_v = water_fill_one > 0.5 ? fill_one_vis(wpos, wnorm) : vec3(1.0);   // AO_FILL_ONE: (sky, floor seen, floor's sunlit share)
+	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);
+	nemo_b *= fill_v.z;   // the explicit bounce only from sand the sun reaches (1 unless AO_FILL_ONE)   // style A shared sand bounce (0 otherwise)
+	vec3 diag_alb = ALBEDO;
 	if (water_fill_ao > 0.5) {
 		AO = min(min(AO, screen_ao(SCREEN_UV)), aob);
-		ALBEDO *= w_fill_ratio(z, up);
+		if (water_fill_one > 0.5) { vec3 r0 = w_fill_ratio(z, up); vec3 r1 = w_fill_ratio_vis(z, up, fill_v); v_fill_k = r1 / r0; ALBEDO *= r1; }
+		else ALBEDO *= w_fill_ratio(z, up);
 	} else {
 		EMISSION = ALBEDO * w_fill(z, up) * aob;
 		AO = 0.0;
 	}
 	EMISSION += nemo_b * aob * screen_ao(SCREEN_UV);
+	if (water_diag_albedo > 0.5) { EMISSION = diag_alb * 0.5 / max(water_exposure, 1e-12); ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }
+	if (water_diag_albedo > 1.5) { EMISSION = vec3(0.5 * clamp(dot(NORMAL, normalize((VIEW_MATRIX * vec4(water_sun_w, 0.0)).xyz)), 0.0, 1.0)) / max(water_exposure, 1e-12); }   // AO_DIAG_ALBEDO=2: the underwater sun's n.l, no shadow, linear x 0.5   // AO_DIAG_ALBEDO=1 (engine-gap step 2): the paint alone, linear x 0.5, no light
 }
 
 void light() {
@@ -142,9 +158,10 @@ void light() {
 	float ndl_r = dot(NORMAL, LIGHT);
 	float top_r = (water_style > 0.5 && water_style < 1.5) ? clamp((ndl_r - 0.15) / 0.5, 0.0, 1.0) : 0.0;
 	float far_r = caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz));
-	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
-	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
+	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r * water_top_warm));   // water_top_warm 0 (lever AO_TOP_WARM=0): no far boost of the net on tops
+	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k * water_top_warm);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);
+	fr *= v_fill_k;
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;
 }
