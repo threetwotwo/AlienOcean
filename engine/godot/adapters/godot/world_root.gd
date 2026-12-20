@@ -308,7 +308,7 @@ func _init() -> void:
 	if OS.get_environment("AO_SDFGI") == "0": env.sdfgi_enabled = false; sdfgi_wanted = false
 	# lever AO_FILL_ONE=1 (engine-gap step 2): one fill the rock blocks (look/fill_one: the water's sky and sand light, each through
 	# its own visibility from the floor map's top heights), in place of SDFGI's ambient; screen AO / SSIL keep the contacts
-	if FILL_ONE: env.sdfgi_enabled = false; sdfgi_wanted = false
+	if FILL_ONE and OS.get_environment("AO_FILL_SDFGI") != "1": env.sdfgi_enabled = false; sdfgi_wanted = false   # AO_FILL_SDFGI=1: keep SDFGI (its rock-to-rock bounce), the visibility scales it
 	if OS.get_environment("AO_SSIL") == "0": env.ssil_enabled = false
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
@@ -896,6 +896,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_y", water_y)
 	SeaSurface.level = water_y   # the sea draws only the side the eye can see when clear of the waves (SeaSurface 0.3.0)
 	rs.global_shader_parameter_set("water_floor_y", floor_y)
+	SeaFloorMap.floor_level = floor_y   # the undersides capture (AO_FILL_ONE) looks up from just over it
 	rs.global_shader_parameter_set("water_a", a)
 	rs.global_shader_parameter_set("water_b", b)
 	rs.global_shader_parameter_set("water_kd", _art_k((a + bbv) / tr.y))

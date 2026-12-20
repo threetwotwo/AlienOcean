@@ -1,3 +1,4 @@
+// Fill one 0.2.0 (r2: undersides map, tunnels and ledges open sideways)
 // Fill one 0.1.0 (look thread, 20 Dec; engine-gap step 2, lever AO_FILL_ONE=1, off by default): the water's diffuse light (sky from
 // above, the floor's bounce from below: water_physics w_fill) through the shapes that block it, from the floor map's top heights
 // (adapters/godot/sea_floor_map.gd; a copy, water_floor_cover: the rocks are drawn into the capture and a shader can't bind the
@@ -33,27 +34,45 @@ float bounce_sun_share(vec3 p, vec3 n) {
 	}
 	return lit / 5.0;
 }
-// the share of the sky (cosine weighted for the normal n) a point sees past the map's tops: overhead (something above the point,
-// sampled just out from the face so a wall does not see its own top) and the horizon in 8 directions at 0.6 / 1.5 / 3 m
+// r2: the undersides seen from just over the floor looking up (water_floor_under, same square, u mirrored): where a roof stands
+// over open water (the gate's tunnel, a ledge), rays under it still reach the sky sideways. -1e4 = nothing seen above (open sand,
+// or the inside of a rock standing on the floor: then the rock fills from the floor up)
+global uniform sampler2D water_floor_under : filter_linear;
+float bc_bot(vec2 xz) {
+	vec2 uv = (xz - water_floor_cover_org.xy) / water_floor_cover_org.z + 0.5;
+	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return -1e4;
+	vec4 h = textureLod(water_floor_under, vec2(1.0 - uv.x, uv.y), 0.0);
+	return h.a > 0.5 ? h.r / max(h.g, 1e-4) : -1e4;
+}
+// the share of the sky (cosine weighted for the normal n) a point sees past the shapes in the maps: in 8 directions, the band of
+// elevations the shapes at 0.6 / 1.5 / 3 m block (from an underside's elevation, or 0 for a solid column, up to a top's), and
+// overhead (a roof over the point, sampled just out from the face so a wall does not see its own top) closes the zenith
+float fill_f(float e, float ny) { return pow(sin(e), 1.0 + max(ny, 0.0)); }   // share of a face's sky below elevation e
 float fill_sky_vis(vec3 p, vec3 n) {
 	if (water_floor_cover_org.w < 0.5) return 1.0;
 	vec2 q = p.xz + n.xz * 0.3;
-	float over = smoothstep(0.1, 0.5, bc_top(q) - p.y);
+	float tq = bc_top(q), bq = bc_bot(q);
+	float roof = smoothstep(0.1, 0.5, tq - p.y) * (bq > p.y + 0.05 ? 1.0 : 0.0);   // a roof over open water above the point
 	float sw = 0.0, vsum = 0.0;
 	for (int k = 0; k < 8; k++) {
 		float a = float(k) * 0.785398;
 		vec2 d = vec2(cos(a), sin(a));
-		float t = 0.0;
-		t = max(t, (bc_top(q + d * 0.6) - p.y) / 0.6);
-		t = max(t, (bc_top(q + d * 1.5) - p.y) / 1.5);
-		t = max(t, (bc_top(q + d * 3.0) - p.y) / 3.0);
-		float sh = t / sqrt(1.0 + t * t);     // sine of the horizon's elevation
-		// a level face loses sin^2 of its sky to a horizon all round, an upright one ~sin in the directions it faces
-		float v = 1.0 - pow(sh, 1.0 + max(n.y, 0.0));
+		float eL = 1.5708, eH = 0.0;
+		for (int m = 0; m < 3; m++) {
+			float r = m == 0 ? 0.6 : (m == 1 ? 1.5 : 3.0);
+			vec2 s = q + d * r;
+			float t = bc_top(s) - p.y;
+			if (t <= 0.0) continue;
+			float b = bc_bot(s) - p.y;
+			eL = min(eL, b > 0.05 && b < t ? atan(b, r) : 0.0);
+			eH = max(eH, atan(t, r));
+		}
+		eH = mix(eH, 1.5708, roof);   // under a roof: only the band under its edge stays open
+		float v = eH <= 0.0 ? 1.0 : fill_f(min(eL, eH), n.y) + 1.0 - fill_f(eH, n.y);
 		float w = max(0.0, 0.35 + dot(d, n.xz));
 		vsum += w * v; sw += w;
 	}
-	return max((1.0 - over) * vsum / max(sw, 1e-4), 0.03);
+	return max(vsum / max(sw, 1e-4), 0.03);
 }
 vec3 fill_one_vis(vec3 p, vec3 n) {           // (sky, floor seen, floor's sunlit share) for water_physics w_fill_ratio_vis
 	return vec3(fill_sky_vis(p, n), 1.0, bounce_sun_share(p, n));
