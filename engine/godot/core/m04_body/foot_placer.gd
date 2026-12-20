@@ -34,6 +34,7 @@ class Foot:
 	var lean_pk := 0.0     # the roll its lean alone gave it, last planted tick
 	var pre_prev := NAN    # its pre-swing roll's planned pitch, last tick (NAN: not in it)
 	var pre_t := 0.0       # s it has been in its pre-swing roll (0: not in it)
+	var pre_tc := 0.0      # s it has been the trailing foot of a double support (0: the other foot is not down in front)
 	var toe0 := 0.0     # toe pitch at take-off (the swing's own pitch blends in from it)
 	var heel_kick := 0.0
 	var down_t := 0.0     # s since it touched down (the run's stance clock)
@@ -190,6 +191,12 @@ const VAULT_SLOPE := 0.40     # m per m of her travel: the steepest the plan fal
 const VAULT_CARRY_HL := 0.05   # s: half-life over which a change of footholds eases out
 var vault_prm: Array = []      # last tick's plan: the footholds ahead and behind (world xz), the fall, where it is lowest
 var vault_carry := Vector2.ZERO     # what a change of footholds left to ease out (m, m/s)
+const VAULT_CARRY_ACC := 30.0  # m/s2: the most her hips gain on their way up as a change eases out (a hard push of the legs, 3 g)
+var vault_carry_hl := VAULT_CARRY_HL     # the half-life the change in hand eases out over
+var vault_wcarry := Vector2.ZERO    # what a fall of the walk's weight left to ease out (m, m/s), and its half-life
+var vault_wcarry_hl := VAULT_CARRY_HL
+var vault_w_last := 0.0             # the vault's weight (walking on, not running), last tick
+var carry_soft := true              # (tests: false, stress --fault carrykick) a large change of footholds eases out at VAULT_CARRY_ACC, not in VAULT_CARRY_HL whatever its size
 var vault_order := true             # tests: false leaves the plan's hole (stress --fault vaulthole): no drop where the lowest point lies behind a foothold still ahead
 var vault_bp := Vector2(NAN, NAN)   # the foothold behind her (world xz)
 var fd_heel := 0.0
@@ -349,9 +356,12 @@ const WALK_UNROLL := Vector2(0.15, 0.62)     # shares of the swing between which
 const WALK_CREEP_IN := 0.11     # share of a swing its eased start spends under the contact measure's lift-off speed (0.9 leg/s; a walking swing peaks at ~6)
 const WALK_CREEP_OUT := 0.07    # and its eased end under the touch-down speed (0.45 leg/s)
 var pre_roll_s := 0.12         # s from the other foot's landing (its swing's end) to the trailing foot's toe-off
-var pre_lead := 0.0            # s before that landing the other foot is in contact (its swing's eased end): the roll starts there
+var pre_lead := 0.0            # s before that landing the other foot is in contact (its swing's eased end)
+var pre_rise := 0.0            # s before that landing the trailing foot's roll onto its ball starts: pre_lead and, walking, WALK_HEEL_RISE_S
+var heel_rise := true          # (tests: false, stress --fault latroll) the roll starts in terminal stance, not at the other foot's contact
 var pre_wait := 0.12           # s from the other foot's landing to the trailing foot's swing
 const WALK_PRESWING_S := 0.12   # s: people's double support while walking (CMU: 0.21-0.29 of a ~1.1 s cycle, two of them)
+const WALK_HEEL_RISE_S := 0.10  # s before the other foot's contact the heel's roll starts (people: heel-off at ~40 % of a ~1.1 s cycle, the other foot's contact at 50 %)
 const WALK_HEEL_STRIKE := 0.42  # rad: toe up at heel contact, level walking (CMU walks: 24-26 deg above flat)
 const WALK_SWING_FR := 1.62    # walking swing time in units of sqrt(leg / g) (CMU walks, tools/mocap gait bands)
 const WALK_TRIG_FAR := 3.0      # level walking: the distance rule only as a far safety
@@ -390,7 +400,7 @@ func _since_weight(key: String, tau: float) -> float:
 	if op.stepping: return tau - (1.0 - op.t) * op.dur
 	if last_stepped != key: return op.down_t + tau
 	return tau - maxf(0.0, pre_wait - feet[key].down_t) - planned_last     # (the other is yet to swing)
-func preswing_roll(key: String, pk: float, tau := 0.0) -> float:
+func preswing_roll(key: String, pk: float, tau := 0.0, plan := false) -> float:
 	## the roll (rad, heel up) of the planted trailing foot `key`, tau s from now, where its lean alone gives `pk`: once
 	## the other foot lands in front it rolls on over its ball to ROCKER_MAX, over the double support (people: knee 5 ->
 	## 40 deg, foot rolled to ~60 deg while the other foot takes the weight). One rule for the foot's own pitch and for
@@ -408,18 +418,30 @@ func preswing_roll(key: String, pk: float, tau := 0.0) -> float:
 	## (it came in at the pace of her speed crossing the walk's threshold, walk_lvl 0 -> 1 in a few ticks). A roll
 	## takes its time from when it begins: the other foot's contact or this foot's own start of it (pre_t), whichever
 	## came last. Walking on, the two are the same moment (the foot trails before the other lands) and nothing changes
+	## ROOT (drawn frames, B46 12.57 s: the trailing shin 25 mm in one tick, its knee 12 -> 17 -> 24 -> 29 deg, the foot's
+	## pitch 1, 2, 6, 10 deg a tick): the roll began from rest at the other foot's contact, so all of its acceleration
+	## fell in the first three ticks of the double support (~300 rad/s2) while the lean before it had been rolling the
+	## foot at 1 deg a tick. People's heel leaves the ground in terminal stance, at ~40 % of the cycle, a tenth of a
+	## second BEFORE the other foot's contact at 50 %, and the foot is already turning when the weight starts to move
+	## over: toe-off at 60 %. The roll starts WALK_HEEL_RISE_S before that contact (pre_rise) and is one curve to toe-off
+	## (3, 5, 5, 5 deg a tick; the knee 21 -> 23 -> 28 -> 30 -> 33 deg). The rig's look ahead (plan) still counts the roll
+	## from the contact on, by the contact's own clock (pre_tc): it budgets the reach of the double support, and with
+	## the earlier roll in it every swing came out 0.05 s longer (0.45 -> 0.50 s): the step timing is the stance budget's, not the roll's
 	# (a foot that has left the ground goes on with the roll of the step it left from: with the level taken at its
 	# lift-off (level_step) the roll it was in the middle of, 10 deg a tick, stopped dead that tick, B49c 3.43 s)
 	var wl_k: float = walk_k_last * feet[key].lvl0 if (feet[key].stepping and level_step and roll_keep) else walk_lvl_last
 	var keep: bool = feet[key].stepping and level_step and roll_keep
-	var pl: float = feet[key].pre_lead0 if keep else pre_lead     # (and on the clock that roll began on)
+	var pl: float = feet[key].pre_lead0 if keep else pre_rise     # (and on the clock that roll began on)
 	var pr: float = feet[key].pre_roll0 if keep else pre_roll_s
+	# (the look ahead counts on the roll from the other foot's contact on, by that contact's own clock: see WALK_HEEL_RISE_S)
+	if plan and not keep: return lerpf(pk, maxf(pk, ROCKER_MAX), wl_k * smoothstep(-pre_lead, pr, minf(_since_weight(key, tau), feet[key].pre_tc + tau - pre_lead)))
 	return lerpf(pk, maxf(pk, ROCKER_MAX), wl_k * smoothstep(-pl, pr, minf(_since_weight(key, tau), feet[key].pre_t + tau - pl)))
-func preswing_on(key: String) -> bool:
-	## the planted foot `key` is the trailing one of a double support by the walk's plan: the other foot is in contact
-	## in front (landed last, or within pre_lead of its swing's end)
+func preswing_on(key: String, lead := -1.0) -> bool:
+	## the planted foot `key` is in its roll onto the ball by the walk's plan: the other foot is in contact in front
+	## (landed last), or within `lead` of its swing's end (pre_rise: the heel's rise in terminal stance and the other
+	## swing's eased end; pre_lead alone: the double support)
 	var op: Foot = feet["R" if key == "L" else "L"]
-	if op.stepping: return walk_lvl_last > 0.0 and (1.0 - op.t) * op.dur < pre_lead
+	if op.stepping: return walk_lvl_last > 0.0 and (1.0 - op.t) * op.dur < (pre_rise if lead < 0.0 else lead)
 	return last_stepped != key
 func planted_for(key: String) -> float:
 	## s the planted foot `key` stays down by the walk's plan (INF: no plan, it stays until something asks for a step)
@@ -917,6 +939,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 	pre_roll_s = maxf(0.02, WALK_PRESWING_S - WALK_CREEP_OUT * planned)
 	pre_wait = maxf(0.0, pre_roll_s - WALK_CREEP_IN * planned)
 	pre_lead = WALK_CREEP_OUT * planned * walk_lvl
+	pre_rise = pre_lead + (WALK_HEEL_RISE_S * walk_lvl if heel_rise else 0.0)
 	walk_lvl_last = walk_lvl; planned_last = planned
 	walk_k_last = (rocker_gain * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
 	var traj := trajectory(Vector2(lp.x, lp.z), Vector2(vx, vz), Vector2(dvx, dvz), 0.14, [planned * 0.50, planned, planned * 1.5])
@@ -1141,6 +1164,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# the other foot is down in front, the trailing foot rolls on over its ball (the ball stays put, the knee
 				# bends) over people's double-support time, and leaves the ground at its most rolled
 				f.pre_t = f.pre_t + sdt if (preswing_on(key) and trail_fwd < 0.0) else 0.0
+				f.pre_tc = f.pre_tc + sdt if (preswing_on(key, pre_lead) and trail_fwd < 0.0) else 0.0
 				if f.pre_t > 0.0:
 					f.lean_pk = -late_peel
 					late_peel = minf(late_peel, -preswing_roll(key, -late_peel) * rocker_gain)
@@ -1344,6 +1368,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# the roll is the step's it left the ground from, lvl0)
 				if f.lvl0 > 0.0 and is_finite(f.pre_prev) and not feet[ok_].stepping and last_stepped == ok_:
 					f.pre_t += sdt
+					f.pre_tc += sdt
 					var pre_now: float = minf(f.pre_prev, -preswing_roll(key, f.lean_pk) * rocker_gain)
 					f.toe0 += pre_now - f.pre_prev
 					f.pre_prev = pre_now
@@ -1688,7 +1713,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		f.run_clock = run_now and float(rc_at.call(f.dur, true)) > 0.5
 		f.unroll_w = (rocker_level * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
 		f.lvl0 = rocker_level; f.lvl = rocker_level
-		f.pre_lead0 = pre_lead; f.pre_roll0 = pre_roll_s
+		f.pre_lead0 = pre_rise; f.pre_roll0 = pre_roll_s
 		_lvl_due = key
 		if rb > 0.25:
 			com_vel_y = maxf(com_vel_y, rb * 0.29)
@@ -1990,16 +2015,40 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		# (and no plan is a plan of no drop: turning as she strafes her hip is between no two footholds for a swing)
 		vault_carry.x += plan.call(vault_prm) - vault_d
 		vault_prm = prm
-		vault_carry = BM.Crit.step(vault_carry.x, vault_carry.y, 0.0, 0.0, VAULT_CARRY_HL, sdt)
+		# ROOT (drawn frames, B40 and B62 stopping from a walk, 6.72 / 7.02 s: the pelvis up 32 mm in one tick, both
+		# knees 40-56 mm): a change eased out over the same 0.05 s whatever its size. The braking step's landing the
+		# tick the other foot leaves takes the whole plan away, a 7-9 cm fall, and a critically damped ease starts at
+		# (4 ln 2 / half-life)^2 times what it carries: 200 m/s2, 2-3 cm a tick. Her legs bring her hips up from a dip
+		# no harder than they can push (VAULT_CARRY_ACC): the half-life is as long as that takes for the change in
+		# hand (1 cm: the same 0.05 s; 7 cm: 0.13 s), kept until it has eased out. A change that lowers her (the legs'
+		# reach) is taken as it was
+		if carry_soft and vault_carry.x > 0.0005: vault_carry_hl = maxf(vault_carry_hl, 4.0 * log(2.0) * sqrt(vault_carry.x / VAULT_CARRY_ACC))
+		else: vault_carry_hl = VAULT_CARRY_HL
+		vault_carry = BM.Crit.step(vault_carry.x, vault_carry.y, 0.0, 0.0, vault_carry_hl, sdt)
 		vault_d = maxf(0.0, vault_d + vault_carry.x)
 		# (a walk's: a run has its flight and its own knee bend, above. Laid over a run too, B4 at 20 Hz lost a hundredth
 		# of its flight, J141 24.6 % against 25)
 		# (nor the steps she sets off at a run with, which are on their way to it: the pace she asks for is a run's)
 		var rc_v: float = maxf(rc, smoothstep(1.52, 2.15, des_speed) * (1.0 - crouch) * (1.0 if speed < des_speed else 0.0))
-		vault_d = (vault_d + nd0 * lv_g) * walk_k * (1.0 - rc_v)
+		# ROOT (the same stop, B40 6.72 s, once the plan's change was eased: the pelvis up 10, 21 mm a tick and then
+		# stopped by the legs' reach, a knee 33 mm): the vault's weight is the walk's, which falls as her speed crosses
+		# 0.60-0.30 m/s: braking at 4 m/s2 that is 0.1 s, and the whole fall she was in (9 cm at a braking step's
+		# furthest reach) was let go with it, at over 1 m/s. What a fall of the weight takes from this tick's height
+		# is a change like a change of footholds: carried, and eased out as her legs lift her (VAULT_CARRY_ACC)
+		var w_v: float = walk_k * (1.0 - rc_v)
+		if carry_soft: vault_wcarry.x += (vault_d + nd0 * lv_g) * maxf(0.0, vault_w_last - w_v)
+		vault_w_last = w_v
+		vault_d = (vault_d + nd0 * lv_g) * w_v
 		geom_drop = lerpf(geom_drop, 0.0, lv_g * walk_k * (1.0 - rc_v))
 	else:
-		vault_prm = []; vault_carry = Vector2.ZERO; vault_bp = Vector2(NAN, NAN)
+		vault_prm = []; vault_carry = Vector2.ZERO; vault_bp = Vector2(NAN, NAN); vault_carry_hl = VAULT_CARRY_HL
+		vault_w_last = 0.0
+	if vault_wcarry.x > 0.0005 and not is_air and target_filter != null:
+		vault_wcarry_hl = maxf(vault_wcarry_hl, 4.0 * log(2.0) * sqrt(vault_wcarry.x / VAULT_CARRY_ACC))
+		vault_wcarry = BM.Crit.step(vault_wcarry.x, vault_wcarry.y, 0.0, 0.0, vault_wcarry_hl, sdt)
+		vault_d += maxf(0.0, vault_wcarry.x)
+	else:
+		vault_wcarry = Vector2.ZERO; vault_wcarry_hl = VAULT_CARRY_HL
 	vault_y = -vault_d
 	com_drop_last = geom_drop + vault_d
 	var walk_vault := (1.0 - rb) * swing_bell * 0.011 * move_w * ((1.0 - rocker_level) if target_filter != null else 1.0)

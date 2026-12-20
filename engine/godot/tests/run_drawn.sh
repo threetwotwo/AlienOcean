@@ -8,6 +8,9 @@ cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 OUT=${OUT:-/tmp}/drawn
 mkdir -p "$OUT"; rc=0
+# (19 Dec) AO_GIRL_BODY=mpfb without the GLB quietly skins the stand-in (mannequin.gd falls back): the mpfb60 row would judge
+# the wrong body. The GLB is git-ignored and comes from the project files (assets.lock.json)
+[ -f assets/girl/route_a/girl_body.glb ] || { echo "FAIL mpfb60: assets/girl/route_a/girl_body.glb missing (python3 tools/fetch_assets.py)"; rc=1; }
 run() {   # tag env...
   local tag=$1; shift
   rm -rf "$OUT/$tag"
@@ -34,5 +37,11 @@ PY
   python3 tests/check_drawn.py "$OUT/$tag" --baseline tests/check_drawn_baseline.json --tag $tag > /dev/null || { echo "FAIL drawn frames $tag"; rc=1; }
   rm -rf "$OUT/$tag"
 done
+# (20 Dec) the vault's fall let go in one tick as she stops from a walk (carrykick: a change of its footholds or of the
+# walk's weight eased out in 0.05 s whatever its size) must FAIL the odd body's B40 (6.72 s: the knees 67 mm)
+rm -rf "$OUT/fault"
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault carrykick --only B40 > /dev/null 2>&1
+if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT carrykick NOT CAUGHT"; rc=1; else echo "Drawn planted fault carrykick caught"; fi
+rm -rf "$OUT/fault"
 echo "== DRAWN result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc
