@@ -259,6 +259,26 @@ func _apply() -> void:
 	for i in _rids.size(): _apply_one(i)
 	picks += 1
 
+## Pass materials (tools/coherence_shots mask/depth, 20 Dec): pick(kind: String) -> Material swaps every drawn MultiMesh to the material
+## it returns (kind = the mesh file's kind, e.g. "staghorn"); an empty Callable restores the cell's own material. The material should
+## use look/reef_mask.gdshader (keeps the detail window); its morph_eye is copied from the cell material so it draws the same levels.
+func set_override(pick: Callable) -> void:
+	var own: Material = _mats[0]
+	for i in _rids.size():
+		if not _rids[i].is_valid(): continue
+		var m: Material = own
+		if pick.is_valid():
+			var mm: MultiMesh = draw_mm[i]
+			var kind := mm.mesh.resource_path.get_file().get_slice("_t", 0) if mm.mesh != null else ""
+			m = pick.call(kind)
+			if m is ShaderMaterial and own is ShaderMaterial:
+				(m as ShaderMaterial).set_shader_parameter("morph_eye", (own as ShaderMaterial).get_shader_parameter("morph_eye"))
+				(m as ShaderMaterial).set_shader_parameter("reef_tier", (own as ShaderMaterial).get_shader_parameter("reef_tier"))
+				for k in ["reef_end_m", "morph_band"]:
+					var v = (own as ShaderMaterial).get_shader_parameter(k)
+					if v != null: (m as ShaderMaterial).set_shader_parameter(k, v)
+		RenderingServer.instance_geometry_set_material_override(_rids[i], m.get_rid())
+
 ## What the cell draws now (checks): per entry {mm, tier, win, ids, src, visible, xf}.
 func draws() -> Array:
 	var out := []

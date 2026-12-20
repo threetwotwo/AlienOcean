@@ -295,9 +295,32 @@ func _override(s: String) -> void:
 			if ci < 0 and vi == 0 and s == "mask": print("UNCLASSIFIED ", p, " [", x.get_class(), "]")
 			if not mats.has(col): mats[col] = _flat(col)
 			x.material_override = mats[col]
+	# reef colonies (20 Dec): RenderingServer instances, not nodes, so the loop above never reached them and they kept their lit
+	# material in the mask (coral share undercounted ~half in the engine-gap study). Same class colours, game detail window kept.
+	if lvl != null and not lvl.reef_cells.is_empty():
+		var rmats := {}
+		var pick := func(kind: String) -> Material:
+			var key := "depth" if s == "depth" else kind
+			if not rmats.has(key):
+				var m := ShaderMaterial.new(); m.shader = load("res://look/reef_mask.gdshader")
+				if s == "depth": m.set_shader_parameter("mode", 1); m.set_shader_parameter("depth_m", DEPTH_M)
+				else:
+					var col: Color = _coral_col()
+					for kd in CORAL_KINDS:
+						for pat in kd[2]:
+							if kind.contains(pat): col = kd[1]
+					var l := _lin(col); m.set_shader_parameter("c", Vector3(l.r, l.g, l.b))
+				rmats[key] = m
+			return rmats[key]
+		for c in lvl.reef_cells: (c as ReefCell).set_override(pick)
+
+func _coral_col() -> Color:
+	for cl in CLASSES: if cl[0] == "coral": return cl[1]
+	return Color8(0, 0, 255)
 
 func _restore() -> void:
 	for x in saved: if is_instance_valid(x): x.material_override = saved[x]
+	if lvl != null: for c in lvl.reef_cells: (c as ReefCell).set_override(Callable())
 	saved.clear()
 	for x in hidden: if is_instance_valid(x): x.visible = true
 	hidden.clear()
