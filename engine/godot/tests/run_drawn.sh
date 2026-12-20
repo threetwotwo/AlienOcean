@@ -8,6 +8,9 @@ cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 OUT=${OUT:-/tmp}/drawn
 mkdir -p "$OUT"; rc=0
+# (19 Dec) AO_GIRL_BODY=mpfb without the GLB quietly skins the stand-in (mannequin.gd falls back): the mpfb60 row would judge
+# the wrong body. The GLB is git-ignored and comes from the project files (assets.lock.json)
+[ -f assets/girl/route_a/girl_body.glb ] || { echo "FAIL mpfb60: assets/girl/route_a/girl_body.glb missing (python3 tools/fetch_assets.py)"; rc=1; }
 run() {   # tag env...
   local tag=$1; shift
   rm -rf "$OUT/$tag"
