@@ -45,7 +45,7 @@ uniform float mirror_k = 1.0;
 global uniform sampler2D water_mirror_tex : filter_linear;
 global uniform sampler2D water_mirror_path : filter_linear;
 global uniform mat4 water_mirror_vp;
-global uniform float water_mirror_r2;   // AO_MIRROR_PLANAR=2: r2 reading (soft coverage, edge fade, true radiance)
+global uniform float water_mirror_r2;   // AO_MIRROR_PLANAR=2 (1) / =3 (2: + rough-mirror spread): r2 reading (soft coverage, edge fade, true radiance)
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
 varying vec2 still;
@@ -174,11 +174,24 @@ void fragment() {
 			// 9 taps (centre + two rings) with Gaussian weights, the seen mask soft (the path pass is bilinear: its edge is a ramp, not a
 			// step), and the capture's frustum edge faded instead of clamped (the clamp smeared the last texel into straight wedges)
 			float wsum = 0.0;
+			float rad2 = rad, rot = 0.0;
+			if (water_mirror_r2 > 1.5 && water_mirror_r2 < 2.5) {
+				// r3 rough mirror (look thread 20 Dec, lead: r2 drew the mirrored sand as fine bright streaks): the waves too short to
+				// carry a picture of their own (cascades 2-3 + the residual) spread the reflected ray by their slope, so at path p the
+				// image is the average over a disc of radius 2 sigma_f p (sigma_f their slope rms, from the spectrum's moments). The long
+				// waves keep the instantaneous offset above. The disc in capture pixels from the mirror projection; taps turned per pixel
+				// (r3b: no per-pixel turn, it drew a stipple TAA did not average; the capture at 1/8 res is the wide pre-filter instead)
+				float sf2 = sea_mom_x.z + sea_mom_x.w + sea_mom_y.z + sea_mom_y.w + sea_mom_r.x + sea_mom_r.y;
+				float bm = 2.0 * sqrt(max(sf2, 0.0)) * min(p0, 20.0);
+				vec2 du = (mirror_uv(pg + sea_gdt(vec3(bm, 0.0, 0.0))) - uv0) / px;
+				vec2 dv = (mirror_uv(pg + sea_gdt(vec3(0.0, bm, 0.0))) - uv0) / px;
+				rad2 = clamp(0.25 * (length(du) + length(dv)), rad, 14.0);
+			}
 			for (int k = 0; k < 9; k++) {
-				float rr = k == 0 ? 0.0 : (k < 5 ? 1.0 : 2.0) * rad;
-				float an = float(k) * 1.5708 + (k < 5 ? 0.785 : 0.0);
+				float rr = k == 0 ? 0.0 : (k < 5 ? 1.0 : 2.0) * rad2;
+				float an = float(k) * 1.5708 + (k < 5 ? 0.785 : 0.0) + rot;
 				vec2 uk = uvc + (k == 0 ? vec2(0.0) : vec2(cos(an), sin(an)) * rr) * px;
-				float wk = exp(-0.5 * (rr / max(rad, 1e-3)) * (rr / max(rad, 1e-3)));
+				float wk = exp(-0.5 * (rr / max(rad2, 1e-3)) * (rr / max(rad2, 1e-3)));
 				vec2 e = min(uk, 1.0 - uk);
 				float edge = smoothstep(0.0, 0.06, min(e.x, e.y));
 				uk = clamp(uk, vec2(0.001), vec2(0.999));
@@ -212,7 +225,7 @@ void fragment() {
 			uL = mix(uL, m_p, cov);
 		}
 		f_on = cov;
-		pl_k = water_mirror_r2 * cov;
+		pl_k = (water_mirror_r2 > 0.5 && water_mirror_r2 < 2.5) ? cov : 0.0;   // =3 (AO_MIRROR_PLANAR=4): the r2 reading with style A's mirror dials kept
 	} else if (water_floor_org.w > 0.5 && uL < 30.0 && R > 0.06) {
 		float f_fd = clamp((30.0 - uL) / 12.0, 0.0, 1.0) * clamp((R - 0.06) / 0.06, 0.0, 1.0);
 		if (water_style > 0.5 && water_style < 1.5) f_fd *= 1.0 - smoothstep(30.0, 70.0, length(wi - cam));   // style A: the reef's reflection fades into the bare mirror far off
