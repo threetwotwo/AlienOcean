@@ -3397,6 +3397,27 @@
    "built_by": "engine/godot/tools/reef/build_cells.gd + bake_kinds.js/measure_tiers.js (lib_v8e)"
   },
   {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v3_l2.res",
+   "md5": "1a08950e1da9b391ec6d3c1550025caf",
+   "bytes": 11238,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v3_l1.res",
+   "md5": "7a0a2128d269a3d3321a4f4fbb6ab860",
+   "bytes": 45726,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v3_l0.res",
+   "md5": "be70b334fbb3c612fe140f0dcf8948e6",
+   "bytes": 360678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
    "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c0_v1_l2.res",
    "md5": "b5dc02c299ddac4b3b8deacb0d5c81cd",
    "bytes": 22182,
