@@ -33,6 +33,10 @@ var _pending := 0
 var _env: Environment
 var frozen := false            # no more captures (tools/perf_runner/teleport_stress.gd isolates the hang with it)
 var _dirty := false            # the light changed (WorldRoot.apply): capture again where we are
+## lever AO_BOUNCE_SUNLIT=1: copy each height capture into water_floor_cover (one async read back per capture, as _floor_mean)
+static var COVER_ON := OS.get_environment("AO_BOUNCE_SUNLIT") == "1" or OS.get_environment("AO_BOUNCE_SUNLIT") == "debug" or OS.get_environment("AO_FILL_ONE") == "1"   # AO_FILL_ONE: the rock-blocked fill (look/fill_one) reads it too
+var _cover_pending := false
+var _cover_tex: ImageTexture
 
 func _init() -> void:
 	name = "SeaFloorMap"
@@ -75,6 +79,11 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("water_floor_height", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_floor_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 96, 0))
 	rs.global_shader_parameter_add("water_floor_mean", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
+	# lever AO_BOUNCE_SUNLIT=1 (look thread 19 Dec): a copy of the height map the world's own shaders may read (look/bounce_cover:
+	# is the sand under a down-facing face in the sun?). A copy, not the capture: the rocks are drawn into the capture and a shader
+	# can't bind the viewport it is drawn into. Same encoding (y = r / g, alpha 0 = nothing); org w 0 = no copy yet (bounce as before).
+	rs.global_shader_parameter_add("water_floor_cover", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
+	rs.global_shader_parameter_add("water_floor_cover_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 96, 0))
 	Engine.set_meta("floor_map_globals", true)
 
 func _ready() -> void:
@@ -139,6 +148,7 @@ func follow(eye: Vector3) -> void:
 	if _pending == 0:
 		RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
 		_floor_mean()
+		if COVER_ON: _cover_read()
 
 var _mean_pending := false
 
@@ -187,3 +197,33 @@ func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 			if c.a > 0.5: sum += Vector3(c.r, c.g, c.b); n += 1
 	var m := sum / maxf(float(n), 1.0)
 	RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0 if n > 64 else 0.0))
+
+func _cover_read() -> void:
+	## lever AO_BOUNCE_SUNLIT: read the height capture back (async, one in flight) into a plain texture the world's shaders may bind
+	if _cover_pending: return
+	var tex := RenderingServer.texture_get_rd_texture(_vp_h.get_texture().get_rid())
+	if not tex.is_valid(): return
+	_cover_pending = true
+	var dbg := 2.0 if OS.get_environment("AO_BOUNCE_SUNLIT") == "debug" else 1.0   # 2: rock and seabed paint the share (check)
+	RenderingServer.call_on_render_thread(_cover_request.bind(tex, _vp_h.size.x, _vp_h.size.y, Vector4(centre.x, centre.y, size_m, dbg)))
+
+func _cover_request(tex: RID, w: int, h: int, org: Vector4) -> void:
+	var rd := RenderingServer.get_rendering_device()
+	if rd == null or not rd.texture_is_valid(tex): _cover_pending = false; return
+	var fmt: RDTextureFormat = rd.texture_get_format(tex)
+	rd.texture_get_data_async(tex, 0, _cover_arrived.bind(w, h, fmt.format, org))
+
+func _cover_arrived(data: PackedByteArray, w: int, h: int, f: int, org: Vector4) -> void:
+	_got_cover.call_deferred(data, w, h, f, org)
+
+func _got_cover(data: PackedByteArray, w: int, h: int, f: int, org: Vector4) -> void:
+	_cover_pending = false
+	var imf := -1
+	if f == RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT: imf = Image.FORMAT_RGBAH
+	elif f == RenderingDevice.DATA_FORMAT_R32G32B32A32_SFLOAT: imf = Image.FORMAT_RGBAF
+	if imf < 0 or data.size() < w * h * (8 if imf == Image.FORMAT_RGBAH else 16): return
+	var img := Image.create_from_data(w, h, false, imf, data)
+	if _cover_tex != null and _cover_tex.get_size() == Vector2(w, h) and _cover_tex.get_format() == imf: _cover_tex.update(img)
+	else: _cover_tex = ImageTexture.create_from_image(img)
+	RenderingServer.global_shader_parameter_set("water_floor_cover", _cover_tex)
+	RenderingServer.global_shader_parameter_set("water_floor_cover_org", org)

@@ -238,6 +238,23 @@ vec3 w_nemo_bounce(float z, float ny) {
 	float hf = smoothstep(0.2, 1.4, H - z);
 	return 0.6 * water_nemo_bounce_k * eu / PI * smoothstep(0.1, 1.0, -ny) * hf * (1.0 - smoothstep(H, H + 10.0, z));
 }
+// lever AO_FILL_ONE=1 (engine-gap step 2, 20 Dec): the same fill with each light through its own visibility (look/fill_one.gdshaderinc,
+// from the floor map's top heights): vs = the share of the sky the point sees, vo = the share of the floor below it sees, vsun = the
+// share of that floor the sun reaches (a ledge's own shadow sends up only the sky's light). 1, 1, 1 = w_fill.
+global uniform float water_fill_one;
+vec3 w_fill_vis(float z, float up, float vs, float vo, float vsun) {
+	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
+	vec3 ek = water_ek0 * water_sky_hue * w_Tu(z);
+	vec3 eh = water_es0 * w_Td(H) * vsun + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
+	vec3 eu_deep = (water_es0 * w_Td(z) + water_ek0 * water_sky_hue * w_Tu(z)) * PI * 1.8 * water_rrs;
+	eu = mix(eu, eu_deep, smoothstep(H, H + 10.0, z));
+	return (ek * up * vs + eu * (1.0 - up) * vo) / PI;
+}
+vec3 w_fill_ratio_vis(float z, float up, vec3 v) {
+	if (water_amb_sky > 0.5) return max(w_fill_vis(z, up, v.x, v.y, v.z) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
+	return max(w_fill_vis(z, up, v.x, v.y, v.z) / max(water_amb_ref, vec3(1e-9)), vec3(2e-4));
+}
 vec3 w_fill_ratio(float z, float up) {
 	if (water_amb_sky > 0.5) return max(w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
 	return max(w_fill(z, up) / max(water_amb_ref, vec3(1e-9)), vec3(2e-4));

@@ -132,7 +132,7 @@ const SOFT_GLOW := {"glow_levels/1": 0.0, "glow_levels/2": 1.0, "glow_levels/3":
 	"glow_intensity": 0.12, "tonemap_exposure": 0.76, "adjustment_enabled": true, "adjustment_contrast": 1.07, "adjustment_saturation": 1.02}
 ## vignette: light lost at the frame corners (0.15 = corners keep 85 %), natural falloff in scene light; 0 = off
 @export var vignette := 0.0
-@export var glow_k := 1.0                  # Gary picked "Brighter" (haze 1.0; Unreal GlowK was 2.5)
+@export var glow_k := float(OS.get_environment("AO_GLOW_K")) if OS.get_environment("AO_GLOW_K") != "" else 1.0   # AO_GLOW_K: test switch (lagoon_shots sets it too);                 # Gary picked "Brighter" (haze 1.0; Unreal GlowK was 2.5)
 ## the haze keeps its forward-scattered light (similarity relation, 28 Nov): 1 = on, 0 = as ported (AO_GLOW_MS=0)
 ## the drawn sand's colour (world_textures BIBLE sand f0e1c0 and sand_d e3cca2, linear, their mean): the floor beyond
 const FAR_SAND := Vector3(0.82, 0.68, 0.44)
@@ -304,6 +304,12 @@ func _init() -> void:
 	# GI (28 Nov, look thread): SDFGI on by default. Its escaping rays read the water's light field under water (look/sky.gdshader
 	# under_*), so the fill is occluded by the real shapes (arch, table coral) and the sun's bounce off the sand comes for free.
 	env.sdfgi_enabled = true
+	# test switches (look thread 19 Dec, shadow-mass ablation): AO_SDFGI=0 / AO_SSIL=0
+	if OS.get_environment("AO_SDFGI") == "0": env.sdfgi_enabled = false; sdfgi_wanted = false
+	# lever AO_FILL_ONE=1 (engine-gap step 2): one fill the rock blocks (look/fill_one: the water's sky and sand light, each through
+	# its own visibility from the floor map's top heights), in place of SDFGI's ambient; screen AO / SSIL keep the contacts
+	if FILL_ONE: env.sdfgi_enabled = false; sdfgi_wanted = false
+	if OS.get_environment("AO_SSIL") == "0": env.ssil_enabled = false
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	agx_fx = AgxEffect.new(); cortao_fx = CortaoEffect.new(); cortao_fx.enabled = true
@@ -854,7 +860,7 @@ static func declare_globals() -> void:
 	var F := RenderingServer.GLOBAL_VAR_TYPE_FLOAT; var V := RenderingServer.GLOBAL_VAR_TYPE_VEC3
 	var defs := {"water_y": [F, LagoonWaterField.SURFACE_Y], "water_floor_y": [F, 0.0],
 		"water_a": [V, Vector3.ZERO], "water_b": [V, Vector3.ZERO], "water_kd": [V, Vector3.ZERO], "water_ku": [V, Vector3.ZERO], "water_kd_true": [V, Vector3.ZERO], "water_ku_true": [V, Vector3.ZERO], "water_neutral_z": [F, 3.0],
-		"water_sun_w": [V, Vector3.UP], "water_sky_hue": [V, Vector3.ONE], "water_bounce_cream": [F, 1.0 if OS.get_environment("AO_BOUNCE_CREAM") == "1" else 0.0], "water_top_warm": [F, 0.0 if OS.get_environment("AO_TOP_WARM") == "0" else 1.0], "water_diag_albedo": [F, 1.0 if DIAG_ALBEDO else 0.0], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
+		"water_sun_w": [V, Vector3.UP], "water_sky_hue": [V, Vector3.ONE], "water_bounce_cream": [F, 1.0 if OS.get_environment("AO_BOUNCE_CREAM") == "1" else 0.0], "water_top_warm": [F, 0.0 if OS.get_environment("AO_TOP_WARM") == "0" else 1.0], "water_diag_albedo": [F, 1.0 if DIAG_ALBEDO else 0.0], "water_fill_one": [F, 1.0 if FILL_ONE else 0.0], "water_nemo_bounce_k": [F, float(OS.get_environment("AO_NEMO_BOUNCE")) if OS.get_environment("AO_NEMO_BOUNCE") != "" else 1.0], "water_es0": [F, 0.0], "water_ek0": [F, 0.0], "water_exposure": [F, 1.0],
 		"water_glow_k": [F, 1.0], "water_ripple_off": [F, 1.0 if OS.get_environment("AO_RIPPLE_OFF") == "1" else 0.0], "water_unified": [F, WATER_UNIFIED], "water_fog_k": [F, WATER_FOG_K], "water_style": [F, 1.0 if STYLE == "nemo" else 0.0], "water_fog_spectral": [F, float(OS.get_environment("AO_FOG_SPECTRAL")) if OS.get_environment("AO_FOG_SPECTRAL") != "" else 0.0], "water_snell": [RenderingServer.GLOBAL_VAR_TYPE_VEC2, Vector2(float(OS.get_environment("AO_SNELL_K")) if OS.get_environment("AO_SNELL_K") != "" else 1.0, float(OS.get_environment("AO_SUN_DISC_K")) if OS.get_environment("AO_SUN_DISC_K") != "" else 1.0)], "water_shade_tint": [V, shade_tint(true)], "water_lit_tint": [V, shade_tint(false)], "water_sand_k": [F, float(OS.get_environment("AO_SAND_K")) if OS.get_environment("AO_SAND_K") != "" else 1.0], "water_sand_wet": [F, WorldTextures.wet_k], "water_sand_warm": [F, SAND_WARM], "water_caus_pool0": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_caus_pool1": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "god_back": [F, god_back], "god_deep": [F, god_deep], "water_eye_floor": [F, 0.0], "water_glow_ms": [F, 1.0], "water_bathy": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_ocean_depth": [F, 1000.0], "water_far_sand": [V, Vector3(0.82, 0.68, 0.44)], "water_zref": [F, 2.0], "water_sky_nits": [F, 0.0], "water_rrs": [V, Vector3.ZERO], "water_rrs_deep": [V, Vector3.ZERO], "water_lamp": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_min": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_max": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_light": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box0_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box1_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO], "water_box2_port": [RenderingServer.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO],
 		"water_sand": [RenderingServer.GLOBAL_VAR_TYPE_COLOR, Color.WHITE],
 		# the light net (look/caustics.gdshaderinc): its map, and x 1 = read the map / 0 = per pixel, y the net's time (-1 = TIME)
@@ -937,6 +943,7 @@ static var rayleigh := Vector3(0.3, 0.405, 0.6) if OS.get_environment("AO_RAY") 
 ## already uses (apply: dz), greyed by the cloud deck. (1, 1, 1) when off.
 ## AO_DIAG_ALBEDO=1 (engine-gap step 2, measurement only): rock, seabed and ground draw their paint as linear x 0.5 emission (no light),
 ## with the water view, the post effects, glow and the tone curve off, so the PNG holds albedo x 0.5 (sRGB-encoded)
+static var FILL_ONE := OS.get_environment("AO_FILL_ONE") == "1"
 static var DIAG_NOSUN := OS.get_environment("AO_DIAG_NOSUN") == "1"
 static var DIAG_ALBEDO := OS.get_environment("AO_DIAG_ALBEDO") == "1"
 ## AO_DIAG_LINEAR=1 (as the study's step 0 capture): the lit frame with the tone curve linear x 0.3 and no glow, grade or post pass
