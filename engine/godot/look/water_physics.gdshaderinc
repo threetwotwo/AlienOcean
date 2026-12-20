@@ -222,38 +222,16 @@ global uniform float water_zref;
 // same for rock lips, ground, bodies (GI's bounce under an overhang was too weak: the arch-top lip read L* 20). Nits, x ALBEDO
 // into EMISSION, as w_fill. ny = the world normal's y. 0 outside style A.
 global uniform float water_nemo_bounce_k;   // lever AO_NEMO_BOUNCE=k (look thread 20 Dec): the explicit bounce x k (1 = today; SDFGI already carries the sand's bounce)
-global uniform float water_diag_albedo;   // AO_DIAG_ALBEDO=1: rock / seabed / ground draw their paint only (albedo pass, engine-gap step 2)
-global uniform float water_top_warm;   // lever AO_TOP_WARM=0 (engine-gap step 1, 20 Dec): style A's top terms on rock (warm top light, far boost of the net) off; 1 = today
-global uniform float water_bounce_cream;   // lever AO_BOUNCE_CREAM: 1 = the bounce carries the sand's cream sunlight, 0 = today
 vec3 w_nemo_bounce(float z, float ny) {
 	if (water_style < 0.5 || water_style > 1.5) return vec3(0.0);
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	if (z > H + 10.0) return vec3(0.0);
-	// lever AO_BOUNCE_CREAM=1 (look thread 20 Dec; critics gnb0: the lift read cool teal, "more ambient"): the sunlit sand the bounce
-	// comes from is lit by the cream sun (water_lit_tint, Gary's warm sand A27), as the drawn sand is; the bounce carries that cream
-	vec3 eh = water_es0 * w_Td(H) * mix(vec3(1.0), water_lit_tint, water_bounce_cream) + water_ek0 * water_sky_hue * w_Tu(H);
+	vec3 eh = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	// (A10 critic: a pale band across undercuts just above the sand) none in the last metre above the floor: bases and
 	// contact shadows stay dark, as in v7c; the callers also scale it by their own AO
 	float hf = smoothstep(0.2, 1.4, H - z);
 	return 0.6 * water_nemo_bounce_k * eu / PI * smoothstep(0.1, 1.0, -ny) * hf * (1.0 - smoothstep(H, H + 10.0, z));
-}
-// lever AO_FILL_ONE=1 (engine-gap step 2, 20 Dec): the same fill with each light through its own visibility (look/fill_one.gdshaderinc,
-// from the floor map's top heights): vs = the share of the sky the point sees, vo = the share of the floor below it sees, vsun = the
-// share of that floor the sun reaches (a ledge's own shadow sends up only the sky's light). 1, 1, 1 = w_fill.
-global uniform float water_fill_one;
-vec3 w_fill_vis(float z, float up, float vs, float vo, float vsun) {
-	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
-	vec3 ek = water_ek0 * water_sky_hue * w_Tu(z);
-	vec3 eh = water_es0 * w_Td(H) * vsun + water_ek0 * water_sky_hue * w_Tu(H);
-	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
-	vec3 eu_deep = (water_es0 * w_Td(z) + water_ek0 * water_sky_hue * w_Tu(z)) * PI * 1.8 * water_rrs;
-	eu = mix(eu, eu_deep, smoothstep(H, H + 10.0, z));
-	return (ek * up * vs + eu * (1.0 - up) * vo) / PI;
-}
-vec3 w_fill_ratio_vis(float z, float up, vec3 v) {
-	if (water_amb_sky > 0.5) return max(w_fill_vis(z, up, v.x, v.y, v.z) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
-	return max(w_fill_vis(z, up, v.x, v.y, v.z) / max(water_amb_ref, vec3(1e-9)), vec3(2e-4));
 }
 vec3 w_fill_ratio(float z, float up) {
 	if (water_amb_sky > 0.5) return max(w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
