@@ -53,6 +53,8 @@ func _init() -> void:
 	var f := FileAccess.open(String(args.out).path_join("cells_report.json"), FileAccess.WRITE)
 	f.store_string(JSON.stringify({"grow": args.grow, "fault": args.fault, "cells": report}, " ")); f.close()
 	if String(args.get("glb", "")) != "": _glb_write(String(args.glb))
+	if String(args.get("dropped_out", "")) != "":
+		var fd := FileAccess.open(String(args.dropped_out), FileAccess.WRITE); fd.store_string(JSON.stringify(_dropped)); fd.close()
 	print("REEF_BUILD cells %d in %.1f s" % [report.size(), (Time.get_ticks_msec() - t0) / 1000.0])
 	quit(0)
 
@@ -435,6 +437,11 @@ func _seat_gap(p: Vector3, n: Vector3, r: float) -> Array:
 			if dmin - 0.5 <= tol: touch += 1      # sunk (negative gap) counts: SurfGrow buries up to .6 r on purpose
 	return [best, touch]
 
+const RESEAT_UP_MIN := 0.94      # cos 20 deg
+const RESEAT_LEDGE_NY := 0.7
+var _hit_n := Vector3.UP
+var _dropped := []     # --dropped_out <file.json>: [cell, row] of every colony the foot check dropped (compose tools re-place them)
+
 ## The surface point under o along -n (segment o + 0.5 n .. o - 1 n on the seat hash), or null.
 func _surface_hit(o: Vector3, n: Vector3):
 	var a := o + n * 0.5; var b := o - n * 1.0
@@ -446,18 +453,23 @@ func _surface_hit(o: Vector3, n: Vector3):
 			var f: Array = tr
 			for i in range(0, f.size(), 3):
 				var h = Geometry3D.segment_intersects_triangle(a, b, f[i], f[i + 1], f[i + 2])
-				if h != null and a.distance_to(h) < dmin: dmin = a.distance_to(h); best = h
+				if h != null and a.distance_to(h) < dmin:
+					dmin = a.distance_to(h); best = h
+					_hit_n = (f[i + 1] - f[i]).cross(f[i + 2] - f[i]).normalized()
 	return best
 
 ## A seat near p (same surface, along the seat plane) where the colony's whole foot passes _seat_gap, or null (see _build_cell).
 func _reseat(p: Vector3, n: Vector3, r: float, gap: float):
+	# gc096 (20 Dec, lost): unrestricted re-seat kept lip colonies leaning out over water and wall colonies that read as stickers.
+	# Only an upright colony (axis within ~20 deg of up) moves, and only onto a ledge top (surface normal y > .7).
+	if n.y < RESEAT_UP_MIN: return null
 	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t)
 	var sink := minf(gap, 0.0)     # keep the colony's own burial (SurfGrow sinks up to .6 r)
 	for step in [0.25, 0.5, 0.75]:
 		for k in 8:
 			var o: Vector3 = p + (t * cos(k * TAU / 8.0) + u * sin(k * TAU / 8.0)) * float(step) * r
 			var h = _surface_hit(o, n)
-			if h == null: continue
+			if h == null or absf(_hit_n.y) < RESEAT_LEDGE_NY: continue
 			var q: Vector3 = h + n * sink
 			var sg := _seat_gap(q, n, r)
 			if float(sg[0]) <= 0.02 and int(sg[1]) >= SEAT_RAYS_MIN: return q
@@ -514,7 +526,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			if p2 != null:
 				p = p2; sg = _seat_gap(p, ng, rad); sgap = sg[0]; counts.reseated = int(counts.get("reseated", 0)) + 1
 		if sgap > 0.02 or int(sg[1]) < SEAT_RAYS_MIN:     # off its seat, nothing under it, or hanging off a lip
-			counts.dropped_floating = int(counts.get("dropped_floating", 0)) + 1; continue
+			counts.dropped_floating = int(counts.get("dropped_floating", 0)) + 1
+			if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
+			continue
 		var me := pos.size()
 		# --lift_skirt 1 (lagoon v8, 13 Dec): the maker's mesh reaches below its origin (a foot skirt, ~4 cm on a 17 cm brain = 23 % of its height)
 		# and the seat sinks 1 cm, so a low dome had ~30 % of its vertices in the rock (coherence lead: <= 15 %). Lifted along the seat normal by
