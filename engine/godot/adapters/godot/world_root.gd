@@ -768,6 +768,22 @@ func apply(cam_y: float) -> Dictionary:
 		# the sun as seen from under a wavy surface: its disc refracted (0.53 / 1.333 deg) widened by the waves' slope, each
 		# facet bending the beam by (1 - 1/1.333) x its slope: so shadows are crisp at contact and soften with height
 		light.light_angular_distance = SUN_DISC_DEG / WaterOptics.N_WATER + 2.0 * (1.0 - 1.0 / WaterOptics.N_WATER) * sea_rms_slope * 57.2958
+		# lever AO_SUN_FWD=1 (look thread 20 Dec; critics gfill4: cast shadows on the sand want a 2-3x wider penumbra, caustics running
+		# into it): the water's own forward scattering widens the sun's beam with the path it travels (particles throw most of what they
+		# scatter within a few degrees; Petzold's San Diego harbour phase: about half of b inside 5 deg). Over the floor's depth H a
+		# share f b H of the beam is turned once by ~THETA_F: the beam's angular variance grows by f b H THETA_F^2 (single small-angle
+		# scattering). Taken as a wider disc (a uniform disc of diameter D has a per-axis spread D / 4), added in quadrature to the
+		# refracted, wave-spread disc above. AO_SUN_FWD_DEG = THETA_F (default 5), AO_SUN_FWD_F = f (default 0.5).
+		if OS.get_environment("AO_SUN_FWD") == "1":
+			var bb: Vector3 = _water_optics().b
+			var bm := (bb.x + bb.y + bb.z) / 3.0
+			var th := float(OS.get_environment("AO_SUN_FWD_DEG")) if OS.get_environment("AO_SUN_FWD_DEG") != "" else 5.0
+			var ff := float(OS.get_environment("AO_SUN_FWD_F")) if OS.get_environment("AO_SUN_FWD_F") != "" else 0.5
+			var hh := maxf(water_y - floor_y, 0.5)
+			var sig := th * sqrt(minf(ff * bm * hh, 1.0))
+			var d0 := light.light_angular_distance
+			light.light_angular_distance = sqrt(d0 * d0 + 16.0 * sig * sig)
+			if not _fwd_told: _fwd_told = true; print("SUN FWD b %.3f /m H %.2f m: sun disc %.2f -> %.2f deg" % [bm, hh, d0, light.light_angular_distance])
 		# test lever (look thread, A22 soft-sun round: 6 deg split): a floor on the sun's angular size under water, AO_SUN_SPREAD_DEG
 		if OS.get_environment("AO_SUN_SPREAD_DEG") != "":
 			light.light_angular_distance = maxf(light.light_angular_distance, float(OS.get_environment("AO_SUN_SPREAD_DEG")))
@@ -944,6 +960,7 @@ static var rayleigh := Vector3(0.3, 0.405, 0.6) if OS.get_environment("AO_RAY") 
 ## already uses (apply: dz), greyed by the cloud deck. (1, 1, 1) when off.
 ## AO_DIAG_ALBEDO=1 (engine-gap step 2, measurement only): rock, seabed and ground draw their paint as linear x 0.5 emission (no light),
 ## with the water view, the post effects, glow and the tone curve off, so the PNG holds albedo x 0.5 (sRGB-encoded)
+var _fwd_told := false
 static var FILL_ONE := OS.get_environment("AO_FILL_ONE") == "1"
 static var DIAG_NOSUN := OS.get_environment("AO_DIAG_NOSUN") == "1"
 static var DIAG_ALBEDO := OS.get_environment("AO_DIAG_ALBEDO") == "1"
