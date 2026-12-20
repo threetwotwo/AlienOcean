@@ -222,11 +222,14 @@ global uniform float water_zref;
 // same for rock lips, ground, bodies (GI's bounce under an overhang was too weak: the arch-top lip read L* 20). Nits, x ALBEDO
 // into EMISSION, as w_fill. ny = the world normal's y. 0 outside style A.
 global uniform float water_nemo_bounce_k;   // lever AO_NEMO_BOUNCE=k (look thread 20 Dec): the explicit bounce x k (1 = today; SDFGI already carries the sand's bounce)
+global uniform float water_bounce_cream;   // lever AO_BOUNCE_CREAM: 1 = the bounce carries the sand's cream sunlight, 0 = today
 vec3 w_nemo_bounce(float z, float ny) {
 	if (water_style < 0.5 || water_style > 1.5) return vec3(0.0);
 	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
 	if (z > H + 10.0) return vec3(0.0);
-	vec3 eh = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	// lever AO_BOUNCE_CREAM=1 (look thread 20 Dec; critics gnb0: the lift read cool teal, "more ambient"): the sunlit sand the bounce
+	// comes from is lit by the cream sun (water_lit_tint, Gary's warm sand A27), as the drawn sand is; the bounce carries that cream
+	vec3 eh = water_es0 * w_Td(H) * mix(vec3(1.0), water_lit_tint, water_bounce_cream) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
 	// (A10 critic: a pale band across undercuts just above the sand) none in the last metre above the floor: bases and
 	// contact shadows stay dark, as in v7c; the callers also scale it by their own AO
