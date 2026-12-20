@@ -5,6 +5,12 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Style A shallow haze at full strength (20 Dec, look thread)
+- WorldRoot: the lagoon (shallow) end of the water_fog_k lerp is 1.0 for style A too (was 0.75, set in style A rounds A1/A3). The 0.75 was an art dial with no physical meaning; it dimmed the far water band, key horizon 0.075 of lit sand vs the r7ap ceiling's 0.28. Engine-gap study measure: the rest of that gap is half the rig's scattering (SCAT 0.2, kept) and the missing total-reflection mirror term (next lever). Blind pair gfogk won key, wide, gate in both label-swapped runs, girl tie (plans/look/v8/critic/critic_gfogk_fog_k_shallow.md). Key L* p2/p50/p98 22/49/85 -> 25/50.5/85 (ceiling 23/50/81). The deep end (AO_FOG_K 0.5) is unchanged.
+
+## lagoon_v8 0.4.26: key foreground staghorn size (20 Dec, key frame lead)
+- Item 33 (N1 staghorn, brief KEY fg) s 1.6 -> 2.1. Its intent is a ~1 m silhouette (v0.4.9); the v105-v109 coral chain swapped in a 0.5 m wide piece, so it drew 0.8 m (the ceiling's stand-in draws 1.3 m). In-game blind pair gfg21 won key+wide in both label-swapped runs (plans/look/v8/critic/critic_gfg21_fg_staghorn.md). Generator plans/look/v8/layout_v8.py updated.
+
 ## LC1 waterline refs re-approved (20 Dec, key frame lead)
 - assets/look_refs wl_above_0-2 + wl_low_behind_0-2 re-approved on main b77b31e (nightly 8412cd4 RED: 34-37 delta E). Intended changes: lagoon_v8 default dress (near rock in wl_low_behind), girl teal suit, coral swaps, clearer water (381), sky hue (382). Store plans/look_refs/b77b31e_v8_default/; before/after look/v8_status/lc1_waterline_reapprove_dec20.jpg. School ref unchanged (nightly passed it). LOOK CHECK ALL GREEN incl. planted faults.
 
