@@ -418,6 +418,15 @@ func preswing_roll(key: String, pk: float, tau := 0.0, plan := false) -> float:
 	## (it came in at the pace of her speed crossing the walk's threshold, walk_lvl 0 -> 1 in a few ticks). A roll
 	## takes its time from when it begins: the other foot's contact or this foot's own start of it (pre_t), whichever
 	## came last. Walking on, the two are the same moment (the foot trails before the other lands) and nothing changes
+	## ROOT (drawn frames, B46 12.57 s: the trailing shin 25 mm in one tick, its knee 12 -> 17 -> 24 -> 29 deg, the foot's
+	## pitch 1, 2, 6, 10 deg a tick): the roll began from rest at the other foot's contact, so all of its acceleration
+	## fell in the first three ticks of the double support (~300 rad/s2) while the lean before it had been rolling the
+	## foot at 1 deg a tick. People's heel leaves the ground in terminal stance, at ~40 % of the cycle, a tenth of a
+	## second BEFORE the other foot's contact at 50 %, and the foot is already turning when the weight starts to move
+	## over: toe-off at 60 %. The roll starts WALK_HEEL_RISE_S before that contact (pre_rise) and is one curve to toe-off
+	## (3, 5, 5, 5 deg a tick; the knee 21 -> 23 -> 28 -> 30 -> 33 deg). The rig's look ahead (plan) still counts the roll
+	## from the contact on, by the contact's own clock (pre_tc): it budgets the reach of the double support, and with
+	## the earlier roll in it every swing came out 0.05 s longer (0.45 -> 0.50 s): the step timing is the stance budget's, not the roll's
 	# (a foot that has left the ground goes on with the roll of the step it left from: with the level taken at its
 	# lift-off (level_step) the roll it was in the middle of, 10 deg a tick, stopped dead that tick, B49c 3.43 s)
 	var wl_k: float = walk_k_last * feet[key].lvl0 if (feet[key].stepping and level_step and roll_keep) else walk_lvl_last
