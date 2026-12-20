@@ -1,5 +1,11 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (20 Dec 2026, test thread): the nightly fails on any silent asset fallback
+- tests/nightly.sh adds the line "assets_used": RED when fetch_assets can't supply every locked file, or when any suite log shows
+  "Failed loading resource: res://assets/..." or the game's own missing-asset warnings (TestLevel folder, body_model, SeaSpray,
+  creature_school_mesh, world_textures). It follows the girl thread's PR 388 (the drawn run silently judged the stand-in body).
+  Checked on the 20 Dec logs: it catches the 3 unlocked reef meshes (fetch_assets had said 0 missing); an empty log dir passes.
+
 ## 0.6.0-dev (19 Dec 2026, key frame lead): salmon hero table plate (lagoon_v8 0.4.25)
 - Blind pair gt112 vs main (two Fable critics, labels swapped; key/wide): plate v112 preferred on both views in both runs
   (plans/look/v8/critic/critic_gt112_table_v112.md). With the warm sun now on sand only, the old amber plate read as a flat
