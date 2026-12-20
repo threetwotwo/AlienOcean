@@ -32,7 +32,8 @@ if [ "$SWAP_GB" -gt 0 ] && [ "$(id -u)" = 0 ] && [ -z "$(swapon --show --noheadi
     echo "swap: ${SWAP_GB} GB on for the cloud render"
   else rm -f "$SWAPF"; echo "swap: could not add ${SWAP_GB} GB (the waterline render may run out of memory)"; fi
 fi
-python3 ../../tools/fetch_assets.py --root "${ASSET_ROOT:-/mnt/project-files}" > "$OUT/assets.txt" 2>&1 || echo "assets: $(tail -1 "$OUT/assets.txt")"
+ASSETS_OK=1
+python3 ../../tools/fetch_assets.py --root "${ASSET_ROOT:-/mnt/project-files}" > "$OUT/assets.txt" 2>&1 || { ASSETS_OK=0; echo "assets: $(tail -1 "$OUT/assets.txt")"; }
 "$G" --headless --path . --import > "$OUT/import.log" 2>&1
 rc=0; lines=()
 suite() {   # suite NAME command...   (output to OUT/NAME.txt; records the time and result)
@@ -48,6 +49,18 @@ suite drawn env OUT="$OUT" bash tests/run_drawn.sh
 suite soak env OUT="$OUT" bash tests/run_soak.sh
 suite aquarium env OUT="$OUT" bash tests/run_aquarium.sh 1800
 suite sandboxes python3 sandboxes/sandbox_check.py
+# No silent asset fallbacks (test thread, 20 Dec; girl thread PR 388 found the drawn run judging the stand-in body when
+# girl_body.glb was missing). A suite can pass while drawing a stand-in, so the night fails when (a) fetch_assets could not
+# supply every locked file, or (b) any suite's log shows a referenced asset failing to load or the game's own "missing"
+# warnings (TestLevel folder, body_model, SeaSpray, creature_school_mesh, world_textures). 20 Dec night: reef cells named 3
+# meshes the lock never had; fetch_assets said 0 missing, only the logs showed it. Planted faults and stand-in tests don't
+# print these lines (checked on the 20 Dec logs).
+ASSET_RE='Failed loading resource: res://assets/|TestLevel: asset folder missing|body_model: .* missing|SeaSpray: .* missing|creature_school_mesh: .* which is missing|WARNING: missing '
+miss=$(grep -rhoE "($ASSET_RE)[^ ;)]*" "$OUT" --include='*.txt' --include='*.log' 2>/dev/null | sed -E 's/_l[0-9]+\.res/_l*.res/' | sort | uniq -c | sort -rn)
+if [ "$ASSETS_OK" = 0 ] || [ -n "$miss" ]; then
+  rc=1; lines+=("FAIL assets_used: $([ "$ASSETS_OK" = 0 ] && echo "fetch_assets: $(tail -1 "$OUT/assets.txt") ")$(echo "$miss" | head -3 | sed -E 's/^ *([0-9]+) /\1x /' | tr '\n' ' ' | cut -c1-300)")
+  { echo "$miss"; } > "$OUT/assets_used.txt"
+else lines+=("PASS assets_used (no missing-asset lines in any suite log)"); fi
 echo "== NIGHTLY $(git rev-parse --short HEAD) $(git log -1 --format=%s | cut -c1-70)"
 for l in "${lines[@]}"; do echo "$l"; done
 grep -h "^REPORT" "$OUT"/run_all/*.txt "$OUT"/run_all.txt 2>/dev/null | sort -u | head -5
