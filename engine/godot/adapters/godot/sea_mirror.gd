@@ -18,12 +18,18 @@ extends Node3D
 const MIRROR_LAYER := 20        # only the mirror cameras see this layer: the world shaders clip above the level when it is visible
 const RES_K := 0.25             # capture size / main viewport size (per axis)
 const PATH_M := 8.0
-static var ON := OS.get_environment("AO_MIRROR_PLANAR") == "1"
+static var ON := OS.get_environment("AO_MIRROR_PLANAR") in ["1", "2"]
+static var R2 := OS.get_environment("AO_MIRROR_PLANAR") == "2"   # r2 (look thread 20 Dec): see look/sea_under
 var _vps := []
 var _cams := []
 var floor_map: SeaFloorMap
 var _dump_n := 0
 static var DUMP := OS.get_environment("AO_MIRROR_DUMP")
+## Cost levers (look thread 20 Dec, Mac cost line before any pair): AO_MIRROR_CHEAP=1 draws the path pass unshaded (it only needs
+## where the mirror sees water-world and how far: no lights, shadows or GI there) and updates the two captures on alternate frames
+## (the picture is blurred by its own spread and moves with the slow swell, so a 30 Hz reflection at 60 fps is not seen as lag).
+static var CHEAP := OS.get_environment("AO_MIRROR_CHEAP") == "1"
+var _frame := 0
 
 static func declare_globals() -> void:
 	if Engine.has_meta("sea_mirror_globals"): return
@@ -32,6 +38,7 @@ static func declare_globals() -> void:
 	rs.global_shader_parameter_add("water_mirror_path", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_mirror_vp", rs.GLOBAL_VAR_TYPE_MAT4, Projection.IDENTITY)
 	rs.global_shader_parameter_add("water_mirror_on", rs.GLOBAL_VAR_TYPE_FLOAT, 0.0)
+	rs.global_shader_parameter_add("water_mirror_r2", rs.GLOBAL_VAR_TYPE_FLOAT, 1.0 if R2 else 0.0)
 	Engine.set_meta("sea_mirror_globals", true)
 
 func _init(fm: SeaFloorMap = null) -> void:
@@ -51,6 +58,7 @@ func _init(fm: SeaFloorMap = null) -> void:
 		cam.cull_mask = 0xFFFFF & ~(1 << (SeaFloorMap.SEA_LAYER - 1)) & ~(1 << (SeaFloorMap.PASS_LAYER - 1)) & ~(1 << (SeaFloorMap.EYE_LAYER - 1)) & ~(1 << (SeaFloorMap.MOVER_LAYER - 1))
 		cam.cull_mask |= 1 << (MIRROR_LAYER - 1)
 		if k == 1: cam.cull_mask |= 1 << (SeaFloorMap.PASS_LAYER - 1)
+		if k == 1 and CHEAP: vp.debug_draw = Viewport.DEBUG_DRAW_UNSHADED
 		vp.add_child(cam); add_child(vp); _vps.append(vp); _cams.append(cam)
 	var q := MeshInstance3D.new(); q.name = "MirrorPathPass"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
@@ -83,13 +91,14 @@ func _process(_dt: float) -> void:
 	for i in 2:
 		var v: SubViewport = _vps[i]; var c: Camera3D = _cams[i]
 		if v.size != sz: v.size = sz
-		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		v.render_target_update_mode = SubViewport.UPDATE_ALWAYS if not CHEAP else (SubViewport.UPDATE_ONCE if _frame % 2 == 0 else SubViewport.UPDATE_DISABLED)
 		c.global_transform = mt; c.fov = cam.fov; c.keep_aspect = cam.keep_aspect
 	var proj: Projection = _cams[0].get_camera_projection()
 	var view := Projection(mt.affine_inverse())
 	RenderingServer.global_shader_parameter_set("water_mirror_vp", proj * view)
 	RenderingServer.global_shader_parameter_set("water_mirror_on", 1.0)
 	_dump_n += 1
+	_frame += 1
 	if DUMP != "" and _dump_n % 60 == 0:   # debug: AO_MIRROR_DUMP=<dir> saves both captures every 60 frames
 		var im: Image = _vps[0].get_texture().get_image(); im.convert(Image.FORMAT_RGBAF)
 		var mx := 1e-6
