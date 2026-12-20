@@ -7703,7 +7703,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						hp.y -= WALK_DS_DROP * world_foot_placer.rocker_w() * (1.0 - run_g) * minf(1.0, tau / 0.15)
 						var pkw: float = FootPlacer.rocker_pk(-(ft - hp).dot(pf_t), maxf(0.2, hp.y - ft.y), world_foot_placer.foot_tilt(ft.x, ft.z, fst.yaw, yaw)) * world_foot_placer.rocker_w()
 						# (lever 3) and rolls on to its full pre-swing roll once the other foot is down, by the placer's own plan
-						if (ft - hp).dot(pf_t) < 0.0: pkw = world_foot_placer.preswing_roll(fk5, pkw, tau) * world_foot_placer.rocker_gain
+						if (ft - hp).dot(pf_t) < 0.0: pkw = world_foot_placer.preswing_roll(fk5, pkw, tau, true) * world_foot_placer.rocker_gain
 						var raw := world_foot_placer.rocker_ankle(pkw) * (1.0 - run_g)
 						ft_t = ft + up * raw.y + pf_t * raw.x
 					if run_g > 0.0:
@@ -7758,7 +7758,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 				if rg2 < 1.0:     # (motion hybrid lever 2) judged with the foot rolled onto its ball, as it will be (rocker_pk)
 					var hp2 := hip + vh2
 					var pk2: float = FootPlacer.rocker_pk(-(ft - hp2).dot(pelv_fwd), maxf(0.2, hp2.y - ft.y), world_foot_placer.foot_tilt(ft.x, ft.z, fst.yaw, yaw)) * world_foot_placer.rocker_w()
-					if (ft - hp2).dot(pelv_fwd) < 0.0: pk2 = world_foot_placer.preswing_roll("L" if side < 0 else "R", pk2, look2) * world_foot_placer.rocker_gain
+					if (ft - hp2).dot(pelv_fwd) < 0.0: pk2 = world_foot_placer.preswing_roll("L" if side < 0 else "R", pk2, look2, true) * world_foot_placer.rocker_gain
 					var ra2 := world_foot_placer.rocker_ankle(pk2) * (1.0 - rg2)
 					ft2 = ft + up * ra2.y + pelv_fwd * ra2.x
 				var pr := BM.leg(hip + vh2, ft2, side, Vector3.DOWN, pelv_fwd, thigh_len, shin_len, leg_opts)

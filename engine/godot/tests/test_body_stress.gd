@@ -231,11 +231,13 @@
 ##                        world), at most SN_LIM (base + m/s2 x dt2), each only in the spell its root acted in, from
 ##                        SN_MIN_TICK Hz up. Suite's worst at 60/120 Hz, and with the root planted at 60 Hz:
 ##                        J152 in the two ticks after the walk's weight for level ground changes while she walks
-##                             (28/19 mm; --fault lvlfade, eased by the clock with a foot in the air: B14 44 and 38)
+##                             (28/19 mm; --fault lvlfade, eased by the clock with a foot in the air: B14 44 and 38; since the
+##                             roll begins in terminal stance, 20 Dec, B37 40, B18 41 and B14 32)
 ##                        J154 0.15 s from leaving the ground without a jump (19/14; --fault airstop, the swing's
 ##                             speed dropped by the air follower: B94 63, B39 46)
 ##                        J155 an elbow as its reflex's weight runs out under SN_TAIL_W (10/6; --fault tailcut, cut
-##                             off at 2 % with the reflex's own elbow solve: B93 19)
+##                             off at 2 % with the reflex's own elbow solve: B93 19; since 20 Dec B94 16, B93's hand stays
+##                             on the ceiling as she walks on)
 ##                        J156 the pelvis' height walking on level ground, any turn (30/16; --fault vaulthole, a
 ##                             hole in the vault's order of bells: B12 30 cm 40)
 ##                        J157 an elbow with no reflex on it, on the ground (26/17; --fault armstop, the arm's rest
@@ -1002,6 +1004,7 @@ func _start_next() -> bool:
 		rig.world_foot_placer.arrive = false; rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
+	if fault == "rollstop": rig.world_foot_placer.heel_rise = false     # (planted on the roll it was found in, as prestall below: begun in terminal stance the roll is past its fastest by lift-off, and stopped there it shows in no row of the suite)
 	if fault == "rollstop": rig.world_foot_placer.roll_keep = false     # planted: a lifting foot's pre-swing roll stopped dead the tick the level is taken at its lift-off (B49c 3.43 s; J153)
 	if fault == "steplunge" or fault == "stepmain": rig.step_lower = false     # (motion10 r2 b12) planted: stepping down, her hips come down with the swinging foot's sole plan alone: in the ticks it drops the riser (B12: the pelvis 106 mm in one tick, the calf she stands on 86-89 mm; J160)
 	if fault == "legsnap" or fault == "stepmain": rig.world_foot_placer.leg_let_go = false     # (motion10 r2 b12) planted: over its landing the sole is stepped down in one tick by what the leg behind it had asked it to clear (B37 at 120 Hz: 11 cm; J161)
@@ -1011,7 +1014,12 @@ func _start_next() -> bool:
 	if fault == "vaultsteep": rig.world_foot_placer.vault_early = false     # planted: the vault's fall begins at the foothold however late the step (after a hitch, or strafing round, the whole 5-8 cm in two or three ticks: J149 on B40 and B5)
 	if fault == "leanlag": rig.world_foot_placer.lean_ff = false     # planted: the planted foot's lean roll chased as if it stood still (the trailing knee straightens and kicks at the walk's start)
 	if fault == "lvlfade": rig.world_foot_placer.level_step = false     # planted: the level walk handed to the flat-footed steps by the clock, with a swing in flight (the landing moved and its time cut, the pelvis let down to it)
-	if fault == "prestall": rig.world_foot_placer.pre_join = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)
+	if fault == "carrykick": rig.world_foot_placer.carry_soft = false     # planted: a change of the vault's footholds eases out in 0.05 s whatever its size (a stop's landing: 7 cm, the pelvis up 3 cm in a tick)
+	if fault == "latroll": rig.world_foot_placer.heel_rise = false     # planted: the trailing foot's roll onto its ball starts from rest at the other foot's contact (all of it in the double support's 0.12 s)
+	# (planted on the roll it was found in, begun from rest at the other foot's contact: with the roll begun in terminal
+	# stance (heel_rise) its first tick is a hundredth of the roll, and a stall there is one tick of the lean's own pace,
+	# 1 deg: B92 19 mm, no row anywhere in the suite)
+	if fault == "prestall": rig.world_foot_placer.pre_join = false; rig.world_foot_placer.heel_rise = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)
 	if fault == "airstop": rig.world_foot_placer.air_carry = false     # planted: a foot in flight stands still the tick she leaves the ground, then is drawn to its air pose from rest
 	if fault == "blendplane": rig.blend_plane_fault = true     # planted: wading out down a slope the blend stands the foot ahead of her on the level plane under her centre in one tick
 	if fault == "armstop": rig.rest_inertia = false     # planted: the arm is the standing arm the tick a wall stops her

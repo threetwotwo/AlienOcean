@@ -2,7 +2,7 @@ extends SceneTree
 ## Reef screen cover probe: renders the game's reef cells (as the worker picks them) and the judged GLB, unshaded white on black,
 ## from a manifest camera, and prints the white share of each. Same rows, same seats: a gap = game draw (tiers, picking), not layout.
 ## xvfb-run godot --path . --rendering-driver vulkan -s tools/reef/cover_probe.gd -- --cells <dir> --glb <abs glb> --cam key --out /tmp/x
-var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "glb": "", "cam": "key", "out": "/tmp/cover", "manifest": "res://world_dress/lagoon_v8.json", "tier": "-1"}
+var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "glb": "", "cam": "key", "out": "/tmp/cover", "manifest": "res://world_dress/lagoon_v8.json", "tier": "-1", "mask": "0"}
 const YAW := 0.92806851863861
 
 static func to_world(v) -> Vector3:
@@ -62,9 +62,13 @@ func _run() -> void:
 			by_t[int(mi.tier)] += mm.visible_instance_count
 	for i in 60: await process_frame
 	var nr := 0
-	for c in cells.get_children():
-		for rid in c.get("_rids"):
-			if rid.is_valid(): nr += 1; RenderingServer.instance_geometry_set_material_override(rid, white.get_rid())
+	if args.mask == "1":   # the coherence_shots mask path (ReefCell.set_override + look/reef_mask.gdshader, detail window kept)
+		var mk := ShaderMaterial.new(); mk.shader = load("res://look/reef_mask.gdshader"); mk.set_shader_parameter("c", Vector3(1, 1, 1))
+		for c in cells.get_children(): (c as ReefCell).set_override(func(_k): return mk); nr += 1
+	else:
+		for c in cells.get_children():
+			for rid in c.get("_rids"):
+				if rid.is_valid(): nr += 1; RenderingServer.instance_geometry_set_material_override(rid, white.get_rid())
 	var cg := await _shot(vp, "cells")
 	print("COVER cells %s %.4f  instances by tier %s rids %d" % [args.cam, cg, str(by_t), nr])
 	cells.visible = false

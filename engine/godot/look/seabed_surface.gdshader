@@ -1,4 +1,4 @@
-// Seabed surface 0.5.0 (engine thread; 0.5.0 look thread 11 Dec: glow_k own-colour glow for hero corals). Static world pieces whose COLOR_0 is paint (floor, rocks, corals, grass).
+// Seabed surface 0.5.1 (0.5.1 reef life 20 Dec: reef window moved to look/reef_window.gdshaderinc, same code; engine thread; 0.5.0 look thread 11 Dec: glow_k own-colour glow for hero corals). Static world pieces whose COLOR_0 is paint (floor, rocks, corals, grass).
 // Lit by the ported lagoon water physics (water_* globals from adapters/godot/world_root.gd): the sun's beam loses exp(-Kd z) on its
 // way down (the key light arrives pre-attenuated to water_zref; this corrects to the pixel's own depth), the
 // sky's diffuse light exp(-Ku z) from above, and the sand's upwelling from below, as in under_model.py.
@@ -56,24 +56,11 @@ uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
 //    (tools/reef/measure_tiers.js: shape <= 1 px through the game's fog, gate facet row), so detail follows the colony's size on
 //    screen (no cross-fade yet; the last level, reef_win.z = 1, shrinks onto its seat over its last 20 %: no pop);
 //  - CDLOD: inside the live morph band the colony rides the ground's morph by dy (stays on the ground the eye sees).
-uniform int reef_tier = -1;
-uniform float reef_end_m = 80.0;   // the live morph band's far edge: no colony draws past it
-instance uniform vec3 reef_win = vec3(0.0, 1.0e4, 0.0);   // this MultiMesh's window per metre of colony radius, and 1 = last level
+#include "res://look/reef_window.gdshaderinc"   // reef_tier, reef_end_m, reef_win + reef_window() (shared with look/reef_mask.gdshader)
 void vertex() {
 	v_sheet = sheet_k * clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
 	if (reef_tier >= 0) {
-		vec3 o = MODEL_MATRIX[3].xyz;     // the colony's seat (MultiMesh: MODEL_MATRIX is the instance's)
-		float d = distance(o, morph_eye);
-		float r = INSTANCE_CUSTOM.x;
-		float e0 = min(reef_win.x * r, reef_end_m), e1 = min(reef_win.y * r, reef_end_m);
-		if (d < e0 || d >= e1) { VERTEX = vec3(0.0); }
-		else {
-			if (reef_win.z > 0.5) VERTEX *= 1.0 - smoothstep(0.8 * e1, e1, d);   // the last of the far tier shrinks onto its seat: no pop
-			if (morph_band.y > 0.0) {
-			float m = clamp((length(o.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);
-			VERTEX += inverse(mat3(MODEL_MATRIX)) * vec3(0.0, m * INSTANCE_CUSTOM.y, 0.0);
-			}
-		}
+		VERTEX = reef_window(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM, morph_eye, morph_band);
 	} else
 	if (morph_band.y > 0.0) {
 		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;

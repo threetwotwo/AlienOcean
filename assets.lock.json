@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "25bdfd16e3204d337f8586514bd57d97",
-   "bytes": 625919,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "631e41e4992590f78c2eb7f3c9f91431",
+   "bytes": 658141,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "bd63b4bc413bae5c993fc6d9dea752b8",
-   "bytes": 630437,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "698ab34ae9ceb99937452d2280b25a44",
+   "bytes": 664095,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "c67231b1759a8a95ceeda60ac79da52a",
-   "bytes": 626860,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "a77d3dfce2c80771410b34c9fb48d257",
+   "bytes": 660300,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "2a97c5ee875b7de8bb885acf6515d848",
-   "bytes": 528106,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "4c88a991a03fd260ee206c326a2da8f8",
+   "bytes": 542130,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "16433c6b4a21a42a5f90f3dba99c7b91",
-   "bytes": 530784,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "f1fe00d30425d9a4856a395cfb88b794",
+   "bytes": 542961,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "59b16c6da468c7809afe3cf0ee3f17e7",
-   "bytes": 529707,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "3a1af0c7acb61c316ba51f895528d56f",
+   "bytes": 543180,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "e6e45849d331447c598c348128f083dd",
+   "md5": "1ab36c94f3644ab2131a1bd493925b8c",
    "bytes": 42849,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v092/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v092.json = v080 + v089-v092 key-stack clusters, blue vases and middle-shelf clumps (compose_v089..092.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "71dd37a7d602a9467cd523a9fd0abd73",
+   "md5": "697fca6ffc5a3ada8c1bbe008101ea5b",
    "bytes": 182844,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v092/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v092.json = v080 + v089-v092 key-stack clusters, blue vases and middle-shelf clumps (compose_v089..092.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "5e1c558c72cace51983da6a834e0fe30",
-   "bytes": 265848,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v092/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v092.json = v080 + v089-v092 key-stack clusters, blue vases and middle-shelf clumps (compose_v089..092.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
+   "md5": "f5c7feceed0162e88cd6d2eaf80e2c76",
+   "bytes": 293888,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "dfa9f3859ce99af89f3aadeb98394f10",
+   "md5": "5195f8913b405e722d2f81c8e9d80bb7",
    "bytes": 563355,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v092/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v092.json = v080 + v089-v092 key-stack clusters, blue vases and middle-shelf clumps (compose_v089..092.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "64fb5e770eaa41073297b1cae072bb01",
-   "bytes": 2503,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v092/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v092.json = v080 + v089-v092 key-stack clusters, blue vases and middle-shelf clumps (compose_v089..092.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6)"
+   "md5": "17fbb273f1ef82160cf77a1fb05b8aed",
+   "bytes": 2508,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
@@ -3395,6 +3395,27 @@
    "bytes": 526703,
    "store": "project files assets/world/reef/lib_v8e/",
    "built_by": "engine/godot/tools/reef/build_cells.gd + bake_kinds.js/measure_tiers.js (lib_v8e)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v3_l2.res",
+   "md5": "1a08950e1da9b391ec6d3c1550025caf",
+   "bytes": 11238,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v3_l1.res",
+   "md5": "7a0a2128d269a3d3321a4f4fbb6ab860",
+   "bytes": 45726,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c2_v3_l0.res",
+   "md5": "be70b334fbb3c612fe140f0dcf8948e6",
+   "bytes": 360678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/meshes/staghorn_t45_c0_v1_l2.res",
