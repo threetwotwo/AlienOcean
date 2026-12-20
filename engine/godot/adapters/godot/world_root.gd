@@ -156,6 +156,9 @@ static var god_back := float(OS.get_environment("AO_GOD_BACK")) if OS.get_enviro
 ## AO_WATER_UNIFIED=1 on; AO_FOG_K = the water's own brightness dial (1 = matched to today's horizontal at depth)
 static var WATER_UNIFIED := float(OS.get_environment("AO_WATER_UNIFIED")) if OS.get_environment("AO_WATER_UNIFIED") != "" else 1.0
 static var WATER_FOG_K := float(OS.get_environment("AO_FOG_K")) if OS.get_environment("AO_FOG_K") != "" else 0.5
+## AO_FOG_K_SHALLOW (look thread 20 Dec, engine-gap water backdrop): the lagoon end of the haze dial. Style A rounds A1/A3 set 0.75, an art
+## dial with no physical meaning that dims the far water band (key horizon 0.075 of lit sand vs r7ap 0.28); 1 = the water's own in-scatter.
+static var FOG_K_SHALLOW := float(OS.get_environment("AO_FOG_K_SHALLOW")) if OS.get_environment("AO_FOG_K_SHALLOW") != "" else (0.75 if STYLE == "nemo" else 1.0)
 ## GOD-RAY CARDS (Gary 5 Dec: "cards for god rays, should improve quality and performance"): soft world-stable cards along the
 ## beam (adapters/godot/god_ray_cards.gd, look/god_ray_cards.gdshader) instead of the marched shafts. AO_GOD_CARDS=1 on (the
 ## marched shafts go off); AO_GOD_CARD_K brightness lever.
@@ -673,7 +676,7 @@ func apply(cam_y: float) -> Dictionary:
 	# the water's haze dial (Gary 5 Dec picked 0.5 on the DEEP views) belongs to the deep: it was global, so the lagoon's haze was
 	# halved too and its shaded faces stayed near black past 20 m (coherence round 1, 12 Dec: key camera darks L* 22 vs v7c 32;
 	# at full haze 32, mids 58 vs 59). Full haze in the shallows, the picked dial below the knee, by the eye's depth (as the eye)
-	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(0.75 if STYLE == "nemo" else 1.0, WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)))
+	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(FOG_K_SHALLOW, WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)))
 	# twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk. Above and under water alike (look thread 11 Dec, Mac bench bug
 	# "dusk blown"): under water it was skipped, and the steady under-water eye held the lagoon at day brightness at dusk (white sand)
 	bias -= twilight_dim * 4.0 * nw * (1.0 - nw)
