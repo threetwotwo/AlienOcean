@@ -47,6 +47,10 @@ static func declare_globals() -> void:
 
 func _init(fm: SeaFloorMap = null) -> void:
 	name = "SeaMirror"
+	# the mirror follows the camera even while the tree is paused (look thread 20 Dec): coherence_shots pauses the game for each
+	# view, so _process froze the mirror cameras and water_mirror_vp at the girl's eye and every fixed view read a stale capture
+	# (blind gmir4/gmir5 gate verdicts judged it); a pause menu over the water would show the same mismatch
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	floor_map = fm
 	declare_globals()
 	for k in 2:
