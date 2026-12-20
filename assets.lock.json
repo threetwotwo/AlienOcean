@@ -808,45 +808,45 @@
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "25bdfd16e3204d337f8586514bd57d97",
-   "bytes": 625919,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "631e41e4992590f78c2eb7f3c9f91431",
+   "bytes": 658141,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "bd63b4bc413bae5c993fc6d9dea752b8",
-   "bytes": 630437,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "698ab34ae9ceb99937452d2280b25a44",
+   "bytes": 664095,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "c67231b1759a8a95ceeda60ac79da52a",
-   "bytes": 626860,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "a77d3dfce2c80771410b34c9fb48d257",
+   "bytes": 660300,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "2a97c5ee875b7de8bb885acf6515d848",
-   "bytes": 528106,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "4c88a991a03fd260ee206c326a2da8f8",
+   "bytes": 542130,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "16433c6b4a21a42a5f90f3dba99c7b91",
-   "bytes": 530784,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "f1fe00d30425d9a4856a395cfb88b794",
+   "bytes": 542961,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "59b16c6da468c7809afe3cf0ee3f17e7",
-   "bytes": 529707,
-   "store": "project files plans/look_refs/ce8b35d_girl_route_a/",
-   "built_by": "LC1 renders (look_check.py ref, --only wl), claude/project-thread-tkqm4d on ce8b35d, 14 Dec: Route A girl proportions (PR #304: stature 1.45 m, MPFB-measured limb lengths, smaller head) on the stand-in body; water, light and scene unchanged (only her blocks moved, 13-20 of 480, delta E 9.5-15.3; school_above ref kept)"
+   "md5": "3a1af0c7acb61c316ba51f895528d56f",
+   "bytes": 543180,
+   "store": "project files plans/look_refs/b77b31e_v8_default/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
