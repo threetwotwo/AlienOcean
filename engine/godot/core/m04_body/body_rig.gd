@@ -70,6 +70,8 @@ var ext_hold := {"L": 0.0, "R": 0.0}     # (motion hybrid lever 2) level-ground 
 var swing_soft := {"L": 0.0, "R": 0.0}     # running: extra soft-reach margin of a swinging leg (see shore_leg)
 var plant_off := {"L": Vector2.ZERO, "R": Vector2.ZERO}     # where the contact touched down, against where the plant puts it
 var pivot_tp := {"L": 0.0, "R": 0.0}     # the pitch the planted foot had when pivot_carry was taken
+var pitch_short := {"L": 0.0, "R": 0.0}     # rad: how far short of the pitch asked (toe up) the ankle's own range left the drawn foot, last solve (see _swing_pivot)
+var pitch_drawn := true      # tests: false, a swinging foot's ankle sits where the PLANNED pitch about its heel would put it, drawn or not (stress --fault heelghost)
 func _drawn_pitch(tp: float, rb: float) -> float:
 	## the pitch a planted foot is drawn with for the placer's toe pitch tp (shore_leg boot_fwd: the placer's angle on
 	## level walking ground, the old tan-capped pitch elsewhere)
@@ -89,11 +91,21 @@ func _swing_pivot(foot_k: String, t: float, tp: float, sfw: Vector3, roll_w: flo
 	var fade_c: float = 1.0 - smoothstep(0.0, 0.35, t)
 	var adj: Vector3 = pivot_carry[foot_k] * fade_c
 	if roll_w > 0.0:
-		var o_now: Vector2 = _pivot_off(clampf(tp, -FootPlacer.ROCKER_MAX, FootPlacer.WALK_HEEL_STRIKE))
+		# ROOT (drawn frames, the measured body's B4: walking backwards out of a stop, the landing foot's ball 36 mm and
+		# its ankle 44 mm in the touch-down tick, the knee 82): the offset was for the pitch the placer PLANS, and the
+		# plan lands every level step on its heel, toes 24 deg up. People walking backwards reach the foot back and
+		# come down on the ball, the heel after it; and so does she, by her ankle's own range: with the shank leaning
+		# back 40 deg from a foot behind her hip the plan asks the ankle to bend up 64 deg, it stops at its limit
+		# (0.48 rad), and the foot is drawn 12 deg heel UP. The swing's ankle was still set back for a foot standing
+		# on its heel; the tick it landed, the planted pivot (which reads the drawn foot) found the ball down and put
+		# it on the flat stand's spot. The ankle sits where the pitch the foot is DRAWN with puts it: the pitch asked,
+		# less what the ankle left it short of (pitch_short, measured on the solved leg in shore_leg)
+		var o_now: Vector2 = _pivot_off(clampf(tp, -FootPlacer.ROCKER_MAX, FootPlacer.WALK_HEEL_STRIKE) - (float(pitch_short[foot_k]) if pitch_drawn else 0.0))
 		var o_was: Vector2 = _pivot_off(pivot_tp[foot_k]) * fade_c
 		adj += (Vector3(sfw.x, 0, sfw.z) * (o_now.x - o_was.x) + Vector3.UP * (o_now.y - o_was.y)) * roll_w
 	return adj
 var plant_fresh := {"L": true, "R": true}
+const PITCH_SHORT_MIN := 0.01     # rad: under this the foot is drawn as asked (the ankle's small yaw and roll stops turn a pitch by less)
 const SWIM_SOLE_CLEAR := 0.015
 const SWIM_WALL_CLEAR := 0.22    # swimming: the legs start tucking away from a rock face this far off it (foot half-width 3.5 cm,
                                  # the rest is anticipation: the fold eases in over ~0.2 s while she turns, never snaps)
@@ -7856,6 +7868,11 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			# ankle sits where the foot's pitch about its ball puts it, and comes down as the foot unrolls (the rest of
 			# the carried offset still fades)
 			var roll_w: float = world_foot_placer.foot_w(foot_k) * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
+			# (the pitch the ankle could not make, toe up: asked of the solver against what it drew, on the foot's ground.
+			# 0 wherever the ankle makes the pitch it is asked, which is every step that lands ahead of her)
+			var ps_ask: float = atan2(boot_fwd.dot(fn), boot_fwd.dot(sfw))
+			var ps_got: float = atan2(solved.finDir.dot(fn), solved.finDir.dot(sfw))
+			pitch_short[foot_k] = maxf(0.0, ps_ask - ps_got - PITCH_SHORT_MIN) if not s.shore_is_airborne else 0.0
 			if fst.stepping and not s.shore_is_airborne and (pivot_carry[foot_k].length() > 1e-4 or roll_w > 0.0):
 				adj = _swing_pivot(foot_k, fst.t, fst.toePitch, sfw, roll_w)
 				pivot_off[foot_k] = adj
@@ -7975,7 +7992,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			if not fst.stepping and not s.shore_is_airborne:
 				pivot_carry[foot_k] = adj
 				pivot_off[foot_k] = adj
-				pivot_tp[foot_k] = clampf(fst.toePitch, -FootPlacer.ROCKER_MAX, FootPlacer.WALK_HEEL_STRIKE)
+				pivot_tp[foot_k] = clampf(fst.toePitch, -FootPlacer.ROCKER_MAX, FootPlacer.WALK_HEEL_STRIKE) - (float(pitch_short[foot_k]) if pitch_drawn else 0.0)
 			var fk2 := "L" if side < 0 else "R"
 			if not fst.stepping and miss > 0.03:
 				# (by the same rule as the box above: what it will still be short of once her hip has come on a double

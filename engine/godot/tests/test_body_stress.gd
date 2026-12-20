@@ -970,6 +970,7 @@ func _start_next() -> bool:
 	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)
 		rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
 	Rig.PoseRide.hand_cross_fault = fault == "ridehand"     # (motion10 r1) planted: a ride's free hand as it was, its side from a cross product that turns over as she peels off, its frame blended in the world (tests/check_drawn.py D2 must FAIL on B54b, B54c)
+	if fault == "heelghost": rig.pitch_drawn = false     # (drawn nightly 2) planted: a swinging foot's ankle set for the pitch the placer plans, whatever the ankle's range let the foot be drawn with (check_drawn D1 on the measured body's B4: the knee 82 mm as a backward step lands)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	# (motion 10 r1, stairs and slopes: J130-J134)
