@@ -46,6 +46,7 @@ func _style_light(m: ShaderMaterial) -> void:
 	if style == "nemo" and OS.get_environment("AO_WRAP_K") != "": m.set_shader_parameter("wrap_k", float(OS.get_environment("AO_WRAP_K")))   # test switch (engine-gap step 2): the style light law's wrap
 	if style == "nemo" and OS.get_environment("AO_AO_ALBEDO") != "":   # test switch (engine-gap step 2): the baked AO in the rock paint, as the Blender rig multiplies it (k, pow 1)
 		m.set_shader_parameter("ao_albedo_k", float(OS.get_environment("AO_AO_ALBEDO"))); m.set_shader_parameter("ao_albedo_pow", 1.0)
+		if OS.get_environment("AO_AO_BLUR") != "": m.set_shader_parameter("ao_blur_m", float(OS.get_environment("AO_AO_BLUR")))   # the paint AO low-passed to m
 	if style == "nemo" and OS.get_environment("AO_CAUS_ONE") == "0": m.set_shader_parameter("caustic_strength", 0.6)
 	if style == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0": m.set_shader_parameter("sun_tint_k", 0.0)   # style A: the warm sun tint stays on the sand (blind pair gsunw won 19 Dec); AO_SUN_WARM_SAND=0 = old (test)
 	if seam: m.set_shader_parameter("skirt_crease", 1.0)

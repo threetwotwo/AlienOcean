@@ -24,6 +24,7 @@ uniform sampler2D bake_n : hint_normal, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D bake_orm : hint_default_white, filter_linear_mipmap, repeat_disable;   // R = AO (0.5 m), G = roughness
 uniform float ao_albedo_k = 0.0;    // 0 = AO only in the fill (today); style nemo 0.85
 uniform float ao_albedo_pow = 1.6;
+uniform float ao_blur_m = 0.0;     // > 0: the paint's AO low-passed to this world size (m)
 uniform float use_bake_bc = 0.0;
 uniform sampler2D det_a_bc : filter_linear_mipmap_anisotropic, repeat_enable;    // tops (rock: turf) / the coral's own tile
 uniform sampler2D det_a_orm : filter_linear_mipmap_anisotropic, repeat_enable;
@@ -111,7 +112,13 @@ void fragment() {
 	}
 	// crevice colour (style A round 6: 'clay / airbrushed' at 8-20 m is crevice value, not normals): the baked 0.5 m AO darkens the
 	// paint itself in the vertical slots and under overhangs (silt, shade-loving growth), strongly enough to survive the haze
+	// ao_blur_m > 0 (lever AO_AO_BLUR, gaoalb lost on the bake's fine grain/pits on open faces): read the AO for the paint low-passed to
+	// ~ao_blur_m in world metres (mip from the bake's own texel density, so 512 and 2048 bakes blur the same), keeping only concavities
 	float ao_c = texture(bake_orm, UV).r;
+	if (ao_blur_m > 0.0) {
+		float tpm = length(dFdx(UV) * vec2(textureSize(bake_orm, 0))) / max(length(dFdx(wpos)), 1e-6);
+		ao_c = textureLod(bake_orm, UV, clamp(log2(max(ao_blur_m * tpm, 1.0)), 0.0, 3.0)).r;
+	}
 	alb *= mix(1.0, pow(clamp(ao_c, 0.0, 1.0), ao_albedo_pow), ao_albedo_k);
 	float jf = join_f(wpos);
 	alb = mix(alb, skirt_c, jf);
