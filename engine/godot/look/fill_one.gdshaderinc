@@ -1,3 +1,4 @@
+// Fill one 0.3.0 (r4: the floor a face sees spans a few times its height)
 // Fill one 0.2.0 (r2: undersides map, tunnels and ledges open sideways)
 // Fill one 0.1.0 (look thread, 20 Dec; engine-gap step 2, lever AO_FILL_ONE=1, off by default): the water's diffuse light (sky from
 // above, the floor's bounce from below: water_physics w_fill) through the shapes that block it, from the floor map's top heights
@@ -15,24 +16,32 @@ float bc_top(vec2 xz) {                       // the map's top height (world y) 
 	vec4 h = textureLod(water_floor_cover, uv, 0.0);
 	return h.a > 0.5 ? h.r / max(h.g, 1e-4) : -1e4;
 }
-// the share of the floor patch a face looks down / out at that the sun reaches: for 5 floor points it follows the refracted sun's
-// ray up past the point's own height and asks whether the map stands above the ray there (soft over 0.35 m: no binary edges)
+// the share of the floor a face looks down / out at that the sun reaches: for floor points it follows the refracted sun's ray up past
+// the point's own height and asks whether the map stands above the ray there (soft over 0.35 m: no binary edges).
+// r4 (gfill3, 20 Dec: the arch roof's underside went near black): a face h m over the floor sees the floor out to a few h, not the
+// patch under it (a disc of radius R gives R^2 / (R^2 + h^2) of its irradiance): centre 0.2, a ring at 0.6 h 0.4, a ring at 1.5 h 0.4,
+// so a roof over shaded sand still takes the sunlit sand at the tunnel's ends
+float bc_lit(vec2 sand, float h1, float fy, vec2 slope) {   // the sand point's sun ray checked just over the floor and at the face's height
+	float h2 = max(h1, fy + 0.9); h1 = fy + 0.3;
+	float b1 = smoothstep(-0.1, 0.25, bc_top(sand + slope * max(h1 - fy, 0.0)) - h1);
+	float b2 = smoothstep(-0.1, 0.25, bc_top(sand + slope * max(h2 - fy, 0.0)) - h2);
+	return 1.0 - max(b1, b2);
+}
 float bounce_sun_share(vec3 p, vec3 n) {
 	if (water_floor_cover_org.w < 0.5 || n.y > 0.5) return 1.0;
 	float fy = water_floor_y;
 	vec3 s = normalize(water_sun_w);
 	vec2 slope = s.xz / max(s.y, 0.2);        // metres sideways per metre up along the sun's ray
-	vec2 c = p.xz + n.xz * 0.5 * max(p.y - fy, 0.3);   // the floor the face looks at: under it, or out from it for a wall
-	float lit = 0.0;
-	for (int i = 0; i < 5; i++) {
-		vec2 o = i == 0 ? vec2(0.0) : 0.35 * vec2(i == 1 ? 1.0 : i == 2 ? -1.0 : 0.0, i == 3 ? 1.0 : i == 4 ? -1.0 : 0.0);
-		vec2 sand = c + o;
-		float h1 = max(p.y, fy) + 0.05, h2 = h1 + 0.55;
-		float b1 = smoothstep(-0.1, 0.25, bc_top(sand + slope * max(h1 - fy, 0.0)) - h1);
-		float b2 = smoothstep(-0.1, 0.25, bc_top(sand + slope * max(h2 - fy, 0.0)) - h2);
-		lit += 1.0 - max(b1, b2);
+	float h = max(p.y - fy, 0.3);
+	vec2 c = p.xz + n.xz * 0.5 * h;           // the floor the face looks at: under it, or out from it for a wall
+	float h1 = max(p.y, fy) + 0.05;
+	float lit = 0.2 * bc_lit(c, h1, fy, slope);
+	for (int k = 0; k < 8; k++) {
+		float a = float(k) * 0.785398 + 0.39;
+		vec2 d = vec2(cos(a), sin(a));
+		lit += 0.05 * bc_lit(c + d * 0.6 * h, h1, fy, slope) + 0.05 * bc_lit(c + d * 1.5 * h, h1, fy, slope);
 	}
-	return lit / 5.0;
+	return lit;
 }
 // r2: the undersides seen from just over the floor looking up (water_floor_under, same square, u mirrored): where a roof stands
 // over open water (the gate's tunnel, a ledge), rays under it still reach the sky sideways. -1e4 = nothing seen above (open sand,
