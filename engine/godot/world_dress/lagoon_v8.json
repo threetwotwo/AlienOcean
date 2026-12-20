@@ -1,5 +1,5 @@
 {
- "version": "0.4.25",
+ "version": "0.4.26",
  "name": "lagoon_v8",
  "intent": "v8 ceiling key frames (Gary 13 Dec 09:48Z: coral garden reference, complexity, verticality, biodiversity): a garden of islands in a sand sea; stage 1 massing of plans/look/v8/V8_BRIEF.md with existing heads as labelled stand-ins until surfaces grows the real heads.",
  "frame": "key frame layout metres (Blender: x right, y forward, z up). godot = anchor_yaw * (x, z, -y) + anchor",
@@ -440,9 +440,9 @@
     -0.04
    ],
    "rot": 1.3,
-   "s": 1.6,
+   "s": 2.1,
    "role": "N1 staghorn silhouette against the bright sand (brief KEY fg)",
-   "why": "v8 stage 1 massing (V8_BRIEF.md); brief KEY; Fable r2 #2; v0.4.3: candidate v65; v0.4.9: ~1 m silhouette (Fable r5); v0.4.18: R16 hard ground (on N1 top)",
+   "why": "v8 stage 1 massing (V8_BRIEF.md); brief KEY; Fable r2 #2; v0.4.3: candidate v65; v0.4.9: ~1 m silhouette (Fable r5); v0.4.18: R16 hard ground (on N1 top); v0.4.26: s 2.1 restores the ~1 m silhouette (the v109 piece is 0.5 m wide vs v65's thicket stand-in 0.81 m at the ceiling; in-game blind pair gfg21 won key+wide both runs, 20 Dec)",
    "seat": "hard"
   },
   {
