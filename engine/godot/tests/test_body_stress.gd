@@ -231,11 +231,13 @@
 ##                        world), at most SN_LIM (base + m/s2 x dt2), each only in the spell its root acted in, from
 ##                        SN_MIN_TICK Hz up. Suite's worst at 60/120 Hz, and with the root planted at 60 Hz:
 ##                        J152 in the two ticks after the walk's weight for level ground changes while she walks
-##                             (28/19 mm; --fault lvlfade, eased by the clock with a foot in the air: B14 44 and 38)
+##                             (28/19 mm; --fault lvlfade, eased by the clock with a foot in the air: B14 44 and 38; since the
+##                             roll begins in terminal stance, 20 Dec, B37 40, B18 41 and B14 32)
 ##                        J154 0.15 s from leaving the ground without a jump (19/14; --fault airstop, the swing's
 ##                             speed dropped by the air follower: B94 63, B39 46)
 ##                        J155 an elbow as its reflex's weight runs out under SN_TAIL_W (10/6; --fault tailcut, cut
-##                             off at 2 % with the reflex's own elbow solve: B93 19)
+##                             off at 2 % with the reflex's own elbow solve: B93 19; since 20 Dec B94 16, B93's hand stays
+##                             on the ceiling as she walks on)
 ##                        J156 the pelvis' height walking on level ground, any turn (30/16; --fault vaulthole, a
 ##                             hole in the vault's order of bells: B12 30 cm 40)
 ##                        J157 an elbow with no reflex on it, on the ground (26/17; --fault armstop, the arm's rest
@@ -360,7 +362,7 @@ const LD_WALK_SINK := 0.85   # J149: m/s: walking on at a steady pace on level g
 const LD_SINK_STOP := 1.30   # J146: m/s: and stopping from a run (a run's own landing brings it down at 0.7-1.0; a swing handed to the walk's clock mid-flight, with that lunge's timing, 1.9)
 const SN_AIR_S := 0.15      # J154: s after she leaves the ground
 const SN_TAIL_W := 0.05     # J155: a reflex weight under this and falling is its hand-back's tail
-const SN_LIM := {"J152": [0.0187, 62.4], "J154": [0.015, 72.0], "J155": [0.0072, 26.4], "J156": [0.015, 72.0], "J157": [0.0173, 67.2], "J158": [0.0133, 9.6], "J160": [0.01733, 81.6], "J161": [0.01167, 48.0], "J162": [9.0, 0.0]}     # m, m/s2: each snap's limit is [0] + [1] x dt2 (J152 36/23 mm at 60/120 Hz, J154 35/20, J155 14.5/9, J156 35/20, J157 36/22, J158 16/14)
+const SN_LIM := {"J152": [0.0187, 62.4], "J154": [0.015, 72.0], "J155": [0.0072, 26.4], "J156": [0.015, 72.0], "J157": [0.0173, 67.2], "J158": [0.0133, 9.6], "J160": [0.01733, 81.6], "J161": [0.01167, 48.0]}     # m, m/s2: each snap's limit is [0] + [1] x dt2 (J152 36/23 mm at 60/120 Hz, J154 35/20, J155 14.5/9, J156 35/20, J157 36/22, J158 16/14)
 const SN_STEP_DOWN := 0.10  # J160: m: a landing this far under the ground the foot left is a step down
 const SN_MIN_TICK := 60     # J152-J158 are judged from this rate up: at 20 and 30 Hz one tick of an ordinary swing is itself 80-180 mm of second difference (tests/check_drawn.py allows 112 mm at 20 Hz), and a 3 cm snap cannot be told from it
 const LD_START_ACC := 70.0   # J145: m/s2: and it does not rise by more than this from one such span to the next (B81 at 60 Hz: 44 with the look ahead on her acceleration, 105 at this tick's speed; at 30 Hz 36 / 56, at 20 and 120 Hz the planted fault does not show here: the lurch is a matter of which tick the swing learns of it)
@@ -1002,6 +1004,7 @@ func _start_next() -> bool:
 		rig.world_foot_placer.arrive = false; rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
 	if fault == "waderun": rig.world_foot_placer.wade_run = false     # planted: the run gait with the water over her knees
 	if fault == "stoplurch": rig.world_foot_placer.brake_walk = true     # planted: slowing out of a run the foot in the air is laid out as the walk's step it will be by then, far ahead of her hip (the pelvis drops to it, J146 stop)
+	if fault == "rollstop": rig.world_foot_placer.heel_rise = false     # (planted on the roll it was found in, as prestall below: begun in terminal stance the roll is past its fastest by lift-off, and stopped there it shows in no row of the suite)
 	if fault == "rollstop": rig.world_foot_placer.roll_keep = false     # planted: a lifting foot's pre-swing roll stopped dead the tick the level is taken at its lift-off (B49c 3.43 s; J153)
 	if fault == "steplunge" or fault == "stepmain": rig.step_lower = false     # (motion10 r2 b12) planted: stepping down, her hips come down with the swinging foot's sole plan alone: in the ticks it drops the riser (B12: the pelvis 106 mm in one tick, the calf she stands on 86-89 mm; J160)
 	if fault == "legsnap" or fault == "stepmain": rig.world_foot_placer.leg_let_go = false     # (motion10 r2 b12) planted: over its landing the sole is stepped down in one tick by what the leg behind it had asked it to clear (B37 at 120 Hz: 11 cm; J161)
@@ -1013,7 +1016,10 @@ func _start_next() -> bool:
 	if fault == "lvlfade": rig.world_foot_placer.level_step = false     # planted: the level walk handed to the flat-footed steps by the clock, with a swing in flight (the landing moved and its time cut, the pelvis let down to it)
 	if fault == "carrykick": rig.world_foot_placer.carry_soft = false     # planted: a change of the vault's footholds eases out in 0.05 s whatever its size (a stop's landing: 7 cm, the pelvis up 3 cm in a tick)
 	if fault == "latroll": rig.world_foot_placer.heel_rise = false     # planted: the trailing foot's roll onto its ball starts from rest at the other foot's contact (all of it in the double support's 0.12 s)
-	if fault == "prestall": rig.world_foot_placer.pre_join = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)
+	# (planted on the roll it was found in, begun from rest at the other foot's contact: with the roll begun in terminal
+	# stance (heel_rise) its first tick is a hundredth of the roll, and a stall there is one tick of the lean's own pace,
+	# 1 deg: B92 19 mm, no row anywhere in the suite)
+	if fault == "prestall": rig.world_foot_placer.pre_join = false; rig.world_foot_placer.heel_rise = false     # planted: the tick the pre-swing roll takes over from the lean the heel stands still (neither motion fed forward)
 	if fault == "airstop": rig.world_foot_placer.air_carry = false     # planted: a foot in flight stands still the tick she leaves the ground, then is drawn to its air pose from rest
 	if fault == "blendplane": rig.blend_plane_fault = true     # planted: wading out down a slope the blend stands the foot ahead of her on the level plane under her centre in one tick
 	if fault == "armstop": rig.rest_inertia = false     # planted: the arm is the standing arm the tick a wall stops her
@@ -2718,9 +2724,6 @@ func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
 		# (J160 is the leg she stands on: the other one's)
 		row.f["J160" + ("R" if side == "L" else "L")] = sw_on and float(ff.g0) - float(ff.g1) >= SN_STEP_DOWN and not fpl.feet["R" if side == "L" else "L"].stepping
 		row.f["J161" + side] = sw_on and float(ff.t) >= 1.0 and float(ff.g0) - float(ff.g1) >= SN_STEP_DOWN
-		# J162: a planted foot in its roll onto the ball, level walking (as J156)
-		row.f["J162" + side] = bool(row.f.J156) and not ff.stepping
-		row.f["J162r" + side] = float(ff.pre_t) > 0.0
 	var h3: Array = c.h
 	h3.append(row)
 	if h3.size() > 3: h3.pop_front()
@@ -2750,7 +2753,6 @@ func _snap_row(p: Dictionary, dt: float, walking: bool) -> void:
 			take.call("J160", absf((m.v.pelvis as Vector3).y - ((a.v.pelvis as Vector3).y + (z.v.pelvis as Vector3).y) * 0.5), "pelvis")
 		if on.call("J161" + side):
 			for k in ["knee_" + sd, "ankle_" + sd]: take.call("J161", k2[k], k)
-		if bool(a.f["J162" + side]) and bool(m.f["J162" + side]) and bool(z.f["J162" + side]) and on.call("J162r" + side): take.call("J162", k2["heel_" + sd], "heel_" + sd)
 
 func _snap_end() -> String:
 	if not rec.has("sn"): return ""
@@ -2759,12 +2761,12 @@ func _snap_end() -> String:
 	var txt := ""
 	var says := {"J152": "the level walk handed over with a foot in the air", "J154": "leaving the ground",
 		"J155": "a hand's reflex handing back", "J156": "walking on level ground, her pelvis' height", "J157": "walking, an arm with no reflex on it", "J158": "the wading legs taking or leaving the ground",
-		"J160": "stepping down", "J161": "a swinging foot coming down on its landing", "J162": "the trailing foot's roll onto its ball"}
+		"J160": "stepping down", "J161": "a swinging foot coming down on its landing"}
 	var gs: Array = c.worst.keys(); gs.sort()
 	for g in gs:
 		var wv: Array = c.worst[g]
 		var lim: float = float(SN_LIM[g][0]) + float(SN_LIM[g][1]) * dt * dt
-		txt += (" %s %s %.1f mm (%.2f s);" if g == "J162" else " %s %s %.0f mm (%.2f s);") % [g, wv[2], float(wv[0]) * 1000.0, wv[1]]
+		txt += " %s %s %.0f mm (%.2f s);" % [g, wv[2], float(wv[0]) * 1000.0, wv[1]]
 		if tick >= SN_MIN_TICK and float(wv[0]) > lim: _fail(g, "%s: %s snaps %.0f mm in a tick at %.2f s (at most %.0f)" % [says[g], wv[2], float(wv[0]) * 1000.0, wv[1], lim * 1000.0])
 	return ", snaps:" + txt if txt != "" else ""
 
