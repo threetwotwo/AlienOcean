@@ -11,6 +11,8 @@
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
 ## 0.5.0 (13 Dec): MSAA off by default. With 4x MSAA every silhouette against water got a dotted 1-px bright rim and rock detail
 ##        read softer; the game has no MSAA (FSR1 + TAA). Key A/B: papers/process/coherence/style_a1/a15/msaa_rim_ab.png.
+## 0.5.3 (20 Dec): fixed views stand on the dress's seat-time ground heights (DressCell.cam: GROUND_MASK, items excluded), not on
+## on_sand(), which hit any collider under the camera (the gate camera sat on the arch in some runs, on the sand in others).
 ## 0.5.2 (14 Dec): AO_COH_VIEWS no longer drops views from the run: every view is still set up and waited out, only the
 ##   listed ones are saved. Shader TIME (grass sway, caustics, swim waves) and the TAA jitter phase run on the frame count, so a
 ##   subset run shot its views at other times than the full run: 24 % of the gate frame differed with no change (gate,wide alone).
@@ -119,10 +121,13 @@ func _wait_ready() -> void:
 	var all := [["girl", "game", null, null, 0.0]]
 	for cn in ["key", "gate", "wide"]:
 		var c: Dictionary = m.cams[cn]
-		all.append([cn, "fixed", g._dress.on_sand(c.at), g._dress.on_sand(c.look), float(c.vfov)])
+		# 0.5.3 (20 Dec): the dress's own seat-time ground heights (GROUND_MASK, items excluded). on_sand() hit whatever collider was
+		# under the camera when the shot ran (no mask), so the gate camera stood on the arch in some runs and on the sand in others.
+		var dcam: Array = g._dress.cam(cn)
+		all.append([cn, "fixed", dcam[0], dcam[1], float(c.vfov)])
 	# the school camera: 4.5 m from the first school's home, on the key camera's side, a little below it
 	var home: Vector3 = g.schools[0].home
-	var kc: Vector3 = g._dress.on_sand(m.cams["key"].at)
+	var kc: Vector3 = g._dress.cam("key")[0]
 	var away := kc - home; away.y = 0.0; away = away.normalized()
 	all.append(["school", "fixed", home + away * 4.5 + Vector3(0, -0.3, 0), home, 50.0])
 	for v in all:
