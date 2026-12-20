@@ -630,6 +630,7 @@ func apply(cam_y: float) -> Dictionary:
 	var under := cam_y < water_y
 	var up_air := to_godot(body.dir)
 	var beam_h: float = SkyClock.beam_lux(body.elev) * (body.toa / SkyClock.STAR.toa_lux if key != "sun" else 1.0) * fade * float(st.oc_beam_k)
+	if DIAG_NOSUN: beam_h = 0.0   # test only (AO_DIAG_NOSUN=1): sky/fill alone, splits sun from fill in linear captures
 	var tint: Color = SkyClock.kelvin_rgb(body.kelvin) * air_tint(body.elev)
 	if key != "sun": tint = tint * SkyClock.MOON_TINTS[key].lerp(Color(1, 1, 1), 0.5)
 	# exposure: the eye's dark end slid with the light; steady under water; place compensation
@@ -936,6 +937,7 @@ static var rayleigh := Vector3(0.3, 0.405, 0.6) if OS.get_environment("AO_RAY") 
 ## already uses (apply: dz), greyed by the cloud deck. (1, 1, 1) when off.
 ## AO_DIAG_ALBEDO=1 (engine-gap step 2, measurement only): rock, seabed and ground draw their paint as linear x 0.5 emission (no light),
 ## with the water view, the post effects, glow and the tone curve off, so the PNG holds albedo x 0.5 (sRGB-encoded)
+static var DIAG_NOSUN := OS.get_environment("AO_DIAG_NOSUN") == "1"
 static var DIAG_ALBEDO := OS.get_environment("AO_DIAG_ALBEDO") == "1"
 ## AO_DIAG_LINEAR=1 (as the study's step 0 capture): the lit frame with the tone curve linear x 0.3 and no glow, grade or post pass
 static var DIAG_LINEAR := OS.get_environment("AO_DIAG_LINEAR") == "1"
