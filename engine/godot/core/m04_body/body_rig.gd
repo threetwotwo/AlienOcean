@@ -1548,6 +1548,19 @@ var swing_fall_w := {"L": 0.0, "R": 0.0}
 var _fall_y := 0.0                # m, m/s: how far her hips are let down for a reach that is foreseen, and how fast they are going
 var _fall_v := 0.0
 const SWING_FALL_N := 8            # points of it
+var fall_give_eased := true       # tests: false gives a foreseen fall back in the tick it is no longer asked (stress --fault fallgive)
+func _fall_give(goal: float, sdt: float) -> float:
+	## (drawn nightly 2, B17 120 Hz J138 406 deg/s as she floated off: the hips' let-down for a foreseen reach was given
+	## back in ONE tick when it was no longer asked, and dropped to 0 the tick she left the ground for the water) her hips
+	## come back up as they went down: speed gained and lost at no more than SWING_FALL_G, arriving at rest
+	var d: float = goal - _fall_y      # (< 0: up)
+	var v_stop: float = -sqrt(2.0 * SWING_FALL_G * absf(d))
+	return maxf(maxf(_fall_v - SWING_FALL_G * sdt, v_stop), d / sdt) if d < 0.0 else minf(0.0, d / sdt)
+func _fall_go(goal: float, sdt: float) -> float:
+	## and down the same way: it gains speed no faster than a fall, and loses it no faster either, arriving at rest (it
+	## ran into its goal at 1.06 m/s and stopped in the tick, B17 at 120 Hz 2.6 s)
+	var d: float = goal - _fall_y
+	return minf(minf(maxf(_fall_v, 0.0) + SWING_FALL_G * sdt, sqrt(2.0 * SWING_FALL_G * d)), d / sdt)
 var run_rise_own := true           # (drawn nightly 2) running, the look ahead brings her hip up to her own standing height at take-off; tests: false, to 0.726 m whatever her legs (stress --fault hipstd)
 var step_lower := true             # (motion10 r2 b12) stepping down she lowers herself on the leg she stands on through the whole swing; tests: false, her hips come down with the foot's sole plan alone (stress --fault steplunge)
 const STEP_LOWER_MIN := Vector2(0.03, 0.10)     # m: a riser under this is ground she walks over; from this on a step she lowers herself down in full (measured over what her steepest walkable ground drops in 3 cm)
@@ -7345,9 +7358,13 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# the tick, B14 down the 15 deg ramp at 8.00 s. The way down that is begun for a foreseen reach gains speed no
 		# faster than a fall, whatever the plan does; what that leaves short is the reach safety's, as it was)
 		if not s.shore_is_airborne and s.shore_grounded and swing_fall:
-			if need_fall > _fall_y + _fall_v * sdt: _fall_v = minf(_fall_v + SWING_FALL_G * sdt, (need_fall - _fall_y) / sdt)
-			else: _fall_v = maxf(0.0, (need_fall - _fall_y) / sdt)     # (given back, it starts its next way down from rest)
-			_fall_y = minf(need_fall, _fall_y + _fall_v * sdt)
+			if need_fall > _fall_y + _fall_v * sdt and not fall_give_eased: _fall_v = minf(_fall_v + SWING_FALL_G * sdt, (need_fall - _fall_y) / sdt)
+			elif need_fall > _fall_y and fall_give_eased: _fall_v = _fall_go(need_fall, sdt)
+			elif not fall_give_eased: _fall_v = maxf(0.0, (need_fall - _fall_y) / sdt)
+			else: _fall_v = _fall_give(need_fall, sdt)
+			_fall_y = minf(need_fall, _fall_y + _fall_v * sdt) if _fall_v >= 0.0 else maxf(need_fall, _fall_y + _fall_v * sdt)
+		elif fall_give_eased and swing_fall and _fall_y > 0.0:
+			_fall_v = _fall_give(0.0, sdt); _fall_y = maxf(0.0, _fall_y + _fall_v * sdt)
 		else:
 			_fall_y = 0.0; _fall_v = 0.0
 		need = maxf(need, _fall_y)
