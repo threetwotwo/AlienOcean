@@ -211,7 +211,7 @@ void fragment() {
 		uL = mix(uL, f_th, f_fd);
 		f_on = f_hit * f_fd;
 	}
-	vec3 c = water_a + water_b;
+	vec3 c = w_c_obj();
 	vec3 rg = sea_gdt(normalize(Rr));
 	vec3 glow = w_glow(rg, 0.0, uL);
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
@@ -266,7 +266,7 @@ void fragment() {
 		float sharp = 1.0 - smoothstep(25.0, 80.0, L);
 		float uw = w_unified_w(z0);
 		vec3 colu = col;
-		col = max(col * exp(-(water_a + water_b) * L) * sharp + (glow + god) * water_exposure, vec3(0.0));
+		col = max(col * exp(-w_c_obj() * L) * sharp + (glow + god) * water_exposure, vec3(0.0));
 		if (uw > 0.0) {
 			float oce = sea_bathy_ss(20.0, 120.0, max(sea_bathy_depth(eye.xz), z0));
 			vec3 wu = w_unified(d, z0, L, oce);

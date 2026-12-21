@@ -62,6 +62,28 @@ global uniform vec4 water_sand;
 global uniform vec3 water_amb_ref;   // the scene's ambient colour (env ambient / exposure, nits): the fill's reference (WorldRoot)
 global uniform float water_fill_ao;  // 1 = the water's fill goes through Godot's ambient path (SSAO, SSIL, AO occlude it), 0 = emission
 const float W_G = 0.9;
+// lever AO_GLOW_DE=1 (look thread 21 Dec, delta-Eddington; Joseph, Wiscombe & Weinman 1976): the HG 0.9 lobe's forward peak
+// (share f = g^2 = 0.81, within a few degrees of the ray) carries the light already on the ray onward: objects and the water keep
+// it (loss a + b (1 - f)), and the diffuse in-scatter comes from the broad rest only, b (1 - f), with g' = (g - f) / (1 - f).
+// Before, the glow credited the peak with the lit sand of the lower half-space: 1.7x an exact single-scatter integral on a level
+// open ray, 3-4x next to dark rock (tools/glow_exact_check.py). Style A default (WorldRoot.GLOW_DE); AO_GLOW_DE=0 = the old lobe.
+// Cost: arithmetic only (a few multiply-adds per glow call, no texture reads or loops added).
+// Style A pairs it with b(550) 0.04 (scat_k 0.8): the clearest Case-1 open ocean in the sources (0.044, Chl 0.05), not the reef range
+// (0.09-0.27). With the peak kept, the near veil per unit b is ~1/6 of the old lobe's next to rock, so the darks allow far less b
+// than first estimated (0.15 went milky, key p2 .35). Record: plans/look/engine_gap_dec19/STUDY.md (water veil).
+global uniform float water_glow_de;
+const float DE_F = W_G * W_G;
+const float DE_G = W_G / (1.0 + W_G);
+float w_de() { return water_glow_de > 0.5 ? 1.0 : 0.0; }
+// the loss of what a ray sees (objects, the floor, the surface) on its way to the eye
+vec3 w_c_obj() { return water_a + water_b * (1.0 - DE_F * w_de()); }
+// the scattering that leaves the ray, and the share of a broad lobe from the lower half-space (Wd) for a ray going d.y
+vec3 w_b_glow() { return water_b * (1.0 - DE_F * w_de()); }
+float w_Wd(float dy) {
+	if (water_glow_de > 0.5) return clamp(0.5 + 1.04 * (-dy) / (abs(dy) + 2.13), 0.0, 1.0);   // HG g' 0.474 fitted (fraction exact to 0.005)
+	float pw = 0.548 * W_G / 0.9;
+	return clamp(0.5 + pw * (-dy) / (abs(dy) + 0.118), 0.0, 1.0);
+}
 
 vec3 w_G(vec3 k, float L) {
 	k = mix(k, k + 2e-4, step(abs(k), vec3(1e-4)));
@@ -89,7 +111,7 @@ vec3 w_Ipr(vec3 c, float z0, float dy, float L, vec3 kA, vec3 kB) {
 // (above water_neutral_z) unchanged.
 vec3 w_sun_phase(float z0, float ct, float muw) {
 	vec3 n = 1.0 + water_b * max(z0 - water_neutral_z, 0.0) / muw;
-	vec3 g = pow(vec3(W_G), n);
+	vec3 g = pow(vec3(water_glow_de > 0.5 ? DE_G : W_G), n);
 	vec3 g2 = g * g;
 	return (1.0 - g2) / (4.0 * PI * pow(1.0 + g2 - 2.0 * g * ct, vec3(1.5)));
 }
@@ -99,7 +121,7 @@ vec3 w_sun_phase(float z0, float ct, float muw) {
 float w_direct_share(float z) { return exp(-dot(water_b, vec3(1.0 / 3.0)) * max(z - water_neutral_z, 0.0) / max(water_sun_w.y, 0.2)); }
 // the distance over which a ray's water glow forms (95%: 3 / the haze's own loss, as w_glow): which water lights a ray is the
 // water within this reach of the eye (look thread, 6 Dec: the floor / open-water probe of underwater_view and sea_under)
-float w_glow_reach() { vec3 c = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms); return 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3); }
+float w_glow_reach() { vec3 c = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms); return 3.0 / max((c.r + c.g + c.b) / 3.0, 1e-3); }
 #ifndef WATER_FLOOR_MEAN_DECL
 #define WATER_FLOOR_MEAN_DECL
 global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in the floor map (nits; w 1 = valid; SeaFloorMap)
@@ -122,7 +144,7 @@ vec3 w_bounce_src(vec3 EH) {
 vec3 w_glow(vec3 d, float z0, float L) {
 	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
 	// (the similarity relation), not b J / (a + b) (28 Nov: the far water read navy, the underside's mirror with it)
-	vec3 c = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	vec3 c = water_glow_de > 0.5 ? w_c_obj() : water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
 	// (fog thread 29 Nov, PORTED from Unreal lagoonwater_v55 PHYS_CODE "if (dir.z > 1e-3) Lp = min(Lp, dc / dir.z)", as
 	// god_rays.gdshaderinc already does) the water ends at the surface: an upward ray is lit only up to where it leaves it
 	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
@@ -133,10 +155,9 @@ vec3 w_glow(vec3 d, float z0, float L) {
 	vec3 EH = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	float ct = dot(d, water_sun_w);
 	vec3 ph = w_sun_phase(z0, ct, muw);
-	float pw = 0.548 * W_G / 0.9;
-	float Wd = clamp(0.5 + pw * (-d.y) / (abs(d.y) + 0.118), 0.0, 1.0);
+	float Wd = w_Wd(d.y);
 	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
-	return water_glow_k * water_fog_k * water_b * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
+	return water_glow_k * water_fog_k * w_b_glow() * (water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
 		+ (water_ek0 * water_sky_hue * w_Tu(z0) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
 		+ w_bounce_src(EH) * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
 }
@@ -311,7 +332,7 @@ vec3 w_lamp_k(vec3 wpos) {
 	float lv = w_box_level(wpos);
 	if (lv > -1e8) return w_Td(max(lv - wpos.y, 0.0));   // a lamp over an enclosed water: down through its surface, dimmed by Kd
 	if (water_lamp.w < 0.5 || wpos.y >= water_y) return vec3(1.0);
-	return exp(-(water_a + water_b) * length(wpos - water_lamp.xyz));
+	return exp(-w_c_obj() * length(wpos - water_lamp.xyz));
 }
 
 // STYLE A (nemo, water_style 1, round A1 toward v7c): a grade on the finished colour. Cool near-white near (v7c sand b* 4),

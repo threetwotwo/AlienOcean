@@ -5,6 +5,15 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Water haze: delta-Eddington lobe, clearer water for style A (21 Dec, look thread)
+- The water's glow credited the sun's whole forward-scatter peak (Henyey-Greenstein g 0.9: g^2 = 81 % of the scattered light within a few degrees of the beam) with the lit sand across a half-space. Against an exact single-scatter integral (tools/glow_exact_check.py) that ran 1.7x on a level open ray and 3-4x next to dark rock: a veil over near shade and rock. Now delta-Eddington, the standard split for strongly forward water: the peak (f = g^2) stays on the ray (objects and glow lose light at a + b(1 - f), not a + b), and only the broad rest scatters, with g' = g/(1 + g) = 0.47 for the sun's phase and the up/down weight. The same terms in every water path (geometry fog, lagoon water rays, sky window, sea from below and above, bubbles, snow, creatures, lamp). AO_GLOW_DE=0 = old lobe.
+- With the veil per unit scatter about 1/6 of the old lobe's, style A's water goes to b(550) 0.04 (scat_k 0.20 -> 0.80): the clearest Case-1 open ocean (0.044, Morel & Maritorena 2001, Chl 0.05), still clearer than the reef range 0.09-0.27. AO_SCAT=0.2 with AO_GLOW_DE=0 = old.
+- Key at noon + TAA vs main 68aea45: display luma p2/p50/p98 .198/.450/.828 -> .204/.453/.827, top water .378 -> .394; linear water bands greener (G +18-35 %, G/B .66/.62/.59/.64); shade under shelf / bommie over lit sand .099/.118 -> .099/.110. Blind pair gde (key, gate, wide, girl) won 4 of 4 views in both label-swapped runs (record critic_gde_delta_eddington.md).
+- Cost: arithmetic only, a few multiply-adds per water call on uniform values (no texture, no pass, no loop); per-frame cost unchanged within measurement.
+- LC1 look refs re-approved in this change (all 7 frames, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, ALL GREEN): against the 68aea45 refs school_above 3.48 dE (1 of 480 blocks), waterline 0.96-1.41 dE. Store and before/after: project files plans/look_refs/glow_de_b04/ (supersedes 68aea45_haze_drawn_floor/).
+- Open ocean (w_deep_o, w_unified: floor deeper than 20 m or eye below the neutral layer) keeps the old lobe for now; the lagoon frames don't use it. Next lever there.
+
+
 ## LC1 look refs re-approved on main 68aea45 (21 Dec, look thread)
 - All 7 LC1 frames (waterline above/low_behind x3 + school from above) re-approved with LOOK_REFS_UPDATE=1 tests/run_look_check.sh after PR 397 (water haze lit by the drawn floor). Against the old refs: school_above 5.62 dE, 8 of 480 blocks (over the 3.0 limit); waterline 1.4-2.5 dE, 0 blocks (under it, re-approved with the rest so the refs share one build). LC2/LC3 and the planted faults green. Store and before/after: project files plans/look_refs/68aea45_haze_drawn_floor/.
 

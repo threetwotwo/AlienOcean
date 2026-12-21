@@ -265,7 +265,7 @@ void sky() {
 				float H = sea_bathy_depth(xz);
 				vec3 Tg = refract(v, vec3(0.0, 1.0, 0.0), 1.0 / 1.333);
 				float Lb = min(min(H, 60.0) / max(-Tg.y, 0.05), 400.0);
-				vec3 c = water_a + water_b;
+				vec3 c = w_c_obj();
 				float Ed = water_sun_lux * max(water_sun_air.y, 0.0) + PI * water_sky_nits;
 				vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));
 				vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
