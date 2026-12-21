@@ -189,6 +189,20 @@ void fragment() {
 				vec2 dv = (mirror_uv(pg + sea_gdt(vec3(0.0, bm, 0.0))) - uv0) / px;
 				rad2 = clamp(0.25 * (length(du) + length(dv)), rad, 14.0);
 			}
+			if (water_mirror_r2 > 5.5) {
+				// r7 (look thread 21 Dec, blind gmir6: "crisp, noisy, photographic"; the finest foreshortened ripple band near the
+				// horizon, too much contrast): sea_slope() already reads the waves at the pixel's own footprint and hands back the slope
+				// variance it could not draw (S.z: the waves shorter than the footprint, plus the residual). Those waves spread the
+				// reflected ray by twice their slope, so at path p the mirrored image is the average over a disc of radius 2 sigma p.
+				// The capture reading ignored it: every pixel read a sharp image whatever its footprint. Near the eye S.z is the residual
+				// only (sharp); toward the horizon the footprint swallows the ripples (soft, lower contrast, no sub-pixel band).
+				// sigma through the same calmer normal style A reads the mirror with (x 0.45)
+				float sg = sqrt(max(S.z, 0.0)) * ((water_style > 0.5 && water_style < 1.5) ? 0.45 : 1.0);
+				float bm = 2.0 * sg * min(p0, 20.0);
+				vec2 du = (mirror_uv(pg + sea_gdt(vec3(bm, 0.0, 0.0))) - uv0) / px;
+				vec2 dv = (mirror_uv(pg + sea_gdt(vec3(0.0, bm, 0.0))) - uv0) / px;
+				rad2 = clamp(0.5 * (length(du) + length(dv)), rad2, 6.0);
+			}
 			for (int k = 0; k < 9; k++) {
 				float rr = k == 0 ? 0.0 : (k < 5 ? 1.0 : 2.0) * rad2;
 				float an = float(k) * 1.5708 + (k < 5 ? 0.785 : 0.0) + rot;
