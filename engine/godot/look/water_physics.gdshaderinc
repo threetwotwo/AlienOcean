@@ -67,6 +67,9 @@ const float W_G = 0.9;
 // it (loss a + b (1 - f)), and the diffuse in-scatter comes from the broad rest only, b (1 - f), with g' = (g - f) / (1 - f).
 // Before, the glow credited the peak with the lit sand of the lower half-space: 1.7x an exact single-scatter integral on a level
 // open ray, 3-4x next to dark rock (tools/glow_exact_check.py). 0 = the old lobe.
+// Pairs with b(550) 0.04 (AO_SCAT=0.8): the clearest Case-1 open ocean in the sources (0.044, Chl 0.05), not the reef range (0.09-0.27).
+// With the peak kept, the near veil per unit b is ~1/6 of the old lobe's next to rock, so the darks allow far less b than first
+// estimated (0.15 went milky, key p2 .35). Record: plans/look/engine_gap_dec19/STUDY.md (water veil).
 global uniform float water_glow_de;
 const float DE_F = W_G * W_G;
 const float DE_G = W_G / (1.0 + W_G);
