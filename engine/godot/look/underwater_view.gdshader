@@ -18,7 +18,8 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
-global uniform float water_glow_occ;   // AO_GLOW_OCC=1 (look thread 21 Dec): the in-scatter shadowed by the floor map's rock (off = 0)
+global uniform float water_glow_occ;
+// AO_GLOW_OCC=1 (look thread 21 Dec): the in-scatter shadowed by the floor map's rock (off = 0)
 uniform float max_path = 400.0;
 uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (WorldRoot.god_rays); 2 = show the sum, 0.5 + 0.25 x metres (checks)
 uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
@@ -169,6 +170,7 @@ void fragment() {
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
 		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));
+		if (water_diag_fn > 0.5 && FRAGCOORD.y < 0.25 * VIEWPORT_SIZE.y) ALBEDO = w_floor_nits() * water_exposure;
 		float uw = w_unified_w(z0);
 		if (uw > 0.0 && god_k < 1.5) {
 			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function

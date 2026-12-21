@@ -179,6 +179,7 @@ void fragment() {
 		AO = 0.0;                  // no Godot ambient on top
 	}
 	EMISSION += nemo_b * ao_f * screen_ao(SCREEN_UV);
+	if (water_diag_fn > 0.5 && FRAGCOORD.y > 0.25 * VIEWPORT_SIZE.y && (int(FRAGCOORD.x) / 16) % 2 == 0) { EMISSION = diag_alb * v_sun_k * w_EH() / PI; ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }   // AO_DIAG_FLOORNITS: stripes of the paint under the haze model's floor light (no shadow, no net)
 	if (water_diag_albedo > 0.5) { EMISSION = diag_alb * 0.5 / max(water_exposure, 1e-12); ALBEDO = vec3(0.0); SPECULAR = 0.0; AO = 1.0; }
 	if (water_diag_albedo > 1.5) { EMISSION = vec3(0.5 * clamp(dot(v_rn, normalize((VIEW_MATRIX * vec4(water_sun_w, 0.0)).xyz)), 0.0, 1.0)) / max(water_exposure, 1e-12); }   // AO_DIAG_ALBEDO=2: the underwater sun's n.l, no shadow, linear x 0.5   // AO_DIAG_ALBEDO=1 (engine-gap step 2): the paint alone, linear x 0.5, no light
 }
