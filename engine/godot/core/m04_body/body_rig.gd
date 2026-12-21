@@ -1540,6 +1540,7 @@ var swing_fall := true             # (drawn nightly 2) her hips are let down ahe
 const SWING_FALL_G := 9.81         # m/s2: the hardest her hips come down for a reach that is foreseen (a free fall: legs let her down, they do not pull)
 const SWING_FALL_AHEAD := 0.35     # s: how far ahead the swing's plan is read (the head start of a 25 cm way down)
 const SWING_FALL_W_RATE := 8.0     # /s: the rate a step's share of it changes at
+const SWING_FALL_RISER := 0.01    # m: a riser this much over what her steepest walkable ground changes in 3 cm is a step, not ground (a 6 cm lip is one)
 var swing_fall_w := {"L": 0.0, "R": 0.0}
 var _fall_y := 0.0                # m, m/s: how far her hips are let down for a reach that is foreseen, and how fast they are going
 var _fall_v := 0.0
@@ -2436,14 +2437,28 @@ func _forearm_roll(skel: Dictionary, dt: float) -> void:
 				if not is_finite(slope) or absf(slope) < 0.2: break
 				th_want = clampf(th_want + (want - cur) / slope, -FA_SWING_MAX, FA_SWING_MAX)
 				cur = _fa_phi(S, S + Basis(n, th_want) * (E - S), W, r, side)
+		# ROOT (drawn nightly 2, the odd body's B90 hovering by the rock wall, 5.77-5.98 s: her elbow 5-10 mm one way and
+		# back every tick or two while the hand reaches for the wall, check_drawn D3 6 reversals before and 9 with the
+		# hand's new ease-in): the swing went to what was asked at FA_SWING_RATE from the first tick, either way. A hand
+		# turning to the wall passes the back of the forearm's range, where the stop it is nearest to changes: what is
+		# asked of the swing goes 0.37, 0, -0.26, 1.0, -0.25 rad from tick to tick, and the upper arm went after each at
+		# full speed, 4 rad/s one way and 4 rad/s back, 8 mm of elbow a tick. An upper arm is a mass: its swing gains
+		# and loses speed over FA_SWING_HL (a spring, as every other part of her that follows a goal), no faster than
+		# FA_SWING_RATE as before
 		var th: float = move_toward(float(fa_th[sd]), th_want, FA_SWING_RATE * dt)
+		if swing_mass:
+			var r_th := BM.Crit.step(float(fa_th[sd]), float(fa_thv[sd]), th_want, 0.0, FA_SWING_HL, dt)
+			th = float(fa_th[sd]) + clampf(r_th.x - float(fa_th[sd]), -FA_SWING_RATE * dt, FA_SWING_RATE * dt)
+			fa_thv[sd] = r_th.y if absf(th - r_th.x) < 1e-9 else (th - float(fa_th[sd])) / dt
 		# (no further than the elbow's anatomical side allows: _elbow_side's range, J94; B90 swung it 120 deg off)
+		var th_pre := th
 		for _j in 6:
 			if absf(th) < 1e-4: break
 			var lim: Dictionary = BM.elbow_limit(S, S + Basis(n, th) * (E - S), W, cb.x * side, cb.y, -cb.x.cross(cb.y))
 			if float(lim.turn) <= 0.0: break
 			th *= 0.5
 		if absf(th) < 1e-4: th = 0.0
+		if swing_mass and absf(th - th_pre) > 1e-9: fa_thv[sd] = (th - float(fa_th[sd])) / dt     # (cut at the elbow's range: it goes on from there)
 		fa_th[sd] = th
 		if th != 0.0:
 			var R := Basis(n, th)
@@ -2464,6 +2479,9 @@ func _forearm_roll(skel: Dictionary, dt: float) -> void:
 		skel["hand_" + sd] = Transform3D(Basis(f, d * signf(h.cross(a).dot(f))) * hx.basis, W)
 const FA_SWING_RATE := 4.0    # rad/s the held hand's upper-arm swing sets in and lets go
 var fa_th := {"l": 0.0, "r": 0.0}
+const FA_SWING_HL := 0.05     # s: the half-life the swing follows what is asked with
+var fa_thv := {"l": 0.0, "r": 0.0}
+var swing_mass := true     # tests: false, the swing goes after what is asked at FA_SWING_RATE from the first tick (stress --fault swingsnap)
 const FA_SWING_MAX := 1.0     # rad: the most the held hand's upper arm is turned about the shoulder-to-wrist line
 ## the hand's roll about the forearm (rad, unwrapped about the middle of FA_RANGE): 0 thumb out along the elbow's hinge
 ## (supinated), PI/2 thumb to the side the forearm bends towards (neutral), PI thumb in (pronated). NAN: no hinge.
@@ -7276,7 +7294,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							if not is_finite(g_ka): ris_a = 1.0; break
 							ris_a = maxf(ris_a, absf(g_wa - g_ka) - HOLD_SLOPE_MAX * way_a.length() / float(n_wa))
 							g_wa = g_ka
-						w_a *= 1.0 - smoothstep(0.0, STEP_LOWER_MIN.y - STEP_LOWER_MIN.x, ris_a)
+						w_a *= 1.0 - smoothstep(0.0, SWING_FALL_RISER, ris_a)
 					var rem_a: float = minf(maxf(0.0, (1.0 - fpa.t) * fpa.dur), SWING_FALL_AHEAD)
 					if w_a > 0.0 and rem_a > sdt:
 						# (on a slope she walks, the ground under her takes her hips with it on the way, up or down)

@@ -133,6 +133,7 @@ var land_late := 0       # tests: swings put down by LAND_WAIT_MAX (not arrived)
 ## Optional world check set by the body rig: filter(take_off: Vector3, to: Vector3, yaw: float) -> Vector3 returns
 ## a landing spot the foot can really stand on (Thalassa's placer only knew a flat deck).
 var target_filter = null
+var wait_brought := true     # tests: false, a swing whose time is up waits over a landing its leg is taking it away from (stress --fault waitaway)
 ## Off (null) reproduces Thalassa. Vector3(hip half width, inward reach, outward reach), set by the rig: landing spots
 ## are kept inside the band the leg can reach sideways, so a strafe doesn't plant a foot the rig then has to drag.
 ## Vector2(internal, external) rad: how far the pelvis' heading goes from a planted foot's before that leg's hip
@@ -767,7 +768,15 @@ func swing_solve(key: String, sdt: float, hip: Vector3, hold: Callable) -> Vecto
 			# it was going to, and stood on it in one tick: knee 18 m/s, B37 at 120 Hz)
 			var gh: float = _land_height(held.x, held.z, f.yaw, f.g0)
 			if is_finite(gh): g_land = gh
-		elif off_c < short - LAND_XZ and Vector2(cand.x - f.from.x, cand.z - f.from.z).length() > LAND_XZ:
+		# ROOT (drawn nightly 2, B14 the 15 deg ramp at 120 Hz, 7.13 s: turning round on the crest the swinging foot hung
+		# 2-3 cm beside its landing for 0.30 s, the foot she stood on dragged behind her, J76): a foot whose time is up
+		# waits for its leg to bring it to its landing, and a new swing was begun only for a foothold NEARER than that
+		# landing. Her pelvis was turning away: the leg (a swinging leg adducts 6 deg) held the ankle 17 mm beside the
+		# landing, then 20, 24, 36; the landing was the first whole footprint past the ramp's crease, so where the leg
+		# held it the foot could not stand, and the next foothold was 10 cm on, further than the landing. So it waited
+		# for a leg that was carrying it away. People put the foot down where they can: a foot is waited for while its
+		# leg brings it nearer; carried away from its landing, it goes to the nearest foothold from where it is
+		elif (off_c < short - LAND_XZ or (wait_brought and is_finite(f.short) and short > f.short + 1e-4)) and Vector2(cand.x - f.from.x, cand.z - f.from.z).length() > LAND_XZ:
 			# it cannot stand where it is held either (across a tread's edge): a new swing from where it is, to the
 			# nearest foothold there. (the sole's height carries on from where it is: replan)
 			f.from = Vector3(held.x, f.from.y, held.z)

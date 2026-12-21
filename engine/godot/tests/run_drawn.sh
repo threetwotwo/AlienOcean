@@ -71,5 +71,11 @@ for f in standroll hipstd; do
   if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "Drawn planted fault $f caught"; fi
   rm -rf "$OUT/fault"
 done
+# swingsnap: a held hand's upper-arm swing going after what is asked at full speed from the first tick, either way, must
+# FAIL the odd body's B90 (5.77-5.98 s reaching for the rock wall: the elbow 9 reversals within half a second, D3)
+rm -rf "$OUT/fault"
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swingsnap --only "B90 reflex" > /dev/null 2>&1
+if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT swingsnap NOT CAUGHT"; rc=1; else echo "Drawn planted fault swingsnap caught"; fi
+rm -rf "$OUT/fault"
 echo "== DRAWN result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc

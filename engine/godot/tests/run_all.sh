@@ -103,6 +103,9 @@ for f in "" latroll; do
   else [ $d = 0 ] && { echo "M04 DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "M04 drawn planted fault $f caught"; fi
 done
 rm -rf "$OUT/m04_skel_60" "$OUT/m04_skel_fault"
+# (drawn nightly 2, 21 Dec) a swing whose time is up waiting over a landing its leg is carrying it away from (waitaway):
+# turning round on the crest of the 15 deg ramp at 120 Hz the foot hangs 2-3 cm beside its landing for 0.30 s (J76)
+if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault waitaway --only "B14 ramp 15" >/dev/null 2>&1; then echo "M04 PLANTED FAULT waitaway NOT CAUGHT"; rc=1; else echo "M04 planted fault waitaway caught"; fi
 # (clip: limbs no longer pushed clear of rock. Walls and caves, B2x, no longer press a limb into rock at all: the leg fold
 # and the foothold rays keep them clear, and B2x passed with it planted. The push is what holds her head off the low
 # upper bunk, B50b: J6 there)
