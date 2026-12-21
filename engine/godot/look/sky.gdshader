@@ -43,6 +43,8 @@ uniform float sky_oc_beam = 1.0;        // the share of the clear sky's direct b
 uniform float under_k = 0.0;            // 1 = the eye is under water
 uniform vec3 under_down = vec3(0.0);    // nits, the upper hemisphere (Ek(z_ref) / pi)
 uniform vec3 under_up = vec3(0.0);      // nits, the lower hemisphere (Eu(z_ref) / pi)
+uniform float under_tir = 0.0;          // AO_UNDER_TIR: 1 = under_down fills the Snell window only, under_mir past it (the mirrored floor)
+uniform vec3 under_mir = vec3(0.0);
 // (perf thread, 28 Nov) The radiance cubemap is rebuilt only when this material changes, not every frame: Godot re-renders and
 // re-filters a sky that reads the built-in time on every frame (servers/rendering/renderer_rd/environment/sky.cpp: uses_time ->
 // dirty), yet only the stars move with time and they are never drawn into the cubemap (!AT_CUBEMAP_PASS). So the stars' clock
@@ -245,7 +247,7 @@ void sky() {
 		+ moon_halo_at(v, normalize(moon_b_dir), moon_b_deg, moon_b_albedo, moon_b_kelvin, moon_b_night, s));
 	if (!AT_CUBEMAP_PASS) col += sky_oc_beam * stars(v, eye_p, sky_time, s, normalize(moon_a_dir), normalize(moon_b_dir));
 	col += vec3(sky_rev * 0.0);   // keeps sky_rev a live uniform, so setting it marks the cubemap dirty
-	if (AT_CUBEMAP_PASS && under_k > 0.5) { COLOR = v.y >= 0.0 ? under_down : under_up; }
+	if (AT_CUBEMAP_PASS && under_k > 0.5) { COLOR = v.y >= 0.0 ? (under_tir > 0.5 && v.y < 0.6614 ? under_mir : under_down) : under_up; }
 	else if (v.y < 0.0) {     // 28 Nov: was -0.02, so the dome's own below-horizon light showed as a dark line between the drawn sea (to 400 m) and the sky
 		// the far sea, past the camera's far plane (seen from height it is a wide band under the horizon: it read flat grey
 		// over the reef, water surface thread 28 Nov): the sky in its mirror by Fresnel (the waves turn facets toward the eye,
@@ -265,7 +267,7 @@ void sky() {
 				float H = sea_bathy_depth(xz);
 				vec3 Tg = refract(v, vec3(0.0, 1.0, 0.0), 1.0 / 1.333);
 				float Lb = min(min(H, 60.0) / max(-Tg.y, 0.05), 400.0);
-				vec3 c = water_a + water_b;
+				vec3 c = w_c_obj();
 				float Ed = water_sun_lux * max(water_sun_air.y, 0.0) + PI * water_sky_nits;
 				vec3 rrs0 = mix(water_rrs, max(water_rrs, water_rrs_deep), sea_bathy_ss(20.0, 120.0, H));
 				vec3 rrs = mix(rrs0, rrs0.z * vec3(0.03, 0.55, 1.0), sea_open_teal) * sea_open_gain;
