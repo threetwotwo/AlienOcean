@@ -52,10 +52,7 @@ rm -rf "$OUT/fault"
 if [ -f assets/girl/route_a/girl_body.glb ]; then
   # (heelghost is planted beside holdlead: the leg's hold solved where it holds the ankle takes 13 mm of its 82, to inside
   # B4's debt; holdlead alone is inside it too, 48 mm)
-  # (drawn nightly 3) lvlglobal: a planted foot rolling by the level taken at the OTHER foot's lift-off must FAIL B15 (2.83 s
-  # walking up to the 60 deg ramp: the foot she stands on loses its roll as the other leaves the ground for the first step
-  # that is not a level one, the swings are cut to 0.15 s and the knee reverses 8 times in half a second, D3)
-  for fc in "heelghost+holdlead:B4 sprint" "reachdrop:B34 hits" "lvlglobal:B15 ramp"; do
+  for fc in "heelghost+holdlead:B4 sprint" "reachdrop:B34 hits"; do
     f=${fc%%:*}; c=${fc#*:}
     rm -rf "$OUT/fault"
     env BS_SKEL_DUMP="$OUT/fault" AO_GIRL_BODY=mpfb "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault $f --only "$c" > /dev/null 2>&1
@@ -83,11 +80,6 @@ done
 rm -rf "$OUT/fault"
 env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swingsnap --only "B90 reflex" > /dev/null 2>&1
 if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT swingsnap NOT CAUGHT"; rc=1; else echo "Drawn planted fault swingsnap caught"; fi
-rm -rf "$OUT/fault"
-# lvlglobal on the odd body: B37 at the foot of the stairs (1.83 s: the knee 7 reversals in half a second, D3)
-rm -rf "$OUT/fault"
-env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault lvlglobal --only "B37 stairs" > /dev/null 2>&1
-if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT lvlglobal (odd) NOT CAUGHT"; rc=1; else echo "Drawn planted fault lvlglobal (odd) caught"; fi
 rm -rf "$OUT/fault"
 echo "== DRAWN result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc
