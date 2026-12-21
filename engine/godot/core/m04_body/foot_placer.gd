@@ -341,7 +341,22 @@ func _level_take(walking: bool, sdt: float, fresh: bool) -> void:
 	elif _lvl_due != "":
 		rocker_level = level_in
 		feet[_lvl_due].lvl = rocker_level
+	# ROOT (drawn frames, the odd body's B14 turning onto the 30 deg ramp, 7.83 and 7.92 s: the foot flips 33 and 43 deg in
+	# one tick, its ball 108 mm): a foot keeps its own step's level while it stands (stand_w), and a step planned as a
+	# level one can come down on a slope (the level was read at its lift-off, the ramp's foot a step ahead). It then
+	# stood a whole stance on the ramp as a level step and rolled 52 deg onto its ball on ground already tilted 30: more
+	# than the ankle draws, and the leg's solve turned the foot over for the ticks it was asked. With the one level
+	# this lasted a tick (the other foot's lift-off took the ramp's level). People roll the foot they stand on by the
+	# ground it stands on: a foot that lands on a steep slope stands with the level read there (never more than its
+	# step's). A beach's grade is level walking (from 15 deg the odd body's B17 lost a level step on the sand, J149)
+	if own_level and level_step and walking:
+		for key in ["L", "R"]:
+			if _lvl_up[key] and not feet[key].stepping and normal_at != null:
+				var ny: float = (normal_at.call(feet[key].planted.x, feet[key].planted.z) as Vector3).y
+				feet[key].lvl = minf(feet[key].lvl, maxf(level_in, smoothstep(0.90, 0.95, ny)))
+	for key in ["L", "R"]: _lvl_up[key] = feet[key].stepping
 	_lvl_due = ""
+var _lvl_up := {"L": false, "R": false}
 var own_level := true          # tests: false, a planted foot rolls by the level taken at the OTHER foot's lift-off (stress --fault lvlglobal)
 func stand_w(key: String) -> float:
 	## the level-walk weight the PLANTED foot `key` stands and rolls with: its own step's, taken at its own lift-off
@@ -355,6 +370,15 @@ func stand_w(key: String) -> float:
 	## it went the same way. People finish the step they are in: the foot on the ground rolls off as it landed to
 	## (stress --fault lvlglobal plants the one level)
 	return rocker_gain * (feet[key].lvl if (own_level and level_step) else rocker_level)
+func stand_wl(key: String) -> float:
+	## the level WALK's weight (level, gait and speed) of the planted foot `key`'s own step
+	return walk_k_last * feet[key].lvl if (own_level and level_step) else walk_lvl_last
+func stand_lead(key: String, rise: bool) -> float:
+	## how long before the other foot's contact the planted foot `key`'s roll begins, by its own step's level: the
+	## other swing's eased end (pre_lead) and, with `rise`, the heel's rise in terminal stance (pre_rise)
+	if not (own_level and level_step): return pre_rise if rise else pre_lead
+	var w := stand_wl(key)
+	return WALK_CREEP_OUT * planned_last * w + (WALK_HEEL_RISE_S * w if (rise and heel_rise) else 0.0)
 func foot_w(key: String) -> float:
 	## the level-walk weight foot `key` is drawn with: a planted foot's is the step's; a swinging foot left the ground
 	## rolled as the step before had it, and lands as this one will (its pitch passes flat between the two)
@@ -449,17 +473,19 @@ func preswing_roll(key: String, pk: float, tau := 0.0, plan := false) -> float:
 	# lift-off (level_step) the roll it was in the middle of, 10 deg a tick, stopped dead that tick, B49c 3.43 s)
 	var wl_k: float = walk_k_last * feet[key].lvl0 if (feet[key].stepping and level_step and roll_keep) else (walk_k_last * feet[key].lvl if (own_level and level_step and not feet[key].stepping) else walk_lvl_last)
 	var keep: bool = feet[key].stepping and level_step and roll_keep
-	var pl: float = feet[key].pre_lead0 if keep else pre_rise     # (and on the clock that roll began on)
+	var pl: float = feet[key].pre_lead0 if keep else stand_lead(key, true)     # (and on the clock that roll began on)
 	var pr: float = feet[key].pre_roll0 if keep else pre_roll_s
 	# (the look ahead counts on the roll from the other foot's contact on, by that contact's own clock: see WALK_HEEL_RISE_S)
-	if plan and not keep: return lerpf(pk, maxf(pk, ROCKER_MAX), wl_k * smoothstep(-pre_lead, pr, minf(_since_weight(key, tau), feet[key].pre_tc + tau - pre_lead)))
+	if plan and not keep:
+		var pld := stand_lead(key, false)
+		return lerpf(pk, maxf(pk, ROCKER_MAX), wl_k * smoothstep(-pld, pr, minf(_since_weight(key, tau), feet[key].pre_tc + tau - pld)))
 	return lerpf(pk, maxf(pk, ROCKER_MAX), wl_k * smoothstep(-pl, pr, minf(_since_weight(key, tau), feet[key].pre_t + tau - pl)))
 func preswing_on(key: String, lead := -1.0) -> bool:
 	## the planted foot `key` is in its roll onto the ball by the walk's plan: the other foot is in contact in front
 	## (landed last), or within `lead` of its swing's end (pre_rise: the heel's rise in terminal stance and the other
 	## swing's eased end; pre_lead alone: the double support)
 	var op: Foot = feet["R" if key == "L" else "L"]
-	if op.stepping: return walk_lvl_last > 0.0 and (1.0 - op.t) * op.dur < (pre_rise if lead < 0.0 else lead)
+	if op.stepping: return stand_wl(key) > 0.0 and (1.0 - op.t) * op.dur < (stand_lead(key, true) if lead < 0.0 else lead)
 	return last_stepped != key
 func planted_for(key: String) -> float:
 	## s the planted foot `key` stays down by the walk's plan (INF: no plan, it stays until something asks for a step)
@@ -1232,7 +1258,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# threshold (walk_lvl 0 -> 0.4 -> 0.9, three ticks into a run). A foot is in the walk's roll while she
 				# walks: the clock starts with the walk
 				f.pre_t = f.pre_t + sdt if (preswing_on(key) and trail_fwd < 0.0 and ((walk_k_last * f.lvl if (own_level and level_step) else walk_lvl) > 0.0 or not roll_walks)) else 0.0
-				f.pre_tc = f.pre_tc + sdt if (preswing_on(key, pre_lead) and trail_fwd < 0.0) else 0.0
+				f.pre_tc = f.pre_tc + sdt if (preswing_on(key, stand_lead(key, false)) and trail_fwd < 0.0) else 0.0
 				if f.pre_t > 0.0:
 					f.lean_pk = -late_peel
 					late_peel = minf(late_peel, -preswing_roll(key, -late_peel) * rocker_gain)
@@ -1779,9 +1805,14 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 		# walk's. On the run's it kept the run's clock going to a standstill: the foot she stood on left the ground on
 		# its stance time at 0.26 m/s, both feet in the air at a walk, J74)
 		f.run_clock = run_now and float(rc_at.call(f.dur, true)) > 0.5
-		f.unroll_w = (rocker_level * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
-		f.lvl0 = rocker_level; f.lvl = rocker_level
-		f.pre_lead0 = pre_rise; f.pre_roll0 = pre_roll_s
+		# (the level it leaves the ground with is the one it stood with, and its roll's clock that level's (stand_lead):
+		# its own step's. Read from the one level, a foot rolled onto its ball by its own level step was drawn flat
+		# the tick it left the ground where the other foot's step had already taken a level of none, and its roll's
+		# lead was 0 where it had begun on the level walk's: the odd body's B95 at the lip, 2.15 s, the knee 70 mm)
+		var lv_own: float = f.lvl if (own_level and level_step) else rocker_level
+		f.unroll_w = (lv_own * (1.0 - clampf(rb * 2.0, 0.0, 1.0)) * smoothstep(0.30, 0.60, speed)) if target_filter != null else 0.0
+		f.pre_lead0 = stand_lead(key, true); f.pre_roll0 = pre_roll_s     # (its own roll's clock, read while it still stands)
+		f.lvl0 = lv_own; f.lvl = rocker_level
 		_lvl_due = key
 		if rb > 0.25:
 			com_vel_y = maxf(com_vel_y, rb * 0.29)

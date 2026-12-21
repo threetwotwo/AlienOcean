@@ -187,6 +187,10 @@ if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress
 # floating off the sand her right thigh turns just over 400 deg/s in the hip (it prints 400; at most 400), about 315 at that
 # lift-off without the fault (the case's most is then a wading step's 385). Thin: the limit is passed by under 1 deg/s
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault foldstale --only B17 2>/dev/null | grep -q "^      J138 a thigh"; then echo "M04 planted fault foldstale caught"; else echo "M04 PLANTED FAULT foldstale NOT CAUGHT"; rc=1; fi
+# (drawn nightly 3) a foreseen fall given back in the tick it is no longer asked (and run into its goal at full speed): J160 on
+# B14's 15 deg ramp at 120 Hz, stepping down off the crest at 11.93 s a knee snaps 25 mm in a tick against 23 (21 without the
+# fault). Where the reach safety has taken the fall over by then the give-back shows 4-9 mm only (B12, B37, B49)
+if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault fallgive --only "B14 ramp 15" 2>/dev/null | grep -q "^      J160 "; then echo "M04 planted fault fallgive caught"; else echo "M04 PLANTED FAULT fallgive NOT CAUGHT"; rc=1; fi
 # (motion 10 r2 drawn: hipclock, the hips standing her up on their own clock, was caught on B17 at 60 Hz by a knee at 615 deg/s against 600; with the level taken as she arrives it is 557 there, and a hip at 415 against 400 at 120 Hz)
 # (drawn nightly 3: at 120 Hz that 415 stood on B17's own 400 at its lift-off, the fold kept from an earlier swim; without it
 # the fault is 385 there. At 20 Hz: a knee 610 deg/s against 600 as she stands up, 446 without the fault)
