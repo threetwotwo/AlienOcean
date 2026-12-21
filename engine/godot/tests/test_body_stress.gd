@@ -959,6 +959,7 @@ func _start_next() -> bool:
 	if fault == "legdrag": rig.mode_leg_drag_fault = true     # (motion10 r2 merge) planted: a leg leaving the ground keeps its swing's speed in the water as in air (J138 on B17 at 120 Hz: a thigh 436 deg/s wading in)
 	if fault == "lvlsparse": rig.level_read_sparse = true     # (motion10 r2) planted: the level walk read at four points 0.45 m apart (a kerb flickers the level with her position: J56 B95 feet swap lead between 20 and 120 Hz)
 	if fault == "hipclock": rig.mode_hip_clock_fault = true     # (motion10 r2 merge) planted: her hips stand her up in their own ML_T, her legs later (J138 on B17: the knee at its stop, 615 deg/s)
+	if fault == "lvlglobal": rig.world_foot_placer.own_level = false     # (drawn nightly 3) planted: a planted foot rolls by the level taken at the OTHER foot's lift-off (the measured body's B15, 2.83 s: coming to the ramp the knee reverses 8 times in half a second, D3; the odd body's B37 at the stairs 7)
 	if fault == "foldstale": rig.fold_hang_stale_fault = true     # (drawn nightly 3) planted: a swimming leg's fold keeps the hang (legs under her, beside a rock face) chosen in an earlier swim all through the walk (J138 on B17 at 120 Hz: floating off the sand a thigh 400-406 deg/s)
 	if fault == "fallgive": rig.fall_give_eased = false     # planted: a foreseen fall given back in one tick (B17 120 Hz J138 as she floats off)
 	if fault == "airlean": rig.air_lean_fault = true     # (motion10 r2b) planted: the strokes' leans drawn over the water as in it (main's: J136 on the new case, a breach backing up)

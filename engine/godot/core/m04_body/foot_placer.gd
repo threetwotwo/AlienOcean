@@ -342,11 +342,24 @@ func _level_take(walking: bool, sdt: float, fresh: bool) -> void:
 		rocker_level = level_in
 		feet[_lvl_due].lvl = rocker_level
 	_lvl_due = ""
+var own_level := true          # tests: false, a planted foot rolls by the level taken at the OTHER foot's lift-off (stress --fault lvlglobal)
+func stand_w(key: String) -> float:
+	## the level-walk weight the PLANTED foot `key` stands and rolls with: its own step's, taken at its own lift-off
+	## ROOT (drawn frames, the measured body's B15 walking up to a 60 deg ramp, 2.83 s: the knee reverses 8 times in half
+	## a second; the odd body's B37 at the foot of the stairs, 1.83 s: 7). The level is taken a step at a time, at each
+	## foot's lift-off (level_step), but the planted foot read the ONE level, the last lift-off's: the tick the other
+	## foot left the ground for the first step that is not a level one (a crease 1.35 m ahead), the foot she stood on,
+	## landed heel first 0.03 s before as a level step, lost the roll onto its ball that step counts on: its lean's
+	## roll, the pre-swing roll and, in the rig's look ahead, the reach of a rolled foot (its box 9 cm further back).
+	## Her leg "ran out" 0.1 s sooner, and the swing in the air was cut 0.38 -> 0.15 s and landed short; the steps after
+	## it went the same way. People finish the step they are in: the foot on the ground rolls off as it landed to
+	## (stress --fault lvlglobal plants the one level)
+	return rocker_gain * (feet[key].lvl if (own_level and level_step) else rocker_level)
 func foot_w(key: String) -> float:
 	## the level-walk weight foot `key` is drawn with: a planted foot's is the step's; a swinging foot left the ground
 	## rolled as the step before had it, and lands as this one will (its pitch passes flat between the two)
 	var f: Foot = feet[key]
-	return rocker_gain * (lerpf(f.lvl0, rocker_level, smoothstep(0.35, 0.55, f.t)) if f.stepping else rocker_level)
+	return rocker_gain * lerpf(f.lvl0, rocker_level, smoothstep(0.35, 0.55, f.t)) if f.stepping else stand_w(key)
 const WALK_LAND_AHEAD := 0.37  # share of the stance's travel the foot lands ahead of the hip (CMU walks: 0.17-0.28 leg ahead at contact, 0.29-0.42 behind at toe-off, share 0.34-0.40)
 const WALK_UNROLL := Vector2(0.15, 0.62)     # shares of the swing between which the rolled foot comes back to flat (CMU walks: most rolled just after toe-off, flat half a swing later)
 ## (lever 3) ROOT of the walk's double support a third too long and its toe-off a tenth of a cycle late (0.32-0.39 of
@@ -434,7 +447,7 @@ func preswing_roll(key: String, pk: float, tau := 0.0, plan := false) -> float:
 	## the earlier roll in it every swing came out 0.05 s longer (0.45 -> 0.50 s): the step timing is the stance budget's, not the roll's
 	# (a foot that has left the ground goes on with the roll of the step it left from: with the level taken at its
 	# lift-off (level_step) the roll it was in the middle of, 10 deg a tick, stopped dead that tick, B49c 3.43 s)
-	var wl_k: float = walk_k_last * feet[key].lvl0 if (feet[key].stepping and level_step and roll_keep) else walk_lvl_last
+	var wl_k: float = walk_k_last * feet[key].lvl0 if (feet[key].stepping and level_step and roll_keep) else (walk_k_last * feet[key].lvl if (own_level and level_step and not feet[key].stepping) else walk_lvl_last)
 	var keep: bool = feet[key].stepping and level_step and roll_keep
 	var pl: float = feet[key].pre_lead0 if keep else pre_rise     # (and on the clock that roll began on)
 	var pr: float = feet[key].pre_roll0 if keep else pre_roll_s
@@ -1207,7 +1220,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 			var pre_tgt := NAN
 			if target_filter != null:     # (motion hybrid lever 2) the heel rises by the ankle's limit (rocker_pk)
 				var hip_h: float = config.hipHeightStand - config.ankleHeight - com_drop_last
-				late_peel = -rocker_pk(-trail_fwd, hip_h, foot_tilt(f.planted.x, f.planted.z, f.yaw, yaw)) * rocker_w() * smoothstep(0.05, 0.25, speed)
+				late_peel = -rocker_pk(-trail_fwd, hip_h, foot_tilt(f.planted.x, f.planted.z, f.yaw, yaw)) * stand_w(key) * smoothstep(0.05, 0.25, speed)
 				# pre-swing (people: knee 5 -> 40 deg, foot rolled to ~60 deg while the other foot takes the weight): once
 				# the other foot is down in front, the trailing foot rolls on over its ball (the ball stays put, the knee
 				# bends) over people's double-support time, and leaves the ground at its most rolled
@@ -1218,7 +1231,7 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# stand, the clock long run out, and the roll came whole at the pace of her speed crossing the walk's
 				# threshold (walk_lvl 0 -> 0.4 -> 0.9, three ticks into a run). A foot is in the walk's roll while she
 				# walks: the clock starts with the walk
-				f.pre_t = f.pre_t + sdt if (preswing_on(key) and trail_fwd < 0.0 and (walk_lvl > 0.0 or not roll_walks)) else 0.0
+				f.pre_t = f.pre_t + sdt if (preswing_on(key) and trail_fwd < 0.0 and ((walk_k_last * f.lvl if (own_level and level_step) else walk_lvl) > 0.0 or not roll_walks)) else 0.0
 				f.pre_tc = f.pre_tc + sdt if (preswing_on(key, pre_lead) and trail_fwd < 0.0) else 0.0
 				if f.pre_t > 0.0:
 					f.lean_pk = -late_peel
