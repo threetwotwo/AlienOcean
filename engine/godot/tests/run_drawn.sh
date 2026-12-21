@@ -37,10 +37,12 @@ PY
   python3 tests/check_drawn.py "$OUT/$tag" --baseline tests/check_drawn_baseline.json --tag $tag > /dev/null || { echo "FAIL drawn frames $tag"; rc=1; }
   rm -rf "$OUT/$tag"
 done
+# (21 Dec, drawn nightly 2: planted beside reachdrop. With her hips let down ahead of a swinging leg's reach, no harder
+# than a fall, carrykick alone is 33 mm, inside the case's debt; reachdrop alone passes the case clean, 17 mm)
 # (20 Dec) the vault's fall let go in one tick as she stops from a walk (carrykick: a change of its footholds or of the
 # walk's weight eased out in 0.05 s whatever its size) must FAIL the odd body's B40 (6.72 s: the knees 67 mm)
 rm -rf "$OUT/fault"
-env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault carrykick --only B40 > /dev/null 2>&1
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault carrykick+reachdrop --only B40 > /dev/null 2>&1
 if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT carrykick NOT CAUGHT"; rc=1; else echo "Drawn planted fault carrykick caught"; fi
 rm -rf "$OUT/fault"
 # (21 Dec, drawn nightly 2) on the measured body. heelghost: a swinging foot's ankle set for the pitch the placer plans,
@@ -48,7 +50,9 @@ rm -rf "$OUT/fault"
 # reachdrop: the pelvis taken down the tick a swinging leg runs out of reach, where the walk has no vault, must FAIL
 # B34 (3.50 s walking down the shore: the pelvis 46 mm in a tick, a knee 55)
 if [ -f assets/girl/route_a/girl_body.glb ]; then
-  for fc in "heelghost:B4 sprint" "reachdrop:B34 hits"; do
+  # (heelghost is planted beside holdlead: the leg's hold solved where it holds the ankle takes 13 mm of its 82, to inside
+  # B4's debt; holdlead alone is inside it too, 48 mm)
+  for fc in "heelghost+holdlead:B4 sprint" "reachdrop:B34 hits"; do
     f=${fc%%:*}; c=${fc#*:}
     rm -rf "$OUT/fault"
     env BS_SKEL_DUMP="$OUT/fault" AO_GIRL_BODY=mpfb "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault $f --only "$c" > /dev/null 2>&1

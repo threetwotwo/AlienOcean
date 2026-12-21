@@ -106,6 +106,9 @@ for f in "" latroll; do
   else [ $d = 0 ] && { echo "M04 DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "M04 drawn planted fault $f caught"; fi
 done
 rm -rf "$OUT/m04_skel_60" "$OUT/m04_skel_fault"
+# (drawn nightly 2, 21 Dec) the pitch a foot is drawn with moving the swinging ankle in the air as on the ground
+# (pitchair): at 20 Hz, coming out of the swim, a knee bends 616 deg/s through the change of mode (J138 on B17)
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault pitchair --only "B17 shore" >/dev/null 2>&1; then echo "M04 PLANTED FAULT pitchair NOT CAUGHT"; rc=1; else echo "M04 planted fault pitchair caught"; fi
 # (drawn nightly 2, 21 Dec) a swing whose time is up waiting over a landing its leg is carrying it away from (waitaway):
 # turning round on the crest of the 15 deg ramp at 120 Hz the foot hangs 2-3 cm beside its landing for 0.30 s (J76)
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault waitaway --only "B14 ramp 15" >/dev/null 2>&1; then echo "M04 PLANTED FAULT waitaway NOT CAUGHT"; rc=1; else echo "M04 planted fault waitaway caught"; fi
