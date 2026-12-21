@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## LC1: re-approve the school-from-above look ref on main f1857bd (21 Dec, key frame lead)
+- Nightly LC1 school_above_f0060 moved 6.07 dE (179 of 480 blocks) against its 18 Dec ref (268d9fc; the 20 Dec re-approval, PR 386, renewed the waterline refs only). Rendered 7 commits against the old ref: 268d9fc 0.01 (reproducible), 376 0.06, 381 clearer water 2.65, 382 sky hue 5.72, 393 full shallow haze 6.07. All three changes won blind pairs and are intended: the water reads clearer and the far sand bluer-hazy. Store plans/look_refs/f1857bd_school_sky_haze/ (frame + before/after, new on the left). Supersedes plans/look_refs/268d9fc_style_a_default/school_above_f0060.png.
+
 ## Lagoon reef crown v098b (20 Dec, reef life)
 - cells_lagoon_v8 relocked v095b -> v098b (store assets/world/reef/cells_lagoon_v8_v098b/). The upper shelf round the key focal loses 9 small pieces whose cast shadows blotched the lit shelf top (staghorns 975/978, leathers 972-974, sponge 977, two crust chips). The vases beside the orange plate go darker blue at base size, the staghorns left of it teal, and the ledge table blue (was sage, which reads yellow in sun). The tall pale whip, the crown's vertical, stays. Blind pair gc098b won key and wide in both label-swapped runs (plans/look/v8/critic/critic_gc098b_crown.md). v098 (vases enlarged, whip removed) lost. test_lagoon_reef PASS (R0 0 unlocked, drawn 279k, 312 calls).
 - build_cells: the --reseat option (off) only moves upright colonies onto ledge tops; --dropped_out lists the colonies the rooted-foot check drops.
