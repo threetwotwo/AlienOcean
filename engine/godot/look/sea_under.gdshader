@@ -45,6 +45,7 @@ uniform float mirror_k = 1.0;
 global uniform sampler2D water_mirror_tex : filter_linear;
 global uniform sampler2D water_mirror_path : filter_linear;
 global uniform mat4 water_mirror_vp;
+global uniform float water_mirror_fe;   // AO_MIRROR_FLOOR_E=1 (look thread 21 Dec): the energy-correct object term (r6) on the base floor-map mirror, no planar capture
 global uniform float water_mirror_r2;   // AO_MIRROR_PLANAR=2 (1) / =3 (2: + rough-mirror spread): r2 reading (soft coverage, edge fade, true radiance)
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
 #include "res://look/hot_probe.gdshaderinc"
@@ -269,21 +270,21 @@ void fragment() {
 	vec3 rg = sea_gdt(normalize(Rr));
 	vec3 glow = w_glow(rg, 0.0, uL);
 	if (water_style > 0.5 && water_style < 1.5)   // style A: the mirrored floor's hue pulled 60% toward the water's (no mustard / olive sheet), its light and dark kept
-		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - pl_k));
+		f_lit = mix(f_lit, dot(f_lit, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - pl_k) * (1.0 - water_mirror_fe));   // AO_MIRROR_FLOOR_E: the floor's own colour (true radiance)
 	vec3 u_mir = glow + f_lit * exp(-c * uL) * (water_style > 0.5 && water_style < 1.5 ? mix(0.4, 1.0, pl_k) : 1.0);   // style A: a soft blue mirror, not a sand-coloured sheet
-	if (water_mirror_r2 > 3.5 && water_style > 0.5 && water_style < 1.5) {   // r5 (=4) / r6 (=5)
+	if ((water_mirror_r2 > 3.5 || water_mirror_fe > 0.5) && water_style > 0.5 && water_style < 1.5) {   // r5 (=4) / r6 (=5); AO_MIRROR_FLOOR_E: r6 on the floor-map mirror
 		// r5 (look thread 20 Dec, blind gmir4: the reflection read darker than the water column, "oil-slick noise"): style A's x0.4
 		// multiplied the reflected object's own light while its glow was already cut to the short path in front of it, so an object
 		// took away the water's light behind it and gave back 40 % of its own: a dark slab. Energy-correct form of the same softening:
 		// the object's true reflection (glow to it + its light through the path) faded 40 % in over the open mirror (what the mirror
 		// shows with no object), by the share that met an object. With no object in the mirror this is exactly today's open mirror
 		vec3 rg0 = sea_gdt(normalize(Rr));
-		vec3 f0 = mix(f_lit0, dot(f_lit0, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6);
-		vec3 u_bare = w_glow(rg0, 0.0, uL0) + f0 * exp(-c * uL0) * 0.4;
+		vec3 f0 = mix(f_lit0, dot(f_lit0, vec3(0.2126, 0.7152, 0.0722)) * glow / max(dot(glow, vec3(0.2126, 0.7152, 0.0722)), 1e-6), 0.6 * (1.0 - water_mirror_fe));
+		vec3 u_bare = w_glow(rg0, 0.0, uL0) + f0 * exp(-c * uL0) * mix(0.4, 1.0, water_mirror_fe);   // AO_MIRROR_FLOOR_E (21 Dec): the far floor's total-reflection image at its true radiance (the rig's band at zero scatter)
 		vec3 u_obj = glow + f_lit * exp(-c * uL);
 		// r6 (blind gmir5: the 40 % fade erased the reef image where it read, gate an "empty fog wall"): the critics' target is the
 		// reef mirrored at close to its own brightness = the physical mirror, the object's reflection at full weight
-		u_mir = u_bare + f_on * (water_mirror_r2 > 4.5 ? 1.0 : 0.4) * (u_obj - u_bare);
+		u_mir = u_bare + f_on * ((water_mirror_r2 > 4.5 || water_mirror_fe > 0.5) ? 1.0 : 0.4) * (u_obj - u_bare);
 	}
 	// 0.4.2 (water thread, 5 Dec, the reef Wall shots: near-black streaked fans on the underside seen from the crest): a mirrored
 	// ray that meets no floor (out over the fore-reef and the open sea, the floor beyond far below the lagoon's) sees the open
