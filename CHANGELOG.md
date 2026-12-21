@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## LC1 look refs re-approved on main 68aea45 (21 Dec, look thread)
+- All 7 LC1 frames (waterline above/low_behind x3 + school from above) re-approved with LOOK_REFS_UPDATE=1 tests/run_look_check.sh after PR 397 (water haze lit by the drawn floor). Against the old refs: school_above 5.62 dE, 8 of 480 blocks (over the 3.0 limit); waterline 1.4-2.5 dE, 0 blocks (under it, re-approved with the rest so the refs share one build). LC2/LC3 and the planted faults green. Store and before/after: project files plans/look_refs/68aea45_haze_drawn_floor/.
+
 ## Water haze lit by the drawn floor (21 Dec, look thread)
 - The water's sand bounce (w_glow's upwelling, w_fill's floor light, w_floor_nits, the GI sky's lower half) used the 13 Nov model sand (WaterOptics.SAND 0.55/0.52/0.45), ~30 % darker and greyer than the lagoon's painted sand. Now the drawn sand, wet as drawn (WorldRoot.bounce_sand: FAR_SAND wet). AO_SAND_TRUE=0 = old.
 - The glow's sand bounce (about 3/4 of a level ray's in-scatter) took the model's flat floor light, a white sun on a flat plane. The drawn lit sand gets R/G/B 1.0/0.68/0.51 of it (diagnostic stripes on the key: the drawn sun carries the sun's colour, the light tint, the relief and its shadows), so the haze ran 1.44x (green) too bright against the floor. Now the floor map's mean drawn radiance (SeaFloorMap water_floor_mean, as sea_bathy_sand already uses), carried to depth: haze and floor are lit by one light. AO_GLOW_FLOOR=0 = old.

@@ -122,7 +122,7 @@ float fresnel(float ci, float eta) {
 // the water's light seen along d from depth z (nits): haze along the ray + what ends it (sky window / deep mirror above,
 // the sand below) + the refracted sun as a lobe of width sig
 vec3 bub_env(vec3 d, float z, float sig) {
-	vec3 c = w_c_obj();
+	vec3 c = water_a + water_b;
 	vec3 L;
 	if (d.y > 1e-3) {
 		float s = min(z / d.y, 400.0);
@@ -266,7 +266,7 @@ void vertex() {
 		vec3 uq = cross(rt, f);
 		vec3 wp = c + (rt * VERTEX.x + uq * VERTEX.y) * 2.0 * rq;
 		float zc = max(water_y - cam.y, 0.0);
-		vec3 cw = w_c_obj();
+		vec3 cw = water_a + water_b;
 		v_tr = exp(-cw * dist);
 		v_glow = w_glow(f, zc, dist);
 		v_c = c; v_A = A; v_T0 = Tm[0]; v_T1 = Tm[1]; v_T2 = Tm[2];

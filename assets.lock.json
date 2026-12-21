@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "b6cc2604879b7ce0cf1bb81b33a114b7",
-   "bytes": 745682,
-   "store": "project files plans/look_refs/f1857bd_school_sky_haze/",
-   "built_by": "LC1 renders (tools/school_film.gd above, look_check.py ref --update --only school), main f1857bd, 21 Dec: nightly LC1 drift attributed by rendering 7 commits against the 268d9fc ref (268d9fc 0.01 dE = reproducible; 376 0.06; 381 clearer water 2.65; 382 sky hue 5.72, 136 blocks; 393 full shallow haze 6.07, 179 blocks); all three blind-pair winners, key frame lead confirms intended; before/after in the store"
+   "md5": "4c573d0c3006b6bad8abf17bd44db82c",
+   "bytes": 743775,
+   "store": "project files plans/look_refs/68aea45_haze_drawn_floor/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45, 21 Dec: PR 397 water haze lit by the drawn floor (blind pair merged by the key frame lead). Against the old refs: school_above 5.62 dE, 8 blocks; waterline 1.4-2.5 dE (under the limit), re-approved with it; before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "631e41e4992590f78c2eb7f3c9f91431",
-   "bytes": 658141,
-   "store": "project files plans/look_refs/b77b31e_v8_default/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
+   "md5": "242ea8c08fc558001585cf4fdbe5f850",
+   "bytes": 654488,
+   "store": "project files plans/look_refs/68aea45_haze_drawn_floor/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45, 21 Dec: PR 397 water haze lit by the drawn floor (blind pair merged by the key frame lead). Against the old refs: school_above 5.62 dE, 8 blocks; waterline 1.4-2.5 dE (under the limit), re-approved with it; before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "698ab34ae9ceb99937452d2280b25a44",
-   "bytes": 664095,
-   "store": "project files plans/look_refs/b77b31e_v8_default/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
+   "md5": "04fd3e1494529332ee133275558b0433",
+   "bytes": 660401,
+   "store": "project files plans/look_refs/68aea45_haze_drawn_floor/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45, 21 Dec: PR 397 water haze lit by the drawn floor (blind pair merged by the key frame lead). Against the old refs: school_above 5.62 dE, 8 blocks; waterline 1.4-2.5 dE (under the limit), re-approved with it; before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "a77d3dfce2c80771410b34c9fb48d257",
-   "bytes": 660300,
-   "store": "project files plans/look_refs/b77b31e_v8_default/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
+   "md5": "08c4bbe10b8bea11e3c4e19936152cff",
+   "bytes": 657102,
+   "store": "project files plans/look_refs/68aea45_haze_drawn_floor/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45, 21 Dec: PR 397 water haze lit by the drawn floor (blind pair merged by the key frame lead). Against the old refs: school_above 5.62 dE, 8 blocks; waterline 1.4-2.5 dE (under the limit), re-approved with it; before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "4c88a991a03fd260ee206c326a2da8f8",
-   "bytes": 542130,
-   "store": "project files plans/look_refs/b77b31e_v8_default/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
+   "md5": "dcd2101a9ed8ded069a034513ddbcac9",
+   "bytes": 539774,
+   "store": "project files plans/look_refs/68aea45_haze_drawn_floor/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45, 21 Dec: PR 397 water haze lit by the drawn floor (blind pair merged by the key frame lead). Against the old refs: school_above 5.62 dE, 8 blocks; waterline 1.4-2.5 dE (under the limit), re-approved with it; before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "f1fe00d30425d9a4856a395cfb88b794",
-   "bytes": 542961,
-   "store": "project files plans/look_refs/b77b31e_v8_default/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
+   "md5": "9b9b47795934330e946d3c4001ce24f2",
+   "bytes": 541498,
+   "store": "project files plans/look_refs/68aea45_haze_drawn_floor/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45, 21 Dec: PR 397 water haze lit by the drawn floor (blind pair merged by the key frame lead). Against the old refs: school_above 5.62 dE, 8 blocks; waterline 1.4-2.5 dE (under the limit), re-approved with it; before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "3a1af0c7acb61c316ba51f895528d56f",
-   "bytes": 543180,
-   "store": "project files plans/look_refs/b77b31e_v8_default/",
-   "built_by": "LC1 renders (tools/waterline_shots.gd, look_check.py ref --update), main b77b31e, 20 Dec: intended changes since 268d9fc = lagoon_v8 default dress (PR 360, near rock in wl_low_behind), girl teal suit, coral swaps 378/380, clearer water 381, sky hue 382 (nightly 8412cd4 LC1 34-37 dE); key frame lead"
+   "md5": "c3c3e8ec60beb528062707a5fda08e2c",
+   "bytes": 541281,
+   "store": "project files plans/look_refs/68aea45_haze_drawn_floor/",
+   "built_by": "LC1 renders (tools/waterline_shots.gd + tools/school_film.gd above, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 68aea45, 21 Dec: PR 397 water haze lit by the drawn floor (blind pair merged by the key frame lead). Against the old refs: school_above 5.62 dE, 8 blocks; waterline 1.4-2.5 dE (under the limit), re-approved with it; before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

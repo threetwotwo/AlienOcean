@@ -107,7 +107,7 @@ void fragment() {
 	vec3 q = sea_isl(qg);
 	float h = clamp(wi.z - q.z, 0.0, 60.0);                // its depth under this bit of surface
 	vec2 tl = T.xy / max(-T.z, 0.05);                       // m along per m down
-	vec3 c = w_c_obj();
+	vec3 c = water_a + water_b;
 	// the landing without the screen: the bent ray marched down through the floor map's heightfield to its top (0.9.0: 5
 	// steps and the crossing; the old damped fixed point collapsed at walls), past it the floor beyond (sea_bathy). `wall`:
 	// the ray entered the heightfield through its side (a rock), not through open floor
