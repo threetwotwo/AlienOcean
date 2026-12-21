@@ -11,7 +11,10 @@
 global uniform vec4 water_bathy;
 global uniform float water_ocean_depth;
 global uniform vec3 water_far_sand;
+#ifndef WATER_FLOOR_MEAN_DECL
+#define WATER_FLOOR_MEAN_DECL
 global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in the floor map (nits; w 1 = valid; SeaFloorMap)
+#endif
 // The open world's own floor (open world streaming thread, 4 Dec 2026): when the game draws the streamed world, the floor beyond
 // is the world height record itself (core/world/world_height.gd, the same heights the streamed ground is built from), sampled as a
 // depth map: water_depth_rect = (x0, z0, step m, texels per side; 0 = off), texel i at x0 + i * step. Past the map: the ocean.
