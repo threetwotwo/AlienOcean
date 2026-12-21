@@ -320,6 +320,7 @@ func rocker_w() -> float:
 	return rocker_gain * rocker_level
 var level_in := NAN            # the ground's level as the rig reads it this tick (body_rig lvl_walk; NAN: no rig has said)
 var _lvl_new := true           # she has just been put here: the level is the ground's as first read
+var roll_walks := true         # tests: false, the pre-swing roll's clock runs while she stands (stress --fault standroll)
 var roll_keep := true          # tests: false stops a lifting foot's roll the tick the level changes under it (stress --fault rollstop)
 var level_step := true         # tests: false plants the level eased in by the clock (stress --fault lvlfade)
 var _lvl_due := ""
@@ -1201,7 +1202,14 @@ func update(dt: float, s: Dictionary) -> Dictionary:
 				# pre-swing (people: knee 5 -> 40 deg, foot rolled to ~60 deg while the other foot takes the weight): once
 				# the other foot is down in front, the trailing foot rolls on over its ball (the ball stays put, the knee
 				# bends) over people's double-support time, and leaves the ground at its most rolled
-				f.pre_t = f.pre_t + sdt if (preswing_on(key) and trail_fwd < 0.0) else 0.0
+				# ROOT (drawn frames, the odd body's B81 setting off at a run from a stand, 12.07 s: the first foot's roll
+				# 0 -> 26 -> 57 deg in two ticks, its ankle 51 and 63 mm, the knee 96): a roll takes its time from when it
+				# begins (preswing_roll), and its clock ran while she STOOD. Standing, her feet are staggered (2.5 cm): the
+				# rear one trails her hip, the other landed last, so by the walk's plan it was "in its roll" for the whole
+				# stand, the clock long run out, and the roll came whole at the pace of her speed crossing the walk's
+				# threshold (walk_lvl 0 -> 0.4 -> 0.9, three ticks into a run). A foot is in the walk's roll while she
+				# walks: the clock starts with the walk
+				f.pre_t = f.pre_t + sdt if (preswing_on(key) and trail_fwd < 0.0 and (walk_lvl > 0.0 or not roll_walks)) else 0.0
 				f.pre_tc = f.pre_tc + sdt if (preswing_on(key, pre_lead) and trail_fwd < 0.0) else 0.0
 				if f.pre_t > 0.0:
 					f.lean_pk = -late_peel

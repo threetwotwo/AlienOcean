@@ -1544,6 +1544,7 @@ var swing_fall_w := {"L": 0.0, "R": 0.0}
 var _fall_y := 0.0                # m, m/s: how far her hips are let down for a reach that is foreseen, and how fast they are going
 var _fall_v := 0.0
 const SWING_FALL_N := 8            # points of it
+var run_rise_own := true           # (drawn nightly 2) running, the look ahead brings her hip up to her own standing height at take-off; tests: false, to 0.726 m whatever her legs (stress --fault hipstd)
 var step_lower := true             # (motion10 r2 b12) stepping down she lowers herself on the leg she stands on through the whole swing; tests: false, her hips come down with the foot's sole plan alone (stress --fault steplunge)
 const STEP_LOWER_MIN := Vector2(0.03, 0.10)     # m: a riser under this is ground she walks over; from this on a step she lowers herself down in full (measured over what her steepest walkable ground drops in 3 cm)
 const STEP_LOWER_T := Vector2(0.1, 0.9)         # of the swing: the lowering's span (from the foot being off the ground: in the swing's first tenth its toes are still leaving it)
@@ -7258,7 +7259,10 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 					var fpa: FootPlacer.Foot = world_foot_placer.feet[pk_k]
 					# (a step's level is taken at its lift-off and can be handed over with the foot in the air: the share is
 					# eased per foot, never switched, as the hip's hold is, ext_hold)
-					swing_fall_w[pk_k] = move_toward(float(swing_fall_w[pk_k]), (1.0 - clampf(float(fpa.lvl), 0.0, 1.0)) * (1.0 - clampf(float(loco.get("runGait", 0.0)), 0.0, 1.0)), SWING_FALL_W_RATE * sdt)
+					var v_a := Vector2(s.shore_vel_xz.x, s.shore_vel_xz.y)
+					# (the vault's own weight, foot_placer: a level walk's, from 0.30-0.60 m/s on. A step on the spot has none)
+					var vw_a: float = clampf(float(fpa.lvl), 0.0, 1.0) * smoothstep(0.30, 0.60, v_a.length()) * (1.0 - clampf(rb * 2.0, 0.0, 1.0))
+					swing_fall_w[pk_k] = move_toward(float(swing_fall_w[pk_k]), (1.0 - vw_a) * (1.0 - clampf(float(loco.get("runGait", 0.0)), 0.0, 1.0)), SWING_FALL_W_RATE * sdt)
 					var w_a: float = swing_fall_w[pk_k]
 					# (ground she walks: a riser on the swing's way, up or down, is a step, and a step has its own plan, the
 					# lowering above and the support line: ground that changes faster than any ground she walks)
@@ -7274,8 +7278,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							g_wa = g_ka
 						w_a *= 1.0 - smoothstep(0.0, STEP_LOWER_MIN.y - STEP_LOWER_MIN.x, ris_a)
 					var rem_a: float = minf(maxf(0.0, (1.0 - fpa.t) * fpa.dur), SWING_FALL_AHEAD)
-					var v_a := Vector2(s.shore_vel_xz.x, s.shore_vel_xz.y)
-					if w_a > 0.0 and rem_a > sdt and v_a.length() > 0.2:
+					if w_a > 0.0 and rem_a > sdt:
 						# (on a slope she walks, the ground under her takes her hips with it on the way, up or down)
 						var n_a: Vector3 = get_normal.call(s.pos.x, s.pos.z) if get_normal != null else Vector3.UP
 						if n_a.y < 0.56: n_a = Vector3.UP
@@ -7287,7 +7290,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							# (the leg thrown out ahead of her: a foot her hip has left behind by then is the trailing leg's,
 							# held by its roll and its knee. Pushing into a 60 deg ramp her feet step on the spot under a hip
 							# foreseen 25 cm on, B15)
-							if d_a.dot(v_a) <= 0.0: continue
+							if v_a.length() > 0.2 and d_a.dot(v_a) <= 0.0: continue
 							var hz_a := d_a.length()
 							if hz_a >= reach: continue
 							var lack_a: float = hip2.y + k_a * tau_a - (p_a.y + 0.052 + fd_ank + a_up + sqrt(reach * reach - hz_a * hz_a))
@@ -7797,7 +7800,14 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 						# behind her, where the leg really holds to 30. By then she has come up out of the stance dip to her
 						# take-off height, and the trailing foot is up on its ball, heel high: the ankle is higher and further
 						# forward than it stood (the placer's push-off pitch for a foot that far behind))
-						hp.y += run_g * maxf(0.0, 0.726 - FootPlacer.RUN_KNEE_BEND - hip_h) * minf(1.0, tau / 0.08)
+						# ROOT (drawn frames, the odd body's B65 and B81 running, 18.13 s as she begins to slow: the knee of the
+						# leg she stands on 34-53 mm in a tick, the pelvis taken down 15 mm the tick the foot leaves): "her
+						# take-off height" was a number, 0.726 m, the standing hip of ONE body (Thalassa's 0.680 m leg). On
+						# longer legs the hip is already above it in the stance dip: no rise was foreseen, the foot was timed
+						# to hold for a hip that stays down, and as she came up to take off (2 cm in four ticks) the leg ran
+						# out of length a tick before its foot was due to leave. The height she comes up to is her own
+						# standing hip's (the placer's hipHeightStand, in proportion to her leg)
+						hp.y += run_g * maxf(0.0, (float(world_foot_placer.config.hipHeightStand) if run_rise_own else 0.726) - FootPlacer.RUN_KNEE_BEND - hip_h) * minf(1.0, tau / 0.08)
 						var pk := clampf(((ft - hp).dot(pf_t) + 0.03) * -2.2, 0.0, 0.62) * run_g
 						var bly := 0.11 + fd_ball; var akh := 0.052 + fd_ank
 						ft_t = ft + up * (bly * sin(pk) - akh * (1.0 - cos(pk))) + pf_t * (bly * (1.0 - cos(pk)) + akh * sin(pk))
