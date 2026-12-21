@@ -959,6 +959,8 @@ func _start_next() -> bool:
 	if fault == "legdrag": rig.mode_leg_drag_fault = true     # (motion10 r2 merge) planted: a leg leaving the ground keeps its swing's speed in the water as in air (J138 on B17 at 120 Hz: a thigh 436 deg/s wading in)
 	if fault == "lvlsparse": rig.level_read_sparse = true     # (motion10 r2) planted: the level walk read at four points 0.45 m apart (a kerb flickers the level with her position: J56 B95 feet swap lead between 20 and 120 Hz)
 	if fault == "hipclock": rig.mode_hip_clock_fault = true     # (motion10 r2 merge) planted: her hips stand her up in their own ML_T, her legs later (J138 on B17: the knee at its stop, 615 deg/s)
+	if fault == "foldstale": rig.fold_hang_stale_fault = true     # (drawn nightly 3) planted: a swimming leg's fold keeps the hang (legs under her, beside a rock face) chosen in an earlier swim all through the walk (J138 on B17 at 120 Hz: floating off the sand a thigh 400-406 deg/s)
+	if fault == "fallgive": rig.fall_give_eased = false     # planted: a foreseen fall given back in one tick (B17 120 Hz J138 as she floats off)
 	if fault == "airlean": rig.air_lean_fault = true     # (motion10 r2b) planted: the strokes' leans drawn over the water as in it (main's: J136 on the new case, a breach backing up)
 	if fault == "surfpull": rig.surf_pull_fault = true     # (motion10 r2b) planted: at the surface the pitch spring pulls with all its stiffness (main's)
 	if fault == "driftcarve": rig.drift_carve_fault = true     # (motion10 r2b) planted: the drift's curve on her spine is m of carve (J71 turn exit curve_held_s)
@@ -970,6 +972,19 @@ func _start_next() -> bool:
 	if fault == "modeentry":     # (motion10 r2) planted: round 1's structure, the one trunk pitch leaving the water only and the legs on a blend weight (J136 / J137 wading in and latching, J138)
 		rig.mode_entry_fault = true; body.motor.swimmer.config.mode_entry_fault = true
 	Rig.PoseRide.hand_cross_fault = fault == "ridehand"     # (motion10 r1) planted: a ride's free hand as it was, its side from a cross product that turns over as she peels off, its frame blended in the world (tests/check_drawn.py D2 must FAIL on B54b, B54c)
+	if fault == "standroll": rig.world_foot_placer.roll_walks = false     # (drawn nightly 2) planted: the pre-swing roll's clock runs while she stands on staggered feet (check_drawn D1 on the odd body's B81: setting off at a run the first foot rolls 57 deg in two ticks, a knee 96 mm)
+	if fault == "hipstd": rig.run_rise_own = false     # (drawn nightly 2) planted: running, the stance look ahead brings her hip up to 0.726 m at take-off, the standing hip of one body (check_drawn D1 on the odd body's B65: the stance knee 53 mm in a tick at 18.13 s)
+	if fault == "reachdrop": rig.swing_fall = false     # (drawn nightly 2) planted: where the walk has no vault her pelvis is taken down the tick the swinging leg runs out of reach, as fast as the foot goes out (check_drawn D1 on the measured body's B34: the pelvis 46 mm in a tick at 3.50 s)
+	# (drawn nightly 2) the foreseen fall lets her hips down, no harder than a fall, for whatever the vault does not plan: so the vault's hole and the level handed over by the clock, planted alone, no longer reach the drawn frames (B12 51 mm, B14 40, both inside their debt). Their checks are proven with the reach safety as it was, planted beside them; reachdrop alone passes both cases
+	if fault == "vaulthole+reachdrop": rig.world_foot_placer.vault_order = false; rig.swing_fall = false
+	if fault == "lvlfade+reachdrop": rig.world_foot_placer.level_step = false; rig.swing_fall = false
+	if fault == "carrykick+reachdrop": rig.world_foot_placer.carry_soft = false; rig.swing_fall = false
+	if fault == "heelghost+holdlead": rig.pitch_drawn = false; Rig.hold_lead_held = false     # (the hold solved where the ankle is held takes 13 mm of heelghost's 82 on the measured body's B4, to inside its debt: planted beside the hold as it was; holdlead alone is inside the debt)
+	if fault == "waitaway": rig.world_foot_placer.wait_brought = false     # (drawn nightly 2) planted: a swing whose time is up waits over a landing its leg is carrying it away from (J76 on B14 15 deg at 120 Hz: turning round on the crest the foot hangs 2-3 cm beside its landing for 0.30 s)
+	if fault == "pitchmode": rig.pitch_walk = false     # (drawn nightly 2) planted: the walk pose's pitch moves the swinging ankle while the change of mode still draws her legs (J138 on B17 at 20 Hz: coming out of the swim a knee bends 616 deg/s)
+	if fault == "holdlead": Rig.hold_lead_held = false     # (drawn nightly 2) planted: the leg's hold reads the knee's share of the hip-extension limit from the spot asked for, not from where it holds the ankle (check_drawn D1 on B6: the swinging ankle stands still for a tick at 0.83 s, 56 mm)
+	if fault == "swingsnap": rig.swing_mass = false     # (drawn nightly 2) planted: a held hand's upper-arm swing goes after what is asked at full speed from the first tick, either way (check_drawn D3 on the odd body's B90: the elbow 9 reversals within 0.5 s from 5.50 s)
+	if fault == "heelghost": rig.pitch_drawn = false     # (drawn nightly 2) planted: a swinging foot's ankle set for the pitch the placer plans, whatever the ankle's range let the foot be drawn with (check_drawn D1 on the measured body's B4: the knee 82 mm as a backward step lands)
 	if fault == "noodle": rig.skel_dt_fault = true     # planted: the skeleton springs on one sub-step's time (Mac noodles)
 	if fault == "slouch": rig.posture = false     # planted: the carriage before the posture work
 	# (motion 10 r1, stairs and slopes: J130-J134)
@@ -1029,7 +1044,7 @@ func _start_next() -> bool:
 	if fault == "clockswap": rig.world_foot_placer.swing_clock = false     # planted: a swing in flight handed to the other clock (walk / run) the tick the gait changes (the braking plant's lurch, J146)
 	if fault == "notilt": rig.slope_tilt = false     # planted: the heel's rise does not read the ground's tilt
 	if fault in ["eyelimit", "eyelag"]: rig.head_fault = fault     # (head upgrade) planted: eyes without their limits
-	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch", "tailcut"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
+	if fault in ["reflexpop", "palm", "leak", "strut", "robotouch", "tailcut", "handkick"]: rig.reflex_fault = fault     # (reflex) planted: see the reflex block
 	if OS.has_environment("BS_NOFOLD"): rig.sand_fold = false     # (rethink L3) probe: no sand fold, the sand's contact alone keeps the legs out
 	if OS.has_environment("BS_NOSAND"): rig.sand_contact = false     # (rethink L3) probe: the legs as before lever 3
 	if OS.has_environment("BS_NOREFLEX"): rig.reflexes = false     # (reflex) the body without its reflexes, to compare

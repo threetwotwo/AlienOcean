@@ -83,11 +83,14 @@ if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_dra
 # by the clock with a foot in the air (lvlfade), a lifting foot's roll stopped at the level's take (rollstop), the
 # pre-swing roll's stalled first tick (prestall), a swing's speed dropped leaving the ground (airstop), the vault plan's
 # hole (vaulthole), the arm's rest read from this tick's speed (armstop), the wading blend's feet on one plane
-# (blendplane). (A reflex arm cut off at 2 % weight, tailcut, was proven here on B93's hand-back at 9.25 s: with the
+# (blendplane), the leg's hold reading the knee's share of the hip's limit from the spot asked for (holdlead, drawn
+# nightly 2: B6 0.83 s, the swinging ankle still for a tick). (A reflex arm cut off at 2 % weight, tailcut, was proven here on B93's hand-back at 9.25 s: with the
 # roll begun in terminal stance (20 Dec) her walk on from under the ceiling starts on another phase, her head stays
 # near it and the hand stays on it, so there is no hand-back in that case to cut. Its proof is the gate's, J155 on B94,
 # in the loop below)
-for fc in "lvlfade:B14 ramp 30" "rollstop:B49c bench" "prestall:B92 reflex" "airstop:B94 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
+# (drawn nightly 2, 21 Dec) lvlfade and vaulthole are planted beside reachdrop here: with her hips let down ahead of a
+# swinging leg's reach (swing_fall) neither reaches the drawn frames alone any more; reachdrop alone passes both cases
+for fc in "lvlfade+reachdrop:B14 ramp 30" "rollstop:B49c bench" "prestall:B92 reflex" "airstop:B94 reflex" "vaulthole+reachdrop:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore" "holdlead:B6 zigzag"; do
   rm -rf "$OUT/m04_skel_fault"
   BS_SKEL_DUMP="$OUT/m04_skel_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" > /dev/null 2>&1
   if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_drawn_baseline.json --tag standin60 > /dev/null; then echo "M04 DRAWN PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 drawn planted fault ${fc%%:*} caught"; fi
@@ -103,6 +106,12 @@ for f in "" latroll; do
   else [ $d = 0 ] && { echo "M04 DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; } || echo "M04 drawn planted fault $f caught"; fi
 done
 rm -rf "$OUT/m04_skel_60" "$OUT/m04_skel_fault"
+# (drawn nightly 2, 21 Dec) the walk pose's pitch moving the swinging ankle while the change of mode still draws her legs
+# (pitchmode): at 20 Hz, coming out of the swim, a knee bends 616 deg/s through the change of mode (J138 on B17)
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault pitchmode --only "B17 shore" >/dev/null 2>&1; then echo "M04 PLANTED FAULT pitchmode NOT CAUGHT"; rc=1; else echo "M04 planted fault pitchmode caught"; fi
+# (drawn nightly 2, 21 Dec) a swing whose time is up waiting over a landing its leg is carrying it away from (waitaway):
+# turning round on the crest of the 15 deg ramp at 120 Hz the foot hangs 2-3 cm beside its landing for 0.30 s (J76)
+if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault waitaway --only "B14 ramp 15" >/dev/null 2>&1; then echo "M04 PLANTED FAULT waitaway NOT CAUGHT"; rc=1; else echo "M04 planted fault waitaway caught"; fi
 # (clip: limbs no longer pushed clear of rock. Walls and caves, B2x, no longer press a limb into rock at all: the leg fold
 # and the foothold rays keep them clear, and B2x passed with it planted. The push is what holds her head off the low
 # upper bunk, B50b: J6 there)
@@ -151,7 +160,7 @@ BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --s
 if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT armlag NOT CAUGHT"; rc=1; else echo "M04 planted fault armlag caught"; fi
 # J140-J143 land locomotion (motion 10 r2: momentum, a run with flight, arm swing, carriage): main's behaviour planted
 # must fail each (landmain = nobrake + runmain + armstroll on B4 and B2; leanback on B1; the run's flight in J70)
-for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand" "ttlflat:B81" "landlurch:B81" "groundstop:B17" "stoplurch:B81" "novault:B2 walk" "vaultsteep:B40" "leanlag:B2 walk" "gaitsnap:B2 walk" "arrivelayout:B17" "lvlfade:B37 stairs" "airstop:B94 reflex" "tailcut:B94 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
+for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand" "ttlflat:B81" "landlurch:B81" "groundstop:B17" "stoplurch:B81" "novault:B2 walk" "vaultsteep:B40" "leanlag:B2 walk" "gaitsnap:B2 walk" "arrivelayout:B17" "lvlfade:B37 stairs" "airstop:B94 reflex" "tailcut:B94 reflex" "vaulthole+reachdrop:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
   if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" >/dev/null 2>&1; then echo "M04 PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 planted fault ${fc%%:*} caught"; fi
 done
 # (motion10 r2 reds) J148, her feet come down with her grounding out of a swim: main's behaviour planted is BOTH of round 2's
@@ -169,10 +178,22 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 # stepped down in one tick (--fault legsnap) the knee snaps 25 mm on B37's stairs at 120 Hz (15 at most)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault steplunge --only "B12 step 30" 2>/dev/null | grep -q "^      J160 "; then echo "M04 planted fault steplunge caught"; else echo "M04 PLANTED FAULT steplunge NOT CAUGHT"; rc=1; fi
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault legsnap --only "B37 stairs" 2>/dev/null | grep -q "^      J161 "; then echo "M04 planted fault legsnap caught"; else echo "M04 PLANTED FAULT legsnap NOT CAUGHT"; rc=1; fi
-# (motion10 r2 merge) a leg leaving the ground keeps its swing's speed in the water as in air: J138 on B17 wading in, at 120 Hz (the rate whose lift-off catches the leg at its fastest)
-if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault legdrag --only B17 >/dev/null 2>&1; then echo "M04 PLANTED FAULT legdrag NOT CAUGHT"; rc=1; else echo "M04 planted fault legdrag caught"; fi
+# (motion10 r2 merge) a leg leaving the ground keeps its swing's speed in the water as in air: J138
+# (drawn nightly 3: it was proven on B17 wading in at 120 Hz, a thigh 436 deg/s; that leg was chasing the swim pose's leg as it
+# let go of a fold kept from an earlier swim, foldstale below, and with the fold's choice the walk's again the fault is 385
+# there. On B18 at 20 Hz, thrown into the shallows by a wave: a thigh 446 deg/s against 400, 352 without the fault)
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault legdrag --only "B18 shore" >/dev/null 2>&1; then echo "M04 PLANTED FAULT legdrag NOT CAUGHT"; rc=1; else echo "M04 planted fault legdrag caught"; fi
+# (drawn nightly 3) a swimming leg's fold keeps the hang chosen in an earlier swim all through the walk: J138 on B17 at 120 Hz,
+# floating off the sand her right thigh turns just over 400 deg/s in the hip (it prints 400; at most 400), about 315 at that
+# lift-off without the fault (the case's most is then a wading step's 385). Thin: the limit is passed by under 1 deg/s
+if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault foldstale --only B17 2>/dev/null | grep -q "^      J138 a thigh"; then echo "M04 planted fault foldstale caught"; else echo "M04 PLANTED FAULT foldstale NOT CAUGHT"; rc=1; fi
+# (drawn nightly 3) fallgive (a foreseen fall given back in the tick it is no longer asked) has NO proof here: scanned over
+# every stand-in case at 20, 30, 60 and 120 Hz it fails none (the reach safety has taken the fall over by the time it is
+# given back, and the give-back shows 4-14 mm). See plans/girl_body/motion10/r2/drawn_nightly/progress.md, Part 3
 # (motion 10 r2 drawn: hipclock, the hips standing her up on their own clock, was caught on B17 at 60 Hz by a knee at 615 deg/s against 600; with the level taken as she arrives it is 557 there, and a hip at 415 against 400 at 120 Hz)
-if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault hipclock --only B17 >/dev/null 2>&1; then echo "M04 PLANTED FAULT hipclock NOT CAUGHT"; rc=1; else echo "M04 planted fault hipclock caught"; fi
+# (drawn nightly 3: at 120 Hz that 415 stood on B17's own 400 at its lift-off, the fold kept from an earlier swim; without it
+# the fault is 385 there. At 20 Hz: a knee 610 deg/s against 600 as she stands up, 446 without the fault)
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault hipclock --only B17 2>/dev/null | grep -q "^      J138 a knee"; then echo "M04 planted fault hipclock caught"; else echo "M04 PLANTED FAULT hipclock NOT CAUGHT"; rc=1; fi
 # (motion 10 r2 drawn) a stretched leg's sole is lifted off the beach from where its ankle is: J7 on B18 grounding at 3 m/s with a leg trailing, at 120 Hz (the rate whose kick phase leaves it stretched)
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault liftfar --only "B18 shore" >/dev/null 2>&1; then echo "M04 PLANTED FAULT liftfar NOT CAUGHT"; rc=1; else echo "M04 planted fault liftfar caught"; fi
 rm -rf "$OUT/m04_stick_fault"

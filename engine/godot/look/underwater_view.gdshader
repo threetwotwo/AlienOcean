@@ -18,8 +18,6 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
-global uniform float water_glow_occ;
-// AO_GLOW_OCC=1 (look thread 21 Dec): the in-scatter shadowed by the floor map's rock (off = 0)
 uniform float max_path = 400.0;
 uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (WorldRoot.god_rays); 2 = show the sum, 0.5 + 0.25 x metres (checks)
 uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
@@ -27,49 +25,7 @@ uniform float god_frame = 0.0;  // the frame count mod 8 when TAA averages the j
 
 void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
 
-// AO_GLOW_OCC (look thread 21 Dec, the veil over shade): the water's glow gathered its sun, sky and sand bounce at open-water
-// strength along every ray, also through the water under a shelf, in a rock's cast shadow or over shaded sand. The Blender ceiling
-// at twice our b keeps its shade at 0.118 of lit sand while its unshadowed in-scatter alone over that 3.8 m path would be ~0.118:
-// its short paths into shade are shadowed. Visibility of each source along the ray from the floor map's top heights (seen from
-// above, round the eye): the sun's beam (refracted) blocked by any top above it, the sky by a top over the point (a shelf), the
-// bounce by the sand under the point being in the sun or not. Weighted by where the glow forms (exp(-c t)).
-float occ_top(vec2 xz) {
-	vec2 uv = (xz - water_floor_org.xy) / water_floor_org.z + 0.5;
-	if (water_floor_org.w < 0.5 || any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return -1e9;
-	vec4 h = textureLod(water_floor_height, uv, 0.0);
-	return h.a > 0.5 ? h.r / max(h.g, 1e-4) : -1e9;
-}
-float occ_sun(vec3 p) {   // 1 = the refracted sun reaches p (Godot world)
-	vec3 s = water_sun_w / max(water_sun_w.y, 0.25);
-	float lit = 1.0;
-	for (int k = 0; k < 3; k++) {
-		float up = k == 0 ? 0.15 : (k == 1 ? 0.8 : 2.4);
-		vec3 q = p + s * up;
-		lit = min(lit, 1.0 - smoothstep(-0.05, 0.15, occ_top(q.xz) - q.y));
-	}
-	return lit;
-}
-vec3 glow_vis(vec3 cam, vec3 d, float L) {
-	vec3 c = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
-	float cg = (c.r + c.g + c.b) / 3.0;
-	float Lm = min(L, w_glow_reach());
-	vec3 acc = vec3(0.0); float ws = 0.0;
-	for (int i = 0; i < 5; i++) {
-		float t = Lm * (float(i) + 0.5) / 5.0;
-		float w = exp(-cg * t);
-		vec3 p = cam + d * t;
-		float top = occ_top(p.xz);
-		float under = smoothstep(-0.05, 0.25, top - p.y);              // a top over the point: under a shelf (or inside rock)
-		float vs = occ_sun(p);
-		float vk = mix(1.0, 0.35, under);                              // under a shelf: sky from the sides only
-		float vb = mix(0.15 + 0.85 * occ_sun(vec3(p.x, top + 0.02, p.z)), 0.15, under);   // the sand below: in the sun, or in shade
-		acc += w * vec3(vs, vk, vb); ws += w;
-	}
-	return acc / max(ws, 1e-6);
-}
-
 void fragment() {
-	if (water_diag_albedo > 0.5) discard;   // AO_DIAG_ALBEDO: the paint only, no water between
 	vec3 cam = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz - vec3(0.0, eye_wave, 0.0);   // the eye's height over the wave above or below it, as if the sea were still there
 	vec3 scene = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
 	// 0.5.0 (water surface thread; Gary 28 Nov: "under water to over water transitions ... not great/responsive", "cant
@@ -156,7 +112,7 @@ void fragment() {
 			// ray beside it (water surface thread's drop-off views, 28 Nov: these read near black on w_glow alone)
 			float zend = z0 + max(-d.y, 0.0) * L;
 			float kd = has_floor ? clamp((zend - (water_y - water_floor_y)) / 10.0, 0.0, 1.0) : 1.0;
-			glow = water_glow_occ > 0.5 ? w_glow_vis(d, z0, L, glow_vis(cam, d, L)) : w_glow(d, z0, L);
+			glow = w_glow(d, z0, L);
 			if (kd > 0.0) glow = mix(glow, w_deep_o(d, z0, L, ocean), kd);
 		}
 		if (depth > 1e-7 && dot(abs(water_shade_tint - vec3(1.0)), vec3(1.0)) > 1e-4) {
@@ -170,7 +126,6 @@ void fragment() {
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
 		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));
-		if (water_diag_fn > 0.5 && FRAGCOORD.y < 0.25 * VIEWPORT_SIZE.y) ALBEDO = w_floor_nits() * water_exposure;
 		float uw = w_unified_w(z0);
 		if (uw > 0.0 && god_k < 1.5) {
 			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function
