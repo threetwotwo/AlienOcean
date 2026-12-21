@@ -178,10 +178,19 @@ if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress
 # stepped down in one tick (--fault legsnap) the knee snaps 25 mm on B37's stairs at 120 Hz (15 at most)
 if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault steplunge --only "B12 step 30" 2>/dev/null | grep -q "^      J160 "; then echo "M04 planted fault steplunge caught"; else echo "M04 PLANTED FAULT steplunge NOT CAUGHT"; rc=1; fi
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault legsnap --only "B37 stairs" 2>/dev/null | grep -q "^      J161 "; then echo "M04 planted fault legsnap caught"; else echo "M04 PLANTED FAULT legsnap NOT CAUGHT"; rc=1; fi
-# (motion10 r2 merge) a leg leaving the ground keeps its swing's speed in the water as in air: J138 on B17 wading in, at 120 Hz (the rate whose lift-off catches the leg at its fastest)
-if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault legdrag --only B17 >/dev/null 2>&1; then echo "M04 PLANTED FAULT legdrag NOT CAUGHT"; rc=1; else echo "M04 planted fault legdrag caught"; fi
+# (motion10 r2 merge) a leg leaving the ground keeps its swing's speed in the water as in air: J138
+# (drawn nightly 3: it was proven on B17 wading in at 120 Hz, a thigh 436 deg/s; that leg was chasing the swim pose's leg as it
+# let go of a fold kept from an earlier swim, foldstale below, and with the fold's choice the walk's again the fault is 385
+# there. On B18 at 20 Hz, thrown into the shallows by a wave: a thigh 446 deg/s against 400, 352 without the fault)
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault legdrag --only "B18 shore" >/dev/null 2>&1; then echo "M04 PLANTED FAULT legdrag NOT CAUGHT"; rc=1; else echo "M04 planted fault legdrag caught"; fi
+# (drawn nightly 3) a swimming leg's fold keeps the hang chosen in an earlier swim all through the walk: J138 on B17 at 120 Hz,
+# floating off the sand her right thigh turns just over 400 deg/s in the hip (it prints 400; at most 400), about 315 at that
+# lift-off without the fault (the case's most is then a wading step's 385). Thin: the limit is passed by under 1 deg/s
+if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault foldstale --only B17 2>/dev/null | grep -q "^      J138 a thigh"; then echo "M04 planted fault foldstale caught"; else echo "M04 PLANTED FAULT foldstale NOT CAUGHT"; rc=1; fi
 # (motion 10 r2 drawn: hipclock, the hips standing her up on their own clock, was caught on B17 at 60 Hz by a knee at 615 deg/s against 600; with the level taken as she arrives it is 557 there, and a hip at 415 against 400 at 120 Hz)
-if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault hipclock --only B17 >/dev/null 2>&1; then echo "M04 PLANTED FAULT hipclock NOT CAUGHT"; rc=1; else echo "M04 planted fault hipclock caught"; fi
+# (drawn nightly 3: at 120 Hz that 415 stood on B17's own 400 at its lift-off, the fold kept from an earlier swim; without it
+# the fault is 385 there. At 20 Hz: a knee 610 deg/s against 600 as she stands up, 446 without the fault)
+if "$G" --headless --fixed-fps 20 --path . --script res://tests/test_body_stress.gd -- --tick 20 --fault hipclock --only B17 2>/dev/null | grep -q "^      J138 a knee"; then echo "M04 planted fault hipclock caught"; else echo "M04 PLANTED FAULT hipclock NOT CAUGHT"; rc=1; fi
 # (motion 10 r2 drawn) a stretched leg's sole is lifted off the beach from where its ankle is: J7 on B18 grounding at 3 m/s with a leg trailing, at 120 Hz (the rate whose kick phase leaves it stretched)
 if "$G" --headless --fixed-fps 120 --path . --script res://tests/test_body_stress.gd -- --tick 120 --fault liftfar --only "B18 shore" >/dev/null 2>&1; then echo "M04 PLANTED FAULT liftfar NOT CAUGHT"; rc=1; else echo "M04 planted fault liftfar caught"; fi
 rm -rf "$OUT/m04_stick_fault"

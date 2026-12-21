@@ -36,6 +36,7 @@ const SWIM_ANKLE_RATE := 6.0
 var swim_ankle_rel := {}
 var leg_out_prev := {}      # per side: last tick's swimming ankle against the hip (the no-jerk cap)
 var swim_fold_hang := {}    # per side: the fold goes to the hang (legs down under her) instead of the trim (beside rock)
+var fold_hang_stale_fault := false   # planted fault (tests --fault foldstale): a leg's fold keeps the hang chosen in an earlier swim all through the walk (J138 on B17 at 120 Hz)
 var swim_fold := {}         # per side: how far each leg is folded toward trim to keep the foot out of the sand
 var pelv_yaw_off := 0.0     # pelvis held back by a planted foot's hip rotation range (fast turns)
 var support_dg := 0.0     # pelvis ground from the feet's support minus the floor under her centre (stairs)
@@ -5771,6 +5772,19 @@ func _update_swim_step(dt: float, s, _input, total_time: float, env: Dictionary,
 			var hang := hip + body_belly * ((thigh_len + shin_len) * 0.86) + body_right * (side * 0.07) - spine_dir * 0.08
 			var fs0: Vector2 = swim_fold.get(side, Vector2.ZERO)
 			var use_hang: bool = swim_fold_hang.get(side, false)
+			if use_hang and wall_ray == null and s.ground_walk_blend >= 0.992 and not fold_hang_stale_fault:
+				# THE HANG IS THE SWIM'S IT WAS CHOSEN IN (drawn nightly 3: B17 at 120 Hz, J138, floating off the sand wading
+				# in: her right thigh 400-406 deg/s in the hip at 11.9 s, her left 60). ROOT: which way a leg folds away from
+				# the sand (the diver's trim, or hanging under her beside a rock face) is chosen where the rock is probed, while
+				# she swims, and kept while the leg is folded. Under the walk nothing probes and the swim pose's legs, not drawn,
+				# stay folded over the ground she stands on: the choice of the case's first tick on the beach (one leg's) was
+				# still there 11 s on. Hung under her, a leg clears the sand in full or not at all (no fold between helps):
+				# the fold asked went 0.78 -> 0 in one tick 0.08 s after she floated off, as the unfolded leg cleared the sand
+				# by a hair, and the leg her legs' move was going to swept 0.84 m from under her to trailing in 0.45 s
+				# (1.7 m/s); her leg, 0.3 s behind it, made the way at 2.7 m/s before the blend ended. A swimmer coming off
+				# her feet trails her legs from the first; walking, she has no rock face beside a swim: the trim again.
+				# (stress --fault foldstale plants the kept choice)
+				use_hang = false; swim_fold_hang[side] = false
 			var tgt := hang if use_hang else trim
 			var solve_at := func(f: float) -> Dictionary:
 				return BM.leg(hip, _fold_point(hip, base, tgt, f), side, spine_dir, body_belly, thigh_len, shin_len, opts)
