@@ -125,6 +125,29 @@ vec3 w_glow(vec3 d, float z0, float L) {
 		+ ((water_ek0 * water_sky_hue * w_Tu(z0) * mix(1.0, 0.603, water_tir) + water_tir * 0.661 * PI * w_mir_L(max(z0, 0.0), H, EH)) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
 		+ EH * water_sand.rgb * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
 }
+// w_glow with the in-scatter's three sources each scaled by its visibility along the ray (look thread 21 Dec, AO_GLOW_OCC):
+// v.x the sun's beam, v.y the sky, v.z the sand's bounce. look/underwater_view finds them through the floor map's heights
+vec3 w_glow_vis(vec3 d, float z0, float L, vec3 v) {
+	// the haze's own loss: light scattered forward (HG g = W_G) stays on the ray, so the glow builds up to b J / (a + b (1 - g))
+	// (the similarity relation), not b J / (a + b) (28 Nov: the far water read navy, the underside's mirror with it)
+	vec3 c = water_a + water_b * mix(1.0, 1.0 - W_G, water_glow_ms);
+	// (fog thread 29 Nov, PORTED from Unreal lagoonwater_v55 PHYS_CODE "if (dir.z > 1e-3) Lp = min(Lp, dc / dir.z)", as
+	// god_rays.gdshaderinc already does) the water ends at the surface: an upward ray is lit only up to where it leaves it
+	L = d.y > 1e-3 ? min(L, max(z0, 0.0) / d.y) : L;
+	// the floor the sand's bounce comes from is never above the ray's deepest point: past the lagoon floor (open water, a drop-off)
+	// a downward ray would otherwise integrate an upwelling that grows exp(+Ku) without end: the white void (test level, 28 Nov)
+	float H = max(water_y - water_floor_y, z0 + max(-d.y, 0.0) * L + 0.05);
+	float muw = max(water_sun_w.y, 0.05);
+	vec3 EH = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
+	float ct = dot(d, water_sun_w);
+	vec3 ph = w_sun_phase(z0, ct, muw);
+	float pw = 0.548 * W_G / 0.9;
+	float Wd = clamp(0.5 + pw * (-d.y) / (abs(d.y) + 0.118), 0.0, 1.0);
+	// sun, sky and the sand's bounce by the depth profile along the ray (w_Ipr), each relative to its value at the eye
+	return water_glow_k * water_fog_k * water_b * (v.x * water_es0 * w_Td(z0) / muw * ph * w_Ipr(c, z0, d.y, L, water_kd, water_kd_true)
+		+ v.y * ((water_ek0 * water_sky_hue * w_Tu(z0) * mix(1.0, 0.603, water_tir) + water_tir * 0.661 * PI * w_mir_L(max(z0, 0.0), H, EH)) * w_Ipr(c, z0, d.y, L, water_ku, water_ku_true) * (1.0 - Wd)
+		+ v.z * EH * water_sand.rgb * w_Tu_ratio(H, z0) * w_Ipr(c, z0, d.y, L, -water_ku, -water_ku_true) * Wd) / PI);
+}
 // The open ocean's deep water (no floor under the ray): PORTED from the Unreal open-water tank's deep-water light field
 // (openocean_tank_v374 DEEP, drawn by M_OO_Abyss, the water seen looking down into the abyss). The upwelling radiance just
 // under the surface is 1.8 Rrs Ed (Rrs defined above the water, x n^2 / t), a little brighter toward the horizontal, dimming
