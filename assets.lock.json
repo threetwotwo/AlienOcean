@@ -801,10 +801,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "c80f4a914756737f33dd4c894030cd79",
-   "bytes": 749062,
-   "store": "project files plans/look_refs/268d9fc_style_a_default/",
-   "built_by": "LC1 renders (tools/school_film.gd above, look_check.py ref --update), main 268d9fc, 18 Dec: style A is the game default (PR 353, warm sand A27 + style A sand light through 2 m of water; look thread + key frame lead confirmed intended) + fish A12 (PR 356); 480 of 480 blocks changed, worst delta E 28.3"
+   "md5": "b6cc2604879b7ce0cf1bb81b33a114b7",
+   "bytes": 745682,
+   "store": "project files plans/look_refs/f1857bd_school_sky_haze/",
+   "built_by": "LC1 renders (tools/school_film.gd above, look_check.py ref --update --only school), main f1857bd, 21 Dec: nightly LC1 drift attributed by rendering 7 commits against the 268d9fc ref (268d9fc 0.01 dE = reproducible; 376 0.06; 381 clearer water 2.65; 382 sky hue 5.72, 136 blocks; 393 full shallow haze 6.07, 179 blocks); all three blind-pair winners, key frame lead confirms intended; before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
