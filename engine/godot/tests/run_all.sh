@@ -83,11 +83,12 @@ if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_dra
 # by the clock with a foot in the air (lvlfade), a lifting foot's roll stopped at the level's take (rollstop), the
 # pre-swing roll's stalled first tick (prestall), a swing's speed dropped leaving the ground (airstop), the vault plan's
 # hole (vaulthole), the arm's rest read from this tick's speed (armstop), the wading blend's feet on one plane
-# (blendplane). (A reflex arm cut off at 2 % weight, tailcut, was proven here on B93's hand-back at 9.25 s: with the
+# (blendplane), the leg's hold reading the knee's share of the hip's limit from the spot asked for (holdlead, drawn
+# nightly 2: B6 0.83 s, the swinging ankle still for a tick). (A reflex arm cut off at 2 % weight, tailcut, was proven here on B93's hand-back at 9.25 s: with the
 # roll begun in terminal stance (20 Dec) her walk on from under the ceiling starts on another phase, her head stays
 # near it and the hand stays on it, so there is no hand-back in that case to cut. Its proof is the gate's, J155 on B94,
 # in the loop below)
-for fc in "lvlfade:B14 ramp 30" "rollstop:B49c bench" "prestall:B92 reflex" "airstop:B94 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
+for fc in "lvlfade:B14 ramp 30" "rollstop:B49c bench" "prestall:B92 reflex" "airstop:B94 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore" "holdlead:B6 zigzag"; do
   rm -rf "$OUT/m04_skel_fault"
   BS_SKEL_DUMP="$OUT/m04_skel_fault" "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" > /dev/null 2>&1
   if python3 tests/check_drawn.py "$OUT/m04_skel_fault" --baseline tests/check_drawn_baseline.json --tag standin60 > /dev/null; then echo "M04 DRAWN PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 drawn planted fault ${fc%%:*} caught"; fi
@@ -154,7 +155,7 @@ BS_STICK_DUMP="$OUT/m04_stick_fault" "$G" --headless --fixed-fps 60 --path . --s
 if python3 tests/check_gait_calib.py "$OUT/m04_stick_fault" 60 >/dev/null; then echo "M04 PLANTED FAULT armlag NOT CAUGHT"; rc=1; else echo "M04 planted fault armlag caught"; fi
 # J140-J143 land locomotion (motion 10 r2: momentum, a run with flight, arm swing, carriage): main's behaviour planted
 # must fail each (landmain = nobrake + runmain + armstroll on B4 and B2; leanback on B1; the run's flight in J70)
-for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand" "ttlflat:B81" "landlurch:B81" "groundstop:B17" "stoplurch:B81" "novault:B2 walk" "vaultsteep:B40" "leanlag:B2 walk" "gaitsnap:B2 walk" "arrivelayout:B17" "lvlfade:B37 stairs" "airstop:B94 reflex" "tailcut:B94 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore"; do
+for fc in "landmain:B4 sprint" "nobrake:B4 sprint" "runmain:B4 sprint" "armstroll:B2 walk" "leanback:B1 stand" "ttlflat:B81" "landlurch:B81" "groundstop:B17" "stoplurch:B81" "novault:B2 walk" "vaultsteep:B40" "leanlag:B2 walk" "gaitsnap:B2 walk" "arrivelayout:B17" "lvlfade:B37 stairs" "airstop:B94 reflex" "tailcut:B94 reflex" "vaulthole:B12 step 30" "armstop:B15 ramp" "blendplane:B18 shore" "holdlead:B6 zigzag"; do
   if "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault "${fc%%:*}" --only "${fc#*:}" >/dev/null 2>&1; then echo "M04 PLANTED FAULT ${fc%%:*} NOT CAUGHT"; rc=1; else echo "M04 planted fault ${fc%%:*} caught"; fi
 done
 # (motion10 r2 reds) J148, her feet come down with her grounding out of a swim: main's behaviour planted is BOTH of round 2's

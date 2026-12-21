@@ -6816,6 +6816,7 @@ func _foot_fits(spot: Vector3, ff: Vector3, fr: Vector3, from: Vector3, g_from: 
 			if not hit.is_empty() and absf(hit.normal.y) < 0.7: return false
 	return true
 
+static var hold_lead_held := true     # tests: false, a leg's hold reads the knee's share from the spot asked for (stress --fault holdlead)
 const LEG_HOLD_EXT_MAX := 1.3     # rad: the furthest back the line from hip to ankle goes (heel at the seat)
 ## the knee's share of a leg's line: the angle (rad) between the thigh and the line from hip to ankle, for that line's length
 static func _knee_lead(r: float, thigh: float, shin: float) -> float:
@@ -6836,7 +6837,23 @@ static func _leg_hold(hip: Vector3, p: Vector3, side: float, pf: Vector3, ext: f
 	var rl := rel.dot(pr) * side
 	for _i in 2:
 		var e := minf(LEG_HOLD_EXT_MAX, ext + maxf(0.0, _knee_lead(Vector3(rd, rf, rl).length(), thigh, shin) - a0))
-		rf = clampf(rf, -rd * tan(e), rd * tan(68.0 * PI / 180.0))
+		if hold_lead_held and rf < -rd * tan(e):
+			# ROOT (drawn nightly 2, B6 zigzagging at a run, 0.83 s: the swinging ankle stood still for a tick, 15 mm
+			# between ticks of 35 and 87, check_drawn 56-58 mm): the knee's share was read from the spot ASKED for, not
+			# from where the leg holds the ankle. Asked for a spot behind her past the leg's length the knee's share is
+			# none, so the line was held at the thigh's bare limit, 4-6 cm ahead of where a leg that short, its knee
+			# folded, reaches back to; the tick the plan came inside the leg's length the share was all there at once
+			# (0.17 rad, 10 cm of range) and the foot fell back onto its plan. The limit is the one the leg has where it
+			# is held: the furthest back at which the line is within the thigh's limit and that spot's own knee share
+			var f_no := rf; var f_ok := minf(0.0, -rd * tan(minf(LEG_HOLD_EXT_MAX, ext)))
+			if f_ok > f_no:
+				for _b in 12:
+					var f_m := (f_no + f_ok) * 0.5
+					if f_m < -rd * tan(minf(LEG_HOLD_EXT_MAX, ext + maxf(0.0, _knee_lead(Vector3(rd, f_m, rl).length(), thigh, shin) - a0))): f_no = f_m
+					else: f_ok = f_m
+			rf = f_ok
+		else: rf = maxf(rf, -rd * tan(e))
+		rf = minf(rf, rd * tan(68.0 * PI / 180.0))
 		var sm := Vector2(rd, rf).length()
 		rl = clampf(rl, -sm * tan(add), sm * tan(abd))
 		var h2 := rf * rf + rl * rl
