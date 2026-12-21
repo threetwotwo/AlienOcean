@@ -46,6 +46,7 @@ const W_HL_OUT := 0.12       # letting go
 const BEND_TURN := 8.0       # rad/s: the most the elbow's bend turns about the arm while a reflex hands it back
 const W_RATE := 5.0          # 1/s: the most a hand weight changes (a 0.2 s ease in from rest at the least)
 const HAND_VMAX := 1.6       # m/s: and no faster than takes the hand this fast between the animation's hand and the reflex's
+const HAND_AMAX := 30.0      # m/s2: nor does it gain speed faster than a quick reach's hand does (to HAND_VMAX in 0.05 s)
 const FOOT_W_RATE := 12.0    # 1/s: foot reflexes are quicker
 const CONTACT_W := 0.985     # weight at which the palm is on the surface
 const NOTICE := 0.22         # s the eyes are on a surface before the hand goes (JS 0.30 at a glide; she is slower here)
@@ -201,6 +202,7 @@ class Hand:
 	var phase := "idle"      # idle, noticing, reaching, contact, withdrawing, cooldown
 	var w := 0.0
 	var wv := 0.0
+	var wr := 0.0            # 1/s: the rate the weight changed at, last sub-step (see HAND_AMAX)
 	var goal := 0.0
 	var t := 0.0             # s in this phase
 	var cool := 0.0
@@ -847,8 +849,20 @@ func step(rig, pose: Dictionary, dt: float, s, env: Dictionary, act_live: bool) 
 			else:
 				var r := BM.Crit.step(h.w, h.wv, g, 0.0, W_HL_IN if g > h.w else W_HL_OUT, hs)
 				var nw := clampf(r.x, h.w - w_rate * hs, h.w + w_rate * hs)
+				# ROOT (drawn frames, the odd body's B29 in the cave mouth, 8.53 s: the hand from rest to 2.8 m/s against
+				# her hips in one tick, fingers 27-36 mm, the elbow 20): the weight's spring eases in from rest, but with a
+				# hand half a metre from where it is going the spring's first sub-step (0.030 of the way) is already over
+				# the rate cap (0.024): the cap, made to bound the hand's SPEED, ran from the first tick and the ease-in
+				# was gone, the hand at full speed at once (100 m/s2). A hand is a mass on an arm: a quick reach gets it
+				# to speed over 0.05-0.08 s. The weight's rate grows no faster than moves the hand HAND_AMAX (slowing down
+				# is the spring's and the cap's, as it was: a hand stops on what it touches)
+				if fault != "handkick":
+					var a_w: float = HAND_AMAX / maxf(path, 1e-3)
+					nw = h.w + clampf((nw - h.w) / hs, minf(h.wr, 0.0) - a_w * hs, maxf(h.wr, 0.0) + a_w * hs) * hs
 				h.wv = (nw - h.w) / hs if absf(nw - r.x) > 1e-9 else r.y
-				h.w = clampf(nw, 0.0, 1.0)
+				nw = clampf(nw, 0.0, 1.0)
+				h.wr = (nw - h.w) / hs
+				h.w = nw
 			# the target, smoothed (pose kinds: from the shoulder, so a falling body does not leave it behind)
 			# (a hand-back running out, tail, keeps the target it had, in the frame it had it: its kind is gone, and read as
 			# a world point a target kept from the shoulder flew off 3 m in two ticks, B44 at 120 Hz J99)
