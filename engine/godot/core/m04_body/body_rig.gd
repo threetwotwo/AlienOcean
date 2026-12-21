@@ -105,7 +105,9 @@ func _swing_pivot(foot_k: String, t: float, tp: float, sfw: Vector3, roll_w: flo
 		adj += (Vector3(sfw.x, 0, sfw.z) * (o_now.x - o_was.x) + Vector3.UP * (o_now.y - o_was.y)) * roll_w
 	return adj
 var plant_fresh := {"L": true, "R": true}
-var pitch_ground := true     # tests: false, the drawn pitch moves the ankle in the air as on the ground (stress --fault pitchair)
+var pitch_walk := true     # tests: false, the walk pose's pitch moves the ankle while the change of mode draws her legs (stress --fault pitchmode)
+var pitch_short_w := 1.0
+const PITCH_SHORT_IN := 0.15     # s
 const PITCH_SHORT_MIN := 0.01     # rad: under this the foot is drawn as asked (the ankle's small yaw and roll stops turn a pitch by less)
 const SWIM_SOLE_CLEAR := 0.015
 const SWIM_WALL_CLEAR := 0.22    # swimming: the legs start tucking away from a rock face this far off it (foot half-width 3.5 cm,
@@ -7993,14 +7995,13 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 			var ps_ask: float = atan2(boot_fwd.dot(fn), boot_fwd.dot(sfw))
 			var ps_got: float = atan2(solved.finDir.dot(fn), solved.finDir.dot(sfw))
 			pitch_short[foot_k] = maxf(0.0, ps_ask - ps_got - PITCH_SHORT_MIN) if not s.shore_is_airborne else 0.0
-			# (it is the BALL that lands and leaves: on the ground the ball is where the plan has it. In the air the plan
-			# is the ankle's and the foot's pitch hangs from the shin: running, the knee folded, the foot is drawn 0.4 rad
-			# toe down of what is asked, and an ankle moved for that folds the leg more, which tips the foot more; B6
-			# 0.85 s 0.39 rad, and at 20 Hz B17 coming out of the swim a knee 616 deg/s, J138. The share fades out as
-			# the sole leaves the higher of its two grounds, 2 -> 6 cm)
-			if fst.stepping and pitch_ground:
-				var fq_ps: FootPlacer.Foot = world_foot_placer.feet[foot_k]
-				pitch_short[foot_k] *= 1.0 - smoothstep(0.02, 0.06, float(fq_ps.sole) - maxf(float(fq_ps.g0), float(fq_ps.g1)))
+			# (the pitch read here is the walk pose's. Coming out of a swim her legs are drawn by the change of mode's own
+			# move until they are home (_ml_go), not by this solve: the pitch "drawn" is then not the drawn foot's, and
+			# an ankle moved for it sent that move's goal about; at 20 Hz B17 grounding at 22.60 s, a knee 616 deg/s,
+			# J138. The share comes in over PITCH_SHORT_IN once her legs are the walk's)
+			if pitch_walk:
+				if side < 0.0: pitch_short_w = move_toward(pitch_short_w, 0.0 if _ml_busy() else 1.0, sdt / PITCH_SHORT_IN)
+				pitch_short[foot_k] *= pitch_short_w
 			if fst.stepping and not s.shore_is_airborne and (pivot_carry[foot_k].length() > 1e-4 or roll_w > 0.0):
 				adj = _swing_pivot(foot_k, fst.t, fst.toePitch, sfw, roll_w)
 				pivot_off[foot_k] = adj
