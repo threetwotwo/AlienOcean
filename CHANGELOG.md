@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## coherence_shots 0.6.0: fixed views lit from their own camera (21 Dec, look thread)
+- The shot tool held the world with SceneTree.paused, which the game never uses. That stopped every node's _process and _physics_process, so each fixed view (key, gate, wide, school) was drawn with the camera-following state left at the girl's eye: WorldRoot's eye (sky_eye, eye floor depth -> the eye's water optics, eye wave, deep eye, exposure adaptation, the half-res god rays' start), SeaSurface's floor-map window, MoverShade's map, GodRayCards, motes. The lit frame now runs under the game's own pause (SimClock.paused, as the Options menu, plus FftSea.hold); mask and depth frames still freeze the tree. Key: 71 % px change, shade bluer (bommie b* -9 -> -16), lit shelf top +2 L*; framing unchanged (depth 3.6 % px, fish). Every fixed-view baseline before this carries the girl's-eye state: re-baseline.
+
 ## LC1: re-approve the school-from-above look ref on main f1857bd (21 Dec, key frame lead)
 - Nightly LC1 school_above_f0060 moved 6.07 dE (179 of 480 blocks) against its 18 Dec ref (268d9fc; the 20 Dec re-approval, PR 386, renewed the waterline refs only). Rendered 7 commits against the old ref: 268d9fc 0.01 (reproducible), 376 0.06, 381 clearer water 2.65, 382 sky hue 5.72, 393 full shallow haze 6.07. All three changes won blind pairs and are intended: the water reads clearer and the far sand bluer-hazy. Store plans/look_refs/f1857bd_school_sky_haze/ (frame + before/after, new on the left). Supersedes plans/look_refs/268d9fc_style_a_default/school_above_f0060.png.
 
