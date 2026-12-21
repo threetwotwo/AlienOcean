@@ -1536,6 +1536,14 @@ var arm_corr_prev := {"L": NAN, "R": NAN}
 const ARM_CORR_RATE := 4.0
 var arm_thigh_drive := 1.0        # (motion hybrid lever 1) 1: the arm swings against the thigh; 0: against the foot (old)
 const HOLD_SLOPE_MAX := 1.48       # rise over run of the steepest ground she walks (its normal's y 0.56, Thalassa's): a planted contact held in place slides along no steeper ground
+var swing_fall := true             # (drawn nightly 2) her hips are let down ahead of a swinging leg's reach, at a fall's pace; tests: false, the reach safety takes them down the tick the leg runs out (stress --fault reachdrop)
+const SWING_FALL_G := 9.81         # m/s2: the hardest her hips come down for a reach that is foreseen (a free fall: legs let her down, they do not pull)
+const SWING_FALL_AHEAD := 0.35     # s: how far ahead the swing's plan is read (the head start of a 25 cm way down)
+const SWING_FALL_W_RATE := 8.0     # /s: the rate a step's share of it changes at
+var swing_fall_w := {"L": 0.0, "R": 0.0}
+var _fall_y := 0.0                # m, m/s: how far her hips are let down for a reach that is foreseen, and how fast they are going
+var _fall_v := 0.0
+const SWING_FALL_N := 8            # points of it
 var step_lower := true             # (motion10 r2 b12) stepping down she lowers herself on the leg she stands on through the whole swing; tests: false, her hips come down with the foot's sole plan alone (stress --fault steplunge)
 const STEP_LOWER_MIN := Vector2(0.03, 0.10)     # m: a riser under this is ground she walks over; from this on a step she lowers herself down in full (measured over what her steepest walkable ground drops in 3 cm)
 const STEP_LOWER_T := Vector2(0.1, 0.9)         # of the swing: the lowering's span (from the foot being off the ground: in the swing's first tenth its toes are still leaving it)
@@ -7143,6 +7151,7 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 		# stretched past its length: the foot floated up and dragged. A foot behind her gets up to 7 cm for its heel
 		# rising (the toe pivot), so ordinary walking is unchanged.
 		var need := 0.0
+		var need_fall := 0.0    # (a swinging leg's reach foreseen: see swing_fall)
 		var need_low := 0.0     # (STEP DOWN) how far she has lowered herself on the leg she stands on, by the swing's clock
 		var swing_now := {}     # each swinging foot's sole as its plan has it this tick
 		# (only while her legs stand on ground: off a ledge into the water, not airborne and not grounded either, the walk
@@ -7233,9 +7242,74 @@ func solve_walk_wade(dt: float, s, total_time: float, get_floor, get_normal, _qu
 							var n_l: Vector3 = get_normal.call(s.pos.x, s.pos.z) if get_normal != null else Vector3.UP
 							var fall_l: float = (n_l.x * s.shore_vel_xz.x + n_l.z * s.shore_vel_xz.y) * rem_l / maxf(0.3, n_l.y)
 							need_low = maxf(need_low, (hip2.y - maxf(0.0, fall_l) - land_y) * drop_w * smoothstep(STEP_LOWER_T.x, STEP_LOWER_T.y, fpl.t))
+				if swing_fall and fst2.stepping:
+					# A SWINGING LEG'S REACH IS FORESEEN (drawn nightly 2: the measured body's B34 walking down the shore,
+					# 3.50 s, her pelvis down 46, 38, 20 mm a tick and both knees 53-73; the odd body's B19 / B34 on the level
+					# ground before it, 2.77 s, 30 and 16 mm). ROOT: where the walk has no vault (foot_placer: the vault is the
+					# level walk's; a crease a stride and a half ahead, or ground going down, and the step is the flat-footed
+					# one) the pelvis stood at its height until the swinging foot, thrown out ahead of her at 7 m/s, ran out
+					# of leg: then this reach safety took it down AT ONCE, as fast as the foot went out: 2.4 m/s from
+					# nothing in one tick, 170 m/s2. A body comes down no faster than it falls: her legs can let her down,
+					# they cannot pull her down. The swing's plan says where the foot will be over the rest of its way
+					# (swing_ahead) and her travel where her hip will be: what the leg will lack then, her hips must already
+					# be on their way down for now. So the pelvis is let down from when the reach is foreseen, no harder
+					# than a fall, and is there, at rest, when the foot is out.
+					# (the share of the step the vault does not plan: on level walking ground the vault is that plan)
+					var fpa: FootPlacer.Foot = world_foot_placer.feet[pk_k]
+					# (a step's level is taken at its lift-off and can be handed over with the foot in the air: the share is
+					# eased per foot, never switched, as the hip's hold is, ext_hold)
+					swing_fall_w[pk_k] = move_toward(float(swing_fall_w[pk_k]), (1.0 - clampf(float(fpa.lvl), 0.0, 1.0)) * (1.0 - clampf(float(loco.get("runGait", 0.0)), 0.0, 1.0)), SWING_FALL_W_RATE * sdt)
+					var w_a: float = swing_fall_w[pk_k]
+					# (ground she walks: a riser on the swing's way, up or down, is a step, and a step has its own plan, the
+					# lowering above and the support line: ground that changes faster than any ground she walks)
+					if w_a > 0.0:
+						var way_a := Vector2(fpa.to.x - fpa.from.x, fpa.to.z - fpa.from.z)
+						var n_wa := int(ceil(way_a.length() / 0.03))
+						var g_wa: float = fpa.g0
+						var ris_a := 0.0
+						for k_wa in range(1, n_wa + 1):
+							var g_ka: float = get_floor.call(fpa.from.x + way_a.x * float(k_wa) / float(n_wa), fpa.from.z + way_a.y * float(k_wa) / float(n_wa))
+							if not is_finite(g_ka): ris_a = 1.0; break
+							ris_a = maxf(ris_a, absf(g_wa - g_ka) - HOLD_SLOPE_MAX * way_a.length() / float(n_wa))
+							g_wa = g_ka
+						w_a *= 1.0 - smoothstep(0.0, STEP_LOWER_MIN.y - STEP_LOWER_MIN.x, ris_a)
+					var rem_a: float = minf(maxf(0.0, (1.0 - fpa.t) * fpa.dur), SWING_FALL_AHEAD)
+					var v_a := Vector2(s.shore_vel_xz.x, s.shore_vel_xz.y)
+					if w_a > 0.0 and rem_a > sdt and v_a.length() > 0.2:
+						# (on a slope she walks, the ground under her takes her hips with it on the way, up or down)
+						var n_a: Vector3 = get_normal.call(s.pos.x, s.pos.z) if get_normal != null else Vector3.UP
+						if n_a.y < 0.56: n_a = Vector3.UP
+						var k_a: float = -(n_a.x * v_a.x + n_a.z * v_a.y) / n_a.y
+						for i_a in range(1, SWING_FALL_N + 1):
+							var tau_a: float = rem_a * float(i_a) / float(SWING_FALL_N)
+							var p_a: Vector3 = world_foot_placer.swing_ahead(pk_k, tau_a)
+							var d_a := Vector2(p_a.x - hip2.x - v_a.x * tau_a, p_a.z - hip2.z - v_a.y * tau_a)
+							# (the leg thrown out ahead of her: a foot her hip has left behind by then is the trailing leg's,
+							# held by its roll and its knee. Pushing into a 60 deg ramp her feet step on the spot under a hip
+							# foreseen 25 cm on, B15)
+							if d_a.dot(v_a) <= 0.0: continue
+							var hz_a := d_a.length()
+							if hz_a >= reach: continue
+							var lack_a: float = hip2.y + k_a * tau_a - (p_a.y + 0.052 + fd_ank + a_up + sqrt(reach * reach - hz_a * hz_a))
+							if lack_a <= 0.0: continue
+							# (down from rest and caught again: a fall and its catch, cos^2, whose hardest part is a free fall;
+							# so a longer way down is begun sooner, pi sqrt(lack / 2 g) before the leg needs it)
+							var c_a: float = cos(0.5 * PI * clampf(tau_a / (PI * sqrt(lack_a / (2.0 * SWING_FALL_G))), 0.0, 1.0))
+							need_fall = maxf(need_fall, lack_a * c_a * c_a * w_a)
 				if horiz >= reach: continue
 				var max_y := g2 + 0.052 + fd_ank + a_up + sqrt(reach * reach - horiz * horiz)
 				need = maxf(need, hip2.y - max_y)
+		# (and what is foreseen is itself a plan that changes: a swing re-timed for the foot she stands on lands a
+		# sixth of a second sooner than it was begun for, and the whole way down it will ask was due at once, 30 mm in
+		# the tick, B14 down the 15 deg ramp at 8.00 s. The way down that is begun for a foreseen reach gains speed no
+		# faster than a fall, whatever the plan does; what that leaves short is the reach safety's, as it was)
+		if not s.shore_is_airborne and s.shore_grounded and swing_fall:
+			if need_fall > _fall_y + _fall_v * sdt: _fall_v = minf(_fall_v + SWING_FALL_G * sdt, (need_fall - _fall_y) / sdt)
+			else: _fall_v = maxf(0.0, (need_fall - _fall_y) / sdt)     # (given back, it starts its next way down from rest)
+			_fall_y = minf(need_fall, _fall_y + _fall_v * sdt)
+		else:
+			_fall_y = 0.0; _fall_v = 0.0
+		need = maxf(need, _fall_y)
 		need = maxf(need, need_low)
 		need = maxf(need, 0.0)
 		# (SWING PLAN) and the pelvis is held up by her legs: it is no lower than either leg folds (knee at its limit).

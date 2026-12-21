@@ -43,5 +43,18 @@ rm -rf "$OUT/fault"
 env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault carrykick --only B40 > /dev/null 2>&1
 if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT carrykick NOT CAUGHT"; rc=1; else echo "Drawn planted fault carrykick caught"; fi
 rm -rf "$OUT/fault"
+# (21 Dec, drawn nightly 2) on the measured body. heelghost: a swinging foot's ankle set for the pitch the placer plans,
+# whatever the ankle's range let the foot be drawn with, must FAIL B4 (5.32 s: a backward step lands, the knee 82 mm).
+# reachdrop: the pelvis taken down the tick a swinging leg runs out of reach, where the walk has no vault, must FAIL
+# B34 (3.50 s walking down the shore: the pelvis 46 mm in a tick, a knee 55)
+if [ -f assets/girl/route_a/girl_body.glb ]; then
+  for fc in "heelghost:B4 sprint" "reachdrop:B34 hits"; do
+    f=${fc%%:*}; c=${fc#*:}
+    rm -rf "$OUT/fault"
+    env BS_SKEL_DUMP="$OUT/fault" AO_GIRL_BODY=mpfb "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault $f --only "$c" > /dev/null 2>&1
+    if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag mpfb60 > /dev/null; then echo "DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "Drawn planted fault $f caught"; fi
+    rm -rf "$OUT/fault"
+  done
+fi
 echo "== DRAWN result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc
