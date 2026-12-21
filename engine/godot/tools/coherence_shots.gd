@@ -4,13 +4,15 @@
 ##   <view>.png        the game frame (the game camera with its underwater view, WorldRoot light, post)
 ##   <view>_mask.png   class mask: every mesh drawn flat in its class colour (CLASSES below), background black (water/sky)
 ##   <view>_depth.png  view distance, grey = metres / DEPTH_M (linear, written as exact sRGB bytes)
-## The game is paused while a view is shot, so the three frames line up pixel for pixel. Read by tests/look_check.py coherence (LC4).
+## The game is paused while a view is shot (its own clock pause, 0.6.0), so the three frames line up pixel for pixel. Read by tests/look_check.py coherence (LC4).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
 ## 0.3.0 (13 Dec): the school camera backs off by the school's own spread, no fish of any school nearer than 4 m.
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
 ## 0.5.0 (13 Dec): MSAA off by default. With 4x MSAA every silhouette against water got a dotted 1-px bright rim and rock detail
 ##        read softer; the game has no MSAA (FSR1 + TAA). Key A/B: papers/process/coherence/style_a1/a15/msaa_rim_ab.png.
+## 0.6.0 (20 Dec): the game's own pause (SimClock.paused + the sea's hold), not SceneTree.paused, which froze every camera-following
+##   system at the girl's eye for the fixed views (see _hold).
 ## 0.5.3 (20 Dec): fixed views stand on the dress's seat-time ground heights (DressCell.cam: GROUND_MASK, items excluded), not on
 ## on_sand(), which hit any collider under the camera (the gate camera sat on the arch in some runs, on the sand in others).
 ## 0.5.2 (14 Dec): AO_COH_VIEWS no longer drops views from the run: every view is still set up and waited out, only the
@@ -148,7 +150,7 @@ func _process(_d: float) -> bool:
 				for s in g.school_nodes:
 					for x in s.find_children("*", "GeometryInstance3D", true, false): school_ids[x] = true
 					if s is GeometryInstance3D: school_ids[s] = true
-				paused = true
+				_hold()
 				_apply_style()
 				_next_view()
 		"beauty", "mask", "depth":
@@ -159,6 +161,16 @@ func _process(_d: float) -> bool:
 			elif wait < -2:
 				_advance()
 	return false
+
+func _hold() -> void:
+	## 0.6.0 (20 Dec): hold the world with the GAME's own pause (SimClock.paused, as the Options menu: GameRoot then skips the
+	## simulation but keeps its world phase), plus the sea's clock (FftSea.hold), not SceneTree.paused. The tree pause stopped every
+	## node's _process and _physics_process, so everything that follows the camera stayed where it was for the girl's eye before
+	## the pause: WorldRoot's eye (sky_eye, the eye's floor depth, eye wave, deep eye, grade floor, exposure adaptation to the view,
+	## the half-res god rays' start point), SeaSurface's floor-map window, MoverShade's map, GodRayCards, motes, spray, SeaMirror.
+	## Every fixed view (key, gate, wide, school) was lit from the girl's eye. The game never pauses the tree.
+	g.clock.paused = true
+	if g.sea is SeaSurface and (g.sea as SeaSurface).fft: (g.sea as SeaSurface).fft.hold = true
 
 func _next_view() -> void:
 	vi += 1
@@ -224,6 +236,10 @@ func _next_view() -> void:
 
 func _start(s: String, frames: int) -> void:
 	stage = s; wait = frames
+	# 0.6.0: the beauty frame runs under the game's own pause (_hold), so WorldRoot, the sea's floor map and every other
+	# camera-following system follow this camera. The flat mask and depth frames freeze the tree as before: WorldRoot's
+	# _process would show the underwater view's quad again (HIDE) and the eye's exposure would tint the flat colours.
+	paused = s == "mask" or s == "depth"
 	if s == "beauty" and fault != "": _plant_fault()
 	if s == "mask" or s == "depth": _override(s)
 

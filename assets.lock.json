@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "1ab36c94f3644ab2131a1bd493925b8c",
+   "md5": "d8a987468870c8bd83e0bb74d2427695",
    "bytes": 42849,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "697fca6ffc5a3ada8c1bbe008101ea5b",
+   "md5": "d047dce1ab27ecdd4bc70b61232d00da",
    "bytes": 182844,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "f5c7feceed0162e88cd6d2eaf80e2c76",
+   "md5": "b19cc4924fbcbc96399d3553224aa237",
    "bytes": 293888,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "5195f8913b405e722d2f81c8e9d80bb7",
-   "bytes": 563355,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
+   "md5": "e2358df7aa4e958cbdab50159010adbc",
+   "bytes": 559565,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "17fbb273f1ef82160cf77a1fb05b8aed",
+   "md5": "25fff07bad1266f806f8eadb6daa0597",
    "bytes": 2508,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v095b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v095b.json = v092 + v093-v095b hue patches and shaded-face encrusters in the shadow's blue (compose_v093..095b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc095b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",

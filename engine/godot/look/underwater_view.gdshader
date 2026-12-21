@@ -26,7 +26,6 @@ uniform float god_frame = 0.0;  // the frame count mod 8 when TAA averages the j
 void vertex() { POSITION = vec4(VERTEX.xy * 2.0, 1.0, 1.0); }
 
 void fragment() {
-	if (water_diag_albedo > 0.5) discard;   // AO_DIAG_ALBEDO: the paint only, no water between
 	vec3 cam = (INV_VIEW_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz - vec3(0.0, eye_wave, 0.0);   // the eye's height over the wave above or below it, as if the sea were still there
 	vec3 scene = textureLod(screen_tex, SCREEN_UV, 0.0).rgb;
 	// 0.5.0 (water surface thread; Gary 28 Nov: "under water to over water transitions ... not great/responsive", "cant
