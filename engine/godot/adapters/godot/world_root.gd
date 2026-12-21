@@ -136,6 +136,14 @@ const SOFT_GLOW := {"glow_levels/1": 0.0, "glow_levels/2": 1.0, "glow_levels/3":
 ## the haze keeps its forward-scattered light (similarity relation, 28 Nov): 1 = on, 0 = as ported (AO_GLOW_MS=0)
 ## the drawn sand's colour (world_textures BIBLE sand f0e1c0 and sand_d e3cca2, linear, their mean): the floor beyond
 const FAR_SAND := Vector3(0.82, 0.68, 0.44)
+## AO_SAND_TRUE=1 (look thread 21 Dec, lever): the water's sand bounce (w_glow's upwelling, w_fill's floor light, w_floor_nits, the GI sky's
+## lower hemisphere) from the DRAWN sand (FAR_SAND, wet as drawn) instead of the 13 Nov model's SAND (0.55, 0.52, 0.45), which is
+## ~30 % darker and greyer than the lagoon's painted sand: the bounce is the largest part of a level ray's glow at noon
+static var SAND_TRUE := OS.get_environment("AO_SAND_TRUE") == "1"
+static func bounce_sand() -> Color:
+	if not SAND_TRUE: return WaterOptics.SAND
+	var w := WorldTextures.wet_albedo(FAR_SAND, WorldTextures.wet_k)
+	return Color(w.x, w.y, w.z)
 static var glow_ms := float(OS.get_environment("AO_GLOW_MS")) if OS.get_environment("AO_GLOW_MS") != "" else 1.0
 @export var light_neutral := 1.0          # Gary picked "Full" 27 Nov 16:53Z
 ## (fog thread 29 Nov, Gary picked "blue-green below the key frame depth, plus a faint night floor") the neutral light holds
@@ -759,7 +767,7 @@ func apply(cam_y: float) -> Dictionary:
 	var H := water_y - floor_y
 	var eh: Vector3 = (Vector3(exp(-kd.x * H), exp(-kd.y * H), exp(-kd.z * H)) * beam_h * WaterOptics.FRESNEL_SUN
 		+ Vector3(exp(-ku.x * H), exp(-ku.y * H), exp(-ku.z * H)) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k * hue)
-	var sand := Vector3(WaterOptics.SAND.r, WaterOptics.SAND.g, WaterOptics.SAND.b)
+	var sand := Vector3(bounce_sand().r, bounce_sand().g, bounce_sand().b)
 	var eu: Vector3 = eh * sand * Vector3(exp(-ku.x * (H - z_ref)), exp(-ku.y * (H - z_ref)), exp(-ku.z * (H - z_ref)))
 	sky_mat.set_shader_parameter("under_k", 1.0)
 	sky_mat.set_shader_parameter("under_down", ek / PI)
@@ -773,7 +781,7 @@ func apply(cam_y: float) -> Dictionary:
 	if UNDER_TIR:
 		var cs: Vector3 = a + b * (1.0 - WaterOptics.G)
 		var pm := (z_ref + H) / 0.42
-		var lmir: Vector3 = eh * Vector3(WaterOptics.SAND.r, WaterOptics.SAND.g, WaterOptics.SAND.b) / PI * Vector3(exp(-cs.x * pm), exp(-cs.y * pm), exp(-cs.z * pm))
+		var lmir: Vector3 = eh * Vector3(bounce_sand().r, bounce_sand().g, bounce_sand().b) / PI * Vector3(exp(-cs.x * pm), exp(-cs.y * pm), exp(-cs.z * pm))
 		sky_mat.set_shader_parameter("under_down", ek / (PI * 0.5625))
 		sky_mat.set_shader_parameter("under_mir", lmir)
 		if not _tir_told: _tir_told = true; print("UNDER TIR: window sky %s nits, mirror %s nits (path %.1f m)" % [ek / (PI * 0.5625), lmir, pm])
@@ -959,7 +967,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	rs.global_shader_parameter_set("water_ocean_depth", ocean_depth)
 	rs.global_shader_parameter_set("water_far_sand", WorldTextures.wet_albedo(FAR_SAND, WorldTextures.wet_k))   # the far stand-in floor is wet too (look/wet_ground.gdshaderinc)
 	rs.global_shader_parameter_set("water_fill_ao", 1.0 if fill_occluded else 0.0)
-	rs.global_shader_parameter_set("water_sand", WaterOptics.SAND)
+	rs.global_shader_parameter_set("water_sand", bounce_sand())
 	rs.global_shader_parameter_set("water_sky_nits", sky_lux / PI)   # clear sky as a uniform dome (stand-in for the surface)
 	rs.global_shader_parameter_set("water_zref", z_ref)
 
