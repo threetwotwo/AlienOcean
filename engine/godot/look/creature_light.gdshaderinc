@@ -73,7 +73,7 @@ varying vec4 cl_mir;
 vec3 creature_seen_floor(vec3 d, float z) {
 	float L = w_floor_dist(d, z);
 	if (L < 0.0) return w_glow(d, z, 1e4);
-	return w_floor_nits() * exp(-(water_a + water_b) * L) + w_glow(d, z, L);
+	return w_floor_nits() * exp(-w_c_obj() * L) + w_glow(d, z, L);
 }
 // the water's light on a surface at depth z with up = 0.5 + 0.5 n.y as w_fill, the bounce from below veiled (cl_veil_bounce)
 vec3 creature_fill_veiled(float z, float up) {
@@ -115,7 +115,7 @@ vec3 creature_water_env(vec3 wpos, vec3 r) {
 		// darker than the level ray: a hole in the field). Add what the surface mirrors: the floor and glow seen from the surface
 		// along the mirrored ray, carried back down the path (exp(-(a + b) L), L = z / r.y).
 		vec3 rm = vec3(r.x, -r.y, r.z);
-		vec3 tir = creature_seen_floor(rm, 0.0) * exp(-(water_a + water_b) * z / r.y);
+		vec3 tir = creature_seen_floor(rm, 0.0) * exp(-w_c_obj() * z / r.y);
 		lvl += cl_env_tir * (1.0 - win) * tir;
 	}
 	return lvl + sky * win;
