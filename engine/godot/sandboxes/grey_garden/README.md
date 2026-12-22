@@ -6,7 +6,8 @@ Play: `run_grey_garden.command` (Mac) or the scene `grey_garden.tscn`.
 - Circle (right mouse): raise and lower the camera. R2 zooms. Film runs by itself while an animal is framed and calm.
 - Square (E): take the flake the turtle leaves, hold on to the turtle once it knows you, let go.
 - Slow and still brings animals out and lets you nearer; fast sends them into cover.
-What there is: garden eels on the sand (14 m), a turtle that comes to be cleaned at the middle rock (7.5 m), damselfish on the
+What there is: garden eels on the open sand (15 m), a reef wall with one low door, a lane between two reefs with clownfish in their anemone (9 m; the
+ground of the locked garden picture: its real look and everything that stands on it belong to the garden key frame, here are only markers), a turtle that comes to be cleaned at the middle rock (7.5 m), damselfish on the
 bright top (2.5 m), a ray feeding in loops at the canyon's mouth, a gap through the rock with sweepers in its shade, small fish
 on the far corals.
 

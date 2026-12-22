@@ -1,5 +1,10 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, open world map): one garden, not two: the locked garden picture's ground is the way into the grey garden
+- Gary 18:03Z "Make sure threads aren't overlapping work". The key frame lead builds the garden picture in Godot; it becomes the Coral Garden of the map. This level keeps
+  its place, size, path and heights, in plain markers. Ground from map 3.7 (plans/open_world_map/src/world.py), cut from the picture's own stones.
+- New order: eels on open sand, a low door in the reef wall, the lane with clownfish, the turtle in the wide bowl, the ray at the rim, damselfish on top. PASS.md round 3.
+
 ## 0.6.0-dev (22 Dec 2026, open world map): the grey cathedral, the drop through the Blue Hole into the great cave hall
 - Gary 15:30Z "Yes, test it in grey", 15:41Z "Cave systems are another main pillar". sandboxes/grey_cathedral (S4): the Blue Hole and the Cathedral of
   Light in Gary's locked cave rock (thinned to 60,000 triangles, both sides solid), grey, a separate level. run_grey_cathedral.command.
