@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The final lagoon floor's builder (22 Dec, lagoon floor thread)
+- Builder only: the picture does not change yet. The floor it made for layout 0.5.1 (final rocks and arch, 30 outer islands, hero corals) is in the store as lagoon_floor/v095_l051 and goes in together with that layout, its rocks and its corals. It replaces all 16 level tiles, 601,575 triangles more than they had, and supersedes v093.
+- No loose broken pieces (game_floor --shed none): the locked garden picture has clean sand.
+- Every face of a rock is sampled finer than the sand's grid. Coarse bottom caps were missed before, so the inside of a rock read as a roof and hollows opened in the wrong places. The sand now stops at the mouth of a hollow measured from the rock's real underside.
+- The sand's noise is tied to the garden's place, so a bigger map keeps the garden's sand; the rim eases into the level's edge (from the swimmer-view thread). The domes of old coral have the rocks' grey-mauve tone.
+- test_layered_floor LF2: a floor that replaces every level tile is held to the level's own rim, because no tile is left beside it.
+
 ## Reef rock grown from scratch: the tool and its pieces, not in the level yet (22 Dec, rock thread)
 - engine/godot/tools/reef_rock/ grows every standing rock of the lagoon and its arch from one record each: masses that meet, joints that break blocks off, a coat laid by zones of light, its own collision, watertight. Replaces tools/lagoon_dress/rock_head.py, rock_form.py and rock_band.py for new rocks.
 - In the store and the lock file: 22 rocks (*_g6, v8_bommie_T3_g22), the arch v8_head_arch_g7 whose left shoulder is a small island, and the arm's-length skin T_Rock_Grown*. The layout names none of them yet, so the picture does not change; it follows in one step with the sand and the corals built on them (layout 0.5.x).
