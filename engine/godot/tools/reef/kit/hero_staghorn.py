@@ -104,9 +104,10 @@ def build(shape, way="gold"):
     if ((V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0): F = F[:, ::-1]; N = K.normals(V, F)
     ends = np.array([s["P"][-1] for s in shoots]); de, back = cKDTree(allP).query(V); back = np.concatenate(A)[back]; new = np.exp(-(back / .030) ** 1.5) * (de < .035) * np.clip(V[:, 1] / .05 - 1, 0, 1); sky = open_water(S, V, N)
     for _ in range(6): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
-    heart, live, tip = map(K.srgb, WAYS[way]); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.30 + V[:, 1] / (.5 * o["H"]), 0, 1); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t
+    heart, live, tip = map(K.srgb, WAYS[way]); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.30 + V[:, 1] / (.5 * o["H"]), 0, 1); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
     X, G, Xn, part, i, b = tubes(S, shoots, A, V, N, sky, rng); c = C[i]; lip = live * .62 + tip * .38; k = np.clip(a[i], .12, 1)[:, None]; cC = np.where((part == 0)[:, None], c * .85, np.where((part == 1)[:, None], c * (1 - .75 * k) + lip * .75 * k, c * .55))
-    build.info = dict(tips=len(ends), shoots=len(shoots), tubes=len(X) // 11, cup_tris=len(G), size=np.ptp(V, axis=0).round(2).tolist(), arms=float(sum(len(s["P"]) for s in shoots) * st)); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, cV=X, cF=G, cC=cC, cN=Xn, cS=b)
+    build.skel = [(s["P"], radius(q)) for s, q in zip(shoots, A)]      # the arms' own lines, for the far levels (hero_far.py)
+    build.info = dict(tips=len(ends), shoots=len(shoots), tubes=len(X) // 11, cup_tris=len(G), size=np.ptp(V, axis=0).round(2).tolist(), arms=float(sum(len(s["P"]) for s in shoots) * st)); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, ramp=ramp, cR=ramp[i], cV=X, cF=G, cC=cC, cN=Xn, cS=b)
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
