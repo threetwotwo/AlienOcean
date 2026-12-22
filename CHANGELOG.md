@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Coherence shots at the mean sea level (22 Dec, key frame lead)
+- tools/coherence_shots.gd 0.6.1: the sea is pinned at its mean (2.400 m), as lagoon_shots, surface_shots and the offline key frame do. At noon on the start day the tide had it at 2.558 m, which put twice as much of the arch's upper wall under water in the key view. AO_TIDE=1 follows the moons again. Frames before this change are not comparable at the surface. No game change.
+
 ## Floor mirror at its true energy (21 Dec, look thread)
 - The surface's underside mirrors the lit floor by total reflection (the Blender ceiling's turquoise band at zero scatter). Style A dimmed that image x0.4 and pulled its hue 60 % toward the water's glow, and where a mirrored object met the ray it multiplied the object's own light by 0.4 while its glow was already cut to the short path in front of it: a dark slab. Now the open mirror (glow over the open path + the far floor at its true radiance) and, where the floor map's floor met the ray, that object's true reflection. Style A default (WorldRoot.MIRROR_FLOOR_E); AO_MIRROR_FLOOR_E=0 = old.
 - Key at noon + TAA vs main 70f295d: display luma p2/p50/p98 .203/.452/.827 -> .203/.480/.827, darks 2-8 m unchanged (.272), top water .394 -> .473, water mean rgb .109/.413/.491 -> .158/.462/.519 (turquoise). Linear top water band G/B over lit sand .218/.331 -> .339/.411 (Blender r7ap_inf .330/.411). Blind pair gfe399 (key, gate, wide, player) won player and wide in both label-swapped runs, gate 1-1, key tie (record plans/look/v8/critic/critic_gfe399_floor_mirror_energy.md).
