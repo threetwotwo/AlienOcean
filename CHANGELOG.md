@@ -9,6 +9,7 @@ day the milestone was reached.
 - The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
 - New checks JN1 (rays do not start at a cut line) and JN2 (stalk height), each with its planted fault, so neither can slip back unseen.
 - Gills: arches and filaments behind the cover, lit as they are with the cover lifted (interior.py gills); they were a brown hole.
+- Shipped again with all of this: snapper (lutjanus_kasmira_nemo r2_dec22), bluefin trevally (caranx_melampygus_nemo r4_dec22, supersedes r3_dec22), clownfish (amphiprion_ocellaris_nemo r2_dec22, supersedes r1_dec22).
 - Teeth: fewer, less even. A black fish stays black all over. Under a roof of rock no noon light bounces off the sand onto the fish (water_roof).
 
 ## The first cave fish, and a golder snapper (22 Dec, fish thread)
