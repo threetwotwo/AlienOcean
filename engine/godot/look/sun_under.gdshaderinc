@@ -30,10 +30,14 @@ float caus_pool(vec3 p) {
 // a local light (sandbox thread, 11 Dec): over an enclosed water (an aquarium's lamps over its tank) it comes down through the
 // still surface like the sun: dimmed by Kd with depth and carrying the light net under that surface; anywhere else w_lamp_k
 vec3 lamp_under(vec3 wpos, float pixel_m, float time_s, float net_k) {
+#ifdef AO_WATER_BOX
 	float lv = w_box_level(wpos);
 	if (lv < -1e8) return w_lamp_k(wpos);
 	float z = max(lv - wpos.y, 0.0);
 	return w_Td(z) * caustic_sun(wpos, z, vec3(0.0, 1.0, 0.0), pixel_m, time_s, net_k);
+#else
+	return w_lamp_k(wpos);
+#endif
 }
 // lever AO_SUN_WARM_SAND (look thread 19 Dec): Gary's warm sand (14 Dec, AO_SAND_WARM) is carried by the sun's tint, so every sunlit
 // rock and reef top took it too (critics: lit tops b* +8..+12 on lilac-grey paint). A material's share of the tint: 1 = all (today);
