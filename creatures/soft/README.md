@@ -7,6 +7,7 @@
 | Long-armed anemone, 26 cm across the disc | 13,034 | 2,864 | 820 | 133 |
 | Toadstool leather coral, 40 cm | 25,368 | 4,264 | 120 (bare cap) | 936 polyps |
 | Pulsing coral, 29 cm | 17,680 | 4,160 | 864 | 34 hands of 8 |
+| Sun coral, 24 cm: needs no sun, for caves and under ledges | 23,936 | 4,368 | 990 | 44 cups of 13 |
 
 - An animal is a body plus arms. An arm is a curve with a lean at its foot and a lean at its tip. It keeps its length, so whatever moves it only bends it.
 - Fewer arms far away: a coarser level holds the first arms of the finer one, and the others draw in on the way, so nothing pops.

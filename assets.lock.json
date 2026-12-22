@@ -6538,6 +6538,27 @@
    "bytes": 72156,
    "store": "project files assets/life/soft/pulse_xenia/soft_v1_dec22/",
    "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/sun_coral/soft.glb",
+   "md5": "4264d1dc65baae7f896018d5945311ba",
+   "bytes": 1617204,
+   "store": "project files assets/life/soft/sun_coral/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/sun_coral/soft_LOD1.glb",
+   "md5": "23579808faae11de74948ffd2888bf13",
+   "bytes": 356008,
+   "store": "project files assets/life/soft/sun_coral/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
+  },
+  {
+   "path": "engine/godot/assets/life/soft/sun_coral/soft_LOD2.glb",
+   "md5": "748c11bc675458c5c9e3b7dbec5e6247",
+   "bytes": 102096,
+   "store": "project files assets/life/soft/sun_coral/soft_v1_dec22/",
+   "built_by": "creatures/soft/soft_life.py"
   }
  ]
 }

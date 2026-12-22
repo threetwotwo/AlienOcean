@@ -6,7 +6,7 @@
 extends SceneTree
 
 const AT := {"all": [Vector3(0.05, 0.62, 1.75), Vector3(0.05, 0.10, 0.0), 52.0], "near": [Vector3(-0.45, 0.42, 0.85), Vector3(-0.50, 0.17, 0.0), 50.0], "arm": [Vector3(-0.30, 0.30, 0.42), Vector3(-0.46, 0.20, 0.05), 48.0], "far": [Vector3(0.6, 1.0, 6.5), Vector3(0.0, 0.1, 0.0), 40.0]}
-const SET := [["anemone_magnifica", Vector3(-0.50, 0, 0), 1.0, 0.0], ["anemone_long", Vector3(0.10, 0, 0.18), 1.0, 0.2], ["leather_toadstool", Vector3(0.55, 0, -0.12), 1.05, 0.0], ["pulse_xenia", Vector3(0.62, 0, 0.42), 1.1, 0.0], ["pulse_xenia", Vector3(0.86, 0, 0.30), 0.8, 0.3], ["anemone_magnifica", Vector3(-1.05, 0, -0.75), 1.3, -0.5], ["leather_toadstool", Vector3(0.10, 0, -0.75), 1.5, 0.4]]
+const SET := [["anemone_magnifica", Vector3(-0.50, 0, 0), 1.0, 0.0], ["anemone_long", Vector3(0.10, 0, 0.18), 1.0, 0.2], ["leather_toadstool", Vector3(0.55, 0, -0.12), 1.05, 0.0], ["pulse_xenia", Vector3(0.62, 0, 0.42), 1.1, 0.0], ["pulse_xenia", Vector3(0.86, 0, 0.30), 0.8, 0.3], ["sun_coral", Vector3(-0.12, 0, 0.62), 1.0, 0.0], ["sun_coral", Vector3(0.20, 0, 0.74), 0.7, 0.3], ["anemone_magnifica", Vector3(-1.05, 0, -0.75), 1.3, -0.5], ["leather_toadstool", Vector3(0.10, 0, -0.75), 1.5, 0.4]]
 
 class Ball extends RefCounted:      # one body with the fields SoftLife reads of LeafMovers
 	var a := PackedVector4Array(); var b := PackedVector4Array(); var c := PackedVector4Array(); var bound := Vector4(0, -1e6, 0, 0); var count := 0

@@ -32,6 +32,10 @@ SPECIES = {
     # pulsing coral (Xenia): a clump of soft stalks, each ends in a hand of eight feathery fingers that open and close
     "pulse_xenia": dict(hands=34, spread=.13, height=(.06, .13), stalk_r=.0055, arms=dict(n=8, len=.030, r=.0017, end=.8, taper=.25), splay=1.25, droop=.35, comb=.2, wild=.08,
         paint=dict(body=("#8f5f7e", "#dba0bd"), disc="#dba0bd", arm=("#c9789f", "#f0b3cb", "#fff0f2")), lod=[(1., 7, 5, 8, 5), (.6, 4, 4, 6, 4), (.25, 3, 3, 4, 3)]),
+    # sun coral (Tubastraea): a tight clump of short orange cups, each with a ring of yellow fingers. It needs no sun: it eats drifting food, so it lives in
+    # caves and under ledges where the reef's other corals cannot (Gary 22 Dec: "corals do not grow in places where there aren't enough sun")
+    "sun_coral": dict(hands=44, spread=.15, height=(.018, .055), stalk_r=.0095, arms=dict(n=13, len=.017, r=.0017, end=.7, taper=.30), splay=1.15, droop=.30, comb=.0, wild=.10,
+        paint=dict(body=("#b8431a", "#f07a2a"), disc="#f07a2a", arm=("#f08a2c", "#ffb63c", "#ffe08a")), lod=[(1., 6, 4, 8, 5), (.6, 3, 3, 6, 4), (.25, 2, 3, 4, 3)]),
 }
 
 def noise(p, seed, f):      # smooth noise in about -1 .. 1 from summed sines
