@@ -79,7 +79,7 @@ def main():
     ro += [[-14.7, -20.2, -1.8], [-20.5, -28.3, -2.6], [-31, -44, -5.0]]                 # out by the low gate in the ring, south-west: 11 m wide, 3 m deep in the locked rock
     V = [{"species": "manta", "label": "Manta ray", "on_way": "winding through the hole", "doing": "winding through the hole", "second": "rolling to show its belly", "rolls": True, "station": len(ro) - 2, "start_m": 4.0,
           "params": {"notice_m": 24, "trust_s": 26, "stay_s": .2, "away_s": 8, "cruise": 2.2, "slow": .9, "ride_v": 3.4, "fid_m": 2.6, "hold_trust": .45, "linger_m": 5, "wait_m": 7, "calm_s": 9, "brake": .5}, "route": ro}]
-    prof = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_cathedral", "hour": 11.0, "roofed": True,
+    prof = {"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_cathedral", "hour": 11.0, "roofed": True, "cave": {"dark": 0.04, "clear": 0.3, "pool": {"at": [2, 0, -34], "r": 16, "k": 0.2, "reach": 85}},
             "note": "The Blue Hole and the great hall under it in plain grey, in Gary's locked cave rock. Built by tools/blockout/cave_level.py; edit that, not this.",
             "map_middle": list(MID), "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0}, "spawn": {"at": [6, 78, -6.0], "yaw": 184},
             "shapes": [["rock", {"file": "rock.b64"}, [0, 0, 0], 0]], "colonies": C, "items": I, "visitors": V, "schools": S,

@@ -9,4 +9,7 @@ among them; a roof of living lights that comes up when she hangs still; one old 
 
 Composition only: `profile.json`, `ground.b64` and `rock.b64` are written by `tools/blockout/cave_level.py` from the map's ground and the
 locked rock; edit that script, not the files. Test: `tests/run_grey_cathedral.sh` (slow and rushed visitor, PASS.md).
-Not real yet: how dark the hall is. The game's water does not know there is a roof over it; see plans/open_world_map/PLAN.md.
+Light (stand-in, `"cave"` in the record, `adapters/godot/sky_share.gd`): the water dims by how much sky stands over what she looks at, the water
+is clear under the roof, and one lamp at the sun's pool lights the hall from its floor. The real answer is one light bake per cave room with the
+pool kept live (agreed with the water and light work, 22 Dec 17:39Z); it waits for the first real cave room.
+Pictures from fixed places with other light numbers: `tools/blockout/level_stills.gd`.

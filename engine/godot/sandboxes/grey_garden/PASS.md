@@ -17,9 +17,14 @@ Only Gary can judge fun; these numbers only find what drags. * = our own guess.
 | P10 | the new parts cost under 1 ms a tick (cloud machine) | |
 | P11 | three levels, an animal on each: eels on the sand at 13 m or deeper, the turtle at 6 to 9 m, damselfish at 4 m or shallower (Gary 15:42Z, height) | height is used |
 | P12 | the way up is another way than the way down: the gap through the rock is swum, camera clear all through, from 11 m or deeper to 5 m or shallower | study S8, plans/open_world_map/STUDY_similar_games.md |
+| P13 | from 240 random places, 8 directions each (new seed every time, tools/worldmaker/roam_level.js of the swimmer views thread): at most 15 % of views empty, no depth zone over 20 %, at most 3 places with nothing in any direction* | alive from anywhere, seen from outside the script |
 
 ## Results
 22 Dec, round 1 (tests/run_grey_garden.sh): 11 of 12. P7 misses by 6 s: the calm visit is 3.9 min, and the script knows the way.
 What the runs changed: meetings were over too soon, so animals now have a second behaviour they show only to someone who stayed (eels meet a
 neighbour, damselfish fan their eggs, the turtle stretches for its cleaners, the ray rolls to show its belly); the gap was empty, so sweepers hang
 in its shade and a coral with small fish marks its door; the far terraces were bare, so far coral families have their own few fish.
+22 Dec, round 2 (P13 added after the swimmer views thread looked at round 1 from 240 random places): 26 % of views were empty, most over the
+western basin that the first third of the path crosses. Eleven islands of one leader with its followers were added there and in the south-east; the
+tall one (the Watchtower, 7.6 m) is what she swims toward from the arrival. Now 13 % (seed 5; 15 % on seed 4), zones 11, 11 and 19 %, one place with nothing around it. What stays
+empty is the lane over the eel bed, on purpose: the eels need the quiet. The script's twelve numbers are as before: 11 of 12, P7 misses at 3.9 min.
