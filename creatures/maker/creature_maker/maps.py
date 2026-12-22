@@ -11,6 +11,7 @@ import numpy as np
 from PIL import Image
 from .mesh import SKIN_TAGS
 from .coat import grown as grown_coat
+from .form import TAIL_TIP
 from . import ao_style
 
 HAMP = 0.0011    # relief height in SL at H = 1 (scales ~1/10 of their length)
@@ -263,6 +264,59 @@ def fin_points(fins, out, FR=1024):
     return np.concatenate(Vs), np.asarray(Fs, int), np.concatenate(P_), (np.concatenate(R_), np.concatenate(C_))
 
 
+JOIN_TAIL = 1.6      # DEFAULT, ESTIMATE: the tail fin's colour runs forward into the stalk's skin over this many stalk depths at the edge (photos: the
+                     # scaled skin thins out over the ray bases and takes the fin's colour, no line)
+JOIN_PAIR = 0.3      # DEFAULT, ESTIMATE: a flank fin's colour runs into the skin round its root over this share of the root's length
+JOIN_FOOT = 0.2      # DEFAULT, ESTIMATE: and past the join the fin's own membrane is thick, not a film, thinning over this share of its rays (the ray
+                     # bases and their muscle lie in it): a film there showed the water behind it beside the solid skin, a line of its own
+JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
+
+
+def fin_exit(fins, nm, out, form, FR):
+    """where a fin comes out of the skin: per column of its atlas rectangle the first texel outside the body (the root row lies under
+    the skin, a flank fin's under its fleshy plate, so the root line is not the line seen). -> (points, atlas rows, columns, T there)"""
+    fd = fins[nm]; fp = fin_points({nm.replace('_R', '_L'): fd}, out, FR)
+    if fp is None: return None
+    Q, (r, c) = fp[2], fp[3]; v = np.asarray(fd['UV'], float)[:, 1]; t = ((r + 0.5) / FR - v.min()) / max(np.ptp(v), 1e-9)
+    k = np.nonzero(t < 0.9)[0]; k = k[np.asarray(form.sd_full(Q[k], cleft=False)) > 0]; k = k[np.lexsort((t[k], c[k]))]; k = k[np.unique(c[k], return_index=True)[1]]
+    return Q[k], r[k], c[k], t[k]
+
+
+def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None):
+    """where a fin leaves the body the skin wears the fin's own colour, dull as a fin (no mirror), and runs back to the body's coat over
+    a short way: one skin over both. Without it the coat met the fin at a line: the stalk ended in a square cut and the flank fin
+    lay on the side like a sticker. Reads the painted fin atlas, so what meets is the colour drawn.
+    marks: each texel's grown-mark cover (0-1): only the ground between the marks turns; the spots, stripes and bars are the species' own and run
+    on to the fin (a join over everything wiped the grouper's spots and the snapper's stripes off the stalk).
+    -> (col, metal, rough, each texel's share of fin, {fin: the colour step (dE) over the join before and after, JC1})"""
+    from scipy.spatial import cKDTree
+    from scipy.ndimage import gaussian_filter1d, median_filter
+    rgba = np.asarray(Image.open(os.path.join(out, 'fin_base.png')).convert('RGBA'), float)[::-1] / 255.0; fb = rgba[..., :3]; FR = len(fb)
+    lin = np.where(fb <= 0.04045, fb / 12.92, ((fb + 0.055) / 1.055) ** 2.4)
+    col, metal, rough = np.array(col, float), np.array(metal, float), np.array(rough, float); J = np.zeros(len(P)); st = {}; free = 1 - np.clip(np.zeros(len(P)) if marks is None else marks, 0, 1)
+    for nm in fins:
+        ex = fin_exit(fins, nm, out, form, FR)
+        if ex is None or not len(ex[0]): continue
+        Q, r, c, t = ex
+        if nm[-2:] != '_R':           # (left and right share one rectangle)
+            uv = np.asarray(fins[nm]['UV'], float); (u0, v0), (u1, v1) = uv.min(0), uv.max(0); cc = np.arange(int(np.ceil(u0 * FR - 0.5)), int(np.ceil(u1 * FR - 0.5))); rr = np.arange(int(np.ceil(v0 * FR - 0.5)), int(np.ceil(v1 * FR - 0.5)))
+            q = np.clip(1 - (((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / JOIN_FOOT, 0, 1); q = q * q * (3 - 2 * q)
+            A = rgba[np.ix_(rr, cc, [3])][..., 0]; rgba[np.ix_(rr, cc, [3])] = np.where(A > 0.25, A + (1 - A) * q, A)[..., None]
+        # the fin's ground along its foot, not the mark that happens to sit on the line (a spot there ran up the stalk as a white wedge)
+        n = len(c); cm = median_filter(lin[r, c], (max(3, int(0.35 * n)) | 1, 1), mode='nearest'); cg = gaussian_filter1d(cm, 0.08 * n, axis=0, mode='nearest')
+        W = JOIN_TAIL * 2 * float(form.sec(form.XEND - TAIL_TIP)[1]) if nm == 'caudal' else max(JOIN_MIN, JOIN_PAIR * float(np.linalg.norm(np.ptp(Q, axis=0)))) if nm[-2:] in ('_L', '_R') else JOIN_MIN
+        near = np.nonzero(np.all((P > Q.min(0) - W) & (P < Q.max(0) + W), axis=1))[0]
+        if not len(near): continue
+        d, i = cKDTree(Q).query(P[near]); u = np.clip((1 - d / W) / 0.85, 0, 1); w = u * u * (3 - 2 * u)
+        # every stretch of the foot colours the skin by its nearness (Shepard, 4th power), so two tones of one foot meet softly; by the nearest one alone they met in a hard wedge on the stalk
+        k = np.unique(np.linspace(0, n - 1, 96).astype(int)); q = 1 / (((P[near][:, None] - Q[k][None]) ** 2).sum(-1) + (0.02 * W) ** 2) ** 2; cf = (q / q.sum(1, keepdims=True)) @ cg[k]
+        # (the mirror goes after the colour has turned: half a mirror over pale silver is a white rim)
+        at = (d <= max(min(0.003, 0.2 * W), np.sort(d)[min(15, len(d) - 1)])); at = at & (free[near] > 0.8) if (at & (free[near] > 0.8)).sum() >= 8 else at; step = lambda: round(float(np.median(np.linalg.norm(lab_rows(col[near][at]) - lab_rows(cm[i][at]), axis=1))), 2)     # (against the ground the fin is drawn in at that place, its marks left out; the texels on the line itself: 0.003 SL out, a short join is already half back to the coat)
+        was = step(); J[near] = np.maximum(J[near], w); wc = (w * free[near])[:, None]; col[near] = col[near] * (1 - wc) + cf * wc; metal[near] *= 1 - w ** 3; rough[near] = rough[near] * (1 - w) + fin_rough * w; st[nm] = dict(before=was, after=step(), read=bool(np.sort(d)[min(15, len(d) - 1)] <= 0.3 * W))     # (read: the map has texels on the line; a 64 px proof map has none inside a short join)
+    Image.fromarray((np.clip(rgba[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
+    return col, metal, rough, J, st
+
+
 def bake_body(B, uvr, res, out, fins=None):
     form, chart, rec, mesh = B.form, B.chart, B.rec, B.mesh; V, VN = B.V, B.VN; XEND = form.XEND
     sk = [k for k, t in enumerate(mesh.ftag) if t in SKIN_TAGS]          # skin faces only (the interior has its own texture)
@@ -441,9 +495,12 @@ def bake_body(B, uvr, res, out, fins=None):
     rough = rough0 + 0.18 * (1 - hh) * (wb if PA.get('silvery') else 1) + 0.1 * PW
     if LK: metal, rough = ao_style.material(LK, w_back, w_bel, PW)
     if LK and PA.get('grown') and G: metal = ao_style.pigment_metal(metal, PA['grown'], G, nb)    # melanophores over the mirror
+    JW = np.zeros(len(P))
+    mark_cover = np.max([np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for g in G], axis=0) if PA.get('grown') and G else None
+    if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover)
     # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),
     # relief steps and sampling (CC6)
-    COAT_STATS.update(skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=scale_lattice(la_, lb_)[0] * amp, col_ground=col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], off_bone=(PID == 0) | (PW < 0.02)))
+    COAT_STATS.update(skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=scale_lattice(la_, lb_)[0] * amp, col_ground=col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], off_bone=((PID == 0) | (PW < 0.02)) & (JW < 0.02)))     # (the gill opening's profile reads the coat, not a fin's join beside it)
     import json as _json
     _json.dump(COAT_STATS, open(os.path.join(out, 'coat_stats.json'), 'w'), indent=1)
 

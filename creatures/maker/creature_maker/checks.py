@@ -3303,6 +3303,9 @@ def gill_steps(gp):
     return worst if n else None       # too few texels per cell to compare (a coarse test bake): not measured
 
 
+JC1_DE = 5.0        # DEFAULT: colour step (dE) between a fin's painted foot and the skin it leaves (CC5's limit for the gill opening)
+
+
 def coat_skin_checks(out, rec, raw, stats=None, fstats=None):
     """CC1 fin colour seen vs record; CC2 dark marks dark (contrast, L*); CC3 scale-seated marks cover whole scales;
     CC4 back ground vs record; CC5 no step across the gill opening (colour, metalness, roughness); CC6 no hard relief steps. stats:
@@ -3350,6 +3353,9 @@ def coat_skin_checks(out, rec, raw, stats=None, fstats=None):
     elif gp:
         R['CC5_gill_step_dE_per_0.01SL'] = round(worst[0], 2); R['CC5_gill_step_material'] = round(worst[1], 3)
         R['CC5_pass'] = worst[0] <= CC5_DE and worst[1] <= CC5_MAT
+    if any(v.get('read', True) for v in (stats.get('join') or {}).values()):          # JC1: where a fin comes out of the skin the two wear one colour (maps.join_coat): no square tail cut, no stuck-on fin
+        R['JC1_join_dE'] = {k: v['after'] for k, v in stats['join'].items() if v.get('read', True)}; R['JC1_unjoined_dE'] = {k: v['before'] for k, v in stats['join'].items()}; R['JC1_not_read'] = [k for k, v in stats['join'].items() if not v.get('read', True)]     # (the map is too coarse to hold a texel on the line)
+        R['JC1_pass'] = all(v <= JC1_DE for v in R['JC1_join_dE'].values())
     if stats.get('relief_step_share') is not None:
         R['CC6_relief_step_share'] = round(stats['relief_step_share'], 5); R['CC6_centre_read_share'] = stats.get('relief_step_share_centre_read')
         R['CC6_min_texels_per_scale'] = stats.get('relief_min_texels_per_scale')
@@ -3401,6 +3407,10 @@ def planted_coat_skin(out, rec, raw):
             for c in r[1]:
                 if c is not None: c[3] += 0.3
         PL['CC5 (a metalness step at the gill opening)'] = not coat_skin_checks(out, rec, raw, s6, fs)['CC5_pass']
+    if 'JC1_pass' in base:
+        s8 = copy.deepcopy(st)
+        for v in s8['join'].values(): v['after'] = v['before']
+        PL['JC1 (the coat runs to the fin and stops)'] = not coat_skin_checks(out, rec, raw, s8, fs)['JC1_pass']
     if 'CC6_pass' in base and st.get('relief_step_share_centre_read') is not None:
         s7 = copy.deepcopy(st); s7['relief_step_share'] = st['relief_step_share_centre_read']
         PL['CC6 (relief read once per texel centre: r5 staircase)'] = not coat_skin_checks(out, rec, raw, s7, fs)['CC6_pass']
