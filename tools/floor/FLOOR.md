@@ -228,7 +228,7 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   but the form is wrong. R4: the superellipsoid METHOD is the root (same fault twice) -> reuse 0.10's frag_piece/branch_piece forms,
   band from rock feet only (not crags), D max ~15 cm, cover only in the first 0.4 m. Ask Fable before another rubble round.
 
-## The floor in the game (game_floor.py 0.2.0, 22 Dec 2026)
+## The floor in the game (game_floor.py 0.3.1, 22 Dec 2026)
 Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the ceiling stands on floor 0.8.0, the game drew its smooth sand tiles.
 - Build (the 0.8.0 generator is commit 320203a; put its tools/floor in a folder of its own, FLOOR08 below):
       python3 FLOOR08/layered_floor.py engine/godot/world_dress/lagoon_v8.json <style_nemo pieces> --out /tmp/floor08 --knolls drop --bounds=-19,-8,24,40
@@ -245,3 +245,8 @@ Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the c
   one on this floor (coral_rubble.glb) and the dress item is not built; the float check covers them; (2) the rocks' painted sand film (seat_y, a level band)
   hung over the lower sand as a pale wall: off with this floor; (3) faceted sand on steep banks near the camera: normals of the drawn mesh instead of the
   5 cm field's, and the near error bar 4 -> 1 mm.
+- Two levers on top, each its own pack folder (AO_FLOOR_LAYERS=<folder>), neither in the shipped pack; not judged yet:
+  --shed <coral rubble kit folder>: the rubble is broken coral under the colony that shed it (shed_rubble.py), in place of the made-up stones and the dress's
+      loose coral bits. 140 pieces in 4 piles, 259k triangles added in all. Shape checks 5 of 6: creases over 60 / 30 deg .045 / .22 miss their bars .01 / .12.
+  --lag: the sand carries the Blender floor's coarse-lag paint (COLOR_0 = the lag's dry paint, alpha = share of plain sand; ground_surface lag_vertex), under
+      the wet law. Its shell flecks and the meadow's dark bed are left out. 300k triangles added in all (the paint's bends need 7k more).

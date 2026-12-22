@@ -36,6 +36,7 @@ static func lay(dir: String, lagoon: Node3D, dress: DressCell, ground: Material)
 	f._take_out_tiles(lagoon)
 	f._hard = Node3D.new(); f._hard.name = "RockPavement"; lagoon.add_child(f._hard)   # beside the sand, not under it: whatever asks a collider's path "is this floor sand?" (shell beds, shot masks) must see rock
 	dress.stand_on(st)
+	if st.get("lag", false): ground = ground.duplicate(); (ground as ShaderMaterial).set_shader_parameter("lag_vertex", 1.0)   # its sand carries the coarse lag's paint
 	for nm in st.sand: f._piece(dir.path_join(nm), f, ground, false)
 	for nm in st.hard: f._piece(dir.path_join(nm), f._hard, dress.rock_material(), true)
 	print("LAYERED FLOOR ", dir, " ", f.stats)

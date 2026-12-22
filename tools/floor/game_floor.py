@@ -25,12 +25,13 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import Delaunay
 
-VERSION = '0.3.0'
+VERSION = '0.3.1'
 CELL = 0.4            # m: the level tiles' own vertex spacing
 LEVELS = 4            # 0.4, 0.2, 0.1, 0.05 m
 EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds
 FIT_M = 1.0           # m: rock fit eases out over this from a rock's foot
 TOL = (0.001, 0.012)  # m: height error allowed near a camera of the manifest / from TOL_R[1] on
+LAG_TOL = 0.08, 0.3     # share of plain sand, near and far from the cameras
 TOL_R = (6.0, 16.0)   # m
 LOOSE = ('kf_coral_rubble',)   # dress items made of loose pieces that were laid on the old sand banks: each piece is laid again on this floor
 BED = 0.45            # share of a loose piece's height bedded in what it lies on
@@ -130,6 +131,20 @@ def sand_points(H, X0, Z0, tol):
     return keep
 
 
+def srgb(c): return np.array([x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c])
+
+
+def lag_paint(fz):
+    """The coarse lag the current leaves (broken shell, coarser than the sand), as the Blender frame paints it (rig_floor.py floor_material: hashc,
+    rubc; the pale shell flecks, 4 % of the area, left out). Every step there mixes a paint into the plain sand, so the whole is
+    k x sand + c: returned as c / (1 - k) (linear, dry paint) and k (share of plain sand), both on the layout grid."""
+    w = np.stack([fz[k].astype(float) for k in ('pav', 'rub', 'hash', 'fine')]); t = w.sum(0); w = np.where(t > 1e-3, w / np.maximum(t, 1e-3), np.array([1.0, 0, 0, 0])[:, None, None])
+    lag = w[0] + w[2]; warm = 0.6 * fz['warm'].astype(float)      # bare rock lies under plates of its own; round them the floor is lag
+    k = w[3] + 0.55 * w[1] + lag * (1 - warm) * 0.5
+    c = (0.45 * w[1])[..., None] * srgb((0.62, 0.60, 0.54)) + (lag * (1 - warm) * 0.5)[..., None] * srgb((0.74, 0.71, 0.63)) + (lag * warm)[..., None] * srgb((0.80, 0.70, 0.55))
+    return c / np.maximum(1 - k, 1e-3)[..., None], k
+
+
 def boundary_loops(F):
     """Edges used by one face only, chained into loops of vertex indices (direction arbitrary: plates.py turns side faces one by one)."""
     e, n = np.unique(np.sort(F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0, return_counts=True); nb = {}; loops = []
@@ -165,6 +180,7 @@ def main():
     ap.add_argument('--floor', required=True); ap.add_argument('--manifest', required=True); ap.add_argument('--level', required=True)
     ap.add_argument('--pieces', required=True); ap.add_argument('--yaw', type=float, required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--shed', default='', help="coral rubble kit folder: rubble grown from the corals above it (shed_rubble.py) in place of the built floor's stones and the LOOSE items")
+    ap.add_argument('--lag', action='store_true', help='the sand carries the coarse lag: COLOR_0 = the lag\'s dry paint, alpha = share of plain sand (ground_surface lag_vertex)')
     ap.add_argument('--generator', default=os.path.dirname(os.path.abspath(__file__)))
     a = ap.parse_args(); t0 = time.time(); sys.path[:0] = [a.generator, os.path.dirname(os.path.abspath(__file__))]
     import trimesh, layered_floor as LF
@@ -202,6 +218,10 @@ def main():
     eyes = [c['at'] for c in cams]
     lx, ly = W.to_layout(XX, ZZ); de = np.min([np.hypot(lx - e[0], ly - e[1] - 2.0) for e in eyes], 0)   # 2 m in front: what a camera at 1 m sees
     keep = sand_points(H, X0, Z0, TOL[0] + (TOL[1] - TOL[0]) * sstep(*TOL_R, de))
+    if a.lag:
+        paint, k = lag_paint(fz); k = 1 - edge * (1 - k); gi = G.ij(lx, ly); at = lambda A: ndimage.map_coordinates(A, gi, order=1, mode='nearest')
+        inside = (lx > G.x0) & (lx < G.x1) & (ly > G.y0) & (ly < G.y1); K = np.where(inside, at(k), 1.0); PC = np.stack([at(paint[..., q] * (1 - k)) for q in range(3)], -1) / np.maximum(1 - K, 1e-3)[..., None]
+        keep |= sand_points(K, X0, Z0, LAG_TOL[0] + (LAG_TOL[1] - LAG_TOL[0]) * sstep(*TOL_R, de))    # points where the paint bends, too
     J, I = np.nonzero(keep); P2 = np.c_[xs[I], zs[J]]; T = Delaunay(np.c_[I, J].astype(float)).simplices
     q = np.c_[I, J][T].astype(float); ar = (q[:, 1, 0] - q[:, 0, 0]) * (q[:, 2, 1] - q[:, 0, 1]) - (q[:, 1, 1] - q[:, 0, 1]) * (q[:, 2, 0] - q[:, 0, 0])
     T = T[np.abs(ar) > 1e-6]; ar = ar[np.abs(ar) > 1e-6]; T[ar > 0] = T[ar > 0][:, ::-1]        # glTF: counter-clockwise seen from above (y up, x right, z toward us)
@@ -215,7 +235,7 @@ def main():
     n_sand = 0; files = []
     for k, t in enumerate(rep_t):
         f = T[owner == k]; u, inv = np.unique(f, return_inverse=True); nm = 'sand_' + t.replace('LG_floor_', '')
-        write(os.path.join(a.out, nm + '.glb'), V[u], inv.reshape(-1, 3), np.full((len(u), 4), (0.61, 0.59, 0.55, 1.0)), N[u], 'LG_floor_' + nm)
+        write(os.path.join(a.out, nm + '.glb'), V[u], inv.reshape(-1, 3), np.c_[PC[J[u], I[u]], K[J[u], I[u]]] if a.lag else np.full((len(u), 4), (0.61, 0.59, 0.55, 1.0)), N[u], 'LG_floor_' + nm)
         files.append(nm + '.glb'); n_sand += len(f)
     # sand as drawn, for the checks: the mesh surface at any point
     from scipy.interpolate import LinearNDInterpolator
@@ -223,7 +243,7 @@ def main():
     tri = Delaunay(P2); lin = LinearNDInterpolator(tri, V[:, 1])
     # hard pieces: the same lift as the sand they were built in
     out = dict(version=VERSION, builder=rep['version'], manifest=man['version'], anchor=[*W.o.tolist()], yaw_deg=round(a.yaw, 4), replaces=rep_t, sand=files,
-               drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
+               drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, lag=bool(a.lag), sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
     for nm, (Vl, F, C) in hard.items():
         x, y, zb = Vl.T; wx, wz = W.to_world(x, y)
         fi = G.sample(D - sand, x, y)          # fit (edge weight 1 here)
