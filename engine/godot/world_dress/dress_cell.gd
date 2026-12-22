@@ -29,6 +29,7 @@ var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] 
 ## the bake's UVs) and draws in look/rock_surface.gdshader (its vertex paint + baked form normal and AO + near grain); every other
 ## piece keeps the seabed material.
 const ROCK := "res://look/rock_surface.gdshader"
+const GROWN_WARM := Vector3(1.13, 0.968, 0.985)   # grown stone, a breath of rose at the same lightness: the locked garden's near stone is Lab a +4, b +1 where the coat's own paint gave a -2, b -2 (key view, 22 Dec)
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
 	"rock_grown": ["Rock_Grown", 0.60, 0.500, "Rock_Grown_Wall", 0.60, 0.500, 0.9],   # tools/reef_rock/skin_tile.py, for rocks that bring their own coat: calm where the sun grazes, soft hollows in the shade
@@ -208,7 +209,7 @@ func _baked_material(p: String) -> ShaderMaterial:
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
 	if grown:
-		m.set_shader_parameter("bake_bc", _image_tex(coat)); m.set_shader_parameter("use_bake_bc", 1.0)
+		m.set_shader_parameter("bake_bc", _image_tex(coat)); m.set_shader_parameter("use_bake_bc", 1.0); m.set_shader_parameter("coat_gain", GROWN_WARM)
 		if key == "rock": m.set_shader_parameter("bump_k", 1.0); m.set_shader_parameter("grain_shade_k", 1.0); m.set_shader_parameter("grain_px", Vector2(90, 200))   # its features are twice the old tiles' size: they read from about 1.5 m
 	_baked[p] = m
 	return m
