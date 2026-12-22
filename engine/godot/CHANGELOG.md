@@ -1,5 +1,16 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, lead): shade without dots
+- Critics named it in every set: "dot screen", "woven pattern", "speckled shade". Two causes, both fixed where they start.
+- The sun's soft shadow (adapters/godot/world_root.gd SUN_PANCAKE_M). Godot backs the shadow's camera off 20 m towards the sun, and its soft filter looks
+  for a caster in a circle as wide as the sun's cone over that whole depth: over a metre under our waves, with a dozen samples. Thin branches were missed on
+  most pixels, and a pixel that finds no caster is drawn in full sun. At 1 m the circle fits. Key view, stones under the front staghorn: the darkest tenth
+  goes from 41 to 31 L*, the pixel weave from 4.6 to 2.2. The heavier filter does less (34, 3.3) and costs more. AO_SHADOW_PANCAKE=20 is the old picture.
+  Limit: a caster more than about 10 m up still shades, with a soft edge narrower than true.
+- The sea fans' skin (look/seabed_surface.gdshader) is thinned with screen noise that stood still, so TAA had nothing to average and each fan was a sieve.
+  The noise now steps on each frame where frames are averaged (sea_god.y, as the god rays do), and holds still where they are not.
+- Tests: test_image_quality IQ6 (no screen noise stands still) and IQ7 (the run-up), each with a planted fault. Pictures: plans/look/dots_dec22/.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): the meadow rebuilt from scratch, now the default (AO_GRASS_STYLE=nemo_tile = the way back)
 - Two blind critics, letters swapped, on 1 m, 4 m and 15 m views: 6.5 and 6.5 against 4.0 and 4.5 for the old grass, better in all three.
 - Why every earlier meadow read as combed wire: one leaf stood on each point of an even field. Tape seagrass grows as a runner with a small sheaf of
