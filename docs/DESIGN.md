@@ -1,6 +1,6 @@
 # Alien Ocean: Design
 
-Version 1.1, 11 Dec 2026. This is the one design doc: lean on purpose. Detail lives in the linked docs, which open in the
+Version 1.2, 22 Dec 2026. This is the one design doc: lean on purpose. Detail lives in the linked docs, which open in the
 phone hub (https://claude.ai/artifact/EvoG2t9NgZib39bWsr47d5, built by project files tools/publish/docs_hub.py).
 **Decided** lines carry Gary's date; **proposed** lines are open (section 9). It replaces the Unreal-era design.md 0.9,
 a watch-only sim with no player and no goals (archived in Firebase, knowledge/design.md).
@@ -27,7 +27,9 @@ a watch-only sim with no player and no goals (archived in Firebase, knowledge/de
 5. **One unbroken journey.** No cuts, no loading screens; the camera leaves her only to go into her eyes.
 6. **Calm pressure, no combat.** Depth, dark, weather, time; no antagonists (27 Nov).
 7. **60 fps on the M1 Pro** at 1080p ([Fundamentals](#fundamentals)).
-8. **Sound design is a core pillar** (13 Dec): 1.0 includes sound, after the look; audio may be outsourced.
+8. **Good fish, from day 1** (22 Dec): fish quality is a core pillar, not a later polish.
+9. **Cave systems** (22 Dec): a main pillar; caves are where the world turns inward and vertical.
+10. **Sound design** (13 Dec): a core pillar; 1.0 includes sound, after the look; audio may be outsourced.
 
 ## 3. Setting and story
 
@@ -49,6 +51,10 @@ a watch-only sim with no player and no goals (archived in Firebase, knowledge/de
 ## 5. World
 
 - **Two levels for 1.0** (5 Dec): the calm lagoon slice and the streamed 4 x 4 km atoll. They share ground, water, light and settings.
+- **Open world map** (22 Dec, design now, build later): eleven places, not fewer: Home Water, Long Meadow, Coral Garden, Canyons, Giant Heads, Arch, Sandfall, Boneyard, Kelp, Cathedral, and the Blue Hole with its caves.
+- **A natural path** connects them (22 Dec): every place shows or leads to the next. The proposed route goes out along the sand river by daylight and home through the caves (proposed, not yet confirmed by Gary).
+- **Caves:** the 13-chamber system under the atoll, with rock locked 12 Nov, stays where it is.
+- **Verticality** adds complexity and gameplay (22 Dec): bowls, drops, the Sandfall, cave shafts and the Blue Hole are play spaces, not just views.
 - **Composition:** layout authored like a Japanese garden; life and wear grown.
 - **Water:** one water model at every depth, with art colours per depth (5 Dec).
 - **Detail:** [Streaming handover](#streaming-handover), [Deep water handover](#deep-handover), [Lagoon slice gaps](#slice-gaps).
