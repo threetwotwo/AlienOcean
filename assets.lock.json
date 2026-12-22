@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "d8a987468870c8bd83e0bb74d2427695",
+   "md5": "bdc08bf7f89a0d49ee27b49e12d03178",
    "bytes": 42849,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "d047dce1ab27ecdd4bc70b61232d00da",
+   "md5": "f9fdc6dd5e3491c614636fe201276eba",
    "bytes": 182844,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "b19cc4924fbcbc96399d3553224aa237",
+   "md5": "21adacd1a75dcab150570e2372416ec8",
    "bytes": 293888,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "e2358df7aa4e958cbdab50159010adbc",
-   "bytes": 559565,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "md5": "69c6814251ca67b5237e3978a03adcc6",
+   "bytes": 575719,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "25fff07bad1266f806f8eadb6daa0597",
-   "bytes": 2508,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "md5": "ccebb206eaf2ceacf64ba91d05364eb7",
+   "bytes": 2503,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
@@ -10876,6 +10876,48 @@
    "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t90_c4_v3_l2.res",
    "md5": "db7107898a57c672058229b194bcf3f6",
    "bytes": 11527,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c0_v1_l0.res",
+   "md5": "3d7aae5a338a2dfe9b072f5e12744424",
+   "bytes": 360678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c0_v1_l1.res",
+   "md5": "d211f6626611f52b8693e400a24a92b8",
+   "bytes": 90678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c0_v1_l2.res",
+   "md5": "16e679a1a311759c02e041b26f781bdf",
+   "bytes": 22278,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c1_v1_l0.res",
+   "md5": "06e001a8ea4bdf8de67683ed4003910a",
+   "bytes": 360678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c1_v1_l1.res",
+   "md5": "2b62f5c33be337b7c25078c65c560b83",
+   "bytes": 90678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c1_v1_l2.res",
+   "md5": "92a0d62da4503286cd0a1ab8ea977604",
+   "bytes": 22278,
    "store": "project files assets/world/reef/lib_v8e/meshes/",
    "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
   },
