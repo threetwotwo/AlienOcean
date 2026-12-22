@@ -4,6 +4,10 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fish that look at you, three stars rebuilt (22 Dec, fish thread)
+- Eyes: near fish follow a swimmer within 2.5 m for a few seconds at a time and glance about otherwise (fish/head_motion.gd 0.2.0 look(), school node `watch` for a scene's target, shader eye_gaze). Test S35.
+- Shipped with a close-up level each: bluestripe snapper (lutjanus_kasmira_nemo r1_dec22), clownfish (amphiprion_ocellaris_nemo r1_dec22, own record), bluefin trevally in its real colours (caranx_melampygus_nemo r3_dec22, supersedes r2_dec22).
+
 ## A fish mouth that opens like a real one (22 Dec, fish thread)
 - The open mouth looked like a duck's bill: the upper jaw was tied to one point of the lower lip and hardly turned. Now the mouth's corner slides forward along the lower jaw, the upper jaw swings upright and out, a skin closes the side, and the throat drops as one bag from a hinge further back (maker pose_head.py, pose.py; tests test_the_corner_slides_along_the_lower_jaw, test_the_throat_bar_drops...).
 - Heads move in the game without a skeleton: strike, yawn, startle, threat, curious look (maker head_clip.py, game fish/head_motion.gd), nearest fish levels only. tools/fish_close.gd AO_CLOSE_HEAD="feed@0.12" shows a moment.
