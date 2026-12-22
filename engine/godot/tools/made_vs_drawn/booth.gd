@@ -74,7 +74,7 @@ func _run() -> void:
 	if fault:                          # the first rock gone, two corals spoilt, the first real meadow tile as this run's AO_GRASS_STYLE draws it
 		var of := func(kind: String) -> Array: return subjects.filter(func(q): return q.group == kind).map(func(q): return String(q.id))
 		var corals: Array = of.call("dress/coral")
-		plants = {of.call("dress/rock")[0]: "gone", corals[0]: "shrunk", corals[1]: "one colour", of.call("dress/grass")[0]: "straps"}
+		plants = {of.call("dress/rock")[0]: "gone", corals[0]: "shrunk", corals[1]: "one colour", of.call("dress/grass").filter(func(q): return not _meadow.get(q, [1]).is_empty())[0]: "straps"}      # a bed the table leaves as bare sand has nothing to compare
 		subjects = subjects.filter(func(q): return plants.has(q.id)); rec["plants"] = plants; only = "the planted"
 	for s in subjects:
 		if not fault and only != "" and not Array(only.split(",")).any(func(t): return t in String(s.id)): continue
