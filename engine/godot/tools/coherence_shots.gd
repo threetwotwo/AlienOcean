@@ -8,6 +8,7 @@
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 5 --script res://tools/coherence_shots.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
 ## 0.3.0 (13 Dec): the school camera backs off by the school's own spread, no fish of any school nearer than 4 m.
+## 0.10.0 (22 Dec): AO_COH_PARTS=1 ranks what every part of a view takes to draw (cost.json, see PartGroups below).
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
 ## 0.5.0 (13 Dec): MSAA off by default. With 4x MSAA every silhouette against water got a dotted 1-px bright rim and rock detail
 ##        read softer; the game has no MSAA (FSR1 + TAA). Key A/B: papers/process/coherence/style_a1/a15/msaa_rim_ab.png.
@@ -201,6 +202,7 @@ func _process(_d: float) -> bool:
 				if OS.get_environment("AO_COH_ROAM") != "": g.girl.visible = false
 				if OS.get_environment("AO_COH_SCAN") == "1": stage = "scan"; _scan()
 				else: _next_view()
+		"parts": _parts_step()
 		"beauty", "ab", "ba", "mask", "depth":
 			wait -= 1
 			if stage == "beauty" and (settle - wait) in ladder and wait > 0 and not root.disable_3d: RenderingServer.frame_post_draw.connect(_save.bind("%s_f%d" % [views[vi][0], settle - wait], stage), CONNECT_ONE_SHOT)
@@ -215,16 +217,47 @@ func _process(_d: float) -> bool:
 ## What the view costs to draw (the frame before the one saved): triangles and draw calls, eye and sun shadows. Written to cost.json.
 var cost := {}
 func _count_cost(name_: String) -> void:
-	var vp := root.get_viewport_rid(); var R := RenderingServer; var c := {}
-	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
-		c[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
-		c[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	var R := RenderingServer; var c := _counts()
 	if g.world_root != null:   # the light's state for this view: two views of one place that differ in shade can be told apart
 		var wr = g.world_root
 		c["light"] = {"sdfgi": wr.env.sdfgi_enabled, "ambient": wr.env.ambient_light_energy, "amb_sky": R.global_shader_parameter_get("water_amb_sky"), "amb_ref": str(R.global_shader_parameter_get("water_amb_ref")),
 			"under": wr.last.get("under"), "ev100": wr.last.get("ev100"), "eye": str(g.cam.global_position)}
 	cost[name_] = c
 	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
+
+## 0.10.0 (22 Dec, 60 fps thread): AO_COH_PARTS=1: after a view's picture, every part the level draws is hidden in turn
+## (tools/perf_runner/part_groups.gd) and what it takes is written to cost.json under the view's "parts". About
+## 2 frames a part; the picture is taken first and is not touched.
+const PartGroups := preload("res://tools/perf_runner/part_groups.gd")
+var parts_on := OS.get_environment("AO_COH_PARTS") == "1"
+var _pg := {}; var _pk := []; var _pi := 0; var _pw := 0; var _p_before := {}
+func _counts() -> Dictionary:
+	var vp := root.get_viewport_rid(); var R := RenderingServer; var c := {}
+	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
+		c[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		c[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	return c
+func _parts_begin() -> void:
+	stage = "parts"; _pg = PartGroups.collect(root); _pk = _pg.keys(); _pi = 0; _pw = 0; _p_before = _counts()
+	cost[views[vi][0]]["parts"] = {}
+func _parts_step() -> void:
+	# the world is held, so one set of counts serves every part. A frame's counts can be read once the next one has begun: hide, read
+	# three frames on, show it and hide the next. At the end everything is back and must count as at the start.
+	if _pw < 3:
+		if _pw == 0 and _pi < _pk.size(): PartGroups.show(_pg[_pk[_pi]], false)
+		_pw += 1; return
+	var now := _counts()
+	if _pi < _pk.size():
+		var d := {}
+		for k in now: d[k] = _p_before[k] - now[k]
+		cost[views[vi][0]].parts[_pk[_pi]] = d
+		PartGroups.show(_pg[_pk[_pi]], true); _pi += 1
+		if _pi < _pk.size(): PartGroups.show(_pg[_pk[_pi]], false)
+		_pw = 1 if _pi < _pk.size() else 0
+		return
+	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
+	print("PARTS ", views[vi][0], " ", _pk.size(), " counts at the end ", "as at the start" if now == _p_before else "MOVED: %s, were %s" % [now, _p_before])
+	_restore(); _start("mask", 3)
 
 func _hold() -> void:
 	## 0.6.0 (20 Dec): hold the world with the GAME's own pause (SimClock.paused, as the Options menu: GameRoot then skips the
@@ -345,6 +378,7 @@ func _advance() -> void:
 	elif stage == "ab":
 		_ab_count(ab + " flipped"); _flip(); _start("ba", settle)
 	elif stage == "ba": _ab_count(ab + " as built again"); _restore(); _start("mask", 3)
+	elif stage == "beauty" and parts_on and not root.disable_3d: _parts_begin()
 	elif stage == "beauty": _restore(); _start("mask", 3)
 	elif stage == "mask": _restore(); _start("depth", 3)
 	else: _restore(); _next_view()
