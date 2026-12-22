@@ -12,6 +12,14 @@ day the milestone was reached.
 - Corals nearer than a few metres throw the sun shadow of their simpler level 2, not of the full shape (reef_cell.gd _light_copy; AO_REEF_SHADOW_COPY=0 = as before): close to the reef the shadows took more triangles than the picture.
 - Bars raised in test_lagoon_reef with the key frame lead's word quoted there: 700k triangles drawn (was 400k), 450 draw calls (was 350). Neither has been timed on the Mac.
 - Supersedes reef v113 (cells_lagoon_v8_v113, lib_kit), floor pack v093_l0427, the bommies of 0.4.27, and layouts 0.4.28 and 0.5.0.
+## A clear sky no longer looks cloudy in the water's surface (22 Dec, "Perfect the lagoon water and light")
+Gary 22:08Z: "Water surface should be physically correct if there are no clouds then it should not look like there are clouds."
+- The bright patches in the surface seen from below were invented: PR 455 tilted it with long waves of slope 0.3 that are not in the sea (AO_UNDER_GLIM, _SKY, _ROUND), to echo the locked garden picture's bright spots. Deleted, not turned down. Sky shows only where a real ripple turns inside the critical angle: none of it looking up less than 25 degrees, all of it from about 45.
+- By day the ripples keep their full slope in the mirror (AO_UNDER_NEAR 1, was 0.7) and the round window of sky its own rippled edge (AO_UNDER_EDGE 0, was softened).
+- tests/test_clear_sky_surface.gd holds it, with a steep swell as its planted fault. tools/look_box.gd: camera "window" (from below, up into the sky).
+- The surface sends back the lit sand and the reef in their own light: turquoise over the lagoon's 2.4 m, blue where the water is deep. PR 455 had tinted it blue and dimmed it (AO_UNDER_HUE 0.7, AO_UNDER_SAND 0.8, AO_MIRROR_K 0.8, AO_UNDER_NET 0.8; all at their true value now). Gary, shown both, 22:36Z: "Turquoise for this scene would look good".
+- Still short of a true mirror: fish and the girl are missing in it, and the reef in it is read from a map seen from above (flanks guessed, small corals lost). Next.
+
 ## Softer sea fans (22 Dec, hero corals thread)
 - hero_fan.py 0.3.0 grows a fan as clear ribs from the foot with a net between them: openings longer than wide (108 on the rose fan, 139 before), twigs 1.4 times thicker (6.2 mm half width; 8 mm on the 2 m fan), corners rounded by the skin. Two blind judges had called the old ones "thin wire meshes, noisy against the soft reef"; a first try with even openings and no clear ribs read as trellis. Violet is lighter.
 - hero_far.py 0.2.0: from 14 m and 24 m a fan is the same crown grown again as a coarser net of thicker twigs, not single lines.

@@ -12,6 +12,7 @@ extends Node3D
 
 static var MATS := ["res://assets/world/reef/lib/reef.tres"]   # one material (a loader may point it at its own lib before the first cell: test_level AO_REEF_LIB): each MultiMesh carries its own detail window (instance uniform reef_win)
 const BUDGET_MS := 0.3
+const FILLING := &"solid_filling"   # the group of what is still putting its colliders in: whoever fits itself to the still world waits for it (GrassField, MeadowBeds)
 @export var shapes: Array[Shape3D] = []            # shared hull shapes (mesh frame) + one unit sphere
 @export var hard_xf: PackedFloat32Array            # 13 floats a hard colony: basis columns (9, scaled), origin (3), shape index
 @export var soft_xf: PackedFloat32Array            # 5 floats a soft colony: centre (3), radius, shape index (the unit sphere)
@@ -96,6 +97,7 @@ func _ready() -> void:
 		_eye_owner = get_instance_id()     # no streamed ground (a test scene): one cell drives the eye from the camera
 	_rids.resize(draw_mm.size()); _rids.fill(RID()); _sh_rids.resize(_rids.size()); _sh_rids.fill(RID())
 	_sort(_eye())
+	if _next < _chunk_order.size(): add_to_group(FILLING)
 	_shade_init()
 	var v0 := _view()
 	_set_fpx(v0)
@@ -393,7 +395,9 @@ func fill(budget_ms: float) -> bool:
 				ps.area_add_shape(area, shapes[int(soft_xf[o + 4])].get_rid(), global_transform * Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * soft_xf[o + 3]), Vector3(soft_xf[o], soft_xf[o + 1], soft_xf[o + 2])))
 			ps.area_set_space(area, space); _bodies.append(area)
 		if budget_ms >= 0.0 and (Time.get_ticks_usec() - t0) / 1000.0 >= budget_ms: break
-	return _next >= _chunk_order.size()
+	if _next < _chunk_order.size(): return false
+	if is_in_group(FILLING): remove_from_group(FILLING)
+	return true
 
 func _terrain() -> TerrainCells:
 	var n := get_parent()

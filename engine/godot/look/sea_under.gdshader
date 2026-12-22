@@ -65,9 +65,6 @@ global uniform float water_under_fold;
 global uniform float water_under_calm;
 global uniform float water_under_sand;    // the lit floor's share in the mirror overhead (an art lever, 1 = true): less of it and the surface keeps the water's own clean blue, as over deeper water (the locked garden key frame: L* 53, not 75)
 global uniform float water_under_hue;     // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)
-global uniform float water_under_sky;     // the brightness of the windows the long waves open (art: pale, not white)
-global uniform float water_under_round;   // 1: the sky opens where the long waves crest, in round patches; 0: along their slopes, in strips
-global uniform float water_under_glim;    // the slope (root mean square) of the long waves that open windows of sky (an art gain: the sea itself is calmer), 0 = none
 global uniform float water_under_net;      // the light net in the mirrored sand (AO_UNDER_NET): 1 = as strong as on the sand itself, 0 = its mean
 global uniform float water_under_facets;
 global uniform float water_mirror_k;    // the contrast of the reef's image in the surface (AO_MIRROR_K): 1 = its true light; under 1 it is laid over the open mirror and never goes darker than the water
@@ -91,18 +88,7 @@ void fragment() {
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
 	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, max(water_under_lp, water_under_calm * max(length(wi - cam) - 5.0, 0.0)), sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
-	// windows of sky on the surface near the viewer (the garden key frame, Gary's locked look 22 Dec: "bright patches of sky on the surface"): the sun map's
-	// long waves tilt the underside past the critical angle here and there, over the same water that lays the bright patches on the sand
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
-	float own = 1.0, win_k = 1.0, win_soft = 0.0;                     // the opened windows' brightness and the softness of their edge
-	if (water_under_glim > 0.0) {
-		vec2 tilt = water_under_glim * mix(sun_slope(vec2(wi.x, -wi.y)), -normalize(I.xy + vec2(1e-5, 0.0)) * 1.4 * max(sun_wave(vec2(wi.x, -wi.y)), 0.0), water_under_round) * smoothstep(0.1, 0.32, I.z);   // only where the eye looks up at 6 to 19 degrees or more: flatter, any patch on a level surface is squeezed into a streak
-		S.xy += tilt;
-		// 1 = Snell's window over the viewer, which keeps its true light, and everywhere once the opened windows are gone (they go with the direct sun: at
-		// sunset the last trace of them still softened the window's edge, and white spread over the surface)
-		own = mix(1.0, smoothstep(-0.1, 0.15, 1.0 - 1.7689 * (1.0 - I.z * I.z)), min(water_under_glim * 10.0, 1.0));
-		win_k = mix(water_under_sky, 1.0, own); win_soft = 0.04 * (1.0 - own);
-	}
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
@@ -119,7 +105,7 @@ void fragment() {
 	float m0 = 1.0 - 1.7689 * (1.0 - cim * cim);
 	vec2 gm = 3.5378 * cim * (-I.xy - cim * S.xy / lenN) / lenN;
 	float sg = sqrt(0.496 * max(S.z, 0.0) * dot(gm, gm) + 0.0833 * fm * fm) + 1e-6;
-	if (water_style > 0.5 && water_style < 1.5) sg = sg * (1.0 + 1.5 * water_under_edge) + 0.02 * water_under_edge + win_soft;   // style A: a soft Snell's window edge, no hard bright blobs at its rim
+	if (water_style > 0.5 && water_style < 1.5) sg = sg * (1.0 + 1.5 * water_under_edge) + 0.02 * water_under_edge;   // style A: a soft Snell's window edge, no hard bright blobs at its rim
 	float cov = 1.0 / (1.0 + exp(-clamp(1.702 * m0 / sg, -30.0, 30.0)));
 	float mp = clamp(0.5 * (m0 + sqrt(m0 * m0 + 0.6366 * sg * sg)) / max(cov, 1e-4), 0.0, 1.0);
 	float cie = sqrt(clamp(1.0 - (1.0 - mp) / 1.7689, 0.0, 1.0));
@@ -132,7 +118,6 @@ void fragment() {
 	// (critique 27 Nov). Inside the window this is refract() exactly; the window's own edge is still cov's.
 	float cni = dot(Nm, I);
 	vec3 Tn = normalize(1.33 * I - (1.33 * cni + sqrt(max(1.0 - 1.7689 * (1.0 - cni * cni), 0.0))) * Nm);
-	if (water_under_glim > 0.0) Tn = normalize(vec3(Tn.xy, max(Tn.z, 0.05 * (1.0 - own))));   // a window the long waves open at a shallow angle: its ray could leave below the horizon, where the sky is black (a dark sliver, 22 Dec)
 	float tok = 1.0;
 	// 0.4.0: what stands above the water along the refracted ray: the ray marched up out of the water through the screen's
 	// depth (look/sea_march.gdshaderinc, the same march the top side uses), inside Snell's window only (outside it Tn is
@@ -141,11 +126,11 @@ void fragment() {
 	// is added once, below
 	float obj = 0.0;
 	vec3 obj_c = vec3(0.0);
-	if (cov > 0.02 && own > 0.02 && (sea_prof & 8) == 0) {   // (the windows the long waves open show sky alone: their flat rays met the rock tops at the waterline, dark crumbs in the sky)
+	if (cov > 0.02 && (sea_prof & 8) == 0) {
 		vec2 ou; vec3 oocc;
 		// 0.5.0: deterministic steps; hits only on what stands above the water (sea_march 0.3.0)
 		float to = sea_march(wi, Tn, min(4.0 / max(Tn.z, 0.1), 30.0), 8, 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, -1.0, 0.05, ou, oocc);
-		if (to > 0.0) { obj = own; obj_c = textureLod(screen_tex, ou, 0.0).rgb / max(water_exposure, 1e-6); }
+		if (to > 0.0) { obj = 1.0; obj_c = textureLod(screen_tex, ou, 0.0).rgb / max(water_exposure, 1e-6); }
 	}
 	// art lever (sea_under_ghost, 0 = physical): outside the window what stands just above the water shows faintly
 	float ghost = 0.0;
@@ -175,7 +160,7 @@ void fragment() {
 	}
 	// the whitecaps from below (tank v374): foam lets dull daylight through in place of the window's sky and sun
 	SeaFoam fo = sea_foam_read_j(still, wi, cam, nq, TIME, sj0, sj1, sjl);
-	acc = sea_foam_under_window(fo, acc) * win_k;
+	acc = sea_foam_under_window(fo, acc);
 	// the mirror (v67 UnderPhys): the water's glow along the reflected ray + the floor where it lands. v73 (S-B): where the
 	// ray really lands, marched over the floor map (6 steps, then the crossing interpolated), within 30 m and where the
 	// mirror counts (R > 0.06); its colour from the map. Outside the map: the still floor (v67's site depth).

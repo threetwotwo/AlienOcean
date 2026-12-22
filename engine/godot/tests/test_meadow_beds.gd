@@ -77,6 +77,12 @@ func _run() -> void:
 				if keep: kept += 1; if i >= s.mm.visible_instance_count: short += 1
 	_say(short == 0 and drawn < 2.2 * kept, "B3 left out although the shader keeps it: %d of %d; drawn %.2f of what is seen" % [short, kept, float(drawn) / kept], "late" in args)
 	_say(b.over(xf * Vector3(2, 1, 2)) and not b.over(xf * Vector3(30, 1, 2)) and b.reach.has_point(xf * Vector3(2, 1, 2)), "B5 a swimmer over the bed is felt, one elsewhere is not")
+	# B7: a square something swims through has a place in the leaves' memory while it does, holding its own leaves, and gives it back
+	var ch := GrassField.LeafChain.new(); g.chain = ch; var mv := GrassField.LeafMovers.new(); var way := AABB(Vector3(-50, -9, -50), Vector3(100, 18, 100)); var sp := {"p": xf * Vector3(3.0, 0.4, 3.0)}; mv.parts_fn["girl"] = func(): return [[sp.p, sp.p, 0.1]]
+	mv.tick(); mv.frame(0.02, 1.0, sp.p, [way], way); b.touch(mv, 0.0); var held: int = b._held.size(); var own := true
+	for s in b._held: var r: PackedFloat32Array = s.rows.decompress(int(s.n) * 80, FileAccess.COMPRESSION_ZSTD).to_float32_array(); own = own and r == s.leaves and int(r[(int(s.n) - 1) * 20 + 6]) == int(s.n) - 1
+	sp.p += Vector3(40, 0, 0); mv.tick(); mv.frame(0.02, 1.0, sp.p, [way], way); b.touch(mv, 1.0); var still: int = b._held.size(); b.touch(mv, Beds.STAY + 0.1); g.chain = null
+	_say(held >= 1 and held <= 9 and own and still == held and b._held.is_empty() and ch.used == 0, "B7 squares in the leaves' memory while something swims there: %d, a second later %d, then %d" % [held, still, b._held.size()])
 	var gp := GrassField.new(); gp.style = GrassField.STYLES["ribbon"]; gp.set_process(false); root.add_child(gp); gp.lie_with(LagoonCurrent.new()); gp.adopt(none); var there: bool = gp.open_beds(Transform3D.IDENTITY, "Garden, locked look", "res://world_dress/garden_plants.bin"); n = 0
 	while there and not gp.beds.done() and n < 600: await physics_frame; n += 1
 	_say(there and gp.beds.done() and gp.beds.stats.grown > 1000 and absf(gp.comb.length() - 1.0) < 1e-3, "B6 the garden's plants, in a level without meadow tiles: %s" % [gp.beds.stats if there else "did not open"])
