@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A sunnier lagoon with its full colour (22 Dec, key frame lead)
+- Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
+- The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).
+- AgX, the curve that turns light into screen colours, greys what it brightens and needs a "look" after it. The lagoon now has one: FILM_CON 1.4 (was 1.25), FILM_SAT 1.45 (was 1.02). In full sun, under water, in the lagoon only; the air, dusk, grey days, night and the deep are unchanged (tests/test_lagoon_finish.gd).
+- AO_SUN_EV=0.55 AO_FILM_CON=1.25 AO_FILM_SAT=1.02 = the look before.
+
 ## The lagoon floor next to rock and under corals (22 Dec, lagoon floor thread)
 - Broken coral: twos and threes in the lee of rock, each piece still a forked branch or a broken edge, a quarter buried (shed_rubble.py 0.5.0).
 - A coral on open sand stands on a low dome of old reef grown by the rock maker, widest under the sand, knobs on its flanks (low_heads.py 0.2.0, coral_base.py 0.3.0).
