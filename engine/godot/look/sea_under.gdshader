@@ -52,6 +52,7 @@ global uniform float water_mirror_fe;   // the floor mirror at its true energy (
 global uniform float water_under_far;
 global uniform float water_under_near;
 global uniform float water_under_edge;
+global uniform float water_under_lp;     // the shortest reach of water the underside reads, m (look/sea_waves sea_slope_j): larger, calmer shapes
 // 1 = a mirrored ray turned up by a steep facet folds back down (it meets the surface again), and the waves too small for the pixel tilt the
 // mean ray by their own slope; 0 = held just under level, as before: such facets read the far horizon and drew dark streaks
 global uniform float water_under_fold;
@@ -74,7 +75,7 @@ void fragment() {
 	if ((sea_prof & 1) != 0) { ALBEDO = vec3(0.02, 0.08, 0.12) * water_exposure; } else {   // profiling: flat (the whole shading below is the else branch)
 	vec3 cam = sea_isl(CAMERA_POSITION_WORLD);
 	vec3 sj0, sj1; vec2 sjl;
-	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
+	vec3 S = sea_slope_j(wi.xy, still, wi, cam, fine3, water_under_lp, sj0, sj1, sjl);   // + cascades 0-1's squeeze for the foam (sea speed thread)
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));

@@ -12,6 +12,8 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, world_vertex_coords;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
+varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/water_sway.gdshaderinc"
@@ -173,7 +175,8 @@ void fragment() {
 	float z = max(water_y - wpos.y, 0.0);
 	if (water_fill_ao > 0.5) {
 		AO = min(AO, screen_ao(SCREEN_UV));   // CORTAO when on (look/screen_ao.gdshaderinc)
-		ALBEDO *= w_fill_ratio(z, 0.8);
+		v_fr = w_fill_here(wpos, vec3(0.447, 0.775, 0.447), z, 0.8);   // blades look all round, mostly up (n.n = .2, .6, .2)
+		ALBEDO *= v_fr;
 	} else {
 		EMISSION = ALBEDO * AO * w_fill(z, 0.8);
 		AO = 0.0;
@@ -191,7 +194,7 @@ void light() {
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }   // a local light (the test lamp): only the water between
 #endif
 	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
+	if (water_fill_ao > 0.5) fr = v_fr;
 	// wrapped diffuse (thin blades take light on both faces) + the backlight path Godot adds from BACKLIGHT
 	float nl = dot(NORMAL, LIGHT);
 	float wrap = clamp((abs(nl) + 0.35) / 1.35, 0.0, 1.0);

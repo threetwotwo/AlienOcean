@@ -14,6 +14,8 @@ shader_type spatial;
 render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/reef_light.gdshaderinc"
+varying vec3 v_fr;   // the fill ratio ALBEDO carries; light() takes it back out
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/style_light.gdshaderinc"
@@ -57,7 +59,8 @@ void fragment() {
 	vec3 nemo_b = ALBEDO * w_nemo_bounce(z, 2.0 * up - 1.0);   // before the fill ratio scales ALBEDO (as body_surface)
 	if (water_fill_ao > 0.5) {
 		AO = ao_open(min(AO, screen_ao(SCREEN_UV)), ALBEDO);
-		vec3 fr = w_fill_ratio(z, up);
+		vec3 fr = w_fill_here(wpos, normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz), z, up);
+		v_fr = fr;
 		ALBEDO *= fr;
 		SPECULAR = 0.1 * clamp(dot(fr, vec3(0.2126, 0.7152, 0.0722)), 0.0, 1.0);
 		EMISSION = w_rim;     // (A5) the same absolute water fill the non-AO path emits
@@ -75,7 +78,7 @@ void light() {
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }
 	vec3 fr = vec3(1.0);
-	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);
+	if (water_fill_ao > 0.5) fr = v_fr;
 	float nl = dot(NORMAL, LIGHT);
 	float ndl = clamp(nl, 0.0, 1.0);
 	vec3 lk = ATTENUATION * LIGHT_COLOR / PI * corr / fr;

@@ -6,9 +6,10 @@ Game: look/water_physics w_glow + sand or mirror through the path, as underwater
 Both give the radiance along a vertical line of the picture, from an eye 1.2 m above the sand, per band.
 
 PASS: within 10 % in green and blue at every angle, for scattering x1, x2.5 and x4 (red is under 3 % of the light past 10 m and is only printed).
-Result 22 Dec: 1-6 % in green and blue. So a band at the horizon is not the haze formula's: it came from the colour repaint laid over it
-(w_nemo) and from water set as clear as open ocean (b(550) 0.04 /m; reef lagoons measure 0.09-0.27).
-Run: python3 tools/lagoon_light_check.py [scat_k] [cdom]   (about 5 s)
+Result 22 Dec: the haze as it was (--old) is 6-9 % short at the horizon in today's water, 12-19 % at x4, and 60-70 % too red; with the two
+missing steps (water_physics water_glow_exact) 1-9 %, red within 27 %. So the navy band was never the haze formula's: it came from the
+colour repaint laid over it (w_nemo) and from water set as clear as open ocean (b(550) 0.04 /m; reef lagoons measure 0.09-0.27).
+Run: python3 tools/lagoon_light_check.py [--old] [scat_k] [cdom]   (under 1 s)
 """
 import sys
 import numpy as np
@@ -57,13 +58,16 @@ def exact(a, b, rho, kd, nz=49):                 # one band: radiance at the eye
     k = int(round(EYE / dz)); return Lu[k], Ld[k]
 
 # --- the game's closed form ---
+EXACT = '--old' not in sys.argv                  # water_physics water_glow_exact
+
 def glow(dy, z, L, a, b, rho, kd):
     bb = b * (1 - F); c = a + bb; ku = kd * MUS / .75
+    again, rise = (1 / (1 - .5 * bb / c), np.exp(-2 * c * (H - z))) if EXACT else (1., 1.)
     G = lambda k: (1 - np.exp(-np.clip(k * L, -60, 60))) / k
     Wd = np.clip(.5 + 1.04 * -dy / (abs(dy) + 2.13), 0, 1); ph = (1 - GP * GP) / (4 * np.pi * (1 + GP * GP - 2 * GP * dy * MUS) ** 1.5)
     E = ES * np.exp(-kd * H) + EK * np.exp(-ku * H)
-    return bb * (ES * np.exp(-kd * z) / MUS * ph * G(c - kd * dy) + (EK * np.exp(-ku * z) * (1 - Wd) * G(c - ku * dy)
-        + E * rho * np.exp(-ku * (H - z)) * Wd * G(c + ku * dy)) / np.pi)
+    return again * bb * (ES * np.exp(-kd * z) / MUS * ph * G(c - kd * dy) + (EK * np.exp(-ku * z) * (1 - Wd) * G(c - ku * dy)
+        + E * rho * rise * np.exp(-ku * (H - z)) * Wd * G(c + ku * dy)) / np.pi)
 
 def game(dy, a, b, rho, kd):
     c = a + b * (1 - F); ku = kd * MUS / .75; sand = (ES * np.exp(-kd * H) + EK * np.exp(-ku * H)) * rho / np.pi
@@ -73,7 +77,8 @@ def game(dy, a, b, rho, kd):
     return top * np.exp(-c * L) + glow(dy, EYE, L, a, b, rho, kd)
 
 def main():
-    k0 = float(sys.argv[1]) if len(sys.argv) > 1 else .8; cdom = float(sys.argv[2]) if len(sys.argv) > 2 else .015
+    v = [float(x) for x in sys.argv[1:] if x != '--old'] + [None, None]
+    k0 = .8 if v[0] is None else v[0]; cdom = .015 if v[1] is None else v[1]
     bad = 0
     for m in (1., 2.5, 4.):
         a, b = water(k0 * m, cdom); kd = float(((a + b * .019) / MUS) @ LUM)     # the light's way down is one neutral loss (light_neutral)

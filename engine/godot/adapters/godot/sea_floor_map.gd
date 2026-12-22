@@ -33,6 +33,13 @@ var _pending := 0
 var _env: Environment
 var frozen := false            # no more captures (tools/perf_runner/teleport_stress.gd isolates the hang with it)
 var _dirty := false            # the light changed (WorldRoot.apply): capture again where we are
+## the undersides (reef light, 22 Dec): a third capture from 0.15 m over the lagoon's floor looking UP: the lowest underside over each point
+## (y = r / g; alpha 0 = nothing above: open water, or the inside of a rock that stands on the floor; u is mirrored). Only for look/reef_light
+static var UNDER_ON := OS.get_environment("AO_REEF_LIGHT") == "1"
+static var floor_level := 0.0  # world y of the lagoon's floor (WorldRoot)
+var _vp_u: SubViewport
+var version := 0               # + 1 when a capture is ready (reef light draws again from it)
+var mean_nits := Vector3.ZERO  # the floor's mean radiance (water_floor_mean), 0 until the first read back
 
 func _init() -> void:
 	name = "SeaFloorMap"
@@ -46,7 +53,7 @@ func _init() -> void:
 	attr.exposure_aperture = 22.0; attr.exposure_shutter_speed = 1.0 / (1.2 * 22.0 * 22.0); attr.exposure_sensitivity = 100.0
 	attr.exposure_multiplier = 1.0
 	WorldRoot.no_dof(attr)   # deep focus: no depth-of-field pass in the captures either
-	for k in 2:
+	for k in (3 if UNDER_ON else 2):
 		var vp := SubViewport.new()
 		vp.size = Vector2i(res, res); vp.use_hdr_2d = true; vp.transparent_bg = true
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -56,10 +63,12 @@ func _init() -> void:
 		cam.near = 0.05; cam.far = ALTITUDE + 100.0
 		cam.environment = env; cam.attributes = attr; cam.compositor = Compositor.new()
 		cam.cull_mask = 0xFFFFF & ~(1 << (SEA_LAYER - 1)) & ~(1 << (PASS_LAYER - 1)) & ~(1 << (EYE_LAYER - 1)) & ~(1 << (MOVER_LAYER - 1))
-		if k == 1: cam.cull_mask |= 1 << (PASS_LAYER - 1)
+		if k >= 1: cam.cull_mask |= 1 << (PASS_LAYER - 1)
+		if k == 2: cam.near = 0.02; cam.far = 80.0
 		vp.add_child(cam); add_child(vp); _cams.append(cam)
 		if k == 0: _vp_alb = vp
-		else: _vp_h = vp
+		elif k == 1: _vp_h = vp
+		else: _vp_u = vp
 	var q := MeshInstance3D.new(); q.name = "FloorHeightPass"
 	var qm := QuadMesh.new(); qm.size = Vector2(2, 2); q.mesh = qm
 	var mat := ShaderMaterial.new(); mat.shader = load("res://look/sea_floor_height.gdshader"); q.material_override = mat
@@ -67,6 +76,8 @@ func _init() -> void:
 	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	q.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 	_cams[1].add_child(q)
+	if UNDER_ON:   # the same height pass for the camera that looks up
+		var q2 := q.duplicate() as MeshInstance3D; q2.name = "FloorUnderPass"; _cams[2].add_child(q2)
 
 static func declare_globals() -> void:
 	if Engine.has_meta("floor_map_globals"): return
@@ -129,16 +140,30 @@ func follow(eye: Vector3) -> void:
 	if _pending == 0:
 		_dirty = false
 		centre = (c / snap_m).round() * snap_m
-		for cam in _cams:
+		for cam in _cams.slice(0, 2):
 			cam.global_transform = Transform3D(Basis.looking_at(Vector3.DOWN, Vector3.FORWARD), Vector3(centre.x, ALTITUDE, centre.y))
 		_vp_alb.render_target_update_mode = SubViewport.UPDATE_ONCE
 		_vp_h.render_target_update_mode = SubViewport.UPDATE_ONCE
+		if _vp_u != null:
+			_cams[2].global_transform = Transform3D(Basis.looking_at(Vector3.UP, Vector3.FORWARD), Vector3(centre.x, floor_level + 0.15, centre.y))
+			_vp_u.render_target_update_mode = SubViewport.UPDATE_ONCE
 		_pending = 2
 		return
 	_pending -= 1
 	if _pending == 0:
 		RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
+		version += 1
 		_floor_mean()
+
+## the three captures as RenderingDevice textures: light, tops, undersides (empty while one is missing)
+func rd_maps() -> Array:
+	if _vp_u == null: return []
+	var o := []
+	for vp in [_vp_alb, _vp_h, _vp_u]:
+		var r := RenderingServer.texture_get_rd_texture(vp.get_texture().get_rid())
+		if not r.is_valid(): return []
+		o.append(r)
+	return o
 
 var _mean_pending := false
 
@@ -185,5 +210,5 @@ func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 			elif bpp == 16: c = Color(data.decode_float(i), data.decode_float(i + 4), data.decode_float(i + 8), data.decode_float(i + 12))
 			else: c = Color(data[i] / 255.0, data[i + 1] / 255.0, data[i + 2] / 255.0, data[i + 3] / 255.0)
 			if c.a > 0.5: sum += Vector3(c.r, c.g, c.b); n += 1
-	var m := sum / maxf(float(n), 1.0)
+	var m := sum / maxf(float(n), 1.0); if n > 64: mean_nits = m
 	RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0 if n > 64 else 0.0))
