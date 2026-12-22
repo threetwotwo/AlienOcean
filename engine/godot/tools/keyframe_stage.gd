@@ -8,6 +8,7 @@
 ##   GIRL=file.bin       the girl in her own skin, hair and suit shader instead of the pack's plain paint: her pieces as girl_design_server.gd reads them
 ##                       (y up, one pose), with girl_design.gdshader beside the file; she stands where the pack has her
 ##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours)
+##                       Several lists: SWAP=a.json,b.json. An entry with a "kind" is soft life (adapters/godot/soft_life.gd), drawn at rest.
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
 ## Run: STAGE=pack PACK=… OUT=/tmp/kf W=1440 HH=810 AO_NEUTRAL_Z=12 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/keyframe_stage.gd
@@ -25,7 +26,7 @@ func g(v: Array) -> Vector3: return Vector3(v[0], v[2] + lift, -v[1])   # pictur
 func _place(what: String) -> void:
 	if what != "pack": await super(what); return
 	pack = _env("PACK"); scene = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("scene.json")))
-	if _env("SWAP") != "": swaps = JSON.parse_string(FileAccess.get_file_as_string(_env("SWAP")))
+	for f in _env("SWAP").split(",", false): swaps.merge(JSON.parse_string(FileAccess.get_file_as_string(f)))
 	lift = wr.water.level - float(scene.water.depth_m)
 	wr.floor_y = lift   # or the surface overhead takes this floor for the open sea's and fades to one flat blue
 	SunMap.set_level({"base": 1.0, "waves": 0.4, "wave_m": 3.5}, Transform3D.IDENTITY, self)   # the picture's broad soft patches of sun
@@ -69,7 +70,7 @@ func _paint(rough := 0.75, both_sides := false, macro := false) -> ShaderMateria
 
 ## The fish wear the maker's textures (the pack carries only vertex colour, white on them) in the game's own fish shader.
 const CREATURES := "res://assets/creatures/"
-const COATS := {"hero": "snapper_near_with_textures.glb", "snaps": "snapper_near_with_textures.glb", "serg": CREATURES + "abudefduf_vaigiensis/fish.glb",
+const COATS := {"hero": "snapper_key_paint.glb", "snaps": "snapper_key_paint.glb", "serg": CREATURES + "abudefduf_vaigiensis/fish.glb",
 	"clown": CREATURES + "abudefduf_vaigiensis/fish.glb", "school": CREATURES + "caranx_melampygus_nemo/fish_LOD1.glb"}
 const COAT_OF := {"body": ["body_near", "body"], "fish": ["body_far"], "eye_iris": ["eye"], "eye_cornea": ["cornea"], "fin": ["fins"], "teeth": ["interior"]}
 var coats := {}            # file -> {material name: the game's material}
@@ -134,7 +135,7 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 		a[Mesh.ARRAY_CUSTOM0] = f.get_buffer(int(p.n) * 16).to_float32_array(); a[Mesh.ARRAY_INDEX] = f.get_buffer(int(p.t) * 12).to_int32_array()
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var caster_idx := f.get_buffer(int(p.get("s", 0)) * 12).to_int32_array()   # a coarser form for her shadow
-		var see_through := String(p.name).begins_with("film")
+		var see_through: bool = String(p.name).begins_with("film") or p.name == "bubbles"
 		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = film if see_through else kinds[p.kind]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.add_child(mi)
 		if see_through: continue
@@ -144,6 +145,16 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 			var b := []; b.resize(Mesh.ARRAY_MAX); b[Mesh.ARRAY_VERTEX] = a[Mesh.ARRAY_VERTEX]; b[Mesh.ARRAY_NORMAL] = a[Mesh.ARRAY_NORMAL]; b[Mesh.ARRAY_INDEX] = caster_idx
 			low = ArrayMesh.new(); low.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
 		var c := MeshInstance3D.new(); c.mesh = low; c.transform = at; c.material_override = caster; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; h.add_child(c)
+
+func _soft(h: Node3D, places: Array, swap: Dictionary) -> int:
+	## anemones, leathers and pulsing coral in their own shader; the level by metres over size, as the list says
+	SoftLife._load(swap.kind); var mats: Array = SoftLife._mats[swap.kind]
+	for m in mats: for k in ["lod_a", "lod_b", "pulse_s"]: m.set_shader_parameter(k, 0.0)
+	for i in places.size():
+		var t := _at_place(places[i]); var l := _start(swap.start_m_at_scale_1, t.origin.distance_to(view[0]) / t.basis.x.length())
+		var mi := MeshInstance3D.new(); mi.mesh = SoftLife._meshes[swap.kind][l]; mi.material_override = mats[l]; mi.transform = t; mi.extra_cull_margin = 0.2
+		mi.set_instance_shader_parameter("tone", fposmod(i * 0.618, 1.0) - 0.5); mi.set_instance_shader_parameter("shut", 0.0); h.add_child(mi)
+	return places.size()
 
 func _build(h: Node3D) -> void:
 	var paint := _paint(); var girl := _paint(0.7, true); var grown := _paint(0.85, false, true); var film := StandardMaterial3D.new(); film.albedo_color = Color(0.8, 0.95, 1.0, 0.06); film.roughness = 0.05; film.render_priority = 3   # over the underwater view
@@ -160,6 +171,7 @@ func _build(h: Node3D) -> void:
 		var file: String = pack.path_join(p.file); var steps: Array = levels.get(p.piece, []); var starts := []; var fit := 1.0; var swap: Variant = swaps.get(p.piece)
 		if swap is String: file = swap; steps = []
 		elif swap is Dictionary: file = _env("SWAP_DIR", "res://assets/world/lagoon_keyframe").path_join(swap.piece + ".glb"); steps = swap.triangles; starts = swap.start_m_at_scale_1; fit = swap.fit
+		if swap is Dictionary and swap.has("kind"): n += _soft(h, p.places, swap); continue
 		var forms := {}      # level -> its parts, read when the first place asks for it
 		var coat := _coat(p.group, p.piece)
 		var see_through := String(p.group).begins_with("girl_film")
