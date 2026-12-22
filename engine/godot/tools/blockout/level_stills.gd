@@ -1,0 +1,41 @@
+## Stills of a grey level from fixed places, with the look's numbers changed between them (23 Dec 2026): to judge a level's light without playing it.
+## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tools/blockout/level_stills.gd -- --record <a level record, profile.json>
+##        --shots shots.json --out DIR [--size W H]
+## shots.json: {"places": [[name, [x, y, z], [look x, y, z]], ...], "looks": [[name, {"cave": {...}}], ...]}; record frame (x east, y north, z up from the water)
+extends SceneTree
+
+var a := {"--record": "", "--shots": "", "--out": "/tmp/stills"}; var size_ := Vector2i(960, 540)
+var g: GameRoot; var m: KitPlay; var S: Dictionary; var i := 0; var j := 0; var n := 0
+const Y0 := LagoonWaterField.SURFACE_Y
+
+func _initialize() -> void:
+	var u := OS.get_cmdline_user_args()
+	for k in u.size():
+		if a.has(u[k]): a[u[k]] = u[k + 1]
+		if u[k] == "--size": size_ = Vector2i(int(u[k + 1]), int(u[k + 2]))
+	root.size = size_; DirAccess.make_dir_recursive_absolute(a["--out"])
+	S = JSON.parse_string(FileAccess.get_file_as_string(a["--shots"]))
+	m = KitPlay.new(); m.g = KitPlay.make_game(a["--record"]); g = m.g; root.add_child.call_deferred(m)
+
+func v(q: Array) -> Vector3: return Vector3(q[0], q[2] + Y0, -q[1])
+
+func _process(_d: float) -> bool:
+	if g == null or not g.ready_done or m.kit == null: return false
+	if i >= S.places.size(): return true
+	var P: Array = S.places[i]; var at := v(P[1]); var to := v(P[2]) - at
+	if n == 0 and j == 0:
+		var b = g.girl.body; b.global_position = at; b.velocity = Vector3.ZERO; b.motor.swimmer.vel = Vector3.ZERO; b.motor.mode = b.motor.Mode.SWIM; b.started = false
+		b.motor.swimmer.yaw = atan2(-to.x, -to.z); b.motor.swimmer.target_yaw = b.motor.swimmer.yaw; g.cam.core = g.cam.core.get_script().new()
+	g.cam.yaw = atan2(-to.x, -to.z); g.cam.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+	if n == 0 and g.sky_share != null: g.sky_share.set_look(S.looks[j][1].get("cave", {}))
+	if n == 0:                                             # any other knob of the world: "world": {"god_rays": false}
+		for k in S.looks[j][1].get("world", {}): g.world_root.set(k, S.looks[j][1].world[k])
+	n += 1
+	if n == (50 if j == 0 else 24):
+		RenderingServer.frame_post_draw.connect(_save.bind("%s/%s_%s.jpg" % [a["--out"], P[0], S.looks[j][0]]), CONNECT_ONE_SHOT)
+	if n > (50 if j == 0 else 24):
+		n = 0; j += 1
+		if j >= S.looks.size(): j = 0; i += 1
+	return false
+
+func _save(f: String) -> void: root.get_texture().get_image().save_jpg(f, 0.92); print("still ", f, "  sky seen %.2f, light left %.3f" % [g.sky_share.seen if g.sky_share else 1.0, g.world_root.roof_light])

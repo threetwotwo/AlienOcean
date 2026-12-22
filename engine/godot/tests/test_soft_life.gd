@@ -1,0 +1,78 @@
+## Soft life test 0.1.0 (adapters/godot/soft_life.gd, look/soft_life.gdshader, creatures/soft/soft_life.py).
+## Pass checks (written first): near <= 40,000 triangles, middle <= 6,000, far <= 1,000, one material a level; the arm numbers beside each vertex put it
+## where the file's own still mesh has it (<= 1 mm), so shader and picture are one shape; an arm keeps its length however it is bent (<= 2 %); the arms a
+## finer level keeps are the coarser level's arms (roots <= 1 mm); folding in is quick, opening slow, never past the end, the same at 30 and 120 ticks
+## a second (<= 0.01); a touch folds only the one that was touched; each animal with a stalk has a firm shape.
+## Run: godot --headless --path . --script res://tests/test_soft_life.gd     (-- --fault rest: roots moved 5 mm, must FAIL)
+extends SceneTree
+
+const LIMIT := [40000, 6000, 1000]
+const GP := [[0.069432, 0.173927], [0.330009, 0.326073], [0.669991, 0.326073], [0.930568, 0.173927]]
+var bad := 0
+
+func _initialize() -> void: _run.call_deferred()
+func _res(what: String, ok: bool, msg: String) -> void:
+	if not ok: bad += 1
+	print("%s  %s  (%s)" % ["PASS" if ok else "FAIL", what, msg])
+
+# look/soft_life.gdshader, line for line
+static func dir_of(b: Vector2) -> Vector3: var m := b.length(); var k := sin(m) / m if m > 1e-4 else 1.0; return Vector3(b.x * k, cos(m), b.y * k)
+static func turn_to(t: Vector3, x: float, z: float) -> Vector3: var k := 1.0 / (1.0 + maxf(t.y, -0.98)); return Vector3(x * (1.0 - t.x * t.x * k) - z * t.x * t.z * k, -(x * t.x + z * t.z), z * (1.0 - t.z * t.z * k) - x * t.x * t.z * k)
+static func curve(a: Vector2, b: Vector2, L: float, h: float) -> Vector3:
+	var s := Vector3.ZERO
+	for g in GP: s += dir_of(a.lerp(b, h * g[0])) * g[1]
+	return s * h * L
+
+func _run() -> void:
+	var fault := "rest" in OS.get_cmdline_user_args()
+	var inside := "inside" in OS.get_cmdline_user_args()
+	for kind in SoftLife.KINDS:
+		if not SoftLife.available(kind): _res(kind, false, "not in the files: run tools/fetch_assets.py"); continue
+		SoftLife._load(kind); var roots := []
+		for i in 3:
+			var me: ArrayMesh = SoftLife._meshes[kind][i]; var ar := me.surface_get_arrays(0); var v: PackedVector3Array = ar[Mesh.ARRAY_VERTEX]; var tris: int = ar[Mesh.ARRAY_INDEX].size() / 3
+			_res("%s level %d triangles" % [kind, i], tris <= LIMIT[i] and me.get_surface_count() == 1, "%d of %d" % [tris, LIMIT[i]])
+			var nr: PackedVector3Array = ar[Mesh.ARRAY_NORMAL]; var ix: PackedInt32Array = ar[Mesh.ARRAY_INDEX]; var good := 0.0; var all := 0.0      # Godot draws a triangle only from the side it turns clockwise
+			for t in range(0, ix.size(), 3):
+				var f := (v[ix[t + 2]] - v[ix[t]]).cross(v[ix[t + 1]] - v[ix[t]]) * (-1.0 if inside else 1.0); all += f.length(); good += f.length() if f.dot(nr[ix[t]] + nr[ix[t + 1]] + nr[ix[t + 2]]) > 0.0 else 0.0
+			_res("%s level %d skin faces outward" % [kind, i], good > 0.97 * all, "%.3f of its area" % (good / all))
+			var c0: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM0]; var c1: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM1]; var c2: PackedFloat32Array = ar[Mesh.ARRAY_CUSTOM2]; var uv: PackedVector2Array = ar[Mesh.ARRAY_TEX_UV]
+			var far := 0.0; var set_ := {}
+			for q in v.size():
+				var L := c2[4 * q]; if L <= 0.0: continue
+				var root := Vector3(c0[4 * q], c0[4 * q + 1], c0[4 * q + 2]); var h := c0[4 * q + 3]; var a := Vector2(c1[4 * q], c1[4 * q + 1]); var b := Vector2(c1[4 * q + 2], c1[4 * q + 3])
+				set_[snappedf(uv[q].x, 1e-5)] = root
+				var p := root + (Vector3(0.005, 0, 0) if fault else Vector3.ZERO) + curve(a, b, L, h) + turn_to(dir_of(a.lerp(b, h)), c2[4 * q + 2], c2[4 * q + 3]); far = maxf(far, p.distance_to(v[q]))
+			_res("%s level %d arms stand where the file has them" % [kind, i], far < 0.001, "%.2f mm" % (far * 1000.0)); roots.append(set_)
+			var side := PackedInt32Array(); side.resize(8)
+			for r in set_: side[int(fposmod(atan2(set_[r].z, set_[r].x), TAU) / TAU * 7.999)] += 1
+			var few: int = Array(side).min(); _res("%s level %d arms all round" % [kind, i], set_.size() < 60 or few > set_.size() / 16.0, "%d arms, %d in the emptiest eighth" % [set_.size(), few])
+		for i in 2:
+			var worst := 0.0; var share: float = SoftLife.KINDS[kind].share[i]; var n := 0
+			for r in roots[i]: if r < share - 1e-4:
+				n += 1; worst = maxf(worst, (roots[i][r] as Vector3).distance_to(roots[i + 1].get(r, Vector3(9, 9, 9))))
+			_res("%s level %d becomes level %d" % [kind, i, i + 1], worst < 0.001 and n == roots[i + 1].size(), "%d of %d arms stay, %.2f mm" % [n, roots[i].size(), worst * 1000.0])
+	var most := 0.0
+	for k in 200:
+		var a := Vector2.from_angle(k * 2.4) * 1.2; var b := Vector2.from_angle(k * 1.3) * 2.0; var s := 0.0; var p := Vector3.ZERO
+		for i in range(1, 41): var q := curve(a, b, 0.1, i / 40.0); s += q.distance_to(p); p = q
+		most = maxf(most, absf(s / 0.1 - 1.0))
+	_res("an arm keeps its length", most < 0.02, "%.2f %%" % (most * 100.0))
+	var ends := []
+	for hz in [30, 120]:
+		var l := SoftLife.new(); root.add_child(l); l.add("anemone_magnifica", Transform3D()); l.add("anemone_magnifica", Transform3D(Basis(), Vector3(2, 0, 0)))
+		var on := [true]; l.touch_fn = func(): return [[Vector3(0.1, 0.2, 0), Vector3(0.3, 0.3, 0), 0.05]] if on[0] else []
+		var tr := []; var top := 0.0; var other := 0.0
+		for i in 12 * hz:
+			on[0] = i < hz; l.tick(1.0 / hz); top = maxf(top, l.animals[0].shut); other = maxf(other, l.animals[1].shut)
+			if (i + 1) % (hz / 2) == 0: tr.append(l.animals[0].shut)
+		ends.append(tr)
+		if hz == 120:
+			_res("folds in quickly, opens slowly", tr[1] > 0.9 and tr[8] > 0.35 and tr[-1] < 0.1 and top <= 1.0, "%.2f after 1 s, %.2f after 4.5 s, %.2f after 12 s" % [tr[1], tr[8], tr[-1]])
+			_res("only the one that was touched", other == 0.0, "the other %.2f" % other)
+			_res("a firm foot to bump into", l.find_children("*", "CollisionShape3D", true, false).size() == 2, "2 shapes")
+		l.free()
+	var d := 0.0
+	for i in ends[0].size(): d = maxf(d, absf(ends[0][i] - ends[1][i]))
+	_res("the same at 30 and 120 ticks", d < 0.01, "%.4f" % d)
+	print("SOFT LIFE ", "PASS" if bad == 0 else "FAIL (%d)" % bad); quit(1 if bad else 0)
