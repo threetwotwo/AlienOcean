@@ -1,4 +1,4 @@
-// Seabed surface 0.6.0 (0.6.0 reef thread 22 Dec: coral macro skin, look/coral_macro.gdshaderinc, only on meshes that carry its UV; 0.5.1 reef life 20 Dec: reef window moved to look/reef_window.gdshaderinc, same code; engine thread; 0.5.0 look thread 11 Dec: glow_k own-colour glow for hero corals). Static world pieces whose COLOR_0 is paint (floor, rocks, corals, grass).
+// Seabed surface 0.7.0 (0.7.0 hero corals thread 22 Dec: near tubes, look/coral_near.gdshaderinc, only on meshes with UV.x below 0; 0.6.0 reef thread 22 Dec: coral macro skin, look/coral_macro.gdshaderinc, only on meshes that carry its UV; 0.5.1 reef life 20 Dec: reef window moved to look/reef_window.gdshaderinc, same code; engine thread; 0.5.0 look thread 11 Dec: glow_k own-colour glow for hero corals). Static world pieces whose COLOR_0 is paint (floor, rocks, corals, grass).
 // Lit by the ported lagoon water physics (water_* globals from adapters/godot/world_root.gd): the sun's beam loses exp(-Kd z) on its
 // way down (the key light arrives pre-attenuated to water_zref; this corrects to the pixel's own depth), the
 // sky's diffuse light exp(-Ku z) from above, and the sand's upwelling from below, as in under_model.py.
@@ -63,6 +63,7 @@ uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
 //  - CDLOD: inside the live morph band the colony rides the ground's morph by dy (stays on the ground the eye sees).
 #include "res://look/reef_window.gdshaderinc"   // reef_tier, reef_end_m, reef_win + reef_window() (shared with look/reef_mask.gdshader)
 #include "res://look/coral_macro.gdshaderinc"
+#include "res://look/coral_near.gdshaderinc"   // hero corals: the polyps' tubes rise out of the arm as the eye comes near
 void vertex() {
 	v_sheet = sheet_k * clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
 	if (reef_tier >= 0) {
@@ -83,6 +84,7 @@ void vertex() {
 		float d = distance(MODEL_MATRIX[3].xyz, INV_VIEW_MATRIX[3].xyz);
 		VERTEX *= 1.0 - smoothstep(0.8 * fade_r, fade_r, d);
 	}
+	if (UV.x < 0.0) VERTEX = coral_near(VERTEX, UV, UV2, distance((MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz, INV_VIEW_MATRIX[3].xyz));
 	if (UV.x > 0.0) { float s = length(MODEL_MATRIX[0].xyz); cm_p = VERTEX * s; cm_n = NORMAL; cm_m = mat3(MODEL_MATRIX) / s; } else { cm_p = vec3(0.0); cm_n = vec3(0.0, 1.0, 0.0); cm_m = mat3(1.0); }
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);

@@ -41,7 +41,7 @@ def glb(path, name, V, F, N, C, col=None, uv=None, uv2=None):
     if uv is not None: at["TEXCOORD_0"] = put(f4(uv), "VEC2", 5126, 34962)
     if uv2 is not None: at["TEXCOORD_1"] = put(f4(uv2), "VEC2", 5126, 34962)      # the macro skin: cup spacing (m), relief (look/coral_macro.gdshaderinc)
     meshes = [{"name": name, "primitives": [{"attributes": at, "indices": put(F.astype("<u4").ravel(), "SCALAR", 5125, 34963)}]}]; nodes = [{"mesh": 0, "name": name}]
-    if col is not None: v, q = col; meshes.append({"name": name + "_COL_0", "primitives": [{"attributes": {"POSITION": put(f4(v), "VEC3", 5126, 34962, mm=True), "NORMAL": put(f4(vnorm(v, q)), "VEC3", 5126, 34962)}, "indices": put(q.astype("<u4").ravel(), "SCALAR", 5125, 34963)}]}); nodes.append({"mesh": 1, "name": name + "_COL_0"})
+    for k, (v, q) in enumerate(col if isinstance(col, list) else [col] if col is not None else []): meshes.append({"name": name + "_COL_%d" % k, "primitives": [{"attributes": {"POSITION": put(f4(v), "VEC3", 5126, 34962, mm=True), "NORMAL": put(f4(vnorm(v, q)), "VEC3", 5126, 34962)}, "indices": put(q.astype("<u4").ravel(), "SCALAR", 5125, 34963)}]}); nodes.append({"mesh": k + 1, "name": name + "_COL_%d" % k})
     B += b"\0" * (-len(B) % 4); j = json.dumps({"asset": {"generator": "alien ocean tools/reef/kit/kit_export.py", "version": "2.0"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "accessors": acc, "bufferViews": views, "buffers": [{"byteLength": len(B)}]}).encode(); j += b" " * (-len(j) % 4)
     open(path, "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(B)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(B), 0x004E4942) + B)
 
