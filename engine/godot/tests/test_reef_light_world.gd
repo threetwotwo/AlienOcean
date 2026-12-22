@@ -55,6 +55,7 @@ func _process(_d: float) -> bool:
 	if wr.under_quad: wr.under_quad.layers = 0
 	RenderingServer.global_shader_parameter_set("cortao_on", 0.0)
 	fm.follow(Vector3(0, 1, 0))
+	if wr.reef_light and not wr._rl_s.is_empty(): wr._rl_s.untint = Vector3.ONE   # the sand here has no warm tint to take out
 	if wr.reef_light: wr.reef_light.step(fm, Vector3(0, 1, 0), wr._rl_s)
 	if n < (36 if wr.reef_light else 40) or n % 4 != 0: return false
 	if si >= 0 and jump_at < 0:

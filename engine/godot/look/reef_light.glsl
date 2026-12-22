@@ -23,6 +23,7 @@ layout(set = 0, binding = 5, std140) uniform U {
 	vec4 sky;         // sky irradiance just under the surface (lux, rgb), w = floor y
 	vec4 loss;        // the diffuse light's loss per m of way (rgb), w free
 	vec4 mean;        // the floor's mean radiance (nits), w = first row of this dispatch
+	vec4 untint;      // the drawn sand's sunlight is tinted (Gary's warm sand, a look of the sand alone): x this, its bounce is the sun's own white. w = the height sand ends at
 	vec4 rescale;     // the lagoon's light now over its light when the floor map was drawn (rgb); w 1 = no rays, only the grid itself x rgb
 };
 const float PI = 3.14159265;
@@ -72,8 +73,7 @@ vec3 trace(vec3 p, vec3 d, float j) {
 				vec3 h = p + d * a; vec2 uv = muv(p.xz + d.xz * b);
 				T *= exp(-loss.rgb * a);
 				if (!in_map(uv)) return T * mean.rgb;
-				vec4 m = textureLod(map_light, uv, 0.0); vec3 M = m.a > 0.5 ? m.rgb * rescale.rgb : mean.rgb;
-				float ty = top_y(uv);
+				vec4 m = textureLod(map_light, uv, 0.0); float ty = top_y(uv); vec3 M = m.a > 0.5 ? m.rgb * rescale.rgb * (ty < untint.w ? untint.rgb : vec3(1.0)) : mean.rgb;
 				if (h.y > ty - 0.12 && d.y < 0.0) return T * M;             // from above: the drawn floor itself
 				vec3 open_l = (sun_lux(ty) + sky.rgb) / PI;                         // what an open level face there gets, for the paint
 				vec3 paint = clamp(M / open_l, vec3(0.12), vec3(0.8));

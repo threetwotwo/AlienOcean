@@ -246,10 +246,7 @@ vec3 w_EH() {
 
 // the water's diffuse light on a surface at depth z (m under the surface) whose normal points up by `up` (0.5 + 0.5 n.y), in nits per
 // unit albedo: sky from above exp(-Ku z), the sand's bounce from below (as under_model.py); seabed_surface and ground_surface
-vec3 w_fill(float z, float up) {
-	// the floor the bounce comes from: the seabed under the eye where the world knows it (Mac bench 5 Dec: out over the open ocean
-	// she was lit from below by lagoon sand that is not there and read white), else the lagoon's floor
-	float H = max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05);
+vec3 w_fill_h(float z, float up, float H) {   // over a floor H m down
 	vec3 ek = water_ek0 * water_sky_hue * w_Tu(z);
 	vec3 eh = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	vec3 eu = eh * water_sand.rgb * w_Tu_ratio(max(H, z), z);
@@ -259,6 +256,11 @@ vec3 w_fill(float z, float up) {
 	vec3 eu_deep = (water_es0 * w_Td(z) + water_ek0 * water_sky_hue * w_Tu(z)) * PI * 1.8 * water_rrs;
 	eu = mix(eu, eu_deep, smoothstep(H, H + 10.0, z));
 	return (ek * up + eu * (1.0 - up)) / PI;
+}
+vec3 w_fill(float z, float up) {
+	// the floor the bounce comes from: the seabed under the eye where the world knows it (Mac bench 5 Dec: out over the open ocean
+	// she was lit from below by lagoon sand that is not there and read white), else the lagoon's floor
+	return w_fill_h(z, up, max(water_eye_floor > 0.0 ? max(water_eye_floor, water_y - water_floor_y) : water_y - water_floor_y, 0.05));
 }
 // Godot's ambient is one colour (water_amb_ref), so the fill's own colour and depth ride in the albedo as a ratio; the direct light
 // divides it back out (light()), so the sun and the net are unchanged while SSAO / SSIL / AO now occlude the fill
@@ -286,9 +288,17 @@ vec3 w_nemo_bounce(float z, float ny) {
 	float hf = smoothstep(0.2, 1.4, H - z);
 	return 0.6 * water_nemo_bounce_k * eu / PI * smoothstep(0.1, 1.0, -ny) * hf * (1.0 - smoothstep(H, H + 10.0, z));
 }
+// What the fill at depth z is divided by: Godot's ambient for this normal. With GI on that is the lagoon's light field at z_ref; without it
+// (the reef light carries the bounce, adapters/godot/reef_light.gd) the ambient is one colour, and the field's own shape comes in here.
+// Over the open ocean the two must agree as well: the deep look Gary picked (5 and 21 Dec) was lit by the field, sand glow and all, and
+// with the ambient alone a thing 20 m down lost half its light (22 Dec). In the lagoon this is water_amb_ref exactly.
+vec3 w_fill_ref(float up) {
+	vec3 here = max(w_fill(water_zref, up), vec3(1e-9));
+	if (water_amb_sky > 0.5) return here;
+	return max(water_amb_ref, vec3(1e-9)) * here / max(w_fill_h(water_zref, up, max(water_y - water_floor_y, 0.05)), vec3(1e-9));
+}
 vec3 w_fill_ratio(float z, float up) {
-	if (water_amb_sky > 0.5) return max(w_fill(z, up) / max(w_fill(water_zref, up), vec3(1e-9)), vec3(2e-4));
-	return max(w_fill(z, up) / max(water_amb_ref, vec3(1e-9)), vec3(2e-4));
+	return max(w_fill(z, up) / w_fill_ref(up), vec3(2e-4));
 }
 // A light under the water that is not the sky's (a torch, the test lamp, later the biolights and ship lights): it is not
 // pre-attenuated to z_ref and has no light net; only the water between it and the point dims it, exp(-c d), the beam

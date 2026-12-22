@@ -54,7 +54,7 @@ func _init_rd(on_ready: Callable) -> void:
 	_s_near = rd.sampler_create(RDSamplerState.new())
 	var sl := RDSamplerState.new(); sl.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; sl.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	_s_lin = rd.sampler_create(sl)
-	_ubo = rd.uniform_buffer_create(13 * 16)
+	_ubo = rd.uniform_buffer_create(14 * 16)
 	var f := RDTextureFormat.new(); f.texture_type = RenderingDevice.TEXTURE_TYPE_3D
 	f.width = NX; f.height = NX; f.depth = layers * 6; f.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
 	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
@@ -106,7 +106,7 @@ func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
 		if _fresh > 0: fm.refresh()           # settled from nothing: the map was drawn without this fill, so once more
 		_fresh = 0; return
 	_p["rescale"] = _since(ref, fm.light_of)
-	_p["mean"] = fm.mean_nits * _since(ref, fm.mean_light) if fm.mean_light != Vector3.ZERO else s.sand_nits
+	_p["mean"] = fm.mean_nits * _since(ref, fm.mean_light) * s.get("untint", Vector3.ONE) if fm.mean_light != Vector3.ZERO else s.sand_nits
 	if _fresh > 0: RenderingServer.call_on_render_thread(dispatch.bind(_p, _pass, 0, layers)); _layer = layers
 	else:
 		RenderingServer.call_on_render_thread(dispatch.bind(_p, _pass, _layer, 1, _slice)); _slice += 1
@@ -136,6 +136,7 @@ func pack(p: Dictionary, pass_k: int, layer0: int, slice := -1) -> PackedByteArr
 	f.append_array(PackedFloat32Array([p.water_y, p.base_y, 1.0 if pass_k < 3 else 0.5, float(RAYS)]).to_byte_array())
 	f.append_array(v.call(p.sun, 0.0)); f.append_array(v.call(p.sun_e, 0.0)); f.append_array(v.call(p.sun_loss, 0.0))
 	f.append_array(v.call(p.sky_e, p.floor_y)); f.append_array(v.call(p.loss, 0.0)); f.append_array(v.call(p.mean, float(NX / SLICES * maxi(slice, 0))))
+	f.append_array(v.call(p.get("untint", Vector3.ONE), float(p.floor_y) + 0.3))
 	var k: Vector3 = p.get("rescale", Vector3.ONE); f.append_array(v.call(k, 1.0 if pass_k < 0 else 0.0))
 	return f
 

@@ -92,7 +92,7 @@ vec3 creature_fill(vec3 wpos, vec3 wnormal) {
 	float z = max(water_y - wpos.y, 0.0);
 	vec3 here = w_fill_here(wpos, normalize(wnormal), z, up);   // the shade of what stands round it (reef light); open water without it
 	if (cl_veil_bounce <= 0.0) return here;
-	vec3 ref = water_amb_sky > 0.5 ? w_fill(water_zref, up) : water_amb_ref;
+	vec3 ref = w_fill_ref(up);
 	return max(creature_fill_veiled(z, up) / max(ref, vec3(1e-9)) * (here / w_fill_ratio(z, up)), vec3(2e-4));
 }
 // The water's light arriving along direction r (world, y up) at a point at depth z (nits): what a mirror there reflects. Down and
