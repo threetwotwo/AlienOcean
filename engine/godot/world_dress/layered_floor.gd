@@ -67,7 +67,10 @@ func _piece(path: String, under: Node3D, mat: Material, lods: bool) -> void:
 	under.add_child(sc)
 	for mi in sc.find_children("*", "MeshInstance3D", true, false):
 		for s in mi.mesh.get_surface_count(): mi.set_surface_override_material(s, mat)
+		if not lods: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # nothing lies under the sand, and its ripples are too low to shade each other
 		mi.create_trimesh_collision(); stats.tris += mi.mesh.get_faces().size() / 3
+		if lods:
+			for b in mi.get_children(): b.set_meta("substrate", "hard")   # corals root here, seagrass does not
 
 ## The dress is seated: the level's ground under this floor is done with.
 func release() -> void:
