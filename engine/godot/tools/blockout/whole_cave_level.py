@@ -8,7 +8,6 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from east_caves_level import LANE, ground
 S = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "sandboxes"); MID = (-10.0, 10.0); X, Y = (-262, 262), (-142, 147)
-WEST = {"shafts": [([-140, 104, -9], 3.6, -17.5, 9, [.6, 1.7]), ([-170, 92, -9], 1.8, -28, 6, [.5, 1.2])]}      # the openings over the way home: middle, radius, foot, beams, their widths (map metres)
 
 def main():
     out = os.path.join(S, "grey_whole_cave"); os.makedirs(out, exist_ok=True); W = np.load(sys.argv[1]); R = [np.load(a) for a in sys.argv[2:6]]; P = [q["p"].astype(float) for q in R]; off = np.cumsum([0] + [len(q) for q in P])
@@ -24,8 +23,7 @@ def main():
             if c["species"] == "glassy_sweeper" and not hall: continue                             # the hall's own cloud is enough
             C.append({**c, "at": [mv(q) for q in c["at"]]})
         V += [{**v, "route": [mv(q) for q in v["route"]]} for v in r["visitors"]]; I += [{**i, "at": mv(i["at"])} for i in r["items"]]
-        if not hall: rooms.update({a: mv(q) for a, q in r["rooms"].items()}); pools += [{**q, "at": mv(q["at"])} for q in cave["pools"] if not (k == "grey_home_caves" and q["reach"] == 85)]; shafts += [{**q, "at": mv(q["at"])} for q in cave.get("shafts", [])]
-    shafts += [{"at": [a[0] - MID[0], a[1] - MID[1], a[2]], "r": r_, "foot": f, "n": n, "w": w} for a, r_, f, n, w in WEST["shafts"]]
+        if not hall: rooms.update({a: mv(q) for a, q in r["rooms"].items()}); pools += [{**q, "at": mv(q["at"])} for q in cave["pools"] if not (k == "grey_home_caves" and q["reach"] == 85)]; shafts += [{**q, "at": mv(q["at"])} for q in cave.get("shafts", []) if not (k == "grey_home_caves" and q["r"] == 14)]      # the Blue Hole's own comes with the east caves
     json.dump({"schema": "sandbox-profile/1", "level": "kit-level/1", "id": "grey_whole_cave", "hour": 11.0, "roofed": True, "note": "All thirteen rooms of Gary's locked cave in plain grey. Built by tools/blockout/whole_cave_level.py from the levels of its parts; edit those, not this.",
                "map_middle": list(MID), "ground": {"file": "ground.b64", "nx": nx, "ny": ny, "x0": X[0], "y0": Y[0], "cell": 1.0}, "spawn": {"at": [251 - 0, 94, -12], "yaw": 355}, "shapes": shapes, "colonies": C, "visitors": V, "items": I, "schools": [], "rooms": rooms, "cave": {"dark": .08, "clear": .3, "pools": pools, "shafts": shafts}},
               open(os.path.join(out, "profile.json"), "w"), separators=(",", ":")); print("shapes", len(shapes), "colonies", len(C), "rooms", rooms, "holes", int(H.sum()))
