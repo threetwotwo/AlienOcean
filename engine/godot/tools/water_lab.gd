@@ -1,0 +1,64 @@
+## Water lab 0.1.0 (water and light thread, 22 Dec): many settings of the water in ONE run of the game, so a look is compared in a minute a
+## picture instead of a fresh load and shader build each. The coherence cameras and the random swimmer cameras (tools/coherence_shots.gd,
+## AO_COH_VIEWS, AO_COH_ROAM), shader TIME stopped, each view shot once per variant.
+## AO_LAB="today;clear:scat=2,far=0,red=0.5;...": variant name, then lever=value pairs. A lever is one of LEVERS below or the name of a
+## global shader uniform (float). Values a variant leaves out are the game's own.
+## Run: as coherence_shots, with --script res://tools/water_lab.gd. Writes <view>__<variant>.png, and mask and depth once per view.
+extends "res://tools/coherence_shots.gd"
+
+var variants := []      # [name, {lever: value}]
+var ki := -1
+var _own := {}          # lever -> the game's own value, read before the first change
+
+func _initialize() -> void:
+	for part in OS.get_environment("AO_LAB").split(";", false):
+		var f := part.split(":", true, 1); var d := {}
+		if f.size() > 1:
+			for kv in f[1].split(",", false): d[kv.get_slice("=", 0)] = float(kv.get_slice("=", 1))
+		variants.append([f[0], d])
+	if variants.is_empty(): variants = [["today", {}]]
+	ab = "lab"          # the base tool then runs only the wanted views and stops shader TIME (it never flips: _advance is ours)
+	super._initialize()
+
+func _lever(k: String, v = null):
+	## read (v null) or set one lever
+	var wr = g.world_root
+	if k == "far": k = "water_far_paint"
+	if v == null:
+		match k:
+			"scat": return wr.scat_k
+			"cdom": return wr.cdom
+			"red": return WorldRoot.VIEW_RED
+		return _glob.get(k, 0.0)
+	match k:
+		"scat": wr.scat_k = v
+		"cdom": wr.cdom = v
+		"red": WorldRoot.VIEW_RED = v
+		_: RenderingServer.global_shader_parameter_set(k, v); _glob[k] = v
+	return v
+var _glob := {"water_far_paint": float(OS.get_environment("AO_FAR_PAINT")) if OS.get_environment("AO_FAR_PAINT") != "" else 1.0}
+
+func _variant(i: int) -> void:
+	ki = i
+	for v in variants:
+		for k in v[1]: if not _own.has(k): _own[k] = _lever(k)
+	for k in _own: _lever(k, variants[i][1].get(k, _own[k]))
+	g.world_root.apply(g.cam.global_position.y)
+	if views[vi][1] == "fixed": g.world_root.set_fov(views[vi][4]); _aim(views[vi])
+
+func _start(s: String, frames: int) -> void:
+	if s == "beauty" and (stage != "beauty" or ki < 0 or ki >= variants.size() - 1): _variant(0)
+	print("LAB ", views[vi][0], " ", s, " ", variants[ki][0] if s == "beauty" else "", " t ", Time.get_ticks_msec() / 1000)
+	super._start(s, frames)
+
+func _advance() -> void:
+	if stage == "beauty":
+		if ki < variants.size() - 1:
+			_variant(ki + 1); stage = "beauty"; wait = int(OS.get_environment("AO_LAB_SETTLE")) if OS.get_environment("AO_LAB_SETTLE") != "" else 20
+			print("LAB ", views[vi][0], " beauty ", variants[ki][0], " t ", Time.get_ticks_msec() / 1000)
+			return
+		_variant(0); ki = -1; _restore(); super._start("mask", 3); return
+	super._advance()
+
+func _save(view: String, s: String) -> void:
+	super._save(view + ("__" + variants[ki][0] if s == "beauty" else ""), s)

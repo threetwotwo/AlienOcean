@@ -344,12 +344,16 @@ vec3 w_lamp_k(vec3 wpos) {
 	return exp(-w_c_obj() * length(wpos - water_lamp.xyz));
 }
 
-// STYLE A (nemo, water_style 1, round A1 toward v7c): a grade on the finished colour. Cool near-white near (v7c sand b* 4),
-// a clean deep blue with distance: one smooth gradient, no saturation step at the horizon (no violet: red not lifted over green)
+// STYLE A (nemo, water_style 1): the near tint only. Until 22 Dec this also repainted the picture by distance: up to 80 % of its colour
+// replaced by one fixed blue at x0.85 brightness (round A1, 12 Dec, made for the old haze, which was wrong far off). The haze has been
+// rebuilt since (PRs 382, 393, 397, 399) and now matches an exact light transport solve of the lagoon (tools/lagoon_light_check.py), so
+// the repaint darkened correct water by 15 % and took its red: the navy band. AO_FAR_PAINT=1 = the old repaint.
+global uniform float water_far_paint;
 vec3 w_nemo(vec3 c, float L) {
-	float f = smoothstep(0.0, 1.0, 1.0 - exp(-L / 40.0));
-	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
 	vec3 cool = c * mix(vec3(0.93, 1.0, 1.06), vec3(1.0), water_sand_warm);   // AO_SAND_WARM: the near cool tint eased off (Gary 14 Dec: warmer, inviting sand)
-	vec3 blue = mix(c, vec3(l) * vec3(0.05, 1.25, 1.30), 0.8) * 0.85;   // A1: far hue held to v7c's bluest tone (~43/-16/-20), no added chroma
+	float f = water_far_paint * smoothstep(0.0, 1.0, 1.0 - exp(-L / 40.0));
+	if (f <= 0.0) return max(cool, vec3(0.0));
+	float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
+	vec3 blue = mix(c, vec3(l) * vec3(0.05, 1.25, 1.30), 0.8) * 0.85;
 	return max(mix(cool, blue, f), vec3(0.0));
 }
