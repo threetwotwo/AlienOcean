@@ -248,6 +248,7 @@ var key := ""
 var last := {}
 var _gi_reset := 0   # frames left with SDFGI off to drop its cache after a jump in the light (apply)
 var _dome_sun := Vector3.INF
+var sim_clock: SimClock = null     # the game's clock (GameRoot sets it before add_child); null in a tool's bare world
 var agx_fx: AgxEffect
 var waterline_fx: WaterlineEffect     # the per-pixel waterline at the lens (look/waterline_post.glsl), before AgX
 var cortao_fx: CortaoEffect      # CORTAO screen AO (adapters/godot/cortao_effect.gd); set_ao picks it or Godot's SSAO
@@ -508,7 +509,7 @@ func attach_camera(cam: Camera3D) -> void:
 	if OpeningShafts.records_path() != "" and get_node_or_null("OpeningShafts") == null:   # v8 lever: authored soft shafts in openings (AO_SHAFTS)
 		var os := OpeningShafts.new(); os.name = "OpeningShafts"; os.water_y = water.level; add_child(os); os.setup(OpeningShafts.records_path())
 	if motes and get_node_or_null("Motes") == null:
-		var mo := Motes.new(); mo.water = water; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
+		var mo := Motes.new(); mo.water = water; mo.clock = sim_clock; add_child(mo)   # marine snow around the eye (adapters/godot/motes.gd)
 		if OS.get_environment("AO_SNOW_FAR") == "1":   # v8 lever: the second, far snow layer (adapters/godot/snow_far.gd)
 			var sf := SnowFar.new(); sf.name = "SnowFar"; sf.motes = mo; add_child(sf)
 
