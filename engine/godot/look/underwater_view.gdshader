@@ -18,7 +18,6 @@ uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
 global uniform sampler2D water_floor_height : filter_linear;   // adapters/godot/sea_floor_map.gd: alpha 0 = nothing there
 global uniform vec4 water_floor_org;                           // centre x, centre z, size m, 1 = valid
-global uniform float water_view_neutral;   // 0..1: the scene's eye-path loss pulled toward its luminance mean (colour only); 0 = physical (AO_VIEW_NEUTRAL)
 uniform float max_path = 400.0;
 uniform float god_k = 1.0;      // Unreal GodK: 1 = the god rays, 0 = off (WorldRoot.god_rays); 2 = show the sum, 0.5 + 0.25 x metres (checks)
 uniform float eye_wave = 0.0;  // the wave's height over the still level at the eye (m, WorldRoot.set_eye_wave): under or not by the wave, not the still level
@@ -126,16 +125,7 @@ void fragment() {
 		vec3 god = god_k > 0.5 ? god_rays_auto(cam, d, L, FRAGCOORD.xy, god_frame) : vec3(0.0);   // half size when GodRaysEffect runs
 		god = max(god, -GOD_GAP_GLOW * glow);   // god_rays 0.4.0: a gap only dims the water's own light that is there
 		if (god_k > 1.5) ALBEDO = vec3(0.5 + 0.25 * god_acc(cam, d, L, FRAGCOORD.xy, god_frame));
-		else {
-			// VIEW NEUTRAL (sand thread 22 Dec; critics REDO_DEC22: warm sand from 1-3 m turned mint-grey by 6-10 m, "two different sands"):
-			// measured per stage, paint and light are the same at both distances; the eye path's red absorption (a 0.35 vs 0.07 /m) takes
-			// the scene's own warmth (R/G transmission 0.75 at 1 m, 0.18 at 6 m). Like light_neutral on the light's path (Gary "Full",
-			// 27 Nov), the scene's loss along the eye path is pulled toward its luminance mean by water_view_neutral; the water's own
-			// glow (the veil) keeps its colour. 0 = physical, as before (AO_VIEW_NEUTRAL)
-			vec3 cv = c;
-			if (water_view_neutral > 0.0) cv = max(c + (vec3(dot(water_a, vec3(0.2126, 0.7152, 0.0722))) - water_a) * water_view_neutral, vec3(0.0));
-			ALBEDO = max(scene * exp(-cv * L) + (glow + god) * water_exposure, vec3(0.0));
-		}
+		else ALBEDO = max(scene * exp(-c * L) + (glow + god) * water_exposure, vec3(0.0));
 		float uw = w_unified_w(z0);
 		if (uw > 0.0 && god_k < 1.5) {
 			// the unified water test: the scene behind (black where no geometry: the water covers it all) + one water function
