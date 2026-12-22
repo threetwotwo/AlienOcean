@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, open world map): the grey low way, from the canyon through the First Cave to the Chimney
+- Gary 15:30Z "Yes, test it in grey", 15:41Z "Cave systems are another main pillar". sandboxes/grey_low_way (S4), a separate level; the lagoon and the atoll do not change.
+  run_grey_low_way.command; tests/run_grey_low_way.sh plays it twice by script (2 min) against PASS.md L1 to L12.
+- tools/blockout/low_way_level.py grows the rooms on the open world map's own ground (map 3.10): a cave with a roof, low doors, a crack of light and a shelf;
+  narrows with upright walls and rocks jammed overhead; standing stones; a pillar with a shaft. One solid minus one void each, walked over by marching cubes.
+- Blockout kit: a heightfield can carry a `trail`, pale moving sand along a line (blockout_grey.gdshader `sand`, off everywhere else). It is the map's river of sand, the thread she follows.
+- After a fresh outside critic: the way to the cave was an open ditch, so the cave brought no release, and the way in was hard to spot. Now: tongue of sand, gate, crossing, narrows, cave.
+
 ## 0.6.0-dev (22 Dec 2026, open world map): one garden, not two: the locked garden picture's ground is the way into the grey garden
 - Gary 18:03Z "Make sure threads aren't overlapping work". The key frame lead builds the garden picture in Godot; it becomes the Coral Garden of the map. This level keeps
   its place, size, path and heights, in plain markers. Ground from map 3.7 (plans/open_world_map/src/world.py), cut from the picture's own stones.
