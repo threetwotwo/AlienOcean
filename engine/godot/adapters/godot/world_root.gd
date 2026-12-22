@@ -227,6 +227,15 @@ static func depth_gain(depth_m: float, share := DEPTH_WB, path := DEPTH_WB_PATH)
 var clock: GDScript = SkyClock
 var optics: GDScript = WaterOptics
 var water := LagoonWaterField.new()
+## The lagoon's swell (m, Hs): one setting for the drawn sea and the water that carries the girl, the fish, the particles and the grass.
+var swell_hs := float(OS.get_environment("AO_SWELL_HS")) if OS.get_environment("AO_SWELL_HS") != "" else float(SeaSpectrum.LAGOON.swell_hs):
+	set(v):
+		swell_hs = v
+		water.flow.configure(sea_params())
+		if is_instance_valid(_surface): _surface.fft.set_params(sea_params())
+func sea_params() -> Dictionary:
+	var p := SeaSpectrum.LAGOON.duplicate(); p.swell_hs = swell_hs
+	return p
 var streamer = null                   # M12 open-world streamer, later
 var state := {}
 var exposure := 1.0
@@ -293,6 +302,7 @@ static func air_tint(elev: float) -> Color:
 
 func _init() -> void:
 	name = "WorldRoot"
+	swell_hs = swell_hs            # gives the water its sea
 	declare_globals()
 	light = DirectionalLight3D.new(); light.name = "KeyLight"
 	light.shadow_enabled = true; light.directional_shadow_max_distance = 60.0
@@ -601,6 +611,7 @@ func make_surface(_size_m := 160.0) -> Node3D:
 	## the drawn sea (adapters/godot/sea_surface.gd, water surface thread): the Unreal lagoon's FFT sea on camera-centred
 	## rings, seen from above and below. Its level is water_y (the tide); nothing to place or stream.
 	var s := SeaSurface.new()
+	s.fft.set_params(sea_params())
 	water.waves = s.fft            # water.water_y(x, z) follows the drawn crests
 	_surface = s
 	return s
