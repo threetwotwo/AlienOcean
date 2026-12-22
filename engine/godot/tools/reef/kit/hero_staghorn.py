@@ -18,9 +18,9 @@ CUP_R, CUP_L, CUP_GAP, CUP_BACK = .0045, .0072, .0152, .19      # tube radius, l
 # shape: half width, half depth, height, main stems, how flat the outer ones start (0 up .. 1 level), distance between buds, seed
 SHAPES = {"a": dict(W=.50, D=.44, H=.56, stems=10, flat=.98, bud=.086, room=.047, seed=11), "b": dict(W=.56, D=.40, H=.48, stems=9, flat=1.08, bud=.085, room=.046, seed=23), "c": dict(W=.47, D=.45, H=.58, stems=9, flat=.88, bud=.082, room=.047, seed=50),
           "young": dict(W=.25, D=.23, H=.29, stems=7, flat=.95, bud=.070, room=.041, seed=7)}      # a young one: fewer arms at the same thickness
-# old skin and heart, live skin, growing end (albedo before light)
 CRUST = .235      # how far the crust creeps out from the middle of a colony 1 m in half width (m); it goes with the root of its size
-WAYS = {"gold": ("#5a3f63", "#d9a558", "#ffe3a6"), "violet": ("#33296e", "#8d6bd6", "#d9c4ff"), "rose": ("#5b1f55", "#e06a98", "#ffc4cc")}
+# old skin and heart, live skin, growing end (albedo before light). Light, clean, happy: the locked look (Gary 22 Dec 16:45Z, plans/look/dream_dec22/LOCKED_LOOK.md), no dark heart.
+WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#a9703c", "#efb65c", "#fff0bd"), "violet": ("#5f49a8", "#a684ee", "#eadcff"), "rose": ("#a83a70", "#f47da2", "#ffd6d6"), "green": ("#4d8064", "#93cf86", "#ecf8c6")}
 
 def grow(W, D, H, stems, flat, bud, room, seed, st=.012):
     """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water."""
@@ -103,8 +103,8 @@ def build(shape, way="gold"):
     if ((V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0): F = F[:, ::-1]; N = K.normals(V, F)
     ends = np.array([s["P"][-1] for s in shoots]); de, back = cKDTree(allP).query(V); back = np.concatenate(A)[back]; new = np.exp(-(back / .030) ** 1.5) * (de < .035) * np.clip(V[:, 1] / .05 - 1, 0, 1); sky = open_water(S, V, N)
     for _ in range(6): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
-    heart, live, tip = map(K.srgb, WAYS[way]); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.30 + V[:, 1] / (.5 * o["H"]), 0, 1); C = heart * (1 - a[:, None]) * (.45 + .55 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t
-    X, G, Xn, part, i, b = tubes(S, shoots, A, V, N, sky, rng); c = C[i]; lip = live * .62 + tip * .38; k = np.clip(a[i], .12, 1)[:, None]; cC = np.where((part == 0)[:, None], c * .55, np.where((part == 1)[:, None], c * (1 - .75 * k) + lip * .75 * k, c * .22))
+    heart, live, tip = map(K.srgb, WAYS[way]); a = np.clip((sky - .16) / .52, 0, 1) ** 1.1 * np.clip(.30 + V[:, 1] / (.5 * o["H"]), 0, 1); C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.45 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t
+    X, G, Xn, part, i, b = tubes(S, shoots, A, V, N, sky, rng); c = C[i]; lip = live * .62 + tip * .38; k = np.clip(a[i], .12, 1)[:, None]; cC = np.where((part == 0)[:, None], c * .85, np.where((part == 1)[:, None], c * (1 - .75 * k) + lip * .75 * k, c * .55))
     build.info = dict(tips=len(ends), shoots=len(shoots), tubes=len(X) // 11, cup_tris=len(G), size=np.ptp(V, axis=0).round(2).tolist(), arms=float(sum(len(s["P"]) for s in shoots) * st)); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky, cV=X, cF=G, cC=cC, cN=Xn, cS=b)
 
 if __name__ == "__main__":

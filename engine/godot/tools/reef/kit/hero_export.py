@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""hero_export.py 0.1.0 (hero corals thread, 22 Dec 2026): a hero coral (hero_staghorn.py) -> game piece: <name>.glb (skin of 12,000 triangles with the far tubes as shading, collision hulls
+"""hero_export.py 0.1.0 (hero corals thread, 22 Dec 2026): a hero coral (hero_staghorn.py, hero_table.py, hero_fan.py) -> game piece: <name>.glb (skin of 12,000 triangles with the far tubes as shading, collision hulls
 that leave the open crown open) + <name>_near.glb (the tubes as real shapes, drawn inside 2.1 m). Measured before it is written; a failed row stops it.
-usage: hero_export.py <out dir> <shape_way> <name> [size]      size = multiply the colony (a young one is grown, not shrunk: keep it within 0.7 .. 1.6 as drawn)
+usage: hero_export.py <out dir> <[table_|fan_]shape_way> <name> [size]      size = multiply the colony (a young one is grown, not shrunk: keep it within 0.7 .. 1.6 as drawn)
 """
 import json, os, sys
 import numpy as np, fast_simplification
 from scipy.cluster.vq import kmeans2
 from scipy.spatial import cKDTree, ConvexHull
 from scipy import ndimage
-import coral_kit as K, kit_export as X, hero_staghorn as H
-TRIS = 12000
+import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, hero_fan as HF
 
 def crown(V, n=8):      # the outline from n sides: share of its hull that is open water, width over height
     out = []
@@ -28,11 +27,13 @@ def octa(n):
     n = n / abs(n).sum(1)[:, None]; w = np.where(n[:, 2:] < 0, (1 - abs(n[:, 1::-1])) * np.where(n[:, :2] >= 0, 1, -1), n[:, :2]); return w
 
 if __name__ == "__main__":
-    out, sw, name = sys.argv[1:4]; size = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0; os.makedirs(out, exist_ok=True); z = H.build(*sw.split("_")); V, F, N, C = z["V"], z["F"], z["N"], z["C"]
+    out, sw, name = sys.argv[1:4]; size = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0; os.makedirs(out, exist_ok=True); table = sw.startswith("table_"); fan = sw.startswith("fan_"); B = HT if table else HF if fan else H; z = B.build(*sw.split("_")[table or fan:]); TRIS = 22000 if table else 46000 if "big" in sw else 16000 if fan else 12000; V, F, N, C = z["V"], z["F"], z["N"], z["C"]
     v, f = fast_simplification.simplify(V.astype("f4"), F, target_count=TRIS, agg=5)[:2]; i = cKDTree(V).query(v, k=3)[1]; n = N[i].mean(1); n /= np.linalg.norm(n, axis=1)[:, None]; w = np.clip(z["sky"][i[:, 0]] * 1.3, 0, 1) * np.clip(v[:, 1] / .06 - 1, 0, 1)
-    c = crown(V); row = {"tips": H.build.info["tips"], "open": c[:, 0].round(2).tolist(), "wide_over_tall": c[:, 1].round(2).tolist(), "size_m": (np.ptp(V, axis=0) * size).round(2).tolist(), "tris": len(f), "near_tris": len(z["cF"]),
+    c = crown(V); row = {"tips": B.build.info["fingers" if table else "joins" if fan else "tips"], "open": c[:, 0].round(2).tolist(), "wide_over_tall": c[:, 1].round(2).tolist(), "size_m": (np.ptp(V, axis=0) * size).round(2).tolist(), "tris": len(f), "near_tris": len(z["cF"]) if "cF" in z else 0,
         "outline_1m5": round(X.overlap(X.shape(V, F, 1.5), X.shape(v.astype(float), f, 1.5)), 3), "form_px_1m5": round(X.form(V, N, v.astype(float), f, 1.5), 2)}
     young = sw.startswith("young"); ok = {"tips": row["tips"] >= (20 if young else 80), "open": .20 <= c[:, 0].mean() <= .45, "wide": 1.25 <= c[:, 1].mean() <= 1.8, "outline_1m5": row["outline_1m5"] >= .94, "near": row["near_tris"] <= 45000}
+    if table: ok = {"fingers": row["tips"] >= 300 * np.pi * HT.SHAPES[sw.split("_")[1]]["R"] ** 2, "wide": 1.8 <= c[:, 1].mean() <= 3.5, "outline_1m5": ok["outline_1m5"]}
+    if fan: ok = {"joins": row["tips"] >= 60, "outline_1m5": row["outline_1m5"] >= .90}
     row["fails"] = [k for k, q in ok.items() if not q]; print("PASS" if all(ok.values()) else "FAIL", name, json.dumps(row))
-    X.glb(os.path.join(out, name + ".glb"), name, v * size, f, n, C[i].mean(1), [(a * size, b) for a, b in hulls(V)], np.c_[np.full(len(v), H.CUP_GAP * .9), .55 * w], np.c_[np.full(len(v), 1.5), np.zeros(len(v))])
-    X.glb(os.path.join(out, name + "_near.glb"), name + "_near", z["cV"] * size, z["cF"], z["cN"], z["cC"], None, np.c_[-z["cS"][:, 3] * size, np.zeros(len(z["cV"]))], octa(z["cS"][:, :3])); json.dump(row, open(os.path.join(out, name + ".json"), "w"), indent=1); sys.exit(not all(ok.values()))
+    X.glb(os.path.join(out, name + ".glb"), name, v * size, f, n, C[i].mean(1), [(a * size, b) for a, b in hulls(V, 9 if fan else 12)], np.c_[np.full(len(v), H.CUP_GAP * .9), (0 if fan else .55) * w], np.c_[np.full(len(v), 1.5), np.zeros(len(v))])
+    if "cV" in z: X.glb(os.path.join(out, name + "_near.glb"), name + "_near", z["cV"] * size, z["cF"], z["cN"], z["cC"], None, np.c_[-z["cS"][:, 3] * size, np.zeros(len(z["cV"]))], octa(z["cS"][:, :3])); json.dump(row, open(os.path.join(out, name + ".json"), "w"), indent=1); sys.exit(not all(ok.values()))
