@@ -26,6 +26,9 @@
     "snapper": {"base": "lagoon", "bl_m_standin": 0.25, "school_size": 12, "v0": 0.6, "fid_m": 1.5, "rush_speed_m": 0.9, "R_home_m": 1.5, "pitch_max_deg": 25, "depth_lo": 1.2, "asset": "lutjanus_kasmira",
                  "look": {"countershade": 0.0, "flank_silver": 0.0},
                  "src": "bluestripe snapper Lutjanus kasmira (maker record, TL 250 mm): by day it rests in loose groups over coral and leaves them at night to feed (FishBase; Friedlander et al. 2002). Speeds, home radius and FID 1.5 m (small reef fish 1-2 m, Gotanda et al. 2009) are ESTIMATES. pitch_max_deg here and on the wrasse and damsel: a reef fish going about its day swims close to level (ESTIMATE); at the shared 50 a lone wrasse stood on its nose in open water (corner build, 22 Dec)"},
+    "clownfish": {"base": "lagoon", "bl_m_standin": 0.09, "school_size": 3, "v0": 0.8, "noise": 0.6, "fid_m": 0.5, "rush_speed_m": 0.9, "R_home_m": 0.25, "pitch_max_deg": 30, "depth_lo": 1.2, "asset": "amphiprion_ocellaris",
+                 "look": {"countershade": 0.0, "flank_silver": 0.0},
+                 "src": "ocellaris clownfish Amphiprion ocellaris (maker record, TL 90 mm): a family that lives in one anemone and strays a few body lengths from it (Fautin & Allen 1992). Home radius 0.25 m, speed and FID 0.5 m (it holds its anemone where other fish leave) are ESTIMATES"},
     "open_scad": {"base": "open", "bl_m_standin": 0.2, "school_size": 600, "fid_m": 2.0, "rush_speed_m": 1.0,
                  "src": "paper open preset (scad / sardine / herring), NND 0.82 BL herring"}
   }

@@ -4,6 +4,7 @@
 import os, json
 import numpy as np
 from PIL import Image
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from .form import fair, TAIL_TIP
 from . import ao_style
 
@@ -904,6 +905,36 @@ def join_median(ms, form):
     return ms
 
 
+RIM_SWAY = 0.18     # ESTIMATE from photos: a rim's inner edge lies this share of its width further in or out from ray to ray
+
+
+def _poly_sd(P, q):
+    """signed distance (negative inside) of points q (N, 2) to the closed polygon P."""
+    P = np.asarray(P, float); A, B = P, np.roll(P, -1, 0); d = np.full(len(q), 1e9); inside = np.zeros(len(q), bool)
+    for a, b in zip(A, B):
+        e = b - a; t = np.clip(((q - a) @ e) / max(float(e @ e), 1e-15), 0, 1); d = np.minimum(d, np.linalg.norm(q - a - t[:, None] * e, axis=1))
+        c = (a[1] > q[:, 1]) != (b[1] > q[:, 1])
+        with np.errstate(divide='ignore', invalid='ignore'): inside ^= c & (q[:, 0] < (b[0] - a[0]) * (q[:, 1] - a[1]) / (b[1] - a[1]) + a[0])
+    return np.where(inside, -d, d)
+
+
+def _run_on(rec):
+    """the coat's settled bands (prepattern outlines, coat/grow_rd.js) that the record lets run on over the fins (run_on): (polygon in SL, its colour,
+    its margin's colour, the margin's width). Past the skin a point's height goes on in the half height of the section under it."""
+    from .record import lab_to_lin, cells_rgb
+    out = []
+    for L in rec['paint'].get('grown') or []:
+        PB = L.get('prepattern') or {}
+        if not (PB.get('outlines') and L.get('run_on')): continue
+        rgb = lab_to_lin(L['lab']) if L.get('lab') else cells_rgb(L['cells']); dark = cells_rgb(L['ring_cells']) if L.get('ring_cells') else rgb
+        for o in PB['outlines']:
+            def poly(form, o=np.asarray(o, float)):
+                x = np.clip(o[:, 0], 0.002, form.XEND - 0.002); c, a = form.sec(x)[:2]; up, lo = form.TOP(x) - c, c - form.BOT(x)
+                return np.c_[o[:, 0], c + o[:, 1] * np.where(o[:, 1] >= 0, up, lo)]
+            out.append((poly, np.asarray(rgb, float), np.asarray(dark, float), float(PB.get('lines_edge', 0) or 0)))
+    return out
+
+
 def build_fins(form, rec, out, tris_left=None):
     F = rec['fins']; fins = {}; TOP, BOT, sec = form.TOP, form.BOT, form.sec; PAIRED = {}; GIVE = {}
 
@@ -1068,7 +1099,20 @@ def build_fins(form, rec, out, tris_left=None):
         hgt = ray * (1 - 0.25 * seg * tv)
         fin_c = np.array((rec['paint'].get('fins') or {}).get(key, rec['paint']['fin'])); body_c = np.array(rec['paint'].get('flank', rec['paint']['fin']))
         if LF: fin_c = ao_style.fin_colour(fin_c, LK); body_c = fin_c if not LF['sheath'] else body_c
+        tip_c = (rec['paint'].get('fins_tip') or {}).get(key); e_ = np.clip((tv - 0.15) / 0.85, 0, 1)[..., None]; e_ = e_ * e_ * (3 - 2 * e_)
+        if tip_c is not None: fin_c = fin_c * (1 - e_) + (ao_style.fin_colour(np.array(tip_c), LK) if LF else np.array(tip_c)) * e_
         col = fin_c * (1 - (LF['ray_dark'] if LF else RAY_DARK) * ray[..., None]) * (1 - (LF['grad'] if LF else 0.2) * tv[..., None])
+        rims = (rec['paint'].get('fins_rims') or {}).get(key) or []; bands = _run_on(rec) if key not in ('pectoral', 'pelvic') else []
+        if rims or bands:
+            UV_, PV_ = np.asarray(fins[fname]['UV'], float), np.asarray(fins[fname]['V'], float); at = LinearNDInterpolator(UV_, PV_[:, :2]); at_ = NearestNDInterpolator(UV_, PV_[:, :2]); q = np.zeros(tv.shape + (2,))
+            q[m] = at(su[m], tv[m]); bad = m & ~np.isfinite(q[..., 0]); q[bad] = at_(su[bad], tv[bad])
+        if rims:                                    # rims along the free edge, measured along the rays, a little further in at some rays than at others
+            e_ = q.copy(); tip_ = np.minimum(edge, 0.999); e_[m] = at_(su[m], tip_[m]); far = at(su[m], tip_[m]); ok = np.isfinite(far[:, 0]); e_[np.flatnonzero(m.ravel())[ok] // FR, np.flatnonzero(m.ravel())[ok] % FR] = far[ok]
+            de = np.linalg.norm(q - e_, axis=-1); sway = 1 + RIM_SWAY * np.sin(ph * 2.4) * np.sin(ph * 0.7 + 1); a_ = np.zeros_like(tv); see_rim = np.ones_like(tv)
+            for r_ in rims:
+                a0, a_ = a_, a_ + r_['w'] * sway; k_ = (np.clip((de - a0) / 0.002 + 0.5, 0, 1) if np.any(a0) else 1.0) * np.clip((a_ - de) / 0.002 + 0.5, 0, 1)
+                col = col * (1 - k_[..., None]) + np.array(r_['rgb']) * k_[..., None]; see_rim = see_rim * (1 - k_) + r_['alpha'] * k_
+            alpha = alpha * see_rim
         # soft rays are segmented: a dark joint across the ray every 1/9 of its length past its base (the tubes carry the same
         # columns, so the joints ring the ray geometry); spines are whole bone
         jph = tv * 9 + (((np.round(ph) * 0.618) % 1.0) * 0.5 if fan_ else 0.0)   # a fan's joints stagger ray to ray (no rings across the fin)
@@ -1077,6 +1121,10 @@ def build_fins(form, rec, out, tris_left=None):
         # F3: scaled skin sheath over the base of median fins and caudal; a paired fin's fleshy base carries the body's skin too
         sheath = F[key].get('base_w', PAIR_BASE) if key in ('pectoral', 'pelvic') else SHEATH
         sh = np.clip(1 - tv / sheath, 0, 1)[..., None] ** 1.5; col = col * (1 - sh) + body_c * sh
+        for poly, rgb, rgb_edge, w_ in bands:       # a band of the body's coat runs on over the fin that stands in it (a clownfish's white bands)
+            d_ = np.full(tv.shape, 1.0); d_[m] = _poly_sd(poly(form), q[m]); k_ = np.clip(0.5 - (d_ - w_) / 0.003, 0, 1)[..., None]; col = col * (1 - k_) + rgb_edge * k_
+            k_ = np.clip(0.5 - d_ / 0.003, 0, 1)[..., None]; col = col * (1 - k_) + rgb * k_
+            if key == 'caudal' and np.mean(k_[m & (tv < 0.12)]) > 0.5: fins[fname]['banded'] = True
         # the membrane between the rays is thin: it lets FIN_SEE of the light through, more toward the margin; rays and the scaled
         # sheath over the base are opaque
         # (round 6) only where the record says the fin is see-through, or where its colour was never measured: a measured colour is

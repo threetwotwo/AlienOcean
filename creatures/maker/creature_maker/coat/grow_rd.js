@@ -27,6 +27,7 @@ const CLASS = {
 };
 const KOFF = 0.075;
 const LINES_EXPR = [0.02, 0.3];   // lines_only: expression ramps in over this course weight bo (Gaussian over lines_reach x half width: bo 0.37 at the reach, 0.02 at twice it)
+const OUTLINE_SWAY = 0.0015;   // ESTIMATE (SL): how far the grown field sways the edge of a settled band
 const LINES_SWAY = 0.12;   // ESTIMATE (own read of the bluestripe photos): how far the grown field sways a held course's width, share of the width
 const cutCorners = pl => { for (let k = 0; k < 3; k++) { const o = [pl[0]]; for (let q = 0; q + 1 < pl.length; q++) { const a = pl[q], b = pl[q + 1]; if (q > 0) o.push([0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]]); if (q + 2 < pl.length) o.push([0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]); } o.push(pl[pl.length - 1]); pl = o; } return pl; };   // a measured polyline as one smooth course, its ends kept
 const KBAR = +(typeof process !== "undefined" && process.env.GRD_KBAR || 0.008);   // k lowered along a measured bar (prepattern strength 1); grouper: 0.004 left bar 1 0.024 SL off, 0.008 puts all six within 0.009 SL        // k where no pattern survives (outside a zone the solve eases k to this, so marks shrink and die out at a zone's edge instead of being cut)
@@ -787,10 +788,14 @@ function softGrown(L, X, c) {
   // starves and beads (22 Dec, snapper: the two upper stripes broke into dots, ends swelled), while in the adult fish the band of light
   // cells is locked to its course from end to end. So at each skin sample the band is the course itself, lines_w wide and running out over
   // lines_taper, its width swayed up to LINES_SWAY by the grown field; lines_edge (SL) = the dark margin. Expression only: no re-solve
-  const HOLD = PB && Array.isArray(PB.lines) ? clamp01(num(PB.lines_hold) ?? 0) : 0, HL = HOLD > 0 ? PB.lines.map(cutCorners) : null, HE = HOLD > 0 ? num(PB.lines_edge) ?? 0 : 0;
+  // outlines (22 Dec, clownfish): the same for bands with a shape of their own, polygons [[s, h], ...] traced on the photo (h past 1 = over the
+  // back): settled domains of pale cells with a dark margin lines_edge wide, their edge swayed by the grown field
+  const HO = PB && Array.isArray(PB.outlines) ? PB.outlines.map(o => { let q = o; for (let r = 0; r < 2; r++) q = q.flatMap((a, k) => { const b = q[(k + 1) % q.length]; return [[0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]]; }); return q; }) : null;
+  const HOLD = PB && (Array.isArray(PB.lines) || HO) ? clamp01(num(PB.lines_hold) ?? 0) : 0, HL = HOLD > 0 ? (PB.lines || []).map(cutCorners) : null, HE = HOLD > 0 ? num(PB.lines_edge) ?? 0 : 0;
   const held = (x, y, val) => { const eb = X.extAt(x), dy = y - eb.yc, half = dy >= 0 ? eb.up : eb.lo, hu = half / SL, s = x / SL, ph = dy / SL, q = EP[KT - 1], sway = 1 + LINES_SWAY * (2 * clamp01((val - q.t) / Math.max(1e-6, q.rng) + 0.5) - 1); let a = 0, r = 0;
     HL.forEach((pl, j) => { const s0 = pl[0][0], s1 = pl[pl.length - 1][0], w0 = (num((PB.lines_w || [])[j]) ?? 0.012) / 2; if (s < s0 - w0 || s > s1 + w0) return; let d = 1e9; for (let k = 0; k + 1 < pl.length; k++) { const ax = pl[k][0], bx = pl[k + 1][0]; if (s < Math.min(ax, bx) - 0.03 || s > Math.max(ax, bx) + 0.03) continue; const ay = pl[k][1] * hu, vx = bx - ax, vy = pl[k + 1][1] * hu - ay, t = clamp01(((s - ax) * vx + (ph - ay) * vy) / Math.max(1e-12, vx * vx + vy * vy)); d = Math.min(d, Math.hypot(s - ax - t * vx, ph - ay - t * vy)); }
       const e = Math.min(s - s0, s1 - s), tp = num(PB.lines_taper) > 0 ? Math.sqrt(clamp01(e / PB.lines_taper)) : 1, w2 = w0 * tp * sway, sf = Math.max(0.0008, 0.5 * soft * w0); a = Math.max(a, 1 - sstep(w2 - sf, w2 + sf, d)); r = Math.max(r, (1 - sstep(w2 + HE * tp - sf, w2 + HE * tp + sf, d)) * sstep(0, 0.3, tp)); });
+    if (HO) { const hy = h => h * (h >= 0 ? eb.up : eb.lo) / SL, sf = 0.0015; for (const o of HO) { const d = polySD(o, s, dy / Math.max(1e-6, half), hy) - OUTLINE_SWAY * (sway - 1) / LINES_SWAY; a = Math.max(a, 1 - sstep(-sf, sf, d)); r = Math.max(r, 1 - sstep(HE - sf, HE + sf, d)); } }
     return [a, r]; };
   const PV = X.PV, ns = PV.length, RCS = new Float32Array(ns), core = new Float32Array(ns), ring = num(L.ring_cover) ? new Float32Array(ns) : null, EID = KT > 1 ? new Uint8Array(ns) : null;
   const S = EP.map(q => sampler(q.B, q.v)), SW = sampler(EP[KT - 1].B, EP[KT - 1].W);

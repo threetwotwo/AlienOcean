@@ -48,7 +48,8 @@ FADE_PAST = 35.0            # DEFAULT: and ends this far past the ray its turn c
                             # gape fell short of SR1 (batfish, glassy sweeper, porcupinefish)
 FLOOR_FROM = 0.8           # DEFAULT: ... starting this share of that length in front of the hypohyal
 FLOOR_RUN = 0.4            # DEFAULT: the jaw lets go of that floor over this share of the way from hypohyal to joint
-FLOOR_CHIN = (0.38, 0.6)    # DEFAULT: the chin is the jaw's own (its two halves are one bone there): the bar's floor starts behind these shares of the mouth's length
+FLOOR_CHIN = (0.3, 1.2)     # DEFAULT: the chin is the jaw's own (its two halves are one bone there): the bar's floor grows in between these shares of the mouth's length,
+                            # one long slant from chin to throat (grown in over 0.38-0.6 it hung as a wall under the chin)
 FLOOR_SOFTEN = 2           # DEFAULT: neighbour-averaging passes over it
 FLOOR_WIDE = 0.8           # DEFAULT: ... within this share of the head's half width
 FADE_ROOM = 2.0           # DEFAULT: the fade is at least this many times wider than the narrowest that keeps a ring of throat skin in

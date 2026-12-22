@@ -480,7 +480,7 @@ def adapt(path, style=None):
         f = FI.get(k) if isinstance(FI.get(k), dict) else None
         # (only a measured lab: the fin cells blocks in the records are one generic stand-in copied to every board fish, Paint handover 2b)
         return np.asarray(lab_to_lin(f['lab']), float).tolist() if f and f.get('lab') else None
-    fins_rgb = {}; fins_see = {}
+    fins_rgb = {}; fins_see = {}; fins_margin = {}; fins_tip = {}
     for mk, rk in (('caudal', ('caudal',)), ('dorsal1', ('dorsal1', 'dorsal')), ('dorsal2', ('dorsal2', 'dorsal')), ('anal', ('anal',)),
                    ('pectoral', ('pectoral',)), ('pelvic', ('pelvic',))):
         c_ = next((v for v in (_fin_rgb(k) for k in rk) if v is not None), None)
@@ -491,6 +491,11 @@ def adapt(path, style=None):
         if c_ is not None:
             f_ = next((FI[k] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('lab')), {})
             fins_see[mk] = bool(f_.get('translucent', False))
+        tip = next((FI[k]['tip_lab'] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('tip_lab')), None)      # the colour the fin turns to toward its free edge
+        if tip: fins_tip[mk] = np.asarray(lab_to_lin(tip), float).tolist()
+        # rims along the free edge, from the edge inward: [{w: SL, lab, alpha}] (a clownfish fin: a clear rim, then a black band; fins.py)
+        rim = next((FI[k]['rims'] for k in rk if isinstance(FI.get(k), dict) and FI[k].get('rims')), None)
+        if rim: fins_margin[mk] = [dict(w=float(r_['w']), rgb=np.asarray(lab_to_lin(r_['lab']), float).tolist(), alpha=float(r_.get('alpha', 1.0))) for r_ in rim]
     # silvery skin (record skin.type): the flank under the countershade line is a guanine mirror, the iridophore plates in each
     # scale (the reflector, Gur et al. 2014: koi plates tilt about 4 deg from scale to scale). Its colour is the belly's measured
     # one (a strobe photo of a mirror: belly L* 90 on the trevally), its metalness REFLECTOR_METAL; above the line the
@@ -515,7 +520,7 @@ def adapt(path, style=None):
     # a record that says the fish has no countershading (paint.ground.countershade false: one ground colour, grouper) is its back
     # colour all over, with no line read in
     if G0.get('countershade') is False: belly = list(back); G0 = dict(G0, line=-9.0, soft=0.01)
-    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, metal=metal, rough=0.32, silvery=silvery,
+    out['paint'] = dict(back=back, flank=flank, belly=belly, fin=fin, fins=fins_rgb, fins_see=fins_see, fins_rims=fins_margin, fins_tip=fins_tip, metal=metal, rough=0.32, silvery=silvery,
                         rough_mirror=REFLECT_ROUGH, mirror_gain=float(mirror_gain),
                         line=float(dget(G0, 'line', -0.3, 'paint.ground')), soft=float(dget(G0, 'soft', 0.35, 'paint.ground')),
                         fin_alpha=float(get(R, 'paint.fins.all.alpha', 0.85, need=False)))

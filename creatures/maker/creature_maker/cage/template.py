@@ -6,8 +6,6 @@ patches, so every feature keeps the template's edge flow at its border.
 import numpy as np
 
 NU, NT = 50, 36                 # rings along the body, columns round the section (16 per side + 2 midline columns)
-TAIL_TONGUE = 0.9               # DEFAULT, ESTIMATE from photos: the skin's tongue on the tail reaches this share of the body end's half height past its corners
-TAIL_BACKSET = 0.001            # DEFAULT (SL): ... whose corners lie this far in front of the old straight edge
 TAIL_RING = 0.015               # DEFAULT (SL): over the peduncle's close (form.tail_close) rings lie no further apart than this. On the 50
                                 # rings alone the close was one band 2.9 % SL long (the rings thin out toward the tail): the section fell by
                                 # 88 % between two rings, a boxy stub (critique r0 fault 2). Halved, the close's smooth curve lies on 4-5
@@ -79,9 +77,5 @@ def build_tail_edge(B):
     (trevally 19 deg off the body's axis), the flat rear face of a stub. The edge is sharp by design and a designed crease."""
     T, mesh = B.T, B.mesh; NT = T.NT
     edge = [int(T.grid[T.NU - 1, j]) for j in range(NT // 2 + 1)]
-    # seen from the side the skin runs out over the fin's rays as a tongue, longest in the middle (every photo of a scaled tail root). Cut off
-    # straight, the thin blade still showed its two square corners and an upright edge where body and tail meet (snapper at arm's length, 22 Dec)
-    P = np.array([mesh.verts[v] for v in edge], float); half = 0.5 * float(np.ptp(P[:, 1])); q = np.clip((P[:, 1] - P[:, 1].mean()) / max(half, 1e-9), -1, 1)
-    for v, q_ in zip(edge, q): p_ = np.array(mesh.verts[v], float); p_[0] += TAIL_TONGUE * half * (1 - q_ * q_) - TAIL_BACKSET; mesh.verts[v] = p_
     B.tail = None; B.tail_ring = edge
     B.sharp += list(zip(edge[:-1], edge[1:]))

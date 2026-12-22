@@ -187,6 +187,7 @@ def own_colours(rec, P):
         if PA.get(k) is not None: PA[k] = dev(PA[k])
     # a see-through fin was photographed with the dim water behind it: its film itself is paler, a quarter of the way to the belly's white (half made the snapper's yellow side fin a cream card)
     see = PA.get('fins_see') or {}; PA['fins'] = {k: dev(c) if not see.get(k) else np.round(0.75 * np.array(dev(c)) + 0.25 * np.array(PA["belly"]), 5).tolist() for k, c in (PA.get('fins') or {}).items()}
+    PA['fins_tip'] = {k: dev(c) for k, c in (PA.get('fins_tip') or {}).items()}
     PA['regions'] = {k: dict(R, rgb=dev(R['rgb'])) for k, R in (PA.get('regions') or {}).items()}
     keep = []
     for L in PA.get('grown') or []:
