@@ -8,6 +8,8 @@
 ##   CAMS="1m,4m,15m,key"   how it reads from 1, 4 and 15 m (T3), 8 round views with CAMS=turn, and any camera of the layout
 ##   BOX="new;before:BEFORE;clear:scat=1"   levers of the water and light (tools/water_levers.gd): each is drawn from every camera
 ##   HOURS=12  W=960 HH=540  OUT=dir  REEF=1 the grown reef too (STAGE=key...)  GRASS=1 the meadow too   CLIP=3 also this many seconds of film (frames; 15 a second)
+##   LIVE=/tmp/order      stays up after the pictures and waits for orders written to that file: "key,gate|warm:warm=2;pale:sat=1" (cameras|levers), or quit.
+##                        The scene and its shaders are built once (5 min), a picture more is about a minute
 ## Run: GALLIVM_PERF=no_aos_sampling OUT=/tmp/stage STAGE=key xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/stage.gd
 extends SceneTree
 
@@ -48,6 +50,15 @@ func _run() -> void:
 	_plan()
 	if DisplayServer.get_name() == "headless": print("STAGE dry run, %d pictures: %s" % [shots.size(), ", ".join(shots.map(func(s): return s[0]))]); quit(); return
 	for s in shots: await _shoot(s)
+	while _env("LIVE") != "":     # more orders, each drawn at once in the scene that is already up
+		await create_timer(0.5).timeout
+		if not FileAccess.file_exists(_env("LIVE")): continue
+		var o := FileAccess.get_file_as_string(_env("LIVE")).strip_edges(); DirAccess.remove_absolute(_env("LIVE"))
+		if o == "quit": break
+		if not "|" in o: continue
+		OS.set_environment("CAMS", o.get_slice("|", 0)); variants = WaterLevers.parse(o.get_slice("|", 1)); shots = []; _plan()
+		for s in shots: await _shoot(s)
+		print("STAGE order done")
 	quit()
 
 ## a round piece of the lagoon, as the game builds it

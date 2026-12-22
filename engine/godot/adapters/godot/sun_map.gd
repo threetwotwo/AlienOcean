@@ -4,6 +4,9 @@
 ## A level says where the sun lands in its manifest (world_dress/<name>.json, read by DressCell):
 ##   "sun": {"base": 1.0, "waves": 0.4, "wave_m": 2.7, "places": [{"what": "...", "at": [x, y, z], "r": 0.8, "k": 1.35}]}
 ## at = the thing that is lit (key frame frame, z up), r m, k = x plain sun there, base = x plain sun elsewhere, waves = what the long waves gather, wave_m = their length in m.
+## ART GAIN, not physics: "waves" (default 0 = none; the lagoon 0.4). Water 2.4 m deep gathers light into patches 2.7 m wide only under waves 25 cm high; the
+## lagoon's swell is 9 cm (Gary's pick). The patches are his locked garden picture's (22 Dec 2026, over 9 m of water). Off: "waves": 0 in the level, AO_SUN_WAVES=0,
+## or AO_SUN_MAP=0 for the whole map (places too).
 ## The spot at the surface follows the sun, so the light stays on the thing all day. No "sun" in the manifest and AO_SUN_WAVES 0 = plain sun (the map is not drawn).
 class_name SunMap
 extends Node

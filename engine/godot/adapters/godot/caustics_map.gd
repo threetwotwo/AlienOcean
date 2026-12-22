@@ -81,4 +81,5 @@ func _push() -> void:
 func _soft() -> float:
 	if OS.get_environment("AO_CAUS_GAIN") != "": return float(OS.get_environment("AO_CAUS_GAIN"))
 	var st := AoStyle.current()
+	if WorldRoot.REDONE: return -0.5   # the locked look (22 Dec): a gentle net, the broad patches carry the light (adapters/godot/sun_map.gd)
 	return -0.25 if st == "nemo" else 0.0   # style A round A1: half nemo r1's contrast (v7c near-sand spread 15.5)
