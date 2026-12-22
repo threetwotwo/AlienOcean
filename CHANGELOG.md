@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## The lagoon floor next to rock and under corals (22 Dec, lagoon floor thread)
+- Broken coral: twos and threes in the lee of rock, each piece still a forked branch or a broken edge, a quarter buried (shed_rubble.py 0.5.0).
+- A coral on open sand stands on a low dome of old reef grown by the rock maker, widest under the sand, knobs on its flanks (low_heads.py 0.2.0, coral_base.py 0.3.0).
+- The sand answers every rock: a wide bank in the lee, a shallow scour on the current's side, a foot line that laps unevenly (generator 0.9.3). Why: tools/floor/FLOOR.md.
+- The built floor adds 222 thousand triangles over the plain sand tiles (523 thousand before). Pack v093_l0427 supersedes v090_l0427.
+
 ## Fish at arm's length (22 Dec, fish thread)
 - Every near fish was drawn as a far speck. creature_school.gdshader read the projection's y scale without its sign (it is negative in Godot 4), so from about 14 Dec (round A3) a fish at 25 cm got the far fish's blurred coat, flat mirror and broad highlight. Read with abs() now, as the other shaders do; school test S32 looks for a bare read in every shader. A fish under 80 px on screen is drawn as before.
 - Maker: the head is one form (face.py: lips, gum fold, cheek, gill cover) and an export carries a near level (cage/near.py, fish_near.glb, 57 to 70 thousand triangles) that a school draws only for fish longer than 450 px on screen (school_node near_px, test S31). An export without the file draws as before.
