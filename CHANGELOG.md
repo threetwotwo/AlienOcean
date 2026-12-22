@@ -8,6 +8,17 @@ day the milestone was reached.
 - creatures/giants/giants.py writes the humpback (14 m) and the manta (6.6 m wide) at three detail levels: 18,672 / 4,228 / 920 and 12,920 / 3,330 / 886 triangles, one material each. The picture versions have 134,736 and 176,572.
 - GiantSwimmer (fish/giant_swimmer.gd) puts that skin on the blockout rider: same path, speed, swim law and grab slots, now with hulls that move with the body in place of one capsule. fish/giant.gdshader bends and lights it.
 - tests/test_giant.gd; tools/giant_shot.gd takes its picture in the game's water. Not placed in any level yet. The grey stand-ins stay for riding tests.
+## Fish at arm's length (22 Dec, fish thread)
+- Every near fish was drawn as a far speck. creature_school.gdshader read the projection's y scale without its sign (it is negative in Godot 4), so from about 14 Dec (round A3) a fish at 25 cm got the far fish's blurred coat, flat mirror and broad highlight. Read with abs() now, as the other shaders do; school test S32 looks for a bare read in every shader. A fish under 80 px on screen is drawn as before.
+- Maker: the head is one form (face.py: lips, gum fold, cheek, gill cover) and an export carries a near level (cage/near.py, fish_near.glb, 57 to 70 thousand triangles) that a school draws only for fish longer than 450 px on screen (school_node near_px, test S31). An export without the file draws as before.
+- Maker: a fish that is no mirror keeps its record's own colours in style A (ao_style.own_colours); dark coats stay dark. The skin runs out on to a fin's foot with its silver. Folds are shaded by the form's own slope, in the skin's own colour.
+- Maker: trace corners in the back and belly are smoothed (record.fair_outline), and a fish photographed with its mouth open gets it shut (record.close_jaw: damsel, angelfish, batfish, goby).
+- Every species its own face: lips, jaw plate, cheek and gill line are read from the species' own photo (tracer faces.py) and written into its record; until now 28 of 29 records shared one jaw, scaled. A jaw may reach back past the eye (grouper), and a face sewn to a missing vertex stops the build.
+- Nostrils are read from the photo where it shows them; a copied one that lay off the skin or on the lip is moved to where the read species wear theirs and says ESTIMATE. A stretch of back that a trace ran off the fish can be read again (cardinalfish).
+- Style A draws a silver fish in its record's measured colours (back, spots, fins), not in one palette for all. Its coloured fins go out as pigment, so they keep their colour at a distance.
+- A distant school keeps its pale bellies: the far share of the rough mirror was skipped whenever the near share was 0.
+- tools/fish_close.gd: one fish at arm's length in the game's water; AO_CLOSE_SET turns single light terms off, one picture each.
+
 ## One Mac run, ready to start (22 Dec, 60 fps thread; rule trial T7)
 - tools/perf_runner/mac_look_and_speed.sh: about 15 minutes on the Mac: the key view at 1440 x 810 to lay beside the cloud's, Quality's frame time in four views, the GPU time of each pass, and a 3 minute swim. Not run on a Mac yet.
 ## Mesh detail for the pixels really drawn (22 Dec, 60 fps thread)
