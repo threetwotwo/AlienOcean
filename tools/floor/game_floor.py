@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Game floor 0.6.0 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
+"""Game floor 0.6.2 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
 
 The ceiling frame (plans/look/keyframe_parity_dec22) stands on floor 0.8.0; the game drew its own smooth sand tiles (LG_floor_*). This lays
 the built floor over the level's ground, so the plates, the rubble and the sand they sit in keep the heights they were built at:
@@ -26,14 +26,15 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import Delaunay
 
-VERSION = '0.6.0'
+VERSION = '0.6.2'
 CELL = 0.4            # m: the level tiles' own vertex spacing
 LEVELS = 4            # 0.4, 0.2, 0.1, 0.05 m
-EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds
+EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds and inside the level's own rim
 FIT_M = 1.0           # m: rock fit eases out over this from a rock's foot
 TOL = (0.001, 0.012)  # m: height error allowed near a camera of the manifest / from TOL_R[1] on
 TOL_FOOT, FOOT_R = 0.003, (0.25, 0.8)   # sand error (m) within the first distance of any plate or rock, easing to TOL's far value at the second
 REPOSE = 0.62             # tan(32 deg), wet carbonate sand
+TOL_FAR, FAR_R = 0.009, (16.0, 26.0)     # the same at the rocks out beyond the garden (30 islands): a swimmer sees them, no fixed camera does
 TOL_OPEN, OPEN_R = 0.025, (3.0, 8.0)     # open sand away from any rock: its swells are metres long, a 2.5 cm error does not show
 HARD_CELL_M = 6.0          # hard pieces are drawn in squares this wide (write_groups)
 SCOUR_M, SCOUR_L = 0.04, 0.18   # m: --lip, the step a down-current rim gets, over this length
@@ -235,7 +236,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--floor', required=True); ap.add_argument('--manifest', required=True); ap.add_argument('--level', required=True)
     ap.add_argument('--pieces', required=True); ap.add_argument('--yaw', type=float, required=True); ap.add_argument('--out', required=True)
-    ap.add_argument('--shed', default='', help="coral rubble kit folder: rubble grown from the corals above it (shed_rubble.py) in place of the LOOSE items")
+    ap.add_argument('--shed', default='', help="coral rubble kit folder: rubble grown from the corals above it (shed_rubble.py) in place of the LOOSE items; none = no loose pieces at all (the lagoon since 22 Dec: STYLE.md, the sand's edge is a clean, quiet line)")
     ap.add_argument('--heads', default='', help='low_heads.py output: the grown stones under the corals on open sand (goes with --shed)')
     ap.add_argument('--lag', action='store_true', help='the sand carries the coarse lag: COLOR_0 = the lag\'s dry paint, alpha = share of plain sand (ground_surface lag_vertex)')
     ap.add_argument('--generator', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'v08'))
@@ -253,12 +254,12 @@ def main():
     rock, under = LF.raster_rock(G, [r[:2] for r in laid]); extra = {}
     taken = None
     if hard: plate = LF.raster_rock(G, [hard['plates'][:2]])[0]
-    elif not (a.shed and a.heads): sys.exit('a floor without sheets needs --shed and --heads: the corals on open sand stand on grown stones')
+    elif not (a.shed and a.heads): sys.exit('a floor without sheets needs --shed (a kit or none) and --heads: the corals on open sand stand on grown stones')
     else:                                                    # no sheets: hard ground on open sand = what the corals there left behind
         import coral_base as CB
         base = CB.bases(G, LF, man, a.pieces, sand, rock, KNOLL, a.heads); plate, taken = base['top'], base['feet']; sand = sand + base['drift']; hard['coral_base'] = (base['V'], base['F'], base['C']); extra = dict(coral_bases=base['list'])
     cams = [c for c in list(man.get('cams', {}).values()) + list(man.get('cams_v8', {}).values()) if isinstance(c, dict) and 'at' in c]
-    if a.shed:
+    if a.shed and a.shed != 'none':
         import shed_rubble as SH
         shed = SH.aprons(G, LF, man, a.shed, sand, plate, rock, np.where(rock > -5, under, 9.0), rock_colour(laid), [c['at'] for c in cams], KNOLL, taken)
         sand = sand + shed['swell']; shed_bed = np.maximum(sand, plate); hard['coral_rubble'] = (shed['V'], shed['F'], shed['C']); extra |= dict(shed_version=SH.VERSION, shed_piles=len(shed['piles']), shed_pieces=len(shed['pieces']), shed_checks=SH.checks(shed))
@@ -269,6 +270,8 @@ def main():
         loose = lay_loose(G, LF, man, a.pieces, bed, rock)
         if loose: hard['coral_rubble'] = loose[:3]; extra = dict(loose_buried=loose[4], loose_moved_m=[round(float(v), 3) for v in (loose[3].min(), np.median(loose[3]), loose[3].max())])
     edge = sstep(0, EDGE_M, np.minimum(np.minimum(G.X - G.x0, G.x1 - G.X), np.minimum(G.Y - G.y0, G.y1 - G.Y)))
+    gX, gZ = W.to_world(G.X, G.Y); lx1, lz1 = lev.x0 + CELL * (lev.H.shape[1] - 1), lev.z0 + CELL * (lev.H.shape[0] - 1)   # built past the level's own rim: ease out there too, or its last sand stands as a step
+    edge = edge * sstep(0, EDGE_M, np.minimum(np.minimum(gX - lev.x0, lx1 - gX), np.minimum(gZ - lev.z0, lz1 - gZ)))
     D = edge * (sand + fit)                                 # what the floor adds to the level ground, layout grid
     def ground(X, Z):
         x, y = W.to_layout(np.asarray(X, float), np.asarray(Z, float)); i, j = G.ij(x, y)
@@ -284,7 +287,8 @@ def main():
     tol = TOL[0] + (TOL[1] - TOL[0]) * sstep(*TOL_R, de)
     foot = ndimage.distance_transform_edt(~((plate > sand - 0.02) | (rock > -5))) * G.r       # wherever a swimmer can stop: the sand meets hard ground as finely as in front of a camera
     far = ndimage.map_coordinates(foot, G.ij(lx, ly), order=1, mode='constant', cval=99.0); tol = np.maximum(tol, np.where(de > TOL_R[1], TOL_OPEN * sstep(*OPEN_R, far), 0))
-    keep = sand_points(H, X0, Z0, np.minimum(tol, TOL_FOOT + (TOL[1] - TOL_FOOT) * sstep(*FOOT_R, far) + TOL_OPEN * sstep(*OPEN_R, far)))
+    tf = TOL_FOOT + (TOL_FAR - TOL_FOOT) * sstep(*FAR_R, de)
+    keep = sand_points(H, X0, Z0, np.minimum(tol, tf + (TOL[1] - tf) * sstep(*FOOT_R, far) + TOL_OPEN * sstep(*OPEN_R, far)))
     if a.lag:
         paint, k = lag_paint(fz); k = 1 - edge * (1 - k); gi = G.ij(lx, ly); at = lambda A: ndimage.map_coordinates(A, gi, order=1, mode='nearest')
         inside = (lx > G.x0) & (lx < G.x1) & (ly > G.y0) & (ly < G.y1); K = np.where(inside, at(k), 1.0); PC = np.stack([at(paint[..., q] * (1 - k)) for q in range(3)], -1) / np.maximum(1 - K, 1e-3)[..., None]

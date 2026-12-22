@@ -39,7 +39,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))   # rubble_rule.py is shared with the later line
 import rubble_rule as RR
 
-VERSION = '0.9.4'   # 0.9.4: a hollow under a low ledge stays open, the bank stops at its mouth.  0.9.0 (22 Dec): the sand alone, no stone sheets or convex stones (--set sheets=1 = 0.8.1). 0.8.1 = 0.8.0 (the Blender key frame's floor) + every rock's foot (22 Dec, Gary: root fixes, not a stage set for four cameras)
+VERSION = '0.9.5'   # 0.9.5: noise anchored to the garden's rectangle (swimmer-view thread), so a bigger map adds sand and keeps the garden's. 0.9.4: a hollow under a low ledge stays open, the bank stops at its mouth.  0.9.0 (22 Dec): the sand alone, no stone sheets or convex stones (--set sheets=1 = 0.8.1). 0.8.1 = 0.8.0 (the Blender key frame's floor) + every rock's foot (22 Dec, Gary: root fixes, not a stage set for four cameras)
 P = dict(
     rock_kinds=['SB_', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_'],   # overridden by manifest 'rock_kinds' if present
     knoll_role='dead-coral outcrop',   # manifest stand-in knolls the floor replaces with pavement highs (--knolls drop)
@@ -141,10 +141,20 @@ class Grid:
         return ndimage.map_coordinates(A, [np.atleast_1d(i), np.atleast_1d(j)], order=order, mode='nearest')
 
 def raster_rock(G, rocks):
-    """top height and lowest base per cell from the placed rock meshes (vertices + face centroids + edge midpoints splatted, holes closed)."""
-    top = np.full((G.ny, G.nx), -np.inf); base = np.full((G.ny, G.nx), np.inf)
+    """top height and lowest base per cell from the placed rock meshes (every face sampled finer than a cell, small holes closed)."""
+    top = np.full((G.ny, G.nx), -np.inf); base = np.full((G.ny, G.nx), np.inf); G.ceil = np.full((G.ny, G.nx), np.inf)   # G.ceil: the lowest underside above the bed (rock hanging over open water, whether or not the rock goes on under the sand)
     for V, F in rocks:
-        pts = np.vstack([V, V[F].mean(1), 0.5 * (V[F[:, 0]] + V[F[:, 1]]), 0.5 * (V[F[:, 1]] + V[F[:, 2]]), 0.5 * (V[F[:, 2]] + V[F[:, 0]])])
+        T = V[F]; pts = [V]; e = np.sqrt(np.max(np.sum((T[:, [1, 2, 0]] - T)[..., :2] ** 2, -1), 1))
+        n = np.clip(np.ceil(e / (0.6 * G.r)).astype(int), 1, 400)       # 0.9.5: every face is sampled finer than a cell (a head's coarse bottom cap left its inside without a base, and it read as a roof)
+        for k in np.unique(n):
+            a, b = np.meshgrid(np.arange(k + 1), np.arange(k + 1)); ok = a + b <= k; w = np.c_[a[ok], b[ok]] / k; w = np.c_[1 - w.sum(1), w]
+            pts.append(np.einsum('qc,tcd->tqd', w, T[n == k]).reshape(-1, 3))
+        pts = np.vstack(pts)
+        dn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); dn = dn[:, 2] < -0.3 * np.linalg.norm(dn, axis=1)     # faces that look down
+        for k in np.unique(n[dn]):
+            a, b = np.meshgrid(np.arange(k + 1), np.arange(k + 1)); ok = a + b <= k; w = np.c_[a[ok], b[ok]] / k; w = np.c_[1 - w.sum(1), w]
+            q = np.einsum('qc,tcd->tqd', w, T[dn & (n == k)]).reshape(-1, 3); q = q[q[:, 2] > P['hollow'][0] * 0.6]; i, j = np.round(np.array(G.ij(q[:, 0], q[:, 1]))).astype(int)
+            ok = (i >= 0) & (i < G.ny) & (j >= 0) & (j < G.nx); np.minimum.at(G.ceil, (i[ok], j[ok]), q[ok, 2])
         i, j = G.ij(pts[:, 0], pts[:, 1]); i = np.round(i).astype(int); j = np.round(j).astype(int)
         ok = (i >= 0) & (i < G.ny) & (j >= 0) & (j < G.nx); i, j, z = i[ok], j[ok], pts[ok, 2]
         np.maximum.at(top, (i, j), z); np.minimum.at(base, (i, j), z)
@@ -200,11 +210,29 @@ def wake(G, block, U, length, step=4):
     return np.clip(ndimage.zoom(W, (G.ny / ny, G.nx / nx), order=1)[:G.ny, :G.nx], 0, 1)
 
 # ---------------- fields ----------------
+HOME = (-19.0, -8.0, 24.0, 40.0)   # the garden's own rectangle. All noise is anchored to it, so a bigger map ADDS sand round the garden and does not re-roll the garden's own
+
+def _beyond(n, i0, j0, rows, cols):
+    """The home lattice n set into a bigger one whose first node is (i0, j0) in home nodes; the nodes outside it get draws of their own. The main rng is
+    not advanced by them, so every later layer stays the same whatever the size of the map"""
+    side = np.random.default_rng(np.abs((n.ravel()[:4] * 1e6).astype(np.int64)))
+    N = side.standard_normal((rows, cols))
+    a0, a1 = max(0, i0), min(n.shape[0], i0 + rows); b0, b1 = max(0, j0), min(n.shape[1], j0 + cols)
+    if a1 > a0 and b1 > b0: N[a0 - i0:a1 - i0, b0 - j0:b1 - j0] = n[a0:a1, b0:b1]
+    return N
+
 def smooth_noise(G, rng, scale, oct=3):
-    out = np.zeros((G.ny, G.nx)); a = 1.0; tot = 0
+    out = np.zeros((G.ny, G.nx)); a = 1.0; tot = 0; x0, y0, x1, y1 = HOME; at_home = (G.x0, G.y0, G.x1, G.y1) == HOME
+    hx, hy = int(round((x1 - x0) / G.r)) + 1, int(round((y1 - y0) / G.r)) + 1
     for o in range(oct):
-        c = max(2, int((G.x1 - G.x0) / (scale / 2 ** o)) + 3); r = max(2, int((G.y1 - G.y0) / (scale / 2 ** o)) + 3)
-        n = rng.standard_normal((r, c)); z = ndimage.zoom(n, ((G.ny + 2) / r, (G.nx + 2) / c), order=3)[:G.ny, :G.nx]
+        c = max(2, int((x1 - x0) / (scale / 2 ** o)) + 3); r = max(2, int((y1 - y0) / (scale / 2 ** o)) + 3)
+        n = rng.standard_normal((r, c))
+        if at_home: z = ndimage.zoom(n, ((G.ny + 2) / r, (G.nx + 2) / c), order=3)[:G.ny, :G.nx]
+        else:
+            I = (np.arange(G.ny) + (G.y0 - y0) / G.r) * (r - 1) / (hy + 1); J = (np.arange(G.nx) + (G.x0 - x0) / G.r) * (c - 1) / (hx + 1)   # zoom's own spacing
+            i0, j0 = int(math.floor(I[0])) - 3, int(math.floor(J[0])) - 3
+            N = _beyond(n, i0, j0, int(math.ceil(I[-1])) + 4 - i0, int(math.ceil(J[-1])) + 4 - j0)
+            z = ndimage.map_coordinates(N, np.meshgrid(I - i0, J - j0, indexing='ij'), order=3, mode='nearest')
         out += a * z; tot += a; a *= 0.5
     return out / tot
 
@@ -261,9 +289,13 @@ def soft_block(r, L, bury):
 
 def aniso_noise(G, rng, along, across, u):
     """noise streaked along u (along/across length scales, m), ~unit std"""
-    a = G.X * u[0] + G.Y * u[1]; b = -G.X * u[1] + G.Y * u[0]; A0, B0 = a.min(), b.min()
-    n = rng.standard_normal((int((a.max() - A0) / along) + 5, int((b.max() - B0) / across) + 5))
-    return ndimage.map_coordinates(n, [(a - A0) / along + 1, (b - B0) / across + 1], order=3)
+    a = G.X * u[0] + G.Y * u[1]; b = -G.X * u[1] + G.Y * u[0]; x0, y0, x1, y1 = HOME
+    ca = [x * u[0] + y * u[1] for x in (x0, x1) for y in (y0, y1)]; cb = [-x * u[1] + y * u[0] for x in (x0, x1) for y in (y0, y1)]; A0, B0 = min(ca), min(cb)
+    n = rng.standard_normal((int((max(ca) - A0) / along) + 5, int((max(cb) - B0) / across) + 5)); I = (a - A0) / along + 1; J = (b - B0) / across + 1; i0 = j0 = 0
+    if (G.x0, G.y0, G.x1, G.y1) != HOME:
+        i0, j0 = int(math.floor(I.min())) - 3, int(math.floor(J.min())) - 3
+        n = _beyond(n, i0, j0, int(math.ceil(I.max())) + 4 - i0, int(math.ceil(J.max())) + 4 - j0)
+    return ndimage.map_coordinates(n, [I - i0, J - j0], order=3)
 
 def sstep(a, b, x):
     t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
@@ -541,14 +573,14 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         z = z - P['scour_h'] * np.clip(h_near / 0.8, 0.3, 1.0) * (1 - side) * np.exp(-((d_rock - P['scour_at']) / P['scour_w']) ** 2)
         z = z + 1.5 * np.clip(n_(P['lap_m'], P['lap_h']), -0.15 * P['lap_h'], None) * np.exp(-(d_rock / 0.3) ** 2)
         z = z + sstep(1.0, 0.5, d_rock) * (ndimage.gaussian_filter(z, 0.10 / res) - z)
-        # the current runs under a low ledge and keeps the hollow there open (raster_rock's base = the ledge's underside where nothing stands below it)
-        gap = base - bed; hol = ndimage.binary_opening((top > 0.02) & (gap > P['hollow'][0]) & (gap < P['hollow'][1]), iterations=max(1, int(round(0.05 / res))))
+        # the current runs under a low ledge and keeps the hollow there open (G.ceil = the ledge's underside)
+        gap = np.where(np.isfinite(G.ceil), G.ceil, 9) - bed; hol = ndimage.binary_opening((top > 0.02) & (gap > P['hollow'][0]) & (gap < P['hollow'][1]), iterations=max(1, int(round(0.05 / res))))
         keep = sstep(P['hollow_r'], 0.4 * P['hollow_r'], ndimage.distance_transform_edt(~hol) * res) if hol.any() else 0.0
         z = z - keep * np.maximum(z - bed, 0); log(f'hollows kept open: {hol.sum() * res * res:.1f} m2 in {ndimage.label(hol)[1]} places')
         # a living coral keeps the rock it stands on clear: no bank over a hard seat (R16)
         seat = np.zeros(z.shape, bool)
         for q in feet: seat[q[2]] = True
-        over = np.where(ndimage.binary_dilation(seat, iterations=2) & (top > -1), np.clip(z - (top - 0.02), 0, 0.3), 0); z = z - np.maximum(over, ndimage.gaussian_filter(ndimage.maximum_filter(over, int(0.25 / res) | 1), 0.08 / res))
+        over = np.where(ndimage.binary_dilation(seat, iterations=2) & (top > -1), np.clip(z - (top - 0.02), 0, 0.3), 0); z = z - np.maximum(over, ndimage.gaussian_filter(ndimage.maximum_filter(over, int(0.15 / res) | 1), 0.12 / res))
     log(f'layers: pavement + veneer, {nslab} slabs from {len(hills)} free colonies, {len(M)} mounds ({time.time()-t0:.0f} s)')
     # L1 rubble as aprons (critic r1: no loose scatter): each break drops a CLUSTER of 5-9 pieces in three sizes (head, fist, knuckle),
     # the biggest against the rock, which settles as one along the current and slope (rubble_rule v11 settle law) and is kept only

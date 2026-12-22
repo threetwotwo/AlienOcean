@@ -29,8 +29,10 @@ var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] 
 ## the bake's UVs) and draws in look/rock_surface.gdshader (its vertex paint + baked form normal and AO + near grain); every other
 ## piece keeps the seabed material.
 const ROCK := "res://look/rock_surface.gdshader"
+const GROWN_WARM := Vector3(1.13, 0.968, 0.985)   # grown stone, a breath of rose at the same lightness: the locked garden's near stone is Lab a +4, b +1 where the coat's own paint gave a -2, b -2 (key view, 22 Dec)
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
+	"rock_grown": ["Rock_Grown", 0.60, 0.500, "Rock_Grown_Wall", 0.60, 0.500, 0.9],   # tools/reef_rock/skin_tile.py, for rocks that bring their own coat: calm where the sun grazes, soft hollows in the shade
 	"table": ["CoralD_table", 0.15, 0.500, "", 0, 0, 0.6], "staghorn": ["CoralD_staghorn", 0.12, 0.500, "", 0, 0, 0.6],
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
@@ -151,12 +153,13 @@ func setup(manifest_path: String, pieces: String) -> void:
 		if not DirAccess.dir_exists_absolute(style_dir): style_dir = ""
 	tex_dir = OS.get_environment("AO_WORLDTEX") if OS.get_environment("AO_WORLDTEX") != "" else "res://assets/world/worldtex"
 
-func _template(p: String) -> Node3D:
+func _template(p: String, optional := false) -> Node3D:
 	if cache.has(p): return cache[p]
 	var path := pieces_dir.path_join(p + ".glb")
 	if _style_piece(p): path = style_dir.path_join(p + ".glb")
 	var baked := _baked_material(p) != null
 	if baked: path = _bake_dir(p).path_join(p + ".glb")   # the baked copy carries the bake's UVs
+	if optional and not FileAccess.file_exists(path): cache[p] = null; return null
 	var sc := GlbLoader.load_scene(path, baked)    # imported GLBs bring their LODs and shadow meshes
 	if sc == null:
 		stats.missing.append(p); cache[p] = null; return null
@@ -198,12 +201,17 @@ func _baked_material(p: String) -> ShaderMaterial:
 			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
 	var key := "rock" if _kind(p) == "rock" else ""   # the one kind rule (kit SB_ heads and grown v8 heads; was SB_Bommie only: v8 bakes never drew, 19 Dec)
 	for k in DETAIL:
-		if k != "rock" and k in p: key = k
+		if not k.begins_with("rock") and k in p: key = k
 	if key == "": return null
-	var m := _detail_material(key)
+	var coat := md.path_join("T_%s_BC.png" % p)   # a grown rock (tools/reef_rock) brings its coat as a map: a zone's edge is then as sharp as the map, not as the mesh's corners are far apart
+	var grown := FileAccess.file_exists(coat)
+	var m := _detail_material("rock_grown" if grown and key == "rock" else key)
 	# albedo = the piece's COLOR_0 (kf_paint, one colour source); the bake adds the form normal and the packed AO/roughness (11 Dec)
 	m.set_shader_parameter("bake_n", _image_tex(md.path_join("T_%s_N.png" % p), true))
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
+	if grown:
+		m.set_shader_parameter("bake_bc", _image_tex(coat)); m.set_shader_parameter("use_bake_bc", 1.0); m.set_shader_parameter("coat_gain", GROWN_WARM)
+		if key == "rock": m.set_shader_parameter("bump_k", 1.0); m.set_shader_parameter("grain_shade_k", 1.0); m.set_shader_parameter("grain_px", Vector2(90, 200))   # its features are twice the old tiles' size: they read from about 1.5 m
 	_baked[p] = m
 	return m
 
@@ -218,7 +226,7 @@ func _detail_material(key: String) -> ShaderMaterial:
 	m.set_shader_parameter("det_b_orm", _image_tex(tex_dir.path_join("T_%s_ORM.png" % b_name)))
 	m.set_shader_parameter("tile_a", dt[1]); m.set_shader_parameter("mean_a", dt[2])
 	m.set_shader_parameter("tile_b", dt[4] if dt[3] != "" else dt[1]); m.set_shader_parameter("mean_b", dt[5] if dt[3] != "" else dt[2])
-	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key == "rock" else 0.0)
+	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key.begins_with("rock") else 0.0)
 	return m
 
 ## The dress rocks' material for hard ground that has vertex paint only (LayeredFloor's plates and rubble).
@@ -314,8 +322,21 @@ func _add(it: Dictionary, p: String) -> void:
 				var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var bb: AABB = vis.mesh.get_aabb()
 				bx.size = bb.size; cs.shape = bx; cs.transform = xf * Transform3D(Basis(), bb.get_center()); body.add_child(cs); stats.soft += 1
 	inst.free()
+	if kind == "coral": _add_near(p, holder, s, mat)
 	items.append({"node": holder, "item": it, "kind": kind, "p": p})
 	stats.items += 1
+
+const NEAR_END := 2.1   # m: look/coral_near.gdshaderinc CORAL_NEAR_M.y
+
+## A hero coral's near bodies (<piece>_near.glb beside it): drawn only where one of them can stand out of its arm. No collision, no shadow of their own.
+func _add_near(p: String, holder: Node3D, s: float, mat: Material) -> void:
+	var tpl := _template(p + "_near", true)
+	if tpl == null: return
+	for mi in tpl.find_children("*", "MeshInstance3D", true, false):
+		var vis := MeshInstance3D.new(); vis.name = "Near"; vis.mesh = mi.mesh; vis.material_override = mat
+		vis.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; vis.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
+		vis.visibility_range_end = NEAR_END + vis.mesh.get_aabb().size.length() * 0.5 * s; holder.add_child(vis)
+		stats["near_tris"] = int(stats.get("near_tris", 0)) + vis.mesh.get_faces().size() / 3
 
 func _aabb_world(holder: Node3D) -> AABB:
 	var out := AABB(); var first := true

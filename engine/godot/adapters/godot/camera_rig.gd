@@ -3,7 +3,7 @@
 ## the packet's cam_yaw / cam_pitch, which is where Thalassa's swimmer.applyLook puts them).
 ## The spring arm asks the world through Jolt: floor_height = a ray down, nearest_surface = a sphere overlap.
 ## Shots: "explore" / "swim" = third person over the shoulder, "first_person" / "observe" = first person
-## (the observation camera's own framing arrives with M06; Thalassa observation-camera.js).
+## (M06 core/m06_observe sets lens_fov / lens_blend for the camera in her hands).
 extends Camera3D
 
 const Cam := preload("res://core/m03_camera/nocut_camera.gd")
@@ -12,6 +12,10 @@ const WorldQuery := preload("res://adapters/godot/world_query.gd")
 var core = Cam.new()
 var exclude: Array[RID] = []    # bodies the spring arm ignores (the player); handed to the world query
 var wq = null
+var lens_fov := 0.0             # the camera in her hands (M06): its view angle, blended in by lens_blend (Thalassa handheldCameraFov / Blend)
+var lens_blend := 0.0
+var carried_by := 0.0           # m: half the size of the animal that carries her (0 = none): the lens stands back far enough to see it with her on it
+var _carried := 0.0
 var body = null                 # adapters/godot/player_body.gd (actor frame source)
 var shot := "explore"
 var yaw := 0.0
@@ -69,6 +73,10 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	_look_done = false
 	var tp := not (shot == "first_person" or shot == "observe")
 	last_frame = body.motor.swimmer.get_actor_frame(t)
+	_carried = lerpf(_carried, carried_by, 1.0 - exp(-0.9 * dt))
+	if _carried > 0.02:
+		var cp: Dictionary = Cam.DEFAULT_PROFILE.duplicate(); cp.merge(last_frame.get("camera_profile", {}), true)
+		cp.dist = float(cp.dist) + 1.1 * _carried; cp.shoulder_y = float(cp.shoulder_y) + 0.35 * _carried; last_frame["camera_profile"] = cp
 	var env := {}
 	if probe_enabled:
 		env = {"floor_height": _floor_height, "nearest_surface": _nearest_surface}
@@ -104,7 +112,7 @@ func tick(dt: float, _eye: Vector3, look: Vector2, _water_y: float) -> Dictionar
 	global_position = lens
 	if lens.distance_to(last.look_target) > 0.01:
 		look_at(last.look_target, last.up)
-	fov = last.fov
+	fov = lerpf(last.fov, clampf(lens_fov, 22.0, 88.0), lens_blend) if lens_blend > 0.001 else last.fov
 	var b: float = last.third_person_blend
 	var settled: bool = (b == 1.0) if tp else core._was_rigid_1p     # 1P is settled once the core locks rigid
 	var head_d: float = lens.distance_to(last_frame.head_pos)        # final lens (after the water-line push)
