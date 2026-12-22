@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""hero_table.py 0.1.0 (hero corals thread, 22 Dec 2026): the big table coral, the warm lead of the key view, redone from scratch.
+"""hero_table.py 0.2.0 (hero corals thread, 22 Dec 2026): the big table coral, the warm lead of the key view, redone from scratch.
 Built the way Acropora hyacinthus builds: one stem off to a side splits into arms that run out level and fork wherever there is room, so they fill a lobed disc; the floor between them closes;
 short fingers stand up from it, leaning out toward the rim; and at the rim the arms' own ends are the thin growing edge. From below the arms are the ribs. No sheet with fingers glued on.
 The fingers are its bodies up close: round and plain, no tubes on them (tried 22 Dec: gritty).
@@ -13,7 +13,7 @@ import coral_kit as K, hero_staghorn as H
 
 # R half width (m), tall = plate height over the seat, off = how far the stem stands from the middle (share of R), arm = room between arms, fing = room between fingers, up = finger height
 SHAPES = {"a": dict(R=.50, tall=.30, off=.30, arm=.052, fing=.041, up=.056, lobes=5, seed=4), "b": dict(R=.42, tall=.22, off=.38, arm=.050, fing=.040, up=.052, lobes=4, seed=9)}
-WAYS = {"ember": ("#d2643c", "#f77a35", "#ffab60"), "teal": ("#3a7f8c", "#62c9b8", "#d6f6df"), "lilac": ("#6a52ae", "#b594ea", "#efe2ff")}
+WAYS = {"ember": ("#d2643c", "#f77a35", "#ffab60"), "teal": ("#3a7f8c", "#62c9b8", "#d6f6df"), "lilac": ("#6f5496", "#bb98d4", "#efd9f6"), "rose": ("#a34672", "#f088a8", "#ffd8da")}
 STEP = .012
 
 def net(R, arm, off, lobes, g):
@@ -41,7 +41,7 @@ def build(shape, way="ember"):
     X, Yg, Z = S.axes([0, 0, 0], S.D.shape); T = cKDTree(P); d2 = T.query(np.c_[X[:, 0, :].ravel(), Z[:, 0, :].ravel()])[0].reshape(X.shape[0], X.shape[2])      # the floor that closed between the arms: thin, and only where arms are
     top = level(X[:, 0, :], Z[:, 0, :]); th = .0085; S.join(np.s_[:, :, :], np.maximum(abs(Yg - (top + .002)[:, None, :]) - th, (d2 - o["arm"] * .62)[:, None, :]).astype(np.float32), .008)
     for i in range(1, n): S.cone(Q[par[i]] - [0, rad[par[i]] * .55, 0], Q[i] - [0, rad[i] * .55 * (far[i] > .03), 0], rad[par[i]], rad[i], .009)
-    foot = np.array([c[0] * .55, 0, .04 * R]); M = tall * .52; w = .058 * (R / .5) ** .7      # the stem leans in from its foot and opens into the arms
+    foot = np.array([c[0] * .55, 0, .04 * R]); M = tall * .52; w = .043 * (R / .5) ** .7      # the stem leans in from its foot and opens into the arms: narrow, or the table reads as a mushroom
     S.cone(foot + [0, -.03, 0], [c[0] * .8, M, .02 * R], w * 1.12, w * .92, .04); S.cone([c[0] * .8, M, .02 * R], [c[0], tall - .05, c[1]], w * .92, w * 1.05, .05)
     for k in range(7): j = 1 + k; e = Q[j] + (Q[j] - Q[0]) * [3.2, 0, 3.2]; e[1] = level(e[0], e[2]) - .022; S.cone([c[0], tall - .085, c[1]], e, w * .55, .020, .03)
     for k in range(7): a = 2 * np.pi * (k + g.uniform(-.3, .3)) / 7; q = np.array([np.cos(a), 0, np.sin(a)]); S.cone(foot + [0, -.012, 0], foot + q * w * g.uniform(1.5, 2.3) + [0, -.034, 0], w * .85, .030, .06)
@@ -63,6 +63,8 @@ def build(shape, way="ember"):
         for i in range(len(r) - 1): S.cone(s["P"][i], s["P"][i + 1], r[i], r[i + 1], .008)
     V, F = S.mesh(); V, F = K.biggest(V, F); V, Wm = K.relax(V, F, 4); N = K.normals(V, F)
     if ((V[F[:, 0]] * np.cross(V[F[:, 1]], V[F[:, 2]])).sum() < 0): F = F[:, ::-1]; N = K.normals(V, F)
+    t = np.clip(V[:, 1] / (tall * .9), 0, 1)[:, None]; ax = foot * (1 - t) + np.array([c[0], 0, c[1]]) * t; q = V - ax; th = np.arctan2(q[:, 2], q[:, 0]); down = level(V[:, 0], V[:, 2]) - V[:, 1]      # ridges run up the stem and spread under the plate as its ribs do
+    rib = np.cos(9 * th + 1.1 * np.sin(V[:, 1] * 16 + ph[3])) * np.clip((down - .018) / .03, 0, 1) * np.clip(V[:, 1] / .03 + .4, 0, 1) * np.clip(1.25 - np.hypot(q[:, 0], q[:, 2]) / (3.2 * w), 0, 1); V = V + N * (.0062 * rib)[:, None]; V, Wm = K.relax(V, F, 1); N = K.normals(V, F)
     sky = H.open_water(S, V, N); allP = np.concatenate([s["P"] for s in shoots]); de, j = cKDTree(allP).query(V); back = np.concatenate(ages)[j]; new = np.exp(-(back / .0085) ** 1.6) * (de < .022)
     for _ in range(3): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
     heart, live, tip = map(K.srgb, WAYS[way]); top = np.clip((V[:, 1] - level(V[:, 0], V[:, 2]) + .004) / .012, 0, 1); stand = np.clip((V[:, 1] - level(V[:, 0], V[:, 2]) - .006) / (.75 * o["up"]), 0, 1); a = np.clip((sky - .18) / .50, 0, 1) ** 1.1 * (.22 + .78 * top) * (.62 + .38 * np.maximum(stand, np.clip(np.hypot(V[:, 0], V[:, 2]) / edge(np.arctan2(V[:, 2], V[:, 0])) * 5 - 4.2, 0, 1)))      # dark between the fingers, lit along the rim
