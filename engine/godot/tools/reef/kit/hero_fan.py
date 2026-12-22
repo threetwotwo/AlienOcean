@@ -57,11 +57,13 @@ def build(shape, way="rose"):
         if not drop[i] and (main[par[i]] < 0 or load[i] > load[main[par[i]]]): main[par[i]] = i
     k = np.flatnonzero((main >= 0) & (par >= 0) & ~drop); P = P.copy()
     for _ in range(8): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
+    lines = []    # the twigs' own lines, for the far levels (hero_far.py)
     r = np.clip(TWIG * (load / .16) ** .40, TWIG, .021 * (T / .9) ** .5); Q = bend(P); F = .080 * (T / .9) ** .5; S = K.Skin(np.minimum(Q.min(0) - .03, [-1.9 * F, -.06, -1.9 * F]), np.maximum(Q.max(0) + .03, [1.9 * F, .05, 1.9 * F]), o["h"])
     for i in range(1, len(P)):
         if not drop[i]: S.cone(Q[par[i]], Q[i], min(r[par[i]], r[i] * 1.2), r[i], .003)
     for i, j in joins:      # a join carries the twig's own direction on and lands softly
         c = Q[i] + (Q[i] - Q[par[i]]) * (.5 * np.linalg.norm(Q[j] - Q[i]) / (np.linalg.norm(Q[i] - Q[par[i]]) + 1e-9)); u = np.linspace(0, 1, 5)[:, None]; B = (1 - u) ** 2 * Q[i] + 2 * u * (1 - u) * c + u ** 2 * Q[j]
+        lines.append((B, np.full(5, TWIG)))
         for a, b in zip(B[:-1], B[1:]): S.cone(a, b, TWIG, TWIG, .004)
     for q in np.flatnonzero((kids == 0) & ~drop): S.cone(Q[q], Q[q], TWIG * 1.25, TWIG * 1.25, .003)
     S.cone([0, -.03, 0], [Q[8][0], Q[8][1] + .02, Q[8][2]], r[1] * 1.7, r[1] * 1.0, .03)
@@ -71,7 +73,12 @@ def build(shape, way="rose"):
     live_ = np.flatnonzero(~drop); j = live_[cKDTree(Q[live_]).query(V)[1]]; fine = 1 - np.clip((r[j] - TWIG) / (.013 - TWIG), 0, 1); hgt = np.clip(V[:, 1] / T, 0, 1); new = np.exp(-(top[j] / .05) ** 1.3)
     for _ in range(4): fine = .5 * fine + .5 * (Wm @ fine); new = .5 * new + .5 * (Wm @ new)
     rib, live, tip = map(K.srgb, WAYS[way]); a = np.clip(.25 + .55 * fine + .35 * hgt, 0, 1)[:, None]; C = rib * (1 - a) + live * a; t = (np.clip(.20 * hgt + .60 * new * np.clip(hgt * 2 - .3, 0, 1), 0, 1))[:, None]; C = C * (1 - t) + tip * t
-    build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, N=N, new=new, sky=np.ones(len(V)))
+    for i in range(1, len(P)):
+        if drop[i] or main[par[i]] == i and par[i] > 0: continue
+        c = [par[i], i]
+        while main[c[-1]] >= 0: c.append(main[c[-1]])
+        lines.append((Q[c], np.minimum(r[c], r[i] * 1.2)))
+    build.skel = lines; build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, N=N, new=new, sky=np.ones(len(V)))
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
