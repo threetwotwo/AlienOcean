@@ -448,6 +448,10 @@ def grow(rec, seed, h=0.02, log=print):
     # a wing too thin for its reach snaps off (Unreal-era arch rule, islets.js minThick): what a ball of half `snap` cannot enter goes, down to 4 cm from what it can; ordinary edges lose less than that and stay crisp
     ball = 0.5 * rec.get('snap', 0); stout = G.redistance(np.minimum(d, G.redistance(d - ball, h, 0.5) + ball + 0.04), h, 0.4); held3 = np.clip(shield * 2, 0, 1); d = np.where(held3 > 0.5, d, stout).astype(np.float32); d = G.redistance(one_body(d, h), h, 0.4); d[:, :, 0] = -h
     if rec.get('whole'): d = cups(d, h, sand + 0.1 - lo[2]); d[:, :, 0] = -h
+    for x, y, z, r in rec.get('fills', []):   # a boulder grown fast in an alcove, flush with the wall round it: where one shaded corner alone would still look back at you
+        g = [np.arange(d.shape[k]) * h + lo[k] - c for k, c in enumerate((x, y, z))]; w = [slice(*np.flatnonzero(np.abs(q) < r + 0.4)[[0, -1]] + [0, 1]) for q in g]; g = [q[t] for q, t in zip(g, w)]
+        b = (r - np.sqrt(g[0][:, None, None] ** 2 + g[1][None, :, None] ** 2 + g[2][None, None, :] ** 2)).astype(np.float32); w = tuple(w); m = np.maximum(0.1 - np.abs(b - d[w]), 0) / 0.1; d[w] = np.maximum(d[w], b) + m * m * 0.025
+        e = G.redistance(d[w], h, 0.4); t = tuple(slice(4, -4) for _ in w); d[w][t] = e[t]
     return dict(d=d, lo=lo, h=h, owner=O, young=young, crack=crack, cols=np.array(cols), clone=np.array(clone))
 
 
