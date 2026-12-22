@@ -801,10 +801,10 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "d8b1114e35d1e19cdd3fb117e434b2b9",
-   "bytes": 744858,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "d4aa09bf310a94923308d29f95996008",
+   "bytes": 745164,
+   "store": "project files plans/look_refs/swell_period/",
+   "built_by": "LC1 school render, main 6bb5e98 + the swell keeps its period in the shallows (PR 412), 22 Dec, lagoon surfaces thread. Against the mirror_floor_e ref: 1 of 480 blocks at 3.05 dE (limit 3.0), a meadow edge seen through the moved swell; the six waterline refs passed (1.5-2.4) and stay"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
