@@ -14,6 +14,7 @@ var y0 := {}                # dress item index -> its height before seating
 ## null when the assets are missing or the floor pack was built for another layout.
 static func build(tree: SceneTree, manifest: String, pieces: String, pack := "") -> ReefGameGround:
 	if not DirAccess.dir_exists_absolute(TILES): push_error("no lagoon pieces (tools/fetch_assets.py)"); return null
+	ShadowCopy.on = false   # the drawn rock only: a shadow copy is no ground
 	var g := ReefGameGround.new(); g.dress = DressCell.new(); g.dress.setup(manifest, pieces)
 	if g.dress.manifest.is_empty(): push_error("no manifest " + manifest); return null
 	g.lagoon = Node3D.new(); tree.root.add_child(g.lagoon)
