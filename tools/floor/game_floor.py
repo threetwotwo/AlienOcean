@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Game floor 0.3.0 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
+"""Game floor 0.4.0 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
 
 The ceiling frame (plans/look/keyframe_parity_dec22) stands on floor 0.8.0; the game drew its own smooth sand tiles (LG_floor_*). This lays
 the built floor over the level's ground, so the plates, the rubble and the sand they sit in keep the heights they were built at:
@@ -25,12 +25,17 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import Delaunay
 
-VERSION = '0.3.2'
+VERSION = '0.4.0'
 CELL = 0.4            # m: the level tiles' own vertex spacing
 LEVELS = 4            # 0.4, 0.2, 0.1, 0.05 m
 EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds
 FIT_M = 1.0           # m: rock fit eases out over this from a rock's foot
 TOL = (0.001, 0.012)  # m: height error allowed near a camera of the manifest / from TOL_R[1] on
+TOL_FOOT, FOOT_R = 0.003, (0.25, 0.8)   # sand error (m) within the first distance of any plate or rock, easing to TOL's far value at the second
+REPOSE = 0.62             # tan(32 deg), wet carbonate sand
+HARD_CELL_M = 6.0          # hard pieces are drawn in squares this wide (write_groups)
+SCOUR_M, SCOUR_L = 0.04, 0.18   # m: --lip, the step a down-current rim gets, over this length
+DRIFT_M, LAP_M, BANK_L, SEAT_M = 0.012, 0.15, 0.4, 0.25
 LAG_TOL = 0.08, 0.3     # share of plain sand, near and far from the cameras
 TOL_R = (6.0, 16.0)   # m
 LOOSE = ('kf_coral_rubble',)   # dress items made of loose pieces that were laid on the old sand banks: each piece is laid again on this floor
@@ -148,6 +153,40 @@ def lag_paint(fz):
     return c / np.maximum(1 - k, 1e-3)[..., None], k
 
 
+def rim_sand(G, sand, plate, fz, seats):
+    """What the current does at a plate's edge. The built sand meets most rims flush (median step 1 cm), so the edge reads as painted on. Where the
+    flow meets a step it scours the sand at its foot (SCOUR_M, over SCOUR_L), most in the lee; where it runs up against the plate some of the sand
+    banks on it and laps over the rim in patches (DRIFT_M above the plate, reaching LAP_M in). Faces the outline to the floor's own flow field; nothing moves within
+    SEAT_M of a colony's seat. -> the change in sand height (m), layout grid"""
+    on = plate > sand; din = ndimage.distance_transform_edt(on) * G.r; dout, (ni, nj) = ndimage.distance_transform_edt(~on, return_indices=True); dout = dout * G.r
+    b = ndimage.gaussian_filter(on.astype(float), 0.15 / G.r); gy, gx = np.gradient(b); gl = np.hypot(gx, gy) + 1e-6           # outward = down the blurred mask
+    ux, uy = (ndimage.gaussian_filter(fz[k].astype(float), 0.3 / G.r) for k in ('flowx', 'flowy')); ul = np.hypot(ux, uy) + 1e-6
+    face = -(gx * ux + gy * uy) / (gl * ul); face = np.where(gl > 0.05, face, 0.0)                                                    # +1: the flow leaves the plate here
+    top = np.where(on, plate, plate[ni, nj]); patch = 0.5 + 0.25 * np.sin(G.X * 3.1 + 1.7 * np.sin(G.Y * 2.3)) + 0.25 * np.sin(G.Y * 4.3 + 1.3 * np.sin(G.X * 3.7))
+    free = np.ones(on.shape)
+    for x, y, r in seats: free = np.minimum(free, sstep(r, r + 0.2, np.hypot(G.X - x, G.Y - y)))
+    step = np.maximum(top - sand, 0.0); lap = sstep(0.1, 0.6, -face) * sstep(0.6, 0.8, patch)
+    want = np.clip(SCOUR_M - step, 0.0, SCOUR_M) * (0.75 + 0.25 * sstep(-0.3, 0.5, face)) * (1 - lap) * np.exp(-(dout / SCOUR_L) ** 2) * ~on   # only what the step lacks
+    level = top + DRIFT_M
+    reach = np.where(on, 1 - sstep(0.4 * LAP_M, LAP_M, din), 1 - sstep(0.05, BANK_L, dout))
+    d = np.where(step < 0.08, np.maximum(level - sand, 0.0) * lap * reach, 0.0) - want
+    return ndimage.gaussian_filter(d, 0.03 / G.r) * free
+
+
+def slump(sand, plate, r):
+    """Loose sand cannot stand steeper than its angle of repose (REPOSE): what does, slides off (the builder left 14-25 cm sand teeth at plate rims).
+    Lowers only; a plate holds the sand that leans on it."""
+    s = np.maximum(sand, plate); d = REPOSE * r
+    for _ in range(40):
+        q = np.pad(s, 1, mode='edge'); n = s.copy()
+        for i, j, k in ((0, 1, 1), (2, 1, 1), (1, 0, 1), (1, 2, 1), (0, 0, 2 ** .5), (0, 2, 2 ** .5), (2, 0, 2 ** .5), (2, 2, 2 ** .5)):
+            n = np.minimum(n, q[i:i + s.shape[0], j:j + s.shape[1]] + d * k)
+        n = np.where(plate >= sand, s, n)
+        if np.abs(n - s).max() < 1e-4: break
+        s = n
+    return np.minimum(sand, np.where(plate >= sand, sand, s))
+
+
 def boundary_loops(F):
     """Edges used by one face only, chained into loops of vertex indices (direction arbitrary: plates.py turns side faces one by one)."""
     e, n = np.unique(np.sort(F[:, [0, 1, 1, 2, 2, 0]].reshape(-1, 2), 1), axis=0, return_counts=True); nb = {}; loops = []
@@ -178,13 +217,25 @@ def write(path, V, F, col, N=None, name='floor'):
     s = trimesh.Scene(); s.add_geometry(m, node_name=name, geom_name=name); s.export(path, include_normals=True)
 
 
+def write_groups(path, V, F, col, lab, name):
+    """One mesh node per HARD_CELL_M square of whole stones (lab = the stone each vertex belongs to), all in one file. The engine culls, shadows and
+    coarsens per mesh by its box: one mesh round the whole lagoon always stood "near" and was drawn in full from anywhere."""
+    import trimesh
+    n = lab.max() + 1; c = np.stack([ndimage.mean(V[:, k], lab, np.arange(n)) for k in (0, 2)], 1); cell = np.unique(np.floor(c / HARD_CELL_M).astype(int), axis=0, return_inverse=True)[1].ravel()[lab]
+    s = trimesh.Scene(); C = (np.clip(col, 0, 1) * 255).astype(np.uint8)
+    for k in np.unique(cell[F[:, 0]]):
+        u, inv = np.unique(F[cell[F[:, 0]] == k], return_inverse=True); m = trimesh.Trimesh(V[u], inv.reshape(-1, 3), process=False); m.visual = trimesh.visual.ColorVisuals(m, vertex_colors=C[u])
+        s.add_geometry(m, node_name=f'{name}_{k}', geom_name=f'{name}_{k}')
+    s.export(path, include_normals=True)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--floor', required=True); ap.add_argument('--manifest', required=True); ap.add_argument('--level', required=True)
     ap.add_argument('--pieces', required=True); ap.add_argument('--yaw', type=float, required=True); ap.add_argument('--out', required=True)
     ap.add_argument('--shed', default='', help="coral rubble kit folder: rubble grown from the corals above it (shed_rubble.py) in place of the LOOSE items")
     ap.add_argument('--lag', action='store_true', help='the sand carries the coarse lag: COLOR_0 = the lag\'s dry paint, alpha = share of plain sand (ground_surface lag_vertex)')
-    ap.add_argument('--generator', default=os.path.dirname(os.path.abspath(__file__)))
+    ap.add_argument('--generator', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), 'v08'))
     a = ap.parse_args(); t0 = time.time(); sys.path[:0] = [a.generator, os.path.dirname(os.path.abspath(__file__))]
     import trimesh, layered_floor as LF
     man = json.load(open(a.manifest)); rep = json.load(open(os.path.join(a.floor, 'report.json'))); fz = np.load(os.path.join(a.floor, 'fields.npz'))
@@ -203,7 +254,8 @@ def main():
         shed = SH.aprons(G, LF, man, a.pieces, a.shed, sand, plate, rock, np.where(rock > -5, under, 9.0), rock_colour(laid), [c['at'] for c in cams], [c['look'] for c in cams], KNOLL)
         sand = sand + shed['swell']; hard['coral_rubble'] = (shed['V'], shed['F'], shed['C']); extra = dict(shed_version=SH.VERSION, shed_piles=len(shed['piles']), shed_pieces=len(shed['pieces']), shed_checks=SH.checks(shed))
         json.dump(shed['pieces'], open(os.path.join(a.out, 'coral_rubble_pieces.json'), 'w'))
-    bed = np.maximum(sand, plate)
+    sand = sand + rim_sand(G, sand, plate, fz, [(*it['at'][:2], SEAT_M) for it in man['items'] if it.get('seat') == 'hard'])
+    sand = slump(sand, plate, G.r); bed = np.maximum(sand, plate)
     if not a.shed:
         loose = lay_loose(G, LF, man, a.pieces, bed, rock)
         if loose: hard['coral_rubble'] = loose[:3]; extra = dict(loose_buried=loose[4], loose_moved_m=[round(float(v), 3) for v in (loose[3].min(), np.median(loose[3]), loose[3].max())])
@@ -220,7 +272,9 @@ def main():
     XX, ZZ = np.meshgrid(xs, zs); H = ground(XX, ZZ)
     eyes = [c['at'] for c in cams]
     lx, ly = W.to_layout(XX, ZZ); de = np.min([np.hypot(lx - e[0], ly - e[1] - 2.0) for e in eyes], 0)   # 2 m in front: what a camera at 1 m sees
-    keep = sand_points(H, X0, Z0, TOL[0] + (TOL[1] - TOL[0]) * sstep(*TOL_R, de))
+    tol = TOL[0] + (TOL[1] - TOL[0]) * sstep(*TOL_R, de)
+    foot = ndimage.distance_transform_edt(~((plate > sand - 0.02) | (rock > -5))) * G.r       # wherever a swimmer can stop: the sand meets hard ground as finely as in front of a camera
+    keep = sand_points(H, X0, Z0, np.minimum(tol, TOL_FOOT + (TOL[1] - TOL_FOOT) * sstep(*FOOT_R, ndimage.map_coordinates(foot, G.ij(lx, ly), order=1, mode='constant', cval=9.0))))
     if a.lag:
         paint, k = lag_paint(fz); k = 1 - edge * (1 - k); gi = G.ij(lx, ly); at = lambda A: ndimage.map_coordinates(A, gi, order=1, mode='nearest')
         inside = (lx > G.x0) & (lx < G.x1) & (ly > G.y0) & (ly < G.y1); K = np.where(inside, at(k), 1.0); PC = np.stack([at(paint[..., q] * (1 - k)) for q in range(3)], -1) / np.maximum(1 - K, 1e-3)[..., None]
@@ -248,14 +302,17 @@ def main():
     out = dict(version=VERSION, builder=rep['version'], layout=man['name'], manifest=man['version'], anchor=[*W.o.tolist()], yaw_deg=round(a.yaw, 4), replaces=rep_t, sand=files,
                drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, lag=bool(a.lag), sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
     for nm, (Vl, F, C) in hard.items():
+        # which stone (or plate) each vertex belongs to
+        _, one = np.unique(Vl.round(5), axis=0, return_inverse=True); one = one.ravel(); lab = trimesh.graph.connected_component_labels(one[F][:, [0, 1, 1, 2]].reshape(-1, 2), node_count=one.max() + 1)[one]
+        if nm == 'rubble':                      # a stone goes down with the sand it was bedded in
+            k = np.arange(lab.max() + 1); mx, my = (ndimage.mean(Vl[:, q], lab, k) for q in (0, 1)); Vl = Vl.copy(); Vl[:, 2] += np.minimum(G.sample(sand - fz['z'], mx, my), 0.0)[lab]
         x, y, zb = Vl.T; wx, wz = W.to_world(x, y)
         fi = G.sample(D - sand, x, y)          # fit (edge weight 1 here)
         Vw = np.c_[wx, zb + lev.at(wx, wz) + fi, wz]
         if nm == 'plates': F, out['pinholes_closed'] = close_pinholes(Vw, F)
-        write(os.path.join(a.out, nm + '.glb'), Vw, F, C, None, 'rock_' + nm)
         out[nm + '_tris'] = int(len(F))
         # floating edge: each stone's lowest point, each plate's whole foot ring, over the drawn sand (positive = air under it)
-        _, one = np.unique(Vl.round(5), axis=0, return_inverse=True); one = one.ravel(); lab = trimesh.graph.connected_component_labels(one[F][:, [0, 1, 1, 2]].reshape(-1, 2), node_count=one.max() + 1)[one]
+        write_groups(os.path.join(a.out, nm + '.glb'), Vw, F, C, lab, 'rock_' + nm)
         gap = Vw[:, 1] - lin(Vw[:, 0], Vw[:, 2])
         if nm == 'coral_rubble': gap = np.minimum(gap, zb - np.maximum(G.sample(bed, x, y), G.sample(rock, x, y)))   # it may lie on a plate or a rock
         lo = ndimage.minimum(gap, lab, np.arange(lab.max() + 1))

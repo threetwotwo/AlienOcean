@@ -228,12 +228,12 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   but the form is wrong. R4: the superellipsoid METHOD is the root (same fault twice) -> reuse 0.10's frag_piece/branch_piece forms,
   band from rock feet only (not crags), D max ~15 cm, cover only in the first 0.4 m. Ask Fable before another rubble round.
 
-## The floor in the game (game_floor.py 0.3.2, 22 Dec 2026)
+## The floor in the game (game_floor.py 0.4.0, generator v08 = 0.8.1, 22 Dec 2026)
 Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the ceiling stands on floor 0.8.0, the game drew its smooth sand tiles.
-- Build (the 0.8.0 generator is commit 320203a; put its tools/floor in a folder of its own, FLOOR08 below):
-      python3 FLOOR08/layered_floor.py engine/godot/world_dress/lagoon_v8.json <style_nemo pieces> --out /tmp/floor08 --knolls drop --bounds=-19,-8,24,40
+- Build (generator = tools/floor/v08, 0.8.1; 0.8.0 is commit 320203a; tools/floor/layered_floor.py is the later 0.16 line, which did not win):
+      python3 tools/floor/v08/layered_floor.py engine/godot/world_dress/lagoon_v8.json <style_nemo pieces> --out /tmp/floor08 --knolls drop --bounds=-19,-8,24,40
       godot --headless --path engine/godot --script "$PWD/tools/floor/print_yaw.gd" -- res://world_dress/lagoon_v8.json      # -> --yaw
-      python3 tools/floor/game_floor.py --generator FLOOR08 --floor /tmp/floor08 --manifest engine/godot/world_dress/lagoon_v8.json \
+      python3 tools/floor/game_floor.py --floor /tmp/floor08 --manifest engine/godot/world_dress/lagoon_v8.json \
           --level engine/godot/assets/world/lagoon_base --pieces <style_nemo pieces> --yaw 53.1744092 --out engine/godot/assets/world/lagoon_floor
 - Game: on for lagoon_v8 (world_dress/layered_floor.gd); AO_FLOOR_LAYERS=0 = the level's plain sand, a folder = that pack. Rebuild the pack whenever lagoon_v8.json changes version: the game refuses a stale one.
 - Heights: level ground + built height + rock fit (a rock is rigid and seated at its origin, so its foot keeps the level height of its origin; max 4.4 cm).
@@ -248,6 +248,14 @@ Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the c
 - 0.3.2, from the blind pair it won: (1) bone-like bits on the gate's plate: 37 of the 56 loose coral pieces lie UNDER the built floor in the layout, so the
   Blender frame never showed them; left out; (2) grey-teal staghorns, orange lump: the rocks' sand film had been switched off for the corals too; only rocks
   lose it now. Open: the plate's edge reads as a decal (lip + drifted sand).
+- 0.4.0, the floor from anywhere (Gary 22 Dec: root fixes, not only matching Blender). 0.8.0 laid plates and stones for named items near the four
+  cameras: plate share of the ground within 3 m of a rock .139 inside 4 m of a camera, .034 at 4-8 m, 0 beyond. Now by cause, at every rock:
+  * generator 0.8.1: a bare plate where the current runs fastest along each foot, an apron of stones in each lee (every_rock); corners tighter than the bevel
+    are rounded first (they tore the plate tops: 74 pinholes, now 0); a stone block whose sides all fell on one half is closed; the plate's foot follows falling sand.
+  * rim_sand: the current scours the sand 4 cm at a plate's foot and drifts it over the up-current rim in patches, so the plate has an edge to read.
+  * slump: sand steeper than its angle of repose slides (14-25 cm teeth stood at plate rims).
+  * sand within 3 mm of the built surface near all hard ground, not only near the cameras.
+  * plates and stones in 6 m squares: one mesh round the whole lagoon always counted as near, so it never coarsened or culled. The sand casts no shadow.
 - Two levers on top, each its own pack folder (AO_FLOOR_LAYERS=<folder>), neither in the shipped pack:
   --shed <coral rubble kit folder>: the rubble is broken coral under the colony that shed it (shed_rubble.py), in place of the dress's loose coral bits; the
       built floor's stones stay (the Blender frame has them). 182 pieces in 5 piles, 337k triangles added in all. Shape checks 5 of 6: creases over 60 / 30 deg
