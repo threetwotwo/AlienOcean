@@ -95,6 +95,7 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
       (or than the narrowest convex jaw the traced outline leaves room for, form.JAW_N_MIN: JW1_convex_bound counts those points)
   JW2 (cage stage) the lower jaw is one convex shell: under the mouth line each section turns back on itself no more than the bare
       traced loft does plus JW2_TOL (a jaw laid point by point through the record's lines: horseshoe chin, rippled highlights)
+  FM4 (cage stage) the crown of the head is one convex sheet from its ridge to the flank: no groove beside a round cap set on the traced skull
   FM3 (cage stage) the snout closes round (no flat front, no knife edge seen from above) and the lower jaw's ridge runs on under the gill cover
   EX9 a lining carries the skin's colour where it meets the skin (lips, gill slits): no pink or black line at a closed opening
   RG1 the head is rigid in the swim clip: no vertex ahead of the head's end (rig.head_end: the gill cover's rear line) moves against
@@ -687,6 +688,29 @@ def plate_fair(form):
         if q.max() > worst: i, j = np.unravel_index(int(np.argmax(q)), q.shape); worst = float(q.max()); at = [round(float(X[i, j]), 4), round(float(np.degrees(TH[i, j])), 1)]
     return dict(FM2_plate_slope_max=round(worst, 2), FM2_plate_slope_at_x_theta=at, FM2_plate_step_max_pctSL=round(float(T.max()) * 100, 3),
                 FM2_pass=worst <= FM2_SLOPE_MAX)
+
+
+FM4_WINDOW = 0.004      # DEFAULT (SL): two cells of the dense form: a groove turned within it is a staircase in the bake, whatever FM1_STEP says
+FM4_GROOVE_MAX = 12.0   # DEFAULT: most the skin over the crown may turn INWARD over FM4_WINDOW (deg). The bead on the traced skull (to 22 Dec): 15 to 74
+
+
+def crown_groove(form):
+    """FM4: the head's crown is one convex sheet from its ridge down to the flank. On 12 sections from the snout to the gill cover's
+    rear line, over the sheet and a fifth beyond its foot, outside the eye's swelling, the most the section turns inward over FM4_WINDOW of arc.
+    (FM1 looks for a crease over a tenth of a texel: a groove rounded over 0.3 % SL passed it and still baked as saw teeth.)"""
+    Ct = getattr(form, '_crown', None)
+    if Ct is None: return dict(FM4_groove_deg=0.0, FM4_pass=True)
+    from . import form as _f
+    th = np.linspace(0, np.pi / 2, 2001); worst = 0.0; at = None; h = FM4_WINDOW / 2
+    for x in np.linspace(0.02, Ct['x1'], 12):
+        P = form.loft_point(np.full(th.shape, x), th); t = np.diff(P[:, 1:], axis=0); L = np.linalg.norm(t, axis=1); arc = np.cumsum(L) - L / 2
+        a = np.degrees(np.unwrap(np.arctan2(t[:, 0], t[:, 1]))); g = np.arange(h, arc[-1] - h, h / 5)
+        turn = np.interp(g + h, arc, a) - np.interp(g - h, arc, a); y = np.interp(g, arc, P[1:, 1])
+        c, a_, _b = form.sec(x); turn = np.where(y > c + a_ * (1 - (1.2 * np.interp(x, Ct['xs'], Ct['foot'])) ** 2), turn, 0.0)
+        if getattr(form, 'er', 0) > 0: turn = np.where(np.hypot(x - form.ex, y - form.eyy) / form.er > _f.RING_R[1], turn, 0.0)
+        k = int(turn.argmax())
+        if turn[k] > worst: worst = float(turn[k]); at = [round(float(x), 3), round(float(y[k]), 3)]
+    return dict(FM4_groove_deg=round(worst, 1), FM4_groove_at_xy=at, FM4_pass=worst <= FM4_GROOVE_MAX)
 
 
 JW1_TOL = 0.25    # DEFAULT: share of the record's width (plus skin) the head may stand off it on the jaw's lower edge
@@ -2169,7 +2193,7 @@ def cage_checks(C, V, form, rec):
     R.update(throat_taper(C, V)); R.update(tongue_check(C, V)); R.update(teeth_check(C, V, form, rec)); R.update(pharynx_floor(C, V)); R.update(lip_meet(C, V))
     R.update(plate_rows_check(C, V, form)); R.update(plate_stand(form)); R.update(lip_rows_check(C, V, form)); R.update(lip_face(form)); R.update(tail_close_check(C, V)); R.update(nostril_check(C, V, form, rec))
     R.update(open_margin_check(C, V, form)); R.update(limb_check(C, V, form)); R.update(preop_limbs_check(C, V, form)); R.update(tail_join_check(C, V, form)); R.update(head_join_check(C, V, form, rec)); R.update(gill_skin_check(C, V, form, rec)); R.update(maxilla_reach(form, rec))
-    R.update(form_fair(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
+    R.update(form_fair(form)); R.update(crown_groove(form)); R.update(plate_fair(form)); R.update(snout_fair(form)); R.update(jaw_width_check(form)); R.update(jaw_round_check(form)); R.update(paired_fin_checks(paired_sheets(C, rec), form)); R.update(fin_fold_check(C)); R.update(fin_ray_check(C)); R.update(paired_face_check(C))
     R.update(pectoral_pose_checks(C, V, form, rec)); R.update(pectoral_ray_checks(C, form, rec))
     R.update(face_jaw_check(C, V, form))
     return R
@@ -2962,6 +2986,12 @@ def planted(C0, V0, VN0, form, rec):
     f3 = Form(rec)
     for p_ in f3.PLATES: p_['buried'] = [l[:max(2, len(l) // 2)] for l in p_['buried']]      # half of each buried outline has no fade: a wall there
     PL['FM2 (a stretch of outline left out of the fade)'] = plate_fair(f3)['FM2_plate_slope_max'] > FM2_SLOPE_MAX
+    # FM4: the crown's circle and the traced skull joined as a bare union, where the circle stands out of this record's skull at all
+    from . import form as _fm
+    PL['FM4 planted baseline passes'] = crown_groove(form)['FM4_pass']
+    if form._crown is not None and (form._crown['K'] > 1.02).any():
+        try: _fm.CROWN_DRAPE = False; PL['FM4 (the crown a bead on the skull: a groove along the head)'] = crown_groove(Form(rec))['FM4_groove_deg'] > 1.5 * crown_groove(form)['FM4_groove_deg']
+        finally: _fm.CROWN_DRAPE = True
     # FM3: the same record with a blunt traced front (2 % SL over and under the mouth tip at x = 0, the top view starting at a point), with and without the rules
     from . import form as _fm
     rb = copy.deepcopy(rec); tip_ = min(rb['mouth']['line'], key=lambda q: q[0])[1]

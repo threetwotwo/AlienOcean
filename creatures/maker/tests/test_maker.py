@@ -475,6 +475,18 @@ def test_top_view_closing_to_a_point_at_the_snout_builds(tmp_path):
     assert np.isfinite(P).all()
 
 
+def test_the_crown_is_one_sheet_with_the_skull():
+    """the head's round crown and the traced flank are one convex sheet (FM4): joined as a bare union the crown stands on the
+    skull like a bead, a groove along the whole head that the dense form turns into saw teeth above the upper lip."""
+    from creature_maker.record import adapt
+    from creature_maker import form as fm, checks
+    rec = adapt(REC); F = fm.Form(rec); R = checks.crown_groove(F); assert R['FM4_pass'], R
+    assert (F._crown['K'] > 1.02).any() and F._crown['K'].min() > 0.999          # it only ever widens the section
+    try: fm.CROWN_DRAPE = False; bad = checks.crown_groove(fm.Form(rec))
+    finally: fm.CROWN_DRAPE = True
+    assert not bad['FM4_pass'] and bad['FM4_groove_deg'] > 20, bad
+
+
 def test_snout_closes_round_and_the_jaw_ridge_runs_on_under_the_cover():
     """a traced side outline starts with height at x = 0 (a blunt snout) over a top view that starts at zero width: built as
     traced, the head ends in a flat front cut off square with a knife edge down it (a ridge from the snout through both lips
@@ -2091,7 +2103,7 @@ def test_the_style_fin_atlas_holds_every_ray():
                 u, t = i / (n - 1), j / (m - 1); V.append([u * (w_root + (w_tip - w_root) * min(4 * t, 1)), h * t, 0]); UV.append([0.02 + 0.29 * u, 0.02 + 0.46 * t])
         return dict(V=V, UV=UV, rays=rays, F=[[j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i] for j in range(m - 1) for i in range(n - 1)])
     C = dict(SL_mm=1000.0, fins=dict(anal=card(0.19, 0.01, 0.11, 20), pelvic_L=card(0.04, 0.02, 0.04, 6), pelvic_R=card(0.04, 0.02, 0.04, 6)))
-    P = A.profile('nemo'); s = A.fin_size(C, 1024, P)
+    P = dict(A.profile('nemo'), fin_px_per_m=256.0); s = A.fin_size(C, 1024, P)     # a density under what the rays ask for, so the rays decide
     assert 0.29 * s / 19 >= A.RAY_TEXELS and s % 16 == 0 and s < 512
     assert A.fin_px_per_m(C, 1024) < 0.29 * 1024 / 0.04                    # the long fin's own density, not the small fins'
     flat = dict(P, fin=dict(P['fin'], rays=False)); assert A.fin_size(C, 1024, flat) < s     # a style with no rays asks for none

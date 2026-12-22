@@ -150,6 +150,7 @@ if PLANT == 'interior_on_skin':
 Fm = np.load(os.path.join(OUT, 'form_mc.npz'))
 me = bpy.data.meshes.new('form'); me.from_pydata([B(v) for v in Fm['V']], [], Fm['F'].tolist()); me.update()
 for p_ in me.polygons: p_.use_smooth = True
+if PLANT != 'form_shaded_by_its_triangles': me.normals_split_custom_set_from_vertices([tuple(B(v).normalized()) for v in Fm['N']])     # the form's own normal, not its cells'
 form = bpy.data.objects.new('form', me); scn.collection.objects.link(form)
 scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'; scn.cycles.samples = 64
 def bake(kind, img):
@@ -183,8 +184,10 @@ WALL = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body'
 # normals tilted 20-40 deg: the upper lip band shading lighter than the snout and the glare on the lower lip (export PR #277's
 # Godot read, 5 Dec; grouper, snapper, damsel). Their faces keep a flat tangent normal (the cage's own roll) and the baked occlusion
 _cav = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'cavity' for v in f) if PLANT != 'lip_roll_baked' else set()   # tests only: baked again
-WALL += [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _cav & set(f)]
-if LINING or SUNK or WALL:
+# on the rim's half of the ring, and hand over to the bake evenly on the other half (cut off at the loop, the two normals met in a step along
+# the texels' stairs: a second ragged line round the upper lip, 22 Dec)
+ROLL = [k for k, (f, t) in enumerate(zip(C['faces'], C['ftag'])) if t in ('body', 'eye', 'mouth') and _cav & set(f)]
+if LINING or SUNK or WALL or ROLL:
     from scipy.ndimage import distance_transform_edt
     from creature_maker.maps import raster
     _sk = [k for k, t in enumerate(C['ftag']) if t in ('body', 'eye', 'mouth', 'cap')]; _ln = set(LINING); _sn = set(SUNK) - _ln
@@ -197,6 +200,10 @@ if LINING or SUNK or WALL:
     NB_[_sun] = (0.0, 0.0, 1.0); AO[_sun] = AO[_sun] * SINK_AO
     _wl = set(WALL) - _ln - _sn
     if _wl: NB_[np.isin(_F, [i for i, k in enumerate(_sk) if k in _wl])] = (0.0, 0.0, 1.0)
+    _ro = [k for k in ROLL if k not in _ln and k not in _sn and k not in _wl]
+    if _ro:
+        _rim = np.zeros(np.shape(V)); _rim[sorted(_cav)] = 1.0; _w = raster([C['faces'][k] for k in _ro], [np.array(C['uv'][k]) for k in _ro], _rim, Z['VN'], RES)[0][..., :1]
+        _w = np.clip(2 * np.nan_to_num(_w), 0, 1); _w = _w * _w * (3 - 2 * _w); NB_ = NB_ * (1 - _w) + np.array([0.0, 0.0, 1.0]) * _w; NB_ /= np.linalg.norm(NB_, axis=-1, keepdims=True) + 1e-9
 # fine relief: UV-space height -> tangent normal, combined with the baked form normal (reoriented normal mapping)
 H = np.load(os.path.join(OUT, 'body_height.npy')); Mk = np.load(os.path.join(OUT, 'body_mask.npy'))
 if H.shape[0] != RES:
