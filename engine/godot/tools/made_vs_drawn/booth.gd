@@ -63,6 +63,7 @@ func _run() -> void:
 	for i in 40: await physics_frame        # grass seats one tile a physics frame, shells lay their tiles
 	_read_meadow()                          # asks the ground, so before the ground is put to sleep with the rest
 	g.process_mode = Node.PROCESS_MODE_DISABLED      # hold everything where it stands
+	g.get_node("WaterSway").free()                   # and the water still: a file holds a plant at rest
 	print("BOOTH settled %d ms" % Time.get_ticks_msec())
 	RenderingServer.global_shader_parameter_set("water_fill_ao", 0.0)   # the paint without the fill's ratio in it (the shaders' own other path)
 	_studio()
@@ -148,21 +149,25 @@ func _or_grown(s: Dictionary) -> Dictionary:
 	if g.grass != null: for t in g.grass.tiles: if t.sets.any(func(q): return q.mmi in s.drawn) and _meadow.has(String(t.src.name)): s.made = "%s#%s" % [_table, t.src.name]; s.xf = Transform3D.IDENTITY
 	return s
 
-## The table's leaves as plainly as the numbers say it: a strip along each leaf's curve (its lean at the sand, its lean at the tip, its length).
-## A leaf turns about itself, which the table leaves to the shader, so the strip is a cross: it is a leaf wide from any side.
+## The table's leaves as plainly as the numbers say it: a strip along each leaf's curve (its lean at the sand, its lean at the tip, its length),
+## a leaf wide, and across it a narrow second strip, since a leaf is a channel and seen edge-on it is not gone. How far a leaf turns about
+## itself is the shader's (look/ribbon_leaf.gdshaderinc, "tw"), drawn from the leaf's own number in the table.
 func _grown_node(tile: String) -> Node3D:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var c := g.grass.comb.normalized()
+	var c := g.grass.comb.normalized(); var f32 := GrassField._f32
+	var chance := func(n: float) -> float: return fposmod(f32.call(f32.call(sin(f32.call(f32.call(n) * 12.9898))) * 43758.5453), 1.0)
 	for q in _meadow[tile]:
-		var bs: Basis = q[1]; var r: Array = q[2]; var k := bs.get_scale().y
+		var bs: Basis = q[1]; var r: Array = q[2]; var k := bs.get_scale().y; var ph: float = f32.call(r[15])
 		var foot := bs * Vector3(r[3], 0, r[4]) / k; var own := bs * Vector3(r[5], 0, r[6]) / k
 		var tip := (Vector2(own.x, own.z) + c * float(r[7]) + Vector2(-c.y, c.x) * float(r[8])).normalized() * float(r[9])
-		var side := Vector3(-tip.y, 0, tip.x).normalized(); var last: Vector3 = q[0]; var was := []
+		var level := Vector3(-tip.y, 0, tip.x).normalized(); var was := []
+		var turn: float = (chance.call(ph * 5.71) - 0.5) * 1.4; var turn0: float = (chance.call(ph * 3.3) - 0.5) * 0.9
 		for i in 13:
 			var h := i / 12.0
-			var p: Vector3 = q[0] + GrassField.ribbon_pos(Vector2(foot.x, foot.z), tip, Vector2.ZERO, h) * float(r[10]) * k
-			var w := float(r[11]) * k * 0.5 * (lerpf(0.42, 1.0, smoothstep(0.0, 0.4, h)) if i < 12 else 0.4)
-			var a := side * w; var b := side.cross(p - last).normalized() * w; last = p
+			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.ribbon_pos(Vector2(foot.x, foot.z), tip, Vector2.ZERO, h) * float(r[10]) * k      # planted 2 cm deep
+			var along := GrassField.ribbon_dir(Vector2(foot.x, foot.z), tip, Vector2.ZERO, h)
+			var side := (level - along * level.dot(along)).normalized().rotated(along, -turn * (0.35 + 0.65 * h) - turn0 * (1.0 - h))
+			var a := side * float(r[11]) * k * 0.5 * (lerpf(0.42, 1.0, smoothstep(0.0, 0.4, h)) if i < 12 else 0.4); var b := along.cross(a) * 0.35
 			if i > 0: for v in [was[0], was[1], p - a, was[1], p + a, p - a, was[2], was[3], p - b, was[3], p + b, p - b]: st.add_vertex(v)
 			was = [p - a, p + a, p - b, p + b]
 	var n := Node3D.new(); var m := MeshInstance3D.new(); m.mesh = st.commit(); n.add_child(m)
