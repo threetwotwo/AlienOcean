@@ -245,10 +245,13 @@ Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the c
   one on this floor (coral_rubble.glb) and the dress item is not built; the float check covers them; (2) the rocks' painted sand film (seat_y, a level band)
   hung over the lower sand as a pale wall: off with this floor; (3) faceted sand on steep banks near the camera: normals of the drawn mesh instead of the
   5 cm field's, and the near error bar 4 -> 1 mm.
-- Two levers on top, each its own pack folder (AO_FLOOR_LAYERS=<folder>), neither in the shipped pack; not judged yet:
+- Two levers on top, each its own pack folder (AO_FLOOR_LAYERS=<folder>), neither in the shipped pack:
   --shed <coral rubble kit folder>: the rubble is broken coral under the colony that shed it (shed_rubble.py), in place of the dress's loose coral bits; the
       built floor's stones stay (the Blender frame has them). 182 pieces in 5 piles, 337k triangles added in all. Shape checks 5 of 6: creases over 60 / 30 deg
       .028 / .16 miss their bars .01 / .12. The first pack (0.1.0) lost on sight: no pile stood in the key view, because the choice of piles did not ask
       whether a rock stands in front and kept them 2.5 m apart. Look at a pack with pack_view.py (20 s) before a game render (20 min).
   --lag: the sand carries the Blender floor's coarse-lag paint (COLOR_0 = the lag's dry paint, alpha = share of plain sand; ground_surface lag_vertex), under
       the wet law. Its shell flecks and the meadow's dark bed are left out. 300k triangles added in all (the paint's bends need 7k more).
+      NOT ADOPTED on its own numbers (key view, 22 Dec): sand minus plate is L* +6.0 near / +4.2 mid in the Blender frame, +6.0 / +4.9 in the game with the shipped
+      pack, and +1.8 / -0.3 with the lag paint: the plates vanish into the sand (r10's lesson again). The game's floor as a whole is 3 L* lighter and 3-4 b* warmer
+      than the Blender frame; the warmth is Gary's pick for the sand.
