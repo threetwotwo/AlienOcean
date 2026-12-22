@@ -39,8 +39,12 @@ static var UNDER_ON := false   # WorldRoot.make_surface sets it (REEF_LIGHT)
 static var floor_level := 0.0  # world y of the lagoon's floor (WorldRoot)
 var _vp_u: SubViewport
 var version := 0               # + 1 when a capture is ready (reef light draws again from it)
+var light_now := Vector3.ZERO
+var _light_drawn := Vector3.ZERO
+var light_of := Vector3.ZERO   # the light the ready capture was drawn in
 var org_now := Vector2.ZERO    # the centre of the capture that is ready (centre runs ahead while one is drawn)
 var mean_nits := Vector3.ZERO  # the floor's mean radiance (water_floor_mean), 0 until the first read back
+var mean_light := Vector3.ZERO # and the light that capture was drawn in
 
 func _init() -> void:
 	name = "SeaFloorMap"
@@ -114,14 +118,16 @@ func _on_node_added(n: Node) -> void:
 		if p.is_in_group(MOVER_GROUP): _to_mover_layer(n); return
 		p = p.get_parent()
 
-func set_ambient(nits: Vector3) -> void:
+func set_ambient(nits: Vector3, light := Vector3.ZERO) -> void:
 	## the ambient the floor's shaders expect (WorldRoot.apply: the water's fill reference, nits): the captures run at
 	## exposure x 1, so nits go in as they are. Without it the floor here was lit by the sun alone (no fill), and the
 	## mirror under the surface read navy where it should show the bright sand (0.1.2, 28 Nov)
 	var mx := maxf(nits.x, maxf(nits.y, nits.z))
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	_env.ambient_light_color = Color(nits.x / mx, nits.y / mx, nits.z / mx) if mx > 0.0 else Color.BLACK
+	var col := Color(nits.x / mx, nits.y / mx, nits.z / mx) if mx > 0.0 else Color.BLACK
+	_env.ambient_light_color = col.linear_to_srgb() if UNDER_ON else col   # Godot takes a display colour and converts it (as WorldRoot._amb_col)
 	_env.ambient_light_energy = mx
+	light_now = light      # open sand's light (nits) at this moment: a capture is known by the light it was drawn in (reef_light.gd)
 
 func refresh() -> void:
 	## the light changed (the hour, the eye going under or out): the radiance captured under the old light is stale,
@@ -148,12 +154,12 @@ func follow(eye: Vector3) -> void:
 		if _vp_u != null:
 			_cams[2].global_transform = Transform3D(Basis.looking_at(Vector3.UP, Vector3.FORWARD), Vector3(centre.x, floor_level + 0.15, centre.y))
 			_vp_u.render_target_update_mode = SubViewport.UPDATE_ONCE
-		_pending = 2
+		_pending = 2; _light_drawn = light_now
 		return
 	_pending -= 1
 	if _pending == 0:
 		RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
-		version += 1; org_now = centre
+		version += 1; org_now = centre; light_of = _light_drawn
 		_floor_mean()
 
 ## the height capture as a RenderingDevice texture (the light shafts' pass)
@@ -170,6 +176,7 @@ func rd_maps() -> Array:
 	return o
 
 var _mean_pending := false
+var _mean_of := Vector3.ZERO
 
 func _floor_mean() -> void:
 	## the floor's mean radiance in the map (nits; 32 x 32 samples, where something is drawn): the floor beyond the drawn
@@ -181,7 +188,7 @@ func _floor_mean() -> void:
 	if _mean_pending: return
 	var tex := RenderingServer.texture_get_rd_texture(_vp_alb.get_texture().get_rid())
 	if not tex.is_valid(): return
-	_mean_pending = true
+	_mean_pending = true; _mean_of = light_of
 	var w := _vp_alb.size.x; var h := _vp_alb.size.y
 	# bound methods, not lambdas (perf thread, 28 Nov): a readback still in flight at quit is answered by the GPU flush that runs
 	# while Godot closes the window, after the scene and the message queue are gone. A lambda ran anyway and its call_deferred
@@ -214,5 +221,5 @@ func _got_mean(data: PackedByteArray, w: int, h: int, f: int) -> void:
 			elif bpp == 16: c = Color(data.decode_float(i), data.decode_float(i + 4), data.decode_float(i + 8), data.decode_float(i + 12))
 			else: c = Color(data[i] / 255.0, data[i + 1] / 255.0, data[i + 2] / 255.0, data[i + 3] / 255.0)
 			if c.a > 0.5: sum += Vector3(c.r, c.g, c.b); n += 1
-	var m := sum / maxf(float(n), 1.0); if n > 64: mean_nits = m
+	var m := sum / maxf(float(n), 1.0); if n > 64: mean_nits = m; mean_light = _mean_of
 	RenderingServer.global_shader_parameter_set("water_floor_mean", Vector4(m.x, m.y, m.z, 1.0 if n > 64 else 0.0))

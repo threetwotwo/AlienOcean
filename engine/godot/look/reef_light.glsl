@@ -23,6 +23,7 @@ layout(set = 0, binding = 5, std140) uniform U {
 	vec4 sky;         // sky irradiance just under the surface (lux, rgb), w = floor y
 	vec4 loss;        // the diffuse light's loss per m of way (rgb), w free
 	vec4 mean;        // the floor's mean radiance (nits)
+	vec4 rescale;     // the lagoon's light now over its light when the floor map was drawn (rgb); w 1 = no rays, only the grid itself x rgb
 };
 const float PI = 3.14159265;
 const int STEPS = 12;
@@ -71,7 +72,7 @@ vec3 trace(vec3 p, vec3 d, float j) {
 				vec3 h = p + d * a; vec2 uv = muv(p.xz + d.xz * b);
 				T *= exp(-loss.rgb * a);
 				if (!in_map(uv)) return T * mean.rgb;
-				vec4 m = textureLod(map_light, uv, 0.0); vec3 M = m.a > 0.5 ? m.rgb : mean.rgb;
+				vec4 m = textureLod(map_light, uv, 0.0); vec3 M = m.a > 0.5 ? m.rgb * rescale.rgb : mean.rgb;
 				float ty = top_y(uv);
 				if (h.y > ty - 0.12 && d.y < 0.0) return T * M;             // from above: the drawn floor itself
 				vec3 open_l = (sun_lux(ty) + sky.rgb) / PI;                         // what an open level face there gets, for the paint
@@ -105,6 +106,7 @@ mat3 turn(float s) {
 void main() {
 	ivec3 id = ivec3(gl_GlobalInvocationID.xy, int(gl_GlobalInvocationID.z) + n.w);
 	if (id.x >= n.x || id.y >= n.y || id.z >= n.z) return;
+	if (rescale.w > 0.5) { for (int f = 0; f < 6; f++) { ivec3 o = ivec3(id.xy, id.z + f * n.z); imageStore(outp, o, texelFetch(prev, o, 0) * vec4(rescale.rgb, 1.0)); } return; }
 	vec3 p = vec3(vol_org.x + (float(id.x) + 0.5 - 0.5 * float(n.x)) * vol_org.z, water.y + float(id.z) * vol_org.w, vol_org.y + (float(id.y) + 0.5 - 0.5 * float(n.y)) * vol_org.z);
 	p.y = min(p.y, water.x - 0.04);
 	bool ok = true;

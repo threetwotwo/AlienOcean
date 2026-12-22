@@ -3,7 +3,7 @@
 ## bounce (Eu), so SDFGI's escaping rays light an open floor exactly as the analytic fill (w_fill) does. Above water too (the GI
 ## lights the sand seen through the surface), with the sun's GI share cut to what enters the water.
 ## Checks: under_k on/off with the eye; Ek matches WaterOptics on the CPU; 0 < Eu < the light entering the water (at noon the sunlit
-## sand's Eu is ~2.4x the sky's Ek: the sun's beam is a light, not in Ek); SDFGI default on; screen quads kept out of GI.
+## sand's Eu is ~2.4x the sky's Ek: the sun's beam is a light, not in Ek); SDFGI on by default, or the reef light in a world with a sea; screen quads kept out of GI.
 ## Run: godot --headless --path . --script res://tests/test_gi_light_field.gd [-- --fault]   (exit 0 = pass; --fault plants a wrong Ek)
 extends SceneTree
 
@@ -28,7 +28,10 @@ func _init():
 	if float(m.get_shader_parameter("under_k")) != 1.0 or err > 1e-4: ok = false; print("FAIL GI1 the under-water sky is not the water's light field")
 	var arrive: float = st.total   # all the light on level ground above the water
 	if (up * PI).x <= 0.0 or (up * PI).length() >= arrive * sqrt(3.0): ok = false; print("FAIL GI2 the sand returns more light than reaches the water")
-	if not wr.env.sdfgi_enabled: ok = false; print("FAIL GI3 SDFGI is not on by default")
+	if not wr.env.sdfgi_enabled: ok = false; print("FAIL GI3 a world without a sea has no bounce light (SDFGI)")
+	if WorldRoot.REEF_LIGHT:   # with a sea the reef light takes over, and only one of the two may run
+		root.add_child(wr.make_surface())
+		if wr.reef_light == null or wr.env.sdfgi_enabled or wr.env.ssil_enabled: ok = false; print("FAIL GI3 the lagoon runs SDFGI or SSIL beside its own reef light, or has none")
 	var q := cam.get_node("UnderwaterView") as GeometryInstance3D
 	if q.gi_mode != GeometryInstance3D.GI_MODE_DISABLED: ok = false; print("FAIL GI4 the underwater screen quad would enter the GI")
 	wr.apply(wr.water.level + 1.5)   # eye above

@@ -30,6 +30,8 @@ var _fresh := 0                 # passes left of a start from nothing (all layer
 var _centre := Vector2(INF, INF)
 var _version := -1
 var _light := PackedFloat32Array()
+var _ref := Vector3.ZERO        # open sand's light (nits) the grid's values belong to
+static func _since(ref: Vector3, then: Vector3) -> Vector3: return ref / then.max(Vector3.ONE * 1e-6)
 var _p := {}                    # what the passes of this round are drawn with
 
 static func source() -> String:
@@ -49,7 +51,7 @@ func _init_rd(on_ready: Callable) -> void:
 	_s_near = rd.sampler_create(RDSamplerState.new())
 	var sl := RDSamplerState.new(); sl.min_filter = RenderingDevice.SAMPLER_FILTER_LINEAR; sl.mag_filter = RenderingDevice.SAMPLER_FILTER_LINEAR
 	_s_lin = rd.sampler_create(sl)
-	_ubo = rd.uniform_buffer_create(12 * 16)
+	_ubo = rd.uniform_buffer_create(13 * 16)
 	var f := RDTextureFormat.new(); f.texture_type = RenderingDevice.TEXTURE_TYPE_3D
 	f.width = NX; f.height = NX; f.depth = layers * 6; f.format = RenderingDevice.DATA_FORMAT_R16G16B16A16_SFLOAT
 	f.usage_bits = RenderingDevice.TEXTURE_USAGE_SAMPLING_BIT | RenderingDevice.TEXTURE_USAGE_STORAGE_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_FROM_BIT | RenderingDevice.TEXTURE_USAGE_CAN_COPY_TO_BIT
@@ -65,31 +67,43 @@ var ready := false
 
 ## main thread, each frame. fm: the floor map; eye; s: water_y, floor_y, sun (toward it, refracted), sun_e, sun_loss, sky_e, loss, sand_nits
 func step(fm: SeaFloorMap, eye: Vector3, s: Dictionary) -> void:
-	if not ready or fm == null or fm.version == 0: return
+	if not ready or fm == null or fm.version == 0 or fm.light_of == Vector3.ZERO: return   # (a map drawn before the world had its light tells nothing)
 	var cell := spacing * SNAP
 	var c := (Vector2(eye.x, eye.z) / cell).round() * cell
 	var l := PackedFloat32Array([s.water_y, s.floor_y]); for k in ["sun", "sun_e", "sky_e"]: l.append_array([s[k].x, s[k].y, s[k].z])
 	var changed := l.size() != _light.size()
-	for i in l.size(): if not changed and absf(l[i] - _light[i]) > (0.05 if i < 2 else 0.03 * maxf(absf(l[i]), 0.1)): changed = true
+	for i in l.size(): if not changed and absf(l[i] - _light[i]) > (0.05 if i < 2 else 0.02 if i < 5 else 0.03 * maxf(absf(l[i]), absf(_light[i]))): changed = true
+	# what is kept from before (the grid, the floor map's radiance) was lit by the old light: it follows the lagoon's light by the ratio on
+	# open sand, so a jump of the hour leaves nothing of the noon behind (22 Dec: 13 % of it stayed, and night came out white)
+	var ref: Vector3 = (s.sand_nits as Vector3).max(Vector3.ONE * 1e-6)
+	if _ref == Vector3.ZERO: _ref = ref
+	var ratio := ref / _ref; var jump := maxf(ratio[ratio.max_axis_index()], 1.0 / ratio[ratio.min_axis_index()]) > 1.5
 	var moved := c.distance_to(_centre) > 0.5 * cell
-	if moved or changed or fm.version != _version:
+	if moved or changed or jump or fm.version != _version:
 		var maps := fm.rd_maps()
 		if maps.is_empty() or fm.centre.x == INF: return
 		var far := _light.is_empty() or c.distance_to(_centre) > 0.5 * NX * spacing
 		if moved:
 			if far: RenderingServer.call_on_render_thread(_scroll.bind(NX, NX))
 			else: RenderingServer.call_on_render_thread(_scroll.bind(roundi((c.x - _centre.x) / spacing), roundi((c.y - _centre.y) / spacing)))
-		_centre = c; _version = fm.version; _light = l; _layer = 0
-		if far: _fresh = PASSES
-		_pass = 0 if far else 3   # from pass 3 on each one weighs 1/4: the old light turns into the new one without a jump
+		_centre = c; _version = fm.version; _light = l
+		if moved or jump: _layer = 0          # (a light that only drifts lets the round run on: time running fast must not hold the upper layers back)
+		if far or jump: _fresh = PASSES; _pass = 0
+		else: _pass = mini(_pass, 3)          # from pass 3 on each one weighs 1/4: the old light turns into the new one without a jump
 		var org: Vector2 = fm.org_now
 		_p = s.duplicate(); _p["maps"] = maps; _p["map_org"] = Vector3(org.x, org.y, fm.size_m); _p["centre"] = c
-		_p["base_y"] = float(s.floor_y) + 0.15; _p["mean"] = fm.mean_nits if fm.mean_nits != Vector3.ZERO else s.sand_nits
+		_p["base_y"] = float(s.floor_y) + 0.15
 		var rs := RenderingServer
 		rs.global_shader_parameter_set("reef_light_org", Vector4(c.x, c.y, spacing, 1.0 if on else 0.0))
 		rs.global_shader_parameter_set("reef_light_lay", Vector4(_p.base_y, step_y, layers, NX))
-	if _pass >= PASSES + (4 if _fresh > 0 else 0): _fresh = 0; return
-	if fm.mean_nits != Vector3.ZERO: _p["mean"] = fm.mean_nits
+	if _layer == 0 and not _p.is_empty() and (ratio - Vector3.ONE).length() > 0.01:
+		var q := _p.duplicate(); q["mean"] = Vector3.ZERO; q["rescale"] = ratio; _ref = ref
+		RenderingServer.call_on_render_thread(dispatch.bind(q, -1, 0, layers))
+	if _pass >= PASSES + (4 if _fresh > 0 else 0):
+		if _fresh > 0: fm.refresh()           # settled from nothing: the map was drawn without this fill, so once more
+		_fresh = 0; return
+	_p["rescale"] = _since(ref, fm.light_of)
+	_p["mean"] = fm.mean_nits * _since(ref, fm.mean_light) if fm.mean_light != Vector3.ZERO else s.sand_nits
 	var n := layers if _fresh > 0 else 1
 	RenderingServer.call_on_render_thread(dispatch.bind(_p, _pass, _layer, n))
 	_layer += n
@@ -118,6 +132,7 @@ func pack(p: Dictionary, pass_k: int, layer0: int) -> PackedByteArray:
 	f.append_array(PackedFloat32Array([p.water_y, p.base_y, 1.0 / float(pass_k + 1) if pass_k < 3 else 0.25, float(RAYS)]).to_byte_array())
 	f.append_array(v.call(p.sun, 0.0)); f.append_array(v.call(p.sun_e, 0.0)); f.append_array(v.call(p.sun_loss, 0.0))
 	f.append_array(v.call(p.sky_e, p.floor_y)); f.append_array(v.call(p.loss, 0.0)); f.append_array(v.call(p.mean, 0.0))
+	var k: Vector3 = p.get("rescale", Vector3.ONE); f.append_array(v.call(k, 1.0 if pass_k < 0 else 0.0))
 	return f
 
 ## render thread: draw `count` layers of pass pass_k from layer0 into the work texture; after the last layer copy it to the one the materials read

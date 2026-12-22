@@ -832,7 +832,8 @@ func apply(cam_y: float) -> Dictionary:
 		light.light_indirect_energy = WaterOptics.FRESNEL_SUN * maxf(up_air.y, 0.02) / tr.y * lum_att
 	# the sea floor map's capture has no sky and no GI, so its floor lost the water's fill (sky through the surface + sand
 	# bounce) and the mirror under the surface read navy (Gary's T1 shot, 28 Nov): give its capture the same ambient
-	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.set_ambient(floor_amb)
+	_floor_amb = floor_amb
+	if is_instance_valid(_surface) and _surface.floor_map: _surface.floor_map.set_ambient(floor_amb, eh * sand / PI)
 	# SDFGI keeps its probes' light over many frames: after a jump in the light (the hour slider, a teleport across day and night)
 	# that cache is the old light, shown at the new exposure (surface thread, 28 Nov: noon-lit sand blown out at 23:00).
 	# A jump of more than SDFGI_RESET_STOPS in EV100 drops the cache: GI off until two frames have been drawn without it, then
@@ -869,6 +870,7 @@ func _reef_light_step() -> void:
 	if c == null or _rl_s.is_empty() or water.level - c.global_position.y > 14.0: return   # the lagoon's grid: not far down the reef wall
 	reef_light.step(_surface.floor_map, c.global_position, _rl_s)
 var _rl_s := {}
+var _floor_amb := Vector3.ZERO
 
 var sdfgi_wanted := true    # the user's SDFGI switch (test level): a GI reset in flight turns it back on only if wanted
 

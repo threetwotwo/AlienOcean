@@ -1,7 +1,7 @@
 ## Reef light in the game's own light: a block, a ledge and an arch on sand under WorldRoot at noon, the floor map's captures, the grid and the
 ## material's reading of it (look/reef_light.gdshaderinc), the fill at 11 spots over open sand's light, beside a path tracer's numbers
-## (tests/test_reef_light.gd has the bare grid). PASS = every spot within 40 % (or 0.025). AO_REEF_LIGHT=0 shows Godot's SDFGI at the same spots.
-##   AO_REEF_LIGHT=1 GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_reef_light_world.gd
+## (tests/test_reef_light.gd has the bare grid). PASS = every spot within 40 % (or 0.025), and no noon left over when the hour jumps to night. AO_REEF_LIGHT=0 shows Godot's SDFGI at the same spots.
+##   GALLIVM_PERF=no_aos_sampling xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tests/test_reef_light_world.gd
 extends SceneTree
 const AT := [Vector3(-9, 0, 0), Vector3(0, 0, 0), Vector3(10, 0, 0)]   # block, ledge, arch
 var BX := [[0, Vector3(-2, 0, -1), Vector3(2, 1.2, 1)], [1, Vector3(-2, 0, -2), Vector3(2, .9, -1)], [1, Vector3(-2, .5, -1), Vector3(2, .9, .5)],
@@ -19,7 +19,7 @@ void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = normalize((MOD
 void fragment() { float z = max(water_y - wp.y, 0.0); v_fr = w_fill_here(wp, wn, z, 0.5 + 0.5 * wn.y); ALBEDO = vec3(paint) * v_fr; }
 void light() { DIFFUSE_LIGHT += test_direct * max(dot(NORMAL, LIGHT), 0.0) * ATTENUATION * LIGHT_COLOR / PI / v_fr; }
 """
-var wr; var cam: Camera3D; var fm: SeaFloorMap; var n := 0; var si := -1; var ref := Vector3.ZERO; var bad := 0; var got := {}
+var wr; var cam: Camera3D; var fm: SeaFloorMap; var n := 0; var si := -1; var ref := Vector3.ZERO; var bad := 0; var jump_at := -1
 
 func _mat(paint: float) -> ShaderMaterial:
 	var sh := Shader.new(); sh.code = CODE; var m := ShaderMaterial.new(); m.shader = sh; m.set_shader_parameter("paint", paint); return m
@@ -33,7 +33,12 @@ func _initialize() -> void:
 	cam = Camera3D.new(); root.add_child(cam); cam.fov = 50; wr.attach_camera(cam)
 	var rock := _mat(.40); _box(Vector3(-60, -1, -60), Vector3(60, 0, 60), _mat(.36))
 	for b in BX: _box(AT[b[0]] + b[1], AT[b[0]] + b[2], rock)
-	fm = SeaFloorMap.new(); root.add_child(fm)
+	SeaFloorMap.UNDER_ON = WorldRoot.REEF_LIGHT; fm = SeaFloorMap.new(); root.add_child(fm)
+	if WorldRoot.REEF_LIGHT: wr.set_reef_light(true)   # what WorldRoot.make_surface does; no drawn sea here
+
+func _amb() -> void:   # as WorldRoot.apply does for its own sea's floor map
+	var a: Vector3 = wr._rl_s.sand_nits if not wr._rl_s.is_empty() else Vector3.ZERO
+	fm.set_ambient(wr._floor_amb, a)
 
 func _look(k: int) -> void:
 	var s: Array = SPOTS[k]; var p: Vector3 = AT[s[1]] + s[2]; var nr: Vector3 = s[3]
@@ -44,7 +49,7 @@ func _process(_d: float) -> bool:
 	if n == 2:
 		wr.apply(1.0); wr.agx_fx.enabled = false; wr.env.glow_enabled = false; wr.env.adjustment_enabled = false
 		wr.env.tonemap_mode = Environment.TONE_MAPPER_LINEAR; wr.env.tonemap_exposure = .5; wr.env.ssil_enabled = false
-		var a: Vector3 = (wr._rl_s.sand_nits as Vector3) if not wr._rl_s.is_empty() else Vector3.ZERO; fm.set_ambient(Vector3(wr._fill_down.x, wr._fill_down.y, wr._fill_down.z) if "_fill_down" in wr else a * .3)
+		_amb()
 		_look(0)
 	if n < 2: return false
 	if wr.under_quad: wr.under_quad.layers = 0
@@ -52,14 +57,20 @@ func _process(_d: float) -> bool:
 	fm.follow(Vector3(0, 1, 0))
 	if wr.reef_light: wr.reef_light.step(fm, Vector3(0, 1, 0), wr._rl_s)
 	if n < (36 if wr.reef_light else 40) or n % 4 != 0: return false
-	if si >= 0:
+	if si >= 0 and jump_at < 0:
 		var im := root.get_texture().get_image(); var c := im.get_pixel(im.get_width() / 2, im.get_height() / 2).srgb_to_linear()
 		var pt := .4 if si > 1 and SPOTS[si][3] != Vector3.UP else .36; var e := Vector3(c.r, c.g, c.b) / pt
 		if si == 0: ref = e; print("open sand, exposed: ", c, " floor map mean ", fm.mean_nits, " nits, expected ", (wr._rl_s.sand_nits as Vector3) / Vector3(wr.bounce_sand().r, wr.bounce_sand().g, wr.bounce_sand().b) * .36, " ", wr._rl_s)
 		else:
 			var g := e / ref; var x: float = SPOTS[si][4]; var ok := absf(g.y - x) <= maxf(.4 * x, .025); if not ok: bad += 1
 			print("%-4s %-28s game %.3f  exact %.3f (green)   r %.3f b %.3f" % ["ok" if ok else "FAIL", SPOTS[si][0], g.y, x, g.x, g.z])
-	si += 1
+	if jump_at < 0: si += 1
+	if si >= SPOTS.size() and jump_at < 0 and wr.reef_light:
+		wr.hours = 22.5; wr.apply(1.0); _amb(); fm.refresh(); jump_at = n; return false      # the hour jumps from noon to night
+	if jump_at >= 0:
+		if n < jump_at + 40: return false
+		var k: float = fm.mean_nits.y / maxf(float(wr._rl_s.sand_nits.y), 1e-9); var good := k > 0.3 and k < 2.0; if not good: bad += 1
+		print("%-4s noon to night in one frame: the floor stands at %.2f of the night's own light (0.3 to 2)" % ["ok" if good else "FAIL", k])
 	if si >= SPOTS.size():
 		print("reef light in the game's light: %s (%d of %d spots off)" % ["PASS" if bad == 0 else "FAIL", bad, SPOTS.size() - 1]); quit(0 if bad == 0 else 1); return true
 	RenderingServer.global_shader_parameter_set("test_direct", 1.0 if si == 0 else 0.0); _look(si)
