@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "45354c8a17d3f115896a372ebde63354",
-   "bytes": 705020,
-   "store": "project files plans/look_refs/fish_plain_run_style_a/",
-   "built_by": "LC1 render of the school from above on PR 414 with main 97b6c1f (9 cm swell), fish thread, 22 Dec: plain runs now draw the style A trevally (blue back) that was the default since PR 353. Against the last ref: up to 7.6 dE in 15 of 480 blocks, all on the fish; before/after in the store"
+   "md5": "549621a3afe59cac2900d5eb25054aa0",
+   "bytes": 700181,
+   "store": "project files plans/look_refs/floor_bare_bounce/",
+   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "3bc8beccc66d3135e385a13a6f84e747",
-   "bytes": 622624,
-   "store": "project files plans/look_refs/swell9_rock_coral/",
-   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
+   "md5": "e3d765228a59cbedeeaad3a4729d07fa",
+   "bytes": 618268,
+   "store": "project files plans/look_refs/floor_bare_bounce/",
+   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "61246afa6e666849ba00b90f64d3729b",
-   "bytes": 627503,
-   "store": "project files plans/look_refs/swell9_rock_coral/",
-   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
+   "md5": "175199c1cde81ea87d329c5e27243b72",
+   "bytes": 623290,
+   "store": "project files plans/look_refs/floor_bare_bounce/",
+   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "e7b9be7c8f30c73e58d7ab88b1abad7f",
-   "bytes": 622055,
-   "store": "project files plans/look_refs/swell9_rock_coral/",
-   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
+   "md5": "6fbdc7b2016bd937194c1fb398fd91f1",
+   "bytes": 617815,
+   "store": "project files plans/look_refs/floor_bare_bounce/",
+   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "c3ee105f0a945e30f05176f2a2b65e4a",
-   "bytes": 522747,
-   "store": "project files plans/look_refs/swell9_rock_coral/",
-   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
+   "md5": "8087aa0c01119033c4593fd5fc683691",
+   "bytes": 519438,
+   "store": "project files plans/look_refs/floor_bare_bounce/",
+   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "df6fe96133c334be7b3c82da9c7aeb03",
-   "bytes": 524813,
-   "store": "project files plans/look_refs/swell9_rock_coral/",
-   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
+   "md5": "5f9235bfa74620fd9b1dcc885145219f",
+   "bytes": 521735,
+   "store": "project files plans/look_refs/floor_bare_bounce/",
+   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "275096722da705296ba82b07cb0edde0",
-   "bytes": 523240,
-   "store": "project files plans/look_refs/swell9_rock_coral/",
-   "built_by": "LC1 renders of the waterline frames and the school from above with the 9 cm swell (Gary's pick, 22 Dec), the rocks' relief and the coral feet (PR 419) on main 8e5ec5c (PR 425 reef), lagoon surfaces thread. Against the last refs: waterline above up to 2.8 dE (0 blocks over 3), low_behind 3.5-5.9 dE (2-3 of 480 blocks: a coral moved onto its rock), school 3.5 dE (17 blocks: the surface moves); before/after in the store"
+   "md5": "b01162df8a417b6c851a46238c80e9db",
+   "bytes": 520372,
+   "store": "project files plans/look_refs/floor_bare_bounce/",
+   "built_by": "LC1 renders with the bare lagoon floor (PR 426) and the cloud renderer's bounce light kept (GALLIVM_PERF=no_aos_sampling, PR 432) on main 2f2b283, 22 Dec. Against the last refs: school 2.3 dE, waterline above 1.8-2.2 dE (0 blocks over 3), low_behind 5.4-6.3 dE (11-13 of 480 blocks: the stone sheet at the boulder's foot is gone, its shade is lighter); before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",

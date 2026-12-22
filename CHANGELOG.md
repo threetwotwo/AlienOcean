@@ -9,6 +9,7 @@ day the milestone was reached.
 - Rock feet belong to the rock pieces; the floor lays no stone against them.
 - Hard pieces are drawn per 6 m square, so far ones coarsen and cull; the sand casts no shadow; hard pieces say so to Substrate; sand no longer stands steeper than its angle of repose.
 - tools/floor_lab.gd: several floor packs from several cameras in one load of the game. Pack v090_l0427 supersedes v0811_l0427_r5 and v08_l0427_r4.
+- All seven look references renewed, for this floor and for the cloud renderer's bounce light (below) at once: project files plans/look_refs/floor_bare_bounce/.
 
 ## Cloud renders: the bounce light is back (22 Dec, "Make the reef look good from anywhere")
 - On cloud machines with the newer software renderer (line 2 of the Godot log: Vulkan 1.4.354) shade under ledges came out near black, and rock and sand lacked blue. The game was not at fault. The renderer filters 8-bit textures in 8-bit whole numbers by default, and Godot's bounce light (SDFGI) loses most of its light that way.
@@ -22,6 +23,7 @@ day the milestone was reached.
 - roam_check.py no longer stops when a zone has no rock in any view.
 - grow_islands.js --opt <name>: the new heads go in an optional group (AO_DRESS_OPT), for a trial on the same layout version.
 - tools/roam_shots.sh: one command for lit pictures from places nobody has tuned on; it picks a fresh seed and logs it.
+
 ## The frame's cost, part by part (22 Dec, 60 fps thread)
 - perf_runner --census by_part (tools/perf_runner/part_groups.gd): finds every part the level draws from the scene itself (rock heads, shadow copies, each kind of coral and reef colony, the built floor, seagrass), hides one at a time and counts its triangles and draws in the camera and the sun shadow. The old census needed a switch per part and could not see the reef colonies.
 
