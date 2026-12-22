@@ -26,7 +26,6 @@ EDGE = 0.007       # DEFAULT: width of those steps (soft skin over bone, not a c
 MAXI_W = 0.005     # DEFAULT: ... and how wide its edge's slope is: a sheer step cannot be carried by the near level's quads and came out in teeth
 MAXI = 0.0025      # DEFAULT: how far the maxilla's bar stands out of the skin
 CORNER = 0.8       # DEFAULT: from this share of the jaw's length on the two lips grow into one at the corner
-ROOT, ROOT_W = 0.006, 0.6     # DEFAULTS: the muscle lobe at the flank fin's root: height, half width x half the root's length
 SEAM = -0.0003     # DEFAULT: a jaw's rim passes the seam by this, behind the rolls, so no slit is left to look through (22 Dec: a gap this size drew black dots along the snapper's lips at 0.5 m)
 NEAR = 0.05        # DEFAULT: the face's parts act within this distance of the loft's skin
 
@@ -90,10 +89,10 @@ class Face:
         mx = np.array(r['maxilla']['line'], float) if (r.get('maxilla') or {}).get('line') else (M + 0.6 * up[:, None] * U)[8:, :2]; self.mx = np.c_[mx, np.zeros(len(mx))]
         self.mxr = 0.8 * (r['mouth'].get('maxilla_h') or 0.14 * length) * np.interp(np.linspace(0, 1, len(mx)), [0, 1], [0.3, 0.5]); self.end = r['gill_u'] + 0.05
 
-        # the flank fin stands on a muscle: its root is not a slit in the skin but a low lobe the rays come out of
-        b = np.array(((r.get('fins') or {}).get('pectoral') or {}).get('base_line') or [], float)[:, :2] if ((r.get('fins') or {}).get('pectoral') or {}).get('base_line') else None
-        self.root = None if b is None else (0.5 * (b[0] + b[-1]), (b[-1] - b[0]) / 2)
-        if self.root: self.end = max(self.end, self.root[0][0] + 2.0 * ROOT_W * float(np.linalg.norm(self.root[1])))
+        # the flank fin stands on its muscle: the form's own fleshy base, the one its root row is laid in. (A lower lobe of the face's own, 22 Dec, left
+        # the trevally's root 0.5-1 % SL out in the open: a square stump.)
+        self.base = next((p for p in form.PLATES if p.get('flesh')), None)
+        if self.base: self.end = max(self.end, float(self.base['poly'][:, 0].max()) + 0.01)
 
     def seam(self, P, up):
         """where the lips meet: for points of the mouth's rim, (their place on the seam, how far they are from it, their share in it: it runs out toward the corner, where the cage's own fold is right). The rolls touch along
@@ -114,9 +113,9 @@ class Face:
         p = Q[:, :2]; R = CHEEK * np.exp(-1.3 * (((p - self.cheek_c) / self.cheek_r) ** 2).sum(1))
         for C, h, k, w1 in ((self.pre, PREOP, 0.02, 0.3), (self.rear, COVER, 0.045, 0.35)):
             a, far, u = edge_side(p, C); R += h * sstep((a + EDGE) / EDGE) * np.exp(-np.maximum(far - 0.03, 0) / k) * sstep(u / 0.35) * sstep((1 - u) / w1)
-        if self.root is not None:
-            c, h = self.root; L2 = h @ h; q = p - c; t = q @ h / L2; w = (q[:, 0] * h[1] - q[:, 1] * h[0]) / np.sqrt(L2) / (ROOT_W * np.sqrt(L2))
-            R = R + ROOT * np.exp(-1.4 * ((t / 1.15) ** 4 + w ** 2))
+        if self.base:
+            F = self.form; x = np.clip(Q[:, 0], 1e-4, F.XEND); th = F.theta_of(x, Q[:, 1], np.abs(Q[:, 2])); S = F.loft_point(x, th); c, t = F._plate_share(self.base, x, th, S)
+            if len(c): R[c] = np.maximum(R[c], (self.base['step'] + F._stand(self.base, S[c])) * t)
         return R
 
     def sd(self, P, jaw=None):

@@ -269,6 +269,7 @@ JOIN_TAIL = 1.6      # DEFAULT, ESTIMATE: the tail fin's colour runs forward int
 JOIN_PAIR = 0.3      # DEFAULT, ESTIMATE: a flank fin's colour runs into the skin round its root over this share of the root's length
 JOIN_FOOT = 0.2      # DEFAULT, ESTIMATE: and past the join the fin's own membrane is thick, not a film, thinning over this share of its rays (the ray
                      # bases and their muscle lie in it): a film there showed the water behind it beside the solid skin, a line of its own
+SKIN_OUT_MAX = 0.018     # DEFAULT (SL): the skin's colour runs out on to a fin no further than this
 JOIN_MIN = 0.010     # DEFAULT, ESTIMATE (SL): and a back or belly fin's along its base; no fin's join is shorter (a small pelvic fin's was three texels, a line again)
 
 
@@ -308,7 +309,9 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
         # the fin's ground along its foot, not the mark that happens to sit on the line (a spot there ran up the stalk as a white wedge)
         if skin_out and nm != 'caudal' and nm[-2:] != '_R':
             _, ks = cKDTree(P).query(Q, k=12); cs = np.stack([np.interp(cc, c, gaussian_filter1d(gr[ks].mean(1)[:, m_], max(0.03 * len(c), 1.0), mode='nearest')) for m_ in range(3)], -1)
-            q = 1 - np.clip((((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / skin_out, 0, 1); q = (q * q * (3 - 2 * q))[..., None]
+            # (a share of the rays, but no wider than SKIN_OUT_MAX: on a sickle fin a quarter of the body long the share alone was a pale stump, trevally 22 Dec)
+            F_ = np.asarray(fins[nm]['V'], float); o_ = np.argsort(uv[:, 1]); m_ = max(3, len(o_) // 20); ray = float(np.linalg.norm(F_[o_[-m_:]][:, None] - F_[o_[:m_]][None], axis=-1).min(1).max()); so = min(skin_out, SKIN_OUT_MAX / max(ray, 1e-6))
+            q = 1 - np.clip((((rr + 0.5) / FR - v0)[:, None] / (v1 - v0) - np.interp(cc, c, t)[None]) / so, 0, 1); q = (q * q * (3 - 2 * q))[..., None]
             # ... and its silver and gloss: matte paint of the flank's own colour beside a mirror of blue water was a white block (trevally, 22 Dec)
             for m_, v_ in ((1, rough), (2, metal)): a_ = orm[np.ix_(rr, cc, [m_])]; orm[np.ix_(rr, cc, [m_])] = a_ * (1 - q) + np.interp(cc, c, gaussian_filter1d(v_[ks].mean(1), max(0.03 * len(c), 1.0), mode='nearest'))[None, :, None] * q
             foot = lin[np.ix_(rr, cc)] * (1 - q) + cs[None] * q; lin[np.ix_(rr, cc)] = foot; rgba[np.ix_(rr, cc, [0, 1, 2])] = np.where(foot <= 0.0031308, 12.92 * foot, 1.055 * np.clip(foot, 0, 1) ** (1 / 2.4) - 0.055)

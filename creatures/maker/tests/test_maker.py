@@ -2234,7 +2234,8 @@ def test_ao_style_coat_maps_and_fins_switch_by_env_only(tmp_path, monkeypatch):
     L0, L1 = S.lab(c), S.lab(S.fin_colour(c, P)); K = P['silver']['fin']                # 22 Dec: a silver fish's fins are its record's, lifted and stronger, the hue its own
     assert abs(L1[0] - K['L'][0]) < 0.5 and np.hypot(*L1[1:]) <= K['c'] + 0.5 and abs(np.degrees(np.arctan2(L1[2], L1[1]) - np.arctan2(L0[2], L0[1]))) < 2
     r_ = dict(SL_mm=500.0, paint=dict(line=0.0, soft=1.0, silvery=True, fins=dict(dorsal2=S.lab_rgb([46, 6, -26]).tolist(), caudal=S.lab_rgb([39, 7, -15]).tolist(), pectoral=S.lab_rgb([65, 3, 28]).tolist()), grown=[]))
-    S.apply_record(r_, S.profile('nemo')); f_ = {k: S.lab(v) for k, v in r_['paint']['fins'].items()}
+    S.apply_record(r_, S.profile('nemo')); assert r_['ao_fins'] == 'pigment' and 'ao_coat' not in r_      # (its fins are drawn as pigment, its body as a mirror)
+    f_ = {k: S.lab(v) for k, v in r_['paint']['fins'].items()}
     assert np.allclose(f_['caudal'], [39, 6, -26], atol=0.5) and np.allclose(f_['pectoral'], [65, 3, 28], atol=0.5)      # two reads of one blue become one; the yellow fin stays yellow
     P0 = dict(P, palette={}, silver=None); lc = S.fin_colour(c, P0)                               # without a palette: the record's, lifted
     assert abs(S.lum(lc) - P['fin']['Y_min']) < 2e-3 and np.allclose(S.lab(lc)[1:], S.lab(c)[1:], atol=0.5)
@@ -2357,6 +2358,16 @@ def test_the_mesh_follows_a_bones_edge_laid_across_its_rows():
     assert (np.abs(line(V)) < 1e-9).sum() == 0 and on.sum() >= n - 1 and np.allclose(X[held], V[held])
     assert all(np.allclose(u, X[f][:, :2] * 0.5 + 0.1) for f, u in zip(F, U))
     q = X[np.array(F)]; assert (np.cross(q[:, 2] - q[:, 0], q[:, 3] - q[:, 1])[:, 2] > 0).all() and np.abs(X - V).max() <= 0.5 / n + 1e-9
+
+
+def test_the_flank_fins_root_is_as_deep_at_arms_length_as_in_the_form():
+    """the near level's skin carries the form's own fleshy base (22 Dec 2026: a lower lobe of its own left the trevally's root 0.5-1 % SL out in the open)."""
+    from creature_maker.record import adapt
+    from creature_maker.form import Form
+    from creature_maker.face import Face
+    form = Form(adapt(REC)); face = Face(form); p = next(q for q in form.PLATES if q.get('flesh')); c = p['poly'].mean(0)
+    x = np.linspace(p['poly'][:, 0].min(), p['poly'][:, 0].max(), 25); P = form.loft_point(x, np.full(25, c[1])); a, b = face.sd(P), form.sd_full(P, cleft=False)
+    assert b.min() < -0.002 and (a - b).max() < 0.0005, (a - b)      # (higher is deeper: the cover's own step may lie over it)
 
 
 def test_a_gill_slit_lies_shut_under_its_cover():

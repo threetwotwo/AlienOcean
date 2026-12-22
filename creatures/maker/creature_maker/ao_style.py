@@ -84,7 +84,7 @@ PROFILES = {
         # ~10 mm, ~2.5 texels at 256 px/m: >= 2 px at 3 m) from x6.5 (built 7.8 mm, 2 texels: a sub-2 px dot at the school's distance
         # flickers between texels and pixels).
         marks=dict(dark=dict(size=2.6, spacing=1.6, keep=True, pigment=dict(T=0.3, metal=0.9, tint=0.3), soften_SL=0.0015, soften_gain=1.3),
-                   light=dict(size=1.3, spacing=1.0, chroma_min=8.0, soften_SL=0.0025, soften_gain=1.3), min_px=0.0, seat=False, budget=False),
+                   light=dict(size=1.0, spacing=1.0, chroma_min=8.0, soften_SL=0.0025, soften_gain=1.3), min_px=0.0, seat=False, budget=False),
         # fish silver (guanine stacks) reflects most of the water: a mirror, not grey paint. Style A refine: the belly a mirror too
         # (0.85; the engine's silver draws the metal share as a dielectric + the water's reflection, so the belly reads the bright
         # water above it from below, cool, instead of a pale diffuse that took the sand's bounce)
@@ -217,6 +217,7 @@ def apply_record(rec, P):
         for k, v in F.items():
             if C[k] < O['one_c'] or clear.get(k): continue
             top = max((q for q in F if C[q] >= O['one_c'] and abs((hue(v) - hue(F[q]) + 180) % 360 - 180) < O['one_hue']), key=lambda q: C[q] * F[q][0]); PA['fins'][k] = lab_rgb([v[0], F[top][1], F[top][2]]).tolist()
+        if 2 * sum(C[k] >= O['one_c'] and not clear.get(k) for k in F) >= len(F): rec['ao_fins'] = 'pigment'      # (the engine draws coloured fins as pigment, not as a silver fish's clear film: export material extras)
     M = P['marks']; keep = []
     sl_m = rec['SL_mm'] / 1000.0
     for L in PA.get('grown') or []:
