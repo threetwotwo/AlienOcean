@@ -9,6 +9,12 @@ day the milestone was reached.
 - coherence_shots.gd: AO_COH_LADDER="12,24,48" also saves each view after so many frames (has its light settled?); AO_COH_ROAM_ONLY="0,9" films only some of the drawn places; every run writes cost.json (triangles and draw calls per view, for the eye and for the sun's shadows). Tested: rock and sand are settled at 48 frames, not at 24. Use 48.
 - roam_check.py no longer stops when a zone has no rock in any view.
 - grow_islands.js --opt <name>: the new heads go in an optional group (AO_DRESS_OPT), for a trial on the same layout version.
+## Rock heads cast their shadow from a light copy (22 Dec, 60 fps thread)
+- New world_dress/shadow_copy.gd: each rock head DressCell places gets a shadow-only copy from the mesh's own LOD (worst error 35 mm), pulled in 0.2 of that error so it does not shade its own rock. The drawn rock is unchanged and casts nothing. 30 heads: 608,501 -> 148,099 triangles per shadow pass.
+- Shadow triangles in the frame (cloud, main 11cbabb): key 1.82 -> 1.50 M, gate 1.69 -> 1.43, wide 1.62 -> 1.32, looking down 3.00 -> 2.57. The rest is corals, the built floor and the reef. No Mac timing yet.
+- Same pictures: in five views 0.04-0.22 % of pixels move by more than 20/255, mostly on the sea surface and grass.
+- AO_ROCK_SHADOW_COPY=0 = as before; bench lever rock_shadow_copy. tests/test_shadow_copy.gd (SC1-SC4 + planted fault) in run_all.
+- tools/coherence_shots.gd 0.8.0: AO_COH_AB=<lever> shoots each view with and without a switch in one run; AO_DRESS_CAMS adds check cameras.
 
 ## Drifting particles on the game clock (22 Dec, look thread)
 - The marine snow counted its own seconds from the moment it was made, while the girl and the fish read the water's current at the game clock (SimClock). The same wave passed them at different moments. motes.gd now reads clock.t, smoothed between ticks as the bubbles do, and stands still when the game is paused. Found by the surfaces thread.
