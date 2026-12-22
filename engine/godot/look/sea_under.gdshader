@@ -67,6 +67,7 @@ global uniform float water_under_sand;    // the lit floor's share in the mirror
 global uniform float water_under_hue;     // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)
 global uniform float water_under_sky;     // the brightness of the windows the long waves open (art: pale, not white)
 global uniform float water_under_glim;    // the slope (root mean square) of the long waves that open windows of sky (an art gain: the sea itself is calmer), 0 = none
+global uniform float water_under_net;      // the light net in the mirrored sand (AO_UNDER_NET): 1 = as strong as on the sand itself, 0 = its mean
 global uniform float water_under_facets;
 global uniform float water_mirror_k;    // the contrast of the reef's image in the surface (AO_MIRROR_K): 1 = its true light; under 1 it is laid over the open mirror and never goes darker than the water
 vec2 mirror_uv(vec3 g) { vec4 c = water_mirror_vp * vec4(g, 1.0); vec2 n = c.xy / max(c.w, 1e-5); return vec2(n.x * 0.5 + 0.5, 0.5 - n.y * 0.5); }
@@ -92,11 +93,11 @@ void fragment() {
 	// windows of sky on the surface near the viewer (the garden key frame, Gary's locked look 22 Dec: "bright patches of sky on the surface"): the sun map's
 	// long waves tilt the underside past the critical angle here and there, over the same water that lays the bright patches on the sand
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
-	float win_k = 1.0, win_soft = 0.0;                     // the opened windows' brightness and the softness of their edge
+	float own = 1.0, win_k = 1.0, win_soft = 0.0;                     // the opened windows' brightness and the softness of their edge
 	if (water_under_glim > 0.0) {
 		vec2 tilt = water_under_glim * sun_slope(vec2(wi.x, -wi.y)) * smoothstep(0.1, 0.32, I.z);   // only where the eye looks up at 6 to 19 degrees or more: flatter, any patch on a level surface is squeezed into a streak
 		S.xy += tilt;
-		float own = smoothstep(-0.1, 0.15, 1.0 - 1.7689 * (1.0 - I.z * I.z));   // 1 = Snell's window over the viewer, which keeps its true light
+		own = smoothstep(-0.1, 0.15, 1.0 - 1.7689 * (1.0 - I.z * I.z));   // 1 = Snell's window over the viewer, which keeps its true light
 		win_k = mix(water_under_sky, 1.0, own); win_soft = 0.04 * (1.0 - own);
 	}
 	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
@@ -137,11 +138,11 @@ void fragment() {
 	// is added once, below
 	float obj = 0.0;
 	vec3 obj_c = vec3(0.0);
-	if (cov > 0.02 && (sea_prof & 8) == 0) {
+	if (cov > 0.02 && own > 0.02 && (sea_prof & 8) == 0) {   // (the windows the long waves open show sky alone: their flat rays met the rock tops at the waterline, dark crumbs in the sky)
 		vec2 ou; vec3 oocc;
 		// 0.5.0: deterministic steps; hits only on what stands above the water (sea_march 0.3.0)
 		float to = sea_march(wi, Tn, min(4.0 / max(Tn.z, 0.1), 30.0), 8, 0.5, PROJECTION_MATRIX * VIEW_MATRIX, INV_PROJECTION_MATRIX, depth_tex, cam, -1.0, 0.05, ou, oocc);
-		if (to > 0.0) { obj = 1.0; obj_c = textureLod(screen_tex, ou, 0.0).rgb / max(water_exposure, 1e-6); }
+		if (to > 0.0) { obj = own; obj_c = textureLod(screen_tex, ou, 0.0).rgb / max(water_exposure, 1e-6); }
 	}
 	// art lever (sea_under_ghost, 0 = physical): outside the window what stands just above the water shows faintly
 	float ghost = 0.0;
@@ -285,6 +286,10 @@ void fragment() {
 		if (water_style > 0.5 && water_style < 1.5) { vec2 fu = floor_uv(f_h.xy); f_edge = smoothstep(0.0, 0.15, min(min(fu.x, fu.y), min(1.0 - fu.x, 1.0 - fu.y))); }   // style A: no hard cutoff / rectangle where the floor map ends
 		if (water_sun_org.w > 0.0 && fl.x >= 0.0) {   // the bright places show in the mirror too (0.8 = the sun's share of the light on an open floor)
 			vec3 f_w3 = sea_gdt(f_h); fl *= mix(1.0, sun_places(f_w3.xz + water_sun_w.xz * (max(water_y - f_w3.y, 0.0) / max(water_sun_w.y, 0.2))), 0.8);
+			// and so does the light net on the sand: seen through the ripples it is the fine drawing of a real lagoon's surface from below. The pixel's
+			// own size where the mirrored ray lands blurs it, so far off it is its mean
+			float f_px = (length(wi - cam) + f_th) * 4.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y) / max(down, 0.1);
+			fl *= mix(1.0, caustic_lamp(f_w3, max(water_y - f_w3.y, 0.0), water_sun_w, f_px, TIME, water_under_net), 0.8);
 		}
 		if (fl.x >= 0.0) f_lit = mix(f_lit, fl, f_fd * f_edge);
 		uL = mix(uL, f_th, f_fd);
