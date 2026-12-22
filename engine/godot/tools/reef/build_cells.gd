@@ -292,6 +292,8 @@ func _skin_rock(path: String) -> void:
 ## importer turns that into x right, y forward, z up).
 var _glb_st: SurfaceTool = null
 var _glb_n := 0
+var _glb_row := []
+var _glb_rows := []     # --glb_rows <json>: [cell, row, mesh, level, triangles] per colony in the GLB's triangle order (which colony is a triangle of)
 var _glb_inv := Transform3D.IDENTITY
 var _glb_cams: Array[Vector3] = []
 var _glb_lv := {}
@@ -321,6 +323,9 @@ func _glb_add(name: String, xf: Transform3D, tone := 1.0, desat := 0.0, tint := 
 	if tone != 1.0 or desat != 0.0 or tint != Color(1, 1, 1): m = _toned(m, tone, desat, tint)
 	for si in m.get_surface_count(): _glb_st.append_from(m, si, _glb_inv * xf)     # baked into the vertices (no node transform to honour)
 	_glb_n += 1
+	var nt := 0
+	for si in m.get_surface_count(): nt += (m.surface_get_array_index_len(si) if m.surface_get_array_index_len(si) > 0 else m.surface_get_array_len(si)) / 3
+	_glb_rows.append(_glb_row + [name, l, nt])
 
 ## TONE (optional row fields 9-10: value multiplier, desaturation 0-1; 11-13: RGB tint = colour variation within a species (lead v076 pair: one
 ## cluster toward violet, one toward teal); Reef life lagoon v8 14 Dec, lead v074 pair ask 2): photoacclimation. A colony
@@ -407,6 +412,8 @@ func _glb_write(path: String) -> void:
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
 	doc.append_from_scene(root, st)
 	var err := doc.write_to_filesystem(st, path)
+	if String(args.get("glb_rows", "")) != "":
+		var fr := FileAccess.open(String(args.glb_rows), FileAccess.WRITE); fr.store_string(JSON.stringify(_glb_rows)); fr.close()
 	print("REEF_GLB %s colonies %d tris %d err %d levels %s draped %d" % [path, _glb_n, mesh.get_faces().size() / 3, err, JSON.stringify(_glb_lv), _drape_n])
 	root.free()
 
@@ -539,7 +546,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			if m0: pd = p + ng * maxf(0.0, -m0.get_aabb().position.y * s - 0.01)
 		var xf := Transform3D(basis, pd - cen_c)
 		pos.append(p); rads.append(rad); nrms.append(ng)
-		if String(args.get("glb", "")) != "": _glb_add(name, Transform3D(basis, pd), float(r[8]) if r.size() > 8 else 1.0, float(r[9]) if r.size() > 9 else 0.0, Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1))
+		if String(args.get("glb", "")) != "":
+			_glb_row = [key, idx]
+			_glb_add(name, Transform3D(basis, pd), float(r[8]) if r.size() > 8 else 1.0, float(r[9]) if r.size() > 9 else 0.0, Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1))
 		if not kind in knames: knames.append(kind)
 		kids.append(knames.find(kind)); fzs.append(float(fuse.get(kind, 0.0)))
 		if not name in ol_names: ol_names.append(name)

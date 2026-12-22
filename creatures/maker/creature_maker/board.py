@@ -2,7 +2,7 @@
 rule is proven universal (several body plans, not one hero). Writes OUTROOT/board.json: per species the error (stage +
 message) or the check results.
 """
-import glob, json, os, subprocess, sys
+import glob, json, os, signal, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 
 KEEP = ('GP0_rest_crossings', 'GP1_pass', 'GP1_opening_share', 'GP2_pass', 'GP2_throat_rise_pctSL', 'GP3_pass', 'GP3_notch_pctSL', 'UJ1_pass', 'UJ1_share', 'P7_bones', 'GF1_pass', 'SR1_pass', 'SR1_safe', 'SR1_short', 'P2_worst_corner_p1_deg', 'P5_pass', 'P5_stretch_ok_area', 'P5_uv_folded_faces', 'P5_uv_overlap_texels', 'OP1_pass', 'OP2_pass', 'OP3_folds', 'OP3_folds_by_region', 'OP4_pass', 'OP5_pass', 'OP5_floor_min_deg', 'JW1_pass', 'JW1_worst_share', 'JW2_pass', 'JW2_excess_deg', 'MO1_pass', 'MO1_overhang_pctSL', 'PL1_pass', 'PL1_rows', 'PL1_faults', 'PL2_pass', 'PL2_plates', 'LP1_pass', 'LP1_lip_rows', 'LP1_lip_sag', 'LP1_lip_space', 'LP1_lip_gap_pctSL', 'LP1_rictal_depth_pctSL', 'LP2_pass', 'LP2_cut_pctSL',
@@ -15,7 +15,9 @@ KEEP = ('GP0_rest_crossings', 'GP1_pass', 'GP1_opening_share', 'GP2_pass', 'GP2_
         'FN1_pass', 'FN1_folded_area_share', 'FN1_worst_fin', 'FN2_pass', 'FN2_outer_ray_share',
         'SIL1_pass', 'SIL1_iou', 'SIL1_head_iou', 'SIL1_body_iou', 'SIL1_note',
         'SIL2_pass', 'SIL2_front_iou', 'SIL2_top_iou', 'SIL2_note',
-        'RG_pass', 'RG1_pass', 'RG1_head_end_SL', 'RG1_head_bend_pctBL', 'RG2_pass', 'RG2_paired', 'RG3_pass', 'RG3_caudal', 'RG_bones', 'RG_note')
+        'RG_pass', 'RG1_pass', 'RG1_head_end_SL', 'RG1_head_bend_pctBL', 'RG2_pass', 'RG2_paired', 'RG3_pass', 'RG3_caudal', 'RG4_pass', 'RG4_median', 'RG_bones', 'RG_note')
+
+BUILD_MAX_S = 1800     # DEFAULT: a species with a slow grown coat (damsel, snapper) takes over 15 min on a busy 4-core machine; one stuck species does not stop the board
 
 
 def find_records(dirs):
@@ -33,7 +35,12 @@ def one(rp, outroot, style='', quick=False, tag=''):
     n = os.path.basename(rp)[:-5]; d = os.path.join(outroot, n + tag); os.makedirs(d, exist_ok=True)
     cwd = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     cmd = [sys.executable, '-m', 'creature_maker', 'build', rp, d, '--res', '128', '--no-form'] + (['--style', style] if style else [])
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=900, cwd=cwd)
+    # its own process group: a coat still growing (node) stops with its build, else every timed-out species kept a core for good
+    b = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=cwd, start_new_session=True)
+    try: out_, err_ = b.communicate(timeout=BUILD_MAX_S)
+    except subprocess.TimeoutExpired:
+        os.killpg(b.pid, signal.SIGKILL); b.wait(); return n, dict(error=f'build: over {BUILD_MAX_S} s')
+    p = subprocess.CompletedProcess(cmd, b.returncode, out_, err_)
     if p.returncode:
         tb = [l for l in p.stderr.strip().splitlines() if l.strip()]
         where = next((l.strip()[:160] for l in reversed(tb) if 'creature_maker' in l), '')
