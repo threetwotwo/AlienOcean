@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "d8b1114e35d1e19cdd3fb117e434b2b9",
-   "bytes": 744858,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "d4aa09bf310a94923308d29f95996008",
+   "bytes": 745164,
+   "store": "project files plans/look_refs/swell_period/",
+   "built_by": "LC1 school render, main 6bb5e98 + the swell keeps its period in the shallows (PR 412), 22 Dec, lagoon surfaces thread. Against the mirror_floor_e ref: 1 of 480 blocks at 3.05 dE (limit 3.0), a meadow edge seen through the moved swell; the six waterline refs passed (1.5-2.4) and stay"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "9156be8f6f573c789a9a93591c0875e8",
-   "bytes": 655790,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "a8893b01645a426f8d98f1e94c2ad059",
+   "bytes": 664637,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "a271eb9b3ef8813d188d04dfde833db4",
-   "bytes": 662004,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "cf6d26ae739436390bca459fac075aa6",
+   "bytes": 670612,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "f7b592c57fe8b69bd4084149e3cee635",
-   "bytes": 656688,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "eabb8a9a84a212273f363767a33e1df4",
+   "bytes": 663931,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "4c21f19f36f48b7398e5060326ff3513",
-   "bytes": 540690,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "4917ce7dfb964299ff516926f7ae33c3",
+   "bytes": 548782,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "c8a9a4ac1b84e631569220b0566d63ef",
-   "bytes": 541759,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "4790c4e4a873779567a601243556b0d8",
+   "bytes": 550055,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "5c9392f3b29bd28ceefb43e1213efa13",
-   "bytes": 541424,
-   "store": "project files plans/look_refs/mirror_floor_e/",
-   "built_by": "LC1 renders (LOOK_REFS_UPDATE=1 tests/run_look_check.sh, all frames), main 70f295d + floor mirror at its true energy (AO_MIRROR_FLOOR_E default for style A, blind pair gfe399), 21 Dec, look thread. Against the glow_de_b04 refs: school_above 0.00 dE, waterline 0.02-0.30 dE (far under the 3.0 limit); before/after in the store"
+   "md5": "aa8c324bbfe52cfa33de4385f9ef5a9d",
+   "bytes": 547904,
+   "store": "project files plans/look_refs/floor08_default/",
+   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
@@ -3349,38 +3349,38 @@
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_-1.scn",
-   "md5": "d8a987468870c8bd83e0bb74d2427695",
+   "md5": "bdc08bf7f89a0d49ee27b49e12d03178",
    "bytes": 42849,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/-1_0.scn",
-   "md5": "d047dce1ab27ecdd4bc70b61232d00da",
+   "md5": "f9fdc6dd5e3491c614636fe201276eba",
    "bytes": 182844,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_-1.scn",
-   "md5": "b19cc4924fbcbc96399d3553224aa237",
+   "md5": "21adacd1a75dcab150570e2372416ec8",
    "bytes": 293888,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/0_0.scn",
-   "md5": "e2358df7aa4e958cbdab50159010adbc",
-   "bytes": 559565,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "md5": "69c6814251ca67b5237e3978a03adcc6",
+   "bytes": 575719,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/cells_lagoon_v8/cells_report.json",
-   "md5": "25fff07bad1266f806f8eadb6daa0597",
-   "bytes": 2508,
-   "store": "project files assets/world/reef/cells_lagoon_v8_v098b/",
-   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v098b.json = v095b - 9 small crown pieces + crown vases 966/792 darker blue, staghorns 953/955 teal, table 769 blue (compose_v098.py, compose_v098b.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair gc098b key+wide both runs)"
+   "md5": "ccebb206eaf2ceacf64ba91d05364eb7",
+   "bytes": 2503,
+   "store": "project files assets/world/reef/cells_lagoon_v8_v100/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (grow plans/reef_life/lagoon_v8/grow_v100.json = v098b + 16 mid-size colonies (whips, staghorns, leathers, fingers, tiered plates, table) on the focal stack, far-left rock and gate left wall (compose_v100.py), skin_v058, lib lib_v8e; rooted feet + stretch cap 1.6; won blind in-game pair key+wide+gate both runs)"
   },
   {
    "path": "engine/godot/assets/world/reef/lib_v8e/reef.tres",
@@ -10880,6 +10880,48 @@
    "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
   },
   {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c0_v1_l0.res",
+   "md5": "3d7aae5a338a2dfe9b072f5e12744424",
+   "bytes": 360678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c0_v1_l1.res",
+   "md5": "d211f6626611f52b8693e400a24a92b8",
+   "bytes": 90678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c0_v1_l2.res",
+   "md5": "16e679a1a311759c02e041b26f781bdf",
+   "bytes": 22278,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c1_v1_l0.res",
+   "md5": "06e001a8ea4bdf8de67683ed4003910a",
+   "bytes": 360678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c1_v1_l1.res",
+   "md5": "2b62f5c33be337b7c25078c65c560b83",
+   "bytes": 90678,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
+   "path": "engine/godot/assets/world/reef/lib_v8e/meshes/wall_whip_t0_c1_v1_l2.res",
+   "md5": "92a0d62da4503286cd0a1ab8ea977604",
+   "bytes": 22278,
+   "store": "project files assets/world/reef/lib_v8e/meshes/",
+   "built_by": "engine/godot/tools/reef/build_cells.gd (lib_v8e meshes the cells use)"
+  },
+  {
    "path": "engine/godot/assets/world/lagoon_keyframe/style_nemo/kf_fan_1_v105.glb",
    "md5": "199c37fbcbc2a6e9e910362b267b4810",
    "bytes": 279996,
@@ -11704,6 +11746,97 @@
    "bytes": 286976,
    "store": "project files assets/world/lagoon_keyframe/style_nemo/",
    "built_by": "kf_paint v112 hold3 (coral shapes, lead: hero plate albedo h13 s.8 v.92 for frame h30 s.40)"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/coral_rubble.glb",
+   "md5": "90c7ef6ec8d81f07ce0ef301ff922f9d",
+   "bytes": 976372,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/floor.json",
+   "md5": "7de36e8274b4c43b6f2bff5834753b61",
+   "bytes": 2052,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/plates.glb",
+   "md5": "ef15f02dbcbbec53eb4876071b497929",
+   "bytes": 1595472,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/rubble.glb",
+   "md5": "5c5077e6cc598a3fa2a19fce89b51acc",
+   "bytes": 1247260,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_1_1.glb",
+   "md5": "b9cc1f76ded869ad66c8417f0c930cbe",
+   "bytes": 280432,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_1_2.glb",
+   "md5": "75cbb44bcb8f307eff69544ea2f95b16",
+   "bytes": 445844,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_1_3.glb",
+   "md5": "b8ad6ec5c2b78e361ae13798bc790e20",
+   "bytes": 211212,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_2_1.glb",
+   "md5": "f75c397645fd493ee5513f4192badaf1",
+   "bytes": 837720,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_2_2.glb",
+   "md5": "ccf9948ba8324a876b7be91bbc1e5bf2",
+   "bytes": 2877360,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_2_3.glb",
+   "md5": "3e4d97130240321a3e59babdfa11e2a8",
+   "bytes": 622652,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_3_1.glb",
+   "md5": "e2bf8899e59dab872fe1b5cfd90fa148",
+   "bytes": 232812,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_3_2.glb",
+   "md5": "1e3e2ac5764a5d2fea53ccd205b72813",
+   "bytes": 991316,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
+  },
+  {
+   "path": "engine/godot/assets/world/lagoon_floor/sand_3_3.glb",
+   "md5": "bd593a1d13aae07d2e23135d022a245f",
+   "bytes": 242124,
+   "store": "project files assets/world/lagoon_floor/v08_l0426_r4/",
+   "built_by": "tools/floor/game_floor.py"
   }
  ]
 }

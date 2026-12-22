@@ -14,11 +14,13 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/water_physics.gdshaderinc"
 #include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
+#include "res://look/water_sway.gdshaderinc"
 
 #define PUSHERS 32
 uniform vec4 pushers[PUSHERS];
 uniform vec4 push_bound = vec4(0.0, -1e6, 0.0, 0.0);   // a sphere around every active pusher: blades outside it skip the loop        // xyz world, w = radius x strength (0 = unused); written by GrassField each frame
 uniform float sway_amp = 0.10;   // Gary 28 Nov "still read as sharp, needs more sway": doubled, slower (below)       // metres at the tip (Thalassa aMat.y scale for short grass)
+uniform float sway_tau = 0.0;   // s: > 0 = the blades answer the water's own current (look/water_sway.gdshaderinc) and come back to rest this slowly; 0 = the two fixed sines
 uniform vec2 current_dir = vec2(0.8, 0.6);
 uniform float current_lean = 0.07;    // metres of tip lean down the current
 uniform float thin_start = 4.0;       // metres: beyond this, blades thin out
@@ -43,6 +45,8 @@ uniform float root_ao = 0.6;          // the meadow's own shade at the roots (1 
 const float BEND_TURN = 0.6;          // as TURN in grass_blades.py
 uniform float root_dust = 0.0;          // share of sand tint on the lowest ~10 % of the blade (blind A11: dark stubs on the sand)
 uniform vec3 root_dust_c : source_color = vec3(0.62, 0.60, 0.48);
+uniform float blade_var = 0.4;          // lightness spread between blades (1 -+ half of it): single leaves read apart inside a dense meadow
+uniform float tile_lum = 0.0;           // 1 = the blade's own colour sets its lightness too (young leaves in shade), 0 = the palette's lightness for every blade
 uniform float tile_col_mix = 0.35;     // how much the dressing's own vertex colour sets the base (0 = palette only)
 uniform float saturation = 1.0;       // kf_paint used 1.2; the Mac read lime and noisy (Gary 28 Nov), so the palette carries it
 uniform vec3 col_margin : source_color = vec3(0.851, 0.902, 0.627);   // #d9e6a0 leaf margins
@@ -93,8 +97,11 @@ void vertex() {
 	float f = h01 * h01;
 	vec2 off = vec2(0.0);
 	float stiff = INSTANCE_CUSTOM.y;
+	if (sway_tau > 0.0) off = water_sway(root.xz, sway_tau / stiff);
+	else {
 	off.x += sin(TIME * 0.9 + root.z * 0.14 * 6.0 + root.y * 0.18 + INSTANCE_CUSTOM.x) * sway_amp / stiff;
 	off.y += cos(TIME * 0.7 + root.x * 0.13 * 6.0 + root.y * 0.15 + INSTANCE_CUSTOM.x) * sway_amp * 0.7 / stiff;
+	}
 	if (!tb) off += normalize(current_dir) * current_lean * (0.7 + 0.6 * hash11(INSTANCE_CUSTOM.x));
 	// rest droop: the tip hangs over along the blade's own facing (its curl), soft blades more, so the meadow reads as a
 	// lying, overlapping mass like the key frame rather than stiff upright spikes
@@ -141,12 +148,14 @@ void fragment() {
 	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	vec3 c = mix(col_root, col_mid, smoothstep(0.0, 0.45, h01));
 	c = mix(c, mix(col_tip, col_old, step(0.72, age)), smoothstep(0.55, 1.0, h01));
-	c *= 0.8 + 0.4 * hue;
+	c *= 1.0 + blade_var * (hue - 0.5);
 	c = mix(c, c * vec3(0.95, 1.05, 0.85), hue);
 	// the dressing's own colour (kept luminance from the palette, so its root-to-tip shading stays)
 	float lum = dot(c, vec3(0.299, 0.587, 0.114));
-	vec3 tc = tile_col * lum / max(dot(tile_col, vec3(0.299, 0.587, 0.114)), 1e-3);
+	float tl = max(dot(tile_col, vec3(0.299, 0.587, 0.114)), 1e-3);
+	vec3 tc = tile_col * lum / tl;
 	c = mix(c, tc, tile_col_mix * step(dot(tile_col, vec3(1.0)), 2.97));
+	c *= mix(1.0, clamp(tl / 0.262, 0.2, 1.8), tile_lum);   // 0.262 = the tiles' mean blade
 	// kf_paint.grass: saturation 1.2, age browning toward the tip, pale warm margins
 	float l2 = dot(c, vec3(0.299, 0.587, 0.114));
 	c = max(mix(vec3(l2), c, saturation), vec3(0.0));
@@ -176,7 +185,11 @@ void light() {
 	vec3 corr = (w_Td(z) / w_Td(water_zref));
 	float px = (PROJECTION_MATRIX[3][3] > 0.5 ? 1.0 : length(wpos - INV_VIEW_MATRIX[3].xyz)) * 2.0 / (abs(PROJECTION_MATRIX[1][1]) * VIEWPORT_SIZE.y);
 	float caus = caustic_sun(wpos, water_y - wpos.y, water_sun_w, px, TIME, caustic_strength);
+#ifdef AO_WATER_BOX
 	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = w_box_level(wpos) > -1e8 ? caustic_sun(wpos, w_box_level(wpos) - wpos.y, vec3(0.0, 1.0, 0.0), px, TIME, caustic_strength) : 1.0; }   // a local light (the test lamp): only the water between
+#else
+	if (!LIGHT_IS_DIRECTIONAL) { corr = w_lamp_k(wpos); caus = 1.0; }   // a local light (the test lamp): only the water between
+#endif
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.8);
 	// wrapped diffuse (thin blades take light on both faces) + the backlight path Godot adds from BACKLIGHT

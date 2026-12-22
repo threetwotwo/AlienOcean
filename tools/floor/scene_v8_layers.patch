@@ -1,0 +1,24 @@
+--- /mnt/project-files/plans/look/v8/scene_v8.py	2026-12-13 18:30:24.145587000 +0000
++++ plans/look/v8/scene_v8.py (with layers=)	2026-12-13 21:38:26.585299618 +0000
+@@ -197,6 +197,12 @@
+         o['v8_kind'] = kind
+     return hold, keep, kind
+ 
++# ---------- layered floor (tools/floor/rig_floor.py): floor=<layered_floor out dir> replaces the sand plane; its hard part seats colonies ----------
++FLOOR = None
++if A.get('layers'):
++    sys.path.insert(0, os.environ.get('FLOOR_TOOLS', '/home/user/alienocean/tools/floor')); import rig_floor
++    FLOOR = rig_floor.add(A['layers'], SANDM, vc_material, hide=[sand], flow=MAN.get('flow', (0.7, -0.7)))
++    print('v8 floor', A['layers'], {k: (v.name if hasattr(v, 'name') else len(v)) for k, v in FLOOR.items()})
+ # ---------- the manifest's items (dress_cell._add + seat rules) ----------
+ ITEMS = []
+ for it in MAN['items']:
+@@ -205,7 +211,7 @@
+         if r: ITEMS.append((it, p) + r)
+ bpy.context.view_layer.update()
+ dg = bpy.context.evaluated_depsgraph_get()
+-rocks = [o for (_, _, _, ks, k) in ITEMS if k in ('rock', 'skirt') for o in ks]
++rocks = [o for (_, _, _, ks, k) in ITEMS if k in ('rock', 'skirt') for o in ks] + (FLOOR['hard_objs'] if FLOOR else [])
+ def ray_down(x, y, objs):
+     best = None
+     for o in objs:

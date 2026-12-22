@@ -25,10 +25,15 @@ var tiles: Array = []               # [{src: MeshInstance3D, mmi: MultiMeshInsta
 var stats := {"tiles": 0, "blades": 0, "src_tris": 0, "tris": 0, "build_ms": 0.0}
 var girl_fn = null                  # Callable() -> Vector3 (her centre); null = no girl
 var girl_capsule_fn = null          # Callable() -> [centre, axis, half_len] (her body capsule); pushes at head, middle and feet
+var flow: LagoonCurrent = null      # the water's own current; with time_fn set the blades sway in it (PlantSway), else on two fixed sines
+var time_fn := Callable()           # Callable() -> float: game time at this drawn frame (the clock the swimmer and the fish read the current on)
+var _sway: PlantSway = null
+const SWAY_TAU := 3.0               # s: how slowly a blade of stiffness 1 comes back to rest
 var current_dir := Vector2(0.8, 0.6)  # the meadow's comb direction (matches the shader's current_dir)
-var seat_mask := 0xFFFFFFFF         # physics layers the root seating ray hits (the sand and dressing colliders)
+var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits: the still world, never a swimmer
 var schools: Array = []             # FishSchool nodes (their _cur positions are world space)
 var enabled := true
+var _blade_tris := 12
 var _trail: Array = []              # [{p: Vector3, t: float}]
 var _t := 0.0
 var _last_sample := -1.0
@@ -88,6 +93,12 @@ const STYLES := {
 		"par": {"col_root": Color(0.506, 0.570, 0.473), "col_mid": Color(0.459, 0.594, 0.389), "col_tip": Color(0.519, 0.665, 0.414), "col_old": Color(0.519, 0.665, 0.414), "col_brown": Color(0.519, 0.665, 0.414), "col_margin": Color(0.50, 0.66, 0.46),
 				"tile_col_mix": 0.5, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
 				"up_mix": 0.5, "root_ao": 0.45, "backlight_tint": Color(0.30, 0.62, 0.36)}},
+	# tile2 (22 Dec, both critics on nemo_tile: twice the density, a dark cool base mass, less yellow): the shoots' younger leaves + a cooler green;
+	# seen from inside the meadow the blades stood on the sand on feet as wide as themselves: a sheath now narrows into it
+	"nemo_tile2": {"tile_blades": true, "root_taper": 0.6, "young": 1, "young_shade": Color(0.45, 0.50, 0.58), "tint": Color(1.0, 1.3, 1.95), "w": 0.014, "keep": 1.0, "n": [1, 1], "fan": 0.0, "gap": 0.0,
+		"par": {"col_root": Color(0.506, 0.570, 0.473), "col_mid": Color(0.459, 0.594, 0.389), "col_tip": Color(0.519, 0.665, 0.414), "col_old": Color(0.519, 0.665, 0.414), "col_brown": Color(0.519, 0.665, 0.414), "col_margin": Color(0.50, 0.66, 0.46),
+				"tile_col_mix": 0.8, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
+				"up_mix": 0.5, "root_ao": 0.35, "tile_lum": 1.0, "blade_var": 0.9, "backlight_tint": Color(0.30, 0.62, 0.36)}},
 }
 const DEFAULT_OF := {"nemo": "nemo_tile"}   # style A draws the tiles' own blades (22 Dec, won blind in key, wide and gate, both runs)
 ## AO_GRASS_STYLE names an entry of STYLES as it is: nemo = the straps before 22 Dec (the way back), or a trial variant judged blind
@@ -151,7 +162,18 @@ func adopt(root: Node) -> void:
 		var leaves := []
 		for r in own:
 			var b := Basis(Vector3.UP, atan2(r[1].x, r[1].y)).scaled_local(Vector3(r[4] / float(style.w), r[2], 1.0))   # +z down the blade's own comb
-			leaves.append([Transform3D(b, r[0]), r[5], Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), r[3], r[2])])
+			var tint: Color = style.get("tint", Color(1, 1, 1))
+			var c0 := Color(r[5].r * tint.r, r[5].g * tint.g, r[5].b * tint.b)
+			# the shoot's younger leaves (turtle grass carries 2-5 per shoot, the tile drew the longest): shorter, more upright, in the
+			# older leaf's shade, so the meadow has a dark mass at its foot and no sand between the shoots
+			for y in int(style.get("young", 0)):
+				var yl: float = r[2] * _rng.randf_range(0.45, 0.75)
+				var yd: Vector2 = r[1].rotated(_rng.randf_range(-0.5, 0.5))
+				var yo := Vector3(_rng.randf_range(-0.035, 0.035), 0.0, _rng.randf_range(-0.035, 0.035))
+				var yb := Basis(Vector3.UP, atan2(yd.x, yd.y)).scaled_local(Vector3(r[4] * 0.95 / float(style.w), yl, 1.0))
+				var ys: Color = style.get("young_shade", Color(0.6, 0.6, 0.6))
+				leaves.append([Transform3D(yb, r[0] + yo), Color(c0.r * ys.r, c0.g * ys.g, c0.b * ys.b), Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), r[3] * 0.8, yl)])
+			leaves.append([Transform3D(b, r[0]), c0, Color(_f32(_rng.randf() * TAU), _rng.randf_range(0.8, 1.25), r[3], r[2])])
 		for r in roots:
 			if not style.is_empty() and _rng.randf() > float(style.keep): continue   # style clumps: fewer roots, more leaves each
 			var p: Vector3 = r[0] + Vector3(_rng.randf_range(-0.015, 0.015), 0.0, _rng.randf_range(-0.015, 0.015))
@@ -179,12 +201,8 @@ func adopt(root: Node) -> void:
 		var sets := []
 		for ti in TIERS.size():
 			var share: float = TIERS[ti]
-			var idx := PackedInt32Array()
-			for i in leaves.size():
-				if rank((leaves[i][2] as Color).r) < share: idx.append(i)
-			var sub := []
-			for i in idx: sub.append(leaves[i])
-			var m := _mmi(String(mi.name) + ("_blades" if ti == 0 else "_blades_t%d" % ti), sub, blade, material, box)
+			var idx := _tier_idx(leaves, share)
+			var m := _mmi(String(mi.name) + ("_blades" if ti == 0 else "_blades_t%d" % ti), leaves, idx, blade, material, box)
 			if ti > 0: m.visibility_range_begin = thin_dist(share) + r_box
 			if ti + 1 < TIERS.size(): m.visibility_range_end = thin_dist(TIERS[ti + 1]) + r_box
 			sets.append({"mmi": m, "idx": idx})
@@ -192,7 +210,7 @@ func adopt(root: Node) -> void:
 		mi.visible = false
 		var src_tris: int = mi.mesh.get_faces().size() / 3
 		tiles.append({"src": mi, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false})
-		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * segs * 2
+		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * segs * 2; _blade_tris = segs * 2
 		var gb := mmi.custom_aabb.grow(1.2)   # wide enough that a fish arriving cannot reach a blade yet (no pop)
 		_union = gb if _boxes.is_empty() else _union.merge(gb)
 		_boxes.append(gb)
@@ -200,12 +218,10 @@ func adopt(root: Node) -> void:
 	stats["seated"] = 0; stats["seat_moved_cm"] = 0.0; stats["seat_miss"] = 0
 	print("GRASS ", stats)
 
-func _mmi(nm: String, leaves: Array, blade: Mesh, mat: Material, box: AABB) -> MultiMeshInstance3D:
+func _mmi(nm: String, leaves: Array, idx: PackedInt32Array, blade: Mesh, mat: Material, box: AABB) -> MultiMeshInstance3D:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.use_colors = true; mm.mesh = blade
-	mm.instance_count = leaves.size()
-	for i in leaves.size():
-		mm.set_instance_transform(i, leaves[i][0]); mm.set_instance_color(i, leaves[i][1]); mm.set_instance_custom_data(i, leaves[i][2])
+	_fill(mm, leaves, idx)
 	var mmi := MultiMeshInstance3D.new(); mmi.name = nm; mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # SDFGI must not voxelize the meadow as a solid (darkened the girl)
@@ -273,8 +289,12 @@ func _roots(mi: MeshInstance3D) -> Array:
 		r[1] = r[1] * clampf(0.3 + 0.75 * float(cnt[c]) / med, 0.3, 1.05)
 	return out
 
-## Seat every blade on the collider below it (one tile per physics frame, once): a ray from 40 cm above the root down to
-## 60 cm below; a hit within that window moves the root to the hit, 2 cm into the sand. Misses keep the grid seat.
+## Plant every shoot (one tile per physics frame, once). Seagrass roots in sand and needs the light: a ray from SKY_M above the shoot
+## straight down must land on sand first (Substrate.is_soft, the rule the shell beds use), no steeper than sand lies. It then stands
+## where the ray landed, 2 cm in. A shoot whose ray lands on rock, coral or a wall is not grown (22 Dec: the old ray started 40 cm
+## above the root and took any collider for ground, so shoots stood on rock heads). No ground at all (a level without
+## colliders) keeps the tile's own seat.
+const SKY_M := 4.0
 func _physics_process(_dt: float) -> void:
 	_tick_capsule()
 	_seat_step()
@@ -293,19 +313,25 @@ func _seat_step() -> void:
 		var q := PhysicsRayQueryParameters3D.new(); q.collision_mask = seat_mask; q.hit_back_faces = false
 		var leaves: Array = t.leaves
 		var moved := 0.0; var hits := 0; var dy := 0.0
-		var cache := {}
+		var cache := {}      # 2 cm cell -> [height, sand] (height NAN = nothing below)
+		var grown := []
 		for l in leaves:
 			var xf: Transform3D = l[0]
 			var key := Vector2i(int(floor(xf.origin.x / 0.02)), int(floor(xf.origin.z / 0.02)))
 			var y = cache.get(key)
 			if y == null:
-				q.from = xf.origin + Vector3(0, 0.4, 0); q.to = xf.origin - Vector3(0, 0.6, 0)
+				q.from = xf.origin + Vector3(0, SKY_M, 0); q.to = xf.origin - Vector3(0, 1.0, 0)
 				var h := space.intersect_ray(q)
-				y = (h.position.y - 0.02) if not h.is_empty() else NAN
+				y = [NAN, true] if h.is_empty() else [h.position.y - 0.02, h.normal.y >= Substrate.MIN_UP and Substrate.is_soft(h.collider, h.position)]
 				cache[key] = y
-			if is_nan(y): stats.seat_miss += 1; continue
-			moved += absf(float(y) - xf.origin.y); dy += float(y) - xf.origin.y; hits += 1
-			xf.origin.y = y; l[0] = xf
+			if is_nan(y[0]): stats.seat_miss += 1; grown.append(l); continue
+			if not y[1]: continue
+			moved += absf(float(y[0]) - xf.origin.y); dy += float(y[0]) - xf.origin.y; hits += 1
+			xf.origin.y = y[0]; l[0] = xf; grown.append(l)
+		var gone := leaves.size() - grown.size()
+		if gone > 0:
+			t.leaves = grown; t.blades = grown.size()
+			stats["not_sand"] = int(stats.get("not_sand", 0)) + gone; stats.blades -= gone; stats.tris -= gone * _blade_tris
 		_rebuild(t)
 		stats.seated += hits
 		stats["seat_dy_cm"] = snappedf((float(stats.get("seat_dy_cm", 0.0)) * (stats.seated - hits) + dy * 100.0) / maxf(stats.seated, 1), 0.01)   # + = moved up
@@ -314,10 +340,22 @@ func _seat_step() -> void:
 
 func _rebuild(t: Dictionary) -> void:
 	var leaves: Array = t.leaves
-	for st in t.sets:
-		var mm: MultiMesh = st.mmi.multimesh
-		var idx: PackedInt32Array = st.idx
-		for j in idx.size(): mm.set_instance_transform(j, leaves[idx[j]][0])
+	for ti in t.sets.size():
+		var st: Dictionary = t.sets[ti]
+		st.idx = _tier_idx(leaves, TIERS[ti])
+		_fill(st.mmi.multimesh, leaves, st.idx)
+
+static func _tier_idx(leaves: Array, share: float) -> PackedInt32Array:
+	var idx := PackedInt32Array()
+	for i in leaves.size():
+		if rank((leaves[i][2] as Color).r) < share: idx.append(i)
+	return idx
+
+static func _fill(mm: MultiMesh, leaves: Array, idx: PackedInt32Array) -> void:
+	if mm.instance_count != idx.size(): mm.instance_count = idx.size()
+	for j in idx.size():
+		var l: Array = leaves[idx[j]]
+		mm.set_instance_transform(j, l[0]); mm.set_instance_color(j, l[1]); mm.set_instance_custom_data(j, l[2])
 
 ## look/seagrass.gdshader's tile-blade curve on the CPU, for the jitter check (tests/test_grass_jitter.gd compares the two sources'
 ## numbers): the bend a blade has turned through at height share h, and where that puts a blade of length 1 (x, up, z).
@@ -412,6 +450,10 @@ func _process(delta: float) -> void:
 	if not enabled or material == null: return
 	var tp := Time.get_ticks_usec()
 	_t += delta
+	if flow != null and time_fn.is_valid():
+		if _sway == null: _sway = PlantSway.new(flow); material.set_shader_parameter("sway_tau", SWAY_TAU)
+		var u := _sway.uniforms(time_fn.call())
+		material.set_shader_parameter("sway_k", u[0]); material.set_shader_parameter("sway_u", u[1]); material.set_shader_parameter("sway_mean", u[2])
 	var arr := []
 	# the girl now and her fading trail
 	if girl_fn != null:

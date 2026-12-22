@@ -23,15 +23,16 @@ func _run() -> void:
 		if FileAccess.get_file_as_bytes(p).size() < 1000: continue   # an empty tile
 		holder.add_child(load(p).instantiate())
 	var bad := []; var area := {}
-	for st in ["nemo_tile"]:   # (the strap styles count blades from vertex order, which the importer changes, so only the game run counts them)
+	for st in ["nemo_tile", "nemo_tile2"]:   # (the strap styles count blades from vertex order, which the importer changes, so only the game run counts them)
 		var g := GrassField.new(); g.style = GrassField.STYLES[st]; root.add_child(g); g.adopt(holder)
 		var a := 0.0
+		var least := 0.05 if g.style.has("young") else 0.1   # a young leaf is about half its shoot's first one
 		for t in g.tiles:
 			if g._tile_blades(t.src).is_empty(): bad.append("%s has no blades in the table" % t.src.name)
 			for l in t.leaves:
 				var b: Vector4 = Vector4((l[2] as Color).a, (l[2] as Color).b, (l[0] as Transform3D).basis.x.length() * float(g.style.w), 0.0)
 				a += b.x * b.z
-				if (b.x < 0.1 or b.x > 2.0 or b.y < 0.0 or b.y > 1.5 or b.z < 0.004 or b.z > 0.045): bad.append("%s blade out of range %s" % [t.src.name, b])
+				if (b.x < least or b.x > 2.0 or b.y < 0.0 or b.y > 1.5 or b.z < 0.004 or b.z > 0.045): bad.append("%s blade out of range %s" % [t.src.name, b])
 			(t.src as MeshInstance3D).visible = true
 		area[st] = {"blades": g.stats.blades, "tris": g.stats.tris, "blade_area_m2": snappedf(a, 0.1)}
 		g.free()
