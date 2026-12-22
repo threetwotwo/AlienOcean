@@ -144,7 +144,7 @@ func _meadow_leaves(mi: MeshInstance3D) -> Array:
 ## together where it turns over; a third number = that many leaf widths short of it: the round end.
 const RIBBON_CLOSE := [[0.0, 0.45], [0.10, 0.62], [0.20, 0.80], [0.30, 0.93], [0.40, 1.0], [0.48, 1.0], [0.56, 0.98], [0.64, 0.94], [0.72, 0.88], [0.79, 0.81], [0.86, 0.74], [0.93, 0.66], [1.0, 0.58, 0.95], [1.0, 0.47, 0.45], [1.0, 0.30, 0.14], [1.0, 0.09]]
 const RIBBON_NEAR := [[0.0, 0.45], [0.18, 0.77], [0.36, 0.98], [0.50, 1.0], [0.62, 0.95], [0.74, 0.86], [0.87, 0.73], [1.0, 0.58, 0.9], [1.0, 0.47, 0.42], [1.0, 0.30, 0.13], [1.0, 0.09]]
-const RIBBON_FAR := [[0.0, 0.45], [0.30, 0.93], [0.58, 0.98], [0.80, 0.80], [1.0, 0.58, 0.6], [1.0, 0.22]]
+const RIBBON_FAR := [[0.0, 0.45], [0.36, 0.96], [0.68, 0.92], [1.0, 0.58, 0.6], [1.0, 0.22]]
 static func ribbon_mesh(rows: Array) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows.size() - 1:
