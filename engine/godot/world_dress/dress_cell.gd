@@ -31,7 +31,7 @@ var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] 
 const ROCK := "res://look/rock_surface.gdshader"
 const DETAIL := {   # kf_family_v7: per kind the near detail tiles (a = tops / the coral's own, b = walls), tile m, tile mean, amount
 	"rock": ["Rock_Reef_Turf", 0.30, 0.432, "Rock_Reef_Crust", 0.30, 0.462, 0.9],
-	"rock_grown": ["Rock_Grown", 0.60, 0.500, "", 0, 0, 0.9],   # tools/reef_rock/skin_tile.py: worn coral cups under smooth crusts, for rocks that bring their own coat
+	"rock_grown": ["Rock_Grown", 0.60, 0.500, "Rock_Grown_Wall", 0.60, 0.500, 0.9],   # tools/reef_rock/skin_tile.py, for rocks that bring their own coat: calm where the sun grazes, soft hollows in the shade
 	"table": ["CoralD_table", 0.15, 0.500, "", 0, 0, 0.6], "staghorn": ["CoralD_staghorn", 0.12, 0.500, "", 0, 0, 0.6],
 	"finger": ["CoralD_staghorn", 0.10, 0.500, "", 0, 0, 0.6], "boulder": ["CoralD_boulder_grown", 0.20, 0.501, "", 0, 0, 0.6],
 	"brain": ["CoralD_brain", 0.25, 0.500, "", 0, 0, 0.6]}
@@ -209,7 +209,7 @@ func _baked_material(p: String) -> ShaderMaterial:
 	m.set_shader_parameter("bake_orm", _image_tex(md.path_join("T_%s_ORM.png" % p)))
 	if grown:
 		m.set_shader_parameter("bake_bc", _image_tex(coat)); m.set_shader_parameter("use_bake_bc", 1.0)
-		if key == "rock": m.set_shader_parameter("bump_k", 1.3); m.set_shader_parameter("grain_px", Vector2(90, 200))   # its features are twice the old tiles' size: they read from about 1.5 m
+		if key == "rock": m.set_shader_parameter("bump_k", 1.0); m.set_shader_parameter("grain_shade_k", 1.0); m.set_shader_parameter("grain_px", Vector2(90, 200))   # its features are twice the old tiles' size: they read from about 1.5 m
 	_baked[p] = m
 	return m
 
@@ -224,7 +224,7 @@ func _detail_material(key: String) -> ShaderMaterial:
 	m.set_shader_parameter("det_b_orm", _image_tex(tex_dir.path_join("T_%s_ORM.png" % b_name)))
 	m.set_shader_parameter("tile_a", dt[1]); m.set_shader_parameter("mean_a", dt[2])
 	m.set_shader_parameter("tile_b", dt[4] if dt[3] != "" else dt[1]); m.set_shader_parameter("mean_b", dt[5] if dt[3] != "" else dt[2])
-	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key == "rock" else 0.0)
+	m.set_shader_parameter("amount", dt[6]); m.set_shader_parameter("top_mix", 1.0 if key.begins_with("rock") else 0.0)
 	return m
 
 ## The dress rocks' material for hard ground that has vertex paint only (LayeredFloor's plates and rubble).

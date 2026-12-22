@@ -34,6 +34,7 @@ uniform float tile_b = 0.30;
 uniform float mean_a = 0.432;     // the tile BC's own mean luminance (kf_family TEX_MEAN: turf 0.432, crust 0.462, coral 0.500)
 uniform float mean_b = 0.462;
 uniform float amount = 0.9;       // kf_family _detail amount (rock 0.9, coral 0.6)
+uniform float grain_shade_k = 0.0;   // 1 = the wall tile also in creases and under lips, by the baked AO (grown rocks, tools/reef_rock)
 uniform float top_mix = 1.0;      // 1 = rock (tile a on lit tops, b on walls), 0 = one tile everywhere
 uniform vec2 near_start_end = vec2(0.5, 6.0);   // v7c near0, near1
 uniform float near_mid_value = 0.45;
@@ -99,6 +100,7 @@ void fragment() {
 		vec3 la = box_read(det_a_bc, det_a_orm, opos, n, tile_a, opx, opy);
 		vec3 lb = top_mix > 0.5 ? box_read(det_b_bc, det_b_orm, opos, n, tile_b, opx, opy) : la;
 		float topm = smoothstep(0.35, 0.80, wnorm.y) * top_mix + (1.0 - top_mix);
+		topm *= mix(1.0, smoothstep(0.45, 0.80, texture(bake_orm, UV).r), grain_shade_k);
 		float ra = la.x / mean_a * (0.70 + 0.60 * la.y), rb = lb.x / mean_b * (0.70 + 0.60 * lb.y);
 		float ratio = mix(rb, ra, topm);
 		alb *= 1.0 + (ratio - 1.0) * nk;

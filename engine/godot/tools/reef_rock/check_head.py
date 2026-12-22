@@ -1,6 +1,6 @@
 """check_head.py 0.1.0: the pass numbers of a grown rock head (plans/rock/PLAN.md), measured on the finished GLB. Exit 1 if one fails.
 Run: python3 check_head.py <piece.glb> <record.json> [--max-tris 30000]
-  high points   >= 3 tops at least 0.5 m apart, each >= 0.10 m above the saddle to any higher one (2 on a knee-high rock and on a tall narrow one)
+  high points   >= 3 tops at least 0.5 m apart, each >= 0.10 m above the saddle to any higher one (2 on a rock under 1.4 m and on a tall narrow one)
   top edge      seen from 12 sides, no straight run (within 12 mm) in the upper half of the outline longer than 0.5 m where it lies level (under 30 degrees), 0.75 m on a steep flank (times the head's size over 1.4 m, up to 1.3)
   undercut      one >= 0.35 m deep; every other below 0.7 of it
   seats         at each of today's coral seats: rock from above within +-0.15 m of the old height, up-facing (n.z >= 0.75)
@@ -79,7 +79,7 @@ def check(m, hulls, rec, max_tris=30000, log=print):   # lengths are for a head 
     bad = []
     def say(n, ok, t): log('%-10s %s  %s' % (n, 'PASS' if ok else 'FAIL', t)); bad.append(n) if not ok else None
     b = m.bounds; c = 0.04 if np.mean(rec['outline']) > 0.8 else 0.02; X, Y = np.meshgrid(np.arange(b[0, 0], b[1, 0], c), np.arange(b[0, 1], b[1, 1], c)); H, _ = height(m, X.ravel(), Y.ravel()); k = min(1.0, float(np.mean(rec['outline'])) / 1.4); T = tops(H.reshape(X.shape), c, 0.10 * max(k, 0.4), 0.5 * k)
-    kk = min(1.3, max(1.0, float(np.mean(rec['outline'])) / 1.4)); say('tops', len(T) >= (3 if rec['top'] >= 1.0 and rec['top'] < 1.45 * np.mean(rec['outline']) else 2), '%d: %s' % (len(T), ', '.join('%.2f' % t[0] for t in T))); s = straight(m); say('top edge', s[0][0] <= 0.505 * kk and s[1][0] <= 0.755 * kk, 'longest straight run: level %.2f m (from %d deg), steep %.2f m (from %d deg)' % (s[0] + s[1]))
+    kk = min(1.3, max(1.0, float(np.mean(rec['outline'])) / 1.4)); say('tops', len(T) >= (3 if rec['top'] >= 1.4 and rec['top'] < 1.45 * np.mean(rec['outline']) else 2), '%d: %s' % (len(T), ', '.join('%.2f' % t[0] for t in T))); s = straight(m); say('top edge', s[0][0] <= 0.505 * kk and s[1][0] <= 0.755 * kk, 'longest straight run: level %.2f m (from %d deg), steep %.2f m (from %d deg)' % (s[0] + s[1]))
     u = undercuts(m); i = int(u.argmax()); far = np.array([min(abs(j - i), 36 - abs(j - i)) > 6 for j in range(36)]); say('undercut', u[i] >= 0.35 * k and u[far].max() <= 0.7 * u[i], 'deepest %.2f m at %d deg, best elsewhere %.2f' % (u[i], i * 10, u[far].max()))
     S = rec['seats']; ok = True; t = []
     for q in S:

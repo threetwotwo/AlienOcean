@@ -29,10 +29,11 @@ def mesh_of(d, lo, h, tris):
     from skimage import measure
     import fast_simplification, trimesh
     f = d.copy(); f[0] = f[-1] = -h; f[:, 0] = f[:, -1] = -h; f[:, :, 0] = f[:, :, -1] = -h
-    v, t, _, _ = measure.marching_cubes(f, 0.0, spacing=(h, h, h), gradient_direction='ascent')
-    m = trimesh.Trimesh(v + lo, t, process=True); parts = m.split(only_watertight=False); m = max(parts, key=lambda p: len(p.faces))   # loose crumbs are not part of a head
-    for k in range(18):   # a pinch in the thinning leaves an edge with four faces: a few faces fewer, or another order, closes it
-        v2, t2 = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - tris * (1 - 0.004 * (k // 3)) / len(m.faces)), agg=(3, 5, 7)[k % 3])
+    for k in range(18):   # a pinch in the thinning leaves an edge with four faces: a few faces fewer, or another order, closes it; one that stays sits in the rock itself, where a skin a tenth of a cell in or out has none
+        if k % 6 == 0:
+            v, t, _, _ = measure.marching_cubes(f, (0.0, 0.1 * h, -0.1 * h)[k // 6], spacing=(h, h, h), gradient_direction='ascent')
+            m = trimesh.Trimesh(v + lo, t, process=True); parts = m.split(only_watertight=False); m = max(parts, key=lambda p: len(p.faces))   # loose crumbs are not part of a head
+        v2, t2 = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - tris * (1 - 0.004 * (k % 6 // 3)) / len(m.faces)), agg=(3, 5, 7)[k % 3])
         m2 = trimesh.Trimesh(np.round(v2, 5), t2, process=True); m2.update_faces(m2.nondegenerate_faces())
         if m2.is_watertight: break
     trimesh.repair.fix_normals(m2)

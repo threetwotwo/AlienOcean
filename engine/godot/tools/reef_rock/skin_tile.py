@@ -29,7 +29,7 @@ def top(): return 0.0013 * noise(0.16, 2, 20), 1 + 0.035 * noise(0.12, 2, 22)
 def wall():
     # stone dissolves where it is softer and where it has begun: round hollows of 2 to 4 cm in loose patches, one soft slope from rim to floor
     old = ss(noise(0.30, 1, 40), -0.45, 0.60); soft = lambda n, t: np.clip(n - t, 0, None) ** 1.4; big = soft(band(0.052, 41) + 0.35 * old, 0.42) * old; small = soft(band(0.030, 42) + 0.35 * old, 0.62) * old
-    d = big + 0.55 * small; d = d / (1 + 0.7 * d); return 0.0014 * noise(0.13, 2, 30) - 0.0095 * d, 1 + 0.035 * noise(0.10, 2, 32) - 0.42 * d
+    d = big + 0.55 * small; d = d / (1 + 0.7 * d); return 0.0014 * noise(0.13, 2, 30) - 0.0095 * d, 1 + 0.035 * noise(0.10, 2, 32) - 0.55 * d
 
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); sv = lambda a, s: Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype(np.uint8)).save(os.path.join(out, 'T_Rock_Grown%s.png' % s))

@@ -145,23 +145,31 @@ def _cut(d, big, lab, C, N, on, lo, h, keep, fill, seed):
     return o, young
 
 
-def blocks_off(d, lo, h, own, A, j, seed, dip=None):
+def blocks_off(d, lo, h, own, A, j, seed, dip=None, tops=False):
     """Step 4b. Where rock has been lost (A, m) the face left behind is made of the joint blocks' own plain faces: inside one block the surface
     is one plane, the best plane through the worn face there, a little proud or short of its neighbours. A block takes at most `keep` from
     the worn form and adds next to nothing, so nothing is left standing as a rib or fin. Grown tops keep their grown face.
-    bite: the share of steep, unattacked blocks that have come away too."""
+    bite: the share of steep, unattacked blocks that have come away too. Such a block needs room to fall: its foot lies open (an overhang, or a block
+    already gone), and it breaks away wider toward that foot, so the scar is a scoop that runs out over an edge, never a stamp in the middle of a face.
+    tops: the same on up-facing rock instead: swell planes the grown crown into a few broad, barely tilted faces."""
     keep = j.get('keep', 0.09); lab = _label(d, lo, h, own, j.get('size', 0.62), j.get('tall', 0.36), keep + 2.5 * h, seed, *(dip if dip is not None else (9.0, 9.0))); u, lab = np.unique(lab, return_inverse=True); lab = lab.reshape(d.shape).astype(np.int64) - (1 if u[0] == 0 else 0)
     big = G.blur(d, max(1, int(round(0.05 / h)))); I = np.argwhere((np.abs(big) < 0.6 * h) & (lab >= 0)); I = I[(I > 1).all(1) & (I < np.array(d.shape) - 2).all(1)]; b = lab[I[:, 0], I[:, 1], I[:, 2]]; m = len(u); P = I * h + lo
     g = np.stack([big[I[:, 0] - q, I[:, 1] - w, I[:, 2] - e] - big[I[:, 0] + q, I[:, 1] + w, I[:, 2] + e] for q, w, e in ((1, 0, 0), (0, 1, 0), (0, 0, 1))], 1); g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
-    P = P + g * big[I[:, 0], I[:, 1], I[:, 2]][:, None]; a = A[I[:, 0], I[:, 1], I[:, 2]]; w = (g[:, 2] < 0.75).astype(float); tot = lambda v: np.stack([np.bincount(b, v[:, q] * w, m) for q in range(v.shape[1])], 1)
+    P = P + g * big[I[:, 0], I[:, 1], I[:, 2]][:, None]; a = A[I[:, 0], I[:, 1], I[:, 2]]; mine = g[:, 2] > 0.70 if tops else g[:, 2] < 0.75; w = mine.astype(float); tot = lambda v: np.stack([np.bincount(b, v[:, q] * w, m) for q in range(v.shape[1])], 1)
     for it in range(3):   # the face most of the block shows, then only the cells that belong to it
-        k = np.maximum(np.bincount(b, w, m), 1e-9)[:, None]; N = tot(g) / k; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9; C = tot(P) / k; w = ((g * N[b]).sum(1) > 0.72) * (g[:, 2] < 0.75) * 1.0
+        k = np.maximum(np.bincount(b, w, m), 1e-9)[:, None]; N = tot(g) / k; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9; C = tot(P) / k; w = ((g * N[b]).sum(1) > 0.72) * mine * 1.0
     k = np.maximum(np.bincount(b, w, m), 1e-9); C = tot(P) / k[:, None]; Q = P - C[b]; S = np.zeros((m, 3, 3))
     for q in range(3):
         for e in range(3): S[:, q, e] = np.bincount(b, Q[:, q] * Q[:, e] * w, m) / k
     M = np.linalg.eigh(S)[1][:, :, 0]; M *= np.sign((M * N).sum(1, keepdims=True)); ok = (M * N).sum(1) > 0.9; N = np.where(ok[:, None], M, N)
     rng = np.random.default_rng(seed); r = rng.uniform(-1, 1, (m, 5)); attack = np.bincount(b, a * w, m) / k; face = k * h * h; bitten = (attack < j.get('from', 0.05)) & (np.abs(N[:, 2]) < 0.55) & (r[:, 0] * 0.5 + 0.5 < j.get('bite', 0.1))
-    on = ((attack >= j.get('from', 0.05)) | bitten) & (face > j.get('least', 0.03)); st = j.get('step', 0.03); C = C - N * np.where(bitten, 0.05 + 0.02 * r[:, 1], st * r[:, 1])[:, None]; N = N + 0.08 * r[:, 2:5]; N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
+    st = j.get('step', 0.03); up = np.array([0, 0, 1.0]) - N * N[:, 2:3]; up /= np.linalg.norm(up, axis=1, keepdims=True) + 1e-9; rise = 1.6 * np.sqrt(np.bincount(b, (Q * up[b]).sum(1) ** 2 * w, m) / k)[:, None]   # uphill along the face, and half its length
+    if tops: on = (face > j.get('least', 0.03)) & (N[:, 2] > 0.88) & (r[:, 0] * 0.5 + 0.5 < j['plane']); C = C + up * rise; N = N - np.clip(0.07 + 0.04 * r[:, 1:2], 0, 0.025 / np.maximum(rise, 0.05)) * up + 0.03 * r[:, 2:5]
+    else:
+        bitten &= np.bincount(b, (g[:, 2] < -0.3) | (a >= 2 * j.get('from', 0.05)), m) / np.maximum(np.bincount(b, minlength=m), 1) > 0.05; q = bitten[:, None]
+        C = np.where(q, C + up * rise, C - N * st * r[:, 1:2]); N = np.where(q, N - np.clip(0.24 + 0.08 * r[:, 1:2], 0, 0.05 / np.maximum(rise, 0.05)) * up, N) + 0.08 * r[:, 2:5] * np.where(q, 0.4, 1)
+        on = ((attack >= j.get('from', 0.05)) | bitten) & (face > j.get('least', 0.03))
+    N /= np.linalg.norm(N, axis=1, keepdims=True) + 1e-9
     o, young = _cut(d, big, lab, C, N, on, lo, h, keep, j.get('fill', 0.02), seed + 40); return o, young, int(on.sum())
 
 
@@ -200,15 +208,17 @@ def grow(rec, seed, h=0.02, log=print):
         return len(cols) - 1
     # 1. founders. The record's masses (the authored layout: which mass stands where, how high) or, without them, one per group of seats
     later = []
-    for m in rec['masses']:
+    def found(m):
         x, y = m['at']; R = m['r']; e = edge(x, y); d = math.hypot(x, y)
         if d + R > e + 0.02:   # the footprint is the lane and the neighbours' ground: a colony that would cross it grew less that way
             k = max(0.0, (e - R) / max(d, 1e-6)); x, y = x * k, y * k
             if k == 0: R = e
         z = m.get('z', max(0.0, m['stand'] - 0.95 * R))
         if m.get('gen', 0) == 1:   # a recruit sits on the dead shoulder it settled on, wherever that is now
-            later.append((m, x, y, R)); continue
+            later.append((m, x, y, R)); return
         add(x, y, z, R, m['stand'], m.get('gen', 0), ku=m.get('ku', 1.0), kd=m.get('kd', 0.8), cl=m.get('clone'), n=m.get('n', 4), rim=m.get('rim'), dish=m.get('dish'), tilt=m.get('tilt', 0.05))
+    for m in rec['masses']:
+        if not m.get('late'): found(m)
     # the foot: low dead framework, wider here, narrower there, gone under the sand at its edge
     sand = rec.get('sand', 0.0)   # where the sand really lies round this rock (m, 0 = the piece's own zero): the foot goes under there, not above it
     nb = rec.get('foot_n', 9); a0 = rng.uniform(0, 2 * math.pi)
@@ -236,7 +246,9 @@ def grow(rec, seed, h=0.02, log=print):
         c = min((q for q in range(len(cols)) if gen[q] == 0), key=lambda q: math.hypot(cols[q][0] - x, cols[q][1] - y) - cols[q][10]); Q = min(0.52, max(r + 0.22, 0.75 * s['z'] + 0.16))
         k = min(0.0, 0.5 * (e - Q)) / max(math.hypot(x, y), 1e-6)   # a broad low dome, not a post: it leans on the head, and the lane cuts its outer side
         zc = min(s['z'] - 0.62 * Q, 0.05); add(x * (1 + k), y * (1 + k), zc, Q / 0.8, s['z'] + 0.02, 0, ku=max(1.0, 1.15 * (s['z'] + 0.02 - zc) / (Q / 0.8)), kd=2.0, cl=clone[c], n=2, rim=0.10, dish=0.0, tilt=0.03); sit += 1
-    if sit: F, O = field()
+    late = [m for m in rec['masses'] if m.get('late')]   # masses added to a rock people already know: they come last, so every other part keeps its shape
+    for m in late: found(m)
+    if sit or late: F, O = field()
     # the footprint is the lane's: the current keeps it clear above the sand
     zz = lo[2] + np.arange(n[2]) * h; low = np.clip((zz - sand - 0.12) / 0.26, 0, 1); low = (low * low * (3 - 2 * low)).astype(np.float32)   # 0 in the reach of the moving sand, 1 above it
     gx, gy = np.meshgrid(lo[0] + np.arange(n[0]) * h, lo[1] + np.arange(n[1]) * h, indexing='ij'); E = np.interp(np.arctan2(gy, gx) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[foot, foot[0]]) - np.hypot(gx, gy) + 0.015
@@ -263,6 +275,7 @@ def grow(rec, seed, h=0.02, log=print):
     for q in range(3):
         l = (1 - shield) * rec.get('hollow', 0.05) * np.clip(shade_under(d, h, 0.7) - 0.15, 0, 1) * open_[:, :, None].astype(np.float32) * np.clip((body - 0.22) / 0.2, 0, 1) * pack; lost += 2 * l * (np.abs(d) < 0.1); d = G.redistance(d - l, h, 0.4)
     whole = d; d, fresh, nb = blocks_off(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), G.blur(lost, max(1, int(round(0.04 / h)))), j, seed + 21, dip if bed else None); keep = np.maximum(shield, 1 - low[None, None, :]); d = d * (1 - keep) + whole * keep; log('%d blocks gone' % nb)
+    if j.get('plane', 0): t = blocks_off(d, lo, h, np.zeros(O.shape, np.int64), G.blur(lost, 1), dict(j, size=j.get('swell', 0.55), tall=0.5, keep=0.035, fill=0.02), seed + 27, None, True)[0]; d = d * keep + t * (1 - keep)
     for q in range(3): e = np.pad(d, [(1, 1) if q == w else (0, 0) for w in range(3)], 'edge'); d = (0.25 * np.take(e, range(0, d.shape[q]), q) + 0.5 * d + 0.25 * np.take(e, range(2, d.shape[q] + 2), q)).astype(np.float32)
     d = G.redistance(one_body(d, h), h, 0.4)   # a joint is a line, not a row of cells: under one cell of smoothing takes the stitches out of the steps
     log('undercut %.1f s' % (time.time() - t0))
@@ -298,6 +311,8 @@ def grow(rec, seed, h=0.02, log=print):
     d, small = gather(d, lo, h, rec, rng, seed); log('small %.1f s: %s' % (time.time() - t0, small))
     d = G.wear(d, np.full(d.shape, h * h / 7, np.float32), h, st(0.012), True); d = G.redistance(d, h, 0.4)
     lip = 0.5 * rec.get('lip', 0.06); thin = G.redistance(d - lip, h, 0.4) + lip; d = G.redistance(one_body(np.minimum(d, thin + 0.012), h), h, 0.4); d[:, :, 0] = -h   # skins and splinters thinner than `lip` do not last a season
+    # a wing too thin for its reach snaps off (Unreal-era arch rule, islets.js minThick): what a ball of half `snap` cannot enter goes, down to 4 cm from what it can; ordinary edges lose less than that and stay crisp
+    ball = 0.5 * rec.get('snap', 0); stout = G.redistance(np.minimum(d, G.redistance(d - ball, h, 0.5) + ball + 0.04), h, 0.4); held3 = np.clip(shield * 2, 0, 1); d = np.where(held3 > 0.5, d, stout).astype(np.float32); d = G.redistance(one_body(d, h), h, 0.4); d[:, :, 0] = -h
     return dict(d=d, lo=lo, h=h, owner=O, young=young, cols=np.array(cols), clone=np.array(clone))
 
 
