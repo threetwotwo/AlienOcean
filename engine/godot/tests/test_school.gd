@@ -395,6 +395,52 @@ func _run() -> void:
 		var got31 := [P.call(500.0, 0, true), P.call(430.0, 3, true), P.call(430.0, 0, true), P.call(400.0, 3, true), P.call(500.0, 0, false), P.call(100.0, 0, true), P.call(20.0, 1, true)]
 		var planted: int = P.call(20.0, 1, true, 0.0)
 		_add("S31", "near level: over 450 px on screen, held to 409, not without a near file; 100 px and 20 px fish draw levels 1 and 2; planted near_px 0 draws a 20 px fish near", got31 == [3, 3, 0, 0, 0, 1, 2] and planted == 3, {"levels": got31, "planted": planted})
+	# S34 (22 Dec, fish in the arch like a drill): a school's mood. The same species, size and lead path: travelling it moves as one, idling
+	# ("lagoon") it is looser and slower, still one school, still nobody inside a neighbour. Planted: no mood reads as a drill
+	if _want("S34"):
+		var Mr := {}
+		for mood in ["", "lagoon"]:
+			var o := {} if mood == "" else {"mood": mood}
+			var q := Species.params("trevally", 0.18, o); q.R_home = 5.0 / 0.18
+			q.path = PackedVector3Array([Vector3(0, 0, 0), Vector3(-30, 1, 5), Vector3(-45, 0, -20), Vector3(-10, -1, -45)]); q.path_v = 0.9 * q.v0; q.path_phase = 0.0; q.lead_n = 8
+			var S = load("res://core/m31_school/school_sim.gd").new(); S.setup(q, 80, 2, 0.18, Vector3(0, -5, 0)); S.spawn_on_path(17.0, 5.0)
+			var P := 0.0; var close := INF
+			for st in 900:
+				S.step({})
+				if st >= 300 and st % 60 == 0:
+					var mm: Dictionary = S.metrics(); P += mm.P / 10.0; close = minf(close, mm.nnd_min)
+			Mr[mood] = {"P": snappedf(P, 0.01), "nnd_min": snappedf(close, 0.01), "group": S.largest_group()}
+		var idle: Dictionary = Mr["lagoon"]; var drill: Dictionary = Mr[""]
+		_add("S34", "an idling school: polarisation 0.55-0.92 and at least 0.05 under the travelling one, no two fish within the clump line of S5 (0.3 BL), nine in ten in one group; planted travelling school reads as a drill (P > 0.94)",
+			idle.P > 0.55 and idle.P < 0.92 and idle.P < drill.P - 0.05 and idle.nnd_min > 0.3 and idle.group > 0.9 and drill.P > 0.94, Mr)
+	# S33 (22 Dec, Gary "Mouth and its neighboring anatomy should work well when opening or feeding too"): the head in motion (fish/head_motion.gd):
+	# the strike opens front to back, no drive ever jumps, a startled fish gapes, and 160 fish cost little. Planted: all at once; a clip cut short
+	if _want("S33"):
+		var HM := load("res://fish/head_motion.gd")
+		var feed := {"tempo": 0.11, "jaw": [[0.0, 1.0, 1.15, 2.2, 1.0]], "skull": [[0.0, 1.2, 1.4, 3.6, 1.0]], "throat": [[0.35, 1.75, 1.95, 4.4, 1.0]], "cover": [[0.8, 2.2, 2.4, 5.0, 1.0]]}
+		var small := func(k: float) -> Dictionary: return {"tempo": 0.2, "jaw": [[0.0, 1.0, 1.5, 3.0, k]], "cover": [[0.5, 1.5, 2.0, 3.5, k]]}
+		var sw := {"head_motion": {"drives": ["jaw", "throat", "cover", "skull"], "clips": {"feed": feed, "yawn": small.call(1.0), "curious": small.call(0.3), "startle": small.call(0.3)}}}
+		var h = HM.new(sw, 160, 3); var worst := 0.0; var was: Array = []; var acted := {}
+		for f in 1800:
+			h.advance(1.0 / 60.0)
+			for i in 8:
+				var c: Color = h.now(i); if h.doing(i) != "": acted[h.doing(i)] = true
+				if f > 0: for j in 4: worst = maxf(worst, absf(c[j] - (was[i] as Color)[j]))
+				if f == 0: was.append(c)
+				was[i] = c
+		var peak := func(hm, d: int) -> float:
+			var best := 0.0; var at := 0.0
+			for q in 600: var v: float = hm.drives("feed", q * 0.001)[d]; if v > best + 1e-4: best = v; at = q * 0.001
+			return at
+		var order: bool = peak.call(h, 0) < peak.call(h, 1) and peak.call(h, 1) < peak.call(h, 2)
+		var one: Dictionary = feed.duplicate(true); one.throat = one.jaw; one.cover = one.jaw
+		var sw2: Dictionary = sw.duplicate(true); sw2.head_motion.clips.feed = one; var h2 = HM.new(sw2, 1); var flat: bool = not (peak.call(h2, 0) < peak.call(h2, 1))
+		var h3 = HM.new(sw, 1); h3.hold_acts(); h3.play(0, "feed"); h3.advance(0.12); var c0: Color = h3.now(0); h3._clip[0] = ""; var cut: bool = absf(c0.r - h3.now(0).r) > 0.3
+		var h4 = HM.new(sw, 1); h4.hold_acts(); h4.advance(0.01, PackedFloat64Array([1.0])); var gasp: bool = h4.doing(0) == "startle"
+		var t0 := Time.get_ticks_usec(); for f in 20: h.advance(1.0 / 60.0); for i in 160: h.put(0, i, h.now(i)); h.flush()
+		var ms := (Time.get_ticks_usec() - t0) / 20000.0
+		_add("S33", "heads in motion: jaw, throat, gill covers peak in that order; largest step of a drive between two frames < 0.35; fish act of their own accord; a startled one gapes; planted all-at-once strike and cut-short clip caught",
+			order and flat and cut and gasp and worst < 0.35 and acted.has("feed"), {"worst_step": worst, "acted": acted.keys(), "ms_160_fish": ms})
 	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
 	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
 	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.
