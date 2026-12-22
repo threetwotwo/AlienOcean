@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## A sunnier lagoon with its full colour (22 Dec, key frame lead)
+- Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
+- The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).
+- AgX, the curve that turns light into screen colours, greys what it brightens and needs a "look" after it. The lagoon now has one: FILM_CON 1.4 (was 1.25), FILM_SAT 1.45 (was 1.02). By day, under water, in the lagoon only; the air, dusk, night and the deep are unchanged (tests/test_lagoon_finish.gd).
+- AO_SUN_EV=0.55 AO_FILM_CON=1.25 AO_FILM_SAT=1.02 = the look before.
+
 ## Fish at arm's length (22 Dec, fish thread)
 - Every near fish was drawn as a far speck. creature_school.gdshader read the projection's y scale without its sign (it is negative in Godot 4), so from about 14 Dec (round A3) a fish at 25 cm got the far fish's blurred coat, flat mirror and broad highlight. Read with abs() now, as the other shaders do; school test S32 looks for a bare read in every shader. A fish under 80 px on screen is drawn as before.
 - Maker: the head is one form (face.py: lips, gum fold, cheek, gill cover) and an export carries a near level (cage/near.py, fish_near.glb, 57 to 70 thousand triangles) that a school draws only for fish longer than 450 px on screen (school_node near_px, test S31). An export without the file draws as before.
