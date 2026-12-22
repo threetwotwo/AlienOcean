@@ -1,4 +1,4 @@
-# Reef rock, grown (0.9.0, 22 Dec 2026)
+# Reef rock, grown (0.10.0, 22 Dec 2026)
 
 Every standing rock of the lagoon (heads, pinnacles, the arch) comes from one grower and one record per rock. Form and coat are made together.
 
@@ -38,7 +38,7 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
 - **finish_head.py**: 30,000 triangles, watertight (where two skins touch, the rock is healed a hand of cells wide and drawn again), normals from the field, colour by zones of light (sun, wall, deep), few crust families, pits,
   bites (PALETTE: sand is light and warm, stone sits in the middle and cooler, shade is dark blue violet, plans/look/STYLE.md); `_TRI` collision skin of about 3,000 triangles inside the piece.
 - **check_head.py**: high points (three for a lead, one for a quiet form), longest straight top edge, undercut, seats, footprint, mesh, collision.
-- **install.py**: puts a list's finished pieces into the store, the checkout, the lock file and the layout. It stops before writing anything when a name is taken by other bytes.
+- **install.py**: puts a list's finished pieces into the store, the checkout and the lock file, and with `--layout` and `--version` into a layout (0.2.0; without them the game's picture does not change). It stops before writing anything when a name is taken by other bytes.
 - **skin_tile.py**: the two arm's-length tiles (calm for sunlit tops, soft hollows for walls, creases and under lips); the game's rock shader picks
   by facing and by the baked light (`grain_shade_k`).
 - **clay.py**: a clay picture straight from the grown field, two seconds, for judging form before any mesh or map.

@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Reef rock grown from scratch: the tool and its pieces, not in the level yet (22 Dec, rock thread)
+- engine/godot/tools/reef_rock/ grows every standing rock of the lagoon and its arch from one record each: masses that meet, joints that break blocks off, a coat laid by zones of light, its own collision, watertight. Replaces tools/lagoon_dress/rock_head.py, rock_form.py and rock_band.py for new rocks.
+- In the store and the lock file: 22 rocks (*_g6, v8_bommie_T3_g22), the arch v8_head_arch_g6 whose left shoulder is a small island, and the arm's-length skin T_Rock_Grown*. The layout names none of them yet, so the picture does not change; it follows in one step with the sand and the corals built on them (layout 0.5.x).
+- A rock that brings a coat map (T_<name>_BC.png) is drawn with it: DressCell._baked_material, rock_surface.gdshader grain_shade_k (0 = as before).
+
 ## A sunnier lagoon with its full colour (22 Dec, key frame lead)
 - Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
 - The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).
