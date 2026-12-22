@@ -12,7 +12,7 @@ const NEAR := 16.0                   # m from the camera
 const QUIET := [12.0, 30.0]          # s without anything to see: from here it leans in, to here fully
 const SOONER := 3.0                  # x at the most
 const LONGER := 1.35
-const DULL := ["rest", "roam", "home", "back", "hide"]
+const DULL := ["rest", "roam", "home", "back", "hide", "bury", "glide", "cruise", "off"]
 
 var on := true
 var eye := Vector3(0, 1e6, 0)

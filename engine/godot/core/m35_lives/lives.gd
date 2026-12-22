@@ -1,4 +1,4 @@
-## M35 Lives 0.2.0 (ecosystem thread, 22 Dec 2026): animals that live with each other, not only with her. A few free animals with wants
+## M35 Lives 0.3.0 (ecosystem thread, 22 Dec 2026): animals that live with each other, not only with her. A few free animals with wants
 ## that rise (hunger, itch, tiredness), a memory of where something happened, and partners they need to get what they want. Nothing here is
 ## a scene: the hunt, the plea for help, the queue at the cleaner's come out of the wants, so they run when nobody looks, go well or badly,
 ## and are never twice the same. First cast: a grouper and a moray (Bshary et al. 2006), the coral fish they hunt (m08_wary colonies), the
@@ -8,6 +8,7 @@
 ## 0.2: no animal knows what it has not sensed. Each has a mind (mind.gd: eyes, side line, hearing, memory of who was where and which corals
 ## had fish out), the water carries scent (scent.gd) and the eel follows it as eels do: up the current while it smells it, across it when it has
 ## lost it, slower within a metre (Carton & Montgomery 2003). Near the camera a stage manager leans on the timing (stage.gd), never the outcome.
+## 0.3: a ray, its small followers and a trevally (table.gd), when the place has sand for them.
 ## Use: setup(rec, place, seed); step(dt, her, her_v, guests); read animals[], events.
 extends RefCounted
 
@@ -16,6 +17,7 @@ const Body := preload("res://core/m35_lives/swimmer_body.gd")
 const Mind := preload("res://core/m35_lives/mind.gd")
 const Scent := preload("res://core/m35_lives/scent.gd")
 const Stage := preload("res://core/m35_lives/stage.gd")
+const Table := preload("res://core/m35_lives/table.gd")
 
 class Animal:
 	extends RefCounted
@@ -72,6 +74,7 @@ var her := Vector3(0, 1e6, 0)
 var her_v := 0.0
 var scent = Scent.new()
 var stage = Stage.new()
+var table = null                     # table.gd, or null where there is no sand
 var station_taken := false           # by an animal of somebody else's (the turtle)
 var _alarm_t := {}
 var _waves: Array = []               # [{c, t, from}]
@@ -79,18 +82,21 @@ var _waves: Array = []               # [{c, t, from}]
 func setup(record: Dictionary, place: Dictionary, seed_: int) -> void:
 	rec = record; rng.seed = seed_; heads = place.heads; solids = place.solids; floor_y = place.floor
 	station = place.get("station", Vector3.ZERO); scent.current = place.get("current", Vector3(0.12, 0, 0))
-	for q in place.animals:
-		var a := Animal.new(); a.sp = q.sp; a.id = q.get("id", q.sp); a.p = Wariness.DEFAULTS.duplicate(); a.p.merge(rec[q.sp], true)
-		a.home = q.home; a.home_face = q.face; a.home_solid = q.get("solid")
-		a.body = Body.new(); a.body.turn = a.p.turn; a.body.half = float(q.get("half", 0.28)); a.body.over = a.sp != "moray"; a.body.trail_len = float(a.p.len_m) * 1.2 + 0.2
-		a.body.place(a.home, a.home_face)
-		var s: Dictionary = a.p.get("start", {})
-		for k in s: a.want[k] = clampf(float(s[k]) + rng.randf_range(-0.12, 0.12), 0.0, 1.0)
-		_go(a, "rest"); a.wait = rng.randf_range(2.0, 6.0); a.mind.setup(a.p)
-		animals.append(a)
+	for q in place.animals: _go(add_animal(q, rng), "rest"); animals[-1].wait = rng.randf_range(2.0, 6.0)
 	for a in animals:                # neighbours know each other's doors
 		for b in animals:
 			if a != b: a.mind.known[b] = {"aw": 0.0, "pos": b.home, "vel": Vector3.ZERO, "t": 0.0}
+	if place.has("table"): table = Table.new(); table.setup(self, place.table, seed_)
+
+func add_animal(q: Dictionary, r: RandomNumberGenerator):
+	var a := Animal.new(); a.sp = q.sp; a.id = q.get("id", q.sp); a.p = Wariness.DEFAULTS.duplicate(); a.p.merge(rec[q.sp], true)
+	a.home = q.home; a.home_face = q.face; a.home_solid = q.get("solid")
+	a.body = Body.new(); a.body.turn = a.p.turn; a.body.half = float(q.get("half", 0.28)); a.body.over = a.sp != "moray"; a.body.trail_len = float(a.p.len_m) * 1.2 + 0.2
+	a.body.place(a.home, a.home_face)
+	var s: Dictionary = a.p.get("start", {})
+	for k in s: a.want[k] = clampf(float(s[k]) + r.randf_range(-0.12, 0.12), 0.0, 1.0)
+	a.mind.setup(a.p); animals.append(a)
+	return a
 
 func get_animal(sp: String): 
 	for a in animals:
@@ -99,7 +105,8 @@ func get_animal(sp: String):
 
 func _say(a, verb: String, whom := "", where := "") -> void: events.append([snappedf(t, 0.01), a.sp, verb, whom, where])
 func _go(a, s: String) -> void: a.state = s; a.t = 0.0; a.there = false
-func _between(q: Array) -> float: return rng.randf_range(float(q[0]), float(q[1]))
+func _between(q: Array) -> float: return _mid(q, rng)
+func _mid(q: Array, r: RandomNumberGenerator) -> float: return r.randf_range(float(q[0]), float(q[1]))
 
 func step(dt: float, her_: Vector3, her_v_: float) -> void:
 	t += dt; her_vel = (her_ - her) / dt if her_.distance_to(her) < 1.0 else Vector3.ZERO; her = her_; her_v = her_v_
@@ -112,6 +119,7 @@ func step(dt: float, her_: Vector3, her_v_: float) -> void:
 		match a.sp:
 			"grouper": _grouper(a, dt)
 			"moray": _moray(a, dt)
+	if table != null: table.step(dt, told)
 	_bolting(dt)
 	_fright(dt)
 
@@ -148,12 +156,12 @@ func _company(a, dt: float) -> void:
 	var knows: bool = a.mind.aware("her")
 	var near: bool = knows and d < Wariness.reach(her_v, a.trust, a.p)
 	a.fright_t = 0.0 if near else a.fright_t + dt
-	if a.spooked and a.fright_t > float(a.p.calm_s): a.spooked = false; _go(a, "roam" if a.sp == "grouper" else a.state)
+	if a.spooked and a.fright_t > float(a.p.calm_s): a.spooked = false; _go(a, "roam" if a.sp == "grouper" else a.state) if a.sp in ["grouper", "moray"] else null
 	var scared := 0.0
 	if near and not a.spooked and not (a.sp == "moray" and a.state == "rest" and her_v <= float(a.p.calm_v)):
 		a.spooked = true; scared = 1.0; _say(a, "flees", "her")
 		if a.partner is Animal: a.partner.partner = null
-		a.partner = null; _go(a, "home" if a.sp == "moray" else "hide")
+		a.partner = null; _go(a, {"moray": "home", "grouper": "hide"}.get(a.sp, "off"))
 	if knows: a.trust = Wariness.company(a.trust, d, her_v, scared, dt, a.p)      # it can only get used to what it has noticed
 
 func _wants(a, dt: float) -> void:

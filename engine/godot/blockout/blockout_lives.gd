@@ -5,7 +5,8 @@
 extends Node3D
 
 const Lives := preload("res://core/m35_lives/lives.gd")
-const LOOK := {"grouper": {"base": Color(0.86, 0.30, 0.18), "pale": Color(0.86, 0.66, 0.58)}, "moray": {"base": Color(0.78, 0.62, 0.22), "pale": Color(0.78, 0.62, 0.22)}}
+const LOOK := {"grouper": {"base": Color(0.86, 0.30, 0.18), "pale": Color(0.86, 0.66, 0.58)}, "moray": {"base": Color(0.78, 0.62, 0.22), "pale": Color(0.78, 0.62, 0.22)},
+	"ray": {"base": Color(0.36, 0.33, 0.30), "pale": Color(0.74, 0.70, 0.60)}, "trevally": {"base": Color(0.30, 0.52, 0.80), "pale": Color(0.30, 0.52, 0.80)}}
 
 var species := "lives"
 var lives = Lives.new()
@@ -42,7 +43,12 @@ func setup(rec: Dictionary, level: Dictionary, out: Dictionary, surface_y: float
 	for a in rec.animals:
 		var yaw := -deg_to_rad(float(a.face_deg)); var x := float(a.home[0]); var z := -float(a.home[1])
 		who.append({"sp": a.sp, "home": Vector3(x, out.height.call(x, z) + float(a.home[2]), z), "face": Vector3(-sin(yaw), 0, -cos(yaw)), "half": float(a.get("half", 0.28))})
-	lives.setup(JSON.parse_string(FileAccess.get_file_as_string("res://core/m35_lives/lives.json")), {"heads": heads, "solids": solids, "floor": out.height, "station": W.call(rec.station), "animals": who, "current": Vector3(float(rec.current[0]), 0, -float(rec.current[1])) if rec.has("current") else Vector3(0.12, 0, 0)}, int(rec.get("seed", 1)))
+	var ground := func(q: Array, up: float) -> Vector3: return Vector3(float(q[0]), out.height.call(float(q[0]), -float(q[1])) + up, -float(q[1]))
+	var place := {"heads": heads, "solids": solids, "floor": out.height, "station": W.call(rec.station), "animals": who, "current": Vector3(float(rec.current[0]), 0, -float(rec.current[1])) if rec.has("current") else Vector3(0.12, 0, 0)}
+	if rec.has("table"):                    # sand where a ray feeds: {ray: [x, y], sand: [[x, y, r]], homes: [[x, y, up]], round: [[x, y, up]]}
+		var k: Dictionary = rec.table
+		place.table = {"ray": {"home": ground.call(k.ray, 0.1), "face": Vector3(0, 0, -1)}, "sand": k.sand.map(func(q): return {"c": ground.call(q, 0.0), "r": float(q[2])}), "homes": k.homes.map(func(q): return ground.call(q, float(q[2]))), "round": k.round.map(func(q): return ground.call(q, float(q[2]))), "big": {"home": ground.call(k.round[0], float(k.round[0][2])), "face": Vector3(1, 0, 0)}}
+	lives.setup(JSON.parse_string(FileAccess.get_file_as_string("res://core/m35_lives/lives.json")), place, int(rec.get("seed", 1)))
 
 func _ready() -> void:
 	name = "Lives"; SeaFloorMap.mark_mover(self)
