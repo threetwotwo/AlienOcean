@@ -49,6 +49,7 @@ the truth of a piece, not the seed: compose.py may change, so the record a piece
 - Names start with `v8_head_`, `v8_bommie_` or `v8_pinnacle_`, the arch too (`v8_head_arch_g5`): the level tells rock from coral by the name
   (dress_cell.gd `_kind`), and a piece called anything else is painted as a coral, without its coat.
 - Tall pieces: keep every top 15 to 25 cm under the lagoon's 2.4 m, at uneven heights. What stands above the surface is cut into a straight dark line and the piece reads as a wall.
+- A rock that breaks the surface on purpose is an island: at least 1.5 m clear, steep, solid where the water cuts it, with a notch at the waterline (`notches` at the sea's height, `back` 0.85), never a cap on a thin neck. Record key `sea` = height of the still surface: finish_head paints the wet band, dry pale stone and green above it. See `records/arch_i2.json`.
 - An undercut at a coral seat's own height takes the seat away: put the seat's `z` on the ledge under the hollow (the arch's fan) or move the undercut.
 - `pits.sizes` over 0.2 m read as eye sockets on a rounded boss.
 - A store piece is never overwritten: a new growth is a new name (`v8_bommie_T3_g4`), the layout manifest picks it.

@@ -165,6 +165,15 @@ def coat(up, sky, ao, young, cv, own, K, M, cav, bite, lob, pal, film_k, broad=0
     a = a * ((1 - 0.5 * cav) * (1 - 0.6 * crack))[:, None]; return mix(a, c['bite'], 0.6 * bite), sun, deep, fl
 
 
+def dry(a, P, up, sky, sea, seed):
+    """What stands out of the sea (record key `sea`, the still surface in the piece's own metres): a dark band of film where the swell wets it, pale limestone
+    over that, grey runs where the rain comes down, green on the flats the spray no longer reaches."""
+    z = P[:, 2] - sea + 0.05 * margins(P * 0.6, seed + 91); t = ss(z, 0.20, 0.45); band = ss(z, -0.12, 0.02) * (1 - ss(z, 0.22, 0.45)); mix = lambda x, y, k: x * (1 - k[:, None]) + y * k[:, None]
+    b = mix(np.tile(lin((104, 110, 112)), (len(a), 1)), lin((198, 199, 189))[None], ss(sky, 0.25, 0.7)); b = b * (1 - 0.30 * ss(margins(P * np.array([1.3, 1.3, 0.12]), seed + 92), 0.0, 0.5))[:, None]
+    b = mix(b, lin((92, 118, 66))[None], 0.9 * ss(up + 0.12 * margins(P * 0.8, seed + 93), 0.66, 0.84) * ss(z, 0.65, 0.95) * ss(margins(P * 0.3, seed + 94), -0.35, 0.05))
+    return mix(mix(a, b, t), lin((86, 88, 74))[None], 0.7 * band)
+
+
 def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
     t0 = time.time(); d = g['d'].astype(np.float32); lo = g['lo']; h = float(g['h']); young = g['young'].astype(np.float32); seed = rec['seed']; rng = np.random.default_rng(seed + 900)
     pal = {**PALETTE, **(pal or {}), **{k: tuple(v) for k, v in rec.get('palette', {}).items()}}
@@ -205,6 +214,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
     A = np.stack([Tm, Bm, Nm], 2); tn = np.linalg.solve(A, Nd[:, :, None])[:, :, 0]; tn[:, 2] = np.maximum(tn[:, 2], 0.08); tn /= np.linalg.norm(tn, axis=1, keepdims=True)
     own_f = spread(d.shape, I, ov[owner[I[:, 0], I[:, 1], I[:, 2]] % 512].astype(np.float32)); own_at = lambda q: G.sample(own_f, q)
     g1 = lambda f: G.sample(f, Q); s_ = g1(sky); a_ = g1(ao); y_ = np.clip(g1(young), 0, 1); c_ = g1(cvf); rgb, sun, deep, fl = coat(Nh[:, 2], s_, a_, y_, c_, own_at(Q), K, M, C, S, margins(Pw, seed + 50), pal, rec.get('film', 0.7), 0.11 * g1(wide) / bw, np.clip(g1(crk), 0, 1), margins(Pw * 0.45, seed + 77))
+    if 'sea' in rec: rgb = dry(rgb, Pw, Nh[:, 2], s_, rec['sea'], seed)
     def page(x):
         p = np.zeros((res, res, x.shape[1]), np.float32); p[cov] = x; return fill(p, cov)
     os.makedirs(out, exist_ok=True); save = lambda tag, p: Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'T_%s_%s.png' % (name, tag)))
@@ -213,6 +223,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
     # vertex paint: the same coat, for anything that draws the piece without its maps
     qv = ((V - lo) / h).astype(np.float32); gv = lambda f: G.sample(f, qv); Hv, Kv, Mv, Cv, _ = closeup(V.astype(np.float64), gv(por), crust, B[:0], bites[:0], seed)
     vc = coat(N[:, 2], gv(sky), gv(ao), np.clip(gv(young), 0, 1), gv(cvf), own_at(qv), Kv, Mv, Cv, 0 * Cv, margins(V.astype(np.float64), seed + 50), pal, rec.get('film', 0.7), 0.11 * gv(wide) / bw, np.clip(gv(crk), 0, 1), margins(V.astype(np.float64) * 0.45, seed + 77))[0]
+    if 'sea' in rec: vc = dry(vc, V.astype(np.float64), N[:, 2], gv(sky), rec['sea'], seed)
     solid = []
     if col:   # static rock: one closed skin of the same field, exact to about a centimetre, so a coral's foot and a hand meet what is drawn (hulls stood up to 6 cm proud)
         import fast_simplification
