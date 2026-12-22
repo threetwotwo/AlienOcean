@@ -5,6 +5,11 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Seagrass can sway in the water's own current (22 Dec, lagoon surfaces thread, off by default)
+- AO_GRASS_FLOW=1: the blades answer the same current that carries the girl, the fish and the particles (LagoonCurrent), on the game clock, instead of two fixed sines. New core/world/plant_sway.gd + look/water_sway.gdshaderinc: the exact answer of a damped spring to each of the swell's 16 strongest waves, so nothing is stepped and nothing can jitter; a blade comes back to rest over about 3 s. Any rooted soft thing can use it. tests/test_plant_sway.gd (planted fault: no lag).
+- The lagoon's swell height is one setting, WorldRoot.swell_hs (0.03 m; AO_SWELL_HS for a trial), for the drawn sea and the current alike.
+- Trial style nemo_tile2: the blades narrow into the sand (they stood on feet as wide as themselves, seen from inside the meadow).
+
 ## The lagoon stops compiling the aquarium's enclosed-water code (22 Dec, 60 fps thread)
 - look/water_box.gdshaderinc is empty by default; the first tank to register turns it into #define AO_WATER_BOX and Godot recompiles the shaders that include it. The tank tests, tank lamps and reflections, the net under tank lamps and the port view sit behind it. The game code calls the same names either way.
 - Cloud waterline render (lavapipe, one run each): peak memory 15.2 -> 12.9 GB, time 34 -> 17 min. Same pictures: 'above' within 4/255, 'low' within 6/255 on 149 pixels where one school had drifted. No Mac timing yet.
