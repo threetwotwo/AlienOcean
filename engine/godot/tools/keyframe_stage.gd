@@ -5,6 +5,9 @@
 ##   SWAP=file.json      a game asset in the place of a Blender piece: {"piece name": "/abs/….glb"}, or with its own far levels as the hero corals list
 ##                       them: {"piece name": {"piece": "kf_…", "fit": 1.0, "start_m_at_scale_1": [0, 3, …], "triangles": [16000, …]}} with the files <piece>.glb,
 ##                       <piece>_l1.glb … in SWAP_DIR (res://assets/world/lagoon_keyframe)
+##   GIRL=file.bin       the girl in her own skin, hair and suit shader instead of the pack's plain paint: her pieces as girl_design_server.gd reads them
+##                       (y up, one pose), with girl_design.gdshader beside the file; she stands where the pack has her
+##   SAND=game           the picture's ground wears the game's own sand (0 = its own vertex colours)
 ##   CAMS=key            the picture's camera; key+walk = two steps to the side as well (a frame that only works from one spot is not finished)
 ## The surface of the picture is laid on the game's still water, so depth, light loss and the surface overhead are the game's own.
 ## Run: STAGE=pack PACK=… OUT=/tmp/kf W=1440 HH=810 AO_NEUTRAL_Z=12 xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 -s res://tools/keyframe_stage.gd
@@ -89,6 +92,7 @@ func _parts(file: String, tangents := false) -> Array:
 	var out := []; var sc := GlbLoader.load_scene(file, tangents)
 	if sc == null: push_error("STAGE: no file " + file); return out
 	for mi in sc.find_children("*", "MeshInstance3D", true, false):
+		if "_COL" in String(mi.name): continue   # a game piece carries its collision shapes
 		var x: Transform3D = mi.transform; var q: Node = mi.get_parent()
 		while q != null and q is Node3D and q != sc: x = q.transform * x; q = q.get_parent()
 		out.append([mi.mesh, x])
@@ -104,13 +108,49 @@ func _level(steps: Array, tall: float, far: float) -> int:
 	for l in range(steps.size() - 1, 0, -1): if float(steps[l]) >= want: return l
 	return 0
 
+## roughness, sheen, skin, cornea of each kind of her pieces (the girl thread's table, plans/girl_body/redesign_dec22/src/girl_design_server.gd)
+const GIRL_KIND := {"skin": [0.60, 0.10, 1.0, 0.0], "eye": [0.12, 0.8, 0.0, 1.0], "matte": [0.9, 0.0, 0.0, 0.0], "hair": [0.55, 0.35, 0.0, 0.0],
+	"suit": [0.80, 0.18, 0.0, 0.0], "shell": [0.60, 0.30, 0.0, 0.0], "light": [0.40, 0.4, 0.0, 0.0]}
+## the film of air before her face: bright at its edge, clear in the middle; drawn after the underwater view
+const GIRL_FILM := "shader_type spatial;
+render_mode blend_mix, depth_draw_never, cull_back, unshaded, shadows_disabled;
+void fragment() {
+	float f = 1.0 - clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);
+	ALBEDO = vec3(0.62, 0.93, 0.95); ALPHA = 0.015 + 0.80 * pow(f, 3.6) * smoothstep(1.0, 0.93, f);
+}"
+
+func _girl(h: Node3D, file: String, at: Transform3D) -> void:
+	var code := FileAccess.get_file_as_string(file.get_base_dir().path_join("girl_design.gdshader"))
+	var skin := Shader.new(); skin.code = code; var cast := Shader.new(); cast.code = code.replace("cull_back", "cull_front").replace("NORMAL * 0.009", "NORMAL * 0.001")
+	var air := Shader.new(); air.code = GIRL_FILM; var film := ShaderMaterial.new(); film.shader = air; film.render_priority = 3
+	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
+	for k in GIRL_KIND:
+		var m := ShaderMaterial.new(); m.shader = skin; kinds[k] = m; var v: Array = GIRL_KIND[k]
+		for i in 4: m.set_shader_parameter(["rough_v", "sheen_k", "skin_v", "cornea"][i], v[i])
+	var f := FileAccess.open(file, FileAccess.READ); var head: Array = JSON.parse_string(f.get_buffer(f.get_32()).get_string_from_utf8())
+	for p in head:
+		var a := []; a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = f.get_buffer(int(p.n) * 12).to_vector3_array(); a[Mesh.ARRAY_NORMAL] = f.get_buffer(int(p.n) * 12).to_vector3_array()
+		a[Mesh.ARRAY_CUSTOM0] = f.get_buffer(int(p.n) * 16).to_float32_array(); a[Mesh.ARRAY_INDEX] = f.get_buffer(int(p.t) * 12).to_int32_array()
+		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		var see_through := String(p.name).begins_with("film")
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = film if see_through else kinds[p.kind]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.add_child(mi)
+		if see_through: continue
+		# the far side of each closed piece casts her shadow, or the soft sun filter finds the lit skin itself and draws dots on it
+		var c := MeshInstance3D.new(); c.mesh = mesh; c.transform = at; c.material_override = caster; c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; h.add_child(c)
+
 func _build(h: Node3D) -> void:
 	var paint := _paint(); var girl := _paint(0.7, true); var grown := _paint(0.85, false, true); var film := StandardMaterial3D.new(); film.albedo_color = Color(0.8, 0.95, 1.0, 0.06); film.roughness = 0.05; film.render_priority = 3   # over the underwater view
 	film.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; film.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var table: Variant = JSON.parse_string(FileAccess.get_file_as_string(pack.path_join("levels.json"))) if FileAccess.file_exists(pack.path_join("levels.json")) else null
 	if table != null and _env("LEVELS") != "0": levels = table; GlbLoader.lods = false   # the pack brings its own far levels (tools/keyframe_levels.py)
 	var skip := _env("SKIP").split(",", false); var tris := 0; var n := 0; var whole := 1.0; var reach := float(_env("REACH", "40"))
+	var own_girl := _env("GIRL"); var own_sand := _env("SAND") == "game"
 	for p in scene.pieces:
+		if own_girl != "" and String(p.group).begins_with("girl"):
+			if p.piece == "girl_suit": _girl(h, own_girl, _at_place(p.places[0]))
+			continue
 		if skip.has(p.group) or skip.has(p.piece): continue
 		var file: String = pack.path_join(p.file); var steps: Array = levels.get(p.piece, []); var starts := []; var fit := 1.0; var swap: Variant = swaps.get(p.piece)
 		if swap is String: file = swap; steps = []
@@ -126,7 +166,7 @@ func _build(h: Node3D) -> void:
 			var l := _start(starts, t.origin.distance_to(view[0]) / t.basis.x.length()) if not starts.is_empty() else _level(steps, whole * t.basis.x.length(), t.origin.distance_to(view[0]))
 			if not forms.has(l): forms[l] = _parts(file.trim_suffix(".glb") + "_l%d.glb" % l)
 			for q in forms[l]:
-				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else paint
+				var mi := MeshInstance3D.new(); mi.mesh = q[0]; mi.transform = t * q[1]; mi.material_override = film if see_through else coat if coat else girl if String(p.group).begins_with("girl") else grown if swap != null else ground if own_sand and p.group == "sand" else paint
 				if see_through or p.group in ["sand", "school"]: mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				h.add_child(mi); n += 1
 			tris += int(steps[l]) if not steps.is_empty() else int(p.triangles_file)
