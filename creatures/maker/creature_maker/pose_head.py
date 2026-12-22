@@ -205,11 +205,16 @@ def upper_jaw_rig(C, V, rec, jaw_w=None):
         for row in O['mouth_rows'][:-1] + O['cavity_rows'][:nl]: wm[row[jc]], wp[row[jc]] = a, b
     # the snout skin over the bones: the shares are smooth functions of (x, y) but meet the skull's 0 along a band edge that a pose
     # this large bends (a step in the snout's outline over the premaxilla at 35 deg): averaged over the skin as pose.soften does,
-    # the lips and their lining held where the rule put them
+    # the lips' margin and their lining held where the rule put them. The upper lip's rows over the margin are skin that unfolds as the
+    # premaxilla slides: held too, the whole slide was taken by the one row of cells where the rule ends (3.6 x its length at the
+    # snapper's gape), and the fold drawn on it tore into a zigzag (22 Dec). Shared over the rows it is 1.9 x
     from .pose import soften
     lipset = set(v for row in O['mouth_rows'][:-1] + O['cavity_rows'][:nl] for v in row)
     eye = set(v for f, t in zip(C['faces'], C['ftag']) if t == 'eye' for v in f)
-    wm = soften(C, wm, lipset | eye, it=UJ_SOFTEN, tags=('body', 'cap')); wp = soften(C, wp, lipset | eye, it=UJ_SOFTEN, tags=('body', 'cap'))
+    skin = set(row[j] for row in O['mouth_rows'][1:-1] for j in range(NT) if (j if j <= NT // 2 else NT - j) < jr - 1) - set(O['mouth_rows'][0])
+    if C.get('rig_fault') == 'lip_rows_held': skin = set()                 # tests only
+    held = (lipset - skin) | eye; tags = ('body', 'cap', 'mouth')
+    wm = soften(C, wm, held, it=UJ_SOFTEN, tags=tags); wp = soften(C, wp, held, it=UJ_SOFTEN, tags=tags)
     for row in O['cavity_rows'][1:nl]: wm[row] = wm[O['cavity_rows'][0]]; wp[row] = wp[O['cavity_rows'][0]]
     L['jaw_take'] = None
     if L.get('free') and jaw_w is not None:
@@ -302,10 +307,27 @@ def protrusion_check(C, V, rec, deg=None):
     up = [v for j, v in enumerate(O['mouth_rows'][0]) if (j if j <= NT // 2 else NT - j) <= jr]
     f = up[int(np.argmin(V[up, 0]))]; a = math.radians(LINK_PROT_DIR); u = np.array([-math.cos(a), -math.sin(a), 0.0])
     want = float(np.linalg.norm(premax_slide(L, g)))
-    got = float((gape_pose(C, V, rec, g)[f] - V[f]) @ u)
+    P = gape_pose(C, V, rec, g); got = float((P[f] - V[f]) @ u); R2 = lip_skin_stretch(C, V, P)
     share = got / want if want > 1e-12 else 0.0
     return dict(UJ1_lip_slide_pctSL=round(got * 100, 3), UJ1_slide_pctSL=round(want * 100, 3), UJ1_share=round(share, 3),
-                UJ1_maxilla_turn_deg=round(maxilla_turn(link_of(C, rec, V) or L, g), 2), UJ1_pass=bool(want > 1e-12 and share >= UJ1_MIN))
+                UJ1_maxilla_turn_deg=round(maxilla_turn(link_of(C, rec, V) or L, g), 2), UJ1_pass=bool(want > 1e-12 and share >= UJ1_MIN), **R2)
+
+
+UJ2_MAX = 2.4          # DEFAULT: most an edge of the skin over the upper lip may lengthen at the real gape. With the lip's rows held the snapper's
+                       # took 3.6, the grouper's 2.6, and what is drawn there tore into a zigzag; with the slide shared 1.9 and 2.2
+UJ2_MIN_LEN = 0.002    # DEFAULT (SL): edges shorter than a cell of the dense form are not read
+
+
+def lip_skin_stretch(C, V, P):
+    """UJ2: the skin over the upper lip unfolds evenly as the premaxilla slides: the most any edge between the upper lip's rows, and on
+    to the snout beside them, lengthens from V to the open pose P."""
+    O = C['openings']; NT = len(O['mouth_rows'][0]); jr = O['jr']
+    up = set(row[j] for row in O['mouth_rows'][:-1] for j in range(NT) if (j if j <= NT // 2 else NT - j) < jr - 1)
+    E = set((min(a, b), max(a, b)) for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'mouth', 'cap') for a, b in zip(f, f[1:] + f[:1]) if a in up or b in up)
+    if not E: return dict(UJ2_pass=True)
+    E = np.array(sorted(E)); L0 = np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1); ok = L0 > UJ2_MIN_LEN
+    q = np.linalg.norm(P[E[ok, 0]] - P[E[ok, 1]], axis=1) / L0[ok]; m = float(q.max()) if len(q) else 1.0
+    return dict(UJ2_lip_skin_stretch=round(m, 2), UJ2_pass=m <= UJ2_MAX)
 
 
 # ---- the gill covers' fan (EXP-HEAD-1, export parity)

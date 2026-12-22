@@ -31,6 +31,7 @@ var do_toggles := true
 var only_toggles: Array = []
 var ab_rounds := 1
 var school_t := -1.0       # --school-t S: at each station every school restarts from its seed and is stepped S s (fixed school clock); < 0 = off
+const PartGroups := preload("res://tools/perf_runner/part_groups.gd")
 var census: Array = []   # --census a,b: at each station, the triangles and draws each switch's part takes (main view vs sun shadow)
 var fault := ""
 var run_label := ""
@@ -308,7 +309,7 @@ static func _geometry(vp: RID) -> Dictionary:
 		"shadow_draws": R.viewport_get_render_info(vp, R.VIEWPORT_RENDER_INFO_TYPE_SHADOW, R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)}
 
 ## --census: the station's geometry with all on, then with each listed switch flipped on its own (4 frames each, the camera
-## held): share[part] = what that part adds, per count.
+## held): share[part] = what that part adds, per count. The name by_part = every drawn part instead of a switch.
 func _census(st: Dictionary) -> Dictionary:
 	var vp := root.get_viewport_rid()
 	var cam = lvl.game.cam
@@ -316,7 +317,34 @@ func _census(st: Dictionary) -> Dictionary:
 		_aim(cam, st); await process_frame
 	var all := _geometry(vp)
 	var parts := {}
+	if census.has("by_part"):   # every part the level draws, found from the scene itself (part_groups.gd): no switch list to keep up
+		# the reef's detail and the far shadow maps settle over many frames after a move: wait until the count holds still, then
+		# compare each part with the counts just before and just after it, so a slow change is not charged to the part
+		var before := all
+		for k in 60:
+			_aim(cam, st); await process_frame
+			var now := _geometry(vp)
+			var same := now == before
+			before = now
+			if same and k > 12: break
+		all = before
+		var gs := PartGroups.collect(root)
+		var drift := 0
+		for g in gs:
+			PartGroups.show(gs[g], false)
+			for k in 3:
+				_aim(cam, st); await process_frame
+			var hid := _geometry(vp); var d := {}
+			PartGroups.show(gs[g], true)
+			for k in 3:
+				_aim(cam, st); await process_frame
+			var after := _geometry(vp)
+			for key in all: d[key] = int((before[key] + after[key]) / 2) - hid[key]
+			drift = maxi(drift, absi(after.shadow_tris - before.shadow_tris))
+			parts[g] = d; before = after
+		print("CENSUS by_part: the sun shadow count moved by at most %d triangles between two parts" % drift)
 	for t in census:
+		if t == "by_part": continue
 		var was: bool = lvl.get_toggle(t)
 		lvl.set_toggle(t, not was)
 		for k in 4:

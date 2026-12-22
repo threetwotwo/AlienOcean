@@ -16,12 +16,16 @@ import os
 import numpy as np
 import bpy, bmesh
 from PIL import Image
+from creature_maker import ao_style as AS
 
 FAR_TEX = 1024        # DEFAULT: atlas width (px); height FAR_TEX / 2. At LOD1's first distance (reach0, about 3.6 m for a 52 cm
                       # trevally) the fish is ~135 px long on a 1920 px screen, so the skin's 512 px half is ~4 texels a pixel
-STRIP = 32            # DEFAULT (px): the patch strip under the fins' half: the eye's colour and the closed mouth's shade
-EYE_PATCH = (0, 32)   # columns of the strip (inside the fins' half) for the eye colour
-CAP_PATCH = (64, 96)  # columns of the strip for the closed openings' shade
+PATCH, GUTTER = 32, 16 # DEFAULT (px): a patch of the strip and the margin of its own edge colours all round it. A far eye is 1-6 px on the
+                      # screen, so its patch is read from mips 1-4, where a texel spans 2-16 px: with no margin the ring round the pupil
+                      # was averaged with the black beside the patch (trevally: 7 % of its light lost at mip 2, 12 % at mip 3)
+STRIP = PATCH + 2 * GUTTER    # the patch strip under the fins' half: the eye's colour and the closed mouth's shade
+EYE_PATCH = (GUTTER, GUTTER + PATCH)   # columns of the strip (inside the fins' half) for the eye colour
+CAP_PATCH = (3 * GUTTER + PATCH, 3 * GUTTER + 2 * PATCH)  # columns of the strip for the closed openings' shade
 FILES = ('fish_far_base.png', 'fish_far_normal.png', 'fish_far_orm.png')
 SOCKET_FLOOR = 0.1    # DEFAULT (x eye radius): a far eye socket is lifted to this depth under the rim plane, so the flat disc on the
                       # plane covers it with no shared depth (on the plane itself the disc and the socket's cap z-fight: r3 speckle)
@@ -39,7 +43,7 @@ def _uv_fins(u, v):           # the fins' [0,1]^2 -> right half above the strip
 def _uv_patch(cols, u, v):    # a patch of the strip ([0,1]^2 inside it)
     W, H = FAR_TEX, FAR_TEX / 2
     x0, x1 = (W / 2 + cols[0] + 2) / W, (W / 2 + cols[1] - 2) / W
-    y0, y1 = 2 / H, (STRIP - 2) / H
+    y0, y1 = (GUTTER + 2) / H, (GUTTER + PATCH - 2) / H
     return x0 + (x1 - x0) * u, y0 + (y1 - y0) * v
 
 
@@ -56,20 +60,24 @@ def atlas(out):
     # would show the lining lit where the full mesh shows it in its own shade (EXP-LOD-1 r2: lit brown caps in an open mouth)
     # (squared: colour x map is the light the passage has under ambient alone, and the cap stands in the lamps as well)
     cap = srgb(lin(ib[deep].mean(0)) * (io[deep].mean() / 255) ** 2) if deep is not None else np.array([30, 22, 21.0])
-    eye = np.asarray(L('eye_base.png').convert('RGB').resize((32, 32), Image.LANCZOS))
+    eye = np.asarray(L('eye_base.png').convert('RGB').resize((PATCH, PATCH), Image.LANCZOS))
+    body_ok = np.load(os.path.join(out, 'body_mask.npy'))[::-1]      # image rows: the texels the skin covers
+    # every map goes in with its empty texels filled from the skin or fin beside them (AS.scaled), as the near maps do: the far fish is
+    # read from mips, and unfilled they mixed black into the back and belly lines (8 % of the light at mip 3) and the fins' edges
+    part = lambda n, size, ok=None: AS.scaled(L(n), size, ok if ok is not None and ok.shape == L(n).size[::-1] else None)
     base = Image.new('RGBA', (W, H), (0, 0, 0, 0)); nrm = Image.new('RGB', (W, H), (128, 128, 255)); orm = Image.new('RGB', (W, H), (255, 128, 0))
-    base.paste(L('body_base.png').convert('RGB').resize((half, H), Image.LANCZOS).convert('RGBA'), (0, 0))
-    nrm.paste(L('body_normal.png').convert('RGB').resize((half, H), Image.LANCZOS), (0, 0))
-    orm.paste(L('body_orm.png').convert('RGB').resize((half, H), Image.LANCZOS), (0, 0))
-    base.paste(L('fin_base.png').convert('RGBA').resize((half, fh), Image.LANCZOS), (half, 0))
+    base.paste(part('body_base.png', (half, H), body_ok).convert('RGBA'), (0, 0))
+    nrm.paste(part('body_normal.png', (half, H), body_ok), (0, 0))
+    orm.paste(part('body_orm.png', (half, H), body_ok), (0, 0))
+    base.paste(part('fin_base.png', (half, fh)), (half, 0))
     nrm.paste(L('fin_normal.png').convert('RGB').resize((half, fh), Image.LANCZOS), (half, 0))
     # fins: occlusion 1, roughness 0.5 (the fins material's own constant), no metal
     orm.paste(Image.new('RGB', (half, fh), (255, 128, 0)), (half, 0))
-    strip = Image.new('RGBA', (half, STRIP), (0, 0, 0, 255))
-    e = Image.fromarray(eye).convert('RGBA'); strip.paste(e, (EYE_PATCH[0], 0))
-    strip.paste(Image.new('RGBA', (CAP_PATCH[1] - CAP_PATCH[0], STRIP), tuple(int(c) for c in cap) + (255,)), (CAP_PATCH[0], 0))
+    st = np.zeros((STRIP, half, 3), np.float32); ok = np.zeros((STRIP, half), bool); rows = slice(GUTTER, GUTTER + PATCH)
+    for cols, c in ((EYE_PATCH, eye), (CAP_PATCH, np.clip(cap, 0, 255).astype(int))): st[rows, slice(*cols)] = c; ok[rows, slice(*cols)] = True
+    strip = Image.fromarray(AS.fill_empty(st, ok).astype(np.uint8)).convert('RGBA')
     base.paste(strip, (half, fh))
-    so = Image.new('RGB', (half, STRIP), (255, 200, 0)); so.paste(Image.new('RGB', (CAP_PATCH[1] - CAP_PATCH[0], STRIP), (255, 255, 0)), (CAP_PATCH[0], 0))
+    so = Image.new('RGB', (half, STRIP), (255, 200, 0)); so.paste(Image.new('RGB', (half, STRIP), (255, 255, 0)), (CAP_PATCH[0] - GUTTER, 0))
     orm.paste(so, (half, fh))      # the cap: its occlusion is already in its colour (occlusion 1 here, not counted twice), fully rough
     base.save(os.path.join(out, FILES[0])); nrm.save(os.path.join(out, FILES[1])); orm.save(os.path.join(out, FILES[2]))
     return [round(float(c), 1) for c in cap]

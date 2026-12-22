@@ -1,6 +1,7 @@
 #!/bin/bash
 # lagoon v8 run: skin from manifest -> grow -> top view -> build cells -> pack. Usage: lagoon_run.sh <tag> [preset]
 set -e
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 LIB=${LIB:-lib}; GLB_LEVEL=${GLB_LEVEL:-1}     # GLB_LEVEL=near: rig GLB, level 0 within 8 m of a manifest camera, 1 within 20 m, else 2; LIB=lib_v8: the candidate lagoon lib (assets/world/reef/lib_v8; reef.tres made by build_cells)
 TAG=$1; PRE=${2:-lagoon_v8}; GD=/home/user/alienocean/engine/godot; G=/home/user/godot/Godot_v4.7-stable_linux.x86_64
 W=/home/user/work/reef/lagoon; PF=/mnt/project-files/plans/reef_life/lagoon_v8; mkdir -p $W

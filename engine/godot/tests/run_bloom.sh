@@ -3,6 +3,7 @@
 # Needs a GPU (not --headless): on the Mac run as is; in the cloud: VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json and XVFB="xvfb-run -a".
 # exit 0 = all green
 set -u
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 X=${XVFB:-}
