@@ -87,9 +87,10 @@ def _cells(x, y, z, a, seed, part, big):
     for p in range(i - 1, i + 2):
         for q in range(j - 1, j + 2):
             for r in range(k - 1, k + 2):
-                if G._h(p, q, r, seed + 3) > part: continue
+                w0 = min((part - G._h(p, q, r, seed + 3)) / 0.18, 1.0)   # a pit that only just began is shallow (a yes or no here cut pits in half: jagged flakes)
+                if w0 <= 0: continue
                 e = math.sqrt((u - p - G._h(p, q, r, seed)) ** 2 + (v - q - G._h(p, q, r, seed + 1)) ** 2 + (w - r - G._h(p, q, r, seed + 2)) ** 2) / (0.28 + (big - 0.28) * G._h(p, q, r, seed + 4))
-                if e < 1: t = 1 - e * e; o = max(o, t * t)
+                if e < 1: t = 1 - e * e; o = max(o, w0 * t * t)
     return o
 
 
@@ -111,9 +112,9 @@ def closeup(P, por, crust, bore, bite, seed):
     for i in prange(n):
         x, y, z = P[i]; h = 0.0; c = 0.0; k = -1; m = 0.0
         # the stone: pits in patches, never everywhere
-        t = min(max((vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 20) + 0.45 * vnoise(x * 9, y * 9, z * 9, seed + 21) + 1.5 * por[i] - 0.95) / 0.5, 0.0), 1.0)
+        t = min(max((vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 20) + 0.45 * vnoise(x * 9, y * 9, z * 9, seed + 21) + 2.6 * por[i] - 1.15) / 0.6, 0.0), 1.0)
         if t > 0.02:
-            a = _cells(x, y, z, 0.050, seed + 30, 0.55 * t, 0.62); b = _cells(x, y, z, 0.021, seed + 40, 0.6 * t, 0.6); h -= 0.0055 * a + 0.0022 * b; c = max(0.55 * a, 0.35 * b)
+            a = _cells(x, y, z, 0.080, seed + 30, 0.60 * t, 0.62); b = _cells(x, y, z, 0.036, seed + 40, 0.5 * t, 0.6); h -= 0.0085 * a + 0.0032 * b; c = max(0.55 * a, 0.35 * b)
         g = min(max((vnoise(x * 2.3 + 9, y * 2.3, z * 2.3, seed + 24) + 0.35) / 0.5, 0.0), 1.0) * (1 - por[i])
         if g > 0.02: h += 0.0042 * g * _knobs(x + 0.012 * vnoise(x * 11, y * 11, z * 11, seed + 27), y, z, 0.062, seed + 25)
         # crusts run over it: lobed margins, thinning out to nothing; the younger lies on the older
@@ -149,9 +150,9 @@ def fill(px, cov):
     """Pull-push: every texel outside the charts takes its nearest covered neighbours' mean, so mips never mix in a foreign colour."""
     L = [(px * cov[..., None], cov.astype(np.float32))]
     while L[-1][0].shape[0] > 1:
-        c, w = L[-1]; s = c.shape[0] // 2; L.append((c.reshape(s, 2, s, 2, -1).sum((1, 3)), w.reshape(s, 2, s, 2).sum((1, 3))))
+        c, w = L[-1]; s = (c.shape[0] + 1) // 2; q = 2 * s - c.shape[0]; c = np.pad(c, ((0, q), (0, q), (0, 0))); w = np.pad(w, ((0, q), (0, q))); L.append((c.reshape(s, 2, s, 2, -1).sum((1, 3)), w.reshape(s, 2, s, 2).sum((1, 3))))
     f = L[-1][0] / np.maximum(L[-1][1], 1e-6)[..., None]
-    for c, w in reversed(L[:-1]): f = np.where(w[..., None] > 0, c / np.maximum(w, 1e-6)[..., None], np.repeat(np.repeat(f, 2, 0), 2, 1))
+    for c, w in reversed(L[:-1]): f = np.where(w[..., None] > 0, c / np.maximum(w, 1e-6)[..., None], np.repeat(np.repeat(f, 2, 0), 2, 1)[:c.shape[0], :c.shape[1]])
     return f
 
 

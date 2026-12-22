@@ -29,7 +29,7 @@ MAXL = 7   # lobes per colony
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def fronts(lo, h, n, C, LB, nl, clone, seed, warp, uneven):
+def fronts(lo, h, n, C, LB, nl, clone, seed, warp, uneven, knoll):
     """Steps 1-3 at the present day. C rows: x y z ku kd stand tiltx tilty rim dish R gen. LB: lobes (x y z r). Returns field, owner."""
     F = np.empty((n[0], n[1], n[2]), np.float32); O = np.empty((n[0], n[1], n[2]), np.int16)
     for i in prange(n[0]):
@@ -49,7 +49,7 @@ def fronts(lo, h, n, C, LB, nl, clone, seed, warp, uneven):
                         qz = qz / (ku if qz > 0 else kd)
                         f = smax(f, LB[c, l, 3] - math.sqrt(qx * qx + qy * qy + qz * qz), 0.12 * R) if l else LB[c, l, 3] - math.sqrt(qx * qx + qy * qy + qz * qz)
                     qx, qy = x - cx, y - cy; rr = min(math.sqrt(qx * qx + qy * qy) / R, 1.3)
-                    f = smin(f, st + tx * qx + ty * qy - dish * (1 - rr * rr) + uneven * vnoise(x0 * 1.7 + 7 * c, y0 * 1.7, 2.5, seed + 8) - z, rim)
+                    f = smin(f, st + tx * qx + ty * qy - dish * (1 - rr * rr) + uneven * vnoise(x0 * 1.7 + 7 * c, y0 * 1.7, 2.5, seed + 8) + knoll * vnoise(x0 * 4.1 + 5 * c, y0 * 4.1, 6.0, seed + 9) - z, rim)
                     if f > f1: f2 = f1; b = a; f1 = f; a = c
                     elif f > f2: f2 = f; b = c
                 f = f1
@@ -213,12 +213,12 @@ def grow(rec, seed, h=0.02, log=print):
     sand = rec.get('sand', 0.0)   # where the sand really lies round this rock (m, 0 = the piece's own zero): the foot goes under there, not above it
     nb = rec.get('foot_n', 9); a0 = rng.uniform(0, 2 * math.pi)
     for i in range(nb):
-        a = a0 + 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / nb; R = rng.uniform(0.34, 0.62) * min(1, foot.mean() / 1.6); e = edge(math.cos(a), math.sin(a)); r = max(e - R * rng.uniform(0.95, 1.3), 0.0)
+        a = a0 + 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / nb; R = rng.uniform(0.42, 0.75) * min(1, foot.mean() / 1.6); e = edge(math.cos(a), math.sin(a)); r = max(e - R * rng.uniform(0.85, 1.15), 0.0)
         add(r * math.cos(a), r * math.sin(a), rng.uniform(-0.34, -0.12) + sand, R, rng.uniform(0.02, 0.24) + sand, -1, ku=0.8, kd=0.9, cl=-1, n=3, rim=0.12, tilt=0.12)
     add(0, 0, -0.35 + sand, foot.min() * 0.8, 0.2 + sand, -1, ku=0.8, kd=0.9, cl=-1, n=3, rim=0.15)
     times = rec.get('times', 1.0); lo = np.array([-foot.max() - 0.25, -foot.max() - 0.25, -0.5 if times == 1 else -0.4 * times]); n = np.ceil((np.array([foot.max() + 0.25, foot.max() + 0.25, H + 0.35]) - lo) / h).astype(np.int64)
     def field():
-        return fronts(lo, h, n, np.array(cols, float), np.array(lob, float), np.array([sum(1 for l in L if l[3] > 0) for L in lob]), np.array(clone), seed, rec.get('warp', 0.07), rec.get('uneven', 0.05))
+        return fronts(lo, h, n, np.array(cols, float), np.array(lob, float), np.array([sum(1 for l in L if l[3] > 0) for L in lob]), np.array(clone), seed, rec.get('warp', 0.07), rec.get('uneven', 0.05), rec.get('knoll', 0.0))
     F, O = field()
     def top_of(F, x, y):
         i, j = int(round((x - lo[0]) / h)), int(round((y - lo[1]) / h)); q = np.nonzero(F[i, j] > 0)[0]
@@ -235,29 +235,34 @@ def grow(rec, seed, h=0.02, log=print):
         if np.median(zt) > s['z'] + 0.08 or (abs(np.median(zt) - s['z']) < 0.08 and np.ptp(zt) < 0.14): continue
         c = min((q for q in range(len(cols)) if gen[q] == 0), key=lambda q: math.hypot(cols[q][0] - x, cols[q][1] - y) - cols[q][10]); Q = min(0.52, max(r + 0.22, 0.75 * s['z'] + 0.16))
         k = min(0.0, 0.5 * (e - Q)) / max(math.hypot(x, y), 1e-6)   # a broad low dome, not a post: it leans on the head, and the lane cuts its outer side
-        add(x * (1 + k), y * (1 + k), min(s['z'] - 0.62 * Q, 0.05), Q / 0.8, s['z'] + 0.02, 0, ku=1.0, kd=2.0, cl=clone[c], n=2, rim=0.10, dish=0.0, tilt=0.03); sit += 1
+        zc = min(s['z'] - 0.62 * Q, 0.05); add(x * (1 + k), y * (1 + k), zc, Q / 0.8, s['z'] + 0.02, 0, ku=max(1.0, 1.15 * (s['z'] + 0.02 - zc) / (Q / 0.8)), kd=2.0, cl=clone[c], n=2, rim=0.10, dish=0.0, tilt=0.03); sit += 1
     if sit: F, O = field()
     # the footprint is the lane's: the current keeps it clear above the sand
-    zz = lo[2] + np.arange(n[2]) * h; gx, gy = np.meshgrid(lo[0] + np.arange(n[0]) * h, lo[1] + np.arange(n[1]) * h, indexing='ij'); E = np.interp(np.arctan2(gy, gx) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[foot, foot[0]]) - np.hypot(gx, gy) + 0.03
-    def lane(F, k=0.10): m = np.maximum(k - np.abs(F - E[:, :, None]), 0) / k; return np.where(zz[None, None, :] > -0.1 + sand, np.minimum(F, E[:, :, None]) - m * m * k * 0.25, F).astype(np.float32)
+    zz = lo[2] + np.arange(n[2]) * h; low = np.clip((zz - sand - 0.12) / 0.26, 0, 1); low = (low * low * (3 - 2 * low)).astype(np.float32)   # 0 in the reach of the moving sand, 1 above it
+    gx, gy = np.meshgrid(lo[0] + np.arange(n[0]) * h, lo[1] + np.arange(n[1]) * h, indexing='ij'); E = np.interp(np.arctan2(gy, gx) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[foot, foot[0]]) - np.hypot(gx, gy) + 0.015
+    held = np.zeros(F.shape, np.float32)   # 1 where a coral's own foot covers the rock: nothing wears it there
+    for s in seats: held = np.maximum(held, np.clip(2 - np.hypot(gx - s['at'][0], gy - s['at'][1]) / (s.get('r', 0.2 * times) + 0.04), 0, 1)[:, :, None] * np.clip((zz - s['z'] + 0.09) / 0.08, 0, 1)[None, None, :])
+    kl = 0.10 + 0.16 * (1 - low)[None, None, :] * (1 - held)
+    def lane(F, k=None): k = kl if k is None else k; m = np.maximum(k - np.abs(F - E[:, :, None]), 0) / k; return np.where(zz[None, None, :] > -0.1 + sand, np.minimum(F, E[:, :, None]) - m * m * k * 0.25, F).astype(np.float32)
     F = lane(F)
     d = G.redistance(F, h, 0.4); log('fronts %.1f s, %d colonies' % (time.time() - t0, len(cols)))
     # 4. the undercut and the shaded undersides, paid in blocks
     u = rec['undercut']; j = rec.get('joints', {})
     foot_close = G.redistance(d + 0.16, h, 0.4) - 0.16; zz = lo[2] + np.arange(n[2]) * h; d = np.maximum(d, foot_close - np.maximum(0, zz - 0.05 - sand)[None, None, :] * 1.6)   # sand and rubble bind the foot: no gaps between its parts
-    body = G.blur((d > 0).astype(np.float32), max(1, int(round(0.12 / h)))); soft = G.blur(d, max(1, int(round(0.06 / h))))
+    full = (d > 0).astype(np.float32); body = np.minimum(G.blur(full, max(1, int(round(0.12 / h)))), 0.22 + 0.2 * np.clip((G.blur(full, max(1, int(round(0.30 / h)))) - 0.24) / 0.12, 0, 1)).astype(np.float32);   # a knob no wider than an arm is not hollowed on all sides at once: it would stand on a neck, and necks break
+    soft = G.blur(d, max(1, int(round(0.06 / h))))
     # one stand of the sea cuts deep; a short stand ("notches") leaves a shallow line of shade under a low ledge
     loss = np.max([notch(d, soft, body, lo, h, v['z'], v['depth'], math.radians(v['az']), seed + 11 + 7 * q, 0.03, v.get('sill', 0.16), *dip, v.get('back', 0.25)) for q, v in enumerate([u] + rec.get('notches', []))], 0)
-    # a living coral shields the rock it stands on: under each seat the bed itself is still there (the bed only: the sea still works below it)
+    # a living coral shields the rock it stands on: under each seat the bed itself is still there (the bed only: the sea still works below it, and over the coral it must, or a post is left standing on its shoulder)
     shield = np.zeros(d.shape, np.float32)
-    for s in seats: shield = np.maximum(shield, np.clip(1.6 - np.hypot(gx - s['at'][0], gy - s['at'][1]) / (s.get('r', 0.2 * times) + 0.06), 0, 1)[:, :, None] * np.clip((zz - s['z'] + 0.17) / 0.06, 0, 1)[None, None, :] * (zz < s['z'] + 0.25)[None, None, :])
+    for s in seats: shield = np.maximum(shield, np.clip(1.6 - np.hypot(gx - s['at'][0], gy - s['at'][1]) / (s.get('r', 0.2 * times) + 0.06), 0, 1)[:, :, None] * np.clip((zz - s['z'] + 0.17) / 0.06, 0, 1)[None, None, :] * np.clip((s['z'] + 0.06 - zz) / 0.04, 0, 1)[None, None, :])
     loss = loss * (1 - shield)
     ang = np.arctan2(*np.meshgrid(lo[1] + np.arange(n[1]) * h, lo[0] + np.arange(n[0]) * h)); open_ = 0.35 + 0.65 * (0.5 + 0.5 * np.cos(ang - math.radians(u['az']))) ** 2
-    low = np.clip((zz - 0.35) / 0.2, 0.12, 1)[None, None, :].astype(np.float32)   # near the sand scour packs the hollows again: undersides open only higher up
+    pack = np.clip((zz - 0.35) / 0.2, 0.12, 1)[None, None, :].astype(np.float32)   # near the sand scour packs the hollows again: undersides open only higher up
     d = G.redistance(d - loss, h, 0.4); lost = loss.astype(np.float32)
     for q in range(3):
-        l = (1 - shield) * rec.get('hollow', 0.05) * np.clip(shade_under(d, h, 0.7) - 0.15, 0, 1) * open_[:, :, None].astype(np.float32) * np.clip((body - 0.22) / 0.2, 0, 1) * low; lost += 2 * l * (np.abs(d) < 0.1); d = G.redistance(d - l, h, 0.4)
-    whole = d; d, fresh, nb = blocks_off(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), G.blur(lost, max(1, int(round(0.04 / h)))), j, seed + 21, dip if bed else None); d = d * (1 - shield) + whole * shield; log('%d blocks gone' % nb)
+        l = (1 - shield) * rec.get('hollow', 0.05) * np.clip(shade_under(d, h, 0.7) - 0.15, 0, 1) * open_[:, :, None].astype(np.float32) * np.clip((body - 0.22) / 0.2, 0, 1) * pack; lost += 2 * l * (np.abs(d) < 0.1); d = G.redistance(d - l, h, 0.4)
+    whole = d; d, fresh, nb = blocks_off(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), G.blur(lost, max(1, int(round(0.04 / h)))), j, seed + 21, dip if bed else None); keep = np.maximum(shield, 1 - low[None, None, :]); d = d * (1 - keep) + whole * keep; log('%d blocks gone' % nb)
     for q in range(3): e = np.pad(d, [(1, 1) if q == w else (0, 0) for w in range(3)], 'edge'); d = (0.25 * np.take(e, range(0, d.shape[q]), q) + 0.5 * d + 0.25 * np.take(e, range(2, d.shape[q] + 2), q)).astype(np.float32)
     d = G.redistance(one_body(d, h), h, 0.4)   # a joint is a line, not a row of cells: under one cell of smoothing takes the stitches out of the steps
     log('undercut %.1f s' % (time.time() - t0))
@@ -287,11 +292,12 @@ def grow(rec, seed, h=0.02, log=print):
     # wear is a length: the radius an exposed edge has rounded to (m). Diffusion over t steps of h*h/7 reaches sqrt(2 t / 7) cells.
     st = lambda m: max(1, int(round(3.5 * (m / h) ** 2)))
     d = G.wear(d.astype(np.float32), rate.astype(np.float32), h, st(rec.get('wear_m', 0.045)), True); d = G.wear(d, rate.astype(np.float32), h, st(rec.get('fill_m', 0.008)), False)
-    d = G.redistance(d, h, 0.4); log('wear %.1f s' % (time.time() - t0))
+    d = G.wear(d, (h * h / 7) * (1 - low)[None, None, :] * (1 - held), h, st(rec.get('scour_m', 0.07)), False)   # the moving sand: the foot swells out of it in broad worn forms
+    d = G.redistance(lane(d, 0.03), h, 0.4); log('wear %.1f s' % (time.time() - t0))   # wear fills a narrow bay of the outline too: the lane keeps it open
     # 7. small life and small loss, gathered where each of them really happens
     d, small = gather(d, lo, h, rec, rng, seed); log('small %.1f s: %s' % (time.time() - t0, small))
     d = G.wear(d, np.full(d.shape, h * h / 7, np.float32), h, st(0.012), True); d = G.redistance(d, h, 0.4)
-    thin = G.redistance(d - 0.03, h, 0.4) + 0.03; d = G.redistance(one_body(np.minimum(d, thin + 0.012), h), h, 0.4); d[:, :, 0] = -h   # skins and splinters under 5 cm do not last a season
+    lip = 0.5 * rec.get('lip', 0.06); thin = G.redistance(d - lip, h, 0.4) + lip; d = G.redistance(one_body(np.minimum(d, thin + 0.012), h), h, 0.4); d[:, :, 0] = -h   # skins and splinters thinner than `lip` do not last a season
     return dict(d=d, lo=lo, h=h, owner=O, young=young, cols=np.array(cols), clone=np.array(clone))
 
 

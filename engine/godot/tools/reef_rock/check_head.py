@@ -1,7 +1,7 @@
 """check_head.py 0.1.0: the pass numbers of a grown rock head (plans/rock/PLAN.md), measured on the finished GLB. Exit 1 if one fails.
 Run: python3 check_head.py <piece.glb> <record.json> [--max-tris 30000]
-  high points   >= 3 tops at least 0.5 m apart, each >= 0.10 m above the saddle to any higher one
-  top edge      seen from 12 sides, no straight run (within 12 mm) longer than 0.5 m in the upper half of the outline
+  high points   >= 3 tops at least 0.5 m apart, each >= 0.10 m above the saddle to any higher one (2 on a knee-high rock and on a tall narrow one)
+  top edge      seen from 12 sides, no straight run (within 12 mm) in the upper half of the outline longer than 0.5 m where it lies level (under 30 degrees), 0.75 m on a steep flank (times the head's size over 1.4 m, up to 1.3)
   undercut      one >= 0.35 m deep; every other below 0.7 of it
   seats         at each of today's coral seats: rock from above within +-0.15 m of the old height, up-facing (n.z >= 0.75)
   footprint     nowhere more than 5 cm outside the old outline above the sand; foot >= 0.35 m under the sand
@@ -45,18 +45,20 @@ def tops(H, cell, saddle=0.10, apart=0.5):
 
 
 def straight(m, sides=12, tol=0.012):
-    """Longest straight run (m) in the upper half of the outline over the sides; the outline is the top height per 2 cm column across."""
-    P = m.sample(400000, seed=1)[0] if False else trimesh.sample.sample_surface(m, 400000, seed=1)[0]; P = P[P[:, 2] > 0]; worst = (0, 0)
+    """Longest straight run (m, side) in the upper half of the outline over the sides: level ones (under 30 degrees: a ruled table top) and steep ones (the
+    flank of a summit, where a joint face is wanted). The outline is the top height per 2 cm column across."""
+    P = trimesh.sample.sample_surface(m, 400000, seed=1)[0]; P = P[P[:, 2] > 0]; worst = [(0, 0), (0, 0)]
     for a in np.arange(sides) * 2 * math.pi / sides:
-        u = P[:, 0] * math.cos(a) + P[:, 1] * math.sin(a); q = np.floor((u - u.min()) / 0.02).astype(int); top = np.full(q.max() + 1, -1.0); np.maximum.at(top, q, P[:, 2]); x = np.arange(len(top)) * 0.02; hi = top > 0.5 * top.max(); i = 0
+        u = P[:, 0] * math.cos(a) + P[:, 1] * math.sin(a); q = np.floor((u - u.min()) / 0.02).astype(int); top = np.full(q.max() + 1, -1.0); np.maximum.at(top, q, P[:, 2]); x = np.arange(len(top)) * 0.02; hi = top > 0.5 * top.max(); hi[1:] &= np.abs(np.diff(top)) < 0.06; i = 0   # a wall is not a top edge
         while i < len(top):
             j = i + 2
             while j < len(top) and hi[i:j + 1].all():
                 k = np.polyfit(x[i:j + 1], top[i:j + 1], 1); e = np.abs(np.polyval(k, x[i:j + 1]) - top[i:j + 1]).max()
                 if e > tol: break
                 j += 1
-            l = (j - 1 - i) * 0.02 * math.hypot(1, np.polyfit(x[i:j], top[i:j], 1)[0]) if j - i > 2 and hi[i:j].all() else 0
-            if l > worst[0]: worst = (l, math.degrees(a))
+            if j - i > 2 and hi[i:j].all():
+                g = np.polyfit(x[i:j], top[i:j], 1)[0]; l = (j - 1 - i) * 0.02 * math.hypot(1, g); s = int(abs(g) > 0.577)
+                if l > worst[s][0]: worst[s] = (l, math.degrees(a))
             i += 1
     return worst
 
@@ -72,21 +74,27 @@ def undercuts(m, sides=36):
     o = np.array(o); return np.minimum(o, np.minimum(np.roll(o, 1), np.roll(o, -1)))   # an undercut is at least 30 degrees wide; a gap between two rocks is not one
 
 
-def main():   # lengths are for a head of 1.4 m radius; a smaller one is held to the same shape, not the same metres
-    ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('rec'); ap.add_argument('--max-tris', type=int, default=30000); a = ap.parse_args(); rec = json.load(open(a.rec)); m, hulls = load(a.glb); bad = []
-    def say(n, ok, t): print('%-10s %s  %s' % (n, 'PASS' if ok else 'FAIL', t)); bad.append(n) if not ok else None
+def check(m, hulls, rec, max_tris=30000, log=print):   # lengths are for a head of 1.4 m radius; another is held to the same shape, not the same metres
+    """Every number on one mesh; names of those that fail. hulls None = a quick try without its collision skin."""
+    bad = []
+    def say(n, ok, t): log('%-10s %s  %s' % (n, 'PASS' if ok else 'FAIL', t)); bad.append(n) if not ok else None
     b = m.bounds; c = 0.04 if np.mean(rec['outline']) > 0.8 else 0.02; X, Y = np.meshgrid(np.arange(b[0, 0], b[1, 0], c), np.arange(b[0, 1], b[1, 1], c)); H, _ = height(m, X.ravel(), Y.ravel()); k = min(1.0, float(np.mean(rec['outline'])) / 1.4); T = tops(H.reshape(X.shape), c, 0.10 * max(k, 0.4), 0.5 * k)
-    say('tops', len(T) >= (3 if rec['top'] >= 1.0 else 2), '%d: %s' % (len(T), ', '.join('%.2f' % t[0] for t in T))); s = straight(m); say('top edge', s[0] <= 0.505, 'longest straight run %.2f m (from %d deg)' % s)
+    kk = min(1.3, max(1.0, float(np.mean(rec['outline'])) / 1.4)); say('tops', len(T) >= (3 if rec['top'] >= 1.0 and rec['top'] < 1.45 * np.mean(rec['outline']) else 2), '%d: %s' % (len(T), ', '.join('%.2f' % t[0] for t in T))); s = straight(m); say('top edge', s[0][0] <= 0.505 * kk and s[1][0] <= 0.755 * kk, 'longest straight run: level %.2f m (from %d deg), steep %.2f m (from %d deg)' % (s[0] + s[1]))
     u = undercuts(m); i = int(u.argmax()); far = np.array([min(abs(j - i), 36 - abs(j - i)) > 6 for j in range(36)]); say('undercut', u[i] >= 0.35 * k and u[far].max() <= 0.7 * u[i], 'deepest %.2f m at %d deg, best elsewhere %.2f' % (u[i], i * 10, u[far].max()))
     S = rec['seats']; ok = True; t = []
     for q in S:
         a0 = math.atan2(q['at'][1], q['at'][0]) % (2 * math.pi); r = max(0.05, min(q.get('r', 0.2), 0.15, np.interp(a0, np.radians(np.arange(0, 370, 10)), np.r_[rec['outline'], rec['outline'][0]]) - math.hypot(*q['at']) - 0.05)); th = np.arange(8) * math.pi / 4; x = q['at'][0] + np.r_[0, r * np.cos(th)]; y = q['at'][1] + np.r_[0, r * np.sin(th)]; z, n = height(m, x, y); dz = np.median(z) - q['z']; good = abs(dz) <= 0.15 and np.median(n) >= 0.75; ok &= good; t.append('%s %+.2f/%.2f%s' % (q.get('p', q.get('name', '?')), dz, np.median(n), '' if good else '!'))
     say('seats', ok, '; '.join(t)); v = m.vertices[m.vertices[:, 2] > 0.02]; ph = np.arctan2(v[:, 1], v[:, 0]) % (2 * math.pi); e = np.interp(ph, np.radians(np.arange(0, 370, 10)), np.r_[rec['outline'], rec['outline'][0]]); o = np.hypot(v[:, 0], v[:, 1]) - e
-    say('footprint', o.max() <= 0.05 and b[0, 2] <= -0.35, 'most outside %+.2f m at %d deg, foot at %.2f' % (o.max(), math.degrees(ph[o.argmax()]), b[0, 2])); say('mesh', m.is_watertight and m.body_count == 1 and len(m.faces) <= a.max_tris, '%d tris, watertight %s, %d body' % (len(m.faces), m.is_watertight, m.body_count))
+    say('footprint', o.max() <= 0.05 and b[0, 2] <= -0.35, 'most outside %+.2f m at %d deg, foot at %.2f' % (o.max(), math.degrees(ph[o.argmax()]), b[0, 2])); say('mesh', m.is_watertight and m.body_count == 1 and len(m.faces) <= max_tris, '%d tris, watertight %s, %d body' % (len(m.faces), m.is_watertight, m.body_count))
     if hulls:
         P = trimesh.sample.sample_surface(m, 4000, seed=2)[0]; d = trimesh.proximity.closest_point(hulls[0], P)[1]; say('collision', (d < 0.02).mean() >= 0.98, '%d tris, off by %.1f cm at 98 %%' % (len(hulls[0].faces), 100 * np.quantile(d, 0.98)))
-    else: say('collision', False, 'none')
-    print('ALL PASS' if not bad else 'FAILED: ' + ', '.join(bad)); sys.exit(1 if bad else 0)
+    elif hulls is not None: say('collision', False, 'none')
+    log('ALL PASS' if not bad else 'FAILED: ' + ', '.join(bad)); return bad
+
+
+def main():
+    ap = argparse.ArgumentParser(); ap.add_argument('glb'); ap.add_argument('rec'); ap.add_argument('--max-tris', type=int, default=30000); a = ap.parse_args()
+    sys.exit(1 if check(*load(a.glb), json.load(open(a.rec)), a.max_tris) else 0)
 
 
 if __name__ == '__main__': main()

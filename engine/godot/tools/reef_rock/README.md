@@ -1,20 +1,36 @@
-# Reef rock, grown (0.2.0, 22 Dec 2026)
+# Reef rock, grown (0.5.0, 22 Dec 2026)
 
 Every standing rock of the lagoon (heads, pinnacles, later the arch) comes from one grower and one record per rock. Form and coat are made together.
 
     . venv/bin/activate          # numpy, numba, scipy, trimesh, xatlas, fast_simplification, pillow
     python3 site.py ../../world_dress/lagoon_v8.json ../../assets/world/lagoon_keyframe 24 5 --name bommie --out record.json   # what the layout asks of this rock
+    python3 compose.py site.json 1 --rot <the item's turn, rad> --out record.json   # masses for a head nobody authored; the seed is its character
     python3 grow_head.py  <record.json> grown.npz --cell 0.0125 --seed 21     # the rock as a distance field
     python3 finish_head.py grown.npz <record.json> <piece name> <out dir>     # <name>.glb + T_<name>_{BC,N,ORM}.png
     python3 check_head.py  <name>.glb <record.json>                            # the pass numbers; every line must say PASS
 
+A whole lagoon, from `engine/godot` (heads_lagoon.json = one row per place: item, piece name, form, seed, tris, map size, cell):
+
+    L="tools/reef_rock/heads_lagoon.json world_dress/lagoon_v8.json assets/world/lagoon_keyframe"
+    python3 tools/reef_rock/choose.py $L <work> --only 25,34 --seeds 1,2,3 --forms steps,dome    # 15 s a try: pass numbers and clay pictures side by side
+    python3 tools/reef_rock/batch.py  $L <work> --only 25,34                                      # the finished pieces of the chosen rows
+
 - **site.py**: outline, height and coral seats of a rock's place, read from the layout and today's piece (two item numbers = one rock takes both places).
-  It leaves `masses` empty: author them for a rock people look at, or let the grower found them.
+  It leaves `masses` empty: author them for a rock people look at, or let compose.py lay them out.
+- **compose.py**: the layout rule all heads share, so twenty heads read as one reef: one thick bed at the sand, a thinner one on it, one long shelf
+  that reaches half the head's width past its neck over a deep hollow, and an off-centre crown with a few lower summits. All open toward one side of
+  the lagoon (`--open`). Nine forms (`--form table, ledge, steps, dome, twins, tower, spire, low, lowdome`): give
+  neighbours different ones, or the outlines repeat. Left alone, proportion and seed pick. A head under 1 m mean radius is grown at bommie size and set down small.
 - **grow_head.py**: masses found and meet (coral growth, smooth unions), coral seats rise as broad low domes, the undercut is worn where the
-  record says, joint blocks break off and leave plain faces, wear rounds only what sticks out. `--cell 0.02` is the quick try (40 s).
+  record says, joint blocks break off and leave plain faces, wear rounds only what sticks out; near the sand scour rounds everything, so the foot swells
+  out of it. Record keys worth knowing: `lip` (thinnest rock that lasts, m), `sand` (height of the sand in the piece's frame), `uneven` (relief of the
+  tops, half a metre and up), `knoll` (the same at hand size), `undercut` / `notches`, `dip` (tilt of the beds). `--cell 0.02` is the quick try (40 s).
 - **finish_head.py**: 30,000 triangles, watertight, normals from the field, colour by zones of light (sun, wall, deep), few crust families, pits,
   bites; `_TRI` collision skin of about 3,000 triangles inside the piece.
 - **check_head.py**: high points, longest straight top edge, undercut, seats, footprint, mesh, collision.
+- **skin_tile.py**: the two arm's-length tiles (calm for sunlit tops, soft hollows for walls, creases and under lips); the game's rock shader picks
+  by facing and by the baked light (`grain_shade_k`).
+- **clay.py**: a clay picture straight from the grown field, two seconds, for judging form before any mesh or map.
 - **grid.py**: the numba kernels.
 - Records: project files `plans/rock/records/`. The numbers they must meet and why: `plans/rock/PLAN.md`.
 - The game reads the coat from `T_<name>_BC.png` beside the piece's own maps (world_dress/dress_cell.gd `_baked_material`); a piece without one
