@@ -105,12 +105,14 @@ def antler(rng, stems, height, spread, r0, forks, up, gap=2.3, open_=.62, taper=
             k += 1; q.append((p, unit(rot(d, ax, s * f * 2 * (1 - sh) * .62)), r1 * (.93 if sh > .5 else .88), L * rng.uniform(.66, .88), g + 1, own + (k,), roll + np.pi / 2 + rng.uniform(-.5, .5)))
     return seg, tips
 
-def skin_branches(seg, tips, h, k, foot, tones, glow, tilt=0, lean=.5, swell=1.13):
+def skin_branches(seg, tips, h, k, foot, tones, glow, tilt=0, lean=.5, swell=1.13, collar=0):
     M = tip(tilt * lean); seg = [(M @ np.append(a, 0)[:3], M @ np.append(b, 0)[:3], ra, rb) for a, b, ra, rb in seg]; tips = [(M @ np.append(p, 0)[:3], r) for p, r in tips]; n = tip(tilt)[:, 1]
     P = np.array([s[0] for s in seg] + [s[1] for s in seg]); R = max(max(s[2:]) for s in seg); f = foot
     S = Skin(np.minimum(P.min(0) - R, [-1.3 * f] * 3), np.maximum(P.max(0) + R * 1.4, [1.3 * f, .05, 1.3 * f]), h)
     for a, b, ra, rb in seg: S.cone(a, b, ra, rb, k)
     for p, r in tips: S.cone(p, p, r * swell, r * swell, k * .8)      # a growing end swells a little: blunt, never a spike
+    if collar:      # one lone stem: old skeleton climbs it, so where the foot sits deep the stem still meets the stone as a flare, not as a peg
+        for q, w in ((.5, .62), (1, .42)): S.cone(-.3 * foot * n, (n + unit(M[:, 1])) * .5 * collar * foot * q, foot * .8, foot * w, foot * .35)
     root(S, n, foot, max(k * 1.6, foot * .22))
     T = np.array([t[0] for t in tips])
     tree = cKDTree(T); return S, (lambda V: np.exp(-np.maximum(tree.query(V)[0] - R * .55, 0) / glow))
@@ -148,12 +150,14 @@ def tiers(rng, tone, tilt=0, R=.25, n=4):
     """One plate coral: shelves of uneven size fan out from one off-centre base, each a scoop that starts IN the base and rises outward; the older the lower and wider. On a wall they climb it."""
     N = tip(tilt)[:, 1]; w = np.sin(np.radians(tilt)); k = R / .25; F = .135 * k ** .8; S = Skin([-R * 1.9, -R * 1.7 * w - .14, -R * 1.9], [R * 2.2, R * 2.1, R * 1.9], .0058); U = []
     a0 = 0 if w > .1 else rng.uniform(0, 6.28); side = rng.choice([-1, 1]); turn = np.array([0, 1.25, -1.05, .35, 2.2]) * side + rng.uniform(-.25, .25, 5); size = np.array([1, .80, .70, .50, .42]) * rng.uniform(.88, 1.08, 5); y = .055 * k
-    root(S, N, F, .05 * k); top = np.zeros(3)
+    root(S, N, F, .05 * k); top = np.zeros(3); B = []
     for i in range(n):
         r = R * size[i]; t = a0 + turn[i] * (1 - .45 * w); o = np.array([np.cos(t), 0, np.sin(t)]); h = y - .62 * R * w; on = -h * np.cos(np.radians(tilt)) / w if w > .1 else 0; c = o * r * rng.uniform(.52, .66) + [.02 * k * w + on, h, 0] + np.array([0, 0, side * (i % 2 - .5) * .22 * R]) * w; rise = rng.uniform(.16, .34)
         b = np.array([on, h - .03 * k, c[2] * .55]) if w > .1 else o * .02 * k + [0, y * .75, 0]; S.cone(b, b + (c - b) * [.62, 1, .62] - [0, .012 * k, 0], .062 * k * size[i] ** .5, .03 * k, .045 * k)      # the thick start of the scoop
+        B.append(b + N * .012 * k)
         U.append((plate(S, c, r, rng, t=.0135, lobes=5 + i % 3, ruffle=.05, dish=.13, tilt=(o[0] * rise, o[2] * rise), k=.03), c[1])); y += (.085 + .035 * rng.uniform(-1, 1)) * k * (1 + .55 * w); top = np.array([0, c[1] - .045 * k, 0]) * (1 - w)
     S.cone(-.02 * N, top + N * .02 * k, .085 * k, .035 * k, .05 * k)      # the base they share, hidden between them
+    for p, q in zip(B, B[1:]): S.cone(p, q, .058 * k, .05 * k, .05 * k)      # and climbs from shelf to shelf: one growth, never brackets of their own
     S.D = np.maximum(S.D, -(sum(X * q for X, q in zip(S.axes([0, 0, 0], S.D.shape), N)) + finish.foot[1])).astype(np.float32)      # what grew into the wall ends with the foot
     def new(V):
         d = np.stack([abs(V[:, 1] - h - .02) for _, h in U], 1).argmin(1); return np.choose(d, [np.clip((u(V) - .74) / .28, 0, 1) for u, _ in U]) * np.clip((V @ N - .03) / .04, 0, 1)
@@ -237,7 +241,7 @@ def fan(rng, tone, tilt=0, W=.42, H=.78, foot=.095):
     kids = np.bincount([p for p in par if p >= 0], minlength=n); load[kids == 0] = 1
     for i in range(n - 1, 0, -1): load[par[i]] += load[i]
     r = np.clip(.0085 * load ** .36, MIN_R, .034); bend = lambda p: np.array([p[0], p[1], .16 * (p[0] / W) ** 2 * W + .05 * np.sin(p[1] / H * 3) - .0]); seg = [(bend(N[par[i]]), bend(N[i]), r[par[i]], r[i]) for i in range(1, n)]; tips = [(bend(N[i]), r[i] * 1.05) for i in range(n) if kids[i] == 0]
-    S, new = skin_branches(seg, tips, .0056, .012, foot, TONES[tone], .05, tilt); return finish(S, lambda V: np.clip(new(V) * .8 + .3 * np.clip(V[:, 1] / H - .3, 0, 1), 0, 1), TONES[tone], .035, 5)
+    S, new = skin_branches(seg, tips, .0056, .012, foot, TONES[tone], .05, tilt, collar=1.5); return finish(S, lambda V: np.clip(new(V) * .8 + .3 * np.clip(V[:, 1] / H - .3, 0, 1), 0, 1), TONES[tone], .035, 5)
 
 # kind -> grower, tone, seed, what a small one is grown with. A small colony is a YOUNG one: fewer stems at nearly full thickness, never the big one shrunk to wires.
 bush = lambda g, t, tilt=0, **k: thicket(g, t, tilt, **{**dict(stems=10, height=.36, spread=1.7, r0=.029, forks=4, up=1.0, L0=.13, open_=.9, taper=.89, gap=1.9), **k})

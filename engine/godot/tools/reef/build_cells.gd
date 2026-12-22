@@ -446,13 +446,15 @@ func _seat_gap(p: Vector3, n: Vector3, r: float) -> Array:
 
 ## WHOLE FOOT (22 Dec, library entries with a "foot": the coral kit): how far the ground lies under the worst of 25 points of the foot (middle, 12 at half its radius, 12 at its
 ## rim), along the seat normal; 1e9 = a point with nothing under it. The foot reaches `depth` under the seat, so up to that the colony stands in the rock all round.
+var _foot_mid := 0.0      # the middle one of those 25 (negative = the seat lies that deep IN the rock)
 func _foot_gap(p: Vector3, n: Vector3, foot: float) -> float:
-	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t); var worst := -1e9
+	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t); var worst := -1e9; var mids := []
 	for q in 25:
 		var o := p if q == 0 else p + (t * cos(q * TAU / 12.0) + u * sin(q * TAU / 12.0)) * foot * (0.5 if q < 13 else 1.0)
 		var h = _surface_hit(o, n, foot + 0.05, foot + 0.1)
 		if h == null: return 1e9
-		worst = maxf(worst, (o - h).dot(n))
+		worst = maxf(worst, (o - h).dot(n)); mids.append((o - h).dot(n))
+	mids.sort(); _foot_mid = mids[12]
 	return worst
 
 const RESEAT_UP_MIN := 0.94      # cos 20 deg
@@ -547,10 +549,15 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			counts.dropped_floating = int(counts.get("dropped_floating", 0)) + 1
 			if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
 			continue
-		if ent.has("foot") and args.get("seatcheck", "1") != "0" and _foot_gap(p, ng, float(ent.foot[0]) * s) > float(ent.foot[1]) * s:
-			counts.dropped_foot = int(counts.get("dropped_foot", 0)) + 1
-			if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
-			continue
+		if ent.has("foot") and args.get("seatcheck", "1") != "0":
+			var fd := float(ent.foot[1]) * s; var fw := _foot_gap(p, ng, float(ent.foot[0]) * s)
+			if fw > fd:
+				counts.dropped_foot = int(counts.get("dropped_foot", 0)) + 1
+				if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
+				continue
+			# not drowned (v113: a tenth of the colonies stood half to a whole foot radius under the stone, so stems came out of bare rock like pegs): raised along its normal until
+			# the middle of the foot is level with the stone and its flare shows, as far as the foot's lowest side stays in the rock
+			p += ng * maxf(0.0, minf(-_foot_mid, 0.9 * fd - fw))
 		var me := pos.size()
 		# --lift_skirt 1 (lagoon v8, 13 Dec): the maker's mesh reaches below its origin (a foot skirt, ~4 cm on a 17 cm brain = 23 % of its height)
 		# and the seat sinks 1 cm, so a low dome had ~30 % of its vertices in the rock (coherence lead: <= 15 %). Lifted along the seat normal by
