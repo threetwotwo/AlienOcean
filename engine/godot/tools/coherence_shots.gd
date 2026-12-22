@@ -33,6 +33,7 @@
 ##      AO_COH_LUT=<strip.png> (style A refine, 12 Dec): a palette-discipline LUT built by tools/palette_lut.py, set as the game
 ##      Environment's adjustment_color_correction (tonemap.glsl applies it last, in sRGB). A lever under test; the look thread moves
 ##      it into world_root once it passes. N*N x N strip, slice = blue along x, red within a slice, green down.
+## 0.7.1 (22 Dec): AO_COH_CAMS=<json> adds cameras of your own, [{name, at, look, fov}] in layout coordinates: a close look at one spot.
 ## 0.9.0 (22 Dec, key frame lead): run it with --fixed-fps 5. The run-up (AO_COH_SWIM seconds of game) then takes 30 drawn frames, not 90:
 ##   the simulation still steps at 60 Hz (12 steps a frame), only the pictures nobody keeps are fewer. From the hold on, time runs at
 ##   1/15 s a frame as before, whatever the flag says (sway, caustics and TAA settle as they always did). --fixed-fps 15 works as it did.
@@ -175,6 +176,9 @@ func _wait_ready() -> void:
 		all = (all if kp == "1" else all.filter(func(v): return v[0] in kp.split(",", false))) + rv
 		var jf := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log, " ")); jf.close()
 		print("COH roam views ", rv.size())
+	var cams := OS.get_environment("AO_COH_CAMS")
+	if cams != "":
+		for c in JSON.parse_string(FileAccess.get_file_as_string(cams)): all.append([String(c.name), "fixed", g._dress.to_world(c.at), g._dress.to_world(c.look), float(c.fov)])
 	if OS.get_environment("AO_COH_NOGI") == "1":   # every roam view once more at the end with the bounce light (SDFGI) off: is a dark place dark because its probes hold nothing?
 		for v in all.duplicate():
 			if String(v[0]).begins_with("r") and roam != "": all.append([v[0] + "_nogi"] + v.slice(1))
