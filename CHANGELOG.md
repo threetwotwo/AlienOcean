@@ -4,6 +4,11 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Big corals grown from scratch: staghorn, table, sea fan (22 Dec, hero corals thread)
+- New makers in engine/godot/tools/reef/kit/: hero_staghorn.py, hero_table.py, hero_fan.py, hero_export.py (checks + game pieces), hero_far.py (four far levels built from the coral's own lines); hero_pillar.py is a draft.
+- 2 m from the eye a staghorn's polyps are real shapes that rise out of the arm (<piece>_near.glb; look/coral_near.gdshaderinc, dress_cell.gd). Pieces without such a file draw as before.
+- Pieces are locked but no level uses them yet; the reef thread's build places them. They supersede the kf_staghorn_*_v93/v109, kf_table_c4_v112 and kf_fan_*_v80/v81 pieces there.
+
 ## Tools for outer islands, meadows and swimmer views (22 Dec, "Make the reef look good from anywhere")
 - Tools only: nothing in the game changes. The layout they made (0.5.1: the final rocks, 133 outer heads in 30 islands, ground for 15 meadows) is in project files plans/look/roam/layout_051/; the floor thread builds the sand on it, then the reef thread the corals.
 - tools/worldmaker/grow_islands.js: a tower never stands alone (it reads as a stacked cairn) and an island has at most one; it uses every head of the final rock set; where a rock stands in the layout more than once, the largest copy counts; the new heads are written behind the manifest's last item.
