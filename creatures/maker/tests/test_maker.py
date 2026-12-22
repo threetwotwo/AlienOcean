@@ -1043,6 +1043,8 @@ def test_upper_jaw_protrudes_with_the_gape(tmp_path):
     assert 0 < t < g and s[0] < 0 and s[1] < 0                       # the maxilla turns less than the jaw; the premaxilla goes forward, down
     R = pose_head.protrusion_check(C, V, rec); assert R['UJ1_pass'], R
     assert not pose_head.protrusion_check(dict(C, rig_fault='no_upper_jaw'), V, rec)['UJ1_pass']
+    bad = pose_head.protrusion_check(dict(C, rig_fault='lip_rows_held'), V, rec)       # UJ2: the slide is shared by the lip's rows, not one row's
+    assert R['UJ2_pass'] and bad['UJ2_lip_skin_stretch'] > 1.2 * R['UJ2_lip_skin_stretch'], (R, bad)
     S = pose.stress(C, V, rec, gape_steps=[10, g], flare_steps=())
     assert all(S['gape'][d]['new_crossings'] == 0 and S['gape'][d]['flipped'] == 0 for d in (10, g)), S['gape']
     bl = rig.bones(C, V, rec); W, _ = rig.weights(C, V, rec); names = [b['name'] for b in bl]
