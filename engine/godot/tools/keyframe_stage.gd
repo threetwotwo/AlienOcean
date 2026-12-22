@@ -120,9 +120,10 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 	var skin := Shader.new(); skin.code = code; var cast := Shader.new(); cast.code = code.replace("cull_back", "cull_front").replace("NORMAL * 0.009", "NORMAL * 0.001")
 	var glass := GDScript.new(); glass.source_code = FileAccess.get_file_as_string(file.get_base_dir().path_join("film.gd")); glass.reload()
 	var air := Shader.new(); air.code = glass.get_script_constant_map().CODE; var films := {}   # the dome fades out before it meets the bands; the bubbles are clear with a bright rim
-	for k in ["film", "film_b", "bubbles"]:
+	for k in ["film", "film_b", "film_rim", "bubbles"]:
 		var m := ShaderMaterial.new(); m.shader = air; m.render_priority = 3; films[k] = m   # over the underwater view
 	films.film.set_shader_parameter("faded", 1.0); films.bubbles.set_shader_parameter("base", 0.10); films.bubbles.set_shader_parameter("edge", 0.95); films.bubbles.set_shader_parameter("power", 1.8)
+	films.film_rim.set_shader_parameter("base", 0.16); films.film_rim.set_shader_parameter("edge", 0.85); films.film_rim.set_shader_parameter("power", 1.6)   # the rounded edge of the glass
 	var caster := ShaderMaterial.new(); caster.shader = cast; var kinds := {}
 	for k in GIRL_KIND:
 		var m := ShaderMaterial.new(); m.shader = skin; kinds[k] = m; var v: Array = GIRL_KIND[k]
@@ -134,10 +135,14 @@ func _girl(h: Node3D, file: String, at: Transform3D) -> void:
 		a[Mesh.ARRAY_CUSTOM0] = f.get_buffer(int(p.n) * 16).to_float32_array(); a[Mesh.ARRAY_INDEX] = f.get_buffer(int(p.t) * 12).to_int32_array()
 		var mesh := ArrayMesh.new(); mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
 		var caster_idx := f.get_buffer(int(p.get("s", 0)) * 12).to_int32_array()   # a coarser form for her shadow
+		if p.name == "lampspot":   # a small shadowless lamp inside her visor; the marker triangle knows which way her face looks (lamp.txt: energy, m in front, m up, reach)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var t := FileAccess.get_file_as_string(file.get_base_dir().path_join("lamp.txt")).split_floats(" ", false)
+			var lamp := OmniLight3D.new(); lamp.light_color = Color(1.0, 0.97, 0.93); lamp.light_specular = 0.0; lamp.omni_attenuation = 0.7; lamp.light_energy = t[0]; lamp.omni_range = t[3]
+			lamp.position = at * (v[0] + (v[1] - v[0]).cross(v[2] - v[0]).normalized() * t[1] + (v[2] - v[0]).normalized() * t[2]); h.add_child(lamp); continue
 		var see_through: bool = String(p.name).begins_with("film") or p.name == "bubbles"
-		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = films.get(p.name, films.film_b) if see_through else kinds[p.kind]
+		var mi := MeshInstance3D.new(); mi.mesh = mesh; mi.transform = at; mi.material_override = films[String(p.name).rstrip("01") if "rim" in p.name else p.name if films.has(p.name) else "film_b"] if see_through else kinds[p.kind]
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; h.add_child(mi)
-		if see_through: continue
+		if see_through or p.name == "catch": continue   # glass and the glint in her eye throw no shadow
 		# the far side of each closed piece casts her shadow, or the soft sun filter finds the lit skin itself and draws dots on it
 		var low := mesh
 		if not caster_idx.is_empty():
