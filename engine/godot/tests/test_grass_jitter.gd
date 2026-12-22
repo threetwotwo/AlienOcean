@@ -46,14 +46,14 @@ func _run() -> void:
 	var fault := "stepped" in OS.get_cmdline_user_args()
 	var bad := {}   # style -> true where a rate fails its limit
 	var rows := []
-	for st: String in ["nemo", "nemo_tile"]:   # the straps' push, and the tile blades' bend (22 Dec)
+	for st: String in ["nemo", "nemo_tile", "ribbon"]:   # the straps' push, the tile blades' bend, the ribbons' curve (22 Dec)
 		for hz: float in [30.0, 60.0, 120.0, 144.0]:
 			var ref := _swim(st, hz, false, true)
 			var got := _swim(st, hz, true, not fault)
 			var r99: float = got.p99 / maxf(ref.p99, 1e-6); var rmax: float = got.max / maxf(ref.max, 1e-6)
 			rows.append({"style": st, "hz": hz, "p99_mm": snappedf(got.p99, 0.01), "ref_p99_mm": snappedf(ref.p99, 0.01), "ratio_p99": snappedf(r99, 0.01), "ratio_max": snappedf(rmax, 0.01)})
 			if r99 > RATIO or rmax > RATIO: bad[st] = true
-	var verdict := bad.size() == 2 if fault else bad.is_empty()   # the planted fault must be caught in both styles
+	var verdict := bad.size() == 3 if fault else bad.is_empty()   # the planted fault must be caught in every style
 	print(("PASS" if verdict else "FAIL"), " J1 grass no-jitter", (" (fault stepped: caught)" if fault and verdict else ""), " ", rows)
 	# J2: a tile blade keeps its length however far it is bent, and the CPU curve above is the shader's (same numbers in both sources)
 	var worst := 0.0
@@ -67,4 +67,16 @@ func _run() -> void:
 		if not needle in src: gone.append(needle)
 	var j2 := worst < 0.005 and gone.is_empty()
 	print("PASS" if j2 else "FAIL", " J2 tile blade bend: length off by at most %.4f; shader and check differ in %s" % [worst, gone])
-	quit(0 if verdict and j2 else 1)
+	# J3: the same two questions for a ribbon: it keeps its length however far it hangs or is pushed, and both sources hold one curve
+	var far := 0.0
+	for m in 24:
+		var foot := Vector2(0.4, 0.1); var tip := Vector2(0.09 * m, 0.3); var push := Vector2(-0.05 * m, 0.02 * m); var len_ := 0.0
+		for i in 64: len_ += GrassField.ribbon_pos(foot, tip, push, (i + 1) / 64.0).distance_to(GrassField.ribbon_pos(foot, tip, push, i / 64.0))
+		far = maxf(far, absf(len_ - 1.0))
+	var rs := FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc"); var off := []
+	for needle in ["uniform float bow = %s;" % GrassField.RIBBON_BOW, "uniform float foot_share = %s;" % GrassField.RIBBON_FOOT, "float s = mix(foot_share, 1.0, pow(h, bow));", "(d0 * (1.0 - h) + d1 * h) * (h / (0.62 * L)), 1.7, 2.35)", "d0 += q * 0.6; d1 += q;", "s * s * (3.0 - 2.0 * s) * L * 1.6 * clamp(p.w / 0.3, 0.0, 1.0)",
+			"root + dir_of(mix(foot, tip, 0.45)) * L * 0.92", "0.173927 * (dir_of(lean(h * 0.069432"]:
+		if not needle in rs: off.append(needle)
+	var j3 := far < 0.03 and off.is_empty()
+	print("PASS" if j3 else "FAIL", " J3 ribbon curve: length off by at most %.4f; shader and check differ in %s" % [far, off])
+	quit(0 if verdict and j2 and j3 else 1)
