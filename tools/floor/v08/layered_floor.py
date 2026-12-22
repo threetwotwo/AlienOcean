@@ -540,6 +540,10 @@ def build(man, pdir, out, res=0.05, bounds=None, seed=1, knolls='drop', log=prin
         z = z - P['scour_h'] * np.clip(h_near / 0.8, 0.3, 1.0) * (1 - side) * np.exp(-((d_rock - P['scour_at']) / P['scour_w']) ** 2)
         z = z + 1.5 * np.clip(n_(P['lap_m'], P['lap_h']), -0.15 * P['lap_h'], None) * np.exp(-(d_rock / 0.3) ** 2)
         z = z + sstep(1.0, 0.5, d_rock) * (ndimage.gaussian_filter(z, 0.10 / res) - z)
+        # a living coral keeps the rock it stands on clear: no bank over a hard seat (R16)
+        seat = np.zeros(z.shape, bool)
+        for q in feet: seat[q[2]] = True
+        over = np.where(ndimage.binary_dilation(seat, iterations=2) & (top > -1), np.clip(z - (top - 0.02), 0, 0.3), 0); z = z - np.maximum(over, ndimage.gaussian_filter(ndimage.maximum_filter(over, int(0.25 / res) | 1), 0.08 / res))
     log(f'layers: pavement + veneer, {nslab} slabs from {len(hills)} free colonies, {len(M)} mounds ({time.time()-t0:.0f} s)')
     # L1 rubble as aprons (critic r1: no loose scatter): each break drops a CLUSTER of 5-9 pieces in three sizes (head, fist, knuckle),
     # the biggest against the rock, which settles as one along the current and slope (rubble_rule v11 settle law) and is kept only
