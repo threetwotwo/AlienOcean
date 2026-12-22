@@ -4,6 +4,13 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Fins and tail that grow out of the body (23 Dec, fish thread)
+- Fin bases had slipped back since 12 Dec: the style dropped the skin sheath, and a join fix of 22 Dec cancelled the soft foot of 5 Dec. A fin's foot now wears the skin's colour, stripes, silver and gloss, its rays rise out of it (maps.py RAY_RISE), and a side fin's facing starts as the skin's own (export_glb.py foot_normals).
+- The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
+- New checks JN1 (rays do not start at a cut line) and JN2 (stalk height), each with its planted fault, so neither can slip back unseen.
+- Gills: arches and filaments behind the cover, lit as they are with the cover lifted (interior.py gills); they were a brown hole.
+- Teeth: fewer, less even. A black fish stays black all over. Under a roof of rock no noon light bounces off the sand onto the fish (water_roof).
+
 ## The first cave fish, and a golder snapper (22 Dec, fish thread)
 - Light organs: a record's `light_organ` puts a glowing pocket on the skin (maker light_organ.py, export material `glow`), at every distance level. The game lights it (creature_school.gdshader organ_*), blinks it and puts a hushed school out one by one (fish/head_motion.gd light(), hush). Test S36.
 - Flashlight fish (anomalops_katoptron_nemo r1_dec22) and glassy sweeper (parapriacanthus_ransonneti_nemo r1_dec22): traced from their own photos.
