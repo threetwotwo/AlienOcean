@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Game floor 0.2.0 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
+"""Game floor 0.3.0 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
 
 The ceiling frame (plans/look/keyframe_parity_dec22) stands on floor 0.8.0; the game drew its own smooth sand tiles (LG_floor_*). This lays
 the built floor over the level's ground, so the plates, the rubble and the sand they sit in keep the heights they were built at:
@@ -17,7 +17,7 @@ The yaw comes from the dress manifest's match_sun_hour through SkyClock; print i
 whose manifest version or anchor differs from the dress it builds.
 
 Usage: python3 tools/floor/game_floor.py --floor DIR --manifest engine/godot/world_dress/lagoon_v8.json --level engine/godot/assets/world/lagoon_base
-       --pieces <style piece dir> --yaw DEG --out DIR [--generator layered_floor.py's folder]
+       --pieces <style piece dir> --yaw DEG --out DIR [--generator layered_floor.py's folder] [--shed <coral rubble kit>]
 Needs numpy, scipy, trimesh.
 """
 import argparse, glob, json, math, os, re, sys, time
@@ -25,7 +25,7 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import Delaunay
 
-VERSION = '0.2.0'
+VERSION = '0.3.0'
 CELL = 0.4            # m: the level tiles' own vertex spacing
 LEVELS = 4            # 0.4, 0.2, 0.1, 0.05 m
 EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds
@@ -69,19 +69,26 @@ class Level:
 
 
 def rock_fit(G, W, lev, LF, man, pieces):
-    """Layout grid: what to add to the level ground so each rock's foot keeps the height relation it was built with."""
+    """Layout grid: what to add to the level ground so each rock's foot keeps the height relation it was built with; also the rocks as laid out."""
     kinds = tuple(man.get('rock_kinds', LF.P['rock_kinds'])); X, Z = W.to_world(G.X, G.Y); lg = lev.at(X, Z)
-    num = np.zeros_like(lg); den = np.zeros_like(lg); cache = {}
+    num = np.zeros_like(lg); den = np.zeros_like(lg); cache = {}; laid = []
     for it in man['items']:
         p = it['p']
         if not p.startswith(kinds) or 'skirt' in p.lower() or KNOLL in it.get('role', ''): continue
-        if p not in cache: cache[p] = LF.load_glb(os.path.join(pieces, p + '.glb'))
-        V, F = cache[p]; top, base = LF.raster_rock(G, [(LF.place(V, it), F)])
+        if p not in cache: cache[p] = LF.load_glb(os.path.join(pieces, p + '.glb')) + (LF.load_glb.colours,)
+        V, F, C = cache[p]; laid.append((LF.place(V, it), F, C)); top, base = LF.raster_rock(G, [laid[-1][:2]])
         foot = (top > 0.02) & (base < 0.25)
         if not foot.any(): continue
         w = sstep(FIT_M, 0.0, ndimage.distance_transform_edt(~foot) * G.r)
         ox, oz = W.to_world(*it['at'][:2]); num += w * (lev.at([ox], [oz])[0] - lg); den += w
-    return num / np.maximum(den, 1.0)
+    return num / np.maximum(den, 1.0), laid
+
+
+def rock_colour(laid):
+    """(x, y) -> the paint of the rock foot nearest to it."""
+    from scipy.spatial import cKDTree
+    P = np.vstack([v for v, _, _ in laid]); C = np.vstack([c for _, _, c in laid]); m = P[:, 2] < 0.8; T = cKDTree(P[m][:, :2]); C = C[m]
+    return lambda x, y: np.median(C[T.query([x, y], k=12)[1]], 0)
 
 
 def lay_loose(G, LF, man, pieces, bed, rock):
@@ -157,16 +164,32 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--floor', required=True); ap.add_argument('--manifest', required=True); ap.add_argument('--level', required=True)
     ap.add_argument('--pieces', required=True); ap.add_argument('--yaw', type=float, required=True); ap.add_argument('--out', required=True)
+    ap.add_argument('--shed', default='', help="coral rubble kit folder: rubble grown from the corals above it (shed_rubble.py) in place of the built floor's stones and the LOOSE items")
     ap.add_argument('--generator', default=os.path.dirname(os.path.abspath(__file__)))
-    a = ap.parse_args(); t0 = time.time(); sys.path.insert(0, a.generator)
+    a = ap.parse_args(); t0 = time.time(); sys.path[:0] = [a.generator, os.path.dirname(os.path.abspath(__file__))]
     import trimesh, layered_floor as LF
     man = json.load(open(a.manifest)); rep = json.load(open(os.path.join(a.floor, 'report.json'))); fz = np.load(os.path.join(a.floor, 'fields.npz'))
     if rep['manifest'] != man['version']: sys.exit(f"floor was built on layout {rep['manifest']}, the manifest is {man['version']}: rebuild it")
     os.makedirs(a.out, exist_ok=True)
     G = LF.Grid(tuple(float(v) for v in fz['bounds']), float(fz['res'])); W = World(man, a.yaw); lev = Level(a.level)
-    fit = rock_fit(G, W, lev, LF, man, a.pieces)
+    fit, laid = rock_fit(G, W, lev, LF, man, a.pieces)
+    sand = fz['z'].astype(float); hard = {}
+    for nm in ('plates',) if a.shed else ('plates', 'rubble'):
+        m = list(trimesh.load(os.path.join(a.floor, nm + '.glb'), process=False).geometry.values())[0]; v = np.asarray(m.vertices)
+        hard[nm] = (np.c_[v[:, 0], -v[:, 2], v[:, 1]], np.asarray(m.faces), np.asarray(m.visual.vertex_colors) / 255.0)
+    plate = LF.raster_rock(G, [hard['plates'][:2]])[0]; rock, under = LF.raster_rock(G, [r[:2] for r in laid]); extra = {}
+    cams = [c for c in list(man.get('cams', {}).values()) + list(man.get('cams_v8', {}).values()) if isinstance(c, dict) and 'at' in c]
+    if a.shed:
+        import shed_rubble as SH
+        shed = SH.aprons(G, LF, man, a.pieces, a.shed, sand, plate, rock, np.where(rock > -5, under, 9.0), rock_colour(laid), [c['at'] for c in cams], [c['look'] for c in cams], KNOLL)
+        sand = sand + shed['swell']; hard['coral_rubble'] = (shed['V'], shed['F'], shed['C']); extra = dict(shed_version=SH.VERSION, shed_piles=len(shed['piles']), shed_pieces=len(shed['pieces']), shed_checks=SH.checks(shed))
+        json.dump(shed['pieces'], open(os.path.join(a.out, 'coral_rubble_pieces.json'), 'w'))
+    bed = np.maximum(sand, plate)
+    if not a.shed:
+        loose = lay_loose(G, LF, man, a.pieces, bed, rock)
+        if loose: hard['coral_rubble'] = loose[:3]; extra = dict(loose_moved_m=[round(float(v), 3) for v in (loose[3].min(), np.median(loose[3]), loose[3].max())])
     edge = sstep(0, EDGE_M, np.minimum(np.minimum(G.X - G.x0, G.x1 - G.X), np.minimum(G.Y - G.y0, G.y1 - G.Y)))
-    D = edge * (fz['z'].astype(float) + fit)                                 # what the floor adds to the level ground, layout grid
+    D = edge * (sand + fit)                                 # what the floor adds to the level ground, layout grid
     def ground(X, Z):
         x, y = W.to_layout(np.asarray(X, float), np.asarray(Z, float)); i, j = G.ij(x, y)
         return lev.at(X, Z) + ndimage.map_coordinates(D, [i, j], order=1, mode='constant', cval=0.0)
@@ -176,7 +199,7 @@ def main():
     B = np.array([lev.tiles[t] for t in rep_t]); X0, Z0, X1, Z1 = B[:, 0].min(), B[:, 1].min(), B[:, 2].max(), B[:, 3].max()
     h = CELL / 2 ** (LEVELS - 1); xs = np.arange(int(round((X1 - X0) / h)) + 1) * h + X0; zs = np.arange(int(round((Z1 - Z0) / h)) + 1) * h + Z0
     XX, ZZ = np.meshgrid(xs, zs); H = ground(XX, ZZ)
-    eyes = [c['at'] for c in list(man.get('cams', {}).values()) + list(man.get('cams_v8', {}).values()) if isinstance(c, dict) and 'at' in c]
+    eyes = [c['at'] for c in cams]
     lx, ly = W.to_layout(XX, ZZ); de = np.min([np.hypot(lx - e[0], ly - e[1] - 2.0) for e in eyes], 0)   # 2 m in front: what a camera at 1 m sees
     keep = sand_points(H, X0, Z0, TOL[0] + (TOL[1] - TOL[0]) * sstep(*TOL_R, de))
     J, I = np.nonzero(keep); P2 = np.c_[xs[I], zs[J]]; T = Delaunay(np.c_[I, J].astype(float)).simplices
@@ -200,16 +223,10 @@ def main():
     tri = Delaunay(P2); lin = LinearNDInterpolator(tri, V[:, 1])
     # hard pieces: the same lift as the sand they were built in
     out = dict(version=VERSION, builder=rep['version'], manifest=man['version'], anchor=[*W.o.tolist()], yaw_deg=round(a.yaw, 4), replaces=rep_t, sand=files,
-               drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=['plates.glb', 'rubble.glb'], sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
-    top = {}; bed = fz['z'].astype(float)
-    for nm in ('plates', 'rubble'):
-        m = list(trimesh.load(os.path.join(a.floor, nm + '.glb'), process=False).geometry.values())[0]; v = np.asarray(m.vertices)
-        top[nm] = (np.c_[v[:, 0], -v[:, 2], v[:, 1]], np.asarray(m.faces), np.asarray(m.visual.vertex_colors) / 255.0)
-    bed = np.maximum(bed, LF.raster_rock(G, [top['plates'][:2]])[0]); loose = lay_loose(G, LF, man, a.pieces, bed, fz['rock_top'].astype(float))
-    if loose: top['coral_rubble'] = loose[:3]; out['hard'].append('coral_rubble.glb'); out['loose_moved_m'] = [round(float(v), 3) for v in (loose[3].min(), np.median(loose[3]), loose[3].max())]
-    for nm, (Vl, F, C) in top.items():
+               drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
+    for nm, (Vl, F, C) in hard.items():
         x, y, zb = Vl.T; wx, wz = W.to_world(x, y)
-        fi = G.sample(D - fz['z'].astype(float), x, y)          # fit (edge weight 1 here)
+        fi = G.sample(D - sand, x, y)          # fit (edge weight 1 here)
         Vw = np.c_[wx, zb + lev.at(wx, wz) + fi, wz]
         if nm == 'plates': F, out['pinholes_closed'] = close_pinholes(Vw, F)
         write(os.path.join(a.out, nm + '.glb'), Vw, F, C, None, 'rock_' + nm)
@@ -217,7 +234,7 @@ def main():
         # floating edge: each stone's lowest point, each plate's whole foot ring, over the drawn sand (positive = air under it)
         _, one = np.unique(Vl.round(5), axis=0, return_inverse=True); one = one.ravel(); lab = trimesh.graph.connected_component_labels(one[F][:, [0, 1, 1, 2]].reshape(-1, 2), node_count=one.max() + 1)[one]
         gap = Vw[:, 1] - lin(Vw[:, 0], Vw[:, 2])
-        if nm == 'coral_rubble': gap = np.minimum(gap, zb - np.maximum(G.sample(bed, x, y), G.sample(fz['rock_top'].astype(float), x, y)))   # it may lie on a plate or a rock
+        if nm == 'coral_rubble': gap = np.minimum(gap, zb - np.maximum(G.sample(bed, x, y), G.sample(rock, x, y)))   # it may lie on a plate or a rock
         lo = ndimage.minimum(gap, lab, np.arange(lab.max() + 1))
         if nm == 'plates': lo = gap[np.unique(np.concatenate(boundary_loops(F)))]     # a plate's open ring is its buried foot
         out['checks'][nm + '_float_max_m'] = round(float(np.nanmax(lo)), 4); out['checks'][nm + '_float_over_1cm'] = int((lo > 0.01).sum()); out['checks'][nm + '_edges'] = int(len(lo))
@@ -225,7 +242,8 @@ def main():
     rng = np.random.default_rng(1); k = rng.integers(0, H.size, 200000); e = np.abs(lin(XX.ravel()[k], ZZ.ravel()[k]) - H.ravel()[k]); near = de.ravel()[k] < TOL_R[0]
     out['checks'].update(sand_err_near_p99_m=round(float(np.nanpercentile(e[near], 99)), 4), sand_err_p99_m=round(float(np.nanpercentile(e, 99)), 4), fit_max_m=round(float(np.abs(fit).max()), 3),
                          edge_step_max_m=round(float(max(np.abs(H[0] - lev.at(xs, zs[0] + 0 * xs)).max(), np.abs(H[-1] - lev.at(xs, zs[-1] + 0 * xs)).max(), np.abs(H[:, 0] - lev.at(xs[0] + 0 * zs, zs)).max(), np.abs(H[:, -1] - lev.at(xs[-1] + 0 * zs, zs)).max())), 5))
-    out['views'] = rep['checks']['views']; out['added_tris'] = out['sand_tris'] + out['plates_tris'] + out['rubble_tris'] - out['replaced_tris']   # the coral rubble was drawn before, too; out['secs'] = round(time.time() - t0)
+    # the dress's kf_coral_rubble (80,000 triangles) was drawn before and is not now
+    out['views'] = rep['checks']['views']; out['added_tris'] = sum(v for k, v in out.items() if k.endswith('_tris') and k != 'replaced_tris') - out['replaced_tris'] - 80000; out['secs'] = round(time.time() - t0)
     json.dump(out, open(os.path.join(a.out, 'floor.json'), 'w'), indent=1); print(json.dumps(out, indent=1))
 
 
