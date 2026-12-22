@@ -1,6 +1,7 @@
-## Layered floor 0.2.0 (lagoon floor thread, 22 Dec 2026): the built lagoon floor (tools/floor/layered_floor.py: sand with relief, limestone
-## plates, rubble) in place of the level's smooth sand tiles, from a pack written by tools/floor/game_floor.py. Off unless GameRoot is told
-## (AO_FLOOR_LAYERS=1, or a pack folder).
+## Layered floor 0.3.0 (lagoon floor thread, 22 Dec 2026): the built lagoon floor (tools/floor/layered_floor.py: sand with relief, limestone
+## plates, rubble) in place of the level's smooth sand tiles, from a pack written by tools/floor/game_floor.py. The lagoon's floor
+## since 22 Dec (won blind against the plain sand, closer to the Blender key frame in 5 of 6 calls). AO_FLOOR_LAYERS=0 = the level's plain sand again;
+## a pack folder = that pack.
 ##   - sand_*.glb   drawn in the level's own ground material; the level tiles it covers are taken out;
 ##   - plates.glb, rubble.glb, coral_rubble.glb   hard pieces in the dress rocks' material (DressCell.rock_material), vertex paint + near grain;
 ##   - every piece collides with its own drawn mesh (the pack is exact to 5 cm where it matters; no second set of shapes to drift).
@@ -16,15 +17,20 @@ var stats := {"tris": 0, "replaced": 0}
 var _level: Node3D = null
 var _hard: Node3D = null
 
-## The pack folder asked for by AO_FLOOR_LAYERS ("" = off).
+## The pack folder to lay ("" = off, AO_FLOOR_LAYERS=0).
 static func wanted() -> String:
 	var e := OS.get_environment("AO_FLOOR_LAYERS")
-	return "" if e in ["", "0", "off"] else (DEFAULT_DIR if e == "1" else e)
+	return "" if e in ["0", "off"] else (DEFAULT_DIR if e in ["", "1"] else e)
+
+## Is there something for the pack to replace: its own layout's dress, on the level's sand tiles? (another layout, the flat floor: no, and that is no fault)
+static func fits(st: Dictionary, lagoon: Node3D, dress: DressCell) -> bool:
+	return String(dress.manifest.get("name", "")) == String(st.get("layout", "")) and lagoon.find_child(String(st.replaces[0]), true, false) != null
 
 ## Lays the pack in dir under lagoon. null (and the level's floor untouched) when the pack is missing or was built for another layout.
 static func lay(dir: String, lagoon: Node3D, dress: DressCell, ground: Material) -> LayeredFloor:
 	var st: Dictionary = DressCell.load_manifest(dir.path_join("floor.json"))
 	if st.is_empty(): push_error("LayeredFloor: no floor pack in " + dir); return null
+	if not fits(st, lagoon, dress): return null
 	var o: Array = st.anchor
 	var off := dress.anchor_xform.origin.distance_to(Vector3(o[0], o[1], o[2]))
 	var turn := absf(wrapf(rad_to_deg(dress.anchor_xform.basis.get_euler().y) - float(st.yaw_deg), -180.0, 180.0))

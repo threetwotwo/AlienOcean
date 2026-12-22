@@ -320,10 +320,11 @@ const GROUND_MASK := 1
 ## drop_kinds (sand skirts), drop_role (stand-in knolls) and drop_pieces (loose rubble, laid again on it) are not built; and since it was built round rocks standing on the level's
 ## ground, everything but the hard-seated colonies and the grass is seated on that (LayeredFloor.LEVEL_GROUND), as are the cameras.
 var layered_floor := {}
-## Before build(). The painted sand film at a piece's foot goes too: it is a level band over the level's ground, and this floor has relief (under
-## the key ledge the sand lies 15 cm lower, and the band hung over it as a pale wall).
+## Before build(). The painted sand film at a ROCK's foot goes too (seat() leaves its seat_y unset): it is a level band over the level's ground, and
+## this floor has relief (under the key ledge the sand lies 15 cm lower, and the band hung over it as a pale wall). A coral keeps its film: it is seated
+## on the very ground its foot meets (22 Dec: without it the near staghorns went from cream to grey-teal, and a small brain coral showed bright orange).
 func stand_on(stamp: Dictionary) -> void:
-	layered_floor = stamp; skirt_k = 0.0; _seabed.set_shader_parameter("skirt_k", 0.0)
+	layered_floor = stamp
 
 func _seat_mask(e: Dictionary) -> int:
 	return GROUND_MASK if layered_floor.is_empty() or e.kind == "grass" or String(e.item.get("seat", "")) == "hard" else LayeredFloor.LEVEL_GROUND
@@ -369,7 +370,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 			var uy: float = under.position.y + float(moved.get(under.rid, 0.0))
 			if uy > gy: gy = uy; hit = under
 		var dy := (gy - sink - bb.position.y) if keep else (gy + float(e.item.at[2]) - h.global_position.y)
-		if e.kind != "skirt" and e.kind != "grass":   # the sand it was seated on, for the sediment skirt
+		if e.kind != "skirt" and e.kind != "grass" and (layered_floor.is_empty() or e.kind != "rock"):   # the sand it was seated on, for the sediment skirt
 			for mi in h.find_children("*", "MeshInstance3D", false, false): (mi as MeshInstance3D).set_instance_shader_parameter("seat_y", gy)
 		h.global_position.y += dy; rep.seated += 1; rep.dy.append(snappedf(dy, 0.001)); moved[h.get_node("Body").get_rid()] = dy
 		e["seat_rid"] = hit.rid; e["seat_probe"] = probe

@@ -228,23 +228,26 @@ on purpose (the critic asked for a broad band); lever band outer edge.
   but the form is wrong. R4: the superellipsoid METHOD is the root (same fault twice) -> reuse 0.10's frag_piece/branch_piece forms,
   band from rock feet only (not crags), D max ~15 cm, cover only in the first 0.4 m. Ask Fable before another rubble round.
 
-## The floor in the game (game_floor.py 0.3.1, 22 Dec 2026)
+## The floor in the game (game_floor.py 0.3.2, 22 Dec 2026)
 Key frame parity (project files plans/look/keyframe_parity_dec22/PLAN.md): the ceiling stands on floor 0.8.0, the game drew its smooth sand tiles.
 - Build (the 0.8.0 generator is commit 320203a; put its tools/floor in a folder of its own, FLOOR08 below):
       python3 FLOOR08/layered_floor.py engine/godot/world_dress/lagoon_v8.json <style_nemo pieces> --out /tmp/floor08 --knolls drop --bounds=-19,-8,24,40
       godot --headless --path engine/godot --script "$PWD/tools/floor/print_yaw.gd" -- res://world_dress/lagoon_v8.json      # -> --yaw
       python3 tools/floor/game_floor.py --generator FLOOR08 --floor /tmp/floor08 --manifest engine/godot/world_dress/lagoon_v8.json \
           --level engine/godot/assets/world/lagoon_base --pieces <style_nemo pieces> --yaw 53.1744092 --out engine/godot/assets/world/lagoon_floor
-- Game: AO_FLOOR_LAYERS=1 (world_dress/layered_floor.gd; off by default). Rebuild the pack whenever lagoon_v8.json changes version: the game refuses a stale one.
+- Game: on for lagoon_v8 (world_dress/layered_floor.gd); AO_FLOOR_LAYERS=0 = the level's plain sand, a folder = that pack. Rebuild the pack whenever lagoon_v8.json changes version: the game refuses a stale one.
 - Heights: level ground + built height + rock fit (a rock is rigid and seated at its origin, so its foot keeps the level height of its origin; max 4.4 cm).
 - floor_hard is NOT drawn as rock: with plates.glb present the rig draws it as coarse sand (rig_floor.py pavc = hashc), so the pavement seen in the ceiling is
   the plates. Its heights are in the sand. The rig's coarse-sand tint (key view 42 % of the floor) has no counterpart in the game's sand paint yet.
 - Pack for layout 0.4.26: key view pavement .271, rubble .029 (ceiling .317, .026; bar 20 %); sand within 3 mm near the cameras; no stone or plate rim over
-  the sand; colonies on hard ground 26 of 26; 293k triangles more than the nine tiles it replaces. Checked by engine/godot/tests/test_layered_floor.gd.
+  the sand; colonies on hard ground 26 of 26; 250k triangles more than the nine tiles it replaces. Checked by engine/godot/tests/test_layered_floor.gd.
 - 0.2.0, from the first key frame: (1) kf_coral_rubble (laid on the old sand banks) hung in the air under the key ledge: its 56 pieces are laid again one by
   one on this floor (coral_rubble.glb) and the dress item is not built; the float check covers them; (2) the rocks' painted sand film (seat_y, a level band)
   hung over the lower sand as a pale wall: off with this floor; (3) faceted sand on steep banks near the camera: normals of the drawn mesh instead of the
   5 cm field's, and the near error bar 4 -> 1 mm.
+- 0.3.2, from the blind pair it won: (1) bone-like bits on the gate's plate: 37 of the 56 loose coral pieces lie UNDER the built floor in the layout, so the
+  Blender frame never showed them; left out; (2) grey-teal staghorns, orange lump: the rocks' sand film had been switched off for the corals too; only rocks
+  lose it now. Open: the plate's edge reads as a decal (lip + drifted sand).
 - Two levers on top, each its own pack folder (AO_FLOOR_LAYERS=<folder>), neither in the shipped pack:
   --shed <coral rubble kit folder>: the rubble is broken coral under the colony that shed it (shed_rubble.py), in place of the dress's loose coral bits; the
       built floor's stones stay (the Blender frame has them). 182 pieces in 5 piles, 337k triangles added in all. Shape checks 5 of 6: creases over 60 / 30 deg

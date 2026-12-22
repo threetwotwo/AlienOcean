@@ -25,7 +25,7 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import Delaunay
 
-VERSION = '0.3.1'
+VERSION = '0.3.2'
 CELL = 0.4            # m: the level tiles' own vertex spacing
 LEVELS = 4            # 0.4, 0.2, 0.1, 0.05 m
 EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds
@@ -94,21 +94,24 @@ def rock_colour(laid):
 
 def lay_loose(G, LF, man, pieces, bed, rock):
     """The LOOSE items' pieces, each moved straight down (or up) onto the bed (sand or plate top, layout grid), BED of its height in it. A piece that
-    lies on a rock stays. -> V (layout), F, colours, how far each moved."""
+    lies on a rock stays; one that lies whole under the built floor in the layout (the Blender frame shows none of those) is left out. -> V (layout), F, colours, how far each moved."""
     import trimesh
-    Vs, Fs, Cs, dz = [], [], [], []; o = 0
+    Vs, Fs, Cs, dz = [], [], [], []; o = 0; under = 0
     for it in man['items']:
         if it['p'] not in LOOSE: continue
         V, F = LF.load_glb(os.path.join(pieces, it['p'] + '.glb')); C = LF.load_glb.colours; V = LF.place(V, it)
         _, one = np.unique(V.round(5), axis=0, return_inverse=True); one = one.ravel()          # a piece's hard edges split its vertices: weld to find pieces
-        lab = trimesh.graph.connected_component_labels(one[F][:, [0, 1, 1, 2]].reshape(-1, 2), node_count=one.max() + 1)[one]
+        lab = trimesh.graph.connected_component_labels(one[F][:, [0, 1, 1, 2]].reshape(-1, 2), node_count=one.max() + 1)[one]; gone = np.zeros(len(V), bool)
         for k in range(lab.max() + 1):
-            m = lab == k; v = V[m]; low = v[v[:, 2] < v[:, 2].min() + 0.3 * np.ptp(v[:, 2])]
+            m = lab == k; v = V[m]
+            if (v[:, 2] < G.sample(bed, v[:, 0], v[:, 1])).all(): gone |= m; under += 1; continue
+            low = v[v[:, 2] < v[:, 2].min() + 0.3 * np.ptp(v[:, 2])]
             b = G.sample(bed, low[:, 0], low[:, 1]); r = G.sample(rock, v[:, 0], v[:, 1])
             on_rock = np.median(r) > np.median(b) and np.median(v[:, 2] - r) > -0.02 and np.median(low[:, 2] - G.sample(rock, low[:, 0], low[:, 1])) < 0.03
             d = 0.0 if on_rock else float(np.median(b)) - BED * float(np.ptp(v[:, 2])) - float(v[:, 2].min()); V[m, 2] += d; dz.append(d)
-        Vs.append(V); Fs.append(F + o); Cs.append(C); o += len(V)
-    return (np.vstack(Vs), np.vstack(Fs), np.c_[np.vstack(Cs), np.ones(o)], np.array(dz)) if Vs else None
+        F = F[~gone[F[:, 0]]]; u, inv = np.unique(F, return_inverse=True)
+        Vs.append(V[u]); Fs.append(inv.reshape(-1, 3) + o); Cs.append(C[u]); o += len(u)
+    return (np.vstack(Vs), np.vstack(Fs), np.c_[np.vstack(Cs), np.ones(o)], np.array(dz), under) if Vs else None
 
 
 def sand_points(H, X0, Z0, tol):
@@ -203,7 +206,7 @@ def main():
     bed = np.maximum(sand, plate)
     if not a.shed:
         loose = lay_loose(G, LF, man, a.pieces, bed, rock)
-        if loose: hard['coral_rubble'] = loose[:3]; extra = dict(loose_moved_m=[round(float(v), 3) for v in (loose[3].min(), np.median(loose[3]), loose[3].max())])
+        if loose: hard['coral_rubble'] = loose[:3]; extra = dict(loose_buried=loose[4], loose_moved_m=[round(float(v), 3) for v in (loose[3].min(), np.median(loose[3]), loose[3].max())])
     edge = sstep(0, EDGE_M, np.minimum(np.minimum(G.X - G.x0, G.x1 - G.X), np.minimum(G.Y - G.y0, G.y1 - G.Y)))
     D = edge * (sand + fit)                                 # what the floor adds to the level ground, layout grid
     def ground(X, Z):
@@ -242,7 +245,7 @@ def main():
     drawn = np.full(H.shape, np.nan)
     tri = Delaunay(P2); lin = LinearNDInterpolator(tri, V[:, 1])
     # hard pieces: the same lift as the sand they were built in
-    out = dict(version=VERSION, builder=rep['version'], manifest=man['version'], anchor=[*W.o.tolist()], yaw_deg=round(a.yaw, 4), replaces=rep_t, sand=files,
+    out = dict(version=VERSION, builder=rep['version'], layout=man['name'], manifest=man['version'], anchor=[*W.o.tolist()], yaw_deg=round(a.yaw, 4), replaces=rep_t, sand=files,
                drop_kinds=['skirt'], drop_role=KNOLL, drop_pieces=list(LOOSE), hard=[nm + '.glb' for nm in hard], **extra, lag=bool(a.lag), sand_tris=int(n_sand), replaced_tris=7938 * len(rep_t), checks={})
     for nm, (Vl, F, C) in hard.items():
         x, y, zb = Vl.T; wx, wz = W.to_world(x, y)

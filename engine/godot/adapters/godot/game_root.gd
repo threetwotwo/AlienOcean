@@ -406,7 +406,7 @@ func _build_lagoon() -> void:
 	if dress_manifest != "":
 		var dress := DressCell.new(); dress.setup(dress_manifest, dress_pieces)
 		dress.ground_material = _ground
-		if LayeredFloor.wanted() != "": _floor = LayeredFloor.lay(LayeredFloor.wanted(), lagoon, dress, _ground)   # the built floor in place of the level's sand tiles (off by default)
+		if LayeredFloor.wanted() != "": _floor = LayeredFloor.lay(LayeredFloor.wanted(), lagoon, dress, _ground)   # the built floor in place of the level's sand tiles (AO_FLOOR_LAYERS=0 = off)
 		lagoon.add_child(dress); dress.build()
 		_dress = dress
 
