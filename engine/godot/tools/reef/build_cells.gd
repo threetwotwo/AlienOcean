@@ -17,11 +17,11 @@ const END := 80.0                     # the live morph band's far edge: no colon
 const RIGID_R := 0.25                 # smaller colonies: swim over them (the rock collider holds the ground)
 const DRAW := 1.17
 const FILL_M := 6.0                   # collision is made one chunk this size a frame (ReefCell.fill); round 5: 8 m chunks on the rock crest cost 1.1 ms, 6 m keeps one under 1 ms
-const SOFT := ["fan", "black_coral", "wall_whip", "ribbon_fan", "whip_forest"]
+const SOFT := ["fan", "black_coral", "wall_whip", "ribbon_fan", "whip_forest", "soft_tree"]
 const ROCK_CLEAR_M := 0.5            # round 5: a seat this far off the live ground stands on the rock pieces (adapters/godot/rock_pieces.gd)
 const NO_HULL := ["crust"]            # a thin skin on the rock: the rock's own collider holds it
 const TILTS := [0, 45, 90]
-const FREE_TURN := ["brain", "boulder", "crust", "sponge", "cup_coral", "glass_lantern", "coil_tower", "staghorn"]
+const FREE_TURN := ["brain", "boulder", "crust", "sponge", "cup_coral", "glass_lantern", "coil_tower", "soft_tree"]
 var fuse := {}     # the grow run's same-kind fuse shares (SurfGrow: a clonal pair may overlap by fuse x the smaller radius); R2 allows exactly that
 var counts_stretch := [0, 0, 0]      # colonies, of them drawn outside 0.8-1.25x their grown mesh, of them over 1.6x
 
@@ -579,12 +579,12 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		for q in [rs.x, rs.y, rs.z]: ol_rs.append_array([q.x, q.y, q.z])
 		# 18 Dec: the row's TONE x RGB tint (fields 9, 11-13) rides as the MultiMesh instance colour (Godot multiplies it into COLOR), so game
 		# cells draw the colours the blind rounds judged on the GLB (cells_v080 drew raw lib blue: in-game critic "near-black clumps").
-		# Desaturation (field 10) has no per-instance slot left in the cells (custom = r, dy, normal x z): GLB only.
+		# Desaturation (field 10) has no per-instance slot left in the cells (custom = r, dy, tone, light): GLB only.
 		var tn := float(r[8]) if r.size() > 8 else 1.0
 		var tc := Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1)
-		if r.size() > 8: any_col = true
+		if r.size() > 8 and (tn != 1.0 or tc != Color(1, 1, 1)): any_col = true
 		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
-			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, ng.x, ng.z]))     # colour; custom: r, morph dy, seat normal x z (y > 0: the ground faces up)
+			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, 10.0 + float(r[13]) if r.size() > 13 else 0.0, float(r[14]) if r.size() > 14 else 1.0]))     # colour; custom: r, morph dy, 10 + tone (look/coral_tones.gdshaderinc), how light
 		var wins := _wins_of(wkey)
 		for t in wins.size():
 			var wd := ReefCell.window(wins[t], rad)

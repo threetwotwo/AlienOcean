@@ -8,7 +8,7 @@ import json, os, struct, sys
 import numpy as np, fast_simplification
 from scipy.spatial import cKDTree
 from PIL import Image, ImageDraw
-CUPS = {"table": (.010, .5, .9), "tiers": (.010, .5, .9), "thicket": (.0095, .5, .9), "bush": (.0095, .5, .9), "fingers": (.0085, .45, .9), "pillar": (.0095, .4, .9), "brain": (.006, .5, 0), "valley": (.0075, .5, 0), "moon": (.009, -1, 0), "fan": (.0075, .9, 0)}
+CUPS = {"table": (.010, .5, .9), "tiers": (.010, .5, .9), "thicket": (.0095, .5, .9), "bush": (.0095, .5, .9), "fingers": (.0085, .45, .9), "pillar": (.0095, .4, .9), "brain": (.006, .5, 0), "valley": (.0075, .5, 0), "moon": (.009, -1, 0), "fan": (.0075, .9, 0), "tubes": (.007, .35, 0), "soft": (.006, .5, 0)}
 def cups(name, new):      # polyp cups as drawn: spacing (m), relief per vertex (all of it at the growing tips, a tenth on old skin; fan, brain and moon even), how near it is full
     x, y, near = CUPS[name]; n = len(new); rel = np.full(n, y) if near == 0 else y * (.1 + .9 * np.clip(new, 0, 1) ** .7); return np.c_[np.full(n, x), rel], (np.tile((near, 0), (n, 1)) if near else None)
 LEVELS = [("", 12000, 1.0, .95), ("_l1", 4000, 5.0, .92), ("_l2", 1000, 12.0, .88)]      # suffix, triangles, nearest distance drawn (m), silhouette overlap wanted
@@ -37,7 +37,7 @@ def glb(path, name, V, F, N, C, col=None, uv=None, uv2=None):
         if norm: d["normalized"] = True
         if mm: d["min"], d["max"] = a.min(0).tolist(), a.max(0).tolist()
         acc.append(d); return len(acc) - 1
-    f4 = lambda a: a.astype("<f4"); at = {"POSITION": put(f4(V), "VEC3", 5126, 34962, mm=True), "NORMAL": put(f4(N), "VEC3", 5126, 34962), "COLOR_0": put((np.c_[np.clip(C, 0, 1), np.ones(len(C))] * 65535 + .5).astype("<u2"), "VEC4", 5123, 34962, True)}
+    f4 = lambda a: a.astype("<f4"); at = {"POSITION": put(f4(V), "VEC3", 5126, 34962, mm=True), "NORMAL": put(f4(N), "VEC3", 5126, 34962), "COLOR_0": put(((np.c_[np.clip(C, 0, 1), np.ones(len(C))] if C.shape[1] == 3 else np.clip(C, 0, 1)) * 65535 + .5).astype("<u2"), "VEC4", 5123, 34962, True)}
     if uv is not None: at["TEXCOORD_0"] = put(f4(uv), "VEC2", 5126, 34962)
     if uv2 is not None: at["TEXCOORD_1"] = put(f4(uv2), "VEC2", 5126, 34962)      # the macro skin: cup spacing (m), relief (look/coral_macro.gdshaderinc)
     meshes = [{"name": name, "primitives": [{"attributes": at, "indices": put(F.astype("<u4").ravel(), "SCALAR", 5125, 34963)}]}]; nodes = [{"mesh": 0, "name": name}]

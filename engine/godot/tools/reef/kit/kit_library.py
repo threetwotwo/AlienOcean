@@ -10,12 +10,12 @@ from multiprocessing import Pool
 import numpy as np, fast_simplification
 from scipy.spatial import cKDTree
 import coral_kit as K, kit_export as X
-KIND = {"table": "table", "wall_plates": "tiers", "staghorn": "thicket", "leather": "bush", "finger": "fingers", "brain": "brain", "boulder": "moon", "fan": "fan", "cathedral_spire": "pillar"}
+KIND = {"table": "table", "wall_plates": "tiers", "staghorn": "thicket", "leather": "bush", "finger": "fingers", "brain": "brain", "boulder": "moon", "fan": "fan", "cathedral_spire": "pillar", "tubes": "tubes", "soft_tree": "soft"}
 SEEDS = {True: 2, False: 3}
 CHAIN = [(12000, 0.0, .95), (4000, 1.6, .94), (1200, 4.0, .90), (300, 10.0, .82)]; FORM = 1.1; YOUNG = .5; REF = .65; CULL = 40.0      # triangles, from (m, for a colony REF wide), silhouette; a young one gets half the triangles
 
 def one(job):
-    kind, tilt, small, v, out = job; V, F, C = K.build(KIND[kind], None, tilt, v, small); FT = K.finish.foot; V = V.astype(float); new = np.ones(len(V)) if KIND[kind] in ("moon", "brain") else K.finish.new; N = K.normals(V, F); a = np.radians(tilt); d = V[:, 0] * np.sin(a) + V[:, 1] * np.cos(a); u = V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a); w = -V[:, 2]
+    kind, tilt, small, v, out = job; V, F, C = K.build(KIND[kind], None, tilt, v, small); FT = K.finish.foot; V = V.astype(float); new = np.ones(len(V)) if KIND[kind] in ("moon", "brain", "tubes", "soft") else K.finish.new; N = K.normals(V, F); a = np.radians(tilt); d = V[:, 0] * np.sin(a) + V[:, 1] * np.cos(a); u = V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a); w = -V[:, 2]
     r = np.hypot(u, w); D = 2 * r.max(); H = d.max(); b = np.clip((d / H * 6).astype(int), 0, 5); q = np.minimum(((np.arctan2(w, u) / (2 * np.pi)) % 1 * 12).astype(int), 11); ol = np.zeros(72); np.maximum.at(ol, b * 12 + q, r)
     name = "%s_t%d_c%d_v%d" % (kind, tilt, 0 if small else 1, v); T = cKDTree(V); chain = []; ok = True; o = 1
     for l, (tris, frm, want) in enumerate(CHAIN):

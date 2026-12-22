@@ -13,6 +13,6 @@ if __name__ == "__main__":
     for name in sys.argv[2:] or PIECES:
         f, tone, seed, form = PIECES[name]; V, F, C = f(np.random.default_rng(seed), tone, 0, **form); N = K.normals(V, F); T = X.cKDTree(V); cups = f.__name__; new = np.ones(len(V)) if cups == "valley" else K.finish.new
         v, q = X.fast_simplification.simplify(V.astype("f4"), F, target_count=12000, agg=5)[:2]; i = T.query(v, k=3)[1]; nn = N[i].mean(1); nn /= np.linalg.norm(nn, axis=1)[:, None]; o = X.overlap(X.shape(V, F, 1.0), X.shape(v.astype(float), q, 1.0)); bad += o < .95
-        uv, near = X.cups(cups, new[i[:, 0]]); X.glb(os.path.join(out, name + ".glb"), name, v, q, nn, C[i].mean(1), X.fast_simplification.simplify(V.astype("f4"), F, target_count=400)[:2], uv, near)
+        uv, near = X.cups(cups, new[i[:, 0]]); X.glb(os.path.join(out, name + ".glb"), name, v, q, nn, C[i].mean(1)[:, :3], X.fast_simplification.simplify(V.astype("f4"), F, target_count=400)[:2], uv, near)
         print("%s %-18s %6d tris  silhouette %.3f (>= 0.95) from 1 m  %s m" % ("PASS" if o >= .95 else "FAIL", name, len(q), o, " x ".join("%.2f" % s for s in np.ptp(V, axis=0))))
     sys.exit(bad > 0)
