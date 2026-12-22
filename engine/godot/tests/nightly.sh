@@ -3,6 +3,7 @@
 # NIGHTLY GREEN / NIGHTLY RED line. Cloud only (lavapipe Vulkan + xvfb for the GPU checks). Fetches Godot 4.7 if GODOT is unset.
 # Usage: tests/nightly.sh [out_dir]        exit 0 = green.  Speed checks report only here (AO_TIMING_GATE unset).
 set -u
+export GALLIVM_PERF=${GALLIVM_PERF:-no_aos_sampling}   # cloud renderer: without it Godot loses most of the bounce light (CHANGELOG 22 Dec); no effect on a real GPU
 cd "$(dirname "$0")/.."
 OUT=${1:-/tmp/ao_nightly_$(date -u +%Y%m%dT%H%M%SZ)}
 mkdir -p "$OUT"

@@ -67,8 +67,13 @@ func _run() -> void:
 	_studio()
 	var subjects := _subjects()
 	print("BOOTH %d subjects" % subjects.size())
+	if fault:                          # the first rock gone, two corals spoilt, the first real meadow tile as this run's AO_GRASS_STYLE draws it
+		var of := func(kind: String) -> Array: return subjects.filter(func(q): return q.group == kind).map(func(q): return String(q.id))
+		var corals: Array = of.call("dress/coral")
+		plants = {of.call("dress/rock")[0]: "gone", corals[0]: "shrunk", corals[1]: "one colour", of.call("dress/grass")[0]: "straps"}
+		subjects = subjects.filter(func(q): return plants.has(q.id)); rec["plants"] = plants; only = "the planted"
 	for s in subjects:
-		if only != "" and not Array(only.split(",")).any(func(t): return t in String(s.id)): continue
+		if not fault and only != "" and not Array(only.split(",")).any(func(t): return t in String(s.id)): continue
 		var t := Time.get_ticks_msec()
 		await _shoot(s)
 		print("SHOT %s %d ms" % [s.id, Time.get_ticks_msec() - t])
@@ -195,7 +200,7 @@ func _shoot(s: Dictionary) -> void:
 		tris += (mi as MeshInstance3D).mesh.get_faces().size() / 3
 	if first:
 		rec.assets.append({"id": s.id, "group": s.group, "made": s.made, "empty": true}); made.free(); return
-	var row := {"id": s.id, "group": s.group, "made": s.made, "tris_made": tris, "painted": _painted(made) and not s.get("bare", false), "size": [bb.size.x, bb.size.y, bb.size.z], "n_drawn": s.drawn.size(), "other": s.get("other", ""), "views": []}
+	var row := {"id": s.id, "group": s.group, "made": s.made, "tris_made": tris, "painted": _painted(made) and not s.get("bare", false), "size": [bb.size.x, bb.size.y, bb.size.z], "n_drawn": s.drawn.size(), "other": s.get("other", ""), "membrane": _membrane(made), "views": []}
 	var r := bb.size.length() * 0.5
 	var fit := maxf(NEAR_M, r / sin(deg_to_rad(cam.fov * 0.5)))
 	var c := bb.get_center()
@@ -222,6 +227,14 @@ func _shoot(s: Dictionary) -> void:
 			row.views.append({"name": nm, "dist": snappedf(float(v[1]), 0.01), "used": _used})
 	made.free()
 	rec.assets.append(row)
+
+static func _membrane(n: Node3D) -> bool:      # a sea fan's file marks its see-through skin with half alpha in the vertex paint
+	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if not mi.visible: continue
+		for si in mi.mesh.get_surface_count():
+			var c = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_COLOR]
+			if c != null: for q in c: if q.a < 0.99: return true
+	return false
 
 static func _painted(n: Node3D) -> bool:      # has the made file a colour of its own? (sand skirts have none: the ground's material is their paint)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
@@ -254,8 +267,8 @@ func _made_node(path: String) -> Node3D:
 	return n
 
 ## The made side's plain materials: its own colours (vertex paint or texture), or its distance.
-## --fault: three losses made on purpose, so the check itself is checked (tests/run_made_vs_drawn.sh)
-const PLANTS := {"SB_Bommie_0_v18c_k6": "gone", "kf_fan_1_v107": "shrunk", "kf_fan_2_v107": "one colour"}
+## --fault: losses made on purpose, so the check itself is checked (tests/run_made_vs_drawn.sh). Taken by kind, not by name: layouts change.
+var plants := {}           # asset -> what is done to it
 var fault := false
 var _grey := StandardMaterial3D.new()
 var _used := []             # the detail meshes the game picked for this view
@@ -288,7 +301,8 @@ func paint(m: Material) -> Material:
 	for u in sm.shader.get_shader_uniform_list():
 		var val = sm.get_shader_parameter(u.name)
 		if val != null: c.set_shader_parameter(u.name, val)
-	c.set_shader_parameter("sway_amp", 0.0)      # grass at rest, as its file has it
+	for k in ["sway_amp", "sway_tau"]: c.set_shader_parameter(k, 0.0)      # grass and fans at rest, as their files have them
+	if _mode == "form": for k in ["sheet_cov", "sheet_cov_far"]: c.set_shader_parameter(k, 1.0)   # a sea fan's skin is drawn as a sieve to see through: its shape is the whole skin (the paint pass keeps the sieve)
 	store[m] = c
 	return c
 
@@ -325,7 +339,7 @@ func _isolate(s: Dictionary, eye: Vector3) -> Callable:
 		var px: float = s.fish.bl * _f / eye.distance_to((s.fish.mi.multimesh as MultiMesh).get_instance_transform(0).origin)
 		s.fish.mi.multimesh.mesh = s.fish.node.asset.meshes[0 if px > s.fish.node.lod_px.x else (1 if px > s.fish.node.lod_px.y else 2)]
 	var keep := []
-	var plant: String = PLANTS.get(s.id, "") if fault else ""
+	var plant: String = plants.get(s.id, "")
 	for gi in s.drawn:
 		var k := {"xf": gi.transform, "n": gi, "layers": gi.layers, "ov": gi.material_override, "surf": []}
 		if gi.material_override != null: gi.material_override = paint(gi.material_override)

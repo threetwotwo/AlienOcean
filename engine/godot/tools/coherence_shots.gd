@@ -69,6 +69,7 @@ var stage := ""
 var wait := 0
 var settle := 24
 var swim := 6.0
+var ladder := []           # AO_COH_LADDER="24,48": the same view saved also after so many frames, to see when its light has settled
 var saved := {}            # node -> material_override
 var hidden := []
 var _reef_flat := {}
@@ -89,6 +90,7 @@ func _initialize() -> void:
 	settle = int(OS.get_environment("AO_COH_SETTLE")) if OS.get_environment("AO_COH_SETTLE") != "" else 48
 	swim = float(OS.get_environment("AO_COH_SWIM")) if OS.get_environment("AO_COH_SWIM") != "" else 6.0
 	fault = OS.get_environment("AO_COH_FAULT")
+	for f in OS.get_environment("AO_COH_LADDER").split(",", false): ladder.append(int(f))
 	if OS.get_environment("AO_COH_SCAN") == "1": root.disable_3d = true   # a scan never draws the lit scene: skip its shader builds (minutes in the cloud)
 	# 0.2.0: shot through TestLevel, the game's own entry (scenes/test_level.tscn), so the frames show what the player sees:
 	# its preset (shadow cascades and quality), GrassField in place of the seagrass tiles, its schools. 0.1.0 built GameRoot
@@ -156,9 +158,19 @@ func _wait_ready() -> void:
 		for part in roam.split(",", false):
 			var f := part.split(":")
 			rv.append_array(Roam.draw(g, int(f[0]), int(f[2]), f[1], log))
-		all = all + rv if OS.get_environment("AO_COH_ROAM_KEEP") == "1" else rv
+		var only := OS.get_environment("AO_COH_ROAM_ONLY").split(",", false)   # some of the drawn places, by number: AO_COH_ROAM_ONLY="0,9"
+		if not only.is_empty():
+			var keep := []; var kl := []
+			for i in rv.size():
+				if str(i) in only: keep.append(rv[i]); kl.append(log[i])
+			rv = keep; log = kl
+		var kp := OS.get_environment("AO_COH_ROAM_KEEP")   # 1 = every fixed camera too, or some by name: "key,wide"
+		all = (all if kp == "1" else all.filter(func(v): return v[0] in kp.split(",", false))) + rv
 		var jf := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log, " ")); jf.close()
 		print("COH roam views ", rv.size())
+	if OS.get_environment("AO_COH_NOGI") == "1":   # every roam view once more at the end with the bounce light (SDFGI) off: is a dark place dark because its probes hold nothing?
+		for v in all.duplicate():
+			if String(v[0]).begins_with("r") and roam != "": all.append([v[0] + "_nogi"] + v.slice(1))
 	for v in all:
 		if ab != "" and not want.is_empty() and not v[0] in want: continue
 		views.append(v)   # 0.5.2: every view runs, so each is shot at the same frame (TIME, TAA jitter) as in a full run
@@ -185,12 +197,28 @@ func _process(_d: float) -> bool:
 				else: _next_view()
 		"beauty", "ab", "ba", "mask", "depth":
 			wait -= 1
+			if stage == "beauty" and (settle - wait) in ladder and wait > 0: RenderingServer.frame_post_draw.connect(_save.bind("%s_f%d" % [views[vi][0], settle - wait], stage), CONNECT_ONE_SHOT)
 			if wait == 0:
 				if want_views.is_empty() or views[vi][0] in want_views:
 					RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
+					if stage == "beauty": _count_cost(views[vi][0])
 			elif wait < -2:
 				_advance()
 	return false
+
+## What the view costs to draw (the frame before the one saved): triangles and draw calls, eye and sun shadows. Written to cost.json.
+var cost := {}
+func _count_cost(name_: String) -> void:
+	var vp := root.get_viewport_rid(); var R := RenderingServer; var c := {}
+	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
+		c[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		c[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	if g.world_root != null:   # the light's state for this view: two views of one place that differ in shade can be told apart
+		var wr = g.world_root
+		c["light"] = {"sdfgi": wr.env.sdfgi_enabled, "ambient": wr.env.ambient_light_energy, "amb_sky": R.global_shader_parameter_get("water_amb_sky"), "amb_ref": str(R.global_shader_parameter_get("water_amb_ref")),
+			"under": wr.last.get("under"), "ev100": wr.last.get("ev100"), "eye": str(g.cam.global_position)}
+	cost[name_] = c
+	var f := FileAccess.open(out.path_join("cost.json"), FileAccess.WRITE); f.store_string(JSON.stringify(cost, " ")); f.close()
 
 func _hold() -> void:
 	## 0.6.0 (20 Dec): hold the world with the GAME's own pause (SimClock.paused, as the Options menu: GameRoot then skips the
@@ -287,6 +315,7 @@ func _next_view() -> void:
 					for q in sx._cur: near = minf(near, eye2.distance_to(q))
 			v[2] = c + away * d + Vector3(0, -0.3, 0); v[3] = c
 			print("coherence_shots: school camera %.1f m from the school centre, turned %d deg (90 %% radius %.1f m, nearest fish %.1f m, %d fish)" % [d, int(best_ang), r, near, rs.size()])
+	if String(v[0]).ends_with("_nogi") and g.world_root.env.sdfgi_enabled: g.world_root.sdfgi_wanted = false; g.world_root.env.sdfgi_enabled = false   # WorldRoot.apply runs every frame and gives the ambient back
 	if v[1] == "fixed": _aim(v)
 	else: _repick()
 	_start("beauty", settle)
