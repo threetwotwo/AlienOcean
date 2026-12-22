@@ -66,8 +66,8 @@ def build(shape, way="ember"):
     sky = H.open_water(S, V, N); allP = np.concatenate([s["P"] for s in shoots]); de, j = cKDTree(allP).query(V); back = np.concatenate(ages)[j]; new = np.exp(-(back / .0085) ** 1.6) * (de < .022)
     for _ in range(3): sky = .5 * sky + .5 * (Wm @ sky); new = .5 * new + .5 * (Wm @ new)
     heart, live, tip = map(K.srgb, WAYS[way]); top = np.clip((V[:, 1] - level(V[:, 0], V[:, 2]) + .004) / .012, 0, 1); stand = np.clip((V[:, 1] - level(V[:, 0], V[:, 2]) - .006) / (.75 * o["up"]), 0, 1); a = np.clip((sky - .18) / .50, 0, 1) ** 1.1 * (.22 + .78 * top) * (.62 + .38 * np.maximum(stand, np.clip(np.hypot(V[:, 0], V[:, 2]) / edge(np.arctan2(V[:, 2], V[:, 0])) * 5 - 4.2, 0, 1)))      # dark between the fingers, lit along the rim
-    C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.35 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t
-    build.info = dict(fingers=len(F0), rim=len(shoots) - len(F0), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=F, C=C, N=N, new=new, sky=sky)
+    C = heart * (1 - a[:, None]) * (.80 + .20 * a[:, None]) + live * a[:, None]; t = (new * np.clip(.35 + sky, 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
+    build.info = dict(fingers=len(F0), rim=len(shoots) - len(F0), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=F, C=C, ramp=ramp, N=N, new=new, sky=sky)
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)

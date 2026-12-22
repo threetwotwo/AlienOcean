@@ -37,7 +37,7 @@ def glb(path, name, V, F, N, C, col=None, uv=None, uv2=None):
         if norm: d["normalized"] = True
         if mm: d["min"], d["max"] = a.min(0).tolist(), a.max(0).tolist()
         acc.append(d); return len(acc) - 1
-    f4 = lambda a: a.astype("<f4"); at = {"POSITION": put(f4(V), "VEC3", 5126, 34962, mm=True), "NORMAL": put(f4(N), "VEC3", 5126, 34962), "COLOR_0": put((np.c_[np.clip(C, 0, 1), np.ones(len(C))] * 65535 + .5).astype("<u2"), "VEC4", 5123, 34962, True)}
+    f4 = lambda a: a.astype("<f4"); at = {"POSITION": put(f4(V), "VEC3", 5126, 34962, mm=True), "NORMAL": put(f4(N), "VEC3", 5126, 34962), "COLOR_0": put(((np.c_[np.clip(C, 0, 1), np.ones(len(C))] if C.shape[1] == 3 else np.clip(C, 0, 1)) * 65535 + .5).astype("<u2"), "VEC4", 5123, 34962, True)}
     if uv is not None: at["TEXCOORD_0"] = put(f4(uv), "VEC2", 5126, 34962)
     if uv2 is not None: at["TEXCOORD_1"] = put(f4(uv2), "VEC2", 5126, 34962)      # the macro skin: cup spacing (m), relief (look/coral_macro.gdshaderinc)
     meshes = [{"name": name, "primitives": [{"attributes": at, "indices": put(F.astype("<u4").ravel(), "SCALAR", 5125, 34963)}]}]; nodes = [{"mesh": 0, "name": name}]

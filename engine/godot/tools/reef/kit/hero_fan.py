@@ -72,13 +72,13 @@ def build(shape, way="rose"):
     if ((V[G[:, 0]] * np.cross(V[G[:, 1]], V[G[:, 2]])).sum() < 0): G = G[:, ::-1]; N = K.normals(V, G)
     live_ = np.flatnonzero(~drop); j = live_[cKDTree(Q[live_]).query(V)[1]]; fine = 1 - np.clip((r[j] - TWIG) / (.013 - TWIG), 0, 1); hgt = np.clip(V[:, 1] / T, 0, 1); new = np.exp(-(top[j] / .05) ** 1.3)
     for _ in range(4): fine = .5 * fine + .5 * (Wm @ fine); new = .5 * new + .5 * (Wm @ new)
-    rib, live, tip = map(K.srgb, WAYS[way]); a = np.clip(.25 + .55 * fine + .35 * hgt, 0, 1)[:, None]; C = rib * (1 - a) + live * a; t = (np.clip(.20 * hgt + .60 * new * np.clip(hgt * 2 - .3, 0, 1), 0, 1))[:, None]; C = C * (1 - t) + tip * t
+    rib, live, tip = map(K.srgb, WAYS[way]); a = np.clip(.25 + .55 * fine + .35 * hgt, 0, 1)[:, None]; C = rib * (1 - a) + live * a; t = (np.clip(.20 * hgt + .60 * new * np.clip(hgt * 2 - .3, 0, 1), 0, 1))[:, None]; C = C * (1 - t) + tip * t; ramp = .5 * np.reshape(a, (-1, 1)) * (1 - t) + t
     for i in range(1, len(P)):
         if drop[i] or main[par[i]] == i and par[i] > 0: continue
         c = [par[i], i]
         while main[c[-1]] >= 0: c.append(main[c[-1]])
         lines.append((Q[c], np.minimum(r[c], r[i] * 1.2)))
-    build.skel = lines; build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, N=N, new=new, sky=np.ones(len(V)))
+    build.skel = lines; build.info = dict(nodes=len(P), joins=len(joins), lace_m=round(float((~drop).sum() * STEP), 1), size=np.ptp(V, axis=0).round(2).tolist()); return dict(V=V, F=G, C=C, ramp=ramp, N=N, new=new, sky=np.ones(len(V)))
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
