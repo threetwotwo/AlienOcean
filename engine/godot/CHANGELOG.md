@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (23 Dec 2026, 60 fps): the graphics chip is given only the corals that show
+- A coral's detail levels were handed over half a metre early and late, so with 17,000 corals up to half of the reef's triangles were worked through and then folded away, in the picture and again in the sun's shadow. A second, fine pass now goes over the near corals every 6 cm of swimming (more slack for a faster eye) and only changed batches are sent. The shader's own windows still decide, so the picture is the same (world_dress/reef_cell.gd; AO_REEF_FINE=0 or lever reef_fine_pick = before).
+- New check tests/test_reef_fine_pick.gd: no coral missing at any manifest camera, nor in a swim at 1.2 and 3 m/s at the real clock; an eye 30 cm off is caught.
+- The lagoon's sand is cut into 8.4 m pieces (same triangles, none moved: tools/floor/split_sand.py) and far pieces are drawn coarser. It had been the largest single item of the key view, 558,000 of 2.7 million triangles, all in full however far off. Levels differ from the full sand by about a pixel at most where they switch, and every open edge is kept, so no cracks (tests/test_sand_pieces.gd). Lever sand_levels.
+- The sea's map of the floor takes finer levels than the picture does, so its heights stay right.
+- cost_row.py finds its own table when others stand below it; AO_COH_AB takes several levers.
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): the bed keeps its full body right up to the front
 - The meadow in front of the arch thinned out into short leaves and ticks of two or three on the sand. Now the full, arching bed comes right up to its own front, which rises and falls with the mounds inside it (a fifth to two fifths of full height), and nothing stands alone above the skyline (tools/lagoon_dress/grow_meadow.py 0.7.0, world_dress/seagrass_meadow.json grown again; same tiles, same paths of open sand).
 - Light comes into the bed from its open side over 80 cm, so the leaves at the front are not as dark as those deep inside.

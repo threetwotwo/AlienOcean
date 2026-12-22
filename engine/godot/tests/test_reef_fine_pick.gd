@@ -58,6 +58,7 @@ func _missing(eye: Vector3, view: Array, snap := []) -> int:
 	return lost
 
 func _run() -> void:
+	if not DirAccess.dir_exists_absolute(CELLS): print("SKIP no reef cells (tools/fetch_assets.py)"); quit(0); return
 	for f in DirAccess.get_files_at(CELLS):
 		if not f.ends_with(".scn"): continue
 		var c := (load(CELLS.path_join(f)) as PackedScene).instantiate() as ReefCell
