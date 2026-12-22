@@ -1,5 +1,13 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, "Catch assets the game degrades"): made against drawn, a nightly check for lost work
+- tools/made_vs_drawn/booth.gd photographs 338 assets as their files have them and as the live game draws them (its own loaders, detail
+  levels, instancing and shaders, light off); tests/made_vs_drawn.py fails on lost shape, stroke width, colour, detail or texture size,
+  on layout items and scene parts that are not drawn, and on a ground material whose sun and fill light fall on different paint.
+  tests/run_made_vs_drawn.sh is in nightly.sh; it also makes four losses on purpose and must catch each. No change to the game.
+- First run: 150 of 338 assets with a loss (tests/made_vs_drawn_known.json, by owner): plain trevally drawn instead of style A, sand colour over
+  whole corals, stale far meadow files (2-3x shorter than the blades drawn), small reef colonies turning into another colony or a lump at a few metres, dry sand in the shade.
+
 ## 0.6.0-dev (22 Dec 2026, lagoon floor thread): the built lagoon floor as geometry (on for lagoon_v8; AO_FLOOR_LAYERS=0 = the plain sand)
 - Won blind against the plain sand floor: closer to the Blender key frame in 5 of 6 calls, preferred in 5 of 6 (plans/look/v8/critic/critic_dec22_grass_floor_parity.md).
 - world_dress/layered_floor.gd: the ceiling frame's floor 0.8.0 (sand with relief, limestone plates, rubble) in place of the nine level sand tiles
