@@ -5,6 +5,12 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## The lagoon floor holds from anywhere (22 Dec, lagoon floor thread)
+- Bare limestone and loose stones now come from the rocks and the current (generator 0.8.1, tools/floor/v08), at every rock foot. 0.8.0 laid them only for named rocks near the four cameras: nothing beyond 4 to 8 m.
+- Stone sheets have a real edge (the current scours sand at their foot and drifts it over the up-current rim) and a worn, mossy top. Sand no longer stands steeper than its angle of repose.
+- Plates and stones are drawn per 6 m square, so far ones coarsen and cull; the sand casts no shadow; plates and stones say they are hard ground (Substrate).
+- tools/floor_lab.gd: several floor packs from several cameras in one load of the game. Pack v0811_l0427_r5 supersedes v08_l0426_r4 / v08_l0427_r4.
+
 ## Drifting particles on the game clock (22 Dec, look thread)
 - The marine snow counted its own seconds from the moment it was made, while the girl and the fish read the water's current at the game clock (SimClock). The same wave passed them at different moments. motes.gd now reads clock.t, smoothed between ticks as the bubbles do, and stands still when the game is paused. Found by the surfaces thread.
 - tests/test_marine_snow.gd MS6: a cloud made 10 s into the game shows the water at the game's time (off by 0.0 m; the planted fault is 0.22 m off).
