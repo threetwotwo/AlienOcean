@@ -18,7 +18,7 @@ from grow_head import surface, families
 
 PALETTE = {  # sRGB bytes. One paint box: warm stone where the sun is, cooler and rosier the less light a face gets; one broad change from top to foot, never grey, never black.
     # The rock is the middle tone of the lagoon: sunlit stone gives back a bit over half of what the sand does, or it has no weight beside it
-    'sun': (188, 169, 144), 'wall': (146, 127, 138), 'deep': (118, 92, 116), 'film': (206, 190, 162), 'young': (176, 162, 156), 'crust': (172, 130, 136), 'crust2': (148, 126, 144), 'turf': (146, 136, 106), 'bite': (214, 200, 184)}
+    'sun': (162, 150, 138), 'wall': (150, 136, 148), 'deep': (138, 120, 142), 'film': (186, 175, 157), 'young': (168, 157, 154), 'crust': (170, 132, 140), 'crust2': (146, 128, 150), 'turf': (142, 135, 114), 'bite': (200, 190, 178)}
 
 
 def lin(c): c = np.asarray(c, float) / 255; return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
