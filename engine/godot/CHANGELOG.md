@@ -9,6 +9,16 @@
   inside of the mouth, a smooth crown and lips, body and fin maps at 512 px per metre, and far maps filled past every edge (black mixed into
   the mips had taken 8 % of the light off the back line and 7-12 % off the ring round the pupil). A tie with the old one at 8-12 m.
 
+## 0.6.0-dev (22 Dec 2026, made against drawn): sea fans judged fairly, planted losses follow the level
+- After PR 419 every hand-placed coral and rock in the level is drawn with its file's own paint and shape. 12 losses leave the known list: kf_finger_4_v77,
+  kf_staghorn_3_v109 and kf_table_c4_v112 are fixed; kf_brain_c4 and kf_staghorn_c3_v109 left the level with layout 0.4.27; three are reef rows.
+- The lattice fans of 0.4.27 failed falsely: their see-through skin is drawn as a fine sieve, and each hole was counted as the edge of a piece. The
+  shape is now photographed with the skin closed; the paint photo keeps the sieve and fails if the skin is missing (tried: coverage 0 fails both fans tested).
+- Fans are photographed at rest, like the grass. The grass too: since PR 415 it leaned with the current in the photo, which read as 12 lost tiles.
+- The planted losses named two fans by version, and the new layout had neither. They are now taken by kind from the level that is loaded.
+- --learn only takes losses off the list; before, it could also take new ones in.
+- Still red on one real loss: reef_cup_coral_t90_c0_v3_l0 (reef thread; a small colony is drawn as another one at 1.5 m).
+
 ## 0.6.0-dev (22 Dec 2026, reef life): the reef stands on the rocks the game draws
 - Why corals floated: the reef was grown on the rocks where the layout file puts them. The game then seats each rock on the drawn floor, up to 20 cm
   lower, and the reef cells stayed behind: 216 of 1,133 colonies stood more than 3 cm over the ground, the worst far off it. Now 2 of 1,128.
