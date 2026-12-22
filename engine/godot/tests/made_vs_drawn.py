@@ -19,10 +19,11 @@ Rows for the whole scene:
   S3 parts     every part in tests/made_vs_drawn_parts.json (what the reference scene is built from) stands in the game
   S4 one paint the sun and the fill light fall on the same paint: colour difference between the two <= PAINT (sun-only and fill-only
                photos of each ground material, divided by the same shape's in white)
-Usage: made_vs_drawn.py BOOTH_DIR [--known FILE] [--learn] [--json OUT] [--sheet OUT.jpg]
+Usage: made_vs_drawn.py BOOTH_DIR [--known FILE] [--learn] [--json OUT] [--sheet OUT.jpg] [--planted]
 exit 0 = nothing was lost that is not on the known list. The list (tests/made_vs_drawn_known.json) holds the losses found so far, by owner and reason,
-with how bad each is; one that gets worse fails, one that is gone is named. --learn rewrites the list from this run: for a loss fixed, or
-one its owner has seen and taken; never to turn a red night green.
+with how bad each is; one that gets worse fails, one that is gone is named. --learn takes off the list what a full run
+no longer loses and adds nothing: a new loss is fixed, or written in by hand with its owner and reason; never to turn a red night green.
+--planted judges a booth.gd --fault run: exit 0 = every loss made on purpose was seen.
 """
 import argparse, fnmatch, io, json, os, re, struct, sys
 from concurrent.futures import ProcessPoolExecutor
@@ -91,7 +92,7 @@ def band(L, m):
     return float(np.std((n(0.7) - n(2.0))[core])) if core.sum() > MIN_PX else None
 
 
-def judge_view(d, v, size, painted=True, slack=2, px_per_m1=579.0):
+def judge_view(d, v, size, painted=True, slack=2, px_per_m1=579.0, membrane=False):
     P = lambda side, k: read(os.path.join(d, f"{v['name']}_{side}_{k}.png"))
     (mz, mm), (dz, dm) = P('made', 'form'), P('drawn', 'form')
     (mp, mpm), (dp, dpm) = P('made', 'paint'), P('drawn', 'paint')
@@ -99,7 +100,8 @@ def judge_view(d, v, size, painted=True, slack=2, px_per_m1=579.0):
     if mm.sum() < MIN_PX: return None
     if dm.sum() < 0.02 * mm.sum(): r['cover'] = 0.0; return r
     k = np.ones((2 * slack + 1,) * 2, bool); mz, dz = depth(mz), depth(dz)
-    r['cover'] = float((mm & ndi.binary_dilation(dm, k)).sum() / mm.sum())
+    seen = dpm if membrane else dm      # a sea fan's skin is a sieve in the paint pass only: that pass says whether the skin is still there
+    r['cover'] = float((mm & ndi.binary_dilation(seen, k)).sum() / mm.sum())
     r['extra'] = float((dm & ~ndi.binary_dilation(mm, k)).sum() / dm.sum())
     both = mm & dm
     if both.sum() > MIN_PX: r['form'] = float(max(np.median(np.abs(mz - dz)[both]) - 1.5 * v['dist'] / px_per_m1, 0.0) / size)
@@ -153,7 +155,7 @@ HIGH_IS_BAD = ('A1 outline added', 'A2 form', 'A4 lean', 'A5 colour', 'S2 reef',
 def judge(d, asset, root, need):
     """-> [(row, value)] that fail, and every view's numbers"""
     if asset.get('error') or asset.get('empty'): return [('S1 layout', asset.get('error') or 'its file is empty')], []
-    size = float(np.linalg.norm(asset['size'])); vs = [judge_view(d, v, size, asset.get('painted', True), 8 if 'seagrass' in asset['id'] else 2, need * NEAR) for v in asset['views']]; vs = [v for v in vs if v]
+    size = float(np.linalg.norm(asset['size'])); vs = [judge_view(d, v, size, asset.get('painted', True), 8 if 'seagrass' in asset['id'] else 2, need * NEAR, asset.get('membrane', False)) for v in asset['views']]; vs = [v for v in vs if v]
     out = []
     if vs and all(v['px_drawn'] < 0.02 * v['px'] for v in vs): return [('A0 drawn', 'nothing is drawn')], vs
     if asset.get('other'): out.append(('A0 drawn', asset['other']))
@@ -201,17 +203,18 @@ def is_known(groups, aid, row, val):
         to = g.get('lost', {}).get(aid, {}).get(row)
         if to is None: continue
         if isinstance(val, str) or isinstance(to, str): return val == to
-        if row in HIGH_IS_BAD or (row == 'A3 stroke' and val > 1): return val <= to * 1.1
+        if row == 'A3 stroke': return abs(np.log(max(val, 1e-6))) <= abs(np.log(max(to, 1e-6))) + np.log(1.1)      # too wide or too fine: no further off than it was
+        if row in HIGH_IS_BAD: return val <= to * 1.1
         return val >= to * 0.9
     return False
 
 
 def learn(path, doc, lost):
-    """rewrite the list from this run: each loss goes under the first group whose ids fit it; what fits none stays off it (and fails)"""
-    for g in doc['groups']: g['lost'] = {}
-    for aid, row, val in lost:
-        g = next((g for g in doc['groups'] if any(fnmatch.fnmatch(aid, i) for i in g['ids'])), None)
-        if g: g['lost'].setdefault(aid, {})[row] = val
+    """take off the list what this run no longer loses. It never adds: a new loss is fixed, or written in by hand with its owner and reason"""
+    still = {(i, r) for i, r, _ in lost}
+    for g in doc['groups']:
+        g['lost'] = {i: q for i, rows in g['lost'].items() if (q := {r: v for r, v in rows.items() if (i, r) in still})}
+    doc['groups'] = [g for g in doc['groups'] if g['lost']]
     txt = json.dumps(doc, indent=1); txt = re.sub(r'\{\s+("[AS]\d [^{}]*?)\s+\}', lambda m: '{' + re.sub(r'\s*\n\s*', ' ', m[1]) + '}', txt)
     open(path, 'w').write(txt + '\n')
 
@@ -232,20 +235,28 @@ def sheet(d, names, out, n=8):
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
     ap = argparse.ArgumentParser(); ap.add_argument('dir'); ap.add_argument('--known', default=os.path.join(here, 'made_vs_drawn_known.json')); ap.add_argument('--learn', action='store_true')
-    ap.add_argument('--parts', default=os.path.join(here, 'made_vs_drawn_parts.json')); ap.add_argument('--json'); ap.add_argument('--sheet'); a = ap.parse_args()
+    ap.add_argument('--parts', default=os.path.join(here, 'made_vs_drawn_parts.json')); ap.add_argument('--json'); ap.add_argument('--sheet'); ap.add_argument('--planted', action='store_true'); a = ap.parse_args()
     B = json.load(open(os.path.join(a.dir, 'booth.json'))); root = os.path.dirname(here); n = len(B['assets'])
     doc = json.load(open(a.known)) if os.path.exists(a.known) else {'groups': []}; groups = doc['groups']; parts = json.load(open(a.parts))['parts'] if os.path.exists(a.parts) else []
     with ProcessPoolExecutor() as ex: got = list(ex.map(judge, [a.dir] * n, B['assets'], [root] * n, [B['px_per_m']] * n, chunksize=4))
     lost = [(s['id'], row, val) for s, (f, _) in zip(B['assets'], got) for row, val in f] + (scene_rows(B, parts) if not B.get('only') else [])
+    if a.planted:      # a run of booth.gd --fault: every loss made on purpose must be seen by its own row
+        want = {'gone': ('A0 drawn',), 'shrunk': ('A1 outline lost',), 'one colour': ('A5 colour', 'A6 variety'), 'straps': ('A3 stroke',)}; bad = not B.get('plants')
+        for aid, how in B.get('plants', {}).items():
+            hit = any(i == aid and r in want[how] for i, r, _ in lost); bad |= not hit; print(('caught: ' if hit else 'NOT CAUGHT: ') + f'{aid} {how}')
+        sys.exit(bad)
     lost = list(dict.fromkeys(lost)); new, known = {}, {}
-    if a.learn: learn(a.known, doc, lost)
+    if a.learn: learn(a.known, doc, lost); groups = doc['groups']
     for aid, row, val in lost: (known if is_known(groups, aid, row, val) else new).setdefault(aid, []).append(f'{row} {val}')
     for aid, f in known.items(): print(f'known {aid:44s} ' + '; '.join(f))
     for aid, f in new.items(): print(f'FAIL  {aid:44s} ' + '; '.join(f))
     if not B.get('only'):
         here_ = {(i, r) for i, r, _ in lost}
         gone = [f'{i} {r}' for g in groups for i, rows in g['lost'].items() for r in rows if (i, r) not in here_]
-        if gone: print(f"GONE  {len(gone)} known losses are fixed, run with --learn to take them off the list: " + '; '.join(gone[:6]))
+        if gone:
+            ids = {s['id'] for s in B['assets']}; left = [q for q in gone if q.split(' ')[0] not in ids and q.split(' ')[1][0] == 'A']
+            for what, l in (('no longer lost', [q for q in gone if q not in left]), ('of assets that are not in the level any more', left)):
+                if l: print(f"GONE  {len(l)} known losses {what} (--learn takes them off the list): " + '; '.join(l[:12]))
     if a.json: json.dump([dict(id=s['id'], group=s['group'], fails=f, views=v) for s, (f, v) in zip(B['assets'], got)], open(a.json, 'w'), indent=1)
     if a.sheet: sheet(a.dir, [s['views'][0]['name'] for s in B['assets'] if s['id'] in new and s.get('views')], a.sheet)
     print(f"MADE VS DRAWN {'RED' if new else 'GREEN'}: {n} assets, {len(new)} with a new loss, {len(known)} with a known one")

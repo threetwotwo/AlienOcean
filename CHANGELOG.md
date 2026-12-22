@@ -11,6 +11,9 @@ day the milestone was reached.
 - Hard pieces are drawn per 6 m square, so far ones coarsen and cull; the sand casts no shadow; hard pieces say so to Substrate; sand no longer stands steeper than its angle of repose.
 - tools/floor_lab.gd: several floor packs from several cameras in one load of the game. Pack v090_l0427 supersedes v0811_l0427_r5 and v08_l0427_r4.
 
+
+## The frame's cost, part by part (22 Dec, 60 fps thread)
+- perf_runner --census by_part (tools/perf_runner/part_groups.gd): finds every part the level draws from the scene itself (rock heads, shadow copies, each kind of coral and reef colony, the built floor, seagrass), hides one at a time and counts its triangles and draws in the camera and the sun shadow. The old census needed a switch per part and could not see the reef colonies.
 ## The lagoon's swell is 9 cm, and the plants move in the water's own current (22 Dec, Gary's pick)
 - SeaSpectrum.LAGOON.swell_hs 0.03 -> 0.09 m: one height for the drawn surface, the current under it, the girl, the fish, the particles and the plants. The swell keeps its 12 s rhythm. motes.gd reads the same setting instead of its own copy.
 - AO_GRASS_FLOW is on (0 = the way back): seagrass answers the current slowly (it comes to rest over 3 s), sea fans nod and spring back sooner (0.7 s), hard corals stay still. New adapters/godot/water_sway.gd: one node hands the current to every plant material that joins it. tests/test_plant_sway.gd W6.

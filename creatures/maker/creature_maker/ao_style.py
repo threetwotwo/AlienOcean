@@ -6,7 +6,7 @@ A style changes only the coat, material and fin-material recipe, never the form,
         micro relief: every scale is under 2 px at the game cameras); silver countershade from a dark blue-green back (the
         record's back tinted by its own iridophore blue) to a mirror flank and belly that actually mirror the water (metal and
         base colour of measured fish silver, flank roughness ~0.25, belly brightest); fins as thin translucent membranes tinted by
-        the record's fin colours (lifted out of the photos' near-black, rays barely darker, strong backlight). Maps at 256 px/m (H1:
+        the record's fin colours (lifted out of the photos' near-black, rays barely darker, strong backlight). Maps at 512 px/m (H1:
         fish seen within 2 m).
   abzu  Abzu painterly. Three flat colour zones (back, flank, belly) from the record's measured colours, the bold grown pattern only
         (large marks), countershaded, no scale relief or micro detail, no specular but the eye's; fins as soft solid shapes in a flat
@@ -64,7 +64,9 @@ PROFILES = {
         mirror_rgb_min=0.86,   # base colour (F0) of the mirror zone at least this (linear): measured fish silver reflects 70-95 %
         mirror_tint=0.5,       # (no palette mirror) the mirror leans this share to the record's iridophore hue at its own luminance
         fin=dict(Y_min=0.16, rays=True, ray_dark=0.32, grad=0.15, joint=0.0, relief=0.08, see=0.4, notch=None, sheath=False, rough=0.3, backlight=0.8),
-        px_per_m=256.0, fin_px_per_m=256.0,   # H1 texel density (fish may go to 256 px/m)
+        # texel density: one texel a screen pixel with the fish 1.5 m from the game's camera (386 px/m at 540 lines), and a third over it so
+        # a texel lost to the atlas's stretch still covers a pixel. At 256 the body map was 160 px, 0.65 texels a pixel: a soft face (22 Dec)
+        px_per_m=512.0, fin_px_per_m=512.0,
     ),
     'abzu': dict(
         name='abzu',
@@ -288,20 +290,22 @@ def fill_empty(A, valid):
     return A[iy, ix]
 
 
-def resample(path, size, valid=None, out=None, keep_alpha=True):
-    """resize an image file to size (w, h) with a box/Lanczos filter after filling its empty texels; `valid` (bool, image rows)
-    marks the texels that carry data (default: alpha > 0 for RGBA, all texels otherwise). Writes `out` (default: in place)."""
+def scaled(im, size, valid=None):
+    """an image resized to (w, h) with a Lanczos filter after its empty texels are filled; `valid` (bool, image rows) marks the texels
+    that carry data (default: alpha > 0 for RGBA, all texels otherwise). Colour and alpha are filtered apart: PIL premultiplies an
+    RGBA resize, which turns the filled colour under alpha 0 black again, and the engine's mips then darken every fin edge."""
     from PIL import Image
-    im = Image.open(path); mode = im.mode
-    A = np.asarray(im.convert('RGBA' if mode == 'RGBA' else 'RGB')).astype(np.float32)
+    A = np.asarray(im.convert('RGBA' if im.mode == 'RGBA' else 'RGB'))
     if valid is None: valid = A[..., 3] > 0 if A.shape[-1] == 4 else np.ones(A.shape[:2], bool)
-    if A.shape[-1] == 4:
-        rgb = fill_empty(A[..., :3], valid)
-        A = np.concatenate([rgb, A[..., 3:]], -1) if keep_alpha else rgb
-    else:
-        A = fill_empty(A, valid)
-    o = Image.fromarray(np.clip(A + 0.5, 0, 255).astype(np.uint8)).resize(size, Image.LANCZOS)
-    o.save(out or path)
+    o = Image.fromarray(fill_empty(A[..., :3], valid)).resize(size, Image.LANCZOS)
+    if A.shape[-1] == 4: o.putalpha(Image.fromarray(A[..., 3]).resize(size, Image.LANCZOS))
+    return o
+
+
+def resample(path, size, valid=None, out=None):
+    """scaled() on an image file. Writes `out` (default: in place)."""
+    from PIL import Image
+    scaled(Image.open(path), size, valid).save(out or path)
     return size
 
 

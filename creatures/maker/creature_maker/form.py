@@ -227,7 +227,8 @@ JP_MAX = 2.5            # DEFAULT: the most the jaw's arc widens a section (the 
 # Structure rule: the head's top is the skull's roof under skin, round from the front (the critic's "keel ridge on top of the head" on the
 # trevally and snapper: one traced trunk section, its ridge carried to the snout, and a superellipse under 2 on the damsel, n 1.6, whose
 # crown has no radius at all). In the head the section's crown is at least a circle of CROWN_R x its half-width: the section is widened
-# under its dorsal edge to that circle where it is narrower (C1 cap), whole to the gill cover's rear line, run out over CROWN_RUN.
+# under its dorsal edge to that circle where it is narrower, the skin drawn over both as one convex sheet,
+# whole to the gill cover's rear line, run out over CROWN_RUN.
 CROWN_R = 0.5           # DEFAULT: least radius of the head's crown from the front, x the section's half-width (critic: no corner sharper than
                         # 30 deg over a 1 % SL window: a radius of 1.9 % SL; half-widths at the eye 4-8 % SL on the four test fish)
 CROWN_A = 0.4           # DEFAULT: ... and of CROWN_A x its half-height (never past the half-width): the cage's columns stand 10 deg apart round
@@ -238,10 +239,10 @@ CROWN_RUN = 0.06        # DEFAULT (SL): behind the gill cover's rear line the cr
                         # rippled the back's line 2.0 deg (FM1, proof record) only while each station's radius jumped on its own: with
                         # CROWN_SMOOTH the 0.06 hand-back reads 0.27 deg there (trevally, grouper, damsel pass; snapper 1.57 as in round 2)
 CROWN_SMOOTH = 0.03     # DEFAULT (SL): the crown's radius, as a share of its default, is carried along the body as its mean over this length
-CROWN_SOFT = 0.45       # DEFAULT: the crown's widening starts from the loft's width with a C1 cubic over this share (0.15 left a crease
-                        # of 9.6-18 deg over FM1_STEP where the circle crossed the grouper's snout roof; 0.45 gave 6.6)
-CROWN_CROSS = 55.0      # DEFAULT (deg): the most the crown's circle may cross the bare edge at (the C1 cap over CROWN_SOFT rounds a
-                        # crossing this steep over more than FM1_STEP's 8 deg)
+CROWN_T = 160           # DEFAULT: samples of the crown's width factor down the upper half of a section, even in the root of the depth under the edge
+CROWN_CROSS = 55.0      # DEFAULT (deg): the most the crown's circle may cross the bare edge at: a circle that crosses steeper is wider than the
+                        # head it stands on (the damsel's tall arch: shoulders from the front)
+CROWN_DRAPE = True      # the skin over the crown runs down the common tangent of circle and flank (tests only: False is the bare union, a bead on the skull)
 CROWN_WALL = 2.0        # the crown's circle reaches two radii under the edge (its diameter): no ray below that is solved with it
 RICTAL_R = 0.35         # DEFAULT: the rictal fold's radius, as a share of the lower of the two lips at the corner, when the record has no
                         # mouth.rictalFold.r. The cage sinks the corner spoke's crest vertex by it (cage/mouth.py): the two lips end on the
@@ -864,7 +865,7 @@ class Form:
     def _head_rays(self, x, dy, a, b, c, rho0):
         """the rays the crown or the jaws' arcs can reach (P9: the head's rays are most of the cage build's loft calls): every ray in
         front of the arcs' end, and behind it, to the crown's end, the rays that can rise into the crown's band under the dorsal
-        edge (u over 1 - CROWN_WALL radii / the half-height) within the bracket. Any other ray meets factors of 1 all along its
+        edge (u over the foot of its sheet) within the bracket. Any other ray meets factors of 1 all along its
         bracket. (A ray skipped where both factors were 1 at the root found so far was left at the end of a smaller bracket: FM1
         creases of 70-110 deg; the band over 1 - one radius only left out the rays under it: a 6 deg kink on the grouper.)"""
         x_ = np.broadcast_arrays(np.asarray(x, float), rho0)[0]; fin = np.zeros(x_.shape, bool)
@@ -873,7 +874,7 @@ class Form:
         if not m.any(): return fin
         a_, b_ = (np.broadcast_to(v_, x_.shape)[m] for v_ in (a, b)); r0m = np.broadcast_to(rho0, x_.shape)[m]
         kx = max(JP_MAX, HOLD_K[1], 1 / max(CROWN_R, 1e-3)); ud = np.broadcast_to(dy / a, x_.shape)[m]
-        umin = 1 - CROWN_WALL * np.minimum(b_, np.maximum(CROWN_R * b_, CROWN_A * a_)) / a_
+        umin = 1 - np.interp(x_[m], self._crown['xs'], self._crown['foot']) ** 2 if self._crown else 1.0
         cand = (x_[m] < (self._jp['xe'] if self._jp else -1.0))
         if self._crown: cand = cand | ((x_[m] < self._crown['x2']) & (ud > 0) & (r0m * kx * ud > umin))
         fin[m] = cand; return fin
@@ -1166,7 +1167,24 @@ class Form:
         # is carried along the body as its mean over CROWN_SMOOTH
         n_ = max(1, int(round(CROWN_SMOOTH / max(xs[1] - xs[0], 1e-9)))) | 1; q_ = lo / np.maximum(R0, 1e-12)
         q_ = np.convolve(np.pad(q_, n_ // 2, mode='edge'), np.ones(n_) / n_, mode='valid')
-        return dict(x1=xr, x2=x2, xs=xs, R=q_ * R0)
+        # The skin is drawn over the circle and the traced flank as one convex sheet, as skin lies over the skull's crest and the
+        # muscle beside it: from the circle it runs straight down its common tangent with the flank. (The wider of the two, with their
+        # crossing rounded over a share of the width, left the circle standing on the head like a bead: a groove of 30-60 deg within
+        # 0.4 % SL all along the crown, which the dense form's 0.2 % SL cells turn into saw teeth: "a ragged line above the upper lip", 22 Dec)
+        R_ = q_ * R0; t = np.linspace(0, 1, CROWN_T); K = np.ones((len(xs), CROWN_T)); foot = np.zeros(len(xs))
+        for i in np.where((R_ > 0) & (a > 1e-9))[0]:
+            d = a[i] * t ** 2; z0 = b[i] * self._wnorm0_c1(np.full(CROWN_T, xs[i]), 1 - t ** 2); z0[0] = 0.0
+            zc = np.sqrt(np.clip(2 * R_[i] * d - d * d, 0, None)); out = np.where(zc > z0)[0]
+            if not len(out): continue
+            z = np.maximum(z0, zc); h = [] if CROWN_DRAPE else list(range(CROWN_T))                                                    # the upper hull of (depth, width), edge to equator
+            for j in range(CROWN_T if CROWN_DRAPE else 0):
+                while len(h) > 1 and (z[h[-1]] - z[h[-2]]) * (d[j] - d[h[-2]]) <= (z[j] - z[h[-2]]) * (d[h[-1]] - d[h[-2]]): h.pop()
+                h.append(j)
+            e = h[int(np.searchsorted(h, min(out[-1] + 1, CROWN_T - 1)))]                      # where the sheet comes down on the flank; under it the traced section
+            z[:e + 1] = np.interp(d[:e + 1], d[h], z[h]); K[i, 1:] = z[1:] / np.maximum(z0[1:], 1e-9); K[i, 0] = K[i, 1]; foot[i] = t[e]
+        pad = np.pad(K, ((n_ // 2, n_ // 2), (0, 0)), mode='edge'); cs = np.cumsum(np.r_[np.zeros((1, CROWN_T)), pad], 0); K = (cs[n_:] - cs[:-n_]) / n_
+        foot = np.pad(foot, n_ // 2, mode='edge'); foot = np.max([foot[q:q + len(xs)] for q in range(n_)], 0)
+        return dict(x1=xr, x2=x2, xs=xs, R=R_, K=K, foot=foot + 2.0 / (CROWN_T - 1))
 
     def _crown_k(self, x, u, cab=None, ke=1.0):
         """the crown's width factor at (x, u): under the dorsal edge the bare section is at least as wide as a circle of CROWN_R x the
@@ -1175,15 +1193,16 @@ class Form:
         if Ct is None: return 1.0
         x, u, m, cab_ = self._zone_cab(x, u, cab, Ct['x2']); k = np.ones(x.shape)
         if cab_ is None: return k
-        c, a, b = cab_; um = u[m]; xm = x[m]; Rc = np.minimum(np.minimum(b, np.maximum(CROWN_R * b, CROWN_A * a)), np.interp(xm, Ct['xs'], Ct['R'])); d = a * (1 - um)
-        # the whole circle, down to its foot two radii under the edge: the radius table holds its crossing with the bare edge above
-        # its equator, so under it the circle is inside the bare section and the factor is 1 well before the foot (a circle cut off
-        # at one radius jumped back to 1: FM1 creases of 70-110 deg; carried down as a wall it stood a tombstone on the damsel)
-        near = d < CROWN_WALL * Rc      # (under the circle's foot the factor is 1: no table lookups there, P9)
+        c, a, b = cab_; um = u[m]; xm = x[m]; tm = np.sqrt(np.clip(1 - um, 0, None))
+        near = tm < np.minimum(np.interp(xm, Ct['xs'], Ct['foot']), 1.0)      # (under the sheet's foot the factor is 1: no table lookups there, P9)
         if not near.any(): return k
-        z0 = np.maximum(b[near] * self._wnorm0_c1(xm[near], um[near]), 1e-9); dn = d[near]; R_ = Rc[near]
-        zc = np.sqrt(np.clip(2 * R_ * dn - dn * dn, 0, None)); r = zc / z0
-        kk = -cap_smooth(-r, -1.0, CROWN_SOFT); wx = sstep((Ct['x2'] - xm[near]) / max(Ct['x2'] - Ct['x1'], 1e-9))
+        # the table is read C1 down the section (Catmull-Rom) and linear along the body
+        K = Ct['K']; q = tm[near] * (CROWN_T - 1); i = np.clip(q.astype(int), 0, CROWN_T - 2); f = q - i
+        w = np.clip(xm[near] / max(Ct['xs'][-1], 1e-9), 0, 1) * (len(K) - 1); j = np.clip(w.astype(int), 0, len(K) - 2); g = w - j
+        at = lambda n: (1 - g) * K[j, np.clip(n, 0, CROWN_T - 1)] + g * K[j + 1, np.clip(n, 0, CROWN_T - 1)]
+        p0, p1, p2, p3 = at(i - 1), at(i), at(i + 1), at(i + 2)
+        kk = 0.5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * f ** 3)
+        wx = sstep((Ct['x2'] - xm[near]) / max(Ct['x2'] - Ct['x1'], 1e-9))
         # the orbit's swelling is built on the bare loft (the eye's plane, the rim's height): the crown keeps off it, whole from the
         # skin ring's outer edge (RING_R) out, nothing inside the swelling's reach. Carried into it, the crown lifted the skin round a
         # high eye's rim off the eye's plane (FJ3 0.79 % SL on the damsel) and creased the swelling (FM1 orbit 67 deg, proof record)
@@ -1565,7 +1584,10 @@ class Form:
                                             f'(each jaw at least {JAW_MIN * 100:g} % SL thick at record mouth.seam, DEFAULT; moved the outline {self.JAW_LIFT * 100:.2f} % SL)')]
 
     def dense_mesh(self, hres=0.002):
-        """the form as a dense triangle mesh (marching cubes): the bake source, never shipped."""
+        """the form as a dense triangle mesh (marching cubes) and the form's own normal at each vertex: the bake source, never shipped.
+        (Shaded by the triangles' own mean the 0.2 % SL cells stood in the bake as saw teeth wherever the form turns within two of
+        them: the fold behind the upper lip read as a torn edge, 22 Dec. The form itself is smooth there: its gradient, taken across one cell so no vertex samples
+        a turn finer than the mesh carries, is.)"""
         from skimage.measure import marching_cubes
         O, XEND = self.O, self.XEND
         ya = np.array(O['top'])[:, 1].max() + 0.03; yb = np.array(O['bot'])[:, 1].min() - 0.03; za = np.array(O['hw'])[:, 1].max() + 0.03
@@ -1576,4 +1598,5 @@ class Form:
             Gd[k] = self.sd_full(np.stack([np.full(YY.shape, xv), YY, ZZ], -1))
         vv, ff, _, _ = marching_cubes(Gd, 0.0, spacing=(hres,) * 3)
         vv += [gx[0], gy[0], gz[0]]
-        return vv, ff
+        nn = np.concatenate([grad(self.sd_full, vv[i:i + 40000], hres / 2) for i in range(0, len(vv), 40000)])
+        return vv, ff, nn.astype(np.float32)
