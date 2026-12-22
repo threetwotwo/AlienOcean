@@ -82,7 +82,7 @@ func _run() -> void:
 		far = maxf(far, absf(len_ - 1.0))
 	var rs := FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc"); var off := []
 	for needle in ["uniform float foot_share = %s;" % GrassField.RIBBON_FOOT, "uniform float push_soft = %s;" % GrassField.PUSH_SOFT, "float s = mix(foot_share, 1.0, h * h * h * (4.0 - 3.0 * h));",
-			"soft_cap(mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)), 1.0, 1.5);", "soft_cap(b + q.push * (1.12 * h / (h + 0.12)), 1.45, 1.9);", "return 2.4 * L * L / (L * L + 0.2);",
+			"soft_cap(mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)) + q.push * (1.12 * h / (h + 0.12)), 1.45, 1.9);", "return 2.4 * L * L / (L * L + 0.2);",
 			"float over = dot(b, n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004));", "0.173927 * (dir_of(lean(h * 0.069432", "return exp(-2.6 * s) * cos(3.9 * s) * (1.0 - s * s * s);",
 			"(e * e * (3.0 - min(e, 1.5)) * 0.5 * push_soft / ((0.4 + 0.3 * float(k)) * L))", "q.push = soft_cap(sum / much, 1.1, 1.7);", "+ 0.35 * W + 0.004", "uniform float skin_soft = %s;" % GrassField.SKIN_SOFT, "n_ = normalize(v + R * (way - ax * dot(way, ax)));", "uniform float bend_m = %s;" % GrassField.BEND_M, "soft = k < 3 ? skin_soft : 0.02;", "(k == 2 ? 2.0 : 1.0) * (length(off) + 1e-6)", "T = max(m, R) + near_ * near_ / (4.0 * soft);", "p += n_ * (sqrt(b * b + T * T - m * m) - b) * mover_c[i].z", "vec3 way = vec3(q.push.x, -0.4, q.push.y) / (length(q.push) + 1.0);", "#define MOVERS %d" % GrassField.LeafMovers.MAX]:
 		if not needle in rs: off.append(needle)

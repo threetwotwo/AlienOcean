@@ -42,24 +42,16 @@
 - They stand on the level's own sand, keep clear of rock and coral and give way to swimmers like the garden's bed (LeafRoom, LeafMovers), and come up in 1 to 3 seconds without holding the game (5 ms a tick, the rest in threads).
 - The file names the layout it was grown for and stays shut on any other, so nothing changes in the lagoon until layout 0.5.1 is in.
 - GrassField.lie_with, open_beds: any level can have grass without meadow tiles. First use: the 30 ribbon plants of the locked garden picture, grown at the picture's own places (`--clumps`, world_dress/garden_plants.bin).
+- The garden's own table (world_dress/seagrass_meadow.json) is still the one grower 0.4.0 wrote: grower 0.6.0 also holds rules for a next look that is not agreed yet.
 - tests/test_meadow_beds.gd B1 to B6, planted faults "blind" and "late".
 
-## 0.6.0-dev (22 Dec 2026, seagrass): a leaf bends round a swimmer, it does not turn a corner
+## 0.6.0-dev (22 Dec 2026, seagrass): a leaf bends more softly round a swimmer
 - Up close, leaves lying over the girl broke at a sharp corner. Why: every place of a leaf was lifted off her by itself, so one place could be moved a hand's
   width while the next stayed. look/ribbon_leaf.gdshaderinc 0.5.0 lifts what lies within 8 cm up and down the leaf together, then once more close to the skin so
   nothing stays inside, and the leaf's faces turn with it, so it is lit as it lies.
 - The bodies near a leaf are now found once (at most 16) instead of all of them twice. Test C8 is stricter: of the leaves that lie on a body, the middle one may turn at most
   40 degrees between two rows and 80 of 100 at most 60 (now 31 and 46 under the child, before 47 and 70). J1 (no jitter) and C1-C7 pass as before.
-
-## 0.6.0-dev (22 Dec 2026, seagrass): no two sheaves alike, and a front that thins out
-- Two faults were left from round 7 (two blind critics): from 4 m the hooked tips repeated like rows of commas, and the front read as one planted line.
-- Why the rows: every leaf of one length rolled over by the same angle (within 7 %), and a sheaf's height followed only its distance from the rim. tools/lagoon_dress/grow_meadow.py 0.5.0
-  has a third slow drift, how far leaves roll over (nearly standing in one place, laid over a metre on), and lets height, lean and spacing drift wider.
-- Why the line: the rim stood a hand high and closed within 35 cm. Young shoots now stand alone on open sand, two or three deep over 42 cm, and only behind them does the bed close.
-  A tongue thinner than half a metre is not grown: it was one row of leaves with sand behind it.
-- Seen with the current coming toward you, close leaf ends read as folded paper: every fifth leaf (two of five long ones) hung down past level. A leaf floats, so the water now lays it level at most
-  (what swims over it can still press it lower), and each leaf turns about itself twice as far, so no two show the same flat edge.
-- Same number of draws: 18,539 leaves stand (18,805 before), none through a rock or a coral.
+- Not solved: a few leaves on her arms still turn a visible corner, because a leaf has no memory of the side it lies on. That comes next.
 
 ## 0.6.0-dev (22 Dec 2026, seagrass): leaves never clip, and give way to whatever swims through
 - Gary: "Make sure the grass never clips and reacts to things swimming/moving through it." Counted in the loaded lagoon, 239 of 18,567 leaves passed
