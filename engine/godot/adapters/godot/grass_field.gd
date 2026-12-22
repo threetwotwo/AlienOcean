@@ -25,6 +25,10 @@ var tiles: Array = []               # [{src: MeshInstance3D, mmi: MultiMeshInsta
 var stats := {"tiles": 0, "blades": 0, "src_tris": 0, "tris": 0, "build_ms": 0.0}
 var girl_fn = null                  # Callable() -> Vector3 (her centre); null = no girl
 var girl_capsule_fn = null          # Callable() -> [centre, axis, half_len] (her body capsule); pushes at head, middle and feet
+var flow: LagoonCurrent = null      # the water's own current; with time_fn set the blades sway in it (PlantSway), else on two fixed sines
+var time_fn := Callable()           # Callable() -> float: game time at this drawn frame (the clock the swimmer and the fish read the current on)
+var _sway: PlantSway = null
+const SWAY_TAU := 3.0               # s: how slowly a blade of stiffness 1 comes back to rest
 var current_dir := Vector2(0.8, 0.6)  # the meadow's comb direction (matches the shader's current_dir)
 var seat_mask := Substrate.GROUND_MASK   # physics layers the planting ray hits: the still world, never a swimmer
 var schools: Array = []             # FishSchool nodes (their _cur positions are world space)
@@ -89,8 +93,9 @@ const STYLES := {
 		"par": {"col_root": Color(0.506, 0.570, 0.473), "col_mid": Color(0.459, 0.594, 0.389), "col_tip": Color(0.519, 0.665, 0.414), "col_old": Color(0.519, 0.665, 0.414), "col_brown": Color(0.519, 0.665, 0.414), "col_margin": Color(0.50, 0.66, 0.46),
 				"tile_col_mix": 0.5, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
 				"up_mix": 0.5, "root_ao": 0.45, "backlight_tint": Color(0.30, 0.62, 0.36)}},
-	# tile2 (22 Dec, both critics on nemo_tile: twice the density, a dark cool base mass, less yellow): the shoots' younger leaves + a cooler green
-	"nemo_tile2": {"tile_blades": true, "young": 1, "young_shade": Color(0.45, 0.50, 0.58), "tint": Color(1.0, 1.3, 1.95), "w": 0.014, "keep": 1.0, "n": [1, 1], "fan": 0.0, "gap": 0.0,
+	# tile2 (22 Dec, both critics on nemo_tile: twice the density, a dark cool base mass, less yellow): the shoots' younger leaves + a cooler green;
+	# seen from inside the meadow the blades stood on the sand on feet as wide as themselves: a sheath now narrows into it
+	"nemo_tile2": {"tile_blades": true, "root_taper": 0.6, "young": 1, "young_shade": Color(0.45, 0.50, 0.58), "tint": Color(1.0, 1.3, 1.95), "w": 0.014, "keep": 1.0, "n": [1, 1], "fan": 0.0, "gap": 0.0,
 		"par": {"col_root": Color(0.506, 0.570, 0.473), "col_mid": Color(0.459, 0.594, 0.389), "col_tip": Color(0.519, 0.665, 0.414), "col_old": Color(0.519, 0.665, 0.414), "col_brown": Color(0.519, 0.665, 0.414), "col_margin": Color(0.50, 0.66, 0.46),
 				"tile_col_mix": 0.8, "saturation": 1.0, "min_px": 1.2, "thin_start": 8.0, "thin_end": 30.0, "tile_blades": 1.0, "blade_w": 0.014,
 				"up_mix": 0.5, "root_ao": 0.35, "tile_lum": 1.0, "blade_var": 0.9, "backlight_tint": Color(0.30, 0.62, 0.36)}},
@@ -445,6 +450,10 @@ func _process(delta: float) -> void:
 	if not enabled or material == null: return
 	var tp := Time.get_ticks_usec()
 	_t += delta
+	if flow != null and time_fn.is_valid():
+		if _sway == null: _sway = PlantSway.new(flow); material.set_shader_parameter("sway_tau", SWAY_TAU)
+		var u := _sway.uniforms(time_fn.call())
+		material.set_shader_parameter("sway_k", u[0]); material.set_shader_parameter("sway_u", u[1]); material.set_shader_parameter("sway_mean", u[2])
 	var arr := []
 	# the girl now and her fading trail
 	if girl_fn != null:

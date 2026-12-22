@@ -6,6 +6,33 @@
   fish. It now takes the switch from AoStyle.current() like every other system. test_ao_style_default.gd compares the two on every
   value of the variable. Found by the made-vs-drawn check. AO_STYLE=off still draws the old look.
 
+## 0.6.0-dev (22 Dec 2026, key frame thread): lagoon_v8 0.4.27, the key frame's own corals
+- 14 hand-placed corals now use the pieces the Blender key frame was built with: bushy cream staghorn thickets (v93) instead of thick green fingers (v109), the striped
+  brain coral (v84) instead of plain orange domes, and lattice fans v80/v81 with the orange one at the gate. The game had drifted to other versions round by round.
+  Two staghorns take their size and place from that frame (s 2.1 -> 1.6; 0.5 m along). kf_staghorn_3 stays v109: its v75 reads as thin poles from the gate.
+- Won blind on key, wide and gate in both runs (plans/look/v8/critic/critic_gceil_corals.md). No new assets.
+- The floor pack is restamped for 0.4.27; its geometry is unchanged, since only corals moved (test_layered_floor LF1-LF7 pass, 26 of 26 corals on hard ground).
+
+## 0.6.0-dev (22 Dec 2026, "Catch assets the game degrades"): made against drawn, a nightly check for lost work
+- tools/made_vs_drawn/booth.gd photographs 338 assets as their files have them and as the live game draws them (its own loaders, detail
+  levels, instancing and shaders, light off); tests/made_vs_drawn.py fails on lost shape, stroke width, colour, detail or texture size,
+  on layout items and scene parts that are not drawn, and on a ground material whose sun and fill light fall on different paint.
+  tests/run_made_vs_drawn.sh is in nightly.sh; it also makes four losses on purpose and must catch each. No change to the game.
+- First run: 150 of 338 assets with a loss (tests/made_vs_drawn_known.json, by owner): plain trevally drawn instead of style A, sand colour over
+  whole corals, stale far meadow files (2-3x shorter than the blades drawn), small reef colonies turning into another colony or a lump at a few metres, dry sand in the shade.
+
+## 0.6.0-dev (22 Dec 2026, lagoon floor thread): the built lagoon floor as geometry (on for lagoon_v8; AO_FLOOR_LAYERS=0 = the plain sand)
+- Won blind against the plain sand floor: closer to the Blender key frame in 5 of 6 calls, preferred in 5 of 6 (plans/look/v8/critic/critic_dec22_grass_floor_parity.md).
+- world_dress/layered_floor.gd: the ceiling frame's floor 0.8.0 (sand with relief, limestone plates, rubble) in place of the nine level sand tiles
+  it covers, from a pack built by tools/floor/game_floor.py for lagoon_v8 0.4.26. Plates and rubble use the dress rocks' material; everything collides
+  with its own mesh. The sand skirts and the six stand-in knolls are not built with it (the floor brings its own rock feet and plates). A pack built for
+  another layout is refused. The dress's loose coral rubble is laid again piece by piece on this floor, less the 37 pieces that lie under it in
+  the Blender frame. Corals keep their sand film (without it they went grey-teal); rocks lose it. +250k triangles, frame time not measured (no Mac runs). Check: tests/test_layered_floor.gd (LF1-LF7 + planted fault).
+- LC1 look refs: the 6 waterline frames re-approved (up to 18.6 dE, 81-148 of 480 blocks: the light net on a floor with relief); school_above unchanged at
+  0.05 dE and kept. Store and before/after: project files plans/look_refs/floor08_default/.
+- DressCell.seat(): a colony over a rock that moved down in the same pass also looks at what stands under that rock's old place (a spire had sunk
+  8 cm into a plate). With the switch off all 93 lagoon_v8 seats are unchanged.
+
 ## 0.6.0-dev (20 Dec 2026, test thread): the nightly fails on any silent asset fallback
 - tests/nightly.sh adds the line "assets_used": RED when fetch_assets can't supply every locked file, or when any suite log shows
   "Failed loading resource: res://assets/..." or the game's own missing-asset warnings (TestLevel folder, body_model, SeaSpray,

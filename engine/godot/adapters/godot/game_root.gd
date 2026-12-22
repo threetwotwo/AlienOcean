@@ -101,7 +101,7 @@ func _ready() -> void:
 	clock = SimClock.new(h0, 1.0 / Engine.physics_ticks_per_second)
 	clock.hours_per_second = hours_per_second
 	# the world: light, sky, exposure, water (engine thread)
-	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0
+	world_root = WorldRoot.new(); world_root.tide_on = tide_on; world_root.interior_lux = interior_lux; world_root.hours = h0; world_root.sim_clock = clock
 	add_child(world_root)
 	lagoon = Node3D.new(); lagoon.name = "Lagoon"; add_child(lagoon)
 	_build_lagoon()
@@ -406,11 +406,13 @@ func _build_lagoon() -> void:
 	if dress_manifest != "":
 		var dress := DressCell.new(); dress.setup(dress_manifest, dress_pieces)
 		dress.ground_material = _ground
+		if LayeredFloor.wanted() != "": _floor = LayeredFloor.lay(LayeredFloor.wanted(), lagoon, dress, _ground)   # the built floor in place of the level's sand tiles (AO_FLOOR_LAYERS=0 = off)
 		lagoon.add_child(dress); dress.build()
 		_dress = dress
 
 var _ground: Material = null
 var _dress: DressCell = null
+var _floor: LayeredFloor = null
 var _shells: ShellBedView = null
 
 ## Seat the authored place on the floor (needs one physics frame for the floor collision to exist), then the meadow's blades.
@@ -419,6 +421,7 @@ func seat_dress() -> Dictionary:
 		adopt_grass(); return {}
 	var space := get_world_3d().direct_space_state
 	var r := {"seat": _dress.seat(space), "keep_clear": _dress.keep_clear_report(space)}
+	if _floor: _floor.release()   # rocks and cameras have taken their heights from the level's ground
 	# lever (look thread 13 Dec, A22 critics: even stripes across the thin v68 table plate's shadow): the shadow map sees through
 	# a thin single-sided plate in bands; dress pieces cast from both faces. AO_SHADOW_2SIDED=1
 	if OS.get_environment("AO_SHADOW_2SIDED") == "1":
@@ -441,6 +444,9 @@ func adopt_grass() -> GrassField:
 	grass.girl_fn = func(): return girl.centre()
 	grass.girl_capsule_fn = func(): return [girl.capsule.centre, girl.capsule.axis, girl.capsule.half_len] if not girl.pose.is_empty() else [girl.centre(), Vector3.UP, 0.3]
 	grass.schools = school_nodes
+	if OS.get_environment("AO_GRASS_FLOW") == "1":   # trial: the meadow sways in the water's own current, on the game clock, between ticks as drawn
+		grass.flow = world_root.water.flow
+		grass.time_fn = func(): return clock.t - (1.0 - Engine.get_physics_interpolation_fraction()) / Engine.physics_ticks_per_second
 	grass.adopt(lagoon)
 	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
 	return grass

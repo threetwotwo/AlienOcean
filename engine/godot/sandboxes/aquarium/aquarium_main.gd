@@ -20,6 +20,7 @@ func _ready() -> void:
 	var path := OS.get_environment("AO_AQ_PROFILE")
 	var prof := load_profile(path if path != "" else "res://sandboxes/aquarium/profile.json")
 	prof = apply_style(prof, AoStyle.current())
+	WaterVolume.enable_boxes()   # before the first tank loads a shader: the first one to register would switch it anyway, but then every shader loaded so far is built twice
 	tank = Tank.new(); add_child(tank); tank.build(prof)
 	g = make_game(prof, tank)
 	add_child(g)
@@ -80,10 +81,11 @@ func _process(_d: float) -> void:
 		cam.global_position = Vector3(float(sh.eye[0]), float(sh.eye[1]) + fy, float(sh.eye[2]))
 		cam.look_at(Vector3(float(sh.look[0]), float(sh.look[1]) + fy, float(sh.look[2])))
 		cam.fov = float(sh.fov); cam.attributes = g.world_root.cam_attr; cam.current = true
-		# shot settings shared by every coherence shot (COHERENCE.md "Shot settings"): MSAA 4x, 1.5x supersample; the
-		# frame count (AO_AQ_FRAMES, default 48 + 2) lets TAA settle before the picture is taken
+		# shot settings: MSAA OFF by default, as in the game (FSR1 + TAA, no MSAA) and coherence_shots 0.5.0; MSAA 4x drew a
+		# speckled, blooming seagrass meadow and a green/blue flicker spot here that the game never shows (22 Dec, 60 fps thread
+		# report; AO_AQ_MSAA=4 to see it), 1.5x supersample; the frame count (AO_AQ_FRAMES, default 48 + 2) lets TAA settle
 		var vp := get_viewport()
-		var ms := int(OS.get_environment("AO_AQ_MSAA")) if OS.get_environment("AO_AQ_MSAA") != "" else 4
+		var ms := int(OS.get_environment("AO_AQ_MSAA")) if OS.get_environment("AO_AQ_MSAA") != "" else 0
 		vp.msaa_3d = {0: Viewport.MSAA_DISABLED, 2: Viewport.MSAA_2X, 4: Viewport.MSAA_4X, 8: Viewport.MSAA_8X}.get(ms, Viewport.MSAA_4X)
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR; vp.scaling_3d_scale = float(OS.get_environment("AO_AQ_SS")) if OS.get_environment("AO_AQ_SS") != "" else 1.5
 	if _frames == _shot_at:
