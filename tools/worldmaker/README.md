@@ -18,6 +18,8 @@ World Maker is a level design tool. You write the intent (a world record: rim, p
 ## An authored place seen from anywhere (22 Dec 2026)
 - `node rules.js <manifest> <pieces dir> --roam 71:garden:150` looks at the layout from 150 random swimmer places and gives the share of empty and flat views (`lib/roam.js`; rocks only, no reef colonies). Use `--zone_of <base manifest>` to stand in the same places for two layouts. Use a new seed for each round.
 - `node grow_islands.js <manifest> <pieces dir> <out.json> --yaw <deg> --seed 1` grows outer islands round the place. The rules are in its header. `--yaw` is the turn the game gives the place (`tools/floor/print_yaw.gd`), which keeps the heads on the drawn floor. A new layout needs a new version number, a new floor pack and reef growth on the new heads.
+- `node grow_meadows.js <manifest> <pieces dir> <ground.json> --seed 1` grows the ground seagrass covers between the islands. Add `--meadows <ground.json>` to `rules.js --roam` to judge the layout with stand-in grass; the seagrass maker grows the leaves.
+- `node roam_level.js` looks at a grey level from many places in 8 directions; its arguments are in its header.
 
 ## Outputs (format `height-grid/1`, rows = +z south, little-endian)
 - `island_1m_cm.i16`: int16 height in cm.

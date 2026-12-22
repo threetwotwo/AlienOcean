@@ -4,16 +4,14 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
-## Outer islands: the reef no longer stops at a hard edge (layout 0.4.28, 22 Dec, "Make the reef look good from anywhere")
-- A swimmer looking out of the garden saw bare sand to the horizon. 118 rock heads in 27 islands now stand round it, thinning with distance (tools/worldmaker/grow_islands.js, seed 4; no item of the garden moved, and the authored cameras see them only behind what they show). 80 unseen swimmer places: empty views 15 % -> 3 %, flat 25 % -> 8 % (layout check, same places before and after).
-- grow_islands.js: a tower never stands alone (it reads as a stacked cairn) and an island has at most one; the new heads are written behind the manifest's last item, so a diff shows nothing else.
-- Floor pack for 0.4.28: tools/floor/game_floor.py 0.5.1 eases the built relief out at the level's own rim too (a floor built past it ended in a step of up to 30 cm). tests/test_layered_floor.gd LF2 compares sand with sand only (a loose stone lying across a tile line counted as a step).
-- tools/floor/v08/layered_floor.py: the noise is anchored to the garden's rectangle (HOME). Its lattice was sized from --bounds, so a bigger map re-rolled the garden's own dunes (5th-95th percentile -39..+24 cm; now -5.5..+2 cm). At the old bounds the floor is the same to the last digit.
-- coherence_shots.gd hides nodes from its mask and depth pictures by render layer, not by visible: the sea switches itself back on each frame since PR 435 and stood in every mask. tests/roam_check.py refuses masks with over 10 % of pixels in no class.
-- The islands carry 355 first corals from the reef thread's kit (cells outer_*.scn beside the garden's own; a third to a tenth as many a head as the garden's, thinning outwards).
-- roam_views 0.3.0 and rules.js --roam: "garden" is now the garden alone and "islands" its own zone. Before, the garden grew with the islands, so shares before and after could not be compared. Out among the islands four views in ten are still empty.
-- tools/worldmaker/grow_meadows.js: the ground seagrass covers between the islands (not in the game yet; the seagrass maker grows the leaves). Layout check with stand-in grass, new places: empty views among the islands 34 % -> 3 %.
+## Tools for outer islands, meadows and swimmer views (22 Dec, "Make the reef look good from anywhere")
+- Tools only: nothing in the game changes. The layout they made (0.5.1: the final rocks, 133 outer heads in 30 islands, ground for 15 meadows) is in project files plans/look/roam/layout_051/; the floor thread builds the sand on it, then the reef thread the corals.
+- tools/worldmaker/grow_islands.js: a tower never stands alone (it reads as a stacked cairn) and an island has at most one; it uses every head of the final rock set; where a rock stands in the layout more than once, the largest copy counts; the new heads are written behind the manifest's last item.
+- tools/worldmaker/grow_meadows.js (new): the ground seagrass covers between the islands. rules.js --roam ... --meadows judges a layout with stand-in grass.
+- roam_views 0.3.0 and rules.js --roam: "garden" is now the garden alone and "islands" its own zone. Before, the garden grew with the islands, so shares before and after could not be compared.
+- tools/worldmaker/roam_level.js (new): empty views of a grey level, in 8 directions from every place.
 - roam_shots.sh SAME=<earlier run> / AO_COH_ROAM="@<views.json>": the places of an earlier run once more, for the "after" of a layout change.
+- tests/roam_check.py refuses masks with over 10 % of pixels in no class, and prints the colours of the locked look (project files plans/look/STYLE.md) as information.
 
 ## A sunnier lagoon with its full colour (22 Dec, key frame lead)
 - Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.

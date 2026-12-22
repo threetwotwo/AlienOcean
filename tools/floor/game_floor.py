@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Game floor 0.6.1 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
+"""Game floor 0.6.0 (lagoon floor thread, 22 Dec 2026): a layered_floor.py build -> the floor pack the game draws (world_dress/layered_floor.gd).
 
 The ceiling frame (plans/look/keyframe_parity_dec22) stands on floor 0.8.0; the game drew its own smooth sand tiles (LG_floor_*). This lays
 the built floor over the level's ground, so the plates, the rubble and the sand they sit in keep the heights they were built at:
@@ -26,10 +26,10 @@ import numpy as np
 from scipy import ndimage
 from scipy.spatial import Delaunay
 
-VERSION = '0.6.1'
+VERSION = '0.6.0'
 CELL = 0.4            # m: the level tiles' own vertex spacing
 LEVELS = 4            # 0.4, 0.2, 0.1, 0.05 m
-EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds and inside the level's own rim
+EDGE_M = 3.0          # m: the built relief eases out over this inside the built bounds
 FIT_M = 1.0           # m: rock fit eases out over this from a rock's foot
 TOL = (0.001, 0.012)  # m: height error allowed near a camera of the manifest / from TOL_R[1] on
 TOL_FOOT, FOOT_R = 0.003, (0.25, 0.8)   # sand error (m) within the first distance of any plate or rock, easing to TOL's far value at the second
@@ -269,8 +269,6 @@ def main():
         loose = lay_loose(G, LF, man, a.pieces, bed, rock)
         if loose: hard['coral_rubble'] = loose[:3]; extra = dict(loose_buried=loose[4], loose_moved_m=[round(float(v), 3) for v in (loose[3].min(), np.median(loose[3]), loose[3].max())])
     edge = sstep(0, EDGE_M, np.minimum(np.minimum(G.X - G.x0, G.x1 - G.X), np.minimum(G.Y - G.y0, G.y1 - G.Y)))
-    gX, gZ = W.to_world(G.X, G.Y); lx1, lz1 = lev.x0 + CELL * (lev.H.shape[1] - 1), lev.z0 + CELL * (lev.H.shape[0] - 1)   # built past the level's own rim: ease out there too, or its last sand stands as a step
-    edge = edge * sstep(0, EDGE_M, np.minimum(np.minimum(gX - lev.x0, lx1 - gX), np.minimum(gZ - lev.z0, lz1 - gZ)))
     D = edge * (sand + fit)                                 # what the floor adds to the level ground, layout grid
     def ground(X, Z):
         x, y = W.to_layout(np.asarray(X, float), np.asarray(Z, float)); i, j = G.ij(x, y)
