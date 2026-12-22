@@ -9,7 +9,7 @@ usage: garden_reef.py <skin.json> <library.json> <out.json> [key=value ...]     
 import json, os, sys
 import numpy as np, trimesh
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", gate="arch", rim=.10, under=.28, warm_from=6.5)
+OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.35, grain=1.5, cx=21., cy=-19., top=.20, big=1.0, skip="", keep="", keep_m=12., gate="arch", rim=.10, under=.28, warm_from=6.5)
 # kind: slope it takes (nz from, to), sky it needs (from, to), leader width (m), followers (n), their size against the leader (near it, at the edge), weight, tones and how often
 K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(5, 10), kid=(.68, .38), w=1.2, tone=dict(lilac=1, rose=1, ochre=.9, sea=.15)),
      "staghorn": dict(nz=(.45, 1), sky=(.4, 1), D=(.65, 1.25), n=(12, 22), kid=(.68, .34), w=1.3, tone=dict(cream=1, lilac=1.2, ochre=.6, rose=.4)),
@@ -39,6 +39,12 @@ def main(skin, libp, out, **kw):
     N = int(A.sum() * 170); i = rng.choice(len(T), N, p=A / A.sum()); w = rng.dirichlet((1, 1, 1), N); P = (T[i] * w[..., None]).sum(1); nn = n[i]; pc = piece[i]
     def hit(O, D_):      # distance to the first face along D_, inf = open water
         t = np.full(len(O), np.inf); loc, ir, _ = ray.intersects_location(O, D_, multiple_hits=False); t[ir] = np.linalg.norm(loc - O[ir], axis=1); return t
+    # a garden already judged good is planted again first, coral by coral, where this ground still carries it (keep = its rows file, inside keep_m of the middle); everything else grows round it
+    prior = []; ext = np.full(len(P), -1)
+    if o["keep"]:
+        prior = [r for c in json.load(open(o["keep"]))["cells"].values() for r in c]; prior = sorted((r for r in prior if np.hypot(r[1] - o["cx"], r[2] - o["cy"]) < o["keep_m"]), key=lambda r: -r[7]); q = np.array([r[1:4] for r in prior]); m = np.array([r[4:7] for r in prior])
+        loc, ir, it = ray.intersects_location(q + m * .12, -m, multiple_hits=False); ok = (it >= a) & (it < b); loc, ir, it = loc[ok], ir[ok], it[ok]; ok = np.linalg.norm(loc - q[ir], axis=1) < .15; loc, ir, it = loc[ok], ir[ok], it[ok]
+        P = np.r_[P, loc]; nn = np.r_[nn, m[ir]]; pc = np.r_[pc, np.array(d["tri_piece"])[it - a]]; ext = np.r_[ext, ir]
     flip = np.zeros(len(P), bool); free = hit(P + nn * .004, nn); up = np.tile([0., 0, 1], (len(P), 1)); back = np.zeros(len(P), bool)
     # living rock: not under the sand, not inside or pressed against another piece, under low water, not a hand-placed coral's seat
     loc, ir, it = ray.intersects_location(P + nn * .004, up, multiple_hits=False); fn = mesh.face_normals[it]; hid = np.zeros(len(P), bool); hid[ir] = (fn[:, 2] > 0)      # the first thing above shows its TOP from below: we are inside or buried
@@ -52,7 +58,7 @@ def main(skin, libp, out, **kw):
         L = nn[g_] * [1, 1, 0]; L /= np.linalg.norm(L, axis=1)[:, None] + 1e-9; loc, ir, it = ray.intersects_location(P[g_] + nn[g_] * .02, L, multiple_hits=False); far_ = np.full(len(g_), np.inf); own = np.isin(np.array(d["tri_piece"])[np.clip(it - a, 0, b - a - 1)], gated) & (it >= a) & (it < b)
         far_[ir[own]] = np.linalg.norm(loc[own] - P[g_][ir[own]], axis=1); inner[g_] = ((far_ > .8) & (far_ < 5) & (nn[g_, 2] < .5)) | (nn[g_, 2] < -.35)
     rim = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree(P[inner]) if inner.any() else None; keep &= ~inner
-    P, nn, free, pc, under = P[keep], nn[keep], free[keep], pc[keep], under[keep]; q = (np.arange(20) + .5) / 20; ph = np.arange(20) * 2.39996; r = np.sqrt(q); H = np.c_[r * np.cos(ph), r * np.sin(ph), np.sqrt(1 - q)]
+    P, nn, free, pc, under, ext = P[keep], nn[keep], free[keep], pc[keep], under[keep], ext[keep]; q = (np.arange(20) + .5) / 20; ph = np.arange(20) * 2.39996; r = np.sqrt(q); H = np.c_[r * np.cos(ph), r * np.sin(ph), np.sqrt(1 - q)]
     t1 = np.cross(nn, np.where(abs(nn[:, 2:3]) < .9, [[0, 0, 1.]], [[1., 0, 0]])); t1 /= np.linalg.norm(t1, axis=1)[:, None]; t2 = np.cross(nn, t1); sky = np.zeros(len(P))
     for h in H: D_ = t1 * h[0] + t2 * h[1] + nn * h[2]; sky += (hit(P + nn * .02, D_) > 2.5) * np.where(D_[:, 2] > 0, 1, .3) / 20
     # how far the rock falls away under a foot of radius f: worst of 8 rim points, along the seat normal
@@ -87,6 +93,14 @@ def main(skin, libp, out, **kw):
         J = np.nonzero((ip == m) & (dist > o["thin_from"] + 3) & (nn[:, 2] > .6) & (sky > .55) & (P[:, 2] < -o["top"] - .5))[0]
         if len(J) > 40: J = J[np.argsort(-(P[J, 2] + .3 * sky[J] + .15 * rng.random(len(J))))][:400]; lead.update({int(j): i_ for i_, j in enumerate(J)}); order = np.r_[J, order[~np.isin(order, J)]]
     led = set()
+    if prior:
+        n0 = 0; at = np.nonzero(ext >= 0)[0]
+        for j in at[np.argsort(ext[at])]:
+            r = prior[ext[j]]; D = r[7] * DRAW; tone = TONES[r[13] - 1]
+            if put(j, r[0], D, tone, r[14] / (FAR_LIGHT if dist[j] > o["warm_from"] else 1), .45):
+                n0 += 1; used[tone] = used.get(tone, 0) + D * D
+                if D > .38: fam.append((P[j], r[0], tone))
+        print("planted again: %d of %d (%d found on living rock)" % (n0, len(prior), len(at)), flush=True)
     for j in order:
         head = int(j) in lead and ip[j] not in led
         if quiet[j] < qk and not head: continue
@@ -147,4 +161,4 @@ def main(skin, libp, out, **kw):
     for r in rows: cells.setdefault("%d,%d" % (np.floor(r[1] / d["cell"]), np.floor(-r[2] / d["cell"])), []).append(r)
     json.dump({"format": "reef-cells/1", "preset": "garden", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": d["surface_y"], "cell": d["cell"], "grower": "tools/reef/garden_reef.py 0.1.0", "options": o, "report": rep, "fields": ["k", "x", "y", "z", "nx", "ny", "nz", "r", "val", "desat", "R", "G", "B", "tone", "light", "seen from"], "cells": cells}, open(out, "w"))
 
-if __name__ == "__main__": main(*sys.argv[1:4], **{k: v if k in ("skip", "gate") else float(v) for k, v in (a.split("=") for a in sys.argv[4:])})
+if __name__ == "__main__": main(*sys.argv[1:4], **{k: v if k in ("skip", "gate", "keep") else float(v) for k, v in (a.split("=") for a in sys.argv[4:])})
