@@ -17,6 +17,7 @@ static func make_game(record: String) -> GameRoot:
 	var gr := GameRoot.new()
 	gr.kit_level = Level.load_record(record)
 	gr.start_hour = float(gr.kit_level.get("hour", 11.0))
+	gr.hours_per_second = float(gr.kit_level.get("hours_per_second", 0.0))
 	return gr
 
 func _ready() -> void:

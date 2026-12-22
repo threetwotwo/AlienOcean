@@ -19,9 +19,9 @@ DOWN = 0.6         # DEFAULT: how far a tooth stands across the mouth (up or dow
 DEPTH = 0.12       # DEFAULT: a jaw's depth as a share of the mouth's length, where the record has no lips.upEdge / jaw.dentary to read it from
 
 GOLD = 0.6180339887      # (the golden ratio's fraction: a run of values that never repeats and never bunches)
-YOUNG = 0.5        # DEFAULT, ESTIMATE: the youngest tooth in a row stands this share of a grown one
-STAGGER = 0.3      # DEFAULT, ESTIMATE: a tooth stands up to this share of the row's spacing off its even place
-TILT = 6.0         # DEFAULT, ESTIMATE (deg): and leans up to this much its own way
+YOUNG = 0.38       # DEFAULT, ESTIMATE: the youngest tooth in a row stands this share of a grown one
+STAGGER = 0.42     # DEFAULT, ESTIMATE: a tooth stands up to this share of the row's spacing off its even place
+TILT = 10.0        # DEFAULT, ESTIMATE (deg): and leans up to this much its own way
 ROW_FRONT, ROW_BACK = 1.35, 0.75    # DEFAULT, ESTIMATE: a row's teeth at its front and at its back, times the record's length
 UNIFORM = False    # planted fault: the comb
 

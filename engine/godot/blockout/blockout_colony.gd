@@ -11,6 +11,7 @@
 extends Node3D
 
 const Colony := preload("res://core/m08_wary/wary_colony.gd")
+const Kd := preload("res://blockout/blockout_shift.gd")
 
 var sim = Colony.new()
 var kind := "eel"
@@ -67,6 +68,8 @@ func plug_tick(dt: float, services) -> void:
 		if _n % 4 != 0: return
 		dt = _late; _late = 0.0
 	var a = services.actors.player()
+	if not sim.bed.is_empty() and services.world_root != null:      # the light on their eyes: the sky's, through the water over them
+		sim.lux = float(services.world_root.state.get("total", 1e4)) * exp(-Kd.kd_look() * maxf(0.0, services.world_root.water.level - sim.middle.y))
 	if a != null: sim.step(dt, a.pos, (a.vel as Vector3).length())
 	bond = lerpf(bond, 1.0 if second != "" and sim.trust > BOND else 0.0, 1.0 - exp(-0.9 * dt))
 	_busy = lerpf(_busy, 1.0 if guest_here else 0.0, 1.0 - exp(-1.2 * dt))

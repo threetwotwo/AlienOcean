@@ -13,6 +13,47 @@ Gary 22:34Z: "What about the reflections are they physically correct too do they
 - tests/test_true_mirror.gd: a moving ball's image stands within 1 degree of its true place, and goes with it; planted fault: the mirror camera off.
 - tools/stage.gd: FISH=1 the layout's schools, GIRL=x,y,z,yaw her too.
 
+## Fins and tail that grow out of the body (23 Dec, fish thread)
+- Fin bases had slipped back since 12 Dec: the style dropped the skin sheath, and a join fix of 22 Dec cancelled the soft foot of 5 Dec. A fin's foot now wears the skin's colour, stripes, silver and gloss, its rays rise out of it (maps.py RAY_RISE), and a side fin's facing starts as the skin's own (export_glb.py foot_normals).
+- The tail stalk keeps its height and closes by thinning (form.py TAIL_END_H, TAIL_W_SOFT); it was pinched to a pointed stump lying on the fin.
+- New checks JN1 (rays do not start at a cut line) and JN2 (stalk height), each with its planted fault, so neither can slip back unseen.
+- Gills: arches and filaments behind the cover, lit as they are with the cover lifted (interior.py gills); they were a brown hole.
+- Shipped again with all of this: snapper (lutjanus_kasmira_nemo r2_dec22), bluefin trevally (caranx_melampygus_nemo r4_dec22, supersedes r3_dec22), clownfish (amphiprion_ocellaris_nemo r2_dec22, supersedes r1_dec22).
+- Teeth: fewer, less even. A black fish stays black all over. Under a roof of rock no noon light bounces off the sand onto the fish (water_roof).
+
+## The first cave fish, and a golder snapper (22 Dec, fish thread)
+- Light organs: a record's `light_organ` puts a glowing pocket on the skin (maker light_organ.py, export material `glow`), at every distance level. The game lights it (creature_school.gdshader organ_*), blinks it and puts a hushed school out one by one (fish/head_motion.gd light(), hush). Test S36.
+- Flashlight fish (anomalops_katoptron_nemo r1_dec22) and glassy sweeper (parapriacanthus_ransonneti_nemo r1_dec22): traced from their own photos.
+- Snapper warmed from lemon to gold, lighter fin tips (lutjanus_kasmira_nemo r2_dec22, supersedes r1_dec22): record.style `hue_deg` turns a species' own pigment, pale skin stays. A black fish is no longer developed to a white belly.
+- tools/fish_close.gd: AO_CLOSE_DEPTH (the dark), AO_CLOSE_CROWD (the school behind it).
+
+
+## White space in the grey levels (23 Dec, open world map thread)
+- tests/rest_rule.py measures where a visit is busy and where it rests; every grey level's calm run now writes the data for it ("rest", once a second). It replaces the edge level's rule that something alive must be on screen every 14 s.
+- Grey edge, round 2: bare slide of sand, empty blue before the whale, nothing along the wall but the falling sand; soft banks and no crack where the rock begins.
+- A level with its own ground tells the water how deep it is round it (world_root.gd `set_level_depth`). Before, an eye above the lagoon's sand level (2.4 m down) saw an endless pale plain over deep water.
+- Kit kind `fall` 0.2.0: solid grains with gaps. The see-through film of 0.1.0 was never seen, because the underwater view is drawn over everything see-through.
+- tools/blockout/cave_thin.py cuts and thins a piece of the locked cave rock with every point on the cut pinned, so neighbouring pieces meet point for point. Grey home caves: the torn seam in the passage to the great hall is gone (0 of 145 edges met before, 145 now).
+
+## The edge of the world in grey, and a better way to the Chimney (22 Dec, open world map thread)
+- New test level sandboxes/grey_edge (tools/blockout/edge_level.py): a slide of sand past five stones to the Arch, over the drop, and into a hollow right under the spot where she stood; a leaning shaft brings her back up. Test tests/run_grey_edge.sh, 12 of 12.
+- Grey low way, round 3: the plain ditch between the First Cave and the Chimney is now a sunny hollow with one lone rock, then a short dark door under two reef heads that grew together. L13 and L14 are new, L9 is measured anew.
+- New kit kind `fall` (sand that pours over an edge; blockout/blockout_fall.gdshader). Visitors can wait until she is near (`call_m`, core/m08_wary/visitor.gd; off unless a level sets it).
+- `bed` and `stone` moved from low_way_level.py to grey_rock.py, so both levels use one copy.
+
+## Light in the grey caves (22 Dec, open world map thread)
+- Under a roof the sun no longer shines through the rock: the shadow camera backs off 30 m there instead of the open reef's 1 m (adapters/godot/sky_share.gd; roofed test levels only, the lagoon is unchanged).
+- Each opening of a cave lights its own room and fades with the way in (`fill`, `fill_m` of a pool in a level's cave record). Stand-in until each cave room has its light bake.
+- Grey home caves: the mound under the skylight moved so that the sun's spot falls on the slope she sees first.
+
+## The lagoon's final set: rocks, arch, outer islands, sand, and a dense coloured reef (22 Dec, reef thread; layout 0.5.1)
+- The picture changes everywhere in the lagoon, toward the garden picture Gary locked as the style on 22 Dec. Layout 0.5.1 brings the grown rocks and arch (reef rock thread), 133 rocks in 30 outer islands (swimmer views thread), 16 hero corals (hero corals thread, fans v206) and the floor pack v095_l051 (floor thread). The four only work together.
+- Reef v114: 17,191 corals (was 497) of 10 kinds in 10 tones, grown by tools/reef/garden_reef.py: families that touch, unlike neighbours, then the widest gap filled first by what fits it. Every outer island has one big leader. The arch's opening and its rim stay free, and no tip is nearer than 20 cm to the surface.
+- Kit: tube sponges and soft coral trees are new; every coral has a fifth level (80 triangles); one shape wears any tone (paint ramp in the vertex alpha, look/coral_tones.gdshaderinc). Staghorns, tables and wall fans over half a metre are the hero corals' shapes (kit/hero_library.py).
+- Reef cells: corals that rock hides from the eye are skipped, less is given outside the view, and young corals beyond about 3 m throw no sun shadow of their own.
+- Corals nearer than a few metres throw the sun shadow of their simpler level 2, not of the full shape (reef_cell.gd _light_copy; AO_REEF_SHADOW_COPY=0 = as before): close to the reef the shadows took more triangles than the picture.
+- Bars raised in test_lagoon_reef with the key frame lead's word quoted there: 700k triangles drawn (was 400k), 450 draw calls (was 350). Neither has been timed on the Mac.
+- Supersedes reef v113 (cells_lagoon_v8_v113, lib_kit), floor pack v093_l0427, the bommies of 0.4.27, and layouts 0.4.28 and 0.5.0.
 ## A clear sky no longer looks cloudy in the water's surface (22 Dec, "Perfect the lagoon water and light")
 Gary 22:08Z: "Water surface should be physically correct if there are no clouds then it should not look like there are clouds."
 - The bright patches in the surface seen from below were invented: PR 455 tilted it with long waves of slope 0.3 that are not in the sea (AO_UNDER_GLIM, _SKY, _ROUND), to echo the locked garden picture's bright spots. Deleted, not turned down. Sky shows only where a real ripple turns inside the critical angle: none of it looking up less than 25 degrees, all of it from about 45.

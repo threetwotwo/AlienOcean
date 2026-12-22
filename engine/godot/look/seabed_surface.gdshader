@@ -64,8 +64,11 @@ uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
 //  - CDLOD: inside the live morph band the colony rides the ground's morph by dy (stays on the ground the eye sees).
 #include "res://look/reef_window.gdshaderinc"   // reef_tier, reef_end_m, reef_win + reef_window() (shared with look/reef_mask.gdshader)
 #include "res://look/coral_macro.gdshaderinc"
+#include "res://look/coral_tones.gdshaderinc"
+varying flat vec2 v_tone;     // a grown kit coral: (10 + its tone, how light)
 #include "res://look/coral_near.gdshaderinc"   // hero corals: the polyps' tubes rise out of the arm as the eye comes near
 void vertex() {
+	v_tone = reef_tier >= 0 ? INSTANCE_CUSTOM.zw : vec2(0.0);
 	v_sheet = sheet_k * clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
 	if (reef_tier >= 0) {
 		VERTEX = reef_window(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM, morph_eye, morph_band);
@@ -104,7 +107,7 @@ void fragment() {
 		float cov = mix(sheet_cov, sheet_cov_far, smoothstep(sheet_far_m.x, sheet_far_m.y, length(wpos - CAMERA_POSITION_WORLD)));
 		if (ign >= cov) discard;
 	}
-	ALBEDO = COLOR.rgb * tier_tint;
+	ALBEDO = coral_tone(COLOR.rgb, COLOR.a, v_tone.x, v_tone.y) * tier_tint;
 	if (sand_lock > 0.0) {
 		float pm = clamp(dot(COLOR.rgb, vec3(0.2126, 0.7152, 0.0722)) / 0.30, 0.0, 1.0);   // the paint's own light/dark patches
 		ALBEDO = mix(COLOR.rgb, mix(sand_d, sand_c, smoothstep(0.6, 1.0, pm)), sand_lock);

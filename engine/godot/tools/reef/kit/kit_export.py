@@ -8,7 +8,7 @@ import json, os, struct, sys
 import numpy as np, fast_simplification
 from scipy.spatial import cKDTree
 from PIL import Image, ImageDraw
-CUPS = {"table": (.010, .5, .9), "tiers": (.010, .5, .9), "thicket": (.0095, .5, .9), "bush": (.0095, .5, .9), "fingers": (.0085, .45, .9), "pillar": (.0095, .4, .9), "brain": (.006, .5, 0), "moon": (.009, -1, 0), "fan": (.0075, .9, 0)}
+CUPS = {"table": (.010, .5, .9), "tiers": (.010, .5, .9), "thicket": (.0095, .5, .9), "bush": (.0095, .5, .9), "fingers": (.0085, .45, .9), "pillar": (.0095, .4, .9), "brain": (.006, .5, 0), "valley": (.0075, .5, 0), "moon": (.009, -1, 0), "fan": (.0075, .9, 0), "tubes": (.007, .35, 0), "soft": (.006, .5, 0)}
 def cups(name, new):      # polyp cups as drawn: spacing (m), relief per vertex (all of it at the growing tips, a tenth on old skin; fan, brain and moon even), how near it is full
     x, y, near = CUPS[name]; n = len(new); rel = np.full(n, y) if near == 0 else y * (.1 + .9 * np.clip(new, 0, 1) ** .7); return np.c_[np.full(n, x), rel], (np.tile((near, 0), (n, 1)) if near else None)
 LEVELS = [("", 12000, 1.0, .95), ("_l1", 4000, 5.0, .92), ("_l2", 1000, 12.0, .88)]      # suffix, triangles, nearest distance drawn (m), silhouette overlap wanted
