@@ -26,4 +26,9 @@ Round 1 (22 Dec 2026, 21:06Z). First run 6 of 12, and she hung for 90 s under th
 - The sky over what she looks at jumped to 0.25 in the black grotto: the place ahead was measured once in half a second, so a turn put it behind the wall. Now it is measured every tick.
 - The turtle rose through the place where she sits, and each waited for the other. It now rises on the far side of the light, 4 m away. A thin trail of living lights leads into the squeeze, which was empty for 14 s.
 Then H1 to H12 all pass. Calm visit 5.4 min: ten films of seven kinds, one tooth. Rushed: 86 s from the first room to the ledge, no film. Longest stretch with nothing alive on screen 13.3 s.
-Judged by numbers only so far; nobody has scored this round yet.
+
+Round 2, light (22 Dec 2026, 21:45Z). Pictures of all ten stations showed what no number had: outside the grotto the rooms were too dark to read, and bands of sun lay on walls under 20 m of rock.
+- The bands: the sun's shadow camera stands only 1 m back since PR 439 (dots under thin corals), so a roof higher than that throws no shadow. Under a roof it now backs off 30 m (`sky_share.gd`, all roofed levels).
+- The dark: every closed room had the same dark, however near an opening. Each opening now adds light around itself that fades with the way (`fill`, `fill_m`). Entrance dim, gallery dim, skylight bright, sand dim, grotto black.
+- The sun through the skylight fell behind the mound's top. The mound now stands 2.2 m east and 4.4 m north of the hole, so at 11 o'clock the 5 m wide spot lies on the slope she sees as she comes in.
+H1 to H12 pass again (0.55 ms a tick), the grey cathedral 10 of 10, the low way 12 of 12. All light values are guesses until the caves have their bake.

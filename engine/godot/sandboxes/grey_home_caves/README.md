@@ -11,4 +11,4 @@ What is tested: what stands in each room, the round it asks for, and the light o
 
 Composition only: `profile.json` and the `.b64` files are written by `tools/blockout/home_caves_level.py` from the map's ground
 (plans/open_world_map, version 3.11) and the locked rock (world/caves/rift); edit that script, not the files. Test: `tests/run_grey_home_caves.sh`
-(slow and rushed visitor, PASS.md). Light: `adapters/godot/sky_share.gd`, the same stand-in as in the grey cathedral, here with four pools.
+(slow and rushed visitor, PASS.md). Light: `adapters/godot/sky_share.gd`, the same stand-in as in the grey cathedral, here with five pools, each lighting its own room (`fill`: how much, `fill_m`: how far it carries).

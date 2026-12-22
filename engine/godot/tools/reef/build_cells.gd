@@ -17,11 +17,12 @@ const END := 80.0                     # the live morph band's far edge: no colon
 const RIGID_R := 0.25                 # smaller colonies: swim over them (the rock collider holds the ground)
 const DRAW := 1.17
 const FILL_M := 6.0                   # collision is made one chunk this size a frame (ReefCell.fill); round 5: 8 m chunks on the rock crest cost 1.1 ms, 6 m keeps one under 1 ms
-const SOFT := ["fan", "black_coral", "wall_whip", "ribbon_fan", "whip_forest"]
+const SOFT := ["fan", "black_coral", "wall_whip", "ribbon_fan", "whip_forest", "soft_tree"]
 const ROCK_CLEAR_M := 0.5            # round 5: a seat this far off the live ground stands on the rock pieces (adapters/godot/rock_pieces.gd)
+const FORM_K := 2.2
 const NO_HULL := ["crust"]            # a thin skin on the rock: the rock's own collider holds it
 const TILTS := [0, 45, 90]
-const FREE_TURN := ["brain", "boulder", "crust", "sponge", "cup_coral", "glass_lantern", "coil_tower", "staghorn"]
+const FREE_TURN := ["brain", "boulder", "crust", "sponge", "cup_coral", "glass_lantern", "coil_tower", "soft_tree"]
 var fuse := {}     # the grow run's same-kind fuse shares (SurfGrow: a clonal pair may overlap by fuse x the smaller radius); R2 allows exactly that
 var counts_stretch := [0, 0, 0]      # colonies, of them drawn outside 0.8-1.25x their grown mesh, of them over 1.6x
 
@@ -47,6 +48,7 @@ func _init() -> void:
 		_flat = true
 		if String(args.get("skin", "")) != "": _skin_rock(String(args.skin))
 	elif not w.load_dir(args.world): push_error("no world record"); quit(1); return
+	if String(args.get("bare", "")) != "": _bare = JSON.parse_string(FileAccess.get_file_as_string(String(args.bare)))
 	var report := {}
 	for key in g.cells:
 		report[key] = _build_cell(String(key), g.cells[key], w)
@@ -460,6 +462,7 @@ func _foot_gap(p: Vector3, n: Vector3, foot: float) -> float:
 const RESEAT_UP_MIN := 0.94      # cos 20 deg
 const RESEAT_LEDGE_NY := 0.7
 var _hit_n := Vector3.UP
+var _bare := []        # --bare <file.json>: where the game's own ground left a part of a foot bare (tests/test_lagoon_reef.gd --bare_out), in metres; those colonies are left out
 var _dropped := []     # --dropped_out <file.json>: [cell, row] of every colony the foot check dropped (compose tools re-place them)
 
 ## The surface point under o along -n (segment o + 0.5 n .. o - 1 n on the seat hash), or null.
@@ -509,7 +512,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 	var unit := SphereShape3D.new(); unit.radius = 1.0; shapes.append(unit)
 	var hard_by := {}; var soft_by := {}      # 16 m chunk -> rows (ReefCell fills the chunks nearest the eye first)
 	var groups := {}     # tier|mesh -> {t, name, ids}
-	var pos := PackedVector3Array(); var nrms := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var feet := PackedVector2Array(); var rows := []; var any_col := false; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
+	var pos := PackedVector3Array(); var nrms := PackedVector3Array(); var rads := PackedFloat32Array(); var kids := PackedInt32Array(); var fzs := PackedFloat32Array(); var knames := []; var feet := PackedVector2Array(); var rows := []; var seen := PackedInt32Array(); var any_col := false; var ol_mesh := PackedInt32Array(); var ol_rs := PackedFloat32Array(); var ol_s := PackedFloat32Array(); var ol_names := []   # the cell's colonies: seat, radius, buffer row
 	var lib2: bool = lib.has("classes")
 	var nvar := int(lib.get("variants", 1))
 	counts_stretch = [0, 0, 0]
@@ -558,6 +561,10 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 			# not drowned (v113: a tenth of the colonies stood half to a whole foot radius under the stone, so stems came out of bare rock like pegs): raised along its normal until
 			# the middle of the foot is level with the stone and its flare shows, as far as the foot's lowest side stays in the rock
 			p += ng * maxf(0.0, minf(-_foot_mid, 0.9 * fd - fw))
+			if _bare.any(func(b): return p.distance_to(Vector3(b[0], b[1], b[2])) < 0.002):
+				counts.dropped_bare = int(counts.get("dropped_bare", 0)) + 1
+				if String(args.get("dropped_out", "")) != "": _dropped.append([key, idx])
+				continue
 		var me := pos.size()
 		# --lift_skirt 1 (lagoon v8, 13 Dec): the maker's mesh reaches below its origin (a foot skirt, ~4 cm on a 17 cm brain = 23 % of its height)
 		# and the seat sinks 1 cm, so a low dome had ~30 % of its vertices in the rock (coherence lead: <= 15 %). Lifted along the seat normal by
@@ -572,6 +579,7 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		if String(args.get("glb", "")) != "":
 			_glb_row = [key, idx]
 			_glb_add(name, Transform3D(basis, pd), float(r[8]) if r.size() > 8 else 1.0, float(r[9]) if r.size() > 9 else 0.0, Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1))
+		seen.append(int(r[15]) if r.size() > 15 else ReefCell.ALL_ROUND)
 		if not kind in knames: knames.append(kind)
 		kids.append(knames.find(kind)); fzs.append(float(fuse.get(kind, 0.0)))
 		if not name in ol_names: ol_names.append(name)
@@ -579,12 +587,12 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		for q in [rs.x, rs.y, rs.z]: ol_rs.append_array([q.x, q.y, q.z])
 		# 18 Dec: the row's TONE x RGB tint (fields 9, 11-13) rides as the MultiMesh instance colour (Godot multiplies it into COLOR), so game
 		# cells draw the colours the blind rounds judged on the GLB (cells_v080 drew raw lib blue: in-game critic "near-black clumps").
-		# Desaturation (field 10) has no per-instance slot left in the cells (custom = r, dy, normal x z): GLB only.
+		# Desaturation (field 10) has no per-instance slot left in the cells (custom = r, dy, tone, light): GLB only.
 		var tn := float(r[8]) if r.size() > 8 else 1.0
 		var tc := Color(float(r[10]), float(r[11]), float(r[12])) if r.size() > 12 else Color(1, 1, 1)
-		if r.size() > 8: any_col = true
+		if r.size() > 8 and (tn != 1.0 or tc != Color(1, 1, 1)): any_col = true
 		rows.append(PackedFloat32Array([xf.basis.x.x, xf.basis.y.x, xf.basis.z.x, xf.origin.x, xf.basis.x.y, xf.basis.y.y, xf.basis.z.y, xf.origin.y,
-			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, ng.x, ng.z]))     # colour; custom: r, morph dy, seat normal x z (y > 0: the ground faces up)
+			xf.basis.x.z, xf.basis.y.z, xf.basis.z.z, xf.origin.z, tn * tc.r, tn * tc.g, tn * tc.b, 1.0, rad, dy, 10.0 + float(r[13]) if r.size() > 13 else 0.0, float(r[14]) if r.size() > 14 else 1.0]))     # colour; custom: r, morph dy, 10 + tone (look/coral_tones.gdshaderinc), how light
 		var wins := _wins_of(wkey)
 		for t in wins.size():
 			var wd := ReefCell.window(wins[t], rad)
@@ -637,8 +645,9 @@ func _build_cell(key: String, cols: Array, w: WorldHeight) -> Dictionary:
 		tris[t] += mesh.get_faces().size() / 3 * gr.ids.size()
 		# sqrt(triangles) of this level and the next (0 = last): ReefCell's shading floor (19 Dec), baked so adding a cell reads no mesh
 		var tn := 0.0 if (gr.win as Vector3).z > 0.5 else sqrt(_mesh(gr.name, t + 1).get_faces().size() / 3.0)
-		d_tsq.append(Vector2(sqrt(mesh.get_faces().size() / 3.0), tn))
-	root.set("seat", pos); root.set("seat_n", nrms); root.set("radius", rads); root.set("foot", feet); root.set("kind", kids); root.set("fuse", fzs); root.set("ol_mesh", ol_mesh); root.set("ol_rs", ol_rs); root.set("ol_s", ol_s); root.set("ol_names", PackedStringArray(ol_names))
+		var fk := FORM_K if lib.meshes[gr.name].has("foot") else 1.0      # the coral kit measures every level's ROUNDNESS against its fine skin (kit_library.py FORM), so ReefCell's guess from the triangle count may be that much looser
+		d_tsq.append(Vector2(sqrt(mesh.get_faces().size() / 3.0), tn) * fk)
+	root.set("seat", pos); root.set("seat_n", nrms); root.set("radius", rads); root.set("seen_from", seen); root.set("foot", feet); root.set("kind", kids); root.set("fuse", fzs); root.set("ol_mesh", ol_mesh); root.set("ol_rs", ol_rs); root.set("ol_s", ol_s); root.set("ol_names", PackedStringArray(ol_names))
 	root.set("draw_mm", d_mm); root.set("draw_ids", d_ids); root.set("draw_src", d_src); root.set("draw_win", d_win); root.set("draw_tier", d_tier); root.set("draw_tsq", d_tsq); root.set("centre", cen_c)
 	root.set("shapes", shapes); root.set("hard_xf", hard_xf); root.set("soft_xf", soft_xf); root.set("fill_chunks", fill_chunks)
 	for nd in root.find_children("*", "", true, false): nd.owner = root
