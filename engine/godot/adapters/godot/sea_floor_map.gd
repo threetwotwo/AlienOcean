@@ -42,6 +42,7 @@ var shape: ReefShape = null
 var _todo: Array = []          # what is left to do for the new map, one step a frame
 var _shaped := Vector2(INF, INF)   # the centre the shape was taken at (the light alone may change: then no looks)
 var _vp_u: SubViewport
+var _vp_s: SubViewport         # the same reef in big soft shapes (look/sea_floor_soft.gdshader), for its image in the surface
 var version := 0               # + 1 when a capture is ready (reef light draws again from it)
 var light_now := Vector3.ZERO
 var _light_drawn := Vector3.ZERO
@@ -88,6 +89,11 @@ func _init() -> void:
 	if UNDER_ON:   # the same height pass for the camera that looks up
 		var q2 := q.duplicate() as MeshInstance3D; q2.name = "FloorUnderPass"; _cams[2].add_child(q2)
 
+	_vp_s = SubViewport.new(); _vp_s.size = Vector2i(res / 4, res / 4); _vp_s.use_hdr_2d = true; _vp_s.transparent_bg = true; _vp_s.disable_3d = true
+	_vp_s.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	var cr := ColorRect.new(); cr.size = Vector2(_vp_s.size); var sm := ShaderMaterial.new(); sm.shader = load("res://look/sea_floor_soft.gdshader")
+	cr.material = sm; _vp_s.add_child(cr); add_child(_vp_s)
+
 	if UNDER_ON:
 		shape = ReefShape.new(); RenderingServer.call_on_render_thread(shape.init_rd.bind(res))
 
@@ -99,6 +105,7 @@ static func declare_globals() -> void:
 	var rs := RenderingServer
 	rs.global_shader_parameter_add("water_floor_albedo", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_floor_height", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
+	rs.global_shader_parameter_add("water_floor_soft", rs.GLOBAL_VAR_TYPE_SAMPLER2D, null)
 	rs.global_shader_parameter_add("water_floor_org", rs.GLOBAL_VAR_TYPE_VEC4, Vector4(0, 0, 96, 0))
 	rs.global_shader_parameter_add("water_floor_mean", rs.GLOBAL_VAR_TYPE_VEC4, Vector4.ZERO)
 	Engine.set_meta("floor_map_globals", true)
@@ -106,6 +113,9 @@ static func declare_globals() -> void:
 func _ready() -> void:
 	RenderingServer.global_shader_parameter_set("water_floor_albedo", _vp_alb.get_texture())
 	RenderingServer.global_shader_parameter_set("water_floor_height", _vp_h.get_texture())
+	RenderingServer.global_shader_parameter_set("water_floor_soft", _vp_s.get_texture())
+	var sm: ShaderMaterial = _vp_s.get_child(0).material
+	sm.set_shader_parameter("light_map", _vp_alb.get_texture()); sm.set_shader_parameter("top_map", _vp_h.get_texture())
 	get_tree().node_added.connect(_on_node_added)
 	for n in get_tree().get_nodes_in_group(MOVER_GROUP): _to_mover_layer(n)
 
@@ -181,6 +191,7 @@ func _step(st) -> void:
 		_light_drawn = light_now
 	elif st == "show": RenderingServer.global_shader_parameter_set("water_floor_org", Vector4(centre.x, centre.y, size_m, 1.0))
 	elif st == "ready":
+		_vp_s.get_child(0).material.set_shader_parameter("floor_y", floor_level); _vp_s.render_target_update_mode = SubViewport.UPDATE_ONCE
 		if shape: RenderingServer.call_on_render_thread(shape.run.bind(1, 0, _vp_h.get_texture().get_rid()))
 		version += 1; org_now = centre; light_of = _light_drawn
 		_floor_mean()
