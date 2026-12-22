@@ -516,6 +516,18 @@ func _run() -> void:
 				roll_ok = roll_ok and bl.y.dot(left) > 0.25 and bl.y.dot(b0.y) > cos(0.3) - 1e-3
 		_add("S15", "fish drawn upright for every heading and pitch, right-handed (not mirrored), rolling into the turn", worst_up > 0.999 and worst_hand > 0.999 and worst_head > 0.999 and roll_ok,
 			{"worst_up": snappedf(worst_up, 0.0001), "handedness": snappedf(worst_hand, 0.0001), "heading": snappedf(worst_head, 0.0001), "roll_into_turn": roll_ok})
+	# S30: a stopped clock (pause, photo mode, two pictures of one moment) leaves every drawn fish finite. 0 / 0 in the drawn turn rate
+	# took the whole school out of the picture for good (22 Dec, 88,000 warnings in one film)
+	if _want("S30"):
+		_new_world(); await _settle_physics()
+		var s30 := FishSchool.new(); s30.species_id = "trevally"; s30.count = 24; s30.seed_ = 7; s30.home = Vector3(0, -8, 0); s30.tethered = true
+		s30.process_mode = Node.PROCESS_MODE_DISABLED; world.add_child(s30)
+		for k in 60: s30.advance(1.0 / 60.0); s30.draw_now(0.0, 1.0 / 60.0)
+		for k in 3: s30.draw_now(0.0, 0.0)
+		s30.advance(1.0 / 60.0); s30.draw_now(0.0, 1.0 / 60.0)
+		var bad30 := 0
+		for i in 24: if not (is_finite(s30.look_yaw[i]) and is_finite(s30.look_bend[i]) and s30.drawn_heading(i).is_finite()): bad30 += 1
+		_add("S30", "a stopped clock leaves every drawn fish in the picture", bad30 == 0, {"not_finite": bad30})
 	# S16: no twitching (Gary 28 Nov: "trevally school swims funny, twitching around"). The drawn fish (what the viewer
 	# sees: heading, body bend, swim table, amplitude, steady/phrase mode) over 10 s at 60 fps, 120 trevally, drawn raw
 	# (the old look) and with the zero-twitch drawing. Measured per fish per frame: turn jerk (change of drawn turn rate,

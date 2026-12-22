@@ -26,6 +26,7 @@ On by default in style A as one set. AO_LAGOON_LIGHT=0 = the look before; each p
 - Sun colour: Godot takes a light's colour as a display colour and it was handed over linear, so the drawn sun at noon lacked 30 % of its green and 45 % of its blue, and paints read yellow. Fixed for daytime under water (AO_SUN_LINEAR), with 0.55 stops less exposure so lit sand keeps its brightness. In air, at dusk and at night the approved look stands until it has its own before and after.
 - Built, off, each its own next step: the calm ceiling with the reef mirrored in it (AO_UNDER_LP, AO_UNDER_FAR / NEAR / EDGE / FOLD, AO_MIRROR_FLOOR_E=2; two blind critics preferred today's surface) and broad light shafts that rock can cut (AO_GOD_WIDE, AO_ROCK_SHADE).
 - Tools: tools/look_box.gd (a lever on a stand-in reef in about two minutes), tools/water_lab.gd (many settings in one run of the game), one list of levers in tools/water_levers.gd.
+- Found on the way: a stopped clock (pause, two pictures of one moment) took every fish out of the picture for good, 0 / 0 in the drawn turn rate (adapters/godot/school_node.gd; check S30 in tests/test_school.gd).
 - Not measured yet: the cost on the Mac. SDFGI (about 5.5 ms) and SSIL go off; the grid comes on while the eye moves or the light changes.
 
 ## The sea is not drawn when it is out of view (22 Dec, 60 fps thread)
