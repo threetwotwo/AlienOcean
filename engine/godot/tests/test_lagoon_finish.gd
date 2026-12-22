@@ -1,7 +1,8 @@
-## The sunny lagoon's finish (key frame lead, 22 Dec 2026): WorldRoot gives the picture its fuller colour and firmer curve (FILM_SAT, FILM_CON) by
-## day, under water, in the lagoon, and nowhere else: the air, night and the deep were picked by eye on the old finish.
+## The sunny lagoon's finish (key frame lead, 22 Dec 2026): WorldRoot gives the picture its fuller colour and firmer curve (FILM_SAT, FILM_CON) in
+## full sun, under water, in the lagoon, and nowhere else: the air, dusk, grey days, night and the deep were picked by eye on the old finish.
 ## Checks: LF1 noon, 1 m down: the lagoon's finish; LF2 noon, in the air: the old one; LF3 midnight, 1 m down: the old one, at night's share of
-## colour; LF4 noon, 60 m down: the old one; LF6 sunset (18:00), 1 m down: the old one, and an hour before (17:00) still the finish; LF5 going down from 1 to 60 m it never jumps (no step over a tenth per metre).
+## colour; LF4 noon, 60 m down: the old one; LF5 going down from 1 to 60 m it never jumps (no step over a tenth per metre); LF6 sunset (18:00) and a
+## full grey deck at noon: the old one, a cloudy sky's share of colour aside; LF7 from 16:00 to 18:30 it goes without a jump (a tenth per 5 minutes).
 ## Run: godot --headless --path . --script res://tests/test_lagoon_finish.gd [-- --fault]   (exit 0 = pass; --fault asks for the finish in the air too)
 extends SceneTree
 
@@ -27,9 +28,14 @@ func _process(_d: float) -> bool:
 	_check("LF2 noon in the air", _at(12.0, 1.5), film if "--fault" in OS.get_cmdline_user_args() else old)
 	_check("LF3 midnight in the lagoon", _at(0.0, -1.0), Vector2(old.x * (1.0 - WorldRoot.night_desat), old.y))
 	_check("LF4 noon, 60 m down", _at(12.0, -60.0), old)
-	var dusk := _at(18.0, -1.0); _check("LF6 sunset in the lagoon", dusk, Vector2(old.x * (1.0 - WorldRoot.night_desat * float(wr.last.night_w)), old.y)); _check("LF6 an hour before sunset", _at(17.0, -1.0), film)
 	var last := _at(12.0, -1.0); var jump := 0.0
 	for m in range(2, 61): var v := _at(12.0, -float(m)); jump = maxf(jump, v.distance_to(last)); last = v
 	print("LF5 largest step going down 1 m: %.3f (want under 0.1): %s" % [jump, "PASS" if jump < 0.1 else "FAIL"]); ok = ok and jump < 0.1
+	_check("LF6 sunset in the lagoon", _at(18.0, -1.0), old * Vector2(1.0 - WorldRoot.night_desat * wr.night_weight(wr.state.total), 1.0))
+	wr.sky_overcast = 1.0; _check("LF6 a grey noon in the lagoon", _at(12.0, -1.0), old * Vector2(1.0 - WorldRoot.storm_desat, 1.0)); wr.sky_overcast = 0.0
+	last = _at(16.0, -1.0); jump = 0.0
+	for i in range(1, 31):
+		var v := _at(16.0 + i / 12.0, -1.0); jump = maxf(jump, v.distance_to(last)); last = v
+	print("LF7 16:00 to 18:30, largest step in 5 minutes: %.3f (want under 0.1): %s" % [jump, "PASS" if jump < 0.1 else "FAIL"]); ok = ok and jump < 0.1
 	print("PASS lagoon finish" if ok else "FAIL lagoon finish"); quit(0 if ok else 1)
 	return true
