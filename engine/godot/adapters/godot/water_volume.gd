@@ -158,6 +158,7 @@ static var _slots_used := 0
 static var _box_inc: ShaderInclude
 static func enable_boxes() -> void:
 	if _box_inc: return
+	WorldRoot.declare_globals()   # the switched code reads the water_box* globals
 	_box_inc = load("res://look/water_box.gdshaderinc")
 	_box_inc.code = "#define AO_WATER_BOX\n"
 var slot := -1
