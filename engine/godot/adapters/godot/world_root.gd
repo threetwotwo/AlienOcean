@@ -65,6 +65,11 @@ func bathymetry() -> Bathymetry:
 	b.centre = lagoon_centre; b.radius = lagoon_radius; b.ocean_depth = ocean_depth; b.lagoon_d = LagoonWaterField.SURFACE_Y - floor_y   # the mean level: the seabed does not follow the tide
 	b.sector_deg = reef_sector_deg
 	return b
+## Under a roof of rock (a cave), the share of the open water's sky light and haze that is left where the eye is: 1 = open water, as
+## everywhere until now. Written by adapters/godot/sky_share.gd, which measures how much open sky stands over the eye. STAND-IN: one
+## number for the whole view, by the eye's place (as _eye_floor_d); a hall seen from outside its mouth is not darkened. The sun itself is
+## right already: the rock casts its shadow. Real answer (each place its own share) = the water and light thread's.
+var roof_light := 1.0
 @export var water_type := 0.0              # 0 = the lagoon's water, 1 = the open ocean's (WaterOptics.optics); between = a blend (shelf)
 ## The water the eye is in (deep water thread, 11 Dec: 250 m out over the abyss went pure black): the water's a / b / bb
 ## followed water_type alone, which nothing set, so 250 m down over the open ocean the light fell through the LAGOON's water
@@ -711,7 +716,7 @@ func apply(cam_y: float) -> Dictionary:
 	# at full haze 32, mids 58 vs 59). Full haze in the shallows, the picked dial below the knee, by the eye's depth (as the eye).
 	# Style A had its own 0.75 at the shallow end (rounds A1/A3), an art dial with no physical meaning that dimmed the far water band
 	# (key horizon 0.075 of lit sand vs the r7ap ceiling's 0.28); full haze won blind (look thread 20 Dec, gfogk: key, wide, gate both runs)
-	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(1.0, WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)))
+	RenderingServer.global_shader_parameter_set("water_fog_k", lerpf(1.0, WATER_FOG_K, smoothstep(light_neutral_z, light_neutral_z + 12.0, water_y - cam_y)) * roof_light)
 	# twilight only (night_w 0..1 peaks at 0.5): dusk reads as dusk. Above and under water alike (look thread 11 Dec, Mac bench bug
 	# "dusk blown"): under water it was skipped, and the steady under-water eye held the lagoon at day brightness at dusk (white sand)
 	bias -= twilight_dim * 4.0 * nw * (1.0 - nw)
@@ -806,6 +811,7 @@ func apply(cam_y: float) -> Dictionary:
 		"untint": Vector3.ONE / Vector3.ONE.lerp(shade_tint(false), clampf(1.0 - (exp(-ku.y * H) * sky_in * WaterOptics.FRESNEL_SKY * sky_fill_k * hue.y) / maxf(eh.y, 1e-9), 0.0, 1.0)),
 		"sand_nits": eh * sand / PI}
 	sky_mat.set_shader_parameter("under_k", 1.0)
+	ek *= roof_light; eu *= roof_light
 	sky_mat.set_shader_parameter("under_down", ek / PI)
 	sky_mat.set_shader_parameter("under_up", eu / PI)
 	# CORTAO light-weighted occlusion: each open ray counts by the field's luminance from its direction (the GI's own two halves)
@@ -1040,7 +1046,7 @@ func _push_water(water_y: float, sun_up_air: Vector3, beam_h_lux: float, sky_lux
 	if god_cards != null: god_cards.water_y = water_y; god_cards.sun_w = tr
 	_sun_w = tr
 	rs.global_shader_parameter_set("water_es0", beam_h_lux * WaterOptics.FRESNEL_SUN)   # horizontal lux of the sun just under
-	rs.global_shader_parameter_set("water_ek0", maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k)      # horizontal lux of the sky just under
+	rs.global_shader_parameter_set("water_ek0", maxf(sky_lux, night_floor_lux) * WaterOptics.FRESNEL_SKY * sky_fill_k * roof_light)      # horizontal lux of the sky just under
 	rs.global_shader_parameter_set("water_exposure", exposure)
 	live_exposure = exposure
 	rs.global_shader_parameter_set("water_glow_k", glow_k)
