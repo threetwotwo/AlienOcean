@@ -1,4 +1,4 @@
-## Sea surface 0.3.0 (0.3.0, 4 Dec, sea speed thread: only the side the eye can see is drawn when the eye is clear of the
+## Sea surface 0.4.0 (0.4.0, 22 Dec, 60 fps thread: not drawn at all when no ray of the picture can reach it, see out_of_view; 0.3.0, 4 Dec, sea speed thread: only the side the eye can see is drawn when the eye is clear of the
 ## waves, see _pick_sides; 0.2.0, 28 Nov: the underside in the transparent pass, globals()) (adapters/godot; water surface thread, 27 Nov 2026): the drawn sea. One FFT sea (FftSea, the
 ## Unreal lagoon's) and one mesh of nested square rings that the vertex shader re-centres on the camera every frame
 ## (lagoonwater v98 sea_obj / LW_VS_HLSL: ring 0 a 2nq x 2nq grid of 6.25 cm, ring l the annulus between nq/2 and nq
@@ -25,6 +25,10 @@ static var level := NAN
 ## reaches 1.25 Hs above the still level (rogue waves); 2 Hs + 1 m also covers the lens and the waterline band
 const SIDE_HS := 2.0
 const SIDE_PAD := 1.0
+## out_of_view's slab: no wave leaves the still level by more than OUT_HS x Hs + OUT_PAD (m); the pad covers the lens's near plane
+const OUT_HS := 2.0
+const OUT_PAD := 0.25
+static var cull_out := OS.get_environment("AO_SEA_CULL") != "0"   # 0 = always drawn, as before 0.4.0
 var _side := 0                     # 0 both, 1 top side only (eye high above), -1 underside only (eye deep below)
 
 func _init() -> void:
@@ -44,7 +48,7 @@ func _init() -> void:
 	mesh_instance.material_override = under_mat
 	mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mesh_instance.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # the sea is a light boundary, not a solid: never in SDFGI
-	# the vertex shader moves the rings to the camera: never cull them
+	# the vertex shader moves the rings to the camera: the engine must never cull them (_pick_sides does, by out_of_view)
 	mesh_instance.custom_aabb = AABB(Vector3(-1e5, -1e3, -1e5), Vector3(2e5, 2e3, 2e5))
 	mesh_instance.layers = 1 << (SeaFloorMap.SEA_LAYER - 1)   # never in the floor map's captures
 	add_child(mesh_instance)
@@ -88,18 +92,33 @@ func _pick_sides() -> void:
 	var want := 0
 	var vp := get_viewport()
 	var cam := vp.get_camera_3d() if vp else null
+	var out := false
 	if cam and is_finite(level) and fft:
 		var hs := float(fft.moments.get("mom_r", Vector4.ZERO).w) if fft.moments is Dictionary else 0.0
+		out = cull_out and hs > 0.0 and out_of_view(cam, level, OUT_HS * hs + OUT_PAD)
 		var clear := SIDE_HS * hs + SIDE_PAD
 		var dy := cam.global_position.y - level
 		if dy > clear: want = 1
 		elif dy < -clear: want = -1
+	if mesh_instance.visible == out: mesh_instance.visible = not out
 	if want == _side: return
 	_side = want
 	if want == 1:
 		under_mat.next_pass = null; mesh_instance.material_override = top_mat
 	else:
 		under_mat.next_pass = top_mat if want == 0 else null; mesh_instance.material_override = under_mat
+
+## Can no ray of the camera's picture reach the sea? True when the eye and everything it frames out to the far plane lie on one side of
+## the slab still +- half that holds every wave (looking down at the sand from below, or up at the sky from above). The frame's
+## corners are taken 2 % wide, past the TAA jitter.
+static func out_of_view(cam: Camera3D, still: float, half: float) -> bool:
+	var e := cam.global_position.y - still
+	if absf(e) <= half: return false
+	var s := cam.get_viewport().get_visible_rect().size
+	for c in [Vector2(-0.02, -0.02), Vector2(1.02, -0.02), Vector2(-0.02, 1.02), Vector2(1.02, 1.02)]:
+		var y := cam.project_position(c * s, cam.far).y - still
+		if (y > -half) if e < 0.0 else (y < half): return false
+	return true
 
 static func ring_mesh(nq: int, levels: int, d0: float) -> ArrayMesh:
 	## v98 sea_obj(): ring 0 = 2nq x 2nq quads of d0; ring l = the annulus nq/2 .. nq quads of d0 2^l.
