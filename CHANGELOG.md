@@ -5,6 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Test pictures in fewer drawn frames (22 Dec, key frame lead)
+- tools/coherence_shots.gd 0.9.0: run it with --fixed-fps 5. The swim before the shots then takes 30 drawn frames, not 90; the simulation still steps at 60 Hz, and the views settle at 1/15 s a frame as before. Views that AO_COH_VIEWS leaves out are waited out but not drawn. In the cloud that is 4 minutes less a run and about 3 less for each view left out. Fixed views come out the same (median change 0 to 2 of 255 on rock and coral that did not change). Supersedes 0.8.0's --fixed-fps 15, which still works. No game change.
+
 ## Cloud renders: the bounce light is back (22 Dec, "Make the reef look good from anywhere")
 - On cloud machines with the newer software renderer (line 2 of the Godot log: Vulkan 1.4.354) shade under ledges came out near black, and rock and sand lacked blue. The game was not at fault. The renderer filters 8-bit textures in 8-bit whole numbers by default, and Godot's bounce light (SDFGI) loses most of its light that way.
 - Cure: export GALLIVM_PERF=no_aos_sampling. In an empty scene under an even sky, open sand goes from 0.032 to 0.751 and a wall from 0.007 to 0.245. The older renderer (1.4.335) also gains low on walls, 0.028 to 0.085.
