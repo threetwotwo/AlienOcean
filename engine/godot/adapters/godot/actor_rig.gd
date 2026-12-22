@@ -75,6 +75,19 @@ func _capsule_from_pose() -> void:
 	capsule.axis = v / L if L > 1e-4 else Vector3.UP
 	capsule.half_len = maxf(L * 0.5 - capsule.radius + 0.12, 0.0)   # + head radius above the head joint
 
+## Her body in the parts that move by themselves, as [from, to, radius] (m, world): what soft things make way for (the seagrass). Empty before the first pose.
+func parts() -> Array:
+	if pose.is_empty() or not visible: return []
+	var head: Transform3D = pose.headMat; var hip: Vector3 = pose.pelvisMat.origin; var chest: Vector3 = pose.chestMat.origin
+	var out := [[head * Vector3(0, 0.10, 0), head * Vector3(0, 0.06, 0), 0.13], [chest, hip, 0.13]]
+	for k in ["legL", "legR"]:
+		var ik: Dictionary = pose[k].ik; var shin := (ik.eff as Vector3) - (ik.mid as Vector3)
+		out.append([ik.root, ik.mid, 0.08]); out.append([ik.mid, (ik.eff as Vector3) + shin.normalized() * 0.10, 0.06])
+	for k in ["armL", "armR"]:
+		var ik: Dictionary = pose[k]
+		out.append([ik.root, ik.mid, 0.045]); out.append([ik.mid, (ik.eff as Vector3) + ((ik.eff as Vector3) - (ik.mid as Vector3)).normalized() * 0.10, 0.045])
+	return out
+
 ## A sound she may turn to (the brain's hearing organ): kind, where, how loud (0.1..1; >= 0.78 interrupts what she
 ## watches), how long it rings (s).
 func hear(kind: String, pos: Vector3, intensity := 0.65, max_age := 1.8) -> void:

@@ -280,6 +280,11 @@ echo "== Grass no-jitter (30/60/120/144 Hz against a continuous reference; plant
 tail -1 "$OUT/grass_jitter.txt"
 "$G" --headless --path . --script res://tests/test_grass_jitter.gd -- stepped > "$OUT/grass_jitter_fault.txt" 2>&1 || rc=1
 tail -1 "$OUT/grass_jitter_fault.txt" | cut -c1-60
+echo "== Grass never clips: rock, coral, the bank, and whatever swims through (planted faults: no room, no skin, still)"
+for f in "" noroom noskin still; do
+  "$G" --headless --path . --script res://tests/test_grass_clip.gd -- $f > "$OUT/grass_clip_$f.txt" 2>&1 || { echo "FAIL grass clip $f (see $OUT/grass_clip_$f.txt)"; rc=1; }
+  echo "${f:-meadow}: $(grep -cE "^PASS" "$OUT/grass_clip_$f.txt") PASS lines"
+done
 echo "== Blockout kit + blockout stress scene (30/60/120 Hz)"
 OUT="$OUT" bash tests/run_blockout.sh || rc=1
 echo "== World clock, tide, surfacing, cell streaming, lagoon dressing (headless; were outside this script until 28 Nov)"
