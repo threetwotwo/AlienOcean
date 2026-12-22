@@ -8,14 +8,14 @@
 ## R1 is the build's own seat check on the ground it was GIVEN (build_cells drops floaters); R1g is the ground the game draws.
 ## No game, no renderer frames: it runs without the 9-11 GB game render (cloud lavapipe OOMs with game + reef).
 ## Run: xvfb-run -a godot --path . --rendering-driver vulkan --script res://tests/test_lagoon_reef.gd -- \
-##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_v8e --manifest res://world_dress/lagoon_v8.json
+##        --cells res://assets/world/reef/cells_lagoon_v8 --lib res://assets/world/reef/lib_kit --manifest res://world_dress/lagoon_v8.json
 extends SceneTree
 
 const FLOAT_M := 0.03      # a foot this far over the ground reads as floating
 const FLOAT_MAX := 0.01    # share of colonies allowed to
 const YAW := 0.92806851863861
 const ANCHOR := Vector2(24.0, 20.0)
-var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_v8e", "manifest": "res://world_dress/lagoon_v8.json"}
+var args := {"cells": "res://assets/world/reef/cells_lagoon_v8", "lib": "res://assets/world/reef/lib_kit", "manifest": "res://world_dress/lagoon_v8.json"}
 var fails := 0
 
 func check(name: String, ok: bool, detail: String) -> void:
@@ -38,16 +38,23 @@ func _grounded(cells: Array[ReefCell]) -> void:
 	if g == null: check("R1g the game's ground builds", false, "see the error above"); return
 	await g.solid(self)
 	var space := root.get_world_3d().direct_space_state
-	var n := 0; var over := 0; var lifted := 0; var worst := []
+	var n := 0; var over := 0; var lifted := 0; var worst := []; var feet := 0; var bare := []; var bare10 := 0
 	for c in cells:
 		for i in c.seat.size():
 			var p := c.global_transform * c.seat[i]; var nn := c.seat_n[i].normalized(); var r: float = c.radius[i]
 			var d := g.gap(space, p, nn, r); n += 1
 			if d > FLOAT_M: over += 1; worst.append([snappedf(d, 0.01), String(c.name), i])
 			if g.gap(space, p + Vector3.UP * 0.10, nn, r) > FLOAT_M: lifted += 1
+			if i < c.foot.size() and c.foot[i].x > 0.0:      # R1f the whole foot: rock under every part of it, nearer than the foot is deep
+				feet += 1; var fg := g.foot_gap(space, p, nn, c.foot[i].x)
+				if fg > c.foot[i].y + 0.01: bare.append([snappedf(fg - c.foot[i].y, 0.01), String(c.name), i])
+				if g.foot_gap(space, p + nn * 0.10, nn, c.foot[i].x) > c.foot[i].y + 0.01: bare10 += 1
 	worst.sort_custom(func(a, b): return a[0] > b[0])
 	check("R1g colonies standing > 3 cm over the ground the game draws <= 1 %", n > 0 and over <= FLOAT_MAX * n, "%d of %d, worst [m, cell, row] %s" % [over, n, str(worst.slice(0, 5))])
 	check("R1g planted fault: the reef lifted 10 cm is caught", lifted > FLOAT_MAX * n, "%d of %d" % [lifted, n])
+	if feet > 0:
+		check("R1f colonies with a part of the foot over open water: none", bare.is_empty(), "%d of %d, worst [m, cell, row] %s" % [bare.size(), feet, str(bare.slice(0, 5))])
+		check("R1f planted fault: the reef raised 10 cm off its seats is caught", bare10 > feet / 4, "%d of %d" % [bare10, feet])
 	g.lagoon.queue_free()
 
 func _run() -> void:
