@@ -11,13 +11,13 @@ other the way the water runs) comes from that.
   swell     one slow field, about 1.5 m from swell to swell: height, spacing and droop follow it together, so the top rolls
   runners   start in its densest places, step forward, wander, branch at 50 to 70 degrees, turn away from crowded sand, stop at the rim
   sheaves   one per runner step, a hand apart in the middle and two at the rim; its size is its distance from the rim, so the bed starts thin and low
-  leaves    3 to 5 ribbons a sheaf (a young shoot on open sand 2 or 3), near together at the sand; all bow the way the current runs, longer = further over
+  leaves    3 to 5 ribbons a sheaf, near together at the sand; all bow the way the current runs: the young stand, the grown arch, the oldest roll over
   canopy    how high the leaves stand round each tuft: what a leaf has above it decides how dark its foot is (the shader)
 
 Rules ported from life/colony_maker/meadow.js (13 Nov, tape_hero: runners, shoots in one plane, young rim, a slow height field).
 Not carried over: its one-leaf-at-a-time collision test and its frozen flutter (the leaf's curve is now the shader's, and moves).
 Usage: python grow_meadow.py <grass_blades.json> <out.json> [seed]        (numpy + scipy; deterministic)
-Out: {"tiles": {tile: [[x, y, z, sx, sz, rx, rz, along, cross, droop, length, width, age, canopy, tone], ...]}} metres and radians, tile
+Out: {"tiles": {tile: [[x, y, z, sx, sz, rx, rz, along, cross, droop, length, width, age, canopy, tone, phase], ...]}} metres and radians, tile
 frame, y up. s = the lean of the leaf's foot (a turn from upright toward s). The leaf bows over by `droop` toward its own side r plus
 along * (the way the current runs) + cross * (across it), so the whole bed shares one sweep and none stands stiff."""
 import json, re, sys
@@ -25,8 +25,8 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinates
 
 CELL = 0.05
-RIBBON = {"len": 1.42, "width": 0.028, "step": 0.09, "spacing": (0.072, 0.19), "rim": 0.75, "size": 0.80}      # rim: m over which the young front grows up
-BOW, FOOT = 1.6, 0.3      # look/ribbon_leaf.gdshaderinc bow, foot_share: how late along its length a leaf turns over, and how much of its lean it has at the sand
+RIBBON = {"len": 1.42, "width": 0.027, "step": 0.09, "spacing": (0.072, 0.19), "rim": 0.75, "size": 0.96}      # rim: m over which the young front grows up
+BOW, FOOT = 2.0, 0.18      # look/ribbon_leaf.gdshaderinc bow, foot_share: how late along its length a leaf turns over, and how much of its lean it has at the sand
 
 
 class Field:
@@ -72,13 +72,14 @@ def runners(F, pts, rng):
             if rng.random() < 0.35: tips.append((s, t2 + rng.choice([-1, 1]) * np.radians(rng.uniform(50, 70)), k + 1))
     for x, z, _, k in list(tufts):                              # the front: here and there a runner that has met bare sand goes on over it, a young shoot every hand or two
         p = np.array([x, z])
-        if F.rim(p) > 0.12 or rng.random() > 0.16: continue
+        if F.rim(p) > 0.12 or rng.random() > 0.20: continue
         v = F.outward(p); th = np.arctan2(v[1], v[0]) + rng.normal(0, 0.4)
-        for i in range(rng.integers(1, 5)):
-            th += rng.normal(0, 0.3); p = p + rng.uniform(0.14, 0.36) * np.array([np.cos(th), np.sin(th)])
+        for i in range(rng.integers(1, 3)):
+            th += rng.normal(0, 0.3); p = p + rng.uniform(0.13, 0.22) * np.array([np.cos(th), np.sin(th)])
             if F.rim(p) > 0.0 or near(p, 0.13): break
             put(p, th, -1)
-    return tufts
+    P = np.array([t[:2] for t in tufts])                        # a sheaf far from every other reads as a tick on the sand, not as a meadow
+    return [t for t, p in zip(tufts, P) if (np.hypot(*(P - p).T) < 0.35).sum() > 3]
 
 
 def stands(L, droop, h=(np.arange(12) + 0.5) / 12):
@@ -94,7 +95,7 @@ def grow(pts, ys, rng):
         s = (0.16 + 0.84 * rim) * RIBBON["size"] * (1.0 + 0.40 * m) * rng.choice([1.0, 0.88, 0.75], p=[0.6, 0.25, 0.15])
         size.append(float(np.clip(s if k >= 0 else rng.uniform(0.02, 0.12), 0.0, 1.0))); bend.append(1.0 - 0.12 * m)
     P = np.array([[t[0], t[1]] for t in T]); S = np.array(size)
-    top = np.array([stands(hi * (0.16 + 0.84 * s) * 0.86, (1.0 + 0.42 * s) * b) for s, b in zip(S, bend)])
+    top = np.array([stands(hi * (0.16 + 0.84 * s) * 0.86, (0.95 + 0.80 * s) * b) for s, b in zip(S, bend)])
     for i, (x, z, th, k) in enumerate(T):
         s = S[i]; d = np.hypot(*(P - P[i]).T); w = np.exp(-(d / 0.25) ** 2); canopy = float((w * top ** 4).sum() / w.sum()) ** 0.25     # the tops that shade it, so the tallest count most
         full = float(np.clip((w.sum() - 1.0) / 4.0, 0.0, 1.0))  # its neighbours: a lone sheaf has light from every side, the middle of a meadow has not
@@ -105,15 +106,16 @@ def grow(pts, ys, rng):
             old = q / (m - 1.0)                                    # 0 = the youngest, inside; 1 = the oldest, outside
             fan = np.array([np.cos(plane), np.sin(plane)]) * (1.0 if q % 2 else -1.0)
             L = hi * (0.16 + 0.84 * s) * (0.62 + 0.62 * old - 0.36 * old ** 3) * rng.uniform(0.90, 1.08)
-            W = min(RIBBON["width"] * (0.90 + 0.10 * s) * (0.84 + 0.20 * min(1.4 * old, 1.0)) * rng.uniform(0.92, 1.08), 0.030)     # a short leaf is the same leaf, only shorter
+            W = min(RIBBON["width"] * (0.90 + 0.10 * s) * (0.90 + 0.12 * min(1.4 * old, 1.0)) * rng.uniform(0.94, 1.06), 0.028)     # a short leaf is the same leaf, only shorter
             foot = fan * (0.05 + 0.15 * old) + rng.normal(0, 0.07, 2)
             side_ = fan * (0.10 + 0.16 * old) + rng.normal(0, 0.10, 2)
-            along = rng.uniform(1.0, 1.3) if rng.random() > 0.08 else rng.uniform(0.2, 0.5)     # the shared sweep; one in twelve lies its own way
+            along = rng.uniform(1.0, 1.3) if rng.random() > 0.04 else rng.uniform(0.3, 0.6)     # the shared sweep; one in 25 lies its own way
             cross = turn + rng.normal(0, 0.16)
-            droop = min(0.95 + 0.42 * L / 1.1 + 0.15 * old, 1.75) * bend[i] * rng.uniform(0.90, 1.10)     # the longer, the further over; its end trails in the water, it does not hang
-            o = c + fan * 0.004 * q + 0.03 * np.sqrt(rng.random()) * np.array([np.cos(q * 2.4), np.sin(q * 2.4)]) * min(s + 0.3, 1.0)
-            out.append([o[0], y, o[1], *foot, *side_, along, cross, droop, L, W, old, canopy * (0.15 + 0.85 * full), float(np.clip(0.6 * tone + 0.5 * rng.normal(), -2, 2))]); of.append(i)
-    return np.array(out), T, np.array(of)
+            droop = min(0.75 + 0.70 * L / 1.1 + 0.35 * old, 1.95) * bend[i] * rng.uniform(0.88, 1.12)     # the young stand, the grown arch, the oldest roll over
+            o = c + fan * 0.004 * q + (0.03 * min(s + 0.3, 1.0) + 0.05 * (1.0 - min(F.rim((x, z)) / 0.4, 1.0))) * np.sqrt(rng.random()) * np.array([np.cos(q * 2.4), np.sin(q * 2.4)])     # feet close in the bed, spread over the sand at its edge
+            out.append([o[0], y, o[1], *foot, *side_, along, cross, droop, L, W, old, canopy * (0.15 + 0.85 * full), float(np.clip(0.6 * tone + 0.5 * rng.normal(), -2, 2)), 0.0]); of.append(i)
+    A = np.array(out); A[:, 15] = np.random.default_rng(len(A)).uniform(0, 2 * np.pi, len(A))
+    return A, T, np.array(of)
 
 
 if __name__ == '__main__':
@@ -127,7 +129,7 @@ if __name__ == '__main__':
         B = [np.array(src[n]) for n in names]; pts = np.concatenate([b[:, [0, 2]] for b in B]); ys = np.concatenate([b[:, 1] for b in B]); own = np.repeat(np.arange(len(B)), [len(b) for b in B])
         L, tufts, of = grow(pts, ys, np.random.default_rng(seed * 1000 + gi))
         near = np.array([own[np.argmin(((pts - np.array(t[:2])) ** 2).sum(1))] for t in tufts])[of]     # a tuft stays in one tile
-        for i, n in enumerate(names): T[n] = [[round(float(v), 3 if c != 11 else 4) for c, v in enumerate(r)] for r in L[near == i]]
+        for i, n in enumerate(names): T[n] = [[round(float(v), {11: 4, 15: 5}.get(c, 3)) for c, v in enumerate(r)] for r in L[near == i]]
         area = len(set(map(tuple, np.floor(pts / 0.25).astype(int)))) / 16.0
         print('%-26s %4d tufts %5d leaves  %.1f m2  %.0f leaves/m2  length %.2f (p90 %.2f) width %.0f mm  canopy %.2f' % (k, len(tufts), len(L), area, len(L) / area, np.median(L[:, 10]), np.percentile(L[:, 10], 90), 1e3 * np.median(L[:, 11]), np.median(L[:, 13])))
     json.dump({"version": "0.2.0", "seed": seed, "tiles": T}, open(sys.argv[2], "w"), separators=(",", ":"))

@@ -104,7 +104,7 @@ const STYLES := {
 	# (tools/lagoon_dress/grow_meadow.py), each leaf a curve that leans over with the current (look/ribbon_grass.gdshader). The tiles give the
 	# ground a meadow covers, nothing else.
 	"ribbon": {"meadow": "res://world_dress/seagrass_meadow.json", "shader": "res://look/ribbon_grass.gdshader", "shade": "res://look/ribbon_shade.gdshader", "shade_share": 0.6, "tau": 5.0,
-		"par": {"thin_start": 12.0, "thin_end": 40.0}},
+		"par": {"thin_start": 6.0, "thin_end": 26.0}},
 }
 const DEFAULT_OF := {"nemo": "nemo_tile"}   # style A draws the tiles' own blades (22 Dec, won blind in key, wide and gate, both runs)
 ## AO_GRASS_STYLE names an entry of STYLES as it is: nemo = the straps before 22 Dec (the way back), or a trial variant judged blind
@@ -135,12 +135,13 @@ func _meadow_leaves(mi: MeshInstance3D) -> Array:
 		var f := xf.basis * Vector3(r[3], 0.0, r[4]) / s; var o := xf.basis * Vector3(r[5], 0.0, r[6]) / s
 		var tip := (Vector2(o.x, o.z) + c * float(r[7]) + side * float(r[8])).normalized() * float(r[9])
 		var b := Basis(Vector3.UP, atan2(tip.x, tip.y)).scaled_local(Vector3(float(r[11]) * s, float(r[10]) * s, 1.0))
-		out.append([Transform3D(b, xf * Vector3(r[0], r[1], r[2]) - Vector3(0, 0.02, 0)), Color(f.x, f.z, tip.x, tip.y), Color(_f32(_rng.randf() * TAU), r[12], float(r[13]) * s, r[14])])
+		out.append([Transform3D(b, xf * Vector3(r[0], r[1], r[2]) - Vector3(0, 0.02, 0)), Color(f.x, f.z, tip.x, tip.y), Color(_f32(r[15]), r[12], float(r[13]) * s, r[14])])
 	return out
 
 ## A ribbon 1 m long and 1 m wide (scaled per leaf), flat: the shader bends it. Rows of [height share, width share], closer
-## together where it turns over (the bend grows with the square of the height); a third number = that many leaf widths short of it: the round end.
-const RIBBON_NEAR := [[0.0, 0.42], [0.16, 0.74], [0.36, 0.97], [0.55, 1.0], [0.66, 1.0], [0.76, 1.0], [0.86, 0.98], [1.0, 0.95, 1.1], [1.0, 0.80, 0.52], [1.0, 0.50, 0.15], [1.0, 0.14]]
+## together where it turns over; a third number = that many leaf widths short of it: the round end.
+const RIBBON_CLOSE := [[0.0, 0.42], [0.10, 0.62], [0.20, 0.80], [0.30, 0.92], [0.40, 0.98], [0.49, 1.0], [0.57, 1.0], [0.65, 1.0], [0.72, 0.98], [0.79, 0.96], [0.86, 0.93], [0.93, 0.90], [1.0, 0.86, 1.3], [1.0, 0.74, 0.62], [1.0, 0.50, 0.20], [1.0, 0.14]]
+const RIBBON_NEAR := [[0.0, 0.42], [0.18, 0.77], [0.36, 0.96], [0.52, 1.0], [0.64, 1.0], [0.76, 0.97], [0.88, 0.92], [1.0, 0.86, 1.2], [1.0, 0.74, 0.55], [1.0, 0.50, 0.16], [1.0, 0.14]]
 const RIBBON_FAR := [[0.0, 0.42], [0.30, 0.92], [0.60, 1.0], [0.82, 0.98], [1.0, 0.88, 0.8], [1.0, 0.30]]
 static func ribbon_mesh(rows: Array) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -184,8 +185,9 @@ func adopt(root: Node) -> void:
 		if flow_sway: WaterSway.join(shade_mat, float(style.get("tau", SWAY_TAU)))
 	var segs := 8 if style.has("tile_blades") else 6   # the long bent blades need two more steps to read as a curve
 	var ribbon: bool = style.has("meadow")
-	if ribbon: segs = RIBBON_NEAR.size() - 1; shares = [1.0] + TIERS
-	var blade := ribbon_mesh(RIBBON_NEAR) if ribbon else blade_mesh(segs, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
+	if ribbon: segs = RIBBON_NEAR.size() - 1; shares = [1.0, 1.0] + TIERS   # all leaves three times: smooth, plain, coarse
+	var blade := ribbon_mesh(RIBBON_CLOSE) if ribbon else blade_mesh(segs, float(style.get("w", BLADE_W)), float(style.get("root_taper", 0.0)))
+	var blade_mid := ribbon_mesh(RIBBON_NEAR) if ribbon else blade
 	var blade_far := ribbon_mesh(RIBBON_FAR) if ribbon else blade
 	for k in style.get("par", {}): material.set_shader_parameter(k, style.par[k])
 	for mi in root.find_children("*", "MeshInstance3D", true, false):
@@ -241,9 +243,9 @@ func adopt(root: Node) -> void:
 		for ti in shares.size():
 			var share: float = shares[ti]
 			var idx := _tier_idx(leaves, share)
-			var m := _mmi(String(mi.name) + ("_blades" if ti == 0 else "_blades_t%d" % ti), leaves, idx, blade if ti == 0 else blade_far, material, box)
-			if ti > 0: m.visibility_range_begin = thin_dist(share) + r_box
-			if ti + 1 < shares.size(): m.visibility_range_end = thin_dist(shares[ti + 1]) + r_box
+			var m := _mmi(String(mi.name) + ("_blades" if ti == 0 else "_blades_t%d" % ti), leaves, idx, [blade, blade_mid, blade_far][mini(ti, 2)], material, box)
+			if ti > 0: m.visibility_range_begin = _set_end(ti - 1) + r_box
+			if ti + 1 < shares.size(): m.visibility_range_end = _set_end(ti) + r_box
 			sets.append({"mmi": m, "idx": idx})
 		var shade: MultiMeshInstance3D = null
 		if shade_mat != null:   # the leaves again, coarse and fewer (a leaf lets some light through), seen by the shade map's camera alone
@@ -417,8 +419,8 @@ static func bend_limit(b: Vector2) -> Vector2:
 
 ## look/ribbon_grass.gdshader's curve on the CPU, for the same check: where height share h of a leaf of length 1 is, for the lean of its
 ## foot and tip and the push d (tip) and 0.6 d (foot), both in leaf lengths.
-const RIBBON_BOW := 1.6
-const RIBBON_FOOT := 0.3
+const RIBBON_BOW := 2.0
+const RIBBON_FOOT := 0.18
 static func ribbon_dir(foot: Vector2, tip: Vector2, d: Vector2, h: float) -> Vector3:
 	var b := foot.lerp(tip, lerpf(RIBBON_FOOT, 1.0, pow(h, RIBBON_BOW))) + d * lerpf(0.6, 1.0, h) * (h / 0.62)
 	var m := b.length()
@@ -481,6 +483,11 @@ func _measure_jitter(arr: Array, delta: float) -> void:
 			var srt := _jerks.duplicate(); srt.sort()
 			jitter.p99_jerk_mm = snappedf(srt[int(srt.size() * 0.99)], 0.01)
 
+## How far out set ti is drawn (m, to the tile's near rim): as long as its leaves are all the shader keeps; the ribbons' first set, the one with
+## smooth bends, only where a bend's steps could be seen (CLOSE_M).
+const CLOSE_M := 2.0
+func _set_end(ti: int) -> float: return CLOSE_M if ti == 0 and style.has("meadow") else thin_dist(shares[ti + 1])
+
 ## A/B switch for the perf runner ("grass_tiers"): off = the pre-29-Nov drawing (every blade out to thin_end, then the
 ## one-in-8 set), same blades, same shader.
 var tiers_on := true
@@ -493,11 +500,11 @@ func set_tiers(on: bool) -> void:
 			var m: MultiMeshInstance3D = sets[ti].mmi
 			if on:
 				m.visible = enabled
-				m.visibility_range_begin = 0.0 if ti == 0 else thin_dist(shares[ti]) + r_box
-				m.visibility_range_end = thin_dist(shares[ti + 1]) + r_box if ti + 1 < sets.size() else 0.0
+				m.visibility_range_begin = 0.0 if ti == 0 else _set_end(ti - 1) + r_box
+				m.visibility_range_end = _set_end(ti) + r_box if ti + 1 < sets.size() else 0.0
 			else:
 				m.visible = enabled and (ti == 0 or ti == sets.size() - 1)
-				m.visibility_range_begin = 0.0 if ti == 0 else thin_dist(shares[ti]) + r_box
+				m.visibility_range_begin = 0.0 if ti == 0 else thin_dist(shares[-1]) + r_box
 				m.visibility_range_end = thin_dist(shares[-1]) + r_box if ti == 0 else 0.0
 
 func set_enabled(on: bool) -> void:

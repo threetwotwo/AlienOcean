@@ -9,13 +9,14 @@
 #define PUSHERS 32
 uniform vec4 pushers[PUSHERS];        // xyz world, w = radius x strength (0 = unused); GrassField, every frame
 uniform vec4 push_bound = vec4(0.0, -1e6, 0.0, 0.0);
-uniform float thin_start = 12.0;      // m: beyond this fewer, wider leaves
-uniform float thin_end = 40.0;
+uniform float thin_start = 6.0;       // m: beyond this fewer, wider leaves
+uniform float thin_end = 26.0;
 uniform float thin_min = 0.125;        // the share of leaves left at thin_end
+uniform float edge_share = 0.35;      // a leaf is a shallow channel, not a sheet: seen edge-on it still shows this share of its width
 uniform float min_px = 1.5;           // no leaf is drawn thinner than this many pixels, also seen edge-on
-uniform float bow = 1.6;              // where along the leaf it turns over: 1 = evenly, more = nearer the tip
-uniform float foot_share = 0.3;       // the share of its lean a leaf already has where it leaves the sand
-uniform float twist = 0.8;           // rad: how far a leaf turns about itself, root to tip (each its own share)
+uniform float bow = 2.0;              // where along the leaf it turns over: 1 = evenly, more = nearer the tip
+uniform float foot_share = 0.18;       // the share of its lean a leaf already has where it leaves the sand
+uniform float twist = 0.7;           // rad: how far a leaf turns about itself, root to tip (each its own share)
 uniform float stiff_lo = 0.6;         // s: the foot's answer to the water
 
 float ribbon_h(mat4 mm, vec2 uv, vec2 uv2) { return uv.y - uv2.y * min(length(mm[0].xyz) / length(mm[1].xyz), 0.12); }
@@ -76,11 +77,11 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	o.across = a0 * cos(tw) + n0 * sin(tw);
 	o.up = cross(o.across, t);
 	float px = (ortho ? 1.0 : dist) * 2.0 / (abs(proj[1][1]) * vh);
-	float hw = 0.5 * W * profile / sqrt(k);
+	float hw = 0.5 * W * profile * pow(k, -0.75);
 	vec3 wp = root + c + o.across * (u * hw);
 	// never thinner than min_px, also edge-on: pushed out along the screen
 	vec3 sp = cross(t, ortho ? vec3(0.0, -1.0, 0.0) : normalize(wp - eye)); float sl = length(sp);
-	if (sl > 1e-3) { sp /= sl; float pr = dot(o.across, sp) * hw, need = 0.5 * min_px * px * min(profile * 1.5, 1.0); wp += sp * (sign(pr) * max(need - abs(pr), 0.0)) * u; }
+	if (sl > 1e-3) { sp /= sl; float pr = dot(o.across, sp) * hw, need = max(0.5 * min_px * px * min(profile * 1.5, 1.0), edge_share * hw); wp += sp * (sign(pr) * max(need - abs(pr), 0.0)) * u; }
 	o.p = keep < 0.5 ? root : wp;
 	o.y = c.y;
 	return o;

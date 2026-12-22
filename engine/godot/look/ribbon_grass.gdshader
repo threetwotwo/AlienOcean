@@ -18,15 +18,15 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 #include "res://look/ribbon_leaf.gdshaderinc"
 
 uniform float fold = 0.30;            // the leaf is folded a little along its middle: how far each half is turned (rad)
-uniform vec3 col_root : source_color = vec3(0.275, 0.41, 0.28);     // deep in the bed: a deep, greyer green
+uniform vec3 col_root : source_color = vec3(0.25, 0.38, 0.265);     // deep in the bed: a deep, greyer green
 uniform vec3 col_mid : source_color = vec3(0.285, 0.42, 0.255);     // the leaf's own green, most of its length
 uniform vec3 col_tip : source_color = vec3(0.44, 0.58, 0.37);     // the palest, on the top third of what the sun reaches
 uniform vec3 col_old : source_color = vec3(0.40, 0.44, 0.25);
 uniform vec3 col_through : source_color = vec3(0.40, 0.60, 0.33);   // light that has passed through a leaf
 uniform float through_k = 1.0;
-uniform float canopy_k = 0.6;         // how fast light is lost going down into the meadow: leaf area over a point at the sand, x 0.7 because green leaves pass on half the green light they catch
+uniform float canopy_k = 1.2;         // how fast light is lost going down into the meadow: leaf area over a point at the sand, x 0.7 because green leaves pass on half the green light they catch
 uniform float sheen = 0.09;           // velvet: pale at grazing angles
-uniform float up_mix = 0.28;          // the leaf's light normal bent toward up, near; all the way to 0.85 by thin_end
+uniform float up_mix = 0.28;          // the leaf's light normal bent toward up, near; 0.85 from 14 m on, where a leaf is a few pixels and the bed is one body
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos;
@@ -37,13 +37,16 @@ varying float u11;     // -1 .. 1 across
 varying float open_;   // light left at this point, 1 = nothing above
 varying float age;
 varying float tone;
-varying float far_;
+varying float far_;     // 0 near, 1 from 14 m on
+varying float crown;   // the sunlit top of the bed: from afar it reads as one broad band, not as single tips
 
 void vertex() {
 	h01 = ribbon_h(MODEL_MATRIX, UV, UV2); u11 = UV.x * 2.0 - 1.0; age = INSTANCE_CUSTOM.y; tone = INSTANCE_CUSTOM.w;
 	Leaf f = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, h01, u11, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME);
-	open_ = exp(-canopy_k * (1.0 - 0.75 * f.far) * max(1.0 - f.y / max(INSTANCE_CUSTOM.z, 0.1), 0.0));     // a far leaf stands for eight, of which the eye meets the sunlit ones first
-	wpos = f.p; nrm = f.up; acr = f.across; far_ = f.far;
+	far_ = PROJECTION_MATRIX[3][3] > 0.5 ? 0.0 : smoothstep(5.0, 14.0, distance(MODEL_MATRIX[3].xyz, CAMERA_POSITION_WORLD));
+	open_ = exp(-canopy_k * (1.0 - 0.5 * far_) * max(1.0 - f.y / max(INSTANCE_CUSTOM.z, 0.1), 0.0));     // a far leaf stands for eight, of which the eye meets the sunlit ones first
+	crown = smoothstep(0.35, 0.95, f.y / max(INSTANCE_CUSTOM.z, 0.1));
+	wpos = f.p; nrm = f.up; acr = f.across;
 	VERTEX = wpos; NORMAL = nrm;
 	PORT_VIEW(wpos);
 }
@@ -58,14 +61,12 @@ void fragment() {
 	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), mix(up_mix, 0.85, far_)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);                // the upper face's, for both faces (the engine turns it over on back faces)
 	vec3 c = mix(col_root, mix(col_mid, col_old, 0.6 * smoothstep(0.6, 1.0, age)), smoothstep(0.2, 0.85, open_));
-	c = mix(c, mix(col_tip, col_old, 0.6 * smoothstep(0.6, 1.0, age)), 0.8 * smoothstep(0.62, 1.0, h01) * smoothstep(0.6, 1.0, open_));
+	c = mix(c, mix(col_tip, col_old, 0.6 * smoothstep(0.6, 1.0, age)), 0.8 * mix(smoothstep(0.62, 1.0, h01) * smoothstep(0.6, 1.0, open_), crown, far_));
 	c *= 1.0 + 0.13 * tone;
-	c *= 1.0 - 0.12 * fine * (1.0 - smoothstep(0.0, 0.35, abs(u11)));     // the thick middle, along the fold
-	float fu = fwidth(u11) * 4.0;
-	c *= 1.0 + 0.07 * cos(u11 * 12.566) * (1.0 - smoothstep(0.25, 1.0, fu));   // the ribs along a leaf, seen from close
+	c *= 1.0 - 0.10 * fine * exp(-9.0 * u11 * u11);     // the thick middle, a soft midrib along the fold
 	ALBEDO = c;
 	ROUGHNESS = 0.95; SPECULAR = 0.04;
-	AO = mix(0.8, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
+	AO = mix(0.66, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	if (water_fill_ao > 0.5) { ALBEDO *= w_fill_ratio(z, 0.8); }
 	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }
