@@ -1,0 +1,212 @@
+{
+ "about": "Losses between an asset's file and the game, found by tests/made_vs_drawn.py and not fixed yet. The list may only shrink.",
+ "groups": [
+  {
+   "ids": [
+    "fish_*"
+   ],
+   "owner": "fish thread",
+   "why": "the default game loads the plain fish, not the style A export; the style A maps are under one texel a pixel (told 22 Dec)",
+   "lost": {
+    "fish_caranx_melampygus": {"A0 drawn": "the game draws caranx_melampygus, the style's own export is caranx_melampygus_nemo", "A4 lean": 36.33, "A5 colour": 53.087, "A6 variety": 0.393, "A8 texels": 0.462}
+   }
+  },
+  {
+   "ids": [
+    "kf_LG_seagrass_*",
+    "LG_seagrass_*"
+   ],
+   "owner": "lagoon surfaces thread",
+   "why": "the LG_ tile files are an older, shorter export than the blade table (the table is right, re-export coming); on the built floor (PR 409) each blade also stands on the relief under it, the file is flat; blades one grey-green instead of the tile's own green, white foot and brown tips; one tile's file is empty",
+   "lost": {
+    "kf_LG_seagrass_m2_0_1": {"A2 form": 0.061, "A5 colour": 19.49, "A6 variety": 0.357},
+    "kf_LG_seagrass_m2_1_1": {"A2 form": 0.057, "A5 colour": 20.192, "A6 variety": 0.389, "A7 detail": 0.464},
+    "kf_LG_seagrass_m2_2_0": {"A1 outline lost": 0.839, "A5 colour": 22.713, "A6 variety": 0.296},
+    "kf_LG_seagrass_m2_2_1": {"A2 form": 0.051, "A5 colour": 20.27, "A6 variety": 0.371},
+    "kf_LG_seagrass_m2_1_2_r": {"A1 outline lost": 0.657, "A1 outline added": 0.142, "A2 form": 0.123, "A4 lean": 65.458, "A5 colour": 20.996, "A6 variety": 0.362},
+    "kf_LG_seagrass_m2_2_1_L1_r": {"S1 layout": "its file is empty"},
+    "kf_LG_seagrass_m1_1_0_r": {"A2 form": 0.053, "A5 colour": 20.934, "A6 variety": 0.378, "A7 detail": 0.486},
+    "kf_LG_seagrass_m2_1_1_L1_r": {"A2 form": 0.05, "A5 colour": 14.959, "A6 variety": 0.433, "A7 detail": 0.478},
+    "LG_seagrass_m1_0_0_L0": {"A1 outline added": 0.333, "A2 form": 0.135, "A4 lean": 21.09, "A5 colour": 21.574, "A6 variety": 0.526, "A7 detail": 0.477},
+    "LG_seagrass_m2_0_0_L0": {"A1 outline added": 0.234, "A2 form": 0.113, "A4 lean": 28.408, "A5 colour": 21.429, "A6 variety": 0.512},
+    "LG_seagrass_m2_0_1_L0": {"A1 outline added": 0.264, "A2 form": 0.143, "A4 lean": 28.738, "A5 colour": 21.258, "A6 variety": 0.521, "A7 detail": 0.452},
+    "LG_seagrass_m2_1_0_L0": {"A1 outline lost": 0.437, "A1 outline added": 0.407, "A2 form": 0.139, "A4 lean": 29.512, "A5 colour": 21.716, "A6 variety": 0.515, "A7 detail": 0.489},
+    "LG_seagrass_m2_1_1_L0": {"A1 outline added": 0.218, "A2 form": 0.135, "A4 lean": 24.832, "A5 colour": 21.593, "A6 variety": 0.517, "A7 detail": 0.497},
+    "LG_seagrass_m2_1_2_L0": {"A1 outline added": 0.222, "A2 form": 0.138, "A4 lean": 19.941, "A5 colour": 21.099, "A6 variety": 0.516, "A7 detail": 0.491},
+    "LG_seagrass_m2_1_3_L0": {"A1 outline added": 0.553, "A2 form": 0.055, "A3 stroke": 2.0, "A5 colour": 21.693, "A6 variety": 0.512},
+    "LG_seagrass_m2_2_0_L0": {"A1 outline lost": 0.421, "A1 outline added": 0.443, "A2 form": 0.1, "A3 stroke": 2.0, "A4 lean": 36.929, "A5 colour": 21.818, "A6 variety": 0.527, "A7 detail": 0.411},
+    "LG_seagrass_m2_2_1_L0": {"A1 outline added": 0.233, "A2 form": 0.145, "A4 lean": 27.142, "A5 colour": 21.586, "A6 variety": 0.524, "A7 detail": 0.487},
+    "LG_seagrass_m2_2_2_L0": {"A1 outline lost": 0.628, "A1 outline added": 0.334, "A2 form": 0.124, "A4 lean": 20.168, "A5 colour": 21.287, "A6 variety": 0.511, "A7 detail": 0.482},
+    "LG_seagrass_m3_0_0_L0": {"A1 outline added": 0.282, "A2 form": 0.125, "A4 lean": 22.729, "A5 colour": 21.441, "A6 variety": 0.527, "A7 detail": 0.476},
+    "LG_seagrass_m3_1_0_L0": {"A1 outline added": 0.534, "A2 form": 0.041, "A4 lean": 28.122, "A5 colour": 21.13, "A6 variety": 0.522, "A7 detail": 0.423}
+   }
+  },
+  {
+   "ids": [
+    "kf_brain*",
+    "kf_finger*",
+    "kf_staghorn*",
+    "kf_table*",
+    "kf_coral_rubble*"
+   ],
+   "owner": "lagoon surfaces thread",
+   "why": "the rocks' sand band (look/sediment_skirt, 12-24 cm) covers corals that are only that tall",
+   "lost": {
+    "kf_staghorn_3_v109": {"A5 colour": 14.229},
+    "kf_staghorn_c3_v109": {"A5 colour": 23.56, "A6 variety": 0.467},
+    "kf_table_c4_v112": {"A5 colour": 13.085},
+    "kf_brain_c4": {"A5 colour": 25.982, "A6 variety": 0.368, "A7 detail": 0.248},
+    "kf_finger_4_v77": {"A5 colour": 29.954, "A7 detail": 0.491}
+   }
+  },
+  {
+   "ids": [
+    "reef_*"
+   ],
+   "owner": "reef life thread",
+   "why": "coarse detail levels: a small colony turns into seed 0's shape as close as 1.5 m, and thin branches or plates close into one lump at 5-10 m",
+   "lost": {
+    "reef_brain_t45_c3_v3_l0": {"A3 stroke": 1.444},
+    "reef_sponge_t90_c2_v0_l0": {"A2 form": 0.026, "A3 stroke": 0.571},
+    "reef_sponge_t90_c3_v1_l0": {"A1 outline lost": 0.869, "A2 form": 0.045},
+    "reef_wall_plates_t45_c2_v0_l0": {"A3 stroke": 3.0},
+    "reef_boulder_t45_c0_v1_l0": {"A1 outline lost": 0.895, "A2 form": 0.072, "A7 detail": 0.175},
+    "reef_wall_whip_t45_c0_v1_l0": {"A3 stroke": 2.5},
+    "reef_brain_t0_c3_v1_l0": {"A1 outline lost": 0.813, "A2 form": 0.038, "A7 detail": 0.359},
+    "reef_finger_t45_c1_v1_l0": {"A2 form": 0.02, "A3 stroke": 3.0},
+    "reef_crust_t90_c0_v2_l0": {"A1 outline lost": 0.575, "A3 stroke": 0.526},
+    "reef_sponge_t90_c3_v3_l0": {"A1 outline lost": 0.899, "A2 form": 0.035},
+    "reef_cup_coral_t90_c0_v0_l0": {"A3 stroke": 1.727},
+    "reef_cup_coral_t90_c1_v3_l0": {"A3 stroke": 1.385},
+    "reef_sponge_t45_c4_v1_l0": {"A1 outline lost": 0.703, "A2 form": 0.076, "A3 stroke": 0.636, "A4 lean": 26.029},
+    "reef_wall_whip_t45_c1_v3_l0": {"A2 form": 0.027, "A3 stroke": 3.333},
+    "reef_wall_whip_t90_c2_v3_l0": {"A3 stroke": 2.333},
+    "reef_brain_t0_c2_v3_l0": {"A2 form": 0.073, "A3 stroke": 1.444},
+    "reef_wall_whip_t90_c2_v2_l0": {"A1 outline lost": 0.883, "A1 outline added": 0.122, "A3 stroke": 3.25},
+    "reef_sponge_t45_c3_v0_l0": {"A1 outline added": 0.362, "A2 form": 0.024, "A3 stroke": 0.588, "A7 detail": 0.404},
+    "reef_table_t45_c1_v3_l0": {"A2 form": 0.054, "A3 stroke": 2.667},
+    "reef_sponge_t90_c2_v2_l0": {"A1 outline added": 0.101, "A2 form": 0.027, "A3 stroke": 0.571},
+    "reef_wall_whip_t45_c1_v0_l0": {"A3 stroke": 2.0},
+    "reef_boulder_t45_c3_v0_l0": {"A6 variety": 0.541, "A7 detail": 0.242},
+    "reef_leather_t0_c1_v1_l0": {"A3 stroke": 1.429},
+    "reef_leather_t45_c0_v3_l0": {"A4 lean": 18.086},
+    "reef_brain_t45_c2_v3_l0": {"A7 detail": 0.442},
+    "reef_brain_t0_c2_v2_l0": {"A2 form": 0.032},
+    "reef_wall_whip_t0_c1_v2_l0": {"A2 form": 0.051},
+    "reef_boulder_t45_c2_v1_l0": {"A2 form": 0.046, "A6 variety": 0.571, "A7 detail": 0.217},
+    "reef_brain_t45_c2_v2_l0": {"A2 form": 0.032},
+    "reef_cup_coral_t90_c2_v1_l0": {"A3 stroke": 1.714},
+    "reef_cup_coral_t90_c0_v1_l0": {"A1 outline lost": 0.816, "A2 form": 0.077, "A3 stroke": 2.3},
+    "reef_finger_t45_c1_v0_l0": {"A3 stroke": 4.333},
+    "reef_table_t90_c0_v0_l0": {"A2 form": 0.049, "A3 stroke": 2.0},
+    "reef_sponge_t90_c4_v0_l0": {"A3 stroke": 1.583},
+    "reef_sponge_t90_c2_v3_l0": {"A2 form": 0.074, "A3 stroke": 0.467},
+    "reef_cup_coral_t90_c2_v0_l0": {"A3 stroke": 1.421},
+    "reef_leather_t0_c0_v1_l0": {"A1 outline lost": 0.885, "A2 form": 0.082},
+    "reef_wall_whip_t0_c0_v3_l0": {"A1 outline lost": 0.883, "A2 form": 0.028},
+    "reef_crust_t90_c3_v1_l0": {"A1 outline lost": 0.896, "A3 stroke": 0.667, "A5 colour": 15.038},
+    "reef_crust_t45_c3_v0_l0": {"A1 outline lost": 0.711, "A2 form": 0.032, "A3 stroke": 0.69, "A4 lean": 34.409, "A5 colour": 18.296, "A6 variety": 0.476},
+    "reef_crust_t90_c3_v0_l0": {"A1 outline lost": 0.894, "A3 stroke": 0.733, "A5 colour": 14.35},
+    "reef_crust_t45_c2_v1_l0": {"A5 colour": 15.515},
+    "reef_wall_plates_t45_c1_v0_l0": {"A3 stroke": 3.5},
+    "reef_wall_plates_t90_c2_v1_l0": {"A3 stroke": 2.75},
+    "reef_wall_plates_t90_c0_v0_l0": {"A2 form": 0.064, "A3 stroke": 3.667},
+    "reef_wall_plates_t90_c1_v0_l0": {"A3 stroke": 3.5, "A7 detail": 0.456},
+    "reef_wall_plates_t45_c1_v1_l0": {"A2 form": 0.025, "A3 stroke": 4.5},
+    "reef_wall_plates_t45_c3_v1_l0": {"A3 stroke": 2.0},
+    "reef_sponge_t90_c3_v0_l0": {"A2 form": 0.023},
+    "reef_sponge_t45_c2_v0_l0": {"A1 outline lost": 0.886, "A1 outline added": 0.328, "A2 form": 0.113},
+    "reef_sponge_t90_c3_v2_l0": {"A2 form": 0.049, "A3 stroke": 0.7},
+    "reef_sponge_t90_c2_v1_l0": {"A1 outline added": 0.132, "A2 form": 0.087, "A3 stroke": 0.5},
+    "reef_sponge_t45_c1_v0_l0": {"A1 outline lost": 0.835, "A1 outline added": 0.24, "A3 stroke": 0.6},
+    "reef_cup_coral_t90_c3_v3_l0": {"A1 outline lost": 0.673, "A2 form": 0.089, "A3 stroke": 2.167, "A6 variety": 0.552},
+    "reef_cup_coral_t90_c3_v2_l0": {"A2 form": 0.068},
+    "reef_cup_coral_t90_c0_v3_l0": {"A1 outline lost": 0.804, "A2 form": 0.063, "A3 stroke": 1.4},
+    "reef_brain_t45_c4_v0_l0": {"A7 detail": 0.469},
+    "reef_sponge_t45_c4_v0_l0": {"A1 outline lost": 0.837, "A1 outline added": 0.315, "A2 form": 0.082, "A3 stroke": 0.438},
+    "reef_brain_t0_c2_v1_l0": {"A2 form": 0.033},
+    "reef_brain_t45_c2_v1_l0": {"A1 outline added": 0.115, "A2 form": 0.03, "A3 stroke": 1.4},
+    "reef_sponge_t90_c4_v1_l0": {"A3 stroke": 1.385},
+    "reef_sponge_t45_c2_v1_l0": {"A1 outline lost": 0.881, "A1 outline added": 0.399, "A2 form": 0.09, "A3 stroke": 2.2},
+    "reef_sponge_t45_c3_v1_l0": {"A1 outline added": 0.311, "A2 form": 0.046, "A3 stroke": 0.556},
+    "reef_boulder_t90_c3_v0_l0": {"A7 detail": 0.329},
+    "reef_table_t45_c1_v1_l0": {"A1 outline added": 0.293, "A2 form": 0.105, "A3 stroke": 2.25},
+    "reef_finger_t0_c2_v0_l0": {"A3 stroke": 3.0},
+    "reef_boulder_t0_c2_v1_l0": {"A7 detail": 0.328},
+    "reef_leather_t45_c1_v1_l0": {"A2 form": 0.023, "A3 stroke": 1.571},
+    "reef_finger_t90_c0_v0_l0": {"A3 stroke": 2.333},
+    "reef_finger_t0_c3_v0_l0": {"A3 stroke": 1.5},
+    "reef_cup_coral_t90_c2_v2_l0": {"A1 outline lost": 0.615, "A3 stroke": 1.5},
+    "reef_wall_plates_t90_c1_v3_l0": {"A2 form": 0.049, "A3 stroke": 4.5, "A4 lean": 24.542},
+    "reef_boulder_t45_c2_v3_l0": {"A1 outline lost": 0.851},
+    "reef_wall_whip_t45_c1_v2_l0": {"A2 form": 0.037, "A3 stroke": 2.667},
+    "reef_leather_t0_c0_v0_l0": {"A3 stroke": 1.6},
+    "reef_boulder_t0_c1_v3_l0": {"A1 outline lost": 0.65, "A3 stroke": 0.625},
+    "reef_boulder_t45_c3_v3_l0": {"A7 detail": 0.349},
+    "reef_staghorn_t0_c1_v0_l0": {"A2 form": 0.042, "A3 stroke": 5.333, "A5 colour": 14.341},
+    "reef_sponge_t90_c0_v1_l0": {"A1 outline lost": 0.637, "A3 stroke": 0.562},
+    "reef_cup_coral_t90_c0_v2_l0": {"A1 outline lost": 0.76, "A2 form": 0.041, "A3 stroke": 1.625},
+    "reef_crust_t90_c0_v1_l0": {"A3 stroke": 1.357},
+    "reef_wall_plates_t90_c1_v2_l0": {"A2 form": 0.083, "A3 stroke": 2.25, "A4 lean": 22.663},
+    "reef_wall_plates_t90_c1_v1_l0": {"A1 outline added": 0.126, "A2 form": 0.041, "A3 stroke": 4.5},
+    "reef_wall_plates_t90_c3_v1_l0": {"A3 stroke": 2.667},
+    "reef_wall_plates_t90_c2_v2_l0": {"A3 stroke": 2.333},
+    "reef_wall_plates_t90_c3_v0_l0": {"A3 stroke": 2.75, "A7 detail": 0.433},
+    "reef_wall_plates_t90_c2_v3_l0": {"A1 outline added": 0.128, "A2 form": 0.068, "A3 stroke": 8.333, "A4 lean": 16.702, "A7 detail": 0.308},
+    "reef_wall_plates_t90_c0_v1_l0": {"A2 form": 0.074, "A3 stroke": 5.5},
+    "reef_wall_plates_t45_c0_v0_l0": {"A3 stroke": 2.0},
+    "reef_sponge_t45_c0_v0_l0": {"A1 outline added": 0.31, "A7 detail": 0.351},
+    "reef_boulder_t0_c0_v1_l0": {"A1 outline lost": 0.857, "A2 form": 0.074, "A7 detail": 0.129},
+    "reef_wall_plates_t45_c2_v1_l0": {"A2 form": 0.038, "A3 stroke": 3.5, "A7 detail": 0.401},
+    "reef_boulder_t0_c3_v0_l0": {"A5 colour": 12.079},
+    "reef_wall_whip_t45_c0_v2_l0": {"A3 stroke": 1.6},
+    "reef_wall_whip_t90_c2_v0_l0": {"A3 stroke": 3.0},
+    "reef_boulder_t0_c2_v2_l0": {"A7 detail": 0.332},
+    "reef_table_t0_c0_v0_l0": {"A3 stroke": 1.5, "A5 colour": 13.628},
+    "reef_wall_plates_t0_c0_v0_l0": {"A3 stroke": 2.333},
+    "reef_boulder_t45_c2_v2_l0": {"A1 outline added": 0.121, "A2 form": 0.055, "A3 stroke": 1.429},
+    "reef_boulder_t45_c3_v2_l0": {"A2 form": 0.025, "A3 stroke": 1.467, "A7 detail": 0.411},
+    "reef_cup_coral_t45_c1_v1_l0": {"A1 outline lost": 0.87, "A1 outline added": 0.121, "A2 form": 0.072, "A3 stroke": 0.357},
+    "reef_boulder_t0_c2_v3_l0": {"A1 outline lost": 0.889, "A2 form": 0.047, "A4 lean": 39.067, "A7 detail": 0.122},
+    "reef_cup_coral_t45_c1_v0_l0": {"A3 stroke": 1.429},
+    "reef_table_t90_c1_v0_l0": {"A2 form": 0.05, "A3 stroke": 1.714},
+    "reef_wall_whip_t45_c2_v2_l0": {"A1 outline added": 0.162, "A2 form": 0.033, "A3 stroke": 3.25},
+    "reef_finger_t0_c2_v1_l0": {"A2 form": 0.032, "A3 stroke": 2.5},
+    "reef_boulder_t45_c0_v3_l0": {"A1 outline added": 0.436, "A2 form": 0.131, "A3 stroke": 1.6, "A7 detail": 0.099},
+    "reef_staghorn_t0_c1_v1_l0": {"A1 outline lost": 0.871, "A1 outline added": 0.293, "A2 form": 0.131, "A3 stroke": 5.0, "A5 colour": 16.214},
+    "reef_leather_t0_c2_v2_l0": {"A2 form": 0.042},
+    "reef_boulder_t0_c0_v0_l0": {"A4 lean": 78.567, "A7 detail": 0.085},
+    "reef_finger_t0_c1_v0_l0": {"A3 stroke": 2.333},
+    "reef_finger_t0_c0_v0_l0": {"A3 stroke": 2.4, "A4 lean": 86.211},
+    "reef_crust_t90_c0_v3_l0": {"A1 outline lost": 0.464, "A3 stroke": 0.458},
+    "reef_wall_plates_t90_c2_v0_l0": {"A3 stroke": 2.75},
+    "reef_sponge_t90_c0_v0_l0": {"A4 lean": 17.151},
+    "reef_boulder_t45_c4_v3_l0": {"A2 form": 0.038, "A3 stroke": 1.688, "A5 colour": 12.944, "A7 detail": 0.288},
+    "reef_staghorn_t45_c2_v1_l0": {"A1 outline lost": 0.674, "A3 stroke": 3.0},
+    "reef_wall_plates_t45_c3_v0_l0": {"A3 stroke": 3.0, "A7 detail": 0.485},
+    "reef_staghorn_t0_c0_v3_l0": {"A1 outline added": 0.127, "A3 stroke": 3.5, "A5 colour": 15.866},
+    "reef_staghorn_t45_c2_v3_l0": {"A1 outline lost": 0.71, "A3 stroke": 2.667}
+   }
+  },
+  {
+   "ids": [
+    "reef cells"
+   ],
+   "owner": "reef life thread",
+   "why": "colonies grown, then thrown away by the cell builder",
+   "lost": {
+    "reef cells": {"S2 reef": 0.163}
+   }
+  },
+  {
+   "ids": [
+    "ground_surface.gdshader"
+   ],
+   "owner": "sand thread",
+   "why": "the fill light falls on dry sand paint; fixed in 3c3e1d9 (AO_SAND_WET_FILL), not on main yet",
+   "lost": {
+    "ground_surface.gdshader": {"S4 one paint": 1.205}
+   }
+  }
+ ]
+}
