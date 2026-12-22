@@ -66,6 +66,7 @@ global uniform float water_under_calm;
 global uniform float water_under_sand;    // the lit floor's share in the mirror overhead (an art lever, 1 = true): less of it and the surface keeps the water's own clean blue, as over deeper water (the locked garden key frame: L* 53, not 75)
 global uniform float water_under_hue;     // how far the mirror overhead takes the open water's hue (an art lever, 0 = true)
 global uniform float water_under_sky;     // the brightness of the windows the long waves open (art: pale, not white)
+global uniform float water_under_round;   // 1: the sky opens where the long waves crest, in round patches; 0: along their slopes, in strips
 global uniform float water_under_glim;    // the slope (root mean square) of the long waves that open windows of sky (an art gain: the sea itself is calmer), 0 = none
 global uniform float water_under_net;      // the light net in the mirrored sand (AO_UNDER_NET): 1 = as strong as on the sand itself, 0 = its mean
 global uniform float water_under_facets;
@@ -95,14 +96,14 @@ void fragment() {
 	vec3 I = normalize(wi - cam);                          // eye -> surface, upward (island)
 	float own = 1.0, win_k = 1.0, win_soft = 0.0;                     // the opened windows' brightness and the softness of their edge
 	if (water_under_glim > 0.0) {
-		vec2 tilt = water_under_glim * sun_slope(vec2(wi.x, -wi.y)) * smoothstep(0.1, 0.32, I.z);   // only where the eye looks up at 6 to 19 degrees or more: flatter, any patch on a level surface is squeezed into a streak
+		vec2 tilt = water_under_glim * mix(sun_slope(vec2(wi.x, -wi.y)), -normalize(I.xy + vec2(1e-5, 0.0)) * 1.4 * max(sun_wave(vec2(wi.x, -wi.y)), 0.0), water_under_round) * smoothstep(0.1, 0.32, I.z);   // only where the eye looks up at 6 to 19 degrees or more: flatter, any patch on a level surface is squeezed into a streak
 		S.xy += tilt;
 		// 1 = Snell's window over the viewer, which keeps its true light, and everywhere once the opened windows are gone (they go with the direct sun: at
 		// sunset the last trace of them still softened the window's edge, and white spread over the surface)
 		own = mix(1.0, smoothstep(-0.1, 0.15, 1.0 - 1.7689 * (1.0 - I.z * I.z)), min(water_under_glim * 10.0, 1.0));
 		win_k = mix(water_under_sky, 1.0, own); win_soft = 0.04 * (1.0 - own);
 	}
-	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam)));   // style A: far ripples calm (no pixel-size detail at grazing)
+	if (water_style > 0.5 && water_style < 1.5) S.xy *= mix(1.0, water_under_far, smoothstep(12.0, 50.0, length(wi - cam) * 1.4 / max(wi.z - cam.z, 1.4)));   // style A: far ripples calm (no pixel-size detail at grazing)
 	vec3 Ls = sea_isl(normalize(water_sun_air));
 	vec3 Nm = normalize(vec3(S.x, S.y, -1.0));            // the mean wave normal, down at the diver
 	float cim = clamp(dot(I, -Nm), 0.0, 1.0);

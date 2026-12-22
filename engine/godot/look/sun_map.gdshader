@@ -18,11 +18,11 @@ uniform float t = 0.0;            // s, the drawn sea's clock (it wraps at 1000 
 // so the bright windows overhead belong to the patches on the sand. rad / m, own rates x 0.35: they wander, they do not flicker
 const vec4 K[6] = {vec4(4.728, 1.005, 384.0, 0.0), vec4(3.095, -2.418, 346.0, 1.7), vec4(1.077, 3.127, -317.0, 4.1), vec4(0.474, -2.690, 288.0, 2.6),
 	vec4(1.768, 1.382, -261.0, 5.3), vec4(1.756, -0.373, 234.0, 0.4)};
-vec3 beams(vec2 e) {
+vec4 beams(vec2 e) {
 	e *= 2.1 / wave_m;
 	float x = 0.0; vec2 g = vec2(0.0);
 	for (int i = 0; i < 6; i++) { float a = dot(K[i].xy, e) + K[i].z * t * 0.0062831853 + K[i].w; x += sin(a); g += K[i].xy * cos(a); }
-	return vec3(min(exp(0.52 * x - 0.405), 3.2) - 0.97, g / 5.72);
+	return vec4(min(exp(0.52 * x - 0.405), 3.2) - 0.97, g / 5.72, x / 1.732);
 }
 
 void fragment() {
@@ -34,6 +34,6 @@ void fragment() {
 		float r = at[i].z * (1.0 + 0.14 * sin(3.0 * a + at[i].x + t * 0.0188495559) + 0.09 * sin(5.0 * a + 1.7 * at[i].y - t * 0.0125663706));
 		g = max(g, mix(org.w, at[i].w, 1.0 - smoothstep(0.35, 1.0, length(d) / r)));
 	}
-	vec3 b = beams(vec2(e.x, -e.y));
-	COLOR = vec4(g * (1.0 + waves * b.x), b.yz, 1.0);
+	vec4 b = beams(vec2(e.x, -e.y));
+	COLOR = vec4(g * (1.0 + waves * b.x), b.yz, b.w);
 }

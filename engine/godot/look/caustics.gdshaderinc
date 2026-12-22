@@ -176,6 +176,11 @@ vec2 sun_slope(vec2 e) {   // the same long waves' slope (island x, y), root mea
 	vec2 uv = (e - water_sun_org.xy) / water_sun_org.z + 0.5, r = min(uv, 1.0 - uv);
 	return smoothstep(0.0, 0.2, min(r.x, r.y)) * textureLod(water_sun_map, uv, 0.0).gb;
 }
+float sun_wave(vec2 e) {   // the same long waves' height (root mean square 1; their crests gather the bright patches), 0 past the map
+	if (water_sun_org.w <= 0.0) return 0.0;
+	vec2 uv = (e - water_sun_org.xy) / water_sun_org.z + 0.5, r = min(uv, 1.0 - uv);
+	return smoothstep(0.0, 0.2, min(r.x, r.y)) * textureLod(water_sun_map, uv, 0.0).a;
+}
 float caustic_sun(vec3 wpos, float depth, vec3 sun_w, float pixel_m, float time_s, float net_k) {
 	return caustic_lamp(wpos, depth, sun_w, pixel_m, time_s, net_k)
 		* mix(1.0, sun_places(wpos.xz + sun_w.xz * (max(depth, 0.0) / max(sun_w.y, 0.2))), clamp(depth / CAUS_MASK_M, 0.0, 1.0));

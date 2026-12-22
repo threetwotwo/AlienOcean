@@ -33,7 +33,8 @@ static func drop_level(by: Object) -> void:
 
 func _init() -> void:
 	name = "SunMap"
-	vp = CausticsMap._pass(PX, "res://look/sun_map.gdshader"); vp.name = "Map"; add_child(vp)
+	vp = CausticsMap._pass(PX, "res://look/sun_map.gdshader"); vp.name = "Map"; vp.transparent_bg = true;   # (alpha carries the waves' height)
+	add_child(vp)
 	vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_mat = CausticsMap._mat(vp)
 
