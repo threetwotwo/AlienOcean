@@ -107,6 +107,13 @@ func _subjects() -> Array:
 			if not FileAccess.file_exists(p) or "floor" in String(mi.name).to_lower() or seen.has(String(mi.name)): continue
 			seen[String(mi.name)] = true
 			subs.append({"id": String(mi.name), "group": "base", "made": p, "xf": (c as Node3D).global_transform, "drawn": drawn_under(c)})
+	if g._floor != null:                     # the built floor: its pieces, laid in the pack's own order (world_dress/layered_floor.gd)
+		var f: LayeredFloor = g._floor
+		for pair in [[f, f.stamp.sand], [f._hard, f.stamp.hard]]:
+			var laid: Array = pair[0].get_children().filter(func(n): return n != f._level)
+			for i in (pair[1] as Array).size():
+				subs.append({"id": "floor_" + String(pair[1][i]).get_basename(), "group": "floor", "made": LayeredFloor.wanted().path_join(pair[1][i]), "xf": (laid[i] as Node3D).global_transform if i < laid.size() else Transform3D.IDENTITY,
+					"drawn": drawn_under(laid[i]) if i < laid.size() else [], "bare": pair[0] == f})      # the sand's colour is the ground material's, not the file's
 	subs.append_array(_reef_subjects())
 	subs.append_array(_fish_subjects())
 	return subs
@@ -188,7 +195,7 @@ func _shoot(s: Dictionary) -> void:
 		tris += (mi as MeshInstance3D).mesh.get_faces().size() / 3
 	if first:
 		rec.assets.append({"id": s.id, "group": s.group, "made": s.made, "empty": true}); made.free(); return
-	var row := {"id": s.id, "group": s.group, "made": s.made, "tris_made": tris, "painted": _painted(made), "size": [bb.size.x, bb.size.y, bb.size.z], "n_drawn": s.drawn.size(), "other": s.get("other", ""), "views": []}
+	var row := {"id": s.id, "group": s.group, "made": s.made, "tris_made": tris, "painted": _painted(made) and not s.get("bare", false), "size": [bb.size.x, bb.size.y, bb.size.z], "n_drawn": s.drawn.size(), "other": s.get("other", ""), "views": []}
 	var r := bb.size.length() * 0.5
 	var fit := maxf(NEAR_M, r / sin(deg_to_rad(cam.fov * 0.5)))
 	var c := bb.get_center()
@@ -382,24 +389,21 @@ func _light_check() -> void:
 	var card_m := ShaderMaterial.new(); card_m.shader = load("res://look/seabed_surface.gdshader")
 	card_m.set_shader_parameter("caustic_strength", 0.0); card_m.set_shader_parameter("sun_tint_k", 0.0)
 	var black_m := card_m.duplicate() as ShaderMaterial; black_m.set_shader_parameter("tier_tint", Vector3.ZERO)      # what reaches the eye without the surface (the water between)
-	var done := {}
-	var picks := []
+	var best := {}      # the largest piece near the anchor for each ground shader
 	for gi in g.lagoon.find_children("*", "MeshInstance3D", true, false):
 		if not gi.is_visible_in_tree() or gi.mesh == null: continue
 		var m: Material = gi.get_active_material(0)
-		if not m is ShaderMaterial or done.has((m as ShaderMaterial).shader): continue
-		if (gi.global_transform * gi.get_aabb()).position.distance_to(g._dress.anchor_xform.origin) > 25.0: continue
-		done[(m as ShaderMaterial).shader] = true
-		picks.append(gi)
+		var box: AABB = gi.global_transform * gi.get_aabb()
+		if not m is ShaderMaterial or box.position.distance_to(g._dress.anchor_xform.origin) > 25.0: continue
+		var sh: Shader = (m as ShaderMaterial).shader
+		if not best.has(sh) or box.size.length() > best[sh][1]: best[sh] = [gi, box.size.length()]
+	var picks := best.values().map(func(q): return q[0])
 	var sun: DirectionalLight3D = g.world_root.light
 	sun.shadow_enabled = false; sun.layers |= L_DRAWN      # a camera sees only the lights on its own layers
 	cam.attributes = g.world_root.cam_attr
 	sv.use_hdr_2d = true
 	for gi in picks:
-		var c: Vector3 = (gi.global_transform * gi.get_aabb()).get_center()
-		var q := PhysicsRayQueryParameters3D.create(c + Vector3.UP * 12.0, c + Vector3.DOWN * 12.0)
-		var hit: Dictionary = gi.get_world_3d().direct_space_state.intersect_ray(q)
-		var p: Vector3 = hit["position"] if not hit.is_empty() else c
+		var p := _top_face(gi)
 		cam.look_at_from_position(p + Vector3(0.3, 3.0, 0.3), p, Vector3.UP); cam.cull_mask = L_DRAWN
 		var card := MeshInstance3D.new(); card.mesh = _bare(gi.mesh); card.material_override = card_m      # the same shape in white: the bounce depends on which way a face looks
 		card.layers = 0; root.add_child(card); card.global_transform = gi.global_transform
@@ -420,6 +424,17 @@ func _light_check() -> void:
 		rec.light.append(row)
 		print("LIGHT ", row.id, " ", row.shader)
 
+static func _top_face(gi: MeshInstance3D) -> Vector3:      # the middle of its largest face that looks up
+	var a := gi.mesh.surface_get_arrays(0); var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var n: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var ix: PackedInt32Array = a[Mesh.ARRAY_INDEX] if a[Mesh.ARRAY_INDEX] != null else PackedInt32Array(range(v.size()))
+	var top := gi.get_aabb().get_center(); var most := 0.0
+	for t in range(0, ix.size(), 3):
+		var i := ix[t]; var j := ix[t + 1]; var k := ix[t + 2]
+		if (gi.global_basis * (n[i] + n[j] + n[k])).normalized().y < 0.8: continue
+		var area := (v[j] - v[i]).cross(v[k] - v[i]).length()
+		if area > most: most = area; top = (v[i] + v[j] + v[k]) / 3.0
+	return gi.global_transform * top
+
 static func _bare(m: Mesh) -> ArrayMesh:      # the shape alone, no vertex paint (white)
 	var a := m.surface_get_arrays(0); var b := []; b.resize(Mesh.ARRAY_MAX)
 	for k in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_INDEX]: b[k] = a[k]
@@ -439,13 +454,15 @@ func _mean_grid() -> Array:      # linear rgb in 24 x 24 blocks (alpha 0 = nothi
 ## ---- the ledger: every thing the layout asks for, and what stands there
 func _ledger() -> Dictionary:
 	var dress: DressCell = g._dress
-	var want := 0; var missing := []; var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)
+	var want := 0; var replaced := 0; var missing := []; var opts := OS.get_environment("AO_DRESS_OPT").split(",", false)
 	for it in dress.manifest.get("items", []):
 		var names := [String(it.p)]
 		if it.has("with"): names.append_array(it["with"] if it["with"] is Array else [it["with"]])
 		for p in names:
 			want += 1
 			if it.has("opt") and not (String(it.opt) in opts): missing.append({"p": p, "at": it.at, "why": "opt " + String(it.opt)}); continue
+			var lf: Dictionary = dress.layered_floor      # what the built floor says it brings itself: not lost, laid by it
+			if not lf.is_empty() and (String(lf.drop_role) in String(it.get("role", "")) or p in lf.drop_pieces or String(it.p) in lf.drop_pieces or dress._kind(p) in lf.drop_kinds): replaced += 1; continue
 			var got := false
 			for e in dress.items:
 				if is_same(e.item, it) and e.p == p and not drawn_under(e.node).is_empty(): got = true; break
@@ -467,4 +484,4 @@ func _ledger() -> Dictionary:
 			if not (String(n.name).match(p.node) or (sc and String(sc.resource_path.get_file()).match(p.node))): continue
 			if n is Node3D and not n.is_visible_in_tree(): continue
 			parts.append(p.name); break
-	return {"parts": parts, "dress_wanted": want, "dress_missing": missing, "reef": reef, "schools": g.school_nodes.size(), "shells": g._shells.count() if g._shells else 0}
+	return {"parts": parts, "dress_wanted": want, "dress_replaced": replaced, "dress_missing": missing, "reef": reef, "schools": g.school_nodes.size(), "shells": g._shells.count() if g._shells else 0}

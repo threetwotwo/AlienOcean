@@ -11,5 +11,4 @@ colour went missing on the way.
   commit the shorter list. Do not add a new loss to it to get a green night.
 - `tests/made_vs_drawn_parts.json`: what the reference scene is built from. Making a new kind of part? Add its line the same day, so the
   check asks for it in the game.
-- Not covered: the girl, bubbles, the level's sand tiles and the layered floor's own pieces (only that the floor stands in the level),
-  motion, and anything only light or water does to an asset, apart from the "one paint" row.
+- Not covered: the girl, bubbles, the level's own sand tiles, motion, and anything only light or water does to an asset, apart from the "one paint" row.
