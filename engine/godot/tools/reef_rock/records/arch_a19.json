@@ -1,5 +1,5 @@
 {
- "name": "v8_head_arch_g7",
+ "name": "v8_head_arch_g8",
  "seed": 1,
  "top": 5.6,
  "outline": [
@@ -529,5 +529,6 @@
  },
  "sea": 2.4,
  "bay": true,
+ "fills": [[1.69, -0.06, 4.17, 0.33], [1.58, -1.2, 4.14, 0.3]],
  "whole": 0.8
 }

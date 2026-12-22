@@ -167,11 +167,12 @@ def coat(up, sky, ao, young, cv, own, K, M, cav, bite, lob, pal, film_k, broad=0
 
 def dry(a, P, up, sky, sea, seed):
     """What stands out of the sea (record key `sea`, the still surface in the piece's own metres): a dark band of film where the swell wets it, pale limestone
-    over that, grey runs where the rain comes down, green on the flats the spray no longer reaches."""
+    over that, grey runs where the rain comes down, green on the flats the spray no longer reaches. Neutral stone, divided by the one warmth the game lays on
+    every grown rock for the look under water (DressCell.GROWN_WARM): in the air there is no water to take it out again and it reads as skin."""
     z = P[:, 2] - sea + 0.05 * margins(P * 0.6, seed + 91); t = ss(z, 0.20, 0.45); band = ss(z, -0.12, 0.02) * (1 - ss(z, 0.22, 0.45)); mix = lambda x, y, k: x * (1 - k[:, None]) + y * k[:, None]
-    b = mix(np.tile(lin((104, 110, 112)), (len(a), 1)), lin((198, 199, 189))[None], ss(sky, 0.25, 0.7)); b = b * (1 - 0.30 * ss(margins(P * np.array([1.3, 1.3, 0.12]), seed + 92), 0.0, 0.5))[:, None]
-    b = mix(b, lin((92, 118, 66))[None], 0.9 * ss(up + 0.12 * margins(P * 0.8, seed + 93), 0.66, 0.84) * ss(z, 0.65, 0.95) * ss(margins(P * 0.3, seed + 94), -0.35, 0.05))
-    return mix(mix(a, b, t), lin((86, 88, 74))[None], 0.7 * band)
+    b = mix(np.tile(lin((141, 156, 153)), (len(a), 1)), lin((200, 219, 213))[None], ss(sky, 0.25, 0.7)); b = b * (1 - 0.22 * ss(margins(P * np.array([1.3, 1.3, 0.12]), seed + 92), 0.0, 0.5))[:, None]
+    b = mix(b, lin((78, 118, 62))[None], 0.9 * ss(up + 0.12 * margins(P * 0.8, seed + 93), 0.66, 0.84) * ss(z, 0.65, 0.95) * ss(margins(P * 0.3, seed + 94), -0.35, 0.05))
+    return mix(mix(a, b, t), lin((66, 78, 66))[None], 0.7 * band)
 
 
 def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
