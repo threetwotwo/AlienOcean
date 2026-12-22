@@ -14,6 +14,8 @@ const NEAR_FILE := "fish_near.glb"
 const SHADER := preload("res://fish/creature_school.gdshader")
 const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
 
+const EYE_GAZE := 0.07                  # DEFAULT: how far a pupil slides (share of the iris disc; the style A iris is 0.12 wide round the pupil)
+
 static func dir_of(species: String) -> String:
 	return "res://assets/creatures/%s/" % species
 
@@ -196,6 +198,7 @@ static func load_species(species: String, look := {}) -> Dictionary:
 				fmt = (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) | (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT)
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr2, [], {}, fmt)
 			if not mats.has(key): mats[key] = _material(g.src, out.swim, look, dir_of(species)); head_uniforms(mats[key], out.swim, bl)
+			if key == "eye" and out.swim.has("head_motion"): mats[key].set_shader_parameter("eye_gaze", EYE_GAZE)
 			am.surface_set_material(am.get_surface_count() - 1, mats[key])
 		out.meshes.append(am)
 	return out

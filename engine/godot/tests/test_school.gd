@@ -395,6 +395,23 @@ func _run() -> void:
 		var got31 := [P.call(500.0, 0, true), P.call(430.0, 3, true), P.call(430.0, 0, true), P.call(400.0, 3, true), P.call(500.0, 0, false), P.call(100.0, 0, true), P.call(20.0, 1, true)]
 		var planted: int = P.call(20.0, 1, true, 0.0)
 		_add("S31", "near level: over 450 px on screen, held to 409, not without a near file; 100 px and 20 px fish draw levels 1 and 2; planted near_px 0 draws a 20 px fish near", got31 == [3, 3, 0, 0, 0, 1, 2] and planted == 3, {"levels": got31, "planted": planted})
+	# S35 (22 Dec, "a fish that looks at her"): eyes follow what look() gives them. Ahead: both; at one side: that side's eye alone; let go: small
+	# glances. The shipped fish's eye material slides its pupil, no other material does. Planted: an aim that is never taken stays off the target
+	if _want("S35"):
+		var Hm := preload("res://fish/head_motion.gd"); var fish35: Dictionary = preload("res://fish/creature_school_mesh.gd").load_species("caranx_melampygus_nemo")
+		var h := Hm.new(fish35.get("swim", {}), 2); var got := {}
+		for q35 in [["ahead", Vector3(1, 0, 0)], ["right", Vector3(0.5, 0.3, 0.8)], ["none", Vector3.ZERO]]:
+			for f in 120: h.look(0, q35[1]); h.advance(1.0 / 60.0)
+			got[q35[0]] = h.gaze(0)
+		var eyes := 0; var others := 0
+		for m in fish35.get("meshes", []):
+			for k in m.get_surface_count():
+				var mt35 = m.surface_get_material(k); var v35 = mt35.get_shader_parameter("eye_gaze")
+				if v35 != null and v35 > 0.0: eyes += 1; others += int(mt35.get_shader_parameter("use_albedo_tex") != 1.0)
+		var A: Color = got.ahead; var R: Color = got.right; var N: Color = got.none
+		_add("S35", "eyes follow a target: both when it is ahead, only the near side's eye when it is beside, small glances when there is none", A.r > 0.95 and A.b > 0.95 and R.r > 0.5 and R.g > 0.25 and
+			absf(R.b) < 0.01 and Vector2(N.r, N.g).length() < 0.7 and h.tex.get_height() == 2 * Hm.ROWS and eyes >= 1 and others == 0,
+			{"ahead": str(A), "right": str(R), "none": str(N), "eye_surfaces": eyes})
 	# S34 (22 Dec, fish in the arch like a drill): a school's mood. The same species, size and lead path: travelling it moves as one, idling
 	# ("lagoon") it is looser and slower, still one school, still nobody inside a neighbour. Planted: no mood reads as a drill
 	if _want("S34"):

@@ -289,6 +289,8 @@ uniform float fin_sway_delay = 0.125;
 uniform float head_on = 0.0;
 uniform sampler2D head_tex : filter_nearest, repeat_disable, hint_default_black;   // x = INSTANCE_ID, y = head_row: jaw, throat, cover, skull, 0 .. 1
 instance uniform int head_row = 0;
+uniform float eye_gaze = 0.0;           // the eye's own material: its pupil slides at most this far on the iris disc (share of the disc; 0 = no eye)
+varying flat vec2 cl_gaze;
 uniform vec4 head_far = vec4(0.0);      // each drive's reach (rad)
 uniform float hy_share = 0.0;           // the throat bar's turn a turn of the jaw
 uniform vec2 jaw_pv; uniform vec2 hy_pv; uniform vec2 mx_pv;
@@ -335,7 +337,9 @@ void head_pose(inout vec3 V, inout vec3 N, inout vec3 T, vec4 w0, vec4 w1, vec4 
 
 void vertex() {
 	float s = 0.5 - VERTEX.x;      // (the place along the body at rest: a moving jaw keeps its place in the swim wave)
+	cl_gaze = vec2(0.0);
 	if (head_on > 0.5) {
+		if (eye_gaze > 0.0) { vec4 gz = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row + 5), 0); cl_gaze = eye_gaze * (VERTEX.z > 0.0 ? gz.xy : gz.zw); }
 		vec4 hd = texelFetch(head_tex, ivec2(INSTANCE_ID, head_row), 0);
 		if (hd.x + hd.y + hd.z + hd.w > 0.0) { vec3 hv = VERTEX, hn = NORMAL, ht = TANGENT; head_pose(hv, hn, ht, CUSTOM0, CUSTOM1, hd); VERTEX = hv; NORMAL = hn; TANGENT = ht; }
 	}
@@ -376,7 +380,9 @@ void vertex() {
 
 void fragment() {
 	vec4 col = albedo;
-	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, UV, tex_bias + px_small_bias * cl_small);
+	// a turned eyeball: the pupil slides on its disc, the iris narrows on the side it looks to, the rim stays in its socket
+	vec2 uv = UV; if (eye_gaze > 0.0) uv -= cl_gaze * vec2(1.0, -1.0) * (1.0 - smoothstep(0.34, 0.46, length(UV - 0.5)));
+	if (use_albedo_tex > 0.5) col *= texture(albedo_tex, uv, tex_bias + px_small_bias * cl_small);
 	ALPHA = alpha_mode == 0 ? 1.0 : (alpha_mode == 1 ? step(alpha_cut, col.a) : col.a);
 	ALPHA_HASH_SCALE = 1.0;
 	BACKLIGHT = backlight_rgb;
@@ -386,7 +392,7 @@ void fragment() {
 	ALBEDO = mix(mix(col.rgb, flank_colour * dot(col.rgb, vec3(0.333)) / 0.743, flank_silver), back_colour, cs_back);
 	ALBEDO *= cl_tone;   // round A7: each fish its own value (tone_spread)
 	float m = metallic; float r = roughness;
-	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, UV, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, UV, tex_bias + px_small_bias * cl_small).g; }
+	if (use_mr_tex > 0.5) { m *= texture(metallic_tex, uv, tex_bias + px_small_bias * cl_small).b; r *= texture(roughness_tex, uv, tex_bias + px_small_bias * cl_small).g; }
 	METALLIC = m;
 	ROUGHNESS = r;
 	float aa_a2 = 0.0;   // px_aa: the normal's spread in this pixel as GGX alpha^2 (0 = off)
