@@ -21,5 +21,5 @@ echo "seed $SEED, $N views in the $ZONE zone -> $OUT"
 cd "$(dirname "$0")/.."; mkdir -p "$OUT"
 [ -f /opt/lavapipe/lvp_icd.json ] && export VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json
 export AO_STYLE=${AO_STYLE:-nemo} AO_TAA=${AO_TAA:-1} AO_HOUR=${AO_HOUR:-12} AO_COH_SWIM=${AO_COH_SWIM:-6} AO_COH_SETTLE=${AO_COH_SETTLE:-48} AO_COH_SS=${AO_COH_SS:-1.5} AO_COH_ROAM="$SEED:$ZONE:$N"
-xvfb-run -a "$G" --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- assets/world/lagoon_base assets/world/worldtex assets/world/lagoon_keyframe "$OUT" ${SIZE:-960 540} > "$OUT/run.log" 2>&1
+xvfb-run -a "$G" --path . --rendering-driver vulkan --fixed-fps 5 --script res://tools/coherence_shots.gd -- assets/world/lagoon_base assets/world/worldtex assets/world/lagoon_keyframe "$OUT" ${SIZE:-960 540} > "$OUT/run.log" 2>&1
 python3 tests/roam_check.py "$OUT" --json "$OUT/measures.json"

@@ -5,7 +5,7 @@
 ##   <view>_mask.png   class mask: every mesh drawn flat in its class colour (CLASSES below), background black (water/sky)
 ##   <view>_depth.png  view distance, grey = metres / DEPTH_M (linear, written as exact sRGB bytes)
 ## The game is paused while a view is shot (its own clock pause, 0.6.0), so the three frames line up pixel for pixel. Read by tests/look_check.py coherence (LC4).
-## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 15 --script res://tools/coherence_shots.gd -- \
+## Run: xvfb-run -a godot --path . --rendering-driver vulkan --fixed-fps 5 --script res://tools/coherence_shots.gd -- \
 ##        <pieces_dir> <worldtex_dir> <dress_pieces_dir> <out_dir> [w h]
 ## 0.3.0 (13 Dec): the school camera backs off by the school's own spread, no fish of any school nearer than 4 m.
 ## 0.4.0 (13 Dec): coral meshes drawn by kind in the mask (staghorn / brain / table, blue family; look_check counts them as coral and reports C5px per kind, report only).
@@ -32,6 +32,10 @@
 ##      AO_COH_LUT=<strip.png> (style A refine, 12 Dec): a palette-discipline LUT built by tools/palette_lut.py, set as the game
 ##      Environment's adjustment_color_correction (tonemap.glsl applies it last, in sRGB). A lever under test; the look thread moves
 ##      it into world_root once it passes. N*N x N strip, slice = blue along x, red within a slice, green down.
+## 0.9.0 (22 Dec, key frame lead): run it with --fixed-fps 5. The run-up (AO_COH_SWIM seconds of game) then takes 30 drawn frames, not 90:
+##   the simulation still steps at 60 Hz (12 steps a frame), only the pictures nobody keeps are fewer. From the hold on, time runs at
+##   1/15 s a frame as before, whatever the flag says (sway, caustics and TAA settle as they always did). --fixed-fps 15 works as it did.
+##   Views that AO_COH_VIEWS leaves out are waited out as before but not drawn (about 3 minutes less each in the cloud).
 ## 0.7.0 (22 Dec): random swimmer views (tools/roam_views.gd) in place of the authored cameras: AO_COH_ROAM="<seed>:<zone>:<n>[,...]",
 ##   zone garden | flats (AO_COH_ROAM_KEEP=1 keeps the fixed cameras in the run too). The girl (a stand-in body) is hidden: these views judge the place. AO_COH_SCAN=1 saves only
 ##   class mask + depth, 3 frames a view with the flat materials put on once, so hundreds of views can be measured
@@ -41,6 +45,7 @@ extends SceneTree
 const Packet := preload("res://core/m01_input/input_packet.gd")
 const Roam := preload("res://tools/roam_views.gd")
 const DEPTH_M := 64.0
+const VIEW_DT := 1.0 / 15.0
 # class -> [sRGB colour (bytes), path patterns]. First match wins. Order matters (rubble before coral).
 const CLASSES := [
 	["girl", Color8(0, 255, 255), ["ActorRig"]],
@@ -87,6 +92,7 @@ func _initialize() -> void:
 	out_size = Vector2i(int(a[4]) if a.size() > 4 else 960, int(a[5]) if a.size() > 5 else 540)
 	ss = float(OS.get_environment("AO_COH_SS")) if OS.get_environment("AO_COH_SS") != "" else 1.5
 	root.size = Vector2i(roundi(out_size.x * ss), roundi(out_size.y * ss))
+	Engine.max_physics_steps_per_frame = 16   # 0.9.0: a frame of the run-up may hold 12 steps (the default 8 would drop game time)
 	settle = int(OS.get_environment("AO_COH_SETTLE")) if OS.get_environment("AO_COH_SETTLE") != "" else 48
 	swim = float(OS.get_environment("AO_COH_SWIM")) if OS.get_environment("AO_COH_SWIM") != "" else 6.0
 	fault = OS.get_environment("AO_COH_FAULT")
@@ -197,7 +203,7 @@ func _process(_d: float) -> bool:
 				else: _next_view()
 		"beauty", "ab", "ba", "mask", "depth":
 			wait -= 1
-			if stage == "beauty" and (settle - wait) in ladder and wait > 0: RenderingServer.frame_post_draw.connect(_save.bind("%s_f%d" % [views[vi][0], settle - wait], stage), CONNECT_ONE_SHOT)
+			if stage == "beauty" and (settle - wait) in ladder and wait > 0 and not root.disable_3d: RenderingServer.frame_post_draw.connect(_save.bind("%s_f%d" % [views[vi][0], settle - wait], stage), CONNECT_ONE_SHOT)
 			if wait == 0:
 				if want_views.is_empty() or views[vi][0] in want_views:
 					RenderingServer.frame_post_draw.connect(_save.bind(views[vi][0], stage), CONNECT_ONE_SHOT)
@@ -228,6 +234,8 @@ func _hold() -> void:
 	## the half-res god rays' start point), SeaSurface's floor-map window, MoverShade's map, GodRayCards, motes, spray, SeaMirror.
 	## Every fixed view (key, gate, wide, school) was lit from the girl's eye. The game never pauses the tree.
 	g.clock.paused = true
+	var d := root.get_process_delta_time()
+	if d > VIEW_DT * 1.01: Engine.time_scale = VIEW_DT / d   # 0.9.0: views settle at 15 frames a second of game time
 	if ab != "": Engine.time_scale = 0.0   # shader TIME (sway, caustics) stands still between a view's two shots
 	if g.sea is SeaSurface and (g.sea as SeaSurface).fft: (g.sea as SeaSurface).fft.hold = true
 
@@ -326,6 +334,8 @@ func _start(s: String, frames: int) -> void:
 	# camera-following system follow this camera. The flat mask and depth frames freeze the tree as before: WorldRoot's
 	# _process would show the underwater view's quad again (HIDE) and the eye's exposure would tint the flat colours.
 	paused = s == "mask" or s == "depth"
+	# 0.9.0: a view AO_COH_VIEWS leaves out keeps its frames (every view is shot at the full run's shader TIME) but not its drawing
+	root.disable_3d = not (want_views.is_empty() or views[vi][0] in want_views)
 	if s == "beauty" and fault != "": _plant_fault()
 	if s == "mask" or s == "depth": _override(s)
 
