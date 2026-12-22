@@ -73,7 +73,7 @@ void fragment() {
 		float phase = min(0.3 + 0.7 * hg, 4.0);
 		vec3 lvl = normalize(vec3(dir.x, 0.0, dir.z) + vec3(1e-4, 0.0, 0.0));
 		vec3 watercol = w_glow(lvl, water_y - cam.y, 50.0);       // Unreal's WaterColour: the water's own glow, seen level
-		vec3 cwat = w_c_obj();
+		vec3 cwat = w_c_eye();
 		vec3 acc = vec3(0.0);
 		float tc0 = 0.0;
 		for (int i = 0; i < 40; i++) {

@@ -20,6 +20,17 @@
 // water (OPEN_VIS_M, from the seabed under the eye), so the shafts reach down into the abyss instead of fading in 5 m.
 // The half-size pass (god_rays_post.glsl) gets the same number from GodRaysEffect.vis_m.
 // water_eye_floor: declared in look/water_physics.gdshaderinc (w_fill uses it too)
+// 0.5.0 (water and light thread, 22 Dec: "a floor that glows with no visible light coming down to it"): two things the lagoon's shafts lacked.
+// GOD_LIT(q): 1 where the sun reaches the water at q, 0 behind rock (look/water_shade.gdshaderinc, the floor map's heights), so the sum
+// also holds the beams between rocks and through an arch. The includer defines it; without it every point is lit.
+// god_wide: broad beams beside the ripples' fine threads: what waves 0.9 to 2.5 m long gather (god_beams), soft, a third of a metre across, seen
+// alike from every side (GOD_SIDE: the fine threads keep the forward lobe, which leaves them all but unseen from the side; turned up they
+// left a hatch at half size). An art gain, the lagoon's god_deep: 0 = off, WorldRoot.GOD_WIDE
+#ifndef GOD_LIT
+#define GOD_LIT(q) 1.0
+#endif
+global uniform float god_wide;
+global uniform float god_time;   // s, the drawn sea's own clock (it wraps at 1000 s: whole turns below)
 const float OPEN_VIS_M = 45.0;     // clear tropical ocean: ~3 / (beam attenuation 0.07 /m)
 float god_vis_m() { return mix(15.0, OPEN_VIS_M, smoothstep(8.0, 20.0, water_eye_floor)); }   // 15 = GOD_VIS below
 
@@ -34,6 +45,16 @@ const float GOD_CELL_M = 0.3;     // 0.4.3: the light net's cells (bright lines 
 // dimmer, so a gap took away more light than the water held and crushed to black. Its callers now floor the shafts against
 // the glow they draw: a gap dims at most this share of it (art: beams on the blue, never black)
 const float GOD_GAP_GLOW = 0.35;       // PHYS_CODE 2539: dark gaps never below -0.9 of the sun's in-scatter
+const float GOD_SIDE = 0.012;      // 0.5.0: 1 / sr per unit of god_wide, the same all round
+// 0.5.0: the broad beams where their sunlight came through the surface at e: six waves (rad / m), their own rates x 0.35 (they wander, they do not
+// flicker), summed and raised to a few bright beams on a wide dim ground; the mean over e is 0
+float god_beams(vec2 e) {
+	float t = god_time * 0.0062831853;
+	e *= 1.4;
+	float x = sin(4.728 * e.x + 1.005 * e.y + 384.0 * t) + sin(3.095 * e.x - 2.418 * e.y + 346.0 * t + 1.7) + sin(1.077 * e.x + 3.127 * e.y - 317.0 * t + 4.1)
+		+ sin(0.474 * e.x - 2.690 * e.y + 288.0 * t + 2.6) + sin(1.768 * e.x + 1.382 * e.y - 261.0 * t + 5.3) + sin(1.756 * e.x - 0.373 * e.y + 234.0 * t + 0.4);
+	return min(exp(0.52 * x - 0.405), 3.2) - 0.97;
+}
 const float GOD_DEEP_K = 24.0;     // 0.3.0: how much wider the deep shafts' pattern is than the map's (a 61 m tile: ~4 m beams)
 
 // the caustic sum along the ray, metres (the god-ray node's return with GodPhys 1, GodUnits 1).
@@ -51,6 +72,8 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 	// a different start point per pixel (interleaved gradient noise), moved on by the golden ratio each frame
 	float j = fract(52.9829189 * fract(dot(frag, vec2(0.06711056, 0.00583715))) + frame8 * 0.618034);
 	int N = clamp(GOD_STEPS + int(4.0 * wopen + 0.5), 4, 48);
+	// the broad beams' gain over the fine threads', which god_rays_gx scales by the forward lobe
+	float wide_k = god_wide * GOD_SIDE * (1.0 - wopen) * (4.0 * PI * pow(max(1.0 + W_G * W_G - 2.0 * W_G * dot(dir, water_sun_w), 1e-4), 1.5)) / (1.0 - W_G * W_G);
 	float ds = Lm / float(N);
 	float seg = 1.0 - exp(-a * ds);
 	float acc = 0.0;
@@ -59,7 +82,11 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 	vec4 cH0 = vec4(0.0), cH1 = vec4(0.0), cH2 = vec4(0.0);
 	const vec2 HA = vec2(127.1, 311.7);
 	for (int i = 0; i < N; i++) {
-		float s = (float(i) + j) * ds;
+		float s = (float(i) + j) * ds, w_s = seg;
+		if (wopen < 0.5) {   // 0.5.0: the lagoon's steps spread by what reaches the eye (equal shares of the haze), so near water, where a beam is seen as a beam, is sampled finely
+			float g = 1.0 - exp(-a * Lm), u0 = float(i) / float(N) * g, u1 = float(i + 1) / float(N) * g;
+			s = -log(1.0 - mix(u0, u1, j)) / a; w_s = g / float(N) * exp(a * s); ds = (log(1.0 - u0) - log(1.0 - u1)) / a;
+		}
 		vec3 q = cam + dir * s;
 		float d = water_y - q.y;                                    // depth of this point, m
 		if (d <= 0.0) continue;
@@ -135,8 +162,14 @@ float god_acc(vec3 cam, vec3 dir, float len_m, vec2 frag, float frame8) {
 			float cdp = 1.0 + W * 0.7071 * mix(g0, g1, kt) * inversesqrt(1.0 - 2.0 * kt * (1.0 - kt));
 			c = mix(c, cdp, wdp);
 		}
-		c = mix(1.0, c, clamp(d / CAUS_D0, 0.0, 1.0) * clamp(1.5 - s * 0.02, 0.0, 1.0));
-		acc += exp(-a * s) * seg * (c - 1.0);                       // v3: the map's average is 1; form = 1 (NEW_FORM)
+		float near_k = clamp(d / CAUS_D0, 0.0, 1.0) * clamp(1.5 - s * 0.02, 0.0, 1.0), lit = GOD_LIT(q);
+		c = mix(1.0, c, near_k);
+		float add = lit * c - 1.0;
+		if (wide_k > 0.0 && wdp < 1.0) {   // 0.5.0: the broad beams, from the same entry point
+			add += wide_k * (1.0 - wdp) * smoothstep(0.3, 2.5, s) * (lit * (1.0 + god_beams(e) * near_k) - 1.0);   // not the beam the eye itself swims in: that is a veil, not a shaft
+		}
+		add *= mix(smoothstep(1.5, 6.0, s), 1.0, wopen);      // in the lagoon no shaft stands between the eye and what is near (22 Dec, critics: a pale column in front of a ledge)
+		acc += exp(-a * s) * w_s * add;                       // v3: the map's average is 1; form = 1 (NEW_FORM)
 	}
 	return acc / a;                                                 // v62 GodUnits 1: metres (seg / a = the step)
 }
@@ -165,7 +198,8 @@ vec3 god_rays_gx(vec3 cam, vec3 dir, float L, float gx) {
 	float Lp = L;
 	if (dir.y > 1e-3) Lp = min(Lp, z0 / dir.y);
 	if (dir.y < -1e-3) Lp = min(Lp, (bt - z0 + 1.0) / -dir.y);
-	vec3 gsun = water_b * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
+	// clear water's scattering only: the lagoon's added silt had made the same shafts three times as bright (22 Dec)
+	vec3 gsun = max(water_b - water_silt.x, vec3(0.0)) * Es * ph * mix(1.0, god_deep, smoothstep(8.0, 20.0, water_eye_floor));
 	// only the unscattered beam draws shafts (water_physics w_direct_share), and the net's cells blur with depth as the caustics'
 	// do (CAUS_FADE_M): looking down along the beam at 40 m one dark column of the net ran down to the antisolar point as a hard
 	// black wedge under her (Gary 5 Dec). Shafts stay full in the lagoon and fade out through the twilight.

@@ -471,10 +471,10 @@ func _look(i: int, alpha: float) -> void:
 			f = prev.slerp(raw, stp / ang)
 		else:
 			f = prev
-		var yaw_inst := 0.0
+		var yaw_inst := 0.0 if dt > 0.0 else look_yaw[i]   # a stopped clock (pause, photo): the fish holds its turn (0 / 0 took every fish out of the picture for good, 22 Dec)
 		var hp2 := prev.x * prev.x + prev.z * prev.z
 		var hf2 := f.x * f.x + f.z * f.z
-		if hp2 > 1e-8 and hf2 > 1e-8:
+		if dt > 0.0 and hp2 > 1e-8 and hf2 > 1e-8:
 			# signed angle about up from prev to f in the horizontal plane (+ = left)
 			yaw_inst = clampf(atan2(prev.z * f.x - prev.x * f.z, prev.x * f.x + prev.z * f.z) / dt, -3.5, 3.5)
 		look_yaw[i] += (yaw_inst - look_yaw[i]) * _k_yaw
