@@ -10,7 +10,7 @@ grid, the lines are read off that sheet into a small JSON per species, and write
 
 READS (all % SL, [u, y] points): mouth = the lips' meeting line, tip to corner; lip_up, lip_lo = [height at the tip, at the corner] of the two
 lips; maxilla = its lower free edge's line, front to its rounded end; maxilla_h = the end's height; preop, opercle = the two free edges, top to
-bottom; eye = [u, y, R] of the visible eyeball, where the trace's own landmark missed it (22 Dec: five of 28 were 0.3-0.9 radii off centre);
+bottom; back = the back's outline over a stretch where the trace followed something behind the fish; nostrils = [front, rear], each [u, y, r] or null where the photo does not show it; eye = [u, y, R] of the visible eyeball, where the trace's own landmark missed it (22 Dec: five of 28 were 0.3-0.9 radii off centre);
 photo, by, notes.
 """
 import json, sys
@@ -19,6 +19,7 @@ from PIL import Image, ImageDraw
 from .trace import Frame
 
 U, Y, PX = (-4.0, 40.0), (-20.0, 24.0), 24       # the sheet: % SL shown and pixels per % SL
+NOSTRIL_AT = (0.68, 0.87)                         # front and rear nostril, as shares of the way from the snout to the orbit: medians of the species read 22 Dec
 KEYS = dict(mouth='#ff3030', maxilla='#ff9a00', preop='#00d060', opercle='#30a0ff')
 
 
@@ -44,11 +45,31 @@ def _along(P, k):
     return np.c_[tuple(np.interp(np.asarray(k) * s[-1], s, P[:, i]) for i in range(P.shape[1]))]
 
 
+def _nostrils(R, N, src):
+    """the two nostrils: the photo's where it shows them. The rest keep the record's place unless it is impossible (22 Dec: copied ones floated
+    ahead of the forehead on the angelfish and the moorish idol and sat on the grouper's lip); those go where the read species wear them, by
+    their own eye and snout, and say ESTIMATE."""
+    if not (R.get('nostrilA') or R.get('nostrilP') or any(N)): return
+    g = R['SL'] / 100; E, top = R['skeleton']['eye'], np.asarray(R['outline']['top'], float); seam = np.asarray(R['mouth']['seam'], float); front = E['u'] - E['orbitR']
+    lip = max([1.0 * g] + [1.1 * v for v in ((R.get('lips') or {}).get('thick') or {}).get('up') or []]); T = lambda u: float(np.interp(u, top[:, 0], top[:, 1])) - 0.7 * g
+    fits = lambda u, y: y < T(u) and np.hypot(*(_along(seam, np.linspace(0, 1, 40)) - [u, y]).T).min() > lip and np.hypot(u - E['u'], y - E['y']) > E['orbitR']
+    for n, v in (('nostrilP', N[1]), ('nostrilA', N[0])):
+        o = R.get(n) or {}; P = R.get('nostrilP') or {}
+        if v: R[n] = dict(o, u=round(v[0] * g, 2), y=round(v[1] * g, 2), r=round(v[2] * g, 2), _origin=src)
+        elif o.get('u') and (not fits(o['u'], o['y']) or (n == 'nostrilA' and P.get('u') and o['u'] > P['u'] - g)):
+            # the rear one by the eye and the snout, the front one from the rear one, down the snout's own slope
+            u = NOSTRIL_AT[1] * front if n == 'nostrilP' or not P.get('u') else P['u'] * NOSTRIL_AT[0] / NOSTRIL_AT[1]
+            y = E['y'] - 0.3 * E['orbitR'] if n == 'nostrilP' or not P.get('u') else P['y'] - 0.5 * (T(P['u']) - T(u))
+            R[n] = dict(o, u=round(u, 2), y=round(min(y, T(u)), 2), _origin='ESTIMATE: placed as the read species wear it, by eye and snout (the copied place lay off the skin or on the lip)')
+
+
 def write(R, F):
     """the reads F into record R (the inner 'record' dict), in place. The jaw bones and lip edges keep the arrangement they had about the mouth
     and are carried, turned and sized by two points the photo gives: the mouth's tip and the maxilla's end; their z is what they had at that u."""
     g = R['SL'] / 100; r2 = lambda P: np.round(P, 2).tolist(); src = f"MEASURED, read by eye on {F.get('photo', 'the traced photo')} ({F.get('by', 'faces.py')})"
     J, L, M, G = R.get('jaw') or {}, R.get('lips') or {}, R['mouth'], R['skeleton']['gills']
+    if F.get('back'):
+        T, B = R['outline']['top'], np.asarray(F['back'], float) * g; R['outline']['top'] = sorted([p for p in T if not B[0, 0] - 1e-6 <= p[0] <= B[-1, 0] + 1e-6] + r2(B)); R['outline']['_origin_back'] = src + ': the stretch where the trace left the fish'
     if F.get('mouth'):
         old = np.asarray(M['seam'], float); new = np.asarray(F['mouth'], float) * g; seam = _along(new, np.linspace(0, 1, 8))
         a, b = old[0], np.asarray(J['maxilla'], float)[-1, :2] if J.get('maxilla') else old[-1]
@@ -72,6 +93,7 @@ def write(R, F):
         M['_origin'] = src + ': the lips\' meeting line, tip to corner; jaw bones carried by the tip and the maxilla\'s end'
     if F.get('eye'):
         E = R['skeleton']['eye']; k = F['eye'][2] * g / E['R']; E['orbitR'] = round(E['orbitR'] * k, 2); E['u'], E['y'], E['R'] = (round(v * g, 2) for v in F['eye']); E['_origin_traced'] = src + ': centre and radius of the visible eyeball'
+    _nostrils(R, F.get('nostrils') or [None, None], src)
     if F.get('maxilla_h'): M['maxilla_h'] = round(F['maxilla_h'] / 100, 4); M['_origin_maxilla_h'] = src
     for n, roll in (('up', 'upRoll'), ('lo', 'lowRoll')):
         if F.get('lip_' + n):
