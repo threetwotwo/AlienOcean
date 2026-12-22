@@ -84,7 +84,7 @@ def shade_under(f, h, reach):
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def notch(f, big, body, lo, h, zn, depth, az, seed, roofh, sill):
+def notch(f, big, body, lo, h, zn, depth, az, seed, roofh, sill, tx, ty, back):
     """Step 4a. Rock lost (m) by the stand of the sea at height zn: a level roof, a floor that slopes out; most on faces that look at the open
     side (az), little on the others. body = share of rock within a hand's reach: a neck too thin to lose more has kept what it has."""
     nx, ny, nz = f.shape; o = np.zeros(f.shape, np.float32)
@@ -93,20 +93,20 @@ def notch(f, big, body, lo, h, zn, depth, az, seed, roofh, sill):
             x, y = lo[0] + i * h, lo[1] + j * h; a = math.atan2(y, x)
             e = 0.5 + 0.5 * math.cos(a - az); e = e * e
             e *= 0.75 + 0.45 * vnoise(math.cos(a) * 1.4 + 5, math.sin(a) * 1.4, 0.5, seed)
-            zr = zn + roofh * vnoise(x * 0.8, y * 0.8, 3.3, seed + 1)
+            zr = zn + tx * x + ty * y + roofh * vnoise(x * 0.8, y * 0.8, 3.3, seed + 1)
             for k in range(nz):
                 if abs(f[i, j, k]) > 0.39: continue
                 gx, gy, gz = G.grad(big, float(i), float(j), float(k), 2.0); q = 0.5 + 0.5 * (gx * math.cos(az) + gy * math.sin(az)); t = min(max((body[i, j, k] - 0.22) / 0.2, 0.0), 1.0)
                 z = lo[2] + k * h - zr
                 p = math.exp(-(z / 0.05) ** 2) if z > 0 else math.exp(-(z / sill) ** 2)
-                o[i, j, k] = depth * (0.25 + 0.75 * max(e, 0.0)) * (0.12 + 0.88 * q * q) * t * p
+                o[i, j, k] = depth * (back + (1 - back) * max(e, 0.0)) * (0.12 + 0.88 * q * q) * t * p
     return o
 
 
 @njit(cache=True, fastmath=True)
-def _joint(x, y, z, c, size, tall, seed):
+def _joint(x, y, z, c, size, tall, seed, bx, by):
     """The joint block a point lies in: its middle (m) and its number. Power cells: plain faces, unequal blocks. Each colony c has its own yaw and dip."""
-    yaw = _h(c, 1, 0, seed) * 6.283; dip = 0.05 + 0.13 * _h(c, 2, 0, seed); az = _h(c, 3, 0, seed) * 6.283; dx, dy = dip * math.cos(az), dip * math.sin(az)
+    yaw = _h(c, 1, 0, seed) * 6.283; dip = (0.05 + 0.13 * _h(c, 2, 0, seed)) if bx > 8 else 0.0; az = _h(c, 3, 0, seed) * 6.283; dx, dy = (dip * math.cos(az), dip * math.sin(az)) if bx > 8 else (-bx, -by)
     cy, sy = math.cos(yaw), math.sin(yaw); u, v, w = (x * cy + y * sy) / size, (-x * sy + y * cy) / size, (z + dx * x + dy * y) / tall
     iu, iv, iw = int(math.floor(u)), int(math.floor(v)), int(math.floor(w)); best = 1e9; a0 = b0 = c0 = 0.0; p0 = q0 = r0 = 0; t = c * 131 + seed
     for p in range(iu - 1, iu + 2):
@@ -120,14 +120,14 @@ def _joint(x, y, z, c, size, tall, seed):
 
 
 @njit(parallel=True, cache=True, fastmath=True)
-def _label(d, lo, h, own, size, tall, near, seed):
+def _label(d, lo, h, own, size, tall, near, seed, bx, by):
     """Which joint block every cell near the surface lies in (0 = none)."""
     o = np.zeros(d.shape, np.int64)
     for i in prange(d.shape[0]):
         for j in range(d.shape[1]):
             for k in range(d.shape[2]):
                 if abs(d[i, j, k]) > near: continue
-                X, Y, Z, p, q, r = _joint(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h, own[i, j, k], size, tall, seed); o[i, j, k] = 1 + (((own[i, j, k] + 1) * 128 + p + 64) * 128 + q + 64) * 128 + r + 64
+                X, Y, Z, p, q, r = _joint(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h, own[i, j, k], size, tall, seed, bx, by); o[i, j, k] = 1 + (((own[i, j, k] + 1) * 128 + p + 64) * 128 + q + 64) * 128 + r + 64
     return o
 
 
@@ -145,12 +145,12 @@ def _cut(d, big, lab, C, N, on, lo, h, keep, fill, seed):
     return o, young
 
 
-def blocks_off(d, lo, h, own, A, j, seed):
+def blocks_off(d, lo, h, own, A, j, seed, dip=None):
     """Step 4b. Where rock has been lost (A, m) the face left behind is made of the joint blocks' own plain faces: inside one block the surface
     is one plane, the best plane through the worn face there, a little proud or short of its neighbours. A block takes at most `keep` from
     the worn form and adds next to nothing, so nothing is left standing as a rib or fin. Grown tops keep their grown face.
     bite: the share of steep, unattacked blocks that have come away too."""
-    keep = j.get('keep', 0.09); lab = _label(d, lo, h, own, j.get('size', 0.62), j.get('tall', 0.36), keep + 2.5 * h, seed); u, lab = np.unique(lab, return_inverse=True); lab = lab.reshape(d.shape).astype(np.int64) - (1 if u[0] == 0 else 0)
+    keep = j.get('keep', 0.09); lab = _label(d, lo, h, own, j.get('size', 0.62), j.get('tall', 0.36), keep + 2.5 * h, seed, *(dip if dip is not None else (9.0, 9.0))); u, lab = np.unique(lab, return_inverse=True); lab = lab.reshape(d.shape).astype(np.int64) - (1 if u[0] == 0 else 0)
     big = G.blur(d, max(1, int(round(0.05 / h)))); I = np.argwhere((np.abs(big) < 0.6 * h) & (lab >= 0)); I = I[(I > 1).all(1) & (I < np.array(d.shape) - 2).all(1)]; b = lab[I[:, 0], I[:, 1], I[:, 2]]; m = len(u); P = I * h + lo
     g = np.stack([big[I[:, 0] - q, I[:, 1] - w, I[:, 2] - e] - big[I[:, 0] + q, I[:, 1] + w, I[:, 2] + e] for q, w, e in ((1, 0, 0), (0, 1, 0), (0, 0, 1))], 1); g /= np.linalg.norm(g, axis=1, keepdims=True) + 1e-9
     P = P + g * big[I[:, 0], I[:, 1], I[:, 2]][:, None]; a = A[I[:, 0], I[:, 1], I[:, 2]]; w = (g[:, 2] < 0.75).astype(float); tot = lambda v: np.stack([np.bincount(b, v[:, q] * w, m) for q in range(v.shape[1])], 1)
@@ -179,9 +179,11 @@ def grow(rec, seed, h=0.02, log=print):
     t0 = time.time(); rng = np.random.default_rng(seed); th = np.radians(np.arange(0, 360, 10)); foot = np.array(rec['outline'])
     def edge(x, y): return np.interp(math.atan2(y, x) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[foot, foot[0]])
     seats = [dict(s) for s in rec['seats']]; H = rec['top']; cols = []; lob = []; clone = []; gen = []
+    bed = rec.get('dip'); dip = [float(q) for q in (bed or (0, 0))]   # the head's beds (each a pause in growth) all lie at one gentle tilt: tops, shelves and joints follow them
     def add(x, y, z, R, stand, g, ku=1.0, kd=0.75, cl=None, n=4, rim=None, dish=None, tilt=0.05):
         a = rng.uniform(0, 2 * math.pi); t = rng.uniform(0.3, 1) * tilt
-        cols.append([x, y, z, ku, kd, stand, t * math.cos(a), t * math.sin(a), rim if rim is not None else min(0.26 * R, 0.17), dish if dish is not None else 0.05 * R, R, g])
+        tx, ty = (dip[0] + 0.3 * t * math.cos(a), dip[1] + 0.3 * t * math.sin(a)) if bed and g >= 0 else (t * math.cos(a), t * math.sin(a))
+        cols.append([x, y, z, ku, kd, stand + (dip[0] * x + dip[1] * y if bed and g == 0 else 0), tx, ty, rim if rim is not None else min(0.26 * R, 0.17), dish if dish is not None else 0.05 * R, R, g])
         L = [(x + p, y + q, z + r, s) for p, q, r, s in lobes(rng, R, n, ku)]; lob.append(L + [(0, 0, 0, 0)] * (MAXL - len(L))); clone.append(len(cols) if cl is None else cl); gen.append(g)
         return len(cols) - 1
     # 1. founders. The record's masses (the authored layout: which mass stands where, how high) or, without them, one per group of seats
@@ -229,13 +231,15 @@ def grow(rec, seed, h=0.02, log=print):
     # 4. the undercut and the shaded undersides, paid in blocks
     u = rec['undercut']; j = rec.get('joints', {})
     foot_close = G.redistance(d + 0.16, h, 0.4) - 0.16; zz = lo[2] + np.arange(n[2]) * h; d = np.maximum(d, foot_close - np.maximum(0, zz - 0.05)[None, None, :] * 1.6)   # sand and rubble bind the foot: no gaps between its parts
-    body = G.blur((d > 0).astype(np.float32), max(1, int(round(0.12 / h)))); loss = notch(d, G.blur(d, max(1, int(round(0.06 / h)))), body, lo, h, u['z'], u['depth'], math.radians(u['az']), seed + 11, 0.03, u.get('sill', 0.16))
+    body = G.blur((d > 0).astype(np.float32), max(1, int(round(0.12 / h)))); soft = G.blur(d, max(1, int(round(0.06 / h))))
+    # one stand of the sea cuts deep; a short stand ("notches") leaves a shallow line of shade under a low ledge
+    loss = np.max([notch(d, soft, body, lo, h, v['z'], v['depth'], math.radians(v['az']), seed + 11 + 7 * q, 0.03, v.get('sill', 0.16), *dip, v.get('back', 0.25)) for q, v in enumerate([u] + rec.get('notches', []))], 0)
     ang = np.arctan2(*np.meshgrid(lo[1] + np.arange(n[1]) * h, lo[0] + np.arange(n[0]) * h)); open_ = 0.35 + 0.65 * (0.5 + 0.5 * np.cos(ang - math.radians(u['az']))) ** 2
     low = np.clip((zz - 0.35) / 0.2, 0.12, 1)[None, None, :].astype(np.float32)   # near the sand scour packs the hollows again: undersides open only higher up
     d = G.redistance(d - loss, h, 0.4); lost = loss.astype(np.float32)
     for q in range(3):
         l = rec.get('hollow', 0.05) * np.clip(shade_under(d, h, 0.7) - 0.15, 0, 1) * open_[:, :, None].astype(np.float32) * np.clip((body - 0.22) / 0.2, 0, 1) * low; lost += 2 * l * (np.abs(d) < 0.1); d = G.redistance(d - l, h, 0.4)
-    d, fresh, nb = blocks_off(d, lo, h, O.astype(np.int64), G.blur(lost, max(1, int(round(0.04 / h)))), j, seed + 21); log('%d blocks gone' % nb)
+    d, fresh, nb = blocks_off(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), G.blur(lost, max(1, int(round(0.04 / h)))), j, seed + 21, dip if bed else None); log('%d blocks gone' % nb)
     d = G.redistance(one_body(d, h), h, 0.4)
     log('undercut %.1f s' % (time.time() - t0))
     # 5. break

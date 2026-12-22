@@ -16,8 +16,8 @@ import grid as G
 from grid import vnoise
 from grow_head import surface, families
 
-PALETTE = {  # sRGB bytes. One paint box: lilac stone, warm where the sun and the sand film are, violet in the shade; never grey, never black
-    'sun': (207, 194, 190), 'wall': (182, 169, 186), 'deep': (147, 131, 172), 'film': (220, 205, 176), 'young': (205, 192, 190), 'crust': (205, 166, 180), 'crust2': (184, 160, 190), 'bite': (236, 224, 212)}
+PALETTE = {  # sRGB bytes. One paint box: cream where the sun is, cooler and rosier the less light a face gets; one broad change from top to foot, never grey, never black
+    'sun': (228, 209, 182), 'wall': (190, 170, 181), 'deep': (163, 128, 152), 'film': (220, 205, 176), 'young': (205, 192, 190), 'crust': (205, 166, 180), 'crust2': (184, 160, 190), 'bite': (236, 224, 212)}
 
 
 def lin(c): c = np.asarray(c, float) / 255; return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -158,8 +158,8 @@ def fill(px, cov):
 def coat(up, sky, ao, young, cv, own, K, M, cav, bite, lob, kind, pal, film_k):
     """The coat at each point: linear rgb. Light decides the zone, the lobes of the growing edge decide where exactly it ends; a crust is one
     flat colour with a pale growing margin; a broken face is young, pale stone."""
-    c = {k: lin(v) for k, v in pal.items()}; s = sky + 0.13 * lob; mix = lambda a, b, t: a * (1 - t[:, None]) + b[None] * t[:, None]
-    sun = ss(s, 0.47, 0.53); deep = 1 - ss(s, 0.155, 0.205); a = mix(np.tile(c['wall'], (len(up), 1)), c['sun'], sun); a = mix(a, c['deep'], deep)
+    c = {k: lin(v) for k, v in pal.items()}; mix = lambda a, b, t: a * (1 - t[:, None]) + b[None] * t[:, None]
+    s = sky + 0.06 * lob; sun = ss(s, 0.34, 0.66); deep = 1 - ss(s, 0.08, 0.30); a = mix(np.tile(c['wall'], (len(up), 1)), c['sun'], sun); a = mix(a, c['deep'], deep)
     a = mix(a, c['young'], 0.55 * young * (1 - deep) * (1 - sun))
     fl = film_k * ss(up + 0.10 * lob, 0.86, 0.95) * ss(sky, 0.5, 0.75) * (1 - ss(cv, 2, 6)); a = mix(a, c['film'], fl)       # sand settles on flat tops
     a *= (1 + own)[:, None]
