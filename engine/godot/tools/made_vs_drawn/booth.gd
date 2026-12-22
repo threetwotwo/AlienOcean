@@ -104,7 +104,7 @@ func _subjects() -> Array:
 	var dress: DressCell = g._dress
 	var seen := {}
 	for e in dress.items:
-		if seen.has(e.p): continue
+		if seen.has(e.p) or (g.grass != null and g.grass.bare.has(String(e.p))): continue      # a grass tile whose ground is a path now: nothing to draw
 		seen[e.p] = true
 		subs.append(_or_grown({"id": e.p, "group": "dress/" + String(e.kind), "made": made_path(e.p, dress.pieces_dir), "xf": (e.node as Node3D).global_transform, "drawn": drawn_under(e.node)}))
 	for c in g.lagoon.get_children():        # the lagoon base pieces, loaded under their own names
@@ -150,7 +150,7 @@ func _or_grown(s: Dictionary) -> Dictionary:
 	return s
 
 ## The table's leaves as plainly as the numbers say it: a strip along each leaf's curve (its lean at the sand, its lean at the tip, its length),
-## a leaf wide, and across it a narrow second strip, since a leaf is a channel and seen edge-on it is not gone. How far a leaf turns about
+## a leaf wide and narrower toward its end, and across it a narrow second strip, since a leaf is a channel and seen edge-on it is not gone. How far a leaf turns about
 ## itself is the shader's (look/ribbon_leaf.gdshaderinc, "tw"), drawn from the leaf's own number in the table.
 func _grown_node(tile: String) -> Node3D:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -161,13 +161,13 @@ func _grown_node(tile: String) -> Node3D:
 		var foot := bs * Vector3(r[3], 0, r[4]) / k; var own := bs * Vector3(r[5], 0, r[6]) / k
 		var tip := (Vector2(own.x, own.z) + c * float(r[7]) + Vector2(-c.y, c.x) * float(r[8])).normalized() * float(r[9])
 		var level := Vector3(-tip.y, 0, tip.x).normalized(); var was := []
-		var turn: float = (chance.call(ph * 5.71) - 0.5) * 1.4; var turn0: float = (chance.call(ph * 3.3) - 0.5) * 0.9
+		var turn: float = (chance.call(ph * 5.71) - 0.5) * 0.9; var turn0: float = (chance.call(ph * 3.3) - 0.5) * 0.6
 		for i in 13:
 			var h := i / 12.0
 			var p: Vector3 = q[0] - Vector3(0, 0.02, 0) + GrassField.ribbon_pos(Vector2(foot.x, foot.z), tip, Vector2.ZERO, h) * float(r[10]) * k      # planted 2 cm deep
 			var along := GrassField.ribbon_dir(Vector2(foot.x, foot.z), tip, Vector2.ZERO, h)
 			var side := (level - along * level.dot(along)).normalized().rotated(along, -turn * (0.35 + 0.65 * h) - turn0 * (1.0 - h))
-			var a := side * float(r[11]) * k * 0.5 * (lerpf(0.42, 1.0, smoothstep(0.0, 0.4, h)) if i < 12 else 0.4); var b := along.cross(a) * 0.35
+			var a := side * float(r[11]) * k * 0.5 * (lerpf(0.45, 1.0, smoothstep(0.0, 0.4, h)) * lerpf(1.0, 0.58, smoothstep(0.5, 1.0, h)) if i < 12 else 0.25); var b := along.cross(a) * 0.35
 			if i > 0: for v in [was[0], was[1], p - a, was[1], p + a, p - a, was[2], was[3], p - b, was[3], p + b, p - b]: st.add_vertex(v)
 			was = [p - a, p + a, p - b, p + b]
 	var n := Node3D.new(); var m := MeshInstance3D.new(); m.mesh = st.commit(); n.add_child(m)

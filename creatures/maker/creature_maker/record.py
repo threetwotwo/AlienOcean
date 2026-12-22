@@ -186,6 +186,47 @@ def caudal_outline(rnd):
     return [[float(a), float(b)] for a, b in zip(ty, f)]
 
 
+FAIR_BEND = 8.0       # DEFAULT: the trunk's outline turns no faster than this (1 / SL; a turn of radius 12 % SL). A trevally's own back peaks at 3
+FAIR_MOVE = 0.008     # DEFAULT: ... and never moves further than this (SL) from the trace: a deep-bodied fish's own quick turns are its shape
+FAIR_X = (0.12, 0.16) # DEFAULT: the snout's and the tail stalk's share of the length left as traced: they do turn fast
+
+
+def fair_outline(pts, bend=FAIR_BEND):
+    """a traced back or belly line without the corners the trace put in it. A tracer follows the edge of the fish in the photo, and where a fin
+    starts the edge jumps from skin to spine and back: 17 of the 20 traces turn there within 1 % of the length (the snapper's shoulder, a hump with a
+    crease down its flank at arm's length). Only there: round every spot that turns faster than `bend` the line relaxes until it does not."""
+    from scipy.interpolate import PchipInterpolator
+    from scipy.ndimage import gaussian_filter1d, maximum_filter1d
+    P = np.asarray(pts, float); h = 0.005; x0, x1 = P[0, 0] + FAIR_X[0], P[-1, 0] - FAIR_X[1]
+    if x1 - x0 < 0.2: return pts
+    f = PchipInterpolator(*P[np.r_[True, np.diff(P[:, 0]) > 1e-9]].T); x = np.arange(x0, x1, h); y = y0 = f(x); hold = np.clip(np.minimum(x - x0, x1 - h - x) / 0.03, 0, 1)
+    for _ in range(400):
+        k = np.zeros(len(y)); k[2:-2] = np.abs(y[4:] - 2 * y[2:-2] + y[:-4]) / (2 * h) ** 2 * (hold[2:-2] > 0.99)
+        if k.max() <= bend: break
+        w = gaussian_filter1d(maximum_filter1d((k > bend) * 1.0, 13), 4) * hold; y = y0 + np.clip(y + w * (gaussian_filter1d(y, 2.0, mode='nearest') - y) - y0, -FAIR_MOVE, FAIR_MOVE)
+    m = np.abs(y - y0) > 1e-6
+    if not m.any(): return pts
+    i, j = np.where(m)[0][[0, -1]]; a, b = x[i], x[j]
+    return [list(map(float, p)) for p in P if p[0] < a - 1e-6] + [[float(u), float(v)] for u, v in zip(x[i:j + 1:2], y[i:j + 1:2])] + [list(map(float, p)) for p in P if p[0] > x[i:j + 1:2][-1] + 1e-6]
+
+
+JAW_DROP = (4.0, 0.02)    # DEFAULT: a lower profile that falls this steeply, by this share of the length, within 3 % of the snout: the photo's mouth stood open
+JAW_GAP = 0.45            # ESTIMATE: the gap's share of that fall (the rest is the jaw's own tip; 0.43 on the sergeant major's photo)
+JAW_JOINT = 0.14          # DEFAULT: where the lower jaw turns, share of the length
+
+
+def close_jaw(bot):
+    """the lower profile of a fish photographed with its mouth open (4 of the 24 traces: damsel, angelfish, batfish, goby), closed. The tracer
+    went in along the upper lip and down the gap to the lower jaw, so the closed fish got a jaw hanging a gap too low and a square chin, and its small
+    mouth crumpled. The jaw turns up about its joint by the gap, and its tip is round. -> (profile, the gap: 0 = nothing done)"""
+    P = np.asarray(bot, float); x = np.linspace(0, JAW_JOINT + 0.03, 341); y = np.interp(x, *P.T); s = np.diff(y) / np.diff(x); f = np.where((s < -JAW_DROP[0]) & (x[1:] < 0.03))[0]
+    if not len(f) or y[f[0]] - y[f[-1] + 1] < JAW_DROP[1]: return bot, 0.0
+    g = JAW_GAP * float(y[f[0]] - y[f[-1] + 1]); u = np.clip(1 - x / JAW_JOINT, 0, 1); y = y + g * u
+    j = int(np.searchsorted(x, x[f[-1] + 1] + 0.015)); k = float(np.clip((y[j + 10] - y[j - 5]) / (x[j + 10] - x[j - 5]) * x[j] / y[j], 0.4, 0.75)); y[1:j] = y[j] * (x[1:j] / x[j]) ** k; y[0] = max(P[0, 1], float(np.interp(0.005, *P.T)), 0.6 * y[3])
+    q = np.unique(np.r_[0, np.geomspace(0.0015, x[j], 9), np.arange(x[j] + 0.01, JAW_JOINT, 0.01)])
+    return [[float(a), float(np.interp(a, x, y))] for a in q] + [list(map(float, r)) for r in P if r[0] > JAW_JOINT], g
+
+
 def adapt(path, style=None):
     D = json.load(open(path)); R = D['record']; prov = []; DEFAULTS.clear()
     SL = float(get(R, 'outline.end')); f = 1.0 / SL
@@ -197,7 +238,7 @@ def adapt(path, style=None):
     if sl_mm is None: sl_mm = get(R, 'SL', SL, need=False); DEFAULTS.append(dict(input='size.SL_mm', source='DEFAULT', value=f'record.SL ({sl_mm}), outline units, not mm'))
     out = dict(species=D.get('species'), label=get(R, 'name', '', need=False), SL_mm=float(sl_mm))
     sc = lambda tab: [[a * f, b * f] for a, b in tab]
-    out['outline'] = dict(top=sc(O['top']), bot=sc(O['bot']), hw=sc(O['hw']),
+    out['outline'] = dict(top=fair_outline(sc(O['top'])), bot=close_jaw(fair_outline(sc(O['bot'])))[0], hw=sc(O['hw']),
                           nUp=[[a * f, b] for a, b in O['nUp']], nLo=[[a * f, b] for a, b in O['nLo']])
     if O.get('sections'):     # traced cross-sections: x in record units, w as [s, half-width share] (form.Form._sections)
         out['outline']['sections'] = [dict(x=q['u'] * f, w=q['w']) for q in O['sections']]

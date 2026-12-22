@@ -20,6 +20,7 @@ class CageMesh:
         self.verts.append(np.array(p, float)); self.vuv.append((float(x), float(th))); return len(self.verts) - 1
 
     def add_face(self, f, tag):
+        if min(f) < 0: raise ValueError(f'a {tag} face is sewn to a vertex the cage does not have: {list(map(int, f))}')      # (a grouper went out with 14 of them, 22 Dec 2026)
         self.faces.append(f); self.ftag.append(tag)
 
     def band(self, a, b, tag, closed=True):

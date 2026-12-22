@@ -49,6 +49,16 @@ func solid(tree: SceneTree) -> void:
 	var b := StaticBody3D.new(); b.collision_layer = DRAWN; b.collision_mask = 0; var cs := CollisionShape3D.new(); cs.shape = sh; b.add_child(cs); lagoon.add_child(b)
 	await tree.physics_frame; await tree.physics_frame
 
+## WHOLE FOOT (22 Dec): the worst of 25 points of a foot (middle, 12 at half its radius, 12 at its rim): how far the drawn ground lies under it along the seat normal; INF = nothing there.
+func foot_gap(space: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3, foot: float) -> float:
+	var t := n.cross(Vector3.RIGHT if absf(n.x) < 0.9 else Vector3.FORWARD).normalized(); var u := n.cross(t); var worst := -INF
+	for q in 25:
+		var o := p if q == 0 else p + (t * cos(q * TAU / 12.0) + u * sin(q * TAU / 12.0)) * foot * (0.5 if q < 13 else 1.0)
+		var h := space.intersect_ray(PhysicsRayQueryParameters3D.create(o + n * (foot + 0.05), o - n * (foot + 0.1), DRAWN))
+		if h.is_empty(): return INF
+		worst = maxf(worst, (o - h.position).dot(n))
+	return worst
+
 ## How far a foot at p (normal n, drawn radius r) stands over the drawn ground: the least of 7 rays along its seat normal (build_cells
 ## _seat_gap: the centre and 6 at 0.3 r). Negative = sunk in; INF = no ground within 0.6 m under it.
 func gap(space: PhysicsDirectSpaceState3D, p: Vector3, n: Vector3, r: float) -> float:

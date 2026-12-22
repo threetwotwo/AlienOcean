@@ -15,7 +15,7 @@ from ..mesh import SKIN_TAGS
 NOSTRIL_N = 8          # DEFAULT: rim vertices (walls 45 deg apart: no crease between two walls)
 NOSTRIL_FLOOR = 0.55   # DEFAULT: the floor ring's radius as a share of the rim's (walls of about 60 deg at the record depths)
 NOSTRIL_ROOM = 1.35    # DEFAULT: the rim's centre keeps this many radii off its cell's edges
-NOSTRIL_MOVE = 1.25    # DEFAULT: the centre moves at most this many record radii off the record's point to find that room (checks.NO1_OFF_MAX 1.5 allows for the snap)
+NOSTRIL_MOVE = 2.5    # DEFAULT: the centre moves at most this many record radii off the record's point to find that room (0.7 % SL; checks.NO1_OFF_MAX allows for the snap). 1.25 until 22 Dec: the trevally, given its own longer jaw, lost both
 NOSTRIL_FIT = 0.7      # DEFAULT: a cell too small for the record's rim takes one of at least this share of its radius, else none
 NOSTRIL_NEAR = 0.012   # DEFAULT (SL): the cell under a nostril is looked for within this distance of the record's point
 
@@ -73,25 +73,25 @@ def build_nostrils(B):
             ent = dict(side=sg, x=n['x'], y=n['y'], r=n['r'], depth=n['depth'], laid=False, rim=None, floor=None); B.nostrils.append(ent)
             cand = [k for k, (f, t) in enumerate(zip(mesh.faces, mesh.ftag)) if len(f) == 4 and t in SKIN_TAGS and not busy & set(f)
                     and np.linalg.norm(V[f].mean(0) - p0) < NOSTRIL_NEAR + 0.03]
+            # the pit keeps NOSTRIL_ROOM radii clear of its cell's four edges (measured on the skin, so a wedge of a cell near the mouth counts
+            # by its narrow side). A record point that falls on a row of the grid belongs to both cells beside it: of every spot within
+            # NOSTRIL_MOVE radii, in any of them, it takes the one with the most room (up to what it needs), and of those the nearest.
+            # (It used to slide toward the middle of the one cell found under it: the slide's part along the row was wasted, and a
+            # nostril near a row was left out though both cells had room for it: trevally, 22 Dec 2026, with the gill cover read anew.)
             best = None
             for k in cand:
-                s, t, miss = _locate(V[mesh.faces[k]], p0)
-                if -1e-6 <= s <= 1 + 1e-6 and -1e-6 <= t <= 1 + 1e-6 and miss < NOSTRIL_NEAR and (best is None or miss < best[3]): best = (k, s, t, miss)
-            if best is None: continue
-            k, s, t, _ = best; f = list(mesh.faces[k]); Q = V[f]; tag = mesh.ftag[k]
-            # the pit keeps NOSTRIL_ROOM radii clear of the cell's four edges (measured on the skin, so a wedge of a cell near
-            # the mouth counts by its narrow side): its centre moves toward the cell's middle until it does, and a cell with
-            # no such place takes a smaller rim or none
-            room = lambda ss, tt: min(_seg_dist(_bil(Q, ss, tt), Q[i], Q[(i + 1) % 4]) for i in range(4))
-            # ... but by no more than NOSTRIL_MOVE radii: a nostril is laid where the record puts it, or left out
-            p_rec = _bil(Q, s, t); s1, t1 = s, t
-            for lam in np.linspace(0, 1, 21):
-                sa, ta = s + lam * (0.5 - s), t + lam * (0.5 - t)
-                if np.linalg.norm(_bil(Q, sa, ta) - p_rec) > NOSTRIL_MOVE * n['r']: break
-                s1, t1 = sa, ta
-                if room(s1, t1) >= NOSTRIL_ROOM * n['r']: break
-            s, t = float(s1), float(t1); r = min(n['r'], room(s, t) / NOSTRIL_ROOM)
-            if r < NOSTRIL_FIT * n['r']: continue
+                Q = V[mesh.faces[k]]; sc, tc, miss = _locate(Q, p0)
+                if miss > NOSTRIL_NEAR + NOSTRIL_MOVE * n['r']: continue
+                p_rec = _bil(Q, sc, tc) if -1e-6 <= sc <= 1 + 1e-6 and -1e-6 <= tc <= 1 + 1e-6 else p0
+                w = NOSTRIL_MOVE * n['r'] / max(min(np.linalg.norm(Q[(i + 1) % 4] - Q[i]) for i in range(4)), 1e-9)
+                for sa in np.append(np.linspace(np.clip(sc - w, 0, 1), np.clip(sc + w, 0, 1), 13), np.clip(sc, 0, 1)):
+                    for ta in np.append(np.linspace(np.clip(tc - w, 0, 1), np.clip(tc + w, 0, 1), 13), np.clip(tc, 0, 1)):
+                        X = _bil(Q, sa, ta); off = float(np.linalg.norm(X - p_rec))
+                        if off > NOSTRIL_MOVE * n['r']: continue
+                        r = min(n['r'], min(_seg_dist(X, Q[i], Q[(i + 1) % 4]) for i in range(4)) / NOSTRIL_ROOM); key = (round(r / n['r'], 2), -off)
+                        if best is None or key > best[0]: best = (key, k, float(sa), float(ta), r)
+            if best is None or best[4] < NOSTRIL_FIT * n['r']: continue
+            _, k, s, t, r = best; f = list(mesh.faces[k]); Q = V[f]; tag = mesh.ftag[k]
             U = np.array([mesh.vuv[v] for v in f], float); U[:, 1] = U[0, 1] + (U[:, 1] - U[0, 1] + np.pi) % (2 * np.pi) - np.pi
 
             # a round rim: a circle in the skin's own plane at the pit's centre, its first direction along the cell's rows
