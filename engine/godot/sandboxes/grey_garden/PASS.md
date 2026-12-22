@@ -5,7 +5,7 @@ Only Gary can judge fun; these numbers only find what drags. * = our own guess.
 
 | # | Number | Why |
 |---|---|---|
-| P1 | from where she starts: the eels, the turtle's rock and one moving animal are in view, the nearest within 30 m | something to go to at once |
+| P1 | from where she starts: the eels, the landmark over the door (the Watchtower; until map 3.7 the turtle's rock, now behind the reef wall on purpose) and one moving animal are in view, the nearest within 30 m | something to go to at once |
 | P2 | calm run: never more than 10 s without a living thing on screen within 20 m* | no dead water |
 | P3 | each of the three meetings (eels, turtle, damselfish) takes 20 to 90 s* | DESIGN.md: a moment is 30 to 90 s |
 | P4 | calm run: at least 3 things filmed, 1 sample, 1 ride; rushed run: at most 1 filmed, no ride | patience is the skill |
@@ -28,3 +28,9 @@ in its shade and a coral with small fish marks its door; the far terraces were b
 western basin that the first third of the path crosses. Eleven islands of one leader with its followers were added there and in the south-east; the
 tall one (the Watchtower, 7.6 m) is what she swims toward from the arrival. Now 13 % (seed 5; 15 % on seed 4), zones 11, 11 and 19 %, one place with nothing around it. What stays
 empty is the lane over the eel bed, on purpose: the eels need the quiet. The script's twelve numbers are as before: 11 of 12, P7 misses at 3.9 min.
+22 Dec, round 3 (map 3.7: the locked garden picture's own ground is the way in, one garden instead of two). She starts on open sand with the eels, goes
+through the one low door in the reef wall, up the picture's lane past the clownfish, and out into the wide bowl where the turtle is cleaned. The eel bed
+moved out before the wall (a reef bar of map 3.5 now crosses its old place); the turtle comes from further off and stays 37 s, so it is still there for someone
+who stopped twice on the way. All twelve pass, for the first time P7 too: 4.5 min, swims between meetings 11 to 20 s, 11 things filmed, 0.94 ms a tick.
+P13: 14 % of views empty (seed 15), zones 18, 12, 16 and 6 %, no place with nothing around it (seeds 11 to 14 led there: 20 % at first, because the new reefs had taken the
+founders' edges and the outer terraces stood bare).

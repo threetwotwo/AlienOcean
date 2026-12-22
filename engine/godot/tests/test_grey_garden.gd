@@ -69,10 +69,10 @@ func w(x: float, y: float, z: float) -> Vector3: return Vector3(x, z + Y0, -y)
 ## take / hold / letgo | mark
 func _calm() -> Array:
 	return [
-		["mark", "eels"], ["look", w(-37, -10, -13.4), 1.5],
-		["go", w(-50, -6, -12.4), 1.0, 1.5], ["go", w(-46, -7, -12.9), 0.32, 1.0],
+		["mark", "eels"], ["look", w(-63, -8, -14.4), 1.5],
+		["go", w(-76, -4.5, -13.4), 1.0, 1.5], ["go", w(-72, -5.5, -13.9), 0.32, 1.0],
 		["film", "garden_eel", 50.0, 2], ["mark", "eels done"],
-		["go", w(-38, -4.0, -11.2), 0.8, 2.0], ["go", w(-20, -7, -9.0), 1.0, 2.5], ["go", w(-4, 2, -8.6), 1.0, 2.0],
+		["go", w(-61, -5, -11.4), 0.8, 2.0], ["go", w(-48, -11, -11.8), 0.9, 1.5], ["mark", "low door"], ["go", w(-38, -11, -11.6), 0.7, 1.2], ["go", w(-31, -10.4, -9.6), 0.7, 1.5], ["mark", "clownfish"], ["go", w(-25.6, -8.2, -7.9), 0.32, 0.8], ["film", "clownfish", 40.0, 2], ["mark", "clownfish done"], ["go", w(-14.1, -3.1, -7.8), 0.6, 1.2], ["go", w(-4, -0.8, -7.7), 0.8, 1.5],   # the locked garden picture's own lane
 		["mark", "turtle"], ["go", w(5, 3, -8.2), 0.32, 1.2],
 		["wait", func(): return _turtle().brain.state == 2, 40.0, _turtle_pos],
 		["film", "turtle", 32.0, 2], ["go", w(9.5, 2.5, -7.8), 0.25, 0.8],
@@ -87,8 +87,8 @@ func _calm() -> Array:
 
 func _rushed() -> Array:
 	return [
-		["mark", "eels"], ["go", w(-37, -10, -13.0), 2.0, 2.0], ["film", "garden_eel", 8.0], ["mark", "eels done"], ["note", "rush over eels"],
-		["go", w(-20, -7, -9.0), 2.0, 2.5], ["mark", "turtle"], ["go", w(12, 2, -7.6), 2.0, 2.0], ["wait", func(): return _turtle().brain.state != 0 and _turtle().brain.pos.distance_to(g.girl.centre()) < 14.0, 60.0, _turtle_pos],
+		["mark", "eels"], ["go", w(-63, -8, -13.9), 2.0, 2.0], ["film", "garden_eel", 8.0], ["mark", "eels done"], ["note", "rush over eels"],
+		["go", w(-48, -11, -11.8), 2.0, 2.0], ["go", w(-31, -10.4, -9.6), 2.0, 1.5], ["go", w(-23.8, -8.3, -7.9), 2.0, 2.0], ["go", w(-9.2, -1.7, -7.7), 2.0, 2.0], ["mark", "turtle"], ["go", w(12, 2, -7.6), 2.0, 2.0], ["wait", func(): return _turtle().brain.state != 0 and _turtle().brain.pos.distance_to(g.girl.centre()) < 14.0, 60.0, _turtle_pos],
 		["chase", 12.0], ["film", "turtle", 8.0], ["mark", "turtle done"],
 		["go", w(5.5, -20, -11.0), 2.0, 2.0], ["go", w(2, -24, -4.0), 2.0, 2.0], ["mark", "damsels"], ["go", w(-7, -47, -3.0), 2.0, 1.5], ["film", "damselfish", 8.0], ["mark", "damsels done"], ["note", "rush over damsels"],
 		["go", w(8, -46, -2.5), 2.0, 1.5], ["look", w(-7, -47, -3.0), 25.0], ["end"]]

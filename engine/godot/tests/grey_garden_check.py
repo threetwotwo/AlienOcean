@@ -11,14 +11,14 @@ row = lambda r: [dict(zip("t x y z v seen eels fish turtle trust step".split(), 
 c, r = row(C), row(R); M = {m[1]: m[0] for m in C["marks"]}; MR = {m[1]: m[0] for m in R["marks"]}; ev = lambda q, k: [e for e in q["events"] if e[1] == k]
 bad = []
 def say(n, ok, text): print(n, "PASS" if ok else "FAIL", text); bad.append(n) if not ok else None
-sx, sy, sz = P["spawn"]["at"]; e = P["eel_bed"]; k = P["station"]
+sx, sy, sz = P["spawn"]["at"]; e = P["eel_bed"]; k = P["landmark"]
 def clear(a, b):
     for u in np.linspace(.05, .95, 80):
         q = [a[i] + (b[i] - a[i]) * u for i in range(3)]
         if z(q[0], q[1]) > q[2]: return False
     return True
 eye = (sx, sy, sz + .5); de = math.dist((sx, sy), (e[0], e[1])) - e[2]; first = next((q["seen"] for q in c if q["t"] > .5), "")
-say("P1", clear(eye, (e[0], e[1], z(e[0], e[1]) + .8)) and clear(eye, (k[0], k[1], z(k[0], k[1]) + k[3])) and de <= 30, f"eels {de:.0f} m away, eels in view {clear(eye, (e[0], e[1], z(e[0], e[1]) + .8))}, rock in view {clear(eye, (k[0], k[1], z(k[0], k[1]) + k[3]))}")
+say("P1", clear(eye, (e[0], e[1], z(e[0], e[1]) + .8)) and clear(eye, (k[0], k[1], z(k[0], k[1]) + k[3])) and de <= 30, f"eels {de:.0f} m away, eels in view {clear(eye, (e[0], e[1], z(e[0], e[1]) + .8))}, landmark in view {clear(eye, (k[0], k[1], z(k[0], k[1]) + k[3]))}")
 last, worst, at = 0, 0, 0
 for q in c:
     if q["seen"]: last = q["t"]
@@ -38,7 +38,7 @@ for q in c:
     idle = 0 if busy else idle + .1
     if idle > wi: wi, wt = idle, q["t"]
 say("P6", wi <= 8, f"longest wait hanging still without filming {wi:.1f} s, ending at {wt:.0f} s")
-legs = [M["turtle"] - M["eels done"], M["damsels"] - M["rim done"], M["gap"] - M["damsels done"]]; say("P7", 240 <= C["secs"] <= 420 and max(legs) <= 25, f"visit {C['secs'] / 60:.1f} min, swims between meetings {' '.join('%.0f' % v for v in legs)} s")
+legs = [M["clownfish"] - M["eels done"], M["turtle"] - M["clownfish done"], M["damsels"] - M["rim done"], M["gap"] - M["damsels done"]]; say("P7", 240 <= C["secs"] <= 420 and max(legs) <= 25, f"visit {C['secs'] / 60:.1f} min, swims between meetings {' '.join('%.0f' % v for v in legs)} s")
 say("P8", max(C["cam_in_rock_s"], R["cam_in_rock_s"]) == 0 and max(C["stuck_s"], R["stuck_s"]) <= 2, f"camera in the ground {C['cam_in_rock_s'] + R['cam_in_rock_s']:.1f} s, longest stuck {max(C['stuck_s'], R['stuck_s']):.1f} s")
 rng = np.random.default_rng(4); life = [(a, b, z(a, b)) for co in P["colonies"] for a, b in ((q[0], q[1]) for q in co["at"])] + [tuple(s["at"]) for s in P["schools"]] + [tuple(P["visitors"][0]["route"][P["visitors"][0]["station"]])]
 n, hit, miss = 0, 0, []

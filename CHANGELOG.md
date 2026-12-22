@@ -4,6 +4,43 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Soft life: anemones, leather coral, pulsing coral (22 Dec, dream key frame thread)
+- creatures/soft/soft_life.py writes five soft animals at three detail levels from one record each: magnificent anemone (39,040 / 5,664 / 906 triangles), long-armed anemone, toadstool leather coral, pulsing coral, and sun coral, which needs no sun and is for caves (Gary, 23 Dec). The key frame pictures use the same builder, finer.
+- An arm is a curve that keeps its length, so it bends and never stretches. look/soft_life.gdshader turns each arm with the water's own current (WaterSway), makes way for what swims by (LeafMovers, when the seagrass thread's part is in), folds in when touched and opens again slowly. The far levels hold the same arms, so nothing pops.
+- adapters/godot/soft_life.gd sets them (add, tick) with a firm foot to bump into. tests/test_soft_life.gd with two planted faults; tools/soft_shot.gd takes their picture in the game's water. In no level yet.
+## A light whale and manta for the game (22 Dec, dream key frame thread)
+- creatures/giants/giants.py writes the humpback (14 m) and the manta (6.6 m wide) at three detail levels: 18,672 / 4,228 / 920 and 12,920 / 3,330 / 918 triangles, one material each. The picture versions have 134,736 and 176,572.
+- The skin was wound inside out, so the game drew the back where the belly should be when seen from below. Fixed in the builder; test_giant.gd now checks that every skin faces out (a planted fault is caught).
+- After a fresh critic: the whale's tail runs smoothly into its flukes, the manta has a real open mouth, clouded skin, rough-edged shoulder patches, horns and a tail that grow out of the body.
+- GiantSwimmer (fish/giant_swimmer.gd) puts that skin on the blockout rider: same path, speed, swim law and grab slots, now with hulls that move with the body in place of one capsule. fish/giant.gdshader bends and lights it.
+- tests/test_giant.gd; tools/giant_shot.gd takes its picture in the game's water. Not placed in any level yet. The grey stand-ins stay for riding tests.
+
+## Sand round the swimmer keeps its light (22 Dec, lagoon floor thread)
+- The close-up sand grain was divided by its stored mean instead of the mean the shader uses, so sand nearer than about 1.5 m lost 27 to 37 % of its light and turned brown, with a faint straight edge where the grain fades in. world_textures.gd mean_grain; test_sand_grain (G1, planted fault).
+- The lagoon's sand is Gary's #f0e1c0 again. Style A had drawn a cooler sand (f1e8d6) since 12 Dec, tuned while the grain fault browned the near sand.
+- Floor generator 0.9.4: hollows under ledges 10 to 90 cm high stay open, the bank of sand stops at their mouth. The pack in the game is still v093; the next one, for the final rocks, uses it.
+
+## Tools for outer islands, meadows and swimmer views (22 Dec, "Make the reef look good from anywhere")
+- Tools only: nothing in the game changes. The layout they made (0.5.1: the final rocks, 133 outer heads in 30 islands, ground for 15 meadows) is in project files plans/look/roam/layout_051/; the floor thread builds the sand on it, then the reef thread the corals.
+- tools/worldmaker/grow_islands.js: a tower never stands alone (it reads as a stacked cairn) and an island has at most one; it uses every head of the final rock set; where a rock stands in the layout more than once, the largest copy counts; the new heads are written behind the manifest's last item.
+- tools/worldmaker/grow_meadows.js (new): the ground seagrass covers between the islands. rules.js --roam ... --meadows judges a layout with stand-in grass.
+- roam_views 0.3.0 and rules.js --roam: "garden" is now the garden alone and "islands" its own zone. Before, the garden grew with the islands, so shares before and after could not be compared.
+- tools/worldmaker/roam_level.js (new): empty views of a grey level, in 8 directions from every place.
+- roam_shots.sh SAME=<earlier run> / AO_COH_ROAM="@<views.json>": the places of an earlier run once more, for the "after" of a layout change.
+- tests/roam_check.py refuses masks with over 10 % of pixels in no class, and prints the colours of the locked look (project files plans/look/STYLE.md) as information.
+
+## A sunnier lagoon with its full colour (22 Dec, key frame lead)
+- Gary locked the look of a sunny, many-coloured garden picture (project files plans/look/STYLE.md). Against it the lagoon was half a stop to three quarters too dark and had half the colour.
+- The dimming the noon lagoon got when the sun's colour was cured is gone (WorldRoot.SUN_EV 0.55 -> 0).
+- AgX, the curve that turns light into screen colours, greys what it brightens and needs a "look" after it. The lagoon now has one: FILM_CON 1.4 (was 1.25), FILM_SAT 1.45 (was 1.02). In full sun, under water, in the lagoon only; the air, dusk, grey days, night and the deep are unchanged (tests/test_lagoon_finish.gd).
+- AO_SUN_EV=0.55 AO_FILM_CON=1.25 AO_FILM_SAT=1.02 = the look before.
+
+## The lagoon floor next to rock and under corals (22 Dec, lagoon floor thread)
+- Broken coral: twos and threes in the lee of rock, each piece still a forked branch or a broken edge, a quarter buried (shed_rubble.py 0.5.0).
+- A coral on open sand stands on a low dome of old reef grown by the rock maker, widest under the sand, knobs on its flanks (low_heads.py 0.2.0, coral_base.py 0.3.0).
+- The sand answers every rock: a wide bank in the lee, a shallow scour on the current's side, a foot line that laps unevenly (generator 0.9.3). Why: tools/floor/FLOOR.md.
+- The built floor adds 222 thousand triangles over the plain sand tiles (523 thousand before). Pack v093_l0427 supersedes v090_l0427.
+
 ## Fish at arm's length (22 Dec, fish thread)
 - Every near fish was drawn as a far speck. creature_school.gdshader read the projection's y scale without its sign (it is negative in Godot 4), so from about 14 Dec (round A3) a fish at 25 cm got the far fish's blurred coat, flat mirror and broad highlight. Read with abs() now, as the other shaders do; school test S32 looks for a bare read in every shader. A fish under 80 px on screen is drawn as before.
 - Maker: the head is one form (face.py: lips, gum fold, cheek, gill cover) and an export carries a near level (cage/near.py, fish_near.glb, 57 to 70 thousand triangles) that a school draws only for fish longer than 450 px on screen (school_node near_px, test S31). An export without the file draws as before.
