@@ -16,8 +16,9 @@ import grid as G
 from grid import vnoise
 from grow_head import surface, families
 
-PALETTE = {  # sRGB bytes. One paint box: cream where the sun is, cooler and rosier the less light a face gets; one broad change from top to foot, never grey, never black
-    'sun': (228, 209, 182), 'wall': (190, 170, 181), 'deep': (163, 128, 152), 'film': (220, 205, 176), 'young': (205, 192, 190), 'crust': (205, 166, 180), 'crust2': (184, 160, 190), 'bite': (236, 224, 212)}
+PALETTE = {  # sRGB bytes. One paint box: warm stone where the sun is, cooler and rosier the less light a face gets; one broad change from top to foot, never grey, never black.
+    # The rock is the middle tone of the lagoon: sunlit stone gives back a bit over half of what the sand does, or it has no weight beside it
+    'sun': (188, 169, 144), 'wall': (146, 127, 138), 'deep': (118, 92, 116), 'film': (206, 190, 162), 'young': (176, 162, 156), 'crust': (172, 130, 136), 'crust2': (148, 126, 144), 'turf': (146, 136, 106), 'bite': (214, 200, 184)}
 
 
 def lin(c): c = np.asarray(c, float) / 255; return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -95,37 +96,25 @@ def _cells(x, y, z, a, seed, part, big):
     return o
 
 
-@njit(cache=True, fastmath=True)
-def _knobs(x, y, z, a, seed):
-    """0..1: round lumps about a wide that meet in creases (two rounds of the nearest of jittered points)."""
-    u, v, w = x / a, y / a, z / a; i, j, k = int(math.floor(u)), int(math.floor(v)), int(math.floor(w)); o = 9.0
-    for p in range(i - 1, i + 2):
-        for q in range(j - 1, j + 2):
-            for r in range(k - 1, k + 2): o = min(o, (u - p - G._h(p, q, r, seed)) ** 2 + (v - q - G._h(p, q, r, seed + 1)) ** 2 + (w - r - G._h(p, q, r, seed + 2)) ** 2)
-    return max(0.0, 1 - o)
-
-
 @njit(parallel=True, cache=True, fastmath=True)
 def closeup(P, por, crust, bore, bite, seed):
-    """The 5 mm to 8 cm layer at points P (m): height (m), crust number (-1 none), distance inside its margin, cavity. por = where the stone is
-    open to dissolving (0..1). crust rows x y z r age; holes x y z r; bites: middle, direction along, half length, half width."""
-    n = len(P); H = np.empty(n, np.float32); K = np.empty(n, np.int32); M = np.empty(n, np.float32); C = np.empty(n, np.float32); S = np.empty(n, np.float32)
+    """The 5 mm to 8 cm layer at points P (m): height (m), which crust kind (0..1), how far a crust covers the stone (0..1), cavity. por = where the stone is
+    open to dissolving (0..1). crust rows x y z r kind, oldest first; holes x y z r; bites: middle, direction along, half length, half width."""
+    n = len(P); H = np.empty(n, np.float32); K = np.empty(n, np.float32); M = np.empty(n, np.float32); C = np.empty(n, np.float32); S = np.empty(n, np.float32)
     for i in prange(n):
-        x, y, z = P[i]; h = 0.0; c = 0.0; k = -1; m = 0.0
+        x, y, z = P[i]; h = 0.0; c = 0.0; k = 0.5; m = 0.0; pad = 0.0
         # the stone: pits in patches, never everywhere
         t = min(max((vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 20) + 0.45 * vnoise(x * 9, y * 9, z * 9, seed + 21) + 2.6 * por[i] - 1.15) / 0.6, 0.0), 1.0)
         if t > 0.02:
-            a = _cells(x, y, z, 0.080, seed + 30, 0.60 * t, 0.62); b = _cells(x, y, z, 0.036, seed + 40, 0.5 * t, 0.6); h -= 0.0085 * a + 0.0032 * b; c = max(0.55 * a, 0.35 * b)
-        g = min(max((vnoise(x * 2.3 + 9, y * 2.3, z * 2.3, seed + 24) + 0.35) / 0.5, 0.0), 1.0) * (1 - por[i])
-        if g > 0.02: h += 0.0042 * g * _knobs(x + 0.012 * vnoise(x * 11, y * 11, z * 11, seed + 27), y, z, 0.062, seed + 25)
+            e = _cells(x + 0.03 * vnoise(x * 8, y * 8, z * 8, seed + 33), y, z * 1.25, 0.170, seed + 35, 0.55 * t, 0.55); a = _cells(x, y, z, 0.080, seed + 30, 0.60 * t, 0.62); b = _cells(x, y, z, 0.036, seed + 40, 0.5 * t, 0.6); h -= 0.024 * e + 0.0085 * a + 0.0032 * b; c = max(0.8 * e, 0.55 * a, 0.35 * b)
         # crusts run over it: lobed margins, thinning out to nothing; the younger lies on the older
-        wx = 0.05 * vnoise(x * 9, y * 9, z * 9, seed) + 0.018 * vnoise(x * 26, y * 26, z * 26, seed + 3); f = 0.0
+        wx = 0.05 * vnoise(x * 9, y * 9, z * 9, seed) + 0.007 * vnoise(x * 26, y * 26, z * 26, seed + 3); f = 0.0
         for q in range(len(crust)):
             u, v, w = x - crust[q, 0], y - crust[q, 1], z - crust[q, 2]; e = u * u + v * v + w * w
             if e > 2.2 * crust[q, 3] ** 2: continue
             g = crust[q, 3] * (1 + 0.9 * wx / 0.05 * 0.35) - math.sqrt(e)
-            if g > 0 and (k < 0 or crust[q, 4] > crust[k, 4]): k = q; m = g
-        if k >= 0: t = min(m / 0.028, 1.0); t = t * t * (3 - 2 * t); h = h * (1 - 0.8 * t) + 0.0032 * t; c = c * (1 - 0.8 * t)   # a soft pad: a steep or raised edge reads as a line drawn on the rock
+            if g > 0: t = min(g / 0.05, 1.0); t = t * t * (3 - 2 * t); k = k * (1 - t) + crust[q, 4] * t if m > 0 else crust[q, 4]; m = max(m, t); pad = max(pad, min(g / 0.09, 1.0))
+        t = pad * pad * (3 - 2 * pad); h = h * (1 - 0.7 * t); c = c * (1 - 0.7 * t)   # they fill the small pits and stand no proud edge: a step reads as a line drawn on the rock
         for q in range(len(bore)):
             u, v, w = x - bore[q, 0], y - bore[q, 1], z - bore[q, 2]; r = bore[q, 3]; e = math.sqrt(u * u + v * v + w * w) / r
             if e < 1.25: t = min(max((e - 0.45) / 0.75, 0.0), 1.0); t = 1 - t * t * (3 - 2 * t); h -= 1.2 * r * t; c = max(c, t)
@@ -157,18 +146,18 @@ def fill(px, cov):
     return f
 
 
-def coat(up, sky, ao, young, cv, own, K, M, cav, bite, lob, kind, pal, film_k):
+def coat(up, sky, ao, young, cv, own, K, M, cav, bite, lob, pal, film_k, broad=0.0, crack=0.0, turf=0.0):
     """The coat at each point: linear rgb. Light decides the zone, the lobes of the growing edge decide where exactly it ends; a crust is one
     flat colour with a pale growing margin; a broken face is young, pale stone."""
     c = {k: lin(v) for k, v in pal.items()}; mix = lambda a, b, t: a * (1 - t[:, None]) + b[None] * t[:, None]
     s = sky + 0.06 * lob; sun = ss(s, 0.34, 0.66); deep = 1 - ss(s, 0.08, 0.30); a = mix(np.tile(c['wall'], (len(up), 1)), c['sun'], sun); a = mix(a, c['deep'], deep)
     a = mix(a, c['young'], 0.55 * young * (1 - deep) * (1 - sun))
     fl = film_k * ss(up + 0.10 * lob, 0.86, 0.95) * ss(sky, 0.5, 0.75) * (1 - ss(cv, 2, 6)); a = mix(a, c['film'], fl)       # sand settles on flat tops
-    a *= (1 + own)[:, None]
-    q = K >= 0; e = np.where(q, np.clip(M / 0.006, 0, 1), 0); g = np.where((kind[np.maximum(K, 0)] > 0.5)[:, None], c['crust'][None], c['crust2'][None]) * (0.80 + 0.20 * sun)[:, None] * (1 - 0.28 * deep)[:, None]
-    g = g * (1 + 0.10 * np.exp(-((M - 0.007) / 0.007) ** 2))[:, None]; a = a * (1 - 0.28 * e[:, None]) + g * 0.28 * e[:, None]
+    a = mix(a, c['turf'], 0.5 * np.exp(-((s - 0.52) / 0.13) ** 2) * ss(turf + 0.35 * lob, 0.05, 0.45))       # turf keeps the shoulders: too bright for crusts, too steep for sand
+    a *= (1 + own)[:, None] * (1 - np.clip(broad, -0.16, 0.22))[:, None]                                    # life and dirt gather in the hollows, grazers keep the swells clean
+    g = (c['crust2'][None] * (1 - K[:, None]) + c['crust'][None] * K[:, None]) * (0.80 + 0.20 * sun)[:, None] * (1 - 0.28 * deep)[:, None]; a = a * (1 - 0.42 * M[:, None]) + g * 0.42 * M[:, None]
     a = a * (1 + 0.10 * ss(cv, 4, 14) * (1 - deep))[:, None]            # grazed rims are paler
-    a = a * (1 - 0.5 * cav)[:, None]; return mix(a, c['bite'], 0.6 * bite), sun, deep, fl
+    a = a * ((1 - 0.5 * cav) * (1 - 0.6 * crack))[:, None]; return mix(a, c['bite'], 0.6 * bite), sun, deep, fl
 
 
 def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
@@ -180,8 +169,8 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
     LT = G.light(d, h, ((Ps - lo) / h).astype(np.float32), Ns.astype(np.float32), D, 0.5, -1e9); sky = spread(d.shape, I, LT[:, 1]); ao = spread(d.shape, I, LT[:, 0]); cvf = spread(d.shape, I, cv.astype(np.float32)); log('light %.1f s' % (time.time() - t0))
     # settlers of the close-up layer: crusts in families where the light is half (walls, rims' undersides), borers in the shade
     above = Ps[:, 2] > -0.05; up = Ns[:, 2]; area = above.sum() * h * h; q = np.exp(-((LT[:, 1] - 0.28) / 0.14) ** 2) * above * (young[I[:, 0], I[:, 1], I[:, 2]] < 0.5)
-    cr = [[*Ps[i], [0.20, 0.12, 0.10, 0.07, 0.06][min(n, 4)] * rng.uniform(0.75, 1.3), rng.uniform()] for f in families(Ps, q, rng, int(area * rec.get('crusts_m2', 0.5)), [2, 5], 0.24, 0.45) for n, i in enumerate(f)]
-    crust = np.array(cr or np.zeros((0, 5))); kind = rng.uniform(size=max(1, len(crust))); shy = np.clip(0.30 - LT[:, 1], 0, 0.3) * above
+    cr = [[*Ps[i], [0.34, 0.24, 0.17, 0.11, 0.08][min(n, 4)] * rng.uniform(0.75, 1.3), float(kd)] for f in families(Ps, q, rng, int(area * rec.get('crusts_m2', 0.7)), [2, 5], 0.36, 0.7) for kd in [rng.uniform() < 0.55] for n, i in enumerate(f)]
+    crust = np.array(cr or np.zeros((0, 5))); shy = np.clip(0.30 - LT[:, 1], 0, 0.3) * above
     B = [[*(Ps[i] + Ns[i] * 0.1 * r), r] for f in families(Ps, shy * (up < 0.4), rng, int(area * 0.6), [5, 11], 0.06, 0.60) for i in f for r in [rng.uniform(0.003, 0.0065)]]; B = np.array(B or np.zeros((0, 4)))
     # a parrotfish grazes a sunlit rim in passes: a few short scrapes side by side, all running about the same way
     bites = []
@@ -189,7 +178,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
         t = np.cross(Ns[f[0]], rng.normal(size=3)); t /= np.linalg.norm(t)
         for i in f: a = t + 0.25 * rng.normal(size=3); a -= Ns[i] * (a @ Ns[i]); a /= np.linalg.norm(a); L = rng.uniform(0.010, 0.020); bites.append([*Ps[i], *a, L, L * rng.uniform(0.30, 0.45)])
     bites = np.array(bites or np.zeros((0, 8)))
-    por = spread(d.shape, I, (np.clip(0.75 - LT[:, 1], 0, 0.6) * (up < 0.75)).astype(np.float32)); ov = np.random.default_rng(seed + 5).uniform(-0.05, 0.05, 512); owner = g['owner'].astype(int); log('settlers: %d crusts, %d borer holes, %d bites' % (len(crust), len(B), len(bites)))
+    por = spread(d.shape, I, (np.clip(0.75 - LT[:, 1] + 0.05 * np.clip(cv - 2, 0, 5) * (up < 0.3), 0, 0.6) * (up < 0.75)).astype(np.float32)); wide = G.blur(G.blur(d, max(1, int(round(0.11 / h)))), max(1, int(round(0.06 / h)))); bw = float(wide[I[:, 0], I[:, 1], I[:, 2]].std()) + 1e-9; crk = g['crack'].astype(np.float32) if 'crack' in g else np.zeros(d.shape, np.float32); ov = np.random.default_rng(seed + 5).uniform(-0.05, 0.05, 512); owner = g['owner'].astype(int); log('settlers: %d crusts, %d borer holes, %d bites' % (len(crust), len(B), len(bites)))
     # charts
     import xatlas
     bs = G.blur(d, 1); gn = lambda P: np.stack(_grad(bs, ((P - lo) / h).astype(np.float32)), 1)
@@ -210,7 +199,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
     Nd = Nh - U * ((H1 - H) / e)[:, None] - Vv * ((H2 - H) / e)[:, None]; Nd /= np.linalg.norm(Nd, axis=1, keepdims=True); log('close-up %.1f s' % (time.time() - t0))
     A = np.stack([Tm, Bm, Nm], 2); tn = np.linalg.solve(A, Nd[:, :, None])[:, :, 0]; tn[:, 2] = np.maximum(tn[:, 2], 0.08); tn /= np.linalg.norm(tn, axis=1, keepdims=True)
     own_f = spread(d.shape, I, ov[owner[I[:, 0], I[:, 1], I[:, 2]] % 512].astype(np.float32)); own_at = lambda q: G.sample(own_f, q)
-    g1 = lambda f: G.sample(f, Q); s_ = g1(sky); a_ = g1(ao); y_ = np.clip(g1(young), 0, 1); c_ = g1(cvf); rgb, sun, deep, fl = coat(Nh[:, 2], s_, a_, y_, c_, own_at(Q), K, M, C, S, margins(Pw, seed + 50), kind, pal, rec.get('film', 0.7))
+    g1 = lambda f: G.sample(f, Q); s_ = g1(sky); a_ = g1(ao); y_ = np.clip(g1(young), 0, 1); c_ = g1(cvf); rgb, sun, deep, fl = coat(Nh[:, 2], s_, a_, y_, c_, own_at(Q), K, M, C, S, margins(Pw, seed + 50), pal, rec.get('film', 0.7), 0.11 * g1(wide) / bw, np.clip(g1(crk), 0, 1), margins(Pw * 0.45, seed + 77))
     def page(x):
         p = np.zeros((res, res, x.shape[1]), np.float32); p[cov] = x; return fill(p, cov)
     os.makedirs(out, exist_ok=True); save = lambda tag, p: Image.fromarray((np.clip(p, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(out, 'T_%s_%s.png' % (name, tag)))
@@ -218,7 +207,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
     save('ORM', page(np.stack([a_ * (1 - 0.5 * C), 0.86 + 0.06 * sun - 0.10 * deep, C], 1))); save('BC', srgb(page(rgb)))
     # vertex paint: the same coat, for anything that draws the piece without its maps
     qv = ((V - lo) / h).astype(np.float32); gv = lambda f: G.sample(f, qv); Hv, Kv, Mv, Cv, _ = closeup(V.astype(np.float64), gv(por), crust, B[:0], bites[:0], seed)
-    vc = coat(N[:, 2], gv(sky), gv(ao), np.clip(gv(young), 0, 1), gv(cvf), own_at(qv), Kv, Mv, Cv, 0 * Cv, margins(V.astype(np.float64), seed + 50), kind, pal, rec.get('film', 0.7))[0]
+    vc = coat(N[:, 2], gv(sky), gv(ao), np.clip(gv(young), 0, 1), gv(cvf), own_at(qv), Kv, Mv, Cv, 0 * Cv, margins(V.astype(np.float64), seed + 50), pal, rec.get('film', 0.7), 0.11 * gv(wide) / bw, np.clip(gv(crk), 0, 1), margins(V.astype(np.float64) * 0.45, seed + 77))[0]
     solid = []
     if col:   # static rock: one closed skin of the same field, exact to about a centimetre, so a coral's foot and a hand meet what is drawn (hulls stood up to 6 cm proud)
         import fast_simplification

@@ -27,6 +27,29 @@ FORM = {
     'lowdome': dict(beds=[(.34, .98, .00, 0, 0), (.62, .70, .18, 130, 0), (.56, .42, .48, -30, 1)], summits=[(1, .38, .74, .45, 150), (1, .16, .48, 1.05, -30)], under=-20),
 }
 
+# The cast (Gary 22 Dec 14:04Z): three or four rocks of a garden lead and may be built up like the forms above; the others are quiet relatives. A quiet rock is ONE
+# mass that takes most of its place, a low step on one side, a shoulder on another, one hollow under its rim. No summits: small knobs set on beds read as hats and heads.
+# masses: height share, size share, distance and side (degrees from the open side), where it starts (height share), how it closes below. under: hollow's height share, depth share, side.
+QUIET = {
+    'boulder': dict(masses=[(.97, .90, .07, 165, .28, 1.7), (.40, .64, .50, -55, -.05, 1.6), (.70, .60, .42, 85, .18, 1.7)], under=(.44, .20, 0)),
+    'slab':    dict(masses=[(.60, .92, .05, 180, .05, 1.6), (.95, .86, .14, 15, .66, .85), (.36, .60, .52, 120, -.05, 1.6)], under=(.54, .30, 5)),
+    'ridge':   dict(masses=[(.97, .72, .28, -95, .26, 1.7), (.74, .76, .26, 80, .16, 1.7), (.34, .60, .50, 10, -.05, 1.6)], under=(.42, .19, -35)),
+    'stump':   dict(masses=[(.97, .90, .05, 160, .34, 1.7), (.56, .66, .38, 70, .10, 1.7), (.26, .62, .50, -60, -.05, 1.6)], under=(.40, .17, 0)),
+}
+
+
+def quiet(site, seed, rot, open_, form):
+    rng = np.random.default_rng(3000 + seed); o = np.array(site['outline'], float); H = site['top']; Rm = float(o.mean()); face = math.radians(open_) - rot + rng.uniform(-.5, .5); s = 1 if rng.uniform() < .5 else -1; M = []; Q = QUIET[form]
+    rim = lambda a: float(np.interp(a % (2 * math.pi), np.radians(np.arange(0, 370, 10)), np.r_[o, o[0]])); k = min(1.0, Rm / 1.5)
+    for i, (top, r, off, side, z0, kd) in enumerate(Q['masses']):
+        j = rng.uniform(-1, 1, 5); a = face + s * math.radians(side + 22 * j[0]); r_ = r * Rm * (1 + .06 * j[1]); st = H * top * (1 + (.07 * j[2] if 0 < top < .97 else .02 * j[2])); d = off * rim(a) * (1 + .25 * j[3]); dome = (.20 + .06 * j[4]) * r_
+        M.append(dict(id=('the mass', 'second', 'third')[i], at=[round(d * math.cos(a), 2), round(d * math.sin(a), 2)], r=round(r_, 2), stand=round(st - dome, 2), n=6 if i == 0 else 5, z=round(H * z0, 2), ku=round(max(1.1, 1.2 * (st - H * z0) / r_), 2), kd=kd, rim=round(.17 * k, 3), dish=round(-dome, 3), clone=900))
+    deg = lambda x: round(math.degrees(face + s * math.radians(x))) % 360; z, dp, side = Q['under']; cut = dp * Rm; t = rng.uniform(.05, .10); ta = face + s * rng.uniform(1.2, 2.6)
+    return dict(site, seed=seed, form=form, masses=M, undercut=dict(z=round(z * H, 2), depth=round(min(.75, cut), 2), az=deg(side), sill=round(min(.40, .22 * H), 2), back=.2),
+        notches=[dict(z=.16, depth=.10, az=0, sill=.10, back=1.0)], breaks=[],
+        dip=[round(-t * math.cos(ta), 3), round(-t * math.sin(ta), 3)], warp=.09, uneven=round(.26 * min(1.2, max(.6, Rm / 1.4)), 3), knoll=.05, lip=.10, snap=.20, hollow=.03, foot_n=8, wear_m=.014, small=dict(juveniles=[0, [0, 0]], spalls=[0, [0, 0]], bores=[0, [2, 4]]),
+        cracks=dict(deep=.05, wide=.016), joints=dict(size=round(.95 * max(.6, k), 2), tall=round(.55 * max(.6, k), 2), bite=.45, step=.04, keep=.12, plane=.6, swell=.5, **{'from': .05}))
+
 
 def form_of(top, r, seed=0):
     """Room decides the form: tall and narrow stacks beds, wide ones split in two or spread one shelf, a knee-high head has room for two beds."""
@@ -37,6 +60,7 @@ def compose(site, seed, rot, open_=-70.0, form=None):
     small = float(np.mean(site['outline']))
     if small < 1.0:   # grown at the size of a real bommie and set down at its own (grow_head.py: grown_at), so its shelves, joints and wear keep their proportions
         f = 1.35 / small; return dict(scaled(compose(scaled(dict(site, masses=[], undercut={}), f), seed, rot, open_, form), 1 / f), grown_at=round(f, 4))
+    if form in QUIET: return quiet(site, seed, rot, open_, form)
     rng = np.random.default_rng(1000 + seed); o = np.array(site['outline'], float); H = site['top']; Rm = float(o.mean()); form = form or form_of(H, Rm, seed)
     face = math.radians(open_) - rot + rng.uniform(-.6, .6); s = 1 if rng.uniform() < .5 else -1; M = []   # s: the same form left or right handed
     rim = lambda a: float(np.interp(a % (2 * math.pi), np.radians(np.arange(0, 370, 10)), np.r_[o, o[0]]))
@@ -62,7 +86,7 @@ def compose(site, seed, rot, open_=-70.0, form=None):
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('site'); ap.add_argument('seed', type=int); ap.add_argument('--rot', type=float, default=0.0); ap.add_argument('--open', type=float, default=-70.0); ap.add_argument('--form', choices=list(FORM)); ap.add_argument('--out', required=True); a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('site'); ap.add_argument('seed', type=int); ap.add_argument('--rot', type=float, default=0.0); ap.add_argument('--open', type=float, default=-70.0); ap.add_argument('--form', choices=list(FORM) + list(QUIET)); ap.add_argument('--out', required=True); a = ap.parse_args()
     r = compose(json.load(open(a.site)), a.seed, a.rot, a.open, a.form); json.dump(r, open(a.out, 'w'), indent=1); print(r['name'], r['form'], 'undercut', r['undercut'], len(r['masses']), 'masses')
 
 

@@ -11,8 +11,11 @@ Rock here is dead coral. So nothing is cut from a block and nothing is a noise f
              more the less light they get. Dead reef does not melt: it comes away block by block along its own joints (growth bands lying
              flat, cracks standing across them), so what is left is a few plain faces that meet in crisp steps, and a flat roof.
              The same way a few blocks have gone from the rims.
+  4c. GATE  a fin with a soft heart is opened from both sides (record key `gates`); stout pieces stay fused at its foot.
   5. BREAK   where a roof hangs too far past its support it snaps; the very same block lies at the foot, sunk in.
   6. WEAR    rock in the open rounds with time, broken faces are young and stay crisp, sheltered rock keeps its edges.
+  6b. CRACK the joints gape under ledges (record key `cracks`: deep, wide in m).
+  6c. PITS  the sea dissolves scoops along bare edges and walls, in runs (record key `pits`: deep = depth as a share of the scoop's radius, sizes in m).
   7. SMALL   juveniles (6-14 cm) in a few families on shoulders, spalls along the worn rims, borer hollows under the ledges. Nowhere else.
 Same record + seed = same bytes. Lengths are metres in the piece's own frame: x right, y forward, z up, floor z 0, the foot goes to -0.45.
 
@@ -62,6 +65,25 @@ def fronts(lo, h, n, C, LB, nl, clone, seed, warp, uneven, knoll):
                         d = (f1 - f2) / (0.05 + 0.05 * s); f = smax(f1, f2, 0.03) - (0.035 + 0.07 * s) * math.exp(-d * d)
                 F[i, j, k] = f; O[i, j, k] = a
     return F, O
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def gate(lo, h, n, at, az, w, z0, z1, lop, reach, B, seed):
+    """A swim-through: how deep (m) a point lies in the soft tube the sea wore out of a fin (> 0 = open water). az: the way the fin runs; the hole
+    crosses it. lop: how far the roof end leans out along the fin. B: pieces of the fin too stout to go (along, across, up, radius), still fused."""
+    o = np.full((n[0], n[1], n[2]), np.float32(-9.0), np.float32); ca, sa = math.cos(az), math.sin(az); zm, hh = 0.5 * (z0 + z1), 0.5 * (z1 - z0)
+    for i in prange(n[0]):
+        for j in range(n[1]):
+            x, y = lo[0] + i * h - at[0], lo[1] + j * h - at[1]; s, u = x * ca + y * sa, -x * sa + y * ca
+            if abs(s) > 2.5 * w + 1 or abs(u) > reach: continue
+            for k in range(n[2]):
+                z = lo[2] + k * h; t = (z - zm) / hh
+                if abs(t) > 1.8: continue
+                a, b, c = x * 0.9, y * 0.9, z * 0.9; m = 0.16 * vnoise(a, b, c, seed) + 0.06 * vnoise(2.3 * a, 2.3 * b, 2.3 * c, seed + 1)
+                half = 0.5 * w * (1 + 0.16 * (u / 1.5) ** 2) * (1 - 0.10 * t); q = (abs((s - lop * t) / half) ** 2.8 + abs(t) ** 2.8) ** (1 / 2.8); f = (1 - q) * min(half, hh) + m * min(1.0, 0.4 + abs(u))
+                for e in range(len(B)): f = smin(f, math.sqrt((s - B[e, 0]) ** 2 + (u - B[e, 1]) ** 2 + ((z - B[e, 2]) * 1.15) ** 2) - B[e, 3] * (1 + 0.25 * m / 0.16), 0.08)
+                o[i, j, k] = f
+    return o
 
 
 @njit(parallel=True, cache=True, fastmath=True)
@@ -143,6 +165,55 @@ def _cut(d, big, lab, C, N, on, lo, h, keep, fill, seed):
                 gx, gy, gz = G.grad(big, float(i), float(j), float(k), 1.0); t = min(max((gx * N[b, 0] + gy * N[b, 1] + gz * N[b, 2] - 0.75) / 0.2, 0.0), 1.0)
                 o[i, j, k] = max(min(d[i, j, k] + fill * t, f), d[i, j, k] - keep); young[i, j, k] = t
     return o, young
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def seams(d, lo, h, own, size, tall, seed, bx, by, near):
+    """How far (m) every cell near the surface lies from the closest joint of its block (the same power cells as _joint). 9 = not near the surface."""
+    o = np.full(d.shape, np.float32(9.0), np.float32)
+    for i in prange(d.shape[0]):
+        for j in range(d.shape[1]):
+            for k in range(d.shape[2]):
+                if abs(d[i, j, k]) > near: continue
+                x, y, z, c = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h, own[i, j, k]
+                x += 0.05 * vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 7); y += 0.05 * vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 8); z += 0.03 * vnoise(x * 3.1, y * 3.1, z * 3.1, seed + 9)   # a crack wanders
+                yaw = _h(c, 1, 0, seed) * 6.283; dip = (0.05 + 0.13 * _h(c, 2, 0, seed)) if bx > 8 else 0.0; az = _h(c, 3, 0, seed) * 6.283; dx, dy = (dip * math.cos(az), dip * math.sin(az)) if bx > 8 else (-bx, -by)
+                cy, sy = math.cos(yaw), math.sin(yaw); u, v, w = (x * cy + y * sy) / size, (-x * sy + y * cy) / size, (z + dx * x + dy * y) / tall
+                iu, iv, iw = int(math.floor(u)), int(math.floor(v)), int(math.floor(w)); t = c * 131 + seed; g1 = g2 = 1e9; a1 = b1 = c1 = a2 = b2 = c2 = 0.0
+                for p in range(iu - 1, iu + 2):
+                    for q in range(iv - 1, iv + 2):
+                        for r in range(iw - 1, iw + 2):
+                            su, sv, sw = p + 0.12 + 0.76 * _h(p, q, r, t), q + 0.12 + 0.76 * _h(p, q, r, t + 1), r + 0.2 + 0.6 * _h(p, q, r, t + 2)
+                            g = (u - su) ** 2 + (v - sv) ** 2 + (w - sw) ** 2 - 0.45 * _h(p, q, r, t + 3)
+                            if g < g1: g2 = g1; a2 = a1; b2 = b1; c2 = c1; g1 = g; a1 = su; b1 = sv; c1 = sw
+                            elif g < g2: g2 = g; a2 = su; b2 = sv; c2 = sw
+                o[i, j, k] = (g2 - g1) / (2 * math.sqrt(((a1 - a2) / size) ** 2 + ((b1 - b2) / size) ** 2 + ((c1 - c2) / tall) ** 2) + 1e-6)
+    return o
+
+
+@njit(parallel=True, cache=True, fastmath=True)
+def pits(d, lo, h, bare, edge, sizes, seed):
+    """Step 6c. How deep (0..1 of its own width) the sea has dissolved a cell near the surface: one round scoop per cell of each size where the stone is
+    bare (0..1), most along edges, in runs a hand to an arm long. Fewer and smaller scoops as it closes, never shallow ghosts; scoops that meet share a sharp rib. Returns metres."""
+    o = np.zeros(d.shape, np.float32)
+    for i in prange(d.shape[0]):
+        for j in range(d.shape[1]):
+            for k in range(d.shape[2]):
+                if abs(d[i, j, k]) > 0.12 or bare[i, j, k] < 0.05: continue
+                x, y, z = lo[0] + i * h, lo[1] + j * h, lo[2] + k * h; t = bare[i, j, k] * min(max(0.12 + 0.75 * edge[i, j, k] + 0.9 * vnoise(x * 2.1, y * 2.1, z * 2.1, seed), 0.0), 1.0)
+                if t < 0.05: continue
+                x += 0.03 * vnoise(x * 6, y * 6, z * 6, seed + 1); y += 0.03 * vnoise(x * 6, y * 6, z * 6, seed + 2); z = 1.3 * z + 0.02 * vnoise(x * 6, y * 6, z * 6, seed + 3); m = 0.0
+                for n in range(len(sizes)):
+                    a = sizes[n]; u, v, w = x / a, y / a, z / a; iu, iv, iw = int(math.floor(u)), int(math.floor(v)), int(math.floor(w)); q0 = seed + 40 * n
+                    for p in range(iu - 1, iu + 2):
+                        for q in range(iv - 1, iv + 2):
+                            for r in range(iw - 1, iw + 2):
+                                grown = min((0.85 * t - _h(p, q, r, q0 + 13)) / 0.25, 1.0)
+                                if grown <= 0.15: continue
+                                R = (0.30 + 0.32 * _h(p, q, r, q0 + 14)) * math.sqrt(grown); e = ((u - p - _h(p, q, r, q0 + 10)) ** 2 + (v - q - _h(p, q, r, q0 + 11)) ** 2 + (w - r - _h(p, q, r, q0 + 12)) ** 2) / (R * R)
+                                if e < 1: m = max(m, a * R * (1 - e))
+                o[i, j, k] = m
+    return o
 
 
 def blocks_off(d, lo, h, own, A, j, seed, dip=None, tops=False):
@@ -268,10 +339,16 @@ def grow(rec, seed, h=0.02, log=print):
     # a living coral shields the rock it stands on: under each seat the bed itself is still there (the bed only: the sea still works below it, and over the coral it must, or a post is left standing on its shoulder)
     shield = np.zeros(d.shape, np.float32)
     for s in seats: shield = np.maximum(shield, np.clip(1.6 - np.hypot(gx - s['at'][0], gy - s['at'][1]) / (s.get('r', 0.2 * times) + 0.06), 0, 1)[:, :, None] * np.clip((zz - s['z'] + 0.17) / 0.06, 0, 1)[None, None, :] * np.clip((s['z'] + 0.06 - zz) / 0.04, 0, 1)[None, None, :])
+    for v in rec.get('gates', []):   # the lintel is the bed that lasted: the stand of the sea did not cut through it, or there would be no arch
+        x, y = gx - v['at'][0], gy - v['at'][1]; a = math.radians(v['az']); q = np.clip(1.6 - np.abs(x * math.cos(a) + y * math.sin(a)) / (0.8 * v['w']), 0, 1) * (np.abs(-x * math.sin(a) + y * math.cos(a)) < v.get('reach', 2.0))
+        loss = loss * (1 - 0.9 * q[:, :, None] * np.clip((zz - v['z'][1] + 0.25) / 0.2, 0, 1)[None, None, :]).astype(np.float32)
     loss = loss * (1 - shield)
     ang = np.arctan2(*np.meshgrid(lo[1] + np.arange(n[1]) * h, lo[0] + np.arange(n[0]) * h)); open_ = 0.35 + 0.65 * (0.5 + 0.5 * np.cos(ang - math.radians(u['az']))) ** 2
     pack = np.clip((zz - 0.35) / 0.2, 0.12, 1)[None, None, :].astype(np.float32)   # near the sand scour packs the hollows again: undersides open only higher up
     d = G.redistance(d - loss, h, 0.4); lost = loss.astype(np.float32)
+    for q, v in enumerate(rec.get('gates', [])):   # a fin with a soft heart: the sea opens it from both sides, and its joints finish the walls
+        t = gate(lo, h, n, np.array(v['at'], float), math.radians(v['az']), v['w'], v['z'][0], v['z'][1], v.get('lop', 0.0), v.get('reach', 2.0), np.array(v.get('fused') or [[99, 99, 0, 0.1]], float), seed + 51 + q)
+        lost = np.maximum(lost, np.clip(0.3 + t, 0, 0.3)); d = G.redistance(np.minimum(d, -t), h, 0.4)
     for q in range(3):
         l = (1 - shield) * rec.get('hollow', 0.05) * np.clip(shade_under(d, h, 0.7) - 0.15, 0, 1) * open_[:, :, None].astype(np.float32) * np.clip((body - 0.22) / 0.2, 0, 1) * pack; lost += 2 * l * (np.abs(d) < 0.1); d = G.redistance(d - l, h, 0.4)
     whole = d; d, fresh, nb = blocks_off(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), G.blur(lost, max(1, int(round(0.04 / h)))), j, seed + 21, dip if bed else None); keep = np.maximum(shield, 1 - low[None, None, :]); d = d * (1 - keep) + whole * keep; log('%d blocks gone' % nb)
@@ -307,13 +384,26 @@ def grow(rec, seed, h=0.02, log=print):
     d = G.wear(d.astype(np.float32), rate.astype(np.float32), h, st(rec.get('wear_m', 0.045)), True); d = G.wear(d, rate.astype(np.float32), h, st(rec.get('fill_m', 0.008)), False)
     d = G.wear(d, (h * h / 7) * (1 - low)[None, None, :] * (1 - held), h, st(rec.get('scour_m', 0.07)), False)   # the moving sand: the foot swells out of it in broad worn forms
     d = G.redistance(lane(d, 0.03), h, 0.4); log('wear %.1f s' % (time.time() - t0))   # wear fills a narrow bay of the outline too: the lane keeps it open
+    # 6b. joints open where the rock over them pulls and borers work: under ledges and low on the walls, each for half a metre or so, then shut again
+    crack = np.zeros(d.shape, np.float32); v = rec.get('cracks')
+    if v:
+        e = seams(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), j.get('size', 0.62), j.get('tall', 0.36), seed + 21, *(dip if bed else (9.0, 9.0)), 0.12)
+        run = G.blur(np.random.default_rng(seed + 61).standard_normal(d.shape).astype(np.float32), max(2, int(round(0.22 / h)))); run /= run.std() + 1e-9
+        m = np.clip((shade_under(d, h, 0.7) - v.get('from', 0.28)) / 0.3, 0, 1) * np.clip(0.9 * run - 0.1, 0, 1) * np.clip((zz - sand - 0.04) / 0.1, 0, 1)[None, None, :] * (1 - np.clip(shield, 0, 1)); m = G.blur(m.astype(np.float32), max(1, int(round(0.04 / h))))
+        crack = (m * np.exp(-(e / (v['wide'] * (0.5 + 0.5 * m) + 0.3 * h)) ** 2)).astype(np.float32); d = G.redistance(d - v['deep'] * crack, h, 0.4); log('cracks %.1f s' % (time.time() - t0))
+    # 6c. the sea dissolves the stone where it is bare and lit from the side: along the ledges' edges and down the walls below them, in runs. Tops are grazed and grown over, deep hollows are still
+    v = rec.get('pits')
+    if v:
+        soft = G.blur(G.blur(d, max(1, int(round(0.09 / h)))), max(1, int(round(0.05 / h)))); edge = np.clip(-soft / 0.035, 0, 1); gz = np.gradient(G.blur(d, 2), h, axis=2); up = np.clip(-gz, -1, 1)
+        bare = np.clip((0.80 - up) / 0.25, 0, 1) * np.clip((shade_under(d, h, 0.7) - 0.75) / -0.25, 0, 1) * np.clip((0.75 - shield) / 0.3, 0, 1) * np.clip((zz - sand - 0.02) / 0.15, 0, 1)[None, None, :]
+        H = pits(d, lo, h, bare.astype(np.float32), edge.astype(np.float32), np.array(v.get('sizes', [0.30, 0.17, 0.10])), seed + 300); d = G.redistance(d - v['deep'] * H, h, 0.4); log('pits %.1f s: %.0f %% of the skin' % (time.time() - t0, 100 * (H[np.abs(d) < h] > 0.01).mean()))
     # 7. small life and small loss, gathered where each of them really happens
     d, small = gather(d, lo, h, rec, rng, seed); log('small %.1f s: %s' % (time.time() - t0, small))
     d = G.wear(d, np.full(d.shape, h * h / 7, np.float32), h, st(0.012), True); d = G.redistance(d, h, 0.4)
     lip = 0.5 * rec.get('lip', 0.06); thin = G.redistance(d - lip, h, 0.4) + lip; d = G.redistance(one_body(np.minimum(d, thin + 0.012), h), h, 0.4); d[:, :, 0] = -h   # skins and splinters thinner than `lip` do not last a season
     # a wing too thin for its reach snaps off (Unreal-era arch rule, islets.js minThick): what a ball of half `snap` cannot enter goes, down to 4 cm from what it can; ordinary edges lose less than that and stay crisp
     ball = 0.5 * rec.get('snap', 0); stout = G.redistance(np.minimum(d, G.redistance(d - ball, h, 0.5) + ball + 0.04), h, 0.4); held3 = np.clip(shield * 2, 0, 1); d = np.where(held3 > 0.5, d, stout).astype(np.float32); d = G.redistance(one_body(d, h), h, 0.4); d[:, :, 0] = -h
-    return dict(d=d, lo=lo, h=h, owner=O, young=young, cols=np.array(cols), clone=np.array(clone))
+    return dict(d=d, lo=lo, h=h, owner=O, young=young, crack=crack, cols=np.array(cols), clone=np.array(clone))
 
 
 def one_body(d, h):
