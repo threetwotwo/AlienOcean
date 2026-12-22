@@ -26,5 +26,8 @@ cases = [("good", good, []),
          ("lens in a rock", frame(("rock", 0, .7, 0, 1, .4), ("coral", 0, .1, 0, .5, .4)), ["BLOCKED"]),
          ("flat pavement is floor", frame(("rock", 0, 1, .75, 1, None)), ["EMPTY", "FLAT"])]
 bad = [(n, r["faults"], w) for n, r, w in cases if r["faults"] != w]
+m = np.zeros((108, 192, 3), np.uint8); m[:54] = (90, 200, 190); m[54:] = R.COL["sand"]     # the lit sea stands in the mask: refused, not measured
+try: R.measure(m, np.full((108, 192), 255, np.uint8), V | {"name": "planted"}); bad.append(("sea in the mask", "measured", "refused"))
+except SystemExit: pass
 for b in bad: print("FAIL", *b)
-print("RESULT", "FAIL" if bad else "PASS", len(cases), "frames"); sys.exit(bool(bad))
+print("RESULT", "FAIL" if bad else "PASS", len(cases) + 1, "frames"); sys.exit(bool(bad))
