@@ -18,6 +18,7 @@ uniform int movers = 0;
 uniform float thin_start = 6.0;       // m: beyond this fewer, wider leaves
 uniform float thin_end = 26.0;
 uniform float thin_min = 0.125;        // the share of leaves left at thin_end
+uniform float thin_pow = 0.0;         // above 0 (the big outer beds, adapters/godot/meadow_beds.gd): (thin_start / distance) ^ this instead, so there are as many leaves on the same piece of screen however far off; a lens that looks closer brings them nearer
 uniform float edge_share = 0.35;      // a leaf is a shallow channel, not a sheet: seen edge-on it still shows this share of its width
 uniform float min_px = 1.5;           // no leaf is drawn thinner than this many pixels, also seen edge-on
 uniform float foot_share = 0.14;       // the share of its lean a leaf already has where it leaves the sand
@@ -78,8 +79,9 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	bool ortho = proj[3][3] > 0.5;                                 // the sea floor map's and the shade map's cameras: no distance
 	float dist = length(root - eye);
 	o.far = ortho ? 0.0 : smoothstep(thin_start, thin_end, dist);
-	float k = mix(1.0, thin_min, o.far);
-	float keep = step(rank_of(ph), k);
+	float k = thin_pow > 0.0 && !ortho ? clamp(pow(thin_start * max(0.7 * abs(proj[1][1]), 1.0) / max(dist, 0.01), thin_pow), thin_min, 1.0) : mix(1.0, thin_min, o.far);
+	float rank = rank_of(ph), slim = thin_pow > 0.0 ? clamp(6.0 - 5.0 * rank / k, 0.0, 1.0) : 1.0;      // the next ones to go grow narrow first (over the last fifth), so none blinks out
+	float keep = thin_pow > 0.0 ? step(1e-3, slim) : step(rank, k);
 	vec2 foot = leans.xy, tip = leans.zw, d0 = vec2(0.0), d1 = vec2(0.0);
 	float stiff = 0.75 + 0.5 * hash11(ph * 2.71);
 	if (sway_tau > 0.0) sway2(root.xz, sway_ago(time), stiff_lo / stiff, sway_tau / stiff, d0, d1);
@@ -135,11 +137,11 @@ Leaf ribbon_leaf(mat4 mm, vec4 leans, float ph, float h, float u, float profile,
 	o.across = a0 * cos(tw) + n0 * sin(tw);
 	o.up = cross(o.across, t);
 	float px = (ortho ? 1.0 : dist) * 2.0 / (abs(proj[1][1]) * vh);
-	float hw = 0.5 * W * profile * pow(k, -0.75);
+	float hw = 0.5 * W * profile * pow(k, -0.75) * slim;
 	vec3 wp = root + c + o.across * (u * hw);
 	// never thinner than min_px, also edge-on: pushed out along the screen
 	vec3 sp = cross(t, ortho ? vec3(0.0, -1.0, 0.0) : normalize(wp - eye)); float sl = length(sp);
-	if (sl > 1e-3) { sp /= sl; float pr = dot(o.across, sp) * hw, need = max(0.5 * min_px * px * min(profile * 1.5, 1.0), edge_share * hw); wp += sp * (sign(pr) * max(need - abs(pr), 0.0)) * u; }
+	if (sl > 1e-3) { sp /= sl; float pr = dot(o.across, sp) * hw, need = max(0.5 * min_px * px * min(profile * 1.5, 1.0) * slim, edge_share * hw); wp += sp * (sign(pr) * max(need - abs(pr), 0.0)) * u; }
 	o.p = keep < 0.5 ? root : wp;
 	o.y = c.y;
 	return o;

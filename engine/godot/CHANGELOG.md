@@ -34,6 +34,16 @@
   Not passed: the scripted visit is 3.9 min against our guess of 4 (the script knows the way).
 - sandbox_check SB1: a test may name the sandbox whose id is in its file name (was: only the aquarium's).
 
+## 0.6.0-dev (22 Dec 2026, seagrass): meadows between the outer islands, and grass for any level
+- Asked by "Make the reef look good from anywhere": beds of the same seagrass among the outer islands, from its ground map (layout 0.5.1, 15 beds, 1,520 m2). tools/lagoon_dress/grow_meadow.py 0.6.0
+  grows them (`--ground map.json out.bin`): 315,465 leaves, 16 bytes each, 5.1 MB, in squares of 2 m.
+- adapters/godot/meadow_beds.gd (new) draws them. Within 4.2 m every leaf; beyond that ever fewer and wider ones, always the same number on the same piece of screen, each growing narrow before it
+  goes, so none blinks out. A lens that looks closer brings them nearer. Off the beds 11,500 triangles in the middle of 1,500 views, 57,500 in 99 of 100 (limit 60,000); inside a bed up to 300,000, accepted for now.
+- They stand on the level's own sand, keep clear of rock and coral and give way to swimmers like the garden's bed (LeafRoom, LeafMovers), and come up in 1 to 3 seconds without holding the game (5 ms a tick, the rest in threads).
+- The file names the layout it was grown for and stays shut on any other, so nothing changes in the lagoon until layout 0.5.1 is in.
+- GrassField.lie_with, open_beds: any level can have grass without meadow tiles. First use: the 30 ribbon plants of the locked garden picture, grown at the picture's own places (`--clumps`, world_dress/garden_plants.bin).
+- tests/test_meadow_beds.gd B1 to B6, planted faults "blind" and "late".
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): a leaf bends round a swimmer, it does not turn a corner
 - Up close, leaves lying over the girl broke at a sharp corner. Why: every place of a leaf was lifted off her by itself, so one place could be moved a hand's
   width while the next stayed. look/ribbon_leaf.gdshaderinc 0.5.0 lifts what lies within 8 cm up and down the leaf together, then once more close to the skin so

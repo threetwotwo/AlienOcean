@@ -469,11 +469,10 @@ func adopt_grass() -> GrassField:
 	if grass.style.has("meadow"):      # everything that swims or walks here, at its own size (leaf_movers.gd)
 		grass.movers = GrassField.LeafMovers.new(); grass.movers.actors = actors; grass.movers.schools = school_nodes; grass.movers.parts_fn["girl"] = girl.parts
 		grass.movers.parts_fn["lens"] = func(): return [] if cam == null else [[cam.global_position, cam.global_position, LENS_R]]   # no leaf is cut by the picture's edge
-	var lie: Vector3 = world_root.water.flow.mean(maxf(world_root.water.flow.depth - PlantSway.HEIGHT, 0.0))
-	grass.drift = Vector2(lie.x, lie.z).length() * float(grass.style.get("tau", 0.0))
-	if Vector2(lie.x, lie.z).length() > 1e-4: grass.comb = Vector2(lie.x, lie.z).normalized()   # the ribbons lie the way the water runs here
+	grass.lie_with(world_root.water.flow)
 	if flow_sway: _add_sway()
 	grass.adopt(lagoon)
+	if grass.style.has("meadow") and _dress != null: grass.open_beds(_dress.anchor_xform, String(_dress.manifest.get("version", "")))      # the big beds among the outer islands
 	if OS.get_environment("AO_GRASS") == "0": grass.set_enabled(false)
 	return grass
 
