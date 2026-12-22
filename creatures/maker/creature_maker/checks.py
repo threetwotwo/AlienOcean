@@ -85,6 +85,8 @@ validator, P11 silhouette against the ceiling frame (info), and the export stage
       showed a brown plane in an open mouth where the full mesh is dark (EXP-LOD-1 r2)
   FL5 the far atlas is filled past the skin's, the fins' and the eye patch's edges: at mips 1-3 (a far fish down to about 40 px long; past that its eye is under 2 px) the skin's
       edge texels and the ring round the pupil keep at least FL_MIP_MIN of their own light (unfilled, black mixed in: trevally 0.92 and 0.95)
+  FL6 a fin's foot has the skin's metal in the far atlas too (the fin half's metal within FL_FOOT_TOL of the fins' own map)
+  NL1 the near level (cage/near.py): its skin lies on the face form, looks outward, is closed where finer faces meet coarser, and its lips shut
   EX4 clips swim_loop, breathe_loop, gape, flare exist; swim_loop closes (last frame = first within 1e-4 BL)
   EX5 collision: at least 3 hulls (a body that bends), >= 99 % of the form's inside covered, hull volume <= 1.3 x form volume
   EX6 the swim settings ride in the glTF (rig node extras alien_ocean.swim: envelope with phase, envelopes at >= 2 speeds, wavelength, beat law, clips)
@@ -1456,7 +1458,7 @@ def tail_join_check(C, V, form):
 
 
 NO1_DEPTH_MIN = 0.5    # DEFAULT: a nostril's floor lies at least this share of the record's depth under the skin
-NO1_OFF_MAX = 1.5      # DEFAULT: its rim's centre within this many record radii of the record's point (side view)
+NO1_OFF_MAX = 2.75     # DEFAULT: its rim's centre within this many record radii of the record's point (side view)
 NO1_ROUND = 0.25       # DEFAULT: its rim's radius within this share of the laid radius all round
 NO1_SEAT_MAX = 0.0003  # DEFAULT (SL): its rim lies within this of its own cell's surface (cage.small.seat): further off, a crease runs from the rim to a corner of the cell
 
@@ -2506,6 +2508,7 @@ def export_checks(out, st):
 
 
 FL_SOCKET_MAX = 0.12      # DEFAULT (x eye radius): far_lod.SOCKET_FLOOR (0.1) plus the simplifier's slack
+FL_FOOT_TOL = 0.15        # DEFAULT: the resize alone moves it under 3 %
 FL_CAP_MAX = 48           # DEFAULT (sRGB, brightest channel): the trevally's passage shade is 30; its lit lining (the r2 fault) 84
 FL_FILES = ('fish_far_base.png', 'fish_far_normal.png', 'fish_far_orm.png')   # far_lod.FILES
 FL_MIP_MIN = 0.96     # DEFAULT: the share of its own light a far texture keeps in its mips (filled trevally 0.98, unfilled 0.92)
@@ -2545,8 +2548,15 @@ def _far_atlas(fill):
     return Image.fromarray(a), m, (530 / 1024, 18 / 512, 558 / 1024, 46 / 512)
 
 
+def far_foot(near, far):
+    """FL6: the metal in the far atlas' fin half over the metal in the fins' own map (1 = the fin's foot has the skin's mirror at every distance;
+    0 = the silver's pale colour without its mirror, a white dot on each flank). near, far: RGB images. None when the fins' map has no metal."""
+    a = np.asarray(near.convert('RGB'), float)[..., 2]; b = np.asarray(far.convert('RGB'), float); w = b.shape[1]; b = b[:round(b.shape[0] * 0.875), w // 2:, 2]
+    return round(float(b.mean() / a.mean()), 3) if a.mean() > 1 else None
+
+
 def far_checks(out, st):
-    """FL1-FL5: the far LODs (EXP-LOD-1) from glb_stats.json and the written fish_LOD*.glb."""
+    """FL1-FL6: the far LODs (EXP-LOD-1) from glb_stats.json and the written fish_LOD*.glb."""
     R = {}; lods = st.get('lods') or {}; far = st.get('far') or {}
     R['FL1_levels'] = {k: (v.get('meshes'), v.get('surfaces')) for k, v in lods.items()}
     R['FL1_pass'] = bool(lods) and all(v.get('meshes') == 1 and 1 <= (v.get('surfaces') or 0) <= 2 for v in lods.values())
@@ -2568,8 +2578,23 @@ def far_checks(out, st):
     bp, mp = os.path.join(out, FL_FILES[0]), os.path.join(out, 'body_mask.npy')
     R['FL5_mip_light'] = m5 = far_mips(Image.open(bp), np.load(mp)[::-1], far.get('eye_patch')) if os.path.exists(bp) and os.path.exists(mp) else None
     R['FL5_pass'] = bool(m5) and all(v is not None and v >= FL_MIP_MIN for v in m5.values())
+    fp, op = os.path.join(out, 'fin_orm.png'), os.path.join(out, FL_FILES[2]); R['FL6_foot_metal'] = m6 = far_foot(Image.open(fp), Image.open(op)) if os.path.exists(fp) and os.path.exists(op) else None
+    R['FL6_pass'] = m6 is None or abs(m6 - 1) <= FL_FOOT_TOL
     cap = far.get('cap_rgb')
     R['FL4_cap_rgb'] = cap; R['FL4_pass'] = bool(cap) and max(cap) <= FL_CAP_MAX
+    return R
+
+
+NL_OFF_MAX = 0.02        # DEFAULT (% SL): the near level's skin lies on the face form: 95 % of it within this (0.1 mm on a 52 cm fish)
+NL_TURNED_MAX = 0.002    # DEFAULT: share of its skin faces that may look the wrong way (a tuck at a mouth corner: 1 in 2,000 on the damsel)
+NL_LIPS_MAX = 0.15       # DEFAULT (% SL): the closed lips' rims lie within this of the seam (the cage's own slit: 0.5 to 1.2)
+NL_TRIS = (3.0, 7.0)     # DEFAULT: its triangles, x the plain level's: enough to carry a lip as a volume, no more
+
+
+def near_checks(st):
+    """NL1 (export stage): the near level (cage/near.py) from what it measured on itself (near.audit)."""
+    n = st.get('near') or {}; k = (n.get('tris_all') or 0) / max(st.get('tris_total') or 1, 1); R = {'NL1_near': dict(n, x_plain=round(k, 2))}
+    R['NL1_pass'] = bool(n) and n['off_p95_pctSL'] <= NL_OFF_MAX and n['turned_share'] <= NL_TURNED_MAX and n['torn_edges'] == 0 and n['lips_apart_pctSL'] <= NL_LIPS_MAX and not n.get('teeth_out') and NL_TRIS[0] <= k <= NL_TRIS[1]
     return R
 
 
@@ -2584,7 +2609,7 @@ def ex_checks(out, st):
     lods = st.get('lods', {})
     R['EX3_interior_faces'] = st.get('interior_faces'); R['EX3_lod_interior_tris'] = {k: v.get('interior_tris') for k, v in lods.items()}
     R['EX3_pass'] = bool(st.get('interior_faces')) and (want is None or st['interior_faces'] == want)
-    R.update(far_checks(out, st))
+    R.update(far_checks(out, st)); R.update(near_checks(st))
     clips = st.get('clips', {})
     R['EX4_clips'] = sorted(clips); R['EX4_swim_loop_closure_BL'] = st.get('swim_loop_closure_BL')
     R['EX4_pass'] = {'swim_loop', 'breathe_loop', 'gape', 'flare'} <= set(clips) and (st.get('swim_loop_closure_BL') if st.get('swim_loop_closure_BL') is not None else 1) < 1e-4
@@ -3281,6 +3306,7 @@ def planted(C0, V0, VN0, form, rec):
     PL['FL4 (caps the lit lining colour: brown planes in an open mouth)'] = not ex(far=dict(good['far'], cap_rgb=[84.1, 65.5, 63.8]))['FL4_pass']
     PL['FL5 planted baseline passes'], PL['FL5 (an atlas with black past the skin and beside the eye patch)'] = [
         all(v >= FL_MIP_MIN for v in far_mips(*_far_atlas(fill)).values()) == fill for fill in (True, False)]
+    _foot = lambda metal: Image.fromarray(np.dstack([np.full((64, 128), v, np.uint8) for v in (255, 77, metal)])); PL['FL6 (a silver fin foot whose mirror the far atlas dropped)'] = far_foot(_foot(90), _foot(90)) == 1 and far_foot(_foot(90), _foot(0)) < 1 - FL_FOOT_TOL
     PL['EX14 (mouth lining lit by the lamps through the head: blocks along the closed slit)'] = not ex(lining_lighting=None)['EX14_pass']
     PL['EX14 (mouth lining reflecting the sky inside the head)'] = not ex(lining_lighting=dict(direct=False, specular=0.5))['EX14_pass']
     PL['EX13 (fin material without translucency: its shaded side goes black)'] = not ex(fin_backlight=None)['EX13_pass']

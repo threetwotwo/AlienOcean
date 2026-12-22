@@ -358,7 +358,7 @@ func _run() -> void:
 			print("SKIP  S14 export %s not present (assets are gitignored; fetch per assets.lock.json)" % aid)
 		else:
 			var a: Dictionary = CM.load_species(aid)
-			var ok: bool = a.meshes.size() == 3
+			var ok: bool = a.meshes.size() in [3, 4]      # (4 = with the near level, maker cage/near.py)
 			var snout := INF; var tail := -INF
 			var m0: ArrayMesh = a.meshes[0]
 			var vs: PackedVector3Array = m0.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -385,9 +385,36 @@ func _run() -> void:
 			var g0 := float(glide[0]) / steps; var g1 := float(glide[1]) / steps
 			ok = ok and absf(a.bl_m - float(sw.body_length_m)) < 1e-4 and absf(snout) < 0.01 and absf(tail - 1.0) < 0.01 and beat_err < 1e-3
 			ok = ok and g0 >= 0.25 and g0 <= 0.6 and g1 == 0.0 and absf(ub[0] - um) < 1e-6 and absf(ub[1] - 2.0) < 1e-6
-			_add("S14", "maker export in the school: 3 LODs, body length from the glb, snout at s 0 and tail at s 1, beat at each envelope speed and the record's cruise; below U_min it beats then glides (r2)", ok,
+			_add("S14", "maker export in the school: 3 LODs (and a near level when it has one), body length from the glb, snout at s 0 and tail at s 1, beat at each envelope speed and the record's cruise; below U_min it beats then glides (r2)", ok,
 				{"bl_m": a.bl_m, "body_s_range": [snappedf(snout, 0.001), snappedf(tail, 0.001)], "beat_err_Hz": snappedf(beat_err, 0.0001), "f_at_U_rec": snappedf(f_rec, 0.0001),
 				 "glide_frac_slow": snappedf(g0, 0.01), "glide_frac_cruise": g1, "surfaces": [a.meshes[0].get_surface_count(), a.meshes[1].get_surface_count(), a.meshes[2].get_surface_count()]})
+	# S31: the near level (62k triangles) is for the few fish that fill the view: drawn over near_px on screen, held 10 % under it, never without a
+	# near file or a camera, and a mid-water fish keeps its old levels. Planted: near_px 0 draws every fish near.
+	if _want("S31"):
+		var P := func(px: float, was: int, near: bool, near_at := 450.0) -> int: return FishSchool.pick_level(px, was, 0, near, Vector2(120.0, 40.0), near_at)
+		var got31 := [P.call(500.0, 0, true), P.call(430.0, 3, true), P.call(430.0, 0, true), P.call(400.0, 3, true), P.call(500.0, 0, false), P.call(100.0, 0, true), P.call(20.0, 1, true)]
+		var planted: int = P.call(20.0, 1, true, 0.0)
+		_add("S31", "near level: over 450 px on screen, held to 409, not without a near file; 100 px and 20 px fish draw levels 1 and 2; planted near_px 0 draws a 20 px fish near", got31 == [3, 3, 0, 0, 0, 1, 2] and planted == 3, {"levels": got31, "planted": planted})
+	# S32 (22 Dec): Godot 4 hands shaders a projection whose y scale is NEGATIVE (the picture is stored upside down). A size on screen read from it
+	# without abs() is negative: from 14 to 22 Dec the fish shader took every fish, at 25 cm too, for a speck (blurred coat, flat mirror, white side
+	# fins, brown back). No shader may read it bare. Planted: a bare read is caught, a guarded one and a comment are not.
+	if _want("S32"):
+		var bare := func(code: String) -> int:
+			var n := 0
+			for l in code.split("\n"):
+				var c := l.get_slice("//", 0).replace(" ", ""); n += c.count("PROJECTION_MATRIX[1][1]") - c.count("abs(PROJECTION_MATRIX[1][1]") - c.count("INV_PROJECTION_MATRIX[1][1]")
+			return n
+		var found := []; var files := 0; var dirs := ["res://"]
+		while not dirs.is_empty():
+			var d: String = dirs.pop_back()
+			for sub in DirAccess.get_directories_at(d):
+				if not sub.begins_with(".") and sub != "assets": dirs.append(d.path_join(sub))
+			for f in DirAccess.get_files_at(d):
+				if f.get_extension() in ["gdshader", "gdshaderinc"]:
+					files += 1
+					if bare.call(FileAccess.get_file_as_string(d.path_join(f))) > 0: found.append(d.path_join(f))
+		var pl := [bare.call("float a = PROJECTION_MATRIX[1][1] * 0.5;"), bare.call("float a = abs(PROJECTION_MATRIX[1][1]);   // PROJECTION_MATRIX[1][1]")]
+		_add("S32", "no shader reads the projection's y scale without abs() (it is negative: every fish was drawn as a far speck); planted bare read caught", found.is_empty() and files > 10 and pl == [1, 0], {"shaders": files, "bare": found, "planted": pl})
 	# S20: school fish textures are clean at distance (export thread 11 Dec: the lagoon film at the game's half-res FSR1 showed
 	# speckle over the school). (a) every texture the school samples has mipmaps (the far LODs' shared atlas came in without);
 	# (b) no fin web is hashed (glTF BLEND fins are cut at BLEND_CUT). Planted: a no-mip texture and a hashed fin are caught.
@@ -516,6 +543,18 @@ func _run() -> void:
 				roll_ok = roll_ok and bl.y.dot(left) > 0.25 and bl.y.dot(b0.y) > cos(0.3) - 1e-3
 		_add("S15", "fish drawn upright for every heading and pitch, right-handed (not mirrored), rolling into the turn", worst_up > 0.999 and worst_hand > 0.999 and worst_head > 0.999 and roll_ok,
 			{"worst_up": snappedf(worst_up, 0.0001), "handedness": snappedf(worst_hand, 0.0001), "heading": snappedf(worst_head, 0.0001), "roll_into_turn": roll_ok})
+	# S30: a stopped clock (pause, photo mode, two pictures of one moment) leaves every drawn fish finite. 0 / 0 in the drawn turn rate
+	# took the whole school out of the picture for good (22 Dec, 88,000 warnings in one film)
+	if _want("S30"):
+		_new_world(); await _settle_physics()
+		var s30 := FishSchool.new(); s30.species_id = "trevally"; s30.count = 24; s30.seed_ = 7; s30.home = Vector3(0, -8, 0); s30.tethered = true
+		s30.process_mode = Node.PROCESS_MODE_DISABLED; world.add_child(s30)
+		for k in 60: s30.advance(1.0 / 60.0); s30.draw_now(0.0, 1.0 / 60.0)
+		for k in 3: s30.draw_now(0.0, 0.0)
+		s30.advance(1.0 / 60.0); s30.draw_now(0.0, 1.0 / 60.0)
+		var bad30 := 0
+		for i in 24: if not (is_finite(s30.look_yaw[i]) and is_finite(s30.look_bend[i]) and s30.drawn_heading(i).is_finite()): bad30 += 1
+		_add("S30", "a stopped clock leaves every drawn fish in the picture", bad30 == 0, {"not_finite": bad30})
 	# S16: no twitching (Gary 28 Nov: "trevally school swims funny, twitching around"). The drawn fish (what the viewer
 	# sees: heading, body bend, swim table, amplitude, steady/phrase mode) over 10 s at 60 fps, 120 trevally, drawn raw
 	# (the old look) and with the zero-twitch drawing. Measured per fish per frame: turn jerk (change of drawn turn rate,

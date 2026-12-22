@@ -27,6 +27,7 @@ var deep_hue := 0.2            # mode 3: share of green the lifted far water giv
 var deep_lift := 0.0           # mode 3: stops of lift for far under-water darks (the abyss's lifted blue under Godot's AgX)
 var teal_trim := 0.0           # mode 3: share of a blue-green pixel's green moved toward blue (look/agx_post.glsl)
 var grade_floor := 0.0         # mode 3: the grade's least weight anywhere (the eye's depth)
+var far_share := 1.0           # mode 3: the share of what distance alone brings in (the far tint and the deep darks lift); 0 = none, as in the lagoon
 var mode := 0                  # 0 AgX, 1 identity (calibration), 2 constant 0.5 (calibration),
                                # 3 grade only: everything before the tone curve (depth gain, night look, white balance, night sky, sky
                                # blue), written back in buffer units for Godot's own AgX + glow (the game default since 28 Nov)
@@ -232,7 +233,7 @@ func _render_callback(_type: int, render_data: RenderData) -> void:
 			emit_keep, emit_from, night_sky, float(mode),
 			float(size.x), float(size.y), grade_far, grade_floor,
 			bloom if glare.size() == 5 else 0.0, deep_lift if mode == 3 else bloom_thr, vignette, bloom_max,
-			bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4],
+			far_share if mode == 3 else bloom_w[0], bloom_w[1], bloom_w[2], bloom_w[3], bloom_w[4],
 			deep_stretch if mode == 3 else bloom_keep, deep_hue if mode == 3 else bloom_iso_floor, bloom_iso_k])
 		rd.buffer_update(ubo, 0, f.size() * 4, f.to_byte_array())
 		var u0 := RDUniform.new(); u0.uniform_type = RenderingDevice.UNIFORM_TYPE_IMAGE; u0.binding = 0; u0.add_id(color)

@@ -108,7 +108,10 @@ float sea_tap_off(int k, int n, float r) {          // tap k's place along the s
 // x = the pixel's island xy, Xl = its still-water point, cam = island camera, P = island pixel point.
 // 0.2.0: sea_slope_j also hands back cascades 0-1's squeeze sums (jxx, jyy, jxy) where it read them at mip 0 (jl = 1),
 // the very reads sea_foam_read's fold takes, so the foam reuses them (sea_foam_read_j) instead of reading them again.
-vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, out vec3 jc0, out vec3 jc1, out vec2 jl) {
+// lp (22 Dec, water and light thread): the shortest reach of water read, m: waves under ~2 lp are averaged out (0 = the pixel's own footprint).
+// The surface from below reads its mirror through this, so the ceiling keeps the waves' larger shapes while the net on the sand, which the
+// short waves draw, stays crisp
+vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, float lp, out vec3 jc0, out vec3 jc1, out vec2 jl) {
 	jc0 = vec3(0.0); jc1 = vec3(0.0); jl = vec2(0.0);
 	if (sea_on < 0.5 || (sea_prof & 4) != 0) return vec3(0.0, 0.0, 0.0047);
 	vec3 vr = P - cam;
@@ -119,7 +122,7 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, out vec3 jc0, o
 	float fpa = vl * pa;                                  // m across the view
 	vec2 alongv = vu.xy * (fpa / mu);
 	float alongl = length(alongv);
-	float fp = max(max(fpa, 0.25 * fpa / mu), 1e-5);
+	float fp = max(max(fpa, 0.25 * fpa / mu), max(lp, 1e-5));
 	vec3 tbw = caus_tb_weights(x);
 	float sx = 0.0, sy = 0.0, dxx = 0.0, dyy = 0.0, dxy = 0.0, vxx = 0.0, vyy = 0.0;
 	float j0xx = 1.0, j0yy = 1.0, j0xy = 0.0;
@@ -134,7 +137,7 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, out vec3 jc0, o
 			md = clamp(1.0 + SEA_MOD * (1.0 - J0m), 0.3, 2.5) * inversesqrt(1.0 + SEA_MOD * SEA_MOD * v0);
 		}
 		float gm = c >= 2 ? md * (c == 3 ? clamp(fine3, 0.0, 1.0) : 1.0) : 1.0;
-		float lod = max(log2(max(fpa, 1e-5) * 256.0 / L), 0.0);
+		float lod = max(log2(max(max(fpa, lp), 1e-5) * 256.0 / L), 0.0);
 		float tr = sea_tap_r(alongl, fpa, L);
 		int nk = sea_taps(tr);
 		float fk = 1.0 / float(nk);
@@ -192,5 +195,5 @@ vec3 sea_slope_j(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3, out vec3 jc0, o
 }
 vec3 sea_slope(vec2 x, vec2 Xl, vec3 P, vec3 cam, float fine3) {
 	vec3 j0, j1; vec2 jl;
-	return sea_slope_j(x, Xl, P, cam, fine3, j0, j1, jl);
+	return sea_slope_j(x, Xl, P, cam, fine3, 0.0, j0, j1, jl);
 }
