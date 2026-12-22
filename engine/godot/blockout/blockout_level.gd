@@ -7,6 +7,8 @@
 ##   colonies [{doing, second (what it does once it knows her), kind, species, label, at: [[x, y], ...], size, coral: [x, y, radius, height] (fish), flow_deg, params, seed}]
 ##   visitors [{doing, second, rolls, scale, species, label, route: [[x, y, z], ...], station: index, start_m, params}]
 ##   schools  [{species, at: [x, y, z], count, seed}]     the fish school sim (GameRoot.schools), a stand-in body where there is no asset
+##   lives    {seed, station, hunts, animals}: animals with wants of their own that live with the rest (blockout_lives.gd, core/m35_lives)
+##   base     another record this one adds to
 ##   items    [{species, label, what, at: [x, y, z]}]          things to take without harm that lie there from the start
 ##   spawn    {at: [x, y, z], yaw: compass degrees she faces}
 class_name BlockoutLevel
@@ -21,6 +23,8 @@ static func load_record(path: String) -> Dictionary:
 	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null: push_error("BlockoutLevel: no record at " + path); return {}
 	var rec: Dictionary = JSON.parse_string(f.get_as_text())
+	if rec.has("base"):                          # a level that is another one with something added (its own keys win)
+		var b := load_record(rec.base); b.merge(rec, true); return b
 	rec["_dir"] = path.get_base_dir()
 	return rec
 
@@ -79,6 +83,8 @@ static func build(parent: Node3D, rec: Dictionary, surface_y: float) -> Dictiona
 	for q in rec.get("items", []):               # things to take that lie there from the start
 		var n = Flake.new(); n.species = q.species; n.label = q.label; n.what = q.what; n.position = world(q.at, surface_y)
 		parent.add_child(n); out.plugs.append(n)
+	if rec.has("lives"):                         # free animals that live with the ones above (blockout_lives.gd)
+		var n = load("res://blockout/blockout_lives.gd").new(); n.setup(rec.lives, rec, out, surface_y); parent.add_child(n); out.plugs.append(n)
 	for q in rec.get("schools", []):
 		var c: Dictionary = q.duplicate(); c.erase("at"); c.home = world(q.at, surface_y); out.schools.append(c)
 	out.spawn = world(rec.spawn.at, surface_y); out.yaw = yaw_of(float(rec.spawn.yaw))
