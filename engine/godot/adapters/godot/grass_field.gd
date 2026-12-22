@@ -21,6 +21,7 @@ const TIERS := [1.0, 0.5, 0.25, 0.125]   # blade sets by distance: share of the 
 const FISH_R := 12.0                # metres from the camera: only fish this near push grass
 
 var material: ShaderMaterial
+var shade_mat: ShaderMaterial = null   # what draws the meadow into the soft shade map (style "shade")
 var tiles: Array = []               # [{src: MeshInstance3D, mmi: MultiMeshInstance3D, aabb: AABB, blades: int}]
 var stats := {"tiles": 0, "blades": 0, "src_tris": 0, "tris": 0, "build_ms": 0.0}
 var girl_fn = null                  # Callable() -> Vector3 (her centre); null = no girl
@@ -102,7 +103,7 @@ const STYLES := {
 	# ribbon (22 Dec, rebuilt from scratch): tape seagrass grown as it grows, runner, tuft, shoot, a fan of broad ribbons
 	# (tools/lagoon_dress/grow_meadow.py), each leaf a curve that arches over and hangs (look/ribbon_grass.gdshader). The tiles give the
 	# ground a meadow covers, nothing else.
-	"ribbon": {"meadow": "res://world_dress/seagrass_meadow.json", "shader": "res://look/ribbon_grass.gdshader", "tau": 5.0,
+	"ribbon": {"meadow": "res://world_dress/seagrass_meadow.json", "shader": "res://look/ribbon_grass.gdshader", "shade": "res://look/ribbon_shade.gdshader", "shade_share": 0.6, "tau": 5.0,
 		"par": {"thin_start": 6.0, "thin_end": 28.0}},
 }
 const DEFAULT_OF := {"nemo": "nemo_tile"}   # style A draws the tiles' own blades (22 Dec, won blind in key, wide and gate, both runs)
@@ -177,6 +178,9 @@ func adopt(root: Node) -> void:
 	if material == null:
 		material = ShaderMaterial.new(); material.shader = load(style.get("shader", SHADER))
 	if flow_sway: WaterSway.join(material, float(style.get("tau", SWAY_TAU)))
+	if style.has("shade") and shade_mat == null and MoverShade.ON:
+		shade_mat = ShaderMaterial.new(); shade_mat.shader = load(style.shade)
+		if flow_sway: WaterSway.join(shade_mat, float(style.get("tau", SWAY_TAU)))
 	var segs := 8 if style.has("tile_blades") else 6   # the long bent blades need two more steps to read as a curve
 	var ribbon: bool = style.has("meadow")
 	if ribbon: segs = RIBBON_NEAR.size() - 1; shares = [1.0] + TIERS
@@ -240,10 +244,14 @@ func adopt(root: Node) -> void:
 			if ti > 0: m.visibility_range_begin = thin_dist(share) + r_box
 			if ti + 1 < shares.size(): m.visibility_range_end = thin_dist(shares[ti + 1]) + r_box
 			sets.append({"mmi": m, "idx": idx})
+		var shade: MultiMeshInstance3D = null
+		if shade_mat != null:   # the leaves again, coarse and fewer (a leaf lets some light through), seen by the shade map's camera alone
+			shade = _mmi(String(mi.name) + "_shade", leaves, _tier_idx(leaves, float(style.shade_share)), blade_far, shade_mat, box)
+			shade.layers = 1 << (MoverShade.SHADE_LAYER - 1)
 		var mmi: MultiMeshInstance3D = sets[0].mmi
 		mi.visible = false
 		var src_tris: int = mi.mesh.get_faces().size() / 3
-		tiles.append({"src": mi, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false})
+		tiles.append({"src": mi, "mmi": mmi, "sets": sets, "aabb": mmi.custom_aabb, "blades": leaves.size(), "leaves": leaves, "seated": false, "shade": shade})
 		stats.tiles += 1; stats.blades += leaves.size(); stats.src_tris += src_tris; stats.tris += leaves.size() * segs * 2; _blade_tris = segs * 2
 		var gb := mmi.custom_aabb.grow(1.2)   # wide enough that a fish arriving cannot reach a blade yet (no pop)
 		_union = gb if _boxes.is_empty() else _union.merge(gb)
@@ -378,6 +386,7 @@ func _rebuild(t: Dictionary) -> void:
 		var st: Dictionary = t.sets[ti]
 		st.idx = _tier_idx(leaves, shares[ti])
 		_fill(st.mmi.multimesh, leaves, st.idx)
+	if t.get("shade") != null: _fill(t.shade.multimesh, leaves, _tier_idx(leaves, float(style.shade_share)))
 
 static func _tier_idx(leaves: Array, share: float) -> PackedInt32Array:
 	var idx := PackedInt32Array()
@@ -493,8 +502,13 @@ func set_enabled(on: bool) -> void:
 	enabled = on
 	for t in tiles:
 		for st in t.sets: st.mmi.visible = on
+		if t.get("shade") != null: t.shade.visible = on
 		t.src.visible = not on
 	if on: set_tiers(tiers_on)
+
+func _push(what: String, v: Variant) -> void:
+	material.set_shader_parameter(what, v)
+	if shade_mat != null: shade_mat.set_shader_parameter(what, v)
 
 func _process(delta: float) -> void:
 	if not enabled or material == null: return
@@ -558,7 +572,7 @@ func _process(delta: float) -> void:
 		if fw > 0.0: arr.append(Vector4(fish[i].x, fish[i].y, fish[i].z, fw))
 	while arr.size() < PUSHERS: arr.append(Vector4.ZERO)
 	arr.resize(PUSHERS)
-	material.set_shader_parameter("pushers", PackedVector4Array(arr))
+	_push("pushers", PackedVector4Array(arr))
 	# bounding sphere of the active pushers (most blades are far from all of them and skip the per-pusher loop)
 	var lo := Vector3.INF; var hi := -Vector3.INF; var rmax := 0.0
 	for v in arr:
@@ -566,8 +580,8 @@ func _process(delta: float) -> void:
 		lo = lo.min(Vector3(v.x, v.y, v.z)); hi = hi.max(Vector3(v.x, v.y, v.z)); rmax = maxf(rmax, v.w)
 	if rmax > 0.0:
 		var c := (lo + hi) * 0.5
-		material.set_shader_parameter("push_bound", Vector4(c.x, c.y, c.z, (hi - lo).length() * 0.5 + rmax))
+		_push("push_bound", Vector4(c.x, c.y, c.z, (hi - lo).length() * 0.5 + rmax))
 	else:
-		material.set_shader_parameter("push_bound", Vector4(0, -1e6, 0, 0))
+		_push("push_bound", Vector4(0, -1e6, 0, 0))
 	_measure_jitter(arr, delta)
 	stats["process_ms"] = snappedf(lerpf(float(stats.get("process_ms", 0.0)), (Time.get_ticks_usec() - tp) / 1000.0, 0.1), 0.001)

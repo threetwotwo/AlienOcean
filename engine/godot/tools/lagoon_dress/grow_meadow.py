@@ -23,7 +23,7 @@ import numpy as np
 from scipy.ndimage import gaussian_filter, distance_transform_edt, map_coordinates
 
 CELL = 0.05
-RIBBON = {"len": (0.62, 1.12), "width": 0.047, "step": 0.17, "spacing": (0.17, 0.27), "tuft_r": (0.02, 0.075)}
+RIBBON = {"len": 1.32, "width": 0.043, "step": 0.17, "spacing": (0.17, 0.27), "tuft_r": (0.02, 0.075)}
 
 
 class Field:
@@ -31,7 +31,7 @@ class Field:
         lo = pts.min(0) - 0.8; n = np.ceil((pts.max(0) + 0.8 - lo) / CELL).astype(int); s.lo = lo
         h = np.zeros(n); ij = ((pts - lo) / CELL).astype(int); np.add.at(h, (ij[:, 0], ij[:, 1]), 1)
         d = gaussian_filter(h, 0.16 / CELL) / CELL ** 2; s.h = np.clip(d / max(np.percentile(d[d > 5], 60), 1e-6), 0, 1)
-        s.inside = s.h > 0.22; s.d = distance_transform_edt(np.pad(s.inside, 1))[1:-1, 1:-1] * CELL
+        s.inside = s.h > 0.22; s.d = distance_transform_edt(np.pad(s.inside, 1))[1:-1, 1:-1] * CELL; s.off = distance_transform_edt(~s.inside) * CELL
         m = gaussian_filter(rng.standard_normal(n), 0.75 / CELL); s.mound = m / m.std()     # broad swells of the canopy, ~2.6 m
         g = np.gradient(gaussian_filter(s.d, 0.2 / CELL)); s.out = np.stack([-g[0], -g[1]], -1)
     def at(s, a, p): return float(map_coordinates(a, ((np.asarray(p) - s.lo) / CELL - 0.5)[:, None], order=1, mode='nearest')[0])
@@ -58,7 +58,7 @@ def runners(F, pts, rng):
             q, th, k = tips.pop(0)
             for turn in (0.0, 0.5, -0.5, 1.0, -1.0):            # a crowded tip turns away before it stops
                 t2 = th + turn + rng.normal(0, 0.22); s = q + RIBBON["step"] * rng.uniform(0.9, 1.35) * np.array([np.cos(t2), np.sin(t2)])
-                if F.rim(s) > 0.0 and F.at(F.h, s) > 0.2 and not near(s, max(gap(s), 0.12)): break
+                if (F.rim(s) > 0.0 or (F.at(F.off, s) < 0.4 and rng.random() < 0.3)) and not near(s, max(gap(s), 0.12)): break     # a few runners reach out over bare sand
             else: continue
             put(s, t2, k + 1); tips.append((s, t2, k + 1))
             if rng.random() < 0.35: tips.append((s, t2 + rng.choice([-1, 1]) * np.radians(rng.uniform(50, 70)), k + 1))
@@ -70,11 +70,11 @@ def grow(pts, ys, rng):
     T = runners(F, pts, rng); size = []
     for x, z, th, k in T:
         rim = min(F.rim((x, z)) / 0.9, 1.0)                     # the last 0.9 m to the rim is the young front
-        s = (0.34 + 0.66 * rim ** 0.8) * (1.0 + 0.16 * np.clip(F.at(F.mound, (x, z)), -1.6, 1.6)) * rng.choice([1.0, 0.8, 0.6], p=[0.45, 0.33, 0.22])
-        size.append(float(np.clip(s, 0.26, 1.15)))
-    lo, hi = RIBBON["len"]
+        s = (0.30 + 0.70 * rim ** 0.8) * (1.0 + 0.16 * np.clip(F.at(F.mound, (x, z)), -1.6, 1.6)) * rng.choice([1.0, 0.8, 0.6], p=[0.45, 0.33, 0.22])
+        size.append(float(np.clip(s, 0.22, 1.0)))
+    hi = RIBBON["len"]
     P = np.array([[t[0], t[1]] for t in T]); S = np.array(size)
-    top = 0.62 * (0.3 + 0.7 * S)                                 # how high a tuft of this size stands (m)
+    top = 0.74 * (0.3 + 0.7 * S)                                 # how high a tuft of this size stands (m)
     for i, (x, z, th, k) in enumerate(T):
         s = S[i]; d = np.hypot(*(P - P[i]).T); w = np.exp(-(d / 0.32) ** 2); canopy = float((w * top).sum() / w.sum())
         full = float(np.clip(w.sum() / 3.2, 0.35, 1.0))         # a lone tuft has light from the side, the middle of a meadow has not
@@ -88,12 +88,12 @@ def grow(pts, ys, rng):
             for q in range(m):
                 old = q / (m - 1.0)                                # 0 = the youngest, inside; 1 = the oldest, outside
                 side = 1.0 if q % 2 else -1.0; fan = np.array([np.cos(plane), np.sin(plane)]) * side
-                L = (lo + (hi - lo) * s) * (0.55 + 0.75 * old - 0.42 * old ** 3) * rng.uniform(0.88, 1.1)
+                L = hi * (0.36 + 0.64 * s) * (0.55 + 0.75 * old - 0.42 * old ** 3) * rng.uniform(0.88, 1.08)
                 W = RIBBON["width"] * (0.72 + 0.28 * s) * (0.74 + 0.30 * min(1.4 * old, 1.0)) * rng.uniform(0.9, 1.12)
                 foot = rad * (0.10 + 0.40 * r / 0.075) + fan * (0.05 + 0.34 * old) + outw * 0.25 * (1.0 - rim)
                 side_ = rad * rng.uniform(0.7, 1.1) + fan * (0.35 + 0.45 * old) + outw * 0.6 * (1.0 - rim) + rng.normal(0, 0.12, 2)
                 along = rng.uniform(0.55, 0.85); cross = rng.normal(0, 0.16)
-                droop = min(0.55 + 1.25 * (L / 0.95) ** 1.4 + 0.25 * old, 2.2) * rng.uniform(0.88, 1.12)     # the longer, the further over
+                droop = min(0.55 + 1.25 * (L / 1.12) ** 1.4 + 0.25 * old, 2.2) * rng.uniform(0.88, 1.12)     # the longer, the further over
                 o = c + fan * 0.006 * q
                 out.append([o[0], y, o[1], *foot, *side_, along, cross, droop, L, W, old, canopy * (0.55 + 0.45 * full), float(np.clip(0.6 * tone + 0.5 * rng.normal(), -2, 2))])
     return np.array(out), T
