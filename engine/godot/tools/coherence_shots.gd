@@ -32,6 +32,7 @@
 ##      AO_COH_LUT=<strip.png> (style A refine, 12 Dec): a palette-discipline LUT built by tools/palette_lut.py, set as the game
 ##      Environment's adjustment_color_correction (tonemap.glsl applies it last, in sRGB). A lever under test; the look thread moves
 ##      it into world_root once it passes. N*N x N strip, slice = blue along x, red within a slice, green down.
+## 0.7.1 (22 Dec): AO_COH_CAMS=<json> adds cameras of your own, [{name, at, look, fov}] in layout coordinates: a close look at one spot.
 ## 0.7.0 (22 Dec): random swimmer views (tools/roam_views.gd) in place of the authored cameras: AO_COH_ROAM="<seed>:<zone>:<n>[,...]",
 ##   zone garden | flats (AO_COH_ROAM_KEEP=1 keeps the fixed cameras in the run too). The girl (a stand-in body) is hidden: these views judge the place. AO_COH_SCAN=1 saves only
 ##   class mask + depth, 3 frames a view with the flat materials put on once, so hundreds of views can be measured
@@ -157,6 +158,9 @@ func _wait_ready() -> void:
 		all = all + rv if OS.get_environment("AO_COH_ROAM_KEEP") == "1" else rv
 		var jf := FileAccess.open(out.path_join("views.json"), FileAccess.WRITE); jf.store_string(JSON.stringify(log, " ")); jf.close()
 		print("COH roam views ", rv.size())
+	var cams := OS.get_environment("AO_COH_CAMS")
+	if cams != "":
+		for c in JSON.parse_string(FileAccess.get_file_as_string(cams)): all.append([String(c.name), "fixed", g._dress.to_world(c.at), g._dress.to_world(c.look), float(c.fov)])
 	for v in all:
 		views.append(v)   # 0.5.2: every view runs, so each is shot at the same frame (TIME, TAA jitter) as in a full run
 	want_views = want
