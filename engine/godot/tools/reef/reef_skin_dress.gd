@@ -20,6 +20,7 @@ static func _under_grid(n: Node3D, lift: Vector3, sg: Callable, lo: Array, hi: A
 	var nx := int(ceil((float(hi[0]) - float(lo[0])) / step)) + 1; var ny := int(ceil((float(hi[1]) - float(lo[1])) / step)) + 1
 	var zmin := PackedFloat32Array(); zmin.resize(nx * ny); zmin.fill(1e9); var zmax := PackedFloat32Array(); zmax.resize(nx * ny); zmax.fill(-1e9)
 	for mi in n.find_children("*", "MeshInstance3D", true, false):
+		if String(mi.name).ends_with("_shadow"): continue   # a shadow-only copy (ShadowCopy)
 		var m := mi as MeshInstance3D; var xf := m.global_transform
 		var fs := m.mesh.get_faces()     # sample every triangle at < step spacing (vertices alone leave holes under big canopy faces)
 		for t in range(0, fs.size(), 3):
