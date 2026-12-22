@@ -3,9 +3,10 @@
 ## 0.6.0-dev (22 Dec 2026, seagrass): the meadow rebuilt from scratch (AO_GRASS_STYLE=ribbon, off until it wins its blind pair)
 - Why every earlier meadow read as combed wire: one leaf stood on each point of an even field. Tape seagrass grows as a runner, tufts along it, shoots
   in a tuft, and a fan of flat ribbons in a shoot. tools/lagoon_dress/grow_meadow.py grows it that way on the ground the tiles cover
-  (world_dress/seagrass_meadow.json): 11,234 leaves, 27 mm wide and 0.86 m long at the median, low at the front, single shoots out on the sand.
+  (world_dress/seagrass_meadow.json): 15,272 leaves, 26 mm wide and 0.82 m long at the median. One slow field (about 1.5 m from swell to swell) sets
+  height, tuft size, spacing and droop together, so the top rolls and the front breaks into tongues, gaps and outlying shoots.
 - look/ribbon_grass.gdshader draws each leaf as a curve that rises from its foot, bows over by its own length and trails with the lagoon's current; the
-  foot answers the water at once, the tip late. Light is worked out from what stands over a leaf, so feet are dark and backs light at any distance.
+  foot answers the water at once, the tip late. It is folded a little along its middle and its end is a half circle whatever its length. Light is worked out from what stands over a leaf, so feet are dark and backs light at any distance.
 - The meadow stands in its own soft shade: look/ribbon_shade.gdshader draws it, coarse and at 60 %, into the shade map fish and swimmer use.
 - Moving plants shimmered because they told the engine they stood still: the sway's phase came from uniforms, and the engine's look back (for TAA) only
   turns TIME back. adapters/godot/water_sway.gd 0.2.0 now tells the shaders where TIME stands (sway_ago in look/water_sway.gdshaderinc). Measured on

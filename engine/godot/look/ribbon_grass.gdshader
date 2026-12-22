@@ -16,16 +16,16 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 
 #include "res://look/ribbon_leaf.gdshaderinc"
 
-uniform float channel = 0.55;         // how rounded a leaf's face is shaded across its width
-uniform vec3 col_root : source_color = vec3(0.13, 0.25, 0.20);
-uniform vec3 col_mid : source_color = vec3(0.26, 0.43, 0.29);     // the leaf's own green, most of its length
-uniform vec3 col_tip : source_color = vec3(0.44, 0.60, 0.40);     // the palest, on the last hand's breadth only
-uniform vec3 col_old : source_color = vec3(0.38, 0.485, 0.30);
-uniform vec3 col_through : source_color = vec3(0.375, 0.63, 0.385);   // light that has passed through a leaf
+uniform float fold = 0.42;            // the leaf is folded a little along its middle: how far each half is turned (rad)
+uniform vec3 col_root : source_color = vec3(0.20, 0.29, 0.21);     // deep in the bed: dark and greyer
+uniform vec3 col_mid : source_color = vec3(0.285, 0.42, 0.255);     // the leaf's own green, most of its length
+uniform vec3 col_tip : source_color = vec3(0.44, 0.58, 0.37);     // the palest, on the top third of what the sun reaches
+uniform vec3 col_old : source_color = vec3(0.40, 0.44, 0.25);
+uniform vec3 col_through : source_color = vec3(0.40, 0.60, 0.33);   // light that has passed through a leaf
 uniform float through_k = 1.0;
-uniform float canopy_k = 1.2;         // how fast light is lost going down into the meadow (leaf area over a point at the sand)
-uniform float sheen = 0.10;           // velvet: pale at grazing angles
-uniform float up_mix = 0.45;          // the leaf's light normal bent toward up, near; all the way to 0.85 by thin_end
+uniform float canopy_k = 1.35;         // how fast light is lost going down into the meadow (leaf area over a point at the sand)
+uniform float sheen = 0.06;           // velvet: pale at grazing angles
+uniform float up_mix = 0.28;          // the leaf's light normal bent toward up, near; all the way to 0.85 by thin_end
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 
 varying vec3 wpos;
@@ -39,7 +39,7 @@ varying float tone;
 varying float far_;
 
 void vertex() {
-	h01 = UV.y; u11 = UV.x * 2.0 - 1.0; age = INSTANCE_CUSTOM.y; tone = INSTANCE_CUSTOM.w;
+	h01 = ribbon_h(MODEL_MATRIX, UV, UV2); u11 = UV.x * 2.0 - 1.0; age = INSTANCE_CUSTOM.y; tone = INSTANCE_CUSTOM.w;
 	Leaf f = ribbon_leaf(MODEL_MATRIX, COLOR, INSTANCE_CUSTOM.x, h01, u11, UV2.x, CAMERA_POSITION_WORLD, PROJECTION_MATRIX, VIEWPORT_SIZE.y, TIME);
 	open_ = exp(-canopy_k * max(1.0 - f.y / max(INSTANCE_CUSTOM.z, 0.1), 0.0));
 	wpos = f.p; nrm = f.up; acr = f.across; far_ = f.far;
@@ -52,13 +52,14 @@ void fragment() {
 	vec3 V = normalize(CAMERA_POSITION_WORLD - wpos);
 	vec3 n = normalize(nrm), a = normalize(acr);
 	float fine = 1.0 - far_;
-	n = normalize(n + a * (u11 * channel * fine));                       // a shallow channel, not a card
+	float half_ = u11 / sqrt(u11 * u11 + 0.06);
+	n = normalize(n - a * (half_ * fold * fine));                        // folded along its middle: the light changes across it
 	n = normalize(mix(n, vec3(0.0, 1.0, 0.0), mix(up_mix, 0.85, far_)));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);                // the upper face's, for both faces (the engine turns it over on back faces)
-	vec3 c = mix(col_root, col_mid, smoothstep(0.0, 0.42, h01));
-	c = mix(c, mix(col_tip, col_old, smoothstep(0.7, 1.0, age)), 0.35 * smoothstep(0.35, 0.8, h01) + 0.65 * smoothstep(0.78, 1.0, h01));
-	c *= 1.0 + 0.10 * tone;
-	c *= 1.0 + 0.10 * fine * smoothstep(0.55, 1.0, abs(u11));            // thin margins let more light through
+	vec3 c = mix(col_root, mix(col_mid, col_old, 0.6 * smoothstep(0.6, 1.0, age)), smoothstep(0.2, 0.85, open_));
+	c = mix(c, mix(col_tip, col_old, 0.6 * smoothstep(0.6, 1.0, age)), 0.8 * smoothstep(0.62, 1.0, h01) * smoothstep(0.6, 1.0, open_));
+	c *= 1.0 + 0.13 * tone;
+	c *= 1.0 - 0.12 * fine * (1.0 - smoothstep(0.0, 0.35, abs(u11)));     // the thick middle, along the fold
 	float fu = fwidth(u11) * 4.0;
 	c *= 1.0 + 0.07 * cos(u11 * 12.566) * (1.0 - smoothstep(0.25, 1.0, fu));   // the ribs along a leaf, seen from close
 	ALBEDO = c;
@@ -82,7 +83,7 @@ void light() {
 	float nl = dot(NORMAL, LIGHT), nv = dot(NORMAL, VIEW);
 	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.12);
 	float same = smoothstep(-0.15, 0.15, nl * nv);                       // seen from the side the light falls on
-	float w = clamp((abs(nl) + 0.45) / 1.45, 0.0, 1.0);
+	float w = clamp((abs(nl) + 0.36) / 1.36, 0.0, 1.0);
 	DIFFUSE_LIGHT += lit_ * w * same;
 	DIFFUSE_LIGHT += lit_ * w * (1.0 - same) * BACKLIGHT / max(ALBEDO, vec3(1e-3)) ;
 	DIFFUSE_LIGHT += lit_ * sheen * pow(1.0 - abs(nv), 3.0) / max(ALBEDO, vec3(0.05)) * 0.5;

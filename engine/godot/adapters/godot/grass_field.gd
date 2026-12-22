@@ -139,15 +139,15 @@ func _meadow_leaves(mi: MeshInstance3D) -> Array:
 	return out
 
 ## A ribbon 1 m long and 1 m wide (scaled per leaf), flat: the shader bends it. Rows of [height share, width share], closer
-## together where it turns over (the bend grows with the square of the height), the end rounded.
-const RIBBON_NEAR := [[0.0, 0.62], [0.20, 0.92], [0.38, 1.0], [0.52, 1.0], [0.63, 1.0], [0.73, 0.99], [0.82, 0.96], [0.90, 0.90], [0.965, 0.71], [1.0, 0.18]]
-const RIBBON_FAR := [[0.0, 0.65], [0.34, 1.0], [0.56, 1.0], [0.75, 0.98], [0.91, 0.88], [1.0, 0.35]]
+## together where it turns over (the bend grows with the square of the height); a third number = that many leaf widths short of it: the round end.
+const RIBBON_NEAR := [[0.0, 0.40], [0.16, 0.80], [0.36, 1.0], [0.55, 1.0], [0.66, 1.0], [0.76, 1.0], [0.86, 0.98], [1.0, 0.95, 1.1], [1.0, 0.80, 0.52], [1.0, 0.50, 0.15], [1.0, 0.14]]
+const RIBBON_FAR := [[0.0, 0.42], [0.30, 0.94], [0.60, 1.0], [0.82, 0.98], [1.0, 0.88, 0.8], [1.0, 0.30]]
 static func ribbon_mesh(rows: Array) -> ArrayMesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in rows.size() - 1:
 		for q in [[i, 0.0], [i, 1.0], [i + 1, 0.0], [i, 1.0], [i + 1, 1.0], [i + 1, 0.0]]:
 			var h: float = rows[q[0]][0]; var w: float = rows[q[0]][1]
-			st.set_normal(Vector3(0, 0, -1)); st.set_uv(Vector2(q[1], h)); st.set_uv2(Vector2(w, 0.0)); st.add_vertex(Vector3((q[1] - 0.5) * w, h, 0.0))
+			st.set_normal(Vector3(0, 0, -1)); st.set_uv(Vector2(q[1], h)); st.set_uv2(Vector2(w, rows[q[0]][2] if rows[q[0]].size() > 2 else 0.0)); st.add_vertex(Vector3((q[1] - 0.5) * w, h, 0.0))
 	st.index()
 	return st.commit()
 

@@ -4,6 +4,8 @@
 // GrassField.ribbon_pos (tests/test_grass_jitter.gd holds the two together).
 // One instance a leaf (adapters/godot/grass_field.gd): basis x = width, basis y = length, COLOR = the lean of its foot (xy) and of its tip
 // (zw), a turn from upright in radians toward world x and z; INSTANCE_CUSTOM = phase, age 0..1, canopy height (m), tone.
+// Mesh: UV = across, height share; UV2 = width share, how far short of the end in leaf widths (the rows that round the tip, so a short
+// leaf and a long one end in the same half circle).
 #define PUSHERS 32
 uniform vec4 pushers[PUSHERS];        // xyz world, w = radius x strength (0 = unused); GrassField, every frame
 uniform vec4 push_bound = vec4(0.0, -1e6, 0.0, 0.0);
@@ -12,9 +14,10 @@ uniform float thin_end = 28.0;
 uniform float thin_min = 0.125;        // the share of leaves left at thin_end
 uniform float min_px = 1.5;           // no leaf is drawn thinner than this many pixels, also seen edge-on
 uniform float bow = 2.0;              // where along the leaf it turns over: 1 = evenly, more = nearer the tip
-uniform float twist = 0.9;            // rad: how far a leaf turns about itself, root to tip (each its own share)
+uniform float twist = 1.15;           // rad: how far a leaf turns about itself, root to tip (each its own share)
 uniform float stiff_lo = 0.6;         // s: the foot's answer to the water
 
+float ribbon_h(mat4 mm, vec2 uv, vec2 uv2) { return uv.y - uv2.y * min(length(mm[0].xyz) / length(mm[1].xyz), 0.12); }
 float hash11(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float rank_of(float phase) { return fract(phase * (61.8034 / 6.28318530718)); }   // GrassField.rank (same sum)
 vec3 dir_of(vec2 b) { float m = length(b); return vec3(m > 1e-5 ? b.x * sin(m) / m : 0.0, cos(m), m > 1e-5 ? b.y * sin(m) / m : 0.0); }
