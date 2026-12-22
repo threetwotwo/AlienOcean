@@ -1,5 +1,14 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, fish thread): a plain run draws the style A fish
+- fish/creature_school_mesh.gd style() read the AO_STYLE variable itself, so since style A became the default (PR 353, variable unset)
+  every plain run loaded the pre-flip trevally export and its light model; only renders that set AO_STYLE=nemo showed the style A
+  fish. It now takes the switch from AoStyle.current() like every other system. test_ao_style_default.gd compares the two on every
+  value of the variable. Found by the made-vs-drawn check. AO_STYLE=off still draws the old look.
+- The style A trevally is exported again (assets.lock.json, store folder r2_dec22/; the old six files stay where they were): fin rays, the
+  inside of the mouth, a smooth crown and lips, body and fin maps at 512 px per metre, and far maps filled past every edge (black mixed into
+  the mips had taken 8 % of the light off the back line and 7-12 % off the ring round the pupil). A tie with the old one at 8-12 m.
+
 ## 0.6.0-dev (22 Dec 2026, made against drawn): sea fans judged fairly, planted losses follow the level
 - After PR 419 every hand-placed coral and rock in the level is drawn with its file's own paint and shape. 12 losses leave the known list: kf_finger_4_v77,
   kf_staghorn_3_v109 and kf_table_c4_v112 are fixed; kf_brain_c4 and kf_staghorn_c3_v109 left the level with layout 0.4.27; three are reef rows.
