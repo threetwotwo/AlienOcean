@@ -293,7 +293,7 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
     from scipy.ndimage import gaussian_filter1d, median_filter
     rgba = np.asarray(Image.open(os.path.join(out, 'fin_base.png')).convert('RGBA'), float)[::-1] / 255.0; fb = rgba[..., :3]; FR = len(fb)
     lin = np.where(fb <= 0.04045, fb / 12.92, ((fb + 0.055) / 1.055) ** 2.4)
-    col, metal, rough = np.array(col, float), np.array(metal, float), np.array(rough, float); J = np.zeros(len(P)); st = {}; free = 1 - np.clip(np.zeros(len(P)) if marks is None else marks, 0, 1)
+    col, metal, rough = np.array(col, float), np.array(metal, float), np.array(rough, float); J = np.zeros(len(P)); st = {}; gr = np.array(col if ground is None else ground, float); free = 1 - np.clip(np.zeros(len(P)) if marks is None else marks, 0, 1)
     for nm in fins:
         ex = fin_exit(fins, nm, out, form, FR)
         if ex is None or not len(ex[0]): continue
@@ -312,7 +312,8 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, grou
         k = np.unique(np.linspace(0, n - 1, 96).astype(int)); q = 1 / (((P[near][:, None] - Q[k][None]) ** 2).sum(-1) + (0.02 * W) ** 2) ** 2; cf = (q / q.sum(1, keepdims=True)) @ cg[k]
         # (the mirror goes after the colour has turned: half a mirror over pale silver is a white rim)
         at = (d <= max(min(0.003, 0.2 * W), np.sort(d)[min(15, len(d) - 1)])); at = at & (free[near] > 0.8) if (at & (free[near] > 0.8)).sum() >= 8 else at; step = lambda: round(float(np.median(np.linalg.norm(lab_rows(col[near][at]) - lab_rows(cm[i][at]), axis=1))), 2)     # (against the ground the fin is drawn in at that place, its marks left out; the texels on the line itself: 0.003 SL out, a short join is already half back to the coat)
-        was = step(); J[near] = np.maximum(J[near], w); g0 = col[near] if ground is None else ground[near]; col[near] = np.clip(col[near] + (w * free[near])[:, None] * (cf - g0), 0, None); metal[near] *= 1 - w ** 3; rough[near] = rough[near] * (1 - w) + fin_rough * w; st[nm] = dict(before=was, after=step(), read=bool(np.sort(d)[min(15, len(d) - 1)] <= 0.3 * W))     # (read: the map has texels on the line; a 64 px proof map has none inside a short join)
+        was = step(); J[near] = np.maximum(J[near], w); turn = w[:, None] * (cf - gr[near]); gr[near] += turn; col[near] = np.clip(col[near] + free[near][:, None] * turn, 0, None);     # (the ground itself turns: the next fin's join, a pelvic's beside its twin, starts from it)
+        metal[near] *= 1 - w ** 3; rough[near] = rough[near] * (1 - w) + fin_rough * w; st[nm] = dict(before=was, after=step(), read=bool(np.sort(d)[min(15, len(d) - 1)] <= 0.3 * W))     # (read: the map has texels on the line; a 64 px proof map has none inside a short join)
     Image.fromarray((np.clip(rgba[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
     return col, metal, rough, J, st
 

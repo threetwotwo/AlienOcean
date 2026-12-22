@@ -2055,6 +2055,8 @@ def test_the_coat_wears_the_fins_colour_where_the_fin_leaves_it(tmp_path):
     assert np.array_equal(col[fl], grey[fl]) and metal[fl].min() == 1 and J[fl].max() == 0
     mk = np.abs(g[:, 2]) < 0.006; c2 = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {'caudal': dict(V=V, F=F, UV=UV)}, str(tmp_path), form, 0.5, marks=mk.astype(float))[0]
     assert np.array_equal(c2[mk], grey[mk]) and np.allclose(c2[~mk], col[~mk])      # the body's own marks run on to the fin
+    two = maps.join_coat(grey, np.ones(len(g)), np.full(len(g), 0.2), g, {k: dict(V=V, F=F, UV=UV) for k in ('caudal', 'caudal2')}, str(tmp_path), form, 0.5, ground=grey)[0]
+    assert np.allclose(two[end], col[end], atol=0.02)                      # two fins close together turn the ground once, not twice
 
 
 def test_ct5_measures_each_mark_by_its_own_skin_area():
