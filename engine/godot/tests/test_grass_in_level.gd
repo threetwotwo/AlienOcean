@@ -3,8 +3,9 @@
 ## been told of everything: found 22 Dec by the made-vs-drawn check, the grown reef (ReefCell) puts its colliders in over the first frames, and the
 ## first beds had by then been fitted to the rocks alone, so their blades went through the colonies beside them.
 ## L1 every bed is seated and every reef cell has its colliders in; L2 no blade passes through anything solid, at rest and half way and all the way
-## round in the lagoon's swell. Planted fault "-- early": the grass does not wait for the reef; L2 must fail.
-## Run: godot --headless --path . --script res://tests/test_grass_in_level.gd [-- early]
+## round in the lagoon's swell; L3 the same for the big meadows between the outer islands, which stand and are fitted too. Planted fault "-- early": the grass does not wait for the reef; L2 must fail. "-- post":
+## a post is put in the thick of an outer meadow after it has grown; L3 must fail.
+## Run: godot --headless --path . --script res://tests/test_grass_in_level.gd [-- early | post]
 extends SceneTree
 const TL := preload("res://adapters/godot/test_level/test_level.gd")
 var ok := true
@@ -12,12 +13,13 @@ func _initialize() -> void: _run.call_deferred()
 func _say(good: bool, name_: String, what: String) -> void: ok = ok and good; print("PASS " if good else "FAIL ", name_, " ", what)
 
 func _run() -> void:
-	var early := "early" in OS.get_cmdline_user_args()
+	var early := "early" in OS.get_cmdline_user_args(); var post := "post" in OS.get_cmdline_user_args()
 	if early and "wait_solid" in GrassField: GrassField.wait_solid = false
 	var lvl = TL.new(); root.add_child(lvl)
 	var t0 := Time.get_ticks_msec(); var full := -1; var sat := -1
 	for f in 3000:
 		await process_frame
+		if lvl.grass != null and lvl.grass.beds != null: lvl.grass.beds.keep = true; lvl.grass.beds.tick_us = 200000      # (no one swims here: fitted in seconds, not minutes)
 		if not lvl.ready_done: continue
 		if full < 0 and lvl.reef_cells.all(func(c): return c._next >= c._chunk_order.size()): full = Engine.get_physics_frames()
 		if sat < 0 and lvl.grass.tiles.all(func(t): return t.seated): sat = Engine.get_physics_frames()
@@ -36,4 +38,25 @@ func _run() -> void:
 				if h.has("collider"): bad[t.src.name] = int(bad.get(t.src.name, 0)) + 1; var q := String(h.collider.name) if h.collider is Node3D else "?"; who[q] = int(who.get(q, 0)) + 1; break
 	var sum := 0; for k in bad: sum += bad[k]
 	_say((sum == 0) != early, "L2 no blade through anything solid in the lagoon", "%s: %d of %d %s, in %s" % [" (fault early: caught)" if early and sum > 0 else "", sum, n, bad, who])
+	var b = g.beds; var past := 0
+	while b != null and not b._joined and past < 6000: await physics_frame; past += 1
+	if post and b != null:
+		var thick: Dictionary = b.squares[0]
+		for s in b.squares: if s.n > thick.n: thick = s
+		var sb := StaticBody3D.new(); sb.name = "Post"; var cs := CollisionShape3D.new(); var cy := CylinderShape3D.new(); cy.radius = 0.15; cy.height = 2.0; cs.shape = cy; sb.add_child(cs); sb.position = thick.mid + Vector3(0, thick.lo + 1.0, 0); root.add_child(sb)
+		await physics_frame; await physics_frame
+	var through := {}; var asked := 0; var stand := 0
+	if b != null: for s in b.squares:
+		if not s.has("leaves"): continue
+		stand += s.leaves.size() / 20
+		if not room.solid_near(s.mid + Vector3(0, s.lo, 0), 3.2): continue
+		for i in s.leaves.size() / 20:
+			var o: PackedFloat32Array = s.leaves; var j: int = i * 20; var L := o[j + 5]; var p := Vector3(o[j + 3], o[j + 7], o[j + 11])
+			if L == 0.0 or not room.solid_near(p, L): continue
+			asked += 1; var tip := Vector2(o[j + 14], o[j + 15]) + g.comb.normalized() * g.drift * GrassField.leaf_give(L)
+			for w in GrassField.LeafRoom.ways(tip).slice(0, GrassField.LeafRoom.SWAY):
+				var h := room._hit(p, Vector2(o[j + 12], o[j + 13]), w, Vector2(o[j + 1], o[j + 9]), Vector2(o[j + 4], o[j + 8]), L)
+				if h.has("collider"): var q := String(h.collider.name) if h.collider is Node3D else "?"; through[q] = int(through.get(q, 0)) + 1; break
+	var more := 0; for k in through: more += through[k]
+	_say(b != null and b._joined and (more == 0) != post and asked > 1000, "L3 no leaf of the outer meadows through anything solid", "%s: %d of the %d near something, in %s; %d stand, all fitted after %d ticks more; %s" % [" (fault post: caught)" if post and more > 0 else "", more, asked, through, stand, past, b.stats if b != null else "no outer meadows"])
 	quit(0 if ok else 1)

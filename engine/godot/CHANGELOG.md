@@ -1,5 +1,15 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, seagrass): a fresher green, and outer meadows that are fuller and cost less
+- The leaves' green was mixed under the dimmer light the lagoon had before #467, so in today's sun a bed seen with the sun behind the eye was pale and flat. A deeper green in the same three steps (root, middle, tip):
+  #b5d087 becomes #9ec773 inside a bed, #629b5b becomes #529252 at its front, between the locked key frame's two greens (#5d926f, #478268).
+- The meadows between the outer islands are grown again by grower 0.7.0, with the full, arching front of the lagoon's own bed: 342,183 leaves (315,465), 5.5 MB.
+- They cost about 163 draws in a middling view and up to 540: one for each 2 m square, though a square 20 m off shows a dozen leaves. From 17 m on, sixteen squares are now drawn as one patch, with the very same leaves, so nothing
+  changes on screen when a patch takes over. By a count over 3,000 random views: 47 draws and up to 139. A patch falls apart again while something swims in it. From 16 m on a leaf is two straight pieces (4 triangles for 6), within 3 pixels of its curve.
+- After each load the game asked for every outer leaf whether a rock or a coral is in its reach: 17 s of work in slices of 1.5 ms, minutes on end, and the answer was no each time. The bed file now says so ("clear", grow_meadow.py --clear)
+  and test_grass_in_level.gd L3 holds it to that: every outer leaf, every way the swell turns it, against every solid in the lagoon (planted fault: a post in the thick of a meadow). 0.4 s of work is left.
+- On a slow machine a bed that does ask could go on without an end: when a tick's time was up before the first question, nothing was asked. Each tick now gets at least one step further (test_meadow_beds.gd B6 with no time at all).
+
 ## 0.6.0-dev (22 Dec 2026, seagrass): the bed keeps its full body right up to the front
 - The meadow in front of the arch thinned out into short leaves and ticks of two or three on the sand. Now the full, arching bed comes right up to its own front, which rises and falls with the mounds inside it (a fifth to two fifths of full height), and nothing stands alone above the skyline (tools/lagoon_dress/grow_meadow.py 0.7.0, world_dress/seagrass_meadow.json grown again; same tiles, same paths of open sand).
 - Light comes into the bed from its open side over 80 cm, so the leaves at the front are not as dark as those deep inside.

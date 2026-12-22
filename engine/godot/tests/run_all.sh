@@ -285,8 +285,8 @@ for f in "" noroom noskin still; do
   "$G" --headless --path . --script res://tests/test_grass_clip.gd -- $f > "$OUT/grass_clip_$f.txt" 2>&1 || { echo "FAIL grass clip $f (see $OUT/grass_clip_$f.txt)"; rc=1; }
   echo "${f:-meadow}: $(grep -cE "^PASS" "$OUT/grass_clip_$f.txt") PASS lines"
 done
-echo "== The lagoon's own beds, as the game loads them: no blade through rock or the grown reef (planted fault: early)"
-for f in "" early; do
+echo "== The lagoon's own beds, and the outer meadows, as the game loads them: no blade through rock or the grown reef (planted faults: early, post)"
+for f in "" early post; do
   "$G" --headless --path . --script res://tests/test_grass_in_level.gd -- $f > "$OUT/grass_in_level_$f.txt" 2>&1 || { echo "FAIL grass in level $f (see $OUT/grass_in_level_$f.txt)"; rc=1; }
   echo "${f:-lagoon}: $(grep -cE "^PASS" "$OUT/grass_in_level_$f.txt") PASS lines"
 done
