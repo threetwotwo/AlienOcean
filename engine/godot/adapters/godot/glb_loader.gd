@@ -8,10 +8,14 @@ extends RefCounted
 static var lods := OS.get_environment("AO_GLB_LODS") != "0"    # AO_GLB_LODS=0: the old full-detail path (A/B tests)
 static var stats := {"meshes": 0, "lod_meshes": 0, "ms": 0.0}
 
-static func load_scene(path: String) -> Node3D:
+const GENERATE_TANGENTS := 8   # EditorSceneFormatImporter.IMPORT_GENERATE_TANGENT_ARRAYS (the constant lives in the editor only)
+
+## tangents: the piece is drawn with a normal map. A file without tangents then gets real ones (MikkTSpace, as the bake used); without the
+## flag Godot makes up a frame per vertex and the relief is read in a random direction (every v8 rock, 19-22 Dec 2026).
+static func load_scene(path: String, tangents := false) -> Node3D:
 	if not FileAccess.file_exists(path): return null
 	var doc := GLTFDocument.new(); var st := GLTFState.new()
-	if doc.append_from_file(path, st) != OK: return null
+	if doc.append_from_file(path, st, GENERATE_TANGENTS if tangents else 0) != OK: return null
 	if lods:
 		var t0 := Time.get_ticks_usec()
 		for gm in st.get_meshes():

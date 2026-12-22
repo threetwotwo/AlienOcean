@@ -10,8 +10,8 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
   contrast  fish camouflage (Gary 28 Nov: the trevally school read as sand/water from above).
           Runs: fish shown / fish hidden (shadows kept) / fish flat magenta (the mask), from tools/school_film.gd scene "above".
           LC2: the fish outline's colour contrast with the water around it, median >= --edge-min (13.5 delta E). Re-calibrated
-          29 Nov on today's coat (16.0, worst frame 15.0) and the planted fault SCHOOL_NO_BACK=1 (11.1, worst 10.4); first set
-          28 Nov at 11 (coat 12.4, fault 9.6). A floor, not a target.
+          29 Nov on that day's coat (16.0, worst frame 15.0) and a coat without its back (11.1, worst 10.4); first set
+          28 Nov at 11 (coat 12.4, fault 9.6). A floor, not a target. --fault plants fish 60 % dissolved into the water.
   flash   frame-to-frame flashes (horizon line + flashes, 28 Nov): within one burst of consecutive frames of a still view,
           no 32x32 block may spike in mean luminance by more than --flash-max (0..1) against the mean of the frames either side
           (smooth motion cancels; a one-frame pop does not). --fault plants a 0.3 spike.
@@ -32,7 +32,7 @@ All checks compare renders of the SAME moment (fixed-fps runs are deterministic:
 
 Usage:
   look_check.py ref     <new_dir> <ref_dir> [--de-max 3] [--save-map DIR] [--update [--only REGEX]]
-  look_check.py contrast <shown> <hidden> <mask> [--edge-min 13.5]
+  look_check.py contrast <shown> <hidden> <mask> [--edge-min 13.5] [--fault]
   look_check.py flash   <burst_dir> [--flash-max 0.15] [--fault]
   look_check.py coherence <shots_dir> <target.png> [--views key,gate,...] [--json out.json]
 Prints PASS/FAIL lines and a JSON line; exit 0 = pass.
@@ -119,6 +119,9 @@ def _box(x, r):
     return c[2 * r + 1:, 2 * r + 1:] - c[:-2 * r - 1, 2 * r + 1:] - c[2 * r + 1:, :-2 * r - 1] + c[:-2 * r - 1, :-2 * r - 1]
 
 
+FADE = 0.6      # LC2's planted fault: this share of every fish is the water behind it
+
+
 def contrast(a):
     """LC2 gates on the OUTLINE: camouflage is the fish's edge vanishing into what is around it. At each outline pixel, the mean
     Lab colour of the fish side of a 9 px window against the mean of the water side; median over the outline and frames.
@@ -128,9 +131,9 @@ def contrast(a):
     Re-calibrated 29 Nov (cloud, lagoon assets, main d1652d4): the exported coat now carries its own measured back, specks and mirror
     belly (grown marks #247, fin colours #256, head regions #260), so both runs rose: coat 16.0 (worst frame 15.0), fault 11.1 (worst 10.4, over the old limit 11). Limit 13.5,
     midway. A flat coat in the water model's sand albedo (countershade, silver and texture off) read 14.4, so a one-colour coat is
-    not camouflage by itself under this light; the fault stays the coat without the game's painted back. STAND-IN NOTE: that painted
-    back (creature_school_mesh.gd countershade 0.9) stands in for a one-colour export (#189); once the exported coat's own back
-    replaces it (removal: retire the shader countershade, re-approve LC1), shown = no-back and this fault needs a new form."""
+    not camouflage by itself under this light; the fault stays the coat without the game's painted back.
+    22 Dec 2026: the style A coat paints its own back, so SCHOOL_NO_BACK draws the same picture as the game's (24.7 both) and is no fault any
+    more. The fault is now the camouflage itself (--fault): every fish FADE of the way dissolved into what is behind it, whatever its coat."""
     shown, hidden, mask = (sorted(glob.glob(os.path.join(d, "f_*.png"))) for d in (a.shown, a.hidden, a.mask))
     n = min(len(shown), len(hidden), len(mask))
     if n == 0: print("FAIL LC2: no frames"); return False, []
@@ -141,12 +144,14 @@ def contrast(a):
         # the mask is where the magenta run's Lab a* rises over the fish-hidden run's
         fish = (srgb_to_lab(load(mask[k]))[..., 1] - srgb_to_lab(hid)[..., 1]) > a.mask_da
         if fish.sum() < 20: continue
-        lab = srgb_to_lab(load(shown[k])); fi = fish.astype(np.float32); r = 4
+        img = load(shown[k])
+        if a.fault: img = img + FADE * (hid - img)
+        lab = srgb_to_lab(img); fi = fish.astype(np.float32); r = 4
         nin, nout = _box(fi, r), _box(1.0 - fi, r)
         sin, sout = _box(lab * fi[..., None], r), _box(lab * (1.0 - fi)[..., None], r)
         e = (nin > 5) & (nout > 5)
         edges.append(float(np.median(np.linalg.norm(sin[e] / nin[e][:, None] - sout[e] / nout[e][:, None], axis=1))))
-        des.append(delta_e(load(shown[k]), hid)[fish]); px += int(fish.sum())
+        des.append(delta_e(img, hid)[fish]); px += int(fish.sum())
     if not edges: print("FAIL LC2: no fish in the mask frames"); return False, []
     edge = float(np.median(edges)); de = np.concatenate(des); med = float(np.median(de))
     ok = edge >= a.edge_min
@@ -372,7 +377,7 @@ def main():
     g.add_argument("--update", action="store_true"); g.add_argument("--only", default="")
     c = sp.add_parser("contrast"); [c.add_argument(x) for x in ("shown", "hidden", "mask")]
     c.add_argument("--edge-min", type=float, default=13.5)
-    c.add_argument("--samples", type=int, default=12); c.add_argument("--mask-da", type=float, default=12.0)
+    c.add_argument("--samples", type=int, default=12); c.add_argument("--mask-da", type=float, default=12.0); c.add_argument("--fault", action="store_true")
     f = sp.add_parser("flash"); f.add_argument("burst_dir"); f.add_argument("--flash-max", type=float, default=0.15)   # calibrated 28 Nov: sun glints on the water from above spike 0.09
     f.add_argument("--fault", action="store_true")
     h = sp.add_parser("coherence"); h.add_argument("shots_dir"); h.add_argument("target")

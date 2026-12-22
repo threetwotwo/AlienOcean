@@ -20,7 +20,6 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 uniform vec4 pushers[PUSHERS];
 uniform vec4 push_bound = vec4(0.0, -1e6, 0.0, 0.0);   // a sphere around every active pusher: blades outside it skip the loop        // xyz world, w = radius x strength (0 = unused); written by GrassField each frame
 uniform float sway_amp = 0.10;   // Gary 28 Nov "still read as sharp, needs more sway": doubled, slower (below)       // metres at the tip (Thalassa aMat.y scale for short grass)
-uniform float sway_tau = 0.0;   // s: > 0 = the blades answer the water's own current (look/water_sway.gdshaderinc) and come back to rest this slowly; 0 = the two fixed sines
 uniform vec2 current_dir = vec2(0.8, 0.6);
 uniform float current_lean = 0.07;    // metres of tip lean down the current
 uniform float thin_start = 4.0;       // metres: beyond this, blades thin out

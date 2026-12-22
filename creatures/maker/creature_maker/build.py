@@ -49,8 +49,8 @@ def build(record_path, out, res=2048, dense_form=True, debug=False, log=print, s
     log(f'cage verts {len(B.V)} quads {nq} tris {nt}  -> body tris {2 * nq + nt}; fins {sum(2 * len(v["F"]) for v in fins.values())} tris; rays {RAYFIT.get('tris')} tris (forks {RAYFIT.get('forks')}, budget {RAYFIT.get('budget')}, tubes on {RAYFIT.get('tubes')}); '
         f'build {time.time() - T0:.1f}s bake {t_bake:.1f}s')
     if dense_form:
-        vv, ff = form.dense_mesh()
-        np.savez(os.path.join(out, 'form_mc.npz'), V=vv, F=ff)
+        vv, ff, nn = form.dense_mesh()
+        np.savez(os.path.join(out, 'form_mc.npz'), V=vv, F=ff, N=nn)
         log(f'form mesh {len(ff)} tris')
     return B
 
