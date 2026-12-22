@@ -216,7 +216,7 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
     solid = []
     if col:   # static rock: one closed skin of the same field, exact to about a centimetre, so a coral's foot and a hand meet what is drawn (hulls stood up to 6 cm proud)
         import fast_simplification
-        cvv, cf = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - rec.get('solid_tris', 3000) / len(m.faces))); solid = [(cvv, cf)]
+        cvv, cf = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - rec.get('solid_tris', max(3000, tris // 10)) / len(m.faces))); solid = [(cvv, cf)]
     yup = lambda x: np.stack([x[:, 0], x[:, 2], -x[:, 1]], 1).astype(np.float32)
     write_glb(os.path.join(out, name + '.glb'), [dict(name=name, POSITION=yup(V), NORMAL=yup(N), TANGENT=np.c_[yup(tan[:, :3]), tan[:, 3]].astype(np.float32), TEXCOORD_0=uv.astype(np.float32), COLOR_0=np.c_[vc, np.ones(len(vc))].astype(np.float32), F=T)]
               + [dict(name=name + '_TRI', POSITION=yup(np.asarray(v)), F=np.asarray(f)) for v, f in solid])
