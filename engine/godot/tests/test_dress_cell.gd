@@ -99,6 +99,20 @@ func _tangent_checks() -> void:
 	var on := _tangent_error(true); var off := _tangent_error(false)
 	check("D9 a normal-mapped piece reads its relief along its own UVs", on < 3.0, "%.2f deg" % on)
 	check("D9 planted fault: without the flag the frame is wrong", off > 10.0, "%.1f deg" % off)
+	_coat_map_checks()
+
+## D10: a grown rock (tools/reef_rock) with a coat map draws that map; the same rock without one keeps its vertex colour.
+func _coat_map_checks() -> void:
+	var d := ProjectSettings.globalize_path(DIR + "/coat"); DirAccess.make_dir_recursive_absolute(d)
+	var im := Image.create(4, 4, false, Image.FORMAT_RGB8); im.fill(Color(0.2, 0.6, 0.9))
+	for p in ["v8_head_map", "v8_head_plain"]:
+		var f := FileAccess.open(d.path_join(p + ".glb"), FileAccess.WRITE); f.store_string("x"); f.close()
+		for k in ["N", "ORM"] + (["BC"] if p == "v8_head_map" else []): im.save_png(d.path_join("T_%s_%s.png" % [p, k]))
+	var c := DressCell.new(); c.tex_dir = "res://assets/world/worldtex"; c.baked_dir = d
+	var a := c._baked_material("v8_head_map"); var b := c._baked_material("v8_head_plain")
+	check("D10 a rock with a coat map draws the map", a != null and a.get_shader_parameter("use_bake_bc") == 1.0 and a.get_shader_parameter("bake_bc") is Texture2D)
+	check("D10 a rock without one keeps its vertex colour", b != null and b.get_shader_parameter("use_bake_bc") != 1.0)
+	c.free()
 
 func _schools_checks() -> void:
 	var man := {"name": "ts", "anchor": {"x": 10.0, "z": -4.0, "yaw_deg": 90.0}, "items": [], "schools": [
