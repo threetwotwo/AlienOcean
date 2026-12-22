@@ -226,7 +226,8 @@ def grow(rec, seed, h=0.02, log=print):
     if sit: F, O = field()
     # the footprint is the lane's: the current keeps it clear above the sand
     zz = lo[2] + np.arange(n[2]) * h; gx, gy = np.meshgrid(lo[0] + np.arange(n[0]) * h, lo[1] + np.arange(n[1]) * h, indexing='ij'); E = np.interp(np.arctan2(gy, gx) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[foot, foot[0]]) - np.hypot(gx, gy) + 0.03
-    k = 0.10; m = np.maximum(k - np.abs(F - E[:, :, None]), 0) / k; F = np.where(zz[None, None, :] > -0.1, np.minimum(F, E[:, :, None]) - m * m * k * 0.25, F).astype(np.float32)
+    def lane(F, k=0.10): m = np.maximum(k - np.abs(F - E[:, :, None]), 0) / k; return np.where(zz[None, None, :] > -0.1, np.minimum(F, E[:, :, None]) - m * m * k * 0.25, F).astype(np.float32)
+    F = lane(F)
     d = G.redistance(F, h, 0.4); log('fronts %.1f s, %d colonies' % (time.time() - t0, len(cols)))
     # 4. the undercut and the shaded undersides, paid in blocks
     u = rec['undercut']; j = rec.get('joints', {})
@@ -234,13 +235,18 @@ def grow(rec, seed, h=0.02, log=print):
     body = G.blur((d > 0).astype(np.float32), max(1, int(round(0.12 / h)))); soft = G.blur(d, max(1, int(round(0.06 / h))))
     # one stand of the sea cuts deep; a short stand ("notches") leaves a shallow line of shade under a low ledge
     loss = np.max([notch(d, soft, body, lo, h, v['z'], v['depth'], math.radians(v['az']), seed + 11 + 7 * q, 0.03, v.get('sill', 0.16), *dip, v.get('back', 0.25)) for q, v in enumerate([u] + rec.get('notches', []))], 0)
+    # a living coral shields the rock it stands on: under each seat the bed itself is still there (the bed only: the sea still works below it)
+    shield = np.zeros(d.shape, np.float32)
+    for s in seats: shield = np.maximum(shield, np.clip(1.6 - np.hypot(gx - s['at'][0], gy - s['at'][1]) / (s.get('r', 0.2) + 0.06), 0, 1)[:, :, None] * np.clip((zz - s['z'] + 0.17) / 0.06, 0, 1)[None, None, :] * (zz < s['z'] + 0.25)[None, None, :])
+    loss = loss * (1 - shield)
     ang = np.arctan2(*np.meshgrid(lo[1] + np.arange(n[1]) * h, lo[0] + np.arange(n[0]) * h)); open_ = 0.35 + 0.65 * (0.5 + 0.5 * np.cos(ang - math.radians(u['az']))) ** 2
     low = np.clip((zz - 0.35) / 0.2, 0.12, 1)[None, None, :].astype(np.float32)   # near the sand scour packs the hollows again: undersides open only higher up
     d = G.redistance(d - loss, h, 0.4); lost = loss.astype(np.float32)
     for q in range(3):
-        l = rec.get('hollow', 0.05) * np.clip(shade_under(d, h, 0.7) - 0.15, 0, 1) * open_[:, :, None].astype(np.float32) * np.clip((body - 0.22) / 0.2, 0, 1) * low; lost += 2 * l * (np.abs(d) < 0.1); d = G.redistance(d - l, h, 0.4)
-    d, fresh, nb = blocks_off(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), G.blur(lost, max(1, int(round(0.04 / h)))), j, seed + 21, dip if bed else None); log('%d blocks gone' % nb)
-    d = G.redistance(one_body(d, h), h, 0.4)
+        l = (1 - shield) * rec.get('hollow', 0.05) * np.clip(shade_under(d, h, 0.7) - 0.15, 0, 1) * open_[:, :, None].astype(np.float32) * np.clip((body - 0.22) / 0.2, 0, 1) * low; lost += 2 * l * (np.abs(d) < 0.1); d = G.redistance(d - l, h, 0.4)
+    whole = d; d, fresh, nb = blocks_off(d, lo, h, (np.array(clone)[O] if bed else O).astype(np.int64), G.blur(lost, max(1, int(round(0.04 / h)))), j, seed + 21, dip if bed else None); d = d * (1 - shield) + whole * shield; log('%d blocks gone' % nb)
+    for q in range(3): e = np.pad(d, [(1, 1) if q == w else (0, 0) for w in range(3)], 'edge'); d = (0.25 * np.take(e, range(0, d.shape[q]), q) + 0.5 * d + 0.25 * np.take(e, range(2, d.shape[q] + 2), q)).astype(np.float32)
+    d = G.redistance(one_body(d, h), h, 0.4)   # a joint is a line, not a row of cells: under one cell of smoothing takes the stitches out of the steps
     log('undercut %.1f s' % (time.time() - t0))
     # 5. break
     young = np.zeros(F.shape, np.float32); blocks = []
@@ -262,7 +268,7 @@ def grow(rec, seed, h=0.02, log=print):
         c = idx.mean(0) * h + lo; R = _rot(np.array(b.get('turn', [0.5, 0.3, 0.8]))); s = np.array(b['to'] + [0.0]); V = (idx * h + lo - c) @ R.T; s[2] = -V[:, 2].min() - b.get('sink', 0.12)
         g = _place(chunk, lo, h, c, R, s); d = np.maximum(d, g); young = np.maximum(young, np.where(np.abs(g) < 0.05, 0.6, 0)).astype(np.float32)
         log('block %.2f m3 at %s' % (len(idx) * h ** 3, b['to']))
-    d = G.redistance(d, h, 0.4)
+    d = G.redistance(lane(d, 0.03), h, 0.4)
     # 6. wear
     sh = shade_under(d, h, 0.7); young = G.blur(young, 2); rate = (h * h / 7) * np.clip(1.0 - 0.75 * sh, 0.1, 1) * np.clip(1 - 0.9 * young, 0.08, 1)
     # wear is a length: the radius an exposed edge has rounded to (m). Diffusion over t steps of h*h/7 reaches sqrt(2 t / 7) cells.

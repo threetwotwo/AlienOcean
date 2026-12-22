@@ -33,7 +33,7 @@ def mesh_of(d, lo, h, tris):
     m = trimesh.Trimesh(v + lo, t, process=True); parts = m.split(only_watertight=False); m = max(parts, key=lambda p: len(p.faces))   # loose crumbs are not part of a head
     for k in range(18):   # a pinch in the thinning leaves an edge with four faces: a few faces fewer, or another order, closes it
         v2, t2 = fast_simplification.simplify(m.vertices.astype(np.float32), m.faces.astype(np.int32), max(0.0, 1 - tris * (1 - 0.004 * (k // 3)) / len(m.faces)), agg=(3, 5, 7)[k % 3])
-        m2 = trimesh.Trimesh(v2, t2, process=True)
+        m2 = trimesh.Trimesh(np.round(v2, 5), t2, process=True); m2.update_faces(m2.nondegenerate_faces())
         if m2.is_watertight: break
     trimesh.repair.fix_normals(m2)
     return m2, dict(high=len(m.faces), dropped_parts=len(parts) - 1, tris=len(m2.faces), watertight=bool(m2.is_watertight))
@@ -116,14 +116,14 @@ def closeup(P, por, crust, bore, bite, seed):
             a = _cells(x, y, z, 0.050, seed + 30, 0.55 * t, 0.62); b = _cells(x, y, z, 0.021, seed + 40, 0.6 * t, 0.6); h -= 0.0055 * a + 0.0022 * b; c = max(0.55 * a, 0.35 * b)
         g = min(max((vnoise(x * 2.3 + 9, y * 2.3, z * 2.3, seed + 24) + 0.35) / 0.5, 0.0), 1.0) * (1 - por[i])
         if g > 0.02: h += 0.0042 * g * _knobs(x + 0.012 * vnoise(x * 11, y * 11, z * 11, seed + 27), y, z, 0.062, seed + 25)
-        # crusts run over it: lobed margins, a thin raised edge; the younger lies on the older
+        # crusts run over it: lobed margins, thinning out to nothing; the younger lies on the older
         wx = 0.05 * vnoise(x * 9, y * 9, z * 9, seed) + 0.018 * vnoise(x * 26, y * 26, z * 26, seed + 3); f = 0.0
         for q in range(len(crust)):
             u, v, w = x - crust[q, 0], y - crust[q, 1], z - crust[q, 2]; e = u * u + v * v + w * w
             if e > 2.2 * crust[q, 3] ** 2: continue
             g = crust[q, 3] * (1 + 0.9 * wx / 0.05 * 0.35) - math.sqrt(e)
             if g > 0 and (k < 0 or crust[q, 4] > crust[k, 4]): k = q; m = g
-        if k >= 0: t = min(m / 0.010, 1.0); t = t * t * (3 - 2 * t); h = h * (1 - 0.8 * t) + 0.0035 * t + 0.0012 * math.exp(-((m - 0.012) / 0.006) ** 2); c = c * (1 - 0.8 * t)
+        if k >= 0: t = min(m / 0.028, 1.0); t = t * t * (3 - 2 * t); h = h * (1 - 0.8 * t) + 0.0032 * t; c = c * (1 - 0.8 * t)   # a soft pad: a steep or raised edge reads as a line drawn on the rock
         for q in range(len(bore)):
             u, v, w = x - bore[q, 0], y - bore[q, 1], z - bore[q, 2]; r = bore[q, 3]; e = math.sqrt(u * u + v * v + w * w) / r
             if e < 1.25: t = min(max((e - 0.45) / 0.75, 0.0), 1.0); t = 1 - t * t * (3 - 2 * t); h -= 1.2 * r * t; c = max(c, t)
@@ -164,7 +164,7 @@ def coat(up, sky, ao, young, cv, own, K, M, cav, bite, lob, kind, pal, film_k):
     fl = film_k * ss(up + 0.10 * lob, 0.86, 0.95) * ss(sky, 0.5, 0.75) * (1 - ss(cv, 2, 6)); a = mix(a, c['film'], fl)       # sand settles on flat tops
     a *= (1 + own)[:, None]
     q = K >= 0; e = np.where(q, np.clip(M / 0.006, 0, 1), 0); g = np.where((kind[np.maximum(K, 0)] > 0.5)[:, None], c['crust'][None], c['crust2'][None]) * (0.80 + 0.20 * sun)[:, None] * (1 - 0.28 * deep)[:, None]
-    g = g * (1 + 0.10 * np.exp(-((M - 0.007) / 0.007) ** 2))[:, None]; a = a * (1 - 0.6 * e[:, None]) + g * 0.6 * e[:, None]
+    g = g * (1 + 0.10 * np.exp(-((M - 0.007) / 0.007) ** 2))[:, None]; a = a * (1 - 0.28 * e[:, None]) + g * 0.28 * e[:, None]
     a = a * (1 + 0.10 * ss(cv, 4, 14) * (1 - deep))[:, None]            # grazed rims are paler
     a = a * (1 - 0.5 * cav)[:, None]; return mix(a, c['bite'], 0.6 * bite), sun, deep, fl
 
@@ -179,8 +179,8 @@ def finish(g, rec, name, out, tris, res, col=True, pal=None, log=print):
     # settlers of the close-up layer: crusts in families where the light is half (walls, rims' undersides), borers in the shade
     above = Ps[:, 2] > -0.05; up = Ns[:, 2]; area = above.sum() * h * h; q = np.exp(-((LT[:, 1] - 0.28) / 0.14) ** 2) * above * (young[I[:, 0], I[:, 1], I[:, 2]] < 0.5)
     cr = [[*Ps[i], [0.20, 0.12, 0.10, 0.07, 0.06][min(n, 4)] * rng.uniform(0.75, 1.3), rng.uniform()] for f in families(Ps, q, rng, int(area * rec.get('crusts_m2', 0.5)), [2, 5], 0.24, 0.45) for n, i in enumerate(f)]
-    crust = np.array(cr or np.zeros((0, 5))); kind = rng.uniform(size=max(1, len(crust))); shy = np.clip(0.42 - LT[:, 1], 0, 0.3) * above
-    B = [[*(Ps[i] + Ns[i] * 0.1 * r), r] for f in families(Ps, shy * (up < 0.4), rng, int(area * 0.6), [5, 11], 0.08, 0.40) for i in f for r in [rng.uniform(0.004, 0.009)]]; B = np.array(B or np.zeros((0, 4)))
+    crust = np.array(cr or np.zeros((0, 5))); kind = rng.uniform(size=max(1, len(crust))); shy = np.clip(0.30 - LT[:, 1], 0, 0.3) * above
+    B = [[*(Ps[i] + Ns[i] * 0.1 * r), r] for f in families(Ps, shy * (up < 0.4), rng, int(area * 0.6), [5, 11], 0.06, 0.60) for i in f for r in [rng.uniform(0.003, 0.0065)]]; B = np.array(B or np.zeros((0, 4)))
     # a parrotfish grazes a sunlit rim in passes: a few short scrapes side by side, all running about the same way
     bites = []
     for f in families(Ps, np.clip(cv - 2.5, 0, 6) * above * (up > 0.25) * (LT[:, 1] > 0.5), rng, int(area * rec.get('grazed_m2', 1.1)), [5, 11], 0.10, 0.35):

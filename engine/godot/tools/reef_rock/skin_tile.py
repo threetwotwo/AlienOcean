@@ -34,14 +34,14 @@ def cups(size):
 
 def crusts(n):
     """settlers of different age; each spreads at its own pace, runs ahead where the rock suits it, and stops at a neighbour's edge"""
-    P = rng.uniform(0, TILE, (n, 2)); R = rng.uniform(0.020, 0.062, n) * (1 + 0.5 * (rng.random(n) > 0.8)); x, y = xx + noise(0.05, 2, 8) * 0.007 + noise(0.012, 1, 9) * 0.0012, yy + noise(0.05, 2, 10) * 0.007 + noise(0.012, 1, 11) * 0.0012
+    P = rng.uniform(0, TILE, (n, 2)); R = rng.uniform(0.012, 0.034, n) * (1 + 0.6 * (rng.random(n) > 0.75)); x, y = xx + noise(0.05, 2, 8) * 0.007 + noise(0.012, 1, 9) * 0.0012, yy + noise(0.05, 2, 10) * 0.007 + noise(0.012, 1, 11) * 0.0012
     d, o = near(P, 6, x, y); s = R[o] - d; b = np.sort(s, 1); i = np.argmax(s, 1); return s.max(1).reshape(N, N), (b[:, -1] - np.maximum(b[:, -2], 0)).reshape(N, N), o[np.arange(N * N), i].reshape(N, N), R
 
 def grow():
     wall, septa, floor = cups(0.0095); worn = ss(noise(0.10, 2, 20), -0.7, 0.5)            # 1 = walls worn flat
     h = 0.0011 * (0.55 * wall + 0.16 * septa * (1 - worn) + 0.45 * floor) * (1 - 0.72 * worn) - 0.0002 * worn
-    m, meet, who, R = crusts(46); cov = ss(m, 0.0, 0.0011); lip = np.exp(-(np.maximum(m - 0.0016, 0) / 0.0030) ** 2) * cov; seam = np.exp(-(meet / 0.0011) ** 2) * cov
-    crust = 0.0011 + 0.0009 * lip + 0.00018 * np.cos(m / 0.0042 * 2 * np.pi) * np.exp(-m / 0.018) - 0.0006 * seam + noise(0.035, 1, 30) * 0.00025
+    m, meet, who, R = crusts(34); cov = ss(m, 0.0, 0.0011); lip = np.exp(-(np.maximum(m - 0.0016, 0) / 0.0030) ** 2) * cov; seam = np.exp(-(meet / 0.0011) ** 2) * cov
+    crust = 0.0011 + 0.0009 * lip + 0.00006 * np.cos(m / 0.0042 * 2 * np.pi) * np.exp(-m / 0.018) - 0.0006 * seam + noise(0.035, 1, 30) * 0.00025
     h = h * (1 - cov) + (0.35 * blur(h, 0.004) + crust) * cov
     hole = np.zeros((N, N)); w = (1 - cov) * (0.3 + worn)                                   # borers: families, where nothing covers the rock
     for f in range(3):
