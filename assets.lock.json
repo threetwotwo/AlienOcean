@@ -801,52 +801,52 @@
   },
   {
    "path": "engine/godot/assets/look_refs/school_above_f0060.png",
-   "md5": "d4aa09bf310a94923308d29f95996008",
-   "bytes": 745164,
-   "store": "project files plans/look_refs/swell_period/",
-   "built_by": "LC1 school render, main 6bb5e98 + the swell keeps its period in the shallows (PR 412), 22 Dec, lagoon surfaces thread. Against the mirror_floor_e ref: 1 of 480 blocks at 3.05 dE (limit 3.0), a meadow edge seen through the moved swell; the six waterline refs passed (1.5-2.4) and stay"
+   "md5": "682aae2e74d260b001c019575eb0637b",
+   "bytes": 708050,
+   "store": "project files plans/look_refs/style_table_off/",
+   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_0.png",
-   "md5": "a8893b01645a426f8d98f1e94c2ad059",
-   "bytes": 664637,
-   "store": "project files plans/look_refs/floor08_default/",
-   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
+   "md5": "cfe03a340311644b2c98e94d3067c776",
+   "bytes": 622002,
+   "store": "project files plans/look_refs/style_table_off/",
+   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_1.png",
-   "md5": "cf6d26ae739436390bca459fac075aa6",
-   "bytes": 670612,
-   "store": "project files plans/look_refs/floor08_default/",
-   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
+   "md5": "6d5a71207349102a6af5ad8d32da18b9",
+   "bytes": 627972,
+   "store": "project files plans/look_refs/style_table_off/",
+   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_above_2.png",
-   "md5": "eabb8a9a84a212273f363767a33e1df4",
-   "bytes": 663931,
-   "store": "project files plans/look_refs/floor08_default/",
-   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
+   "md5": "a1036afe270ad6bd4efa87cb96b23c1d",
+   "bytes": 621551,
+   "store": "project files plans/look_refs/style_table_off/",
+   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_0.png",
-   "md5": "4917ce7dfb964299ff516926f7ae33c3",
-   "bytes": 548782,
-   "store": "project files plans/look_refs/floor08_default/",
-   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
+   "md5": "c423970232e28f1383c28b4071cd9725",
+   "bytes": 523666,
+   "store": "project files plans/look_refs/style_table_off/",
+   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_1.png",
-   "md5": "4790c4e4a873779567a601243556b0d8",
-   "bytes": 550055,
-   "store": "project files plans/look_refs/floor08_default/",
-   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
+   "md5": "4cd5ba7a90d659b1965f8c6c55141ce3",
+   "bytes": 525416,
+   "store": "project files plans/look_refs/style_table_off/",
+   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
   },
   {
    "path": "engine/godot/assets/look_refs/wl_low_behind_2.png",
-   "md5": "aa8c324bbfe52cfa33de4385f9ef5a9d",
-   "bytes": 547904,
-   "store": "project files plans/look_refs/floor08_default/",
-   "built_by": "LC1 renders of the 6 waterline frames (tests/run_look_check.sh) at 9f36f43 on main c26a288: the built floor as default (PR 409), 22 Dec, lagoon floor thread. Against the mirror_floor_e refs: up to 18.6 dE, 81-148 of 480 blocks (the light net falls on a floor with relief; the seagrass of PR 408 is in both views' ground); before/after in the store"
+   "md5": "386f844d0b8193bb4cb26ba25a5a5330",
+   "bytes": 522986,
+   "store": "project files plans/look_refs/style_table_off/",
+   "built_by": "LC1 renders of the waterline frames and the school from above on main 11cbabb with the style A colour table off (AO_STYLE_LUT default), 22 Dec, look thread. Against the last refs: waterline above up to 3.4 dE (1-3 of 480 blocks), low_behind up to 6.9 dE (267-270 blocks: the green comes out of the picture and the sky turns from teal to blue), school 6.4 dE (38 blocks); before/after in the store"
   },
   {
    "path": "engine/godot/assets/world/shells/shell_meshes.json",
