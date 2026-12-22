@@ -18,6 +18,7 @@ var cache := {}              # piece -> generated scene (template)
 var stats := {"items": 0, "tris": 0, "hulls": 0, "concave": 0, "soft": 0, "missing": []}
 var _seabed: ShaderMaterial
 var _sheet_mat: ShaderMaterial = null
+const FAN_TAU := 0.7      # s: a sea fan's horny branches are stiff, so it nods with the swell and springs back sooner than a seagrass blade (3 s)
 var _space: PhysicsDirectSpaceState3D = null
 var _excl: Array = []
 var _cam_ground := {}        # cam name -> [sand y under at, sand y under look] (seat() fills it)
@@ -229,7 +230,7 @@ func _material_for(kind: String, p := "") -> Material:
 		if ground_material: return ground_material
 		var m := _seabed.duplicate(); m.set_shader_parameter("sand_lock", 1.0); m.set_shader_parameter("skirt_k", 0.0); return m
 	if p.begins_with("kf_fan"):   # sea fans: membrane vertices (COLOR.a 0.5, kf_paint from colony.js v79 sheet) get back-light transmission
-		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0)
+		if _sheet_mat == null: _sheet_mat = _seabed.duplicate(); _sheet_mat.set_shader_parameter("sheet_k", 1.0); WaterSway.join(_sheet_mat, FAN_TAU)
 		return _sheet_mat
 	return _seabed
 
@@ -298,6 +299,8 @@ func _add(it: Dictionary, p: String) -> void:
 			for si in vis.mesh.get_surface_count(): vis.set_surface_override_material(si, mat)
 			if kind == "skirt" and seam and vis.mesh is ArrayMesh and (vis.mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_TEX_UV2) != 0:
 				vis.set_instance_shader_parameter("contact_k", 1.0)   # the skirt's UV2.x contact shade; a skirt without UV2 (older export) stays unshaded, never black
+			if mat == _sheet_mat and mat != null:
+				var vb := xf * vis.mesh.get_aabb(); vis.set_instance_shader_parameter("sway_h", maxf(vb.end.y * s, 0.05))   # its height over its foot (m)
 			holder.add_child(vis); stats.tris += vis.mesh.get_faces().size() / 3
 			if kind == "grass":   # soft volume: the tile's own box (swim-through)
 				var cs := CollisionShape3D.new(); var bx := BoxShape3D.new(); var bb: AABB = vis.mesh.get_aabb()

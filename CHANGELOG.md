@@ -9,8 +9,14 @@ day the milestone was reached.
 - Patches with straight, stepped edges on every big rock since the grey repaint of 19 Dec: the repaint wrote the files without tangents (the frame a normal map is read in), and Godot's run-time loader does not rebuild them unless asked. It made up a frame per vertex, on average 113 degrees off on head S14, so each map piece's relief pointed its own way. GlbLoader.load_scene(path, tangents) now asks for real ones (0.03 degrees off) for every piece drawn with a bake, and repaint_pieces.py keeps them in the file. All 12 v8 heads, the arch and the other baked rocks.
 - tests/test_dress_cell.gd D9 (planted fault: the same load without asking, 90 degrees off).
 
+## Sea fans sway with the grass; the trial meadow lit from the right side (22 Dec, lagoon surfaces thread, both off by default)
+- New adapters/godot/water_sway.gd: one node hands the lagoon's current to every plant material that joins it. Sea fans join (a quick, stiff nod: tau 0.7 s) beside the seagrass (3 s); hard corals stay still. AO_GRASS_FLOW=1, as before.
+- Trial meadow nemo_tile2: round strap ends, one bow along the whole leaf, no leaf seen edge-on thinner than the pixel limit. A leaf seen from its back face was lit from the warm sand below, because the engine flips its normal; both faces now take the same light (two_lit), and the green is 0.42 of what had been tuned under the wrong one.
+- Tests: jitter on nemo_tile2 with the full-length bow; test_plant_sway W6 (every joined material gets the same current and is let go).
+
 ## Corals keep their own colours at the foot (22 Dec, lagoon surfaces thread)
 - The sand film meant for rock feet was laid over the lowest 12-24 cm of every coral, up to half of a small one: a brain coral read as a pale stone and the teal finger corals vanished. Sand now settles only where a piece stands on sand (DressCell.seat asks Substrate.is_soft at the seat). In the lagoon that is the loose coral rubble; all the living corals stand on rock. Rocks are unchanged. Rule agreed with the floor thread. tests/test_dress_cell.gd D8.
+
 ## Drifting particles on the game clock (22 Dec, look thread)
 - The marine snow counted its own seconds from the moment it was made, while the girl and the fish read the water's current at the game clock (SimClock). The same wave passed them at different moments. motes.gd now reads clock.t, smoothed between ticks as the bubbles do, and stands still when the game is paused. Found by the surfaces thread.
 - tests/test_marine_snow.gd MS6: a cloud made 10 s into the game shows the water at the game's time (off by 0.0 m; the planted fault is 0.22 m off).

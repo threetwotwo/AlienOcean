@@ -4,6 +4,7 @@
 ## W2 no jitter: the tip's track sampled at 30, 60, 120 and 144 Hz with uneven frames never departs from that track, and its largest
 ##    acceleration is the swell's own; W3 the shader's sum is this one (same line in both sources, same wave count);
 ## W4 a softer blade moves further and lags more; W5 cost of one frame's uniforms.
+## W6 one node writes the same current to every material that joined (grass, fans), and lets go of them when it leaves.
 ## Run: godot --headless --path . --script res://tests/test_plant_sway.gd [-- stiff]   (fault: the spring without its lag)
 extends SceneTree
 
@@ -50,4 +51,13 @@ func _init() -> void:
 	var t0 := Time.get_ticks_usec()
 	for i in 200: s.uniforms(i * 0.1)
 	print("W5 uniforms ", (Time.get_ticks_usec() - t0) / 200.0, " us a frame")
+	var ma := ShaderMaterial.new(); ma.shader = load("res://look/seagrass.gdshader"); var mb := ShaderMaterial.new(); mb.shader = load("res://look/seabed_surface.gdshader")
+	WaterSway.join(ma, 3.0); WaterSway.join(mb, 0.7)
+	var ws := WaterSway.new(); ws.flow = f; ws.time_fn = func(): return 5.0
+	ws._process(0.0)
+	var same: bool = ma.get_shader_parameter("sway_k") == mb.get_shader_parameter("sway_k") and ma.get_shader_parameter("sway_k") == s.uniforms(5.0)[0]
+	var taus := [ma.get_shader_parameter("sway_tau"), mb.get_shader_parameter("sway_tau")]
+	ws._exit_tree(); ws.free()
+	print("W6 one current for both: ", same, ", taus ", taus, ", after it left ", mb.get_shader_parameter("sway_tau"))
+	if not same or taus != [3.0, 0.7] or float(mb.get_shader_parameter("sway_tau")) != 0.0: ok = false; print("FAIL W6")
 	print(("PASS" if ok else "FAIL") + " plant sway"); quit(0 if ok else 1)

@@ -20,7 +20,6 @@ render_mode blend_mix, cull_disabled, diffuse_lambert, specular_schlick_ggx, wor
 uniform vec4 pushers[PUSHERS];
 uniform vec4 push_bound = vec4(0.0, -1e6, 0.0, 0.0);   // a sphere around every active pusher: blades outside it skip the loop        // xyz world, w = radius x strength (0 = unused); written by GrassField each frame
 uniform float sway_amp = 0.10;   // Gary 28 Nov "still read as sharp, needs more sway": doubled, slower (below)       // metres at the tip (Thalassa aMat.y scale for short grass)
-uniform float sway_tau = 0.0;   // s: > 0 = the blades answer the water's own current (look/water_sway.gdshaderinc) and come back to rest this slowly; 0 = the two fixed sines
 uniform vec2 current_dir = vec2(0.8, 0.6);
 uniform float current_lean = 0.07;    // metres of tip lean down the current
 uniform float thin_start = 4.0;       // metres: beyond this, blades thin out
@@ -36,13 +35,15 @@ uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
 uniform float droop = 0.75;   // tape grass lies over downstream: arches, not spikes           // share of blade length the tip hangs over at rest (stiffness 1); the key frame meadow droops
 uniform vec3 backlight_tint = vec3(0.55, 0.75, 0.30);   // light through the blade (A18: looking toward the sun, gate view, this yellow tint turned the meadow tan)
 // tile blades (0.2.0, 22 Dec): 1 = each blade as the dressing tile drew it (GrassField reads tools/lagoon_dress/grass_blades.py's table):
-// it stands up at the root, turns over the first BEND_TURN of its length to its own end angle (INSTANCE_CUSTOM.z, rad) and keeps it;
+// it stands up at the root, turns over the first bend_turn of its length to its own end angle (INSTANCE_CUSTOM.z, rad) and keeps it;
 // sway and pushers turn it further, and the length is kept because the curve is integrated along the blade
 uniform float tile_blades = 0.0;
 uniform float blade_w = 0.016;        // the blade mesh's width (m) before the instance's own scale; GrassField writes it for tile blades
 uniform float up_mix = 0.72;         // how far a blade's normal is bent toward up: 1 = the meadow lights as one surface, 0 = blade by blade
 uniform float root_ao = 0.6;          // the meadow's own shade at the roots (1 = none)
-const float BEND_TURN = 0.6;          // as TURN in grass_blades.py
+uniform float bend_turn = 0.6;          // the share of its length a blade turns over (GrassField.BEND_TURN, TURN in grass_blades.py); 1 = one bow from root to tip
+uniform float two_lit = 0.0;            // 1 = a leaf's two faces take the same light (thin, lit through); 0 = a leaf seen from its back face was lit from the sand below
+uniform float edge_min = 0.0;           // 1 = a blade seen edge-on is still drawn min_px wide (it turned into a dark hair line)
 uniform float root_dust = 0.0;          // share of sand tint on the lowest ~10 % of the blade (blind A11: dark stubs on the sand)
 uniform vec3 root_dust_c : source_color = vec3(0.62, 0.60, 0.48);
 uniform float blade_var = 0.4;          // lightness spread between blades (1 -+ half of it): single leaves read apart inside a dense meadow
@@ -59,7 +60,7 @@ varying float age;
 varying vec3 tile_col;
 varying float edge_u;
 
-float bend_at(float h) { float a = 1.0 - min(h / BEND_TURN, 1.0); return 1.0 - a * a; }
+float bend_at(float h) { float a = 1.0 - min(h / bend_turn, 1.0); return 1.0 - a * a; }
 vec3 bend_dir(vec2 b, float h) { float m = length(b); float a = m * bend_at(h); return vec3(m > 1e-5 ? b * (sin(a) / m) : vec2(0.0), cos(a)); }   // tangent: xz, up
 vec3 bend_pos(vec2 b, float h) {      // integral of the tangent, 0..h (4-point Gauss)
 	return h * (0.173927 * (bend_dir(b, h * 0.069432) + bend_dir(b, h * 0.930568)) + 0.326073 * (bend_dir(b, h * 0.330009) + bend_dir(b, h * 0.669991)));
@@ -127,7 +128,15 @@ void vertex() {
 		float tw = (hash11(INSTANCE_CUSTOM.x * 5.71) - 0.5) * 0.9;               // blades twist a little about their length
 		vec3 across = normalize(vec3(side.x * cos(tw) - side.z * sin(tw), 0.0, side.x * sin(tw) + side.z * cos(tw)));
 		vec3 bp = bend_pos(bend, h01) * L; vec3 bt = bend_dir(bend, h01);
-		wp = root + bp.xzy + across * dot(VERTEX - root, side) * widen;
+		float u = dot(VERTEX - root, side);
+		wp = root + bp.xzy + across * u * widen;
+		if (edge_min > 0.5 && !ortho) {   // what is missing of min_px across the view goes on sideways to the view: none for a leaf seen flat
+			vec3 cs = cross(bt.xzy, normalize(root + bp.xzy - CAMERA_POSITION_WORLD)); float cl = length(cs);
+			if (cl > 1e-3) {
+				cs /= cl; float seen = dot(across, cs);
+				wp += cs * (seen < 0.0 ? -1.0 : 1.0) * (u / w0) * max(0.0, min_px * px - w0 * widen * abs(seen));
+			}
+		}
 		NORMAL = normalize(cross(across, bt.xzy));
 	} else {
 		float ol = length(off);
@@ -140,11 +149,14 @@ void vertex() {
 	wpos = wp;
 	VERTEX = wp;
 	// soft normal: the blade face bent toward up, so a meadow lights as a volume, not as 6 mm mirrors
-	NORMAL = normalize(mix(normalize(NORMAL), vec3(0.0, 1.0, 0.0), up_mix));   // velvet: the mass lights as one soft surface
+	vec3 nf = normalize(NORMAL);
+	if (two_lit > 0.5) nf *= nf.y / sqrt(nf.y * nf.y + 0.1);   // the face toward the light, whichever way the leaf was built; eased to nothing at upright, so a swaying leaf never flips
+	NORMAL = normalize(mix(nf, vec3(0.0, 1.0, 0.0), up_mix));   // velvet: the mass lights as one soft surface
 	PORT_VIEW(wp);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 
 void fragment() {
+	if (two_lit > 0.5 && !FRONT_FACING) NORMAL = -NORMAL;   // undo the engine's back-face flip: it turned the soft up normal down, to the warm sand
 	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
 	vec3 c = mix(col_root, col_mid, smoothstep(0.0, 0.45, h01));
 	c = mix(c, mix(col_tip, col_old, step(0.72, age)), smoothstep(0.55, 1.0, h01));
