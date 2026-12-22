@@ -49,9 +49,9 @@ func _run() -> void:
 			if tip < 0.6 or tip > 2.6: stiff += 1
 			var o: Vector3 = l[0].origin; var n := 0
 			for i in [-1, 0, 1]: for j in [-1, 0, 1]: n += int(cell.get(Vector2i(floori(o.x / 0.25) + i, floori(o.z / 0.25) + j), 0))
-			if n < 5: alone += 1
+			if n < 3: alone += 1      # a shoot is a fan of at least three
 	W.sort(); L.sort()
-	if W[W.size() / 2] < 0.028 or W[W.size() / 2] > 0.045 or L[L.size() / 2] < 0.45 or L[-1] > 1.4: off.append("width %.3f length %.2f max %.2f" % [W[W.size() / 2], L[L.size() / 2], L[-1]])
+	if W[W.size() / 2] < 0.022 or W[W.size() / 2] > 0.034 or L[L.size() / 2] < 0.7 or L[-1] > 1.6: off.append("width %.3f length %.2f max %.2f" % [W[W.size() / 2], L[L.size() / 2], L[-1]])   # the key frame lead's brief, 22 Dec: 24-28 mm, 0.9-1.1 m in the middle of a meadow; tape seagrass reaches ~1.5 m
 	if stiff > 0: off.append("%d leaves stand stiff" % stiff)
 	if alone > 0: off.append("%d leaves stand alone" % alone)
 	print("PASS" if off.is_empty() else "FAIL", " G2 ribbons: ", rg.stats.blades, " leaves, ", rg.stats.tris, " tris near, width %.0f mm, length %.2f m " % [1000.0 * W[W.size() / 2], L[L.size() / 2]], off.slice(0, 5))

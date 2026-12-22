@@ -22,8 +22,8 @@ uniform vec3 col_mid : source_color = vec3(0.27, 0.44, 0.33);     // the leaf's 
 uniform vec3 col_tip : source_color = vec3(0.45, 0.62, 0.46);     // the palest, on the last hand's breadth only
 uniform vec3 col_old : source_color = vec3(0.38, 0.50, 0.35);
 uniform vec3 col_through : source_color = vec3(0.36, 0.64, 0.44);   // light that has passed through a leaf
-uniform float through_k = 0.8;
-uniform float canopy_k = 1.5;         // how fast light is lost going down into the meadow (leaf area over a point at the sand)
+uniform float through_k = 1.0;
+uniform float canopy_k = 1.2;         // how fast light is lost going down into the meadow (leaf area over a point at the sand)
 uniform float sheen = 0.10;           // velvet: pale at grazing angles
 uniform float up_mix = 0.45;          // the leaf's light normal bent toward up, near; all the way to 0.85 by thin_end
 uniform float caustic_strength : hint_range(0.0, 3.0) = 1.0;
@@ -63,7 +63,7 @@ void fragment() {
 	c *= 1.0 + 0.07 * cos(u11 * 12.566) * (1.0 - smoothstep(0.25, 1.0, fu));   // the ribs along a leaf, seen from close
 	ALBEDO = c;
 	ROUGHNESS = 0.8; SPECULAR = 0.12;
-	AO = mix(0.42, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
+	AO = mix(0.5, 1.0, open_); AO_LIGHT_AFFECT = 0.0;
 	float z = max(water_y - wpos.y, 0.0);
 	if (water_fill_ao > 0.5) { AO = min(AO, screen_ao(SCREEN_UV)); ALBEDO *= w_fill_ratio(z, 0.8); }
 	else { EMISSION = ALBEDO * AO * w_fill(z, 0.8); AO = 0.0; }
@@ -82,7 +82,7 @@ void light() {
 	float nl = dot(NORMAL, LIGHT), nv = dot(NORMAL, VIEW);
 	vec3 lit_ = ATTENUATION * LIGHT_COLOR / PI * corr * caus / fr * mix(open_, 1.0, 0.12);
 	float same = smoothstep(-0.15, 0.15, nl * nv);                       // seen from the side the light falls on
-	float w = clamp((abs(nl) + 0.25) / 1.25, 0.0, 1.0);
+	float w = clamp((abs(nl) + 0.45) / 1.45, 0.0, 1.0);
 	DIFFUSE_LIGHT += lit_ * w * same;
 	DIFFUSE_LIGHT += lit_ * w * (1.0 - same) * BACKLIGHT / max(ALBEDO, vec3(1e-3)) ;
 	DIFFUSE_LIGHT += lit_ * sheen * pow(1.0 - abs(nv), 3.0) / max(ALBEDO, vec3(0.05)) * 0.5;

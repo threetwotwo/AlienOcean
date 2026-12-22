@@ -60,10 +60,18 @@ def runners(F, pts, rng):
             q, th, k = tips.pop(0)
             for turn in (0.0, 0.5, -0.5, 1.0, -1.0):            # a crowded tip turns away before it stops
                 t2 = th + turn + rng.normal(0, 0.22); s = q + RIBBON["step"] * rng.uniform(0.9, 1.35) * np.array([np.cos(t2), np.sin(t2)])
-                if (F.rim(s) > 0.0 or (F.at(F.off, s) < 0.8 and rng.random() < 0.75)) and not near(s, max(gap(s), 0.12) * (1.0 if F.rim(s) > 0.0 else 1.3)): break     # a few runners reach out over bare sand
+                if F.rim(s) > 0.0 and not near(s, max(gap(s), 0.12)): break
             else: continue
             put(s, t2, k + 1); tips.append((s, t2, k + 1))
             if rng.random() < 0.35: tips.append((s, t2 + rng.choice([-1, 1]) * np.radians(rng.uniform(50, 70)), k + 1))
+    for x, z, _, k in list(tufts):                              # the front: a runner that has met bare sand goes on over it, a young shoot every hand or two
+        p = np.array([x, z])
+        if F.rim(p) > 0.16 or rng.random() > 0.4: continue
+        v = F.outward(p); th = np.arctan2(v[1], v[0]) + rng.normal(0, 0.4)
+        for i in range(rng.integers(1, 5)):
+            th += rng.normal(0, 0.3); p = p + rng.uniform(0.2, 0.42) * np.array([np.cos(th), np.sin(th)])
+            if F.rim(p) > 0.0 or near(p, 0.17): break
+            put(p, th, k + 1 + i)
     return tufts
 
 
@@ -82,7 +90,7 @@ def grow(pts, ys, rng):
         full = float(np.clip(w.sum() / 3.2, 0.35, 1.0))         # a lone tuft has light from the side, the middle of a meadow has not
         rim = min(F.rim((x, z)) / RIBBON["rim"], 1.0); outw = F.outward((x, z)); tone = rng.normal(0, 1)
         y = ys[np.argmin(((pts - [x, z]) ** 2).sum(1))]
-        n = int(round(0.9 + 5.0 * s + rng.uniform(-0.5, 0.5))); r0 = RIBBON["tuft_r"][0] + s * (RIBBON["tuft_r"][1] - RIBBON["tuft_r"][0])
+        n = int(round(0.9 + 4.6 * s + rng.uniform(-0.5, 0.5))); r0 = RIBBON["tuft_r"][0] + s * (RIBBON["tuft_r"][1] - RIBBON["tuft_r"][0])
         for j in range(max(n, 1)):
             a = th + j * 2.39996 + rng.normal(0, 0.25); r = r0 * np.sqrt((j + 0.5) / max(n, 1)); c = np.array([x, z]) + r * np.array([np.cos(a), np.sin(a)])
             rad = np.array([np.cos(a), np.sin(a)]); plane = a + rng.normal(0, 0.5)        # the shoot's fan opens outward from the tuft
