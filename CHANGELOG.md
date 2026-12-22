@@ -5,9 +5,9 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 ## Softer sea fans (22 Dec, hero corals thread)
-- hero_fan.py 0.3.0 grows a fan as a net: rounder openings that share the room (92 on the rose fan, 139 before), a few ribs where the flow gathers, twigs 10 to 13.5 mm in half width (4.4 before), corners rounded by the skin. Two blind judges had called the old ones "thin wire meshes, noisy against the soft reef". Violet is lighter.
+- hero_fan.py 0.3.0 grows a fan as clear ribs from the foot with a net between them: openings longer than wide (108 on the rose fan, 139 before), twigs 1.4 times thicker (6.2 mm half width; 8 mm on the 2 m fan), corners rounded by the skin. Two blind judges had called the old ones "thin wire meshes, noisy against the soft reef"; a first try with even openings and no clear ribs read as trellis. Violet is lighter.
 - hero_far.py 0.2.0: from 14 m and 24 m a fan is the same crown grown again as a coarser net of thicker twigs, not single lines.
-- Ten fans v205 with their far levels in the lock file; they supersede kf_fan_*_v202, hero_fan_*_v202 and hero_fan_*_t90_v203. No level names them yet.
+- Ten fans v206 with their far levels in the lock file; they supersede kf_fan_*_v202, hero_fan_*_v202 and hero_fan_*_t90_v203. No level names them yet.
 
 ## Fish that look at you, three stars rebuilt (22 Dec, fish thread)
 - Eyes: near fish follow a swimmer within 2.5 m for a few seconds at a time and glance about otherwise (fish/head_motion.gd 0.2.0 look(), school node `watch` for a scene's target, shader eye_gaze). Test S35.

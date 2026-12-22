@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """hero_fan.py 0.3.0 (hero corals thread, 22 Dec 2026): the big sea fan, redone from scratch: a lace, not a paddle and not a tree.
 Grown as a net in one gently cupped sheet across the current: openings share the room (longer on the way out than across), what the net gathers runs home along few ways, and those become ribs as thick
-as the lace they carry (pipe model). Few, round openings and thick twigs: fine twigs read as wire beside the soft reef (blind judges, 22 Dec). A bigger fan is grown larger, never blown up.
+as the lace they carry (pipe model). Ribs come first: a net without them reads as trellis, and fine twigs alone read as wire (22 Dec). A bigger fan is grown larger, never blown up.
 Foot, water and tones are the kit's. usage: hero_fan.py <out dir> [shape_way ...]
 """
 import os, sys
@@ -13,14 +13,14 @@ import coral_kit as K, hero_staghorn as H
 
 STEP = .010      # growth step (m)
 # W half width, T height, mesh = free water between twigs, tw = half width of a twig, cup = how far the sides bend to the current (share of W), h = skin grid, seed
-SHAPES = {"a": dict(W=.46, T=.92, mesh=.072, tw=.0098, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.072, tw=.0098, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.108, tw=.0135, cup=.20, h=.0038, seed=7)}
+SHAPES = {"a": dict(W=.46, T=.92, mesh=.066, tw=.0062, cup=.22, h=.0030, seed=3), "b": dict(W=.40, T=.74, mesh=.066, tw=.0062, cup=.28, h=.0030, seed=12), "big": dict(W=.95, T=1.95, mesh=.098, tw=.0080, cup=.20, h=.0038, seed=7)}
 WAYS = {"rose": ("#b23a74", "#f2719b", "#ffc6cf"), "orange": ("#c24a2c", "#fb8a3c", "#ffd08c"), "violet": ("#8f66d6", "#c4a2ff", "#f0e4ff")}
 
 def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net reaches, so its outer twigs stand on the same rim
     g = np.random.default_rng(seed); ph = g.uniform(0, 6.28, 3); y0 = .15 * T; c = np.array([.05 * W, .55 * T])      # the crown: rounder on one side, two or three soft lobes
     def edge(p):      # 0 in the middle, 1 on the rim
         x, y = (p[:, 0] - c[0]) / W, (p[:, 1] - c[1]) / (.47 * T); a = np.arctan2(y, x); return np.hypot(x, y) / (.93 + .055 * np.cos(3 * a + ph[0]) + .035 * np.cos(5 * a + ph[1]))
-    O, R0, LONG = np.array([0, -.30 * T]), .85 * T, 1.45      # openings are longer along the way out than across it
+    O, R0, LONG = np.array([0, -.12 * T]), .67 * T, 2.1      # openings are longer along the way out than across it
     to = lambda p: np.c_[np.arctan2(p[:, 0], p[:, 1] - O[1]) * R0, np.hypot(p[:, 0], p[:, 1] - O[1]) / LONG]; back = lambda q: np.c_[q[:, 1] * LONG * np.sin(q[:, 0] / R0), O[1] + q[:, 1] * LONG * np.cos(q[:, 0] / R0)]
     D = np.c_[g.uniform(-1.3 * W, 1.3 * W, 60000), g.uniform(0, 1.15 * T, 60000)]; e = edge(D); D = D[e < 1.12 + 2 * out]; n = int(np.pi * W * .47 * T / mesh ** 2 * (1.12 + 2 * out) ** 2); D = to(D); A = D[g.choice(len(D), n, False)]
     for _ in range(9): k = cKDTree(A).query(D)[1]; m = np.bincount(k, minlength=n); A = np.c_[np.bincount(k, D[:, 0], n), np.bincount(k, D[:, 1], n)] / np.maximum(m, 1)[:, None]      # openings share the room, as a net under one current does
@@ -28,12 +28,12 @@ def grow(W, T, mesh, seed, out=0.):      # out = how much further a coarse net r
     deg = np.bincount(E.ravel(), minlength=len(Q)); low = (deg == 1) & (Q[:, 1] < .42 * T); E = E[~low[E].any(1)]      # no loose ends hang under the crown
     E = E[np.linalg.norm(Q[E[:, 0]] - Q[E[:, 1]], axis=1) > 1e-6]; u, inv = np.unique(E, return_inverse=True); E = inv.reshape(-1, 2); Q = Q[u]; Q = np.r_[Q, [[0, y0]]]; f = len(Q) - 1; low = np.argsort(np.linalg.norm(Q[:-1] - Q[f], axis=1))
     root = [low[0]]      # the stem parts into a few ribs that spread
-    for i in low[:60]:
+    for i in low[:90]:
         d = Q[i] - Q[f]; a = np.arctan2(d[0], d[1])
-        if np.linalg.norm(d) < .22 * T and all(abs(a - np.arctan2(*(Q[j] - Q[f]))) > .55 for j in root): root.append(i)
+        if np.linalg.norm(d) < .22 * T and all(abs(a - np.arctan2(*(Q[j] - Q[f]))) > .30 for j in root): root.append(i)
     E = np.r_[E, [[f, i] for i in root]]; w = np.zeros(len(E)); lap = lambda q: np.linalg.norm(q[E[:, 0]] - q[E[:, 1]], axis=1)
     for it in range(7):      # flow keeps to the ways that already carry it, so a few of them become ribs; a rib under pull runs straight
-        L = lap(Q); cost = L / (1 + 14 * w / (w.max() + 1e-9)) ** .5; dist, pre = dijkstra(csr_matrix((cost, (E[:, 0], E[:, 1])), (len(Q),) * 2), False, f, True); order = np.argsort(dist); order = order[np.isfinite(dist[order])]; ld = np.zeros(len(Q))
+        L = lap(Q); d = Q[E[:, 1]] - Q[E[:, 0]]; m = .5 * (Q[E[:, 1]] + Q[E[:, 0]]) - [0, .3 * y0]; off = 1 - np.abs((d * m).sum(1)) / (L * np.linalg.norm(m, axis=1) + 1e-9); cost = L * (1 + 2.5 * off) / (1 + 30 * w / (w.max() + 1e-9)) ** .5; dist, pre = dijkstra(csr_matrix((cost, (E[:, 0], E[:, 1])), (len(Q),) * 2), False, f, True); order = np.argsort(dist); order = order[np.isfinite(dist[order])]; ld = np.zeros(len(Q))
         for i in order[:0:-1]: ld[i] += np.linalg.norm(Q[i] - Q[pre[i]]) + .5 * mesh; ld[pre[i]] += ld[i]
         w = np.where(pre[E[:, 0]] == E[:, 1], ld[E[:, 0]], np.where(pre[E[:, 1]] == E[:, 0], ld[E[:, 1]], 0)); t = .25 + (w / w.max()) ** .5 * 6; M = np.zeros_like(Q); mm = np.zeros(len(Q)); fr = np.bincount(E.ravel(), minlength=len(Q)) > 1; fr[f] = False
         for a, b in ((0, 1), (1, 0)): np.add.at(M, E[:, a], t[:, None] * Q[E[:, b]]); np.add.at(mm, E[:, a], t)
@@ -59,7 +59,7 @@ def build(shape, way="rose", seat="t0", coarse=1):      # seat t90: on a wall fa
     k = np.flatnonzero((main >= 0) & (par >= 0) & ~drop); P = P.copy()
     for _ in range(8): P[k] = .5 * P[k] + .25 * (P[par[k]] + P[main[k]])
     tilt = int(seat[1:]); up = K.tip(tilt)[:, 1]; lines = []    # the twigs' own lines, for the far levels (hero_far.py)
-    r = np.clip(TWIG * (load / .20) ** .30, TWIG, .024 * (T / .9) ** .5); Q = bend(P); TR = K.tip(tilt * .68)
+    r = np.clip(TWIG * (load / .14) ** .42, TWIG, .024 * (T / .9) ** .5); Q = bend(P); TR = K.tip(tilt * .68)
     if tilt:      # what would touch the wall never grew
         Q = Q @ TR.T; drop = drop.copy()
         for i in range(1, len(P)): drop[i] |= drop[par[i]] or (Q[i] @ up < .03 and np.linalg.norm(Q[i]) > .12)

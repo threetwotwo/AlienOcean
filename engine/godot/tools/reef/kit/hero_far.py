@@ -12,7 +12,7 @@ import coral_kit as K, kit_export as X, hero_staghorn as H, hero_table as HT, he
 
 # starts at (m, for a colony drawn at scale 1), sides, bend it may lose (m), share of the total length kept; tables: triangles
 TUBES = {"fan": ((3.0, 5, .004, 1.0), (7.0, 3, .010, 1.0), (14.0, 3, .022, 1.0), (24.0, 3, .040, 1.0)), "stag": ((3.5, 5, .003, 1.0), (8.0, 4, .008, 1.0), (16.0, 3, .022, .80), (18.0, 1, 1, 26))}
-COARSE = (1, 1, 1.35, 1.8)      # a far fan is the same crown grown again as a coarser net of thicker twigs: single thin lines at that distance flicker and read as wire, a skin closed by swelling reads as a paddle
+COARSE = (1, 1, 1.5, 2.0)      # a far fan is the same crown grown again as a coarser net of thicker twigs: single thin lines at that distance flicker and read as wire, a skin closed by swelling reads as a paddle
 TABLE = ((4.0, 6000), (9.0, 1600), (16.0, 450), (22.0, 90))
 
 def bends(P, tol):      # Douglas-Peucker: the points a line can't do without
