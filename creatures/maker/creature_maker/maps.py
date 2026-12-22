@@ -282,12 +282,12 @@ def fin_exit(fins, nm, out, form, FR):
     return Q[k], r[k], c[k], t[k]
 
 
-def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None):
+def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None, ground=None):
     """where a fin leaves the body the skin wears the fin's own colour, dull as a fin (no mirror), and runs back to the body's coat over
     a short way: one skin over both. Without it the coat met the fin at a line: the stalk ended in a square cut and the flank fin
     lay on the side like a sticker. Reads the painted fin atlas, so what meets is the colour drawn.
     marks: each texel's grown-mark cover (0-1): only the ground between the marks turns; the spots, stripes and bars are the species' own and run
-    on to the fin (a join over everything wiped the grouper's spots and the snapper's stripes off the stalk).
+    on to the fin, over the ground as it turns (ground: each texel's coat without its marks). (A join over everything wiped the grouper's spots and the snapper's stripes off the stalk).
     -> (col, metal, rough, each texel's share of fin, {fin: the colour step (dE) over the join before and after, JC1})"""
     from scipy.spatial import cKDTree
     from scipy.ndimage import gaussian_filter1d, median_filter
@@ -312,7 +312,7 @@ def join_coat(col, metal, rough, P, fins, out, form, fin_rough, marks=None):
         k = np.unique(np.linspace(0, n - 1, 96).astype(int)); q = 1 / (((P[near][:, None] - Q[k][None]) ** 2).sum(-1) + (0.02 * W) ** 2) ** 2; cf = (q / q.sum(1, keepdims=True)) @ cg[k]
         # (the mirror goes after the colour has turned: half a mirror over pale silver is a white rim)
         at = (d <= max(min(0.003, 0.2 * W), np.sort(d)[min(15, len(d) - 1)])); at = at & (free[near] > 0.8) if (at & (free[near] > 0.8)).sum() >= 8 else at; step = lambda: round(float(np.median(np.linalg.norm(lab_rows(col[near][at]) - lab_rows(cm[i][at]), axis=1))), 2)     # (against the ground the fin is drawn in at that place, its marks left out; the texels on the line itself: 0.003 SL out, a short join is already half back to the coat)
-        was = step(); J[near] = np.maximum(J[near], w); wc = (w * free[near])[:, None]; col[near] = col[near] * (1 - wc) + cf * wc; metal[near] *= 1 - w ** 3; rough[near] = rough[near] * (1 - w) + fin_rough * w; st[nm] = dict(before=was, after=step(), read=bool(np.sort(d)[min(15, len(d) - 1)] <= 0.3 * W))     # (read: the map has texels on the line; a 64 px proof map has none inside a short join)
+        was = step(); J[near] = np.maximum(J[near], w); g0 = col[near] if ground is None else ground[near]; col[near] = np.clip(col[near] + (w * free[near])[:, None] * (cf - g0), 0, None); metal[near] *= 1 - w ** 3; rough[near] = rough[near] * (1 - w) + fin_rough * w; st[nm] = dict(before=was, after=step(), read=bool(np.sort(d)[min(15, len(d) - 1)] <= 0.3 * W))     # (read: the map has texels on the line; a 64 px proof map has none inside a short join)
     Image.fromarray((np.clip(rgba[::-1], 0, 1) * 255 + 0.5).astype(np.uint8), 'RGBA').save(os.path.join(out, 'fin_base.png'))
     return col, metal, rough, J, st
 
@@ -497,7 +497,7 @@ def bake_body(B, uvr, res, out, fins=None):
     if LK and PA.get('grown') and G: metal = ao_style.pigment_metal(metal, PA['grown'], G, nb)    # melanophores over the mirror
     JW = np.zeros(len(P))
     mark_cover = np.max([np.maximum(g['core'][:nb], 0 if g['ring'] is None else g['ring'][:nb]) for g in G], axis=0) if PA.get('grown') and G else None
-    if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover)
+    if fins: col, metal, rough, JW, COAT_STATS['join'] = join_coat(col, metal, rough, P, fins, out, form, LK['fin']['rough'] if LK else 0.5, marks=mark_cover, ground=None if mark_cover is None else col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None])
     # skin coat stats (round 6 gates, checks.coat_skin_checks): back colour (CC4), the colour/material profile across the gill opening (CC5),
     # relief steps and sampling (CC6)
     COAT_STATS.update(skin_stats(col, metal, rough, P, hs, wb, h, amp, per, M, rec, h_c=scale_lattice(la_, lb_)[0] * amp, col_ground=col_g0 * ((0.86 + 0.14 * hh) / (0.86 + 0.14 * HBAR))[:, None], off_bone=((PID == 0) | (PW < 0.02)) & (JW < 0.02)))     # (the gill opening's profile reads the coat, not a fin's join beside it)
