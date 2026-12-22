@@ -5,6 +5,9 @@
   every plain run loaded the pre-flip trevally export and its light model; only renders that set AO_STYLE=nemo showed the style A
   fish. It now takes the switch from AoStyle.current() like every other system. test_ao_style_default.gd compares the two on every
   value of the variable. Found by the made-vs-drawn check. AO_STYLE=off still draws the old look.
+- The style A trevally is exported again (assets.lock.json, store folder r2_dec22/; the old six files stay where they were): fin rays, the
+  inside of the mouth, a smooth crown and lips, body and fin maps at 512 px per metre, and far maps filled past every edge (black mixed into
+  the mips had taken 8 % of the light off the back line and 7-12 % off the ring round the pupil). A tie with the old one at 8-12 m.
 
 ## 0.6.0-dev (22 Dec 2026, key frame thread): lagoon_v8 0.4.27, the key frame's own corals
 - 14 hand-placed corals now use the pieces the Blender key frame was built with: bushy cream staghorn thickets (v93) instead of thick green fingers (v109), the striped
