@@ -16,14 +16,15 @@ import coral_kit as K
 R_TIP, R_OLD, AGE = .0092, .0225, .50      # arm radius at a growing end, at the foot, and the age (m behind the end) where it is full
 CUP_R, CUP_L, CUP_GAP, CUP_BACK = .0045, .0072, .0152, .19      # tube radius, length, spacing on the skin, how far behind the ends they stand (m)
 # shape: half width, half depth, height, main stems, how flat the outer ones start (0 up .. 1 level), distance between buds, seed
-SHAPES = {"a": dict(W=.50, D=.44, H=.56, stems=10, flat=.98, bud=.086, room=.047, seed=11), "b": dict(W=.56, D=.40, H=.48, stems=9, flat=1.08, bud=.085, room=.046, seed=23), "c": dict(W=.47, D=.45, H=.58, stems=9, flat=.88, bud=.082, room=.047, seed=50),
+SHAPES = {"a": dict(W=.50, D=.44, H=.56, stems=10, flat=.98, bud=.086, room=.047, seed=11), "b": dict(W=.60, D=.46, H=.48, stems=9, flat=1.08, bud=.085, room=.046, seed=15, clear=.45), "c": dict(W=.47, D=.45, H=.58, stems=9, flat=.88, bud=.082, room=.047, seed=50),
           "young": dict(W=.25, D=.23, H=.29, stems=7, flat=.95, bud=.070, room=.041, seed=7)}      # a young one: fewer arms at the same thickness
 CRUST = .235      # how far the crust creeps out from the middle of a colony 1 m in half width (m); it goes with the root of its size
 # old skin and heart, live skin, growing end (albedo before light). Light, clean, happy: the locked look (Gary 22 Dec 16:45Z, plans/look/dream_dec22/LOCKED_LOOK.md), no dark heart.
-WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#a9703c", "#efb65c", "#fff0bd"), "violet": ("#5f49a8", "#a684ee", "#eadcff"), "rose": ("#a83a70", "#f47da2", "#ffd6d6"), "green": ("#4d8064", "#93cf86", "#ecf8c6")}
+WAYS = {"cream": ("#a08068", "#dcc296", "#fff3dc"), "gold": ("#a9703c", "#efb65c", "#fff0bd"), "violet": ("#7d5fa0", "#c0a0d4", "#f0dbf4"), "rose": ("#a83a70", "#f47da2", "#ffd6d6"), "green": ("#4d8064", "#93cf86", "#ecf8c6")}
 
-def grow(W, D, H, stems, flat, bud, room, seed, st=.012):
-    """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water."""
+def grow(W, D, H, stems, flat, bud, room, seed, st=.012, clear=0):
+    """-> list of shoots: (points, parent shoot, index on it). One step of all shoots at a time, so neighbours compete for the same water.
+    clear: an arm lower than this slope turns up, so the colony stands free of a round stone (22 Dec: low arms sank into a knoll and poke out of it)."""
     g = np.random.default_rng(seed); S = []; up = np.array([0, 1.0, 0])
     inside = lambda p, m: (p[0] / W) ** 2 + (p[2] / D) ** 2 + (max(p[1], 0) / H) ** 2 < m
     def add(p, d, par, i, order, m): S.append(dict(P=[np.array(p, float)], d=K.unit(d), par=par, i=i, order=order, m=m, live=True, last=0, roll=g.uniform(0, 6.28), w=g.normal(size=3), gap=bud * g.uniform(.6, 1.2)))
@@ -38,7 +39,7 @@ def grow(W, D, H, stems, flat, bud, room, seed, st=.012):
             p = s["P"][-1]; L = len(s["P"]) * st; near = [q for q in T.query_ball_point(p + s["d"] * .02, room * 1.7) if own[q] != j and own[q] != s["par"] and S[own[q]]["par"] != j]
             away = K.unit(sum((p - P[q]) / (np.linalg.norm(p - P[q]) + .01) ** 2 for q in near)) if near else 0
             if near and min(np.linalg.norm(p + s["d"] * st - P[q]) for q in near) < room and L > .05: s["live"] = False; continue      # no room: it stops
-            lift = .045 if s["order"] == 0 else .075; s["d"] = K.unit(s["d"] + up * lift * (1 - s["d"][1]) + away * .10 + .05 * np.sin(L * 22 + s["roll"]) * K.unit(s["w"])); q = p + s["d"] * st
+            lift = .045 if s["order"] == 0 else .075; s["d"] = K.unit(s["d"] + up * lift * (1 - s["d"][1]) + away * .10 + up * .30 * (clear > 0 and p[1] < clear * (np.hypot(p[0], p[2]) - .05) + .03) + .05 * np.sin(L * 22 + s["roll"]) * K.unit(s["w"])); q = p + s["d"] * st
             if not inside(q, s["m"]) or q[1] < .0 and L > .06: s["live"] = False; continue
             s["P"].append(q)
             if L - s["last"] > s["gap"] and L > (.10 if s["order"] == 0 else .045) and s["order"] < 3:      # a bud, one bud length behind the end
