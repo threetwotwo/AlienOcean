@@ -2480,3 +2480,25 @@ def test_style_hue_turns_the_pigment_and_leaves_pale_skin():
         r = adapt(REC, dict(hue_deg=h)); P = r['paint']; P['back'] = S.lab_rgb(np.array([55.0, -2.0, 50.0])).tolist(); P['belly'] = S.lab_rgb(np.array([75.0, 1.0, 3.0])).tolist(); S.own_colours(r, S.PROFILES['nemo']); return S.lab(P['back']), S.lab(P['belly'])
     (b0, w0), (b1, w1) = coat(0.0), coat(-8.0); hue = lambda L: np.degrees(np.arctan2(L[2], L[1]))
     assert abs(hue(b1) - hue(b0) + 8) < 1.5 and abs(b1[0] - b0[0]) < 1.5 and np.abs(w1 - w0).max() < 1.0, (b0, b1, w0, w1)
+
+
+def test_a_side_fins_last_ray_leaves_its_base_backwards():
+    """a paired fin's lowest ray stands LAST_STAND or more off the root row and leaves its head steeper still (fins.fan_grid): root and last ray are
+    a corner, not one straight cut. No column folds. Planted: the straight last ray before."""
+    from creature_maker import fins as N
+    base = np.c_[np.zeros(40), np.linspace(0, -0.08, 40)]; O = np.vstack([np.linspace([0, 0], [0.24, 0.09], 40), np.linspace([0.24, 0.09], [0.073, -0.102], 60)[1:], np.linspace([0.073, -0.102], [0, -0.08], 20)[1:]])
+    def angle(fault=None, r=1):
+        G = N.fan_grid(base, O, 16, np.linspace(0, 1, 13), fault)[0]; assert not N.folded(G).any(); d = G[r, -1] - G[0, -1]; return float(np.degrees(np.arccos(np.clip(d @ [0, -1] / np.linalg.norm(d), -1, 1))))
+    leave, end = angle(), angle(r=-1); assert end >= N.LAST_STAND - 1 and leave > end + 8 and angle('straightlast') < end + 1, (leave, end)
+
+
+def test_a_black_fish_is_painted_black_all_over():
+    """the coat as it is painted (ao_style.ground, fin_colour), not only the palette: a black fish's belly and fins stay black (the first flashlight
+    fish came out with a white belly: the mirror's least brightness). Planted: a pale-bellied fish keeps its white belly."""
+    from creature_maker import ao_style as S
+    from creature_maker.record import adapt
+    def painted(L):
+        r = adapt(REC); P = r['paint']; st = dict(S.PROFILES['nemo'])
+        for k in ('back', 'flank', 'belly'): P[k] = S.lab_rgb(np.array([L if k == 'belly' else 15.0, 1.0, -4.0])).tolist()
+        S.own_colours(r, st); col, _, _ = S.ground(P, st, np.array([0.8, -0.9]), np.array([1.0, 0.0])); return S.lab(col[0])[0], S.lab(col[1])[0], S.lab(np.asarray(S.fin_colour(S.lab_rgb(np.array([17.0, 1.0, -8.0])), st)))[0]
+    assert max(painted(20.0)) < 26 and painted(70.0)[1] > 70, (painted(20.0), painted(70.0))

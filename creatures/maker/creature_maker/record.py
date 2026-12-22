@@ -19,7 +19,7 @@ def get(d, path, default=None, need=True, where=''):
     return cur
 MOUTH_LINING = '#cdb4ae'  # DEFAULT: the mouth's lining where a record has no paint.mouth: pale, faintly pink mucosa. The one reading we have (Lutjanus analis,
                      # snapper record paint.mouth #a99fa5) is a near-neutral pale pinkish grey at 0.8 of the chin's lightness; the default is a little lighter and warmer
-GILL_FILAMENT = '#ad3f3f'  # DEFAULT: gill filaments (blood in the lamellae), where a record has no paint.gill
+GILL_FILAMENT = '#c4352f'  # DEFAULT: gill filaments (blood in the lamellae), where a record has no paint.gill
 TOOTH = '#c9bfa3'          # DEFAULT: tooth ivory where a record has teeth and no paint.teeth (the records' own family estimate)
 LIP_H = 0.12         # DEFAULT: lip height off the mouth line as a share of the mouth's length, when the record has neither lips.thick nor lips.lipR
 LIP_TAPER = 0.7      # DEFAULT: a lip's height at the mouth corner as a share of its height at the tip (old cage LIPS_TAPER), when the record gives one height

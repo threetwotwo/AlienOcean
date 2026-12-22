@@ -32,6 +32,9 @@
     "flashlightfish": {"base": "lagoon", "bl_m_standin": 0.11, "school_size": 80, "v0": 0.9, "noise": 0.5, "fid_m": 0.8, "rush_speed_m": 0.8, "R_home_m": 2.5, "pitch_max_deg": 30, "depth_lo": 1.5, "asset": "anomalops_katoptron",
                  "look": {"countershade": 0.0, "flank_silver": 0.0},
                  "src": "splitfin flashlightfish Anomalops katoptron (maker record, TL 110 mm): loose schools of 8 to several hundred in dark caves and on moonless nights, held together by each other's blinking lights (Gruber et al. 2019, PMC6693688). Home radius, speed and FID ESTIMATE"},
+    "glassysweeper": {"base": "lagoon", "bl_m_standin": 0.08, "school_size": 400, "v0": 0.5, "d0": 1.3, "noise": 0.35, "fid_m": 0.7, "rush_speed_m": 0.9, "R_home_m": 3.0, "pitch_max_deg": 25, "depth_lo": 1.5, "asset": "parapriacanthus_ransonneti",
+                 "look": {"countershade": 0.0, "flank_silver": 0.0},
+                 "src": "pigmy (glassy) sweeper Parapriacanthus ransonneti (maker record, TL 80 mm): dense clouds that hang in cave mouths and under ledges by day and part round a diver (FishBase; plans/cave_life/CAVE_LIFE.md asks a cloud of 2,000 = several schools of this record). Speed, spacing, home radius and FID ESTIMATE"},
     "open_scad": {"base": "open", "bl_m_standin": 0.2, "school_size": 600, "fid_m": 2.0, "rush_speed_m": 1.0,
                  "src": "paper open preset (scad / sardine / herring), NND 0.82 BL herring"}
   }

@@ -14,7 +14,7 @@ const NEAR_FILE := "fish_near.glb"
 const SHADER := preload("res://fish/creature_school.gdshader")
 const BLEND_CUT := 0.25   # glTF BLEND fin webs: membrane ~0.5-0.75 kept solid, outline at 0 cut (export thread 11 Dec)
 
-const ORGAN_LIGHT := 4.0                # DEFAULT: a light organ's own light, in the shader's scene units: brighter than anything lit round it in a cave, dim at noon
+const ORGAN_LIGHT := 9.0                # DEFAULT: a light organ's own light, in exposed units (0.18 = middle grey, 1 = white, bloom from 4.5). The world is lit in nits: a bare 4 was 1/50 of what shows
 const EYE_GAZE := 0.07                  # DEFAULT: how far a pupil slides (share of the iris disc; the style A iris is 0.12 wide round the pupil)
 
 static func dir_of(species: String) -> String:

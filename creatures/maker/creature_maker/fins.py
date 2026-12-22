@@ -64,6 +64,9 @@ ROOT_SINK = 0.004   # DEFAULT (SL): a fin's root row sits this far under the ski
 EDGE_FINE = 400     # DEFAULT: points a traced outline is walked at
 LEAD_STAND, LEAD_TURN = 35.0, 45.0  # DEFAULTS (deg): an outline that leaves its root at least this far off the root row is the fin's
                     # end ray there; the ray ends where the outline's heading is more than this off the line from the root
+LAST_STAND, LAST_BOW = 48.0, 0.22   # DEFAULTS: a fan's last ray ends at least this many deg off the root row, and leaves its head LAST_BOW rad steeper, bending
+                    # down to its tip. (35 deg and straight before 23 Dec: root and last ray read as one long straight cut, the fin as a leaf glued
+                    # on. A real pectoral's lowest ray leaves its short fleshy base backwards and curves away)
 LEAD_WIN = 0.025    # DEFAULT: headings are read over this share of the outline (a trace steps from pixel to pixel)
 PAIR_LAST = 0.5     # DEFAULT: a paired fin's last ray takes at most this share of its rear edge
 LEAD_MARGIN = 0.25  # DEFAULT: the margin between the two end rays keeps at least this share of the outline
@@ -393,11 +396,11 @@ def fan_grid(base, outline, nr, t, fault=None, floor=None):
     e_in = nc_ if (tip - p0) @ nc_ > 0 else -nc_
     u = np.linspace(0, 1, M); bow = 0.0 if fault == 'straightroot' else ROOT_BOW
     heads = p0 + (u * ins)[:, None] * c + (4 * bow * ins * u * (1 - u))[:, None] * e_in
-    # the last ray ends as far down the rear edge as a ray from the last head still stands LEAD_STAND off the root line: the rear
+    # the last ray ends as far down the rear edge as a ray from the last head still stands LAST_STAND off the root line: the rear
     # edge's tips are the short lower rays' (a sickle's lower edge, a fan's lower round); what lies nearer the root than that is the
     # membrane a fin laid on the body showed as base
     dv = O[ja:jb + 1] - heads[-1]; stand = np.degrees(np.arccos(np.clip((dv @ c) / (np.linalg.norm(dv, axis=1) + 1e-15), -1, 1)))
-    ok = np.nonzero(stand < LEAD_STAND)[0]; jr = ja + (int(ok[0]) - 1 if len(ok) else jb - ja)
+    ok = np.nonzero(stand < LAST_STAND)[0]; jr = ja + (int(ok[0]) - 1 if len(ok) else jb - ja)
     # ... and is no shorter than PAIR_LAST_RAY of the leading ray (PF5's floor is 0.1)
     lead_len = float(np.linalg.norm(np.diff(O[:ja + 1], axis=0), axis=1).sum()); far_ = np.nonzero(np.linalg.norm(dv, axis=1) >= PAIR_LAST_RAY * lead_len)[0]
     if len(far_): jr = min(jr, ja + int(far_[-1]))
@@ -426,9 +429,10 @@ def fan_grid(base, outline, nr, t, fault=None, floor=None):
     # steps (a first ray read a little past its corner) would put a kink in every ray at the same height, a ring across the fan
     Bm = np.stack([tw * (1 - tw), tw * tw * (1 - tw)], -1); dev = Bm @ np.linalg.lstsq(Bm, dev, rcond=None)[0]
     Gw = np.zeros((GRID_ROWS + 1, M, 2))
+    dl_ = T[-1] - heads[-1]; nb = np.array([-dl_[1], dl_[0]]); nb = nb * (1.0 if nb @ e_in > 0 else -1.0) * (LAST_BOW if fault != 'straightlast' else 0.0); nb = nb / (np.linalg.norm(dl_) + 1e-15)
     for j in range(M):
         w = (1 - u[j]) * float(np.linalg.norm(T[j] - heads[j])) / max(dl0, 1e-15)
-        Gw[:, j] = heads[j] + tw[:, None] * (T[j] - heads[j]) + w * dev
+        Gw[:, j] = heads[j] + tw[:, None] * (T[j] - heads[j]) + w * dev + (u[j] ** 2 * float(np.linalg.norm(T[j] - heads[j])) * tw * (1 - tw))[:, None] * nb
     if fault != 'smoothedge':
         # between two ray tips the membrane recedes MARGIN_NOTCH of the gap inside the chord from tip to tip, square to the chord in
         # the fin's plane; the membrane column's end is drawn in over its last NOTCH_RUN, so its cells shear with it (moved at the
@@ -704,7 +708,8 @@ def paired_sheet(form, f, sg, fault=None, info=None, _floor=None):
     if not old_grid and fault != 'nopleat': V, pl_ = pleat(V, sg, pair_rows(bw, PAIR_FAN_ROWS))
     if info is not None: info.update(pleat=round(pl_, 5), out_used=out_, fold=round(k, 3), rest_fold=f.get('rest_fold', 1.0), under=bool(under), give=give, cup=round(cup, 5), insertion=round(ins, 3))
     if under: V[0, :, 1] += ROOT_SINK * np.sign(form.sec(V[0, :, 0])[0] - V[0, :, 1])       # the root row goes under the skin: up into the belly,
-    else: V[0, :, 2] -= sg * ROOT_SINK                                   # or in from the flank
+    else:                                                                # or in from the flank
+        V[0, :, 2] -= sg * ROOT_SINK
     if ins < 1.0 and (_floor or 0.0) < 1.0 and blade_crease(V, bw, f['rays']) > PAIR_STIFF:
         # the blade is stiff: where the narrow insertion would crease it (the corner behind the insertion held down by the hug
         # on a flank that narrows under it) the insertion widens, a tenth of the root at a time, until the blade is flat

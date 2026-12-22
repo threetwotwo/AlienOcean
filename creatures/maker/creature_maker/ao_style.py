@@ -68,7 +68,7 @@ PROFILES = {
         # spots too small to draw are grown larger and further apart until one is spot_px texels. Its fins are its own pigment: dense unless its
         # record says see-through, and the skin runs out on to them over skin_out of their rays (maps.join_coat).
         own=dict(white=0.82, card=0.8, gain_max=2.3, dark=1.3, belly_c=12.0, belly_L=40.0, sat=1.3, L_max=93.0, vivid=0.75, vivid_c=(12.0, 38.0), one_hue=25.0, cast=0.4, line_soft=(0.004, 2.2), mark_sat=1.7, mark_c=50.0, spot_px=3.5, fin=dict(see_dense=0.1), metal=dict(back=0.04, flank=0.04, belly=0.12)),
-        teeth=dict(count=0.5, wid=1.7),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
+        teeth=dict(count=0.4, wid=1.8),   # a tooth of its record is 1-2 pixels wide at arm's length: a dark comb. Half as many, each stout enough to be drawn as a tooth
         eye_scale=1.12,        # the record eye's diameter x this (Pixar's slightly enlarged eye): the builder's own eye knob (record_style)
         # 22 Dec: the dark specks x 2.6 (6 mm on a 52 cm fish, 3 texels) and no longer x 11 (5 cm apart, 1 cm wide: polka dots at arm's length, on a
         # fish known by its fine freckles); far away the mip-maps melt them into the back. Coloured light marks (the bluefin's blue spangles) stay.
@@ -181,7 +181,7 @@ def develop(c, gain, sat, L_max=100.0, c_max=None, vivid=0.0, vivid_c=(12.0, 38.
 def own_colours(rec, P):
     """a fish that is no mirror under a style with `own`: its record's colours developed in place, its marks its own. -> rec"""
     from .record import cells_rgb
-    PA = rec['paint']; O = P['own']; g = exposure(PA, O); b0 = lab(PA['back'])
+    PA = rec['paint']; O = P['own']; g = exposure(PA, O); black = lab(PA['belly'])[0] < O['belly_L']; b0 = lab(PA['back'])
     hue = (float(np.degrees(np.arctan2(b0[2], b0[1]))), O['one_hue']) if np.hypot(b0[1], b0[2]) > O['vivid_c'][0] else None
     # card: the developed picture is as bright as white paper; skin is not (a pale fish belly gives back about two thirds of the light), and at paper
     # white a yellow back burned out in noon sun (22 Dec garden key frame). The whole coat goes down by the same share, so its colours keep their steps.
@@ -208,6 +208,7 @@ def own_colours(rec, P):
         keep.append(L)
     PA['grown'] = keep
     P.update(palette={}, silver=None, fin=dict(P['fin'], **O['fin']), metal=O['metal'], own_gain=round(g, 3))
+    if black: P.update(mirror_rgb_min=None, fin=dict(P['fin'], Y_min=0.0))      # (no mirror under it to brighten, no dim photo to lift its fins out of)
     rec['ao_style'] = P['name']; rec['ao_coat'] = 'pigment'      # (the engine's mirror light is not for this coat: export material extras)
     return rec
 
