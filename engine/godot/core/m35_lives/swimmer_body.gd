@@ -66,13 +66,23 @@ func step(dt: float, goal: Vector3, v: float, floor_y: Callable, solids: Array, 
 	if p.y < fl:                                                             # the ground turns it, softly: its fall is taken away, and it is lifted
 		p.y = minf(fl, p.y + 1.2 * dt) if fl - p.y > 1.2 * dt else fl
 		if vel.y < 0.0: vel.y = 0.0; _a.y = maxf(_a.y, 0.0)
+	var soft := 1.0 - exp(-16.0 * dt)                                         # a coral stops it within a hand's breadth, not at once
 	for s in solids:
 		if s == through: continue
 		var q := Vector2(p.x - s.c.x, p.z - s.c.z); var r: float = float(s.r) + room * 0.6
 		if q.length() < r and p.y < s.c.y + float(s.h) + room * 0.4 and p.y > s.c.y - 0.5 + float(s.get("lo", 0.0)):
+			var roof: float = s.c.y + float(s.get("lo", 0.0))
+			if float(s.get("lo", 0.0)) > 0.0 and pos.y < roof + 0.15:           # it is under a table: a roof
+				var down := p.y - (roof - room * 0.6)
+				if down > 0.0: p.y -= minf(down, 1.2 * dt); vel.y -= maxf(vel.y, 0.0) * soft; _a.y = minf(_a.y, 0.0)
+				continue
+			var up_: float = s.c.y + float(s.h) + room * 0.4 - p.y
+			if over and up_ < minf(0.3, r - q.length()) and vel.y <= 0.0:                                  # it came down on the top: that is a floor too
+				p.y += minf(up_, 1.2 * dt); vel.y -= minf(vel.y, 0.0) * soft; _a.y = maxf(_a.y, 0.0)
+				continue
 			var n := q.normalized() if q.length() > 0.01 else Vector2(1, 0)
 			var in_ := vel.x * n.x + vel.z * n.y
-			if in_ < 0.0: vel.x -= n.x * in_; vel.z -= n.y * in_
+			if in_ < 0.0: vel.x -= n.x * in_ * soft; vel.z -= n.y * in_ * soft
 			q = n * minf(r, q.length() + (9.0 if hurry else 1.2) * dt); p.x = s.c.x + q.x; p.z = s.c.z + q.y
 	pos = p; speed = vel.length()
 	if trail.is_empty(): trail.append(pos)

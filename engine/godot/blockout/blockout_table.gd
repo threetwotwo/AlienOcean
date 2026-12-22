@@ -23,7 +23,8 @@ func _ready() -> void:
 	bits = _many(bit, BITS, grey.call(Color(0.95, 0.90, 0.80)), false)
 	pits = _many(_pit_mesh(), PITS, grey.call(Color(0.50, 0.47, 0.42)), false)
 	var ball := SphereMesh.new(); ball.radius = 1.0; ball.height = 2.0; ball.radial_segments = 16; ball.rings = 8
-	var sm := ShaderMaterial.new(); sm.shader = preload("res://blockout/blockout_silt.gdshader"); silt = _many(ball, T.silt.MOST, sm, true)
+	var sm := ShaderMaterial.new(); sm.shader = preload("res://blockout/blockout_silt.gdshader"); sm.render_priority = 2;      # after the underwater view
+	silt = _many(ball, T.silt.MOST, sm, true)
 	_yaw.resize(T.small.size())
 
 func _many(mesh: Mesh, n: int, mat: Material, custom: bool) -> MultiMesh:
@@ -45,8 +46,10 @@ func _process(dt: float) -> void:
 	var n: int = mini(T.silt.puffs.size(), T.silt.MOST); silt.visible_instance_count = n
 	for i in n:
 		var q: Dictionary = T.silt.puffs[i]; var s: float = sqrt(T.silt.s0 * T.silt.s0 + 2.0 * T.silt.k * q.age) * 1.5; var u: float = q.age / T.silt.life
-		silt.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3(s, s * 0.6, s)), q.p + Vector3.UP * (0.35 * (1.0 - exp(-q.age * 0.5)) - 0.25 * u)))
-		silt.set_instance_custom_data(i, Color(float(q.s) * smoothstep(0.0, 0.5, q.age) * pow(1.0 - clampf(u, 0.0, 1.0), 1.5), 0, 0, 0))
+		var h := fmod(absf(sin(q.born * 91.7)) * 437.5, 1.0); var h2 := fmod(h * 17.3, 1.0); var spread: float = T.silt.s0 / (s / 1.5)
+		var off := Vector3(cos(h * TAU), 0.0, sin(h * TAU)) * 0.55 * s * h2 + Vector3.UP * (0.30 * h2 * (1.0 - exp(-q.age * 0.6)) + 0.25 * (1.0 - exp(-q.age * 0.5)) - 0.2 * u)
+		silt.set_instance_transform(i, Transform3D(Basis(Vector3.UP, h * TAU + q.age * 0.05).scaled(Vector3(s, s * (0.5 + 0.3 * h2), s) * (0.7 + 0.6 * h)), q.p + off))
+		silt.set_instance_custom_data(i, Color(float(q.s) * smoothstep(0.0, 0.6, q.age) * pow(1.0 - clampf(u, 0.0, 1.0), 1.5) * spread * spread, h, 0, 0))
 	bits.visible_instance_count = mini(BITS, T.bits.size())
 	for i in bits.visible_instance_count: bits.set_instance_transform(i, Transform3D(Basis.IDENTITY, T.bits[i].p))
 	var k: int = mini(PITS, T.pits.size()); pits.visible_instance_count = k

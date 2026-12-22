@@ -37,9 +37,9 @@ func _run(node, out: Dictionary) -> Dictionary:
 				if o.who == "friend" and g.state == "point" and g.partner == L: goal = g.at.c + Vector3.UP * (float(g.at.h) + 0.8) + (her - g.at.c).normalized() * 1.2
 				if g.state == "ask" and g.partner == L: goal = her       # it comes to her: she keeps still
 				var d := goal - her; hv = minf(1.05, d.length() * 0.8); her += d.normalized() * hv * dt
-			"stir":         # she swims in rings low over the sand, away from the ray
-				if t < 1.0: her = L.table.sand[2].c + Vector3(2, 0.7, 0)
-				var c2: Vector3 = L.table.sand[2].c; var n2 := c2 + Vector3(cos(t * 0.4), 0, sin(t * 0.4)) * 2.0 + Vector3.UP * 0.7; hv = n2.distance_to(her) / dt; her = n2
+			"stir":         # she swims in rings low over the sand
+				if t < 1.0: her = L.table.sand[-1].c + Vector3(2, 0.7, 0)
+				var c2: Vector3 = L.table.sand[-1].c; var n2 := c2 + Vector3(cos(t * 0.4), 0, sin(t * 0.4)) * 2.0 + Vector3.UP * 0.7; hv = n2.distance_to(her) / dt; her = n2
 			"rush":
 				var d2: Vector3 = st.body.pos - her; hv = 3.4; her += d2.normalized() * minf(hv * dt, maxf(0.0, d2.length() - 0.8))
 		L.stage.on = int(o.stage) == 1; L.stage.eye = her; L.stage.look = (st.body.pos - her).normalized()

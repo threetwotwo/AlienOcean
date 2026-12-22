@@ -1,10 +1,24 @@
-// Blockout silt 0.1.0 (22 Dec 2026): one soft ball of stirred sand. INSTANCE_CUSTOM.x = how thick it is, 0..1.
+// Blockout silt 0.2.0 (22 Dec 2026): one soft ball of stirred sand. INSTANCE_CUSTOM.x = how thick it is, 0..1,
+// .y = its own number, so no two billow alike. Drawn after the
+// underwater view, which repaints the whole screen, so it carries the water's part itself: lit like the floor it came from
+// (w_floor_nits), dimmed by the water on the way, plus the water's own glow (as look/bubble.gdshader does).
 shader_type spatial;
-render_mode depth_draw_never, cull_back, shadows_disabled, specular_disabled;
-varying float thick;
-void vertex() { thick = INSTANCE_CUSTOM.x; }
+render_mode unshaded, blend_mix, depth_draw_never, cull_back, fog_disabled, shadows_disabled;
+#include "res://look/water_physics.gdshaderinc"
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform float full = 0.32;               // how much one fresh ball hides in its middle
+varying flat vec2 k;
+varying vec3 own;
+void vertex() { k = INSTANCE_CUSTOM.xy; own = VERTEX; }
 void fragment() {
+	vec3 eye = CAMERA_POSITION_WORLD; vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; float len = length(at - eye); vec3 dir = (at - eye) / max(len, 1e-3);
 	float through = clamp(dot(normalize(NORMAL), normalize(VIEW)), 0.0, 1.0);   // the way through a ball is longest in its middle
-	ALBEDO = vec3(0.80, 0.76, 0.66);
-	ALPHA = 0.34 * thick * through * through;
+	vec4 vp = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(depth_tex, SCREEN_UV).r, 1.0);
+	float behind = length(vp.xyz / vp.w) - len;                                  // soft where it meets the sand or an animal in it
+	vec3 nits = w_floor_nits() * mix(0.80, 1.02, clamp(NORMAL.y * 0.5 + 0.5, 0.0, 1.0)) * exp(-w_c_eye() * len) + w_glow(dir, max(water_y - eye.y, 0.0), len);
+	ALBEDO = nits * water_exposure;
+	vec3 q = own * 2.6 + k.y * 40.0; q += 0.8 * sin(q.yzx * 1.7 + 1.3);
+	float n = 0.5 + 0.25 * (sin(q.x) * sin(q.y + 0.7) + sin(q.z * 1.3) * sin(q.x * 1.9 + 2.0)) + 0.12 * sin(q.y * 3.7 + q.z * 2.9);
+	float billow = smoothstep(0.18, 0.78, n + 0.35 * (through - 0.5));
+	ALPHA = full * k.x * pow(through, 1.6) * billow * clamp(behind / 0.35, 0.0, 1.0) * smoothstep(0.25, 1.2, len);
 }

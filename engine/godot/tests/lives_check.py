@@ -51,6 +51,7 @@ def same(k1, n1, k2, n2):  # two shares, difference in standard errors
 
 none, calm, off, rush, h60, h120, ask = (runs(x) for x in ("none", "calm", "off", "rush", "hz60", "hz120", "ask"))
 every = none + calm + off + h60 + h120
+PAIR = ("grouper", "moray")
 rows = []
 
 
@@ -94,5 +95,22 @@ ks = [set().union(*[kinds(r) for r in q]) for q in (none, h60, h120)]
 row("L10", len(ks[0] - ks[1]) <= 1 and len(ks[0] - ks[2]) <= 1, f"kinds of act at 30 / 60 / 120 a second: {[len(x) for x in ks]}")
 c = [json.loads(x[4:]) for x in open(os.path.join(D, "cost.txt")) if x.startswith("RES ")][0][0]["ms"]
 row("L11", c < 0.5, f"{c:.2f} ms a step")
+# ---- the ray's table ----
+import statistics as S
+tb = runs("table"); tr = runs("trush"); st = runs("stir")
+med = lambda q: S.median(q) if q else -1.0
+digs = [count([r], "ray", "digs") for r in tb]; row("T1", min(digs) >= 4, f"digs in 5 minutes, each run: {digs}")
+b = [x for r in tb + none for x in r["table"]["bouts"] if x > 0]; n = [max(len(x[3]) for x in r["table"]["rows"]) for r in tb]
+row("T2", 40 <= med(b) <= 84 and min(n) >= 4, f"a small one stays {med(b):.0f} s (median of {len(b)}); most at once: {n}")
+wait = [next((e[0] for e in r["events"] if e[1] == "wrasse" and e[3] == "ray" and e[0] >= d[0]), 999) - d[0] for r in tb for d in [next(e for e in r["events"] if e[1] == "ray" and e[2] == "digs")]]
+row("T3", all(1.5 <= w <= 30 for w in wait), f"first small one after the first dig (s): {[round(w) for w in wait]}")
+big = [count([r], "trevally", "takes over at") for r in tb]; near = [d for r in tb for x in r["table"]["rows"] if x[2] != "table" and len(x[3]) > 2 for d in x[3]]; far = [d for r in tb for x in r["table"]["rows"] if x[2] == "table" and len(x[3]) > 2 for d in x[3]]
+row("T4", sum(k > 0 for k in big) >= 6 and med(far) > med(near) + 0.6, f"the trevally takes over {big} times; small ones {med(near):.1f} m from the ray without it, {med(far):.1f} m with it")
+back = sum(any(x[2] != "table" and len(x[3]) > 2 and x[0] > t for x in r["table"]["rows"]) for r in tb for t in [next((e[0] for e in r["events"] if e[1] == "trevally" and e[2] == "leaves"), 1e9)])
+row("T5", back >= 5, f"after it has left, three or more small ones are close again in {back} of {len(tb)} runs")
+row("T6", all(count([r], "ray", "flees") for r in tr) and max(len(x[3]) for r in tr for x in r["table"]["rows"] if x[0] > 25) == 0 and sum(count([r], "wrasse", "comes to", "her") for r in tr) == 0, "in a rush the ray flees, nobody is at the table, and nobody comes to her")
+hop = [math.dist(p[:2], q[:2]) for r in tb for p, q in zip(r["table"]["pits"], r["table"]["pits"][1:])]; row("T7", min(len(r["table"]["pits"]) for r in tb) >= 4 and max(hop) < 10, f"pits left: {[len(r['table']['pits']) for r in tb]}, from one to the next {med(hop):.1f} m, at most {max(hop):.1f}")
+row("T8", sum(count([r], "wrasse", "comes to", "her") > 0 for r in st) >= 3, f"she stirs the sand: small ones come to look in {sum(count([r], 'wrasse', 'comes to', 'her') > 0 for r in st)} of {len(st)} runs")
+row("T9", all(r["worst"]["low_ray"] <= 0 and r["worst"]["low_small"] <= 0 and r["worst"]["low_trevally"] <= 0 and r["worst"]["acc_ray"] < 8 and r["worst"]["acc_trevally"] < 12 for r in tb), f"none in the ground; largest jump in speed: ray {max(r['worst']['acc_ray'] for r in tb):.1f}, trevally {max(r['worst']['acc_trevally'] for r in tb):.1f} m/s2")
 print(f"{sum(rows)} of {len(rows)}")
 sys.exit(0 if all(rows) else 1)

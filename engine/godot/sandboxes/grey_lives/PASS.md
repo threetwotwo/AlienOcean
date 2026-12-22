@@ -18,6 +18,19 @@ sense organs and trails of animals".) Written before the measured runs. * = our 
 | L11 | under 0.5 ms a step alone (cloud machine) | |
 
 ## Results
+The ray's table (core/m35_lives/table.gd): numbers written before the runs, 22 Dec.
+| # | Pass | Why |
+|---|---|---|
+| T1 | the ray digs at least 4 times in 5 minutes | something to find |
+| T2 | a small fish stays 40 to 84 s (median), and at least 4 are there at once | real: 40 to 84 s, shoals of 5 to 8 (Garrone-Neto & Sazima) |
+| T3 | the first small one is there 1.5 to 30 s after the first dig* | they see the cloud and swim; nobody appears |
+| T4 | the trevally takes over in 6 of 8 runs, and the small ones keep at least 0.6 m more room while it is there* | who yields to whom can be seen |
+| T5 | they are close again after it has left, in 5 of 8 runs* | it goes round, it does not end |
+| T6 | in a rush: the ray flees, the table is empty, nobody comes to her | patience is the skill |
+| T7 | at least 4 pits, never more than 10 m from one to the next* | the trail can be followed |
+| T8 | she stirs the sand slowly: small ones come to look in 3 of 4 runs* | she is part of it (our idea) |
+| T9 | none in the ground; no jump in speed over 8 (ray) and 12 m/s2 (trevally) | no jitter |
+
 22 Dec, round 1 (tests/run_grey_lives.sh, 25 runs): 11 of 11. L1 25 of 52 (48 %). L3 5 to 7 kinds of act in 5 minutes, longest gap 36 s. L6 34
 trails, 28 led to a coral, 5 lost. L8 answers 6 of 14 off, 4 of 12 on; strikes 3 of 22 off, 3 of 16 on (few of each, so only a large bias would
 show); time with nothing going on 22 % off, 14 % on. L11 0.30 ms.

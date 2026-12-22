@@ -74,18 +74,18 @@ func _near(d: float) -> void:
 	if gr.at != null and gr.state in ["point", "strike"]: b = gr.at.c + Vector3.UP * float(gr.at.h) * 0.6
 	if star == "ray": a += Vector3.UP * 0.35; b = a + gr.body.fwd() * 0.8
 	if a.distance_to(b) > 7.0: b = a + (b - a).normalized() * 2.0
-	var mid := a.lerp(b, 0.5); var gap := a.distance_to(b)
+	var mid := a.lerp(b, 0.5); var gap := a.distance_to(b); var reach := 3.1 if star == "ray" else 2.3 + gap * 0.8
 	var jump: bool = g.clock.t - _lt > 1.0; _lt = g.clock.t if not root.disable_3d else _lt
 	if jump or _side == Vector3.ZERO:
 		var best := -INF
 		for i in 32:
-			var dir := Vector3(cos(TAU * (i % 16) / 16), 0.04 if i < 16 else 0.3, sin(TAU * (i % 16) / 16)).normalized(); var p := mid + dir * (2.3 + gap * 0.8)
+			var dir := Vector3(cos(TAU * (i % 16) / 16), 0.04 if i < 16 else 0.3, sin(TAU * (i % 16) / 16)).normalized(); var p := mid + dir * reach
 			var v := absf(dir.cross((b - a).normalized() if gap > 0.4 else gr.body.fwd()).length()) + 0.25 * dir.dot(Vector3(0.3, 0.5, 0.6))
 			p.y = maxf(p.y, Level.Kit.field_height(g.level.ground, p.x, p.z) + 0.6)
 			for u in [0.0, 0.5, 1.0]: v -= 3.0 * _blocked(p, a.lerp(b, u), s.solids)
-			for u in [-0.35, 0.35]: v -= 0.6 * _blocked(mid + dir.rotated(Vector3.UP, u) * (2.3 + gap * 0.8), mid, s.solids)
+			for u in [-0.35, 0.35]: v -= 0.6 * _blocked(mid + dir.rotated(Vector3.UP, u) * reach, mid, s.solids)
 			if v > best: best = v; _side = dir
-	var want := mid + _side * (2.3 + gap * 0.8)
+	var want := mid + _side * reach
 	want.y = maxf(want.y, Level.Kit.field_height(g.level.ground, want.x, want.z) + 0.6)
 	var k := 1.0 if jump else 1.0 - exp(-1.6 * d)
 	_lp = _lp.lerp(want, k); _la = _la.lerp(mid, 1.0 if jump else 1.0 - exp(-3.0 * d))

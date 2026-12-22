@@ -81,7 +81,7 @@ var _waves: Array = []               # [{c, t, from}]
 
 func setup(record: Dictionary, place: Dictionary, seed_: int) -> void:
 	rec = record; rng.seed = seed_; heads = place.heads; solids = place.solids; _grid = Mind.grid_of(solids); floor_y = place.floor
-	station = place.get("station", Vector3.ZERO); scent.current = place.get("current", Vector3(0.12, 0, 0))
+	station = place.get("station", Vector3.ZERO); scent.current = place.get("current", Vector3(0.12, 0, 0)); scent.floor_y = floor_y
 	for q in place.animals: _go(add_animal(q, rng), "rest"); animals[-1].wait = rng.randf_range(2.0, 6.0)
 	for a in animals:                # neighbours know each other's doors
 		for b in animals:
@@ -231,9 +231,10 @@ func _grouper(a, dt: float) -> void:
 			elif m is Animal and m.state in ["trail", "search"] and a.mind.aware(m): m.partner = a; _go(a, "join"); _say(a, "joins", "moray")
 			else:
 				var hp: Vector3 = a.mind.where(m if m is Animal else "her", b.pos); var side: Vector3 = _front(m, b.pos)
-				goal = _to_door(b.pos, m, hp + side * 0.85) if m is Animal else hp + side * 2.3; v = a.p.cruise; face = hp - b.pos
+				var spot: Vector3 = _off_floor(hp + side * 0.85, b.half + 0.05) if m is Animal else hp + side * 2.3
+				goal = _to_door(b.pos, m, spot) if m is Animal else spot; v = a.p.cruise; face = hp - b.pos
 				a.doing = "asking the moray for help" if m is Animal else "asking you for help"
-				if not a.there and b.pos.distance_to(hp + side * (0.85 if m is Animal else 2.3)) < 0.7: a.there = true; a.t = 0.0      # it is there: now the asking starts
+				if not a.there and b.pos.distance_to(spot) < 0.7: a.there = true; a.t = 0.0      # it is there: now the asking starts
 				if a.there:
 					fin = 1.0; shake = 1.0 if fmod(t, 2.6) < 1.5 else 0.0
 					if m is Animal:
@@ -390,10 +391,10 @@ func _moray(a, dt: float) -> void:
 					if g2 != null: _done(g2)
 				_go(a, "home"); a.partner = null; b.through = a.at.solid
 		"home":
-			goal = a.home + a.home_face * 0.8
-			goal = _to_door(b.pos, a, goal)
+			var door := _off_floor(a.home + a.home_face * 0.8, b.half + 0.05)      # the ground before it may be higher than the hole
+			goal = _to_door(b.pos, a, door)
 			v = float(a.p.cruise) * (1.7 if a.spooked else 1.0); a.doing = "going home"
-			if b.pos.distance_to(a.home + a.home_face * 0.8) < 0.35:   # it turns at the door and backs in, tail first
+			if b.pos.distance_to(door) < 0.35:   # it turns at the door and backs in, tail first
 				_go(a, "back"); a.at = null
 		"back":
 			a.doing = "going home"; _in_hole(a, dt, a.home); a.gape = gape
@@ -409,9 +410,11 @@ func _coral_at(p: Vector3, off: float) -> Dictionary:
 		if d < bd: bd = d; best = h
 	return best
 
+func _off_floor(q: Vector3, h: float) -> Vector3: return Vector3(q.x, maxf(q.y, float(floor_y.call(q.x, q.z)) + h), q.z)
+
 ## The way to somebody's door: round to its front first, never over the roof.
 func _to_door(from: Vector3, m, goal: Vector3) -> Vector3:
-	if _flat(from - m.home).normalized().dot(m.home_face) > 0.6 and from.y < m.home.y + 1.2 or from.distance_to(goal) < 0.8: return goal
+	if _flat(from - m.home).normalized().dot(m.home_face) > 0.6 and from.y < maxf(m.home.y, float(floor_y.call(from.x, from.z))) + 1.2 or from.distance_to(goal) < 0.8: return goal
 	var q: Vector3 = m.home + m.home_face * 3.2; q.y = float(floor_y.call(q.x, q.z)) + 0.5
 	return q
 

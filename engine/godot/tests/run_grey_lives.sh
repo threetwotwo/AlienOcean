@@ -8,6 +8,8 @@ export G=${GODOT:?set GODOT to the Godot binary}; export O=${OUT:-$(mktemp -d /t
 echo "runs in $O"
 { for s in 1 2 3 4 5 6; do echo "calm_$s --who calm --from $s --secs 300"; echo "off_$s --who calm --from $s --secs 300 --stage 0"; echo "none_$s --who none --from $s --secs 420"; done
   for s in $(seq 101 124); do echo "ask_$s --who none --from $s --secs 420"; done      # one seed each, for L1: the runs above share seeds, so their answers are partly the same answer
+  for s in 1 2 3 4 5 6 7 8; do echo "table_$s --who calm --star ray --from $s --secs 300"; done      # the ray's table: the visitor stays with the ray
+  for s in 1 2; do echo "trush_$s --who rush --star ray --from $s --secs 60"; done; for s in 1 2 3 4; do echo "stir_$s --who stir --from $s --secs 60"; done
   for s in 1 2; do echo "rush_$s --who rush --from $s --secs 60"; done
   for s in 7 8 9; do echo "hz60_$s --who none --from $s --secs 300 --hz 60"; done; for s in 7 8; do echo "hz120_$s --who none --from $s --secs 300 --hz 120"; done
 } | xargs -P "$J" -I{} bash -c 'set -- {}; n=$1; shift; timeout 170 "$G" --headless --path . --script res://tests/test_grey_lives_alone.gd -- --seeds 1 "$@" > "$O/$n.txt" 2>&1'

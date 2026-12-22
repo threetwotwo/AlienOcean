@@ -92,7 +92,7 @@ func step(dt: float, told: float) -> void:
 ## ---- the ray ----
 func _ray(dt: float) -> void:
 	var a = ray; var b = a.body; L._wants(a, dt); a.danger = 0.0
-	var goal: Vector3 = b.pos; var v := 0.0; var up := 0.16; var flap := 0.0
+	var goal: Vector3 = b.pos; var v := 0.0; var up := 0.16; var flap := 0.0; var face := Vector3.ZERO
 	match a.state:
 		"bury":        # under a skin of sand, only the eyes out
 			a.doing = "lying under the sand"; up = 0.03
@@ -110,8 +110,10 @@ func _ray(dt: float) -> void:
 			if f != null and a.want.hunger > 0.15: _dig = f; _under = null; L._go(a, "dig"); a.wait = L._mid(p.dig_s, rng) ; L._say(a, "digs", "", "sand"); pits.append({"p": f.p, "r": 0.0, "t": L.t}); a.leg = rng.randf() * TAU
 			elif a.want.hunger < 0.15 or a.want.tired > 0.98: L._go(a, "bury"); a.want.tired = 0.0; a.wait = L._mid(p.bury_s, rng); L._say(a, "buries itself")
 		"dig":         # flat on it: it blows and flaps the sand away
-			a.doing = "digging in the sand" if _company_n() == 0 else "digging, with followers"; goal = _dig.p; v = float(a.p.slow); up = 0.05
+			a.doing = "digging in the sand" if _company_n() == 0 else "digging, with followers"; goal = _dig.p; v = float(a.p.slow); up = 0.05; a.pale = maxf(0.0, a.pale - dt * 0.6)      # the sand slides off its back
 			if b.pos.distance_to(_dig.p) < 0.45:
+				if a.t <= 1.0: a.side = L._flat(b.fwd()).normalized()
+				a.side = a.side.rotated(Vector3.UP, 0.22 * sin(a.t * 0.35 + a.leg) * dt); face = a.side; v = 0.0      # it settles, and only shifts round a little
 				flap = 1.0; _quiet = 0.0; silt.leak(_dig.p + Vector3.UP * 0.18, 0.6, 1.0); var pit: Dictionary = pits[-1]; pit.r = minf(float(p.pit_m), pit.r + dt * 0.03)
 				a.leg_t -= dt
 				if a.leg_t <= 0.0: a.leg_t = L._mid(p.bit_s, rng); _turn_up(_dig.p, "ray")
@@ -125,7 +127,7 @@ func _ray(dt: float) -> void:
 			if a.t > 3.0: v = float(a.p.cruise)
 			if not a.spooked and a.t > 5.0: L._go(a, "glide"); _way = atan2(sand[0].c.z - b.pos.z, sand[0].c.x - b.pos.x)
 	goal.y = _floor(goal) + up + b.half
-	b.step(dt, goal, v, L.floor_y, L.solids, Vector3.ZERO, 0.0, a.state == "off" and a.t < 2.0)
+	b.step(dt, goal, v, L.floor_y, L.solids, face, 0.0, a.state == "off" and a.t < 2.0)
 	if a.state in ["bury", "dig"]: b.pos.y = lerpf(b.pos.y, _floor(b.pos) + up, 1.0 - exp(-5.0 * dt))
 	a.shake = lerpf(a.shake, flap, 1.0 - exp(-4.0 * dt))
 
@@ -148,9 +150,9 @@ func _company_n() -> int:
 	for f in small: n += int(f.state == "table" and f.of == "ray")
 	return n + int(big.state == "table")
 
-## Sand she stirs: close over it, on the move. No food in it.
+## Sand she stirs: close over it, on the move, but not in a rush (that only frightens). No food in it.
 func _stirred_by_her(_dt: float) -> void:
-	if L.her_v > 0.45 and L.her.y - _floor(L.her) < float(p.stir_m) and _sand_at(L.her) != null: silt.leak(Vector3(L.her.x, _floor(L.her) + 0.2, L.her.z), 0.5, 0.7); _hers = L.t
+	if L.her_v > 0.45 and L.her_v < 1.3 and L.her.y - _floor(L.her) < float(p.stir_m) and _sand_at(L.her) != null: silt.leak(Vector3(L.her.x, _floor(L.her) + 0.2, L.her.z), 0.5, 0.7); _hers = L.t
 var _hers := -99.0
 var _under = null                        # what the ray feels under it
 var _full := 0.0                         # the trevally does not come back before then
@@ -241,7 +243,8 @@ func _big(dt: float) -> void:
 			if a.want.hunger > 0.45 and L.t > _full and ray.state == "dig" and _quiet < 2.0 and (b.pos.distance_to(ray.body.pos) < float(p.big_sees_m)) and (a.mind.aware(ray) or L._sees(a, ray.body.pos + Vector3.UP * 0.6)): L._go(a, "come"); a.want.hunger = maxf(a.want.hunger, 0.6)
 		"come":
 			a.doing = "coming to the ray"; goal = ray.body.pos + Vector3.UP * 0.9; v = float(a.p.cruise) * 1.5
-			if b.pos.distance_to(goal) < 1.3: L._go(a, "table"); L._say(a, "takes over at", "ray" if _company_n() < 2 else "the ray's table")
+			if ray.state in ["bury", "off"]: L._go(a, "cruise")
+			elif b.pos.distance_to(goal) < 1.3: L._go(a, "table"); L._say(a, "takes over at", "ray" if _company_n() < 2 else "the ray's table")
 			elif a.t > 20.0 or _quiet > float(p.idle_s): L._go(a, "cruise")
 		"table":     # shoulder over the ray, and first at whatever comes up
 			a.doing = "following the ray"; var q = null; var bd := 2.2; a.fin = 0.6
