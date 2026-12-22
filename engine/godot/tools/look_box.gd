@@ -66,7 +66,7 @@ func _process(_d: float) -> bool:
 	if wait > 0: wait -= 1; return false
 	if vi >= 0:
 		root.get_texture().get_image().save_png("%s/%s__%s.png" % [_env("OUT", "user://"), cams[ci], variants[vi][0]])
-		print("BOX ", cams[ci], " ", variants[vi][0], " ", Time.get_ticks_msec() / 1000)
+		print("BOX ", cams[ci], " ", variants[vi][0], " ", Time.get_ticks_msec() / 1000, " s, hour ", snappedf(wr.hours, 0.001), ", in full sun ", snappedf(wr._sunny, 0.001))
 	vi += 1
 	if vi >= variants.size(): vi = 0; ci += 1
 	if ci >= cams.size(): quit(); return true

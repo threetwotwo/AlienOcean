@@ -27,6 +27,20 @@ static func mean_lin(img: Image, srgb: bool) -> Vector3:
 			s += Vector3(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2)) if srgb else Vector3(c.r, c.g, c.b)
 	return s / 4096.0
 
+## The sand grain's mean as GroundBlend uses it (world_surface.gdshaderinc "grains"): the tile decoded with toLin, times its cavity shade,
+## so that sand x grain / mean keeps the sand's own colour. Until 22 Dec this was the tile's stored mean (0.79, 0.75, 0.69 instead of
+## about 0.57, 0.52, 0.43): sand nearer than about 1.5 m lost 30 % of its light, and because the grain fades in by the pixel's size on
+## each flat triangle, the change showed as a faint straight edge across the near sand.
+static func mean_grain(bc: Image, mask: Image) -> Vector3:
+	var a: Image = bc.duplicate(); var b: Image = mask.duplicate(); a.resize(128, 128); b.resize(128, 128)
+	var s := Vector3.ZERO
+	for y in 128:
+		for x in 128:
+			var c: Color = a.get_pixel(x, y); var g: Color = b.get_pixel(x, y)
+			var cv := (0.5 + 0.5 * clampf((g.r - 0.25) * 2.0, 0.0, 1.0)) * lerpf(1.0, g.b, 0.5)
+			s += Vector3(pow(c.r, 2.2), pow(c.g, 2.2), pow(c.b, 2.2)) * lerpf(1.0, cv, 0.6) / 0.86
+	return s / 16384.0
+
 ## wet ground (look/wet_ground.gdshaderinc, same law and WET_A): dry albedo -> wet, k 0..1. AO_SAND_WET=0 turns it off (lever pair).
 const WET_A := 0.48
 static var wet_k := float(OS.get_environment("AO_SAND_WET")) if OS.get_environment("AO_SAND_WET") != "" else 1.0
@@ -53,12 +67,11 @@ static func make_material(dir: String) -> ShaderMaterial:
 	if imgs.has("rBC"): m.set_shader_parameter("mRock", mean_lin(imgs.rBC, true))
 	if imgs.has("tBC"): m.set_shader_parameter("mTurf", mean_lin(imgs.tBC, true))
 	if imgs.has("cBC"): m.set_shader_parameter("mCrust", mean_lin(imgs.cBC, true))
-	if imgs.has("gBC"): m.set_shader_parameter("mGrain", mean_lin(imgs.gBC, false))
+	if imgs.has("gBC") and imgs.has("gM"): m.set_shader_parameter("mGrain", mean_grain(imgs.gBC, imgs.gM))
 	# style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A, unset = today): the ground under the style's light law
 	# (look/style_light.gdshaderinc)
 	var st := AoStyle.current()
 	if st == "nemo":
 		m.set_shader_parameter("wrap_k", 0.25); m.set_shader_parameter("caustic_strength", CAUS_ONE)   # crisp, bright light net
-		# near sand cool near-white (round A1 target L* 71-82, b* <= 8; the warm key frame sand read 12.7 b* in the frame)
-		m.set_shader_parameter("cSand", lin("f1e8d6")); m.set_shader_parameter("cSandD", lin("e4d9c3"))
+		# the sand is Gary's #f0e1c0 (BIBLE), as everywhere else. Until 22 Dec style A drew it cooler (f1e8d6), tuned on 12 Dec while mean_grain's fault browned the near sand
 	return m

@@ -66,6 +66,30 @@ def measure(mask, depth, v):
     return r
 
 
+FAM = (("pink", 330, 40), ("orange", 40, 100), ("green", 100, 170), ("teal", 170, 225), ("blue", 225, 280), ("violet", 280, 330))     # CIE Lab hue
+LOCK = "the locked garden look, near reef: L* 42 / 62 / 86, strength 20-22 / 67-71, pink 14 orange 19 green 21 teal 7 blue 25 violet 13 %"
+
+
+def look(pics):
+    """The colour of the reef (rock and life within 8 m) in the lit pictures, all views of a zone together, by the measure of plans/look/corner/tools/look_lock.py
+    (Gary locked the look 22 Dec 16:45Z, plans/look/STYLE.md). Information, not a gate."""
+    a = np.concatenate(pics).astype(np.float32) / 255; a = np.where(a <= .04045, a / 12.92, ((a + .055) / 1.055) ** 2.4)
+    x = a @ np.array([[.4124, .2126, .0193], [.3576, .7152, .1192], [.1805, .0722, .9505]], np.float32) / np.array([.9505, 1, 1.089], np.float32)
+    f = np.where(x > .008856, np.cbrt(x), 7.787 * x + 16 / 116); L, A, B = 116 * f[:, 1] - 16, 500 * (f[:, 0] - f[:, 1]), 200 * (f[:, 1] - f[:, 2])
+    C = np.hypot(A, B); H = np.degrees(np.arctan2(B, A)) % 360; m = C > 12
+    sh = [float((m & ((H >= lo) & (H < hi) if lo < hi else (H >= lo) | (H < hi))).sum()) / max(1, int(m.sum())) for _, lo, hi in FAM]
+    return "L* %.0f / %.0f / %.0f, strength %.0f / %.0f, " % (*np.percentile(L, [10, 50, 90]), *np.percentile(C, [50, 98])) + " ".join("%s %.0f" % (n[0], 100 * v) for n, v in zip(FAM, sh)) + " %"
+
+
+def reef(d, name):
+    """the lit picture's pixels that are rock, coral, shell or grass within 8 m; None without a lit picture (a scan)"""
+    p = os.path.join(d, name + ".png")
+    if not os.path.exists(p): return None
+    g = lambda s: np.asarray(Image.open(os.path.join(d, name + s)).convert("RGB")); im, mask, dep = g(".png"), g("_mask.png"), g("_depth.png")[..., 0]
+    names = list(COL); k = ((mask[..., None, :].astype(np.int32) - np.array([COL[n] for n in names], np.int32)) ** 2).sum(-1).argmin(-1)
+    return im[np.isin(k, [names.index(n) for n in CORAL + ("rock", "grass", "shell")]) & (dep / 255.0 * DEPTH_M < 8)]
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("dir"); ap.add_argument("--json"); ap.add_argument("--worst", type=int, default=10)
     a = ap.parse_args()
@@ -79,6 +103,8 @@ def main():
         print(f"{z}: {n} views, {100 * clean / n:.0f} % clean | " + ", ".join(f"{f} {100 * sum(f in v['faults'] for v in s) / n:.0f} %" for f in FAULTS))
         for m in ("forms", "life", "coral", "grass", "fish", "rock", "sand", "water", "near", "mid", "far", "sky", "cover", "other"):
             q = np.percentile([v[m] for v in s if v[m] is not None] or [float("nan")], [10, 50, 90]); print(f"   {m:6s} p10 {100 * q[0]:5.1f}  median {100 * q[1]:5.1f}  p90 {100 * q[2]:5.1f} %")
+        px = [q for q in (reef(a.dir, v["name"]) for v in s) if q is not None and len(q)]
+        if px: print("   look   reef within 8 m: " + look(px) + "\n          (" + LOCK + ")")
     w = sorted(views, key=lambda v: (-len(v["faults"]), v["life"]))[:a.worst]
     for v in w: print("WORST", v["name"], "+".join(v["faults"]) or "-", "at (%.1f, %.1f, %.1f)" % tuple(v["layout_at"]), "life %.1f %% forms %.1f %%" % (100 * v["life"], 100 * v["forms"]))
     if a.json: json.dump(views, open(a.json, "w"), indent=1)
