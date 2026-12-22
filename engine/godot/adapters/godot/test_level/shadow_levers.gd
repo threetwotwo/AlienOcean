@@ -2,6 +2,7 @@
 ## switches for the perf runner, to find which shadow casters and which sun/GI settings carry the 5.6 ms of shadows and the
 ## 2 ms of SDFGI before any default changes. Off (the default) = today's game, untouched.
 ##   reef_shadow_copy  (default on) the reef seabed's sun shadow from its half-resolution copy; off = full chunks cast
+##   rock_shadow_copy  (default on) every rock head's sun shadow from its light copy (world_dress/shadow_copy.gd); off = the drawn rock casts
 ##   grass_tiers       (default on) the seagrass's distance sets; off = every blade to thin_end, then one in 8
 ##   nocast_reef / nocast_floor / nocast_dress  that lagoon part casts no sun shadow (it still receives them)
 ##   proxy_cast     every lagoon caster draws its shadow from a coarser LOD of its own mesh (a shadows-only twin, lod_bias 0.25)
@@ -12,7 +13,7 @@
 ##                  own default material, so compare against plain_ground for the geometry cost)
 extends RefCounted
 
-const NAMES := ["reef_shadow_copy", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
+const NAMES := ["reef_shadow_copy", "rock_shadow_copy", "grass_tiers", "nocast_reef", "nocast_floor", "nocast_dress", "proxy_cast", "sun_2split", "sun_40m", "sdfgi_3casc", "terrain_floor"]
 static var _on := {}
 static var _terrain: Node3D = null
 const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
@@ -22,7 +23,7 @@ const TerrainFloorS := preload("res://adapters/godot/terrain_floor.gd")
 static func names() -> Array:
 	return NAMES.filter(func(n): return n != "terrain_floor" or ClassDB.class_exists("Terrain3D"))
 
-static func is_on(n: String) -> bool: return _on.get(n, n in ["reef_shadow_copy", "grass_tiers"])   # these two are today's defaults
+static func is_on(n: String) -> bool: return _on.get(n, n in ["reef_shadow_copy", "grass_tiers"] or (n == "rock_shadow_copy" and ShadowCopy.on))   # today's defaults
 
 static func _part_nodes(lvl, part: String) -> Array:
 	var out := []
@@ -43,6 +44,8 @@ static func set_lever(lvl, n: String, on: bool) -> void:
 		"reef_shadow_copy":
 			var reef = lvl.game.lagoon.get_node_or_null("Reef")
 			if reef: reef.set_shadow_copy(on)
+		"rock_shadow_copy":
+			for c in lvl._lagoon_parts("lagoon_dress"): ShadowCopy.set_all(c, on)
 		"grass_tiers":
 			if lvl.grass: lvl.grass.set_tiers(on)
 		"nocast_reef", "nocast_floor", "nocast_dress":

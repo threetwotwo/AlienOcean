@@ -127,7 +127,9 @@ func _wait_ready() -> void:
 	var m: Dictionary = g._dress.manifest
 	var want := OS.get_environment("AO_COH_VIEWS").split(",", false)
 	var all := [["girl", "game", null, null, 0.0]]
-	for cn in ["key", "gate", "wide"]:
+	var cam_names := ["key", "gate", "wide"]
+	if OS.get_environment("AO_DRESS_CAMS") != "": cam_names.append_array(DressCell.load_manifest(OS.get_environment("AO_DRESS_CAMS")).keys())   # 0.7.0: extra check cameras
+	for cn in cam_names:
 		var c: Dictionary = m.cams[cn]
 		# 0.5.3 (20 Dec): the dress's own seat-time ground heights (GROUND_MASK, items excluded). on_sand() hit whatever collider was
 		# under the camera when the shot ran (no mask), so the gate camera stood on the arch in some runs and on the sand in others.
@@ -159,7 +161,7 @@ func _process(_d: float) -> bool:
 				_hold()
 				_apply_style()
 				_next_view()
-		"beauty", "mask", "depth":
+		"beauty", "ab", "mask", "depth":
 			wait -= 1
 			if wait == 0:
 				if want_views.is_empty() or views[vi][0] in want_views:
@@ -176,6 +178,7 @@ func _hold() -> void:
 	## the half-res god rays' start point), SeaSurface's floor-map window, MoverShade's map, GodRayCards, motes, spray, SeaMirror.
 	## Every fixed view (key, gate, wide, school) was lit from the girl's eye. The game never pauses the tree.
 	g.clock.paused = true
+	if ab != "": Engine.time_scale = 0.0   # shader TIME (sway, caustics) stands still between a view's two shots
 	if g.sea is SeaSurface and (g.sea as SeaSurface).fft: (g.sea as SeaSurface).fft.hold = true
 
 func _next_view() -> void:
@@ -250,9 +253,24 @@ func _start(s: String, frames: int) -> void:
 	if s == "mask" or s == "depth": _override(s)
 
 func _advance() -> void:
-	if stage == "beauty": _restore(); _start("mask", 3)
+	if stage == "beauty" and ab != "":
+		_ab_count(ab + " as built"); lvl.set_toggle(ab, not lvl.get_toggle(ab)); _start("ab", settle)
+	elif stage == "ab":
+		_ab_count(ab + " flipped"); lvl.set_toggle(ab, not lvl.get_toggle(ab)); _restore(); _start("mask", 3)
+	elif stage == "beauty": _restore(); _start("mask", 3)
 	elif stage == "mask": _restore(); _start("depth", 3)
 	else: _restore(); _next_view()
+
+## 0.7.0 (60 fps thread, 22 Dec): AO_COH_AB=<TestLevel toggle or lever>: each view is shot a second time with that switch flipped
+## (<view>_ab.png), in the same run and with shader TIME stopped, so the two pictures differ by the switch alone; the triangles
+## and draws of both are printed.
+var ab := OS.get_environment("AO_COH_AB")
+func _ab_count(what: String) -> void:
+	var R := RenderingServer; var vp := root.get_viewport_rid(); var o := {}
+	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
+		o[t[0] + "_tris"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_PRIMITIVES_IN_FRAME)
+		o[t[0] + "_draws"] = R.viewport_get_render_info(vp, t[1], R.VIEWPORT_RENDER_INFO_DRAW_CALLS_IN_FRAME)
+	print("AB ", views[vi][0], " ", what, " ", JSON.stringify(o))
 
 func _save(view: String, s: String) -> void:
 	var name := view + ("" if s == "beauty" else "_" + s) + ".png"
