@@ -25,3 +25,7 @@ The first count of L5 said 22 of 23: two of the runs were one seed at 60 and at 
 counts one run a seed.
 Through the real game (GAME=1): a calm visit of 4 min had, in order, a missed hunt, the moray asked and staying in, the grouper asking her, her
 coming too fast and it fleeing, a second plea, her help, a catch, the cleaners, a bite, a rest. 6 clips. The rushed one: both hid, 0 clips.
+22 Dec, round 2, on the newer grey garden (coral islands, watchtower): L1 first said 11 of 33 (33 %). Not the eel: the runs it counted share seeds, so
+one answer was counted several times. L1 now counts 24 runs of their own seed. Everything else passed.
+Cost: each body looks only at the corals near it (same run to the last digit on 4 seeds), 0.19 ms a step for the pair, from 0.37. Colonies beyond 10 m are
+drawn 30 times a second. grey_garden P10: 1.05 to 0.93 ms.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Measures sandboxes/grey_lives/PASS.md from the runs of tests/run_grey_lives.sh.
-Usage: lives_check.py DIR   (files none_*.txt calm_*.txt off_*.txt rush_*.txt hz60_*.txt hz120_*.txt senses.txt cost.txt)"""
+Usage: lives_check.py DIR   (files none_*.txt calm_*.txt off_*.txt rush_*.txt ask_*.txt hz60_*.txt hz120_*.txt senses.txt cost.txt)"""
 import glob, json, math, os, sys
 
 D = sys.argv[1]
@@ -49,7 +49,7 @@ def same(k1, n1, k2, n2):  # two shares, difference in standard errors
     return abs(k1 / n1 - k2 / n2) / se
 
 
-none, calm, off, rush, h60, h120 = (runs(x) for x in ("none", "calm", "off", "rush", "hz60", "hz120"))
+none, calm, off, rush, h60, h120, ask = (runs(x) for x in ("none", "calm", "off", "rush", "hz60", "hz120", "ask"))
 every = none + calm + off + h60 + h120
 rows = []
 
@@ -59,7 +59,7 @@ def row(i, ok, text):
     print(f"{'PASS' if ok else 'FAIL'} {i}: {text}")
 
 
-yes, no = count(every, "moray", "comes out for"), count(every, "moray", "stays in")
+yes, no = count(ask, "moray", "comes out for"), count(ask, "moray", "stays in")      # one run a seed: runs that share a seed share answers
 row("L1", 0.45 <= yes / max(1, yes + no) <= 0.70, f"comes out for {yes} of {yes + no} ({100 * yes / max(1, yes + no):.0f} %)")
 k = [len(kinds(r)) for r in none]
 row("L2", min(k) >= 2, f"kinds of act with nobody there, each run: {k}")

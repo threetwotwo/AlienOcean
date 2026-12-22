@@ -1,4 +1,4 @@
-## M35 Lives, a swimming body 0.1.0 (22 Dec 2026): a point with a heading that swims where it is told: speed and turn rate ease (critically
+## M35 Lives, a swimming body 0.1.1 (22 Dec 2026): a point with a heading that swims where it is told: speed and turn rate ease (critically
 ## damped, exact for any dt), it keeps off the ground and goes round or over what stands in its way. Also keeps the way it came, so a
 ## long body (an eel) can be laid along it. Engine-free.
 ## solids: [{c: Vector3 (foot), r: m, h: m}] upright cylinders. floor: Callable(x, z) -> y.
@@ -19,6 +19,9 @@ var trail_len := 2.0                    # m kept
 var _a := Vector3.ZERO
 var _yv := 0.0
 var _pv := 0.0
+var _near: Array = []                   # the solids close enough to matter, in their order: found again every 2 m of way
+var _near_at := Vector3(0, 1e6, 0)
+var _near_of := -1
 
 func fwd() -> Vector3: return Vector3(-sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch))
 
@@ -29,6 +32,10 @@ func place(p: Vector3, facing: Vector3) -> void:
 
 ## goal: where to; v: how fast; face: a direction to look in once it hangs still (or ZERO); nose: extra pitch it holds (a headstand)
 func step(dt: float, goal: Vector3, v: float, floor_y: Callable, solids: Array, face := Vector3.ZERO, nose := 0.0, hurry := false) -> void:
+	if pos.distance_squared_to(_near_at) > 4.0 or _near_of != solids.size():
+		_near_at = pos; _near_of = solids.size()
+		_near = solids.filter(func(s): return Vector2(s.c.x - pos.x, s.c.z - pos.z).length() < float(s.r) + half + 5.5)      # 2.6 m of looking ahead, 2 m of way, and room
+	solids = _near
 	var to := goal - pos
 	var d := to.length()
 	var want := to / maxf(d, 1e-4)

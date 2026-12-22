@@ -21,8 +21,8 @@ var cover := PackedVector3Array()        # where each one hides (fish: a point i
 var doing := "feeding"
 var second := ""                         # what it does once it knows her; "" = nothing more to see
 const BOND := 0.6
-const DRAW_FULL := 22.0                  # m
-var _far := false
+const DRAW_FULL := 22.0                  # m from its edge: beyond this it is drawn 15 times a second
+const DRAW_HALF := 10.0                  # beyond this 30 times
 var _n := 0
 var _late := 0.0
 var guest := Vector3.INF                 # cleaners: where the animal is that they clean now, INF = nobody (core/m35_lives)
@@ -70,8 +70,9 @@ func plug_tick(dt: float, services) -> void:
 	if a != null: sim.step(dt, a.pos, (a.vel as Vector3).length())
 	bond = lerpf(bond, 1.0 if second != "" and sim.trust > BOND else 0.0, 1.0 - exp(-0.9 * dt))
 	_busy = lerpf(_busy, 1.0 if guest_here else 0.0, 1.0 - exp(-1.2 * dt))
-	_far = a != null and a.pos.distance_to(sim.middle) > sim.spread + DRAW_FULL
-	if not _far or _n % 4 == 0: _draw_all()              # from afar a 15 Hz sway is not seen
+	var off: float = a.pos.distance_to(sim.middle) - sim.spread if a != null else 0.0
+	var every := 4 if off > DRAW_FULL else 2 if off > DRAW_HALF else 1      # from afar a 15 Hz sway is not seen, nor 30 Hz from ten metres
+	if (_n + get_index()) % every == 0: _draw_all()      # not all of them on the same tick
 
 func observe_subject(eye: Vector3, fwd: Vector3) -> Dictionary:
 	if eye.distance_to(sim.middle) > sim.spread + 32.0: return {}
