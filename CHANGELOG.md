@@ -4,6 +4,9 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## What a new piece costs, from its own pictures (22 Dec, 60 fps thread)
+- tools/coherence_shots.gd 0.10.0: AO_COH_PARTS=1 ranks what every part of a view takes to draw, after its picture, into the cost.json the run already writes.
+- tools/perf_runner/cost_row.py adds a picture run's key view and garden view (seed 137, view 003) to plans/look/corner/COST.md and says whether it is dearer than the row above.
 ## The lagoon floor without stone sheets (22 Dec, lagoon floor thread)
 - The limestone sheets and convex stones are gone. The floor is bare sand, the reef's own broken coral in the lee of every rock (tools/floor/shed_rubble.py 0.3.0), and a low heap of fused old coral under the 10 corals that stand out on open sand (coral_base.py). No outline is drawn: stone ends where it goes under the sand. Why: tools/floor/FLOOR.md "No more stone sheets".
 - Rock feet belong to the rock pieces; the floor lays no stone against them.
