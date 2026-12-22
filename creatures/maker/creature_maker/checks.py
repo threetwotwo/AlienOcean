@@ -1429,8 +1429,9 @@ def tail_join_check(C, V, form):
     straight back, and the caudal fin's root row lies TJ1_ROOT_IN in front of the edge inside the body's outline."""
     rim, is_edge = _tail_edge(C)
     skin = [f for f, t in zip(C['faces'], C['ftag']) if t in ('body', 'cap')]
-    xe = float(V[rim, 0].mean()) if rim else float(C['xend']); T3 = _tris([f for f in skin if V[f, 0].max() > xe - TJ1_WINDOW - 0.01])
-    xs = np.arange(xe - TJ1_WINDOW, xe - TJ1_SLICE / 2, TJ1_SLICE); A = np.array([_section_area(V, T3, x) for x in xs])
+    # the window ends where the edge begins (its corners); an edge drawn out over the rays as a tongue (template.TAIL_TONGUE) is read to its tip
+    xe = float(V[rim, 0].min()) if rim else float(C['xend']); xt = float(V[rim, 0].max()) if rim else xe; T3 = _tris([f for f in skin if V[f, 0].max() > xe - TJ1_WINDOW - 0.01])
+    xs = np.arange(xe - TJ1_WINDOW, xt - TJ1_SLICE / 2, TJ1_SLICE); A = np.array([_section_area(V, T3, x) for x in xs])
     # ... and the trailing edge itself is the last section: a welded edge (TL1) has none, an open one its rim's. Read only up
     # to the slice before it, a stub carried full to the last ring and closed in the band onto the edge passed (trevally, round 1
     # planted: the area stood at 3.5 % SL2 on the last slices, a step of 0.35 of the window's first section left unread)

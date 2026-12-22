@@ -1761,12 +1761,13 @@ def test_tail_root_closes_onto_the_fin(tmp_path):
     x = np.linspace(form.XEND - TAIL_TIP - form.tail_run, form.XEND - TAIL_TIP, 12); assert np.all(np.diff(form.HW(x)) <= 1e-12)
     assert float(form.HW(form.XEND - TAIL_TIP - form.tail_run - 0.005)) > 3 * float(form.HW(form.XEND - TAIL_TIP))      # in front of the run the traced width stands
     J = tail_join_check(C, V, form); assert J['TJ1_pass'], J
+    assert np.ptp(V[e, 0]) > 0.008 and int(np.argmax(V[e, 0])) not in (0, len(e) - 1)      # from the side a tongue over the rays, not an upright edge
     e = np.array(_tail_edge(C)[0], int); V2 = V.copy(); V2[e, 2] = 0.012
     assert not tail_close_check(C, V2)['TL1_pass']
     sb = sorted(set(v for f, t in zip(C['faces'], C['ftag']) if t == 'body' for v in f) - set(e.tolist()))
     V2 = V.copy(); V2[e, 0] = float(V[sb, 0].max()) + 1e-4; assert not tail_join_check(C, V2, form)['TJ1_pass']      # onto the ring in front: a flat face
     from creature_maker.fins import TAIL_ROOT_DEPTH
-    xe = float(V[e, 0].mean()); yc = float(form.sec(np.array([xe - TAIL_ROOT_DEPTH]))[0][0])      # a caudal card's root row as fins.build_fins lays it
+    xe = float(V[e, 0].min()); yc = float(form.sec(np.array([xe - TAIL_ROOT_DEPTH]))[0][0])      # a caudal card's root row as fins.build_fins lays it
     card = lambda xr: dict(caudal=dict(V=[[xr, yc - 0.005, 0.0], [xr, yc + 0.005, 0.0], [xe + 0.08, yc, 0.0]]))
     assert tail_join_check(dict(C, fins=card(xe - TAIL_ROOT_DEPTH)), V, form)['TJ1_pass']
     assert not tail_join_check(dict(C, fins=card(xe - 0.002)), V, form)['TJ1_pass']       # the fin glued on at the skin's end
