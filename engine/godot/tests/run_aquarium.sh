@@ -13,5 +13,11 @@ for r in 30 60 120; do
 done
 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_aquarium.gd -- --ticks "$T" --fault nowall --out "$OUT/aq_fault.json" >/dev/null 2>&1
 python3 -c "import json,sys; d=json.load(open('$OUT/aq_fault.json')); sys.exit(0 if not [x for x in d['results'] if x['id']=='AQ1b'][0]['ok'] else 1)" && echo "aquarium planted fault nowall caught" || { echo "AQUARIUM PLANTED FAULT NOWALL NOT CAUGHT"; rc=1; }
+# the enclosed-water switch (look/water_box.gdshaderinc) needs a drawing renderer: a display, or xvfb-run in the cloud
+XR=""; [ "$(uname)" = Linux ] && [ -z "${DISPLAY:-}" ] && XR="xvfb-run -a"
+if [ -z "$XR" ] || command -v xvfb-run >/dev/null; then
+  $XR "$G" --path . --rendering-driver vulkan --script res://tests/test_water_box.gd > "$OUT/aq_water_box.log" 2>&1 || rc=1
+  grep -E "^PASS|^FAIL|^WATER_BOX|SCRIPT ERROR|SHADER ERROR" "$OUT/aq_water_box.log" || { echo "FAIL WB: no result (see $OUT/aq_water_box.log)"; rc=1; }
+else echo "FAIL WB: no display and no xvfb-run"; rc=1; fi
 echo "== result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc

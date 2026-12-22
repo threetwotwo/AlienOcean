@@ -20,6 +20,7 @@ func _ready() -> void:
 	var path := OS.get_environment("AO_AQ_PROFILE")
 	var prof := load_profile(path if path != "" else "res://sandboxes/aquarium/profile.json")
 	prof = apply_style(prof, AoStyle.current())
+	WaterVolume.enable_boxes()   # before the first tank loads a shader: the first one to register would switch it anyway, but then every shader loaded so far is built twice
 	tank = Tank.new(); add_child(tank); tank.build(prof)
 	g = make_game(prof, tank)
 	add_child(g)

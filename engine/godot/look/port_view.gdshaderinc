@@ -12,6 +12,7 @@
 // Needs water_physics.gdshaderinc first (water_box globals). Each enclosed water i: water_box{i}_port = (pane thickness m,
 // pane index, on, 0); the window is the box's +z face (adapters/godot/water_volume.gd windows "+z").
 // Use at the END of vertex(): PORT_VIEW(world position of VERTEX);
+#ifdef AO_WATER_BOX   // look/water_box.gdshaderinc, by water_physics
 global uniform vec4 water_box0_port;
 global uniform vec4 water_box1_port;
 global uniform vec4 water_box2_port;
@@ -69,3 +70,6 @@ bool port_apparent(vec3 p, vec3 e, out vec3 ap) {
 // In the shadow pass the plain transform is right for spot, directional and cube omni shadows (Godot 4 applies normal bias at
 // lookup); an omni light in DUAL PARABOLOID shadow mode would get wrong casters (none in the project: omni default is cube).
 #define PORT_VIEW(wp) { vec3 _pv_ap = (wp); if (!IN_SHADOW_PASS) port_apparent((wp), CAMERA_POSITION_WORLD, _pv_ap); POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4(_pv_ap, 1.0)); }
+#else   // no tanks: the plain transform, still written here so the vertices land exactly where they did
+#define PORT_VIEW(wp) { POSITION = PROJECTION_MATRIX * (VIEW_MATRIX * vec4((wp), 1.0)); }
+#endif
