@@ -302,10 +302,10 @@ func _start(s: String, frames: int) -> void:
 
 func _advance() -> void:
 	if stage == "beauty" and ab != "":
-		_ab_count(ab + " as built"); lvl.set_toggle(ab, not lvl.get_toggle(ab)); _start("ab", settle)
+		_ab_count(ab + " as built"); _flip(); _start("ab", settle)
 	elif stage == "ab":
-		_ab_count(ab + " flipped"); lvl.set_toggle(ab, not lvl.get_toggle(ab)); _start("ba", settle)
-	elif stage == "ba": _restore(); _start("mask", 3)
+		_ab_count(ab + " flipped"); _flip(); _start("ba", settle)
+	elif stage == "ba": _ab_count(ab + " as built again"); _restore(); _start("mask", 3)
 	elif stage == "beauty": _restore(); _start("mask", 3)
 	elif stage == "mask": _restore(); _start("depth", 3)
 	else: _restore(); _next_view()
@@ -315,6 +315,10 @@ func _advance() -> void:
 ## pictures differ only by what was still settling (SDFGI, exposure): judge the second against the third, with that as the noise.
 ## The triangles and draws of both are printed. With AO_COH_VIEWS only those views are run.
 var ab := OS.get_environment("AO_COH_AB")
+func _flip() -> void:
+	lvl.set_toggle(ab, not lvl.get_toggle(ab))
+	if views[vi][1] == "fixed":   # a level switch re-lights, which sets the lens back to the game's field of view: hold this view's
+		g.world_root.set_fov(views[vi][4]); _aim(views[vi])
 func _ab_count(what: String) -> void:
 	var R := RenderingServer; var vp := root.get_viewport_rid(); var o := {}
 	for t in [["main", R.VIEWPORT_RENDER_INFO_TYPE_VISIBLE], ["shadow", R.VIEWPORT_RENDER_INFO_TYPE_SHADOW]]:
