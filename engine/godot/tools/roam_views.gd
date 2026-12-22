@@ -1,4 +1,4 @@
-## Roam views 0.1.0 (thread "Make the reef look good from anywhere", 22 Dec 2026): random places a swimmer's camera could be, so the
+## Roam views 0.2.0 (thread "Make the reef look good from anywhere", 22 Dec 2026): random places a swimmer's camera could be, so the
 ## game is judged from anywhere and not only from the authored key frame cameras. Used by tools/coherence_shots.gd (AO_COH_ROAM).
 ## A view is drawn, never chosen: the same seed gives the same views; judge each round on a seed no fix was tuned on.
 ##   place    area-uniform (stratified: one draw per equal-width slice of a shuffled low-discrepancy sequence) over the zone
@@ -68,6 +68,23 @@ static func draw(g: GameRoot, seed_: int, n: int, zone: String, log: Array) -> A
 		log.append({"name": nm, "zone": zone, "at": [at.x, at.y, at.z], "layout_at": [l.x, -l.z, l.y], "layout_dir": [d.x, -d.z, d.y],
 			"yaw_deg": rad_to_deg(yaw), "pitch_deg": rad_to_deg(pitch), "fov": FOV, "above_ground": at.y - ground, "below_surface": wy - at.y, "item_dist": near})
 	if out.size() < n: push_warning("roam_views: %d of %d views found in %s" % [out.size(), n, zone])
+	return out
+
+## The places of an earlier run once more (its views.json): the "after" of a pair whose layout changed. A draw would move with the layout: its zone
+## is measured from the items, and one place refused by a new rock shifts every later one. A place that is now inside solid is left out, by name.
+static func again(g: GameRoot, path: String, log: Array) -> Array:
+	var space := g.get_world_3d().direct_space_state
+	var ex: Array[RID] = [g.girl.body.get_rid()]
+	var ball := SphereShape3D.new(); ball.radius = CLEAR
+	var sq := PhysicsShapeQueryParameters3D.new(); sq.shape = ball; sq.exclude = ex; sq.collide_with_areas = false
+	var out := []
+	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not rows is Array: push_error("roam_views: no views in " + path); return out
+	for r in rows:
+		var at := Vector3(r.at[0], r.at[1], r.at[2]); sq.transform = Transform3D(Basis(), at)
+		if not space.intersect_shape(sq, 1).is_empty() or _inside(space, at, ex): print("ROAM %s is inside solid now, left out" % r.name); continue
+		var yaw := deg_to_rad(r.yaw_deg); var pitch := deg_to_rad(r.pitch_deg)
+		out.append([r.name, "fixed", at, at + Vector3(sin(yaw) * cos(pitch), sin(pitch), -cos(yaw) * cos(pitch)) * 4.0, float(r.fov)]); log.append(r)
 	return out
 
 ## Inside a hollow (triangle) rock: the first face straight up shows its back.

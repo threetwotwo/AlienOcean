@@ -4,6 +4,12 @@ Newest first. Format: version, date, milestone, what changed, what it supersedes
 Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory index and handovers; dates are the
 day the milestone was reached.
 
+## Outer islands: the reef no longer stops at a hard edge (layout 0.4.28, 22 Dec, "Make the reef look good from anywhere")
+- A swimmer looking out of the garden saw bare sand to the horizon. 118 rock heads in 27 islands now stand round it, thinning with distance (tools/worldmaker/grow_islands.js, seed 4; no item of the garden moved, and the authored cameras see them only behind what they show). 80 unseen swimmer places: empty views 15 % -> 3 %, flat 25 % -> 8 % (layout check, same places before and after).
+- grow_islands.js: a tower never stands alone (it reads as a stacked cairn) and an island has at most one; the new heads are written behind the manifest's last item, so a diff shows nothing else.
+- Floor pack for 0.4.28: tools/floor/game_floor.py 0.5.1 eases the built relief out at the level's own rim too (a floor built past it ended in a step of up to 30 cm). tests/test_layered_floor.gd LF2 compares sand with sand only (a loose stone lying across a tile line counted as a step).
+- roam_shots.sh SAME=<earlier run> / AO_COH_ROAM="@<views.json>": the places of an earlier run once more, for the "after" of a layout change.
+
 ## The lagoon floor without stone sheets (22 Dec, lagoon floor thread)
 - The limestone sheets and convex stones are gone. The floor is bare sand, the reef's own broken coral in the lee of every rock (tools/floor/shed_rubble.py 0.3.0), and a low heap of fused old coral under the 10 corals that stand out on open sand (coral_base.py). No outline is drawn: stone ends where it goes under the sand. Why: tools/floor/FLOOR.md "No more stone sheets".
 - Rock feet belong to the rock pieces; the floor lays no stone against them.

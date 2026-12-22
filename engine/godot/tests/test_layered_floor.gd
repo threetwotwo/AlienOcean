@@ -77,7 +77,7 @@ func _run() -> void:
 			for i in range(1, 63):
 				var c: Vector2 = side[0] + side[1] * 0.4 * i
 				var a := _down(space, c.x - side[2].x * 0.001, c.y - side[2].y * 0.001, 1, excl); var b := _down(space, c.x + side[2].x * 0.001, c.y + side[2].y * 0.001, 1, excl)
-				if a.is_empty() or b.is_empty() or fl.is_ancestor_of(b.collider): continue
+				if a.is_empty() or b.is_empty() or fl.is_ancestor_of(b.collider) or fl._hard.is_ancestor_of(a.collider) or fl._hard.is_ancestor_of(b.collider): continue   # sand against the neighbour's sand: a loose stone lying across the line is no step
 				step = maxf(step, absf(a.position.y - b.position.y)); edge += 1
 	check("LF1 the pack is the floor", fl.stats.replaced == st.replaces.size() and hole == 0 and old == 0, "%d rays, %d holes, %d on level tiles" % [n, hole, old])
 	check("LF2 no step at its edge", edge > 0 and step <= 0.001, "%.4f m over %d points" % [step, edge])
