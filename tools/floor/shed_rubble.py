@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shed rubble 0.1.0 (lagoon floor thread, 22 Dec 2026): coral rubble as the broken skeleton of the colonies standing above it.
+"""Shed rubble 0.2.0 (lagoon floor thread, 22 Dec 2026): coral rubble as the broken skeleton of the colonies standing above it.
 
 Method: Fable, project files plans/look/v8/critic/fable_rubble_method_dec22.md. Five earlier rubbles grew convex solids from their own centre
 (solidity .97-1.00) and laid them in bands round rock feet: rock kit, shards, eggs. Here no piece is without a parent: every piece is a cut of a
@@ -14,14 +14,14 @@ import json, math, os, random, sys
 import numpy as np
 from scipy import ndimage
 
-VERSION = '0.1.0'
+VERSION = '0.2.0'
 SHED = {'table': ('table',), 'staghorn': ('thicket',), 'finger': ('thicket', 'crest_coral')}       # brains and boulders hardly break
 STAGE_MIX = (('fresh', 0.05), ('broken', 0.15), ('colonised', 0.50), ('encrusted', 0.30))          # a calm lagoon's rubble is old
 BURY = {'fresh': (0.0, 0.10), 'broken': (0.10, 0.25), 'colonised': (0.25, 0.50), 'encrusted': (0.30, 0.60)}
 CLASSES = (('anchor', 2, 0.20, 0.32, 3500, (0.35, 0.50)), ('mid', 7, 0.10, 0.18, 2200, None), ('small', 14, 0.05, 0.09, 400, None),
            ('chip', 20, 0.025, 0.04, 80, None))   # name, pieces a pile, longest side m, triangles, burial (None = by stage)
 CHIP_CAM = 4.0        # m: chips only this near a camera
-NEAR, QUOTA, SPACING = 10.0, 6, 2.5     # piles within NEAR of a camera: at most QUOTA, centres SPACING apart
+NEAR, QUOTA, SPACING = 10.0, 6, 1.1     # piles within NEAR of a camera: at most QUOTA, centres SPACING apart
 REACH, EFOLD = 0.9, 0.25                # m from a rock's foot
 FULL_R = 0.4         # m: a colony this wide sheds a full pile, a smaller one its share by area; under MIN_R none worth a pile
 MIN_R = 0.2
@@ -91,13 +91,18 @@ def aprons(G, LF, man, pieces, kit_dir, sand, plate, rock_top, rock_base, rock_c
     d_foot = ndimage.distance_transform_edt(~foot) * res
     notch = ndimage.gaussian_filter(foot.astype(float), 0.3 / res); catch = (notch > 0.5) | ((clear > 0.25) & (clear < 0.6))
     src = sources(G, LF, man, pieces, eyes, foot, knoll)
+    def open_line(e, s):    # nothing of the rock between the eye and a hand's height over the pile
+        t = np.linspace(0.03, 0.97, 200); x, y = e[0] + t * (s['cx'] - e[0]), e[1] + t * (s['cy'] - e[1]); i, j = (np.rint(np.asarray(v)).astype(int) for v in G.ij(x, y))
+        zs = G.sample(bed, np.array([s['cx']]), np.array([s['cy']]))[0] + 0.05; z = e[2] + t * (zs - e[2]); return not ((z < rock_top[i, j]) & (z > rock_base[i, j])).any()
     def seen(s):    # how large a pile here stands in the fixed views
         w = 0.0
         for e, l in zip(eyes, looks):
+            if not open_line(e, s): continue
             a = np.array([s['cx'] - e[0], s['cy'] - e[1]]); b = np.array([l[0] - e[0], l[1] - e[1]]); r = np.linalg.norm(a)
             if r > 0.8 and a @ b > 0.75 * r * np.linalg.norm(b): w += 1 / r ** 2
         return w * min(1.0, s['R'] / FULL_R) ** 2
     piles = []
+    for s in src: s['seen'] = round(float(seen(s)), 4)
     for s in sorted(src, key=seen, reverse=True):
         if len(piles) < QUOTA and seen(s) > 0 and all(math.hypot(s['cx'] - p['cx'], s['cy'] - p['cy']) >= SPACING for p in piles): piles.append(s)
     swell = np.zeros_like(sand); d_plate = ndimage.distance_transform_edt(plate <= sand) * res
@@ -144,7 +149,7 @@ def aprons(G, LF, man, pieces, kit_dir, sand, plate, rock_top, rock_base, rock_c
                 rec.append(dict(pile=n, cls=cls, file=q['file'], kit=q['kind'], colony=p['kind'], x=round(x, 3), y=round(y, 3), L=round(L, 3), d_foot=round(float(d_foot[i, j]), 3),
                                 d_col=round(math.hypot(x - p['x'], y - p['y']), 3), R=round(p['R'], 3), on_rock=p['on_rock'], rests=rests, tris=len(F)))
     log(f'shed rubble: {len(rec)} pieces in {len(piles)} piles')
-    return dict(V=np.vstack(Vs), F=np.vstack(Fs), C=np.vstack(Cs), pieces=rec, piles=piles, swell=swell)
+    return dict(src=src, V=np.vstack(Vs), F=np.vstack(Fs), C=np.vstack(Cs), pieces=rec, piles=piles, swell=swell)
 
 
 def checks(R):

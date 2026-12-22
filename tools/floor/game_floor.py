@@ -179,7 +179,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--floor', required=True); ap.add_argument('--manifest', required=True); ap.add_argument('--level', required=True)
     ap.add_argument('--pieces', required=True); ap.add_argument('--yaw', type=float, required=True); ap.add_argument('--out', required=True)
-    ap.add_argument('--shed', default='', help="coral rubble kit folder: rubble grown from the corals above it (shed_rubble.py) in place of the built floor's stones and the LOOSE items")
+    ap.add_argument('--shed', default='', help="coral rubble kit folder: rubble grown from the corals above it (shed_rubble.py) in place of the LOOSE items")
     ap.add_argument('--lag', action='store_true', help='the sand carries the coarse lag: COLOR_0 = the lag\'s dry paint, alpha = share of plain sand (ground_surface lag_vertex)')
     ap.add_argument('--generator', default=os.path.dirname(os.path.abspath(__file__)))
     a = ap.parse_args(); t0 = time.time(); sys.path[:0] = [a.generator, os.path.dirname(os.path.abspath(__file__))]
@@ -190,7 +190,7 @@ def main():
     G = LF.Grid(tuple(float(v) for v in fz['bounds']), float(fz['res'])); W = World(man, a.yaw); lev = Level(a.level)
     fit, laid = rock_fit(G, W, lev, LF, man, a.pieces)
     sand = fz['z'].astype(float); hard = {}
-    for nm in ('plates',) if a.shed else ('plates', 'rubble'):
+    for nm in ('plates', 'rubble'):
         m = list(trimesh.load(os.path.join(a.floor, nm + '.glb'), process=False).geometry.values())[0]; v = np.asarray(m.vertices)
         hard[nm] = (np.c_[v[:, 0], -v[:, 2], v[:, 1]], np.asarray(m.faces), np.asarray(m.visual.vertex_colors) / 255.0)
     plate = LF.raster_rock(G, [hard['plates'][:2]])[0]; rock, under = LF.raster_rock(G, [r[:2] for r in laid]); extra = {}
