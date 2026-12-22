@@ -1,5 +1,12 @@
 # Changelog (Semantic Versioning; Unreal era filed as 0.1-0.5, Godot work starts at 0.6.0, 1.0.0 = first playable slice)
 
+## 0.6.0-dev (22 Dec 2026, key frame lead): the locked garden picture, built from the game's own corals, fish, grass, sand and girl
+- Gary 17:47Z "Ok" to the garden key frame in Godot, side by side with Blender. tools/keyframe_stage.gd (on tools/stage.gd): the picture's pack (camera, sun, 3,633 places)
+  in the game's water and light, with game assets in the place of the picture's pieces (SWAP, GIRL, SAND, PLANTS). In no level; nothing in the lagoon changes by it.
+- tools/keyframe_levels.py: far levels for pack pieces that have no game asset yet. Needs meshoptimizer.
+- look/soft_life.gdshader: anemones, leathers and soft corals now stand in the same warm sun as sand, stone and coral (`water_lit_tint`). They stood in white sun, one reason
+  why two blind judges called the garden's light cool. RULE: every shader with its own light() multiplies the sun by water_lit_tint.
+
 ## 0.6.0-dev (22 Dec 2026, open world map): the grey home caves, five rooms in the locked cave rock
 - Gary 15:41Z "Cave systems are another main pillar of the game". sandboxes/grey_home_caves (S4), a separate level; the lagoon, the atoll and the rock's shape do not change.
   run_grey_home_caves.command; tests/run_grey_home_caves.sh plays it twice by script against PASS.md H1 to H12.
