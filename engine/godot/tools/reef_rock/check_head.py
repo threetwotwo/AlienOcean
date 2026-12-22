@@ -9,6 +9,7 @@ Run: python3 check_head.py <piece.glb> <record.json> [--max-tris 30000]
 """
 import argparse, json, math, sys
 import numpy as np, trimesh
+from grow_head import closed
 
 
 def load(path):
@@ -86,6 +87,7 @@ def check(m, hulls, rec, max_tris=30000, log=print):   # lengths are for a head 
     for q in S:
         a0 = math.atan2(q['at'][1], q['at'][0]) % (2 * math.pi); r = max(0.05, min(q.get('r', 0.2), 0.15, np.interp(a0, np.radians(np.arange(0, 370, 10)), np.r_[rec['outline'], rec['outline'][0]]) - math.hypot(*q['at']) - 0.05)); th = np.arange(8) * math.pi / 4; x = q['at'][0] + np.r_[0, r * np.cos(th)]; y = q['at'][1] + np.r_[0, r * np.sin(th)]; z, n = height(m, x, y); dz = np.median(z) - q['z']; good = abs(dz) <= 0.15 and np.median(n) >= 0.75; ok &= good; t.append('%s %+.2f/%.2f%s' % (q.get('p', q.get('name', '?')), dz, np.median(n), '' if good else '!'))
     say('seats', ok, '; '.join(t)); v = m.vertices[m.vertices[:, 2] > 0.02]; ph = np.arctan2(v[:, 1], v[:, 0]) % (2 * math.pi); e = np.interp(ph, np.radians(np.arange(0, 370, 10)), np.r_[rec['outline'], rec['outline'][0]]); o = np.hypot(v[:, 0], v[:, 1]) - e
+    if rec.get('bay'): t = np.clip((v[:, 2] - rec.get('sand', 0) - 0.20) / 0.45, 0, 1); t = t * t * (3 - 2 * t); o = o - t * (np.interp(ph, np.radians(np.arange(0, 370, 10)), np.r_[closed(rec['outline']), closed(rec['outline'])[0]]) - e)   # higher up the rock may close over a narrow bay (grow_head.py)
     say('footprint', o.max() <= 0.05 and b[0, 2] <= -0.35, 'most outside %+.2f m at %d deg, foot at %.2f' % (o.max(), math.degrees(ph[o.argmax()]), b[0, 2])); say('mesh', m.is_watertight and m.body_count == 1 and len(m.faces) <= max_tris, '%d tris, watertight %s, %d body' % (len(m.faces), m.is_watertight, m.body_count))
     if hulls:
         P = trimesh.sample.sample_surface(m, 4000, seed=2)[0]; d = trimesh.proximity.closest_point(hulls[0], P)[1]; say('collision', (d < 0.02).mean() >= 0.98, '%d tris, off by %.1f cm at 98 %%' % (len(hulls[0].faces), 100 * np.quantile(d, 0.98)))

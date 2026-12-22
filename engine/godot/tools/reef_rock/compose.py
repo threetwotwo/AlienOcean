@@ -47,7 +47,7 @@ def quiet(site, seed, rot, open_, form):
     deg = lambda x: round(math.degrees(face + s * math.radians(x))) % 360; z, dp, side = Q['under']; cut = dp * Rm; t = rng.uniform(.10, .20); ta = face + s * rng.uniform(1.2, 2.6)   # beds lie clearly tilted: a level crease right round makes a lid on a pot
     return dict(site, seed=seed, form=form, masses=M, undercut=dict(z=round(z * H, 2), depth=round(min(.75, cut), 2), az=deg(side), sill=round(min(.40, .22 * H), 2), back=.03),
         notches=[dict(z=.16, depth=.10, az=0, sill=.10, back=1.0)], breaks=[],
-        dip=[round(-t * math.cos(ta), 3), round(-t * math.sin(ta), 3)], warp=.09, uneven=round(.26 * min(1.2, max(.6, Rm / 1.4)), 3), knoll=.05, lip=.10, snap=.20, hollow=.03, foot_n=8, wear_m=.014, small=dict(juveniles=[0, [0, 0]], spalls=[0, [0, 0]], bores=[0, [2, 4]]),
+        dip=[round(-t * math.cos(ta), 3), round(-t * math.sin(ta), 3)], bay=True, warp=.09, uneven=round(.26 * min(1.2, max(.6, Rm / 1.4)), 3), knoll=.05, lip=.10, snap=.20, hollow=.03, foot_n=8, wear_m=.014, small=dict(juveniles=[0, [0, 0]], spalls=[0, [0, 0]], bores=[0, [2, 4]]),
         cracks=dict(deep=.05, wide=.018), pits=dict(deep=.55, sizes=[round(q * max(.6, k), 3) for q in (.30, .17, .10)]), joints=dict(size=round(.95 * max(.6, k), 2), tall=round(.55 * max(.6, k), 2), bite=.45, step=.04, keep=.12, plane=.6, swell=.5, **{'from': .05}))
 
 

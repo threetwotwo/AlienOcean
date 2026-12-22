@@ -247,5 +247,6 @@
  "pits": {
   "deep": 0.55
  },
- "snap": 0.16
+ "snap": 0.16,
+ "bay": true
 }

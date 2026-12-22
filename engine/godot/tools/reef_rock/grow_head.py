@@ -216,6 +216,11 @@ def pits(d, lo, h, bare, edge, sizes, seed):
     return o
 
 
+def closed(o, reach=4):
+    """An outline (radii, 10 degrees apart) with its narrow bays closed: what a disc of `reach` steps cannot enter is filled, then eased."""
+    o = np.asarray(o, float); W = np.array([np.roll(o, k) for k in range(-reach, reach + 1)]).max(0); W = np.array([np.roll(W, k) for k in range(-reach, reach + 1)]).min(0); return np.maximum(o, 0.25 * np.roll(W, 1) + 0.5 * W + 0.25 * np.roll(W, -1))
+
+
 def blocks_off(d, lo, h, own, A, j, seed, dip=None, tops=False):
     """Step 4b. Where rock has been lost (A, m) the face left behind is made of the joint blocks' own plain faces: inside one block the surface
     is one plane, the best plane through the worn face there, a little proud or short of its neighbours. A block takes at most `keep` from
@@ -323,10 +328,13 @@ def grow(rec, seed, h=0.02, log=print):
     # the footprint is the lane's: the current keeps it clear above the sand
     zz = lo[2] + np.arange(n[2]) * h; low = np.clip((zz - sand - 0.12) / 0.26, 0, 1); low = (low * low * (3 - 2 * low)).astype(np.float32)   # 0 in the reach of the moving sand, 1 above it
     gx, gy = np.meshgrid(lo[0] + np.arange(n[0]) * h, lo[1] + np.arange(n[1]) * h, indexing='ij'); E = np.interp(np.arctan2(gy, gx) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[foot, foot[0]]) - np.hypot(gx, gy) + 0.015
+    E = E[:, :, None]
+    if rec.get('bay'):   # a narrow bay in the outline belongs to what stands on the sand there; higher up the rock closes over it, else the bay is a slot cut straight up the wall
+        t = np.clip((zz - sand - 0.20) / 0.45, 0, 1); hi = np.interp(np.arctan2(gy, gx) % (2 * math.pi), np.r_[th, 2 * math.pi], np.r_[closed(foot), closed(foot)[0]]) - np.hypot(gx, gy) + 0.015; E = (E + (hi[:, :, None] - E) * (t * t * (3 - 2 * t))[None, None, :]).astype(np.float32)
     held = np.zeros(F.shape, np.float32)   # 1 where a coral's own foot covers the rock: nothing wears it there
     for s in seats: held = np.maximum(held, np.clip(2 - np.hypot(gx - s['at'][0], gy - s['at'][1]) / (s.get('r', 0.2 * times) + 0.04), 0, 1)[:, :, None] * np.clip((zz - s['z'] + 0.09) / 0.08, 0, 1)[None, None, :])
     kl = 0.10 + 0.16 * (1 - low)[None, None, :] * (1 - held)
-    def lane(F, k=None): k = kl if k is None else k; m = np.maximum(k - np.abs(F - E[:, :, None]), 0) / k; return np.where(zz[None, None, :] > -0.1 + sand, np.minimum(F, E[:, :, None]) - m * m * k * 0.25, F).astype(np.float32)
+    def lane(F, k=None): k = kl if k is None else k; m = np.maximum(k - np.abs(F - E), 0) / k; return np.where(zz[None, None, :] > -0.1 + sand, np.minimum(F, E) - m * m * k * 0.25, F).astype(np.float32)
     F = lane(F)
     d = G.redistance(F, h, 0.4); log('fronts %.1f s, %d colonies' % (time.time() - t0, len(cols)))
     # 4. the undercut and the shaded undersides, paid in blocks
