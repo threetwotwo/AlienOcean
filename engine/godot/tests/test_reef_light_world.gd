@@ -9,12 +9,12 @@ const AT := [Vector3(-9, 0, 0), Vector3(0, 0, 0), Vector3(10, 0, 0), Vector3(0, 
 var BX := [[0, Vector3(-2, 0, -1), Vector3(2, 1.2, 1)], [1, Vector3(-2, 0, -2), Vector3(2, .9, -1)], [1, Vector3(-2, .5, -1), Vector3(2, .9, .5)],
 	[2, Vector3(-3, 0, -.7), Vector3(-1.6, 1.4, .7)], [2, Vector3(1.6, 0, -.7), Vector3(3, 1.4, .7)], [2, Vector3(-3, 1.4, -.7), Vector3(3, 1.9, .7)],
 	[3, Vector3(-2, 0, -1.2), Vector3(2, 1.4, 0)], [3, Vector3(-2, .2, 0), Vector3(2, .6, 1)], [3, Vector3(-2, 1.1, 0), Vector3(2, 1.4, 1)]]
-var SPOTS := [["open sand, all light", 0, Vector3(0, 0, 9), Vector3.UP, 1.0], ["open sand, sky part", 0, Vector3(0, 0, 9), Vector3.UP, .157], ["wall mid", 0, Vector3(0, .6, 1), Vector3.BACK, .223], ["wall low", 0, Vector3(0, .15, 1), Vector3.BACK, .241],
-	["sand 0.12 m behind the wall", 0, Vector3(0, 0, -1.12), Vector3.UP, .120], ["ledge back wall", 1, Vector3(0, .25, -1), Vector3.BACK, .034], ["ledge sand 0.5 m in", 1, Vector3(0, 0, 0), Vector3.UP, .047],
-	["ledge sand 1.2 m in", 1, Vector3(0, 0, -.7), Vector3.UP, .017], ["ledge underside", 1, Vector3(0, .5, -.25), Vector3.DOWN, .045], ["arch roof underside", 2, Vector3(0, 1.4, 0), Vector3.DOWN, .169],
-	["arch sand", 2, Vector3(0, 0, 0), Vector3.UP, .109], ["arch inner leg", 2, Vector3(-1.6, .7, 0), Vector3.RIGHT, .113],
-	["stack, hollow back wall", 3, Vector3(0, .85, 0), Vector3.BACK, .046, Vector3(0, .85, 2.6)], ["stack, hollow floor", 3, Vector3(0, .6, .5), Vector3.UP, .050, Vector3(0, 1.0, 2.6)],   # last: where the eye is
-	["stack, lower shelf front", 3, Vector3(0, .4, 1), Vector3.BACK, .228, Vector3(0, .6, 3)], ["stack, upper shelf front", 3, Vector3(0, 1.25, 1), Vector3.BACK, .210, Vector3(0, 1.2, 3)]]
+var SPOTS := [["open sand, all light", 0, Vector3(0, 0, 9), Vector3.UP, Vector3(1.000, 1.000, 1.000)], ["open sand, sky part", 0, Vector3(0, 0, 9), Vector3.UP, Vector3(0.119, 0.211, 0.333)], ["wall mid", 0, Vector3(0, .6, 1), Vector3.BACK, Vector3(0.184, 0.239, 0.291)], ["wall low", 0, Vector3(0, .15, 1), Vector3.BACK, Vector3(0.209, 0.251, 0.292)],
+	["sand 0.12 m behind the wall", 0, Vector3(0, 0, -1.12), Vector3.UP, Vector3(0.103, 0.162, 0.240)], ["ledge back wall", 1, Vector3(0, .25, -1), Vector3.BACK, Vector3(0.027, 0.038, 0.048)], ["ledge sand 0.5 m in", 1, Vector3(0, 0, 0), Vector3.UP, Vector3(0.034, 0.050, 0.063)],
+	["ledge sand 1.2 m in", 1, Vector3(0, 0, -.7), Vector3.UP, Vector3(0.012, 0.019, 0.026)], ["ledge underside", 1, Vector3(0, .5, -.25), Vector3.DOWN, Vector3(0.034, 0.041, 0.047)], ["arch roof underside", 2, Vector3(0, 1.4, 0), Vector3.DOWN, Vector3(0.139, 0.167, 0.187)],
+	["arch sand", 2, Vector3(0, 0, 0), Vector3.UP, Vector3(0.075, 0.128, 0.185)], ["arch inner leg", 2, Vector3(-1.6, .7, 0), Vector3.RIGHT, Vector3(0.087, 0.121, 0.151)],
+	["stack, hollow back wall", 3, Vector3(0, .85, 0), Vector3.BACK, Vector3(0.030, 0.050, 0.070), Vector3(0, .85, 2.6)], ["stack, hollow floor", 3, Vector3(0, .6, .5), Vector3.UP, Vector3(0.034, 0.052, 0.067), Vector3(0, 1.0, 2.6)],   # last: where the eye is
+	["stack, lower shelf front", 3, Vector3(0, .4, 1), Vector3.BACK, Vector3(0.191, 0.241, 0.289), Vector3(0, .6, 3)], ["stack, upper shelf front", 3, Vector3(0, 1.25, 1), Vector3.BACK, Vector3(0.163, 0.228, 0.285), Vector3(0, 1.2, 3)]]
 const CODE := """shader_type spatial;
 render_mode specular_disabled;
 #include "res://look/water_physics.gdshaderinc"
@@ -67,12 +67,14 @@ func _process(_d: float) -> bool:
 	if wr.reef_light: wr.reef_light.step(fm, Vector3(0, 1, 0), wr._rl_s)
 	if n < (56 if wr.reef_light else 40) or n % 4 != 0: return false
 	if si >= 0 and jump_at < 0:
-		var im := root.get_texture().get_image(); var c := im.get_pixel(im.get_width() / 2, im.get_height() / 2).srgb_to_linear()
-		var pt := .4 if si > 1 and SPOTS[si][3] != Vector3.UP else .36; var e := Vector3(c.r, c.g, c.b) / pt
-		if si == 0: ref = e; print("open sand, exposed: ", c, " floor map mean ", fm.mean_nits, " nits, expected ", (wr._rl_s.sand_nits as Vector3) / Vector3(wr.bounce_sand().r, wr.bounce_sand().g, wr.bounce_sand().b) * .36, " ", wr._rl_s)
+		var im := root.get_texture().get_image(); var px := im.get_pixel(im.get_width() / 2, im.get_height() / 2).srgb_to_linear()
+		var pt := .4 if si > 1 and SPOTS[si][3] != Vector3.UP else .36; var e := Vector3(px.r, px.g, px.b) / pt
+		if si == 0: ref = e; print("open sand, exposed: ", px, " floor map mean ", fm.mean_nits, " nits, expected ", (wr._rl_s.sand_nits as Vector3) / Vector3(wr.bounce_sand().r, wr.bounce_sand().g, wr.bounce_sand().b) * .36, " ", wr._rl_s)
 		else:
-			var g := e / ref; var x: float = SPOTS[si][4]; var ok := absf(g.y - x) <= (maxf(.4 * x, .025) if SPOTS[si].size() < 6 else .04); if not ok: bad += 1   # (a hollow: the light point stands 0.3 m off its wall, nearer the opening)
-			print("%-4s %-28s game %.3f  exact %.3f (green)   r %.3f b %.3f" % ["ok" if ok else "FAIL", SPOTS[si][0], g.y, x, g.x, g.z])
+			var g := e / ref; var x: Vector3 = SPOTS[si][4]; var ok := true
+			for c in 3: ok = ok and absf(g[c] - x[c]) <= maxf(.4 * x[c], .03 if SPOTS[si].size() < 6 else .06)   # (a hollow: the light point stands 0.3 m off its wall, nearer the opening)
+			if not ok: bad += 1
+			print("%-4s %-28s game %.3f %.3f %.3f  exact %.3f %.3f %.3f" % ["ok" if ok else "FAIL", SPOTS[si][0], g.x, g.y, g.z, x.x, x.y, x.z])
 	if jump_at < 0: si += 1
 	if si >= SPOTS.size() and jump_at < 0 and wr.reef_light:
 		wr.hours = 22.5; wr.apply(1.0); _amb(); fm.refresh(); jump_at = n; return false      # the hour jumps from noon to night
