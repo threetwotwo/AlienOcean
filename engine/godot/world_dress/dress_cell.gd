@@ -35,12 +35,16 @@ var baked_dir := ""
 ## Style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A 12 Dec, abzu dropped; unset = today): pieces built by export_pieces/coral_scene with the
 ## same AO_STYLE live in <pieces>/style_<name>/ (only the pieces the style changes; the rest load as today). A style piece takes its
 ## bake only from <pieces>/style_<name>/baked/ (a default bake belongs to the default mesh).
-var style := OS.get_environment("AO_STYLE")
+var style := AoStyle.current()
 var style_dir := ""
 ## the style's light law (look/style_light.gdshaderinc) on every dress material
-const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 0.6, "ao_albedo_k": 0.0}}
+## caustic_strength 1.4 = the ground's (WorldTextures.CAUS_ONE): one caustic net on sand, rock, coral and reef (look thread, blind pair gcaus
+## won 19 Dec, was 0.6). AO_CAUS_ONE=0 = the old 0.6 (test).
+const STYLE_LIGHT := {"nemo": {"wrap_k": 0.25, "caustic_strength": 1.4, "ao_albedo_k": 0.0}}
 func _style_light(m: ShaderMaterial) -> void:
 	for k in STYLE_LIGHT.get(style, {}): m.set_shader_parameter(k, STYLE_LIGHT[style][k])
+	if style == "nemo" and OS.get_environment("AO_CAUS_ONE") == "0": m.set_shader_parameter("caustic_strength", 0.6)
+	if style == "nemo" and OS.get_environment("AO_SUN_WARM_SAND") != "0": m.set_shader_parameter("sun_tint_k", 0.0)   # style A: the warm sun tint stays on the sand (blind pair gsunw won 19 Dec); AO_SUN_WARM_SAND=0 = old (test)
 	if seam: m.set_shader_parameter("skirt_crease", 1.0)
 var seam := OS.get_environment("AO_SEAM") == "1"   # trial (13 Dec): contact shade where rock meets sand (skirt UV2 + rock crease), until it beats A9 blind
 var skirt_k := 1.0 if (style == "nemo" or OS.get_environment("AO_SKIRT") == "1") else 0.0   # sediment skirt (look/sediment_skirt.gdshaderinc)
@@ -188,7 +192,7 @@ func _baked_material(p: String) -> ShaderMaterial:
 	if bd == "" or not FileAccess.file_exists(md.path_join("T_%s_N.png" % p)) \
 			or not FileAccess.file_exists(md.path_join("T_%s_ORM.png" % p)) \
 			or not FileAccess.file_exists(bd.path_join(p + ".glb")): return null
-	var key := "rock" if p.begins_with("SB_Bommie") else ""
+	var key := "rock" if _kind(p) == "rock" else ""   # the one kind rule (kit SB_ heads and grown v8 heads; was SB_Bommie only: v8 bakes never drew, 19 Dec)
 	for k in DETAIL:
 		if k != "rock" and k in p: key = k
 	if key == "": return null
@@ -298,6 +302,9 @@ func _aabb_world(holder: Node3D) -> AABB:
 			out = bb if first else out.merge(bb); first = false
 	return out
 
+## Seat rays see the static world only (layer 1: sand, rock, terrain). Movers live on layer 2 (the girl, blockout riders,
+## creatures): 18 Dec an aquarium table coral was seated 3.37 m up on the manta blockout swimming over it at build time.
+const GROUND_MASK := 1
 var _moved := {}
 var stalk_keep := OS.get_environment("AO_STALK_KEEP") != "0"   # on since baseline A35 (14 Dec, won blind vs A32 both runs, critic_fable_a48_stalk_keep): stalked corals keep their seat when their skirt is laid (see seat()); AO_STALK_KEEP=0 off for pairs
 var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lever 1): rock foot blends into the real ground height (join_f)
@@ -307,7 +314,14 @@ var join := OS.get_environment("AO_JOIN") == "1"   # trial (13 Dec, gap plan lev
 func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 	var rep := {"seated": 0, "no_ground": 0, "dy": []}
 	var moved := _moved   # body RID -> dy this pass: the physics space still holds bodies where they were until the next physics step
-	for e in items:
+	# Hard-seat items go last: they rest on rock and skirts, so those must be seated first. In manifest order a colony listed before
+	# its knoll (lagoon_v8 items 56/58 before knolls 63/64) seated on the knoll's unseated spawn, and the knoll moved after (19 Dec).
+	var order := []
+	for pass_hard in [false, true]:
+		for e in items:
+			if (String(e.item.get("seat", "")) == "hard") == pass_hard:
+				order.append(e)
+	for e in order:
 		var h: Node3D = e.node
 		var keep: bool = int(e.item.get("keep", 0)) == 1
 		var probe: Vector3 = h.global_position
@@ -316,6 +330,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		var ay := anchor_xform.origin.y
 		var q := PhysicsRayQueryParameters3D.create(Vector3(probe.x, ay + seat_span.x, probe.z), Vector3(probe.x, ay - seat_span.y, probe.z))
 		q.collide_with_areas = false
+		q.collision_mask = GROUND_MASK
 		var excl := []
 		var hard := String(e.item.get("seat", "")) == "hard"   # rests on whatever hard ground is under it: rock (seated above) or sand (key frame v7)
 		for x in items:
@@ -338,7 +353,7 @@ func seat(space: PhysicsDirectSpaceState3D, sink := 0.015) -> Dictionary:
 		for key in ["at", "look"]:
 			var w := to_world(manifest.cams[cn][key])
 			var q2 := PhysicsRayQueryParameters3D.create(Vector3(w.x, anchor_xform.origin.y + seat_span.x, w.z), Vector3(w.x, anchor_xform.origin.y - seat_span.y, w.z))
-			q2.exclude = excl2; q2.collide_with_areas = false
+			q2.exclude = excl2; q2.collide_with_areas = false; q2.collision_mask = GROUND_MASK
 			var hit2 := space.intersect_ray(q2)
 			g.append(0.0 if hit2.is_empty() else float(hit2.position.y) - anchor_xform.origin.y)
 		_cam_ground[cn] = g

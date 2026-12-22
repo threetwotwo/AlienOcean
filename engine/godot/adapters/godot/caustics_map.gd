@@ -80,5 +80,5 @@ func _push() -> void:
 ## w: the net's strength change, 0 = today; style A (AO_STYLE=nemo): see _soft(). AO_CAUS_GAIN wins.
 func _soft() -> float:
 	if OS.get_environment("AO_CAUS_GAIN") != "": return float(OS.get_environment("AO_CAUS_GAIN"))
-	var st := OS.get_environment("AO_STYLE")
+	var st := AoStyle.current()
 	return -0.25 if st == "nemo" else 0.0   # style A round A1: half nemo r1's contrast (v7c near-sand spread 15.5)

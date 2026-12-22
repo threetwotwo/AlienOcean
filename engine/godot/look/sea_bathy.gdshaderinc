@@ -11,7 +11,10 @@
 global uniform vec4 water_bathy;
 global uniform float water_ocean_depth;
 global uniform vec3 water_far_sand;
+#ifndef WATER_FLOOR_MEAN_DECL
+#define WATER_FLOOR_MEAN_DECL
 global uniform vec4 water_floor_mean;   // the drawn floor's mean radiance in the floor map (nits; w 1 = valid; SeaFloorMap)
+#endif
 // The open world's own floor (open world streaming thread, 4 Dec 2026): when the game draws the streamed world, the floor beyond
 // is the world height record itself (core/world/world_height.gd, the same heights the streamed ground is built from), sampled as a
 // depth map: water_depth_rect = (x0, z0, step m, texels per side; 0 = off), texel i at x0 + i * step. Past the map: the ocean.
@@ -72,10 +75,10 @@ float sea_bathy_depth(vec2 xz) {        // m under the still surface, the floor 
 // net averages to its mean). Where the floor map has the drawn floor, its mean radiance carried from the lagoon's depth
 // to H, so the drawn floor and the floor beyond meet without a seam; else the sand's albedo / pi.
 vec3 sea_bathy_sand(float H) {
-	vec3 Eh = water_es0 * w_Td(H) + water_ek0 * w_Tu(H);
+	vec3 Eh = water_es0 * w_Td(H) + water_ek0 * water_sky_hue * w_Tu(H);
 	if (water_floor_mean.w > 0.5) {
 		float H0 = max(water_y - water_floor_y, 0.5);
-		vec3 E0 = water_es0 * w_Td(H0) + water_ek0 * w_Tu(H0);
+		vec3 E0 = water_es0 * w_Td(H0) + water_ek0 * water_sky_hue * w_Tu(H0);
 		return water_floor_mean.rgb * Eh / max(E0, vec3(1e-6));
 	}
 	return Eh * water_far_sand / PI;

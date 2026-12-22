@@ -1,7 +1,7 @@
 {
  "version": "0.1.0",
  "name": "aquarium_great",
- "intent": "The great tank's place, a Japanese garden behind glass: one dominant arch mass right of centre rising toward the surface and filling the right back corner, one lower answering mass in the left corner, coral heads leading in from the sill, a seagrass bed, and a wide open lane of sand and water on the left for the schools. Restrained: two rock masses, six coral heads, two meadows.",
+ "intent": "The great tank's place, a Japanese garden behind glass: one dominant arch mass right of centre rising toward the surface and filling the right back corner, one lower answering mass in the left corner, coral heads leading in from the sill, a seagrass bed, and a wide open lane of sand and water on the left for the schools. Restrained: two rock masses, six coral heads, two meadows. Round 6 (18 Dec): items moved with the tank's new 20 m depth so they keep their place behind the window.",
  "frame": "metres from the tank's floor centre: x right, y away from the window, z up; godot = anchor * (x, z, -y)",
  "anchor": {
   "x": 0.0,
@@ -14,7 +14,7 @@
    "p": "SB_Bommie_0_v18c",
    "at": [
     3.0,
-    1.6,
+    -3.9,
     0.0
    ],
    "rot": 5.0,
@@ -28,7 +28,7 @@
    "p": "SB_Bommie_1",
    "at": [
     -6.8,
-    3.6,
+    -1.9,
     0.0
    ],
    "rot": 2.4,
@@ -42,7 +42,7 @@
    "p": "kf_table_5",
    "at": [
     -1.2,
-    -3.7,
+    -9.2,
     0.0
    ],
    "rot": 0.4,
@@ -52,7 +52,7 @@
    "p": "kf_brain_2",
    "at": [
     1.6,
-    -3.8,
+    -9.3,
     0.0
    ],
    "rot": 1.1,
@@ -62,7 +62,7 @@
    "p": "kf_staghorn_3",
    "at": [
     3.2,
-    -3.0,
+    -8.5,
     0.0
    ],
    "rot": 2.0,
@@ -72,7 +72,7 @@
    "p": "kf_finger_4",
    "at": [
     -3.6,
-    -3.9,
+    -9.4,
     0.0
    ],
    "rot": 0.2,
@@ -82,7 +82,7 @@
    "p": "kf_boulder_1",
    "at": [
     0.3,
-    -2.4,
+    -7.9,
     0.0
    ],
    "rot": 0.0,
@@ -92,7 +92,7 @@
    "p": "kf_coral_rubble",
    "at": [
     2.8,
-    1.2,
+    -4.3,
     0.0
    ],
    "rot": 0.7,
@@ -102,7 +102,7 @@
    "p": "kf_LG_seagrass_m2_1_1_L1_r",
    "at": [
     -5.0,
-    -2.4,
+    -7.9,
     0.0
    ],
    "rot": 0.0,
@@ -112,7 +112,7 @@
    "p": "kf_LG_seagrass_m1_1_0_r",
    "at": [
     5.3,
-    -3.3,
+    -8.8,
     0.0
    ],
    "rot": 0.5,

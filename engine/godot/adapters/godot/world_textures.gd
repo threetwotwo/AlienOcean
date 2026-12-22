@@ -2,6 +2,7 @@
 ## ground_surface material: tiles, island sand field maps, linear tile means, and the locked art bible v1.6 colours.
 class_name WorldTextures
 extends RefCounted
+const CAUS_ONE := 1.4   # style A caustic net strength on every surface: ground here, dress rock/coral (DressCell STYLE_LIGHT) and the reef (ReefCell)
 
 const BIBLE := {"sand": "f0e1c0", "sand_d": "e3cca2", "rock": "797265", "rock_crev": "5f5a50", "turf": "7b8164", "crust": "a98a8e",
 	"rub_a": "9f9583", "rub_b": "c5bfac"}
@@ -55,9 +56,9 @@ static func make_material(dir: String) -> ShaderMaterial:
 	if imgs.has("gBC"): m.set_shader_parameter("mGrain", mean_lin(imgs.gBC, false))
 	# style candidates (plans/look/STYLE_AB.md; AO_STYLE=nemo = Gary's pick A, unset = today): the ground under the style's light law
 	# (look/style_light.gdshaderinc)
-	var st := OS.get_environment("AO_STYLE")
+	var st := AoStyle.current()
 	if st == "nemo":
-		m.set_shader_parameter("wrap_k", 0.25); m.set_shader_parameter("caustic_strength", 1.4)   # crisp, bright light net
+		m.set_shader_parameter("wrap_k", 0.25); m.set_shader_parameter("caustic_strength", CAUS_ONE)   # crisp, bright light net
 		# near sand cool near-white (round A1 target L* 71-82, b* <= 8; the warm key frame sand read 12.7 b* in the frame)
 		m.set_shader_parameter("cSand", lin("f1e8d6")); m.set_shader_parameter("cSandD", lin("e4d9c3"))
 	return m

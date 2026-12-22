@@ -1,4 +1,4 @@
-// Seabed surface 0.5.0 (engine thread; 0.5.0 look thread 11 Dec: glow_k own-colour glow for hero corals). Static world pieces whose COLOR_0 is paint (floor, rocks, corals, grass).
+// Seabed surface 0.5.1 (0.5.1 reef life 20 Dec: reef window moved to look/reef_window.gdshaderinc, same code; engine thread; 0.5.0 look thread 11 Dec: glow_k own-colour glow for hero corals). Static world pieces whose COLOR_0 is paint (floor, rocks, corals, grass).
 // Lit by the ported lagoon water physics (water_* globals from adapters/godot/world_root.gd): the sun's beam loses exp(-Kd z) on its
 // way down (the key light arrives pre-attenuated to water_zref; this corrects to the pixel's own depth), the
 // sky's diffuse light exp(-Ku z) from above, and the sand's upwelling from below, as in under_model.py.
@@ -8,6 +8,7 @@ shader_type spatial;
 render_mode blend_mix, cull_back, diffuse_lambert, specular_disabled;
 
 #include "res://look/water_physics.gdshaderinc"
+#include "res://look/port_view.gdshaderinc"   // aquarium/port windows: the per-vertex apparent position (sandbox thread 18 Dec)
 #include "res://look/caustics.gdshaderinc"
 #include "res://look/sun_under.gdshaderinc"
 #include "res://look/wet_ground.gdshaderinc"
@@ -48,8 +49,19 @@ uniform vec3 tier_tint = vec3(1.0);   // debug view of the streamed tiers (tools
 // It follows the daylight (dim at night: night fluorescence is its own later lever). 0 = off (floor, rocks, ordinary corals).
 uniform float glow_k : hint_range(0.0, 1.0) = 0.0;
 
+// Reef colonies (world_dress/reef_cell.gd, reef life thread 5 Dec): MultiMesh instances with INSTANCE_CUSTOM = (r = colony radius m,
+// dy = the coarse (morph target) ground's y minus the drawn live ground's y under the colony). reef_tier >= 0 turns it on:
+//  - detail by size: each MultiMesh is one level of its kind's detail chain; an instance shows only while its distance from
+//    morph_eye is in [reef_win.x r, reef_win.y r) (clamped to reef_end_m): the chain's switch distances measured by Horizon LOD
+//    (tools/reef/measure_tiers.js: shape <= 1 px through the game's fog, gate facet row), so detail follows the colony's size on
+//    screen (no cross-fade yet; the last level, reef_win.z = 1, shrinks onto its seat over its last 20 %: no pop);
+//  - CDLOD: inside the live morph band the colony rides the ground's morph by dy (stays on the ground the eye sees).
+#include "res://look/reef_window.gdshaderinc"   // reef_tier, reef_end_m, reef_win + reef_window() (shared with look/reef_mask.gdshader)
 void vertex() {
 	v_sheet = sheet_k * clamp((1.0 - COLOR.a) * 2.0, 0.0, 1.0);
+	if (reef_tier >= 0) {
+		VERTEX = reef_window(VERTEX, MODEL_MATRIX, INSTANCE_CUSTOM, morph_eye, morph_band);
+	} else
 	if (morph_band.y > 0.0) {
 		vec3 w0 = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 		float m = clamp((length(w0.xz - morph_eye.xz) - morph_band.x) / (morph_band.y - morph_band.x), 0.0, 1.0);
@@ -67,6 +79,7 @@ void vertex() {
 	}
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnorm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+	PORT_VIEW(wpos);   // seen through a window from air: drawn where the bent light shows it (look/port_view.gdshaderinc)
 }
 void fragment() {
 	MIRROR_CLIP(wpos)   // the planar mirror's cameras: nothing above the still level
@@ -106,7 +119,7 @@ void light() {
 	float top_r = (water_style > 0.5 && water_style < 1.5) ? clamp((ndl_r - 0.15) / 0.5, 0.0, 1.0) : 0.0;
 	float far_r = caus_far(length(wpos - INV_VIEW_MATRIX[3].xyz));
 	vec3 sun_k = LIGHT_UNDER(wpos, sun_under_pixel_m(wpos, INV_VIEW_MATRIX, PROJECTION_MATRIX, VIEWPORT_SIZE), TIME, caustic_strength * mix(1.0, 1.0 / max(far_r, 0.15), 0.7 * top_r));
-	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r);
+	sun_k *= mix(vec3(1.0), vec3(1.4, 1.05, 0.72), top_r * sun_tint_k);   // sun_tint_k 0 (lever AO_SUN_WARM_SAND): no warm top light either
 	vec3 fr = vec3(1.0);
 	if (water_fill_ao > 0.5) fr = w_fill_ratio(z, 0.5 + 0.5 * normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y);   // ALBEDO carries the fill ratio: take it back out
 	DIFFUSE_LIGHT += style_nl(dot(NORMAL, LIGHT)) * ATTENUATION * LIGHT_COLOR / PI * sun_k / fr;

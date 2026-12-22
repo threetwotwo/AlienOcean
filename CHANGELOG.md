@@ -5,6 +5,64 @@ Entries 0.1.0 to 0.5.0 were filed on 27 Nov 2026 from the audit log, memory inde
 day the milestone was reached.
 
 
+## Reef tools: which colony covers which pixel (22 Dec, reef life)
+- build_cells.gd --glb_rows <json> lists the colony behind every triangle of the reef GLB; tools/reef/cam_share.py casts one ray per pixel of a manifest camera against that GLB and the rock and gives each colony's true share of the frame. No game change. First use: Blender reef v077 vs game lock v098b in the key view, 7.2 % vs 5.4 % of the frame (project files plans/look/keyframe_parity_dec22/reef_diff_v077_v098b.md). It replaces the ellipsoid estimate of 20 Dec, which had the order the wrong way round.
+
+## Coherence shots at the mean sea level (22 Dec, key frame lead)
+- tools/coherence_shots.gd 0.6.1: the sea is pinned at its mean (2.400 m), as lagoon_shots, surface_shots and the offline key frame do. At noon on the start day the tide had it at 2.558 m, which put twice as much of the arch's upper wall under water in the key view. AO_TIDE=1 follows the moons again. Frames before this change are not comparable at the surface. No game change.
+
+## Floor mirror at its true energy (21 Dec, look thread)
+- The surface's underside mirrors the lit floor by total reflection (the Blender ceiling's turquoise band at zero scatter). Style A dimmed that image x0.4 and pulled its hue 60 % toward the water's glow, and where a mirrored object met the ray it multiplied the object's own light by 0.4 while its glow was already cut to the short path in front of it: a dark slab. Now the open mirror (glow over the open path + the far floor at its true radiance) and, where the floor map's floor met the ray, that object's true reflection. Style A default (WorldRoot.MIRROR_FLOOR_E); AO_MIRROR_FLOOR_E=0 = old.
+- Key at noon + TAA vs main 70f295d: display luma p2/p50/p98 .203/.452/.827 -> .203/.480/.827, darks 2-8 m unchanged (.272), top water .394 -> .473, water mean rgb .109/.413/.491 -> .158/.462/.519 (turquoise). Linear top water band G/B over lit sand .218/.331 -> .339/.411 (Blender r7ap_inf .330/.411). Blind pair gfe399 (key, gate, wide, player) won player and wide in both label-swapped runs, gate 1-1, key tie (record plans/look/v8/critic/critic_gfe399_floor_mirror_energy.md).
+- Cost: arithmetic only (one extra w_glow call on the underside, no texture, pass or loop).
+- LC1 look refs re-approved in this change (all 7 frames, ALL GREEN): school_above 0.00 dE, waterline 0.02-0.30 dE against the last refs. Store: project files plans/look_refs/mirror_floor_e/ (supersedes glow_de_b04/).
+
+
+## Water haze: delta-Eddington lobe, clearer water for style A (21 Dec, look thread)
+- The water's glow credited the sun's whole forward-scatter peak (Henyey-Greenstein g 0.9: g^2 = 81 % of the scattered light within a few degrees of the beam) with the lit sand across a half-space. Against an exact single-scatter integral (tools/glow_exact_check.py) that ran 1.7x on a level open ray and 3-4x next to dark rock: a veil over near shade and rock. Now delta-Eddington, the standard split for strongly forward water: the peak (f = g^2) stays on the ray (objects and glow lose light at a + b(1 - f), not a + b), and only the broad rest scatters, with g' = g/(1 + g) = 0.47 for the sun's phase and the up/down weight. The same terms in every water path (geometry fog, lagoon water rays, sky window, sea from below and above, bubbles, snow, creatures, lamp). AO_GLOW_DE=0 = old lobe.
+- With the veil per unit scatter about 1/6 of the old lobe's, style A's water goes to b(550) 0.04 (scat_k 0.20 -> 0.80): the clearest Case-1 open ocean (0.044, Morel & Maritorena 2001, Chl 0.05), still clearer than the reef range 0.09-0.27. AO_SCAT=0.2 with AO_GLOW_DE=0 = old.
+- Key at noon + TAA vs main 68aea45: display luma p2/p50/p98 .198/.450/.828 -> .204/.453/.827, top water .378 -> .394; linear water bands greener (G +18-35 %, G/B .66/.62/.59/.64); shade under shelf / bommie over lit sand .099/.118 -> .099/.110. Blind pair gde (key, gate, wide, girl) won 4 of 4 views in both label-swapped runs (record critic_gde_delta_eddington.md).
+- Cost: arithmetic only, a few multiply-adds per water call on uniform values (no texture, no pass, no loop); per-frame cost unchanged within measurement.
+- LC1 look refs re-approved in this change (all 7 frames, LOOK_REFS_UPDATE=1 tests/run_look_check.sh, ALL GREEN): against the 68aea45 refs school_above 3.48 dE (1 of 480 blocks), waterline 0.96-1.41 dE. Store and before/after: project files plans/look_refs/glow_de_b04/ (supersedes 68aea45_haze_drawn_floor/).
+- Open ocean (w_deep_o, w_unified: floor deeper than 20 m or eye below the neutral layer) keeps the old lobe for now; the lagoon frames don't use it. Next lever there.
+
+
+## LC1 look refs re-approved on main 68aea45 (21 Dec, look thread)
+- All 7 LC1 frames (waterline above/low_behind x3 + school from above) re-approved with LOOK_REFS_UPDATE=1 tests/run_look_check.sh after PR 397 (water haze lit by the drawn floor). Against the old refs: school_above 5.62 dE, 8 of 480 blocks (over the 3.0 limit); waterline 1.4-2.5 dE, 0 blocks (under it, re-approved with the rest so the refs share one build). LC2/LC3 and the planted faults green. Store and before/after: project files plans/look_refs/68aea45_haze_drawn_floor/.
+
+## Water haze lit by the drawn floor (21 Dec, look thread)
+- The water's sand bounce (w_glow's upwelling, w_fill's floor light, w_floor_nits, the GI sky's lower half) used the 13 Nov model sand (WaterOptics.SAND 0.55/0.52/0.45), ~30 % darker and greyer than the lagoon's painted sand. Now the drawn sand, wet as drawn (WorldRoot.bounce_sand: FAR_SAND wet). AO_SAND_TRUE=0 = old.
+- The glow's sand bounce (about 3/4 of a level ray's in-scatter) took the model's flat floor light, a white sun on a flat plane. The drawn lit sand gets R/G/B 1.0/0.68/0.51 of it (diagnostic stripes on the key: the drawn sun carries the sun's colour, the light tint, the relief and its shadows), so the haze ran 1.44x (green) too bright against the floor. Now the floor map's mean drawn radiance (SeaFloorMap water_floor_mean, as sea_bathy_sand already uses), carried to depth: haze and floor are lit by one light. AO_GLOW_FLOOR=0 = old.
+- Key at noon + TAA vs main b59e780: display luma p2/p50/p98 .212/.458/.828 -> .198/.450/.828; water bands greener, G/B .55 -> .71 at the top (Blender r7ap ceiling .80); shade under the shelf / bommie G over lit sand .109/.129 -> .099/.118 (ceiling .118/.129).
+- tools/glow_exact_check.py: the glow's in-scatter against an exact single-scatter integral. The glow's half-space lobe is 1.7x exact on a level open ray and 3-4x next to dark rock (its forward peak credited with lit sand); delta-Eddington is the next lever (plans/look/engine_gap_dec19/STUDY.md).
+
+## coherence_shots 0.6.0: fixed views lit from their own camera (21 Dec, look thread)
+- The shot tool held the world with SceneTree.paused, which the game never uses. That stopped every node's _process and _physics_process, so each fixed view (key, gate, wide, school) was drawn with the camera-following state left at the girl's eye: WorldRoot's eye (sky_eye, eye floor depth -> the eye's water optics, eye wave, deep eye, exposure adaptation, the half-res god rays' start), SeaSurface's floor-map window, MoverShade's map, GodRayCards, motes. The lit frame now runs under the game's own pause (SimClock.paused, as the Options menu, plus FftSea.hold); mask and depth frames still freeze the tree. Key at noon with TAA (as pairs run): 0.3-2.8 % px change (the first figure here, 71 % px and bluer shade, came from renders at the default hour 10.5 without TAA: wrong, corrected 21 Dec). Every fixed-view baseline before this carries the girl's-eye state: re-baseline.
+
+## LC1: re-approve the school-from-above look ref on main f1857bd (21 Dec, key frame lead)
+- Nightly LC1 school_above_f0060 moved 6.07 dE (179 of 480 blocks) against its 18 Dec ref (268d9fc; the 20 Dec re-approval, PR 386, renewed the waterline refs only). Rendered 7 commits against the old ref: 268d9fc 0.01 (reproducible), 376 0.06, 381 clearer water 2.65, 382 sky hue 5.72, 393 full shallow haze 6.07. All three changes won blind pairs and are intended: the water reads clearer and the far sand bluer-hazy. Store plans/look_refs/f1857bd_school_sky_haze/ (frame + before/after, new on the left). Supersedes plans/look_refs/268d9fc_style_a_default/school_above_f0060.png.
+
+## Lagoon reef crown v098b (20 Dec, reef life)
+- cells_lagoon_v8 relocked v095b -> v098b (store assets/world/reef/cells_lagoon_v8_v098b/). The upper shelf round the key focal loses 9 small pieces whose cast shadows blotched the lit shelf top (staghorns 975/978, leathers 972-974, sponge 977, two crust chips). The vases beside the orange plate go darker blue at base size, the staghorns left of it teal, and the ledge table blue (was sage, which reads yellow in sun). The tall pale whip, the crown's vertical, stays. Blind pair gc098b won key and wide in both label-swapped runs (plans/look/v8/critic/critic_gc098b_crown.md). v098 (vases enlarged, whip removed) lost. test_lagoon_reef PASS (R0 0 unlocked, drawn 279k, 312 calls).
+- build_cells: the --reseat option (off) only moves upright colonies onto ledge tops; --dropped_out lists the colonies the rooted-foot check drops.
+
+## Style A shallow haze at full strength (20 Dec, look thread)
+- WorldRoot: the lagoon (shallow) end of the water_fog_k lerp is 1.0 for style A too (was 0.75, set in style A rounds A1/A3). The 0.75 was an art dial with no physical meaning; it dimmed the far water band, key horizon 0.075 of lit sand vs the r7ap ceiling's 0.28. Engine-gap study measure: the rest of that gap is half the rig's scattering (SCAT 0.2, kept) and the missing total-reflection mirror term (next lever). Blind pair gfogk won key, wide, gate in both label-swapped runs, girl tie (plans/look/v8/critic/critic_gfogk_fog_k_shallow.md). Key L* p2/p50/p98 22/49/85 -> 25/50.5/85 (ceiling 23/50/81). The deep end (AO_FOG_K 0.5) is unchanged.
+
+## lagoon_v8 0.4.26: key foreground staghorn size (20 Dec, key frame lead)
+- Item 33 (N1 staghorn, brief KEY fg) s 1.6 -> 2.1. Its intent is a ~1 m silhouette (v0.4.9); the v105-v109 coral chain swapped in a 0.5 m wide piece, so it drew 0.8 m (the ceiling's stand-in draws 1.3 m). In-game blind pair gfg21 won key+wide in both label-swapped runs (plans/look/v8/critic/critic_gfg21_fg_staghorn.md). Generator plans/look/v8/layout_v8.py updated.
+
+## LC1 waterline refs re-approved (20 Dec, key frame lead)
+- assets/look_refs wl_above_0-2 + wl_low_behind_0-2 re-approved on main b77b31e (nightly 8412cd4 RED: 34-37 delta E). Intended changes: lagoon_v8 default dress (near rock in wl_low_behind), girl teal suit, coral swaps, clearer water (381), sky hue (382). Store plans/look_refs/b77b31e_v8_default/; before/after look/v8_status/lc1_waterline_reapprove_dec20.jpg. School ref unchanged (nightly passed it). LOOK CHECK ALL GREEN incl. planted faults.
+
+## Dress seat order (20 Dec, key frame lead)
+- DressCell.seat(): items with seat "hard" are seated after every other item. In manifest order a colony listed before its rock or knoll seated on the rock's unseated spawn, then the rock moved (lagoon_v8: the colonies on the two small N1 knolls, the orange plate, the ledge table, the tan dome). Blind pair gseat won 3/3 views both runs (plans/look/v8/critic/critic_gseat_seat_order.md). Test D6b (test_dress_cell) fails before, passes after.
+
+## Unreleased: level design R22, sediment settles on the Outer Wall (18 Dec)
+- World Maker writes rock-mesh/3: per vertex, 0 under rock or 128 + 127 x pond (mean field in a 1.5 m cube: flat tops ~0.5 keep their film, convex crowns shed it, ledge backs and hollows gather it). TerrainPaint 0.6.0 rock_paint/rock_cover take pond; RockPieces 0.3.0 reads /2 (caves, old rule) and /3. Fixes the "sliced caps" (a sand disc on every round crown, Fable r22 review). Blind vs R21: 5 of 8 (won crest_down and from_blue both runs, lost along_north both runs). Geometry unchanged.
+- Outer Wall plate lips lever (rock.wall.grow.framework.lip) added, off: lost blind. Wall camera r09 crest_down for the look thread's depth ramp.
+- Store assets/world/island_r22 (island.json, rock_wall.bin). Supersedes island_r21 for those two files. Notes plans/level_design/r22/notes.md.
+
 ## Unreleased: aquarium sandbox round 2 (11 Dec)
 - Aquarium (S1): a great window hall dressed with lagoon rock, coral, seagrass and the shared sand; a second space, a close-up reef display behind float glass with its own shoal; named shots (AO_AQ_VIEW).
 - Light inside enclosed water (shared shaders): lamps over a WaterVolume reach in dimmed by Kd with the light net; the water's scattered light is the ambient inside the box; the surface seen from below is total internal reflection of the tank with moving ripples (replaces the flat-band stand-in).

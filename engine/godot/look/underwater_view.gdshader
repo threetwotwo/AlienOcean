@@ -70,7 +70,7 @@ void fragment() {
 		float t_surf = 2.0 * max(water_y - cam0.y, 0.0) / (d.y + sqrt(d.y * d.y + 2.0 * max(water_y - cam0.y, 0.0) * kc));
 		bool covered = sea_god.w > 0.5 && eye_in && d.y > 0.02 && t_surf < 0.97 * far_d && (depth <= 1e-7 || cam0.y + d.y * L > water_y + 2.0 * sea_mom_r.w + 0.2);
 		if (covered) { ALBEDO = scene; } else {
-		vec3 c = water_a + water_b;
+		vec3 c = w_c_obj();
 		float z0 = water_y - cam.y;
 		float ocean = sea_bathy_ss(20.0, 120.0, sea_bathy_depth(cam.xz));   // past the reef: the open ocean's water (as sea_top)
 		// (water thread, 5 Dec, the reef Wall shots: looking down the wall from its crest the deep read near black) the water a ray

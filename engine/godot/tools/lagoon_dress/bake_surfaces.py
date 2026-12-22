@@ -1,4 +1,4 @@
-"""bake_surfaces.py 0.5.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
+"""bake_surfaces.py 0.7.0 (Audit lagoon slice gaps thread, 28 Nov 2026; 0.2.0 lagoon surfaces thread, 11 Dec): the key frame's own rock and coral materials, baked into
 game textures for the dressed lagoon pieces.
 
 WHY (gap audit, 28 Nov): in the game every dress piece is drawn from its vertex colour only (kf_paint.py evaluates the key frame
@@ -28,7 +28,10 @@ ROCK_FORM = os.environ.get('BAKE_ROCK_FORM', '0.3')   # v7c: KF_ROCK_FORM 0.3 (k
 
 def kind_of(name):
     n = name.lower()
-    if n.startswith('sb_bommie'): return 'rock'
+    # one rule with dress_cell._kind (and the level tool's rules.js): skirts are sand, kit SB_ heads and grown v8 heads/bommies/pinnacles
+    # are rock. Was 'sb_bommie' only, so no v8 rock piece was ever baked and the game drew them in plain vertex paint (18 Dec, v8 gv8 fault 2)
+    if n.startswith('sb_skirt') or n.endswith('_skirt') or '_skirt_' in n: return None
+    if n.startswith(('sb_bommie', 'v8_head_', 'v8_bommie_', 'v8_pinnacle_')): return 'rock'
     for k in ('table', 'brain', 'boulder', 'staghorn', 'finger'):
         if k in n: return 'coral_' + k
     return None
@@ -130,6 +133,21 @@ def uv_covered(glb, res):
 
 HIGH_MATS = ('KF_Rock', 'KF_Coral_boulder')   # kf_family _DISPLACED: the materials the key frame displaces for real (prepare_rock)
 
+def _n_relative(nd, ns):
+    """Tangent normal nd re-expressed in the frame where ns is up (the rotation taking ns to +Z, applied to nd): detail of nd over ns.
+    Returns flat RGBA pixels for a Blender image."""
+    import numpy as np
+    ns = ns / np.maximum(np.linalg.norm(ns, axis=2, keepdims=True), 1e-6); nd = nd / np.maximum(np.linalg.norm(nd, axis=2, keepdims=True), 1e-6)
+    z = np.array([0, 0, 1.0], np.float32)
+    ax = np.cross(ns, z); s = np.linalg.norm(ax, axis=2, keepdims=True); c = ns[..., 2:3]
+    k = ax / np.maximum(s, 1e-6)
+    # Rodrigues: v cos + (k x v) sin + k (k.v)(1 - cos)
+    v = nd * c + np.cross(k, nd) * s + k * np.sum(k * nd, axis=2, keepdims=True) * (1 - c)
+    v = np.where(s > 1e-6, v, nd); v[..., 2] = np.maximum(v[..., 2], 0.05)
+    v /= np.linalg.norm(v, axis=2, keepdims=True)
+    px = np.ones(nd.shape[:2] + (4,), np.float32); px[..., :3] = v * 0.5 + 0.5
+    return px.ravel()
+
 def make_high(o, mat):
     """0.3.0 (round 2, 11 Dec): the surface the key frame actually renders. kf_family's prepare_rock subdivides each displaced piece
     (Catmull-Clark, 2 levels) and the material displaces it for real (_form mounds, lips, crevices; displacement BOTH). That rounding
@@ -176,6 +194,19 @@ def bake(o, mat, res, out, name, hero=None):
         hi.select_set(True); o.select_set(True); bpy.context.view_layer.objects.active = o
         b = sc.render.bake; b.use_selected_to_active = True; b.cage_extrusion = float(os.environ.get('BAKE_CAGE', 0.03 if hero is not None else 0.10)); b.max_ray_distance = 2.0 * b.cage_extrusion
         bpy.ops.object.bake(type='NORMAL')
+        if hero is None and os.environ.get('BAKE_N_DETAIL', '1') == '1':
+            # 0.7.0 (19 Dec, v8 pair r2: hard-edged dark blotch where the bommie's column meets its shelf; flat N map removes it): the
+            # high copy is Catmull-Clark subdivided AND displaced, and the subdivision alone rounds every concave junction into a fillet
+            # whose normal differs from the game mesh by 20-35 deg, per UV island. That term is not the key frame's form (it is the
+            # game mesh's own crease, which its vertex normals already shade). Bake the subdivided-only copy too and keep only what the
+            # displacement adds: the displaced normal re-expressed relative to the subdivided one.
+            import numpy as np
+            nd = np.array(imgs['N'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., :3] * 2 - 1
+            plain = bpy.data.materials.new('plain_high'); plain.use_nodes = True
+            hi.data.materials.clear(); hi.data.materials.append(plain)
+            bpy.ops.object.bake(type='NORMAL')
+            ns = np.array(imgs['N'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., :3] * 2 - 1
+            imgs['N'].pixels.foreach_set(_n_relative(nd, ns))
         b.use_selected_to_active = False; bpy.data.objects.remove(hi, do_unlink=True)   # the source never travels out with the piece
     else:
         bpy.ops.object.bake(type='NORMAL')
@@ -183,6 +214,17 @@ def bake(o, mat, res, out, name, hero=None):
     sc.cycles.samples = spp
     target('AO', False);  sc.world = sc.world or bpy.data.worlds.new('w'); sc.world.light_settings.distance = 0.5; bpy.ops.object.bake(type='AO')
     files = {}
+    import numpy as np
+    if 'N' in imgs and os.environ.get('BAKE_N_CLEAN', '1') == '1':
+        # 0.6.0 (19 Dec, v8 blind pair: black specks along a mound's lip): selected-to-active rays at a concave lip or an island edge
+        # hit the high mesh's far side and write normals tilted past 70 deg (tangent z < 0.35, which no 10-30 cm form bump makes).
+        # Those texels are dropped and refilled from their valid neighbours (pull-push), then renormalised.
+        im = imgs['N']; v = np.array(im.pixels[:], dtype=np.float32).reshape(res, res, 4)[..., :3] * 2 - 1
+        cov = np.array(imgs['AO'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., 0] > 0.0 if 'AO' in imgs else np.ones((res, res), bool)
+        ok = cov & (v[..., 2] >= 0.35)
+        print('N clean: dropped %d of %d covered texels' % (int((cov & ~ok).sum()), int(cov.sum())))
+        v = fill_empty(v, ok); v /= np.maximum(np.linalg.norm(v, axis=2, keepdims=True), 1e-6)
+        px = np.ones((res, res, 4), np.float32); px[..., :3] = v * 0.5 + 0.5; im.pixels.foreach_set(px.ravel())
     for tag in ('BC', 'N'):
         if tag in imgs:
             im = imgs[tag]; im.filepath_raw = os.path.join(out, 'T_%s_%s.png' % (name, tag)); im.file_format = 'PNG'; im.save(); files[tag] = im.filepath_raw
@@ -191,7 +233,12 @@ def bake(o, mat, res, out, name, hero=None):
     ao = np.array(imgs['AO'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., 0]
     ro = np.array(imgs['R'].pixels[:], dtype=np.float32).reshape(res, res, 4)[..., 0]
     orm = bpy.data.images.new('%s_ORM' % name, res, res, alpha=False, float_buffer=False); orm.colorspace_settings.name = 'Non-Color'
-    sg = float(os.environ.get('BAKE_AO_SIGMA', 2.5))   # texels (rock 1 cm, coral 5 mm): 0 = off (pre-0.5.0 maps)
+    # 0.6.1 (19 Dec, v8 pair r2: "scratchy dark hatch" under the near mound's lip): the smoothing is a length on the rock, not a texel
+    # count. 2.5 texels was 2.5 cm at the 1 cm rock texel, but only 7.5 mm on the near mound's 3 mm map, so its AO noise read as hatching.
+    # BAKE_AO_SIGMA_M (default 0.025 m = the old 2.5 texels at 1 cm); BAKE_AO_SIGMA (texels) still overrides; 0 = off.
+    texel_m = math.sqrt(sum(p.area for p in o.data.polygons) * 1.6) / res
+    sg = float(os.environ['BAKE_AO_SIGMA']) if 'BAKE_AO_SIGMA' in os.environ else float(os.environ.get('BAKE_AO_SIGMA_M', 0.025)) / max(texel_m, 1e-6)
+    print('AO denoise sigma %.2f texels (texel %.1f mm)' % (sg, texel_m * 1000))
     ao = denoise(ao, ao > 0.0, sg); ro = denoise(ro, ao > 0.0, sg)
     px = np.ones((res, res, 4), np.float32); px[..., 0] = ao; px[..., 1] = ro; px[..., 2] = 0.0
     px[..., :3] = fill_empty(px[..., :3], ao > 0.0)

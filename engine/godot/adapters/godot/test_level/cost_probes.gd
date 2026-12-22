@@ -31,7 +31,7 @@ static func _variant_shader(n: String, src: Shader) -> Shader:
 	var code := src.code
 	var re := RegEx.new()
 	if n == "ground_nonet":
-		re.compile("vec3 sun_k = LIGHT_UNDER\\([^;]*;")
+		re.compile("vec3 sun_k = [^;]*;")   # LIGHT_UNDER or, since port view (PR 354), the directional/lamp split
 		assert(re.search(code) != null, "ground_nonet: the light() call moved")
 		code = re.sub(code, "vec3 sun_k = vec3(1.0);")
 	elif n == "ground_noblend":

@@ -8,6 +8,9 @@ cd "$(dirname "$0")/.."
 G=${GODOT:?set GODOT to the Godot binary}
 OUT=${OUT:-/tmp}/drawn
 mkdir -p "$OUT"; rc=0
+# (19 Dec) AO_GIRL_BODY=mpfb without the GLB quietly skins the stand-in (mannequin.gd falls back): the mpfb60 row would judge
+# the wrong body. The GLB is git-ignored and comes from the project files (assets.lock.json)
+[ -f assets/girl/route_a/girl_body.glb ] || { echo "FAIL mpfb60: assets/girl/route_a/girl_body.glb missing (python3 tools/fetch_assets.py)"; rc=1; }
 run() {   # tag env...
   local tag=$1; shift
   rm -rf "$OUT/$tag"
@@ -34,5 +37,49 @@ PY
   python3 tests/check_drawn.py "$OUT/$tag" --baseline tests/check_drawn_baseline.json --tag $tag > /dev/null || { echo "FAIL drawn frames $tag"; rc=1; }
   rm -rf "$OUT/$tag"
 done
+# (21 Dec, drawn nightly 2: planted beside reachdrop. With her hips let down ahead of a swinging leg's reach, no harder
+# than a fall, carrykick alone is 33 mm, inside the case's debt; reachdrop alone passes the case clean, 17 mm)
+# (20 Dec) the vault's fall let go in one tick as she stops from a walk (carrykick: a change of its footholds or of the
+# walk's weight eased out in 0.05 s whatever its size) must FAIL the odd body's B40 (6.72 s: the knees 67 mm)
+rm -rf "$OUT/fault"
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault carrykick+reachdrop --only B40 > /dev/null 2>&1
+if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT carrykick NOT CAUGHT"; rc=1; else echo "Drawn planted fault carrykick caught"; fi
+rm -rf "$OUT/fault"
+# (21 Dec, drawn nightly 2) on the measured body. heelghost: a swinging foot's ankle set for the pitch the placer plans,
+# whatever the ankle's range let the foot be drawn with, must FAIL B4 (5.32 s: a backward step lands, the knee 82 mm).
+# reachdrop: the pelvis taken down the tick a swinging leg runs out of reach, where the walk has no vault, must FAIL
+# B34 (3.50 s walking down the shore: the pelvis 46 mm in a tick, a knee 55)
+if [ -f assets/girl/route_a/girl_body.glb ]; then
+  # (heelghost is planted beside holdlead: the leg's hold solved where it holds the ankle takes 13 mm of its 82, to inside
+  # B4's debt; holdlead alone is inside it too, 48 mm)
+  for fc in "heelghost+holdlead:B4 sprint" "reachdrop:B34 hits"; do
+    f=${fc%%:*}; c=${fc#*:}
+    rm -rf "$OUT/fault"
+    env BS_SKEL_DUMP="$OUT/fault" AO_GIRL_BODY=mpfb "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault $f --only "$c" > /dev/null 2>&1
+    if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag mpfb60 > /dev/null; then echo "DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "Drawn planted fault $f caught"; fi
+    rm -rf "$OUT/fault"
+  done
+fi
+# handkick: a reflex's hand at full speed from its first tick (the weight's rate capped, its gain of rate not) must FAIL
+# the odd body's B29 (8.53 s in the cave mouth: fingers 27-36 mm)
+rm -rf "$OUT/fault"
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault handkick --only "B29 cave" > /dev/null 2>&1
+if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT handkick NOT CAUGHT"; rc=1; else echo "Drawn planted fault handkick caught"; fi
+rm -rf "$OUT/fault"
+# standroll: the pre-swing roll's clock running while she stands on staggered feet must FAIL the odd body's B81 (12.07 s,
+# setting off at a run: the first foot rolls 57 deg in two ticks, a knee 59 mm). hipstd: the run's stance look ahead
+# bringing her hip up to 0.726 m at take-off, one body's standing hip, must FAIL it too (18.13 s: the stance knee 48 mm)
+for f in standroll hipstd; do
+  rm -rf "$OUT/fault"
+  env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault $f --only "B81 posture" > /dev/null 2>&1
+  if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT $f NOT CAUGHT"; rc=1; else echo "Drawn planted fault $f caught"; fi
+  rm -rf "$OUT/fault"
+done
+# swingsnap: a held hand's upper-arm swing going after what is asked at full speed from the first tick, either way, must
+# FAIL the odd body's B90 (5.77-5.98 s reaching for the rock wall: the elbow 9 reversals within half a second, D3)
+rm -rf "$OUT/fault"
+env BS_SKEL_DUMP="$OUT/fault" AO_BODY_ODD=1 "$G" --headless --fixed-fps 60 --path . --script res://tests/test_body_stress.gd -- --tick 60 --fault swingsnap --only "B90 reflex" > /dev/null 2>&1
+if python3 tests/check_drawn.py "$OUT/fault" --baseline tests/check_drawn_baseline.json --tag odd60 > /dev/null; then echo "DRAWN PLANTED FAULT swingsnap NOT CAUGHT"; rc=1; else echo "Drawn planted fault swingsnap caught"; fi
+rm -rf "$OUT/fault"
 echo "== DRAWN result: $([ $rc = 0 ] && echo ALL GREEN || echo FAILURES)"
 exit $rc

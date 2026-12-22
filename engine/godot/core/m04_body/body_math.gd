@@ -135,12 +135,17 @@ class SoftJoint1D:
 	func add_impulse(dv: float) -> void: vel += dv
 	## max_h > 0 (M04 swim calib): sub-steps no longer than this. The explicit step's answer depends on the step once
 	## the spring is stiff (k_anim ~270 in a sprint's fin: the toes swept 6 % less at 120 Hz than at 60).
-	func step(dt: float, target: float, k_anim: float, k_equil: float, damping: float, ext := 0.0, max_h := 0.0) -> float:
+	## pull_lim > 0 (motion10 r2b): the pull is a body's: no more than pull_lim (rad/s2), and giving out as her speed
+	## nears rate_lim (rad/s). The joint's own limits (below) are not the pull's and stay as they are.
+	func step(dt: float, target: float, k_anim: float, k_equil: float, damping: float, ext := 0.0, max_h := 0.0, pull_lim := 0.0, rate_lim := 0.0) -> float:
 		var steps := 2 if dt > 0.022 else 1
 		if max_h > 0.0: steps = maxi(steps, ceili(dt / max_h - 1e-6))
 		var h := dt / steps
 		for _s in steps:
 			var acc := (target - val) * k_anim + (neutral - val) * k_equil - vel * damping + ext
+			if pull_lim > 0.0:
+				acc = clampf(acc, -pull_lim, pull_lim)
+				if rate_lim > 0.0: acc = clampf(acc, (-rate_lim - vel) * 8.0, (rate_lim - vel) * 8.0)
 			var hs := hi - margin
 			var ls := lo + margin
 			var stress := 0.0

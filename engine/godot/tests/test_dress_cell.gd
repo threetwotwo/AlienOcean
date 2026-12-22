@@ -35,7 +35,8 @@ func _init():
 	_write("t_LG_seagrass", {"t_LG_seagrass": _box_mesh(Vector3(2, 0.3, 2), Vector3(5, 2.4, 0))})   # a tile far from its origin, 2.25 m up (as slice v24)
 	var man := {"name": "t", "anchor": {"x": 10.0, "z": -4.0, "yaw_deg": 90.0}, "items": [
 		{"p": "SB_t_rock", "at": [0.0, 3.0, 0.0], "rot": 0.0}, {"p": "t_LG_seagrass", "at": [0.0, 0.0, 0.0], "keep": 1},
-		{"p": "t_coral", "at": [0.0, 3.0, -0.04], "seat": "hard"}, {"p": "t_coral", "at": [0.2, 3.0, 0.0]}],
+		{"p": "t_coral", "at": [0.0, 3.0, -0.04], "seat": "hard"}, {"p": "t_coral", "at": [0.2, 3.0, 0.0]},
+		{"p": "t_coral", "at": [4.0, 3.0, -0.04], "seat": "hard"}, {"p": "SB_t_rock", "at": [4.0, 3.0, 0.0], "rot": 0.0}],   # D6b: colony listed BEFORE its rock (lagoon_v8 knolls)
 		"keep_clear": [{"what": "school", "at": [0.0, 3.0, 2.5], "size": [0.5, 0.5, 0.4]}], "cams": {"k": {"at": [0.0, -2.0, 1.05], "look": [0.0, 3.0, 0.58], "vfov": 44}}}
 	var f := FileAccess.open(DIR + "/t.json", FileAccess.WRITE); f.store_string(JSON.stringify(man)); f.close()
 	process_frame.connect(_run, CONNECT_ONE_SHOT)
@@ -45,17 +46,18 @@ func _run():
 	cs.shape = bx; cs.position = Vector3(0, -0.8, 0); floor.add_child(cs); root.add_child(floor)   # ground top at y = -0.3
 	var d := DressCell.new(); root.add_child(d); d.setup(DIR + "/t.json", ProjectSettings.globalize_path(DIR)); d.build()
 	check("D4 axis map", DressCell.kf([1.0, 2.0, 3.0]).is_equal_approx(Vector3(1, 3, -2)))
-	check("D1 pieces found", d.stats.missing.is_empty() and d.stats.items == 4, str(d.stats))
+	check("D1 pieces found", d.stats.missing.is_empty() and d.stats.items == 6, str(d.stats))
 	var rock: Node3D = d.items[0].node; var grass: Node3D = d.items[1].node
-	check("D1 rock blocks", rock.get_node("Body") is StaticBody3D and rock.get_node("Body").get_child_count() == 1 and d.stats.hulls == 3)
+	check("D1 rock blocks", rock.get_node("Body") is StaticBody3D and rock.get_node("Body").get_child_count() == 1 and d.stats.hulls == 5)
 	check("D1 grass soft", grass.get_node("Body") is Area3D and d.stats.soft == 1)
 	await physics_frame; await physics_frame
 	var space := root.get_world_3d().direct_space_state
 	var rep := d.seat(space)
-	check("D2 all seated", rep.seated == 4 and rep.no_ground == 0, str(rep))
+	check("D2 all seated", rep.seated == 6 and rep.no_ground == 0, str(rep))
 	check("D2 rock base on ground", absf(rock.global_position.y - (-0.3)) < 0.001, str(rock.global_position.y))
 	check("D2 grass roots 1.5 cm in", absf(d._aabb_world(grass).position.y - (-0.315)) < 0.002, str(d._aabb_world(grass).position.y))
 	check("D6 hard coral on the rock", absf(d.items[2].node.global_position.y - (-0.3 + 1.0 - 0.04)) < 0.001, str(d.items[2].node.global_position.y))
+	check("D6b hard coral listed before its rock rests on the seated rock", absf(d.items[4].node.global_position.y - (-0.3 + 1.0 - 0.04)) < 0.001, str(d.items[4].node.global_position.y))
 	check("D6 plain coral on the sand", absf(d.items[3].node.global_position.y - (-0.3)) < 0.001, str(d.items[3].node.global_position.y))
 	var kc: Array = d.cam("k")
 	check("D5 camera over the sand", absf(kc[0].y - (-0.3 + 1.05)) < 0.001 and absf(kc[1].y - (-0.3 + 0.58)) < 0.001, str(kc))
