@@ -22,7 +22,7 @@ func _swim(style: String, hz: float, stepped_body: bool, interp: bool) -> Dictio
 	var pos_at := func(t: float) -> Vector3: return Vector3(3.0 * sin(t * 0.25), 0.4, 3.0 * cos(t * 0.25) - 3.0)
 	g.girl_fn = func(): return st.p
 	if g.style.has("meadow"):
-		g.movers = GrassField.LeafMovers.new(); g.movers.smooth = interp; g._union = AABB(Vector3(-9, -9, -9), Vector3(18, 18, 18))
+		g.probe = true; g.movers = GrassField.LeafMovers.new(); g.movers.smooth = interp; g._union = AABB(Vector3(-9, -9, -9), Vector3(18, 18, 18))
 		g.movers.parts_fn["girl"] = func(): return [[st.p + Vector3(0, 0, 0.5), st.p - Vector3(0, 0, 0.5), 0.2]]
 	g.girl_capsule_fn = func(): return [st.p, Vector3(0, 0, 1), 0.5]
 	g.frac_fn = func(): return st.acc / tick if stepped_body else 1.0
@@ -73,18 +73,18 @@ func _run() -> void:
 		if not needle in src: gone.append(needle)
 	var j2 := worst < 0.005 and gone.is_empty()
 	print("PASS" if j2 else "FAIL", " J2 tile blade bend: length off by at most %.4f; shader and check differ in %s" % [worst, gone])
-	# J3: the same two questions for a ribbon: it keeps its length however far it hangs or is pushed, and both sources hold one curve
+	# J3: the same two questions for a ribbon: it keeps its length however far it hangs or is bent by what swims by, and both sources hold one curve
 	var far := 0.0
 	for m in 24:
-		var foot := Vector2(0.4, 0.1); var tip := Vector2(0.09 * m, 0.3); var push := Vector2(-0.05 * m, 0.02 * m); var len_ := 0.0
-		var q := [foot, tip, push, push * 0.5, push, Vector2(0.0, 1.6) if m % 2 else Vector2.ZERO, 1.0]
-		for i in 64: len_ += GrassField.leaf_curve((i + 1) / 64.0, q).distance_to(GrassField.leaf_curve(i / 64.0, q))
+		var foot := Vector2(0.4, 0.1); var tip := Vector2(0.09 * m, 0.3); var push := Vector2(-0.05 * m, 0.02 * m); var len_ := 0.0; var be := PackedVector2Array(); for j in 10: be.append(push * (1.0 - absf(j - 4.0) / 8.0))
+		var q := [foot, tip, push, push * 0.5, Vector2(0.0, 1.6) if m % 2 else Vector2.ZERO, 1.0]
+		for i in 64: len_ += GrassField.leaf_curve((i + 1) / 64.0, q, be).distance_to(GrassField.leaf_curve(i / 64.0, q, be))
 		far = maxf(far, absf(len_ - 1.0))
-	var rs := FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc"); var off := []
-	for needle in ["uniform float foot_share = %s;" % GrassField.RIBBON_FOOT, "uniform float push_soft = %s;" % GrassField.PUSH_SOFT, "float s = mix(foot_share, 1.0, h * h * h * (4.0 - 3.0 * h));",
-			"soft_cap(mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)) + q.push * (1.12 * h / (h + 0.12)), 1.45, 1.9);", "return 2.4 * L * L / (L * L + 0.2);",
-			"float over = dot(b, n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004));", "0.173927 * (dir_of(lean(h * 0.069432", "return exp(-2.6 * s) * cos(3.9 * s) * (1.0 - s * s * s);",
-			"(e * e * (3.0 - min(e, 1.5)) * 0.5 * push_soft / ((0.4 + 0.3 * float(k)) * L))", "q.push = soft_cap(sum / much, 1.1, 1.7);", "+ 0.35 * W + 0.004", "uniform float skin_soft = %s;" % GrassField.SKIN_SOFT, "n_ = normalize(v + R * (way - ax * dot(way, ax)));", "uniform float bend_m = %s;" % GrassField.BEND_M, "soft = k < 3 ? skin_soft : 0.02;", "(k == 2 ? 2.0 : 1.0) * (length(off) + 1e-6)", "T = max(m, R) + near_ * near_ / (4.0 * soft);", "p += n_ * (sqrt(b * b + T * T - m * m) - b) * mover_c[i].z", "vec3 way = vec3(q.push.x, -0.4, q.push.y) / (length(q.push) + 1.0);", "#define MOVERS %d" % GrassField.LeafMovers.MAX]:
+	var rs := FileAccess.get_file_as_string("res://look/ribbon_leaf.gdshaderinc"); var off := []; var cs := FileAccess.get_file_as_string("res://look/leaf_chain.glsl"); var LC := GrassField.LeafChain
+	for needle in ["ELL = %s;" % LC.ELL, "FOOT = %.1f;" % LC.FOOT, "MOST = %s;" % LC.MOST, "CAP = %s;" % LC.TURN, "ROUNDS = %d;" % LC.ROUNDS, "#define N %d" % LC.N, "#define SWAY_WAVES %d" % PlantSway.WAVES]: if not needle in cs: off.append(needle)
+	for needle in ["const float foot_share = %s;" % GrassField.RIBBON_FOOT, "return mix(foot_share, 1.0, h * h * h * (4.0 - 3.0 * h));", "#define CHAIN_N %d" % LC.N, "#define CHAIN_ROW %d" % LC.ROW,
+			"soft_cap(mix(q.foot, q.tip, s) + (q.d0 * (1.0 - h) + q.d1 * h) * (h * give(q.L)), 1.45, 1.9);", "return 2.4 * L * L / (L * L + 0.2);",
+			"float over = dot(b, n) - (w - 1.0) * s; b -= n * 0.5 * (over + sqrt(over * over + 0.004));", "0.173927 * (way(h * 0.069432", "0.326073 * (way(h * 0.330009"]:
 		if not needle in rs: off.append(needle)
 	var j3 := far < 0.03 and off.is_empty()
 	print("PASS" if j3 else "FAIL", " J3 ribbon curve: length off by at most %.4f; shader and check differ in %s" % [far, off])

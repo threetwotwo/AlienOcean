@@ -17,12 +17,17 @@ layout(set = 0, binding = 3, std140) uniform P_ {
 	vec4 cam;          // xyz = the eye as the underwater view takes it (over the wave below it, clamped under the surface), w = frame mod 8
 	vec4 water;        // x = still level, yzw = water_sun_w
 	vec4 misc;         // x = max_path, yz = full internal size, w = 1 when the light net map is on
-	vec4 extra;        // x = the haze visibility that weights the sum, m (GodRaysEffect.vis_m), y = god_wide, z = 1: rock shades the water, w = god_time
+	vec4 extra;        // x = the haze visibility that weights the sum, m (GodRaysEffect.vis_m), y = god_wide, z = 1: rock shades the water, w = 1: movers shade it too
 	vec4 floor_org;    // the floor map: centre x, z, size m, 1 = valid
+	vec4 sun_org;      // the sun map (adapters/godot/sun_map.gd): centre x, z, size m, the share away from its places (0 = none)
+	mat4 shade_vp;     // the movers' shade map (adapters/godot/mover_shade.gd): clip from world,
+	vec4 shade_o;      // its camera,
+	vec4 shade_t;      // and the beam's direction of travel; w = how far the camera sits back, m
 } P;
 layout(set = 0, binding = 4) uniform sampler2D floor_top_tex;    // SeaFloorMap's heights: y = r / g, a 0 = nothing
+layout(set = 0, binding = 5) uniform sampler2D sun_tex;          // SunMap's picture
+layout(set = 0, binding = 6) uniform sampler2D shade_tex;        // MoverShade's: r = the caster's depth along the beam, g = cover
 #define god_wide (P.extra.y)
-#define god_time (P.extra.w)
 #define PI 3.14159265
 #define water_y (P.water.x)
 #define water_sun_w (P.water.yzw)
@@ -42,7 +47,26 @@ float god_lit(vec3 q) {
 	}
 	return lit;
 }
-#define GOD_LIT(q) god_lit(q)
+// what moves over the water cuts the shafts as it cuts the light on the sand (the same map as look/mover_shade.gdshaderinc, one look: twenty
+// steps a ray, each at its own spot, soften it)
+float god_mover(vec3 q) {
+	if (P.extra.w < 0.5) return 1.0;
+	vec4 c = P.shade_vp * vec4(q, 1.0);
+	vec2 uv = vec2(c.x * 0.5 + 0.5, 0.5 - c.y * 0.5), r = min(uv, 1.0 - uv);
+	float k = smoothstep(0.0, 0.08, min(r.x, r.y));
+	if (k <= 0.0) return 1.0;
+	vec2 h = textureLod(shade_tex, uv, 0.0).rg;
+	return h.g > 0.5 && dot(q - P.shade_o.xyz, P.shade_t.xyz) - P.shade_t.w - h.r > 0.05 ? 1.0 - k : 1.0;
+}
+#define GOD_LIT(q) (god_lit(q) * god_mover(q))
+// as sun_places in look/caustics.gdshaderinc, against the share away from the places
+float god_sun(vec2 e) {
+	if (P.sun_org.w <= 0.0) return 1.0;
+	vec2 uv = (e - P.sun_org.xy) / P.sun_org.z + 0.5, r = min(uv, 1.0 - uv);
+	float k = smoothstep(0.0, 0.1, min(r.x, r.y));
+	return k > 0.0 ? mix(1.0, textureLod(sun_tex, uv, 0.0).r / P.sun_org.w, k) : 1.0;
+}
+#define GOD_SUN(e) god_sun(e)
 
 //@GOD_ACC
 
@@ -59,6 +83,6 @@ void main() {
 	vp.xyz /= vp.w;
 	float L = min(length(vp.xyz), P.misc.x);
 	vec3 d = normalize((P.inv_view * vec4(vp.xyz, 0.0)).xyz);
-	float acc = P.misc.w > 0.5 ? god_acc(P.cam.xyz, d, L, vec2(p) + 0.5, P.cam.w) : 0.0;
+	float acc = P.misc.w > 0.5 ? god_acc(P.cam.xyz, d, L, god_jitter4(q, P.cam.w)) : 0.0;
 	imageStore(dst, q, vec4(acc, L, 0.0, 0.0));
 }
