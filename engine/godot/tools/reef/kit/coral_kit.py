@@ -138,7 +138,8 @@ def meander(V, F, W, wave, seed, steps=70):      # labyrinth of ridge and valley
 # ---------------------------------------------------------------- the kit
 # albedo, not what the frame shows: 4 m of this water takes most of the red, so warm tones are made stronger than they should look (kit sheet 1, 22 Dec: lilac came out blue, rose grey, ochre green)
 TONES = {"cream": ("#8a7299", "#efcf98", "#fff3d8"), "teal": ("#3c5c88", "#4fb3a8", "#cdf2dc"), "orange": ("#95344a", "#f2702f", "#ffcb84"), "lilac": ("#6a4c9a", "#bb8ad8", "#f3dcfa"),
-         "sage": ("#4f7590", "#bcd483", "#f6f7c4"), "ochre": ("#a8686e", "#f3a346", "#ffe8a6"), "rose": ("#8e2c66", "#ec5c8a", "#ffc6c2")}
+         "sage": ("#4f7590", "#bcd483", "#f6f7c4"), "ochre": ("#a8686e", "#f3a346", "#ffe8a6"), "rose": ("#8e2c66", "#ec5c8a", "#ffc6c2"),
+         "moss": ("#5a7480", "#a7bb88", "#e2e8c0")}      # moss = sage, quieter: for a big old dome that must not lead
 
 def table(rng, tone, tilt=0, R=.45, H=.34):
     n = tip(tilt)[:, 1]; w = np.sin(np.radians(tilt)); H = H * (1 - .35 * w); out = np.array([.62 * R * w, 0, 0]); off = np.array([.12 * R * (1 - w), 0, -.06 * R]) + out; S = Skin([-R * 1.4, -.4 * w - .16, -R * 1.4], [R * 2.1, H + .5 * R, R * 1.4], .0062)
@@ -202,6 +203,12 @@ def brain(rng, tone, tilt=0, R=.30, H=.30):
     V, F, W, N = dome(R, H); m = meander(V, F, W, .078, int(rng.integers(1e6))); f = np.clip((V[:, 1] - .02) / .05, 0, 1); V = V + N * (.012 * m * f)[:, None]; V, W = relax(V, F, 2)
     return V @ tip(tilt * .9).T, F, dome_paint(V, H, TONES[tone], .62 + .55 * m)
 
+def valley(rng, tone, tilt=0, R=.45, H=.42, wave=.15):
+    """The big old dome of a rock: broad soft ridges with a fine line along their crest and valleys as wide as a hand (Colpophyllia), two lobes that grew into one, its skirt tucked under."""
+    V, F, W, N = dome(R, H, .0072); a = rng.uniform(0, 6.28); q = np.array([np.cos(a), .75, np.sin(a)]); q /= np.linalg.norm(q); U = (V - [0, H * .34, 0]) / [R, H, R]; U /= np.linalg.norm(U, axis=1)[:, None] + 1e-9; V = V + U * (.30 * R * np.clip(U @ q, 0, 1) ** 3 - .10 * R * np.exp(-((U @ np.array([-np.sin(a), 0, np.cos(a)]) - .35) / .14) ** 2))[:, None]; V, W = relax(V, F, 4)
+    m = meander(V, F, W, wave, int(rng.integers(1e6))); f = np.clip((V[:, 1] + .10) / .07, 0, 1); b = np.clip(m * 1.3, -1, 1); crest = np.exp(-((m - np.percentile(m, 97)) / .10) ** 2); N = normals(V, F); V = V + N * ((.0135 * b - .003 * crest) * f)[:, None]; V, W = relax(V, F, 4)
+    return V @ tip(tilt * .9).T, F, dome_paint(V, H, TONES[tone], .56 + .42 * b - .10 * crest)
+
 def moon(rng, tone, tilt=0, R=.27, H=.35, cell=.095):
     """A dome of large round cups that pushed each other into place: every polyp head took the room its neighbours left (relaxed cells on the dome's own skin)."""
     V, F, W, N = dome(R, H); P0 = V; n = max(12, int(2.9 * np.pi * R * (R + H) * .5 / (cell * cell * .87))); P = V[rng.choice(len(V), n, replace=False)]; Q = V[rng.choice(len(V), 6000)]
@@ -247,11 +254,11 @@ def fan(rng, tone, tilt=0, W=.42, H=.78, foot=.095):
 bush = lambda g, t, tilt=0, **k: thicket(g, t, tilt, **{**dict(stems=10, height=.36, spread=1.7, r0=.029, forks=4, up=1.0, L0=.13, open_=.9, taper=.89, gap=1.9), **k})
 KIT = {"table": (table, "orange", 3, dict(R=.24, H=.19)), "tiers": (tiers, "lilac", 5, dict(R=.165, n=3)), "thicket": (thicket, "cream", 2, dict(stems=5, height=.31, r0=.032, L0=.11, forks=3, foot=.09)),
        "bush": (bush, "teal", 4, dict(stems=6, height=.22, r0=.024, L0=.085, forks=3, foot=.075)), "fingers": (fingers, "lilac", 1, dict(n=8, R=.15, H=.25, r0=.036)), "brain": (brain, "ochre", 7, dict(R=.16, H=.15)),
-       "moon": (moon, "sage", 6, dict(R=.15, H=.18, cell=.08)), "fan": (fan, "rose", 9, dict(W=.24, H=.44, foot=.06)), "pillar": (pillar, "cream", 8, dict(n=3, H=.42, r0=.045, spread=.07, ribs=5))}
+       "valley": (valley, "moss", 11, dict(R=.2, H=.19, wave=.10)), "moon": (moon, "sage", 6, dict(R=.15, H=.18, cell=.08)), "fan": (fan, "rose", 9, dict(W=.24, H=.44, foot=.06)), "pillar": (pillar, "cream", 8, dict(n=3, H=.42, r0=.045, spread=.07, ribs=5))}
 VARIANTS = 3
 def build(name, tone=None, tilt=0, v=0, small=False): f, t, s, k = KIT[name]; return f(np.random.default_rng(s + 100 * v + 50 * small), tone or t, tilt, **(k if small else {}))
 
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True)
     for n in sys.argv[2:] or KIT:
-        q = n.split("_"); o = {a[0]: a[1:] for a in q[1:]}; V, F, C = build(q[0], None, int(o.get("t", 0)), int(o.get("v", 0)), "s" in o); np.savez_compressed(os.path.join(out, n + ".npz"), **({"uv2": moon.uv2.astype("f4")} if q[0] == "moon" else {}), new=(finish.new if q[0] not in ("moon", "brain") else np.ones(len(V))).astype("f4"), V=V.astype("f4"), F=F.astype("i4"), C=C.astype("f4"), N=normals(V, F).astype("f4")); print("KIT %-14s %6d tris  %.2f x %.2f x %.2f m" % (n, len(F), *np.ptp(V, axis=0)))
+        q = n.split("_"); o = {a[0]: a[1:] for a in q[1:]}; V, F, C = build(q[0], None, int(o.get("t", 0)), int(o.get("v", 0)), "s" in o); np.savez_compressed(os.path.join(out, n + ".npz"), **({"uv2": moon.uv2.astype("f4")} if q[0] == "moon" else {}), new=(finish.new if q[0] not in ("moon", "brain", "valley") else np.ones(len(V))).astype("f4"), V=V.astype("f4"), F=F.astype("i4"), C=C.astype("f4"), N=normals(V, F).astype("f4")); print("KIT %-14s %6d tris  %.2f x %.2f x %.2f m" % (n, len(F), *np.ptp(V, axis=0)))
