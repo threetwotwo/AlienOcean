@@ -1,7 +1,9 @@
-## Water sway 0.1.0 (lagoon surfaces thread, 22 Dec 2026): writes the water's own current into every material whose plants answer it, once a
+## Water sway 0.2.0 (lagoon surfaces thread, 22 Dec 2026): writes the water's own current into every material whose plants answer it, once a
 ## drawn frame. A material that includes look/water_sway.gdshaderinc joins with WaterSway.join(material, tau) and is written while the
 ## node lives; the maths is core/world/plant_sway.gd (PlantSway), so grass, sea fans and the swimmer feel the same wave at the same moment.
 ## GameRoot owns the one node and gives it the flow and the game clock. Without the node nothing sways (sway_tau stays 0).
+## 0.2.0 (seagrass thread, 22 Dec 2026): it also tells the shaders where the renderer's own TIME stands in each drawn frame, so the engine's look
+## back (what TAA uses to follow a moving edge) finds the plants where they were a frame ago (sway_ago in the include says why).
 class_name WaterSway
 extends Node
 
@@ -9,18 +11,57 @@ static var _mats := {}              # ShaderMaterial -> tau (s: how slowly that 
 var flow: LagoonCurrent
 var time_fn := Callable()           # Callable() -> float: game time at this drawn frame
 var _sway: PlantSway = null
+var drawn_at := -1.0                # the renderer's TIME in the last drawn frame; -1 = not known (headless), then nothing is told
+var _step := 0.0; var _seen := 0    # the last frame's length, and how many frames had been drawn when it began
+var _t := NAN                       # game time in the last frame
+var _probe: SubViewport = null
 
 static func join(m: ShaderMaterial, tau: float) -> void:
 	_mats[m] = tau
 
+## The renderer's TIME is not readable from a script, only its steps are (each drawn frame adds that frame's delta). So it is read once, off
+## a four pixel viewport that draws TIME as a colour (24 bits, a quarter of a millisecond), and carried on from there.
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if RenderingServer.get_rendering_device() == null: return
+	_probe = SubViewport.new(); _probe.size = Vector2i(2, 2); _probe.transparent_bg = true; _probe.disable_3d = true
+	_probe.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(_probe)
+	var r := ColorRect.new(); r.size = Vector2(2, 2); var m := ShaderMaterial.new(); m.shader = Shader.new()
+	m.shader.code = "shader_type canvas_item; void fragment() { float v = floor(TIME * 4096.0 + 0.5); COLOR = vec4(mod(v, 256.0), mod(floor(v / 256.0), 256.0), floor(v / 65536.0), 255.0) / 255.0; }"
+	r.material = m; _probe.add_child(r)
+	RenderingServer.frame_post_draw.connect(_read_time)
+
+func _read_time() -> void:
+	var img := _probe.get_texture().get_image()
+	var c := img.get_pixel(0, 0) if img != null and not img.is_empty() else Color(0, 0, 0, 0)
+	if c.a < 0.99: return               # not drawn yet
+	drawn_at = (c.r8 + 256.0 * c.g8 + 65536.0 * c.b8) / 4096.0 - _step   # _tick() adds this frame's own step when the next one begins
+	RenderingServer.frame_post_draw.disconnect(_read_time)
+	_probe.queue_free(); _probe = null
+
+## Every process frame, drawn or not, also while the game is paused: carries drawn_at on by the frames that were drawn.
+func _tick(dt: float, drawn: int) -> void:
+	if drawn_at >= 0.0 and drawn != _seen: drawn_at = fposmod(drawn_at + _step, float(ProjectSettings.get_setting("rendering/limits/time/time_rollover_secs", 3600.0)))
+	_seen = drawn; _step = dt
+
+## [the shader's TIME in the frame about to be drawn, game seconds per second of it]; [0, 0] while TIME is not known.
+func _clock(t: float) -> Array:
+	var rate := (t - _t) / _step if _step > 0.0 and not is_nan(_t) else 0.0
+	_t = t
+	if drawn_at < 0.0: return [0.0, 0.0]
+	return [drawn_at + _step, rate if absf(rate) < 4.0 else 0.0]     # a jump of the game's clock is not a movement
+
 func _exit_tree() -> void:
+	if _probe != null: RenderingServer.frame_post_draw.disconnect(_read_time)
 	for m in _mats: (m as ShaderMaterial).set_shader_parameter("sway_tau", 0.0)
 	_mats.clear()
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_tick(dt, Engine.get_frames_drawn())
 	if flow == null or not time_fn.is_valid() or _mats.is_empty(): return
 	if _sway == null: _sway = PlantSway.new(flow)
-	var u := _sway.uniforms(time_fn.call())
+	var t: float = time_fn.call(); var u := _sway.uniforms(t); var c := _clock(t)
 	for m: ShaderMaterial in _mats:
 		m.set_shader_parameter("sway_tau", _mats[m])
 		m.set_shader_parameter("sway_k", u[0]); m.set_shader_parameter("sway_u", u[1]); m.set_shader_parameter("sway_mean", u[2])
+		m.set_shader_parameter("sway_clock", c[0]); m.set_shader_parameter("sway_rate", c[1])
