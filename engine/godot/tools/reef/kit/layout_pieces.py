@@ -7,7 +7,7 @@ import os, sys
 import numpy as np
 import coral_kit as K, kit_export as X
 # piece -> grower, tone, seed, form. Replaces: kf_brain_2_v77 (a smooth mint mound), kf_table_5_v68_ct and kf_table_c4_ct (pale green plates without edge or stalk)
-PIECES = {"kf_brain_2_v113": (K.valley, "moss", 111, dict(R=.40, H=.34)), "kf_table_5_v113": (K.table, "moss", 21, dict(R=.47, H=.21)), "kf_table_c4_v113": (K.table, "moss", 22, dict(R=.32, H=.18))}
+PIECES = {"kf_brain_2_v113": (K.valley, "moss", 111, dict(R=.40, H=.34)), "kf_table_5_v113": (K.table, "rose", 21, dict(R=.47, H=.21)), "kf_table_c4_v113": (K.table, "lilac", 22, dict(R=.32, H=.18))}
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); bad = 0
     for name in sys.argv[2:] or PIECES:

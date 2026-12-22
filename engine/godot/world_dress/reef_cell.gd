@@ -16,6 +16,7 @@ const BUDGET_MS := 0.3
 @export var hard_xf: PackedFloat32Array            # 13 floats a hard colony: basis columns (9, scaled), origin (3), shape index
 @export var soft_xf: PackedFloat32Array            # 5 floats a soft colony: centre (3), radius, shape index (the unit sphere)
 @export var fill_chunks: PackedFloat32Array        # 4 floats an 8 m chunk: centre x z, end of its hard rows, end of its soft rows
+@export var seen_from: PackedInt32Array            # per colony 24 bits: from which sides the rock does NOT hide it (tools/reef/garden_reef.py; empty = never hidden)
 @export var seat_n: PackedVector3Array             # round 5: every colony's seat normal (world; faces down under a rock bulge)
 @export var seat: PackedVector3Array               # every colony's seat (world) and radius: the worker picks what each tier draws
 @export var radius: PackedFloat32Array
@@ -41,6 +42,7 @@ const PICK_MARGIN := 0.75                          # the worker picks with this 
 const MOVE_M := 0.5
 const TURN_DEG := 12.0                             # ... or every TURN_DEG/2 of view turn: the pick keeps a frustum this much wider than the camera's on every side
 const NEAR_KEEP := 4.0
+const ALL_ROUND := 0xffffff
 ## 19 Dec (in-game critic gc087: a 1 m leather on the gate wall drew as crumpled paper with flat facets): the measured windows bound the
 ## SILHOUETTE error (<= 1 px at the lib's measuring view, 1920 px / 90 deg); a coarse level's normals and flat planes show long before
 ## its outline does (leather_t45_c3_v1 level 2: p95 shape error 0.3 % of its size, yet 15-20 px facets at 9 m). So a level also may
@@ -189,10 +191,15 @@ func _sort(eye: Vector3) -> void:
 static func window(win: Vector3, r: float) -> Vector2:
 	return Vector2(minf(win.x * r, END), minf(win.y * r, END))
 
+## Which of the 24 sides (cube faces in quarters, the grower's axes x east, y north, z up) a direction from the colony to the eye lies in.
+static func side_of(g: Vector3) -> int:
+	var w := Vector3(g.x, -g.z, g.y); var a := w.abs().max_axis_index()
+	return (a * 2 + int(w[a] < 0.0)) * 4 + int(w[(a + 1) % 3] < 0.0) + 2 * int(w[(a + 2) % 3] < 0.0)
+
 func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only this cell's own arrays, writes _fresh
 	var n := seat.size()
 	var d := PackedFloat32Array(); d.resize(n)
-	var cull := view.size() >= 5
+	var cull := view.size() >= 5; var hid := seen_from.size() == n and not pick_all
 	var rx: Vector3 = view[0] if cull else Vector3.ZERO; var uy: Vector3 = view[1] if cull else Vector3.ZERO; var fz: Vector3 = view[2] if cull else Vector3.ZERO
 	var th: float = view[3] if cull else 0.0; var tv: float = view[4] if cull else 0.0
 	for i in n:
@@ -201,6 +208,7 @@ func _pick(eye: Vector3, view := []) -> void:      # worker thread: reads only t
 		# outside the widened frustum (each side moved out by the colony's own drawn size): never given (d = 1e9 drops it from every level)
 		var z := v.dot(fz); var g := 2.4 * radius[i]
 		if z <= -g or absf(v.dot(rx)) > th * maxf(z, 0.0) + g * sqrt(1.0 + th * th) or absf(v.dot(uy)) > tv * maxf(z, 0.0) + g * sqrt(1.0 + tv * tv): d[i] = 1e9
+		elif hid and not (seen_from[i] >> side_of(-v)) & 1: d[i] = 1e9
 	var out := []
 	for m in draw_mm.size():
 		var ids: PackedInt32Array = draw_ids[m]; var src: PackedFloat32Array = draw_src[m]; var win: Vector3 = _win[m] if m < _win.size() else draw_win[m]

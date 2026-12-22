@@ -3,26 +3,29 @@
 out: reef-cells/1 rows for build_cells.gd. It replaces the settlement run of surfgrow.js for the lagoon: that one thinned single corals by a cover cap, this one lays FAMILIES, as the garden key
 frame does (plans/look/dream_dec22/README.md): one big leader where the light is best, many followers of its own kind that touch it and shrink outward, a few unlike small ones at its foot,
 then small ones into the gaps that are left. Every kind picks its ground by slope and light; a family wears one tone; quiet faces stay bare on purpose.
-Row: [kind, x, y, z, nx, ny, nz, r, 1, 0, 1, 1, 1, tone number (kit/coral_kit.py TONES, from 1), light]. Frame as grow_cells.js: x = godot x, y = -godot z, z = godot y - surface.
+Row: [kind, x, y, z, nx, ny, nz, r, 1, 0, 1, 1, 1, tone number (kit/coral_kit.py TONES, from 1), light, seen from (24 bits)]. Frame as grow_cells.js: x = godot x, y = -godot z, z = godot y - surface.
 usage: garden_reef.py <skin.json> <library.json> <out.json> [key=value ...]      (keys: see OPT)
 """
 import json, os, sys
 import numpy as np, trimesh
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "kit"))
-OPT = dict(seed=7, per_m2=32., gap=.8, bare=.06, thin_from=9., thin_to=30., thin_lo=.25, cx=21., cy=-19., top=.10, big=1.0, skip="arch")
+OPT = dict(seed=7, per_m2=32., gap=1.0, bare=.05, thin_from=9., thin_to=30., thin_lo=.25, cx=21., cy=-19., top=.17, big=1.0, skip="arch", warm_from=6.5)
 # kind: slope it takes (nz from, to), sky it needs (from, to), leader width (m), followers (n), their size against the leader (near it, at the edge), weight, tones and how often
-K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(4, 8), kid=(.68, .38), w=1.2, tone=dict(sea=1, lilac=1, ochre=.8, rose=.5)),
-     "staghorn": dict(nz=(.45, 1), sky=(.4, 1), D=(.65, 1.25), n=(8, 15), kid=(.68, .34), w=1.3, tone=dict(cream=1.3, lilac=1, ochre=.5)),
-     "leather": dict(nz=(.05, 1), sky=(.25, 1), D=(.5, .95), n=(10, 20), kid=(.74, .36), w=1.7, tone=dict(rose=1.4, teal=1, orange=.7, sage=.6)),
-     "finger": dict(nz=(.4, 1), sky=(.35, 1), D=(.4, .75), n=(5, 11), kid=(.62, .34), w=.7, tone=dict(lilac=.8, sage=1, rose=.6)),
-     "wall_plates": dict(nz=(-.2, .7), sky=(.15, .8), D=(.5, 1.05), n=(6, 12), kid=(.70, .38), w=1.2, tone=dict(ochre=1, lilac=.8, orange=.7)),
+K = {"table": dict(nz=(.6, 1), sky=(.45, 1), D=(.75, 1.35), n=(5, 10), kid=(.68, .38), w=1.2, tone=dict(lilac=1, rose=1, ochre=.9, sea=.15)),
+     "staghorn": dict(nz=(.45, 1), sky=(.4, 1), D=(.65, 1.25), n=(12, 22), kid=(.68, .34), w=1.3, tone=dict(cream=1, lilac=1.2, ochre=.6, rose=.4)),
+     "leather": dict(nz=(.05, 1), sky=(.25, 1), D=(.5, .95), n=(16, 30), kid=(.74, .36), w=1.7, tone=dict(rose=1.3, teal=.7, orange=.8, sage=.6, lilac=.4)),
+     "finger": dict(nz=(.4, 1), sky=(.35, 1), D=(.4, .75), n=(7, 14), kid=(.62, .34), w=.7, tone=dict(lilac=.8, sage=1, rose=.6)),
+     "wall_plates": dict(nz=(-.2, .7), sky=(.15, .8), D=(.5, 1.05), n=(9, 17), kid=(.70, .38), w=1.2, tone=dict(ochre=1, lilac=.8, orange=.7)),
      "brain": dict(nz=(.5, 1), sky=(.3, 1), D=(.38, .78), n=(2, 5), kid=(.58, .34), w=.6, tone=dict(ochre=1, orange=.4, moss=.4)),
      "boulder": dict(nz=(.45, 1), sky=(.2, 1), D=(.4, .85), n=(2, 5), kid=(.52, .30), w=.4, tone=dict(sage=1, moss=.5)),
      "fan": dict(nz=(-.75, .35), sky=(.05, .75), D=(.5, 1.1), n=(3, 8), kid=(.70, .36), w=.8, tone=dict(wine=1.3, orange=1)),
-     "tubes": dict(nz=(.0, 1), sky=(.05, .75), D=(.32, .6), n=(4, 10), kid=(.72, .42), w=.8, tone=dict(lilac=1.3, ochre=.8, orange=.4)),
-     "soft_tree": dict(nz=(-.9, .8), sky=(.03, .7), D=(.35, .7), n=(9, 18), kid=(.78, .42), w=1.0, tone=dict(rose=1.3, wine=.8, orange=.7, lilac=.5))}
-GUEST = {"leather": 1.4, "brain": .8, "boulder": .7, "soft_tree": .5, "tubes": .5, "wall_plates": .8}      # small ones that move in at a leader's foot and into gaps
-TONES = ["cream", "teal", "orange", "lilac", "sage", "ochre", "rose", "moss", "sea", "wine"]; DRAW = 2.34
+     "tubes": dict(nz=(.0, 1), sky=(.05, .75), D=(.32, .6), n=(6, 13), kid=(.72, .42), w=.8, tone=dict(lilac=1.3, ochre=.8, orange=.4)),
+     "soft_tree": dict(nz=(-.9, .8), sky=(.03, .7), D=(.35, .7), n=(12, 24), kid=(.78, .42), w=1.0, tone=dict(rose=.9, wine=.5, orange=.6, lilac=.8))}
+GUEST = {"leather": 1.4, "brain": .8, "boulder": .7, "soft_tree": .4, "tubes": .5, "wall_plates": .9, "fan": .5}      # small ones that move in at a leader's foot and into gaps
+TONES = ["cream", "teal", "orange", "lilac", "sage", "ochre", "rose", "moss", "sea", "wine"]; DRAW = 2.34; SEE = 3.0
+TARGET = dict(rose=.15, wine=.09, orange=.13, ochre=.13, lilac=.20, sage=.10, teal=.07, cream=.11, moss=.03, sea=.02)      # share of the reef a tone may take (the locked picture, plans/look/dream_dec22/LOCKED_LOOK.md)
+WARM = dict(rose=1.3, wine=1, orange=1.7, ochre=1.6, lilac=.8, sage=.5, teal=.2, cream=1.6, moss=.6, sea=.1)      # far from the middle the water between takes the red: warmer paint there, and lighter (FAR_LIGHT)
+FAR_LIGHT = 1.12; TALL = dict(finger=.9, fan=.95, tubes=1.2)      # height as a share of width, .65 for the rest
 
 def field(P, scale, rng):      # smooth random field, about -1..1
     f = np.zeros(len(P))
@@ -57,8 +60,8 @@ def main(skin, libp, out, **kw):
         q = np.array(X)[near] if False else np.array([X[j] for j in near]); s = np.array([R[j] for j in near]); return bool((np.linalg.norm(q - p, axis=1) > (s + r) * k).all())
     def put(j, kind, D, tone, light, k=.55):
         ft = feet[kind]; f = ft[0] * D; g = np.interp(f, F, gap[j]); cap = 1.6 * free[j]
-        if g > ft[1] * D * .85 or D > cap or P[j, 2] + D * .62 * max(nn[j, 2], .35) > -o["top"] or not fits(P[j], D / 2, k): return False
-        X.append(P[j]); R.append(D / 2); grid.setdefault(key(P[j]), []).append(len(X) - 1); rows.append([kind, *np.round(P[j] , 4).tolist(), *np.round(nn[j], 4).tolist(), round(D / DRAW, 4), 1, 0, 1, 1, 1, TONES.index(tone) + 1, round(light, 3)]); return True
+        if g > ft[1] * D * .85 or D > cap or P[j, 2] + D * TALL.get(kind, .65) * max(nn[j, 2], .5) > -o["top"] or not fits(P[j], D / 2, k): return False
+        X.append(P[j]); R.append(D / 2); grid.setdefault(key(P[j]), []).append(len(X) - 1); rows.append([kind, *np.round(P[j] , 4).tolist(), *np.round(nn[j], 4).tolist(), round(D / DRAW, 4), 1, 0, 1, 1, 1, TONES.index(tone) + 1, round(light * (FAR_LIGHT if dist[j] > o["warm_from"] else 1), 3)]); return True
     pick = lambda q: list(q)[rng.choice(len(q), p=np.array(list(q.values()), float) / sum(q.values()))]; tr = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree(P)
     # families: the best-lit open places first
     used = {}      # how much of the reef each tone has: no colour owns the view
@@ -69,7 +72,7 @@ def main(skin, libp, out, **kw):
         if any(np.linalg.norm(f[0] - P[j]) < g for f in c): continue
         w = np.array([K[k]["w"] * (K[k]["nz"][0] <= nn[j, 2] <= K[k]["nz"][1]) * (K[k]["sky"][0] <= sky[j] <= K[k]["sky"][1]) * (.12 if any(f[1] == k for f in c) else 1) for k in names])
         if w.sum() <= 0: continue
-        kind = names[rng.choice(len(names), p=w / w.sum())]; k = K[kind]; tn = {t: v * (.08 if any(f[2] == t for f in c) else 1) / (1 + 12 * used.get(t, 0) / (1 + sum(used.values()))) ** 2 for t, v in k["tone"].items()}; tone = pick(tn); D = 0
+        kind = names[rng.choice(len(names), p=w / w.sum())]; k = K[kind]; far = dist[j] > o["warm_from"]; tn = {t: v * (.08 if any(f[2] == t for f in c) else 1) * max(.03, 1.25 - used.get(t, 0) / (.02 + sum(used.values())) / TARGET[t]) * (WARM[t] if far else 1) for t, v in k["tone"].items()}; tone = pick(tn); D = 0
         for s in (1, .8, .62, .5):
             D = rng.uniform(*k["D"]) * s * o["big"]
             if put(j, kind, D, tone, rng.uniform(.94, 1.08), .62): break
@@ -98,12 +101,27 @@ def main(skin, libp, out, **kw):
             D = float(np.clip(clear[j] * 2.1, .10, .50)) * rng.uniform(.65, 1)
             put(j, kind, D, tone, rng.uniform(.92, 1.1), .52) or put(j, kind, max(.09, D * .55), tone, rng.uniform(.92, 1.1), .52)
         if len(rows) >= want or len(rows) - n0 < 20: break
+    # what the rock hides: 24 directions (cube faces in quarters), a bit is set when the colony can be seen from there by an eye SEE m off or more (world_dress/reef_cell.gd skips the others)
+    C_ = np.array(X); Rr = np.array(R); Nn = np.array([r[4:7] for r in rows]); hgt = Rr * 1.1; a1 = np.cross(Nn, np.where(abs(Nn[:, 2:3]) < .9, [[0, 0, 1.]], [[1., 0, 0]])); a1 /= np.linalg.norm(a1, axis=1)[:, None]; a2 = np.cross(Nn, a1); occ = np.zeros(len(rows), int)
+    tips_ = [C_ + Nn * hgt[:, None]] + [C_ + Nn * (hgt * .55)[:, None] + (a1 * np.cos(t) + a2 * np.sin(t)) * (Rr * .85)[:, None] for t in np.arange(4) * np.pi / 2]
+    for ax in range(3):
+        for sg in (0, 1):
+            for qu in range(4):
+                bit = (ax * 2 + sg) * 4 + qu; seen = np.zeros(len(rows), bool)
+                for u, v in ((.12, .12), (.5, .2), (.2, .5), (.85, .4), (.4, .85), (.8, .8)):
+                    D_ = np.zeros(3); D_[ax] = 1 - 2 * sg; D_[(ax + 1) % 3] = u * (1 - 2 * (qu & 1)); D_[(ax + 2) % 3] = v * (1 - 2 * (qu >> 1)); D_ /= np.linalg.norm(D_)
+                    if D_[2] < -.75: seen[:] = True; break      # straight up from under the reef: nobody looks from there, and the sand hides nothing worth a test
+                    for T_ in tips_:
+                        j = np.nonzero(~seen)[0]
+                        if len(j): seen[j] = hit(T_[j], np.tile(D_, (len(j), 1))) > SEE
+                occ |= seen.astype(int) << bit
+    for r, b_ in zip(rows, occ): r.append(int(b_))
     D = 2 * np.array(R); cl = ((0, .12), (.12, .25), (.25, .5), (.5, 1), (1, 9)); W = P[living]; cov = np.zeros(len(W), bool); wt = __import__("scipy.spatial", fromlist=["cKDTree"]).cKDTree(W)
     for p, r_ in zip(X, R): cov[wt.query_ball_point(p, r_ * .8)] = True
     core = dist < o["thin_from"]; cc = np.hypot(np.array(X)[:, 0] - o["cx"], np.array(X)[:, 1] - o["cy"]) < o["thin_from"]; ca = (core & living).sum() / N * A.sum()
     rep = {"families": len(fam), "colonies": len(rows), "of_families": n1, "core_m2": round(float(ca)), "core_per_m2": round(float(cc.sum() / ca), 1), "core_by_width": {"%g-%g" % c: round(float(((D >= c[0]) & (D < c[1]) & cc).sum() / ca), 2) for c in cl}, "core_bare": round(float(1 - cov[core[living]].mean()), 3), "bare": round(float(1 - cov.mean()), 3), "tones": {t: round(float(sum((DRAW * r[7]) ** 2 for r in rows if r[13] == i + 1) / sum((DRAW * r[7]) ** 2 for r in rows)), 2) for i, t in enumerate(TONES)}, "kinds": {k: sum(r[0] == k for r in rows) for k in names}}
     print(json.dumps(rep)); cells = {}
     for r in rows: cells.setdefault("%d,%d" % (np.floor(r[1] / d["cell"]), np.floor(-r[2] / d["cell"])), []).append(r)
-    json.dump({"format": "reef-cells/1", "preset": "garden", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": d["surface_y"], "cell": d["cell"], "grower": "tools/reef/garden_reef.py 0.1.0", "options": o, "report": rep, "fields": ["k", "x", "y", "z", "nx", "ny", "nz", "r", "val", "desat", "R", "G", "B", "tone", "light"], "cells": cells}, open(out, "w"))
+    json.dump({"format": "reef-cells/1", "preset": "garden", "frame": "x = godot x, y = -godot z, z = godot y - surface_y", "surface_y": d["surface_y"], "cell": d["cell"], "grower": "tools/reef/garden_reef.py 0.1.0", "options": o, "report": rep, "fields": ["k", "x", "y", "z", "nx", "ny", "nz", "r", "val", "desat", "R", "G", "B", "tone", "light", "seen from"], "cells": cells}, open(out, "w"))
 
 if __name__ == "__main__": main(*sys.argv[1:4], **{k: v if k == "skip" else float(v) for k, v in (a.split("=") for a in sys.argv[4:])})

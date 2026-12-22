@@ -12,22 +12,22 @@ from scipy.spatial import cKDTree
 import coral_kit as K, kit_export as X
 KIND = {"table": "table", "wall_plates": "tiers", "staghorn": "thicket", "leather": "bush", "finger": "fingers", "brain": "brain", "boulder": "moon", "fan": "fan", "cathedral_spire": "pillar", "tubes": "tubes", "soft_tree": "soft"}
 SEEDS = {True: 2, False: 3}
-CHAIN = [(12000, 0.0, .95), (4000, 1.6, .94), (1200, 4.0, .90), (300, 10.0, .82)]; FORM = 1.1; YOUNG = .5; REF = .65; CULL = 40.0      # triangles, from (m, for a colony REF wide), silhouette; a young one gets half the triangles
+CHAIN = [(12000, 0.0, .95), (4000, 1.6, .94), (1200, 4.0, .90), (300, 10.0, .82), (80, 14.0, .62)]; FORM = 1.1; YOUNG = .5; REF = .65; CULL = 40.0      # triangles, from (m, for a colony REF wide), silhouette; a young one gets half the triangles, but for the last level: a colony there is under 30 pixels wide in a 1080 frame and only its patch of colour and its rough outline count (no form check)
 
 def one(job):
     kind, tilt, small, v, out = job; V, F, C = K.build(KIND[kind], None, tilt, v, small); FT = K.finish.foot; V = V.astype(float); new = np.ones(len(V)) if KIND[kind] in ("moon", "brain", "tubes", "soft") else K.finish.new; N = K.normals(V, F); a = np.radians(tilt); d = V[:, 0] * np.sin(a) + V[:, 1] * np.cos(a); u = V[:, 0] * np.cos(a) - V[:, 1] * np.sin(a); w = -V[:, 2]
     r = np.hypot(u, w); D = 2 * r.max(); H = d.max(); b = np.clip((d / H * 6).astype(int), 0, 5); q = np.minimum(((np.arctan2(w, u) / (2 * np.pi)) % 1 * 12).astype(int), 11); ol = np.zeros(72); np.maximum.at(ol, b * 12 + q, r)
     name = "%s_t%d_c%d_v%d" % (kind, tilt, 0 if small else 1, v); T = cKDTree(V); chain = []; ok = True; o = 1
     for l, (tris, frm, want) in enumerate(CHAIN):
-        tris = int(tris * (YOUNG if small else 1)); frm = frm * D / REF
+        last = l == len(CHAIN) - 1; tris = int(tris * (YOUNG if small and not last else 1)); frm = frm * D / REF
         for _ in range(6):      # an open colony (fan, antler) needs more triangles than a dome to keep its gaps: it gets them, up to 5.4 x
             vv, ff = fast_simplification.simplify(V.astype("f4"), F, target_count=tris, agg=5)[:2]
             if l: o = X.overlap(X.shape(V, F, frm), X.shape(vv.astype(float), ff, frm))
             e = X.form(V, N, vv.astype(float), ff, frm) if l else 0
-            if o >= want and e <= FORM: break
+            if o >= want and (last or e <= FORM): break
             tris = int(tris * 1.4)
         i = T.query(vv, k=3)[1]; nn = N[i].mean(1); nn /= np.linalg.norm(nn, axis=1)[:, None] + 1e-9
-        ok &= o >= want and e <= FORM * 1.15; f = "%s_c%d.glb" % (name, l); uv, near = X.cups(KIND[kind], new[i[:, 0]]) if l < 2 else (None, None); X.glb(os.path.join(out, f), name, vv, ff, nn, C[i].mean(1), None, uv, K.moon.uv2[i[:, 0]] if l < 2 and KIND[kind] == "moon" else near); chain.append({"file": f, "tris": len(ff), "budget": tris, "from_m": round(frm, 3), "silhouette": round(o, 3), "form_px": round(e, 2)})
+        ok &= o >= want and (last or e <= FORM * 1.15); f = "%s_c%d.glb" % (name, l); uv, near = X.cups(KIND[kind], new[i[:, 0]]) if l < 2 else (None, None); X.glb(os.path.join(out, f), name, vv, ff, nn, C[i].mean(1), None, uv, K.moon.uv2[i[:, 0]] if l < 2 and KIND[kind] == "moon" else near); chain.append({"file": f, "tris": len(ff), "budget": tris, "from_m": round(frm, 3), "silhouette": round(o, 3), "form_px": round(e, 2)})
     return name, {"kind": kind, "maker_kind": "kit_" + KIND[kind], "seed_id": "kit_%s_%d" % (KIND[kind], v), "tilt": tilt, "cls": 0 if small else 1, "D": round(D, 4), "H": round(H, 4), "foot": [round(float(q), 4) for q in FT], "outline": np.round(ol / D, 3).tolist(), "chain": chain, "ref_w": round(D, 4), "cull_m": round(CULL * (D / REF) ** .5, 2)}, ok
 
 if __name__ == "__main__":
@@ -42,4 +42,4 @@ if __name__ == "__main__":
     for e in M.values(): q = feet.setdefault(e["kind"], [0, 9]); q[0] = round(max(q[0], e["foot"][0] / e["D"]), 4); q[1] = round(min(q[1], e["foot"][1] / e["D"]), 4)
     json.dump({"format": "reef-library/2", "maker": "coral_kit", "tilts": [0, 45, 90], "draw": 1.17, "feet": feet, "classes": {k: [{"W": round(float(np.mean(c[j])), 4), "n": 0, "seeds": len(c[j])} for j in sorted(c)] for k, c in cl.items()}, "meshes": M,
         "switch_rule": {"by": "kit_library.py CHAIN: distance x drawn width / %.2f, silhouette with gaps against the fine skin" % REF}}, open(os.path.join(out, "library.json"), "w"), indent=1)
-    print("%s kit library: %d colonies, %d meshes, %d under their pass number %s" % ("FAIL" if bad else "PASS", len(M), 4 * len(M), len(bad), bad[:8])); sys.exit(bool(bad))
+    print("%s kit library: %d colonies, %d meshes, %d under their pass number %s" % ("FAIL" if bad else "PASS", len(M), sum(len(e["chain"]) for e in M.values()), len(bad), bad[:8])); sys.exit(bool(bad))

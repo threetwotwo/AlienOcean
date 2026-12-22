@@ -117,13 +117,13 @@ def skin_branches(seg, tips, h, k, foot, tones, glow, tilt=0, lean=.5, swell=1.1
     T = np.array([t[0] for t in tips])
     tree = cKDTree(T); return S, (lambda V: np.exp(-np.maximum(tree.query(V)[0] - R * .55, 0) / glow))
 
-def plate(S, c, R, rng, t=.017, dish=.12, lobes=7, ruffle=.04, tilt=(0, 0), k=.03):
+def plate(S, c, R, rng, t=.017, dish=.12, lobes=7, ruffle=.04, tilt=(0, 0), k=.03, ridge=.003, ribs=7):
     """One table: a lobed, dished sheet with a rim that waves more the farther it grew. t = half thickness. Returns share-of-radius for paint."""
     ruffle = ruffle * R
     i0, i1, sl = S.box([c[0] - R * 1.35, c[1] - .2 * R - .1, c[2] - R * 1.35], [c[0] + R * 1.35, c[1] + .5 * R + .1, c[2] + R * 1.35], .02); X, Y, Z = S.axes(i0, i1); x, z = X - c[0], Z - c[2]; th = np.arctan2(z, x); ro = np.hypot(x, z)
     ph = rng.uniform(0, 6.28, 8); A = lambda n, i: np.cos(n * th + ph[i])
     Rt = R * (1 + .035 * A(2, 0) + .05 * A(lobes, 1) + .022 * A(lobes * 2 + 1, 2) - .05 * (.5 + .5 * A(lobes, 3)) ** 4); u = ro / Rt      # a round disc with soft lobes, no corners
-    zs = c[1] + dish * R * (ro / R) ** 2 + tilt[0] * x + tilt[1] * z + ruffle * np.clip(u, 0, 1.15) ** 4 * (A(lobes + 2, 4) + .6 * A(2 * lobes + 3, 5)) + .003 * np.clip(u * 4 - 3.0, 0, 1) * np.cos((7 * lobes) * th + 3 * np.sin(4 * u + ph[6]))
+    zs = c[1] + dish * R * (ro / R) ** 2 + tilt[0] * x + tilt[1] * z + ruffle * np.clip(u, 0, 1.15) ** 4 * (A(lobes + 2, 4) + .6 * A(2 * lobes + 3, 5)) + ridge * np.clip(u * 1.8 - .35, 0, 1) * np.cos(int(ribs * lobes) * th + 1.2 * np.sin(4 * u + ph[6]))
     sl_ = 2 * dish * u * .8 + ruffle / R * 3 * u ** 2; dz = (Y - zs) / np.sqrt(1 + sl_ ** 2); tt = t * (1.0 + .45 * np.clip(u * 2 - 1, 0, 1)); d = np.hypot(np.maximum(ro - (Rt - tt), 0) * .92, dz) - tt; S.join(sl, d, k)
     return lambda V: np.hypot(V[:, 0] - c[0], V[:, 2] - c[2]) / (R * (1 + .035 * np.cos(2 * np.arctan2(V[:, 2] - c[2], V[:, 0] - c[0]) + ph[0])))
 
@@ -139,9 +139,9 @@ def meander(V, F, W, wave, seed, steps=70):      # labyrinth of ridge and valley
 # A colony carries ONE number per vertex, its place v on a paint ramp: 0 = foot, heart and clefts, .5 = the living skin, 1 = the growing rim. A tone is what the ramp shows at 0, .5 and 1
 # (sRGB). The locked look (Gary, 22 Dec, plans/look/dream_dec22/LOCKED_LOOK.md): light, clean colours side by side; foot and heart only as dark as it takes to look round and rooted. v travels as the vertex alpha, so in the game any
 # colony can wear any tone (look/coral_tones.gdshaderinc, written from this table by tones_inc()): more colours without one more mesh. Order = the tone's number in the game, from 1; append only.
-TONES = {"cream": ("#a48a86", "#e6cd9f", "#fbf0d6"), "teal": ("#4c8c98", "#6fc7b8", "#c9f3e0"), "orange": ("#b34a3c", "#ee8a45", "#ffcf8f"), "lilac": ("#7a58ae", "#b58be0", "#eed8fb"),
-         "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#ad6a48", "#eab14e", "#ffe59c"), "rose": ("#b04a78", "#ee82a0", "#ffcad0"),
-         "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#2f7488", "#55b3ad", "#b4e8da"), "wine": ("#9c3068", "#dc5f8c", "#f7b6c4")}      # moss = sage, quieter: for a big old dome that must not lead
+TONES = {"cream": ("#a48a86", "#e6cd9f", "#fbf0d6"), "teal": ("#548b96", "#83c5b5", "#cdf0e0"), "orange": ("#b34a3c", "#ee8a45", "#ffcf8f"), "lilac": ("#8a68ba", "#bb92e2", "#f0dcfb"),
+         "sage": ("#5f8c5c", "#a2c866", "#e2f0a4"), "ochre": ("#ad6a48", "#eab14e", "#ffe59c"), "rose": ("#b04478", "#f0789c", "#ffc6cf"),
+         "moss": ("#6c8276", "#aebf90", "#e4ebc6"), "sea": ("#3a7080", "#6cada6", "#b4ddd2"), "wine": ("#9c3068", "#dc5f8c", "#f7b6c4")}      # moss = sage, quieter: for a big old dome that must not lead
 def ramp(v, t):
     a, b, c = (srgb(q) for q in t); v = np.clip(v, 0, 1)[:, None]; return np.c_[np.where(v < .5, a + (b - a) * v * 2, b + (c - b) * (v * 2 - 1)), v]
 def tones_inc(path):
@@ -158,11 +158,13 @@ vec3 coral_tone(vec3 own, float v, float tone, float light) {
 }
 """ % (", ".join("%d %s" % (i + 1, k) for i, k in enumerate(TONES)), 3 * n, rows, n - 1))
 
-def table(rng, tone, tilt=0, R=.45, H=.34):
+def table(rng, tone, tilt=0, R=.45, H=.25):
     n = tip(tilt)[:, 1]; w = np.sin(np.radians(tilt)); H = H * (1 - .35 * w); out = np.array([.62 * R * w, 0, 0]); off = np.array([.12 * R * (1 - w), 0, -.06 * R]) + out; S = Skin([-R * 1.4, -.4 * w - .16, -R * 1.4], [R * 2.1, H + .5 * R, R * 1.4], .0062)
-    q = (R / .45) ** .8; root(S, n, .15 * q, .04 * q); m = off * .6 + [0, H * .62, 0]; S.cone(.02 * n, m, .075 * q, .062 * q, .04 * q); S.cone(m, off + [0, H - .035, 0], .062 * q, .05 * q, .04 * q)
-    u = plate(S, off + [0, H, 0], R, rng, tilt=(.07, .04), k=.05)
-    return finish(S, lambda V: np.clip((u(V) - .72) / .3, 0, 1) * (V[:, 1] > H * .8), TONES[tone], .07)
+    q = (R / .45) ** .8; root(S, n, .17 * q, .05 * q); m = off * .6 + [0, H * .55, 0]; S.cone(.02 * n, m, .105 * q, .085 * q, .05 * q); S.cone(m, off + [0, H - .035, 0], .085 * q, .10 * q, .06 * q)      # a short thick foot that opens into the plate
+    u = plate(S, off + [0, H, 0], R, rng, tilt=(.07, .04), k=.07, ridge=.0038 * q, ribs=8, ruffle=.038); ph = rng.uniform(0, 6.28, 3); c = off
+    def new(V):      # the growing rim: pale, wider here and narrower there; ridges run out to it
+        th = np.arctan2(V[:, 2] - c[2], V[:, 0] - c[0]); w = .20 + .10 * np.sin(3 * th + ph[0]) + .06 * np.sin(7 * th + ph[1]); return (np.clip((u(V) - (1 - w)) / .16, 0, 1) * .9 + .22 * np.clip(u(V) * 1.6 - .5, 0, 1) * np.clip((V[:, 1] - H + .02) / .03, 0, 1)) * (V[:, 1] > H * .7)
+    return finish(S, new, TONES[tone], .05)
 
 def tiers(rng, tone, tilt=0, R=.25, n=4):
     """One plate coral: shelves of uneven size fan out from one off-centre base, each a scoop that starts IN the base and rises outward; the older the lower and wider. On a wall they climb it."""
@@ -300,7 +302,7 @@ def soft(rng, tone, tilt=0, stems=7, H=.42, r0=.027, forks=3, foot=.10):
 
 # kind -> grower, tone, seed, what a small one is grown with. A small colony is a YOUNG one: fewer stems at nearly full thickness, never the big one shrunk to wires.
 bush = lambda g, t, tilt=0, **k: thicket(g, t, tilt, **{**dict(stems=10, height=.36, spread=1.7, r0=.029, forks=4, up=1.0, L0=.13, open_=.9, taper=.89, gap=1.9), **k})
-KIT = {"table": (table, "orange", 3, dict(R=.24, H=.19)), "tiers": (tiers, "lilac", 5, dict(R=.165, n=3)), "thicket": (thicket, "cream", 2, dict(stems=5, height=.31, r0=.032, L0=.11, forks=3, foot=.09)),
+KIT = {"table": (table, "orange", 3, dict(R=.24, H=.14)), "tiers": (tiers, "lilac", 5, dict(R=.165, n=3)), "thicket": (thicket, "cream", 2, dict(stems=5, height=.31, r0=.032, L0=.11, forks=3, foot=.09)),
        "bush": (bush, "teal", 4, dict(stems=6, height=.22, r0=.024, L0=.085, forks=3, foot=.075)), "fingers": (fingers, "lilac", 1, dict(n=8, R=.15, H=.25, r0=.036)), "brain": (brain, "ochre", 7, dict(R=.16, H=.15)),
        "valley": (valley, "moss", 11, dict(R=.2, H=.19, wave=.10)), "moon": (moon, "sage", 6, dict(R=.15, H=.18, cell=.08)), "fan": (fan, "rose", 9, dict(W=.24, H=.44, foot=.06)), "pillar": (pillar, "cream", 8, dict(n=3, H=.42, r0=.045, spread=.07, ribs=5)),
        "tubes": (tubes, "lilac", 10, dict(n=4, H=.24, R=.030)), "soft": (soft, "rose", 12, dict(stems=4, H=.25, r0=.022, forks=2, foot=.07))}
