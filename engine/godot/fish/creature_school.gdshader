@@ -227,9 +227,10 @@ uniform float mirror_lobe = 0.0;
 uniform float mir_spread_open = 0.0;
 uniform float mirror_lobe_px = 1.0;
 uniform float mirror_lobe_small = 0.0;
-varying float cl_tone;
-varying float cl_finfl;
-varying float cl_over;
+varying vec3 cl_pack;                    // (three in one: a shader has 32 slots in all and this one fills them)
+#define cl_tone cl_pack.x
+#define cl_finfl cl_pack.y
+#define cl_over cl_pack.z
 uniform float use_ao_tex = 0.0;
 varying float cs_back;
 uniform float env_s[16];
