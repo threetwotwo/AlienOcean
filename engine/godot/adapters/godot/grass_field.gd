@@ -274,6 +274,7 @@ func _mmi(nm: String, leaves: Array, idx: PackedInt32Array, blade: Mesh, mat: Ma
 	var mmi := MultiMeshInstance3D.new(); mmi.name = nm; mmi.multimesh = mm
 	mmi.material_override = mat
 	mmi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED   # SDFGI must not voxelize the meadow as a solid (darkened the girl)
+	mmi.layers = 1 << (SeaFloorMap.PLANT_LAYER - 1)     # nor may the reef light: the leaves work out their own shade
 	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF   # self-shade from the root AO; saves every shadow pass
 	mmi.custom_aabb = box
 	add_child(mmi)

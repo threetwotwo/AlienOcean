@@ -44,7 +44,7 @@ def build_grid(B):
     T, form, mesh = B.T, B.form, B.mesh; NU, NT, XS, TH, grid = T.NU, T.NT, T.XS, T.TH, T.grid
     blk, iK, XK = B.blk, B.mouth.iK, B.mouth.XK
     col_dth = lambda i, j: B.gill.col_dth(i, j) + B.plates.col_dth(i, j)     # the gill V's ventral column, the preopercle's lower limb's column
-    ring_dx = lambda i, j: B.gill.ring_dx(i, j) + B.plates.ring_dx(i, j)      # the slit's ring on the cover edge, a ring on the preopercle's limb
+    ring_dx = lambda i, j: B.gill.ring_dx(i, j) + B.plates.ring_dx(i, j) + B.mouth.pull.get((i, j), 0.0)      # the slit's ring on the cover edge, a ring on the preopercle's limb, the rings beside an eye in front of the mouth's corner
 
     def in_block(i, j):
         for (i0, i1, j0, j1, sg) in blk:

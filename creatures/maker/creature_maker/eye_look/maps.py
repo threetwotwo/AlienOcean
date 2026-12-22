@@ -33,6 +33,7 @@ import subprocess
 import tempfile
 import numpy as np
 from PIL import Image
+from .. import ao_style
 from ..record import EYE_PUPIL, hex_rgb
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -134,9 +135,10 @@ def grid(n):
     return x, y, np.hypot(x, y), np.arctan2(y, x)
 
 
-def iris_maps(EY, uv, n):
+def iris_maps(EY, uv, n, ST=None):
     """(base, normal, orm) as float arrays in 0..1 (base linear RGB), and the info row. EY = the adapted record's eye block; uv =
     cage eye['uv'] (radii on the map: iris_edge, pupil)."""
+    if ST: uv = dict(uv, pupil=max(uv['pupil'], min(ST['pupil'] * uv['pupil'], ST['pupil_max'])))
     x, y, s, _ = grid(n); look = dict(EY.get('look') or {}); look.setdefault('silver', EY.get('silver', 0.42))
     pup = dict(shape=look.get('shape', 'round'), slit=look.get('slit', 1), pupil=float(uv['pupil'] / uv['iris_edge']))
     for k in ('notch', 'oval'):
@@ -151,6 +153,7 @@ def iris_maps(EY, uv, n):
     else:
         col = _lin(np.clip(np.moveaxis(planes[:3], 0, -1), 0, 1)); pupil = pupil_edge(planes[3], x, y, pup, n, uv['pupil']); mirror = planes[5]
         info = dict(designer='eye_look/iris_designer.js (Eyes v11 EYESHINE)', shine=meta['shine'], look=meta['look'])
+    if ST: col = styled_iris(col, EY, uv, x, y, s, ST); mirror = 0 * mirror      # (its mirror share is in its values: the engine lights it as paint, so it reads from every side)
     tint = LENS_TINT * hole / max(float(hole.max()), 1e-6) + (1 - LENS_TINT)
     dark = PUPIL_PAINT * hole[None, None] + tint[None, None] * lens_glow(x, y, uv.get('lens_r', uv['pupil']))[..., None]
     pig = col @ np.array([0.2126, 0.7152, 0.0722])                            # the iris's own pigment, before pupil and eyeball are laid in
@@ -158,6 +161,10 @@ def iris_maps(EY, uv, n):
     out = _sst(BALL_BLEND[0], BALL_BLEND[1], d)                               # past the iris's edge: the eyeball
     col = col * (1 - out[..., None]) + ball[None, None] * out[..., None]
     sh = info['shine'] or dict(rough=0.5, reflect=0.85)
+    if ST:      # a style's catch lies on the opaque iris, not on the clear cornea: an engine without sorting draws a blended film as a dither, and a crisp
+                # highlight in it came out as a handful of white dots (22 Dec, snapper at 0.4 m in the game). So does its limbus: the iris runs dark at its edge
+        rim = _sst(0.86, 0.965, s) * 0.92; col = col * (1 - rim[..., None]) + shade_colour(ball)[None, None] * rim[..., None]
+        c = glow(x * 1.03, y * 1.03, ST)[..., None]; col = col * (1 - c) + c
     metal = np.clip(mirror * sh['reflect'], 0, 1) * (1 - pupil) * (1 - out)   # the argentea's mirror share; the pupil a dielectric (4 %: the wet surface's own)
     rough = np.full_like(s, WET_ROUGH)                                        # one wet surface over pupil and iris
     ao = 1 - RIM_SHADE * _sst(uv['iris_edge'], 1.0, s)
@@ -171,6 +178,22 @@ def iris_maps(EY, uv, n):
     nrm = np.dstack([nx, ny, np.ones_like(nx)]); nrm /= np.linalg.norm(nrm, axis=-1, keepdims=True)
     info['iris_rgb'] = [round(float(v), 4) for v in (col * iris_w[..., None]).sum((0, 1)) / max(float(iris_w.sum()), 1e-9)]     # the baked iris's mean colour (linear)
     return col, nrm * 0.5 + 0.5, np.dstack([ao, rough, metal]), info
+
+
+def styled_iris(col, EY, uv, x, y, s, ST):
+    """the iris in a style's values (ao_style PROFILES eye): the designer's fibres and the record's hues kept, the light laid on them."""
+    L = lambda c: np.asarray(c, float) @ np.array([0.2126, 0.7152, 0.0722]); look = EY.get('look') or {}
+    def dye(c, floor=True):       # a hue at luminance 1, its saturation lifted
+        c = _lin(c); c = c / max(L(c), 1e-6); g = 1 + (c - 1) * ST['sat']; hi = 1 - g.min() / max(g.max(), 1e-6)
+        if floor and hi < ST['sat_min']:           # a grey iris leans to the record's second eye colour (its silver's tint)
+            t = _lin(hex_rgb(look['silverC']) if look.get('silverC') else [0.62, 0.56, 0.44]); g = 0.45 * g + 0.55 * t / max(L(t), 1e-6)
+        return np.clip(g, 0, None) / max(L(np.clip(g, 0, None)), 1e-6)
+    main = dye(EY['iris']); ring = dye(hex_rgb(look['silverC']) if look.get('silverC') else look.get('iris2') and hex_rgb(look['iris2']) or EY['iris'], False); ring = 0.5 * ring + 0.5
+    k = np.clip((s - uv['pupil']) / max(uv['iris_edge'] - uv['pupil'], 1e-6), 0, 1); w = 1 - _sst(0.5 * ST['inner'][1], 1.5 * ST['inner'][1], k)
+    fib = L(col); m = fib[(k > 0.15) & (k < 0.7)]; fib = np.clip(fib / max(float(m.mean()) if m.size else 1.0, 1e-6), 0.45, 1.8) ** 0.7
+    th = np.radians(ST['catch_at'][1]); away = -(x * np.cos(th) + y * np.sin(th)) / np.maximum(s, 1e-6); lit = 1 + ST['lit'] * away
+    val = (ST['iris'] * (1 - w) + ST['inner'][0] * w) * lit * (1 - (1 - ST['outer']) * _sst(0.55, 1.0, k)) * (fib * (1 - 0.6 * w) + 0.6 * w)
+    return np.clip(val[..., None] * (main * (1 - w[..., None]) + ring * w[..., None]), 0, 1)
 
 
 def pupil_edge(pupil, x, y, pup, n, r0=None):
@@ -197,8 +220,9 @@ def lens_glow(x, y, rl):
     return LENS_GLOW * np.clip(1 - xl * xl - yl * yl, 0, 1) * _sst(LENS_SIDE[0], LENS_SIDE[1], -(xl * np.cos(th) + yl * np.sin(th)))
 
 
-def glow(x, y):
-    """cover of the drawn fallback glow on the cornea's disc; x, y in eye radii (the rim = 1)."""
+def glow(x, y, ST=None):
+    """cover of the drawn fallback glow on the cornea's disc; x, y in eye radii (the rim = 1). A style may ask for a crisp one (its catch)."""
+    if ST: (c, r, e), (R, th) = ST['catch'], (ST['catch_at'][0], np.radians(ST['catch_at'][1])); return c * (1 - _sst(r - e, r + e, np.hypot(x - R * np.cos(th), y - R * np.sin(th))))
     R, th = GLOW_AT[0], np.radians(GLOW_AT[1])
     return GLOW[0] * np.exp(-(np.hypot(x - R * np.cos(th), y - R * np.sin(th)) / GLOW[1]) ** 2)
 
@@ -220,11 +244,11 @@ def limbus(s, a, uv, n):
     return LIMBUS_COVER * np.clip((s - (r_in - near)) / near, 0, 1) ** 2 * (1 - np.clip((s - r_out) / far, 0, 1)) ** 2
 
 
-def cornea_maps(uv, n, ball=None):
+def cornea_maps(uv, n, ball=None, ST=None):
     """(rgba, orm, normal): clear over the window but for the soft fallback glow; the limbus's shade over the skin's edge. ball = the
     eyeball's colour (linear rgb): the shade is its hue, nearly black."""
     x, y, s, a = grid(n); rim = uv['rim']; dark = shade_colour(ball)
-    hi = glow(x / rim, y / rim); sh = limbus(s, a, uv, n)
+    hi = np.zeros_like(s) if ST else glow(x / rim, y / rim); sh = limbus(s, a, uv, n)
     al = hi + sh - hi * sh; m = np.where(al > 1e-6, hi * (1 - sh) / np.maximum(al, 1e-6), 0.0)     # the glow lies under the shade (it never reaches the rim)
     rgb = m[..., None] + dark[None, None] * (1 - m[..., None])
     return np.dstack([rgb, al]), np.dstack([np.ones_like(s), np.ones_like(s), np.zeros_like(s)]), np.dstack([np.zeros_like(s), np.zeros_like(s), np.ones_like(s)]) * 0.5 + 0.5
@@ -235,8 +259,9 @@ def bake(out, res, C=None, log=None):
     C = C or json.load(open(os.path.join(out, 'cage.json'))); n = tex_size(res); nc = cornea_size(res)
     uv = dict(C['eyes'][0]['uv'], edge_in=min(e['uv'].get('edge_in', 1.0) for e in C['eyes']))        # one map for both eyes: the smaller shell's edge
     if all('rim_in' in e['uv'] for e in C['eyes']): uv.update(rim_in=min(e['uv']['rim_in'] for e in C['eyes']), rim_out=max(e['uv']['rim_out'] for e in C['eyes']))     # and both skin edges
-    base, nrm, orm, info = iris_maps(C['eye'], uv, n)
-    crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])))
+    ST = (ao_style.from_cage(C) or {}).get('eye')      # the style's own values for the eye, None = the record's
+    base, nrm, orm, info = iris_maps(C['eye'], uv, n, ST)
+    crgba, corm, cnrm = cornea_maps(uv, nc, _lin(C['eye'].get('ball', [0.17, 0.16, 0.15])), ST)
     u8 = lambda a: (np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)
     Image.fromarray(_srgb8(base)).save(os.path.join(out, 'eye_base.png'))
     Image.fromarray(u8(nrm)).save(os.path.join(out, 'eye_normal.png'))
@@ -244,7 +269,7 @@ def bake(out, res, C=None, log=None):
     Image.fromarray(np.dstack([_srgb8(crgba[..., :3]), u8(crgba[..., 3])])).save(os.path.join(out, 'cornea_base.png'))
     Image.fromarray(u8(corm)).save(os.path.join(out, 'cornea_orm.png'))
     Image.fromarray(u8(cnrm)).save(os.path.join(out, 'cornea_normal.png'))
-    info.update(tex=n, cornea_tex=nc, style=EYE_STYLE, wet=dict(rough=WET_ROUGH), glow=dict(at=GLOW_AT, cover=GLOW[0], radius=GLOW[1]),
+    info.update(tex=n, style_eye=ST, cornea_tex=nc, style=EYE_STYLE, wet=dict(rough=WET_ROUGH), glow=dict(at=GLOW_AT, cover=GLOW[0], radius=GLOW[1]),
                 limbus=dict(inside=LIMBUS_IN, outside=LIMBUS_OUT, cover=LIMBUS_COVER, lum=LIMBUS_LUM), lens=dict(glow=LENS_GLOW, tint=LENS_TINT, pupil_paint=PUPIL_PAINT), uv=uv,
                 paint=C['eye'].get('paint_source'))
     json.dump(info, open(os.path.join(out, 'eye_look.json'), 'w'), indent=1)
